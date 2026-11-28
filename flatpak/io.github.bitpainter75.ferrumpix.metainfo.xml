@@ -112,6 +112,35 @@
 
   <releases>
 
+    <release version="0.9.94-1" date="2026-11-28">
+      <description>
+        <p>This update brings masks that find the subject of a picture by themselves, guided perspective and smoother editing:</p>
+        <p xml:lang="de">Dieses Update bringt Masken, die das Motiv eines Bildes von selbst finden, eine geführte Perspektive und flüssigeres Bearbeiten:</p>
+        <ul>
+          <li>The mask and selection tools have two new buttons, Subject and Background. The main subject is found by itself, fine enough for hair and twigs; the model for it is an optional download.</li>
+          <li xml:lang="de">Masken- und Auswahl-Werkzeug haben zwei neue Knöpfe, Motiv und Hintergrund. Das Hauptmotiv wird von selbst gefunden, fein genug für Haare und Zweige; das Modell dafür ist ein freiwilliger Download.</li>
+          <li>A mask from clicking an object now follows the edges of the picture instead of cutting through hair, fur and thin branches.</li>
+          <li xml:lang="de">Eine Maske aus dem Anklicken eines Objekts folgt jetzt den Kanten des Bildes, statt durch Haare, Fell und dünne Äste zu schneiden.</li>
+          <li>Guided perspective: draw two to four lines along edges that should stand upright or level, and the picture is straightened so that they do.</li>
+          <li xml:lang="de">Geführte Perspektive: Zeichne zwei bis vier Linien entlang von Kanten, die senkrecht oder waagerecht stehen sollen, und das Bild wird so gerade gestellt, dass sie es tun.</li>
+          <li>Paste with selection can also carry straightening, perspective and crop to a whole series of pictures.</li>
+          <li xml:lang="de">Einfügen mit Auswahl kann jetzt auch Geradestellen, Perspektive und Zuschnitt auf eine ganze Bildserie übertragen.</li>
+          <li>On Linux, light and color sliders are drawn directly by the graphics card while you drag them, so the picture follows more closely.</li>
+          <li xml:lang="de">Unter Linux zeichnet die Grafikkarte das Bild direkt, während du einen Licht- oder Farbregler ziehst, so folgt es dem Regler enger.</li>
+          <li>The viewer develops the next RAW pictures in the background, so they appear right away when you move on.</li>
+          <li xml:lang="de">Der Betrachter entwickelt die nächsten RAW-Bilder im Hintergrund, so erscheinen sie sofort, wenn du weiterblätterst.</li>
+          <li>DHT is offered as a further method for developing the sensor data, and Fujifilm X-Trans files get their own choice of one or three passes.</li>
+          <li xml:lang="de">DHT steht als weiteres Verfahren für die Sensordaten bereit, und Fujifilm X-Trans-Dateien bekommen eine eigene Wahl zwischen einem und drei Durchgängen.</li>
+          <li>The lock screen password now only locks the window on your computer; the browser has its own administrator password.</li>
+          <li xml:lang="de">Das Kennwort der Sperre sperrt jetzt nur das Fenster auf deinem Rechner; der Browser hat ein eigenes Administratorkennwort.</li>
+          <li>System folders of a NAS stay hidden, the catalog says why a scan does not start and no longer rescans everything after a time zone change or a container update.</li>
+          <li xml:lang="de">Systemordner eines NAS bleiben verborgen, der Katalog sagt, warum ein Durchlauf nicht startet, und liest nach einem Zeitzonenwechsel oder einem Containerupdate nicht mehr alles neu ein.</li>
+          <li>Fixes: camera JPEGs are never replaced when exporting next to the original, pictures with a wrong file extension open, exposure times stay exact in exported files, large folders no longer show empty tiles, and videos play with the libmpv of more distributions.</li>
+          <li xml:lang="de">Behoben: Kamera-JPEGs werden beim Export neben das Original nie ersetzt, Bilder mit falscher Dateiendung öffnen sich, Belichtungszeiten bleiben im Export genau, große Ordner zeigen keine leeren Kacheln mehr, und Videos laufen mit der libmpv weiterer Distributionen.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="0.9.93-1" date="2026-11-27">
       <description>
         <p>This update makes FerrumPix in the browser a place for the whole household: a simple page for phones, several users with rights per folder, share links, and one search that finds the same pictures everywhere:</p>
