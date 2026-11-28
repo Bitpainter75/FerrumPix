@@ -9135,15 +9135,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>O ile pikseli przyciski poniżej zmieniają zaznaczenie</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Pas</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Jak szeroki jest pas wzdłuż krawędzi, w którym maska podąża za obrazem, w pikselach</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Prowadzi krawędź maski wzdłuż obrazu w obrębie pasa, dla włosów, sierści i cienkich gałązek. Wewnątrz i na zewnątrz maska pozostaje bez zmian.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Rozjaśnianie</value>
   </data>
@@ -13935,5 +13926,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Dopasowuje krawędź maski do obrazu, dla włosów, sierści i cienkich gałązek. Wartość to zasięg w pikselach, 0 wyłącza. Przy małym kontraście między motywem a tłem lepiej wybrać mniejszą wartość</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Pas</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Prowadzi krawędź maski wzdłuż obrazu w obrębie pasa, dla włosów, sierści i cienkich gałązek. Wewnątrz i na zewnątrz maska pozostaje bez zmian.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Jak szeroki jest pas wzdłuż krawędzi, w którym maska podąża za obrazem, w pikselach</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Dopasowuje krawędź zaznaczenia do obrazu, dla włosów, sierści i cienkich gałązek. Wartość to zasięg w pikselach, 0 wyłącza. Przy małym kontraście między motywem a tłem lepiej wybrać mniejszą wartość</value>
   </data>
 </root>

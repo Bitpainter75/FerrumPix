@@ -9094,15 +9094,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>Em quantos pixels os botões abaixo alteram a seleção</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Faixa</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Largura da faixa ao longo da borda em que a máscara acompanha a imagem, em pixels</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Faz a borda da máscara acompanhar a imagem na faixa, para cabelo, pelo e galhos finos. Por dentro e por fora a máscara fica como está.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Subexpor</value>
   </data>
@@ -13894,5 +13885,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Ajusta a borda da máscara à imagem, para cabelo, pelo e galhos finos. O valor é o alcance em pixels, 0 desativa. Escolha um valor menor quando assunto e fundo tiverem pouco contraste</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Faixa</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Faz a borda da máscara acompanhar a imagem na faixa, para cabelo, pelo e galhos finos. Por dentro e por fora a máscara fica como está.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Largura da faixa ao longo da borda em que a máscara acompanha a imagem, em pixels</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Ajusta a borda da seleção à imagem, para cabelo, pelo e galhos finos. O valor é o alcance em pixels, 0 desativa. Escolha um valor menor quando assunto e fundo tiverem pouco contraste</value>
   </data>
 </root>

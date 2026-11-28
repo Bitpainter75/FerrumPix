@@ -9114,15 +9114,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>By how many pixels the buttons below change the selection</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Band</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>How wide the strip along the edge is in which the mask follows the picture, in pixels</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Make the edge of the mask follow the picture within the band, for hair, fur and fine twigs. Inside and outside, the mask stays as it is.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Dodge</value>
   </data>
@@ -13914,5 +13905,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Fits the edge of the mask to the picture, for hair, fur and fine twigs. The value is the reach in pixels, 0 turns it off. Choose a smaller value where subject and background have little contrast</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Band</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Make the edge of the mask follow the picture within the band, for hair, fur and fine twigs. Inside and outside, the mask stays as it is.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>How wide the strip along the edge is in which the mask follows the picture, in pixels</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Fits the edge of the selection to the picture, for hair, fur and fine twigs. The value is the reach in pixels, 0 turns it off. Choose a smaller value where subject and background have little contrast</value>
   </data>
 </root>

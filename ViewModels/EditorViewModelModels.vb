@@ -1596,29 +1596,11 @@ Namespace ViewModels
                     Return letzterHatEtwas
                 End If
 
-                ' DIE KANTE AN DAS BILD ANLEGEN. Der Dekodierer rechnet auf 256 Feldern; bei einem
-                ' Bild von 6000 Punkten ist ein Feld 23 Punkte breit, und ein Haar oder ein Zweig
-                ' faellt durch dieses Raster. Der Fuehrungsfilter laesst die Grenze in einem Saum
-                ' nach der Feldgroesse den Farbkanten des Bildes folgen. Verfeinert wird das
-                ' verrechnete ERGEBNIS, einmal, nicht jeder Gegenstand fuer sich.
-                '
-                ' Nicht der weiche Rohwert des Modells geht in den Filter, sondern die fertige Flaeche
-                ' samt Umfang und Kante: der Rohwert laeuft hier erst durch die Bindung an den Klick,
-                ' den Kern und die Abstandsrechnung, und genau die tragen die beiden Regler. Ein Filter
-                ' auf dem Rohwert haette sie umgangen.
-                '
-                ' Mit einer markierten Ebene als Grenze bleibt es beim Ergebnis des Modells: dort ist
-                ' die Huelle der Ebene die Kante, und der Filter liefe ueber sie hinaus.
-                Dim guide = _subjectGuide
-                If guide IsNot Nothing AndAlso confinePlan Is Nothing Then
-                    Dim source = combined, sourceRect = combinedRect
-                    Dim refined = Await Task.Run(Function() ImageProcessor.RefineModelMaskEdge(source, sourceRect, guide, SubjectMaskService.MaskGridEdge))
-                    If refined.HasValue AndAlso refined.Value.Mask IsNot Nothing Then
-                        combined.Dispose()
-                        combined = refined.Value.Mask
-                        combinedRect = refined.Value.Rect
-                    End If
-                End If
+                ' KEIN AUTOMATISCHES ANLEGEN AN DIE KANTEN. Ein Fuehrungsfilter im Saum um die
+                ' Grenze lief hier eine Fassung lang von selbst; er holte keine Haare und Zweige,
+                ' verschob aber die Grenze und machte sie unruhiger (Messung in
+                ' Plaene/KI_MASKEN_HIMMEL_MOTIV_HAAR.md). Fuer feine Kanten bleibt der Knopf
+                ' "Kante verfeinern".
                 ApplySelectionCandidate(combined, combinedRect, "MagicWand", Nothing, Nothing,
                                         isMask:=isMask, forceNew:=True)
                 Return letzterHatEtwas
@@ -1674,22 +1656,13 @@ Namespace ViewModels
                     Dim sourcePath = RenderSourcePath
                     Dim workingImage = CloneWorkingFullForRender()
                     Try
-                        ' Das gerenderte Bild bleibt als Fuehrung liegen: jede Maske aus diesem
-                        ' Bild wird danach an seine Kanten angelegt (RebuildSubjectSelectionAsync).
-                        Dim encoded = Await Task.Run(
-                            Function() As (Embedding As SubjectMaskService.Einbettung, Guide As SKBitmap)
-                                Dim fertig = ImageProcessor.RenderDisplayImage(sourcePath, rezept, workingImage)
-                                If fertig Is Nothing Then Return (Nothing, Nothing)
-                                Dim embedding = SubjectMaskService.Kodiere(fertig)
-                                If embedding Is Nothing Then
-                                    fertig.Dispose()
-                                    Return (Nothing, Nothing)
-                                End If
-                                Return (embedding, fertig)
+                        _motivEinbettung = Await Task.Run(
+                            Function()
+                                Using fertig = ImageProcessor.RenderDisplayImage(sourcePath, rezept, workingImage)
+                                    If fertig Is Nothing Then Return Nothing
+                                    Return SubjectMaskService.Kodiere(fertig)
+                                End Using
                             End Function)
-                        _motivEinbettung = encoded.Embedding
-                        _subjectGuide?.Dispose()
-                        _subjectGuide = encoded.Guide
                     Finally
                         _subjectRunning = False
                         Me.RaisePropertyChanged(NameOf(IsSubjectMaskRunning))
@@ -1793,20 +1766,9 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Gibt die Bilder der Modellmasken frei: die Fuehrung der Objektauswahl und die
-        ''' gemerkte Motivmaske. Je unter ihrem Tor, denn ein laufender Neuaufbau rechnet auf ihnen.
-        ''' Die Einbettung gilt danach nicht mehr, der naechste Klick liest das Bild neu.</summary>
+        ''' <summary>Gibt die gemerkte Motivmaske frei, unter ihrem Tor, denn ein laufender Aufbau
+        ''' rechnet auf ihr.</summary>
         Private Async Sub ReleaseModelMaskImages()
-            If _subjectGuide IsNot Nothing Then
-                Await _motivTor.WaitAsync()
-                Try
-                    _subjectGuide?.Dispose()
-                    _subjectGuide = Nothing
-                    _motivSchluessel = ""
-                Finally
-                    _motivTor.Release()
-                End Try
-            End If
             If _salientMask IsNot Nothing Then
                 Await _salientGate.WaitAsync()
                 Try
@@ -2045,6 +2007,10 @@ Namespace ViewModels
                 _rangeSampleImage?.Dispose()
                 _rangeSampleImage = Nothing
                 _rangeSampleKey = ""
+                ' Die verkleinerte Fuehrung des Overlays gehoert zum selben Bild.
+                _refineOverlayGuide?.Dispose()
+                _refineOverlayGuide = Nothing
+                _refineOverlayGuideKey = ""
             Finally
                 _rangeMaskGate.Release()
             End Try
@@ -2133,6 +2099,8 @@ Namespace ViewModels
                 End Try
                 ' Die nächste Bewegung prüft sofort wieder und nimmt dann das fertige Bild.
                 _rangeReadoutCheckedAt = 0
+                ' Ein Overlay mit "Kante verfeinern" wartete auf dieses Bild als Fuehrung.
+                RepublishOverlayAfterRefineGuide()
             Catch ex As Exception
                 DiagnosticLogService.LogException("Editor.ColorRangeReadout", ex)
             Finally

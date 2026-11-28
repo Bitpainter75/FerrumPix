@@ -55,6 +55,8 @@ Namespace ViewModels
                     ' und nach dem Aufheben blieben sie bedienbar.
                     RaiseMaskActionStateChanged()
                     RaiseConvertKindChanged()
+                    ' Aufgehoben: "Kante verfeinern" der Auswahl geht auf 0.
+                    If Not _hasActiveSelection Then ResetSelectionEdgeRefine()
                 End If
             End Set
         End Property
@@ -385,6 +387,263 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Der Regler "Kante verfeinern" gibt es nur an der Maske einer KORREKTUREBENE: er
+        ''' braucht das Bild unter der Ebene als Fuehrung (ImageProcessor.BuildLayerMaskForOutput),
+        ''' und das hat eine Ebenenmaske am Objekt nicht. Ein reiner Verlauf hat keine Kante, der
+        ''' etwas folgen koennte; mit einem weiteren Bestandteil daneben schon.</summary>
+        Public ReadOnly Property ShowMaskEdgeRefine As Boolean
+            Get
+                Dim m = CurrentMaskForComponents()
+                If m Is Nothing Then Return False
+                If Not _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso
+                                                                String.Equals(l.MaskId, m.Id, StringComparison.Ordinal)) Then Return False
+                Return m.GetComponents().Any(Function(c) Not c.IsGradient)
+            End Get
+        End Property
+
+        ''' <summary>Der einmalige Befehl "Kante verfeinern" mit Saum bleibt nur dort, wo es keinen
+        ''' Regler geben kann: an der Ebenenmaske eines Objekts, die als Auswahl bearbeitet wird (es
+        ''' gibt kein Bild unter einer Ebene als Fuehrung). Neben einem Regler waere er ein zweiter Weg
+        ''' zum selben Ziel, der das Ergebnis ins Raster backt und den Regler danach doppelt wirken
+        ''' liesse.</summary>
+        Public ReadOnly Property ShowMaskRefineButton As Boolean
+            Get
+                Return ShowMaskFeather AndAlso Not ShowMaskEdgeRefine AndAlso Not ShowSelectionEdgeRefine
+            End Get
+        End Property
+
+        ' ── Kante verfeinern an der laufenden Auswahl ─────────────────────────
+        '
+        ' Derselbe Regler wie an der Maske einer Korrekturebene, aber an einer Auswahl, die noch keine
+        ' Ebene ist: nach einem Klick der Objektauswahl im Masken-Werkzeug, im Auswahl-Werkzeug und
+        ' bei jeder anderen laufenden Auswahl.
+        '
+        ' DIE AUSWAHL SELBST BLEIBT UNGEFILTERT. Der Regler wirkt nur in der Anzeige (rotes Overlay
+        ' ueber RefineOverlayCoverage, Laufameisen ueber eine Vorschau) und als EdgeRefineRadius der
+        ' Ebene, die aus der Auswahl entsteht (TakeSelectionEdgeRefineForLayer). Alles, was eine harte
+        ' Luecke braucht (Objekt entfernen, Loeschen, Ausschneiden, Fuellen der Luecke, Retusche aus der
+        ' Auswahl), liest also die ungefilterte Form. Eine Fassung lang setzte der Regler die
+        ' gefilterte Matte als Auswahl ein: "Objekt entfernen" liess dann einen halbtransparenten
+        ' Geist des Objekts stehen, und ein Zuschnitt auf die Punkte ab halber Deckung schnitt die
+        ' weichen Teile mit geraden Kanten ab (Viereck im Overlay).
+
+        Private _selectionEdgeRefine As Double
+        Private _selectionRefineGeneration As Integer
+        ''' <summary>Nur fuer die Laufameisen: die verfeinerte Auswahl in der Groesse des
+        ''' Auswahlrechtecks, und die Auswahlmaske, zu der sie gehoert.</summary>
+        Private _selectionRefinePreview As SKBitmap
+        Private _selectionRefinePreviewFor As SKBitmap
+
+        ''' <summary>Der Regler an einer laufenden Auswahl. Nicht, wenn die Auswahl die Maske einer
+        ''' Korrekturebene ist (dort gilt deren eigener Regler) oder die Ebenenmaske eines Objekts
+        ''' (dort fehlt das Bild unter einer Ebene als Fuehrung, es bleibt der Knopf).</summary>
+        Public ReadOnly Property ShowSelectionEdgeRefine As Boolean
+            Get
+                If Not _hasActiveSelection OrElse ShowMaskEdgeRefine Then Return False
+                Return Not IsEditingObjectLayerMask()
+            End Get
+        End Property
+
+        ''' <summary>Wird gerade die Ebenenmaske eines Objekts (und nicht die einer Korrekturebene)
+        ''' als Auswahl bearbeitet?</summary>
+        Private Function IsEditingObjectLayerMask() As Boolean
+            If _editingLayerMaskId = "" Then Return False
+            Return Not _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso
+                                                            String.Equals(l.MaskId, _editingLayerMaskId, StringComparison.Ordinal))
+        End Function
+
+        ''' <summary>Kante verfeinern an der laufenden Auswahl, 0 bis 128 Bildpunkte der Quelle, 0 heisst
+        ''' aus. Ab Werk 0, auch nach Motiv und Objektauswahl. Der Wert gilt, bis die Auswahl aufgehoben
+        ''' oder zu einer Ebene wird; Aendern der Auswahl laesst ihn stehen.</summary>
+        Public Property SelectionEdgeRefine As Double
+            Get
+                Return _selectionEdgeRefine
+            End Get
+            Set(value As Double)
+                Dim clamped = Math.Round(Math.Max(0, Math.Min(ImageProcessor.MaskEdgeRefineMaxPixels, value)))
+                If Not _hasActiveSelection OrElse Math.Abs(_selectionEdgeRefine - clamped) < 0.0001 Then
+                    Me.RaisePropertyChanged(NameOf(SelectionEdgeRefine))
+                    Return
+                End If
+                _selectionEdgeRefine = clamped
+                Me.RaisePropertyChanged(NameOf(SelectionEdgeRefine))
+                RefreshSelectionRefineView()
+            End Set
+        End Property
+
+        ''' <summary>Die Anzeige der Auswahl nach einem neuen Reglerwert oder einer neuen Auswahlform:
+        ''' als Maske das rote Overlay, als Auswahl die Laufameisen.</summary>
+        Private Sub RefreshSelectionRefineView()
+            If _activeSelectionIsMask Then
+                PublishMaskBrushOverlay()
+            Else
+                ScheduleSelectionRefinePreview()
+            End If
+        End Sub
+
+        ''' <summary>Regler auf 0 und Vorschau weg: die Auswahl ist aufgehoben oder zu einer Ebene
+        ''' geworden.</summary>
+        Private Sub ResetSelectionEdgeRefine()
+            Interlocked.Increment(_selectionRefineGeneration)
+            DropSelectionRefinePreview()
+            If _selectionEdgeRefine = 0 Then Return
+            _selectionEdgeRefine = 0
+            Me.RaisePropertyChanged(NameOf(SelectionEdgeRefine))
+        End Sub
+
+        Private Sub DropSelectionRefinePreview()
+            _selectionRefinePreview?.Dispose()
+            _selectionRefinePreview = Nothing
+            _selectionRefinePreviewFor = Nothing
+        End Sub
+
+        ''' <summary>Die verfeinerte Auswahl fuer die Laufameisen, wenn sie zur jetzigen Auswahlmaske
+        ''' gehoert; sonst Nothing.</summary>
+        Private Function CurrentSelectionRefinePreview() As SKBitmap
+            If _selectionEdgeRefine <= 0 OrElse _selectionRefinePreview Is Nothing Then Return Nothing
+            If Not Object.ReferenceEquals(_selectionRefinePreviewFor, _selectionMask) Then Return Nothing
+            Return _selectionRefinePreview
+        End Function
+
+        ''' <summary>Kurz warten, dann die Vorschau fuer die Laufameisen rechnen: waehrend eines
+        ''' Reglerzugs kommen viele Werte, gerechnet wird nur der juengste.</summary>
+        Private Async Sub ScheduleSelectionRefinePreview()
+            Dim generation = Interlocked.Increment(_selectionRefineGeneration)
+            Try
+                Await Task.Delay(SelectionEdgeRefineDelayMilliseconds)
+                If generation <> _selectionRefineGeneration Then Return
+                Await BuildSelectionRefinePreviewAsync(generation)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Editor.SelectionEdgeRefine", ex)
+            End Try
+        End Sub
+
+        Private Const SelectionEdgeRefineDelayMilliseconds As Integer = 120
+
+        ''' <summary>Rechnet die verfeinerte Auswahl fuer die Anzeige. Derselbe Filter wie an der Maske
+        ''' (RefineMaskWithGuide samt Schutz des Inneren), gerechnet im Rechteck der Auswahl samt
+        ''' zweimal dem Radius als Rand: weiter als zweimal der Radius von jeder Deckung liefert der
+        ''' Filter genau 0, an der Rechengrenze entsteht also keine Kante. Fuehrung ist das Messbild
+        ''' der Bereichsmasken im Anzeigeraum. Fuer die Laufameisen zaehlt nur, was im Rechteck der
+        ''' Auswahl liegt; die Vorschau hat deshalb dessen Groesse.</summary>
+        Private Async Function BuildSelectionRefinePreviewAsync(generation As Integer) As Task
+            Dim forMask = _selectionMask
+            Dim rawRect = _selectionMaskRect
+            Dim radius = SelectionRefineDisplayRadius()
+            If forMask Is Nothing OrElse radius <= 0 OrElse rawRect.Width <= 0 OrElse rawRect.Height <= 0 Then
+                DropSelectionRefinePreview()
+                RefreshSelectionMaskEdgePoints()
+                Return
+            End If
+            Dim size = GetAnnotationDisplayPixelSize()
+            If size.Width <= 0 OrElse size.Height <= 0 Then Return
+            Dim margin = 2 * radius
+            Dim area = New SKRectI(Math.Max(0, rawRect.Left - margin), Math.Max(0, rawRect.Top - margin),
+                                   Math.Min(size.Width, rawRect.Right + margin), Math.Min(size.Height, rawRect.Bottom + margin))
+            If area.Width <= 0 OrElse area.Height <= 0 Then Return
+            Dim guideCrop = Await SelectionRefineGuideAsync(area, size, generation)
+            If guideCrop Is Nothing Then Return
+            Dim rawCopy = ImageProcessor.CopyBitmap(forMask)
+            Dim preview As SKBitmap = Nothing
+            Try
+                preview = Await Task.Run(
+                    Function() As SKBitmap
+                        Using placed = ImageProcessor.PlaceMaskRegion(rawCopy,
+                                           New SKRectI(rawRect.Left - area.Left, rawRect.Top - area.Top,
+                                                       rawRect.Right - area.Left, rawRect.Bottom - area.Top),
+                                           area.Width, area.Height)
+                            Using refined = ImageProcessor.RefineMaskWithGuide(placed, guideCrop, radius, protectInterior:=True)
+                                If refined Is Nothing Then Return Nothing
+                                Return ExtractMaskRegion(refined, New SKRectI(rawRect.Left - area.Left, rawRect.Top - area.Top,
+                                                                              rawRect.Right - area.Left, rawRect.Bottom - area.Top))
+                            End Using
+                        End Using
+                    End Function)
+            Finally
+                rawCopy.Dispose()
+                guideCrop.Dispose()
+            End Try
+            If preview Is Nothing Then Return
+            If generation <> _selectionRefineGeneration OrElse Not Object.ReferenceEquals(_selectionMask, forMask) Then
+                preview.Dispose()
+                Return
+            End If
+            DropSelectionRefinePreview()
+            _selectionRefinePreview = preview
+            _selectionRefinePreviewFor = forMask
+            RefreshSelectionMaskEdgePoints()
+        End Function
+
+        ''' <summary>Der Reglerwert in Punkten des Anzeigeraums (der Wert ist in Bildpunkten der
+        ''' Quelle angegeben, wie an der Ebenenmaske). 0, wenn aus.</summary>
+        Private Function SelectionRefineDisplayRadius() As Integer
+            If _selectionEdgeRefine <= 0 Then Return 0
+            Dim size = GetAnnotationDisplayPixelSize()
+            Dim adjustments = GetCurrentAdjustments()
+            Dim displayScale = 1.0
+            If adjustments IsNot Nothing AndAlso adjustments.SourceWidthPixels > 0 AndAlso adjustments.SourceHeightPixels > 0 AndAlso
+               size.Width > 0 AndAlso size.Height > 0 Then
+                displayScale = (size.Width / CDbl(adjustments.SourceWidthPixels) + size.Height / CDbl(adjustments.SourceHeightPixels)) / 2.0
+            End If
+            Return Math.Max(1, CInt(Math.Round(_selectionEdgeRefine * displayScale)))
+        End Function
+
+        ''' <summary>Ein Ausschnitt des Messbilds als Fuehrung, im Anzeigeraum.</summary>
+        Private Async Function SelectionRefineGuideAsync(area As SKRectI, size As (Width As Integer, Height As Integer),
+                                                        generation As Integer) As Task(Of SKBitmap)
+            Await _rangeMaskGate.WaitAsync()
+            Try
+                Dim adjustments = GetCurrentAdjustments()
+                If adjustments Is Nothing Then Return Nothing
+                Dim sample = Await GetRangeSampleImageAsync(RenderSourcePath, adjustments)
+                If sample Is Nothing OrElse generation <> _selectionRefineGeneration Then Return Nothing
+                Dim crop = New SKBitmap(New SKImageInfo(area.Width, area.Height, SKColorType.Bgra8888, SKAlphaType.Premul))
+                Using canvas = New SKCanvas(crop)
+                    canvas.Clear(SKColors.Black)
+                    Dim sx = sample.Width / CDbl(size.Width), sy = sample.Height / CDbl(size.Height)
+                    ImageProcessor.DrawBitmapSampled(canvas, sample,
+                        New SKRect(CSng(area.Left * sx), CSng(area.Top * sy), CSng(area.Right * sx), CSng(area.Bottom * sy)),
+                        New SKRect(0, 0, area.Width, area.Height), ImageProcessor.SamplingHigh, Nothing)
+                End Using
+                Return crop
+            Finally
+                _rangeMaskGate.Release()
+            End Try
+        End Function
+
+        ''' <summary>Beim Anlegen einer Korrekturebene aus der Auswahl: der Reglerwert, den die neue
+        ''' Maske als EdgeRefineRadius bekommt (0, wenn der Regler nicht im Spiel war). Danach gilt der
+        ''' Regler der Ebene, der der Auswahl geht auf 0. Die Auswahl war nie gefiltert, die Maske
+        ''' bekommt also ihre ungefilterte Form, und beim Rendern wird genau einmal gefiltert.</summary>
+        Private Function TakeSelectionEdgeRefineForLayer() As Double
+            Dim value = If(_hasActiveSelection, _selectionEdgeRefine, 0.0)
+            ResetSelectionEdgeRefine()
+            Return value
+        End Function
+
+        ''' <summary>KANTE VERFEINERN als Einstellung der Maske (ImageMask.EdgeRefineRadius): Radius
+        ''' in Bildpunkten der Quelle, 0 bis 128, 0 heisst aus. Bleibt nachstellbar, weil die Maske
+        ''' selbst unveraendert bleibt und erst beim Rendern an das Bild angelegt wird.</summary>
+        Public Property MaskEdgeRefine As Double
+            Get
+                Dim m = CurrentMaskForComponents()
+                Return If(m Is Nothing, 0.0, m.EdgeRefineRadius)
+            End Get
+            Set(value As Double)
+                Dim m = CurrentMaskForComponents()
+                If m Is Nothing Then Return
+                Dim clamped = Math.Round(Math.Max(0, Math.Min(ImageProcessor.MaskEdgeRefineMaxPixels, value)))
+                If Math.Abs(m.EdgeRefineRadius - clamped) < 0.0001 Then Return
+                CaptureUndoState("MaskEdgeRefine")
+                m.EdgeRefineRadius = clamped
+                Me.RaisePropertyChanged(NameOf(MaskEdgeRefine))
+                ' Rotes Overlay und Graustufenblick zeigen die Verfeinerung mit, siehe
+                ' RefineOverlayCoverage; ohne Neubau stuenden sie auf dem alten Stand.
+                If _selectionMaskPreviewImage IsNot Nothing Then PublishMaskBrushOverlay(nurWennSichtbar:=True)
+                SchedulePreviewUpdate()
+            End Set
+        End Property
+
         ''' Farbtoleranz des Zauberstabs in Prozent (0..100).
         Public Property SelectionTolerance As Double
             Get
@@ -505,9 +764,13 @@ Namespace ViewModels
             ' jetzt HIER und nicht bei den Aufrufern: wer die Maske aendert, kann das Overlay nicht
             ' mehr vergessen.
             If _activeSelectionIsMask Then PublishMaskBrushOverlay()
+            ' "Kante verfeinern" an der Auswahl gilt weiter; die Laufameisen brauchen fuer die neue
+            ' Form eine neue Vorschau (das Overlay der Maske hat sie eben schon).
+            If _selectionEdgeRefine > 0 AndAlso Not _activeSelectionIsMask Then ScheduleSelectionRefinePreview()
         End Sub
 
         Private Sub ClearSelectionMask()
+            DropSelectionRefinePreview()
             _selectionSourceAnnotationId = ""
             _selectionMask?.Dispose()
             _selectionMask = Nothing
@@ -550,6 +813,23 @@ Namespace ViewModels
             Dim w = _selectionMask.Width, h = _selectionMask.Height
             Dim stride = _selectionMaskBytesStride
             Dim bytes = _selectionMaskBytes
+            ' Mit "Kante verfeinern" folgen die Ameisen der verfeinerten Auswahl, und zwar ihrer
+            ' Grenze bei halber Deckung; die Auswahl selbst bleibt ungefiltert.
+            Dim preview = CurrentSelectionRefinePreview()
+            If preview IsNot Nothing AndAlso preview.Width = w AndAlso preview.Height = h Then
+                Dim previewStride As Integer
+                Dim previewBytes = ImageProcessor.TryReadAlpha8(preview, previewStride)
+                If previewBytes IsNot Nothing Then
+                    Dim halved(w * h - 1) As Byte
+                    For py = 0 To h - 1
+                        For px = 0 To w - 1
+                            If previewBytes(py * previewStride + px) >= 128 Then halved(py * w + px) = 255
+                        Next
+                    Next
+                    bytes = halved
+                    stride = w
+                End If
+            End If
             Const MaxEdgePoints As Integer = 4000
             Dim edgeXs As New List(Of Double)(MaxEdgePoints)
             Dim edgeYs As New List(Of Double)(MaxEdgePoints)
@@ -834,15 +1114,21 @@ Namespace ViewModels
                         ' Rahmen"). Die weiche Kante der Maske kommt ohnehin aus
                         ' ihren Alpha-Werten (plus SamplingHigh), nicht aus der Kantenglättung des Rechtecks.
                         Dim feather = MaskViewFeatherPixels() * CSng(ovScale)
-                        If feather > 0.05F Then
+                        ' Kante verfeinern zeigt sich wie die weiche Kante ueber die ganze Flaeche;
+                        ' nicht waehrend eines Strichs (die Basis wird je Strich nur kopiert) und
+                        ' nicht mit Fuellung (die bleibt beim Rendern ebenfalls unverfeinert).
+                        Dim refineView = Not liveStroke AndAlso fillLayer Is Nothing AndAlso IsMaskEdgeRefineViewed()
+                        If feather > 0.05F OrElse refineView Then
                             ' Die weiche Kante laeuft ueber das Maskenrechteck hinaus: Rot deshalb
                             ' ueberall auslegen und auf die weichgezeichnete Deckung beschraenken.
                             Using redPaint = New SKPaint With {.Color = redColor, .Style = SKPaintStyle.Fill}
                                 canvas.DrawRect(New SKRect(0, 0, ow, oh), redPaint)
                             End Using
-                            Using coverage = BuildFeatheredOverlayCoverage(maskForOverlay, src, dst, ow, oh, feather)
-                                Using maskPaint = New SKPaint With {.BlendMode = SKBlendMode.DstIn, .IsAntialias = False}
-                                    canvas.DrawBitmap(coverage, 0, 0, maskPaint)
+                            Using coverage = BuildFeatheredOverlayCoverage(maskForOverlay, src, dst, ow, oh, Math.Max(0.0F, feather))
+                                Using refined = If(refineView, RefineOverlayCoverage(coverage, ovScale), Nothing)
+                                    Using maskPaint = New SKPaint With {.BlendMode = SKBlendMode.DstIn, .IsAntialias = False}
+                                        canvas.DrawBitmap(If(refined, coverage), 0, 0, maskPaint)
+                                    End Using
                                 End Using
                             End Using
                         Else
@@ -942,6 +1228,95 @@ Namespace ViewModels
             If _selectionMaskSoftBaked Then Return 0.0F
             Return CSng(Math.Max(0.0, _selectionFeather))
         End Function
+
+        ' ── Kante verfeinern im roten Overlay und im Graustufenblick ─────────────
+        '
+        ' Beim Rendern legt die Pixelkette die Maske an das Bild unter der Ebene an
+        ' (ImageProcessor.BuildLayerMaskForOutput). Die beiden Ansichten der Maske bauen dagegen auf
+        ' der harten Arbeitskopie im Anzeigeraum auf und saehen davon nichts. Sie rechnen deshalb
+        ' denselben Filter in Overlay-Aufloesung, mit dem Messbild der Bereichsmasken als Fuehrung
+        ' (_rangeSampleImage, das Bild ohne die bearbeitete Ebene). Ist das noch nicht da, zeigen sie
+        ' zuerst die Maske ohne Verfeinerung und bauen sich neu, sobald es im Hintergrund fertig ist.
+
+        Private _refineOverlayGuide As SKBitmap
+        Private _refineOverlayGuideKey As String = ""
+        Private _refineOverlayWaiting As Boolean
+
+        ''' <summary>Zeigen die Ansichten der Maske gerade eine verfeinerte Kante?</summary>
+        Private Function IsMaskEdgeRefineViewed() As Boolean
+            If ShowMaskEdgeRefine Then
+                Dim m = CurrentMaskForComponents()
+                Return m IsNot Nothing AndAlso m.EdgeRefineRadius > 0 AndAlso Not m.IsDisabled
+            End If
+            ' Der Regler an einer laufenden Auswahl, die als Maske angezeigt wird.
+            Return ShowSelectionEdgeRefine AndAlso _selectionEdgeRefine > 0
+        End Function
+
+        ''' <summary>Die Deckung des Overlays (Alpha8 in Overlay-Groesse) mit verfeinerter Kante, oder
+        ''' Nothing, solange die Fuehrung fehlt. Der Radius wird von Bildpunkten der Quelle ueber die
+        ''' Anzeige auf das Overlay umgerechnet.</summary>
+        Private Function RefineOverlayCoverage(coverage As SKBitmap, ovScale As Double) As SKBitmap
+            If coverage Is Nothing Then Return Nothing
+            ' Wert und Quellgroesse: von der Maske der Ebene, sonst vom Regler der laufenden Auswahl.
+            Dim value As Double, sourceW As Integer, sourceH As Integer
+            If ShowMaskEdgeRefine Then
+                Dim m = CurrentMaskForComponents()
+                If m Is Nothing Then Return Nothing
+                value = m.EdgeRefineRadius : sourceW = m.SourceWidthPixels : sourceH = m.SourceHeightPixels
+            Else
+                Dim adjustments = GetCurrentAdjustments()
+                If adjustments Is Nothing Then Return Nothing
+                value = _selectionEdgeRefine : sourceW = adjustments.SourceWidthPixels : sourceH = adjustments.SourceHeightPixels
+            End If
+            If value <= 0 OrElse sourceW <= 0 OrElse sourceH <= 0 Then Return Nothing
+            Dim guide = OverlayRefineGuide(coverage.Width, coverage.Height)
+            If guide Is Nothing Then Return Nothing
+            Dim size = GetAnnotationDisplayPixelSize()
+            Dim displayScale = (size.Width / CDbl(sourceW) + size.Height / CDbl(sourceH)) / 2.0
+            Dim radius = Math.Max(1, CInt(Math.Round(Math.Min(ImageProcessor.MaskEdgeRefineMaxPixels, value) *
+                                                     displayScale * ovScale)))
+            Return ImageProcessor.RefineMaskWithGuide(coverage, guide, radius)
+        End Function
+
+        ''' <summary>Das Messbild auf Overlay-Groesse, gemerkt. Ohne zu warten: haelt ein anderer
+        ''' Auftrag das Messbild oder passt es nicht mehr zum Rezept, wird es im Hintergrund
+        ''' vorbereitet und das Overlay danach neu gebaut.</summary>
+        Private Function OverlayRefineGuide(ow As Integer, oh As Integer) As SKBitmap
+            If Not _rangeMaskGate.Wait(0) Then Return Nothing
+            Try
+                If Not IsRangeSampleImageCurrent() Then
+                    _refineOverlayWaiting = True
+                    PrefetchRangeSampleImage()
+                    Return Nothing
+                End If
+                Dim key = _rangeSampleKey & "|" & ow.ToString(Globalization.CultureInfo.InvariantCulture) &
+                          "x" & oh.ToString(Globalization.CultureInfo.InvariantCulture)
+                If _refineOverlayGuide Is Nothing OrElse Not String.Equals(key, _refineOverlayGuideKey, StringComparison.Ordinal) Then
+                    _refineOverlayGuide?.Dispose()
+                    _refineOverlayGuide = Nothing
+                    _refineOverlayGuideKey = ""
+                    Dim scaled = New SKBitmap(New SKImageInfo(ow, oh, SKColorType.Bgra8888, SKAlphaType.Premul))
+                    Using canvas = New SKCanvas(scaled)
+                        ImageProcessor.DrawBitmapSampled(canvas, _rangeSampleImage,
+                                                         New SKRect(0, 0, _rangeSampleImage.Width, _rangeSampleImage.Height),
+                                                         New SKRect(0, 0, ow, oh), ImageProcessor.SamplingHigh, Nothing)
+                    End Using
+                    _refineOverlayGuide = scaled
+                    _refineOverlayGuideKey = key
+                End If
+                Return _refineOverlayGuide
+            Finally
+                _rangeMaskGate.Release()
+            End Try
+        End Function
+
+        ''' <summary>Nach dem Vorbereiten des Messbilds: hat ein Overlay darauf gewartet, jetzt neu
+        ''' bauen.</summary>
+        Private Sub RepublishOverlayAfterRefineGuide()
+            If Not _refineOverlayWaiting Then Return
+            _refineOverlayWaiting = False
+            If _selectionMaskPreviewImage IsNot Nothing Then PublishMaskBrushOverlay(nurWennSichtbar:=True)
+        End Sub
 
         ''' <summary>Die Maske als Deckung ueber das GANZE Overlay, weichgezeichnet wie beim Rendern
         ''' (Sigma halber Radius, siehe BlurAlphaMask). Das ganze Overlay und nicht nur das
@@ -1077,13 +1452,18 @@ Namespace ViewModels
                         ' Das Weiss entsteht in einer eigenen Schicht: DstIn wirkt auf die ganze
                         ' Schicht, und ohne sie fraesse es den schwarzen Grund gleich mit weg.
                         canvas.SaveLayer()
+                        ' Kante verfeinern wie im roten Overlay, siehe dort.
+                        Dim refineView = IsMaskEdgeRefineViewed()
+                        Dim wholeArea = feather > 0.05F OrElse refineView
                         Using whitePaint = New SKPaint With {.Color = SKColors.White, .Style = SKPaintStyle.Fill}
-                            canvas.DrawRect(If(feather > 0.05F, New SKRect(0, 0, ow, oh), dst), whitePaint)
+                            canvas.DrawRect(If(wholeArea, New SKRect(0, 0, ow, oh), dst), whitePaint)
                         End Using
                         Using maskPaint = New SKPaint With {.BlendMode = SKBlendMode.DstIn, .IsAntialias = False}
-                            If feather > 0.05F Then
-                                Using coverage = BuildFeatheredOverlayCoverage(shape, src, dst, ow, oh, feather)
-                                    canvas.DrawBitmap(coverage, 0, 0, maskPaint)
+                            If wholeArea Then
+                                Using coverage = BuildFeatheredOverlayCoverage(shape, src, dst, ow, oh, Math.Max(0.0F, feather))
+                                    Using refined = If(refineView, RefineOverlayCoverage(coverage, ovScale), Nothing)
+                                        canvas.DrawBitmap(If(refined, coverage), 0, 0, maskPaint)
+                                    End Using
                                 End Using
                             Else
                                 ImageProcessor.DrawBitmapSampled(canvas, shape, src, dst, ImageProcessor.SamplingHigh, maskPaint)
@@ -1999,6 +2379,11 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(ShowMaskDensity))
             Me.RaisePropertyChanged(NameOf(ShowMaskFeather))
             Me.RaisePropertyChanged(NameOf(MaskDensity))
+            Me.RaisePropertyChanged(NameOf(ShowMaskEdgeRefine))
+            Me.RaisePropertyChanged(NameOf(ShowSelectionEdgeRefine))
+            Me.RaisePropertyChanged(NameOf(ShowMaskRefineButton))
+            Me.RaisePropertyChanged(NameOf(MaskEdgeRefine))
+            Me.RaisePropertyChanged(NameOf(SelectionEdgeRefine))
             Me.RaisePropertyChanged(NameOf(IsMaskDisabled))
             Me.RaisePropertyChanged(NameOf(CanCopyMask))
             Me.RaisePropertyChanged(NameOf(CanPasteMask))
@@ -5369,6 +5754,9 @@ Namespace ViewModels
             End If
             _selectedMaskedAdjustmentLayerId = layer.Id
             RebuildLayerRows()
+            ' Die Maskeneigenschaften haengen jetzt an der Maske der neuen Ebene (Regler "Kante
+            ' verfeinern" der Ebene statt der Auswahl).
+            RaiseMaskPropertiesChanged()
             _hasChanges = True
             TraceLayerInventory("„Neue Masken-/Auswahlebene""")
             SchedulePreviewUpdate()
@@ -5395,6 +5783,8 @@ Namespace ViewModels
             End If
 
             TraceMask(Function() $"„Neue Masken-/Auswahlebene"" im Hintergrund: Auswahl aktiv={_hasActiveSelection}")
+            ' Kante verfeinern an der Auswahl: erst die ungefilterte Form einsetzen, dann einfrieren.
+            Dim refine = TakeSelectionEdgeRefineForLayer()
             Dim snapshot = BuildAdjustmentsFromFields()
             Dim name = LocalizationService.T("Auswahlmaske") & " " & (_imageMasks.Count + 1).ToString()
             Dim bounds = SelectionMaskSampleBounds()
@@ -5434,6 +5824,7 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Ebenenmaske konnte nicht erstellt werden")
                 Return Nothing
             End If
+            If refine > 0 Then mask.EdgeRefineRadius = refine
 
             ' Der Modellteil ist WORTGLEICH der des synchronen Knopfs - einschliesslich der
             ' unabhaengigen Kopie, wenn dieselbe Form bereits eine Ebene hat. Der Rueckgaengig-Punkt
@@ -5549,10 +5940,14 @@ Namespace ViewModels
             End If
             Dim mask = preparedMask
             If mask Is Nothing Then
+                ' Kante verfeinern an der Auswahl: die Maske bekommt die ungefilterte Form und den
+                ' Wert, sonst wuerde beim Rendern ein zweites Mal gefiltert.
+                Dim refine = TakeSelectionEdgeRefineForLayer()
                 Dim snapshot = BuildAdjustmentsFromFields()
                 Dim bounds = SelectionMaskSampleBounds()
                 mask = ImageProcessor.CreateSourceMaskFromSelection(snapshot,
                     LocalizationService.T("Auswahlmaske") & " " & (_imageMasks.Count + 1).ToString(), bounds)
+                If mask IsNot Nothing AndAlso refine > 0 Then mask.EdgeRefineRadius = refine
             End If
             If mask Is Nothing Then Return Nothing
             Dim existingMask = _imageMasks.LastOrDefault(Function(m) m IsNot Nothing AndAlso

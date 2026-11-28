@@ -9135,15 +9135,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>Kuinka monta kuvapistettä alla olevat painikkeet muuttavat valintaa</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Vyöhyke</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Kuinka leveä reunan vyöhyke on, jolla maski seuraa kuvaa, kuvapisteinä</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Anna maskin reunan seurata kuvaa vyöhykkeellä hiuksia, turkkia ja ohuita oksia varten. Sisä- ja ulkopuolella maski pysyy ennallaan.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Varjosta</value>
   </data>
@@ -13935,5 +13926,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Sovittaa maskin reunan kuvaan hiuksia, turkkia ja hienoja oksia varten. Arvo on ulottuvuus pikseleinä, 0 poistaa sen käytöstä. Valitse pienempi arvo, kun kohteen ja taustan välillä on vähän kontrastia</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Vyöhyke</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Anna maskin reunan seurata kuvaa vyöhykkeellä hiuksia, turkkia ja ohuita oksia varten. Sisä- ja ulkopuolella maski pysyy ennallaan.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Kuinka leveä reunan vyöhyke on, jolla maski seuraa kuvaa, kuvapisteinä</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Sovittaa valinnan reunan kuvaan hiuksia, turkkia ja hienoja oksia varten. Arvo on ulottuvuus pikseleinä, 0 poistaa sen käytöstä. Valitse pienempi arvo, kun kohteen ja taustan välillä on vähän kontrastia</value>
   </data>
 </root>

@@ -9135,15 +9135,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>На сколько пикселей кнопки ниже изменяют выделение</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Полоса</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Ширина полосы вдоль края, в которой маска следует за изображением, в пикселях</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Ведёт край маски по изображению в пределах полосы, для волос, шерсти и тонких веточек. Внутри и снаружи маска остаётся как есть.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Осветлитель</value>
   </data>
@@ -13935,5 +13926,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Прилаживает край маски к изображению, для волос, шерсти и тонких веток. Значение задаёт охват в пикселях, 0 выключает. При слабом контрасте между объектом и фоном лучше выбрать значение поменьше</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Полоса</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Ведёт край маски по изображению в пределах полосы, для волос, шерсти и тонких веточек. Внутри и снаружи маска остаётся как есть.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Ширина полосы вдоль края, в которой маска следует за изображением, в пикселях</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Прилаживает край выделения к изображению, для волос, шерсти и тонких веток. Значение задаёт охват в пикселях, 0 выключает. При слабом контрасте между объектом и фоном лучше выбрать значение поменьше</value>
   </data>
 </root>

@@ -4534,8 +4534,9 @@ Namespace Services
                     ' Der neueste Stand muss im Speicher sein, nicht auf der Karte.
                     If session IsNot Nothing AndAlso session.OnGpu Then processed = BringDetailSessionHome(session, processed, owned)
                     Dim restoreTarget = processed
-                    Using restoreMask = BuildPersistentMaskForOutput(restoreMaskData, adj, pipelineInputWidth, pipelineInputHeight,
-                                                                     restoreTarget.Width, restoreTarget.Height, layer.Opacity, Nothing)
+                    Using restoreMask = BuildLayerMaskForOutput(restoreMaskData, adj, pipelineInputWidth, pipelineInputHeight,
+                                                                restoreTarget.Width, restoreTarget.Height, layer.Opacity, Nothing,
+                                                                restoreTarget)
                         If restoreMask Is Nothing Then Continue For
                         Dim baselineForMix = restoreBaseline
                         Dim restored = PerformanceTraceService.Measure("Layers: restore original",
@@ -4567,11 +4568,17 @@ Namespace Services
                 ' sichtbare Farb-/Verlaufsfläche. (Geometrische Auswahlen kommen als IsMaskLayer=False; ohne
                 ' diese hasAdj-Weiche stufte eine Verlaufsfüllung die Anpassung dort nie ab.)
                 Dim modulateFill = hasFill AndAlso (layer.IsMaskLayer OrElse hasAdj)
+                ' KANTE VERFEINERN liest das Bild unter der Ebene (BuildLayerMaskForOutput). Liegt der
+                ' neueste Stand dafuer auf der Karte, erst zurueckholen - sonst fuehrte ein veraltetes
+                ' Bild die Kante.
+                If maskData.EdgeRefineRadius > 0 AndAlso session IsNot Nothing AndAlso session.OnGpu Then
+                    processed = BringDetailSessionHome(session, processed, owned)
+                End If
                 Dim maskSource = processed
                 Using mask = PerformanceTraceService.Measure("Layers: build mask",
-                                                             Function() BuildPersistentMaskForOutput(maskData, adj, pipelineInputWidth, pipelineInputHeight,
-                                                                                                     maskSource.Width, maskSource.Height, layer.Opacity,
-                                                                                                     If(modulateFill, layer, Nothing)))
+                                                             Function() BuildLayerMaskForOutput(maskData, adj, pipelineInputWidth, pipelineInputHeight,
+                                                                                                maskSource.Width, maskSource.Height, layer.Opacity,
+                                                                                                If(modulateFill, layer, Nothing), maskSource))
                     If mask Is Nothing Then Continue For
                     ' SCHNITTMASKE: die Korrektur gilt nur, wo das Objekt deckt, ueber dem sie
                     ' einsortiert ist. Die Deckung kommt aus derselben Quelle wie die Schnittmaske
@@ -4604,7 +4611,8 @@ Namespace Services
                             If geschwister IsNot Nothing Then
                                 eigene = MergeEffectMasks(geschwister, layer, mask, adj, masksById,
                                                              pipelineInputWidth, pipelineInputHeight,
-                                                             processed.Width, processed.Height, onlyStackedAboveId)
+                                                             processed.Width, processed.Height, onlyStackedAboveId,
+                                                             maskSource)
                                 If eigene IsNot Nothing Then effectMask = eigene
                             End If
                             ' NUR IM MASKENRECHTECK rechnen, wo das geht. Die Kette lief hier je
@@ -6254,8 +6262,11 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             ' Die DICHTE gehoert dazu: sie liegt an der Maske und nicht an einem Bestandteil, und
             ' ohne sie gaebe der Zwischenspeicher nach dem Verschieben des Reglers das alte Bild
             ' zurueck - der Regler "macht nichts".
+            ' Die Verfeinerung der Kante nur, wenn sie an ist: ohne sie bleibt der Schluessel jeder
+            ' Maske, was er war.
+            Dim refine = If(m.EdgeRefineRadius > 0, ":r" & KeyPart(m.EdgeRefineRadius), "")
             Return String.Join(":", m.Id, m.SourceWidthPixels, m.SourceHeightPixels,
-                               KeyPart(m.Density), m.IsDisabled, m.InvertResult) & ":" &
+                               KeyPart(m.Density), m.IsDisabled, m.InvertResult) & refine & ":" &
                    String.Join("/", m.GetComponents().Select(AddressOf MaskComponentFingerprint))
         End Function
 

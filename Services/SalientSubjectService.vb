@@ -18,11 +18,7 @@ Namespace Services
     '''
     ''' Das Bild wird OHNE Rand auf das Quadrat gestreckt, nicht eingepasst - so ist das Modell
     ''' trainiert (Vorverarbeitung der Ablage: Groesse 1024 mal 1024, bilinear, ImageNet-Normierung).
-    ''' Die Ausgabe ist ein Rohwert; Deckung entsteht erst mit der Sigmoidfunktion.
-    '''
-    ''' Danach wird die Matte mit dem Fuehrungsfilter an das Bild angelegt
-    ''' (<see cref="ImageProcessor.RefineModelMaskEdge"/>), in einem Saum, der zur Rastergroesse des
-    ''' Modells passt.</summary>
+    ''' Die Ausgabe ist ein Rohwert; Deckung entsteht erst mit der Sigmoidfunktion.</summary>
     Public NotInheritable Class SalientSubjectService
 
         Private Sub New()
@@ -159,15 +155,16 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Die Motivmaske, fertig an das Bild angelegt, als Alpha8 in voller Bildgroesse.
-        ''' <paramref name="image"/> ist zugleich Eingang des Modells und Fuehrung des Filters - es
-        ''' muss also das Bild in der Groesse des Koordinatensystems der Auswahl sein. Nothing, wenn
-        ''' das Modell nicht laeuft oder kein Motiv findet.</summary>
+        ''' <summary>Die Motivmaske als Alpha8 in voller Bildgroesse: die Matte des Modells, wie sie
+        ''' ist. <paramref name="image"/> muss das Bild in der Groesse des Koordinatensystems der
+        ''' Auswahl sein. Nothing, wenn das Modell nicht laeuft.
+        '''
+        ''' KEIN FUEHRUNGSFILTER DANACH. Eine Fassung lang wurde die Matte in einem Saum an das Bild
+        ''' angelegt; gemessen holte das keine Haare und Zweige dazu, machte den Uebergang aber
+        ''' breiter und verschob die Grenze (Plaene/KI_MASKEN_HIMMEL_MOTIV_HAAR.md, Messergebnisse).
+        ''' Die Matte traegt ihre Teildeckung schon aus dem Netz.</summary>
         Public Shared Function SubjectMask(image As SKBitmap) As SKBitmap
-            Using raw = Matte(image)
-                If raw Is Nothing Then Return Nothing
-                Return ImageProcessor.RefineModelMaskEdgeFull(raw, image, ModelEdge)
-            End Using
+            Return Matte(image)
         End Function
 
     End Class

@@ -162,6 +162,22 @@ Namespace Services
         ''' Änderung das alte Bild zurück - dieselbe Regel wie für jeden Bestandteil.</summary>
         Public Property Density As Double = 100.0
 
+        ''' <summary>KANTE VERFEINERN als bleibende Einstellung der Maske: Radius des Führungsfilters
+        ''' in Bildpunkten der Quelle, 0 bis <see cref="ImageProcessor.MaskEdgeRefineMaxPixels"/>.
+        ''' 0 heißt aus: dann wird nichts gerechnet, und die Maske ist bitgleich mit einer Maske ohne
+        ''' diese Einstellung.
+        '''
+        ''' Gefiltert wird die FERTIG zusammengesetzte Maske (alle Bestandteile, weiche Kante und
+        ''' Umkehrung schon darin) mit dem Bild unter der Ebene als Führung, an genau einer Stelle der
+        ''' Pixelkette (<see cref="ImageProcessor.BuildLayerMaskForOutput"/>). Ansicht und Export
+        ''' lesen damit dieselbe Maske. Nur an Masken einer Korrekturebene; eine Ebenenmaske am
+        ''' Objekt hat kein Bild darunter, das sie führen könnte.
+        '''
+        ''' Mit dem Vorgabewert wird die Eigenschaft nicht geschrieben: ein Rezept ohne Verfeinerung
+        ''' bleibt Zeichen für Zeichen, was es vorher war.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property EdgeRefineRadius As Double
+
         ''' <summary>Maske vorübergehend AUS: sie bleibt vollständig erhalten, deckt aber überall.
         '''
         ''' Zum Nachsehen, was ohne sie geschähe - der Standardhandgriff beim Aufbauen einer Maske.
@@ -436,7 +452,8 @@ Namespace Services
                 .SourceWidthPixels = SourceWidthPixels, .SourceHeightPixels = SourceHeightPixels,
                 .Left = Left, .Top = Top, .Right = Right, .Bottom = Bottom,
                 .FeatherPixels = FeatherPixels, .Inverted = Inverted,
-                .Density = Density, .IsDisabled = IsDisabled, .PrimaryVisible = PrimaryVisible,
+                .Density = Density, .EdgeRefineRadius = EdgeRefineRadius,
+                .IsDisabled = IsDisabled, .PrimaryVisible = PrimaryVisible,
                 .InvertResult = InvertResult,
                 .RangeKind = RangeKind, .RangeColorRed = RangeColorRed, .RangeColorGreen = RangeColorGreen,
                 .RangeColorBlue = RangeColorBlue, .RangeTolerance = RangeTolerance,

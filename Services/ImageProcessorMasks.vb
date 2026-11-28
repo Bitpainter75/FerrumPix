@@ -39,7 +39,8 @@ Namespace Services
                                                     masksById As Dictionary(Of String, ImageMask),
                                                     pipelineInputWidth As Integer, pipelineInputHeight As Integer,
                                                     zielBreite As Integer, zielHoehe As Integer,
-                                                    onlyStackedAboveId As String) As SKBitmap
+                                                    onlyStackedAboveId As String,
+                                                    Optional guide As SKBitmap = Nothing) As SKBitmap
             Dim result As SKBitmap = Nothing
             For Each g In geschwister
                 If g Is Nothing OrElse ReferenceEquals(g, ersteEbene) Then Continue For
@@ -56,8 +57,10 @@ Namespace Services
                 If Not masksById.TryGetValue(If(g.MaskId, ""), md) Then Continue For
                 Dim modFill = g.HasFill() AndAlso (g.IsMaskLayer OrElse
                                                    (g.Adjustments IsNot Nothing AndAlso g.Adjustments.HasPixelAdjustments()))
-                Using m = BuildPersistentMaskForOutput(md, adj, pipelineInputWidth, pipelineInputHeight,
-                                                       zielBreite, zielHoehe, g.Opacity, If(modFill, g, Nothing))
+                ' Dieselbe Maske wie in der Hauptschleife, also mit verfeinerter Kante, wenn das
+                ' Geschwister sie verlangt; das Bild darunter ist dasselbe wie bei der ersten Ebene.
+                Using m = BuildLayerMaskForOutput(md, adj, pipelineInputWidth, pipelineInputHeight,
+                                                  zielBreite, zielHoehe, g.Opacity, If(modFill, g, Nothing), guide)
                     If m Is Nothing Then Continue For
                     ' DIE SCHNITTMASKE DES GESCHWISTERS GILT AUCH HIER. Sie steckt NICHT in der
                     ' Maske, sondern wird beim Anwenden aufmultipliziert - die Hauptschleife tut das
@@ -410,7 +413,8 @@ Namespace Services
                                                               pipelineInputWidth As Integer, pipelineInputHeight As Integer,
                                                               targetW As Integer, targetH As Integer,
                                                               layerOpacity As Single,
-                                                              Optional fillLayer As MaskedAdjustmentLayer = Nothing) As SKBitmap
+                                                              Optional fillLayer As MaskedAdjustmentLayer = Nothing,
+                                                              Optional ignoreDensity As Boolean = False) As SKBitmap
             If maskData Is Nothing OrElse pipelineInputWidth <= 0 OrElse pipelineInputHeight <= 0 OrElse
                targetW <= 0 OrElse targetH <= 0 OrElse
                maskData.SourceWidthPixels <= 0 OrElse maskData.SourceHeightPixels <= 0 Then Return Nothing
@@ -442,7 +446,7 @@ Namespace Services
                 cacheKey = String.Join("|", MaskFingerprint(maskData),
                                        MaskGeometryKey(BuildMaskGeometry(geometry)),
                                        pipelineInputWidth, pipelineInputHeight, targetW, targetH,
-                                       KeyPart(layerOpacity))
+                                       KeyPart(layerOpacity)) & If(ignoreDensity, "|nd", "")
                 Dim cached = TryTakeMaskRaster(cacheKey, targetW, targetH)
                 If cached IsNot Nothing Then Return cached
             End If
@@ -475,8 +479,10 @@ Namespace Services
                     ' Ebenen-Deckkraft UND Maskendichte, beide an derselben Stelle: die eine gehoert
                     ' der Ebene, die andere der Maske. Ein Objekt mit Ebenenmaske kommt hier mit
                     ' layerOpacity = 1 herein und bekommt seine Abstufung damit ueber die Dichte.
+                    ' Ohne Dichte nur fuer die Verfeinerung der Kante (BuildLayerMaskForOutput): sie
+                    ' filtert die reine Form und rechnet Dichte und Deckkraft erst danach ein.
                     Dim opacity = Clamp(layerOpacity, 0, 1) *
-                                  Clamp(CSng(maskData.Density / 100.0), 0, 1)
+                                  If(ignoreDensity, 1.0F, Clamp(CSng(maskData.Density / 100.0), 0, 1))
                     Dim maskGeometry = BuildMaskGeometry(geometry)
 
                     ' ABKUERZUNG bei neutraler Geometrie und unveraenderten Massen: dann sind die
@@ -4384,9 +4390,12 @@ RasterTeil:
 
         ''' <summary>Eine Maske aus einem Modell an die Kanten des Bildes anlegen: KANTE VERFEINERN
         ''' (<see cref="RefineSelectionEdge"/>) mit einem Saum nach der Rastergroesse des Modells.
-        ''' Laeuft von selbst nach jeder Objektauswahl und jedem Motiv; der Knopf "Kante verfeinern"
-        ''' bleibt fuer einen zweiten Durchgang mit eigenem Saum. <paramref name="mask"/> hat die
-        ''' Groesse von <paramref name="rect"/>, wie im Auswahl-Werkzeug ueblich.</summary>
+        ''' Die Anwendung ruft das NICHT mehr von selbst auf: nach Objektauswahl und Motiv lief es
+        ''' eine Fassung lang automatisch und verschlechterte die Maske (Messung in
+        ''' Plaene/KI_MASKEN_HIMMEL_MOTIV_HAAR.md). Es bleibt als Vergleichsstand fuer die
+        ''' Messwerkzeuge (Diagnostics/Motivmessung, Diagnostics/Kantenmessung), bis der Umbau zum
+        ''' Regler je Maske es ersetzt. <paramref name="mask"/> hat die Groesse von
+        ''' <paramref name="rect"/>, wie im Auswahl-Werkzeug ueblich.</summary>
         Public Shared Function RefineModelMaskEdge(mask As SKBitmap, rect As SKRectI, guide As SKBitmap,
                                                    gridEdge As Integer) As (Mask As SKBitmap, Rect As SKRectI)?
             If guide Is Nothing Then Return Nothing
@@ -4404,6 +4413,368 @@ RasterTeil:
             Using region = refined.Value.Mask
                 Return PlaceMaskRegion(region, refined.Value.Rect, mask.Width, mask.Height)
             End Using
+        End Function
+
+        ' ── Kante verfeinern als Einstellung der Maske ───────────────────────────────────────
+        '
+        ' Der Regler "Kante verfeinern" einer Korrekturebene (ImageMask.EdgeRefineRadius). Anders als
+        ' der einmalige Befehl im Auswahl-Werkzeug (RefineSelectionEdge, nur im Saum, ins Raster
+        ' gebacken) laeuft er ueber die GANZE fertige Maske und bleibt nachstellbar. Gemessen am
+        ' 2026-11-28 (Diagnostics/Kantenmessung, Plan KI_MASKEN_HIMMEL_MOTIV_HAAR.md): der Saum holte
+        ' an Haaren und Zweigen nichts, die ganze Maske ab Radius 32 schon, mit Regularisierung 1e-3
+        ' weniger Koernung als mit 1e-4; Oklab und Helligkeit als Fuehrung holten weniger.
+
+        ''' <summary>Groesster Radius des Reglers in Bildpunkten der Quelle.</summary>
+        Public Const MaskEdgeRefineMaxPixels As Integer = 128
+
+        ''' <summary>Regularisierung, bezogen auf Farbkanaele von 0 bis 1.</summary>
+        Private Const MaskEdgeRefineEpsilon As Double = 0.001
+
+        ''' <summary>Kantenlaenge der Kacheln; dazu kommt je Seite ein Rand von zweimal dem Radius.</summary>
+        Private Const MaskEdgeRefineTile As Integer = 512
+
+        ''' <summary>Der Radius in Punkten der Ausgabe: der Regler meint Punkte der QUELLE, die
+        ''' Vorschau rechnet kleiner. Dieselbe Umrechnung wie bei der weichen Kante.</summary>
+        Friend Shared Function MaskEdgeRefineRadiusFor(maskData As ImageMask, pipelineInputWidth As Integer,
+                                                       pipelineInputHeight As Integer) As Integer
+            If maskData Is Nothing OrElse maskData.EdgeRefineRadius <= 0 Then Return 0
+            If maskData.SourceWidthPixels <= 0 OrElse maskData.SourceHeightPixels <= 0 Then Return 0
+            Dim scale = (pipelineInputWidth / CDbl(maskData.SourceWidthPixels) +
+                         pipelineInputHeight / CDbl(maskData.SourceHeightPixels)) / 2.0
+            Dim radius = Math.Min(MaskEdgeRefineMaxPixels, maskData.EdgeRefineRadius) * scale
+            Return Math.Max(1, CInt(Math.Round(radius)))
+        End Function
+
+        ''' <summary>Die Maske einer Korrekturebene in Ausgabegroesse, mit verfeinerter Kante, wenn
+        ''' die Maske das verlangt. Ohne Verfeinerung (Regler 0, keine Fuehrung, Fuellung, Maske aus)
+        ''' ist es genau <see cref="BuildPersistentMaskForOutput"/>, bitgleich.
+        '''
+        ''' <paramref name="guide"/> ist das Bild UNTER der Ebene in Ausgabegroesse, also der Stand der
+        ''' Pixelkette an dieser Stelle. Die eigene Korrektur der Ebene steckt nicht darin und
+        ''' verschiebt die Kante deshalb nicht; die Ebenen darunter schon, wie bei jedem Bild.
+        '''
+        ''' Gefiltert wird die reine Form ohne Dichte und Deckkraft, beide kommen danach dazu: sonst
+        ''' laege die Grenze, an der das Innere geschuetzt wird, bei halber Dichte woanders.
+        '''
+        ''' Eine Ebene mit Fuellung als Abstufung bleibt unverfeinert: dort steckt die Fuellung in der
+        ''' Maske, und die Kante der Fuellung ist keine Kante des Bildes.</summary>
+        Friend Shared Function BuildLayerMaskForOutput(maskData As ImageMask, geometry As ImageAdjustments,
+                                                       pipelineInputWidth As Integer, pipelineInputHeight As Integer,
+                                                       targetW As Integer, targetH As Integer,
+                                                       layerOpacity As Single, fillLayer As MaskedAdjustmentLayer,
+                                                       guide As SKBitmap) As SKBitmap
+            Dim radius = MaskEdgeRefineRadiusFor(maskData, pipelineInputWidth, pipelineInputHeight)
+            If radius <= 0 OrElse guide Is Nothing OrElse fillLayer IsNot Nothing OrElse maskData.IsDisabled OrElse
+               guide.Width <> targetW OrElse guide.Height <> targetH Then
+                Return BuildPersistentMaskForOutput(maskData, geometry, pipelineInputWidth, pipelineInputHeight,
+                                                    targetW, targetH, layerOpacity, fillLayer)
+            End If
+
+            Dim opacity = Clamp(layerOpacity, 0, 1) * Clamp(CSng(maskData.Density / 100.0), 0, 1)
+            ' Das Fuehrungsbild geht ueber eine Stichprobe in den Schluessel: so trifft der Speicher,
+            ' solange nur die EIGENE Korrektur der Ebene gezogen wird (das Bild darunter bleibt), und
+            ' rechnet neu, sobald sich darunter etwas aendert.
+            Dim key = String.Join("|", "refined", MaskFingerprint(maskData),
+                                  MaskGeometryKey(BuildMaskGeometry(geometry)),
+                                  pipelineInputWidth, pipelineInputHeight, targetW, targetH, radius,
+                                  GuideSampleFingerprint(guide), KeyPart(opacity))
+            Dim cached = TryTakeMaskRaster(key, targetW, targetH)
+            If cached IsNot Nothing Then Return cached
+
+            Using pure = BuildPersistentMaskForOutput(maskData, geometry, pipelineInputWidth, pipelineInputHeight,
+                                                      targetW, targetH, 1.0F, Nothing, ignoreDensity:=True)
+                If pure Is Nothing Then Return Nothing
+                Dim refined = PerformanceTraceService.Measure("Layers: refine the mask edge",
+                                                              Function() RefineMaskWithGuide(pure, guide, radius, protectInterior:=True))
+                If refined Is Nothing Then Return Nothing
+                If opacity < 0.99999F Then ScaleAlpha8InPlace(refined, opacity)
+                Return StoreMaskRaster(key, refined)
+            End Using
+        End Function
+
+        ''' <summary>Eine Stichprobe des Fuehrungsbilds als Schluessel: 128 mal 128 Punkte im Raster
+        ''' ueber das ganze Bild, dazu Groesse und Farbtyp. Kostet Mikrosekunden statt eines Durchgangs
+        ''' ueber alle Punkte. Eine Aenderung, die zwischen die Stichproben faellt (ein einzelner
+        ''' Retuschetupfer), laesst die alte Verfeinerung stehen, bis sich sonst etwas aendert - ein
+        ''' Bild mit leicht veralteter Kante, nie ein falsches.</summary>
+        Private Shared Function GuideSampleFingerprint(guide As SKBitmap) As String
+            Dim w = guide.Width, h = guide.Height
+            Dim bpp = Math.Max(1, guide.BytesPerPixel)
+            Dim stride = guide.RowBytes
+            Dim basePtr = guide.GetPixels()
+            Const Samples As Integer = 128
+            Dim take = Math.Min(bpp, 4)
+            ' Die Stichproben gesammelt und gehasht. Kein eigener Rollhash: VB prueft Ganzzahlen auf
+            ' Ueberlauf, eine Multiplikation im ULong wuerfe.
+            Dim material(Samples * Samples * take - 1) As Byte
+            Dim row(stride - 1) As Byte
+            Dim k = 0
+            For sy = 0 To Samples - 1
+                Dim y = CInt(Math.Min(h - 1, (CLng(sy) * 2 + 1) * h \ (2 * Samples)))
+                Marshal.Copy(IntPtr.Add(basePtr, y * stride), row, 0, stride)
+                For sx = 0 To Samples - 1
+                    Dim x = CInt(Math.Min(w - 1, (CLng(sx) * 2 + 1) * w \ (2 * Samples)))
+                    Array.Copy(row, x * bpp, material, k, take)
+                    k += take
+                Next
+            Next
+            Dim hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(material))
+            Return String.Join(":", w, h, CInt(guide.ColorType), hash)
+        End Function
+
+        ''' <summary>Jeden Punkt einer Alpha8-Maske mit <paramref name="factor"/> malnehmen.</summary>
+        Private Shared Sub ScaleAlpha8InPlace(mask As SKBitmap, factor As Single)
+            Dim stride = mask.RowBytes
+            Dim buffer(stride * mask.Height - 1) As Byte
+            Marshal.Copy(mask.GetPixels(), buffer, 0, buffer.Length)
+            Dim f = Clamp(factor, 0, 1)
+            For i = 0 To buffer.Length - 1
+                buffer(i) = CByte(Math.Round(buffer(i) * f))
+            Next
+            Marshal.Copy(buffer, 0, mask.GetPixels(), buffer.Length)
+        End Sub
+
+        ''' <summary>KANTE VERFEINERN UEBER DIE GANZE MASKE: der Fuehrungsfilter (He, Sun und Tang,
+        ''' Farbform mit 3x3-Inverse) mit dem Farbbild als Fuehrung, Fenster mit Radius
+        ''' <paramref name="radius"/>, Regularisierung 1e-3. In jedem Fenster wird die Maske als lineare
+        ''' Funktion der drei Farbkanaele angesetzt: wo sich ein Haar vom Grund abhebt, bekommt es
+        ''' seine eigene Deckung, auch wenn die Maske es nicht enthielt.
+        '''
+        ''' Gerechnet in Kacheln von 512 Punkten mit einem Rand von zweimal dem Radius; innerhalb der
+        ''' Kachel ist das Ergebnis genau das des Filters ueber das ganze Bild (a und b haengen am
+        ''' Fenster r, das Ergebnis an a und b im Fenster r). Hoechstens vier Kacheln zugleich, weil
+        ''' jede ihre Felder samt Rand selbst anlegt (bei Radius 128 rund 100 MB).
+        '''
+        ''' <paramref name="protectInterior"/>: das tiefe Innere bleibt, was die Maske war. Ein Punkt,
+        ''' der weiter als der Radius innerhalb der Grenze (Deckung ab der Haelfte) liegt, behaelt
+        ''' seinen Wert; zwischen halbem und ganzem Radius wird uebergeblendet, damit keine Naht
+        ''' entsteht. Ohne das riss der Filter bei grossen Radien auf Kanten mit wenig Kontrast das
+        ''' Innere auf (Haar und Hemd vor dunkler Buehne wurden fleckig). Nach aussen braucht es keinen
+        ''' Schutz: weiter als zweimal der Radius von jeder Deckung liefert der Filter genau 0.
+        '''
+        ''' <paramref name="mask"/> ist Alpha8, <paramref name="guide"/> gleich gross in beliebigem
+        ''' Farbtyp. Rueckgabe eine neue Alpha8-Maske derselben Groesse.</summary>
+        Public Shared Function RefineMaskWithGuide(mask As SKBitmap, guide As SKBitmap, radius As Integer,
+                                                   Optional protectInterior As Boolean = True) As SKBitmap
+            If mask Is Nothing OrElse guide Is Nothing OrElse radius <= 0 Then Return Nothing
+            Dim w = mask.Width, h = mask.Height
+            If w <= 0 OrElse h <= 0 OrElse guide.Width <> w OrElse guide.Height <> h Then Return Nothing
+            radius = Math.Min(radius, Math.Max(1, Math.Max(w, h)))
+
+            ' Maske als Bytes ohne Zeilenpolster.
+            Dim raw(w * h - 1) As Byte
+            Using alpha = If(mask.ColorType = SKColorType.Alpha8, Nothing, CopyBitmap(mask, SKColorType.Alpha8))
+                Dim src = If(alpha, mask)
+                Dim stride = src.RowBytes
+                Dim buffer(stride * h - 1) As Byte
+                Marshal.Copy(src.GetPixels(), buffer, 0, buffer.Length)
+                For y = 0 To h - 1
+                    Array.Copy(buffer, y * stride, raw, y * w, w)
+                Next
+            End Using
+
+            ' Fuehrung als drei Kanaele von 0 bis 1.
+            Dim red(w * h - 1) As Single, green(w * h - 1) As Single, blue(w * h - 1) As Single
+            Using bgra = If(guide.ColorType = SKColorType.Bgra8888, Nothing, CopyBitmap(guide, SKColorType.Bgra8888))
+                Dim src = If(bgra, guide)
+                Dim stride = src.RowBytes
+                Dim basePtr = src.GetPixels()
+                ForEachRow(w, h,
+                    Sub(y)
+                    Dim row(w * 4 - 1) As Byte
+                    Marshal.Copy(IntPtr.Add(basePtr, y * stride), row, 0, w * 4)
+                    Dim o = y * w
+                    For x = 0 To w - 1
+                        blue(o + x) = row(x * 4) / 255.0F
+                        green(o + x) = row(x * 4 + 1) / 255.0F
+                        red(o + x) = row(x * 4 + 2) / 255.0F
+                    Next
+                    End Sub)
+            End Using
+
+            Dim result(w * h - 1) As Byte
+            Dim tilesX = (w + MaskEdgeRefineTile - 1) \ MaskEdgeRefineTile
+            Dim tilesY = (h + MaskEdgeRefineTile - 1) \ MaskEdgeRefineTile
+            Dim guideChannels = New Single()() {red, green, blue}
+            Parallel.For(0, tilesX * tilesY, New ParallelOptions With {.MaxDegreeOfParallelism = 4},
+                Sub(t)
+                    Dim tx = t Mod tilesX, ty = t \ tilesX
+                    Dim tile = New SKRectI(tx * MaskEdgeRefineTile, ty * MaskEdgeRefineTile,
+                                           Math.Min(w, (tx + 1) * MaskEdgeRefineTile), Math.Min(h, (ty + 1) * MaskEdgeRefineTile))
+                    WholeMaskGuidedTile(guideChannels, raw, result, w, h, tile, radius)
+                End Sub)
+
+            If protectInterior Then
+                ' Abstand jedes Punkts zum naechsten Punkt AUSSERHALB der Maske; der Bildrand zaehlt
+                ' nicht als aussen (eine Maske, die an den Rand stoesst, ist dort nicht zu Ende).
+                Dim cap = Math.Min(250, radius + 2)
+                Dim depth = SquaredDistanceToFeature(raw, w, h, cap, featureInside:=False,
+                                                     areaTouchesImage:=(True, True, True, True))
+                Dim near = radius / 2.0
+                Dim span = Math.Max(1.0, radius - near)
+                ForEachRow(w, h,
+                    Sub(y)
+                    Dim o = y * w
+                    For x = 0 To w - 1
+                        Dim i = o + x
+                        If raw(i) < 128 Then Continue For
+                        Dim d = Math.Sqrt(depth(i))
+                        If d <= near Then Continue For
+                        Dim keep = Math.Min(1.0, (d - near) / span)
+                        result(i) = CByte(Math.Round(result(i) * (1.0 - keep) + raw(i) * keep))
+                    Next
+                    End Sub)
+            End If
+
+            Dim refined = New SKBitmap(New SKImageInfo(w, h, SKColorType.Alpha8, SKAlphaType.Premul))
+            Dim outStride = refined.RowBytes
+            If outStride = w Then
+                Marshal.Copy(result, 0, refined.GetPixels(), result.Length)
+            Else
+                Dim padded(outStride * h - 1) As Byte
+                For y = 0 To h - 1
+                    Array.Copy(result, y * w, padded, y * outStride, w)
+                Next
+                Marshal.Copy(padded, 0, refined.GetPixels(), padded.Length)
+            End If
+            Return refined
+        End Function
+
+        ''' <summary>Der Fuehrungsfilter fuer EINE Kachel der ganzen Maske. Mittel ueber Kastenfenster
+        ''' mit laufenden Summen, am Rand des Rechenrechtecks auf dessen Flaeche gekuerzt.</summary>
+        Private Shared Sub WholeMaskGuidedTile(guide As Single()(), raw As Byte(), result As Byte(),
+                                               w As Integer, h As Integer, tile As SKRectI, r As Integer)
+            Dim margin = 2 * r + 1
+            Dim ex0 = Math.Max(0, tile.Left - margin), ey0 = Math.Max(0, tile.Top - margin)
+            Dim ex1 = Math.Min(w, tile.Right + margin), ey1 = Math.Min(h, tile.Bottom + margin)
+            Dim ew = ex1 - ex0, eh = ey1 - ey0, en = ew * eh
+            Dim tmp(en - 1) As Single
+
+            Dim ic(2)() As Single
+            For c = 0 To 2
+                ic(c) = New Single(en - 1) {}
+                For y = 0 To eh - 1
+                    Array.Copy(guide(c), (ey0 + y) * w + ex0, ic(c), y * ew, ew)
+                Next
+            Next
+            Dim p(en - 1) As Single
+            For y = 0 To eh - 1
+                Dim srcRow = (ey0 + y) * w + ex0
+                For x = 0 To ew - 1
+                    p(y * ew + x) = raw(srcRow + x) / 255.0F
+                Next
+            Next
+
+            Dim meanP = BoxMean(p, ew, eh, r, tmp)
+            Dim meanI(2)() As Single, meanIP(2)() As Single
+            Dim product(en - 1) As Single
+            For c = 0 To 2
+                meanI(c) = BoxMean(ic(c), ew, eh, r, tmp)
+                Dim channel = ic(c)
+                For i = 0 To en - 1
+                    product(i) = channel(i) * p(i)
+                Next
+                meanIP(c) = BoxMean(product, ew, eh, r, tmp)
+            Next
+            ' Die sechs Momente der Farbe, symmetrisch: rr, rg, rb, gg, gb, bb.
+            Dim pairs = New(Integer, Integer)() {(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)}
+            Dim meanII(5)() As Single
+            For k = 0 To 5
+                Dim a = ic(pairs(k).Item1), b = ic(pairs(k).Item2)
+                For i = 0 To en - 1
+                    product(i) = a(i) * b(i)
+                Next
+                meanII(k) = BoxMean(product, ew, eh, r, tmp)
+            Next
+
+            Dim a0(en - 1) As Single, a1(en - 1) As Single, a2(en - 1) As Single, bb(en - 1) As Single
+            Dim eps = MaskEdgeRefineEpsilon
+            For i = 0 To en - 1
+                Dim m0 As Double = meanI(0)(i), m1 As Double = meanI(1)(i), m2 As Double = meanI(2)(i)
+                Dim mp As Double = meanP(i)
+                Dim s00 = meanII(0)(i) - m0 * m0 + eps
+                Dim s01 = meanII(1)(i) - m0 * m1
+                Dim s02 = meanII(2)(i) - m0 * m2
+                Dim s11 = meanII(3)(i) - m1 * m1 + eps
+                Dim s12 = meanII(4)(i) - m1 * m2
+                Dim s22 = meanII(5)(i) - m2 * m2 + eps
+                Dim c0 = meanIP(0)(i) - m0 * mp
+                Dim c1 = meanIP(1)(i) - m1 * mp
+                Dim c2 = meanIP(2)(i) - m2 * mp
+                ' Inverse der symmetrischen 3x3-Matrix ueber die Adjunkte.
+                Dim i00 = s11 * s22 - s12 * s12, i01 = s02 * s12 - s01 * s22, i02 = s01 * s12 - s02 * s11
+                Dim i11 = s00 * s22 - s02 * s02, i12 = s01 * s02 - s00 * s12, i22 = s00 * s11 - s01 * s01
+                Dim det = s00 * i00 + s01 * i01 + s02 * i02
+                Dim x0 = 0.0, x1 = 0.0, x2 = 0.0
+                If Math.Abs(det) > 1.0E-18 Then
+                    x0 = (i00 * c0 + i01 * c1 + i02 * c2) / det
+                    x1 = (i01 * c0 + i11 * c1 + i12 * c2) / det
+                    x2 = (i02 * c0 + i12 * c1 + i22 * c2) / det
+                End If
+                a0(i) = CSng(x0) : a1(i) = CSng(x1) : a2(i) = CSng(x2)
+                bb(i) = CSng(mp - x0 * m0 - x1 * m1 - x2 * m2)
+            Next
+
+            Dim ma0 = BoxMean(a0, ew, eh, r, tmp)
+            Dim ma1 = BoxMean(a1, ew, eh, r, tmp)
+            Dim ma2 = BoxMean(a2, ew, eh, r, tmp)
+            Dim mb = BoxMean(bb, ew, eh, r, tmp)
+            For y = tile.Top To tile.Bottom - 1
+                For x = tile.Left To tile.Right - 1
+                    Dim i = (y - ey0) * ew + (x - ex0)
+                    Dim q = mb(i) + ma0(i) * ic(0)(i) + ma1(i) * ic(1)(i) + ma2(i) * ic(2)(i)
+                    result(y * w + x) = CByte(Math.Max(0.0F, Math.Min(255.0F, CSng(Math.Round(q * 255.0F)))))
+                Next
+            Next
+        End Sub
+
+        ''' <summary>Mittel ueber das Fenster (2r+1) zum Quadrat, am Rand auf das Rechteck gekuerzt:
+        ''' erst waagerecht, dann senkrecht, je ueber eine laufende Summe. Gekuerzt ist das Fenster
+        ''' ein Rechteck, das Mittel aus beiden Durchgaengen also genau.</summary>
+        Private Shared Function BoxMean(src As Single(), w As Integer, h As Integer, r As Integer, tmp As Single()) As Single()
+            Dim dst(w * h - 1) As Single
+            For y = 0 To h - 1
+                Dim row = y * w
+                Dim sum = 0.0
+                Dim lo = 0, hi = -1
+                For x = 0 To w - 1
+                    Dim nlo = Math.Max(0, x - r), nhi = Math.Min(w - 1, x + r)
+                    While hi < nhi
+                        hi += 1
+                        sum += src(row + hi)
+                    End While
+                    While lo < nlo
+                        sum -= src(row + lo)
+                        lo += 1
+                    End While
+                    tmp(row + x) = CSng(sum / (hi - lo + 1))
+                Next
+            Next
+            Dim colSum(w - 1) As Double
+            Dim clo = 0, chi = -1
+            For y = 0 To h - 1
+                Dim nlo = Math.Max(0, y - r), nhi = Math.Min(h - 1, y + r)
+                While chi < nhi
+                    chi += 1
+                    Dim row = chi * w
+                    For x = 0 To w - 1
+                        colSum(x) += tmp(row + x)
+                    Next
+                End While
+                While clo < nlo
+                    Dim row = clo * w
+                    For x = 0 To w - 1
+                        colSum(x) -= tmp(row + x)
+                    Next
+                    clo += 1
+                End While
+                Dim count = chi - clo + 1
+                Dim outRow = y * w
+                For x = 0 To w - 1
+                    dst(outRow + x) = CSng(colSum(x) / count)
+                Next
+            Next
+            Return dst
         End Function
 
         ''' <summary>Ein Raster in der Groesse seines Rechtecks in ein leeres Alpha8 der Groesse

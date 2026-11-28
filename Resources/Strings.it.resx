@@ -9095,15 +9095,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>Di quanti pixel i pulsanti qui sotto modificano la selezione</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Fascia</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Quanto è larga la fascia lungo il bordo in cui la maschera segue l'immagine, in pixel</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Fa seguire all'immagine il bordo della maschera nella fascia, per capelli, pelo e rametti sottili. Dentro e fuori la maschera resta com'è.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Scherma</value>
   </data>
@@ -13895,5 +13886,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Adatta il bordo della maschera all'immagine, per capelli, pelo e rametti sottili. Il valore è la portata in pixel, 0 lo disattiva. Scegli un valore più piccolo se soggetto e sfondo hanno poco contrasto</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Fascia</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Fa seguire all'immagine il bordo della maschera nella fascia, per capelli, pelo e rametti sottili. Dentro e fuori la maschera resta com'è.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Quanto è larga la fascia lungo il bordo in cui la maschera segue l'immagine, in pixel</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Adatta il bordo della selezione all'immagine, per capelli, pelo e rametti sottili. Il valore è la portata in pixel, 0 lo disattiva. Scegli un valore più piccolo se soggetto e sfondo hanno poco contrasto</value>
   </data>
 </root>

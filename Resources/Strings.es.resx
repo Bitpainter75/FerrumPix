@@ -9095,15 +9095,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>Cuántos píxeles cambian la selección los botones de abajo</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Franja</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Qué tan ancha es la franja a lo largo del borde en la que la máscara sigue la imagen, en píxeles</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Hace que el borde de la máscara siga la imagen dentro de la franja, para pelo, pelaje y ramitas finas. Por dentro y por fuera la máscara queda como está.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Sobreexponer</value>
   </data>
@@ -13895,5 +13886,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Ajusta el borde de la máscara a la imagen, para pelo, pelaje y ramas finas. El valor es el alcance en píxeles, 0 lo desactiva. Elige un valor menor cuando el sujeto y el fondo tengan poco contraste</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Franja</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Hace que el borde de la máscara siga la imagen dentro de la franja, para pelo, pelaje y ramitas finas. Por dentro y por fuera la máscara queda como está.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Qué tan ancha es la franja a lo largo del borde en la que la máscara sigue la imagen, en píxeles</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Ajusta el borde de la selección a la imagen, para pelo, pelaje y ramas finas. El valor es el alcance en píxeles, 0 lo desactiva. Elige un valor menor cuando el sujeto y el fondo tengan poco contraste</value>
   </data>
 </root>

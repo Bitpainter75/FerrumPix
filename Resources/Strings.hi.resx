@@ -9139,15 +9139,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>नीचे के बटन चयन को कितने पिक्सेल बदलते हैं</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>पट्टी</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>किनारे के साथ वह पट्टी कितनी चौड़ी है जिसमें मास्क छवि के साथ चलता है, पिक्सेल में</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>पट्टी के भीतर मास्क के किनारे को छवि के साथ चलाता है, बालों, फ़र और पतली टहनियों के लिए। अंदर और बाहर मास्क जैसा है वैसा ही रहता है।</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>डॉज</value>
   </data>
@@ -13939,5 +13930,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>मास्क के किनारे को चित्र से मिलाता है, बालों, फर और पतली टहनियों के लिए। मान पिक्सेल में पहुँच है, 0 इसे बंद करता है। विषय और पृष्ठभूमि में कम कंट्रास्ट हो तो छोटा मान चुनें</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>पट्टी</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>पट्टी के भीतर मास्क के किनारे को छवि के साथ चलाता है, बालों, फ़र और पतली टहनियों के लिए। अंदर और बाहर मास्क जैसा है वैसा ही रहता है।</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>किनारे के साथ वह पट्टी कितनी चौड़ी है जिसमें मास्क छवि के साथ चलता है, पिक्सेल में</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>चयन के किनारे को चित्र से मिलाता है, बालों, फर और पतली टहनियों के लिए। मान पिक्सेल में पहुँच है, 0 इसे बंद करता है। विषय और पृष्ठभूमि में कम कंट्रास्ट हो तो छोटा मान चुनें</value>
   </data>
 </root>

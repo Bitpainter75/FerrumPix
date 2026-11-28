@@ -11933,10 +11933,6 @@ Namespace ViewModels
         ' Bildlage - und das saehe aus wie ein Modellfehler.
 
         Private _motivEinbettung As SubjectMaskService.Einbettung
-        ''' <summary>Das Bild, aus dem die Einbettung entstand, als Fuehrung fuer das Anlegen der
-        ''' Maske an die Kanten (<see cref="ImageProcessor.RefineModelMaskEdge"/>). Gehoert zur
-        ''' Einbettung und lebt und stirbt mit ihr; gelesen nur unter <c>_motivTor</c>.</summary>
-        Private _subjectGuide As SKBitmap
         Private _motivSchluessel As String = ""
         Private ReadOnly _motivTor As New SemaphoreSlim(1, 1)
         ''' <summary>EIN angeklickter Gegenstand: die Punkte, die ihn bestimmen, und wie er mit dem
@@ -27572,6 +27568,8 @@ Namespace ViewModels
                     Return LocalizationService.T("Maske aus")
                 Case "MaskDensity"
                     Return CombineHistoryLabel("Maske", "Dichte")
+                Case "MaskEdgeRefine"
+                    Return CombineHistoryLabel("Maske", "Kante verfeinern")
                 Case "SelectionFeather"
                     Return CombineHistoryLabel("Auswahl", "Weiche Kante")
                 ' Der Knopf "keine Korrektur" in der Objektivkorrektur nimmt alles darin zurueck.

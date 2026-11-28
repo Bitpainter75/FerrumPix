@@ -426,12 +426,46 @@
                         Command="{Binding ModifySelectionCommand}" CommandParameter="Border"
                         Content="Rand"
                         ToolTip.Tip="Aus der Auswahl ein Band entlang ihrer Kante machen, so breit wie der Betrag" />
+                <!-- Der einmalige Befehl nur noch dort, wo es keinen Regler geben kann: an der
+                     Ebenenmaske eines Objekts (ShowMaskRefineButton). -->
                 <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="ghost" HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" Padding="6,4"
+                        IsVisible="{Binding ShowMaskRefineButton}"
                         IsEnabled="{Binding HasActiveSelection}"
                         Command="{Binding ModifySelectionCommand}" CommandParameter="Refine"
                         Content="Kante verfeinern"
                         ToolTip.Tip="Die Kante der Auswahl in einem Saum so breit wie der Betrag am Bild entlangführen, für Haare, Fell und feine Zweige. Innen und außen bleibt die Auswahl, wie sie ist." />
+            </Grid>
+            <!-- KANTE VERFEINERN als Regler: an einer laufenden Auswahl (SelectionEdgeRefine, die
+                 ungefilterte Auswahl bleibt erhalten) oder, ist die Auswahl die Maske einer
+                 Korrekturebene, an deren Maske (MaskEdgeRefine). Immer nur eine der beiden Zeilen. -->
+            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                  IsVisible="{Binding ShowSelectionEdgeRefine}">
+                <TextBlock Text="Kante verfeinern" Foreground="{DynamicResource FP.Text.Secondary}"
+                           VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="Legt die Kante der Auswahl an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen" />
+                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="128"
+                                   DefaultValue="0"
+                                   Value="{Binding SelectionEdgeRefine}" Margin="0,0" />
+                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                         Value="{Binding SelectionEdgeRefine, Mode=TwoWay}"
+                                         Minimum="0" Maximum="128" Increment="1"
+                                         FormatString="F0" />
+            </Grid>
+            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                  IsVisible="{Binding ShowMaskEdgeRefine}">
+                <TextBlock Text="Kante verfeinern" Foreground="{DynamicResource FP.Text.Secondary}"
+                           VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="Legt die Kante der Maske an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen" />
+                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="128"
+                                   DefaultValue="0"
+                                   Value="{Binding MaskEdgeRefine}" Margin="0,0" />
+                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                         Value="{Binding MaskEdgeRefine, Mode=TwoWay}"
+                                         Minimum="0" Maximum="128" Increment="1"
+                                         FormatString="F0" />
             </Grid>
             <Button Classes="ghost"
                     HorizontalAlignment="Stretch"

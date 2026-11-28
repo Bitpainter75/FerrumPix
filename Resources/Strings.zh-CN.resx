@@ -9093,15 +9093,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>下方按钮将选区改变多少像素</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>条带</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>沿边缘让蒙版跟随图像的条带有多宽，单位为像素</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>在条带内让蒙版边缘沿图像走，适用于头发、毛发和细枝。内部和外部的蒙版保持不变。</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>减淡</value>
   </data>
@@ -13893,5 +13884,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>让蒙版边缘贴合图像，适用于头发、毛发和细小枝条。数值是以像素计的作用范围，0 表示关闭。主体与背景对比度低时请选用较小的数值</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>条带</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>在条带内让蒙版边缘沿图像走，适用于头发、毛发和细枝。内部和外部的蒙版保持不变。</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>沿边缘让蒙版跟随图像的条带有多宽，单位为像素</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>让选区边缘贴合图像，适用于头发、毛发和细小枝条。数值是以像素计的作用范围，0 表示关闭。主体与背景对比度低时请选用较小的数值</value>
   </data>
 </root>

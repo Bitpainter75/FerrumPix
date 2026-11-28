@@ -9113,15 +9113,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>Um wie viele Bildpunkte die Knöpfe darunter die Auswahl verändern</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Saum</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Wie breit der Streifen entlang der Kante ist, in dem die Maske dem Bild folgt, in Bildpunkten</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Die Kante der Maske im Saum am Bild entlangführen, für Haare, Fell und feine Zweige. Innen und außen bleibt die Maske, wie sie ist.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Abwedeln</value>
   </data>
@@ -13913,5 +13904,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Legt die Kante der Maske an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Saum</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Die Kante der Maske im Saum am Bild entlangführen, für Haare, Fell und feine Zweige. Innen und außen bleibt die Maske, wie sie ist.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Wie breit der Streifen entlang der Kante ist, in dem die Maske dem Bild folgt, in Bildpunkten</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Legt die Kante der Auswahl an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen</value>
   </data>
 </root>

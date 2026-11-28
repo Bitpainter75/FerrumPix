@@ -9095,15 +9095,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>De combien de pixels les boutons ci-dessous modifient la sélection</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Bande</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Largeur de la bande le long du bord dans laquelle le masque suit l'image, en pixels</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Fait suivre l'image au bord du masque dans la bande, pour les cheveux, la fourrure et les brindilles fines. À l'intérieur et à l'extérieur, le masque reste tel quel.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Densité -</value>
   </data>
@@ -13895,5 +13886,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Ajuste le bord du masque à l'image, pour les cheveux, la fourrure et les brindilles fines. La valeur est la portée en pixels, 0 le désactive. Choisissez une valeur plus petite quand le sujet et l'arrière-plan ont peu de contraste</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Bande</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Fait suivre l'image au bord du masque dans la bande, pour les cheveux, la fourrure et les brindilles fines. À l'intérieur et à l'extérieur, le masque reste tel quel.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Largeur de la bande le long du bord dans laquelle le masque suit l'image, en pixels</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Ajuste le bord de la sélection à l'image, pour les cheveux, la fourrure et les brindilles fines. La valeur est la portée en pixels, 0 le désactive. Choisissez une valeur plus petite quand le sujet et l'arrière-plan ont peu de contraste</value>
   </data>
 </root>

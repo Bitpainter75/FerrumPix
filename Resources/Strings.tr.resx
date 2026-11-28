@@ -9139,15 +9139,6 @@
   <data name="Um_wie_viele_Bildpunkte_die_Kn_pfe_darunter_die__d9bce2a1" xml:space="preserve">
     <value>Aşağıdaki düğmelerin seçimi kaç piksel değiştireceği</value>
   </data>
-  <data name="Saum_9899abe4" xml:space="preserve">
-    <value>Şerit</value>
-  </data>
-  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
-    <value>Maskenin görüntüyü izlediği kenar boyunca şeridin genişliği, piksel olarak</value>
-  </data>
-  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
-    <value>Maskenin kenarını şerit içinde görüntüyü izleyecek şekilde yönlendirir; saç, kürk ve ince dallar için. İçeride ve dışarıda maske olduğu gibi kalır.</value>
-  </data>
   <data name="Abwedeln_34de3584" xml:space="preserve">
     <value>Soldur</value>
   </data>
@@ -13939,5 +13930,20 @@
   </data>
   <data name="BiRefNet_03d8398a" xml:space="preserve">
     <value>BiRefNet</value>
+  </data>
+  <data name="Legt_die_Kante_der_Maske_an_das_Bild_an_f_r_Haar_8090bfca" xml:space="preserve">
+    <value>Maskenin kenarını görüntüye oturtur; saç, kürk ve ince dallar için. Değer piksel cinsinden erişimdir, 0 kapatır. Özne ile arka plan arasında kontrast azsa daha küçük bir değer seçin</value>
+  </data>
+  <data name="Saum_9899abe4" xml:space="preserve">
+    <value>Şerit</value>
+  </data>
+  <data name="Die_Kante_der_Maske_im_Saum_am_Bild_entlangf_hre_9ded6f70" xml:space="preserve">
+    <value>Maskenin kenarını şerit içinde görüntüyü izleyecek şekilde yönlendirir; saç, kürk ve ince dallar için. İçeride ve dışarıda maske olduğu gibi kalır.</value>
+  </data>
+  <data name="Wie_breit_der_Streifen_entlang_der_Kante_ist_in__a1c39a5e" xml:space="preserve">
+    <value>Maskenin görüntüyü izlediği kenar boyunca şeridin genişliği, piksel olarak</value>
+  </data>
+  <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
+    <value>Seçimin kenarını görüntüye oturtur; saç, kürk ve ince dallar için. Değer piksel cinsinden erişimdir, 0 kapatır. Özne ile arka plan arasında kontrast azsa daha küçük bir değer seçin</value>
   </data>
 </root>

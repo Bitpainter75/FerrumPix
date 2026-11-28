@@ -558,14 +558,48 @@
                                              Minimum="0" Maximum="200" Increment="1"
                                              FormatString="F0" />
                 </Grid>
-                <!-- KANTE VERFEINERN, derselbe Befehl wie im Auswahl-Werkzeug (ModifySelection mit
-                     "Refine"): eine geoeffnete Maske ist hier eine laufende Auswahl, und das Ergebnis
-                     geht in die Ebenenmaske zurueck. Gerade hier lohnt es sich am meisten - wer mit
-                     der Objektauswahl ein Portraet maskiert, hat die Haare an der Kante. Sichtbar wie
-                     die weiche Kante: ein Verlauf hat keinen gemalten Rand, dem etwas folgen koennte.
-                     Der Betrag ist derselbe wie im Auswahl-Werkzeug. -->
+                <!-- KANTE VERFEINERN als Einstellung der Maske (ImageMask.EdgeRefineRadius): der
+                     Fuehrungsfilter laeuft beim Rendern ueber die ganze Maske, mit dem Bild unter
+                     der Ebene als Fuehrung, und bleibt nachstellbar. An der Maske einer
+                     Korrekturebene ersetzt er den einmaligen Knopf mit Saum, der das Ergebnis ins
+                     Raster backte (ShowMaskEdgeRefine); wo es ihn nicht gibt, bleibt der Knopf. -->
                 <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                      IsVisible="{Binding ShowMaskFeather}">
+                      IsVisible="{Binding ShowMaskEdgeRefine}">
+                    <TextBlock Text="Kante verfeinern" Foreground="{DynamicResource FP.Text.Secondary}"
+                               VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="Legt die Kante der Maske an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen" />
+                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="128"
+                                       DefaultValue="0"
+                                       Value="{Binding MaskEdgeRefine}" Margin="0,0" />
+                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                             Value="{Binding MaskEdgeRefine, Mode=TwoWay}"
+                                             Minimum="0" Maximum="128" Increment="1"
+                                             FormatString="F0" />
+                </Grid>
+                <!-- Derselbe Regler an einer laufenden Auswahl, die noch keine Ebene ist (etwa nach
+                     einem Klick der Objektauswahl). Beim Anlegen der Ebene geht der Wert an deren
+                     Maske ueber (SelectionEdgeRefine, TakeSelectionEdgeRefineForLayer). -->
+                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                      IsVisible="{Binding ShowSelectionEdgeRefine}">
+                    <TextBlock Text="Kante verfeinern" Foreground="{DynamicResource FP.Text.Secondary}"
+                               VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="Legt die Kante der Maske an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen" />
+                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="128"
+                                       DefaultValue="0"
+                                       Value="{Binding SelectionEdgeRefine}" Margin="0,0" />
+                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                             Value="{Binding SelectionEdgeRefine, Mode=TwoWay}"
+                                             Minimum="0" Maximum="128" Increment="1"
+                                             FormatString="F0" />
+                </Grid>
+                <!-- Der einmalige Befehl bleibt nur dort, wo es keinen Regler geben kann: an der
+                     Ebenenmaske eines Objekts (kein Bild darunter als Fuehrung). Derselbe Befehl
+                     wie im Auswahl-Werkzeug (ModifySelection mit "Refine"), nur im Saum, ins Raster
+                     gebacken. -->
+                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                      IsVisible="{Binding ShowMaskRefineButton}">
                     <TextBlock Text="Saum" Foreground="{DynamicResource FP.Text.Secondary}"
                                VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
                                ToolTip.Tip="Wie breit der Streifen entlang der Kante ist, in dem die Maske dem Bild folgt, in Bildpunkten" />
@@ -579,7 +613,7 @@
                 </Grid>
                 <Button Classes="ghost" HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" Padding="6,4"
-                        IsVisible="{Binding ShowMaskFeather}"
+                        IsVisible="{Binding ShowMaskRefineButton}"
                         IsEnabled="{Binding HasActiveSelection}"
                         Command="{Binding ModifySelectionCommand}" CommandParameter="Refine"
                         Content="Kante verfeinern"
