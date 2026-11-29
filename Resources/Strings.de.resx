@@ -13920,4 +13920,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>Legt die Kante der Auswahl an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>Entfernung</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>Wie weit die Lichtquelle von der Kamera entfernt steht: 0 ganz vorn, 100 ganz hinten. Wer den Regler bewegt, legt die Entfernung fest.</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>Entfernung aus dem Bild</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>An: die Lichtquelle steht so weit entfernt wie das Bild an ihrer Stelle, außerhalb des Bildes wie der nächste Rand. Aus: es gilt der Regler darüber.</value>
+  </data>
 </root>

@@ -150,6 +150,21 @@ Namespace Services
             Return map
         End Function
 
+        ''' <summary>Die Tiefe einer Quelle (1 = nah): aus dem Bild an ihrer Stelle, ausserhalb des
+        ''' Bildes am naechsten Rand, oder die eingestellte Entfernung.</summary>
+        Private Shared Function LampDepth(light As LightSource, field As DepthField) As Double
+            If light.DepthFromImage Then Return field.DepthAt(light.XPercent / 100.0, light.YPercent / 100.0)
+            Return 1.0 - Math.Max(0.0, Math.Min(100.0, light.LampDistance)) / 100.0
+        End Function
+
+        ''' <summary>Die Entfernung, die eine Quelle aus dem Bild bekaeme (0 vorn bis 100 hinten), fuer
+        ''' den Regler im Editor; -1 ohne passende Karte.</summary>
+        Public Shared Function LightDistanceFromImage(token As String, xPercent As Double, yPercent As Double) As Double
+            Dim field = LightFieldFor(token)
+            If field Is Nothing Then Return -1
+            Return (1.0 - field.DepthAt(xPercent / 100.0, yPercent / 100.0)) * 100.0
+        End Function
+
         ''' <summary>Liegt fuer dieses Zeichen eine Karte bereit?</summary>
         Public Shared Function HasLightDepthMap(token As String) As Boolean
             SyncLock _lightDepthLock
@@ -388,7 +403,7 @@ Namespace Services
             p.RayPhase3 = ((seed \ 7) Mod 983) / 983.0 * 6.283
             If light.UseDepth AndAlso field IsNot Nothing Then
                 p.UseDepth = True
-                p.DepthAtLight = field.DepthAt(light.XPercent / 100.0, light.YPercent / 100.0)
+                p.DepthAtLight = LampDepth(light, field)
                 p.DepthSigma = 0.04 + Math.Max(0.0, Math.Min(100.0, light.DepthReach)) / 100.0 * 0.6
                 p.Shading = Math.Max(0.0, Math.Min(100.0, light.Shading)) / 100.0
                 p.ShadowSoft = Math.Max(0.0, Math.Min(100.0, light.ShadowSoftness)) / 100.0

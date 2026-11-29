@@ -60,6 +60,15 @@ Namespace Services
         Public Property UseDepth As Boolean = False
         ''' <summary>Wie weit das Licht in der Tiefe reicht, 0 bis 100.</summary>
         Public Property DepthReach As Double = 25
+        ''' <summary>True: die Quelle steht so tief wie das Bild an ihrer Stelle (ausserhalb des Bildes
+        ''' am naechsten Rand). False: es gilt <see cref="LampDistance"/>. Ab Werk True, so sehen
+        ''' gespeicherte Lichter aus wie zuvor.</summary>
+        Public Property DepthFromImage As Boolean = True
+        ''' <summary>Wie weit die Quelle von der Kamera entfernt steht, 0 (ganz vorn) bis 100 (ganz
+        ''' hinten), in der Skala der Tiefenkarte. Gilt nur ohne <see cref="DepthFromImage"/>: eine
+        ''' Lampe ausserhalb des Bildes oder vor einem fernen Hintergrund kann so trotzdem ein nahes
+        ''' Motiv treffen.</summary>
+        Public Property LampDistance As Double = 50
 
         ''' <summary>Wie hoch die Quelle ueber der Szene steht, in Prozent der kuerzeren Bildseite.
         ''' Eine hohe Quelle gibt einen breiten, flachen Lichtkegel, eine tiefe einen kleinen, hellen
@@ -103,7 +112,7 @@ Namespace Services
                 Enabled, Kind, XPercent, YPercent, RadiusPercent, Intensity, AngleDegrees, ConeDegrees,
                 AspectPercent, Softness, Falloff, UseTemperature, TemperatureKelvin, Color, BlendMode, Glow,
                 RayCount, RayContrast, UseDepth, DepthReach, HeightPercent, Shading, CastShadows, ShadowSoftness,
-                ShadowModel, RimLight, RimStrength, RimWidth, Id
+                ShadowModel, RimLight, RimStrength, RimWidth, DepthFromImage, LampDistance, Id
             }.Select(Function(v) Convert.ToString(v, CultureInfo.InvariantCulture)))
         End Function
     End Class

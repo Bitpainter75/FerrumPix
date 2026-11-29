@@ -13942,4 +13942,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>Прилаживает край выделения к изображению, для волос, шерсти и тонких веток. Значение задаёт охват в пикселях, 0 выключает. При слабом контрасте между объектом и фоном лучше выбрать значение поменьше</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>Расстояние</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>Насколько далеко от камеры находится источник света: 0 в самом начале, 100 в самой глубине. Перемещение ползунка фиксирует расстояние.</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>Расстояние по изображению</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>Вкл.: источник света находится так же далеко, как изображение в его месте, за пределами изображения как ближайший край. Выкл.: действует ползунок выше.</value>
+  </data>
 </root>

@@ -252,6 +252,17 @@
                           FontSize="{DynamicResource FP.Font.Small}"
                           ToolTip.Tip="Das Licht trifft vor allem, was ungefähr so weit entfernt ist wie die Lichtquelle selbst. Braucht das Tiefenmodell." />
                 <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding LightUseDepth}">
+                    <TextBlock Text="Entfernung" Foreground="{DynamicResource FP.Text.Secondary}"
+                               VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                               ToolTip.Tip="Wie weit die Lichtquelle von der Kamera entfernt steht: 0 ganz vorn, 100 ganz hinten. Wer den Regler bewegt, legt die Entfernung fest." />
+                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="50" Value="{Binding LightDistance}" />
+                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding LightDistance, Mode=TwoWay}"
+                                             Minimum="0" Maximum="100" />
+                </Grid>
+                <CheckBox Content="Entfernung aus dem Bild" IsChecked="{Binding LightDepthFromImage}" IsVisible="{Binding LightUseDepth}"
+                          FontSize="{DynamicResource FP.Font.Small}"
+                          ToolTip.Tip="An: die Lichtquelle steht so weit entfernt wie das Bild an ihrer Stelle, außerhalb des Bildes wie der nächste Rand. Aus: es gilt der Regler darüber." />
+                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding LightUseDepth}">
                     <TextBlock Text="Tiefenbereich" Foreground="{DynamicResource FP.Text.Secondary}"
                                VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap"
                                ToolTip.Tip="Wie weit das Licht nach vorn und hinten reicht" />

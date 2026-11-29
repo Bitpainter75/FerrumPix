@@ -13946,4 +13946,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>चयन के किनारे को चित्र से मिलाता है, बालों, फर और पतली टहनियों के लिए। मान पिक्सेल में पहुँच है, 0 इसे बंद करता है। विषय और पृष्ठभूमि में कम कंट्रास्ट हो तो छोटा मान चुनें</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>दूरी</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>प्रकाश स्रोत कैमरे से कितनी दूर है: 0 बिल्कुल आगे, 100 बिल्कुल पीछे। स्लाइडर हिलाने से दूरी तय हो जाती है।</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>चित्र से दूरी लें</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>चालू: प्रकाश स्रोत उतनी ही दूर है जितना उसकी जगह पर चित्र, चित्र के बाहर निकटतम किनारे जितना। बंद: ऊपर वाला स्लाइडर लागू होता है।</value>
+  </data>
 </root>

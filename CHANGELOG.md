@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **Lighting: set how far away a lamp stands.** With Respect depth on, a new Distance slider
+  sets the lamp's distance from the camera. Until you move it, the lamp takes its distance from
+  the picture where it sits, as before. So a lamp outside the frame or in front of a far
+  background can now light a subject close to the camera.
+
 - **Subject and object masks as precise as before.** Subject and object selection no longer
   smooth their edge afterwards by themselves, which made the mask a little larger and less exact.
   For fine hair and branches, Refine edge is still there when you want it.

@@ -278,7 +278,12 @@ Namespace ViewModels
             _lightOverlayVersion += 1
             Me.RaisePropertyChanged(NameOf(LightOverlayVersion))
             RebuildLightRows()
-            If raiseAll Then RaiseLightProperties()
+            If raiseAll Then
+                RaiseLightProperties()
+            Else
+                ' Folgt die Quelle dem Bild, aendert jedes Verschieben die angezeigte Entfernung.
+                Me.RaisePropertyChanged(NameOf(LightDistance))
+            End If
             If render Then
                 _hasChanges = True
                 RaiseResetButtonStateChanged()
@@ -339,7 +344,8 @@ Namespace ViewModels
                               NameOf(LightRadius), NameOf(LightAngle), NameOf(LightCone), NameOf(LightAspect), NameOf(LightSoftness),
                               NameOf(LightFalloffLabel), NameOf(LightUseTemperature), NameOf(LightUseColor), NameOf(LightTemperature),
                               NameOf(LightColorValue), NameOf(LightBlendModeLabel), NameOf(LightGlow), NameOf(LightRayCount),
-                              NameOf(LightRayContrast), NameOf(LightUseDepth), NameOf(LightDepthReach), NameOf(LightX), NameOf(LightY),
+                              NameOf(LightRayContrast), NameOf(LightUseDepth), NameOf(LightDepthReach),
+                              NameOf(LightDepthFromImage), NameOf(LightDistance), NameOf(LightX), NameOf(LightY),
                               NameOf(LightHeight), NameOf(LightShading), NameOf(LightCastShadows), NameOf(LightAmbient),
                               NameOf(LightShadowSoftness), NameOf(ShowLightShadowSoftness),
                               NameOf(LightRimLight), NameOf(LightRimStrength), NameOf(LightRimWidth), NameOf(ShowLightRimControls),
@@ -648,6 +654,45 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Steht die Quelle so tief wie das Bild an ihrer Stelle? Wieder eingeschaltet,
+        ''' folgt der Regler der Entfernung wieder dem Bild.</summary>
+        Public Property LightDepthFromImage As Boolean
+            Get
+                Return If(SelectedLight?.DepthFromImage, True)
+            End Get
+            Set(value As Boolean)
+                SetLightValue(NameOf(LightDepthFromImage), Sub(l) l.DepthFromImage = value, Function(l) l.DepthFromImage = value, raiseAll:=True)
+            End Set
+        End Property
+
+        ''' <summary>Wie weit die Quelle von der Kamera entfernt steht, 0 vorn bis 100 hinten. Folgt
+        ''' sie dem Bild, zeigt der Regler die Entfernung an ihrer Stelle; wer ihn bewegt, legt die
+        ''' Entfernung fest und loest sie damit vom Bild.</summary>
+        Public Property LightDistance As Double
+            Get
+                Dim light = SelectedLight
+                If light Is Nothing Then Return 50.0
+                If Not light.DepthFromImage Then Return light.LampDistance
+                Dim fromImage = ImageProcessor.LightDistanceFromImage(_lightDepthToken, light.XPercent, light.YPercent)
+                Return If(fromImage < 0, light.LampDistance, Math.Round(fromImage))
+            End Get
+            Set(value As Double)
+                Dim v = Math.Max(0.0, Math.Min(100.0, value))
+                ' Schreibt eine Bindung den angezeigten Wert aus dem Bild nur zurueck (gerundet beim
+                ' Aufbau des Reglers), bleibt die Quelle beim Bild: festgelegt wird erst, wenn
+                ' jemand den Regler wirklich bewegt.
+                Dim light = SelectedLight
+                If light IsNot Nothing AndAlso light.DepthFromImage AndAlso Math.Abs(LightDistance - v) < 0.5 Then Return
+                SetLightValue(NameOf(LightDistance),
+                              Sub(l)
+                                  l.LampDistance = v
+                                  l.DepthFromImage = False
+                              End Sub,
+                              Function(l) Not l.DepthFromImage AndAlso Math.Abs(l.LampDistance - v) < 0.0001,
+                              raiseAll:=True)
+            End Set
+        End Property
+
         ''' <summary>Wie hoch die Quelle ueber der Szene steht, in Prozent der kuerzeren Seite.</summary>
         Public Property LightHeight As Double
             Get
@@ -831,6 +876,7 @@ Namespace ViewModels
                     ImageProcessor.SetLightDepthMap(key, map)
                 End Using
                 _lightDepthToken = key
+                Me.RaisePropertyChanged(NameOf(LightDistance))
                 StatusText = ""
                 SchedulePreviewUpdate()
             Catch ex As Exception

@@ -13921,4 +13921,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>Fits the edge of the selection to the picture, for hair, fur and fine twigs. The value is the reach in pixels, 0 turns it off. Choose a smaller value where subject and background have little contrast</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>How far the light source stands from the camera: 0 right at the front, 100 all the way back. Moving the slider sets the distance.</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>Use picture distance</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>On: the light source stands as far away as the picture at its position, outside the picture like the nearest edge. Off: the slider above applies.</value>
+  </data>
 </root>

@@ -13946,4 +13946,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>ปรับขอบของส่วนที่เลือกให้แนบกับภาพ สำหรับเส้นผม ขนสัตว์ และกิ่งไม้เล็ก ค่าคือระยะเป็นพิกเซล 0 คือปิด หากวัตถุหลักกับพื้นหลังมีความต่างน้อย ควรเลือกค่าที่เล็กลง</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>ระยะห่าง</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>แหล่งแสงอยู่ห่างจากกล้องเท่าใด: 0 อยู่หน้าสุด, 100 อยู่หลังสุด การเลื่อนแถบเลื่อนจะกำหนดระยะห่างไว้</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>ใช้ระยะห่างจากภาพ</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>เปิด: แหล่งแสงอยู่ห่างเท่ากับภาพ ณ ตำแหน่งของมัน นอกภาพจะเท่ากับขอบที่ใกล้ที่สุด ปิด: ใช้แถบเลื่อนด้านบน</value>
+  </data>
 </root>

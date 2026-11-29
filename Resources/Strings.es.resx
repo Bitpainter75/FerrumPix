@@ -13902,4 +13902,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>Ajusta el borde de la selección a la imagen, para pelo, pelaje y ramas finas. El valor es el alcance en píxeles, 0 lo desactiva. Elige un valor menor cuando el sujeto y el fondo tengan poco contraste</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>Distancia</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>Qué tan lejos de la cámara está la fuente de luz: 0 justo delante, 100 al fondo del todo. Al mover el control se fija la distancia.</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>Usar la distancia de la imagen</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>Activado: la fuente de luz está tan lejos como la imagen en su posición; fuera de la imagen, como el borde más cercano. Desactivado: se aplica el control de arriba.</value>
+  </data>
 </root>

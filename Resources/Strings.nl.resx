@@ -13942,4 +13942,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>Legt de rand van de selectie langs de afbeelding, voor haar, vacht en fijne takjes. De waarde is het bereik in pixels, 0 schakelt het uit. Kies een kleinere waarde als onderwerp en achtergrond weinig contrast hebben</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>Afstand</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>Hoe ver de lichtbron van de camera staat: 0 helemaal vooraan, 100 helemaal achteraan. Door de schuifregelaar te verplaatsen leg je de afstand vast.</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>Afstand van de afbeelding gebruiken</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>Aan: de lichtbron staat even ver weg als de afbeelding op die plek, buiten de afbeelding zoals de dichtstbijzijnde rand. Uit: de schuifregelaar hierboven geldt.</value>
+  </data>
 </root>

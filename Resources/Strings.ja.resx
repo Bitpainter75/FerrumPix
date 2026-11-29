@@ -13942,4 +13942,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>選択範囲の縁を画像に沿わせます。髪、毛並み、細い枝に向いています。値はピクセル単位の到達範囲で、0 でオフになります。被写体と背景のコントラストが低いときは小さめの値を選んでください</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>距離</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>光源がカメラからどれだけ離れているか: 0 は最も手前、100 は最も奥。スライダーを動かすと距離が固定されます。</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>画像の距離を使う</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>オン: 光源はその位置の画像と同じ距離にあります。画像の外では最も近い端と同じです。オフ: 上のスライダーが適用されます。</value>
+  </data>
 </root>

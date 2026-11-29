@@ -13902,4 +13902,16 @@
   <data name="Legt_die_Kante_der_Auswahl_an_das_Bild_an_f_r_Ha_b591e367" xml:space="preserve">
     <value>Ajuste le bord de la sélection à l'image, pour les cheveux, la fourrure et les brindilles fines. La valeur est la portée en pixels, 0 le désactive. Choisissez une valeur plus petite quand le sujet et l'arrière-plan ont peu de contraste</value>
   </data>
+  <data name="Entfernung_334df815" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Wie_weit_die_Lichtquelle_von_der_Kamera_entfernt_d5d6fdc7" xml:space="preserve">
+    <value>À quelle distance de l'appareil se trouve la source de lumière : 0 tout devant, 100 tout au fond. Déplacer le curseur fixe la distance.</value>
+  </data>
+  <data name="Entfernung_aus_dem_Bild_71fee033" xml:space="preserve">
+    <value>Utiliser la distance de l'image</value>
+  </data>
+  <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
+    <value>Activé : la source de lumière est aussi éloignée que l'image à son emplacement ; hors de l'image, comme le bord le plus proche. Désactivé : le curseur ci-dessus s'applique.</value>
+  </data>
 </root>
