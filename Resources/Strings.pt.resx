@@ -13913,4 +13913,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>Ligado: a fonte de luz fica tão longe quanto a imagem na sua posição; fora da imagem, como a margem mais próxima. Desligado: aplica-se o controlo acima.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Cinza azulado</value>
+  </data>
 </root>

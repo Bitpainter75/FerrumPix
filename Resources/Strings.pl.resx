@@ -13954,4 +13954,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>Włączone: źródło światła jest tak daleko jak obraz w jego miejscu, poza obrazem jak najbliższa krawędź. Wyłączone: obowiązuje suwak powyżej.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Niebieskoszary</value>
+  </data>
 </root>

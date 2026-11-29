@@ -13912,4 +13912,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>开启：光源与其所在位置的图像一样远，在图像之外则与最近的边缘相同。关闭：使用上方的滑块。</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>蓝灰色</value>
+  </data>
 </root>

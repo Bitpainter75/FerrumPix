@@ -13958,4 +13958,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>켜기: 광원은 그 위치의 이미지만큼 떨어져 있으며, 이미지 밖에서는 가장 가까운 가장자리와 같습니다. 끄기: 위의 슬라이더가 적용됩니다.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>청회색</value>
+  </data>
 </root>

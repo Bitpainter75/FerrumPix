@@ -10994,15 +10994,33 @@ Namespace ViewModels
                 Next
             End If
 
+            Dim viewerListBefore = ViewerListFollowingDisk()
             PruneSelection(New HashSet(Of ImageItem)(syncResult.Rebuilt))
             _allItems.Clear()
             _allItems.AddRange(syncResult.Rebuilt)
             FilterAndSort()
             UpdateStorageInfo()
             ApplyPendingSelection()
+            ' Der Betrachter, geoeffnet mit genau dieser Liste, folgt ihr in Reihenfolge und Filter
+            ' (ViewerViewModelDiskWatch.vb). Er prueft selbst, ob seine Liste von hier stammt.
+            Dim viewerListAfter = ViewerListFollowingDisk()
+            If viewerListBefore IsNot Nothing AndAlso viewerListAfter IsNot Nothing AndAlso
+               Not viewerListBefore.SequenceEqual(viewerListAfter, PathIdentity.Comparer) Then
+                _mainVm?.Viewer?.FollowGalleryList(viewerListAfter)
+            End If
 
             If metaRefresh.Count > 0 Then QueueBackgroundMetaRefresh(metaRefresh, thumbnailToken)
             If thumbnails.Count > 0 Then ImageItem.QueueBackgroundThumbnails(thumbnails)
+        End Function
+
+        ''' <summary>Die Liste, mit der der Betrachter aus dieser Ansicht geoeffnet wird (Bilder und
+        ''' Videos in der Reihenfolge der Ansicht, ohne nicht erreichbare), aber nur, solange die
+        ''' Ansicht einem Ordner auf der Platte folgt. Nothing in einer Suche, einer Sammlung oder
+        ''' einer Serveransicht: die gleicht niemand mit der Platte ab.</summary>
+        Friend Function ViewerListFollowingDisk() As List(Of String)
+            If _isVirtualFolder OrElse String.IsNullOrEmpty(_currentFolder) Then Return Nothing
+            Return Items.Where(Function(i) i IsNot Nothing AndAlso (i.IsImage OrElse i.IsVideoFile) AndAlso Not i.IsOffline).
+                         Select(Function(i) i.ItemPath).ToList()
         End Function
 
         ''' <summary>Hinterlegt, welche Pfade nach dem naechsten uebernommenen Abgleich markiert sein

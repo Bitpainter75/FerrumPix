@@ -13958,4 +13958,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>Açık: ışık kaynağı, bulunduğu yerdeki görüntü kadar uzakta durur; görüntünün dışında en yakın kenar gibi. Kapalı: yukarıdaki kaydırıcı geçerlidir.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Mavi gri</value>
+  </data>
 </root>

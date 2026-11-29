@@ -541,6 +541,14 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Das dunkle Blaugrau: dunkel wie Grau Dunkel, die Flaechen mit einem kuehlen
+        ''' Blauanteil.</summary>
+        Public ReadOnly Property IsBlueGrayThemeMode As Boolean
+            Get
+                Return _themeMode = "BlueGray"
+            End Get
+        End Property
+
         Public ReadOnly Property IsLightOrGrayLightThemeMode As Boolean
             Get
                 Return _themeMode = "Light"
@@ -7455,6 +7463,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsLightThemeMode))
             Me.RaisePropertyChanged(NameOf(IsGrayDarkThemeMode))
             Me.RaisePropertyChanged(NameOf(IsGrayLightThemeMode))
+            Me.RaisePropertyChanged(NameOf(IsBlueGrayThemeMode))
             Me.RaisePropertyChanged(NameOf(IsLightOrGrayLightThemeMode))
             Me.RaisePropertyChanged(NameOf(IsDarkOrGrayDarkThemeMode))
         End Sub
@@ -7541,6 +7550,27 @@ Namespace ViewModels
                 SetBrush("FP.Border.Strong", "#555A5C")
                 SetBrush("FP.Sel.Bg", "#323536")
                 SetBrush("FP.Sel.Hover", "#3A3E40")
+            ElseIf themeMode = "BlueGray" Then
+                ' Dunkles Blaugrau: Blau liegt durchgehend etwa acht bis elf Stufen ueber Rot. Die
+                ' tiefste Flaeche (Root) traegt das Bild, Seitenleisten und Kopf liegen eine Stufe,
+                ' Menues zwei Stufen darueber; Felder sind etwas blauer als ihre Umgebung.
+                SetBrush("FP.Bg.Root", "#161920")
+                SetBrush("FP.Bg.Dark", "#191C24")
+                SetBrush("FP.Bg.Panel", "#1E222A")
+                SetBrush("FP.Bg.Content", "#20242D")
+                SetBrush("FP.Bg.Elevated", "#252A35")
+                SetBrush("FP.Bg.Hover", "#2E333E")
+                SetBrush("FP.Bg.Input", "#181E2B")
+                SetBrush("FP.Bg.Active", "#3C414D")
+                SetBrush("FP.Text.Primary", "#E8EAEE")
+                SetBrush("FP.Text.Secondary", "#BCC1C9")
+                SetBrush("FP.Text.Muted", "#878D98")
+                SetBrush("FP.Text.Accent", accentColor)
+                SetBrush("FP.Border.Subtle", "#272C36")
+                SetBrush("FP.Border.Normal", "#353A46")
+                SetBrush("FP.Border.Strong", "#5E636E")
+                SetBrush("FP.Sel.Bg", "#3C414D")
+                SetBrush("FP.Sel.Hover", "#454A57")
             ElseIf themeMode = "GrayLight" Then
                 SetBrush("FP.Bg.Root", "#33383B")
                 SetBrush("FP.Bg.Dark", "#1E2021")

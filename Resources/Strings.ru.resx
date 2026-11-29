@@ -13954,4 +13954,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>Вкл.: источник света находится так же далеко, как изображение в его месте, за пределами изображения как ближайший край. Выкл.: действует ползунок выше.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Сине-серый</value>
+  </data>
 </root>

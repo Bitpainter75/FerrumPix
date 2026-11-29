@@ -13914,4 +13914,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>Activé : la source de lumière est aussi éloignée que l'image à son emplacement ; hors de l'image, comme le bord le plus proche. Désactivé : le curseur ci-dessus s'applique.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Gris bleuté</value>
+  </data>
 </root>

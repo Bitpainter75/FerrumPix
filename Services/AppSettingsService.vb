@@ -2810,7 +2810,7 @@ Namespace Services
 
         Public Shared Function NormalizeThemeMode(value As String) As String
             Select Case If(value, "").Trim()
-                Case "Light", "GrayDark", "GrayLight"
+                Case "Light", "GrayDark", "GrayLight", "BlueGray"
                     Return value.Trim()
                 Case "System", "Gray"
                     Return "GrayDark"

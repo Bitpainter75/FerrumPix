@@ -13958,4 +13958,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>เปิด: แหล่งแสงอยู่ห่างเท่ากับภาพ ณ ตำแหน่งของมัน นอกภาพจะเท่ากับขอบที่ใกล้ที่สุด ปิด: ใช้แถบเลื่อนด้านบน</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>เทาอมฟ้า</value>
+  </data>
 </root>

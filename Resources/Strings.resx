@@ -13933,4 +13933,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>On: the light source stands as far away as the picture at its position, outside the picture like the nearest edge. Off: the slider above applies.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Blue gray</value>
+  </data>
 </root>

@@ -2,6 +2,14 @@
 
 ### Changes
 
+- **New Blue gray theme.** A fifth look under Settings, Appearance and in the setup assistant:
+  a dark gray with a cool blue tint, lighter than the dark theme and bluer than Gray dark.
+
+- **The viewer keeps up with the folder.** Pictures that another program adds, deletes or
+  renames now show up in the viewer, the filmstrip and the slideshow right away, in the order of
+  the gallery. When the picture you are looking at is overwritten, for example by a new export,
+  it reloads as soon as the file is written, without going back to the gallery.
+
 - **Lighting: set how far away a lamp stands.** With Respect depth on, a new Distance slider
   sets the lamp's distance from the camera. Until you move it, the lamp takes its distance from
   the picture where it sits, as before. So a lamp outside the frame or in front of a far

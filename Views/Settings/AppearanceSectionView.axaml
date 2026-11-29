@@ -10,7 +10,7 @@
                             <TextBlock Text="Darstellung" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
                             <TextBlock Text="Wählen Sie das Erscheinungsbild der Benutzeroberfläche." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Grid ColumnDefinitions="*,*,*,*">
+                        <Grid ColumnDefinitions="*,*,*,*,*">
                             <Button Grid.Column="0"
                                     Classes="theme-choice"
                                     Classes.active="{Binding IsDarkThemeMode}"
@@ -61,7 +61,7 @@
                                     Classes.active="{Binding IsGrayLightThemeMode}"
                                     Command="{Binding SetThemeModeCommand}"
                                     CommandParameter="GrayLight"
-                                    Margin="6,0,0,0">
+                                    Margin="6,0">
                                 <StackPanel Spacing="10">
                                     <Border Height="92" CornerRadius="6" ClipToBounds="True" Background="#4A5057">
                                         <Image Source="avares://FerrumPix/Assets/Gallery_GrayLight.png"
@@ -69,6 +69,21 @@
                                                Opacity="0.92"/>
                                     </Border>
                                     <TextBlock Text="Grau Hell" Foreground="{DynamicResource FP.Text.Secondary}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="4"
+                                    Classes="theme-choice"
+                                    Classes.active="{Binding IsBlueGrayThemeMode}"
+                                    Command="{Binding SetThemeModeCommand}"
+                                    CommandParameter="BlueGray"
+                                    Margin="6,0,0,0">
+                                <StackPanel Spacing="10">
+                                    <Border Height="92" CornerRadius="6" ClipToBounds="True" Background="#1E222A">
+                                        <Image Source="avares://FerrumPix/Assets/Gallery_BlueGray.png"
+                                               Stretch="UniformToFill"
+                                               Opacity="0.88"/>
+                                    </Border>
+                                    <TextBlock Text="Blaugrau" Foreground="{DynamicResource FP.Text.Secondary}" HorizontalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                         </Grid>

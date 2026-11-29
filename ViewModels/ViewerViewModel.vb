@@ -386,6 +386,7 @@ Namespace ViewModels
         ''' der Zwischenzeit ausgefallen ist.</summary>
         Friend Sub SetViewActive(active As Boolean)
             SetNeighborPrefetchViewActive(active)
+            SetDiskWatchViewActive(active)
             InfoPanel.IsOwnerViewActive = active
             If active Then EnsureHistogramLoaded()
         End Sub
@@ -2439,6 +2440,7 @@ Namespace ViewModels
             ' Original wird bei Bedarf geholt. Welcher Server, entscheidet das Element selbst.
             _immichSessionItems = sessionItems.Where(Function(i) i IsNot Nothing AndAlso i.IsRemoteAsset).ToList()
             _folderPaths = _immichSessionItems.Select(Function(i) i.FilePath).ToList()
+            NoteListOrigin("", False)
             _currentIndex = _folderPaths.FindIndex(Function(p) String.Equals(p, startPseudoPath, PathIdentity.Comparison))
             If _currentIndex < 0 Then _currentIndex = 0
             LoadFilmstrip()
@@ -3795,6 +3797,8 @@ Namespace ViewModels
                     Where(Function(p) Not String.IsNullOrEmpty(p)).
                     Distinct(PathIdentity.Comparer).
                     ToList()
+                ' Genau die Liste der Galerie in einem Ordner: dann folgt sie deren Abgleich mit der Platte.
+                NoteListOrigin("", MatchesGalleryList(_folderPaths))
                 _currentIndex = _folderPaths.FindIndex(Function(p) String.Equals(p, openEntry, PathIdentity.Comparison))
                 ' Eine Variante, die die Liste nicht fuehrt (gerade angelegt): hinter ihre Datei.
                 If _currentIndex < 0 AndAlso VariantKey.IsVariant(openEntry) Then
@@ -3807,6 +3811,7 @@ Namespace ViewModels
                 LoadFilmstrip()
             ElseIf deferFolderContext Then
                 ' Leer starten, damit das Bild sofort kommt - die Liste trifft gleich ein.
+                NoteListOrigin("", False)
                 _folderPaths = New List(Of String)()
                 _currentIndex = 0
                 LoadFilmstrip()
@@ -3916,13 +3921,18 @@ Namespace ViewModels
         ''' gewinnt). Nach der Uebernahme werden Fit-Zoom und Statuszeile NACHGEZOGEN - die
         ''' Aufrufer haben sie direkt nach LoadBitmap nur fuer das noch angezeigte alte Bild
         ''' aktualisiert.</summary>
-        Private Sub LoadBitmap()
+        ''' <param name="keepShownUntilReady">Neuladen derselben Datei nach einer Aenderung auf der
+        ''' Platte (ViewerViewModelDiskWatch.vb): das alte Bild bleibt stehen, bis das neue fertig ist,
+        ''' und geht nicht als altes Bild an den Vorlauf.</param>
+        Private Sub LoadBitmap(Optional keepShownUntilReady As Boolean = False)
+            ' Der Beobachter folgt dem Ordner des gezeigten Bildes.
+            EnsureDiskWatch()
             ' Bewegtbild: ein laufender Film gehoert zum vorigen Bild, und fuer das neue wird
             ' nachgesehen, ob es eines mit Film ist (ViewerViewModelMotion.vb).
             OnMotionImageChanged()
             ' Das verlassene entwickelte Bild ist beim Weiterblaettern das eine zurueck: es geht an
             ' den Vorlauf der Nachbarbilder, bevor CurrentImage es unten freigaebe.
-            OfferShownToNeighborPrefetch(_currentImagePath)
+            If Not keepShownUntilReady Then OfferShownToNeighborPrefetch(_currentImagePath)
             If VideoPreviewService.IsSupportedVideo(_currentImagePath) Then
                 ' Laufende Bild-Loads (inkl. FPX-Vollaufloesung) verwerfen - sonst wuerde ein spaet
                 ' eintreffendes Bitmap das Video-Layout ueberschreiben.
@@ -3953,6 +3963,7 @@ Namespace ViewModels
 
             StopVideoPlayback()
             Dim token = System.Threading.Interlocked.Increment(_bitmapLoadToken)
+            _keepShownLoadToken = If(keepShownUntilReady, token, -1)
             Dim path = _currentImagePath
             SetBitmapLoading(True)
             ' Die Kachel des vorigen Bildes geht mit ihm: lief dessen Laden noch, hat der Aufruf
@@ -3964,7 +3975,7 @@ Namespace ViewModels
             ' IN DER DIASHOW GILT DAS NICHT: dort stand sonst zwischen zwei RAWs eine schwarze
             ' Flaeche, solange LibRaw entwickelte. Das alte Bild bleibt stehen, bis das neue da ist;
             ' ApplyLoadedBitmap tauscht es dann in einem Schritt aus.
-            If Not _slideshowSession Then
+            If Not _slideshowSession AndAlso Not keepShownUntilReady Then
                 CurrentImage = Nothing
                 ImageWidth = 0
                 ImageHeight = 0
@@ -3988,8 +3999,11 @@ Namespace ViewModels
             ' Die Aenderungszeit VOR dem Decode: aendert sich die Datei waehrenddessen, passt das Bild
             ' nicht mehr zu ihr, und die Uebergabe an den Editor verwirft es.
             Dim writeTime = DateTime.MinValue
+            Dim fileLength = -1L
             Try
-                writeTime = File.GetLastWriteTimeUtc(path)
+                Dim info As New FileInfo(path)
+                writeTime = info.LastWriteTimeUtc
+                If info.Exists Then fileLength = info.Length
             Catch
             End Try
             Try
@@ -4038,7 +4052,18 @@ Namespace ViewModels
                 bmp = Nothing
             End Try
 
+            ' Ein Neuladen nach einer Aenderung auf der Platte, das scheitert (die Datei war doch noch
+            ' nicht fertig geschrieben): das alte Bild bleibt stehen statt einer leeren Flaeche, und
+            ' es wird spaeter noch einmal versucht (ViewerViewModelDiskWatch.vb).
+            If bmp Is Nothing AndAlso token = _keepShownLoadToken AndAlso _currentImage IsNot Nothing AndAlso
+               token = System.Threading.Volatile.Read(_bitmapLoadToken) Then
+                SetBitmapLoading(False)
+                OnKeptDiskReloadFailed()
+                Return
+            End If
             If Not ApplyLoadedBitmap(token, bmp) Then Return
+            If token = _keepShownLoadToken Then _diskReloadRetries = 0
+            NoteShownFileStamp(path, writeTime, fileLength)
             _rawDevelopedImage = If(rawDeveloped, bmp, Nothing)
             Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
             _mainVm?.RefreshWindowTitle()
@@ -5050,10 +5075,12 @@ Namespace ViewModels
         Private Sub LoadFolderContext(folder As String, currentPath As String)
             Try
                 _folderPaths = WithVariantEntries(ScanFolderImagePaths(folder))
+                NoteListOrigin(folder, False)
                 _currentIndex = _folderPaths.FindIndex(Function(p) String.Equals(p, currentPath, PathIdentity.Comparison))
                 If _currentIndex < 0 Then _currentIndex = 0
                 LoadFilmstrip()
             Catch
+                NoteListOrigin("", False)
                 _folderPaths = New List(Of String)()
                 _currentIndex = 0
             End Try
@@ -5076,6 +5103,7 @@ Namespace ViewModels
                 If token <> _folderContextToken Then Return
 
                 _folderPaths = paths
+                NoteListOrigin(folder, False)
                 Dim index = _folderPaths.FindIndex(Function(p) String.Equals(p, currentPath, PathIdentity.Comparison))
                 If index < 0 Then index = 0
                 _currentIndex = index

@@ -13914,4 +13914,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>Activado: la fuente de luz está tan lejos como la imagen en su posición; fuera de la imagen, como el borde más cercano. Desactivado: se aplica el control de arriba.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Gris azulado</value>
+  </data>
 </root>

@@ -13954,4 +13954,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>Zapnuto: zdroj světla stojí stejně daleko jako obrázek v jeho místě, mimo obrázek jako nejbližší okraj. Vypnuto: platí jezdec výše.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Modrošedá</value>
+  </data>
 </root>

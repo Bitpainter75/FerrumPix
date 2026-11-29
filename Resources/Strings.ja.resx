@@ -13954,4 +13954,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>オン: 光源はその位置の画像と同じ距離にあります。画像の外では最も近い端と同じです。オフ: 上のスライダーが適用されます。</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>ブルーグレー</value>
+  </data>
 </root>

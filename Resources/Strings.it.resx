@@ -13914,4 +13914,7 @@
   <data name="An_die_Lichtquelle_steht_so_weit_entfernt_wie_da_249bcae1" xml:space="preserve">
     <value>Attivo: la sorgente luminosa è lontana quanto l'immagine nella sua posizione; fuori dall'immagine, come il bordo più vicino. Disattivo: vale il cursore sopra.</value>
   </data>
+  <data name="Blaugrau_0afc4d12" xml:space="preserve">
+    <value>Grigio bluastro</value>
+  </data>
 </root>
