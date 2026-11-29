@@ -2,6 +2,10 @@
 
 ### Changes
 
+- **Open with: desktop launchers work.** A `.desktop` launcher or a file manager action can now be
+  chosen as the program. FerrumPix reads its command line and passes the pictures the way the
+  launcher expects, so programs installed as Flatpak and your own launchers work as well.
+
 - **New Blue gray theme.** A fifth look under Settings, Appearance and in the setup assistant:
   a dark gray with a cool blue tint, lighter than the dark theme and bluer than Gray dark.
 

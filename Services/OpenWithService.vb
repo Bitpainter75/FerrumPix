@@ -50,6 +50,11 @@ Namespace Services
             If program Is Nothing Then Return ""
             Dim name = If(program.Name, "").Trim()
             If name.Length > 0 Then Return name
+            ' Ein Starter traegt seinen Namen selbst.
+            If DesktopEntryLauncher.IsLauncherFile(program.ProgramPath) Then
+                Dim launcherName = If(DesktopEntryLauncher.Read(program.ProgramPath.Trim())?.Name, "").Trim()
+                If launcherName.Length > 0 Then Return launcherName
+            End If
             Dim path = SplitProgramField(program.ProgramPath).Program.TrimEnd("/"c, "\"c)
             Dim fileName = IO.Path.GetFileNameWithoutExtension(path)
             Return If(String.IsNullOrWhiteSpace(fileName), path, fileName)
@@ -163,16 +168,23 @@ Namespace Services
             If files.Count = 0 Then Return False
 
             Try
-                Dim info = CreateStartInfo(program.ProgramPath.Trim(), program.Arguments, files)
-                ' Die Befehlszeile ins Protokoll: was das Programm danach mit der Datei tut, sieht
-                ' FerrumPix nicht, und ohne diese Zeile laesst sich eine Meldung wie "das Programm
-                ' nimmt die Datei nicht an" nicht von einem falschen Aufruf unterscheiden.
-                DiagnosticLogService.LogAlways("OpenWith",
-                    $"{info.FileName} {String.Join(" ", info.ArgumentList.Select(Function(a) """" & a & """"))}" &
-                    If(String.IsNullOrEmpty(SnapNameOf(program.ProgramPath)), "", $" (Snap {SnapNameOf(program.ProgramPath)})"))
-                ShellOpenService.PassActivationToken(info)
-                Using Process.Start(info)
-                End Using
+                Dim infos = CreateStartInfos(program.ProgramPath.Trim(), program.Arguments, files)
+                If infos.Count = 0 Then
+                    DiagnosticLogService.LogAlways("OpenWith", $"kein Befehl aus {program.ProgramPath.Trim()} (Starter ohne Exec-Zeile?)")
+                    Return False
+                End If
+                Dim snap = SnapNameOf(program.ProgramPath)
+                For Each info In infos
+                    ' Die Befehlszeile ins Protokoll: was das Programm danach mit der Datei tut, sieht
+                    ' FerrumPix nicht, und ohne diese Zeile laesst sich eine Meldung wie "das Programm
+                    ' nimmt die Datei nicht an" nicht von einem falschen Aufruf unterscheiden.
+                    DiagnosticLogService.LogAlways("OpenWith",
+                        $"{info.FileName} {String.Join(" ", info.ArgumentList.Select(Function(a) """" & a & """"))}" &
+                        If(String.IsNullOrEmpty(snap), "", $" (Snap {snap})"))
+                    ShellOpenService.PassActivationToken(info)
+                    Using Process.Start(info)
+                    End Using
+                Next
                 Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException(source, ex)
@@ -192,6 +204,8 @@ Namespace Services
         ''' /usr/bin/snap, oder ausdruecklich "snap run NAME" im Programmfeld.</summary>
         Friend Shared Function SnapNameOf(programField As String) As String
             If Not OperatingSystem.IsLinux() Then Return ""
+            ' Bei einem Starter zaehlt das Programm aus seiner Exec-Zeile.
+            If DesktopEntryLauncher.IsLauncherFile(programField) Then programField = DesktopEntryLauncher.CommandLineOf(programField.Trim())
             Dim split = SplitProgramField(programField)
             Dim program = split.Program
             If String.IsNullOrWhiteSpace(program) Then Return ""
@@ -293,27 +307,45 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Auf dem Mac ist ein Programm meist ein .app-Buendel und kein ausfuehrbarer Pfad;
-        ''' es startet ueber "open -a", siehe <see cref="BuildMacOpenArguments"/>. Alles andere
-        ''' ueber <see cref="BuildCommand"/>.</summary>
-        Private Shared Function CreateStartInfo(programPath As String, arguments As String,
-                                                files As List(Of String)) As ProcessStartInfo
-            Dim info As ProcessStartInfo
+        ''' <summary>Die Aufrufe fuer die Dateien, meist genau einer.
+        '''
+        ''' Auf dem Mac ist ein Programm meist ein .app-Buendel und kein ausfuehrbarer Pfad; es startet
+        ''' ueber "open -a", siehe <see cref="BuildMacOpenArguments"/>. Ein Starter der Arbeitsflaeche
+        ''' (.desktop, .nemo_action) bestimmt seinen Aufruf selbst mit seiner Exec-Zeile, siehe
+        ''' <see cref="DesktopEntryLauncher"/>; die Parameter der Einstellung gelten dann nicht, und
+        ''' mit %f oder %u darin startet das Programm je Datei einmal. Alles andere ueber
+        ''' <see cref="BuildCommand"/>.</summary>
+        Friend Shared Function CreateStartInfos(programPath As String, arguments As String,
+                                                files As List(Of String)) As List(Of ProcessStartInfo)
+            Dim result As New List(Of ProcessStartInfo)()
             If OperatingSystem.IsMacOS() AndAlso
                programPath.TrimEnd("/"c).EndsWith(".app", StringComparison.OrdinalIgnoreCase) Then
-                info = New ProcessStartInfo("open")
+                Dim info = New ProcessStartInfo("open")
                 For Each token In BuildMacOpenArguments(programPath, arguments, files)
                     info.ArgumentList.Add(token)
                 Next
+                result.Add(info)
+            ElseIf DesktopEntryLauncher.IsLauncherFile(programPath) Then
+                For Each launcherCall In DesktopEntryLauncher.BuildCommands(DesktopEntryLauncher.Read(programPath.Trim()), files)
+                    Dim info = New ProcessStartInfo(launcherCall.FileName)
+                    For Each token In launcherCall.Arguments
+                        info.ArgumentList.Add(token)
+                    Next
+                    If launcherCall.WorkingDirectory.Length > 0 Then info.WorkingDirectory = launcherCall.WorkingDirectory
+                    result.Add(info)
+                Next
             Else
                 Dim command = BuildCommand(programPath, arguments, files)
-                info = New ProcessStartInfo(command.FileName)
+                Dim info = New ProcessStartInfo(command.FileName)
                 For Each token In command.Arguments
                     info.ArgumentList.Add(token)
                 Next
+                result.Add(info)
             End If
-            info.UseShellExecute = False
-            Return info
+            For Each info In result
+                info.UseShellExecute = False
+            Next
+            Return result
         End Function
 
     End Class
