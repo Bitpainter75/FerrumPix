@@ -232,22 +232,6 @@
                                    Foreground="{DynamicResource FP.Text.Muted}"
                                    FontSize="{DynamicResource FP.Font.Body}"/>
 
-                        <!-- Geblättert wird wegen der BILDER: jede Kachel braucht ein Gesicht aus
-                             einer anderen Datei, und dreihundert Dateien für eine Wand, von der
-                             man zwanzig ansieht, wäre Arbeit für nichts. Die Leiste erscheint
-                             nur, wenn es überhaupt mehr als eine Seite gibt. -->
-                        <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasPeoplePaging}">
-                            <Button Classes="ghost" Padding="12,7"
-                                    IsEnabled="{Binding CanPeoplePageBack}"
-                                    Tag="PeopleBack" Click="OnPeoplePageClick">Zurück</Button>
-                            <TextBlock Grid.Column="1" Text="{Binding PeoplePageText}" Classes="no-translate"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource FP.Text.Secondary}"
-                                       FontSize="{DynamicResource FP.Font.Small}"/>
-                            <Button Grid.Column="2" Classes="ghost" Padding="12,7"
-                                    IsEnabled="{Binding CanPeoplePageForward}"
-                                    Tag="PeopleForward" Click="OnPeoplePageClick">Weiter</Button>
-                        </Grid>
                     </StackPanel>
                 </Border>
 
@@ -364,18 +348,6 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasFacePaging}">
-                            <Button Classes="ghost" Padding="12,7"
-                                    IsEnabled="{Binding CanFacePageBack}"
-                                    Tag="FaceBack" Click="OnPeoplePageClick">Zurück</Button>
-                            <TextBlock Grid.Column="1" Text="{Binding FacePageText}" Classes="no-translate"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource FP.Text.Secondary}"
-                                       FontSize="{DynamicResource FP.Font.Small}"/>
-                            <Button Grid.Column="2" Classes="ghost" Padding="12,7"
-                                    IsEnabled="{Binding CanFacePageForward}"
-                                    Tag="FaceForward" Click="OnPeoplePageClick">Weiter</Button>
-                        </Grid>
                     </StackPanel>
                 </Border>
 
@@ -397,6 +369,51 @@
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource FP.Text.Muted}"
                            FontSize="{DynamicResource FP.Font.Small}"/>
+                <!-- BLÄTTERN steht hier in der Fußzeile und nicht am Ende der Wand: dort sah man
+                     es bei kleinem Fenster erst nach dem Scrollen bis ganz unten und hielt die
+                     erste Seite für alles (Nutzerbefund). Geblättert wird wegen der BILDER: jede
+                     Kachel braucht ein Gesicht aus einer anderen Datei, und dreihundert Dateien für
+                     eine Wand, von der man zwanzig ansieht, wäre Arbeit für nichts. Je Ansicht
+                     steht nur ihre Leiste da (Wand der Gruppen oder Gesichter einer Gruppe), und
+                     nur, wenn es überhaupt mehr als eine Seite gibt. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{StaticResource AllTrueConverter}">
+                            <Binding Path="IsPeopleOverview"/>
+                            <Binding Path="HasPeoplePaging"/>
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <Button Classes="ghost" Padding="12,7"
+                            IsEnabled="{Binding CanPeoplePageBack}"
+                            Tag="PeopleBack" Click="OnPeoplePageClick">Zurück</Button>
+                    <TextBlock Text="{Binding PeoplePageText}" Classes="no-translate"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               FontSize="{DynamicResource FP.Font.Small}"/>
+                    <Button Classes="ghost" Padding="12,7"
+                            IsEnabled="{Binding CanPeoplePageForward}"
+                            Tag="PeopleForward" Click="OnPeoplePageClick">Weiter</Button>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{StaticResource AllTrueConverter}">
+                            <Binding Path="IsPersonOpen"/>
+                            <Binding Path="HasFacePaging"/>
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <Button Classes="ghost" Padding="12,7"
+                            IsEnabled="{Binding CanFacePageBack}"
+                            Tag="FaceBack" Click="OnPeoplePageClick">Zurück</Button>
+                    <TextBlock Text="{Binding FacePageText}" Classes="no-translate"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               FontSize="{DynamicResource FP.Font.Small}"/>
+                    <Button Classes="ghost" Padding="12,7"
+                            IsEnabled="{Binding CanFacePageForward}"
+                            Tag="FaceForward" Click="OnPeoplePageClick">Weiter</Button>
+                </StackPanel>
                 <Button Grid.Column="2" Classes="accent" Padding="18,8"
                         Click="OnBackClick">Fertig</Button>
             </Grid>

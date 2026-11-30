@@ -2,6 +2,14 @@
 
 ### Changes
 
+- **Canon PowerShot SX710 HS: natural colours again.** With the setting that matches colours to
+  the camera model, raw files from this camera started with very muted colours. They now start
+  with the general camera colours. Saved edits keep their colours.
+
+- **Paging in Manage people always in sight.** Back and Next now sit in the bar at the bottom
+  instead of at the end of the page, so further pages of people and faces are easy to find in a
+  small window too. The info panel says "No image selected" when nothing is selected.
+
 - **Remove colour fringe is a single switch again.** It works on its own for every picture, purple
   and green fringes alike, without sliders to find the right setting. Fringes that remain toward
   the corners can be fine-tuned with Red/Cyan and Blue/Yellow under Color fringes by hand.

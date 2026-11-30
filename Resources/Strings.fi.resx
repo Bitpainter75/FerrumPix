@@ -5589,8 +5589,8 @@
   <data name="Alle_Bilder_mit_diesem_Stichwort_zeigen_3a573715" xml:space="preserve">
     <value>Näytä kaikki kuvat, joissa on tämä avainsana</value>
   </data>
-  <data name="Kein_einzelnes_Bild_ausgew_hlt_15ae372f" xml:space="preserve">
-    <value>Yhtään yksittäistä kuvaa ei ole valittu</value>
+  <data name="Kein_Bild_ausgew_hlt_5d51ec9d" xml:space="preserve">
+    <value>Kuvaa ei ole valittu</value>
   </data>
   <data name="0_Bilder_ausgew_hlt_8baa3978" xml:space="preserve">
     <value>{0} kuvaa valittu</value>

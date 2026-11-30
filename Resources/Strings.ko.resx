@@ -5586,8 +5586,8 @@
   <data name="Alle_Bilder_mit_diesem_Stichwort_zeigen_3a573715" xml:space="preserve">
     <value>이 키워드가 붙은 이미지를 모두 보기</value>
   </data>
-  <data name="Kein_einzelnes_Bild_ausgew_hlt_15ae372f" xml:space="preserve">
-    <value>이미지 한 장만 선택되어 있지 않습니다</value>
+  <data name="Kein_Bild_ausgew_hlt_5d51ec9d" xml:space="preserve">
+    <value>선택된 이미지가 없습니다</value>
   </data>
   <data name="0_Bilder_ausgew_hlt_8baa3978" xml:space="preserve">
     <value>이미지 {0}개를 선택했습니다</value>

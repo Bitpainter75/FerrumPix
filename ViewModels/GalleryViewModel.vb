@@ -313,7 +313,7 @@ Namespace ViewModels
             ' EIN Satz fuer beide Faelle - keine Auswahl oder nur Ordner. Er trifft auf beide zu,
             ' und ein Hinweisfeld ist kein Ort fuer Erklaerungen.
             If targets.Count = 0 Then
-                InfoPanel.InfoPlaceholderText = LocalizationService.T("Kein einzelnes Bild ausgewählt")
+                InfoPanel.InfoPlaceholderText = LocalizationService.T("Kein Bild ausgewählt")
             End If
             InfoPanel.ShowItems(targets)
             Me.RaisePropertyChanged(NameOf(IsInfoPanelActive))

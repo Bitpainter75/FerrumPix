@@ -5589,8 +5589,8 @@
   <data name="Alle_Bilder_mit_diesem_Stichwort_zeigen_3a573715" xml:space="preserve">
     <value>このキーワードが付いた画像をすべて表示</value>
   </data>
-  <data name="Kein_einzelnes_Bild_ausgew_hlt_15ae372f" xml:space="preserve">
-    <value>画像が 1 枚だけ選ばれてはいません</value>
+  <data name="Kein_Bild_ausgew_hlt_5d51ec9d" xml:space="preserve">
+    <value>画像が選択されていません</value>
   </data>
   <data name="0_Bilder_ausgew_hlt_8baa3978" xml:space="preserve">
     <value>{0} 枚の画像を選択中</value>

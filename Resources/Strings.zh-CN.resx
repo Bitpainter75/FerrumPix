@@ -5589,8 +5589,8 @@
   <data name="Alle_Bilder_mit_diesem_Stichwort_zeigen_3a573715" xml:space="preserve">
     <value>显示带有此关键词的所有图像</value>
   </data>
-  <data name="Kein_einzelnes_Bild_ausgew_hlt_15ae372f" xml:space="preserve">
-    <value>未选择单张图像</value>
+  <data name="Kein_Bild_ausgew_hlt_5d51ec9d" xml:space="preserve">
+    <value>未选择图像</value>
   </data>
   <data name="0_Bilder_ausgew_hlt_8baa3978" xml:space="preserve">
     <value>已选择 {0} 张图像</value>
