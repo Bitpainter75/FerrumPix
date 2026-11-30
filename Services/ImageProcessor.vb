@@ -5963,7 +5963,7 @@ Namespace Services
         ''' gemessen rund 100 ms an einer Vorschau von 2560 Punkten.</summary>
         Private Shared Function ColorNoiseCacheApplies(adj As ImageAdjustments) As Boolean
             Return adj IsNot Nothing AndAlso Not adj.GlobalAdjustmentsHidden AndAlso
-                   (adj.ColorNoiseReduction > 0 OrElse adj.DefringeActive()) AndAlso Not SelectionScopeIsEnabled(adj)
+                   (adj.ColorNoiseReduction > 0 OrElse adj.DefringePurple) AndAlso Not SelectionScopeIsEnabled(adj)
         End Function
 
         ''' <summary>Schluessel des Zwischenspeichers nach dem Farbrauschen: die Detailstufen wie
@@ -6169,7 +6169,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 adj.CanvasWidth, adj.CanvasHeight, adj.LockCanvasAspect, adj.CanvasAnchor, adj.CanvasBackgroundColor,
                 GeometryOperationsKey(adj.GeometryOperations),
                 adj.SourceWidthPixels, adj.SourceHeightPixels,
-                adj.DefringePurple, adj.DefringeModel, adj.DefringePurpleAmount, adj.DefringePurpleHueLo, adj.DefringePurpleHueHi,
+                adj.DefringePurple,
                 adj.FilterPreset, adj.FilterStrength, CubeLutKeyPart(adj.LutPath), adj.LutStrength,
                 adj.SelectionScopeEnabled, selectionScopeKey,
                 adj.GlobalAdjustmentsHidden,

@@ -277,12 +277,15 @@ Namespace Services
         ''' (RawSidecarService.FloorFormatVersion), und aeltere Fassungen saehen es unbearbeitet.
         ''' ToneModel: es gibt nur noch eine Rechnung der Tonregler (FpxService.NormalizeLoadedAdjustments).
         ''' FarbrauschGrobSkala: heute ColorNoiseCoarseScale. Border*: fruehere Rahmenfelder.
-        ''' SplitToning*: heute die Farbgradierung.</summary>
+        ''' SplitToning*: heute die Farbgradierung. DefringeModel, DefringePurpleAmount, -HueLo,
+        ''' -HueHi: ein Farbtonband als zweite Fassung von Farbsaum entfernen, nur kurz ausgeliefert;
+        ''' es gilt wieder allein der Schalter DefringePurple.</summary>
         Friend Shared ReadOnly RetiredFieldNames As String() = {
             "ToneModel", "FarbrauschGrobSkala",
             "BorderSize", "BorderColor", "BorderCornerRadius", "BorderEffect",
             "SplitToningBalance", "SplitToningHighlightHue", "SplitToningHighlightSaturation",
-            "SplitToningShadowHue", "SplitToningShadowSaturation"}
+            "SplitToningShadowHue", "SplitToningShadowSaturation",
+            "DefringeModel", "DefringePurpleAmount", "DefringePurpleHueLo", "DefringePurpleHueHi"}
 
         ''' <summary>Nach dem Lesen jeder Instanz, auch der verschachtelten in Maskenebenen und
         ''' Objekten: ausgemusterte Felder aus UnknownFields nehmen.</summary>
@@ -1265,60 +1268,9 @@ Namespace Services
         ''' sie steht deshalb unter den strukturellen Feldern, wandert nicht auf eine Maskenebene oder
         ''' ein Objekt und wird beim Kopieren von Anpassungen nicht auf andere Fotos uebertragen.
         '''
-        ''' Der Schalter gilt nur in Fassung 0 (<see cref="DefringeModel"/>): so steht er in jedem
-        ''' Rezept, das vor den Fassungen gespeichert wurde, und rechnet dort bitgleich wie zuvor. In
-        ''' Fassung 1 ist er immer aus; dort zaehlt <see cref="DefringePurpleAmount"/>.</summary>
+        ''' Ein Preset mit crs:DefringePurpleAmount ueber 0 schaltet sie beim Import ein, mit 0 aus
+        ''' (siehe XmpPresetService.ImportExtras). Eine Staerke gibt es nicht.</summary>
         Public Property DefringePurple As Boolean = False
-
-        ''' <summary>Fassung der Stufe Farbsaum entfernen. 0 ist der Weg bis 0.9.94 und gilt fuer
-        ''' jedes Rezept ohne das Feld: der Schalter <see cref="DefringePurple"/>, Rot und Blau an
-        ''' Gruen angepasst (ImageProcessorDefringe.vb). 1 (<see cref="CurrentDefringeModel"/>): das
-        ''' Farbtonband mit Staerke und Bereich wie im Referenzprogramm
-        ''' (<see cref="DefringePurpleAmount"/>, <see cref="DefringePurpleHueLo"/>,
-        ''' <see cref="DefringePurpleHueHi"/>; ImageProcessorDefringeBand.vb). Es nimmt an violetten
-        ''' Saeumen mehr und laesst blaue, cyanfarbene und gruene Kanten stehen.
-        '''
-        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie beim Korn (<see cref="GrainModelAfter"/>),
-        ''' sobald die Stufe NEU wirkt, sie vorher also aus war (<see cref="DefringeModelAfter"/>):
-        ''' die Staerke im Editor aus null heraus, ein XMP-Preset mit DefringePurpleAmount ueber 0. Ein
-        ''' gespeichertes Rezept mit eingeschaltetem Schalter behaelt Fassung 0 und sieht bitgleich
-        ''' aus wie zuvor; der Editor zeigt dort den Schalter und bietet den Wechsel an. Ein neues
-        ''' Bild hat die Stufe aus wie bisher. Ohne Wirkung steht das Feld auf 0 und wird nicht
-        ''' gebraucht.
-        '''
-        ''' Strukturell wie der Schalter: gehoert dem Bild, wandert nicht mit Kopieren und Einfuegen.</summary>
-        Public Property DefringeModel As Integer = 0
-        ''' <summary>Die Fassung, die eine neu eingeschaltete Stufe bekommt (siehe <see cref="DefringeModel"/>).</summary>
-        Public Const CurrentDefringeModel As Integer = 1
-
-        ''' <summary>Staerke der Stufe in Fassung 1, 0 bis 20, in der Skala von
-        ''' crs:DefringePurpleAmount. 0 ist aus.</summary>
-        Public Property DefringePurpleAmount As Single = 0
-        ''' <summary>Untere und obere Grenze des Farbtonbands in Fassung 1, 0 bis 100 wie
-        ''' crs:DefringePurpleHueLo und -Hi (die Skala laeuft ueber 220 bis 340 Grad, von Blau ueber
-        ''' Violett bis Magenta). Ab Werk 30 und 70 wie im Referenzprogramm; der Editor haelt die
-        ''' beiden mindestens <see cref="DefringeHueMinimumGap"/> auseinander.</summary>
-        Public Property DefringePurpleHueLo As Single = 30
-        Public Property DefringePurpleHueHi As Single = 70
-        ''' <summary>Kleinster Abstand der beiden Grenzen des Bands, wie im Referenzprogramm.</summary>
-        Public Const DefringeHueMinimumGap As Single = 10
-
-        ''' <summary>Wirkt die Stufe Farbsaum entfernen in diesem Rezept? In Fassung 0 der Schalter,
-        ''' ab Fassung 1 eine Staerke ueber 0. Eine Funktion, keine Eigenschaft: das Rezept wird als
-        ''' JSON geschrieben, und eine Eigenschaft stuende dort mit.</summary>
-        Public Function DefringeActive() As Boolean
-            If DefringeModel >= 1 Then Return DefringePurpleAmount > 0
-            Return DefringePurple
-        End Function
-
-        ''' <summary>Die Fassung nach einer neuen Staerke: ohne Staerke 0; wirkte die Stufe schon in
-        ''' Fassung 1 oder spaeter, bleibt deren Fassung; sonst die aktuelle. Die eine Regel fuer
-        ''' Editor und XMP-Leser.</summary>
-        Public Shared Function DefringeModelAfter(previousAmount As Double, previousModel As Integer, newAmount As Double) As Integer
-            If Not newAmount > 0 Then Return 0
-            If previousAmount > 0 AndAlso previousModel >= 1 Then Return previousModel
-            Return CurrentDefringeModel
-        End Function
 
         ''' <summary>Lichter aus den Rohdaten zurueckholen. Wie die Objektivkorrektur eine Angabe,
         ''' die den DECODE aendert und nicht die Reglerkette: LibRaw entklemmt dann die Lichter,
@@ -1933,7 +1885,7 @@ Namespace Services
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue",
-            "DefringePurple", "DefringeModel", "DefringePurpleAmount", "DefringePurpleHueLo", "DefringePurpleHueHi",
+            "DefringePurple",
             "UnknownFields",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
@@ -2484,10 +2436,6 @@ Namespace Services
                 .LensTcaRed = LensTcaRed,
                 .LensTcaBlue = LensTcaBlue,
                 .DefringePurple = DefringePurple,
-                .DefringeModel = DefringeModel,
-                .DefringePurpleAmount = DefringePurpleAmount,
-                .DefringePurpleHueLo = DefringePurpleHueLo,
-                .DefringePurpleHueHi = DefringePurpleHueHi,
                 .WorkingImageVersion = WorkingImageVersion,
                 .WorkingImageHasTransparency = WorkingImageHasTransparency,
                 .WorkingImageExposure = WorkingImageExposure,

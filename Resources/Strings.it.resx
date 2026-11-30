@@ -13917,31 +13917,4 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Grigio bluastro</value>
   </data>
-  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
-    <value>Passa all'intensità</value>
-  </data>
-  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
-    <value>Passa al cursore Intensità con un intervallo di tinta. Rimuove le frange viola più a fondo e lascia intatti i bordi blu e verdi. L'immagine cambia leggermente.</value>
-  </data>
-  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
-    <value>Rimuove le frange colorate viola lungo i bordi netti e chiari, come quelle che molti obiettivi mostrano a tutta apertura. 0 è spento. Viene tolto solo il colore, la luminosità resta. Funziona anche senza profilo dell'obiettivo.</value>
-  </data>
-  <data name="Farbton_von_4f40140a" xml:space="preserve">
-    <value>Tinta da</value>
-  </data>
-  <data name="Farbton_bis_c3202455" xml:space="preserve">
-    <value>Tinta a</value>
-  </data>
-  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
-    <value>Limite inferiore delle tinte considerate frangia: 0 è blu, 50 viola, 100 magenta.</value>
-  </data>
-  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
-    <value>Limite superiore delle tinte considerate frangia: 0 è blu, 50 viola, 100 magenta.</value>
-  </data>
-  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
-    <value>Frangia colorata intensità</value>
-  </data>
-  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
-    <value>Frangia colorata tinta</value>
-  </data>
 </root>

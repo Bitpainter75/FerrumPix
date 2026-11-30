@@ -8018,13 +8018,6 @@ Namespace ViewModels
         ''' Farbsaum entfernen (ImageAdjustments.DefringePurple). NICHT im Decode, sondern am Anfang
         ''' der Pixelkette; ein Umschalten braucht deshalb nur ein Nachrendern.
         Private _defringePurple As Boolean = False
-        ''' Fassung der Stufe (ImageAdjustments.DefringeModel) und die Werte des Farbtonbands in
-        ''' Fassung 1: Staerke 0 bis 20, Bereich 0 bis 100. Die Fassung kommt aus dem Rezept und
-        ''' wird mit der Staerke neu bestimmt (ImageAdjustments.DefringeModelAfter).
-        Private _defringeModel As Integer = 0
-        Private _defringePurpleAmount As Double = 0
-        Private _defringePurpleHueLo As Double = 30
-        Private _defringePurpleHueHi As Double = 70
 
         Private _lensDistortion As Boolean? = Nothing
         Private _lensTca As Boolean? = Nothing
@@ -8703,12 +8696,10 @@ Namespace ViewModels
                                 _lensTcaRed <> 0 OrElse _lensTcaBlue <> 0 OrElse _rawSensorEdgeCrop <> SensorEdgeCropStart OrElse _rawCameraAspectCrop <> SensorEdgeCropStart
             ' Der Farbsaum steht im selben Panel und geht mit zurueck, braucht aber keinen neuen
             ' Decode: er allein rendert nur nach.
-            ' Auch der alte Schalter geht dabei zurueck: danach stehen Staerke und Bereich des
-            ' Farbtonbands da, das ist der Weg eines alten Rezepts auf die neue Fassung.
-            Dim hatteFarbsaum = _defringePurple OrElse DefringeBandChanged()
+            Dim hatteFarbsaum = _defringePurple
             If Not hatteZuordnung AndAlso Not hatteSchalter AndAlso Not hatteFarbsaum Then Return
             CaptureUndoState("Objektivkorrektur")
-            ResetDefringeFields()
+            _defringePurple = False
             _lensDistortion = Nothing
             _lensTca = Nothing
             _lensVignetting = Nothing
@@ -8799,140 +8790,11 @@ Namespace ViewModels
                 If _defringePurple = value Then Return
                 CaptureUndoState(NameOf(DefringePurpleEnabled))
                 _defringePurple = value
-                ' Der Schalter ist Fassung 0. Wer ihn einschaltet, nimmt das Farbtonband heraus,
-                ' damit nie beide im Rezept stehen.
-                If value Then
-                    _defringeModel = 0
-                    _defringePurpleAmount = 0
-                End If
-                RaiseDefringeProperties()
+                Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
                 RaiseResetButtonStateChanged()
                 SchedulePreviewUpdate()
             End Set
         End Property
-
-        ''' <summary>Steht im Panel der Schalter der Fassung 0 statt der Regler? Nur, solange ein
-        ''' Rezept ihn eingeschaltet mitbringt: ein gespeichertes Bild sieht so aus wie zuvor. Wird er
-        ''' ausgeschaltet, stehen ab dann Staerke und Bereich da.</summary>
-        Public ReadOnly Property DefringeSwitchVisible As Boolean
-            Get
-                Return _defringePurple
-            End Get
-        End Property
-
-        ''' <summary>Gegenstueck zu <see cref="DefringeSwitchVisible"/> fuer die Regler des Farbtonbands.</summary>
-        Public ReadOnly Property DefringeBandVisible As Boolean
-            Get
-                Return Not _defringePurple
-            End Get
-        End Property
-
-        ''' <summary>Staerke des Farbtonbands, 0 bis 20 wie crs:DefringePurpleAmount; 0 ist aus.
-        ''' Aus null heraus bekommt das Rezept die aktuelle Fassung der Stufe.</summary>
-        Public Property DefringePurpleAmount As Double
-            Get
-                Return _defringePurpleAmount
-            End Get
-            Set(value As Double)
-                Dim clamped = Math.Max(0.0, Math.Min(20.0, value))
-                If Math.Abs(_defringePurpleAmount - clamped) < 0.0001 Then Return
-                CaptureUndoState(NameOf(DefringePurpleAmount))
-                _defringeModel = ImageAdjustments.DefringeModelAfter(_defringePurpleAmount, _defringeModel, clamped)
-                _defringePurpleAmount = clamped
-                If clamped > 0 Then _defringePurple = False
-                RaiseDefringeProperties()
-                RaiseResetButtonStateChanged()
-                SchedulePreviewUpdate()
-            End Set
-        End Property
-
-        ''' <summary>Untere Grenze des Farbtonbands, 0 bis 100. Die Grenzen schieben einander und
-        ''' bleiben mindestens ImageAdjustments.DefringeHueMinimumGap auseinander.</summary>
-        Public Property DefringePurpleHueLo As Double
-            Get
-                Return _defringePurpleHueLo
-            End Get
-            Set(value As Double)
-                SetDefringeHueRange(value, True)
-            End Set
-        End Property
-
-        ''' <summary>Obere Grenze des Farbtonbands, 0 bis 100.</summary>
-        Public Property DefringePurpleHueHi As Double
-            Get
-                Return _defringePurpleHueHi
-            End Get
-            Set(value As Double)
-                SetDefringeHueRange(value, False)
-            End Set
-        End Property
-
-        Private Sub SetDefringeHueRange(value As Double, lower As Boolean)
-            Dim gap = CDbl(ImageAdjustments.DefringeHueMinimumGap)
-            Dim low = _defringePurpleHueLo, high = _defringePurpleHueHi
-            If lower Then
-                low = Math.Max(0.0, Math.Min(100.0 - gap, value))
-                high = Math.Max(high, low + gap)
-            Else
-                high = Math.Min(100.0, Math.Max(gap, value))
-                low = Math.Min(low, high - gap)
-            End If
-            If Math.Abs(low - _defringePurpleHueLo) < 0.0001 AndAlso Math.Abs(high - _defringePurpleHueHi) < 0.0001 Then Return
-            CaptureUndoState(If(lower, NameOf(DefringePurpleHueLo), NameOf(DefringePurpleHueHi)))
-            _defringePurpleHueLo = low
-            _defringePurpleHueHi = high
-            RaiseDefringeProperties()
-            RaiseResetButtonStateChanged()
-            ' Ohne Staerke aendert der Bereich am Bild nichts; gerendert wird trotzdem, das kostet
-            ' nur einen Blick in den Zwischenspeicher.
-            SchedulePreviewUpdate()
-        End Sub
-
-        ''' <summary>Ein Rezept mit dem Schalter der Fassung 0 auf das Farbtonband umstellen: der
-        ''' Schalter geht aus, die Staerke auf <see cref="DefringeSwitchReplacementAmount"/> mit dem
-        ''' Bereich ab Werk. Ein Schritt, rueckgaengig zu machen wie jeder andere.</summary>
-        Public Sub ConvertDefringeToBand()
-            If Not _defringePurple Then Return
-            CaptureUndoState(NameOf(DefringePurpleAmount))
-            _defringePurple = False
-            _defringeModel = ImageAdjustments.DefringeModelAfter(0, 0, DefringeSwitchReplacementAmount)
-            _defringePurpleAmount = DefringeSwitchReplacementAmount
-            _defringePurpleHueLo = 30
-            _defringePurpleHueHi = 70
-            RaiseDefringeProperties()
-            RaiseResetButtonStateChanged()
-            SchedulePreviewUpdate()
-        End Sub
-
-        ''' <summary>Die Staerke, mit der ein eingeschalteter Schalter beim Umstellen weiterwirkt:
-        ''' 5 trifft an echten Saeumen etwa die Wirkung des Referenzprogramms bei 5.</summary>
-        Public Const DefringeSwitchReplacementAmount As Double = 5
-
-        ''' <summary>Alle Eigenschaften der Stufe Farbsaum entfernen auf einmal melden.</summary>
-        Private Sub RaiseDefringeProperties()
-            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
-            Me.RaisePropertyChanged(NameOf(DefringeSwitchVisible))
-            Me.RaisePropertyChanged(NameOf(DefringeBandVisible))
-            Me.RaisePropertyChanged(NameOf(DefringePurpleAmount))
-            Me.RaisePropertyChanged(NameOf(DefringePurpleHueLo))
-            Me.RaisePropertyChanged(NameOf(DefringePurpleHueHi))
-        End Sub
-
-        ''' <summary>Weicht das Farbtonband von seinem Stand ab Werk ab (Staerke 0, Bereich 30 bis 70)?</summary>
-        Private Function DefringeBandChanged() As Boolean
-            Return _defringePurpleAmount <> 0 OrElse _defringePurpleHueLo <> 30 OrElse _defringePurpleHueHi <> 70
-        End Function
-
-        ''' <summary>Die Stufe Farbsaum entfernen auf den Stand eines neuen Bildes: aus, Fassung 0,
-        ''' Bereich ab Werk. Meldet die Eigenschaften; Rueckgaengig und Rendern bleiben beim Aufrufer.</summary>
-        Private Sub ResetDefringeFields()
-            _defringePurple = False
-            _defringeModel = 0
-            _defringePurpleAmount = 0
-            _defringePurpleHueLo = 30
-            _defringePurpleHueHi = 70
-            RaiseDefringeProperties()
-        End Sub
 
         ''' <summary>Der Startwert des Sensorrands, auf den die Zuruecksetzer gehen: bei einer RAW an,
         ''' wie in ImageAdjustments.ForUneditedRaw, sonst aus.</summary>
@@ -9022,8 +8884,7 @@ Namespace ViewModels
                            NameOf(LensVignettingAmount), NameOf(LensTcaRed), NameOf(LensTcaBlue),
                            NameOf(RawSensorEdgeCropEnabled), NameOf(RawSensorEdgeCropAvailable),
                            NameOf(RawCameraAspectCropEnabled), NameOf(RawCameraAspectCropAvailable),
-                           NameOf(DefringePurpleEnabled), NameOf(DefringeSwitchVisible), NameOf(DefringeBandVisible),
-                           NameOf(DefringePurpleAmount), NameOf(DefringePurpleHueLo), NameOf(DefringePurpleHueHi)}
+                           NameOf(DefringePurpleEnabled)}
                 Me.RaisePropertyChanged(n)
             Next
         End Sub
@@ -19898,7 +19759,6 @@ Namespace ViewModels
         Public ReadOnly Property ResetPerspectiveCommand As ICommand
         Public ReadOnly Property ApplyLensAssignmentCommand As ICommand
         Public ReadOnly Property ResetLensCorrectionCommand As ICommand
-        Public ReadOnly Property ConvertDefringeToBandCommand As ICommand
         Public ReadOnly Property ResetEffectsCommand As ICommand
         Public ReadOnly Property ResetVignetteCommand As ICommand
         Public ReadOnly Property ResetRetouchCommand As ICommand
@@ -20464,7 +20324,6 @@ Namespace ViewModels
             ResetPerspectiveCommand = ReactiveCommand.Create(Sub() ResetPerspectiveInternal())
             ApplyLensAssignmentCommand = ReactiveCommand.Create(Of String)(Sub(text) ApplyLensAssignment(text))
             ResetLensCorrectionCommand = ReactiveCommand.Create(Sub() ResetLensCorrection())
-            ConvertDefringeToBandCommand = ReactiveCommand.Create(Sub() ConvertDefringeToBand())
             ResetEffectsCommand = ReactiveCommand.Create(Sub()
                                                              PushUndo(ResetHistoryLabel("Effekte"))
                                                              ResetEffectsInternal()
@@ -26883,10 +26742,6 @@ Namespace ViewModels
                 .LensTcaRed = CSng(_lensTcaRed),
                 .LensTcaBlue = CSng(_lensTcaBlue),
                 .DefringePurple = _defringePurple,
-                .DefringeModel = If(_defringePurpleAmount > 0, Math.Max(1, _defringeModel), 0),
-                .DefringePurpleAmount = CSng(_defringePurpleAmount),
-                .DefringePurpleHueLo = CSng(_defringePurpleHueLo),
-                .DefringePurpleHueHi = CSng(_defringePurpleHueHi),
                 .LensVignettingAmount = CSng(_lensVignettingAmount),
                 .Brightness = CSng(_brightness),
                 .Contrast = CSng(_contrast),
@@ -27580,8 +27435,6 @@ Namespace ViewModels
                 Case NameOf(RawSensorEdgeCropEnabled) : Return LocalizationService.T("Sensorrand entfernen")
                 Case NameOf(RawCameraAspectCropEnabled) : Return LocalizationService.T("Seitenverhältnis der Kamera")
                 Case NameOf(DefringePurpleEnabled) : Return LocalizationService.T("Farbsaum entfernen")
-                Case NameOf(DefringePurpleAmount) : Return LocalizationService.T("Farbsaum Stärke")
-                Case NameOf(DefringePurpleHueLo), NameOf(DefringePurpleHueHi) : Return LocalizationService.T("Farbsaum Farbton")
                 Case NameOf(ShadowsLevel) : Return LocalizationService.T("Tiefen")
                 Case NameOf(Whites) : Return LocalizationService.T("Weiß")
                 Case NameOf(Blacks) : Return LocalizationService.T("Schwarz")
@@ -28535,13 +28388,7 @@ Namespace ViewModels
             _lensTcaBlue = adj.LensTcaBlue
             _lensVignettingAmount = adj.LensVignettingAmount
             _lensModel = If(adj.LensModel, "")
-            ' Fassung 0 ist der Schalter, ab Fassung 1 das Farbtonband; was die andere Fassung
-            ' nicht liest, kommt aus (ImageAdjustments.DefringeActive).
-            _defringeModel = If(adj.DefringeModel >= 1 AndAlso adj.DefringePurpleAmount > 0, adj.DefringeModel, 0)
-            _defringePurple = adj.DefringePurple AndAlso _defringeModel = 0
-            _defringePurpleAmount = If(_defringeModel >= 1, Math.Max(0.0, Math.Min(20.0, CDbl(adj.DefringePurpleAmount))), 0.0)
-            _defringePurpleHueLo = Math.Max(0.0, Math.Min(100.0, CDbl(adj.DefringePurpleHueLo)))
-            _defringePurpleHueHi = Math.Max(_defringePurpleHueLo, Math.Min(100.0, CDbl(adj.DefringePurpleHueHi)))
+            _defringePurple = adj.DefringePurple
             ' Ein Rezept mit Weißabgleich Modell 2 (etwa aus einem älteren Verlaufsschritt) zeigt
             ' sonst Zahlen, die in der heutigen Rechnung einen anderen Weißpunkt bedeuten.
             If adj.WhiteBalanceModel = 2 Then
@@ -28933,7 +28780,7 @@ Namespace ViewModels
             RaiseDisplayImageGeometryProperties()
             ' Der Farbsaum sitzt in der Pixelkette, nicht im Decode: er meldet sich hier selbst,
             ' auch wenn sich an der Objektivkorrektur nichts aendert.
-            RaiseDefringeProperties()
+            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
             If lensChanged Then RefreshLensCorrection()
             If lensChanged Then
                 RebuildWorkingImageForLens()
@@ -29257,7 +29104,8 @@ Namespace ViewModels
             _lensTcaBlue = 0
             _lensModel = ""
             _lensFilter = ""
-            ResetDefringeFields()
+            _defringePurple = False
+            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
             _perspectiveHorizontal = 0
             _perspectiveVertical = 0
             _perspectiveAspect = 0
@@ -34002,7 +33850,8 @@ Namespace ViewModels
             _lensModel = ""
             ' Der Farbsaum steht im Panel der Objektivkorrektur und geht mit ihr zurueck; er sitzt
             ' in der Pixelkette, das Nachrendern am Ende genuegt.
-            ResetDefringeFields()
+            _defringePurple = False
+            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
             _grain = 0
             _grainSize = 0
             _grainFrequency = 0
@@ -35211,22 +35060,8 @@ Namespace ViewModels
             If ImportXmpChromaticAberration AndAlso extras.ChromaticAberrationOff Then LensTcaEnabled = False
             ' Farbsaum entfernen haengt am selben Haken wie die Farbsaeume: beides sind Farbsaeume,
             ' und wer sie aus einem Preset nicht will, will keinen von beiden.
-            ' Die Staerke und der Bereich gehen in Fassung 1 (Farbtonband), auch bei einem Bild, das
-            ' den alten Schalter traegt: das Preset meint die Staerke, nicht an oder aus.
-            If ImportXmpChromaticAberration AndAlso extras.HasPurpleDefringe Then
-                If extras.HasPurpleHueRange Then
-                    CaptureUndoState(NameOf(DefringePurpleHueLo))
-                    _defringePurpleHueLo = extras.PurpleHueLow
-                    _defringePurpleHueHi = extras.PurpleHueHigh
-                End If
-                DefringePurpleEnabled = False
-                DefringePurpleAmount = extras.PurpleDefringeAmount
-                RaiseDefringeProperties()
-            End If
-            If ImportXmpChromaticAberration AndAlso extras.PurpleDefringeOff Then
-                DefringePurpleEnabled = False
-                DefringePurpleAmount = 0
-            End If
+            If ImportXmpChromaticAberration AndAlso extras.HasPurpleDefringe Then DefringePurpleEnabled = True
+            If ImportXmpChromaticAberration AndAlso extras.PurpleDefringeOff Then DefringePurpleEnabled = False
             Return profileNotice
         End Function
 

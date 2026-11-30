@@ -13961,31 +13961,4 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>청회색</value>
   </data>
-  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
-    <value>강도로 전환</value>
-  </data>
-  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
-    <value>색조 범위가 있는 강도 슬라이더로 전환합니다. 보라색 색 번짐을 더 확실히 없애고 파란색과 초록색 경계는 그대로 둡니다. 이미지가 약간 달라집니다.</value>
-  </data>
-  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
-    <value>많은 렌즈가 최대 개방에서 보이는, 밝고 선명한 경계의 보라색 색 번짐을 없앱니다. 0은 끔입니다. 색만 제거되고 밝기는 그대로입니다. 렌즈 프로필 없이도 작동합니다.</value>
-  </data>
-  <data name="Farbton_von_4f40140a" xml:space="preserve">
-    <value>색조 시작</value>
-  </data>
-  <data name="Farbton_bis_c3202455" xml:space="preserve">
-    <value>색조 끝</value>
-  </data>
-  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
-    <value>색 번짐으로 보는 색조의 하한입니다. 0은 파랑, 50은 보라, 100은 마젠타입니다.</value>
-  </data>
-  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
-    <value>색 번짐으로 보는 색조의 상한입니다. 0은 파랑, 50은 보라, 100은 마젠타입니다.</value>
-  </data>
-  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
-    <value>색 번짐 강도</value>
-  </data>
-  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
-    <value>색 번짐 색조</value>
-  </data>
 </root>

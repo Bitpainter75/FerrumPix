@@ -13957,31 +13957,4 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Сине-серый</value>
   </data>
-  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
-    <value>Перейти на силу</value>
-  </data>
-  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
-    <value>Переключает на ползунок Сила с диапазоном оттенков. Он убирает фиолетовую кайму тщательнее и не трогает синие и зелёные края. Изображение при этом слегка меняется.</value>
-  </data>
-  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
-    <value>Убирает фиолетовую цветную кайму на резких светлых краях, какую многие объективы дают на открытой диафрагме. 0 выключено. Удаляется только цвет, яркость остаётся. Работает и без профиля объектива.</value>
-  </data>
-  <data name="Farbton_von_4f40140a" xml:space="preserve">
-    <value>Оттенок от</value>
-  </data>
-  <data name="Farbton_bis_c3202455" xml:space="preserve">
-    <value>Оттенок до</value>
-  </data>
-  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
-    <value>Нижняя граница оттенков, которые считаются каймой: 0 синий, 50 фиолетовый, 100 пурпурный.</value>
-  </data>
-  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
-    <value>Верхняя граница оттенков, которые считаются каймой: 0 синий, 50 фиолетовый, 100 пурпурный.</value>
-  </data>
-  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
-    <value>Цветная кайма сила</value>
-  </data>
-  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
-    <value>Цветная кайма оттенок</value>
-  </data>
 </root>

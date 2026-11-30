@@ -13957,31 +13957,4 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Blauwgrijs</value>
   </data>
-  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
-    <value>Overschakelen op sterkte</value>
-  </data>
-  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
-    <value>Schakelt over op de schuifregelaar Sterkte met een tintbereik. Die verwijdert paarse randen grondiger en laat blauwe en groene randen staan. Het beeld verandert daarbij licht.</value>
-  </data>
-  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
-    <value>Haalt paarse kleurranden langs harde, lichte randen weg, zoals veel objectieven die bij volle opening tonen. 0 is uit. Alleen de kleur wordt verwijderd, de helderheid blijft. Werkt ook zonder objectiefprofiel.</value>
-  </data>
-  <data name="Farbton_von_4f40140a" xml:space="preserve">
-    <value>Tint van</value>
-  </data>
-  <data name="Farbton_bis_c3202455" xml:space="preserve">
-    <value>Tint tot</value>
-  </data>
-  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
-    <value>Ondergrens van de tinten die als kleurrand gelden: 0 is blauw, 50 paars, 100 magenta.</value>
-  </data>
-  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
-    <value>Bovengrens van de tinten die als kleurrand gelden: 0 is blauw, 50 paars, 100 magenta.</value>
-  </data>
-  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
-    <value>Kleurrand sterkte</value>
-  </data>
-  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
-    <value>Kleurrand tint</value>
-  </data>
 </root>

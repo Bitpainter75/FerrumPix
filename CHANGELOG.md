@@ -2,10 +2,9 @@
 
 ### Changes
 
-- **Remove colour fringe gets a strength slider and a hue range.** Purple fringes along hard,
-  bright edges now go more thoroughly, while blue and green edges stay as they are, and presets
-  bring their fringe strength and range along. Pictures saved with the old switch look the same
-  and show it with a button to switch over.
+- **Remove colour fringe is a single switch again.** It works on its own for every picture, purple
+  and green fringes alike, without sliders to find the right setting. Fringes that remain toward
+  the corners can be fine-tuned with Red/Cyan and Blue/Yellow under Color fringes by hand.
 
 - **Open with: desktop launchers work.** A `.desktop` launcher or a file manager action can now be
   chosen as the program. FerrumPix reads its command line and passes the pictures the way the

@@ -190,14 +190,8 @@ Namespace Services
         ''' ChdkDevelopmentVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und die Bearbeitung einer CHDK-DNG entwickelte danach auf dem alten Weg, mit einer
         ''' Belichtung, die fuer den neuen eingestellt war. Es steht nur bei CHDK-DNGs im Rezept
-        ''' (ImageAdjustments.ChdkDevelopmentVersionForNewRecipe).
-        '''
-        ''' DefringeModel und die drei Werte des Farbtonbands (DefringePurpleAmount, -HueLo, -HueHi):
-        ''' ebenso. Eine aeltere Fassung verloere sie beim naechsten Stern, und der Farbsaum waere
-        ''' danach ganz aus. Gesetzt sind sie nur, wo jemand die Stufe in Fassung 1 benutzt; ein
-        ''' Rezept mit dem alten Schalter bleibt fuer aeltere Fassungen lesbar.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion",
-                                                                     "DefringeModel", "DefringePurpleAmount", "DefringePurpleHueLo", "DefringePurpleHueHi"}
+        ''' (ImageAdjustments.ChdkDevelopmentVersionForNewRecipe).</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 

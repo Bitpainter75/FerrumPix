@@ -13961,31 +13961,4 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Kelabu kebiruan</value>
   </data>
-  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
-    <value>Beralih ke kekuatan</value>
-  </data>
-  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
-    <value>Beralih ke penggeser Kekuatan dengan rentang rona. Penggeser ini menghapus pinggiran ungu lebih tuntas dan membiarkan tepi biru dan hijau. Gambar sedikit berubah.</value>
-  </data>
-  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
-    <value>Menghapus pinggiran warna ungu di tepi yang tajam dan terang, seperti yang ditunjukkan banyak lensa pada bukaan penuh. 0 berarti mati. Hanya warnanya yang dihapus, kecerahan tetap. Berfungsi juga tanpa profil lensa.</value>
-  </data>
-  <data name="Farbton_von_4f40140a" xml:space="preserve">
-    <value>Rona dari</value>
-  </data>
-  <data name="Farbton_bis_c3202455" xml:space="preserve">
-    <value>Rona sampai</value>
-  </data>
-  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
-    <value>Batas bawah rona yang dianggap pinggiran warna: 0 biru, 50 ungu, 100 magenta.</value>
-  </data>
-  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
-    <value>Batas atas rona yang dianggap pinggiran warna: 0 biru, 50 ungu, 100 magenta.</value>
-  </data>
-  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
-    <value>Pinggiran warna kekuatan</value>
-  </data>
-  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
-    <value>Pinggiran warna rona</value>
-  </data>
 </root>

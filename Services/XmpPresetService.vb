@@ -48,25 +48,12 @@ Namespace Services
             Public Property LensCorrectionOff As Boolean
             ''' Das Preset schaltet die Farbsaumkorrektur ausdruecklich ab (AutoLateralCA="0").
             Public Property ChromaticAberrationOff As Boolean
-            ''' Das Preset entfernt violette Saeume (DefringePurpleAmount ueber 0). Die Staerke steht
-            ''' in <see cref="PurpleDefringeAmount"/> und geht in Fassung 1 der Stufe
-            ''' (ImageAdjustments.DefringeModel).
+            ''' Das Preset entfernt violette Saeume (DefringePurpleAmount ueber 0). Die Staerke
+            ''' (0 bis 20) wird nicht uebernommen: der eigene Schalter kennt nur an und aus.
             Public Property HasPurpleDefringe As Boolean
             ''' Das Preset schaltet das Entfernen violetter Saeume ausdruecklich ab
             ''' (DefringePurpleAmount="0").
             Public Property PurpleDefringeOff As Boolean
-            ''' Die Staerke aus DefringePurpleAmount, auf 0 bis 20 begrenzt.
-            Public Property PurpleDefringeAmount As Single
-            ''' Der Farbtonbereich aus DefringePurpleHueLo und -Hi (0 bis 100), wenn das Preset beide
-            ''' traegt; sonst gilt der des Bildes bzw. die Vorgabe 30 bis 70.
-            Public Property HasPurpleHueRange As Boolean
-            Public Property PurpleHueLow As Single = 30
-            Public Property PurpleHueHigh As Single = 70
-            ''' Die gruene Seite (DefringeGreenAmount, -HueLo, -HueHi) wird gelesen, hat aber kein
-            ''' Gegenstueck: die Stufe kennt nur Violett. Ohne Angabe steht hier -1.
-            Public Property GreenDefringeAmount As Single = -1
-            Public Property GreenHueLow As Single = -1
-            Public Property GreenHueHigh As Single = -1
             Public Property ProfileName As String = ""
             Public Property HasEmbeddedProfileReference As Boolean
         End Class
@@ -224,24 +211,13 @@ Namespace Services
             Dim caFlag = GetXmpString(values, "AutoLateralCA")
             result.ChromaticAberrationOff = Not String.IsNullOrWhiteSpace(caFlag) AndAlso Not result.HasChromaticAberration
             ' Der Laengsfehler: nur die violette Seite hat bei uns ein Gegenstueck (Farbsaum
-            ' entfernen, Fassung 1 mit Staerke und Farbtonbereich). Die gruene wird gelesen und
-            ' bleibt ohne Wirkung.
+            ' entfernen). DefringeGreenAmount bleibt ohne Wirkung, ebenso die Farbtonbereiche
+            ' DefringePurpleHueLo/-Hi.
             Dim purpleAmount As Double
             If TryGetXmpDouble(values, "DefringePurpleAmount", purpleAmount) Then
                 result.HasPurpleDefringe = purpleAmount > 0.0001
                 result.PurpleDefringeOff = Not result.HasPurpleDefringe
-                result.PurpleDefringeAmount = If(result.HasPurpleDefringe, Clamp(purpleAmount, 0, 20), 0.0F)
             End If
-            Dim hueLow As Double, hueHigh As Double
-            If TryGetXmpDouble(values, "DefringePurpleHueLo", hueLow) AndAlso TryGetXmpDouble(values, "DefringePurpleHueHi", hueHigh) Then
-                result.HasPurpleHueRange = True
-                result.PurpleHueLow = Clamp(Math.Min(hueLow, hueHigh), 0, 100)
-                result.PurpleHueHigh = Clamp(Math.Max(hueLow, hueHigh), 0, 100)
-            End If
-            Dim green As Double
-            If TryGetXmpDouble(values, "DefringeGreenAmount", green) Then result.GreenDefringeAmount = Clamp(green, 0, 20)
-            If TryGetXmpDouble(values, "DefringeGreenHueLo", green) Then result.GreenHueLow = Clamp(green, 0, 100)
-            If TryGetXmpDouble(values, "DefringeGreenHueHi", green) Then result.GreenHueHigh = Clamp(green, 0, 100)
             Return result
         End Function
 

@@ -13961,31 +13961,4 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>नीला स्लेटी</value>
   </data>
-  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
-    <value>मात्रा पर जाएँ</value>
-  </data>
-  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
-    <value>रंगत सीमा वाले मात्रा स्लाइडर पर बदलता है। यह बैंगनी रंगीन किनारे अधिक अच्छी तरह हटाता है और नीले और हरे किनारों को नहीं छूता। चित्र थोड़ा बदलता है।</value>
-  </data>
-  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
-    <value>कठोर, चमकीले किनारों पर बैंगनी रंगीन किनारे हटाता है, जैसे कई लेंस पूरे खुले एपर्चर पर दिखाते हैं। 0 बंद है। केवल रंग हटता है, चमक बनी रहती है। लेंस प्रोफ़ाइल के बिना भी काम करता है।</value>
-  </data>
-  <data name="Farbton_von_4f40140a" xml:space="preserve">
-    <value>रंगत से</value>
-  </data>
-  <data name="Farbton_bis_c3202455" xml:space="preserve">
-    <value>रंगत तक</value>
-  </data>
-  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
-    <value>रंगीन किनारा मानी जाने वाली रंगतों की निचली सीमा: 0 नीला, 50 बैंगनी, 100 मैजेंटा।</value>
-  </data>
-  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
-    <value>रंगीन किनारा मानी जाने वाली रंगतों की ऊपरी सीमा: 0 नीला, 50 बैंगनी, 100 मैजेंटा।</value>
-  </data>
-  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
-    <value>रंगीन किनारे की मात्रा</value>
-  </data>
-  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
-    <value>रंगीन किनारे की रंगत</value>
-  </data>
 </root>

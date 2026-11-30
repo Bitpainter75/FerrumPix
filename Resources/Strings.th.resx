@@ -13961,31 +13961,4 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>เทาอมฟ้า</value>
   </data>
-  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
-    <value>เปลี่ยนเป็นความแรง</value>
-  </data>
-  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
-    <value>เปลี่ยนเป็นแถบเลื่อนความแรงพร้อมช่วงเฉดสี ซึ่งลบขอบสีม่วงได้หมดจดกว่าและไม่แตะขอบสีน้ำเงินและสีเขียว ภาพจะเปลี่ยนเล็กน้อย</value>
-  </data>
-  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
-    <value>ลบขอบสีม่วงตามขอบที่คมและสว่าง แบบที่เลนส์หลายตัวแสดงเมื่อเปิดรูรับแสงกว้างสุด 0 คือปิด ลบเฉพาะสี ความสว่างยังคงเดิม ใช้ได้แม้ไม่มีโปรไฟล์เลนส์</value>
-  </data>
-  <data name="Farbton_von_4f40140a" xml:space="preserve">
-    <value>เฉดสีจาก</value>
-  </data>
-  <data name="Farbton_bis_c3202455" xml:space="preserve">
-    <value>เฉดสีถึง</value>
-  </data>
-  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
-    <value>ขอบล่างของเฉดสีที่นับเป็นขอบสีเหลื่อม 0 คือสีน้ำเงิน 50 สีม่วง 100 สีบานเย็น</value>
-  </data>
-  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
-    <value>ขอบบนของเฉดสีที่นับเป็นขอบสีเหลื่อม 0 คือสีน้ำเงิน 50 สีม่วง 100 สีบานเย็น</value>
-  </data>
-  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
-    <value>ความแรงของขอบสีเหลื่อม</value>
-  </data>
-  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
-    <value>เฉดสีของขอบสีเหลื่อม</value>
-  </data>
 </root>

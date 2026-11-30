@@ -429,7 +429,7 @@ Namespace Services
             add(DisplayFieldBase,
                 "GeometryOperations,ExposureInSource,SourceFollowsRawExposure,RampBlackShareInSource," &
                 "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ColorNoiseReduction," &
-                "DefringePurple,DefringeModel,DefringePurpleAmount,DefringePurpleHueLo,DefringePurpleHueHi,RotationDegrees,PerspectiveHorizontal,PerspectiveVertical," &
+                "DefringePurple,RotationDegrees,PerspectiveHorizontal,PerspectiveVertical," &
                 "PerspectiveAspect,PerspectiveScale,PerspectiveCorner0X,PerspectiveCorner0Y,PerspectiveCorner1X," &
                 "PerspectiveCorner1Y,PerspectiveCorner2X,PerspectiveCorner2Y,PerspectiveCorner3X,PerspectiveCorner3Y," &
                 "ImageWarp,StraightenDegrees,StraightenExpandCanvas,StraightenAutoCrop,FlipHorizontal,FlipVertical," &

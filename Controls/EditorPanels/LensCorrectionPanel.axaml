@@ -122,55 +122,12 @@
                           FontSize="{DynamicResource FP.Font.Small}"
                           ToolTip.Tip="Zeigt das Bild im Seitenverhältnis, das an der Kamera eingestellt war, etwa 3:2, 16:9 oder 1:1. Die RAW-Datei enthält trotzdem den ganzen Sensor; ausgeschaltet ist er wieder zu sehen. Am besten gleich zu Beginn entscheiden, schaltet man später um, passen bereits gesetzte Masken und eingefügte Objekte nicht mehr genau."/>
 
-                <!-- Der Laengsfehler: violette Saeume an harten, hellen Kanten. Wie die Regler
-                     darunter ausserhalb des Profilblocks, weil er ohne Objektivdaten auskommt und
-                     fuer jedes Format wirkt. Ab Werk aus.
-                     ZWEI FASSUNGEN (ImageAdjustments.DefringeModel): der Haken ist Fassung 0 und
-                     steht nur da, solange ein gespeichertes Rezept ihn eingeschaltet mitbringt
-                     (DefringeSwitchVisible); daneben der Knopf auf die neue Fassung. Sonst stehen
-                     Staerke und Farbtonbereich des Farbtonbands da, zwei Regler fuer den Bereich
-                     wie bei der Tiefen-Unschaerfe (Scharf von, Scharf bis). -->
-                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding DefringeSwitchVisible}">
-                    <CheckBox Content="Farbsaum entfernen" IsChecked="{Binding DefringePurpleEnabled}"
-                              FontSize="{DynamicResource FP.Font.Small}"
-                              ToolTip.Tip="Nimmt violette Farbsäume an harten, hellen Kanten heraus, wie sie viele Objektive bei offener Blende zeigen. Nur die Farbe wird entfernt, die Helligkeit bleibt. Wirkt auch ohne Objektivprofil."/>
-                    <Button Grid.Column="1" Classes="ghost" Padding="10,5" Margin="6,0,0,0"
-                            Command="{Binding ConvertDefringeToBandCommand}"
-                            ToolTip.Tip="Stellt auf den Regler Stärke mit Farbtonbereich um. Er nimmt violette Säume gründlicher und lässt blaue und grüne Kanten stehen. Das Bild ändert sich dabei leicht.">
-                        <TextBlock Text="Auf Stärke umstellen" FontSize="{DynamicResource FP.Font.Small}"/>
-                    </Button>
-                </Grid>
-                <StackPanel Spacing="4" IsVisible="{Binding DefringeBandVisible}">
-                    <TextBlock Text="Farbsaum entfernen" Foreground="{DynamicResource FP.Text.Secondary}"
-                               FontSize="{DynamicResource FP.Font.Caption}" />
-                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                          ToolTip.Tip="Nimmt violette Farbsäume an harten, hellen Kanten heraus, wie sie viele Objektive bei offener Blende zeigen. 0 ist aus. Nur die Farbe wird entfernt, die Helligkeit bleibt. Wirkt auch ohne Objektivprofil.">
-                        <TextBlock Text="Stärke" Foreground="{DynamicResource FP.Text.Secondary}"
-                                   VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                        <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="20" DefaultValue="0"
-                                           Value="{Binding DefringePurpleAmount}" Margin="0,0" />
-                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
-                                                 Value="{Binding DefringePurpleAmount, Mode=TwoWay}" Minimum="0" Maximum="20" />
-                    </Grid>
-                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                          ToolTip.Tip="Untere Grenze der Farbtöne, die als Saum gelten: 0 ist Blau, 50 Violett, 100 Magenta.">
-                        <TextBlock Text="Farbton von" Foreground="{DynamicResource FP.Text.Secondary}"
-                                   VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                        <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="30"
-                                           Value="{Binding DefringePurpleHueLo}" Margin="0,0" />
-                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
-                                                 Value="{Binding DefringePurpleHueLo, Mode=TwoWay}" Minimum="0" Maximum="100" />
-                    </Grid>
-                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                          ToolTip.Tip="Obere Grenze der Farbtöne, die als Saum gelten: 0 ist Blau, 50 Violett, 100 Magenta.">
-                        <TextBlock Text="Farbton bis" Foreground="{DynamicResource FP.Text.Secondary}"
-                                   VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                        <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="70"
-                                           Value="{Binding DefringePurpleHueHi}" Margin="0,0" />
-                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
-                                                 Value="{Binding DefringePurpleHueHi, Mode=TwoWay}" Minimum="0" Maximum="100" />
-                    </Grid>
-                </StackPanel>
+                <!-- Der Laengsfehler (DefringePurpleEnabled): violette Saeume an harten, hellen
+                     Kanten. Wie die Regler darunter ausserhalb des Profilblocks, weil er ohne
+                     Objektivdaten auskommt und fuer jedes Format wirkt. Ab Werk aus. -->
+                <CheckBox Content="Farbsaum entfernen" IsChecked="{Binding DefringePurpleEnabled}"
+                          FontSize="{DynamicResource FP.Font.Small}"
+                          ToolTip.Tip="Nimmt violette Farbsäume an harten, hellen Kanten heraus, wie sie viele Objektive bei offener Blende zeigen. Nur die Farbe wird entfernt, die Helligkeit bleibt. Wirkt auch ohne Objektivprofil."/>
 
                 <!-- Feinkorrektur des Farbquerfehlers von Hand. BEWUSST ausserhalb des Blocks
                      darueber, der nur mit gefundenem Profil sichtbar ist: gerade wenn die Sammlung
