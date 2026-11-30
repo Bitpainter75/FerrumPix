@@ -128,8 +128,11 @@ Namespace Services
             ' Ein Negativ im Modell 1 wird linear entwickelt (ImageAdjustments.NegativeDevelopsLinear),
             ' gemessen wird an demselben Bild, auf dem die Umkehr rechnet.
             Dim knee = If(adj.NegativeDevelopsLinear(), RawDecodeService.LinearToneKnee, RawDecodeService.HighlightRecoveryKnee)
+            ' Ohne die Objektivwahl des Rezepts, aber mit seiner Fassung der CHDK-Entwicklung
+            ' (ImageAdjustments.ChdkDevelopmentVersion): gemessen wird das Bild, auf dem die Regler
+            ' danach rechnen, und das haengt bei einer CHDK-DNG an der Fassung.
             Using bmp = If(isFpx, DecodeForOutput(sourcePath),
-                           DecodeOrientedWithExposure(sourcePath, True, Nothing, True, 0.0, applied, developed,
+                           DecodeOrientedWithExposure(sourcePath, True, ChdkOnlyChoiceFrom(adj), True, 0.0, applied, developed,
                                                       knee:=knee, rawStage:=throughRawStage))
                 If bmp Is Nothing Then Return
                 ' Ein .fpx kommt hier schon fertig gerendert an, samt Umkehr aus seinem Rezept; ein

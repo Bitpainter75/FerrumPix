@@ -368,7 +368,7 @@ Namespace Services
                         ' Dieselbe Pruefung wie jeder Leser: eine Datei, die wir nicht verstehen, wird
                         ' nicht angefasst.
                         Dim ignored As ImageAdjustments = Nothing
-                        If ReadRecipe(file, ignored) <> SidecarReadResult.Read Then Return ModifyRecipeResult.Unreadable
+                        If ReadStoredRecipe(file, ignored) <> SidecarReadResult.Read Then Return ModifyRecipeResult.Unreadable
                         Dim doc = XDocument.Load(target)
                         Dim root = doc.Root
                         Dim variants As VariantSet = Nothing

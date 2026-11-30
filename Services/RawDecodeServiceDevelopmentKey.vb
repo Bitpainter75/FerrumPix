@@ -13,6 +13,10 @@ Namespace Services
     ' Dazu kommt die Verzeichnung, die im Zwischenspeicher fehlt, weil sie dort erst hinter ihm
     ' laeuft; im fertigen Bild steckt sie. Wer im Schluessel des Zwischenspeichers eine Groesse
     ' aufnimmt, nimmt sie hier mit auf.
+    '
+    ' Die Fassung der CHDK-Entwicklung (ImageAdjustments.ChdkDevelopmentVersion) steht hier als die
+    ' einer Datei OHNE Rezept, wie alles andere: die Fassung eines Rezepts traegt dessen Stand, den
+    ' die Abnehmer selbst pruefen (ViewerNeighborPrefetch.KeyFor, LibraryService.SidecarStamp).
     Partial Public NotInheritable Class RawDecodeService
 
         ''' <summary>Woran ein fertig entwickeltes Bild dieser Datei erkennt, ob die Einstellungen der
@@ -31,6 +35,7 @@ Namespace Services
                                    ConfiguredHighlightUnclip().ToString(),
                                    ColorPathState().ToString(c),
                                    BaseExposureForFile(path).ToString("R", c),
+                                   If(IsChdkDngFile(path), "chdk" & ImageAdjustments.CurrentChdkDevelopmentVersion.ToString(c), ""),
                                    LensKey(lens),
                                    (lens IsNot Nothing AndAlso lens.HasDistortion).ToString())
             Catch

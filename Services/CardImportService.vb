@@ -143,7 +143,11 @@ Namespace Services
     ''' angelegt.</item>
     ''' <item>Im Ziel wird NIE eine vorhandene Datei ersetzt. Liegt dort schon dieselbe Datei
     ''' (gleiche Groesse und gleiche Pruefsumme), zaehlt sie als vorhanden; liegt dort eine andere mit
-    ''' demselben Namen, bekommt die neue einen Zusatz (_1, _2, ...).</item>
+    ''' demselben Namen, bekommt die neue einen Zusatz (_1, _2, ...). Den Zusatz bekommen die
+    ''' Dateien einer Gruppe gemeinsam (gleicher Ordner der Quelle, gleicher Name ohne Endung, und
+    ''' im Ziel gleicher Ordner und gleicher erzeugter Name): eine RAW und ihr JPEG bleiben so ein
+    ''' Paar, auch wenn nur einer der beiden Namen belegt ist, siehe
+    ''' <see cref="GroupSuffixPlanner"/>.</item>
     ''' <item>Unter ihrem Namen erscheint eine Datei erst, wenn sie vollstaendig und geprueft ist.
     ''' Kopiert wird in eine versteckte Zwischendatei daneben, auf die Platte gezwungen, dann noch
     ''' einmal gelesen und mit der Pruefsumme (SHA-256) der Quelle verglichen, die beim Lesen
@@ -646,7 +650,8 @@ Namespace Services
             ' Die Nummern fuer ### aus der ganzen Auswahl, vor dem ersten Kopieren: sonst haengt die
             ' Nummer einer Datei davon ab, welche vor ihr fehlschlug.
             Dim numbers = NumbersByStem(candidates)
-            Dim roots = {targetRoot, backupRoot}.Where(Function(r) Not String.IsNullOrWhiteSpace(r)).ToList()
+            Dim planner As New GroupSuffixPlanner(candidates, numbers, pattern, job, nameTemplate)
+            Dim roots ={targetRoot, backupRoot}.Where(Function(r) Not String.IsNullOrWhiteSpace(r)).ToList()
             ' Im Flatpak ein Ziel, das die Sandbox nicht dauerhaft beschreiben kann: nichts anlegen,
             ' nichts kopieren, jede Datei zaehlt als fehlgeschlagen. Der Dialog sagt das vorher,
             ' der Lauf prueft es trotzdem selbst (GitHub #166).
@@ -708,9 +713,12 @@ Namespace Services
                             Try
                                 Directory.CreateDirectory(folder)
                                 If cleaned.Add(folder) Then RemoveStaleParts(folder)
-                                Dim outcome = CopyVerified(If(fetched.Length > 0, fetched, candidate.SourcePath),
-                                                           TargetFileNameFor(nameTemplate, candidate, job, NumberOf(numbers, candidate)),
-                                                           folder, token)
+                                Dim source = If(fetched.Length > 0, fetched, candidate.SourcePath)
+                                Dim targetName = TargetFileNameFor(nameTemplate, candidate, job, NumberOf(numbers, candidate))
+                                ' Der Zusatz gilt fuer die ganze Gruppe; findet keiner fuer alle
+                                ' zugleich Platz, sucht die Datei fuer sich ab dem Namen selbst.
+                                Dim suffix = planner.SuffixFor(candidate, source, roots(rootIndex), folder, targetName, token)
+                                Dim outcome = CopyVerified(source, targetName, folder, Math.Max(0, suffix), token)
                                 ' Vorhanden zaehlt nur am Hauptziel; die Sicherung darf es schon haben.
                                 If rootIndex = 0 AndAlso outcome.Present Then present = True
                                 If rootIndex = 0 AndAlso String.IsNullOrEmpty(result.FirstTargetFolder) Then result.FirstTargetFolder = folder
@@ -790,7 +798,11 @@ Namespace Services
 
         ''' <summary>Eine Datei in einen Ordner, geprueft und ohne Ersetzen, unter
         ''' <paramref name="fileName"/>. Present = True: dieselbe Datei lag schon dort.</summary>
-        Private Shared Function CopyVerified(source As String, fileName As String, folder As String, token As CancellationToken) As (Present As Boolean, FinalPath As String)
+        ''' <param name="firstSuffix">Der Zusatz, mit dem die Suche nach einem Namen beginnt: der
+        ''' gemeinsame der Gruppe (<see cref="GroupSuffixPlanner"/>), 0 fuer den Namen selbst. Ist
+        ''' der Name inzwischen von einer anderen Datei belegt, geht es mit dem naechsten weiter.</param>
+        Private Shared Function CopyVerified(source As String, fileName As String, folder As String, firstSuffix As Integer,
+                                             token As CancellationToken) As (Present As Boolean, FinalPath As String)
             Dim partPath = PartPathFor(folder, fileName)
             Dim sourceHash As Byte()
             Dim sourceInfo As New FileInfo(source)
@@ -816,11 +828,8 @@ Namespace Services
 
                 ' Unter dem Namen veroeffentlichen, ohne Ersetzen. Liegt dort schon dieselbe Datei,
                 ' ist die Kopie ueberfluessig; liegt dort eine andere, kommt ein Zusatz dran.
-                Dim stem = Path.GetFileNameWithoutExtension(fileName)
-                Dim ext = Path.GetExtension(fileName)
-                For attempt = 0 To 999
-                    Dim candidateName = If(attempt = 0, fileName, stem & "_" & attempt.ToString(CultureInfo.InvariantCulture) & ext)
-                    Dim finalPath = Path.Combine(folder, candidateName)
+                For attempt = firstSuffix To 999
+                    Dim finalPath = Path.Combine(folder, SuffixedName(fileName, attempt))
                     If File.Exists(finalPath) Then
                         If New FileInfo(finalPath).Length = sourceInfo.Length AndAlso
                            HashOf(finalPath, token).AsSpan().SequenceEqual(sourceHash) Then
@@ -845,6 +854,143 @@ Namespace Services
                 Throw
             End Try
         End Function
+
+        ''' <summary>Der Name mit Zusatz: 0 ist der Name selbst, sonst "_1", "_2" ... vor der
+        ''' Endung.</summary>
+        Private Shared Function SuffixedName(fileName As String, suffix As Integer) As String
+            If suffix <= 0 Then Return fileName
+            Return Path.GetFileNameWithoutExtension(fileName) & "_" & suffix.ToString(CultureInfo.InvariantCulture) & Path.GetExtension(fileName)
+        End Function
+
+        ''' <summary>
+        ''' Vergibt den Zusatz fuer einen belegten Namen je GRUPPE statt je Datei, fuer einen Lauf.
+        '''
+        ''' Eine Gruppe sind die Dateien der Auswahl aus demselben Ordner der Quelle mit demselben
+        ''' Namen ohne Endung (eine RAW mit ihrem JPEG oder HEIF, ein Live Photo mit seinem Film),
+        ''' die im Ziel im selben Ordner unter demselben erzeugten Namen ohne Endung ankommen; mit
+        ''' einer Vorlage fuer den Dateinamen haengt die Gruppe also am erzeugten Namen. Je Datei
+        ''' vergeben, zerfiel ein Paar still, sobald nur einer der beiden Namen im Ziel belegt war:
+        ''' die RAW kam unter ihrem Namen an, das JPEG mit "_1".
+        '''
+        ''' Gewaehlt wird der kleinste Zusatz, unter dem JEDE Datei der Gruppe Platz hat: der Name ist
+        ''' frei, oder dort liegt schon dieselbe Datei (gleiche Groesse, gleiche SHA-256; sie zaehlt
+        ''' beim Kopieren dann als vorhanden). Liegt also das JPEG schon bytegleich unter dem
+        ''' Grundnamen und fehlt die RAW, kommt die RAW unter dem Grundnamen an. Liegt dagegen unter
+        ''' dem Grundnamen eine fremde Datei, ziehen alle zum naechsten gemeinsamen Zusatz, auch ein
+        ''' Mitglied, das unter dem Grundnamen schon vorhanden waere: es wird dort neben der neuen
+        ''' Gruppe ein zweites Mal abgelegt, damit das Paar zusammenbleibt.
+        '''
+        ''' Eine Datei vom Geraet hinter kmtpd, die noch nicht geholt ist, wird hier nur an der
+        ''' Groesse gemessen; die Pruefsumme vergleicht danach das Kopieren selbst. Ein Name, den eine
+        ''' andere Gruppe dieses Laufs schon vorgemerkt, aber noch nicht geschrieben hat, gilt als
+        ''' belegt. Die Zusagen der Klasse aendert das alles nicht: <see cref="CopyVerified"/>
+        ''' prueft jeden Namen beim Schreiben noch einmal und ersetzt nie.
+        ''' </summary>
+        Private NotInheritable Class GroupSuffixPlanner
+            Private ReadOnly _groups As New Dictionary(Of String, List(Of ImportCandidate))(PathIdentity.Comparer)
+            Private ReadOnly _numbers As Dictionary(Of String, Integer)
+            Private ReadOnly _pattern As String
+            Private ReadOnly _job As String
+            Private ReadOnly _nameTemplate As String
+            ''' Der Zusatz je Gruppe und Ziel; -1 heisst: keiner bis 999 fuer alle zugleich frei.
+            Private ReadOnly _decided As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            ''' Vorgemerkte Namen im Ziel und die Gruppe, der sie gehoeren.
+            Private ReadOnly _reserved As New Dictionary(Of String, String)(PathIdentity.Comparer)
+            ''' Pruefsummen der Quellen, damit eine Datei beim Planen nur einmal gelesen wird.
+            Private ReadOnly _sourceHashes As New Dictionary(Of String, Byte())(PathIdentity.Comparer)
+
+            Public Sub New(candidates As IEnumerable(Of ImportCandidate), numbers As Dictionary(Of String, Integer),
+                           pattern As String, job As String, nameTemplate As String)
+                _numbers = numbers
+                _pattern = pattern
+                _job = job
+                _nameTemplate = nameTemplate
+                For Each member In candidates
+                    Dim stem = StemOf(member.SourcePath)
+                    Dim bucket As List(Of ImportCandidate) = Nothing
+                    If Not _groups.TryGetValue(stem, bucket) Then
+                        bucket = New List(Of ImportCandidate)()
+                        _groups(stem) = bucket
+                    End If
+                    bucket.Add(member)
+                Next
+            End Sub
+
+            ''' <summary>Der Zusatz fuer <paramref name="candidate"/> unter <paramref name="root"/>,
+            ''' beim ersten Mitglied der Gruppe fuer alle bestimmt und vorgemerkt.</summary>
+            ''' <param name="source">Die Datei, die kopiert wird: die Quelle selbst oder die vom Geraet
+            ''' geholte Zwischendatei.</param>
+            ''' <param name="folder">Der Zielordner dieser Datei unter <paramref name="root"/>.</param>
+            ''' <param name="fileName">Der erzeugte Name dieser Datei, noch ohne Zusatz.</param>
+            Public Function SuffixFor(candidate As ImportCandidate, source As String, root As String, folder As String,
+                                      fileName As String, token As CancellationToken) As Integer
+                Dim sourceStem = StemOf(candidate.SourcePath)
+                Dim targetStem = Path.GetFileNameWithoutExtension(fileName)
+                Dim key = String.Join(ChrW(0), root, sourceStem, folder, targetStem)
+                Dim known As Integer
+                If _decided.TryGetValue(key, known) Then Return known
+
+                Dim members As New List(Of (FileName As String, Size As Long, Source As String)) From {
+                    (fileName, New FileInfo(source).Length, source)}
+                Dim siblings As List(Of ImportCandidate) = Nothing
+                If _groups.TryGetValue(sourceStem, siblings) Then
+                    For Each sibling In siblings
+                        If sibling Is candidate Then Continue For
+                        ' Ordner und Name haengen an der Aufnahmezeit; der Lauf liest sie fuer
+                        ' diese Datei ohnehin nach, hier nur frueher.
+                        ResolveCaptureData(sibling)
+                        If Not String.Equals(TargetFolderFor(root, _pattern, sibling, _job), folder, StringComparison.Ordinal) Then Continue For
+                        Dim siblingName = TargetFileNameFor(_nameTemplate, sibling, _job, NumberOf(_numbers, sibling))
+                        If Not String.Equals(Path.GetFileNameWithoutExtension(siblingName), targetStem, StringComparison.Ordinal) Then Continue For
+                        Dim siblingSource = If(sibling.MtpStorage Is Nothing, sibling.SourcePath, "")
+                        Dim siblingSize = If(siblingSource.Length > 0, New FileInfo(siblingSource).Length, sibling.Size)
+                        members.Add((siblingName, siblingSize, siblingSource))
+                    Next
+                End If
+
+                Dim chosen = -1
+                For attempt = 0 To 999
+                    Dim allFit = True
+                    For Each member In members
+                        If Not NameFits(Path.Combine(folder, SuffixedName(member.FileName, attempt)), member.Size, member.Source, key, token) Then
+                            allFit = False
+                            Exit For
+                        End If
+                    Next
+                    If allFit Then
+                        chosen = attempt
+                        Exit For
+                    End If
+                Next
+                If chosen >= 0 Then
+                    For Each member In members
+                        Dim reservedPath = Path.Combine(folder, SuffixedName(member.FileName, chosen))
+                        If Not _reserved.ContainsKey(reservedPath) Then _reserved(reservedPath) = key
+                    Next
+                End If
+                _decided(key) = chosen
+                Return chosen
+            End Function
+
+            ''' <summary>Hat eine Datei der Gruppe unter <paramref name="finalPath"/> Platz? Frei
+            ''' und von keiner anderen Gruppe vorgemerkt, oder dort liegt schon dieselbe Datei.</summary>
+            ''' <param name="source">Leer fuer eine Datei vom Geraet, die noch nicht geholt ist: dann
+            ''' entscheidet die Groesse allein.</param>
+            Private Function NameFits(finalPath As String, size As Long, source As String, key As String, token As CancellationToken) As Boolean
+                If Not File.Exists(finalPath) Then
+                    Dim owner As String = Nothing
+                    Return Not (_reserved.TryGetValue(finalPath, owner) AndAlso Not String.Equals(owner, key, StringComparison.Ordinal))
+                End If
+                If New FileInfo(finalPath).Length <> size Then Return False
+                If source.Length = 0 Then Return True
+                Dim sourceHash As Byte() = Nothing
+                If Not _sourceHashes.TryGetValue(source, sourceHash) Then
+                    sourceHash = HashOf(source, token)
+                    _sourceHashes(source) = sourceHash
+                End If
+                Return HashOf(finalPath, token).AsSpan().SequenceEqual(sourceHash)
+            End Function
+        End Class
 
         Private Shared Function HashOf(filePath As String, token As CancellationToken) As Byte()
             Using stream As New FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, FileOptions.SequentialScan),

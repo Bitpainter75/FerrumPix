@@ -468,7 +468,7 @@ Namespace ViewModels
             Dim reset = New ImageAdjustments()
             reset.Exposure = ImageAdjustments.ForUneditedRaw(
                 If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
-                forNegative:=ImageNegativeEnabled()).Exposure
+                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion).Exposure
             Dim calibration = CalibrationStartValues()
             reset.CalibrationRedHue = calibration.CalibrationRedHue
             reset.CalibrationRedSaturation = calibration.CalibrationRedSaturation

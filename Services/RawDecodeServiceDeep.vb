@@ -21,14 +21,15 @@ Namespace Services
 
         ''' <summary>Das tiefe Bild zu einem Decode mit denselben Angaben wie <see cref="TryDecode"/>:
         ''' 16 Bit je Kanal, Rgba16161616, deckend. Nothing, wenn die Datei nicht durch die RAW-Stufe
-        ''' laeuft (<see cref="DevelopsThroughRawStage"/>) oder der Decode scheitert; dann gibt es
-        ''' fuer diese Datei keine Ausgabe in 16 Bit aus der RAW-Stufe.</summary>
+        ''' laeuft (<see cref="DevelopsThroughRawStageFor"/>, mit der Fassung der CHDK-Entwicklung an
+        ''' der Wahl) oder der Decode scheitert; dann gibt es fuer diese Datei keine Ausgabe in 16 Bit
+        ''' aus der RAW-Stufe.</summary>
         Friend Shared Function TryDecodeDeep(path As String,
                                              Optional lensChoice As LensDataService.Wahl = Nothing,
                                              Optional recoverHighlights As Boolean = True,
                                              Optional knee As Double = HighlightRecoveryKnee,
                                              Optional exposureEv As Double = 0.0) As SKBitmap
-            If String.IsNullOrWhiteSpace(path) OrElse Not DevelopsThroughRawStage(path) Then Return Nothing
+            If String.IsNullOrWhiteSpace(path) OrElse Not DevelopsThroughRawStageFor(path, lensChoice) Then Return Nothing
             Return DecodeGate.Run(Function() DecodeDeepIntern(path, lensChoice, recoverHighlights, knee, exposureEv))
         End Function
 
@@ -41,7 +42,8 @@ Namespace Services
                 ' Dieselben Groessen wie in DecodeIntern und DecodeCore, damit beide Bilder aus
                 ' derselben Rechnung stammen.
                 Dim writeTime = File.GetLastWriteTimeUtc(path)
-                Dim baseEv = BaseExposureForFile(path) + exposureEv
+                Dim chdkVersion = ChdkVersionOf(lensChoice)
+                Dim baseEv = BaseExposureForDevelopment(path, chdkVersion) + exposureEv
                 Dim lens = LensCorrectionForFile(path, lensChoice)
                 Dim demosaic = ConfiguredDemosaic()
                 Dim wantedKnee = If(recoverHighlights OrElse knee = LinearToneKnee, knee, 1.0)
@@ -60,10 +62,10 @@ Namespace Services
                 If deep Is Nothing Then
                     ' Die linearen Daten liegen nicht mehr da: einmal fuellen, dann noch einmal.
                     If _reentrant Then
-                        DecodeCore(path, baseEv, lens, warmOnly:=True)
+                        DecodeCore(path, baseEv, lens, warmOnly:=True, chdkVersion:=chdkVersion)
                     Else
                         SyncLock _nativeLock
-                            DecodeCore(path, baseEv, lens, warmOnly:=True)
+                            DecodeCore(path, baseEv, lens, warmOnly:=True, chdkVersion:=chdkVersion)
                         End SyncLock
                     End If
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,

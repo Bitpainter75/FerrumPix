@@ -13957,4 +13957,31 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>ブルーグレー</value>
   </data>
+  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
+    <value>強さに切り替え</value>
+  </data>
+  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
+    <value>色相範囲付きの強さスライダーに切り替えます。紫の色にじみをより確実に取り除き、青や緑の輪郭はそのまま残します。画像は少し変わります。</value>
+  </data>
+  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
+    <value>多くのレンズが開放絞りで見せる、明るくくっきりした輪郭の紫の色にじみを取り除きます。0 でオフです。取り除くのは色だけで、明るさはそのままです。レンズプロファイルがなくても働きます。</value>
+  </data>
+  <data name="Farbton_von_4f40140a" xml:space="preserve">
+    <value>色相の下限</value>
+  </data>
+  <data name="Farbton_bis_c3202455" xml:space="preserve">
+    <value>色相の上限</value>
+  </data>
+  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
+    <value>色にじみとみなす色相の下限です。0 が青、50 が紫、100 がマゼンタです。</value>
+  </data>
+  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
+    <value>色にじみとみなす色相の上限です。0 が青、50 が紫、100 がマゼンタです。</value>
+  </data>
+  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
+    <value>色にじみの強さ</value>
+  </data>
+  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
+    <value>色にじみの色相</value>
+  </data>
 </root>

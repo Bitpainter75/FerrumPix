@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **Remove colour fringe gets a strength slider and a hue range.** Purple fringes along hard,
+  bright edges now go more thoroughly, while blue and green edges stay as they are, and presets
+  bring their fringe strength and range along. Pictures saved with the old switch look the same
+  and show it with a button to switch over.
+
 - **Open with: desktop launchers work.** A `.desktop` launcher or a file manager action can now be
   chosen as the program. FerrumPix reads its command line and passes the pictures the way the
   launcher expects, so programs installed as Flatpak and your own launchers work as well.
@@ -30,3 +35,12 @@
   move it. Removing an object, deleting and cutting always use the selection as it was, without
   the refined edge. Where subject and background have little contrast, a smaller value works
   better.
+
+- **DNG files from a firmware add-on for Canon compact cameras no longer come out too dark.**
+  They now get the same development as every other raw file and start with the brightness the
+  file asks for. Pictures you edited before keep their look; resetting all edits brings them to
+  the new development.
+
+- **Import keeps RAW and JPEG together.** When a name is already taken in the target folder by
+  a different picture, the RAW and its JPEG now get the same number added to the name, so they
+  still show up as one pair in the gallery instead of two separate pictures.

@@ -13935,4 +13935,31 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Blaugrau</value>
   </data>
+  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
+    <value>Auf Stärke umstellen</value>
+  </data>
+  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
+    <value>Stellt auf den Regler Stärke mit Farbtonbereich um. Er nimmt violette Säume gründlicher und lässt blaue und grüne Kanten stehen. Das Bild ändert sich dabei leicht.</value>
+  </data>
+  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
+    <value>Nimmt violette Farbsäume an harten, hellen Kanten heraus, wie sie viele Objektive bei offener Blende zeigen. 0 ist aus. Nur die Farbe wird entfernt, die Helligkeit bleibt. Wirkt auch ohne Objektivprofil.</value>
+  </data>
+  <data name="Farbton_von_4f40140a" xml:space="preserve">
+    <value>Farbton von</value>
+  </data>
+  <data name="Farbton_bis_c3202455" xml:space="preserve">
+    <value>Farbton bis</value>
+  </data>
+  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
+    <value>Untere Grenze der Farbtöne, die als Saum gelten: 0 ist Blau, 50 Violett, 100 Magenta.</value>
+  </data>
+  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
+    <value>Obere Grenze der Farbtöne, die als Saum gelten: 0 ist Blau, 50 Violett, 100 Magenta.</value>
+  </data>
+  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
+    <value>Farbsaum Stärke</value>
+  </data>
+  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
+    <value>Farbsaum Farbton</value>
+  </data>
 </root>

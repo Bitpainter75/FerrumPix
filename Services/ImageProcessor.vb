@@ -1199,7 +1199,7 @@ Namespace Services
                     ' die Belichtung; bis 2026-10-21 meldete dieser Weg sie trotzdem als im Bild,
                     ' und bei einer DNG-Huelle um ein fertiges Bild ging sie verloren.
                     rawDeveloped = True
-                    rawStage = RawDecodeService.DevelopsThroughRawStage(path)
+                    rawStage = RawDecodeService.DevelopsThroughRawStageFor(path, lensChoice)
                     appliedEv = If(rawStage, exposureEv, 0.0)
                     Return developed
                 End If
@@ -1258,7 +1258,7 @@ Namespace Services
             Dim decoded = RawDecodeService.TryDecodeThumbnail(path, LensChoiceFrom(adj),
                                                               adj IsNot Nothing AndAlso adj.RawHighlightRecovery, exposureEv,
                                                               If(adj Is Nothing, RawDecodeService.HighlightRecoveryKnee, adj.RawHighlightKnee()))
-            Dim rawStage = decoded IsNot Nothing AndAlso RawDecodeService.DevelopsThroughRawStage(path)
+            Dim rawStage = decoded IsNot Nothing AndAlso RawDecodeService.DevelopsThroughRawStageFor(path, LensChoiceFrom(adj))
             Dim inSource = If(rawStage, exposureEv, 0.0)
             renderAdj = WithExposureInSource(adj, inSource, rawStage)
             ' Wie beim vollen Decode: mit Protokollebene der Ursprung ohne Belichtung dazu.
@@ -1290,11 +1290,13 @@ Namespace Services
         ''' <summary>Kaeme <paramref name="path"/> beim Entwickeln durch die RAW-Stufe? Dieselbe
         ''' Bedingung wie in <see cref="DecodeOrientedWithExposure"/>, ohne zu dekodieren: fuer ein
         ''' Bild, das schon entwickelt vorliegt (Uebergabe vom Betrachter, eingebackenes Arbeitsbild
-        ''' eines Buendels), aber aus dieser Datei stammt.</summary>
-        Friend Shared Function SourceDevelopsThroughRawStage(path As String) As Boolean
+        ''' eines Buendels), aber aus dieser Datei stammt. <paramref name="lensChoice"/> traegt die
+        ''' Fassung der CHDK-Entwicklung des Rezepts, mit dem das Bild entstand (LensChoiceFrom);
+        ''' Nothing heisst ohne Rezept.</summary>
+        Friend Shared Function SourceDevelopsThroughRawStage(path As String, lensChoice As LensDataService.Wahl) As Boolean
             If String.IsNullOrEmpty(path) Then Return False
             Return RawPreviewService.IsSupportedRaw(path) AndAlso RawDecodeService.CanDevelop(path) AndAlso
-                   RawDecodeService.DevelopsThroughRawStage(path)
+                   RawDecodeService.DevelopsThroughRawStageFor(path, lensChoice)
         End Function
 
         ''' TEMPORÄR ( Vorher/Nachher dunkler): protokolliert den Farbraum des rohen
@@ -1609,7 +1611,17 @@ Namespace Services
                 .ChromaticAberrationBlue = adj.LensTcaBlue,
                 .CropSensorEdge = adj.RawSensorEdgeCrop,
                 .CropCameraAspect = adj.RawCameraAspectCrop,
-                .ModelDenoiseStrength = adj.ModelDenoiseStrengthForDecode()}
+                .ModelDenoiseStrength = adj.ModelDenoiseStrengthForDecode(),
+                .ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion}
+        End Function
+
+        ''' <summary>Eine Wahl, die nur die Fassung der CHDK-Entwicklung eines Rezepts traegt und
+        ''' sonst alles den Einstellungen ueberlaesst, wie ohne Wahl. Fuer Wege, die bewusst ohne die
+        ''' Objektivwahl des Rezepts entwickeln (die Messung der Automatik), aber dasselbe Bild
+        ''' sehen muessen wie der Editor.</summary>
+        Friend Shared Function ChdkOnlyChoiceFrom(adj As ImageAdjustments) As LensDataService.Wahl
+            If adj Is Nothing Then Return Nothing
+            Return New LensDataService.Wahl With {.ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion}
         End Function
 
         Public Shared Function ApplyAdjustments(source As SKBitmap, adj As ImageAdjustments) As Bitmap
@@ -5951,7 +5963,7 @@ Namespace Services
         ''' gemessen rund 100 ms an einer Vorschau von 2560 Punkten.</summary>
         Private Shared Function ColorNoiseCacheApplies(adj As ImageAdjustments) As Boolean
             Return adj IsNot Nothing AndAlso Not adj.GlobalAdjustmentsHidden AndAlso
-                   (adj.ColorNoiseReduction > 0 OrElse adj.DefringePurple) AndAlso Not SelectionScopeIsEnabled(adj)
+                   (adj.ColorNoiseReduction > 0 OrElse adj.DefringeActive()) AndAlso Not SelectionScopeIsEnabled(adj)
         End Function
 
         ''' <summary>Schluessel des Zwischenspeichers nach dem Farbrauschen: die Detailstufen wie
@@ -6157,7 +6169,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 adj.CanvasWidth, adj.CanvasHeight, adj.LockCanvasAspect, adj.CanvasAnchor, adj.CanvasBackgroundColor,
                 GeometryOperationsKey(adj.GeometryOperations),
                 adj.SourceWidthPixels, adj.SourceHeightPixels,
-                adj.DefringePurple,
+                adj.DefringePurple, adj.DefringeModel, adj.DefringePurpleAmount, adj.DefringePurpleHueLo, adj.DefringePurpleHueHi,
                 adj.FilterPreset, adj.FilterStrength, CubeLutKeyPart(adj.LutPath), adj.LutStrength,
                 adj.SelectionScopeEnabled, selectionScopeKey,
                 adj.GlobalAdjustmentsHidden,

@@ -13917,4 +13917,31 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Gris bleuté</value>
   </data>
+  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
+    <value>Passer à l'intensité</value>
+  </data>
+  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
+    <value>Passe au curseur Intensité avec une plage de teinte. Il retire les franges violettes plus à fond et laisse intacts les bords bleus et verts. L'image change légèrement.</value>
+  </data>
+  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
+    <value>Supprime les franges colorées violettes le long des bords nets et lumineux, comme en montrent beaucoup d'objectifs à pleine ouverture. 0 désactive. Seule la couleur est retirée, la luminosité reste. Fonctionne aussi sans profil d'objectif.</value>
+  </data>
+  <data name="Farbton_von_4f40140a" xml:space="preserve">
+    <value>Teinte de</value>
+  </data>
+  <data name="Farbton_bis_c3202455" xml:space="preserve">
+    <value>Teinte à</value>
+  </data>
+  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
+    <value>Limite inférieure des teintes considérées comme frange : 0 est le bleu, 50 le violet, 100 le magenta.</value>
+  </data>
+  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
+    <value>Limite supérieure des teintes considérées comme frange : 0 est le bleu, 50 le violet, 100 le magenta.</value>
+  </data>
+  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
+    <value>Frange colorée intensité</value>
+  </data>
+  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
+    <value>Frange colorée teinte</value>
+  </data>
 </root>

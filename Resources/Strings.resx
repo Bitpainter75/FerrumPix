@@ -13936,4 +13936,31 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Blue gray</value>
   </data>
+  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
+    <value>Switch to strength</value>
+  </data>
+  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
+    <value>Switches to the Strength slider with a hue range. It removes purple fringes more thoroughly and leaves blue and green edges alone. The picture changes slightly.</value>
+  </data>
+  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
+    <value>Takes out purple colour fringes along hard, bright edges, as many lenses show them wide open. 0 is off. Only the colour is removed, the brightness stays. Works without a lens profile too.</value>
+  </data>
+  <data name="Farbton_von_4f40140a" xml:space="preserve">
+    <value>Hue from</value>
+  </data>
+  <data name="Farbton_bis_c3202455" xml:space="preserve">
+    <value>Hue to</value>
+  </data>
+  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
+    <value>Lower limit of the hues that count as fringe: 0 is blue, 50 purple, 100 magenta.</value>
+  </data>
+  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
+    <value>Upper limit of the hues that count as fringe: 0 is blue, 50 purple, 100 magenta.</value>
+  </data>
+  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
+    <value>Colour fringe strength</value>
+  </data>
+  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
+    <value>Colour fringe hue</value>
+  </data>
 </root>

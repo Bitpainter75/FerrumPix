@@ -429,7 +429,7 @@ Namespace Services
             add(DisplayFieldBase,
                 "GeometryOperations,ExposureInSource,SourceFollowsRawExposure,RampBlackShareInSource," &
                 "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ColorNoiseReduction," &
-                "DefringePurple,RotationDegrees,PerspectiveHorizontal,PerspectiveVertical," &
+                "DefringePurple,DefringeModel,DefringePurpleAmount,DefringePurpleHueLo,DefringePurpleHueHi,RotationDegrees,PerspectiveHorizontal,PerspectiveVertical," &
                 "PerspectiveAspect,PerspectiveScale,PerspectiveCorner0X,PerspectiveCorner0Y,PerspectiveCorner1X," &
                 "PerspectiveCorner1Y,PerspectiveCorner2X,PerspectiveCorner2Y,PerspectiveCorner3X,PerspectiveCorner3Y," &
                 "ImageWarp,StraightenDegrees,StraightenExpandCanvas,StraightenAutoCrop,FlipHorizontal,FlipVertical," &
@@ -444,7 +444,7 @@ Namespace Services
             add(DisplayFieldSource,
                 "WhiteBalanceMode,LensDistortion,LensTca,LensVignetting,LensModel,LensDistortionAmount,LensTcaAmount," &
                 "LensVignettingAmount,LensTcaRed,LensTcaBlue,RawHighlightRecovery,RawModelDenoise,RawModelDenoiseStrength," &
-                "RawSensorEdgeCrop,RawCameraAspectCrop,UpscaleModel,WorkingImageHasTransparency,WorkingImageExposure," &
+                "RawSensorEdgeCrop,RawCameraAspectCrop,ChdkDevelopmentVersion,UpscaleModel,WorkingImageHasTransparency,WorkingImageExposure," &
                 "BakedOperationsApplied,PixelLayerHidden")
             add(DisplayFieldRejected, "BackgroundHidden")
             Return result

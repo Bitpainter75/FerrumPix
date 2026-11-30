@@ -82,14 +82,26 @@ Namespace Services
                 Return table
             End Function)
 
-        ''' <summary>Die Stufe in der Kette: tut ohne Schalter nichts und gibt die Quelle unveraendert
-        ''' zurueck, ein ausgeschalteter Schalter ist also bitgleich mit dem Stand ohne die Stufe. Mit
-        ''' tiefem Bild (Ausgabe in 16 Bit) rechnet sie das tiefe Bild und leitet das 8-Bit-Bild daraus ab.</summary>
+        ''' <summary>Die Stufe in der Kette: tut ohne Wirkung im Rezept nichts und gibt die Quelle
+        ''' unveraendert zurueck, eine ausgeschaltete Stufe ist also bitgleich mit dem Stand ohne sie.
+        ''' Welches Verfahren rechnet, sagt die Fassung (ImageAdjustments.DefringeModel): 0 ist der
+        ''' Schalter mit der Anpassung an Gruen (dieser Teil), 1 das Farbtonband mit Staerke und
+        ''' Bereich (ImageProcessorDefringeBand.vb). Mit tiefem Bild (Ausgabe in 16 Bit) rechnet sie
+        ''' das tiefe Bild und leitet das 8-Bit-Bild daraus ab.</summary>
         Private Shared Function ApplyDefringeStageOwned(processed As SKBitmap, adj As ImageAdjustments,
                                                         ByRef owned As Boolean) As SKBitmap
-            If processed Is Nothing OrElse adj Is Nothing OrElse Not adj.DefringePurple Then Return processed
+            If processed Is Nothing OrElse adj Is Nothing OrElse Not adj.DefringeActive() Then Return processed
             Dim input = processed
             Dim scale = DefringeScaleFor(input, adj)
+            If adj.DefringeModel >= 1 Then
+                Dim amount = CDbl(adj.DefringePurpleAmount)
+                Dim low = CDbl(adj.DefringePurpleHueLo), high = CDbl(adj.DefringePurpleHueHi)
+                Dim bandDeep = RunDeepStage(input, "Pixel: Farbsaum",
+                                            Function(d) ApplyBandDefringeDeep(d, scale, amount, low, high))
+                If bandDeep IsNot Nothing Then Return ReplaceBitmapOwned(processed, bandDeep, owned)
+                Return ReplaceBitmapOwned(processed, PerformanceTraceService.Measure(
+                    "Pixel: Farbsaum", Function() ApplyBandDefringe(input, scale, amount, low, high)), owned)
+            End If
             Dim fromDeep = RunDeepStage(input, "Pixel: Farbsaum", Function(d) ApplyPurpleDefringeDeep(d, scale))
             If fromDeep IsNot Nothing Then Return ReplaceBitmapOwned(processed, fromDeep, owned)
             Return ReplaceBitmapOwned(processed, PerformanceTraceService.Measure(

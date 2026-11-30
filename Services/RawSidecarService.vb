@@ -185,8 +185,19 @@ Namespace Services
         ''' ToneRuleVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern, und
         ''' abgesenkte Lichter nach positiver Belichtung rechneten danach wieder mit dem ganzen Wert
         ''' in der Kette. Gespeichert wird es nur, wo es wirkt (Belichtung ueber 0, Lichter unter 0);
-        ''' jede andere Bearbeitung bleibt fuer aeltere Fassungen lesbar.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion"}
+        ''' jede andere Bearbeitung bleibt fuer aeltere Fassungen lesbar.
+        '''
+        ''' ChdkDevelopmentVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
+        ''' Stern, und die Bearbeitung einer CHDK-DNG entwickelte danach auf dem alten Weg, mit einer
+        ''' Belichtung, die fuer den neuen eingestellt war. Es steht nur bei CHDK-DNGs im Rezept
+        ''' (ImageAdjustments.ChdkDevelopmentVersionForNewRecipe).
+        '''
+        ''' DefringeModel und die drei Werte des Farbtonbands (DefringePurpleAmount, -HueLo, -HueHi):
+        ''' ebenso. Eine aeltere Fassung verloere sie beim naechsten Stern, und der Farbsaum waere
+        ''' danach ganz aus. Gesetzt sind sie nur, wo jemand die Stufe in Fassung 1 benutzt; ein
+        ''' Rezept mit dem alten Schalter bleibt fuer aeltere Fassungen lesbar.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion",
+                                                                     "DefringeModel", "DefringePurpleAmount", "DefringePurpleHueLo", "DefringePurpleHueHi"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -422,7 +433,7 @@ Namespace Services
             Dim file = VariantKey.Split(rawPath, variantId)
             Dim captured = CaptureStamp(rawPath)
             Dim existing As ImageAdjustments = Nothing
-            Dim state = ReadRecipe(rawPath, existing)
+            Dim state = ReadStoredRecipe(rawPath, existing)
             If state = SidecarReadResult.Unreadable Then Return Nothing
             If requireAbsent AndAlso captured.Exists Then Return Nothing
             disk = captured
@@ -548,6 +559,18 @@ Namespace Services
             ' Rezept und hoebe die Datei auf.
             If variantId.Length = 0 AndAlso root.Attribute(EditedAttribute) Is Nothing AndAlso
                String.Equals(key, NormalizedRecipe(New ImageAdjustments()), StringComparison.Ordinal) Then Return Nothing
+            ' Dieselbe Fassung der CHDK-Entwicklung wie jeder Leser (ApplyChdkVersionOnRead): ein
+            ' Editor, der das Rezept so gelesen und nicht veraendert hat, vergleicht sonst seine
+            ' Fassung mit der gespeicherten und hielte sie fuer eine eigene Aenderung.
+            Dim editedMark As Boolean? = Nothing
+            If variantId.Length > 0 Then
+                editedMark = variants.Find(variantId).Edited
+            Else
+                Dim editedValue = root.Attribute(EditedAttribute)?.Value
+                If editedValue IsNot Nothing Then editedMark = String.Equals(editedValue, "true", StringComparison.OrdinalIgnoreCase)
+            End If
+            ApplyChdkVersionOnRead(rawPath, adjustments, editedMark)
+            If adjustments.ChdkDevelopmentVersion <> 0 Then key = NormalizedRecipe(adjustments)
             Return key
         End Function
 
@@ -877,7 +900,7 @@ Namespace Services
                             .PickState = LibraryService.NormalizePickState(pickState)})
                     End If
                     Dim adjustments As ImageAdjustments = Nothing
-                    Dim state = ReadRecipe(rawPath, adjustments)
+                    Dim state = ReadStoredRecipe(rawPath, adjustments)
                     If state = SidecarReadResult.Unreadable Then Return False
                     If state = SidecarReadResult.Missing Then adjustments = New ImageAdjustments()
                     Dim catalog = New RawSidecarCatalogData With {
@@ -2171,10 +2194,13 @@ Namespace Services
 
         ''' <summary>Die Startwerte einer Datei ohne Bearbeitung: bei einer RAW die des Editors
         ''' (ImageAdjustments.ForUneditedRaw, mit Grundbelichtung und Kamerakalibrierung), sonst ein
-        ''' neutrales Rezept.</summary>
-        Public Shared Function StartValuesFor(path As String) As ImageAdjustments
+        ''' neutrales Rezept. <paramref name="chdkVersion"/>: die Fassung der CHDK-Entwicklung, deren
+        ''' Startwerte gemeint sind (ImageAdjustments.ForUneditedRaw); kleiner null die eines neuen
+        ''' Rezepts. Wer ein vorhandenes Rezept mit den Startwerten vergleicht, gibt dessen Fassung
+        ''' mit: eine alte Bearbeitung einer CHDK-DNG startet mit Belichtung 0.</summary>
+        Public Shared Function StartValuesFor(path As String, Optional chdkVersion As Integer = -1) As ImageAdjustments
             Dim file = VariantKey.FileOf(path)
-            Return If(RawPreviewService.IsSupportedRaw(file), ImageAdjustments.ForUneditedRaw(file), New ImageAdjustments())
+            Return If(RawPreviewService.IsSupportedRaw(file), ImageAdjustments.ForUneditedRaw(file, chdkVersion:=chdkVersion), New ImageAdjustments())
         End Function
 
         ''' <summary>Ist diese Datei bearbeitet? Ein Projektbuendel (.fpx) immer; jedes Rezeptformat
@@ -2196,17 +2222,52 @@ Namespace Services
             ' Bestand schreibt nur ein bewusstes Speichern. Beim naechsten Speichern steht der echte
             ' Vermerk darin.
             If Not facts.ComparedEdited.HasValue Then
-                Dim adjustments = TryRead(path)
-                facts.ComparedEdited = adjustments IsNot Nothing AndAlso
-                                       adjustments.IsEditedComparedTo(StartValuesFor(path), lenient:=True)
+                Dim adjustments As ImageAdjustments = Nothing
+                ReadStoredRecipe(path, adjustments)
+                facts.ComparedEdited = IsEditedByRule(path, adjustments, Nothing)
             End If
             Return facts.ComparedEdited.Value
         End Function
 
+        ''' <summary>Die Regel von <see cref="IsEditedFile"/> fuer ein Rezept, wie es in der Datei
+        ''' steht: traegt die Datei den Vermerk "bearbeitet", gilt er
+        ''' (<paramref name="editedMark"/>, bei einer Variante der ihre); sonst der nachsichtige
+        ''' Vergleich mit den Startwerten derselben Fassung. EINE Stelle fuer die Anzeige und fuer
+        ''' die Fassung der CHDK-Entwicklung beim Lesen (<see cref="ApplyChdkVersionOnRead"/>).</summary>
+        Private Shared Function IsEditedByRule(path As String, adjustments As ImageAdjustments, editedMark As Boolean?) As Boolean
+            If editedMark.HasValue Then Return editedMark.Value
+            Return adjustments IsNot Nothing AndAlso
+                   adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion), lenient:=True)
+        End Function
+
+        ''' <summary>Die Fassung der CHDK-Entwicklung eines GELESENEN Rezepts
+        ''' (ImageAdjustments.ChdkDevelopmentVersion). Eine Begleitdatei von vorher (ohne das Feld)
+        ''' an einer CHDK-DNG, die nach <see cref="IsEditedByRule"/> keine Bearbeitung traegt, sondern
+        ''' nur Sterne, Etikett, Favorit, Stichwoerter oder andere Metadaten, bekommt die aktuelle
+        ''' Fassung und deren Startwert der Belichtung (das BaselineExposure der Datei): sie
+        ''' entwickelt wie ein Bild ohne Rezept. Eine Bearbeitung bleibt in der
+        ''' Fassung 0 und bitgleich.
+        '''
+        ''' NUR IM GELESENEN REZEPT, nie in der Datei: jeder Leser (<see cref="TryRead"/>,
+        ''' <see cref="ReadRecipe"/>) bekommt dieselbe Antwort, die Schreiber des Katalogs, der
+        ''' Beschreibung und des Rezeptabgleichs lesen den gespeicherten Stand
+        ''' (<see cref="ReadStoredRecipe"/>). In die Datei kommt die Fassung erst mit einem bewussten
+        ''' Speichern.</summary>
+        Private Shared Sub ApplyChdkVersionOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
+            If adjustments Is Nothing OrElse adjustments.ChdkDevelopmentVersion <> 0 Then Return
+            Dim file = VariantKey.FileOf(rawPath)
+            If Not RawDecodeService.IsChdkDngFile(file) Then Return
+            If IsEditedByRule(rawPath, adjustments, editedMark) Then Return
+            Dim start = ImageAdjustments.ForUneditedRaw(file)
+            adjustments.ChdkDevelopmentVersion = start.ChdkDevelopmentVersion
+            adjustments.Exposure = start.Exposure
+        End Sub
+
         ''' <summary>Der Vermerk fuer ein Rezept, das ein Bearbeitungsweg gerade schreibt: weicht es
         ''' von den Startwerten der Datei ab? Streng, die Startwerte sind ja die von jetzt.</summary>
         Public Shared Function IsEditedRecipe(path As String, adjustments As ImageAdjustments) As Boolean
-            Return adjustments IsNot Nothing AndAlso adjustments.IsEditedComparedTo(StartValuesFor(path))
+            Return adjustments IsNot Nothing AndAlso
+                   adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion))
         End Function
 
         ''' <summary>Übernimmt die Entwicklungseinstellungen aus einer XMP-Sidecar
@@ -2304,12 +2365,26 @@ Namespace Services
         ''' <summary>Wie <see cref="TryRead"/>, sagt aber, ob die Datei fehlt oder nur nicht lesbar ist.</summary>
         Public Shared Function ReadRecipe(rawPath As String, ByRef adjustments As ImageAdjustments) As SidecarReadResult
             Dim developedThumbnail As Boolean
+            Dim edited As Boolean? = Nothing
+            Dim state = ReadRecipeCore(rawPath, adjustments, developedThumbnail, edited)
+            ApplyChdkVersionOnRead(rawPath, adjustments, edited)
+            Return state
+        End Function
+
+        ''' <summary>Das Rezept, wie es in der Datei steht, ohne die Fassung der CHDK-Entwicklung beim
+        ''' Lesen (<see cref="ApplyChdkVersionOnRead"/>). Fuer Schreiber, die das gelesene Rezept
+        ''' zurueckschreiben, ohne dass der Nutzer es bearbeitet hat (Sterne, Stichwoerter,
+        ''' Beschreibung), und fuer den Vergleich mit der Platte.</summary>
+        Private Shared Function ReadStoredRecipe(rawPath As String, ByRef adjustments As ImageAdjustments) As SidecarReadResult
+            Dim developedThumbnail As Boolean
             Return ReadRecipeCore(rawPath, adjustments, developedThumbnail)
         End Function
 
         Private Shared Function TryReadCore(rawPath As String, ByRef developedThumbnail As Boolean) As ImageAdjustments
             Dim adjustments As ImageAdjustments = Nothing
-            ReadRecipeCore(rawPath, adjustments, developedThumbnail)
+            Dim edited As Boolean? = Nothing
+            ReadRecipeCore(rawPath, adjustments, developedThumbnail, edited)
+            ApplyChdkVersionOnRead(rawPath, adjustments, edited)
             Return adjustments
         End Function
 
@@ -2470,7 +2545,7 @@ Namespace Services
                     Using crossLock = LockAcrossProcesses(rawPath)
                         If crossLock Is Nothing Then Return False
                         Dim adjustments As ImageAdjustments = Nothing
-                        Dim state = ReadRecipe(rawPath, adjustments)
+                        Dim state = ReadStoredRecipe(rawPath, adjustments)
                         If state = SidecarReadResult.Unreadable Then Return False
                         If state = SidecarReadResult.Missing Then adjustments = New ImageAdjustments()
                         Dim merged = If(TryReadDescription(rawPath), New ImageDescription())
@@ -2605,7 +2680,7 @@ Namespace Services
                     Using crossLock = LockAcrossProcesses(rawPath)
                         If crossLock Is Nothing Then Return False
                         Dim adjustments As ImageAdjustments = Nothing
-                        Dim state = ReadRecipe(rawPath, adjustments)
+                        Dim state = ReadStoredRecipe(rawPath, adjustments)
                         If state = SidecarReadResult.Unreadable Then Return False
                         If state = SidecarReadResult.Missing Then adjustments = New ImageAdjustments()
                         Dim catalog = LibraryService.Instance.GetSidecarCatalogData(rawPath)

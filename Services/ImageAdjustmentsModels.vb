@@ -1265,9 +1265,60 @@ Namespace Services
         ''' sie steht deshalb unter den strukturellen Feldern, wandert nicht auf eine Maskenebene oder
         ''' ein Objekt und wird beim Kopieren von Anpassungen nicht auf andere Fotos uebertragen.
         '''
-        ''' Ein Preset mit crs:DefringePurpleAmount ueber 0 schaltet sie beim Import ein, mit 0 aus
-        ''' (siehe XmpPresetService.ImportExtras). Eine Staerke gibt es nicht.</summary>
+        ''' Der Schalter gilt nur in Fassung 0 (<see cref="DefringeModel"/>): so steht er in jedem
+        ''' Rezept, das vor den Fassungen gespeichert wurde, und rechnet dort bitgleich wie zuvor. In
+        ''' Fassung 1 ist er immer aus; dort zaehlt <see cref="DefringePurpleAmount"/>.</summary>
         Public Property DefringePurple As Boolean = False
+
+        ''' <summary>Fassung der Stufe Farbsaum entfernen. 0 ist der Weg bis 0.9.94 und gilt fuer
+        ''' jedes Rezept ohne das Feld: der Schalter <see cref="DefringePurple"/>, Rot und Blau an
+        ''' Gruen angepasst (ImageProcessorDefringe.vb). 1 (<see cref="CurrentDefringeModel"/>): das
+        ''' Farbtonband mit Staerke und Bereich wie im Referenzprogramm
+        ''' (<see cref="DefringePurpleAmount"/>, <see cref="DefringePurpleHueLo"/>,
+        ''' <see cref="DefringePurpleHueHi"/>; ImageProcessorDefringeBand.vb). Es nimmt an violetten
+        ''' Saeumen mehr und laesst blaue, cyanfarbene und gruene Kanten stehen.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie beim Korn (<see cref="GrainModelAfter"/>),
+        ''' sobald die Stufe NEU wirkt, sie vorher also aus war (<see cref="DefringeModelAfter"/>):
+        ''' die Staerke im Editor aus null heraus, ein XMP-Preset mit DefringePurpleAmount ueber 0. Ein
+        ''' gespeichertes Rezept mit eingeschaltetem Schalter behaelt Fassung 0 und sieht bitgleich
+        ''' aus wie zuvor; der Editor zeigt dort den Schalter und bietet den Wechsel an. Ein neues
+        ''' Bild hat die Stufe aus wie bisher. Ohne Wirkung steht das Feld auf 0 und wird nicht
+        ''' gebraucht.
+        '''
+        ''' Strukturell wie der Schalter: gehoert dem Bild, wandert nicht mit Kopieren und Einfuegen.</summary>
+        Public Property DefringeModel As Integer = 0
+        ''' <summary>Die Fassung, die eine neu eingeschaltete Stufe bekommt (siehe <see cref="DefringeModel"/>).</summary>
+        Public Const CurrentDefringeModel As Integer = 1
+
+        ''' <summary>Staerke der Stufe in Fassung 1, 0 bis 20, in der Skala von
+        ''' crs:DefringePurpleAmount. 0 ist aus.</summary>
+        Public Property DefringePurpleAmount As Single = 0
+        ''' <summary>Untere und obere Grenze des Farbtonbands in Fassung 1, 0 bis 100 wie
+        ''' crs:DefringePurpleHueLo und -Hi (die Skala laeuft ueber 220 bis 340 Grad, von Blau ueber
+        ''' Violett bis Magenta). Ab Werk 30 und 70 wie im Referenzprogramm; der Editor haelt die
+        ''' beiden mindestens <see cref="DefringeHueMinimumGap"/> auseinander.</summary>
+        Public Property DefringePurpleHueLo As Single = 30
+        Public Property DefringePurpleHueHi As Single = 70
+        ''' <summary>Kleinster Abstand der beiden Grenzen des Bands, wie im Referenzprogramm.</summary>
+        Public Const DefringeHueMinimumGap As Single = 10
+
+        ''' <summary>Wirkt die Stufe Farbsaum entfernen in diesem Rezept? In Fassung 0 der Schalter,
+        ''' ab Fassung 1 eine Staerke ueber 0. Eine Funktion, keine Eigenschaft: das Rezept wird als
+        ''' JSON geschrieben, und eine Eigenschaft stuende dort mit.</summary>
+        Public Function DefringeActive() As Boolean
+            If DefringeModel >= 1 Then Return DefringePurpleAmount > 0
+            Return DefringePurple
+        End Function
+
+        ''' <summary>Die Fassung nach einer neuen Staerke: ohne Staerke 0; wirkte die Stufe schon in
+        ''' Fassung 1 oder spaeter, bleibt deren Fassung; sonst die aktuelle. Die eine Regel fuer
+        ''' Editor und XMP-Leser.</summary>
+        Public Shared Function DefringeModelAfter(previousAmount As Double, previousModel As Integer, newAmount As Double) As Integer
+            If Not newAmount > 0 Then Return 0
+            If previousAmount > 0 AndAlso previousModel >= 1 Then Return previousModel
+            Return CurrentDefringeModel
+        End Function
 
         ''' <summary>Lichter aus den Rohdaten zurueckholen. Wie die Objektivkorrektur eine Angabe,
         ''' die den DECODE aendert und nicht die Reglerkette: LibRaw entklemmt dann die Lichter,
@@ -1321,6 +1372,43 @@ Namespace Services
         ''' es ein: ein Rezept von vorher wurde am ganzen Sensor bearbeitet, und sein Zuschnitt, seine
         ''' Masken und Objekte saessen sonst daneben.</summary>
         Public Property RawCameraAspectCrop As Boolean = False
+
+        ''' <summary>Fassung der Entwicklung einer DNG, die die Zusatzfirmware CHDK geschrieben hat
+        ''' (RawDecodeService.IsChdkDngFile). Fuer jede andere Datei bedeutungslos und dort immer 0.
+        '''
+        ''' 0 ist der Weg seit 0.9.48 und gilt fuer jedes Rezept ohne das Feld: LibRaws eigene
+        ''' 8-Bit-Ausgabe an der Basisstufe vorbei, ohne Grundbelichtung und ohne Tonkurve, und die
+        ''' Datei startet mit Belichtung 0. 1 (<see cref="CurrentChdkDevelopmentVersion"/>): durch die
+        ''' Basisstufe wie jede andere RAW, mit dem BaselineExposure der Datei als Startwert der
+        ''' Belichtung und dem festen Versatz fuer CHDK in der Grundbelichtung
+        ''' (RawDecodeService.ChdkBaseExposureShiftEv). Gegen das Referenzprogramm lag der alte Weg an
+        ''' allen elf CHDK-DNGs des Bestands 0,37 bis 0,82 EV zu dunkel, der neue trifft sie.
+        '''
+        ''' WER WELCHE FASSUNG BEKOMMT: eine Datei ohne Rezept entwickelt immer in der aktuellen
+        ''' (ForUneditedRaw setzt sie, und ein Decode ohne Wahl nimmt sie), ebenso ein neues Rezept und
+        ''' das Zuruecksetzen aller Bearbeitungen im Editor. Ein geladenes Rezept behaelt, was darin
+        ''' steht; fehlt das Feld, ist es 0, und die Bearbeitung entwickelt bitgleich wie beim
+        ''' Speichern. Ausgenommen ist eine Begleitdatei ohne Bearbeitung (nur Sterne, Etikett,
+        ''' Stichwoerter): sie bekommt beim Lesen die aktuelle Fassung, an EINER Stelle
+        ''' (RawSidecarService.ApplyChdkVersionOnRead), und in die Datei kommt das erst mit einem
+        ''' bewussten Speichern.
+        '''
+        ''' GEHOERT DER DATEI, nicht dem Look: es wandert nicht mit Kopieren und Einfuegen, Vorlagen
+        ''' oder Stapeln auf ein anderes Foto, und allein zaehlt es nie als Bearbeitung
+        ''' (StructuralPropertyNames, FileOwnedPropertyNames). Durch die Decode-Wege reist es an der
+        ''' Wahl (LensDataService.Wahl.ChdkDevelopmentVersion), wie Sensorrand und Entrauschen.</summary>
+        Public Property ChdkDevelopmentVersion As Integer = 0
+        ''' <summary>Die Fassung, die eine CHDK-DNG ohne Rezept und jedes neue Rezept einer solchen
+        ''' Datei bekommt (siehe <see cref="ChdkDevelopmentVersion"/>).</summary>
+        Public Const CurrentChdkDevelopmentVersion As Integer = 1
+
+        ''' <summary>Die Fassung fuer ein NEUES Rezept dieser Datei: bei einer CHDK-DNG die aktuelle,
+        ''' sonst 0. Eine andere Datei traegt das Feld nie, damit ihre Begleitdatei fuer aeltere
+        ''' Fassungen von FerrumPix lesbar bleibt (RawSidecarService.RecipeFieldsSinceFloor).</summary>
+        Public Shared Function ChdkDevelopmentVersionForNewRecipe(path As String) As Integer
+            If String.IsNullOrWhiteSpace(path) OrElse Not RawDecodeService.IsChdkDngFile(path) Then Return 0
+            Return CurrentChdkDevelopmentVersion
+        End Function
 
         Public Property Vignette As Single = 0
         Public Property VignetteTransition As Single = 55
@@ -1841,11 +1929,11 @@ Namespace Services
         Private Shared ReadOnly StructuralPropertyNames As New HashSet(Of String)(StringComparer.Ordinal) From {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
-            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage",
+            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue",
-            "DefringePurple",
+            "DefringePurple", "DefringeModel", "DefringePurpleAmount", "DefringePurpleHueLo", "DefringePurpleHueHi",
             "UnknownFields",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
@@ -1910,9 +1998,16 @@ Namespace Services
         ''' Belichtung aus der Datei (etwa +1 Stufe bei Canons Tonwertprioritaet) und die
         ''' Farbkalibrierung des Kameramodells. Beim Negativ wirkt die Belichtung erst NACH der
         ''' Umkehr auf das Positiv, eine Stufe mehr machte es blass; die Kalibrierung verschoebe die
-        ''' Farben des Films vor der Umkehr und beim Schwarzweissnegativ die Mischung zum Grau.</para></summary>
+        ''' Farben des Films vor der Umkehr und beim Schwarzweissnegativ die Mischung zum Grau.</para>
+        '''
+        ''' <para><paramref name="chdkVersion"/>: die Fassung der Entwicklung einer CHDK-DNG
+        ''' (<see cref="ChdkDevelopmentVersion"/>), deren Startwerte gemeint sind. Kleiner null, die
+        ''' Vorgabe, heisst: die eines neuen Rezepts. Der Editor gibt die Fassung des offenen Rezepts
+        ''' mit, wenn er einzelne Regler zuruecksetzt: eine Bearbeitung in der alten Fassung startet
+        ''' mit Belichtung 0, nicht mit dem BaselineExposure der Datei.</para></summary>
         Public Shared Function ForUneditedRaw(Optional path As String = Nothing,
-                                              Optional forNegative As Boolean = False) As ImageAdjustments
+                                              Optional forNegative As Boolean = False,
+                                              Optional chdkVersion As Integer = -1) As ImageAdjustments
             ' Die beiden Farbrausch-Startwerte kommen aus den Einstellungen (RAW-Entwicklung), 0 heisst
             ' aus. Die grobe Stufe ist die teuerste der Pixelkette und laeuft bei jedem Bildwechsel;
             ' wer auf einem langsamen Rechner arbeitet, soll sie abstellen oder durch die billigere
@@ -1941,7 +2036,12 @@ Namespace Services
             values.RawSensorEdgeCrop = True
             ' Ebenso das in der Kamera gewaehlte Seitenverhaeltnis, wie beim Referenzprogramm.
             values.RawCameraAspectCrop = True
-            Dim stops = If(forNegative, 0.0, RawDecodeService.BaselineExposureStops(path))
+            ' Die Fassung einer CHDK-DNG steht im Rezept, weil sie den Decode aendert; bei jeder
+            ' anderen Datei bleibt das Feld 0 und wird nicht geschrieben.
+            If Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.IsChdkDngFile(path) Then
+                values.ChdkDevelopmentVersion = If(chdkVersion < 0, CurrentChdkDevelopmentVersion, chdkVersion)
+            End If
+            Dim stops = If(forNegative, 0.0, RawDecodeService.BaselineExposureStops(path, values.ChdkDevelopmentVersion))
             If stops <> 0.0 Then values.Exposure = CSng(stops * ExposurePointsPerStop)
             ' Die Kamera-Farbkalibrierung ist dieselbe sichtbare Reglergruppe wie im Editor.
             ' Sie bleibt eine optionale Vorgabe und wird nie in ein vorhandenes Rezept gemischt.
@@ -2267,7 +2367,8 @@ Namespace Services
         End Function
 
         ''' <summary>Was zur DATEI gehoert und nicht zur Bearbeitung: Masse, Koordinatenfassung,
-        ''' Aufnahme-Weissabgleich, Arbeitsbild, Auswahl und Ansichtszustand. Ein Rezept, das sich nur
+        ''' Aufnahme-Weissabgleich, Arbeitsbild, Auswahl, Ansichtszustand und die Fassung der
+        ''' Entwicklung einer CHDK-DNG. Ein Rezept, das sich nur
         ''' darin von den Startwerten unterscheidet, gilt nicht als bearbeitet. Der Sensorrand steht
         ''' NICHT hier: er startet bei jeder RAW an, und wer ihn abschaltet, aendert das Bild
         ''' sichtbar.</summary>
@@ -2275,6 +2376,7 @@ Namespace Services
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure", "BakedOperationsApplied",
+            "ChdkDevelopmentVersion",
             "SelectionScopeEnabled", "HasActiveSelection", "ActiveSelectionIsMask",
             "SelectionXPercent", "SelectionYPercent", "SelectionWidthPercent", "SelectionHeightPercent",
             "SelectionShapeMode", "SelectionShapePointsX", "SelectionShapePointsY",
@@ -2369,6 +2471,7 @@ Namespace Services
                 .RawHighlightRecovery = RawHighlightRecovery,
                 .RawSensorEdgeCrop = RawSensorEdgeCrop,
                 .RawCameraAspectCrop = RawCameraAspectCrop,
+                .ChdkDevelopmentVersion = ChdkDevelopmentVersion,
                 .RawModelDenoise = RawModelDenoise,
                 .RawModelDenoiseStrength = RawModelDenoiseStrength,
                 .LensDistortion = LensDistortion,
@@ -2381,6 +2484,10 @@ Namespace Services
                 .LensTcaRed = LensTcaRed,
                 .LensTcaBlue = LensTcaBlue,
                 .DefringePurple = DefringePurple,
+                .DefringeModel = DefringeModel,
+                .DefringePurpleAmount = DefringePurpleAmount,
+                .DefringePurpleHueLo = DefringePurpleHueLo,
+                .DefringePurpleHueHi = DefringePurpleHueHi,
                 .WorkingImageVersion = WorkingImageVersion,
                 .WorkingImageHasTransparency = WorkingImageHasTransparency,
                 .WorkingImageExposure = WorkingImageExposure,

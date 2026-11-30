@@ -279,7 +279,7 @@ Namespace Services
                 deep = DecodeDeepFileSource(path)
             Else
                 If Not developRaw OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return
-                If Not RawDecodeService.DevelopsThroughRawStage(path) Then Return
+                If Not RawDecodeService.DevelopsThroughRawStageFor(path, LensChoiceFrom(adj)) Then Return
                 deep = RawDecodeService.TryDecodeDeep(path, LensChoiceFrom(adj),
                                                       adj IsNot Nothing AndAlso adj.RawHighlightRecovery,
                                                       If(adj Is Nothing, RawDecodeService.HighlightRecoveryKnee, adj.RawHighlightKnee()),
@@ -320,7 +320,7 @@ Namespace Services
                 Return
             End If
             If working Is Nothing OrElse adj Is Nothing OrElse Not developRaw OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return
-            If Not RawDecodeService.DevelopsThroughRawStage(path) Then Return
+            If Not RawDecodeService.DevelopsThroughRawStageFor(path, LensChoiceFrom(adj)) Then Return
             Dim deep = RawDecodeService.TryDecodeDeep(path, LensChoiceFrom(adj), adj.RawHighlightRecovery,
                                                       adj.KneeInSource,
                                                       adj.ExposureInSource / ImageAdjustments.ExposurePointsPerStop)
@@ -338,7 +338,7 @@ Namespace Services
                 Return
             End If
             If edited Is Nothing OrElse Not developRaw OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return
-            If Not RawDecodeService.DevelopsThroughRawStage(path) Then Return
+            If Not RawDecodeService.DevelopsThroughRawStageFor(path, LensChoiceFrom(adj)) Then Return
             Dim deep = RawDecodeService.TryDecodeDeep(path, LensChoiceFrom(adj),
                                                       adj IsNot Nothing AndAlso adj.RawHighlightRecovery,
                                                       If(adj Is Nothing, RawDecodeService.HighlightRecoveryKnee, adj.RawHighlightKnee()),

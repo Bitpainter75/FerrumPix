@@ -13957,4 +13957,31 @@
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Blågrå</value>
   </data>
+  <data name="Auf_St_rke_umstellen_97d42ca0" xml:space="preserve">
+    <value>Byt till styrka</value>
+  </data>
+  <data name="Stellt_auf_den_Regler_St_rke_mit_Farbtonbereich__e4fadf28" xml:space="preserve">
+    <value>Byter till reglaget Styrka med ett nyansområde. Det tar bort violetta färgsömmar grundligare och låter blå och gröna kanter vara. Bilden ändras något.</value>
+  </data>
+  <data name="Nimmt_violette_Farbs_ume_an_harten_hellen_Kanten_6b1ab250" xml:space="preserve">
+    <value>Tar bort violetta färgsömmar längs hårda, ljusa kanter, som många objektiv visar på full öppning. 0 är av. Bara färgen tas bort, ljusstyrkan blir kvar. Fungerar även utan objektivprofil.</value>
+  </data>
+  <data name="Farbton_von_4f40140a" xml:space="preserve">
+    <value>Nyans från</value>
+  </data>
+  <data name="Farbton_bis_c3202455" xml:space="preserve">
+    <value>Nyans till</value>
+  </data>
+  <data name="Untere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0_10617719" xml:space="preserve">
+    <value>Nedre gräns för de nyanser som räknas som färgsöm: 0 är blått, 50 violett, 100 magenta.</value>
+  </data>
+  <data name="Obere_Grenze_der_Farbt_ne_die_als_Saum_gelten_0__63f58e81" xml:space="preserve">
+    <value>Övre gräns för de nyanser som räknas som färgsöm: 0 är blått, 50 violett, 100 magenta.</value>
+  </data>
+  <data name="Farbsaum_St_rke_bce51fc4" xml:space="preserve">
+    <value>Färgsöm styrka</value>
+  </data>
+  <data name="Farbsaum_Farbton_e77f395f" xml:space="preserve">
+    <value>Färgsöm nyans</value>
+  </data>
 </root>

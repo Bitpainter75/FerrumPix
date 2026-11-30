@@ -560,9 +560,27 @@ Namespace Services
                                                    lastWriteTime As DateTime, fileSize As Long,
                                                    quality As Integer, width As Integer) As String
             Dim lastWriteTicksUtc = lastWriteTime.ToUniversalTime().Ticks
+            Dim developedSuffix = DevelopedThumbnailSuffix(filePath)
             Return $"{imageHash}_{lastWriteTicksUtc}_{fileSize}_q{quality}_w{width}" &
-                   $"{SidecarRotationSuffix(filePath)}{DevelopedThumbnailSuffix(filePath)}" &
+                   $"{SidecarRotationSuffix(filePath)}{developedSuffix}{ChdkTileSuffix(filePath, developedSuffix)}" &
                    $"{DemosaicSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
+        End Function
+
+        ''' <summary>Teil des Namens nur fuer eine CHDK-DNG, deren Kachel in der aktuellen Fassung
+        ''' ihrer Entwicklung entsteht (ImageAdjustments.CurrentChdkDevelopmentVersion): OHNE Rezept
+        ''' (die eingebettete Vorschau misst 128x96, die Kachel wird also entwickelt,
+        ''' RawDecodeService.TryRenderPreviewBitmap) oder mit einem Rezept, das gelesen die aktuelle
+        ''' Fassung traegt. Das gilt auch fuer eine Begleitdatei von vorher, die nur Sterne oder
+        ''' Stichwoerter traegt (RawSidecarService.ApplyChdkVersionOnRead): ihr Zeitstempel im Namen
+        ''' aendert sich dabei nicht, ohne diesen Teil bliebe ihre alte Kachel stehen. Eine Bearbeitung
+        ''' in der alten Fassung und jede andere Datei behalten ihren Namen.</summary>
+        Private Shared Function ChdkTileSuffix(filePath As String, developedSuffix As String) As String
+            If Not RawPreviewService.IsSupportedRaw(filePath) OrElse Not RawDecodeService.IsChdkDngFile(filePath) Then Return ""
+            If Not String.IsNullOrEmpty(developedSuffix) Then
+                Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
+                If adj Is Nothing OrElse adj.ChdkDevelopmentVersion < ImageAdjustments.CurrentChdkDevelopmentVersion Then Return ""
+            End If
+            Return "_chdk" & ImageAdjustments.CurrentChdkDevelopmentVersion.ToString(Globalization.CultureInfo.InvariantCulture)
         End Function
 
         ''' <summary>Teil des Namens nur fuer Videos: die Fassung des Standbilds

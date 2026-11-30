@@ -1312,7 +1312,7 @@ Namespace Services
                     baseBitmap = DecodeForAdjustments(inputPath, recipe)
                     ' Das Arbeitsbild ist aus dem Basisbild entwickelt; kam das durch die RAW-Stufe,
                     ' traegt auch das Arbeitsbild deren Knie (ImageAdjustments.SourceFromRawStage).
-                    Dim fromRawStage = SourceDevelopsThroughRawStage(loaded.BaseImagePath)
+                    Dim fromRawStage = SourceDevelopsThroughRawStage(loaded.BaseImagePath, LensChoiceFrom(recipe))
                     If recipe.WorkingImageExposure <> 0.0F OrElse fromRawStage Then
                         renderAdj = recipe.Clone()
                         renderAdj.ExposureInSource = recipe.WorkingImageExposure

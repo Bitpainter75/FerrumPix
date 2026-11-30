@@ -7421,8 +7421,8 @@ Namespace ViewModels
         Private Sub SwitchCameraStartValuesForNegative(toNegative As Boolean)
             If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return
             If Not RawPreviewService.IsSupportedRaw(RenderSourcePath) Then Return
-            Dim before = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=Not toNegative)
-            Dim after = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=toNegative)
+            Dim before = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=Not toNegative, chdkVersion:=_chdkDevelopmentVersion)
+            Dim after = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=toNegative, chdkVersion:=_chdkDevelopmentVersion)
             Const tolerance As Double = 0.0001
 
             If Math.Abs(_exposure - before.Exposure) < tolerance AndAlso
@@ -8007,6 +8007,10 @@ Namespace ViewModels
         ''' Auf das in der Kamera gewaehlte Seitenverhaeltnis schneiden
         ''' (ImageAdjustments.RawCameraAspectCrop). Ebenfalls im Decode.
         Private _rawCameraAspectCrop As Boolean = False
+        ''' Die Fassung der Entwicklung einer CHDK-DNG (ImageAdjustments.ChdkDevelopmentVersion).
+        ''' Ebenfalls im Decode; ohne Regler. Sie kommt aus dem Rezept oder den Startwerten der Datei
+        ''' und aendert sich nur mit dem Zuruecksetzen aller Bearbeitungen. Fuer jede andere Datei 0.
+        Private _chdkDevelopmentVersion As Integer = 0
         ''' Mit Modell entrauschen (ImageAdjustments.RawModelDenoise) und wie stark. Ebenfalls im
         ''' Decode, siehe RawDecodeServiceModelDenoise.vb.
         Private _rawModelDenoise As Boolean = False
@@ -8014,6 +8018,13 @@ Namespace ViewModels
         ''' Farbsaum entfernen (ImageAdjustments.DefringePurple). NICHT im Decode, sondern am Anfang
         ''' der Pixelkette; ein Umschalten braucht deshalb nur ein Nachrendern.
         Private _defringePurple As Boolean = False
+        ''' Fassung der Stufe (ImageAdjustments.DefringeModel) und die Werte des Farbtonbands in
+        ''' Fassung 1: Staerke 0 bis 20, Bereich 0 bis 100. Die Fassung kommt aus dem Rezept und
+        ''' wird mit der Staerke neu bestimmt (ImageAdjustments.DefringeModelAfter).
+        Private _defringeModel As Integer = 0
+        Private _defringePurpleAmount As Double = 0
+        Private _defringePurpleHueLo As Double = 30
+        Private _defringePurpleHueHi As Double = 70
 
         Private _lensDistortion As Boolean? = Nothing
         Private _lensTca As Boolean? = Nothing
@@ -8663,7 +8674,8 @@ Namespace ViewModels
                 .ChromaticAberrationBlue = _lensTcaBlue,
                 .CropSensorEdge = _rawSensorEdgeCrop,
                 .CropCameraAspect = _rawCameraAspectCrop,
-                .ModelDenoiseStrength = If(_rawModelDenoise, CDbl(_rawModelDenoiseStrength), -1.0)}
+                .ModelDenoiseStrength = If(_rawModelDenoise, CDbl(_rawModelDenoiseStrength), -1.0),
+                .ChdkDevelopmentVersion = _chdkDevelopmentVersion}
         End Function
 
         Private Shared Function ReleaseLensSwitch(feld As Boolean?) As Boolean
@@ -8691,10 +8703,12 @@ Namespace ViewModels
                                 _lensTcaRed <> 0 OrElse _lensTcaBlue <> 0 OrElse _rawSensorEdgeCrop <> SensorEdgeCropStart OrElse _rawCameraAspectCrop <> SensorEdgeCropStart
             ' Der Farbsaum steht im selben Panel und geht mit zurueck, braucht aber keinen neuen
             ' Decode: er allein rendert nur nach.
-            Dim hatteFarbsaum = _defringePurple
+            ' Auch der alte Schalter geht dabei zurueck: danach stehen Staerke und Bereich des
+            ' Farbtonbands da, das ist der Weg eines alten Rezepts auf die neue Fassung.
+            Dim hatteFarbsaum = _defringePurple OrElse DefringeBandChanged()
             If Not hatteZuordnung AndAlso Not hatteSchalter AndAlso Not hatteFarbsaum Then Return
             CaptureUndoState("Objektivkorrektur")
-            _defringePurple = False
+            ResetDefringeFields()
             _lensDistortion = Nothing
             _lensTca = Nothing
             _lensVignetting = Nothing
@@ -8785,11 +8799,140 @@ Namespace ViewModels
                 If _defringePurple = value Then Return
                 CaptureUndoState(NameOf(DefringePurpleEnabled))
                 _defringePurple = value
-                Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
+                ' Der Schalter ist Fassung 0. Wer ihn einschaltet, nimmt das Farbtonband heraus,
+                ' damit nie beide im Rezept stehen.
+                If value Then
+                    _defringeModel = 0
+                    _defringePurpleAmount = 0
+                End If
+                RaiseDefringeProperties()
                 RaiseResetButtonStateChanged()
                 SchedulePreviewUpdate()
             End Set
         End Property
+
+        ''' <summary>Steht im Panel der Schalter der Fassung 0 statt der Regler? Nur, solange ein
+        ''' Rezept ihn eingeschaltet mitbringt: ein gespeichertes Bild sieht so aus wie zuvor. Wird er
+        ''' ausgeschaltet, stehen ab dann Staerke und Bereich da.</summary>
+        Public ReadOnly Property DefringeSwitchVisible As Boolean
+            Get
+                Return _defringePurple
+            End Get
+        End Property
+
+        ''' <summary>Gegenstueck zu <see cref="DefringeSwitchVisible"/> fuer die Regler des Farbtonbands.</summary>
+        Public ReadOnly Property DefringeBandVisible As Boolean
+            Get
+                Return Not _defringePurple
+            End Get
+        End Property
+
+        ''' <summary>Staerke des Farbtonbands, 0 bis 20 wie crs:DefringePurpleAmount; 0 ist aus.
+        ''' Aus null heraus bekommt das Rezept die aktuelle Fassung der Stufe.</summary>
+        Public Property DefringePurpleAmount As Double
+            Get
+                Return _defringePurpleAmount
+            End Get
+            Set(value As Double)
+                Dim clamped = Math.Max(0.0, Math.Min(20.0, value))
+                If Math.Abs(_defringePurpleAmount - clamped) < 0.0001 Then Return
+                CaptureUndoState(NameOf(DefringePurpleAmount))
+                _defringeModel = ImageAdjustments.DefringeModelAfter(_defringePurpleAmount, _defringeModel, clamped)
+                _defringePurpleAmount = clamped
+                If clamped > 0 Then _defringePurple = False
+                RaiseDefringeProperties()
+                RaiseResetButtonStateChanged()
+                SchedulePreviewUpdate()
+            End Set
+        End Property
+
+        ''' <summary>Untere Grenze des Farbtonbands, 0 bis 100. Die Grenzen schieben einander und
+        ''' bleiben mindestens ImageAdjustments.DefringeHueMinimumGap auseinander.</summary>
+        Public Property DefringePurpleHueLo As Double
+            Get
+                Return _defringePurpleHueLo
+            End Get
+            Set(value As Double)
+                SetDefringeHueRange(value, True)
+            End Set
+        End Property
+
+        ''' <summary>Obere Grenze des Farbtonbands, 0 bis 100.</summary>
+        Public Property DefringePurpleHueHi As Double
+            Get
+                Return _defringePurpleHueHi
+            End Get
+            Set(value As Double)
+                SetDefringeHueRange(value, False)
+            End Set
+        End Property
+
+        Private Sub SetDefringeHueRange(value As Double, lower As Boolean)
+            Dim gap = CDbl(ImageAdjustments.DefringeHueMinimumGap)
+            Dim low = _defringePurpleHueLo, high = _defringePurpleHueHi
+            If lower Then
+                low = Math.Max(0.0, Math.Min(100.0 - gap, value))
+                high = Math.Max(high, low + gap)
+            Else
+                high = Math.Min(100.0, Math.Max(gap, value))
+                low = Math.Min(low, high - gap)
+            End If
+            If Math.Abs(low - _defringePurpleHueLo) < 0.0001 AndAlso Math.Abs(high - _defringePurpleHueHi) < 0.0001 Then Return
+            CaptureUndoState(If(lower, NameOf(DefringePurpleHueLo), NameOf(DefringePurpleHueHi)))
+            _defringePurpleHueLo = low
+            _defringePurpleHueHi = high
+            RaiseDefringeProperties()
+            RaiseResetButtonStateChanged()
+            ' Ohne Staerke aendert der Bereich am Bild nichts; gerendert wird trotzdem, das kostet
+            ' nur einen Blick in den Zwischenspeicher.
+            SchedulePreviewUpdate()
+        End Sub
+
+        ''' <summary>Ein Rezept mit dem Schalter der Fassung 0 auf das Farbtonband umstellen: der
+        ''' Schalter geht aus, die Staerke auf <see cref="DefringeSwitchReplacementAmount"/> mit dem
+        ''' Bereich ab Werk. Ein Schritt, rueckgaengig zu machen wie jeder andere.</summary>
+        Public Sub ConvertDefringeToBand()
+            If Not _defringePurple Then Return
+            CaptureUndoState(NameOf(DefringePurpleAmount))
+            _defringePurple = False
+            _defringeModel = ImageAdjustments.DefringeModelAfter(0, 0, DefringeSwitchReplacementAmount)
+            _defringePurpleAmount = DefringeSwitchReplacementAmount
+            _defringePurpleHueLo = 30
+            _defringePurpleHueHi = 70
+            RaiseDefringeProperties()
+            RaiseResetButtonStateChanged()
+            SchedulePreviewUpdate()
+        End Sub
+
+        ''' <summary>Die Staerke, mit der ein eingeschalteter Schalter beim Umstellen weiterwirkt:
+        ''' 5 trifft an echten Saeumen etwa die Wirkung des Referenzprogramms bei 5.</summary>
+        Public Const DefringeSwitchReplacementAmount As Double = 5
+
+        ''' <summary>Alle Eigenschaften der Stufe Farbsaum entfernen auf einmal melden.</summary>
+        Private Sub RaiseDefringeProperties()
+            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
+            Me.RaisePropertyChanged(NameOf(DefringeSwitchVisible))
+            Me.RaisePropertyChanged(NameOf(DefringeBandVisible))
+            Me.RaisePropertyChanged(NameOf(DefringePurpleAmount))
+            Me.RaisePropertyChanged(NameOf(DefringePurpleHueLo))
+            Me.RaisePropertyChanged(NameOf(DefringePurpleHueHi))
+        End Sub
+
+        ''' <summary>Weicht das Farbtonband von seinem Stand ab Werk ab (Staerke 0, Bereich 30 bis 70)?</summary>
+        Private Function DefringeBandChanged() As Boolean
+            Return _defringePurpleAmount <> 0 OrElse _defringePurpleHueLo <> 30 OrElse _defringePurpleHueHi <> 70
+        End Function
+
+        ''' <summary>Die Stufe Farbsaum entfernen auf den Stand eines neuen Bildes: aus, Fassung 0,
+        ''' Bereich ab Werk. Meldet die Eigenschaften; Rueckgaengig und Rendern bleiben beim Aufrufer.</summary>
+        Private Sub ResetDefringeFields()
+            _defringePurple = False
+            _defringeModel = 0
+            _defringePurpleAmount = 0
+            _defringePurpleHueLo = 30
+            _defringePurpleHueHi = 70
+            RaiseDefringeProperties()
+        End Sub
 
         ''' <summary>Der Startwert des Sensorrands, auf den die Zuruecksetzer gehen: bei einer RAW an,
         ''' wie in ImageAdjustments.ForUneditedRaw, sonst aus.</summary>
@@ -8879,7 +9022,8 @@ Namespace ViewModels
                            NameOf(LensVignettingAmount), NameOf(LensTcaRed), NameOf(LensTcaBlue),
                            NameOf(RawSensorEdgeCropEnabled), NameOf(RawSensorEdgeCropAvailable),
                            NameOf(RawCameraAspectCropEnabled), NameOf(RawCameraAspectCropAvailable),
-                           NameOf(DefringePurpleEnabled)}
+                           NameOf(DefringePurpleEnabled), NameOf(DefringeSwitchVisible), NameOf(DefringeBandVisible),
+                           NameOf(DefringePurpleAmount), NameOf(DefringePurpleHueLo), NameOf(DefringePurpleHueHi)}
                 Me.RaisePropertyChanged(n)
             Next
         End Sub
@@ -19754,6 +19898,7 @@ Namespace ViewModels
         Public ReadOnly Property ResetPerspectiveCommand As ICommand
         Public ReadOnly Property ApplyLensAssignmentCommand As ICommand
         Public ReadOnly Property ResetLensCorrectionCommand As ICommand
+        Public ReadOnly Property ConvertDefringeToBandCommand As ICommand
         Public ReadOnly Property ResetEffectsCommand As ICommand
         Public ReadOnly Property ResetVignetteCommand As ICommand
         Public ReadOnly Property ResetRetouchCommand As ICommand
@@ -20319,6 +20464,7 @@ Namespace ViewModels
             ResetPerspectiveCommand = ReactiveCommand.Create(Sub() ResetPerspectiveInternal())
             ApplyLensAssignmentCommand = ReactiveCommand.Create(Of String)(Sub(text) ApplyLensAssignment(text))
             ResetLensCorrectionCommand = ReactiveCommand.Create(Sub() ResetLensCorrection())
+            ConvertDefringeToBandCommand = ReactiveCommand.Create(Sub() ConvertDefringeToBand())
             ResetEffectsCommand = ReactiveCommand.Create(Sub()
                                                              PushUndo(ResetHistoryLabel("Effekte"))
                                                              ResetEffectsInternal()
@@ -23873,7 +24019,7 @@ Namespace ViewModels
                 fromRawStage = rawStage
             Else
                 ' Buendel-Arbeitsbild oder Uebergabe: entwickelt aus dieser Datei, also mit deren Herkunft.
-                fromRawStage = ImageProcessor.SourceDevelopsThroughRawStage(imagePath)
+                fromRawStage = ImageProcessor.SourceDevelopsThroughRawStage(imagePath, lensChoice)
             End If
             DiagnosticLogService.LogAlways("Editor.RawHighlightRecovery",
                 $"decode completed; enabled={recoverHighlights}; source={imagePath}; override={Not String.IsNullOrEmpty(overridePath)}; " &
@@ -24720,19 +24866,26 @@ Namespace ViewModels
         ''' <para>Ohne die Beschnitte kam eine RAW in der ganzen Sensorflaeche heraus, das
         ''' Arbeitsbild dagegen im Format der Kamera. Die Vorher-Seite wurde dann in den Rahmen des
         ''' beschnittenen Bildes gestreckt: eine Fujifilm-Aufnahme in 65:24 zeigte links das ganze
-        ''' 4:3-Bild flachgedrueckt. Beim Sensorrand war es nur um wenige Pixel verzogen.</para></summary>
+        ''' 4:3-Bild flachgedrueckt. Beim Sensorrand war es nur um wenige Pixel verzogen.</para>
+        '''
+        ''' <para>Dazu die Fassung der CHDK-Entwicklung (ImageAdjustments.ChdkDevelopmentVersion):
+        ''' die Vorher-Seite einer CHDK-DNG zeigt dieselbe Grundentwicklung wie das Arbeitsbild, nicht
+        ''' die einer Datei ohne Rezept.</para></summary>
         Private Function OriginalDecodeChoice() As LensDataService.Wahl
             Return New LensDataService.Wahl With {
                 .CropSensorEdge = _rawSensorEdgeCrop,
-                .CropCameraAspect = _rawCameraAspectCrop}
+                .CropCameraAspect = _rawCameraAspectCrop,
+                .ChdkDevelopmentVersion = _chdkDevelopmentVersion}
         End Function
 
-        ''' <summary>Der Schluessel eines zwischengespeicherten Original-Decodes: Pfad UND Beschnitte.
+        ''' <summary>Der Schluessel eines zwischengespeicherten Original-Decodes: Pfad UND Beschnitte,
+        ''' bei einer CHDK-DNG auf dem alten Weg auch dieser (OriginalDecodeChoice).
         ''' Ein Schluessel aus dem blossen Pfad passte nach dem Umschalten eines Beschnitts still
         ''' weiter, mit den Massen von vorher.</summary>
         Private Function OriginalDecodeKey(path As String) As String
             If String.IsNullOrEmpty(path) Then Return ""
-            Return path & If(_rawSensorEdgeCrop, "|rand", "") & If(_rawCameraAspectCrop, "|format", "")
+            Return path & If(_rawSensorEdgeCrop, "|rand", "") & If(_rawCameraAspectCrop, "|format", "") &
+                   If(RawDecodeService.ChdkOnLegacyPath(path, _chdkDevelopmentVersion), "|chdk0", "")
         End Function
 
         ''' <summary>Die Original-Datei auf <paramref name="maxDimension"/>, beschnitten wie das
@@ -26710,6 +26863,7 @@ Namespace ViewModels
                 .RawHighlightRecovery = _rawHighlightRecovery,
                 .RawSensorEdgeCrop = _rawSensorEdgeCrop,
                 .RawCameraAspectCrop = _rawCameraAspectCrop,
+                .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .RawModelDenoise = _rawModelDenoise,
                 .RawModelDenoiseStrength = _rawModelDenoiseStrength,
                 .LensDistortion = _lensDistortion,
@@ -26729,6 +26883,10 @@ Namespace ViewModels
                 .LensTcaRed = CSng(_lensTcaRed),
                 .LensTcaBlue = CSng(_lensTcaBlue),
                 .DefringePurple = _defringePurple,
+                .DefringeModel = If(_defringePurpleAmount > 0, Math.Max(1, _defringeModel), 0),
+                .DefringePurpleAmount = CSng(_defringePurpleAmount),
+                .DefringePurpleHueLo = CSng(_defringePurpleHueLo),
+                .DefringePurpleHueHi = CSng(_defringePurpleHueHi),
                 .LensVignettingAmount = CSng(_lensVignettingAmount),
                 .Brightness = CSng(_brightness),
                 .Contrast = CSng(_contrast),
@@ -27422,6 +27580,8 @@ Namespace ViewModels
                 Case NameOf(RawSensorEdgeCropEnabled) : Return LocalizationService.T("Sensorrand entfernen")
                 Case NameOf(RawCameraAspectCropEnabled) : Return LocalizationService.T("Seitenverhältnis der Kamera")
                 Case NameOf(DefringePurpleEnabled) : Return LocalizationService.T("Farbsaum entfernen")
+                Case NameOf(DefringePurpleAmount) : Return LocalizationService.T("Farbsaum Stärke")
+                Case NameOf(DefringePurpleHueLo), NameOf(DefringePurpleHueHi) : Return LocalizationService.T("Farbsaum Farbton")
                 Case NameOf(ShadowsLevel) : Return LocalizationService.T("Tiefen")
                 Case NameOf(Whites) : Return LocalizationService.T("Weiß")
                 Case NameOf(Blacks) : Return LocalizationService.T("Schwarz")
@@ -28274,6 +28434,7 @@ Namespace ViewModels
             If _lensVignettingAmount <> adj.LensVignettingAmount Then note("LensVignettingAmount", _lensVignettingAmount, adj.LensVignettingAmount)
             If _rawSensorEdgeCrop <> adj.RawSensorEdgeCrop Then note("RawSensorEdgeCrop", _rawSensorEdgeCrop, adj.RawSensorEdgeCrop)
             If _rawCameraAspectCrop <> adj.RawCameraAspectCrop Then note("RawCameraAspectCrop", _rawCameraAspectCrop, adj.RawCameraAspectCrop)
+            If _chdkDevelopmentVersion <> adj.ChdkDevelopmentVersion Then note("ChdkDevelopmentVersion", _chdkDevelopmentVersion, adj.ChdkDevelopmentVersion)
             If _rawModelDenoise <> adj.RawModelDenoise Then note("RawModelDenoise", _rawModelDenoise, adj.RawModelDenoise)
             If adj.RawModelDenoise AndAlso _rawModelDenoiseStrength <> adj.RawModelDenoiseStrength Then
                 note("RawModelDenoiseStrength", _rawModelDenoiseStrength, adj.RawModelDenoiseStrength)
@@ -28292,6 +28453,7 @@ Namespace ViewModels
             If adj Is Nothing Then Return
             _rawSensorEdgeCrop = adj.RawSensorEdgeCrop
             _rawCameraAspectCrop = adj.RawCameraAspectCrop
+            _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
             _lensDistortion = adj.LensDistortion
@@ -28361,6 +28523,7 @@ Namespace ViewModels
             _whiteBalance = If(String.IsNullOrWhiteSpace(adj.WhiteBalanceMode), "Wie Aufnahme", adj.WhiteBalanceMode)
             _rawSensorEdgeCrop = adj.RawSensorEdgeCrop
             _rawCameraAspectCrop = adj.RawCameraAspectCrop
+            _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
             _lensDistortion = adj.LensDistortion
@@ -28372,7 +28535,13 @@ Namespace ViewModels
             _lensTcaBlue = adj.LensTcaBlue
             _lensVignettingAmount = adj.LensVignettingAmount
             _lensModel = If(adj.LensModel, "")
-            _defringePurple = adj.DefringePurple
+            ' Fassung 0 ist der Schalter, ab Fassung 1 das Farbtonband; was die andere Fassung
+            ' nicht liest, kommt aus (ImageAdjustments.DefringeActive).
+            _defringeModel = If(adj.DefringeModel >= 1 AndAlso adj.DefringePurpleAmount > 0, adj.DefringeModel, 0)
+            _defringePurple = adj.DefringePurple AndAlso _defringeModel = 0
+            _defringePurpleAmount = If(_defringeModel >= 1, Math.Max(0.0, Math.Min(20.0, CDbl(adj.DefringePurpleAmount))), 0.0)
+            _defringePurpleHueLo = Math.Max(0.0, Math.Min(100.0, CDbl(adj.DefringePurpleHueLo)))
+            _defringePurpleHueHi = Math.Max(_defringePurpleHueLo, Math.Min(100.0, CDbl(adj.DefringePurpleHueHi)))
             ' Ein Rezept mit Weißabgleich Modell 2 (etwa aus einem älteren Verlaufsschritt) zeigt
             ' sonst Zahlen, die in der heutigen Rechnung einen anderen Weißpunkt bedeuten.
             If adj.WhiteBalanceModel = 2 Then
@@ -28764,7 +28933,7 @@ Namespace ViewModels
             RaiseDisplayImageGeometryProperties()
             ' Der Farbsaum sitzt in der Pixelkette, nicht im Decode: er meldet sich hier selbst,
             ' auch wenn sich an der Objektivkorrektur nichts aendert.
-            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
+            RaiseDefringeProperties()
             If lensChanged Then RefreshLensCorrection()
             If lensChanged Then
                 RebuildWorkingImageForLens()
@@ -28899,12 +29068,18 @@ Namespace ViewModels
             Dim sensorEdgeBefore = _rawSensorEdgeCrop
             Dim cameraAspectBefore = _rawCameraAspectCrop
             Dim modelDenoiseBefore = _rawModelDenoise
+            Dim chdkVersionBefore = _chdkDevelopmentVersion
             ResetAdjustmentsInternal()
+            ' Die Fassung der CHDK-Entwicklung geht auf die einer Datei ohne Rezept: alle
+            ' Bearbeitungen zurueck heisst das Bild wie unbearbeitet, und das entwickelt in der
+            ' aktuellen Fassung (ImageAdjustments.ChdkDevelopmentVersion). Rueckgaengig holt die
+            ' alte zurueck (ApplyAdjustments, LensFieldDifferences).
+            _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
             ' Der Sensorrand sitzt im Decode: war er abgeschaltet, muss neu entwickelt werden, sonst
             ' steht der Haken wieder an und das Bild bleibt unbeschnitten. Dasselbe fuer das
-            ' Entrauschen mit Modell.
+            ' Entrauschen mit Modell und die Fassung der CHDK-Entwicklung.
             If sensorEdgeBefore <> _rawSensorEdgeCrop OrElse cameraAspectBefore <> _rawCameraAspectCrop OrElse
-               modelDenoiseBefore <> _rawModelDenoise Then
+               modelDenoiseBefore <> _rawModelDenoise OrElse chdkVersionBefore <> _chdkDevelopmentVersion Then
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropEnabled))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropEnabled))
                 RebuildWorkingImageForLens()
@@ -29064,6 +29239,12 @@ Namespace ViewModels
             ' Rezept oder ForUneditedRaw.
             _rawSensorEdgeCrop = SensorEdgeCropStart
             _rawCameraAspectCrop = SensorEdgeCropStart
+            ' Die Fassung der CHDK-Entwicklung nur beim Oeffnen, auf die eines neuen Rezepts der
+            ' Datei; ein Rezept setzt danach seine (TakeDecodeFieldsFrom). Sonst bleibt sie: ein
+            ' Zuruecksetzen ohne neuen Decode liesse das Arbeitsbild in der alten Fassung stehen,
+            ' und das Rezept nennte die neue. Das Zuruecksetzen aller Bearbeitungen setzt sie selbst
+            ' und entwickelt neu (ResetAllAdjustmentsAsync).
+            If resetEditorUi Then _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
             _rawModelDenoise = False
             _rawModelDenoiseStrength = 70
             _lensDistortion = Nothing
@@ -29076,8 +29257,7 @@ Namespace ViewModels
             _lensTcaBlue = 0
             _lensModel = ""
             _lensFilter = ""
-            _defringePurple = False
-            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
+            ResetDefringeFields()
             _perspectiveHorizontal = 0
             _perspectiveVertical = 0
             _perspectiveAspect = 0
@@ -33535,9 +33715,11 @@ Namespace ViewModels
             ' ausgerechnet der kleine Knopf das Bild kaputt, das der grosse richtig stellt.
             ' Beim Negativ ohne die Belichtung der Kamera, sonst brachte Zuruecksetzen die Stufe
             ' wieder, die das Umschalten herausgenommen hat.
+            ' In der Fassung der CHDK-Entwicklung des offenen Rezepts: eine alte Bearbeitung startet
+            ' mit 0, nicht mit dem BaselineExposure der Datei.
             _exposure = ImageAdjustments.ForUneditedRaw(
                 If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
-                forNegative:=ImageNegativeEnabled()).Exposure
+                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion).Exposure
             RaiseLightPropertiesChanged()
             RaiseResetButtonStateChanged()
             SchedulePreviewForCurrentTarget()
@@ -33571,7 +33753,7 @@ Namespace ViewModels
             If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return New ImageAdjustments()
             If Not RawPreviewService.IsSupportedRaw(RenderSourcePath) Then Return New ImageAdjustments()
             ' Beim Negativ ohne die Kamerafarben, siehe SwitchCameraStartValuesForNegative.
-            Return ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=_negativeEnabled)
+            Return ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=_negativeEnabled, chdkVersion:=_chdkDevelopmentVersion)
         End Function
 
         ''' <summary>Setzt die Kamerakalibrierung (die 7 Calibration*-Regler) zurück. Presets setzen sie über
@@ -33820,8 +34002,7 @@ Namespace ViewModels
             _lensModel = ""
             ' Der Farbsaum steht im Panel der Objektivkorrektur und geht mit ihr zurueck; er sitzt
             ' in der Pixelkette, das Nachrendern am Ende genuegt.
-            _defringePurple = False
-            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
+            ResetDefringeFields()
             _grain = 0
             _grainSize = 0
             _grainFrequency = 0
@@ -35030,8 +35211,22 @@ Namespace ViewModels
             If ImportXmpChromaticAberration AndAlso extras.ChromaticAberrationOff Then LensTcaEnabled = False
             ' Farbsaum entfernen haengt am selben Haken wie die Farbsaeume: beides sind Farbsaeume,
             ' und wer sie aus einem Preset nicht will, will keinen von beiden.
-            If ImportXmpChromaticAberration AndAlso extras.HasPurpleDefringe Then DefringePurpleEnabled = True
-            If ImportXmpChromaticAberration AndAlso extras.PurpleDefringeOff Then DefringePurpleEnabled = False
+            ' Die Staerke und der Bereich gehen in Fassung 1 (Farbtonband), auch bei einem Bild, das
+            ' den alten Schalter traegt: das Preset meint die Staerke, nicht an oder aus.
+            If ImportXmpChromaticAberration AndAlso extras.HasPurpleDefringe Then
+                If extras.HasPurpleHueRange Then
+                    CaptureUndoState(NameOf(DefringePurpleHueLo))
+                    _defringePurpleHueLo = extras.PurpleHueLow
+                    _defringePurpleHueHi = extras.PurpleHueHigh
+                End If
+                DefringePurpleEnabled = False
+                DefringePurpleAmount = extras.PurpleDefringeAmount
+                RaiseDefringeProperties()
+            End If
+            If ImportXmpChromaticAberration AndAlso extras.PurpleDefringeOff Then
+                DefringePurpleEnabled = False
+                DefringePurpleAmount = 0
+            End If
             Return profileNotice
         End Function
 
