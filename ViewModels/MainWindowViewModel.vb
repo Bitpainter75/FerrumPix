@@ -1007,6 +1007,15 @@ Namespace ViewModels
                 If CurrentMode = AppMode.Viewer Then
                     If Not Await ConfirmViewerLeaveAsync("den Editor öffnest") Then Return
                 End If
+                ' SVG und die Bilder aus Malprogrammen (.kra, .ora) sind nur zum Ansehen da: wer sie
+                ' im Editor oeffnen will (etwa ueber "Bild oeffnen" im leeren Editor, dessen Dialog
+                ' jedes Format der Galerie anbietet), bekommt den Betrachter. Der Editor selbst lehnt
+                ' sie ohnehin ab (EditorViewModel.OpenImageAsync).
+                If EditorViewModel.IsViewOnlyDocument(path) AndAlso Viewer IsNot Nothing Then
+                    Viewer.OpenImage(VariantKey.FileOf(path), allPaths, cacheScopeId, cacheScopeName)
+                    CurrentMode = AppMode.Viewer
+                    Return
+                End If
                 ' Erst NACH den Rueckfragen: solange ein Dialog offen steht, wird nichts geoeffnet,
                 ' und eine Warteanzeige hinter der Frage waere schlicht falsch.
                 BeginDocumentOpenIndicator()
@@ -1296,7 +1305,8 @@ Namespace ViewModels
                     Dim ignored = Gallery.OpenFolderForImage(imagePath)
                     CurrentMode = AppMode.Gallery
                 Case "Editor"
-                    If SvgPreviewService.IsSupportedSvg(imagePath) Then
+                    ' SVG und die Bilder aus Malprogrammen oeffnet der Editor nicht.
+                    If EditorViewModel.IsViewOnlyDocument(imagePath) Then
                         Viewer.OpenImage(imagePath, deferFolderContext:=True)
                         CurrentMode = AppMode.Viewer
                     Else

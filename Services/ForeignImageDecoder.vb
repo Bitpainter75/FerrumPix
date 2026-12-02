@@ -5,7 +5,7 @@ Namespace Services
 
     ''' <summary>
     ''' Die Formate, die Skia selbst nicht lesen kann (JPEG XL, HEIF/AVIF, TIFF, PSD/PSB, ICO,
-    ''' JPEG 2000), als
+    ''' JPEG 2000, .kra und .ora), als
     ''' fertiges Skia-Bitmap, OHNE PNG dazwischen.
     '''
     ''' Bis hierher reichte jeder Leser seinen Decode als PNG-Strom weiter, und der Abnehmer las ihn
@@ -38,7 +38,8 @@ Namespace Services
                    (HeifDecodeService.IsSupportedHeif(path) AndAlso HeifDecodeService.IsAvailable) OrElse
                    (JxlDecodeService.IsSupportedJxl(path) AndAlso JxlDecodeService.IsAvailable) OrElse
                    (TiffPreviewService.IsSupportedTiff(path) AndAlso Not TiffPreviewService.IsFloatTiff(path)) OrElse
-                   (Jpeg2000DecodeService.IsSupportedJpeg2000(path) AndAlso Jpeg2000DecodeService.IsAvailable)
+                   (Jpeg2000DecodeService.IsSupportedJpeg2000(path) AndAlso Jpeg2000DecodeService.IsAvailable) OrElse
+                   LayeredArchivePreviewService.IsSupportedLayeredArchive(path)
         End Function
 
         ''' <summary>Das Bild in der Form, die das Einlesen eines PNG ergab (Besitz beim
@@ -58,6 +59,8 @@ Namespace Services
                 raw = TiffPreviewService.TryDecode(path)
             ElseIf Jpeg2000DecodeService.IsSupportedJpeg2000(path) Then
                 raw = Jpeg2000DecodeService.TryDecode(path)
+            ElseIf LayeredArchivePreviewService.IsSupportedLayeredArchive(path) Then
+                raw = LayeredArchivePreviewService.TryDecode(path)
             Else
                 Return Nothing
             End If

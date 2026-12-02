@@ -1549,10 +1549,13 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Laesst sich das gezeigte Bild im Editor oeffnen? Nicht bei Video, SVG und den
+        ''' Bildern aus Malprogrammen (.kra, .ora), die nur zum Ansehen da sind.</summary>
         Public ReadOnly Property CanEdit As Boolean
             Get
                 Return Not IsVideoFile AndAlso
-                       Not SvgPreviewService.IsSupportedSvg(_currentImagePath)
+                       Not SvgPreviewService.IsSupportedSvg(_currentImagePath) AndAlso
+                       Not LayeredArchivePreviewService.IsSupportedLayeredArchive(_currentImagePath)
             End Get
         End Property
 
@@ -4603,10 +4606,12 @@ Namespace ViewModels
             ' nichts, und der Betrachter blieb leer, waehrend Galerie und Editor das Bild zeigten
             ' (Nutzermeldung zu TIFF, vorher genauso bei HEIF). Die Leser legen die Drehung aus der
             ' Datei selbst auf, und keines der Formate fuehrt eine Beistelldatei - keine zweite
-            ' Korrektur. Direkt aus dem Bitmap, ohne PNG dazwischen (ForeignImageDecoder).
+            ' Korrektur. Direkt aus dem Bitmap, ohne PNG dazwischen (ForeignImageDecoder). Bei .kra
+            ' und .ora ist es das Gesamtbild in voller Groesse; fehlt es, bleibt der Betrachter leer.
             If IcoPreviewService.IsSupportedIco(path) OrElse TiffPreviewService.IsSupportedTiff(path) OrElse
                HeifDecodeService.IsSupportedHeif(path) OrElse JxlDecodeService.IsSupportedJxl(path) OrElse
-               Jpeg2000DecodeService.IsSupportedJpeg2000(path) Then
+               Jpeg2000DecodeService.IsSupportedJpeg2000(path) OrElse
+               LayeredArchivePreviewService.IsSupportedLayeredArchive(path) Then
                 Return ImageOrientationService.ForeignToAvaloniaBitmap(path, 0)
             End If
             If FpxService.IsFpx(path) Then

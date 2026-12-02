@@ -536,9 +536,12 @@ Namespace Models
             End Get
         End Property
 
+        ''' <summary>Laesst sich die Datei im Editor oeffnen? Nicht bei Ordnern, SVG, Video und den
+        ''' Bildern aus Malprogrammen (.kra, .ora), die nur zum Ansehen da sind.</summary>
         Public ReadOnly Property CanEditFile As Boolean
             Get
-                Return Not IsFolder AndAlso Not IsVectorFile AndAlso Not IsVideoFile
+                Return Not IsFolder AndAlso Not IsVectorFile AndAlso Not IsVideoFile AndAlso
+                       Not LayeredArchivePreviewService.IsSupportedLayeredArchive(FilePath)
             End Get
         End Property
 

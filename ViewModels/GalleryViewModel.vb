@@ -14964,6 +14964,9 @@ Namespace ViewModels
             Return AppSettingsService.Load().DevelopRawInBatch
         End Function
 
+        ''' <summary>Was Exportieren und Stapel-Konvertieren auslassen: Video und SVG. Die Bilder aus
+        ''' Malprogrammen (.kra, .ora) gehoeren NICHT hierher: gelesen wird ihr Gesamtbild, geschrieben
+        ''' eine neue Datei, die Quelle bleibt unberuehrt (SaveImage lehnt sie als Ziel ab).</summary>
         Private Shared ReadOnly BatchConvertExcludedExtensions As String() = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".svg"}
         ''' <summary>Kann die Stapel-Bildbearbeitung (Groesse/Wasserzeichen/Filter) diese Datei
         ''' schreiben? Die Menuesichtbarkeit MUSS dieselbe Frage stellen wie

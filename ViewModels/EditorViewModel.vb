@@ -21821,6 +21821,15 @@ Namespace ViewModels
             Return SvgPreviewService.IsSupportedSvg(path)
         End Function
 
+        ''' <summary>Oeffnet der Editor diese Datei nie als Dokument? SVG-Grafiken und die Bilder aus
+        ''' Malprogrammen (.kra, .ora). Wer sie im Editor oeffnen will, bekommt den Betrachter
+        ''' (MainWindowViewModel.OpenImageInEditor, Start in den Editor).</summary>
+        Public Shared Function IsViewOnlyDocument(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) Then Return False
+            Dim file = VariantKey.FileOf(path)
+            Return SvgPreviewService.IsSupportedSvg(file) OrElse LayeredArchivePreviewService.IsSupportedLayeredArchive(file)
+        End Function
+
         ''' <summary>Liegt das Ziel vom aktuellen Bild aus gesehen vorwaerts (auf dem kuerzeren Weg
         ''' im Kreis)? Fuer die Richtung, in der eine SVG-Grafik uebersprungen wird.</summary>
         Private Function StepsForward(idx As Integer) As Boolean
@@ -22410,6 +22419,9 @@ Namespace ViewModels
             Dim openVariantId As String = Nothing
             imagePath = VariantKey.Split(imagePath, openVariantId)
             If String.IsNullOrEmpty(imagePath) OrElse Not File.Exists(imagePath) Then Return False
+            ' SVG und die Bilder aus Malprogrammen (.kra, .ora) sind nur zum Ansehen da: eine SVG ist
+            ' kein Rasterbild, und von .kra und .ora liest die Anwendung nur das Gesamtbild.
+            If IsViewOnlyDocument(imagePath) Then Return False
             ' Dasselbe von aussen: waehrend der Editor noch aufbaut, wird kein zweites Dokument
             ' daruebergelegt - auch nicht aus der Galerie oder dem Betrachter.
             If IsDocumentLoadRunning Then Return False

@@ -456,6 +456,9 @@ Namespace Services
                 Dim jp2 = Jpeg2000DecodeService.ExtractPreview(path)
                 If jp2 IsNot Nothing Then Return jp2
             End If
+            ' .kra und .ora: das Gesamtbild aus dem ZIP-Behaelter (LayeredArchivePreviewService);
+            ' das ZIP selbst kann kein Codec lesen, also nie der Dateistrom.
+            If LayeredArchivePreviewService.IsSupportedLayeredArchive(path) Then Return LayeredArchivePreviewService.ExtractPreview(path)
             Return File.OpenRead(path)
         End Function
 
@@ -924,6 +927,7 @@ Namespace Services
                    JxlDecodeService.IsSupportedJxl(path) OrElse
                    TiffPreviewService.IsSupportedTiff(path) OrElse
                    Jpeg2000DecodeService.IsSupportedJpeg2000(path) OrElse
+                   LayeredArchivePreviewService.IsSupportedLayeredArchive(path) OrElse
                    FpxService.IsFpx(path)
         End Function
 
@@ -3377,6 +3381,7 @@ Namespace Services
             If TiffPreviewService.IsSupportedTiff(path) Then Return TiffPreviewService.TryGetSize(path)
             If PsdPreviewService.IsSupportedPsd(path) Then Return PsdPreviewService.TryGetSize(path)
             If Jpeg2000DecodeService.IsSupportedJpeg2000(path) Then Return Jpeg2000DecodeService.TryGetSize(path)
+            If LayeredArchivePreviewService.IsSupportedLayeredArchive(path) Then Return LayeredArchivePreviewService.TryGetSize(path)
             Return (0, 0)
         End Function
 
@@ -3402,6 +3407,8 @@ Namespace Services
                 Dim jp2Size = Jpeg2000DecodeService.TryGetSize(imagePath)
                 If jp2Size.Width > 0 AndAlso jp2Size.Height > 0 Then Return jp2Size
             End If
+            ' .kra und .ora: ein ZIP, das SKCodec nicht kennt; die Masse des Gesamtbilds darin.
+            If LayeredArchivePreviewService.IsSupportedLayeredArchive(imagePath) Then Return LayeredArchivePreviewService.TryGetSize(imagePath)
             If RawDecodeService.IsLinearLightSource(imagePath) Then
                 Dim linearSize = RawDecodeService.LinearLightSize(imagePath)
                 If linearSize.Width > 0 AndAlso linearSize.Height > 0 Then Return linearSize

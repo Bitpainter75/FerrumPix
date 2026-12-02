@@ -2,6 +2,10 @@
 
 ### Changes
 
+- **Paintings from painting programs (.kra, .ora).** They now appear in the gallery and open in
+  the viewer with their full picture and size, and can be exported or converted to other formats.
+  They do not open in the editor and are never changed.
+
 - **Saving no longer overwrites changes made by another program.** If a picture or project open
   in the editor was changed, replaced or deleted by another program in the meantime, Save now
   asks whether to overwrite, save the edit as a new file or cancel, instead of silently replacing

@@ -1203,10 +1203,16 @@ Namespace Services
             ' liefern es schon aufrecht; dazu kommt nur die Drehung aus der Beistelldatei (PSD).
             If ForeignImageDecoder.CanDecode(filePath) Then
                 ' JPEG 2000 verkleinert: OpenJPEG laesst die feineren Aufloesungsstufen weg, solange
-                ' die kuerzere Kante die Kachelbreite noch erreicht.
-                Dim foreign = If(Jpeg2000DecodeService.IsSupportedJpeg2000(filePath),
-                                 ForeignImageDecoder.ToDecodedFormOrNothing(Jpeg2000DecodeService.TryDecodeReduced(filePath, width)),
-                                 ForeignImageDecoder.TryDecode(filePath))
+                ' die kuerzere Kante die Kachelbreite noch erreicht. Bei .kra und .ora die Kachel aus
+                ' dem Gesamtbild, und nur wenn die Datei keines traegt, aus ihrer kleinen Vorschau.
+                Dim foreign As SKBitmap
+                If Jpeg2000DecodeService.IsSupportedJpeg2000(filePath) Then
+                    foreign = ForeignImageDecoder.ToDecodedFormOrNothing(Jpeg2000DecodeService.TryDecodeReduced(filePath, width))
+                ElseIf LayeredArchivePreviewService.IsSupportedLayeredArchive(filePath) Then
+                    foreign = ForeignImageDecoder.ToDecodedFormOrNothing(LayeredArchivePreviewService.TryDecodeForTile(filePath))
+                Else
+                    foreign = ForeignImageDecoder.TryDecode(filePath)
+                End If
                 If foreign Is Nothing Then Return False
                 Using foreign
                     If isStillWanted IsNot Nothing AndAlso Not isStillWanted() Then Return False
@@ -1521,6 +1527,9 @@ Namespace Services
                 Dim jp2 = Jpeg2000DecodeService.ExtractPreview(filePath, width)
                 If jp2 IsNot Nothing Then Return jp2
             End If
+            If LayeredArchivePreviewService.IsSupportedLayeredArchive(filePath) Then
+                Return LayeredArchivePreviewService.ExtractPreview(filePath, forTile:=True)
+            End If
             If FpxService.IsFpx(filePath) Then
                 Return FpxService.ExtractComposite(filePath)
             End If
@@ -1752,6 +1761,12 @@ Namespace Services
                     Using preview = SvgPreviewService.ExtractPreview(filePath, width)
                         cancellationToken.ThrowIfCancellationRequested()
                         If preview IsNot Nothing Then Return Bitmap.DecodeToWidth(preview, width)
+                    End Using
+                ElseIf LayeredArchivePreviewService.IsSupportedLayeredArchive(filePath) Then
+                    ' .kra und .ora wie im Kachelspeicher: das Gesamtbild, fehlt es, die kleine Vorschau.
+                    Using decoded = ForeignImageDecoder.ToDecodedFormOrNothing(LayeredArchivePreviewService.TryDecodeForTile(filePath))
+                        cancellationToken.ThrowIfCancellationRequested()
+                        If decoded IsNot Nothing Then Return ResizeDecodedForTile(decoded, width, 0)
                     End Using
                 ElseIf ForeignImageDecoder.CanDecode(filePath) Then
                     ' ICO, PSD, TIFF, HEIF und JPEG XL: der Leser dreht selbst (Orientierungs-Tag,

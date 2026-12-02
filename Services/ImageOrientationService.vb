@@ -435,6 +435,9 @@ Namespace Services
             End If
             ' JPEG 2000 ebenso (Jpeg2000DecodeService).
             If Jpeg2000DecodeService.IsSupportedJpeg2000(filePath) Then Return ForeignToAvaloniaBitmap(filePath, 0)
+            ' .kra und .ora: nur das Gesamtbild; fehlt es, bleibt die Flaeche leer statt die kleine
+            ' Vorschau als volles Bild zu zeigen (LayeredArchivePreviewService).
+            If LayeredArchivePreviewService.IsSupportedLayeredArchive(filePath) Then Return ForeignToAvaloniaBitmap(filePath, 0)
             If SvgPreviewService.IsSupportedSvg(filePath) Then
                 Using stream = SvgPreviewService.ExtractPreview(filePath)
                     Return If(stream IsNot Nothing, New Bitmap(stream), Nothing)

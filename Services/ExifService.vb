@@ -1375,6 +1375,9 @@ Namespace Services
                 ElseIf Jpeg2000DecodeService.IsSupportedJpeg2000(imagePath) Then
                     ' JPEG 2000 dreht nicht; die Masse aus dem Kopf (ihdr oder SIZ).
                     header = Jpeg2000DecodeService.TryGetSize(imagePath)
+                ElseIf LayeredArchivePreviewService.IsSupportedLayeredArchive(imagePath) Then
+                    ' .kra und .ora drehen nicht; die Masse des Gesamtbilds im Behaelter.
+                    header = LayeredArchivePreviewService.TryGetSize(imagePath)
                 Else
                     Using codec = SkiaSharp.SKCodec.Create(imagePath)
                         If codec Is Nothing Then Return (Nothing, Nothing)

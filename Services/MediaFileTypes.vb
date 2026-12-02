@@ -28,13 +28,18 @@ Namespace Services
         ''' oeffnet der Leser nur, wenn der Kopf passt. EXR und Radiance HDR sind lineares Licht und
         ''' gehen den RAW-Weg (RawPreviewService.IsSupportedRaw), stehen aber nicht in der Liste der
         ''' RAW-Endungen; ".hdr" ist wie ".raw" generisch, eine gleichnamige Nicht-Bilddatei erscheint
-        ''' als leere Kachel.</summary>
+        ''' als leere Kachel.
+        '''
+        ''' .kra und .ora sind Bilder aus Malprogrammen, nur zum Ansehen (siehe
+        ''' LayeredArchivePreviewService): kein Editor; Exportieren und Konvertieren lesen ihr
+        ''' Gesamtbild und schreiben eine neue Datei.</summary>
         Public Shared ReadOnly Displayable As String() = {
             ".jpg", ".jpeg", ".jpe", ".jfif", ".jps", ".png", ".apng", ".bmp", ".wbmp", ".gif", ".tiff", ".tif", ".webp",
             ".heic", ".heif", ".hif", ".avif", ".jxl",
             ".jp2", ".j2k", ".jph", ".j2c", ".jpc", ".jpf", ".jhc",
             ".exr", ".hdr", ".rgbe",
             ".ico", ".cur", ".svg", ".fpx", ".psd", ".psb",
+            ".kra", ".ora",
             ".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"
         }.Concat(RawPreviewService.SupportedExtensions).ToArray()
 
