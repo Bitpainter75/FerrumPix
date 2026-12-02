@@ -1896,13 +1896,14 @@ half4 main(float2 p) {
         ''' <summary>Das Farbrauschen auf der Grafikkarte, in einer eigenen Sitzung. Nothing, wenn die
         ''' Karte nicht genommen wird (Einstellung, Groesse, Format) oder scheitert; dann rechnet
         ''' der Prozessor, wie bisher.</summary>
-        Private Shared Function TryColorNoiseReductionOnGpu(source As SKBitmap, amount As Single) As SKBitmap
+        Private Shared Function TryColorNoiseReductionOnGpu(source As SKBitmap, amount As Single,
+                                                            Optional keepLuminance As Boolean = False) As SKBitmap
             If source Is Nothing OrElse source.Width < 4 OrElse source.Height < 4 Then Return Nothing
             Dim session = GpuDetailSession.TryCreate(source)
             If session Is Nothing Then Return Nothing
             Using session
                 Dim done = PerformanceTraceService.Measure("Pixel: Farbrauschen (Grafikkarte)",
-                                                           Function() session.TryApply(source, ColorNoiseReductionOnGpu(amount)))
+                                                           Function() session.TryApply(source, ColorNoiseReductionOnGpu(amount, keepLuminance)))
                 If Not done Then
                     NoteGpuFallback("Pixel: Farbrauschen: Lauf auf der Grafikkarte gescheitert (Fehlerdatei)")
                     Return Nothing
@@ -1913,8 +1914,10 @@ half4 main(float2 p) {
             End Using
         End Function
 
-        ''' <summary>ApplyColorNoiseReduction als Folge von Shadern; siehe Kopf des Abschnitts.</summary>
-        Private Shared Function ColorNoiseReductionOnGpu(amount As Single) As Func(Of GRContext, SKImage, SKSurface)
+        ''' <summary>ApplyColorNoiseReduction als Folge von Shadern; siehe Kopf des Abschnitts.
+        ''' <paramref name="keepLuminance"/>: Fassung 1 (ChromaKeepLuminance) im letzten Shader.</summary>
+        Private Shared Function ColorNoiseReductionOnGpu(amount As Single,
+                                                         Optional keepLuminance As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
             amount = Clamp(amount, 0, 1)
             Return Function(gr, image)
                        Dim w = image.Width, h = image.Height
@@ -1926,7 +1929,7 @@ half4 main(float2 p) {
                        Dim detailEffect = StageEffect("Farbrauschen Unterschied", FloatShaderCommon & ChromaPyramidCommon & ChromaUpRowsCommon & ChromaDetailShader)
                        Dim maskDown = StageEffect("Farbrauschen Maske halbieren", FloatShaderCommon & ChromaPyramidCommon & ChromaMaskDownShader)
                        Dim combine = StageEffect("Farbrauschen zusammensetzen", FloatShaderCommon & ChromaPyramidCommon & ChromaUpRowsCommon & ChromaCombineShader)
-                       Dim final = StageEffect("Farbrauschen Bytes", FloatShaderCommon & ChromaPyramidCommon & ChromaUpRowsCommon & ChromaFinalShader)
+                       Dim final = StageEffect("Farbrauschen Bytes", FloatShaderCommon & ChromaPyramidCommon & ChromaUpRowsCommon & ChromaKeepLuminanceShader & ChromaFinalShader)
 
                        Dim planes As New List(Of SKImage)()
                        Dim details As New List(Of SKImage)()
@@ -2004,6 +2007,7 @@ half4 main(float2 p) {
                                            Dim fu = New SKRuntimeEffectUniforms(final)
                                            fu("wideHeight") = CSng(coarseUp.Height)
                                            fu("tPow") = CSng(thresholdPow(0))
+                                           fu("keepLuminance") = If(keepLuminance, 1.0F, 0.0F)
                                            Return DrawStage(gr, w, h, final, fu, ("src", image), ("roots", roots), ("bytes", bytes),
                                                             ("wide", coarseUp), ("detail", details(0)))
                                        End If
@@ -2322,7 +2326,31 @@ half4 main(float2 p) {
     float r = max(0.0, g + f.x);
     float bl = max(0.0, g + f.y);
     g = max(0.0, g);
+    if (keepLuminance > 0.5) {
+        float3 res = keepLuminanceOf(float3(sr, sg, sb), float3(r, g, bl));
+        r = res.r; g = res.g; bl = res.b;
+    }
     return writePremul(float3(byteOf(r), byteOf(g), byteOf(bl)), b.a);
+}
+"
+        ' ChromaKeepLuminance als Shader: dieselbe Rechnung auf den Wurzeln des Linearlichts.
+        Private Const ChromaKeepLuminanceShader As String = "
+uniform float keepLuminance;
+float3 keepLuminanceOf(float3 src, float3 roots) {
+    float3 w = float3(0.2126, 0.7152, 0.0722);
+    float target = dot(w, src * src);
+    float3 lin = roots * roots;
+    float current = dot(w, lin);
+    if (current > 0.000000001) {
+        lin *= target / current;
+    } else {
+        lin = float3(target);
+    }
+    float highest = max(lin.r, max(lin.g, lin.b));
+    if (highest > 1.0) {
+        lin /= highest;
+    }
+    return sqrt(max(lin, float3(0.0)));
 }
 "
 
@@ -2919,7 +2947,8 @@ half4 main(float2 p) {
         ' Lage Kachel und Grenzen, und ein Durchgang rechnet alle Kacheln zugleich.
 
         Private Shared Function DeconvolutionOnGpu(amount As Single, radiusAmount As Single, detailAmount As Single,
-                                                   maskingAmount As Single) As Func(Of GRContext, SKImage, SKSurface)
+                                                   maskingAmount As Single,
+                                                   Optional noiseLimit As Single = 0) As Func(Of GRContext, SKImage, SKSurface)
             Dim gain = Math.Max(0.0F, amount) * DeconvolutionGainScale
             Dim sigma = DeconvolutionSigmaBase + Clamp(radiusAmount, 0, 1) * DeconvolutionSigmaRange
             Dim iterations = DeconvolutionMinIterations +
@@ -2987,14 +3016,30 @@ half4 main(float2 p) {
                                    End Try
                                End Using
                            Next
+                           Dim setFinal = Sub(fu As SKRuntimeEffectUniforms)
+                                              fu("tileEdge") = CSng(DeconvolutionTileEdge)
+                                              fu("margin") = CSng(DeconvolutionMargin)
+                                              fu("imageSize") = New Single() {w, h}
+                                              fu("gain") = gain
+                                              fu("masking") = masking
+                                          End Sub
                            Using stateImage = state.Snapshot()
-                               Dim fu = New SKRuntimeEffectUniforms(final)
-                               fu("tileEdge") = CSng(DeconvolutionTileEdge)
-                               fu("margin") = CSng(DeconvolutionMargin)
-                               fu("imageSize") = New Single() {w, h}
-                               fu("gain") = gain
-                               fu("masking") = masking
-                               Return DrawStage(gr, w, h, final, fu, ("src", image), ("state", stateImage))
+                               If noiseLimit <= 0 Then
+                                   Dim fu = New SKRuntimeEffectUniforms(final)
+                                   setFinal(fu)
+                                   Return DrawStage(gr, w, h, final, fu, ("src", image), ("state", stateImage))
+                               End If
+                               ' Mit Rauschschwelle: dieselbe Maske wie bei der Unschaerfemaske, als
+                               ' Faktor auf das Gewicht nach der Maskierung, wie DeconvolutionTile.
+                               Using maskSurface = SharpenNoiseMaskOnGpu(gr, image, noiseLimit)
+                                   If maskSurface Is Nothing Then Return Nothing
+                                   Using mask = maskSurface.Snapshot()
+                                       Dim finalNoise = StageEffect("Zurueckrechnen Ende mit Rauschschwelle", FloatShaderCommon & DeconvFinalNoiseShader)
+                                       Dim nu = New SKRuntimeEffectUniforms(finalNoise)
+                                       setFinal(nu)
+                                       Return DrawStage(gr, w, h, finalNoise, nu, ("src", image), ("state", stateImage), ("noise", mask))
+                                   End Using
+                               End Using
                            End Using
                        Finally
                            state?.Dispose()
@@ -3108,6 +3153,21 @@ half4 main(float2 p) {
     return writePremul(float3(clampByte(c.r + shift), clampByte(c.g + shift), clampByte(c.b + shift)), b.a);
 }
 "
+
+        ''' <summary>Das Ende des Zurueckrechnens mit der Rauschmaske als drittem Kind: das Gewicht
+        ''' nach der Maskierung mal dem Faktor der Maske, wie DeconvolutionTile.</summary>
+        Private Shared ReadOnly DeconvFinalNoiseShader As String = BuildDeconvFinalNoiseShader()
+
+        Private Shared Function BuildDeconvFinalNoiseShader() As String
+            Const uniformAnchor As String = "uniform float masking;"
+            Const shiftAnchor As String = "    float shift = (estimate - observed) * weight;"
+            If Not DeconvFinalShader.Contains(uniformAnchor) OrElse Not DeconvFinalShader.Contains(shiftAnchor) Then
+                Throw New InvalidOperationException("Zurueckrechnen: Ansatzstellen der Rauschmaske fehlen.")
+            End If
+            Return SharpenNoiseMaskCoding &
+                   DeconvFinalShader.Replace(uniformAnchor, uniformAnchor & vbLf & "uniform shader noise;").
+                                     Replace(shiftAnchor, "    weight = weight * decodeMask(noise.eval(p));" & vbLf & shiftAnchor)
+        End Function
 
         ' ── Dunst hinzufuegen ────────────────────────────────────────────────────
 
@@ -3268,15 +3328,16 @@ half4 main(float2 p) {
 
         ' ── Schaerfe ─────────────────────────────────────────────────────────────
 
-        ''' <summary>Die Schaerfe auf der Karte, oder Nothing fuer das Zurueckrechnen (das bleibt auf
-        ''' dem Prozessor). Rechnet wie ApplyUnsharpMask, die kleine Unschaerfe des Bandpasses im
-        ''' Shader (25 Punkte je Bildpunkt, in derselben Summenfolge wie der Prozessor).
+        ''' <summary>Die Schaerfe auf der Karte. Die Unschaerfemaske rechnet wie ApplyUnsharpMask,
+        ''' die kleine Unschaerfe des Bandpasses im Shader (25 Punkte je Bildpunkt, in derselben
+        ''' Summenfolge wie der Prozessor); das Zurueckrechnen siehe DeconvolutionOnGpu.
         ''' <paramref name="noiseLimit"/> groesser 0: mit der Rauschmaske (SharpenNoiseMaskOnGpu),
-        ''' die Schwelle hat der Aufrufer auf dem Prozessor gemessen.</summary>
+        ''' fuer Unschaerfemaske und Zurueckrechnen; die Schwelle hat der Aufrufer auf dem Prozessor
+        ''' gemessen.</summary>
         Private Shared Function SharpnessOnGpu(amount As Single, radiusAmount As Single, detailAmount As Single,
                                                maskingAmount As Single, method As SharpenMethod,
                                                Optional noiseLimit As Single = 0) As Func(Of GRContext, SKImage, SKSurface)
-            If method = SharpenMethod.Deconvolution Then Return DeconvolutionOnGpu(amount, radiusAmount, detailAmount, maskingAmount)
+            If method = SharpenMethod.Deconvolution Then Return DeconvolutionOnGpu(amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
             If method = SharpenMethod.HighPass Then Return HighPassOnGpu(amount, radiusAmount, maskingAmount)
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
             Dim sigma = p.Sigma
@@ -3312,13 +3373,27 @@ half4 main(float2 p) {
                    End Function
         End Function
 
-        ''' <summary>Die Unschaerfemaske mit Rauschmaske: erst die Maske in drei Durchgaengen
-        ''' (Kontrast und Sigmoid, dann waagerecht und senkrecht weichgezeichnet), dann die Stufe mit
-        ''' der Maske als drittem Kind. Rechnet wie BuildSharpenNoiseMask; die Maske liegt dazwischen
-        ''' in 16 Bit (zwei Bytes einer Flaeche), weit unter einer Tonstufe der Wirkung.</summary>
+        ''' <summary>Die Unschaerfemaske mit Rauschmaske: erst die Maske (SharpenNoiseMaskOnGpu),
+        ''' dann die Stufe mit der Maske als drittem Kind. Die Maske liegt dazwischen in 16 Bit (zwei
+        ''' Bytes einer Flaeche), weit unter einer Tonstufe der Wirkung.</summary>
         Private Shared Function SharpenWithNoiseMaskOnGpu(gr As GRContext, image As SKImage, blurred As SKImage,
                                                           noiseLimit As Single,
                                                           setUniforms As Action(Of SKRuntimeEffectUniforms)) As SKSurface
+            Using maskSurface = SharpenNoiseMaskOnGpu(gr, image, noiseLimit)
+                If maskSurface Is Nothing Then Return Nothing
+                Using mask = maskSurface.Snapshot()
+                    Dim effect = StageEffect("Unschaerfemaske mit Rauschschwelle", UnsharpMaskNoiseShader)
+                    Dim u = New SKRuntimeEffectUniforms(effect)
+                    setUniforms(u)
+                    Return DrawStage(gr, image.Width, image.Height, effect, u, ("src", image), ("blur", blurred), ("noise", mask))
+                End Using
+            End Using
+        End Function
+
+        ''' <summary>Die Maske der Rauschschwelle auf der Karte, fuer Unschaerfemaske und
+        ''' Zurueckrechnen: Kontrast und Sigmoid, dann waagerecht und senkrecht weichgezeichnet, in
+        ''' 16 Bit kodiert (SharpenNoiseMaskCoding). Rechnet wie BuildSharpenNoiseMask.</summary>
+        Private Shared Function SharpenNoiseMaskOnGpu(gr As GRContext, image As SKImage, noiseLimit As Single) As SKSurface
             Dim w = image.Width, h = image.Height
             Dim maskEffect = StageEffect("Rauschmaske der Schaerfe", SharpenNoiseMaskShader)
             Dim mu = New SKRuntimeEffectUniforms(maskEffect)
@@ -3347,15 +3422,7 @@ half4 main(float2 p) {
                             bv("near") = near
                             bv("far") = far
                             bv("dir") = New Single() {0.0F, 1.0F}
-                            Using maskSurface = DrawStage(gr, w, h, blurEffect, bv, ("mask", rows))
-                                If maskSurface Is Nothing Then Return Nothing
-                                Using mask = maskSurface.Snapshot()
-                                    Dim effect = StageEffect("Unschaerfemaske mit Rauschschwelle", UnsharpMaskNoiseShader)
-                                    Dim u = New SKRuntimeEffectUniforms(effect)
-                                    setUniforms(u)
-                                    Return DrawStage(gr, w, h, effect, u, ("src", image), ("blur", blurred), ("noise", mask))
-                                End Using
-                            End Using
+                            Return DrawStage(gr, w, h, blurEffect, bv, ("mask", rows))
                         End Using
                     End Using
                 End Using

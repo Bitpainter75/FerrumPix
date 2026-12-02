@@ -13981,4 +13981,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Färgkanter mätta automatiskt</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Filen har ändrats under tiden</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} har ändrats eller tagits bort utanför redigeraren sedan den öppnades. Skriv över ersätter den versionen med din redigering. Spara som skriver en ny fil och låter den vara som den är.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} har ändrats eller tagits bort utanför redigeraren sedan den öppnades. Skriv över lägger ändå din redigering som recept bredvid filen som den är nu. Spara som skriver en ny fil med din redigering.</value>
+  </data>
 </root>

@@ -324,7 +324,14 @@ Namespace Services
             If TryGetXmpDouble(values, "SharpenEdgeMasking", d) Then adj.SharpenMasking = Clamp(d, 0, 100)
             If TryGetXmpDouble(values, "LuminanceSmoothing", d) Then adj.NoiseReduction = Clamp(d, 0, 100)
             If TryGetXmpDouble(values, "LuminanceNoiseReductionDetail", d) Then adj.NoiseReductionDetail = Clamp(d, 0, 100)
-            If TryGetXmpDouble(values, "ColorNoiseReduction", d) Then adj.ColorNoiseReduction = Clamp(d, 0, 100)
+            If TryGetXmpDouble(values, "ColorNoiseReduction", d) Then
+                ' Die Fassung nach der einen Regel (ImageAdjustments.ColorNoiseModelAfter), wie beim
+                ' Dunst: neu hinzugefuegte Farbrauschminderung bekommt die aktuelle, ein Rezept mit
+                ' Farbrauschminderung behaelt seine.
+                Dim previousColorNoise = adj.ColorNoiseReduction
+                adj.ColorNoiseReduction = Clamp(d, 0, 100)
+                adj.ColorNoiseModel = ImageAdjustments.ColorNoiseModelAfter(previousColorNoise, adj.ColorNoiseModel, adj.ColorNoiseReduction)
+            End If
             If TryGetXmpDouble(values, "GrainAmount", d) Then
                 ' Die Fassung nach der einen Regel (ImageAdjustments.GrainModelAfter), wie beim Dunst:
                 ' neu hinzugefuegtes Korn bekommt die aktuelle, ein Look mit Korn behaelt seine.
@@ -1105,7 +1112,7 @@ Namespace Services
         Private Shared Function ParseXmpValues(text As String) As Dictionary(Of String, String)
             Dim result As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
             If String.IsNullOrWhiteSpace(text) Then Return result
-            ''' Nur "crs:"-Attribute (Camera Raw Settings) - ohne den Namespace-Zwang würde jedes andere
+            ''' Nur "crs:"-Attribute (die Entwicklungseinstellungen) - ohne den Namespace-Zwang würde jedes andere
             ''' XMP-Attribut mit gleichem lokalen Namen (z.B. xmp:CreatorTool, photoshop:...) denselben
             ''' Dictionary-Key überschreiben und crs:-Werte stillschweigend verfälschen.
             For Each m As Match In Regex.Matches(text, "crs:(?<name>[A-Za-z0-9]+)\s*=\s*""(?<value>[^""]*)""")

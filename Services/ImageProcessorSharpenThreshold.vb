@@ -5,11 +5,16 @@ Imports SkiaSharp
 
 Namespace Services
 
-    ' DIE RAUSCHSCHWELLE DER UNSCHAERFEMASKE (ImageAdjustments.SharpenNoiseThreshold).
+    ' DIE RAUSCHSCHWELLE DER SCHAERFE (ImageAdjustments.SharpenNoiseThreshold).
     '
-    ' Ohne Schwelle hebt die Unschaerfemaske das Pixelrauschen glatter Flaechen genauso an wie die
+    ' Ohne Schwelle hebt die Schaerfe das Pixelrauschen glatter Flaechen genauso an wie die
     ' Zeichnung. Mit ihr wird je Bildpunkt gewichtet: was im Kontrast nicht ueber dem Rauschen des
     ' Bildes liegt, bleibt ungeschaerft, Kanten und Zeichnung darueber bekommen die volle Wirkung.
+    ' Die Unschaerfemaske nimmt den Faktor auf ihre Verstaerkung, das Zurueckrechnen (ab seiner
+    ' Fassung 1, ImageAdjustments.SharpenDeconvolutionModel) auf das Gewicht, mit dem das
+    ' zurueckgerechnete Bild zum Original gemischt wird. Messung und Maske sind fuer beide
+    ' dieselben; der Faktor auf die Schwelle ist bei der Unschaerfemaske der des Rezepts, beim
+    ' Zurueckrechnen fest 1 (SharpenNoiseThresholdFactor).
     '
     ' DAS VERFAHREN folgt einem verbreiteten freien Verfahren der Aufnahmeschaerfung. Uebernommen sind
     ' Ablauf und Zahlen, der Code ist eigen:
@@ -61,11 +66,31 @@ Namespace Services
             Public Index As Single
         End Structure
 
-        ''' <summary>Rechnet die Schaerfe dieses Rezepts mit Rauschschwelle? Nur die Unschaerfemaske
-        ''' kennt sie; das Zurueckrechnen und der Hochpass rechnen ohne.</summary>
+        ''' <summary>Rechnet die Schaerfe dieses Rezepts mit Rauschschwelle? Die Unschaerfemaske
+        ''' immer, das Zurueckrechnen ab seiner Fassung 1 (ImageAdjustments.SharpenDeconvolutionModel;
+        ''' ein Rezept mit Fassung 0 rechnet bitgleich wie zuvor ohne), der Hochpass nie.</summary>
         Friend Shared Function SharpenNoiseThresholdApplies(adj As ImageAdjustments) As Boolean
-            Return adj IsNot Nothing AndAlso adj.Sharpness > 0 AndAlso adj.SharpenNoiseThreshold > 0 AndAlso
-                   adj.SharpenMethod = SharpenMethod.UnsharpMask
+            If adj Is Nothing OrElse adj.Sharpness <= 0 OrElse adj.SharpenNoiseThreshold <= 0 Then Return False
+            Select Case adj.SharpenMethod
+                Case SharpenMethod.UnsharpMask : Return True
+                Case SharpenMethod.Deconvolution : Return adj.SharpenDeconvolutionModel >= 1
+                Case Else : Return False
+            End Select
+        End Function
+
+        ''' <summary>Der feste Faktor der Schwelle fuer das Zurueckrechnen: die Stellung des
+        ''' Vorbilds. Gemessen am Bestand (Farbrauschen 25) steigt das Rauschen glatter Flaechen damit
+        ''' um 8 Prozent statt 18 mit dem Faktor 0,75 der Unschaerfemaske, bei gleicher feiner
+        ''' Zeichnung.</summary>
+        Friend Const DeconvolutionNoiseThresholdFactor As Single = 1.0F
+
+        ''' <summary>Der Faktor auf die gemessene Schwelle: fuer die Unschaerfemaske der des Rezepts
+        ''' (SharpenNoiseThreshold in Prozent), fuer das Zurueckrechnen fest
+        ''' <see cref="DeconvolutionNoiseThresholdFactor"/>; dort schaltet das Feld des Rezepts die
+        ''' Schwelle nur ein (groesser 0) oder aus.</summary>
+        Friend Shared Function SharpenNoiseThresholdFactor(adj As ImageAdjustments) As Single
+            If adj.SharpenMethod = SharpenMethod.Deconvolution Then Return DeconvolutionNoiseThresholdFactor
+            Return adj.SharpenNoiseThreshold / 100.0F
         End Function
 
         ''' <summary>Die Schwelle in L* fuer dieses Bild (ohne den Faktor des Rezepts), 0 wenn keine

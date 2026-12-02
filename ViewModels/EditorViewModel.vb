@@ -246,10 +246,22 @@ Namespace ViewModels
         ''' Zuruecksetzern einzelner Gruppen stehen; nur "Alle Bearbeitungen zuruecksetzen" setzt
         ''' sie auf die Startwerte.</summary>
         Private _sharpenNoiseThreshold As Single = 0
+        ''' <summary>Fassung des Zurueckrechnens (ImageAdjustments.SharpenDeconvolutionModel): ein
+        ''' geladenes Rezept bringt seine mit, ein neu gewaehltes Zurueckrechnen bekommt die aktuelle
+        ''' (SharpenMethodLabel). Ins Rezept geht sie nur mit dem Zurueckrechnen.</summary>
+        Private _sharpenDeconvolutionModel As Integer = 0
         Private _noiseReduction As Double = 0
         Private _noiseReductionDetail As Double = 0
         Private _blur As Double = 0
         Private _colorNoiseReduction As Double = 0
+        ''' Fassung der Farbrauschminderung (ImageAdjustments.ColorNoiseModel), wie _hazeModel: ein
+        ''' geladenes Rezept bringt seine mit, neu hinzugefuegte Farbrauschminderung bekommt die
+        ''' aktuelle (NoteColorNoiseModelFor). Ins Rezept geht sie nur mit Farbrauschminderung, sonst
+        ''' als 0 (BuildAdjustmentsFromFields).
+        Private _colorNoiseModel As Integer = 0
+        ''' Die Fassung, bevor der Regler auf 0 ging; -1 ohne. Holt der Regler von dort wieder
+        ''' Farbrauschminderung, gilt sie weiter. Jedes Laden eines Rezepts vergisst sie.
+        Private _colorNoiseModelBeforeZero As Integer = -1
         Private _farbrauschGrob As Double = 0
         Private _farbrauschGrobSkala As Double = 50
         Private _colorNoiseAdd As Double = 0
@@ -5757,6 +5769,73 @@ Namespace ViewModels
             End Try
         End Sub
 
+        ''' <summary>Groesse und Aenderungszeit der geoeffneten Datei (bei einem Projekt der .fpx),
+        ''' genommen VOR dem Lesen, damit ein Schreiben waehrend des Lesens noch als Aenderung zaehlt,
+        ''' und nach jedem eigenen Speichern an Ort und Stelle neu. Vor dem Speichern an Ort und
+        ''' Stelle und vor dem Speichern ins Rezept daneben wird er mit der Platte verglichen
+        ''' (<see cref="ConfirmOverwriteChangedSourceAsync"/>):
+        ''' hat ein anderes Programm die Datei inzwischen geaendert oder geloescht, kommt eine Frage,
+        ''' statt dessen Fassung still zu ueberschreiben. Nothing: kein Stand bekannt, dann wird
+        ''' nicht gefragt. Ein Objekt, kein Wertetyp, damit der Wechsel von einem Hintergrundfaden aus
+        ''' (OnOwnMetadataRewritten) als Ganzes geschieht.</summary>
+        Private _sourceFileStamp As FileStamp
+
+        ''' <summary>Die Datei, zu der <see cref="_sourceFileStamp"/> gehoert. Scheitert ein Oeffnen,
+        ''' nachdem der Stand schon genommen ist, bleibt das alte Dokument offen; sein Speichern
+        ''' vergleicht dann nicht mit dem Stand einer anderen Datei.</summary>
+        Private _sourceFileStampPath As String = ""
+
+        Private Sub RememberSourceFileStamp(path As String)
+            _sourceFileStamp = FileStamp.Read(path)
+            _sourceFileStampPath = If(path, "")
+        End Sub
+
+        ''' <summary>FerrumPix selbst hat Metadaten in eine Bilddatei geschrieben (Stichwoerter, Titel,
+        ''' Ort ...), die Bildpunkte sind unveraendert. Ist es die geoeffnete Datei und stand sie bis
+        ''' dahin auf dem gemerkten Stand, gilt der neue als eigener: das naechste Speichern fragt
+        ''' nicht. Stand vorher schon eine fremde Fassung da, bleibt der alte Stand und damit die
+        ''' Frage.</summary>
+        Private Sub OnOwnMetadataRewritten(sender As Object, e As OwnMetadataRewriteEventArgs)
+            Dim remembered = _sourceFileStamp
+            If remembered Is Nothing OrElse e Is Nothing OrElse e.After Is Nothing Then Return
+            If Not PathIdentity.AreSame(e.Path, _sourceFileStampPath) Then Return
+            If Not remembered.SameAs(e.Before) Then Return
+            _sourceFileStamp = e.After
+        End Sub
+
+        ''' <summary>Hat sich die geoeffnete Datei seit dem gemerkten Stand auf der Platte geaendert?
+        ''' False, wenn kein Stand gemerkt ist oder sich der jetzige nicht lesen laesst (dann
+        ''' entscheidet das Schreiben selbst).</summary>
+        Private Function SourceFileChangedOnDisk() As Boolean
+            Dim remembered = _sourceFileStamp
+            If remembered Is Nothing OrElse String.IsNullOrEmpty(_currentImagePath) Then Return False
+            If Not PathIdentity.AreSame(_sourceFileStampPath, _currentImagePath) Then
+                DiagnosticLogService.LogAlways("Editor.Save",
+                    $"sourceStampOtherFile stamp={IO.Path.GetFileName(_sourceFileStampPath)} current={IO.Path.GetFileName(_currentImagePath)}")
+                Return False
+            End If
+            Dim current = FileStamp.Read(_currentImagePath)
+            If current Is Nothing Then Return False
+            If remembered.SameAs(current) Then Return False
+            DiagnosticLogService.LogAlways("Editor.Save",
+                $"sourceChangedOnDisk file={IO.Path.GetFileName(_currentImagePath)} opened=[{remembered}] now=[{current}]")
+            Return True
+        End Function
+
+        ''' <summary>Vor dem Speichern UEBER die geoeffnete Datei: hat ein anderes Programm sie seit dem
+        ''' Oeffnen oder dem letzten eigenen Speichern geaendert, fragt der Editor, statt die fremde
+        ''' Fassung still zu ersetzen. Speichern unter steht vorn, weil es nichts kaputt macht.
+        ''' Ohne Aenderung, und ohne Rahmen fuer die Frage, geht es weiter wie bisher.
+        ''' <paramref name="recipeBeside"/>: Speichern geht ins Rezept neben der Datei (RAW, PSD, TIFF
+        ''' ...); die Datei selbst wird dann nicht ueberschrieben, Ueberschreiben legt das Rezept neben
+        ''' die geaenderte Fassung, und die Frage sagt das.</summary>
+        Private Async Function ConfirmOverwriteChangedSourceAsync(Optional recipeBeside As Boolean = False) As Task(Of SourceChangedChoice)
+            If _mainVm Is Nothing OrElse Not SourceFileChangedOnDisk() Then Return SourceChangedChoice.Overwrite
+            Dim choice = Await _mainVm.ShowSourceChangedOnDiskAsync(CurrentFileName, recipeBeside)
+            DiagnosticLogService.LogAlways("Editor.Save", $"sourceChangedOnDisk choice={choice}")
+            Return choice
+        End Function
+
         ''' <summary>Der Rezept- und Katalogschluessel zu einem Pfad: fuer die Datei, deren
         ''' zusaetzliche Variante geoeffnet ist, der Schluessel dieser Variante
         ''' (Services.VariantKey), fuer jede andere der Pfad selbst. Gilt schon waehrend des Ladens,
@@ -7762,6 +7841,9 @@ Namespace ViewModels
                 End If
                 If _sharpenMethod = method Then Return
                 CaptureUndoState(NameOf(SharpenMethodLabel))
+                ' Neu gewaehltes Zurueckrechnen rechnet mit der Rauschschwelle (aktuelle Fassung);
+                ' ein geladenes behaelt seine.
+                _sharpenDeconvolutionModel = ImageAdjustments.SharpenDeconvolutionModelAfter(_sharpenMethod, _sharpenDeconvolutionModel, method)
                 Me.RaiseAndSetIfChanged(_sharpenMethod, method)
                 Me.RaisePropertyChanged(NameOf(SharpenDetailApplies))
                 SchedulePreviewForCurrentTarget()
@@ -7840,7 +7922,9 @@ Namespace ViewModels
                 Return _colorNoiseReduction
             End Get
             Set(value As Double)
-                If SetUndoableDouble(_colorNoiseReduction, Math.Max(0, Math.Min(100, value)), NameOf(ColorNoiseReduction)) Then
+                Dim clamped = Math.Max(0, Math.Min(100, value))
+                NoteColorNoiseModelFor(clamped)
+                If SetUndoableDouble(_colorNoiseReduction, clamped, NameOf(ColorNoiseReduction)) Then
                     Me.RaisePropertyChanged(NameOf(ColorNoiseAmount))
                 End If
             End Set
@@ -7911,11 +7995,33 @@ Namespace ViewModels
                 Dim v = Math.Max(-100, Math.Min(100, value))
                 Dim removeShare = If(v < 0, -v, 0.0)
                 Dim hinzu = If(v > 0, v, 0.0)
+                NoteColorNoiseModelFor(removeShare)
                 Dim geaendert = SetUndoableDouble(_colorNoiseReduction, removeShare, NameOf(ColorNoiseReduction))
                 geaendert = SetUndoableDouble(_colorNoiseAdd, hinzu, NameOf(ColorNoiseAdd)) OrElse geaendert
                 If geaendert Then Me.RaisePropertyChanged(NameOf(ColorNoiseAmount))
             End Set
         End Property
+
+        ''' <summary>Die Fassung der Farbrauschminderung VOR dem Setzen von
+        ''' <paramref name="newAmount"/>, wie beim Dunst (Haze): aus null heraus bekommt neue
+        ''' Farbrauschminderung die aktuelle (ImageAdjustments.ColorNoiseModelAfter), schon vorhandene
+        ''' behaelt ihre. AUF NULL UND ZURUECK bleibt sie: der Einzelvergleich am Regler setzt den
+        ''' Standardwert und holt den Wert danach zurueck, und das ist dieselbe Minderung. Vor dem
+        ''' Setzen, weil SetUndoableDouble ein markiertes Objekt sofort rendert; den Stand fuer
+        ''' Rueckgaengig verfaelscht das nicht, die Fassung aendert sich nur aus null heraus, und dann
+        ''' ging sie ohnehin als 0 ins Rezept.</summary>
+        Private Sub NoteColorNoiseModelFor(newAmount As Double)
+            If newAmount > 0 Then
+                If _colorNoiseReduction = 0 AndAlso _colorNoiseModelBeforeZero >= 0 Then
+                    _colorNoiseModel = _colorNoiseModelBeforeZero
+                Else
+                    _colorNoiseModel = ImageAdjustments.ColorNoiseModelAfter(_colorNoiseReduction, _colorNoiseModel, newAmount)
+                End If
+                _colorNoiseModelBeforeZero = -1
+            ElseIf _colorNoiseReduction > 0 Then
+                _colorNoiseModelBeforeZero = _colorNoiseModel
+            End If
+        End Sub
 
         Public Property DustScratches As Double
             Get
@@ -19938,6 +20044,9 @@ Namespace ViewModels
             ' bedienbar werden - siehe RefreshModelAvailability. Ohne Abmelden: dieses ViewModel
             ' lebt so lange wie das Fenster.
             AddHandler AiModelService.InventoryChanged, Sub(s, e) RefreshModelAvailability()
+            ' Eigene Metadaten-Schreibvorgaenge in die geoeffnete Datei sind keine fremde Aenderung
+            ' (siehe _sourceFileStamp). Ebenfalls ohne Abmelden, aus demselben Grund.
+            AddHandler OwnFileWrites.MetadataRewritten, AddressOf OnOwnMetadataRewritten
             LoadFixedShapeItems()
             ' Die viertausend Symbole NICHT hier: der Editor entsteht beim Programmstart, auch wenn
             ' die Anwendung in der Galerie beginnt (siehe EnsureShapeIconsLoaded).
@@ -21137,7 +21246,14 @@ Namespace ViewModels
                 RenameVariantCommand.Execute(Nothing)
                 Return
             End If
-            _mainVm?.RequestRenamePath(_currentImagePath, Sub(neuerPfad) CurrentImagePath = neuerPfad)
+            Dim renamedFrom = _currentImagePath
+            _mainVm?.RequestRenamePath(_currentImagePath,
+                                       Sub(newPath)
+                                           ' Umbenennen aendert weder Inhalt noch Zeit: der gemerkte
+                                           ' Stand gilt unter dem neuen Namen weiter.
+                                           If PathIdentity.AreSame(_sourceFileStampPath, renamedFrom) Then _sourceFileStampPath = newPath
+                                           CurrentImagePath = newPath
+                                       End Sub)
         End Sub
 
         Private Sub OpenInFileManager()
@@ -21813,6 +21929,7 @@ Namespace ViewModels
             Dim newWorkingOverridePath = ""
             Dim newWorkingOverrideHasAlpha = False
             Dim newWorkingOverrideExposure = 0.0F
+            RememberSourceFileStamp(path)
             RememberSidecarStamp(path)
             If FpxService.IsFpx(path) Then
                 Dim loaded = FpxService.Load(path)
@@ -22341,6 +22458,7 @@ Namespace ViewModels
             Dim newWorkingOverridePath = ""
             Dim newWorkingOverrideHasAlpha = False
             Dim newWorkingOverrideExposure = 0.0F
+            RememberSourceFileStamp(imagePath)
             RememberSidecarStamp(imagePath)
             If FpxService.IsFpx(imagePath) Then
                 Dim fpxSource = imagePath
@@ -25543,11 +25661,39 @@ Namespace ViewModels
                 ' Ein laufender Retuschestrich gehoert vor die Frage, ob alles ins Rezept passt.
                 If _retouchStrokeActive Then CommitRetouchStroke()
                 If Not CanSaveSidecar AndAlso OffersProjectBeside Then Return Await SaveWhenRecipeDoesNotFitAsync()
-                Return TrySaveSidecar()
+                ' Die Bilddatei selbst kann inzwischen ausgetauscht sein (eine andere RAW unter
+                ' demselben Namen, ein anderes Programm hat das TIFF neu geschrieben). Dann gehoerte
+                ' das Rezept zu einem anderen Bild: dieselbe Frage wie beim Speichern in die Datei.
+                ' Ueberschreiben legt das Rezept trotzdem daneben, Speichern unter rendert wie immer
+                ' eine neue Datei aus dem Bild, das der Editor zeigt.
+                Dim recipeChoice = Await ConfirmOverwriteChangedSourceAsync(recipeBeside:=True)
+                Select Case recipeChoice
+                    Case SourceChangedChoice.Cancelled
+                        Return False
+                    Case SourceChangedChoice.SaveAs
+                        Return Await SaveImageAsync(True)
+                End Select
+                If Not TrySaveSidecar() Then Return False
+                ' Ausdruecklich angenommen: die Datei, wie sie jetzt liegt, ist der neue Stand, und
+                ' das naechste Speichern fragt nicht noch einmal.
+                RememberSourceFileStamp(_currentImagePath)
+                Return True
             End If
             ' "Speichern" bei einem Nextcloud-Bild mit der Einstellung "Originale ersetzen": die
             ' Bearbeitung geht an die Stelle des Originals auf dem Server.
             If Not saveAs AndAlso SavesBackToNextcloud Then Return Await ReplaceNextcloudOriginalAsync()
+            ' Ab hier schreibt "Speichern" UEBER die geoeffnete Datei (JPEG, PNG, WebP an Ort und
+            ' Stelle, ein offenes .fpx in sich selbst). Hat ein anderes Programm sie seit dem Oeffnen
+            ' geaendert, wird gefragt, statt dessen Fassung still zu ersetzen. Die Begleitdatei und
+            ' die Serverwege haben oben ihren eigenen Schutz (TryWriteChecked, If-Match).
+            If Not saveAs Then
+                Select Case Await ConfirmOverwriteChangedSourceAsync()
+                    Case SourceChangedChoice.Cancelled
+                        Return False
+                    Case SourceChangedChoice.SaveAs
+                        Return Await SaveImageAsync(True)
+                End Select
+            End If
             Dim targetPath = _currentImagePath
             Dim targetQuality = SaveQuality
             Dim saveToImmich As Boolean = False
@@ -26010,6 +26156,10 @@ Namespace ViewModels
                             IO.Path.GetFileName(targetPath))
                     End If
                     MarkDocumentSaved()
+                    ' Die geoeffnete Datei traegt jetzt den eigenen Stand: das naechste Speichern
+                    ' fragt nicht nach einer fremden Aenderung. Bei JPEG, PNG und WebP oeffnet der
+                    ' Editor die Datei unten ohnehin neu, ein .fpx bleibt offen und braucht es hier.
+                    If String.Equals(targetPath, _currentImagePath, PathIdentity.Comparison) Then RememberSourceFileStamp(targetPath)
                     ' Im Browser kommt die neue Datei als Angebot zum Herunterladen in die Seite.
                     If saveAs AndAlso BrowserBridge.IsActive Then BrowserBridge.OfferDownload({targetPath})
                     ' Die Bildpunkte DIESER Datei tragen jetzt die Bearbeitung, die vorher als Rezept
@@ -26807,10 +26957,12 @@ Namespace ViewModels
                 .SharpenMasking = CSng(_sharpenMasking),
                 .SharpenMethod = _sharpenMethod,
                 .SharpenNoiseThreshold = _sharpenNoiseThreshold,
+                .SharpenDeconvolutionModel = If(_sharpenMethod = SharpenMethod.Deconvolution, _sharpenDeconvolutionModel, 0),
                 .NoiseReduction = CSng(_noiseReduction),
                 .NoiseReductionDetail = CSng(_noiseReductionDetail),
                 .Blur = CSng(_blur),
                 .ColorNoiseReduction = CSng(_colorNoiseReduction),
+                .ColorNoiseModel = If(_colorNoiseReduction > 0, _colorNoiseModel, 0),
                 .FarbrauschGrob = CSng(_farbrauschGrob),
                 .ColorNoiseCoarseScale = CSng(_farbrauschGrobSkala),
                 .ColorNoiseAdd = CSng(_colorNoiseAdd),
@@ -28444,10 +28596,13 @@ Namespace ViewModels
             _sharpenMasking = adj.SharpenMasking
             _sharpenMethod = adj.SharpenMethod
             _sharpenNoiseThreshold = adj.SharpenNoiseThreshold
+            _sharpenDeconvolutionModel = adj.SharpenDeconvolutionModel
             _noiseReduction = adj.NoiseReduction
             _noiseReductionDetail = adj.NoiseReductionDetail
             _blur = adj.Blur
             _colorNoiseReduction = adj.ColorNoiseReduction
+            _colorNoiseModel = adj.ColorNoiseModel
+            _colorNoiseModelBeforeZero = -1
             ' Die gebackenen Vorgaenge kommen mit dem Rezept herein - samt der Frage, ob sie in den
             ' Pixeln stecken. Beides gehoert zusammen: die Liste allein sagt nur WAS, nicht OB.
             _bakedOperations = If(adj.BakedOperations Is Nothing,
@@ -28987,6 +29142,8 @@ Namespace ViewModels
                 ' Beide Farbrausch-Startwerte kommen aus den Einstellungen; ohne diese Zeile fiele
                 ' "Farbrauschen" beim Zuruecksetzen auf null statt auf seinen Startwert.
                 _colorNoiseReduction = startwerte.ColorNoiseReduction
+                _colorNoiseModel = startwerte.ColorNoiseModel
+                _colorNoiseModelBeforeZero = -1
                 ' Ebenso Schaerfe und Rauschen, sobald dort ein Startwert eingestellt ist.
                 _sharpness = startwerte.Sharpness
                 _sharpenDetail = startwerte.SharpenDetail
@@ -29089,10 +29246,13 @@ Namespace ViewModels
             _sharpenMasking = 0
             _sharpenMethod = SharpenMethod.UnsharpMask
             _sharpenNoiseThreshold = 0
+            _sharpenDeconvolutionModel = 0
             _noiseReduction = 0
             _noiseReductionDetail = 0
             _blur = 0
             _colorNoiseReduction = 0
+            _colorNoiseModel = 0
+            _colorNoiseModelBeforeZero = -1
             _farbrauschGrob = 0
             _farbrauschGrobSkala = 50
             _colorNoiseAdd = 0
@@ -34942,8 +35102,12 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.HazeModel) Then Continue For
                 ' Ebenso die Fassung der Koernung.
                 If p.Name = NameOf(ImageAdjustments.GrainModel) Then Continue For
+                ' Und die der Farbrauschminderung.
+                If p.Name = NameOf(ImageAdjustments.ColorNoiseModel) Then Continue For
                 ' Und die Tonfassung, unten nach Belichtung und Lichtern.
                 If p.Name = NameOf(ImageAdjustments.ToneRuleVersion) Then Continue For
+                ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
+                If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 Dim a = p.GetValue(before)
                 Dim b = p.GetValue(after)
                 If Equals(a, b) Then Continue For
@@ -34966,6 +35130,13 @@ Namespace ViewModels
             result.HazeModel = If(result.Haze <= 0, 0, If(after.Haze > 0 AndAlso k > 0.005, after.HazeModel, before.HazeModel))
             ' Dasselbe fuer das Korn: es rechnet in der Fassung des Presets, solange das Korn bringt.
             result.GrainModel = If(result.Grain <= 0, 0, If(after.Grain > 0 AndAlso k > 0.005, after.GrainModel, before.GrainModel))
+            ' Und fuer die Farbrauschminderung.
+            result.ColorNoiseModel = If(result.ColorNoiseReduction <= 0, 0,
+                                        If(after.ColorNoiseReduction > 0 AndAlso k > 0.005, after.ColorNoiseModel, before.ColorNoiseModel))
+            ' Das Verfahren der Schaerfe springt wie jeder Auswahlwert; seine Fassung kommt von
+            ' derselben Seite.
+            result.SharpenDeconvolutionModel = If(result.SharpenMethod <> SharpenMethod.Deconvolution, 0,
+                                                  If(k > 0.005, after.SharpenDeconvolutionModel, before.SharpenDeconvolutionModel))
             ' Die Tonfassung: wo sie im Ergebnis wirkt, die des Presets, wenn sie dort wirkt, sonst die
             ' des Stands davor, wenn sie dort wirkt, sonst die aktuelle.
             If Not result.ToneRuleMatters() Then
@@ -35211,6 +35382,9 @@ Namespace ViewModels
             NoiseReductionDetail = look.NoiseReductionDetail
             Blur = look.Blur
             ColorNoiseReduction = look.ColorNoiseReduction
+            ' Mit der Farbrauschminderung ihre Fassung, wie beim Dunst oben.
+            If look.ColorNoiseReduction > 0 Then _colorNoiseModel = look.ColorNoiseModel
+            _colorNoiseModelBeforeZero = -1
             ' Presets kennen nur die Entfernung (crs:ColorNoiseReduction); die Plus-Seite steht
             ' trotzdem hier, damit ein Look sie genauso zuruecksetzt wie jedes andere Feld - sonst
             ' bliebe ein eingefaerbtes Rauschen unter einem frisch geladenen Look stehen.

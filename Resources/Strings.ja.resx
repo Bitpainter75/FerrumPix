@@ -13981,4 +13981,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>色収差を自動で測定</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>ファイルがその間に変更されました</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} は開いた後にエディターの外で変更または削除されました。上書きするとそのバージョンが編集内容で置き換えられます。名前を付けて保存は新しいファイルを書き込み、元のファイルはそのまま残ります。</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} は開いた後にエディターの外で変更または削除されました。上書きすると、編集内容は現在のファイルの横にレシピとして保存されます。名前を付けて保存は編集内容で新しいファイルを書き込みます。</value>
+  </data>
 </root>

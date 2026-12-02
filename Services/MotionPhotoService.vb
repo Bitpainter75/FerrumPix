@@ -105,9 +105,15 @@ Namespace Services
         Private Const CameraNamespace As String = "http://ns.google.com/photos/1.0/camera/"
         Private Const ContainerNamespace As String = "http://ns.google.com/photos/1.0/container/"
         Private Const ItemNamespace As String = "http://ns.google.com/photos/1.0/container/item/"
+        ''' <summary>Der Namensraum der Felder einer Gain Map, siehe
+        ''' <see cref="StripGainMapFields"/>.</summary>
+        Private Const GainMapNamespace As String = "http://ns.adobe.com/hdr-gain-map/1.0/"
 
         ''' <summary>Der Eintrag des Verzeichnisses, der den Film beschreibt.</summary>
         Private Const MotionSemantic As String = "MotionPhoto"
+
+        ''' <summary>Der Eintrag des Verzeichnisses, der eine Gain Map beschreibt.</summary>
+        Private Const GainMapSemantic As String = "GainMap"
 
         ''' <summary>Vor dem Film steht ein ganzes JPEG samt dem XMP, das ihn ankuendigt. Ein
         ''' Versatz darunter zeigt in den Kopf der Datei und nicht auf einen Film.</summary>
@@ -607,11 +613,11 @@ Namespace Services
         ''' dabei nie mit, also darf das XMP ihn nicht ankuendigen. Entfernt statt auf 0 gesetzt,
         ''' aus demselben Grund wie bei den Farbfeldern: ein fehlendes Feld heisst "keine Angabe".
         '''
-        ''' Aus dem Verzeichnis geht NUR der Eintrag "MotionPhoto". Die uebrigen (das Bild selbst,
-        ''' eine Gain Map) bleiben stehen: ein Verzeichnis ohne den Film ist gueltig, und was die
-        ''' uebrigen Eintraege beschreiben, haengt nicht am Film. Bliebe dabei gar kein Eintrag
-        ''' uebrig, faellt das leere Verzeichnis ganz weg, denn ohne den ersten Eintrag fuer das
-        ''' Bild ist es keines mehr.
+        ''' Aus dem Verzeichnis geht hier NUR der Eintrag "MotionPhoto". Die uebrigen bleiben
+        ''' stehen: ein Verzeichnis ohne den Film ist gueltig. Den Eintrag einer Gain Map nimmt
+        ''' <see cref="StripGainMapFields"/>, das auf denselben Wegen gleich danach laeuft. Bliebe
+        ''' gar kein Eintrag uebrig, faellt das leere Verzeichnis ganz weg, denn ohne den ersten
+        ''' Eintrag fuer das Bild ist es keines mehr.
         '''
         ''' Gesucht wird ueber die Kuerzel, die das Paket selbst fuer die Namensraeume erklaert; ein
         ''' gleichnamiges Feld eines fremden Namensraums bleibt unberuehrt. GRENZE wie bei den
@@ -635,29 +641,86 @@ Namespace Services
                     Next
                 Next
 
-                For Each prefix In DeclaredPrefixes(xmpText, ItemNamespace)
-                    Dim semantic = Regex.Escape(prefix & ":Semantic")
-                    ' Ein Listenelement, in dem Semantic "MotionPhoto" steht, als Attribut oder als
-                    ' Element. Der Ausdruck laeuft nie ueber das Ende eines Listenelements hinaus.
-                    Dim inside = "(?:(?!</rdf:li>).)*?"
-                    cleaned = Regex.Replace(cleaned,
-                        "\s*<rdf:li\b" & inside & semantic & "\s*(?:=\s*""" & MotionSemantic & """|=\s*'" & MotionSemantic &
-                        "'|>\s*" & MotionSemantic & "\s*</)" & inside & "</rdf:li>", "",
-                        RegexOptions.Singleline, RegexTimeout)
-                Next
-
-                For Each prefix In DeclaredPrefixes(xmpText, ContainerNamespace)
-                    Dim directory = Regex.Escape(prefix & ":Directory")
-                    cleaned = Regex.Replace(cleaned,
-                        "\s*<" & directory & "(\s[^>]*)?>\s*(?:<rdf:(Seq|Bag)(\s[^>]*)?>\s*</rdf:\2>|<rdf:(?:Seq|Bag)(\s[^>]*)?/>)\s*</" &
-                        directory & ">", "", RegexOptions.Singleline, RegexTimeout)
-                Next
-                Return cleaned
+                Return WithoutDirectoryItem(cleaned, xmpText, MotionSemantic)
             Catch ex As Exception
                 ' Ein unerwarteter Aufbau darf das Speichern nicht kosten.
                 DiagnosticLogService.LogException("MotionPhoto.StripMotionFields", ex)
                 Return xmpText
             End Try
+        End Function
+
+        ''' <summary>Das XMP ohne die Angaben zu einer Gain Map. Unveraendert zurueck, wenn nichts
+        ''' zu entfernen war.
+        '''
+        ''' Eine Gain Map steht als eigenes JPEG HINTER dem Hauptbild; das XMP des Hauptbilds
+        ''' kuendigt sie an, mit den Feldern des Namensraums hdr-gain-map (meist unter dem Kuerzel
+        ''' hdrgm, etwa die Fassung) und mit einem Eintrag "GainMap" samt Laenge im Verzeichnis.
+        ''' Beim Neukodieren reist sie so wenig mit wie ein Film, und eine Gain Map gehoerte ohnehin
+        ''' zu den Bildpunkten der Quelle, nicht zu den bearbeiteten. Blieben die Angaben stehen,
+        ''' suchte ein Betrachter, der Gain Maps kennt, ein Bild, das es nicht gibt. Fuer dieselben
+        ''' Wege wie <see cref="StripMotionFields"/> und nach derselben Regel: entfernt statt
+        ''' umgeschrieben, aus dem Verzeichnis nur der eine Eintrag, ein dadurch leeres Verzeichnis
+        ''' faellt ganz weg. Die Erklaerung des Namensraums geht mit, sobald kein Feld ihn mehr
+        ''' braucht.</summary>
+        Public Shared Function StripGainMapFields(xmpText As String) As String
+            If String.IsNullOrEmpty(xmpText) Then Return xmpText
+            If xmpText.IndexOf(GainMapNamespace, StringComparison.Ordinal) < 0 AndAlso
+               xmpText.IndexOf(GainMapSemantic, StringComparison.Ordinal) < 0 Then Return xmpText
+            Try
+                Dim cleaned = xmpText
+                For Each prefix In DeclaredPrefixes(xmpText, GainMapNamespace)
+                    ' Jedes Feld des Namensraums, gleich welchen Namens: als Attribut in beiden
+                    ' Anfuehrungsarten, als leeres Element und als Element mit Inhalt (im Bild der
+                    ' Gain Map selbst stehen dort Listen je Farbkanal).
+                    Dim field = Regex.Escape(prefix) & ":[A-Za-z_][\w.\-]*"
+                    cleaned = Regex.Replace(cleaned, "\s+" & field & "\s*=\s*""[^""]*""", "", RegexOptions.None, RegexTimeout)
+                    cleaned = Regex.Replace(cleaned, "\s+" & field & "\s*=\s*'[^']*'", "", RegexOptions.None, RegexTimeout)
+                    cleaned = Regex.Replace(cleaned, "\s*<" & field & "(\s[^>]*)?/>", "", RegexOptions.None, RegexTimeout)
+                    cleaned = Regex.Replace(cleaned, "\s*<(" & field & ")(\s[^>]*)?>.*?</\1>", "",
+                                            RegexOptions.Singleline, RegexTimeout)
+                    ' Die Erklaerung selbst, sobald nichts mehr das Kuerzel nutzt. Bleibt eines
+                    ' stehen (ein Aufbau, den die Ausdruecke oben nicht kennen), bleibt sie auch:
+                    ' ein Feld ohne erklaerten Namensraum waere kein gueltiges XMP mehr.
+                    Dim declaration = "\s+xmlns:" & Regex.Escape(prefix) & "\s*=\s*[""']" & Regex.Escape(GainMapNamespace) & "[""']"
+                    Dim withoutDeclaration = Regex.Replace(cleaned, declaration, "", RegexOptions.None, RegexTimeout)
+                    If Not Regex.IsMatch(withoutDeclaration, "[<\s]" & Regex.Escape(prefix) & ":", RegexOptions.None, RegexTimeout) Then
+                        cleaned = withoutDeclaration
+                    End If
+                Next
+
+                Return WithoutDirectoryItem(cleaned, xmpText, GainMapSemantic)
+            Catch ex As Exception
+                ' Ein unerwarteter Aufbau darf das Speichern nicht kosten.
+                DiagnosticLogService.LogException("MotionPhoto.StripGainMapFields", ex)
+                Return xmpText
+            End Try
+        End Function
+
+        ''' <summary>Das XMP ohne die Eintraege des Verzeichnisses, deren Semantic
+        ''' <paramref name="semantic"/> ist. Bleibt dabei kein Eintrag uebrig, faellt das leere
+        ''' Verzeichnis ganz weg, denn ohne den ersten Eintrag fuer das Bild ist es keines mehr.
+        ''' Die Kuerzel kommen aus <paramref name="originalText"/>, dem Paket vor jedem
+        ''' Entfernen.</summary>
+        Private Shared Function WithoutDirectoryItem(xmpText As String, originalText As String, semantic As String) As String
+            Dim cleaned = xmpText
+            For Each prefix In DeclaredPrefixes(originalText, ItemNamespace)
+                Dim semanticField = Regex.Escape(prefix & ":Semantic")
+                ' Ein Listenelement, in dem Semantic den gesuchten Wert traegt, als Attribut oder
+                ' als Element. Der Ausdruck laeuft nie ueber das Ende eines Listenelements hinaus.
+                Dim inside = "(?:(?!</rdf:li>).)*?"
+                cleaned = Regex.Replace(cleaned,
+                    "\s*<rdf:li\b" & inside & semanticField & "\s*(?:=\s*""" & semantic & """|=\s*'" & semantic &
+                    "'|>\s*" & semantic & "\s*</)" & inside & "</rdf:li>", "",
+                    RegexOptions.Singleline, RegexTimeout)
+            Next
+
+            For Each prefix In DeclaredPrefixes(originalText, ContainerNamespace)
+                Dim directory = Regex.Escape(prefix & ":Directory")
+                cleaned = Regex.Replace(cleaned,
+                    "\s*<" & directory & "(\s[^>]*)?>\s*(?:<rdf:(Seq|Bag)(\s[^>]*)?>\s*</rdf:\2>|<rdf:(?:Seq|Bag)(\s[^>]*)?/>)\s*</" &
+                    directory & ">", "", RegexOptions.Singleline, RegexTimeout)
+            Next
+            Return cleaned
         End Function
 
         ''' <summary>Die Kuerzel, unter denen ein Paket einen Namensraum erklaert (meist eines).</summary>

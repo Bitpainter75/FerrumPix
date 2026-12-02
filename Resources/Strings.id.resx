@@ -13985,4 +13985,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Pinggiran warna diukur otomatis</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Berkas telah diubah sementara itu</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} telah diubah atau dihapus di luar editor sejak dibuka. Timpa mengganti versi tersebut dengan suntingan Anda. Simpan sebagai menulis berkas baru dan membiarkannya apa adanya.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} telah diubah atau dihapus di luar editor sejak dibuka. Timpa tetap menaruh suntingan Anda sebagai resep di samping berkas seperti adanya sekarang. Simpan sebagai menulis berkas baru dengan suntingan Anda.</value>
+  </data>
 </root>

@@ -138,8 +138,9 @@ Namespace Services
             list.Add(E("detail", "rauschen", "Details", "NoiseReductionDetail"))
             list.Add(E("method", "rauschen", "Methode", "NoiseReductionMethod"))
             ' Farbflecken und Fleckengroesse haben keinen Regler mehr, ein altes Rezept traegt sie
-            ' aber; sie gehoeren zur Farbe der Rauschreduzierung.
-            list.Add(E("color", "rauschen", "Farbe", "ColorNoiseReduction", "FarbrauschGrob", "ColorNoiseCoarseScale"))
+            ' aber; sie gehoeren zur Farbe der Rauschreduzierung. Ebenso deren Fassung
+            ' (ImageAdjustments.ColorNoiseModel): eingefuegt rechnet sie wie in der Quelle.
+            list.Add(E("color", "rauschen", "Farbe", "ColorNoiseReduction", "FarbrauschGrob", "ColorNoiseCoarseScale", "ColorNoiseModel"))
 
             ' Die Rauschschwelle hat keinen Regler und wandert mit der Staerke, wie die Fassung des
             ' Dunstes mit dem Dunst (ImageAdjustments.SharpenNoiseThreshold).
@@ -147,7 +148,9 @@ Namespace Services
             list.Add(E("radius", "sharpen", "Radius", "SharpenRadius"))
             list.Add(E("detail", "sharpen", "Details", "SharpenDetail"))
             list.Add(E("masking", "sharpen", "Maskieren", "SharpenMasking"))
-            list.Add(E("method", "sharpen", "Methode", "SharpenMethod"))
+            ' Die Fassung des Zurueckrechnens geht mit dem Verfahren: eingefuegt schaerft es wie in
+            ' der Quelle (ImageAdjustments.SharpenDeconvolutionModel).
+            list.Add(E("method", "sharpen", "Methode", "SharpenMethod", "SharpenDeconvolutionModel"))
 
             list.Add(E("amount", "vignette", "Stärke", "Vignette"))
             list.Add(E("transition", "vignette", "Übergang", "VignetteTransition"))
@@ -343,10 +346,14 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.HazeModel) Then Continue For
                     ' Ebenso die Fassung der Koernung.
                     If field = NameOf(ImageAdjustments.GrainModel) Then Continue For
+                    ' Ebenso die Fassung der Farbrauschminderung.
+                    If field = NameOf(ImageAdjustments.ColorNoiseModel) Then Continue For
                     ' Und die Tonfassung beim Eintrag Lichter.
                     If field = NameOf(ImageAdjustments.ToneRuleVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
+                    ' Und die Fassung des Zurueckrechnens beim Eintrag Methode der Schaerfe.
+                    If field = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                     If Not Object.Equals(p.GetValue(recipe), p.GetValue(neutral)) Then
                         result.Add(entry)
                         Exit For

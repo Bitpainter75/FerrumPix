@@ -309,7 +309,9 @@ Namespace Services
                 End If
             Next
 
-            Return WriteFileAtomic(path,
+            ' Die Bildpunkte kommen unveraendert aus der Datei: ein eigenes Neuschreiben, das der
+            ' Editor nicht fuer eine fremde Aenderung halten soll (OwnFileWrites).
+            Return OwnFileWrites.RewriteMetadata(path,
                 Sub(destination)
                     Using source As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
                                                    64 * 1024, FileOptions.SequentialScan)
@@ -712,7 +714,7 @@ Namespace Services
 
             Dim insertBefore = If(xmpIndex >= 0, xmpIndex, chunks.FindIndex(Function(c) c.Type = "IDAT"))
             If insertBefore < 0 Then Throw New InvalidDataException("PNG ohne IDAT: " & path)
-            Return WriteFileAtomic(path,
+            Return OwnFileWrites.RewriteMetadata(path,
                 Sub(destination)
                     destination.Write(bytes, 0, 8)
                     For i = 0 To chunks.Count - 1
@@ -807,7 +809,7 @@ Namespace Services
             End If
 
             Dim result = BuildWebpFile(chunks)
-            Return WriteFileAtomic(path, Sub(destination) destination.Write(result, 0, result.Length))
+            Return OwnFileWrites.RewriteMetadata(path, Sub(destination) destination.Write(result, 0, result.Length))
         End Function
 
         ' ---------------------------------------------------------------- Speichern

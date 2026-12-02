@@ -13940,4 +13940,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Franjas de cor medidas automaticamente</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>O arquivo foi alterado nesse meio tempo</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} foi alterado ou excluído fora do editor desde que foi aberto. Substituir troca essa versão pela sua edição. Salvar como grava um novo arquivo e o deixa como está.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} foi alterado ou excluído fora do editor desde que foi aberto. Substituir grava mesmo assim sua edição como receita ao lado do arquivo como ele está agora. Salvar como grava um novo arquivo com sua edição.</value>
+  </data>
 </root>

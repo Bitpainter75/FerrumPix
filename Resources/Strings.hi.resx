@@ -13985,4 +13985,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>रंगीन किनारे अपने आप मापे गए</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>इस बीच फ़ाइल बदल दी गई</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} खोलने के बाद संपादक के बाहर बदली या हटाई गई है। ऊपर लिखें उस संस्करण को आपके संपादन से बदल देता है। इस रूप में सहेजें एक नई फ़ाइल लिखता है और उसे जैसा है वैसा छोड़ देता है।</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} खोलने के बाद संपादक के बाहर बदली या हटाई गई है। ऊपर लिखें फिर भी आपके संपादन को रेसिपी के रूप में फ़ाइल के मौजूदा रूप के पास रख देता है। इस रूप में सहेजें आपके संपादन के साथ एक नई फ़ाइल लिखता है।</value>
+  </data>
 </root>

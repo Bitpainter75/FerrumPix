@@ -13985,4 +13985,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Renk saçakları otomatik ölçüldü</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Dosya bu arada değiştirildi</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} açıldıktan sonra düzenleyicinin dışında değiştirildi veya silindi. Üzerine yaz bu sürümü düzenlemenizle değiştirir. Farklı kaydet yeni bir dosya yazar ve onu olduğu gibi bırakır.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} açıldıktan sonra düzenleyicinin dışında değiştirildi veya silindi. Üzerine yaz düzenlemenizi yine de dosyanın şimdiki hâlinin yanına tarif olarak kaydeder. Farklı kaydet düzenlemenizle yeni bir dosya yazar.</value>
+  </data>
 </root>

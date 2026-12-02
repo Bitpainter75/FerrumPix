@@ -13981,4 +13981,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Kleurranden automatisch gemeten</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Bestand is intussen gewijzigd</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} is sinds het openen buiten de editor gewijzigd of verwijderd. Overschrijven vervangt die versie door je bewerking. Opslaan als schrijft een nieuw bestand en laat het ongewijzigd.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} is sinds het openen buiten de editor gewijzigd of verwijderd. Overschrijven legt je bewerking toch als recept naast het bestand zoals het nu is. Opslaan als schrijft een nieuw bestand met je bewerking.</value>
+  </data>
 </root>

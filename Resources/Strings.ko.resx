@@ -13985,4 +13985,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>색수차 자동 측정</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>그사이 파일이 변경되었습니다</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0}이(가) 연 후 편집기 밖에서 변경되거나 삭제되었습니다. 덮어쓰기는 그 버전을 편집 내용으로 바꿉니다. 다른 이름으로 저장은 새 파일을 쓰고 원래 파일은 그대로 둡니다.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0}이(가) 연 후 편집기 밖에서 변경되거나 삭제되었습니다. 덮어쓰기는 편집 내용을 현재 상태의 파일 옆에 레시피로 저장합니다. 다른 이름으로 저장은 편집 내용으로 새 파일을 씁니다.</value>
+  </data>
 </root>

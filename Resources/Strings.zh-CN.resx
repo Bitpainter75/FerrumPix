@@ -13939,4 +13939,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>已自动测量色边</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>文件已被更改</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} 在打开后已在编辑器之外被更改或删除。覆盖会用你的编辑替换该版本。另存为会写入新文件并保持原文件不变。</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} 在打开后已在编辑器之外被更改或删除。覆盖仍会把你的编辑作为配方保存在当前文件旁边。另存为会用你的编辑写入新文件。</value>
+  </data>
 </root>

@@ -410,7 +410,7 @@ Namespace Services
                 "NegativeEnabled,NegativeMonochrome,NegativeBaseColor,NegativeDensityColor,NegativeGamma,NegativeModel,NegativeGrayBalance," &
                 "FilterPreset,FilterStrength,LutPath,LutStrength")
             add(DisplayFieldStage,
-                "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpnessAtOutputScale," &
+                "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenDeconvolutionModel,SharpnessAtOutputScale," &
                 "NoiseReduction,NoiseReductionMethod,NoiseReductionDetail,Blur,Glow,AddNoise," &
                 "Vignette,VignetteTransition,VignetteRoundness,VignetteFeather,VignetteCenterX,VignetteCenterY,VignetteStyle," &
                 "TiltShiftAmount,TiltShiftCenterX,TiltShiftCenterY,TiltShiftAngle,TiltShiftFocus,TiltShiftTransition," &
@@ -429,7 +429,7 @@ Namespace Services
                 "LensTcaAuto")
             add(DisplayFieldBase,
                 "GeometryOperations,ExposureInSource,SourceFollowsRawExposure,RampBlackShareInSource," &
-                "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ColorNoiseReduction," &
+                "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ColorNoiseReduction,ColorNoiseModel," &
                 "DefringePurple,RotationDegrees,PerspectiveHorizontal,PerspectiveVertical," &
                 "PerspectiveAspect,PerspectiveScale,PerspectiveCorner0X,PerspectiveCorner0Y,PerspectiveCorner1X," &
                 "PerspectiveCorner1Y,PerspectiveCorner2X,PerspectiveCorner2Y,PerspectiveCorner3X,PerspectiveCorner3Y," &
@@ -529,7 +529,7 @@ Namespace Services
                     If noiseLimit Is Nothing Then
                         If failed Is Nothing Then failed = "Schaerfe: Rauschschwelle der Szene noch nicht gemessen"
                     Else
-                        limit = noiseLimit.Value * (adj.SharpenNoiseThreshold / 100.0F)
+                        limit = noiseLimit.Value * SharpenNoiseThresholdFactor(adj)
                     End If
                 End If
                 addStage("Schaerfe", SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,

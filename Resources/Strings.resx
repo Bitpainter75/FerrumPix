@@ -13960,4 +13960,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Color fringes measured automatically</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>File was changed in the meantime</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} was changed or deleted outside the editor since it was opened. Overwrite replaces that version with your edit. Save as writes a new file and leaves it as it is.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} was changed or deleted outside the editor since it was opened. Overwrite still places your edit as a recipe next to the file as it is now. Save as writes a new file with your edit.</value>
+  </data>
 </root>

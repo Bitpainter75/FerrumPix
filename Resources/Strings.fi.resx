@@ -13981,4 +13981,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Värireunat mitattu automaattisesti</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Tiedostoa on muutettu välillä</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>Tiedostoa {0} on muutettu tai se on poistettu editorin ulkopuolella avaamisen jälkeen. Korvaa vaihtaa tämän version muokkaukseesi. Tallenna nimellä kirjoittaa uuden tiedoston ja jättää sen ennalleen.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>Tiedostoa {0} on muutettu tai se on poistettu editorin ulkopuolella avaamisen jälkeen. Korvaa tallentaa muokkauksesi silti reseptinä tiedoston nykyisen version viereen. Tallenna nimellä kirjoittaa uuden tiedoston muokkauksellasi.</value>
+  </data>
 </root>

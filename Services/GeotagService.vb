@@ -549,7 +549,9 @@ Namespace Services
             If replaceAt < 2 Then Return False
             Dim skipLength = If(existing IsNot Nothing, CLng(existing.Length), 0L)
 
-            Return ImageProcessor.WriteFileAtomic(sourcePath,
+            ' Nur der EXIF-Block ist neu, der Bildstrom kommt unveraendert aus der Datei
+            ' (OwnFileWrites: kein fremdes Aendern fuer den Editor).
+            Return OwnFileWrites.RewriteMetadata(sourcePath,
                 Sub(destination)
                     Using source As New FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read,
                                                    64 * 1024, FileOptions.SequentialScan)

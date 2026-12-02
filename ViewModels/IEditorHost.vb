@@ -66,6 +66,12 @@ Namespace ViewModels
         ''' dem Bild, als neue Datei ueber "Speichern unter", oder abbrechen. Steht an Stelle eines
         ''' grauen Knopfs, der nicht sagt, warum.</summary>
         Function ShowRecipeDoesNotFitAsync(fileName As String) As Task(Of RecipeDoesNotFitChoice)
+        ''' <summary>Die Frage, wenn "Speichern" ueber die geoeffnete Datei ginge, die ein anderes
+        ''' Programm seit dem Oeffnen geaendert hat: ueberschreiben, als neue Datei ueber "Speichern
+        ''' unter", oder abbrechen. <paramref name="recipeBeside"/>: Speichern ginge ins Rezept neben
+        ''' der Datei, Ueberschreiben legt es neben die geaenderte Fassung.</summary>
+        Function ShowSourceChangedOnDiskAsync(fileName As String,
+                                              Optional recipeBeside As Boolean = False) As Task(Of SourceChangedChoice)
         ''' <summary>Die Frage nach einer gleichnamigen Datei. Gehoert hierher und nicht in den
         ''' Editor: den Dialog kennt der Anwendungsrahmen, der Editor kennt nur die Antwort.
         '''

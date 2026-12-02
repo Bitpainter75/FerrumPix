@@ -1973,8 +1973,10 @@ Namespace Services
                                 PatchExifColorSpaceToSrgb(segment, 10)
                             End If
                             segment = WithoutXmpColorFields(segment)
-                            ' Das Farbprofil der Quelle bleibt draussen, siehe IsJpegIccSegment.
-                            If Not IsJpegIccSegment(segment) Then result.Add(segment)
+                            ' Das Farbprofil der Quelle bleibt draussen, siehe IsJpegIccSegment,
+                            ' ebenso das Verzeichnis angehaengter Bilder, siehe
+                            ' IsJpegAttachedImageSegment.
+                            If Not IsJpegIccSegment(segment) AndAlso Not IsJpegAttachedImageSegment(segment) Then result.Add(segment)
                         Else
                             If length > 2 Then stream.Seek(length - 2, SeekOrigin.Current)
                         End If
@@ -2122,6 +2124,25 @@ Namespace Services
             ' Die Kennung steht direkt hinter Marker und Laenge, null-terminiert.
             If segment(4 + 11) <> 0 Then Return False
             Return Text.Encoding.ASCII.GetString(segment, 4, 11) = "ICC_PROFILE"
+        End Function
+
+        ''' <summary>Ein APP2-Segment, das Bilder HINTER dem Hauptbild der Quelle beschreibt.
+        '''
+        ''' Zwei Kennungen: "MPF" (Multi-Picture Format, das Verzeichnis mit Laenge und Versatz
+        ''' jedes Bildes der Datei, bei Kameras fuer eine grosse Vorschau, bei Telefonen fuer eine
+        ''' Gain Map oder Tiefenkarte) und die Kennung nach ISO 21496-1 (die Kennzahlen einer Gain
+        ''' Map). Beides stimmt in einer neu kodierten Datei nicht mehr: das Hauptbild hat eine
+        ''' andere Laenge, und hinter seinem Ende steht nichts mehr, denn die angehaengten Bilder
+        ''' reisen nie mit. Ein Leser, der dem Verzeichnis folgt, suchte sonst ein Bild an einem
+        ''' Versatz hinter dem Dateiende. Erkannt an der Kennung, nicht am Marker, wie beim
+        ''' Farbprofil.</summary>
+        Private Shared Function IsJpegAttachedImageSegment(segment As Byte()) As Boolean
+            If segment Is Nothing OrElse segment.Length < 8 OrElse segment(1) <> &HE2 Then Return False
+            For Each identifier In {"MPF" & ChrW(0), "urn:iso:std:iso:ts:21496:-1" & ChrW(0)}
+                Dim bytes = Text.Encoding.ASCII.GetBytes(identifier)
+                If StartsWithBytes(segment, 4, bytes) Then Return True
+            Next
+            Return False
         End Function
 
         Private Shared Function IsExifSegment(segment As Byte()) As Boolean
@@ -2276,7 +2297,9 @@ Namespace Services
         ''' zu einem neu kodierten Bild, und der Film reist dabei nie mit. Blieben die Felder
         ''' stehen, kuendigte die neue Datei einen Film mit einer Laenge an, zu der es keine Bytes
         ''' gibt. Jeder Weg, der das XMP der Quelle uebernimmt (JPEG, PNG, WebP, JPEG XL, PSD),
-        ''' kommt hier vorbei.</summary>
+        ''' kommt hier vorbei. Ebenso entfallen die Angaben zu einer Gain Map
+        ''' (MotionPhotoService.StripGainMapFields): auch sie steht hinter dem Hauptbild der Quelle
+        ''' und reist nie mit.</summary>
         Private Shared Function StripXmpColorFields(xmp As Byte()) As Byte()
             If xmp Is Nothing OrElse xmp.Length = 0 Then Return Nothing
             Try
@@ -2297,6 +2320,7 @@ Namespace Services
                     Next
                 End If
                 cleaned = MotionPhotoService.StripMotionFields(cleaned)
+                cleaned = MotionPhotoService.StripGainMapFields(cleaned)
 
                 If String.Equals(cleaned, xmpText, StringComparison.Ordinal) Then Return Nothing
                 Return Text.Encoding.UTF8.GetBytes(cleaned)

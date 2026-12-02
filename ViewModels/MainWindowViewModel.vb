@@ -30,6 +30,16 @@ Namespace ViewModels
         SaveAs
     End Enum
 
+    ''' <summary>Die Antwort auf die Frage, wenn "Speichern" ueber eine Datei ginge, die ein anderes
+    ''' Programm seit dem Oeffnen geaendert hat (IEditorHost.ShowSourceChangedOnDiskAsync).</summary>
+    Public Enum SourceChangedChoice
+        Cancelled
+        ''' Die fremde Fassung durch die Bearbeitung ersetzen.
+        Overwrite
+        ''' Der gewohnte Dialog "Speichern unter", die Datei bleibt, wie sie ist.
+        SaveAs
+    End Enum
+
     Public Class MainWindowViewModel
         Inherits ViewModelBase
         ' Betrachter und Editor kennen nur noch je eine schmale Sicht auf den Rahmen (siehe
@@ -5590,6 +5600,28 @@ Namespace ViewModels
             If result Is Nothing Then Return RecipeDoesNotFitChoice.Cancelled
             If String.Equals(result, "Secondary", StringComparison.Ordinal) Then Return RecipeDoesNotFitChoice.SaveAs
             Return RecipeDoesNotFitChoice.ProjectBeside
+        End Function
+
+        ''' <summary>Die Frage, wenn "Speichern" ueber die geoeffnete Datei ginge, ein anderes
+        ''' Programm sie aber seit dem Oeffnen geaendert oder geloescht hat. Speichern unter steht
+        ''' vorn: es macht nichts kaputt. Ueberschreiben ist die zweite Wahl, wie beim Einfuegen von
+        ''' Anpassungen in Bildpunkte (ShowPastePixelTargetsAsync).</summary>
+        Public Async Function ShowSourceChangedOnDiskAsync(fileName As String,
+                                                           Optional recipeBeside As Boolean = False) As Task(Of SourceChangedChoice) Implements IEditorHost.ShowSourceChangedOnDiskAsync
+            ' Geht Speichern ins Rezept neben der Datei, ersetzt Ueberschreiben nicht die Datei,
+            ' sondern legt das Rezept neben die neue Fassung; der Text sagt das.
+            Dim message = If(recipeBeside,
+                             String.Format(LocalizationService.T("{0} wurde seit dem Öffnen außerhalb des Editors geändert oder gelöscht. Überschreiben legt deine Bearbeitung trotzdem als Rezept neben die Datei, wie sie jetzt ist. Speichern unter schreibt eine neue Datei mit deiner Bearbeitung."), fileName),
+                             String.Format(LocalizationService.T("{0} wurde seit dem Öffnen außerhalb des Editors geändert oder gelöscht. Überschreiben ersetzt diese Fassung durch deine Bearbeitung. Speichern unter schreibt eine neue Datei und lässt sie, wie sie ist."), fileName))
+            Dim result = Await ShowDialogAsync(AppDialogKind.Message,
+                                               LocalizationService.T("Datei wurde inzwischen geändert"),
+                                               message,
+                                               "",
+                                               LocalizationService.T("Speichern unter"), LocalizationService.T("Abbrechen"),
+                                               LocalizationService.T("Überschreiben"))
+            If result Is Nothing Then Return SourceChangedChoice.Cancelled
+            If String.Equals(result, "Secondary", StringComparison.Ordinal) Then Return SourceChangedChoice.Overwrite
+            Return SourceChangedChoice.SaveAs
         End Function
 
         Public Function ShowInputAsync(kind As AppDialogKind, titleText As String, messageText As String, initialText As String, Optional confirmText As String = "OK", Optional cancelText As String = "Abbrechen") As Task(Of String)

@@ -201,8 +201,17 @@ Namespace Services
         ''' Stern, und die Schaerfe rechnete danach ohne Rauschschwelle, also anders als bearbeitet.
         ''' Es steht in jedem Rezept einer RAW, das von den Startwerten ab diesem Stand ausging; solche
         ''' Bearbeitungen sind fuer Fassungen vor 0.9.92 damit unlesbar und erscheinen dort
-        ''' unbearbeitet.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold"}
+        ''' unbearbeitet.
+        '''
+        ''' SharpenDeconvolutionModel: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
+        ''' Stern, und ein neu gewaehltes Zurueckrechnen schaerfte danach ohne Rauschschwelle. Es steht
+        ''' nur in Rezepten, die das Zurueckrechnen ab diesem Stand neu gewaehlt haben.
+        '''
+        ''' ColorNoiseModel: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern, und
+        ''' die Farbrauschminderung verschoebe danach wieder die Helligkeit. Es steht in jedem Rezept
+        ''' mit Farbrauschminderung, die ab diesem Stand neu entstanden ist, also auch in jedem Rezept
+        ''' einer RAW, das von den Startwerten ausging.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -2281,7 +2290,8 @@ Namespace Services
         ''' - die Rauschschwelle der Schaerfe (ImageAdjustments.SharpenNoiseThreshold); die fremde
         '''   Quelle kennt keine.
         ''' - das Farbrauschen: der Startwert aus den Einstellungen, wenn die Quelle kein
-        '''   crs:ColorNoiseReduction traegt; ein Wert von dort bleibt, wie er ist.
+        '''   crs:ColorNoiseReduction traegt; ein Wert von dort bleibt, wie er ist. Beide rechnen in
+        '''   der aktuellen Fassung (ImageAdjustments.ColorNoiseModel).
         ''' - die Automatik der Farbsaeume: der Vermerk ImageAdjustments.LensTcaAutoPending, damit
         '''   sie beim ersten Oeffnen misst (crs:ChromaticAberrationR/B werden nicht gelesen).
         ''' Das Rezept entsteht hier neu; ein schon gespeichertes Rezept kommt nie hierher und rechnet
@@ -2295,6 +2305,8 @@ Namespace Services
             If Not CarriesColorNoiseReduction(sourceXmp) Then
                 look.ColorNoiseReduction = Math.Max(0, Math.Min(100, AppSettingsService.Load().UneditedRawColorNoise))
             End If
+            ' Das Rezept entsteht neu: seine Farbrauschminderung rechnet in der aktuellen Fassung.
+            look.ColorNoiseModel = ImageAdjustments.ColorNoiseModelAfter(0, 0, look.ColorNoiseReduction)
             If look.LensTcaAuto = 0 AndAlso look.LensTcaRed = 0 AndAlso look.LensTcaBlue = 0 Then
                 look.LensTcaAuto = ImageAdjustments.LensTcaAutoPending
             End If

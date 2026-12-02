@@ -13941,4 +13941,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Frange di colore misurate automaticamente</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Il file è stato modificato nel frattempo</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} è stato modificato o eliminato al di fuori dell'editor dopo l'apertura. Sovrascrivi sostituisce quella versione con la tua modifica. Salva con nome scrive un nuovo file e la lascia com'è.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} è stato modificato o eliminato al di fuori dell'editor dopo l'apertura. Sovrascrivi salva comunque la tua modifica come ricetta accanto al file così com'è ora. Salva con nome scrive un nuovo file con la tua modifica.</value>
+  </data>
 </root>

@@ -13941,4 +13941,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Franges colorées mesurées automatiquement</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Le fichier a été modifié entre-temps</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} a été modifié ou supprimé en dehors de l'éditeur depuis son ouverture. Écraser remplace cette version par ta retouche. Enregistrer sous écrit un nouveau fichier et la laisse telle quelle.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} a été modifié ou supprimé en dehors de l'éditeur depuis son ouverture. Écraser place quand même ta retouche comme recette à côté du fichier tel qu'il est maintenant. Enregistrer sous écrit un nouveau fichier avec ta retouche.</value>
+  </data>
 </root>

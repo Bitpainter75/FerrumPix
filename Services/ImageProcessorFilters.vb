@@ -32,7 +32,14 @@ Namespace Services
         ' zerlegt. Je Ebene wird das Farbrauschen AM BILD gemessen: Effektivwert der Ebene in den
         ' glattesten zehn Prozent der 8x8-Bloecke, denn echte Farbe kann einen Block nur unruhiger
         ' machen. Was in einer Ebene nicht deutlich ueber einem Vielfachen davon liegt, faellt weg,
-        ' starke Farbkanten bleiben stehen. Die Helligkeit bleibt unberuehrt.
+        ' starke Farbkanten bleiben stehen.
+        '
+        ' DIE HELLIGKEIT: zusammengesetzt wird so, dass (sR + 2 sG + sB) / 4 auf der Wurzel stehen
+        ' bleibt. Das ist nicht die Leuchtdichte: nimmt die Stufe einem Bildpunkt sein Farbkorn,
+        ' verschiebt sich sein L* (gemessen bei ISO 8000 bis 12800 um 0,9 bis 1,3 je Bildpunkt, im
+        ' Mittel dunkler). Ab Fassung 1 des Rezepts (ImageAdjustments.ColorNoiseModel) bekommt jeder
+        ' Bildpunkt danach die Leuchtdichte seines Eingangs zurueck, soweit kein Kanal ueber 1 kommt
+        ' (ChromaKeepLuminance); Fassung 0 rechnet bitgleich wie zuvor.
         '
         ' Die Vorgaengerin zeichnete die Farbe weich und schonte gesaettigte Bildpunkte. Gegen die
         ' Referenz gemessen (Konzert-RAW, ISO 200, Wert 25) liess sie auf 2 bis 8 Bildpunkten nur
@@ -567,6 +574,54 @@ Namespace Services
 
         Private Const ChromaBackSize As Integer = 4096
 
+        ''' <summary>Gewichte der Leuchtdichte Y auf dem Linearlicht von sRGB (Rec. 709).</summary>
+        Private Const ChromaLumaRed As Single = 0.2126F
+        Private Const ChromaLumaGreen As Single = 0.7152F
+        Private Const ChromaLumaBlue As Single = 0.0722F
+        ''' <summary>Darunter gilt ein zusammengesetzter Bildpunkt als schwarz; er bekommt die
+        ''' Leuchtdichte seines Eingangs als Grau.</summary>
+        Private Const ChromaLuminanceFloor As Single = 0.000000001F
+
+        ''' <summary>Fassung 1 der Farbrauschminderung (ImageAdjustments.ColorNoiseModel): gibt dem
+        ''' zusammengesetzten Bildpunkt (<paramref name="red"/>, <paramref name="green"/>,
+        ''' <paramref name="blue"/>, Wurzeln des Linearlichts, nicht negativ) die Leuchtdichte des
+        ''' Eingangs (<paramref name="sourceRed"/> usw., ebenso Wurzeln) zurueck. Alle drei Kanaele
+        ''' des Linearlichts werden mit Y_ein / Y_aus multipliziert: Farbton und Saettigung im Sinne
+        ''' der Verhaeltnisse bleiben, wie die Stufe sie gefiltert hat.
+        '''
+        ''' UEBER 1: schiebt der Faktor einen Kanal ueber 1, wird er so weit zurueckgenommen, dass der
+        ''' hoechste Kanal genau 1 erreicht (alle drei durch denselben Wert geteilt). Farbton und
+        ''' Buntheit bleiben, wie die Stufe sie gefiltert hat; nur diese Bildpunkte werden etwas
+        ''' dunkler als ihr Eingang. Entschieden am 2026-12-02 nach der Messung an einer
+        ''' Aufnahme unter rotem Buehnenlicht: zum Grau gleicher Leuchtdichte zu mischen hielt die
+        ''' Helligkeit genau, brachte aber Farbkorn zurueck, weil wie weit gemischt wird, am
+        ''' verrauschten Eingang haengt; je Kanal abzuschneiden verschoebe den Farbton (Messung zur
+        ''' Helligkeit der Farbrauschminderung vom 2026-12-02 im Build-Repo).
+        '''
+        ''' Hat das Zusammensetzen einen Bildpunkt ganz auf Schwarz gebracht (alle drei Kanaele unten
+        ''' abgeschnitten), traegt er keine Farbe mehr: er wird Grau mit der Leuchtdichte des
+        ''' Eingangs.</summary>
+        Friend Shared Sub ChromaKeepLuminance(sourceRed As Single, sourceGreen As Single, sourceBlue As Single,
+                                              ByRef red As Single, ByRef green As Single, ByRef blue As Single)
+            Dim target = ChromaLumaRed * sourceRed * sourceRed + ChromaLumaGreen * sourceGreen * sourceGreen +
+                         ChromaLumaBlue * sourceBlue * sourceBlue
+            Dim linearRed = red * red, linearGreen = green * green, linearBlue = blue * blue
+            Dim current = ChromaLumaRed * linearRed + ChromaLumaGreen * linearGreen + ChromaLumaBlue * linearBlue
+            If current > ChromaLuminanceFloor Then
+                Dim factor = target / current
+                linearRed *= factor : linearGreen *= factor : linearBlue *= factor
+            Else
+                linearRed = target : linearGreen = target : linearBlue = target
+            End If
+            Dim highest = Math.Max(linearRed, Math.Max(linearGreen, linearBlue))
+            If highest > 1.0F Then
+                linearRed /= highest : linearGreen /= highest : linearBlue /= highest
+            End If
+            red = CSng(Math.Sqrt(Math.Max(0.0F, linearRed)))
+            green = CSng(Math.Sqrt(Math.Max(0.0F, linearGreen)))
+            blue = CSng(Math.Sqrt(Math.Max(0.0F, linearBlue)))
+        End Sub
+
         ''' <summary>Byte -> Wurzel des Linearlichts.</summary>
         Private Shared ReadOnly ChromaToRoot As New Lazy(Of Single())(
             Function()
@@ -588,7 +643,8 @@ Namespace Services
                 Return table
             End Function)
 
-        Private Shared Function ApplyColorNoiseReduction(source As SKBitmap, amount As Single) As SKBitmap
+        Private Shared Function ApplyColorNoiseReduction(source As SKBitmap, amount As Single,
+                                                         Optional keepLuminance As Boolean = False) As SKBitmap
             amount = Clamp(amount, 0, 1)
             Dim result = New SKBitmap(source.Width, source.Height, source.ColorType, source.AlphaType)
             Dim srcBuf As Byte() = Nothing
@@ -645,12 +701,14 @@ Namespace Services
                             For x = 0 To w - 1
                                 Dim cr As Integer, cg As Integer, cb As Integer, a As Integer
                                 ReadUnpremultiplied(srcBuf, y * stride + x * 4, ri, gi, bi, ai, cr, cg, cb, a)
-                                Dim luma = (toRoot(cr) + 2.0F * toRoot(cg) + toRoot(cb)) * 0.25F
+                                Dim sourceRed = toRoot(cr), sourceGreen = toRoot(cg), sourceBlue = toRoot(cb)
+                                Dim luma = (sourceRed + 2.0F * sourceGreen + sourceBlue) * 0.25F
                                 Dim fr = filtered(x), fb = filtered(w + x)
                                 Dim g = luma - (fr + fb) * 0.25F
                                 Dim r = Math.Max(0.0F, g + fr)
                                 Dim b = Math.Max(0.0F, g + fb)
                                 g = Math.Max(0.0F, g)
+                                If keepLuminance Then ChromaKeepLuminance(sourceRed, sourceGreen, sourceBlue, r, g, b)
                                 WritePremultiplied(dstBuf, y * stride + x * 4, ri, gi, bi, ai,
                                                    toByte(Math.Min(backSize, CInt(r * backSize))),
                                                    toByte(Math.Min(backSize, CInt(g * backSize))),
@@ -4717,10 +4775,16 @@ Namespace Services
         ''' mischt das Ergebnis zum Original, verstaerkt um <see cref="DeconvolutionGainScale"/>.
         '''
         ''' Die Farbe folgt der Helligkeit: auf alle drei Kanaele kommt derselbe Betrag, sonst entstuenden
-        ''' an Kanten farbige Saeume.</summary>
+        ''' an Kanten farbige Saeume.
+        '''
+        ''' <paramref name="noiseLimit"/> groesser 0: die Rauschschwelle in L* (schon mit dem Faktor
+        ''' des Rezepts, ImageProcessorSharpenThreshold.vb); ihre Maske geht als Faktor je Bildpunkt
+        ''' auf das Gewicht der Mischung, nach der Maskierung. 0 rechnet bitgleich wie ohne.</summary>
         Private Shared Function ApplyDeconvolutionSharpening(source As SKBitmap, amount As Single, radiusAmount As Single,
-                                                             detailAmount As Single, maskingAmount As Single) As SKBitmap
+                                                             detailAmount As Single, maskingAmount As Single,
+                                                             Optional noiseLimit As Single = 0) As SKBitmap
             Dim srcBuf As Byte() = Nothing, dstBuf As Byte() = Nothing
+            Dim noiseMask As Single() = Nothing
             Dim stride, ri, gi, bi, ai As Integer
             Dim sLen = 0
             Dim result = New SKBitmap(source.Width, source.Height, source.ColorType, source.AlphaType)
@@ -4731,6 +4795,7 @@ Namespace Services
 
                 Dim w = source.Width, h = source.Height
                 Dim gain = Math.Max(0.0F, amount) * DeconvolutionGainScale
+                If gain > 0.0F AndAlso noiseLimit > 0 Then noiseMask = BuildSharpenNoiseMask(srcBuf, stride, ri, gi, bi, ai, w, h, noiseLimit)
                 If gain > 0.0F Then
                     Dim sigma = DeconvolutionSigmaBase + Clamp(radiusAmount, 0, 1) * DeconvolutionSigmaRange
                     Dim iterations = DeconvolutionMinIterations +
@@ -4748,7 +4813,7 @@ Namespace Services
                             DeconvolutionTile(srcBuf, dstBuf, stride, ri, gi, bi, ai, w, h,
                                               (index Mod tilesX) * DeconvolutionTileEdge,
                                               (index \ tilesX) * DeconvolutionTileEdge,
-                                              kernel, iterations, gain, masking)
+                                              kernel, iterations, gain, masking, noiseMask)
                         End Sub)
                 End If
 
@@ -4757,6 +4822,7 @@ Namespace Services
             Finally
                 ReturnPooledBuffer(srcBuf)
                 ReturnPooledBuffer(dstBuf)
+                If noiseMask IsNot Nothing Then PlanePool(Of Single).Return(noiseMask)
             End Try
         End Function
 
@@ -4776,13 +4842,15 @@ Namespace Services
             Return kernel
         End Function
 
-        ''' <summary>Eine Kachel des Zurueckrechnens, samt Rand.</summary>
+        ''' <summary>Eine Kachel des Zurueckrechnens, samt Rand. <paramref name="noiseMask"/>: die
+        ''' Maske der Rauschschwelle ueber das ganze Bild, zeilenweise, oder Nothing.</summary>
         Private Shared Sub DeconvolutionTile(srcBuf As Byte(), dstBuf As Byte(), stride As Integer,
                                              ri As Integer, gi As Integer, bi As Integer, ai As Integer,
                                              imageWidth As Integer, imageHeight As Integer,
                                              tileLeft As Integer, tileTop As Integer,
                                              kernel As Single(), iterations As Integer,
-                                             gain As Single, masking As Single)
+                                             gain As Single, masking As Single,
+                                             noiseMask As Single())
             Dim innerRight = Math.Min(tileLeft + DeconvolutionTileEdge, imageWidth)
             Dim innerBottom = Math.Min(tileTop + DeconvolutionTileEdge, imageHeight)
             Dim left = Math.Max(0, tileLeft - DeconvolutionMargin)
@@ -4843,6 +4911,7 @@ Namespace Services
                             Dim edge = SharpenEdgeFactor(srcBuf, row, upRow, downRow, x, imageWidth, ri, gi, bi, ai)
                             weight = gain * ((1.0F - masking) + masking * edge)
                         End If
+                        If noiseMask IsNot Nothing Then weight *= noiseMask(y * imageWidth + x)
                         Dim shift = (estimate(i) - observed(i)) * weight
                         Dim o = row + x * 4
                         Dim cr As Integer, cg As Integer, cb As Integer, al As Integer

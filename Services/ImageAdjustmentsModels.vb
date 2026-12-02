@@ -689,6 +689,8 @@ Namespace Services
             look.HazeModel = HazeModelAfter(0, 0, look.Haze)
             ' Ebenso das Korn: ein Look mit Koernung bekommt die aktuelle Fassung (oder die verlangte 0).
             look.GrainModel = If(grainModel >= 1, GrainModelAfter(0, 0, look.Grain), 0)
+            ' Und die Farbrauschminderung, falls ein Look sie setzt.
+            look.ColorNoiseModel = ColorNoiseModelAfter(0, 0, look.ColorNoiseReduction)
             ' Ein Look ist eine neue Einstellung: die aktuelle Tonfassung, gespeichert nur, wo sie wirkt.
             look.ToneRuleVersion = If(look.ToneRuleMatters(), CurrentToneRuleVersion, 0)
             look.FilterPreset = name.Trim()
@@ -1085,13 +1087,42 @@ Namespace Services
         ''' nur <see cref="ForUneditedRaw"/> setzt es. Kein Regler, und keine Entsprechung in crs:
         ''' (das Referenzprogramm hat keine Schwelle): XMP liest und schreibt es nicht. Es wandert
         ''' mit dem Eintrag "Staerke" der Schaerfe (AdjustmentEntries) und zaehlt allein nie als
-        ''' Bearbeitung (<see cref="IsEditedComparedTo"/>). Wirkt nur mit der Unschaerfemaske; das
-        ''' Zurueckrechnen und der Hochpass rechnen ohne.</summary>
+        ''' Bearbeitung (<see cref="IsEditedComparedTo"/>). Wirkt mit der Unschaerfemaske und mit
+        ''' dem Zurueckrechnen in Fassung 1 (<see cref="SharpenDeconvolutionModel"/>, dort mit festem
+        ''' Faktor 1, das Feld schaltet nur ein); der Hochpass rechnet ohne.</summary>
         Public Property SharpenNoiseThreshold As Single = 0
         ''' <summary>Der Faktor der Rauschschwelle fuer eine RAW ohne Rezept. Gemessen am Bestand:
         ''' der Rauschzuwachs glatter Flaechen durch die Schaerfung ab Werk faellt damit von 42 auf
         ''' 7 Prozent, die feine Zeichnung bleibt, Kanten gleich schmal.</summary>
         Public Const UneditedRawSharpenNoiseThreshold As Single = 75
+        ''' <summary>Fassung des Zurueckrechnens (<see cref="SharpenMethod"/> Deconvolution). 0 ist der
+        ''' Weg ohne Rauschschwelle und gilt fuer jedes Rezept ohne das Feld, auch wenn es eine
+        ''' <see cref="SharpenNoiseThreshold"/> traegt: bis zu dieser Fassung kannte nur die
+        ''' Unschaerfemaske die Schwelle, und ein solches Rezept muss bitgleich weiterrechnen. 1
+        ''' (<see cref="CurrentSharpenDeconvolutionModel"/>): das Zurueckrechnen bekommt dieselbe
+        ''' gemessene Schwelle wie die Unschaerfemaske, aber mit dem festen Faktor 1
+        ''' (ImageProcessor.DeconvolutionNoiseThresholdFactor); <see cref="SharpenNoiseThreshold"/>
+        ''' schaltet sie dort nur ein (groesser 0) oder aus. Gemessen am Bestand hebt es damit das
+        ''' Rauschen glatter Flaechen um 8 statt 65 Prozent, bei voller feiner Zeichnung.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie beim Dunst (<see cref="HazeModel"/>), sobald
+        ''' das Zurueckrechnen NEU gewaehlt wird, also das Rezept vorher ein anderes Verfahren hatte
+        ''' (<see cref="SharpenDeconvolutionModelAfter"/>). Steht es schon im Rezept, bleibt seine
+        ''' Fassung; mit einem anderen Verfahren geht sie auf 0. Es wandert mit dem Eintrag
+        ''' "Methode" der Schaerfe (AdjustmentEntries) und zaehlt allein nie als Bearbeitung. Kein
+        ''' Regler und keine Entsprechung in crs:.</summary>
+        Public Property SharpenDeconvolutionModel As Integer = 0
+        ''' <summary>Die Fassung, die ein neu gewaehltes Zurueckrechnen bekommt.</summary>
+        Public Const CurrentSharpenDeconvolutionModel As Integer = 1
+
+        ''' <summary>Die Fassung des Zurueckrechnens nach einer neuen Wahl des Verfahrens: ohne
+        ''' Zurueckrechnen 0; war es schon gewaehlt, bleibt seine Fassung; sonst die aktuelle.</summary>
+        Public Shared Function SharpenDeconvolutionModelAfter(previousMethod As SharpenMethod, previousModel As Integer,
+                                                              newMethod As SharpenMethod) As Integer
+            If newMethod <> SharpenMethod.Deconvolution Then Return 0
+            If previousMethod = SharpenMethod.Deconvolution Then Return previousModel
+            Return CurrentSharpenDeconvolutionModel
+        End Function
         ''' <summary>Das Glaetten im Panel (frueher dort "Weichzeichnen" genannt): eine
         ''' Rauschminderung, die nach Verfahren entscheidet, was sie anfasst. Entspricht
         ''' crs:LuminanceSmoothing.</summary>
@@ -1111,10 +1142,43 @@ Namespace Services
         ''' fuer neue Bearbeitungen und fuer Quellen ohne eigene Angabe, etwa ein XMP-Preset: dort
         ''' steht nur die Staerke.</summary>
         Public Property NoiseReductionMethod As NoiseReductionMethod = NoiseReductionMethod.AdaptiveGuided
-        ''' Farb-Rauschreduzierung 0-100: glaettet NUR die Farbanteile (Chroma), die Helligkeit
-        ''' bleibt unangetastet - Details bleiben stehen, Farbflecken verschwinden. Gerade bei der
-        ''' echten RAW-Entwicklung sichtbar, wo die Kamera-Vorschau schon entrauscht war.
+        ''' Farb-Rauschreduzierung 0-100: glaettet NUR die Farbanteile (Chroma) - Details bleiben
+        ''' stehen, Farbflecken verschwinden. Gerade bei der echten RAW-Entwicklung sichtbar, wo die
+        ''' Kamera-Vorschau schon entrauscht war. Die Leuchtdichte bleibt erst ab Fassung 1
+        ''' (<see cref="ColorNoiseModel"/>) unberuehrt.
         Public Property ColorNoiseReduction As Single = 0
+
+        ''' <summary>Fassung der Farbrauschminderung (<see cref="ColorNoiseReduction"/> ueber 0). 0 ist
+        ''' der Weg bis 0.9.95 und gilt fuer jedes Rezept ohne das Feld: festgehalten wird
+        ''' (sR + 2 sG + sB) / 4 auf der Wurzel des Linearlichts, nicht die Leuchtdichte, und mit dem
+        ''' Farbkorn verschiebt sich die Helligkeit je Bildpunkt (bei ISO 8000 bis 12800 gemessen um
+        ''' 0,9 bis 1,3 L*, im Mittel dunkler). 1 (<see cref="CurrentColorNoiseModel"/>): nach dem
+        ''' Zusammensetzen bekommt jeder Bildpunkt die Leuchtdichte seines Eingangs zurueck, soweit
+        ''' dabei kein Kanal ueber 1 kommt (ImageProcessor.ChromaKeepLuminance).
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie beim Dunst (<see cref="HazeModel"/>), sobald
+        ''' Farbrauschminderung NEU entsteht, das Rezept vorher also keine hatte
+        ''' (<see cref="ColorNoiseModelAfter"/>): der Regler im Editor aus null heraus, ein XMP-Preset,
+        ''' ein eingebauter Look, die Startwerte einer RAW ohne Rezept (<see cref="ForUneditedRaw"/>)
+        ''' und der Start einer fremden Entwicklung (RawSidecarService.ApplyImportedRecipeStart).
+        ''' Steht schon Farbrauschminderung im Rezept, bleibt seine Fassung; zurueck auf null geht sie
+        ''' auf 0. Gespeicherte Bearbeitungen sehen so bitgleich aus wie zuvor.
+        '''
+        ''' Allein zaehlt das Feld nie als Bearbeitung (HasPixelAdjustments, IsEditedComparedTo,
+        ''' AdjustmentEntries.NonNeutralEntries).</summary>
+        Public Property ColorNoiseModel As Integer = 0
+        ''' <summary>Die Fassung, die neu hinzugefuegte Farbrauschminderung bekommt (siehe
+        ''' <see cref="ColorNoiseModel"/>).</summary>
+        Public Const CurrentColorNoiseModel As Integer = 1
+
+        ''' <summary>Die Fassung nach einem neuen Wert der Farbrauschminderung: ohne 0; hatte das
+        ''' Rezept schon welche, bleibt seine Fassung; sonst die aktuelle. Die eine Regel fuer Editor,
+        ''' XMP-Leser, eingebaute Looks und Startwerte.</summary>
+        Public Shared Function ColorNoiseModelAfter(previousAmount As Double, previousModel As Integer, newAmount As Double) As Integer
+            If newAmount <= 0 Then Return 0
+            If previousAmount > 0 Then Return previousModel
+            Return CurrentColorNoiseModel
+        End Function
 
         ''' <summary>Mehrskalige Farbrauschminderung: 0 bis 100. Die dritte Stufe neben Rauschen und
         ''' Farbrauschen - sie holt das GROBFLECKIGE Farbrauschen, an das ein einstufiger Filter nur
@@ -2027,6 +2091,10 @@ Namespace Services
             ' Mit Schaerfe startet Detail bei 25, der Mitte des Referenzprogramms; ohne bleibt das
             ' Rezept neutral.
             If values.Sharpness > 0 Then values.SharpenDetail = 25
+            ' Die Farbrauschminderung der Startwerte rechnet in der aktuellen Fassung (ColorNoiseModel):
+            ' die Leuchtdichte bleibt. Mit 0 in den Einstellungen bleibt auch die Fassung 0; der Regler
+            ' im Editor setzt sie dann beim Aufziehen.
+            values.ColorNoiseModel = ColorNoiseModelAfter(0, 0, values.ColorNoiseReduction)
             ' Die Rauschschwelle der Unschaerfemaske steht bei jeder RAW ohne Rezept, auch wenn die
             ' Schaerfe in den Einstellungen auf 0 steht: wer sie im Editor aufzieht, bekommt den
             ' neuen Stand. Ein gespeichertes Rezept ohne das Feld schaerft wie zuvor.
@@ -2124,7 +2192,9 @@ Namespace Services
                 ' Die Fassung des Dunstes geht mit dem Dunst, nicht allein (siehe unten).
                 If p.Name = NameOf(HazeModel) Then Continue For
                 If p.Name = NameOf(GrainModel) Then Continue For
+                If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 If p.Name = NameOf(ToneRuleVersion) Then Continue For
+                If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 Dim value = p.GetValue(look)
                 Dim standard = p.GetValue(neutral)
                 If Not Equals(value, standard) Then p.SetValue(Me, value)
@@ -2140,6 +2210,14 @@ Namespace Services
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
             ' Dasselbe fuer das Korn und seine Fassung.
             If look.Grain <> neutral.Grain Then GrainModel = If(look.Grain > 0, look.GrainModel, 0)
+            ' Und die Farbrauschminderung mit ihrer Fassung.
+            If look.ColorNoiseReduction <> neutral.ColorNoiseReduction Then
+                ColorNoiseModel = If(look.ColorNoiseReduction > 0, look.ColorNoiseModel, 0)
+            End If
+            ' Und das Schaerfverfahren mit der Fassung des Zurueckrechnens.
+            If look.SharpenMethod <> neutral.SharpenMethod Then
+                SharpenDeconvolutionModel = If(look.SharpenMethod = SharpenMethod.Deconvolution, look.SharpenDeconvolutionModel, 0)
+            End If
         End Sub
 
         ''' <summary>Die Pixel-Anpassungen als eigenes Rezept - für eine Maskenebene oder ein
@@ -2362,6 +2440,10 @@ Namespace Services
                 ' Ebenso die Fassung der Koernung und die Tonfassung.
                 If p.Name = NameOf(GrainModel) Then Continue For
                 If p.Name = NameOf(ToneRuleVersion) Then Continue For
+                ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
+                If p.Name = NameOf(ColorNoiseModel) Then Continue For
+                ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
+                If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 If Not Object.Equals(p.GetValue(Me), p.GetValue(neutral)) Then Return True
             Next
             Return False
@@ -2432,6 +2514,14 @@ Namespace Services
             ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
             ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
             own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
+            ' Die Fassung der Farbrauschminderung ist allein nie eine Bearbeitung (ColorNoiseModel):
+            ' eine RAW mit gespeichertem Rezept der Fassung 0 gegen die Startwerte der Fassung 1 so
+            ' wenig wie umgekehrt.
+            own.ColorNoiseModel = reference.ColorNoiseModel
+            ' Die Fassung des Zurueckrechnens zaehlt nur mit dem Zurueckrechnen; dort ist sie Teil
+            ' der Wahl des Verfahrens (SharpenDeconvolutionModel).
+            If own.SharpenMethod <> SharpenMethod.Deconvolution Then own.SharpenDeconvolutionModel = 0
+            If reference.SharpenMethod <> SharpenMethod.Deconvolution Then reference.SharpenDeconvolutionModel = 0
             ' Was die Automatik der Farbsaeume gesetzt hat, ist keine Bearbeitung (LensTcaAuto): die
             ' beiden Regler und ihr Vermerk gelten dann als Startwerte. Werte von Hand zaehlen.
             If own.LensTcaAuto > 0 Then
@@ -2562,6 +2652,7 @@ Namespace Services
                 .TiltShiftTransition = TiltShiftTransition,
                 .Grain = Grain,
                 .GrainModel = GrainModel,
+                .ColorNoiseModel = ColorNoiseModel,
                 .Clarity = Clarity,
                 .NegativeEnabled = NegativeEnabled,
                 .NegativeMonochrome = NegativeMonochrome,

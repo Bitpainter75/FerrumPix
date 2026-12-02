@@ -13941,4 +13941,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Halos de color medidos automáticamente</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>El archivo se ha modificado mientras tanto</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} se ha modificado o eliminado fuera del editor desde que se abrió. Sobrescribir reemplaza esa versión por tu edición. Guardar como escribe un archivo nuevo y la deja como está.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} se ha modificado o eliminado fuera del editor desde que se abrió. Sobrescribir guarda igualmente tu edición como receta junto al archivo tal como está ahora. Guardar como escribe un archivo nuevo con tu edición.</value>
+  </data>
 </root>

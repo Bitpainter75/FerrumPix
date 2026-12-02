@@ -287,7 +287,7 @@ Namespace Services
                     Dim g = PlanePool(Of Single).Rent(count)
                     Dim b = PlanePool(Of Single).Rent(count)
                     Dim smooth = PlanePool(Of Single).Rent(count)
-                    Dim lap = PlanePool(Of Single).Rent(count)
+                    Dim laplacian = PlanePool(Of Single).Rent(count)
                     Dim padded = PlanePool(Of Single).Rent(width + 2 * taps)
                     Dim acc = PlanePool(Of Single).Rent(13 * planeWidth)
                     Dim newR = New Single(width - 1) {}
@@ -334,7 +334,7 @@ Namespace Services
                             For x = 0 To lastColumn
                                 Dim left = smooth(o + Math.Max(0, x - 1))
                                 Dim right = smooth(o + Math.Min(lastColumn, x + 1))
-                                lap(o + x) = left + right + smooth(up + x) + smooth(down + x) - 4.0F * smooth(o + x)
+                                laplacian(o + x) = left + right + smooth(up + x) + smooth(down + x) - 4.0F * smooth(o + x)
                             Next
                         Next
 
@@ -347,7 +347,7 @@ Namespace Services
                                 Dim src = (Math.Min(lastRow, Math.Max(0, y + j - radius)) - baseRow) * width
                                 Dim k = kernelW(j)
                                 For x = 0 To lastColumn
-                                    Dim gv = g(src + x), lv = lap(src + x), rv = r(src + x), bv = b(src + x)
+                                    Dim gv = g(src + x), lv = laplacian(src + x), rv = r(src + x), bv = b(src + x)
                                     Dim p = radius + x
                                     acc(p) += k * gv
                                     acc(planeWidth + p) += k * lv
@@ -447,7 +447,7 @@ Namespace Services
                         PlanePool(Of Single).Return(g)
                         PlanePool(Of Single).Return(b)
                         PlanePool(Of Single).Return(smooth)
-                        PlanePool(Of Single).Return(lap)
+                        PlanePool(Of Single).Return(laplacian)
                         PlanePool(Of Single).Return(padded)
                         PlanePool(Of Single).Return(acc)
                     End Try

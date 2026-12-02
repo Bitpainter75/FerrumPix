@@ -13981,4 +13981,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Barevné lemy automaticky změřeny</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Soubor byl mezitím změněn</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} byl od otevření změněn nebo smazán mimo editor. Nahradit nahradí tuto verzi vaší úpravou. Uložit jako zapíše nový soubor a ponechá jej beze změny.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} byl od otevření změněn nebo smazán mimo editor. Nahradit přesto uloží vaši úpravu jako recept vedle souboru v jeho současné podobě. Uložit jako zapíše nový soubor s vaší úpravou.</value>
+  </data>
 </root>

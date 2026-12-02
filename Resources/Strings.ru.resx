@@ -13981,4 +13981,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Цветная кайма измерена автоматически</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Файл был изменён за это время</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} был изменён или удалён вне редактора после открытия. Заменить заменяет эту версию вашей правкой. Сохранить как записывает новый файл и оставляет его без изменений.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} был изменён или удалён вне редактора после открытия. Заменить всё равно сохранит вашу правку как рецепт рядом с файлом в его нынешнем виде. Сохранить как записывает новый файл с вашей правкой.</value>
+  </data>
 </root>

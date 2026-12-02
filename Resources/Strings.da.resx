@@ -13981,4 +13981,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>Farvekanter målt automatisk</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>Filen er blevet ændret i mellemtiden</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} er blevet ændret eller slettet uden for editoren, siden den blev åbnet. Overskriv erstatter denne version med din redigering. Gem som skriver en ny fil og lader den være, som den er.</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} er blevet ændret eller slettet uden for editoren, siden den blev åbnet. Overskriv lægger alligevel din redigering som opskrift ved siden af filen, som den er nu. Gem som skriver en ny fil med din redigering.</value>
+  </data>
 </root>

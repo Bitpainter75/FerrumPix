@@ -370,8 +370,10 @@ Namespace Services
         ''' <see cref="ApplyColorNoiseReduction"/> mit denselben Bausteinen (die Farbebenen in der
         ''' Wurzel des Linearlichts sind dort schon Gleitkomma). Anders ist nur der Eingang und der
         ''' Ausgang: die Wurzel kommt aus dem 16-Bit-Wert statt aus dem Byte, und zurueck geht es
-        ''' auf 16 Bit statt ueber die Bytetabelle.</summary>
-        Private Shared Function ApplyColorNoiseReductionDeep(deep As SKBitmap, amount As Single) As SKBitmap
+        ''' auf 16 Bit statt ueber die Bytetabelle. <paramref name="keepLuminance"/> wie dort
+        ''' (ChromaKeepLuminance, Fassung 1).</summary>
+        Private Shared Function ApplyColorNoiseReductionDeep(deep As SKBitmap, amount As Single,
+                                                             Optional keepLuminance As Boolean = False) As SKBitmap
             amount = Clamp(amount, 0, 1)
             Dim w = deep.Width, h = deep.Height
             Dim sourcePixels = deep.GetPixels()
@@ -426,11 +428,18 @@ Namespace Services
                         For x = 0 To w - 1
                             Dim cr As Single, cg As Single, cb As Single, a As Integer
                             ReadDeepUnpremultiplied(row, x * 4, premul, cr, cg, cb, a)
-                            Dim luma = (rootOf(cr) + 2.0F * rootOf(cg) + rootOf(cb)) * 0.25F
+                            Dim sourceRed = rootOf(cr), sourceGreen = rootOf(cg), sourceBlue = rootOf(cb)
+                            Dim luma = (sourceRed + 2.0F * sourceGreen + sourceBlue) * 0.25F
                             Dim fr = filtered(x), fb = filtered(w + x)
                             Dim g = luma - (fr + fb) * 0.25F
                             Dim r = g + fr
                             Dim b = g + fb
+                            If keepLuminance Then
+                                ' Wie im 8-Bit-Weg nicht negativ in die Rechnung; DeepValueOfRoot
+                                ' setzt ohnehin alles unter 0 auf 0.
+                                r = Math.Max(0.0F, r) : g = Math.Max(0.0F, g) : b = Math.Max(0.0F, b)
+                                ChromaKeepLuminance(sourceRed, sourceGreen, sourceBlue, r, g, b)
+                            End If
                             WriteDeepPremultiplied(row, x * 4, premul,
                                                    DeepValueOfRoot(toValue, r) * 255.0F,
                                                    DeepValueOfRoot(toValue, g) * 255.0F,
@@ -1443,14 +1452,13 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Die Schaerfe auf dem tiefen Bild. Nothing fuer ein Verfahren ohne tiefen
-        ''' Durchlauf (das Zurueckrechnen); die Stufe laeuft dann wie gewohnt in 8 Bit, und das
-        ''' tiefe Bild endet dort. <paramref name="noiseLimit"/> wie bei ApplySharpness.</summary>
+        ''' <summary>Die Schaerfe auf dem tiefen Bild. <paramref name="noiseLimit"/> wie bei
+        ''' ApplySharpness.</summary>
         Private Shared Function ApplySharpnessDeep(deep As SKBitmap, amount As Single, radiusAmount As Single,
                                                    detailAmount As Single, maskingAmount As Single,
                                                    method As SharpenMethod, Optional noiseLimit As Single = 0) As SKBitmap
             If method = SharpenMethod.Deconvolution Then
-                Return ApplyDeconvolutionSharpeningDeep(deep, amount, radiusAmount, detailAmount, maskingAmount)
+                Return ApplyDeconvolutionSharpeningDeep(deep, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
             End If
             If method = SharpenMethod.HighPass Then Return ApplyHighPassSharpeningDeep(deep, amount, radiusAmount, maskingAmount)
             Return ApplyUnsharpMaskDeep(deep, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
@@ -1520,13 +1528,23 @@ Namespace Services
         ''' <summary>Schaerfen durch Zurueckrechnen auf dem tiefen Bild, wie
         ''' <see cref="ApplyDeconvolutionSharpening"/>: Richardson-Lucy auf der Helligkeit, in
         ''' denselben Kacheln mit demselben Rand, die Aenderung der Helligkeit gleich auf alle drei
-        ''' Kanaele, mit der Maskierung nach der Kantenstaerke.</summary>
+        ''' Kanaele, mit der Maskierung nach der Kantenstaerke. Die Maske der Rauschschwelle
+        ''' (<paramref name="noiseLimit"/> groesser 0) kommt wie bei der Unschaerfemaske
+        ''' (<see cref="ApplyUnsharpMaskDeep"/>) aus einem 8-Bit-Abbild der Stufe.</summary>
         Private Shared Function ApplyDeconvolutionSharpeningDeep(deep As SKBitmap, amount As Single, radiusAmount As Single,
-                                                                 detailAmount As Single, maskingAmount As Single) As SKBitmap
+                                                                 detailAmount As Single, maskingAmount As Single,
+                                                                 Optional noiseLimit As Single = 0) As SKBitmap
             Dim source = DeepPlanes.Load(deep)
             If source Is Nothing Then Return Nothing
             Dim gain = Math.Max(0.0F, amount) * DeconvolutionGainScale
             If gain <= 0.0F Then Return source.ToBitmap()
+            Dim noiseMask As Single() = Nothing
+            If noiseLimit > 0 Then
+                Using shallow = ShallowFromDeep(deep, SKColorType.Bgra8888, deep.AlphaType)
+                    noiseMask = SharpenNoiseMaskOf(shallow, noiseLimit)
+                End Using
+            End If
+            Try
             Dim w = source.Width, h = source.Height
             Dim sigma = DeconvolutionSigmaBase + Clamp(radiusAmount, 0, 1) * DeconvolutionSigmaRange
             Dim iterations = DeconvolutionMinIterations +
@@ -1598,6 +1616,7 @@ Namespace Services
                                     edge = edge * edge * (3.0F - 2.0F * edge)
                                     weight = gain * ((1.0F - masking) + masking * edge)
                                 End If
+                                If noiseMask IsNot Nothing Then weight *= noiseMask(y * w + x)
                                 Dim shift = (estimate(at + x) - observed(at + x)) * weight
                                 Dim i = y * w + x
                                 result.R(i) = source.R(i) + shift
@@ -1614,6 +1633,9 @@ Namespace Services
                     End Try
                 End Sub)
             Return result.ToBitmap()
+            Finally
+                If noiseMask IsNot Nothing Then PlanePool(Of Single).Return(noiseMask)
+            End Try
         End Function
 
         ''' <summary>Dieselbe Unschaerfemaske wie <see cref="ApplyUnsharpMask"/> in Gleitkomma:

@@ -13985,4 +13985,13 @@
   <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
     <value>วัดขอบสีอัตโนมัติ</value>
   </data>
+  <data name="Datei_wurde_inzwischen_ge_ndert_021aef1d" xml:space="preserve">
+    <value>ไฟล์ถูกเปลี่ยนแปลงในระหว่างนี้</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__71d01dad" xml:space="preserve">
+    <value>{0} ถูกเปลี่ยนแปลงหรือลบนอกตัวแก้ไขหลังจากเปิด เขียนทับจะแทนที่เวอร์ชันนั้นด้วยการแก้ไขของคุณ บันทึกเป็นจะเขียนไฟล์ใหม่และคงไฟล์เดิมไว้ตามเดิม</value>
+  </data>
+  <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
+    <value>{0} ถูกเปลี่ยนแปลงหรือลบนอกตัวแก้ไขหลังจากเปิด เขียนทับจะยังคงบันทึกการแก้ไขของคุณเป็นสูตรไว้ข้างไฟล์ตามสภาพปัจจุบัน บันทึกเป็นจะเขียนไฟล์ใหม่พร้อมการแก้ไขของคุณ</value>
+  </data>
 </root>

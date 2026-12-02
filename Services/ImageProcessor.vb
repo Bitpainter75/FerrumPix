@@ -3745,12 +3745,15 @@ Namespace Services
             If adj IsNot Nothing AndAlso adj.ColorNoiseReduction > 0 Then
                 Dim input = processed
                 Dim amount = adj.ColorNoiseReduction / 100.0F
+                ' Ab Fassung 1 bekommt jeder Bildpunkt die Leuchtdichte seines Eingangs zurueck
+                ' (ImageAdjustments.ColorNoiseModel, ChromaKeepLuminance); Fassung 0 rechnet wie zuvor.
+                Dim keepLuminance = adj.ColorNoiseModel >= 1
                 ' Mit tiefem Bild (Ausgabe in 16 Bit) die tiefe Fassung, das 8-Bit-Bild folgt ihr.
-                Dim fromDeep = RunDeepStage(input, "Pixel: Farbrauschen", Function(d) ApplyColorNoiseReductionDeep(d, amount))
+                Dim fromDeep = RunDeepStage(input, "Pixel: Farbrauschen", Function(d) ApplyColorNoiseReductionDeep(d, amount, keepLuminance))
                 If fromDeep IsNot Nothing Then Return ReplaceBitmapOwned(processed, fromDeep, owned)
-                Dim onGpu = TryColorNoiseReductionOnGpu(input, amount)
+                Dim onGpu = TryColorNoiseReductionOnGpu(input, amount, keepLuminance)
                 processed = ReplaceBitmapOwned(processed, If(onGpu, PerformanceTraceService.Measure(
-                    "Pixel: Farbrauschen", Function() ApplyColorNoiseReduction(input, amount))), owned)
+                    "Pixel: Farbrauschen", Function() ApplyColorNoiseReduction(input, amount, keepLuminance))), owned)
             End If
             Return processed
         End Function
@@ -3980,7 +3983,8 @@ Namespace Services
                                   SharpnessDisplayFactor(outputScale, adj.SharpenMethod, adj.SharpenRadius / 100.0F)
                 ' Die Rauschschwelle (SharpenNoiseThreshold) wird hier gemessen, auf dem Eingang der
                 ' Stufe, einmal fuer alle drei Wege: Prozessor, tiefes Bild und Karte rechnen mit
-                ' derselben Zahl. Ohne Feld bleibt sie 0, und die Stufe rechnet wie zuvor.
+                ' derselben Zahl. Ohne Feld bleibt sie 0, und die Stufe rechnet wie zuvor; ebenso
+                ' das Zurueckrechnen in Fassung 0 (SharpenDeconvolutionModel).
                 Dim noiseLimit = 0.0F
                 If SharpenNoiseThresholdApplies(adj) Then
                     processed = BringDetailSessionHome(session, processed, owned)
@@ -3988,7 +3992,7 @@ Namespace Services
                     noiseLimit = PerformanceTraceService.Measure("Pixel: Schaerfe, Rauschschwelle messen",
                                                                  Function() MeasureSharpenNoiseLimit(measuredInput))
                     RememberSceneNoiseLimit(noiseLimit, processed)
-                    noiseLimit *= adj.SharpenNoiseThreshold / 100.0F
+                    noiseLimit *= SharpenNoiseThresholdFactor(adj)
                 End If
                 processed = RunDetailStage(session, processed, owned, "Pixel: Schaerfe",
                                            SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
@@ -5916,6 +5920,7 @@ Namespace Services
             tone.SharpenDetail = neutral.SharpenDetail : tone.SharpenMasking = neutral.SharpenMasking
             tone.SharpenMethod = neutral.SharpenMethod : tone.SharpnessAtOutputScale = neutral.SharpnessAtOutputScale
             tone.SharpenNoiseThreshold = neutral.SharpenNoiseThreshold
+            tone.SharpenDeconvolutionModel = neutral.SharpenDeconvolutionModel
             tone.Vignette = neutral.Vignette : tone.VignetteTransition = neutral.VignetteTransition
             tone.VignetteRoundness = neutral.VignetteRoundness : tone.VignetteFeather = neutral.VignetteFeather
             tone.VignetteCenterX = neutral.VignetteCenterX : tone.VignetteCenterY = neutral.VignetteCenterY
@@ -6137,9 +6142,9 @@ Namespace Services
                 adj.SharpnessAtOutputScale,
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera,
                 adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint,
-                adj.SharpenMasking, adj.SharpenMethod, adj.SharpenNoiseThreshold,
+                adj.SharpenMasking, adj.SharpenMethod, adj.SharpenNoiseThreshold, adj.SharpenDeconvolutionModel,
                 adj.NoiseReduction, adj.NoiseReductionMethod, adj.NoiseReductionDetail, adj.Blur, adj.ColorNoiseReduction,
-                adj.FarbrauschGrob, adj.ColorNoiseCoarseScale,
+                adj.ColorNoiseModel, adj.FarbrauschGrob, adj.ColorNoiseCoarseScale,
                 adj.ColorNoiseAdd,
                 adj.DustScratches, adj.Haze, adj.HazeModel, adj.AddNoise, adj.[Structure], adj.Glow,
                 adj.PerspectiveHorizontal, adj.PerspectiveVertical, adj.PerspectiveAspect, adj.PerspectiveScale,
@@ -7880,13 +7885,13 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
 
         ''' <summary>Schärfen: die Unschärfemaske auf der Helligkeit, oder das Zurückrechnen.
         ''' <paramref name="noiseLimit"/>: die Rauschschwelle in L* (schon mit dem Faktor des
-        ''' Rezepts), 0 heisst ohne; nur die Unschaerfemaske kennt sie.</summary>
+        ''' Rezepts), 0 heisst ohne; der Hochpass kennt sie nicht.</summary>
         Private Shared Function ApplySharpness(source As SKBitmap, amount As Single, radiusAmount As Single,
                                                detailAmount As Single, maskingAmount As Single,
                                                Optional method As SharpenMethod = SharpenMethod.UnsharpMask,
                                                Optional noiseLimit As Single = 0) As SKBitmap
             If method = SharpenMethod.Deconvolution Then
-                Return ApplyDeconvolutionSharpening(source, amount, radiusAmount, detailAmount, maskingAmount)
+                Return ApplyDeconvolutionSharpening(source, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
             End If
             If method = SharpenMethod.HighPass Then Return ApplyHighPassSharpening(source, amount, radiusAmount, maskingAmount)
             Return ApplyUnsharpMask(source, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
@@ -8395,6 +8400,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             unsharpened.SharpenMasking = 0
             unsharpened.SharpenMethod = SharpenMethod.UnsharpMask
             unsharpened.SharpenNoiseThreshold = 0
+            unsharpened.SharpenDeconvolutionModel = 0
             unsharpened.Vignette = 0
             unsharpened.TiltShiftAmount = 0
             unsharpened.ExtensionSettings = ""
