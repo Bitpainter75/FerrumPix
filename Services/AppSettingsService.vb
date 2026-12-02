@@ -862,7 +862,7 @@ Namespace Services
         '''
         ''' Die Vorgabe ist zugleich der Rueckfallwert des Doppelklicks am Regler (DefaultValue im
         ''' NoisePanel). Die Diagnose haelt die beiden Zahlen zusammen.</summary>
-        Public Property EditorDenoiseStrength As Double = 70
+        Public Property EditorDenoiseStrength As Double = 100
         ''' <summary>Steht das Anpassungspanel links neben der Werkzeugleiste statt rechts neben der
         ''' Buehne? Ab Werk rechts, also wie bisher.
         '''
@@ -946,7 +946,7 @@ Namespace Services
         ''' auf aus, weil es je RAW Zeit kostet und ein vergessener Haken aus einem schnellen Stapel
         ''' einen langen macht. Ein Feld BatchDenoiseModel aus der Zeit der beiden Modelle wird beim
         ''' Lesen uebergangen.</summary>
-        Public Property BatchDenoiseStrength As Double = 70
+        Public Property BatchDenoiseStrength As Double = 100
         Public Property BatchDenoiseGrain As Double = 50
         ''' „Originale überschreiben" im Wasserzeichen-anwenden-Dialog - bleibt über Sitzungen erhalten
         ''' (analog zu Filter anwenden).
@@ -1349,14 +1349,23 @@ Namespace Services
         ''' jeweiligen Objektivs, und ohne Messwerte passiert ohnehin nichts. Pro Bild ist
         ''' sie im Werkzeug uebersteuerbar.</summary>
         Public Property LensCorrectionEnabled As Boolean = True
+        ''' <summary>Die Farbsaeume beim ersten Oeffnen einer unbearbeiteten RAW messen und die Regler
+        ''' Rot/Cyan und Blau/Gelb danach stellen (ChromaticAberrationAutomatic), in Editor und
+        ''' Betrachter. Ab Werk AN; das Feld ist neu, eine aeltere Datei bekommt also das An ohne
+        ''' Migration. Aus heisst: es wird nicht gemessen, eine unbearbeitete RAW entwickelt wie vor
+        ''' der Automatik. Was in einem gespeicherten Rezept steht, gilt weiter; das Rezept
+        ''' gehoert dem Bild, nicht dieser Vorgabe.</summary>
+        Public Property AutoChromaticAberrationOnOpen As Boolean = True
         ''' <summary>Startwert der Farbrauschminderung (Regler "Farbe" der Rauschreduzierung, crs:ColorNoiseReduction)
-        ''' fuer eine RAW ohne Rezept, 0 bis 100, 0 heisst aus. Vorgabe 0: mit 25 wie beim
-        ''' Referenzprogramm wirkte Rot unter kraeftigen Presets zu satt, und die Stufe lief bei jedem
-        ''' Reglerschritt neu mit (siehe UneditedRawDefaultsVersion).</summary>
-        Public Property UneditedRawColorNoise As Integer = 0
-        ''' <summary>Fassung der RAW-Startwerte. Fassung 2: Farbrauschen startet bei 0. Load setzt
-        ''' den Werkswert 25 der Fassung 1 einmal auf 0.</summary>
-        Public Property UneditedRawDefaultsVersion As Integer = 2
+        ''' fuer eine RAW ohne Rezept, 0 bis 100, 0 heisst aus. Vorgabe 25 wie beim Referenzprogramm:
+        ''' mit 0 trug eine unbearbeitete RAW am Bestand rund das Dreifache von dessen Farbrauschen,
+        ''' mit 25 bleibt die Zeichnung der Helligkeit gleich (siehe UneditedRawDefaultsVersion).
+        ''' Ein gespeichertes Rezept traegt seinen eigenen Wert und bleibt davon unberuehrt.</summary>
+        Public Property UneditedRawColorNoise As Integer = 25
+        ''' <summary>Fassung der RAW-Startwerte. Fassung 3: Farbrauschen startet bei 25. Load hebt
+        ''' den Werkswert 0 der Fassung 2 und der Zeit vor Fassung 1 einmal auf 25; in Fassung 1 war
+        ''' 25 der Werkswert, eine 0 dort ist gewaehlt und bleibt.</summary>
+        Public Property UneditedRawDefaultsVersion As Integer = 3
         ''' <summary>Startwert des Betrags beim Schaerfen (crs:Sharpness, 0 bis 150) fuer eine RAW ohne Rezept, mit
         ''' Detail 25. Vorgabe 40 wie beim Referenzprogramm; 0 heisst aus. Das Feld ist neu, eine
         ''' aeltere Datei bekommt also die 40 ohne Migration.</summary>
@@ -1672,14 +1681,17 @@ Namespace Services
                 Dim settings = JsonSerializer.Deserialize(Of AppSettings)(json)
                 If settings Is Nothing Then Return New AppSettings()
 
-                ' STARTWERTE EINER UNBEARBEITETEN RAW, Fassung 2 (2026-10-26): Farbrauschen startet
-                ' wieder bei 0. In Fassung 1 war 25 der Werksstand und keine Wahl, er wird einmal auf 0
-                ' gesetzt; ein anderer Wert ist gewaehlt und bleibt. Eine Datei ohne das Feld stammt
-                ' von vor Fassung 1, dort stand ohnehin 0.
-                If json.IndexOf("""UneditedRawDefaultsVersion""", StringComparison.Ordinal) < 0 OrElse
-                   settings.UneditedRawDefaultsVersion < 2 Then
-                    If settings.UneditedRawColorNoise = 25 Then settings.UneditedRawColorNoise = 0
-                    settings.UneditedRawDefaultsVersion = 2
+                ' STARTWERTE EINER UNBEARBEITETEN RAW, Fassung 3: Farbrauschen startet bei 25. Die
+                ' Datei sagt, welcher Wert damals der Werksstand war: ohne das Feld (vor Fassung 1)
+                ' und in Fassung 2 war es 0, das wird einmal auf 25 gehoben; ein anderer Wert ist
+                ' gewaehlt und bleibt. In Fassung 1 war 25 der Werksstand, dort ist eine 0 gewaehlt
+                ' und bleibt ebenfalls. Eine 0, die jemand in Fassung 2 bewusst gesetzt hat, ist vom
+                ' Werksstand nicht zu unterscheiden und wird mitgehoben.
+                Dim hasDefaultsVersion = json.IndexOf("""UneditedRawDefaultsVersion""", StringComparison.Ordinal) >= 0
+                If Not hasDefaultsVersion OrElse settings.UneditedRawDefaultsVersion < 3 Then
+                    Dim factoryWasZero = Not hasDefaultsVersion OrElse settings.UneditedRawDefaultsVersion <> 1
+                    If factoryWasZero AndAlso settings.UneditedRawColorNoise = 0 Then settings.UneditedRawColorNoise = 25
+                    settings.UneditedRawDefaultsVersion = 3
                 End If
 
                 ' ANALYSEBILD BEI DEN REGLERN, Fassung 1 (2026-10-25): ab Werk an statt aus. Eine

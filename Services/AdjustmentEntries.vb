@@ -141,7 +141,9 @@ Namespace Services
             ' aber; sie gehoeren zur Farbe der Rauschreduzierung.
             list.Add(E("color", "rauschen", "Farbe", "ColorNoiseReduction", "FarbrauschGrob", "ColorNoiseCoarseScale"))
 
-            list.Add(E("amount", "sharpen", "Stärke", "Sharpness"))
+            ' Die Rauschschwelle hat keinen Regler und wandert mit der Staerke, wie die Fassung des
+            ' Dunstes mit dem Dunst (ImageAdjustments.SharpenNoiseThreshold).
+            list.Add(E("amount", "sharpen", "Stärke", "Sharpness", "SharpenNoiseThreshold"))
             list.Add(E("radius", "sharpen", "Radius", "SharpenRadius"))
             list.Add(E("detail", "sharpen", "Details", "SharpenDetail"))
             list.Add(E("masking", "sharpen", "Maskieren", "SharpenMasking"))
@@ -343,6 +345,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.GrainModel) Then Continue For
                     ' Und die Tonfassung beim Eintrag Lichter.
                     If field = NameOf(ImageAdjustments.ToneRuleVersion) Then Continue For
+                    ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
+                    If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     If Not Object.Equals(p.GetValue(recipe), p.GetValue(neutral)) Then
                         result.Add(entry)
                         Exit For

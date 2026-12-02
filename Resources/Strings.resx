@@ -10065,8 +10065,8 @@
   <data name="Farb_Rauschreduzierung_bei_unbearbeiteten_RAWs_7e4c79c0" xml:space="preserve">
     <value>Color noise reduction for unedited RAWs</value>
   </data>
-  <data name="Startwert_des_Reglers_Farbe_in_der_Rauschreduzie_788f2f27" xml:space="preserve">
-    <value>Starting value of the Color slider in noise reduction when a RAW without edits is opened. Removes the color noise measured in the picture and keeps real color. Takes processing time on every change of picture. 0 turns it off.</value>
+  <data name="Startwert_des_Reglers_Farbe_in_der_Rauschreduzie_ecbe05aa" xml:space="preserve">
+    <value>Starting value of the Color slider in noise reduction when a RAW without edits is opened. Removes the color noise measured in the picture and keeps real color. Takes processing time on every change of picture. Pictures already edited keep their values. 0 turns it off.</value>
   </data>
   <data name="Entfernt_Farbrauschen_gegl_ttet_werden_nur_die_F_a42219ec" xml:space="preserve">
     <value>Removes color noise: only the color components (chroma) are smoothed, brightness and detail are kept.</value>
@@ -13935,5 +13935,29 @@
   </data>
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Blue gray</value>
+  </data>
+  <data name="Farbs_ume_beim_ffnen_automatisch_korrigieren_be45b0ee" xml:space="preserve">
+    <value>Correct color fringes automatically when opening</value>
+  </data>
+  <data name="Misst_beim_ersten_ffnen_eines_RAW_ohne_Bearbeitu_5719b3a9" xml:space="preserve">
+    <value>When a RAW without edits is opened for the first time, measures the red and blue color fringes at edges and sets the Red/Cyan and Blue/Yellow sliders to match. The values are visible in the sliders and can be changed there; pictures already edited keep their values.</value>
+  </data>
+  <data name="Misst_die_roten_und_blauen_Farbs_ume_an_den_Kant_14f401ad" xml:space="preserve">
+    <value>Measures the red and blue color fringes at the edges in the picture and sets both sliders anew</value>
+  </data>
+  <data name="Farbs_ume_lassen_sich_nur_an_einem_entwickelten__cbc01e2b" xml:space="preserve">
+    <value>Color fringes can only be measured on a developed RAW</value>
+  </data>
+  <data name="Farbs_ume_werden_gemessen_bbc3780e" xml:space="preserve">
+    <value>Measuring color fringes</value>
+  </data>
+  <data name="Keine_Kanten_gefunden_an_denen_sich_Farbs_ume_me_bd909ad7" xml:space="preserve">
+    <value>No edges found on which color fringes could be measured</value>
+  </data>
+  <data name="Farbs_ume_gemessen_Rot_Cyan_0_Blau_Gelb_1_0544697b" xml:space="preserve">
+    <value>Color fringes measured: Red/Cyan {0}, Blue/Yellow {1}</value>
+  </data>
+  <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
+    <value>Color fringes measured automatically</value>
   </data>
 </root>

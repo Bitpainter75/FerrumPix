@@ -3978,12 +3978,24 @@ Namespace Services
                 ' In einer verkleinerten ANZEIGE gedaempft, sonst Faktor genau 1 (SharpnessDisplayFactor).
                 Dim sharpAmount = adj.Sharpness / 100.0F *
                                   SharpnessDisplayFactor(outputScale, adj.SharpenMethod, adj.SharpenRadius / 100.0F)
+                ' Die Rauschschwelle (SharpenNoiseThreshold) wird hier gemessen, auf dem Eingang der
+                ' Stufe, einmal fuer alle drei Wege: Prozessor, tiefes Bild und Karte rechnen mit
+                ' derselben Zahl. Ohne Feld bleibt sie 0, und die Stufe rechnet wie zuvor.
+                Dim noiseLimit = 0.0F
+                If SharpenNoiseThresholdApplies(adj) Then
+                    processed = BringDetailSessionHome(session, processed, owned)
+                    Dim measuredInput = processed
+                    noiseLimit = PerformanceTraceService.Measure("Pixel: Schaerfe, Rauschschwelle messen",
+                                                                 Function() MeasureSharpenNoiseLimit(measuredInput))
+                    RememberSceneNoiseLimit(noiseLimit, processed)
+                    noiseLimit *= adj.SharpenNoiseThreshold / 100.0F
+                End If
                 processed = RunDetailStage(session, processed, owned, "Pixel: Schaerfe",
                                            SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
-                                                          adj.SharpenMasking / 100.0F, adj.SharpenMethod),
-                                           Function(s) ApplySharpness(s, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F, adj.SharpenMasking / 100.0F, adj.SharpenMethod),
+                                                          adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
+                                           Function(s) ApplySharpness(s, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F, adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
                                            Function(d) ApplySharpnessDeep(d, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
-                                                                          adj.SharpenMasking / 100.0F, adj.SharpenMethod))
+                                                                          adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit))
             End If
 
             ' Tilt-Shift HINTER der Schaerfe: das scharfe Band behaelt sie, die Unschaerfe davor und
@@ -5903,6 +5915,7 @@ Namespace Services
             tone.Sharpness = neutral.Sharpness : tone.SharpenRadius = neutral.SharpenRadius
             tone.SharpenDetail = neutral.SharpenDetail : tone.SharpenMasking = neutral.SharpenMasking
             tone.SharpenMethod = neutral.SharpenMethod : tone.SharpnessAtOutputScale = neutral.SharpnessAtOutputScale
+            tone.SharpenNoiseThreshold = neutral.SharpenNoiseThreshold
             tone.Vignette = neutral.Vignette : tone.VignetteTransition = neutral.VignetteTransition
             tone.VignetteRoundness = neutral.VignetteRoundness : tone.VignetteFeather = neutral.VignetteFeather
             tone.VignetteCenterX = neutral.VignetteCenterX : tone.VignetteCenterY = neutral.VignetteCenterY
@@ -6124,7 +6137,7 @@ Namespace Services
                 adj.SharpnessAtOutputScale,
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera,
                 adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint,
-                adj.SharpenMasking, adj.SharpenMethod,
+                adj.SharpenMasking, adj.SharpenMethod, adj.SharpenNoiseThreshold,
                 adj.NoiseReduction, adj.NoiseReductionMethod, adj.NoiseReductionDetail, adj.Blur, adj.ColorNoiseReduction,
                 adj.FarbrauschGrob, adj.ColorNoiseCoarseScale,
                 adj.ColorNoiseAdd,
@@ -7865,15 +7878,18 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             Return stroke.WithPoints(points)
         End Function
 
-        ''' <summary>Schärfen: die Unschärfemaske auf der Helligkeit, oder das Zurückrechnen.</summary>
+        ''' <summary>Schärfen: die Unschärfemaske auf der Helligkeit, oder das Zurückrechnen.
+        ''' <paramref name="noiseLimit"/>: die Rauschschwelle in L* (schon mit dem Faktor des
+        ''' Rezepts), 0 heisst ohne; nur die Unschaerfemaske kennt sie.</summary>
         Private Shared Function ApplySharpness(source As SKBitmap, amount As Single, radiusAmount As Single,
                                                detailAmount As Single, maskingAmount As Single,
-                                               Optional method As SharpenMethod = SharpenMethod.UnsharpMask) As SKBitmap
+                                               Optional method As SharpenMethod = SharpenMethod.UnsharpMask,
+                                               Optional noiseLimit As Single = 0) As SKBitmap
             If method = SharpenMethod.Deconvolution Then
                 Return ApplyDeconvolutionSharpening(source, amount, radiusAmount, detailAmount, maskingAmount)
             End If
             If method = SharpenMethod.HighPass Then Return ApplyHighPassSharpening(source, amount, radiusAmount, maskingAmount)
-            Return ApplyUnsharpMask(source, amount, radiusAmount, detailAmount, maskingAmount)
+            Return ApplyUnsharpMask(source, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
         End Function
 
         ' ── Der Hochpass ──────────────────────────────────────────────────────────────────
@@ -8152,9 +8168,14 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
         ''' gewicht = (1 − m) + m · kante, mit kante = smoothstep der Gradientensumme. Sie hat die
         ''' richtigen Endpunkte (m=0 → überall 1, m=100 → glatte Fläche 0, Kante 1) und läuft dazwischen
         ''' stetig, statt eine harte Schwelle zu ziehen - eine harte Schwelle setzt bei Rauschen sichtbare
-        ''' Flecken, weil benachbarte Pixel auf verschiedene Seiten fallen.</summary>
+        ''' Flecken, weil benachbarte Pixel auf verschiedene Seiten fallen.
+        '''
+        ''' RAUSCHSCHWELLE (<paramref name="noiseLimit"/> groesser 0, ImageProcessorSharpenThreshold.vb):
+        ''' die Verstaerkung je Bildpunkt zusaetzlich mal dem Faktor der Rauschmaske, nach der
+        ''' Maskierung. Bei 0 entsteht keine Maske, und die Rechnung ist bitgleich wie ohne.</summary>
         Private Shared Function ApplyUnsharpMask(source As SKBitmap, amount As Single, radiusAmount As Single,
-                                                 detailAmount As Single, maskingAmount As Single) As SKBitmap
+                                                 detailAmount As Single, maskingAmount As Single,
+                                                 Optional noiseLimit As Single = 0) As SKBitmap
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
             Dim gain = p.Gain, halo = p.Halo, dark = p.Dark
             Dim masking = Clamp(maskingAmount, 0, 1)
@@ -8166,6 +8187,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
 
             Dim srcBuf As Byte() = Nothing, blurBuf As Byte() = Nothing, dstBuf As Byte() = Nothing
             Dim lumaPlane As Single() = Nothing, innerPlane As Single() = Nothing
+            Dim noiseMask As Single() = Nothing
             Dim stride, ri, gi, bi, ai As Integer
             Dim bStride, bri, bgi, bbi, bai As Integer
             Dim sLen = 0, bLen = 0
@@ -8178,6 +8200,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             dstBuf = PlanePool(Of Byte).Rent(sLen)
             If stride <> source.Width * 4 Then Array.Clear(dstBuf, 0, sLen)
             Dim w = source.Width, h = source.Height
+            If noiseLimit > 0 Then noiseMask = BuildSharpenNoiseMask(srcBuf, stride, ri, gi, bi, ai, w, h, noiseLimit)
 
             ' Die kleine Unschaerfe der Luma: erst waagerecht in eine eigene Ebene, unten senkrecht
             ' daraus, Rand fortgesetzt. Der Shader summiert in derselben Reihenfolge.
@@ -8230,6 +8253,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                             Dim edge = SharpenEdgeFactor(srcBuf, rowOffset, upRow, downRow, x, w, ri, gi, bi, ai)
                             pixelGain = gain * ((1.0F - masking) + masking * edge)
                         End If
+                        If noiseMask IsNot Nothing Then pixelGain *= noiseMask(at + x)
 
                         Dim inner = k0 * innerPlane(at + x) + k1 * (innerPlane(u1 + x) + innerPlane(d1 + x)) +
                                     k2 * (innerPlane(u2 + x) + innerPlane(d2 + x))
@@ -8249,6 +8273,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 ReturnPooledBuffer(dstBuf)
                 If lumaPlane IsNot Nothing Then PlanePool(Of Single).Return(lumaPlane)
                 If innerPlane IsNot Nothing Then PlanePool(Of Single).Return(innerPlane)
+                If noiseMask IsNot Nothing Then PlanePool(Of Single).Return(noiseMask)
             End Try
         End Function
 
@@ -8369,6 +8394,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             unsharpened.SharpenDetail = 0
             unsharpened.SharpenMasking = 0
             unsharpened.SharpenMethod = SharpenMethod.UnsharpMask
+            unsharpened.SharpenNoiseThreshold = 0
             unsharpened.Vignette = 0
             unsharpened.TiltShiftAmount = 0
             unsharpened.ExtensionSettings = ""

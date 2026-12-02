@@ -10046,8 +10046,8 @@
   <data name="Farb_Rauschreduzierung_bei_unbearbeiteten_RAWs_7e4c79c0" xml:space="preserve">
     <value>Reducción de ruido de color en RAW sin editar</value>
   </data>
-  <data name="Startwert_des_Reglers_Farbe_in_der_Rauschreduzie_788f2f27" xml:space="preserve">
-    <value>Valor inicial del control Color de la reducción de ruido al abrir un RAW sin ediciones. Elimina el ruido de color medido en la imagen y conserva el color real. Requiere tiempo de cálculo en cada cambio de imagen. 0 lo desactiva.</value>
+  <data name="Startwert_des_Reglers_Farbe_in_der_Rauschreduzie_ecbe05aa" xml:space="preserve">
+    <value>Valor inicial del control Color de la reducción de ruido al abrir un RAW sin ediciones. Elimina el ruido de color medido en la imagen y conserva el color real. Requiere tiempo de cálculo en cada cambio de imagen. Las imágenes ya editadas conservan sus valores. 0 lo desactiva.</value>
   </data>
   <data name="Entfernt_Farbrauschen_gegl_ttet_werden_nur_die_F_a42219ec" xml:space="preserve">
     <value>Elimina el ruido de color: solo se suavizan los componentes de color (croma), el brillo y los detalles se conservan.</value>
@@ -13916,5 +13916,29 @@
   </data>
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Gris azulado</value>
+  </data>
+  <data name="Farbs_ume_beim_ffnen_automatisch_korrigieren_be45b0ee" xml:space="preserve">
+    <value>Corregir los halos de color automáticamente al abrir</value>
+  </data>
+  <data name="Misst_beim_ersten_ffnen_eines_RAW_ohne_Bearbeitu_5719b3a9" xml:space="preserve">
+    <value>La primera vez que se abre un RAW sin editar, mide los halos de color rojos y azules en los bordes y ajusta los controles Rojo/Cian y Azul/Amarillo en consecuencia. Los valores se ven en los controles y se pueden cambiar allí; las imágenes ya editadas conservan sus valores.</value>
+  </data>
+  <data name="Misst_die_roten_und_blauen_Farbs_ume_an_den_Kant_14f401ad" xml:space="preserve">
+    <value>Mide los halos de color rojos y azules en los bordes de la imagen y vuelve a ajustar ambos controles</value>
+  </data>
+  <data name="Farbs_ume_lassen_sich_nur_an_einem_entwickelten__cbc01e2b" xml:space="preserve">
+    <value>Los halos de color solo se pueden medir en un RAW revelado</value>
+  </data>
+  <data name="Farbs_ume_werden_gemessen_bbc3780e" xml:space="preserve">
+    <value>Midiendo los halos de color</value>
+  </data>
+  <data name="Keine_Kanten_gefunden_an_denen_sich_Farbs_ume_me_bd909ad7" xml:space="preserve">
+    <value>No se encontraron bordes en los que medir halos de color</value>
+  </data>
+  <data name="Farbs_ume_gemessen_Rot_Cyan_0_Blau_Gelb_1_0544697b" xml:space="preserve">
+    <value>Halos de color medidos: Rojo/Cian {0}, Azul/Amarillo {1}</value>
+  </data>
+  <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
+    <value>Halos de color medidos automáticamente</value>
   </data>
 </root>

@@ -2930,7 +2930,7 @@ Namespace ViewModels
         Public Const BatchDenoiseAuto As String = "Auto"
 
         Private _dialogBatchDenoiseMode As String = BatchDenoiseOff
-        Private _dialogBatchDenoiseStrength As Integer = 70
+        Private _dialogBatchDenoiseStrength As Integer = 100
         Private _dialogBatchDenoiseGrain As Integer = 50
 
         ''' <summary>Gibt es ueberhaupt ein Modell? Sonst steht statt der Knoepfe ein Hinweis da.

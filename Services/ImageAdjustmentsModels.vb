@@ -1075,6 +1075,23 @@ Namespace Services
         ''' Unschaerfemaske: ein Rezept aus der Zeit vor dem Feld traegt es nicht und muss genauso
         ''' weiterrechnen wie bisher.</summary>
         Public Property SharpenMethod As SharpenMethod = SharpenMethod.UnsharpMask
+        ''' <summary>Die Rauschschwelle der Unschaerfemaske als Faktor in Prozent auf die Schwelle,
+        ''' die die Stufe aus dem Bild misst (ImageProcessorSharpenThreshold.vb): 0 heisst aus, 75
+        ''' ist der Stand fuer eine RAW ohne Rezept (<see cref="UneditedRawSharpenNoiseThreshold"/>).
+        ''' Bildpunkte, deren Kontrast unter der Schwelle liegt (das Rauschen glatter Flaechen),
+        ''' werden nicht mitgeschaerft; Kanten und Zeichnung darueber voll.
+        '''
+        ''' VERSIONIERT UEBER DAS FELD: ein Rezept ohne das Feld schaerft wie zuvor, bitgleich, und
+        ''' nur <see cref="ForUneditedRaw"/> setzt es. Kein Regler, und keine Entsprechung in crs:
+        ''' (das Referenzprogramm hat keine Schwelle): XMP liest und schreibt es nicht. Es wandert
+        ''' mit dem Eintrag "Staerke" der Schaerfe (AdjustmentEntries) und zaehlt allein nie als
+        ''' Bearbeitung (<see cref="IsEditedComparedTo"/>). Wirkt nur mit der Unschaerfemaske; das
+        ''' Zurueckrechnen und der Hochpass rechnen ohne.</summary>
+        Public Property SharpenNoiseThreshold As Single = 0
+        ''' <summary>Der Faktor der Rauschschwelle fuer eine RAW ohne Rezept. Gemessen am Bestand:
+        ''' der Rauschzuwachs glatter Flaechen durch die Schaerfung ab Werk faellt damit von 42 auf
+        ''' 7 Prozent, die feine Zeichnung bleibt, Kanten gleich schmal.</summary>
+        Public Const UneditedRawSharpenNoiseThreshold As Single = 75
         ''' <summary>Das Glaetten im Panel (frueher dort "Weichzeichnen" genannt): eine
         ''' Rauschminderung, die nach Verfahren entscheidet, was sie anfasst. Entspricht
         ''' crs:LuminanceSmoothing.</summary>
@@ -1258,6 +1275,34 @@ Namespace Services
         ''' noch nicht.</summary>
         Public Property LensTcaRed As Single = 0
         Public Property LensTcaBlue As Single = 0
+
+        ''' <summary>Woher die Werte von <see cref="LensTcaRed"/> und <see cref="LensTcaBlue"/>
+        ''' stammen: die Automatik der Farbsaeume (ChromaticAberrationAutomatic), die sie beim ersten
+        ''' Oeffnen einer unbearbeiteten RAW am Bild misst.
+        '''
+        ''' 0: die Automatik ist nie gelaufen. Das gilt fuer jedes Rezept ohne das Feld; seine Werte
+        ''' bleiben, wie sie sind, und es wird nicht nachtraeglich gemessen.
+        ''' Groesser null: die Werte hat die Automatik in dieser Fassung gesetzt
+        ''' (ChromaticAberrationEstimator.CurrentVersion), auch 0 und 0, wenn sie nichts fand. Sie
+        ''' sind keine Bearbeitung, wie die Verzeichnung aus der Objektivkorrektur keine ist
+        ''' (<see cref="IsEditedComparedTo"/>), und ein erneutes Oeffnen misst nicht noch einmal.
+        ''' <see cref="LensTcaAutoByHand"/>: die Werte gehoeren dem Nutzer, er hat einen der Regler
+        ''' bewegt (auch zurueck auf 0, das ist das Abschalten fuer dieses Bild) oder den Knopf
+        ''' "Automatisch" gedrueckt. Das ist eine Bearbeitung, und keine Automatik ueberschreibt sie.
+        '''
+        ''' Gehoert wie die Regler dem BILD (StructuralPropertyNames): es wandert nicht mit
+        ''' Anpassungen auf andere Fotos. Stapel und Export messen nie selbst; sie wenden an, was
+        ''' im gespeicherten Rezept steht.</summary>
+        Public Property LensTcaAuto As Integer = 0
+        ''' <summary>Der Wert von <see cref="LensTcaAuto"/>, wenn die beiden Regler dem Nutzer
+        ''' gehoeren.</summary>
+        Public Const LensTcaAutoByHand As Integer = -1
+        ''' <summary>Der Wert von <see cref="LensTcaAuto"/> in einem Rezept, das aus einer fremden
+        ''' Entwicklung entstanden ist (XMP-Beistelldatei, Katalog; RawSidecarService.ApplyImportedRecipeStart):
+        ''' die Automatik soll beim ersten Oeffnen messen wie bei einer RAW ohne Rezept, obwohl das
+        ''' Rezept als Bearbeitung gilt. Beide Regler stehen dabei auf 0; danach steht die Fassung
+        ''' der Messung im Feld. Mit abgeschalteter Automatik bleibt der Wert stehen und wirkt nicht.</summary>
+        Public Const LensTcaAutoPending As Integer = -2
 
         ''' <summary>Farbsaum entfernen: der Laengsfehler, die violetten Saeume an harten, hellen
         ''' Kanten (ImageProcessorDefringe.vb). Ab Werk aus, und aus rechnet die Kette bitgleich wie
@@ -1884,7 +1929,7 @@ Namespace Services
             "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
-            "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue",
+            "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple",
             "UnknownFields",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
@@ -1960,10 +2005,10 @@ Namespace Services
         Public Shared Function ForUneditedRaw(Optional path As String = Nothing,
                                               Optional forNegative As Boolean = False,
                                               Optional chdkVersion As Integer = -1) As ImageAdjustments
-            ' Die beiden Farbrausch-Startwerte kommen aus den Einstellungen (RAW-Entwicklung), 0 heisst
-            ' aus. Die grobe Stufe ist die teuerste der Pixelkette und laeuft bei jedem Bildwechsel;
-            ' wer auf einem langsamen Rechner arbeitet, soll sie abstellen oder durch die billigere
-            ' einstufige ersetzen koennen. Ab Werk bleibt es beim bisherigen Bild.
+            ' Der Startwert der Farbrauschminderung kommt aus den Einstellungen (RAW-Entwicklung), ab
+            ' Werk 25, 0 heisst aus; die grobe Stufe steht fest auf 0. Die Farbrauschminderung laeuft
+            ' bei jedem Bildwechsel mit; wer auf einem langsamen Rechner arbeitet, kann sie dort
+            ' abstellen. Ein gespeichertes Rezept kommt nie hierher und behaelt seinen eigenen Wert.
             Dim settings = AppSettingsService.Load()
             ' Lineares Licht (EXR, Radiance, TIFF mit Gleitkomma) startet neutral: die Startwerte
             ' fuer Rauschen und Schaerfe gelten Sensordaten nach dem Demosaic, Kalibrierung und
@@ -1982,6 +2027,10 @@ Namespace Services
             ' Mit Schaerfe startet Detail bei 25, der Mitte des Referenzprogramms; ohne bleibt das
             ' Rezept neutral.
             If values.Sharpness > 0 Then values.SharpenDetail = 25
+            ' Die Rauschschwelle der Unschaerfemaske steht bei jeder RAW ohne Rezept, auch wenn die
+            ' Schaerfe in den Einstellungen auf 0 steht: wer sie im Editor aufzieht, bekommt den
+            ' neuen Stand. Ein gespeichertes Rezept ohne das Feld schaerft wie zuvor.
+            values.SharpenNoiseThreshold = UneditedRawSharpenNoiseThreshold
             ' Der Sensorrand startet bei jeder RAW abgeschnitten, wie beim Referenzprogramm; je Bild
             ' laesst er sich abschalten. Nur hier und nicht als Vorgabe des Feldes: ein Rezept ohne
             ' das Feld stammt aus der Zeit davor und muss ohne Beschnitt weiterrechnen.
@@ -2380,6 +2429,14 @@ Namespace Services
             ' Die Tonfassung wirkt nur mit Belichtung ueber 0 und abgesenkten Lichtern.
             If Not own.ToneRuleMatters() Then own.ToneRuleVersion = 0
             If Not reference.ToneRuleMatters() Then reference.ToneRuleVersion = 0
+            ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
+            ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
+            own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
+            ' Was die Automatik der Farbsaeume gesetzt hat, ist keine Bearbeitung (LensTcaAuto): die
+            ' beiden Regler und ihr Vermerk gelten dann als Startwerte. Werte von Hand zaehlen.
+            If own.LensTcaAuto > 0 Then
+                own.LensTcaRed = reference.LensTcaRed : own.LensTcaBlue = reference.LensTcaBlue : own.LensTcaAuto = reference.LensTcaAuto
+            End If
             ' Ohne Korn wirken auch Groesse, Rauheit und Farbe des Korns nicht. Neues Korn setzt Groesse
             ' und Rauheit auf seine Startwerte (EditorViewModel.Grain); zurueck auf null bleiben sie
             ' stehen und sollen das Bild nicht zur Bearbeitung machen.
@@ -2435,6 +2492,7 @@ Namespace Services
                 .LensVignettingAmount = LensVignettingAmount,
                 .LensTcaRed = LensTcaRed,
                 .LensTcaBlue = LensTcaBlue,
+                .LensTcaAuto = LensTcaAuto,
                 .DefringePurple = DefringePurple,
                 .WorkingImageVersion = WorkingImageVersion,
                 .WorkingImageHasTransparency = WorkingImageHasTransparency,

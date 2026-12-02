@@ -190,8 +190,19 @@ Namespace Services
         ''' ChdkDevelopmentVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und die Bearbeitung einer CHDK-DNG entwickelte danach auf dem alten Weg, mit einer
         ''' Belichtung, die fuer den neuen eingestellt war. Es steht nur bei CHDK-DNGs im Rezept
-        ''' (ImageAdjustments.ChdkDevelopmentVersionForNewRecipe).</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion"}
+        ''' (ImageAdjustments.ChdkDevelopmentVersionForNewRecipe).
+        '''
+        ''' LensTcaAuto: ebenso. Eine aeltere Fassung verloere den Vermerk beim naechsten Stern, und
+        ''' die Werte, die die Automatik der Farbsaeume gesetzt hat, gaelten danach als Werte von
+        ''' Hand, also als Bearbeitung. Gesetzt ist es nur, wo die Automatik gelaufen ist oder der
+        ''' Nutzer die Regler bewegt hat.
+        '''
+        ''' SharpenNoiseThreshold: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
+        ''' Stern, und die Schaerfe rechnete danach ohne Rauschschwelle, also anders als bearbeitet.
+        ''' Es steht in jedem Rezept einer RAW, das von den Startwerten ab diesem Stand ausging; solche
+        ''' Bearbeitungen sind fuer Fassungen vor 0.9.92 damit unlesbar und erscheinen dort
+        ''' unbearbeitet.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -2264,6 +2275,38 @@ Namespace Services
                    adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion))
         End Function
 
+        ''' <summary>Was ein Rezept aus einer fremden Entwicklung (XMP-Beistelldatei, Katalog) von den
+        ''' Startwerten einer RAW mitbekommt, wo die fremde Quelle nichts sagt, wie eine RAW ohne
+        ''' Rezept:
+        ''' - die Rauschschwelle der Schaerfe (ImageAdjustments.SharpenNoiseThreshold); die fremde
+        '''   Quelle kennt keine.
+        ''' - das Farbrauschen: der Startwert aus den Einstellungen, wenn die Quelle kein
+        '''   crs:ColorNoiseReduction traegt; ein Wert von dort bleibt, wie er ist.
+        ''' - die Automatik der Farbsaeume: der Vermerk ImageAdjustments.LensTcaAutoPending, damit
+        '''   sie beim ersten Oeffnen misst (crs:ChromaticAberrationR/B werden nicht gelesen).
+        ''' Das Rezept entsteht hier neu; ein schon gespeichertes Rezept kommt nie hierher und rechnet
+        ''' wie zuvor. PSD und Dateien mit linearem Licht bleiben ohne alle drei, wie bei
+        ''' ForUneditedRaw: die Startwerte gelten Sensordaten nach dem Demosaic, und die Automatik
+        ''' misst in der RAW-Stufe, die beide nicht durchlaufen.</summary>
+        Private Shared Sub ApplyImportedRecipeStart(look As ImageAdjustments, path As String, sourceXmp As String)
+            Dim file = VariantKey.FileOf(path)
+            If Not RawPreviewService.IsSupportedRaw(file) OrElse RawDecodeService.IsLinearLightSource(file) Then Return
+            look.SharpenNoiseThreshold = ImageAdjustments.UneditedRawSharpenNoiseThreshold
+            If Not CarriesColorNoiseReduction(sourceXmp) Then
+                look.ColorNoiseReduction = Math.Max(0, Math.Min(100, AppSettingsService.Load().UneditedRawColorNoise))
+            End If
+            If look.LensTcaAuto = 0 AndAlso look.LensTcaRed = 0 AndAlso look.LensTcaBlue = 0 Then
+                look.LensTcaAuto = ImageAdjustments.LensTcaAutoPending
+            End If
+        End Sub
+
+        ''' <summary>Traegt der Text einer fremden Entwicklung crs:ColorNoiseReduction (als Attribut
+        ''' oder Element)? crs:ColorNoiseReductionDetail und -Smoothness zaehlen nicht.</summary>
+        Private Shared Function CarriesColorNoiseReduction(xmpText As String) As Boolean
+            If String.IsNullOrEmpty(xmpText) Then Return False
+            Return Text.RegularExpressions.Regex.IsMatch(xmpText, "crs:ColorNoiseReduction\s*(=|>)")
+        End Function
+
         ''' <summary>Übernimmt die Entwicklungseinstellungen aus einer XMP-Sidecar
         ''' ("foto.cr2.xmp" oder "foto.xmp") in eine neue .fpxmp - EINMALIG, solange es noch keine gibt.
         '''
@@ -2294,6 +2337,7 @@ Namespace Services
                 ' Staubstellen traegt, ist ebenso bearbeitet wie eine mit Reglern.
                 Dim spots = If(look Is Nothing, 0, XmpRetouchService.AddToRecipe(look, xmpText, rawPath))
                 If look Is Nothing OrElse (spots = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
+                ApplyImportedRecipeStart(look, rawPath, xmpText)
                 ' Nur anlegen, wenn noch immer keine .fpxmp da ist: zwischen der Pruefung oben und
                 ' hier kann eine entstanden sein, und ein eigenes Rezept wird NIE ueberschrieben.
                 ' Bearbeitet: die Uebernahme laeuft nur, wenn die fremde Datei Regler setzt.
@@ -2321,6 +2365,7 @@ Namespace Services
                 Dim look = XmpPresetService.LoadLookFromText(xmp, imagePath:=rawPath)
                 Dim spots = If(look Is Nothing, 0, XmpRetouchService.AddToRecipe(look, xmp, rawPath))
                 If look Is Nothing OrElse (spots = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
+                ApplyImportedRecipeStart(look, rawPath, xmp)
                 Return TryWrite(rawPath, look, requireAbsent:=True, edited:=True)
             Catch ex As Exception
                 DiagnosticLogService.LogException("ForeignCatalog.Entwicklung", ex)

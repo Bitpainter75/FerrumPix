@@ -1240,6 +1240,13 @@ Namespace Services
             ''' Haengt aus demselben Grund an der Wahl wie der Sensorrand. Die Vorgabe ist die
             ''' aktuelle, wie ohne Wahl: wer kein Rezept hat, entwickelt eine Datei wie unbearbeitet.
             Public Property ChdkDevelopmentVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion
+
+            ''' <summary>Eine eigene Kopie mit allen Angaben. Fuer Wege, die eine Angabe anders
+            ''' brauchen als der Aufrufer (die Messung der Farbsaeume ohne Feinkorrektur), ohne
+            ''' dessen Wahl zu veraendern; eine neue Angabe ist von selbst dabei.</summary>
+            Public Function Copy() As Wahl
+                Return DirectCast(MemberwiseClone(), Wahl)
+            End Function
         End Class
 
         ''' <summary>Der Faktor einer Feinkorrektur: 100 auf dem Regler heisst, der Kanal wird bei

@@ -410,7 +410,7 @@ Namespace Services
                 "NegativeEnabled,NegativeMonochrome,NegativeBaseColor,NegativeDensityColor,NegativeGamma,NegativeModel,NegativeGrayBalance," &
                 "FilterPreset,FilterStrength,LutPath,LutStrength")
             add(DisplayFieldStage,
-                "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpnessAtOutputScale," &
+                "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpnessAtOutputScale," &
                 "NoiseReduction,NoiseReductionMethod,NoiseReductionDetail,Blur,Glow,AddNoise," &
                 "Vignette,VignetteTransition,VignetteRoundness,VignetteFeather,VignetteCenterX,VignetteCenterY,VignetteStyle," &
                 "TiltShiftAmount,TiltShiftCenterX,TiltShiftCenterY,TiltShiftAngle,TiltShiftFocus,TiltShiftTransition," &
@@ -425,7 +425,8 @@ Namespace Services
                 "SelectionMaskLeft,SelectionMaskTop,SelectionMaskRight,SelectionMaskBottom,SelectionMaskPngBase64," &
                 "SelectionMaskRaster,SelectionFeatherPixels,SelectionMaskSoftBaked")
             add(DisplayFieldNoPixels,
-                "UnknownFields,LockResizeAspect,LockCanvasAspect,BaseLayerLockPosition,BaseLayerLockTransparency,RecipeCoordinateVersion")
+                "UnknownFields,LockResizeAspect,LockCanvasAspect,BaseLayerLockPosition,BaseLayerLockTransparency,RecipeCoordinateVersion," &
+                "LensTcaAuto")
             add(DisplayFieldBase,
                 "GeometryOperations,ExposureInSource,SourceFollowsRawExposure,RampBlackShareInSource," &
                 "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ColorNoiseReduction," &
@@ -488,9 +489,12 @@ Namespace Services
 
         ''' <summary>Die raeumlichen Stufen nach der Kette, in der Reihenfolge von
         ''' ApplyDetailAdjustmentStagesCore, als Shader ohne Zuruecklesen. Nothing samt Grund, wenn
-        ''' eine wirksame Stufe keinen solchen Shader hat.</summary>
+        ''' eine wirksame Stufe keinen solchen Shader hat. <paramref name="noiseLimit"/>: die
+        ''' Rauschschwelle der Schaerfe ohne den Faktor des Rezepts (SceneNoiseLimitFor), Nothing
+        ''' wenn keine gemessen ist; braucht das Rezept sie, kann der Weg dann nicht.</summary>
         Friend Shared Function BuildDisplayStages(base As SKBitmap, adj As ImageAdjustments, outputScale As Double,
-                                                  ByRef reason As String) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+                                                  ByRef reason As String,
+                                                  Optional noiseLimit As Single? = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             reason = ""
             Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             Dim failed As String = Nothing
@@ -518,8 +522,18 @@ Namespace Services
             If adj.Sharpness > 0 Then
                 Dim sharpAmount = adj.Sharpness / 100.0F *
                                   SharpnessDisplayFactor(outputScale, adj.SharpenMethod, adj.SharpenRadius / 100.0F)
+                ' Die Rauschschwelle misst die Kartenanzeige nicht selbst (sie liest nichts zurueck),
+                ' sie nimmt die Zahl der letzten Szene auf demselben Ausgangsbild.
+                Dim limit = 0.0F
+                If SharpenNoiseThresholdApplies(adj) Then
+                    If noiseLimit Is Nothing Then
+                        If failed Is Nothing Then failed = "Schaerfe: Rauschschwelle der Szene noch nicht gemessen"
+                    Else
+                        limit = noiseLimit.Value * (adj.SharpenNoiseThreshold / 100.0F)
+                    End If
+                End If
                 addStage("Schaerfe", SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
-                                                    adj.SharpenMasking / 100.0F, adj.SharpenMethod))
+                                                    adj.SharpenMasking / 100.0F, adj.SharpenMethod, limit))
             End If
             If adj.TiltShiftAmount > 0 Then
                 addStage("Tilt-Shift", TiltShiftOnGpu(base, adj.TiltShiftAmount / 100.0F, adj.TiltShiftCenterX, adj.TiltShiftCenterY,
@@ -614,7 +628,8 @@ Namespace Services
             If Not DisplayBaseMatches(base, source, adj) Then reason = "Ausgangsbild veraltet" : Return Nothing
             Dim bitmap = base.Bitmap
             Dim stageReason As String = Nothing
-            Dim stages = BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason)
+            Dim sceneLimit = SceneNoiseLimitFor(base.SourceIdentityValue, bitmap.Width, bitmap.Height, base.SourceStamp)
+            Dim stages = BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit)
             If stages Is Nothing Then reason = stageReason : Return Nothing
             Dim chain = PerformanceTraceService.Measure("Kartenanzeige: Kette bauen", Function() BuildPointOpChain(adj, bitmap, Nothing))
             Dim frame As New DisplayFrame With {

@@ -1,6 +1,22 @@
-## Unreleased
+## 0.9.95
 
 ### Changes
+
+- **Less colour noise in unedited raw files.** Raw files without an edit now open with Color
+  noise reduction at 25, as do edits taken over from XMP sidecar files or a catalog that set no
+  colour noise value of their own. Leaves, sky and shadows show clearly fewer coloured speckles, and fine
+  detail stays as it was. Saved edits look exactly as before. If the start value
+  under Settings, RAW development stood at 0, it moves to 25 once; any other value you chose
+  stays. Set it back to 0 there if you prefer the old look.
+
+- **Sharpening leaves the noise alone in unedited raw files.** The default sharpening of raw
+  files without an edit, and of edits taken over from XMP sidecar files or a catalog, now
+  measures how much noise the picture has and no longer sharpens what is only noise. Smooth areas such as sky and skin stay calm, while edges and fine detail are
+  sharpened as before. Saved edits look exactly as before.
+
+- **Denoising with the AI model starts at full strength.** In the editor and in batches, the
+  Strength slider now starts at 100 instead of 70, which removes clearly more noise. A strength
+  you used before is remembered as until now.
 
 - **Canon PowerShot SX710 HS: natural colours again.** With the setting that matches colours to
   the camera model, raw files from this camera started with very muted colours. They now start
@@ -9,6 +25,13 @@
 - **Paging in Manage people always in sight.** Back and Next now sit in the bar at the bottom
   instead of at the end of the page, so further pages of people and faces are easy to find in a
   small window too. The info panel says "No image selected" when nothing is selected.
+
+- **Colour fringes are corrected when a raw file opens.** The first time a raw file without an
+  edit, or with an edit taken over from an XMP sidecar file or a catalog, is opened, FerrumPix measures the red and blue fringes along edges in the picture and sets
+  Red/Cyan and Blue/Yellow to match, on top of the lens profile. The values show in the sliders
+  and can be changed there, and the Automatic button next to them measures again. Opening alone
+  does not count as an edit, saved edits keep their values, and the switch under Settings, RAW
+  development turns it off.
 
 - **Remove colour fringe is a single switch again.** It works on its own for every picture, purple
   and green fringes alike, without sliders to find the right setting. Fringes that remain toward

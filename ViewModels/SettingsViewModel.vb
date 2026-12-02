@@ -1042,6 +1042,21 @@ Namespace ViewModels
         End Property
         Private _lensCorrectionEnabled As Boolean
 
+        ''' <summary>Farbsaeume beim ersten Oeffnen einer unbearbeiteten RAW messen und die beiden
+        ''' Regler danach stellen (AppSettings.AutoChromaticAberrationOnOpen). Wirkt beim naechsten
+        ''' Oeffnen, nicht auf schon bearbeitete Bilder.</summary>
+        Public Property AutoChromaticAberrationOnOpen As Boolean
+            Get
+                Return _autoChromaticAberrationOnOpen
+            End Get
+            Set(value As Boolean)
+                If _autoChromaticAberrationOnOpen = value Then Return
+                Me.RaiseAndSetIfChanged(_autoChromaticAberrationOnOpen, value)
+                AppSettingsService.Update(Sub(s) s.AutoChromaticAberrationOnOpen = value)
+            End Set
+        End Property
+        Private _autoChromaticAberrationOnOpen As Boolean
+
         ''' <summary>Startwert "Farbe" der Rauschreduzierung fuer eine RAW ohne Rezept, 0 bis 100, 0 = aus. Wirkt
         ''' beim naechsten Oeffnen eines unbearbeiteten RAWs, nicht auf schon bearbeitete.</summary>
         Public Property UneditedRawColorNoise As Integer
@@ -5661,6 +5676,7 @@ Namespace ViewModels
             _useCameraBaselineTable = _appSettings.UseCameraBaselineTable
             _useCameraColorTable = _appSettings.UseCameraColorTable
             _lensCorrectionEnabled = _appSettings.LensCorrectionEnabled
+            _autoChromaticAberrationOnOpen = _appSettings.AutoChromaticAberrationOnOpen
             _uneditedRawColorNoise = Math.Max(0, Math.Min(100, _appSettings.UneditedRawColorNoise))
             _uneditedRawSharpness = Math.Max(0, Math.Min(150, _appSettings.UneditedRawSharpness))
             _uneditedRawNoiseReduction = Math.Max(0, Math.Min(100, _appSettings.UneditedRawNoiseReduction))

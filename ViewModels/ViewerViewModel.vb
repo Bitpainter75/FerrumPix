@@ -4547,6 +4547,14 @@ Namespace ViewModels
                 ' RAWs gewollt.
                 Dim adj = If(RawSidecarService.Exists(path), RawSidecarService.TryRead(recipeKey), Nothing)
                 If adj Is Nothing Then adj = ImageAdjustments.ForUneditedRaw(path)
+                ' Die Automatik der Farbsaeume wie im Editor, nur fuer eine Datei ohne Bearbeitung und
+                ' nur im Speicher. Der halbgrosse Decode laeuft am Zwischenspeicher des vollen vorbei;
+                ' dort gilt nur, was ohne eigenen vollen Decode bekannt ist (aus dem Editor oder einem
+                ' frueheren vollen Decode derselben Datei).
+                If Not VariantKey.IsVariant(recipeKey) Then
+                    ChromaticAberrationAutomatic.ApplyOnOpen(path, adj, ChromaticAberrationAutomatic.IsUneditedFile(path),
+                                                             allowDecode:=Not reducedRawDecode)
+                End If
                 Try
                     Dim developed = ImageProcessor.ApplyAdjustments(path, adj, preferReducedRawDecode:=reducedRawDecode)
                     If developed IsNot Nothing Then Return (developed, True)

@@ -119,7 +119,7 @@
                         <!-- Der Rueckfallwert des Doppelklicks ist der Startwert aus dem ViewModel
                              (DenoiseStrength). Wer den einen Wert aendert, aendert den anderen mit. -->
                         <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100"
-                                           DefaultValue="70"
+                                           DefaultValue="100"
                                            Value="{Binding DenoiseStrength}" Margin="0,0" />
                         <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
                                                  Value="{Binding DenoiseStrength, Mode=TwoWay}" Minimum="0" Maximum="100" />

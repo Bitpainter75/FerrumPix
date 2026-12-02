@@ -144,6 +144,20 @@
                                           OffContent=""
                                           VerticalAlignment="Center"/>
                         </Grid>
+                        <!-- Die Automatik der Farbsaeume (AppSettings.AutoChromaticAberrationOnOpen):
+                             misst beim ersten Oeffnen einer unbearbeiteten RAW und stellt die beiden
+                             Regler. Unabhaengig vom Profil, weil sie den Rest danach misst. Ab Werk an. -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Farbsäume beim Öffnen automatisch korrigieren" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Misst beim ersten Öffnen eines RAW ohne Bearbeitung die roten und blauen Farbsäume an den Kanten und stellt die Regler Rot/Cyan und Blau/Gelb passend ein. Die Werte stehen sichtbar in den Reglern und lassen sich dort ändern; bereits bearbeitete Bilder behalten ihre Werte." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1"
+                                          IsChecked="{Binding AutoChromaticAberrationOnOpen}"
+                                          OnContent=""
+                                          OffContent=""
+                                          VerticalAlignment="Center"/>
+                        </Grid>
 
                         <!-- Startwerte von Schaerfe und Rauschen fuer eine RAW ohne Rezept
                              (ImageAdjustments.ForUneditedRaw), wie die Farbrausch-Startwerte darunter. -->
@@ -188,17 +202,17 @@
                         </Grid>
 
                         <!-- Der Farbrausch-Startwert fuer eine RAW ohne Rezept (ImageAdjustments.ForUneditedRaw).
-                             Namen wie in der Rauschreduzierung des Editors, 0 = aus. Ab Werk 0. -->
+                             Namen wie in der Rauschreduzierung des Editors, 0 = aus. Ab Werk 25. -->
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Farb-Rauschreduzierung bei unbearbeiteten RAWs" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Startwert des Reglers Farbe in der Rauschreduzierung, wenn ein RAW ohne Bearbeitung geöffnet wird. Nimmt das Farbrauschen, das im Bild gemessen wird, und lässt echte Farbe stehen. Braucht bei jedem Bildwechsel Rechenzeit. 0 schaltet ihn ab." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Startwert des Reglers Farbe in der Rauschreduzierung, wenn ein RAW ohne Bearbeitung geöffnet wird. Nimmt das Farbrauschen, das im Bild gemessen wird, und lässt echte Farbe stehen. Braucht bei jedem Bildwechsel Rechenzeit. Bereits bearbeitete Bilder behalten ihre Werte. 0 schaltet ihn ab." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <icons:RoundSlider Width="150"
                                                    Minimum="0"
                                                    Maximum="100"
-                                                   DefaultValue="0"
+                                                   DefaultValue="25"
                                                    Value="{Binding UneditedRawColorNoise}"/>
                                 <TextBlock Text="{Binding UneditedRawColorNoise}"
                                            Foreground="{DynamicResource FP.Text.Secondary}"

@@ -155,6 +155,30 @@
                         <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
                                                  Value="{Binding LensTcaBlue, Mode=TwoWay}" Minimum="-100" Maximum="100" />
                     </Grid>
+                    <!-- DER KNOPF STEHT BEI DEN REGLERN, die er setzt: er misst die Farbsaeume an den
+                         Kanten des Bildes (ChromaticAberrationAutomatic) und schreibt beide Werte in
+                         die Regler darueber, wo sie sich nachziehen lassen. Dieselbe Messung laeuft
+                         ab Werk beim ersten Oeffnen einer unbearbeiteten RAW; der Knopf misst auf
+                         Wunsch neu und ist ein Schritt in der Historie. -->
+                    <Button Classes="ghost"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Padding="8,6"
+                            IsEnabled="{Binding IsRawDeveloped}"
+                            Command="{Binding AutoChromaticAberrationCommand}"
+                            ToolTip.Tip="Misst die roten und blauen Farbsäume an den Kanten des Bildes und stellt beide Regler neu ein">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon
+                                Source="avares://FerrumPix/Assets/Icons/phosphor/regular/magic-wand.svg"
+                                Width="18" Height="18"
+                                VerticalAlignment="Center" />
+                            <TextBlock Text="Automatisch"
+                                       FontSize="{DynamicResource FP.Font.Small}"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
             </StackPanel>

@@ -10090,8 +10090,8 @@
   <data name="Farb_Rauschreduzierung_bei_unbearbeiteten_RAWs_7e4c79c0" xml:space="preserve">
     <value>การลดนอยส์สีสำหรับ RAW ที่ยังไม่แก้ไข</value>
   </data>
-  <data name="Startwert_des_Reglers_Farbe_in_der_Rauschreduzie_788f2f27" xml:space="preserve">
-    <value>ค่าเริ่มต้นของแถบเลื่อนสีในการลดนอยส์เมื่อเปิด RAW ที่ยังไม่แก้ไข ลบนอยส์สีที่วัดได้ในภาพและคงสีจริงไว้ ใช้เวลาประมวลผลทุกครั้งที่เปลี่ยนภาพ 0 คือปิด</value>
+  <data name="Startwert_des_Reglers_Farbe_in_der_Rauschreduzie_ecbe05aa" xml:space="preserve">
+    <value>ค่าเริ่มต้นของแถบเลื่อนสีในการลดนอยส์เมื่อเปิด RAW ที่ยังไม่แก้ไข ลบนอยส์สีที่วัดได้ในภาพและคงสีจริงไว้ ใช้เวลาประมวลผลทุกครั้งที่เปลี่ยนภาพ ภาพที่แก้ไขแล้วจะคงค่าเดิมไว้ 0 คือปิด</value>
   </data>
   <data name="Entfernt_Farbrauschen_gegl_ttet_werden_nur_die_F_a42219ec" xml:space="preserve">
     <value>ลบสัญญาณรบกวนสี: ปรับให้เรียบเฉพาะส่วนประกอบสี (โครมา) ความสว่างและรายละเอียดยังคงอยู่</value>
@@ -13960,5 +13960,29 @@
   </data>
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>เทาอมฟ้า</value>
+  </data>
+  <data name="Farbs_ume_beim_ffnen_automatisch_korrigieren_be45b0ee" xml:space="preserve">
+    <value>แก้ขอบสีอัตโนมัติเมื่อเปิด</value>
+  </data>
+  <data name="Misst_beim_ersten_ffnen_eines_RAW_ohne_Bearbeitu_5719b3a9" xml:space="preserve">
+    <value>เมื่อเปิด RAW ที่ยังไม่ได้แก้ไขเป็นครั้งแรก จะวัดขอบสีแดงและน้ำเงินตามขอบภาพ แล้วตั้งแถบเลื่อน แดง/ฟ้าอมเขียว และ น้ำเงิน/เหลือง ให้เหมาะสม ค่าจะแสดงในแถบเลื่อนและเปลี่ยนได้ที่นั่น ภาพที่แก้ไขแล้วจะคงค่าเดิมไว้</value>
+  </data>
+  <data name="Misst_die_roten_und_blauen_Farbs_ume_an_den_Kant_14f401ad" xml:space="preserve">
+    <value>วัดขอบสีแดงและน้ำเงินตามขอบในภาพ แล้วตั้งแถบเลื่อนทั้งสองใหม่</value>
+  </data>
+  <data name="Farbs_ume_lassen_sich_nur_an_einem_entwickelten__cbc01e2b" xml:space="preserve">
+    <value>วัดขอบสีได้เฉพาะ RAW ที่ล้างแล้วเท่านั้น</value>
+  </data>
+  <data name="Farbs_ume_werden_gemessen_bbc3780e" xml:space="preserve">
+    <value>กำลังวัดขอบสี</value>
+  </data>
+  <data name="Keine_Kanten_gefunden_an_denen_sich_Farbs_ume_me_bd909ad7" xml:space="preserve">
+    <value>ไม่พบขอบที่ใช้วัดขอบสีได้</value>
+  </data>
+  <data name="Farbs_ume_gemessen_Rot_Cyan_0_Blau_Gelb_1_0544697b" xml:space="preserve">
+    <value>วัดขอบสีแล้ว: แดง/ฟ้าอมเขียว {0}, น้ำเงิน/เหลือง {1}</value>
+  </data>
+  <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
+    <value>วัดขอบสีอัตโนมัติ</value>
   </data>
 </root>

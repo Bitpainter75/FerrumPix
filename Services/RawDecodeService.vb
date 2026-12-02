@@ -844,27 +844,15 @@ Namespace Services
                                              Optional gateWaitMs As Double = 0.0) As SKBitmap
             Dim clock = Stopwatch.StartNew()
             Try
-                Dim writeTime = File.GetLastWriteTimeUtc(path)
-                ' Die Fassung der CHDK-Entwicklung aus dem Rezept (ImageAdjustments.
-                ' ChdkDevelopmentVersion). Sie entscheidet ueber den Weg und die Grundbelichtung und
-                ' steht deshalb im Schluessel, als "alter Weg ja oder nein": fuer jede andere Datei
-                ' aendert sie nichts und darf keinen Treffer verhindern.
-                Dim chdkVersion = ChdkVersionOf(lensChoice)
-                Dim legacyChdk = ChdkOnLegacyPath(path, chdkVersion)
-                ' Grundbelichtung der Kamera plus die Belichtung des Reglers: beides
-                ' ist dieselbe Rampe, und als Summe steht es im Schluessel des Zwischenspeichers.
-                Dim baseEv = BaseExposureForDevelopment(path, chdkVersion) + exposureEv
-                Dim lens = LensCorrectionForFile(path, lensChoice)
-                ' Der Schluessel MUSS jede Groesse tragen, die das Ergebnis veraendert. Fehlt eine,
-                ' liefert der Cache das Bild der vorigen Einstellung zurueck, und der Schalter
-                ' sieht aus, als tue er nichts.
-                ' Die VERZEICHNUNG steht bewusst NICHT im Schluessel: sie ist eine eigene Stufe
-                ' hinter dem Decode, und im Zwischenspeicher liegt das Bild VOR ihr. Sonst warf ihr
-                ' Ein- und Ausschalten den ganzen Decode weg und liess libraw erneut laufen -
-                ' Sekunden fuer eine Umrechnung, die selbst Millisekunden braucht.
-                Dim objKey = LensKey(lens)
-                Dim demosaic = ConfiguredDemosaic()
-                Dim unclip = ConfiguredHighlightUnclip()
+                Dim request = DecodeRequestFor(path, lensChoice, recoverHighlights, knee, exposureEv)
+                Dim writeTime = request.WriteTime
+                Dim chdkVersion = request.ChdkVersion
+                Dim legacyChdk = request.LegacyChdk
+                Dim baseEv = request.BaseEv
+                Dim lens = request.Lens
+                Dim objKey = request.LensKeyText
+                Dim demosaic = request.Demosaic
+                Dim unclip = request.Unclip
                 ' Der Sensorrand wird AUSSERHALB der Sperre abgeschnitten: das Nachschlagen
                 ' oeffnet die Datei ueber LibRaw und nimmt dabei gegebenenfalls _nativeLock.
                 ' Mit Verzeichnung und ohne Sensorrand liest die Verzeichnung die Bildpunkte direkt
@@ -872,24 +860,11 @@ Namespace Services
                 ' Vollbildkopie, gemessen rund 300 ms bei 33 Megapixeln.
                 Dim directDistortion = lens IsNot Nothing AndAlso lens.HasDistortion AndAlso
                                        Not (lensChoice IsNot Nothing AndAlso (lensChoice.CropSensorEdge OrElse lensChoice.CropCameraAspect))
-                ' Das Entrauschen mit Modell zaehlt nur, wenn sein Ergebnis bereitliegt; der Decode
-                ' rechnet es nie selbst (RawDecodeServiceModelDenoise.vb).
-                Dim modelDenoise = If(lensChoice IsNot Nothing AndAlso lensChoice.ModelDenoiseStrength >= 0 AndAlso
-                                      HasModelDenoised(path), lensChoice.ModelDenoiseStrength, -1.0)
+                Dim modelDenoise = request.ModelDenoise
                 Dim hit As SKBitmap = Nothing
                 Dim pixels As CachedPixels = Nothing
                 SyncLock _cacheLock
-                    If _cachedBitmap IsNot Nothing AndAlso
-                       String.Equals(_cachedPath, path, StringComparison.Ordinal) AndAlso
-                       _cachedWriteTimeUtc = writeTime AndAlso
-                       _cachedGrundbelichtung = baseEv AndAlso
-                       _cachedDemosaic = demosaic AndAlso
-                       _cachedUnclip = unclip AndAlso
-                       _cachedHighlightRecovery = recoverHighlights AndAlso
-                       _cachedHighlightKnee = knee AndAlso
-                       _cachedModelDenoise = modelDenoise AndAlso
-                       _cachedLegacyChdk = legacyChdk AndAlso
-                       String.Equals(_cachedObjektiv, objKey, StringComparison.Ordinal) Then
+                    If CacheHoldsLocked(request) Then
                         hit = TakeCached(directDistortion, pixels)
                     End If
                 End SyncLock
@@ -936,6 +911,85 @@ Namespace Services
             Catch
                 Return Nothing
             End Try
+        End Function
+
+        ''' <summary>Alles, was ueber einen Treffer im 8-Bit-Zwischenspeicher entscheidet, fuer einen
+        ''' Decode mit diesen Angaben. EINE Stelle fuer <see cref="DecodeIntern"/> und die Messung der
+        ''' Farbsaeume (RawDecodeServiceChromaticEstimate.vb): rechnete jede ihren Schluessel selbst,
+        ''' maesse die Schaetzung irgendwann ein anderes Bild als das, das der Editor zeigt.</summary>
+        Private NotInheritable Class DecodeRequest
+            Public Path As String
+            Public WriteTime As DateTime
+            Public ChdkVersion As Integer
+            Public LegacyChdk As Boolean
+            Public BaseEv As Double
+            Public Lens As LensDataService.Korrektur
+            Public LensKeyText As String
+            Public Demosaic As Integer
+            Public Unclip As Boolean
+            Public RecoverHighlights As Boolean
+            Public Knee As Double
+            Public ModelDenoise As Double
+
+            ''' <summary>Dieselben Groessen als eine Zeichenkette, fuer Zwischenspeicher ausserhalb
+            ''' dieser Klasse.</summary>
+            Public Function KeyText() As String
+                Return String.Format(Globalization.CultureInfo.InvariantCulture,
+                    "{0}|{1}|{2}|{3:R}|{4}|{5}|{6}|{7}|{8:R}|{9:R}|{10}",
+                    Path, WriteTime.Ticks, LegacyChdk, BaseEv, Demosaic, Unclip, RecoverHighlights,
+                    LensKeyText, Knee, ModelDenoise, ChdkVersion)
+            End Function
+        End Class
+
+        Private Shared Function DecodeRequestFor(path As String, lensChoice As LensDataService.Wahl,
+                                                 recoverHighlights As Boolean, knee As Double,
+                                                 exposureEv As Double) As DecodeRequest
+            Dim request = New DecodeRequest With {
+                .Path = path,
+                .WriteTime = File.GetLastWriteTimeUtc(path),
+                .RecoverHighlights = recoverHighlights,
+                .Knee = knee}
+            ' Die Fassung der CHDK-Entwicklung aus dem Rezept (ImageAdjustments.
+            ' ChdkDevelopmentVersion). Sie entscheidet ueber den Weg und die Grundbelichtung und
+            ' steht deshalb im Schluessel, als "alter Weg ja oder nein": fuer jede andere Datei
+            ' aendert sie nichts und darf keinen Treffer verhindern.
+            request.ChdkVersion = ChdkVersionOf(lensChoice)
+            request.LegacyChdk = ChdkOnLegacyPath(path, request.ChdkVersion)
+            ' Grundbelichtung der Kamera plus die Belichtung des Reglers: beides
+            ' ist dieselbe Rampe, und als Summe steht es im Schluessel des Zwischenspeichers.
+            request.BaseEv = BaseExposureForDevelopment(path, request.ChdkVersion) + exposureEv
+            request.Lens = LensCorrectionForFile(path, lensChoice)
+            ' Der Schluessel MUSS jede Groesse tragen, die das Ergebnis veraendert. Fehlt eine,
+            ' liefert der Cache das Bild der vorigen Einstellung zurueck, und der Schalter
+            ' sieht aus, als tue er nichts.
+            ' Die VERZEICHNUNG steht bewusst NICHT im Schluessel: sie ist eine eigene Stufe
+            ' hinter dem Decode, und im Zwischenspeicher liegt das Bild VOR ihr. Sonst warf ihr
+            ' Ein- und Ausschalten den ganzen Decode weg und liess libraw erneut laufen -
+            ' Sekunden fuer eine Umrechnung, die selbst Millisekunden braucht.
+            request.LensKeyText = LensKey(request.Lens)
+            request.Demosaic = ConfiguredDemosaic()
+            request.Unclip = ConfiguredHighlightUnclip()
+            ' Das Entrauschen mit Modell zaehlt nur, wenn sein Ergebnis bereitliegt; der Decode
+            ' rechnet es nie selbst (RawDecodeServiceModelDenoise.vb).
+            request.ModelDenoise = If(lensChoice IsNot Nothing AndAlso lensChoice.ModelDenoiseStrength >= 0 AndAlso
+                                      HasModelDenoised(path), lensChoice.ModelDenoiseStrength, -1.0)
+            Return request
+        End Function
+
+        ''' <summary>Haelt der 8-Bit-Zwischenspeicher das Bild zu dieser Anfrage? Nur unter
+        ''' _cacheLock.</summary>
+        Private Shared Function CacheHoldsLocked(request As DecodeRequest) As Boolean
+            Return _cachedBitmap IsNot Nothing AndAlso
+                   String.Equals(_cachedPath, request.Path, StringComparison.Ordinal) AndAlso
+                   _cachedWriteTimeUtc = request.WriteTime AndAlso
+                   _cachedGrundbelichtung = request.BaseEv AndAlso
+                   _cachedDemosaic = request.Demosaic AndAlso
+                   _cachedUnclip = request.Unclip AndAlso
+                   _cachedHighlightRecovery = request.RecoverHighlights AndAlso
+                   _cachedHighlightKnee = request.Knee AndAlso
+                   _cachedModelDenoise = request.ModelDenoise AndAlso
+                   _cachedLegacyChdk = request.LegacyChdk AndAlso
+                   String.Equals(_cachedObjektiv, request.LensKeyText, StringComparison.Ordinal)
         End Function
 
         ''' <summary>Die Bildpunkte des 8-Bit-Zwischenspeichers, wie die Verzeichnung sie liest.</summary>

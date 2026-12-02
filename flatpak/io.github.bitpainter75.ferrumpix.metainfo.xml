@@ -112,6 +112,29 @@
 
   <releases>
 
+    <release version="0.9.95-1" date="2026-12-02">
+      <description>
+        <p>This update makes raw files look cleaner right from the start and adds a few practical improvements:</p>
+        <p xml:lang="de">Dieses Update lässt RAW-Dateien gleich beim Öffnen sauberer aussehen und bringt einige praktische Verbesserungen:</p>
+        <ul>
+          <li>Raw files without an edit open with color noise reduction, so leaves, sky and shadows show far fewer colored speckles.</li>
+          <li xml:lang="de">RAW-Dateien ohne Bearbeitung öffnen mit Farbrauschminderung, so zeigen Laub, Himmel und Schatten deutlich weniger bunte Sprenkel.</li>
+          <li>The default sharpening measures the noise in the picture and no longer sharpens what is only noise, so smooth areas stay calm.</li>
+          <li xml:lang="de">Die Schärfung ab Werk misst das Rauschen im Bild und schärft nicht mehr, was nur Rauschen ist, so bleiben glatte Flächen ruhig.</li>
+          <li>Red and blue color fringes along edges are measured and corrected when a raw file opens; the values show in the sliders and can be changed.</li>
+          <li xml:lang="de">Rote und blaue Farbsäume an Kanten werden beim Öffnen einer RAW-Datei gemessen und korrigiert; die Werte stehen in den Reglern und lassen sich ändern.</li>
+          <li>Denoising with the optional model starts at full strength.</li>
+          <li xml:lang="de">Das Entrauschen mit dem optionalen Modell beginnt mit voller Stärke.</li>
+          <li>The viewer follows changes in the folder on disk, and Open with accepts desktop launchers.</li>
+          <li xml:lang="de">Der Betrachter folgt Änderungen im Ordner auf der Platte, und Öffnen mit nimmt auch Desktop-Starter an.</li>
+          <li>New Blue gray theme, an adjustable distance for lighting lamps, and Refine edge as a slider on every mask and selection.</li>
+          <li xml:lang="de">Neues Thema Blaugrau, ein einstellbarer Abstand für Lampen beim Beleuchten und Kante verfeinern als Regler an jeder Maske und Auswahl.</li>
+          <li>Fixes: DNG files from a firmware add-on for Canon compact cameras are no longer too dark, natural colors for the Canon PowerShot SX710 HS, and import keeps RAW and JPEG pairs together.</li>
+          <li xml:lang="de">Behoben: DNG-Dateien einer Firmware-Erweiterung für Canon-Kompaktkameras sind nicht mehr zu dunkel, natürliche Farben für die Canon PowerShot SX710 HS, und der Import hält RAW- und JPEG-Paare zusammen.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="0.9.94-1" date="2026-11-28">
       <description>
         <p>This update brings masks that find the subject of a picture by themselves, guided perspective and smoother editing:</p>

@@ -3270,9 +3270,12 @@ half4 main(float2 p) {
 
         ''' <summary>Die Schaerfe auf der Karte, oder Nothing fuer das Zurueckrechnen (das bleibt auf
         ''' dem Prozessor). Rechnet wie ApplyUnsharpMask, die kleine Unschaerfe des Bandpasses im
-        ''' Shader (25 Punkte je Bildpunkt, in derselben Summenfolge wie der Prozessor).</summary>
+        ''' Shader (25 Punkte je Bildpunkt, in derselben Summenfolge wie der Prozessor).
+        ''' <paramref name="noiseLimit"/> groesser 0: mit der Rauschmaske (SharpenNoiseMaskOnGpu),
+        ''' die Schwelle hat der Aufrufer auf dem Prozessor gemessen.</summary>
         Private Shared Function SharpnessOnGpu(amount As Single, radiusAmount As Single, detailAmount As Single,
-                                               maskingAmount As Single, method As SharpenMethod) As Func(Of GRContext, SKImage, SKSurface)
+                                               maskingAmount As Single, method As SharpenMethod,
+                                               Optional noiseLimit As Single = 0) As Func(Of GRContext, SKImage, SKSurface)
             If method = SharpenMethod.Deconvolution Then Return DeconvolutionOnGpu(amount, radiusAmount, detailAmount, maskingAmount)
             If method = SharpenMethod.HighPass Then Return HighPassOnGpu(amount, radiusAmount, maskingAmount)
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
@@ -3286,17 +3289,155 @@ half4 main(float2 p) {
                        Using blurSurface = RasterBlurOnGpu(gr, image, sigma, clampEdges:=True)
                            If blurSurface Is Nothing Then Return Nothing
                            Using blurred = blurSurface.Snapshot()
-                               Dim effect = StageEffect("Unschaerfemaske", UnsharpMaskShader)
-                               Dim u = New SKRuntimeEffectUniforms(effect)
-                               u("inner") = New Single() {inner.W0, inner.W1, inner.W2}
-                               u("gain") = p.Gain
-                               u("halo") = p.Halo
-                               u("dark") = p.Dark
-                               u("masking") = masking
-                               Return DrawStage(gr, image.Width, image.Height, effect, u, ("src", image), ("blur", blurred))
+                               If noiseLimit <= 0 Then
+                                   Dim effect = StageEffect("Unschaerfemaske", UnsharpMaskShader)
+                                   Dim u = New SKRuntimeEffectUniforms(effect)
+                                   u("inner") = New Single() {inner.W0, inner.W1, inner.W2}
+                                   u("gain") = p.Gain
+                                   u("halo") = p.Halo
+                                   u("dark") = p.Dark
+                                   u("masking") = masking
+                                   Return DrawStage(gr, image.Width, image.Height, effect, u, ("src", image), ("blur", blurred))
+                               End If
+                               Return SharpenWithNoiseMaskOnGpu(gr, image, blurred, noiseLimit,
+                                   Sub(u)
+                                       u("inner") = New Single() {inner.W0, inner.W1, inner.W2}
+                                       u("gain") = p.Gain
+                                       u("halo") = p.Halo
+                                       u("dark") = p.Dark
+                                       u("masking") = masking
+                                   End Sub)
                            End Using
                        End Using
                    End Function
+        End Function
+
+        ''' <summary>Die Unschaerfemaske mit Rauschmaske: erst die Maske in drei Durchgaengen
+        ''' (Kontrast und Sigmoid, dann waagerecht und senkrecht weichgezeichnet), dann die Stufe mit
+        ''' der Maske als drittem Kind. Rechnet wie BuildSharpenNoiseMask; die Maske liegt dazwischen
+        ''' in 16 Bit (zwei Bytes einer Flaeche), weit unter einer Tonstufe der Wirkung.</summary>
+        Private Shared Function SharpenWithNoiseMaskOnGpu(gr As GRContext, image As SKImage, blurred As SKImage,
+                                                          noiseLimit As Single,
+                                                          setUniforms As Action(Of SKRuntimeEffectUniforms)) As SKSurface
+            Dim w = image.Width, h = image.Height
+            Dim maskEffect = StageEffect("Rauschmaske der Schaerfe", SharpenNoiseMaskShader)
+            Dim mu = New SKRuntimeEffectUniforms(maskEffect)
+            mu("limit") = noiseLimit
+            mu("size") = New Single() {w, h}
+            Using rawSurface = DrawStage(gr, w, h, maskEffect, mu, ("src", image))
+                If rawSurface Is Nothing Then Return Nothing
+                Using raw = rawSurface.Snapshot()
+                    Dim weights = SharpenNoiseMaskWeights()
+                    Dim blurEffect = StageEffect("Rauschmaske der Schaerfe, weich", SharpenNoiseBlurShader)
+                    Dim bu = New SKRuntimeEffectUniforms(blurEffect)
+                    Dim center = weights(SharpenNoiseMaskReach)
+                    Dim near = New Single() {weights(SharpenNoiseMaskReach + 1), weights(SharpenNoiseMaskReach + 2),
+                                             weights(SharpenNoiseMaskReach + 3)}
+                    Dim far = New Single() {weights(SharpenNoiseMaskReach + 4), weights(SharpenNoiseMaskReach + 5),
+                                            weights(SharpenNoiseMaskReach + 6)}
+                    bu("center") = center
+                    bu("near") = near
+                    bu("far") = far
+                    bu("dir") = New Single() {1.0F, 0.0F}
+                    Using rowSurface = DrawStage(gr, w, h, blurEffect, bu, ("mask", raw))
+                        If rowSurface Is Nothing Then Return Nothing
+                        Using rows = rowSurface.Snapshot()
+                            Dim bv = New SKRuntimeEffectUniforms(blurEffect)
+                            bv("center") = center
+                            bv("near") = near
+                            bv("far") = far
+                            bv("dir") = New Single() {0.0F, 1.0F}
+                            Using maskSurface = DrawStage(gr, w, h, blurEffect, bv, ("mask", rows))
+                                If maskSurface Is Nothing Then Return Nothing
+                                Using mask = maskSurface.Snapshot()
+                                    Dim effect = StageEffect("Unschaerfemaske mit Rauschschwelle", UnsharpMaskNoiseShader)
+                                    Dim u = New SKRuntimeEffectUniforms(effect)
+                                    setUniforms(u)
+                                    Return DrawStage(gr, w, h, effect, u, ("src", image), ("blur", blurred), ("noise", mask))
+                                End Using
+                            End Using
+                        End Using
+                    End Using
+                End Using
+            End Using
+        End Function
+
+        ''' <summary>Die Maske in 16 Bit auf einer 8-Bit-Flaeche: oberes Byte in Rot, unteres in
+        ''' Gruen, deckend.</summary>
+        Private Const SharpenNoiseMaskCoding As String = "
+half4 encodeMask(float m) {
+    float q = floor(clamp(m, 0.0, 1.0) * 65535.0 + 0.5);
+    float hi = floor(q / 256.0);
+    float lo = q - hi * 256.0;
+    return half4(half(hi / 255.0), half(lo / 255.0), 0.0, 1.0);
+}
+float decodeMask(half4 c) {
+    float4 b = toBytes(c);
+    return (b.r * 256.0 + b.g) / 65535.0;
+}
+"
+
+        ''' <summary>Kontrast und Sigmoid wie BuildSharpenNoiseMask: L* aus linearem Licht
+        ''' (Rec. 709), Differenzen im Abstand 1 und 2, Punkte am Rand vom naechsten inneren.</summary>
+        Private Const SharpenNoiseMaskShader As String = SharpenNoiseMaskCoding & "
+uniform shader src;
+uniform float limit;
+uniform float2 size;
+float linearByte(float v) {
+    float c = v / 255.0;
+    return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+float lightnessAt(float2 q) {
+    float3 v = unpremulBytes(toBytes(src.eval(q)));
+    float y = 0.2126 * linearByte(v.r) + 0.7152 * linearByte(v.g) + 0.0722 * linearByte(v.b);
+    float f = y > 0.008856 ? pow(max(y, 0.0), 1.0 / 3.0) : 7.787 * y + 16.0 / 116.0;
+    return 116.0 * f - 16.0;
+}
+half4 main(float2 p) {
+    float2 c = clamp(p, float2(2.5), size - float2(2.5));
+    float dx1 = lightnessAt(c + float2(1.0, 0.0)) - lightnessAt(c - float2(1.0, 0.0));
+    float dy1 = lightnessAt(c + float2(0.0, 1.0)) - lightnessAt(c - float2(0.0, 1.0));
+    float dx2 = lightnessAt(c + float2(2.0, 0.0)) - lightnessAt(c - float2(2.0, 0.0));
+    float dy2 = lightnessAt(c + float2(0.0, 2.0)) - lightnessAt(c - float2(0.0, 2.0));
+    float contrast = sqrt(dx1 * dx1 + dy1 * dy1 + dx2 * dx2 + dy2 * dy2) * 0.0625;
+    float x = -16.0 + (16.0 / limit) * contrast;
+    return encodeMask(0.5 * (1.0 + x / sqrt(1.0 + x * x)));
+}
+"
+
+        ''' <summary>Ein Durchgang der Weichzeichnung der Maske in Richtung <c>dir</c>: dreizehn
+        ''' Punkte mit den Gewichten aus SharpenNoiseMaskWeights, Rand fortgesetzt (das Klemmen der
+        ''' Kinder).</summary>
+        Private Const SharpenNoiseBlurShader As String = SharpenNoiseMaskCoding & "
+uniform shader mask;
+uniform float center;
+uniform float3 near;
+uniform float3 far;
+uniform float2 dir;
+float tap(float2 p, float d) {
+    return decodeMask(mask.eval(p + dir * d)) + decodeMask(mask.eval(p - dir * d));
+}
+half4 main(float2 p) {
+    float sum = center * decodeMask(mask.eval(p));
+    sum += near.x * tap(p, 1.0) + near.y * tap(p, 2.0) + near.z * tap(p, 3.0);
+    sum += far.x * tap(p, 4.0) + far.y * tap(p, 5.0) + far.z * tap(p, 6.0);
+    return encodeMask(sum);
+}
+"
+
+        ''' <summary>Die Unschaerfemaske mit der Rauschmaske als drittem Kind: die Verstaerkung nach
+        ''' der Maskierung mal dem Faktor der Maske, wie im Prozessor.</summary>
+        Private Shared ReadOnly UnsharpMaskNoiseShader As String = BuildUnsharpMaskNoiseShader()
+
+        Private Shared Function BuildUnsharpMaskNoiseShader() As String
+            Const uniformAnchor As String = "uniform float masking;"
+            Const deltaAnchor As String = "    // SharpenDelta:"
+            If Not UnsharpMaskShader.Contains(uniformAnchor) OrElse Not UnsharpMaskShader.Contains(deltaAnchor) Then
+                Throw New InvalidOperationException("Unschaerfemaske: Ansatzstellen der Rauschmaske fehlen.")
+            End If
+            Return SharpenNoiseMaskCoding &
+                   UnsharpMaskShader.Replace(uniformAnchor, uniformAnchor & vbLf & "uniform shader noise;").
+                                     Replace(deltaAnchor, "    pixelGain = pixelGain * decodeMask(noise.eval(p));" & vbLf & deltaAnchor)
         End Function
 
         ''' <summary>Der Hochpass auf der Karte, in EINEM Durchgang: der Shader weichzeichnet die

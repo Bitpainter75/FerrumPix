@@ -10086,8 +10086,8 @@
   <data name="Farb_Rauschreduzierung_bei_unbearbeiteten_RAWs_7e4c79c0" xml:space="preserve">
     <value>Färgbrusreducering för oredigerade RAW-filer</value>
   </data>
-  <data name="Startwert_des_Reglers_Farbe_in_der_Rauschreduzie_788f2f27" xml:space="preserve">
-    <value>Startvärde för reglaget Färg under brusreducering när en RAW utan redigering öppnas. Tar bort det färgbrus som mäts i bilden och behåller äkta färger. Kräver beräkningstid vid varje bildbyte. 0 stänger av den.</value>
+  <data name="Startwert_des_Reglers_Farbe_in_der_Rauschreduzie_ecbe05aa" xml:space="preserve">
+    <value>Startvärde för reglaget Färg under brusreducering när en RAW utan redigering öppnas. Tar bort det färgbrus som mäts i bilden och behåller äkta färger. Kräver beräkningstid vid varje bildbyte. Redan redigerade bilder behåller sina värden. 0 stänger av den.</value>
   </data>
   <data name="Entfernt_Farbrauschen_gegl_ttet_werden_nur_die_F_a42219ec" xml:space="preserve">
     <value>Tar bort färgbrus: bara färgdelarna (kroma) jämnas ut, ljusstyrka och detaljer behålls.</value>
@@ -13956,5 +13956,29 @@
   </data>
   <data name="Blaugrau_0afc4d12" xml:space="preserve">
     <value>Blågrå</value>
+  </data>
+  <data name="Farbs_ume_beim_ffnen_automatisch_korrigieren_be45b0ee" xml:space="preserve">
+    <value>Korrigera färgkanter automatiskt vid öppning</value>
+  </data>
+  <data name="Misst_beim_ersten_ffnen_eines_RAW_ohne_Bearbeitu_5719b3a9" xml:space="preserve">
+    <value>Mäter de röda och blå färgkanterna längs kanter första gången en RAW utan redigering öppnas och ställer in reglagen Röd/Cyan och Blå/Gul efter det. Värdena syns i reglagen och kan ändras där; redan redigerade bilder behåller sina värden.</value>
+  </data>
+  <data name="Misst_die_roten_und_blauen_Farbs_ume_an_den_Kant_14f401ad" xml:space="preserve">
+    <value>Mäter de röda och blå färgkanterna längs kanter i bilden och ställer in båda reglagen på nytt</value>
+  </data>
+  <data name="Farbs_ume_lassen_sich_nur_an_einem_entwickelten__cbc01e2b" xml:space="preserve">
+    <value>Färgkanter kan bara mätas på en framkallad RAW</value>
+  </data>
+  <data name="Farbs_ume_werden_gemessen_bbc3780e" xml:space="preserve">
+    <value>Färgkanter mäts</value>
+  </data>
+  <data name="Keine_Kanten_gefunden_an_denen_sich_Farbs_ume_me_bd909ad7" xml:space="preserve">
+    <value>Hittade inga kanter där färgkanter kunde mätas</value>
+  </data>
+  <data name="Farbs_ume_gemessen_Rot_Cyan_0_Blau_Gelb_1_0544697b" xml:space="preserve">
+    <value>Färgkanter mätta: Röd/Cyan {0}, Blå/Gul {1}</value>
+  </data>
+  <data name="Farbs_ume_automatisch_gemessen_c23e48a9" xml:space="preserve">
+    <value>Färgkanter mätta automatiskt</value>
   </data>
 </root>

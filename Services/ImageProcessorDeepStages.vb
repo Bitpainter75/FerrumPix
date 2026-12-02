@@ -1445,15 +1445,15 @@ Namespace Services
 
         ''' <summary>Die Schaerfe auf dem tiefen Bild. Nothing fuer ein Verfahren ohne tiefen
         ''' Durchlauf (das Zurueckrechnen); die Stufe laeuft dann wie gewohnt in 8 Bit, und das
-        ''' tiefe Bild endet dort.</summary>
+        ''' tiefe Bild endet dort. <paramref name="noiseLimit"/> wie bei ApplySharpness.</summary>
         Private Shared Function ApplySharpnessDeep(deep As SKBitmap, amount As Single, radiusAmount As Single,
                                                    detailAmount As Single, maskingAmount As Single,
-                                                   method As SharpenMethod) As SKBitmap
+                                                   method As SharpenMethod, Optional noiseLimit As Single = 0) As SKBitmap
             If method = SharpenMethod.Deconvolution Then
                 Return ApplyDeconvolutionSharpeningDeep(deep, amount, radiusAmount, detailAmount, maskingAmount)
             End If
             If method = SharpenMethod.HighPass Then Return ApplyHighPassSharpeningDeep(deep, amount, radiusAmount, maskingAmount)
-            Return ApplyUnsharpMaskDeep(deep, amount, radiusAmount, detailAmount, maskingAmount)
+            Return ApplyUnsharpMaskDeep(deep, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
         End Function
 
         ''' <summary>Derselbe Hochpass wie <see cref="ApplyHighPassSharpening"/> auf dem tiefen Bild:
@@ -1620,9 +1620,15 @@ Namespace Services
         ''' Bandpass der Rec.-709-Luma (kleine Unschaerfe minus grosse), geformt nach
         ''' <see cref="SharpenDelta"/>, derselbe Betrag auf alle drei Kanaele, mit der Maskierung
         ''' nach der Kantenstaerke. Kennzahlen aus <see cref="SharpenParameters"/>. Wer die eine
-        ''' Fassung aendert, aendert die andere mit.</summary>
+        ''' Fassung aendert, aendert die andere mit.
+        '''
+        ''' DIE RAUSCHMASKE (<paramref name="noiseLimit"/> groesser 0) kommt wie das Rauschprofil der
+        ''' Rauschminderung aus einem 8-Bit-Abbild der Stufe, mit Dither wie das 8-Bit-Bild der Kette:
+        ''' die Schwelle selbst ist dort gemessen, und eine Maske aus den feinen Werten truege das
+        ''' Rauschen der Rundung nicht.</summary>
         Private Shared Function ApplyUnsharpMaskDeep(deep As SKBitmap, amount As Single, radiusAmount As Single,
-                                                     detailAmount As Single, maskingAmount As Single) As SKBitmap
+                                                     detailAmount As Single, maskingAmount As Single,
+                                                     Optional noiseLimit As Single = 0) As SKBitmap
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
             Dim gain = p.Gain, halo = p.Halo, dark = p.Dark
             Dim masking = Clamp(maskingAmount, 0, 1)
@@ -1630,6 +1636,13 @@ Namespace Services
             Dim sourcePixels = deep.GetPixels()
             If sourcePixels = IntPtr.Zero OrElse w <= 0 OrElse h <= 0 Then Return Nothing
             Dim premul = deep.AlphaType = SKAlphaType.Premul
+            Dim noiseMask As Single() = Nothing
+            If noiseLimit > 0 Then
+                Using shallow = ShallowFromDeep(deep, SKColorType.Bgra8888, deep.AlphaType)
+                    noiseMask = SharpenNoiseMaskOf(shallow, noiseLimit)
+                End Using
+            End If
+            Try
 
             ' Die Luma fuer den Bandpass (Rec. 709) und, nur mit Maskierung, die fuer die
             ' Kantenmessung (dieselben Gewichte wie LumaAt).
@@ -1685,6 +1698,7 @@ Namespace Services
                             edge = edge * edge * (3.0F - 2.0F * edge)
                             pixelGain = gain * ((1.0F - masking) + masking * edge)
                         End If
+                        If noiseMask IsNot Nothing Then pixelGain *= noiseMask(at + x)
 
                         Dim inner = k0 * innerPlane(at + x) + k1 * (innerPlane(u1 + x) + innerPlane(d1 + x)) +
                                     k2 * (innerPlane(u2 + x) + innerPlane(d2 + x))
@@ -1695,6 +1709,9 @@ Namespace Services
                     WriteDeepRow(result, targetPixels, y, row)
                 End Sub)
             Return result
+            Finally
+                If noiseMask IsNot Nothing Then PlanePool(Of Single).Return(noiseMask)
+            End Try
         End Function
 
     End Class

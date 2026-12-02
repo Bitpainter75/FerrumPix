@@ -241,6 +241,11 @@ Namespace ViewModels
         Private _sharpenDetail As Double = 0
         Private _sharpenMasking As Double = 0
         Private _sharpenMethod As SharpenMethod = SharpenMethod.UnsharpMask
+        ''' <summary>Die Rauschschwelle der Schaerfe (ImageAdjustments.SharpenNoiseThreshold). Ohne
+        ''' Regler: sie kommt mit dem Rezept oder den Startwerten einer RAW und bleibt bei den
+        ''' Zuruecksetzern einzelner Gruppen stehen; nur "Alle Bearbeitungen zuruecksetzen" setzt
+        ''' sie auf die Startwerte.</summary>
+        Private _sharpenNoiseThreshold As Single = 0
         Private _noiseReduction As Double = 0
         Private _noiseReductionDetail As Double = 0
         Private _blur As Double = 0
@@ -8358,6 +8363,9 @@ Namespace ViewModels
         ' Objektiv nicht kennt oder es an dieser Brennweite schlecht trifft, ist sie der einzige Weg.
         Private _lensTcaRed As Double = 0
         Private _lensTcaBlue As Double = 0
+        ''' Woher die beiden Werte stammen (ImageAdjustments.LensTcaAuto): 0 nie gemessen, groesser
+        ''' null von der Automatik der Farbsaeume, LensTcaAutoByHand vom Nutzer.
+        Private _lensTcaAuto As Integer = 0
 
         Public Property LensTcaRed As Double
             Get
@@ -8382,6 +8390,9 @@ Namespace ViewModels
             If Math.Abs(field - clamped) < 0.0001 Then Return
             CaptureUndoState(name)
             field = clamped
+            ' Eine Bewegung von Hand gehoert dem Nutzer, auch zurueck auf 0: die Automatik der
+            ' Farbsaeume fasst diese Werte nicht mehr an, und sie zaehlen als Bearbeitung.
+            _lensTcaAuto = ImageAdjustments.LensTcaAutoByHand
             Me.RaisePropertyChanged(name)
             RaiseResetButtonStateChanged()
             RequestLensRebuild()
@@ -8693,7 +8704,7 @@ Namespace ViewModels
             Dim hatteZuordnung = Not String.IsNullOrWhiteSpace(LensAssignment)
             Dim hatteSchalter = _lensDistortion.HasValue OrElse _lensTca.HasValue OrElse _lensVignetting.HasValue OrElse
                                 _lensDistortionAmount <> 100 OrElse _lensTcaAmount <> 100 OrElse _lensVignettingAmount <> 100 OrElse
-                                _lensTcaRed <> 0 OrElse _lensTcaBlue <> 0 OrElse _rawSensorEdgeCrop <> SensorEdgeCropStart OrElse _rawCameraAspectCrop <> SensorEdgeCropStart
+                                ChromaticAberrationDiffersFromStart() OrElse _rawSensorEdgeCrop <> SensorEdgeCropStart OrElse _rawCameraAspectCrop <> SensorEdgeCropStart
             ' Der Farbsaum steht im selben Panel und geht mit zurueck, braucht aber keinen neuen
             ' Decode: er allein rendert nur nach.
             Dim hatteFarbsaum = _defringePurple
@@ -8706,8 +8717,9 @@ Namespace ViewModels
             _lensDistortionAmount = 100
             _lensTcaAmount = 100
             _lensVignettingAmount = 100
-            _lensTcaRed = 0
-            _lensTcaBlue = 0
+            ' Die Feinkorrektur auf die Startwerte dieses Bildes (die Messung der Automatik beim
+            ' Oeffnen, sonst 0).
+            ApplyChromaticAberrationStart()
             _rawSensorEdgeCrop = SensorEdgeCropStart
             _rawCameraAspectCrop = SensorEdgeCropStart
             _lensModel = ""
@@ -12658,7 +12670,7 @@ Namespace ViewModels
         ''' <summary>Vorgabe der Entrausch-Staerke, und zugleich der Rueckfallwert des Doppelklicks
         ''' am Regler (DefaultValue im NoisePanel). Wer die Zahl aendert, aendert beide - die
         ''' Diagnose haelt sie zusammen.</summary>
-        Public Const DefaultDenoiseStrength As Double = 70.0
+        Public Const DefaultDenoiseStrength As Double = 100.0
 
         ''' <summary>Die Staerke auf ihren Bereich geklemmt. Was aus der Einstellungsdatei kommt,
         ''' kann von Hand geaendert oder aus einer aelteren Fassung gar nicht vorhanden sein.</summary>
@@ -21919,7 +21931,11 @@ Namespace ViewModels
                 Await LoadStoredModelDenoiseAsync()
                 Await PreparePreviewSourceAsync(RenderSourcePath,
                                                 scheduleInitialRender:=Not publishAtomically,
-                                                showRawQuickPreview:=Not publishAtomically)
+                                                showRawQuickPreview:=Not publishAtomically,
+                                                measureChromaticAberration:=ChromaticAberrationOnOpen(path, fpxAdjustments))
+                ' Die Messung der Automatik gehoert ins Rezept, bevor es angewandt wird; sonst saehe
+                ' ApplyAdjustments andere Werte und entwickelte ein zweites Mal ohne sie.
+                CarryOpeningEstimateInto(fpxAdjustments)
                 If fpxAdjustments IsNot Nothing Then
                     ' Das geladene Rezept auf DIESES Bild umrechnen: Objekte, Retuschestellen und
                     ' Pinselstriche liegen im Pixelraum, in dem das Rezept entstanden ist (siehe
@@ -22458,7 +22474,10 @@ Namespace ViewModels
                 Await LoadStoredModelDenoiseAsync()
                 Await PreparePreviewSourceAsync(RenderSourcePath,
                                                 scheduleInitialRender:=Not publishAtomically,
-                                                showRawQuickPreview:=Not publishAtomically)
+                                                showRawQuickPreview:=Not publishAtomically,
+                                                measureChromaticAberration:=ChromaticAberrationOnOpen(imagePath, fpxAdjustments))
+                ' Wie beim Blaettern: die Messung ins Rezept, bevor es angewandt wird.
+                CarryOpeningEstimateInto(fpxAdjustments)
                 recordOpenLap("Arbeitsbild")
                 ' Gespeicherten Bearbeitungszustand aus der .fpx wiederherstellen (Regler, Ebenenstapel, Auswahl …)
                 ' und als "keine ungespeicherten Änderungen" markieren - es ist ja gerade der gespeicherte Stand.
@@ -24086,9 +24105,13 @@ Namespace ViewModels
         ''' <summary>Dasselbe, aber der teure Decode läuft im Hintergrund - die Oberfläche friert
         ''' beim Öffnen nicht mehr ein. Blättert der Nutzer währenddessen weiter, verwirft
         ''' CompletePreviewSourceSwap das Ergebnis anhand der Marke.</summary>
+        ''' <param name="measureChromaticAberration">Die Automatik der Farbsaeume gilt fuer dieses
+        ''' Oeffnen (ChromaticAberrationAutomatic.AppliesTo): im selben Hintergrundlauf messen und
+        ''' das Arbeitsbild gleich mit den Werten entwickeln (EditorViewModelChromaticAberration.vb).</param>
         Private Async Function PreparePreviewSourceAsync(imagePath As String,
                                                          Optional scheduleInitialRender As Boolean = True,
-                                                         Optional showRawQuickPreview As Boolean = True) As Task
+                                                         Optional showRawQuickPreview As Boolean = True,
+                                                         Optional measureChromaticAberration As Boolean = False) As Task
             Dim token = BeginPreviewSourceSwap(imagePath)
             If token < 0 Then Return
 
@@ -24122,14 +24145,22 @@ Namespace ViewModels
             ' Decode UND Vorbereitung im Hintergrund: beides geht ueber das ganze Bild (PrepareSource).
             _asyncSourceSwapToken = token
             Dim prepared As PreparedSource
+            Dim estimate As ChromaticAberrationEstimator.EstimateResult = Nothing
             Try
                 prepared = Await Task.Run(Function()
-                                              Dim decoded = DecodeForPreviewSource(imagePath, overridePath, wahl, recoverHighlights, exposureEv, knee)
-                                              Return PrepareSource(decoded, previewMax)
+                                              If Not measureChromaticAberration Then
+                                                  Return PrepareSource(DecodeForPreviewSource(imagePath, overridePath, wahl, recoverHighlights, exposureEv, knee), previewMax)
+                                              End If
+                                              Dim measured = DecodeMeasuringChromaticAberration(imagePath, overridePath, wahl, recoverHighlights, exposureEv, knee)
+                                              estimate = measured.Estimate
+                                              Return PrepareSource(measured.Decoded, previewMax)
                                           End Function)
             Finally
                 If _asyncSourceSwapToken = token Then _asyncSourceSwapToken = 0
             End Try
+            ' Die Werte gehoeren zum Arbeitsbild, das gerade entsteht: nur uebernehmen, wenn es
+            ' nicht verworfen wird, und vor dem Wechsel, damit Felder und Bild zusammenpassen.
+            If estimate IsNot Nothing AndAlso Not IsSourceSwapStale(token) Then TakeOpeningEstimate(estimate)
             CompletePreparedSourceSwap(prepared, token, scheduleInitialRender)
         End Function
 
@@ -26741,6 +26772,7 @@ Namespace ViewModels
                 .LensTcaAmount = CSng(_lensTcaAmount),
                 .LensTcaRed = CSng(_lensTcaRed),
                 .LensTcaBlue = CSng(_lensTcaBlue),
+                .LensTcaAuto = _lensTcaAuto,
                 .DefringePurple = _defringePurple,
                 .LensVignettingAmount = CSng(_lensVignettingAmount),
                 .Brightness = CSng(_brightness),
@@ -26774,6 +26806,7 @@ Namespace ViewModels
                 .SharpenDetail = CSng(_sharpenDetail),
                 .SharpenMasking = CSng(_sharpenMasking),
                 .SharpenMethod = _sharpenMethod,
+                .SharpenNoiseThreshold = _sharpenNoiseThreshold,
                 .NoiseReduction = CSng(_noiseReduction),
                 .NoiseReductionDetail = CSng(_noiseReductionDetail),
                 .Blur = CSng(_blur),
@@ -28316,6 +28349,7 @@ Namespace ViewModels
             _lensTcaAmount = adj.LensTcaAmount
             _lensTcaRed = adj.LensTcaRed
             _lensTcaBlue = adj.LensTcaBlue
+            _lensTcaAuto = adj.LensTcaAuto
             _lensVignettingAmount = adj.LensVignettingAmount
             _lensModel = If(adj.LensModel, "")
         End Sub
@@ -28386,6 +28420,7 @@ Namespace ViewModels
             _lensTcaAmount = adj.LensTcaAmount
             _lensTcaRed = adj.LensTcaRed
             _lensTcaBlue = adj.LensTcaBlue
+            _lensTcaAuto = adj.LensTcaAuto
             _lensVignettingAmount = adj.LensVignettingAmount
             _lensModel = If(adj.LensModel, "")
             _defringePurple = adj.DefringePurple
@@ -28408,6 +28443,7 @@ Namespace ViewModels
             _sharpenDetail = adj.SharpenDetail
             _sharpenMasking = adj.SharpenMasking
             _sharpenMethod = adj.SharpenMethod
+            _sharpenNoiseThreshold = adj.SharpenNoiseThreshold
             _noiseReduction = adj.NoiseReduction
             _noiseReductionDetail = adj.NoiseReductionDetail
             _blur = adj.Blur
@@ -28916,7 +28952,12 @@ Namespace ViewModels
             Dim cameraAspectBefore = _rawCameraAspectCrop
             Dim modelDenoiseBefore = _rawModelDenoise
             Dim chdkVersionBefore = _chdkDevelopmentVersion
+            Dim tcaRedBefore = _lensTcaRed
+            Dim tcaBlueBefore = _lensTcaBlue
             ResetAdjustmentsInternal()
+            ' Die Farbsaeume gehen auf die Startwerte dieses Bildes: was die Automatik beim Oeffnen
+            ' gemessen hat, ist keine Bearbeitung und gehoert zum unbearbeiteten Bild.
+            ApplyChromaticAberrationStart()
             ' Die Fassung der CHDK-Entwicklung geht auf die einer Datei ohne Rezept: alle
             ' Bearbeitungen zurueck heisst das Bild wie unbearbeitet, und das entwickelt in der
             ' aktuellen Fassung (ImageAdjustments.ChdkDevelopmentVersion). Rueckgaengig holt die
@@ -28926,7 +28967,8 @@ Namespace ViewModels
             ' steht der Haken wieder an und das Bild bleibt unbeschnitten. Dasselbe fuer das
             ' Entrauschen mit Modell und die Fassung der CHDK-Entwicklung.
             If sensorEdgeBefore <> _rawSensorEdgeCrop OrElse cameraAspectBefore <> _rawCameraAspectCrop OrElse
-               modelDenoiseBefore <> _rawModelDenoise OrElse chdkVersionBefore <> _chdkDevelopmentVersion Then
+               modelDenoiseBefore <> _rawModelDenoise OrElse chdkVersionBefore <> _chdkDevelopmentVersion OrElse
+               tcaRedBefore <> _lensTcaRed OrElse tcaBlueBefore <> _lensTcaBlue Then
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropEnabled))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropEnabled))
                 RebuildWorkingImageForLens()
@@ -28948,6 +28990,7 @@ Namespace ViewModels
                 ' Ebenso Schaerfe und Rauschen, sobald dort ein Startwert eingestellt ist.
                 _sharpness = startwerte.Sharpness
                 _sharpenDetail = startwerte.SharpenDetail
+                _sharpenNoiseThreshold = startwerte.SharpenNoiseThreshold
                 _noiseReduction = startwerte.NoiseReduction
                 _exposure = startwerte.Exposure
                 ' Die Kamera-Farbkalibrierung gehoert genauso zum Startwert: ohne diese Zeilen
@@ -29045,6 +29088,7 @@ Namespace ViewModels
             _sharpenDetail = 0
             _sharpenMasking = 0
             _sharpenMethod = SharpenMethod.UnsharpMask
+            _sharpenNoiseThreshold = 0
             _noiseReduction = 0
             _noiseReductionDetail = 0
             _blur = 0
@@ -29102,6 +29146,10 @@ Namespace ViewModels
             _lensVignettingAmount = 100
             _lensTcaRed = 0
             _lensTcaBlue = 0
+            _lensTcaAuto = 0
+            ' Beim Oeffnen gehoeren auch die Startwerte der Farbsaeume zum alten Bild; das Oeffnen
+            ' setzt sie danach fuer das neue (RememberChromaticAberrationStart).
+            If resetEditorUi Then ForgetChromaticAberrationStart()
             _lensModel = ""
             _lensFilter = ""
             _defringePurple = False
@@ -33835,7 +33883,8 @@ Namespace ViewModels
             ' und das Bild blieb korrigiert bzw. beschnitten.
             Dim decodeChanged = _lensDistortion.HasValue OrElse _lensTca.HasValue OrElse _lensVignetting.HasValue OrElse
                                 _lensDistortionAmount <> 100 OrElse _lensTcaAmount <> 100 OrElse _lensVignettingAmount <> 100 OrElse
-                                _lensTcaRed <> 0 OrElse _lensTcaBlue <> 0 OrElse _rawSensorEdgeCrop <> SensorEdgeCropStart OrElse _rawCameraAspectCrop <> SensorEdgeCropStart OrElse
+                                _lensTcaRed <> _lensTcaStartRed OrElse _lensTcaBlue <> _lensTcaStartBlue OrElse
+                                _rawSensorEdgeCrop <> SensorEdgeCropStart OrElse _rawCameraAspectCrop <> SensorEdgeCropStart OrElse
                                 Not String.IsNullOrEmpty(_lensModel)
             _lensDistortion = Nothing
             _lensTca = Nothing
@@ -33843,8 +33892,7 @@ Namespace ViewModels
             _lensDistortionAmount = 100
             _lensTcaAmount = 100
             _lensVignettingAmount = 100
-            _lensTcaRed = 0
-            _lensTcaBlue = 0
+            ApplyChromaticAberrationStart()
             _rawSensorEdgeCrop = SensorEdgeCropStart
             _rawCameraAspectCrop = SensorEdgeCropStart
             _lensModel = ""
