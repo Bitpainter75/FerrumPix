@@ -282,6 +282,10 @@ Namespace ViewModels
         ''' (ApplyAdjustments). Die Regler aendern sie nie; ins Rezept geht sie nur, wo sie wirkt
         ''' (BuildAdjustmentsFromFields).
         Private _toneRuleVersion As Integer = ImageAdjustments.CurrentToneRuleVersion
+        ''' Fassung des Kontrasts der Sitzung (ImageAdjustments.ContrastPivotVersion), nach derselben
+        ''' Regel wie die Tonfassung: beim Oeffnen und Zuruecksetzen die aktuelle, eine geladene
+        ''' Bearbeitung mit Kontrast bringt ihre mit; ins Rezept nur mit Kontrast.
+        Private _contrastPivotVersion As Integer = ImageAdjustments.CurrentContrastPivotVersion
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -24028,6 +24032,10 @@ Namespace ViewModels
             Else
                 ' Buendel-Arbeitsbild oder Uebergabe: entwickelt aus dieser Datei, also mit deren Herkunft.
                 fromRawStage = ImageProcessor.SourceDevelopsThroughRawStage(imagePath, lensChoice)
+                ' Ebenso der Drehpunkt des Kontrasts (ImageAdjustments.ContrastPivotInSource): die
+                ' Uebergabe hat ihn meist schon abgelegt, das Buendel nie. Hier im Hintergrund, damit
+                ' die Anzeige nicht spaeter mit einem anderen Drehpunkt nachrechnet.
+                If fromRawStage Then RawDecodeService.EnsureContrastPivot(imagePath)
             End If
             DiagnosticLogService.LogAlways("Editor.RawHighlightRecovery",
                 $"decode completed; enabled={recoverHighlights}; source={imagePath}; override={Not String.IsNullOrEmpty(overridePath)}; " &
@@ -26939,6 +26947,7 @@ Namespace ViewModels
                 .LensVignettingAmount = CSng(_lensVignettingAmount),
                 .Brightness = CSng(_brightness),
                 .Contrast = CSng(_contrast),
+                .ContrastPivotVersion = If(CSng(_contrast) <> 0.0F, _contrastPivotVersion, 0),
                 .Saturation = CSng(_saturation),
                 .Vibrance = CSng(_vibrance),
                 .CalibrationRedHue = CSng(_calibrationRedHue),
@@ -27078,6 +27087,7 @@ Namespace ViewModels
                 .SourceFollowsRawExposure = SourceFollowsRawExposure(),
                 .KneeInSource = _workingImageKnee,
                 .SourceFromRawStage = _workingImageFromRawStage,
+                .ContrastPivotInSource = If(_workingImageFromRawStage, RawDecodeService.ContrastPivotForFile(RenderSourcePath), 0.0),
                 .RampBlackShareInSource = If(SourceFollowsRawExposure(), RawDecodeService.RampBlackShareForFile(RenderSourcePath), 0.0),
                 .ShadowSaturationInSource = If(SourceFollowsRawExposure(), RawDecodeService.ShadowSaturationForFile(RenderSourcePath), Nothing),
                 .SharpnessAtOutputScale = forPreview,
@@ -28566,6 +28576,8 @@ Namespace ViewModels
             ' die aktuelle, siehe ResetAdjustmentsInternal). Rueckgaengig ueber einen Stand ohne
             ' Wirkung hebt eine geladene Bearbeitung so nicht still auf die neue Fassung.
             If adj.ToneRuleMatters() Then _toneRuleVersion = adj.ToneRuleVersion
+            ' Ebenso die Fassung des Kontrasts.
+            If adj.ContrastPivotMatters() Then _contrastPivotVersion = adj.ContrastPivotVersion
             _shadowsLevel = adj.ShadowsLevel
             _whites = adj.Whites
             _blacks = adj.Blacks
@@ -29291,6 +29303,7 @@ Namespace ViewModels
             _hazeModel = 0
             _hazeModelBeforeZero = -1
             _toneRuleVersion = ImageAdjustments.CurrentToneRuleVersion
+            _contrastPivotVersion = ImageAdjustments.CurrentContrastPivotVersion
             _addNoise = 0
             _structure = 0
             _glow = 0
@@ -35118,6 +35131,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.ColorNoiseModel) Then Continue For
                 ' Und die Tonfassung, unten nach Belichtung und Lichtern.
                 If p.Name = NameOf(ImageAdjustments.ToneRuleVersion) Then Continue For
+                ' Und die Fassung des Kontrasts, unten nach dem Kontrast.
+                If p.Name = NameOf(ImageAdjustments.ContrastPivotVersion) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 Dim a = p.GetValue(before)
@@ -35157,6 +35172,14 @@ Namespace ViewModels
                 result.ToneRuleVersion = after.ToneRuleVersion
             Else
                 result.ToneRuleVersion = ImageAdjustments.ToneRuleVersionOnOpen(before)
+            End If
+            ' Die Fassung des Kontrasts nach derselben Regel.
+            If Not result.ContrastPivotMatters() Then
+                result.ContrastPivotVersion = 0
+            ElseIf after.ContrastPivotMatters() AndAlso k > 0.005 Then
+                result.ContrastPivotVersion = after.ContrastPivotVersion
+            Else
+                result.ContrastPivotVersion = ImageAdjustments.ContrastPivotVersionOnOpen(before)
             End If
             Return result
         End Function
@@ -35370,6 +35393,8 @@ Namespace ViewModels
             ' Setzt der Look Belichtung oder Lichter, gilt seine Tonfassung (wirkt sie in ihm nicht,
             ' die aktuelle): ein Look ist eine neue Einstellung. Vor den Reglern, die sofort rendern.
             If look.Exposure <> 0 OrElse look.Highlights <> 0 Then _toneRuleVersion = ImageAdjustments.ToneRuleVersionOnOpen(look)
+            ' Ebenso die Fassung des Kontrasts, wenn der Look den Kontrast setzt.
+            If look.Contrast <> 0 Then _contrastPivotVersion = ImageAdjustments.ContrastPivotVersionOnOpen(look)
             Exposure = look.Exposure
             Brightness = look.Brightness
             Contrast = look.Contrast

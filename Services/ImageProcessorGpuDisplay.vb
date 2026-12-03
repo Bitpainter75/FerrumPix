@@ -387,7 +387,7 @@ Namespace Services
                           Next
                       End Sub
             add(DisplayFieldChain,
-                "Exposure,Brightness,Contrast,Saturation,Vibrance,Highlights,ToneRuleVersion,ShadowsLevel,Whites,Blacks," &
+                "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,ShadowsLevel,Whites,Blacks," &
                 "Temperature,Tint,WhiteBalanceModel,WhiteBalanceAnchorX,WhiteBalanceAnchorY,WhiteBalanceCamera," &
                 "WhiteBalanceKelvin,WhiteBalanceKelvinTint," &
                 "CalibrationRedHue,CalibrationRedSaturation,CalibrationGreenHue,CalibrationGreenSaturation," &
@@ -429,7 +429,7 @@ Namespace Services
                 "LensTcaAuto")
             add(DisplayFieldBase,
                 "GeometryOperations,ExposureInSource,SourceFollowsRawExposure,RampBlackShareInSource," &
-                "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ColorNoiseReduction,ColorNoiseModel," &
+                "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ContrastPivotInSource,ColorNoiseReduction,ColorNoiseModel," &
                 "DefringePurple,RotationDegrees,PerspectiveHorizontal,PerspectiveVertical," &
                 "PerspectiveAspect,PerspectiveScale,PerspectiveCorner0X,PerspectiveCorner0Y,PerspectiveCorner1X," &
                 "PerspectiveCorner1Y,PerspectiveCorner2X,PerspectiveCorner2Y,PerspectiveCorner3X,PerspectiveCorner3Y," &

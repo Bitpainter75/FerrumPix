@@ -54,8 +54,10 @@ Namespace Services
         ''' ("foto.cr2" -> "foto.xmp"), andere HÄNGEN AN ("foto.cr2.xmp"). Wer nur
         ''' <c>Path.ChangeExtension</c> benutzt, findet die halbe Welt nicht. Angehängt wird zuerst
         ''' geprüft, weil diese Form eindeutig zur Bilddatei gehört - "foto.xmp" könnte daneben auch zu
-        ''' "foto.jpg" gehören, wenn beide im selben Ordner liegen. Ist eine davon eine RAW, gehört
-        ''' "foto.xmp" ihr: ein Nicht-RAW-Bild mit einer RAW desselben Stamms daneben bekommt nur die
+        ''' "foto.jpg" gehören, wenn beide im selben Ordner liegen. "foto.xmp" hat deshalb genau einen
+        ''' Eigentümer (RawSidecarService.ReplacedXmpBelongsToSibling): die proprietäre RAW vor der
+        ''' DNG, eine RAW vor jedem anderen Bild, und zwei andere Bilder gleichen Stamms (foto.jpg
+        ''' neben foto.png) bekommen sie beide nicht. Wer sie nicht besitzt, bekommt nur die
         ''' angehängte Form, sonst mischten sich Bewertung und Stichwörter beider Dateien.
         '''
         ''' Die Endung zählt in jeder Schreibweise ("foto.cr2.XMP", "foto.Xmp", siehe
@@ -69,9 +71,9 @@ Namespace Services
                 Dim replaced = Path.ChangeExtension(imagePath, ".xmp")
                 If Not String.IsNullOrEmpty(replaced) Then
                     replaced = ExistingXmpPath(replaced, strict:=False)
-                    ' Liegt neben einem Nicht-RAW-Bild eine RAW desselben Stamms, gehoert ihr die
-                    ' ersetzte Form (RawSidecarService.HasCameraRawStemSibling).
-                    If replaced IsNot Nothing AndAlso Not RawSidecarService.HasCameraRawStemSibling(imagePath) Then Return replaced
+                    ' Gehoert die ersetzte Form einer anderen Datei desselben Stamms, bleibt sie
+                    ' hier unberuecksichtigt (RawSidecarService.ReplacedXmpBelongsToSibling).
+                    If replaced IsNot Nothing AndAlso Not RawSidecarService.ReplacedXmpBelongsToSibling(imagePath) Then Return replaced
                 End If
             Catch
             End Try
@@ -79,12 +81,13 @@ Namespace Services
         End Function
 
         ''' <summary>Der Name fuer eine NEUE XMP zu <paramref name="imagePath"/>, wenn
-        ''' <see cref="FindSidecar"/> keine liefert: die ersetzte Form "foto.xmp", ausser neben einem
-        ''' Nicht-RAW-Bild liegt eine RAW desselben Stamms. Der gehoert "foto.xmp" (vorhanden oder
-        ''' nicht), das Bild bekommt dann die angehaengte Form "foto.jpg.xmp".</summary>
+        ''' <see cref="FindSidecar"/> keine liefert: die ersetzte Form "foto.xmp", ausser sie gehoert
+        ''' einer anderen Datei desselben Stamms (vorhanden oder nicht, siehe
+        ''' RawSidecarService.ReplacedXmpBelongsToSibling). Dann bekommt das Bild die angehaengte
+        ''' Form "foto.jpg.xmp" bzw. "foto.dng.xmp".</summary>
         Public Shared Function SidecarPathToCreate(imagePath As String) As String
             If String.IsNullOrWhiteSpace(imagePath) Then Return Nothing
-            If RawSidecarService.HasCameraRawStemSibling(imagePath) Then Return imagePath & ".xmp"
+            If RawSidecarService.ReplacedXmpBelongsToSibling(imagePath) Then Return imagePath & ".xmp"
             Return Path.ChangeExtension(imagePath, ".xmp")
         End Function
 

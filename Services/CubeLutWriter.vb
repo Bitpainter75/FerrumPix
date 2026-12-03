@@ -80,6 +80,8 @@ Namespace Services
                 recipe.SourceFromRawStage = True
                 recipe.Exposure = current.Exposure
                 recipe.ExposureInSource = current.Exposure
+                ' Ebenso der Drehpunkt des Kontrasts dieses Bildes (ImageAdjustments.ContrastPivotInSource).
+                recipe.ContrastPivotInSource = current.ContrastPivotInSource
             End If
             Return recipe
         End Function

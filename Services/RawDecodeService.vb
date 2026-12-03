@@ -2977,6 +2977,11 @@ Namespace Services
             Dim magenta = Not IsLinearLightSource(path)
             Dim pin = GCHandle.Alloc(bytes, GCHandleType.Pinned)
             Try
+                ' Der Drehpunkt des Kontrasts, falls er seit dem Ablegen verloren ging; dieselben Daten,
+                ' derselbe Wert (RawDecodeServiceContrastPivot.vb).
+                If magenta AndAlso Not HasContrastPivot(path, halfSize) Then
+                    NoteContrastPivot(path, halfSize, pin.AddrOfPinnedObject(), width, height, toneMatrix, normalization)
+                End If
                 ' Mit Entrauschen aus dessen Ergebnis (RawDecodeServiceModelDenoise.vb).
                 Dim denoisedSource = ModelDenoisedSource(path, pin.AddrOfPinnedObject(), width, height, modelDenoise, toneMatrix)
                 If denoisedSource IsNot Nothing Then
@@ -4119,6 +4124,10 @@ Namespace Services
                             DiagnosticLogService.LogAlways("RawDecodeService.CameraMatrix", "eigene Farbmatrix angewandt (LibRaw kennt die Kamera nicht)")
                         End If
                     End If
+                    ' Der Drehpunkt des Kontrasts haengt nur an diesen linearen Daten; einmal je Decode
+                    ' (RawDecodeServiceContrastPivot.vb). Ein neuer LibRaw-Lauf rechnet ihn neu, falls
+                    ' die Datei sich geaendert hat.
+                    NoteContrastPivot(path, useHalfSize, pixels, width, height, toneMatrix, normalization)
                     ' DIE LINEAREN DATEN ZUERST SICHERN, dann daraus umsetzen. Der Umweg ueber
                     ' den eigenen Puffer kostet eine Kopie (bei 24 Megapixeln rund 145 MB) und
                     ' spart dafuer jeden weiteren LibRaw-Lauf, solange dieselbe Datei offen ist.

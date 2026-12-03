@@ -969,22 +969,23 @@ Namespace Services
             ''' Der ETag aus DERSELBEN Antwort, für ein bedingtes Zurückschreiben.
             Public Property ETag As String = ""
             ''' Bei NotFound: der Name, unter dem eine neue XMP angelegt wird. "foto.xmp", ausser
-            ''' neben einem Nicht-RAW-Bild liegt eine RAW desselben Stamms, dann "foto.jpg.xmp"
-            ''' (<see cref="ReplacedXmpBelongsToRaw"/>).
+            ''' sie gehoert einer anderen Datei desselben Stamms, dann "foto.jpg.xmp"
+            ''' (<see cref="ReplacedXmpBelongsToSibling"/>).
             Public Property NewRemotePath As String = ""
         End Class
 
         ''' <summary>Gehoert die ersetzte Form ("foto.xmp") neben <paramref name="filePathInTree"/> einer
-        ''' RAW desselben Stamms auf dem Server? Dieselbe Regel wie lokal
-        ''' (XmpSidecarService.FindSidecar, RawSidecarService.HasCameraRawStemSiblingAmong), nur mit
-        ''' den Namen im Ordner der Serverdatei als Grundlage. Ist die Datei selbst eine RAW, False.
-        ''' Ohne Liste (Nothing) True: eine XMP, die einer anderen Datei gehoeren kann, wird im
-        ''' Zweifel nicht angefasst.</summary>
-        Public Shared Function ReplacedXmpBelongsToRaw(filePathInTree As String, namesInFolder As IEnumerable(Of String)) As Boolean
+        ''' anderen Datei desselben Stamms auf dem Server (die proprietaere RAW neben der DNG, eine RAW
+        ''' neben einem Bild, ein zweites Bild)? Dieselbe Regel wie lokal
+        ''' (XmpSidecarService.FindSidecar, RawSidecarService.ReplacedXmpBelongsToSiblingAmong), nur
+        ''' mit den Namen im Ordner der Serverdatei als Grundlage. Ist die Datei selbst eine
+        ''' proprietaere RAW, False. Ohne Liste (Nothing) True: eine XMP, die einer anderen Datei
+        ''' gehoeren kann, wird im Zweifel nicht angefasst.</summary>
+        Public Shared Function ReplacedXmpBelongsToSibling(filePathInTree As String, namesInFolder As IEnumerable(Of String)) As Boolean
             If String.IsNullOrWhiteSpace(filePathInTree) Then Return False
             If namesInFolder Is Nothing Then Return True
             Dim folder = filePathInTree.Substring(0, filePathInTree.LastIndexOf("/"c) + 1)
-            Return RawSidecarService.HasCameraRawStemSiblingAmong(namesInFolder.Select(Function(name) folder & name), filePathInTree)
+            Return RawSidecarService.ReplacedXmpBelongsToSiblingAmong(namesInFolder.Select(Function(name) folder & name), filePathInTree)
         End Function
 
         ''' <summary>Die Namen der Dateien im Ordner der Serverdatei (PROPFIND, Tiefe 1), ohne
@@ -1043,18 +1044,20 @@ Namespace Services
                 ' eine Auflistung des Ordners und bleiben unberücksichtigt.
                 Dim appended = filePathInTree & ".xmp"
                 Dim replaced = IO.Path.ChangeExtension(filePathInTree, ".xmp")
-                ' Die ersetzte Form gehoert einer RAW desselben Stamms, wenn eine neben einem
-                ' Nicht-RAW-Bild liegt (ReplacedXmpBelongsToRaw). Gefragt wird erst, wenn die
-                ' angehaengte Form fehlt; laesst sich der Ordner nicht lesen, gilt das als Fehler.
+                ' Die ersetzte Form kann einer anderen Datei desselben Stamms gehoeren
+                ' (ReplacedXmpBelongsToSibling). Gefragt wird erst, wenn die angehaengte Form
+                ' fehlt; laesst sich der Ordner nicht lesen, gilt das als Fehler. Einer
+                ' proprietaeren RAW gehoert sie immer, die DNG fragt wie jedes Bild.
                 Dim ownsReplaced As Boolean? = Nothing
-                If RawPreviewService.IsCameraRaw(filePathInTree) Then ownsReplaced = True
+                If RawPreviewService.IsCameraRaw(filePathInTree) AndAlso
+                   Not String.Equals(IO.Path.GetExtension(filePathInTree), ".dng", StringComparison.OrdinalIgnoreCase) Then ownsReplaced = True
                 For Each candidate In {appended, appended.Substring(0, appended.Length - 4) & ".XMP",
                                        replaced, replaced.Substring(0, replaced.Length - 4) & ".XMP"}.Distinct(StringComparer.Ordinal)
                     If Not candidate.StartsWith(filePathInTree & ".", StringComparison.Ordinal) Then
                         If Not ownsReplaced.HasValue Then
                             Dim names = Await ListFolderFileNamesAsync(filePathInTree, cancellationToken).ConfigureAwait(False)
                             If names Is Nothing Then Return result
-                            ownsReplaced = Not ReplacedXmpBelongsToRaw(filePathInTree, names)
+                            ownsReplaced = Not ReplacedXmpBelongsToSibling(filePathInTree, names)
                         End If
                         If Not ownsReplaced.Value Then Continue For
                     End If

@@ -1232,7 +1232,7 @@ Namespace Services
                                                      If(adj Is Nothing, 0.0, adj.RawExposureEv()), applied,
                                                      knee:=If(adj Is Nothing, RawDecodeService.HighlightRecoveryKnee, adj.RawHighlightKnee()),
                                                      rawStage:=rawStage)
-            renderAdj = WithExposureInSource(adj, applied, rawStage)
+            renderAdj = WithExposureInSource(adj, applied, rawStage, ContrastPivotForSource(path, rawStage))
             ' Steckt die Belichtung schon in der RAW-Stufe, traegt die Quelle einen Regler, den eine
             ' Protokollebene zuruecknehmen soll. Dann den Ursprung ohne Belichtung dazu, ein zweiter
             ' Decode NACH dem ersten (nie zwei gleichzeitig) und nur, wenn eine solche Ebene wirkt.
@@ -1264,7 +1264,7 @@ Namespace Services
                                                               If(adj Is Nothing, RawDecodeService.HighlightRecoveryKnee, adj.RawHighlightKnee()))
             Dim rawStage = decoded IsNot Nothing AndAlso RawDecodeService.DevelopsThroughRawStageFor(path, LensChoiceFrom(adj))
             Dim inSource = If(rawStage, exposureEv, 0.0)
-            renderAdj = WithExposureInSource(adj, inSource, rawStage)
+            renderAdj = WithExposureInSource(adj, inSource, rawStage, ContrastPivotForSource(path, rawStage))
             ' Wie beim vollen Decode: mit Protokollebene der Ursprung ohne Belichtung dazu.
             If decoded IsNot Nothing AndAlso inSource <> 0.0 AndAlso HasVisibleRestoreLayer(adj) Then
                 RegisterRestoreOrigin(decoded, RawDecodeService.TryDecodeThumbnail(path, LensChoiceFrom(adj),
@@ -1279,16 +1279,28 @@ Namespace Services
         ''' Rezept schon, das Rezept selbst, sonst eine Kopie. Auch ein Vermerk, der aus dem
         ''' Arbeitsbild des Editors stammt, wird ueberschrieben: das Bild hier ist frisch gelesen.
         ''' Ebenso <paramref name="fromRawStage"/>, ob es durch die RAW-Stufe kam
-        ''' (ImageAdjustments.SourceFromRawStage).</summary>
+        ''' (ImageAdjustments.SourceFromRawStage), und <paramref name="contrastPivot"/>, der
+        ''' Drehpunkt des Kontrasts dieses Bildes (ImageAdjustments.ContrastPivotInSource, 0 ohne).</summary>
         Friend Shared Function WithExposureInSource(adj As ImageAdjustments, appliedEv As Double,
-                                                    fromRawStage As Boolean) As ImageAdjustments
+                                                    fromRawStage As Boolean,
+                                                    Optional contrastPivot As Double = 0.0) As ImageAdjustments
             If adj Is Nothing Then Return Nothing
             Dim points = CSng(appliedEv * ImageAdjustments.ExposurePointsPerStop)
-            If adj.ExposureInSource = points AndAlso adj.SourceFromRawStage = fromRawStage Then Return adj
+            If adj.ExposureInSource = points AndAlso adj.SourceFromRawStage = fromRawStage AndAlso
+               adj.ContrastPivotInSource = contrastPivot Then Return adj
             Dim copy = adj.Clone()
             copy.ExposureInSource = points
             copy.SourceFromRawStage = fromRawStage
+            copy.ContrastPivotInSource = contrastPivot
             Return copy
+        End Function
+
+        ''' <summary>Der Drehpunkt des Kontrasts fuer ein Quellbild aus <paramref name="path"/>: der
+        ''' des Decodes, wenn es durch die RAW-Stufe kam (<paramref name="fromRawStage"/>), sonst 0.
+        ''' Gefragt nach dem Decode, der ihn ablegt (RawDecodeService.ContrastPivotForFile).</summary>
+        Friend Shared Function ContrastPivotForSource(path As String, fromRawStage As Boolean) As Double
+            If Not fromRawStage OrElse String.IsNullOrEmpty(path) Then Return 0.0
+            Return RawDecodeService.ContrastPivotForFile(path)
         End Function
 
         ''' <summary>Kaeme <paramref name="path"/> beim Entwickeln durch die RAW-Stufe? Dieselbe
@@ -6000,6 +6012,7 @@ Namespace Services
             ' Die Lichter laufen nach dem Farbrauschen, vor der Punktkette.
             state.LightSources = New List(Of LightSource)() : state.LightAmbient = neutral.LightAmbient
             state.Exposure = neutral.Exposure : state.Brightness = neutral.Brightness : state.Contrast = neutral.Contrast
+            state.ContrastPivotVersion = neutral.ContrastPivotVersion
             state.Saturation = neutral.Saturation : state.Vibrance = neutral.Vibrance
             state.Highlights = neutral.Highlights : state.ToneRuleVersion = neutral.ToneRuleVersion
             state.ShadowsLevel = neutral.ShadowsLevel
@@ -6144,7 +6157,7 @@ Namespace Services
             ' komponierten auf veralteter Basis. Das gilt auch fuer APP-WEITE Render-Schalter,
             ' nicht nur adj-Felder - wer einen einfuehrt, muss ihn hier eintragen.
             Return String.Join("|", New Object() {
-                adj.Exposure, adj.ExposureInSource, adj.ChainExposureInRawStage(), adj.KneeInSource, adj.SourceFromRawStage, adj.RampBlackShareInSource, If(adj.ShadowSaturationInSource IsNot Nothing, 1, 0), adj.Brightness, adj.Contrast, adj.Saturation, adj.Highlights, adj.ToneRuleVersion, adj.ShadowsLevel,
+                adj.Exposure, adj.ExposureInSource, adj.ChainExposureInRawStage(), adj.KneeInSource, adj.SourceFromRawStage, adj.ContrastPivotInSource, adj.RampBlackShareInSource, If(adj.ShadowSaturationInSource IsNot Nothing, 1, 0), adj.Brightness, adj.Contrast, adj.ContrastPivotVersion, adj.Saturation, adj.Highlights, adj.ToneRuleVersion, adj.ShadowsLevel,
                 adj.Whites, adj.Blacks, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
                 adj.SharpnessAtOutputScale,
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera,

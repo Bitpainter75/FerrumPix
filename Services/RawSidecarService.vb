@@ -210,8 +210,12 @@ Namespace Services
         ''' ColorNoiseModel: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern, und
         ''' die Farbrauschminderung verschoebe danach wieder die Helligkeit. Es steht in jedem Rezept
         ''' mit Farbrauschminderung, die ab diesem Stand neu entstanden ist, also auch in jedem Rezept
-        ''' einer RAW, das von den Startwerten ausging.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel"}
+        ''' einer RAW, das von den Startwerten ausging.
+        '''
+        ''' ContrastPivotVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
+        ''' und der Kontrast drehte danach wieder fest statt um den Punkt des Bildes. Gespeichert wird
+        ''' es nur mit Kontrast; jede andere Bearbeitung bleibt fuer aeltere Fassungen lesbar.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -2043,49 +2047,88 @@ Namespace Services
             Return False
         End Function
 
-        ''' <summary>Liegt neben einem Bild, das selbst keine RAW ist, eine RAW desselben Stamms
-        ''' (foto.cr2 neben foto.jpg)? Dann gehoert die ersetzte Form "foto.xmp" der RAW, und das Bild
-        ''' liest und schreibt nur seine angehaengte "foto.jpg.xmp" (XmpSidecarService.FindSidecar,
-        ''' SidecarPathToCreate, FolderSidecarStamps.StampFor). Dieselbe Stammfrage wie
-        ''' <see cref="HasStemSibling"/>, nur dass allein eine RAW zaehlt
-        ''' (<see cref="RawPreviewService.IsCameraRaw"/>).
-        '''
-        ''' Ist die Datei selbst eine RAW, False: ihr gehoert die Stamm-XMP wie bisher, auch neben
-        ''' einer zweiten RAW.
+        ' ── Wem die ersetzte Form "foto.xmp" gehoert ─────────────────────────────
+        ' Die angehaengte Form ("foto.cr2.xmp") gehoert immer genau ihrer Datei. Die ersetzte
+        ' ("foto.xmp") passt auf jede Datei des Stamms und bekommt deshalb genau einen Eigentuemer,
+        ' nach Rang (ReplacedXmpRank):
+        '
+        '   3  eine proprietaere RAW (foto.cr2, foto.arw): ihr gehoert foto.xmp immer, auch neben
+        '      einer zweiten proprietaeren RAW (dann teilen sich beide die Datei wie bisher);
+        '   2  eine DNG: ihr gehoert foto.xmp, ausser es liegt eine proprietaere RAW daneben. Das
+        '      Referenzprogramm schreibt in eine DNG selbst und legt Beistelldateien nur fuer
+        '      proprietaere RAW an; eine foto.xmp neben foto.arw und foto.dng ist die der ARW;
+        '   1  jedes andere Bild (JPEG, PNG, TIFF, HEIC, PSD ...): ihm gehoert foto.xmp nur ohne ein
+        '      anderes Bild oder eine RAW desselben Stamms. Zwei Bilder gleichen Rangs (foto.jpg
+        '      neben foto.png) lesen sie beide NICHT, beide nutzen nur ihre angehaengte Form;
+        '   0  Video und Projektbuendel (.fpx): sie zaehlen als Geschwister nicht, ein Bild daneben
+        '      behaelt seine foto.xmp (das Standbild eines Live Photos neben seinem Film, ein Foto
+        '      neben seinem Projekt). Selbst bekommen sie foto.xmp nur ohne hoeheren Rang daneben.
+        '
+        ' Wer foto.xmp nicht besitzt, liest und schreibt nur die angehaengte Form
+        ' (XmpSidecarService.FindSidecar, SidecarPathToCreate, FolderSidecarStamps.StampFor, auf dem
+        ' Server NextcloudService.ReplacedXmpBelongsToSibling).
+
+        ''' <summary>Der Rang einer Datei bei der Frage, wem "foto.xmp" gehoert; -1 fuer alles, was
+        ''' kein Medium ist (Begleitdateien, Textdateien). Siehe den Block oben.</summary>
+        Private Shared Function ReplacedXmpRank(filePath As String) As Integer
+            Dim ext = Path.GetExtension(filePath).ToLowerInvariant()
+            If ext = ".dng" Then Return 2
+            If RawPreviewService.IsCameraRaw(filePath) Then Return 3
+            If Not MediaFileTypes.IsDisplayable(filePath) Then Return -1
+            If MediaFileTypes.IsVideo(filePath) OrElse ext = ".fpx" Then Return 0
+            Return 1
+        End Function
+
+        ''' <summary>Gehoert die ersetzte Form "foto.xmp" einer ANDEREN Datei desselben Stamms als
+        ''' <paramref name="imagePath"/>? Dann liest und schreibt die Datei nur ihre angehaengte Form
+        ''' "foto.jpg.xmp". Regel im Block oben.
         '''
         ''' Laesst sich der Ordner nicht auflisten (Ausfuehr-, aber kein Leserecht), wird je
-        ''' RAW-Endung nach dem Namen gefragt, klein und gross geschrieben; das geht ohne Leserecht.
+        ''' Medienendung nach dem Namen gefragt, klein und gross geschrieben; das geht ohne Leserecht.
         ''' Eine Endung in gemischter Schreibweise ("foto.Cr2") sieht nur die Auflistung. Scheitert
         ''' auch das, True: eine XMP, die einer anderen Datei gehoeren kann, wird im Zweifel nicht
         ''' angefasst.</summary>
-        Friend Shared Function HasCameraRawStemSibling(imagePath As String) As Boolean
-            If String.IsNullOrWhiteSpace(imagePath) OrElse RawPreviewService.IsCameraRaw(imagePath) Then Return False
+        Friend Shared Function ReplacedXmpBelongsToSibling(imagePath As String) As Boolean
+            If String.IsNullOrWhiteSpace(imagePath) OrElse ReplacedXmpRank(imagePath) = 3 Then Return False
             Dim folder As String = Nothing
             Dim stem As String = Nothing
             Try
                 folder = Path.GetDirectoryName(imagePath)
                 stem = Path.GetFileNameWithoutExtension(imagePath)
                 If String.IsNullOrEmpty(folder) OrElse Not Directory.Exists(folder) Then Return False
-                Return HasCameraRawStemSiblingAmong(Directory.EnumerateFiles(folder, stem & ".*"), imagePath)
+                Return ReplacedXmpBelongsToSiblingAmong(Directory.EnumerateFiles(folder, stem & ".*"), imagePath)
             Catch ex As Exception
-                DiagnosticLogService.LogException("Sidecar.HasCameraRawStemSibling", ex)
+                DiagnosticLogService.LogException("Sidecar.ReplacedXmpBelongsToSibling", ex)
             End Try
             Try
-                For Each ext In RawPreviewService.SupportedExtensions
-                    If File.Exists(Path.Combine(folder, stem & ext)) Then Return True
-                    If Not PathIdentity.IgnoresCase AndAlso File.Exists(Path.Combine(folder, stem & ext.ToUpperInvariant())) Then Return True
+                Dim found As New List(Of String)()
+                For Each ext In MediaFileTypes.Displayable
+                    Dim lower = Path.Combine(folder, stem & ext)
+                    If File.Exists(lower) Then found.Add(lower)
+                    Dim upper = Path.Combine(folder, stem & ext.ToUpperInvariant())
+                    If Not PathIdentity.IgnoresCase AndAlso File.Exists(upper) Then found.Add(upper)
                 Next
-                Return False
+                Return ReplacedXmpBelongsToSiblingAmong(found, imagePath)
             Catch ex As Exception
-                DiagnosticLogService.LogException("Sidecar.HasCameraRawStemSibling", ex)
+                DiagnosticLogService.LogException("Sidecar.ReplacedXmpBelongsToSibling", ex)
                 Return True
             End Try
         End Function
 
-        ''' <summary>Dieselbe Frage ueber eine schon gelesene Liste von Pfaden desselben Ordners.</summary>
-        Friend Shared Function HasCameraRawStemSiblingAmong(candidates As IEnumerable(Of String), imagePath As String) As Boolean
-            If RawPreviewService.IsCameraRaw(imagePath) Then Return False
-            Return HasStemSiblingAmong(candidates.Where(Function(candidate) RawPreviewService.IsCameraRaw(candidate)), imagePath)
+        ''' <summary>Dieselbe Frage ueber eine schon gelesene Liste von Pfaden desselben Ordners
+        ''' (auch Namen auf dem Server). Die Datei selbst und Pfade anderen Stamms zaehlen nicht.</summary>
+        Friend Shared Function ReplacedXmpBelongsToSiblingAmong(candidates As IEnumerable(Of String), imagePath As String) As Boolean
+            Dim own = ReplacedXmpRank(imagePath)
+            If own = 3 Then Return False
+            Dim stem = Path.GetFileNameWithoutExtension(imagePath)
+            For Each candidate In candidates
+                If String.Equals(candidate, imagePath, PathIdentity.Comparison) Then Continue For
+                If Not String.Equals(Path.GetFileNameWithoutExtension(candidate), stem, PathIdentity.Comparison) Then Continue For
+                Dim rank = ReplacedXmpRank(candidate)
+                If rank > own Then Return True
+                If rank = 1 AndAlso own = 1 Then Return True
+            Next
+            Return False
         End Function
 
         ''' <summary>Nur die Drehung aus dem Sidecar (0/90/180/270; 0 wenn keiner da ist). Der

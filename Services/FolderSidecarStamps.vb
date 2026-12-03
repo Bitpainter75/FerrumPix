@@ -35,16 +35,16 @@ Namespace Services
         Private ReadOnly _pp3 As New Dictionary(Of String, String)(PathIdentity.Comparer)
         Private ReadOnly _rrdata As New Dictionary(Of String, String)(PathIdentity.Comparer)
         Private _listingFailed As Boolean
-        ''' Die RAW des Ordners nach Stamm, erst gelesen, wenn ein Nicht-RAW-Bild eine ersetzte Form
-        ''' "foto.xmp" hat (siehe OwnedByRawSibling). Nothing, wenn das Lesen scheiterte.
-        Private ReadOnly _rawByStem As Lazy(Of Dictionary(Of String, List(Of String)))
+        ''' Die Medien des Ordners nach Stamm, erst gelesen, wenn ein Bild eine ersetzte Form
+        ''' "foto.xmp" hat (siehe OwnedBySibling). Nothing, wenn das Lesen scheiterte.
+        Private ReadOnly _mediaByStem As Lazy(Of Dictionary(Of String, List(Of String)))
 
         ''' <summary>Der Ordner, fuer den die Auflistung gilt.</summary>
         Public ReadOnly Property FolderPath As String
 
         Private Sub New(folderPath As String)
             Me.FolderPath = folderPath
-            _rawByStem = New Lazy(Of Dictionary(Of String, List(Of String)))(AddressOf ReadRawByStem)
+            _mediaByStem = New Lazy(Of Dictionary(Of String, List(Of String)))(AddressOf ReadMediaByStem)
         End Sub
 
         ''' <summary>Listet die Beistelldateien des Ordners auf.
@@ -117,7 +117,7 @@ Namespace Services
             Dim xmpStamp = ""
             For Each candidate In XmpSidecarService.SidecarCandidates(imagePath)
                 Dim stamp As String = Nothing
-                If _xmp.TryGetValue(candidate, stamp) AndAlso Not OwnedByRawSibling(candidate, imagePath) Then
+                If _xmp.TryGetValue(candidate, stamp) AndAlso Not OwnedBySibling(candidate, imagePath) Then
                     xmpStamp = stamp
                     Exit For
                 End If
@@ -134,26 +134,26 @@ Namespace Services
             Return LibraryService.ComposeSidecarStamp(xmpStamp, fpxmpStamp, pp3Stamp, rrdataStamp)
         End Function
 
-        ''' <summary>Ist <paramref name="candidate"/> die ersetzte Form ("foto.xmp") und liegt neben dem
-        ''' Nicht-RAW-Bild eine RAW desselben Stamms? Dann gehoert sie der RAW und steht nicht im
-        ''' Stempel des Bildes, so wie <see cref="XmpSidecarService.FindSidecar"/> sie ihm nicht
-        ''' liefert. Dieselbe Frage wie dort (RawSidecarService.HasCameraRawStemSiblingAmong), nur aus
-        ''' einer Auflistung je Ordner statt je Bild. Scheitert sie, fragt das Bild selbst, wie dort.</summary>
-        Private Function OwnedByRawSibling(candidate As String, imagePath As String) As Boolean
+        ''' <summary>Ist <paramref name="candidate"/> die ersetzte Form ("foto.xmp") und gehoert sie
+        ''' einer anderen Datei desselben Stamms (die proprietaere RAW neben der DNG, eine RAW neben
+        ''' einem Bild, ein zweites Bild)? Dann steht sie nicht im Stempel des Bildes, so wie
+        ''' <see cref="XmpSidecarService.FindSidecar"/> sie ihm nicht liefert. Dieselbe Frage wie dort
+        ''' (RawSidecarService.ReplacedXmpBelongsToSiblingAmong), nur aus einer Auflistung je Ordner
+        ''' statt je Bild. Scheitert sie, fragt das Bild selbst, wie dort.</summary>
+        Private Function OwnedBySibling(candidate As String, imagePath As String) As Boolean
             If String.Equals(candidate, imagePath & ".xmp", StringComparison.Ordinal) Then Return False
-            If RawPreviewService.IsCameraRaw(imagePath) Then Return False
-            Dim byStem = _rawByStem.Value
-            If byStem Is Nothing Then Return RawSidecarService.HasCameraRawStemSibling(imagePath)
+            Dim byStem = _mediaByStem.Value
+            If byStem Is Nothing Then Return RawSidecarService.ReplacedXmpBelongsToSibling(imagePath)
             Dim sameStem As List(Of String) = Nothing
             If Not byStem.TryGetValue(Path.GetFileNameWithoutExtension(imagePath), sameStem) Then Return False
-            Return RawSidecarService.HasCameraRawStemSiblingAmong(sameStem, imagePath)
+            Return RawSidecarService.ReplacedXmpBelongsToSiblingAmong(sameStem, imagePath)
         End Function
 
-        Private Function ReadRawByStem() As Dictionary(Of String, List(Of String))
+        Private Function ReadMediaByStem() As Dictionary(Of String, List(Of String))
             Dim byStem As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
             Try
                 For Each filePath In Directory.EnumerateFiles(FolderPath)
-                    If Not RawPreviewService.IsCameraRaw(filePath) Then Continue For
+                    If Not MediaFileTypes.IsDisplayable(filePath) Then Continue For
                     Dim stem = Path.GetFileNameWithoutExtension(filePath)
                     Dim paths As List(Of String) = Nothing
                     If Not byStem.TryGetValue(stem, paths) Then
@@ -163,7 +163,7 @@ Namespace Services
                     paths.Add(filePath)
                 Next
             Catch ex As Exception
-                DiagnosticLogService.LogException("Sidecar.FolderRawListing", ex)
+                DiagnosticLogService.LogException("Sidecar.FolderMediaListing", ex)
                 Return Nothing
             End Try
             Return byStem

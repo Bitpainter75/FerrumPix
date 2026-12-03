@@ -23,9 +23,22 @@
   longer sharpens what is only noise, like the default sharpening of raw files. Edits saved
   with Deconvolution look exactly as before.
 
+- **Contrast fits each raw picture.** The contrast slider now turns around a point taken from the
+  light of the picture itself instead of a fixed middle, so the middle tones of bright and dark
+  scenes no longer get lighter or darker than they should. This applies to raw files whenever you
+  set contrast in a new edit, from an XMP preset or a built-in look. Saved edits and pictures
+  without an edit look exactly as before.
+
 - **Color noise reduction keeps the brightness.** Removing colour noise no longer makes
   individual pixels lighter or darker, so noisy high ISO pictures no longer turn slightly darker
   and grainier in brightness when the colour speckles go. Only very bright, strongly coloured
   light can still lose a little brightness, less than before. This applies to raw files without an
   edit, to edits taken over from XMP sidecar files or a catalog and whenever you add colour noise
   reduction in the editor. Saved edits look exactly as before.
+
+- **Pictures with the same name no longer share their XMP file.** A DNG next to a raw file of
+  the same name, or two pictures such as photo.jpg and photo.png, used to read and write the same
+  photo.xmp, so ratings, labels, keywords and even the raw development of one showed up on the
+  other. Now photo.xmp belongs to the raw file and the DNG uses photo.dng.xmp, and two pictures of
+  the same name each keep their own file, such as photo.jpg.xmp. A single picture without a
+  namesake works as before.

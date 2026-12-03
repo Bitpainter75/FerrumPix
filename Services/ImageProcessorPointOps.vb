@@ -1456,7 +1456,12 @@ Namespace Services
             If part = ToneZonePart.HighlightsLocal Then Return highlightLift
             Dim highlightsShadows = highlightLift + shadowLift
             If part = ToneZonePart.Local Then Return highlightsShadows
-            Return ToneSliderCurves.Lift("Contrast", adj.Contrast, d0) +
+            ' Der Kontrast dreht in Fassung 1 um den Punkt des Bildes (ImageAdjustments.UsesContrastPivot),
+            ' sonst fest; ohne Kontrast liefern beide 0.
+            Dim contrastLift = If(adj.UsesContrastPivot(),
+                                  ToneSliderCurves.LiftAtPivot("Contrast", adj.Contrast, d0, adj.ContrastPivotInSource),
+                                  ToneSliderCurves.Lift("Contrast", adj.Contrast, d0))
+            Return contrastLift +
                    ToneSliderCurves.LiftByTop("Whites", adj.Whites, d0, reference.TopL) +
                    ToneSliderCurves.Lift("Blacks", adj.Blacks, d0) + highlightsShadows
         End Function

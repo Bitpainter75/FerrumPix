@@ -508,9 +508,11 @@ Namespace Services
         ''' <summary>Zu welchem Bild eines Ablegens eine Beistelldatei gehoert, nach denselben Regeln
         ''' wie XmpSidecarService.FindSidecar und RawSidecarService.SidecarPathFor: die angehaengte
         ''' Form ("foto.jpg.xmp", "foto.jpg.fpxmp") gehoert genau zu "foto.jpg"; die ersetzte
-        ''' ("foto.xmp", nur bei .xmp) zu einem Bild mit dem Stamm "foto", und gibt es davon mehrere,
-        ''' zur RAW. Der Name vor der Endung muss ganz stimmen: "IMG_1.CR2.xmp" gehoert nicht zu
-        ''' "IMG_1.jpg", auch wenn beide mit "IMG_1." anfangen. Nothing: keines dabei.</summary>
+        ''' ("foto.xmp", nur bei .xmp) zu dem Bild mit dem Stamm "foto", dem sie nach
+        ''' RawSidecarService.ReplacedXmpBelongsToSiblingAmong gehoert (die proprietaere RAW vor der
+        ''' DNG, eine RAW vor einem anderen Bild; zwei andere Bilder bekommen sie beide nicht). Der
+        ''' Name vor der Endung muss ganz stimmen: "IMG_1.CR2.xmp" gehoert nicht zu "IMG_1.jpg",
+        ''' auch wenn beide mit "IMG_1." anfangen. Nothing: keines dabei.</summary>
         Friend Shared Function FindSidecarImage(sidecarName As String, imageNames As IEnumerable(Of String)) As String
             If String.IsNullOrEmpty(sidecarName) OrElse imageNames Is Nothing Then Return Nothing
             Dim extension = Path.GetExtension(sidecarName)
@@ -523,23 +525,22 @@ Namespace Services
             If Not String.Equals(extension, ".xmp", StringComparison.OrdinalIgnoreCase) Then Return Nothing
             Dim sameStem = names.Where(Function(n) Path.GetExtension(n).Length > 0 AndAlso
                                                    String.Equals(Path.GetFileNameWithoutExtension(n), baseName, PathIdentity.Comparison)).ToList()
-            If sameStem.Count = 0 Then Return Nothing
-            Return If(sameStem.FirstOrDefault(Function(n) RawPreviewService.IsCameraRaw(n)), sameStem(0))
+            Return sameStem.FirstOrDefault(Function(n) Not RawSidecarService.ReplacedXmpBelongsToSiblingAmong(sameStem, n))
         End Function
 
         ''' <summary>Die Namen, unter denen eine Beistelldatei zu ihrem angekommenen Bild gehoert,
         ''' der beste zuerst. Die angehaengte Form bleibt angehaengt. Die ersetzte folgt dem Namen,
-        ''' den das Bild bekommen hat ("foto (1).xmp"), ausser neben einem Nicht-RAW-Bild liegt eine
-        ''' RAW desselben Stamms: der gehoert die ersetzte Form (XmpSidecarService.FindSidecar), das
-        ''' Bild bekommt dann die angehaengte. Die angehaengte ist auch der Ersatz, wenn die
-        ''' ersetzte schon belegt ist; sie geht beim Lesen ohnehin vor.</summary>
+        ''' den das Bild bekommen hat ("foto (1).xmp"), ausser die ersetzte Form gehoert am Ziel einer
+        ''' anderen Datei desselben Stamms (XmpSidecarService.FindSidecar), das Bild bekommt dann die
+        ''' angehaengte. Die angehaengte ist auch der Ersatz, wenn die ersetzte schon belegt ist;
+        ''' sie geht beim Lesen ohnehin vor.</summary>
         Friend Shared Function SidecarNamesFor(sidecarName As String, imageName As String, storedImagePath As String) As List(Of String)
             Dim extension = Path.GetExtension(sidecarName)
             Dim storedName = Path.GetFileName(storedImagePath)
             Dim appended = storedName & extension
             Dim result As New List(Of String)()
             Dim wasAppended = String.Equals(sidecarName.Substring(0, sidecarName.Length - extension.Length), imageName, PathIdentity.Comparison)
-            If Not wasAppended AndAlso Not RawSidecarService.HasCameraRawStemSibling(storedImagePath) Then
+            If Not wasAppended AndAlso Not RawSidecarService.ReplacedXmpBelongsToSibling(storedImagePath) Then
                 result.Add(Path.GetFileNameWithoutExtension(storedName) & extension)
             End If
             result.Add(appended)

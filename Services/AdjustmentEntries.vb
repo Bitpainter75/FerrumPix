@@ -66,7 +66,7 @@ Namespace Services
 
             list.Add(E("exposure", "light", "Belichtung (EV)", "Exposure"))
             list.Add(E("brightness", "light", "Helligkeit", "Brightness"))
-            list.Add(E("contrast", "light", "Kontrast", "Contrast"))
+            list.Add(E("contrast", "light", "Kontrast", "Contrast", "ContrastPivotVersion"))
             list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion"))
             list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel"))
             list.Add(E("whites", "light", "Weiß", "Whites"))
@@ -301,6 +301,9 @@ Namespace Services
             Dim matteredBefore = target.ToneRuleMatters()
             Dim versionBefore = target.ToneRuleVersion
             Dim highlightsChosen = False
+            Dim contrastMatteredBefore = target.ContrastPivotMatters()
+            Dim contrastVersionBefore = target.ContrastPivotVersion
+            Dim contrastChosen = False
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
                 If entry.IsFrame Then
@@ -311,6 +314,7 @@ Namespace Services
                     Dim p = PropertyOf(field)
                     If p IsNot Nothing Then p.SetValue(target, p.GetValue(source))
                     If field = NameOf(ImageAdjustments.Highlights) Then highlightsChosen = True
+                    If field = NameOf(ImageAdjustments.Contrast) Then contrastChosen = True
                 Next
             Next
             ' Die Tonfassung (ImageAdjustments.ToneRuleVersion) steht nur dort, wo sie wirkt. Wirkt sie
@@ -324,6 +328,18 @@ Namespace Services
                 target.ToneRuleVersion = ImageAdjustments.CurrentToneRuleVersion
             Else
                 target.ToneRuleVersion = versionBefore
+            End If
+            ' Die Fassung des Kontrasts (ImageAdjustments.ContrastPivotVersion) nach derselben Regel:
+            ' mit dem Kontrast der Quelle ihre, ein im Ziel erst jetzt wirksamer Kontrast die
+            ' aktuelle, sonst die des Ziels.
+            If Not target.ContrastPivotMatters() Then
+                target.ContrastPivotVersion = 0
+            ElseIf contrastChosen AndAlso source.ContrastPivotMatters() Then
+                target.ContrastPivotVersion = source.ContrastPivotVersion
+            ElseIf Not contrastMatteredBefore Then
+                target.ContrastPivotVersion = ImageAdjustments.CurrentContrastPivotVersion
+            Else
+                target.ContrastPivotVersion = contrastVersionBefore
             End If
         End Sub
 
@@ -350,6 +366,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ColorNoiseModel) Then Continue For
                     ' Und die Tonfassung beim Eintrag Lichter.
                     If field = NameOf(ImageAdjustments.ToneRuleVersion) Then Continue For
+                    ' Und die Fassung des Kontrasts beim Eintrag Kontrast.
+                    If field = NameOf(ImageAdjustments.ContrastPivotVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     ' Und die Fassung des Zurueckrechnens beim Eintrag Methode der Schaerfe.

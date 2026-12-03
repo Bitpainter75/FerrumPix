@@ -512,6 +512,109 @@ Namespace Services
             Return atHalf + (Sample(full, v) * Gain(slider, value, True) - atHalf) * (magnitude - 50.0) / 50.0
         End Function
 
+        ''' <summary>Die vier Kurven eines Reglers, verschoben auf einen Drehpunkt, mit dem Regler und
+        ''' dem Drehpunkt, fuer die sie gelten. Ein Bild nach dem anderen fragt mit demselben
+        ''' Drehpunkt, die Tabelle der Kette sogar je Eintrag; gerechnet wird also nur beim Wechsel.</summary>
+        Private NotInheritable Class PivotCurveSet
+            Public Slider As String
+            Public Pivot As Double
+            Public Curves As Double()()
+        End Class
+
+        Private Shared _pivotCurves As PivotCurveSet
+
+        ''' <summary>Wie <see cref="Lift"/>, aber die Kennlinie dreht um <paramref name="pivot"/>
+        ''' (sRGB-Grauwert, 0 bis 1) statt um ihren eigenen Punkt (ImageAdjustments.ContrastPivotVersion
+        ''' 1, nur fuer den Kontrast gebaut). Ohne gueltigen Drehpunkt wie <see cref="Lift"/>.</summary>
+        Public Shared Function LiftAtPivot(slider As String, value As Double, v As Double, pivot As Double) As Double
+            If value = 0.0 OrElse Curves Is Nothing Then Return 0.0
+            Dim shifted = PivotCurves(slider, pivot)
+            If shifted Is Nothing Then Return Lift(slider, value, v)
+            Dim magnitude = Math.Min(100.0, Math.Abs(value))
+            Dim atHalf = Sample(If(value < 0, shifted(1), shifted(2)), v) * Gain(slider, value, False)
+            If magnitude <= 50.0 Then Return atHalf * magnitude / 50.0
+            Return atHalf + (Sample(If(value < 0, shifted(0), shifted(3)), v) * Gain(slider, value, True) - atHalf) * (magnitude - 50.0) / 50.0
+        End Function
+
+        ''' <summary>Die vier Kurven von <paramref name="slider"/>, je Stellung so verschoben, dass ihr
+        ''' eigener Drehpunkt (die Kreuzung mit der Diagonale nahe der Mitte, samt Verstaerkung) auf
+        ''' <paramref name="pivot"/> liegt; Nothing ohne Kurven oder Drehpunkt.
+        '''
+        ''' Verschoben wird mit einer Potenz auf den linearen Wert: u = x^k mit k = ln(eigener
+        ''' Drehpunkt) / ln(Drehpunkt), linear gerechnet; durch die Kurve samt Verstaerkung und mit
+        ''' 1/k zurueck. Die Form der Kennlinie bleibt, nur ihr Drehpunkt wandert, und Schwarz und
+        ''' Weiss bleiben, wo sie sind. Genau so gemessen (Diagnostics/Reglereichung/
+        ''' KontrastDrehpunkt.cs, Anteil 1): auf demselben Raster, die Enden wie ab Werk, ohne Klemme
+        ''' dazwischen; die Kette klemmt erst danach.</summary>
+        Private Shared Function PivotCurves(slider As String, pivot As Double) As Double()()
+            If Not (pivot > 0.0 AndAlso pivot < 1.0) Then Return Nothing
+            Dim known = _pivotCurves
+            If known IsNot Nothing AndAlso known.Pivot = pivot AndAlso known.Slider = slider Then Return known.Curves
+            Dim set4 As Double()() = Nothing
+            If Not Curves.TryGetValue(slider, set4) OrElse set4.Length <> 4 Then Return Nothing
+            Dim target = SrgbToLinear(pivot)
+            Dim result = New Double(3)() {}
+            For s = 0 To 3
+                Dim g = StanceGain(slider, s)
+                Dim own = SrgbToLinear(DiagonalCrossing(set4(s), g))
+                If Double.IsNaN(own) OrElse Not (own > 0.0 AndAlso own < 1.0) Then Return Nothing
+                Dim k = Math.Log(own) / Math.Log(target)
+                Dim orig = set4(s)
+                Dim curve = New Double(_grid - 1) {}
+                For i = 0 To _grid - 1
+                    Dim x = i / CDbl(_grid - 1)
+                    Dim u = LinearToSrgb(SignedPow(SrgbToLinear(x), k))
+                    Dim y = u + g * Sample(orig, u)
+                    Dim back = LinearToSrgb(SignedPow(SrgbToLinear(y), 1.0 / k))
+                    curve(i) = (back - x) / g
+                Next
+                curve(0) = orig(0)
+                curve(_grid - 1) = orig(_grid - 1)
+                result(s) = curve
+            Next
+            _pivotCurves = New PivotCurveSet With {.Slider = slider, .Pivot = pivot, .Curves = result}
+            Return result
+        End Function
+
+        ''' <summary>Die Verstaerkung der Stellung mit Index <paramref name="stance"/> (wie bei Curves).</summary>
+        Private Shared Function StanceGain(slider As String, stance As Integer) As Double
+            Dim g As Double() = Nothing
+            If Not Gains.TryGetValue(slider, g) Then Return 1.0
+            Return g(stance)
+        End Function
+
+        ''' <summary>Wo die Kurve samt Verstaerkung die Diagonale kreuzt, die Kreuzung naechst der Mitte,
+        ''' als sRGB-Grauwert; NaN ohne Kreuzung.</summary>
+        Private Shared Function DiagonalCrossing(curve As Double(), gain As Double) As Double
+            Dim best = Double.NaN
+            Dim distance = Double.MaxValue
+            For i = 2 To _grid - 4
+                Dim a = curve(i) * gain
+                Dim b = curve(i + 1) * gain
+                If a = 0.0 OrElse Math.Sign(a) = Math.Sign(b) Then Continue For
+                Dim x = (i + a / (a - b)) / (_grid - 1)
+                If Math.Abs(x - 0.5) < distance Then
+                    distance = Math.Abs(x - 0.5)
+                    best = x
+                End If
+            Next
+            Return best
+        End Function
+
+        Private Shared Function SignedPow(x As Double, p As Double) As Double
+            Return Math.Sign(x) * Math.Pow(Math.Abs(x), p)
+        End Function
+
+        ''' <summary>sRGB nach linear; unter 0 im linearen Stueck, ueber 1 in der Potenz weiter.</summary>
+        Private Shared Function SrgbToLinear(v As Double) As Double
+            Return If(v <= 0.04045, v / 12.92, Math.Pow((v + 0.055) / 1.055, 2.4))
+        End Function
+
+        ''' <summary>Linear nach sRGB, wie <see cref="SrgbToLinear"/> ueber die Enden hinaus.</summary>
+        Private Shared Function LinearToSrgb(v As Double) As Double
+            Return If(v <= 0.0031308, 12.92 * v, 1.055 * Math.Pow(v, 1.0 / 2.4) - 0.055)
+        End Function
+
         ''' <summary>Wie <see cref="Lift"/>, aber nach der Helligkeit des ganzen Bildes: liegen fuer den
         ''' Regler Kurven je Bildmedian vor, wird zwischen den Gruppen linear nach
         ''' <paramref name="imageMedianL"/> (L, 0 bis 100) geteilt, ausserhalb die naechste Gruppe.

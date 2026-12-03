@@ -693,6 +693,8 @@ Namespace Services
             look.ColorNoiseModel = ColorNoiseModelAfter(0, 0, look.ColorNoiseReduction)
             ' Ein Look ist eine neue Einstellung: die aktuelle Tonfassung, gespeichert nur, wo sie wirkt.
             look.ToneRuleVersion = If(look.ToneRuleMatters(), CurrentToneRuleVersion, 0)
+            ' Ebenso die Fassung des Kontrasts.
+            look.ContrastPivotVersion = If(look.ContrastPivotMatters(), CurrentContrastPivotVersion, 0)
             look.FilterPreset = name.Trim()
             look.FilterStrength = CSng(Math.Max(0, Math.Min(100, strengthPercent)))
             Return look
@@ -826,6 +828,65 @@ Namespace Services
         Public Shared Function ToneRuleVersionOnOpen(loaded As ImageAdjustments) As Integer
             If loaded IsNot Nothing AndAlso loaded.ToneRuleMatters() Then Return loaded.ToneRuleVersion
             Return CurrentToneRuleVersion
+        End Function
+
+        ''' <summary>Fassung des Kontrasts. 0 ist der Weg von 0.9.78 und gilt fuer jedes Rezept ohne
+        ''' das Feld: die gemessene Kennlinie dreht fest um die Mitte. 1
+        ''' (<see cref="CurrentContrastPivotVersion"/>): bei einer RAW dreht sie um einen Punkt je
+        ''' Bild (<see cref="ContrastPivotInSource"/>, RawDecodeService.ContrastPivotForFile), aus der
+        ''' Lage des geometrischen Mittels der linearen Szenenhelligkeit zwischen ihrem kleinsten und
+        ''' groessten Wert. Gemessen an 62 Bildern mit Kontrast-Referenz kam unser Abstand zum
+        ''' Referenzprogramm bei +100 von 4,83 auf 3,37, bei -100 von 4,78 auf 3,65
+        ''' (RAW_UND_FARBE.md, "Kontrast: Drehpunkt je Bild"). Ein JPEG, eine Datei mit
+        ''' linearem Licht, ein Filmnegativ und eine Maskenebene rechnen in beiden Fassungen gleich
+        ''' (<see cref="UsesContrastPivot"/>).
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="ToneRuleVersion"/>. Die Fassung
+        ''' wirkt nur mit Kontrast (<see cref="ContrastPivotMatters"/>) und wird nur dann gespeichert;
+        ''' sonst steht sie als 0 im Rezept, und ein unbearbeitetes Bild bleibt unbearbeitet. Ein
+        ''' Rezept, in dem sie nichts bewirkt, bekommt beim Oeffnen im Editor die aktuelle
+        ''' (<see cref="ContrastPivotVersionOnOpen"/>), ein XMP-Preset, eine Beistelldatei und ein
+        ''' eingebauter Look ebenso. Eine geladene Bearbeitung mit Kontrast behaelt ihre fuer die
+        ''' ganze Sitzung, auch wenn der Kontrast weiter verstellt wird. So sehen gespeicherte
+        ''' Bearbeitungen bitgleich aus wie zuvor.
+        '''
+        ''' EIN PIXELREGLER, wandert also mit dem Kontrast (Eintrag Kontrast, AdjustmentEntries).
+        ''' Allein zaehlt das Feld nie als Bearbeitung (HasPixelAdjustments, IsEditedComparedTo,
+        ''' AdjustmentEntries.NonNeutralEntries). In der XMP-Ausgabe steht der Kontrast weiter als
+        ''' crs:Contrast2012; die Fassung ist nur Teil des eigenen Rezepts.</summary>
+        Public Property ContrastPivotVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="ContrastPivotVersion"/>).</summary>
+        Public Const CurrentContrastPivotVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung des Kontrasts in diesem Rezept? Nur mit Kontrast; ohne ihn
+        ''' rechnen alle Fassungen gleich.</summary>
+        Public Function ContrastPivotMatters() As Boolean
+            Return Contrast <> 0.0F
+        End Function
+
+        ''' <summary>Die Fassung des Kontrasts fuer ein Rezept, das der Editor oeffnet: wirkt sie
+        ''' darin, seine; sonst die aktuelle. Dieselbe Regel wie <see cref="ToneRuleVersionOnOpen"/>.</summary>
+        Public Shared Function ContrastPivotVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.ContrastPivotMatters() Then Return loaded.ContrastPivotVersion
+            Return CurrentContrastPivotVersion
+        End Function
+
+        ''' <summary>Der Drehpunkt des Kontrasts fuer das QUELLBILD, als sRGB-Grauwert zwischen 0 und
+        ''' 1 (RawDecodeService.ContrastPivotForFile); 0 heisst: keiner bekannt, die Kennlinie dreht
+        ''' fest. Gesetzt von dem, der das Quellbild liefert, wie <see cref="SourceFromRawStage"/>:
+        ''' vom Decode (ImageProcessor.DecodeForRender, DecodeReducedForRender), vom Editor fuer sein
+        ''' Arbeitsbild und vom Buendel. Eine Maskenebene erbt ihn nicht. Eine Eigenschaft des Bildes:
+        ''' nicht gespeichert, nicht uebertragen.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property ContrastPivotInSource As Double = 0.0
+
+        ''' <summary>Dreht der Kontrast dieses Rezepts um den Punkt des Bildes
+        ''' (<see cref="ContrastPivotVersion"/> 1)? Nur mit Kontrast, bei einem Quellbild aus der
+        ''' RAW-Stufe mit bekanntem Drehpunkt und ohne Filmnegativ; sonst dreht er fest wie in
+        ''' Fassung 0.</summary>
+        Public Function UsesContrastPivot() As Boolean
+            Return ContrastPivotVersion >= 1 AndAlso Contrast <> 0.0F AndAlso SourceFromRawStage AndAlso
+                   ExposureBelongsToRawStage() AndAlso ContrastPivotInSource > 0.0 AndAlso ContrastPivotInSource < 1.0
         End Function
 
         ''' <summary>MESSSCHALTER der Reglereichung: setzt den Faktor von
@@ -1990,7 +2051,7 @@ Namespace Services
         Private Shared ReadOnly StructuralPropertyNames As New HashSet(Of String)(StringComparer.Ordinal) From {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
-            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage",
+            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
@@ -2194,6 +2255,7 @@ Namespace Services
                 If p.Name = NameOf(GrainModel) Then Continue For
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 If p.Name = NameOf(ToneRuleVersion) Then Continue For
+                If p.Name = NameOf(ContrastPivotVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 Dim value = p.GetValue(look)
                 Dim standard = p.GetValue(neutral)
@@ -2205,6 +2267,9 @@ Namespace Services
                 ToneRuleVersion = ToneRuleVersionOnOpen(look)
             End If
             If Not ToneRuleMatters() Then ToneRuleVersion = 0
+            ' Ebenso der Kontrast mit seiner Fassung.
+            If look.Contrast <> neutral.Contrast Then ContrastPivotVersion = ContrastPivotVersionOnOpen(look)
+            If Not ContrastPivotMatters() Then ContrastPivotVersion = 0
             ' Setzt der Look den Dunst, bringt er seine Fassung mit; eine Fassung 0 des Looks waere
             ' sonst als Neutralwert uebergangen und der Dunst rechnete in der Fassung des Ziels.
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
@@ -2440,6 +2505,8 @@ Namespace Services
                 ' Ebenso die Fassung der Koernung und die Tonfassung.
                 If p.Name = NameOf(GrainModel) Then Continue For
                 If p.Name = NameOf(ToneRuleVersion) Then Continue For
+                ' Ebenso die Fassung des Kontrasts; mit ihr zaehlt der Kontrast.
+                If p.Name = NameOf(ContrastPivotVersion) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
@@ -2511,6 +2578,9 @@ Namespace Services
             ' Die Tonfassung wirkt nur mit Belichtung ueber 0 und abgesenkten Lichtern.
             If Not own.ToneRuleMatters() Then own.ToneRuleVersion = 0
             If Not reference.ToneRuleMatters() Then reference.ToneRuleVersion = 0
+            ' Die Fassung des Kontrasts wirkt nur mit Kontrast.
+            If Not own.ContrastPivotMatters() Then own.ContrastPivotVersion = 0
+            If Not reference.ContrastPivotMatters() Then reference.ContrastPivotVersion = 0
             ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
             ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
             own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
@@ -2591,6 +2661,7 @@ Namespace Services
                 .SourceFollowsRawExposure = SourceFollowsRawExposure,
                 .KneeInSource = KneeInSource,
                 .SourceFromRawStage = SourceFromRawStage,
+                .ContrastPivotInSource = ContrastPivotInSource,
                 .RampBlackShareInSource = RampBlackShareInSource,
                 .ShadowSaturationInSource = ShadowSaturationInSource,
                 .SharpnessAtOutputScale = SharpnessAtOutputScale,
@@ -2635,6 +2706,7 @@ Namespace Services
                 .Haze = Haze,
                 .HazeModel = HazeModel,
                 .ToneRuleVersion = ToneRuleVersion,
+                .ContrastPivotVersion = ContrastPivotVersion,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],
                 .Glow = Glow,

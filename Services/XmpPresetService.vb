@@ -694,6 +694,15 @@ Namespace Services
                TryGetXmpDouble(values, "Highlights2012", toneValue) OrElse Not adj.ToneRuleMatters() Then
                 adj.ToneRuleVersion = If(adj.ToneRuleMatters(), ImageAdjustments.CurrentToneRuleVersion, 0)
             End If
+            ' Ebenso die Fassung des Kontrasts (ImageAdjustments.ContrastPivotVersion): ein Kontrast aus
+            ' dem Preset ist neu und dreht um den Punkt des Bildes; ein mitgeschriebenes
+            ' fpx:ContrastPivotVersion zaehlt nicht. Beruehrt das Preset den Kontrast nicht, bleibt
+            ' die Fassung des Ausgangslooks.
+            Dim contrastValue As Double
+            If TryGetXmpDouble(values, "Contrast2012", contrastValue) OrElse TryGetXmpDouble(values, "Contrast", contrastValue) OrElse
+               Not adj.ContrastPivotMatters() Then
+                adj.ContrastPivotVersion = If(adj.ContrastPivotMatters(), ImageAdjustments.CurrentContrastPivotVersion, 0)
+            End If
 
             Return adj
         End Function

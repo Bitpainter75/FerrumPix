@@ -1319,6 +1319,11 @@ Namespace Services
                         renderAdj = recipe.Clone()
                         renderAdj.ExposureInSource = recipe.WorkingImageExposure
                         renderAdj.SourceFromRawStage = fromRawStage
+                        ' Der Drehpunkt des Kontrasts gehoert der RAW-Datei im Buendel, nicht dem
+                        ' Arbeitsbild; gebraucht nur in Fassung 1 mit Kontrast.
+                        If fromRawStage AndAlso recipe.ContrastPivotVersion >= 1 AndAlso recipe.ContrastPivotMatters() Then
+                            renderAdj.ContrastPivotInSource = RawDecodeService.EnsureContrastPivot(loaded.BaseImagePath)
+                        End If
                     End If
                     ' Das Arbeitsbild traegt die eingebackene Retusche; das Ursprungsbild einer
                     ' Protokollebene ist das Basisbild daneben im Buendel, ohne Belichtung.
