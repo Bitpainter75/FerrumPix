@@ -2,7 +2,7 @@
 # unter ci/docker.yml).
 #
 # DAS ABBILD FUER DEN BROWSER, fuer linux/amd64 und linux/arm64, aus
-# packaging/browser-avalonia/Dockerfile. Ziel ist allein die Paketablage von GitHub:
+# FerrumBuild/FerrumPix/browser-avalonia/Dockerfile. Ziel ist allein die Paketablage von GitHub:
 #   ghcr.io/bitpainter75/ferrumpix  mit den Tags latest, <VERSION> (etwa 0.9.92-1) und dem Kern
 #                                   davor (0.9.92)
 #
@@ -10,7 +10,7 @@
 # Lauf beide Architekturen und macht den Probelauf, mehr nicht. Mit ihr laedt er hoch, aber nur,
 # wenn der Probelauf gruen war.
 #
-# DER PROBELAUF (packaging/browser-avalonia/probe.sh) startet das amd64-Abbild ohne eingehaengte
+# DER PROBELAUF (FerrumBuild/FerrumPix/browser-avalonia/probe.sh) startet das amd64-Abbild ohne eingehaengte
 # Daten: ohne Zusage muss es den Start verweigern. Mit der Zusage "nur am eigenen Rechner" und
 # ohne Kennwort (eine Angabe dafuer gibt es nicht mehr) muessen /health "ok" und die Seite nur die
 # Einrichtung liefern (401 ohne WWW-Authenticate, Hochladen und Basic 401). Die Einrichtung ueber
@@ -54,9 +54,16 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: Bitpainter75/FerrumPix-Build
-          path: packaging
+          repository: Bitpainter75/FerrumBuild
+          path: FerrumBuild
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
+          sparse-checkout: FerrumPix
+
+      # Die Skripte suchen die Anwendung ab Werk NEBEN FerrumBuild (../../FerrumPix); hier liegt
+      # FerrumBuild im Ordner der Anwendung. GITHUB_WORKSPACE aus der Shell, nicht der Ausdruck
+      # github.workspace: in einem Container-Job zeigt nur die Variable auf den Pfad darin.
+      - name: Ort der Anwendung
+        run: echo "FERRUMPIX_REPO=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
       - name: Version
         id: version
@@ -77,7 +84,7 @@ jobs:
         run: |
           for rid in linux-x64 linux-arm64; do
             for lib in libraw libheif libjxl openjpeg openexr; do
-              ls packaging/$lib/$rid/*.so* > /dev/null 2>&1 || { echo "packaging/$lib/$rid fehlt"; exit 1; }
+              ls FerrumBuild/FerrumPix/$lib/$rid/*.so* > /dev/null 2>&1 || { echo "FerrumBuild/FerrumPix/$lib/$rid fehlt"; exit 1; }
             done
           done
 
@@ -93,7 +100,8 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: packaging/browser-avalonia/Dockerfile
+          file: FerrumBuild/FerrumPix/browser-avalonia/Dockerfile
+          build-contexts: ferrumbuild=FerrumBuild/FerrumPix
           platforms: linux/amd64
           load: true
           push: false
@@ -104,7 +112,7 @@ jobs:
             CREATED=${{ steps.version.outputs.created }}
 
       - name: Probelauf
-        run: packaging/browser-avalonia/probe.sh ferrumpix-probe:latest
+        run: FerrumBuild/FerrumPix/browser-avalonia/probe.sh ferrumpix-probe:latest
 
       - name: Anmelden bei ghcr.io
         if: ${{ inputs.veroeffentlichen }}
@@ -118,7 +126,8 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: packaging/browser-avalonia/Dockerfile
+          file: FerrumBuild/FerrumPix/browser-avalonia/Dockerfile
+          build-contexts: ferrumbuild=FerrumBuild/FerrumPix
           platforms: linux/amd64,linux/arm64
           push: ${{ inputs.veroeffentlichen }}
           provenance: false

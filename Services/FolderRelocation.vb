@@ -83,7 +83,7 @@ Namespace Services
 
     ''' <summary>Zieht den Inhalt eines Ordners an einen anderen Ort um, ohne dass dabei etwas
     ''' verloren gehen kann. Er traegt den Umzug des ganzen Datenordners (AppFolders,
-    ''' packaging/Plaene/ABLAGEORTE.md).
+    ''' FerrumBuild/FerrumPix/Plaene/ABLAGEORTE.md).
     '''
     ''' Erst ein einziges Umbenennen des ganzen Ordners: auf derselben Platte geschieht das ganz oder
     ''' gar nicht. Auf eine andere Platte, in einen nicht leeren Zielordner oder bei einer Auswahl

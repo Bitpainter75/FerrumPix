@@ -11,7 +11,7 @@ Namespace Services
     ''' (ImageAdjustments.LensTcaRed, LensTcaBlue) die Kanaele Rot und Blau auf Gruen legen.
     '''
     ''' DAS VERFAHREN IST DAS DES MESSPROGRAMMS, Zeile fuer Zeile uebertragen
-    ''' (packaging/Diagnostics/Farbsaummessung/querfehler.py, kanten_punkte und schaetzung_kanten).
+    ''' (FerrumBuild/FerrumPix/Diagnostics/Farbsaummessung/querfehler.py, kanten_punkte und schaetzung_kanten).
     ''' An jeder harten Kante liegt quer zur Kante ein Profil je Kanal; dessen 50-Prozent-Durchgang
     ''' ist die Lage der Kante in diesem Kanal. Eine symmetrische Unschaerfe (Laengsfehler)
     ''' verschiebt ihn nicht, ein radial verschobener Kanal schon, und zwar um den Versatz mal dem

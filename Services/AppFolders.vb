@@ -26,7 +26,7 @@ Namespace Services
     End Class
 
     ''' <summary>EINE Stelle fuer alle Orte, an denen FerrumPix etwas ablegt
-    ''' (packaging/Plaene/ABLAGEORTE.md).
+    ''' (FerrumBuild/FerrumPix/Plaene/ABLAGEORTE.md).
     '''
     ''' ZWEI ORTE. Im Ordner der Einstellungen liegt nur settings.json; darin steht, wo der
     ''' Datenordner liegt, und das muss ausserhalb von ihm stehen. Alles andere liegt im
@@ -482,7 +482,7 @@ Namespace Services
             End Get
         End Property
 
-        ''' <summary>Eigene Schriften (packaging/Plaene/SCHRIFTENORDNER.md). Angelegt wird der Ordner
+        ''' <summary>Eigene Schriften (FerrumBuild/FerrumPix/Plaene/SCHRIFTENORDNER.md). Angelegt wird der Ordner
         ''' erst, wenn jemand etwas hineinlegt, nicht beim Start; ein Wechsel des Datenordners nimmt
         ''' ihn mit wie alles andere darin.</summary>
         Public Shared ReadOnly Property FontsFolder As String

@@ -48,7 +48,7 @@ Namespace Services
         ''' 3. Ist der Dichteumfang flach wie bei einem Negativ? Dann auch keiner.
         ''' Erst was alle drei Fragen verneint, sieht nach einem Positiv aus. Die Schwellen sind an
         ''' den Testnegativen der Ablage, an Diascans und an Positiven gemessen
-        ''' (packaging/Diagnostics/Diaerkennung).</summary>
+        ''' (FerrumBuild/FerrumPix/Diagnostics/Diaerkennung).</summary>
         Public Shared Function CheckFilmNegative(source As SKBitmap, adj As ImageAdjustments) As FilmNegativeCheck
             Dim result = New FilmNegativeCheck()
             If source Is Nothing Then Return result

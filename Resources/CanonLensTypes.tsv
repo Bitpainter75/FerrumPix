@@ -4,7 +4,7 @@
 # ExifTool: Copyright 2003-2026 Phil Harvey. Freie Software unter denselben Bedingungen wie Perl
 # (Artistic License oder GNU GPL); FerrumPix verwendet die Tabelle unter der GNU GPL.
 # 541 Eintraege, Varianten als Nummer.n; die Auswahl trifft die Laufzeit an Brennweite und Blende.
-# Erzeugt mit packaging/ci/lens-ids.py, nicht von Hand bearbeiten.
+# Erzeugt mit FerrumBuild/FerrumPix/ci/lens-ids.py, nicht von Hand bearbeiten.
 1	Canon EF 50mm f/1.8
 10	Canon EF 50mm f/2.5 Macro or Sigma Lens
 10.1	Sigma 50mm f/2.8 EX

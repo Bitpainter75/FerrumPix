@@ -8,7 +8,7 @@ Namespace Services
 
     ''' <summary>
     ''' Liest OpenEXR (.exr) ueber OpenEXRCore, die C-Schnittstelle von OpenEXR (exr_*), dynamisch
-    ''' geladen wie libheif und libjxl. Mitgeliefert als libOpenEXRCore (packaging/openexr, im
+    ''' geladen wie libheif und libjxl. Mitgeliefert als libOpenEXRCore (FerrumBuild/FerrumPix/openexr, im
     ''' Flatpak als eigenes Modul unter /app/lib); ein Rueckfall auf eine OpenEXR des Systems ist
     ''' nicht vorgesehen, deren Dateiname wandert mit jeder Fassung.
     '''
@@ -182,7 +182,7 @@ Namespace Services
         ' --- Bibliothek --------------------------------------------------------------------
 
         ''' <summary>Erst der blosse Name (Flatpak: /app/lib ueber den Suchpfad), dann neben der
-        ''' Anwendung und unter runtimes/&lt;rid&gt;/native, wohin packaging/package.sh die
+        ''' Anwendung und unter runtimes/&lt;rid&gt;/native, wohin FerrumBuild/FerrumPix/package.sh die
         ''' mitgelieferte legt. Welche zuerst probiert wird, entscheidet BundledLibraryOrder.</summary>
         Private Shared Iterator Function BundledCandidates(names As String()) As IEnumerable(Of String)
             Dim baseDir = AppContext.BaseDirectory

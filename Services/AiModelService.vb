@@ -372,7 +372,7 @@ Namespace Services
             ''' </list>
             '''
             ''' Wer die Laufzeit wechselt, misst diese Liste also neu. Der Messstand dafuer steht in
-            ''' packaging/Diagnostics/Modellmessung.</summary>
+            ''' FerrumBuild/FerrumPix/Diagnostics/Modellmessung.</summary>
             Public Property GpuAllowed As Boolean = False
 
             ''' <summary>Rechnet dieses Modell OHNE Speicherarena und ohne Speichermuster der
@@ -382,7 +382,7 @@ Namespace Services
             ''' Sitzung zurueck; Sitzungen bleiben hier aber offen. Beim Motiv (BiRefNet lite auf
             ''' 1024) sind das gemessen gut 7 GB Spitze je Lauf; mit Arena blieben danach rund 8 GB
             ''' belegt und wuchsen ueber drei Laeufe bis 16 GB, ohne Arena faellt der Speicher nach
-            ''' dem Lauf zurueck (Messung in packaging/Diagnostics/Motivmessung). Die Zeit aendert
+            ''' dem Lauf zurueck (Messung in FerrumBuild/FerrumPix/Diagnostics/Motivmessung). Die Zeit aendert
             ''' sich dabei kaum.</summary>
             Public Property WithoutMemoryArena As Boolean = False
 

@@ -171,7 +171,7 @@ Namespace Services
         ''' wenn eine Fassung vor 0.9.92 es nicht kennt; steht es mit einem anderen Wert als dem
         ''' eines neuen Rezepts in der Datei, bekommt sie <see cref="FloorFormatVersion"/>. Die
         ''' Pruefung "Rezeptfelder nach der Schwelle" haelt die Liste gegen den Grundstand aller
-        ''' Felder von 0.9.91 (packaging/Diagnostics/rezeptfelder-grundstand.txt): ein neues
+        ''' Felder von 0.9.91 (FerrumBuild/FerrumPix/Diagnostics/rezeptfelder-grundstand.txt): ein neues
         ''' Feld, das hier fehlt, meldet sie rot.
         '''
         ''' HazeModel: kam nach dem Release 0.9.91-1. Ohne Schwelle liesse 0.9.91 ein Rezept mit

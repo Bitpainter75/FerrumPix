@@ -10,7 +10,7 @@ Namespace Services
     ''' <summary>
     ''' Liest JPEG 2000 ueber OpenJPEG (libopenjp2), dynamisch geladen wie libheif und libjxl:
     ''' den JP2-Behaelter (.jp2, .jpf), den nackten Codestrom (.j2k, .j2c, .jpc) und HTJ2K (.jph
-    ''' im Behaelter, .jhc als Codestrom). Mitgeliefert als libopenjp2 (packaging/openjpeg), im
+    ''' im Behaelter, .jhc als Codestrom). Mitgeliefert als libopenjp2 (FerrumBuild/FerrumPix/openjpeg), im
     ''' Flatpak aus der Laufzeit; ein Rueckfall auf eine OpenJPEG des Systems ist nicht vorgesehen.
     '''
     ''' JPEG 2000 ist KEIN lineares Licht: es geht wie TIFF und HEIF als fertiges Bild an die

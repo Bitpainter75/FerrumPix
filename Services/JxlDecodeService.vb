@@ -16,13 +16,13 @@ Namespace Services
     '''
     '''   Linux    AppImage, portables ZIP (und damit AUR), deb und rpm liefern eine
     '''            libjxl.so.0.13 mit, gebaut wie die jxl.dll als eine Datei mit Faden-Bibliothek
-    '''            darin (packaging/libjxl/build-linux.sh); sie geht der des Systems vor
+    '''            darin (FerrumBuild/FerrumPix/libjxl/build-linux.sh); sie geht der des Systems vor
     '''            (BundledLibraryOrder). Der Flatpak nimmt libjxl aus seiner Laufzeit.
     '''   macOS    MITGELIEFERT als libjxl.dylib unter runtimes/osx-*/native, eine Datei mit
-    '''            Faden-Bibliothek darin wie die jxl.dll (packaging/libjxl/build-macos.sh). Sie
+    '''            Faden-Bibliothek darin wie die jxl.dll (FerrumBuild/FerrumPix/libjxl/build-macos.sh). Sie
     '''            geht einer libjxl aus Homebrew vor.
     '''   Windows  MITGELIEFERT, als EINE jxl.dll mit Faden-Bibliothek, Farbmanagement, Brotli und
-    '''            Highway darin, gebaut mit packaging/libjxl/build-windows.sh. Lizenzseitig
+    '''            Highway darin, gebaut mit FerrumBuild/FerrumPix/libjxl/build-windows.sh. Lizenzseitig
     '''            unkritisch: BSD-3, MIT und Apache-2.0, dazu libjxls lizenzfreie Patentzusage.
     '''
     ''' WELCHE FASSUNG: ab 0.7. Mit 0.9 fiel bei den beiden Profilabfragen der ungenutzte Parameter
@@ -346,7 +346,7 @@ Namespace Services
                 End If
 
                 ' Die Faden-Funktionen zuerst in der Hauptbibliothek: die unter Windows mitgelieferte
-                ' jxl.dll traegt sie selbst (packaging/libjxl/build-windows.sh). Sonst liegt die
+                ' jxl.dll traegt sie selbst (FerrumBuild/FerrumPix/libjxl/build-windows.sh). Sonst liegt die
                 ' Faden-Bibliothek daneben. War die Hauptbibliothek mit vollem Pfad geladen, wird
                 ' die zweite im selben Ordner gesucht, sonst unter ihrem Namen.
                 Dim threadsHandle As IntPtr

@@ -267,8 +267,8 @@ libraries are part of this package.
 
   Corresponding source for libheif, libde265, dav1d and libjpeg-turbo is
   available from the URLs above at the versions named in
-  licenses/libheif/HERKUNFT.txt; packaging/libheif/build-windows.sh (Windows),
-  packaging/libheif/build-linux.sh (Linux) and packaging/libheif/build-macos.sh
+  licenses/libheif/HERKUNFT.txt; FerrumBuild/FerrumPix/libheif/build-windows.sh (Windows),
+  FerrumBuild/FerrumPix/libheif/build-linux.sh (Linux) and FerrumBuild/FerrumPix/libheif/build-macos.sh
   (macOS) are the build recipes that produced these binaries.
 
   libjxl
@@ -565,7 +565,7 @@ with the package instead of only being linked. Which component uses which one is
 stated above; the copyright lines belong to the components, not to these texts.
 
 The GPL and LGPL libraries are not repeated here: their texts ship beside the
-libraries themselves (packaging/libraw, packaging/libheif), together with the
+libraries themselves (FerrumBuild/FerrumPix/libraw, FerrumBuild/FerrumPix/libheif), together with the
 source reference each of them requires.
 
 

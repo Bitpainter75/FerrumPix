@@ -22,9 +22,16 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: Bitpainter75/FerrumPix-Build
-          path: packaging
+          repository: Bitpainter75/FerrumBuild
+          path: FerrumBuild
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
+          sparse-checkout: FerrumPix
+
+      # Die Skripte suchen die Anwendung ab Werk NEBEN FerrumBuild (../../FerrumPix); hier liegt
+      # FerrumBuild im Ordner der Anwendung. GITHUB_WORKSPACE aus der Shell, nicht der Ausdruck
+      # github.workspace: in einem Container-Job zeigt nur die Variable auf den Pfad darin.
+      - name: Ort der Anwendung
+        run: echo "FERRUMPIX_REPO=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
       - name: AUR-Repo klonen
         run: |
@@ -33,7 +40,7 @@ jobs:
           chmod 600 ~/.ssh/aur
           ssh-keyscan aur.archlinux.org >> ~/.ssh/known_hosts 2>/dev/null || true
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur -o StrictHostKeyChecking=accept-new"
-          git clone ssh://aur@aur.archlinux.org/ferrumpix-bin.git packaging/AUR
+          git clone ssh://aur@aur.archlinux.org/ferrumpix-bin.git FerrumBuild/FerrumPix/AUR
 
       # makepkg laeuft nicht als root; die Identitaet entspricht der manuellen Veroeffentlichung.
       # Das Token meldet die Abfrage des Release an der API an; ohne es teilt sich der Laeufer das
@@ -48,4 +55,4 @@ jobs:
           chown -R builder:builder /home/builder/.ssh
           su builder -c "git config --global user.name 'Bitpainter75'"
           su builder -c "git config --global user.email 'patrick@bitpainter.de'"
-          su builder -c "GIT_SSH_COMMAND='ssh -i ~/.ssh/aur -o StrictHostKeyChecking=accept-new' packaging/publish-aur.sh"
+          su builder -c "GIT_SSH_COMMAND='ssh -i ~/.ssh/aur -o StrictHostKeyChecking=accept-new' FerrumBuild/FerrumPix/publish-aur.sh"

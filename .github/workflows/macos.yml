@@ -12,7 +12,7 @@
 # Bis Schritt 2 gelaufen ist, steht die neue Version ohne macOS-Pakete da.
 #
 # LIBRAW: ab Werk nimmt der Lauf die eingecheckten, geprueften Bibliotheken aus
-# packaging/libraw/osx-*. Mit "libraw_neu" baut er sie vorher auf ECHTEN Macs neu
+# FerrumBuild/FerrumPix/libraw/osx-*. Mit "libraw_neu" baut er sie vorher auf ECHTEN Macs neu
 # (libraw/build-macos.sh, je Architektur nativ, mit Ladeprobe an den Test-RAWs) und packt diese
 # frischen ein. Sie stehen dann zusaetzlich als Artefakt am Lauf und gehoeren danach ins Build-Repo,
 # samt Pruefsummen in ci/binaries.sha256 und libraw/osx-*/licenses/THIRD-PARTY-libraw.txt - sonst
@@ -21,7 +21,7 @@
 # libraw/osx-*/licenses/.
 #
 # LIBHEIF UND LIBJXL (HEIC und JPEG XL) nach demselben Muster: ab Werk die eingecheckten aus
-# packaging/libheif/osx-* und packaging/libjxl/osx-*, mit "bildformate_neu" vorher auf Macs neu
+# FerrumBuild/FerrumPix/libheif/osx-* und FerrumBuild/FerrumPix/libjxl/osx-*, mit "bildformate_neu" vorher auf Macs neu
 # gebaut (libheif/build-macos.sh und libjxl/build-macos.sh, je Architektur nativ, mit Ladeprobe).
 # Die Fassungen stehen in den Windows-Skripten daneben, die Mac-Skripte lesen sie dort. Auch diese
 # frischen gehoeren danach ins Build-Repo, samt Pruefsummen in ci/binaries.sha256. Fehlen sie dort,
@@ -30,7 +30,7 @@
 # OPENJPEG UND OPENEXRCORE (JPEG 2000 und EXR) baut derselbe Schalter mit, im selben Job
 # (openjpeg/build-macos.sh und openexr/build-macos.sh, Ladeprobe mit ojp_check.c und exr_check.c).
 # Anders als libheif und libjxl sind sie im Paket keine Pflicht: package.sh nimmt sie mit, sobald
-# sie unter packaging/openjpeg/osx-* und packaging/openexr/osx-* eingecheckt sind, und laesst sie
+# sie unter FerrumBuild/FerrumPix/openjpeg/osx-* und FerrumBuild/FerrumPix/openexr/osx-* eingecheckt sind, und laesst sie
 # sonst weg (dann bleiben auf dem Mac nur JPEG 2000 und EXR zu).
 #
 # Die Pakete selbst entstehen auf Ubuntu, wie bisher im Release: package.sh setzt GNU-Werkzeuge
@@ -88,9 +88,10 @@ jobs:
       # Nur das Build-Repo: Skript, Pruefprogramm und Test-RAWs liegen alle dort.
       - uses: actions/checkout@v7
         with:
-          repository: Bitpainter75/FerrumPix-Build
-          path: packaging
+          repository: Bitpainter75/FerrumBuild
+          path: FerrumBuild
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
+          sparse-checkout: FerrumPix
 
       # Ein LibRaw-Snapshot (git:<commit>) kommt ohne fertiges configure; build-macos.sh ruft
       # dann autoreconf, und das braucht autoconf, automake und libtool. cmake braucht der Bau von
@@ -103,16 +104,16 @@ jobs:
       # Ohne libraw_version die Vorgabe des Skripts (VERSION dort, ein fester Snapshot-Commit) mit
       # dem X3F-Leser (USE_X3FTOOLS); macos_check.c verlangt dessen Faehigkeitsbit 0x10.
       - name: Bauen und pruefen
-        run: packaging/libraw/build-macos.sh ${{ matrix.arch }} ${{ inputs.libraw_version }}
+        run: FerrumBuild/FerrumPix/libraw/build-macos.sh ${{ matrix.arch }} ${{ inputs.libraw_version }}
 
       - uses: actions/upload-artifact@v7
         with:
           name: libraw-osx-${{ matrix.arch }}
           path: |
-            packaging/libraw/osx-${{ matrix.arch }}-build/libraw.dylib
-            packaging/libraw/osx-${{ matrix.arch }}-build/HERKUNFT.txt
-            packaging/libraw/osx-${{ matrix.arch }}-build/LICENSE.libomp.txt
-            packaging/libraw/osx-${{ matrix.arch }}-build/LICENSE.x3f.txt
+            FerrumBuild/FerrumPix/libraw/osx-${{ matrix.arch }}-build/libraw.dylib
+            FerrumBuild/FerrumPix/libraw/osx-${{ matrix.arch }}-build/HERKUNFT.txt
+            FerrumBuild/FerrumPix/libraw/osx-${{ matrix.arch }}-build/LICENSE.libomp.txt
+            FerrumBuild/FerrumPix/libraw/osx-${{ matrix.arch }}-build/LICENSE.x3f.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -138,38 +139,39 @@ jobs:
       # Quellarchiv von libheif.
       - uses: actions/checkout@v7
         with:
-          repository: Bitpainter75/FerrumPix-Build
-          path: packaging
+          repository: Bitpainter75/FerrumBuild
+          path: FerrumBuild
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
+          sparse-checkout: FerrumPix
 
       # Mit dem JPEG-Dekoder: build-macos.sh liest dav1d.sh und jpeg.sh aus seinem Ordner, die
       # Fassung von libjpeg-turbo steht in jpeg.sh.
       - name: libheif bauen und pruefen
-        run: packaging/libheif/build-macos.sh ${{ matrix.arch }}
+        run: FerrumBuild/FerrumPix/libheif/build-macos.sh ${{ matrix.arch }}
 
       - name: libjxl bauen und pruefen
-        run: packaging/libjxl/build-macos.sh ${{ matrix.arch }}
+        run: FerrumBuild/FerrumPix/libjxl/build-macos.sh ${{ matrix.arch }}
 
       # Beide Skripte pruefen selbst: nur Eigenname, libSystem (OpenEXRCore dazu libc++), minos,
       # Exporte nur opj_* beziehungsweise exr_*, dann die Ladeprobe mit ojp_check.c (Selbsttest
       # J2K und JP2) und exr_check.c (Dateien aus dem Quellarchiv). Lizenztexte und HERKUNFT.txt
       # liegen danach in <lib>/osx-<arch>-build/licenses.
       - name: OpenJPEG bauen und pruefen
-        run: packaging/openjpeg/build-macos.sh ${{ matrix.arch }}
+        run: FerrumBuild/FerrumPix/openjpeg/build-macos.sh ${{ matrix.arch }}
 
       - name: OpenEXRCore bauen und pruefen
-        run: packaging/openexr/build-macos.sh ${{ matrix.arch }}
+        run: FerrumBuild/FerrumPix/openexr/build-macos.sh ${{ matrix.arch }}
 
-      # Vier Pfade, gemeinsamer Elternordner packaging/: im Artefakt liegen sie danach unter
+      # Vier Pfade, gemeinsamer Elternordner FerrumBuild/FerrumPix/: im Artefakt liegen sie danach unter
       # libheif/, libjxl/, openjpeg/ und openexr/, je osx-<arch>-build mit licenses/.
       - uses: actions/upload-artifact@v7
         with:
           name: bildformate-osx-${{ matrix.arch }}
           path: |
-            packaging/libheif/osx-${{ matrix.arch }}-build/
-            packaging/libjxl/osx-${{ matrix.arch }}-build/
-            packaging/openjpeg/osx-${{ matrix.arch }}-build/
-            packaging/openexr/osx-${{ matrix.arch }}-build/
+            FerrumBuild/FerrumPix/libheif/osx-${{ matrix.arch }}-build/
+            FerrumBuild/FerrumPix/libjxl/osx-${{ matrix.arch }}-build/
+            FerrumBuild/FerrumPix/openjpeg/osx-${{ matrix.arch }}-build/
+            FerrumBuild/FerrumPix/openexr/osx-${{ matrix.arch }}-build/
           if-no-files-found: error
           retention-days: 14
 
@@ -191,9 +193,16 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: Bitpainter75/FerrumPix-Build
-          path: packaging
+          repository: Bitpainter75/FerrumBuild
+          path: FerrumBuild
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
+          sparse-checkout: FerrumPix
+
+      # Die Skripte suchen die Anwendung ab Werk NEBEN FerrumBuild (../../FerrumPix); hier liegt
+      # FerrumBuild im Ordner der Anwendung. GITHUB_WORKSPACE aus der Shell, nicht der Ausdruck
+      # github.workspace: in einem Container-Job zeigt nur die Variable auf den Pfad darin.
+      - name: Ort der Anwendung
+        run: echo "FERRUMPIX_REPO=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -207,7 +216,7 @@ jobs:
 
       # Prueft die eingecheckten Dateien gegen ci/binaries.sha256, die macOS-LibRaw eingeschlossen.
       - name: Fremdbinaerdateien pruefen
-        run: packaging/ci/ensure-binaries.sh
+        run: FerrumBuild/FerrumPix/ci/ensure-binaries.sh
 
       - uses: actions/download-artifact@v8
         if: ${{ inputs.libraw_neu }}
@@ -222,7 +231,7 @@ jobs:
         run: |
           for arch in arm64 x64; do
             src="libraw-neu/libraw-osx-$arch"
-            dst="packaging/libraw/osx-$arch"
+            dst="FerrumBuild/FerrumPix/libraw/osx-$arch"
             cp "$src/libraw.dylib" "$dst/libraw.dylib"
             cp "$src/HERKUNFT.txt" "$dst/licenses/HERKUNFT.txt"
             test -s "$src/LICENSE.libomp.txt" || { echo "Fehlt im Artefakt: $src/LICENSE.libomp.txt" >&2; exit 1; }
@@ -250,7 +259,7 @@ jobs:
               lib="${pair%%:*}"
               file="${pair#*:}"
               src="bildformate-neu/bildformate-osx-$arch/$lib/osx-$arch-build"
-              dst="packaging/$lib/osx-$arch"
+              dst="FerrumBuild/FerrumPix/$lib/osx-$arch"
               test -s "$src/$file" || { echo "Fehlt im Artefakt: $src/$file" >&2; exit 1; }
               test -s "$src/licenses/HERKUNFT.txt" || { echo "Fehlt im Artefakt: $src/licenses/HERKUNFT.txt" >&2; exit 1; }
               rm -rf "$dst"
@@ -261,19 +270,19 @@ jobs:
           done
 
       - name: Paket - macOS-ZIPs (x64 + arm64)
-        run: packaging/package.sh maczip
+        run: FerrumBuild/FerrumPix/package.sh maczip
         env:
           FERRUMPIX_BUILD_BOX: ""
 
       - uses: actions/upload-artifact@v7
         with:
           name: macos-pakete
-          path: packaging/build/FerrumPix*-unsigned.app.zip
+          path: FerrumBuild/FerrumPix/build/FerrumPix*-unsigned.app.zip
           if-no-files-found: error
           retention-days: 3
 
       - name: An das Release anhaengen
         if: ${{ inputs.veroeffentlichen }}
-        run: packaging/publish-github-release.sh --attach
+        run: FerrumBuild/FerrumPix/publish-github-release.sh --attach
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}

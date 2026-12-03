@@ -7,9 +7,9 @@ Namespace Services
 
     ''' <summary>
     ''' Liest HEIC/HEIF und AVIF über libheif - SkiaSharp kann beides nicht. Die mitgelieferte
-    ''' libheif bringt für HEIC libde265 und für AVIF dav1d mit (packaging/libheif/dav1d.sh), für
+    ''' libheif bringt für HEIC libde265 und für AVIF dav1d mit (FerrumBuild/FerrumPix/libheif/dav1d.sh), für
     ''' Bilder, die eine HEIF als JPEG trägt (die Vorschaubilder von Fujifilm), ihren eingebauten
-    ''' JPEG-Dekoder gegen eine eigene libjpeg (packaging/libheif/jpeg.sh); fehlt
+    ''' JPEG-Dekoder gegen eine eigene libjpeg (FerrumBuild/FerrumPix/libheif/jpeg.sh); fehlt
     ''' einer Bibliothek der Dekoder, scheitert heif_decode_image, und die Datei bleibt leer. Damit lassen sich iPhone-Fotos direkt ansehen und bearbeiten,
     ''' statt sie vorher umwandeln zu müssen; geschrieben wird HEIC bewusst NICHT (siehe unten).
     '''
@@ -34,12 +34,12 @@ Namespace Services
     ''' WOHER DIE BIBLIOTHEK KOMMT, hängt von der Plattform ab:
     '''
     '''   Linux    AppImage, portables ZIP (und damit AUR), deb und rpm bringen eine eigene
-    '''            libheif.so.1 mit libde265, dav1d und libjpeg darin mit (packaging/libheif/build-linux.sh); sie geht
+    '''            libheif.so.1 mit libde265, dav1d und libjpeg darin mit (FerrumBuild/FerrumPix/libheif/build-linux.sh); sie geht
     '''            der des Systems vor (siehe BundledLibraryOrder), die nur noch Rueckfall ist. Der
     '''            Flatpak nimmt libheif aus seiner Laufzeit.
     '''   macOS    zuerst ImageIO (siehe oben). Als Rueckfall dahinter bringt das Mac-Paket eine
     '''            libheif.dylib im Zuschnitt der Windows-Datei mit, unter runtimes/osx-*/native
-    '''            (packaging/libheif/build-macos.sh). Sie geht einer libheif aus Homebrew vor.
+    '''            (FerrumBuild/FerrumPix/libheif/build-macos.sh). Sie geht einer libheif aus Homebrew vor.
     '''   Windows  MITGELIEFERT, seit dem 26. August 2026. Vorher lag dort nichts bei, mit dem
     '''            Codec als Begründung: HEIC ist in aller Regel HEVC-kodiert, HEVC ist
     '''            patentbelastet, und diese Entscheidung sollte die Distribution treffen.
@@ -49,7 +49,7 @@ Namespace Services
     '''            Übrig blieb ein Anwender, der sich eine libheif.dll aus dem Netz suchen musste
     '''            und mit der üblichen Einzeldatei scheiterte, weil ihr Dekoder und Laufzeit
     '''            fehlen. Gebaut wird sie deshalb selbst, als EINE Datei ohne Beigaben und ohne
-    '''            Encoder: packaging/libheif/build-windows.sh.
+    '''            Encoder: FerrumBuild/FerrumPix/libheif/build-windows.sh.
     '''
     ''' Lizenzseitig ist alles unkritisch: libheif und libde265 stehen unter der LGPL-3 und werden
     ''' unverändert dynamisch geladen - dieselbe Konstruktion wie bei LibRaw und libmpv, und die
@@ -261,7 +261,7 @@ Namespace Services
 
         ''' <summary>Erst der blosse Name, dann die beiden Orte, an denen eine mitgelieferte
         ''' Bibliothek liegen kann: neben der Anwendung und unter runtimes/&lt;rid&gt;/native, wohin
-        ''' packaging/package.sh sie legt.
+        ''' FerrumBuild/FerrumPix/package.sh sie legt.
         '''
         ''' DER BLOSSE NAME REICHT NICHT, und das hat gekostet: die Windows-Suche kennt das
         ''' Verzeichnis der Anwendung, aber NICHT den runtimes-Unterordner. Die mitgelieferte
@@ -314,7 +314,7 @@ Namespace Services
                 Else
                     ' Sonamen der verbreiteten Versionen; das nackte libheif.so existiert nur mit
                     ' Dev-Paket. Mitgeliefert ist sie in der AppImage und im portablen ZIP, mit
-                    ' libde265 in derselben Datei (packaging/libheif/build-linux.sh).
+                    ' libde265 in derselben Datei (FerrumBuild/FerrumPix/libheif/build-linux.sh).
                     candidates = {"libheif.so.1", "libheif.so"}
                 End If
 

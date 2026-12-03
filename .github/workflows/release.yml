@@ -1,6 +1,6 @@
 # Vorlage. Gehoert ins OEFFENTLICHE Repo nach .github/workflows/release.yml
 #
-# Warum dort und nicht ins private packaging-Repo: Actions-Minuten sind fuer oeffentliche Repos
+# Warum dort und nicht ins private Build-Repo FerrumBuild: Actions-Minuten sind fuer oeffentliche Repos
 # frei, fuer private werden sie gegen das Monatskontingent gerechnet. Ein voller Lauf ueber alle
 # Plattformen ist nicht kurz.
 #
@@ -41,7 +41,7 @@
 #
 # Benoetigte Secrets im oeffentlichen Repo:
 #   PACKAGING_DEPLOY_KEY  privater SSH-Schluessel, oeffentlicher Teil als Deploy-Key im
-#                         privaten packaging-Repo. Lesen genuegt.
+#                         privaten Build-Repo FerrumBuild. Lesen genuegt.
 #   RELEASE_TOKEN         Fine-grained Token NUR fuer dieses Repo, Rechte "Contents" und
 #                         "Workflows" auf Lesen und Schreiben. Ohne ihn nimmt der Lauf den
 #                         eingebauten GITHUB_TOKEN, und der darf keinen Tag auf einen Commit
@@ -107,9 +107,16 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: Bitpainter75/FerrumPix-Build
-          path: packaging
+          repository: Bitpainter75/FerrumBuild
+          path: FerrumBuild
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
+          sparse-checkout: FerrumPix
+
+      # Die Skripte suchen die Anwendung ab Werk NEBEN FerrumBuild (../../FerrumPix); hier liegt
+      # FerrumBuild im Ordner der Anwendung. GITHUB_WORKSPACE aus der Shell, nicht der Ausdruck
+      # github.workspace: in einem Container-Job zeigt nur die Variable auf den Pfad darin.
+      - name: Ort der Anwendung
+        run: echo "FERRUMPIX_REPO=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
       # NICHT auf das vorinstallierte .NET des Runners verlassen: das Projekt steht auf net10.0,
       # und welche SDKs ein Runner-Abbild mitbringt, aendert sich ohne Vorwarnung.
@@ -179,7 +186,7 @@ jobs:
           apt_mit_wiederholung nsis xz-utils jq rpm zsync desktop-file-utils zip
 
       - name: Fremdbinaerdateien bereitlegen
-        run: packaging/ci/ensure-binaries.sh
+        run: FerrumBuild/FerrumPix/ci/ensure-binaries.sh
 
       # EIN SCHRITT JE PAKET statt einem einzigen "all". Faellt eines aus, steht es in der
       # Uebersicht des Laufs mit Namen da, und man sieht, welches Paket wie lange braucht.
@@ -192,43 +199,43 @@ jobs:
       # dann Windows, und ganz zuletzt ARM. macOS steht nicht hier, siehe Kopf der Datei.
       - name: Paket - Linux-ZIP
         if: ${{ env.PAKETE == 'alle' || env.PAKETE == 'zip' }}
-        run: packaging/package.sh zip
+        run: FerrumBuild/FerrumPix/package.sh zip
         env:
           FERRUMPIX_BUILD_BOX: ""     # der Runner ist bereits Ubuntu
 
       - name: Paket - AppImage
         if: ${{ env.PAKETE == 'alle' || env.PAKETE == 'appimage' }}
-        run: packaging/package.sh appimage
+        run: FerrumBuild/FerrumPix/package.sh appimage
         env:
           FERRUMPIX_BUILD_BOX: ""
 
       - name: Paket - deb
         if: ${{ env.PAKETE == 'alle' || env.PAKETE == 'deb' }}
-        run: packaging/package.sh deb
+        run: FerrumBuild/FerrumPix/package.sh deb
         env:
           FERRUMPIX_BUILD_BOX: ""
 
       - name: Paket - rpm
         if: ${{ env.PAKETE == 'alle' || env.PAKETE == 'rpm' }}
-        run: packaging/package.sh rpm
+        run: FerrumBuild/FerrumPix/package.sh rpm
         env:
           FERRUMPIX_BUILD_BOX: ""
 
       - name: Paket - Windows-ZIP
         if: ${{ env.PAKETE == 'alle' || env.PAKETE == 'winzip' }}
-        run: packaging/package.sh winzip
+        run: FerrumBuild/FerrumPix/package.sh winzip
         env:
           FERRUMPIX_BUILD_BOX: ""
 
       - name: Paket - Windows-Setup
         if: ${{ env.PAKETE == 'alle' || env.PAKETE == 'winsetup' }}
-        run: packaging/package.sh winsetup
+        run: FerrumBuild/FerrumPix/package.sh winsetup
         env:
           FERRUMPIX_BUILD_BOX: ""
 
       - name: Paket - ARM64-ZIPs (linux + win)
         if: ${{ env.PAKETE == 'alle' || env.PAKETE == 'armzip' }}
-        run: packaging/package.sh armzip
+        run: FerrumBuild/FerrumPix/package.sh armzip
         env:
           FERRUMPIX_BUILD_BOX: ""
 
@@ -237,7 +244,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: pakete
-          path: packaging/build/FerrumPix*
+          path: FerrumBuild/FerrumPix/build/FerrumPix*
           if-no-files-found: error
           retention-days: 3
 
@@ -273,9 +280,16 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: Bitpainter75/FerrumPix-Build
-          path: packaging
+          repository: Bitpainter75/FerrumBuild
+          path: FerrumBuild
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
+          sparse-checkout: FerrumPix
+
+      # Die Skripte suchen die Anwendung ab Werk NEBEN FerrumBuild (../../FerrumPix); hier liegt
+      # FerrumBuild im Ordner der Anwendung. GITHUB_WORKSPACE aus der Shell, nicht der Ausdruck
+      # github.workspace: in einem Container-Job zeigt nur die Variable auf den Pfad darin.
+      - name: Ort der Anwendung
+        run: echo "FERRUMPIX_REPO=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -308,10 +322,10 @@ jobs:
           done
 
       - name: Fremdbinaerdateien bereitlegen
-        run: packaging/ci/ensure-binaries.sh
+        run: FerrumBuild/FerrumPix/ci/ensure-binaries.sh
 
       - name: Nutzlast anlegen
-        run: packaging/package.sh msix
+        run: FerrumBuild/FerrumPix/package.sh msix
         env:
           FERRUMPIX_BUILD_BOX: ""
           MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
@@ -324,7 +338,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: msix-nutzlast
-          path: packaging/work/msix
+          path: FerrumBuild/FerrumPix/work/msix
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -396,9 +410,16 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: Bitpainter75/FerrumPix-Build
-          path: packaging
+          repository: Bitpainter75/FerrumBuild
+          path: FerrumBuild
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
+          sparse-checkout: FerrumPix
+
+      # Die Skripte suchen die Anwendung ab Werk NEBEN FerrumBuild (../../FerrumPix); hier liegt
+      # FerrumBuild im Ordner der Anwendung. GITHUB_WORKSPACE aus der Shell, nicht der Ausdruck
+      # github.workspace: in einem Container-Job zeigt nur die Variable auf den Pfad darin.
+      - name: Ort der Anwendung
+        run: echo "FERRUMPIX_REPO=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
       - name: Werkzeuge
         run: sudo apt-get install -y jq
@@ -407,12 +428,12 @@ jobs:
       # Namen: die MSIX-Artefakte duerfen nie mit hinein.
       - uses: actions/download-artifact@v8
         with:
-          path: packaging/build
+          path: FerrumBuild/FerrumPix/build
           pattern: pakete
           merge-multiple: true
 
       - name: Dateien
-        run: ls -la packaging/build
+        run: ls -la FerrumBuild/FerrumPix/build
 
       # "alle" veroeffentlicht vollstaendig und darf eine neue Version anfangen. Ein Einzellauf
       # traegt --partial: er ersetzt nur seine Dateien im bestehenden Release derselben Version
@@ -420,9 +441,9 @@ jobs:
       - name: Veroeffentlichen
         run: |
           if [ "$PAKETE" = "alle" ]; then
-            packaging/publish-github-release.sh
+            FerrumBuild/FerrumPix/publish-github-release.sh
           else
-            packaging/publish-github-release.sh --partial
+            FerrumBuild/FerrumPix/publish-github-release.sh --partial
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}

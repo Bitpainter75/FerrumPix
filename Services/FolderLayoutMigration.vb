@@ -30,7 +30,7 @@ Namespace Services
     End Class
 
     ''' <summary>Der einmalige Umzug beim ersten Start von 0.9.92: was bis 0.9.91 im Ordner der
-    ''' Einstellungen lag, kommt in den Datenordner (packaging/Plaene/ABLAGEORTE.md).
+    ''' Einstellungen lag, kommt in den Datenordner (FerrumBuild/FerrumPix/Plaene/ABLAGEORTE.md).
     '''
     ''' WAS: die Modelle (aus "Modelle" wird "Models"), die Erweiterungen (dazu der alte Ordner
     ''' "Erweiterungen"), Favoriten, Suchlisten und die Sperren der Grafikkarte. Die Anpassungen

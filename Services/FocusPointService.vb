@@ -83,7 +83,7 @@ Namespace Services
     ''' hat. Ohne Decode, nur aus den Verzeichnissen von <see cref="ExifService.ReadMetadataDirectories"/>.
     '''
     ''' Jeder Hersteller legt das anders ab, und nur was an Dateien des Bestands belegt ist, wird
-    ''' gelesen (Abdeckung und Gegenprobe: packaging/Diagnostics/AfProbe):
+    ''' gelesen (Abdeckung und Gegenprobe: FerrumBuild/FerrumPix/Diagnostics/AfProbe):
     '''   Canon      AFInfo2 (0x0026) und das aeltere AFInfo (0x0012): alle scharf gemeldeten Felder.
     '''   Nikon Z    AFInfo2 (0x00B7) ab Fassung 03: ein Feld in Bildpunkten.
     '''   Sony       FocusLocation (0x2027), Groesse aus FocusFrameSize (0x2037), wenn vorhanden.
@@ -268,7 +268,7 @@ Namespace Services
 
         ''' <summary>In welche Richtung Canons Y zaehlt: 1 nach oben, -1 nach unten (wie das Bild),
         ''' 0 nicht belegt. Belegt ueber die Schaerfe am Feld gegen das senkrecht gespiegelte Feld
-        ''' und an einzelnen Aufnahmen von Auge (packaging/Diagnostics/AfProbe):
+        ''' und an einzelnen Aufnahmen von Auge (FerrumBuild/FerrumPix/Diagnostics/AfProbe):
         '''   unter 0x003C (AFInfo3) zaehlt Y nach unten, auch bei der Reihe EOS M;
         '''   unter 0x0026 und im aelteren AFInfo zaehlt die Reihe EOS nach oben, ebenso die
         '''   Kompakten aus <see cref="CanonCompactsCountingUp"/>.</summary>

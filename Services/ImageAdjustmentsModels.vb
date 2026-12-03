@@ -355,7 +355,7 @@ Namespace Services
         ''' <summary>Die Reglerstellungen der eingebauten Looks bei voller Stärke. Eigene Stellungen:
         ''' angelehnt an verbreitete Bildstile, aber gerundet, verschoben, mit weniger Farbbändern und
         ''' eigenen, einfacheren Kurven statt übernommener Werte. Wie nah sie ihrem Vorbild kommen,
-        ''' misst packaging/Diagnostics/Lookmessung.
+        ''' misst FerrumBuild/FerrumPix/Diagnostics/Lookmessung.
         ''' Einheiten wie im Rezept: Belichtung in 1/25 Blende, Farbton der Bänder in Grad, Vignette
         ''' positiv = dunklerer Rand, Dunst negativ = mehr Klarheit in der Ferne.</summary>
         Private Shared Function BuiltInLookValues(name As String) As ImageAdjustments

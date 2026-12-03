@@ -425,7 +425,7 @@ Namespace ViewModels
             End Set
         End Property
 
-        ' Kommt aus -p:InformationalVersion, das packaging/package.sh aus der Datei VERSION speist.
+        ' Kommt aus -p:InformationalVersion, das FerrumBuild/FerrumPix/package.sh aus der Datei VERSION speist.
         Public ReadOnly Property DisplayVersion As String
             Get
                 Dim asm = Assembly.GetExecutingAssembly()

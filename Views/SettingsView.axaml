@@ -400,7 +400,7 @@
                 <!-- Technologie und Lizenzen. Die Liste muss die
                      tatsächlich ausgelieferten Bestandteile abbilden: bei Änderungen an den
                      PackageReference-Einträgen in FerrumPix.vbproj und an den gebündelten
-                     Bibliotheken in packaging/ hier nachziehen. -->
+                     Bibliotheken in FerrumBuild/FerrumPix/ hier nachziehen. -->
                 <Border x:Name="TechnologySection" Classes="section">
                 </Border>
 

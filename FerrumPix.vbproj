@@ -90,7 +90,7 @@
     <EmbeddedResource Include="Resources\CameraSensorCrops.json" />
     <!-- Gemessene Kennlinien der Tonregler fuer Tonmodell 2 (Diagnostics/Reglereichung). -->
     <EmbeddedResource Include="Resources\ToneSliderCurves.json" />
-    <!-- Objektivkennungen fuer Nikon, Sony A und Pentax, erzeugt mit packaging/ci/lens-ids.py. -->
+    <!-- Objektivkennungen fuer Nikon, Sony A und Pentax, erzeugt mit FerrumBuild/FerrumPix/ci/lens-ids.py. -->
     <EmbeddedResource Include="Resources\NikonLensIds.tsv" />
     <EmbeddedResource Include="Resources\SonyAMountLensIds.tsv" />
     <EmbeddedResource Include="Resources\PentaxLensIds.tsv" />

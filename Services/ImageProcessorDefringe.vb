@@ -33,7 +33,7 @@ Namespace Services
     ''' mit dem Quadrat des Faktors, wie im Prototyp mit seinem Massstab.
     '''
     ''' Die Rechnung ist eine treue Uebertragung des Prototyps
-    ''' (packaging/Diagnostics/Farbsaummessung/farbsaum.py), mit der Sicherheitsschwelle t von 1 bis 2.
+    ''' (FerrumBuild/FerrumPix/Diagnostics/Farbsaummessung/farbsaum.py), mit der Sicherheitsschwelle t von 1 bis 2.
     ''' Der Pruefstand rechnet ein Testbild durch beide und vergleicht.
     ''' </summary>
     Partial Public Class ImageProcessor

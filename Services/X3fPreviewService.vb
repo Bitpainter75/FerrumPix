@@ -13,7 +13,7 @@ Namespace Services
     ''' Die Vorschau, die die Kamera in eine Sigma-X3F-Datei legt (Foveon-Sensor, dazu die Polaroid
     ''' x530), und die Aufnahmedaten daraus. ENTWICKELT wird eine X3F wie jede RAW ueber LibRaw
     ''' (<see cref="RawDecodeService"/>): die mitgelieferten Bauten setzen den Schalter USE_X3FTOOLS,
-    ''' der LibRaws X3F-Leser einschaltet (packaging/libraw). Die Endung steht deshalb unter
+    ''' der LibRaws X3F-Leser einschaltet (FerrumBuild/FerrumPix/libraw). Die Endung steht deshalb unter
     ''' <see cref="RawPreviewService.SupportedExtensions"/>, und dieser Leser ist dort, was der
     ''' Scanner fuer die uebrigen RAWs ist: <see cref="RawPreviewService.ExtractPreview"/> nimmt ihn.
     '''

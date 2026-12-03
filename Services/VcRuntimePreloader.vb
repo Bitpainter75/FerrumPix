@@ -64,7 +64,7 @@ Namespace Services
         ''' <summary>Die Dateien der Laufzeit in der Reihenfolge, in der sie geladen werden: jede
         ''' nach denen, die sie selbst importiert. VCRUNTIME140_1.dll gibt es nur fuer x64; die Datei
         ''' gleichen Namens fuer ARM64 ist ARM64EC und wird von keiner ARM64-Bibliothek verlangt.
-        ''' Muss zu VC_RUNTIME_WIN und VC_RUNTIME_WIN_X64 in packaging/package.sh passen.</summary>
+        ''' Muss zu VC_RUNTIME_WIN und VC_RUNTIME_WIN_X64 in FerrumBuild/FerrumPix/package.sh passen.</summary>
         Public Shared Function RuntimeFileNames(architecture As Architecture) As String()
             If architecture = Architecture.X64 Then
                 Return New String() {"vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_1.dll", "msvcp140_atomic_wait.dll"}

@@ -341,7 +341,7 @@ Namespace Services
         End Function
 
         ''' <summary>Die Pfade, unter denen eine mitgelieferte LibRaw liegen kann: direkt neben der
-        ''' Anwendung oder unter runtimes/&lt;rid&gt;/native, wohin packaging/package.sh sie kopiert.</summary>
+        ''' Anwendung oder unter runtimes/&lt;rid&gt;/native, wohin FerrumBuild/FerrumPix/package.sh sie kopiert.</summary>
         Private Shared Iterator Function BundledCandidates(namen As String()) As IEnumerable(Of String)
             Dim baseDir = AppContext.BaseDirectory
 

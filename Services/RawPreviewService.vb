@@ -40,7 +40,7 @@ Namespace Services
         }
 
         ' .x3f entwickelt LibRaw nur mit dem Schalter USE_X3FTOOLS, der ihren X3F-Leser einschaltet;
-        ' die mitgelieferten Bauten setzen ihn (packaging/libraw). Die Vorschau liest trotzdem
+        ' die mitgelieferten Bauten setzen ihn (FerrumBuild/FerrumPix/libraw). Die Vorschau liest trotzdem
         ' X3fPreviewService und nicht der Scanner hier (siehe ExtractPreview), und sie bleibt der
         ' Rueckfall, wenn eine LibRaw ohne den Schalter geladen ist.
 
