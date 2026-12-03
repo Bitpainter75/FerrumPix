@@ -13990,4 +13990,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} har ändrats eller tagits bort utanför redigeraren sedan den öppnades. Skriv över lägger ändå din redigering som recept bredvid filen som den är nu. Spara som skriver en ny fil med din redigering.</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>Logga in med användarnamn och startlösenord. Direkt därefter anger du ett nytt lösenord.</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>Startlösenord</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>Ange ett nytt lösenord nu. Startlösenordet slutar gälla efter det.</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>Inget lösenord har angetts än, och startlösenordet saknas, är redan använt eller uppfyller inte lösenordsreglerna. Ange FERRUMPIX_BROWSER_INITIAL_USER och FERRUMPIX_BROWSER_INITIAL_PASSWORD och starta om FerrumPix.</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>Det nya lösenordet måste skilja sig från startlösenordet.</value>
+  </data>
 </root>

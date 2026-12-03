@@ -13990,4 +13990,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} er blevet ændret eller slettet uden for editoren, siden den blev åbnet. Overskriv lægger alligevel din redigering som opskrift ved siden af filen, som den er nu. Gem som skriver en ny fil med din redigering.</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>Log ind med brugernavn og startadgangskode. Lige bagefter vælger du en ny adgangskode.</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>Startadgangskode</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>Vælg en ny adgangskode nu. Startadgangskoden virker ikke længere bagefter.</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>Der er endnu ikke valgt en adgangskode, og startadgangskoden mangler, er allerede brugt eller opfylder ikke reglerne for adgangskoder. Angiv FERRUMPIX_BROWSER_INITIAL_USER og FERRUMPIX_BROWSER_INITIAL_PASSWORD, og genstart FerrumPix.</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>Den nye adgangskode skal være forskellig fra startadgangskoden.</value>
+  </data>
 </root>

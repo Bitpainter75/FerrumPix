@@ -13949,4 +13949,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} foi alterado ou excluído fora do editor desde que foi aberto. Substituir grava mesmo assim sua edição como receita ao lado do arquivo como ele está agora. Salvar como grava um novo arquivo com sua edição.</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>Inicie sessão com o nome de utilizador e a palavra-passe inicial. Logo a seguir é definida uma nova palavra-passe.</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>Palavra-passe inicial</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>Defina agora uma nova palavra-passe. A palavra-passe inicial deixa de funcionar a seguir.</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>Ainda não foi definida nenhuma palavra-passe, e a palavra-passe inicial falta, já foi usada ou não cumpre as regras. Defina FERRUMPIX_BROWSER_INITIAL_USER e FERRUMPIX_BROWSER_INITIAL_PASSWORD e reinicie o FerrumPix.</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>A nova palavra-passe tem de ser diferente da palavra-passe inicial.</value>
+  </data>
 </root>

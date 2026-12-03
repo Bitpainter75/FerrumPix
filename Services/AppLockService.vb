@@ -44,6 +44,23 @@ Namespace Services
         InvalidEmail
     End Enum
 
+    ''' <summary>Ob das Startkennwort aus der Umgebung (BrowserBridge.InitialPasswordVariable) gilt,
+    ''' und wenn nicht, warum.</summary>
+    Public Enum InitialPasswordProblem
+        ''' <summary>Es gilt: kein Kennwort des Eigentuemers gesetzt, Angabe vollstaendig und neu.</summary>
+        None
+        ''' <summary>Keine Angabe.</summary>
+        Missing
+        ''' <summary>Kein gueltiger Benutzername, weder in der Angabe noch gespeichert.</summary>
+        NoUserName
+        ''' <summary>Es ist der Beispielwert der Vorlagen.</summary>
+        Example
+        ''' <summary>Es erfuellt die Kennwortregeln nicht.</summary>
+        Weak
+        ''' <summary>Mit genau diesem Startkennwort wurde schon ein neues Kennwort festgelegt.</summary>
+        Used
+    End Enum
+
     ''' <summary>Ergebnis einer Pruefung samt der Wartezeit, wenn zu oft falsch geraten wurde.</summary>
     Public NotInheritable Class PasswordCheckResult
         Public Sub New(outcome As PasswordCheckOutcome, retryAfter As TimeSpan, Optional userId As String = Nothing)
@@ -82,9 +99,10 @@ Namespace Services
     '''
     ''' <para>IM BROWSER (BrowserBridge) melden sich die Sitzungen mit den Benutzerkonten an, der
     ''' Eigentuemer mit seinem eigenen Kennwort; eine Sperre beendet sie alle
-    ''' (<see cref="LockStateChanged"/>). Dort ist es Pflicht: ohne Kennwort des Eigentuemers legt
-    ''' es der erste Browser fest (<see cref="TrySetInitialPassword"/>), genau einmal. Ein
-    ''' Kennwort beim Start mitzugeben gibt es nicht mehr.</para>
+    ''' (<see cref="LockStateChanged"/>). Dort ist es Pflicht: ohne Kennwort des Eigentuemers
+    ''' meldet man sich mit dem Startkennwort aus der Umgebung an und legt sofort ein eigenes fest
+    ''' (<see cref="SetInitialCredentials"/>); nur am eigenen Rechner ohne diese Angabe legt es der
+    ''' erste Browser fest (<see cref="TrySetInitialPassword"/>), genau einmal.</para>
     ''' </summary>
     Public NotInheritable Class AppLockService
 
@@ -369,10 +387,123 @@ Namespace Services
             Return If(IdleChoices.Contains(value), value, 0)
         End Function
 
+        ' --- Das Startkennwort ------------------------------------------------------------------
+
+        ''' <summary>Der Beispielwert der Compose-Vorlagen. Er erfuellt die Regeln, gilt aber nie: wer
+        ''' ihn stehen laesst, haette ein Kennwort, das in jeder Vorlage nachzulesen ist.</summary>
+        Friend Const ExampleInitialPassword As String = "CHANGE-ME-Start-Password-1"
+
+        Private Shared _initialUser As String = ""
+        Private Shared _initialPassword As String = ""
+        Private Shared _initialProblem As InitialPasswordProblem = InitialPasswordProblem.Missing
+
+        ''' <summary>Uebernimmt Benutzername und Startkennwort aus der Umgebung (BrowserBridge.Start,
+        ''' nach dem Notweg) und prueft sie einmal: vollstaendig, nicht der Beispielwert, nach den
+        ''' Regeln, nicht schon verbraucht. Das Ergebnis gilt fuer den ganzen Lauf; die Pruefung
+        ''' auf "verbraucht" rechnet PBKDF2 und soll nicht bei jedem Laden der Seite laufen.
+        '''
+        ''' <para>DAS STARTKENNWORT IST EIN EINMALIGER NACHWEIS, KEIN KENNWORT. Es gilt nur, solange
+        ''' der Eigentuemer keines hat (erste Einrichtung, nach dem Notweg), und es oeffnet nichts als
+        ''' den Wechsel zu einem eigenen (BrowserBridgeInitialPassword.vb). Danach steht sein Hash in
+        ''' AppSettings.InitialPasswordUsedHash, und dieselbe Angabe gilt nie wieder, auch wenn sie
+        ''' in der Compose-Datei stehen bleibt. Erst der Notweg leert den Vermerk.</para>
+        '''
+        ''' <para>Der Name kommt aus der Angabe, ohne sie gilt der gespeicherte Name des Eigentuemers
+        ''' (nach dem Notweg).</para></summary>
+        Friend Shared Function SetInitialCredentials(userName As String, password As String) As InitialPasswordProblem
+            SyncLock SetupGate
+                _initialUser = If(userName, "").Trim()
+                _initialPassword = If(password, "")
+                _initialProblem = EvaluateInitialPassword()
+                Return _initialProblem
+            End SyncLock
+        End Function
+
+        Private Shared Function EvaluateInitialPassword() As InitialPasswordProblem
+            If _initialPassword.Length = 0 Then Return InitialPasswordProblem.Missing
+            If Not IsValidUserName(InitialSignInName) Then Return InitialPasswordProblem.NoUserName
+            If String.Equals(_initialPassword, ExampleInitialPassword, StringComparison.Ordinal) Then Return InitialPasswordProblem.Example
+            If PasswordProblems(_initialPassword).Count > 0 Then Return InitialPasswordProblem.Weak
+            Dim used = If(AppSettingsService.Load().InitialPasswordUsedHash, "")
+            If used.Length > 0 AndAlso VerifyHash(_initialPassword, used) Then Return InitialPasswordProblem.Used
+            Return InitialPasswordProblem.None
+        End Function
+
+        ''' <summary>Ob und warum nicht das Startkennwort dieses Laufs gilt, ohne Ruecksicht darauf,
+        ''' ob der Eigentuemer schon ein Kennwort hat (dafuer <see cref="AcceptsInitialPassword"/>).</summary>
+        Friend Shared ReadOnly Property InitialPasswordState As InitialPasswordProblem
+            Get
+                SyncLock SetupGate
+                    Return _initialProblem
+                End SyncLock
+            End Get
+        End Property
+
+        ''' <summary>Der Name, mit dem man sich mit dem Startkennwort anmeldet: der aus der Angabe,
+        ''' sonst der gespeicherte des Eigentuemers.</summary>
+        Friend Shared ReadOnly Property InitialSignInName As String
+            Get
+                Return If(_initialUser.Length > 0, _initialUser, StoredUserName)
+            End Get
+        End Property
+
+        ''' <summary>Nimmt die Anmeldung das Startkennwort gerade an? Nur ohne Kennwort des
+        ''' Eigentuemers und mit einer gueltigen, unverbrauchten Angabe.</summary>
+        Friend Shared ReadOnly Property AcceptsInitialPassword As Boolean
+            Get
+                Return InitialPasswordState = InitialPasswordProblem.None AndAlso Not HasOwnerPassword
+            End Get
+        End Property
+
+        ''' <summary>Prueft Benutzername und Startkennwort, beides in fester Zeit (der Name ohne
+        ''' Gross- und Kleinschreibung), mit derselben Bremse und denselben Zaehlern wie die
+        ''' Anmeldung. Angenommen heisst NICHT angemeldet: es gibt danach nur den Wechsel zu einem
+        ''' eigenen Kennwort. Gilt das Startkennwort nicht, NotProtected.</summary>
+        Friend Shared Function CheckInitialSignIn(userName As String, password As String, ParamArray counters As String()) As PasswordCheckResult
+            If Not AcceptsInitialPassword Then Return New PasswordCheckResult(PasswordCheckOutcome.NotProtected, TimeSpan.Zero)
+            Dim keys = If(counters, Array.Empty(Of String)()).Where(Function(k) Not String.IsNullOrEmpty(k)).Distinct().ToArray()
+            If keys.Length = 0 Then keys = {LocalKey}
+            Dim wait = RetryAfter(keys)
+            If wait > TimeSpan.Zero Then Return New PasswordCheckResult(PasswordCheckOutcome.Throttled, wait)
+            Dim matches As Boolean
+            SyncLock VerifyGate
+                wait = RetryAfter(keys)
+                If wait > TimeSpan.Zero Then Return New PasswordCheckResult(PasswordCheckOutcome.Throttled, wait)
+                Dim nameMatches = TextEqualsFixedTime(If(userName, "").Trim().ToUpperInvariant(), InitialSignInName.ToUpperInvariant())
+                Dim passwordMatches = TextEqualsFixedTime(If(password, ""), _initialPassword)
+                ' Beide Vergleiche laufen immer, And statt AndAlso: die Zeit verraet nicht, welcher scheiterte.
+                matches = nameMatches And passwordMatches
+                For Each key In keys
+                    If matches Then
+                        ClearFailures(key)
+                    Else
+                        RegisterFailure(key)
+                    End If
+                Next
+            End SyncLock
+            If matches Then Return New PasswordCheckResult(PasswordCheckOutcome.Accepted, TimeSpan.Zero, OwnerUserId)
+            Return New PasswordCheckResult(PasswordCheckOutcome.Rejected, RetryAfter(keys))
+        End Function
+
+        ''' <summary>Ist das das Startkennwort dieses Laufs? In fester Zeit. Das neue Kennwort muss
+        ''' sich davon unterscheiden, sonst waere der Wechsel keiner.</summary>
+        Friend Shared Function IsInitialPassword(password As String) As Boolean
+            Return _initialPassword.Length > 0 AndAlso TextEqualsFixedTime(If(password, ""), _initialPassword)
+        End Function
+
+        ''' <summary>Vergleicht zwei Texte in fester Zeit, auch bei verschiedener Laenge (ueber ihre
+        ''' SHA-256).</summary>
+        Private Shared Function TextEqualsFixedTime(a As String, b As String) As Boolean
+            Return CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(a)),
+                                                           SHA256.HashData(Encoding.UTF8.GetBytes(b)))
+        End Function
+
         ''' <summary>Die Ersteinrichtung im Browser: setzt Benutzername und Kennwort des
-        ''' Eigentuemers, wenn noch kein Kennwort gesetzt ist, sonst nichts. Wer zuerst kommt, legt fest; das ist so gewollt, der Browser-Modus
-        ''' hat keinen anderen Weg zum ersten Kennwort. Intern ist das der erste Benutzer, und der
-        ''' ist der Eigentuemer (<see cref="OwnerUserId"/>).
+        ''' Eigentuemers, wenn noch kein Kennwort gesetzt ist, sonst nichts. Ob jemand das darf,
+        ''' entscheidet der Aufrufer (BrowserBridgeSessions.vb, HandleSetupAsync): offen nur am
+        ''' eigenen Rechner, sonst nur nach der Anmeldung mit dem Startkennwort
+        ''' (<paramref name="replacesInitialPassword"/>; dann wird es als verbraucht vermerkt).
+        ''' Intern ist das der erste Benutzer, und der ist der Eigentuemer (<see cref="OwnerUserId"/>).
         '''
         ''' <para>GENAU EINMAL. Pruefen und Schreiben stehen unter einer Sperre: von zwei
         ''' gleichzeitigen Versuchen gelingt einer, der andere bekommt
@@ -386,13 +517,16 @@ Namespace Services
         ''' gespeicherte E-Mail-Adresse, wenn keine neue kommt.</para>
         '''
         ''' <para>Langsam (PBKDF2), deshalb nie auf dem Anzeigefaden rufen.</para></summary>
-        Public Shared Function TrySetInitialPassword(userName As String, password As String, Optional email As String = "") As InitialPasswordOutcome
+        Public Shared Function TrySetInitialPassword(userName As String, password As String, Optional email As String = "",
+                                                     Optional replacesInitialPassword As Boolean = False) As InitialPasswordOutcome
             Dim keptName = StoredUserName
             If keptName.Length = 0 AndAlso Not IsValidUserName(userName) Then Return InitialPasswordOutcome.InvalidName
             If Not UserAccountService.IsValidEmail(email) Then Return InitialPasswordOutcome.InvalidEmail
             If PasswordProblems(password).Count > 0 Then Return InitialPasswordOutcome.Weak
+            If replacesInitialPassword AndAlso IsInitialPassword(password) Then Return InitialPasswordOutcome.Weak
             If HasOwnerPassword Then Return InitialPasswordOutcome.AlreadySet
             Dim hash = HashPassword(password)
+            Dim usedHash = If(replacesInitialPassword, HashPassword(_initialPassword), Nothing)
             Dim name = If(keptName.Length > 0, keptName, userName.Trim())
             Dim mail = If(email, "").Trim()
             SyncLock SetupGate
@@ -404,8 +538,12 @@ Namespace Services
                                               s.BrowserOwnerPasswordHash = hash
                                               s.AppLockUserName = name
                                               If mail.Length > 0 Then s.AppLockUserEmail = mail
+                                              ' Das Startkennwort ist damit verbraucht, auch fuer
+                                              ' spaetere Starts mit derselben Angabe.
+                                              If usedHash IsNot Nothing Then s.InitialPasswordUsedHash = usedHash
                                           End Sub)
                 AppSettingsService.FlushNow()
+                If usedHash IsNot Nothing Then _initialProblem = InitialPasswordProblem.Used
             End SyncLock
             DiagnosticLogService.LogAlways("AppLock", "Initial password set.")
             RaiseEvent ProtectionChanged(Nothing, EventArgs.Empty)
@@ -483,6 +621,8 @@ Namespace Services
                                           s.BrowserOwnerPasswordHash = ""
                                           s.OwnerPasswordMigrated = True
                                           s.AdminPasswordResetConsumed = True
+                                          ' Das Startkennwort gilt danach wieder, mit Pflicht zum Wechsel.
+                                          s.InitialPasswordUsedHash = ""
                                           TwoFactorService.RemoveFrom(s, OwnerUserId)
                                       End Sub)
             AppSettingsService.FlushNow()
@@ -492,9 +632,10 @@ Namespace Services
             Dim name = StoredUserName
             Return "The administrator password was reset" &
                    If(hadSecondFactor, " and the second factor of the administrator was removed", "") &
-                   ". The first browser to open the page sets a new password" &
+                   $". Sign in with {BrowserBridge.InitialUserVariable} and {BrowserBridge.InitialPasswordVariable} and choose a new password" &
                    If(name.Length > 0, $" for the user ""{name}""", "") &
-                   ". Other users and folder rules are unchanged. Remove the setting now; it works only once."
+                   " at once; without them only a browser on this computer (127.0.0.1) can set one. " &
+                   "Other users and folder rules are unchanged. Remove the reset setting now; it works only once."
         End Function
 
         ''' <summary>Zaehlt einen misslungenen Versuch bei den genannten Zaehlern, ohne ein Kennwort
@@ -851,6 +992,11 @@ Namespace Services
             Iterations = DefaultIterations
             TestPasswordHash = ""
             TestUserName = ""
+            SyncLock SetupGate
+                _initialUser = ""
+                _initialPassword = ""
+                _initialProblem = InitialPasswordProblem.Missing
+            End SyncLock
         End Sub
 
     End Class

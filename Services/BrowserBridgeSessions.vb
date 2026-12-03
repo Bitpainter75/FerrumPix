@@ -46,9 +46,10 @@ Namespace Services
     ''' Sitzung an.</para>
     '''
     ''' <para>DAS KENNWORT IST PFLICHT, in jeder Betriebsart der Bruecke. Ist noch keines
-    ''' gespeichert, zeigt dieselbe Seite statt der Anmeldung die EINRICHTUNG (POST /setup): neues
-    ''' Kennwort zweimal, danach ist der Browser angemeldet. Wer zuerst kommt, legt fest; ohne
-    ''' Einmalcode und ohne Beschraenkung aufs Heimnetz, so entschieden. Bis dahin ist ausser der
+    ''' gespeichert, meldet man sich mit dem Startkennwort aus der Umgebung an und legt sofort ein
+    ''' neues fest (POST /login, dann POST /setup, BrowserBridgeInitialPassword.vb); nur am
+    ''' eigenen Rechner ohne Startkennwort zeigt die Seite die offene EINRICHTUNG, und von aussen
+    ''' ohne Startkennwort nur den Hinweis, es zu setzen. Bis dahin ist ausser der
     ''' Seite, ihrem Bild, den Symbolen und /health nichts erreichbar: kein WebSocket, kein
     ''' Hochladen und Herunterladen, keine Schnittstelle, keine Basic-Anmeldung (es gibt kein
     ''' Kennwort, gegen das sie gelingen koennte). Die Einrichtung gelingt genau einmal
@@ -771,7 +772,13 @@ Namespace Services
             If Not fields.TryGetValue("user", user) Then user = ""
 
             If Not AppLockService.HasOwnerPassword Then
-                Await WriteLoginAnswerAsync(context, 409, "", 0, setup:=True)
+                ' Mit Startkennwort: die Anmeldung damit, die nur zum Wechsel fuehrt
+                ' (BrowserBridgeInitialPassword.vb). Sonst gibt es nichts anzumelden.
+                If CurrentSetupKind() = SetupKind.StartPassword Then
+                    Await HandleInitialSignInAsync(context, user, password)
+                Else
+                    Await WriteLoginAnswerAsync(context, 409, "", 0, setup:=True)
+                End If
                 Return
             End If
             ' Der zweite Schritt (Code oder Wiederherstellungscode) geht an denselben Weg
@@ -834,7 +841,13 @@ Namespace Services
         ''' dieselbe Herkunftspruefung und dieselbe Bremse wie beim Anmelden (ein abgewiesener
         ''' Versuch zaehlt als Fehlversuch). Bei Erfolg: Kennwort gespeichert, Sitzung des
         ''' Eigentuemers, Cookie, 200. Ist inzwischen eines gesetzt (auch von einem zweiten,
-        ''' gleichzeitigen Versuch), 409: die Einrichtung geht nur einmal.</summary>
+        ''' gleichzeitigen Versuch), 409: die Einrichtung geht nur einmal.
+        '''
+        ''' <para>OFFEN NUR AM EIGENEN RECHNER (<see cref="CurrentSetupKind"/>). Gilt ein
+        ''' Startkennwort, verlangt der Weg den Ausweis aus der Anmeldung damit (sonst 409, und die
+        ''' Seite zeigt die Anmeldung), der Name ist der festgelegte und nicht der eingegebene, und
+        ''' das neue Kennwort muss sich vom Startkennwort unterscheiden. Von aussen ohne gueltiges
+        ''' Startkennwort 403 mit dem Hinweis.</para></summary>
         Private Shared Async Function HandleSetupAsync(context As HttpListenerContext) As Task
             Dim request = context.Request
             Dim fields = Await ReadSignInBodyAsync(context)
@@ -842,6 +855,17 @@ Namespace Services
             If AppLockService.HasOwnerPassword Then
                 Dim taken = Await Dispatcher.UIThread.InvokeAsync(Function() LocalizationService.T("Das Kennwort wurde inzwischen schon festgelegt. Bitte anmelden."))
                 Await WriteLoginAnswerAsync(context, 409, taken, 0)
+                Return
+            End If
+            Dim kind = CurrentSetupKind()
+            If kind = SetupKind.Blocked Then
+                Dim hint = Await Dispatcher.UIThread.InvokeAsync(Function() BlockedSetupText())
+                Await WriteLoginAnswerAsync(context, 403, hint, 0)
+                Return
+            End If
+            Dim viaStartPassword = kind = SetupKind.StartPassword
+            If viaStartPassword AndAlso Not HasChangeTicket(request) Then
+                Await WriteLoginAnswerAsync(context, 409, "", 0, setup:=True)
                 Return
             End If
             Dim counters = LoginCounterKeys(request)
@@ -862,21 +886,25 @@ Namespace Services
             If Not fields.TryGetValue("repeat", repeat) Then repeat = ""
             If Not fields.TryGetValue("user", user) Then user = ""
             If Not fields.TryGetValue("email", email) Then email = ""
+            ' Nach der Anmeldung mit dem Startkennwort steht der Name fest; der eingegebene zaehlt nicht.
+            If viaStartPassword Then user = AppLockService.InitialSignInName
             Dim problems = AppLockService.PasswordProblems(password)
+            Dim sameAsStart = viaStartPassword AndAlso AppLockService.IsInitialPassword(password)
             ' Nach dem Notweg fuer das Kennwort steht der Name schon fest; dann zaehlt der eingegebene nicht.
             Dim nameValid = AppLockService.StoredUserName.Length > 0 OrElse AppLockService.IsValidUserName(user)
             Dim emailValid = UserAccountService.IsValidEmail(email) AndAlso Not UserAccountService.EmailTaken(email, AppLockService.OwnerUserId)
-            If Not nameValid OrElse Not emailValid OrElse problems.Count > 0 OrElse password <> repeat Then
+            If Not nameValid OrElse Not emailValid OrElse problems.Count > 0 OrElse password <> repeat OrElse sameAsStart Then
                 AppLockService.RegisterFailedAttempt(counters)
                 Dim text = Await Dispatcher.UIThread.InvokeAsync(
                     Function() If(Not nameValid, LocalizationService.T("Bitte einen Benutzernamen eingeben, höchstens 64 Zeichen."),
                                If(Not emailValid, LocalizationService.T("Die E-Mail-Adresse ist ungültig."),
                                If(problems.Count > 0, ViewModels.SettingsViewModel.PasswordRuleText(problems(0)),
-                                  LocalizationService.T("Die beiden neuen Kennwörter stimmen nicht überein.")))))
+                               If(sameAsStart, LocalizationService.T("Das neue Kennwort muss sich vom Startkennwort unterscheiden."),
+                                  LocalizationService.T("Die beiden neuen Kennwörter stimmen nicht überein."))))))
                 Await WriteLoginAnswerAsync(context, 400, text, 0)
                 Return
             End If
-            Dim outcome = Await Task.Run(Function() AppLockService.TrySetInitialPassword(user, password, email))
+            Dim outcome = Await Task.Run(Function() AppLockService.TrySetInitialPassword(user, password, email, viaStartPassword))
             If outcome <> InitialPasswordOutcome.Created Then
                 Dim taken = Await Dispatcher.UIThread.InvokeAsync(Function() LocalizationService.T("Das Kennwort wurde inzwischen schon festgelegt. Bitte anmelden."))
                 Await WriteLoginAnswerAsync(context, 409, taken, 0)
@@ -886,6 +914,11 @@ Namespace Services
             ' Die Einrichtung legt den ersten Benutzer fest, und der ist der Eigentuemer.
             Dim value = CreateSession(request, AppLockService.OwnerUserId)
             context.Response.Headers.Add("Set-Cookie", SessionCookie(value, SessionCookieMaxAgeSeconds(), IsSecureRequest(request)))
+            If viaStartPassword Then
+                ' Der Ausweis hat ausgedient, ebenso jeder andere.
+                ForgetChangeTickets()
+                context.Response.Headers.Add("Set-Cookie", ChangeCookie("", 0, IsSecureRequest(request)))
+            End If
             SecurityLog.SetupDone(SecurityLog.UserNameOf(AppLockService.OwnerUserId), from)
             UnlockForApp(AppLockService.OwnerUserId, from)
             Await WriteLoginAnswerAsync(context, 200, Nothing, 0, target:=TargetFor(AppLockService.OwnerUserId))
@@ -1241,14 +1274,19 @@ Namespace Services
             If _loginPageText Is Nothing Then _loginPageText = LoadAssetText(LoginPageAsset)
             Dim nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
             Dim parts = Await Dispatcher.UIThread.InvokeAsync(Function() LoginPageParts())
-            Dim mode = If(Not AppLockService.HasOwnerPassword, "setup", If(modeOverride, PageMode()))
+            Dim mode = If(Not AppLockService.HasOwnerPassword, SetupPageMode(context.Request), If(modeOverride, PageMode()))
+            ' Der Name, der schon feststeht: bei der offenen Einrichtung nach dem Notweg der
+            ' gespeicherte, beim Wechsel der festgelegte. Vor der Anmeldung mit dem Startkennwort
+            ' und im Hinweis keiner, er waere ein halber Nachweis.
+            Dim keptUser = If(mode = "setup", AppLockService.StoredUserName,
+                           If(mode = "change", If(AppLockService.StoredUserName.Length > 0, AppLockService.StoredUserName, AppLockService.InitialSignInName), ""))
             Dim page = _loginPageText.
                 Replace("__FERRUMPIX_NONCE__", nonce, StringComparison.Ordinal).
                 Replace("__FERRUMPIX_COLORS__", parts.Colors, StringComparison.Ordinal).
                 Replace("__FERRUMPIX_LANG__", parts.Language, StringComparison.Ordinal).
                 Replace("__FERRUMPIX_MODE__", mode, StringComparison.Ordinal).
                 Replace("__FERRUMPIX_MAIL__", If(CanSendResetMail(), "1", ""), StringComparison.Ordinal).
-                Replace("__FERRUMPIX_KEPT_USER__", JsonSerializer.Serialize(If(AppLockService.HasOwnerPassword, "", AppLockService.StoredUserName)), StringComparison.Ordinal).
+                Replace("__FERRUMPIX_KEPT_USER__", JsonSerializer.Serialize(keptUser), StringComparison.Ordinal).
                 Replace("__FERRUMPIX_VARIANT__", If(mobile, "mobile", ""), StringComparison.Ordinal).
                 Replace("__FERRUMPIX_LOGIN_TEXTS__", parts.Texts, StringComparison.Ordinal)
             Dim bytes = Encoding.UTF8.GetBytes(page)
@@ -1331,6 +1369,10 @@ Namespace Services
                 {"rules", LocalizationService.T("Mindestens 8 Zeichen mit Großbuchstaben, Kleinbuchstaben, Zahl und Sonderzeichen; ein Leerzeichen zählt als Sonderzeichen.")},
                 {"setup", LocalizationService.T("Kennwort festlegen")},
                 {"setupEmpty", LocalizationService.T("Bitte ein neues Kennwort eingeben.")},
+                {"initialTitle", LocalizationService.T("Bitte mit Benutzername und Startkennwort anmelden. Danach wird sofort ein neues Kennwort festgelegt.")},
+                {"startPassword", LocalizationService.T("Startkennwort")},
+                {"changeTitle", LocalizationService.T("Bitte jetzt ein neues Kennwort festlegen. Das Startkennwort gilt danach nicht mehr.")},
+                {"blocked", BlockedSetupText()},
                 {"mismatch", LocalizationService.T("Die beiden neuen Kennwörter stimmen nicht überein.")},
                 {"view", LocalizationService.T("Ansicht")},
                 {"desktop", LocalizationService.T("Desktop")},

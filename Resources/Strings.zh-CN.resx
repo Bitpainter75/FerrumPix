@@ -13948,4 +13948,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} 在打开后已在编辑器之外被更改或删除。覆盖仍会把你的编辑作为配方保存在当前文件旁边。另存为会用你的编辑写入新文件。</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>请使用用户名和初始密码登录。随后会立即设置新密码。</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>初始密码</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>请立即设置新密码。之后初始密码将失效。</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>尚未设置密码，且初始密码缺失、已被使用或不符合密码规则。请设置 FERRUMPIX_BROWSER_INITIAL_USER 和 FERRUMPIX_BROWSER_INITIAL_PASSWORD 并重新启动 FerrumPix。</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>新密码必须与初始密码不同。</value>
+  </data>
 </root>

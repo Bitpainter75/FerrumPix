@@ -2,6 +2,24 @@
 
 ### Changes
 
+- **The first password in the browser comes from your Compose file.** Whoever reached the page
+  first used to choose user name and password. Now the Compose templates carry
+  FERRUMPIX_BROWSER_INITIAL_USER and FERRUMPIX_BROWSER_INITIAL_PASSWORD: put your own values
+  there before the first start, sign in with them, and FerrumPix asks for your own password at
+  once; nothing else opens before that. The start password then stops working, even if it stays
+  in the file, and works once more after an administrator password reset. Without these values,
+  a FerrumPix reachable from other devices only shows a hint to set them. Existing installations
+  with a password are not affected, and on the computer itself without these values the first
+  visit still sets the password directly.
+
+- **Passwords and keys are only readable for you.** On Linux and macOS, FerrumPix now keeps its
+  settings and data folders and the files with password hashes, second factor keys, server
+  passwords and share links readable for your own user only, also for existing installations.
+  The templates create the data folder that way too.
+
+- **The full interface in the browser can no longer be shown inside another website**, so no
+  other page can lay invisible buttons over it.
+
 - **Paintings from painting programs (.kra, .ora).** They now appear in the gallery and open in
   the viewer with their full picture and size, and can be exported or converted to other formats.
   They do not open in the editor and are never changed.

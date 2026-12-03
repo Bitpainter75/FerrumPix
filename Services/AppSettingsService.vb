@@ -1080,6 +1080,12 @@ Namespace Services
         ''' hat schon gewirkt, solange die Angabe gesetzt bleibt. Faellt sie beim Start weg, wird
         ''' der Vermerk geloescht, und ein spaeteres Setzen wirkt wieder einmal.</summary>
         Public Property AdminPasswordResetConsumed As Boolean = False
+        ''' <summary>Der Hash des Startkennworts (BrowserBridge.InitialPasswordVariable), mit dem
+        ''' zuletzt ein neues Kennwort des Eigentuemers festgelegt wurde. Solange die Angabe dieses
+        ''' Kennwort traegt, wird es nicht mehr angenommen, auch wenn das Kennwort des Eigentuemers
+        ''' von Hand geloescht wurde. Der Notweg (ResetOwnerPassword) leert ihn: danach gilt das
+        ''' Startkennwort wieder, mit Pflicht zum Wechsel.</summary>
+        Public Property InitialPasswordUsedHash As String = ""
         ''' <summary>Nach so vielen Minuten ohne Eingabe sperrt sich die Anwendung; 0 heisst nie.
         ''' Erlaubt sind 0, 5, 15, 30 und 60 (AppLockService.NormalizeIdleMinutes).</summary>
         Public Property AppLockIdleMinutes As Integer = 0
@@ -2120,7 +2126,9 @@ Namespace Services
                     ' "settings.json.tmp" teilten sich zwei Instanzen, die gleichzeitig speichern.
                     ' Erst hier werden die Zugangsdaten verschluesselt: im Speicher stehen sie im
                     ' Klartext (sonst muesste jede Abfrage entschluesseln), in der DATEI nicht.
-                    JsonStoreService.WriteAtomicOrThrow(SettingsPath, ProtectSecrets(json))
+                    ' Nur fuer den eigenen Benutzer lesbar (0600 unter Linux und macOS), schon die
+                    ' Nachbardatei vor dem ersten Byte: darin stehen Kennwort-Hashes und Geheimnisse.
+                    JsonStoreService.WriteAtomicOrThrow(SettingsPath, ProtectSecrets(json), privateFile:=True)
                 Catch ex As Exception
                     ' Volle Platte, fehlende Rechte: früher fiel das lautlos unter den Tisch und der Nutzer
                     ' glaubte, seine Einstellung sei gespeichert. Und der Stand war weg: er war schon

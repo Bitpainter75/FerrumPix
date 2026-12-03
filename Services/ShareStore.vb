@@ -116,7 +116,7 @@ Namespace Services
         Private Sub New()
         End Sub
 
-        Private Const FileName As String = "shares.json"
+        Friend Const StoreFileName As String = "shares.json"
 
         ''' <summary>Laenge des Tokens in Bytes. 32 Bytes sind 256 Bit, weit ueber dem Mindestmass von
         ''' 128 Bit; Raten scheitert an der Zahl, nicht erst an der Bremse.</summary>
@@ -190,7 +190,7 @@ Namespace Services
             Get
                 Dim forTests = StorePathOverride
                 If Not String.IsNullOrEmpty(forTests) Then Return forTests
-                Return AppFolders.InData(FileName)
+                Return AppFolders.InData(StoreFileName)
             End Get
         End Property
 
@@ -246,7 +246,8 @@ Namespace Services
                 DiagnosticLogService.LogException("Shares.Save", ex)
                 Return False
             End Try
-            Return JsonStoreService.WriteAtomic(target, json, "Shares")
+            ' Nur fuer den eigenen Benutzer lesbar: Pfade, Ablauf und Kennwort-Hashes der Freigaben.
+            Return JsonStoreService.WriteAtomic(target, json, "Shares", privateFile:=True)
         End Function
 
         Private Shared Sub NoteChange()

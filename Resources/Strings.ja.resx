@@ -13990,4 +13990,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} は開いた後にエディターの外で変更または削除されました。上書きすると、編集内容は現在のファイルの横にレシピとして保存されます。名前を付けて保存は編集内容で新しいファイルを書き込みます。</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>ユーザー名と初期パスワードでサインインしてください。その直後に新しいパスワードを設定します。</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>初期パスワード</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>今すぐ新しいパスワードを設定してください。その後、初期パスワードは使えなくなります。</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>パスワードがまだ設定されておらず、初期パスワードがないか、使用済みか、パスワードの規則を満たしていません。FERRUMPIX_BROWSER_INITIAL_USER と FERRUMPIX_BROWSER_INITIAL_PASSWORD を設定して FerrumPix を再起動してください。</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>新しいパスワードは初期パスワードと異なる必要があります。</value>
+  </data>
 </root>

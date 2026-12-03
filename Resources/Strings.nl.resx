@@ -13990,4 +13990,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} is sinds het openen buiten de editor gewijzigd of verwijderd. Overschrijven legt je bewerking toch als recept naast het bestand zoals het nu is. Opslaan als schrijft een nieuw bestand met je bewerking.</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>Meld je aan met gebruikersnaam en startwachtwoord. Daarna stel je direct een nieuw wachtwoord in.</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>Startwachtwoord</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>Stel nu een nieuw wachtwoord in. Het startwachtwoord werkt daarna niet meer.</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>Er is nog geen wachtwoord ingesteld, en het startwachtwoord ontbreekt, is al gebruikt of voldoet niet aan de wachtwoordregels. Stel FERRUMPIX_BROWSER_INITIAL_USER en FERRUMPIX_BROWSER_INITIAL_PASSWORD in en start FerrumPix opnieuw.</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>Het nieuwe wachtwoord moet verschillen van het startwachtwoord.</value>
+  </data>
 </root>

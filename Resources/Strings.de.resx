@@ -13968,4 +13968,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} wurde seit dem Öffnen außerhalb des Editors geändert oder gelöscht. Überschreiben legt deine Bearbeitung trotzdem als Rezept neben die Datei, wie sie jetzt ist. Speichern unter schreibt eine neue Datei mit deiner Bearbeitung.</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>Bitte mit Benutzername und Startkennwort anmelden. Danach wird sofort ein neues Kennwort festgelegt.</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>Startkennwort</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>Bitte jetzt ein neues Kennwort festlegen. Das Startkennwort gilt danach nicht mehr.</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>Noch kein Kennwort festgelegt, und das Startkennwort fehlt, ist schon verbraucht oder erfüllt die Kennwortregeln nicht. Bitte FERRUMPIX_BROWSER_INITIAL_USER und FERRUMPIX_BROWSER_INITIAL_PASSWORD setzen und FerrumPix neu starten.</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>Das neue Kennwort muss sich vom Startkennwort unterscheiden.</value>
+  </data>
 </root>

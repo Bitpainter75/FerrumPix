@@ -119,10 +119,13 @@ Namespace Services
         ''' nach dem Notweg das alte Kennwort als Anmeldung im Browser zurueck. Kommen die Hashes
         ''' mit, kommt er mit, und die Uebernahme gilt fuer genau diese Hashes (Program.vb stellt
         ''' wieder her, bevor App.axaml.vb uebernimmt).
+        '''
+        ''' Ebenso der Hash des verbrauchten Startkennworts (InitialPasswordUsedHash): er gehoert zum
+        ''' Kennwort des Eigentuemers, das damit festgelegt wurde.
         Private Shared ReadOnly SecretFieldNames As String() = {
             "ImmichApiKey", "NextcloudAppPassword", "MailSmtpPassword",
             NameOf(AppSettings.AppLockPasswordHash), NameOf(AppSettings.BrowserOwnerPasswordHash),
-            NameOf(AppSettings.OwnerPasswordMigrated),
+            NameOf(AppSettings.OwnerPasswordMigrated), NameOf(AppSettings.InitialPasswordUsedHash),
             NameOf(AppSettings.BrowserUserPasswordHashes),
             NameOf(AppSettings.TwoFactorSecrets), NameOf(AppSettings.TwoFactorRecoveryHashes)}
         ''' Die Angaben, die dem Rechner gehoeren und nie aus einer Sicherung kommen: wo der
@@ -189,7 +192,9 @@ Namespace Services
         Public Shared Function Create(zipPath As String, parts As BackupParts) As BackupManifest
             If String.IsNullOrWhiteSpace(zipPath) Then Throw New ArgumentException("zipPath")
             Dim work = Path.Combine(Path.GetTempPath(), "ferrumpix-backup-" & Guid.NewGuid().ToString("N"))
-            Directory.CreateDirectory(work)
+            ' Nur fuer den eigenen Benutzer (0700 unter Linux und macOS): darin liegt eine Kopie von
+            ' settings.json, mit den Zugangsdaten, und der Ordner fuer Zwischendateien ist fuer alle da.
+            PrivateFiles.CreateFolder(work)
             Dim tempZip = Path.Combine(If(Path.GetDirectoryName(zipPath), "."), "." & Path.GetFileName(zipPath) & ".part")
             Try
                 Dim manifest As New BackupManifest With {
@@ -234,7 +239,10 @@ Namespace Services
 
                 Directory.CreateDirectory(If(Path.GetDirectoryName(zipPath), "."))
                 If File.Exists(tempZip) Then File.Delete(tempZip)
-                Using stream As New FileStream(tempZip, FileMode.CreateNew, FileAccess.Write)
+                ' Mit Zugangsdaten nur fuer den eigenen Benutzer lesbar, schon vor dem ersten Byte.
+                Dim zipOptions = PrivateFiles.CreateNewOptions((manifest.Parts And BackupParts.Secrets) <> 0)
+                zipOptions.Share = FileShare.Read
+                Using stream As New FileStream(tempZip, zipOptions)
                     Using archive As New ZipArchive(stream, ZipArchiveMode.Create, leaveOpen:=True)
                         For Each entry In prepared
                             manifest.Files.Add(New BackupFileEntry With {

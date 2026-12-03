@@ -37,7 +37,8 @@ Namespace Services
     ''' (<see cref="ReadOptions"/>). Zweitens die Anmeldung, in jeder Betriebsart Pflicht: ein
     ''' Browser ohne Sitzung bekommt nur das Anmeldefenster als eigene Seite und nach der Anmeldung
     ''' ein Sitzungs-Cookie (BrowserBridgeSessions.vb); ist noch kein Kennwort gesetzt, statt
-    ''' dessen die Einrichtung, und sonst nichts. Drittens die Verbindung: jede ausgelieferte
+    ''' dessen die Anmeldung mit dem Startkennwort samt sofortigem Wechsel (am eigenen Rechner
+    ''' ohne Startkennwort die offene Einrichtung, BrowserBridgeInitialPassword.vb), und sonst nichts. Drittens die Verbindung: jede ausgelieferte
     ''' Seite traegt eine einmalige Kennung, und der WebSocket nimmt nur eine Verbindung an, die
     ''' diese Kennung vorzeigt und deren Herkunft die eigene Seite ist. Ohne die dritte Stufe
     ''' koennte jede fremde Webseite im selben Browser die Anwendung fernbedienen.</para>
@@ -198,6 +199,9 @@ Namespace Services
                 Console.Out.WriteLine("FerrumPix in the browser: " & resetLine)
                 DiagnosticLogService.LogAlways("BrowserBridge", resetLine)
             End If
+            ' Das Startkennwort erst nach dem Notweg: der leert den Vermerk, dass es verbraucht ist.
+            AppLockService.SetInitialCredentials(Environment.GetEnvironmentVariable(InitialUserVariable),
+                                                 Environment.GetEnvironmentVariable(InitialPasswordVariable))
             Start(options)
         End Sub
 
@@ -401,6 +405,9 @@ Namespace Services
             _trustEverySender = options.LocalForward
             _proxyAddresses = options.ProxyAddresses.ToArray()
             _allowHttp = options.AllowHttp
+            ' Die offene Einrichtung ohne Nachweis nur, wenn allein dieser Rechner die Seite
+            ' erreicht (BrowserBridgeInitialPassword.vb).
+            _openSetup = IsLocalOnly(options)
             Dim host = options.Host
             Dim port = options.Port
             Dim local = options.IsLoopback
@@ -450,13 +457,13 @@ Namespace Services
                 Console.Out.WriteLine(notice)
                 DiagnosticLogService.LogAlways("BrowserBridge", notice)
             End If
-            If Not AppLockService.HasOwnerPassword Then
-                ' Gewollt ohne Einmalcode und ohne Beschraenkung: wer zuerst kommt, legt fest. Die
-                ' Zeile steht deshalb deutlich im Protokoll (im Behaelter docker logs).
-                Const setupNotice As String = "No password set yet, the first browser to open the page sets it. Until then only the setup page is reachable."
+            ' Was ohne Kennwort des Eigentuemers gilt (offene Einrichtung, Startkennwort, nur der
+            ' Hinweis) und ob eine Angabe des Startkennworts stehen geblieben ist, deutlich im
+            ' Protokoll (im Behaelter docker logs).
+            For Each setupNotice In SetupNotices()
                 Console.Out.WriteLine("FerrumPix in the browser: " & setupNotice)
                 DiagnosticLogService.LogAlways("BrowserBridge", setupNotice)
-            End If
+            Next
             Dim ignored = Task.Run(AddressOf AcceptLoopAsync)
             Dispatcher.UIThread.Post(AddressOf StartFramePump)
         End Sub
@@ -487,6 +494,9 @@ Namespace Services
             _loopbackHostOnly = False
             _trustEverySender = False
             _proxyAddresses = Array.Empty(Of IPAddress)()
+            _openSetup = False
+            ForgetChangeTickets()
+            AppLockService.SetInitialCredentials("", "")
             ResetSessions()
             AppLockService.TestPasswordHash = ""
             AppLockService.TestUserName = ""
@@ -672,6 +682,7 @@ Namespace Services
                 RememberShareLinkBase(context.Request)
                 context.Response.ContentType = "text/html; charset=utf-8"
                 context.Response.Headers("Cache-Control") = "no-store"
+                SetFullPageHeaders(context.Response)
                 context.Response.ContentLength64 = page.Length
                 Await context.Response.OutputStream.WriteAsync(page)
                 context.Response.Close()
@@ -685,6 +696,20 @@ Namespace Services
                 End Try
             End Try
         End Function
+
+        ''' <summary>Die Kopfzeilen der vollen Oberflaeche, wie die mobile Seite und das
+        ''' Anmeldefenster sie tragen: keine fremde Seite darf sie in einen Rahmen laden
+        ''' (frame-ancestors, X-Frame-Options), sonst liesse sie sich unsichtbar ueberlagern, und der
+        ''' Angemeldete klickte, was die fremde Seite will. Die Richtlinie nennt bewusst NUR Rahmen,
+        ''' Basisadresse und Formulare: Skript und Stil stehen in index.html eingebettet, ein
+        ''' default-src legte die Seite still. WebSocket, Hochladen und Herunterladen haengen daran
+        ''' nicht.</summary>
+        Private Shared Sub SetFullPageHeaders(response As HttpListenerResponse)
+            response.Headers("Content-Security-Policy") = "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+            response.Headers("X-Frame-Options") = "DENY"
+            response.Headers("X-Content-Type-Options") = "nosniff"
+            response.Headers("Referrer-Policy") = "no-referrer"
+        End Sub
 
         ''' <summary>Eine neue Kennung fuer eine ausgelieferte Seite: 32 zufaellige Bytes.</summary>
         Private Shared Function IssueToken() As String

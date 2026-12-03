@@ -230,7 +230,7 @@ There is a container image for amd64 and arm64, `ghcr.io/bitpainter75/ferrumpix`
 | [`docker-compose.synology-http.yml`](docker/docker-compose.synology-http.yml) | a Synology NAS without HTTPS, for a home network you trust |
 | [`docker-compose.local.yml`](docker/docker-compose.local.yml) | only the server itself, nothing else can reach it |
 
-Copy the one that fits into a folder, add an empty folder `data`, name your photo folders and the address in an `.env` file and start it with `docker compose up -d`. Then open the page yourself and set up your account; you become the administrator. Each template explains its few steps at the top, and [`docker/README.md`](docker/README.md) walks through all of them, from the first start to updates and backups.
+Copy the one that fits into a folder, add an empty folder `data`, name your photo folders and the address in an `.env` file, put your user name and a start password of your own into the template and start it with `docker compose up -d`. Then open the page, sign in with that start password and choose your own password right away; you become the administrator, and the start password stops working. Each template explains its few steps at the top, and [`docker/README.md`](docker/README.md) walks through all of them, from the first start to updates and backups.
 
 A few things worth knowing:
 
@@ -243,8 +243,11 @@ Just to try it, without any template, this keeps FerrumPix on the server itself 
 
 ```
 docker run -d -p 127.0.0.1:14501:14500 -e FERRUMPIX_BROWSER_LOCAL_FORWARD=1 \
+  -e FERRUMPIX_BROWSER_INITIAL_USER=admin -e FERRUMPIX_BROWSER_INITIAL_PASSWORD='<start password>' \
   -v ferrumpix-data:/data -v ~/Pictures:/photos/Pictures ghcr.io/bitpainter75/ferrumpix
 ```
+
+Replace `<start password>` with one of your own (at least 8 characters with an uppercase and a lowercase letter, a digit and a special character), sign in with it and choose your own password.
 
 ### On your own computer
 
@@ -284,7 +287,7 @@ HTTPS is the recommended way. If you only use FerrumPix at home and trust your n
 ferrumpix --browser --browser-allow-http --browser-bind=0.0.0.0:14500
 ```
 
-Set up your account right after the first start in these modes: whoever opens the page first becomes the administrator.
+In these modes the first password comes from the environment: start with `FERRUMPIX_BROWSER_INITIAL_USER` and `FERRUMPIX_BROWSER_INITIAL_PASSWORD` set to your user name and a start password of your own, sign in with them, and FerrumPix asks for your own password right away. Without them the page only tells you to set them. Used on your own computer alone, the first visit sets the password directly.
 
 Everything you can pass on the command line can also come from the environment, which is handy for a service or a container:
 

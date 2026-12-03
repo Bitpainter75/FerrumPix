@@ -4,14 +4,20 @@
 #
 # SETUP
 # 1. Next to this file, create the folder data for everything FerrumPix keeps (settings, catalog,
-#    thumbnails, models), owned by user id 1000:
-#      mkdir data; sudo chown 1000 data
+#    thumbnails, models), only for user id 1000:
+#      mkdir -m 700 data; sudo chown 1000 data
+#    and replace FERRUMPIX_BROWSER_INITIAL_USER and FERRUMPIX_BROWSER_INITIAL_PASSWORD below with
+#    your user name and a start password of your own.
 # 2. Start it with your photo folder, or put FERRUMPIX_PHOTOS=/path/to/photos into an .env:
 #      FERRUMPIX_PHOTOS=/path/to/photos docker compose -f docker-compose.local.yml up -d
-# 3. Open http://127.0.0.1:14501. The first visit is the setup: a user name, an email address if
-#    you like (for Forgot your password) and the password twice, at least 8 characters with an
-#    uppercase and a lowercase letter, a digit and a special character. You become the
-#    administrator. There is no password in this file or in .env.
+# 3. Open http://127.0.0.1:14501.
+#    The first visit asks for FERRUMPIX_BROWSER_INITIAL_USER and FERRUMPIX_BROWSER_INITIAL_PASSWORD
+#    from this file, then right away for a new password (at least 8 characters with an uppercase
+#    and a lowercase letter, a digit and a special character) and an email address if you like
+#    (for Forgot your password). Nothing else works until then.
+#    You become the administrator. The start password is used up after that: it is not accepted
+#    again, even if it stays in this file.
+#    Without the two lines the first visit on this computer sets user name and password directly.
 #
 # AFTERWARDS
 # - Further users, their rights per folder and the mail server for Forgot your password:
@@ -39,6 +45,11 @@ services:
     restart: unless-stopped
     environment:
       FERRUMPIX_BROWSER_LOCAL_FORWARD: "1"
+      # The first sign-in. Replace both values before the first start; FerrumPix refuses the
+      # example password. It only works until you have chosen your own password, and FerrumPix
+      # asks for that right after this sign-in. Afterwards these two lines can go.
+      FERRUMPIX_BROWSER_INITIAL_USER: "admin"
+      FERRUMPIX_BROWSER_INITIAL_PASSWORD: "CHANGE-ME-Start-Password-1"
       LANG: "${FERRUMPIX_LANG:-C.UTF-8}"
       # Local time (the image runs on UTC):
       # TZ: "Europe/Berlin"

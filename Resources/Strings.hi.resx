@@ -13994,4 +13994,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} खोलने के बाद संपादक के बाहर बदली या हटाई गई है। ऊपर लिखें फिर भी आपके संपादन को रेसिपी के रूप में फ़ाइल के मौजूदा रूप के पास रख देता है। इस रूप में सहेजें आपके संपादन के साथ एक नई फ़ाइल लिखता है।</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>कृपया उपयोगकर्ता नाम और प्रारंभिक पासवर्ड से साइन इन करें। उसके तुरंत बाद नया पासवर्ड सेट किया जाता है।</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>प्रारंभिक पासवर्ड</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>कृपया अभी नया पासवर्ड सेट करें। इसके बाद प्रारंभिक पासवर्ड काम नहीं करेगा।</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>अभी तक कोई पासवर्ड सेट नहीं है, और प्रारंभिक पासवर्ड नहीं है, पहले ही उपयोग हो चुका है या पासवर्ड नियमों को पूरा नहीं करता। कृपया FERRUMPIX_BROWSER_INITIAL_USER और FERRUMPIX_BROWSER_INITIAL_PASSWORD सेट करें और FerrumPix को फिर से शुरू करें।</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>नया पासवर्ड प्रारंभिक पासवर्ड से अलग होना चाहिए।</value>
+  </data>
 </root>

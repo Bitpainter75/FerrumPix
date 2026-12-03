@@ -27,12 +27,24 @@ the comments at the top.
 
 ## The first start
 
-Whatever the template: right after the first start, open the page yourself. The first visit is the
-setup: a user name, an email address if you like (it is used for Forgot your password) and the
-password twice. The password needs at least 8 characters with an uppercase and a lowercase letter,
-a digit and a special character (a space counts). Until then the page shows nothing but this setup,
-and whoever opens it first becomes the administrator. No password goes into a template or an
-`.env`; FerrumPix keeps it only as a hash in the folder `data`.
+Every template has two lines under `environment` for the first sign-in:
+
+    FERRUMPIX_BROWSER_INITIAL_USER: "admin"
+    FERRUMPIX_BROWSER_INITIAL_PASSWORD: "CHANGE-ME-Start-Password-1"
+
+Before the first start, put your own user name and a start password of your own there. The start
+password needs at least 8 characters with an uppercase and a lowercase letter, a digit and a
+special character (a space counts); FerrumPix refuses the example value.
+
+Then open the page and sign in with these two. FerrumPix asks right away for a new password, twice,
+and an email address if you like (it is used for Forgot your password). Until you have chosen it,
+nothing else works. You become the administrator, and the start password is used up: it is not
+accepted again, even if it stays in the template, so you can remove the two lines afterwards.
+FerrumPix keeps your password only as a hash in the folder `data`.
+
+Without the two lines, FerrumPix reachable from other devices shows only a hint to set them; it
+never lets the first visitor choose the password. Only the local template, which nothing but this
+computer can reach, then lets the first visit set user name and password directly.
 
 When you sign in, you choose between the full desktop interface and the page for phones. Only the
 administrator gets the desktop interface and the settings.
@@ -41,10 +53,13 @@ administrator gets the desktop interface and the settings.
 
 1. Create a folder, for example `~/ferrumpix`, and put `docker-compose.yml` and `Caddyfile` into it.
 2. In that folder, create the folder `data` for everything FerrumPix keeps. It has to belong to
-   user id 1000:
+   user id 1000, and nobody else needs to read it:
 
-       mkdir data
+       mkdir -m 700 data
        sudo chown 1000 data
+
+   In `docker-compose.yml`, replace the user name and the start password (see
+   [The first start](#the-first-start)).
 
 3. Create a file `.env` next to them:
 
@@ -52,7 +67,8 @@ administrator gets the desktop interface and the settings.
        FERRUMPIX_PHOTOS=/path/to/photos
 
 4. Start it: `docker compose up -d`
-5. Open `https://photos.example.org` and set up your account (see [The first start](#the-first-start)).
+5. Open `https://photos.example.org`, sign in with the start password and choose your own (see
+   [The first start](#the-first-start)).
 6. In Settings, User management, enter `https://photos.example.org` as the Address of FerrumPix in the browser.
 
 Caddy gets the certificate by itself when the name points at the server from the internet and the
@@ -70,6 +86,8 @@ browser then has to trust Caddy's own certificate once.
        FERRUMPIX_GID=100
        FERRUMPIX_PHOTOS=/volume1/photo
 
+   In the template, replace the user name and the start password (see
+   [The first start](#the-first-start)).
 3. In Container Manager, Project, Create, choose `/volume1/docker/ferrumpix` and use the template.
 4. In Control Panel, Login Portal, Advanced, Reverse Proxy, create an entry:
    - Source: **HTTPS**, your hostname (for example `photos.example.org`), port 443
@@ -77,7 +95,7 @@ browser then has to trust Caddy's own certificate once.
    - Custom Header: *Create*, *WebSocket*. That is all; DSM passes on the remaining forwarding
      headers by itself.
 5. Under Control Panel, Security, Certificate, pick the certificate for that hostname.
-6. Open `https://photos.example.org` and set up your account.
+6. Open `https://photos.example.org`, sign in with the start password and choose your own.
 7. In Settings, User management, enter `https://photos.example.org` as the Address of FerrumPix in the browser.
 
 The source of the proxy entry has to be HTTPS. FerrumPix in this template only accepts requests
@@ -92,8 +110,8 @@ Only if FerrumPix still answers 403 and its log shows `X-Forwarded-Proto none`, 
 ## Synology in the home network, without HTTPS
 
 1. to 3. as above, with `docker-compose.synology-http.yml`.
-4. Open `http://<address of the NAS>:14500`, for example `http://192.168.1.10:14500`, and set up
-   your account. Use the IPv4 address or the local name of the NAS: over its global IPv6 address a
+4. Open `http://<address of the NAS>:14500`, for example `http://192.168.1.10:14500`, sign in
+   with the start password and choose your own. Use the IPv4 address or the local name of the NAS: over its global IPv6 address a
    device looks like one from the internet and gets 403.
 
 The connection is not encrypted: password and pictures travel readable through your network.
@@ -105,14 +123,17 @@ there.
 
 1. Next to `docker-compose.local.yml`, create the folder `data`:
 
-       mkdir data
+       mkdir -m 700 data
        sudo chown 1000 data
+
+   and replace the user name and the start password in the template, or remove both lines.
 
 2. Start it with your photo folder:
 
        FERRUMPIX_PHOTOS=/path/to/photos docker compose -f docker-compose.local.yml up -d
 
-3. Open `http://127.0.0.1:14501` and set up your account.
+3. Open `http://127.0.0.1:14501`, sign in with the start password and choose your own. Without
+   the two lines, the first visit sets user name and password directly.
 
 ## Users and rights
 
@@ -258,6 +279,9 @@ time zone there.
 - Leave the published ports as the templates set them. The local template and the Synology HTTPS
   template keep the port on `127.0.0.1` on purpose.
 - Give other users only the folders they need, and View where that is enough.
+- The folder `data` holds the password hashes and the keys of the second factor. FerrumPix keeps
+  its own folders in it readable only for its own user and writes these files that way; create
+  `data` with `mkdir -m 700` as shown above, so no other user of the server can look inside.
 
 ## Updating
 
@@ -277,11 +301,13 @@ time are not possible: the second one works without the catalog. The templates f
 
 If no mail arrives either:
 
-1. Add `FERRUMPIX_RESET_ADMIN_PASSWORD: "1"` under `environment` in the template.
+1. Add `FERRUMPIX_RESET_ADMIN_PASSWORD: "1"` under `environment` in the template, and put the two
+   lines for the start password back (see [The first start](#the-first-start)) if you removed
+   them. The start password you used before works again for this once.
 2. `docker compose up -d`
-3. Open the page right away and choose a new password for your existing user name. This also
-   removes the second factor of the administrator, if there was one; the log says so. Other users
-   and their folders stay as they are.
+3. Open the page, sign in with the start password and choose a new password at once; your user
+   name stays. This also removes the second factor of the administrator, if there was one; the log
+   says so. Other users and their folders stay as they are.
 4. Remove the line again and run `docker compose up -d` once more. It works only once; while it is
    still set, later starts ignore it.
 
@@ -306,8 +332,8 @@ request came from (behind the proxy the address of the browser, as the proxy pas
 
 What is logged: sign-in (`signin.success`, `signin.failed`, without telling a wrong name from a
 wrong password), the brake against guessing (`throttled`), sign-out, locking and unlocking
-(`app.locked` with `reason=manual`, `idle` or `start`, `app.unlocked`), the first setup
-(`setup.done`), the user name set at the first sign-in (`user.claimed`), the administrator reset at
+(`app.locked` with `reason=manual`, `idle` or `start`, `app.unlocked`), the sign-in with the start
+password (`signin.initial`), the first setup or the new password after it (`setup.done`), the user name set at the first sign-in (`user.claimed`), the administrator reset at
 start (`admin.reset`), Forgot your password (`password.reset.requested` with the sender only,
 `password.reset.mailed` without the recipient, `password.reset.done`), changed passwords
 (`password.changed`), users created, changed, renamed (`user.renamed` with `old` and `new`),
@@ -333,8 +359,13 @@ the diagnostic log in the folder `data` when diagnostic logging is switched on i
 ## Troubleshooting
 
 - **The log** tells most: `docker compose logs -f ferrumpix` (on a Synology in Container Manager,
-  in the details of the container). It names the address FerrumPix listens on, whether the setup is
-  still open, and every refused request with the reason (see [Log](#log)).
+  in the details of the container). It names the address FerrumPix listens on, whether it still
+  waits for the sign-in with the start password, why a start password is not accepted, and every
+  refused request with the reason (see [Log](#log)).
+- **The page only says to set the start password**: FerrumPix is reachable from other devices and
+  has no usable start password. Set both lines (see [The first start](#the-first-start)) and run
+  `docker compose up -d`; the log names the reason (missing, the example value, too weak or
+  already used).
 - **Not reachable from another device** with the local or the Synology HTTPS template: that is
   intended, the port is only open on `127.0.0.1`. Use the address of the proxy.
 - **403 or a sign-in that does not stick on a Synology**: the source of the proxy entry is HTTP

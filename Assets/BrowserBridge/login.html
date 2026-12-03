@@ -9,8 +9,11 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- Das Anmeldefenster im Browser, die Gegenstelle zu Services/BrowserBridgeSessions.vb. Ohne
-     gesetztes Kennwort zeigt dieselbe Seite die Einrichtung (Modus "setup"), mit Kennwort, aber
-     ohne gespeicherten Benutzernamen eine Anmeldung, die den Namen einmal festlegt ("claim").
+     gesetztes Kennwort zeigt dieselbe Seite die Anmeldung mit dem Startkennwort ("initial") und
+     danach sofort die Felder fuer das neue Kennwort ("change"); am eigenen Rechner ohne
+     Startkennwort die offene Einrichtung ("setup"), von aussen ohne Startkennwort nur den Hinweis,
+     es zu setzen ("blocked"). Mit Kennwort, aber ohne gespeicherten Benutzernamen eine Anmeldung,
+     die den Namen einmal festlegt ("claim").
      Der Hintergrund der Seite ist ruhig und dunkel; Welcome.jpg steht IN der Karte, oben ueber die
      ganze Breite wie im Anmeldefenster der App, das Formular darunter auf dem auslaufenden Bild.
      Die Karte ist nie breiter als der Schirm minus Rand und nie hoeher als die sichtbare Hoehe
@@ -125,7 +128,9 @@
 <script nonce="__FERRUMPIX_NONCE__">
 'use strict';
 const texts = __FERRUMPIX_LOGIN_TEXTS__;
-// "setup": noch kein Kennwort, "claim": Kennwort ohne gespeicherten Namen, "reset": neues
+// "setup": noch kein Kennwort (offen, nur am eigenen Rechner), "initial": Anmeldung mit dem
+// Startkennwort, "change": danach das neue Kennwort, "blocked": nur der Hinweis auf das
+// Startkennwort, "claim": Kennwort ohne gespeicherten Namen, "reset": neues
 // Kennwort ueber den Verweis aus der Nachricht, "resetInvalid": der Verweis gilt nicht (mehr),
 // sonst "login".
 const mode = '__FERRUMPIX_MODE__';
@@ -135,7 +140,11 @@ const requested = '__FERRUMPIX_VARIANT__';
 const mailReady = '__FERRUMPIX_MAIL__' === '1';
 // Der Name des Eigentuemers, wenn die Einrichtung nach dem Notweg fuer sein Kennwort kommt.
 const keptUser = __FERRUMPIX_KEPT_USER__;
-const setup = mode === 'setup';
+// Der Wechsel nach dem Startkennwort geht denselben Weg wie die Einrichtung (/setup).
+const change = mode === 'change';
+const setup = mode === 'setup' || change;
+const initial = mode === 'initial';
+const blocked = mode === 'blocked';
 const reset = mode === 'reset';
 const newPassword = setup || reset;
 const form = document.getElementById('login');
@@ -161,11 +170,12 @@ const userKey = 'ferrumpix.user';
 function readStored(key) { try { return localStorage.getItem(key) || ''; } catch (ignored) { return ''; } }
 function store(key, value) { try { localStorage.setItem(key, value); } catch (ignored) { } }
 
-document.getElementById('title').textContent = setup ? texts.setupTitle : reset ? texts.resetTitle :
+document.getElementById('title').textContent = change ? texts.changeTitle : initial ? texts.initialTitle :
+  blocked ? texts.blocked : setup ? texts.setupTitle : reset ? texts.resetTitle :
   mode === 'resetInvalid' ? texts.resetInvalid : (mode === 'claim' ? texts.claim : texts.title);
 user.placeholder = texts.user;
 user.setAttribute('aria-label', texts.user);
-password.placeholder = newPassword ? texts.newPassword : texts.password;
+password.placeholder = newPassword ? texts.newPassword : initial ? texts.startPassword : texts.password;
 password.setAttribute('aria-label', password.placeholder);
 password.autocomplete = newPassword ? 'new-password' : 'current-password';
 submit.textContent = setup ? texts.setup : reset ? texts.resetTitle : texts.unlock;
@@ -189,8 +199,9 @@ if (setup) {
 }
 // Beim neuen Kennwort ueber den Verweis gibt es keinen Namen zu tippen.
 if (reset) user.hidden = true;
-// Ein ungueltiger Verweis zeigt nur den Satz und den Weg zur Anmeldung.
-if (mode === 'resetInvalid') {
+// Ein ungueltiger Verweis zeigt nur den Satz und den Weg zur Anmeldung, der Hinweis auf das
+// Startkennwort nur den Satz.
+if (mode === 'resetInvalid' || blocked) {
   for (const node of [user, password, document.getElementById('variants'), submit]) node.hidden = true;
 }
 // "Kennwort vergessen?" nur bei der Anmeldung. Ohne Mailserver sagt die Seite gleich, wer hilft.
@@ -303,6 +314,13 @@ form.addEventListener('submit', async event => {
     });
     let answer = {};
     try { answer = await response.json(); } catch (ignored) { }
+    // Startkennwort richtig: noch keine Sitzung, nur der Ausweis fuer den Wechsel. Die Seite
+    // laedt neu und zeigt die Felder fuer das neue Kennwort.
+    if (response.ok && answer.change) {
+      store(userKey, (answer.user || user.value).trim());
+      location.reload();
+      return;
+    }
     // Konto mit zweitem Faktor: Name und Kennwort stimmen, jetzt der Code. Eine Sitzung gibt
     // es erst danach.
     if (response.ok && answer.second) {

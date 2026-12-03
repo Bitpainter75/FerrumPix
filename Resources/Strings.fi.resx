@@ -13990,4 +13990,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>Tiedostoa {0} on muutettu tai se on poistettu editorin ulkopuolella avaamisen jälkeen. Korvaa tallentaa muokkauksesi silti reseptinä tiedoston nykyisen version viereen. Tallenna nimellä kirjoittaa uuden tiedoston muokkauksellasi.</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>Kirjaudu sisään käyttäjänimellä ja aloitussalasanalla. Heti sen jälkeen asetetaan uusi salasana.</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>Aloitussalasana</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>Aseta nyt uusi salasana. Aloitussalasana lakkaa sen jälkeen toimimasta.</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>Salasanaa ei ole vielä asetettu, ja aloitussalasana puuttuu, on jo käytetty tai ei täytä salasanasääntöjä. Aseta FERRUMPIX_BROWSER_INITIAL_USER ja FERRUMPIX_BROWSER_INITIAL_PASSWORD ja käynnistä FerrumPix uudelleen.</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>Uuden salasanan on erottava aloitussalasanasta.</value>
+  </data>
 </root>

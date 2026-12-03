@@ -34,9 +34,12 @@ Namespace Services
         ''' </summary>
         ''' Der Parameter heisst bewusst NICHT "path": VB unterscheidet keine Gross- und
         ''' Kleinschreibung, "Path.GetDirectoryName" loeste dann auf den Parameter auf.
-        Public Shared Function WriteAtomic(targetFile As String, json As String, area As String) As Boolean
+        ''' Mit <paramref name="privateFile"/> ist die Datei unter Linux und macOS nur fuer den eigenen
+        ''' Benutzer lesbar (siehe <see cref="WriteAtomicOrThrow"/>).
+        Public Shared Function WriteAtomic(targetFile As String, json As String, area As String,
+                                           Optional privateFile As Boolean = False) As Boolean
             Try
-                WriteAtomicOrThrow(targetFile, json)
+                WriteAtomicOrThrow(targetFile, json, privateFile)
                 Return True
             Catch ex As Exception
                 ' Volle Platte, fehlende Rechte: frueher fiel das lautlos unter den Tisch und der
@@ -48,10 +51,23 @@ Namespace Services
 
         ''' <summary>Dasselbe wie <see cref="WriteAtomic"/>, aber ein Fehler kommt als Ausnahme beim
         ''' Aufrufer an. Fuer AppSettingsService: es protokolliert selbst und haelt den Stand dann
-        ''' vorgemerkt.</summary>
-        Public Shared Sub WriteAtomicOrThrow(targetFile As String, json As String)
+        ''' vorgemerkt.
+        '''
+        ''' <para>NUR FUER DEN EIGENEN BENUTZER (<paramref name="privateFile"/>, unter Linux und
+        ''' macOS): die Nachbardatei entsteht gleich mit 0600, bevor ein Byte darin steht, und das
+        ''' Umbenennen gibt der Zieldatei genau diese Rechte. Ein fehlender Ordner entsteht mit 0700.
+        ''' Fuer Einstellungen und Freigaben (Kennwort-Hashes, Geheimnisse, Tokens). NICHT fuer Dateien,
+        ''' die der Nutzer selbst ablegt (Ausfuhr von LUT und Vorlage): die gehoeren ihm und sollen
+        ''' bleiben, wie sein System sie anlegt.</para></summary>
+        Public Shared Sub WriteAtomicOrThrow(targetFile As String, json As String, Optional privateFile As Boolean = False)
             Dim folder = Path.GetDirectoryName(targetFile)
-            If Not String.IsNullOrEmpty(folder) Then Directory.CreateDirectory(folder)
+            If Not String.IsNullOrEmpty(folder) Then
+                If privateFile Then
+                    PrivateFiles.CreateFolder(folder)
+                Else
+                    Directory.CreateDirectory(folder)
+                End If
+            End If
 
             ' Eine Nachbardatei JE SCHREIBVORGANG. Mit einer festen ".tmp" schrieben zwei
             ' Vorgaenge auf dieselbe Datei in dieselbe Nachbardatei: der eine scheiterte, oder der
@@ -59,7 +75,7 @@ Namespace Services
             ' RemoveStaleTemps; wer es aendert, aendert es dort mit.
             Dim tempPath = targetFile & "." & Guid.NewGuid().ToString("N").Substring(0, 8) & ".tmp"
             Try
-                Using fs = New FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)
+                Using fs = New FileStream(tempPath, PrivateFiles.CreateNewOptions(privateFile))
                     Using writer = New StreamWriter(fs, New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False), 4096, leaveOpen:=True)
                         writer.Write(json)
                     End Using

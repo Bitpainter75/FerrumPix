@@ -41,6 +41,8 @@ Namespace Services
         Public Shared Sub PrepareAtStartup()
             If Interlocked.Exchange(_prepared, 1) = 1 Then Return
             Dim log As New List(Of String)()
+            ' Vor dem Riegel: der legt den Ordner der Einstellungen sonst mit den Rechten der umask an.
+            ProtectOwnFolders(log)
             Using gate = EnterStartupGate(StartupGatePath, Sub() log.Add("another FerrumPix is preparing the data folder, waiting for it"))
                 ' Erst hinter dem Riegel lesen: hat ein anderer Start eben umgezogen, steht in
                 ' settings.json schon der neue Ort, und der hier vor dem Riegel bestimmte
@@ -50,6 +52,31 @@ Namespace Services
                 End SyncLock
                 PrepareBehindGate(log)
             End Using
+        End Sub
+
+        ''' <summary>Unter Linux und macOS: der Ordner der Einstellungen und der Datenordner ab Werk
+        ''' nur fuer den eigenen Benutzer (0700), neu angelegt wie vorhanden, dazu settings.json, ihre
+        ''' beiseitegelegte Fassung und die Ablage der Freigaben (0600), falls eine fruehere Fassung
+        ''' sie mit den Rechten der umask geschrieben hat. Unter Windows nichts.
+        '''
+        ''' <para>NUR DIE EIGENEN ORDNER: beide tragen den Namen <see cref="AppFolderName"/>, und nur
+        ''' dann werden sie angefasst. Ein GEWAEHLTER Datenordner bleibt, wie er ist: er kann auf
+        ''' einer Freigabe liegen, die mehrere Rechner mit verschiedenen Benutzerkennungen teilen,
+        ''' und 0700 sperrte die anderen aus. Seine Ablage der Freigaben bekommt beim naechsten
+        ''' Speichern trotzdem 0600 (JsonStoreService). Fotoordner fasst das nie an.
+        '''
+        ''' <para>Was geaendert wurde oder scheiterte, kommt in <paramref name="log"/> (data-folder.log),
+        ''' nicht ins Diagnoseprotokoll: das fragt nach dem Datenordner, und der steht hier noch nicht
+        ''' fest.</para></summary>
+        Friend Shared Sub ProtectOwnFolders(log As List(Of String))
+            Dim notes As New List(Of String)()
+            For Each folder In {ConfigRoot, DefaultDataRoot}
+                If String.Equals(Path.GetFileName(folder), AppFolderName, StringComparison.Ordinal) Then notes.Add(PrivateFiles.TightenFolder(folder))
+            Next
+            notes.Add(PrivateFiles.TightenFile(SettingsPath))
+            notes.Add(PrivateFiles.TightenFile(SettingsPath & ".corrupt"))
+            notes.Add(PrivateFiles.TightenFile(Path.Combine(DataRoot, ShareStore.StoreFileName)))
+            log?.AddRange(notes.Where(Function(n) n IsNot Nothing))
         End Sub
 
         ''' <summary>Der Riegel des Starts im Ordner der Einstellungen (siehe

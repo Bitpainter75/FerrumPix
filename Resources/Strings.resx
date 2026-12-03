@@ -13969,4 +13969,19 @@
   <data name="0_wurde_seit_dem_ffnen_au_erhalb_des_Editors_ge__8f8cfefc" xml:space="preserve">
     <value>{0} was changed or deleted outside the editor since it was opened. Overwrite still places your edit as a recipe next to the file as it is now. Save as writes a new file with your edit.</value>
   </data>
+  <data name="Bitte_mit_Benutzername_und_Startkennwort_anmelde_a5e507e8" xml:space="preserve">
+    <value>Please sign in with your user name and start password. A new password is set right afterwards.</value>
+  </data>
+  <data name="Startkennwort_23d7a6f5" xml:space="preserve">
+    <value>Start password</value>
+  </data>
+  <data name="Bitte_jetzt_ein_neues_Kennwort_festlegen_Das_Sta_d3ebf5f3" xml:space="preserve">
+    <value>Please set a new password now. The start password stops working afterwards.</value>
+  </data>
+  <data name="Noch_kein_Kennwort_festgelegt_und_das_Startkennw_8a235bed" xml:space="preserve">
+    <value>No password has been set yet, and the start password is missing, already used or does not meet the password rules. Please set FERRUMPIX_BROWSER_INITIAL_USER and FERRUMPIX_BROWSER_INITIAL_PASSWORD and restart FerrumPix.</value>
+  </data>
+  <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
+    <value>The new password must differ from the start password.</value>
+  </data>
 </root>
