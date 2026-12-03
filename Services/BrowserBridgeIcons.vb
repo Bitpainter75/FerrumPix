@@ -82,6 +82,18 @@ Namespace Services
             End Using
         End Function
 
+        ''' <summary>Das Programmsymbol unveraendert in der gewuenschten Groesse, mit durchsichtigen
+        ''' Ecken und ohne eigene Kachel darum: das gewoehnliche Symbol ("any") der Web-App. Das
+        ''' Programmsymbol traegt seine Kachel schon selbst.</summary>
+        Friend Shared Function BuildPlainIcon(size As Integer) As Byte()
+            Using source = SKBitmap.Decode(ReadAsset(AppIconPngAsset))
+                Using scaled = source.Resize(New SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Premul),
+                                             New SKSamplingOptions(SKCubicResampler.Mitchell))
+                    Return PngEncoder.EncodeToBytes(scaled, PngPurpose.Export)
+                End Using
+            End Using
+        End Function
+
         ''' <summary>Das Rechteck der Pixel mit nennenswerter Deckung; der weiche Schatten unter der Linse
         ''' zaehlt nicht mit. Ohne solche Pixel das ganze Bild.</summary>
         Private Shared Function OpaqueBounds(bitmap As SKBitmap) As SKRect

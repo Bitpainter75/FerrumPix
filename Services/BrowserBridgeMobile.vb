@@ -691,10 +691,12 @@ Namespace Services
                    path = "/m/icon-maskable-192.png" OrElse path = "/m/icon-maskable-512.png"
         End Function
 
-        ''' <summary>Die Symbole der Web-App, aus dem Programmsymbol gerechnet wie die Symbole der
-        ''' Desktop-Seite (BrowserBridgeIcons.vb), alle deckend quadratisch auf dem Hintergrund der
-        ''' Anwendung. Die maskierbaren tragen das Symbol kleiner, in der sicheren Zone (80 Prozent):
-        ''' ein Telefon schneidet sie rund oder eckig zu, ohne vom Symbol etwas abzuschneiden.</summary>
+        ''' <summary>Die Symbole der Web-App, aus dem Programmsymbol gerechnet (BrowserBridgeIcons.vb).
+        ''' Die gewoehnlichen ("any") sind das Programmsymbol selbst, randlos mit durchsichtigen Ecken:
+        ''' das Symbol bringt seine Kachel schon mit, und eine zweite dunkle Kachel darum machte es auf
+        ''' dem Startbildschirm kleiner, mit dunklem Rand. Die maskierbaren stehen deckend auf dem
+        ''' Hintergrund der Anwendung und tragen das Symbol kleiner, in der sicheren Zone: ein Telefon
+        ''' schneidet sie rund oder eckig zu, ohne vom Symbol etwas abzuschneiden.</summary>
         Private Shared Async Function ServeMobileIconAsync(context As HttpListenerContext, path As String) As Task
             Dim bytes = IconCache.GetOrAdd(path, AddressOf BuildMobileIcon)
             Dim response = context.Response
@@ -709,8 +711,8 @@ Namespace Services
 
         Private Shared Function BuildMobileIcon(path As String) As Byte()
             Dim size = If(path.Contains("512", StringComparison.Ordinal), 512, 192)
-            Dim maskable = path.Contains("maskable", StringComparison.Ordinal)
-            Return BuildSquareIcon(size, If(maskable, 0.72F, HomeScreenIconFraction))
+            If path.Contains("maskable", StringComparison.Ordinal) Then Return BuildSquareIcon(size, 0.72F)
+            Return BuildPlainIcon(size)
         End Function
 
         ''' <summary>Die Sprache der Seite: die dieser Anfrage (Benutzer bzw. Browser), sonst die der
