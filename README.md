@@ -443,5 +443,3 @@ FerrumPix is [GPL-3.0-only](LICENSE). Every package carries that licence text an
 Project website: [FerrumPix.app](https://ferrumpix.app/)
 
 FerrumPix is in active development. The gallery, viewer, editor, settings and the Immich and Nextcloud integration are already usable. Current work focuses on stability, performance, workflow polish and cleanup.
-
-[Share your FerrumPix experience](https://github.com/Bitpainter75/FerrumPix/discussions/29)

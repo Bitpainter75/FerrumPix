@@ -54,5 +54,5 @@ jobs:
           cp -r ~/.ssh /home/builder/.ssh
           chown -R builder:builder /home/builder/.ssh
           su builder -c "git config --global user.name 'Bitpainter75'"
-          su builder -c "git config --global user.email 'patrick@bitpainter.de'"
+          su builder -c "git config --global user.email '55985980+Bitpainter75@users.noreply.github.com'"
           su builder -c "GIT_SSH_COMMAND='ssh -i ~/.ssh/aur -o StrictHostKeyChecking=accept-new' FerrumBuild/FerrumPix/publish-aur.sh"
