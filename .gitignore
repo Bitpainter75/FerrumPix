@@ -6,11 +6,7 @@
 # Das Build-Repo FerrumBuild liegt neben dieser Anwendung; nur in den Workflows wird es hierhin
 # ausgecheckt (Pfad FerrumBuild) und gehoert dann nicht zum Arbeitsstand.
 /FerrumBuild/
-/Homepage/
-/Diagnostics/
 /publish/
-/Audits/
-/Media/
 
 *.DotSettings.user
 AGENTS.md
