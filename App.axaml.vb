@@ -388,6 +388,9 @@ Public Class App
         LocalizeLateContent()
         KeepPenDragsOnTheirControl()
         DropImplausibleWheelEvents()
+        ' Ein Radschritt, der eine Leiste rollt, verstellt keinen Regler, der dabei unter den
+        ' Zeiger rutscht (siehe Controls.WheelScrollLatch).
+        Controls.WheelScrollLatch.Install()
         ShowMenuScrollArrowsOnlyOnOverflow()
         ResizeContextMenusToTheirContent()
         RearrangePopupsOnResize()

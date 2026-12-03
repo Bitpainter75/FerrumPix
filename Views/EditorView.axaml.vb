@@ -1620,6 +1620,9 @@ Namespace Views
 
         ''' <summary>Ein Radschritt ueber einem Korrekturregler oder seinem Zahlenfeld.</summary>
         Private Sub OnSliderStepWheel(sender As Object, e As PointerWheelEventArgs)
+            ' Rollt gerade das Panel, nimmt der Regler den Schritt nicht (WheelScrollLatch), und
+            ' eine verkleinerte Vorschau samt vollem Neuaufbau danach waere vergeblich.
+            If WheelScrollLatch.PassesThrough(TryCast(e.Source, Visual), e) Then Return
             NoteSliderStep(e.Source)
         End Sub
 

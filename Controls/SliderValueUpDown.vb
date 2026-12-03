@@ -156,6 +156,8 @@ Namespace Controls
         ''' <summary>Ein Radschritt wirkt sofort. Sehr dicht eintreffende Impulse werden verworfen
         ''' statt gepuffert, damit ein schnell laufendes Mausrad keinen langen Nachlauf aufbaut.</summary>
         Protected Overrides Sub OnPointerWheelChanged(e As PointerWheelEventArgs)
+            ' Rollt gerade die Leiste um das Feld, kommt der Schritt weder hier noch beim Drehknopf
+            ' der Vorlage an: siehe WheelScrollLatch.
             If e.Delta.Y <> 0 Then
                 Dim now = DateTime.UtcNow
                 If (now - _lastWheelStepAt).TotalMilliseconds >= WheelStepIntervalMs Then

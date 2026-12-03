@@ -60,3 +60,8 @@
   other. Now photo.xmp belongs to the raw file and the DNG uses photo.dng.xmp, and two pictures of
   the same name each keep their own file, such as photo.jpg.xmp. A single picture without a
   namesake works as before.
+
+- **Scrolling a panel no longer changes the sliders that pass under the pointer.** Once the mouse
+  wheel scrolls a panel, such as the adjustments in the editor or the settings, it keeps
+  scrolling it until the wheel rests for a moment, even over a slider, a number field or a list.
+  Turning the wheel over a slider without scrolling first changes its value as before.

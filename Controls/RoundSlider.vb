@@ -429,6 +429,8 @@ Namespace Controls
         End Sub
 
         Protected Overrides Sub OnPointerWheelChanged(e As PointerWheelEventArgs)
+            ' Rollt gerade die Leiste um den Regler, kommt der Schritt hier nicht an: siehe
+            ' WheelScrollLatch.
             MyBase.OnPointerWheelChanged(e)
             Dim increment = If(WheelIncrement > 0, WheelIncrement, 1.0)
             Value = ClampValue(Value + e.Delta.Y * increment)
