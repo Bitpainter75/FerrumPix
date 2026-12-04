@@ -4986,6 +4986,8 @@ Namespace Services
                                 Dim lo = Math.Min(pr, Math.Min(pg, pb))
                                 Dim th = ToneAt(tonF, beyond, hi)
                                 Dim tl = ToneAt(tonF, beyond, lo)
+                                Dim tlOwn = tl
+                                If ShoulderChromaPercent <> 0 Then tl = SharedShoulderLow(beyond, hi, lo, tl)
                                 Dim qr As Single, qg As Single, qb As Single
                                 If hi - lo < 0.0000001F Then
                                     qr = th : qg = th : qb = th
@@ -4994,6 +4996,9 @@ Namespace Services
                                     qr = tl + (pr - lo) * k
                                     qg = tl + (pg - lo) * k
                                     qb = tl + (pb - lo) * k
+                                    If ShoulderChromaKeepLuminance <> 0 AndAlso tl <> tlOwn Then
+                                        KeepShoulderLuminance(qr, qg, qb, pr, pg, pb, hi, lo, th, tlOwn)
+                                    End If
                                 End If
                                 ' Erst jetzt nach sRGB, und erst hier wird begrenzt.
                                 ' CInt rundet selbst; ein Zuschlag von 0,5 hobe die 1 auf 65536.
