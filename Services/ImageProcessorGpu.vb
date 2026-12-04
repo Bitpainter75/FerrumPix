@@ -333,7 +333,10 @@ Namespace Services
         Private Const RowMelissaMaster As Integer = 24
         ' Der oertliche Hub der Lichter allein (chain.LocalHighlightShift), nur mit useLocalHighlight.
         Private Const RowLocalHighlight As Integer = 25
-        Private Const ShaderTableRows As Integer = 26
+        ' Gehobene Tiefen als Verstaerkung (chain.LocalShadowGain und LocalShadowGainWeight), nur mit useShadowGain.
+        Private Const RowShadowGain As Integer = 26
+        Private Const RowShadowGainWeight As Integer = 27
+        Private Const ShaderTableRows As Integer = 28
 
         Private Shared _pointOpEffect As SKRuntimeEffect
         Private Shared ReadOnly _pointOpEffectLock As New Object()
@@ -1104,6 +1107,10 @@ half4 main(float2 p) {
             u("useLocalDetail") = If(chain.LocalDetailGain IsNot Nothing, 1.0F, 0.0F)
             u("useLocalColor") = If(chain.LocalColorGain IsNot Nothing, 1.0F, 0.0F)
             u("useLocalHighlight") = If(localBase IsNot Nothing AndAlso chain.LocalHighlightShift IsNot Nothing, 1.0F, 0.0F)
+            u("useShadowGain") = If(localBase IsNot Nothing AndAlso chain.LocalShadowGain IsNot Nothing, 1.0F, 0.0F)
+            u("shadowGainDetail") = CSng(ShadowsLiftGainDetail)
+            u("shadowGainChroma") = CSng(ShadowsLiftGainChroma)
+            u("shadowGainFine") = CSng(ShadowsLiftGainFine)
             u("baseSize") = If(localBase IsNot Nothing, New Single() {localBase.Width, localBase.Height}, New Single() {1, 1})
             u("baseOrigin") = If(localBase IsNot Nothing, New Single() {localBase.OriginX, localBase.OriginY}, New Single() {0, 0})
             u("baseStep") = If(localBase IsNot Nothing, CSng(localBase.StepSize), 1.0F)
@@ -1344,6 +1351,8 @@ half4 main(float2 p) {
             put(RowWbRampOut, chain.WhiteBalanceRampOut)
             put(RowMelissaMaster, chain.MelissaMaster)
             put(RowLocalHighlight, chain.LocalHighlightShift)
+            put(RowShadowGain, chain.LocalShadowGain)
+            put(RowShadowGainWeight, chain.LocalShadowGainWeight)
             If chain.RawStageShadowSaturation IsNot Nothing Then
                 ' Ueber die lineare Helligkeit wie im Prozessor (ScaleShadowSaturation).
                 Dim shadow = chain.RawStageShadowSaturation
@@ -1420,6 +1429,7 @@ uniform shader guide;
 uniform float useGuide;
 uniform float premulIn;
 uniform float useLocal; uniform float useLocalDetail; uniform float useLocalColor; uniform float useLocalHighlight;
+uniform float useShadowGain; uniform float shadowGainDetail; uniform float shadowGainChroma; uniform float shadowGainFine;
 uniform float2 baseSize; uniform float2 baseOrigin; uniform float baseStep;
 uniform float useRawStage; uniform float useRawShadow; uniform float rawPro;
 uniform float useNeg; uniform float negMono;
@@ -1475,6 +1485,13 @@ float hlChromaExcess(float gray, float shift, float detailShift) {
     float w = clamp((l - 50.0) / 20.0, 0.0, 1.0);
     w = w * w * (3.0 - 2.0 * w);
     return dark + (bright - dark) * w - 1.0;
+}
+// GainZoneValue: ein Kanal unter der Verstaerkung der gehobenen Tiefen (Fassung 1). Die Tabellen
+// ueber Zwischenwerte, nie als Argument eines zweiten Aufrufs (siehe FALLE oben).
+float gainZone(float v, float gain) {
+    float pixel = clamp(tab(9.0, v), 0.0, 1.0);
+    float lin = tab(0.0, pixel) * gain;
+    return lin >= 1.0 ? 1.0 : tab(1.0, lin);
 }
 float hueTab(float row, float h) {
     half4 t = tables.eval(float2(h / 360.0 * 4096.0 + 0.5, row + 0.5));
@@ -1999,9 +2016,27 @@ float4 preMixer(float3 c, float2 p) {
             float lMax = max(rr, max(gg, bb));
             float lMin = min(rr, min(gg, bb));
             float nMax = clamp(tab(9.0, lMax) + shift + colorExcess * (lMax - gray), 0.0, 1.0);
+            float nMin = lMax - lMin < 0.000001 ? nMax : clamp(tab(9.0, lMin) + shift + colorExcess * (lMin - gray), 0.0, 1.0);
+            // BlendShadowsGain: gehobene Tiefen als Verstaerkung (Fassung 1).
+            float gainW = useShadowGain > 0.5 ? tab(27.0, at) : 0.0;
+            if (gainW > 0.0) {
+                float gain = tab(26.0, at);
+                float gd = shadowGainDetail * detailShift;
+                if (shadowGainFine < 1.0) {
+                    float fineExcess = gainZone(gray, gain) - gainZone(clamp(smoothValue, 0.0, 1.0), gain) - (gray - smoothValue);
+                    gd -= (1.0 - shadowGainFine) * fineExcess;
+                }
+                float gMax = gainZone(lMax, gain) + gd;
+                float gMin = (lMax - lMin < 0.000001 ? gMax - gd : gainZone(lMin, gain)) + gd;
+                float gMid = (gMax + gMin) * 0.5;
+                float spread = shadowGainChroma * (gMax - gMin) + (1.0 - shadowGainChroma) * (nMax - nMin);
+                gMax = clamp(gMid + spread * 0.5, 0.0, 1.0);
+                gMin = clamp(gMid - spread * 0.5, 0.0, 1.0);
+                nMax += gainW * (gMax - nMax);
+                nMin += gainW * (gMin - nMin);
+            }
             if (lMax - lMin < 0.000001) { rr = nMax; gg = nMax; bb = nMax; }
             else {
-                float nMin = clamp(tab(9.0, lMin) + shift + colorExcess * (lMin - gray), 0.0, 1.0);
                 if (nMax < nMin) { float mid = (nMax + nMin) * 0.5; rr = mid; gg = mid; bb = mid; }
                 else {
                     float sc = (nMax - nMin) / (lMax - lMin);

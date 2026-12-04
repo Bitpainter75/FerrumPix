@@ -102,6 +102,12 @@ Namespace Services
             ''' entscheidet seine eigene Helligkeit, nicht die der Umgebung. Nothing ohne.</summary>
             Public LocalHighlightShift As Single()
 
+            ''' <summary>Gehobene Tiefen als Verstaerkung im Linearlicht (ImageAdjustments.
+            ''' ShadowsGainVersion 1): je Basiswert der Faktor und sein Gewicht gegen die
+            ''' Verschiebung (BuildShadowsGainTables). Nothing in der Fassung 0 und ohne Hub.</summary>
+            Public LocalShadowGain As Single()
+            Public LocalShadowGainWeight As Single()
+
             ''' <summary>Weissabgleich als chromatische Adaption, 3x3 zeilenweise, ODER Nothing.
             ''' Nothing ist der Normalfall: Modell 1 rechnet den Weissabgleich weiter in der
             ''' Farbmatrix, und auch unter Modell 2 steht der Regler meist auf dem Anker.
@@ -530,6 +536,7 @@ Namespace Services
                             chain.LocalDetailGain = BuildLocalDetailTable(adj, True)
                             chain.LocalColorGain = AddLiftChroma(BuildLocalDetailTable(adj, False), adj, reference)
                             chain.LocalHighlightShift = BuildLocalHighlightShift(adj, reference)
+                            BuildShadowsGainTables(adj, chain)
                             ' Die Tabelle am Bildpunkt ist die gemeinsame monotone Tabelle aller fuenf
                             ' Regler MINUS dem oertlichen Hub. Wo Basis und Bildpunkt gleich sind (glatte
                             ' Flaeche, Verlauf), kommt so genau die gemeinsame Tabelle heraus, samt
@@ -2701,24 +2708,28 @@ Namespace Services
         ''' blasser (L 70 bis 85 0,77 gegen 1,07), Tiefen +100 die Tiefen (0,84 gegen 1,09).</summary>
         Private Shared Sub ApplyLocalToneZones(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
                                                pixelZones As Single(), localZones As Single(), baseValue As Single,
-                                               gray As Single, detailShift As Single, colorExcess As Single)
+                                               gray As Single, detailShift As Single, colorExcess As Single,
+                                               smoothValue As Single, shadowGain As Single(), shadowGainWeight As Single())
             Dim at = Clamp(baseValue, 0.0F, 1.0F)
             Dim shift = SampleTable(localZones, at) - at + detailShift
             Dim vMax = Math.Max(rr, Math.Max(gg, bb))
             Dim vMin = Math.Min(rr, Math.Min(gg, bb))
             Dim gain = 0.0F, gainWeight = 0.0F
-            If ShadowsLiftGainWeight > 0.0 Then ShadowsLiftAsGain(at, shift - detailShift, gain, gainWeight)
+            If shadowGain IsNot Nothing Then
+                gainWeight = SampleTable(shadowGainWeight, at)
+                If gainWeight > 0.0F Then gain = SampleTable(shadowGain, at)
+            End If
             Dim newMax = LocalZoneValue(vMax, pixelZones, shift, gray, colorExcess)
             If vMax - vMin < 0.000001F Then
                 If gainWeight > 0.0F Then
                     Dim grayOnly = newMax
-                    BlendShadowsGain(newMax, grayOnly, vMax, vMax, pixelZones, gain, gainWeight, detailShift)
+                    BlendShadowsGain(newMax, grayOnly, vMax, vMax, pixelZones, gain, gainWeight, detailShift, gray, smoothValue)
                 End If
                 rr = newMax : gg = newMax : bb = newMax
                 Return
             End If
             Dim newMin = LocalZoneValue(vMin, pixelZones, shift, gray, colorExcess)
-            If gainWeight > 0.0F Then BlendShadowsGain(newMax, newMin, vMax, vMin, pixelZones, gain, gainWeight, detailShift)
+            If gainWeight > 0.0F Then BlendShadowsGain(newMax, newMin, vMax, vMin, pixelZones, gain, gainWeight, detailShift, gray, smoothValue)
             ' Mit Verschiebung ist die Kennlinie an diesem Bildpunkt nicht mehr zwingend monoton.
             ' Kehrte sich die Reihenfolge von groesstem und kleinstem Kanal um, kippte der Farbton;
             ' dann bleibt ein Grau.
@@ -2740,33 +2751,82 @@ Namespace Services
             Return If(result < 0.0F, 0.0F, If(result > 1.0F, 1.0F, result))
         End Function
 
-        ''' <summary>MESSSCHALTER, nur fuer die Messprogramme (per Reflexion), ab Werk 0 und damit ohne
-        ''' Wirkung: der Hub der Tiefen in tiefen Basen als VERSTAERKUNG im Linearlicht statt als
-        ''' Verschiebung im Gammawert. Die Verschiebung gibt jedem Kanal eines Bildpunkts denselben
-        ''' Betrag; Abstand der Kanaele und Zeichnung bleiben dabei so klein wie im Nullbild, und eine
-        ''' fast schwarze Flaeche wird beim Heben hell, aber grau und flach (Issue 173, die Zypressen:
-        ''' L 0,8 auf 7,8, Buntheit nur mal 2,7, oertlicher Kontrast mal 2,6). Als Verstaerkung
-        ''' gilt das Verhaeltnis, das die Kennlinie der Basis vorgibt, fuer jeden Kanal; Verhaeltnis
-        ''' der Kanaele und Zeichnung wachsen mit der Helligkeit. Gewicht 1 bis L* der Basis
+        ''' <summary>Gehobene Tiefen in grossen dunklen Flaechen, Fassung 1
+        ''' (ImageAdjustments.ShadowsGainVersion): der Hub der Tiefen in tiefen Basen als VERSTAERKUNG
+        ''' im Linearlicht statt als Verschiebung im Gammawert. Die Verschiebung gibt jedem Kanal eines
+        ''' Bildpunkts denselben Betrag; Abstand der Kanaele und Zeichnung bleiben dabei so klein wie
+        ''' im Nullbild, und eine fast schwarze Flaeche wird beim Heben hell, aber grau und flach
+        ''' (Issue 173, die Zypressen: L 0,8 auf 7,8, Buntheit nur mal 2,7, Zeichnung mal 3,0, die
+        ''' Referenz mal 8,7 und 9,5). Als Verstaerkung gilt das Verhaeltnis, das die Kennlinie der
+        ''' Basis vorgibt, fuer jeden Kanal. Gewicht 1 bis L* der Basis
         ''' <see cref="ShadowsLiftGainFullL"/>, weich auf 0 bei <see cref="ShadowsLiftGainEndL"/>;
-        ''' die Verstaerkung hoechstens <see cref="ShadowsLiftGainMaxStops"/> Blenden. Dazu der Anteil
-        ''' des Strukturglieds, der unter der Verstaerkung bleibt (<see cref="ShadowsLiftGainDetail"/>),
-        ''' und wie weit der Abstand der Kanaele der Verstaerkung folgt statt der Verschiebung
-        ''' (<see cref="ShadowsLiftGainChroma"/>, 1 ganz). Nur auf dem Prozessor, nicht im Shader.</summary>
+        ''' hoechstens <see cref="ShadowsLiftGainMaxStops"/> Blenden.
+        '''
+        ''' Geeicht an 86 Bildern gegen die Referenz (Wirkung gegen das eigene Nullbild, Punkte in
+        ''' grossen dunklen Flaechen, Tiefen +100, je Bild wir durch Referenz): Buntheit 0,99,
+        ''' Zeichnung 0,76, oertlicher Kontrast 0,87 statt 0,90 / 0,54 / 0,63 in der Fassung 0; am
+        ''' Rand solcher Flaechen 0,97 / 0,86 / 0,91, Hub dort 0,1 L ueber der Referenz. Ab L 30
+        ''' unveraendert. Die Werte unten sind die Fassung 1; die Messprogramme setzen sie per
+        ''' Reflexion, und <see cref="ShadowsLiftGainWeight"/> ueber 0 erzwingt die Rechnung fuer
+        ''' jedes Rezept mit gehobenen Tiefen (MESSSCHALTER, ab Werk 0).</summary>
         Friend Shared ShadowsLiftGainWeight As Double = 0.0
         Friend Shared ShadowsLiftGainFullL As Double = 3.0
         Friend Shared ShadowsLiftGainEndL As Double = 12.0
         Friend Shared ShadowsLiftGainMaxStops As Double = 4.0
-        Friend Shared ShadowsLiftGainDetail As Double = 0.0
-        Friend Shared ShadowsLiftGainChroma As Double = 1.0
+        ''' Anteil des Strukturglieds, der unter der Verstaerkung bleibt.
+        Friend Shared ShadowsLiftGainDetail As Double = 1.0
+        ''' Wie weit der Abstand der Kanaele der Verstaerkung folgt statt der Verschiebung (1 ganz).
+        ''' Ganz gefolgt war die Buntheit grosser dunkler Flaechen 1,28 mal die der Referenz, mit der
+        ''' Haelfte 1,11, mit einem Viertel 0,99 (und weniger Farbkorn).
+        Friend Shared ShadowsLiftGainChroma As Double = 0.25
+        ''' Die Verstaerkung in Blenden mal (1 + diesem Wert): ein Faktor hebt Punkte unter ihrer Basis
+        ''' weniger als die Verschiebung, im Mittel einer gegliederten Flaeche fehlte dadurch
+        ''' Helligkeit (am Rand grosser dunkler Flaechen 1,9 L unter der Referenz, mit 0,15 0,2 L ueber).
+        Friend Shared ShadowsLiftGainBoost As Double = 0.15
+        ''' Welcher Anteil der Mehrverstaerkung das feine Band erreicht (Grauwert minus geglaettetem
+        ''' Grauwert, die Breite des Strukturglieds): 1 voll wie die Flaeche, darunter waechst Korn
+        ''' und feinste Zeichnung weniger als die Helligkeit. Voll lag die Zeichnung der Zypressen
+        ''' ueber der Referenz (mal 13,0 gegen 9,5) und das Korn in voller Groesse auch (je L 0,49 gegen
+        ''' 0,43); mit 0,6 mal 9,3 und 0,34.
+        Friend Shared ShadowsLiftGainFine As Double = 0.6
+
+        ''' <summary>Die Tabellen der Fassung 1 je Basiswert (PointOpChain.LocalShadowGain und
+        ''' LocalShadowGainWeight), aus dem oertlichen Hub der Kennlinie; Prozessor und Shader lesen
+        ''' dieselben. Nichts in der Fassung 0, ohne gehobene Tiefen und ohne Hub.</summary>
+        Private Shared Sub BuildShadowsGainTables(adj As ImageAdjustments, chain As PointOpChain)
+            chain.LocalShadowGain = Nothing
+            chain.LocalShadowGainWeight = Nothing
+            If chain.LocalToneZones Is Nothing OrElse Not adj.ShadowsGainMatters() Then Return
+            Dim strength = If(ShadowsLiftGainWeight > 0.0, ShadowsLiftGainWeight, If(adj.ShadowsGainVersion >= 1, 1.0, 0.0))
+            If strength <= 0.0 Then Return
+            Dim gains = New Single(PointOpTableSize - 1) {}
+            Dim weights = New Single(PointOpTableSize - 1) {}
+            Dim any = False
+            For i = 0 To PointOpTableSize - 1
+                Dim at = i / CSng(PointOpTableSize - 1)
+                ShadowsLiftAsGain(at, chain.LocalToneZones(i) - at, strength, gains(i), weights(i))
+                If weights(i) > 0.0F Then any = True
+            Next
+            If Not any Then Return
+            chain.LocalShadowGain = gains
+            chain.LocalShadowGainWeight = weights
+        End Sub
 
         ''' <summary>Mischt groessten und kleinsten Kanal (<paramref name="newMax"/>,
         ''' <paramref name="newMin"/>, aus der Verschiebung) mit <paramref name="weight"/> zur
-        ''' Verstaerkung des Messschalters hin: Helligkeit aus der Verstaerkung, der Abstand der
-        ''' Kanaele zwischen beiden nach <see cref="ShadowsLiftGainChroma"/>.</summary>
+        ''' Verstaerkung der Fassung 1 hin: Helligkeit aus der Verstaerkung, der Abstand der
+        ''' Kanaele zwischen beiden nach <see cref="ShadowsLiftGainChroma"/>, das feine Band nach
+        ''' <see cref="ShadowsLiftGainFine"/>.</summary>
         Private Shared Sub BlendShadowsGain(ByRef newMax As Single, ByRef newMin As Single, vMax As Single, vMin As Single,
-                                            pixelZones As Single(), gain As Single, weight As Single, detailShift As Single)
+                                            pixelZones As Single(), gain As Single, weight As Single, detailShift As Single,
+                                            gray As Single, smoothValue As Single)
             Dim detail = CSng(ShadowsLiftGainDetail) * detailShift
+            If ShadowsLiftGainFine < 1.0 Then
+                ' Was die Verstaerkung am feinen Band mehr gibt als eine Verschiebung, anteilig zurueck.
+                Dim fineExcess = GainZoneValue(gray, pixelZones, gain) - GainZoneValue(Clamp(smoothValue, 0.0F, 1.0F), pixelZones, gain) -
+                                 (gray - smoothValue)
+                detail -= CSng(1.0 - ShadowsLiftGainFine) * fineExcess
+            End If
             Dim gMax = GainZoneValue(vMax, pixelZones, gain) + detail
             Dim gMin = GainZoneValue(vMin, pixelZones, gain) + detail
             Dim c = CSng(ShadowsLiftGainChroma)
@@ -2778,26 +2838,29 @@ Namespace Services
             newMin += weight * (gMin - newMin)
         End Sub
 
-        ''' <summary>Verstaerkung und Gewicht des Messschalters <see cref="ShadowsLiftGainWeight"/> an
-        ''' der Basis <paramref name="at"/> mit dem oertlichen Hub <paramref name="lift"/> (ohne
-        ''' Strukturglied). Gewicht 0, wo nicht gehoben wird.</summary>
-        Private Shared Sub ShadowsLiftAsGain(at As Single, lift As Single, ByRef gain As Single, ByRef weight As Single)
+        ''' <summary>Verstaerkung und Gewicht der Fassung 1 an der Basis <paramref name="at"/> mit dem
+        ''' oertlichen Hub <paramref name="lift"/> (ohne Strukturglied). Gewicht 0, wo nicht gehoben
+        ''' wird.</summary>
+        Private Shared Sub ShadowsLiftAsGain(at As Single, lift As Single, strength As Double, ByRef gain As Single, ByRef weight As Single)
             weight = 0.0F
+            gain = 1.0F
             If lift <= 0.0F Then Return
             EnsureGammaTables()
             Dim l As Double = SampleTable(_grayToLightnessTable, at)
             Dim w = If(l <= ShadowsLiftGainFullL, 1.0,
                        If(l >= ShadowsLiftGainEndL, 0.0, 1.0 - (l - ShadowsLiftGainFullL) / (ShadowsLiftGainEndL - ShadowsLiftGainFullL)))
-            w = w * w * (3.0 - 2.0 * w) * ShadowsLiftGainWeight
+            w = w * w * (3.0 - 2.0 * w) * strength
             If w <= 0.0 Then Return
             Dim linBase As Double = SampleTable(_srgbToLinearTable, at)
             Dim linLifted As Double = SampleTable(_srgbToLinearTable, Clamp(at + lift, 0.0F, 1.0F))
             Dim maxGain = Math.Pow(2.0, ShadowsLiftGainMaxStops)
-            gain = CSng(If(linBase * maxGain <= linLifted, maxGain, linLifted / linBase))
+            Dim ratio = If(linBase * maxGain <= linLifted, maxGain, linLifted / linBase)
+            If ShadowsLiftGainBoost <> 0.0 Then ratio = Math.Min(maxGain, Math.Pow(ratio, 1.0 + ShadowsLiftGainBoost))
+            gain = CSng(ratio)
             weight = CSng(Math.Min(1.0, w))
         End Sub
 
-        ''' <summary>Ein Kanal unter der Verstaerkung des Messschalters: erst die gemeinsame Tabelle am
+        ''' <summary>Ein Kanal unter der Verstaerkung der Fassung 1: erst die gemeinsame Tabelle am
         ''' Kanalwert wie in <see cref="LocalZoneValue"/>, dann mal <paramref name="gain"/> im
         ''' Linearlicht, ohne Strukturglied und ohne Buntheitsfaktor.</summary>
         Private Shared Function GainZoneValue(v As Single, pixelZones As Single(), gain As Single) As Single
@@ -4183,7 +4246,7 @@ Namespace Services
         Private NotInheritable Class PreMixerStages
             Private ReadOnly m, wbm, toLinear, toGamma, sr, sg, sb, toneBefore, toneZones, rawStageTone,
                              negR, negG, negB, localZones, localDetail, localColor, rawShadow, toneChroma,
-                             wbRampIn, wbRampOut, master, localHighlight As Single()
+                             wbRampIn, wbRampOut, master, localHighlight, shadowGain, shadowGainWeight As Single()
             Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto As Boolean
             Private ReadOnly localBase As LocalToneBase
 
@@ -4218,6 +4281,8 @@ Namespace Services
                 localDetail = chain.LocalDetailGain
                 localColor = chain.LocalColorGain
                 localHighlight = chain.LocalHighlightShift
+                shadowGain = chain.LocalShadowGain
+                shadowGainWeight = chain.LocalShadowGainWeight
                 localBase = base
                 DefersCurves = CurvesAfterMixer(chain)
             End Sub
@@ -4328,7 +4393,8 @@ Namespace Services
                             If localHighlight IsNot Nothing Then
                                 colorExcess += HighlightLiftChromaExcess(gray, SampleTable(localHighlight, Clamp(baseValue, 0.0F, 1.0F)), detailShift)
                             End If
-                            ApplyLocalToneZones(rr, gg, bb, toneZones, localZones, baseValue, gray, detailShift, colorExcess)
+                            ApplyLocalToneZones(rr, gg, bb, toneZones, localZones, baseValue, gray, detailShift, colorExcess, smoothValue,
+                                                shadowGain, shadowGainWeight)
                         ElseIf toneZones IsNot Nothing Then
                             ApplyToneZones(rr, gg, bb, toneZones)
                         End If

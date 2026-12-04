@@ -710,6 +710,11 @@ Namespace Services
             If TryGetXmpDouble(values, "Highlights2012", highlightsValue) OrElse Not adj.HighlightsShapeMatters() Then
                 adj.HighlightsShapeVersion = If(adj.HighlightsShapeMatters(), ImageAdjustments.CurrentHighlightsShapeVersion, 0)
             End If
+            ' Ebenso die Fassung der gehobenen Tiefen (ImageAdjustments.ShadowsGainVersion).
+            Dim shadowsValue As Double
+            If TryGetXmpDouble(values, "Shadows2012", shadowsValue) OrElse Not adj.ShadowsGainMatters() Then
+                adj.ShadowsGainVersion = If(adj.ShadowsGainMatters(), ImageAdjustments.CurrentShadowsGainVersion, 0)
+            End If
 
             Return adj
         End Function

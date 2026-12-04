@@ -68,7 +68,7 @@ Namespace Services
             list.Add(E("brightness", "light", "Helligkeit", "Brightness"))
             list.Add(E("contrast", "light", "Kontrast", "Contrast", "ContrastPivotVersion"))
             list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion"))
-            list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel"))
+            list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel", "ShadowsGainVersion"))
             list.Add(E("whites", "light", "Weiß", "Whites"))
             list.Add(E("blacks", "light", "Schwarz", "Blacks"))
 
@@ -306,6 +306,9 @@ Namespace Services
             Dim contrastChosen = False
             Dim shapeMatteredBefore = target.HighlightsShapeMatters()
             Dim shapeVersionBefore = target.HighlightsShapeVersion
+            Dim shadowsChosen = False
+            Dim gainMatteredBefore = target.ShadowsGainMatters()
+            Dim gainVersionBefore = target.ShadowsGainVersion
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
                 If entry.IsFrame Then
@@ -317,6 +320,7 @@ Namespace Services
                     If p IsNot Nothing Then p.SetValue(target, p.GetValue(source))
                     If field = NameOf(ImageAdjustments.Highlights) Then highlightsChosen = True
                     If field = NameOf(ImageAdjustments.Contrast) Then contrastChosen = True
+                    If field = NameOf(ImageAdjustments.ShadowsLevel) Then shadowsChosen = True
                 Next
             Next
             ' Die Tonfassung (ImageAdjustments.ToneRuleVersion) steht nur dort, wo sie wirkt. Wirkt sie
@@ -355,6 +359,17 @@ Namespace Services
             Else
                 target.HighlightsShapeVersion = shapeVersionBefore
             End If
+            ' Die Fassung der gehobenen Tiefen (ImageAdjustments.ShadowsGainVersion) ebenso, mit den
+            ' Tiefen der Quelle.
+            If Not target.ShadowsGainMatters() Then
+                target.ShadowsGainVersion = 0
+            ElseIf shadowsChosen AndAlso source.ShadowsGainMatters() Then
+                target.ShadowsGainVersion = source.ShadowsGainVersion
+            ElseIf Not gainMatteredBefore Then
+                target.ShadowsGainVersion = ImageAdjustments.CurrentShadowsGainVersion
+            Else
+                target.ShadowsGainVersion = gainVersionBefore
+            End If
         End Sub
 
         ''' <summary>Welche Eintraege in <paramref name="recipe"/> vom Neutralwert abweichen: die
@@ -384,6 +399,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ContrastPivotVersion) Then Continue For
                     ' Und die Fassung der Lichter nach den Nachbarn beim Eintrag Lichter.
                     If field = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
+                    ' Und die Fassung der gehobenen Tiefen beim Eintrag Tiefen.
+                    If field = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     ' Und die Fassung des Zurueckrechnens beim Eintrag Methode der Schaerfe.
