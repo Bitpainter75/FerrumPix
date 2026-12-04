@@ -3767,14 +3767,66 @@ Namespace Services
                 ' Ab Fassung 1 bekommt jeder Bildpunkt die Leuchtdichte seines Eingangs zurueck
                 ' (ImageAdjustments.ColorNoiseModel, ChromaKeepLuminance); Fassung 0 rechnet wie zuvor.
                 Dim keepLuminance = adj.ColorNoiseModel >= 1
-                ' Mit tiefem Bild (Ausgabe in 16 Bit) die tiefe Fassung, das 8-Bit-Bild folgt ihr.
-                Dim fromDeep = RunDeepStage(input, "Pixel: Farbrauschen", Function(d) ApplyColorNoiseReductionDeep(d, amount, keepLuminance))
-                If fromDeep IsNot Nothing Then Return ReplaceBitmapOwned(processed, fromDeep, owned)
-                Dim onGpu = TryColorNoiseReductionOnGpu(input, amount, keepLuminance)
-                processed = ReplaceBitmapOwned(processed, If(onGpu, PerformanceTraceService.Measure(
-                    "Pixel: Farbrauschen", Function() ApplyColorNoiseReduction(input, amount, keepLuminance))), owned)
+                ' MESSSCHALTER ColorNoiseShadowLiftExponent, ab Werk aus: dann gibt es keinen Hub und
+                ' alles rechnet wie ohne ihn. Mit Hub nur auf dem Prozessor (der Shader kennt ihn
+                ' nicht), und der Zwischenspeicher nach dem Farbrauschen kennt ihn auch nicht: nur fuer
+                ' den Export und die Messung, nicht fuer die Vorschau des Editors.
+                Dim lift As ShadowLiftMap = Nothing
+                If ColorNoiseShadowLiftExponent > 0 AndAlso adj.ShadowsLevel > 0 Then lift = BuildShadowLiftMap(input, adj)
+                _colorNoiseShadowLift = lift
+                Try
+                    ' Mit tiefem Bild (Ausgabe in 16 Bit) die tiefe Fassung, das 8-Bit-Bild folgt ihr.
+                    Dim fromDeep = RunDeepStage(input, "Pixel: Farbrauschen", Function(d) ApplyColorNoiseReductionDeep(d, amount, keepLuminance))
+                    If fromDeep IsNot Nothing Then Return ReplaceBitmapOwned(processed, fromDeep, owned)
+                    Dim onGpu = If(lift Is Nothing, TryColorNoiseReductionOnGpu(input, amount, keepLuminance), Nothing)
+                    processed = ReplaceBitmapOwned(processed, If(onGpu, PerformanceTraceService.Measure(
+                        "Pixel: Farbrauschen", Function() ApplyColorNoiseReduction(input, amount, keepLuminance))), owned)
+                Finally
+                    _colorNoiseShadowLift = Nothing
+                End Try
             End If
             Return processed
+        End Function
+
+        ''' <summary>MESSSCHALTER ColorNoiseShadowLiftExponent: wie stark die Tiefen die Leuchtdichte
+        ''' je Stelle heben, auf einem Achtel der Kantenlaenge. Die Punktkette laeuft auf dem
+        ''' verkleinerten Eingang einmal mit und einmal ohne Tiefen; Hub = Y mit durch Y ohne (nie unter
+        ''' 1), ueber 5 x 5 Rasterpunkte gemittelt.</summary>
+        Private Shared Function BuildShadowLiftMap(input As SKBitmap, adj As ImageAdjustments) As ShadowLiftMap
+            Dim w = Math.Max(1, input.Width \ 8), h = Math.Max(1, input.Height \ 8)
+            Using small = ResizeBitmapHighQuality(input, w, h)
+                Dim ownedLifted = False, ownedFlat = False
+                Dim lifted = ApplyPointChainStageCore(small, adj, ownedLifted)
+                Dim flatAdj = adj.Clone()
+                flatAdj.ShadowsLevel = 0
+                Dim flat = ApplyPointChainStageCore(small, flatAdj, ownedFlat)
+                Dim raw = New Single(w * h - 1) {}
+                For y = 0 To h - 1
+                    For x = 0 To w - 1
+                        Dim a = lifted.GetPixel(x, y), b = flat.GetPixel(x, y)
+                        Dim ya = 0.2126F * SrgbToLinear(a.Red / 255.0F) + 0.7152F * SrgbToLinear(a.Green / 255.0F) + 0.0722F * SrgbToLinear(a.Blue / 255.0F)
+                        Dim yb = 0.2126F * SrgbToLinear(b.Red / 255.0F) + 0.7152F * SrgbToLinear(b.Green / 255.0F) + 0.0722F * SrgbToLinear(b.Blue / 255.0F)
+                        raw(y * w + x) = If(yb > 0.0001F, Math.Max(1.0F, ya / yb), 1.0F)
+                    Next
+                Next
+                If lifted IsNot small Then lifted.Dispose()
+                If flat IsNot small Then flat.Dispose()
+                Dim gain = New Single(w * h - 1) {}
+                For y = 0 To h - 1
+                    For x = 0 To w - 1
+                        Dim sum = 0.0F, count = 0
+                        For dy = -2 To 2
+                            For dx = -2 To 2
+                                Dim yy = y + dy, xx = x + dx
+                                If yy < 0 OrElse yy >= h OrElse xx < 0 OrElse xx >= w Then Continue For
+                                sum += raw(yy * w + xx) : count += 1
+                            Next
+                        Next
+                        gain(y * w + x) = sum / count
+                    Next
+                Next
+                Return New ShadowLiftMap With {.Gain = gain, .Width = w, .Height = h}
+            End Using
         End Function
 
         ''' <summary>Die zweite Haelfte der Tonstufe: die verschmolzene Punktkette.</summary>

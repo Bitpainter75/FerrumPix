@@ -371,7 +371,8 @@ Namespace Services
         ''' Wurzel des Linearlichts sind dort schon Gleitkomma). Anders ist nur der Eingang und der
         ''' Ausgang: die Wurzel kommt aus dem 16-Bit-Wert statt aus dem Byte, und zurueck geht es
         ''' auf 16 Bit statt ueber die Bytetabelle. <paramref name="keepLuminance"/> wie dort
-        ''' (ChromaKeepLuminance, Fassung 1).</summary>
+        ''' (ChromaKeepLuminance, Fassung 1), der Hub der Tiefen ebenso (MESSSCHALTER
+        ''' ColorNoiseShadowLiftExponent, _colorNoiseShadowLift).</summary>
         Private Shared Function ApplyColorNoiseReductionDeep(deep As SKBitmap, amount As Single,
                                                              Optional keepLuminance As Boolean = False) As SKBitmap
             amount = Clamp(amount, 0, 1)
@@ -406,7 +407,7 @@ Namespace Services
                                 mask.Black(i) = If(cr < 0.5F OrElse cg < 0.5F OrElse cb < 0.5F, 1.0F, 0.0F)
                             Next
                         End Sub)
-                    prepared = ChromaPrepareLevel(plane, mask, 0, 0, 0, amount)
+                    prepared = ChromaPrepareLevel(plane, mask, 0, 0, 0, amount, _colorNoiseShadowLift)
                 End Using
 
                 Dim result = NewDeepBitmap(w, h, deep.AlphaType)

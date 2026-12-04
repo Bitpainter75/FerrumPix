@@ -66,6 +66,44 @@ Namespace Services
         Private Const ChromaCoarserNoise As Single = 0.6F
         Private Shared ReadOnly ChromaTaps As Single() = {1.0F / 16, 4.0F / 16, 6.0F / 16, 4.0F / 16, 1.0F / 16}
 
+        ''' <summary>MESSSCHALTER, ab Werk 0 (aus): die Schwelle der beiden feinsten Ebenen waechst
+        ''' dort, wo die Tiefen das Bild heben, mit (Hub hoch diesem Wert). Hub ist die Leuchtdichte
+        ''' der Punktkette mit durch ohne Tiefen an der Stelle (BuildShadowLiftMap), nie unter 1.
+        '''
+        ''' WARUM: die Stufe laeuft vor der Punktkette und misst das Rauschen am ungehobenen Bild.
+        ''' Was sie in den feinsten Ebenen stehen laesst, heben die Tiefen danach mit; an einer
+        ''' Aufnahme mit Tiefen +100 (Laub, Hub 3 bis 4) war das Farbrauschen dort das 1,6-fache eines
+        ''' entrauschten Vergleichsbilds. Mit 0,5 lag es gleichauf, mit 0,33 beim 1,1-fachen. Der Preis:
+        ''' feine Farbe bekannter Staerke in einem kuenstlichen Bild verliert bei Hub 4 mit 0,5 ein
+        ''' Drittel bis zwei Fuenftel ihres Kontrasts, etwa so viel wie das Rauschen. Ungehobene Bilder
+        ''' und Stellen ohne Hub bleiben bitgleich. Messung im Build-Repo (Issue 173, Farbrauschen im
+        ''' Laub, 2026-12-04).</summary>
+        Friend Shared ColorNoiseShadowLiftExponent As Double = 0.0
+        ''' <summary>Nur auf den Ebenen darunter waechst die Schwelle mit dem Hub: das Farbkorn, das
+        ''' im gehobenen Laub stehen bleibt, liegt in den beiden feinsten; die groeberen tragen die
+        ''' echte Farbe der Flaeche.</summary>
+        Private Const ColorNoiseShadowLiftLevels As Integer = 2
+        ''' <summary>Der Hub fuer den laufenden Aufruf der Stufe auf diesem Faden, gesetzt nur von
+        ''' ApplyColorNoiseStageCore und danach wieder Nothing. Kein Parameter der Stufe, weil der
+        ''' Pruefstand sie mit fester Zahl von Argumenten aufruft. Gelesen wird er nur beim Zerlegen
+        ''' (ChromaPrepareLevel, auf dem aufrufenden Faden); die Zeilen danach tragen ihn in
+        ''' ChromaLevel.Lift.</summary>
+        <ThreadStatic> Private Shared _colorNoiseShadowLift As ShadowLiftMap
+
+        ''' <summary>Der Hub der Tiefen je Stelle auf einem verkleinerten Raster (MESSSCHALTER
+        ''' ColorNoiseShadowLiftExponent). <see cref="At"/> liest den naechsten Rasterpunkt fuer einen
+        ''' Bildpunkt einer Ebene beliebiger Groesse.</summary>
+        Friend NotInheritable Class ShadowLiftMap
+            Public Gain As Single()
+            Public Width As Integer
+            Public Height As Integer
+            Public Function At(x As Integer, y As Integer, planeWidth As Integer, planeHeight As Integer) As Single
+                Dim gx = Math.Min(Width - 1, CInt(Math.Floor((x + 0.5) * Width / planeWidth)))
+                Dim gy = Math.Min(Height - 1, CInt(Math.Floor((y + 0.5) * Height / planeHeight)))
+                Return Gain(gy * Width + gx)
+            End Function
+        End Class
+
         ''' <summary>Die beiden Farbanteile einer Pyramidenebene. Die Felder sind aus dem ArrayPool
         ''' gemietet und meist laenger als Width * Height; Dispose gibt sie zurueck. Vorher legte
         ''' jede Ebene neue Felder an, zusammen rund 70 Byte je Bildpunkt und Aufruf, alles im Large
@@ -122,6 +160,9 @@ Namespace Services
             Public UpperWide As ChromaPlane
             Public CoarseUpWide As ChromaPlane
             Public ThresholdPow As Double
+            ''' <summary>Hub der Tiefen je Stelle, wenn die Schwelle dieser Ebene mit ihm waechst
+            ''' (MESSSCHALTER ColorNoiseShadowLiftExponent); sonst Nothing.</summary>
+            Public Lift As ShadowLiftMap
             Public Sub Dispose() Implements IDisposable.Dispose
                 UpperWide?.Dispose()
                 CoarseUpWide?.Dispose()
@@ -484,9 +525,11 @@ Namespace Services
         End Function
 
         ''' <summary>Zerlegt eine Ebene, misst ihr Rauschen und filtert die groeberen rekursiv.
-        ''' Nothing, wenn die Ebene unveraendert bleibt (zu tief oder zu klein).</summary>
+        ''' Nothing, wenn die Ebene unveraendert bleibt (zu tief oder zu klein).
+        ''' <paramref name="lift"/>: Hub der Tiefen (MESSSCHALTER ColorNoiseShadowLiftExponent), ab Werk Nothing.</summary>
         Private Shared Function ChromaPrepareLevel(p As ChromaPlane, mask As ChromaMeasureMask, finerNoise As Double,
-                                                   finestNoise As Double, level As Integer, amount As Single) As ChromaLevel
+                                                   finestNoise As Double, level As Integer, amount As Single,
+                                                   Optional lift As ShadowLiftMap = Nothing) As ChromaLevel
             If level > ChromaLevels OrElse p.Width < 4 OrElse p.Height < 4 Then Return Nothing
             Dim result = New ChromaLevel()
             Try
@@ -499,7 +542,7 @@ Namespace Services
                     Dim filtered = coarse
                     If level + 1 <= ChromaLevels AndAlso coarse.Width >= 4 AndAlso coarse.Height >= 4 Then
                         Using coarseMask = ChromaMaskDown(mask)
-                            filtered = ChromaFilter(coarse, coarseMask, noise, finestNoise, level + 1, amount)
+                            filtered = ChromaFilter(coarse, coarseMask, noise, finestNoise, level + 1, amount, lift)
                         End Using
                     End If
                     Try
@@ -509,6 +552,7 @@ Namespace Services
                     End Try
                 End Using
                 result.ThresholdPow = ChromaThresholdPow(level, amount, noise, finestNoise)
+                If lift IsNot Nothing AndAlso level < ColorNoiseShadowLiftLevels Then result.Lift = lift
                 Return result
             Catch
                 result.Dispose()
@@ -536,8 +580,9 @@ Namespace Services
         ''' <summary>Eine Ebene gefiltert: eine NEUE Ebene, oder <paramref name="p"/> selbst, wenn
         ''' sie unveraendert bleibt.</summary>
         Private Shared Function ChromaFilter(p As ChromaPlane, mask As ChromaMeasureMask, finerNoise As Double,
-                                             finestNoise As Double, level As Integer, amount As Single) As ChromaPlane
-            Using prepared = ChromaPrepareLevel(p, mask, finerNoise, finestNoise, level, amount)
+                                             finestNoise As Double, level As Integer, amount As Single,
+                                             Optional lift As ShadowLiftMap = Nothing) As ChromaPlane
+            Using prepared = ChromaPrepareLevel(p, mask, finerNoise, finestNoise, level, amount, lift)
                 If prepared Is Nothing Then Return p
                 Dim result = New ChromaPlane(p.Width, p.Height)
                 ForEachRow(p.Width, p.Height,
@@ -563,6 +608,12 @@ Namespace Services
                     Dim dr = p.Red(i) - rows(x)
                     Dim db = p.Blue(i) - rows(w + x)
                     Dim sizePow = Math.Pow(Math.Sqrt(dr * dr + db * db), ChromaSteepness)
+                    ' MESSSCHALTER ColorNoiseShadowLiftExponent: die Schwelle waechst mit dem Hub der Tiefen
+                    ' an der Stelle; ab Werk ohne Hub, tPow bleibt die der Ebene.
+                    If prepared.Lift IsNot Nothing Then
+                        tPow = prepared.ThresholdPow *
+                               Math.Pow(prepared.Lift.At(x, y, w, p.Height), ColorNoiseShadowLiftExponent * ChromaSteepness)
+                    End If
                     Dim keep = If(sizePow + tPow > 0, sizePow / (sizePow + tPow), 1.0)
                     red(redOffset + x) = CSng(rows(2 * w + x) + dr * keep)
                     blue(blueOffset + x) = CSng(rows(3 * w + x) + db * keep)
@@ -679,7 +730,7 @@ Namespace Services
                                 mask.Black(i) = If(cr = 0 OrElse cg = 0 OrElse cb = 0, 1.0F, 0.0F)
                             Next
                         End Sub)
-                    prepared = ChromaPrepareLevel(plane, mask, 0, 0, 0, amount)
+                    prepared = ChromaPrepareLevel(plane, mask, 0, 0, 0, amount, _colorNoiseShadowLift)
                 End Using
 
                 dstBuf = PlanePool(Of Byte).Rent(sLen)

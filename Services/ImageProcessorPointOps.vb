@@ -2706,12 +2706,19 @@ Namespace Services
             Dim shift = SampleTable(localZones, at) - at + detailShift
             Dim vMax = Math.Max(rr, Math.Max(gg, bb))
             Dim vMin = Math.Min(rr, Math.Min(gg, bb))
+            Dim gain = 0.0F, gainWeight = 0.0F
+            If ShadowsLiftGainWeight > 0.0 Then ShadowsLiftAsGain(at, shift - detailShift, gain, gainWeight)
             Dim newMax = LocalZoneValue(vMax, pixelZones, shift, gray, colorExcess)
             If vMax - vMin < 0.000001F Then
+                If gainWeight > 0.0F Then
+                    Dim grayOnly = newMax
+                    BlendShadowsGain(newMax, grayOnly, vMax, vMax, pixelZones, gain, gainWeight, detailShift)
+                End If
                 rr = newMax : gg = newMax : bb = newMax
                 Return
             End If
             Dim newMin = LocalZoneValue(vMin, pixelZones, shift, gray, colorExcess)
+            If gainWeight > 0.0F Then BlendShadowsGain(newMax, newMin, vMax, vMin, pixelZones, gain, gainWeight, detailShift)
             ' Mit Verschiebung ist die Kennlinie an diesem Bildpunkt nicht mehr zwingend monoton.
             ' Kehrte sich die Reihenfolge von groesstem und kleinstem Kanal um, kippte der Farbton;
             ' dann bleibt ein Grau.
@@ -2731,6 +2738,72 @@ Namespace Services
             Dim pixel = If(pixelZones IsNot Nothing, SampleTable(pixelZones, v), v)
             Dim result = pixel + shift + colorExcess * (v - gray)
             Return If(result < 0.0F, 0.0F, If(result > 1.0F, 1.0F, result))
+        End Function
+
+        ''' <summary>MESSSCHALTER, nur fuer die Messprogramme (per Reflexion), ab Werk 0 und damit ohne
+        ''' Wirkung: der Hub der Tiefen in tiefen Basen als VERSTAERKUNG im Linearlicht statt als
+        ''' Verschiebung im Gammawert. Die Verschiebung gibt jedem Kanal eines Bildpunkts denselben
+        ''' Betrag; Abstand der Kanaele und Zeichnung bleiben dabei so klein wie im Nullbild, und eine
+        ''' fast schwarze Flaeche wird beim Heben hell, aber grau und flach (Issue 173, die Zypressen:
+        ''' L 0,8 auf 7,8, Buntheit nur mal 2,7, oertlicher Kontrast mal 2,6). Als Verstaerkung
+        ''' gilt das Verhaeltnis, das die Kennlinie der Basis vorgibt, fuer jeden Kanal; Verhaeltnis
+        ''' der Kanaele und Zeichnung wachsen mit der Helligkeit. Gewicht 1 bis L* der Basis
+        ''' <see cref="ShadowsLiftGainFullL"/>, weich auf 0 bei <see cref="ShadowsLiftGainEndL"/>;
+        ''' die Verstaerkung hoechstens <see cref="ShadowsLiftGainMaxStops"/> Blenden. Dazu der Anteil
+        ''' des Strukturglieds, der unter der Verstaerkung bleibt (<see cref="ShadowsLiftGainDetail"/>),
+        ''' und wie weit der Abstand der Kanaele der Verstaerkung folgt statt der Verschiebung
+        ''' (<see cref="ShadowsLiftGainChroma"/>, 1 ganz). Nur auf dem Prozessor, nicht im Shader.</summary>
+        Friend Shared ShadowsLiftGainWeight As Double = 0.0
+        Friend Shared ShadowsLiftGainFullL As Double = 3.0
+        Friend Shared ShadowsLiftGainEndL As Double = 12.0
+        Friend Shared ShadowsLiftGainMaxStops As Double = 4.0
+        Friend Shared ShadowsLiftGainDetail As Double = 0.0
+        Friend Shared ShadowsLiftGainChroma As Double = 1.0
+
+        ''' <summary>Mischt groessten und kleinsten Kanal (<paramref name="newMax"/>,
+        ''' <paramref name="newMin"/>, aus der Verschiebung) mit <paramref name="weight"/> zur
+        ''' Verstaerkung des Messschalters hin: Helligkeit aus der Verstaerkung, der Abstand der
+        ''' Kanaele zwischen beiden nach <see cref="ShadowsLiftGainChroma"/>.</summary>
+        Private Shared Sub BlendShadowsGain(ByRef newMax As Single, ByRef newMin As Single, vMax As Single, vMin As Single,
+                                            pixelZones As Single(), gain As Single, weight As Single, detailShift As Single)
+            Dim detail = CSng(ShadowsLiftGainDetail) * detailShift
+            Dim gMax = GainZoneValue(vMax, pixelZones, gain) + detail
+            Dim gMin = GainZoneValue(vMin, pixelZones, gain) + detail
+            Dim c = CSng(ShadowsLiftGainChroma)
+            Dim mid = (gMax + gMin) * 0.5F
+            Dim spread = c * (gMax - gMin) + (1.0F - c) * (newMax - newMin)
+            gMax = Clamp(mid + spread * 0.5F, 0.0F, 1.0F)
+            gMin = Clamp(mid - spread * 0.5F, 0.0F, 1.0F)
+            newMax += weight * (gMax - newMax)
+            newMin += weight * (gMin - newMin)
+        End Sub
+
+        ''' <summary>Verstaerkung und Gewicht des Messschalters <see cref="ShadowsLiftGainWeight"/> an
+        ''' der Basis <paramref name="at"/> mit dem oertlichen Hub <paramref name="lift"/> (ohne
+        ''' Strukturglied). Gewicht 0, wo nicht gehoben wird.</summary>
+        Private Shared Sub ShadowsLiftAsGain(at As Single, lift As Single, ByRef gain As Single, ByRef weight As Single)
+            weight = 0.0F
+            If lift <= 0.0F Then Return
+            EnsureGammaTables()
+            Dim l As Double = SampleTable(_grayToLightnessTable, at)
+            Dim w = If(l <= ShadowsLiftGainFullL, 1.0,
+                       If(l >= ShadowsLiftGainEndL, 0.0, 1.0 - (l - ShadowsLiftGainFullL) / (ShadowsLiftGainEndL - ShadowsLiftGainFullL)))
+            w = w * w * (3.0 - 2.0 * w) * ShadowsLiftGainWeight
+            If w <= 0.0 Then Return
+            Dim linBase As Double = SampleTable(_srgbToLinearTable, at)
+            Dim linLifted As Double = SampleTable(_srgbToLinearTable, Clamp(at + lift, 0.0F, 1.0F))
+            Dim maxGain = Math.Pow(2.0, ShadowsLiftGainMaxStops)
+            gain = CSng(If(linBase * maxGain <= linLifted, maxGain, linLifted / linBase))
+            weight = CSng(Math.Min(1.0, w))
+        End Sub
+
+        ''' <summary>Ein Kanal unter der Verstaerkung des Messschalters: erst die gemeinsame Tabelle am
+        ''' Kanalwert wie in <see cref="LocalZoneValue"/>, dann mal <paramref name="gain"/> im
+        ''' Linearlicht, ohne Strukturglied und ohne Buntheitsfaktor.</summary>
+        Private Shared Function GainZoneValue(v As Single, pixelZones As Single(), gain As Single) As Single
+            Dim pixel = If(pixelZones IsNot Nothing, SampleTable(pixelZones, v), v)
+            Dim lin = SampleTable(_srgbToLinearTable, Clamp(pixel, 0.0F, 1.0F)) * gain
+            Return If(lin >= 1.0F, 1.0F, SampleTable(_linearToSrgbTable, lin))
         End Function
 
         ''' <summary>Grauwert eines Bildpunkts fuer die Basisschicht: Luminanz im Linearlicht,
