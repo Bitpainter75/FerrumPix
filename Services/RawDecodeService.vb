@@ -4096,6 +4096,8 @@ Namespace Services
                     ' das richtige Bild, und das Umschalten der Lichterrettung braucht sie nicht
                     ' noch einmal.
                     ' Erst die Lichter im Kameraraum, dann die Matrix nach sRGB (siehe oben).
+                    ' Fuer den Messschalter Lichterzug: die Grenzen nach dem Halbieren fuer den Kopfraum.
+                    Dim rebuiltClip As Double() = Nothing
                     If clipLevels IsNot Nothing AndAlso colors = 3 Then
                         Dim measured = MeasureClipLevels(pixels, width, height, clipLevels)
                         ' PLATZ UEBER DER GRENZE: der hellste Kanal klemmt nach dcraws Normierung genau
@@ -4106,6 +4108,7 @@ Namespace Services
                         For c = 0 To 2
                             measured(c) /= ReconstructionHeadroom
                         Next
+                        rebuiltClip = CType(measured.Clone(), Double())
                         normalization *= ReconstructionHeadroom
                         Dim rebuilt = PerformanceTraceService.Measure("RAW: Lichter rekonstruieren",
                             Function() If(HighlightReconstructionMethod = 1,
@@ -4128,6 +4131,19 @@ Namespace Services
                     ' (RawDecodeServiceContrastPivot.vb). Ein neuer LibRaw-Lauf rechnet ihn neu, falls
                     ' die Datei sich geaendert hat.
                     NoteContrastPivot(path, useHalfSize, pixels, width, height, toneMatrix, normalization)
+                    ' Messschalter Lichterzug (RawDecodeServiceHighlightPull.vb), ab Werk aus.
+                    If HighlightPullRule <> 0 AndAlso unclipping AndAlso toneMatrix IsNot Nothing AndAlso
+                       (clipLevels Is Nothing OrElse rebuiltClip IsNot Nothing) AndAlso Not IsLinearLightSource(path) Then
+                        ' Nach der Rekonstruktion die dort gemessenen, halbierten Grenzen.
+                        Dim pullClip = If(rebuiltClip, CameraClipLevels(scaling))
+                        If pullClip IsNot Nothing Then
+                            If HighlightPullRule = 1 AndAlso rebuiltClip Is Nothing Then pullClip = MeasureClipLevels(pixels, width, height, pullClip)
+                            Dim pulled = ApplyHighlightPull(pixels, width, height, pullClip)
+                            DiagnosticLogService.LogAlways("RawDecodeService.HighlightPull",
+                                $"file={IO.Path.GetFileName(path)}; rule={HighlightPullRule}; pulled={pulled}; " &
+                                $"clip={pullClip(0):F0}/{pullClip(1):F0}/{pullClip(2):F0}")
+                        End If
+                    End If
                     ' DIE LINEAREN DATEN ZUERST SICHERN, dann daraus umsetzen. Der Umweg ueber
                     ' den eigenen Puffer kostet eine Kopie (bei 24 Megapixeln rund 145 MB) und
                     ' spart dafuer jeden weiteren LibRaw-Lauf, solange dieselbe Datei offen ist.
@@ -4694,6 +4710,10 @@ Namespace Services
                 tonF = ToneTableFloatFor(exposureEv, blackLevel, knee)
             End If
             Dim beyond = ToneBeyondWhite(exposureEv, blackLevel, knee)
+            ' Messschalter MagentaRecoveryIgnoresHeadroom: die Korrektur rosa Lichter sieht die Werte
+            ' so, als waeren sie nicht fuer den Kopfraum der Rekonstruktion halbiert worden.
+            Dim magentaScale = If(MagentaRecoveryIgnoresHeadroom AndAlso HighlightReconstruction AndAlso HighlightReconstructionRebuild,
+                                  CSng(ReconstructionHeadroom), 1.0F)
             Dim shadowSteps = If(shadowSaturation Is Nothing, 0, shadowSaturation.Length - 1)
             Dim shadowScale = shadowSteps / 65535.0F
             Dim gamma = GammaTable
@@ -4948,7 +4968,15 @@ Namespace Services
                                 Dim sr = If(tcaSrgb, tcaRed * vignetteGain, pm(0) * fr + pm(1) * fg + pm(2) * fb)
                                 Dim sg = pm(3) * fr + pm(4) * fg + pm(5) * fb
                                 Dim sb = If(tcaSrgb, tcaBlue * vignetteGain, pm(6) * fr + pm(7) * fg + pm(8) * fb)
-                                If MagentaHighlightRecovery AndAlso magentaRecovery Then RecoverMagentaHighlightFloat(sr, sg, sb)
+                                If MagentaHighlightRecovery AndAlso magentaRecovery Then
+                                    If magentaScale <> 1.0F Then
+                                        sr *= magentaScale : sg *= magentaScale : sb *= magentaScale
+                                        RecoverMagentaHighlightFloat(sr, sg, sb)
+                                        sr /= magentaScale : sg /= magentaScale : sb /= magentaScale
+                                    Else
+                                        RecoverMagentaHighlightFloat(sr, sg, sb)
+                                    End If
+                                End If
                                 Dim pr = Math.Max(0.0F, tp(0) * sr + tp(1) * sg + tp(2) * sb)
                                 Dim pg = Math.Max(0.0F, tp(3) * sr + tp(4) * sg + tp(5) * sb)
                                 Dim pb = Math.Max(0.0F, tp(6) * sr + tp(7) * sg + tp(8) * sb)
@@ -5024,6 +5052,16 @@ Namespace Services
         ''' gebaut ist. Die Flaechen liegen ueber dem Weisspunkt des Sensors; eine Schwelle erst
         ''' kurz davor aenderte gemessen nichts.</summary>
         Friend Shared MagentaHighlightRecovery As Boolean = True
+
+        ''' <summary>MESSSCHALTER, ab Werk AUS: die Korrektur rosa Lichter unabhaengig vom Kopfraum der
+        ''' Lichterrekonstruktion. Mit eingeschalteter Rekonstruktion halbiert DecodeCore die Daten
+        ''' (<see cref="ReconstructionHeadroom"/>); die Korrektur sieht in der Tonstufe in ProPhoto
+        ''' Werte relativ zu 65535 der gespeicherten Daten und greift dann eine Blende spaeter. Das
+        ''' machte die fleckige Grenze an WID_4447 (Audits/RAW_UND_FARBE.md, „Woher Kante und
+        ''' Schleier kommen"). An hebt der Schalter die Werte fuer die Korrektur um den Kopfraum an,
+        ''' wenn die Rekonstruktion an ist; ohne Rekonstruktion wirkt er nicht. Nur der Weg in ProPhoto
+        ''' (WideToneStage). Gesetzt per Reflexion (Einzelbild, Reglereichung REGLER_SCHALTER).</summary>
+        Friend Shared MagentaRecoveryIgnoresHeadroom As Boolean = False
 
         ''' <summary>MESSSCHALTER der Reglereichung, ab Werk AUS: die Daempfung der Tiefen nach der
         ''' Generation des Kameramodells (<see cref="ShadowSaturationForFile"/>). Die Kennlinie der

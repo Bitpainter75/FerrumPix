@@ -627,6 +627,7 @@ Namespace Services
 
             If blownX.Any(Function(list) list IsNot Nothing) Then
                 OpposedFillBlown(px, width, height, mask, blownX, blownObserved, blownFull, cell)
+                If OpposedKeepBlownAtClip Then OpposedLowerBlown(px, width, height, blownX, blownObserved, blownFull)
             End If
 
             Dim changed = 0
@@ -762,6 +763,39 @@ Namespace Services
                         Next
                         For c = 0 To 2
                             px(i + c) += (scale * tint(c) - px(i + c)) * full
+                        Next
+                    Next
+                End Sub)
+        End Sub
+
+        ''' <summary>MESSSCHALTER, ab Werk AUS: ganz ausgebrannte Punkte (alle drei Kanaele in der
+        ''' Rampe) nicht ueber die Grenze heben. Verfahren 1 hebt sie heute mit der Gegenkanal-Schaetzung
+        ''' und dem Auffuellen aus der Umgebung ueber die Grenze; Lichter -100 holt das als Grau zurueck
+        ''' (Schleier am Himmel der PowerShot S120, Audits/RAW_UND_FARBE.md). An behaelt der Punkt die
+        ''' aufgebaute Farbe, aber auf dem kleinsten Pegel, der keinen Kanal unter seinen beobachteten
+        ''' Wert senkt, weich nach dem Anteil des Vollbeschnitts. Gesetzt per Reflexion.</summary>
+        Friend Shared OpposedKeepBlownAtClip As Boolean = False
+
+        Private Shared Sub OpposedLowerBlown(px As Single(), width As Integer, height As Integer,
+                                            blownX As List(Of Integer)(), blownObserved As List(Of Single)(),
+                                            blownFull As List(Of Single)())
+            Parallel.For(0, height,
+                Sub(y As Integer)
+                    If blownX(y) Is Nothing Then Return
+                    For k = 0 To blownX(y).Count - 1
+                        Dim i = (y * width + blownX(y)(k)) * 3
+                        Dim scale = 0.0F
+                        For c = 0 To 2
+                            If px(i + c) <= 0.0F Then
+                                scale = 1.0F
+                                Exit For
+                            End If
+                            scale = Math.Max(scale, blownObserved(y)(k * 3 + c) / px(i + c))
+                        Next
+                        If scale >= 1.0F Then Continue For
+                        Dim factor = 1.0F + (scale - 1.0F) * blownFull(y)(k)
+                        For c = 0 To 2
+                            px(i + c) *= factor
                         Next
                     Next
                 End Sub)
