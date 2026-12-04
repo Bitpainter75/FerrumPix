@@ -36,8 +36,9 @@ Namespace Services
             ''' Nur gefuellt, wenn beide Werte dastehen - eine halbe Koordinate ist keine.
             Public Property GpsLatitude As Double?
             Public Property GpsLongitude As Double?
-            ''' Markierung beim Aussortieren: aus xmpDM:good (True 1, False -1), sonst -1 aus einer
-            ''' Bewertung von -1 (so schreiben Bridge und darktable "abgelehnt"). Nothing = keine Angabe.
+            ''' Markierung beim Aussortieren: aus xmpDM:good (True 1, False -1), sonst aus xmpDM:pick
+            ''' (1, -1), sonst -1 aus einer Bewertung von -1 (so schreiben Bridge und darktable
+            ''' "abgelehnt"), sonst aus digiKam:PickLabel. Nothing = keine Angabe.
             Public Property PickState As Integer?
 
             Public ReadOnly Property IsEmpty As Boolean
@@ -278,6 +279,7 @@ Namespace Services
             End Try
 
             Dim result As New XmpSidecarData()
+            Dim explicitGood = False
             Try
                 For Each description In doc.Descendants(RdfNs + "Description")
                     ' Beide Schreibweisen abdecken: derselbe Wert steht je nach Erzeuger als ATTRIBUT
@@ -299,8 +301,21 @@ Namespace Services
                     Dim good = ReadValue(description, XmpDmNs + "good")
                     If String.Equals(good, "True", StringComparison.OrdinalIgnoreCase) Then
                         result.PickState = 1
+                        explicitGood = True
                     ElseIf String.Equals(good, "False", StringComparison.OrdinalIgnoreCase) Then
                         result.PickState = -1
+                        explicitGood = True
+                    End If
+
+                    ' xmpDM:pick (1, -1, 0 keine) schreibt das Referenzprogramm mit. Es ist ebenfalls
+                    ' ausdruecklich und geht deshalb vor einer Bewertung -1, aber NACH xmpDM:good:
+                    ' fruehere Fassungen von FerrumPix schrieben nur dieses Feld, ein abweichendes
+                    ' pick daneben ist dann der aeltere Stand.
+                    If Not explicitGood Then
+                        Select Case PickFromXmpDmPick(ReadValue(description, XmpDmNs + "pick"))
+                            Case 1 : result.PickState = 1
+                            Case -1 : result.PickState = -1
+                        End Select
                     End If
 
                     ' Die eigene Markierung des einen Programms (1 verworfen, 2 offen, 3 angenommen),
@@ -360,6 +375,37 @@ Namespace Services
             End Try
 
             Return If(result.IsEmpty, Nothing, result)
+        End Function
+
+        ''' <summary>Der Wert von xmpDM:pick als Markierung: 1 behalten, -1 verworfen, 0 fuer
+        ''' "keine" wie fuer leer oder unlesbar.</summary>
+        Friend Shared Function PickFromXmpDmPick(value As String) As Integer
+            Dim parsed As Integer
+            If Not Integer.TryParse(If(value, "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, parsed) Then Return 0
+            Return Math.Sign(parsed)
+        End Function
+
+        ''' <summary>Ob irgendwo im Dokument eine Bewertung unter 0 steht, als Attribut oder als
+        ''' Element: die Ablehnung, wie andere Programme sie in xmp:Rating ablegen.</summary>
+        Friend Shared Function CarriesRejectRating(doc As XDocument) As Boolean
+            Return doc IsNot Nothing AndAlso CarriesRejectRating(doc.Descendants())
+        End Function
+
+        ''' <summary>Dasselbe fuer eine Menge von Knoten; jeder wird selbst geprueft, nicht seine
+        ''' Kinder.</summary>
+        Friend Shared Function CarriesRejectRating(elements As IEnumerable(Of XElement)) As Boolean
+            For Each element In If(elements, Enumerable.Empty(Of XElement)())
+                If IsRejectRating(element.Attribute(XmpNs + "Rating")?.Value) Then Return True
+                If element.Name = XmpNs + "Rating" AndAlso IsRejectRating(element.Value) Then Return True
+            Next
+            Return False
+        End Function
+
+        Private Shared Function IsRejectRating(value As String) As Boolean
+            Dim parsed As Double
+            Return Not String.IsNullOrWhiteSpace(value) AndAlso
+                   Double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, parsed) AndAlso
+                   Math.Round(parsed) < 0
         End Function
 
         Private Shared Function ReadValue(description As XElement, name As XName) As String

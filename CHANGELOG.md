@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **Keep and reject marks reach more photo programs.** With syncing to the XMP file switched on,
+  the mark is now also written in the form Lightroom reads, and read back from it. A picture that
+  another program rejected in its XMP file stays rejected there when FerrumPix updates labels or
+  keywords, until you give it stars or lift the rejection.
+
 - **The first password in the browser comes from your Compose file.** Whoever reached the page
   first used to choose user name and password. Now the Compose templates carry
   FERRUMPIX_BROWSER_INITIAL_USER and FERRUMPIX_BROWSER_INITIAL_PASSWORD: put your own values

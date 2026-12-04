@@ -175,16 +175,23 @@ Namespace Services
             Dim result As New CatalogValues()
             If data Is Nothing Then Return result
             result.Rating = Math.Max(0, Math.Min(5, If(data.XmpRating, 0)))
+            ' Die Markierung: xmpDM:good geht vor xmpDM:pick, dieselbe Regel wie in der Beistelldatei
+            ' (XmpSidecarService.ReadSidecar).
+            Dim fromGood = 0
+            Dim fromPick = 0
             For Each tag In If(data.XmpTags, New List(Of ExifTag)())
                 If tag Is Nothing OrElse String.IsNullOrWhiteSpace(tag.Name) Then Continue For
                 Select Case tag.Name.Trim().ToLowerInvariant()
                     Case "xmp:label"
                         If result.ColorLabel.Length = 0 Then result.ColorLabel = XmpSidecarService.MapLabel(tag.Value)
                     Case "xmpdm:good"
-                        If String.Equals(If(tag.Value, "").Trim(), "True", StringComparison.OrdinalIgnoreCase) Then result.PickState = 1
-                        If String.Equals(If(tag.Value, "").Trim(), "False", StringComparison.OrdinalIgnoreCase) Then result.PickState = -1
+                        If String.Equals(If(tag.Value, "").Trim(), "True", StringComparison.OrdinalIgnoreCase) Then fromGood = 1
+                        If String.Equals(If(tag.Value, "").Trim(), "False", StringComparison.OrdinalIgnoreCase) Then fromGood = -1
+                    Case "xmpdm:pick"
+                        fromPick = XmpSidecarService.PickFromXmpDmPick(tag.Value)
                 End Select
             Next
+            result.PickState = If(fromGood <> 0, fromGood, fromPick)
             result.Keywords = MergeKeywords(If(data.EmbeddedKeywords, New List(Of String)()))
             Return result
         End Function
@@ -256,7 +263,13 @@ Namespace Services
                                           values As CatalogValues, fields As CatalogField) As Boolean
             Dim all = descriptions.ToList()
             Dim changed = False
-            If (fields And CatalogField.Rating) <> 0 Then
+            ' Eine Bewertung -1 ist die Ablehnung eines anderen Programms. Ohne Sterne bleibt sie
+            ' stehen, solange die Markierung verworfen bleibt oder gar nicht mitgeschrieben wird;
+            ' sonst verloere jenes Programm die Ablehnung, sobald hier etwas anderes geschrieben wird.
+            Dim keepsReject = (fields And CatalogField.Rating) <> 0 AndAlso values.Rating = 0 AndAlso
+                              ((fields And CatalogField.PickState) = 0 OrElse values.PickState < 0) AndAlso
+                              XmpSidecarService.CarriesRejectRating(all.SelectMany(Function(d) d.DescendantsAndSelf()))
+            If (fields And CatalogField.Rating) <> 0 AndAlso Not keepsReject Then
                 changed = RemoveEverywhere(all, XmpNs + "Rating") Or changed
                 ' Die Bildverwaltung von Windows fuehrt die Bewertung zusaetzlich in Prozent. Stand
                 ' das Feld da, zieht es mit; bliebe es stehen, truege die Datei zwei Bewertungen,
@@ -287,9 +300,13 @@ Namespace Services
             End If
             If (fields And CatalogField.PickState) <> 0 Then
                 changed = RemoveEverywhere(all, XmpDmNs + "good") Or changed
+                changed = RemoveEverywhere(all, XmpDmNs + "pick") Or changed
                 If values.PickState <> 0 Then
+                    ' Beide Felder: xmpDM:good und xmpDM:pick (1, -1), das zweite liest und schreibt
+                    ' das Referenzprogramm.
                     EnsurePrefix(target, "xmpDM", XmpDmNs)
                     target.SetAttributeValue(XmpDmNs + "good", If(values.PickState > 0, "True", "False"))
+                    target.SetAttributeValue(XmpDmNs + "pick", If(values.PickState > 0, "1", "-1"))
                     changed = True
                 End If
             End If
@@ -334,7 +351,7 @@ Namespace Services
                 names.Add(MicrosoftPhotoNs + "Rating")
             End If
             If everything OrElse (what And MetadataRemovalFields.ColorLabel) <> 0 Then names.Add(XmpNs + "Label")
-            If everything OrElse (what And MetadataRemovalFields.PickState) <> 0 Then names.Add(XmpDmNs + "good")
+            If everything OrElse (what And MetadataRemovalFields.PickState) <> 0 Then names.AddRange({XmpDmNs + "good", XmpDmNs + "pick"})
             If everything OrElse (what And MetadataRemovalFields.Keywords) <> 0 Then
                 names.Add(DcNs + "subject")
                 names.Add(LrNs + "hierarchicalSubject")

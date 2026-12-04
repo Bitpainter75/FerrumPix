@@ -2030,9 +2030,11 @@ Namespace Services
         ''' xmp:Label. Leere Stichwortliste entfernt dc:subject. Legt nur bei
         ''' <paramref name="createIfMissing"/> eine neue Datei an. Gegated wird über die Einstellung im
         ''' Aufrufer (LibraryService), NICHT hier.</summary>
-        ''' <param name="pickState">Markierung beim Aussortieren als xmpDM:good (1 True, -1 False,
-        ''' 0 entfernt). Nothing laesst ein vorhandenes Feld unangetastet - fuer Aufrufer, die nur
-        ''' Stichwoerter oder Sterne nachziehen.</param>
+        ''' <param name="pickState">Markierung beim Aussortieren als xmpDM:good (1 True, -1 False)
+        ''' und xmpDM:pick (1, -1); 0 entfernt beide. Nothing laesst vorhandene Felder unangetastet,
+        ''' fuer Aufrufer, die nur Stichwoerter oder Sterne nachziehen. Eine vorhandene Bewertung -1
+        ''' bleibt bei Bewertung 0 stehen, solange die Markierung nicht ausdruecklich etwas anderes
+        ''' als verworfen sagt.</param>
         Public Shared Function WriteXmpCatalogSidecar(imagePath As String, rating As Integer, colorLabelWord As String,
                                                       keywords As IEnumerable(Of String), createIfMissing As Boolean,
                                                       Optional pickState As Integer? = Nothing) As Boolean
@@ -2063,7 +2065,15 @@ Namespace Services
                     ' 0, die fuer andere Programme den Sternen der Bilddatei widerspricht.
                     Dim hadRating = description.Attribute(xmpNamespace + "Rating") IsNot Nothing OrElse
                                     doc.Descendants(xmpNamespace + "Rating").Any()
-                    If safeRating <> "0" OrElse hadRating Then
+                    ' Eine Bewertung -1 ist die Ablehnung eines anderen Programms. Sie bleibt stehen,
+                    ' solange keine Sterne kommen und die Markierung verworfen bleibt (oder der Aufrufer
+                    ' sie gar nicht kennt); sonst saehe jenes Programm das Bild nach dem naechsten
+                    ' Abgleich nicht mehr als verworfen.
+                    Dim keepsReject = safeRating = "0" AndAlso XmpSidecarService.CarriesRejectRating(doc) AndAlso
+                                      (Not pickState.HasValue OrElse LibraryService.NormalizePickState(pickState.Value) = -1)
+                    If Not keepsReject AndAlso (safeRating <> "0" OrElse hadRating) Then
+                        ' Die Elementform daneben faellt weg, sonst bliebe dort der alte Wert stehen.
+                        doc.Descendants(xmpNamespace + "Rating").ToList().ForEach(Sub(e) e.Remove())
                         description.SetAttributeValue(xmpNamespace + "Rating", safeRating)
                     End If
 
@@ -2076,15 +2086,24 @@ Namespace Services
 
                     If pickState.HasValue Then
                         Dim xmpDmNamespace As XNamespace = "http://ns.adobe.com/xmp/1.0/DynamicMedia/"
+                        ' Beide Felder der Markierung: xmpDM:good (True/False) und xmpDM:pick (1/-1),
+                        ' das zweite liest und schreibt das Referenzprogramm. Eine Elementform
+                        ' daneben faellt weg, sonst stuende ein zweiter, alter Wert in der Datei.
+                        For Each name In {xmpDmNamespace + "good", xmpDmNamespace + "pick"}
+                            doc.Descendants(name).ToList().ForEach(Sub(e) e.Remove())
+                        Next
                         Select Case LibraryService.NormalizePickState(pickState.Value)
                             Case 1
                                 description.SetAttributeValue(XNamespace.Xmlns + "xmpDM", xmpDmNamespace.NamespaceName)
                                 description.SetAttributeValue(xmpDmNamespace + "good", "True")
+                                description.SetAttributeValue(xmpDmNamespace + "pick", "1")
                             Case -1
                                 description.SetAttributeValue(XNamespace.Xmlns + "xmpDM", xmpDmNamespace.NamespaceName)
                                 description.SetAttributeValue(xmpDmNamespace + "good", "False")
+                                description.SetAttributeValue(xmpDmNamespace + "pick", "-1")
                             Case Else
                                 description.SetAttributeValue(xmpDmNamespace + "good", Nothing)
+                                description.SetAttributeValue(xmpDmNamespace + "pick", Nothing)
                         End Select
                     End If
 
