@@ -67,7 +67,7 @@ Namespace Services
             list.Add(E("exposure", "light", "Belichtung (EV)", "Exposure"))
             list.Add(E("brightness", "light", "Helligkeit", "Brightness"))
             list.Add(E("contrast", "light", "Kontrast", "Contrast", "ContrastPivotVersion"))
-            list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion"))
+            list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion"))
             list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel"))
             list.Add(E("whites", "light", "Weiß", "Whites"))
             list.Add(E("blacks", "light", "Schwarz", "Blacks"))
@@ -304,6 +304,8 @@ Namespace Services
             Dim contrastMatteredBefore = target.ContrastPivotMatters()
             Dim contrastVersionBefore = target.ContrastPivotVersion
             Dim contrastChosen = False
+            Dim shapeMatteredBefore = target.HighlightsShapeMatters()
+            Dim shapeVersionBefore = target.HighlightsShapeVersion
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
                 If entry.IsFrame Then
@@ -341,6 +343,18 @@ Namespace Services
             Else
                 target.ContrastPivotVersion = contrastVersionBefore
             End If
+            ' Die Fassung der Lichter nach den Nachbarn (ImageAdjustments.HighlightsShapeVersion)
+            ' ebenso: mit den Lichtern der Quelle ihre, im Ziel erst jetzt wirksame Lichter die
+            ' aktuelle, sonst die des Ziels.
+            If Not target.HighlightsShapeMatters() Then
+                target.HighlightsShapeVersion = 0
+            ElseIf highlightsChosen AndAlso source.HighlightsShapeMatters() Then
+                target.HighlightsShapeVersion = source.HighlightsShapeVersion
+            ElseIf Not shapeMatteredBefore Then
+                target.HighlightsShapeVersion = ImageAdjustments.CurrentHighlightsShapeVersion
+            Else
+                target.HighlightsShapeVersion = shapeVersionBefore
+            End If
         End Sub
 
         ''' <summary>Welche Eintraege in <paramref name="recipe"/> vom Neutralwert abweichen: die
@@ -368,6 +382,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ToneRuleVersion) Then Continue For
                     ' Und die Fassung des Kontrasts beim Eintrag Kontrast.
                     If field = NameOf(ImageAdjustments.ContrastPivotVersion) Then Continue For
+                    ' Und die Fassung der Lichter nach den Nachbarn beim Eintrag Lichter.
+                    If field = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     ' Und die Fassung des Zurueckrechnens beim Eintrag Methode der Schaerfe.

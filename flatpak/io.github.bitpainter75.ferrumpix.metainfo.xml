@@ -119,6 +119,8 @@
         <ul>
           <li>Contrast on raw pictures follows the light of each picture, so the middle tones of bright and dark scenes stay where they belong.</li>
           <li xml:lang="de">Der Kontrast bei RAW-Bildern richtet sich nach dem Licht des einzelnen Bildes, so bleiben die Mitteltöne heller und dunkler Szenen, wo sie hingehören.</li>
+          <li>The highlights slider works smoothly: a tiny change in a picture no longer makes it jump, and bright and blown out areas come back closer to how they should look.</li>
+          <li xml:lang="de">Der Lichter-Regler arbeitet stetig: eine winzige Änderung im Bild lässt ihn nicht mehr springen, und helle und ausgefressene Flächen kommen näher an das, wie sie aussehen sollten.</li>
           <li>Color noise reduction keeps the brightness, so noisy high ISO pictures no longer turn darker and grainier.</li>
           <li xml:lang="de">Die Farbrauschminderung behält die Helligkeit, so werden verrauschte Bilder mit hoher ISO nicht mehr dunkler und körniger.</li>
           <li>Saving asks before overwriting a picture that another program changed in the meantime.</li>

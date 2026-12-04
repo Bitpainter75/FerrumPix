@@ -695,6 +695,8 @@ Namespace Services
             look.ToneRuleVersion = If(look.ToneRuleMatters(), CurrentToneRuleVersion, 0)
             ' Ebenso die Fassung des Kontrasts.
             look.ContrastPivotVersion = If(look.ContrastPivotMatters(), CurrentContrastPivotVersion, 0)
+            ' Ebenso die Fassung der Lichter nach den Nachbarn.
+            look.HighlightsShapeVersion = If(look.HighlightsShapeMatters(), CurrentHighlightsShapeVersion, 0)
             look.FilterPreset = name.Trim()
             look.FilterStrength = CSng(Math.Max(0, Math.Min(100, strengthPercent)))
             Return look
@@ -869,6 +871,49 @@ Namespace Services
         Public Shared Function ContrastPivotVersionOnOpen(loaded As ImageAdjustments) As Integer
             If loaded IsNot Nothing AndAlso loaded.ContrastPivotMatters() Then Return loaded.ContrastPivotVersion
             Return CurrentContrastPivotVersion
+        End Function
+
+        ''' <summary>Fassung der Lichter nach den naechsten Eichbildern (ToneSliderCurves,
+        ''' "HighlightsByNeighbours"). 0 ist der Weg bis 0.9.95 und gilt fuer jedes Rezept ohne das
+        ''' Feld: die vier naechsten Eichbilder geben die Kurve, je Stufe der Basis durch die Summe
+        ''' ihrer Gewichte geteilt. Das hat zwei harte Stufen: tauschen der vierte und fuenfte Nachbar
+        ''' ihren Rang, wechselt eine ganze Kurve, und auf einer duenn besetzten Stufe setzt ein
+        ''' einziger Nachbar mit fast keinen Bildpunkten dort die Kurve ganz. Ueber die Monotonie der
+        ''' Tonzonen verschob das an manchen Bildern auf eine Belichtungsaenderung von 0,05 Blenden
+        ''' das ganze Bild um mehrere L (Diagnostics/Lichterkippe, LIGHTROOM_ANGLEICH.md, "Die
+        ''' Kippstelle der Lichter nach den Nachbarn"). 1 (<see cref="CurrentHighlightsShapeVersion"/>):
+        ''' der fuenfte Nachbar blendet die vier stetig aus, jede Stufe laeuft mit einem Boden im
+        ''' Nenner gegen 0, wo die Nachbarn kaum Bildpunkte haben, und die Verstaerkung ist dafuer neu
+        ''' geeicht (Werte im Eintrag "continuous" der Kurvendatei).
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="ToneRuleVersion"/>. Die
+        ''' Fassung wirkt nur mit Lichtern (<see cref="HighlightsShapeMatters"/>) und wird nur dann
+        ''' gespeichert; sonst steht sie als 0 im Rezept, und ein unbearbeitetes Bild bleibt
+        ''' unbearbeitet. Ein Rezept, in dem sie nichts bewirkt, bekommt beim Oeffnen im Editor die
+        ''' aktuelle (<see cref="HighlightsShapeVersionOnOpen"/>), ein XMP-Preset, eine Beistelldatei
+        ''' und ein eingebauter Look ebenso. Eine geladene Bearbeitung mit Lichtern behaelt ihre fuer
+        ''' die ganze Sitzung. So sehen gespeicherte Bearbeitungen bitgleich aus wie zuvor.
+        '''
+        ''' EIN PIXELREGLER, wandert also mit den Lichtern (Eintrag Lichter, AdjustmentEntries).
+        ''' Allein zaehlt das Feld nie als Bearbeitung (HasPixelAdjustments, IsEditedComparedTo,
+        ''' AdjustmentEntries.NonNeutralEntries). Eigenes Feld statt einer weiteren Tonfassung
+        ''' (<see cref="ToneRuleVersion"/>): jene wirkt nur mit Belichtung ueber 0 UND abgesenkten
+        ''' Lichtern, diese mit jedem Lichter-Wert; in einem Feld haetten beide Bedingungen die
+        ''' Fassung der jeweils anderen festgehalten.</summary>
+        Public Property HighlightsShapeVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="HighlightsShapeVersion"/>).</summary>
+        Public Const CurrentHighlightsShapeVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung der Lichter nach den Nachbarn in diesem Rezept? Nur mit Lichtern.</summary>
+        Public Function HighlightsShapeMatters() As Boolean
+            Return Highlights <> 0.0F
+        End Function
+
+        ''' <summary>Die Fassung der Lichter fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
+        ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="ToneRuleVersionOnOpen"/>.</summary>
+        Public Shared Function HighlightsShapeVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.HighlightsShapeMatters() Then Return loaded.HighlightsShapeVersion
+            Return CurrentHighlightsShapeVersion
         End Function
 
         ''' <summary>Der Drehpunkt des Kontrasts fuer das QUELLBILD, als sRGB-Grauwert zwischen 0 und
@@ -2256,6 +2301,7 @@ Namespace Services
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 If p.Name = NameOf(ToneRuleVersion) Then Continue For
                 If p.Name = NameOf(ContrastPivotVersion) Then Continue For
+                If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 Dim value = p.GetValue(look)
                 Dim standard = p.GetValue(neutral)
@@ -2270,6 +2316,9 @@ Namespace Services
             ' Ebenso der Kontrast mit seiner Fassung.
             If look.Contrast <> neutral.Contrast Then ContrastPivotVersion = ContrastPivotVersionOnOpen(look)
             If Not ContrastPivotMatters() Then ContrastPivotVersion = 0
+            ' Ebenso die Lichter mit der Fassung ihrer Nachbarn.
+            If look.Highlights <> neutral.Highlights Then HighlightsShapeVersion = HighlightsShapeVersionOnOpen(look)
+            If Not HighlightsShapeMatters() Then HighlightsShapeVersion = 0
             ' Setzt der Look den Dunst, bringt er seine Fassung mit; eine Fassung 0 des Looks waere
             ' sonst als Neutralwert uebergangen und der Dunst rechnete in der Fassung des Ziels.
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
@@ -2507,6 +2556,8 @@ Namespace Services
                 If p.Name = NameOf(ToneRuleVersion) Then Continue For
                 ' Ebenso die Fassung des Kontrasts; mit ihr zaehlt der Kontrast.
                 If p.Name = NameOf(ContrastPivotVersion) Then Continue For
+                ' Ebenso die Fassung der Lichter nach den Nachbarn; mit ihr zaehlen die Lichter.
+                If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
@@ -2581,6 +2632,9 @@ Namespace Services
             ' Die Fassung des Kontrasts wirkt nur mit Kontrast.
             If Not own.ContrastPivotMatters() Then own.ContrastPivotVersion = 0
             If Not reference.ContrastPivotMatters() Then reference.ContrastPivotVersion = 0
+            ' Die Fassung der Lichter nach den Nachbarn wirkt nur mit Lichtern.
+            If Not own.HighlightsShapeMatters() Then own.HighlightsShapeVersion = 0
+            If Not reference.HighlightsShapeMatters() Then reference.HighlightsShapeVersion = 0
             ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
             ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
             own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
@@ -2707,6 +2761,7 @@ Namespace Services
                 .HazeModel = HazeModel,
                 .ToneRuleVersion = ToneRuleVersion,
                 .ContrastPivotVersion = ContrastPivotVersion,
+                .HighlightsShapeVersion = HighlightsShapeVersion,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],
                 .Glow = Glow,

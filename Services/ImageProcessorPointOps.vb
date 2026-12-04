@@ -518,7 +518,7 @@ Namespace Services
                             End If
                             ' Ebenso das ganze Histogramm, nach dem Lichter und Tiefen ihre Kurven waehlen.
                             If reference.IsMeasured AndAlso (adj.Highlights <> 0 OrElse adj.ShadowsLevel <> 0) Then
-                                reference.PrepareShapeCurves(moved)
+                                reference.PrepareShapeCurves(moved, adj.HighlightsShapeVersion)
                             End If
                         End If
                         ' Lichter und Tiefen in eine eigene Tabelle, die an der Basisschicht
@@ -1649,8 +1649,9 @@ Namespace Services
 
             ''' <summary>Rechnet die Kurven nach dem Histogramm, wie es NACH der Abbildung
             ''' <paramref name="map"/> (L auf L, steigend; Nothing fuer keine) bei den Tonzonen ankommt.
-            ''' Einmal je Bild, nicht je Eintrag der Tabelle.</summary>
-            Public Sub PrepareShapeCurves(map As Func(Of Double, Double))
+            ''' Einmal je Bild, nicht je Eintrag der Tabelle. <paramref name="highlightsShapeVersion"/>
+            ''' ist die Fassung der Lichter des Rezepts (ImageAdjustments.HighlightsShapeVersion).</summary>
+            Public Sub PrepareShapeCurves(map As Func(Of Double, Double), Optional highlightsShapeVersion As Integer = 0)
                 ShadowCurves = Nothing
                 HighlightCurves = Nothing
                 If Histogram Is Nothing OrElse Total <= 0 Then Return
@@ -1662,7 +1663,7 @@ Namespace Services
                     shape(Math.Max(0, Math.Min(1000, CInt(l * 10.0)))) += Histogram(k) / CDbl(Total)
                 Next
                 ShadowCurves = ToneSliderCurves.ShapeCurves("Shadows", shape)
-                HighlightCurves = ToneSliderCurves.ShapeCurves("Highlights", shape)
+                HighlightCurves = ToneSliderCurves.ShapeCurves("Highlights", shape, highlightsShapeVersion)
             End Sub
 
             Public ReadOnly Property IsMeasured As Boolean

@@ -286,6 +286,10 @@ Namespace ViewModels
         ''' Regel wie die Tonfassung: beim Oeffnen und Zuruecksetzen die aktuelle, eine geladene
         ''' Bearbeitung mit Kontrast bringt ihre mit; ins Rezept nur mit Kontrast.
         Private _contrastPivotVersion As Integer = ImageAdjustments.CurrentContrastPivotVersion
+        ''' Fassung der Lichter nach den Nachbarn der Sitzung (ImageAdjustments.HighlightsShapeVersion),
+        ''' nach derselben Regel: beim Oeffnen und Zuruecksetzen die aktuelle, eine geladene
+        ''' Bearbeitung mit Lichtern bringt ihre mit; ins Rezept nur mit Lichtern.
+        Private _highlightsShapeVersion As Integer = ImageAdjustments.CurrentHighlightsShapeVersion
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -26959,6 +26963,7 @@ Namespace ViewModels
                 .CalibrationShadowTint = CSng(_calibrationShadowTint),
                 .Highlights = CSng(_highlights),
                 .ToneRuleVersion = If(_exposure > 0 AndAlso _highlights < 0, _toneRuleVersion, 0),
+                .HighlightsShapeVersion = If(CSng(_highlights) <> 0.0F, _highlightsShapeVersion, 0),
                 .ShadowsLevel = CSng(_shadowsLevel),
                 .Whites = CSng(_whites),
                 .Blacks = CSng(_blacks),
@@ -28578,6 +28583,8 @@ Namespace ViewModels
             If adj.ToneRuleMatters() Then _toneRuleVersion = adj.ToneRuleVersion
             ' Ebenso die Fassung des Kontrasts.
             If adj.ContrastPivotMatters() Then _contrastPivotVersion = adj.ContrastPivotVersion
+            ' Ebenso die Fassung der Lichter nach den Nachbarn.
+            If adj.HighlightsShapeMatters() Then _highlightsShapeVersion = adj.HighlightsShapeVersion
             _shadowsLevel = adj.ShadowsLevel
             _whites = adj.Whites
             _blacks = adj.Blacks
@@ -29304,6 +29311,7 @@ Namespace ViewModels
             _hazeModelBeforeZero = -1
             _toneRuleVersion = ImageAdjustments.CurrentToneRuleVersion
             _contrastPivotVersion = ImageAdjustments.CurrentContrastPivotVersion
+            _highlightsShapeVersion = ImageAdjustments.CurrentHighlightsShapeVersion
             _addNoise = 0
             _structure = 0
             _glow = 0
@@ -35133,6 +35141,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.ToneRuleVersion) Then Continue For
                 ' Und die Fassung des Kontrasts, unten nach dem Kontrast.
                 If p.Name = NameOf(ImageAdjustments.ContrastPivotVersion) Then Continue For
+                ' Und die Fassung der Lichter nach den Nachbarn, unten nach den Lichtern.
+                If p.Name = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 Dim a = p.GetValue(before)
@@ -35180,6 +35190,14 @@ Namespace ViewModels
                 result.ContrastPivotVersion = after.ContrastPivotVersion
             Else
                 result.ContrastPivotVersion = ImageAdjustments.ContrastPivotVersionOnOpen(before)
+            End If
+            ' Die Fassung der Lichter nach den Nachbarn nach derselben Regel.
+            If Not result.HighlightsShapeMatters() Then
+                result.HighlightsShapeVersion = 0
+            ElseIf after.HighlightsShapeMatters() AndAlso k > 0.005 Then
+                result.HighlightsShapeVersion = after.HighlightsShapeVersion
+            Else
+                result.HighlightsShapeVersion = ImageAdjustments.HighlightsShapeVersionOnOpen(before)
             End If
             Return result
         End Function
@@ -35395,6 +35413,8 @@ Namespace ViewModels
             If look.Exposure <> 0 OrElse look.Highlights <> 0 Then _toneRuleVersion = ImageAdjustments.ToneRuleVersionOnOpen(look)
             ' Ebenso die Fassung des Kontrasts, wenn der Look den Kontrast setzt.
             If look.Contrast <> 0 Then _contrastPivotVersion = ImageAdjustments.ContrastPivotVersionOnOpen(look)
+            ' Ebenso die Fassung der Lichter nach den Nachbarn, wenn der Look die Lichter setzt.
+            If look.Highlights <> 0 Then _highlightsShapeVersion = ImageAdjustments.HighlightsShapeVersionOnOpen(look)
             Exposure = look.Exposure
             Brightness = look.Brightness
             Contrast = look.Contrast

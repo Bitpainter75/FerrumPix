@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **The Highlights slider no longer jumps on small changes.** On some pictures a tiny change of
+  exposure could make the whole picture with lowered highlights noticeably darker or brighter at
+  once. Highlights now follow the picture smoothly. This applies to new edits; saved edits look as
+  before.
+
 - **Keep and reject marks reach more photo programs.** With syncing to the XMP file switched on,
   the mark is now also written in the form Lightroom reads, and read back from it. A picture that
   another program rejected in its XMP file stays rejected there when FerrumPix updates labels or

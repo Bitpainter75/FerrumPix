@@ -214,8 +214,12 @@ Namespace Services
         '''
         ''' ContrastPivotVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
         ''' und der Kontrast drehte danach wieder fest statt um den Punkt des Bildes. Gespeichert wird
-        ''' es nur mit Kontrast; jede andere Bearbeitung bleibt fuer aeltere Fassungen lesbar.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion"}
+        ''' es nur mit Kontrast; jede andere Bearbeitung bleibt fuer aeltere Fassungen lesbar.
+        '''
+        ''' HighlightsShapeVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
+        ''' Stern, und die Lichter waehlten ihre Kurve danach wieder mit den harten Stufen. Gespeichert
+        ''' wird es nur mit Lichtern; jede andere Bearbeitung bleibt fuer aeltere Fassungen lesbar.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 

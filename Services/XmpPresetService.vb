@@ -703,6 +703,13 @@ Namespace Services
                Not adj.ContrastPivotMatters() Then
                 adj.ContrastPivotVersion = If(adj.ContrastPivotMatters(), ImageAdjustments.CurrentContrastPivotVersion, 0)
             End If
+            ' Ebenso die Fassung der Lichter nach den Nachbarn (ImageAdjustments.HighlightsShapeVersion):
+            ' Lichter aus dem Preset sind neu; ein mitgeschriebenes fpx:HighlightsShapeVersion zaehlt
+            ' nicht. Beruehrt das Preset die Lichter nicht, bleibt die Fassung des Ausgangslooks.
+            Dim highlightsValue As Double
+            If TryGetXmpDouble(values, "Highlights2012", highlightsValue) OrElse Not adj.HighlightsShapeMatters() Then
+                adj.HighlightsShapeVersion = If(adj.HighlightsShapeMatters(), ImageAdjustments.CurrentHighlightsShapeVersion, 0)
+            End If
 
             Return adj
         End Function

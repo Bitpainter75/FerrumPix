@@ -97,6 +97,24 @@ Namespace Services
             ''' <summary>Je Stellung (Index wie bei Curves) je Eichbild die Kurve auf den Stufen.</summary>
             Public Curves As Double()()()
             Public Gains As Double()
+            ''' <summary>Je Stellung und Stufe das Mittel ueber ALLE Eichbilder, gewichtet mit ihrem
+            ''' Anteil dort (0, wo keins Bildpunkte hat). Nur fuer den Messschalter NeighbourLevelPrior.</summary>
+            Public Pool As Double()()
+            ''' <summary>Die stetige Fassung (ImageAdjustments.HighlightsShapeVersion 1), Eintrag
+            ''' "continuous": Anteil des Uebergangs, Boden je Stufe und eigene Verstaerkung. Nothing,
+            ''' wenn der Eintrag fehlt; dann rechnet auch Fassung 1 wie Fassung 0.</summary>
+            Public Continuous As NeighbourRule
+        End Class
+
+        ''' <summary>Wie die Nachbarn zu einer Kurve gemischt werden: der Anteil des Uebergangs
+        ''' (0 die harte Wahl der vier), der Boden im Nenner je Stufe (0 die Teilung durch die Summe
+        ''' allein), ob der Boden zum Mittel aller Eichbilder statt gegen 0 zieht, und die
+        ''' Verstaerkung je Stellung.</summary>
+        Private NotInheritable Class NeighbourRule
+            Public FadeShare As Double
+            Public LevelFloor As Double
+            Public PriorToPool As Boolean
+            Public Gains As Double()
         End Class
 
         ''' <summary>Die Grenze, ueber der ein Bildpunkt als hell zaehlt, in L. Muss mit
@@ -334,6 +352,25 @@ Namespace Services
                 entry.Curves(k) = element.GetProperty(StanceKeys(k)).EnumerateArray().Select(Function(e) ReadNumbers(e)).ToArray()
                 If entry.Curves(k).Length <> images OrElse entry.Curves(k).Any(Function(c) c.Length <> levels) Then Return Nothing
             Next
+            entry.Pool = New Double(3)() {}
+            For k = 0 To 3
+                entry.Pool(k) = New Double(levels - 1) {}
+                For s = 0 To levels - 1
+                    Dim sum = 0.0, weight = 0.0
+                    For n = 0 To images - 1
+                        sum += entry.Weights(n)(s) * entry.Curves(k)(n)(s)
+                        weight += entry.Weights(n)(s)
+                    Next
+                    entry.Pool(k)(s) = If(weight > 0.0, sum / weight, 0.0)
+                Next
+            Next
+            Dim continuous As JsonElement
+            If element.TryGetProperty("continuous", continuous) Then
+                entry.Continuous = New NeighbourRule With {
+                    .FadeShare = continuous.GetProperty("fade").GetDouble(),
+                    .LevelFloor = continuous.GetProperty("floor").GetDouble(),
+                    .Gains = ReadStanceGains(continuous)}
+            End If
             Return entry
         End Function
 
@@ -346,8 +383,11 @@ Namespace Services
         ''' Bildes fuer Lichter oder Tiefen nach seinem ganzen Histogramm. <paramref name="shape"/> ist
         ''' das Histogramm von L in Zehntelstufen (1001 Faecher, Anteile, Summe 1), so wie es bei den
         ''' Tonzonen ankommt. Nothing, wenn fuer den Regler keine solche Regel vorliegt; dann gelten
-        ''' die Gruppen.</summary>
-        Public Shared Function ShapeCurves(slider As String, shape As Double()) As Double()()
+        ''' die Gruppen. <paramref name="highlightsShapeVersion"/> ist die Fassung der Lichter
+        ''' (ImageAdjustments.HighlightsShapeVersion): ab 1 mischen die Nachbarn stetig (Eintrag
+        ''' "continuous"), 0 wie bis 0.9.95.</summary>
+        Public Shared Function ShapeCurves(slider As String, shape As Double(),
+                                           Optional highlightsShapeVersion As Integer = 0) As Double()()
             If Curves Is Nothing OrElse shape Is Nothing OrElse shape.Length < 1001 Then Return Nothing
             Dim coarse = New Double(HistogramBins - 1) {}
             For k = 0 To 1000
@@ -357,24 +397,55 @@ Namespace Services
             If slider = "Highlights" AndAlso NeighbourSet IsNot Nothing Then
                 ' Messschalter NeighbourShapeProbe; ab Werk Nothing.
                 If NeighbourShapeProbe IsNot Nothing Then NeighbourShapeProbe(shape)
-                Return NeighbourCurves(NeighbourSet, coarse)
+                Return NeighbourCurves(NeighbourSet, coarse, RuleFor(NeighbourSet, highlightsShapeVersion))
             End If
             Return Nothing
         End Function
+
+        ''' <summary>Die Mischregel der Nachbarn fuer eine Fassung der Lichter. Fassung 0 ist die harte
+        ''' Wahl mit der Verstaerkung des Eintrags; die Messschalter NeighbourFadeShare,
+        ''' NeighbourLevelFloor und NeighbourLevelPrior wirken nur auf sie (ab Werk aus). Ab Fassung 1
+        ''' der Eintrag "continuous", ueberschreibbar mit den Messschaltern Continuous*Override.</summary>
+        Private Shared Function RuleFor(entry As NeighbourSetEntry, version As Integer) As NeighbourRule
+            If version >= 1 AndAlso entry.Continuous IsNot Nothing Then
+                Dim c = entry.Continuous
+                Return New NeighbourRule With {
+                    .FadeShare = If(Double.IsNaN(ContinuousFadeOverride), c.FadeShare, ContinuousFadeOverride),
+                    .LevelFloor = If(Double.IsNaN(ContinuousFloorOverride), c.LevelFloor, ContinuousFloorOverride),
+                    .PriorToPool = NeighbourLevelPrior,
+                    .Gains = If(ContinuousGainsOverride, c.Gains)}
+            End If
+            Return New NeighbourRule With {.FadeShare = NeighbourFadeShare, .LevelFloor = NeighbourLevelFloor,
+                                           .PriorToPool = NeighbourLevelPrior, .Gains = entry.Gains}
+        End Function
+
+        ''' <summary>MESSSCHALTER, ab Werk False: der Boden je Stufe (NeighbourLevelFloor bzw. der
+        ''' der stetigen Fassung) zieht eine duenn besetzte Stufe zum Mittel aller Eichbilder dort
+        ''' (NeighbourSetEntry.Pool) statt gegen 0.</summary>
+        Friend Shared NeighbourLevelPrior As Boolean = False
+
+        ''' <summary>MESSSCHALTER der stetigen Fassung, ab Werk NaN bzw. Nothing (es gilt der Eintrag
+        ''' "continuous"): Anteil des Uebergangs, Boden je Stufe und Verstaerkung je Stellung. Fuer die
+        ''' Eichung (Diagnostics/Lichterkippe).</summary>
+        Friend Shared ContinuousFadeOverride As Double = Double.NaN
+        Friend Shared ContinuousFloorOverride As Double = Double.NaN
+        Friend Shared ContinuousGainsOverride As Double()
 
         ''' <summary>MESSSCHALTER, ab Werk Nothing: bekommt bei jeder Wahl der Lichter nach den
         ''' Nachbarn das Histogramm, so wie es bei den Tonzonen ankommt (1001 Faecher, Anteile).
         ''' Fuer die Zerlegung der Kippstelle (Diagnostics/Lichterkippe).</summary>
         Friend Shared NeighbourShapeProbe As Action(Of Double())
 
-        ''' <summary>MESSSCHALTER, ab Werk 0 (die harte Auswahl der naechsten Nachbarn). Mit einem
+        ''' <summary>MESSSCHALTER fuer Fassung 0, ab Werk 0 (die harte Auswahl der naechsten Nachbarn);
+        ''' Fassung 1 nimmt ihren Wert aus dem Eintrag "continuous". Mit einem
         ''' Anteil t zwischen 0 und 1 wird auch der erste Nachbar hinter der Auswahl gelesen, und das
         ''' Gewicht jedes gewaehlten faellt auf dem letzten Anteil t vor dessen Abstand linear auf 0.
         ''' Ein Nachbar, der die Auswahl verlaesst, hat im Augenblick des Tauschs dann schon das
         ''' Gewicht 0, und die Kurve folgt dem Histogramm stetig statt in einer Stufe.</summary>
         Friend Shared NeighbourFadeShare As Double = 0.0
 
-        ''' <summary>MESSSCHALTER, ab Werk 0. Je Stufe wird das gewichtete Mittel der Nachbarn durch
+        ''' <summary>MESSSCHALTER fuer Fassung 0, ab Werk 0; Fassung 1 nimmt ihren Boden aus dem Eintrag
+        ''' "continuous". Je Stufe wird das gewichtete Mittel der Nachbarn durch
         ''' (Summe der Gewichte + diesen Boden) geteilt statt durch die Summe allein. Ab Werk bestimmt
         ''' auf einer Stufe, auf der nur ein Nachbar ueberhaupt Bildpunkte hat, dieser eine die Kurve
         ''' ganz, auch mit wenigen Bildpunkten dort; ohne jeden ist der Hub 0. Mit dem Boden laeuft
@@ -465,7 +536,7 @@ Namespace Services
             Return result
         End Function
 
-        Private Shared Function NeighbourCurves(entry As NeighbourSetEntry, coarse As Double()) As Double()()
+        Private Shared Function NeighbourCurves(entry As NeighbourSetEntry, coarse As Double(), rule As NeighbourRule) As Double()()
             Dim cdf = New Double(HistogramBins - 1) {}
             Dim running = 0.0
             For i = 0 To HistogramBins - 1
@@ -484,11 +555,12 @@ Namespace Services
             Next
             Dim order = Enumerable.Range(0, images).OrderBy(Function(n) distance(n)).ToArray()
             Dim nearest = order.Take(entry.Count).ToArray()
-            ' Messschalter NeighbourFadeShare; ab Werk 0, dann bleibt fade Nothing.
+            ' Der stetige Uebergang (Fassung 1 oder Messschalter NeighbourFadeShare); in Fassung 0 ab
+            ' Werk 0, dann bleibt fade Nothing.
             Dim fade As Double() = Nothing
-            If NeighbourFadeShare > 0.0 AndAlso images > entry.Count Then
+            If rule.FadeShare > 0.0 AndAlso images > entry.Count Then
                 Dim limit = distance(order(entry.Count))
-                Dim span = Math.Max(NeighbourFadeShare * limit, 0.000000001)
+                Dim span = Math.Max(rule.FadeShare * limit, 0.000000001)
                 fade = nearest.Select(Function(n) Math.Max(0.0, Math.Min(1.0, (limit - distance(n)) / span))).ToArray()
             End If
             Dim levels = entry.Weights(0).Length
@@ -505,16 +577,21 @@ Namespace Services
                         sum += entry.Curves(k)(n)(s) * w
                         weight += w
                     Next
-                    ' Messschalter NeighbourLevelFloor; ab Werk 0, dann wie bisher.
-                    atLevel(s) = If(NeighbourLevelFloor > 0.0, sum / (weight + NeighbourLevelFloor),
-                                    sum / Math.Max(weight, 0.000000001))
+                    ' Der Boden je Stufe (Fassung 1 oder Messschalter NeighbourLevelFloor); in Fassung
+                    ' 0 ab Werk 0, dann wie bisher.
+                    If rule.LevelFloor > 0.0 Then
+                        If rule.PriorToPool Then sum += rule.LevelFloor * entry.Pool(k)(s)
+                        atLevel(s) = sum / (weight + rule.LevelFloor)
+                    Else
+                        atLevel(s) = sum / Math.Max(weight, 0.000000001)
+                    End If
                 Next
                 result(k) = New Double(_grid - 1) {}
                 For g = 0 To _grid - 1
                     ' Stufe s hat ihre Mitte bei (s + 0,5) / levels.
                     Dim pos = Math.Max(0.0, Math.Min(levels - 1.0, g / CDbl(_grid - 1) * levels - 0.5))
                     Dim s0 = CInt(Math.Floor(pos)), s1 = Math.Min(levels - 1, s0 + 1)
-                    result(k)(g) = (atLevel(s0) + (atLevel(s1) - atLevel(s0)) * (pos - s0)) * entry.Gains(k)
+                    result(k)(g) = (atLevel(s0) + (atLevel(s1) - atLevel(s0)) * (pos - s0)) * rule.Gains(k)
                 Next
             Next
             Return result
