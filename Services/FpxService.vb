@@ -150,12 +150,17 @@ Namespace Services
             '
             ' Vor der Auswahl-Migration unten, damit eine übernommene Maskenebene das Modell
             ' mitnimmt.
-            If adj.WhiteBalanceModel <= 0 AndAlso (adj.Temperature <> 0.0F OrElse adj.Tint <> 0.0F) Then
-                adj.WhiteBalanceModel = 1
+            PinLoadedWhiteBalanceModel(adj)
+            ' DIE MASKENEBENEN EBENSO. Jede trägt Modell, Anker und Regler des Weißabgleichs selbst
+            ' (ImageAdjustments.ExtractPixelAdjustments), und die Kette rechnet eine Ebene mit
+            ' Modell 2 mit den Zahlen in der heutigen Rechnung, also auf einen anderen Weißpunkt,
+            ' als beim Speichern zu sehen war. Umgeschrieben mit dem Anker der Ebene, den auch die
+            ' Kette für sie nimmt.
+            If adj.MaskedAdjustmentLayers IsNot Nothing Then
+                For Each layer In adj.MaskedAdjustmentLayers
+                    If layer?.Adjustments IsNot Nothing Then PinLoadedWhiteBalanceModel(layer.Adjustments)
+                Next
             End If
-            ' Modell 2 rechnete Kelvin und Tönung noch nicht nach der DNG-Spezifikation: auf
-            ' denselben Weißpunkt in Zahlen von Modell 3 umschreiben.
-            ImageProcessor.UpgradeWhiteBalanceModel(adj)
 
             ' Ein Feld ToneModel aus aelteren Dateien wird beim Lesen uebergangen: es gibt nur noch
             ' eine Rechnung der Tonregler, und jedes Rezept laedt mit ihr.
@@ -184,8 +189,23 @@ Namespace Services
             StripTransientSelectionState(adj)
             DropRecipeGeometryFields(adj)
             NormalizeColorNames(adj)
+            ' Die Maskenebenen tragen danach die Fassungen des Bildes, mit denen sie ohnehin rechnen
+            ' (ImageAdjustments.AdoptImageRecipeVersions). Nach der Auswahl-Migration oben, damit
+            ' eine uebernommene Ebene mitkommt.
+            adj.LetLayersFollowRecipeVersions()
             Return adj
         End Function
+
+        ''' <summary>Das Weißabgleichsmodell eines geladenen Rezepts oder einer Maskenebene: ohne
+        ''' Modell, aber mit Weißabgleich, Modell 1 (die alte Rechnung, bitgleich); Modell 2 auf
+        ''' denselben Weißpunkt in Zahlen des heutigen Modells (ImageProcessor.UpgradeWhiteBalanceModel),
+        ''' weil Modell 2 Kelvin und Tönung noch nicht nach der DNG-Spezifikation rechnete.</summary>
+        Private Shared Sub PinLoadedWhiteBalanceModel(adj As ImageAdjustments)
+            If adj.WhiteBalanceModel <= 0 AndAlso (adj.Temperature <> 0.0F OrElse adj.Tint <> 0.0F) Then
+                adj.WhiteBalanceModel = 1
+            End If
+            ImageProcessor.UpgradeWhiteBalanceModel(adj)
+        End Sub
 
         ''' <summary>Farbnamen alter Rezepte werden beim Laden zu #AARRGGBB.
         '''

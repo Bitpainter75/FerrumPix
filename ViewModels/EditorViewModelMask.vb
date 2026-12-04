@@ -5890,6 +5890,25 @@ Namespace ViewModels
             Return String.Equals(rasterA.Fingerprint, rasterB.Fingerprint, StringComparison.Ordinal)
         End Function
 
+        ''' <summary>Die Fassung eines Reglers, die die Maskenebenen dieses Bildes schon tragen,
+        ''' Nothing ohne Ebene, in der er wirkt. Gefragt von den Reglern mit einer Fassung (Dunst, Korn,
+        ''' Farbrauschminderung, Zurueckrechnen), wenn der Regler aus null heraus neu wirkt: im Bild
+        ''' wie in einer Ebene bekommt er dann dieselbe Fassung, mit der die Ebenen schon rechnen
+        ''' (ImageAdjustments.AdoptImageRecipeVersions), statt der aktuellen. Sonst hoebe der erste
+        ''' Dunst im Bild eine geladene Ebene mit altem Dunst sichtbar auf die neue Fassung.
+        '''
+        ''' Stehen die Regler auf einer Ebene, zaehlt zuerst das Grundrezept (geparkt in
+        ''' _selectionImagePixelAdjustments); stehen sie auf dem Bild, wirkt der Regler dort noch
+        ''' nicht. Ein Objekt rechnet mit seinen eigenen Fassungen und fragt hier nicht.</summary>
+        Private Function LayersRecipeVersion(versionOf As Func(Of ImageAdjustments, Integer?)) As Integer?
+            If IsObjectAdjustModeActive() Then Return Nothing
+            If _maskedAdjustmentLayers Is Nothing OrElse _maskedAdjustmentLayers.Count = 0 Then Return Nothing
+            Dim image As New ImageAdjustments()
+            If IsSelectionAdjustModeActive() Then image.CopyPixelAdjustmentsFrom(_selectionImagePixelAdjustments)
+            image.MaskedAdjustmentLayers = _maskedAdjustmentLayers
+            Return versionOf(image)
+        End Function
+
         ''' <summary>Die Abtastgrenze für <c>CreateSourceMaskFromSelection</c>: das Rechteck der
         ''' Auswahlmaske - oder KEINE Grenze, wenn die Auswahl gar kein Raster hat (Rechteck,
         ''' Ellipse, frisch gezogenes Lasso).

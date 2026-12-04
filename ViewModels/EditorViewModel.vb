@@ -7852,6 +7852,11 @@ Namespace ViewModels
                 ' Neu gewaehltes Zurueckrechnen rechnet mit der Rauschschwelle (aktuelle Fassung);
                 ' ein geladenes behaelt seine.
                 _sharpenDeconvolutionModel = ImageAdjustments.SharpenDeconvolutionModelAfter(_sharpenMethod, _sharpenDeconvolutionModel, method)
+                ' Ebenso mit der Fassung, die die Maskenebenen schon tragen (LayersRecipeVersion).
+                If method = SharpenMethod.Deconvolution AndAlso _sharpenMethod <> SharpenMethod.Deconvolution Then
+                    _sharpenDeconvolutionModel = If(LayersRecipeVersion(AddressOf ImageAdjustments.SharpenDeconvolutionModelOfImage),
+                                                    _sharpenDeconvolutionModel)
+                End If
                 Me.RaiseAndSetIfChanged(_sharpenMethod, method)
                 Me.RaisePropertyChanged(NameOf(SharpenDetailApplies))
                 SchedulePreviewForCurrentTarget()
@@ -8024,6 +8029,11 @@ Namespace ViewModels
                     _colorNoiseModel = _colorNoiseModelBeforeZero
                 Else
                     _colorNoiseModel = ImageAdjustments.ColorNoiseModelAfter(_colorNoiseReduction, _colorNoiseModel, newAmount)
+                    ' Neue Farbrauschminderung bekommt die Fassung, die die Maskenebenen schon tragen
+                    ' (LayersRecipeVersion).
+                    If _colorNoiseReduction <= 0 Then
+                        _colorNoiseModel = If(LayersRecipeVersion(AddressOf ImageAdjustments.ColorNoiseModelOfImage), _colorNoiseModel)
+                    End If
                 End If
                 _colorNoiseModelBeforeZero = -1
             ElseIf _colorNoiseReduction > 0 Then
@@ -8059,6 +8069,10 @@ Namespace ViewModels
                 If clamped > 0 Then
                     If _haze = 0 AndAlso _hazeModelBeforeZero >= 0 Then
                         _hazeModel = _hazeModelBeforeZero
+                    ElseIf _haze <= 0 Then
+                        ' Neuer Dunst bekommt die Fassung, die die Maskenebenen schon tragen (LayersRecipeVersion).
+                        _hazeModel = If(LayersRecipeVersion(AddressOf ImageAdjustments.HazeModelOfImage),
+                                        ImageAdjustments.HazeModelAfter(_haze, _hazeModel, clamped))
                     Else
                         _hazeModel = ImageAdjustments.HazeModelAfter(_haze, _hazeModel, clamped)
                     End If
@@ -9125,6 +9139,8 @@ Namespace ViewModels
                     Else
                         freshGrain = _grain <= 0
                         _grainModel = ImageAdjustments.GrainModelAfter(_grain, _grainModel, clamped)
+                        ' Neues Korn bekommt die Fassung, die die Maskenebenen schon tragen (LayersRecipeVersion).
+                        If freshGrain Then _grainModel = If(LayersRecipeVersion(AddressOf ImageAdjustments.GrainModelOfImage), _grainModel)
                     End If
                     _grainModelBeforeZero = -1
                 ElseIf _grain > 0 Then
@@ -28580,11 +28596,17 @@ Namespace ViewModels
             ' Wirkt die Tonfassung im Rezept, gilt seine; sonst bleibt die der Sitzung (beim Oeffnen
             ' die aktuelle, siehe ResetAdjustmentsInternal). Rueckgaengig ueber einen Stand ohne
             ' Wirkung hebt eine geladene Bearbeitung so nicht still auf die neue Fassung.
-            If adj.ToneRuleMatters() Then _toneRuleVersion = adj.ToneRuleVersion
+            ' Wirkt sie nur in Maskenebenen, gilt deren: die Ebenen rechnen mit der Fassung des Bildes
+            ' (ImageAdjustments.AdoptImageRecipeVersions), und ein Regler, den das Bild danach neu
+            ' bekommt, soll dieselbe tragen, statt die Ebenen mit sich auf die aktuelle zu heben.
+            Dim loadedToneRule = ImageAdjustments.ToneRuleVersionOfImage(adj)
+            If loadedToneRule.HasValue Then _toneRuleVersion = loadedToneRule.Value
             ' Ebenso die Fassung des Kontrasts.
-            If adj.ContrastPivotMatters() Then _contrastPivotVersion = adj.ContrastPivotVersion
+            Dim loadedContrastPivot = ImageAdjustments.ContrastPivotVersionOfImage(adj)
+            If loadedContrastPivot.HasValue Then _contrastPivotVersion = loadedContrastPivot.Value
             ' Ebenso die Fassung der Lichter nach den Nachbarn.
-            If adj.HighlightsShapeMatters() Then _highlightsShapeVersion = adj.HighlightsShapeVersion
+            Dim loadedHighlightsShape = ImageAdjustments.HighlightsShapeVersionOfImage(adj)
+            If loadedHighlightsShape.HasValue Then _highlightsShapeVersion = loadedHighlightsShape.Value
             _shadowsLevel = adj.ShadowsLevel
             _whites = adj.Whites
             _blacks = adj.Blacks

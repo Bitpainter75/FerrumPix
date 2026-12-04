@@ -4671,6 +4671,16 @@ Namespace Services
                             ' Besitz voraus - ohne ihn gehoert das Bild dem Aufrufer, und eine
                             ' Kopie waere genau die Vollkopie, die der Weg vermeiden soll.
                             Dim layerPixelAdjustments = layer.Adjustments.ExtractPixelAdjustments()
+                            ' Die Ebene rechnet mit den Fassungen des Bildes, nicht mit ihren eigenen
+                            ' (ImageAdjustments.AdoptImageRecipeVersions): hier und nur hier, damit
+                            ' gleich ist, auf welchem Weg sie entstand.
+                            ' Dazu der Drehpunkt des Kontrasts aus dem Decode: in Fassung 1 dreht der
+                            ' Kontrast der Ebene um denselben Punkt wie der des Bildes, und wie dort nur
+                            ' bei einer Quelle aus der RAW-Stufe (ImageAdjustments.UsesContrastPivot).
+                            If ImageAdjustments.LayersFollowImageRecipeVersions Then
+                                layerPixelAdjustments.AdoptImageRecipeVersions(adj)
+                                layerPixelAdjustments.ContrastPivotInSource = adj.ContrastPivotInSource
+                            End If
                             ' Die Ebene wirkt auf dieselben Bildpunkte wie das Bild darunter, also mit
                             ' dessen Herkunft (ImageAdjustments.SourceFromRawStage); ein Filmnegativ
                             ' darunter hat kein verschobenes Knie.

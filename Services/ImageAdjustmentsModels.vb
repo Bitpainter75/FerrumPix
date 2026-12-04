@@ -920,7 +920,8 @@ Namespace Services
         ''' 1 (RawDecodeService.ContrastPivotForFile); 0 heisst: keiner bekannt, die Kennlinie dreht
         ''' fest. Gesetzt von dem, der das Quellbild liefert, wie <see cref="SourceFromRawStage"/>:
         ''' vom Decode (ImageProcessor.DecodeForRender, DecodeReducedForRender), vom Editor fuer sein
-        ''' Arbeitsbild und vom Buendel. Eine Maskenebene erbt ihn nicht. Eine Eigenschaft des Bildes:
+        ''' Arbeitsbild und vom Buendel. Eine Maskenebene bekommt ihn beim Rechnen vom Bild
+        ''' (ImageProcessor.ApplyMaskedAdjustmentLayersCore). Eine Eigenschaft des Bildes:
         ''' nicht gespeichert, nicht uebertragen.</summary>
         <System.Text.Json.Serialization.JsonIgnore>
         Public Property ContrastPivotInSource As Double = 0.0
@@ -2351,6 +2352,114 @@ Namespace Services
             result.WhiteBalanceAnchorY = WhiteBalanceAnchorY
             result.WhiteBalanceCamera = WhiteBalanceCamera
             Return result
+        End Function
+
+        ''' <summary>MESSSCHALTER: False laesst jede Maskenebene mit den Fassungen rechnen, die sie
+        ''' selbst traegt, wie vor der Regel in <see cref="AdoptImageRecipeVersions"/>, und das Laden
+        ''' gleicht sie nicht an. Ab Werk True; der Pruefstand setzt ihn per Reflexion, um gespeicherte
+        ''' Bearbeitungen vor und nach der Regel zu vergleichen.</summary>
+        Friend Shared LayersFollowImageRecipeVersions As Boolean = True
+
+        ''' <summary>EINE MASKENEBENE RECHNET MIT DEN FASSUNGEN DES BILDES. Aufgerufen auf den
+        ''' Pixelwerten einer Masken- oder Auswahlebene (<see cref="ExtractPixelAdjustments"/>), mit
+        ''' dem ganzen Rezept des Bildes als <paramref name="image"/>: beim Rechnen jeder Ebene
+        ''' (ImageProcessor.ApplyMaskedAdjustmentLayersCore) und beim Laden
+        ''' (<see cref="LetLayersFollowRecipeVersions"/>). Damit ist gleich, wo die Ebene entstand:
+        ''' neu angelegt, aus einem XMP-Preset, geladen, kopiert oder im Stapel.
+        '''
+        ''' Betroffen sind die Fassungen, die mit einem Regler wandern und in der Kette einer Ebene
+        ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, Farbrauschminderung, Dunst, Korn,
+        ''' Zurueckrechnen und die Rauschschwelle der Schaerfe. Den Drehpunkt des Kontrasts
+        ''' (<see cref="ContrastPivotInSource"/>) reicht der Aufrufer dazu herein; die Tonfassung
+        ''' wirkt in einer Ebene nicht, weil sie keine Belichtung in der RAW-Stufe hat, und folgt nur
+        ''' mit. Die Fassungen der Entwicklung
+        ''' (CHDK, Farbsaeume, Koordinaten, Weissabgleichsmodell) sind strukturell und stehen in
+        ''' einer Ebene gar nicht oder kommen mit dem Weissabgleich aus dem Bild
+        ''' (<see cref="ExtractPixelAdjustments"/>).
+        '''
+        ''' DIE FASSUNG DES BILDES ist die des Grundrezepts, wenn der Regler dort wirkt. Wirkt er nur
+        ''' in Ebenen, steht sie im Grundrezept nicht (gespeichert wird eine Fassung nur, wo sie
+        ''' wirkt); dann traegt die erste Ebene, in der er wirkt, die Fassung des Bildes. Sonst
+        ''' bekaeme jede gespeicherte Bearbeitung, deren Ebenen die Lichter senken und deren
+        ''' Grundrezept keine Lichter hat, beim naechsten Oeffnen die neue Fassung. Gespeichert wird
+        ''' eine Fassung auch hier nur, wo der Regler der Ebene wirkt, sonst 0.
+        '''
+        ''' Die Rauschschwelle ist keine Fassung, sondern ein Wert ohne Regler, den eine RAW mit dem
+        ''' Rezept mitbringt; die Ebene schaerft mit dem des Grundrezepts.</summary>
+        Public Sub AdoptImageRecipeVersions(image As ImageAdjustments)
+            If image Is Nothing Then Return
+            ToneRuleVersion = If(ToneRuleMatters(), If(ToneRuleVersionOfImage(image), CurrentToneRuleVersion), 0)
+            ContrastPivotVersion = If(ContrastPivotMatters(), If(ContrastPivotVersionOfImage(image), CurrentContrastPivotVersion), 0)
+            HighlightsShapeVersion = If(HighlightsShapeMatters(), If(HighlightsShapeVersionOfImage(image), CurrentHighlightsShapeVersion), 0)
+            ColorNoiseModel = If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
+            HazeModel = If(Haze > 0, If(HazeModelOfImage(image), CurrentHazeModel), 0)
+            GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
+            SharpenDeconvolutionModel = If(SharpenMethod = SharpenMethod.Deconvolution,
+                                           If(SharpenDeconvolutionModelOfImage(image), CurrentSharpenDeconvolutionModel), 0)
+            SharpenNoiseThreshold = If(Sharpness > 0, image.SharpenNoiseThreshold, 0)
+        End Sub
+
+        ''' <summary>Gleicht nach dem Laden die Fassungen aller Maskenebenen an die des Bildes an
+        ''' (<see cref="AdoptImageRecipeVersions"/>). Gerechnet wird ohnehin so; angeglichen wird,
+        ''' damit der Editor beim Betreten einer Ebene keine abweichende Fassung in seine Sitzung
+        ''' uebernimmt und das naechste Speichern schreibt, was gerechnet wird.</summary>
+        Public Sub LetLayersFollowRecipeVersions()
+            If Not LayersFollowImageRecipeVersions OrElse MaskedAdjustmentLayers Is Nothing Then Return
+            For Each layer In MaskedAdjustmentLayers
+                layer?.Adjustments?.AdoptImageRecipeVersions(Me)
+            Next
+        End Sub
+
+        ''' <summary>Die Fassung eines Reglers fuer Bild und Maskenebenen gemeinsam: die des
+        ''' Grundrezepts, wenn er dort wirkt, sonst die der ersten Ebene, in der er wirkt; Nothing,
+        ''' wenn er nirgends wirkt. Siehe <see cref="AdoptImageRecipeVersions"/>.</summary>
+        Private Shared Function RecipeVersionOfImage(image As ImageAdjustments,
+                                                     acts As Func(Of ImageAdjustments, Boolean),
+                                                     version As Func(Of ImageAdjustments, Integer)) As Integer?
+            If image Is Nothing Then Return Nothing
+            If acts(image) Then Return version(image)
+            If image.MaskedAdjustmentLayers Is Nothing Then Return Nothing
+            For Each layer In image.MaskedAdjustmentLayers
+                Dim values = layer?.Adjustments
+                If values IsNot Nothing AndAlso acts(values) Then Return version(values)
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Tonfassung von Bild und Maskenebenen (<see cref="RecipeVersionOfImage"/>).</summary>
+        Public Shared Function ToneRuleVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.ToneRuleMatters(), Function(a) a.ToneRuleVersion)
+        End Function
+
+        ''' <summary>Fassung des Kontrasts von Bild und Maskenebenen.</summary>
+        Public Shared Function ContrastPivotVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.ContrastPivotMatters(), Function(a) a.ContrastPivotVersion)
+        End Function
+
+        ''' <summary>Fassung der Lichter nach den Nachbarn von Bild und Maskenebenen.</summary>
+        Public Shared Function HighlightsShapeVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.HighlightsShapeMatters(), Function(a) a.HighlightsShapeVersion)
+        End Function
+
+        ''' <summary>Fassung der Farbrauschminderung von Bild und Maskenebenen.</summary>
+        Public Shared Function ColorNoiseModelOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.ColorNoiseReduction > 0, Function(a) a.ColorNoiseModel)
+        End Function
+
+        ''' <summary>Fassung des hinzugefuegten Dunstes von Bild und Maskenebenen.</summary>
+        Public Shared Function HazeModelOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.Haze > 0, Function(a) a.HazeModel)
+        End Function
+
+        ''' <summary>Fassung des Korns von Bild und Maskenebenen.</summary>
+        Public Shared Function GrainModelOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.Grain > 0, Function(a) a.GrainModel)
+        End Function
+
+        ''' <summary>Fassung des Zurueckrechnens von Bild und Maskenebenen.</summary>
+        Public Shared Function SharpenDeconvolutionModelOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.SharpenMethod = SharpenMethod.Deconvolution,
+                                        Function(a) a.SharpenDeconvolutionModel)
         End Function
 
         ''' <summary>Ist dieses Objekt der Rahmen? Die eine Stelle für die Frage, die Kopieren,

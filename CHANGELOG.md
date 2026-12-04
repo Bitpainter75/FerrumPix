@@ -7,6 +7,14 @@
   once. Highlights now follow the picture smoothly. This applies to new edits; saved edits look as
   before.
 
+- **Mask and selection layers calculate like the picture.** Highlights, contrast, grain, haze,
+  colour noise reduction and sharpening on a layer now always work the same way as on the rest of
+  the picture, also on layers that come from a preset. On a raw file, contrast on a layer now turns
+  around the picture's own middle like the picture itself. A layer from a much older edit shows
+  its white balance again as it was saved. Saved edits look different only where the picture and
+  one of its layers used a slider in different ways, or where a layer of a recent edit has
+  contrast.
+
 - **Keep and reject marks reach more photo programs.** With syncing to the XMP file switched on,
   the mark is now also written in the form Lightroom reads, and read back from it. A picture that
   another program rejected in its XMP file stays rejected there when FerrumPix updates labels or
