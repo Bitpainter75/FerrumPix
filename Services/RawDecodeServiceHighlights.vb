@@ -771,7 +771,7 @@ Namespace Services
         ''' <summary>MESSSCHALTER, ab Werk AUS: ganz ausgebrannte Punkte (alle drei Kanaele in der
         ''' Rampe) nicht ueber die Grenze heben. Verfahren 1 hebt sie heute mit der Gegenkanal-Schaetzung
         ''' und dem Auffuellen aus der Umgebung ueber die Grenze; Lichter -100 holt das als Grau zurueck
-        ''' (Schleier am Himmel der PowerShot S120, Audits/RAW_UND_FARBE.md). An behaelt der Punkt die
+        ''' (Schleier am Himmel der PowerShot S120, RAW_UND_FARBE.md). An behaelt der Punkt die
         ''' aufgebaute Farbe, aber auf dem kleinsten Pegel, der keinen Kanal unter seinen beobachteten
         ''' Wert senkt, weich nach dem Anteil des Vollbeschnitts. Gesetzt per Reflexion.</summary>
         Friend Shared OpposedKeepBlownAtClip As Boolean = False

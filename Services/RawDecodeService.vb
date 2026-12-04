@@ -5057,7 +5057,7 @@ Namespace Services
         ''' Lichterrekonstruktion. Mit eingeschalteter Rekonstruktion halbiert DecodeCore die Daten
         ''' (<see cref="ReconstructionHeadroom"/>); die Korrektur sieht in der Tonstufe in ProPhoto
         ''' Werte relativ zu 65535 der gespeicherten Daten und greift dann eine Blende spaeter. Das
-        ''' machte die fleckige Grenze an WID_4447 (Audits/RAW_UND_FARBE.md, „Woher Kante und
+        ''' machte die fleckige Grenze an WID_4447 (RAW_UND_FARBE.md, „Woher Kante und
         ''' Schleier kommen"). An hebt der Schalter die Werte fuer die Korrektur um den Kopfraum an,
         ''' wenn die Rekonstruktion an ist; ohne Rekonstruktion wirkt er nicht. Nur der Weg in ProPhoto
         ''' (WideToneStage). Gesetzt per Reflexion (Einzelbild, Reglereichung REGLER_SCHALTER).</summary>
