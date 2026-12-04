@@ -354,9 +354,32 @@ Namespace Services
                 coarse(Math.Min(HistogramBins - 1, k \ 10)) += shape(k)
             Next
             If slider = "Shadows" AndAlso HistogramRule IsNot Nothing Then Return RuleCurves(HistogramRule, shape, coarse)
-            If slider = "Highlights" AndAlso NeighbourSet IsNot Nothing Then Return NeighbourCurves(NeighbourSet, coarse)
+            If slider = "Highlights" AndAlso NeighbourSet IsNot Nothing Then
+                ' Messschalter NeighbourShapeProbe; ab Werk Nothing.
+                If NeighbourShapeProbe IsNot Nothing Then NeighbourShapeProbe(shape)
+                Return NeighbourCurves(NeighbourSet, coarse)
+            End If
             Return Nothing
         End Function
+
+        ''' <summary>MESSSCHALTER, ab Werk Nothing: bekommt bei jeder Wahl der Lichter nach den
+        ''' Nachbarn das Histogramm, so wie es bei den Tonzonen ankommt (1001 Faecher, Anteile).
+        ''' Fuer die Zerlegung der Kippstelle (Diagnostics/Lichterkippe).</summary>
+        Friend Shared NeighbourShapeProbe As Action(Of Double())
+
+        ''' <summary>MESSSCHALTER, ab Werk 0 (die harte Auswahl der naechsten Nachbarn). Mit einem
+        ''' Anteil t zwischen 0 und 1 wird auch der erste Nachbar hinter der Auswahl gelesen, und das
+        ''' Gewicht jedes gewaehlten faellt auf dem letzten Anteil t vor dessen Abstand linear auf 0.
+        ''' Ein Nachbar, der die Auswahl verlaesst, hat im Augenblick des Tauschs dann schon das
+        ''' Gewicht 0, und die Kurve folgt dem Histogramm stetig statt in einer Stufe.</summary>
+        Friend Shared NeighbourFadeShare As Double = 0.0
+
+        ''' <summary>MESSSCHALTER, ab Werk 0. Je Stufe wird das gewichtete Mittel der Nachbarn durch
+        ''' (Summe der Gewichte + diesen Boden) geteilt statt durch die Summe allein. Ab Werk bestimmt
+        ''' auf einer Stufe, auf der nur ein Nachbar ueberhaupt Bildpunkte hat, dieser eine die Kurve
+        ''' ganz, auch mit wenigen Bildpunkten dort; ohne jeden ist der Hub 0. Mit dem Boden laeuft
+        ''' der Hub dort stetig gegen 0, je duenner die Stufe besetzt ist.</summary>
+        Friend Shared NeighbourLevelFloor As Double = 0.0
 
         ''' <summary>Hub aus den Kurven eines Bildes (<see cref="ShapeCurves"/>); im Wert wie
         ''' <see cref="Lift"/> zwischen 0, 50 und 100 linear.</summary>
@@ -459,7 +482,15 @@ Namespace Services
                 Next
                 distance(n) = d
             Next
-            Dim nearest = Enumerable.Range(0, images).OrderBy(Function(n) distance(n)).Take(entry.Count).ToArray()
+            Dim order = Enumerable.Range(0, images).OrderBy(Function(n) distance(n)).ToArray()
+            Dim nearest = order.Take(entry.Count).ToArray()
+            ' Messschalter NeighbourFadeShare; ab Werk 0, dann bleibt fade Nothing.
+            Dim fade As Double() = Nothing
+            If NeighbourFadeShare > 0.0 AndAlso images > entry.Count Then
+                Dim limit = distance(order(entry.Count))
+                Dim span = Math.Max(NeighbourFadeShare * limit, 0.000000001)
+                fade = nearest.Select(Function(n) Math.Max(0.0, Math.Min(1.0, (limit - distance(n)) / span))).ToArray()
+            End If
             Dim levels = entry.Weights(0).Length
             Dim result = New Double(3)() {}
             For k = 0 To 3
@@ -467,12 +498,16 @@ Namespace Services
                 Dim atLevel = New Double(levels - 1) {}
                 For s = 0 To levels - 1
                     Dim sum = 0.0, weight = 0.0
-                    For Each n In nearest
+                    For i = 0 To nearest.Length - 1
+                        Dim n = nearest(i)
                         Dim w = entry.Weights(n)(s) / (distance(n) + 1.0)
+                        If fade IsNot Nothing Then w *= fade(i)
                         sum += entry.Curves(k)(n)(s) * w
                         weight += w
                     Next
-                    atLevel(s) = sum / Math.Max(weight, 0.000000001)
+                    ' Messschalter NeighbourLevelFloor; ab Werk 0, dann wie bisher.
+                    atLevel(s) = If(NeighbourLevelFloor > 0.0, sum / (weight + NeighbourLevelFloor),
+                                    sum / Math.Max(weight, 0.000000001))
                 Next
                 result(k) = New Double(_grid - 1) {}
                 For g = 0 To _grid - 1
