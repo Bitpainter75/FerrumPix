@@ -29,6 +29,15 @@ Namespace Services
         ''' Grenze stehen (eingeblendet nach dem mittleren Anteil). 0 aus.</summary>
         Friend Shared HighlightPullCapAtClip As Integer = 0
 
+        ''' <summary>MESSSCHALTER, nur zusammen mit <see cref="HighlightPullRule"/>: der Startpunkt des
+        ''' Zugs in Prozent der Klemmgrenze. 25 (ab Werk) ist <see cref="PullFloor"/>.</summary>
+        Friend Shared HighlightPullFloorPercent As Integer = 25
+
+        ''' <summary>MESSSCHALTER, nur zusammen mit <see cref="HighlightPullRule"/>: das Gewicht des
+        ''' Zugs in Prozent (das Gewicht nach dem Anteil an der Grenze wird damit malgenommen). 100 (ab
+        ''' Werk) laesst es unveraendert.</summary>
+        Friend Shared HighlightPullStrengthPercent As Integer = 100
+
         ''' Unter diesem Anteil der Klemmgrenze wird ein Kanal nicht gezogen.
         Private Const PullFloor As Single = 0.25F
         ''' Exponent des Gewichts zwischen PullFloor und der Klemmgrenze.
@@ -56,10 +65,24 @@ Namespace Services
         End Sub
 
         Private Shared Function PullWeight(s As Single) As Single
-            Dim t = (s - PullFloor) / (1.0F - PullFloor)
-            If t <= 0.0F Then Return 0.0F
-            If t >= 1.0F Then Return 1.0F
-            Return CSng(Math.Pow(t, PullPower))
+            Dim floor = PullStart()
+            Dim t = (s - floor) / (1.0F - floor)
+            Dim w As Single
+            If t <= 0.0F Then
+                w = 0.0F
+            ElseIf t >= 1.0F Then
+                w = 1.0F
+            Else
+                w = CSng(Math.Pow(t, PullPower))
+            End If
+            If HighlightPullStrengthPercent <> 100 Then w *= HighlightPullStrengthPercent / 100.0F
+            Return w
+        End Function
+
+        ''' Der Startpunkt des Zugs: PullFloor, ausser der Messschalter HighlightPullFloorPercent sagt anderes.
+        Private Shared Function PullStart() As Single
+            If HighlightPullFloorPercent = 25 Then Return PullFloor
+            Return HighlightPullFloorPercent / 100.0F
         End Function
 
         ''' <summary>Der Lichterzug auf den linearen 16-Bit-Daten im Kameraraum, an Ort und Stelle.
@@ -73,6 +96,7 @@ Namespace Services
             Dim rowBytes = width * 6
             Dim ir = CSng(1.0 / clipLevels(0)), ig = CSng(1.0 / clipLevels(1)), ib = CSng(1.0 / clipLevels(2))
             Dim changed As Long = 0
+            Dim floor = PullStart()
             Parallel.For(0, height,
                 Sub(y As Integer)
                     Dim row(rowValues - 1) As Short
@@ -82,7 +106,7 @@ Namespace Services
                     For i = 0 To rowValues - 1 Step 3
                         Dim r0 = CInt(row(i)) And &HFFFF, g0 = CInt(row(i + 1)) And &HFFFF, b0 = CInt(row(i + 2)) And &HFFFF
                         Dim sr = r0 * ir, sg = g0 * ig, sb = b0 * ib
-                        If sr <= PullFloor AndAlso sg <= PullFloor AndAlso sb <= PullFloor Then Continue For
+                        If sr <= floor AndAlso sg <= floor AndAlso sb <= floor Then Continue For
                         Dim r As Single = r0, g As Single = g0, b As Single = b0
                         PullHighlightPixel(r, g, b, sr, sg, sb)
                         If HighlightPullCapAtClip <> 0 Then
