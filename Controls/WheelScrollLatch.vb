@@ -27,8 +27,13 @@ Namespace Controls
     ''' Wertgeber noch ein Teil seiner Vorlage (der Drehknopf im Zahlenfeld schaltet bei Fokus selbst).
     ''' Auf dem Rueckweg, am Wertgeber selbst, wird die Markierung zurueckgenommen, und der Schritt
     ''' steigt unbehandelt weiter zur Leiste, die ihn rollt.</item>
-    ''' <item>Jeder Radschritt, der hier vorbeikommt, schiebt die Ruhezeit hinaus. Liegt der letzte
-    ''' laenger als <see cref="RestMilliseconds"/> zurueck, ist keine Leiste mehr gebunden.</item>
+    ''' <item>Jeder Radschritt, der hier vorbeikommt, schiebt die Ruhezeit hinaus: auch einer, der
+    ''' nichts mehr rollt, einer ueber einem Wertgeber und einer, den das Fenster als unplausibel
+    ''' verwirft (die Handler hier sehen auch behandelte Schritte). Liegt der letzte laenger als
+    ''' <see cref="RestMilliseconds"/> zurueck, ist keine Leiste mehr gebunden. Gemessen wird der
+    ''' Abstand an den Zeitstempeln der Ereignisse, also an der Hand, nicht an der Uhr beim
+    ''' Abarbeiten: steht der UI-Faden, kaemen die aufgestauten Schritte danach sonst mit einer
+    ''' scheinbar langen Pause an, und der erste davon loeste die Bindung.</item>
     ''' </list>
     '''
     ''' <para>Am Ende der Leiste (sie kann in die Richtung nicht weiter) bleibt die Bindung trotzdem
@@ -40,23 +45,32 @@ Namespace Controls
     ''' rollt auf dem Rueckweg und setzt <c>Handled</c> nur, wenn sich der Versatz bewegt hat (bei
     ''' eingeschalteter Verkettung, ab Werk an); die Klassen-Handler eines Ziels laufen vor seinen
     ''' Instanz-Handlern und in der Reihenfolge ihrer Anmeldung, der von <c>InputElement</c> also
-    ''' vor den hiesigen.</para></summary>
+    ''' vor den hiesigen. Nach dem letzten Radschritt rollt nichts nach: der Versatz springt im
+    ''' Handler selbst, ohne Animation, und Traegheit gibt es nur fuer Wischgesten, nicht fuer das
+    ''' Rad. Die Ruhe des Rades ist damit auch die Ruhe der Leiste.</para></summary>
     Public NotInheritable Class WheelScrollLatch
 
         Private Sub New()
         End Sub
 
         ''' <summary>So lange muss das Rad ruhen, bis ein Radschritt ueber einem Regler wieder den
-        ''' Wert verstellt. Startwert, angelehnt an das Verhalten der Browser; nicht gemessen.</summary>
-        Public Const RestMilliseconds As Long = 500
+        ''' Wert verstellt. Startwert, nicht gemessen. Die frueheren 500 ms hielten am Ende der
+        ''' Leiste nicht (Nutzerbefund): wer dort weiterdreht, greift am Rad nach, und schon eine
+        ''' Pause ueber der Ruhezeit loest die Bindung. 900 ms lassen dem Nachgreifen gut doppelt so
+        ''' viel Raum wie zuvor; wer dagegen bewusst auf einen Regler zeigt, wartet nach dem Rollen
+        ''' knapp eine Sekunde, bevor das Rad dort wirkt. Laenger als eine Sekunde wuerde dieses
+        ''' Warten spuerbar machen.</summary>
+        Public Const RestMilliseconds As Long = 900
 
-        ''' <summary>Die Uhr in Millisekunden. Austauschbar, damit der Pruefstand die Ruhezeit ohne
-        ''' Warten durchspielen kann.</summary>
-        Public Shared Property Clock As Func(Of Long) = Function() Environment.TickCount64
+        ''' <summary>Die Uhr in Millisekunden, nur fuer den Pruefstand: gesetzt, ersetzt sie die
+        ''' Zeitstempel der Ereignisse, damit sich die Ruhezeit ohne Warten durchspielen laesst. Ab
+        ''' Werk leer.</summary>
+        Public Shared Property Clock As Func(Of Long)
 
         Private Shared _installed As Boolean
         Private Shared _latched As WeakReference(Of ScrollContentPresenter)
         Private Shared _lastWheelAt As Long
+        Private Shared _lastWheelStamp As Long
         Private Shared _hasWheel As Boolean
         Private Shared _currentEvent As WeakReference(Of PointerWheelEventArgs)
         Private Shared ReadOnly OffsetsBefore As New List(Of KeyValuePair(Of ScrollContentPresenter, Vector))
@@ -81,6 +95,7 @@ Namespace Controls
         Public Shared Sub Reset()
             _latched = Nothing
             _hasWheel = False
+            _lastWheelStamp = 0
             _currentEvent = Nothing
             OffsetsBefore.Clear()
             _suppressedAt = Nothing
@@ -112,9 +127,24 @@ Namespace Controls
             _currentEvent = New WeakReference(Of PointerWheelEventArgs)(e)
             OffsetsBefore.Clear()
             _suppressedAt = Nothing
-            Dim now = Clock.Invoke()
-            If _hasWheel AndAlso now - _lastWheelAt > RestMilliseconds Then _latched = Nothing
+            Dim now As Long
+            Dim stamp As Long = 0
+            Dim gap As Long
+            If Clock IsNot Nothing Then
+                now = Clock.Invoke()
+                gap = now - _lastWheelAt
+            Else
+                now = Environment.TickCount64
+                gap = now - _lastWheelAt
+                ' Der Zeitstempel des Ereignisses, wenn es einen hat (unter X11 die Serverzeit in
+                ' Millisekunden). Nur wenn beide Schritte einen tragen und er nicht zurueckspringt,
+                ' gilt sein Abstand; sonst die Uhr beim Abarbeiten.
+                If e.Timestamp > 0UL AndAlso e.Timestamp <= CULng(Long.MaxValue) Then stamp = CLng(e.Timestamp)
+                If stamp > 0 AndAlso _lastWheelStamp > 0 AndAlso stamp >= _lastWheelStamp Then gap = stamp - _lastWheelStamp
+            End If
+            If _hasWheel AndAlso gap > RestMilliseconds Then _latched = Nothing
             _lastWheelAt = now
+            _lastWheelStamp = stamp
             _hasWheel = True
         End Sub
 

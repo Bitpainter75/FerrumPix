@@ -69,4 +69,6 @@
 - **Scrolling a panel no longer changes the sliders that pass under the pointer.** Once the mouse
   wheel scrolls a panel, such as the adjustments in the editor or the settings, it keeps
   scrolling it until the wheel rests for a moment, even over a slider, a number field or a list.
-  Turning the wheel over a slider without scrolling first changes its value as before.
+  Turning the wheel over a slider without scrolling first changes its value as before. This now
+  also holds at the top and bottom of a panel: turning on there, even with short pauses, no longer
+  changes sliders or number fields.
