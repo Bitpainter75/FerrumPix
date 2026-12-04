@@ -293,6 +293,9 @@ Namespace ViewModels
         ''' Fassung der gehobenen Tiefen der Sitzung (ImageAdjustments.ShadowsGainVersion), nach
         ''' derselben Regel; ins Rezept nur mit gehobenen Tiefen.
         Private _shadowsGainVersion As Integer = ImageAdjustments.CurrentShadowsGainVersion
+        ''' Fassung von Weiss der Sitzung (ImageAdjustments.WhitesShapeVersion), nach derselben
+        ''' Regel; ins Rezept nur mit Weiss.
+        Private _whitesShapeVersion As Integer = ImageAdjustments.CurrentWhitesShapeVersion
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -26986,6 +26989,7 @@ Namespace ViewModels
                 .ShadowsLevel = CSng(_shadowsLevel),
                 .ShadowsGainVersion = If(CSng(_shadowsLevel) > 0.0F, _shadowsGainVersion, 0),
                 .Whites = CSng(_whites),
+                .WhitesShapeVersion = If(CSng(_whites) <> 0.0F, _whitesShapeVersion, 0),
                 .Blacks = CSng(_blacks),
                 .Temperature = CSng(_temperature),
                 .Tint = CSng(_tint),
@@ -28614,6 +28618,9 @@ Namespace ViewModels
             ' Ebenso die Fassung der gehobenen Tiefen.
             Dim loadedShadowsGain = ImageAdjustments.ShadowsGainVersionOfImage(adj)
             If loadedShadowsGain.HasValue Then _shadowsGainVersion = loadedShadowsGain.Value
+            ' Ebenso die Fassung von Weiss.
+            Dim loadedWhitesShape = ImageAdjustments.WhitesShapeVersionOfImage(adj)
+            If loadedWhitesShape.HasValue Then _whitesShapeVersion = loadedWhitesShape.Value
             _shadowsLevel = adj.ShadowsLevel
             _whites = adj.Whites
             _blacks = adj.Blacks
@@ -29342,6 +29349,7 @@ Namespace ViewModels
             _contrastPivotVersion = ImageAdjustments.CurrentContrastPivotVersion
             _highlightsShapeVersion = ImageAdjustments.CurrentHighlightsShapeVersion
             _shadowsGainVersion = ImageAdjustments.CurrentShadowsGainVersion
+            _whitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
             _addNoise = 0
             _structure = 0
             _glow = 0
@@ -35175,6 +35183,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
                 ' Und die Fassung der gehobenen Tiefen, unten nach den Tiefen.
                 If p.Name = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
+                ' Und die Fassung von Weiss, unten nach Weiss.
+                If p.Name = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 Dim a = p.GetValue(before)
@@ -35238,6 +35248,14 @@ Namespace ViewModels
                 result.ShadowsGainVersion = after.ShadowsGainVersion
             Else
                 result.ShadowsGainVersion = ImageAdjustments.ShadowsGainVersionOnOpen(before)
+            End If
+            ' Die Fassung von Weiss nach derselben Regel.
+            If Not result.WhitesShapeMatters() Then
+                result.WhitesShapeVersion = 0
+            ElseIf after.WhitesShapeMatters() AndAlso k > 0.005 Then
+                result.WhitesShapeVersion = after.WhitesShapeVersion
+            Else
+                result.WhitesShapeVersion = ImageAdjustments.WhitesShapeVersionOnOpen(before)
             End If
             Return result
         End Function
@@ -35457,6 +35475,8 @@ Namespace ViewModels
             If look.Highlights <> 0 Then _highlightsShapeVersion = ImageAdjustments.HighlightsShapeVersionOnOpen(look)
             ' Ebenso die Fassung der gehobenen Tiefen, wenn der Look die Tiefen setzt.
             If look.ShadowsLevel <> 0 Then _shadowsGainVersion = ImageAdjustments.ShadowsGainVersionOnOpen(look)
+            ' Ebenso die Fassung von Weiss, wenn der Look Weiss setzt.
+            If look.Whites <> 0 Then _whitesShapeVersion = ImageAdjustments.WhitesShapeVersionOnOpen(look)
             Exposure = look.Exposure
             Brightness = look.Brightness
             Contrast = look.Contrast

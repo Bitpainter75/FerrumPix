@@ -7,6 +7,16 @@
   each picture once, the same way the desktop does. If the program quits right away with an
   error, the status bar now says so instead of nothing happening.
 
+- **The Whites slider is gentler at small values.** A small positive value already brightened the
+  picture strongly; the effect now builds up gradually and grows towards the top of the range.
+  Lowering Whites now darkens the brightest parts a little more. This applies to new edits; saved
+  edits look as before.
+
+- **Raised shadows keep their colour and detail in large dark areas.** Lifting the Shadows slider
+  on a big, almost black area such as a row of trees used to make it lighter but grey and flat.
+  Such areas now open up with their own colour and texture, without adding colour noise. This
+  applies to new edits; saved edits look as before.
+
 ## 0.9.96
 
 ### Changes

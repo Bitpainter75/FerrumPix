@@ -769,17 +769,46 @@ Namespace Services
         ''' Kurven je Spitze vor (bisher nur Weiss), wird zwischen den Gruppen linear nach
         ''' <paramref name="imageTopL"/> (99. Perzentil von L, 0 bis 100) geteilt, ausserhalb die
         ''' naechste Gruppe. Ohne solche Kurven oder ohne Spitze (0 oder weniger) die mittlere Kurve.
-        ''' Die Verstaerkung steht unter "WhitesByTop" in "gains", getrennt von der des Reglers.</summary>
-        Public Shared Function LiftByTop(slider As String, value As Double, v As Double, imageTopL As Double) As Double
-            ' Messschalter WhitesValueMap; ab Werk Nothing, der Zweig laeuft dann nie.
-            Dim map = WhitesValueMap
-            If map IsNot Nothing AndAlso value <> 0.0 AndAlso slider = "Whites" Then value = MapWhitesValue(map, value)
+        ''' Die Verstaerkung steht unter "WhitesByTop" in "gains", getrennt von der des Reglers.
+        ''' <paramref name="version"/>: die Fassung von Weiss (ImageAdjustments.WhitesShapeVersion);
+        ''' ab 1 rechnet Weiss mit den festen Werten von <see cref="WhitesShapeVersion1"/>, ohne die
+        ''' Kurvendatei.</summary>
+        Public Shared Function LiftByTop(slider As String, value As Double, v As Double, imageTopL As Double,
+                                         Optional version As Integer = 0) As Double
             Dim entry As (Medians As Double(), Sets As Double()()()) = Nothing
+            If slider = "Whites" Then
+                If version >= 1 Then
+                    If value = 0.0 Then Return 0.0
+                    Return WhitesShapeVersion1.Lift(WhitesEffectiveValue(value, version), v, imageTopL, WhitesShapeGainsOverride)
+                End If
+                ' Fassung 0 rechnet nur unter dem Messschalter WhitesValueMap um; ab Werk bleibt der Wert.
+                value = WhitesEffectiveValue(value, 0)
+            End If
             If imageTopL <= 0.0 OrElse value = 0.0 OrElse Not TopCurves.TryGetValue(slider, entry) Then
                 Return Lift(slider, value, v)
             End If
             Return LiftGrouped(slider, entry, value, v, imageTopL, slider & "ByTop")
         End Function
+
+        ''' <summary>Der wirksame Wert von Weiss: was in die Kurven und in die Buntheit von Weiss geht.
+        ''' Fassung 0 nimmt den Reglerwert (ausser unter dem Messschalter <see cref="WhitesValueMap"/>).
+        ''' Fassung 1 rechnet ihn nach der gemessenen Kennlinie im Wert um: die Referenz hebt bei
+        ''' kleinen Werten nach oben weit weniger, als die Gerade von 0 bis 50 sagt (+20 rund 0,21
+        ''' statt 0,4 der Wirkung von +50), nach unten etwas mehr (Diagnostics/Reglereichung/
+        ''' weiss_kennlinie.sh). Der Messschalter ersetzt, nur wenn er gesetzt ist, auch die Kennlinie
+        ''' der Fassung 1.</summary>
+        Public Shared Function WhitesEffectiveValue(value As Double, version As Integer) As Double
+            If value = 0.0 Then Return value
+            Dim map = WhitesValueMap
+            If map Is Nothing AndAlso version >= 1 Then map = WhitesShapeVersion1.ValueMap
+            If map Is Nothing Then Return value
+            Return MapWhitesValue(map, value)
+        End Function
+
+        ''' <summary>MESSSCHALTER, ab Werk Nothing: die sechs Verstaerkungen der Fassung 1 von Weiss
+        ''' (-100, -75, -50, +50, +75, +100) statt der festen in <see cref="WhitesShapeVersion1"/>.
+        ''' Gesetzt nur von der Reglereichung (REGLER_WEISS_FASSUNG_VERSTAERKUNG), zum Eichen.</summary>
+        Friend Shared WhitesShapeGainsOverride As Double()
 
         ''' <summary>Wie <see cref="Lift"/>, aber nach dem Anteil heller Bildpunkte: liegen fuer den
         ''' Regler Kurven je Anteil vor (bisher nur Tiefen), wird zwischen den Gruppen linear nach

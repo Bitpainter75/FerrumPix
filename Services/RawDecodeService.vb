@@ -5491,9 +5491,15 @@ Namespace Services
         ''' seines Modellwerts, und der Tabelleneintrag der G1 X (aus CR2 gemessen) laege fuer ihre
         ''' CHDK-DNG 0,53 EV daneben. Er steht deshalb VOR den Eintraegen der Tabelle.</para>
         '''
-        ''' <para>Ein Feld statt einer Konstanten, damit eine Messung ihn per Reflexion setzen kann
-        ''' (MESSSCHALTER); die Anwendung aendert ihn nie.</para></summary>
-        Friend Shared ChdkBaseExposureShiftEv As Double = 0.57
+        ''' <para>Ein Wert der Fassung 1 und deshalb eine Konstante; eine Messung setzt per Reflexion
+        ''' nur ausdruecklich <see cref="ChdkBaseExposureShiftOverride"/> (MESSSCHALTER, ab Werk NaN).</para></summary>
+        Private Const ChdkBaseExposureShiftValue As Double = 0.57
+        Friend Shared ChdkBaseExposureShiftOverride As Double = Double.NaN
+        Friend Shared ReadOnly Property ChdkBaseExposureShiftEv As Double
+            Get
+                Return If(Double.IsNaN(ChdkBaseExposureShiftOverride), ChdkBaseExposureShiftValue, ChdkBaseExposureShiftOverride)
+            End Get
+        End Property
 
         ''' <summary>Die Grundbelichtung fuer diese Datei, entwickelt in der Fassung
         ''' <paramref name="chdkVersion"/> der CHDK-Entwicklung (ImageAdjustments.

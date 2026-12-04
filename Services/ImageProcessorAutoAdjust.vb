@@ -147,7 +147,14 @@ Namespace Services
                 adj.Contrast = CSng(r.Contrast)
                 adj.Highlights = CSng(r.Highlights)
                 adj.ShadowsLevel = CSng(r.ShadowsLevel)
+                Dim whitesMatteredBefore = adj.WhitesShapeMatters()
                 adj.Whites = CSng(r.Whites)
+                ' Weiss neu gesetzt: dann mit der Fassung, mit der die Automatik geloest hat.
+                If Not adj.WhitesShapeMatters() Then
+                    adj.WhitesShapeVersion = 0
+                ElseIf Not whitesMatteredBefore Then
+                    adj.WhitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
+                End If
                 adj.Blacks = CSng(r.Blacks)
                 adj.Vibrance = CSng(r.Vibrance)
                 adj.Temperature = CSng(r.Temperature)
@@ -440,18 +447,20 @@ Namespace Services
             ' gewaehlt, dass der Abstand zwischen oberem und unterem Ende am groessten ist, wobei oben
             ' nichts ueber das Ziel hinaus zaehlt; Schwarz loest je Versuch mit dem Hub von Weiss am
             ' unteren Ende. Bei einer gewoehnlichen Kurve ist das genau der Wert, der das obere Ziel
-            ' trifft.
+            ' trifft. Geloest wird mit der Fassung von Weiss, die eine neue Einstellung bekommt
+            ' (ImageAdjustments.CurrentWhitesShapeVersion).
+            Dim whitesVersion = ImageAdjustments.CurrentWhitesShapeVersion
             Dim blacksFor = Function(w As Double) As Double
                                 If Not wantsBlack Then Return 0.0
                                 Return AutoSolveRising(
-                                    Function(b) lowAfter + ToneSliderCurves.LiftByTop("Whites", w, lowIn, topL) +
+                                    Function(b) lowAfter + ToneSliderCurves.LiftByTop("Whites", w, lowIn, topL, whitesVersion) +
                                                 ToneSliderCurves.Lift("Blacks", b, lowIn),
                                     AutoTargetBlackPoint, -100.0, 0.0)
                             End Function
             Dim spanFor = Function(w As Double, b As Double) As Double
                               Dim high = highAfter + ToneSliderCurves.Lift("Blacks", b, highIn) +
-                                         ToneSliderCurves.LiftByTop("Whites", w, highIn, topL)
-                              Dim low = lowAfter + ToneSliderCurves.LiftByTop("Whites", w, lowIn, topL) +
+                                         ToneSliderCurves.LiftByTop("Whites", w, highIn, topL, whitesVersion)
+                              Dim low = lowAfter + ToneSliderCurves.LiftByTop("Whites", w, lowIn, topL, whitesVersion) +
                                         ToneSliderCurves.Lift("Blacks", b, lowIn)
                               Return Math.Min(high, AutoTargetWhitePoint) - Math.Max(low, AutoTargetBlackPoint)
                           End Function

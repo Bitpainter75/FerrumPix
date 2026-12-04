@@ -715,6 +715,11 @@ Namespace Services
             If TryGetXmpDouble(values, "Shadows2012", shadowsValue) OrElse Not adj.ShadowsGainMatters() Then
                 adj.ShadowsGainVersion = If(adj.ShadowsGainMatters(), ImageAdjustments.CurrentShadowsGainVersion, 0)
             End If
+            ' Ebenso die Fassung von Weiss (ImageAdjustments.WhitesShapeVersion).
+            Dim whitesValue As Double
+            If TryGetXmpDouble(values, "Whites2012", whitesValue) OrElse Not adj.WhitesShapeMatters() Then
+                adj.WhitesShapeVersion = If(adj.WhitesShapeMatters(), ImageAdjustments.CurrentWhitesShapeVersion, 0)
+            End If
 
             Return adj
         End Function

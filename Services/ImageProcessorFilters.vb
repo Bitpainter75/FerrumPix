@@ -2252,9 +2252,16 @@ Namespace Services
         ' DNG-Konverter gesucht (Diagnostics/Reglereichung/dunst_modell.py): Abstand der Wirkung
         ' bei -100, -50, -25 von 15,9, 9,6, 5,5 auf rund 10,5, 5,1, 2,7.
         Private Const AddedHazeFloor As Double = 0.5
-        ''' Ein Feld statt einer Konstanten, damit die Reglereichung die Skala verstellen kann
-        ''' (Messschalter REGLER_DUNST_SKALA); die Anwendung setzt sie nie.
-        Private Shared AddedHazeScale As Double = 4.0
+        ''' Die Skala der Karte, ein Wert der Fassungen 0 und 1 und deshalb eine Konstante; die
+        ''' Reglereichung verstellt sie nur ausdruecklich ueber <see cref="AddedHazeScaleOverride"/>
+        ''' (Messschalter REGLER_DUNST_SKALA, ab Werk NaN).
+        Private Const AddedHazeScaleValue As Double = 4.0
+        Private Shared AddedHazeScaleOverride As Double = Double.NaN
+        Private Shared ReadOnly Property AddedHazeScale As Double
+            Get
+                Return If(Double.IsNaN(AddedHazeScaleOverride), AddedHazeScaleValue, AddedHazeScaleOverride)
+            End Get
+        End Property
         Private Const AddedHazeExponent As Double = 1.3
         Private Const AddedHazeLight As Double = 0.7
         Private Const AddedHazeCeiling As Double = 0.97

@@ -107,6 +107,8 @@ Namespace Services
             ''' Verschiebung (BuildShadowsGainTables). Nothing in der Fassung 0 und ohne Hub.</summary>
             Public LocalShadowGain As Single()
             Public LocalShadowGainWeight As Single()
+            ''' Die Werte der Fassung, mit denen die beiden Tabellen gebaut sind (Prozessor und Shader).
+            Public LocalShadowGainParameters As ShadowsGainParameters
 
             ''' <summary>Weissabgleich als chromatische Adaption, 3x3 zeilenweise, ODER Nothing.
             ''' Nothing ist der Normalfall: Modell 1 rechnet den Weissabgleich weiter in der
@@ -845,20 +847,26 @@ Namespace Services
         End Function
 
         ''' <summary>DIE KALIBRIERUNG JE PRIMAERFARBE, in dieser Folge: Rot Farbton (Grad bei 100), Rot
-        ''' Saettigung nach oben und nach unten (k in e^(k Wert/100)), dann Gruen und Blau ebenso. Ein
-        ''' Feld, damit die Reglereichung sie per Reflexion setzen kann (REGLER_KAL_GAINS).
+        ''' Saettigung nach oben und nach unten (k in e^(k Wert/100)), dann Gruen und Blau ebenso. Fest
+        ''' (Werte der Modelle des Weissabgleichs); die Reglereichung setzt eigene Zahlen nur ueber
+        ''' CalibrationGainsOverride.
         '''
         ''' Angepasst 2026-10-28 an 20 Bildern, Einzelregler bei +-50 und +-100, direkt an den
         ''' Referenzbildern (Diagnostics/Reglereichung/kalmodell.py): das Nullbild der Referenz
         ''' linearisiert, mit der Matrix multipliziert und gegen ihre Kalibrierungsstellung gemessen.
         ''' Drei Primaerfarben fast gleich: 27 bis 30 Grad, nach oben k 1,3 bis 1,4, nach unten 1.</summary>
-        Friend Shared CalibrationGains As Single() = {29.0F, 1.32F, 1.0F, 27.0F, 1.3F, 1.0F, 30.0F, 1.38F, 0.98F}
+        Private Shared ReadOnly CalibrationGains As Single() = {29.0F, 1.32F, 1.0F, 27.0F, 1.3F, 1.0F, 30.0F, 1.38F, 0.98F}
 
         ''' <summary>Dieselben Zahlen fuer die Matrix auf der Rampe vor der ACR3-Kurve (Weissabgleich ab
         ''' Modell 4 bei RAW, WhiteBalanceOnRamp), ebenso angepasst (kalmodell.py mit
         ''' KALMODELL_RAMPE=1). Rot und Gruen saettigen dort nach oben staerker, Blau schwaecher; die
         ''' Kalibrierung eines warmen Presets ohne Schattentoenung trifft damit 5,20 statt 5,72 dE.</summary>
-        Friend Shared CalibrationGainsOnRamp As Single() = {29.0F, 1.48F, 1.03F, 28.0F, 1.45F, 1.03F, 30.0F, 1.13F, 0.97F}
+        Private Shared ReadOnly CalibrationGainsOnRamp As Single() = {29.0F, 1.48F, 1.03F, 28.0F, 1.45F, 1.03F, 30.0F, 1.13F, 0.97F}
+
+        ''' MESSSCHALTER (REGLER_KAL_GAINS): eigene Zahlen fuer beide Wege statt der festen, nur fuer
+        ''' die Reglereichung; ab Werk Nothing. Die Zahlen gehoeren zu den Modellen des Weissabgleichs
+        ''' und sind deshalb fest.
+        Friend Shared CalibrationGainsOverride As Single() = Nothing
 
         ''' <summary>Die Kalibrierung als EINE lineare Matrix auf sRGB, oder Nothing.
         '''
@@ -879,7 +887,7 @@ Namespace Services
                adj.CalibrationGreenHue = 0 AndAlso adj.CalibrationGreenSaturation = 0 AndAlso
                adj.CalibrationBlueHue = 0 AndAlso adj.CalibrationBlueSaturation = 0 Then Return Nothing
 
-            Dim gains = If(WhiteBalanceOnRamp(adj), CalibrationGainsOnRamp, CalibrationGains)
+            Dim gains = If(CalibrationGainsOverride, If(WhiteBalanceOnRamp(adj), CalibrationGainsOnRamp, CalibrationGains))
             Dim hueValues = {adj.CalibrationRedHue, adj.CalibrationGreenHue, adj.CalibrationBlueHue}
             Dim saturationValues = {adj.CalibrationRedSaturation, adj.CalibrationGreenSaturation, adj.CalibrationBlueSaturation}
             ' Spalten der verschobenen Primaerfarben, zeilenweise abgelegt: primaries(Zeile * 3 + Spalte).
@@ -1469,7 +1477,7 @@ Namespace Services
                                   ToneSliderCurves.LiftAtPivot("Contrast", adj.Contrast, d0, adj.ContrastPivotInSource),
                                   ToneSliderCurves.Lift("Contrast", adj.Contrast, d0))
             Return contrastLift +
-                   ToneSliderCurves.LiftByTop("Whites", adj.Whites, d0, reference.TopL) +
+                   ToneSliderCurves.LiftByTop("Whites", adj.Whites, d0, reference.TopL, adj.WhitesShapeVersion) +
                    ToneSliderCurves.Lift("Blacks", adj.Blacks, d0) + highlightsShadows
         End Function
 
@@ -1503,9 +1511,12 @@ Namespace Services
             If adj.Whites = 0 AndAlso adj.Blacks = 0 Then Return Nothing
             Dim n = PointOpTableSize - 1
             Dim table = New Single(n) {}
+            ' Die Buntheit von Weiss folgt dem wirksamen Wert (in Fassung 1 umgerechnet, sonst der
+            ' Regler selbst, ImageAdjustments.WhitesShapeVersion).
+            Dim whites = ToneSliderCurves.WhitesEffectiveValue(adj.Whites, adj.WhitesShapeVersion)
             For i = 0 To n
                 Dim l = i / CDbl(n)
-                Dim logFactor = ToneChromaLog(WhitesChroma, adj.Whites, l) + ToneChromaLog(BlacksChroma, adj.Blacks, l)
+                Dim logFactor = ToneChromaLog(WhitesChroma, whites, l) + ToneChromaLog(BlacksChroma, adj.Blacks, l)
                 table(i) = CSng(Math.Exp(logFactor))
             Next
             Return table
@@ -2709,7 +2720,8 @@ Namespace Services
         Private Shared Sub ApplyLocalToneZones(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
                                                pixelZones As Single(), localZones As Single(), baseValue As Single,
                                                gray As Single, detailShift As Single, colorExcess As Single,
-                                               smoothValue As Single, shadowGain As Single(), shadowGainWeight As Single())
+                                               smoothValue As Single, shadowGain As Single(), shadowGainWeight As Single(),
+                                               shadowGainParameters As ShadowsGainParameters)
             Dim at = Clamp(baseValue, 0.0F, 1.0F)
             Dim shift = SampleTable(localZones, at) - at + detailShift
             Dim vMax = Math.Max(rr, Math.Max(gg, bb))
@@ -2723,13 +2735,13 @@ Namespace Services
             If vMax - vMin < 0.000001F Then
                 If gainWeight > 0.0F Then
                     Dim grayOnly = newMax
-                    BlendShadowsGain(newMax, grayOnly, vMax, vMax, pixelZones, gain, gainWeight, detailShift, gray, smoothValue)
+                    BlendShadowsGain(newMax, grayOnly, vMax, vMax, pixelZones, gain, gainWeight, detailShift, gray, smoothValue, shadowGainParameters)
                 End If
                 rr = newMax : gg = newMax : bb = newMax
                 Return
             End If
             Dim newMin = LocalZoneValue(vMin, pixelZones, shift, gray, colorExcess)
-            If gainWeight > 0.0F Then BlendShadowsGain(newMax, newMin, vMax, vMin, pixelZones, gain, gainWeight, detailShift, gray, smoothValue)
+            If gainWeight > 0.0F Then BlendShadowsGain(newMax, newMin, vMax, vMin, pixelZones, gain, gainWeight, detailShift, gray, smoothValue, shadowGainParameters)
             ' Mit Verschiebung ist die Kennlinie an diesem Bildpunkt nicht mehr zwingend monoton.
             ' Kehrte sich die Reihenfolge von groesstem und kleinstem Kanal um, kippte der Farbton;
             ' dann bleibt ein Grau.
@@ -2758,37 +2770,86 @@ Namespace Services
         ''' im Nullbild, und eine fast schwarze Flaeche wird beim Heben hell, aber grau und flach
         ''' (Issue 173, die Zypressen: L 0,8 auf 7,8, Buntheit nur mal 2,7, Zeichnung mal 3,0, die
         ''' Referenz mal 8,7 und 9,5). Als Verstaerkung gilt das Verhaeltnis, das die Kennlinie der
-        ''' Basis vorgibt, fuer jeden Kanal. Gewicht 1 bis L* der Basis
-        ''' <see cref="ShadowsLiftGainFullL"/>, weich auf 0 bei <see cref="ShadowsLiftGainEndL"/>;
-        ''' hoechstens <see cref="ShadowsLiftGainMaxStops"/> Blenden.
+        ''' Basis vorgibt, fuer jeden Kanal.
         '''
-        ''' Geeicht an 86 Bildern gegen die Referenz (Wirkung gegen das eigene Nullbild, Punkte in
-        ''' grossen dunklen Flaechen, Tiefen +100, je Bild wir durch Referenz): Buntheit 0,99,
-        ''' Zeichnung 0,76, oertlicher Kontrast 0,87 statt 0,90 / 0,54 / 0,63 in der Fassung 0; am
-        ''' Rand solcher Flaechen 0,97 / 0,86 / 0,91, Hub dort 0,1 L ueber der Referenz. Ab L 30
-        ''' unveraendert. Die Werte unten sind die Fassung 1; die Messprogramme setzen sie per
-        ''' Reflexion, und <see cref="ShadowsLiftGainWeight"/> ueber 0 erzwingt die Rechnung fuer
-        ''' jedes Rezept mit gehobenen Tiefen (MESSSCHALTER, ab Werk 0).</summary>
+        ''' DIE WERTE EINER FASSUNG SIND KONSTANTEN (<see cref="ShadowsGainParameters.Version1"/>):
+        ''' eine gespeicherte Bearbeitung in Fassung 1 rechnet fuer immer mit ihnen; eine Neueichung
+        ''' ist eine neue Fassung. Die Messprogramme setzen per Reflexion
+        ''' <see cref="ShadowsLiftGainOverride"/> (eigene Werte statt der Fassung) und
+        ''' <see cref="ShadowsLiftGainWeight"/> (die Rechnung fuer jedes Rezept mit gehobenen Tiefen
+        ''' erzwingen); beide sind ab Werk aus.</summary>
         Friend Shared ShadowsLiftGainWeight As Double = 0.0
-        Friend Shared ShadowsLiftGainFullL As Double = 3.0
-        Friend Shared ShadowsLiftGainEndL As Double = 12.0
-        Friend Shared ShadowsLiftGainMaxStops As Double = 4.0
-        ''' Anteil des Strukturglieds, der unter der Verstaerkung bleibt.
-        Friend Shared ShadowsLiftGainDetail As Double = 1.0
-        ''' Wie weit der Abstand der Kanaele der Verstaerkung folgt statt der Verschiebung (1 ganz).
-        ''' Ganz gefolgt war die Buntheit grosser dunkler Flaechen 1,28 mal die der Referenz, mit der
-        ''' Haelfte 1,11, mit einem Viertel 0,99 (und weniger Farbkorn).
-        Friend Shared ShadowsLiftGainChroma As Double = 0.25
-        ''' Die Verstaerkung in Blenden mal (1 + diesem Wert): ein Faktor hebt Punkte unter ihrer Basis
-        ''' weniger als die Verschiebung, im Mittel einer gegliederten Flaeche fehlte dadurch
-        ''' Helligkeit (am Rand grosser dunkler Flaechen 1,9 L unter der Referenz, mit 0,15 0,2 L ueber).
-        Friend Shared ShadowsLiftGainBoost As Double = 0.15
-        ''' Welcher Anteil der Mehrverstaerkung das feine Band erreicht (Grauwert minus geglaettetem
-        ''' Grauwert, die Breite des Strukturglieds): 1 voll wie die Flaeche, darunter waechst Korn
-        ''' und feinste Zeichnung weniger als die Helligkeit. Voll lag die Zeichnung der Zypressen
-        ''' ueber der Referenz (mal 13,0 gegen 9,5) und das Korn in voller Groesse auch (je L 0,49 gegen
-        ''' 0,43); mit 0,6 mal 9,3 und 0,34.
-        Friend Shared ShadowsLiftGainFine As Double = 0.6
+        ''' MESSSCHALTER: eigene Werte statt der Fassung, nur fuer die Messprogramme; ab Werk Nothing.
+        Friend Shared ShadowsLiftGainOverride As ShadowsGainParameters = Nothing
+
+        ''' <summary>Die Werte einer Fassung der gehobenen Tiefen, unveraenderlich.</summary>
+        Friend NotInheritable Class ShadowsGainParameters
+            ''' Gewicht 1 bis zu diesem L* der Basis, weich auf 0 bei EndL.
+            Public ReadOnly FullL As Double
+            Public ReadOnly EndL As Double
+            ''' Hoechstens so viele Blenden Verstaerkung.
+            Public ReadOnly MaxStops As Double
+            ''' Anteil des Strukturglieds, der unter der Verstaerkung bleibt.
+            Public ReadOnly Detail As Double
+            ''' Wie weit der Abstand der Kanaele DES BILDPUNKTS der Verstaerkung folgt statt der
+            ''' Verschiebung (1 ganz). In der Fassung 1 gar nicht: mit dem Kanalabstand des Bildpunkts
+            ''' wuchs dessen Farbkorn mit (ein Viertel: Farbkorn der SX710 ISO 150 1,05 statt 0,61). Die
+            ''' Farbe kommt statt dessen aus der Umgebung (Surround).
+            Public ReadOnly Chroma As Double
+            ''' Die Verstaerkung in Blenden mal (1 + diesem Wert): ein Faktor hebt Punkte unter ihrer
+            ''' Basis weniger als die Verschiebung, im Mittel einer gegliederten Flaeche fehlte dadurch
+            ''' Helligkeit (am Rand grosser dunkler Flaechen 1,9 L unter der Referenz, mit 0,15 0,2 L
+            ''' darueber).
+            Public ReadOnly Boost As Double
+            ''' Welcher Anteil der Mehrverstaerkung das feine Band erreicht (Grauwert minus
+            ''' geglaettetem Grauwert, die Breite des Strukturglieds): 1 voll wie die Flaeche, darunter
+            ''' waechst Korn und feinste Zeichnung weniger als die Helligkeit. Voll lag die Zeichnung
+            ''' der Zypressen ueber der Referenz (mal 13,0 gegen 9,5), mit 0,6 mal 9,3.
+            Public ReadOnly Fine As Double
+            ''' Farbe aus der Umgebung: wie stark die Buntheit, die die Verstaerkung der geglaetteten
+            ''' Farbe der Umgebung mehr gibt als die Verschiebung, auf den Bildpunkt kommt (0 aus). Mit
+            ''' einem Viertel trifft die Buntheit grosser dunkler Flaechen die Referenz (1,04 an 86
+            ''' Bildern), das Farbkorn bleibt bei dem der Fassung 0 (SX710 ISO 150 0,67 gegen 0,61).
+            Public ReadOnly Surround As Double
+
+            Public Sub New(fullL As Double, endL As Double, maxStops As Double, detail As Double, chroma As Double,
+                           boost As Double, fine As Double, surround As Double)
+                Me.FullL = fullL : Me.EndL = endL : Me.MaxStops = maxStops : Me.Detail = detail
+                Me.Chroma = chroma : Me.Boost = boost : Me.Fine = fine : Me.Surround = surround
+            End Sub
+
+            ''' <summary>Fassung 1, geeicht an 86 Bildern gegen die Referenz (Wirkung gegen das eigene
+            ''' Nullbild, Punkte in grossen dunklen Flaechen, Tiefen +100, je Bild wir durch Referenz):
+            ''' Buntheit 1,04, Zeichnung 0,76, oertlicher Kontrast 0,86 statt 0,90 / 0,54 / 0,63 in der
+            ''' Fassung 0; ab L 30 unveraendert. NIE AENDERN: gespeicherte Bearbeitungen rechnen damit.</summary>
+            Public Shared ReadOnly Version1 As New ShadowsGainParameters(3.0, 12.0, 4.0, 1.0, 0.0, 0.15, 0.6, 0.25)
+        End Class
+
+        ''' <summary>Legt auf einen Bildpunkt gehobener Tiefen die Buntheit, die die Verstaerkung der
+        ''' geglaetteten Farbe der Umgebung (<paramref name="sr"/>, <paramref name="sg"/>,
+        ''' <paramref name="sb"/>) mehr gibt als die Verschiebung, mal
+        ''' ShadowsGainParameters.Surround und dem Gewicht der Fassung 1 an der Basis. Ein
+        ''' Grau der Umgebung gibt nichts.</summary>
+        Private Shared Sub AddSurroundGainChroma(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, baseValue As Single,
+                                                 sr As Single, sg As Single, sb As Single, pixelZones As Single(),
+                                                 shadowGain As Single(), shadowGainWeight As Single(),
+                                                 parameters As ShadowsGainParameters)
+            Dim at = Clamp(baseValue, 0.0F, 1.0F)
+            Dim weight = SampleTable(shadowGainWeight, at)
+            If weight <= 0.0F Then Return
+            Dim gain = SampleTable(shadowGain, at)
+            Dim sgray = LocalToneGray(sr, sg, sb, _srgbToLinearTable, _linearToSrgbTable)
+            Dim lifted = GainZoneValue(sgray, pixelZones, gain)
+            Dim shifted = If(pixelZones IsNot Nothing, SampleTable(pixelZones, Clamp(sgray, 0.0F, 1.0F)), sgray)
+            Dim k = CSng(parameters.Surround) * weight
+            Dim excess = Function(c As Single) As Single
+                             Dim z = If(pixelZones IsNot Nothing, SampleTable(pixelZones, Clamp(c, 0.0F, 1.0F)), c)
+                             Return (GainZoneValue(c, pixelZones, gain) - lifted) - (z - shifted)
+                         End Function
+            rr = Clamp(rr + k * excess(sr), 0.0F, 1.0F)
+            gg = Clamp(gg + k * excess(sg), 0.0F, 1.0F)
+            bb = Clamp(bb + k * excess(sb), 0.0F, 1.0F)
+        End Sub
 
         ''' <summary>Die Tabellen der Fassung 1 je Basiswert (PointOpChain.LocalShadowGain und
         ''' LocalShadowGainWeight), aus dem oertlichen Hub der Kennlinie; Prozessor und Shader lesen
@@ -2796,40 +2857,43 @@ Namespace Services
         Private Shared Sub BuildShadowsGainTables(adj As ImageAdjustments, chain As PointOpChain)
             chain.LocalShadowGain = Nothing
             chain.LocalShadowGainWeight = Nothing
+            chain.LocalShadowGainParameters = Nothing
             If chain.LocalToneZones Is Nothing OrElse Not adj.ShadowsGainMatters() Then Return
             Dim strength = If(ShadowsLiftGainWeight > 0.0, ShadowsLiftGainWeight, If(adj.ShadowsGainVersion >= 1, 1.0, 0.0))
             If strength <= 0.0 Then Return
+            Dim parameters = If(ShadowsLiftGainOverride, ShadowsGainParameters.Version1)
             Dim gains = New Single(PointOpTableSize - 1) {}
             Dim weights = New Single(PointOpTableSize - 1) {}
             Dim any = False
             For i = 0 To PointOpTableSize - 1
                 Dim at = i / CSng(PointOpTableSize - 1)
-                ShadowsLiftAsGain(at, chain.LocalToneZones(i) - at, strength, gains(i), weights(i))
+                ShadowsLiftAsGain(at, chain.LocalToneZones(i) - at, strength, parameters, gains(i), weights(i))
                 If weights(i) > 0.0F Then any = True
             Next
             If Not any Then Return
             chain.LocalShadowGain = gains
             chain.LocalShadowGainWeight = weights
+            chain.LocalShadowGainParameters = parameters
         End Sub
 
         ''' <summary>Mischt groessten und kleinsten Kanal (<paramref name="newMax"/>,
         ''' <paramref name="newMin"/>, aus der Verschiebung) mit <paramref name="weight"/> zur
         ''' Verstaerkung der Fassung 1 hin: Helligkeit aus der Verstaerkung, der Abstand der
-        ''' Kanaele zwischen beiden nach <see cref="ShadowsLiftGainChroma"/>, das feine Band nach
-        ''' <see cref="ShadowsLiftGainFine"/>.</summary>
+        ''' Kanaele zwischen beiden nach ShadowsGainParameters.Chroma, das feine Band nach
+        ''' ShadowsGainParameters.Fine.</summary>
         Private Shared Sub BlendShadowsGain(ByRef newMax As Single, ByRef newMin As Single, vMax As Single, vMin As Single,
                                             pixelZones As Single(), gain As Single, weight As Single, detailShift As Single,
-                                            gray As Single, smoothValue As Single)
-            Dim detail = CSng(ShadowsLiftGainDetail) * detailShift
-            If ShadowsLiftGainFine < 1.0 Then
+                                            gray As Single, smoothValue As Single, parameters As ShadowsGainParameters)
+            Dim detail = CSng(parameters.Detail) * detailShift
+            If parameters.Fine < 1.0 Then
                 ' Was die Verstaerkung am feinen Band mehr gibt als eine Verschiebung, anteilig zurueck.
                 Dim fineExcess = GainZoneValue(gray, pixelZones, gain) - GainZoneValue(Clamp(smoothValue, 0.0F, 1.0F), pixelZones, gain) -
                                  (gray - smoothValue)
-                detail -= CSng(1.0 - ShadowsLiftGainFine) * fineExcess
+                detail -= CSng(1.0 - parameters.Fine) * fineExcess
             End If
             Dim gMax = GainZoneValue(vMax, pixelZones, gain) + detail
             Dim gMin = GainZoneValue(vMin, pixelZones, gain) + detail
-            Dim c = CSng(ShadowsLiftGainChroma)
+            Dim c = CSng(parameters.Chroma)
             Dim mid = (gMax + gMin) * 0.5F
             Dim spread = c * (gMax - gMin) + (1.0F - c) * (newMax - newMin)
             gMax = Clamp(mid + spread * 0.5F, 0.0F, 1.0F)
@@ -2841,21 +2905,22 @@ Namespace Services
         ''' <summary>Verstaerkung und Gewicht der Fassung 1 an der Basis <paramref name="at"/> mit dem
         ''' oertlichen Hub <paramref name="lift"/> (ohne Strukturglied). Gewicht 0, wo nicht gehoben
         ''' wird.</summary>
-        Private Shared Sub ShadowsLiftAsGain(at As Single, lift As Single, strength As Double, ByRef gain As Single, ByRef weight As Single)
+        Private Shared Sub ShadowsLiftAsGain(at As Single, lift As Single, strength As Double, parameters As ShadowsGainParameters,
+                                             ByRef gain As Single, ByRef weight As Single)
             weight = 0.0F
             gain = 1.0F
             If lift <= 0.0F Then Return
             EnsureGammaTables()
             Dim l As Double = SampleTable(_grayToLightnessTable, at)
-            Dim w = If(l <= ShadowsLiftGainFullL, 1.0,
-                       If(l >= ShadowsLiftGainEndL, 0.0, 1.0 - (l - ShadowsLiftGainFullL) / (ShadowsLiftGainEndL - ShadowsLiftGainFullL)))
+            Dim w = If(l <= parameters.FullL, 1.0,
+                       If(l >= parameters.EndL, 0.0, 1.0 - (l - parameters.FullL) / (parameters.EndL - parameters.FullL)))
             w = w * w * (3.0 - 2.0 * w) * strength
             If w <= 0.0 Then Return
             Dim linBase As Double = SampleTable(_srgbToLinearTable, at)
             Dim linLifted As Double = SampleTable(_srgbToLinearTable, Clamp(at + lift, 0.0F, 1.0F))
-            Dim maxGain = Math.Pow(2.0, ShadowsLiftGainMaxStops)
+            Dim maxGain = Math.Pow(2.0, parameters.MaxStops)
             Dim ratio = If(linBase * maxGain <= linLifted, maxGain, linLifted / linBase)
-            If ShadowsLiftGainBoost <> 0.0 Then ratio = Math.Min(maxGain, Math.Pow(ratio, 1.0 + ShadowsLiftGainBoost))
+            If parameters.Boost <> 0.0 Then ratio = Math.Min(maxGain, Math.Pow(ratio, 1.0 + parameters.Boost))
             gain = CSng(ratio)
             weight = CSng(Math.Min(1.0, w))
         End Sub
@@ -3625,6 +3690,35 @@ Namespace Services
                 baseValue = a * gray + b
                 smoothValue = Smooth(i00) * w00 + Smooth(i01) * w01 + Smooth(i10) * w10 + Smooth(i11) * w11
             End Sub
+
+            ''' <summary>Die geglaettete Farbe der Umgebung (Gammawerte nach den Stufen vor den
+            ''' Tonzonen), nur fuer gehobene Tiefen in Fassung 1 mit Farbe aus der Umgebung
+            ''' (ShadowsLiftGainSurround); sonst Nothing.</summary>
+            Public SmoothR As Single()
+            Public SmoothG As Single()
+            Public SmoothB As Single()
+
+            ''' <summary>Liest die geglaettete Farbe der Umgebung bilinear wie <see cref="Sample"/>;
+            ''' False ohne sie.</summary>
+            Public Function SampleColor(x As Integer, y As Integer, ByRef r As Single, ByRef g As Single, ByRef b As Single) As Boolean
+                If FollowsPixel OrElse SmoothR Is Nothing Then Return False
+                Dim gx = Math.Max(0.0F, Math.Min(Width - 1.0F, (x - OriginX + 0.5F) / StepSize - 0.5F))
+                Dim gy = Math.Max(0.0F, Math.Min(Height - 1.0F, (y - OriginY + 0.5F) / StepSize - 0.5F))
+                Dim x0 = CInt(Math.Floor(gx))
+                Dim y0 = CInt(Math.Floor(gy))
+                Dim x1 = Math.Min(x0 + 1, Width - 1)
+                Dim y1 = Math.Min(y0 + 1, Height - 1)
+                Dim fx = gx - x0
+                Dim fy = gy - y0
+                Dim w00 = (1.0F - fx) * (1.0F - fy), w01 = fx * (1.0F - fy)
+                Dim w10 = (1.0F - fx) * fy, w11 = fx * fy
+                Dim i00 = y0 * Width + x0, i01 = y0 * Width + x1
+                Dim i10 = y1 * Width + x0, i11 = y1 * Width + x1
+                r = SmoothR(i00) * w00 + SmoothR(i01) * w01 + SmoothR(i10) * w10 + SmoothR(i11) * w11
+                g = SmoothG(i00) * w00 + SmoothG(i01) * w01 + SmoothG(i10) * w10 + SmoothG(i11) * w11
+                b = SmoothB(i00) * w00 + SmoothB(i01) * w01 + SmoothB(i10) * w10 + SmoothB(i11) * w11
+                Return True
+            End Function
         End Class
 
         ''' <summary>Die Buntheit folgt dem oertlichen Hub von Tiefen und Lichtern. Die oertliche
@@ -3771,13 +3865,34 @@ Namespace Services
         ''' <paramref name="allowSmoothing"/> nur aus dem Zwischenspeicher, sonst Nothing.</summary>
         Friend Shared Function LocalToneBaseFromGrid(grid As LocalToneGrid, allowSmoothing As Boolean) As LocalToneBase
             Dim cached = FindLocalToneBase(grid.Gray, grid.Coverage, grid.Width, grid.Height, grid.StepSize,
-                                           grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius)
+                                           grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius, grid.ColorR, grid.ColorG, grid.ColorB)
             If cached IsNot Nothing OrElse Not allowSmoothing Then Return cached
             Dim built = SmoothLocalToneBase(grid.Gray, grid.Coverage, grid.Width, grid.Height, grid.StepSize,
                                             grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius)
-            RememberLocalToneBase(grid.Gray, grid.Coverage, grid.Radius, grid.SmoothRadius, built)
+            If grid.ColorR IsNot Nothing Then SmoothSurroundColor(grid, built)
+            RememberLocalToneBase(grid.Gray, grid.Coverage, grid.Radius, grid.SmoothRadius, built, grid.ColorR, grid.ColorG, grid.ColorB)
             Return built
         End Function
+
+        ''' <summary>Die Farbe der Umgebung fuer gehobene Tiefen (ShadowsLiftGainSurround): je Kanal
+        ''' dieselbe Glaettung wie der geglaettete Grauwert (drei Kastenmittel), nach Deckung
+        ''' gewichtet wie dort.</summary>
+        Private Shared Sub SmoothSurroundColor(grid As LocalToneGrid, built As LocalToneBase)
+            Dim gw = grid.Width, gh = grid.Height
+            Dim hasTransparency = grid.Coverage.Any(Function(value) value < 0.999999F)
+            Dim weights = If(hasTransparency, grid.Coverage, Nothing)
+            Dim weightsSmooth = If(hasTransparency, FractionalBoxMean(grid.Coverage, gw, gh, grid.SmoothRadius), Nothing)
+            Dim smoothOf = Function(values As Single()) As Single()
+                               Dim s = values
+                               For pass = 1 To 3
+                                   s = BoxMeanWithCoverage(s, weights, weightsSmooth, gw, gh, grid.SmoothRadius)
+                               Next
+                               Return s
+                           End Function
+            built.SmoothR = smoothOf(grid.ColorR)
+            built.SmoothG = smoothOf(grid.ColorG)
+            built.SmoothB = smoothOf(grid.ColorB)
+        End Sub
 
         ''' <summary>Das Raster der Basisschicht vor dem Glaetten: je Feld der Grauwert nach den
         ''' Stufen vor den Tonzonen, die Deckung, Lage und Radien in Rasterpunkten. Geteilt zwischen
@@ -3793,6 +3908,11 @@ Namespace Services
             Public OriginY As Integer
             Public Radius As Double
             Public SmoothRadius As Double
+            ''' Die Farbe je Feld nach den Stufen vor den Tonzonen (Gammawerte), nur wenn die Kette
+            ''' gehobene Tiefen mit Farbe aus der Umgebung rechnet (ShadowsLiftGainSurround).
+            Public ColorR As Single()
+            Public ColorG As Single()
+            Public ColorB As Single()
 
             ''' <summary>Jedes Feld voll gedeckt? Nur dann rechnet die Karte; mit Durchsichtigkeit
             ''' mitteln die Kastenmittel nach Deckung gewichtet, das bleibt beim Prozessor.</summary>
@@ -3820,6 +3940,10 @@ Namespace Services
             Dim gh = (bounds.Height + stepSize - 1) \ stepSize
             Dim gray = New Single(gw * gh - 1) {}
             Dim coverage = New Single(gw * gh - 1) {}
+            Dim withColor = chain.LocalShadowGain IsNot Nothing AndAlso chain.LocalShadowGainParameters.Surround > 0.0
+            Dim colorR = If(withColor, New Single(gw * gh - 1) {}, Nothing)
+            Dim colorG = If(withColor, New Single(gw * gh - 1) {}, Nothing)
+            Dim colorB = If(withColor, New Single(gw * gh - 1) {}, Nothing)
             Dim toLinear = _srgbToLinearTable
             Dim toGamma = _linearToSrgbTable
             ' Eigener Messpunkt: das Mitteln liest ALLE Bildpunkte und haengt nur am Bild, der Rest
@@ -3859,6 +3983,9 @@ Namespace Services
                             Dim rr = sumR / totalAlpha, gg = sumG / totalAlpha, bb = sumB / totalAlpha
                             ApplyStagesBeforeToneZones(rr, gg, bb, chain, toLinear, toGamma)
                             value = LocalToneGray(rr, gg, bb, toLinear, toGamma)
+                            If withColor Then
+                                colorR(gy * gw + gx) = rr : colorG(gy * gw + gx) = gg : colorB(gy * gw + gx) = bb
+                            End If
                         End If
                         gray(gy * gw + gx) = value
                         coverage(gy * gw + gx) = totalAlpha / ((xEnd - xStart) * (yEnd - yStart))
@@ -3878,7 +4005,8 @@ Namespace Services
             Dim smoothRadius = FractionalBoxRadiusForVariance(gridVariance / 3.0)
             Return New LocalToneGrid With {
                 .Gray = gray, .Coverage = coverage, .Width = gw, .Height = gh, .StepSize = stepSize,
-                .OriginX = originX, .OriginY = originY, .Radius = radius, .SmoothRadius = smoothRadius}
+                .OriginX = originX, .OriginY = originY, .Radius = radius, .SmoothRadius = smoothRadius,
+                .ColorR = colorR, .ColorG = colorG, .ColorB = colorB}
         End Function
 
         ''' <summary>Dasselbe Raster wie BuildLocalToneBase, fuer den Weg ueber die Karte; Nothing,
@@ -3908,6 +4036,9 @@ Namespace Services
             Public Coverage As Single()
             Public Radius As Double
             Public SmoothRadius As Double
+            Public ColorR As Single()
+            Public ColorG As Single()
+            Public ColorB As Single()
             Public Result As LocalToneBase
         End Class
 
@@ -3921,7 +4052,9 @@ Namespace Services
         ''' jeder Wert, nicht ein Fingerabdruck: ein Treffer liefert so dasselbe wie die Rechnung.</summary>
         Private Shared Function FindLocalToneBase(gray As Single(), coverage As Single(), gw As Integer, gh As Integer,
                                                   stepSize As Integer, originX As Integer, originY As Integer,
-                                                  radius As Double, smoothRadius As Double) As LocalToneBase
+                                                  radius As Double, smoothRadius As Double,
+                                                  Optional colorR As Single() = Nothing, Optional colorG As Single() = Nothing,
+                                                  Optional colorB As Single() = Nothing) As LocalToneBase
             SyncLock _localToneBaseCacheLock
                 For i = 0 To _localToneBaseCache.Count - 1
                     Dim entry = _localToneBaseCache(i)
@@ -3930,6 +4063,9 @@ Namespace Services
                        r.OriginX <> originX OrElse r.OriginY <> originY OrElse
                        entry.Radius <> radius OrElse entry.SmoothRadius <> smoothRadius Then Continue For
                     If Not SameValues(entry.Gray, gray) OrElse Not SameValues(entry.Coverage, coverage) Then Continue For
+                    ' Mit Farbe der Umgebung nur ein Eintrag, der dieselbe traegt.
+                    If colorR IsNot Nothing AndAlso (entry.ColorR Is Nothing OrElse Not SameValues(entry.ColorR, colorR) OrElse
+                       Not SameValues(entry.ColorG, colorG) OrElse Not SameValues(entry.ColorB, colorB)) Then Continue For
                     ' Nach vorn: die Eintraege stehen nach letzter Nutzung.
                     _localToneBaseCache.RemoveAt(i)
                     _localToneBaseCache.Insert(0, entry)
@@ -3940,10 +4076,12 @@ Namespace Services
         End Function
 
         Private Shared Sub RememberLocalToneBase(gray As Single(), coverage As Single(), radius As Double, smoothRadius As Double,
-                                                 result As LocalToneBase)
+                                                 result As LocalToneBase, Optional colorR As Single() = Nothing,
+                                                 Optional colorG As Single() = Nothing, Optional colorB As Single() = Nothing)
             SyncLock _localToneBaseCacheLock
                 _localToneBaseCache.Insert(0, New LocalToneBaseEntry With {
-                    .Gray = gray, .Coverage = coverage, .Radius = radius, .SmoothRadius = smoothRadius, .Result = result})
+                    .Gray = gray, .Coverage = coverage, .Radius = radius, .SmoothRadius = smoothRadius,
+                    .ColorR = colorR, .ColorG = colorG, .ColorB = colorB, .Result = result})
                 If _localToneBaseCache.Count > LocalToneBaseCacheSize Then _localToneBaseCache.RemoveAt(_localToneBaseCache.Count - 1)
             End SyncLock
         End Sub
@@ -4249,6 +4387,7 @@ Namespace Services
                              wbRampIn, wbRampOut, master, localHighlight, shadowGain, shadowGainWeight As Single()
             Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto As Boolean
             Private ReadOnly localBase As LocalToneBase
+            Private ReadOnly shadowGainParameters As ShadowsGainParameters
 
             ''' <summary>Die Kurven laufen HINTER dem Farbmischer (CurvesAfterMixer): Apply laesst sie
             ''' aus, der Durchlauf ruft ApplyCurves nach Mischer und Punktfarbe.</summary>
@@ -4283,6 +4422,7 @@ Namespace Services
                 localHighlight = chain.LocalHighlightShift
                 shadowGain = chain.LocalShadowGain
                 shadowGainWeight = chain.LocalShadowGainWeight
+                shadowGainParameters = chain.LocalShadowGainParameters
                 localBase = base
                 DefersCurves = CurvesAfterMixer(chain)
             End Sub
@@ -4394,7 +4534,13 @@ Namespace Services
                                 colorExcess += HighlightLiftChromaExcess(gray, SampleTable(localHighlight, Clamp(baseValue, 0.0F, 1.0F)), detailShift)
                             End If
                             ApplyLocalToneZones(rr, gg, bb, toneZones, localZones, baseValue, gray, detailShift, colorExcess, smoothValue,
-                                                shadowGain, shadowGainWeight)
+                                                shadowGain, shadowGainWeight, shadowGainParameters)
+                            If shadowGain IsNot Nothing AndAlso shadowGainParameters.Surround > 0.0 Then
+                                Dim sr As Single, sg As Single, sb As Single
+                                If localBase.SampleColor(x, y, sr, sg, sb) Then
+                                    AddSurroundGainChroma(rr, gg, bb, baseValue, sr, sg, sb, toneZones, shadowGain, shadowGainWeight, shadowGainParameters)
+                                End If
+                            End If
                         ElseIf toneZones IsNot Nothing Then
                             ApplyToneZones(rr, gg, bb, toneZones)
                         End If

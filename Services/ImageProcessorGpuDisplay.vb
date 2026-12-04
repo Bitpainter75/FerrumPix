@@ -169,6 +169,10 @@ Namespace Services
             Dim toGamma = _linearToSrgbTable
             Dim gw = means.Width, gh = means.Height
             Dim gray = New Single(gw * gh - 1) {}
+            Dim withColor = chain.LocalShadowGain IsNot Nothing AndAlso chain.LocalShadowGainParameters.Surround > 0.0
+            Dim colorR = If(withColor, New Single(gw * gh - 1) {}, Nothing)
+            Dim colorG = If(withColor, New Single(gw * gh - 1) {}, Nothing)
+            Dim colorB = If(withColor, New Single(gw * gh - 1) {}, Nothing)
             PerformanceTraceService.Measure("Kartenanzeige: oertliche Basis aus dem Zwischenstand", Sub()
             ForEachRow(gw, gh,
                 Sub(gy)
@@ -178,6 +182,7 @@ Namespace Services
                         Dim rr = means.R(i), gg = means.G(i), bb = means.B(i)
                         ApplyStagesBeforeToneZones(rr, gg, bb, chain, toLinear, toGamma)
                         gray(i) = LocalToneGray(rr, gg, bb, toLinear, toGamma)
+                        If withColor Then colorR(i) = rr : colorG(i) = gg : colorB(i) = bb
                     Next
                 End Sub)
             End Sub)
@@ -190,7 +195,8 @@ Namespace Services
             Dim smoothRadius = FractionalBoxRadiusForVariance(gridVariance / 3.0)
             Return New LocalToneGrid With {
                 .Gray = gray, .Coverage = CType(means.Coverage.Clone(), Single()), .Width = gw, .Height = gh, .StepSize = stepSize,
-                .OriginX = means.OriginX, .OriginY = means.OriginY, .Radius = radius, .SmoothRadius = smoothRadius}
+                .OriginX = means.OriginX, .OriginY = means.OriginY, .Radius = radius, .SmoothRadius = smoothRadius,
+                .ColorR = colorR, .ColorG = colorG, .ColorB = colorB}
         End Function
 
         ''' <summary>Ein Bild der Kartenanzeige, unveraenderlich nach dem Bau: die Kette, ihre
@@ -387,7 +393,7 @@ Namespace Services
                           Next
                       End Sub
             add(DisplayFieldChain,
-                "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,HighlightsShapeVersion,ShadowsLevel,ShadowsGainVersion,Whites,Blacks," &
+                "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,HighlightsShapeVersion,ShadowsLevel,ShadowsGainVersion,Whites,WhitesShapeVersion,Blacks," &
                 "Temperature,Tint,WhiteBalanceModel,WhiteBalanceAnchorX,WhiteBalanceAnchorY,WhiteBalanceCamera," &
                 "WhiteBalanceKelvin,WhiteBalanceKelvinTint," &
                 "CalibrationRedHue,CalibrationRedSaturation,CalibrationGreenHue,CalibrationGreenSaturation," &

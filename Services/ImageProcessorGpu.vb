@@ -495,7 +495,8 @@ Namespace Services
             Dim data = If(localBase Is Nothing, EncodeLocalBase(1, 1, Nothing),
                           PerformanceTraceService.Measure("Pixel: local base as half floats for the GPU",
                                                           Function() localBase.ShaderValues(AddressOf EncodeLocalBase)))
-            Using bitmap = New SKBitmap(New SKImageInfo(w, h * 3, SKColorType.RgbaF16, SKAlphaType.Premul))
+            Dim blockCount = If(localBase IsNot Nothing AndAlso localBase.SmoothR IsNot Nothing, 6, 3)
+            Using bitmap = New SKBitmap(New SKImageInfo(w, h * blockCount, SKColorType.RgbaF16, SKAlphaType.Premul))
                 Marshal.Copy(data, 0, bitmap.GetPixels(), data.Length)
                 Return SKImage.FromBitmap(bitmap)
             End Using
@@ -509,6 +510,8 @@ Namespace Services
         ''' Kastenmittel nach Deckung gewichtet) und mit Radien im Rahmen der Shader-Schleife.</summary>
         Friend Shared Function LocalBaseFitsGpu(grid As LocalToneGrid) As Boolean
             If grid Is Nothing OrElse grid.Width <= 0 OrElse grid.Height <= 0 Then Return False
+            ' Die Farbe der Umgebung (gehobene Tiefen) glaettet nur der Prozessor.
+            If grid.ColorR IsNot Nothing Then Return False
             If Math.Floor(grid.Radius) > LocalBaseGpuMaxRadius OrElse Math.Floor(grid.SmoothRadius) > LocalBaseGpuMaxRadius Then Return False
             Return grid.IsOpaque
         End Function
@@ -733,10 +736,13 @@ half4 main(float2 p) {
         ''' <summary>Die drei Bloecke der Basis (A, B, geglaettetes Grau) als halbe Gleitkomma, je
         ''' Wert zwei Kanaele (grob und Rest). Zeilenweise parallel.</summary>
         Private Shared Function EncodeLocalBase(w As Integer, h As Integer, localBase As LocalToneBase) As Short()
-            Dim data(w * h * 3 * 4 - 1) As Short
+            ' Mit der Farbe der Umgebung (gehobene Tiefen) drei Bloecke mehr: Rot, Gruen, Blau.
+            Dim blocks = If(localBase IsNot Nothing AndAlso localBase.SmoothR IsNot Nothing,
+                            {localBase.MeanA, localBase.MeanB, localBase.Smooth, localBase.SmoothR, localBase.SmoothG, localBase.SmoothB},
+                            {localBase?.MeanA, localBase?.MeanB, localBase?.Smooth})
+            Dim data(w * h * blocks.Length * 4 - 1) As Short
             Dim one = BitConverter.HalfToInt16Bits(CType(1.0F, Half))
-            Dim blocks = {localBase?.MeanA, localBase?.MeanB, localBase?.Smooth}
-            Parallel.For(0, 3 * h,
+            Parallel.For(0, blocks.Length * h,
                 Sub(blockRow)
                     Dim block = blockRow \ h
                     Dim values = blocks(block)
@@ -1108,9 +1114,13 @@ half4 main(float2 p) {
             u("useLocalColor") = If(chain.LocalColorGain IsNot Nothing, 1.0F, 0.0F)
             u("useLocalHighlight") = If(localBase IsNot Nothing AndAlso chain.LocalHighlightShift IsNot Nothing, 1.0F, 0.0F)
             u("useShadowGain") = If(localBase IsNot Nothing AndAlso chain.LocalShadowGain IsNot Nothing, 1.0F, 0.0F)
-            u("shadowGainDetail") = CSng(ShadowsLiftGainDetail)
-            u("shadowGainChroma") = CSng(ShadowsLiftGainChroma)
-            u("shadowGainFine") = CSng(ShadowsLiftGainFine)
+            ' Die Werte der Fassung, mit denen die Tabellen gebaut sind; ohne Tabellen ungenutzt.
+            Dim gainParameters = If(chain.LocalShadowGainParameters, ShadowsGainParameters.Version1)
+            u("shadowGainDetail") = CSng(gainParameters.Detail)
+            u("shadowGainChroma") = CSng(gainParameters.Chroma)
+            u("shadowGainFine") = CSng(gainParameters.Fine)
+            u("shadowGainSurround") = If(localBase IsNot Nothing AndAlso localBase.SmoothR IsNot Nothing AndAlso chain.LocalShadowGain IsNot Nothing,
+                                         CSng(gainParameters.Surround), 0.0F)
             u("baseSize") = If(localBase IsNot Nothing, New Single() {localBase.Width, localBase.Height}, New Single() {1, 1})
             u("baseOrigin") = If(localBase IsNot Nothing, New Single() {localBase.OriginX, localBase.OriginY}, New Single() {0, 0})
             u("baseStep") = If(localBase IsNot Nothing, CSng(localBase.StepSize), 1.0F)
@@ -1430,6 +1440,7 @@ uniform float useGuide;
 uniform float premulIn;
 uniform float useLocal; uniform float useLocalDetail; uniform float useLocalColor; uniform float useLocalHighlight;
 uniform float useShadowGain; uniform float shadowGainDetail; uniform float shadowGainChroma; uniform float shadowGainFine;
+uniform float shadowGainSurround;
 uniform float2 baseSize; uniform float2 baseOrigin; uniform float baseStep;
 uniform float useRawStage; uniform float useRawShadow; uniform float rawPro;
 uniform float useNeg; uniform float negMono;
@@ -2042,6 +2053,27 @@ float4 preMixer(float3 c, float2 p) {
                     float sc = (nMax - nMin) / (lMax - lMin);
                     rr = nMin + (rr - lMin) * sc; gg = nMin + (gg - lMin) * sc; bb = nMin + (bb - lMin) * sc;
                 }
+            }
+            // AddSurroundGainChroma: die Buntheit der geglaetteten Umgebung unter der Verstaerkung.
+            if (shadowGainSurround > 0.0 && gainW > 0.0) {
+                float sR = gridValue(g, 3.0);
+                float sG = gridValue(g, 4.0);
+                float sB = gridValue(g, 5.0);
+                float lR = tab(0.0, sR);
+                float lG = tab(0.0, sG);
+                float lB = tab(0.0, sB);
+                float sY = clamp(0.2126 * lR + 0.7152 * lG + 0.0722 * lB, 0.0, 1.0);
+                float sGray = tab(1.0, sY);
+                float sGain = tab(26.0, at);
+                float lifted = gainZone(sGray, sGain);
+                float shifted = tab(9.0, sGray);
+                float k = shadowGainSurround * gainW;
+                float zR = tab(9.0, sR);
+                float zG = tab(9.0, sG);
+                float zB = tab(9.0, sB);
+                rr = clamp(rr + k * ((gainZone(sR, sGain) - lifted) - (zR - shifted)), 0.0, 1.0);
+                gg = clamp(gg + k * ((gainZone(sG, sGain) - lifted) - (zG - shifted)), 0.0, 1.0);
+                bb = clamp(bb + k * ((gainZone(sB, sGain) - lifted) - (zB - shifted)), 0.0, 1.0);
             }
         } else if (useToneZones > 0.5) {
             float zMax = max(rr, max(gg, bb));

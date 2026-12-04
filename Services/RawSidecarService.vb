@@ -222,8 +222,12 @@ Namespace Services
         '''
         ''' ShadowsGainVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
         ''' und gehobene Tiefen verschoeben grosse dunkle Flaechen danach wieder grau. Gespeichert wird
-        ''' es nur mit gehobenen Tiefen.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion"}
+        ''' es nur mit gehobenen Tiefen.
+        '''
+        ''' WhitesShapeVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
+        ''' und Weiss rechnete danach wieder mit der linearen Teilung im Wert. Gespeichert wird es nur
+        ''' mit Weiss.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 

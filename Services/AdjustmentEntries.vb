@@ -69,7 +69,7 @@ Namespace Services
             list.Add(E("contrast", "light", "Kontrast", "Contrast", "ContrastPivotVersion"))
             list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion"))
             list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel", "ShadowsGainVersion"))
-            list.Add(E("whites", "light", "Weiß", "Whites"))
+            list.Add(E("whites", "light", "Weiß", "Whites", "WhitesShapeVersion"))
             list.Add(E("blacks", "light", "Schwarz", "Blacks"))
 
             ' Temperatur und Toenung stehen je nach Weissabgleichmodell in zwei Feldpaaren; einzeln
@@ -309,6 +309,9 @@ Namespace Services
             Dim shadowsChosen = False
             Dim gainMatteredBefore = target.ShadowsGainMatters()
             Dim gainVersionBefore = target.ShadowsGainVersion
+            Dim whitesChosen = False
+            Dim whitesMatteredBefore = target.WhitesShapeMatters()
+            Dim whitesVersionBefore = target.WhitesShapeVersion
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
                 If entry.IsFrame Then
@@ -321,6 +324,7 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.Highlights) Then highlightsChosen = True
                     If field = NameOf(ImageAdjustments.Contrast) Then contrastChosen = True
                     If field = NameOf(ImageAdjustments.ShadowsLevel) Then shadowsChosen = True
+                    If field = NameOf(ImageAdjustments.Whites) Then whitesChosen = True
                 Next
             Next
             ' Die Tonfassung (ImageAdjustments.ToneRuleVersion) steht nur dort, wo sie wirkt. Wirkt sie
@@ -370,6 +374,16 @@ Namespace Services
             Else
                 target.ShadowsGainVersion = gainVersionBefore
             End If
+            ' Die Fassung von Weiss (ImageAdjustments.WhitesShapeVersion) ebenso, mit Weiss der Quelle.
+            If Not target.WhitesShapeMatters() Then
+                target.WhitesShapeVersion = 0
+            ElseIf whitesChosen AndAlso source.WhitesShapeMatters() Then
+                target.WhitesShapeVersion = source.WhitesShapeVersion
+            ElseIf Not whitesMatteredBefore Then
+                target.WhitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
+            Else
+                target.WhitesShapeVersion = whitesVersionBefore
+            End If
         End Sub
 
         ''' <summary>Welche Eintraege in <paramref name="recipe"/> vom Neutralwert abweichen: die
@@ -401,6 +415,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
                     ' Und die Fassung der gehobenen Tiefen beim Eintrag Tiefen.
                     If field = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
+                    ' Und die Fassung von Weiss beim Eintrag Weiss.
+                    If field = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     ' Und die Fassung des Zurueckrechnens beim Eintrag Methode der Schaerfe.

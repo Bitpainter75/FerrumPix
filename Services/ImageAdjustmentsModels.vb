@@ -699,6 +699,8 @@ Namespace Services
             look.HighlightsShapeVersion = If(look.HighlightsShapeMatters(), CurrentHighlightsShapeVersion, 0)
             ' Ebenso die Fassung der gehobenen Tiefen.
             look.ShadowsGainVersion = If(look.ShadowsGainMatters(), CurrentShadowsGainVersion, 0)
+            ' Ebenso die Fassung von Weiss.
+            look.WhitesShapeVersion = If(look.WhitesShapeMatters(), CurrentWhitesShapeVersion, 0)
             look.FilterPreset = name.Trim()
             look.FilterStrength = CSng(Math.Max(0, Math.Min(100, strengthPercent)))
             Return look
@@ -933,12 +935,8 @@ Namespace Services
         ''' einem anderen Regler haengt als die Fassung der Lichter: in einem Feld haette die eine
         ''' Bedingung die Fassung der anderen festgehalten.</summary>
         Public Property ShadowsGainVersion As Integer = 0
-        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="ShadowsGainVersion"/>).
-        ''' NOCH 0: Ton, Buntheit und Zeichnung grosser dunkler Flaechen treffen in der Fassung 1 die
-        ''' Referenz, das Farbkorn gehobener Flaechen waechst bei niedriger ISO aber auf das 1,5- bis
-        ''' 1,7-fache der Fassung 0 (das 3,8-fache der Referenz). Fassung 1 rechnet, wo ein Rezept sie
-        ''' ausdruecklich traegt; neue Bearbeitungen bekommen sie erst, wenn dieser Wert 1 ist.</summary>
-        Public Const CurrentShadowsGainVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="ShadowsGainVersion"/>).</summary>
+        Public Const CurrentShadowsGainVersion As Integer = 1
 
         ''' <summary>Wirkt die Fassung der Tiefen in diesem Rezept? Nur mit gehobenen Tiefen.</summary>
         Public Function ShadowsGainMatters() As Boolean
@@ -950,6 +948,40 @@ Namespace Services
         Public Shared Function ShadowsGainVersionOnOpen(loaded As ImageAdjustments) As Integer
             If loaded IsNot Nothing AndAlso loaded.ShadowsGainMatters() Then Return loaded.ShadowsGainVersion
             Return CurrentShadowsGainVersion
+        End Function
+
+        ''' <summary>Fassung von Weiss. 0 ist der Weg bis 0.9.96 und gilt fuer jedes Rezept ohne das
+        ''' Feld: gemessene Kurven bei +-50 und +-100 je Gruppe der Spitze, im Wert dazwischen und
+        ''' darunter linear. Gemessen gegen die Referenz wirkt das bei kleinen Werten nach oben 1,5-
+        ''' bis 2,8-mal zu stark (die Referenz waechst im Wert konvex: +20 hebt 0,21 der Wirkung von
+        ''' +50), nach unten gleichmaessig zu schwach (Faktor 0,7 bis 0,8, die Verstaerkung war an
+        ''' einem Mass geeicht, das die Buntheit mitzaehlte), und zwischen 50 und 100 ist die
+        ''' Mischung der beiden Kurven nicht die der Referenz (Diagnostics/Reglereichung/
+        ''' weiss_kennlinie.sh). 1 (<see cref="CurrentWhitesShapeVersion"/>): der Wert wird nach der
+        ''' gemessenen Kennlinie umgerechnet, je Richtung kommt eine gemessene Kurve bei 75 dazu, und
+        ''' jede Stellung hat ihre eigene Verstaerkung. Alle Werte der Fassung 1 stehen fest in
+        ''' WhitesShapeVersion1, nicht in der Kurvendatei: eine spaetere Neueichung ist eine neue
+        ''' Fassung. Die Buntheit von Weiss folgt dem umgerechneten Wert.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
+        ''' Fassung wirkt nur mit Weiss (<see cref="WhitesShapeMatters"/>) und wird nur dann
+        ''' gespeichert. EIN PIXELREGLER, wandert also mit Weiss (Eintrag Weiss, AdjustmentEntries);
+        ''' allein zaehlt das Feld nie als Bearbeitung. Eigenes Feld, weil es an einem eigenen Regler
+        ''' haengt.</summary>
+        Public Property WhitesShapeVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="WhitesShapeVersion"/>).</summary>
+        Public Const CurrentWhitesShapeVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung von Weiss in diesem Rezept? Nur mit Weiss.</summary>
+        Public Function WhitesShapeMatters() As Boolean
+            Return Whites <> 0.0F
+        End Function
+
+        ''' <summary>Die Fassung von Weiss fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
+        ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="HighlightsShapeVersionOnOpen"/>.</summary>
+        Public Shared Function WhitesShapeVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.WhitesShapeMatters() Then Return loaded.WhitesShapeVersion
+            Return CurrentWhitesShapeVersion
         End Function
 
         ''' <summary>Der Drehpunkt des Kontrasts fuer das QUELLBILD, als sRGB-Grauwert zwischen 0 und
@@ -2340,6 +2372,7 @@ Namespace Services
                 If p.Name = NameOf(ContrastPivotVersion) Then Continue For
                 If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
+                If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 Dim value = p.GetValue(look)
                 Dim standard = p.GetValue(neutral)
@@ -2360,6 +2393,9 @@ Namespace Services
             ' Ebenso die Tiefen mit ihrer Fassung.
             If look.ShadowsLevel <> neutral.ShadowsLevel Then ShadowsGainVersion = ShadowsGainVersionOnOpen(look)
             If Not ShadowsGainMatters() Then ShadowsGainVersion = 0
+            ' Ebenso Weiss mit seiner Fassung.
+            If look.Whites <> neutral.Whites Then WhitesShapeVersion = WhitesShapeVersionOnOpen(look)
+            If Not WhitesShapeMatters() Then WhitesShapeVersion = 0
             ' Setzt der Look den Dunst, bringt er seine Fassung mit; eine Fassung 0 des Looks waere
             ' sonst als Neutralwert uebergangen und der Dunst rechnete in der Fassung des Ziels.
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
@@ -2432,6 +2468,7 @@ Namespace Services
             ContrastPivotVersion = If(ContrastPivotMatters(), If(ContrastPivotVersionOfImage(image), CurrentContrastPivotVersion), 0)
             HighlightsShapeVersion = If(HighlightsShapeMatters(), If(HighlightsShapeVersionOfImage(image), CurrentHighlightsShapeVersion), 0)
             ShadowsGainVersion = If(ShadowsGainMatters(), If(ShadowsGainVersionOfImage(image), CurrentShadowsGainVersion), 0)
+            WhitesShapeVersion = If(WhitesShapeMatters(), If(WhitesShapeVersionOfImage(image), CurrentWhitesShapeVersion), 0)
             ColorNoiseModel =If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
             HazeModel = If(Haze > 0, If(HazeModelOfImage(image), CurrentHazeModel), 0)
             GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
@@ -2485,6 +2522,11 @@ Namespace Services
         ''' <summary>Fassung der gehobenen Tiefen von Bild und Maskenebenen.</summary>
         Public Shared Function ShadowsGainVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.ShadowsGainMatters(), Function(a) a.ShadowsGainVersion)
+        End Function
+
+        ''' <summary>Fassung von Weiss von Bild und Maskenebenen.</summary>
+        Public Shared Function WhitesShapeVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.WhitesShapeMatters(), Function(a) a.WhitesShapeVersion)
         End Function
 
         ''' <summary>Fassung der Farbrauschminderung von Bild und Maskenebenen.</summary>
@@ -2715,6 +2757,8 @@ Namespace Services
                 If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
                 ' Ebenso die Fassung der gehobenen Tiefen; mit ihr zaehlen die Tiefen.
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
+                ' Ebenso die Fassung von Weiss; mit ihr zaehlt Weiss.
+                If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
@@ -2795,6 +2839,9 @@ Namespace Services
             ' Die Fassung der gehobenen Tiefen wirkt nur mit gehobenen Tiefen.
             If Not own.ShadowsGainMatters() Then own.ShadowsGainVersion = 0
             If Not reference.ShadowsGainMatters() Then reference.ShadowsGainVersion = 0
+            ' Die Fassung von Weiss wirkt nur mit Weiss.
+            If Not own.WhitesShapeMatters() Then own.WhitesShapeVersion = 0
+            If Not reference.WhitesShapeMatters() Then reference.WhitesShapeVersion = 0
             ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
             ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
             own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
@@ -2923,6 +2970,7 @@ Namespace Services
                 .ContrastPivotVersion = ContrastPivotVersion,
                 .HighlightsShapeVersion = HighlightsShapeVersion,
                 .ShadowsGainVersion = ShadowsGainVersion,
+                .WhitesShapeVersion = WhitesShapeVersion,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],
                 .Glow = Glow,
