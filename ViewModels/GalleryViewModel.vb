@@ -2254,7 +2254,9 @@ Namespace ViewModels
                               Select(Function(i) i.FilePath).
                               Distinct(PathIdentity.Comparer).
                               ToList()
-            If Not OpenWithService.Launch(program, paths, "Gallery.OpenWith") Then
+            If Not OpenWithService.Launch(program, paths, "Gallery.OpenWith",
+                                          Sub(code) Dispatcher.UIThread.Post(
+                                              Sub() StatusText = OpenWithService.EarlyExitMessage(program, code))) Then
                 StatusText = String.Format(LocalizationService.T("{0} konnte nicht gestartet werden"),
                                            OpenWithService.DisplayName(program))
                 Return

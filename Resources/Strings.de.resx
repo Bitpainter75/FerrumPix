@@ -13983,4 +13983,7 @@
   <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
     <value>Das neue Kennwort muss sich vom Startkennwort unterscheiden.</value>
   </data>
+  <data name="0_hat_sich_gleich_nach_dem_Start_mit_dem_Fehlerc_0ece031d" xml:space="preserve">
+    <value>{0} hat sich gleich nach dem Start mit dem Fehlercode {1} beendet</value>
+  </data>
 </root>

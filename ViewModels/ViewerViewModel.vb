@@ -1890,7 +1890,9 @@ Namespace ViewModels
                 Dim program = OpenWithService.FindProgram(If(programId, "").ToString())
                 Dim path = TargetPath()
                 If program Is Nothing OrElse String.IsNullOrWhiteSpace(path) Then Return
-                If Not OpenWithService.Launch(program, {path}, "Viewer.OpenWith") Then
+                If Not OpenWithService.Launch(program, {path}, "Viewer.OpenWith",
+                                              Sub(code) Dispatcher.UIThread.Post(
+                                                  Sub() StatusInfo = OpenWithService.EarlyExitMessage(program, code))) Then
                     StatusInfo = String.Format(LocalizationService.T("{0} konnte nicht gestartet werden"),
                                                OpenWithService.DisplayName(program))
                     Return

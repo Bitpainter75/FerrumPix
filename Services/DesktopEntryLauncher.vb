@@ -11,18 +11,37 @@ Namespace Services
     ''' Ein Starter der Arbeitsflaeche als Programm fuer "Oeffnen mit": eine .desktop-Datei (etwa unter
     ''' ~/.local/share/applications) oder eine Aktion des Dateimanagers Nemo (.nemo_action). Beide
     ''' sind kein Programm, sondern eine Textdatei mit einer Exec-Zeile; Process.Start scheiterte an
-    ''' ihnen. Hier wird die Zeile gelesen und nach der Desktop Entry Specification (Abschnitt "The
-    ''' Exec key") in Programm und Werte zerlegt, mit den Dateien an der Stelle der Platzhalter.
+    ''' ihnen. Hier wird die Zeile gelesen, die Platzhalter werden eingesetzt und die Zeile danach in
+    ''' Programm und Werte zerlegt, so wie die Arbeitsflaechen es tun, die solche Starter oeffnen.
     '''
-    ''' <para>PLATZHALTER. %F setzt alle Dateien als eigene Werte ein, %U alle als file-Adressen. %f
-    ''' und %u stehen fuer EINE Datei: bei mehreren startet das Programm je Datei einmal, so verlangt
-    ''' es die Spezifikation, und ein Programm mit %f nimmt oft nur eine. %k wird der Pfad des
-    ''' Starters, %c sein Name, %i das Symbol mit "--icon" davor, %% ein Prozentzeichen. Die
-    ''' veralteten (%d %D %n %N %v %m) und die eigenen Nemos (%P %p %e und weitere) fallen weg. Steht
-    ''' gar kein Platzhalter fuer Dateien in der Zeile, werden die Dateien angehaengt, wie es
-    ''' "Oeffnen mit" auch sonst tut.</para>
+    ''' <para>ZERLEGEN nach den Regeln der Shell, ohne Shell: Leerzeichen trennen, einfache
+    ''' Anfuehrungszeichen fassen woertlich zusammen, doppelte ebenso, nur steht darin vor ", `, $
+    ''' und \ ein Rueckstrich; ausserhalb von Anfuehrungszeichen macht ein Rueckstrich das naechste
+    ''' Zeichen woertlich, und ein # am Anfang eines Worts beginnt einen Kommentar. Die Spezifikation
+    ''' selbst kennt nur doppelte Anfuehrungszeichen; die Arbeitsflaechen behandeln aber auch
+    ''' einfache wie die Shell, und Starter verlassen sich darauf (Exec=wine '/pfad mit
+    ''' leerzeichen/app.exe' %F). Frueher zerfiel so ein Pfad an jedem Leerzeichen und behielt die
+    ''' Anfuehrungszeichen im Wert; das Programm startete und fand seine Datei nicht.</para>
     '''
-    ''' <para>NICHT gestartet wird ein Starter ohne Exec (DBusActivatable allein); er meldet einen
+    ''' <para>PLATZHALTER in einer .desktop-Datei werden VOR dem Zerlegen eingesetzt, jeder Wert so
+    ''' gequotet, dass er genau ein Wert bleibt, auch mitten in Anfuehrungszeichen. Jeder
+    ''' Platzhalter fuer Dateien nimmt die Dateien, die noch uebrig sind: %F und %U alle (%U als
+    ''' file-Adressen), %f und %u die naechste. Bleiben nach einer Zeile Dateien uebrig, startet das
+    ''' Programm noch einmal mit den uebrigen; mit nur %f also je Datei einmal, mit "%F %f" einmal
+    ''' mit allen Dateien, und %f bleibt leer. %k wird der Pfad des Starters, %c sein Name, %i das
+    ''' Symbol mit "--icon" davor, %% ein Prozentzeichen; die veralteten (%d %D %n %N %v %m) und
+    ''' unbekannte fallen weg. Steht gar kein Platzhalter fuer Dateien in der Zeile, werden alle
+    ''' Dateien in EINEM Aufruf angehaengt, wie es "Oeffnen mit" auch sonst tut.</para>
+    '''
+    ''' <para>Eine NEMO-AKTION hat eigene Platzhalter und startet immer genau einmal: %F alle Pfade,
+    ''' %U alle Adressen, %f und %N der Dateiname der ersten Datei, %e derselbe ohne Endung, %P und
+    ''' %R ihr Ordner als Pfad und Adresse, %p der Name des Ordners, %% ein Prozentzeichen. %D (das
+    ''' Geraet) und %X (das Fenster des Dateimanagers) gibt es hier nicht, sie bleiben leer;
+    ''' andere Zeichen nach % bleiben stehen. Die Pfade werden nach Quote= (single, double,
+    ''' backtick) eingefasst und sonst mit Rueckstrichen geschuetzt, mehrere trennt Separator=.</para>
+    '''
+    ''' <para>NICHT gestartet wird ein Starter ohne Exec (DBusActivatable allein) und einer, dessen
+    ''' Zeile sich nicht zerlegen laesst (ein Anfuehrungszeichen ohne Gegenstueck); er meldet einen
     ''' leeren Befehl, und der Aufrufer behandelt ihn wie einen fehlgeschlagenen Start. Terminal=true
     ''' wird nicht nachgebildet: welches Terminal es waere, sagt die Datei nicht.</para>
     ''' </summary>
@@ -39,6 +58,10 @@ Namespace Services
             Public Property WorkingDirectory As String = ""
             Public Property FilePath As String = ""
             Public Property IsNemoAction As Boolean
+            ''' <summary>Nur Nemo: wie Pfade eingefasst werden (single, double, backtick, sonst keine).</summary>
+            Public Property Quote As String = ""
+            ''' <summary>Nur Nemo: was zwischen mehreren Pfaden steht; leer heisst ein Leerzeichen.</summary>
+            Public Property Separator As String = ""
         End Class
 
         ''' <summary>Ein Aufruf: Programm, Werte und Arbeitsordner (leer: der von FerrumPix).</summary>
@@ -102,6 +125,10 @@ Namespace Services
             entry.Name = UnescapeValue(LocalizedValue(values, "Name"))
             entry.Icon = UnescapeValue(ValueOr(values, "Icon"))
             entry.WorkingDirectory = UnescapeValue(ValueOr(values, "Path"))
+            If isNemo Then
+                entry.Quote = UnescapeValue(ValueOr(values, "Quote"))
+                entry.Separator = UnescapeValue(ValueOr(values, "Separator"))
+            End If
             Return entry
         End Function
 
@@ -146,50 +173,97 @@ Namespace Services
             Return sb.ToString()
         End Function
 
-        ''' <summary>Zerlegt eine Exec-Zeile in Werte. Leerzeichen trennen; doppelte
-        ''' Anfuehrungszeichen fassen zusammen, darin steht vor ", `, $ und \ ein Rueckstrich.
-        ''' Einfache Anfuehrungszeichen haben keine Sonderbedeutung (Spezifikation).</summary>
-        Friend Shared Function SplitExec(exec As String) As List(Of String)
+        ''' <summary>Zerlegt eine Befehlszeile nach den Regeln der Shell in Werte, ohne etwas
+        ''' auszufuehren oder einzusetzen (keine Variablen, keine Muster). Nothing, wenn die Zeile
+        ''' mitten in Anfuehrungszeichen oder nach einem Rueckstrich endet.
+        '''
+        ''' Ausserhalb von Anfuehrungszeichen trennen Leerzeichen, Tabulator und Zeilenumbruch; ein
+        ''' Rueckstrich nimmt das naechste Zeichen woertlich (vor einem Zeilenumbruch faellt er samt
+        ''' Umbruch weg); ein # am Zeilenanfang oder nach Leerzeichen oder Umbruch beginnt einen
+        ''' Kommentar bis zum Zeilenende. In einfachen Anfuehrungszeichen gilt alles woertlich, in
+        ''' doppelten nur nicht ein Rueckstrich vor ", \, `, $ oder Zeilenumbruch. '' ergibt einen
+        ''' leeren Wert.</summary>
+        Friend Shared Function SplitShellWords(commandLine As String) As List(Of String)
             Dim result As New List(Of String)()
-            If String.IsNullOrWhiteSpace(exec) Then Return result
+            If String.IsNullOrEmpty(commandLine) Then Return result
             Dim current As New StringBuilder()
             Dim inToken = False
-            Dim inQuote = False
             Dim i = 0
-            While i < exec.Length
-                Dim c = exec(i)
-                If inQuote Then
-                    If c = "\"c AndAlso i + 1 < exec.Length AndAlso """`$\".IndexOf(exec(i + 1)) >= 0 Then
-                        current.Append(exec(i + 1))
+            While i < commandLine.Length
+                Dim c = commandLine(i)
+                Select Case c
+                    Case " "c, ChrW(9), ChrW(10)
+                        If inToken Then
+                            result.Add(current.ToString())
+                            current.Clear()
+                            inToken = False
+                        End If
+                        i += 1
+                    Case "\"c
+                        If i + 1 >= commandLine.Length Then Return Nothing
+                        If commandLine(i + 1) <> ChrW(10) Then
+                            current.Append(commandLine(i + 1))
+                            inToken = True
+                        End If
                         i += 2
-                        Continue While
-                    End If
-                    If c = """"c Then
-                        inQuote = False
-                    Else
+                    Case "'"c
+                        Dim close = commandLine.IndexOf("'"c, i + 1)
+                        If close < 0 Then Return Nothing
+                        current.Append(commandLine, i + 1, close - i - 1)
+                        inToken = True
+                        i = close + 1
+                    Case """"c
+                        inToken = True
+                        i += 1
+                        Dim closed = False
+                        While i < commandLine.Length
+                            Dim d = commandLine(i)
+                            If d = """"c Then
+                                closed = True
+                                i += 1
+                                Exit While
+                            End If
+                            If d = "\"c AndAlso i + 1 < commandLine.Length AndAlso
+                               ("""\`$" & ChrW(10)).IndexOf(commandLine(i + 1)) >= 0 Then
+                                current.Append(commandLine(i + 1))
+                                i += 2
+                                Continue While
+                            End If
+                            current.Append(d)
+                            i += 1
+                        End While
+                        If Not closed Then Return Nothing
+                    Case "#"c
+                        ' Ein Kommentar nur nach Zeilenanfang, Leerzeichen oder Umbruch; mitten im Wort
+                        ' ist # ein Zeichen.
+                        If i = 0 OrElse commandLine(i - 1) = " "c OrElse commandLine(i - 1) = ChrW(10) Then
+                            Dim lineEnd = commandLine.IndexOf(ChrW(10), i)
+                            ' Der Umbruch gehoert zum Kommentar und trennt hier nicht.
+                            i = If(lineEnd < 0, commandLine.Length, lineEnd + 1)
+                        Else
+                            current.Append(c)
+                            inToken = True
+                            i += 1
+                        End If
+                    Case Else
                         current.Append(c)
-                    End If
-                ElseIf c = """"c Then
-                    inQuote = True
-                    inToken = True
-                ElseIf c = " "c OrElse c = ChrW(9) Then
-                    If inToken Then
-                        result.Add(current.ToString())
-                        current.Clear()
-                        inToken = False
-                    End If
-                Else
-                    current.Append(c)
-                    inToken = True
-                End If
-                i += 1
+                        inToken = True
+                        i += 1
+                End Select
             End While
             If inToken Then result.Add(current.ToString())
             Return result
         End Function
 
-        ''' <summary>Die Aufrufe fuer die Dateien: einer, oder bei %f und %u einer je Datei. Leer, wenn
-        ''' der Starter keine Exec-Zeile hat.</summary>
+        ''' <summary>Ein Wert in einfachen Anfuehrungszeichen, ein ' darin als '\''. So bleibt er
+        ''' beim Zerlegen genau ein Wert, was immer er enthaelt.</summary>
+        Friend Shared Function ShellQuote(value As String) As String
+            Return "'" & If(value, "").Replace("'", "'\''") & "'"
+        End Function
+
+        ''' <summary>Die Aufrufe fuer die Dateien: einer, oder mehrere, wenn die Platzhalter der Zeile
+        ''' nicht alle Dateien aufnehmen (siehe die Klasse). Leer, wenn der Starter keine Exec-Zeile
+        ''' hat oder sie sich nicht zerlegen laesst.</summary>
         Friend Shared Function BuildCommands(entry As Entry, files As IList(Of String)) As List(Of LaunchCommand)
             Dim result As New List(Of LaunchCommand)()
             If entry Is Nothing Then Return result
@@ -201,85 +275,225 @@ Namespace Services
                 exec = exec.Substring(1, exec.Length - 2).Trim()
                 relativeFolder = If(IO.Path.GetDirectoryName(entry.FilePath), "")
             End If
-            Dim tokens = SplitExec(exec)
-            If tokens.Count = 0 Then Return result
-            If relativeFolder.Length > 0 AndAlso Not IO.Path.IsPathRooted(tokens(0)) Then
-                tokens(0) = IO.Path.Combine(relativeFolder, tokens(0))
-            End If
+            If exec.Length = 0 Then Return result
 
             Dim fileList = If(files, New List(Of String)())
-            Dim perFile = tokens.Any(Function(t) t.Contains("%f") OrElse t.Contains("%u"))
-            Dim anyFileCode = perFile OrElse tokens.Any(Function(t) t = "%F" OrElse t = "%U")
-            Dim groups As IEnumerable(Of IList(Of String))
-            If perFile AndAlso fileList.Count > 1 Then
-                groups = fileList.Select(Function(f) CType(New List(Of String) From {f}, IList(Of String)))
-            Else
-                groups = {fileList}
-            End If
+            Dim lines = If(entry.IsNemoAction,
+                           New List(Of String) From {ExpandNemoAction(exec, fileList, entry)},
+                           ExpandDesktopEntry(exec, fileList, entry))
             Dim workingDirectory = If(Not String.IsNullOrWhiteSpace(entry.WorkingDirectory) AndAlso Directory.Exists(entry.WorkingDirectory),
                                       entry.WorkingDirectory, "")
-            For Each group In groups
-                Dim args = ExpandFieldCodes(tokens, group, entry)
+            For Each line In lines
+                Dim args = SplitShellWords(line)
+                ' Eine Zeile, die sich nicht zerlegen laesst, startet gar nicht, auch nicht teilweise.
+                If args Is Nothing Then Return New List(Of LaunchCommand)()
                 If args.Count = 0 Then Continue For
-                If Not anyFileCode Then args.AddRange(group)
+                If relativeFolder.Length > 0 AndAlso Not IO.Path.IsPathRooted(args(0)) Then
+                    args(0) = IO.Path.Combine(relativeFolder, args(0))
+                End If
                 result.Add(New LaunchCommand With {.FileName = args(0), .Arguments = args.Skip(1).ToList(), .WorkingDirectory = workingDirectory})
             Next
             Return result
         End Function
 
-        ''' <summary>Setzt die Platzhalter einer Zeile fuer die Dateien einer Gruppe ein.</summary>
-        Private Shared Function ExpandFieldCodes(tokens As IList(Of String), files As IList(Of String), entry As Entry) As List(Of String)
-            Dim result As New List(Of String)()
-            For Each token In tokens
-                Select Case token
-                    Case "%F"
-                        result.AddRange(files)
-                        Continue For
-                    Case "%U"
-                        result.AddRange(files.Select(AddressOf FileUri))
-                        Continue For
-                    Case "%i"
-                        If Not String.IsNullOrWhiteSpace(entry.Icon) Then
-                            result.Add("--icon")
-                            result.Add(entry.Icon)
-                        End If
-                        Continue For
-                End Select
-                Dim expanded = ExpandInline(token, files, entry)
-                ' Ein Wert, der nur aus einem weggefallenen Platzhalter bestand, faellt mit weg.
-                If expanded.Length > 0 OrElse token.Length = 0 Then result.Add(expanded)
-            Next
-            Return result
+        ''' <summary>Die Zeilen einer .desktop-Datei mit eingesetzten Platzhaltern, eine je Start.
+        ''' Jede Runde nimmt, was die Platzhalter von den uebrigen Dateien verbrauchen; was bleibt,
+        ''' geht in die naechste Runde. Verbraucht die Zeile gar nichts, haengen alle Dateien hinten
+        ''' an (die Arbeitsflaechen starten hier je Datei einmal, "Oeffnen mit" gibt eine Auswahl in
+        ''' einem Aufruf weiter, wie ohne Starter).</summary>
+        Private Shared Function ExpandDesktopEntry(exec As String, files As IList(Of String), entry As Entry) As List(Of String)
+            Dim lines As New List(Of String)()
+            Dim remaining As New Queue(Of String)(files)
+            Do
+                Dim before = remaining.Count
+                Dim sb As New StringBuilder(exec.Length + 64)
+                Dim i = 0
+                While i < exec.Length
+                    If exec(i) = "%"c AndAlso i + 1 < exec.Length Then
+                        AppendFieldCode(sb, exec(i + 1), remaining, entry)
+                        i += 2
+                    Else
+                        sb.Append(exec(i))
+                        i += 1
+                    End If
+                End While
+                If remaining.Count = before AndAlso remaining.Count > 0 Then
+                    sb.Append(" "c)
+                    AppendFieldCode(sb, "F"c, remaining, entry)
+                End If
+                lines.Add(sb.ToString())
+            Loop While remaining.Count > 0
+            Return lines
         End Function
 
-        ''' <summary>Platzhalter innerhalb eines Werts. %f und %u nehmen die erste (und bei ihnen
-        ''' einzige) Datei der Gruppe.</summary>
-        Private Shared Function ExpandInline(token As String, files As IList(Of String), entry As Entry) As String
-            If Not token.Contains("%"c) Then Return token
+        ''' <summary>Setzt einen Platzhalter einer .desktop-Zeile ein. Der Wert wird so gequotet, wie
+        ''' es die Stelle verlangt, an der er steht (siehe <see cref="AppendQuotedValue"/>).</summary>
+        Private Shared Sub AppendFieldCode(sb As StringBuilder, code As Char, remaining As Queue(Of String), entry As Entry)
+            Dim quoting = ShellQuotingAtEnd(sb.ToString())
+            Select Case code
+                Case "f"c
+                    If remaining.Count > 0 Then AppendQuotedValue(sb, remaining.Dequeue(), quoting)
+                Case "u"c
+                    If remaining.Count > 0 Then AppendQuotedValue(sb, FileUri(remaining.Dequeue()), quoting)
+                Case "F"c, "U"c
+                    While remaining.Count > 0
+                        Dim file = remaining.Dequeue()
+                        AppendQuotedValue(sb, If(code = "U"c, FileUri(file), file), quoting)
+                        If remaining.Count > 0 Then sb.Append(" "c)
+                    End While
+                Case "i"c
+                    If Not String.IsNullOrWhiteSpace(entry.Icon) Then
+                        sb.Append("--icon ")
+                        AppendQuotedValue(sb, entry.Icon, quoting)
+                    End If
+                Case "c"c
+                    If entry.Name.Length > 0 Then AppendQuotedValue(sb, entry.Name, quoting)
+                Case "k"c
+                    If entry.FilePath.Length > 0 Then AppendQuotedValue(sb, entry.FilePath, quoting)
+                Case "%"c
+                    sb.Append("%"c)
+                Case Else
+                    ' Veraltete und unbekannte Codes fallen weg.
+            End Select
+        End Sub
+
+        ''' <summary>In welcher Einfassung die Zerlegung am Ende des Texts steht: ChrW(0) keine,
+        ''' ' oder " in Anfuehrungszeichen, \ direkt nach einem Rueckstrich, # in einem Kommentar.
+        ''' Dieselben Regeln wie <see cref="SplitShellWords"/>.</summary>
+        Private Shared Function ShellQuotingAtEnd(text As String) As Char
+            Dim quoting = ChrW(0)
+            Dim escaped = False
+            For p = 0 To text.Length - 1
+                Dim c = text(p)
+                If quoting = "\"c Then
+                    quoting = ChrW(0)
+                ElseIf quoting = "#"c Then
+                    If c = ChrW(10) Then quoting = ChrW(0)
+                ElseIf quoting <> ChrW(0) Then
+                    If c = quoting AndAlso Not (quoting = """"c AndAlso escaped) Then quoting = ChrW(0)
+                ElseIf c = "'"c OrElse c = """"c OrElse c = "\"c Then
+                    quoting = c
+                ElseIf c = "#"c AndAlso (p = 0 OrElse text(p - 1) = " "c OrElse text(p - 1) = ChrW(10)) Then
+                    quoting = "#"c
+                End If
+                ' Rueckstriche paarweise zaehlen: nur ein ungerader schuetzt ein folgendes ".
+                escaped = If(c = "\"c, Not escaped, False)
+            Next
+            Return quoting
+        End Function
+
+        ''' <summary>Haengt einen Wert an, so dass er an dieser Stelle der Zeile die Zerlegung nicht
+        ''' veraendert, welche Zeichen er auch enthaelt. In einfachen Anfuehrungszeichen der Wert
+        ''' selbst (ein ' darin schliesst, setzt \' und oeffnet wieder); in doppelten der gequotete
+        ''' Wert mit Rueckstrichen davor, damit etwa sh -c "programm %f" ihn als ein Wort bekommt;
+        ''' sonst gequotet. Die Spezifikation laesst Platzhalter in Anfuehrungszeichen offen; so
+        ''' halten es die Arbeitsflaechen.</summary>
+        Private Shared Sub AppendQuotedValue(sb As StringBuilder, value As String, quoting As Char)
+            Select Case quoting
+                Case "#"c
+                    ' Der Kommentar reicht bis zum naechsten Umbruch; der Wert darf keinen mitbringen.
+                    sb.Append(ShellQuote(value).Replace(ChrW(10), ""))
+                Case "'"c
+                    sb.Append(value.Replace("'", "'\''"))
+                Case """"c
+                    For Each c In ShellQuote(value)
+                        If c = """"c OrElse c = "\"c OrElse c = "$"c OrElse c = "`"c Then sb.Append("\"c)
+                        sb.Append(c)
+                    Next
+                Case "\"c
+                    ' Der Rueckstrich wuerde das oeffnende Anfuehrungszeichen schuetzen; mit einem
+                    ' Umbruch dahinter faellt er weg.
+                    sb.Append(ChrW(10))
+                    sb.Append(ShellQuote(value))
+                Case Else
+                    sb.Append(ShellQuote(value))
+            End Select
+        End Sub
+
+        ''' <summary>Die Zeile einer Nemo-Aktion mit eingesetzten Platzhaltern (siehe die Klasse).
+        ''' Der Ordner ist der der ersten Datei. Ohne Platzhalter fuer Dateien haengen die Pfade
+        ''' hinten an, wie sonst bei "Oeffnen mit".</summary>
+        Private Shared Function ExpandNemoAction(exec As String, files As IList(Of String), entry As Entry) As String
             Dim first = If(files.Count > 0, files(0), "")
-            Dim sb As New StringBuilder(token.Length)
+            Dim folder = If(first.Length > 0, If(IO.Path.GetDirectoryName(first), ""), "")
+            Dim quote = NemoQuoteCharacter(entry.Quote)
+            Dim separator = If(String.IsNullOrEmpty(entry.Separator), " ", entry.Separator)
+            Dim quoted = Function(text As String) quote & text & quote
+
+            Dim sb As New StringBuilder(exec.Length + 64)
+            Dim placedFiles = False
             Dim i = 0
-            While i < token.Length
-                Dim c = token(i)
-                If c = "%"c AndAlso i + 1 < token.Length Then
-                    Dim code = token(i + 1)
+            While i < exec.Length
+                If exec(i) = "%"c AndAlso i + 1 < exec.Length AndAlso "FUfNePRpDX%".IndexOf(exec(i + 1)) >= 0 Then
+                    Dim code = exec(i + 1)
                     i += 2
                     Select Case code
-                        Case "%"c : sb.Append("%"c)
-                        Case "f"c : sb.Append(first)
-                        Case "u"c : If first.Length > 0 Then sb.Append(FileUri(first))
-                        Case "F"c : sb.Append(String.Join(" ", files))
-                        Case "U"c : sb.Append(String.Join(" ", files.Select(AddressOf FileUri)))
-                        Case "c"c : sb.Append(entry.Name)
-                        Case "k"c : sb.Append(entry.FilePath)
+                        Case "F"c
+                            sb.Append(String.Join(separator, files.Select(Function(f) quoted(NemoEscape(f, entry.Quote)))))
+                            placedFiles = True
+                        Case "U"c
+                            sb.Append(String.Join(separator, files.Select(Function(f) quoted(FileUri(f)))))
+                            placedFiles = True
+                        Case "f"c, "N"c
+                            sb.Append(If(first.Length > 0, IO.Path.GetFileName(first), ""))
+                            placedFiles = True
+                        Case "e"c
+                            sb.Append(If(first.Length > 0, IO.Path.GetFileNameWithoutExtension(first), ""))
+                            placedFiles = True
+                        Case "P"c
+                            If folder.Length > 0 Then sb.Append(quoted(NemoEscape(folder, entry.Quote)))
+                        Case "R"c
+                            If folder.Length > 0 Then sb.Append(quoted(FileUri(folder)))
+                        Case "p"c
+                            If folder.Length > 0 Then sb.Append(quoted(IO.Path.GetFileName(folder)))
+                        Case "%"c
+                            sb.Append("%"c)
                         Case Else
-                            ' Veraltete und unbekannte Codes fallen weg.
+                            ' %D (Geraet) und %X (Fenster des Dateimanagers) gibt es hier nicht.
                     End Select
                     Continue While
                 End If
-                sb.Append(c)
+                sb.Append(exec(i))
                 i += 1
             End While
+            If Not placedFiles AndAlso files.Count > 0 Then
+                sb.Append(" "c)
+                sb.Append(String.Join(separator, files.Select(Function(f) quoted(NemoEscape(f, entry.Quote)))))
+            End If
+            Return sb.ToString()
+        End Function
+
+        ''' <summary>Das Zeichen, mit dem eine Nemo-Aktion Pfade einfasst (Quote=), sonst leer.</summary>
+        Private Shared Function NemoQuoteCharacter(quoteType As String) As String
+            Select Case If(quoteType, "")
+                Case "single" : Return "'"
+                Case "double" : Return """"
+                Case "backtick" : Return "`"
+                Case Else : Return ""
+            End Select
+        End Function
+
+        ''' <summary>Ein Pfad fuer eine Nemo-Aktion, geschuetzt fuer ihre Einfassung: in einfachen
+        ''' Anfuehrungszeichen ' als '\'', in doppelten " und \ mit Rueckstrich, sonst Leerzeichen,
+        ''' Tabulator, Anfuehrungszeichen, \ und # mit Rueckstrich und ein Umbruch in '...'.</summary>
+        Private Shared Function NemoEscape(path As String, quoteType As String) As String
+            Select Case If(quoteType, "")
+                Case "single"
+                    Return path.Replace("'", "'\''")
+                Case "double"
+                    Return path.Replace("\", "\\").Replace("""", "\""")
+            End Select
+            Dim sb As New StringBuilder(path.Length + 8)
+            For Each c In path
+                Select Case c
+                    Case ChrW(10)
+                        sb.Append("'"c).Append(c).Append("'"c)
+                    Case " "c, ChrW(9), "'"c, """"c, "\"c, "#"c
+                        sb.Append("\"c).Append(c)
+                    Case Else
+                        sb.Append(c)
+                End Select
+            Next
             Return sb.ToString()
         End Function
 

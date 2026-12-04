@@ -14009,4 +14009,7 @@
   <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
     <value>새 비밀번호는 초기 비밀번호와 달라야 합니다.</value>
   </data>
+  <data name="0_hat_sich_gleich_nach_dem_Start_mit_dem_Fehlerc_0ece031d" xml:space="preserve">
+    <value>{0}이(가) 시작 직후 오류 코드 {1}(으)로 종료되었습니다</value>
+  </data>
 </root>

@@ -14005,4 +14005,7 @@
   <data name="Das_neue_Kennwort_muss_sich_vom_Startkennwort_un_da1a4587" xml:space="preserve">
     <value>Den nye adgangskode skal være forskellig fra startadgangskoden.</value>
   </data>
+  <data name="0_hat_sich_gleich_nach_dem_Start_mit_dem_Fehlerc_0ece031d" xml:space="preserve">
+    <value>{0} lukkede lige efter start med fejlkode {1}</value>
+  </data>
 </root>

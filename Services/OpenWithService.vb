@@ -4,6 +4,8 @@ Imports System.Diagnostics
 Imports System.IO
 Imports System.Linq
 Imports System.Text
+Imports System.Threading
+Imports System.Threading.Tasks
 Imports FerrumPix.Models
 
 Namespace Services
@@ -157,10 +159,20 @@ Namespace Services
             Return (split.Program, ExpandPlaceholders(tokens, files))
         End Function
 
+        ''' <summary>So lange nach dem Start zaehlt ein Ende mit Fehlercode als gescheiterter Start.
+        ''' Ein Programm, das seine Datei nicht findet oder seine Werte nicht versteht, beendet sich
+        ''' in dieser Zeit; eines, das an ein schon laufendes uebergibt, endet mit 0.</summary>
+        Friend Shared ReadOnly EarlyExitWindow As TimeSpan = TimeSpan.FromSeconds(10)
+
         ''' <summary>Startet das Programm mit den Dateien. True, wenn der Start gelang - was das
-        ''' Programm danach tut, liegt ausserhalb.</summary>
+        ''' Programm danach tut, liegt ausserhalb.
+        '''
+        ''' Endet ein gestartetes Programm innerhalb von <see cref="EarlyExitWindow"/> mit einem
+        ''' Fehlercode, ruft das <paramref name="onEarlyExit"/> mit dem Code auf, auf einem Faden
+        ''' des Pools. Ohne das bliebe es still: der Start selbst gelang, und was das Programm auf
+        ''' seine Fehlerausgabe schreibt, sieht niemand.</summary>
         Public Shared Function Launch(program As OpenWithProgramSettings, filePaths As IEnumerable(Of String),
-                                      source As String) As Boolean
+                                      source As String, Optional onEarlyExit As Action(Of Integer) = Nothing) As Boolean
             If program Is Nothing OrElse String.IsNullOrWhiteSpace(program.ProgramPath) Then Return False
             Dim files = If(filePaths, Enumerable.Empty(Of String)()).
                         Where(Function(p) Not String.IsNullOrWhiteSpace(p) AndAlso File.Exists(p)).
@@ -181,13 +193,75 @@ Namespace Services
                     DiagnosticLogService.LogAlways("OpenWith",
                         $"{info.FileName} {String.Join(" ", info.ArgumentList.Select(Function(a) """" & a & """"))}" &
                         If(String.IsNullOrEmpty(snap), "", $" (Snap {snap})"))
+                    If OperatingSystem.IsLinux() Then
+                        Dim resolved = FindExecutable(info.FileName, info.WorkingDirectory)
+                        If resolved Is Nothing Then
+                            DiagnosticLogService.LogAlways("OpenWith", $"{info.FileName} nicht gefunden (Suchpfad: {Environment.GetEnvironmentVariable("PATH")})")
+                            Return False
+                        End If
+                        info.FileName = resolved
+                    End If
                     ShellOpenService.PassActivationToken(info)
-                    Using Process.Start(info)
-                    End Using
+                    WatchEarlyExit(Process.Start(info), info.FileName, onEarlyExit)
                 Next
                 Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException(source, ex)
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Gibt den Prozess frei, sobald er endet oder das Zeitfenster vorbei ist; endet er
+        ''' darin mit einem Fehlercode, steht das im Protokoll und geht an den Aufrufer.</summary>
+        Private Shared Sub WatchEarlyExit(started As Process, fileName As String, onEarlyExit As Action(Of Integer))
+            If started Is Nothing Then Return
+            Task.Run(Async Function()
+                         Using started
+                             Using timeout As New CancellationTokenSource(EarlyExitWindow)
+                                 Try
+                                     Await started.WaitForExitAsync(timeout.Token).ConfigureAwait(False)
+                                 Catch ex As OperationCanceledException
+                                     ' Laeuft noch: der Start gilt als gelungen.
+                                     Return
+                                 End Try
+                             End Using
+                             Dim code = started.ExitCode
+                             If code = 0 Then Return
+                             DiagnosticLogService.LogAlways("OpenWith", $"{fileName} gleich nach dem Start beendet, Fehlercode {code}")
+                             onEarlyExit?.Invoke(code)
+                         End Using
+                     End Function)
+        End Sub
+
+        ''' <summary>Das Programm, wie die Shell es startet: ein Name ohne / wird nur im Suchpfad
+        ''' gesucht, ein Pfad gilt vom Arbeitsordner aus (leer: der von FerrumPix). Nothing, wenn es
+        ''' dort keine ausfuehrbare Datei gibt.
+        '''
+        ''' Process.Start saehe vor dem Suchpfad noch im Ordner von FerrumPix und im aktuellen Ordner
+        ''' nach; eine Datei gleichen Namens dort startete dann statt des Programms. Die
+        ''' Arbeitsflaechen tun das nicht, und ein Starter soll unter FerrumPix dasselbe tun wie
+        ''' dort.</summary>
+        Friend Shared Function FindExecutable(program As String, Optional workingDirectory As String = Nothing) As String
+            If String.IsNullOrEmpty(program) Then Return Nothing
+            If program.Contains("/"c) Then
+                Dim baseFolder = If(String.IsNullOrEmpty(workingDirectory), Environment.CurrentDirectory, workingDirectory)
+                Dim full = If(IO.Path.IsPathRooted(program), program, IO.Path.GetFullPath(IO.Path.Combine(baseFolder, program)))
+                Return If(IsExecutableFile(full), full, Nothing)
+            End If
+            For Each folder In If(Environment.GetEnvironmentVariable("PATH"), "").Split(IO.Path.PathSeparator)
+                ' Ein leerer Eintrag im Suchpfad steht fuer den aktuellen Ordner.
+                Dim candidate = IO.Path.Combine(If(folder.Length = 0, Environment.CurrentDirectory, folder), program)
+                If IsExecutableFile(candidate) Then Return candidate
+            Next
+            Return Nothing
+        End Function
+
+        Private Shared Function IsExecutableFile(path As String) As Boolean
+            Try
+                If Not File.Exists(path) Then Return False
+                Const anyExecute = UnixFileMode.UserExecute Or UnixFileMode.GroupExecute Or UnixFileMode.OtherExecute
+                Return OperatingSystem.IsWindows() OrElse (File.GetUnixFileMode(path) And anyExecute) <> 0
+            Catch
                 Return False
             End Try
         End Function
@@ -271,6 +345,13 @@ Namespace Services
             Return String.Format(
                 LocalizationService.T("{0} läuft als Snap und darf Dateien außerhalb des Benutzerordners nur nach Freigabe lesen. Für Speicherkarten und USB-Laufwerke: snap connect {1}:removable-media"),
                 DisplayName(program), snap)
+        End Function
+
+        ''' <summary>Die Meldung, wenn das Programm sich gleich nach dem Start mit einem Fehlercode
+        ''' beendet hat (siehe <see cref="Launch"/>).</summary>
+        Public Shared Function EarlyExitMessage(program As OpenWithProgramSettings, exitCode As Integer) As String
+            Return String.Format(LocalizationService.T("{0} hat sich gleich nach dem Start mit dem Fehlercode {1} beendet"),
+                                 DisplayName(program), exitCode)
         End Function
 
         ''' <summary>Die Werte fuer "open", wenn das Programm auf dem Mac ein .app-Buendel ist.

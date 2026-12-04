@@ -1,3 +1,12 @@
+## Unreleased
+
+### Changes
+
+- **Launchers with single quotes work in Open with.** A desktop launcher or file manager action
+  whose command puts a path in single quotes now starts the program with that path and passes
+  each picture once, the same way the desktop does. If the program quits right away with an
+  error, the status bar now says so instead of nothing happening.
+
 ## 0.9.96
 
 ### Changes
