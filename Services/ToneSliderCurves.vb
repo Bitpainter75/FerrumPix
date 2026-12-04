@@ -739,12 +739,41 @@ Namespace Services
             Return LiftGrouped(slider, entry, value, v, imageMedianL)
         End Function
 
+        ''' <summary>MESSSCHALTER, ab Werk Nothing und damit ohne Wirkung: Weiss mit einer anderen
+        ''' Kennlinie im WERT. Geeicht ist Weiss nur an +-50 und +-100, dazwischen und darunter teilt
+        ''' <see cref="LiftGrouped"/> linear. Gemessen hebt die Referenz bei kleinen Werten deutlich
+        ''' weniger, als die Gerade von 0 bis 50 sagt (Diagnostics/Reglereichung/weiss_kennlinie.sh).
+        ''' Aufbau: Zeile 0 die Betraege der Stuetzstellen (aufsteigend, mit 0, 50 und 100), Zeile 1
+        ''' je Stuetzstelle der wirksame Betrag nach unten, Zeile 2 nach oben; dazwischen linear. Der
+        ''' wirksame Betrag geht dann wie bisher in die Kurven bei 50 und 100. Gesetzt nur von der
+        ''' Reglereichung (REGLER_WEISS_WERT).</summary>
+        Friend Shared WhitesValueMap As Double()()
+
+        ''' <summary>Der wirksame Wert von Weiss nach <see cref="WhitesValueMap"/>.</summary>
+        Private Shared Function MapWhitesValue(map As Double()(), value As Double) As Double
+            Dim knots = map(0)
+            Dim levels = If(value < 0, map(1), map(2))
+            Dim magnitude = Math.Min(100.0, Math.Abs(value))
+            Dim mapped = levels(levels.Length - 1)
+            For i = 1 To knots.Length - 1
+                If magnitude <= knots(i) Then
+                    Dim t = (magnitude - knots(i - 1)) / (knots(i) - knots(i - 1))
+                    mapped = levels(i - 1) + (levels(i) - levels(i - 1)) * t
+                    Exit For
+                End If
+            Next
+            Return If(value < 0, -mapped, mapped)
+        End Function
+
         ''' <summary>Wie <see cref="Lift"/>, aber nach der Spitze des Bildes: liegen fuer den Regler
         ''' Kurven je Spitze vor (bisher nur Weiss), wird zwischen den Gruppen linear nach
         ''' <paramref name="imageTopL"/> (99. Perzentil von L, 0 bis 100) geteilt, ausserhalb die
         ''' naechste Gruppe. Ohne solche Kurven oder ohne Spitze (0 oder weniger) die mittlere Kurve.
         ''' Die Verstaerkung steht unter "WhitesByTop" in "gains", getrennt von der des Reglers.</summary>
         Public Shared Function LiftByTop(slider As String, value As Double, v As Double, imageTopL As Double) As Double
+            ' Messschalter WhitesValueMap; ab Werk Nothing, der Zweig laeuft dann nie.
+            Dim map = WhitesValueMap
+            If map IsNot Nothing AndAlso value <> 0.0 AndAlso slider = "Whites" Then value = MapWhitesValue(map, value)
             Dim entry As (Medians As Double(), Sets As Double()()()) = Nothing
             If imageTopL <= 0.0 OrElse value = 0.0 OrElse Not TopCurves.TryGetValue(slider, entry) Then
                 Return Lift(slider, value, v)
