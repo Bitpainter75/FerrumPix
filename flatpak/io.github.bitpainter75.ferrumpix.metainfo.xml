@@ -112,6 +112,31 @@
 
   <releases>
 
+    <release version="0.9.96-1" date="2026-12-04">
+      <description>
+        <p>This update brings more natural contrast, safer saving and a better protected browser version:</p>
+        <p xml:lang="de">Dieses Update bringt natürlicheren Kontrast, sichereres Speichern und eine besser geschützte Browser-Fassung:</p>
+        <ul>
+          <li>Contrast on raw pictures follows the light of each picture, so the middle tones of bright and dark scenes stay where they belong.</li>
+          <li xml:lang="de">Der Kontrast bei RAW-Bildern richtet sich nach dem Licht des einzelnen Bildes, so bleiben die Mitteltöne heller und dunkler Szenen, wo sie hingehören.</li>
+          <li>Color noise reduction keeps the brightness, so noisy high ISO pictures no longer turn darker and grainier.</li>
+          <li xml:lang="de">Die Farbrauschminderung behält die Helligkeit, so werden verrauschte Bilder mit hoher ISO nicht mehr dunkler und körniger.</li>
+          <li>Saving asks before overwriting a picture that another program changed in the meantime.</li>
+          <li xml:lang="de">Speichern fragt nach, bevor ein Bild überschrieben wird, das ein anderes Programm inzwischen geändert hat.</li>
+          <li>Pictures with the same name no longer share one XMP file, and keep and reject marks reach more photo programs.</li>
+          <li xml:lang="de">Bilder mit gleichem Namen teilen sich keine XMP-Datei mehr, und die Markierungen Behalten und Verworfen erreichen mehr Fotoprogramme.</li>
+          <li>Scrolling a panel with the mouse wheel no longer changes the sliders that pass under the pointer.</li>
+          <li xml:lang="de">Wer eine Leiste mit dem Mausrad scrollt, verstellt dabei nicht mehr die Regler, die unter dem Zeiger vorbeiziehen.</li>
+          <li>Paintings from Krita and OpenRaster show in gallery and viewer and can be exported.</li>
+          <li xml:lang="de">Bilder aus Krita und OpenRaster erscheinen in Galerie und Betrachter und lassen sich exportieren.</li>
+          <li>In the browser, the first password comes from the Compose file and must be changed at the first sign-in, settings and keys are readable only for your own user, and the page can no longer be shown inside other websites.</li>
+          <li xml:lang="de">Im Browser kommt das erste Kennwort aus der Compose-Datei und muss bei der ersten Anmeldung geändert werden, Einstellungen und Schlüssel sind nur für den eigenen Benutzer lesbar, und die Seite lässt sich nicht mehr in fremde Webseiten einbetten.</li>
+          <li>Fixes: deconvolution sharpening leaves noise alone, and rewritten JPEG files no longer point to pictures they do not contain.</li>
+          <li xml:lang="de">Behoben: Das Schärfen durch Zurückrechnen lässt Rauschen in Ruhe, und neu geschriebene JPEG-Dateien verweisen nicht mehr auf Bilder, die sie nicht enthalten.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="0.9.95-1" date="2026-12-02">
       <description>
         <p>This update makes raw files look cleaner right from the start and adds a few practical improvements:</p>
