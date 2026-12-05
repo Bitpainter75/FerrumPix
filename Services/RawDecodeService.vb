@@ -186,9 +186,10 @@ Namespace Services
         ''' Speicherbereinigung weg, waehrend LibRaw noch seinen Zeiger haelt.
         Private Shared ReadOnly _progressCallback As ProgressCallback = AddressOf OnLibRawProgress
         Private Shared _progressCallbackPointer As IntPtr
-        ''' Je laufendem Handle die Frage, ob sein Ergebnis noch gebraucht wird. Das Handle geht
-        ''' als data-Zeiger an LibRaw, wie beim Datenfehler.
-        Private Shared ReadOnly _stillWantedByHandle As New Concurrent.ConcurrentDictionary(Of IntPtr, Func(Of Boolean))()
+        ''' Je laufendem Handle die Frage, ob sein Ergebnis noch gebraucht wird, samt dem Faden, der
+        ''' sie stellt (RawDecodeServiceComputeThread.vb). Das Handle geht als data-Zeiger an LibRaw,
+        ''' wie beim Datenfehler.
+        Private Shared ReadOnly _abortStateByHandle As New Concurrent.ConcurrentDictionary(Of IntPtr, AbortState)()
 
         <ThreadStatic> Private Shared _stillWanted As Func(Of Boolean)
 
@@ -220,13 +221,20 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Laeuft IM nativen Aufruf. Darf nichts werfen; im Zweifel weiterrechnen.</summary>
+        ''' <summary>Laeuft IM nativen Aufruf, meist auf dem festen Rechenfaden
+        ''' (RawDecodeServiceComputeThread.vb). Darf nichts werfen; im Zweifel weiterrechnen.</summary>
         Private Shared Function OnLibRawProgress(data As IntPtr, stage As Integer, iteration As Integer, expected As Integer) As Integer
             Try
                 ' Beim Prozessende bricht jeder Lauf ab (RawDecodeServiceShutdown.vb).
                 If Threading.Volatile.Read(_shuttingDown) Then Return 1
-                Dim check As Func(Of Boolean) = Nothing
-                If _stillWantedByHandle.TryGetValue(data, check) AndAlso Not check() Then Return 1
+                Dim state As AbortState = Nothing
+                If _abortStateByHandle.TryGetValue(data, state) Then
+                    ' Die Frage stellt nur ihr eigener Faden. Laeuft der Aufruf auf dem festen
+                    ' Rechenfaden, hat der wartende Aufrufer die Antwort schon am Handle vermerkt;
+                    ' laeuft er auf dem Aufrufer selbst, fragt der hier wie bisher.
+                    If state.IsAbandoned Then Return 1
+                    If state.Owner Is Threading.Thread.CurrentThread AndAlso Not state.Ask() Then Return 1
+                End If
             Catch
             End Try
             Return 0
@@ -238,14 +246,14 @@ Namespace Services
         Private Shared Function BeginAbortable(handle As IntPtr) As Boolean
             Dim check = _stillWanted
             If check Is Nothing OrElse _setProgressHandler Is Nothing OrElse _progressCallbackPointer = IntPtr.Zero Then Return False
-            _stillWantedByHandle(handle) = check
+            _abortStateByHandle(handle) = New AbortState(check, Threading.Thread.CurrentThread)
             _setProgressHandler.Invoke(handle, _progressCallbackPointer, handle)
             Return True
         End Function
 
         Private Shared Sub EndAbortable(handle As IntPtr)
-            Dim ignored As Func(Of Boolean) = Nothing
-            _stillWantedByHandle.TryRemove(handle, ignored)
+            Dim ignored As AbortState = Nothing
+            _abortStateByHandle.TryRemove(handle, ignored)
         End Sub
 
         ''' <summary>Schreibt einen Abbruch ins Protokoll und reicht die Rueckgabe durch.</summary>
@@ -263,11 +271,11 @@ Namespace Services
         ''' die beiden Exporte (aeltere Bibliothek) wie bisher nur unpack.</summary>
         Private Shared Function UnpackChecked(handle As IntPtr, path As String) As Integer
             If _setDataErrorHandler Is Nothing OrElse _getDecoderInfo Is Nothing OrElse
-               _dataErrorCallbackPointer = IntPtr.Zero Then Return _unpack(handle)
+               _dataErrorCallbackPointer = IntPtr.Zero Then Return NativeUnpack(handle)
             Dim ignored As Byte
             _handlesWithDataError.TryRemove(handle, ignored)
             _setDataErrorHandler.Invoke(handle, _dataErrorCallbackPointer, handle)
-            Dim result = _unpack(handle)
+            Dim result = NativeUnpack(handle)
             If Not _handlesWithDataError.TryRemove(handle, ignored) Then Return result
 
             Dim decoder = ""
@@ -425,6 +433,8 @@ Namespace Services
                 ' Aufruf greift dann in freigegebenen Speicher, und sobald dort ein Bildpuffer
                 ' liegt, endet der Prozess mit einem Speicherzugriffsfehler. Der erste Aufruf kommt
                 ' aus dem Fadenvorrat, dessen Faeden nach kurzer Ruhe abgebaut werden.
+                ' Nach dem Laden ist dieser Faden der feste Rechenfaden fuer unpack, process und
+                ' make_mem_image (RawDecodeServiceComputeThread.vb); auch dafuer darf er nie enden.
                 Dim loadedHandle As IntPtr = IntPtr.Zero
                 Dim loadDone As New Threading.ManualResetEventSlim(False)
                 Dim loader As New Threading.Thread(
@@ -442,10 +452,10 @@ Namespace Services
                         Finally
                             loadDone.Set()
                         End Try
-                        If loadedHandle <> IntPtr.Zero Then Threading.Thread.Sleep(Threading.Timeout.Infinite)
-                    End Sub)
+                        If loadedHandle <> IntPtr.Zero Then RunComputeLoop()
+                    End Sub, ComputeThreadStackBytes)
                 loader.IsBackground = True
-                loader.Name = "LibRaw loader"
+                loader.Name = "LibRaw compute"
                 loader.Start()
                 loadDone.Wait()
                 handle = loadedHandle
@@ -468,6 +478,8 @@ Namespace Services
                 End If
                 _primaryBinding = bound
                 _library = handle
+                ' Der Ladefaden nimmt jetzt Auftraege an (RunComputeLoop, siehe oben).
+                Threading.Volatile.Write(_computeThreadCount, 1)
                 HookShutdownAbort()
             End SyncLock
         End Sub
@@ -2268,7 +2280,7 @@ Namespace Services
                 ' die Farbtemperatur fehlte einfach, ohne dass etwas darauf hindeutet.
                 Dim unpacked = False
                 If Not HasUsableMultipliers(facts) Then
-                    unpacked = _unpack(handle) = 0
+                    unpacked = NativeUnpack(handle) = 0
                     If unpacked Then facts = ReadColorFactsFromHandle(handle, path)
                 End If
 
@@ -2280,8 +2292,8 @@ Namespace Services
                     ' nicht gemacht.
                     _setOutputBps.Invoke(handle, DecodeOutputBits)
                     _setOutputColor.Invoke(handle, 1) ' sRGB
-                    If unpacked OrElse _unpack(handle) = 0 Then
-                        If _process(handle) = 0 Then facts.RgbCamAfterProcess = If(OwnCameraMatrix(handle)?.RgbFromCamera, ReadRgbCamMatrix(handle))
+                    If unpacked OrElse NativeUnpack(handle) = 0 Then
+                        If NativeProcess(handle) = 0 Then facts.RgbCamAfterProcess = If(OwnCameraMatrix(handle)?.RgbFromCamera, ReadRgbCamMatrix(handle))
                     End If
                 End If
 
@@ -2325,7 +2337,7 @@ Namespace Services
             Try
                 pathPtr = StringToUtf8(path)
                 If _openFile(handle, pathPtr) <> 0 Then Return Nothing
-                If _unpack(handle) <> 0 Then Return Nothing
+                If NativeUnpack(handle) <> 0 Then Return Nothing
                 If Not TryApplyLevelOverride(handle, path) Then Return Nothing
                 Dim base = FindParamsBase(handle)
                 If base < 0 Then Return Nothing
@@ -4132,10 +4144,10 @@ Namespace Services
                 ' nicht an, die Ecken kamen bis zu zwei Blenden zu dunkel (DngGainMapService).
                 ApplyDngGainMaps(handle, path)
 
-                If NoteIfCancelled(PerformanceTraceService.Measure("RAW: entwickeln (LibRaw)", Function() _process(handle)),
+                If NoteIfCancelled(PerformanceTraceService.Measure("RAW: entwickeln (LibRaw)", Function() NativeProcess(handle)),
                                    path, "Entwickeln") <> 0 Then Return Nothing
                 Dim errc = 0
-                image = _makeMemImage(handle, errc)
+                image = NativeMakeMemImage(handle, errc)
                 If image = IntPtr.Zero OrElse errc <> 0 Then Return Nothing
 
                 ' LIBRAW HIER SCHON SCHLIESSEN. Das Bild aus make_mem_image ist ein eigener Block

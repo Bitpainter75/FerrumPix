@@ -20,7 +20,10 @@ Namespace Services
     ' nimmt AbortForShutdown keine neuen Handles mehr an, laesst jeden laufenden Lauf im naechsten
     ' Rueckruf abbrechen und wartet begrenzt, bis alle Handles geschlossen sind. Das Handle gibt
     ' immer der Faden frei, der es geoeffnet hat, erst nach der Rueckkehr des nativen Aufrufs; der
-    ' Abbruch geht nur ueber LibRaws eigenen Rueckruf.
+    ' Abbruch geht nur ueber LibRaws eigenen Rueckruf. Die rechnenden Aufrufe (unpack, process,
+    ' make_mem_image) laufen auf dem festen Rechenfaden (RawDecodeServiceComputeThread.vb); der
+    ' oeffnende Faden wartet dort ohne Abbruch auf ihre Rueckkehr und schliesst erst danach. Auch
+    ' ein Auftrag, der noch in der Schlange steht, bricht im ersten Rueckruf ab.
     Partial Public NotInheritable Class RawDecodeService
 
         ''' <summary>Laengste Wartezeit beim Prozessende. LibRaw ruft zurueck zwischen seinen
@@ -111,6 +114,9 @@ Namespace Services
                 Dim clock = Diagnostics.Stopwatch.StartNew()
                 Dim inFlight As String
                 Dim remaining As Integer
+                ' Auf dem festen Rechenfaden selbst wird nicht gewartet: die offenen Handles warten
+                ' dann auf genau diesen Faden.
+                If _isComputeThread Then timeoutMs = 0
                 SyncLock _handleGate
                     Volatile.Write(_shuttingDown, True)
                     If _openHandleCount <= 0 Then Return True

@@ -286,10 +286,8 @@ Namespace Services
                     ' am rdf:Description oder als KINDELEMENT darunter. Die Erzeuger bevorzugen Attribute,
                     ' exiftool schreibt Elemente - wer nur eine Form liest, verliert die halbe Welt.
                     If Not result.Rating.HasValue Then
-                        Dim ratingText = ReadValue(description, XmpNs + "Rating")
                         Dim parsed As Double
-                        If Not String.IsNullOrWhiteSpace(ratingText) AndAlso
-                           Double.TryParse(ratingText, NumberStyles.Float, CultureInfo.InvariantCulture, parsed) Then
+                        If TryParseRating(ReadValue(description, XmpNs + "Rating"), parsed) Then
                             ' Das Schema kennt "abgelehnt" als Bewertung -1; unsere Skala geht bei 0 los.
                             ' Die -1 ist deshalb keine Bewertung, sondern die Markierung "verworfen".
                             result.Rating = CInt(Math.Max(0, Math.Min(5, Math.Round(parsed))))
@@ -403,9 +401,20 @@ Namespace Services
 
         Private Shared Function IsRejectRating(value As String) As Boolean
             Dim parsed As Double
-            Return Not String.IsNullOrWhiteSpace(value) AndAlso
-                   Double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, parsed) AndAlso
-                   Math.Round(parsed) < 0
+            Return TryParseRating(value, parsed) AndAlso Math.Round(parsed) < 0
+        End Function
+
+        ''' <summary>Eine Bewertung als Zahl. Nur eine endliche Zahl zaehlt, wie in den uebrigen
+        ''' XMP-Lesern: "NaN" und "1E+400" (unendlich) liess Double.TryParse durch, und das CInt
+        ''' danach warf einen Ueberlauf, der die ganze Beistelldatei verwarf, samt Stichworten,
+        ''' Bezeichnung und Markierung. So faellt nur die Bewertung weg.</summary>
+        Private Shared Function TryParseRating(text As String, ByRef value As Double) As Boolean
+            value = 0
+            If String.IsNullOrWhiteSpace(text) Then Return False
+            If Not Double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, value) Then Return False
+            If Double.IsFinite(value) Then Return True
+            value = 0
+            Return False
         End Function
 
         Private Shared Function ReadValue(description As XElement, name As XName) As String

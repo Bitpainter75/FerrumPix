@@ -32,3 +32,10 @@
   while the viewer prepared the next pictures, FerrumPix could crash on its way out. It now stops
   that work cleanly before it quits.
 
+- **Less memory in long sessions with many raw files.** Developing raw photos one after another
+  over a long session no longer makes FerrumPix hold on to more and more memory.
+
+- **A broken rating no longer hides keywords.** If an XMP sidecar file carried a rating that is not
+  a real number, FerrumPix ignored the whole file, including its keywords, colour label and flag.
+  Now only the rating is skipped.
+
