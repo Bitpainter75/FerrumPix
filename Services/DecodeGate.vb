@@ -4,7 +4,8 @@ Imports System.Threading
 Namespace Services
 
     ''' <summary>
-    ''' Es laeuft immer nur EIN Decode. Nie zwei gleichzeitig.
+    ''' In der Anwendung laeuft immer nur EIN Decode. Nie zwei gleichzeitig. (Ausnahme nur fuer
+    ''' Messprogramme, siehe unten.)
     '''
     ''' Warum: ein RAW zu entwickeln kostet Sekunden und einen ganzen Kern. Laufen mehrere Laeufe
     ''' nebeneinander, wird keiner davon schneller - sie teilen sich dieselben Kerne, dieselbe
@@ -21,8 +22,16 @@ Namespace Services
     ''' auf sich selbst und kommt nie zurueck - ein Aufhaenger ohne Spur im Log. Ein Sperrblock
     ''' laesst denselben Thread durch.</para>
     '''
-    ''' <para>Ein Grund fuer parallele Decodes ist nicht bekannt. Wer einen findet, aendert diese
-    ''' Stelle und begruendet sie hier - nicht daneben.</para>
+    ''' <para>In der Anwendung ist kein Grund fuer parallele Decodes bekannt. Wer einen findet,
+    ''' aendert diese Stelle und begruendet sie hier - nicht daneben.</para>
+    '''
+    ''' <para>MESSPROGRAMME duerfen mehrere: RawDecodeService.EnableParallelDecodesForMeasurement
+    ''' (per Reflexion, nie aus der Anwendung) ruft <see cref="OpenForMeasurement"/>. Dann laesst die
+    ''' Schleuse N Faeden zugleich hinein, ueber einen Semaphor mit eigener Zaehlung je Faden statt
+    ''' des Sperrblocks; ein verschachtelter Aufruf desselben Fadens kommt weiter ohne Warten durch.
+    ''' Ein Messprogramm rechnet feste Eingaben, die Oberflaeche, die stehen bliebe, gibt es dort
+    ''' nicht, und jeder Faden hat dann seinen eigenen Satz Zwischenspeicher
+    ''' (RawDecodeServiceParallelMeasurement.vb). Ohne diesen Aufruf bleibt alles beim Sperrblock.</para>
     '''
     ''' <para>NICHT betroffen: Kachelbilder aus der eingebetteten Vorschau und aus dem
     ''' Zwischenspeicher, und der Inhalt eines .fpx-Buendels - das ist ein gewoehnlicher Decode.
@@ -39,8 +48,45 @@ Namespace Services
         ''' gesehene Wert. Verschachtelte Aufrufe desselben Fadens zaehlen nicht mit.
         Private Shared _holders As Integer
         Private Shared _peakHolders As Integer
+        ''' Nur im Messbetrieb (OpenForMeasurement): die Plaetze der Schleuse. Nothing in der Anwendung.
+        Private Shared _slots As SemaphoreSlim
+        ''' Wie viele Decodes gleichzeitig hinein duerfen: 1, ausser im Messbetrieb.
+        Private Shared _capacity As Integer = 1
+        ''' Im Messbetrieb: wie tief der aufrufende Faden in der Schleuse steckt (verschachtelte Aufrufe).
+        <ThreadStatic> Private Shared _slotDepth As Integer
 
         Private Sub New()
+        End Sub
+
+        ''' <summary>Wie viele Decodes gleichzeitig laufen duerfen: 1 in der Anwendung, im Messbetrieb
+        ''' die Zahl aus <see cref="OpenForMeasurement"/>.</summary>
+        Friend Shared ReadOnly Property Capacity As Integer
+            Get
+                Return Volatile.Read(_capacity)
+            End Get
+        End Property
+
+        ''' <summary>NUR FUER MESSPROGRAMME, ueber RawDecodeService.EnableParallelDecodesForMeasurement:
+        ''' laesst ab jetzt <paramref name="count"/> Faeden zugleich in die Schleuse. Nur solange
+        ''' niemand in der Schleuse steht oder auf sie wartet, und nur einmal je Prozess (dieselbe Zahl
+        ''' noch einmal ist erlaubt).</summary>
+        Friend Shared Sub OpenForMeasurement(count As Integer)
+            If count < 2 Then Throw New ArgumentOutOfRangeException(NameOf(count))
+            SyncLock _gate
+                Dim open = Volatile.Read(_slots)
+                If open IsNot Nothing Then
+                    If Volatile.Read(_capacity) <> count Then
+                        Throw New InvalidOperationException("Die Schleuse ist schon fuer eine andere Zahl geoeffnet.")
+                    End If
+                    Return
+                End If
+                ' Der aufrufende Faden haelt jetzt selbst den Sperrblock; mehr darf nicht drin sein.
+                If Volatile.Read(_holders) > 0 OrElse Volatile.Read(_waiting) > 0 Then
+                    Throw New InvalidOperationException("Die Schleuse ist belegt; mehrere Decodes nur vor dem ersten.")
+                End If
+                Volatile.Write(_capacity, count)
+                Volatile.Write(_slots, New SemaphoreSlim(count, count))
+            End SyncLock
         End Sub
 
         ''' <summary>Fuehrt die Arbeit aus, sobald kein anderer Decode mehr laeuft. Solange der
@@ -61,6 +107,8 @@ Namespace Services
 
         Private Shared Function Enter(Of T)(work As Func(Of T), yielding As Boolean) As T
             If work Is Nothing Then Return Nothing
+            Dim slots = Volatile.Read(_slots)
+            If slots IsNot Nothing Then Return EnterSlot(slots, work, yielding)
             ' Ein verschachtelter Aufruf desselben Fadens kommt ohne Warten durch; er zaehlt weder
             ' als wartend noch als weiterer Halter.
             Dim outermost = Not Monitor.IsEntered(_gate)
@@ -84,6 +132,40 @@ Namespace Services
             Finally
                 ' Nur, wenn der Eintritt selbst scheiterte (Faden abgebrochen).
                 If counted Then Interlocked.Decrement(_waiting)
+            End Try
+        End Function
+
+        ''' <summary>Der Eintritt im Messbetrieb: wie <see cref="Enter"/>, aber bis zu Capacity Faeden
+        ''' zugleich. Gezaehlt wird wie dort; ein verschachtelter Aufruf desselben Fadens nimmt keinen
+        ''' zweiten Platz.</summary>
+        Private Shared Function EnterSlot(Of T)(slots As SemaphoreSlim, work As Func(Of T), yielding As Boolean) As T
+            Dim outermost = (_slotDepth = 0)
+            Dim counted = outermost AndAlso Not yielding
+            Dim entered = False
+            If counted Then Interlocked.Increment(_waiting)
+            Try
+                If outermost Then
+                    slots.Wait()
+                    entered = True
+                End If
+                If counted Then
+                    Interlocked.Decrement(_waiting)
+                    counted = False
+                End If
+                _slotDepth += 1
+                If outermost Then NoteHolder(1)
+                Interlocked.Increment(_running)
+                Try
+                    Return work()
+                Finally
+                    Interlocked.Decrement(_running)
+                    If outermost Then NoteHolder(-1)
+                    _slotDepth -= 1
+                End Try
+            Finally
+                ' Nur, wenn der Eintritt selbst scheiterte (Faden abgebrochen).
+                If counted Then Interlocked.Decrement(_waiting)
+                If entered Then slots.Release()
             End Try
         End Function
 
@@ -116,14 +198,15 @@ Namespace Services
         ''' <summary>Haelt der aufrufende Faden die Schleuse?</summary>
         Friend Shared ReadOnly Property IsHeldByCurrentThread As Boolean
             Get
-                Return Monitor.IsEntered(_gate)
+                Return Monitor.IsEntered(_gate) OrElse _slotDepth > 0
             End Get
         End Property
 
         ''' <summary>Fuer den Pruefstand: der hoechste Wert gleichzeitiger Halter seit dem letzten
-        ''' <see cref="ResetPeakHolders"/>. Die Schleuse laesst nur einen Faden hinein, ueber 1 kann
-        ''' es nicht gehen; gemessen wird es trotzdem, damit ein Weg, der die Schleuse umgeht oder
-        ''' eine kuenftige Aenderung an ihr, auffaellt.</summary>
+        ''' <see cref="ResetPeakHolders"/>. In der Anwendung laesst die Schleuse nur einen Faden
+        ''' hinein, ueber 1 kann es nicht gehen; gemessen wird es trotzdem, damit ein Weg, der die
+        ''' Schleuse umgeht oder eine kuenftige Aenderung an ihr, auffaellt. Im Messbetrieb hoechstens
+        ''' <see cref="Capacity"/>.</summary>
         Friend Shared ReadOnly Property PeakHolders As Integer
             Get
                 Return Volatile.Read(_peakHolders)

@@ -44,9 +44,10 @@ Namespace Services
     '
     ' DER FADEN ist der, der die Bibliothek geladen hat (EnsureLoaded): er darf nie enden, weil die
     ' OpenMP-Laufzeit beim Laden an ihm haengt, und statt zu schlafen rechnet er jetzt. Die
-    ' Anwendung nutzt genau einen, das passt zu DecodeGate. Messprogramme, die parallel dekodieren,
-    ' holen sich mit EnsureComputeThreads einen festen Satz weiterer Faeden; alle nehmen aus derselben
-    ' Schlange.
+    ' Anwendung nutzt genau einen, das passt zu DecodeGate. Messprogramme, die parallel dekodieren
+    ' (EnableParallelDecodesForMeasurement, RawDecodeServiceParallelMeasurement.vb), holen sich mit
+    ' EnsureComputeThreads einen festen Satz weiterer Faeden, so viele wie Decodes gleichzeitig; alle
+    ' nehmen aus derselben Schlange, es bleibt also bei hoechstens so vielen OpenMP-Teams.
     '
     ' DIE FARBFAKTEN (ReadCameraColorFacts) haben einen zweiten festen Faden mit eigener Schlange.
     ' Sie laufen ausserhalb von DecodeGate, oft auf dem Anzeigefaden (Startwerte beim Oeffnen im
@@ -98,7 +99,8 @@ Namespace Services
         ''' <summary>NUR FUER MESSPROGRAMME, die mehrere Decodes nebeneinander rechnen: sorgt fuer
         ''' mindestens <paramref name="count"/> feste Faeden. Weniger werden es nie, jeder Faden
         ''' bleibt bis zum Prozessende. Die Anwendung ruft das nicht; ihr reicht der eine Faden
-        ''' aus EnsureLoaded, weil DecodeGate ohnehin nur einen Decode laufen laesst.</summary>
+        ''' aus EnsureLoaded, weil DecodeGate ohnehin nur einen Decode laufen laesst. Messprogramme
+        ''' gehen ueber EnableParallelDecodesForMeasurement, das auch die Schleuse oeffnet.</summary>
         Friend Shared Sub EnsureComputeThreads(count As Integer)
             EnsureLoaded()
             If _library = IntPtr.Zero Then Return

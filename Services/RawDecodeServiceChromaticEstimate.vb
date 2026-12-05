@@ -66,9 +66,9 @@ Namespace Services
         Private Shared Function ReduceCachedForEstimate(request As DecodeRequest) As ChromaticAberrationEstimator.ReducedImage
             SyncLock _cacheLock
                 If Not CacheHoldsLocked(request) Then Return Nothing
-                If _cachedBitmap.ColorType <> SKColorType.Bgra8888 Then Return Nothing
-                Return ChromaticAberrationEstimator.ReduceBgra(_cachedBitmap.GetPixels(), _cachedBitmap.RowBytes,
-                                                               _cachedBitmap.Width, _cachedBitmap.Height)
+                If Cache.Bitmap.ColorType <> SKColorType.Bgra8888 Then Return Nothing
+                Return ChromaticAberrationEstimator.ReduceBgra(Cache.Bitmap.GetPixels(), Cache.Bitmap.RowBytes,
+                                                               Cache.Bitmap.Width, Cache.Bitmap.Height)
             End SyncLock
         End Function
     End Class

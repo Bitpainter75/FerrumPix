@@ -302,13 +302,13 @@ Namespace Services
             Dim normalization = 1.0
             Dim toneMatrix As Single() = Nothing
             SyncLock _cacheLock
-                If _cachedRawBytes Is Nothing OrElse _cachedRawHalf OrElse
-                   Not String.Equals(_cachedRawPath, path, StringComparison.Ordinal) Then Return False
-                bytes = _cachedRawBytes
-                width = _cachedRawWidth
-                height = _cachedRawHeight
-                normalization = _cachedRawNormalization
-                toneMatrix = _cachedRawToneMatrix
+                If Cache.RawBytes Is Nothing OrElse Cache.RawHalf OrElse
+                   Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return False
+                bytes = Cache.RawBytes
+                width = Cache.RawWidth
+                height = Cache.RawHeight
+                normalization = Cache.RawNormalization
+                toneMatrix = Cache.RawToneMatrix
             End SyncLock
 
             Dim iso = 0.0

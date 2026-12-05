@@ -1,5 +1,6 @@
 Imports System
 Imports System.Collections.Concurrent
+Imports System.Collections.Generic
 Imports System.IO
 Imports System.Runtime.InteropServices
 Imports System.Threading.Tasks
@@ -98,12 +99,25 @@ Namespace Services
             Catch
                 pivot = 0.0
             End Try
+            ' Ablegen und Entfernen mit der Regel "voll bleibt vor halb" in EINEM Schritt am
+            ' Woerterbuch. In der Anwendung laeuft ohnehin nur ein Decode (DecodeGate); im Messbetrieb
+            ' mit mehreren (RawDecodeServiceParallelMeasurement.vb) kaeme sonst ein halber Decode, der
+            ' nach dem Nachsehen oben fertig wird, ueber den Wert eines gleichzeitig fertigen vollen.
             If Not (pivot > 0.0 AndAlso pivot < 1.0) Then
-                _contrastPivots.TryRemove(key, existing)
+                If Not half Then
+                    _contrastPivots.TryRemove(key, existing)
+                    Return
+                End If
+                Do While _contrastPivots.TryGetValue(key, existing)
+                    If Not existing.Half Then Return
+                    If _contrastPivots.TryRemove(New KeyValuePair(Of String, (Pivot As Double, Half As Boolean))(key, existing)) Then Return
+                Loop
                 Return
             End If
             If _contrastPivots.Count > ContrastPivotLimit Then _contrastPivots.Clear()
-            _contrastPivots(key) = (pivot, half)
+            Dim kept = _contrastPivots.AddOrUpdate(key, (pivot, half),
+                Function(k, old) If(half AndAlso Not old.Half, old, (pivot, half)))
+            If half AndAlso Not kept.Half Then Return
             DiagnosticLogService.LogAlways("RawDecodeService.ContrastPivot",
                 $"file={IO.Path.GetFileName(path)}; half={half}; pivot={pivot:F4}")
         End Sub

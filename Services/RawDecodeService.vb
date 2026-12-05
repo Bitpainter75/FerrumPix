@@ -748,47 +748,17 @@ Namespace Services
 
         ' ── Dekodieren mit MRU-1-Cache ───────────────────────────────────────────
 
+        ''' <summary>Schuetzt jeden Satz Zwischenspeicher (Cache, RawDecodeServiceParallelMeasurement.vb)
+        ''' und das Ergebnis des Modell-Entrauschens.</summary>
         Private Shared ReadOnly _cacheLock As New Object()
-        Private Shared _cachedPath As String = ""
-        Private Shared _cachedWriteTimeUtc As DateTime
-        ''' <summary>Die Grundbelichtung, mit der der zwischengespeicherte Decode gerechnet wurde.
-        ''' Sie gehoert in den Schluessel: schaltet der Nutzer die Kamera-Referenzwerte um, ist der
-        ''' alte Decode veraltet, obwohl Pfad und Aenderungszeit gleich bleiben.</summary>
-        Private Shared _cachedGrundbelichtung As Double = Double.NaN
-        Private Shared _cachedObjektiv As String = ""
-        ''' <summary>Das Demosaic-Verfahren des zwischengespeicherten Decodes. Es gehoert aus
-        ''' demselben Grund in den Schluessel wie die Grundbelichtung: die Wahl aendert die Pixel,
-        ''' waehrend Pfad und Aenderungszeit gleich bleiben.</summary>
-        Private Shared _cachedDemosaic As Integer = -1
-        ''' <summary>Stand des Schalters, mit dem dieses Bild entstanden ist. Ohne ihn im
-        ''' Schluessel bliebe nach dem Umlegen das alte Bild stehen.</summary>
-        Private Shared _cachedUnclip As Boolean = True
-        ''' <summary>Ob der zwischengespeicherte Decode mit Lichterrettung gerechnet wurde. Aus
-        ''' demselben Grund im Schluessel wie die beiden darueber: der Schalter aendert die Pixel,
-        ''' waehrend Pfad und Aenderungszeit gleich bleiben. Fehlte er, saehe der Schalter aus, als
-        ''' tue er nichts.</summary>
-        Private Shared _cachedHighlightRecovery As Boolean = False
-        ''' <summary>Die Staerke der Lichterrettung des zwischengespeicherten Decodes. Sie steht
-        ''' aus demselben Grund im Schluessel wie der Schalter selbst - die Messung faehrt sie
-        ''' durch, und ohne sie laege beim zweiten Wert das Bild des ersten im Speicher.</summary>
-        Private Shared _cachedHighlightKnee As Double = Double.NaN
-        ''' <summary>Mit welcher Staerke das Entrauschen mit Modell im zwischengespeicherten Decode
-        ''' steckt, -1 fuer keines. Gilt, was WIRKLICH darin steckt: ein Decode, fuer den das Ergebnis
-        ''' des Modells noch fehlte, traegt -1, auch wenn es verlangt war.</summary>
-        Private Shared _cachedModelDenoise As Double = -1
-        ''' <summary>Ob der zwischengespeicherte Decode eine CHDK-DNG auf dem alten Weg an der
-        ''' Basisstufe vorbei ist (ChdkOnLegacyPath). Dieselbe Datei kann je nach Fassung im Rezept
-        ''' beide Wege nehmen; die Grundbelichtung im Schluessel trennt sie nicht sicher.</summary>
-        Private Shared _cachedLegacyChdk As Boolean = False
-        ''' Fassung der Farbe heller Flaechen des 8-Bit-Zwischenspeichers (ImageAdjustments.HighlightColorVersion).
-        Private Shared _cachedHighlightColorVersion As Integer = 0
-        Private Shared _cachedBitmap As SKBitmap
+        ' Der 8-Bit-Speicher, das fertige Bild und die 16-Bit-Daten stehen in DecodeCacheSet
+        ' (RawDecodeServiceParallelMeasurement.vb); die Anwendung hat genau einen Satz davon.
 
         ''' <summary>Entwickelt ein RAW: voll aufgelöster, fertig entwickelter Decode (Besitz beim
         ''' Aufrufer) oder Nothing. Orientierung ist bereits angewandt (libraw dreht nach dem
         ''' Kamera-Flip).
         '''
-        ''' Laeuft immer nur EINMAL gleichzeitig - siehe <see cref="DecodeGate"/>. Der
+        ''' Laeuft in der Anwendung immer nur EINMAL gleichzeitig - siehe <see cref="DecodeGate"/>. Der
         ''' Zwischenspeicher wird INNERHALB der Schleuse gefragt: wer hinter einem laufenden Decode
         ''' wartet, bekommt danach dessen Ergebnis, statt denselben Lauf ein zweites Mal anzuwerfen.</summary>
         ''' <param name="lensChoice">Nothing = die Einstellung entscheidet fuer alle drei
@@ -932,19 +902,19 @@ Namespace Services
         ''' unter _cacheLock.</summary>
         Private Shared Sub StoreCachedLocked(request As DecodeRequest, decoded As SKBitmap)
             DropFinishedLocked()
-            _cachedBitmap?.Dispose()
-            _cachedBitmap = decoded
-            _cachedPath = request.Path
-            _cachedGrundbelichtung = request.BaseEv
-            _cachedObjektiv = request.LensKeyText
-            _cachedDemosaic = request.Demosaic
-            _cachedUnclip = request.Unclip
-            _cachedHighlightRecovery = request.RecoverHighlights
-            _cachedHighlightKnee = request.Knee
-            _cachedModelDenoise = request.ModelDenoise
-            _cachedLegacyChdk = request.LegacyChdk
-            _cachedHighlightColorVersion = request.HighlightColorVersion
-            _cachedWriteTimeUtc = request.WriteTime
+            Cache.Bitmap?.Dispose()
+            Cache.Bitmap = decoded
+            Cache.Path = request.Path
+            Cache.BaseEv = request.BaseEv
+            Cache.LensKeyText = request.LensKeyText
+            Cache.Demosaic = request.Demosaic
+            Cache.Unclip = request.Unclip
+            Cache.RecoverHighlights = request.RecoverHighlights
+            Cache.Knee = request.Knee
+            Cache.ModelDenoise = request.ModelDenoise
+            Cache.LegacyChdk = request.LegacyChdk
+            Cache.HighlightColorVersion = request.HighlightColorVersion
+            Cache.WriteTime = request.WriteTime
         End Sub
 
         ''' <summary>Fuellt NUR den 8-Bit-Zwischenspeicher mit dem Decode zu diesen Angaben, ohne ein
@@ -1053,18 +1023,18 @@ Namespace Services
         ''' <summary>Haelt der 8-Bit-Zwischenspeicher das Bild zu dieser Anfrage? Nur unter
         ''' _cacheLock.</summary>
         Private Shared Function CacheHoldsLocked(request As DecodeRequest) As Boolean
-            Return _cachedBitmap IsNot Nothing AndAlso
-                   String.Equals(_cachedPath, request.Path, StringComparison.Ordinal) AndAlso
-                   _cachedWriteTimeUtc = request.WriteTime AndAlso
-                   _cachedGrundbelichtung = request.BaseEv AndAlso
-                   _cachedDemosaic = request.Demosaic AndAlso
-                   _cachedUnclip = request.Unclip AndAlso
-                   _cachedHighlightRecovery = request.RecoverHighlights AndAlso
-                   _cachedHighlightKnee = request.Knee AndAlso
-                   _cachedModelDenoise = request.ModelDenoise AndAlso
-                   _cachedLegacyChdk = request.LegacyChdk AndAlso
-                   _cachedHighlightColorVersion = request.HighlightColorVersion AndAlso
-                   String.Equals(_cachedObjektiv, request.LensKeyText, StringComparison.Ordinal)
+            Return Cache.Bitmap IsNot Nothing AndAlso
+                   String.Equals(Cache.Path, request.Path, StringComparison.Ordinal) AndAlso
+                   Cache.WriteTime = request.WriteTime AndAlso
+                   Cache.BaseEv = request.BaseEv AndAlso
+                   Cache.Demosaic = request.Demosaic AndAlso
+                   Cache.Unclip = request.Unclip AndAlso
+                   Cache.RecoverHighlights = request.RecoverHighlights AndAlso
+                   Cache.Knee = request.Knee AndAlso
+                   Cache.ModelDenoise = request.ModelDenoise AndAlso
+                   Cache.LegacyChdk = request.LegacyChdk AndAlso
+                   Cache.HighlightColorVersion = request.HighlightColorVersion AndAlso
+                   String.Equals(Cache.LensKeyText, request.LensKeyText, StringComparison.Ordinal)
         End Function
 
         ''' <summary>Die Bildpunkte des 8-Bit-Zwischenspeichers, wie die Verzeichnung sie liest.</summary>
@@ -1081,12 +1051,12 @@ Namespace Services
         ''' Nothing), sonst eine eigene Kopie der Bitmap.</summary>
         Private Shared Function TakeCached(pixelsOnly As Boolean, ByRef pixels As CachedPixels) As SKBitmap
             pixels = Nothing
-            If Not pixelsOnly Then Return ImageProcessor.CopyBitmap(_cachedBitmap)
-            Dim stride = _cachedBitmap.RowBytes
-            Dim bytes(stride * _cachedBitmap.Height - 1) As Byte
-            Marshal.Copy(_cachedBitmap.GetPixels(), bytes, 0, bytes.Length)
-            pixels = New CachedPixels With {.Bytes = bytes, .Stride = stride, .Width = _cachedBitmap.Width,
-                                            .Height = _cachedBitmap.Height, .Info = _cachedBitmap.Info}
+            If Not pixelsOnly Then Return ImageProcessor.CopyBitmap(Cache.Bitmap)
+            Dim stride = Cache.Bitmap.RowBytes
+            Dim bytes(stride * Cache.Bitmap.Height - 1) As Byte
+            Marshal.Copy(Cache.Bitmap.GetPixels(), bytes, 0, bytes.Length)
+            pixels = New CachedPixels With {.Bytes = bytes, .Stride = stride, .Width = Cache.Bitmap.Width,
+                                            .Height = Cache.Bitmap.Height, .Info = Cache.Bitmap.Info}
             Return Nothing
         End Function
 
@@ -1636,10 +1606,10 @@ Namespace Services
             If String.IsNullOrWhiteSpace(path) Then Return (0, 0)
             Try
                 SyncLock _cacheLock
-                    If _cachedBitmap IsNot Nothing AndAlso
-                       String.Equals(_cachedPath, path, StringComparison.Ordinal) AndAlso
-                       _cachedWriteTimeUtc = File.GetLastWriteTimeUtc(path) Then
-                        Return (_cachedBitmap.Width, _cachedBitmap.Height)
+                    If Cache.Bitmap IsNot Nothing AndAlso
+                       String.Equals(Cache.Path, path, StringComparison.Ordinal) AndAlso
+                       Cache.WriteTime = File.GetLastWriteTimeUtc(path) Then
+                        Return (Cache.Bitmap.Width, Cache.Bitmap.Height)
                     End If
                 End SyncLock
             Catch
@@ -2677,61 +2647,46 @@ Namespace Services
             Return matrix
         End Function
 
-        ''' Bildwechsel im Editor: der ~180-MB-Eintrag muss nicht auf den nächsten RAW-Decode warten.
+        ''' <summary>Bildwechsel im Editor: der ~180-MB-Eintrag muss nicht auf den nächsten
+        ''' RAW-Decode warten. Im Messbetrieb mit mehreren Decodes (CachePerThread) nur der Satz des
+        ''' aufrufenden Fadens; das Ergebnis des Modells bleibt dann, es gehoert allen Faeden.</summary>
         Public Shared Sub ClearCache()
             SyncLock _cacheLock
                 DropFinishedLocked()
-                _cachedBitmap?.Dispose()
-                _cachedBitmap = Nothing
-                _cachedPath = ""
-                _cachedGrundbelichtung = Double.NaN
+                Cache.Bitmap?.Dispose()
+                Cache.Bitmap = Nothing
+                Cache.Path = ""
+                Cache.BaseEv = Double.NaN
                 _rampBlackShareByPath.Clear()
                 DropRawBits()
-                DropModelDenoised()
+                If Not CachePerThread Then DropModelDenoised()
             End SyncLock
         End Sub
 
         ' ── Der 16-Bit-Zwischenspeicher ──────────────────────────────────────────
 
-        ''' <summary>LibRaws Ausgabe VOR <c>Convert16</c>, also die linearen 16-Bit-Daten.
-        '''
-        ''' <para>WOFUER. Alles, was die Belichtungsrampe steuert - Grundbelichtung, Lichterknie,
-        ''' Farbquerfehler und Vignettierung -, wird ERST in Convert16 angewandt. Ohne diesen
-        ''' Speicher muss dafuer trotzdem LibRaw neu laufen, weil der fertige 8-Bit-Stand im
-        ''' Zwischenspeicher liegt. Gemessen an einer 24-Megapixel-Datei: das Umschalten der
-        ''' Lichterrettung kostete 4034 Millisekunden, ein reiner Trefferfall 357.</para>
-        '''
-        ''' <para>WAS ER KOSTET, und das ist keine Kleinigkeit: sechs Byte je Bildpunkt, bei 24
-        ''' Megapixeln also rund 145 MB, und die liegen auf dem Haufen fuer grosse Objekte. Er
-        ''' haelt deshalb immer nur EINE Datei, wie der 8-Bit-Speicher daneben, und er wird mit
-        ''' ihm zusammen geleert.</para>
-        '''
-        ''' <para>DER 8-BIT-SPEICHER BLEIBT. Er allein bedient den haeufigen Fall "dieselbe Datei,
-        ''' dieselben Einstellungen" mit einer Bitmapkopie; liefe dafuer jedes Mal Convert16, waere
-        ''' der gewoehnliche Treffer langsamer als heute.</para></summary>
-        Private Shared _cachedRawBytes As Byte()
-        Private Shared _cachedRawWidth As Integer
-        Private Shared _cachedRawHeight As Integer
-        Private Shared _cachedRawNormalization As Double = 1.0
-        ''' Die Matrix der Tonstufe in ProPhoto zu den Daten im Zwischenspeicher, oder Nothing (alter Weg).
-        Private Shared _cachedRawToneMatrix As Single()
-        Private Shared _cachedRawPath As String = ""
+        ' LibRaws Ausgabe VOR Convert16, also die linearen 16-Bit-Daten (die Felder Raw... in
+        ' DecodeCacheSet, RawDecodeServiceParallelMeasurement.vb).
+        '
+        ' WOFUER. Alles, was die Belichtungsrampe steuert - Grundbelichtung, Lichterknie,
+        ' Farbquerfehler und Vignettierung -, wird ERST in Convert16 angewandt. Ohne diesen
+        ' Speicher muss dafuer trotzdem LibRaw neu laufen, weil der fertige 8-Bit-Stand im
+        ' Zwischenspeicher liegt. Gemessen an einer 24-Megapixel-Datei: das Umschalten der
+        ' Lichterrettung kostete 4034 Millisekunden, ein reiner Trefferfall 357.
+        '
+        ' WAS ER KOSTET, und das ist keine Kleinigkeit: sechs Byte je Bildpunkt, bei 24
+        ' Megapixeln also rund 145 MB, und die liegen auf dem Haufen fuer grosse Objekte. Er
+        ' haelt deshalb immer nur EINE Datei, wie der 8-Bit-Speicher daneben, und er wird mit
+        ' ihm zusammen geleert.
+        '
+        ' DER 8-BIT-SPEICHER BLEIBT. Er allein bedient den haeufigen Fall "dieselbe Datei,
+        ' dieselben Einstellungen" mit einer Bitmapkopie; liefe dafuer jedes Mal Convert16, waere
+        ' der gewoehnliche Treffer langsamer als heute.
+
         ''' <summary>Wie oft ein Decode die linearen Daten aus dem Speicher nahm, statt LibRaw
         ''' laufen zu lassen. Fuer den Pruefstand: an der Zeit allein laesst sich ein Treffer unter
         ''' Last nicht erkennen (Vorwaermen und Treffer liegen bei einer kleinen RAW nah beieinander).</summary>
         Friend Shared RawCacheHits As Long
-        Private Shared _cachedRawWriteTimeUtc As DateTime
-        Private Shared _cachedRawDemosaic As Integer = -1
-        Private Shared _cachedRawUnclip As Boolean = True
-        Private Shared _cachedRawColorPath As Integer = -1
-        ''' <summary>Fuer den Kanalzug der Fassung der Farbe heller Flaechen: die aus den
-        ''' Multiplikatoren gerechneten Klemmgrenzen der gesicherten Daten (Nothing, wenn kein Zug
-        ''' moeglich ist) und die daraus in den Daten gemessenen, sobald eine Fassung sie brauchte.</summary>
-        Private Shared _cachedRawCameraClip As Double()
-        Private Shared _cachedRawPullClip As Double()
-        ''' <summary>Haelt der Speicher die halbe Kantenlaenge? Nur unter
-        ''' <see cref="HalfSizeRawCacheForMeasurement"/>, sonst immer False.</summary>
-        Private Shared _cachedRawHalf As Boolean
 
         ''' <summary>Messschalter: auch die halbe Kantenlaenge in den 16-Bit-Zwischenspeicher legen,
         ''' damit eine Messung (Diagnostics/Rohmessung) dieselbe Datei mit verschiedener
@@ -2782,13 +2737,13 @@ Namespace Services
                 Return False
             End Try
             SyncLock _cacheLock
-                Return _cachedRawBytes IsNot Nothing AndAlso
-                       Not _cachedRawHalf AndAlso
-                       String.Equals(_cachedRawPath, path, StringComparison.Ordinal) AndAlso
-                       _cachedRawWriteTimeUtc = writeTime AndAlso
-                       _cachedRawDemosaic = ConfiguredDemosaic() AndAlso
-                       _cachedRawUnclip = ConfiguredHighlightUnclip() AndAlso
-                       _cachedRawColorPath = ColorPathState()
+                Return Cache.RawBytes IsNot Nothing AndAlso
+                       Not Cache.RawHalf AndAlso
+                       String.Equals(Cache.RawPath, path, StringComparison.Ordinal) AndAlso
+                       Cache.RawWriteTime = writeTime AndAlso
+                       Cache.RawDemosaic = ConfiguredDemosaic() AndAlso
+                       Cache.RawUnclip = ConfiguredHighlightUnclip() AndAlso
+                       Cache.RawColorPath = ColorPathState()
             End SyncLock
         End Function
 
@@ -2842,14 +2797,14 @@ Namespace Services
         End Function
 
         Private Shared Sub DropRawBits()
-            _cachedRawBytes = Nothing
+            Cache.RawBytes = Nothing
             FringePlane.Drop()
-            _cachedRawPath = ""
-            _cachedRawWidth = 0
-            _cachedRawHeight = 0
-            _cachedRawDemosaic = -1
-            _cachedRawCameraClip = Nothing
-            _cachedRawPullClip = Nothing
+            Cache.RawPath = ""
+            Cache.RawWidth = 0
+            Cache.RawHeight = 0
+            Cache.RawDemosaic = -1
+            Cache.RawCameraClip = Nothing
+            Cache.RawPullClip = Nothing
         End Sub
 
         ''' <summary>Der Vorrat des Farbquerfehlers: je Bildpunkt Rot und Blau in linearem sRGB,
@@ -3049,22 +3004,22 @@ Namespace Services
             Dim cameraClip As Double() = Nothing
             Dim pullClip As Double() = Nothing
             SyncLock _cacheLock
-                If _cachedRawBytes Is Nothing Then Return Nothing
-                If _cachedRawHalf <> halfSize Then Return Nothing
-                If Not String.Equals(_cachedRawPath, path, StringComparison.Ordinal) Then Return Nothing
-                If _cachedRawWriteTimeUtc <> writeTime OrElse _cachedRawDemosaic <> demosaic Then Return Nothing
-                If _cachedRawUnclip <> ConfiguredHighlightUnclip() Then Return Nothing
-                If _cachedRawColorPath <> ColorPathState() Then Return Nothing
+                If Cache.RawBytes Is Nothing Then Return Nothing
+                If Cache.RawHalf <> halfSize Then Return Nothing
+                If Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return Nothing
+                If Cache.RawWriteTime <> writeTime OrElse Cache.RawDemosaic <> demosaic Then Return Nothing
+                If Cache.RawUnclip <> ConfiguredHighlightUnclip() Then Return Nothing
+                If Cache.RawColorPath <> ColorPathState() Then Return Nothing
                 ' Die REFERENZ unter der Sperre nehmen, das Feld selbst danach nicht mehr
                 ' anfassen: der Inhalt wird nach dem Fuellen nie wieder veraendert, nur das Feld
                 ' zeigt irgendwann woandershin.
-                bytes = _cachedRawBytes
-                width = _cachedRawWidth
-                height = _cachedRawHeight
-                normalization = _cachedRawNormalization
-                toneMatrix = _cachedRawToneMatrix
-                cameraClip = _cachedRawCameraClip
-                pullClip = _cachedRawPullClip
+                bytes = Cache.RawBytes
+                width = Cache.RawWidth
+                height = Cache.RawHeight
+                normalization = Cache.RawNormalization
+                toneMatrix = Cache.RawToneMatrix
+                cameraClip = Cache.RawCameraClip
+                pullClip = Cache.RawPullClip
             End SyncLock
 
             ' Lineares Licht ohne die Korrektur rosa Lichter (siehe Convert16Rows).
@@ -3081,7 +3036,7 @@ Namespace Services
                 If highlightColorVersion >= 1 AndAlso pullClip Is Nothing AndAlso cameraClip IsNot Nothing AndAlso magenta Then
                     pullClip = VersionPullClip(pin.AddrOfPinnedObject(), width, height, cameraClip)
                     SyncLock _cacheLock
-                        If _cachedRawBytes Is bytes Then _cachedRawPullClip = pullClip
+                        If Cache.RawBytes Is bytes Then Cache.RawPullClip = pullClip
                     End SyncLock
                 End If
                 Dim brightColor = BrightColorFor(highlightColorVersion, pullClip)
@@ -4271,20 +4226,20 @@ Namespace Services
                             Dim keep(CInt(pixelCount * 3L * 2L) - 1) As Byte
                             Marshal.Copy(pixels, keep, 0, keep.Length)
                             SyncLock _cacheLock
-                                _cachedRawBytes = keep
+                                Cache.RawBytes = keep
                                 FringePlane.Drop()
-                                _cachedRawWidth = width
-                                _cachedRawHeight = height
-                                _cachedRawNormalization = normalization
-                                _cachedRawToneMatrix = toneMatrix
-                                _cachedRawPath = path
-                                _cachedRawWriteTimeUtc = writeTime
-                                _cachedRawDemosaic = demosaic
-                                _cachedRawUnclip = ConfiguredHighlightUnclip()
-                                _cachedRawColorPath = ColorPathState()
-                                _cachedRawHalf = useHalfSize
-                                _cachedRawCameraClip = cameraClipForVersion
-                                _cachedRawPullClip = pullClipForVersion
+                                Cache.RawWidth = width
+                                Cache.RawHeight = height
+                                Cache.RawNormalization = normalization
+                                Cache.RawToneMatrix = toneMatrix
+                                Cache.RawPath = path
+                                Cache.RawWriteTime = writeTime
+                                Cache.RawDemosaic = demosaic
+                                Cache.RawUnclip = ConfiguredHighlightUnclip()
+                                Cache.RawColorPath = ColorPathState()
+                                Cache.RawHalf = useHalfSize
+                                Cache.RawCameraClip = cameraClipForVersion
+                                Cache.RawPullClip = pullClipForVersion
                             End SyncLock
                             kept = keep
                             DiagnosticLogService.LogAlways("RawDecodeService.RawCache",

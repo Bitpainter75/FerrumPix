@@ -223,18 +223,18 @@ Namespace Services
                     $"matrix={If(matrix Is Nothing, "keine", "aus der Datei")}; lesen={readMs:F0} ms")
                 If keepRaw Then
                     SyncLock _cacheLock
-                        _cachedRawBytes = bytes
+                        Cache.RawBytes = bytes
                         FringePlane.Drop()
-                        _cachedRawWidth = width
-                        _cachedRawHeight = height
-                        _cachedRawNormalization = normalization
-                        _cachedRawToneMatrix = toneMatrix
-                        _cachedRawPath = path
-                        _cachedRawWriteTimeUtc = writeTime
-                        _cachedRawDemosaic = demosaic
-                        _cachedRawUnclip = ConfiguredHighlightUnclip()
-                        _cachedRawColorPath = ColorPathState()
-                        _cachedRawHalf = useHalfSize
+                        Cache.RawWidth = width
+                        Cache.RawHeight = height
+                        Cache.RawNormalization = normalization
+                        Cache.RawToneMatrix = toneMatrix
+                        Cache.RawPath = path
+                        Cache.RawWriteTime = writeTime
+                        Cache.RawDemosaic = demosaic
+                        Cache.RawUnclip = ConfiguredHighlightUnclip()
+                        Cache.RawColorPath = ColorPathState()
+                        Cache.RawHalf = useHalfSize
                     End SyncLock
                 End If
                 If warmOnly Then Return Nothing

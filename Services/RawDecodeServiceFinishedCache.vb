@@ -23,10 +23,10 @@ Namespace Services
     ' DER PREIS: ein zweites Bild in voller Groesse (4 Byte je Bildpunkt, 80 MB bei 20 MP, 233 MB bei
     ' 61 MP), nur wenn eine der beiden Stufen etwas tut; sonst ist der Treffer im 8-Bit-Speicher schon
     ' eine Kopie. Und eine Kopie mehr beim ersten Decode.
+    '
+    ' Bild und Schluessel stehen im Satz Zwischenspeicher (Cache.FinishedBitmap, Cache.FinishedKey;
+    ' RawDecodeServiceParallelMeasurement.vb), neben dem 8-Bit-Speicher, zu dem sie gehoeren.
     Partial Public NotInheritable Class RawDecodeService
-
-        Private Shared _finishedBitmap As SKBitmap
-        Private Shared _finishedKey As String
 
         ''' <summary>Der Schluessel des fertigen Bildes zu dieser Anfrage, oder Nothing, wenn weder
         ''' Sensorrand noch Verzeichnung etwas tun koennen.</summary>
@@ -57,9 +57,9 @@ Namespace Services
         ''' _cacheLock und nur, wenn der 8-Bit-Speicher dieselbe Entwicklung haelt
         ''' (CacheHoldsLocked).</summary>
         Private Shared Function TakeFinishedLocked(key As String) As SKBitmap
-            If key Is Nothing OrElse _finishedBitmap Is Nothing OrElse
-               Not String.Equals(_finishedKey, key, StringComparison.Ordinal) Then Return Nothing
-            Return ImageProcessor.CopyBitmap(_finishedBitmap)
+            If key Is Nothing OrElse Cache.FinishedBitmap Is Nothing OrElse
+               Not String.Equals(Cache.FinishedKey, key, StringComparison.Ordinal) Then Return Nothing
+            Return ImageProcessor.CopyBitmap(Cache.FinishedBitmap)
         End Function
 
         ''' <summary>Merkt eine Kopie von <paramref name="result"/> als fertiges Bild, wenn der
@@ -72,8 +72,8 @@ Namespace Services
             SyncLock _cacheLock
                 If CacheHoldsLocked(request) Then
                     DropFinishedLocked()
-                    _finishedBitmap = copy
-                    _finishedKey = key
+                    Cache.FinishedBitmap = copy
+                    Cache.FinishedKey = key
                     copy = Nothing
                 End If
             End SyncLock
@@ -83,9 +83,9 @@ Namespace Services
 
         ''' <summary>Gibt das fertige Bild frei. Nur unter _cacheLock.</summary>
         Private Shared Sub DropFinishedLocked()
-            _finishedBitmap?.Dispose()
-            _finishedBitmap = Nothing
-            _finishedKey = Nothing
+            Cache.FinishedBitmap?.Dispose()
+            Cache.FinishedBitmap = Nothing
+            Cache.FinishedKey = Nothing
         End Sub
 
         ''' <summary>Ein Treffer im fertigen Bild, mit derselben Zeile "RawDecodeService.Zeiten" wie
