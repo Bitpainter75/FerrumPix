@@ -1628,7 +1628,8 @@ Namespace Services
                 .CropSensorEdge = adj.RawSensorEdgeCrop,
                 .CropCameraAspect = adj.RawCameraAspectCrop,
                 .ModelDenoiseStrength = adj.ModelDenoiseStrengthForDecode(),
-                .ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion}
+                .ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion,
+                .HighlightColorVersion = adj.HighlightColorVersion}
         End Function
 
         ''' <summary>Eine Wahl, die nur die Fassung der CHDK-Entwicklung eines Rezepts traegt und
@@ -1637,7 +1638,8 @@ Namespace Services
         ''' sehen muessen wie der Editor.</summary>
         Friend Shared Function ChdkOnlyChoiceFrom(adj As ImageAdjustments) As LensDataService.Wahl
             If adj Is Nothing Then Return Nothing
-            Return New LensDataService.Wahl With {.ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion}
+            Return New LensDataService.Wahl With {.ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion,
+                                                  .HighlightColorVersion = adj.HighlightColorVersion}
         End Function
 
         Public Shared Function ApplyAdjustments(source As SKBitmap, adj As ImageAdjustments) As Bitmap
@@ -3585,16 +3587,10 @@ Namespace Services
             ' Quelle unveraendert zurueck (Copy-on-write) und der Messwert liegt bei null - genau
             ' das muss man wissen, bevor man einen Zwischenspeicher dafuer baut.
             If cachedTone Is Nothing AndAlso Not noiseFromCache Then
-                ' FARBSAUM ENTFERNEN VOR DER GEOMETRIE (ImageProcessorDefringe.vb): seine Fenster
-                ' stehen in Punkten der Quelle, und er gehoert wie die Objektivkorrektur dem Bild.
-                ' Er steht damit im Zwischenspeicher nach dem Farbrauschen und im Tonspeicher, deren
-                ' Schluessel ihn ueber ComputeBaseKeyCore tragen. Aus laesst die Quelle unberuehrt.
-                processed = ApplyDefringeStageOwned(processed, adj, owned)
-                PerformanceTraceService.Measure("Pixel: Geometrie",
-                    Sub()
-                        processed = ApplyGeometryPipelineOwned(processed, adj, owned)
-                        processed = ReplaceBitmapOwned(processed, RunStepWithDeep(processed, Function(b) ApplyDocumentBackground(b, adj)), owned)
-                    End Sub)
+                ' Farbsaum, Geometrie und Hintergrund, mit den gemerkten Staenden davor
+                ' (ImageProcessorPreNoiseStates.vb): ein Zug am Farbrauschen oder an der Geometrie
+                ' rechnet so nur, was sich wirklich aendert.
+                processed = ApplyStagesBeforeColorNoise(processed, source, adj, owned, useColorNoiseCache, stampAtStart)
             End If
 
             ' Eine Auswahl wird im bereits gerenderten Display-Raum angelegt. Deshalb muss auch der
@@ -3857,6 +3853,9 @@ Namespace Services
 
             processed = ReplaceBitmapOwned(processed, PerformanceTraceService.Measure(
                 "Pixel: Punktkette (Ton/Farbe)", Function() ApplyPointOpChain(processed, adj, toneReference)), owned)
+            ' Nur fuer die Punktkette mitgerechnet (PointChainWantsDeepSource): dahinter endet das
+            ' tiefe Bild, und die Stufen danach rechnen auf 8 Bit wie ohne es.
+            If _deepEndsAfterPointChain AndAlso owned Then DropDeep(processed)
 
             If HasActiveLightSources(adj) AndAlso Not lightsFirst Then processed = ApplyLightingStage(processed, adj, owned)
 
@@ -4060,8 +4059,9 @@ Namespace Services
                 If SharpenNoiseThresholdApplies(adj) Then
                     processed = BringDetailSessionHome(session, processed, owned)
                     Dim measuredInput = processed
+                    ' Gemerkt, solange der Eingang derselbe bleibt (MeasureSharpenNoiseLimitCached).
                     noiseLimit = PerformanceTraceService.Measure("Pixel: Schaerfe, Rauschschwelle messen",
-                                                                 Function() MeasureSharpenNoiseLimit(measuredInput))
+                                                                 Function() MeasureSharpenNoiseLimitCached(measuredInput, adj))
                     RememberSceneNoiseLimit(noiseLimit, processed)
                     noiseLimit *= SharpenNoiseThresholdFactor(adj)
                 End If
@@ -5859,6 +5859,7 @@ Namespace Services
             _toneCacheBitmap = Nothing
             _toneCacheKey = Nothing
             ClearColorNoiseStates()
+            ClearPreNoiseStates()
             ClearExtensionResults()
             _baseCacheBitmap?.Dispose()
             _baseCacheBitmap = Nothing

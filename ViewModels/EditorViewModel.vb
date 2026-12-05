@@ -8150,6 +8150,11 @@ Namespace ViewModels
         ''' Ebenfalls im Decode; ohne Regler. Sie kommt aus dem Rezept oder den Startwerten der Datei
         ''' und aendert sich nur mit dem Zuruecksetzen aller Bearbeitungen. Fuer jede andere Datei 0.
         Private _chdkDevelopmentVersion As Integer = 0
+        ''' Die Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion). Ebenfalls im
+        ''' Decode und ohne Regler, nach derselben Regel wie die Fassung der CHDK-Entwicklung: aus dem
+        ''' Rezept oder der eines neuen Rezepts der Datei, neu nur mit dem Zuruecksetzen aller
+        ''' Bearbeitungen. Fuer eine Datei ohne RAW-Stufe 0.
+        Private _highlightColorVersion As Integer = 0
         ''' Mit Modell entrauschen (ImageAdjustments.RawModelDenoise) und wie stark. Ebenfalls im
         ''' Decode, siehe RawDecodeServiceModelDenoise.vb.
         Private _rawModelDenoise As Boolean = False
@@ -8813,7 +8818,8 @@ Namespace ViewModels
                 .CropSensorEdge = _rawSensorEdgeCrop,
                 .CropCameraAspect = _rawCameraAspectCrop,
                 .ModelDenoiseStrength = If(_rawModelDenoise, CDbl(_rawModelDenoiseStrength), -1.0),
-                .ChdkDevelopmentVersion = _chdkDevelopmentVersion}
+                .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
+                .HighlightColorVersion = _highlightColorVersion}
         End Function
 
         Private Shared Function ReleaseLensSwitch(feld As Boolean?) As Boolean
@@ -24929,7 +24935,8 @@ Namespace ViewModels
             Return New LensDataService.Wahl With {
                 .CropSensorEdge = _rawSensorEdgeCrop,
                 .CropCameraAspect = _rawCameraAspectCrop,
-                .ChdkDevelopmentVersion = _chdkDevelopmentVersion}
+                .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
+                .HighlightColorVersion = _highlightColorVersion}
         End Function
 
         ''' <summary>Der Schluessel eines zwischengespeicherten Original-Decodes: Pfad UND Beschnitte,
@@ -24939,7 +24946,8 @@ Namespace ViewModels
         Private Function OriginalDecodeKey(path As String) As String
             If String.IsNullOrEmpty(path) Then Return ""
             Return path & If(_rawSensorEdgeCrop, "|rand", "") & If(_rawCameraAspectCrop, "|format", "") &
-                   If(RawDecodeService.ChdkOnLegacyPath(path, _chdkDevelopmentVersion), "|chdk0", "")
+                   If(RawDecodeService.ChdkOnLegacyPath(path, _chdkDevelopmentVersion), "|chdk0", "") &
+                   If(_highlightColorVersion <> 0, "|hc" & _highlightColorVersion.ToString(Globalization.CultureInfo.InvariantCulture), "")
         End Function
 
         ''' <summary>Die Original-Datei auf <paramref name="maxDimension"/>, beschnitten wie das
@@ -26950,6 +26958,7 @@ Namespace ViewModels
                 .RawSensorEdgeCrop = _rawSensorEdgeCrop,
                 .RawCameraAspectCrop = _rawCameraAspectCrop,
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
+                .HighlightColorVersion = _highlightColorVersion,
                 .RawModelDenoise = _rawModelDenoise,
                 .RawModelDenoiseStrength = _rawModelDenoiseStrength,
                 .LensDistortion = _lensDistortion,
@@ -28524,6 +28533,7 @@ Namespace ViewModels
             If _rawSensorEdgeCrop <> adj.RawSensorEdgeCrop Then note("RawSensorEdgeCrop", _rawSensorEdgeCrop, adj.RawSensorEdgeCrop)
             If _rawCameraAspectCrop <> adj.RawCameraAspectCrop Then note("RawCameraAspectCrop", _rawCameraAspectCrop, adj.RawCameraAspectCrop)
             If _chdkDevelopmentVersion <> adj.ChdkDevelopmentVersion Then note("ChdkDevelopmentVersion", _chdkDevelopmentVersion, adj.ChdkDevelopmentVersion)
+            If _highlightColorVersion <> adj.HighlightColorVersion Then note("HighlightColorVersion", _highlightColorVersion, adj.HighlightColorVersion)
             If _rawModelDenoise <> adj.RawModelDenoise Then note("RawModelDenoise", _rawModelDenoise, adj.RawModelDenoise)
             If adj.RawModelDenoise AndAlso _rawModelDenoiseStrength <> adj.RawModelDenoiseStrength Then
                 note("RawModelDenoiseStrength", _rawModelDenoiseStrength, adj.RawModelDenoiseStrength)
@@ -28543,6 +28553,7 @@ Namespace ViewModels
             _rawSensorEdgeCrop = adj.RawSensorEdgeCrop
             _rawCameraAspectCrop = adj.RawCameraAspectCrop
             _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
+            _highlightColorVersion = adj.HighlightColorVersion
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
             _lensDistortion = adj.LensDistortion
@@ -28630,6 +28641,7 @@ Namespace ViewModels
             _rawSensorEdgeCrop = adj.RawSensorEdgeCrop
             _rawCameraAspectCrop = adj.RawCameraAspectCrop
             _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
+            _highlightColorVersion = adj.HighlightColorVersion
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
             _lensDistortion = adj.LensDistortion
@@ -29174,6 +29186,7 @@ Namespace ViewModels
             Dim cameraAspectBefore = _rawCameraAspectCrop
             Dim modelDenoiseBefore = _rawModelDenoise
             Dim chdkVersionBefore = _chdkDevelopmentVersion
+            Dim highlightColorBefore = _highlightColorVersion
             Dim tcaRedBefore = _lensTcaRed
             Dim tcaBlueBefore = _lensTcaBlue
             ResetAdjustmentsInternal()
@@ -29185,11 +29198,14 @@ Namespace ViewModels
             ' aktuellen Fassung (ImageAdjustments.ChdkDevelopmentVersion). Rueckgaengig holt die
             ' alte zurueck (ApplyAdjustments, LensFieldDifferences).
             _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
+            ' Ebenso die Fassung der Farbe heller Flaechen.
+            _highlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(RenderSourcePath)
             ' Der Sensorrand sitzt im Decode: war er abgeschaltet, muss neu entwickelt werden, sonst
             ' steht der Haken wieder an und das Bild bleibt unbeschnitten. Dasselbe fuer das
             ' Entrauschen mit Modell und die Fassung der CHDK-Entwicklung.
             If sensorEdgeBefore <> _rawSensorEdgeCrop OrElse cameraAspectBefore <> _rawCameraAspectCrop OrElse
                modelDenoiseBefore <> _rawModelDenoise OrElse chdkVersionBefore <> _chdkDevelopmentVersion OrElse
+               highlightColorBefore <> _highlightColorVersion OrElse
                tcaRedBefore <> _lensTcaRed OrElse tcaBlueBefore <> _lensTcaBlue Then
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropEnabled))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropEnabled))
@@ -29367,6 +29383,8 @@ Namespace ViewModels
             ' und das Rezept nennte die neue. Das Zuruecksetzen aller Bearbeitungen setzt sie selbst
             ' und entwickelt neu (ResetAllAdjustmentsAsync).
             If resetEditorUi Then _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
+            ' Ebenso die Fassung der Farbe heller Flaechen.
+            If resetEditorUi Then _highlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(RenderSourcePath)
             _rawModelDenoise = False
             _rawModelDenoiseStrength = 70
             _lensDistortion = Nothing

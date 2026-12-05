@@ -43,6 +43,7 @@ Namespace Services
                 ' derselben Rechnung stammen.
                 Dim writeTime = File.GetLastWriteTimeUtc(path)
                 Dim chdkVersion = ChdkVersionOf(lensChoice)
+                Dim colorVersion = HighlightColorVersionOf(lensChoice)
                 Dim baseEv = BaseExposureForDevelopment(path, chdkVersion) + exposureEv
                 Dim lens = LensCorrectionForFile(path, lensChoice)
                 Dim demosaic = ConfiguredDemosaic()
@@ -54,10 +55,12 @@ Namespace Services
                 ' denen es hier entstuende; sonst wird es freigegeben und wie bisher gerechnet.
                 Dim deep = TakeCapturedDeep(DeepCaptureKey(RawDataIdentity(path, writeTime, demosaic, modelDenoise),
                                                            lens, baseEv, wantedKnee, exposureEv,
-                                                           ShadowSaturationForFile(path), Not IsLinearLightSource(path)))
+                                                           ShadowSaturationForFile(path), Not IsLinearLightSource(path),
+                                                           colorVersion))
                 If deep Is Nothing Then
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,
-                                                 halfSize:=False, modelDenoise:=modelDenoise, deep:=True)
+                                                 halfSize:=False, modelDenoise:=modelDenoise, deep:=True,
+                                                 highlightColorVersion:=colorVersion)
                 End If
                 If deep Is Nothing Then
                     ' Die linearen Daten liegen nicht mehr da: einmal fuellen, dann noch einmal.
@@ -69,7 +72,8 @@ Namespace Services
                         End SyncLock
                     End If
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,
-                                                 halfSize:=False, modelDenoise:=modelDenoise, deep:=True)
+                                                 halfSize:=False, modelDenoise:=modelDenoise, deep:=True,
+                                                 highlightColorVersion:=colorVersion)
                 End If
                 If deep Is Nothing Then Return Nothing
                 Return WithDistortionDeep(WithSensorEdgeCrop(deep, path, lensChoice), lens)
@@ -186,7 +190,8 @@ Namespace Services
         ''' und die Korrektur rosa Lichter. Normierung und Farbmatrix gehoeren zur Herkunft.</summary>
         Private Shared Function DeepCaptureKey(identity As String, lens As LensDataService.Korrektur,
                                                baseEv As Double, knee As Double, sliderEv As Double,
-                                               shadowSaturation As Single(), magentaRecovery As Boolean) As String
+                                               shadowSaturation As Single(), magentaRecovery As Boolean,
+                                               highlightColorVersion As Integer) As String
             Dim c = Globalization.CultureInfo.InvariantCulture
             Dim shadow = "-"
             If shadowSaturation IsNot Nothing Then
@@ -198,21 +203,24 @@ Namespace Services
             End If
             Dim vignette = If(lens Is Nothing, "", String.Format(c, "{0:R};{1:R};{2:R}", lens.Vk1, lens.Vk2, lens.Vk3))
             Return String.Join("|", identity, LensKey(lens), vignette, baseEv.ToString("R", c), knee.ToString("R", c),
-                               sliderEv.ToString("R", c), shadow, magentaRecovery.ToString())
+                               sliderEv.ToString("R", c), shadow, magentaRecovery.ToString(),
+                               highlightColorVersion.ToString(c))
         End Function
 
         ''' <summary>Fuer BuildFrom16Bit: ein leeres tiefes Bild, in das derselbe Lauf seine
         ''' Zeilen vor dem Dither schreibt, wenn dieser Decode mitnehmen soll. Sonst Nothing.</summary>
         Private Shared Function StartDeepCapture(width As Integer, height As Integer, lens As LensDataService.Korrektur,
                                                  baseEv As Double, knee As Double, sliderEv As Double,
-                                                 shadowSaturation As Single(), magentaRecovery As Boolean) As SKBitmap
+                                                 shadowSaturation As Single(), magentaRecovery As Boolean,
+                                                 highlightColorVersion As Integer) As SKBitmap
             Dim capture = _deepCapture
             If capture Is Nothing OrElse Not capture.Wanted OrElse capture.Source Is Nothing Then Return Nothing
             ' Nur der erste Decode der Ausgabe nimmt mit, auch wenn es danach scheitert.
             capture.Wanted = False
             Dim deep = ImageProcessor.NewDeepBitmap(width, height, SKAlphaType.Opaque)
             If deep Is Nothing Then Return Nothing
-            capture.Key = DeepCaptureKey(capture.Source, lens, baseEv, knee, sliderEv, shadowSaturation, magentaRecovery)
+            capture.Key = DeepCaptureKey(capture.Source, lens, baseEv, knee, sliderEv, shadowSaturation, magentaRecovery,
+                                         highlightColorVersion)
             Return deep
         End Function
 
@@ -250,7 +258,8 @@ Namespace Services
                                                    knee As Double, sliderEv As Double,
                                                    shadowSaturation As Single(),
                                                    toneMatrix As Single(),
-                                                   Optional magentaRecovery As Boolean = True) As SKBitmap
+                                                   Optional magentaRecovery As Boolean = True,
+                                                   Optional brightColor As BrightColorRequest = Nothing) As SKBitmap
             Dim bitmap = ImageProcessor.NewDeepBitmap(width, height, SKAlphaType.Opaque)
             If bitmap Is Nothing Then Return Nothing
             Try
@@ -265,7 +274,7 @@ Namespace Services
                               End Sub,
                               lens, ramp.ExposureEv, ramp.BlackLevel, knee, If(linear, Nothing, shadowSaturation), toneMatrix,
                               Sub(y, row) Marshal.Copy(row, 0, IntPtr.Add(targetPtr, y * targetStride), rowLength),
-                              magentaRecovery:=magentaRecovery)
+                              magentaRecovery:=magentaRecovery, brightColor:=brightColor)
                 Return bitmap
             Catch ex As Exception
                 DiagnosticLogService.LogException("RawDecodeService.BuildDeepFrom16Bit", ex)

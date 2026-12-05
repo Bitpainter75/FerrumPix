@@ -2,6 +2,10 @@
 
 ### Changes
 
+- **Bright areas keep their colour.** Lowering Highlights on a raw photo now brings back the colour
+  of bright clouds, skies and sunlit walls instead of only darkening them, and blown-out areas no
+  longer turn pink. This applies to new edits and unedited raw files; saved edits look as before.
+
 - **Launchers with single quotes work in Open with.** A desktop launcher or file manager action
   whose command puts a path in single quotes now starts the program with that path and passes
   each picture once, the same way the desktop does. If the program quits right away with an

@@ -53,7 +53,16 @@ Namespace Services
         ''' Kanals sind die schon gezogenen Werte der anderen, verankert am gemessenen Wert).</summary>
         Friend Shared Sub PullHighlightPixel(ByRef r As Single, ByRef g As Single, ByRef b As Single,
                                              sr As Single, sg As Single, sb As Single)
-            Dim wr = PullWeight(sr), wg = PullWeight(sg), wb = PullWeight(sb)
+            PullHighlightPixelWith(r, g, b, sr, sg, sb, PullStart(), HighlightPullStrengthPercent)
+        End Sub
+
+        ''' <summary>Wie <see cref="PullHighlightPixel"/>, mit ausdruecklichem Startpunkt (Anteil der
+        ''' Grenze) und Gewicht in Prozent, fuer die Fassung der Farbe heller Flaechen
+        ''' (HighlightColorVersion1).</summary>
+        Friend Shared Sub PullHighlightPixelWith(ByRef r As Single, ByRef g As Single, ByRef b As Single,
+                                                 sr As Single, sg As Single, sb As Single,
+                                                 floor As Single, strengthPercent As Integer)
+            Dim wr = PullWeight(sr, floor, strengthPercent), wg = PullWeight(sg, floor, strengthPercent), wb = PullWeight(sb, floor, strengthPercent)
             Dim pr = r, pg = g, pb = b
             Dim xr = r, xg = g, xb = b
             For round = 1 To PullRounds
@@ -64,8 +73,7 @@ Namespace Services
             r = xr : g = xg : b = xb
         End Sub
 
-        Private Shared Function PullWeight(s As Single) As Single
-            Dim floor = PullStart()
+        Private Shared Function PullWeight(s As Single, floor As Single, strengthPercent As Integer) As Single
             Dim t = (s - floor) / (1.0F - floor)
             Dim w As Single
             If t <= 0.0F Then
@@ -75,7 +83,7 @@ Namespace Services
             Else
                 w = CSng(Math.Pow(t, PullPower))
             End If
-            If HighlightPullStrengthPercent <> 100 Then w *= HighlightPullStrengthPercent / 100.0F
+            If strengthPercent <> 100 Then w *= strengthPercent / 100.0F
             Return w
         End Function
 

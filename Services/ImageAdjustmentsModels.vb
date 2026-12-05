@@ -1646,6 +1646,42 @@ Namespace Services
             Return CurrentChdkDevelopmentVersion
         End Function
 
+        ''' <summary>Fassung der Farbe heller Flaechen in der RAW-Stufe. Fuer eine Datei, die nicht
+        ''' durch die RAW-Stufe laeuft, bedeutungslos.
+        '''
+        ''' 0 ist der Weg bis 0.9.96 und gilt fuer jedes Rezept ohne das Feld. 1
+        ''' (HighlightColorVersion1): der Kanalzug nahe Weiss im Kameraraum nimmt
+        ''' ausgefressenen Flaechen das Rosa, und unter abgesenkten Lichtern laeuft die Schulter fuer
+        ''' den dunkelsten Kanal gemeinsam mit dem hellsten, helle Flaechen behalten ihre Farbe.
+        ''' Gemessen gegen den DNG-Konverter (Diagnostics/Lichterzug, Diagnostics/Hellbunt). Der Zug
+        ''' wirkt schon ohne jede Bearbeitung.
+        '''
+        ''' WER WELCHE FASSUNG BEKOMMT, wie bei <see cref="ChdkDevelopmentVersion"/>: eine Datei ohne
+        ''' Rezept entwickelt in der aktuellen (ForUneditedRaw setzt sie, ein Decode ohne Wahl nimmt
+        ''' sie), ebenso ein neues Rezept und das Zuruecksetzen aller Bearbeitungen im Editor. Ein
+        ''' geladenes Rezept behaelt, was darin steht; fehlt das Feld, ist es 0. Eine Begleitdatei
+        ''' ohne Bearbeitung bekommt beim Lesen die aktuelle (RawSidecarService.ApplyChdkVersionOnRead).
+        '''
+        ''' GEHOERT DER DATEI, nicht dem Look: es wandert nicht mit Kopieren und Einfuegen, Vorlagen
+        ''' oder Stapeln, allein zaehlt es nie als Bearbeitung (StructuralPropertyNames,
+        ''' FileOwnedPropertyNames), und eine Maskenebene hat keine RAW-Stufe. Durch die Decode-Wege
+        ''' reist es an der Wahl (LensDataService.Wahl.HighlightColorVersion). Geschrieben wird es nur,
+        ''' wenn es nicht 0 ist (RawSidecarService.RecipeFieldsSinceFloor).</summary>
+        Public Property HighlightColorVersion As Integer = 0
+        ''' <summary>Die Fassung, die eine RAW ohne Rezept und jedes neue Rezept bekommt (siehe
+        ''' <see cref="HighlightColorVersion"/>): 1. Gespeicherte Bearbeitungen ohne das Feld rechnen
+        ''' weiter in der Fassung 0.</summary>
+        Public Const CurrentHighlightColorVersion As Integer = 1
+
+        ''' <summary>Die Fassung der Farbe heller Flaechen fuer ein NEUES Rezept dieser Datei: bei
+        ''' einer RAW die aktuelle, sonst 0 (lineares Licht und gerenderte Bilder haben keine
+        ''' Klemmgrenze und keine Schulter der RAW-Stufe).</summary>
+        Public Shared Function HighlightColorVersionForNewRecipe(path As String) As Integer
+            If String.IsNullOrWhiteSpace(path) OrElse Not RawPreviewService.IsSupportedRaw(path) OrElse
+               RawDecodeService.IsLinearLightSource(path) Then Return 0
+            Return CurrentHighlightColorVersion
+        End Function
+
         Public Property Vignette As Single = 0
         Public Property VignetteTransition As Single = 55
         Public Property VignetteRoundness As Single = 0
@@ -2165,7 +2201,7 @@ Namespace Services
         Private Shared ReadOnly StructuralPropertyNames As New HashSet(Of String)(StringComparer.Ordinal) From {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
-            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
+            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
@@ -2280,6 +2316,9 @@ Namespace Services
             values.RawSensorEdgeCrop = True
             ' Ebenso das in der Kamera gewaehlte Seitenverhaeltnis, wie beim Referenzprogramm.
             values.RawCameraAspectCrop = True
+            ' Die Farbe heller Flaechen in der aktuellen Fassung (HighlightColorVersion); ein Rezept
+            ' ohne das Feld rechnet in der Fassung 0 weiter.
+            values.HighlightColorVersion = CurrentHighlightColorVersion
             ' Die Fassung einer CHDK-DNG steht im Rezept, weil sie den Decode aendert; bei jeder
             ' anderen Datei bleibt das Feld 0 und wird nicht geschrieben.
             If Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.IsChdkDngFile(path) Then
@@ -2778,7 +2817,7 @@ Namespace Services
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure", "BakedOperationsApplied",
-            "ChdkDevelopmentVersion",
+            "ChdkDevelopmentVersion", "HighlightColorVersion",
             "SelectionScopeEnabled", "HasActiveSelection", "ActiveSelectionIsMask",
             "SelectionXPercent", "SelectionYPercent", "SelectionWidthPercent", "SelectionHeightPercent",
             "SelectionShapeMode", "SelectionShapePointsX", "SelectionShapePointsY",
@@ -2902,6 +2941,7 @@ Namespace Services
                 .RawSensorEdgeCrop = RawSensorEdgeCrop,
                 .RawCameraAspectCrop = RawCameraAspectCrop,
                 .ChdkDevelopmentVersion = ChdkDevelopmentVersion,
+                .HighlightColorVersion = HighlightColorVersion,
                 .RawModelDenoise = RawModelDenoise,
                 .RawModelDenoiseStrength = RawModelDenoiseStrength,
                 .LensDistortion = LensDistortion,

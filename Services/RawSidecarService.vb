@@ -226,8 +226,13 @@ Namespace Services
         '''
         ''' WhitesShapeVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
         ''' und Weiss rechnete danach wieder mit der linearen Teilung im Wert. Gespeichert wird es nur
-        ''' mit Weiss.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion"}
+        ''' mit Weiss.
+        '''
+        ''' HighlightColorVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
+        ''' Stern, und die RAW entwickelte danach ohne Kanalzug und gemeinsame Schulter. Es steht mit 1
+        ''' in jedem Rezept einer RAW, das von den Startwerten ab diesem Stand ausging; solche
+        ''' Bearbeitungen sind fuer aeltere Fassungen damit unlesbar und erscheinen dort unbearbeitet.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "HighlightColorVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -600,7 +605,7 @@ Namespace Services
                 If editedValue IsNot Nothing Then editedMark = String.Equals(editedValue, "true", StringComparison.OrdinalIgnoreCase)
             End If
             ApplyChdkVersionOnRead(rawPath, adjustments, editedMark)
-            If adjustments.ChdkDevelopmentVersion <> 0 Then key = NormalizedRecipe(adjustments)
+            If adjustments.ChdkDevelopmentVersion <> 0 OrElse adjustments.HighlightColorVersion <> 0 Then key = NormalizedRecipe(adjustments)
             Return key
         End Function
 
@@ -2323,6 +2328,7 @@ Namespace Services
         ''' (<see cref="ReadStoredRecipe"/>). In die Datei kommt die Fassung erst mit einem bewussten
         ''' Speichern.</summary>
         Private Shared Sub ApplyChdkVersionOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
+            ApplyHighlightColorVersionOnRead(rawPath, adjustments, editedMark)
             If adjustments Is Nothing OrElse adjustments.ChdkDevelopmentVersion <> 0 Then Return
             Dim file = VariantKey.FileOf(rawPath)
             If Not RawDecodeService.IsChdkDngFile(file) Then Return
@@ -2330,6 +2336,20 @@ Namespace Services
             Dim start = ImageAdjustments.ForUneditedRaw(file)
             adjustments.ChdkDevelopmentVersion = start.ChdkDevelopmentVersion
             adjustments.Exposure = start.Exposure
+        End Sub
+
+        ''' <summary>Die Fassung der Farbe heller Flaechen eines GELESENEN Rezepts
+        ''' (ImageAdjustments.HighlightColorVersion), nach derselben Regel wie
+        ''' <see cref="ApplyChdkVersionOnRead"/>: eine Begleitdatei ohne Bearbeitung (nur Sterne,
+        ''' Etikett, Stichwoerter) an einer RAW bekommt die aktuelle Fassung und entwickelt wie ein Bild
+        ''' ohne Rezept; eine Bearbeitung behaelt ihre. Nur im gelesenen Rezept, nie in der Datei.</summary>
+        Private Shared Sub ApplyHighlightColorVersionOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
+            If adjustments Is Nothing OrElse adjustments.HighlightColorVersion <> 0 Then Return
+            If ImageAdjustments.CurrentHighlightColorVersion = 0 Then Return
+            Dim file = VariantKey.FileOf(rawPath)
+            If Not RawPreviewService.IsSupportedRaw(file) Then Return
+            If IsEditedByRule(rawPath, adjustments, editedMark) Then Return
+            adjustments.HighlightColorVersion = ImageAdjustments.CurrentHighlightColorVersion
         End Sub
 
         ''' <summary>Der Vermerk fuer ein Rezept, das ein Bearbeitungsweg gerade schreibt: weicht es

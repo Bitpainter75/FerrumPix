@@ -670,8 +670,10 @@ Namespace Services
             ' er steht, bekommen die Filterstufen ihre Ebenen in genauer Laenge und reichen sie
             ' von Stufe zu Stufe weiter; mit seinem Ende wird der Vorrat geleert.
             ' Mit verlangten 16 Bit nimmt der Decode der RAW-Stufe das tiefe Bild gleich mit
-            ' (RawDecodeService.BeginDeepCapture): ein Umsetzen statt zweier.
-            Dim captureDeep = bitDepth = 16 AndAlso workingFull Is Nothing AndAlso CanEncodeDeep(targetPath)
+            ' (RawDecodeService.BeginDeepCapture): ein Umsetzen statt zweier. Ebenso, wenn die
+            ' gehobenen Tiefen auf dem tiefen Bild rechnen (PointChainWantsDeepSource).
+            Dim captureDeep = workingFull Is Nothing AndAlso
+                              ((bitDepth = 16 AndAlso CanEncodeDeep(targetPath)) OrElse PointChainWantsDeepSource(adj))
             Using PlanePoolScope.BeginOutput()
                 Using RawDecodeService.BeginDeepCapture(captureDeep)
                     Return SaveImageCore(sourcePath, targetPath, adj, quality, preserveMetadata, workingFull, developRaw,
@@ -752,6 +754,9 @@ Namespace Services
             ' sonst wuerde aus einem mehrseitigen oder 16-Bit-TIFF still ein 8-Bit-Einzelbild.
             ' Mit verlangten 16 Bit darf auch ein vorhandenes Ziel mit 16 Bit weichen.
             Dim wantsDeep = bitDepth = 16 AndAlso CanEncodeDeep(targetPath)
+            ' Ohne 16 Bit in der Datei: das tiefe Bild nur bis hinter die Punktkette, fuer die
+            ' gehobenen Tiefen (PointChainWantsDeepSource).
+            Dim deepForPointChain = Not wantsDeep AndAlso PointChainWantsDeepSource(adj)
             ResetDeepLossNote()
             If TiffPreviewService.IsSupportedTiff(targetPath) AndAlso Not TiffWriterService.CanReplaceExisting(targetPath, wantsDeep) Then
                 DiagnosticLogService.LogAlways("ImageProcessor.Save",
@@ -926,13 +931,14 @@ Namespace Services
 
                 Using original = decoded, originalDeep = DeepGuard(decoded)
                     If original Is Nothing Then Return False
-                    If wantsDeep AndAlso ReferenceEquals(decoded, rawStageBitmap) Then
+                    Dim attachDeep = wantsDeep OrElse deepForPointChain
+                    If attachDeep AndAlso ReferenceEquals(decoded, rawStageBitmap) Then
                         AttachDeepRawSource(original, sourcePath, rawStageAdj, developRaw)
-                    ElseIf wantsDeep AndAlso editedRawBitmap IsNot Nothing AndAlso ReferenceEquals(decoded, editedRawBitmap) Then
+                    ElseIf attachDeep AndAlso editedRawBitmap IsNot Nothing AndAlso ReferenceEquals(decoded, editedRawBitmap) Then
                         ' Selbst entwickelt, danach Retusche, Striche oder Objekt entfernen
                         ' nachgezogen: tief bis auf die bearbeiteten Stellen.
                         AttachDeepEditedRawSource(original, sourcePath, rawStageAdj, developRaw)
-                    ElseIf wantsDeep AndAlso workingFull IsNot Nothing AndAlso ReferenceEquals(decoded, workingFull) AndAlso
+                    ElseIf attachDeep AndAlso workingFull IsNot Nothing AndAlso ReferenceEquals(decoded, workingFull) AndAlso
                            Not isFpxSource Then
                         ' Das Arbeitsbild des Editors: die Entwicklung der RAW-Stufe, tief bis auf
                         ' die Stellen, an denen es davon abweicht (Retusche, Malerei).
@@ -1033,7 +1039,8 @@ Namespace Services
                         End If
                     End Try
 
-                    Using processed = ProcessBitmap(original, renderAdj), processedDeep = DeepGuard(processed)
+                    Using processed = RunWithDeepEndingAfterPointChain(deepForPointChain, Function() ProcessBitmap(original, renderAdj)),
+                          processedDeep = DeepGuard(processed)
                         ' DIE LETZTE FRAGE VOR DEM SCHREIBEN. Die Modellwege steigen an ihrer
                         ' Kachelgrenze aus, aber die Reglerkette darunter laeuft am Stueck und kostet
                         ' bei einem grossen Bild Sekunden. Wer in dieser Zeit abbricht, bekaeme sonst

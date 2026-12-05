@@ -80,6 +80,9 @@ Namespace Services
             ''' Rechnet die RAW-Stufe ihre Tonkurve in ProPhoto (RawDecodeService.WideToneStage)? Dann
             ''' der Vorgriff ebenso, sonst lag er bei satten Farben bis zum Neuaufbau daneben.
             Public RawStageInProPhoto As Boolean
+            ''' Der Vorgriff in der Fassung 1 der Farbe heller Flaechen (ImageProcessorRawStageJoint.vb),
+            ''' nur zusammen mit RawStageTone und RawStageInProPhoto; Nothing in der Fassung 0.
+            Public RawStageJointTables As RawStageJoint
 
             ''' <summary>Lichter und Tiefen allein als Tabelle, ausgewertet nicht am Bildpunkt, sondern
             ''' an der Basisschicht seiner Umgebung (LocalToneBase, gebaut im Durchlauf aus dem Bild
@@ -470,6 +473,7 @@ Namespace Services
             If chain.RawStageTone IsNot Nothing Then
                 chain.RawStageShadowSaturation = adj.ShadowSaturationInSource
                 chain.RawStageInProPhoto = RawDecodeService.WideToneStage
+                chain.RawStageJointTables = If(chain.RawStageInProPhoto, BuildRawStageJoint(adj), Nothing)
                 EnsureGammaTables()
                 chain.IsIdentity = False
             End If
@@ -3031,7 +3035,8 @@ Namespace Services
         Private Shared Sub ApplyRawStageTone(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
                                              table As Single(), toLinear As Single(), toGamma As Single(),
                                              Optional shadow As Single() = Nothing,
-                                             Optional inProPhoto As Boolean = False)
+                                             Optional inProPhoto As Boolean = False,
+                                             Optional joint As RawStageJoint = Nothing)
             ' Die Daempfung der Tiefen sitzt in der RAW-Stufe nach der Tonkurve und haengt an der
             ' Helligkeit (RawDecodeService.Convert16Rows). Vor dem Vorgriff wird sie aufgehoben,
             ' danach bei der neuen Helligkeit wieder angewandt, wie es der Neuaufbau tut.
@@ -3043,12 +3048,12 @@ Namespace Services
                 ' der eine abgeschnittene 0 bei 0 laesst wie der Neuaufbau, weich ueber 12 Tonwerte.
                 Dim weight = RawStageProPhotoWeight(rr, gg, bb)
                 If weight >= 1.0F Then
-                    ApplyRawStageToneProPhoto(rr, gg, bb, table, toLinear, toGamma)
+                    ApplyRawStageToneProPhoto(rr, gg, bb, table, toLinear, toGamma, joint)
                 ElseIf weight <= 0.0F Then
                     ApplyRawStageToneCore(rr, gg, bb, table, toLinear, toGamma)
                 Else
                     Dim pr = rr, pg = gg, pb = bb
-                    ApplyRawStageToneProPhoto(pr, pg, pb, table, toLinear, toGamma)
+                    ApplyRawStageToneProPhoto(pr, pg, pb, table, toLinear, toGamma, joint)
                     ApplyRawStageToneCore(rr, gg, bb, table, toLinear, toGamma)
                     rr += (pr - rr) * weight
                     gg += (pg - gg) * weight
@@ -3117,7 +3122,8 @@ Namespace Services
         ''' Quellbild schon ausserhalb von sRGB abgeschnitten hat, kommt nicht zurueck; dafuer ist der
         ''' Neuaufbau da.</summary>
         Private Shared Sub ApplyRawStageToneProPhoto(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
-                                                     table As Single(), toLinear As Single(), toGamma As Single())
+                                                     table As Single(), toLinear As Single(), toGamma As Single(),
+                                                     Optional joint As RawStageJoint = Nothing)
             Dim m = RawToProPhoto
             Dim lr = SampleTable(toLinear, rr), lg = SampleTable(toLinear, gg), lb = SampleTable(toLinear, bb)
             Dim pr = Math.Max(0.0F, m(0) * lr + m(1) * lg + m(2) * lb)
@@ -3135,6 +3141,12 @@ Namespace Services
                 qr = loOut + (pr - lo) * k
                 qg = loOut + (pg - lo) * k
                 qb = loOut + (pb - lo) * k
+                ' Fassung 1 der Farbe heller Flaechen: die Buntheit waechst um die Helligkeit wie mit
+                ' der gemeinsamen Schulter, gedeckelt an sRGB, wie der Decode (SpreadAroundLuminance).
+                If joint IsNot Nothing Then
+                    Dim loJoint = RawStageJointLow(joint, SampleTable(toGamma, Clamp(hi, 0.0F, 1.0F)), SampleTable(toGamma, Clamp(lo, 0.0F, 1.0F)), loOut)
+                    If loJoint <> loOut Then RawDecodeService.SpreadAroundLuminance(qr, qg, qb, hiOut, loOut, loJoint, RawFromProPhoto)
+                End If
             End If
             Dim s = RawFromProPhoto
             rr = SampleTable(toGamma, Clamp(s(0) * qr + s(1) * qg + s(2) * qb, 0.0F, 1.0F))
@@ -4234,7 +4246,7 @@ Namespace Services
         ''' den Tonzonen einfuegt, traegt sie hier nach.</summary>
         Private Shared Sub ApplyStagesBeforeToneZones(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
                                                       chain As PointOpChain, toLinear As Single(), toGamma As Single())
-            If chain.RawStageTone IsNot Nothing Then ApplyRawStageTone(rr, gg, bb, chain.RawStageTone, toLinear, toGamma, chain.RawStageShadowSaturation, chain.RawStageInProPhoto)
+            If chain.RawStageTone IsNot Nothing Then ApplyRawStageTone(rr, gg, bb, chain.RawStageTone, toLinear, toGamma, chain.RawStageShadowSaturation, chain.RawStageInProPhoto, chain.RawStageJointTables)
             If chain.NegR IsNot Nothing Then
                 rr = SampleTable(chain.NegR, rr)
                 gg = SampleTable(chain.NegG, gg)
@@ -4388,6 +4400,7 @@ Namespace Services
             Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto As Boolean
             Private ReadOnly localBase As LocalToneBase
             Private ReadOnly shadowGainParameters As ShadowsGainParameters
+            Private ReadOnly rawJoint As RawStageJoint
 
             ''' <summary>Die Kurven laufen HINTER dem Farbmischer (CurvesAfterMixer): Apply laesst sie
             ''' aus, der Durchlauf ruft ApplyCurves nach Mischer und Punktfarbe.</summary>
@@ -4411,6 +4424,7 @@ Namespace Services
                 rawStageTone = chain.RawStageTone
                 rawShadow = chain.RawStageShadowSaturation
                 rawInProPhoto = chain.RawStageInProPhoto
+                rawJoint = chain.RawStageJointTables
                 negR = chain.NegR
                 negG = chain.NegG
                 negB = chain.NegB
@@ -4436,7 +4450,7 @@ Namespace Services
             ''' Tonstufe fuer deren Restore (0, wenn er nicht greift).</summary>
             Public Function Apply(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, x As Integer, y As Integer) As Double
                 ' --- 0. Vorgriff auf den Neuaufbau aus der RAW-Stufe (vor allem anderen) ---
-                If rawStageTone IsNot Nothing Then ApplyRawStageTone(rr, gg, bb, rawStageTone, toLinear, toGamma, rawShadow, rawInProPhoto)
+                If rawStageTone IsNot Nothing Then ApplyRawStageTone(rr, gg, bb, rawStageTone, toLinear, toGamma, rawShadow, rawInProPhoto, rawJoint)
 
                 ' --- 1. Filmnegativ (vor allen Farbanpassungen) ---
                 If negR IsNot Nothing Then

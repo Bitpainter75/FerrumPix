@@ -266,6 +266,36 @@ Namespace Services
             Return False
         End Function
 
+        ''' <summary>DIE FASSUNG 1 DER GEHOBENEN TIEFEN RECHNET AUF DEM TIEFEN BILD
+        ''' (ImageAdjustments.ShadowsGainVersion, BuildShadowsGainTables). Sie verstaerkt fast
+        ''' schwarze Bildpunkte um bis zu vier Blenden, und damit auch jede Rundung auf 8 Bit davor:
+        ''' die nach dem Decode und die am Ausgang der Farbrauschminderung stuenden beide als
+        ''' Farbkorn im gehobenen Bild (Messung zu Issue 173 vom 2026-12-04 im Build-Repo).
+        ''' Wo die Quelle ein tiefes Bild liefert (RAW-Stufe, Datei mit 16 Bit), nimmt die Kette es
+        ''' deshalb bis hinter die Punktkette mit, auch wenn die Ausgabe 8 Bit bleibt; dahinter endet
+        ''' es (<see cref="RunWithDeepEndingAfterPointChain"/>). Die Fassung 0 und Rezepte ohne
+        ''' gehobene Tiefen rechnen wie bisher auf 8 Bit.</summary>
+        Friend Shared Function PointChainWantsDeepSource(adj As ImageAdjustments) As Boolean
+            Return adj IsNot Nothing AndAlso adj.ShadowsGainMatters() AndAlso adj.ShadowsGainVersion >= 1
+        End Function
+
+        ''' <summary>Je Faden: das tiefe Bild ist nur fuer die Punktkette mitgerechnet und endet
+        ''' gleich hinter ihr (ApplyPointChainStageCore); die Stufen danach rechnen auf 8 Bit.</summary>
+        <ThreadStatic>
+        Private Shared _deepEndsAfterPointChain As Boolean
+
+        ''' <summary>Rechnet <paramref name="body"/> so, dass ein tiefes Bild hinter der Punktkette
+        ''' endet (<paramref name="ends"/>) oder durch die ganze Kette laeuft (Ausgabe in 16 Bit).</summary>
+        Friend Shared Function RunWithDeepEndingAfterPointChain(Of T)(ends As Boolean, body As Func(Of T)) As T
+            Dim before = _deepEndsAfterPointChain
+            _deepEndsAfterPointChain = ends
+            Try
+                Return body()
+            Finally
+                _deepEndsAfterPointChain = before
+            End Try
+        End Function
+
         ''' <summary>Haengt an ein frisch entwickeltes RAW-Bild sein tiefes Bild: derselbe Decode mit
         ''' denselben Angaben wie in <see cref="DecodeForRender"/>, aus den linearen Daten, die nach
         ''' dem 8-Bit-Decode bereitliegen. Nichts geschieht, wenn die Datei nicht durch die RAW-Stufe

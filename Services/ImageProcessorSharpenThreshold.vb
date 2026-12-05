@@ -412,6 +412,68 @@ Namespace Services
             Return Nothing
         End Function
 
+        ' ── Die gemessene Schwelle zum Eingang der Schaerfe ─────────────────────────
+        '
+        ' Bei jedem Schritt an Schaerfe, Koernung, Vignette oder Tilt-Shift lag vor der Schaerfe
+        ' dasselbe Bild, und die Messung lief trotzdem neu (Bestandsaufnahme 2026-12-05: 17 bis 21 ms
+        ' an der Vorschau, auf beiden Wegen). Der Eingang ist bestimmt durch das Bild vor den
+        ' Detailstufen (_detailSourceKey: Quelle, Stempel, Rezept bis zur Punktkette), die Stufen davor
+        ' und den Weg, auf dem sie rechneten (die Karte weicht in Bruchteilen ab). Der Schluessel ist
+        ' das ganze Rezept vor den Masken, darin nur die Stufen ab der Schaerfe neutralisiert: wie beim
+        ' Tonspeicher kostet ein vergessenes Feld nur einen Treffer, nie ein falsches Bild. Ohne
+        ' _detailSourceKey (Export, Stapel, Ebenen) wird gemessen wie bisher.
+
+        Private Shared ReadOnly _sharpenInputLimits As New Dictionary(Of String, Single)(StringComparer.Ordinal)
+        Private Const SharpenInputLimitsKept As Integer = 8
+
+        ''' <summary>Die Schwelle des Eingangs der Schaerfe: gemerkt, wenn derselbe Eingang schon
+        ''' gemessen wurde, sonst gemessen (<see cref="MeasureSharpenNoiseLimit"/>).</summary>
+        Private Shared Function MeasureSharpenNoiseLimitCached(stageInput As SKBitmap, adj As ImageAdjustments) As Single
+            Dim key = SharpenInputKey(stageInput, adj)
+            If key IsNot Nothing Then
+                SyncLock _sharpenInputLimits
+                    Dim known As Single
+                    If _sharpenInputLimits.TryGetValue(key, known) Then Return known
+                End SyncLock
+            End If
+            Dim limit = MeasureSharpenNoiseLimit(stageInput)
+            If key IsNot Nothing Then
+                SyncLock _sharpenInputLimits
+                    If _sharpenInputLimits.Count >= SharpenInputLimitsKept AndAlso Not _sharpenInputLimits.ContainsKey(key) Then _sharpenInputLimits.Clear()
+                    _sharpenInputLimits(key) = limit
+                End SyncLock
+            End If
+            Return limit
+        End Function
+
+        ''' <summary>Der Schluessel des Eingangs der Schaerfe, oder Nothing ohne benannten Eingang der
+        ''' Detailstufen.</summary>
+        Private Shared Function SharpenInputKey(stageInput As SKBitmap, adj As ImageAdjustments) As String
+            Dim detailKey = _detailSourceKey
+            If detailKey Is Nothing OrElse stageInput Is Nothing OrElse adj Is Nothing Then Return Nothing
+            Dim state = adj.Clone()
+            Dim neutral = New ImageAdjustments()
+            ' Nur was HINTER der Messung rechnet (ApplyDetailAdjustmentStagesCore).
+            state.Sharpness = neutral.Sharpness : state.SharpenRadius = neutral.SharpenRadius
+            state.SharpenDetail = neutral.SharpenDetail : state.SharpenMasking = neutral.SharpenMasking
+            state.SharpenMethod = neutral.SharpenMethod : state.SharpnessAtOutputScale = neutral.SharpnessAtOutputScale
+            state.SharpenNoiseThreshold = neutral.SharpenNoiseThreshold
+            state.SharpenDeconvolutionModel = neutral.SharpenDeconvolutionModel
+            state.TiltShiftAmount = neutral.TiltShiftAmount : state.TiltShiftAngle = neutral.TiltShiftAngle
+            state.TiltShiftCenterX = neutral.TiltShiftCenterX : state.TiltShiftCenterY = neutral.TiltShiftCenterY
+            state.TiltShiftFocus = neutral.TiltShiftFocus : state.TiltShiftTransition = neutral.TiltShiftTransition
+            state.Vignette = neutral.Vignette : state.VignetteTransition = neutral.VignetteTransition
+            state.VignetteRoundness = neutral.VignetteRoundness : state.VignetteFeather = neutral.VignetteFeather
+            state.VignetteCenterX = neutral.VignetteCenterX : state.VignetteCenterY = neutral.VignetteCenterY
+            state.VignetteStyle = neutral.VignetteStyle
+            state.Grain = neutral.Grain : state.GrainSize = neutral.GrainSize
+            state.GrainFrequency = neutral.GrainFrequency : state.GrainColor = neutral.GrainColor
+            state.GrainModel = neutral.GrainModel
+            state.AddNoise = neutral.AddNoise
+            Return String.Join("#", detailKey, $"{stageInput.Width}x{stageInput.Height}",
+                               $"karte={GpuImageService.Enabled}|{GpuMinimumPixels}", ComputeBaseKeyBeforeMasks(state))
+        End Function
+
     End Class
 
 End Namespace

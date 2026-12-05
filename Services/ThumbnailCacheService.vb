@@ -563,6 +563,7 @@ Namespace Services
             Dim developedSuffix = DevelopedThumbnailSuffix(filePath)
             Return $"{imageHash}_{lastWriteTicksUtc}_{fileSize}_q{quality}_w{width}" &
                    $"{SidecarRotationSuffix(filePath)}{developedSuffix}{ChdkTileSuffix(filePath, developedSuffix)}" &
+                   $"{HighlightColorTileSuffix(filePath, developedSuffix)}" &
                    $"{DemosaicSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
         End Function
 
@@ -581,6 +582,21 @@ Namespace Services
                 If adj Is Nothing OrElse adj.ChdkDevelopmentVersion < ImageAdjustments.CurrentChdkDevelopmentVersion Then Return ""
             End If
             Return "_chdk" & ImageAdjustments.CurrentChdkDevelopmentVersion.ToString(Globalization.CultureInfo.InvariantCulture)
+        End Function
+
+        ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer RAW, deren Rezept die Farbe
+        ''' heller Flaechen in einer Fassung ueber 0 traegt (ImageAdjustments.HighlightColorVersion).
+        ''' Eine Begleitdatei ohne Bearbeitung bekommt beim Lesen die aktuelle Fassung, ohne dass sich
+        ''' ihr Zeitstempel aendert; ohne diesen Teil bliebe ihre alte Kachel stehen. Fassung 0 und
+        ''' jede nicht entwickelte Kachel behalten ihren Namen.</summary>
+        Private Shared Function HighlightColorTileSuffix(filePath As String, developedSuffix As String) As String
+            ' Ohne aktuelle Fassung ueber 0 kann keine Begleitdatei beim Lesen eine bekommen; dann
+            ' unterscheidet der Zeitstempel im Namen schon jede gespeicherte.
+            If ImageAdjustments.CurrentHighlightColorVersion <= 0 Then Return ""
+            If String.IsNullOrEmpty(developedSuffix) OrElse Not RawPreviewService.IsSupportedRaw(filePath) Then Return ""
+            Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
+            If adj Is Nothing OrElse adj.HighlightColorVersion <= 0 Then Return ""
+            Return "_hc" & adj.HighlightColorVersion.ToString(Globalization.CultureInfo.InvariantCulture)
         End Function
 
         ''' <summary>Teil des Namens nur fuer Videos: die Fassung des Standbilds

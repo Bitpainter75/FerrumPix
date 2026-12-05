@@ -36,6 +36,7 @@ Namespace Services
                                    ColorPathState().ToString(c),
                                    BaseExposureForFile(path).ToString("R", c),
                                    If(IsChdkDngFile(path), "chdk" & ImageAdjustments.CurrentChdkDevelopmentVersion.ToString(c), ""),
+                                   If(ImageAdjustments.CurrentHighlightColorVersion <> 0, "hc" & ImageAdjustments.CurrentHighlightColorVersion.ToString(c), ""),
                                    LensKey(lens),
                                    (lens IsNot Nothing AndAlso lens.HasDistortion).ToString())
             Catch

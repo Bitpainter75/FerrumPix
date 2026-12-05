@@ -764,6 +764,8 @@ Namespace Services
         ''' Basisstufe vorbei ist (ChdkOnLegacyPath). Dieselbe Datei kann je nach Fassung im Rezept
         ''' beide Wege nehmen; die Grundbelichtung im Schluessel trennt sie nicht sicher.</summary>
         Private Shared _cachedLegacyChdk As Boolean = False
+        ''' Fassung der Farbe heller Flaechen des 8-Bit-Zwischenspeichers (ImageAdjustments.HighlightColorVersion).
+        Private Shared _cachedHighlightColorVersion As Integer = 0
         Private Shared _cachedBitmap As SKBitmap
 
         ''' <summary>Entwickelt ein RAW: voll aufgelöster, fertig entwickelter Decode (Besitz beim
@@ -818,16 +820,17 @@ Namespace Services
             Try
                 ' Die Fassung der CHDK-Entwicklung reist an der Wahl (ImageAdjustments.ChdkDevelopmentVersion).
                 Dim chdkVersion = ChdkVersionOf(lensChoice)
+                Dim colorVersion = HighlightColorVersionOf(lensChoice)
                 Dim baseEv = BaseExposureForDevelopment(path, chdkVersion) + exposureEv
                 Dim lens = LensCorrectionForFile(path, lensChoice)
                 Dim decoded As SKBitmap
                 If _reentrant Then
                     decoded = DecodeCore(path, baseEv, lens, useHalfSize:=True, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
-                                         chdkVersion:=chdkVersion)
+                                         chdkVersion:=chdkVersion, highlightColorVersion:=colorVersion)
                 Else
                     SyncLock _nativeLock
                         decoded = DecodeCore(path, baseEv, lens, useHalfSize:=True, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
-                                             chdkVersion:=chdkVersion)
+                                             chdkVersion:=chdkVersion, highlightColorVersion:=colorVersion)
                     End SyncLock
                 End If
                 Return WithDistortion(WithSensorEdgeCrop(decoded, path, lensChoice, halfSize:=True), lens)
@@ -863,13 +866,19 @@ Namespace Services
                 Dim modelDenoise = request.ModelDenoise
                 Dim hit As SKBitmap = Nothing
                 Dim pixels As CachedPixels = Nothing
+                ' Das fertige Bild hinter Sensorrand und Verzeichnung (RawDecodeServiceFinishedCache.vb).
+                Dim finishedKey = FinishedKeyFor(request, lensChoice, lens)
+                Dim finished As SKBitmap = Nothing
                 SyncLock _cacheLock
                     If CacheHoldsLocked(request) Then
-                        hit = TakeCached(directDistortion, pixels)
+                        finished = TakeFinishedLocked(finishedKey)
+                        If finished Is Nothing Then hit = TakeCached(directDistortion, pixels)
                     End If
                 End SyncLock
+                If finished IsNot Nothing Then Return LogFinishedHit(finished, path, gateWaitMs, clock.Elapsed.TotalMilliseconds)
                 If hit IsNot Nothing OrElse pixels IsNot Nothing Then
-                    Return FinishDecode(hit, pixels, path, lensChoice, lens, gateWaitMs, "8-Bit-Treffer", clock.Elapsed.TotalMilliseconds, 0.0)
+                    Return RememberFinished(request, finishedKey,
+                        FinishDecode(hit, pixels, path, lensChoice, lens, gateWaitMs, "8-Bit-Treffer", clock.Elapsed.TotalMilliseconds, 0.0))
                 End If
 
                 ' Ohne reentrante libraw laufen die nativen Aufrufe nacheinander - die
@@ -880,11 +889,13 @@ Namespace Services
                 Using ArmDeepCapture(path, writeTime, demosaic, modelDenoise)
                     If _reentrant Then
                         decoded = DecodeCore(path, baseEv, lens, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
-                                             modelDenoise:=modelDenoise, chdkVersion:=chdkVersion)
+                                             modelDenoise:=modelDenoise, chdkVersion:=chdkVersion,
+                                             highlightColorVersion:=request.HighlightColorVersion)
                     Else
                         SyncLock _nativeLock
                             decoded = DecodeCore(path, baseEv, lens, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
-                                                 modelDenoise:=modelDenoise, chdkVersion:=chdkVersion)
+                                                 modelDenoise:=modelDenoise, chdkVersion:=chdkVersion,
+                                             highlightColorVersion:=request.HighlightColorVersion)
                         End SyncLock
                     End If
                 End Using
@@ -892,6 +903,7 @@ Namespace Services
                 Dim coreMs = clock.Elapsed.TotalMilliseconds
 
                 SyncLock _cacheLock
+                    DropFinishedLocked()
                     _cachedBitmap?.Dispose()
                     _cachedBitmap = decoded
                     _cachedPath = path
@@ -903,11 +915,13 @@ Namespace Services
                     _cachedHighlightKnee = knee
                     _cachedModelDenoise = modelDenoise
                     _cachedLegacyChdk = legacyChdk
+                    _cachedHighlightColorVersion = request.HighlightColorVersion
                     _cachedWriteTimeUtc = writeTime
                     hit = TakeCached(directDistortion, pixels)
                 End SyncLock
-                Return FinishDecode(hit, pixels, path, lensChoice, lens, gateWaitMs, "Decode", coreMs,
-                                    clock.Elapsed.TotalMilliseconds - coreMs)
+                Return RememberFinished(request, finishedKey,
+                    FinishDecode(hit, pixels, path, lensChoice, lens, gateWaitMs, "Decode", coreMs,
+                                 clock.Elapsed.TotalMilliseconds - coreMs))
             Catch
                 Return Nothing
             End Try
@@ -930,14 +944,16 @@ Namespace Services
             Public RecoverHighlights As Boolean
             Public Knee As Double
             Public ModelDenoise As Double
+            ''' Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion).
+            Public HighlightColorVersion As Integer
 
             ''' <summary>Dieselben Groessen als eine Zeichenkette, fuer Zwischenspeicher ausserhalb
             ''' dieser Klasse.</summary>
             Public Function KeyText() As String
                 Return String.Format(Globalization.CultureInfo.InvariantCulture,
-                    "{0}|{1}|{2}|{3:R}|{4}|{5}|{6}|{7}|{8:R}|{9:R}|{10}",
+                    "{0}|{1}|{2}|{3:R}|{4}|{5}|{6}|{7}|{8:R}|{9:R}|{10}|{11}",
                     Path, WriteTime.Ticks, LegacyChdk, BaseEv, Demosaic, Unclip, RecoverHighlights,
-                    LensKeyText, Knee, ModelDenoise, ChdkVersion)
+                    LensKeyText, Knee, ModelDenoise, ChdkVersion, HighlightColorVersion)
             End Function
         End Class
 
@@ -955,6 +971,9 @@ Namespace Services
             ' aendert sie nichts und darf keinen Treffer verhindern.
             request.ChdkVersion = ChdkVersionOf(lensChoice)
             request.LegacyChdk = ChdkOnLegacyPath(path, request.ChdkVersion)
+            ' Die Fassung der Farbe heller Flaechen wirkt erst beim Umsetzen (Convert16Rows), steht
+            ' also im Schluessel des 8-Bit-Zwischenspeichers, nicht in dem der linearen Daten.
+            request.HighlightColorVersion = HighlightColorVersionOf(lensChoice)
             ' Grundbelichtung der Kamera plus die Belichtung des Reglers: beides
             ' ist dieselbe Rampe, und als Summe steht es im Schluessel des Zwischenspeichers.
             request.BaseEv = BaseExposureForDevelopment(path, request.ChdkVersion) + exposureEv
@@ -989,6 +1008,7 @@ Namespace Services
                    _cachedHighlightKnee = request.Knee AndAlso
                    _cachedModelDenoise = request.ModelDenoise AndAlso
                    _cachedLegacyChdk = request.LegacyChdk AndAlso
+                   _cachedHighlightColorVersion = request.HighlightColorVersion AndAlso
                    String.Equals(_cachedObjektiv, request.LensKeyText, StringComparison.Ordinal)
         End Function
 
@@ -2603,6 +2623,7 @@ Namespace Services
         ''' Bildwechsel im Editor: der ~180-MB-Eintrag muss nicht auf den nächsten RAW-Decode warten.
         Public Shared Sub ClearCache()
             SyncLock _cacheLock
+                DropFinishedLocked()
                 _cachedBitmap?.Dispose()
                 _cachedBitmap = Nothing
                 _cachedPath = ""
@@ -2646,6 +2667,11 @@ Namespace Services
         Private Shared _cachedRawDemosaic As Integer = -1
         Private Shared _cachedRawUnclip As Boolean = True
         Private Shared _cachedRawColorPath As Integer = -1
+        ''' <summary>Fuer den Kanalzug der Fassung der Farbe heller Flaechen: die aus den
+        ''' Multiplikatoren gerechneten Klemmgrenzen der gesicherten Daten (Nothing, wenn kein Zug
+        ''' moeglich ist) und die daraus in den Daten gemessenen, sobald eine Fassung sie brauchte.</summary>
+        Private Shared _cachedRawCameraClip As Double()
+        Private Shared _cachedRawPullClip As Double()
         ''' <summary>Haelt der Speicher die halbe Kantenlaenge? Nur unter
         ''' <see cref="HalfSizeRawCacheForMeasurement"/>, sonst immer False.</summary>
         Private Shared _cachedRawHalf As Boolean
@@ -2765,6 +2791,8 @@ Namespace Services
             _cachedRawWidth = 0
             _cachedRawHeight = 0
             _cachedRawDemosaic = -1
+            _cachedRawCameraClip = Nothing
+            _cachedRawPullClip = Nothing
         End Sub
 
         ''' <summary>Der Vorrat des Farbquerfehlers: je Bildpunkt Rot und Blau in linearem sRGB,
@@ -2898,7 +2926,8 @@ Namespace Services
                                                shadowSaturation As Single(),
                                                toneMatrix As Single(),
                                                Optional fringeOwner As Object = Nothing,
-                                               Optional magentaRecovery As Boolean = True) As SKBitmap
+                                               Optional magentaRecovery As Boolean = True,
+                                               Optional brightColor As BrightColorRequest = Nothing) As SKBitmap
             Dim bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque))
             Dim deep As SKBitmap = Nothing
             Try
@@ -2923,7 +2952,8 @@ Namespace Services
                 Dim ramp = If(linear, LinearToneRampFor(normalization), ToneRampFor(baseEv, normalization, sliderEv))
                 ' Verlangt die Ausgabe 16 Bit, nimmt derselbe Lauf das tiefe Bild mit
                 ' (RawDecodeServiceDeep.vb, BeginDeepCapture); die 8-Bit-Zeilen bleiben dieselben.
-                deep = StartDeepCapture(width, height, lens, baseEv, knee, sliderEv, shadowSaturation, magentaRecovery)
+                deep = StartDeepCapture(width, height, lens, baseEv, knee, sliderEv, shadowSaturation, magentaRecovery,
+                                        If(brightColor Is Nothing, 0, brightColor.Version))
                 Dim deepPtr = If(deep Is Nothing, IntPtr.Zero, deep.GetPixels())
                 Dim deepStride = If(deep Is Nothing, 0, deep.RowBytes)
                 Convert16Rows(data, width, height,
@@ -2931,7 +2961,7 @@ Namespace Services
                               lens, ramp.ExposureEv, ramp.BlackLevel, knee, If(linear, Nothing, shadowSaturation), toneMatrix,
                               If(deep Is Nothing, Nothing,
                                  Sub(y As Integer, row As Short()) Marshal.Copy(row, 0, IntPtr.Add(deepPtr, y * deepStride), rowLength)),
-                              fringeOwner:=fringeOwner, magentaRecovery:=magentaRecovery)
+                              fringeOwner:=fringeOwner, magentaRecovery:=magentaRecovery, brightColor:=brightColor)
                 KeepCapturedDeep(deep)
                 deep = Nothing
                 Return bitmap
@@ -2950,12 +2980,17 @@ Namespace Services
                                                       baseEv As Double, knee As Double, sliderEv As Double,
                                                       halfSize As Boolean,
                                                       Optional modelDenoise As Double = -1,
-                                                      Optional deep As Boolean = False) As SKBitmap
+                                                      Optional deep As Boolean = False,
+                                                      Optional highlightColorVersion As Integer = 0) As SKBitmap
             ' <deep>: statt des 8-Bit-Bilds das tiefe fuer die 16-Bit-Ausgabe (RawDecodeServiceDeep.vb).
+            ' <highlightColorVersion>: Fassung der Farbe heller Flaechen; sie wirkt beim Umsetzen, die
+            ' gesicherten Daten sind fuer jede Fassung dieselben.
             Dim bytes As Byte() = Nothing
             Dim width = 0, height = 0
             Dim normalization = 1.0
             Dim toneMatrix As Single() = Nothing
+            Dim cameraClip As Double() = Nothing
+            Dim pullClip As Double() = Nothing
             SyncLock _cacheLock
                 If _cachedRawBytes Is Nothing Then Return Nothing
                 If _cachedRawHalf <> halfSize Then Return Nothing
@@ -2971,6 +3006,8 @@ Namespace Services
                 height = _cachedRawHeight
                 normalization = _cachedRawNormalization
                 toneMatrix = _cachedRawToneMatrix
+                cameraClip = _cachedRawCameraClip
+                pullClip = _cachedRawPullClip
             End SyncLock
 
             ' Lineares Licht ohne die Korrektur rosa Lichter (siehe Convert16Rows).
@@ -2982,6 +3019,15 @@ Namespace Services
                 If magenta AndAlso Not HasContrastPivot(path, halfSize) Then
                     NoteContrastPivot(path, halfSize, pin.AddrOfPinnedObject(), width, height, toneMatrix, normalization)
                 End If
+                ' Die gemessenen Klemmgrenzen fuer den Kanalzug der Fassung, einmal je gesicherten Daten
+                ' (aus den verrauschten, auch wenn danach aus dem Entrauschten umgesetzt wird).
+                If highlightColorVersion >= 1 AndAlso pullClip Is Nothing AndAlso cameraClip IsNot Nothing AndAlso magenta Then
+                    pullClip = VersionPullClip(pin.AddrOfPinnedObject(), width, height, cameraClip)
+                    SyncLock _cacheLock
+                        If _cachedRawBytes Is bytes Then _cachedRawPullClip = pullClip
+                    End SyncLock
+                End If
+                Dim brightColor = BrightColorFor(highlightColorVersion, pullClip)
                 ' Mit Entrauschen aus dessen Ergebnis (RawDecodeServiceModelDenoise.vb).
                 Dim denoisedSource = ModelDenoisedSource(path, pin.AddrOfPinnedObject(), width, height, modelDenoise, toneMatrix)
                 If denoisedSource IsNot Nothing Then
@@ -2989,20 +3035,22 @@ Namespace Services
                     Try
                         If deep Then
                             Return BuildDeepFrom16Bit(denoisedPin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization,
-                                                      knee, sliderEv, ShadowSaturationForFile(path), toneMatrix)
+                                                      knee, sliderEv, ShadowSaturationForFile(path), toneMatrix,
+                                                      brightColor:=brightColor)
                         End If
                         Return BuildFrom16Bit(denoisedPin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization,
-                                              knee, sliderEv, ShadowSaturationForFile(path), toneMatrix, denoisedSource)
+                                              knee, sliderEv, ShadowSaturationForFile(path), toneMatrix, denoisedSource,
+                                              brightColor:=brightColor)
                     Finally
                         denoisedPin.Free()
                     End Try
                 End If
                 If deep Then
                     Return BuildDeepFrom16Bit(pin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization, knee, sliderEv,
-                                              ShadowSaturationForFile(path), toneMatrix, magenta)
+                                              ShadowSaturationForFile(path), toneMatrix, magenta, brightColor)
                 End If
                 Return BuildFrom16Bit(pin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization, knee, sliderEv,
-                                      ShadowSaturationForFile(path), toneMatrix, bytes, magenta)
+                                      ShadowSaturationForFile(path), toneMatrix, bytes, magenta, brightColor)
             Finally
                 pin.Free()
             End Try
@@ -3791,7 +3839,8 @@ Namespace Services
                                            Optional sliderEv As Double = 0.0,
                                            Optional warmOnly As Boolean = False,
                                            Optional modelDenoise As Double = -1,
-                                           Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As SKBitmap
+                                           Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion,
+                                           Optional highlightColorVersion As Integer = 0) As SKBitmap
             ' Die linearen Daten des Zwischenspeichers gelten nur fuer den Weg durch die Stufe. Eine
             ' CHDK-DNG kann beides sein, je nach Fassung im Rezept (ImageAdjustments.
             ' ChdkDevelopmentVersion); liegen ihre Daten aus der aktuellen Fassung im Speicher, darf
@@ -3815,7 +3864,8 @@ Namespace Services
                 Try
                     writeTime = File.GetLastWriteTimeUtc(path)
                     Dim reused = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, sliderEv, useHalfSize,
-                                                       If(useHalfSize, -1.0, modelDenoise))
+                                                       If(useHalfSize, -1.0, modelDenoise),
+                                                       highlightColorVersion:=highlightColorVersion)
                     If reused IsNot Nothing Then
                         Threading.Interlocked.Increment(RawCacheHits)
                         DiagnosticLogService.LogAlways("RawDecodeService.RawCache", "Treffer, LibRaw uebersprungen")
@@ -4131,6 +4181,17 @@ Namespace Services
                     ' (RawDecodeServiceContrastPivot.vb). Ein neuer LibRaw-Lauf rechnet ihn neu, falls
                     ' die Datei sich geaendert hat.
                     NoteContrastPivot(path, useHalfSize, pixels, width, height, toneMatrix, normalization)
+                    ' Die Klemmgrenzen fuer den Kanalzug der Fassung der Farbe heller Flaechen: die
+                    ' gerechneten immer (billig), die gemessenen nur, wenn diese Fassung sie braucht;
+                    ' sonst misst sie ein spaeterer Umsatz aus dem Zwischenspeicher nach.
+                    Dim cameraClipForVersion As Double() = Nothing
+                    If unclipping AndAlso toneMatrix IsNot Nothing AndAlso Not IsLinearLightSource(path) Then
+                        cameraClipForVersion = If(rebuiltClip, CameraClipLevels(scaling))
+                    End If
+                    Dim pullClipForVersion As Double() = Nothing
+                    If highlightColorVersion >= 1 AndAlso cameraClipForVersion IsNot Nothing Then
+                        pullClipForVersion = If(rebuiltClip, VersionPullClip(pixels, width, height, cameraClipForVersion))
+                    End If
                     ' Messschalter Lichterzug (RawDecodeServiceHighlightPull.vb), ab Werk aus.
                     If HighlightPullRule <> 0 AndAlso unclipping AndAlso toneMatrix IsNot Nothing AndAlso
                        (clipLevels Is Nothing OrElse rebuiltClip IsNot Nothing) AndAlso Not IsLinearLightSource(path) Then
@@ -4165,6 +4226,8 @@ Namespace Services
                                 _cachedRawUnclip = ConfiguredHighlightUnclip()
                                 _cachedRawColorPath = ColorPathState()
                                 _cachedRawHalf = useHalfSize
+                                _cachedRawCameraClip = cameraClipForVersion
+                                _cachedRawPullClip = pullClipForVersion
                             End SyncLock
                             kept = keep
                             DiagnosticLogService.LogAlways("RawDecodeService.RawCache",
@@ -4207,13 +4270,15 @@ Namespace Services
                         Dim denoisedPin = GCHandle.Alloc(denoisedSource, GCHandleType.Pinned)
                         Try
                             Return BuildFrom16Bit(denoisedPin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization,
-                                                  wantedKnee, sliderEv, ShadowSaturationForFile(path), toneMatrix)
+                                                  wantedKnee, sliderEv, ShadowSaturationForFile(path), toneMatrix,
+                                                  brightColor:=BrightColorFor(highlightColorVersion, pullClipForVersion))
                         Finally
                             denoisedPin.Free()
                         End Try
                     End If
                     Return BuildFrom16Bit(pixels, width, height, lens, baseEv, normalization, wantedKnee, sliderEv,
-                                          ShadowSaturationForFile(path), toneMatrix)
+                                          ShadowSaturationForFile(path), toneMatrix,
+                                          brightColor:=BrightColorFor(highlightColorVersion, pullClipForVersion))
                 End If
                 ' Ohne lineare Daten gibt es nichts vorzuwaermen.
                 If warmOnly Then Return Nothing
@@ -4685,7 +4750,11 @@ Namespace Services
                                          Optional toneMatrix As Single() = Nothing,
                                          Optional onDeepRow As Action(Of Integer, Short()) = Nothing,
                                          Optional fringeOwner As Object = Nothing,
-                                         Optional magentaRecovery As Boolean = True)
+                                         Optional magentaRecovery As Boolean = True,
+                                         Optional brightColor As BrightColorRequest = Nothing)
+            ' <brightColor>: die Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion)
+            ' samt Klemmgrenzen fuer ihren Kanalzug; nur auf dem Weg in ProPhoto und nicht fuer
+            ' lineares Licht. Nothing oder Fassung 0 rechnet bitgleich wie vorher.
             ' <onDeepRow>: dieselbe Zeile VOR dem Dither, 16 Bit je Kanal nach der Gammatabelle, vier
             ' Werte je Bildpunkt (Rot, Gruen, Blau, Alpha) fuer das tiefe Bild der 16-Bit-Ausgabe
             ' (ImageProcessorDeep.vb). Das 8-Bit-Bild ist genau diese Zeile mit Dither.
@@ -4710,6 +4779,16 @@ Namespace Services
                 tonF = ToneTableFloatFor(exposureEv, blackLevel, knee)
             End If
             Dim beyond = ToneBeyondWhite(exposureEv, blackLevel, knee)
+            ' Fassung der Farbe heller Flaechen: Kanalzug (mit Klemmgrenzen) und gemeinsame Schulter.
+            Dim brightVersion = If(wide AndAlso magentaRecovery AndAlso brightColor IsNot Nothing, brightColor.Version, 0)
+            Dim pullOn = brightVersion >= 1 AndAlso brightColor.PullClip IsNot Nothing
+            Dim pir = 0.0F, pig = 0.0F, pib = 0.0F
+            If pullOn Then
+                pir = CSng(1.0 / brightColor.PullClip(0)) : pig = CSng(1.0 / brightColor.PullClip(1)) : pib = CSng(1.0 / brightColor.PullClip(2))
+            End If
+            Dim pullLuminance = If(pullOn, PullLuminanceWeights(pm), Nothing)
+            Dim versionShoulder = brightVersion >= 1 AndAlso ShoulderChromaPercent = 0
+            Dim holdShoulderLuminance = ShoulderChromaPercent <> 0 AndAlso ShoulderChromaKeepLuminance <> 0
             ' Messschalter MagentaRecoveryIgnoresHeadroom: die Korrektur rosa Lichter sieht die Werte
             ' so, als waeren sie nicht fuer den Kopfraum der Rekonstruktion halbiert worden.
             Dim magentaScale = If(MagentaRecoveryIgnoresHeadroom AndAlso HighlightReconstruction AndAlso HighlightReconstructionRebuild,
@@ -4777,6 +4856,8 @@ Namespace Services
             Dim fringeKey As String = Nothing
             If korrigiertTca AndAlso wide AndAlso planeGains Is Nothing AndAlso fringeOwner IsNot Nothing Then
                 fringeKey = FringePlane.KeyFor(lens, width, height, normScale, pm)
+                ' Mit dem Kanalzug der Fassung stehen gezogene Werte im Vorrat.
+                If pullOn Then fringeKey &= "|zug" & brightVersion.ToString(Globalization.CultureInfo.InvariantCulture)
                 FringePlane.Take(fringeOwner, fringeKey, width, height, fringe, fringeFill)
             End If
 
@@ -4870,7 +4951,16 @@ Namespace Services
                                         Dim red0, red1, red2, blue0, blue1, blue2 As Integer
                                         AbtastenBilinearRgb(FetchRow, width, height, rx, ry, red0, red1, red2)
                                         AbtastenBilinearRgb(FetchRow, width, height, bx, by, blue0, blue1, blue2)
-                                        If planeGains Is Nothing Then
+                                        If pullOn Then
+                                            ' Kanalzug der Fassung auch an den verschobenen Stellen,
+                                            ' wie auf den Daten selbst.
+                                            Dim ra As Single = red0, rb As Single = red1, rc As Single = red2
+                                            Dim ba As Single = blue0, bb0 As Single = blue1, bc As Single = blue2
+                                            VersionPullPixel(ra, rb, rc, pir, pig, pib, pullLuminance)
+                                            VersionPullPixel(ba, bb0, bc, pir, pig, pib, pullLuminance)
+                                            tcaRed = pm(0) * gainR * ra + pm(1) * gainG * rb + pm(2) * gainB * rc
+                                            tcaBlue = pm(6) * gainR * ba + pm(7) * gainG * bb0 + pm(8) * gainB * bc
+                                        ElseIf planeGains Is Nothing Then
                                             tcaRed = pm(0) * red0 +
                                                      pm(1) * red1 +
                                                      pm(2) * red2
@@ -4962,6 +5052,13 @@ Namespace Services
                                 ' Korrektur rosa Lichter, dann nach ProPhoto. Unter null wird auf null
                                 ' gesetzt wie im DNG-SDK; ueber 1 bleibt, was es ist.
                                 Dim fr = r * vignetteGain, fg = g * vignetteGain, fb = b * vignetteGain
+                                If pullOn Then
+                                    ' Kanalzug der Fassung auf den Kamerawerten vor Vignettierung und
+                                    ' Karten, wie auf den gesicherten Daten.
+                                    Dim cr As Single = r, cg As Single = g, cb As Single = b
+                                    VersionPullPixel(cr, cg, cb, pir, pig, pib, pullLuminance)
+                                    fr = cr * vignetteGain : fg = cg * vignetteGain : fb = cb * vignetteGain
+                                End If
                                 If planeGains IsNot Nothing Then
                                     fr *= gainR : fg *= gainG : fb *= gainB
                                 End If
@@ -4996,8 +5093,15 @@ Namespace Services
                                     qr = tl + (pr - lo) * k
                                     qg = tl + (pg - lo) * k
                                     qb = tl + (pb - lo) * k
-                                    If ShoulderChromaKeepLuminance <> 0 AndAlso tl <> tlOwn Then
+                                    If holdShoulderLuminance AndAlso tl <> tlOwn Then
                                         KeepShoulderLuminance(qr, qg, qb, pr, pg, pb, hi, lo, th, tlOwn)
+                                    End If
+                                    ' Fassung 1 der Farbe heller Flaechen: der Abstand der Kanaele von der
+                                    ' Helligkeit waechst wie mit der gemeinsamen Schulter, die Helligkeit
+                                    ' bleibt, und nur so weit, wie sRGB es fasst.
+                                    If versionShoulder Then
+                                        Dim tlJoint = VersionShoulderLow(beyond, hi, lo, tlOwn)
+                                        If tlJoint <> tlOwn Then SpreadAroundLuminance(qr, qg, qb, th, tlOwn, tlJoint, sm)
                                     End If
                                 End If
                                 ' Erst jetzt nach sRGB, und erst hier wird begrenzt.

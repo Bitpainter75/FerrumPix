@@ -336,7 +336,11 @@ Namespace Services
         ' Gehobene Tiefen als Verstaerkung (chain.LocalShadowGain und LocalShadowGainWeight), nur mit useShadowGain.
         Private Const RowShadowGain As Integer = 26
         Private Const RowShadowGainWeight As Integer = 27
-        Private Const ShaderTableRows As Integer = 28
+        ' Vorgriff in der Fassung 1 der Farbe heller Flaechen (chain.RawStageJointTables), nur mit useJoint.
+        Private Const RowJointLow As Integer = 28
+        Private Const RowJointGain As Integer = 29
+        Private Const RowJointTone As Integer = 30
+        Private Const ShaderTableRows As Integer = 31
 
         Private Shared _pointOpEffect As SKRuntimeEffect
         Private Shared ReadOnly _pointOpEffectLock As New Object()
@@ -1127,6 +1131,9 @@ half4 main(float2 p) {
             u("useRawStage") = If(chain.RawStageTone IsNot Nothing, 1.0F, 0.0F)
             u("useRawShadow") = If(chain.RawStageTone IsNot Nothing AndAlso chain.RawStageShadowSaturation IsNot Nothing, 1.0F, 0.0F)
             u("rawPro") = If(chain.RawStageTone IsNot Nothing AndAlso chain.RawStageInProPhoto, 1.0F, 0.0F)
+            Dim joint = If(chain.RawStageTone IsNot Nothing AndAlso chain.RawStageInProPhoto, chain.RawStageJointTables, Nothing)
+            u("useJoint") = If(joint IsNot Nothing, 1.0F, 0.0F)
+            u("jointW") = If(joint IsNot Nothing, joint.Weight, 0.0F)
             u("useNeg") = If(chain.NegR IsNot Nothing, 1.0F, 0.0F)
             u("negMono") = If(chain.NegMonochrome, 1.0F, 0.0F)
             SetMatrixRows(u, "wb", chain.WhiteBalanceMatrix, 3, 0)
@@ -1363,6 +1370,11 @@ half4 main(float2 p) {
             put(RowLocalHighlight, chain.LocalHighlightShift)
             put(RowShadowGain, chain.LocalShadowGain)
             put(RowShadowGainWeight, chain.LocalShadowGainWeight)
+            If chain.RawStageJointTables IsNot Nothing Then
+                put(RowJointLow, chain.RawStageJointTables.Low)
+                put(RowJointGain, chain.RawStageJointTables.Gain)
+                put(RowJointTone, chain.RawStageJointTables.Tone)
+            End If
             If chain.RawStageShadowSaturation IsNot Nothing Then
                 ' Ueber die lineare Helligkeit wie im Prozessor (ScaleShadowSaturation).
                 Dim shadow = chain.RawStageShadowSaturation
@@ -1443,6 +1455,7 @@ uniform float useShadowGain; uniform float shadowGainDetail; uniform float shado
 uniform float shadowGainSurround;
 uniform float2 baseSize; uniform float2 baseOrigin; uniform float baseStep;
 uniform float useRawStage; uniform float useRawShadow; uniform float rawPro;
+uniform float useJoint; uniform float jointW;
 uniform float useNeg; uniform float negMono;
 uniform float useWb; uniform float3 wb0; uniform float3 wb1; uniform float3 wb2;
 uniform float wbRamp; uniform float wbRampPro;
@@ -1867,6 +1880,30 @@ float3 rawTonePro(float3 c) {
         float loOut = tab(0.0, loT);
         float k = (hiOut - loOut) / (hi - lo);
         o = float3(loOut) + (q - float3(lo)) * k;
+        // SpreadAroundLuminance: Fassung 1 der Farbe heller Flaechen, die Buntheit waechst um die
+        // Helligkeit wie mit der gemeinsamen Schulter, gedeckelt an sRGB. Jeder Tabellenzugriff fuer sich.
+        if (useJoint > 0.5) {
+            float jl = tab(28.0, loG);
+            float jg = tab(29.0, hiG);
+            float jlv = clamp(jl * jg, 0.0, 1.0);
+            float jt = tab(30.0, jlv);
+            float loJ = loOut + (jt - loOut) * jointW;
+            float spread0 = hiOut - loOut;
+            if (spread0 > 0.0000001) {
+                float gain = (hiOut - loJ) / spread0;
+                if (gain > 1.0) {
+                    float y = 0.2880402 * o.r + 0.7118741 * o.g + 0.0000857 * o.b;
+                    float3 d = o - float3(y);
+                    float a0 = y * (fromPro0.x + fromPro0.y + fromPro0.z); float b0 = dot(fromPro0, d);
+                    float a1 = y * (fromPro1.x + fromPro1.y + fromPro1.z); float b1 = dot(fromPro1, d);
+                    float a2 = y * (fromPro2.x + fromPro2.y + fromPro2.z); float b2 = dot(fromPro2, d);
+                    if (b0 > 0.0000001) gain = min(gain, (1.0 - a0) / b0); else if (b0 < -0.0000001) gain = min(gain, -a0 / b0);
+                    if (b1 > 0.0000001) gain = min(gain, (1.0 - a1) / b1); else if (b1 < -0.0000001) gain = min(gain, -a1 / b1);
+                    if (b2 > 0.0000001) gain = min(gain, (1.0 - a2) / b2); else if (b2 < -0.0000001) gain = min(gain, -a2 / b2);
+                    if (gain > 1.0) o = float3(y) + gain * d;
+                }
+            }
+        }
     }
     float3 sl = clamp(float3(dot(fromPro0, o), dot(fromPro1, o), dot(fromPro2, o)), 0.0, 1.0);
     rr = tab(1.0, sl.r); gg = tab(1.0, sl.g); bb = tab(1.0, sl.b);
