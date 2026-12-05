@@ -2278,9 +2278,11 @@ Namespace Services
                 ' (RAF, ORF): liefert der schnelle Weg keine brauchbaren Multiplikatoren, wird
                 ' doch entpackt und noch einmal gelesen. Ohne das Netz waere der Rueckfall still -
                 ' die Farbtemperatur fehlte einfach, ohne dass etwas darauf hindeutet.
+                ' Entpackt wird auf dem eigenen Farbfakten-Faden, nicht hinter einem laufenden
+                ' Decode (Kopf von RawDecodeServiceComputeThread.vb).
                 Dim unpacked = False
                 If Not HasUsableMultipliers(facts) Then
-                    unpacked = NativeUnpack(handle) = 0
+                    unpacked = NativeUnpackForColorFacts(handle) = 0
                     If unpacked Then facts = ReadColorFactsFromHandle(handle, path)
                 End If
 

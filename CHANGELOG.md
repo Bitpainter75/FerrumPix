@@ -39,3 +39,12 @@
   a real number, FerrumPix ignored the whole file, including its keywords, colour label and flag.
   Now only the rating is skipped.
 
+- **Lens correction for more cameras.** The Nikon Z70, the Fujifilm X-T6 and the Leica Q3 43
+  Monochrom are now recognised, and the Canon EF 17-40mm f/4L USM also gets its colour fringes and
+  dark corners corrected.
+
+- **Damaged raw files are checked more carefully.** Broken Canon CR3, Nikon HE and lossy
+  compressed DNG files are now rejected cleanly when they are opened. Some lossy compressed DNG
+  files also open with the right tones, where a tone curve meant for a smaller version of the
+  picture used to be applied to the full one.
+

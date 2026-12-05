@@ -7,10 +7,10 @@ redistributes it. LibRaw provides true RAW development in the editor without it 
 Bundled version:
 
   LibRaw snapshot 202611 (reports itself as 0.23.0-Snapshot202611)
-    Source URL (fixed commit 40fb564486681a04eba0318058b0519f4f69eba8):
-      https://github.com/LibRaw/LibRaw/archive/40fb564486681a04eba0318058b0519f4f69eba8.tar.gz
+    Source URL (fixed commit 0dddc50275e5254eab3740232a1cdcdedc82a344):
+      https://github.com/LibRaw/LibRaw/archive/0dddc50275e5254eab3740232a1cdcdedc82a344.tar.gz
     SHA-256:
-      929b84fc8b0fca23dff0f9142c9a5be1a754da07d9017be4b17e74dc73b34a46
+      cb07cad9c5f59c5ef172163b837e6fc1266146681105fe435010792f03862146
     Build steps:
       autoreconf -fi (the snapshot ships no configure script)
     Modifications (both installed next to this file):
@@ -35,8 +35,9 @@ License notes:
   if a newer version ... has appeared, that version instead", which covers
   GPLv3. The combination is therefore permitted.
 
-  LibRaw is used unmodified and is NOT statically linked, it is loaded
-  dynamically at runtime, so recipients can replace it with their own build.
+  LibRaw is changed only by the two patches named above and is NOT statically
+  linked, it is loaded dynamically at runtime, so recipients can replace it
+  with their own build.
 
   The full LGPL-2.1 text ships next to this file as LICENSE.LGPL-2.1.txt.
   The source URL and checksum above let recipients obtain the corresponding
