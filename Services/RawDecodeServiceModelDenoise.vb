@@ -85,7 +85,7 @@ Namespace Services
         End Function
 
         Private Shared Function ReadSensorPatternCore(path As String) As SensorPattern
-            Dim handle = _init(0UI)
+            Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return SensorPattern.Unknown
             Dim pathPtr As IntPtr = IntPtr.Zero
             Try
@@ -113,7 +113,7 @@ Namespace Services
                 DiagnosticLogService.LogException("RawDecodeService.ReadSensorPattern", ex)
                 Return SensorPattern.Unknown
             Finally
-                _close.Invoke(handle)
+                CloseHandle(handle)
                 If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
             End Try
         End Function

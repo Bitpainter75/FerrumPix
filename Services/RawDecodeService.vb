@@ -171,8 +171,9 @@ Namespace Services
         ' Lauf bis 560 ms zu Ende zu rechnen.
         '
         ' WER abbrechen darf, sagt der Aufrufer ueber RunWhileWanted fuer seinen Faden. Ohne diese
-        ' Klammer wird kein Rueckruf gesetzt, und alles laeuft wie ohne die Funktion: Editor,
-        ' Kacheln und Export brechen nie ab.
+        ' Klammer bricht ein Lauf nur beim Prozessende ab (RawDecodeServiceShutdown.vb): Editor,
+        ' Kacheln und Export rechnen sonst immer zu Ende. Gesetzt ist der Rueckruf an jedem Handle
+        ' (InitHandle), ohne Abbruchwunsch liefert er 0.
 
         <UnmanagedFunctionPointer(CallingConvention.Cdecl)>
         Private Delegate Function ProgressCallback(data As IntPtr, stage As Integer, iteration As Integer, expected As Integer) As Integer
@@ -222,6 +223,8 @@ Namespace Services
         ''' <summary>Laeuft IM nativen Aufruf. Darf nichts werfen; im Zweifel weiterrechnen.</summary>
         Private Shared Function OnLibRawProgress(data As IntPtr, stage As Integer, iteration As Integer, expected As Integer) As Integer
             Try
+                ' Beim Prozessende bricht jeder Lauf ab (RawDecodeServiceShutdown.vb).
+                If Threading.Volatile.Read(_shuttingDown) Then Return 1
                 Dim check As Func(Of Boolean) = Nothing
                 If _stillWantedByHandle.TryGetValue(data, check) AndAlso Not check() Then Return 1
             Catch
@@ -465,6 +468,7 @@ Namespace Services
                 End If
                 _primaryBinding = bound
                 _library = handle
+                HookShutdownAbort()
             End SyncLock
         End Sub
 
@@ -494,7 +498,7 @@ Namespace Services
         End Function
 
         Private Shared Function ExtractThumbnailCore(path As String) As MemoryStream
-            Dim handle = _init(0UI)
+            Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
             Dim pathPtr As IntPtr = IntPtr.Zero
             Dim thumb As IntPtr = IntPtr.Zero
@@ -543,7 +547,7 @@ Namespace Services
                 Return Nothing
             Finally
                 If thumb <> IntPtr.Zero Then _clearMem.Invoke(thumb)
-                _close.Invoke(handle)
+                CloseHandle(handle)
                 If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
             End Try
         End Function
@@ -577,7 +581,7 @@ Namespace Services
         Private Const MaxEmbeddedThumbnails As Integer = 8
 
         Private Shared Function ExtractSmallestThumbnailCore(path As String, minShortSide As Integer) As MemoryStream
-            Dim handle = _init(0UI)
+            Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
             Dim pathPtr As IntPtr = IntPtr.Zero
             Try
@@ -624,7 +628,7 @@ Namespace Services
             Catch
                 Return Nothing
             Finally
-                _close.Invoke(handle)
+                CloseHandle(handle)
                 If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
             End Try
         End Function
@@ -848,14 +852,7 @@ Namespace Services
             Dim clock = Stopwatch.StartNew()
             Try
                 Dim request = DecodeRequestFor(path, lensChoice, recoverHighlights, knee, exposureEv)
-                Dim writeTime = request.WriteTime
-                Dim chdkVersion = request.ChdkVersion
-                Dim legacyChdk = request.LegacyChdk
-                Dim baseEv = request.BaseEv
                 Dim lens = request.Lens
-                Dim objKey = request.LensKeyText
-                Dim demosaic = request.Demosaic
-                Dim unclip = request.Unclip
                 ' Der Sensorrand wird AUSSERHALB der Sperre abgeschnitten: das Nachschlagen
                 ' oeffnet die Datei ueber LibRaw und nimmt dabei gegebenenfalls _nativeLock.
                 ' Mit Verzeichnung und ohne Sensorrand liest die Verzeichnung die Bildpunkte direkt
@@ -863,7 +860,6 @@ Namespace Services
                 ' Vollbildkopie, gemessen rund 300 ms bei 33 Megapixeln.
                 Dim directDistortion = lens IsNot Nothing AndAlso lens.HasDistortion AndAlso
                                        Not (lensChoice IsNot Nothing AndAlso (lensChoice.CropSensorEdge OrElse lensChoice.CropCameraAspect))
-                Dim modelDenoise = request.ModelDenoise
                 Dim hit As SKBitmap = Nothing
                 Dim pixels As CachedPixels = Nothing
                 ' Das fertige Bild hinter Sensorrand und Verzeichnung (RawDecodeServiceFinishedCache.vb).
@@ -881,42 +877,12 @@ Namespace Services
                         FinishDecode(hit, pixels, path, lensChoice, lens, gateWaitMs, "8-Bit-Treffer", clock.Elapsed.TotalMilliseconds, 0.0))
                 End If
 
-                ' Ohne reentrante libraw laufen die nativen Aufrufe nacheinander - die
-                ' Thumbnail-Erzeugung ruft aus mehreren Threads hier herein (Parallel.For).
-                Dim decoded As SKBitmap
-                ' Verlangt die Ausgabe 16 Bit, nimmt das Umsetzen das tiefe Bild gleich mit
-                ' (RawDecodeServiceDeep.vb); hier steht, woher die linearen Daten kommen.
-                Using ArmDeepCapture(path, writeTime, demosaic, modelDenoise)
-                    If _reentrant Then
-                        decoded = DecodeCore(path, baseEv, lens, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
-                                             modelDenoise:=modelDenoise, chdkVersion:=chdkVersion,
-                                             highlightColorVersion:=request.HighlightColorVersion)
-                    Else
-                        SyncLock _nativeLock
-                            decoded = DecodeCore(path, baseEv, lens, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
-                                                 modelDenoise:=modelDenoise, chdkVersion:=chdkVersion,
-                                             highlightColorVersion:=request.HighlightColorVersion)
-                        End SyncLock
-                    End If
-                End Using
+                Dim decoded = DecodeCoreFor(request, exposureEv)
                 If decoded Is Nothing Then Return Nothing
                 Dim coreMs = clock.Elapsed.TotalMilliseconds
 
                 SyncLock _cacheLock
-                    DropFinishedLocked()
-                    _cachedBitmap?.Dispose()
-                    _cachedBitmap = decoded
-                    _cachedPath = path
-                    _cachedGrundbelichtung = baseEv
-                    _cachedObjektiv = objKey
-                    _cachedDemosaic = demosaic
-                    _cachedUnclip = unclip
-                    _cachedHighlightRecovery = recoverHighlights
-                    _cachedHighlightKnee = knee
-                    _cachedModelDenoise = modelDenoise
-                    _cachedLegacyChdk = legacyChdk
-                    _cachedHighlightColorVersion = request.HighlightColorVersion
-                    _cachedWriteTimeUtc = writeTime
+                    StoreCachedLocked(request, decoded)
                     hit = TakeCached(directDistortion, pixels)
                 End SyncLock
                 Return RememberFinished(request, finishedKey,
@@ -925,6 +891,83 @@ Namespace Services
             Catch
                 Return Nothing
             End Try
+        End Function
+
+        ''' <summary>Der Decode zu dieser Anfrage aus LibRaw oder dem 16-Bit-Speicher, VOR Sensorrand
+        ''' und Verzeichnung: das Bild fuer den 8-Bit-Zwischenspeicher. <paramref name="exposureEv"/>
+        ''' ist die Belichtung des Reglers, die in request.BaseEv schon mitgezaehlt ist.</summary>
+        Private Shared Function DecodeCoreFor(request As DecodeRequest, exposureEv As Double) As SKBitmap
+            ' Verlangt die Ausgabe 16 Bit, nimmt das Umsetzen das tiefe Bild gleich mit
+            ' (RawDecodeServiceDeep.vb); hier steht, woher die linearen Daten kommen.
+            Using ArmDeepCapture(request.Path, request.WriteTime, request.Demosaic, request.ModelDenoise)
+                ' Ohne reentrante libraw laufen die nativen Aufrufe nacheinander - die
+                ' Thumbnail-Erzeugung ruft aus mehreren Threads hier herein (Parallel.For).
+                If _reentrant Then
+                    Return DecodeCore(request.Path, request.BaseEv, request.Lens, recoverHighlights:=request.RecoverHighlights,
+                                      knee:=request.Knee, sliderEv:=exposureEv, modelDenoise:=request.ModelDenoise,
+                                      chdkVersion:=request.ChdkVersion, highlightColorVersion:=request.HighlightColorVersion)
+                End If
+                SyncLock _nativeLock
+                    Return DecodeCore(request.Path, request.BaseEv, request.Lens, recoverHighlights:=request.RecoverHighlights,
+                                      knee:=request.Knee, sliderEv:=exposureEv, modelDenoise:=request.ModelDenoise,
+                                      chdkVersion:=request.ChdkVersion, highlightColorVersion:=request.HighlightColorVersion)
+                End SyncLock
+            End Using
+        End Function
+
+        ''' <summary>Legt <paramref name="decoded"/> als 8-Bit-Zwischenspeicher zu dieser Anfrage ab
+        ''' (Besitz geht an den Speicher); das fertige Bild der vorigen Entwicklung faellt mit. Nur
+        ''' unter _cacheLock.</summary>
+        Private Shared Sub StoreCachedLocked(request As DecodeRequest, decoded As SKBitmap)
+            DropFinishedLocked()
+            _cachedBitmap?.Dispose()
+            _cachedBitmap = decoded
+            _cachedPath = request.Path
+            _cachedGrundbelichtung = request.BaseEv
+            _cachedObjektiv = request.LensKeyText
+            _cachedDemosaic = request.Demosaic
+            _cachedUnclip = request.Unclip
+            _cachedHighlightRecovery = request.RecoverHighlights
+            _cachedHighlightKnee = request.Knee
+            _cachedModelDenoise = request.ModelDenoise
+            _cachedLegacyChdk = request.LegacyChdk
+            _cachedHighlightColorVersion = request.HighlightColorVersion
+            _cachedWriteTimeUtc = request.WriteTime
+        End Sub
+
+        ''' <summary>Fuellt NUR den 8-Bit-Zwischenspeicher mit dem Decode zu diesen Angaben, ohne ein
+        ''' Bild herauszugeben: keine Kopie, kein Sensorrand, keine Verzeichnung, kein fertiges Bild.
+        ''' Fuer die Automatik der Farbsaeume beim Oeffnen (EditorViewModel): sie misst an genau
+        ''' diesem Speicher und braucht das erste Bild nur, wenn sie nichts findet; dann holt ein
+        ''' gewoehnlicher Decode es als Treffer, Byte fuer Byte wie aus dem Decode selbst (beide Wege
+        ''' kopieren denselben Speicher und rechnen dieselben zwei Stufen). Vorher wurde das erste
+        ''' Bild immer fertiggestellt und bei gefundenem Saum verworfen, je Oeffnen eine Kopie und
+        ''' eine Verzeichnung zu viel.
+        '''
+        ''' Haelt die Schleuse (DecodeGate). True, wenn der Speicher danach diese Entwicklung haelt.</summary>
+        Friend Shared Function FillDecodeCache(path As String,
+                                               lensChoice As LensDataService.Wahl,
+                                               recoverHighlights As Boolean,
+                                               knee As Double,
+                                               exposureEv As Double) As Boolean
+            If Not CanDevelop(path) Then Return False
+            Return DecodeGate.Run(
+                Function() As Boolean
+                    Try
+                        Dim request = DecodeRequestFor(path, lensChoice, recoverHighlights, knee, exposureEv)
+                        SyncLock _cacheLock
+                            If CacheHoldsLocked(request) Then Return True
+                        End SyncLock
+                        Dim decoded = DecodeCoreFor(request, exposureEv)
+                        If decoded Is Nothing Then Return False
+                        SyncLock _cacheLock
+                            StoreCachedLocked(request, decoded)
+                        End SyncLock
+                        Return True
+                    Catch
+                        Return False
+                    End Try
+                End Function)
         End Function
 
         ''' <summary>Alles, was ueber einen Treffer im 8-Bit-Zwischenspeicher entscheidet, fuer einen
@@ -1685,7 +1728,7 @@ Namespace Services
         End Function
 
         Private Shared Function ReadFileMetadataCore(path As String) As FileMetadata
-            Dim handle = _init(0UI)
+            Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
             Dim pathPtr As IntPtr = IntPtr.Zero
             Try
@@ -1751,7 +1794,7 @@ Namespace Services
                 DiagnosticLogService.LogException("RawDecodeService.ReadFileMetadata", ex)
                 Return Nothing
             Finally
-                _close.Invoke(handle)
+                CloseHandle(handle)
                 If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
             End Try
         End Function
@@ -2204,7 +2247,7 @@ Namespace Services
         End Function
 
         Private Shared Function ReadCameraColorFactsCore(path As String, includeProcessed As Boolean) As CameraColorFacts
-            Dim handle = _init(0UI)
+            Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
             Dim pathPtr As IntPtr = IntPtr.Zero
             Try
@@ -2247,7 +2290,7 @@ Namespace Services
                 DiagnosticLogService.LogException("RawDecodeService.ReadCameraColorFacts", ex)
                 Return Nothing
             Finally
-                _close.Invoke(handle)
+                CloseHandle(handle)
                 If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
             End Try
         End Function
@@ -2276,7 +2319,7 @@ Namespace Services
         End Function
 
         Private Shared Function AppliedLevelOverrideCore(path As String) As (Black As Integer, Range As Integer)?
-            Dim handle = _init(0UI)
+            Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
             Dim pathPtr As IntPtr = IntPtr.Zero
             Try
@@ -2291,7 +2334,7 @@ Namespace Services
                 DiagnosticLogService.LogException("RawDecodeService.AppliedLevelOverride", ex)
                 Return Nothing
             Finally
-                _close.Invoke(handle)
+                CloseHandle(handle)
                 If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
             End Try
         End Function
@@ -3888,7 +3931,7 @@ Namespace Services
             ' Datei mit unkomprimierten Rohdaten aus dem Speicher (DngJxlRawService); fuer jedes
             ' andere DNG endet das nach den Verzeichnissen und es bleibt bei open_file.
             Dim plainDng = If(_openBuffer IsNot Nothing, DngJxlRawService.TryBuildUncompressed(path), Nothing)
-            Dim handle = _init(0UI)
+            Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
             Dim pathPtr As IntPtr = IntPtr.Zero
             ' LibRaw liest aus dem Puffer bis zum Schliessen; so lange bleibt er angeheftet.
@@ -4101,7 +4144,7 @@ Namespace Services
                 ' rund 450 MB). Bis zum Ende dieser Funktion gehalten, lagen sie waehrend des
                 ' Sicherns und des ganzen Umsetzens nach 8 Bit ungenutzt daneben.
                 If abortable Then EndAbortable(handle)
-                _close.Invoke(handle)
+                CloseHandle(handle)
                 handleClosed = True
 
                 ' libraw_processed_image_t: type(4) height(2) width(2) colors(2) bits(2) data_size(4) data.
@@ -4337,7 +4380,7 @@ Namespace Services
                 ' make_mem_image ist beides schon geschehen (handleClosed).
                 If Not handleClosed Then
                     If abortable Then EndAbortable(handle)
-                    _close.Invoke(handle)
+                    CloseHandle(handle)
                 End If
                 ' Was LibRaw an kleineren Bloecken freigegeben hat, liegt noch im Haufen der
                 ' C-Bibliothek; ans System geht es erst auf Anstoss (NativeHeap).
@@ -4878,7 +4921,11 @@ Namespace Services
                     Next
                     Dim rowBuffer(width * 4 - 1) As Byte
                     Dim deepRow As Short() = If(onDeepRow Is Nothing, Nothing, New Short(width * 4 - 1) {})
-                    Dim FetchRow = Function(zy As Integer) As Short()
+                    ' MIT Typangabe: ohne sie ist das ein anonymer Delegattyp, und jede Uebergabe an
+                    ' SampleBilinear(Rgb), die Func(Of Integer, Short()) erwarten, baute einen neuen
+                    ' Delegaten samt Huelle, zwei je Bildpunkt mit Farbquerfehler (gemessen 3 bis 7,5 GB
+                    ' angelegter Speicher und 117 bis 324 ms je Aufbau bei 24 bis 61 MP).
+                    Dim FetchRow As Func(Of Integer, Short()) = Function(zy As Integer) As Short()
                                        Dim yy = Math.Min(Math.Max(zy, 0), height - 1)
                                        Dim slot = yy Mod ringSize
                                        If ringRow(slot) <> yy Then
@@ -4944,13 +4991,13 @@ Namespace Services
                                         Dim rx = cx + dxPix * fr, ry = cy + dyPix * fr
                                         Dim bx = cx + dxPix * fb, by = cy + dyPix * fb
                                         ' Alle drei Kamerakanaele einer Stelle in EINEM Zugriff
-                                        ' (AbtastenBilinearRgb): dieselben Werte wie drei einzelne
+                                        ' (SampleBilinearRgb): dieselben Werte wie drei einzelne
                                         ' Abtastungen, aber Lage, Gewichte und die beiden Zeilen nur
                                         ' einmal. Je Kanal einzeln kostete der Farbquerfehler an 33
                                         ' Megapixeln 1,3 Sekunden des Umsetzens.
                                         Dim red0, red1, red2, blue0, blue1, blue2 As Integer
-                                        AbtastenBilinearRgb(FetchRow, width, height, rx, ry, red0, red1, red2)
-                                        AbtastenBilinearRgb(FetchRow, width, height, bx, by, blue0, blue1, blue2)
+                                        SampleBilinearRgb(FetchRow, width, height, rx, ry, red0, red1, red2)
+                                        SampleBilinearRgb(FetchRow, width, height, bx, by, blue0, blue1, blue2)
                                         If pullOn Then
                                             ' Kanalzug der Fassung auch an den verschobenen Stellen,
                                             ' wie auf den Daten selbst.
@@ -4987,8 +5034,8 @@ Namespace Services
                                         r = rowShorts(x * 3) And &HFFFF
                                         b = rowShorts(x * 3 + 2) And &HFFFF
                                     Else
-                                        r = AbtastenBilinear(FetchRow, width, height, cx + dxPix * fr, cy + dyPix * fr, 0)
-                                        b = AbtastenBilinear(FetchRow, width, height, cx + dxPix * fb, cy + dyPix * fb, 2)
+                                        r = SampleBilinear(FetchRow, width, height, cx + dxPix * fr, cy + dyPix * fr, 0)
+                                        b = SampleBilinear(FetchRow, width, height, cx + dxPix * fb, cy + dyPix * fb, 2)
                                     End If
                                 Else
                                     If fringeFill IsNot Nothing Then
@@ -5257,9 +5304,9 @@ Namespace Services
         ''' <summary>Einen Kanal bilinear an einer beliebigen Stelle abtasten. Die Raender werden
         ''' geklemmt statt gespiegelt - beim Farbquerfehler geht es um Bruchteile eines Pixels, da
         ''' ist Klemmen unsichtbar und billiger.</summary>
-        Private Shared Function AbtastenBilinear(holeZeile As Func(Of Integer, Short()),
-                                                 width As Integer, height As Integer,
-                                                 sx As Double, sy As Double, kanal As Integer) As Integer
+        Private Shared Function SampleBilinear(fetchRow As Func(Of Integer, Short()),
+                                               width As Integer, height As Integer,
+                                               sx As Double, sy As Double, channel As Integer) As Integer
             If sx < 0 Then sx = 0
             If sy < 0 Then sy = 0
             If sx > width - 1.001 Then sx = width - 1.001
@@ -5267,21 +5314,21 @@ Namespace Services
             Dim x0 = CInt(Math.Floor(sx)), y0 = CInt(Math.Floor(sy))
             Dim fx = sx - x0, fy = sy - y0
             Dim x1 = Math.Min(x0 + 1, width - 1)
-            Dim z0 = holeZeile(y0), z1 = holeZeile(y0 + 1)
-            Dim o0 = x0 * 3 + kanal, o1 = x1 * 3 + kanal
+            Dim z0 = fetchRow(y0), z1 = fetchRow(y0 + 1)
+            Dim o0 = x0 * 3 + channel, o1 = x1 * 3 + channel
             Dim top = (z0(o0) And &HFFFF) * (1.0 - fx) + (z0(o1) And &HFFFF) * fx
             Dim bottom = (z1(o0) And &HFFFF) * (1.0 - fx) + (z1(o1) And &HFFFF) * fx
             Dim v = top * (1.0 - fy) + bottom * fy
             Return CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
         End Function
 
-        ''' <summary>Wie <see cref="AbtastenBilinear"/> fuer alle drei Kanaele derselben Stelle: Lage,
+        ''' <summary>Wie <see cref="SampleBilinear"/> fuer alle drei Kanaele derselben Stelle: Lage,
         ''' Gewichte und die beiden Zeilen einmal, die Rechnung je Kanal Zeichen fuer Zeichen
         ''' dieselbe. Die Ergebnisse sind die der drei einzelnen Aufrufe.</summary>
-        Private Shared Sub AbtastenBilinearRgb(holeZeile As Func(Of Integer, Short()),
-                                               width As Integer, height As Integer,
-                                               sx As Double, sy As Double,
-                                               ByRef kanal0 As Integer, ByRef kanal1 As Integer, ByRef kanal2 As Integer)
+        Private Shared Sub SampleBilinearRgb(fetchRow As Func(Of Integer, Short()),
+                                             width As Integer, height As Integer,
+                                             sx As Double, sy As Double,
+                                             ByRef channel0 As Integer, ByRef channel1 As Integer, ByRef channel2 As Integer)
             If sx < 0 Then sx = 0
             If sy < 0 Then sy = 0
             If sx > width - 1.001 Then sx = width - 1.001
@@ -5289,20 +5336,20 @@ Namespace Services
             Dim x0 = CInt(Math.Floor(sx)), y0 = CInt(Math.Floor(sy))
             Dim fx = sx - x0, fy = sy - y0
             Dim x1 = Math.Min(x0 + 1, width - 1)
-            Dim z0 = holeZeile(y0), z1 = holeZeile(y0 + 1)
+            Dim z0 = fetchRow(y0), z1 = fetchRow(y0 + 1)
             Dim o0 = x0 * 3, o1 = x1 * 3
             Dim top = (z0(o0) And &HFFFF) * (1.0 - fx) + (z0(o1) And &HFFFF) * fx
             Dim bottom = (z1(o0) And &HFFFF) * (1.0 - fx) + (z1(o1) And &HFFFF) * fx
             Dim v = top * (1.0 - fy) + bottom * fy
-            kanal0 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
+            channel0 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
             top = (z0(o0 + 1) And &HFFFF) * (1.0 - fx) + (z0(o1 + 1) And &HFFFF) * fx
             bottom = (z1(o0 + 1) And &HFFFF) * (1.0 - fx) + (z1(o1 + 1) And &HFFFF) * fx
             v = top * (1.0 - fy) + bottom * fy
-            kanal1 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
+            channel1 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
             top = (z0(o0 + 2) And &HFFFF) * (1.0 - fx) + (z0(o1 + 2) And &HFFFF) * fx
             bottom = (z1(o0 + 2) And &HFFFF) * (1.0 - fx) + (z1(o1 + 2) And &HFFFF) * fx
             v = top * (1.0 - fy) + bottom * fy
-            kanal2 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
+            channel2 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
         End Sub
 
         ' Die frueher hier stehende SCHAETZUNG des Farbquerfehlers aus dem Bildinhalt ist

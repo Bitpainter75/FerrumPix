@@ -14008,4 +14008,10 @@
   <data name="0_hat_sich_gleich_nach_dem_Start_mit_dem_Fehlerc_0ece031d" xml:space="preserve">
     <value>{0} avslutades direkt efter start med felkod {1}</value>
   </data>
+  <data name="RAWs_in_der_Galerie_f_r_den_Editor_vorentwickeln_388370d6" xml:space="preserve">
+    <value>Förframkalla RAW-filer i galleriet för redigeraren</value>
+  </data>
+  <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
+    <value>Om en enda RAW-fil förblir markerad i galleriet framkallas den i bakgrunden så att redigeraren öppnar den snabbare efteråt. Det viker för allt annat arbete, avbryts när markeringen ändras, gäller inte bilder från en server och använder cirka 370 MB arbetsminne vid 60 megapixel.</value>
+  </data>
 </root>

@@ -1040,12 +1040,24 @@ Namespace ViewModels
                     Gallery?.SetViewActive(False)
                     Viewer?.SetViewActive(False)
                 End If
-                ' Das Fenster haengt die Editor-Ansicht schon jetzt unsichtbar ein: Stile, Bindungen
-                ' und das erste Vermessen laufen dann, waehrend im Hintergrund dekodiert wird, statt
-                ' nach dem Decode auf dem Anzeigefaden (gemessen 0,7 s beim ersten Oeffnen).
-                If CurrentMode <> AppMode.Editor Then RaiseEvent EditorViewWanted(Me, EventArgs.Empty)
-                Dim opened = Await Editor.OpenImageAsync(path, allPaths, cacheScopeId, cacheScopeName, forceSaveAsOnly, immichAlbumId, nextcloudSource,
-                                                        displayFileName:=displayFileName)
+                ' ERST DAS OEFFNEN ANSTOSSEN, DANN DIE ANSICHT. OpenImageAsync laeuft synchron bis zu
+                ' seinem ersten echten Warten: Rezept lesen, Objektivwahl, Felder zuruecksetzen, und
+                ' bei einer RAW der Start des Decodes im Hintergrund (PreparePreviewSourceAsync). Erst
+                ' danach kommt der Aufruf hierher zurueck, und das Fenster haengt die Editor-Ansicht
+                ' unsichtbar ein (MainWindow.PrepareEditorView). Bauen und Einhaengen halten den
+                ' Anzeigefaden beim ersten Oeffnen 0,6 bis 1,2 s fest; stand das Ereignis vor dem
+                ' Aufruf, lief der Decode erst danach los, und die Zeit kam obendrauf. So laufen
+                ' beide nebeneinander. Die Fortsetzung nach dem Decode wartet auf den Anzeigefaden,
+                ' kommt also erst nach dem Einhaengen an; gezeigt wird weiter erst das fertige Bild.
+                ' Ist das Oeffnen schon fertig (abgelehnt, ehe etwas zu rechnen war), braucht es
+                ' keine Ansicht.
+                Dim openClock = Diagnostics.Stopwatch.StartNew()
+                Dim opening = Editor.OpenImageAsync(path, allPaths, cacheScopeId, cacheScopeName, forceSaveAsOnly, immichAlbumId, nextcloudSource,
+                                                    displayFileName:=displayFileName)
+                If CurrentMode <> AppMode.Editor AndAlso Not opening.IsCompleted Then RaiseEvent EditorViewWanted(Me, EventArgs.Empty)
+                Dim opened = Await opening
+                ' Mit dem Bau der Ansicht: "Editor oeffnen: gesamt" beginnt erst in OpenImageAsync.
+                PerformanceTraceService.Record("Editor oeffnen: mit Ansicht", openClock.ElapsedMilliseconds)
                 If Not opened Then Return
                 CurrentMode = AppMode.Editor
             Finally
@@ -1061,8 +1073,10 @@ Namespace ViewModels
             End Try
         End Function
 
-        ''' <summary>Ein Oeffnen im Editor beginnt: das Fenster darf die Editor-Ansicht schon
-        ''' unsichtbar vorbereiten (MainWindow.PrepareEditorView).</summary>
+        ''' <summary>Ein Oeffnen im Editor laeuft: das Fenster darf die Editor-Ansicht schon
+        ''' unsichtbar vorbereiten (MainWindow.PrepareEditorView). Ausgeloest erst, nachdem
+        ''' EditorViewModel.OpenImageAsync den Decode angestossen hat, damit beides nebeneinander
+        ''' laeuft.</summary>
         Public Event EditorViewWanted As EventHandler
 
         ''' <summary>Das Oeffnen endete, ohne in den Editor zu wechseln: eine vorbereitete Ansicht

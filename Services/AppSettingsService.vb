@@ -783,6 +783,11 @@ Namespace Services
         ''' RAWs ueberhaupt entwickelt (die beiden Schalter darueber); die eingebettete Vorschau ist
         ''' ohnehin schnell. Siehe ViewerNeighborPrefetch.
         Public Property PrefetchNeighborsInViewer As Boolean = True
+        ''' Eine RAW, die in der Galerie allein markiert stehen bleibt, fuer den Editor vorwaermen
+        ''' (Standard AN): LibRaw fuellt den 16-Bit-Zwischenspeicher wie im Betrachter, jedem
+        ''' anderen Auftrag weichend, beim Wechsel der Auswahl abgebrochen, nie fuer ein Serverbild.
+        ''' Siehe GalleryViewModelEditorWarm.
+        Public Property WarmEditorFromGallery As Boolean = True
         ''' Fokus-Peaking im Betrachter: scharfe Kanten farbig markieren (Taste K).
         ''' Gemerkt, weil man es beim Aussortieren fuer die ganze Serie will.
         Public Property ViewerFocusPeaking As Boolean = False

@@ -4208,27 +4208,15 @@ Namespace ViewModels
         ''' Fortschrittsrueckruf ab (RawDecodeService.RunWhileWanted). Wer gleich in den Editor
         ''' wechselt, behaelt denselben Token, wartet auf denselben Lauf und bekommt dessen Daten.</summary>
         Private Async Sub WarmRawCacheAfterDwellAsync(path As String, token As Integer)
-            Dim name = IO.Path.GetFileName(path)
+            ' Derselbe Weg wie aus der Galerie (EditorRawWarm). Als Arbeit, die weicht: das
+            ' Vorwaermen bringt den Vorlauf der Nachbarbilder nicht zum Abbruch, beide stehen
+            ' nacheinander in der Schleuse. Ueberholt nur durch einen Bildwechsel; wer gleich in
+            ' den Editor wechselt, behaelt den Token und bekommt dessen Daten.
             Try
-                ' Jeder Ausgang meldet sich (Viewer.RawWarm): stumm liess sich nicht erkennen, ob
-                ' das Vorwaermen ueberholt wurde, nie lief oder zwar lief, aber nichts ablegte.
-                DiagnosticLogService.LogAlways("Viewer.RawWarm", $"geplant file={name}; token={token}")
-                Await Task.Delay(RawWarmDwellMs)
-                Dim current = System.Threading.Volatile.Read(_bitmapLoadToken)
-                If token <> current Then
-                    DiagnosticLogService.LogAlways("Viewer.RawWarm", $"ueberholt vor dem Start file={name}; token={token}; jetzt={current}")
-                    Return
-                End If
-                If Not RawDecodeService.CanDevelop(path) Then
-                    DiagnosticLogService.LogAlways("Viewer.RawWarm", $"nicht entwickelbar (LibRaw oder Leser fehlt) file={name}")
-                    Return
-                End If
-                ' Als Arbeit, die weicht (DecodeGate.RunYielding): das Vorwaermen bringt den Vorlauf der
-                ' Nachbarbilder nicht zum Abbruch, beide stehen nacheinander in der Schleuse.
-                Dim filled = Await Task.Run(Function() DecodeGate.RunYielding(Function() RawDecodeService.WarmRawCache(
-                    path, Function() token = System.Threading.Volatile.Read(_bitmapLoadToken))))
-                DiagnosticLogService.LogAlways("Viewer.RawWarm",
-                    $"{If(filled, "abgelegt", "nichts abgelegt")} file={name}; token={token}; jetzt={System.Threading.Volatile.Read(_bitmapLoadToken)}")
+                Await EditorRawWarm.WarmAfterDwellAsync(path, RawWarmDwellMs,
+                    Function() token = System.Threading.Volatile.Read(_bitmapLoadToken),
+                    yieldToWaiting:=False, logSource:="Viewer.RawWarm",
+                    describe:=Function() $"token={token}; jetzt={System.Threading.Volatile.Read(_bitmapLoadToken)}")
             Catch ex As Exception
                 DiagnosticLogService.LogException("Viewer.WarmRawCache", ex)
             End Try

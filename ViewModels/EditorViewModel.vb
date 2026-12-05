@@ -24316,6 +24316,9 @@ Namespace ViewModels
             _asyncSourceSwapToken = token
             Dim prepared As PreparedSource
             Dim estimate As ChromaticAberrationEstimator.EstimateResult = Nothing
+            ' Fuer das Vorwaermen und das Protokoll: ab hier laeuft der Decode dieser Datei
+            ' (EditorViewModelSourceDecode.vb).
+            BeginSourceDecode(imagePath)
             Try
                 prepared = Await Task.Run(Function()
                                               If Not measureChromaticAberration Then
@@ -24326,6 +24329,7 @@ Namespace ViewModels
                                               Return PrepareSource(measured.Decoded, previewMax)
                                           End Function)
             Finally
+                EndSourceDecode(imagePath)
                 If _asyncSourceSwapToken = token Then _asyncSourceSwapToken = 0
             End Try
             ' Die Werte gehoeren zum Arbeitsbild, das gerade entsteht: nur uebernehmen, wenn es

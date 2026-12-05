@@ -238,7 +238,7 @@ Namespace Views
         ''' <summary>Haengt die Editor-Ansicht beim ERSTEN Oeffnen schon ein, waehrend das Bild noch
         ''' dekodiert wird. Das erste Einhaengen kostete gemessen rund 0,7 s auf dem Anzeigefaden
         ''' (Stile, Bindungen ueber Reflexion, erstes Vermessen) und kam bisher NACH dem Decode, also
-        ''' obendrauf. Eingehaengt wird sie sichtbar, aber mit Deckkraft 0 und ohne Eingaben: so
+        ''' obendrauf. Der Decode ist beim Aufruf schon angestossen und laeuft daneben weiter. Eingehaengt wird sie sichtbar, aber mit Deckkraft 0 und ohne Eingaben: so
         ''' vermisst sie sich in echter Groesse, und ihr Loaded rechnet mit den richtigen Massen.
         ''' Unsichtbar (IsVisible False) waere Loaded mit Groesse 0 gelaufen. Der Moduswechsel
         ''' danach schaltet sie nur noch sichtbar (ShowCurrentContent).</summary>
@@ -247,6 +247,9 @@ Namespace Views
             Dim host = Me.FindControl(Of Panel)("MainContentHost")
             If vm Is Nothing OrElse host Is Nothing OrElse vm.Editor Is Nothing Then Return
             If _modeViews.ContainsKey(vm.Editor) Then Return
+            ' Das Ereignis kommt, nachdem der Editor den Decode angestossen hat
+            ' (MainWindowViewModel.OpenImageInEditor); ob er schon laeuft, steht im Protokoll.
+            DiagnosticLogService.LogAlways("Editor.OpenView", $"Ansicht wird vorbereitet; Arbeitsbild entsteht schon={EditorViewModel.IsDecodingSource}")
             ' MESSPUNKTE: beim ersten Oeffnen stand der Anzeigefaden bis 1,9 s, ohne dass ein
             ' Messpunkt offen war. Hier entsteht die Ansicht des Editors.
             Dim view = PerformanceTraceService.Measure("Editor oeffnen: Ansicht bauen", Function() _viewLocator.Build(vm.Editor))

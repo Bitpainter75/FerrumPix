@@ -1191,10 +1191,7 @@ Namespace Services
             appliedEv = 0.0
             rawDeveloped = False
             rawStage = False
-            ' Lineares Licht immer entwickelt, siehe DecodeOriented.
-            If (developRaw OrElse RawDecodeService.IsLinearLightSource(path)) AndAlso
-               RawPreviewService.IsSupportedRaw(path) AndAlso RawDecodeService.CanDevelop(path) AndAlso
-               Not RawPreviewService.IsJpegOrPngContent(path) Then
+            If DevelopsWithLibRaw(path, developRaw) Then
                 ' Ohne Belichtung und mit dem Knie ab Werk derselbe Aufruf wie in DecodeOriented.
                 Dim developed = RawDecodeService.TryDecode(path, lensChoice, recoverHighlights, knee:=knee, exposureEv:=exposureEv)
                 If developed IsNot Nothing Then
@@ -1215,6 +1212,14 @@ Namespace Services
                 Return DecodeOriented(path, False, lensChoice, recoverHighlights)
             End If
             Return DecodeOriented(path, developRaw, lensChoice, recoverHighlights)
+        End Function
+
+        ''' <summary>Geht <see cref="DecodeOrientedWithExposure"/> fuer diese Datei den Weg ueber
+        ''' RawDecodeService.TryDecode? Lineares Licht immer entwickelt, siehe DecodeOriented.</summary>
+        Friend Shared Function DevelopsWithLibRaw(path As String, developRaw As Boolean) As Boolean
+            Return (developRaw OrElse RawDecodeService.IsLinearLightSource(path)) AndAlso
+                   RawPreviewService.IsSupportedRaw(path) AndAlso RawDecodeService.CanDevelop(path) AndAlso
+                   Not RawPreviewService.IsJpegOrPngContent(path)
         End Function
 
         ''' <summary>Der Decode fuer einen Render mit der Reglerkette: die Belichtung steckt danach
@@ -3378,6 +3383,7 @@ Namespace Services
             ' nach dem Zug kam es mit dem Detail in voller Staerke zurueck - ein Springen bei jedem
             ' Zug. Mitchell laesst das Rauschen stehen, Vorschau und Detail sehen gleich aus.
             Dim result = New SKBitmap(width, height, source.ColorType, source.AlphaType)
+            If ScalePreviewInBands(result, source) Then Return result
             Using canvas = New SKCanvas(result)
                 canvas.Clear(SKColors.Transparent)
                 Using paint = New SKPaint With {.IsAntialias = True}
@@ -3385,6 +3391,119 @@ Namespace Services
                 End Using
             End Using
             Return result
+        End Function
+
+        ''' <summary>Dasselbe Bild als vormultipliziert, OHNE Umzeichnen: fuer ein deckendes 8-Bit-Bild
+        ''' (Bgra8888, Rgba8888), in dem JEDER Punkt Alpha 255 traegt, ist vormultipliziert Byte fuer
+        ''' Byte dasselbe, und wie beim Umzeichnen in WorkingImageService.Prepare traegt das Ergebnis
+        ''' keinen Farbraum. Die neue Bitmap teilt den Speicher der alten und uebernimmt sie; sie wird
+        ''' mit ihr freigegeben, der Aufrufer gibt <paramref name="bitmap"/> danach NICHT mehr frei.
+        ''' Nothing, wenn das nicht gilt (anderer Typ, ein Punkt mit anderem Alpha, Pruefschalter);
+        ''' dann bleibt <paramref name="bitmap"/> beim Aufrufer, und er zeichnet wie bisher um.
+        ''' Belegt an den RAWs des Messprogramms und kuenstlichen Bildern (Pruefung "Arbeitsbild
+        ''' vorbereiten: Alphatyp ohne Umzeichnen bytegleich").</summary>
+        Friend Shared Function RelabelOpaqueAsPremul(bitmap As SKBitmap) As SKBitmap
+            If SerialGeometryForChecks OrElse bitmap Is Nothing OrElse bitmap.AlphaType <> SKAlphaType.Opaque Then Return Nothing
+            If bitmap.ColorType <> SKColorType.Bgra8888 AndAlso bitmap.ColorType <> SKColorType.Rgba8888 Then Return Nothing
+            ' Das Umzeichnen legt das Ziel ohne Farbraum an und rechnet aus sRGB nichts um; ein
+            ' anderer Farbraum bleibt beim Umzeichnen.
+            If bitmap.ColorSpace IsNot Nothing AndAlso Not bitmap.ColorSpace.IsSrgb Then Return Nothing
+            Dim pixels = bitmap.GetPixels()
+            If pixels = IntPtr.Zero OrElse Not EveryAlphaOpaque(pixels, bitmap.Width, bitmap.Height, bitmap.RowBytes) Then Return Nothing
+            Dim relabeled = New SKBitmap()
+            ' Skia ruft die Freigabe auch dann, wenn InstallPixels scheitert; dann gehoert die alte
+            ' Bitmap weiter dem Aufrufer und darf hier nicht freigegeben werden.
+            Dim installed = False
+            Dim owner = bitmap
+            Dim info = New SKImageInfo(bitmap.Width, bitmap.Height, bitmap.ColorType, SKAlphaType.Premul)
+            If Not relabeled.InstallPixels(info, pixels, bitmap.RowBytes,
+                                           Sub(address As IntPtr, context As Object)
+                                               If installed Then owner.Dispose()
+                                           End Sub) Then
+                relabeled.Dispose()
+                Return Nothing
+            End If
+            installed = True
+            Return relabeled
+        End Function
+
+        ''' <summary>Traegt jeder Punkt eines 8-Bit-Bildes mit vier Bytes je Punkt (Alpha im vierten)
+        ''' Alpha 255? Zeilenweise auf allen Kernen.</summary>
+        Private Shared Function EveryAlphaOpaque(pixels As IntPtr, width As Integer, height As Integer, rowBytes As Integer) As Boolean
+            If width <= 0 OrElse height <= 0 Then Return False
+            Dim bandCount = (height + PreviewScaleBandRows - 1) \ PreviewScaleBandRows
+            Dim transparent = 0
+            Parallel.For(0, bandCount,
+                Sub(band As Integer, state As ParallelLoopState)
+                    Dim row(width - 1) As Integer
+                    Dim last = Math.Min(height, (band + 1) * PreviewScaleBandRows) - 1
+                    For y = band * PreviewScaleBandRows To last
+                        If Volatile.Read(transparent) <> 0 Then Return
+                        Marshal.Copy(New IntPtr(pixels.ToInt64() + CLng(y) * rowBytes), row, 0, width)
+                        ' Alpha ist das oberste Byte des Punkts (vier Bytes, kleines Ende vorn).
+                        For x = 0 To width - 1
+                            If (row(x) And &HFF000000) <> &HFF000000 Then
+                                Interlocked.Exchange(transparent, 1)
+                                state.Stop()
+                                Return
+                            End If
+                        Next
+                    Next
+                End Sub)
+            Return transparent = 0
+        End Function
+
+        ''' <summary>Zeilen je Band in <see cref="ScalePreviewInBands"/>.</summary>
+        Private Const PreviewScaleBandRows As Integer = 64
+
+        ''' <summary>Dasselbe Verkleinern wie in <see cref="CreatePreviewWorkingBitmap"/> (Mitchell,
+        ''' ganzes Bild in das ganze Ziel, Kantenglaettung an), aber in waagerechten Baendern auf
+        ''' allen Kernen. Skia rechnet das am Stueck auf einem Faden; beim Oeffnen einer RAW kostete
+        ''' das an jedem Bild rund 320 ms, egal wie gross (Plan RAW_OEFFNEN, Zerlegung 2026-12-05).
+        '''
+        ''' Byte fuer Byte dasselbe: das Zielrechteck liegt auf ganzen Punkten, es gibt also keine
+        ''' Punkte mit Teildeckung (anders als bei der schraegen Kante in
+        ''' DrawSampledAntialiasedInBands), und jedes Band zeichnet mit derselben Matrix ueber
+        ''' denselben Bildpunkten, beschnitten auf ganze Zeilen; die Abtastung eines Punktes haengt
+        ''' nur an seiner Lage. Belegt an Farb- und Alphatypen, ungeraden Massen und den RAWs des
+        ''' Messprogramms (Pruefung "Vorschau verkleinern in Baendern bytegleich zum Lauf am Stueck").
+        '''
+        ''' False, wenn der Weg nicht greift (kleines Ziel, Pruefschalter, keine Flaeche ueber dem
+        ''' Ziel); dann zeichnet der Aufrufer am Stueck.</summary>
+        Private Shared Function ScalePreviewInBands(result As SKBitmap, source As SKBitmap) As Boolean
+            If SerialGeometryForChecks OrElse result Is Nothing OrElse source Is Nothing Then Return False
+            Dim info = result.Info
+            If CLng(info.Width) * info.Height < BandedGeometryMinPixels Then Return False
+            Dim pixels = result.GetPixels()
+            If pixels = IntPtr.Zero Then Return False
+            Dim rowBytes = result.RowBytes
+            Dim sourceRect = New SKRect(0, 0, source.Width, source.Height)
+            Dim targetRect = New SKRect(0, 0, info.Width, info.Height)
+            Dim bandCount = (info.Height + PreviewScaleBandRows - 1) \ PreviewScaleBandRows
+            Dim failed = 0
+            Using image = ShareBitmapPixels(source)
+                Parallel.For(0, bandCount,
+                    Sub(band)
+                        Using surface = SKSurface.Create(info, pixels, rowBytes)
+                            If surface Is Nothing Then
+                                Interlocked.Exchange(failed, 1)
+                                Return
+                            End If
+                            Dim top = band * PreviewScaleBandRows
+                            Dim canvas = surface.Canvas
+                            canvas.ClipRect(New SKRect(0, top, info.Width, Math.Min(info.Height, top + PreviewScaleBandRows)))
+                            canvas.Clear(SKColors.Transparent)
+                            Using paint = New SKPaint With {.IsAntialias = True}
+                                canvas.DrawImage(image, sourceRect, targetRect, SamplingHigh, paint)
+                            End Using
+                        End Using
+                    End Sub)
+            End Using
+            ' Eine Flaeche kam nicht zustande: der Aufrufer zeichnet am Stueck darueber, und das
+            ' leert vorher selbst.
+            If failed <> 0 Then Return False
+            result.NotifyPixelsChanged()
+            Return True
         End Function
 
         ''' <summary>Die Masse eines Formats mit eigenem Leser aus seinem Dateikopf, oder (0,0).
@@ -6696,7 +6815,9 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
 
         ''' <summary>NUR FUER DEN PRUEFSTAND: wahr schaltet die Wege der Geometrie, der Masken und
         ''' der Auswahl, die auf mehrere Kerne verteilt rechnen, auf ihren frueheren Lauf am Stueck
-        ''' zurueck. Die Pruefungen vergleichen damit beide Wege Byte fuer Byte. Die Anwendung
+        ''' zurueck, ebenso das Verkleinern der Vorschau (ScalePreviewInBands) und das Setzen des
+        ''' Alphatyps ohne Umzeichnen (RelabelOpaqueAsPremul). Die Pruefungen vergleichen damit beide
+        ''' Wege Byte fuer Byte. Die Anwendung
         ''' setzt ihn nie.</summary>
         Friend Shared SerialGeometryForChecks As Boolean = False
 

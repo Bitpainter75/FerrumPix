@@ -146,23 +146,32 @@ Namespace Services
                     Case Else
                         targetType = SKColorType.Bgra8888
                 End Select
-                Dim converted As SKBitmap = Nothing
-                Try
-                    converted = New SKBitmap(New SKImageInfo(fullBitmap.Width, fullBitmap.Height,
-                                                             targetType, SKAlphaType.Premul))
-                    Using cv As New SKCanvas(converted)
-                        ImageProcessor.DrawBitmapShared(cv, fullBitmap, 0, 0)
-                    End Using
-                Catch
-                    converted?.Dispose()
-                    converted = Nothing
-                End Try
-                If converted Is Nothing Then
+                ' Traegt jeder Punkt Alpha 255 (so kommt eine RAW aus dem Decode), ist vormultipliziert
+                ' dasselbe Byte: dann nur den Alphatyp setzen, ohne Umzeichnen und ohne zweites Bild
+                ' (ImageProcessor.RelabelOpaqueAsPremul). Das Umzeichnen kostete bei 20 bis 61 MP
+                ' 20 bis 125 ms auf einem Kern.
+                Dim relabeled = If(targetType = fullBitmap.ColorType, ImageProcessor.RelabelOpaqueAsPremul(fullBitmap), Nothing)
+                If relabeled IsNot Nothing Then
+                    fullBitmap = relabeled
+                Else
+                    Dim converted As SKBitmap = Nothing
+                    Try
+                        converted = New SKBitmap(New SKImageInfo(fullBitmap.Width, fullBitmap.Height,
+                                                                 targetType, SKAlphaType.Premul))
+                        Using cv As New SKCanvas(converted)
+                            ImageProcessor.DrawBitmapShared(cv, fullBitmap, 0, 0)
+                        End Using
+                    Catch
+                        converted?.Dispose()
+                        converted = Nothing
+                    End Try
+                    If converted Is Nothing Then
+                        fullBitmap.Dispose()
+                        Return Nothing
+                    End If
                     fullBitmap.Dispose()
-                    Return Nothing
+                    fullBitmap = converted
                 End If
-                fullBitmap.Dispose()
-                fullBitmap = converted
             End If
             Dim preview As SKBitmap = Nothing
             Try

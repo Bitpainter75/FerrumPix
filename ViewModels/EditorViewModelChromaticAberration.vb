@@ -11,8 +11,9 @@ Namespace ViewModels
     ''' Blau/Gelb und die Startwerte, zu denen das Zuruecksetzen zurueckkehrt.
     '''
     ''' BEIM OEFFNEN laeuft die Messung im selben Hintergrundlauf wie der Decode
-    ''' (PreparePreviewSourceAsync): erst das Bild ohne Feinkorrektur, an ihm im 8-Bit-Zwischenspeicher
-    ''' die Messung, dann, wenn sie etwas fand, das Arbeitsbild mit den Werten. Der zweite Decode
+    ''' (PreparePreviewSourceAsync): erst das Bild ohne Feinkorrektur, nur bis in den
+    ''' 8-Bit-Zwischenspeicher (ohne Sensorrand und Verzeichnung), an ihm dort die Messung, dann, wenn
+    ''' sie etwas fand, das Arbeitsbild mit den Werten, sonst das erste Bild fertig. Der zweite Decode
     ''' kommt aus den linearen Daten im Speicher, LibRaw laeuft nur einmal. Kennt der Zwischenspeicher
     ''' der Ergebnisse die Datei schon (Betrachter, erneutes Oeffnen), entsteht das Arbeitsbild gleich
     ''' mit den Werten. Die Oberflaeche sieht nur das fertige Bild.
@@ -78,6 +79,37 @@ Namespace ViewModels
                     clock.Elapsed.TotalMilliseconds))
                 Return New MeasuredDecode With {.Decoded = direct, .Estimate = If(direct.Full IsNot Nothing, known, Nothing)}
             End If
+            ' Das erste Bild nur bis in den 8-Bit-Speicher: gemessen wird dort, und bei gefundenem
+            ' Saum wuerde ein fertiggestelltes erstes Bild (Kopie, Sensorrand, Verzeichnung) gleich
+            ' wieder verworfen. Nur auf dem Weg, auf dem DecodeForPreviewSource dieses Bild selbst
+            ' ueber die RAW-Stufe holt (kein Buendel-Arbeitsbild; eine Uebergabe vom Betrachter gibt
+            ' es fuer RAW nicht).
+            If FillsCacheBeforeMeasuring(imagePath, overridePath, wahl) AndAlso
+               RawDecodeService.FillDecodeCache(imagePath, wahl, recoverHighlights, knee, exposureEv) Then
+                Dim filledMs = clock.Elapsed.TotalMilliseconds
+                Dim measured = ChromaticAberrationAutomatic.Measure(imagePath, wahl, recoverHighlights, knee, exposureEv, allowDecode:=False)
+                Dim measuredMs = clock.Elapsed.TotalMilliseconds - filledMs
+                If measured IsNot Nothing AndAlso measured.Found Then
+                    Dim withValues = DecodeForPreviewSource(imagePath, overridePath, WithChromaticAberration(wahl, measured), recoverHighlights, exposureEv, knee)
+                    If withValues.Full IsNot Nothing Then
+                        DiagnosticLogService.LogAlways("Editor.ChromaticAberration", String.Format(Globalization.CultureInfo.InvariantCulture,
+                            "open file={0}; fill={1:F0}; measure={2:F0}; second={3:F0}; values={4}/{5}", IO.Path.GetFileName(imagePath),
+                            filledMs, measuredMs, clock.Elapsed.TotalMilliseconds - filledMs - measuredMs, measured.SliderRed, measured.SliderBlue))
+                        Return New MeasuredDecode With {.Decoded = withValues, .Estimate = measured}
+                    End If
+                End If
+                ' Nichts gefunden (oder der Aufbau mit den Werten scheiterte): das erste Bild doch
+                ' fertigstellen. Liegt der Speicher noch, ist es ein Treffer, sonst ein neuer Decode;
+                ' beides ergibt dasselbe Bild wie der Decode vorher.
+                Dim plain = DecodeForPreviewSource(imagePath, overridePath, wahl, recoverHighlights, exposureEv, knee)
+                Dim plainEstimate = If(measured IsNot Nothing AndAlso Not measured.Found, measured, Nothing)
+                If plain.Full Is Nothing OrElse Not plain.RawStage Then plainEstimate = Nothing
+                DiagnosticLogService.LogAlways("Editor.ChromaticAberration", String.Format(Globalization.CultureInfo.InvariantCulture,
+                    "open file={0}; fill={1:F0}; measure={2:F0}; first={3:F0}; {4}", IO.Path.GetFileName(imagePath), filledMs, measuredMs,
+                    clock.Elapsed.TotalMilliseconds - filledMs - measuredMs,
+                    If(measured Is Nothing, "keine Messung", If(measured.Found, "Aufbau mit den Werten gescheitert", "nichts gefunden"))))
+                Return New MeasuredDecode With {.Decoded = plain, .Estimate = plainEstimate}
+            End If
             Dim first = DecodeForPreviewSource(imagePath, overridePath, wahl, recoverHighlights, exposureEv, knee)
             Dim firstMs = clock.Elapsed.TotalMilliseconds
             If first.Full Is Nothing OrElse Not first.RawStage Then Return New MeasuredDecode With {.Decoded = first}
@@ -96,6 +128,18 @@ Namespace ViewModels
                 "open file={0}; decode={1:F0}; measure={2:F0}; second={3:F0}; values={4}/{5}", IO.Path.GetFileName(imagePath),
                 firstMs, measureMs, clock.Elapsed.TotalMilliseconds - firstMs - measureMs, estimate.SliderRed, estimate.SliderBlue))
             Return New MeasuredDecode With {.Decoded = second, .Estimate = estimate}
+        End Function
+
+        ''' <summary>Holt DecodeForPreviewSource das Bild dieser Datei selbst ueber die RAW-Stufe
+        ''' (kein Buendel-Arbeitsbild, Entwicklung durch LibRaw und die RAW-Stufe)? Nur dann liegt
+        ''' das erste Bild nach RawDecodeService.FillDecodeCache dort, wo die Messung es sucht, und
+        ''' ein spaeterer Decode bekommt es als Treffer. Dieselben Bedingungen wie in
+        ''' DecodeForPreviewSource und ImageProcessor.DecodeOrientedWithExposure.</summary>
+        Private Shared Function FillsCacheBeforeMeasuring(imagePath As String, overridePath As String,
+                                                          wahl As LensDataService.Wahl) As Boolean
+            If Not String.IsNullOrEmpty(overridePath) AndAlso IO.File.Exists(overridePath) Then Return False
+            Return ImageProcessor.DevelopsWithLibRaw(imagePath, developRaw:=True) AndAlso
+                   RawDecodeService.DevelopsThroughRawStageFor(imagePath, wahl)
         End Function
 
         ''' <summary>Dieselbe Wahl mit den Werten einer Messung in der Feinkorrektur.</summary>

@@ -45,6 +45,7 @@ Namespace ViewModels
         Private _compareRawFullResolution As Boolean = False
         Private _viewerRawFullResolution As Boolean = False
         Private _prefetchNeighborsInViewer As Boolean = True
+        Private _warmEditorFromGallery As Boolean = True
         Private _developRawInBatch As Boolean = True
         Private _thumbnailCacheEnabled As Boolean = True
         Private _viewerOpenFitToWindow As Boolean = True
@@ -265,6 +266,7 @@ Namespace ViewModels
         Private _savedCompareRawFullResolution As Boolean = False
         Private _savedViewerRawFullResolution As Boolean = False
         Private _savedPrefetchNeighborsInViewer As Boolean = True
+        Private _savedWarmEditorFromGallery As Boolean = True
         Private _savedThumbnailCacheEnabled As Boolean = True
         Private _savedShowHiddenFolders As Boolean = False
         Private _savedGalleryShowCatalogOnlyFolders As Boolean = True
@@ -981,6 +983,19 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _prefetchNeighborsInViewer = value Then Return
                 Me.RaiseAndSetIfChanged(_prefetchNeighborsInViewer, value)
+                SavePerformanceSettings()
+            End Set
+        End Property
+
+        ''' <summary>Eine RAW, die in der Galerie allein markiert stehen bleibt, fuer den Editor
+        ''' vorwaermen (Standard AN). Wirkt ab der naechsten Auswahl.</summary>
+        Public Property WarmEditorFromGallery As Boolean
+            Get
+                Return _warmEditorFromGallery
+            End Get
+            Set(value As Boolean)
+                If _warmEditorFromGallery = value Then Return
+                Me.RaiseAndSetIfChanged(_warmEditorFromGallery, value)
                 SavePerformanceSettings()
             End Set
         End Property
@@ -5672,6 +5687,7 @@ Namespace ViewModels
             _compareRawFullResolution = _appSettings.CompareRawFullResolution
             _viewerRawFullResolution = _appSettings.ViewerRawFullResolution
             _prefetchNeighborsInViewer = _appSettings.PrefetchNeighborsInViewer
+            _warmEditorFromGallery = _appSettings.WarmEditorFromGallery
             _developRawInBatch = _appSettings.DevelopRawInBatch
             _useCameraBaselineTable = _appSettings.UseCameraBaselineTable
             _useCameraColorTable = _appSettings.UseCameraColorTable
@@ -6172,6 +6188,7 @@ Namespace ViewModels
             _savedCompareRawFullResolution = _compareRawFullResolution
             _savedViewerRawFullResolution = _viewerRawFullResolution
             _savedPrefetchNeighborsInViewer = _prefetchNeighborsInViewer
+            _savedWarmEditorFromGallery = _warmEditorFromGallery
             _savedThumbnailCacheEnabled = _thumbnailCacheEnabled
             _savedImmichEnabled = _immichEnabled
             _savedImmichServerUrl = _immichServerUrl
@@ -6428,6 +6445,7 @@ Namespace ViewModels
             CompareRawFullResolution = _savedCompareRawFullResolution
             ViewerRawFullResolution = _savedViewerRawFullResolution
             PrefetchNeighborsInViewer = _savedPrefetchNeighborsInViewer
+            WarmEditorFromGallery = _savedWarmEditorFromGallery
             ThumbnailCacheEnabled = _savedThumbnailCacheEnabled
             ImmichServerUrl = _savedImmichServerUrl
             ImmichApiKey = _savedImmichApiKey
@@ -6603,6 +6621,7 @@ Namespace ViewModels
             CompareRawFullResolution = False
             ViewerRawFullResolution = False
             PrefetchNeighborsInViewer = True
+            WarmEditorFromGallery = True
             ThumbnailCacheEnabled = True
             ThumbnailQuality = 82
             ThumbnailHighResolution = New AppSettings().ThumbnailHighResolution
@@ -7153,6 +7172,7 @@ Namespace ViewModels
                                           s.CompareRawFullResolution = _compareRawFullResolution
                                           s.ViewerRawFullResolution = _viewerRawFullResolution
                                           s.PrefetchNeighborsInViewer = _prefetchNeighborsInViewer
+                                          s.WarmEditorFromGallery = _warmEditorFromGallery
                                       End Sub)
         End Sub
 

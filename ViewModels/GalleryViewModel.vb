@@ -317,6 +317,9 @@ Namespace ViewModels
             End If
             InfoPanel.ShowItems(targets)
             Me.RaisePropertyChanged(NameOf(IsInfoPanelActive))
+            ' Jeder Wechsel der Auswahl kommt hier durch: Vorwaermen fuer den Editor
+            ' (GalleryViewModelEditorWarm.vb).
+            ScheduleEditorWarm(targets)
         End Sub
 
         ''' <summary>Das Infopanel der Galerie. Eigener Zustand, damit es beim Blaettern nicht die
@@ -425,6 +428,9 @@ Namespace ViewModels
         ''' holt sie beim Zurueckkommen selbst nach.</summary>
         Friend Sub SetViewActive(active As Boolean)
             InfoPanel.IsOwnerViewActive = active
+            ' Ein neues Vorwaermen beginnt nur vorne; ein laufendes rechnet weiter, denn der Wechsel
+            ' in den Editor ist sein Anlass (GalleryViewModelEditorWarm.vb).
+            _isViewActiveForWarm = active
         End Sub
 
         Private Sub OnSelectedItemPropertyChanged(sender As Object, e As ComponentModel.PropertyChangedEventArgs)
