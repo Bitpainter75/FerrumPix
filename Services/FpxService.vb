@@ -124,7 +124,46 @@ Namespace Services
 
         Friend Shared Function DeserializeAdjustments(json As String) As ImageAdjustments
             If String.IsNullOrWhiteSpace(json) Then Return Nothing
+            If Not HasOnlyFiniteNumbers(json) Then Return Nothing
             Return NormalizeLoadedAdjustments(JsonSerializer.Deserialize(Of ImageAdjustments)(json, JsonOptions))
+        End Function
+
+        ''' <summary>Traegt ein Rezept-JSON nur Zahlen, die sich als Rezept wieder schreiben lassen?
+        ''' Nein, sobald eine nicht endlich ist oder ueber den Bereich eines Single hinausgeht.
+        '''
+        ''' WARUM VOR DEM LESEN: der Leser lehnt "NaN" und "Infinity" als Wort ab (die Datei ist dann
+        ''' unlesbar), eine zu grosse Zahl wie 1E+400 (oder 1E+39 in einem Single-Feld) nimmt er aber
+        ''' still als unendlich an. Schreiben laesst sich so ein Rezept nicht mehr (ArgumentException
+        ''' beim Serialisieren), und jeder Weg, der es vergleicht oder zurueckschreibt, warf dann
+        ''' mitten im Lesen oder Speichern. Ein solches Rezept gilt deshalb wie das Wort als
+        ''' unlesbar. Die Grenze ist die des Single, weil die meisten Regler Single sind und am JSON
+        ''' nicht zu sehen ist, welches Feld eine Zahl trifft; kein Wert eines Rezepts kommt in die
+        ''' Naehe. Gefragt wird ohne Ausnahme: eine kaputte Datei ist hier der erwartete Fall.
+        ''' Ungueltiges JSON wirft wie beim Lesen selbst eine JsonException.</summary>
+        Friend Shared Function HasOnlyFiniteNumbers(json As String) As Boolean
+            If String.IsNullOrWhiteSpace(json) Then Return True
+            Using doc = JsonDocument.Parse(json)
+                Dim pending As New Stack(Of JsonElement)()
+                pending.Push(doc.RootElement)
+                While pending.Count > 0
+                    Dim element = pending.Pop()
+                    Select Case element.ValueKind
+                        Case JsonValueKind.Object
+                            For Each member In element.EnumerateObject()
+                                pending.Push(member.Value)
+                            Next
+                        Case JsonValueKind.Array
+                            For Each item In element.EnumerateArray()
+                                pending.Push(item)
+                            Next
+                        Case JsonValueKind.Number
+                            Dim value As Double
+                            If Not element.TryGetDouble(value) OrElse Not Double.IsFinite(value) OrElse
+                               Math.Abs(value) > Single.MaxValue Then Return False
+                    End Select
+                End While
+            End Using
+            Return True
         End Function
 
 
@@ -503,6 +542,17 @@ Namespace Services
             Return Not String.IsNullOrEmpty(imagePath) AndAlso imagePath.StartsWith(AssetsDir, StringComparison.OrdinalIgnoreCase)
         End Function
 
+        ''' <summary>Der Umschlag recipe.json eines Bündels; Nothing, wenn eine Zahl darin nicht
+        ''' endlich ist (<see cref="HasOnlyFiniteNumbers"/>), wie bei jedem anderen Rezeptleser.</summary>
+        Private Shared Function ReadRecipeJson(stream As Stream) As FpxRecipe
+            Dim json As String
+            Using reader As New StreamReader(stream)
+                json = reader.ReadToEnd()
+            End Using
+            If Not HasOnlyFiniteNumbers(json) Then Return Nothing
+            Return JsonSerializer.Deserialize(Of FpxRecipe)(json, JsonOptions)
+        End Function
+
         ''' <summary>Nur das Rezept eines Bündels, ohne etwas zu entpacken. Nothing, wenn es sich
         ''' nicht lesen laesst. Fuer Fragen an das Rezept (RecipeReferences), nicht zum Rechnen.</summary>
         Friend Shared Function ReadRecipeOnly(fpxPath As String) As ImageAdjustments
@@ -511,7 +561,7 @@ Namespace Services
                     Dim recipeZip = zip.GetEntry(RecipeEntry)
                     If recipeZip Is Nothing Then Return Nothing
                     Using es = recipeZip.Open()
-                        Return JsonSerializer.Deserialize(Of FpxRecipe)(es, JsonOptions)?.Adjustments
+                        Return ReadRecipeJson(es)?.Adjustments
                     End Using
                 End Using
             Catch ex As Exception When TypeOf ex IsNot OutOfMemoryException
@@ -555,7 +605,7 @@ Namespace Services
                     If recipeZip Is Nothing Then Return Nothing
                     Dim recipe As FpxRecipe
                     Using es = recipeZip.Open()
-                        recipe = JsonSerializer.Deserialize(Of FpxRecipe)(es, JsonOptions)
+                        recipe = ReadRecipeJson(es)
                     End Using
                     If recipe?.Adjustments Is Nothing Then Return Nothing
                     recipe.Adjustments = NormalizeLoadedAdjustments(recipe.Adjustments)

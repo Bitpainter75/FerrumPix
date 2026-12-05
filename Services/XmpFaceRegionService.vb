@@ -374,8 +374,10 @@ Namespace Services
 
         Private Shared Function ReadNumber(parent As XElement, name As XName) As Double
             Dim text = ReadField(parent, name)
-            Dim wert As Double
-            If Double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, wert) Then Return wert
+            Dim number As Double
+            ' Nur eine endliche Zahl zaehlt, wie in den uebrigen XMP-Lesern: "NaN" und "1E+400"
+            ' (unendlich) laesst Double.TryParse durch.
+            If Double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, number) AndAlso Double.IsFinite(number) Then Return number
             Return 0
         End Function
 

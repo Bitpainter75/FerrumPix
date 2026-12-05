@@ -112,6 +112,9 @@ Namespace Services
 
             Try
                 Dim json = Encoding.UTF8.GetString(payload)
+                ' Eine nicht endliche Zahl macht das Rezept unlesbar, wie in jedem Rezeptleser
+                ' (FpxService.HasOnlyFiniteNumbers).
+                If Not FpxService.HasOnlyFiniteNumbers(json) Then Return Nothing
                 Dim envelope = JsonSerializer.Deserialize(Of RecipeEnvelope)(json, JsonOptions)
                 If envelope Is Nothing OrElse envelope.Adjustments Is Nothing Then Return Nothing
                 ' Die Signatur ist der eigentliche Beweis, nicht die Ressourcennummer.

@@ -123,10 +123,6 @@ Namespace Services
             Return CSng(tl + (jointLow - tl) * weight)
         End Function
 
-        ''' <summary>Was das Umsetzen (<see cref="Convert16Rows"/>) fuer die Fassung der Farbe heller
-        ''' Flaechen braucht (ImageAdjustments.HighlightColorVersion): die Fassung und die Klemmgrenze
-        ''' je Kanal in 16-Bit-Werten fuer den Kanalzug. Ohne Grenze kein Zug (die Schulter gilt
-        ''' trotzdem). Nothing oder Fassung 0: wie bisher.</summary>
         ''' <summary>Die Fassung der Farbe heller Flaechen, die eine Wahl traegt; ohne Wahl die
         ''' aktuelle, wie bei einer Datei ohne Rezept.</summary>
         Friend Shared Function HighlightColorVersionOf(choice As LensDataService.Wahl) As Integer
@@ -140,6 +136,10 @@ Namespace Services
             Return New BrightColorRequest With {.Version = version, .PullClip = clip}
         End Function
 
+        ''' <summary>Was das Umsetzen (<see cref="Convert16Rows"/>) fuer die Fassung der Farbe heller
+        ''' Flaechen braucht (ImageAdjustments.HighlightColorVersion): die Fassung und die Klemmgrenze
+        ''' je Kanal in 16-Bit-Werten fuer den Kanalzug. Ohne Grenze kein Zug (die Schulter gilt
+        ''' trotzdem). Nothing oder Fassung 0: wie bisher.</summary>
         Friend NotInheritable Class BrightColorRequest
             Public Version As Integer
             Public PullClip As Double()
