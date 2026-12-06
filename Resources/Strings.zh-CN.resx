@@ -13984,4 +13984,10 @@
   <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
     <value>提亮或压暗中间调，图像中最暗和最亮的部分保持不变</value>
   </data>
+  <data name="Der_Server_antwortet_mit_einer_Weiterleitung_ohn_d92d8615" xml:space="preserve">
+    <value>服务器返回了没有目标地址的重定向。</value>
+  </data>
+  <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
+    <value>服务器重定向到 {0}。请将此地址填写为服务器 URL。</value>
+  </data>
 </root>

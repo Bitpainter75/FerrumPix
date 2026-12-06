@@ -14026,4 +14026,10 @@
   <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
     <value>Zesvětlí nebo ztmaví střední tóny, nejtmavší a nejsvětlejší části obrázku zůstanou beze změny</value>
   </data>
+  <data name="Der_Server_antwortet_mit_einer_Weiterleitung_ohn_d92d8615" xml:space="preserve">
+    <value>Server odpovídá přesměrováním bez cílové adresy.</value>
+  </data>
+  <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
+    <value>Server přesměrovává na {0}. Zadejte prosím tuto adresu jako URL serveru.</value>
+  </data>
 </root>

@@ -71,6 +71,52 @@ Namespace Services
         Public Property Name As String = ""
     End Class
 
+    ''' <summary>Der Immich-Server hat mit einer Weiterleitung (3xx) geantwortet. Sie wird nicht
+    ''' verfolgt, weil der Schlüssel als eigene Kopfzeile x-api-key mitreist: .NET nimmt bei einer
+    ''' Weiterleitung nur Authorization heraus, eigene Kopfzeilen gingen an jedes Ziel mit, auch an
+    ''' einen fremden Rechner. Die Meldung nennt das Ziel, damit man die endgültige Adresse einträgt.</summary>
+    Public NotInheritable Class ImmichRedirectException
+        Inherits HttpRequestException
+
+        ''' <summary>Die vorgeschlagene Server-Adresse (bei einem Ziel mit demselben API-Pfad die
+        ''' Basis davor, sonst das Ziel ohne Abfrageteil); Nothing, wenn der Server keins nennt.</summary>
+        Public ReadOnly Property Target As String
+
+        Public Sub New(message As String, target As String)
+            MyBase.New(message)
+            Me.Target = target
+        End Sub
+    End Class
+
+    ''' <summary>Unterbau jedes HttpClient, der den Immich-Schlüssel trägt: automatische
+    ''' Weiterleitung aus, und eine Antwort 3xx wird zu einer <see cref="ImmichRedirectException"/>
+    ''' mit verständlicher Meldung. So scheitert jede Anfrage laut im gewohnten Fehlerweg, statt
+    ''' still ein leeres Ergebnis zu liefern oder den Schlüssel weiterzureichen.</summary>
+    Friend NotInheritable Class ImmichRedirectGuardHandler
+        Inherits DelegatingHandler
+
+        Public Sub New()
+            MyBase.New(New HttpClientHandler With {.AllowAutoRedirect = False})
+        End Sub
+
+        Protected Overrides Async Function SendAsync(request As HttpRequestMessage, cancellationToken As CancellationToken) As Task(Of HttpResponseMessage)
+            Dim response = Await MyBase.SendAsync(request, cancellationToken).ConfigureAwait(False)
+            Dim code = CInt(response.StatusCode)
+            ' 304 ist keine Weiterleitung, sondern "unverändert" auf eine bedingte Anfrage.
+            If code < 300 OrElse code >= 400 OrElse code = 304 Then Return response
+
+            Dim target = ImmichService.DescribeRedirectTarget(request.RequestUri, response.Headers.Location)
+            response.Dispose()
+            Dim message = If(target Is Nothing,
+                             LocalizationService.T("Der Server antwortet mit einer Weiterleitung ohne Zieladresse."),
+                             String.Format(LocalizationService.T("Der Server leitet weiter nach {0}. Bitte diese Adresse als Server-URL eintragen."), target))
+            ' Auch Abrufe, die selbst keine Meldung setzen (Albenliste, Kacheln), sollen in der
+            ' Statuszeile den Grund zeigen statt "0 Bilder".
+            ImmichService.LastError = message
+            Throw New ImmichRedirectException(message, target)
+        End Function
+    End Class
+
     ''' <summary>
     ''' Ein Ergebnis eines Verbindungstests: <see cref="Ok"/> plus eine anzeigbare Meldung
     ''' (Benutzername bei Erfolg, Fehlertext sonst).
@@ -201,7 +247,8 @@ Namespace Services
                 End If
 
                 _client?.Dispose()
-                Dim client = New HttpClient With {.Timeout = TimeSpan.FromSeconds(30)}
+                ' Ohne automatische Weiterleitung: der Schlüssel darf nur an die eingetragene Adresse.
+                Dim client = New HttpClient(New ImmichRedirectGuardHandler()) With {.Timeout = TimeSpan.FromSeconds(30)}
                 If Not String.IsNullOrEmpty(apiKey) Then client.DefaultRequestHeaders.Add("x-api-key", apiKey)
                 client.DefaultRequestHeaders.Accept.Add(New MediaTypeWithQualityHeaderValue("application/json"))
                 _client = client
@@ -215,6 +262,29 @@ Namespace Services
             Return baseUrl & "/api/" & pathAndQuery.TrimStart("/"c)
         End Function
 
+        ''' <summary>Die Adresse, die die Meldung einer Weiterleitung vorschlägt. Endet das Ziel auf
+        ''' denselben API-Pfad wie die Anfrage ("/api/users/me"), ist der Teil davor die neue
+        ''' Basis-Adresse; sonst das Ziel ohne Abfrageteil. Ein relatives Ziel gilt gegenüber der
+        ''' Anfrage. Nothing ohne Zielangabe.</summary>
+        Friend Shared Function DescribeRedirectTarget(requestUri As Uri, location As Uri) As String
+            If location Is Nothing Then Return Nothing
+            Dim target As Uri = location
+            If Not location.IsAbsoluteUri Then
+                If requestUri Is Nothing OrElse Not requestUri.IsAbsoluteUri Then Return location.OriginalString
+                target = New Uri(requestUri, location)
+            End If
+            Dim requestPath = If(requestUri IsNot Nothing AndAlso requestUri.IsAbsoluteUri, requestUri.AbsolutePath, "")
+            Dim apiAt = requestPath.LastIndexOf("/api/", StringComparison.OrdinalIgnoreCase)
+            Dim targetPath = target.AbsolutePath
+            If apiAt >= 0 Then
+                Dim suffix = requestPath.Substring(apiAt)
+                If targetPath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) Then
+                    Return target.GetLeftPart(UriPartial.Authority) & targetPath.Substring(0, targetPath.Length - suffix.Length)
+                End If
+            End If
+            Return target.GetLeftPart(UriPartial.Path)
+        End Function
+
         ''' <summary>Prüft URL + API-Key gegen /api/users/me. Erfolg heißt: Server erreichbar UND Key
         ''' gültig. Wirft nie - liefert das Ergebnis als <see cref="ImmichConnectionResult"/>.</summary>
         Public Shared Async Function TestConnectionAsync(serverUrl As String, apiKey As String, Optional cancellationToken As CancellationToken = Nothing) As Task(Of ImmichConnectionResult)
@@ -223,7 +293,7 @@ Namespace Services
             If String.IsNullOrWhiteSpace(apiKey) Then Return New ImmichConnectionResult With {.Ok = False, .Message = LocalizationService.T("Kein API-Key angegeben")}
 
             Try
-                Using client = New HttpClient With {.Timeout = TimeSpan.FromSeconds(15)}
+                Using client = New HttpClient(New ImmichRedirectGuardHandler()) With {.Timeout = TimeSpan.FromSeconds(15)}
                     client.DefaultRequestHeaders.Add("x-api-key", apiKey.Trim())
                     Using req = New HttpRequestMessage(HttpMethod.Get, baseUrl & "/api/users/me")
                         Using resp = Await client.SendAsync(req, cancellationToken).ConfigureAwait(False)
@@ -239,6 +309,10 @@ Namespace Services
                 End Using
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
+            Catch ex As ImmichRedirectException
+                ' Kein Fehler des Programms, sondern eine Adresse zum Eintragen: nur protokollieren.
+                DiagnosticLogService.LogAlways("Immich.TestConnection", ex.Message)
+                Return New ImmichConnectionResult With {.Ok = False, .Message = ex.Message}
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.TestConnection", ex)
                 Return New ImmichConnectionResult With {.Ok = False, .Message = ex.Message}

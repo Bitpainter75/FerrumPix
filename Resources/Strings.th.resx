@@ -14030,4 +14030,10 @@
   <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
     <value>ทำให้โทนกลางสว่างขึ้นหรือมืดลง ส่วนที่มืดที่สุดและสว่างที่สุดของภาพยังคงเดิม</value>
   </data>
+  <data name="Der_Server_antwortet_mit_einer_Weiterleitung_ohn_d92d8615" xml:space="preserve">
+    <value>เซิร์ฟเวอร์ตอบกลับด้วยการเปลี่ยนเส้นทางที่ไม่มีที่อยู่ปลายทาง</value>
+  </data>
+  <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
+    <value>เซิร์ฟเวอร์เปลี่ยนเส้นทางไปที่ {0} โปรดใส่ที่อยู่นี้เป็น URL ของเซิร์ฟเวอร์</value>
+  </data>
 </root>

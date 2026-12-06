@@ -11,6 +11,10 @@
   gives the picture a colour cast. Light shining past the film, through the sprocket holes or from
   the light table, is no longer taken for the film base. Saved edits look as before.
 
+- **Your Immich API key stays with your server.** If the Immich address you entered forwards to
+  another address, FerrumPix no longer follows it, so the key is never sent anywhere else. The
+  connection test tells you where the server points to, so you can enter that address instead.
+
 ## 0.9.97
 
 ### Changes

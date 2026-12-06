@@ -14030,4 +14030,10 @@
   <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
     <value>Orta tonları aydınlatır veya koyulaştırır, görüntünün en koyu ve en açık kısımları olduğu gibi kalır</value>
   </data>
+  <data name="Der_Server_antwortet_mit_einer_Weiterleitung_ohn_d92d8615" xml:space="preserve">
+    <value>Sunucu, hedef adresi olmayan bir yönlendirmeyle yanıt veriyor.</value>
+  </data>
+  <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
+    <value>Sunucu {0} adresine yönlendiriyor. Lütfen bu adresi sunucu URL'si olarak girin.</value>
+  </data>
 </root>

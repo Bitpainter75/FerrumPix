@@ -13986,4 +13986,10 @@
   <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
     <value>Éclaircit ou assombrit les tons moyens, les parties les plus sombres et les plus claires de l'image ne bougent pas</value>
   </data>
+  <data name="Der_Server_antwortet_mit_einer_Weiterleitung_ohn_d92d8615" xml:space="preserve">
+    <value>Le serveur répond par une redirection sans adresse de destination.</value>
+  </data>
+  <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
+    <value>Le serveur redirige vers {0}. Veuillez saisir cette adresse comme URL du serveur.</value>
+  </data>
 </root>

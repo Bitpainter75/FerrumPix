@@ -14026,4 +14026,10 @@
   <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
     <value>Осветляет или затемняет средние тона, самые тёмные и самые светлые части изображения остаются на месте</value>
   </data>
+  <data name="Der_Server_antwortet_mit_einer_Weiterleitung_ohn_d92d8615" xml:space="preserve">
+    <value>Сервер отвечает перенаправлением без адреса назначения.</value>
+  </data>
+  <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
+    <value>Сервер перенаправляет на {0}. Укажите этот адрес в качестве URL сервера.</value>
+  </data>
 </root>

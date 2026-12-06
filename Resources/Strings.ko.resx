@@ -14030,4 +14030,10 @@
   <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
     <value>중간 톤을 밝게 하거나 어둡게 합니다. 이미지의 가장 어두운 부분과 가장 밝은 부분은 그대로 유지됩니다</value>
   </data>
+  <data name="Der_Server_antwortet_mit_einer_Weiterleitung_ohn_d92d8615" xml:space="preserve">
+    <value>서버가 대상 주소 없이 리디렉션으로 응답합니다.</value>
+  </data>
+  <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
+    <value>서버가 {0}(으)로 리디렉션합니다. 이 주소를 서버 URL로 입력하세요.</value>
+  </data>
 </root>

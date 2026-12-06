@@ -14005,4 +14005,10 @@
   <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
     <value>Brightens or darkens the middle tones while the darkest and brightest parts of the picture stay put</value>
   </data>
+  <data name="Der_Server_antwortet_mit_einer_Weiterleitung_ohn_d92d8615" xml:space="preserve">
+    <value>The server answers with a redirect but gives no target address.</value>
+  </data>
+  <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
+    <value>The server redirects to {0}. Please enter this address as the server URL.</value>
+  </data>
 </root>
