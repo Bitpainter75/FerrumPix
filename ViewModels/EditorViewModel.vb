@@ -8750,11 +8750,24 @@ Namespace ViewModels
             If _rawExposureRebuildRunning Then Return
             _rawExposureRebuildRunning = True
             Dim followUp As Boolean
+            ' Wartet ein Vergleich (PresentCompareSwitch) und war dieser Neuaufbau ueberholt, etwa
+            ' durch einen zweiten Klick waehrenddessen, kommt der naechste gleich und nicht erst nach
+            ' der Frist; die Vorschau wartet weiter.
+            Dim compareChains = False
             Try
                 followUp = Await RebuildWorkingImageForRawExposureCoreAsync()
+                compareChains = followUp AndAlso _compareAwaitsRawRebuild AndAlso
+                                _compareRebuildRounds < 3 AndAlso NeedsRawExposureRebuild()
             Finally
                 _rawExposureRebuildRunning = False
+                If Not compareChains Then ReleaseCompareHold()
             End Try
+            If compareChains Then
+                _compareRebuildRounds += 1
+                RebuildWorkingImageForRawExposureAsync()
+                If Not _rawExposureRebuildRunning Then ReleaseCompareHold()
+                Return
+            End If
             ' Hat sich Belichtung oder Knie waehrenddessen bewegt oder ist ein anderes Bild offen,
             ' kommt der naechste. Nach einem Fehlschlag mit unveraenderten Werten NICHT: der Decode
             ' scheiterte sonst im Sekundentakt erneut (Datei weg, nicht lesbar), bis sich zufaellig
@@ -23331,6 +23344,14 @@ Namespace ViewModels
         End Sub
 
         Private Sub OnPreviewTimerTick()
+            ' Ein Vergleichsschritt wartet auf das neue Arbeitsbild der RAW-Stufe
+            ' (PresentCompareSwitch): kein Bild mit dem Vorgriff dazwischen, die Freigabe am Ende des
+            ' Neuaufbaus plant den Lauf neu. Nur solange der Neuaufbau wirklich laeuft, sonst
+            ' haelt nichts mehr die Vorschau fest; und nie waehrend eines Reglerzugs.
+            If _compareAwaitsRawRebuild Then
+                If _rawExposureRebuildRunning AndAlso Not _sliderDragActive Then Return
+                _compareAwaitsRawRebuild = False
+            End If
             ' Der Objekt-Kurzweg gilt nur, solange KEIN Vollrender aussteht. Wurde einer geplant,
             ' nachdem der Kurzweg sich vorgemerkt hatte, traegt er eine Aenderung am Arbeitsbild,
             ' die kein Patch kennt - siehe _fullRenderPending.

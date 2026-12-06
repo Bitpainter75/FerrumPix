@@ -1,3 +1,11 @@
+## Unreleased
+
+### Changes
+
+- **Comparing switches in one step.** Hiding and showing the Light group with its eye button, or
+  right-clicking the Exposure or Highlights slider of a raw photo, now goes straight to the final
+  picture instead of showing an in-between version first.
+
 ## 0.9.97
 
 ### Changes

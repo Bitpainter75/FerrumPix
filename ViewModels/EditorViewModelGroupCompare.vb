@@ -148,6 +148,7 @@ Namespace ViewModels
                     CopyGroupCompareValues(existing.Saved, target)
                     ApplyGroupCompareRecipe(target, label)
                     RaiseAdjustmentGroupCompareChanged()
+                    PresentCompareSwitch()
                     Return True
                 End If
                 ' Inzwischen von anderer Seite geaendert: der gemerkte Stand ist verworfen, und
@@ -184,8 +185,55 @@ Namespace ViewModels
             CommitPreparedUndo(entry)
             _groupCompares(key) = compare
             RaiseAdjustmentGroupCompareChanged()
+            PresentCompareSwitch()
             Return True
         End Function
+
+        ''' <summary>Haelt ein Vergleichsschritt die Vorschau an, bis das Arbeitsbild der RAW-Stufe
+        ''' zu den umgeschalteten Werten passt? Siehe <see cref="PresentCompareSwitch"/>.</summary>
+        Private _compareAwaitsRawRebuild As Boolean
+
+        ''' <summary>EIN VERGLEICHSSCHRITT ZEIGT GENAU EIN BILD, UND ZWAR DAS FERTIGE. Gerufen nach dem
+        ''' Umschalten einer Gruppe und nach dem Rechtsklick-Vergleich an einem Regler
+        ''' (RoundSlider.CompareToggledEvent, EditorView).
+        '''
+        ''' <para>Belichtung und Lichter einer RAW stecken im Arbeitsbild der RAW-Stufe. Aendern sie
+        ''' sich, rechnet die Kette bis zum Neuaufbau einen Vorgriff, und der Neuaufbau selbst kommt
+        ''' erst nach einer Sekunde Ruhe (RawExposureRebuildDelayMs). Beim Ziehen eines Reglers ist das
+        ''' richtig: das Bild folgt sofort, und viele Schritte kosten einen Decode. Ein Vergleich ist
+        ''' aber EIN Sprung, und dort zeigte die Anzeige zwei Bilder nacheinander: erst den Vorgriff,
+        ''' Sekunden spaeter das neu aufgebaute Arbeitsbild. Gemessen am Pruefbild wich der Vorgriff
+        ''' beim Ausblenden der Gruppe Licht im Mittel um fast zehn Tonwerte vom Endbild ab; das sah
+        ''' aus, als wuerde nach dem Klick noch ein Effekt angewendet.</para>
+        '''
+        ''' <para>Deshalb hier: steht ein Neuaufbau an, beginnt er sofort statt nach der Frist, und die
+        ''' Vorschau wartet auf ihn (OnPreviewTimerTick). Bis dahin bleibt das vorige Bild stehen,
+        ''' danach kommt in einem Lauf das fertige. Ohne anstehenden Neuaufbau (JPEG, eine Gruppe ohne
+        ''' Belichtung und Lichter, eine Ebene als Reglerziel) aendert sich nichts: dort gibt es
+        ''' ohnehin nur den einen Lauf.</para></summary>
+        Public Sub PresentCompareSwitch()
+            If Not NeedsRawExposureRebuild() Then Return
+            If _sliderDragActive OrElse _sliderPreviewDragActive Then Return
+            _compareAwaitsRawRebuild = True
+            _compareRebuildRounds = 0
+            _rawExposureRebuildTimer?.Stop()
+            RebuildWorkingImageForRawExposureAsync()
+            ' Kam der Neuaufbau gar nicht in Gang, gibt es nichts abzuwarten.
+            If Not _rawExposureRebuildRunning Then ReleaseCompareHold()
+        End Sub
+
+        ''' <summary>Wie oft ein wartender Vergleich den Neuaufbau schon gleich wiederholt hat, weil
+        ''' der vorige ueberholt war. Begrenzt, damit ein Arbeitsbild, das die gewuenschte Belichtung
+        ''' nie ganz erreicht, die Vorschau nicht festhaelt.</summary>
+        Private _compareRebuildRounds As Integer
+
+        ''' <summary>Gibt die Vorschau wieder frei; lag inzwischen eine Aenderung an, rechnet sie
+        ''' gleich.</summary>
+        Private Sub ReleaseCompareHold()
+            If Not _compareAwaitsRawRebuild Then Return
+            _compareAwaitsRawRebuild = False
+            If _previewPending OrElse _fullRenderPending Then RestartPreviewTimer(1.0)
+        End Sub
 
         ''' <summary>Holt die gemerkten Werte aller Gruppen zurueck. Laeuft vor jedem Verlassen des
         ''' Bildes, wie RestoreAllCurveCompares und RoundSlider.RestoreAllCompared: so sieht schon die

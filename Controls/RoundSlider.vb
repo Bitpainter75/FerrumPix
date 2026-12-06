@@ -2,6 +2,7 @@ Imports Avalonia
 Imports Avalonia.Controls
 Imports Avalonia.Data
 Imports Avalonia.Input
+Imports Avalonia.Interactivity
 Imports Avalonia.Media
 Imports Avalonia.Rendering
 
@@ -87,6 +88,12 @@ Namespace Controls
         ''' :comparing, über die Regler und Zahlenfeld anders eingefärbt werden.</summary>
         Public Shared ReadOnly IsComparingProperty As DirectProperty(Of RoundSlider, Boolean) =
             AvaloniaProperty.RegisterDirect(Of RoundSlider, Boolean)(NameOf(IsComparing), Function(o As RoundSlider) o.IsComparing)
+
+        ''' <summary>Der Einzelvergleich hat den Wert umgeschaltet, an oder aus
+        ''' (<see cref="ToggleCompare"/>). Steigt auf; der Editor zeigt daraufhin gleich das fertige
+        ''' Bild statt eines Zwischenstands (EditorViewModel.PresentCompareSwitch).</summary>
+        Public Shared ReadOnly CompareToggledEvent As RoutedEvent(Of RoutedEventArgs) =
+            RoutedEvent.Register(Of RoundSlider, RoutedEventArgs)("CompareToggled", RoutingStrategies.Bubble)
 
         Private _isDragging As Boolean
         Private _dragStartX As Double
@@ -206,6 +213,7 @@ Namespace Controls
         Public Function ToggleCompare() As Boolean
             If IsComparing Then
                 EndCompare(restore:=True)
+                Me.[RaiseEvent](New RoutedEventArgs(CompareToggledEvent, Me))
                 Return True
             End If
             Dim target = ClampValue(DefaultValue)
@@ -217,6 +225,7 @@ Namespace Controls
             If Not IsAtValue(target) Then Return False
             IsComparing = True
             ComparingSliders.Add(Me)
+            Me.[RaiseEvent](New RoutedEventArgs(CompareToggledEvent, Me))
             Return True
         End Function
 

@@ -1419,6 +1419,10 @@ Namespace Views
                           RoutingStrategies.Tunnel, handledEventsToo:=True)
             Me.AddHandler(InputElement.PointerCaptureLostEvent, AddressOf OnRoundSliderPreviewCaptureLost,
                           RoutingStrategies.Tunnel, handledEventsToo:=True)
+            ' Der Rechtsklick-Vergleich an einem Regler: gleich das fertige Bild, siehe
+            ' EditorViewModel.PresentCompareSwitch.
+            Me.AddHandler(RoundSlider.CompareToggledEvent, AddressOf OnRoundSliderCompareToggled,
+                          RoutingStrategies.Bubble, handledEventsToo:=True)
             ' RAD UND ZAHLENFELD HABEN KEIN LOSLASSEN. Sie aendern den Wert in kurzer Folge wie ein
             ' Zug, hingen aber an keinem Druecken - und liefen deshalb weiter in voller
             ' Vorschauaufloesung (Nutzerbefund). Beide melden ihren Schritt; beendet wird
@@ -1650,6 +1654,13 @@ Namespace Views
             If IsUndoGestureSource(e.Source) Then vm.EndSliderUndoGesture()
             If ClassifySlider(e.Source) = SliderKind.None Then Return
             vm.EndSliderPreviewDrag()
+        End Sub
+
+        ''' <summary>Ein Regler hat seinen Einzelvergleich umgeschaltet. Steckt der Wert in der
+        ''' RAW-Stufe (Belichtung, Lichter), zeigt die Vorschau das fertige Bild in einem Lauf statt
+        ''' erst des Vorgriffs; sonst geschieht hier nichts.</summary>
+        Private Sub OnRoundSliderCompareToggled(sender As Object, e As RoutedEventArgs)
+            TryCast(DataContext, EditorViewModel)?.PresentCompareSwitch()
         End Sub
 
         Private Sub OnRoundSliderPreviewCaptureLost(sender As Object, e As PointerCaptureLostEventArgs)
