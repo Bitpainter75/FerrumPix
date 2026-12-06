@@ -1524,7 +1524,13 @@ Namespace ViewModels
         ' Fit-Ansicht, ~10x schnellere Pipeline. Detail-Zoom über der Vorschau-Auflösung wird
         ' übergangsweise weicher, bis ein Viewport-1:1-Region-Render umgesetzt ist.
         ' Export/Speichern rendern unverändert in voller Quellauflösung.
+        ' Das gilt fuer den Prozessorweg. Rechnet die Kette auf der Karte, waehlt
+        ' PreviewSizePolicy die Groesse je Bild (EditorViewModelPreviewSize.vb).
         Private Shared _previewMaxDimensionResolved As Integer = 0
+        ''' <summary>Breite und Hoehe des groessten Bildschirms in Bildpunkten, 0 unbekannt. Gesetzt
+        ''' zusammen mit <see cref="PreviewMaxDimension"/>.</summary>
+        Private Shared _previewScreenWidth As Integer = 0
+        Private Shared _previewScreenHeight As Integer = 0
 
         Private Shared ReadOnly Property PreviewMaxDimension As Integer
             Get
@@ -1536,8 +1542,17 @@ Namespace ViewModels
                     Dim screens = lifetime?.MainWindow?.Screens
                     If screens IsNot Nothing Then
                         Dim longest = 0
+                        Dim largestArea = 0L
                         For Each s In screens.All
                             longest = Math.Max(longest, Math.Max(s.Bounds.Width, s.Bounds.Height))
+                            ' Fuer die Vorschau mit der Karte: die Flaeche des groessten Bildschirms
+                            ' (Bounds zaehlt Bildpunkte, der Skalierungsfaktor steckt also schon darin).
+                            Dim area = CLng(s.Bounds.Width) * s.Bounds.Height
+                            If area > largestArea Then
+                                largestArea = area
+                                _previewScreenWidth = s.Bounds.Width
+                                _previewScreenHeight = s.Bounds.Height
+                            End If
                         Next
                         If longest > 0 Then resolved = Math.Max(2560, longest)
                     End If
@@ -8750,7 +8765,7 @@ Namespace ViewModels
                                               Dim result = PrepareSource(New DecodedSource With {
                                                   .Full = full, .AppliedEv = applied, .RawDeveloped = developed, .RawStage = rawStage,
                                                   .FromRawStage = rawStage,
-                                                  .AppliedKnee = If(rawStage, knee, RawDecodeService.HighlightRecoveryKnee)}, previewMax)
+                                                  .AppliedKnee = If(rawStage, knee, RawDecodeService.HighlightRecoveryKnee)}, previewMax, checkGpuFirst:=True)
                                               prepareMs = stepClock.Elapsed.TotalMilliseconds
                                               Return result
                                           End Function)
@@ -24103,7 +24118,7 @@ Namespace ViewModels
                 decoded.Full?.Dispose()
                 Return False
             End If
-            Return CompletePreparedSourceSwap(PrepareSource(decoded, PreviewMaxDimension), token, scheduleInitialRender)
+            Return CompletePreparedSourceSwap(PrepareSource(decoded, PreviewMaxDimension, checkGpuFirst:=False), token, scheduleInitialRender)
         End Function
 
         ''' <summary>Das Ergebnis des Hintergrundteils beim Oeffnen: das vorbereitete Arbeitsbild
@@ -24134,8 +24149,17 @@ Namespace ViewModels
         ''' beim Oeffnen im Hintergrund direkt nach dem Decode. Vorher geschah beides auf dem
         ''' Anzeigefaden und hielt ihn bei einem 12-MP-Bild rund 400 ms an (Nutzerbefund HEIC,
         ''' Messpunkt "Editor oeffnen: Arbeitsbild uebernehmen").</summary>
-        Private Shared Function PrepareSource(decoded As DecodedSource, previewMaxDimension As Integer) As PreparedSource
-            Dim prepared = WorkingImageService.Prepare(decoded.Full, previewMaxDimension)
+        ''' <param name="previewMaxDimension">Die Kante des Prozessorwegs (<see cref="PreviewMaxDimension"/>,
+        ''' auf dem Anzeigefaden gelesen); mit der Karte waehlt <see cref="ResolvePreviewSize"/> je Bild.</param>
+        ''' <param name="checkGpuFirst">Im Hintergrund: eine noch ausstehende Selbstpruefung der Karte
+        ''' hier laufen lassen, damit schon das erste Bild die Groesse der Karte bekommt.</param>
+        Private Shared Function PrepareSource(decoded As DecodedSource, previewMaxDimension As Integer,
+                                              checkGpuFirst As Boolean) As PreparedSource
+            Dim edge = previewMaxDimension
+            If decoded.Full IsNot Nothing Then
+                edge = ResolvePreviewSize(decoded.Full.Width, decoded.Full.Height, previewMaxDimension, checkGpuFirst).MaxDimension
+            End If
+            Dim prepared = WorkingImageService.Prepare(decoded.Full, edge)
             Dim display As Bitmap = Nothing
             If prepared IsNot Nothing Then
                 ' Dasselbe Bild, das frueher nach Init ueber WithFull entstand: das volle Arbeitsbild.
@@ -24200,7 +24224,9 @@ Namespace ViewModels
         ''' Das uebergebene Bitmap geht in den Besitz des Arbeitsbilds ueber.</summary>
         Private Function AdoptWorkingImage(full As SKBitmap, hasBakedContent As Boolean,
                                            hasAlphaHoles As Boolean, scheduleInitialRender As Boolean) As Boolean
-            Return AdoptPreparedWorkingImage(WorkingImageService.Prepare(full, PreviewMaxDimension), Nothing,
+            Dim edge = PreviewMaxDimension
+            If full IsNot Nothing Then edge = ResolvePreviewSize(full.Width, full.Height, edge, checkGpuFirst:=False).MaxDimension
+            Return AdoptPreparedWorkingImage(WorkingImageService.Prepare(full, edge), Nothing,
                                              hasBakedContent, hasAlphaHoles, scheduleInitialRender)
         End Function
 
@@ -24210,6 +24236,10 @@ Namespace ViewModels
         Private Function AdoptPreparedWorkingImage(prepared As WorkingImageService.PreparedImage, display As Bitmap,
                                                    hasBakedContent As Boolean, hasAlphaHoles As Boolean,
                                                    scheduleInitialRender As Boolean) As Boolean
+            ' Mit welcher Kante die Vorschau entstand (EditorViewModelPreviewSize.vb); vor dem
+            ' Einsetzen lesen, InitPrepared uebernimmt das Bild.
+            Dim previewEdge = If(prepared IsNot Nothing AndAlso prepared.PreviewMaxDimension > 0,
+                                 prepared.PreviewMaxDimension, PreviewMaxDimension)
             Dim source = _workingImage.InitPrepared(prepared,
                                                     hasBakedContent:=hasBakedContent,
                                                     hasAlphaHoles:=hasAlphaHoles)
@@ -24237,6 +24267,7 @@ Namespace ViewModels
                     _stalePreviewSources.Add(oldSource)
                 End If
             End SyncLock
+            NotePreviewSizeAdopted(previewEdge, source)
             ' Der Basis-Cache gehört zur alten Quelle: er würde beim nächsten Render zwar ohnehin
             ' verworfen (Referenzvergleich auf die Quelle), hielte sein Bitmap bis dahin aber fest.
             ReleaseComparisonOriginalSource()
@@ -24258,6 +24289,9 @@ Namespace ViewModels
             ' still mit cacheMissOrBusy fehl, weil der Annotation-Pfad bewusst nie zum Full-Render
             ' eskaliert (Log-Befund).
             If scheduleInitialRender Then ScheduleToolPreviewUpdate()
+            ' Hat sich die Karte waehrend des Decodes geaendert (Selbstpruefung fertig, Ausfall),
+            ' passt die Groesse jetzt nach, ohne neuen Decode.
+            RequestPreviewSizeReconcile()
             Return True
         End Function
 
@@ -24322,11 +24356,11 @@ Namespace ViewModels
             Try
                 prepared = Await Task.Run(Function()
                                               If Not measureChromaticAberration Then
-                                                  Return PrepareSource(DecodeForPreviewSource(imagePath, overridePath, wahl, recoverHighlights, exposureEv, knee), previewMax)
+                                                  Return PrepareSource(DecodeForPreviewSource(imagePath, overridePath, wahl, recoverHighlights, exposureEv, knee), previewMax, checkGpuFirst:=True)
                                               End If
                                               Dim measured = DecodeMeasuringChromaticAberration(imagePath, overridePath, wahl, recoverHighlights, exposureEv, knee)
                                               estimate = measured.Estimate
-                                              Return PrepareSource(measured.Decoded, previewMax)
+                                              Return PrepareSource(measured.Decoded, previewMax, checkGpuFirst:=True)
                                           End Function)
             Finally
                 EndSourceDecode(imagePath)
@@ -24374,7 +24408,9 @@ Namespace ViewModels
             _sliderPreviewBuildRunning = False
             _sliderDragActive = False
             _sliderPreviewDragActive = False
+            _sliderDragOnDisplay = False
             _sliderPreviewRequestedMaxDimension = 0
+            ForgetPreviewSize()
             ' Arbeitsbild gehört zur alten Quelle (das Vorschau-Bitmap entsorgt die
             ' Stale-Mechanik oben, das Voll-Bitmap der Service selbst).
             _workingImage.Clear()
@@ -24714,6 +24750,10 @@ Namespace ViewModels
                 _sliderPreviewRequestedMaxDimension = 0
                 Return
             End If
+            ' Zeichnet die Karte des Fensters den Zug und rechnet die Kette auf der Karte, ist die
+            ' Vorschau selbst die Quelle: ein Rahmen kostet dort kaum mehr als an der kleinen Quelle,
+            ' und es springt nichts zwischen klein und gross (EditorViewModelPreviewSize.vb).
+            If BeginSliderDragOnDisplay() Then Return
             _sliderDragReducible = True
             _sliderDragRefined = False
             If _sliderPreviewDragActive AndAlso
@@ -24737,6 +24777,7 @@ Namespace ViewModels
             _sliderRefineTimer?.Stop()
             _sliderDragReducible = False
             _sliderDragRefined = False
+            _sliderDragOnDisplay = False
             If Not _sliderDragActive AndAlso Not _sliderPreviewDragActive Then Return
             _sliderDragActive = False
             _sliderPreviewDragActive = False
@@ -24744,6 +24785,8 @@ Namespace ViewModels
             EndGpuDragDisplay()
             MarkPreviewPending()
             RestartPreviewTimer(1.0)
+            ' Ein Wechsel der Vorschaugroesse wartet das Ende des Zugs ab.
+            If _previewSizeReconcileDeferred Then RequestPreviewSizeReconcile()
         End Sub
 
         ''' <summary>EIN EINZELNER SCHRITT statt eines Zuges: Mausrad ueber dem Regler, die Pfeile
@@ -24760,8 +24803,9 @@ Namespace ViewModels
         Public Sub NoteSliderStepPreview(Optional scaleSensitive As Boolean = False)
             BeginSliderPreviewDrag(scaleSensitive)
             ' Massstabsabhaengige Regler bekommen keine verkleinerte Quelle - dann gibt es auch
-            ' nichts zu takten, und ein Nachzug waere ein Render umsonst.
-            If Not _sliderPreviewDragActive Then Return
+            ' nichts zu takten, und ein Nachzug waere ein Render umsonst. Zeichnet die Karte des
+            ' Fensters den Zug auf der Vorschau selbst, muss die Pause ihn trotzdem beenden.
+            If Not _sliderPreviewDragActive AndAlso Not _sliderDragOnDisplay Then Return
             If _sliderStepIdleTimer Is Nothing Then
                 _sliderStepIdleTimer = New DispatcherTimer With {
                     .Interval = TimeSpan.FromMilliseconds(SliderStepIdleMs)}
@@ -24967,14 +25011,17 @@ Namespace ViewModels
         Private Function GetComparisonOriginalSource() As SKBitmap
             Dim path = RenderSourcePath
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
-            Dim key = OriginalDecodeKey(path)
+            ' Dieselbe Kante wie die Vorschau, sonst passten Dirty-Rects und Objektgeometrie nicht;
+            ' mit der Karte haengt sie am Bild (EditorViewModelPreviewSize.vb) und steht im Schluessel.
+            Dim edge = CurrentPreviewMaxDimension
+            Dim key = OriginalDecodeKey(path) & "|" & edge.ToString(Globalization.CultureInfo.InvariantCulture)
             SyncLock _previewSync
                 If _comparisonOriginalSource IsNot Nothing AndAlso
                    String.Equals(_comparisonOriginalKey, key, StringComparison.Ordinal) Then
                     Return _comparisonOriginalSource
                 End If
             End SyncLock
-            Dim decoded = LoadOriginalSource(path, PreviewMaxDimension)
+            Dim decoded = LoadOriginalSource(path, edge)
             If decoded Is Nothing Then Return Nothing
             SyncLock _previewSync
                 If _comparisonOriginalSource IsNot Nothing Then _stalePreviewSources.Add(_comparisonOriginalSource)

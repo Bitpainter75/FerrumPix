@@ -56,7 +56,14 @@ Namespace Services
             ''' Die Treiberfassung, wie Vulkan sie meldet (driverVersion, je Hersteller anders
             ''' gepackt). Nur zum Vergleichen: eine andere Zahl heisst ein anderer Treiber.
             Public Property DriverVersion As UInteger
+            ''' Die Art der Karte (VkPhysicalDeviceType): 1 im Prozessor, 2 eigene Karte, 3 virtuell,
+            ''' 4 Prozessor. Nur eine eigene Karte hat Speicher, der ihr allein gehoert; bei der Grafik
+            ''' im Prozessor ist der "eigene" Haufen ein Teil des Arbeitsspeichers.
+            Public Property DeviceType As Integer
         End Class
+
+        ''' <summary>VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU.</summary>
+        Public Const DeviceTypeDiscrete As Integer = 2
 
         Private Shared ReadOnly _lock As New Object()
         Private Shared _checked As Boolean = False
@@ -109,6 +116,66 @@ Namespace Services
                 If String.Equals(device.Key, wanted, StringComparison.OrdinalIgnoreCase) Then Return device.DeviceLocalMiB
             Next
             Return 0
+        End Function
+
+        ''' <summary>Der eigene Speicher der Karte, die <paramref name="renderer"/> nennt (GL_RENDERER
+        ''' des Kontexts der Bildbearbeitung), in Mebibyte. 0 heisst unbekannt: kein Vulkan, keine
+        ''' eindeutige Zuordnung, oder die Karte hat keinen eigenen Speicher (Grafik im Prozessor).
+        ''' Fragt Vulkan beim ersten Aufruf je Sitzung (siehe <see cref="Devices"/>).</summary>
+        Public Shared Function DedicatedMiBForRenderer(renderer As String) As Integer
+            If String.IsNullOrWhiteSpace(renderer) Then Return 0
+            Return MatchRendererMiB(renderer, Devices)
+        End Function
+
+        ''' <summary>Die Zuordnung hinter <see cref="DedicatedMiBForRenderer"/>, ohne Vulkan zu fragen.
+        '''
+        ''' Der Name im Kontext und der Name bei Vulkan sind nicht gleich geschrieben: der Treiber haengt
+        ''' "/PCIe/SSE2" an, Mesa stellt "Mesa " voran und schreibt in Klammern Treiber und Chip, unter
+        ''' Windows steht alles in "ANGLE (...)". Verglichen wird deshalb der Name ohne diese Zusaetze;
+        ''' reicht das nicht, gilt die Karte, deren Name am laengsten im Text des Kontexts vorkommt (so
+        ''' bleibt "RTX 3060 Ti" von "RTX 3060" getrennt). Nur eigene Karten zaehlen. Tragen mehrere
+        ''' Karten denselben Namen mit verschiedenem Speicher, gilt der kleinste.</summary>
+        Friend Shared Function MatchRendererMiB(renderer As String, devices As IEnumerable(Of VulkanDevice)) As Integer
+            If String.IsNullOrWhiteSpace(renderer) OrElse devices Is Nothing Then Return 0
+            Dim discrete = devices.Where(Function(d) d IsNot Nothing AndAlso d.DeviceType = DeviceTypeDiscrete AndAlso
+                                                     d.DeviceLocalMiB > 0 AndAlso Not String.IsNullOrWhiteSpace(d.Name)).ToList()
+            If discrete.Count = 0 Then Return 0
+            Dim wanted = NormalizeCardName(renderer)
+            Dim exact = discrete.Where(Function(d) String.Equals(NormalizeCardName(d.Name), wanted, StringComparison.OrdinalIgnoreCase)).ToList()
+            If exact.Count > 0 Then Return exact.Min(Function(d) d.DeviceLocalMiB)
+            Dim text = " " & renderer.Replace("/"c, " "c).Replace(","c, " "c).Replace("("c, " "c).Replace(")"c, " "c) & " "
+            Dim best As List(Of VulkanDevice) = Nothing
+            Dim bestLength = 0
+            For Each d In discrete
+                Dim name = NormalizeCardName(d.Name)
+                If name.Length = 0 Then Continue For
+                ' Als ganzes Wort: "RTX 3060" passt nicht in "RTX 30600".
+                If text.IndexOf(" " & name & " ", StringComparison.OrdinalIgnoreCase) < 0 Then Continue For
+                If name.Length > bestLength Then
+                    bestLength = name.Length
+                    best = New List(Of VulkanDevice) From {d}
+                ElseIf name.Length = bestLength Then
+                    best.Add(d)
+                End If
+            Next
+            If best Is Nothing Then Return 0
+            Return best.Min(Function(d) d.DeviceLocalMiB)
+        End Function
+
+        ''' <summary>Der Name einer Karte ohne die Zusaetze von Treiber und Mesa: alles ab "/", ein
+        ''' fuehrendes "Mesa " und Klammern am Ende fallen weg.</summary>
+        Private Shared Function NormalizeCardName(name As String) As String
+            If name Is Nothing Then Return ""
+            Dim s = name.Trim()
+            Dim slash = s.IndexOf("/"c)
+            If slash >= 0 Then s = s.Substring(0, slash).Trim()
+            If s.StartsWith("Mesa ", StringComparison.OrdinalIgnoreCase) Then s = s.Substring(5).Trim()
+            While s.EndsWith(")", StringComparison.Ordinal)
+                Dim open = s.LastIndexOf("("c)
+                If open <= 0 Then Exit While
+                s = s.Substring(0, open).Trim()
+            End While
+            Return s
         End Function
 
         Private Shared Function LibraryCandidates() As String()
@@ -205,6 +272,7 @@ Namespace Services
             Dim driverVersion = BitConverter.ToUInt32(props, 4)
             Dim vendorId = BitConverter.ToUInt32(props, 8)
             Dim deviceId = BitConverter.ToUInt32(props, 12)
+            Dim deviceType = CInt(Math.Min(CUInt(Integer.MaxValue), BitConverter.ToUInt32(props, 16)))
             Dim name = Text.Encoding.ASCII.GetString(props, 20, 256).TrimEnd(ChrW(0)).Trim()
 
             ' VkPhysicalDeviceMemoryProperties: memoryTypeCount(4) memoryTypes(32 * 8)
@@ -225,6 +293,7 @@ Namespace Services
                 .Key = $"{vendorId:x4}:{deviceId:x4}",
                 .Name = name,
                 .DriverVersion = driverVersion,
+                .DeviceType = deviceType,
                 .DeviceLocalMiB = CInt(Math.Min(Integer.MaxValue, CLng(largest \ (1024UL * 1024UL))))
             }
         End Function

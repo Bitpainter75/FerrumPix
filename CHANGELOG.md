@@ -2,6 +2,12 @@
 
 ### Changes
 
+- **Faster editing with the graphics card.** With image processing on the graphics card, the
+  preview updates faster, and dragging a slider stays smooth with Clarity and with masked
+  adjustments. Straightened photos with masked adjustments now update much faster as well. With
+  a graphics card, the editor shows pictures up to about 24 megapixels at full size, so sharpening
+  and noise reduction look as they will in the export.
+
 - **Bright areas keep their colour.** Lowering Highlights on a raw photo now brings back the colour
   of bright clouds, skies and sunlit walls instead of only darkening them, and blown-out areas no
   longer turn pink. This applies to new edits and unedited raw files; saved edits look as before.

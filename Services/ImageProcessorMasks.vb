@@ -451,29 +451,10 @@ Namespace Services
                 If cached IsNot Nothing Then Return cached
             End If
 
-            Dim components = maskData.GetComponents()
-            If components.Count = 0 Then Return Nothing
+            If maskData.GetComponents().Count = 0 Then Return Nothing
             Try
-                Dim inputMask As SKBitmap = Nothing
-                For Each component In components
-                    ' Ein ausgeschalteter Bestandteil faellt hier weg, an derselben Stelle wie ein
-                    ' leerer. Damit gilt "der ERSTE setzt das Ergebnis" fuer den ersten SICHTBAREN.
-                    If Not component.IsVisible Then Continue For
-                    Dim part = BuildComponentMaskForInput(component, maskData.SourceWidthPixels, maskData.SourceHeightPixels,
-                                                          pipelineInputWidth, pipelineInputHeight, fillLayer)
-                    If part Is Nothing Then Continue For
-                    If inputMask Is Nothing Then
-                        inputMask = part
-                    Else
-                        CombineMaskInto(inputMask, part, component.Mode)
-                        part.Dispose()
-                    End If
-                Next
+                Dim inputMask = BuildMaskInInputSpace(maskData, pipelineInputWidth, pipelineInputHeight, fillLayer)
                 If inputMask Is Nothing Then Return Nothing
-                ' Umkehrung des FERTIGEN Ergebnisses, nach allen Bestandteilen und vor der Geometrie.
-                ' Traegt kein Bestandteil etwas bei, bleibt es bei Nothing: eine leere Maske wirkt
-                ' gar nicht, und daran aendert auch das Umkehren nichts.
-                If maskData.InvertResult Then InvertAlphaMaskInPlace(inputMask)
 
                 Using inputMask
                     ' Ebenen-Deckkraft UND Maskendichte, beide an derselben Stelle: die eine gehoert
@@ -555,6 +536,36 @@ Namespace Services
             Catch
                 Return Nothing
             End Try
+        End Function
+
+        ''' <summary>Die Maske im Raum der Pipeline-Eingabe, VOR der Geometrie: alle sichtbaren
+        ''' Bestandteile verrechnet, danach umgekehrt, wenn die Maske es verlangt. Alpha8, gehoert
+        ''' dem Aufrufer; Nothing, wenn kein Bestandteil etwas beitraegt. Geteilt vom Weg auf dem
+        ''' Prozessor (BuildPersistentMaskForOutput) und dem auf der Karte (ImageProcessorGpuGeometry.vb).</summary>
+        Private Shared Function BuildMaskInInputSpace(maskData As ImageMask, pipelineInputWidth As Integer,
+                                                      pipelineInputHeight As Integer,
+                                                      fillLayer As MaskedAdjustmentLayer) As SKBitmap
+            Dim inputMask As SKBitmap = Nothing
+            For Each component In maskData.GetComponents()
+                ' Ein ausgeschalteter Bestandteil faellt hier weg, an derselben Stelle wie ein
+                ' leerer. Damit gilt "der ERSTE setzt das Ergebnis" fuer den ersten SICHTBAREN.
+                If Not component.IsVisible Then Continue For
+                Dim part = BuildComponentMaskForInput(component, maskData.SourceWidthPixels, maskData.SourceHeightPixels,
+                                                      pipelineInputWidth, pipelineInputHeight, fillLayer)
+                If part Is Nothing Then Continue For
+                If inputMask Is Nothing Then
+                    inputMask = part
+                Else
+                    CombineMaskInto(inputMask, part, component.Mode)
+                    part.Dispose()
+                End If
+            Next
+            If inputMask Is Nothing Then Return Nothing
+            ' Umkehrung des FERTIGEN Ergebnisses, nach allen Bestandteilen und vor der Geometrie.
+            ' Traegt kein Bestandteil etwas bei, bleibt es bei Nothing: eine leere Maske wirkt
+            ' gar nicht, und daran aendert auch das Umkehren nichts.
+            If maskData.InvertResult Then InvertAlphaMaskInPlace(inputMask)
+            Return inputMask
         End Function
 
         ''' <summary>Rand um das Maskenrechteck, in Bildpunkten. GEMESSEN, nicht geschätzt
@@ -927,7 +938,8 @@ Namespace Services
         Private Shared ReadOnly _maskRasterLock As New Object()
         Private Shared _maskRasterClock As Long = 0
         ' Reicht fuer mehrere Ebenen in Vorschaugroesse (3072x2048 sind rund 6 MB je Ebene). In
-        ' voller Aufloesung passt nur eine Handvoll, und dort laeuft jede Ebene ohnehin einmal.
+        ' voller Aufloesung passt nur eine Handvoll, und dort laeuft jede Ebene ohnehin einmal. Zeigt
+        ' die Karte die Vorschau in voller Groesse, waechst der Rahmen mit ihr (PreviewScaledBudget).
         Private Const MaskRasterBudgetBytes As Long = 96L * 1024L * 1024L
 
         ''' <summary>Wirft die gemerkten Masken weg. Gerufen aus <see cref="ClearBaseCache"/>, also
@@ -1003,7 +1015,7 @@ Namespace Services
                 For Each entry In _maskRasterCache
                     total += entry.Raster.LongLength
                 Next
-                While _maskRasterCache.Count > 1 AndAlso total > MaskRasterBudgetBytes
+                While _maskRasterCache.Count > 1 AndAlso total > PreviewScaledBudget(MaskRasterBudgetBytes)
                     Dim victim = _maskRasterCache(0)
                     For Each entry In _maskRasterCache
                         If entry.LastUse < victim.LastUse Then victim = entry
@@ -1271,7 +1283,7 @@ Namespace Services
                 For Each entry In _maskCoverageCache
                     total += entry.Coverage.LongLength
                 Next
-                While _maskCoverageCache.Count > 1 AndAlso total > MaskCoverageBudgetBytes
+                While _maskCoverageCache.Count > 1 AndAlso total > PreviewScaledBudget(MaskCoverageBudgetBytes)
                     Dim victim = _maskCoverageCache(0)
                     For Each entry In _maskCoverageCache
                         If entry.LastUse < victim.LastUse Then victim = entry
@@ -1378,7 +1390,7 @@ Namespace Services
                 For Each entry In _maskCoverageCache
                     total += entry.Coverage.LongLength
                 Next
-                While _maskCoverageCache.Count > 1 AndAlso total > MaskCoverageBudgetBytes
+                While _maskCoverageCache.Count > 1 AndAlso total > PreviewScaledBudget(MaskCoverageBudgetBytes)
                     Dim victim = _maskCoverageCache(0)
                     For Each entry In _maskCoverageCache
                         If entry.LastUse < victim.LastUse Then victim = entry

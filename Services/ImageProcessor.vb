@@ -1413,6 +1413,37 @@ Namespace Services
         ''' wieder ein drittes in voller Auflösung.</summary>
         Public Const FpxCompositeMaxDimension As Integer = 3072
 
+        ''' <summary>Die Vorschaugroesse, fuer die die Rahmen der Zwischenspeicher bemessen sind: Kante
+        ''' 3840 bei 3:2. Mehrere Rahmen zaehlen in "so viele Staende an der Vorschau 3840".</summary>
+        Friend Const BudgetReferencePreviewPixels As Long = 3840L * 2560L
+
+        Private Shared _previewBudgetPixels As Long
+
+        ''' <summary>Die Flaeche der Vorschau, wenn der Editor sie mit der Karte groesser macht als auf
+        ''' dem Prozessorweg (PreviewSizePolicy), sonst 0. Gesetzt vom Editor bei jedem Arbeitsbild.
+        ''' Daran wachsen die Rahmen der Zwischenspeicher, die in Vorschaustaenden zaehlen
+        ''' (<see cref="PreviewScaledBudget"/>): eine Vorschau in voller Groesse mit 24 MP belegt
+        ''' 96 MB je Stand und passte sonst in manchen gar nicht hinein (Staende vor dem Farbrauschen,
+        ''' hoechstens 64 MB je Stand) oder verdraengte dort alle anderen. Auf dem Prozessorweg bleibt
+        ''' der Wert 0 und jeder Rahmen wie bisher.</summary>
+        Friend Shared Property PreviewBudgetPixels As Long
+            Get
+                Return Threading.Interlocked.Read(_previewBudgetPixels)
+            End Get
+            Set(value As Long)
+                Threading.Interlocked.Exchange(_previewBudgetPixels, Math.Max(0L, value))
+            End Set
+        End Property
+
+        ''' <summary>Ein Rahmen, der in Vorschaustaenden zaehlt, an die Groesse der Vorschau angepasst:
+        ''' unveraendert, solange die Vorschau nicht groesser ist als die, fuer die er bemessen ist,
+        ''' sonst im Verhaeltnis der Flaechen groesser. Nie kleiner.</summary>
+        Friend Shared Function PreviewScaledBudget(baseBytes As Long) As Long
+            Dim pixels = PreviewBudgetPixels
+            If pixels <= BudgetReferencePreviewPixels Then Return baseBytes
+            Return CLng(Math.Ceiling(baseBytes * (pixels / CDbl(BudgetReferencePreviewPixels))))
+        End Function
+
         ''' <summary>Kodiert ein Bitmap als PNG in einen Speicherstrom, bei Bedarf auf
         ''' <paramref name="maxDimension"/> verkleinert. Der Aufrufer übernimmt den Strom.</summary>
         Friend Shared Function EncodePngStream(bitmap As SKBitmap, Optional maxDimension As Integer = 0) As MemoryStream
@@ -3665,6 +3696,37 @@ Namespace Services
                                                                      Optional ByRef builtTone As SKBitmap = Nothing,
                                                                      Optional useColorNoiseCache As Boolean = False,
                                                                      Optional keepBuiltTone As Boolean = False) As SKBitmap
+            ' Auf dem Kartenweg kann ein Ergebnis nur auf der Karte liegen (ImageProcessorGpuChain.vb).
+            ' Ist es dort verloren, gibt es kein Prozessorbild, auf dem sich weiterrechnen liesse: dann
+            ' rechnet dieser Durchlauf noch einmal ganz auf dem Prozessor. Ein ausstehender Tonstand
+            ' (cachedTone aus TakeGpuToneState) gilt dabei nicht mehr.
+            Try
+                Return ProcessBitmapBaseBeforeMaskedLayersCore(source, adj, cachedTone, builtTone, useColorNoiseCache, keepBuiltTone)
+            Catch ex As GpuStateLostException
+                Threading.Interlocked.Increment(GpuPendingLostReruns)
+                NoteGpuFallback("Kette auf der Grafikkarte: " & ex.Message & ", dieser Durchlauf rechnet auf dem Prozessor")
+                If cachedTone IsNot Nothing Then cachedTone.Dispose()
+                builtTone = Nothing
+                Dim wasForcedOff = _gpuForcedOffOnThisThread
+                _gpuForcedOffOnThisThread = True
+                Try
+                    Return ProcessBitmapBaseBeforeMaskedLayersCore(source, adj, Nothing, builtTone, useColorNoiseCache, keepBuiltTone)
+                Finally
+                    _gpuForcedOffOnThisThread = wasForcedOff
+                End Try
+            Finally
+                ClearGpuPending()
+                ReleaseColorNoiseHandover()
+                _pointChainMayDefer = False
+                _keepColorNoiseHandover = False
+            End Try
+        End Function
+
+        Private Shared Function ProcessBitmapBaseBeforeMaskedLayersCore(source As SKBitmap, adj As ImageAdjustments,
+                                                                        cachedTone As SKBitmap,
+                                                                        ByRef builtTone As SKBitmap,
+                                                                        useColorNoiseCache As Boolean,
+                                                                        keepBuiltTone As Boolean) As SKBitmap
             ' Copy-on-write: die Kette startet auf der FREMDEN Quelle und kopiert erst, wenn eine Stufe
             ' wirklich ein neues Bild liefert. Siehe ReplaceBitmapOwned.
             '
@@ -3705,11 +3767,20 @@ Namespace Services
             ' Zahl hier sagt, ob sie sich lohnt. Steht keine Geometrie an, liefert jede Stufe ihre
             ' Quelle unveraendert zurueck (Copy-on-write) und der Messwert liegt bei null - genau
             ' das muss man wissen, bevor man einen Zwischenspeicher dafuer baut.
+            ' Auf dem Kartenweg kann die Geometrie in der Sitzung des Farbrauschens rechnen
+            ' (ImageProcessorGpuGeometry.vb); bis dahin steht sie aus.
+            Dim geometryDeferred = False
             If cachedTone Is Nothing AndAlso Not noiseFromCache Then
                 ' Farbsaum, Geometrie und Hintergrund, mit den gemerkten Staenden davor
                 ' (ImageProcessorPreNoiseStates.vb): ein Zug am Farbrauschen oder an der Geometrie
                 ' rechnet so nur, was sich wirklich aendert.
-                processed = ApplyStagesBeforeColorNoise(processed, source, adj, owned, useColorNoiseCache, stampAtStart)
+                processed = ApplyStagesBeforeColorNoise(processed, source, adj, owned, useColorNoiseCache, stampAtStart,
+                                                        geometryDeferred)
+                ' Nur das Farbrauschen unten nimmt die Geometrie mit; laeuft es nicht, rechnet sie hier.
+                If geometryDeferred AndAlso (adj Is Nothing OrElse adj.GlobalAdjustmentsHidden OrElse SelectionScopeIsEnabled(adj)) Then
+                    processed = ApplyGeometryWithBackgroundOwned(processed, adj, owned)
+                    geometryDeferred = False
+                End If
             End If
 
             ' Eine Auswahl wird im bereits gerenderten Display-Raum angelegt. Deshalb muss auch der
@@ -3729,7 +3800,15 @@ Namespace Services
                     ' Stand dazwischen gemerkt werden kann. Mit aktivem Auswahl-Skopus gibt es keinen
                     ' Treffer (ColorNoiseCacheApplies): der Vergleichsstand oben braucht die Geometrie.
                     If Not noiseFromCache Then
-                        processed = ApplyColorNoiseStageCore(processed, adj, owned)
+                        ' Das Ergebnis des Farbrauschens darf fuer die Punktkette auf der Karte liegen
+                        ' bleiben (TakeColorNoiseHandover); nur mit 8-Bit-Bild, das tiefe rechnet der Prozessor.
+                        _keepColorNoiseHandover = DeepOf(processed) Is Nothing
+                        Try
+                            processed = ApplyColorNoiseStageCore(processed, adj, owned, geometryDeferred)
+                            geometryDeferred = False
+                        Finally
+                            _keepColorNoiseHandover = False
+                        End Try
                         If noiseKey IsNot Nothing Then RememberColorNoiseState(source, noiseStamp, noiseKey, processed)
                     End If
                     ' Der Inhalt, auf dem die Punktkette jetzt rechnet, ist durch Quelle, Zeitstempel und
@@ -3747,25 +3826,45 @@ Namespace Services
                     End If
                     _pointChainSourceKey = If(chainKey Is Nothing, Nothing,
                         $"{SourceIdentity(source)}|{processed.Width}x{processed.Height}|{chainStamp}|{chainKey}")
+                    ' DAS ERGEBNIS DARF AUF DER KARTE BLEIBEN (ImageProcessorGpuChain.vb), wenn danach
+                    ' nur die Detailstufen kommen: nicht mit Auswahl-Skopus (sein Vergleich braucht
+                    ' Bildpunkte), nicht mit tiefem Bild, nicht mit Lichtquellen hinter der Kette.
+                    _pointChainMayDefer = selectionBaseline Is Nothing AndAlso DeepOf(processed) Is Nothing AndAlso
+                                          Not HasActiveLightSources(adj)
                     Try
                         processed = ApplyPointChainStageCore(processed, adj, owned)
                     Finally
                         _pointChainSourceKey = Nothing
+                        _pointChainMayDefer = False
+                        ' Hat die Punktkette die Textur des Farbrauschens nicht genommen, geht sie hier frei.
+                        ReleaseColorNoiseHandover()
                     End Try
                     ' Die Abschrift nur fuer den, der sie haben will (keepBuiltTone): ohne den
                     ' Schalter landete sie in der verworfenen Vorgabe des optionalen ByRef-Parameters,
-                    ' eine Vollkopie je Aufruf, die erst der Finalizer freigab.
-                    If selectionBaseline Is Nothing AndAlso keepBuiltTone Then builtTone = CloneBitmap(processed)
+                    ' eine Vollkopie je Aufruf, die erst der Finalizer freigab. Liegt das Ergebnis noch
+                    ' auf der Karte, gibt es keine: dort ist die gemerkte Textur der Detailstufen der
+                    ' Tonspeicher (TakeGpuToneState).
+                    If selectionBaseline Is Nothing AndAlso keepBuiltTone AndAlso Not IsGpuPending(processed) Then builtTone = CloneBitmap(processed)
                 End If
                 ' Der Name des Bilds vor den Detailstufen: Quelle, Stempel und Rezept bis einschliesslich
                 ' der Tonstufe (wie der Tonspeicher). Nur wo der Aufrufer eine gleichbleibende Quelle
                 ' zusagt; dann bleibt seine Textur auf der Karte liegen (GpuDetailSession).
                 _detailSourceKey = If(useColorNoiseCache,
                     $"{SourceIdentity(source)}|{processed.Width}x{processed.Height}|{stampAtStart}|{ComputeToneCacheKey(adj)}", Nothing)
+                ' Wer den Tonspeicher fuehrt, bekommt ihn auf dem Kartenweg als Textur (TakeGpuToneState).
+                _toneTextureWanted = keepBuiltTone AndAlso selectionBaseline Is Nothing AndAlso useColorNoiseCache
+                ' Folgen Korrekturebenen (GetOrComputeBaseLocked setzt den Namen), bleibt das Ergebnis
+                ' fuer deren Sitzung auf der Karte; mit Auswahl-Skopus ist es noch nicht der Stand vor
+                ' den Masken.
+                _layerSourceKeyAfterDetail = If(selectionBaseline Is Nothing AndAlso useColorNoiseCache, _layerSourceKey, Nothing)
                 Try
                     processed = ApplyDetailAdjustmentStagesCore(processed, adj, owned, DisplayOutputScale(source, adj))
+                    ' Die Detailstufen enden mit dem Zuruecklesen; ein ausstehendes Bild bleibt hier nie.
+                    processed = MaterializeGpuPending(processed, owned)
                 Finally
                     _detailSourceKey = Nothing
+                    _toneTextureWanted = False
+                    _layerSourceKeyAfterDetail = Nothing
                 End Try
 
                 ' Auswahl-Skopus: Anpassungen nur INNERHALB der aktiven Auswahl wirken lassen. Maske,
@@ -3864,8 +3963,12 @@ Namespace Services
         ''' <summary>Die erste Haelfte der Tonstufe: das Farbrauschen. Getrennt, weil der
         ''' Zwischenspeicher nach Geometrie und Farbrauschen genau zwischen den beiden Haelften
         ''' liegt (siehe ProcessBitmapBaseBeforeMaskedLayers).</summary>
+        ''' <param name="deferredGeometry">Die Geometrie steht noch aus und rechnet in der Sitzung des
+        ''' Farbrauschens auf der Karte vor dessen Shadern (ImageProcessorGpuGeometry.vb); scheitert die
+        ''' Karte, rechnet sie hier zuerst der Prozessor.</param>
         Private Shared Function ApplyColorNoiseStageCore(source As SKBitmap, adj As ImageAdjustments,
-                                                         ByRef owned As Boolean) As SKBitmap
+                                                         ByRef owned As Boolean,
+                                                         Optional deferredGeometry As Boolean = False) As SKBitmap
             Dim processed = source
 
             ' FARBRAUSCHEN VOR ALLEN FARB- UND TONSTUFEN, wie beim Referenzprogramm am Kamerabild.
@@ -3893,7 +3996,13 @@ Namespace Services
                     ' Mit tiefem Bild (Ausgabe in 16 Bit) die tiefe Fassung, das 8-Bit-Bild folgt ihr.
                     Dim fromDeep = RunDeepStage(input, "Pixel: Farbrauschen", Function(d) ApplyColorNoiseReductionDeep(d, amount, keepLuminance))
                     If fromDeep IsNot Nothing Then Return ReplaceBitmapOwned(processed, fromDeep, owned)
-                    Dim onGpu = If(lift Is Nothing, TryColorNoiseReductionOnGpu(input, amount, keepLuminance), Nothing)
+                    Dim onGpu = If(lift Is Nothing, TryColorNoiseReductionOnGpu(input, amount, keepLuminance,
+                                                                               If(deferredGeometry, adj, Nothing)), Nothing)
+                    If onGpu Is Nothing AndAlso deferredGeometry Then
+                        ' Die Karte hat nicht gerechnet: die Geometrie jetzt wie sonst auf dem Prozessor.
+                        processed = ApplyGeometryWithBackgroundOwned(processed, adj, owned)
+                        input = processed
+                    End If
                     processed = ReplaceBitmapOwned(processed, If(onGpu, PerformanceTraceService.Measure(
                         "Pixel: Farbrauschen", Function() ApplyColorNoiseReduction(input, amount, keepLuminance))), owned)
                 Finally
@@ -4057,6 +4166,10 @@ Namespace Services
                                                                 ByRef owned As Boolean,
                                                                 Optional outputScale As Double = 1.0) As SKBitmap
             Dim processed = source
+            ' Der Name fuer das Ausgangsbild der Korrekturebenen gilt nur fuer diesen Lauf, nicht fuer
+            ' eine Kette darin (genommen, nicht nur gelesen).
+            Dim keepAsLayerSource = _layerSourceKeyAfterDetail
+            _layerSourceKeyAfterDetail = Nothing
             ' Mit tiefem Bild (Ausgabe in 16 Bit) ohne Sitzung auf der Karte: die tiefen Stufen
             ' rechnen auf dem Prozessor, und ein Bild, das oben liegt, haette seinen Begleiter nicht bei sich.
             Dim session = If(DeepOf(processed) IsNot Nothing, Nothing, GpuDetailSession.TryCreate(processed))
@@ -4176,11 +4289,23 @@ Namespace Services
                 ' das Zurueckrechnen in Fassung 0 (SharpenDeconvolutionModel).
                 Dim noiseLimit = 0.0F
                 If SharpenNoiseThresholdApplies(adj) Then
-                    processed = BringDetailSessionHome(session, processed, owned)
-                    Dim measuredInput = processed
-                    ' Gemerkt, solange der Eingang derselbe bleibt (MeasureSharpenNoiseLimitCached).
-                    noiseLimit = PerformanceTraceService.Measure("Pixel: Schaerfe, Rauschschwelle messen",
-                                                                 Function() MeasureSharpenNoiseLimitCached(measuredInput, adj))
+                    ' Liegt das Bild auf der Karte, misst die Karte (ImageProcessorSharpenThresholdGpu.vb)
+                    ' und es bleibt oben; sonst holt die Messung es heim wie bisher.
+                    Dim onGpuLimit As Single? = Nothing
+                    If session IsNot Nothing AndAlso (session.OnGpu OrElse IsGpuPending(processed)) Then
+                        Dim gpuInput = processed
+                        onGpuLimit = PerformanceTraceService.Measure("Pixel: Schaerfe, Rauschschwelle messen (Grafikkarte)",
+                                                                     Function() MeasureSharpenNoiseLimitCachedOnGpu(session, gpuInput, adj))
+                    End If
+                    If onGpuLimit.HasValue Then
+                        noiseLimit = onGpuLimit.Value
+                    Else
+                        processed = BringDetailSessionHome(session, processed, owned)
+                        Dim measuredInput = processed
+                        ' Gemerkt, solange der Eingang derselbe bleibt (MeasureSharpenNoiseLimitCached).
+                        noiseLimit = PerformanceTraceService.Measure("Pixel: Schaerfe, Rauschschwelle messen",
+                                                                     Function() MeasureSharpenNoiseLimitCached(measuredInput, adj))
+                    End If
                     RememberSceneNoiseLimit(noiseLimit, processed)
                     noiseLimit *= SharpenNoiseThresholdFactor(adj)
                 End If
@@ -4250,7 +4375,9 @@ Namespace Services
             ' Der Rahmen war bis hierher die letzte Stufe der Pixelkette. Er ist jetzt ein OBJEKT
             ' und wird mit den anderen Objekten gezeichnet - deshalb steht hier nichts mehr.
 
-            processed = BringDetailSessionHome(session, processed, owned)
+            ' Das Ergebnis ist der Stand vor den Masken; folgen Korrekturebenen, bleibt es fuer deren
+            ' Sitzung auf der Karte (_layerSourceKey, ImageProcessorGpuGeometry.vb).
+            processed = BringDetailSessionHome(session, processed, owned, keepAsLayerSource)
             Finally
                 session?.Dispose()
                 ' Hat keine Stufe die Flaeche der Punktkette uebernommen, wird sie hier frei.
@@ -4786,6 +4913,16 @@ Namespace Services
                 ' sichtbare Farb-/Verlaufsfläche. (Geometrische Auswahlen kommen als IsMaskLayer=False; ohne
                 ' diese hasAdj-Weiche stufte eine Verlaufsfüllung die Anpassung dort nie ab.)
                 Dim modulateFill = hasFill AndAlso (layer.IsMaskLayer OrElse hasAdj)
+                ' DIE MASKE AUF DER KARTE (ImageProcessorGpuGeometry.vb): eine Ebene nur mit Anpassung,
+                ' ohne gemeinsame Anpassung einer Gruppe und ausserhalb des Objektstapels, deren Maske
+                ' durch eine Geometrie geht, die ganz auf die Karte passt. Dann bildet die Karte die
+                ' Maske ab, statt dass der Prozessor sie durch die Geometrie zeichnet.
+                If hasAdj AndAlso Not hasFill AndAlso Not hasStroke AndAlso Not hasEffects AndAlso onlyStackedAboveId Is Nothing AndAlso
+                   (String.IsNullOrEmpty(layer.GroupId) OrElse
+                    Not gemeinsam.ContainsKey(layer.GroupId & "|" & PixelAdjustmentsFingerprint(layer.Adjustments))) Then
+                    If TryLayerWithGpuMask(layer, maskData, adj, pipelineInputWidth, pipelineInputHeight,
+                                           processed, session, sessionTried) Then Continue For
+                End If
                 ' KANTE VERFEINERN liest das Bild unter der Ebene (BuildLayerMaskForOutput). Liegt der
                 ' neueste Stand dafuer auf der Karte, erst zurueckholen - sonst fuehrte ein veraltetes
                 ' Bild die Kante.
@@ -4841,21 +4978,7 @@ Namespace Services
                             ' Der Ausschnittweg schreibt DIREKT in processed und setzt deshalb
                             ' Besitz voraus - ohne ihn gehoert das Bild dem Aufrufer, und eine
                             ' Kopie waere genau die Vollkopie, die der Weg vermeiden soll.
-                            Dim layerPixelAdjustments = layer.Adjustments.ExtractPixelAdjustments()
-                            ' Die Ebene rechnet mit den Fassungen des Bildes, nicht mit ihren eigenen
-                            ' (ImageAdjustments.AdoptImageRecipeVersions): hier und nur hier, damit
-                            ' gleich ist, auf welchem Weg sie entstand.
-                            ' Dazu der Drehpunkt des Kontrasts aus dem Decode: in Fassung 1 dreht der
-                            ' Kontrast der Ebene um denselben Punkt wie der des Bildes, und wie dort nur
-                            ' bei einer Quelle aus der RAW-Stufe (ImageAdjustments.UsesContrastPivot).
-                            If ImageAdjustments.LayersFollowImageRecipeVersions Then
-                                layerPixelAdjustments.AdoptImageRecipeVersions(adj)
-                                layerPixelAdjustments.ContrastPivotInSource = adj.ContrastPivotInSource
-                            End If
-                            ' Die Ebene wirkt auf dieselben Bildpunkte wie das Bild darunter, also mit
-                            ' dessen Herkunft (ImageAdjustments.SourceFromRawStage); ein Filmnegativ
-                            ' darunter hat kein verschobenes Knie.
-                            layerPixelAdjustments.SourceFromRawStage = adj.BoostsLuminanceDetail()
+                            Dim layerPixelAdjustments = PrepareLayerPixelAdjustments(layer, adj)
 
                             ' Erst die Karte, wenn die Ebene nur aus der Punktkette besteht und nichts
                             ' danach den Prozessor-Stand braucht.
@@ -4867,7 +4990,7 @@ Namespace Services
                                     ' liegt, haette seinen Begleiter nicht bei sich.
                                     If DeepOf(sessionSource) Is Nothing Then
                                         session = PerformanceTraceService.Measure("Layers: start the GPU session",
-                                                                                  Function() GpuDetailSession.TryCreate(sessionSource))
+                                                                                  Function() GpuDetailSession.TryCreate(sessionSource, forLayers:=True))
                                     End If
                                     sessionTried = True
                                 End If
@@ -4988,6 +5111,29 @@ Namespace Services
                 restoreBaseline?.Dispose()
             End Try
             Return processed
+        End Function
+
+        ''' <summary>Die Anpassung einer Korrekturebene so, wie sie gerechnet wird: nur die
+        ''' Bildregler, mit den Fassungen und der Herkunft des Bildes darunter. An einer Stelle, damit
+        ''' die Kette der Ebenen und die Anzeige im Reglerzug (ImageProcessorGpuDisplay.vb) dieselbe
+        ''' Ebene rechnen.</summary>
+        Friend Shared Function PrepareLayerPixelAdjustments(layer As MaskedAdjustmentLayer, adj As ImageAdjustments) As ImageAdjustments
+            Dim layerPixelAdjustments = layer.Adjustments.ExtractPixelAdjustments()
+            ' Die Ebene rechnet mit den Fassungen des Bildes, nicht mit ihren eigenen
+            ' (ImageAdjustments.AdoptImageRecipeVersions): hier und nur hier, damit
+            ' gleich ist, auf welchem Weg sie entstand.
+            ' Dazu der Drehpunkt des Kontrasts aus dem Decode: in Fassung 1 dreht der
+            ' Kontrast der Ebene um denselben Punkt wie der des Bildes, und wie dort nur
+            ' bei einer Quelle aus der RAW-Stufe (ImageAdjustments.UsesContrastPivot).
+            If ImageAdjustments.LayersFollowImageRecipeVersions Then
+                layerPixelAdjustments.AdoptImageRecipeVersions(adj)
+                layerPixelAdjustments.ContrastPivotInSource = adj.ContrastPivotInSource
+            End If
+            ' Die Ebene wirkt auf dieselben Bildpunkte wie das Bild darunter, also mit
+            ' dessen Herkunft (ImageAdjustments.SourceFromRawStage); ein Filmnegativ
+            ' darunter hat kein verschobenes Knie.
+            layerPixelAdjustments.SourceFromRawStage = adj.BoostsLuminanceDetail()
+            Return layerPixelAdjustments
         End Function
 
         ''' <summary>Darf diese Korrekturebene als Stufe auf der Karte laufen (LayerOnGpu)? Nur wenn
@@ -6004,6 +6150,20 @@ Namespace Services
             ' Masken; alles davor bleibt bei einem Pinselstrich unveraendert. Gemessen kostete ein
             ' Strich bei 24 MP sonst die ganze Kette, obwohl nur die Maske anders war.
             Dim preKey = ComputeBaseKeyBeforeMasks(adj)
+            ' Der Name des Stands vor den Masken fuer die Karte: die Detailstufen lassen ihr Ergebnis
+            ' darunter liegen, die Sitzung der Korrekturebenen beginnt darauf ohne Hochladen
+            ' (ImageProcessorGpuGeometry.vb). Nur fuer diesen Aufruf und diesen Faden.
+            _layerSourceKey = If(HasBaseMaskedLayers(adj) AndAlso Not SelectionScopeIsEnabled(adj),
+                                 $"{SourceIdentity(source)}|{stamp}|{preKey}", Nothing)
+            Try
+                Return GetOrComputeBaseWithLayerKeyLocked(source, adj, key, stamp, sameSource, preKey)
+            Finally
+                _layerSourceKey = Nothing
+            End Try
+        End Function
+
+        Private Shared Function GetOrComputeBaseWithLayerKeyLocked(source As SKBitmap, adj As ImageAdjustments, key As String,
+                                                                   stamp As Long, sameSource As Boolean, preKey As String) As SKBitmap
             Dim preMask As SKBitmap = Nothing
             Dim preMaskIsCached = False
             If sameSource AndAlso _preMaskBitmap IsNot Nothing AndAlso
@@ -6017,6 +6177,11 @@ Namespace Services
                 If sameSource AndAlso useToneCache AndAlso _toneCacheBitmap IsNot Nothing AndAlso
                    String.Equals(_toneCacheKey, toneKey, StringComparison.Ordinal) Then
                     cachedTone = CloneBitmap(_toneCacheBitmap)
+                End If
+                ' Auf dem Kartenweg liegt der Tonstand auf der Karte (ImageProcessorGpuChain.vb):
+                ' ein ausstehendes Bild, das die Detailstufen ohne Hochladen nehmen.
+                If cachedTone Is Nothing AndAlso sameSource AndAlso useToneCache Then
+                    cachedTone = TakeGpuToneState(source, stamp, toneKey)
                 End If
                 Dim builtTone As SKBitmap = Nothing
                 ' Die Abschrift cachedTone gehoert ab hier der Kette: entweder ist sie das Ergebnis,
@@ -7209,27 +7374,38 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             Return result
         End Function
 
-        Private Shared Function ApplyCrop(source As SKBitmap, adj As ImageAdjustments,
-                                          Optional ByRef occupied As SKRectI? = Nothing) As SKBitmap
+        ''' <summary>Das Rechteck des Beschnitts in Punkten eines Bilds dieser Groesse; Nothing, wenn
+        ''' der Beschnitt nichts wegnimmt. Geteilt von ApplyCrop und der Geometrie auf der Karte
+        ''' (ImageProcessorGpuGeometry.vb).</summary>
+        Private Shared Function CropBounds(width As Integer, height As Integer, adj As ImageAdjustments) As SKRectI?
             Dim leftPct = Clamp(adj.CropLeftPercent, 0, 100) / 100.0F
             Dim topPct = Clamp(adj.CropTopPercent, 0, 100) / 100.0F
             Dim rightPct = Clamp(adj.CropRightPercent, 0, 100) / 100.0F
             Dim bottomPct = Clamp(adj.CropBottomPercent, 0, 100) / 100.0F
 
-            If leftPct = 0 AndAlso topPct = 0 AndAlso rightPct = 0 AndAlso bottomPct = 0 Then Return source
+            If leftPct = 0 AndAlso topPct = 0 AndAlso rightPct = 0 AndAlso bottomPct = 0 Then Return Nothing
 
             ' Der Beschnitt kommt pixelgenau aus dem Editor, wird aber prozentual transportiert (die
             ' Vorschau ist kleiner als das Original). Deshalb hier hart in gültige Pixelgrenzen zwingen,
             ' statt bei zu engem Ausschnitt den Beschnitt stillschweigend fallen zu lassen: mindestens
             ' ein Pixel bleibt stehen, die linke/obere Kante gewinnt.
-            Dim left = Math.Max(0, Math.Min(CInt(Math.Round(source.Width * leftPct)), source.Width - 1))
-            Dim top = Math.Max(0, Math.Min(CInt(Math.Round(source.Height * topPct)), source.Height - 1))
-            Dim right = Math.Max(left + 1, Math.Min(source.Width - CInt(Math.Round(source.Width * rightPct)), source.Width))
-            Dim bottom = Math.Max(top + 1, Math.Min(source.Height - CInt(Math.Round(source.Height * bottomPct)), source.Height))
+            Dim left = Math.Max(0, Math.Min(CInt(Math.Round(width * leftPct)), width - 1))
+            Dim top = Math.Max(0, Math.Min(CInt(Math.Round(height * topPct)), height - 1))
+            Dim right = Math.Max(left + 1, Math.Min(width - CInt(Math.Round(width * rightPct)), width))
+            Dim bottom = Math.Max(top + 1, Math.Min(height - CInt(Math.Round(height * bottomPct)), height))
+            If right - left = width AndAlso bottom - top = height Then Return Nothing
+            Return New SKRectI(left, top, right, bottom)
+        End Function
+
+        Private Shared Function ApplyCrop(source As SKBitmap, adj As ImageAdjustments,
+                                          Optional ByRef occupied As SKRectI? = Nothing) As SKBitmap
+            Dim bounds = CropBounds(source.Width, source.Height, adj)
+            If Not bounds.HasValue Then Return source
+            Dim left = bounds.Value.Left, top = bounds.Value.Top
+            Dim right = bounds.Value.Right, bottom = bounds.Value.Bottom
 
             Dim cropWidth = right - left
             Dim cropHeight = bottom - top
-            If cropWidth = source.Width AndAlso cropHeight = source.Height Then Return source
             ' Der Zuschnitt kopiert nur um: das belegte Rechteck wird mitgeschnitten und verschoben.
             If occupied.HasValue Then
                 Dim kept = SKRectI.Intersect(occupied.Value, New SKRectI(left, top, right, bottom))

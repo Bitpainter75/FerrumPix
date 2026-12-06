@@ -28,7 +28,15 @@ Namespace Services
             ''' nehmen; nach einer Stufe auf dem Prozessor ist das Bild ein anderes.</summary>
             Private _key As String
             Private _keySource As SKBitmap
+            ''' <summary>Die Uebergabe der Punktkette unter dem Namen merken (Tonspeicher auf der Karte)?
+            ''' Nur fuer die Szene (_toneTextureWanted): ein Zoom-Detail verdraengte sonst die Textur der
+            ''' Vorschau, und der naechste Zug an einem Detailregler rechnete die Kette neu.</summary>
+            Private _keepHandoverAsTone As Boolean
+            ''' <summary>Die Sitzung der Korrekturebenen: ihr benanntes Ausgangsbild liegt im eigenen
+            ''' Platz (_residentLayerSource), nicht in dem der Detailstufen, damit beide liegen bleiben.</summary>
+            Private _forLayers As Boolean
             Private _uploadSample As GpuResultSample
+            Private _keptImage As SKImage
             Private ReadOnly _raster As Boolean
 
             ''' <summary>Die Stufen, die seit dem Hochladen auf der Karte liefen, mit ihrem
@@ -49,7 +57,9 @@ Namespace Services
 
             ''' <summary>Eine Sitzung, wenn die Einstellung an ist, die Selbstpruefung bestanden ist und
             ''' das Bild ein Format hat, das die Stufen kennen. Sonst Nothing.</summary>
-            Public Shared Function TryCreate(source As SKBitmap) As GpuDetailSession
+            ''' <param name="forLayers">Die Sitzung der Korrekturebenen: ihr Ausgangsbild heisst nach
+            ''' _layerSourceKey (das Ergebnis der Detailstufen, ImageProcessorGpuGeometry.vb).</param>
+            Public Shared Function TryCreate(source As SKBitmap, Optional forLayers As Boolean = False) As GpuDetailSession
                 If source Is Nothing Then Return Nothing
                 If source.ColorType <> SKColorType.Bgra8888 AndAlso source.ColorType <> SKColorType.Rgba8888 Then Return Nothing
                 If source.AlphaType = SKAlphaType.Unpremul Then Return Nothing
@@ -59,7 +69,12 @@ Namespace Services
                 If Not GpuImageService.IsAvailable Then Return Nothing
                 If LastGpuCheck.State = GpuCheckState.Untested Then CheckGpuImageProcessing()
                 If LastGpuCheck.State <> GpuCheckState.Works Then Return Nothing
-                Return New GpuDetailSession(raster:=False) With {._key = _detailSourceKey, ._keySource = source}
+                If forLayers Then
+                    Return New GpuDetailSession(raster:=False) With {._key = LayerSourceName(_layerSourceKey, source),
+                                                                     ._keySource = source, ._forLayers = True}
+                End If
+                Return New GpuDetailSession(raster:=False) With {._key = _detailSourceKey, ._keySource = source,
+                                                                 ._keepHandoverAsTone = _toneTextureWanted}
             End Function
 
             ''' <summary>Auf dem GPU-Faden, oder im Pruefmodus direkt hier mit Skia auf dem Prozessor
@@ -87,22 +102,35 @@ Namespace Services
                 ' wird es uebernommen statt hochgeladen (auf dem rufenden Faden geholt, die Ablage
                 ' gilt je Faden).
                 Dim handover = If(_surface Is Nothing AndAlso Not _raster, TakePointOpHandover(current), Nothing)
+                ' Ein ausstehendes Bild (ImageProcessorGpuChain.vb) hat keine gelesenen Bildpunkte:
+                ' seine Stichproben stammen vom Eingang der Punktkette, hochladen laesst es sich nicht.
+                Dim pending = IsGpuPending(current)
                 ' Die Stichproben fuer die Pruefung beim Zurueckholen, vom Bild, das hinaufgeht.
-                If _surface Is Nothing AndAlso Not _raster Then _uploadSample = SampleForGpuResult(current)
+                If _surface Is Nothing AndAlso Not _raster Then
+                    _uploadSample = If(pending, GpuPendingSampleFor(current), SampleForGpuResult(current))
+                End If
+                Dim sample = _uploadSample
                 ' Hinauf geht eine eigene Kopie, nicht current: kehrt TryRun nach Ablauf der Frist
                 ' zurueck, gibt der Aufrufer current frei, waehrend der Auftrag noch liest.
                 Dim info = current.Info
                 ' DAS AUSGANGSBILD BLEIBT AUF DER KARTE (wie bei der Punktkette): beim Ziehen an einem
                 ' Detailregler kommt es aus dem Tonspeicher und ist bei jedem Schritt dasselbe. Gemessen
                 ' kosteten Kopie und Hochladen je Schritt 18 ms. Nur fuer das erste Hochladen des
-                ' benannten Bitmaps; die Uebergabe der Punktkette geht vor (sie liegt schon oben).
-                Dim keyed = _surface Is Nothing AndAlso handover Is Nothing AndAlso Not _raster AndAlso
+                ' benannten Bitmaps; die Uebergabe der Punktkette geht vor (sie liegt schon oben) und
+                ' wird unter demselben Namen gemerkt: sie ist der Tonspeicher auf der Karte.
+                Dim named = _surface Is Nothing AndAlso Not _raster AndAlso
                             _key IsNot Nothing AndAlso Object.ReferenceEquals(current, _keySource)
-                Dim key = If(keyed, _key, Nothing)
-                Dim tryResident = keyed AndAlso ResidentDetailSourceMatches(key)
+                Dim keyed = named AndAlso handover Is Nothing
+                Dim key = If(named, _key, Nothing)
+                Dim forLayers = _forLayers
+                Dim tryResident = keyed AndAlso If(forLayers, ResidentLayerSourceMatches(key), ResidentDetailSourceMatches(key))
+                If _surface Is Nothing AndAlso pending AndAlso handover Is Nothing AndAlso Not tryResident Then
+                    Throw New GpuStateLostException("Das ausstehende Bild liegt nicht mehr auf der Grafikkarte")
+                End If
                 Dim uploadImage = If(_surface Is Nothing AndAlso handover Is Nothing AndAlso Not tryResident,
                     PerformanceTraceService.Measure("Pixel: Detailstufen, Kopie fuer die Karte", Function() SnapshotForGpu(current)), Nothing)
                 Dim residentMissing = False
+                Dim keepAsTone = _keepHandoverAsTone
                 ' Der Auftrag schreibt nicht in _surface, sondern gibt die neue Flaeche zurueck:
                 ' kommt er erst nach Ablauf der Frist zurueck, gibt der Dienst sie auf dem GPU-Faden
                 ' frei, und die Sitzung bleibt bei ihrem alten Stand.
@@ -113,7 +141,7 @@ Namespace Services
                         Dim surface = before
                         If surface Is Nothing AndAlso tryResident Then
                             ' Die gemerkte Textur gehoert der Ablage: sie geht nur lesend in die Stufe.
-                            Dim resident = TakeResidentDetailSource(gr, key)
+                            Dim resident = If(forLayers, TakeResidentLayerSource(gr, key), TakeResidentDetailSource(gr, key))
                             If resident Is Nothing Then
                                 residentMissing = True
                                 Return Nothing
@@ -129,12 +157,31 @@ Namespace Services
                             Dim uploaded = PerformanceTraceService.Measure("Pixel: Detailstufen, Hochladen", Function() Upload(gr, uploadImage))
                             Try
                                 Dim kept = uploaded.Snapshot()
-                                StoreResidentDetailSource(gr, key, kept)
+                                If forLayers Then
+                                    StoreResidentLayerSource(gr, key, kept)
+                                Else
+                                    StoreResidentDetailSource(gr, key, kept, info, sample)
+                                End If
                                 Dim fromUpload = stage(gr, kept)
                                 If fromUpload Is Nothing Then Throw New InvalidOperationException("Zielflaeche auf der Grafikkarte nicht anlegbar.")
                                 Return fromUpload
                             Finally
                                 uploaded.Dispose()
+                            End Try
+                        End If
+                        If surface Is Nothing AndAlso handover IsNot Nothing AndAlso key IsNot Nothing AndAlso keepAsTone Then
+                            ' Die Uebergabe der Punktkette unter dem Namen merken, wie ein Hochladen:
+                            ' der naechste Zug an einem Detailregler beginnt dann auf ihr (TakeGpuToneState).
+                            Dim fromHandover = handover
+                            handover = Nothing
+                            Try
+                                Dim kept = fromHandover.Snapshot()
+                                StoreResidentDetailSource(gr, key, kept, info, sample)
+                                Dim fromKept = stage(gr, kept)
+                                If fromKept Is Nothing Then Throw New InvalidOperationException("Zielflaeche auf der Grafikkarte nicht anlegbar.")
+                                Return fromKept
+                            Finally
+                                fromHandover.Dispose()
                             End Try
                         End If
                         If surface Is Nothing Then
@@ -167,9 +214,38 @@ Namespace Services
                 Return True
             End Function
 
+            ''' <summary>Eine Stufe hat die Masse des Bilds auf der Karte geaendert (die Geometrie,
+            ''' ImageProcessorGpuGeometry.vb): das Zuruecklesen legt das Bitmap danach an. Die
+            ''' Stichproben des Eingangs passen dann nicht mehr und pruefen nichts.</summary>
+            Public Sub NoteSize(width As Integer, height As Integer)
+                _info = _info.WithSize(width, height)
+            End Sub
+
+            ''' <summary>Rechnet eine Messung auf dem Bild, das gerade auf der Karte liegt, ohne es zu
+            ''' veraendern; zurueck kommt nur ihr Ergebnis. Liegt noch nichts oben, uebernimmt die
+            ''' Sitzung ein ausstehendes Bild (Kopie auf der Karte); ein Prozessorbild misst der
+            ''' Aufrufer selbst. False, wenn die Karte scheitert.</summary>
+            Public Function TryMeasure(Of T)(current As SKBitmap, measure As Func(Of GRContext, SKImage, T), ByRef value As T) As Boolean
+                value = Nothing
+                If _surface Is Nothing Then
+                    If Not IsGpuPending(current) Then Return False
+                    If Not TryApply(current, AddressOf CopyStageOnGpu) Then Return False
+                End If
+                Dim surface = _surface
+                Return Run(
+                    Function(gr)
+                        Using snapshot = surface.Snapshot()
+                            Return measure(gr, snapshot)
+                        End Using
+                    End Function, value)
+            End Function
+
             ''' <summary>Holt das Bild zurueck auf den Prozessor und gibt die Textur frei. Nothing,
             ''' wenn das Zuruecklesen scheitert.</summary>
-            Public Function Download() As SKBitmap
+            Public Function Download(Optional keepImage As Boolean = False) As SKBitmap
+                ' <keepImage>: die Flaeche bleibt als Bild auf der Karte (KeptImage), fuer eine Stufe
+                ' danach, die genau mit diesem Ergebnis beginnt (TakeColorNoiseHandover).
+                _keptImage = Nothing
                 If _surface Is Nothing Then Return Nothing
                 If FailNextDetailDownloadForCheck Then
                     FailNextDetailDownloadForCheck = False
@@ -183,6 +259,8 @@ Namespace Services
                 Dim info = _info
                 _surface = Nothing
                 Dim result As SKBitmap = Nothing
+                Dim kept As SKImage = Nothing
+                Dim wantKept = keepImage AndAlso Not _raster
                 Run(
                     Function(gr)
                         Try
@@ -195,6 +273,8 @@ Namespace Services
                                 bmp.Dispose()
                                 Throw New InvalidOperationException("Zuruecklesen von der Grafikkarte gescheitert.")
                             End If
+                            If wantKept Then kept = surface.Snapshot()
+                            If gr IsNot Nothing Then CountGpuReadback()
                             Return bmp
                         Finally
                             surface.Dispose()
@@ -209,10 +289,25 @@ Namespace Services
                     result = Nothing
                 End If
                 _uploadSample = Nothing
+                If result IsNot Nothing Then
+                    _keptImage = kept
+                ElseIf kept IsNot Nothing Then
+                    DisposeImageOnGpu(kept)
+                End If
                 Return result
             End Function
 
+            ''' <summary>Das Bild, das <see cref="Download"/> mit keepImage auf der Karte liess; der
+            ''' Aufrufer uebernimmt es und gibt es auf dem GPU-Faden frei.</summary>
+            Public Function TakeKeptImage() As SKImage
+                Dim image = _keptImage
+                _keptImage = Nothing
+                Return image
+            End Function
+
             Public Sub Dispose() Implements IDisposable.Dispose
+                Dim unclaimed = TakeKeptImage()
+                If unclaimed IsNot Nothing Then DisposeImageOnGpu(unclaimed)
                 If _surface Is Nothing Then Return
                 ' Wie beim Zurueckholen: der Auftrag haelt seine Flaeche selbst, nicht ueber das Feld.
                 Dim surface = _surface
@@ -228,6 +323,7 @@ Namespace Services
             ''' <summary><paramref name="source"/> ist die Kopie aus SnapshotForGpu; freigegeben wird
             ''' sie mit dem Auftrag.</summary>
             Private Shared Function Upload(gr As GRContext, source As SKImage) As SKSurface
+                If gr IsNot Nothing Then CountGpuUpload()
                 Dim surface = NewStageSurface(gr, source.Width, source.Height)
                 Using paint = New SKPaint With {.BlendMode = SKBlendMode.Src}
                     surface.Canvas.DrawImage(source, 0, 0, paint)
@@ -241,11 +337,21 @@ Namespace Services
         ''' EINES Durchlaufs auf dem rechnenden Faden (ProcessBitmapBaseBeforeMaskedLayers).</summary>
         <ThreadStatic> Friend Shared _detailSourceKey As String
 
+        ''' <summary>Will dieser Durchlauf den Tonspeicher fuehren (die Szene, GetOrComputeBaseLocked)?
+        ''' Dann merkt die Sitzung der Detailstufen die Uebergabe der Punktkette als Textur
+        ''' (ImageProcessorGpuChain.vb). Gesetzt wie _detailSourceKey.</summary>
+        <ThreadStatic> Friend Shared _toneTextureWanted As Boolean
+
         ''' <summary>Die zuletzt hochgeladene Textur der Detailstufen, ihr Name und ihr Kontext. Es liegt
         ''' hoechstens EINE; angefasst wird sie nur auf dem GPU-Faden.</summary>
         Private Shared _residentDetailSource As SKImage
         Private Shared _residentDetailKey As String
         Private Shared _residentDetailContext As GRContext
+        ''' <summary>Format des Prozessorbilds, das die Textur traegt, und die Stichproben des Eingangs,
+        ''' aus dem sie entstand: der Tonspeicher auf der Karte (TakeGpuToneState) legt damit ein
+        ''' ausstehendes Bild an.</summary>
+        Private Shared _residentDetailInfo As SKImageInfo
+        Private Shared _residentDetailSample As GpuResultSample
         Private Shared ReadOnly _residentDetailLock As New Object()
 
         Private Shared Function ResidentDetailSourceMatches(key As String) As Boolean
@@ -264,7 +370,8 @@ Namespace Services
         End Function
 
         ''' <summary>Merkt die Textur; die vorige geht weg, wenn sie im selben Kontext entstand.</summary>
-        Private Shared Sub StoreResidentDetailSource(gr As GRContext, key As String, texture As SKImage)
+        Private Shared Sub StoreResidentDetailSource(gr As GRContext, key As String, texture As SKImage,
+                                                     info As SKImageInfo, sample As GpuResultSample)
             If texture Is Nothing Then Return
             Dim previous As SKImage = Nothing
             SyncLock _residentDetailLock
@@ -272,6 +379,8 @@ Namespace Services
                 _residentDetailSource = texture
                 _residentDetailKey = key
                 _residentDetailContext = gr
+                _residentDetailInfo = info
+                _residentDetailSample = sample
             End SyncLock
             previous?.Dispose()
         End Sub
@@ -324,13 +433,25 @@ Namespace Services
         End Function
 
         ''' <summary>Liegt das Bild auf der Karte, holt es zurueck; sonst bleibt alles, wie es ist.</summary>
+        ''' <param name="keepAsLayerSource">Nicht Nothing: das Ergebnis bleibt zusaetzlich unter
+        ''' diesem Namen als Ausgangsbild der Korrekturebenen auf der Karte (ImageProcessorGpuGeometry.vb).</param>
         Private Shared Function BringDetailSessionHome(session As GpuDetailSession, processed As SKBitmap,
-                                                       ByRef owned As Boolean) As SKBitmap
-            If session Is Nothing OrElse Not session.OnGpu Then Return processed
-            Dim back = PerformanceTraceService.Measure("Pixel: Zuruecklesen (Grafikkarte)", Function() session.Download())
+                                                       ByRef owned As Boolean,
+                                                       Optional keepAsLayerSource As String = Nothing) As SKBitmap
+            ' Ohne Bild auf der Karte: ein ausstehendes Ergebnis der Punktkette jetzt lesen, denn wer
+            ' hierher kommt, liest danach die Bildpunkte (ImageProcessorGpuChain.vb).
+            If session Is Nothing OrElse Not session.OnGpu Then Return MaterializeGpuPending(processed, owned)
+            Dim keep = keepAsLayerSource IsNot Nothing
+            Dim back = PerformanceTraceService.Measure("Pixel: Zuruecklesen (Grafikkarte)", Function() session.Download(keep))
+            If keep AndAlso back IsNot Nothing Then KeepLayerSource(session.TakeKeptImage(), LayerSourceName(keepAsLayerSource, back))
             Dim pending = session.PendingOnGpu.ToList()
             session.PendingOnGpu.Clear()
+            Dim wasPending = IsGpuPending(processed)
+            If wasPending Then ClearGpuPending()
             If back IsNot Nothing Then Return ReplaceBitmapOwned(processed, back, owned)
+            ' Ein ausstehendes Bild hat keine Bildpunkte, auf denen sich die Stufen nachrechnen
+            ' liessen: der Durchlauf beginnt auf dem Prozessor neu.
+            If wasPending Then Throw New GpuStateLostException("Zuruecklesen gescheitert, das Bild vor den Stufen lag nur auf der Grafikkarte")
 
             ' Das Ergebnis der Karte ist verloren (Geraet weg, Zuruecklesen gescheitert). Das
             ' Prozessorbild steht noch auf dem Stand vor den Stufen, die dort liefen; ohne sie
@@ -1346,21 +1467,7 @@ half4 main(float2 p) {
         ''' wie in ApplyClarity. Zurueckgelesen als kleines Feld.</summary>
         Private Shared Function CellLumaMeansOnGpu(gr As GRContext, image As SKImage, factor As Integer,
                                                    smallWidth As Integer, smallHeight As Integer) As Single()
-            ' Zwei Durchgaenge statt einer Doppelschleife: SkSL rollt Schleifen aus, und factor mal
-            ' factor Schritte waren gemessen "program is too large".
-            If factor > CellLumaMaxFactor Then Return Nothing
-            Dim rowsEffect = StageEffect("Feldmittel Zeilen", FloatShaderCommon & CellLumaRowsShader)
-            Dim ru = New SKRuntimeEffectUniforms(rowsEffect)
-            ru("factor") = CSng(factor)
-            ru("size") = New Single() {image.Width, image.Height}
-            Dim effect = StageEffect("Feldmittel Helligkeit", FloatShaderCommon & CellLumaShader)
-            Dim u = New SKRuntimeEffectUniforms(effect)
-            u("factor") = CSng(factor)
-            u("height") = CSng(image.Height)
-            Using rows = DrawInto(NewFloatSurface(gr, smallWidth, image.Height), smallWidth, image.Height, rowsEffect, ru, ("src", image)),
-                  rowImage = rows?.Snapshot(),
-                  cells = If(rowImage Is Nothing, Nothing,
-                             DrawInto(NewFloatSurface(gr, smallWidth, smallHeight), smallWidth, smallHeight, effect, u, ("rows", rowImage)))
+            Using cells = CellLumaSurfaceOnGpu(gr, image, factor, smallWidth, smallHeight)
                 If cells Is Nothing Then Return Nothing
                 Dim values = New Single(smallWidth * smallHeight * 4 - 1) {}
                 Dim handle = Runtime.InteropServices.GCHandle.Alloc(values, Runtime.InteropServices.GCHandleType.Pinned)
@@ -1377,6 +1484,129 @@ half4 main(float2 p) {
                 Return small
             End Using
         End Function
+
+        ''' <summary>Die Feldmittel der Helligkeit als Flaeche auf der Karte (je Feld grob und Rest in
+        ''' Rot und Gruen), ohne Zuruecklesen. Nothing, wenn das Feld zu gross ist oder eine Flaeche
+        ''' nicht anlegbar ist.</summary>
+        Private Shared Function CellLumaSurfaceOnGpu(gr As GRContext, image As SKImage, factor As Integer,
+                                                     smallWidth As Integer, smallHeight As Integer) As SKSurface
+            ' Zwei Durchgaenge statt einer Doppelschleife: SkSL rollt Schleifen aus, und factor mal
+            ' factor Schritte waren gemessen "program is too large".
+            If factor > CellLumaMaxFactor Then Return Nothing
+            Dim rowsEffect = StageEffect("Feldmittel Zeilen", FloatShaderCommon & CellLumaRowsShader)
+            Dim ru = New SKRuntimeEffectUniforms(rowsEffect)
+            ru("factor") = CSng(factor)
+            ru("size") = New Single() {image.Width, image.Height}
+            Dim effect = StageEffect("Feldmittel Helligkeit", FloatShaderCommon & CellLumaShader)
+            Dim u = New SKRuntimeEffectUniforms(effect)
+            u("factor") = CSng(factor)
+            u("height") = CSng(image.Height)
+            Using rows = DrawInto(NewFloatSurface(gr, smallWidth, image.Height), smallWidth, image.Height, rowsEffect, ru, ("src", image)),
+                  rowImage = rows?.Snapshot()
+                If rowImage Is Nothing Then Return Nothing
+                Return DrawInto(NewFloatSurface(gr, smallWidth, smallHeight), smallWidth, smallHeight, effect, u, ("rows", rowImage))
+            End Using
+        End Function
+
+        ''' <summary>Groesster Radius der Kastenmittel der Klarheit auf der Karte, in Feldern. Aus
+        ''' ClarityRadiusShare und dem Faktor des Rasters folgen hoechstens 8.</summary>
+        Private Const ClarityBoxMaxRadius As Integer = 16
+
+        ''' <summary>Die Klarheit ganz auf der Karte, auch die Geraden (ClarityCoefficients als
+        ''' Shader): fuer die Anzeige im Reglerzug, die nichts zuruecklesen darf. Die Kastenmittel
+        ''' summieren direkt statt laufend und in Gleitkomma; die Geraden weichen deshalb in den
+        ''' letzten Stellen ab, das Bild um hoechstens eine Stufe. Der Bilddienst nimmt weiter
+        ''' ClarityOnGpu (Geraden auf dem Prozessor, bytegleich zu ihm). Nothing, wenn die Groesse
+        ''' des Bilds den Rahmen der Shader sprengt.</summary>
+        Friend Shared Function ClarityOnGpuWithoutReadback(width As Integer, height As Integer, amount As Single) As Func(Of GRContext, SKImage, SKSurface)
+            Dim strength = Clamp(amount, -1, 1)
+            If Math.Abs(strength) <= 0.001F Then Return Nothing
+            Dim gain = If(strength > 0, strength * ClarityPositiveGain, strength)
+            Dim radius = Math.Max(1.0, Math.Min(width, height) * ClarityRadiusShare)
+            Dim factor = Math.Max(1, CInt(Math.Floor(radius / 4.0)))
+            Dim boxRadius = Math.Max(1, CInt(Math.Round(radius / factor)))
+            If factor > CellLumaMaxFactor OrElse boxRadius > ClarityBoxMaxRadius Then Return Nothing
+            Return Function(gr, image)
+                       If image.Width <> width OrElse image.Height <> height Then Return Nothing
+                       Dim smallWidth = (width + factor - 1) \ factor
+                       Dim smallHeight = (height + factor - 1) \ factor
+                       Dim box = StageEffect("Klarheit Kastenmittel", FloatShaderCommon & ClarityBoxShader)
+                       Dim coef = StageEffect("Klarheit Geraden", FloatShaderCommon & ClarityCoefShader)
+                       Dim pass = Function(source As SKImage, horizontal As Boolean, squareIn As Boolean) As SKSurface
+                                      Dim u = New SKRuntimeEffectUniforms(box)
+                                      u("direction") = If(horizontal, New Single() {1, 0}, New Single() {0, 1})
+                                      u("size") = New Single() {smallWidth, smallHeight}
+                                      u("radius") = CSng(boxRadius)
+                                      u("squareIn") = If(squareIn, 1.0F, 0.0F)
+                                      Return DrawInto(NewFloatSurface(gr, smallWidth, smallHeight), smallWidth, smallHeight, box, u, ("data", source))
+                                  End Function
+                       Dim cu = New SKRuntimeEffectUniforms(coef)
+                       cu("epsilon") = ClarityEdgeEpsilon
+                       Using cells = CellLumaSurfaceOnGpu(gr, image, factor, smallWidth, smallHeight),
+                             cellImage = cells?.Snapshot(),
+                             across = If(cellImage Is Nothing, Nothing, pass(cellImage, True, True)),
+                             acrossImage = across?.Snapshot(),
+                             stats = If(acrossImage Is Nothing, Nothing, pass(acrossImage, False, False)),
+                             statsImage = stats?.Snapshot(),
+                             lines = If(statsImage Is Nothing, Nothing,
+                                        DrawInto(NewFloatSurface(gr, smallWidth, smallHeight), smallWidth, smallHeight, coef, cu, ("means", statsImage))),
+                             linesImage = lines?.Snapshot(),
+                             linesAcross = If(linesImage Is Nothing, Nothing, pass(linesImage, True, False)),
+                             linesAcrossImage = linesAcross?.Snapshot(),
+                             coefSurface = If(linesAcrossImage Is Nothing, Nothing, pass(linesAcrossImage, False, False)),
+                             coefImage = coefSurface?.Snapshot()
+                           If coefImage Is Nothing Then Return Nothing
+                           Dim effect = StageEffect("Klarheit", FloatShaderCommon & ClarityShader)
+                           Dim u = New SKRuntimeEffectUniforms(effect)
+                           u("factor") = CSng(factor)
+                           u("smallSize") = New Single() {smallWidth, smallHeight}
+                           u("gain") = gain
+                           Return DrawStage(gr, width, height, effect, u, ("src", image), ("coef", coefImage))
+                       End Using
+                   End Function
+        End Function
+
+        ' Fenstermittel der Klarheit in einer Richtung, am Rand gekuerzt wie BoxMean. Je Feld zwei
+        ' Werte (grob und Rest); mit squareIn aus dem Feldmittel I die beiden Werte I und I^2.
+        Private Const ClarityBoxShader As String = "
+uniform shader data;
+uniform float2 direction;
+uniform float2 size;
+uniform float radius;
+uniform float squareIn;
+half4 main(float2 p) {
+    float first = 0.0; float second = 0.0; float count = 0.0;
+    for (int i = -16; i <= 16; i++) {
+        float2 q = p + direction * float(i);
+        if (abs(float(i)) <= radius && q.x > 0.0 && q.y > 0.0 && q.x < size.x && q.y < size.y) {
+            half4 t = data.eval(q);
+            float v1 = joinValue(t.xy);
+            float v2 = squareIn > 0.5 ? v1 * v1 : joinValue(t.zw);
+            first += v1;
+            second += v2;
+            count += 1.0;
+        }
+    }
+    float2 a = splitValue(first / count);
+    float2 b = splitValue(second / count);
+    return half4(half(a.x), half(a.y), half(b.x), half(b.y));
+}
+"
+
+        ' Die Geraden wie in ClarityCoefficients: a = Varianz / (Varianz + eps), b = Mittel - a Mittel.
+        Private Const ClarityCoefShader As String = "
+uniform shader means;
+uniform float epsilon;
+half4 main(float2 p) {
+    half4 t = means.eval(p);
+    float m = joinValue(t.xy);
+    float variance = max(0.0, joinValue(t.zw) - m * m);
+    float a = variance / (variance + epsilon);
+    float2 sa = splitValue(a);
+    float2 sb = splitValue(m - a * m);
+    return half4(half(sa.x), half(sa.y), half(sb.x), half(sb.y));
+}
+"
 
         ''' <summary>Zwei Felder gleicher Groesse als ein Bild in halber Gleitkomma, je Wert zwei
         ''' Kanaele (grob und Rest).</summary>
@@ -1896,20 +2126,42 @@ half4 main(float2 p) {
         ''' <summary>Das Farbrauschen auf der Grafikkarte, in einer eigenen Sitzung. Nothing, wenn die
         ''' Karte nicht genommen wird (Einstellung, Groesse, Format) oder scheitert; dann rechnet
         ''' der Prozessor, wie bisher.</summary>
+        ''' <param name="geometry">Nicht Nothing: die Geometrie dieses Rezepts rechnet in derselben
+        ''' Sitzung vor dem Farbrauschen (ImageProcessorGpuGeometry.vb); scheitert sie, kommt Nothing.</param>
         Private Shared Function TryColorNoiseReductionOnGpu(source As SKBitmap, amount As Single,
-                                                            Optional keepLuminance As Boolean = False) As SKBitmap
+                                                            Optional keepLuminance As Boolean = False,
+                                                            Optional geometry As ImageAdjustments = Nothing) As SKBitmap
             If source Is Nothing OrElse source.Width < 4 OrElse source.Height < 4 Then Return Nothing
             Dim session = GpuDetailSession.TryCreate(source)
             If session Is Nothing Then Return Nothing
             Using session
+                If geometry IsNot Nothing Then
+                    Dim outW As Integer, outH As Integer
+                    If Not GeometryFitsGpu(geometry, source.Width, source.Height, outW, outH) OrElse outW < 4 OrElse outH < 4 Then Return Nothing
+                    Dim mapped = PerformanceTraceService.Measure("Pixel: Geometrie (Grafikkarte)",
+                                                                 Function() session.TryApply(source, GeometryOnGpu(geometry, withBackground:=True)))
+                    If Not mapped Then
+                        NoteGpuFallback("Pixel: Geometrie: Lauf auf der Grafikkarte gescheitert (Fehlerdatei)")
+                        Return Nothing
+                    End If
+                    session.NoteSize(outW, outH)
+                End If
                 Dim done = PerformanceTraceService.Measure("Pixel: Farbrauschen (Grafikkarte)",
                                                            Function() session.TryApply(source, ColorNoiseReductionOnGpu(amount, keepLuminance)))
                 If Not done Then
                     NoteGpuFallback("Pixel: Farbrauschen: Lauf auf der Grafikkarte gescheitert (Fehlerdatei)")
                     Return Nothing
                 End If
-                Dim back = PerformanceTraceService.Measure("Pixel: Zuruecklesen (Grafikkarte)", Function() session.Download())
-                If back Is Nothing Then NoteGpuFallback("Pixel: Farbrauschen: Zuruecklesen gescheitert, rechnet auf dem Prozessor")
+                ' Das Ergebnis bleibt zusaetzlich auf der Karte, wenn die Punktkette gleich darauf
+                ' rechnet (TakeColorNoiseHandover): sie laedt es dann nicht noch einmal hoch.
+                Dim keep = _keepColorNoiseHandover
+                Dim back = PerformanceTraceService.Measure("Pixel: Zuruecklesen (Grafikkarte)", Function() session.Download(keep))
+                If back Is Nothing Then
+                    NoteGpuFallback("Pixel: Farbrauschen: Zuruecklesen gescheitert, rechnet auf dem Prozessor")
+                ElseIf keep Then
+                    Dim kept = session.TakeKeptImage()
+                    If kept IsNot Nothing Then SetColorNoiseHandover(back, kept)
+                End If
                 Return back
             End Using
         End Function
@@ -3630,53 +3882,68 @@ half4 main(float2 p) {
         ''' weder oertliche Basis noch Fuehrung des Farbmischers. <paramref name="mask"/> ist eine
         ''' eigene Kopie der Maske (Alpha8) und gehoert ab hier dem Auftrag.</summary>
         Private Shared Function LayerOnGpu(chain As PointOpChain, mask As SKImage) As Func(Of GRContext, SKImage, SKSurface)
-            Return Function(gr, image)
-                       Dim made As New List(Of IDisposable)()
-                       Try
-                           Dim effect = PointOpEffect()
-                           Dim mix = StageEffect("LayerMix", LayerMixShader)
-                           ' Auf der Karte als Textur, im Pruefmodus (gr Nothing) das Bild im Speicher.
-                           Dim onCard = Function(raster As SKImage) As SKImage
-                                            made.Add(raster)
-                                            If gr Is Nothing Then Return raster
-                                            Dim texture = raster.ToTextureImage(gr)
-                                            If texture Is Nothing Then Throw New InvalidOperationException("Textur auf der Grafikkarte nicht anlegbar.")
-                                            made.Add(texture)
-                                            Return texture
-                                        End Function
-                           Dim table = onCard(BuildShaderTables(chain))
-                           Dim dither = onCard(BuildDitherImage())
-                           Dim baseImage = onCard(BuildLocalBaseImage(Nothing))
-                           Dim cubeA = onCard(BuildCubeImage(chain, 0))
-                           Dim cubeB = onCard(BuildCubeImage(chain, 1))
-                           Dim guide = onCard(BuildGuideImage(image, chain))
-                           made.Add(mask)
-                           Dim maskImage = If(gr Is Nothing, mask, mask.ToTextureImage(gr))
-                           If maskImage Is Nothing Then Throw New InvalidOperationException("Maske auf der Grafikkarte nicht anlegbar.")
-                           If maskImage IsNot mask Then made.Add(maskImage)
+            Return Function(gr, image) LayerStageOnGpu(gr, image, chain, Nothing, Nothing, Nothing, mask, ownsMask:=True)
+        End Function
 
-                           Dim surface = NewStageSurface(gr, image.Width, image.Height)
-                           If surface Is Nothing Then Return Nothing
-                           Dim sampling = New SKSamplingOptions(SKFilterMode.Nearest)
-                           Using adjusted = PointOpShader(effect, chain, image, table, dither, baseImage, cubeA, cubeB, guide, Nothing, True),
-                                 baseShader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling),
-                                 maskShader = maskImage.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling)
-                               Dim children = New SKRuntimeEffectChildren(mix)
-                               children("src") = baseShader
-                               children("adjusted") = adjusted
-                               children("mask") = maskShader
-                               Using shader = mix.ToShader(New SKRuntimeEffectUniforms(mix), children),
-                                     paint = New SKPaint With {.Shader = shader, .BlendMode = SKBlendMode.Src}
-                                   surface.Canvas.DrawRect(0, 0, image.Width, image.Height, paint)
-                               End Using
-                           End Using
-                           Return surface
-                       Finally
-                           For Each item In made
-                               item.Dispose()
-                           Next
-                       End Try
-                   End Function
+        ''' <summary>Dieselbe Ebene fuer die Anzeige im Reglerzug: Tabellen und Maske gehoeren dem
+        ''' Rahmen (ImageProcessorGpuDisplay.vb), der sie mehrmals rechnen kann; hier wird nur
+        ''' hochgeladen und gemischt.</summary>
+        Friend Shared Function DisplayLayerOnGpu(chain As PointOpChain, table As SKImage, cubeA As SKImage, cubeB As SKImage,
+                                                 mask As SKImage) As Func(Of GRContext, SKImage, SKSurface)
+            Return Function(gr, image) LayerStageOnGpu(gr, image, chain, table, cubeA, cubeB, mask, ownsMask:=False)
+        End Function
+
+        ''' <summary>Rechnet eine Ebene: Tabellen, die nicht mitkommen (Nothing), entstehen hier und
+        ''' gehen hier frei; mitgegebene bleiben dem Aufrufer, ebenso die Maske ohne <paramref name="ownsMask"/>.</summary>
+        Private Shared Function LayerStageOnGpu(gr As GRContext, image As SKImage, chain As PointOpChain,
+                                                tableRaster As SKImage, cubeARaster As SKImage, cubeBRaster As SKImage,
+                                                mask As SKImage, ownsMask As Boolean) As SKSurface
+            Dim made As New List(Of IDisposable)()
+            Try
+                Dim effect = PointOpEffect()
+                Dim mix = StageEffect("LayerMix", LayerMixShader)
+                ' Auf der Karte als Textur, im Pruefmodus (gr Nothing) das Bild im Speicher.
+                ' Ein hier gebautes Bild geht hier frei, ein mitgegebenes nicht.
+                Dim onCard = Function(raster As SKImage, ownsRaster As Boolean) As SKImage
+                                 If ownsRaster Then made.Add(raster)
+                                 If gr Is Nothing Then Return raster
+                                 Dim texture = raster.ToTextureImage(gr)
+                                 If texture Is Nothing Then Throw New InvalidOperationException("Textur auf der Grafikkarte nicht anlegbar.")
+                                 made.Add(texture)
+                                 Return texture
+                             End Function
+                Dim table = onCard(If(tableRaster, BuildShaderTables(chain)), tableRaster Is Nothing)
+                Dim dither = onCard(BuildDitherImage(), True)
+                Dim baseImage = onCard(BuildLocalBaseImage(Nothing), True)
+                Dim cubeA = onCard(If(cubeARaster, BuildCubeImage(chain, 0)), cubeARaster Is Nothing)
+                Dim cubeB = onCard(If(cubeBRaster, BuildCubeImage(chain, 1)), cubeBRaster Is Nothing)
+                Dim guide = onCard(BuildGuideImage(image, chain), True)
+                If ownsMask Then made.Add(mask)
+                Dim maskImage = If(gr Is Nothing, mask, mask.ToTextureImage(gr))
+                If maskImage Is Nothing Then Throw New InvalidOperationException("Maske auf der Grafikkarte nicht anlegbar.")
+                If maskImage IsNot mask Then made.Add(maskImage)
+
+                Dim surface = NewStageSurface(gr, image.Width, image.Height)
+                If surface Is Nothing Then Return Nothing
+                Dim sampling = New SKSamplingOptions(SKFilterMode.Nearest)
+                Using adjusted = PointOpShader(effect, chain, image, table, dither, baseImage, cubeA, cubeB, guide, Nothing, True),
+                      baseShader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling),
+                      maskShader = maskImage.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling)
+                    Dim children = New SKRuntimeEffectChildren(mix)
+                    children("src") = baseShader
+                    children("adjusted") = adjusted
+                    children("mask") = maskShader
+                    Using shader = mix.ToShader(New SKRuntimeEffectUniforms(mix), children),
+                          paint = New SKPaint With {.Shader = shader, .BlendMode = SKBlendMode.Src}
+                        surface.Canvas.DrawRect(0, 0, image.Width, image.Height, paint)
+                    End Using
+                End Using
+                Return surface
+            Finally
+                For Each item In made
+                    item.Dispose()
+                Next
+            End Try
         End Function
 
         ''' <summary>Das Mischen wie CompositeSelectionScoped: je Byte (angepasst * m + vorher *

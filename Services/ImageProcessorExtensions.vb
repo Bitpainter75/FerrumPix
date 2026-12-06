@@ -403,7 +403,8 @@ half4 main(float2 p) {
 
         Private Const ExtensionResultsPerExtension As Integer = 2
 
-        ''' <summary>Eingang und Ergebnis zusammen; eine Vorschau 1710 x 2560 belegt je Eintrag 35 MB.</summary>
+        ''' <summary>Eingang und Ergebnis zusammen; eine Vorschau 1710 x 2560 belegt je Eintrag 35 MB.
+        ''' Mit der Vorschau in voller Groesse waechst der Rahmen mit ihr (PreviewScaledBudget).</summary>
         Private Const ExtensionResultBudgetBytes As Long = 192L * 1024 * 1024
 
         ''' <summary>So viele Bildpunkte vergleicht ein Faden am Stueck.</summary>
@@ -443,7 +444,7 @@ half4 main(float2 p) {
             If source Is Nothing OrElse source.Width <= 0 OrElse source.Height <= 0 Then Return False
             If source.ColorType <> SKColorType.Rgba8888 AndAlso source.ColorType <> SKColorType.Bgra8888 Then Return False
             If source.RowBytes <> source.Width * 4 OrElse source.GetPixels() = IntPtr.Zero Then Return False
-            Return 8L * source.Width * source.Height <= ExtensionResultBudgetBytes \ 2
+            Return 8L * source.Width * source.Height <= PreviewScaledBudget(ExtensionResultBudgetBytes) \ 2
         End Function
 
         ''' <summary>Eine Abschrift des gemerkten Ergebnisses, wenn Eintrag und Eingang gleich sind;
@@ -488,7 +489,7 @@ half4 main(float2 p) {
                     perId.TryGetValue(kept.Id, seen)
                     perId(kept.Id) = seen + 1
                     total += kept.Bytes
-                    If seen + 1 > ExtensionResultsPerExtension OrElse total > ExtensionResultBudgetBytes Then
+                    If seen + 1 > ExtensionResultsPerExtension OrElse total > PreviewScaledBudget(ExtensionResultBudgetBytes) Then
                         kept.Output.Dispose()
                         kept.Output = Nothing
                     End If

@@ -3709,6 +3709,9 @@ Namespace Services
             Public SmoothR As Single()
             Public SmoothG As Single()
             Public SmoothB As Single()
+            ''' <summary>Nur am Platzhalter der Karte (LocalToneBaseStubFor): die Farbe der Umgebung
+            ''' glaettet erst der Auftrag dort, die Werte fehlen hier.</summary>
+            Public SurroundOnGpu As Boolean
 
             ''' <summary>Liest die geglaettete Farbe der Umgebung bilinear wie <see cref="Sample"/>;
             ''' False ohne sie.</summary>
@@ -4038,8 +4041,12 @@ Namespace Services
         ''' <summary>Das Glaetten auf dem Prozessor, fuer einen Weg ueber die Karte, der dort nicht
         ''' rechnen konnte.</summary>
         Friend Shared Function SmoothLocalToneGrid(grid As LocalToneGrid) As LocalToneBase
-            Return SmoothLocalToneBase(grid.Gray, grid.Coverage, grid.Width, grid.Height, grid.StepSize,
-                                       grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius)
+            Dim built = SmoothLocalToneBase(grid.Gray, grid.Coverage, grid.Width, grid.Height, grid.StepSize,
+                                            grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius)
+            ' Seit die Karte auch die Farbe der Umgebung glaettet, kommt ein Raster mit ihr hierher,
+            ' wenn die Karte scheitert.
+            If grid.ColorR IsNot Nothing Then SmoothSurroundColor(grid, built)
+            Return built
         End Function
 
         ''' <summary>Ein gemerktes Ergebnis der Basisschicht samt dem Raster, aus dem es entstand.</summary>

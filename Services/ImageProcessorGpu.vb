@@ -31,9 +31,12 @@ Namespace Services
     ' Vergleichspruefung auf, die genau diesen Weg nimmt.
     '
     ' UEBERGABE: die Zielflaeche bleibt auf der Karte liegen (_pointOpHandoverSurface), und die
-    ' Umgebungsstufen uebernehmen sie, wenn sie mit genau diesem Ergebnisbild beginnen. Das
-    ' Zurueckholen bleibt, weil der Zwischenspeicher der Tonstufe ein Prozessorbild haelt; das
-    ' erneute Hochladen faellt weg.
+    ' Umgebungsstufen uebernehmen sie, wenn sie mit genau diesem Ergebnisbild beginnen. In der Kette
+    ' der Szene, des Zoom-Details und des Exports liest die Punktkette seit Schritt 2 des Plans
+    ' GRAFIKKARTE_UND_PROZESSOR.md nicht mehr zurueck: sie liefert ein ausstehendes Bild, und gelesen
+    ' wird erst, wenn eine Stufe es auf dem Prozessor braucht (ImageProcessorGpuChain.vb). Der
+    ' Tonspeicher ist auf diesem Weg die gemerkte Textur der Detailstufen. Das Ergebnis des
+    ' Farbrauschens nimmt die Kette ohne neues Hochladen (TakeColorNoiseHandover).
     '
     ' AN- UND ABSCHALTEN: GpuImageService.Enabled (Einstellung, ab Werk aus). Vor dem ersten Bild
     ' laeuft die Selbstpruefung (CheckGpuImageProcessing); erst wenn sie besteht, rechnet die Karte.
@@ -371,6 +374,21 @@ Namespace Services
         ''' bereitsteht, die Selbstpruefung bestanden ist und der Shader die Kette kann. Sonst
         ''' Nothing, und der Aufrufer rechnet auf dem Prozessor.</summary>
         Private Shared Function TryRunPointOpChainOnGpu(source As SKBitmap, chain As PointOpChain) As SKBitmap
+            ' Darf das Ergebnis auf der Karte bleiben (ImageProcessorGpuChain.vb)? Nur fuer genau
+            ' diesen Aufruf; eine Punktkette weiter innen liest wie bisher zurueck.
+            Dim mayDefer = _pointChainMayDefer AndAlso Not DetailStageShadersOnRaster
+            _pointChainMayDefer = False
+            ' Das Ergebnis des Farbrauschens auf der Karte, wenn es genau diese Quelle ist.
+            Dim noiseTexture = TakeColorNoiseHandover(source)
+            Try
+                Return TryRunPointOpChainOnGpuCore(source, chain, mayDefer, noiseTexture)
+            Finally
+                If noiseTexture IsNot Nothing Then DisposeImageOnGpu(noiseTexture)
+            End Try
+        End Function
+
+        Private Shared Function TryRunPointOpChainOnGpuCore(source As SKBitmap, chain As PointOpChain, mayDefer As Boolean,
+                                                            ByRef noiseTexture As SKImage) As SKBitmap
             If Not GpuImageService.Enabled OrElse _gpuForcedOffOnThisThread Then Return Nothing
             If Not WorthGpu(source) Then Return Nothing
             Dim reason As String = Nothing
@@ -403,9 +421,7 @@ Namespace Services
                     localBase = LocalToneBaseFromGrid(grid, allowSmoothing:=False)
                     If localBase Is Nothing AndAlso LocalBaseFitsGpu(grid) Then
                         gpuGrid = grid
-                        localBase = New LocalToneBase With {
-                            .Width = grid.Width, .Height = grid.Height, .StepSize = grid.StepSize,
-                            .OriginX = grid.OriginX, .OriginY = grid.OriginY}
+                        localBase = LocalToneBaseStubFor(grid)
                     ElseIf localBase Is Nothing Then
                         localBase = PerformanceTraceService.Measure("Pixel: Punktkette, oertliche Basis",
                                                                     Function() LocalToneBaseFromGrid(grid, allowSmoothing:=True))
@@ -425,17 +441,23 @@ Namespace Services
             Dim key = _pointChainSourceKey
             Dim needsGuide = chain.Hsl IsNot Nothing
             Dim tryResident = key IsNot Nothing AndAlso ResidentPointSourceMatches(key)
+            ' Liegt das Ergebnis des Farbrauschens noch auf der Karte, rechnet die Kette darauf: kein
+            ' Hochladen, keine Kopie (ausser fuer die Fuehrung des Farbmischers). Mit Namen wird es
+            ' zugleich die gemerkte Textur der Punktkette.
+            Dim fromNoise = noiseTexture IsNot Nothing AndAlso Not tryResident
             Dim snapshot As SKImage = Nothing
-            If Not tryResident OrElse needsGuide Then
+            If (Not tryResident AndAlso Not fromNoise) OrElse needsGuide Then
                 snapshot = PerformanceTraceService.Measure("Pixel: Punktkette, Kopie fuer die Karte", Function() SnapshotForGpu(source))
             End If
             Dim info = source.Info
+            Dim handed = If(fromNoise, noiseTexture, Nothing)
+            If fromNoise Then noiseTexture = Nothing
             Dim ran = PerformanceTraceService.Measure("Pixel: Punktkette (Grafikkarte)",
-                Function() RunPointChainOnGpu(snapshot, info, chain, localBase, gpuGrid, key, tryResident, rendered))
+                Function() RunPointChainOnGpu(snapshot, info, chain, localBase, gpuGrid, key, tryResident, rendered, Not mayDefer, handed))
             If ran AndAlso rendered.NeedsUpload Then
                 ' Die gemerkte Textur war inzwischen eine andere: noch einmal mit Kopie.
                 snapshot = SnapshotForGpu(source)
-                ran = RunPointChainOnGpu(snapshot, info, chain, localBase, gpuGrid, key, False, rendered)
+                ran = RunPointChainOnGpu(snapshot, info, chain, localBase, gpuGrid, key, False, rendered, Not mayDefer, Nothing)
             End If
             If Not ran Then
                 NoteGpuFallback("Punktkette, Lauf auf der Grafikkarte gescheitert (Fehlerdatei)")
@@ -443,6 +465,15 @@ Namespace Services
             End If
             Dim result = rendered.Bitmap
             Dim kept = rendered.Surface
+            If mayDefer AndAlso result Is Nothing AndAlso kept IsNot Nothing Then
+                ' DAS ERGEBNIS BLEIBT AUF DER KARTE: zurueck geht ein ausstehendes Bild, gelesen wird
+                ' erst, wenn eine Stufe es auf dem Prozessor braucht (ImageProcessorGpuChain.vb).
+                ' Geprueft wird das Ergebnis beim Zuruecklesen gegen die Stichproben dieses Eingangs.
+                Dim placeholder = NewGpuPending(info, SampleForGpuResult(source), Nothing)
+                _pointOpHandoverBitmap = placeholder
+                _pointOpHandoverSurface = kept
+                Return placeholder
+            End If
             If Not AcceptGpuResult(JudgeGpuResult(SampleForGpuResult(source), result), "Punktkette") Then
                 result?.Dispose()
                 If kept IsNot Nothing Then DisposeOnGpu(kept)
@@ -514,10 +545,19 @@ Namespace Services
         ''' Kastenmittel nach Deckung gewichtet) und mit Radien im Rahmen der Shader-Schleife.</summary>
         Friend Shared Function LocalBaseFitsGpu(grid As LocalToneGrid) As Boolean
             If grid Is Nothing OrElse grid.Width <= 0 OrElse grid.Height <= 0 Then Return False
-            ' Die Farbe der Umgebung (gehobene Tiefen) glaettet nur der Prozessor.
-            If grid.ColorR IsNot Nothing Then Return False
+            ' Die Farbe der Umgebung (gehobene Tiefen) glaettet die Karte seit Schritt 2 des Plans
+            ' GRAFIKKARTE_UND_PROZESSOR.md mit: auf dem Prozessor kostete sie im Rahmen der
+            ' Kartenanzeige gemessen rund 56 ms je Schritt (Kante 2048), fast den ganzen Rahmenbau.
             If Math.Floor(grid.Radius) > LocalBaseGpuMaxRadius OrElse Math.Floor(grid.SmoothRadius) > LocalBaseGpuMaxRadius Then Return False
             Return grid.IsOpaque
+        End Function
+
+        ''' <summary>Der Platzhalter der Basis fuer die Karte, wenn erst der Auftrag glaettet: nur Lage,
+        ''' Groesse und ob die Farbe der Umgebung mitkommt.</summary>
+        Friend Shared Function LocalToneBaseStubFor(grid As LocalToneGrid) As LocalToneBase
+            Return New LocalToneBase With {
+                .Width = grid.Width, .Height = grid.Height, .StepSize = grid.StepSize,
+                .OriginX = grid.OriginX, .OriginY = grid.OriginY, .SurroundOnGpu = grid.ColorR IsNot Nothing}
         End Function
 
         ''' <summary>Das Glaetten der Basis (SmoothLocalToneBase) auf der Karte, und gleich im Format,
@@ -611,20 +651,51 @@ Namespace Services
                 Dim meanSquare = boxMean(grayImage, grid.Radius, True)
                 Dim meanA = boxMean(coefficient(mean, meanSquare, False), grid.Radius, False)
                 Dim meanB = boxMean(coefficient(mean, meanSquare, True), grid.Radius, False)
-                Dim smooth = grayImage
-                For pass = 1 To 3
-                    smooth = boxMean(smooth, grid.SmoothRadius, False)
-                Next
+                Dim smoothThrice = Function(values As SKImage) As SKImage
+                                       Dim s = values
+                                       For pass = 1 To 3
+                                           s = boxMean(s, grid.SmoothRadius, False)
+                                       Next
+                                       Return s
+                                   End Function
+                Dim smooth = smoothThrice(grayImage)
                 If meanA Is Nothing OrElse meanB Is Nothing OrElse smooth Is Nothing Then Return Nothing
 
-                ' Die drei Bloecke untereinander, Wert fuer Wert kopiert.
-                Dim result = NewHalfFloatSurface(gr, w, h * 3)
+                ' Die Farbe der Umgebung (gehobene Tiefen): je Kanal dieselbe Glaettung wie das Grau,
+                ' wie SmoothSurroundColor; drei Bloecke mehr.
+                Dim colorBlocks As New List(Of SKImage)()
+                If grid.ColorR IsNot Nothing Then
+                    For Each channel In {grid.ColorR, grid.ColorG, grid.ColorB}
+                        Dim channelImage As SKImage
+                        Dim channelData = EncodeHalfPairs(channel)
+                        Using upload = New SKBitmap(New SKImageInfo(w, h, SKColorType.RgbaF16, SKAlphaType.Premul))
+                            Marshal.Copy(channelData, 0, upload.GetPixels(), channelData.Length)
+                            channelImage = SKImage.FromBitmap(upload)
+                        End Using
+                        made.Add(channelImage)
+                        If gr IsNot Nothing Then
+                            Dim texture = channelImage.ToTextureImage(gr)
+                            If texture Is Nothing Then Return Nothing
+                            made.Add(texture)
+                            channelImage = texture
+                        End If
+                        Dim smoothed = smoothThrice(channelImage)
+                        If smoothed Is Nothing Then Return Nothing
+                        colorBlocks.Add(smoothed)
+                    Next
+                End If
+
+                ' Die Bloecke untereinander, Wert fuer Wert kopiert.
+                Dim result = NewHalfFloatSurface(gr, w, h * (3 + colorBlocks.Count))
                 If result Is Nothing Then Return Nothing
                 made.Add(result)
                 Using paint = New SKPaint With {.BlendMode = SKBlendMode.Src}
                     result.Canvas.DrawImage(meanA, 0, 0, paint)
                     result.Canvas.DrawImage(meanB, 0, h, paint)
                     result.Canvas.DrawImage(smooth, 0, 2 * h, paint)
+                    For i = 0 To colorBlocks.Count - 1
+                        result.Canvas.DrawImage(colorBlocks(i), 0, (3 + i) * h, paint)
+                    Next
                 End Using
                 Return result.Snapshot()
             Finally
@@ -962,12 +1033,25 @@ half4 main(float2 p) {
         Private Shared Function RunPointChainOnGpu(snapshot As SKImage, info As SKImageInfo, chain As PointOpChain,
                                                    localBase As LocalToneBase, gpuGrid As LocalToneGrid, key As String,
                                                    useResident As Boolean,
-                                                   ByRef rendered As (Bitmap As SKBitmap, Surface As SKSurface, NeedsUpload As Boolean)) As Boolean
-            Return GpuImageService.TryRun(
+                                                   ByRef rendered As (Bitmap As SKBitmap, Surface As SKSurface, NeedsUpload As Boolean),
+                                                   Optional readBack As Boolean = True,
+                                                   Optional handed As SKImage = Nothing) As Boolean
+            ' <handed>: das Ergebnis des Farbrauschens als Textur; der Auftrag uebernimmt es (merkt es
+            ' unter dem Namen oder gibt es frei), auch wenn er scheitert.
+            Dim pendingHanded = handed
+            Dim ran = GpuImageService.TryRun(
                 Function(gr)
                     Dim texture As SKImage = Nothing
                     Dim ownsTexture = False
-                    If useResident Then
+                    If pendingHanded IsNot Nothing Then
+                        texture = pendingHanded
+                        pendingHanded = Nothing
+                        If key IsNot Nothing Then
+                            StoreResidentPointSource(gr, key, texture)
+                        Else
+                            ownsTexture = True
+                        End If
+                    ElseIf useResident Then
                         SyncLock _residentPointLock
                             If _residentPointSource IsNot Nothing AndAlso Object.ReferenceEquals(_residentPointContext, gr) AndAlso
                                String.Equals(_residentPointKey, key, StringComparison.Ordinal) Then texture = _residentPointSource
@@ -976,6 +1060,7 @@ half4 main(float2 p) {
                     Else
                         texture = PerformanceTraceService.Measure("Pixel: Punktkette, Hochladen", Function() snapshot.ToTextureImage(gr))
                         If texture Is Nothing Then Throw New InvalidOperationException("Textur auf der Grafikkarte nicht anlegbar.")
+                        CountGpuUpload()
                         If key IsNot Nothing Then
                             StoreResidentPointSource(gr, key, texture)
                         Else
@@ -984,7 +1069,7 @@ half4 main(float2 p) {
                     End If
                     Try
                         Dim surface As SKSurface = Nothing
-                        Dim bitmap = RenderPointOpShaderOnGpu(gr, snapshot, chain, localBase, True, surface, gpuGrid, texture, info)
+                        Dim bitmap = RenderPointOpShaderOnGpu(gr, snapshot, chain, localBase, True, surface, gpuGrid, texture, info, readBack)
                         Return (Bitmap:=bitmap, Surface:=surface, NeedsUpload:=False)
                     Finally
                         If ownsTexture Then texture.Dispose()
@@ -994,6 +1079,9 @@ half4 main(float2 p) {
                     late.Bitmap?.Dispose()
                     late.Surface?.Dispose()
                 End Sub)
+            ' Kam der Auftrag nicht an, liegt die uebergebene Textur noch hier.
+            If pendingHanded IsNot Nothing Then DisposeImageOnGpu(pendingHanded)
+            Return ran
         End Function
 
         ''' <summary>Merkt die Textur; die vorige geht weg, wenn sie im selben Kontext entstand. Eine
@@ -1031,7 +1119,10 @@ half4 main(float2 p) {
                                                          ByRef kept As SKSurface,
                                                          Optional gpuGrid As LocalToneGrid = Nothing,
                                                          Optional sourceTexture As SKImage = Nothing,
-                                                         Optional sourceInfo As SKImageInfo? = Nothing) As SKBitmap
+                                                         Optional sourceInfo As SKImageInfo? = Nothing,
+                                                         Optional readBack As Boolean = True) As SKBitmap
+            ' Ohne <readBack> (nur mit keepSurface): kein Warten auf die Karte und kein Zuruecklesen;
+            ' zurueck kommt Nothing, das Ergebnis liegt in <kept> (ImageProcessorGpuChain.vb).
             kept = Nothing
             Dim effect = PointOpEffect()
             ' Mit gemerkter Textur kann die Kopie fehlen (source Nothing): Masse und Format kommen
@@ -1051,6 +1142,7 @@ half4 main(float2 p) {
                 Dim uploaded As SKImage = If(sourceTexture Is Nothing,
                     PerformanceTraceService.Measure("Pixel: Punktkette, Hochladen", Function() source.ToTextureImage(gr)), Nothing)
                 Dim image = If(sourceTexture, uploaded)
+                If uploaded IsNot Nothing Then CountGpuUpload()
                 Using uploadedOwner As SKImage = uploaded, gpuTable = table.ToTextureImage(gr), gpuDither = dither.ToTextureImage(gr),
                       gpuBase = baseImage.ToTextureImage(gr),
                       gpuCubeA = cubeA.ToTextureImage(gr), gpuCubeB = cubeB.ToTextureImage(gr),
@@ -1070,9 +1162,18 @@ half4 main(float2 p) {
                                         surface.Canvas.DrawRect(0, 0, srcInfo.Width, srcInfo.Height, paint)
                                     End Using
                                 End Using
-                                gr.Flush()
-                                gr.Submit(True)
+                                If keepSurface AndAlso Not readBack Then
+                                    gr.Flush()
+                                Else
+                                    gr.Flush()
+                                    gr.Submit(True)
+                                End If
                             End Sub)
+                        If keepSurface AndAlso Not readBack Then
+                            kept = surface
+                            surface = Nothing
+                            Return Nothing
+                        End If
                         Dim result = New SKBitmap(New SKImageInfo(srcInfo.Width, srcInfo.Height, srcInfo.ColorType, srcInfo.AlphaType))
                         Dim drawn = surface
                         If Not PerformanceTraceService.Measure("Pixel: Punktkette, Zuruecklesen",
@@ -1080,6 +1181,7 @@ half4 main(float2 p) {
                             result.Dispose()
                             Throw New InvalidOperationException("Zuruecklesen von der Grafikkarte gescheitert.")
                         End If
+                        CountGpuReadback()
                         If keepSurface Then
                             kept = surface
                             surface = Nothing
@@ -1123,7 +1225,8 @@ half4 main(float2 p) {
             u("shadowGainDetail") = CSng(gainParameters.Detail)
             u("shadowGainChroma") = CSng(gainParameters.Chroma)
             u("shadowGainFine") = CSng(gainParameters.Fine)
-            u("shadowGainSurround") = If(localBase IsNot Nothing AndAlso localBase.SmoothR IsNot Nothing AndAlso chain.LocalShadowGain IsNot Nothing,
+            u("shadowGainSurround") = If(localBase IsNot Nothing AndAlso (localBase.SmoothR IsNot Nothing OrElse localBase.SurroundOnGpu) AndAlso
+                                         chain.LocalShadowGain IsNot Nothing,
                                          CSng(gainParameters.Surround), 0.0F)
             u("baseSize") = If(localBase IsNot Nothing, New Single() {localBase.Width, localBase.Height}, New Single() {1, 1})
             u("baseOrigin") = If(localBase IsNot Nothing, New Single() {localBase.OriginX, localBase.OriginY}, New Single() {0, 0})
@@ -1192,9 +1295,9 @@ half4 main(float2 p) {
             ' den gibt der Aufrufer auf dem GPU-Faden frei.
             Dim parts = {
                 image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Nearest)),
-                table.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Linear)),
+                table.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Nearest)),
                 dither.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, New SKSamplingOptions(SKFilterMode.Nearest)),
-                baseImage.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Linear)),
+                baseImage.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Nearest)),
                 cubeA.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Nearest)),
                 cubeB.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Nearest)),
                 guide.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Nearest))}
@@ -1489,10 +1592,25 @@ uniform float pcS0[8]; uniform float pcS1[8]; uniform float pcS2[8]; uniform flo
 uniform float pcL0[8]; uniform float pcL1[8]; uniform float pcL2[8]; uniform float pcL3[8];
 uniform float pcTurn[8]; uniform float pcLogS[8]; uniform float pcLogV[8]; uniform float pcVar[8]; uniform float pcVis[8];
 
+// Die Tabellen werden mit naechstem Nachbarn abgetastet und hier in einfacher Gleitkomma
+// zwischen zwei Eintraegen gemischt, wie SampleTable im Prozessor. Ueber die lineare Abtastung
+// der Karte kippten gemessen (RTX 5060) rund drei Prozent der Werte der Kette um eine Stufe gegen
+// den Prozessor, ueber Skia auf dem Prozessor nicht; die Schaerfe danach machte daraus bis 5
+// Stufen. Vermutet: die Karte mischt mit grob gestuften Gewichten oder in geringerer Genauigkeit.
+float tableEntry(float row, float x) {
+    half4 t = tables.eval(float2(x + 0.5, row + 0.5));
+    return float(t.r) + float(t.g);
+}
+float tableAt(float row, float x) {
+    float x0 = floor(x);
+    float f = x - x0;
+    float a = tableEntry(row, x0);
+    if (f <= 0.0) return a;
+    return a + (tableEntry(row, min(x0 + 1.0, 4096.0)) - a) * f;
+}
 float tab(float row, float v) {
     v = clamp(v, 0.0, 1.0);
-    half4 t = tables.eval(float2(v * 4096.0 + 0.5, row + 0.5));
-    return float(t.r) + float(t.g);
+    return tableAt(row, v * 4096.0);
 }
 // L* eines Grauwerts (GrayVToLightness im Prozessor), linear ueber die Tabelle der Zeile 0.
 float lstarOf(float v) {
@@ -1518,14 +1636,27 @@ float gainZone(float v, float gain) {
     return lin >= 1.0 ? 1.0 : tab(1.0, lin);
 }
 float hueTab(float row, float h) {
-    half4 t = tables.eval(float2(h / 360.0 * 4096.0 + 0.5, row + 0.5));
-    return float(t.r) + float(t.g);
+    return tableAt(row, clamp(h / 360.0 * 4096.0, 0.0, 4096.0));
 }
 // Ein Wert des Basisrasters, bilinear; g ist schon geklemmt und auf die Punktmitte verschoben,
-// bleibt also innerhalb seines Blocks.
-float gridValue(float2 g, float block) {
-    half4 t = baseGrid.eval(float2(g.x, g.y + block * baseSize.y));
+// bleibt also innerhalb seines Blocks. Gemischt wird wie bei den Tabellen hier in einfacher
+// Gleitkomma aus vier Eintraegen mit naechstem Nachbarn, nicht ueber die lineare Abtastung der Karte.
+float gridEntry(float2 c, float block) {
+    half4 t = baseGrid.eval(float2(c.x + 0.5, c.y + 0.5 + block * baseSize.y));
     return float(t.r) + float(t.g);
+}
+float gridValue(float2 g, float block) {
+    float2 u = g - 0.5;
+    float2 c0 = floor(u);
+    float2 f = u - c0;
+    float2 c1 = min(c0 + 1.0, baseSize - 1.0);
+    float v00 = gridEntry(c0, block);
+    float v01 = gridEntry(float2(c1.x, c0.y), block);
+    float v10 = gridEntry(float2(c0.x, c1.y), block);
+    float v11 = gridEntry(c1, block);
+    float top = v00 + (v01 - v00) * f.x;
+    float bottom = v10 + (v11 - v10) * f.x;
+    return top + (bottom - top) * f.y;
 }
 float3 rgbToHsl(float3 c) {
     float mx = max(c.r, max(c.g, c.b));

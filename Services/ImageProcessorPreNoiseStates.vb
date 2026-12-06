@@ -46,7 +46,9 @@ Namespace Services
         ''' <summary>Hoechstens so viel Speicher fuer alle Staende zusammen.</summary>
         Private Const PreNoiseStateBudgetBytes As Long = 160L * 1024 * 1024
         ''' <summary>Ein einzelner Stand darf hoechstens so gross sein: eine Vorschau mit 3840 Punkten
-        ''' Kante belegt rund 39 MB, ein Zoom-Detail mit 6144 bis 100 MB und verdraengte alles andere.</summary>
+        ''' Kante belegt rund 39 MB, ein Zoom-Detail mit 6144 bis 100 MB und verdraengte alles andere.
+        ''' Zeigt die Karte die Vorschau in voller Groesse, wachsen beide Rahmen mit ihr
+        ''' (PreviewScaledBudget); ein Zoom-Detail gibt es dann nicht.</summary>
         Private Const PreNoiseStateMaxBytes As Long = 64L * 1024 * 1024
         Private Shared ReadOnly _preNoiseStates As New List(Of PreNoiseState)()
         Private Shared ReadOnly _preNoiseStatesLock As New Object()
@@ -108,7 +110,7 @@ Namespace Services
                                                  key As String, state As SKBitmap)
             If key Is Nothing OrElse source Is Nothing OrElse state Is Nothing OrElse
                Object.ReferenceEquals(state, source) Then Return
-            If CLng(state.RowBytes) * state.Height > PreNoiseStateMaxBytes Then Return
+            If CLng(state.RowBytes) * state.Height > PreviewScaledBudget(PreNoiseStateMaxBytes) Then Return
             Dim copy = CopyBitmap(state)
             If copy Is Nothing Then Return
             SyncLock _preNoiseStatesLock
@@ -128,7 +130,7 @@ Namespace Services
                 Dim total = 0L
                 For i = 0 To _preNoiseStates.Count - 1
                     total += CLng(_preNoiseStates(i).Bitmap.RowBytes) * _preNoiseStates(i).Bitmap.Height
-                    If i >= PreNoiseStateCount OrElse total > PreNoiseStateBudgetBytes Then
+                    If i >= PreNoiseStateCount OrElse total > PreviewScaledBudget(PreNoiseStateBudgetBytes) Then
                         For j = _preNoiseStates.Count - 1 To i Step -1
                             _preNoiseStates(j).Bitmap.Dispose()
                             _preNoiseStates.RemoveAt(j)
@@ -152,9 +154,13 @@ Namespace Services
         ''' <summary>Farbsaum, Geometrie und Hintergrund, mit den beiden Zwischenstaenden davor. Ohne
         ''' Schluessel (Aufrufer ohne gleichbleibende Quelle, tiefes Bild, Auswahl-Skopus) genau die
         ''' Stufen wie bisher.</summary>
+        ''' <param name="geometryDeferred">True: die Geometrie steht noch aus und rechnet in der
+        ''' Sitzung des Farbrauschens auf der Karte (ApplyColorNoiseStageCore).</param>
         Private Shared Function ApplyStagesBeforeColorNoise(processed As SKBitmap, source As SKBitmap,
                                                             adj As ImageAdjustments, ByRef owned As Boolean,
-                                                            useStates As Boolean, stamp As Long) As SKBitmap
+                                                            useStates As Boolean, stamp As Long,
+                                                            ByRef geometryDeferred As Boolean) As SKBitmap
+            geometryDeferred = False
             Dim defringeKey As String = Nothing, geometryKey As String = Nothing
             If useStates AndAlso Object.ReferenceEquals(processed, source) Then PreNoiseStateKeys(source, adj, defringeKey, geometryKey)
 
@@ -180,6 +186,21 @@ Namespace Services
                 processed = ApplyDefringeStageOwned(processed, adj, owned)
                 RememberPreNoiseState(source, stamp, PreNoiseStage.AfterDefringe, defringeKey, processed)
             End If
+            ' Auf dem Kartenweg rechnet die Geometrie in der Sitzung des Farbrauschens
+            ' (ImageProcessorGpuGeometry.vb); der Stand danach liegt dann nur auf der Karte und wird
+            ' hier nicht gemerkt.
+            If GeometryJoinsColorNoiseOnGpu(processed, adj) Then
+                geometryDeferred = True
+                Return processed
+            End If
+            processed = ApplyGeometryWithBackgroundOwned(processed, adj, owned)
+            RememberPreNoiseState(source, stamp, PreNoiseStage.AfterGeometry, geometryKey, processed)
+            Return processed
+        End Function
+
+        ''' <summary>Geometrie und Hintergrund auf dem Prozessor, mit dem Messpunkt der Geometrie.</summary>
+        Private Shared Function ApplyGeometryWithBackgroundOwned(processed As SKBitmap, adj As ImageAdjustments,
+                                                                 ByRef owned As Boolean) As SKBitmap
             ' Der Lambda darf den ByRef-Parameter nicht fassen: Besitz ueber eine lokale Kopie.
             Dim stageOwned = owned
             Dim staged = processed
@@ -188,10 +209,8 @@ Namespace Services
                     staged = ApplyGeometryPipelineOwned(staged, adj, stageOwned)
                     staged = ReplaceBitmapOwned(staged, RunStepWithDeep(staged, Function(b) ApplyDocumentBackground(b, adj)), stageOwned)
                 End Sub)
-            processed = staged
             owned = stageOwned
-            RememberPreNoiseState(source, stamp, PreNoiseStage.AfterGeometry, geometryKey, processed)
-            Return processed
+            Return staged
         End Function
 
     End Class

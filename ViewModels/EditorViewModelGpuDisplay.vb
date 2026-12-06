@@ -79,6 +79,8 @@ Namespace ViewModels
             _gpuDragDisplayActive = False
             DiagnosticLogService.LogAlways("GpuDragDisplay", "Zug auf dem bisherigen Weg: " & reason)
             _previewPending = True
+            ' Lief der Zug auf der Vorschau selbst, rechnet er ab jetzt wieder klein.
+            ContinueSliderDragReduced()
         End Sub
 
         Private Sub OnGpuDragDisplayFailed(sender As Object, e As EventArgs)

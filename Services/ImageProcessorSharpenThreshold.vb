@@ -35,7 +35,9 @@ Namespace Services
     ' Szene, Zoom-Detail und Ausgabe rechnen dort immer das ganze Bild; der Ausschnitt der Ansicht
     ' aendert also nichts. Die verkleinerte Szene misst auf ihrem eigenen Bild: die Regel "hoechstens
     ' ein Prozent der flachsten Kachel" gilt dort genauso. Die Kartenanzeige im Reglerzug misst nicht
-    ' (sie liest nichts zurueck), sie nimmt die Zahl der letzten Szene (SceneNoiseLimitFor).
+    ' (sie liest nichts zurueck), sie nimmt die Zahl der letzten Szene (SceneNoiseLimitFor). Liegt
+    ' das Bild in der Kette auf der Karte, misst die Karte (ImageProcessorSharpenThresholdGpu.vb):
+    ' die Statistik der Kacheln dort, die Schwelle der gewaehlten Kachel mit dem Code hier.
     '
     ' Der Faktor des Rezepts multipliziert die Schwelle: 100 ist die Stellung des Vorbilds, 75 der
     ' Stand ab Werk (gemessen an neun Aufnahmen, ISO 150 bis 12800: Rauschzuwachs glatter Flaechen
@@ -441,6 +443,37 @@ Namespace Services
                 SyncLock _sharpenInputLimits
                     If _sharpenInputLimits.Count >= SharpenInputLimitsKept AndAlso Not _sharpenInputLimits.ContainsKey(key) Then _sharpenInputLimits.Clear()
                     _sharpenInputLimits(key) = limit
+                End SyncLock
+            End If
+            Return limit
+        End Function
+
+        ''' <summary>Dasselbe auf der Karte, solange das Bild dort liegt (Plan
+        ''' GRAFIKKARTE_UND_PROZESSOR.md, Schritt 2): gemessen mit MeasureSharpenNoiseOnGpu in der
+        ''' Sitzung der Detailstufen, ohne das Bild heimzuholen. Der Schluessel traegt den Weg der
+        ''' Messung mit, weil die Karte bei fast gleich flachen Kacheln eine andere waehlen kann.
+        ''' Nothing, wenn die Karte nicht messen kann; dann misst der Aufrufer auf dem Prozessor.</summary>
+        Private Shared Function MeasureSharpenNoiseLimitCachedOnGpu(session As GpuDetailSession, stageInput As SKBitmap,
+                                                                    adj As ImageAdjustments) As Single?
+            Dim key = SharpenInputKey(stageInput, adj)
+            Dim gpuKey = If(key Is Nothing, Nothing, key & "#Karte")
+            If gpuKey IsNot Nothing Then
+                SyncLock _sharpenInputLimits
+                    Dim known As Single
+                    If _sharpenInputLimits.TryGetValue(gpuKey, known) Then Return known
+                End SyncLock
+            End If
+            Dim measured As SharpenNoiseMeasurement? = Nothing
+            If Not session.TryMeasure(Of SharpenNoiseMeasurement?)(stageInput, AddressOf MeasureSharpenNoiseOnGpu, measured) OrElse
+               Not measured.HasValue Then
+                NoteGpuFallback("Rauschschwelle der Schaerfe: Messung auf der Grafikkarte gescheitert, misst auf dem Prozessor")
+                Return Nothing
+            End If
+            Dim limit = measured.Value.Limit
+            If gpuKey IsNot Nothing Then
+                SyncLock _sharpenInputLimits
+                    If _sharpenInputLimits.Count >= SharpenInputLimitsKept AndAlso Not _sharpenInputLimits.ContainsKey(gpuKey) Then _sharpenInputLimits.Clear()
+                    _sharpenInputLimits(gpuKey) = limit
                 End SyncLock
             End If
             Return limit

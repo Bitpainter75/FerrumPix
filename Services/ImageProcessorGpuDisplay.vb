@@ -223,8 +223,14 @@ Namespace Services
             Public Property Height As Integer
             Public Property Premul As Boolean
             Public Property Sequence As Long
+            ''' <summary>Masken und Tabellen der Korrekturebenen (BuildDisplayLayers).</summary>
+            Public ReadOnly Property Owned As New List(Of IDisposable)()
 
             Public Sub Dispose() Implements IDisposable.Dispose
+                For Each item In Owned
+                    item.Dispose()
+                Next
+                Owned.Clear()
                 Table?.Dispose() : Table = Nothing
                 Dither?.Dispose() : Dither = Nothing
                 CubeA?.Dispose() : CubeA = Nothing
@@ -416,13 +422,14 @@ Namespace Services
                 "NegativeEnabled,NegativeMonochrome,NegativeBaseColor,NegativeDensityColor,NegativeGamma,NegativeModel,NegativeGrayBalance," &
                 "FilterPreset,FilterStrength,LutPath,LutStrength")
             add(DisplayFieldStage,
+                "Clarity," &
                 "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenDeconvolutionModel,SharpnessAtOutputScale," &
                 "NoiseReduction,NoiseReductionMethod,NoiseReductionDetail,Blur,Glow,AddNoise," &
                 "Vignette,VignetteTransition,VignetteRoundness,VignetteFeather,VignetteCenterX,VignetteCenterY,VignetteStyle," &
                 "TiltShiftAmount,TiltShiftCenterX,TiltShiftCenterY,TiltShiftAngle,TiltShiftFocus,TiltShiftTransition," &
                 "SourceWidthPixels,SourceHeightPixels")
             add(DisplayFieldRejected,
-                "Clarity,Structure,Haze,HazeModel,FarbrauschGrob,ColorNoiseCoarseScale,ColorNoiseAdd,DustScratches," &
+                "Structure,Haze,HazeModel,FarbrauschGrob,ColorNoiseCoarseScale,ColorNoiseAdd,DustScratches," &
                 "Grain,GrainSize,GrainFrequency,GrainColor,GrainModel,ExtensionSettings," &
                 "LightSources,LightAmbient,LightDepthToken," &
                 "Annotations,AnnotationGroups,Masks,MaskedAdjustmentLayers,GlobalAdjustmentsHidden," &
@@ -469,16 +476,13 @@ Namespace Services
             If adj.Annotations IsNot Nothing AndAlso adj.Annotations.Any(Function(a) a IsNot Nothing AndAlso a.IsVisible) Then
                 Return (False, "Objekte")
             End If
-            If adj.MaskedAdjustmentLayers IsNot Nothing AndAlso
-               adj.MaskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso adj.IsMaskedLayerRenderVisible(l)) Then
-                Return (False, "Maskenebenen")
-            End If
+            Dim layerReason = DisplayLayersRejection(adj)
+            If layerReason IsNot Nothing Then Return (False, layerReason)
             If SelectionScopeIsEnabled(adj) Then Return (False, "Auswahl-Skopus")
             If HasActiveLightSources(adj) Then Return (False, "Lichtquellen")
             If Not String.IsNullOrEmpty(adj.ExtensionSettings) AndAlso
                (ExtensionRunOrder(adj, ExtensionStages.BeforeGrain).Any() OrElse
                 ExtensionRunOrder(adj, ExtensionStages.AfterGrain).Any()) Then Return (False, "Erweiterungen")
-            If adj.Clarity <> 0 Then Return (False, "Klarheit")
             If adj.[Structure] <> 0 Then Return (False, "Struktur")
             If adj.Haze <> 0 Then Return (False, "Dunst")
             If adj.NoiseReduction > 0 AndAlso
@@ -491,6 +495,118 @@ Namespace Services
             If adj.Grain > 0 Then Return (False, "Koernung")
             If adj.AddNoise > 0 Then Return (False, "Rauschen hinzufuegen")
             Return (True, "")
+        End Function
+
+        ' ── Korrekturebenen ──────────────────────────────────────────────────────
+        '
+        ' Eine Korrekturebene, die nur aus der Punktkette besteht, rechnet die Karte wie im Bilddienst
+        ' (LayerOnGpu): Kette der Ebene ueber dem Bild, gemischt durch ihre Maske. Die Maske haengt an
+        ' Maske, Geometrie, Massen und Deckkraft, nicht am Bild, und kommt aus dem Speicher der
+        ' Maskenraster; die Kette der Ebene liest das Bild nicht (keine Lichter, Tiefen oder Weiss mit
+        ' Messung). Alles, was das Bild unter der Ebene liest oder ueber Skia zeichnet, laesst den Zug
+        ' auf dem bisherigen Weg: Kante verfeinern, Fuellung, Kontur, Schatten und Gluehen, die
+        ' Protokollebene, Ebenen im Objektstapel und Ebenen, die ihre Anpassung mit anderen der Gruppe
+        ' teilen.
+
+        ''' <summary>Warum die Ebenen dieses Rezepts nicht auf die Karte koennen, oder Nothing.</summary>
+        Friend Shared Function DisplayLayersRejection(adj As ImageAdjustments) As String
+            If adj.MaskedAdjustmentLayers Is Nothing Then Return Nothing
+            Dim masksById = If(adj.Masks, New List(Of ImageMask)()).
+                Where(Function(m) m IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(m.Id)).
+                GroupBy(Function(m) m.Id, StringComparer.Ordinal).
+                ToDictionary(Function(g) g.Key, Function(g) g.First(), StringComparer.Ordinal)
+            For Each layer In adj.MaskedAdjustmentLayers
+                If layer Is Nothing OrElse Not adj.IsMaskedLayerRenderVisible(layer) Then Continue For
+                If Not String.IsNullOrEmpty(layer.StackAboveAnnotationId) Then Return "Maskenebene im Objektstapel"
+                If layer.RestoresOriginal Then Return "Protokollebene"
+                If layer.HasFill() OrElse (layer.HasStroke() AndAlso Not layer.IsMaskLayer) OrElse
+                   (layer.HasEffects() AndAlso Not layer.IsMaskLayer) Then Return "Maskenebene mit Fuellung, Kontur oder Effekten"
+                If layer.Adjustments Is Nothing OrElse Not layer.Adjustments.HasPixelAdjustments() Then Continue For
+                Dim maskData As ImageMask = Nothing
+                If Not masksById.TryGetValue(If(layer.MaskId, ""), maskData) Then Continue For
+                If maskData.EdgeRefineRadius > 0 Then Return "Maskenebene mit verfeinerter Kante"
+                ' Eine Gruppe mit gemeinsamer Anpassung geht: ihre Masken vereint BuildDisplayLayers.
+                ' Jedes Geschwister kommt in dieser Schleife selbst vorbei, eine verfeinerte Kante an
+                ' einem von ihnen lehnt also schon die Zeile darueber ab.
+                Dim pixels = PrepareLayerPixelAdjustments(layer, adj)
+                If pixels.ReadsImageStatistics() Then Return "Maskenebene misst das Bild"
+                If pixels.NegativeEnabled OrElse pixels.ColorNoiseReduction > 0 OrElse HasActiveLightSources(pixels) OrElse
+                   pixels.UsesLocalToneZones() Then Return "Maskenebene mit Stufe ohne Shader"
+                If Not String.Equals(ComputeToneCacheKey(pixels), ComputeBaseKeyBeforeMasks(pixels), StringComparison.Ordinal) Then
+                    Return "Maskenebene mit raeumlicher Stufe"
+                End If
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Die Ebenen als Stufen nach den Detailstufen, in der Reihenfolge der Kette. Masken
+        ''' und Tabellen landen in <paramref name="owned"/> (sie gehoeren dem Rahmen). Nothing samt
+        ''' Grund, wenn eine Ebene nicht auf die Karte kann.</summary>
+        Friend Shared Function BuildDisplayLayers(bitmap As SKBitmap, source As SKBitmap, adj As ImageAdjustments,
+                                                  owned As List(Of IDisposable), ByRef reason As String) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+            reason = ""
+            Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
+            If adj.MaskedAdjustmentLayers Is Nothing OrElse adj.Masks Is Nothing Then Return stages
+            Dim rejection = DisplayLayersRejection(adj)
+            If rejection IsNot Nothing Then reason = rejection : Return Nothing
+            Dim masksById = adj.Masks.Where(Function(m) m IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(m.Id)).
+                                     GroupBy(Function(m) m.Id, StringComparer.Ordinal).
+                                     ToDictionary(Function(g) g.Key, Function(g) g.First(), StringComparer.Ordinal)
+            ' Ebenen einer Gruppe mit derselben Anpassung wirken gemeinsam, einmal ueber die
+            ' Vereinigung ihrer Masken an der Stelle der ersten (wie ApplyMaskedAdjustmentLayersCore).
+            Dim sharedGroups = adj.MaskedAdjustmentLayers.
+                Where(Function(l) l IsNot Nothing AndAlso Not String.IsNullOrEmpty(l.GroupId) AndAlso
+                                  l.Adjustments IsNot Nothing AndAlso l.Adjustments.HasPixelAdjustments()).
+                GroupBy(Function(l) l.GroupId & "|" & PixelAdjustmentsFingerprint(l.Adjustments), StringComparer.Ordinal).
+                Where(Function(g) g.Count() > 1).
+                ToDictionary(Function(g) g.Key, Function(g) g.ToList(), StringComparer.Ordinal)
+            Dim groupsDone As New HashSet(Of String)(StringComparer.Ordinal)
+            For Each layer In adj.MaskedAdjustmentLayers
+                If layer Is Nothing OrElse Not adj.IsMaskedLayerRenderVisible(layer) Then Continue For
+                If layer.Adjustments Is Nothing OrElse Not layer.Adjustments.HasPixelAdjustments() Then Continue For
+                Dim maskData As ImageMask = Nothing
+                If Not masksById.TryGetValue(If(layer.MaskId, ""), maskData) Then Continue For
+                Dim siblings As List(Of MaskedAdjustmentLayer) = Nothing
+                If Not String.IsNullOrEmpty(layer.GroupId) Then
+                    Dim groupKey = layer.GroupId & "|" & PixelAdjustmentsFingerprint(layer.Adjustments)
+                    If sharedGroups.TryGetValue(groupKey, siblings) Then
+                        If groupsDone.Contains(groupKey) Then Continue For
+                        groupsDone.Add(groupKey)
+                    End If
+                End If
+                Dim pixels = PrepareLayerPixelAdjustments(layer, adj)
+                Dim chain = PerformanceTraceService.Measure("Kartenanzeige: Kette einer Ebene bauen",
+                                                            Function() BuildPointOpChain(pixels, bitmap, Nothing))
+                If chain.IsIdentity Then Continue For
+                If Not LayerRunsAsGpuStage(pixels, chain, bitmap) Then reason = "Maskenebene ohne Shader" : Return Nothing
+                Dim mask = PerformanceTraceService.Measure("Kartenanzeige: Maske einer Ebene",
+                    Function() BuildLayerMaskForOutput(maskData, adj, source.Width, source.Height, bitmap.Width, bitmap.Height,
+                                                       layer.Opacity, Nothing, Nothing))
+                If mask Is Nothing Then Continue For
+                If siblings IsNot Nothing Then
+                    Dim firstMask = mask
+                    Dim merged = PerformanceTraceService.Measure("Kartenanzeige: Masken einer Gruppe vereinen",
+                        Function() MergeEffectMasks(siblings, layer, firstMask, adj, masksById, source.Width, source.Height,
+                                                    bitmap.Width, bitmap.Height, Nothing))
+                    If merged IsNot Nothing Then
+                        mask.Dispose()
+                        mask = merged
+                    End If
+                End If
+                Dim maskImage As SKImage
+                Using mask
+                    maskImage = SKImage.FromPixelCopy(mask.Info, mask.GetPixels(), mask.RowBytes)
+                End Using
+                owned.Add(maskImage)
+                Dim table = BuildShaderTables(chain)
+                owned.Add(table)
+                Dim cubeA = BuildCubeImage(chain, 0)
+                owned.Add(cubeA)
+                Dim cubeB = BuildCubeImage(chain, 1)
+                owned.Add(cubeB)
+                stages.Add(("Ebene", DisplayLayerOnGpu(chain, table, cubeA, cubeB, maskImage)))
+            Next
+            Return stages
         End Function
 
         ''' <summary>Die raeumlichen Stufen nach der Kette, in der Reihenfolge von
@@ -515,6 +631,10 @@ Namespace Services
             If String.Equals(If(adj.FilterPreset, "").Trim(), "weich", StringComparison.OrdinalIgnoreCase) Then
                 addStage("Filter weich", SoftFocusOnGpu(Clamp(adj.FilterStrength / 100.0F, 0, 1)))
             End If
+            ' Die Klarheit mit den Geraden auf der Karte (ClarityOnGpuWithoutReadback): der Bilddienst
+            ' rechnet sie auf dem Prozessor und liest dafuer ein kleines Feld zurueck, das darf der
+            ' Renderfaden nicht.
+            If adj.Clarity <> 0 Then addStage("Klarheit", ClarityOnGpuWithoutReadback(base.Width, base.Height, adj.Clarity / 100.0F))
             If adj.NoiseReduction > 0 Then
                 If adj.NoiseReductionMethod = NoiseReductionMethod.Guided Then
                     addStage("Rauschen (Fuehrung)", GuidedNoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F,
@@ -635,19 +755,39 @@ Namespace Services
             Dim bitmap = base.Bitmap
             Dim stageReason As String = Nothing
             Dim sceneLimit = SceneNoiseLimitFor(base.SourceIdentityValue, bitmap.Width, bitmap.Height, base.SourceStamp)
-            Dim stages = BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit)
+            Dim stages = PerformanceTraceService.Measure("Kartenanzeige: Stufen bauen",
+                Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit))
             If stages Is Nothing Then reason = stageReason : Return Nothing
-            Dim chain = PerformanceTraceService.Measure("Kartenanzeige: Kette bauen", Function() BuildPointOpChain(adj, bitmap, Nothing))
             Dim frame As New DisplayFrame With {
                 .Base = base, .Width = bitmap.Width, .Height = bitmap.Height,
                 .Premul = bitmap.AlphaType = SKAlphaType.Premul, .Stages = stages,
                 .Sequence = Interlocked.Increment(_displayFrameSequence)}
+            ' Die Korrekturebenen nach den Detailstufen, wie in der Kette.
+            Dim layerReason As String = Nothing
+            Dim layers As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+            Try
+                layers = BuildDisplayLayers(bitmap, source, adj, frame.Owned, layerReason)
+            Catch
+                frame.Dispose()
+                Throw
+            End Try
+            If layers Is Nothing Then
+                frame.Dispose()
+                reason = layerReason
+                Return Nothing
+            End If
+            stages.AddRange(layers)
+            Dim chain = PerformanceTraceService.Measure("Kartenanzeige: Kette bauen", Function() BuildPointOpChain(adj, bitmap, Nothing))
             If chain.IsIdentity Then Return frame
             Dim chainReason As String = Nothing
-            If Not CanRunPointOpChainShader(bitmap, chain, chainReason) Then reason = "Kette: " & chainReason : Return Nothing
+            If Not CanRunPointOpChainShader(bitmap, chain, chainReason) Then
+                frame.Dispose()
+                reason = "Kette: " & chainReason
+                Return Nothing
+            End If
             Try
                 frame.Chain = chain
-                frame.Table = BuildShaderTables(chain)
+                frame.Table = PerformanceTraceService.Measure("Kartenanzeige: Tabellen", Function() BuildShaderTables(chain))
                 frame.Dither = BuildDitherImage()
                 frame.CubeA = BuildCubeImage(chain, 0)
                 frame.CubeB = BuildCubeImage(chain, 1)
@@ -671,9 +811,7 @@ Namespace Services
                         Dim localBase = LocalToneBaseFromGrid(grid, allowSmoothing:=False)
                         If localBase Is Nothing AndAlso smoothOnGpu AndAlso LocalBaseFitsGpu(grid) Then
                             frame.GpuGrid = grid
-                            localBase = New LocalToneBase With {
-                                .Width = grid.Width, .Height = grid.Height, .StepSize = grid.StepSize,
-                                .OriginX = grid.OriginX, .OriginY = grid.OriginY}
+                            localBase = LocalToneBaseStubFor(grid)
                         ElseIf localBase Is Nothing Then
                             localBase = PerformanceTraceService.Measure("Pixel: Punktkette, oertliche Basis",
                                                                         Function() LocalToneBaseFromGrid(grid, allowSmoothing:=True))

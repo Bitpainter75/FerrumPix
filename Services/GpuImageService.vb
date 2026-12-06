@@ -141,7 +141,9 @@ Namespace Services
                 Return Volatile.Read(_enabled)
             End Get
             Set(value As Boolean)
+                Dim changed = Volatile.Read(_enabled) <> value
                 Volatile.Write(_enabled, value)
+                If changed Then RaiseAvailabilityChanged()
             End Set
         End Property
 
@@ -152,6 +154,27 @@ Namespace Services
                 Return Volatile.Read(_state) = 1
             End Get
         End Property
+
+        ''' <summary>Steht die Grafikkarte jetzt bereit, OHNE den Faden zu starten? Fuer Fragen vom
+        ''' Anzeigefaden, die das Anlegen des Kontexts nicht abwarten duerfen.</summary>
+        Public Shared ReadOnly Property IsRunning As Boolean
+            Get
+                Return Volatile.Read(_state) = 1
+            End Get
+        End Property
+
+        ''' <summary>Meldet, dass sich Schalter oder Zustand der Karte geaendert haben: der Schalter
+        ''' wurde umgelegt, oder der Weg ist fuer diese Sitzung zu (Geraeteverlust, haengender
+        ''' Treiber, Selbstpruefung nicht bestanden). Kommt auf einem beliebigen Faden.</summary>
+        Public Shared Event AvailabilityChanged As EventHandler
+
+        Private Shared Sub RaiseAvailabilityChanged()
+            Try
+                RaiseEvent AvailabilityChanged(Nothing, EventArgs.Empty)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("GpuImage", ex)
+            End Try
+        End Sub
 
         ''' <summary>Warum die Grafikkarte nicht bereitsteht; leer, solange nichts schiefging.</summary>
         Public Shared ReadOnly Property FailureReason As String
@@ -717,6 +740,7 @@ Namespace Services
                 _queue?.CompleteAdding()
             Catch
             End Try
+            RaiseAvailabilityChanged()
         End Sub
 
         ''' <summary>Avalonias Plattformgrafik. <c>AvaloniaLocator.Current</c> steht im

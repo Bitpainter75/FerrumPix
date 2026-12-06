@@ -110,6 +110,8 @@ Namespace Services
         Public NotInheritable Class PreparedImage
             Public Property Full As SKBitmap
             Public Property Preview As SKBitmap
+            ''' <summary>Die Kante, mit der die Vorschau verkleinert wurde (an Prepare uebergeben).</summary>
+            Public Property PreviewMaxDimension As Integer
 
             Public Sub DisposeAll()
                 Full?.Dispose()
@@ -192,7 +194,33 @@ Namespace Services
                     Return Nothing
                 End If
             End If
-            Return New PreparedImage With {.Full = fullBitmap, .Preview = preview}
+            Return New PreparedImage With {.Full = fullBitmap, .Preview = preview, .PreviewMaxDimension = previewMaxDimension}
+        End Function
+
+        ''' <summary>Die Vorschau-Ableitung in einer anderen Groesse neu aus dem vollen Bild, ohne
+        ''' Decode: fuer den Wechsel zwischen Karte und Prozessor (PreviewSizePolicy). Dieselbe
+        ''' Verkleinerung wie in <see cref="Prepare"/>. Laeuft unter der Sperre, damit kein Commit
+        ''' dazwischen nur in der alten Vorschau landet; volles Bild, Patches, Version des Inhalts
+        ''' und Stempel bleiben, nur die Version zaehlt weiter (Zwischenspeicher, die an ihr haengen,
+        ''' verfallen). Liefert die neue Vorschau (Besitz beim Aufrufer wie bei Init; die alte gibt
+        ''' der Aufrufer ueber seine Stale-Mechanik frei) oder Nothing ohne Arbeitsbild oder wenn der
+        ''' Stempel nicht mehr <paramref name="expectedInitStamp"/> ist.</summary>
+        Public Function RebuildPreview(previewMaxDimension As Integer, expectedInitStamp As Long) As SKBitmap
+            Dim scaled As SKBitmap = Nothing
+            SyncLock _lock
+                If _full Is Nothing OrElse _initStamp <> expectedInitStamp Then Return Nothing
+                Try
+                    scaled = ImageProcessor.CreatePreviewWorkingBitmap(_full, previewMaxDimension)
+                    If scaled IsNot Nothing AndAlso Object.ReferenceEquals(scaled, _full) Then scaled = ImageProcessor.CopyBitmap(_full)
+                Catch
+                    scaled = Nothing
+                End Try
+                If scaled Is Nothing Then Return Nothing
+                _preview = scaled
+                _version += 1
+            End SyncLock
+            RaiseEvent ContentChanged(Me, EventArgs.Empty)
+            Return scaled
         End Function
 
         ''' <summary>Der billige Teil von <see cref="Init"/>: ein vorbereitetes Bild als Arbeitsbild
