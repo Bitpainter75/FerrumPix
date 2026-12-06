@@ -14014,4 +14014,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>Zůstane-li v galerii vybraný jediný RAW, vyvolá se na pozadí, aby jej editor potom otevřel rychleji. Ustupuje to jakékoli jiné práci, přeruší se při změně výběru, netýká se snímků ze serveru a při 60 megapixelech zabere asi 370 MB paměti.</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>Kliknutí zahozeno, výběr se mezitím změnil</value>
+  </data>
 </root>

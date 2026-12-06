@@ -592,7 +592,7 @@ half4 main(float2 p) {
         Private Shared Function TryLayerWithGpuMask(layer As MaskedAdjustmentLayer, maskData As ImageMask, adj As ImageAdjustments,
                                                     pipelineInputWidth As Integer, pipelineInputHeight As Integer,
                                                     processed As SKBitmap, ByRef session As GpuDetailSession,
-                                                    ByRef sessionTried As Boolean) As Boolean
+                                                    ByRef sessionTried As Boolean, opacityMemo As LayerOpacityMemo) As Boolean
             If processed Is Nothing OrElse DeepOf(processed) IsNot Nothing Then Return False
             Dim targetW = processed.Width, targetH = processed.Height
             If Not LayerMaskFitsGpu(maskData, adj, pipelineInputWidth, pipelineInputHeight, targetW, targetH) Then Return False
@@ -609,7 +609,13 @@ half4 main(float2 p) {
             Dim measuredImage = processed
             Dim chain = PerformanceTraceService.Measure("Pixel: build the point chain",
                                                         Function() BuildPointOpChain(layerPixelAdjustments, measuredImage, Nothing))
-            If Not LayerRunsAsGpuStage(layerPixelAdjustments, chain, processed) Then Return False
+            ' Eine oertliche Basis (Restore der Tonstufe in Fassung 1) baut die Karte aus dem Bild unter
+            ' der Ebene; ein ausstehendes Bild ohne Bildpunkte bleibt dafuer beim bisherigen Weg.
+            Dim localPlan As LayerLocalBasePlan = Nothing
+            If ChainNeedsLocalBase(chain) AndAlso Not IsGpuPending(processed) Then
+                localPlan = PlanLayerLocalBase(chain, targetW, targetH, _localToneReferenceEdge, opacityMemo.IsOpaque(processed))
+            End If
+            If Not LayerRunsAsGpuStage(layerPixelAdjustments, chain, processed, localPlan) Then Return False
 
             Dim opacity = Clamp(layer.Opacity, 0, 1) * Clamp(CSng(maskData.Density / 100.0), 0, 1)
             Dim key = GpuLayerMaskKey(maskData, adj, pipelineInputWidth, pipelineInputHeight, targetW, targetH, opacity)
@@ -625,7 +631,7 @@ half4 main(float2 p) {
             Dim layerSession = session
             ' Die Maske im Raum der Eingabe gehoert ab hier der Stufe; sie gibt sie nach dem Bau frei.
             Dim ran = PerformanceTraceService.Measure("Layers: layer on the GPU",
-                Function() layerSession.TryApply(current, LayerWithGpuMaskOnGpu(chain, key, inputMask, maskGeometry, opacity)))
+                Function() layerSession.TryApply(current, LayerWithGpuMaskOnGpu(chain, key, inputMask, maskGeometry, opacity, localPlan)))
             If Not ran Then
                 NoteGpuFallback("Korrekturebene mit Maske auf der Grafikkarte gescheitert, rechnet wie bisher")
                 Return False
@@ -721,9 +727,10 @@ half4 main(float2 p) {
         ''' <summary>Die Ebene auf der Karte mit einer Maske, die dort liegt oder dort entsteht. Die
         ''' Maske im Raum der Eingabe (<paramref name="inputMask"/>) ist Nothing, wenn sie beim
         ''' Aufbau schon gemerkt war; fehlt sie dann doch, scheitert die Stufe, und der Aufrufer rechnet
-        ''' die Ebene wie bisher.</summary>
+        ''' die Ebene wie bisher. <paramref name="localPlan"/>: die oertliche Basis der Ebene (LayerOnGpu).</summary>
         Private Shared Function LayerWithGpuMaskOnGpu(chain As PointOpChain, key As String, inputMask As SKBitmap,
-                                                      maskGeometry As ImageAdjustments, opacity As Single) As Func(Of GRContext, SKImage, SKSurface)
+                                                      maskGeometry As ImageAdjustments, opacity As Single,
+                                                      localPlan As LayerLocalBasePlan) As Func(Of GRContext, SKImage, SKSurface)
             Return Function(gr, image)
                        Dim mask = TakeGpuLayerMask(gr, key)
                        If mask Is Nothing Then
@@ -738,11 +745,11 @@ half4 main(float2 p) {
                            Threading.Interlocked.Increment(GpuLayerMasksBuilt)
                            If gr Is Nothing Then
                                ' Pruefmodus: nichts merken, die Maske geht mit der Stufe frei.
-                               Return LayerStageOnGpu(gr, image, chain, Nothing, Nothing, Nothing, mask, ownsMask:=True)
+                               Return LayerStageOnGpu(gr, image, chain, Nothing, Nothing, Nothing, mask, ownsMask:=True, localPlan:=localPlan)
                            End If
                            StoreGpuLayerMask(gr, key, mask, CLng(mask.Width) * mask.Height * Math.Max(1, mask.Info.BytesPerPixel))
                        End If
-                       Return LayerStageOnGpu(gr, image, chain, Nothing, Nothing, Nothing, mask, ownsMask:=False)
+                       Return LayerStageOnGpu(gr, image, chain, Nothing, Nothing, Nothing, mask, ownsMask:=False, localPlan:=localPlan)
                    End Function
         End Function
 

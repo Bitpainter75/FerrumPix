@@ -70,7 +70,10 @@ Namespace Services
             list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion"))
             list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel", "ShadowsGainVersion"))
             list.Add(E("whites", "light", "Weiß", "Whites", "WhitesShapeVersion"))
-            list.Add(E("blacks", "light", "Schwarz", "Blacks"))
+            ' Die Fassung des Restores der Tonstufe haengt an jedem Tonregler und jeder Kurve
+            ' (ImageAdjustments.ToneRestoreMatters); als Feld steht sie hier, Extract und Apply nehmen
+            ' sie mit jedem dieser Eintraege mit.
+            list.Add(E("blacks", "light", "Schwarz", "Blacks", "ToneRestoreVersion"))
 
             ' Temperatur und Toenung stehen je nach Weissabgleichmodell in zwei Feldpaaren; einzeln
             ' uebertragen ergaebe eine halbe Angabe.
@@ -283,8 +286,22 @@ Namespace Services
                     result.WhiteBalanceAnchorY = recipe.WhiteBalanceAnchorY
                     result.WhiteBalanceCamera = recipe.WhiteBalanceCamera
                 End If
+                ' Die Fassung des Restores kommt mit jedem Tonregler und jeder Kurve mit.
+                If TouchesToneRestore(entry) Then result.ToneRestoreVersion = recipe.ToneRestoreVersion
             Next
+            If Not result.ToneRestoreMatters() Then result.ToneRestoreVersion = 0
             Return result
+        End Function
+
+        ''' <summary>Die Felder, an denen die Fassung des Restores der Tonstufe haengt
+        ''' (ImageAdjustments.ToneRestoreMatters).</summary>
+        Private Shared ReadOnly ToneRestoreFields As New HashSet(Of String)(StringComparer.Ordinal) From {
+            "Brightness", "Contrast", "Highlights", "ShadowsLevel", "Whites", "Blacks",
+            "CurveRgbPoints", "CurveRedPoints", "CurveGreenPoints", "CurveBluePoints"}
+
+        ''' <summary>Traegt dieser Eintrag einen Regler, an dem die Fassung des Restores haengt?</summary>
+        Private Shared Function TouchesToneRestore(entry As AdjustmentEntry) As Boolean
+            Return entry IsNot Nothing AndAlso Not entry.IsFrame AndAlso entry.Fields.Any(Function(f) ToneRestoreFields.Contains(f))
         End Function
 
         ''' <summary>Setzt die gewaehlten Eintraege aus <paramref name="source"/> in
@@ -312,12 +329,16 @@ Namespace Services
             Dim whitesChosen = False
             Dim whitesMatteredBefore = target.WhitesShapeMatters()
             Dim whitesVersionBefore = target.WhitesShapeVersion
+            Dim restoreChosen = False
+            Dim restoreMatteredBefore = target.ToneRestoreMatters()
+            Dim restoreVersionBefore = target.ToneRestoreVersion
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
                 If entry.IsFrame Then
                     target.ApplyTransferredFrameFrom(source)
                     Continue For
                 End If
+                If TouchesToneRestore(entry) Then restoreChosen = True
                 For Each field In entry.Fields
                     Dim p = PropertyOf(field)
                     If p IsNot Nothing Then p.SetValue(target, p.GetValue(source))
@@ -384,6 +405,17 @@ Namespace Services
             Else
                 target.WhitesShapeVersion = whitesVersionBefore
             End If
+            ' Die Fassung des Restores der Tonstufe (ImageAdjustments.ToneRestoreVersion) ebenso, mit
+            ' jedem Tonregler und jeder Kurve der Quelle.
+            If Not target.ToneRestoreMatters() Then
+                target.ToneRestoreVersion = 0
+            ElseIf restoreChosen AndAlso source.ToneRestoreMatters() Then
+                target.ToneRestoreVersion = source.ToneRestoreVersion
+            ElseIf Not restoreMatteredBefore Then
+                target.ToneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
+            Else
+                target.ToneRestoreVersion = restoreVersionBefore
+            End If
         End Sub
 
         ''' <summary>Welche Eintraege in <paramref name="recipe"/> vom Neutralwert abweichen: die
@@ -417,6 +449,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
                     ' Und die Fassung von Weiss beim Eintrag Weiss.
                     If field = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
+                    ' Und die Fassung des Restores der Tonstufe beim Eintrag Schwarz.
+                    If field = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     ' Und die Fassung des Zurueckrechnens beim Eintrag Methode der Schaerfe.

@@ -666,7 +666,8 @@ Namespace Services
                    a.Haze = 0 AndAlso
                    IsNoiseReductionCropSafe(a) AndAlso
                    Not a.NegativeEnabled AndAlso
-                   Not a.UsesLocalToneZones()
+                   Not a.UsesLocalToneZones() AndAlso
+                   Not a.ToneRestoreReadsSurround()
         End Function
 
         ''' <summary>Vertraegt die Rauschminderung dieser Ebene einen Ausschnitt?

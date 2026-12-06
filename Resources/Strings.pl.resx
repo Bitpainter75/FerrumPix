@@ -14014,4 +14014,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>Jeśli w galerii pozostaje zaznaczony jeden plik RAW, jest on wywoływany w tle, aby edytor otworzył go potem szybciej. Ustępuje to każdej innej pracy, przerywa się przy zmianie zaznaczenia, nie dotyczy zdjęć z serwera i przy 60 megapikselach zajmuje około 370 MB pamięci.</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>Kliknięcie odrzucone, zaznaczenie zostało w międzyczasie zmienione</value>
+  </data>
 </root>

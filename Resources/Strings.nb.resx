@@ -14014,4 +14014,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>Hvis én RAW-fil forblir markert i galleriet, fremkalles den i bakgrunnen, slik at redigeringen åpner den raskere etterpå. Det viker for alt annet arbeid, avbrytes når markeringen endres, gjelder ikke bilder fra en server og bruker omtrent 370 MB minne ved 60 megapiksler.</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>Klikk forkastet, markeringen ble endret i mellomtiden</value>
+  </data>
 </root>

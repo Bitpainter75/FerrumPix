@@ -49,17 +49,13 @@ Namespace Services
     ' EnsureComputeThreads einen festen Satz weiterer Faeden, so viele wie Decodes gleichzeitig; alle
     ' nehmen aus derselben Schlange, es bleibt also bei hoechstens so vielen OpenMP-Teams.
     '
-    ' DIE FARBFAKTEN (ReadCameraColorFacts) haben einen zweiten festen Faden mit eigener Schlange.
-    ' Sie laufen ausserhalb von DecodeGate, oft auf dem Anzeigefaden (Startwerte beim Oeffnen im
-    ' Editor, waehrend das Vorwaermen aus der Galerie dieselbe Datei noch entwickelt), und entpacken
-    ' nur, wenn open_file keine brauchbaren Multiplikatoren liefert (X3F, CRW, Monochrom-DNG,
-    ' Scanner-DNG, einige aeltere Formate; 69 von 1993 RAWs der Ablage). In der Schlange des Decodes
-    ' warteten sie hinter dessen laufendem process, gemessen bis rund 1 s statt 0,5 s
-    ' (Diagnostics/Farbfaktenwarten). Der zweite Faden haelt die Zahl begrenzt: die entpackten
-    ' Formate starten beim unpack keine parallele Region, und kaeme doch einmal eine CR3 oder RAF
-    ' hierher, haengt hoechstens ein zweites Team an diesem einen Faden. Der Messweg mit
-    ' dcraw_process (includeProcessed) bleibt auf dem Rechenfaden, damit hier nie ein Team entsteht.
-    ' Angelegt erst beim ersten Bedarf; die meisten Sitzungen brauchen ihn nie.
+    ' DIE FARBFAKTEN (ReadCameraColorFacts) entpacken nur, wenn open_file keine brauchbaren
+    ' Multiplikatoren liefert, und dann unter DecodeGate wie ein Decode, auf diesem Faden
+    ' (RawDecodeServiceColorFacts.vb). Einen eigenen Faden fuer sie gibt es nicht mehr: das Warten
+    ' hinter einem laufenden Decode traegt jetzt der Hintergrund, nicht der Anzeigefaden.
+    '
+    ' DIE SCHLEUSE: jeder rechnende Aufruf kommt von einem Faden, der DecodeGate haelt. Wer das nicht
+    ' tut, zaehlt in ComputeCallsOutsideGate; der Pruefstand erwartet dort 0.
     Partial Public NotInheritable Class RawDecodeService
 
         ''' <summary>Stapelgroesse der festen Faeden. LibRaw rechnet dort mit allem, was bisher auf den
@@ -71,15 +67,22 @@ Namespace Services
         Private Const AbortPollMs As Integer = 5
 
         Private Shared ReadOnly _computeQueue As New BlockingCollection(Of ComputeItem)()
-        ''' Die Schlange des Farbfakten-Fadens (siehe Kopf der Datei).
-        Private Shared ReadOnly _colorFactsQueue As New BlockingCollection(Of ComputeItem)()
-        ''' 1, sobald der Farbfakten-Faden laeuft; unter _computeThreadsLock angelegt.
-        Private Shared _colorFactsThreadStarted As Integer
         Private Shared ReadOnly _computeThreadsLock As New Object()
         ''' Wie viele feste Faeden die Schlange abarbeiten; 0, solange LibRaw nicht geladen ist.
         Private Shared _computeThreadCount As Integer
+        ''' Rechnende Aufrufe, deren Aufrufer DecodeGate nicht hielt (siehe Kopf der Datei).
+        Private Shared _computeCallsOutsideGate As Integer
 
         <ThreadStatic> Private Shared _isComputeThread As Boolean
+
+        ''' <summary>Fuer den Pruefstand: wie viele rechnende LibRaw-Aufrufe (unpack, dcraw_process,
+        ''' make_mem_image) kamen, ohne dass ihr Aufrufer DecodeGate hielt. In der Anwendung 0; so
+        ''' laeuft nie mehr als eine LibRaw-Arbeit zugleich.</summary>
+        Friend Shared ReadOnly Property ComputeCallsOutsideGate As Integer
+            Get
+                Return Volatile.Read(_computeCallsOutsideGate)
+            End Get
+        End Property
 
         ''' <summary>Wie viele feste Faeden die rechnenden LibRaw-Aufrufe abarbeiten (fuer den
         ''' Pruefstand und die Messprogramme).</summary>
@@ -141,30 +144,12 @@ Namespace Services
         ''' zurueckkehrt. <paramref name="handle"/> ist das LibRaw-Handle des Aufrufs: steht es in
         ''' einer RunWhileWanted-Klammer, stellt der wartende Aufrufer deren Frage.</summary>
         Private Shared Function RunOnComputeThread(Of T)(handle As IntPtr, work As Func(Of T)) As T
-            Return RunQueued(_computeQueue, handle, work)
-        End Function
-
-        ''' <summary>Wie <see cref="RunOnComputeThread"/>, aber auf dem Farbfakten-Faden, der beim
-        ''' ersten Aufruf angelegt wird.</summary>
-        Private Shared Function RunOnColorFactsThread(Of T)(handle As IntPtr, work As Func(Of T)) As T
-            If Volatile.Read(_colorFactsThreadStarted) = 0 AndAlso Volatile.Read(_computeThreadCount) > 0 Then
-                SyncLock _computeThreadsLock
-                    If _colorFactsThreadStarted = 0 Then
-                        Dim worker As New Thread(Sub() RunQueueLoop(_colorFactsQueue), ComputeThreadStackBytes)
-                        worker.IsBackground = True
-                        worker.Name = "LibRaw facts"
-                        worker.Start()
-                        Volatile.Write(_colorFactsThreadStarted, 1)
-                    End If
-                End SyncLock
+            If Not _isComputeThread AndAlso Not DecodeGate.IsHeldByCurrentThread Then
+                Interlocked.Increment(_computeCallsOutsideGate)
             End If
-            Return RunQueued(_colorFactsQueue, handle, work)
-        End Function
-
-        Private Shared Function RunQueued(Of T)(queue As BlockingCollection(Of ComputeItem), handle As IntPtr, work As Func(Of T)) As T
             If _isComputeThread OrElse Volatile.Read(_computeThreadCount) = 0 Then Return work()
             Dim item As New ComputeItem(Of T)(work)
-            queue.Add(item)
+            _computeQueue.Add(item)
             Dim state As AbortState = Nothing
             If handle = IntPtr.Zero OrElse Not _abortStateByHandle.TryGetValue(handle, state) Then
                 item.Done.Wait()
@@ -184,12 +169,6 @@ Namespace Services
         Private Shared Function NativeUnpack(handle As IntPtr) As Integer
             Dim fn = _unpack
             Return RunOnComputeThread(handle, Function() fn(handle))
-        End Function
-
-        ''' <summary>libraw_unpack auf dem Farbfakten-Faden, nur fuer ReadCameraColorFacts.</summary>
-        Private Shared Function NativeUnpackForColorFacts(handle As IntPtr) As Integer
-            Dim fn = _unpack
-            Return RunOnColorFactsThread(handle, Function() fn(handle))
         End Function
 
         ''' <summary>libraw_dcraw_process auf dem festen Faden.</summary>

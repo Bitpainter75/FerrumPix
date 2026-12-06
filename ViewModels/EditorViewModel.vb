@@ -296,6 +296,9 @@ Namespace ViewModels
         ''' Fassung von Weiss der Sitzung (ImageAdjustments.WhitesShapeVersion), nach derselben
         ''' Regel; ins Rezept nur mit Weiss.
         Private _whitesShapeVersion As Integer = ImageAdjustments.CurrentWhitesShapeVersion
+        ''' Fassung des Restores der Tonstufe der Sitzung (ImageAdjustments.ToneRestoreVersion), nach
+        ''' derselben Regel; ins Rezept nur mit einem Tonregler oder einer Kurve.
+        Private _toneRestoreVersion As Integer = ImageAdjustments.CurrentToneRestoreVersion
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -7185,8 +7188,10 @@ Namespace ViewModels
         ''' würde die Bearbeitung verändern, ohne dass jemand etwas angefasst hat. Das neue Modell
         ''' bekommen deshalb nur Bilder ohne Weißabgleich-Vorgeschichte.
         '''
-        ''' Kostet gemessen unter einer Millisekunde, weil dafür kein Entpacken nötig ist - der
-        ''' Aufruf darf also im Öffnungsweg stehen.</summary>
+        ''' Kostet gemessen unter einer Millisekunde, weil dafür im Regelfall kein Entpacken nötig
+        ''' ist - der Aufruf darf also im Öffnungsweg stehen. Die Formate, die dafür entpackt werden,
+        ''' hat das Öffnen vorher im Hintergrund vorbereitet (PrepareCaptureColorFactsAsync); hier
+        ''' kommt dann das Gemerkte, ohne Warten an der Decode-Schleuse.</summary>
         Private Sub EnsureCaptureWhiteBalanceAnchor(path As String)
             If _whiteBalanceModel = 1 Then Return
             If _whiteBalanceAnchorX > 0.0 AndAlso _whiteBalanceAnchorY > 0.0 Then
@@ -7534,8 +7539,9 @@ Namespace ViewModels
         Private Sub SwitchCameraStartValuesForNegative(toNegative As Boolean)
             If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return
             If Not RawPreviewService.IsSupportedRaw(RenderSourcePath) Then Return
-            Dim before = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=Not toNegative, chdkVersion:=_chdkDevelopmentVersion)
-            Dim after = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=toNegative, chdkVersion:=_chdkDevelopmentVersion)
+            ' Nur Belichtung und Kalibrierung, keine Farbfakten (der Anker bleibt, wie er ist).
+            Dim before = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=Not toNegative, chdkVersion:=_chdkDevelopmentVersion, withCaptureWhiteBalance:=False)
+            Dim after = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=toNegative, chdkVersion:=_chdkDevelopmentVersion, withCaptureWhiteBalance:=False)
             Const tolerance As Double = 0.0001
 
             If Math.Abs(_exposure - before.Exposure) < tolerance AndAlso
@@ -12121,6 +12127,8 @@ Namespace ViewModels
         ''' sagt, was mit ihm geschieht.</para></summary>
         Private NotInheritable Class SubjectSelectionObject
             Public ReadOnly Points As New List(Of SubjectMaskService.Point)()
+            ' "New", "Add", "Subtract", "Intersect" oder der Schritt "Invert" (ohne Punkte), den
+            ' das Umkehren einer Auswahl aus der Objektauswahl eintraegt.
             Public CombineMode As String = "New"
         End Class
 
@@ -14051,6 +14059,10 @@ Namespace ViewModels
             Dim bw = selectionSize.Width
             Dim bh = selectionSize.Height
             If bw <= 0 OrElse bh <= 0 Then Return
+            ' Stammt die Auswahl aus der Objektauswahl, merkt sich deren Liste die Umkehrung als
+            ' Schritt. Sonst baute der naechste Reglerzug oder Klick die nicht umgekehrte Maske
+            ' wieder auf, und die Umkehrung ging still verloren.
+            Dim fromSubjectObjects = SelectionComesFromSubjectObjects()
 
             Using existingMask = BuildCurrentSelectionMask()
                 Dim existingRect = SelectionRectPixels()
@@ -14073,6 +14085,7 @@ Namespace ViewModels
                     HasActiveSelection = True
                 End Using
             End Using
+            If fromSubjectObjects Then RecordSubjectInversion()
 
             ' WIRD GERADE DIE MASKE EINER EBENE BEARBEITET, GEHOERT DIE UMKEHRUNG AUCH DORTHIN.
             ' Ohne das kehrte "Umkehren" nur die sichtbare Auswahl um, die Ebene behielt ihre alte
@@ -21989,6 +22002,9 @@ Namespace ViewModels
             Dim newWorkingOverridePath = ""
             Dim newWorkingOverrideHasAlpha = False
             Dim newWorkingOverrideExposure = 0.0F
+            ' Die Farbfakten einer RAW vor allem, was sie liest (Rezept, Startwerte, Anker), ohne
+            ' den Anzeigefaden warten zu lassen (PrepareCaptureColorFactsAsync).
+            Await PrepareCaptureColorFactsAsync(path)
             RememberSourceFileStamp(path)
             RememberSidecarStamp(path)
             If FpxService.IsFpx(path) Then
@@ -22037,6 +22053,9 @@ Namespace ViewModels
                     StatusText = UnreadableSidecarNotice(path)
                 End If
             End If
+            ' Ebenso die einer RAW als Basisbild eines Projekts: das Zuruecksetzen liest deren
+            ' Startwerte (ForUneditedRaw ueber RenderSourcePath).
+            If Not String.IsNullOrEmpty(newRenderSourcePathOverride) Then Await PrepareCaptureColorFactsAsync(newRenderSourcePathOverride)
             ' Eine RAW ohne Rezept beginnt mit den Startwerten einer unbearbeiteten RAW, genau wie im
             ' Betrachter. Sie laufen durch denselben Weg wie ein geladenes Rezept und gelten damit
             ' nicht als ungespeicherte Aenderung.
@@ -22521,6 +22540,9 @@ Namespace ViewModels
             Dim newWorkingOverridePath = ""
             Dim newWorkingOverrideHasAlpha = False
             Dim newWorkingOverrideExposure = 0.0F
+            ' Die Farbfakten einer RAW vor allem, was sie liest (Rezept, Startwerte, Anker), ohne
+            ' den Anzeigefaden warten zu lassen (PrepareCaptureColorFactsAsync).
+            Await PrepareCaptureColorFactsAsync(imagePath)
             RememberSourceFileStamp(imagePath)
             RememberSidecarStamp(imagePath)
             If FpxService.IsFpx(imagePath) Then
@@ -22579,6 +22601,8 @@ Namespace ViewModels
                         UnreadableSidecarNotice(imagePath))
                 End If
             End If
+            ' Die Farbfakten einer RAW als Basisbild eines Projekts, wie beim Blaettern.
+            If Not String.IsNullOrEmpty(newRenderSourcePathOverride) Then Await PrepareCaptureColorFactsAsync(newRenderSourcePathOverride)
             ' Ohne Rezept die Startwerte einer unbearbeiteten RAW - derselbe Weg wie beim Blaettern.
             If fpxAdjustments Is Nothing AndAlso RawPreviewService.IsSupportedRaw(imagePath) Then
                 fpxAdjustments = ImageAdjustments.ForUneditedRaw(imagePath)
@@ -27215,6 +27239,9 @@ Namespace ViewModels
                 .SelectionFeatherPixels = CSng(_selectionFeather),
                 .SelectionMaskSoftBaked = _selectionMaskSoftBaked
             }
+            ' Die Fassung des Restores der Tonstufe haengt an mehreren Reglern und den Kurven; sie geht
+            ' ins Rezept, sobald einer davon wirkt (ImageAdjustments.ToneRestoreMatters).
+            adj.ToneRestoreVersion = If(adj.ToneRestoreMatters(), _toneRestoreVersion, 0)
 
             ' Editor-Arbeitsmodus: Objekt-Layer werden als UI-Overlays gezeichnet und bleiben aus dem
             ' teuren Pixel-Preview-Render heraus. Pinsel/Radierer bleiben vorerst in der Pixelpipeline,
@@ -28498,6 +28525,9 @@ Namespace ViewModels
         ''' Bereichsmasken merken sich zwar ihre Probierstelle, ihr Reglerzug ERSETZT die Auswahl
         ''' aber, statt sie zu erweitern - dort kann sich nichts aufsummieren.</para></summary>
         Private Sub ForgetSubjectObjectsAfterHistoryStep()
+            ' Auch fuer wartende Klicks steht danach eine andere Auswahl da, selbst wenn der Schritt
+            ' die Auswahlmaske gar nicht angefasst hat: ein Klick von vorher wird verworfen.
+            BumpSelectionGeneration()
             If _motivObjekte.Count = 0 Then Return
             _motivObjekte.Clear()
         End Sub
@@ -28683,6 +28713,9 @@ Namespace ViewModels
             ' Ebenso die Fassung von Weiss.
             Dim loadedWhitesShape = ImageAdjustments.WhitesShapeVersionOfImage(adj)
             If loadedWhitesShape.HasValue Then _whitesShapeVersion = loadedWhitesShape.Value
+            ' Ebenso die Fassung des Restores der Tonstufe.
+            Dim loadedToneRestore = ImageAdjustments.ToneRestoreVersionOfImage(adj)
+            If loadedToneRestore.HasValue Then _toneRestoreVersion = loadedToneRestore.Value
             _shadowsLevel = adj.ShadowsLevel
             _whites = adj.Whites
             _blacks = adj.Blacks
@@ -29271,7 +29304,9 @@ Namespace ViewModels
             ' Stufe weniger verlangt, beim Zuruecksetzen genau um diese Stufe heller - derselbe
             ' Fehler, gegen den der Startwert gebaut ist.
             If RawPreviewService.IsSupportedRaw(RenderSourcePath) Then
-                Dim startwerte = ImageAdjustments.ForUneditedRaw(RenderSourcePath)
+                ' Ohne Farbfakten: den Anker hat ResetAdjustmentsInternal schon gesetzt
+                ' (EnsureCaptureWhiteBalanceAnchor), hier werden nur die Reglerwerte gelesen.
+                Dim startwerte = ImageAdjustments.ForUneditedRaw(RenderSourcePath, withCaptureWhiteBalance:=False)
                 _farbrauschGrob = startwerte.FarbrauschGrob
                 ' Beide Farbrausch-Startwerte kommen aus den Einstellungen; ohne diese Zeile fiele
                 ' "Farbrauschen" beim Zuruecksetzen auf null statt auf seinen Startwert.
@@ -29417,6 +29452,7 @@ Namespace ViewModels
             _highlightsShapeVersion = ImageAdjustments.CurrentHighlightsShapeVersion
             _shadowsGainVersion = ImageAdjustments.CurrentShadowsGainVersion
             _whitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
+            _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
             _addNoise = 0
             _structure = 0
             _glow = 0
@@ -33915,7 +33951,8 @@ Namespace ViewModels
             ' mit 0, nicht mit dem BaselineExposure der Datei.
             _exposure = ImageAdjustments.ForUneditedRaw(
                 If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
-                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion).Exposure
+                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion,
+                withCaptureWhiteBalance:=False).Exposure
             RaiseLightPropertiesChanged()
             RaiseResetButtonStateChanged()
             SchedulePreviewForCurrentTarget()
@@ -33949,7 +33986,9 @@ Namespace ViewModels
             If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return New ImageAdjustments()
             If Not RawPreviewService.IsSupportedRaw(RenderSourcePath) Then Return New ImageAdjustments()
             ' Beim Negativ ohne die Kamerafarben, siehe SwitchCameraStartValuesForNegative.
-            Return ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=_negativeEnabled, chdkVersion:=_chdkDevelopmentVersion)
+            ' Die Aufrufer lesen nur die Kalibrierung, keine Farbfakten.
+            Return ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=_negativeEnabled, chdkVersion:=_chdkDevelopmentVersion,
+                                                   withCaptureWhiteBalance:=False)
         End Function
 
         ''' <summary>Setzt die Kamerakalibrierung (die 7 Calibration*-Regler) zurück. Presets setzen sie über
@@ -35254,6 +35293,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
                 ' Und die Fassung von Weiss, unten nach Weiss.
                 If p.Name = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
+                ' Und die Fassung des Restores der Tonstufe, unten nach den Tonreglern und Kurven.
+                If p.Name = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 Dim a = p.GetValue(before)
@@ -35325,6 +35366,14 @@ Namespace ViewModels
                 result.WhitesShapeVersion = after.WhitesShapeVersion
             Else
                 result.WhitesShapeVersion = ImageAdjustments.WhitesShapeVersionOnOpen(before)
+            End If
+            ' Die Fassung des Restores der Tonstufe nach derselben Regel.
+            If Not result.ToneRestoreMatters() Then
+                result.ToneRestoreVersion = 0
+            ElseIf after.ToneRestoreMatters() AndAlso k > 0.005 Then
+                result.ToneRestoreVersion = after.ToneRestoreVersion
+            Else
+                result.ToneRestoreVersion = ImageAdjustments.ToneRestoreVersionOnOpen(before)
             End If
             Return result
         End Function
@@ -35546,6 +35595,11 @@ Namespace ViewModels
             If look.ShadowsLevel <> 0 Then _shadowsGainVersion = ImageAdjustments.ShadowsGainVersionOnOpen(look)
             ' Ebenso die Fassung von Weiss, wenn der Look Weiss setzt.
             If look.Whites <> 0 Then _whitesShapeVersion = ImageAdjustments.WhitesShapeVersionOnOpen(look)
+            ' Ebenso die Fassung des Restores der Tonstufe, wenn der Look einen Tonregler oder eine
+            ' Kurve setzt.
+            If ImageAdjustments.SetsToneRestoreSlider(look, New ImageAdjustments()) Then
+                _toneRestoreVersion = ImageAdjustments.ToneRestoreVersionOnOpen(look)
+            End If
             Exposure = look.Exposure
             Brightness = look.Brightness
             Contrast = look.Contrast

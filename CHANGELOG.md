@@ -27,6 +27,14 @@
   Such areas now open up with their own colour and texture, without adding colour noise. This
   applies to new edits; saved edits look as before.
 
+- **Lifted shadows without coloured speckles.** Raising Shadows or Blacks, lowering Contrast or
+  lifting the black point of the curve no longer turns colour noise in dark areas into coloured
+  speckles, and dark pixels no longer jump in brightness next to their neighbours. Dark areas keep
+  the colour of their surroundings. This applies to new edits; saved edits look as before.
+
+- **Cleaner fine edges in lifted shadows.** Fine edges in strongly raised shadows no longer get a
+  thin dark outline. This applies to new edits; saved edits look as before.
+
 - **Raw files open faster in the editor.** A raw photo that stays selected in the gallery is now
   developed in the background, so the editor opens it sooner, the same way the viewer already
   does. It gives way to any other work and can be switched off under Settings, RAW development.
@@ -40,6 +48,10 @@
 
 - **Less memory in long sessions with many raw files.** Developing raw photos one after another
   over a long session no longer makes FerrumPix hold on to more and more memory.
+
+- **Inverting an object selection sticks.** Inverting a selection made with the object tool no
+  longer jumps back when earlier clicks were still being processed, and the inversion survives
+  later changes to the selection, such as the grain or edge sliders or adding another object.
 
 - **A broken rating no longer hides keywords.** If an XMP sidecar file carried a rating that is not
   a real number, FerrumPix ignored the whole file, including its keywords, colour label and flag.

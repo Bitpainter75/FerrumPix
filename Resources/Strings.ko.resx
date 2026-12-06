@@ -14018,4 +14018,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>갤러리에서 RAW 하나가 선택된 채로 있으면 백그라운드에서 미리 현상되어, 이후 편집기가 더 빨리 엽니다. 다른 작업에는 항상 양보하고, 선택이 바뀌면 중단되며, 서버의 이미지에는 적용되지 않고, 6000만 화소에서 약 370MB의 메모리를 사용합니다.</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>클릭이 취소되었습니다. 그 사이에 선택 영역이 변경되었습니다</value>
+  </data>
 </root>

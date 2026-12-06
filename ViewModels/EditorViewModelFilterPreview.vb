@@ -399,7 +399,7 @@ Namespace ViewModels
 
         Private Shared Function BuildFilterResetPropertyNames() As String()
             Dim names As New List(Of String) From {
-                "Brightness", "Contrast", "ContrastPivotVersion", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion", "ShadowsLevel", "ShadowsGainVersion", "Whites", "WhitesShapeVersion", "Blacks", "Exposure",
+                "Brightness", "Contrast", "ContrastPivotVersion", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion", "ShadowsLevel", "ShadowsGainVersion", "Whites", "WhitesShapeVersion", "Blacks", "ToneRestoreVersion", "Exposure",
                 "WhiteBalanceMode", "Temperature", "Tint", "WhiteBalanceKelvin", "WhiteBalanceKelvinTint",
                 "Vibrance", "Saturation",
                 "Clarity", "Sharpness", "SharpenRadius", "SharpenDetail", "SharpenMasking", "SharpenMethod", "SharpenDeconvolutionModel",
@@ -420,7 +420,7 @@ Namespace ViewModels
 
         Private Shared Function BuildLookPropertyNames() As String()
             Dim names As New List(Of String) From {
-                "Exposure", "Brightness", "Contrast", "ContrastPivotVersion", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion", "ShadowsLevel", "ShadowsGainVersion", "Whites", "WhitesShapeVersion", "Blacks",
+                "Exposure", "Brightness", "Contrast", "ContrastPivotVersion", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion", "ShadowsLevel", "ShadowsGainVersion", "Whites", "WhitesShapeVersion", "Blacks", "ToneRestoreVersion",
                 "Clarity", "Structure", "Haze", "HazeModel", "Vibrance", "Saturation",
                 "Sharpness", "SharpenRadius", "SharpenDetail", "SharpenMasking",
                 "NoiseReduction", "NoiseReductionDetail", "Blur", "ColorNoiseReduction", "ColorNoiseModel", "ColorNoiseAdd",
@@ -468,7 +468,8 @@ Namespace ViewModels
             Dim reset = New ImageAdjustments()
             reset.Exposure = ImageAdjustments.ForUneditedRaw(
                 If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
-                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion).Exposure
+                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion,
+                withCaptureWhiteBalance:=False).Exposure
             Dim calibration = CalibrationStartValues()
             reset.CalibrationRedHue = calibration.CalibrationRedHue
             reset.CalibrationRedSaturation = calibration.CalibrationRedSaturation

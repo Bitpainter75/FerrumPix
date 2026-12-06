@@ -4849,6 +4849,9 @@ Namespace Services
             Dim session As GpuDetailSession = Nothing
             Dim sessionTried = False
             Dim heldMasks As New List(Of SKBitmap)()
+            ' Ob das Bild unter den Ebenen deckend ist (fuer ihre oertliche Basis auf der Karte),
+            ' einmal je Bitmap; die Ebenen auf der Karte aendern Alpha nicht.
+            Dim opacity As New LayerOpacityMemo()
             Dim restoreBaseline As SKBitmap = Nothing
             Dim restoreBaselineTried = False
             Try
@@ -4921,7 +4924,7 @@ Namespace Services
                    (String.IsNullOrEmpty(layer.GroupId) OrElse
                     Not gemeinsam.ContainsKey(layer.GroupId & "|" & PixelAdjustmentsFingerprint(layer.Adjustments))) Then
                     If TryLayerWithGpuMask(layer, maskData, adj, pipelineInputWidth, pipelineInputHeight,
-                                           processed, session, sessionTried) Then Continue For
+                                           processed, session, sessionTried, opacity) Then Continue For
                 End If
                 ' KANTE VERFEINERN liest das Bild unter der Ebene (BuildLayerMaskForOutput). Liegt der
                 ' neueste Stand dafuer auf der Karte, erst zurueckholen - sonst fuehrte ein veraltetes
@@ -5003,7 +5006,14 @@ Namespace Services
                                     Dim measuredImage = processed
                                     Dim chain = PerformanceTraceService.Measure("Pixel: build the point chain",
                                                                                 Function() BuildPointOpChain(layerPixelAdjustments, measuredImage, Nothing))
-                                    If LayerRunsAsGpuStage(layerPixelAdjustments, chain, processed) Then
+                                    ' Oertliche Lichter und Tiefen und der Restore der Tonstufe in
+                                    ' Fassung 1 lesen eine Basis aus dem ganzen Bild unter der Ebene;
+                                    ' die Karte baut sie selbst, wenn das Bild deckend ist.
+                                    Dim localPlan As LayerLocalBasePlan = Nothing
+                                    If ChainNeedsLocalBase(chain) AndAlso Not chain.IsIdentity Then
+                                        localPlan = PlanLayerLocalBaseFor(chain, processed, session, owned, opacity)
+                                    End If
+                                    If LayerRunsAsGpuStage(layerPixelAdjustments, chain, processed, localPlan) Then
                                         Dim held As SKBitmap = Nothing
                                         Dim maskCopy As SKImage = Nothing
                                         PerformanceTraceService.Measure("Layers: copy the mask for the GPU",
@@ -5025,7 +5035,7 @@ Namespace Services
                                         If held IsNot Nothing AndAlso maskCopy IsNot Nothing Then
                                             Dim current = processed
                                             ranOnGpu = PerformanceTraceService.Measure("Layers: layer on the GPU",
-                                                                                       Function() session.TryApply(current, LayerOnGpu(chain, maskCopy)))
+                                                                                       Function() session.TryApply(current, LayerOnGpu(chain, maskCopy, localPlan)))
                                         End If
                                         If ranOnGpu Then
                                             heldMasks.Add(held)
@@ -5139,15 +5149,18 @@ Namespace Services
         ''' <summary>Darf diese Korrekturebene als Stufe auf der Karte laufen (LayerOnGpu)? Nur wenn
         ''' sie aus der Punktkette allein besteht: keine raeumliche Stufe (der Ton-Schluessel ist der
         ''' ganze Schluessel, dieselbe Liste wie beim Tone-Cache), kein Farbrauschen, keine
-        ''' Lichtquellen, kein Filmnegativ (misst das Bild), keine oertlichen Tonzonen und keine
-        ''' Fuehrung des Farbmischers (beide brauchen das Bild auf dem Prozessor), und der Shader kann
-        ''' die Kette. Alles andere bleibt beim Prozessor.</summary>
+        ''' Lichtquellen, kein Filmnegativ (misst das Bild) und keine Fuehrung des Farbmischers (beide
+        ''' brauchen das Bild auf dem Prozessor), und der Shader kann die Kette. Oertliche Tonzonen und
+        ''' der Restore aus der Umgebung (ImageAdjustments.ToneRestoreReadsSurround) lesen eine Basis
+        ''' aus dem Bild unter der Ebene: sie gehen nur mit <paramref name="localPlan"/>, nach dem die
+        ''' Karte diese Basis selbst baut (PlanLayerLocalBase). Alles andere bleibt beim Prozessor.</summary>
         Private Shared Function LayerRunsAsGpuStage(layerAdjustments As ImageAdjustments, chain As PointOpChain,
-                                                    source As SKBitmap) As Boolean
+                                                    source As SKBitmap, localPlan As LayerLocalBasePlan) As Boolean
             If layerAdjustments Is Nothing OrElse chain Is Nothing OrElse chain.IsIdentity Then Return False
             If layerAdjustments.NegativeEnabled OrElse layerAdjustments.ColorNoiseReduction > 0 OrElse
-               HasActiveLightSources(layerAdjustments) OrElse layerAdjustments.UsesLocalToneZones() Then Return False
-            If chain.Hsl IsNot Nothing OrElse chain.LocalToneZones IsNot Nothing Then Return False
+               HasActiveLightSources(layerAdjustments) Then Return False
+            If chain.Hsl IsNot Nothing Then Return False
+            If ChainNeedsLocalBase(chain) AndAlso localPlan Is Nothing Then Return False
             If Not String.Equals(ComputeToneCacheKey(layerAdjustments), ComputeBaseKeyBeforeMasks(layerAdjustments),
                                  StringComparison.Ordinal) Then Return False
             Dim reason As String = Nothing
@@ -6365,6 +6378,7 @@ Namespace Services
             state.HighlightsShapeVersion = neutral.HighlightsShapeVersion
             state.ShadowsLevel = neutral.ShadowsLevel : state.ShadowsGainVersion = neutral.ShadowsGainVersion
             state.Whites = neutral.Whites : state.WhitesShapeVersion = neutral.WhitesShapeVersion : state.Blacks = neutral.Blacks
+            state.ToneRestoreVersion = neutral.ToneRestoreVersion
             state.Temperature = neutral.Temperature : state.Tint = neutral.Tint
             state.WhiteBalanceModel = neutral.WhiteBalanceModel
             state.WhiteBalanceAnchorX = neutral.WhiteBalanceAnchorX : state.WhiteBalanceAnchorY = neutral.WhiteBalanceAnchorY
@@ -6506,7 +6520,7 @@ Namespace Services
             ' nicht nur adj-Felder - wer einen einfuehrt, muss ihn hier eintragen.
             Return String.Join("|", New Object() {
                 adj.Exposure, adj.ExposureInSource, adj.ChainExposureInRawStage(), adj.KneeInSource, adj.SourceFromRawStage, adj.ContrastPivotInSource, adj.RampBlackShareInSource, If(adj.ShadowSaturationInSource IsNot Nothing, 1, 0), adj.Brightness, adj.Contrast, adj.ContrastPivotVersion, adj.Saturation, adj.Highlights, adj.ToneRuleVersion, adj.HighlightsShapeVersion, adj.ShadowsLevel, adj.ShadowsGainVersion,
-                adj.Whites, adj.WhitesShapeVersion, adj.Blacks, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
+                adj.Whites, adj.WhitesShapeVersion, adj.Blacks, adj.ToneRestoreVersion, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
                 adj.SharpnessAtOutputScale,
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera,
                 adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint,

@@ -13974,4 +13974,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>Si un seul RAW reste sélectionné dans la galerie, il est développé en arrière-plan afin que l'éditeur l'ouvre ensuite plus vite. Cela cède la place à tout autre travail, s'arrête quand la sélection change, ne s'applique pas aux images d'un serveur et occupe environ 370 Mo de mémoire pour 60 mégapixels.</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>Clic ignoré, la sélection a été modifiée entre-temps</value>
+  </data>
 </root>

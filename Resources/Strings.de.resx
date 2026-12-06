@@ -13992,4 +13992,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>Bleibt in der Galerie eine einzelne RAW markiert, wird sie im Hintergrund vorentwickelt, damit der Editor sie danach schneller öffnet. Das weicht jeder anderen Arbeit, bricht beim Wechsel der Auswahl ab, gilt nicht für Bilder von einem Server und belegt bei 60 Megapixeln rund 370 MB Arbeitsspeicher.</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>Klick verworfen, die Auswahl wurde inzwischen geändert</value>
+  </data>
 </root>

@@ -1446,13 +1446,103 @@ Namespace ViewModels
         ''' erneut zu fragen: die Einbettung und die Punkte stehen, nur die Umrechnung aendert sich.</summary>
         Private Async Function RedrawSubjectMask() As Task
             If _motivEinbettung Is Nothing OrElse _motivObjekte.Count = 0 Then Return
+            Dim requestGeneration = _selectionGeneration
             Await _motivTor.WaitAsync()
             Try
-                Await RebuildSubjectSelectionAsync(_subjectAsMask)
+                ' Hat sich die Auswahl waehrend des Wartens von anderer Seite geaendert, gilt der
+                ' Reglerzug ihr nicht mehr.
+                If _motivObjekte.Count = 0 OrElse Not IsSubjectRequestCurrent(requestGeneration) Then Return
+                Await RebuildSubjectSelectionAsync(_subjectAsMask, _motivObjekte.ToList(), requestGeneration)
             Finally
                 _motivTor.Release()
             End Try
         End Function
+
+        ' ── Wartende Auftraege der Objektauswahl gegen den Stand der Auswahl ────
+        '
+        ' Die Klicks laufen nacheinander durch _motivTor, und der erste rechnet die Einbettung, das
+        ' dauert Sekunden. Wer in der Zeit weiterklickte und danach die Auswahl umkehrte, bekam die
+        ' Umkehrung von jedem wartenden Klick wieder ueberschrieben: jeder setzte seine vollstaendige
+        ' Maske ein, und die Auswahl sprang mehrmals hin und her (Nutzerbefund). Deshalb zaehlt jede
+        ' Aenderung der Auswahl hoch, und ein Auftrag, der VOR einer fremden Aenderung angestossen
+        ' wurde, wird verworfen. Eine Aenderung allein durch einen vorigen Klick zaehlt nicht:
+        ' aufeinanderfolgende Klicks bleiben gueltig.
+
+        ''' <summary>Zaehlt jede Aenderung der Auswahlmaske, gleich woher: Setzen und Leeren der
+        ''' Maske (<c>SetSelectionMaskData</c>, <c>ClearSelectionMask</c>) und jeder Schritt in der
+        ''' Historie.</summary>
+        Private _selectionGeneration As Long
+        ''' <summary>Der Zaehlerstand direkt nach dem letzten Einsetzen der Objektauswahl. Ein Auftrag
+        ''' aus der Zeit davor bleibt gueltig, solange seitdem nur die Objektauswahl selbst etwas
+        ''' geaendert hat.</summary>
+        Private _subjectAppliedGeneration As Long = -1
+        ''' <summary>Bis zu welchem Zaehlerstand die Auswahl noch genau aus den gesammelten
+        ''' Gegenstaenden folgt: nach dem Einsetzen und nach einem Umkehren, das als Schritt in die
+        ''' Liste ging. Nur daran entscheidet das Umkehren, ob es sich die Umkehrung merkt.</summary>
+        Private _subjectOwnedGeneration As Long = -1
+
+        ''' <summary>Der Schritt "Umkehren" in der Liste der Gegenstaende (als Kombinationsmodus).</summary>
+        Private Const SubjectInvertStep As String = "Invert"
+
+        ''' <summary>Nur fuer den Pruefstand: ersetzen Kodierer und Dekodierer des Modells, damit sich
+        ''' wartende Klicks ohne Modelldateien pruefen lassen. In der Anwendung immer leer.</summary>
+        Friend Property SubjectEncodeForTests As Func(Of SKBitmap, SubjectMaskService.Einbettung)
+        Friend Property SubjectMaskForTests As Func(Of IList(Of SubjectMaskService.Point), SKBitmap)
+
+        Private Sub BumpSelectionGeneration()
+            _selectionGeneration += 1
+        End Sub
+
+        ''' <summary>Gilt ein Auftrag noch, der beim Zaehlerstand <paramref name="requestGeneration"/>
+        ''' angestossen wurde? Ja, wenn sich seitdem nichts geaendert hat oder nur die Objektauswahl
+        ''' selbst.</summary>
+        Private Function IsSubjectRequestCurrent(requestGeneration As Long) As Boolean
+            Return _selectionGeneration = requestGeneration OrElse _selectionGeneration = _subjectAppliedGeneration
+        End Function
+
+        ''' <summary>Stammt die laufende Auswahl noch genau aus den gesammelten Gegenstaenden? Nicht
+        ''' bei einer geoeffneten Ebenenmaske: deren Umkehrung gehoert der Ebene (Zurueckschreiben
+        ''' oder <c>InvertResult</c>), nicht der Liste.</summary>
+        Private Function SelectionComesFromSubjectObjects() As Boolean
+            Return _motivObjekte.Count > 0 AndAlso _editingLayerMaskId = "" AndAlso
+                   _selectionGeneration = _subjectOwnedGeneration
+        End Function
+
+        ''' <summary>Nach dem Umkehren einer Auswahl aus der Objektauswahl: die Umkehrung als Schritt
+        ''' in die Liste, damit jeder spaetere Neuaufbau (Koernung, Kante, Umfang, naechster Klick)
+        ''' sie wieder mitnimmt. Vorher ging sie dabei still verloren. Zweimal umkehren hebt sich
+        ''' auf, der Schritt kommt dann wieder heraus.</summary>
+        Private Sub RecordSubjectInversion()
+            Dim last = _motivObjekte.Count - 1
+            If last >= 0 AndAlso String.Equals(_motivObjekte(last).CombineMode, SubjectInvertStep, StringComparison.Ordinal) Then
+                _motivObjekte.RemoveAt(last)
+            Else
+                _motivObjekte.Add(New SubjectSelectionObject With {.CombineMode = SubjectInvertStep})
+            End If
+            _subjectOwnedGeneration = _selectionGeneration
+        End Sub
+
+        ''' <summary>Der bisherige Stand umgekehrt gegen die volle Bildflaeche, wie
+        ''' <c>InvertSelection</c>. Kein Stand heisst: alles. Nothing, wenn der Stand alles deckte.</summary>
+        Private Shared Function InvertSubjectCoverage(current As SKBitmap, currentRect As SKRectI,
+                                                      width As Integer, height As Integer) As SKBitmap
+            Dim fullRect = New SKRectI(0, 0, width, height)
+            Dim full = CreateSolidMask(width, height)
+            If current Is Nothing OrElse currentRect.Width <= 0 OrElse currentRect.Height <= 0 Then Return full
+            Using full
+                Return CombineSelectionMasks(full, fullRect, current, currentRect, fullRect, "Subtract")
+            End Using
+        End Function
+
+        ''' <summary>Was ein Neuaufbau der Objektauswahl ergeben hat.</summary>
+        Private Enum SubjectRebuildOutcome
+            ''' <summary>Der zuletzt hinzugefuegte Gegenstand hat etwas ergeben.</summary>
+            Applied
+            ''' <summary>An der Stelle des letzten Gegenstands war nichts.</summary>
+            NothingFound
+            ''' <summary>Die Auswahl wurde inzwischen von anderer Seite geaendert; nichts eingesetzt.</summary>
+            Stale
+        End Enum
 
         ''' <summary>Was ein Klick in der Objektauswahl mit dem angeklickten Gegenstand macht.
         '''
@@ -1496,13 +1586,25 @@ Namespace ViewModels
         ''' <para>Gibt zurueck, ob der ZULETZT hinzugefuegte Gegenstand etwas ergeben hat. Daran
         ''' erkennt der Aufrufer, dass an dieser Stelle kein Objekt war - und weil bis zum Einsetzen
         ''' nichts geschehen ist, kann er den Rueckgaengig-Punkt genau dann setzen, wenn es wirklich
-        ''' einen Schritt gibt.</para></summary>
+        ''' einen Schritt gibt.</para>
+        '''
+        ''' <para>DIE LISTE KOMMT ALS ENTWURF (<paramref name="objekte"/>) und wird erst beim
+        ''' Einsetzen zur gemerkten. Hat sich die Auswahl unterdessen von anderer Seite geaendert
+        ''' (<paramref name="requestGeneration"/>), bleibt alles, wie es ist, auch die gemerkte Liste
+        ''' samt einer inzwischen eingetragenen Umkehrung.</para>
+        '''
+        ''' <para>Ein Schritt "Umkehren" in der Liste kehrt den bis dahin verrechneten Stand gegen
+        ''' die volle Bildflaeche um; was danach kommt, wird mit dem umgekehrten Stand verrechnet.</para></summary>
         Private Async Function RebuildSubjectSelectionAsync(isMask As Boolean,
-                                                           Optional undoLabel As String = Nothing) As Task(Of Boolean)
+                                                           objekte As List(Of SubjectSelectionObject),
+                                                           requestGeneration As Long,
+                                                           Optional undoLabel As String = Nothing) As Task(Of SubjectRebuildOutcome)
             Dim einbettung = _motivEinbettung
-            If einbettung Is Nothing OrElse _motivObjekte.Count = 0 Then Return False
+            If einbettung Is Nothing OrElse objekte Is Nothing OrElse objekte.Count = 0 Then Return SubjectRebuildOutcome.NothingFound
             Dim edge = _subjectEdgePixels, umfang = _subjectExtentPixels, koernung = _motivKoernung
-            Dim objekte = _motivObjekte.ToList()
+            Dim maskSource = SubjectMaskForTests
+            Dim fullSize = GetAnnotationDisplayPixelSize()
+            Dim fullW = fullSize.Width, fullH = fullSize.Height
             ' Mit genau einer markierten Ebene zaehlt nur, was auf ihr liegt: das Modell sieht die
             ' ganze Szene, die Auswahl entsteht aber auf der Ebene, wie beim Zauberstab. Ein Klick
             ' daneben findet dann nichts.
@@ -1525,9 +1627,23 @@ Namespace ViewModels
             Dim letzterHatEtwas = False
             Try
                 For i = 0 To objekte.Count - 1
+                    If String.Equals(objekte(i).CombineMode, SubjectInvertStep, StringComparison.Ordinal) Then
+                        ' Umkehren als Schritt: der Stand bis hierher, gegen die volle Bildflaeche.
+                        ' Ein spaeteres Hinzufuegen legt also zur UMGEKEHRTEN Auswahl dazu, wie es
+                        ' das Auswahlwerkzeug nach "Umkehren" auch tut.
+                        If fullW <= 0 OrElse fullH <= 0 Then Continue For
+                        If i = objekte.Count - 1 Then letzterHatEtwas = True
+                        Dim previous = combined, previousRect = combinedRect
+                        combined = Await Task.Run(Function() InvertSubjectCoverage(previous, previousRect, fullW, fullH))
+                        previous?.Dispose()
+                        combinedRect = If(combined Is Nothing, SKRectI.Empty, New SKRectI(0, 0, fullW, fullH))
+                        hatStand = True
+                        Continue For
+                    End If
                     Dim points = objekte(i).Points.ToList()
                     Dim mask = Await Task.Run(Function()
-                                                  Dim subjectMask = SubjectMaskService.MaskFor(einbettung, points, edge, umfang, koernung)
+                                                  Dim subjectMask = If(maskSource IsNot Nothing, maskSource(points),
+                                                                       SubjectMaskService.MaskFor(einbettung, points, edge, umfang, koernung))
                                                   If subjectMask Is Nothing OrElse confinePlan Is Nothing Then Return subjectMask
                                                   Dim ignored As SKRectI
                                                   If Not ImageProcessor.ConfineMaskToCoverage(subjectMask, confinePlan.Rect, confine, ignored) Then
@@ -1585,6 +1701,18 @@ Namespace ViewModels
                     End Using
                 Next
 
+                ' Waehrend des Rechnens hat jemand anderes die Auswahl geaendert (Umkehren, Aufheben,
+                ' Pinsel, Rueckgaengig ...): dann gilt dieser Auftrag nicht mehr. Eine veraltete
+                ' Maske einzusetzen hiesse, die Aenderung still zu ueberschreiben.
+                If Not IsSubjectRequestCurrent(requestGeneration) Then Return SubjectRebuildOutcome.Stale
+                Dim outcome = If(letzterHatEtwas, SubjectRebuildOutcome.Applied, SubjectRebuildOutcome.NothingFound)
+                ' Der Entwurf wird zur gemerkten Liste. Ein ClearSelection unten leert sie wieder,
+                ' wie bisher.
+                If Not Object.ReferenceEquals(objekte, _motivObjekte) Then
+                    _motivObjekte.Clear()
+                    _motivObjekte.AddRange(objekte)
+                End If
+
                 ' ERST HIER aendert sich etwas. Der Rueckgaengig-Punkt gehoert deshalb genau hierhin:
                 ' ein Klick ins Leere hat bis zu dieser Zeile nichts angefasst und soll auch keinen
                 ' Schritt hinterlassen.
@@ -1592,8 +1720,11 @@ Namespace ViewModels
 
                 If combined Is Nothing OrElse Not MaskHasVisiblePixels(combined) Then
                     ' Alles wieder weggenommen: dann gibt es auch keine Auswahl mehr.
-                    If letzterHatEtwas AndAlso _hasActiveSelection Then ClearSelection(captureUndo:=False)
-                    Return letzterHatEtwas
+                    If letzterHatEtwas AndAlso _hasActiveSelection Then
+                        ClearSelection(captureUndo:=False)
+                        MarkSubjectSelectionApplied()
+                    End If
+                    Return outcome
                 End If
 
                 ' KEIN AUTOMATISCHES ANLEGEN AN DIE KANTEN. Ein Fuehrungsfilter im Saum um die
@@ -1603,12 +1734,21 @@ Namespace ViewModels
                 ' "Kante verfeinern".
                 ApplySelectionCandidate(combined, combinedRect, "MagicWand", Nothing, Nothing,
                                         isMask:=isMask, forceNew:=True)
-                Return letzterHatEtwas
+                MarkSubjectSelectionApplied()
+                Return outcome
             Finally
                 combined?.Dispose()
                 confine?.Dispose()
             End Try
         End Function
+
+        ''' <summary>Nach dem Einsetzen: dieser Zaehlerstand gehoert der Objektauswahl. Nur wenn sich
+        ''' wirklich etwas geaendert hat - sonst wuerde ein Auftrag von vor einer fremden Aenderung
+        ''' wieder gueltig.</summary>
+        Private Sub MarkSubjectSelectionApplied()
+            _subjectAppliedGeneration = _selectionGeneration
+            _subjectOwnedGeneration = _selectionGeneration
+        End Sub
 
         ''' <summary>Das Rechteck, in dem das Ergebnis zweier Masken liegt. Dieselbe Rechnung wie in
         ''' <c>ApplySelectionCandidate</c>: beim Hinzufuegen die Vereinigung, beim Abziehen das
@@ -1634,11 +1774,19 @@ Namespace ViewModels
         Public Async Function SetSelectionSubjectMask(xPercent As Double, yPercent As Double,
                                                      dazu As Boolean,
                                                      Optional isMask As Boolean = True) As Task
-            If Not SubjectMaskService.Available Then Return
+            Dim encodeSource = SubjectEncodeForTests
+            If Not SubjectMaskService.Available AndAlso (encodeSource Is Nothing OrElse SubjectMaskForTests Is Nothing) Then Return
             If String.IsNullOrWhiteSpace(_currentImagePath) Then Return
 
+            ' Der Stand der Auswahl beim KLICK, nicht erst beim Drankommen: ein Klick, der hinter
+            ' einem anderen wartet, gilt der Auswahl, die er gesehen hat.
+            Dim requestGeneration = _selectionGeneration
             Await _motivTor.WaitAsync()
             Try
+                If Not IsSubjectRequestCurrent(requestGeneration) Then
+                    StatusText = LocalizationService.T("Klick verworfen, die Auswahl wurde inzwischen geändert")
+                    Return
+                End If
                 Dim size = GetAnnotationDisplayPixelSize()
                 Dim bw = size.Width, bh = size.Height
                 If bw <= 0 OrElse bh <= 0 Then Return
@@ -1660,6 +1808,7 @@ Namespace ViewModels
                             Function()
                                 Using fertig = ImageProcessor.RenderDisplayImage(sourcePath, rezept, workingImage)
                                     If fertig Is Nothing Then Return Nothing
+                                    If encodeSource IsNot Nothing Then Return encodeSource(fertig)
                                     Return SubjectMaskService.Kodiere(fertig)
                                 End Using
                             End Function)
@@ -1684,27 +1833,37 @@ Namespace ViewModels
                 ' rechnete. Das beschreibt EINEN Gegenstand genauer und sammelt nicht mehrere: der
                 ' zweite Klick auf ein anderes Objekt ergab den gemeinsamen Nenner beider, also
                 ' weniger statt mehr (Nutzerbefund 21.09.2026).
+                ' Gearbeitet wird an einem ENTWURF der Liste; gemerkt wird er erst beim Einsetzen.
+                ' Wird der Klick unterwegs verworfen, bleibt die gemerkte Liste so, wie sie ist -
+                ' samt einer Umkehrung, die in der Zwischenzeit dazugekommen ist.
+                Dim draft = _motivObjekte.ToList()
                 If String.Equals(_selectionCombineMode, "New", StringComparison.Ordinal) AndAlso dazu Then
-                    _motivObjekte.Clear()
+                    draft.Clear()
                 End If
-                Dim modus = SubjectClickCombineMode(_selectionCombineMode, dazu, _motivObjekte.Count > 0)
+                Dim modus = SubjectClickCombineMode(_selectionCombineMode, dazu, draft.Count > 0)
                 If modus.Length = 0 Then
                     ' Abziehen oder schneiden ohne etwas, woran man das tun koennte, ergibt nichts.
                     StatusText = LocalizationService.T("An dieser Stelle wurde kein Objekt gefunden")
                     Return
                 End If
-                If String.Equals(modus, "New", StringComparison.Ordinal) Then _motivObjekte.Clear()
+                If String.Equals(modus, "New", StringComparison.Ordinal) Then draft.Clear()
 
                 Dim newSubject As New SubjectSelectionObject With {.CombineMode = modus}
                 newSubject.Points.Add(New SubjectMaskService.Point(
                     bw * xPercent / 100.0, bh * yPercent / 100.0, True))
-                _motivObjekte.Add(newSubject)
-                _subjectAsMask = isMask
+                draft.Add(newSubject)
                 RememberSamplePoint(xPercent, yPercent)
 
                 ' Der Rueckgaengig-Punkt entsteht IM Neuaufbau, und nur wenn wirklich etwas
                 ' gefunden wurde - ein Klick ins Leere soll keinen Schritt hinterlassen.
-                If Await RebuildSubjectSelectionAsync(isMask, LocalizationService.T("Motiv ausgewählt")) Then
+                Dim outcome = Await RebuildSubjectSelectionAsync(isMask, draft, requestGeneration,
+                                                                 LocalizationService.T("Motiv ausgewählt"))
+                If outcome = SubjectRebuildOutcome.Stale Then
+                    StatusText = LocalizationService.T("Klick verworfen, die Auswahl wurde inzwischen geändert")
+                    Return
+                End If
+                _subjectAsMask = isMask
+                If outcome = SubjectRebuildOutcome.Applied Then
                     StatusText = LocalizationService.T("Objekt ausgewählt")
                 Else
                     ' An dieser Stelle war nichts. Der Gegenstand kommt wieder weg, der Stand davor

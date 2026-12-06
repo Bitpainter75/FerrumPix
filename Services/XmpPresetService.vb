@@ -257,6 +257,8 @@ Namespace Services
             ' Schluessel nicht mehr (siehe NormalizeProcessVersion). Danach gilt die Abbildung unten.
             Dim legacyProcess = NormalizeProcessVersion(values)
             Dim adj As ImageAdjustments = If(baseLook Is Nothing, New ImageAdjustments(), baseLook.Clone())
+            ' Der Ausgangslook vor dem Preset, fuer die Fassung des Restores der Tonstufe (unten).
+            Dim lookBefore = adj.Clone()
             Dim d As Double
             ' EIN PRESET KOMMT VOLLSTAENDIG AN (seit 2026-10-25). Bis dahin liess ein PV2012-Preset mit
             ' allen drei Kanalkurven und einer Masterkurve (der "Kanalkurven-Look")
@@ -720,6 +722,16 @@ Namespace Services
             If TryGetXmpDouble(values, "Whites2012", whitesValue) OrElse Not adj.WhitesShapeMatters() Then
                 adj.WhitesShapeVersion = If(adj.WhitesShapeMatters(), ImageAdjustments.CurrentWhitesShapeVersion, 0)
             End If
+            ' Ebenso die Fassung des Restores der Tonstufe (ImageAdjustments.ToneRestoreVersion): sie
+            ' haengt an jedem Tonregler und jeder Kurve. Aendert das Preset einen davon, ist das neu
+            ' und rechnet in der aktuellen; sonst bleibt die Fassung des Ausgangslooks, auch gegen ein
+            ' mitgeschriebenes fpx:ToneRestoreVersion.
+            If ImageAdjustments.SetsToneRestoreSlider(adj, lookBefore) Then
+                adj.ToneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
+            Else
+                adj.ToneRestoreVersion = lookBefore.ToneRestoreVersion
+            End If
+            If Not adj.ToneRestoreMatters() Then adj.ToneRestoreVersion = 0
 
             Return adj
         End Function

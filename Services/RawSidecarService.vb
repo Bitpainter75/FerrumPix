@@ -231,8 +231,12 @@ Namespace Services
         ''' HighlightColorVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und die RAW entwickelte danach ohne Kanalzug und gemeinsame Schulter. Es steht mit 1
         ''' in jedem Rezept einer RAW, das von den Startwerten ab diesem Stand ausging; solche
-        ''' Bearbeitungen sind fuer aeltere Fassungen damit unlesbar und erscheinen dort unbearbeitet.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "HighlightColorVersion"}
+        ''' Bearbeitungen sind fuer aeltere Fassungen damit unlesbar und erscheinen dort unbearbeitet.
+        '''
+        ''' ToneRestoreVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
+        ''' und der Restore der Tonstufe hoebe danach wieder die Farbe des Rauschens mit. Gespeichert
+        ''' wird es nur mit einem Tonregler oder einer Kurve.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "HighlightColorVersion", "ToneRestoreVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -2271,10 +2275,15 @@ Namespace Services
         ''' neutrales Rezept. <paramref name="chdkVersion"/>: die Fassung der CHDK-Entwicklung, deren
         ''' Startwerte gemeint sind (ImageAdjustments.ForUneditedRaw); kleiner null die eines neuen
         ''' Rezepts. Wer ein vorhandenes Rezept mit den Startwerten vergleicht, gibt dessen Fassung
-        ''' mit: eine alte Bearbeitung einer CHDK-DNG startet mit Belichtung 0.</summary>
-        Public Shared Function StartValuesFor(path As String, Optional chdkVersion As Integer = -1) As ImageAdjustments
+        ''' mit: eine alte Bearbeitung einer CHDK-DNG startet mit Belichtung 0.
+        ''' <paramref name="withCaptureWhiteBalance"/> False fuer den blossen Vergleich: der
+        ''' Aufnahme-Anker gehoert der Datei und zaehlt dort nicht (ImageAdjustments.ForUneditedRaw).</summary>
+        Public Shared Function StartValuesFor(path As String, Optional chdkVersion As Integer = -1,
+                                              Optional withCaptureWhiteBalance As Boolean = True) As ImageAdjustments
             Dim file = VariantKey.FileOf(path)
-            Return If(RawPreviewService.IsSupportedRaw(file), ImageAdjustments.ForUneditedRaw(file, chdkVersion:=chdkVersion), New ImageAdjustments())
+            Return If(RawPreviewService.IsSupportedRaw(file),
+                      ImageAdjustments.ForUneditedRaw(file, chdkVersion:=chdkVersion, withCaptureWhiteBalance:=withCaptureWhiteBalance),
+                      New ImageAdjustments())
         End Function
 
         ''' <summary>Ist diese Datei bearbeitet? Ein Projektbuendel (.fpx) immer; jedes Rezeptformat
@@ -2311,7 +2320,7 @@ Namespace Services
         Private Shared Function IsEditedByRule(path As String, adjustments As ImageAdjustments, editedMark As Boolean?) As Boolean
             If editedMark.HasValue Then Return editedMark.Value
             Return adjustments IsNot Nothing AndAlso
-                   adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion), lenient:=True)
+                   adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion, withCaptureWhiteBalance:=False), lenient:=True)
         End Function
 
         ''' <summary>Die Fassung der CHDK-Entwicklung eines GELESENEN Rezepts
@@ -2333,7 +2342,8 @@ Namespace Services
             Dim file = VariantKey.FileOf(rawPath)
             If Not RawDecodeService.IsChdkDngFile(file) Then Return
             If IsEditedByRule(rawPath, adjustments, editedMark) Then Return
-            Dim start = ImageAdjustments.ForUneditedRaw(file)
+            ' Gebraucht werden nur Fassung und Belichtung, keine Farbfakten.
+            Dim start = ImageAdjustments.ForUneditedRaw(file, withCaptureWhiteBalance:=False)
             adjustments.ChdkDevelopmentVersion = start.ChdkDevelopmentVersion
             adjustments.Exposure = start.Exposure
         End Sub
@@ -2356,7 +2366,7 @@ Namespace Services
         ''' von den Startwerten der Datei ab? Streng, die Startwerte sind ja die von jetzt.</summary>
         Public Shared Function IsEditedRecipe(path As String, adjustments As ImageAdjustments) As Boolean
             Return adjustments IsNot Nothing AndAlso
-                   adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion))
+                   adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion, withCaptureWhiteBalance:=False))
         End Function
 
         ''' <summary>Was ein Rezept aus einer fremden Entwicklung (XMP-Beistelldatei, Katalog) von den

@@ -2208,33 +2208,99 @@ Namespace Services
         ''' KEIN Decode: im Regelfall nur open_file, also nicht einmal entpackte Sensordaten, und
         ''' damit kein Demosaic, keine Tonabbildung und kein Puffer in Bildgröße. Gemessen unter
         ''' einer Millisekunde je Datei. Der Decode-Zwischenspeicher wird nicht angefasst und nicht
-        ''' entwertet. Die Serialisierung ist dieselbe wie bei den anderen nativen Wegen.
+        ''' entwertet. Dieser schnelle Weg läuft ohne <see cref="DecodeGate"/>, wie die anderen
+        ''' Leser, die nur open_file brauchen: er startet keine parallele Region und legt keinen
+        ''' Puffer in Bildgröße an (Kopf von RawDecodeServiceComputeThread.vb).
+        '''
+        ''' ENTPACKT wird nur, wenn open_file keine brauchbaren Multiplikatoren liefert (X3F, CRW,
+        ''' Monochrom- und Scanner-DNG, einige ältere Formate), und dann UNTER DER SCHLEUSE wie ein
+        ''' Decode: in der Anwendung läuft nie mehr als eine LibRaw-Arbeit zugleich. Dieser Aufruf
+        ''' kann deshalb hinter einem laufenden Decode warten und gehört nicht auf den Anzeigefaden;
+        ''' dort bereitet <see cref="PrepareCameraColorFactsAsync"/> die Fakten im Hintergrund vor,
+        ''' danach liefert dieser Aufruf sie ohne Warten (RawDecodeServiceColorFacts.vb).
         '''
         ''' <paramref name="includeProcessed"/> hängt einen vollen <c>dcraw_process</c> an, nur um
         ''' rgb_cam ein ZWEITES Mal zu lesen. Das ist teuer und ausschließlich für die Messung
-        ''' gedacht: es ist offen, ob LibRaw die Matrix schon nach unpack füllt oder erst dort.
+        ''' gedacht: es ist offen, ob LibRaw die Matrix schon nach unpack füllt oder erst dort. Er
+        ''' läuft ganz unter der Schleuse und wird nicht gemerkt.
         ''' Nothing, wenn die Datei nicht lesbar ist oder die Bibliothek die beiden optionalen
         ''' Exporte nicht mitbringt.</summary>
         Public Shared Function ReadCameraColorFacts(path As String,
                                                     Optional includeProcessed As Boolean = False) As CameraColorFacts
-            If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return Nothing
-            If IsLinearLightSource(path) Then Return Nothing
-            If _getPreMul Is Nothing OrElse _getRgbCam Is Nothing Then Return Nothing
+            If Not CanReadCameraColorFacts(path) Then Return Nothing
+            If includeProcessed Then Return ReadCameraColorFactsUnderGate(path, includeProcessed:=True)
             If Not _reentrant Then
-                SyncLock _nativeLock
-                    Return ReadCameraColorFactsCore(path, includeProcessed)
-                End SyncLock
+                ' Ohne reentrante Bibliothek wartet schon der schnelle Weg an _nativeLock hinter
+                ' einem laufenden Decode. Deshalb wird hier jede Antwort gemerkt, und das Vorbereiten
+                ' (PrepareCameraColorFactsAsync) liest sie im Hintergrund, bevor der Anzeigefaden fragt.
+                Dim lockedStamp = ColorFactsStamp(path)
+                Dim lockedRemembered As CameraColorFacts = Nothing
+                If TryGetRememberedColorFacts(path, lockedStamp, lockedRemembered) Then Return lockedRemembered
+                Dim lockedQuick = ReadCameraColorFactsQuick(path)
+                Dim lockedFacts = If(lockedQuick.NeedsUnpack,
+                                     ReadCameraColorFactsUnderGate(path, includeProcessed:=False),
+                                     lockedQuick.Facts)
+                RememberColorFacts(path, lockedStamp, lockedFacts)
+                Return lockedFacts
             End If
-            Return ReadCameraColorFactsCore(path, includeProcessed)
+            Dim quick = ReadCameraColorFactsQuick(path)
+            If Not quick.NeedsUnpack Then Return quick.Facts
+            Dim stamp = ColorFactsStamp(path)
+            Dim remembered As CameraColorFacts = Nothing
+            If TryGetRememberedColorFacts(path, stamp, remembered) Then Return remembered
+            ' Ein Weg auf dem Anzeigefaden, der vorher nicht vorbereitet hat, wartet hier an der
+            ' Schleuse. Das soll es nicht geben; das Protokoll nennt ihn.
+            If Avalonia.Application.Current IsNot Nothing AndAlso Avalonia.Threading.Dispatcher.UIThread.CheckAccess() Then
+                DiagnosticLogService.LogAlways("RawDecodeService.ColorFacts",
+                    $"Farbfakten auf dem Anzeigefaden ohne Vorbereitung entpackt: {IO.Path.GetFileName(path)}")
+            End If
+            Dim facts = ReadCameraColorFactsUnderGate(path, includeProcessed:=False)
+            RememberColorFacts(path, stamp, facts)
+            Return facts
         End Function
 
-        Private Shared Function ReadCameraColorFactsCore(path As String, includeProcessed As Boolean) As CameraColorFacts
+        ''' <summary>Gibt es für diese Datei überhaupt Farbfakten zu lesen? Dieselben Vorfragen für
+        ''' den Leser und für das Vorbereiten.</summary>
+        Private Shared Function CanReadCameraColorFacts(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return False
+            If IsLinearLightSource(path) Then Return False
+            Return _getPreMul IsNot Nothing AndAlso _getRgbCam IsNot Nothing
+        End Function
+
+        ''' <summary>Nur open_file, ohne Schleuse. NeedsUnpack heißt: die Multiplikatoren taugen
+        ''' nicht, die Antwort steht erst nach dem Entpacken fest.</summary>
+        Private Shared Function ReadCameraColorFactsQuick(path As String) As (Facts As CameraColorFacts, NeedsUnpack As Boolean)
+            If Not _reentrant Then
+                SyncLock _nativeLock
+                    Return ReadCameraColorFactsCore(path, includeProcessed:=False, quickOnly:=True)
+                End SyncLock
+            End If
+            Return ReadCameraColorFactsCore(path, includeProcessed:=False, quickOnly:=True)
+        End Function
+
+        ''' <summary>Der ganze Weg mit Entpacken, unter der Schleuse wie ein Decode. Erst die Schleuse,
+        ''' dann _nativeLock, in derselben Reihenfolge wie die Decodes.</summary>
+        Private Shared Function ReadCameraColorFactsUnderGate(path As String, includeProcessed As Boolean) As CameraColorFacts
+            Return DecodeGate.Run(Function()
+                                      If Not _reentrant Then
+                                          SyncLock _nativeLock
+                                              Return ReadCameraColorFactsCore(path, includeProcessed, quickOnly:=False).Facts
+                                          End SyncLock
+                                      End If
+                                      Return ReadCameraColorFactsCore(path, includeProcessed, quickOnly:=False).Facts
+                                  End Function)
+        End Function
+
+        ''' <param name="quickOnly">Nicht entpacken: liefert open_file keine brauchbaren
+        ''' Multiplikatoren, kommt NeedsUnpack zurück und der Aufrufer geht unter die Schleuse.</param>
+        Private Shared Function ReadCameraColorFactsCore(path As String, includeProcessed As Boolean,
+                                                         quickOnly As Boolean) As (Facts As CameraColorFacts, NeedsUnpack As Boolean)
             Dim handle = InitHandle(path)
-            If handle = IntPtr.Zero Then Return Nothing
+            If handle = IntPtr.Zero Then Return (Nothing, False)
             Dim pathPtr As IntPtr = IntPtr.Zero
             Try
                 pathPtr = StringToUtf8(path)
-                If _openFile(handle, pathPtr) <> 0 Then Return Nothing
+                If _openFile(handle, pathPtr) <> 0 Then Return (Nothing, False)
 
                 ' GELESEN WIRD NACH open_file, NICHT NACH unpack. LibRaw hat die drei Groessen
                 ' schon beim Erkennen der Datei gefuellt. Gemessen an 14 RAWs aus zehn Kameras
@@ -2248,11 +2314,12 @@ Namespace Services
                 ' (RAF, ORF): liefert der schnelle Weg keine brauchbaren Multiplikatoren, wird
                 ' doch entpackt und noch einmal gelesen. Ohne das Netz waere der Rueckfall still -
                 ' die Farbtemperatur fehlte einfach, ohne dass etwas darauf hindeutet.
-                ' Entpackt wird auf dem eigenen Farbfakten-Faden, nicht hinter einem laufenden
-                ' Decode (Kopf von RawDecodeServiceComputeThread.vb).
+                ' Entpackt wird nur unter der Schleuse (ReadCameraColorFactsUnderGate), auf dem
+                ' festen Rechenfaden wie jeder Decode.
                 Dim unpacked = False
                 If Not HasUsableMultipliers(facts) Then
-                    unpacked = NativeUnpackForColorFacts(handle) = 0
+                    If quickOnly Then Return (facts, True)
+                    unpacked = NativeUnpack(handle) = 0
                     If unpacked Then facts = ReadColorFactsFromHandle(handle, path)
                 End If
 
@@ -2269,10 +2336,10 @@ Namespace Services
                     End If
                 End If
 
-                Return facts
+                Return (facts, False)
             Catch ex As Exception
                 DiagnosticLogService.LogException("RawDecodeService.ReadCameraColorFacts", ex)
-                Return Nothing
+                Return (Nothing, False)
             Finally
                 CloseHandle(handle)
                 If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)

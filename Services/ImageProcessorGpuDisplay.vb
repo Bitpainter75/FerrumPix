@@ -56,6 +56,17 @@ Namespace Services
                 End SyncLock
             End Function
 
+            Private _opaque As Boolean?
+
+            ''' <summary>Ist das Ausgangsbild deckend (IsFullyOpaque)? Einmal je Ausgangsbild gerechnet;
+            ''' die Stufen der Anzeige aendern Alpha nicht, die Zwischenbilder sind es dann auch.</summary>
+            Public Function IsOpaque() As Boolean
+                SyncLock _toneCellMeansLock
+                    If Not _opaque.HasValue Then _opaque = Bitmap IsNot Nothing AndAlso IsFullyOpaque(Bitmap)
+                    Return _opaque.Value
+                End SyncLock
+            End Function
+
             Public Sub Dispose() Implements IDisposable.Dispose
                 Bitmap?.Dispose()
                 Bitmap = Nothing
@@ -103,7 +114,7 @@ Namespace Services
                 Dim originX = bounds.Left, originY = bounds.Top
                 Dim boundsRight = bounds.Right, boundsBottom = bounds.Bottom
                 Dim visibleEdge = Math.Max(bounds.Width, bounds.Height)
-                Dim stepSize = Math.Max(1, CInt(Math.Ceiling(visibleEdge / CDbl(LocalToneGridEdge))))
+                Dim stepSize = LocalToneGridStep(visibleEdge)
                 Dim gw = (bounds.Width + stepSize - 1) \ stepSize
                 Dim gh = (bounds.Height + stepSize - 1) \ stepSize
                 Dim means As New LocalToneCellMeans With {
@@ -173,6 +184,9 @@ Namespace Services
             Dim colorR = If(withColor, New Single(gw * gh - 1) {}, Nothing)
             Dim colorG = If(withColor, New Single(gw * gh - 1) {}, Nothing)
             Dim colorB = If(withColor, New Single(gw * gh - 1) {}, Nothing)
+            Dim restoreR As Single() = Nothing, restoreG As Single() = Nothing, restoreB As Single() = Nothing
+            NewRestoreColorArrays(chain, gw * gh, colorR, colorG, colorB, restoreR, restoreG, restoreB)
+            Dim withRestore = restoreR IsNot Nothing
             PerformanceTraceService.Measure("Kartenanzeige: oertliche Basis aus dem Zwischenstand", Sub()
             ForEachRow(gw, gh,
                 Sub(gy)
@@ -180,23 +194,26 @@ Namespace Services
                         Dim i = gy * gw + gx
                         If Not means.HasValue(i) Then Continue For
                         Dim rr = means.R(i), gg = means.G(i), bb = means.B(i)
-                        ApplyStagesBeforeToneZones(rr, gg, bb, chain, toLinear, toGamma)
+                        If withRestore Then
+                            ' Die Farbe fuer den Restore vor der Tonwertkurve, wie BuildLocalToneGrid.
+                            ApplyStagesBeforeTone(rr, gg, bb, chain, toLinear, toGamma)
+                            restoreR(i) = rr : restoreG(i) = gg : restoreB(i) = bb
+                            ApplyToneBefore(rr, gg, bb, chain)
+                        Else
+                            ApplyStagesBeforeToneZones(rr, gg, bb, chain, toLinear, toGamma)
+                        End If
                         gray(i) = LocalToneGray(rr, gg, bb, toLinear, toGamma)
                         If withColor Then colorR(i) = rr : colorG(i) = gg : colorB(i) = bb
                     Next
                 End Sub)
             End Sub)
             Dim stepSize = means.StepSize
-            Dim edge = If(referenceEdge > 0.0, referenceEdge, CDbl(means.VisibleEdge))
-            Dim radius = LocalToneRadius * edge / stepSize
-            Dim sigmaPixels = LocalToneDetailSigma * edge
-            Dim gridVariance = Math.Max(0.0, (sigmaPixels * sigmaPixels - (CDbl(stepSize) * stepSize - 1.0) / 12.0) /
-                                             (CDbl(stepSize) * stepSize))
-            Dim smoothRadius = FractionalBoxRadiusForVariance(gridVariance / 3.0)
+            Dim radii = LocalToneGridRadii(stepSize, means.VisibleEdge, referenceEdge)
             Return New LocalToneGrid With {
                 .Gray = gray, .Coverage = CType(means.Coverage.Clone(), Single()), .Width = gw, .Height = gh, .StepSize = stepSize,
-                .OriginX = means.OriginX, .OriginY = means.OriginY, .Radius = radius, .SmoothRadius = smoothRadius,
-                .ColorR = colorR, .ColorG = colorG, .ColorB = colorB}
+                .OriginX = means.OriginX, .OriginY = means.OriginY, .Radius = radii.Radius, .SmoothRadius = radii.SmoothRadius,
+                .ColorR = colorR, .ColorG = colorG, .ColorB = colorB,
+                .RestoreR = restoreR, .RestoreG = restoreG, .RestoreB = restoreB}
         End Function
 
         ''' <summary>Ein Bild der Kartenanzeige, unveraenderlich nach dem Bau: die Kette, ihre
@@ -399,7 +416,7 @@ Namespace Services
                           Next
                       End Sub
             add(DisplayFieldChain,
-                "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,HighlightsShapeVersion,ShadowsLevel,ShadowsGainVersion,Whites,WhitesShapeVersion,Blacks," &
+                "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,HighlightsShapeVersion,ShadowsLevel,ShadowsGainVersion,Whites,WhitesShapeVersion,Blacks,ToneRestoreVersion," &
                 "Temperature,Tint,WhiteBalanceModel,WhiteBalanceAnchorX,WhiteBalanceAnchorY,WhiteBalanceCamera," &
                 "WhiteBalanceKelvin,WhiteBalanceKelvinTint," &
                 "CalibrationRedHue,CalibrationRedSaturation,CalibrationGreenHue,CalibrationGreenSaturation," &
@@ -530,6 +547,8 @@ Namespace Services
                 ' einem von ihnen lehnt also schon die Zeile darueber ab.
                 Dim pixels = PrepareLayerPixelAdjustments(layer, adj)
                 If pixels.ReadsImageStatistics() Then Return "Maskenebene misst das Bild"
+                ' Der Restore der Tonstufe in Fassung 1 geht: seine Basis baut die Karte aus dem Bild
+                ' unter der Ebene (BuildDisplayLayers, ImageProcessorGpuLayerBase.vb).
                 If pixels.NegativeEnabled OrElse pixels.ColorNoiseReduction > 0 OrElse HasActiveLightSources(pixels) OrElse
                    pixels.UsesLocalToneZones() Then Return "Maskenebene mit Stufe ohne Shader"
                 If Not String.Equals(ComputeToneCacheKey(pixels), ComputeBaseKeyBeforeMasks(pixels), StringComparison.Ordinal) Then
@@ -541,9 +560,12 @@ Namespace Services
 
         ''' <summary>Die Ebenen als Stufen nach den Detailstufen, in der Reihenfolge der Kette. Masken
         ''' und Tabellen landen in <paramref name="owned"/> (sie gehoeren dem Rahmen). Nothing samt
-        ''' Grund, wenn eine Ebene nicht auf die Karte kann.</summary>
+        ''' Grund, wenn eine Ebene nicht auf die Karte kann. <paramref name="baseOpaque"/>: ist das
+        ''' Ausgangsbild deckend (DisplayBase.IsOpaque)? Nur dann baut die Karte eine oertliche Basis
+        ''' fuer eine Ebene.</summary>
         Friend Shared Function BuildDisplayLayers(bitmap As SKBitmap, source As SKBitmap, adj As ImageAdjustments,
-                                                  owned As List(Of IDisposable), ByRef reason As String) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+                                                  owned As List(Of IDisposable), ByRef reason As String,
+                                                  Optional baseOpaque As Boolean = False) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             reason = ""
             Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             If adj.MaskedAdjustmentLayers Is Nothing OrElse adj.Masks Is Nothing Then Return stages
@@ -578,7 +600,12 @@ Namespace Services
                 Dim chain = PerformanceTraceService.Measure("Kartenanzeige: Kette einer Ebene bauen",
                                                             Function() BuildPointOpChain(pixels, bitmap, Nothing))
                 If chain.IsIdentity Then Continue For
-                If Not LayerRunsAsGpuStage(pixels, chain, bitmap) Then reason = "Maskenebene ohne Shader" : Return Nothing
+                ' Die Basis des Restores der Tonstufe in Fassung 1 baut die Karte aus dem Zwischenbild
+                ' unter der Ebene; es ist deckend, wenn das Ausgangsbild es ist (keine Stufe aendert Alpha).
+                Dim localPlan = If(ChainNeedsLocalBase(chain),
+                                   PlanLayerLocalBase(chain, bitmap.Width, bitmap.Height, _localToneReferenceEdge, baseOpaque),
+                                   Nothing)
+                If Not LayerRunsAsGpuStage(pixels, chain, bitmap, localPlan) Then reason = "Maskenebene ohne Shader" : Return Nothing
                 Dim mask = PerformanceTraceService.Measure("Kartenanzeige: Maske einer Ebene",
                     Function() BuildLayerMaskForOutput(maskData, adj, source.Width, source.Height, bitmap.Width, bitmap.Height,
                                                        layer.Opacity, Nothing, Nothing))
@@ -604,7 +631,7 @@ Namespace Services
                 owned.Add(cubeA)
                 Dim cubeB = BuildCubeImage(chain, 1)
                 owned.Add(cubeB)
-                stages.Add(("Ebene", DisplayLayerOnGpu(chain, table, cubeA, cubeB, maskImage)))
+                stages.Add(("Ebene", DisplayLayerOnGpu(chain, table, cubeA, cubeB, maskImage, localPlan)))
             Next
             Return stages
         End Function
@@ -766,7 +793,7 @@ Namespace Services
             Dim layerReason As String = Nothing
             Dim layers As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             Try
-                layers = BuildDisplayLayers(bitmap, source, adj, frame.Owned, layerReason)
+                layers = BuildDisplayLayers(bitmap, source, adj, frame.Owned, layerReason, base.IsOpaque())
             Catch
                 frame.Dispose()
                 Throw
@@ -800,7 +827,7 @@ Namespace Services
                 End If
                 ' Die oertliche Basis wie in TryRunPointOpChainOnGpu: aus dem Zwischenspeicher, sonst
                 ' erst auf der Karte geglaettet, und nur wo die nicht kann, auf dem Prozessor.
-                If chain.LocalToneZones IsNot Nothing Then
+                If ChainNeedsLocalBase(chain) Then
                     Dim edge = _localToneReferenceEdge
                     ' Die Farbmittel je Feld haengen nur am Ausgangsbild und bleiben im Zug liegen;
                     ' je Schritt laufen nur die Stufen der Kette ueber das kleine Raster.

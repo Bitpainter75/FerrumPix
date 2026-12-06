@@ -106,12 +106,18 @@ Namespace Services
             Public LocalHighlightShift As Single()
 
             ''' <summary>Gehobene Tiefen als Verstaerkung im Linearlicht (ImageAdjustments.
-            ''' ShadowsGainVersion 1): je Basiswert der Faktor und sein Gewicht gegen die
+            ''' ShadowsGainVersion ab 1): je Basiswert der Faktor und sein Gewicht gegen die
             ''' Verschiebung (BuildShadowsGainTables). Nothing in der Fassung 0 und ohne Hub.</summary>
             Public LocalShadowGain As Single()
             Public LocalShadowGainWeight As Single()
             ''' Die Werte der Fassung, mit denen die beiden Tabellen gebaut sind (Prozessor und Shader).
             Public LocalShadowGainParameters As ShadowsGainParameters
+
+            ''' <summary>Der Saettigungs-Restore der Tonstufe in Fassung 1 (ImageAdjustments.
+            ''' ToneRestoreVersion): die Farbe kommt aus der geglaetteten Umgebung statt aus dem
+            ''' Bildpunkt (AddSurroundRestore). Nur mit Tonstufe (ScalarR); die Kette braucht dann eine
+            ''' Basis aus dem Bild wie die oertlichen Lichter und Tiefen.</summary>
+            Public ToneRestoreFromSurround As Boolean
 
             ''' <summary>Weissabgleich als chromatische Adaption, 3x3 zeilenweise, ODER Nothing.
             ''' Nothing ist der Normalfall: Modell 1 rechnet den Weissabgleich weiter in der
@@ -685,6 +691,12 @@ Namespace Services
             End If
 
             BuildExtraCorrections(adj, chain)
+            ' Der Restore der Tonstufe in Fassung 1 liest die geglaettete Umgebung, nur wo die
+            ' Tonstufe rechnet.
+            chain.ToneRestoreFromSurround = chain.ScalarR IsNot Nothing AndAlso adj.ToneRestoreReadsSurround()
+            ' Die Basis fuer die Umgebung rechnet mit den Gammatabellen. Bisher entstand sie nur
+            ' zusammen mit den oertlichen Tonzonen, die die Tabellen selbst anlegen.
+            If chain.ToneRestoreFromSurround Then EnsureGammaTables()
             Return chain
         End Function
 
@@ -2776,9 +2788,9 @@ Namespace Services
         ''' Referenz mal 8,7 und 9,5). Als Verstaerkung gilt das Verhaeltnis, das die Kennlinie der
         ''' Basis vorgibt, fuer jeden Kanal.
         '''
-        ''' DIE WERTE EINER FASSUNG SIND KONSTANTEN (<see cref="ShadowsGainParameters.Version1"/>):
-        ''' eine gespeicherte Bearbeitung in Fassung 1 rechnet fuer immer mit ihnen; eine Neueichung
-        ''' ist eine neue Fassung. Die Messprogramme setzen per Reflexion
+        ''' DIE WERTE EINER FASSUNG SIND KONSTANTEN (<see cref="ShadowsGainParameters.Version1"/>,
+        ''' <see cref="ShadowsGainParameters.Version2"/>): eine gespeicherte Bearbeitung rechnet fuer
+        ''' immer mit denen ihrer Fassung; eine Neueichung ist eine neue Fassung. Die Messprogramme setzen per Reflexion
         ''' <see cref="ShadowsLiftGainOverride"/> (eigene Werte statt der Fassung) und
         ''' <see cref="ShadowsLiftGainWeight"/> (die Rechnung fuer jedes Rezept mit gehobenen Tiefen
         ''' erzwingen); beide sind ab Werk aus.</summary>
@@ -2827,6 +2839,19 @@ Namespace Services
             ''' Buntheit 1,04, Zeichnung 0,76, oertlicher Kontrast 0,86 statt 0,90 / 0,54 / 0,63 in der
             ''' Fassung 0; ab L 30 unveraendert. NIE AENDERN: gespeicherte Bearbeitungen rechnen damit.</summary>
             Public Shared ReadOnly Version1 As New ShadowsGainParameters(3.0, 12.0, 4.0, 1.0, 0.0, 0.15, 0.6, 0.25)
+
+            ''' <summary>Fassung 2: wie Fassung 1, nur erreicht das feine Band 0,75 der
+            ''' Mehrverstaerkung statt 0,6. Mit 0,6 faellt die Ausgabe auf der Diagonale Basis gleich
+            ''' Bildpunkt in den tiefsten Basen, und eine feine Kante im gehobenen Dunkel bekommt einen
+            ''' duennen dunklen Saum (Diagnostics/Tonumkehr, restore-fassung2-2026-12-05.txt Teil 8:
+            ''' 0,75 nimmt rund 93 % davon, an der grauen Tafel jede Umkehr ueber 2 L*; Korn der SX710
+            ''' trifft die Referenz). NIE AENDERN: gespeicherte Bearbeitungen rechnen damit.</summary>
+            Public Shared ReadOnly Version2 As New ShadowsGainParameters(3.0, 12.0, 4.0, 1.0, 0.0, 0.15, 0.75, 0.25)
+
+            ''' <summary>Die Werte der Fassung <paramref name="version"/> (ab 1).</summary>
+            Public Shared Function ForVersion(version As Integer) As ShadowsGainParameters
+                Return If(version >= 2, Version2, Version1)
+            End Function
         End Class
 
         ''' <summary>Legt auf einen Bildpunkt gehobener Tiefen die Buntheit, die die Verstaerkung der
@@ -2865,7 +2890,7 @@ Namespace Services
             If chain.LocalToneZones Is Nothing OrElse Not adj.ShadowsGainMatters() Then Return
             Dim strength = If(ShadowsLiftGainWeight > 0.0, ShadowsLiftGainWeight, If(adj.ShadowsGainVersion >= 1, 1.0, 0.0))
             If strength <= 0.0 Then Return
-            Dim parameters = If(ShadowsLiftGainOverride, ShadowsGainParameters.Version1)
+            Dim parameters = If(ShadowsLiftGainOverride, ShadowsGainParameters.ForVersion(adj.ShadowsGainVersion))
             Dim gains = New Single(PointOpTableSize - 1) {}
             Dim weights = New Single(PointOpTableSize - 1) {}
             Dim any = False
@@ -3734,6 +3759,47 @@ Namespace Services
                 b = SmoothB(i00) * w00 + SmoothB(i01) * w01 + SmoothB(i10) * w10 + SmoothB(i11) * w11
                 Return True
             End Function
+
+            ''' <summary>Die geglaettete Farbe der Umgebung vor der Tonwertkurve, nur fuer den Restore
+            ''' der Tonstufe in Fassung 1 (PointOpChain.ToneRestoreFromSurround); sonst Nothing. Ohne
+            ''' Tonwertkurve dieselben Felder wie SmoothR, SmoothG, SmoothB, wenn auch die gesetzt sind.</summary>
+            Public RestoreR As Single()
+            Public RestoreG As Single()
+            Public RestoreB As Single()
+            ''' <summary>Nur am Platzhalter der Karte: die Farbe des Restores glaettet erst der Auftrag dort.</summary>
+            Public RestoreOnGpu As Boolean
+            ''' <summary>Ab welchem Block des Rasterbilds der Karte die Farbe des Restores steht (drei
+            ''' Bloecke, Rot, Gruen, Blau); -1 ohne. Nach A, B und dem geglaetteten Grau (0 bis 2) und,
+            ''' wenn sie eigene Felder hat, nach der Farbe der gehobenen Tiefen (3 bis 5).</summary>
+            Public RestoreBlock As Integer = -1
+
+            ''' <summary>Liest die Farbe des Restores bilinear wie <see cref="Sample"/>; False ohne sie.</summary>
+            Public Function SampleRestoreColor(x As Integer, y As Integer, ByRef r As Single, ByRef g As Single, ByRef b As Single) As Boolean
+                If FollowsPixel OrElse RestoreR Is Nothing Then Return False
+                Dim gx = Math.Max(0.0F, Math.Min(Width - 1.0F, (x - OriginX + 0.5F) / StepSize - 0.5F))
+                Dim gy = Math.Max(0.0F, Math.Min(Height - 1.0F, (y - OriginY + 0.5F) / StepSize - 0.5F))
+                Dim x0 = CInt(Math.Floor(gx))
+                Dim y0 = CInt(Math.Floor(gy))
+                Dim x1 = Math.Min(x0 + 1, Width - 1)
+                Dim y1 = Math.Min(y0 + 1, Height - 1)
+                Dim fx = gx - x0
+                Dim fy = gy - y0
+                Dim w00 = (1.0F - fx) * (1.0F - fy), w01 = fx * (1.0F - fy)
+                Dim w10 = (1.0F - fx) * fy, w11 = fx * fy
+                Dim i00 = y0 * Width + x0, i01 = y0 * Width + x1
+                Dim i10 = y1 * Width + x0, i11 = y1 * Width + x1
+                r = RestoreR(i00) * w00 + RestoreR(i01) * w01 + RestoreR(i10) * w10 + RestoreR(i11) * w11
+                g = RestoreG(i00) * w00 + RestoreG(i01) * w01 + RestoreG(i10) * w10 + RestoreG(i11) * w11
+                b = RestoreB(i00) * w00 + RestoreB(i01) * w01 + RestoreB(i10) * w10 + RestoreB(i11) * w11
+                Return True
+            End Function
+
+            ''' <summary>Der erste Block der Farbe des Restores im Rasterbild der Karte: gleich hinter
+            ''' dem geglaetteten Grau, oder hinter der Farbe der gehobenen Tiefen, wenn beide eigene
+            ''' Felder haben.</summary>
+            Public Shared Function RestoreBlockFor(hasSurround As Boolean, sharesSurround As Boolean) As Integer
+                Return If(hasSurround AndAlso Not sharesSurround, 6, 3)
+            End Function
         End Class
 
         ''' <summary>Die Buntheit folgt dem oertlichen Hub von Tiefen und Lichtern. Die oertliche
@@ -3880,13 +3946,44 @@ Namespace Services
         ''' <paramref name="allowSmoothing"/> nur aus dem Zwischenspeicher, sonst Nothing.</summary>
         Friend Shared Function LocalToneBaseFromGrid(grid As LocalToneGrid, allowSmoothing As Boolean) As LocalToneBase
             Dim cached = FindLocalToneBase(grid.Gray, grid.Coverage, grid.Width, grid.Height, grid.StepSize,
-                                           grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius, grid.ColorR, grid.ColorG, grid.ColorB)
+                                           grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius, grid.ColorR, grid.ColorG, grid.ColorB,
+                                           grid.RestoreR, grid.RestoreG, grid.RestoreB)
             If cached IsNot Nothing OrElse Not allowSmoothing Then Return cached
             Dim built = SmoothLocalToneBase(grid.Gray, grid.Coverage, grid.Width, grid.Height, grid.StepSize,
                                             grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius)
-            If grid.ColorR IsNot Nothing Then SmoothSurroundColor(grid, built)
-            RememberLocalToneBase(grid.Gray, grid.Coverage, grid.Radius, grid.SmoothRadius, built, grid.ColorR, grid.ColorG, grid.ColorB)
+            SmoothGridColors(grid, built)
+            RememberLocalToneBase(grid.Gray, grid.Coverage, grid.Radius, grid.SmoothRadius, built, grid.ColorR, grid.ColorG, grid.ColorB,
+                                  grid.RestoreR, grid.RestoreG, grid.RestoreB)
             Return built
+        End Function
+
+        ''' <summary>Glaettet die Farben eines Rasters auf die Basis: die der gehobenen Tiefen und die
+        ''' des Restores der Tonstufe. Teilen sich beide ihre Felder, wird einmal geglaettet.</summary>
+        Private Shared Sub SmoothGridColors(grid As LocalToneGrid, built As LocalToneBase)
+            If grid.ColorR IsNot Nothing Then SmoothSurroundColor(grid, built)
+            If grid.RestoreR Is Nothing Then Return
+            If grid.RestoreSharesColor Then
+                built.RestoreR = built.SmoothR : built.RestoreG = built.SmoothG : built.RestoreB = built.SmoothB
+            Else
+                built.RestoreR = SmoothGridChannel(grid, grid.RestoreR)
+                built.RestoreG = SmoothGridChannel(grid, grid.RestoreG)
+                built.RestoreB = SmoothGridChannel(grid, grid.RestoreB)
+            End If
+            built.RestoreBlock = LocalToneBase.RestoreBlockFor(grid.ColorR IsNot Nothing, grid.RestoreSharesColor)
+        End Sub
+
+        ''' <summary>Ein Farbkanal des Rasters mit derselben Glaettung wie der geglaettete Grauwert
+        ''' (drei Kastenmittel), nach Deckung gewichtet wie dort.</summary>
+        Private Shared Function SmoothGridChannel(grid As LocalToneGrid, values As Single()) As Single()
+            Dim gw = grid.Width, gh = grid.Height
+            Dim hasTransparency = grid.Coverage.Any(Function(value) value < 0.999999F)
+            Dim weights = If(hasTransparency, grid.Coverage, Nothing)
+            Dim weightsSmooth = If(hasTransparency, FractionalBoxMean(grid.Coverage, gw, gh, grid.SmoothRadius), Nothing)
+            Dim s = values
+            For pass = 1 To 3
+                s = BoxMeanWithCoverage(s, weights, weightsSmooth, gw, gh, grid.SmoothRadius)
+            Next
+            Return s
         End Function
 
         ''' <summary>Die Farbe der Umgebung fuer gehobene Tiefen (ShadowsLiftGainSurround): je Kanal
@@ -3928,6 +4025,20 @@ Namespace Services
             Public ColorR As Single()
             Public ColorG As Single()
             Public ColorB As Single()
+            ''' Die Farbe je Feld vor der Tonwertkurve (Gammawerte nach Vorgriff, Filmnegativ,
+            ''' Weissabgleich und Farbmatrix), nur fuer den Restore der Tonstufe in Fassung 1
+            ''' (PointOpChain.ToneRestoreFromSurround). Ohne Tonwertkurve dieselben Felder wie
+            ''' ColorR, ColorG, ColorB, wenn auch die gesetzt sind (RestoreSharesColor).
+            Public RestoreR As Single()
+            Public RestoreG As Single()
+            Public RestoreB As Single()
+
+            ''' <summary>Teilt die Farbe des Restores ihre Felder mit der Farbe der gehobenen Tiefen?</summary>
+            Public ReadOnly Property RestoreSharesColor As Boolean
+                Get
+                    Return RestoreR IsNot Nothing AndAlso Object.ReferenceEquals(RestoreR, ColorR)
+                End Get
+            End Property
 
             ''' <summary>Jedes Feld voll gedeckt? Nur dann rechnet die Karte; mit Durchsichtigkeit
             ''' mitteln die Kastenmittel nach Deckung gewichtet, das bleibt beim Prozessor.</summary>
@@ -3950,7 +4061,7 @@ Namespace Services
             Dim originX = bounds.Left, originY = bounds.Top
             Dim boundsRight = bounds.Right, boundsBottom = bounds.Bottom
             Dim visibleEdge = Math.Max(bounds.Width, bounds.Height)
-            Dim stepSize = Math.Max(1, CInt(Math.Ceiling(visibleEdge / CDbl(LocalToneGridEdge))))
+            Dim stepSize = LocalToneGridStep(visibleEdge)
             Dim gw = (bounds.Width + stepSize - 1) \ stepSize
             Dim gh = (bounds.Height + stepSize - 1) \ stepSize
             Dim gray = New Single(gw * gh - 1) {}
@@ -3959,6 +4070,10 @@ Namespace Services
             Dim colorR = If(withColor, New Single(gw * gh - 1) {}, Nothing)
             Dim colorG = If(withColor, New Single(gw * gh - 1) {}, Nothing)
             Dim colorB = If(withColor, New Single(gw * gh - 1) {}, Nothing)
+            Dim restoreR As Single() = Nothing, restoreG As Single() = Nothing, restoreB As Single() = Nothing
+            NewRestoreColorArrays(chain, gw * gh, colorR, colorG, colorB, restoreR, restoreG, restoreB)
+            Dim withRestore = restoreR IsNot Nothing
+            EnsureGammaTables()
             Dim toLinear = _srgbToLinearTable
             Dim toGamma = _linearToSrgbTable
             ' Eigener Messpunkt: das Mitteln liest ALLE Bildpunkte und haengt nur am Bild, der Rest
@@ -3996,7 +4111,14 @@ Namespace Services
                         Dim value = 0.0F
                         If totalAlpha > 0 Then
                             Dim rr = sumR / totalAlpha, gg = sumG / totalAlpha, bb = sumB / totalAlpha
-                            ApplyStagesBeforeToneZones(rr, gg, bb, chain, toLinear, toGamma)
+                            If withRestore Then
+                                ' Die Farbe fuer den Restore vor der Tonwertkurve, dort, wo er misst.
+                                ApplyStagesBeforeTone(rr, gg, bb, chain, toLinear, toGamma)
+                                restoreR(gy * gw + gx) = rr : restoreG(gy * gw + gx) = gg : restoreB(gy * gw + gx) = bb
+                                ApplyToneBefore(rr, gg, bb, chain)
+                            Else
+                                ApplyStagesBeforeToneZones(rr, gg, bb, chain, toLinear, toGamma)
+                            End If
                             value = LocalToneGray(rr, gg, bb, toLinear, toGamma)
                             If withColor Then
                                 colorR(gy * gw + gx) = rr : colorG(gy * gw + gx) = gg : colorB(gy * gw + gx) = bb
@@ -4008,20 +4130,33 @@ Namespace Services
                 End Sub)
             End Sub)
 
-            ' Radius und Glaettung in Bildpunkten der vollen Aufloesung, umgerechnet aufs Raster, als
-            ' Bruchteil statt auf ganze Rasterpunkte gerundet. Die Glaettung zieht die Breite ab, die
-            ' schon das Zusammenfassen eines Rasterfelds mitbringt (ein Kasten aus stepSize Punkten
-            ' hat die Varianz (stepSize^2 - 1) / 12 Bildpunkte zum Quadrat).
+            Dim radii = LocalToneGridRadii(stepSize, visibleEdge, referenceEdge)
+            Return New LocalToneGrid With {
+                .Gray = gray, .Coverage = coverage, .Width = gw, .Height = gh, .StepSize = stepSize,
+                .OriginX = originX, .OriginY = originY, .Radius = radii.Radius, .SmoothRadius = radii.SmoothRadius,
+                .ColorR = colorR, .ColorG = colorG, .ColorB = colorB,
+                .RestoreR = restoreR, .RestoreG = restoreG, .RestoreB = restoreB}
+        End Function
+
+        ''' <summary>Schrittweite des Rasters der oertlichen Basis zur langen Kante der sichtbaren
+        ''' Flaeche: hoechstens LocalToneGridEdge Felder an der langen Kante.</summary>
+        Private Shared Function LocalToneGridStep(visibleEdge As Integer) As Integer
+            Return Math.Max(1, CInt(Math.Ceiling(visibleEdge / CDbl(LocalToneGridEdge))))
+        End Function
+
+        ''' <summary>Radius und Glaettung in Bildpunkten der vollen Aufloesung, umgerechnet aufs Raster,
+        ''' als Bruchteil statt auf ganze Rasterpunkte gerundet. Die Glaettung zieht die Breite ab, die
+        ''' schon das Zusammenfassen eines Rasterfelds mitbringt (ein Kasten aus stepSize Punkten hat
+        ''' die Varianz (stepSize^2 - 1) / 12 Bildpunkte zum Quadrat). Eine Stelle fuer das Raster des
+        ''' Prozessors, das aus den Farbmitteln der Kartenanzeige und das der Ebenen auf der Karte.</summary>
+        Private Shared Function LocalToneGridRadii(stepSize As Integer, visibleEdge As Integer,
+                                                   referenceEdge As Double) As (Radius As Double, SmoothRadius As Double)
             Dim edge = If(referenceEdge > 0.0, referenceEdge, CDbl(visibleEdge))
             Dim radius = LocalToneRadius * edge / stepSize
             Dim sigmaPixels = LocalToneDetailSigma * edge
             Dim gridVariance = Math.Max(0.0, (sigmaPixels * sigmaPixels - (CDbl(stepSize) * stepSize - 1.0) / 12.0) /
                                              (CDbl(stepSize) * stepSize))
-            Dim smoothRadius = FractionalBoxRadiusForVariance(gridVariance / 3.0)
-            Return New LocalToneGrid With {
-                .Gray = gray, .Coverage = coverage, .Width = gw, .Height = gh, .StepSize = stepSize,
-                .OriginX = originX, .OriginY = originY, .Radius = radius, .SmoothRadius = smoothRadius,
-                .ColorR = colorR, .ColorG = colorG, .ColorB = colorB}
+            Return (radius, FractionalBoxRadiusForVariance(gridVariance / 3.0))
         End Function
 
         ''' <summary>Dasselbe Raster wie BuildLocalToneBase, fuer den Weg ueber die Karte; Nothing,
@@ -4044,8 +4179,8 @@ Namespace Services
             Dim built = SmoothLocalToneBase(grid.Gray, grid.Coverage, grid.Width, grid.Height, grid.StepSize,
                                             grid.OriginX, grid.OriginY, grid.Radius, grid.SmoothRadius)
             ' Seit die Karte auch die Farbe der Umgebung glaettet, kommt ein Raster mit ihr hierher,
-            ' wenn die Karte scheitert.
-            If grid.ColorR IsNot Nothing Then SmoothSurroundColor(grid, built)
+            ' wenn die Karte scheitert; ebenso mit der Farbe des Restores.
+            SmoothGridColors(grid, built)
             Return built
         End Function
 
@@ -4058,6 +4193,9 @@ Namespace Services
             Public ColorR As Single()
             Public ColorG As Single()
             Public ColorB As Single()
+            Public RestoreR As Single()
+            Public RestoreG As Single()
+            Public RestoreB As Single()
             Public Result As LocalToneBase
         End Class
 
@@ -4073,7 +4211,8 @@ Namespace Services
                                                   stepSize As Integer, originX As Integer, originY As Integer,
                                                   radius As Double, smoothRadius As Double,
                                                   Optional colorR As Single() = Nothing, Optional colorG As Single() = Nothing,
-                                                  Optional colorB As Single() = Nothing) As LocalToneBase
+                                                  Optional colorB As Single() = Nothing, Optional restoreR As Single() = Nothing,
+                                                  Optional restoreG As Single() = Nothing, Optional restoreB As Single() = Nothing) As LocalToneBase
             SyncLock _localToneBaseCacheLock
                 For i = 0 To _localToneBaseCache.Count - 1
                     Dim entry = _localToneBaseCache(i)
@@ -4085,6 +4224,9 @@ Namespace Services
                     ' Mit Farbe der Umgebung nur ein Eintrag, der dieselbe traegt.
                     If colorR IsNot Nothing AndAlso (entry.ColorR Is Nothing OrElse Not SameValues(entry.ColorR, colorR) OrElse
                        Not SameValues(entry.ColorG, colorG) OrElse Not SameValues(entry.ColorB, colorB)) Then Continue For
+                    ' Ebenso mit der Farbe des Restores der Tonstufe.
+                    If restoreR IsNot Nothing AndAlso (entry.RestoreR Is Nothing OrElse Not SameValues(entry.RestoreR, restoreR) OrElse
+                       Not SameValues(entry.RestoreG, restoreG) OrElse Not SameValues(entry.RestoreB, restoreB)) Then Continue For
                     ' Nach vorn: die Eintraege stehen nach letzter Nutzung.
                     _localToneBaseCache.RemoveAt(i)
                     _localToneBaseCache.Insert(0, entry)
@@ -4096,11 +4238,14 @@ Namespace Services
 
         Private Shared Sub RememberLocalToneBase(gray As Single(), coverage As Single(), radius As Double, smoothRadius As Double,
                                                  result As LocalToneBase, Optional colorR As Single() = Nothing,
-                                                 Optional colorG As Single() = Nothing, Optional colorB As Single() = Nothing)
+                                                 Optional colorG As Single() = Nothing, Optional colorB As Single() = Nothing,
+                                                 Optional restoreR As Single() = Nothing, Optional restoreG As Single() = Nothing,
+                                                 Optional restoreB As Single() = Nothing)
             SyncLock _localToneBaseCacheLock
                 _localToneBaseCache.Insert(0, New LocalToneBaseEntry With {
                     .Gray = gray, .Coverage = coverage, .Radius = radius, .SmoothRadius = smoothRadius,
-                    .ColorR = colorR, .ColorG = colorG, .ColorB = colorB, .Result = result})
+                    .ColorR = colorR, .ColorG = colorG, .ColorB = colorB,
+                    .RestoreR = restoreR, .RestoreG = restoreG, .RestoreB = restoreB, .Result = result})
                 If _localToneBaseCache.Count > LocalToneBaseCacheSize Then _localToneBaseCache.RemoveAt(_localToneBaseCache.Count - 1)
             End SyncLock
         End Sub
@@ -4253,6 +4398,47 @@ Namespace Services
         ''' den Tonzonen einfuegt, traegt sie hier nach.</summary>
         Private Shared Sub ApplyStagesBeforeToneZones(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
                                                       chain As PointOpChain, toLinear As Single(), toGamma As Single())
+            ApplyStagesBeforeTone(rr, gg, bb, chain, toLinear, toGamma)
+            ApplyToneBefore(rr, gg, bb, chain)
+        End Sub
+
+        ''' <summary>Die Tonwertkurve vor den Tonzonen (PointOpChain.ToneBefore), je Kanal.</summary>
+        Private Shared Sub ApplyToneBefore(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, chain As PointOpChain)
+            If chain.ToneBefore Is Nothing Then Return
+            rr = SampleTable(chain.ToneBefore, rr)
+            gg = SampleTable(chain.ToneBefore, gg)
+            bb = SampleTable(chain.ToneBefore, bb)
+        End Sub
+
+        ''' <summary>Braucht die Kette eine Basis aus dem Bild? Fuer oertliche Lichter und Tiefen und
+        ''' fuer den Restore der Tonstufe in Fassung 1 (seine Farbe der Umgebung).</summary>
+        Friend Shared Function ChainNeedsLocalBase(chain As PointOpChain) As Boolean
+            Return chain IsNot Nothing AndAlso (chain.LocalToneZones IsNot Nothing OrElse chain.ToneRestoreFromSurround)
+        End Function
+
+        ''' <summary>Legt die Felder fuer die Farbe der Umgebung des Restores der Tonstufe an
+        ''' (PointOpChain.ToneRestoreFromSurround), Nothing ohne ihn. Ohne Tonwertkurve davor ist sie
+        ''' dieselbe wie die Farbe der Umgebung der gehobenen Tiefen; liegen beide vor, teilen sie sich
+        ''' dann dieselben Felder.</summary>
+        Private Shared Sub NewRestoreColorArrays(chain As PointOpChain, count As Integer,
+                                                 colorR As Single(), colorG As Single(), colorB As Single(),
+                                                 ByRef restoreR As Single(), ByRef restoreG As Single(), ByRef restoreB As Single())
+            restoreR = Nothing : restoreG = Nothing : restoreB = Nothing
+            If Not chain.ToneRestoreFromSurround Then Return
+            If colorR IsNot Nothing AndAlso chain.ToneBefore Is Nothing Then
+                restoreR = colorR : restoreG = colorG : restoreB = colorB
+                Return
+            End If
+            restoreR = New Single(count - 1) {}
+            restoreG = New Single(count - 1) {}
+            restoreB = New Single(count - 1) {}
+        End Sub
+
+        ''' <summary>Die Stufen vor der Tonstufe (Vorgriff, Filmnegativ, Weissabgleich, Farbmatrix),
+        ''' ohne die Tonwertkurve davor (ToneBefore): dort misst der Restore der Tonstufe die
+        ''' Saettigung (PreMixerStages.ApplyTone).</summary>
+        Private Shared Sub ApplyStagesBeforeTone(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
+                                                 chain As PointOpChain, toLinear As Single(), toGamma As Single())
             If chain.RawStageTone IsNot Nothing Then ApplyRawStageTone(rr, gg, bb, chain.RawStageTone, toLinear, toGamma, chain.RawStageShadowSaturation, chain.RawStageInProPhoto, chain.RawStageJointTables)
             If chain.NegR IsNot Nothing Then
                 rr = SampleTable(chain.NegR, rr)
@@ -4276,11 +4462,6 @@ Namespace Services
                 rr = Clamp(nr, 0.0F, 1.0F)
                 gg = Clamp(ng, 0.0F, 1.0F)
                 bb = Clamp(nb, 0.0F, 1.0F)
-            End If
-            If chain.ToneBefore IsNot Nothing Then
-                rr = SampleTable(chain.ToneBefore, rr)
-                gg = SampleTable(chain.ToneBefore, gg)
-                bb = SampleTable(chain.ToneBefore, bb)
             End If
         End Sub
 
@@ -4456,6 +4637,13 @@ Namespace Services
             ''' <summary>Rechnet die Stufen auf (rr, gg, bb) und liefert die HSL-Saettigung vor der
             ''' Tonstufe fuer deren Restore (0, wenn er nicht greift).</summary>
             Public Function Apply(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, x As Integer, y As Integer) As Double
+                ApplyBeforeTone(rr, gg, bb)
+                Return ApplyTone(rr, gg, bb, x, y, RestoreChromaFloor, RestoreChromaWidth)
+            End Function
+
+            ''' <summary>Die Stufen 0 bis 2: Vorgriff auf die RAW-Stufe, Filmnegativ, Weissabgleich und
+            ''' Farbmatrix.</summary>
+            Public Sub ApplyBeforeTone(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single)
                 ' --- 0. Vorgriff auf den Neuaufbau aus der RAW-Stufe (vor allem anderen) ---
                 If rawStageTone IsNot Nothing Then ApplyRawStageTone(rr, gg, bb, rawStageTone, toLinear, toGamma, rawShadow, rawInProPhoto, rawJoint)
 
@@ -4488,7 +4676,15 @@ Namespace Services
                     gg = If(ng < 0.0F, 0.0F, If(ng > 1.0F, 1.0F, ng))
                     bb = If(nb < 0.0F, 0.0F, If(nb > 1.0F, 1.0F, nb))
                 End If
+            End Sub
 
+            ''' <summary>Stufe 3, die Tonstufe, auf eine Farbe nach den Stufen 0 bis 2; liefert die
+            ''' HSL-Saettigung vor ihr fuer den Restore (0, wenn er nicht greift). Das Chroma-Tor
+            ''' oeffnet ab <paramref name="chromaFloor"/> und ist voll nach weiteren
+            ''' <paramref name="chromaWidth"/>: in Fassung 0 des Restores 0,02 und 0,04, fuer die
+            ''' Umgebung in Fassung 1 ToneRestoreVersion1.ChromaFloor und das Doppelte davon.</summary>
+            Public Function ApplyTone(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, x As Integer, y As Integer,
+                                      chromaFloor As Double, chromaWidth As Double) As Double
                 ' --- 3. Verschmolzene Skalarkette (Ton + Tonwerte + RGB-/Kanalkurven) ---
                 ' Die HSL-Saettigung VOR der Tonstufe festhalten: die per-Kanal-Kurven
                 ' duerfen sie nach unten nicht druecken (Restore unten). Gemessen am
@@ -4521,11 +4717,11 @@ Namespace Services
                     Dim vMin = If(rr < gg, If(rr < bb, rr, bb), If(gg < bb, gg, bb))
                     Dim lVor = (vMax + vMin) / 2.0
                     Dim chromaVor = vMax - vMin
-                    If lVor < 0.25 AndAlso chromaVor > 0.02 Then
+                    If lVor < 0.25 AndAlso chromaVor > chromaFloor Then
                         Dim nenner = 1.0 - Math.Abs(2.0 * lVor - 1.0)
                         If nenner > 0.00001 Then
                             satVorTon = chromaVor / nenner
-                            Dim torC = Math.Min(1.0, (chromaVor - 0.02) / 0.04)
+                            Dim torC = Math.Min(1.0, (chromaVor - chromaFloor) / chromaWidth)
                             torC = torC * torC * (3.0 - 2.0 * torC)
                             Dim tFade = 1.0
                             If lVor > 0.1 Then
@@ -4580,7 +4776,98 @@ Namespace Services
                 End If
                 Return satVorTon
             End Function
+
+            ''' <summary>Der Restore der Tonstufe in Fassung 1 (PointOpChain.ToneRestoreFromSurround):
+            ''' (rr, gg, bb) ist der Bildpunkt nach der Tonstufe und behaelt Helligkeit und Buntheit;
+            ''' dazu kommt je Kanal im Linearlicht, was der Restore der geglaetteten Umgebung an Farbe
+            ''' gibt, bei gehaltener Leuchtdichte. Die Umgebung ist die Farbe vor der Tonwertkurve aus
+            ''' der Basis (LocalToneBase.SampleRestoreColor), auf dem Gitter einer LUT der Bildpunkt
+            ''' selbst (<paramref name="pr"/>, <paramref name="pg"/>, <paramref name="pb"/>, nach den
+            ''' Stufen 0 bis 2); sie geht durch dieselbe Tonstufe, mit dem Chroma-Tor der Fassung 1.
+            ''' Ein Rauschpunkt bringt so keine eigene Farbe mehr mit, und seine Helligkeit bleibt die
+            ''' der Tonstufe.</summary>
+            Public Sub AddSurroundRestore(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
+                                          pr As Single, pg As Single, pb As Single, x As Integer, y As Integer)
+                Dim qr = pr, qg = pg, qb = pb
+                If localBase IsNot Nothing Then localBase.SampleRestoreColor(x, y, qr, qg, qb)
+                Dim floor = ToneRestoreChromaFloorV1()
+                Dim satS = ApplyTone(qr, qg, qb, x, y, floor, 2.0 * floor)
+                If satS <= 0.0 Then Return
+                Dim hS As Double, sAfter As Double, lS As Double
+                RgbToHslF(qr, qg, qb, hS, sAfter, lS)
+                If satS <= sAfter Then Return
+                RestoreHeldLuminance(hS, sAfter, lS, satS)
+                Dim wr As Double, wg As Double, wb As Double
+                HslToRgbF(hS, sAfter, lS, wr, wg, wb)
+                Dim dr = RestoreToLinear(wr) - RestoreToLinear(qr)
+                Dim dg = RestoreToLinear(wg) - RestoreToLinear(qg)
+                Dim db = RestoreToLinear(wb) - RestoreToLinear(qb)
+                rr = CSng(RestoreToGamma(RestoreToLinear(rr) + dr))
+                gg = CSng(RestoreToGamma(RestoreToLinear(gg) + dg))
+                bb = CSng(RestoreToGamma(RestoreToLinear(bb) + db))
+            End Sub
         End Class
+
+        ''' <summary>Das Chroma-Tor des Restores in Fassung 0: offen ab 0,02 Kanalabstand vor der
+        ''' Tonstufe, voll nach weiteren 0,04.</summary>
+        Private Const RestoreChromaFloor As Double = 0.02
+        Private Const RestoreChromaWidth As Double = 0.04
+
+        ''' <summary>Die Werte der Fassung 1 des Restores der Tonstufe (ImageAdjustments.
+        ''' ToneRestoreVersion), unveraenderlich. Gemessen mit Diagnostics/Tonumkehr
+        ''' (restore-fassung2-2026-12-05.txt, Variante 7c) an 29 dunklen Eichbildern gegen die
+        ''' Referenz: mit 0,02 blieb die Buntheit wenig bunter dunkler Flaechen bei 0,83 bis 0,91 der
+        ''' Referenz, weil die geglaettete Farbe einer fast grauen Flaeche das Tor nicht oeffnet; mit
+        ''' 0,014 bei 0,94 bis 0,98, so bunt wie mit Fassung 0. Die Glaettung der Umgebung ist die des
+        ''' Strukturglieds (LocalToneDetailSigma, 0,34 % der langen Kante). NIE AENDERN: gespeicherte
+        ''' Bearbeitungen rechnen damit; eine Neueichung ist eine neue Fassung.</summary>
+        Friend NotInheritable Class ToneRestoreVersion1
+            ''' Untere Schwelle des Chroma-Tors an der Farbe der Umgebung (Kanalabstand vor der
+            ''' Tonstufe); voll ab dem Dreifachen.
+            Public Const ChromaFloor As Double = 0.014
+
+            Private Sub New()
+            End Sub
+        End Class
+
+        ''' MESSSCHALTER: eigene untere Schwelle des Chroma-Tors der Fassung 1 des Restores statt
+        ''' ToneRestoreVersion1.ChromaFloor, nur fuer die Messprogramme; 0 heisst die Fassung, ab Werk 0.
+        Friend Shared ToneRestoreChromaFloorOverride As Double = 0.0
+
+        Private Shared Function ToneRestoreChromaFloorV1() As Double
+            Return If(ToneRestoreChromaFloorOverride > 0.0, ToneRestoreChromaFloorOverride, ToneRestoreVersion1.ChromaFloor)
+        End Function
+
+        ''' <summary>Ein Gammawert der sRGB-Kurve ins Linearlicht, genau gerechnet (nicht ueber die
+        ''' Tabelle); fuer den Restore der Fassung 1.</summary>
+        Private Shared Function RestoreToLinear(v As Double) As Double
+            v = Math.Max(0.0, Math.Min(1.0, v))
+            Return If(v <= 0.04045, v / 12.92, Math.Pow((v + 0.055) / 1.055, 2.4))
+        End Function
+
+        ''' <summary>Zurueck in den Gammawert, ebenso genau.</summary>
+        Private Shared Function RestoreToGamma(v As Double) As Double
+            v = Math.Max(0.0, Math.Min(1.0, v))
+            Return If(v <= 0.0031308, v * 12.92, 1.055 * Math.Pow(v, 1.0 / 2.4) - 0.055)
+        End Function
+
+        ''' <summary>Hebt die HSL-Saettigung einer Farbe auf <paramref name="target"/> und skaliert
+        ''' danach im Linearlicht auf die Leuchtdichte (Rec. 709) der Farbe davor zurueck; Farbton und
+        ''' Verhaeltnis der Kanaele bleiben. Fuer den Restore der Fassung 1.</summary>
+        Private Shared Sub RestoreHeldLuminance(ByRef h As Double, ByRef sat As Double, ByRef lum As Double, target As Double)
+            Dim r0 As Double, g0 As Double, b0 As Double
+            HslToRgbF(h, sat, lum, r0, g0, b0)
+            Dim y0 = 0.2126 * RestoreToLinear(r0) + 0.7152 * RestoreToLinear(g0) + 0.0722 * RestoreToLinear(b0)
+            Dim r1 As Double, g1 As Double, b1 As Double
+            HslToRgbF(h, target, lum, r1, g1, b1)
+            Dim lr = RestoreToLinear(r1), lg = RestoreToLinear(g1), lb = RestoreToLinear(b1)
+            Dim y1 = 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
+            If y1 > 0.0000001 Then
+                Dim k = y0 / y1
+                r1 = RestoreToGamma(lr * k) : g1 = RestoreToGamma(lg * k) : b1 = RestoreToGamma(lb * k)
+            End If
+            RgbToHslF(r1, g1, b1, h, sat, lum)
+        End Sub
 
         ''' <summary>WIE STARK DIE FUEHRUNGSFARBE DES FARBMISCHERS GEGLAETTET IST (Gauss, Sigma in
         ''' Bildpunkten). Band und Tore des Mischers kommen aus dieser Farbe, die Wirkung trifft den
@@ -4713,9 +5000,12 @@ Namespace Services
             Dim localDetail = chain.LocalDetailGain
             Dim localColor = chain.LocalColorGain
             Dim localBase As LocalToneBase = Nothing
-            If localZones IsNot Nothing AndAlso _pointwiseChain Then
+            ' Auch der Restore der Tonstufe in Fassung 1 liest die Basis (ihre Farbe der Umgebung).
+            Dim restoreFromSurround = chain.ToneRestoreFromSurround
+            Dim needsBase = localZones IsNot Nothing OrElse restoreFromSurround
+            If needsBase AndAlso _pointwiseChain Then
                 localBase = New LocalToneBase With {.FollowsPixel = True}
-            ElseIf localZones IsNot Nothing Then
+            ElseIf needsBase Then
                 ' Eigener Messpunkt: die Basis ist eine Nachbarschaftsrechnung und steckt sonst
                 ' unsichtbar in "Punktkette" - ob deren Zeit in der Punktrechnung oder hier liegt,
                 ' entscheidet, was zuerst schneller werden muss.
@@ -4802,7 +5092,18 @@ Namespace Services
                         End If
 
                         ' --- 0. bis 3.: Vorgriff, Filmnegativ, Weissabgleich, Farbmatrix, Tonstufe ---
-                        Dim satVorTon = stages.Apply(rr, gg, bb, x, y)
+                        Dim satVorTon As Double
+                        If restoreFromSurround Then
+                            ' Restore in Fassung 1: die Farbe kommt aus der Umgebung, der Bildpunkt
+                            ' selbst bekommt danach keinen Restore mehr (satVorTon 0).
+                            stages.ApplyBeforeTone(rr, gg, bb)
+                            Dim pr = rr, pg = gg, pb = bb
+                            stages.ApplyTone(rr, gg, bb, x, y, RestoreChromaFloor, RestoreChromaWidth)
+                            stages.AddSurroundRestore(rr, gg, bb, pr, pg, pb, x, y)
+                            satVorTon = 0.0
+                        Else
+                            satVorTon = stages.Apply(rr, gg, bb, x, y)
+                        End If
 
                         ' Die Fuehrungsfarbe des Farbmischers: dieselbe Stelle des geglaetteten
                         ' Bilds durch dieselben Stufen (siehe MixerGuideSigma).

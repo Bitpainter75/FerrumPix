@@ -13993,4 +13993,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>If a single RAW stays selected in the gallery, it is developed in the background so the editor opens it faster afterwards. This gives way to any other work, stops when the selection changes, does not apply to images from a server and uses about 370 MB of memory at 60 megapixels.</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>Click discarded, the selection was changed in the meantime</value>
+  </data>
 </root>

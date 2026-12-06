@@ -14014,4 +14014,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>ギャラリーで RAW を 1 枚だけ選択したままにすると、バックグラウンドで先に現像され、その後エディターで速く開けます。ほかの処理には常に道を譲り、選択が変わると中止し、サーバー上の画像には適用されず、6000 万画素で約 370 MB のメモリを使います。</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>クリックを破棄しました。その間に選択範囲が変更されています</value>
+  </data>
 </root>

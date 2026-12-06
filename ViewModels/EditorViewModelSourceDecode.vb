@@ -1,5 +1,6 @@
 Imports System
 Imports System.Threading
+Imports System.Threading.Tasks
 Imports FerrumPix.Services
 
 Namespace ViewModels
@@ -13,16 +14,45 @@ Namespace ViewModels
     ''' Protokoll, ob der Decode schon laeuft (MainWindow.PrepareEditorView).
     '''
     ''' Gesetzt unmittelbar vor dem Start des Hintergrundlaufs, auf dem Anzeigefaden; geloescht, wenn
-    ''' er zurueckkehrt. Es gibt eine Editor-Instanz, daher ein gemeinsames Feld.</summary>
+    ''' er zurueckkehrt. Es gibt eine Editor-Instanz, daher ein gemeinsames Feld.
+    '''
+    ''' Zum Oeffnen gehoert bei manchen RAWs vorher das Entpacken der Farbfakten
+    ''' (<see cref="PrepareCaptureColorFactsAsync"/>), unter derselben Schleuse. Waehrend der Editor
+    ''' darauf wartet, zaehlt die Datei fuer das Vorwaermen ebenso als "wird geoeffnet": sonst braeche
+    ''' das Vorwaermen genau dieser Datei ab, weil die Farbfakten an der Schleuse warten.</summary>
     Partial Public Class EditorViewModel
 
         Private Shared _sourceDecodePath As String
+        ''' Die Datei, deren Farbfakten der Editor beim Oeffnen gerade vorbereitet.
+        Private Shared _colorFactsPath As String
 
-        ''' <summary>Entwickelt der Editor gerade das Arbeitsbild aus <paramref name="path"/>?</summary>
+        ''' <summary>Entwickelt der Editor gerade das Arbeitsbild aus <paramref name="path"/>, oder
+        ''' bereitet er fuer dessen Oeffnen gerade die Farbfakten vor?</summary>
         Friend Shared Function IsDecodingSourceFor(path As String) As Boolean
             If String.IsNullOrEmpty(path) Then Return False
             Dim current = Volatile.Read(_sourceDecodePath)
-            Return current IsNot Nothing AndAlso String.Equals(current, path, PathIdentity.Comparison)
+            If current IsNot Nothing AndAlso String.Equals(current, path, PathIdentity.Comparison) Then Return True
+            Dim facts = Volatile.Read(_colorFactsPath)
+            Return facts IsNot Nothing AndAlso String.Equals(facts, path, PathIdentity.Comparison)
+        End Function
+
+        ''' <summary>Vor den Startwerten und dem Aufnahme-Anker einer RAW: wartet mit Await, bis
+        ''' <see cref="CaptureWhiteBalanceService.ForRawFile"/> fuer <paramref name="path"/> ohne
+        ''' Warten antwortet. Im Regelfall ist das sofort so (open_file reicht); bei den Formaten,
+        ''' die dafuer entpackt werden muessen, laeuft das im Hintergrund unter der Decode-Schleuse,
+        ''' und der Anzeigefaden bleibt frei. Danach treffen alle Leser am offenen Bild
+        ''' (ForUneditedRaw, EnsureCaptureWhiteBalanceAnchor, Zuruecksetzen, Presets) das Gemerkte.
+        ''' Gewartet wird VOR dem Decode und vor dem ersten Bild: so gibt es keine Zwischenstufe mit
+        ''' fehlendem Anker.</summary>
+        Private Shared Async Function PrepareCaptureColorFactsAsync(path As String) As Task
+            Dim pending = CaptureWhiteBalanceService.PrepareForRawFileAsync(path)
+            If pending.IsCompleted Then Return
+            Volatile.Write(_colorFactsPath, path)
+            Try
+                Await pending
+            Finally
+                Interlocked.CompareExchange(_colorFactsPath, Nothing, path)
+            End Try
         End Function
 
         ''' <summary>Entwickelt der Editor gerade irgendein Arbeitsbild im Hintergrund?</summary>

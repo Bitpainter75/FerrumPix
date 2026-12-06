@@ -413,7 +413,7 @@ Namespace Services
             ' die Karte traegt dann nur Lage und Groesse; ihre Werte entstehen im Auftrag.
             Dim localBase As LocalToneBase = Nothing
             Dim gpuGrid As LocalToneGrid = Nothing
-            If chain.LocalToneZones IsNot Nothing Then
+            If ChainNeedsLocalBase(chain) Then
                 Dim edge = _localToneReferenceEdge
                 Dim grid = PerformanceTraceService.Measure("Pixel: Punktkette, oertliche Basis",
                                                            Function() BuildLocalToneGridFor(source, chain, edge))
@@ -491,7 +491,7 @@ Namespace Services
         ''' LocalToneGridEdge Punkten an der langen Kante; der Shader liest es als kleine Textur.
         ''' Nothing ohne oertliche Zonen.</summary>
         Private Shared Function BuildLocalToneBaseFor(source As SKBitmap, chain As PointOpChain) As LocalToneBase
-            If chain.LocalToneZones Is Nothing Then Return Nothing
+            If Not ChainNeedsLocalBase(chain) Then Return Nothing
             Dim srcBuf As Byte() = Nothing
             Dim length, stride, ri, gi, bi, ai As Integer
             If Not TryRentRgbaLikeBuffer(source, srcBuf, length, stride, ri, gi, bi, ai) Then Return Nothing
@@ -530,7 +530,7 @@ Namespace Services
             Dim data = If(localBase Is Nothing, EncodeLocalBase(1, 1, Nothing),
                           PerformanceTraceService.Measure("Pixel: local base as half floats for the GPU",
                                                           Function() localBase.ShaderValues(AddressOf EncodeLocalBase)))
-            Dim blockCount = If(localBase IsNot Nothing AndAlso localBase.SmoothR IsNot Nothing, 6, 3)
+            Dim blockCount = data.Length \ Math.Max(1, w * h * 4)
             Using bitmap = New SKBitmap(New SKImageInfo(w, h * blockCount, SKColorType.RgbaF16, SKAlphaType.Premul))
                 Marshal.Copy(data, 0, bitmap.GetPixels(), data.Length)
                 Return SKImage.FromBitmap(bitmap)
@@ -557,7 +557,9 @@ Namespace Services
         Friend Shared Function LocalToneBaseStubFor(grid As LocalToneGrid) As LocalToneBase
             Return New LocalToneBase With {
                 .Width = grid.Width, .Height = grid.Height, .StepSize = grid.StepSize,
-                .OriginX = grid.OriginX, .OriginY = grid.OriginY, .SurroundOnGpu = grid.ColorR IsNot Nothing}
+                .OriginX = grid.OriginX, .OriginY = grid.OriginY, .SurroundOnGpu = grid.ColorR IsNot Nothing,
+                .RestoreOnGpu = grid.RestoreR IsNot Nothing,
+                .RestoreBlock = If(grid.RestoreR Is Nothing, -1, LocalToneBase.RestoreBlockFor(grid.ColorR IsNot Nothing, grid.RestoreSharesColor))}
         End Function
 
         ''' <summary>Das Glaetten der Basis (SmoothLocalToneBase) auf der Karte, und gleich im Format,
@@ -579,23 +581,54 @@ Namespace Services
             Dim w = grid.Width, h = grid.Height
             Dim made As New List(Of IDisposable)()
             Try
+                ' Ein Feld des Rasters hinauf, als grob plus Rest.
+                Dim upload = Function(values As Single()) As SKImage
+                                 Dim encoded = EncodeHalfPairs(values)
+                                 Dim image As SKImage
+                                 Using bitmap = New SKBitmap(New SKImageInfo(w, h, SKColorType.RgbaF16, SKAlphaType.Premul))
+                                     Marshal.Copy(encoded, 0, bitmap.GetPixels(), encoded.Length)
+                                     image = SKImage.FromBitmap(bitmap)
+                                 End Using
+                                 made.Add(image)
+                                 If gr Is Nothing Then Return image
+                                 Dim texture = image.ToTextureImage(gr)
+                                 If texture IsNot Nothing Then made.Add(texture)
+                                 Return texture
+                             End Function
+                Dim grayImage = upload(grid.Gray)
+                If grayImage Is Nothing Then Return Nothing
+                ' Die Farbe der Umgebung (gehobene Tiefen) und dahinter die Farbe des Restores der
+                ' Tonstufe, wenn sie eigene Felder hat; teilt sie die der gehobenen Tiefen, liest der
+                ' Shader deren Bloecke (LocalToneBase.RestoreBlock).
+                Dim channels As New List(Of Single())()
+                If grid.ColorR IsNot Nothing Then channels.AddRange({grid.ColorR, grid.ColorG, grid.ColorB})
+                If grid.RestoreR IsNot Nothing AndAlso Not grid.RestoreSharesColor Then channels.AddRange({grid.RestoreR, grid.RestoreG, grid.RestoreB})
+                Dim channelImages As New List(Of SKImage)()
+                For Each channel In channels
+                    Dim channelImage = upload(channel)
+                    If channelImage Is Nothing Then Return Nothing
+                    channelImages.Add(channelImage)
+                Next
+                Return SmoothLocalBaseImages(gr, w, h, grid.Radius, grid.SmoothRadius, grayImage, channelImages)
+            Finally
+                For Each item In made
+                    item.Dispose()
+                Next
+            End Try
+        End Function
+
+        ''' <summary>Das Glaetten der Basis aus Feldern, die schon auf der Karte liegen (grob plus Rest
+        ''' wie EncodeHalfPairs): <paramref name="grayImage"/> das Grau, <paramref name="channelImages"/>
+        ''' die Farbkanaele in der Reihenfolge ihrer Bloecke. Ohne Grau (Nothing) bleiben die Bloecke A,
+        ''' B und geglaettetes Grau leer: die Kette liest sie nur mit oertlichen Tonzonen, der Restore der
+        ''' Tonstufe allein nur seine Farbe. Die Eingaben gehoeren dem Aufrufer.</summary>
+        Private Shared Function SmoothLocalBaseImages(gr As GRContext, w As Integer, h As Integer, gridRadius As Double,
+                                                      smoothRadius As Double, grayImage As SKImage,
+                                                      channelImages As IList(Of SKImage)) As SKImage
+            Dim made As New List(Of IDisposable)()
+            Try
                 Dim box = StageEffect("LocalBaseBox", LocalBaseShaderCommon & LocalBaseBoxShader)
                 Dim coef = StageEffect("LocalBaseCoef", LocalBaseShaderCommon & LocalBaseCoefShader)
-
-                ' Das Raster hinauf, als grob plus Rest.
-                Dim encoded = EncodeHalfPairs(grid.Gray)
-                Dim grayImage As SKImage
-                Using upload = New SKBitmap(New SKImageInfo(w, h, SKColorType.RgbaF16, SKAlphaType.Premul))
-                    Marshal.Copy(encoded, 0, upload.GetPixels(), encoded.Length)
-                    grayImage = SKImage.FromBitmap(upload)
-                End Using
-                made.Add(grayImage)
-                If gr IsNot Nothing Then
-                    Dim texture = grayImage.ToTextureImage(gr)
-                    If texture Is Nothing Then Return Nothing
-                    made.Add(texture)
-                    grayImage = texture
-                End If
 
                 Dim draw = Function(effect As SKRuntimeEffect, uniforms As SKRuntimeEffectUniforms, width As Integer, height As Integer,
                                     children As (Name As String, Image As SKImage)()) As SKImage
@@ -647,52 +680,44 @@ Namespace Services
                                       Return draw(coef, u, w, h, {("meanTex", meanImage), ("meanSqTex", meanSquareImage)})
                                   End Function
 
-                Dim mean = boxMean(grayImage, grid.Radius, False)
-                Dim meanSquare = boxMean(grayImage, grid.Radius, True)
-                Dim meanA = boxMean(coefficient(mean, meanSquare, False), grid.Radius, False)
-                Dim meanB = boxMean(coefficient(mean, meanSquare, True), grid.Radius, False)
                 Dim smoothThrice = Function(values As SKImage) As SKImage
                                        Dim s = values
                                        For pass = 1 To 3
-                                           s = boxMean(s, grid.SmoothRadius, False)
+                                           s = boxMean(s, smoothRadius, False)
                                        Next
                                        Return s
                                    End Function
-                Dim smooth = smoothThrice(grayImage)
-                If meanA Is Nothing OrElse meanB Is Nothing OrElse smooth Is Nothing Then Return Nothing
-
-                ' Die Farbe der Umgebung (gehobene Tiefen): je Kanal dieselbe Glaettung wie das Grau,
-                ' wie SmoothSurroundColor; drei Bloecke mehr.
-                Dim colorBlocks As New List(Of SKImage)()
-                If grid.ColorR IsNot Nothing Then
-                    For Each channel In {grid.ColorR, grid.ColorG, grid.ColorB}
-                        Dim channelImage As SKImage
-                        Dim channelData = EncodeHalfPairs(channel)
-                        Using upload = New SKBitmap(New SKImageInfo(w, h, SKColorType.RgbaF16, SKAlphaType.Premul))
-                            Marshal.Copy(channelData, 0, upload.GetPixels(), channelData.Length)
-                            channelImage = SKImage.FromBitmap(upload)
-                        End Using
-                        made.Add(channelImage)
-                        If gr IsNot Nothing Then
-                            Dim texture = channelImage.ToTextureImage(gr)
-                            If texture Is Nothing Then Return Nothing
-                            made.Add(texture)
-                            channelImage = texture
-                        End If
-                        Dim smoothed = smoothThrice(channelImage)
-                        If smoothed Is Nothing Then Return Nothing
-                        colorBlocks.Add(smoothed)
-                    Next
+                Dim meanA As SKImage = Nothing, meanB As SKImage = Nothing, smooth As SKImage = Nothing
+                If grayImage IsNot Nothing Then
+                    Dim mean = boxMean(grayImage, gridRadius, False)
+                    Dim meanSquare = boxMean(grayImage, gridRadius, True)
+                    meanA = boxMean(coefficient(mean, meanSquare, False), gridRadius, False)
+                    meanB = boxMean(coefficient(mean, meanSquare, True), gridRadius, False)
+                    smooth = smoothThrice(grayImage)
+                    If meanA Is Nothing OrElse meanB Is Nothing OrElse smooth Is Nothing Then Return Nothing
                 End If
+
+                ' Die Farben (gehobene Tiefen, Restore der Tonstufe): je Kanal dieselbe Glaettung wie
+                ' das Grau, wie SmoothSurroundColor; je drei Bloecke mehr.
+                Dim colorBlocks As New List(Of SKImage)()
+                For Each channelImage In channelImages
+                    Dim smoothed = smoothThrice(channelImage)
+                    If smoothed Is Nothing Then Return Nothing
+                    colorBlocks.Add(smoothed)
+                Next
 
                 ' Die Bloecke untereinander, Wert fuer Wert kopiert.
                 Dim result = NewHalfFloatSurface(gr, w, h * (3 + colorBlocks.Count))
                 If result Is Nothing Then Return Nothing
                 made.Add(result)
                 Using paint = New SKPaint With {.BlendMode = SKBlendMode.Src}
-                    result.Canvas.DrawImage(meanA, 0, 0, paint)
-                    result.Canvas.DrawImage(meanB, 0, h, paint)
-                    result.Canvas.DrawImage(smooth, 0, 2 * h, paint)
+                    If grayImage Is Nothing Then
+                        result.Canvas.Clear(SKColors.Transparent)
+                    Else
+                        result.Canvas.DrawImage(meanA, 0, 0, paint)
+                        result.Canvas.DrawImage(meanB, 0, h, paint)
+                        result.Canvas.DrawImage(smooth, 0, 2 * h, paint)
+                    End If
                     For i = 0 To colorBlocks.Count - 1
                         result.Canvas.DrawImage(colorBlocks(i), 0, (3 + i) * h, paint)
                     Next
@@ -770,9 +795,13 @@ half4 main(float2 p) {
     float c = floor(horizontal > 0.5 ? p.x : p.y);
     float sum = 0.0;
     float weight = 0.0;
-    for (int i = -32; i <= 32; i++) {
-        float idx = c + float(i);
-        if (abs(float(i)) <= whole && idx >= 0.0 && idx <= count - 1.0) {
+    // Von -whole bis +whole in dieser Reihenfolge, wie zuvor die Schleife ueber -32 bis 32 mit
+    // Bedingung; sie endet jetzt hinter dem Fenster statt immer 65 Punkte zu laufen.
+    for (int k = 0; k <= 64; k++) {
+        float i = float(k) - whole;
+        if (i > whole) break;
+        float idx = c + i;
+        if (idx >= 0.0 && idx <= count - 1.0) {
             sum += valueAt(p, idx);
             weight += 1.0;
         }
@@ -812,9 +841,15 @@ half4 main(float2 p) {
         ''' Wert zwei Kanaele (grob und Rest). Zeilenweise parallel.</summary>
         Private Shared Function EncodeLocalBase(w As Integer, h As Integer, localBase As LocalToneBase) As Short()
             ' Mit der Farbe der Umgebung (gehobene Tiefen) drei Bloecke mehr: Rot, Gruen, Blau.
-            Dim blocks = If(localBase IsNot Nothing AndAlso localBase.SmoothR IsNot Nothing,
-                            {localBase.MeanA, localBase.MeanB, localBase.Smooth, localBase.SmoothR, localBase.SmoothG, localBase.SmoothB},
-                            {localBase?.MeanA, localBase?.MeanB, localBase?.Smooth})
+            Dim blockList As New List(Of Single()) From {localBase?.MeanA, localBase?.MeanB, localBase?.Smooth}
+            If localBase IsNot Nothing AndAlso localBase.SmoothR IsNot Nothing Then
+                blockList.AddRange({localBase.SmoothR, localBase.SmoothG, localBase.SmoothB})
+            End If
+            ' Ebenso die Farbe des Restores der Tonstufe, wenn sie eigene Felder hat (RestoreBlock).
+            If localBase IsNot Nothing AndAlso localBase.RestoreR IsNot Nothing AndAlso localBase.RestoreBlock = blockList.Count Then
+                blockList.AddRange({localBase.RestoreR, localBase.RestoreG, localBase.RestoreB})
+            End If
+            Dim blocks = blockList.ToArray()
             Dim data(w * h * blocks.Length * 4 - 1) As Short
             Dim one = BitConverter.HalfToInt16Bits(CType(1.0F, Half))
             Parallel.For(0, blocks.Length * h,
@@ -1210,12 +1245,23 @@ half4 main(float2 p) {
         Private Shared Function PointOpShader(effect As SKRuntimeEffect, chain As PointOpChain, image As SKImage,
                                               table As SKImage, dither As SKImage, baseImage As SKImage,
                                               cubeA As SKImage, cubeB As SKImage, guide As SKImage,
-                                              localBase As LocalToneBase, premul As Boolean) As SKShader
+                                              localBase As LocalToneBase, premul As Boolean,
+                                              Optional extraUniforms As Action(Of SKRuntimeEffectUniforms) = Nothing) As SKShader
             Dim u = New SKRuntimeEffectUniforms(effect)
             u("premulIn") = If(premul, 1.0F, 0.0F)
             ' Ohne Fuehrung liegt dort ein einzelner Platzhalterpunkt (BuildGuideImage).
             u("useGuide") = If(chain.Hsl IsNot Nothing AndAlso guide.Width = image.Width AndAlso guide.Height = image.Height, 1.0F, 0.0F)
-            u("useLocal") = If(localBase IsNot Nothing, 1.0F, 0.0F)
+            ' Die Basis kann auch allein fuer den Restore der Tonstufe da sein (ChainNeedsLocalBase);
+            ' die oertlichen Tonzonen rechnen nur mit ihrer Tabelle.
+            u("useLocal") = If(localBase IsNot Nothing AndAlso chain.LocalToneZones IsNot Nothing, 1.0F, 0.0F)
+            ' Restore der Tonstufe in Fassung 1 (AddSurroundRestore): die Farbe der Umgebung ab
+            ' RestoreBlock des Rasterbilds; ohne sie der Bildpunkt selbst, wie auf dem Prozessor.
+            Dim restoreFromGrid = localBase IsNot Nothing AndAlso localBase.RestoreBlock >= 0 AndAlso
+                                  (localBase.RestoreR IsNot Nothing OrElse localBase.RestoreOnGpu)
+            u("useRestoreSurround") = If(chain.ToneRestoreFromSurround, 1.0F, 0.0F)
+            u("restoreFromGrid") = If(chain.ToneRestoreFromSurround AndAlso restoreFromGrid, 1.0F, 0.0F)
+            u("restoreBlock") = If(restoreFromGrid, CSng(localBase.RestoreBlock), 3.0F)
+            u("restoreFloor") = CSng(ToneRestoreChromaFloorV1())
             u("useLocalDetail") = If(chain.LocalDetailGain IsNot Nothing, 1.0F, 0.0F)
             u("useLocalColor") = If(chain.LocalColorGain IsNot Nothing, 1.0F, 0.0F)
             u("useLocalHighlight") = If(localBase IsNot Nothing AndAlso chain.LocalHighlightShift IsNot Nothing, 1.0F, 0.0F)
@@ -1287,6 +1333,8 @@ half4 main(float2 p) {
             u("presetStrength") = chain.PresetStrength
             u("posterize") = CSng(chain.PosterizeLevels)
             u("threshold") = CSng(chain.ThresholdLevel)
+            ' Die eigenen Werte eines Shaders auf demselben Text (das Raster der Ebenen auf der Karte).
+            extraUniforms?.Invoke(u)
 
             ' Die Teil-Shader SOFORT wieder freigeben; der fertige Shader haelt eigene Verweise.
             ' Blieben sie dem Speicherbereiniger, gaebe dessen Faden irgendwann die letzte Referenz
@@ -1556,6 +1604,7 @@ uniform float premulIn;
 uniform float useLocal; uniform float useLocalDetail; uniform float useLocalColor; uniform float useLocalHighlight;
 uniform float useShadowGain; uniform float shadowGainDetail; uniform float shadowGainChroma; uniform float shadowGainFine;
 uniform float shadowGainSurround;
+uniform float useRestoreSurround; uniform float restoreFromGrid; uniform float restoreBlock; uniform float restoreFloor;
 uniform float2 baseSize; uniform float2 baseOrigin; uniform float baseStep;
 uniform float useRawStage; uniform float useRawShadow; uniform float rawPro;
 uniform float useJoint; uniform float jointW;
@@ -2117,7 +2166,8 @@ float3 curvesMelissa(float3 c) {
     return float3(tab(1.0, clamp(nn.r, 0.0, 1.0)), tab(1.0, clamp(nn.g, 0.0, 1.0)), tab(1.0, clamp(nn.b, 0.0, 1.0)));
 }
 
-float4 preMixer(float3 c, float2 p) {
+// Die Stufen 0 bis 2 (PreMixerStages.ApplyBeforeTone): Vorgriff, Filmnegativ, Weissabgleich, Farbmatrix.
+float3 preTone(float3 c) {
     float rr = c.r; float gg = c.g; float bb = c.b;
 
     if (useRawStage > 0.5 && useRawShadow > 0.5) {
@@ -2153,7 +2203,14 @@ float4 preMixer(float3 c, float2 p) {
         float3 n = float3(dot(cm0, v), dot(cm1, v), dot(cm2, v)) + cmOff;
         rr = clamp(n.r, 0.0, 1.0); gg = clamp(n.g, 0.0, 1.0); bb = clamp(n.b, 0.0, 1.0);
     }
+    return float3(rr, gg, bb);
+}
 
+// Stufe 3, die Tonstufe (PreMixerStages.ApplyTone), auf eine Farbe nach den Stufen 0 bis 2.
+// Rueckgabe: Farbe und die Saettigung vor der Tonstufe. surround > 0.5: das Chroma-Tor der
+// Fassung 1 des Restores an der Farbe der Umgebung (restoreFloor, voll ab dem Dreifachen).
+float4 toneStage(float3 c, float2 p, float surround) {
+    float rr = c.r; float gg = c.g; float bb = c.b;
     float satVorTon = 0.0;
     float3 vorTon = float3(rr, gg, bb);
     if (useScalar > 0.5) {
@@ -2161,11 +2218,23 @@ float4 preMixer(float3 c, float2 p) {
         float vMin = min(rr, min(gg, bb));
         float lVor = (vMax + vMin) / 2.0;
         float chromaVor = vMax - vMin;
-        if (lVor < 0.25 && chromaVor > 0.02) {
+        if (surround < 0.5) {
+            if (lVor < 0.25 && chromaVor > 0.02) {
+                float nenner = 1.0 - abs(2.0 * lVor - 1.0);
+                if (nenner > 0.00001) {
+                    satVorTon = chromaVor / nenner;
+                    float torC = min(1.0, (chromaVor - 0.02) / 0.04);
+                    torC = torC * torC * (3.0 - 2.0 * torC);
+                    float tFade = 1.0;
+                    if (lVor > 0.1) { tFade = 1.0 - (lVor - 0.1) / 0.15; tFade = tFade * tFade * (3.0 - 2.0 * tFade); }
+                    satVorTon *= torC * tFade;
+                }
+            }
+        } else if (lVor < 0.25 && chromaVor > restoreFloor) {
             float nenner = 1.0 - abs(2.0 * lVor - 1.0);
             if (nenner > 0.00001) {
                 satVorTon = chromaVor / nenner;
-                float torC = min(1.0, (chromaVor - 0.02) / 0.04);
+                float torC = min(1.0, (chromaVor - restoreFloor) / (2.0 * restoreFloor));
                 torC = torC * torC * (3.0 - 2.0 * torC);
                 float tFade = 1.0;
                 if (lVor > 0.1) { tFade = 1.0 - (lVor - 0.1) / 0.15; tFade = tFade * tFade * (3.0 - 2.0 * tFade); }
@@ -2275,14 +2344,64 @@ float4 preMixer(float3 c, float2 p) {
     return float4(rr, gg, bb, satVorTon);
 }
 
+float4 preMixer(float3 c, float2 p) {
+    return toneStage(preTone(c), p, 0.0);
+}
+
+// RestoreHeldLuminance und AddSurroundRestore: der Restore der Tonstufe in Fassung 1. px ist der
+// Bildpunkt nach der Tonstufe, pre derselbe nach den Stufen 0 bis 2 (die Umgebung ohne Raster). Die
+// Farbe der Umgebung vor der Tonwertkurve geht durch dieselbe Tonstufe; was ihr Restore an Farbe
+// gibt (Saettigung gehoben, Leuchtdichte gehalten), kommt je Kanal im Linearlicht dazu. Jeder
+// Tabellenzugriff fuer sich (siehe oben).
+float3 surroundRestore(float3 px, float3 pre, float2 p) {
+    float3 q = pre;
+    if (restoreFromGrid > 0.5) {
+        float2 g = clamp((p - baseOrigin) / baseStep - 0.5, float2(0.0), baseSize - 1.0) + 0.5;
+        float qR = gridValue(g, restoreBlock);
+        float qG = gridValue(g, restoreBlock + 1.0);
+        float qB = gridValue(g, restoreBlock + 2.0);
+        q = float3(qR, qG, qB);
+    }
+    float4 t = toneStage(q, p, 1.0);
+    float satS = t.a;
+    if (satS <= 0.0) return px;
+    float3 hs = rgbToHsl(t.rgb);
+    if (satS <= hs.y) return px;
+    float3 c0 = hslToRgb(hs.x, hs.y, hs.z);
+    float y0 = 0.2126 * srgbDecode(clamp(c0.r, 0.0, 1.0)) + 0.7152 * srgbDecode(clamp(c0.g, 0.0, 1.0)) +
+               0.0722 * srgbDecode(clamp(c0.b, 0.0, 1.0));
+    float3 c1 = hslToRgb(hs.x, satS, hs.z);
+    float3 l1 = float3(srgbDecode(clamp(c1.r, 0.0, 1.0)), srgbDecode(clamp(c1.g, 0.0, 1.0)), srgbDecode(clamp(c1.b, 0.0, 1.0)));
+    float y1 = 0.2126 * l1.r + 0.7152 * l1.g + 0.0722 * l1.b;
+    if (y1 > 0.0000001) {
+        float k = y0 / y1;
+        c1 = float3(srgbEncode(clamp(l1.r * k, 0.0, 1.0)), srgbEncode(clamp(l1.g * k, 0.0, 1.0)), srgbEncode(clamp(l1.b * k, 0.0, 1.0)));
+    }
+    float3 back = rgbToHsl(c1);
+    float3 w = hslToRgb(back.x, back.y, back.z);
+    float dR = srgbDecode(clamp(w.r, 0.0, 1.0)) - srgbDecode(clamp(t.r, 0.0, 1.0));
+    float dG = srgbDecode(clamp(w.g, 0.0, 1.0)) - srgbDecode(clamp(t.g, 0.0, 1.0));
+    float dB = srgbDecode(clamp(w.b, 0.0, 1.0)) - srgbDecode(clamp(t.b, 0.0, 1.0));
+    return float3(srgbEncode(clamp(srgbDecode(clamp(px.r, 0.0, 1.0)) + dR, 0.0, 1.0)),
+                  srgbEncode(clamp(srgbDecode(clamp(px.g, 0.0, 1.0)) + dG, 0.0, 1.0)),
+                  srgbEncode(clamp(srgbDecode(clamp(px.b, 0.0, 1.0)) + dB, 0.0, 1.0)));
+}
+
 half4 main(float2 p) {
     half4 pix = src.eval(p);
     float a = float(pix.a);
     float a255 = floor(a * 255.0 + 0.5);
     if (a255 <= 0.0) return half4(0.0);
-    float4 pre = preMixer(decodePixel(pix, a255), p);
+    float3 beforeTone = preTone(decodePixel(pix, a255));
+    float4 pre = toneStage(beforeTone, p, 0.0);
     float rr = pre.r; float gg = pre.g; float bb = pre.b;
     float satVorTon = pre.a;
+    if (useRestoreSurround > 0.5) {
+        // Restore in Fassung 1: die Farbe aus der Umgebung, der Bildpunkt selbst danach ohne.
+        float3 rs = surroundRestore(pre.rgb, beforeTone, p);
+        rr = rs.r; gg = rs.g; bb = rs.b;
+        satVorTon = 0.0;
+    }
 
     // Die Fuehrungsfarbe des Farbmischers (MixerGuideSigma): dieselbe Stelle des geglaetteten
     // Bilds durch dieselben Stufen, dann nach HSL und durch die Luminanzkurve.

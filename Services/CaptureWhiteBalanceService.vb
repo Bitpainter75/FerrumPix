@@ -91,12 +91,26 @@ Namespace Services
         ''' gültige Multiplikatoren - der Aufrufer behandelt alle drei Fälle gleich, nämlich als
         ''' "keine Angabe".
         '''
-        ''' Kostet gemessen unter einer Millisekunde, weil dafür kein Entpacken nötig ist. Wer die
-        ''' Zahl in einer Schleife über viele Dateien braucht, darf sie deshalb einfach holen.</summary>
+        ''' Kostet gemessen unter einer Millisekunde, weil dafür im Regelfall kein Entpacken nötig
+        ''' ist. Die Ausnahme (X3F, CRW, Monochrom- und Scanner-DNG, einige ältere Formate) entpackt
+        ''' unter der Decode-Schleuse und kann hinter einem laufenden Decode warten
+        ''' (<see cref="RawDecodeService.ReadCameraColorFacts"/>). Auf dem Anzeigefaden deshalb
+        ''' vorher <see cref="PrepareForRawFileAsync"/> abwarten.</summary>
         Public Shared Function ForRawFile(path As String) As CaptureWhiteBalance
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
             If Not RawPreviewService.IsSupportedRaw(path) Then Return Nothing
             Return FromCameraFacts(RawDecodeService.ReadCameraColorFacts(path))
+        End Function
+
+        ''' <summary>Für den Anzeigefaden: danach antwortet <see cref="ForRawFile"/> für
+        ''' <paramref name="path"/> ohne Warten. Muss die Datei entpackt werden, geschieht das im
+        ''' Hintergrund unter der Decode-Schleuse (<see cref="RawDecodeService.PrepareCameraColorFactsAsync"/>);
+        ''' sonst ist die Aufgabe sofort erledigt. Wirft nicht.</summary>
+        Public Shared Function PrepareForRawFileAsync(path As String) As Threading.Tasks.Task
+            If String.IsNullOrWhiteSpace(path) OrElse Not RawPreviewService.IsSupportedRaw(path) Then
+                Return Threading.Tasks.Task.CompletedTask
+            End If
+            Return RawDecodeService.PrepareCameraColorFactsAsync(path)
         End Function
 
         ''' <summary>Der Weißabgleich der Aufnahme, oder Nothing, wenn die Daten dafür nicht

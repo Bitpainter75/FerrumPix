@@ -13972,4 +13972,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>如果图库中只选中一个 RAW 并保持不变，它会在后台预先冲洗，之后编辑器打开它会更快。这会让位于其他任何工作，选择改变时中止，不适用于来自服务器的图像，60 百万像素时约占用 370 MB 内存。</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>已放弃此次点击，选区在此期间已被更改</value>
+  </data>
 </root>

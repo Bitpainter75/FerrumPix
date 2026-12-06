@@ -744,6 +744,8 @@ Namespace ViewModels
             ' Eine geänderte Maske gehört nicht mehr sicher zu der Ebene, aus der sie geladen wurde.
             _selectionSourceAnnotationId = ""
             _runningSelectionLayerId = ""
+            ' Derselbe Engpass zaehlt den Stand der Auswahl fuer wartende Klicks der Objektauswahl.
+            BumpSelectionGeneration()
             If _selectionMask IsNot Nothing AndAlso Not Object.ReferenceEquals(_selectionMask, mask) Then _selectionMask.Dispose()
             _selectionMask = mask
             _selectionMaskRect = rectPx
@@ -770,6 +772,7 @@ Namespace ViewModels
         End Sub
 
         Private Sub ClearSelectionMask()
+            BumpSelectionGeneration()
             DropSelectionRefinePreview()
             _selectionSourceAnnotationId = ""
             _selectionMask?.Dispose()

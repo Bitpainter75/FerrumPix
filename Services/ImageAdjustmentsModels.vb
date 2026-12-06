@@ -701,6 +701,8 @@ Namespace Services
             look.ShadowsGainVersion = If(look.ShadowsGainMatters(), CurrentShadowsGainVersion, 0)
             ' Ebenso die Fassung von Weiss.
             look.WhitesShapeVersion = If(look.WhitesShapeMatters(), CurrentWhitesShapeVersion, 0)
+            ' Ebenso die Fassung des Restores der Tonstufe.
+            look.ToneRestoreVersion = If(look.ToneRestoreMatters(), CurrentToneRestoreVersion, 0)
             look.FilterPreset = name.Trim()
             look.FilterStrength = CSng(Math.Max(0, Math.Min(100, strengthPercent)))
             Return look
@@ -923,10 +925,12 @@ Namespace Services
         ''' <summary>Fassung der gehobenen Tiefen in grossen dunklen Flaechen. 0 ist der Weg bis 0.9.96
         ''' und gilt fuer jedes Rezept ohne das Feld: die oertlichen Tiefen verschieben jeden Kanal um
         ''' denselben Betrag im Gammawert; Abstand der Kanaele und Zeichnung bleiben so klein wie im
-        ''' Nullbild, und eine fast schwarze Flaeche wird hell, aber grau und flach (Issue 173). 1
-        ''' (<see cref="CurrentShadowsGainVersion"/>): in Basen bis L* 3 wird der Hub der Kennlinie
-        ''' eine Verstaerkung im Linearlicht, weich zurueck zur Verschiebung bis L* 12
-        ''' (ImageProcessor.BuildShadowsGainTables).
+        ''' Nullbild, und eine fast schwarze Flaeche wird hell, aber grau und flach (Issue 173). 1:
+        ''' in Basen bis L* 3 wird der Hub der Kennlinie eine Verstaerkung im Linearlicht, weich zurueck
+        ''' zur Verschiebung bis L* 12 (ImageProcessor.BuildShadowsGainTables). 2
+        ''' (<see cref="CurrentShadowsGainVersion"/>): wie 1, nur erreicht das feine Band 0,75 statt 0,6
+        ''' der Mehrverstaerkung; in Fassung 1 bekam eine feine Kante im gehobenen Dunkel dadurch einen
+        ''' duennen dunklen Saum (ImageProcessor.ShadowsGainParameters.Version2).
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
         ''' Fassung wirkt nur mit gehobenen Tiefen (<see cref="ShadowsGainMatters"/>) und wird nur dann
@@ -936,7 +940,7 @@ Namespace Services
         ''' Bedingung die Fassung der anderen festgehalten.</summary>
         Public Property ShadowsGainVersion As Integer = 0
         ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="ShadowsGainVersion"/>).</summary>
-        Public Const CurrentShadowsGainVersion As Integer = 1
+        Public Const CurrentShadowsGainVersion As Integer = 2
 
         ''' <summary>Wirkt die Fassung der Tiefen in diesem Rezept? Nur mit gehobenen Tiefen.</summary>
         Public Function ShadowsGainMatters() As Boolean
@@ -982,6 +986,66 @@ Namespace Services
         Public Shared Function WhitesShapeVersionOnOpen(loaded As ImageAdjustments) As Integer
             If loaded IsNot Nothing AndAlso loaded.WhitesShapeMatters() Then Return loaded.WhitesShapeVersion
             Return CurrentWhitesShapeVersion
+        End Function
+
+        ''' <summary>Fassung des Saettigungs-Restores der Tonstufe (ImageProcessor, Stufe 3 der
+        ''' Punktkette). 0 ist der Weg bis 0.9.96 und gilt fuer jedes Rezept ohne das Feld: ein dunkler
+        ''' Bildpunkt bekommt nach der Tonstufe die HSL-Saettigung zurueck, die er davor hatte, bei
+        ''' gleicher HSL-Helligkeit. Am einzelnen Bildpunkt hebt das die Farbe des Rauschens mit (buntes
+        ''' Farbkorn in gehobenen Schatten), und bei gleicher HSL-Helligkeit wird ein gruener Punkt
+        ''' heller als sein Nachbar (Helligkeitsumkehr an Kanten). 1
+        ''' (<see cref="CurrentToneRestoreVersion"/>): der Bildpunkt behaelt Helligkeit und Buntheit
+        ''' der Tonstufe; dazu kommt, was der Restore der geglaetteten Umgebung an Farbe gibt, im
+        ''' Linearlicht bei gehaltener Leuchtdichte, mit einem Chroma-Tor ab 0,014 statt 0,02
+        ''' (ImageProcessor.ToneRestoreVersion1).
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
+        ''' Fassung wirkt mit jedem Regler, der die Tonstufe rechnet (<see cref="ToneRestoreMatters"/>),
+        ''' und wird nur dann gespeichert. Sie haengt nicht an einem einzelnen Regler; als Feld steht
+        ''' sie beim Eintrag Schwarz (AdjustmentEntries) und wandert mit jedem Tonregler und jeder
+        ''' Kurve. Allein zaehlt das Feld nie als Bearbeitung.</summary>
+        Public Property ToneRestoreVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="ToneRestoreVersion"/>).</summary>
+        Public Const CurrentToneRestoreVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung des Restores in diesem Rezept? Mit jedem Regler, der die Tonstufe
+        ''' immer rechnet: Helligkeit, Kontrast, Lichter, Tiefen, Weiss, Schwarz, Punkt- und
+        ''' Kanalkurven. Die Belichtung zaehlt nicht: bei einer RAW rechnet sie in der RAW-Stufe, und
+        ''' jede RAW ohne Rezept traegt die Grundbelichtung der Kamera; mit ihr waere schon das blosse
+        ''' Oeffnen eine Bearbeitung. Eine Bearbeitung nur mit Belichtung (an einem Bild ohne RAW-Stufe)
+        ''' rechnet deshalb in der Fassung 0.</summary>
+        Public Function ToneRestoreMatters() As Boolean
+            Return Brightness <> 0.0F OrElse Contrast <> 0.0F OrElse Highlights <> 0.0F OrElse ShadowsLevel <> 0.0F OrElse
+                   Whites <> 0.0F OrElse Blacks <> 0.0F OrElse
+                   Not IsIdentityCurve(CurveRgbPoints) OrElse Not IsIdentityCurve(CurveRedPoints) OrElse
+                   Not IsIdentityCurve(CurveGreenPoints) OrElse Not IsIdentityCurve(CurveBluePoints)
+        End Function
+
+        ''' <summary>Liest der Restore dieses Rezepts die geglaettete Umgebung (Fassung 1 und eine
+        ''' Tonstufe)? Dann braucht die Kette eine Basis aus dem ganzen Bild wie die oertlichen Lichter
+        ''' und Tiefen (<see cref="UsesLocalToneZones"/>).</summary>
+        Public Function ToneRestoreReadsSurround() As Boolean
+            Return ToneRestoreVersion >= 1 AndAlso ToneRestoreMatters()
+        End Function
+
+        ''' <summary>Die Fassung des Restores fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
+        ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="HighlightsShapeVersionOnOpen"/>.</summary>
+        Public Shared Function ToneRestoreVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.ToneRestoreMatters() Then Return loaded.ToneRestoreVersion
+            Return CurrentToneRestoreVersion
+        End Function
+
+        ''' <summary>Setzt <paramref name="look"/> einen Regler, an dem die Fassung des Restores haengt
+        ''' (<see cref="ToneRestoreMatters"/>), gegenueber <paramref name="neutral"/>?</summary>
+        Public Shared Function SetsToneRestoreSlider(look As ImageAdjustments, neutral As ImageAdjustments) As Boolean
+            If look Is Nothing Then Return False
+            Return look.Brightness <> neutral.Brightness OrElse look.Contrast <> neutral.Contrast OrElse
+                   look.Highlights <> neutral.Highlights OrElse look.ShadowsLevel <> neutral.ShadowsLevel OrElse
+                   look.Whites <> neutral.Whites OrElse look.Blacks <> neutral.Blacks OrElse
+                   Not String.Equals(look.CurveRgbPoints, neutral.CurveRgbPoints, StringComparison.Ordinal) OrElse
+                   Not String.Equals(look.CurveRedPoints, neutral.CurveRedPoints, StringComparison.Ordinal) OrElse
+                   Not String.Equals(look.CurveGreenPoints, neutral.CurveGreenPoints, StringComparison.Ordinal) OrElse
+                   Not String.Equals(look.CurveBluePoints, neutral.CurveBluePoints, StringComparison.Ordinal)
         End Function
 
         ''' <summary>Der Drehpunkt des Kontrasts fuer das QUELLBILD, als sRGB-Grauwert zwischen 0 und
@@ -2276,10 +2340,17 @@ Namespace Services
         ''' (<see cref="ChdkDevelopmentVersion"/>), deren Startwerte gemeint sind. Kleiner null, die
         ''' Vorgabe, heisst: die eines neuen Rezepts. Der Editor gibt die Fassung des offenen Rezepts
         ''' mit, wenn er einzelne Regler zuruecksetzt: eine Bearbeitung in der alten Fassung startet
-        ''' mit Belichtung 0, nicht mit dem BaselineExposure der Datei.</para></summary>
+        ''' mit Belichtung 0, nicht mit dem BaselineExposure der Datei.</para>
+        '''
+        ''' <para><paramref name="withCaptureWhiteBalance"/> False laesst Aufnahme-Anker und
+        ''' Weissabgleichmodell weg. Nur fuer Aufrufer, die diese Felder nicht lesen, etwa den
+        ''' Vergleich mit den Startwerten (sie gehoeren der Datei, FileOwnedPropertyNames): dann
+        ''' braucht es keine Farbfakten, und bei den Formaten, die dafuer entpackt werden, wartet
+        ''' niemand an der Decode-Schleuse.</para></summary>
         Public Shared Function ForUneditedRaw(Optional path As String = Nothing,
                                               Optional forNegative As Boolean = False,
-                                              Optional chdkVersion As Integer = -1) As ImageAdjustments
+                                              Optional chdkVersion As Integer = -1,
+                                              Optional withCaptureWhiteBalance As Boolean = True) As ImageAdjustments
             ' Der Startwert der Farbrauschminderung kommt aus den Einstellungen (RAW-Entwicklung), ab
             ' Werk 25, 0 heisst aus; die grobe Stufe steht fest auf 0. Die Farbrauschminderung laeuft
             ' bei jedem Bildwechsel mit; wer auf einem langsamen Rechner arbeitet, kann sie dort
@@ -2347,7 +2418,7 @@ Namespace Services
             ' Tonkurve (WhiteBalanceOnRamp). Ohne sie rechneten Betrachter, Galerie und Farbsuche
             ' dieselbe Datei hinter der Kurve, der Editor davor. Die Felder gehoeren der Datei und
             ' zaehlen nicht als Bearbeitung (FileOwnedPropertyNames).
-            If Not String.IsNullOrWhiteSpace(path) Then
+            If withCaptureWhiteBalance AndAlso Not String.IsNullOrWhiteSpace(path) Then
                 Try
                     Dim capture = CaptureWhiteBalanceService.ForRawFile(path)
                     If capture IsNot Nothing Then
@@ -2412,6 +2483,7 @@ Namespace Services
                 If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
+                If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 Dim value = p.GetValue(look)
                 Dim standard = p.GetValue(neutral)
@@ -2435,6 +2507,9 @@ Namespace Services
             ' Ebenso Weiss mit seiner Fassung.
             If look.Whites <> neutral.Whites Then WhitesShapeVersion = WhitesShapeVersionOnOpen(look)
             If Not WhitesShapeMatters() Then WhitesShapeVersion = 0
+            ' Ebenso die Fassung des Restores, mit jedem Tonregler und jeder Kurve.
+            If SetsToneRestoreSlider(look, neutral) Then ToneRestoreVersion = ToneRestoreVersionOnOpen(look)
+            If Not ToneRestoreMatters() Then ToneRestoreVersion = 0
             ' Setzt der Look den Dunst, bringt er seine Fassung mit; eine Fassung 0 des Looks waere
             ' sonst als Neutralwert uebergangen und der Dunst rechnete in der Fassung des Ziels.
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
@@ -2483,7 +2558,8 @@ Namespace Services
         ''' neu angelegt, aus einem XMP-Preset, geladen, kopiert oder im Stapel.
         '''
         ''' Betroffen sind die Fassungen, die mit einem Regler wandern und in der Kette einer Ebene
-        ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, gehobene Tiefen, Farbrauschminderung, Dunst, Korn,
+        ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, gehobene Tiefen, Weiss, Restore der
+        ''' Tonstufe, Farbrauschminderung, Dunst, Korn,
         ''' Zurueckrechnen und die Rauschschwelle der Schaerfe. Den Drehpunkt des Kontrasts
         ''' (<see cref="ContrastPivotInSource"/>) reicht der Aufrufer dazu herein; die Tonfassung
         ''' wirkt in einer Ebene nicht, weil sie keine Belichtung in der RAW-Stufe hat, und folgt nur
@@ -2508,6 +2584,7 @@ Namespace Services
             HighlightsShapeVersion = If(HighlightsShapeMatters(), If(HighlightsShapeVersionOfImage(image), CurrentHighlightsShapeVersion), 0)
             ShadowsGainVersion = If(ShadowsGainMatters(), If(ShadowsGainVersionOfImage(image), CurrentShadowsGainVersion), 0)
             WhitesShapeVersion = If(WhitesShapeMatters(), If(WhitesShapeVersionOfImage(image), CurrentWhitesShapeVersion), 0)
+            ToneRestoreVersion = If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
             ColorNoiseModel =If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
             HazeModel = If(Haze > 0, If(HazeModelOfImage(image), CurrentHazeModel), 0)
             GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
@@ -2566,6 +2643,11 @@ Namespace Services
         ''' <summary>Fassung von Weiss von Bild und Maskenebenen.</summary>
         Public Shared Function WhitesShapeVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.WhitesShapeMatters(), Function(a) a.WhitesShapeVersion)
+        End Function
+
+        ''' <summary>Fassung des Restores der Tonstufe von Bild und Maskenebenen.</summary>
+        Public Shared Function ToneRestoreVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.ToneRestoreMatters(), Function(a) a.ToneRestoreVersion)
         End Function
 
         ''' <summary>Fassung der Farbrauschminderung von Bild und Maskenebenen.</summary>
@@ -2798,6 +2880,8 @@ Namespace Services
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
                 ' Ebenso die Fassung von Weiss; mit ihr zaehlt Weiss.
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
+                ' Ebenso die Fassung des Restores der Tonstufe; mit ihr zaehlen die Tonregler.
+                If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
@@ -2881,6 +2965,9 @@ Namespace Services
             ' Die Fassung von Weiss wirkt nur mit Weiss.
             If Not own.WhitesShapeMatters() Then own.WhitesShapeVersion = 0
             If Not reference.WhitesShapeMatters() Then reference.WhitesShapeVersion = 0
+            ' Die Fassung des Restores der Tonstufe wirkt nur mit einem Tonregler oder einer Kurve.
+            If Not own.ToneRestoreMatters() Then own.ToneRestoreVersion = 0
+            If Not reference.ToneRestoreMatters() Then reference.ToneRestoreVersion = 0
             ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
             ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
             own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
@@ -3011,6 +3098,7 @@ Namespace Services
                 .HighlightsShapeVersion = HighlightsShapeVersion,
                 .ShadowsGainVersion = ShadowsGainVersion,
                 .WhitesShapeVersion = WhitesShapeVersion,
+                .ToneRestoreVersion = ToneRestoreVersion,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],
                 .Glow = Glow,

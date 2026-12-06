@@ -14018,4 +14018,7 @@
   <data name="Bleibt_in_der_Galerie_eine_einzelne_RAW_markiert_a615e879" xml:space="preserve">
     <value>अगर गैलरी में एक ही RAW चुना हुआ रहता है, तो उसे पृष्ठभूमि में पहले से विकसित किया जाता है, ताकि संपादक उसे बाद में जल्दी खोले। यह हर दूसरे काम को रास्ता देता है, चयन बदलने पर रुक जाता है, सर्वर की छवियों पर लागू नहीं होता और 60 मेगापिक्सेल पर लगभग 370 MB मेमोरी लेता है।</value>
   </data>
+  <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
+    <value>क्लिक छोड़ दिया गया, इस बीच चयन बदल गया है</value>
+  </data>
 </root>

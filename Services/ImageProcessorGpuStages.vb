@@ -3879,25 +3879,28 @@ half4 main(float2 p) {
         ''' Umgebungsstufen, also ohne eigenes Hoch- und Zurueckladen je Ebene; vorher brauchte jede
         ''' Ebene beides und mischte danach auf dem Prozessor. Nur fuer Ebenen, die aus der
         ''' Punktkette allein bestehen (LayerRunsAsGpuStage); die Kette ist schon gebaut und braucht
-        ''' weder oertliche Basis noch Fuehrung des Farbmischers. <paramref name="mask"/> ist eine
-        ''' eigene Kopie der Maske (Alpha8) und gehoert ab hier dem Auftrag.</summary>
-        Private Shared Function LayerOnGpu(chain As PointOpChain, mask As SKImage) As Func(Of GRContext, SKImage, SKSurface)
-            Return Function(gr, image) LayerStageOnGpu(gr, image, chain, Nothing, Nothing, Nothing, mask, ownsMask:=True)
+        ''' keine Fuehrung des Farbmischers. Braucht sie eine oertliche Basis (oertliche Lichter und
+        ''' Tiefen, Restore der Tonstufe in Fassung 1), entsteht sie nach <paramref name="localPlan"/>
+        ''' auf der Karte aus dem Bild unter der Ebene (ImageProcessorGpuLayerBase.vb).
+        ''' <paramref name="mask"/> ist eine eigene Kopie der Maske (Alpha8) und gehoert ab hier dem Auftrag.</summary>
+        Private Shared Function LayerOnGpu(chain As PointOpChain, mask As SKImage, localPlan As LayerLocalBasePlan) As Func(Of GRContext, SKImage, SKSurface)
+            Return Function(gr, image) LayerStageOnGpu(gr, image, chain, Nothing, Nothing, Nothing, mask, ownsMask:=True, localPlan:=localPlan)
         End Function
 
         ''' <summary>Dieselbe Ebene fuer die Anzeige im Reglerzug: Tabellen und Maske gehoeren dem
         ''' Rahmen (ImageProcessorGpuDisplay.vb), der sie mehrmals rechnen kann; hier wird nur
         ''' hochgeladen und gemischt.</summary>
         Friend Shared Function DisplayLayerOnGpu(chain As PointOpChain, table As SKImage, cubeA As SKImage, cubeB As SKImage,
-                                                 mask As SKImage) As Func(Of GRContext, SKImage, SKSurface)
-            Return Function(gr, image) LayerStageOnGpu(gr, image, chain, table, cubeA, cubeB, mask, ownsMask:=False)
+                                                 mask As SKImage, localPlan As LayerLocalBasePlan) As Func(Of GRContext, SKImage, SKSurface)
+            Return Function(gr, image) LayerStageOnGpu(gr, image, chain, table, cubeA, cubeB, mask, ownsMask:=False, localPlan:=localPlan)
         End Function
 
         ''' <summary>Rechnet eine Ebene: Tabellen, die nicht mitkommen (Nothing), entstehen hier und
         ''' gehen hier frei; mitgegebene bleiben dem Aufrufer, ebenso die Maske ohne <paramref name="ownsMask"/>.</summary>
         Private Shared Function LayerStageOnGpu(gr As GRContext, image As SKImage, chain As PointOpChain,
                                                 tableRaster As SKImage, cubeARaster As SKImage, cubeBRaster As SKImage,
-                                                mask As SKImage, ownsMask As Boolean) As SKSurface
+                                                mask As SKImage, ownsMask As Boolean,
+                                                Optional localPlan As LayerLocalBasePlan = Nothing) As SKSurface
             Dim made As New List(Of IDisposable)()
             Try
                 Dim effect = PointOpEffect()
@@ -3918,6 +3921,16 @@ half4 main(float2 p) {
                 Dim cubeA = onCard(If(cubeARaster, BuildCubeImage(chain, 0)), cubeARaster Is Nothing)
                 Dim cubeB = onCard(If(cubeBRaster, BuildCubeImage(chain, 1)), cubeBRaster Is Nothing)
                 Dim guide = onCard(BuildGuideImage(image, chain), True)
+                ' Die oertliche Basis der Ebene aus dem Bild unter ihr, auf der Karte gemittelt und
+                ' geglaettet; ohne Plan der Platzhalter.
+                Dim localBase As LocalToneBase = Nothing
+                If localPlan IsNot Nothing Then
+                    Dim built = PerformanceTraceService.Measure("Layers: local base of the layer on the GPU",
+                        Function() BuildLayerLocalBaseOnGpu(gr, image, chain, localPlan, table, dither, baseImage, cubeA, cubeB, guide))
+                    made.Add(built.Image)
+                    baseImage = built.Image
+                    localBase = built.Base
+                End If
                 If ownsMask Then made.Add(mask)
                 Dim maskImage = If(gr Is Nothing, mask, mask.ToTextureImage(gr))
                 If maskImage Is Nothing Then Throw New InvalidOperationException("Maske auf der Grafikkarte nicht anlegbar.")
@@ -3926,7 +3939,7 @@ half4 main(float2 p) {
                 Dim surface = NewStageSurface(gr, image.Width, image.Height)
                 If surface Is Nothing Then Return Nothing
                 Dim sampling = New SKSamplingOptions(SKFilterMode.Nearest)
-                Using adjusted = PointOpShader(effect, chain, image, table, dither, baseImage, cubeA, cubeB, guide, Nothing, True),
+                Using adjusted = PointOpShader(effect, chain, image, table, dither, baseImage, cubeA, cubeB, guide, localBase, True),
                       baseShader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling),
                       maskShader = maskImage.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling)
                     Dim children = New SKRuntimeEffectChildren(mix)
