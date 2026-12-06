@@ -5804,8 +5804,10 @@ Namespace Services
         ''' alle negativ zwischen -0,2 und -1,0 Stufen. Bei einer Fujifilm-RAF der DR-Modus der
         ''' Kamera (siehe <see cref="FujiDynamicRangePercent"/>), bei einer Canon-CR2 oder -CR3 die
         ''' Tonwertpriorität (siehe <see cref="CanonHighlightTonePriority"/>), bei einer Pentax-PEF
-        ''' die Lichterkorrektur (siehe <see cref="PentaxHighlightCorrection"/>). Alle uebrigen
-        ''' Formate sagen nichts.</para>
+        ''' die Lichterkorrektur (siehe <see cref="PentaxHighlightCorrection"/>), bei einer Nikon-NEF
+        ''' oder -NRW eine Lo-Stufe unter der Grund-ISO (siehe <see cref="NikonLowIsoStops"/>) und bei
+        ''' einer Sony-ARW die Stufen unter der Grund-ISO (siehe <see cref="SonyStopsAboveBaseIso"/>),
+        ''' beide negativ. Alle uebrigen Formate sagen nichts.</para>
         '''
         ''' <para>WOFUER ES GEBRAUCHT WIRD: unsere Basisstufe entwickelt mit einer FESTEN
         ''' Grundbelichtung, gefittet an einer Kamera. Eine Datei, die ausdruecklich eine halbe Stufe
@@ -5823,13 +5825,16 @@ Namespace Services
         Public Shared Function BaselineExposureStops(path As String,
                                                      Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As Double
             If String.IsNullOrEmpty(path) Then Return 0.0
-            ' Nur DNG, RAF, Canons CR2/CR3 und Pentax' PEF sagen etwas. Die Abkuerzung spart den Metadatenlauf
-            ' fuer alle anderen Formate.
+            ' Nur DNG, RAF, Canons CR2/CR3, Pentax' PEF, Nikons NEF/NRW und Sonys ARW sagen etwas.
+            ' Die Abkuerzung spart den Metadatenlauf fuer alle anderen Formate.
             Dim isRaf = path.EndsWith(".raf", StringComparison.OrdinalIgnoreCase)
             Dim isCanon = path.EndsWith(".cr2", StringComparison.OrdinalIgnoreCase) OrElse
                           path.EndsWith(".cr3", StringComparison.OrdinalIgnoreCase)
             Dim isPef = path.EndsWith(".pef", StringComparison.OrdinalIgnoreCase)
-            If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso
+            Dim isNikon = path.EndsWith(".nef", StringComparison.OrdinalIgnoreCase) OrElse
+                          path.EndsWith(".nrw", StringComparison.OrdinalIgnoreCase)
+            Dim isArw = path.EndsWith(".arw", StringComparison.OrdinalIgnoreCase)
+            If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso Not isNikon AndAlso Not isArw AndAlso
                Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return 0.0
 
             ' Die alte Fassung hat einen eigenen Eintrag, aber nur bei einer CHDK-DNG: fuer jede
@@ -5868,6 +5873,29 @@ Namespace Services
                 End If
                 If isPef Then
                     stops = If(PentaxHighlightCorrection(PentaxDynamicRangeExpansion(verzeichnisse)) = 1, 1.0, 0.0)
+                    SyncLock BaselineExposuresLock
+                        BaselineExposures(cacheKey) = stops
+                    End SyncLock
+                    Return stops
+                End If
+                If isNikon Then
+                    Dim nikon = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.NikonType2MakernoteDirectory)().FirstOrDefault()
+                    stops = -NikonLowIsoStops(ByteArray(nikon?.GetObject(NikonIsoInfoTag)))
+                    SyncLock BaselineExposuresLock
+                        BaselineExposures(cacheKey) = stops
+                    End SyncLock
+                    Return stops
+                End If
+                If isArw Then
+                    Dim ifd0Arw = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault()
+                    Dim sony = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.SonyType1MakernoteDirectory)().FirstOrDefault()
+                    Dim aboveBase = SonyStopsAboveBaseIso(ifd0Arw?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel),
+                                                          ByteArray(sony?.GetObject(SonyTag9416)),
+                                                          ByteArray(sony?.GetObject(SonyTag9405)),
+                                                          ByteArray(sony?.GetObject(SonyTag2010)))
+                    ' Nur UNTER der Grund-ISO: darueber ist die Stufe die gewoehnliche Verstaerkung,
+                    ' die das Referenzprogramm nicht ausgleicht.
+                    stops = If(aboveBase.HasValue AndAlso aboveBase.Value < -SonyBelowBaseMinimum, aboveBase.Value, 0.0)
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6081,6 +6109,139 @@ Namespace Services
             If dynamicRangeExpansion Is Nothing OrElse dynamicRangeExpansion.Length < 1 Then Return -1
             Dim value = dynamicRangeExpansion(0)
             Return If(value = 0 OrElse value = 1, CInt(value), -1)
+        End Function
+
+        ''' <summary>ISOInfo (0x0025) im Herstellerblock von Nikon (Typ 2).</summary>
+        Private Const NikonIsoInfoTag As Integer = &H25
+
+        ''' <summary>Wie viele Stufen eine Nikon-Aufnahme UNTER der Grund-ISO liegt (Lo 0.3 bis
+        ''' Lo 1.0), 0 bei jeder anderen Einstellung und wenn die Datei nichts dazu sagt.
+        '''
+        ''' <para>WAS DIE STUFE TUT: Unter der Grund-ISO belichtet die Kamera die Rohdaten reichlicher,
+        ''' als die eingestellte Empfindlichkeit sagt, und zieht ihr eigenes JPEG wieder herunter.
+        ''' Das Referenzprogramm gleicht das je Datei im BaselineExposure der DNG aus, genau um die
+        ''' Stufe tiefer als die uebrigen Aufnahmen des Modells: am Bestand alle 13 Dateien mit Lo 1.0
+        ''' (D800 ISO 50: -0,65 gegen +0,35 bei allen neun mit ISO 100; D700 -0,5 gegen +0,5; D300
+        ''' -0,5 gegen +0,5; D300S, D90). Ohne den Ausgleich kamen sie eine Stufe zu hell, und die
+        ''' Kameratabelle trug die Stufe bei Modellen, deren Messbilder fast nur solche waren (D700,
+        ''' D90). Die Erweiterung nach oben (Hi 0.3 bis Hi 5.0) gleicht es nicht aus (D7000 Hi 1.0,
+        ''' Z fc Hi 2.0 im Bestand unauffaellig); sie bleibt 0.</para>
+        '''
+        ''' <para>WOHER DER WERT KOMMT: die Bytes 4 und 5 von ISOInfo, ISOExpansion, immer grosses
+        ''' Ende voran (exiftool Nikon.pm): 0x0201 Lo 0.3, 0x0202 Lo 0.5, 0x0203 Lo 0.7, 0x0204
+        ''' Lo 1.0, 0x01xx die Hi-Stufen, 0 aus. Die zweite Angabe derselben Art (Bytes 10 und 11,
+        ''' ISOExpansion2) gilt NICHT: die Z 5 bei ISO 360 und die Z 8 bei ISO 3200 tragen dort Lo 1.0
+        ''' bei ausgeschalteter Erweiterung. Im Bestand belegt ist nur Lo 1.0; Lo 0.3, 0.5 und 0.7 sind
+        ''' als Drittel- und halbe Stufe genommen, wie das Referenzprogramm eine Sony mit -0,66 Stufen
+        ''' um 0,65 senkt. Andere Werte werden nicht ausgeglichen, statt einen Wert zu raten.</para></summary>
+        Public Shared Function NikonLowIsoStops(isoInfo As Byte()) As Double
+            If isoInfo Is Nothing OrElse isoInfo.Length < 6 Then Return 0.0
+            Select Case (CInt(isoInfo(4)) << 8) Or isoInfo(5)
+                Case &H201 : Return 1.0 / 3.0
+                Case &H202 : Return 0.5
+                Case &H203 : Return 2.0 / 3.0
+                Case &H204 : Return 1.0
+                Case Else : Return 0.0
+            End Select
+        End Function
+
+        ''' <summary>Sonys verschluesselte Bloecke im Herstellerblock, die StopsAboveBaseISO tragen.</summary>
+        Private Const SonyTag9416 As Integer = &H9416
+        Private Const SonyTag9405 As Integer = &H9405
+        Private Const SonyTag2010 As Integer = &H2010
+
+        ''' <summary>Ab welchem Abstand unter der Grund-ISO der Wert gilt, in Stufen. Die Felder zaehlen
+        ''' in 1/256 Stufe; der kleinste Schritt der Kameras ist eine Drittelstufe.</summary>
+        Private Const SonyBelowBaseMinimum As Double = 0.05
+
+        ''' <summary>Sonys Verschluesselung der Bloecke 0x94xx und 0x2010: jedes Byte b unter 249 steht
+        ''' als b hoch 3 modulo 249 in der Datei, die Bytes 249 bis 255 unveraendert (exiftool Sony.pm,
+        ''' Decipher). Die Abbildung ist umkehrbar; die Tafel geht vom gespeicherten zum echten Byte.</summary>
+        Private Shared ReadOnly SonyDecipherTable As Byte() = BuildSonyDecipherTable()
+
+        Private Shared Function BuildSonyDecipherTable() As Byte()
+            Dim table(255) As Byte
+            For value = 0 To 255
+                table(value) = CByte(value)
+            Next
+            For plain = 0 To 248
+                table(CInt((CLng(plain) * plain * plain) Mod 249)) = CByte(plain)
+            Next
+            Return table
+        End Function
+
+        ''' <summary>Die Fassungen von 0x2010 nach Modell und die Lage von StopsAboveBaseISO darin
+        ''' (exiftool Sony.pm, Tag2010a bis Tag2010i). Ohne die Kompaktkameras, die kein RAW
+        ''' schreiben (Tag2010d, die HX/TX/WX-Modelle in Tag2010e).</summary>
+        Private Shared ReadOnly Sony2010Layouts As (Pattern As System.Text.RegularExpressions.Regex, Offset As Integer)() = {
+            (New System.Text.RegularExpressions.Regex("^NEX-5N$"), &H113E),
+            (New System.Text.RegularExpressions.Regex("^(SLT-A(65|77)V?|NEX-(7|VG20E)|Lunar)$"), &H113E),
+            (New System.Text.RegularExpressions.Regex("^(SLT-A(37|57)|NEX-F3)$"), &H111A),
+            (New System.Text.RegularExpressions.Regex("^(SLT-A99V?|HV|SLT-A58|ILCE-(3000|3500)|NEX-(3N|5R|5T|6|VG900|VG30E)|DSC-(RX100|RX1|RX1R)|Stellar)$"), &H1172),
+            (New System.Text.RegularExpressions.Regex("^(DSC-(RX100M2|QX10|QX100))$"), &H102A),
+            (New System.Text.RegularExpressions.Regex("^(DSC-(QX30|RX10|RX100M3|HX60V|HX350|HX400V|WX220|WX350)|ILCE-(7(R|S|M2)?|[56]000|5100|QX1)|ILCA-(68|77M2))\b"), &H222),
+            (New System.Text.RegularExpressions.Regex("^(DSC-(RX0|RX1RM2|RX10M2|RX10M3|RX100M4|RX100M5|HX80|HX90V?|WX500)|ILCE-(6300|6500|7RM2|7SM2)|ILCA-99M2)\b"), &H222),
+            (New System.Text.RegularExpressions.Regex("^(ILCE-(6100A?|6400A?|6600|7C|7M3|7RM3A?|7RM4A?|9|9M2)|DSC-(RX10M4|RX100M6|RX100M5A|RX100M7A?|HX95|HX99|RX0M2)|ZV-(1[AF]?|1M2|E10))\b"), &H217)
+        }
+
+        ''' <summary>StopsAboveBaseISO einer Sony-Aufnahme: wie viele Stufen die Empfindlichkeit ueber
+        ''' (positiv) oder unter (negativ) der Grund-ISO liegt; Nothing, wenn die Datei nichts dazu
+        ''' sagt.
+        '''
+        ''' <para>WAS DER WERT TUT: Unter der Grund-ISO (bei den meisten Modellen 100, ISO 50 ist
+        ''' -1) belichtet die Kamera die Rohdaten reichlicher und zieht ihr eigenes JPEG wieder
+        ''' herunter. Das Referenzprogramm senkt das BaselineExposure dieser Dateien um genau den Wert:
+        ''' A7R IV, A7 II und A7R bei ISO 50 auf -0,65 gegen +0,35 der uebrigen, die RX100 II (Grund-ISO
+        ''' 160) bei ISO 100 mit -0,66 Stufen auf -0,9 gegen -0,25. Darueber gleicht es nichts aus.</para>
+        '''
+        ''' <para>WOHER DER WERT KOMMT: in der Reihenfolge der neueren Kameras zuerst 0x9416 an Stelle 6
+        ''' (bei ILCE-7M5 und ILCE-7RM6 an Stelle 10), dann 0x9405 in der Fassung, die exiftool an ihrem
+        ''' ersten gespeicherten Byte erkennt (Tag9405b), an Stelle 10, sonst 0x2010 an der Stelle,
+        ''' die das Modell vorgibt (<see cref="Sony2010Layouts"/>). Alle drei Bloecke sind verschluesselt
+        ''' (<see cref="SonyDecipherTable"/>), die Zahl steht mit kleinem Ende voran als 16 - n/256.
+        ''' Im Bestand stimmt der Wert an allen ARW, die exiftool liest, mit dessen StopsAboveBaseISO
+        ''' ueberein.</para></summary>
+        Public Shared Function SonyStopsAboveBaseIso(model As String, tag9416 As Byte(), tag9405 As Byte(), tag2010 As Byte()) As Double?
+            Dim name = If(model, "").Trim()
+            If tag9416 IsNot Nothing Then
+                Dim shifted = System.Text.RegularExpressions.Regex.IsMatch(name, "^ILCE-(7M5|7RM6)")
+                Dim value = SonyGain(tag9416, If(shifted, 10, 6))
+                If value.HasValue Then Return value
+            End If
+            If tag9405 IsNot Nothing AndAlso tag9405.Length > 0 AndAlso
+               Array.IndexOf(New Byte() {&H3A, &HB3, &H7E, &H9A, &H25, &HE1, &H76, &H8B}, tag9405(0)) >= 0 Then
+                Dim value = SonyGain(tag9405, &HA)
+                If value.HasValue Then Return value
+            End If
+            If tag2010 IsNot Nothing Then
+                For Each layout In Sony2010Layouts
+                    If layout.Pattern.IsMatch(name) Then Return SonyGain(tag2010, layout.Offset)
+                Next
+            End If
+            Return Nothing
+        End Function
+
+        ''' <summary>Ein Wert StopsAboveBaseISO aus einem verschluesselten Sony-Block: zwei Bytes an
+        ''' <paramref name="offset"/>, entschluesselt, kleines Ende voran, als 16 - n/256.</summary>
+        Private Shared Function SonyGain(block As Byte(), offset As Integer) As Double?
+            If block Is Nothing OrElse offset < 0 OrElse offset + 1 >= block.Length Then Return Nothing
+            Dim raw = CInt(SonyDecipherTable(block(offset))) Or (CInt(SonyDecipherTable(block(offset + 1))) << 8)
+            Return 16.0 - raw / 256.0
+        End Function
+
+        ''' <summary>Ein Feld aus dem Herstellerblock als Byte(), gleich ob MetadataExtractor es als
+        ''' Bytes oder als Zahlenreihe abgelegt hat; Nothing, wenn es keines ist.</summary>
+        Private Shared Function ByteArray(value As Object) As Byte()
+            Dim bytes = TryCast(value, Byte())
+            If bytes IsNot Nothing Then Return bytes
+            Dim numbers = IntegerArray(value)
+            If numbers Is Nothing Then Return Nothing
+            Dim result(numbers.Length - 1) As Byte
+            For index = 0 To numbers.Length - 1
+                If numbers(index) < 0 OrElse numbers(index) > 255 Then Return Nothing
+                result(index) = CByte(numbers(index))
+            Next
+            Return result
         End Function
 
         ''' <summary>Ein Zahlenfeld aus dem Herstellerblock als Long(), gleich welchen Zahlentyp

@@ -15,6 +15,13 @@
   another address, FerrumPix no longer follows it, so the key is never sent anywhere else. The
   connection test tells you where the server points to, so you can enter that address instead.
 
+- **Raw photos taken below the base ISO are no longer too bright.** Nikon photos at Lo 0.3 to Lo
+  1.0 and Sony photos below the base ISO (ISO 50 on most models) now open darker by the amount
+  the camera recorded, shown in the Exposure slider as with Canon's highlight tone priority. The
+  starting brightness of the Nikon D300, D300S, D700, D800 and D90 and the Sony A7 II, A7R,
+  A7R IV and RX100 II has been measured again with this in mind; normal photos from the D700,
+  D90 and A7R had been set too dark because of it.
+
 ## 0.9.97
 
 ### Changes
