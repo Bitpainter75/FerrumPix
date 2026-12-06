@@ -732,8 +732,24 @@ Namespace Services
                 adj.ToneRestoreVersion = lookBefore.ToneRestoreVersion
             End If
             If Not adj.ToneRestoreMatters() Then adj.ToneRestoreVersion = 0
+            ' Die Fassung der Rauschschwelle (ImageAdjustments.SharpenNoiseThresholdModel) kommt mit
+            ' der Schwelle aus dem eigenen Namensraum. Ein aelteres eigenes Preset traegt nur die
+            ' Schwelle: schaltet es sie erst ein, bekommt sie die aktuelle Fassung, sonst bleibt die
+            ' des Ausgangslooks. Ohne Schwelle keine Fassung.
+            If Not PresetNamespaceCarries(xmpText, NameOf(ImageAdjustments.SharpenNoiseThresholdModel)) Then
+                adj.SharpenNoiseThresholdModel = ImageAdjustments.SharpenNoiseThresholdModelAfter(
+                    lookBefore.SharpenNoiseThreshold, lookBefore.SharpenNoiseThresholdModel, adj.SharpenNoiseThreshold)
+            End If
+            If adj.SharpenNoiseThreshold <= 0 Then adj.SharpenNoiseThresholdModel = 0
 
             Return adj
+        End Function
+
+        ''' <summary>Steht das Feld <paramref name="fieldName"/> im eigenen Namensraum des Textes?</summary>
+        Private Shared Function PresetNamespaceCarries(text As String, fieldName As String) As Boolean
+            Dim prefix = PresetPrefixIn(text)
+            If prefix Is Nothing Then Return False
+            Return Regex.IsMatch(text, "(?<![A-Za-z0-9_:])" & Regex.Escape(prefix) & ":" & Regex.Escape(fieldName) & "\s*=")
         End Function
 
         ''' <summary>Legt die Felder des eigenen Namensraums auf das Rezept. Nur Pixelregler

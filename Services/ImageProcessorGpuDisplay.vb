@@ -240,6 +240,11 @@ Namespace Services
             Public Property Height As Integer
             Public Property Premul As Boolean
             Public Property Sequence As Long
+            ''' <summary>Fassung 1 der Rauschschwelle: Schwelle mal Faktor fuer die Maske, die
+            ''' RenderDisplayFrame aus dem Ausgangsbild (dem Bild vor der Kette) baut; 0 ohne.</summary>
+            Public Property NoiseMaskLimit As Single
+            ''' <summary>Die Maske dieses Renders fuer die Stufe Schaerfe; das Bild gehoert der Ablage.</summary>
+            Public Property NoiseMaskHolder As New Runtime.CompilerServices.StrongBox(Of SKImage)()
             ''' <summary>Masken und Tabellen der Korrekturebenen (BuildDisplayLayers).</summary>
             Public ReadOnly Property Owned As New List(Of IDisposable)()
 
@@ -440,7 +445,7 @@ Namespace Services
                 "FilterPreset,FilterStrength,LutPath,LutStrength")
             add(DisplayFieldStage,
                 "Clarity," &
-                "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenDeconvolutionModel,SharpnessAtOutputScale," &
+                "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenNoiseThresholdModel,SharpenDeconvolutionModel,SharpnessAtOutputScale," &
                 "NoiseReduction,NoiseReductionMethod,NoiseReductionDetail,Blur,Glow,AddNoise," &
                 "Vignette,VignetteTransition,VignetteRoundness,VignetteFeather,VignetteCenterX,VignetteCenterY,VignetteStyle," &
                 "TiltShiftAmount,TiltShiftCenterX,TiltShiftCenterY,TiltShiftAngle,TiltShiftFocus,TiltShiftTransition," &
@@ -640,10 +645,14 @@ Namespace Services
         ''' ApplyDetailAdjustmentStagesCore, als Shader ohne Zuruecklesen. Nothing samt Grund, wenn
         ''' eine wirksame Stufe keinen solchen Shader hat. <paramref name="noiseLimit"/>: die
         ''' Rauschschwelle der Schaerfe ohne den Faktor des Rezepts (SceneNoiseLimitFor), Nothing
-        ''' wenn keine gemessen ist; braucht das Rezept sie, kann der Weg dann nicht.</summary>
+        ''' wenn keine gemessen ist; braucht das Rezept sie, kann der Weg dann nicht. In Fassung 1
+        ''' (SharpenNoiseThresholdModel) die Schwelle des Ausgangsbilds selbst
+        ''' (NoiseBeforeChainLimitFor), und <paramref name="noiseMask"/> liefert die Maske, die
+        ''' RenderDisplayFrame daraus baut; ohne sie kann der Weg die Fassung 1 nicht.</summary>
         Friend Shared Function BuildDisplayStages(base As SKBitmap, adj As ImageAdjustments, outputScale As Double,
                                                   ByRef reason As String,
-                                                  Optional noiseLimit As Single? = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+                                                  Optional noiseLimit As Single? = Nothing,
+                                                  Optional noiseMask As Func(Of GRContext, SKImage) = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             reason = ""
             Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             Dim failed As String = Nothing
@@ -678,15 +687,24 @@ Namespace Services
                 ' Die Rauschschwelle misst die Kartenanzeige nicht selbst (sie liest nichts zurueck),
                 ' sie nimmt die Zahl der letzten Szene auf demselben Ausgangsbild.
                 Dim limit = 0.0F
+                Dim mask As Func(Of GRContext, SKImage) = Nothing
                 If SharpenNoiseThresholdApplies(adj) Then
                     If noiseLimit Is Nothing Then
                         If failed Is Nothing Then failed = "Schaerfe: Rauschschwelle der Szene noch nicht gemessen"
                     Else
                         limit = noiseLimit.Value * SharpenNoiseThresholdFactor(adj)
                     End If
+                    ' Fassung 1: die Maske kommt vom Ausgangsbild, nicht vom Eingang der Stufe.
+                    If SharpenNoiseBeforeChainApplies(adj) AndAlso limit > 0 Then
+                        If noiseMask Is Nothing Then
+                            If failed Is Nothing Then failed = "Schaerfe: Maske vor der Kette fehlt"
+                        Else
+                            mask = noiseMask
+                        End If
+                    End If
                 End If
                 addStage("Schaerfe", SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
-                                                    adj.SharpenMasking / 100.0F, adj.SharpenMethod, limit))
+                                                    adj.SharpenMasking / 100.0F, adj.SharpenMethod, limit, mask))
             End If
             If adj.TiltShiftAmount > 0 Then
                 addStage("Tilt-Shift", TiltShiftOnGpu(base, adj.TiltShiftAmount / 100.0F, adj.TiltShiftCenterX, adj.TiltShiftCenterY,
@@ -781,14 +799,22 @@ Namespace Services
             If Not DisplayBaseMatches(base, source, adj) Then reason = "Ausgangsbild veraltet" : Return Nothing
             Dim bitmap = base.Bitmap
             Dim stageReason As String = Nothing
-            Dim sceneLimit = SceneNoiseLimitFor(base.SourceIdentityValue, bitmap.Width, bitmap.Height, base.SourceStamp)
+            ' Fassung 1 der Rauschschwelle: das Ausgangsbild IST das Bild vor der Kette; seine Schwelle
+            ' gilt, die Maske baut RenderDisplayFrame daraus. Sonst die Zahl der letzten Szene.
+            Dim beforeChain = adj.Sharpness > 0 AndAlso SharpenNoiseBeforeChainApplies(adj)
+            Dim sceneLimit = If(beforeChain, NoiseBeforeChainLimitFor(base.Key, bitmap),
+                                SceneNoiseLimitFor(base.SourceIdentityValue, bitmap.Width, bitmap.Height, base.SourceStamp))
+            Dim maskHolder As New Runtime.CompilerServices.StrongBox(Of SKImage)()
+            Dim maskOfFrame As Func(Of GRContext, SKImage) = If(beforeChain, Function(gr As GRContext) maskHolder.Value, Nothing)
             Dim stages = PerformanceTraceService.Measure("Kartenanzeige: Stufen bauen",
-                Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit))
+                Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit, maskOfFrame))
             If stages Is Nothing Then reason = stageReason : Return Nothing
             Dim frame As New DisplayFrame With {
                 .Base = base, .Width = bitmap.Width, .Height = bitmap.Height,
                 .Premul = bitmap.AlphaType = SKAlphaType.Premul, .Stages = stages,
-                .Sequence = Interlocked.Increment(_displayFrameSequence)}
+                .Sequence = Interlocked.Increment(_displayFrameSequence),
+                .NoiseMaskLimit = If(beforeChain AndAlso sceneLimit.HasValue, sceneLimit.Value * SharpenNoiseThresholdFactor(adj), 0.0F)}
+            frame.NoiseMaskHolder = maskHolder
             ' Die Korrekturebenen nach den Detailstufen, wie in der Kette.
             Dim layerReason As String = Nothing
             Dim layers As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
@@ -904,6 +930,16 @@ Namespace Services
                     End Using
                 End Using
                 current = surface.Snapshot()
+            End If
+            ' Fassung 1 der Rauschschwelle: die Maske aus dem Ausgangsbild, also vor der Kette.
+            frame.NoiseMaskHolder.Value = Nothing
+            If frame.NoiseMaskLimit > 0 Then
+                Dim maskSurface = SharpenNoiseMaskOnGpu(gr, baseImage, frame.NoiseMaskLimit)
+                If maskSurface Is Nothing Then Throw New InvalidOperationException("Maske der Rauschschwelle der Kartenanzeige nicht anlegbar.")
+                residency.Retire(maskSurface)
+                Dim maskImage = maskSurface.Snapshot()
+                residency.Retire(maskImage)
+                frame.NoiseMaskHolder.Value = maskImage
             End If
             For Each stage In frame.Stages
                 Dim nextSurface = stage.Gpu(gr, current)

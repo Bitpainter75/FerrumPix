@@ -3702,6 +3702,27 @@ Namespace Services
             ' (cachedTone aus TakeGpuToneState) gilt dabei nicht mehr.
             Try
                 Return ProcessBitmapBaseBeforeMaskedLayersCore(source, adj, cachedTone, builtTone, useColorNoiseCache, keepBuiltTone)
+            Catch ex As SharpenNoiseBeforeChainMissingException
+                ' Fassung 1 der Rauschschwelle: die Maske vor der Kette fehlt, ueber den Tonspeicher
+                ' oder weil die Textur der Karte nicht mehr lesbar ist
+                ' (ImageProcessorSharpenThresholdBeforeChain.vb). Wie ein Fehltreffer noch einmal
+                ' ohne Tonspeicher und mit frischer Messung, nie mit einer Messung am Eingang der
+                ' Stufe. Lag die Maske schon vor (kein Tonspeicher), rechnet der zweite Lauf auf dem
+                ' Prozessor.
+                Threading.Interlocked.Increment(SharpenNoiseBeforeChainReruns)
+                Dim fromTone = cachedTone IsNot Nothing
+                cachedTone?.Dispose()
+                ClearGpuPending()
+                ClearSharpenNoiseBeforeChain()
+                If Not fromTone Then ClearNoiseBeforeChainCache()
+                builtTone = Nothing
+                Dim wasForcedOff = _gpuForcedOffOnThisThread
+                If Not fromTone Then _gpuForcedOffOnThisThread = True
+                Try
+                    Return ProcessBitmapBaseBeforeMaskedLayersCore(source, adj, Nothing, builtTone, useColorNoiseCache, keepBuiltTone)
+                Finally
+                    _gpuForcedOffOnThisThread = wasForcedOff
+                End Try
             Catch ex As GpuStateLostException
                 Threading.Interlocked.Increment(GpuPendingLostReruns)
                 NoteGpuFallback("Kette auf der Grafikkarte: " & ex.Message & ", dieser Durchlauf rechnet auf dem Prozessor")
@@ -3717,6 +3738,7 @@ Namespace Services
             Finally
                 ClearGpuPending()
                 ReleaseColorNoiseHandover()
+                ClearSharpenNoiseBeforeChain()
                 _pointChainMayDefer = False
                 _keepColorNoiseHandover = False
             End Try
@@ -3747,6 +3769,12 @@ Namespace Services
             ' Vor der Geometrie gelesen, wie beim Farbrauschen: aendert sich die Quelle waehrend des
             ' Laufs, traegt das Ergebnis den alten Stempel und wird nie wiederverwendet.
             Dim stampAtStart = Interlocked.Read(_baseSourceStamp)
+            ' Ueber den Tonspeicher gibt es kein Bild vor der Kette: Schwelle und Maske der Fassung 1
+            ' der Rauschschwelle muessen dann gemerkt sein, sonst wirft es hier und der Lauf beginnt
+            ' ohne Tonspeicher neu (ImageProcessorSharpenThresholdBeforeChain.vb).
+            If cachedTone IsNot Nothing AndAlso adj IsNot Nothing AndAlso Not adj.GlobalAdjustmentsHidden Then
+                PrepareSharpenNoiseFromCache(source, cachedTone, adj, stampAtStart, useColorNoiseCache)
+            End If
             Dim noiseFromCache = False
             If cachedTone Is Nothing AndAlso useColorNoiseCache AndAlso ColorNoiseCacheApplies(adj) Then
                 noiseKey = ComputeColorNoiseCacheKey(adj)
@@ -3826,6 +3854,13 @@ Namespace Services
                     End If
                     _pointChainSourceKey = If(chainKey Is Nothing, Nothing,
                         $"{SourceIdentity(source)}|{processed.Width}x{processed.Height}|{chainStamp}|{chainKey}")
+                    ' Fassung 1 der Rauschschwelle: Schwelle und Maske auf genau diesem Bild, unter
+                    ' demselben Namen gemerkt (ImageProcessorSharpenThresholdBeforeChain.vb). Mit
+                    ' dem Stempel des Laufbeginns: so findet ein Lauf ueber den Tonspeicher sie wieder.
+                    If SharpenNoiseBeforeChainApplies(adj) Then
+                        CaptureSharpenNoiseBeforeChain(processed, adj,
+                            If(useColorNoiseCache, NoiseBeforeChainKey(source, processed.Width, processed.Height, stampAtStart, adj), Nothing))
+                    End If
                     ' DAS ERGEBNIS DARF AUF DER KARTE BLEIBEN (ImageProcessorGpuChain.vb), wenn danach
                     ' nur die Detailstufen kommen: nicht mit Auswahl-Skopus (sein Vergleich braucht
                     ' Bildpunkte), nicht mit tiefem Bild, nicht mit Lichtquellen hinter der Kette.
@@ -3947,8 +3982,12 @@ Namespace Services
         Private Shared Function ApplyPixelAdjustmentStagesCore(source As SKBitmap, adj As ImageAdjustments,
                                                                ByRef owned As Boolean,
                                                                Optional toneReference As ToneReference = Nothing) As SKBitmap
-            Dim toned = ApplyToneAdjustmentStagesCore(source, adj, owned, toneReference)
-            Return ApplyDetailAdjustmentStagesCore(toned, adj, owned)
+            Try
+                Dim toned = ApplyToneAdjustmentStagesCore(source, adj, owned, toneReference)
+                Return ApplyDetailAdjustmentStagesCore(toned, adj, owned)
+            Finally
+                ClearSharpenNoiseBeforeChain()
+            End Try
         End Function
 
         ''' <summary>Die ausschliesslich punktweise Ton- und Farbkorrekturen. Diese Stufe ist die
@@ -3957,6 +3996,9 @@ Namespace Services
                                                               ByRef owned As Boolean,
                                                               Optional toneReference As ToneReference = Nothing) As SKBitmap
             Dim processed = ApplyColorNoiseStageCore(source, adj, owned)
+            ' Fassung 1 der Rauschschwelle: Schwelle und Maske vor der Kette, hier ohne
+            ' Zwischenspeicher (ImageProcessorSharpenThresholdBeforeChain.vb).
+            If SharpenNoiseBeforeChainApplies(adj) Then CaptureSharpenNoiseBeforeChain(processed, adj, Nothing)
             Return ApplyPointChainStageCore(processed, adj, owned, toneReference)
         End Function
 
@@ -4173,6 +4215,8 @@ Namespace Services
             ' Mit tiefem Bild (Ausgabe in 16 Bit) ohne Sitzung auf der Karte: die tiefen Stufen
             ' rechnen auf dem Prozessor, und ein Bild, das oben liegt, haette seinen Begleiter nicht bei sich.
             Dim session = If(DeepOf(processed) IsNot Nothing, Nothing, GpuDetailSession.TryCreate(processed))
+            ' Schwelle und Maske der Fassung 1, solange die Stufen sie brauchen (bis zum Zuruecklesen).
+            Dim noiseBeforeChainInUse As SharpenNoiseBeforeChain = Nothing
             Try
 
             ' "weich" steht im selben Select Case wie die 15 Farbpresets, ist aber als einziges KEINE
@@ -4288,7 +4332,15 @@ Namespace Services
                 ' derselben Zahl. Ohne Feld bleibt sie 0, und die Stufe rechnet wie zuvor; ebenso
                 ' das Zurueckrechnen in Fassung 0 (SharpenDeconvolutionModel).
                 Dim noiseLimit = 0.0F
-                If SharpenNoiseThresholdApplies(adj) Then
+                ' Fassung 1 (SharpenNoiseThresholdModel): Schwelle und Maske kommen vom Bild vor der
+                ' Punktkette (ImageProcessorSharpenThresholdBeforeChain.vb); hier wird nicht gemessen.
+                Dim beforeChain As SharpenNoiseBeforeChain = Nothing
+                If SharpenNoiseBeforeChainApplies(adj) Then
+                    beforeChain = TakeSharpenNoiseBeforeChain(adj, processed)
+                    noiseBeforeChainInUse = beforeChain
+                    RememberSceneNoiseLimit(beforeChain.Measurement.Limit, processed)
+                    noiseLimit = beforeChain.Measurement.Limit * SharpenNoiseThresholdFactor(adj)
+                ElseIf SharpenNoiseThresholdApplies(adj) Then
                     ' Liegt das Bild auf der Karte, misst die Karte (ImageProcessorSharpenThresholdGpu.vb)
                     ' und es bleibt oben; sonst holt die Messung es heim wie bisher.
                     Dim onGpuLimit As Single? = Nothing
@@ -4309,12 +4361,35 @@ Namespace Services
                     RememberSceneNoiseLimit(noiseLimit, processed)
                     noiseLimit *= SharpenNoiseThresholdFactor(adj)
                 End If
-                processed = RunDetailStage(session, processed, owned, "Pixel: Schaerfe",
-                                           SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
-                                                          adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
-                                           Function(s) ApplySharpness(s, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F, adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
-                                           Function(d) ApplySharpnessDeep(d, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
-                                                                          adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit))
+                If beforeChain Is Nothing Then
+                    processed = RunDetailStage(session, processed, owned, "Pixel: Schaerfe",
+                                               SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
+                                                              adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
+                                               Function(s) ApplySharpness(s, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F, adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
+                                               Function(d) ApplySharpnessDeep(d, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
+                                                                              adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit))
+                Else
+                    ' Die Maske vor der Kette: auf der Karte als Textur des Eintrags, auf dem
+                    ' Prozessor und im tiefen Bild als Ebene; ohne Schwelle keine.
+                    Dim entry = beforeChain
+                    Dim limit = noiseLimit
+                    Dim gpuMask As Func(Of GRContext, SKImage) = If(limit > 0, Function(gr As GRContext) NoiseMaskImageFor(entry, limit, gr), Nothing)
+                    processed = RunDetailStage(session, processed, owned, "Pixel: Schaerfe",
+                                               SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
+                                                              adj.SharpenMasking / 100.0F, adj.SharpenMethod, limit, gpuMask),
+                                               Function(s)
+                                                   Dim mask = NoiseMaskForCpu(entry, limit)
+                                                   Return ApplySharpnessWithMask(s, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
+                                                                                 adj.SharpenMasking / 100.0F, adj.SharpenMethod,
+                                                                                 If(mask Is Nothing, 0.0F, limit), mask)
+                                               End Function,
+                                               Function(d)
+                                                   Dim mask = NoiseMaskForCpu(entry, limit)
+                                                   Return ApplySharpnessDeepWithMask(d, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
+                                                                                     adj.SharpenMasking / 100.0F, adj.SharpenMethod,
+                                                                                     If(mask Is Nothing, 0.0F, limit), mask)
+                                               End Function)
+                End If
             End If
 
             ' Tilt-Shift HINTER der Schaerfe: das scharfe Band behaelt sie, die Unschaerfe davor und
@@ -4382,6 +4457,7 @@ Namespace Services
                 session?.Dispose()
                 ' Hat keine Stufe die Flaeche der Punktkette uebernommen, wird sie hier frei.
                 ReleasePointOpHandover()
+                ReleaseSharpenNoiseBeforeChain(noiseBeforeChainInUse)
             End Try
             Return processed
         End Function
@@ -6137,6 +6213,8 @@ Namespace Services
             _toneCacheBitmap = Nothing
             _toneCacheKey = Nothing
             ClearColorNoiseStates()
+            ' Schwelle und Maske vor der Kette leben so lange wie der Stand des Farbrauschens.
+            ClearNoiseBeforeChainCache()
             ClearPreNoiseStates()
             ClearExtensionResults()
             _baseCacheBitmap?.Dispose()
@@ -6299,6 +6377,7 @@ Namespace Services
             tone.SharpenDetail = neutral.SharpenDetail : tone.SharpenMasking = neutral.SharpenMasking
             tone.SharpenMethod = neutral.SharpenMethod : tone.SharpnessAtOutputScale = neutral.SharpnessAtOutputScale
             tone.SharpenNoiseThreshold = neutral.SharpenNoiseThreshold
+            tone.SharpenNoiseThresholdModel = neutral.SharpenNoiseThresholdModel
             tone.SharpenDeconvolutionModel = neutral.SharpenDeconvolutionModel
             tone.Vignette = neutral.Vignette : tone.VignetteTransition = neutral.VignetteTransition
             tone.VignetteRoundness = neutral.VignetteRoundness : tone.VignetteFeather = neutral.VignetteFeather
@@ -6524,7 +6603,7 @@ Namespace Services
                 adj.SharpnessAtOutputScale,
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera,
                 adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint,
-                adj.SharpenMasking, adj.SharpenMethod, adj.SharpenNoiseThreshold, adj.SharpenDeconvolutionModel,
+                adj.SharpenMasking, adj.SharpenMethod, adj.SharpenNoiseThreshold, adj.SharpenNoiseThresholdModel, adj.SharpenDeconvolutionModel,
                 adj.NoiseReduction, adj.NoiseReductionMethod, adj.NoiseReductionDetail, adj.Blur, adj.ColorNoiseReduction,
                 adj.ColorNoiseModel, adj.FarbrauschGrob, adj.ColorNoiseCoarseScale,
                 adj.ColorNoiseAdd,
@@ -8280,16 +8359,27 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
 
         ''' <summary>Schärfen: die Unschärfemaske auf der Helligkeit, oder das Zurückrechnen.
         ''' <paramref name="noiseLimit"/>: die Rauschschwelle in L* (schon mit dem Faktor des
-        ''' Rezepts), 0 heisst ohne; der Hochpass kennt sie nicht.</summary>
+        ''' Rezepts), 0 heisst ohne; der Hochpass kennt sie nicht. Die Maske entsteht aus
+        ''' <paramref name="source"/> (Fassung 0); mit fertiger Maske siehe ApplySharpnessWithMask.</summary>
         Private Shared Function ApplySharpness(source As SKBitmap, amount As Single, radiusAmount As Single,
                                                detailAmount As Single, maskingAmount As Single,
                                                Optional method As SharpenMethod = SharpenMethod.UnsharpMask,
                                                Optional noiseLimit As Single = 0) As SKBitmap
+            Return ApplySharpnessWithMask(source, amount, radiusAmount, detailAmount, maskingAmount, method, noiseLimit, Nothing)
+        End Function
+
+        ''' <summary><see cref="ApplySharpness"/> mit der Maske zu <paramref name="noiseLimit"/>, schon
+        ''' gebaut (Fassung 1, vor der Punktkette); sie gehoert dem Aufrufer. Nothing baut sie aus
+        ''' <paramref name="source"/>.</summary>
+        Private Shared Function ApplySharpnessWithMask(source As SKBitmap, amount As Single, radiusAmount As Single,
+                                                       detailAmount As Single, maskingAmount As Single,
+                                                       method As SharpenMethod, noiseLimit As Single,
+                                                       noiseMask As Single()) As SKBitmap
             If method = SharpenMethod.Deconvolution Then
-                Return ApplyDeconvolutionSharpening(source, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
+                Return ApplyDeconvolutionSharpening(source, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit, noiseMask)
             End If
             If method = SharpenMethod.HighPass Then Return ApplyHighPassSharpening(source, amount, radiusAmount, maskingAmount)
-            Return ApplyUnsharpMask(source, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
+            Return ApplyUnsharpMask(source, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit, noiseMask)
         End Function
 
         ' ── Der Hochpass ──────────────────────────────────────────────────────────────────
@@ -8572,10 +8662,12 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
         '''
         ''' RAUSCHSCHWELLE (<paramref name="noiseLimit"/> groesser 0, ImageProcessorSharpenThreshold.vb):
         ''' die Verstaerkung je Bildpunkt zusaetzlich mal dem Faktor der Rauschmaske, nach der
-        ''' Maskierung. Bei 0 entsteht keine Maske, und die Rechnung ist bitgleich wie ohne.</summary>
+        ''' Maskierung. Bei 0 entsteht keine Maske, und die Rechnung ist bitgleich wie ohne.
+        ''' <paramref name="presetMask"/>: siehe ApplySharpness.</summary>
         Private Shared Function ApplyUnsharpMask(source As SKBitmap, amount As Single, radiusAmount As Single,
                                                  detailAmount As Single, maskingAmount As Single,
-                                                 Optional noiseLimit As Single = 0) As SKBitmap
+                                                 Optional noiseLimit As Single = 0,
+                                                 Optional presetMask As Single() = Nothing) As SKBitmap
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
             Dim gain = p.Gain, halo = p.Halo, dark = p.Dark
             Dim masking = Clamp(maskingAmount, 0, 1)
@@ -8600,7 +8692,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             dstBuf = PlanePool(Of Byte).Rent(sLen)
             If stride <> source.Width * 4 Then Array.Clear(dstBuf, 0, sLen)
             Dim w = source.Width, h = source.Height
-            If noiseLimit > 0 Then noiseMask = BuildSharpenNoiseMask(srcBuf, stride, ri, gi, bi, ai, w, h, noiseLimit)
+            If noiseLimit > 0 Then noiseMask = If(presetMask, BuildSharpenNoiseMask(srcBuf, stride, ri, gi, bi, ai, w, h, noiseLimit))
 
             ' Die kleine Unschaerfe der Luma: erst waagerecht in eine eigene Ebene, unten senkrecht
             ' daraus, Rand fortgesetzt. Der Shader summiert in derselben Reihenfolge.
@@ -8673,7 +8765,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 ReturnPooledBuffer(dstBuf)
                 If lumaPlane IsNot Nothing Then PlanePool(Of Single).Return(lumaPlane)
                 If innerPlane IsNot Nothing Then PlanePool(Of Single).Return(innerPlane)
-                If noiseMask IsNot Nothing Then PlanePool(Of Single).Return(noiseMask)
+                If noiseMask IsNot Nothing AndAlso noiseMask IsNot presetMask Then PlanePool(Of Single).Return(noiseMask)
             End Try
         End Function
 
@@ -8795,6 +8887,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             unsharpened.SharpenMasking = 0
             unsharpened.SharpenMethod = SharpenMethod.UnsharpMask
             unsharpened.SharpenNoiseThreshold = 0
+            unsharpened.SharpenNoiseThresholdModel = 0
             unsharpened.SharpenDeconvolutionModel = 0
             unsharpened.Vignette = 0
             unsharpened.TiltShiftAmount = 0

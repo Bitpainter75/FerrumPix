@@ -51,6 +51,17 @@ Namespace Services
         ''' <paramref name="gr"/> Nothing). Nothing, wenn eine Flaeche nicht anlegbar ist oder das
         ''' Zuruecklesen scheitert; dann misst der Aufrufer auf dem Prozessor.</summary>
         Friend Shared Function MeasureSharpenNoiseOnGpu(gr As GRContext, image As SKImage) As SharpenNoiseMeasurement?
+            Return MeasureSharpenNoiseOnGpuCore(gr, image, allowNextBest:=False)
+        End Function
+
+        ''' <summary>Die Messung der Fassung 1 auf der Karte, mit derselben Ersatzregel wie
+        ''' MeasureSharpenNoiseBeforeChain: die Wahl der Kachel trifft die Karte, die Schwelle rechnet
+        ''' der Prozessor.</summary>
+        Friend Shared Function MeasureSharpenNoiseBeforeChainOnGpu(gr As GRContext, image As SKImage) As SharpenNoiseMeasurement?
+            Return MeasureSharpenNoiseOnGpuCore(gr, image, allowNextBest:=True)
+        End Function
+
+        Private Shared Function MeasureSharpenNoiseOnGpuCore(gr As GRContext, image As SKImage, allowNextBest As Boolean) As SharpenNoiseMeasurement?
             Dim result As New SharpenNoiseMeasurement()
             If image Is Nothing Then Return Nothing
             Dim w = image.Width, h = image.Height
@@ -112,9 +123,10 @@ Namespace Services
                     Next
                     Dim aroundIndex As Single
                     Dim aroundBest = FlattestNoiseTile(plane, rw, NoiseTileFine, around, aroundIndex)
-                    If aroundBest >= 0 AndAlso aroundIndex <= NoiseTileFlatEnoughFine Then
+                    If aroundBest >= 0 AndAlso (aroundIndex <= NoiseTileFlatEnoughFine OrElse allowNextBest) Then
                         result.TileX = around(aroundBest).X + x0 : result.TileY = around(aroundBest).Y + y0
                         result.TileSize = NoiseTileFine : result.Index = aroundIndex
+                        result.NextBest = aroundIndex > NoiseTileFlatEnoughFine
                         result.Limit = NoiseTileThreshold(plane, rw, around(aroundBest).X, around(aroundBest).Y, NoiseTileFine)
                     End If
                 Finally

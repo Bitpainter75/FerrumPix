@@ -59,13 +59,17 @@ Namespace Services
         Friend Const SharpenNoiseMaskReach As Integer = 6
 
         ''' <summary>Wo die Schwelle gemessen wurde: Kachel und Flachheit, fuer Protokoll und
-        ''' Pruefstand. <see cref="Limit"/> 0 heisst: keine Kachel flach genug, dann ohne Schwelle.</summary>
+        ''' Pruefstand. <see cref="Limit"/> 0 heisst: keine Kachel flach genug, dann ohne Schwelle.
+        ''' <see cref="NextBest"/>: die Schwelle kommt aus der flachsten Kachel der feinen Nachsuche,
+        ''' obwohl sie nicht flach genug war (nur Fassung 1, MeasureSharpenNoiseBeforeChain);
+        ''' <see cref="TileSize"/> 0: keine gueltige Kachel im Bild.</summary>
         Friend Structure SharpenNoiseMeasurement
             Public Limit As Single
             Public TileX As Integer
             Public TileY As Integer
             Public TileSize As Integer
             Public Index As Single
+            Public NextBest As Boolean
         End Structure
 
         ''' <summary>Rechnet die Schaerfe dieses Rezepts mit Rauschschwelle? Die Unschaerfemaske
@@ -103,6 +107,19 @@ Namespace Services
 
         ''' <summary><see cref="MeasureSharpenNoiseLimit"/> samt der Kachel, an der gemessen wurde.</summary>
         Friend Shared Function MeasureSharpenNoise(bitmap As SKBitmap) As SharpenNoiseMeasurement
+            Return MeasureSharpenNoiseCore(bitmap, allowNextBest:=False)
+        End Function
+
+        ''' <summary>Die Messung der Fassung 1 (ImageAdjustments.SharpenNoiseThresholdModel) auf dem
+        ''' Bild vor der Punktkette: dieselbe Suche, aber findet die feine Nachsuche keine Kachel
+        ''' unter der Flachheitsgrenze, gilt ihre flachste (<see cref="SharpenNoiseMeasurement.NextBest"/>).
+        ''' Wo die Suche eine flach genuge Kachel findet, ist das Ergebnis dasselbe wie
+        ''' <see cref="MeasureSharpenNoise"/>.</summary>
+        Friend Shared Function MeasureSharpenNoiseBeforeChain(bitmap As SKBitmap) As SharpenNoiseMeasurement
+            Return MeasureSharpenNoiseCore(bitmap, allowNextBest:=True)
+        End Function
+
+        Private Shared Function MeasureSharpenNoiseCore(bitmap As SKBitmap, allowNextBest As Boolean) As SharpenNoiseMeasurement
             Dim result As New SharpenNoiseMeasurement()
             If bitmap Is Nothing OrElse bitmap.Width < 5 OrElse bitmap.Height < 5 Then Return result
             Dim buf As Byte() = Nothing
@@ -111,7 +128,7 @@ Namespace Services
             Try
                 If Not TryRentRgbaLikeBuffer(bitmap, buf, length, stride, ri, gi, bi, ai) Then Return result
                 lightness = LightnessPlane(buf, stride, ri, gi, bi, ai, bitmap.Width, bitmap.Height)
-                Return FindNoiseLimit(lightness, bitmap.Width, bitmap.Height)
+                Return FindNoiseLimit(lightness, bitmap.Width, bitmap.Height, allowNextBest)
             Finally
                 ReturnPooledBuffer(buf)
                 If lightness IsNot Nothing Then PlanePool(Of Single).Return(lightness)
@@ -345,8 +362,12 @@ Namespace Services
             Return grid
         End Function
 
-        ''' <summary>Die Schwelle aus der flachsten Kachel: erst grob, dann fein mit Nachsuche.</summary>
-        Private Shared Function FindNoiseLimit(l As Single(), w As Integer, h As Integer) As SharpenNoiseMeasurement
+        ''' <summary>Die Schwelle aus der flachsten Kachel: erst grob, dann fein mit Nachsuche.
+        ''' <paramref name="allowNextBest"/> (Fassung 1): ist die beste Kachel der Nachsuche nicht flach
+        ''' genug, gilt sie trotzdem. Gemessen am 2026-12-06 scheiterten alle leeren Suchen an dieser
+        ''' Grenze (beste Kachel 8,2 bis 18,5 gegen 8), nie am Helligkeitsfenster.</summary>
+        Private Shared Function FindNoiseLimit(l As Single(), w As Integer, h As Integer,
+                                               Optional allowNextBest As Boolean = False) As SharpenNoiseMeasurement
             Dim result As New SharpenNoiseMeasurement()
             Dim coarse = NoiseTileGrid(w, h, NoiseTileCoarse, NoiseTileCoarse, 0)
             Dim coarseIndex As Single
@@ -373,9 +394,10 @@ Namespace Services
             Next
             Dim aroundIndex As Single
             Dim aroundBest = FlattestNoiseTile(l, w, NoiseTileFine, around, aroundIndex)
-            If aroundBest >= 0 AndAlso aroundIndex <= NoiseTileFlatEnoughFine Then
+            If aroundBest >= 0 AndAlso (aroundIndex <= NoiseTileFlatEnoughFine OrElse allowNextBest) Then
                 result.TileX = around(aroundBest).X : result.TileY = around(aroundBest).Y
                 result.TileSize = NoiseTileFine : result.Index = aroundIndex
+                result.NextBest = aroundIndex > NoiseTileFlatEnoughFine
                 result.Limit = NoiseTileThreshold(l, w, result.TileX, result.TileY, NoiseTileFine)
             End If
             Return result
@@ -491,6 +513,7 @@ Namespace Services
             state.SharpenDetail = neutral.SharpenDetail : state.SharpenMasking = neutral.SharpenMasking
             state.SharpenMethod = neutral.SharpenMethod : state.SharpnessAtOutputScale = neutral.SharpnessAtOutputScale
             state.SharpenNoiseThreshold = neutral.SharpenNoiseThreshold
+            state.SharpenNoiseThresholdModel = neutral.SharpenNoiseThresholdModel
             state.SharpenDeconvolutionModel = neutral.SharpenDeconvolutionModel
             state.TiltShiftAmount = neutral.TiltShiftAmount : state.TiltShiftAngle = neutral.TiltShiftAngle
             state.TiltShiftCenterX = neutral.TiltShiftCenterX : state.TiltShiftCenterY = neutral.TiltShiftCenterY

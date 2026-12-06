@@ -246,6 +246,9 @@ Namespace ViewModels
         ''' Zuruecksetzern einzelner Gruppen stehen; nur "Alle Bearbeitungen zuruecksetzen" setzt
         ''' sie auf die Startwerte.</summary>
         Private _sharpenNoiseThreshold As Single = 0
+        ''' <summary>Fassung der Rauschschwelle (ImageAdjustments.SharpenNoiseThresholdModel): kommt mit
+        ''' der Schwelle aus dem Rezept oder den Startwerten; ins Rezept nur mit Schwelle.</summary>
+        Private _sharpenNoiseThresholdModel As Integer = 0
         ''' <summary>Fassung des Zurueckrechnens (ImageAdjustments.SharpenDeconvolutionModel): ein
         ''' geladenes Rezept bringt seine mit, ein neu gewaehltes Zurueckrechnen bekommt die aktuelle
         ''' (SharpenMethodLabel). Ins Rezept geht sie nur mit dem Zurueckrechnen.</summary>
@@ -27091,6 +27094,7 @@ Namespace ViewModels
                 .SharpenMasking = CSng(_sharpenMasking),
                 .SharpenMethod = _sharpenMethod,
                 .SharpenNoiseThreshold = _sharpenNoiseThreshold,
+                .SharpenNoiseThresholdModel = If(_sharpenNoiseThreshold > 0, _sharpenNoiseThresholdModel, 0),
                 .SharpenDeconvolutionModel = If(_sharpenMethod = SharpenMethod.Deconvolution, _sharpenDeconvolutionModel, 0),
                 .NoiseReduction = CSng(_noiseReduction),
                 .NoiseReductionDetail = CSng(_noiseReductionDetail),
@@ -28759,6 +28763,7 @@ Namespace ViewModels
             _sharpenMasking = adj.SharpenMasking
             _sharpenMethod = adj.SharpenMethod
             _sharpenNoiseThreshold = adj.SharpenNoiseThreshold
+            _sharpenNoiseThresholdModel = adj.SharpenNoiseThresholdModel
             _sharpenDeconvolutionModel = adj.SharpenDeconvolutionModel
             _noiseReduction = adj.NoiseReduction
             _noiseReductionDetail = adj.NoiseReductionDetail
@@ -29317,6 +29322,7 @@ Namespace ViewModels
                 _sharpness = startwerte.Sharpness
                 _sharpenDetail = startwerte.SharpenDetail
                 _sharpenNoiseThreshold = startwerte.SharpenNoiseThreshold
+                _sharpenNoiseThresholdModel = startwerte.SharpenNoiseThresholdModel
                 _noiseReduction = startwerte.NoiseReduction
                 _exposure = startwerte.Exposure
                 ' Die Kamera-Farbkalibrierung gehoert genauso zum Startwert: ohne diese Zeilen
@@ -29415,6 +29421,7 @@ Namespace ViewModels
             _sharpenMasking = 0
             _sharpenMethod = SharpenMethod.UnsharpMask
             _sharpenNoiseThreshold = 0
+            _sharpenNoiseThresholdModel = 0
             _sharpenDeconvolutionModel = 0
             _noiseReduction = 0
             _noiseReductionDetail = 0
@@ -35297,6 +35304,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
+                ' Und die Fassung der Rauschschwelle, unten mit der Schwelle.
+                If p.Name = NameOf(ImageAdjustments.SharpenNoiseThresholdModel) Then Continue For
                 Dim a = p.GetValue(before)
                 Dim b = p.GetValue(after)
                 If Equals(a, b) Then Continue For
@@ -35326,6 +35335,12 @@ Namespace ViewModels
             ' derselben Seite.
             result.SharpenDeconvolutionModel = If(result.SharpenMethod <> SharpenMethod.Deconvolution, 0,
                                                   If(k > 0.005, after.SharpenDeconvolutionModel, before.SharpenDeconvolutionModel))
+            ' Die Fassung der Rauschschwelle: die des Presets, solange es eine Schwelle bringt, sonst
+            ' die des Stands davor; hatte keiner eine, ist die Schwelle neu und bekommt die aktuelle.
+            result.SharpenNoiseThresholdModel = If(result.SharpenNoiseThreshold <= 0, 0,
+                                                   If(after.SharpenNoiseThreshold > 0 AndAlso k > 0.005, after.SharpenNoiseThresholdModel,
+                                                      ImageAdjustments.SharpenNoiseThresholdModelAfter(before.SharpenNoiseThreshold, before.SharpenNoiseThresholdModel,
+                                                                                                        result.SharpenNoiseThreshold)))
             ' Die Tonfassung: wo sie im Ergebnis wirkt, die des Presets, wenn sie dort wirkt, sonst die
             ' des Stands davor, wenn sie dort wirkt, sonst die aktuelle.
             If Not result.ToneRuleMatters() Then

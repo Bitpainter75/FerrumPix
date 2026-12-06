@@ -235,8 +235,13 @@ Namespace Services
         '''
         ''' ToneRestoreVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
         ''' und der Restore der Tonstufe hoebe danach wieder die Farbe des Rauschens mit. Gespeichert
-        ''' wird es nur mit einem Tonregler oder einer Kurve.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "HighlightColorVersion", "ToneRestoreVersion"}
+        ''' wird es nur mit einem Tonregler oder einer Kurve.
+        '''
+        ''' SharpenNoiseThresholdModel: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
+        ''' Stern, und die Rauschschwelle mass danach wieder am Eingang der Schaerfe statt vor der
+        ''' Punktkette. Es steht mit der Schwelle in jedem Rezept einer RAW, das von den Startwerten ab
+        ''' diesem Stand ausging.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -2372,8 +2377,8 @@ Namespace Services
         ''' <summary>Was ein Rezept aus einer fremden Entwicklung (XMP-Beistelldatei, Katalog) von den
         ''' Startwerten einer RAW mitbekommt, wo die fremde Quelle nichts sagt, wie eine RAW ohne
         ''' Rezept:
-        ''' - die Rauschschwelle der Schaerfe (ImageAdjustments.SharpenNoiseThreshold); die fremde
-        '''   Quelle kennt keine.
+        ''' - die Rauschschwelle der Schaerfe (ImageAdjustments.SharpenNoiseThreshold) in der
+        '''   aktuellen Fassung (SharpenNoiseThresholdModel); die fremde Quelle kennt keine.
         ''' - das Farbrauschen: der Startwert aus den Einstellungen, wenn die Quelle kein
         '''   crs:ColorNoiseReduction traegt; ein Wert von dort bleibt, wie er ist. Beide rechnen in
         '''   der aktuellen Fassung (ImageAdjustments.ColorNoiseModel).
@@ -2387,6 +2392,7 @@ Namespace Services
             Dim file = VariantKey.FileOf(path)
             If Not RawPreviewService.IsSupportedRaw(file) OrElse RawDecodeService.IsLinearLightSource(file) Then Return
             look.SharpenNoiseThreshold = ImageAdjustments.UneditedRawSharpenNoiseThreshold
+            look.SharpenNoiseThresholdModel = ImageAdjustments.CurrentSharpenNoiseThresholdModel
             If Not CarriesColorNoiseReduction(sourceXmp) Then
                 look.ColorNoiseReduction = Math.Max(0, Math.Min(100, AppSettingsService.Load().UneditedRawColorNoise))
             End If

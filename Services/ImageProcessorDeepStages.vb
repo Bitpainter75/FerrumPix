@@ -1453,16 +1453,28 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Die Schaerfe auf dem tiefen Bild. <paramref name="noiseLimit"/> wie bei
-        ''' ApplySharpness.</summary>
+        ''' <summary>Die Schaerfe auf dem tiefen Bild. <paramref name="noiseLimit"/> und
+        ''' <paramref name="noiseMask"/> wie bei ApplySharpness: in Fassung 1 kommt die Maske aus dem
+        ''' 8-Bit-Bild vor der Punktkette, das mit dem tiefen Schritt haelt (die Geometrie rechnet
+        ''' beide nebeneinander, das Farbrauschen das 8-Bit-Bild aus dem tiefen), sonst aus einem
+        ''' 8-Bit-Abbild am Eingang der Stufe.</summary>
         Private Shared Function ApplySharpnessDeep(deep As SKBitmap, amount As Single, radiusAmount As Single,
                                                    detailAmount As Single, maskingAmount As Single,
                                                    method As SharpenMethod, Optional noiseLimit As Single = 0) As SKBitmap
+            Return ApplySharpnessDeepWithMask(deep, amount, radiusAmount, detailAmount, maskingAmount, method, noiseLimit, Nothing)
+        End Function
+
+        ''' <summary><see cref="ApplySharpnessDeep"/> mit fertiger Maske (Fassung 1), wie
+        ''' ApplySharpnessWithMask.</summary>
+        Private Shared Function ApplySharpnessDeepWithMask(deep As SKBitmap, amount As Single, radiusAmount As Single,
+                                                           detailAmount As Single, maskingAmount As Single,
+                                                           method As SharpenMethod, noiseLimit As Single,
+                                                           noiseMask As Single()) As SKBitmap
             If method = SharpenMethod.Deconvolution Then
-                Return ApplyDeconvolutionSharpeningDeep(deep, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
+                Return ApplyDeconvolutionSharpeningDeep(deep, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit, noiseMask)
             End If
             If method = SharpenMethod.HighPass Then Return ApplyHighPassSharpeningDeep(deep, amount, radiusAmount, maskingAmount)
-            Return ApplyUnsharpMaskDeep(deep, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
+            Return ApplyUnsharpMaskDeep(deep, amount, radiusAmount, detailAmount, maskingAmount, noiseLimit, noiseMask)
         End Function
 
         ''' <summary>Derselbe Hochpass wie <see cref="ApplyHighPassSharpening"/> auf dem tiefen Bild:
@@ -1534,13 +1546,16 @@ Namespace Services
         ''' (<see cref="ApplyUnsharpMaskDeep"/>) aus einem 8-Bit-Abbild der Stufe.</summary>
         Private Shared Function ApplyDeconvolutionSharpeningDeep(deep As SKBitmap, amount As Single, radiusAmount As Single,
                                                                  detailAmount As Single, maskingAmount As Single,
-                                                                 Optional noiseLimit As Single = 0) As SKBitmap
+                                                                 Optional noiseLimit As Single = 0,
+                                                                 Optional presetMask As Single() = Nothing) As SKBitmap
             Dim source = DeepPlanes.Load(deep)
             If source Is Nothing Then Return Nothing
             Dim gain = Math.Max(0.0F, amount) * DeconvolutionGainScale
             If gain <= 0.0F Then Return source.ToBitmap()
             Dim noiseMask As Single() = Nothing
-            If noiseLimit > 0 Then
+            If noiseLimit > 0 AndAlso presetMask IsNot Nothing Then
+                noiseMask = presetMask
+            ElseIf noiseLimit > 0 Then
                 Using shallow = ShallowFromDeep(deep, SKColorType.Bgra8888, deep.AlphaType)
                     noiseMask = SharpenNoiseMaskOf(shallow, noiseLimit)
                 End Using
@@ -1635,7 +1650,7 @@ Namespace Services
                 End Sub)
             Return result.ToBitmap()
             Finally
-                If noiseMask IsNot Nothing Then PlanePool(Of Single).Return(noiseMask)
+                If noiseMask IsNot Nothing AndAlso noiseMask IsNot presetMask Then PlanePool(Of Single).Return(noiseMask)
             End Try
         End Function
 
@@ -1651,7 +1666,8 @@ Namespace Services
         ''' Rauschen der Rundung nicht.</summary>
         Private Shared Function ApplyUnsharpMaskDeep(deep As SKBitmap, amount As Single, radiusAmount As Single,
                                                      detailAmount As Single, maskingAmount As Single,
-                                                     Optional noiseLimit As Single = 0) As SKBitmap
+                                                     Optional noiseLimit As Single = 0,
+                                                     Optional presetMask As Single() = Nothing) As SKBitmap
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
             Dim gain = p.Gain, halo = p.Halo, dark = p.Dark
             Dim masking = Clamp(maskingAmount, 0, 1)
@@ -1660,7 +1676,9 @@ Namespace Services
             If sourcePixels = IntPtr.Zero OrElse w <= 0 OrElse h <= 0 Then Return Nothing
             Dim premul = deep.AlphaType = SKAlphaType.Premul
             Dim noiseMask As Single() = Nothing
-            If noiseLimit > 0 Then
+            If noiseLimit > 0 AndAlso presetMask IsNot Nothing Then
+                noiseMask = presetMask
+            ElseIf noiseLimit > 0 Then
                 Using shallow = ShallowFromDeep(deep, SKColorType.Bgra8888, deep.AlphaType)
                     noiseMask = SharpenNoiseMaskOf(shallow, noiseLimit)
                 End Using
@@ -1733,7 +1751,7 @@ Namespace Services
                 End Sub)
             Return result
             Finally
-                If noiseMask IsNot Nothing Then PlanePool(Of Single).Return(noiseMask)
+                If noiseMask IsNot Nothing AndAlso noiseMask IsNot presetMask Then PlanePool(Of Single).Return(noiseMask)
             End Try
         End Function
 

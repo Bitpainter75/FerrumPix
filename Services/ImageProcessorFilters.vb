@@ -4837,10 +4837,12 @@ Namespace Services
         '''
         ''' <paramref name="noiseLimit"/> groesser 0: die Rauschschwelle in L* (schon mit dem Faktor
         ''' des Rezepts, ImageProcessorSharpenThreshold.vb); ihre Maske geht als Faktor je Bildpunkt
-        ''' auf das Gewicht der Mischung, nach der Maskierung. 0 rechnet bitgleich wie ohne.</summary>
+        ''' auf das Gewicht der Mischung, nach der Maskierung. 0 rechnet bitgleich wie ohne.
+        ''' <paramref name="presetMask"/>: siehe ApplySharpness.</summary>
         Private Shared Function ApplyDeconvolutionSharpening(source As SKBitmap, amount As Single, radiusAmount As Single,
                                                              detailAmount As Single, maskingAmount As Single,
-                                                             Optional noiseLimit As Single = 0) As SKBitmap
+                                                             Optional noiseLimit As Single = 0,
+                                                             Optional presetMask As Single() = Nothing) As SKBitmap
             Dim srcBuf As Byte() = Nothing, dstBuf As Byte() = Nothing
             Dim noiseMask As Single() = Nothing
             Dim stride, ri, gi, bi, ai As Integer
@@ -4853,7 +4855,7 @@ Namespace Services
 
                 Dim w = source.Width, h = source.Height
                 Dim gain = Math.Max(0.0F, amount) * DeconvolutionGainScale
-                If gain > 0.0F AndAlso noiseLimit > 0 Then noiseMask = BuildSharpenNoiseMask(srcBuf, stride, ri, gi, bi, ai, w, h, noiseLimit)
+                If gain > 0.0F AndAlso noiseLimit > 0 Then noiseMask = If(presetMask, BuildSharpenNoiseMask(srcBuf, stride, ri, gi, bi, ai, w, h, noiseLimit))
                 If gain > 0.0F Then
                     Dim sigma = DeconvolutionSigmaBase + Clamp(radiusAmount, 0, 1) * DeconvolutionSigmaRange
                     Dim iterations = DeconvolutionMinIterations +
@@ -4880,7 +4882,7 @@ Namespace Services
             Finally
                 ReturnPooledBuffer(srcBuf)
                 ReturnPooledBuffer(dstBuf)
-                If noiseMask IsNot Nothing Then PlanePool(Of Single).Return(noiseMask)
+                If noiseMask IsNot Nothing AndAlso noiseMask IsNot presetMask Then PlanePool(Of Single).Return(noiseMask)
             End Try
         End Function
 

@@ -1334,6 +1334,34 @@ Namespace Services
         ''' der Rauschzuwachs glatter Flaechen durch die Schaerfung ab Werk faellt damit von 42 auf
         ''' 7 Prozent, die feine Zeichnung bleibt, Kanten gleich schmal.</summary>
         Public Const UneditedRawSharpenNoiseThreshold As Single = 75
+        ''' <summary>Fassung der Rauschschwelle (<see cref="SharpenNoiseThreshold"/>): WO Schwelle und
+        ''' Maske gemessen werden. 0 ist der Weg am Eingang der Schaerfestufe, hinter Punktkette,
+        ''' Klarheit und Rauschminderung, und gilt fuer jedes Rezept ohne das Feld (bitgleich wie vor
+        ''' dem Feld). 1 (<see cref="CurrentSharpenNoiseThresholdModel"/>): auf dem Bild vor der
+        ''' Punktkette, nach Geometrie und Farbrauschen; Tonregler, Kurven, Klarheit und
+        ''' Rauschminderung aendern Schwelle und Maske dann nicht mehr, und findet die Suche keine
+        ''' flach genuge Kachel, gilt ihre flachste (ImageProcessorSharpenThreshold.vb). Gemessen am
+        ''' 2026-12-06: in Fassung 0 folgt die Schwelle den Tonreglern in beide Richtungen und faellt
+        ''' in 8 von 98 Stellungen auf 0.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: mit der Schwelle selbst, also bei jeder RAW ohne
+        ''' Rezept (<see cref="ForUneditedRaw"/>) und jedem Rezept, das beim ersten Oeffnen aus einer
+        ''' fremden Entwicklung entsteht; wer die Schwelle neu einschaltet, bekommt sie, wer sie hat,
+        ''' behaelt seine (<see cref="SharpenNoiseThresholdModelAfter"/>). Gespeichert nur mit
+        ''' Schwelle, sonst 0. Es wandert mit dem Eintrag "Staerke" der Schaerfe, zaehlt allein nie als
+        ''' Bearbeitung und hat keine Entsprechung in crs:.</summary>
+        Public Property SharpenNoiseThresholdModel As Integer = 0
+        ''' <summary>Die Fassung, die eine neu eingeschaltete Rauschschwelle bekommt.</summary>
+        Public Const CurrentSharpenNoiseThresholdModel As Integer = 1
+
+        ''' <summary>Die Fassung der Rauschschwelle nach einer Aenderung der Schwelle: ohne Schwelle 0;
+        ''' hatte das Rezept schon eine, bleibt seine Fassung; sonst die aktuelle.</summary>
+        Public Shared Function SharpenNoiseThresholdModelAfter(previousThreshold As Single, previousModel As Integer,
+                                                               newThreshold As Single) As Integer
+            If newThreshold <= 0 Then Return 0
+            If previousThreshold > 0 Then Return previousModel
+            Return CurrentSharpenNoiseThresholdModel
+        End Function
         ''' <summary>Fassung des Zurueckrechnens (<see cref="SharpenMethod"/> Deconvolution). 0 ist der
         ''' Weg ohne Rauschschwelle und gilt fuer jedes Rezept ohne das Feld, auch wenn es eine
         ''' <see cref="SharpenNoiseThreshold"/> traegt: bis zu dieser Fassung kannte nur die
@@ -2381,6 +2409,8 @@ Namespace Services
             ' Schaerfe in den Einstellungen auf 0 steht: wer sie im Editor aufzieht, bekommt den
             ' neuen Stand. Ein gespeichertes Rezept ohne das Feld schaerft wie zuvor.
             values.SharpenNoiseThreshold = UneditedRawSharpenNoiseThreshold
+            ' Schwelle und Maske vor der Punktkette (SharpenNoiseThresholdModel).
+            values.SharpenNoiseThresholdModel = CurrentSharpenNoiseThresholdModel
             ' Der Sensorrand startet bei jeder RAW abgeschnitten, wie beim Referenzprogramm; je Bild
             ' laesst er sich abschalten. Nur hier und nicht als Vorgabe des Feldes: ein Rezept ohne
             ' das Feld stammt aus der Zeit davor und muss ohne Beschnitt weiterrechnen.
@@ -2485,6 +2515,7 @@ Namespace Services
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
+                If p.Name = NameOf(SharpenNoiseThresholdModel) Then Continue For
                 Dim value = p.GetValue(look)
                 Dim standard = p.GetValue(neutral)
                 If Not Equals(value, standard) Then p.SetValue(Me, value)
@@ -2522,6 +2553,10 @@ Namespace Services
             ' Und das Schaerfverfahren mit der Fassung des Zurueckrechnens.
             If look.SharpenMethod <> neutral.SharpenMethod Then
                 SharpenDeconvolutionModel = If(look.SharpenMethod = SharpenMethod.Deconvolution, look.SharpenDeconvolutionModel, 0)
+            End If
+            ' Und die Rauschschwelle mit ihrer Fassung.
+            If look.SharpenNoiseThreshold <> neutral.SharpenNoiseThreshold Then
+                SharpenNoiseThresholdModel = If(look.SharpenNoiseThreshold > 0, look.SharpenNoiseThresholdModel, 0)
             End If
         End Sub
 
@@ -2591,6 +2626,8 @@ Namespace Services
             SharpenDeconvolutionModel = If(SharpenMethod = SharpenMethod.Deconvolution,
                                            If(SharpenDeconvolutionModelOfImage(image), CurrentSharpenDeconvolutionModel), 0)
             SharpenNoiseThreshold = If(Sharpness > 0, image.SharpenNoiseThreshold, 0)
+            ' Die Fassung der Schwelle kommt mit ihr aus dem Grundrezept.
+            SharpenNoiseThresholdModel = If(SharpenNoiseThreshold > 0, image.SharpenNoiseThresholdModel, 0)
         End Sub
 
         ''' <summary>Gleicht nach dem Laden die Fassungen aller Maskenebenen an die des Bildes an
@@ -2886,6 +2923,8 @@ Namespace Services
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
+                ' Ebenso die Fassung der Rauschschwelle; mit ihr zaehlt die Schwelle.
+                If p.Name = NameOf(SharpenNoiseThresholdModel) Then Continue For
                 If Not Object.Equals(p.GetValue(Me), p.GetValue(neutral)) Then Return True
             Next
             Return False
@@ -2971,6 +3010,8 @@ Namespace Services
             ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
             ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
             own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
+            ' Ebenso ihre Fassung (SharpenNoiseThresholdModel).
+            own.SharpenNoiseThresholdModel = reference.SharpenNoiseThresholdModel
             ' Die Fassung der Farbrauschminderung ist allein nie eine Bearbeitung (ColorNoiseModel):
             ' eine RAW mit gespeichertem Rezept der Fassung 0 gegen die Startwerte der Fassung 1 so
             ' wenig wie umgekehrt.

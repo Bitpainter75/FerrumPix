@@ -35,6 +35,11 @@
 - **Cleaner fine edges in lifted shadows.** Fine edges in strongly raised shadows no longer get a
   thin dark outline. This applies to new edits; saved edits look as before.
 
+- **Steady sharpening while you adjust tones.** Sharpening no longer weakens or strengthens across
+  the whole picture when you move the tone sliders, the curve, Clarity or noise reduction, and it
+  no longer switches its noise protection off on some brightly exposed photos. This applies to raw
+  files without an edit and new edits; saved edits look as before.
+
 - **Raw files open faster in the editor.** A raw photo that stays selected in the gallery is now
   developed in the background, so the editor opens it sooner, the same way the viewer already
   does. It gives way to any other work and can be switched off under Settings, RAW development.

@@ -3200,7 +3200,8 @@ half4 main(float2 p) {
 
         Private Shared Function DeconvolutionOnGpu(amount As Single, radiusAmount As Single, detailAmount As Single,
                                                    maskingAmount As Single,
-                                                   Optional noiseLimit As Single = 0) As Func(Of GRContext, SKImage, SKSurface)
+                                                   Optional noiseLimit As Single = 0,
+                                                   Optional noiseMask As Func(Of GRContext, SKImage) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             Dim gain = Math.Max(0.0F, amount) * DeconvolutionGainScale
             Dim sigma = DeconvolutionSigmaBase + Clamp(radiusAmount, 0, 1) * DeconvolutionSigmaRange
             Dim iterations = DeconvolutionMinIterations +
@@ -3283,12 +3284,18 @@ half4 main(float2 p) {
                                End If
                                ' Mit Rauschschwelle: dieselbe Maske wie bei der Unschaerfemaske, als
                                ' Faktor auf das Gewicht nach der Maskierung, wie DeconvolutionTile.
+                               Dim finalNoise = StageEffect("Zurueckrechnen Ende mit Rauschschwelle", FloatShaderCommon & DeconvFinalNoiseShader)
+                               Dim nu = New SKRuntimeEffectUniforms(finalNoise)
+                               setFinal(nu)
+                               If noiseMask IsNot Nothing Then
+                                   ' Fassung 1: die Maske vor der Punktkette, sie gehoert dem Aufrufer.
+                                   Dim prepared = noiseMask(gr)
+                                   If prepared Is Nothing Then Return Nothing
+                                   Return DrawStage(gr, w, h, finalNoise, nu, ("src", image), ("state", stateImage), ("noise", prepared))
+                               End If
                                Using maskSurface = SharpenNoiseMaskOnGpu(gr, image, noiseLimit)
                                    If maskSurface Is Nothing Then Return Nothing
                                    Using mask = maskSurface.Snapshot()
-                                       Dim finalNoise = StageEffect("Zurueckrechnen Ende mit Rauschschwelle", FloatShaderCommon & DeconvFinalNoiseShader)
-                                       Dim nu = New SKRuntimeEffectUniforms(finalNoise)
-                                       setFinal(nu)
                                        Return DrawStage(gr, w, h, finalNoise, nu, ("src", image), ("state", stateImage), ("noise", mask))
                                    End Using
                                End Using
@@ -3585,11 +3592,14 @@ half4 main(float2 p) {
         ''' Summenfolge wie der Prozessor); das Zurueckrechnen siehe DeconvolutionOnGpu.
         ''' <paramref name="noiseLimit"/> groesser 0: mit der Rauschmaske (SharpenNoiseMaskOnGpu),
         ''' fuer Unschaerfemaske und Zurueckrechnen; die Schwelle hat der Aufrufer auf dem Prozessor
-        ''' gemessen.</summary>
+        ''' gemessen. <paramref name="noiseMask"/> (Fassung 1): liefert die schon gebaute Maske zu
+        ''' dieser Schwelle (aus dem Bild vor der Punktkette, kodiert wie SharpenNoiseMaskOnGpu); sie
+        ''' gehoert dem Aufrufer. Liefert sie Nothing, scheitert die Stufe auf der Karte.</summary>
         Private Shared Function SharpnessOnGpu(amount As Single, radiusAmount As Single, detailAmount As Single,
                                                maskingAmount As Single, method As SharpenMethod,
-                                               Optional noiseLimit As Single = 0) As Func(Of GRContext, SKImage, SKSurface)
-            If method = SharpenMethod.Deconvolution Then Return DeconvolutionOnGpu(amount, radiusAmount, detailAmount, maskingAmount, noiseLimit)
+                                               Optional noiseLimit As Single = 0,
+                                               Optional noiseMask As Func(Of GRContext, SKImage) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
+            If method = SharpenMethod.Deconvolution Then Return DeconvolutionOnGpu(amount, radiusAmount, detailAmount, maskingAmount, noiseLimit, noiseMask)
             If method = SharpenMethod.HighPass Then Return HighPassOnGpu(amount, radiusAmount, maskingAmount)
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
             Dim sigma = p.Sigma
@@ -3619,7 +3629,7 @@ half4 main(float2 p) {
                                        u("halo") = p.Halo
                                        u("dark") = p.Dark
                                        u("masking") = masking
-                                   End Sub)
+                                   End Sub, noiseMask)
                            End Using
                        End Using
                    End Function
@@ -3627,10 +3637,20 @@ half4 main(float2 p) {
 
         ''' <summary>Die Unschaerfemaske mit Rauschmaske: erst die Maske (SharpenNoiseMaskOnGpu),
         ''' dann die Stufe mit der Maske als drittem Kind. Die Maske liegt dazwischen in 16 Bit (zwei
-        ''' Bytes einer Flaeche), weit unter einer Tonstufe der Wirkung.</summary>
+        ''' Bytes einer Flaeche), weit unter einer Tonstufe der Wirkung. Mit
+        ''' <paramref name="noiseMask"/> die schon gebaute Maske der Fassung 1.</summary>
         Private Shared Function SharpenWithNoiseMaskOnGpu(gr As GRContext, image As SKImage, blurred As SKImage,
                                                           noiseLimit As Single,
-                                                          setUniforms As Action(Of SKRuntimeEffectUniforms)) As SKSurface
+                                                          setUniforms As Action(Of SKRuntimeEffectUniforms),
+                                                          Optional noiseMask As Func(Of GRContext, SKImage) = Nothing) As SKSurface
+            If noiseMask IsNot Nothing Then
+                Dim prepared = noiseMask(gr)
+                If prepared Is Nothing Then Return Nothing
+                Dim preparedEffect = StageEffect("Unschaerfemaske mit Rauschschwelle", UnsharpMaskNoiseShader)
+                Dim pu = New SKRuntimeEffectUniforms(preparedEffect)
+                setUniforms(pu)
+                Return DrawStage(gr, image.Width, image.Height, preparedEffect, pu, ("src", image), ("blur", blurred), ("noise", prepared))
+            End If
             Using maskSurface = SharpenNoiseMaskOnGpu(gr, image, noiseLimit)
                 If maskSurface Is Nothing Then Return Nothing
                 Using mask = maskSurface.Snapshot()

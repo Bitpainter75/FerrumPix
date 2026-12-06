@@ -146,8 +146,9 @@ Namespace Services
             list.Add(E("color", "rauschen", "Farbe", "ColorNoiseReduction", "FarbrauschGrob", "ColorNoiseCoarseScale", "ColorNoiseModel"))
 
             ' Die Rauschschwelle hat keinen Regler und wandert mit der Staerke, wie die Fassung des
-            ' Dunstes mit dem Dunst (ImageAdjustments.SharpenNoiseThreshold).
-            list.Add(E("amount", "sharpen", "Stärke", "Sharpness", "SharpenNoiseThreshold"))
+            ' Dunstes mit dem Dunst (ImageAdjustments.SharpenNoiseThreshold), ebenso ihre Fassung
+            ' (ImageAdjustments.SharpenNoiseThresholdModel): eingefuegt misst sie wie in der Quelle.
+            list.Add(E("amount", "sharpen", "Stärke", "Sharpness", "SharpenNoiseThreshold", "SharpenNoiseThresholdModel"))
             list.Add(E("radius", "sharpen", "Radius", "SharpenRadius"))
             list.Add(E("detail", "sharpen", "Details", "SharpenDetail"))
             list.Add(E("masking", "sharpen", "Maskieren", "SharpenMasking"))
@@ -453,6 +454,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
+                    ' Und ihre Fassung.
+                    If field = NameOf(ImageAdjustments.SharpenNoiseThresholdModel) Then Continue For
                     ' Und die Fassung des Zurueckrechnens beim Eintrag Methode der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                     If Not Object.Equals(p.GetValue(recipe), p.GetValue(neutral)) Then
