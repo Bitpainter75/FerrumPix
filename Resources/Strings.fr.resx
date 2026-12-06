@@ -13977,4 +13977,13 @@
   <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
     <value>Clic ignoré, la sélection a été modifiée entre-temps</value>
   </data>
+  <data name="Mittelt_ne_EV_d4dd50c9" xml:space="preserve">
+    <value>Tons moyens (EV)</value>
+  </data>
+  <data name="Mittelt_ne_5619cb35" xml:space="preserve">
+    <value>Tons moyens</value>
+  </data>
+  <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
+    <value>Éclaircit ou assombrit les tons moyens, les parties les plus sombres et les plus claires de l'image ne bougent pas</value>
+  </data>
 </root>

@@ -110,6 +110,22 @@
                                          Value="{Binding Highlights, Mode=TwoWay}" Minimum="-100" Maximum="100"
                                          Increment="0.1" FormatString="F1" />
             </Grid>
+            <!-- MITTELTOENE IN BLENDEN, plus/minus 2 (ImageAdjustments.Midtones). Zwischen Lichtern und
+                 Tiefen wie die Reihenfolge, in der sie rechnen: die Mitteltoene lesen die Lage nach den
+                 Tiefen, die Lichter die nach den Mitteltoenen. Anzeige und Schritte wie die Belichtung:
+                 Zahlenfeld und Mausrad in 0,01 Stufen, mit SHIFT in Viertelstufen; Doppelklick setzt
+                 auf 0 zurueck. In der Historie heisst der Regler ohne die Einheit der Anzeige. -->
+            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                  ToolTip.Tip="Hellt die mittleren Töne auf oder dunkelt sie ab, die dunkelsten und hellsten Teile des Bildes bleiben stehen">
+                <TextBlock Text="Mitteltöne (EV)" Foreground="{DynamicResource FP.Text.Secondary}"
+                           VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                <icons:RoundSlider Grid.Column="1" Minimum="-2" Maximum="2"
+                                   Value="{Binding Midtones}"
+                                   WheelIncrement="0.01" Margin="0,0" />
+                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                         Value="{Binding Midtones, Mode=TwoWay}" Minimum="-2" Maximum="2"
+                                         Increment="0.01" CoarseIncrement="0.25" FormatString="F2" />
+            </Grid>
             <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
                 <TextBlock Text="Tiefen" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />

@@ -113,6 +113,18 @@ Namespace Services
             ''' Die Werte der Fassung, mit denen die beiden Tabellen gebaut sind (Prozessor und Shader).
             Public LocalShadowGainParameters As ShadowsGainParameters
 
+            ''' <summary>Mitteltoene in Blenden (ImageAdjustments.MidtonesStops), 0 ohne. Nur mit
+            ''' oertlichen Tonzonen; dann liest die Kette die grobe Fuehrungsebene der Basis
+            ''' (LocalToneBase.Midtones, MidtonesGuide).</summary>
+            Public MidtonesStops As Double
+            ''' Die Werte der Fassung der Mitteltoene (Glocke und Fuehrung); Nothing ohne.
+            Public MidtonesParameters As MidtonesParameters
+            ''' <summary>Der oertliche Hub der Lichter allein ueber dem Basiswert (wie
+            ''' LocalHighlightShift, aber fuer jede Stellung der Lichter): die Lichter lesen mit
+            ''' Mitteltoenen die Lage nach den Mitteltoenen, und die Tiefen-Lage der Mitteltoene
+            ''' rechnet ohne die Lichter. Nothing ohne Mitteltoene.</summary>
+            Public MidtonesHighlightLift As Single()
+
             ''' <summary>Der Saettigungs-Restore der Tonstufe in Fassung 1 (ImageAdjustments.
             ''' ToneRestoreVersion): die Farbe kommt aus der geglaetteten Umgebung statt aus dem
             ''' Bildpunkt (AddSurroundRestore). Nur mit Tonstufe (ScalarR); die Kette braucht dann eine
@@ -485,7 +497,8 @@ Namespace Services
             End If
             Dim wantsTone = (adj.ChainExposure() <> 0 AndAlso Not adj.ChainExposureInRawStage()) OrElse adj.Brightness <> 0
             Dim wantsTonal = adj.Highlights <> 0 OrElse adj.ShadowsLevel <> 0 OrElse
-                             adj.Whites <> 0 OrElse adj.Blacks <> 0 OrElse adj.Contrast <> 0
+                             adj.Whites <> 0 OrElse adj.Blacks <> 0 OrElse adj.Contrast <> 0 OrElse
+                             adj.MidtonesStops() <> 0.0
             ' RGB-Kurve und Kanalkurven kommen in DIESELBE Tabelle. Heute steht dort
             ' redLut(rgbLut(i)) - eine DOPPELTE Byte-Rundung, die schlimmste Stelle der ganzen
             ' Kette. Stetig verkettet verschwindet sie ersatzlos.
@@ -549,6 +562,7 @@ Namespace Services
                             chain.LocalColorGain = AddLiftChroma(BuildLocalDetailTable(adj, False), adj, reference)
                             chain.LocalHighlightShift = BuildLocalHighlightShift(adj, reference)
                             BuildShadowsGainTables(adj, chain)
+                            BuildMidtonesTables(adj, chain, reference)
                             ' Die Tabelle am Bildpunkt ist die gemeinsame monotone Tabelle aller fuenf
                             ' Regler MINUS dem oertlichen Hub. Wo Basis und Bildpunkt gleich sind (glatte
                             ' Flaeche, Verlauf), kommt so genau die gemeinsame Tabelle heraus, samt
@@ -2737,9 +2751,12 @@ Namespace Services
                                                pixelZones As Single(), localZones As Single(), baseValue As Single,
                                                gray As Single, detailShift As Single, colorExcess As Single,
                                                smoothValue As Single, shadowGain As Single(), shadowGainWeight As Single(),
-                                               shadowGainParameters As ShadowsGainParameters)
+                                               shadowGainParameters As ShadowsGainParameters,
+                                               Optional extraShift As Single = 0.0F)
             Dim at = Clamp(baseValue, 0.0F, 1.0F)
-            Dim shift = SampleTable(localZones, at) - at + detailShift
+            ' extraShift: was die Lichter mit Mitteltoenen an ihrer verschobenen Lage mehr heben oder
+            ' senken (MidtonesAt); ohne Mitteltoene 0, und die Summe bleibt bitgleich.
+            Dim shift = SampleTable(localZones, at) - at + detailShift + extraShift
             Dim vMax = Math.Max(rr, Math.Max(gg, bb))
             Dim vMin = Math.Min(rr, Math.Min(gg, bb))
             Dim gain = 0.0F, gainWeight = 0.0F
@@ -2903,6 +2920,252 @@ Namespace Services
             chain.LocalShadowGain = gains
             chain.LocalShadowGainWeight = weights
             chain.LocalShadowGainParameters = parameters
+        End Sub
+
+        ' ── Mitteltoene (ImageAdjustments.Midtones) ──────────────────────────────────────────
+        '
+        ' Eine Verstaerkung in Blenden, gleich fuer alle drei Kanaele, im Linearlicht nach den
+        ' oertlichen Tonzonen. Abgelesen an einer groben Fuehrungsebene (MidtonesGuide): der
+        ' Logarithmus der Helligkeit je Feld des Rasters der Basis, an sich selbst gefuehrt gefiltert
+        ' (Radius ein Vierzigstel der Kante, Schwelle 2 Blenden zum Quadrat). Innerhalb einer Region
+        ' ist der Hub eine Konstante, die Zeichnung behaelt ihren Kontrast. Das Gewicht ist eine Glocke
+        ' ueber der Lage der Region; ihre Mitte steht 1 Blende unter dem Fuss der Spanne der Ebene
+        ' (Median bis 99-%-Wert, auf 1,6 bis 3,5 Blenden begrenzt und von oben gehaengt). So findet sie
+        ' die Mitte eines dunklen wie eines hellen Bildes, und das obere Ende bewegt sich nicht.
+        '
+        ' REIHENFOLGE: die Mitteltoene lesen die Lage nach dem echten Weg der Tiefen (ein Grau vom Wert
+        ' der Ebene durch die Tonzonen samt Verstaerkung der gehobenen Tiefen, ohne die Lichter), die
+        ' Lichter lesen danach die Lage nach den Mitteltoenen (Basis mal Verstaerkung). Geeicht an 16
+        ' und gegengeprueft an 57 Eichbildern (Build-Repo, Diagnostics/Mitteltoene, Plaene/
+        ' MITTELTOENE.md, Variante v3r); die hellsten Zehntel bleiben ruhig. Bei 0 rechnet die Kette
+        ' bitgleich wie ohne das Feld; Tiefen und Lichter brauchen dafuer keine neue Fassung.
+
+        ''' <summary>Die Werte einer Fassung der Mitteltoene, unveraenderlich. Eine Neueichung ist eine
+        ''' neue Fassung (ImageAdjustments.MidtonesVersion).</summary>
+        Friend NotInheritable Class MidtonesParameters
+            Public ReadOnly Version As Integer
+            ''' Spitze der Glocke: Anteil des Reglers an der Verstaerkung in ihrer Mitte (bei +2 hebt
+            ''' die Mitte um 2 mal Peak Blenden).
+            Public ReadOnly Peak As Double
+            ''' Wie weit die Glocke je Seite reicht, in Blenden der Lage (smoothstep auf null).
+            Public ReadOnly Reach As Double
+            ''' Die Mitte der Glocke liegt so viele Blenden unter dem Fuss der Spanne.
+            Public ReadOnly Under As Double
+            ''' Die Breite der Spanne (Median bis Quantil <see cref="Top"/> der Ebene) wird auf
+            ''' SpanMin bis SpanMax Blenden begrenzt und von oben gehaengt.
+            Public ReadOnly SpanMin As Double
+            Public ReadOnly SpanMax As Double
+            Public ReadOnly Top As Double
+            ''' Radius der Fuehrung als Anteil der langen Kante (Bezug wie die Basis).
+            Public ReadOnly GuideRadius As Double
+            ''' Schwelle des gefuehrten Filters in Blenden zum Quadrat.
+            Public ReadOnly GuideEpsilon As Double
+
+            Public Sub New(version As Integer, peak As Double, reach As Double, under As Double, spanMin As Double,
+                           spanMax As Double, top As Double, guideRadius As Double, guideEpsilon As Double)
+                Me.Version = version : Me.Peak = peak : Me.Reach = reach : Me.Under = under
+                Me.SpanMin = spanMin : Me.SpanMax = spanMax : Me.Top = top
+                Me.GuideRadius = guideRadius : Me.GuideEpsilon = guideEpsilon
+            End Sub
+
+            ''' <summary>Fassung 1, geeicht an 16 Bildern und gegengeprueft an 57 (Eichung und Reihenfolge
+            ''' vom 2026-12-06 im Build-Repo): Spitze 0,55, Reichweite 2,8 Blenden, Mitte 1,0 Blende unter
+            ''' dem Fuss, Spanne 1,6 bis 3,5 Blenden bis zum 99-%-Wert, Fuehrung mit Radius 0,025 der Kante
+            ''' und Schwelle 2 Blenden zum Quadrat. Die kleinste Steigung der Glocke bei plus/minus 2
+            ''' liegt damit bei 0,41. NIE AENDERN: gespeicherte Bearbeitungen rechnen damit.</summary>
+            Public Shared ReadOnly Version1 As New MidtonesParameters(1, 0.55, 2.8, 1.0, 1.6, 3.5, 0.99, 0.025, 2.0)
+
+            ''' <summary>Die Werte der Fassung <paramref name="version"/>; jede bekannte ist 1.</summary>
+            Public Shared Function ForVersion(version As Integer) As MidtonesParameters
+                Return Version1
+            End Function
+        End Class
+
+        ''' MESSSCHALTER: eigene Werte statt der Fassung der Mitteltoene, nur fuer die Messprogramme;
+        ''' ab Werk Nothing.
+        Friend Shared MidtonesParametersOverride As MidtonesParameters = Nothing
+
+        ''' <summary>Die grobe Fuehrungsebene der Mitteltoene zu einem Raster der Basis: je Feld die
+        ''' Lage in Blenden ueber Mittelgrau, auf demselben Raster wie die Basis (Lage, Groesse,
+        ''' Schrittweite), dazu die Mitte der Glocke nach der Spanne der Ebene. Haengt nur am Raster
+        ''' und an der Fassung.</summary>
+        Friend NotInheritable Class MidtonesGuide
+            Public Plane As Single()
+            Public Width As Integer
+            Public Height As Integer
+            Public StepSize As Integer
+            Public OriginX As Integer
+            Public OriginY As Integer
+            ''' Median und Quantil Top der Ebene und die Mitte der Glocke, in Blenden.
+            Public Median As Double
+            Public TopValue As Double
+            Public Center As Double
+            Public Parameters As MidtonesParameters
+
+            ''' <summary>Die Lage am Bildpunkt (<paramref name="x"/>, <paramref name="y"/>), bilinear
+            ''' wie LocalToneBase.Sample.</summary>
+            Public Function Sample(x As Integer, y As Integer) As Single
+                Dim gx = Math.Max(0.0F, Math.Min(Width - 1.0F, (x - OriginX + 0.5F) / StepSize - 0.5F))
+                Dim gy = Math.Max(0.0F, Math.Min(Height - 1.0F, (y - OriginY + 0.5F) / StepSize - 0.5F))
+                Dim x0 = CInt(Math.Floor(gx))
+                Dim y0 = CInt(Math.Floor(gy))
+                Dim x1 = Math.Min(x0 + 1, Width - 1)
+                Dim y1 = Math.Min(y0 + 1, Height - 1)
+                Dim fx = gx - x0
+                Dim fy = gy - y0
+                Dim w00 = (1.0F - fx) * (1.0F - fy), w01 = fx * (1.0F - fy)
+                Dim w10 = (1.0F - fx) * fy, w11 = fx * fy
+                Dim i00 = y0 * Width + x0, i01 = y0 * Width + x1
+                Dim i10 = y1 * Width + x0, i11 = y1 * Width + x1
+                Return Plane(i00) * w00 + Plane(i01) * w01 + Plane(i10) * w10 + Plane(i11) * w11
+            End Function
+        End Class
+
+        ''' <summary>Die Tabellen der Mitteltoene in der Kette: Stellung, Werte der Fassung und der Hub
+        ''' der Lichter allein. Nichts ohne Mitteltoene oder ohne oertliche Tonzonen.</summary>
+        Private Shared Sub BuildMidtonesTables(adj As ImageAdjustments, chain As PointOpChain, reference As ToneReference)
+            chain.MidtonesStops = 0.0
+            chain.MidtonesParameters = Nothing
+            chain.MidtonesHighlightLift = Nothing
+            Dim stops = adj.MidtonesStops()
+            If stops = 0.0 OrElse chain.LocalToneZones Is Nothing Then Return
+            chain.MidtonesStops = stops
+            chain.MidtonesParameters = If(MidtonesParametersOverride, MidtonesParameters.ForVersion(adj.MidtonesVersion))
+            Dim lift = New Single(PointOpTableSize - 1) {}
+            For i = 0 To PointOpTableSize - 1
+                lift(i) = CSng(ToneZoneLift(adj, i / CDbl(PointOpTableSize - 1), reference, ToneZonePart.HighlightsLocal))
+            Next
+            chain.MidtonesHighlightLift = lift
+        End Sub
+
+        ''' <summary>Die Verstaerkung der Mitteltoene an der Lage <paramref name="level"/> (Blenden ueber
+        ''' Mittelgrau) fuer die Stellung <paramref name="stops"/>: 2 hoch (Stellung mal Glocke).</summary>
+        Friend Shared Function MidtonesGain(stops As Double, level As Double, center As Double, parameters As MidtonesParameters) As Single
+            Dim reach = Math.Min(1.0, Math.Abs(level - center) / parameters.Reach)
+            Dim weight = parameters.Peak * (1.0 - reach * reach * (3.0 - 2.0 * reach))
+            Return CSng(Math.Pow(2.0, stops * weight))
+        End Function
+
+        ''' <summary>Die untere Grenze der Lage: 12 Blenden unter Mittelgrau.</summary>
+        Private Const MidtonesFloorLinear As Double = 0.18 * 0.000244140625
+
+        ''' <summary>Baut die Fuehrungsebene der Mitteltoene aus dem Raster der Basis: Logarithmus der
+        ''' linearen Helligkeit je Feld (Grauwert des Rasters, Blenden ueber Mittelgrau), gefuehrter
+        ''' Filter an sich selbst, Spanne aus Median und Quantil Top der Ebene. Felder ohne Deckung
+        ''' zaehlen bei der Spanne nicht; auf einem deckenden Bild sind es alle.</summary>
+        Friend Shared Function BuildMidtonesGuide(grid As LocalToneGrid, parameters As MidtonesParameters) As MidtonesGuide
+            EnsureGammaTables()
+            Dim n = grid.Gray.Length
+            Dim gw = grid.Width, gh = grid.Height
+            Dim r = grid.Radius * (parameters.GuideRadius / LocalToneRadius)
+            Dim logv = New Single(n - 1) {}
+            Dim squares = New Single(n - 1) {}
+            For i = 0 To n - 1
+                Dim lin = SampleTable(_srgbToLinearTable, Clamp(grid.Gray(i), 0.0F, 1.0F))
+                logv(i) = CSng(Math.Log(Math.Max(lin, MidtonesFloorLinear) / 0.18, 2.0))
+                squares(i) = logv(i) * logv(i)
+            Next
+            ' Wie die Basis: ein leeres Feld ist kein schwarzer Bildpunkt (BoxMeanWithCoverage).
+            Dim hasTransparency = grid.Coverage.Any(Function(value) value < 0.999999F)
+            Dim weights = If(hasTransparency, grid.Coverage, Nothing)
+            Dim weightsMean = If(hasTransparency, FractionalBoxMean(grid.Coverage, gw, gh, r), Nothing)
+            Dim mean = BoxMeanWithCoverage(logv, weights, weightsMean, gw, gh, r)
+            Dim meanSquare = BoxMeanWithCoverage(squares, weights, weightsMean, gw, gh, r)
+            Dim coefA = New Single(n - 1) {}
+            Dim coefB = New Single(n - 1) {}
+            For i = 0 To n - 1
+                Dim variance = Math.Max(0.0F, meanSquare(i) - mean(i) * mean(i))
+                coefA(i) = CSng(variance / (variance + parameters.GuideEpsilon))
+                coefB(i) = mean(i) - coefA(i) * mean(i)
+            Next
+            Dim meanA = BoxMeanWithCoverage(coefA, weights, weightsMean, gw, gh, r)
+            Dim meanB = BoxMeanWithCoverage(coefB, weights, weightsMean, gw, gh, r)
+            Dim plane = New Single(n - 1) {}
+            For i = 0 To n - 1
+                plane(i) = meanA(i) * logv(i) + meanB(i)
+            Next
+            ' Die Spanne: Median und Quantil Top der Ebene, nur ueber gedeckte Felder.
+            Dim counted = If(hasTransparency, Enumerable.Range(0, n).Where(Function(i) grid.Coverage(i) > 0.0F).Select(Function(i) plane(i)).ToArray(),
+                             CType(plane.Clone(), Single()))
+            If counted.Length = 0 Then counted = CType(plane.Clone(), Single())
+            Dim last = counted.Length - 1
+            Dim medianIndex = CInt(Math.Round(last * 0.5))
+            Dim topIndex = CInt(Math.Round(last * parameters.Top))
+            SelectInPlace(counted, 0, last, Math.Max(medianIndex, topIndex))
+            Dim upper = CDbl(counted(Math.Max(medianIndex, topIndex)))
+            SelectInPlace(counted, 0, Math.Max(medianIndex, topIndex), Math.Min(medianIndex, topIndex))
+            Dim lower = CDbl(counted(Math.Min(medianIndex, topIndex)))
+            Dim median = If(medianIndex <= topIndex, lower, upper)
+            Dim top = If(medianIndex <= topIndex, upper, lower)
+            Dim span = Math.Min(parameters.SpanMax, Math.Max(parameters.SpanMin, top - median))
+            Dim foot = top - span
+            Return New MidtonesGuide With {
+                .Plane = plane, .Width = gw, .Height = gh, .StepSize = grid.StepSize,
+                .OriginX = grid.OriginX, .OriginY = grid.OriginY,
+                .Median = median, .TopValue = top, .Center = foot - parameters.Under, .Parameters = parameters}
+        End Function
+
+        ''' <summary>Stellt das Element mit Rang <paramref name="k"/> zwischen <paramref name="left"/>
+        ''' und <paramref name="right"/> an seinen Platz wie eine Sortierung (links davon nichts
+        ''' Groesseres, rechts nichts Kleineres). Der Wert ist genau der des sortierten Felds, ohne es
+        ''' ganz zu sortieren.</summary>
+        Private Shared Sub SelectInPlace(values As Single(), left As Integer, right As Integer, k As Integer)
+            While right > left
+                Dim middle = left + (right - left) \ 2
+                If values(middle) < values(left) Then SwapValues(values, middle, left)
+                If values(right) < values(left) Then SwapValues(values, right, left)
+                If values(right) < values(middle) Then SwapValues(values, right, middle)
+                Dim pivot = values(middle)
+                Dim i = left, j = right
+                Do While i <= j
+                    Do While values(i) < pivot
+                        i += 1
+                    Loop
+                    Do While values(j) > pivot
+                        j -= 1
+                    Loop
+                    If i <= j Then
+                        SwapValues(values, i, j)
+                        i += 1
+                        j -= 1
+                    End If
+                Loop
+                If k <= j Then
+                    right = j
+                ElseIf k >= i Then
+                    left = i
+                Else
+                    Return
+                End If
+            End While
+        End Sub
+
+        Private Shared Sub SwapValues(values As Single(), a As Integer, b As Integer)
+            Dim t = values(a)
+            values(a) = values(b)
+            values(b) = t
+        End Sub
+
+        ''' <summary>Haengt die Fuehrungsebene der Mitteltoene an die Basis <paramref name="base"/> und
+        ''' an ihr Raster, wenn die Kette Mitteltoene rechnet. Eine Basis aus dem Zwischenspeicher
+        ''' kommt aus genau diesem Raster und bringt ihre Ebene schon mit, wenn sie in derselben Fassung
+        ''' entstand. Eine Basis, die dem Bildpunkt folgt (Gitter einer LUT), bekommt keine; die
+        ''' Mitteltoene wirken dort nicht (sie passen in keine LUT, CubeLutWriter.BlockReason).</summary>
+        Friend Shared Sub AttachMidtonesGuide(chain As PointOpChain, grid As LocalToneGrid, base As LocalToneBase)
+            If chain Is Nothing OrElse chain.MidtonesStops = 0.0 OrElse chain.MidtonesParameters Is Nothing Then Return
+            If grid Is Nothing OrElse base Is Nothing OrElse base.FollowsPixel Then Return
+            Dim parameters = chain.MidtonesParameters
+            Dim guide = grid.Midtones
+            If guide Is Nothing OrElse guide.Parameters IsNot parameters Then
+                guide = base.Midtones
+                If guide Is Nothing OrElse guide.Parameters IsNot parameters Then
+                    Dim forGrid = grid
+                    guide = PerformanceTraceService.Measure("Pixel: Punktkette, Fuehrung der Mitteltoene",
+                                                            Function() BuildMidtonesGuide(forGrid, parameters))
+                End If
+                grid.Midtones = guide
+            End If
+            base.AttachMidtones(guide)
         End Sub
 
         ''' <summary>Mischt groessten und kleinsten Kanal (<paramref name="newMax"/>,
@@ -3694,6 +3957,40 @@ Namespace Services
             Public FollowsPixel As Boolean
             Private _shaderValues As Short()
             Private ReadOnly _shaderValuesLock As New Object()
+            Private _midtones As MidtonesGuide
+
+            ''' <summary>Die grobe Fuehrungsebene der Mitteltoene auf demselben Raster
+            ''' (AttachMidtonesGuide), Nothing ohne Mitteltoene.</summary>
+            Public ReadOnly Property Midtones As MidtonesGuide
+                Get
+                    SyncLock _shaderValuesLock
+                        Return _midtones
+                    End SyncLock
+                End Get
+            End Property
+
+            ''' <summary>Haengt die Fuehrungsebene an. Die Werte fuer den Shader tragen sie als letzten
+            ''' Block (<see cref="MidtonesBlock"/>); eine andere Ebene wandelt sie deshalb neu.</summary>
+            Public Sub AttachMidtones(guide As MidtonesGuide)
+                SyncLock _shaderValuesLock
+                    If Object.ReferenceEquals(_midtones, guide) Then Return
+                    _midtones = guide
+                    _shaderValues = Nothing
+                End SyncLock
+            End Sub
+
+            ''' <summary>Der Block der Fuehrungsebene im Rasterbild der Karte: hinter A, B und dem
+            ''' geglaetteten Grau, der Farbe der gehobenen Tiefen und der Farbe des Restores, wenn sie
+            ''' eigene Felder hat (wie EncodeLocalBase und SmoothLocalBaseImages); -1 ohne Ebene.</summary>
+            Public ReadOnly Property MidtonesBlock As Integer
+                Get
+                    If Midtones Is Nothing Then Return -1
+                    Dim count = 3
+                    If SmoothR IsNot Nothing OrElse SurroundOnGpu Then count += 3
+                    If RestoreBlock >= 0 AndAlso RestoreBlock = count Then count += 3
+                    Return count
+                End Get
+            End Property
 
             ''' <summary>Die Werte fuer den Shader der Karte, einmal je Basis gewandelt
             ''' (<paramref name="encode"/> bekommt Breite, Hoehe und die Basis).</summary>
@@ -3936,7 +4233,9 @@ Namespace Services
                                                    srcPremul As Boolean, chain As PointOpChain,
                                                    referenceEdge As Double) As LocalToneBase
             Dim grid = BuildLocalToneGrid(srcBuf, stride, width, height, ri, gi, bi, ai, srcPremul, chain, referenceEdge)
-            Return LocalToneBaseFromGrid(grid, allowSmoothing:=True)
+            Dim built = LocalToneBaseFromGrid(grid, allowSmoothing:=True)
+            AttachMidtonesGuide(chain, grid, built)
+            Return built
         End Function
 
         ''' <summary>Die Basis zu einem Raster. Alles hier haengt nur am Raster und an den Radien.
@@ -4032,6 +4331,10 @@ Namespace Services
             Public RestoreR As Single()
             Public RestoreG As Single()
             Public RestoreB As Single()
+            ''' Die grobe Fuehrungsebene der Mitteltoene zu diesem Raster (AttachMidtonesGuide), nur
+            ''' wenn die Kette Mitteltoene rechnet; das Glaetten auf der Karte legt sie als letzten
+            ''' Block an (SmoothLocalToneBaseOnGpu).
+            Public Midtones As MidtonesGuide
 
             ''' <summary>Teilt die Farbe des Restores ihre Felder mit der Farbe der gehobenen Tiefen?</summary>
             Public ReadOnly Property RestoreSharesColor As Boolean
@@ -4181,6 +4484,8 @@ Namespace Services
             ' Seit die Karte auch die Farbe der Umgebung glaettet, kommt ein Raster mit ihr hierher,
             ' wenn die Karte scheitert; ebenso mit der Farbe des Restores.
             SmoothGridColors(grid, built)
+            ' Und mit der Fuehrungsebene der Mitteltoene, die schon am Raster haengt.
+            If grid.Midtones IsNot Nothing Then built.AttachMidtones(grid.Midtones)
             Return built
         End Function
 
@@ -4589,6 +4894,9 @@ Namespace Services
             Private ReadOnly localBase As LocalToneBase
             Private ReadOnly shadowGainParameters As ShadowsGainParameters
             Private ReadOnly rawJoint As RawStageJoint
+            Private ReadOnly midStops As Double
+            Private ReadOnly midHighlightLift As Single()
+            Private ReadOnly midGuide As MidtonesGuide
 
             ''' <summary>Die Kurven laufen HINTER dem Farbmischer (CurvesAfterMixer): Apply laesst sie
             ''' aus, der Durchlauf ruft ApplyCurves nach Mischer und Punktfarbe.</summary>
@@ -4626,7 +4934,35 @@ Namespace Services
                 shadowGainWeight = chain.LocalShadowGainWeight
                 shadowGainParameters = chain.LocalShadowGainParameters
                 localBase = base
+                ' Die Mitteltoene nur mit ihrer Fuehrungsebene an der Basis (AttachMidtonesGuide).
+                midGuide = If(chain.MidtonesStops <> 0.0 AndAlso base IsNot Nothing, base.Midtones, Nothing)
+                If midGuide IsNot Nothing AndAlso Not Object.ReferenceEquals(midGuide.Parameters, chain.MidtonesParameters) Then midGuide = Nothing
+                midStops = If(midGuide IsNot Nothing, chain.MidtonesStops, 0.0)
+                midHighlightLift = chain.MidtonesHighlightLift
                 DefersCurves = CurvesAfterMixer(chain)
+            End Sub
+
+            ''' <summary>Die Mitteltoene an einem Bildpunkt (Fassung 1): die Verstaerkung aus der Lage
+            ''' der Region nach dem echten Weg der Tiefen, und was die Lichter an der Lage nach den
+            ''' Mitteltoenen mehr heben oder senken (<paramref name="highlightShift"/>, auf den Hub der
+            ''' Tonzonen). <paramref name="baseValue"/> ist die Basis des Bildpunkts.</summary>
+            Private Sub MidtonesAt(x As Integer, y As Integer, baseValue As Single, ByRef gain As Single, ByRef highlightShift As Single)
+                Dim coarse = SampleTable(toGamma, Clamp(CSng(0.18 * Math.Pow(2.0, midGuide.Sample(x, y))), 0.0F, 1.0F))
+                Dim b = Clamp(baseValue, 0.0F, 1.0F)
+                ' Die Lage nach dem echten Weg der Tiefen: ein Grau vom Wert der Ebene durch die
+                ' Tonzonen samt Verstaerkung der gehobenen Tiefen, ohne die Lichter (ihr Hub wieder
+                ' abgezogen). Die Tabelle der Tiefen allein ist flacher als dieser Weg; an ihr gelesen
+                ' kehrte -2 auf gehobenen Tiefen einen Verlauf um.
+                Dim tr = coarse, tg = coarse, tb = coarse
+                ApplyLocalToneZones(tr, tg, tb, toneZones, localZones, coarse, coarse, 0.0F, 0.0F, coarse,
+                                    shadowGain, shadowGainWeight, shadowGainParameters,
+                                    -SampleTable(midHighlightLift, coarse))
+                Dim t = Clamp(tg, 0.0F, 1.0F)
+                Dim level = Math.Log(Math.Max(SampleTable(toLinear, t), MidtonesFloorLinear) / 0.18, 2.0)
+                gain = MidtonesGain(midStops, level, midGuide.Center, midGuide.Parameters)
+                ' Die Lichter lesen die Lage nach den Mitteltoenen: die Basis mal der Verstaerkung.
+                Dim moved = SampleTable(toGamma, Clamp(SampleTable(toLinear, b) * gain, 0.0F, 1.0F))
+                highlightShift = SampleTable(midHighlightLift, moved) - SampleTable(midHighlightLift, b)
             End Sub
 
             ''' <summary>Die Punkt- und Kanalkurven allein, fuer den Durchlauf hinter dem Farbmischer.</summary>
@@ -4750,13 +5086,24 @@ Namespace Services
                             If localHighlight IsNot Nothing Then
                                 colorExcess += HighlightLiftChromaExcess(gray, SampleTable(localHighlight, Clamp(baseValue, 0.0F, 1.0F)), detailShift)
                             End If
+                            ' Mitteltoene: Verstaerkung und Zusatzhub der Lichter; ohne sie 1 und 0.
+                            Dim midGain = 1.0F
+                            Dim midShift = 0.0F
+                            If midStops <> 0.0 Then MidtonesAt(x, y, baseValue, midGain, midShift)
                             ApplyLocalToneZones(rr, gg, bb, toneZones, localZones, baseValue, gray, detailShift, colorExcess, smoothValue,
-                                                shadowGain, shadowGainWeight, shadowGainParameters)
+                                                shadowGain, shadowGainWeight, shadowGainParameters, midShift)
                             If shadowGain IsNot Nothing AndAlso shadowGainParameters.Surround > 0.0 Then
                                 Dim sr As Single, sg As Single, sb As Single
                                 If localBase.SampleColor(x, y, sr, sg, sb) Then
                                     AddSurroundGainChroma(rr, gg, bb, baseValue, sr, sg, sb, toneZones, shadowGain, shadowGainWeight, shadowGainParameters)
                                 End If
+                            End If
+                            If midGain <> 1.0F Then
+                                ' Eine Verstaerkung auf alle drei Kanaele im Linearlicht: Farbton und
+                                ' Verhaeltnis der Kanaele bleiben.
+                                rr = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(rr, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
+                                gg = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(gg, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
+                                bb = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(bb, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
                             End If
                         ElseIf toneZones IsNot Nothing Then
                             ApplyToneZones(rr, gg, bb, toneZones)

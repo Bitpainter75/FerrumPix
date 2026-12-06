@@ -14021,4 +14021,13 @@
   <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
     <value>क्लिक छोड़ दिया गया, इस बीच चयन बदल गया है</value>
   </data>
+  <data name="Mittelt_ne_EV_d4dd50c9" xml:space="preserve">
+    <value>मध्य टोन (EV)</value>
+  </data>
+  <data name="Mittelt_ne_5619cb35" xml:space="preserve">
+    <value>मध्य टोन</value>
+  </data>
+  <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
+    <value>मध्य टोन को हल्का या गहरा करता है, चित्र के सबसे गहरे और सबसे चमकीले हिस्से वैसे ही रहते हैं</value>
+  </data>
 </root>

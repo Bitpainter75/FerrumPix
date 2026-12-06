@@ -5219,6 +5219,15 @@ Namespace Services
             ' dessen Herkunft (ImageAdjustments.SourceFromRawStage); ein Filmnegativ
             ' darunter hat kein verschobenes Knie.
             layerPixelAdjustments.SourceFromRawStage = adj.BoostsLuminanceDetail()
+            ' Die Mitteltoene einer Ebene kommen zu denen des Bildes hinzu; die Summe bleibt bei
+            ' plus/minus 2 Blenden. Gerechnet wird die Ebene mit dem Teil, der darin noch Platz hat.
+            ' Gespeichert bleibt ihr eigener Wert.
+            If layerPixelAdjustments.Midtones <> 0.0 Then
+                Dim imageStops = adj.MidtonesStops()
+                Dim total = Math.Max(-ImageAdjustments.MidtonesLimitStops,
+                                     Math.Min(ImageAdjustments.MidtonesLimitStops, imageStops + layerPixelAdjustments.MidtonesStops()))
+                layerPixelAdjustments.Midtones = total - imageStops
+            End If
             Return layerPixelAdjustments
         End Function
 
@@ -6456,6 +6465,7 @@ Namespace Services
             state.Highlights = neutral.Highlights : state.ToneRuleVersion = neutral.ToneRuleVersion
             state.HighlightsShapeVersion = neutral.HighlightsShapeVersion
             state.ShadowsLevel = neutral.ShadowsLevel : state.ShadowsGainVersion = neutral.ShadowsGainVersion
+            state.Midtones = neutral.Midtones : state.MidtonesVersion = neutral.MidtonesVersion
             state.Whites = neutral.Whites : state.WhitesShapeVersion = neutral.WhitesShapeVersion : state.Blacks = neutral.Blacks
             state.ToneRestoreVersion = neutral.ToneRestoreVersion
             state.Temperature = neutral.Temperature : state.Tint = neutral.Tint
@@ -6599,6 +6609,7 @@ Namespace Services
             ' nicht nur adj-Felder - wer einen einfuehrt, muss ihn hier eintragen.
             Return String.Join("|", New Object() {
                 adj.Exposure, adj.ExposureInSource, adj.ChainExposureInRawStage(), adj.KneeInSource, adj.SourceFromRawStage, adj.ContrastPivotInSource, adj.RampBlackShareInSource, If(adj.ShadowSaturationInSource IsNot Nothing, 1, 0), adj.Brightness, adj.Contrast, adj.ContrastPivotVersion, adj.Saturation, adj.Highlights, adj.ToneRuleVersion, adj.HighlightsShapeVersion, adj.ShadowsLevel, adj.ShadowsGainVersion,
+                adj.Midtones, adj.MidtonesVersion,
                 adj.Whites, adj.WhitesShapeVersion, adj.Blacks, adj.ToneRestoreVersion, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
                 adj.SharpnessAtOutputScale,
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera,

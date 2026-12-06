@@ -421,7 +421,7 @@ Namespace Services
                           Next
                       End Sub
             add(DisplayFieldChain,
-                "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,HighlightsShapeVersion,ShadowsLevel,ShadowsGainVersion,Whites,WhitesShapeVersion,Blacks,ToneRestoreVersion," &
+                "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,HighlightsShapeVersion,ShadowsLevel,ShadowsGainVersion,Midtones,MidtonesVersion,Whites,WhitesShapeVersion,Blacks,ToneRestoreVersion," &
                 "Temperature,Tint,WhiteBalanceModel,WhiteBalanceAnchorX,WhiteBalanceAnchorY,WhiteBalanceCamera," &
                 "WhiteBalanceKelvin,WhiteBalanceKelvinTint," &
                 "CalibrationRedHue,CalibrationRedSaturation,CalibrationGreenHue,CalibrationGreenSaturation," &
@@ -869,6 +869,8 @@ Namespace Services
                             localBase = PerformanceTraceService.Measure("Pixel: Punktkette, oertliche Basis",
                                                                         Function() LocalToneBaseFromGrid(grid, allowSmoothing:=True))
                         End If
+                        ' Die Fuehrungsebene der Mitteltoene wie in TryRunPointOpChainOnGpu.
+                        AttachMidtonesGuide(chain, grid, localBase)
                         frame.LocalBase = localBase
                     End If
                 End If

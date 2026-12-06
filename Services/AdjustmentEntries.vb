@@ -68,6 +68,8 @@ Namespace Services
             list.Add(E("brightness", "light", "Helligkeit", "Brightness"))
             list.Add(E("contrast", "light", "Kontrast", "Contrast", "ContrastPivotVersion"))
             list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion"))
+            ' Die Mitteltoene stehen wie im Panel zwischen Lichtern und Tiefen.
+            list.Add(E("midtones", "light", "Mitteltöne (EV)", "Midtones", "MidtonesVersion"))
             list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel", "ShadowsGainVersion"))
             list.Add(E("whites", "light", "Weiß", "Whites", "WhitesShapeVersion"))
             ' Die Fassung des Restores der Tonstufe haengt an jedem Tonregler und jeder Kurve
@@ -297,7 +299,7 @@ Namespace Services
         ''' <summary>Die Felder, an denen die Fassung des Restores der Tonstufe haengt
         ''' (ImageAdjustments.ToneRestoreMatters).</summary>
         Private Shared ReadOnly ToneRestoreFields As New HashSet(Of String)(StringComparer.Ordinal) From {
-            "Brightness", "Contrast", "Highlights", "ShadowsLevel", "Whites", "Blacks",
+            "Brightness", "Contrast", "Highlights", "ShadowsLevel", "Whites", "Blacks", "Midtones",
             "CurveRgbPoints", "CurveRedPoints", "CurveGreenPoints", "CurveBluePoints"}
 
         ''' <summary>Traegt dieser Eintrag einen Regler, an dem die Fassung des Restores haengt?</summary>
@@ -327,6 +329,9 @@ Namespace Services
             Dim shadowsChosen = False
             Dim gainMatteredBefore = target.ShadowsGainMatters()
             Dim gainVersionBefore = target.ShadowsGainVersion
+            Dim midtonesChosen = False
+            Dim midtonesMatteredBefore = target.MidtonesMatters()
+            Dim midtonesVersionBefore = target.MidtonesVersion
             Dim whitesChosen = False
             Dim whitesMatteredBefore = target.WhitesShapeMatters()
             Dim whitesVersionBefore = target.WhitesShapeVersion
@@ -346,6 +351,7 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.Highlights) Then highlightsChosen = True
                     If field = NameOf(ImageAdjustments.Contrast) Then contrastChosen = True
                     If field = NameOf(ImageAdjustments.ShadowsLevel) Then shadowsChosen = True
+                    If field = NameOf(ImageAdjustments.Midtones) Then midtonesChosen = True
                     If field = NameOf(ImageAdjustments.Whites) Then whitesChosen = True
                 Next
             Next
@@ -395,6 +401,17 @@ Namespace Services
                 target.ShadowsGainVersion = ImageAdjustments.CurrentShadowsGainVersion
             Else
                 target.ShadowsGainVersion = gainVersionBefore
+            End If
+            ' Die Fassung der Mitteltoene (ImageAdjustments.MidtonesVersion) ebenso, mit den
+            ' Mitteltoenen der Quelle.
+            If Not target.MidtonesMatters() Then
+                target.MidtonesVersion = 0
+            ElseIf midtonesChosen AndAlso source.MidtonesMatters() Then
+                target.MidtonesVersion = source.MidtonesVersion
+            ElseIf Not midtonesMatteredBefore Then
+                target.MidtonesVersion = ImageAdjustments.CurrentMidtonesVersion
+            Else
+                target.MidtonesVersion = midtonesVersionBefore
             End If
             ' Die Fassung von Weiss (ImageAdjustments.WhitesShapeVersion) ebenso, mit Weiss der Quelle.
             If Not target.WhitesShapeMatters() Then
@@ -448,6 +465,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
                     ' Und die Fassung der gehobenen Tiefen beim Eintrag Tiefen.
                     If field = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
+                    ' Und die Fassung der Mitteltoene beim Eintrag Mitteltoene.
+                    If field = NameOf(ImageAdjustments.MidtonesVersion) Then Continue For
                     ' Und die Fassung von Weiss beim Eintrag Weiss.
                     If field = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                     ' Und die Fassung des Restores der Tonstufe beim Eintrag Schwarz.

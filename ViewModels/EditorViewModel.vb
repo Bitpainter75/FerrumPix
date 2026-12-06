@@ -192,6 +192,8 @@ Namespace ViewModels
         Private _saturation As Double = 0
         Private _highlights As Double = 0
         Private _shadowsLevel As Double = 0
+        ''' Mitteltoene in Blenden (ImageAdjustments.Midtones), -2 bis +2.
+        Private _midtones As Double = 0
         Private _whites As Double = 0
         Private _blacks As Double = 0
         Private _temperature As Double = 0
@@ -296,6 +298,9 @@ Namespace ViewModels
         ''' Fassung der gehobenen Tiefen der Sitzung (ImageAdjustments.ShadowsGainVersion), nach
         ''' derselben Regel; ins Rezept nur mit gehobenen Tiefen.
         Private _shadowsGainVersion As Integer = ImageAdjustments.CurrentShadowsGainVersion
+        ''' Fassung der Mitteltoene der Sitzung (ImageAdjustments.MidtonesVersion), nach derselben
+        ''' Regel; ins Rezept nur mit Mitteltoenen.
+        Private _midtonesVersion As Integer = ImageAdjustments.CurrentMidtonesVersion
         ''' Fassung von Weiss der Sitzung (ImageAdjustments.WhitesShapeVersion), nach derselben
         ''' Regel; ins Rezept nur mit Weiss.
         Private _whitesShapeVersion As Integer = ImageAdjustments.CurrentWhitesShapeVersion
@@ -7069,6 +7074,19 @@ Namespace ViewModels
             End Get
             Set(value As Double)
                 SetUndoableDouble(_shadowsLevel, value, NameOf(ShadowsLevel))
+            End Set
+        End Property
+
+        ''' <summary>Mitteltoene in Blenden, -2 bis +2 (ImageAdjustments.Midtones). Zahlenfeld und
+        ''' Regler zeigen Blenden wie die Belichtung.</summary>
+        Public Property Midtones As Double
+            Get
+                Return _midtones
+            End Get
+            Set(value As Double)
+                If Double.IsNaN(value) Then Return
+                value = Math.Max(-ImageAdjustments.MidtonesLimitStops, Math.Min(ImageAdjustments.MidtonesLimitStops, value))
+                SetUndoableDouble(_midtones, value, NameOf(Midtones))
             End Set
         End Property
 
@@ -27075,6 +27093,8 @@ Namespace ViewModels
                 .HighlightsShapeVersion = If(CSng(_highlights) <> 0.0F, _highlightsShapeVersion, 0),
                 .ShadowsLevel = CSng(_shadowsLevel),
                 .ShadowsGainVersion = If(CSng(_shadowsLevel) > 0.0F, _shadowsGainVersion, 0),
+                .Midtones = _midtones,
+                .MidtonesVersion = If(_midtones <> 0.0, _midtonesVersion, 0),
                 .Whites = CSng(_whites),
                 .WhitesShapeVersion = If(CSng(_whites) <> 0.0F, _whitesShapeVersion, 0),
                 .Blacks = CSng(_blacks),
@@ -27763,6 +27783,8 @@ Namespace ViewModels
                 Case NameOf(RawCameraAspectCropEnabled) : Return LocalizationService.T("Seitenverhältnis der Kamera")
                 Case NameOf(DefringePurpleEnabled) : Return LocalizationService.T("Farbsaum entfernen")
                 Case NameOf(ShadowsLevel) : Return LocalizationService.T("Tiefen")
+                ' Wie die Belichtung ohne die Einheit der Anzeige.
+                Case NameOf(Midtones) : Return LocalizationService.T("Mitteltöne")
                 Case NameOf(Whites) : Return LocalizationService.T("Weiß")
                 Case NameOf(Blacks) : Return LocalizationService.T("Schwarz")
                 Case NameOf(Saturation) : Return LocalizationService.T("Sättigung")
@@ -28714,6 +28736,9 @@ Namespace ViewModels
             ' Ebenso die Fassung der gehobenen Tiefen.
             Dim loadedShadowsGain = ImageAdjustments.ShadowsGainVersionOfImage(adj)
             If loadedShadowsGain.HasValue Then _shadowsGainVersion = loadedShadowsGain.Value
+            ' Ebenso die Fassung der Mitteltoene.
+            Dim loadedMidtones = ImageAdjustments.MidtonesVersionOfImage(adj)
+            If loadedMidtones.HasValue Then _midtonesVersion = loadedMidtones.Value
             ' Ebenso die Fassung von Weiss.
             Dim loadedWhitesShape = ImageAdjustments.WhitesShapeVersionOfImage(adj)
             If loadedWhitesShape.HasValue Then _whitesShapeVersion = loadedWhitesShape.Value
@@ -28721,6 +28746,7 @@ Namespace ViewModels
             Dim loadedToneRestore = ImageAdjustments.ToneRestoreVersionOfImage(adj)
             If loadedToneRestore.HasValue Then _toneRestoreVersion = loadedToneRestore.Value
             _shadowsLevel = adj.ShadowsLevel
+            _midtones = adj.MidtonesStops()
             _whites = adj.Whites
             _blacks = adj.Blacks
             _temperature = adj.Temperature
@@ -29067,6 +29093,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CalibrationShadowTint))
             Me.RaisePropertyChanged(NameOf(Highlights))
             Me.RaisePropertyChanged(NameOf(ShadowsLevel))
+            Me.RaisePropertyChanged(NameOf(Midtones))
             Me.RaisePropertyChanged(NameOf(Whites))
             Me.RaisePropertyChanged(NameOf(Blacks))
             Me.RaisePropertyChanged(NameOf(Temperature))
@@ -29384,6 +29411,7 @@ Namespace ViewModels
             _vibrance = 0
             _highlights = 0
             _shadowsLevel = 0
+            _midtones = 0
             _whites = 0
             _blacks = 0
             _temperature = 0
@@ -29458,6 +29486,7 @@ Namespace ViewModels
             _contrastPivotVersion = ImageAdjustments.CurrentContrastPivotVersion
             _highlightsShapeVersion = ImageAdjustments.CurrentHighlightsShapeVersion
             _shadowsGainVersion = ImageAdjustments.CurrentShadowsGainVersion
+            _midtonesVersion = ImageAdjustments.CurrentMidtonesVersion
             _whitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
             _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
             _addNoise = 0
@@ -29618,6 +29647,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(Vibrance))
             Me.RaisePropertyChanged(NameOf(Highlights))
             Me.RaisePropertyChanged(NameOf(ShadowsLevel))
+            Me.RaisePropertyChanged(NameOf(Midtones))
             Me.RaisePropertyChanged(NameOf(Whites))
             Me.RaisePropertyChanged(NameOf(Blacks))
             Me.RaisePropertyChanged(NameOf(Temperature))
@@ -33946,6 +33976,7 @@ Namespace ViewModels
             _contrast = 0
             _highlights = 0
             _shadowsLevel = 0
+            _midtones = 0
             _whites = 0
             _blacks = 0
             ' NULL IST NICHT IMMER DER STARTWERT DER BELICHTUNG. Sagt eine DNG selbst, dass sie eine
@@ -34788,6 +34819,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(Contrast))
             Me.RaisePropertyChanged(NameOf(Highlights))
             Me.RaisePropertyChanged(NameOf(ShadowsLevel))
+            Me.RaisePropertyChanged(NameOf(Midtones))
             Me.RaisePropertyChanged(NameOf(Whites))
             Me.RaisePropertyChanged(NameOf(Blacks))
             Me.RaisePropertyChanged(NameOf(Exposure))
@@ -35298,6 +35330,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
                 ' Und die Fassung der gehobenen Tiefen, unten nach den Tiefen.
                 If p.Name = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
+                ' Und die Fassung der Mitteltoene, unten nach den Mitteltoenen.
+                If p.Name = NameOf(ImageAdjustments.MidtonesVersion) Then Continue For
                 ' Und die Fassung von Weiss, unten nach Weiss.
                 If p.Name = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                 ' Und die Fassung des Restores der Tonstufe, unten nach den Tonreglern und Kurven.
@@ -35374,6 +35408,14 @@ Namespace ViewModels
             Else
                 result.ShadowsGainVersion = ImageAdjustments.ShadowsGainVersionOnOpen(before)
             End If
+            ' Die Fassung der Mitteltoene nach derselben Regel.
+            If Not result.MidtonesMatters() Then
+                result.MidtonesVersion = 0
+            ElseIf after.MidtonesMatters() AndAlso k > 0.005 Then
+                result.MidtonesVersion = after.MidtonesVersion
+            Else
+                result.MidtonesVersion = ImageAdjustments.MidtonesVersionOnOpen(before)
+            End If
             ' Die Fassung von Weiss nach derselben Regel.
             If Not result.WhitesShapeMatters() Then
                 result.WhitesShapeVersion = 0
@@ -35401,6 +35443,10 @@ Namespace ViewModels
             If k <= 1.0 Then Return v
             Dim lo = Math.Min(a, b), hi = Math.Max(a, b)
             If String.Equals(name, NameOf(ImageAdjustments.Sharpness), StringComparison.Ordinal) Then Return Math.Max(0.0, Math.Min(150.0, v))
+            ' Die Mitteltoene haben ihren eigenen Bereich in Blenden.
+            If String.Equals(name, NameOf(ImageAdjustments.Midtones), StringComparison.Ordinal) Then
+                Return Math.Max(-ImageAdjustments.MidtonesLimitStops, Math.Min(ImageAdjustments.MidtonesLimitStops, v))
+            End If
             If lo >= 0 AndAlso hi <= 100 Then Return Math.Max(0.0, Math.Min(100.0, v))
             If lo >= -100 AndAlso hi <= 100 Then Return Math.Max(-100.0, Math.Min(100.0, v))
             If lo >= -150 AndAlso hi <= 150 Then Return Math.Max(-150.0, Math.Min(150.0, v))
@@ -35608,6 +35654,8 @@ Namespace ViewModels
             If look.Highlights <> 0 Then _highlightsShapeVersion = ImageAdjustments.HighlightsShapeVersionOnOpen(look)
             ' Ebenso die Fassung der gehobenen Tiefen, wenn der Look die Tiefen setzt.
             If look.ShadowsLevel <> 0 Then _shadowsGainVersion = ImageAdjustments.ShadowsGainVersionOnOpen(look)
+            ' Ebenso die Fassung der Mitteltoene, wenn der Look sie setzt.
+            If look.Midtones <> 0 Then _midtonesVersion = ImageAdjustments.MidtonesVersionOnOpen(look)
             ' Ebenso die Fassung von Weiss, wenn der Look Weiss setzt.
             If look.Whites <> 0 Then _whitesShapeVersion = ImageAdjustments.WhitesShapeVersionOnOpen(look)
             ' Ebenso die Fassung des Restores der Tonstufe, wenn der Look einen Tonregler oder eine
@@ -35620,6 +35668,7 @@ Namespace ViewModels
             Contrast = look.Contrast
             Highlights = look.Highlights
             ShadowsLevel = look.ShadowsLevel
+            Midtones = look.Midtones
             Whites = look.Whites
             Blacks = look.Blacks
             Clarity = look.Clarity

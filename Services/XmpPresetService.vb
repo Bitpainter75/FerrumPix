@@ -717,6 +717,13 @@ Namespace Services
             If TryGetXmpDouble(values, "Shadows2012", shadowsValue) OrElse Not adj.ShadowsGainMatters() Then
                 adj.ShadowsGainVersion = If(adj.ShadowsGainMatters(), ImageAdjustments.CurrentShadowsGainVersion, 0)
             End If
+            ' Ebenso die Fassung der Mitteltoene (ImageAdjustments.MidtonesVersion): sie stehen nur im
+            ' eigenen Namensraum. Bringt das Preset sie mit, sind sie neu und rechnen in der aktuellen
+            ' Fassung; ein mitgeschriebenes fpx:MidtonesVersion zaehlt nicht. Sonst bleibt die des
+            ' Ausgangslooks.
+            If PresetNamespaceCarries(xmpText, NameOf(ImageAdjustments.Midtones)) OrElse Not adj.MidtonesMatters() Then
+                adj.MidtonesVersion = If(adj.MidtonesMatters(), ImageAdjustments.CurrentMidtonesVersion, 0)
+            End If
             ' Ebenso die Fassung von Weiss (ImageAdjustments.WhitesShapeVersion).
             Dim whitesValue As Double
             If TryGetXmpDouble(values, "Whites2012", whitesValue) OrElse Not adj.WhitesShapeMatters() Then

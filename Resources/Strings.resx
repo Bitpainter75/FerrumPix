@@ -13996,4 +13996,13 @@
   <data name="Klick_verworfen_die_Auswahl_wurde_inzwischen_ge__09d2eeba" xml:space="preserve">
     <value>Click discarded, the selection was changed in the meantime</value>
   </data>
+  <data name="Mittelt_ne_EV_d4dd50c9" xml:space="preserve">
+    <value>Midtones (EV)</value>
+  </data>
+  <data name="Mittelt_ne_5619cb35" xml:space="preserve">
+    <value>Midtones</value>
+  </data>
+  <data name="Hellt_die_mittleren_T_ne_auf_oder_dunkelt_sie_ab_f237e3b4" xml:space="preserve">
+    <value>Brightens or darkens the middle tones while the darkest and brightest parts of the picture stay put</value>
+  </data>
 </root>

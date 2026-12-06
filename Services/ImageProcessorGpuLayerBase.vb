@@ -55,6 +55,11 @@ Namespace Services
         Friend Shared Function PlanLayerLocalBase(chain As PointOpChain, width As Integer, height As Integer,
                                                   referenceEdge As Double, opaque As Boolean) As LayerLocalBasePlan
             If Not ChainNeedsLocalBase(chain) OrElse Not opaque OrElse width <= 0 OrElse height <= 0 Then Return Nothing
+            ' Mitteltoene lesen die Spanne ihrer Fuehrungsebene (Median und 99-%-Wert), die sich auf
+            ' der Karte nicht ohne Zuruecklesen bestimmen laesst. Eine Ebene mit ihnen misst das Bild
+            ' (ImageAdjustments.ReadsImageStatistics) und bleibt wie eine mit Lichtern oder Tiefen beim
+            ' Prozessor; hier kommt sie deshalb nie an, die Zeile sichert das nur ab.
+            If chain.MidtonesStops <> 0.0 Then Return Nothing
             Dim visibleEdge = Math.Max(width, height)
             Dim stepSize = LocalToneGridStep(visibleEdge)
             If stepSize > LayerGridMaxStep Then Return Nothing

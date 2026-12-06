@@ -665,6 +665,7 @@ Namespace Services
             look.Exposure *= strength : look.Temperature *= strength : look.Tint *= strength
             look.Contrast *= strength : look.Highlights *= strength : look.ShadowsLevel *= strength
             look.Whites *= strength : look.Blacks *= strength : look.Clarity *= strength : look.Haze *= strength
+            look.Midtones *= strength
             look.Vibrance *= strength : look.Saturation *= strength : look.Grain *= strength : look.Vignette *= strength
             look.CalibrationRedHue *= strength : look.CalibrationRedSaturation *= strength
             look.CalibrationGreenHue *= strength : look.CalibrationGreenSaturation *= strength
@@ -699,6 +700,8 @@ Namespace Services
             look.HighlightsShapeVersion = If(look.HighlightsShapeMatters(), CurrentHighlightsShapeVersion, 0)
             ' Ebenso die Fassung der gehobenen Tiefen.
             look.ShadowsGainVersion = If(look.ShadowsGainMatters(), CurrentShadowsGainVersion, 0)
+            ' Ebenso die Fassung der Mitteltoene.
+            look.MidtonesVersion = If(look.MidtonesMatters(), CurrentMidtonesVersion, 0)
             ' Ebenso die Fassung von Weiss.
             look.WhitesShapeVersion = If(look.WhitesShapeMatters(), CurrentWhitesShapeVersion, 0)
             ' Ebenso die Fassung des Restores der Tonstufe.
@@ -1013,10 +1016,11 @@ Namespace Services
         ''' Kanalkurven. Die Belichtung zaehlt nicht: bei einer RAW rechnet sie in der RAW-Stufe, und
         ''' jede RAW ohne Rezept traegt die Grundbelichtung der Kamera; mit ihr waere schon das blosse
         ''' Oeffnen eine Bearbeitung. Eine Bearbeitung nur mit Belichtung (an einem Bild ohne RAW-Stufe)
-        ''' rechnet deshalb in der Fassung 0.</summary>
+        ''' rechnet deshalb in der Fassung 0. Die Mitteltoene zaehlen mit: sie rechnen in der Tonstufe
+        ''' (<see cref="Midtones"/>); ein Rezept ohne sie bleibt dabei, wie es war.</summary>
         Public Function ToneRestoreMatters() As Boolean
             Return Brightness <> 0.0F OrElse Contrast <> 0.0F OrElse Highlights <> 0.0F OrElse ShadowsLevel <> 0.0F OrElse
-                   Whites <> 0.0F OrElse Blacks <> 0.0F OrElse
+                   Whites <> 0.0F OrElse Blacks <> 0.0F OrElse Midtones <> 0.0 OrElse
                    Not IsIdentityCurve(CurveRgbPoints) OrElse Not IsIdentityCurve(CurveRedPoints) OrElse
                    Not IsIdentityCurve(CurveGreenPoints) OrElse Not IsIdentityCurve(CurveBluePoints)
         End Function
@@ -1042,10 +1046,62 @@ Namespace Services
             Return look.Brightness <> neutral.Brightness OrElse look.Contrast <> neutral.Contrast OrElse
                    look.Highlights <> neutral.Highlights OrElse look.ShadowsLevel <> neutral.ShadowsLevel OrElse
                    look.Whites <> neutral.Whites OrElse look.Blacks <> neutral.Blacks OrElse
+                   look.Midtones <> neutral.Midtones OrElse
                    Not String.Equals(look.CurveRgbPoints, neutral.CurveRgbPoints, StringComparison.Ordinal) OrElse
                    Not String.Equals(look.CurveRedPoints, neutral.CurveRedPoints, StringComparison.Ordinal) OrElse
                    Not String.Equals(look.CurveGreenPoints, neutral.CurveGreenPoints, StringComparison.Ordinal) OrElse
                    Not String.Equals(look.CurveBluePoints, neutral.CurveBluePoints, StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Mitteltoene in Blenden, -2 bis +2 (Masken und Korrekturebenen: die Summe mit dem
+        ''' Bild ebenso, ImageProcessor.PrepareLayerPixelAdjustments). Hebt oder senkt die mittleren
+        ''' Toene einer Region als EINE Verstaerkung im Linearlicht auf alle drei Kanaele, waehrend
+        ''' die dunkelsten und hellsten Teile des Bildes stehen bleiben. Abgelesen wird nicht am
+        ''' Bildpunkt, sondern an einer groben Fuehrungsebene (Logarithmus der Helligkeit, an sich
+        ''' selbst gefiltert); innerhalb einer Region ist der Hub eine Konstante und die Zeichnung
+        ''' behaelt ihren Kontrast. Das Gewicht ist eine Glocke ueber der Lage der Region, die Mitte
+        ''' nach der Spanne des ganzen Bildes (ImageProcessor.MidtonesParameters). Die Mitteltoene lesen
+        ''' die Lage nach den Tiefen, die Lichter danach die Lage nach den Mitteltoenen
+        ''' (ImageProcessor, Tonstufe).
+        '''
+        ''' EIGENES FELD, NICHT XMP-ABBILDBAR: es hat kein crs:-Gegenstueck und steht in einem
+        ''' XMP-Preset im eigenen Namensraum (XmpPresetWriter). Bei 0 rechnet die Kette bitgleich
+        ''' wie ein Rezept ohne das Feld. EIN PIXELREGLER (Eintrag Mitteltoene unter Licht,
+        ''' AdjustmentEntries).</summary>
+        Public Property Midtones As Double = 0
+
+        ''' <summary>Die groesste Stellung der Mitteltoene in Blenden, je Richtung.</summary>
+        Public Const MidtonesLimitStops As Double = 2.0
+
+        ''' <summary>Fassung der Mitteltoene. Die Werte der Glocke und der Fuehrung stehen fest in
+        ''' ImageProcessor.MidtonesParameters.Version1; eine Neueichung ist eine neue Fassung. 0 gilt
+        ''' fuer jedes Rezept ohne Mitteltoene; ein Rezept mit Mitteltoenen und ohne Fassung (von Hand
+        ''' geschrieben) rechnet in der Fassung 1, die es als erste gab.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
+        ''' Fassung wirkt nur mit Mitteltoenen (<see cref="MidtonesMatters"/>) und wird nur dann
+        ''' gespeichert. EIN PIXELREGLER, wandert also mit den Mitteltoenen (Eintrag Mitteltoene,
+        ''' AdjustmentEntries); allein zaehlt das Feld nie als Bearbeitung.</summary>
+        Public Property MidtonesVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="MidtonesVersion"/>).</summary>
+        Public Const CurrentMidtonesVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung der Mitteltoene in diesem Rezept? Nur mit Mitteltoenen.</summary>
+        Public Function MidtonesMatters() As Boolean
+            Return Midtones <> 0.0
+        End Function
+
+        ''' <summary>Die Fassung der Mitteltoene fuer ein Rezept, das der Editor oeffnet: wirkt sie
+        ''' darin, seine; sonst die aktuelle. Dieselbe Regel wie <see cref="HighlightsShapeVersionOnOpen"/>.</summary>
+        Public Shared Function MidtonesVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.MidtonesMatters() Then Return loaded.MidtonesVersion
+            Return CurrentMidtonesVersion
+        End Function
+
+        ''' <summary>Die Mitteltoene, wie die Kette sie rechnet: auf -2 bis +2 begrenzt, 0 ohne.</summary>
+        Public Function MidtonesStops() As Double
+            If Double.IsNaN(Midtones) Then Return 0.0
+            Return Math.Max(-MidtonesLimitStops, Math.Min(MidtonesLimitStops, Midtones))
         End Function
 
         ''' <summary>Der Drehpunkt des Kontrasts fuer das QUELLBILD, als sRGB-Grauwert zwischen 0 und
@@ -1244,17 +1300,21 @@ Namespace Services
         ''' <summary>Wirken Lichter oder Tiefen oertlich? Ihr Hub richtet sich nach der geglaetteten
         ''' Helligkeit der Umgebung statt nach dem Bildpunkt (ImageProcessor.LocalToneBase,
         ''' ToneSliderCurves.DetailGain). Dann haengt ihr Ergebnis an der Umgebung jedes Bildpunkts,
-        ''' und ein Ausschnitt rechnet am Rand anders als das ganze Bild.</summary>
+        ''' und ein Ausschnitt rechnet am Rand anders als das ganze Bild. Ebenso die Mitteltoene: sie
+        ''' lesen eine grobe Fuehrungsebene aus demselben Raster wie die Basis.</summary>
         Public Function UsesLocalToneZones() As Boolean
-            Return Highlights <> 0.0F OrElse ShadowsLevel <> 0.0F
+            Return Highlights <> 0.0F OrElse ShadowsLevel <> 0.0F OrElse Midtones <> 0.0
         End Function
 
         ''' <summary>Waehlt ein Tonregler seine Kennlinie nach der Helligkeit des ganzen Bildes? Lichter
         ''' nach dem Median, Tiefen nach dem Anteil heller Bildpunkte, Weiss nach der Spitze
         ''' (ImageProcessor.ToneReference). Dann rechnet ein Ausschnitt mit seiner eigenen Statistik
-        ''' anders als das ganze Bild, und wer nur einen Teil rechnet, muss sie hereinreichen.</summary>
+        ''' anders als das ganze Bild, und wer nur einen Teil rechnet, muss sie hereinreichen. Die
+        ''' Mitteltoene haengen ihre Glocke an die Spanne der Fuehrungsebene des ganzen sichtbaren
+        ''' Bildes (Median bis 99-%-Wert); ein Ausschnitt haette eine andere. Sie zaehlen deshalb mit,
+        ''' und eine Ebene mit ihnen bleibt wie eine mit Lichtern oder Tiefen beim Prozessor.</summary>
         Public Function ReadsImageStatistics() As Boolean
-            Return Highlights <> 0.0F OrElse ShadowsLevel <> 0.0F OrElse Whites <> 0.0F
+            Return Highlights <> 0.0F OrElse ShadowsLevel <> 0.0F OrElse Whites <> 0.0F OrElse Midtones <> 0.0
         End Function
 
         ''' <summary>Der Weißpunkt der AUFNAHME als Farbort, für Modell 2. Beide 0 heißt: kein
@@ -2512,6 +2572,7 @@ Namespace Services
                 If p.Name = NameOf(ContrastPivotVersion) Then Continue For
                 If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
+                If p.Name = NameOf(MidtonesVersion) Then Continue For
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
@@ -2535,6 +2596,9 @@ Namespace Services
             ' Ebenso die Tiefen mit ihrer Fassung.
             If look.ShadowsLevel <> neutral.ShadowsLevel Then ShadowsGainVersion = ShadowsGainVersionOnOpen(look)
             If Not ShadowsGainMatters() Then ShadowsGainVersion = 0
+            ' Ebenso die Mitteltoene mit ihrer Fassung.
+            If look.Midtones <> neutral.Midtones Then MidtonesVersion = MidtonesVersionOnOpen(look)
+            If Not MidtonesMatters() Then MidtonesVersion = 0
             ' Ebenso Weiss mit seiner Fassung.
             If look.Whites <> neutral.Whites Then WhitesShapeVersion = WhitesShapeVersionOnOpen(look)
             If Not WhitesShapeMatters() Then WhitesShapeVersion = 0
@@ -2593,8 +2657,8 @@ Namespace Services
         ''' neu angelegt, aus einem XMP-Preset, geladen, kopiert oder im Stapel.
         '''
         ''' Betroffen sind die Fassungen, die mit einem Regler wandern und in der Kette einer Ebene
-        ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, gehobene Tiefen, Weiss, Restore der
-        ''' Tonstufe, Farbrauschminderung, Dunst, Korn,
+        ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, gehobene Tiefen, Mitteltoene, Weiss,
+        ''' Restore der Tonstufe, Farbrauschminderung, Dunst, Korn,
         ''' Zurueckrechnen und die Rauschschwelle der Schaerfe. Den Drehpunkt des Kontrasts
         ''' (<see cref="ContrastPivotInSource"/>) reicht der Aufrufer dazu herein; die Tonfassung
         ''' wirkt in einer Ebene nicht, weil sie keine Belichtung in der RAW-Stufe hat, und folgt nur
@@ -2618,6 +2682,7 @@ Namespace Services
             ContrastPivotVersion = If(ContrastPivotMatters(), If(ContrastPivotVersionOfImage(image), CurrentContrastPivotVersion), 0)
             HighlightsShapeVersion = If(HighlightsShapeMatters(), If(HighlightsShapeVersionOfImage(image), CurrentHighlightsShapeVersion), 0)
             ShadowsGainVersion = If(ShadowsGainMatters(), If(ShadowsGainVersionOfImage(image), CurrentShadowsGainVersion), 0)
+            MidtonesVersion = If(MidtonesMatters(), If(MidtonesVersionOfImage(image), CurrentMidtonesVersion), 0)
             WhitesShapeVersion = If(WhitesShapeMatters(), If(WhitesShapeVersionOfImage(image), CurrentWhitesShapeVersion), 0)
             ToneRestoreVersion = If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
             ColorNoiseModel =If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
@@ -2675,6 +2740,11 @@ Namespace Services
         ''' <summary>Fassung der gehobenen Tiefen von Bild und Maskenebenen.</summary>
         Public Shared Function ShadowsGainVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.ShadowsGainMatters(), Function(a) a.ShadowsGainVersion)
+        End Function
+
+        ''' <summary>Fassung der Mitteltoene von Bild und Maskenebenen.</summary>
+        Public Shared Function MidtonesVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.MidtonesMatters(), Function(a) a.MidtonesVersion)
         End Function
 
         ''' <summary>Fassung von Weiss von Bild und Maskenebenen.</summary>
@@ -2915,6 +2985,8 @@ Namespace Services
                 If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
                 ' Ebenso die Fassung der gehobenen Tiefen; mit ihr zaehlen die Tiefen.
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
+                ' Ebenso die Fassung der Mitteltoene; mit ihr zaehlen die Mitteltoene.
+                If p.Name = NameOf(MidtonesVersion) Then Continue For
                 ' Ebenso die Fassung von Weiss; mit ihr zaehlt Weiss.
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 ' Ebenso die Fassung des Restores der Tonstufe; mit ihr zaehlen die Tonregler.
@@ -3001,6 +3073,9 @@ Namespace Services
             ' Die Fassung der gehobenen Tiefen wirkt nur mit gehobenen Tiefen.
             If Not own.ShadowsGainMatters() Then own.ShadowsGainVersion = 0
             If Not reference.ShadowsGainMatters() Then reference.ShadowsGainVersion = 0
+            ' Die Fassung der Mitteltoene wirkt nur mit Mitteltoenen.
+            If Not own.MidtonesMatters() Then own.MidtonesVersion = 0
+            If Not reference.MidtonesMatters() Then reference.MidtonesVersion = 0
             ' Die Fassung von Weiss wirkt nur mit Weiss.
             If Not own.WhitesShapeMatters() Then own.WhitesShapeVersion = 0
             If Not reference.WhitesShapeMatters() Then reference.WhitesShapeVersion = 0
@@ -3138,6 +3213,8 @@ Namespace Services
                 .ContrastPivotVersion = ContrastPivotVersion,
                 .HighlightsShapeVersion = HighlightsShapeVersion,
                 .ShadowsGainVersion = ShadowsGainVersion,
+                .Midtones = Midtones,
+                .MidtonesVersion = MidtonesVersion,
                 .WhitesShapeVersion = WhitesShapeVersion,
                 .ToneRestoreVersion = ToneRestoreVersion,
                 .AddNoise = AddNoise,

@@ -240,8 +240,12 @@ Namespace Services
         ''' SharpenNoiseThresholdModel: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und die Rauschschwelle mass danach wieder am Eingang der Schaerfe statt vor der
         ''' Punktkette. Es steht mit der Schwelle in jedem Rezept einer RAW, das von den Startwerten ab
-        ''' diesem Stand ausging.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel"}
+        ''' diesem Stand ausging.
+        '''
+        ''' Midtones und MidtonesVersion: ebenso. Eine aeltere Fassung verloere den Regler beim
+        ''' naechsten Stern, und das Bild saehe danach ohne die Mitteltoene aus. Beides steht nur mit
+        ''' Mitteltoenen ungleich 0 anders als in einem neuen Rezept.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 

@@ -343,7 +343,9 @@ Namespace Services
         Private Const RowJointLow As Integer = 28
         Private Const RowJointGain As Integer = 29
         Private Const RowJointTone As Integer = 30
-        Private Const ShaderTableRows As Integer = 31
+        ' Der Hub der Lichter allein fuer die Mitteltoene (chain.MidtonesHighlightLift), nur mit useMidtones.
+        Private Const RowMidHighlightLift As Integer = 31
+        Private Const ShaderTableRows As Integer = 32
 
         Private Shared _pointOpEffect As SKRuntimeEffect
         Private Shared ReadOnly _pointOpEffectLock As New Object()
@@ -426,6 +428,9 @@ Namespace Services
                         localBase = PerformanceTraceService.Measure("Pixel: Punktkette, oertliche Basis",
                                                                     Function() LocalToneBaseFromGrid(grid, allowSmoothing:=True))
                     End If
+                    ' Die Fuehrungsebene der Mitteltoene aus demselben Raster, an der Basis oder am
+                    ' Platzhalter; das Glaetten auf der Karte nimmt sie vom Raster mit.
+                    AttachMidtonesGuide(chain, grid, localBase)
                 End If
             End If
             ReleasePointOpHandover()
@@ -609,7 +614,14 @@ Namespace Services
                     If channelImage Is Nothing Then Return Nothing
                     channelImages.Add(channelImage)
                 Next
-                Return SmoothLocalBaseImages(gr, w, h, grid.Radius, grid.SmoothRadius, grayImage, channelImages)
+                ' Die Fuehrungsebene der Mitteltoene entsteht auf dem Prozessor aus demselben Raster
+                ' (AttachMidtonesGuide) und geht ungeglaettet als letzter Block mit hinauf.
+                Dim guideImage As SKImage = Nothing
+                If grid.Midtones IsNot Nothing Then
+                    guideImage = upload(grid.Midtones.Plane)
+                    If guideImage Is Nothing Then Return Nothing
+                End If
+                Return SmoothLocalBaseImages(gr, w, h, grid.Radius, grid.SmoothRadius, grayImage, channelImages, guideImage)
             Finally
                 For Each item In made
                     item.Dispose()
@@ -624,7 +636,8 @@ Namespace Services
         ''' Tonstufe allein nur seine Farbe. Die Eingaben gehoeren dem Aufrufer.</summary>
         Private Shared Function SmoothLocalBaseImages(gr As GRContext, w As Integer, h As Integer, gridRadius As Double,
                                                       smoothRadius As Double, grayImage As SKImage,
-                                                      channelImages As IList(Of SKImage)) As SKImage
+                                                      channelImages As IList(Of SKImage),
+                                                      Optional midtonesImage As SKImage = Nothing) As SKImage
             Dim made As New List(Of IDisposable)()
             Try
                 Dim box = StageEffect("LocalBaseBox", LocalBaseShaderCommon & LocalBaseBoxShader)
@@ -707,7 +720,9 @@ Namespace Services
                 Next
 
                 ' Die Bloecke untereinander, Wert fuer Wert kopiert.
-                Dim result = NewHalfFloatSurface(gr, w, h * (3 + colorBlocks.Count))
+                ' Die Fuehrungsebene der Mitteltoene ungeglaettet als letzter Block (MidtonesBlock).
+                Dim blockCount = 3 + colorBlocks.Count + If(midtonesImage IsNot Nothing, 1, 0)
+                Dim result = NewHalfFloatSurface(gr, w, h * blockCount)
                 If result Is Nothing Then Return Nothing
                 made.Add(result)
                 Using paint = New SKPaint With {.BlendMode = SKBlendMode.Src}
@@ -721,6 +736,7 @@ Namespace Services
                     For i = 0 To colorBlocks.Count - 1
                         result.Canvas.DrawImage(colorBlocks(i), 0, (3 + i) * h, paint)
                     Next
+                    If midtonesImage IsNot Nothing Then result.Canvas.DrawImage(midtonesImage, 0, (3 + colorBlocks.Count) * h, paint)
                 End Using
                 Return result.Snapshot()
             Finally
@@ -849,6 +865,9 @@ half4 main(float2 p) {
             If localBase IsNot Nothing AndAlso localBase.RestoreR IsNot Nothing AndAlso localBase.RestoreBlock = blockList.Count Then
                 blockList.AddRange({localBase.RestoreR, localBase.RestoreG, localBase.RestoreB})
             End If
+            ' Zuletzt die Fuehrungsebene der Mitteltoene (LocalToneBase.MidtonesBlock).
+            Dim midGuide = localBase?.Midtones
+            If midGuide IsNot Nothing AndAlso localBase.MidtonesBlock = blockList.Count Then blockList.Add(midGuide.Plane)
             Dim blocks = blockList.ToArray()
             Dim data(w * h * blocks.Length * 4 - 1) As Short
             Dim one = BitConverter.HalfToInt16Bits(CType(1.0F, Half))
@@ -1274,6 +1293,19 @@ half4 main(float2 p) {
             u("shadowGainSurround") = If(localBase IsNot Nothing AndAlso (localBase.SmoothR IsNot Nothing OrElse localBase.SurroundOnGpu) AndAlso
                                          chain.LocalShadowGain IsNot Nothing,
                                          CSng(gainParameters.Surround), 0.0F)
+            ' Mitteltoene: nur mit ihrer Fuehrungsebene an der Basis (LocalToneBase.Midtones), die
+            ' im Rasterbild als eigener Block hinter den anderen steht (MidtonesBlock), wie auf dem
+            ' Prozessor (PreMixerStages).
+            Dim midGuide = If(localBase IsNot Nothing AndAlso chain.LocalToneZones IsNot Nothing AndAlso chain.MidtonesStops <> 0.0,
+                              localBase.Midtones, Nothing)
+            If midGuide IsNot Nothing AndAlso Not Object.ReferenceEquals(midGuide.Parameters, chain.MidtonesParameters) Then midGuide = Nothing
+            Dim midParameters = If(chain.MidtonesParameters, MidtonesParameters.Version1)
+            u("useMidtones") = If(midGuide IsNot Nothing, 1.0F, 0.0F)
+            u("midStops") = If(midGuide IsNot Nothing, CSng(chain.MidtonesStops), 0.0F)
+            u("midCenter") = If(midGuide IsNot Nothing, CSng(midGuide.Center), 0.0F)
+            u("midPeak") = CSng(midParameters.Peak)
+            u("midReach") = CSng(midParameters.Reach)
+            u("midBlock") = If(midGuide IsNot Nothing, CSng(localBase.MidtonesBlock), 0.0F)
             u("baseSize") = If(localBase IsNot Nothing, New Single() {localBase.Width, localBase.Height}, New Single() {1, 1})
             u("baseOrigin") = If(localBase IsNot Nothing, New Single() {localBase.OriginX, localBase.OriginY}, New Single() {0, 0})
             u("baseStep") = If(localBase IsNot Nothing, CSng(localBase.StepSize), 1.0F)
@@ -1521,6 +1553,7 @@ half4 main(float2 p) {
             put(RowLocalHighlight, chain.LocalHighlightShift)
             put(RowShadowGain, chain.LocalShadowGain)
             put(RowShadowGainWeight, chain.LocalShadowGainWeight)
+            put(RowMidHighlightLift, chain.MidtonesHighlightLift)
             If chain.RawStageJointTables IsNot Nothing Then
                 put(RowJointLow, chain.RawStageJointTables.Low)
                 put(RowJointGain, chain.RawStageJointTables.Gain)
@@ -1604,6 +1637,8 @@ uniform float premulIn;
 uniform float useLocal; uniform float useLocalDetail; uniform float useLocalColor; uniform float useLocalHighlight;
 uniform float useShadowGain; uniform float shadowGainDetail; uniform float shadowGainChroma; uniform float shadowGainFine;
 uniform float shadowGainSurround;
+uniform float useMidtones; uniform float midStops; uniform float midCenter; uniform float midPeak; uniform float midReach;
+uniform float midBlock;
 uniform float useRestoreSurround; uniform float restoreFromGrid; uniform float restoreBlock; uniform float restoreFloor;
 uniform float2 baseSize; uniform float2 baseOrigin; uniform float baseStep;
 uniform float useRawStage; uniform float useRawShadow; uniform float rawPro;
@@ -2260,7 +2295,39 @@ float4 toneStage(float3 c, float2 p, float surround) {
             float colorExcess = useLocalColor > 0.5 ? tab(17.0, smoothAt) : 0.0;
             float at = clamp(baseValue, 0.0, 1.0);
             if (useLocalHighlight > 0.5) colorExcess += hlChromaExcess(gray, tab(25.0, at), detailShift);
-            float shift = tab(15.0, at) - at + detailShift;
+            // Mitteltoene (MidtonesAt): die Lage der groben Ebene nach dem echten Weg der Tiefen (ein
+            // Grau durch die Tonzonen samt Verstaerkung der gehobenen Tiefen, ohne die Lichter), daran
+            // die Glocke; die Lichter lesen danach die Basis mal der Verstaerkung.
+            float midGain = 1.0;
+            float midShift = 0.0;
+            if (useMidtones > 0.5) {
+                float mPlane = gridValue(g, midBlock);
+                float mLin = clamp(0.18 * exp2(mPlane), 0.0, 1.0);
+                float mAt = tab(1.0, mLin);
+                float mLocal = tab(15.0, mAt);
+                float mHigh = tab(31.0, mAt);
+                float mShift = mLocal - mAt + 0.0 + (0.0 - mHigh);
+                float mZone = tab(9.0, mAt);
+                float mT = clamp(mZone + mShift, 0.0, 1.0);
+                float mW = useShadowGain > 0.5 ? tab(27.0, mAt) : 0.0;
+                if (mW > 0.0) {
+                    float mG = tab(26.0, mAt);
+                    float mGained = clamp(gainZone(mAt, mG), 0.0, 1.0);
+                    mT += mW * (mGained - mT);
+                }
+                mT = clamp(mT, 0.0, 1.0);
+                float mY = tab(0.0, mT);
+                float level = log2(max(mY, 0.18 * 0.000244140625) / 0.18);
+                float reach = min(1.0, abs(level - midCenter) / midReach);
+                float bell = midPeak * (1.0 - reach * reach * (3.0 - 2.0 * reach));
+                midGain = exp2(midStops * bell);
+                float bLin = tab(0.0, at);
+                float moved = tab(1.0, clamp(bLin * midGain, 0.0, 1.0));
+                float hMoved = tab(31.0, moved);
+                float hAt = tab(31.0, at);
+                midShift = hMoved - hAt;
+            }
+            float shift = tab(15.0, at) - at + detailShift + midShift;
             float lMax = max(rr, max(gg, bb));
             float lMin = min(rr, min(gg, bb));
             float nMax = clamp(tab(9.0, lMax) + shift + colorExcess * (lMax - gray), 0.0, 1.0);
@@ -2311,6 +2378,14 @@ float4 toneStage(float3 c, float2 p, float surround) {
                 rr = clamp(rr + k * ((gainZone(sR, sGain) - lifted) - (zR - shifted)), 0.0, 1.0);
                 gg = clamp(gg + k * ((gainZone(sG, sGain) - lifted) - (zG - shifted)), 0.0, 1.0);
                 bb = clamp(bb + k * ((gainZone(sB, sGain) - lifted) - (zB - shifted)), 0.0, 1.0);
+            }
+            if (midGain != 1.0) {
+                float mr = tab(0.0, rr);
+                float mg = tab(0.0, gg);
+                float mb = tab(0.0, bb);
+                rr = tab(1.0, clamp(mr * midGain, 0.0, 1.0));
+                gg = tab(1.0, clamp(mg * midGain, 0.0, 1.0));
+                bb = tab(1.0, clamp(mb * midGain, 0.0, 1.0));
             }
         } else if (useToneZones > 0.5) {
             float zMax = max(rr, max(gg, bb));

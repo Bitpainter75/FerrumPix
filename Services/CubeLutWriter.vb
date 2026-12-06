@@ -51,6 +51,11 @@ Namespace Services
             If entry.IsFrame OrElse SpatialGroups.Contains(entry.GroupKey) Then
                 Return LocalizationService.T("Hängt vom Ort im Bild ab und passt in keine LUT.")
             End If
+            ' Die Mitteltoene lesen ihre Lage an einer groben Ebene der Umgebung und ihre Glocke an der
+            ' Spanne des ganzen Bildes; am Bildpunkt allein (Gitter einer LUT) gibt es beides nicht.
+            If entry.Key = "light.midtones" Then
+                Return LocalizationService.T("Hängt vom Ort im Bild ab und passt in keine LUT.")
+            End If
             If entry.GroupKey = "film-negative" Then
                 Return LocalizationService.T("Das Filmnegativ misst seine Grundfarbe am Bild und passt in keine LUT.")
             End If

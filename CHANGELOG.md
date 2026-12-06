@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **New Midtones slider.** The Light group has a Midtones slider between Highlights and Shadows.
+  It brightens or darkens the middle tones while the darkest and brightest parts stay put, and
+  each area keeps its texture and colour. It works in masked adjustments as well. Saved edits look
+  as before.
+
 - **Faster editing with the graphics card.** With image processing on the graphics card, the
   preview updates faster, and dragging a slider stays smooth with Clarity and with masked
   adjustments. Straightened photos with masked adjustments now update much faster as well. With
