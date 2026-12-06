@@ -25609,8 +25609,12 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Vorschau wird berechnet…")
                 PreviewFailed = False
                 Dim needsComparison = _showBeforeImage
-                Dim result = Await Task.Run(Function()
-                                                token.ThrowIfCancellationRequested()
+                ' EIN UEBERHOLTER LAUF ENDET MIT Nothing, NICHT MIT EINER AUSNAHME. Abgebrochen wird
+                ' bei jeder neuen Aenderung waehrend eines Renders, also staendig; als geworfene
+                ' OperationCanceledException hielt das jeden Debugger an, der auf geworfene Ausnahmen
+                ' achtet. Deshalb geht der Token auch nicht an Task.Run.
+                Dim result = Await Task.Run(Function() As PreviewRenderResult
+                                                If token.IsCancellationRequested Then Return Nothing
                                                 ' Szene als SKBitmap (persistente Wahrheit) + Avalonia-Konvertierung fuer
                                                 ' die Anzeige - beides im Hintergrund, der UI-Thread uebernimmt nur noch.
                                                 ' WICHTIG: die cache-waermende Variante - sonst schlagen alle
@@ -25618,7 +25622,10 @@ Namespace ViewModels
                                                 Dim sceneSk = ImageProcessor.RenderSceneSkCached(previewSource, adj)
                                                 Dim comparisonBmp As Bitmap = Nothing
                                                 Try
-                                                    token.ThrowIfCancellationRequested()
+                                                    If token.IsCancellationRequested Then
+                                                        sceneSk?.Dispose()
+                                                        Return Nothing
+                                                    End If
                                                     ' Das Vorher/Nachher-Vergleichsbild wird nur berechnet, wenn der
                                                     ' Vorher/Nachher-Regler gerade sichtbar ist (ShowBeforeImage) - sonst
                                                     ' wäre das bei jedem einzelnen Live-Vorschau-Frame verschwendete Arbeit.
@@ -25637,8 +25644,12 @@ Namespace ViewModels
                                                     comparisonBmp?.Dispose()
                                                     Throw
                                                 End Try
-                                            End Function, token)
+                                            End Function)
 
+                If result Is Nothing Then
+                    PerformanceTraceService.Record("Vorschau: abgebrochen", fullRenderSw.Elapsed.TotalMilliseconds)
+                    Return
+                End If
                 If token.IsCancellationRequested OrElse requestId <> _previewRequestId Then
                     result.Dispose()
                     Return
