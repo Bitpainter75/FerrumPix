@@ -6,6 +6,11 @@
   right-clicking the Exposure or Highlights slider of a raw photo, now goes straight to the final
   picture instead of showing an in-between version first.
 
+- **Film negatives find the film base more reliably.** The film base is now looked for on the
+  whole scan, next to the cropped area, and stays the same when you crop, so a tight crop no longer
+  gives the picture a colour cast. Light shining past the film, through the sprocket holes or from
+  the light table, is no longer taken for the film base. Saved edits look as before.
+
 ## 0.9.97
 
 ### Changes

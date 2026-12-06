@@ -15089,17 +15089,17 @@ Namespace ViewModels
             If Not _negativeGrayBalancePending Then SchedulePreviewUpdate(markDirty:=False)
         End Sub
 
-        ''' <summary>Nach einem neuen Ausschnitt die Umkehr am Ausschnitt neu vermessen.
+        ''' <summary>Nach einem neuen Ausschnitt den Dichtepunkt am Ausschnitt neu vermessen.
         '''
         ''' BEFUND (Forum, Farbnegativ vom Filmscanner): gemessen wurde nur beim Einschalten. Wer
-        ''' danach Filmrand, Perforation oder Halter wegschnitt, behielt Werte vom ganzen Scan: die
-        ''' Loecher der Perforation sind heller als der Traeger und verschieben die Basis, der
-        ''' schwarze Halter wird zum dichtesten Punkt. Die Umkehr stimmte erst nach einem Druck auf
-        ''' "Automatisch". Eine mit der Pipette gesetzte Basis bleibt stehen, der Dichtepunkt wird
-        ''' immer neu gemessen (er ist ohnehin nie von Hand gesetzt).</summary>
+        ''' danach Halter oder Filmrand wegschnitt, behielt den Dichtepunkt vom ganzen Scan, und der
+        ''' schwarze Halter war der dichteste Punkt. Die BASIS bleibt dagegen stehen: sie ist eine
+        ''' Eigenschaft des Films und wird ohnehin am ganzen Scan gesucht, ohne Licht neben dem Film
+        ''' (ImageProcessor.AnalyzeFilmNegative). Am Ausschnitt ohne Rand gemessen waere sie die
+        ''' duennste Stelle des Motivs. Nur eine noch leere Basis wird hier gemessen.</summary>
         Private Sub RemeasureFilmNegativeAfterCrop()
             If Not _negativeEnabled Then Return
-            MeasureFilmNegative(baseToo:=Not _negativeBasePicked, committedGeometry:=True)
+            MeasureFilmNegative(baseToo:=String.IsNullOrWhiteSpace(_negativeBaseColor), committedGeometry:=True)
             RaiseNegativePropertiesChanged()
         End Sub
 

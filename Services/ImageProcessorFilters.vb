@@ -2925,22 +2925,359 @@ Namespace Services
                     If(hasDensity, ParseColor(adj.NegativeDensityColor, measured.DensityColor), measured.DensityColor))
         End Function
 
-        ''' <summary>Schätzt Filmbasis und dichtesten Punkt eines Negativscans. Misst auf dem BESCHNITTENEN
-        ''' Bild, weil der Beschnitt in der Pipeline vor der Umkehr liegt: ein weggeschnittener schwarzer
-        ''' Scannerrand darf den Dichtepunkt nicht mehr bestimmen.</summary>
+        ''' <summary>Schätzt Filmbasis und dichtesten Punkt eines Negativscans, für die Messung im
+        ''' Editor, die beide Werte ins Rezept legt.
+        '''
+        ''' Der DICHTEPUNKT kommt vom BESCHNITTENEN Bild, weil der Beschnitt in der Pipeline vor der
+        ''' Umkehr liegt: ein weggeschnittener schwarzer Scannerrand darf ihn nicht mehr bestimmen.
+        '''
+        ''' Die BASIS ist eine Eigenschaft des Films, nicht des Ausschnitts. Sie wird am ganzen Scan
+        ''' gesucht, bevorzugt neben dem Zuschnitt (<see cref="FindFilmBaseOnScan"/>). BEFUND
+        ''' (Farbnegativ vom LS-5000): Traeger im Rand 234/146/111, am Ausschnitt ohne Rand gemessen
+        ''' 183/101/63, also die duennste Stelle des Motivs, je Kanal eine andere; eine graue Flaeche
+        ''' kippte damit im Rundweg nach Blauviolett. Findet die Suche nichts Verlaessliches, gilt
+        ''' wie zuvor das 99,5-Perzentil am beschnittenen Bild.
+        '''
+        ''' Die Kette schaetzt bei leerem Rezept weiter mit <see cref="AnalyzeFilmNegativeCore"/>
+        ''' (ResolveFilmNegativeStats): gespeicherte Bearbeitungen rechnen so wie bisher, nur neue
+        ''' Messungen im Editor finden die Basis auf dem neuen Weg.</summary>
         Public Shared Function AnalyzeFilmNegative(source As SKBitmap, adj As ImageAdjustments) As (BaseColor As SKColor, DensityColor As SKColor)
             If source Is Nothing Then Return (SKColors.White, SKColors.Black)
+            Dim recipe = If(adj, New ImageAdjustments())
             ' DIE QUELLE GEHOERT DEM AUFRUFER. Die Geometriekette entsorgt jede Zwischenstufe, die
             ' sie ersetzt - beim ersten wirksamen Schritt waere das die uebergebene Vorschau-Bitmap
             ' des Editors gewesen, die danach weiterverwendet wird. Die Owned-Fassung gibt erst ab
             ' der ersten selbst erzeugten Stufe frei.
             Dim owned = False
-            Dim cropped = ApplyGeometryPipelineOwned(source, If(adj, New ImageAdjustments()), owned)
+            Dim cropped = ApplyGeometryPipelineOwned(source, recipe, owned)
             Try
-                Return AnalyzeFilmNegativeCore(cropped)
+                Dim measured = AnalyzeFilmNegativeCore(cropped)
+                Dim base = FindFilmBaseOnScan(source, recipe)
+                Return (If(base.HasValue, base.Value, measured.BaseColor), measured.DensityColor)
             Finally
                 If owned Then cropped?.Dispose()
             End Try
+        End Function
+
+        ''' <summary>Rand um das Motiv, der beim Bezug "duennste Bildstelle" je Seite wegfaellt:
+        ''' mit Zuschnitt ein Anteil des Ausschnitts ...</summary>
+        Private Const FilmBaseCropInsetFraction As Double = 0.03
+        ''' <summary>... ohne Zuschnitt ein Anteil des ganzen Scans (dort liegen Traeger und Halter).</summary>
+        Private Const FilmBaseCenterInsetFraction As Double = 0.12
+        ''' <summary>Ohne Zuschnitt suchen wir die Basis in einem Randstreifen dieser Breite je Seite.</summary>
+        Private Const FilmBaseEdgeStripFraction As Double = 0.06
+        ''' <summary>Ein Kandidat ist je Kanal mindestens so hell wie dieser Anteil der duennsten
+        ''' Bildstelle: die Basis ist duenner als jede belichtete Stelle.</summary>
+        Private Const FilmBaseMinShareOfThinnest As Double = 0.9
+        ''' <summary>Und in keinem Kanal mehr Dichte (log10) als diese unter der duennsten
+        ''' Bildstelle, also nicht in ALLEN Kanaelen heller. Was in allen Kanaelen weit heller ist,
+        ''' ist kein Film mehr, sondern Licht daneben (Perforation, Leuchttisch). Nur EIN Kanal
+        ''' reicht nicht: die orange Maske macht den Traeger im Blau weit heller als das Motiv
+        ''' (Farbnegativ vom LS-5000: Blau rund 0,5, Rot rund 0,3 Dichte ueber der duennsten
+        ''' Bildstelle), je Kanal geprueft fiele der Traeger selbst heraus.</summary>
+        Private Const FilmBaseMaxDensityAboveThinnest As Double = 0.4
+        ''' <summary>Ab diesem Abstand (Dichte) zerfallen die Kandidaten in zwei Gruppen.</summary>
+        Private Const FilmBaseGroupGap As Double = 0.1
+        ''' <summary>Ein Schritt zwischen zwei Gruppen eines Farbnegativs gilt als Schritt im Film,
+        ''' wenn der kleinste Kanal mindestens diesen Anteil des groessten mitgeht. Gemessen: vom
+        ''' Randmotiv zum Traeger am LS-5000-Scan 0,47, vom orangen Traeger zum neutralen Licht
+        ''' im nachgestellten Scan 0,04 bis 0,06.</summary>
+        Private Const FilmBaseFilmStepMinRatio As Double = 0.35
+        ''' <summary>So weit (Dichte, je Kanal) darf ein Kandidat von seinen Nachbarbloecken abweichen.
+        ''' Ohne diese Bedingung bildete die unscharfe Kante zwischen Traeger und Motiv oder Halter
+        ''' einen duennen Schwanz unter dem Traeger, und Otsu trennte ihn als dunklere Gruppe ab
+        ''' (nachgestellter Scan mit Rand: Basis 207/148/112 statt 237/173/129).</summary>
+        Private Const FilmBaseFlatTolerance As Double = 0.05
+        ''' <summary>Weniger Kandidaten (Bloecke) tragen keine Basis; dann gilt das alte Perzentil.</summary>
+        Private Const FilmBaseMinCandidates As Integer = 64
+        ''' <summary>Ab diesem Wert in allen drei Kanaelen gilt ein Bildpunkt als ausgefressen.</summary>
+        Private Const FilmBaseClipLevel As Byte = 250
+
+        ''' <summary>Sucht die Filmbasis am GANZEN Scan: die Geometrie bis vor den ersten Zuschnitt
+        ''' wird angewandt (gedreht, entzerrt, verkleinert), der Zuschnitt selbst nur als Rechteck
+        ''' gemerkt. Nothing, wenn sich das nicht sauber trennen laesst oder die Suche nichts findet;
+        ''' der Aufrufer nimmt dann das alte Perzentil am beschnittenen Bild.</summary>
+        Private Shared Function FindFilmBaseOnScan(source As SKBitmap, recipe As ImageAdjustments) As SKColor?
+            Dim steps = GeometrySteps(recipe)
+            Dim firstCrop = -1
+            For i = 0 To steps.Count - 1
+                Dim kind = If(steps(i).Kind, "").ToLowerInvariant()
+                If kind = "crop" Then
+                    If firstCrop < 0 Then firstCrop = i
+                ElseIf firstCrop >= 0 OrElse kind = "canvas" Then
+                    ' Nach dem Zuschnitt noch gedreht oder entzerrt: der Ausschnitt ist im Scan kein
+                    ' Rechteck mehr. Eine Leinwand legte ihre Randfarbe in den Suchstreifen.
+                    Return Nothing
+                End If
+            Next
+
+            Dim prefix = New ImageAdjustments With {
+                .SourceWidthPixels = recipe.SourceWidthPixels,
+                .SourceHeightPixels = recipe.SourceHeightPixels,
+                .GeometryOperations = New List(Of GeometryOperation)()
+            }
+            For i = 0 To If(firstCrop < 0, steps.Count, firstCrop) - 1
+                prefix.GeometryOperations.Add(steps(i))
+            Next
+            Dim owned = False
+            Dim scan = ApplyGeometryPipelineOwned(source, prefix, owned)
+            Try
+                If scan Is Nothing Then Return Nothing
+                Dim crop As SKRectI? = Nothing
+                If firstCrop >= 0 Then
+                    ' Die Zuschnitte stehen in Prozent ihres Vorgaengers und folgen aufeinander.
+                    Dim left = 0, top = 0, width = scan.Width, height = scan.Height
+                    For i = firstCrop To steps.Count - 1
+                        Dim bounds = CropBounds(width, height, steps(i).Adjustments)
+                        If Not bounds.HasValue Then Continue For
+                        left += bounds.Value.Left
+                        top += bounds.Value.Top
+                        width = bounds.Value.Width
+                        height = bounds.Value.Height
+                    Next
+                    If width < scan.Width OrElse height < scan.Height Then crop = New SKRectI(left, top, left + width, top + height)
+                End If
+                Return FindFilmBaseCore(scan, crop, recipe.NegativeMonochrome)
+            Finally
+                If owned Then scan?.Dispose()
+            End Try
+        End Function
+
+        ''' <summary>Die Basissuche selbst, auf denselben Bloecken wie <see cref="AnalyzeFilmNegativeCore"/>
+        ''' (Mittel im Linearlicht).
+        '''
+        ''' 1. Bezug ist die duennste Bildstelle: je Kanal das 99,9-Perzentil im Motiv, also im
+        '''    Ausschnitt um 3 Prozent je Seite eingerueckt, ohne Zuschnitt in der Mitte ohne 12
+        '''    Prozent je Seite.
+        ''' 2. Kandidaten liegen AUSSERHALB des Ausschnitts, ohne Zuschnitt in einem Randstreifen von
+        '''    6 Prozent je Seite. Je Kanal mindestens 0,9 mal so hell wie der Bezug (die Basis ist
+        '''    duenner als das Motiv; der schwarze Halter faellt so heraus) und nicht in allen
+        '''    Kanaelen mehr als 0,4 Dichte heller (das ist Licht neben dem Film, durch Perforation
+        '''    oder vom Leuchttisch).
+        ''' 3. Beim Farbnegativ zaehlt nicht, was ausgefressen ist (alle drei Kanaele nahe 255): der
+        '''    orange Traeger ist das nie, das Licht neben dem Film oft. Beim Schwarzweissfilm kann
+        '''    der Traeger selbst ausfressen, dort bleibt es drin.
+        ''' 4. Zerfallen die Kandidaten in zwei Gruppen mehr als 0,1 Dichte auseinander (Otsu auf der
+        '''    mittleren log-Helligkeit), gilt die dunklere, ausser sie liegt unter der duennsten
+        '''    Bildstelle. Basis ist der Median je Kanal.
+        ''' Unter 64 Kandidaten in der gewaehlten Gruppe, oder liegt sie unter der duennsten
+        ''' Bildstelle: Nothing.</summary>
+        Private Shared Function FindFilmBaseCore(bmp As SKBitmap, crop As SKRectI?, monochrome As Boolean) As SKColor?
+            Dim buffer As Byte() = Nothing
+            Dim stride As Integer = 0
+            If bmp Is Nothing OrElse Not TryBorrowBgraBuffer(bmp, buffer, stride) Then Return Nothing
+            Dim width = bmp.Width, height = bmp.Height
+            Dim stepPx = Math.Max(1, CInt(Math.Sqrt(width * CDbl(height) / 250000.0)))
+
+            Dim motif As SKRectI
+            If crop.HasValue Then
+                Dim c = crop.Value
+                Dim insetX = CInt(c.Width * FilmBaseCropInsetFraction), insetY = CInt(c.Height * FilmBaseCropInsetFraction)
+                motif = New SKRectI(c.Left + insetX, c.Top + insetY, c.Right - insetX, c.Bottom - insetY)
+            Else
+                Dim insetX = CInt(width * FilmBaseCenterInsetFraction), insetY = CInt(height * FilmBaseCenterInsetFraction)
+                motif = New SKRectI(insetX, insetY, width - insetX, height - insetY)
+            End If
+            Dim stripX = CInt(width * FilmBaseEdgeStripFraction), stripY = CInt(height * FilmBaseEdgeStripFraction)
+
+            Dim toLinear = New Double(255) {}
+            For i = 0 To 255
+                toLinear(i) = SrgbToLinear(i / 255.0)
+            Next
+            ' Jeder Block einmal: Mittel je Kanal im Linearlicht, dazu als Dichte (log10) fuer den
+            ' Vergleich mit den Nachbarn. NaN steht fuer einen durchsichtigen Block.
+            Dim cols = (width + stepPx - 1) \ stepPx, rows = (height + stepPx - 1) \ stepPx
+            Dim linear = New Double(cols * rows * 3 - 1) {}
+            Dim logs = New Double(cols * rows * 3 - 1) {}
+            Dim clippedBlock = New Boolean(cols * rows - 1) {}
+            Dim floorOf = 1.0 / 4096.0
+            For r As Integer = 0 To rows - 1
+                Dim y = r * stepPx, yEnd = Math.Min(height, y + stepPx)
+                For c As Integer = 0 To cols - 1
+                    Dim x = c * stepPx, xEnd = Math.Min(width, x + stepPx)
+                    Dim sumB = 0.0, sumG = 0.0, sumR = 0.0
+                    Dim count = 0, clipped = 0
+                    For by As Integer = y To yEnd - 1
+                        Dim row = by * stride
+                        For bx As Integer = x To xEnd - 1
+                            Dim o = row + bx * 4
+                            If buffer(o + 3) < 8 Then Continue For
+                            sumB += toLinear(buffer(o))
+                            sumG += toLinear(buffer(o + 1))
+                            sumR += toLinear(buffer(o + 2))
+                            If buffer(o) >= FilmBaseClipLevel AndAlso buffer(o + 1) >= FilmBaseClipLevel AndAlso
+                               buffer(o + 2) >= FilmBaseClipLevel Then clipped += 1
+                            count += 1
+                        Next
+                    Next
+                    Dim k = (r * cols + c) * 3
+                    If count = 0 Then
+                        logs(k) = Double.NaN : logs(k + 1) = Double.NaN : logs(k + 2) = Double.NaN
+                        Continue For
+                    End If
+                    linear(k) = sumR / count : linear(k + 1) = sumG / count : linear(k + 2) = sumB / count
+                    For ch = 0 To 2
+                        logs(k + ch) = Math.Log10(Math.Max(floorOf, linear(k + ch)))
+                    Next
+                    clippedBlock(r * cols + c) = clipped * 2 > count
+                Next
+            Next
+
+            ' Eine Flaeche ist gleichmaessig, wenn kein Nachbarblock in einem Kanal weiter als die
+            ' Toleranz abweicht. Traeger, Loecher und Leuchttisch sind das; die unscharfe Kante
+            ' zwischen Traeger und Motiv oder Halter nicht.
+            Dim isFlat = Function(c As Integer, r As Integer) As Boolean
+                             Dim k = (r * cols + c) * 3
+                             For Each nb In {(c - 1, r), (c + 1, r), (c, r - 1), (c, r + 1)}
+                                 If nb.Item1 < 0 OrElse nb.Item1 >= cols OrElse nb.Item2 < 0 OrElse nb.Item2 >= rows Then Continue For
+                                 Dim j = (nb.Item2 * cols + nb.Item1) * 3
+                                 If Double.IsNaN(logs(j)) Then Continue For
+                                 For ch = 0 To 2
+                                     If Math.Abs(logs(k + ch) - logs(j + ch)) > FilmBaseFlatTolerance Then Return False
+                                 Next
+                             Next
+                             Return True
+                         End Function
+
+            Dim motifR = New List(Of Double)(), motifG = New List(Of Double)(), motifB = New List(Of Double)()
+            Dim blocks = New List(Of (Col As Integer, Row As Integer))()
+            For r As Integer = 0 To rows - 1
+                Dim y = r * stepPx, yEnd = Math.Min(height, y + stepPx)
+                For c As Integer = 0 To cols - 1
+                    Dim k = (r * cols + c) * 3
+                    If Double.IsNaN(logs(k)) Then Continue For
+                    Dim x = c * stepPx, xEnd = Math.Min(width, x + stepPx)
+                    Dim centerX = (x + xEnd) \ 2, centerY = (y + yEnd) \ 2
+                    If motif.Contains(centerX, centerY) Then
+                        motifR.Add(linear(k))
+                        motifG.Add(linear(k + 1))
+                        motifB.Add(linear(k + 2))
+                    End If
+                    Dim isCandidate As Boolean
+                    If crop.HasValue Then
+                        ' Ganz ausserhalb des Ausschnitts, kein Block, der ins Motiv reicht.
+                        Dim cr = crop.Value
+                        isCandidate = xEnd <= cr.Left OrElse x >= cr.Right OrElse yEnd <= cr.Top OrElse y >= cr.Bottom
+                    Else
+                        isCandidate = centerX < stripX OrElse centerX >= width - stripX OrElse
+                                      centerY < stripY OrElse centerY >= height - stripY
+                    End If
+                    If isCandidate AndAlso (monochrome OrElse Not clippedBlock(r * cols + c)) Then blocks.Add((c, r))
+                Next
+            Next
+            If motifR.Count = 0 OrElse blocks.Count < FilmBaseMinCandidates Then Return Nothing
+
+            Dim thinnest = {Math.Max(floorOf, ListPercentile(motifR, 0.999)),
+                            Math.Max(floorOf, ListPercentile(motifG, 0.999)),
+                            Math.Max(floorOf, ListPercentile(motifB, 0.999))}
+            Dim thinnestLogMean = (Math.Log10(thinnest(0)) + Math.Log10(thinnest(1)) + Math.Log10(thinnest(2))) / 3.0
+            Dim ceilingFactor = Math.Pow(10.0, FilmBaseMaxDensityAboveThinnest)
+            Dim candidates = New List(Of (R As Double, G As Double, B As Double, LogMean As Double))()
+            For Each b In blocks
+                Dim k = (b.Row * cols + b.Col) * 3
+                Dim fits = True
+                Dim brighterEverywhere = True
+                For ch = 0 To 2
+                    If linear(k + ch) < FilmBaseMinShareOfThinnest * thinnest(ch) Then fits = False
+                    If linear(k + ch) <= ceilingFactor * thinnest(ch) Then brighterEverywhere = False
+                Next
+                If Not fits OrElse brighterEverywhere OrElse Not isFlat(b.Col, b.Row) Then Continue For
+                candidates.Add((linear(k), linear(k + 1), linear(k + 2), (logs(k) + logs(k + 1) + logs(k + 2)) / 3.0))
+            Next
+            If candidates.Count < FilmBaseMinCandidates Then Return Nothing
+
+            ' Otsu auf der sortierten log-Helligkeit: die Teilung mit der groessten Varianz zwischen
+            ' den beiden Gruppen.
+            candidates.Sort(Function(p, q) p.LogMean.CompareTo(q.LogMean))
+            Dim n = candidates.Count
+            Dim total = 0.0
+            For Each c In candidates
+                total += c.LogMean
+            Next
+            Dim bestSplit = 0, bestScore = -1.0, running = 0.0
+            For k = 1 To n - 1
+                running += candidates(k - 1).LogMean
+                Dim meanLow = running / k, meanHigh = (total - running) / (n - k)
+                Dim score = k * CDbl(n - k) * (meanHigh - meanLow) * (meanHigh - meanLow)
+                If score > bestScore Then
+                    bestScore = score
+                    bestSplit = k
+                End If
+            Next
+            ' Zwei Gruppen: gilt die dunklere, die hellere ist Licht neben dem Film. AUSSER die
+            ' dunklere ist erkennbar Motiv, dann ist die hellere der Traeger:
+            ' - sie liegt unter der duennsten Bildstelle (Motiv, das bis in den Streifen reicht,
+            '   oder die unscharfe Kante des Halters), oder
+            ' - beim Farbnegativ ist der Schritt zur helleren Gruppe einer im Film: in allen
+            '   Kanaelen aehnlich viel Dichte, wie es die Gradationen der Schichten vorgeben. Vom
+            '   orangen Traeger zum Licht daneben steigt dagegen Blau weit, Rot kaum. BEFUND
+            '   (Farbnegativ vom LS-5000 ohne Zuschnitt): die Bildraender sind duenner als die Mitte,
+            '   lagen damit ueber der duennsten Bildstelle der Mitte, und die Wahl fiel auf das Motiv
+            '   im Randstreifen (187/106/73) statt auf den Traeger daneben.
+            Dim medianLogMean = Function(fromIndex As Integer, toIndex As Integer) As Double
+                                    Return candidates((fromIndex + toIndex - 1) \ 2).LogMean
+                                End Function
+            Dim medianLog = Function(fromIndex As Integer, toIndex As Integer) As Double()
+                                Dim channelR = New List(Of Double)(), channelG = New List(Of Double)(), channelB = New List(Of Double)()
+                                For k = fromIndex To toIndex - 1
+                                    channelR.Add(candidates(k).R)
+                                    channelG.Add(candidates(k).G)
+                                    channelB.Add(candidates(k).B)
+                                Next
+                                Return {Math.Log10(Math.Max(floorOf, ListPercentile(channelR, 0.5))),
+                                        Math.Log10(Math.Max(floorOf, ListPercentile(channelG, 0.5))),
+                                        Math.Log10(Math.Max(floorOf, ListPercentile(channelB, 0.5)))}
+                            End Function
+            Dim chosenFrom = 0, chosenTo = n
+            If bestSplit > 0 Then
+                Dim lowSum = 0.0
+                For k = 0 To bestSplit - 1
+                    lowSum += candidates(k).LogMean
+                Next
+                Dim gap = (total - lowSum) / (n - bestSplit) - lowSum / bestSplit
+                If gap > FilmBaseGroupGap Then
+                    Dim darkerIsMotif = medianLogMean(0, bestSplit) < thinnestLogMean
+                    If Not darkerIsMotif Then
+                        Dim darker = medianLog(0, bestSplit)
+                        Dim brighter = medianLog(bestSplit, n)
+                        Dim orange = darker(0) - darker(1) >= OrangeBaseRedOverGreen AndAlso
+                                     darker(0) - darker(2) >= OrangeBaseRedOverBlue
+                        Dim stepMin = Math.Min(brighter(0) - darker(0), Math.Min(brighter(1) - darker(1), brighter(2) - darker(2)))
+                        Dim stepMax = Math.Max(brighter(0) - darker(0), Math.Max(brighter(1) - darker(1), brighter(2) - darker(2)))
+                        darkerIsMotif = orange AndAlso stepMax > 0 AndAlso stepMin >= FilmBaseFilmStepMinRatio * stepMax
+                    End If
+                    If darkerIsMotif Then
+                        chosenFrom = bestSplit
+                    Else
+                        chosenTo = bestSplit
+                    End If
+                End If
+            End If
+            If chosenTo - chosenFrom < FilmBaseMinCandidates Then Return Nothing
+            ' Die Basis ist duenner als jede belichtete Stelle. Liegt die gewaehlte Gruppe darunter,
+            ' war im Streifen kein Traeger (ein randlos gescanntes Bild) - dann gilt das alte Mass.
+            If medianLogMean(chosenFrom, chosenTo) < thinnestLogMean Then Return Nothing
+
+            Dim chosenR = New List(Of Double)(), chosenG = New List(Of Double)(), chosenB = New List(Of Double)()
+            For k = chosenFrom To chosenTo - 1
+                chosenR.Add(candidates(k).R)
+                chosenG.Add(candidates(k).G)
+                chosenB.Add(candidates(k).B)
+            Next
+            Dim toByte = Function(value As Double) As Byte
+                             Return CByte(Math.Max(0, Math.Min(255, CInt(Math.Round(LinearToSrgb(value) * 255.0)))))
+                         End Function
+            Return New SKColor(toByte(ListPercentile(chosenR, 0.5)), toByte(ListPercentile(chosenG, 0.5)),
+                               toByte(ListPercentile(chosenB, 0.5)), 255)
+        End Function
+
+        ''' <summary>Der Wert, unter dem der Anteil <paramref name="fraction"/> der Liste liegt
+        ''' (sortiert die Liste dabei).</summary>
+        Private Shared Function ListPercentile(values As List(Of Double), fraction As Double) As Double
+            If values.Count = 0 Then Return 0.0
+            values.Sort()
+            Dim index = Math.Max(0, Math.Min(values.Count - 1, CInt(Math.Floor(values.Count * fraction))))
+            Return values(index)
         End Function
 
         ''' <summary>Filmbasis = das hellste Tonwertniveau je Kanal (unbelichteter Träger), dichtester Punkt
