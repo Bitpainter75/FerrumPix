@@ -112,6 +112,29 @@
 
   <releases>
 
+    <release version="0.9.97-1" date="2026-12-06">
+      <description>
+        <p>This update brings a new Midtones slider, faster editing with the graphics card and cleaner shadows:</p>
+        <p xml:lang="de">Dieses Update bringt einen neuen Mitteltöne-Regler, schnelleres Bearbeiten mit der Grafikkarte und sauberere Tiefen:</p>
+        <ul>
+          <li>A new Midtones slider brightens or darkens the middle tones while the darkest and brightest parts stay put.</li>
+          <li xml:lang="de">Ein neuer Mitteltöne-Regler hellt die mittleren Töne auf oder dunkelt sie ab, die dunkelsten und hellsten Teile bleiben stehen.</li>
+          <li>With the graphics card, the preview updates faster, sliders stay smooth with Clarity and masked adjustments, and pictures up to about 24 megapixels are shown at full size, so sharpening and noise reduction look as in the export.</li>
+          <li xml:lang="de">Mit der Grafikkarte aktualisiert sich die Vorschau schneller, Regler bleiben auch mit Klarheit und Masken flüssig, und Bilder bis etwa 24 Megapixel erscheinen in voller Größe, so wirken Schärfe und Rauschminderung wie im Export.</li>
+          <li>Raised shadows keep their colour and detail, without coloured speckles or dark outlines, and bright areas keep their colour when highlights are lowered.</li>
+          <li xml:lang="de">Gehobene Tiefen behalten Farbe und Zeichnung, ohne bunte Sprenkel und ohne dunkle Säume, und helle Flächen behalten ihre Farbe, wenn die Lichter gesenkt werden.</li>
+          <li>Sharpening stays steady while you adjust tones, and the Whites slider is gentler at small values.</li>
+          <li xml:lang="de">Die Schärfe bleibt gleich, während Tonregler bewegt werden, und der Weiß-Regler wirkt bei kleinen Werten sanfter.</li>
+          <li>Raw files open faster in the editor and use less memory in long sessions.</li>
+          <li xml:lang="de">RAW-Dateien öffnen schneller im Editor und brauchen in langen Sitzungen weniger Speicher.</li>
+          <li>Lens correction knows more cameras and lenses, and damaged raw files are rejected cleanly.</li>
+          <li xml:lang="de">Die Objektivkorrektur kennt mehr Kameras und Objektive, und beschädigte RAW-Dateien werden sauber abgewiesen.</li>
+          <li>Fixes: no crash when closing during raw development, inverting an object selection sticks, a broken rating no longer hides keywords, and launchers with single quotes work in Open with.</li>
+          <li xml:lang="de">Behoben: kein Absturz beim Schließen während der RAW-Entwicklung, das Umkehren einer Objektauswahl bleibt erhalten, eine kaputte Bewertung verbirgt keine Stichwörter mehr, und Starter mit einfachen Anführungszeichen funktionieren in Öffnen mit.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="0.9.96-1" date="2026-12-04">
       <description>
         <p>This update brings more natural contrast, safer saving and a better protected browser version:</p>
