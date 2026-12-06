@@ -104,7 +104,7 @@ keep over HTTPS. With HTTP as the source, FerrumPix either refuses the request o
 not stick, so the password never travels unencrypted. Opening `http://<NAS>:14500` directly does
 not work either: the port is only open on the NAS itself, for the proxy.
 
-Only if FerrumPix still answers 403 and its log shows `X-Forwarded-Proto none`, add a custom header
+Only if FerrumPix still answers 403 and its log shows `event=request.refused` with `proto=none`, add a custom header
 `X-Forwarded-Proto` with the value `https` to the proxy entry by hand.
 
 ## Synology in the home network, without HTTPS

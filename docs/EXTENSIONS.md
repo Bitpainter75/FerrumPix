@@ -38,12 +38,14 @@ default with a double click and compares with it on a right click; color fields 
 a small reset button of their own. Every change is a step in the history, with Undo and Redo.
 
 The extension folder is shown at the bottom of the section. You can also copy files there by
-hand and choose **Reload**:
+hand and choose **Reload**. It is the folder `Extensions` in the FerrumPix data folder, which
+moves along when you choose a different data folder in the settings. By default it is:
 
 | System | Folder |
 |---|---|
-| Linux and macOS | `~/.config/FerrumPix/Extensions` |
-| Windows | `%APPDATA%\FerrumPix\Extensions` |
+| Linux | `~/.local/share/FerrumPix/Extensions` |
+| macOS | `~/Library/Application Support/FerrumPix/Extensions` |
+| Windows | `%LOCALAPPDATA%\FerrumPix\Extensions` |
 
 ## What an extension can and cannot do
 
@@ -77,7 +79,6 @@ them can be downloaded in the settings. Four of them:
 - [`spoilerhead.fat-toni.json`](extensions/spoilerhead.fat-toni.json) tones highlights and
   shadows separately and can tint the base like a paper color. It runs after grain, so the grain
   is toned too.
-
 - [`example.curve-toning.json`](extensions/example.curve-toning.json) shapes the brightness with
   a curve and tones shadows and highlights with two colors. It shows a curve, color fields and
   presets (Sepia, Selenium, Cold).
