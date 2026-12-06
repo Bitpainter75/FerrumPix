@@ -68,10 +68,9 @@
                      in Viertelstufen. Der Zug folgt dem Zeiger wie bei den anderen Tonreglern:
                      mit einem eigenen Schritt (0,02 je Pixel) lief der Griff dem Zeiger rund
                      dreimal langsamer hinterher, und der Regler fuehlte sich traege an.
-                     IN DER HISTORIE HEISST DER REGLER WEITER NUR "Belichtung"
-                     (EditorViewModel.GetHistoryLabelForProperty): (EV) ist die Einheit der
-                     Anzeige, nicht Teil seines Namens. -->
-                <TextBlock Text="Belichtung (EV)"
+                     Die Zeile heisst nur "Belichtung", ohne die Einheit, wie in der Historie
+                     (EditorViewModel.GetHistoryLabelForProperty). -->
+                <TextBlock Text="Belichtung"
                            Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                 <icons:RoundSlider Grid.Column="1" Minimum="-125" Maximum="125"
@@ -114,10 +113,10 @@
                  Tiefen wie die Reihenfolge, in der sie rechnen: die Mitteltoene lesen die Lage nach den
                  Tiefen, die Lichter die nach den Mitteltoenen. Anzeige und Schritte wie die Belichtung:
                  Zahlenfeld und Mausrad in 0,01 Stufen, mit SHIFT in Viertelstufen; Doppelklick setzt
-                 auf 0 zurueck. In der Historie heisst der Regler ohne die Einheit der Anzeige. -->
+                 auf 0 zurueck. Die Zeile heisst wie in der Historie, ohne die Einheit. -->
             <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
                   ToolTip.Tip="Hellt die mittleren Töne auf oder dunkelt sie ab, die dunkelsten und hellsten Teile des Bildes bleiben stehen">
-                <TextBlock Text="Mitteltöne (EV)" Foreground="{DynamicResource FP.Text.Secondary}"
+                <TextBlock Text="Mitteltöne" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                 <icons:RoundSlider Grid.Column="1" Minimum="-2" Maximum="2"
                                    Value="{Binding Midtones}"

@@ -64,12 +64,12 @@ Namespace Services
         Private Shared Function BuildTable() As AdjustmentEntry()
             Dim list As New List(Of AdjustmentEntry)()
 
-            list.Add(E("exposure", "light", "Belichtung (EV)", "Exposure"))
+            list.Add(E("exposure", "light", "Belichtung", "Exposure"))
             list.Add(E("brightness", "light", "Helligkeit", "Brightness"))
             list.Add(E("contrast", "light", "Kontrast", "Contrast", "ContrastPivotVersion"))
             list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion"))
             ' Die Mitteltoene stehen wie im Panel zwischen Lichtern und Tiefen.
-            list.Add(E("midtones", "light", "Mitteltöne (EV)", "Midtones", "MidtonesVersion"))
+            list.Add(E("midtones", "light", "Mitteltöne", "Midtones", "MidtonesVersion"))
             list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel", "ShadowsGainVersion"))
             list.Add(E("whites", "light", "Weiß", "Whites", "WhitesShapeVersion"))
             ' Die Fassung des Restores der Tonstufe haengt an jedem Tonregler und jeder Kurve

@@ -9,11 +9,12 @@ Namespace Services
     ''' 2560 (EditorViewModel.PreviewMaxDimension). Daran aendert sich nichts, auch kein Byte.
     '''
     ''' MIT DER KARTE (nur wenn die Kette dort wirklich rechnet: Schalter an, Kontext steht,
-    ''' Selbstpruefung bestanden) zaehlt die Flaeche des Bildschirms statt seiner laengsten Kante:
-    ''' das Bild wird in den Bildschirm eingepasst, ein 3:2-Bild an 3840x2160 also auf 3240x2160
-    ''' statt 3840x2560, ohne dass in der eingepassten Ansicht ein Bildpunkt fehlt. Gemessen spart
-    ''' das auf der Karte 20 bis 35 Prozent der Zeit (Plan GRAFIKKARTE_UND_PROZESSOR.md,
-    ''' "Vorschaugroesse mit Karte"). Die Untergrenze von 2560 gilt auch hier.
+    ''' Selbstpruefung bestanden) wird das Bild in den Bildschirm eingepasst, nie groesser und nie
+    ''' kleiner als die Kante des Prozessorwegs. Die Vorschau mit Karte ist also nie groeber als
+    ''' auf dem Prozessor; ein Hochkant-Bild am Querbildschirm bekommt dieselbe lange Kante wie dort.
+    ''' Weil die eingepasste Kante die des Prozessorwegs nie uebersteigt, ist sie damit stets die
+    ''' des Prozessorwegs; die fruehere Ersparnis des Einpassens (3:2 an 3840x2160 auf 3240x2160,
+    ''' gemessen 20 bis 35 Prozent, Plan GRAFIKKARTE_UND_PROZESSOR.md) entfaellt.
     '''
     ''' VOLLE GROESSE mit der Karte und mindestens 4 GB eigenem Speicher fuer Bilder bis rund 25 MP
     ''' (<see cref="FullSizeMaxPixels"/>): dann rechnet die Vorschau im Massstab des Exports, und
@@ -32,7 +33,7 @@ Namespace Services
         Public Enum PreviewSizeKind
             ''' <summary>Prozessor: laengste Bildschirmkante wie bisher.</summary>
             Processor
-            ''' <summary>Karte: in die Flaeche des Bildschirms eingepasst.</summary>
+            ''' <summary>Karte: in den Bildschirm eingepasst, mindestens die Kante des Prozessorwegs.</summary>
             CardFitted
             ''' <summary>Karte mit genug Speicher: volle Groesse des Bildes.</summary>
             CardFull
@@ -89,6 +90,11 @@ Namespace Services
             Dim fitted = CInt(Math.Round(longest * scale))
             ' Nie groesser als auf dem Prozessor: dessen Kante ist die laengste aller Bildschirme.
             Dim edge = Math.Min(Math.Max(MinimumEdge, fitted), Math.Max(MinimumEdge, processorEdge))
+            ' Und nie kleiner: die Kante des Prozessorwegs ist auch die Untergrenze. Sonst bekam ein
+            ' Hochkant-Bild ueber 25 MP am Querbildschirm nur die kurze Bildschirmkante (X-T5 an
+            ' 3840x2160 Kante 2560, Faktor 3,0 statt 2,0 auf dem Prozessor). Da die eingepasste Kante
+            ' die des Prozessorwegs nie uebersteigt, ist die Kante hier stets die des Prozessorwegs.
+            edge = Math.Max(edge, processorEdge)
             Return New PreviewSizeChoice With {.MaxDimension = edge, .Kind = PreviewSizeKind.CardFitted}
         End Function
 
