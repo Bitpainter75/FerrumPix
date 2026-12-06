@@ -4765,7 +4765,7 @@ Namespace Services
         ' abgeschnitten, und der Mittelwert bleibt, wo er war. Die Rauheit mischt eine zweite
         ' Lage mit doppeltem Abstand ein, die Farbe drei eigene Felder je Kanal. Groesse, Rauheit und
         ' Staerke sind auf die Werte von crs:GrainSize, crs:GrainFrequency und crs:GrainAmount
-        ' geeicht (Messung in Plaene/KORN_ECHTER.md).
+        ' geeicht (Messung im Audit RENDERPIPELINE, "Körnung").
         '
         ' Ein Weg fuer alle drei: der 8-Bit-Weg hier, der tiefe Weg (ApplyGrainFilmDeep) und die
         ' Karte (GrainFilmOnGpu) rechnen dasselbe Feld aus denselben Gitterwerten.

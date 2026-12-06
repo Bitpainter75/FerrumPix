@@ -80,7 +80,7 @@ Namespace Services
     End Class
 
     ''' <summary>
-    ''' Die Freigaben per Link (Plan BROWSER_MOBIL.md, "Gebaut: Teilen"). Hier stehen nur Ablage,
+    ''' Die Freigaben per Link (Audit BROWSER_BRUECKE, "Freigaben"). Hier stehen nur Ablage,
     ''' Token und Pflege; was ein Link zeigt und wer teilen darf, steht in BrowserBridgeShares.vb.
     '''
     ''' <para>DER LINK traegt ein zufaelliges Token aus 32 Bytes (256 Bit) in Base64url. Gespeichert

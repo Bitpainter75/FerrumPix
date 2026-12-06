@@ -714,7 +714,7 @@ Namespace Services
         ''' <summary>Staerke (bei Look-Staerke 100), Groesse und Rauheit des Korns der eingebauten Looks
         ''' in Fassung 1. Geeicht auf das Korn, das derselbe Look in Fassung 0 hatte, an einem grauen
         ''' Bild mit kurzer Kante 4000 bei Helligkeit 0,35 (Kornmessung looks, Werte in
-        ''' Plaene/KORN_ECHTER.md): Groesse und Rauheit nach Halbwert und Korrelation, die Staerke so,
+        ''' Audit RENDERPIPELINE, "Körnung"): Groesse und Rauheit nach Halbwert und Korrelation, die Staerke so,
         ''' dass die Streuung bei Look-Staerke 100 und 50 zusammen am naechsten liegt (Fassung 0 hat
         ''' einen hoeheren Sockel, beides zugleich geht nicht). Ein Look mit Korn, der hier fehlt,
         ''' behaelt seine Werte aus BuiltInLookValues; die Pruefung "Koernung Fassung 1: eingebaute

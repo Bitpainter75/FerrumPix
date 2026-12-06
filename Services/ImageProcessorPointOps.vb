@@ -2936,8 +2936,8 @@ Namespace Services
         ' REIHENFOLGE: die Mitteltoene lesen die Lage nach dem echten Weg der Tiefen (ein Grau vom Wert
         ' der Ebene durch die Tonzonen samt Verstaerkung der gehobenen Tiefen, ohne die Lichter), die
         ' Lichter lesen danach die Lage nach den Mitteltoenen (Basis mal Verstaerkung). Geeicht an 16
-        ' und gegengeprueft an 57 Eichbildern (Build-Repo, Diagnostics/Mitteltoene, Plaene/
-        ' MITTELTOENE.md, Variante v3r); die hellsten Zehntel bleiben ruhig. Bei 0 rechnet die Kette
+        ' und gegengeprueft an 57 Eichbildern (Build-Repo, Diagnostics/Mitteltoene, Audit
+        ' RENDERPIPELINE, "Mitteltöne (Fassung 1)", Variante v3r); die hellsten Zehntel bleiben ruhig. Bei 0 rechnet die Kette
         ' bitgleich wie ohne das Feld; Tiefen und Lichter brauchen dafuer keine neue Fassung.
 
         ''' <summary>Die Werte einer Fassung der Mitteltoene, unveraenderlich. Eine Neueichung ist eine

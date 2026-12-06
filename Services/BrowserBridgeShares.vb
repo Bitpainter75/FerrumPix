@@ -12,8 +12,8 @@ Imports System.Threading.Tasks
 Namespace Services
 
     ''' <summary>
-    ''' Freigaben per Link: Bilder fuer Menschen ohne Konto (Plan BROWSER_MOBIL.md, "Gebaut:
-    ''' Teilen"; Ablage in ShareStore.vb).
+    ''' Freigaben per Link: Bilder fuer Menschen ohne Konto (Audit BROWSER_BRUECKE,
+    ''' "Freigaben"; Ablage in ShareStore.vb).
     '''
     ''' <para>DIE SEITE DER EMPFAENGER liegt unter /s/&lt;token&gt;, ohne Anmeldung, mit eigener
     ''' kleiner Schnittstelle unter /s/&lt;token&gt;/...: Liste, Kachel, Vorschau, Infoblatt,
