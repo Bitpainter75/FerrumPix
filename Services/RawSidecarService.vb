@@ -246,10 +246,14 @@ Namespace Services
         ''' Punktkette. Es steht mit der Schwelle in jedem Rezept einer RAW, das von den Startwerten ab
         ''' diesem Stand ausging.
         '''
+        ''' MixerVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern, und der
+        ''' Farbmischer rechnete danach wieder mit dem Sprung an L 0,5 und den alten Staerken der
+        ''' Luminanz. Gespeichert wird es nur mit einem Band des Farbmischers.
+        '''
         ''' Midtones und MidtonesVersion: ebenso. Eine aeltere Fassung verloere den Regler beim
         ''' naechsten Stern, und das Bild saehe danach ohne die Mitteltoene aus. Beides steht nur mit
         ''' Mitteltoenen ungleich 0 anders als in einem neuen Rezept.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion"}
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 

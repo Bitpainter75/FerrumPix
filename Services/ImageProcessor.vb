@@ -6502,6 +6502,7 @@ Namespace Services
             state.BlueHue = neutral.BlueHue : state.BlueSaturation = neutral.BlueSaturation : state.BlueLuminance = neutral.BlueLuminance
             state.PurpleHue = neutral.PurpleHue : state.PurpleSaturation = neutral.PurpleSaturation : state.PurpleLuminance = neutral.PurpleLuminance
             state.MagentaHue = neutral.MagentaHue : state.MagentaSaturation = neutral.MagentaSaturation : state.MagentaLuminance = neutral.MagentaLuminance
+            state.MixerVersion = neutral.MixerVersion
             state.PointColors = neutral.PointColors
             state.ColorGradeShadowHue = neutral.ColorGradeShadowHue : state.ColorGradeShadowSaturation = neutral.ColorGradeShadowSaturation
             state.ColorGradeShadowLuminance = neutral.ColorGradeShadowLuminance
@@ -6649,6 +6650,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 adj.YellowHue, adj.YellowSaturation, adj.YellowLuminance, adj.GreenHue, adj.GreenSaturation, adj.GreenLuminance,
                 adj.AquaHue, adj.AquaSaturation, adj.AquaLuminance, adj.BlueHue, adj.BlueSaturation, adj.BlueLuminance,
                 adj.PurpleHue, adj.PurpleSaturation, adj.PurpleLuminance, adj.MagentaHue, adj.MagentaSaturation, adj.MagentaLuminance,
+                adj.MixerVersion,
                 adj.PointColors,
                 adj.ColorGradeShadowHue, adj.ColorGradeShadowSaturation, adj.ColorGradeShadowLuminance,
                 adj.ColorGradeMidtoneHue, adj.ColorGradeMidtoneSaturation, adj.ColorGradeMidtoneLuminance,

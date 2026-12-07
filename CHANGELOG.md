@@ -78,3 +78,7 @@
   now kept everywhere in the edit, including masks, layers, objects, lights and crop or rotation
   steps. Before, they could quietly get lost when saving.
 
+- **The colour mixer works more evenly.** Brightening or darkening a colour band no longer jumps
+  at medium brightness, touches nearly grey areas less and hits colours closer to Lightroom,
+  including the step from aqua to blue. This applies to new edits; saved edits look as before.
+

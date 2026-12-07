@@ -3780,6 +3780,24 @@ Namespace Services
             hueShift = h0 + (h1 - h0) * w
             satShift = s0 + (s1 - s0) * w
             lumShift = l0 + (l1 - l0) * w
+
+            ' Fassung 1 des Farbmischers (ImageAdjustments.MixerVersion): zwischen Aqua und Lila
+            ' tragen Aqua und Blau ihre Gewichte aus MixerVersion1.AquaBlueWeights statt aus der
+            ' Ueberblendung oben, fuer alle drei Teile. Gerechnet als Korrektur auf das Ergebnis oben,
+            ' genau wie in der gemessenen Kopie; zwischen Blau und Lila hebt sie sich bis auf die
+            ' Rundung auf. Hier kommt die Kopie aus ReferenceHslLuminance an, die die Fassung nur traegt,
+            ' wo sie wirkt; deshalb genuegt der Blick auf die Zahl (je Bildpunkt gefragt).
+            Dim wAqua As Double, wBlue As Double
+            If adj.MixerVersion >= 1 AndAlso MixerVersion1.AquaBlueWeights(h, wAqua, wBlue) Then
+                Dim stdAqua = If(lo = 4, 1.0 - w, If(hi = 4, CDbl(w), 0.0))
+                Dim stdBlue = If(lo = 5, 1.0 - w, If(hi = 5, CDbl(w), 0.0))
+                Dim ah, asat, al, bh, bs, bl As Single
+                GetHslBandValues(4, adj, ah, asat, al)
+                GetHslBandValues(5, adj, bh, bs, bl)
+                hueShift = CSng(hueShift + ah * (wAqua - stdAqua) + bh * (wBlue - stdBlue))
+                satShift = CSng(satShift + asat * (wAqua - stdAqua) + bs * (wBlue - stdBlue))
+                lumShift = CSng(lumShift + al * (wAqua - stdAqua) + bl * (wBlue - stdBlue))
+            End If
         End Sub
 
 

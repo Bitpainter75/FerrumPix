@@ -753,6 +753,8 @@ Namespace Services
             look.BlacksShapeVersion = If(look.BlacksShapeMatters(), CurrentBlacksShapeVersion, 0)
             ' Ebenso die Fassung des Restores der Tonstufe.
             look.ToneRestoreVersion = If(look.ToneRestoreMatters(), CurrentToneRestoreVersion, 0)
+            ' Ebenso die Fassung des Farbmischers.
+            look.MixerVersion = If(look.MixerMatters(), CurrentMixerVersion, 0)
             look.FilterPreset = name.Trim()
             look.FilterStrength = CSng(Math.Max(0, Math.Min(100, strengthPercent)))
             Return look
@@ -1077,6 +1079,60 @@ Namespace Services
         ''' umgerechneter Betrag, eigene Verstaerkungen)?</summary>
         Public Function UsesBlacksShapeVersion1() As Boolean
             Return BlacksShapeVersion >= 1 AndAlso BlacksShapeMatters()
+        End Function
+
+        ''' <summary>Fassung des Farbmischers (HSL-Baender). 0 ist der Weg bis 0.9.97 und gilt fuer jedes
+        ''' Rezept ohne das Feld: das Tor der Bandluminanz ist unter L 0,5 das S-Tor mal einem dunklen
+        ''' C-Tor und darueber das C-Tor (an L 0,5 springt die Wirkung), die Staerken der Luminanz sind
+        ''' die von 2026-10-27, Aqua und Blau blenden von Anker zu Anker. 1
+        ''' (<see cref="CurrentMixerVersion"/>): das Tor der Bandluminanz linear in der Buntheit mal
+        ''' einem Faktor der Helligkeit ohne Sprung, neu geeichte Staerken der Luminanz und ein eigener
+        ''' Uebergang Aqua/Blau fuer alle drei Teile (Diagnostics/Farbmischer, Kandidat k4,
+        ''' Reglereichung/ansicht-farbmischer/BERICHT.md). Alle Werte der Fassung 1 stehen fest in
+        ''' MixerVersion1. Prozessor und Shader der Punktkette rechnen beide Fassungen.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="ToneRestoreVersion"/>. Die
+        ''' Fassung wirkt mit jedem Regler des Farbmischers (<see cref="MixerMatters"/>) und wird nur
+        ''' dann gespeichert. Sie haengt nicht an einem einzelnen Band; als Feld steht sie beim Eintrag
+        ''' Rot (AdjustmentEntries) und wandert mit jedem Band. Allein zaehlt das Feld nie als
+        ''' Bearbeitung. Im XMP bleibt der Farbmischer crs:HueAdjustment*, crs:SaturationAdjustment* und
+        ''' crs:LuminanceAdjustment*; die Fassung steht nur im eigenen Rezept.</summary>
+        Public Property MixerVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="MixerVersion"/>).</summary>
+        Public Const CurrentMixerVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung des Farbmischers in diesem Rezept? Mit jedem Band, das einen
+        ''' Farbton, eine Saettigung oder eine Luminanz setzt (<see cref="HasHslChanges"/>).</summary>
+        Public Function MixerMatters() As Boolean
+            Return HasHslChanges()
+        End Function
+
+        ''' <summary>Die Fassung des Farbmischers fuer ein Rezept, das der Editor oeffnet: wirkt sie
+        ''' darin, seine; sonst die aktuelle. Dieselbe Regel wie <see cref="ToneRestoreVersionOnOpen"/>.</summary>
+        Public Shared Function MixerVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.MixerMatters() Then Return loaded.MixerVersion
+            Return CurrentMixerVersion
+        End Function
+
+        ''' <summary>Setzt <paramref name="look"/> einen Regler des Farbmischers anders als
+        ''' <paramref name="neutral"/>?</summary>
+        Public Shared Function SetsMixerSlider(look As ImageAdjustments, neutral As ImageAdjustments) As Boolean
+            If look Is Nothing Then Return False
+            If neutral Is Nothing Then Return look.MixerMatters()
+            Return look.RedHue <> neutral.RedHue OrElse look.RedSaturation <> neutral.RedSaturation OrElse look.RedLuminance <> neutral.RedLuminance OrElse
+                   look.OrangeHue <> neutral.OrangeHue OrElse look.OrangeSaturation <> neutral.OrangeSaturation OrElse look.OrangeLuminance <> neutral.OrangeLuminance OrElse
+                   look.YellowHue <> neutral.YellowHue OrElse look.YellowSaturation <> neutral.YellowSaturation OrElse look.YellowLuminance <> neutral.YellowLuminance OrElse
+                   look.GreenHue <> neutral.GreenHue OrElse look.GreenSaturation <> neutral.GreenSaturation OrElse look.GreenLuminance <> neutral.GreenLuminance OrElse
+                   look.AquaHue <> neutral.AquaHue OrElse look.AquaSaturation <> neutral.AquaSaturation OrElse look.AquaLuminance <> neutral.AquaLuminance OrElse
+                   look.BlueHue <> neutral.BlueHue OrElse look.BlueSaturation <> neutral.BlueSaturation OrElse look.BlueLuminance <> neutral.BlueLuminance OrElse
+                   look.PurpleHue <> neutral.PurpleHue OrElse look.PurpleSaturation <> neutral.PurpleSaturation OrElse look.PurpleLuminance <> neutral.PurpleLuminance OrElse
+                   look.MagentaHue <> neutral.MagentaHue OrElse look.MagentaSaturation <> neutral.MagentaSaturation OrElse look.MagentaLuminance <> neutral.MagentaLuminance
+        End Function
+
+        ''' <summary>Rechnet der Farbmischer in diesem Rezept in der Fassung 1 (Tor ohne Sprung, neue
+        ''' Staerken der Luminanz, Uebergang Aqua/Blau)?</summary>
+        Public Function UsesMixerVersion1() As Boolean
+            Return MixerVersion >= 1 AndAlso MixerMatters()
         End Function
 
         ''' <summary>Fassung des Saettigungs-Restores der Tonstufe (ImageProcessor, Stufe 3 der
@@ -2664,6 +2720,7 @@ Namespace Services
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 If p.Name = NameOf(BlacksShapeVersion) Then Continue For
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
+                If p.Name = NameOf(MixerVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 If p.Name = NameOf(SharpenNoiseThresholdModel) Then Continue For
                 Dim value = p.GetValue(look)
@@ -2697,6 +2754,9 @@ Namespace Services
             ' Ebenso die Fassung des Restores, mit jedem Tonregler und jeder Kurve.
             If SetsToneRestoreSlider(look, neutral) Then ToneRestoreVersion = ToneRestoreVersionOnOpen(look)
             If Not ToneRestoreMatters() Then ToneRestoreVersion = 0
+            ' Ebenso die Fassung des Farbmischers, mit jedem Band.
+            If SetsMixerSlider(look, neutral) Then MixerVersion = MixerVersionOnOpen(look)
+            If Not MixerMatters() Then MixerVersion = 0
             ' Setzt der Look den Dunst, bringt er seine Fassung mit; eine Fassung 0 des Looks waere
             ' sonst als Neutralwert uebergangen und der Dunst rechnete in der Fassung des Ziels.
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
@@ -2778,6 +2838,7 @@ Namespace Services
             WhitesShapeVersion = If(WhitesShapeMatters(), If(WhitesShapeVersionOfImage(image), CurrentWhitesShapeVersion), 0)
             BlacksShapeVersion = If(BlacksShapeMatters(), If(BlacksShapeVersionOfImage(image), CurrentBlacksShapeVersion), 0)
             ToneRestoreVersion =If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
+            MixerVersion = If(MixerMatters(), If(MixerVersionOfImage(image), CurrentMixerVersion), 0)
             ColorNoiseModel =If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
             HazeModel = If(Haze > 0, If(HazeModelOfImage(image), CurrentHazeModel), 0)
             GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
@@ -2853,6 +2914,11 @@ Namespace Services
         ''' <summary>Fassung des Restores der Tonstufe von Bild und Maskenebenen.</summary>
         Public Shared Function ToneRestoreVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.ToneRestoreMatters(), Function(a) a.ToneRestoreVersion)
+        End Function
+
+        ''' <summary>Fassung des Farbmischers von Bild und Maskenebenen.</summary>
+        Public Shared Function MixerVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.MixerMatters(), Function(a) a.MixerVersion)
         End Function
 
         ''' <summary>Fassung der Farbrauschminderung von Bild und Maskenebenen.</summary>
@@ -3091,6 +3157,8 @@ Namespace Services
                 If p.Name = NameOf(BlacksShapeVersion) Then Continue For
                 ' Ebenso die Fassung des Restores der Tonstufe; mit ihr zaehlen die Tonregler.
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
+                ' Ebenso die Fassung des Farbmischers; mit ihr zaehlen seine Baender.
+                If p.Name = NameOf(MixerVersion) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
@@ -3185,6 +3253,9 @@ Namespace Services
             ' Die Fassung des Restores der Tonstufe wirkt nur mit einem Tonregler oder einer Kurve.
             If Not own.ToneRestoreMatters() Then own.ToneRestoreVersion = 0
             If Not reference.ToneRestoreMatters() Then reference.ToneRestoreVersion = 0
+            ' Die Fassung des Farbmischers wirkt nur mit einem Band des Farbmischers.
+            If Not own.MixerMatters() Then own.MixerVersion = 0
+            If Not reference.MixerMatters() Then reference.MixerVersion = 0
             ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
             ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
             own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
@@ -3321,6 +3392,7 @@ Namespace Services
                 .WhitesShapeVersion = WhitesShapeVersion,
                 .BlacksShapeVersion = BlacksShapeVersion,
                 .ToneRestoreVersion = ToneRestoreVersion,
+                .MixerVersion = MixerVersion,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],
                 .Glow = Glow,

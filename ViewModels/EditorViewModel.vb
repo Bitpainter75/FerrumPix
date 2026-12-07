@@ -310,6 +310,9 @@ Namespace ViewModels
         ''' Fassung des Restores der Tonstufe der Sitzung (ImageAdjustments.ToneRestoreVersion), nach
         ''' derselben Regel; ins Rezept nur mit einem Tonregler oder einer Kurve.
         Private _toneRestoreVersion As Integer = ImageAdjustments.CurrentToneRestoreVersion
+        ''' Fassung des Farbmischers der Sitzung (ImageAdjustments.MixerVersion), nach derselben Regel;
+        ''' ins Rezept nur mit einem Band des Farbmischers.
+        Private _mixerVersion As Integer = ImageAdjustments.CurrentMixerVersion
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -27500,6 +27503,9 @@ Namespace ViewModels
             ' Die Fassung des Restores der Tonstufe haengt an mehreren Reglern und den Kurven; sie geht
             ' ins Rezept, sobald einer davon wirkt (ImageAdjustments.ToneRestoreMatters).
             adj.ToneRestoreVersion = If(adj.ToneRestoreMatters(), _toneRestoreVersion, 0)
+            ' Ebenso die Fassung des Farbmischers, sobald eines seiner Baender wirkt
+            ' (ImageAdjustments.MixerMatters).
+            adj.MixerVersion = If(adj.MixerMatters(), _mixerVersion, 0)
 
             ' Editor-Arbeitsmodus: Objekt-Layer werden als UI-Overlays gezeichnet und bleiben aus dem
             ' teuren Pixel-Preview-Render heraus. Pinsel/Radierer bleiben vorerst in der Pixelpipeline,
@@ -28983,6 +28989,9 @@ Namespace ViewModels
             ' Ebenso die Fassung des Restores der Tonstufe.
             Dim loadedToneRestore = ImageAdjustments.ToneRestoreVersionOfImage(adj)
             If loadedToneRestore.HasValue Then _toneRestoreVersion = loadedToneRestore.Value
+            ' Ebenso die Fassung des Farbmischers.
+            Dim loadedMixer = ImageAdjustments.MixerVersionOfImage(adj)
+            If loadedMixer.HasValue Then _mixerVersion = loadedMixer.Value
             _shadowsLevel = adj.ShadowsLevel
             _midtones = adj.MidtonesStops()
             _whites = adj.Whites
@@ -29731,6 +29740,7 @@ Namespace ViewModels
             _whitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
             _blacksShapeVersion = ImageAdjustments.CurrentBlacksShapeVersion
             _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
+            _mixerVersion = ImageAdjustments.CurrentMixerVersion
             _addNoise = 0
             _structure = 0
             _glow = 0
@@ -35584,6 +35594,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.BlacksShapeVersion) Then Continue For
                 ' Und die Fassung des Restores der Tonstufe, unten nach den Tonreglern und Kurven.
                 If p.Name = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
+                ' Und die Fassung des Farbmischers, unten nach seinen Baendern.
+                If p.Name = NameOf(ImageAdjustments.MixerVersion) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 ' Und die Fassung der Rauschschwelle, unten mit der Schwelle.
@@ -35687,6 +35699,14 @@ Namespace ViewModels
                 result.ToneRestoreVersion = after.ToneRestoreVersion
             Else
                 result.ToneRestoreVersion = ImageAdjustments.ToneRestoreVersionOnOpen(before)
+            End If
+            ' Die Fassung des Farbmischers nach derselben Regel.
+            If Not result.MixerMatters() Then
+                result.MixerVersion = 0
+            ElseIf after.MixerMatters() AndAlso k > 0.005 Then
+                result.MixerVersion = after.MixerVersion
+            Else
+                result.MixerVersion = ImageAdjustments.MixerVersionOnOpen(before)
             End If
             Return result
         End Function
@@ -35921,6 +35941,8 @@ Namespace ViewModels
             If ImageAdjustments.SetsToneRestoreSlider(look, New ImageAdjustments()) Then
                 _toneRestoreVersion = ImageAdjustments.ToneRestoreVersionOnOpen(look)
             End If
+            ' Ebenso die Fassung des Farbmischers, wenn der Look eines seiner Baender setzt.
+            If look.MixerMatters() Then _mixerVersion = ImageAdjustments.MixerVersionOnOpen(look)
             Exposure = look.Exposure
             Brightness = look.Brightness
             Contrast = look.Contrast

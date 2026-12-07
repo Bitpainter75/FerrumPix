@@ -2140,16 +2140,25 @@ Namespace Services
         ''' Referenz. Farbton und Saettigung bleiben (Saettigung traf, der Farbton ist eine Frage der
         ''' Bandform, nicht der Staerke). Magenta ist nur ueber alle Bilder zusammen messbar: nach
         ''' unten -3,7 L bei der Referenz gegen -7,2 mit 0,3, also 0,15; nach oben das Mittel.
-        ''' Eine leichte Kopie nur der 24 Bandwerte; mehr liest GetHslBandAdjustments nicht.</summary>
+        ''' Eine leichte Kopie nur der 24 Bandwerte und der Fassung des Farbmischers; mehr liest
+        ''' GetHslBandAdjustments nicht.</summary>
         Private Shared Function ReferenceHslLuminance(adj As ImageAdjustments) As ImageAdjustments
             ' Nach der Bandsuche im ProPhoto-HSV (ProPhotoBandHue) nachgemessen, 57 Bilder, je Band
             ' der alte Faktor mal Adobes Wirkung durch unsere bei +-60 (2026-10-27). Aqua und Magenta
             ' sind in den Messbildern zu schwach vertreten und behalten ihren Wert.
             Dim up = {0.585F, 0.614F, 0.509F, 0.488F, 0.34F, 0.698F, 0.741F, 0.57F}
             Dim down = {0.359F, 0.316F, 0.289F, 0.35F, 0.15F, 0.369F, 0.354F, 0.15F}
+            ' In der Fassung 1 des Farbmischers (ImageAdjustments.MixerVersion) die dort geeichten
+            ' Staerken der Luminanz, als feste Werte in MixerVersion1. Die Fassung geht in die Kopie mit:
+            ' Bandlage (GetHslBandAdjustments) und Tor der Luminanz (Punktkette, Shader) lesen sie dort.
+            If adj.UsesMixerVersion1() Then
+                up = MixerVersion1.LuminanceUp
+                down = MixerVersion1.LuminanceDown
+            End If
             Dim S = Function(value As Single, band As Integer) value * If(value >= 0, up(band), down(band))
             Dim T = Function(value As Single, band As Integer) value * If(value >= 0, MixerSatUpGains(band), MixerSatDownGains(band))
             Return New ImageAdjustments With {
+                .MixerVersion = If(adj.UsesMixerVersion1(), adj.MixerVersion, 0),
                 .RedHue = adj.RedHue, .RedSaturation = T(adj.RedSaturation, 0), .RedLuminance = S(adj.RedLuminance, 0),
                 .OrangeHue = adj.OrangeHue, .OrangeSaturation = T(adj.OrangeSaturation, 1), .OrangeLuminance = S(adj.OrangeLuminance, 1),
                 .YellowHue = adj.YellowHue, .YellowSaturation = T(adj.YellowSaturation, 2), .YellowLuminance = S(adj.YellowLuminance, 2),
@@ -5414,6 +5423,8 @@ Namespace Services
             Dim vibranceByHue = chain.VibranceByHue
             Dim curvesMelissa = chain.CurvesInMelissa
             Dim hslAdj = chain.Hsl
+            ' Die Fassung des Farbmischers einmal je Lauf, nicht je Bildpunkt (ImageAdjustments.MixerVersion).
+            Dim mixerGateVersion1 = hslAdj IsNot Nothing AndAlso hslAdj.UsesMixerVersion1()
             Dim schattenToenung = chain.ShadowTint
             Dim shadowTintDark = chain.ShadowTintDark
             Dim splitAdj = chain.SplitToning
@@ -5719,11 +5730,18 @@ Namespace Services
                                 ' verrauschter Punkt nicht. Ohne das sprang am Rand eines roten
                                 ' Scheinwerfers unter einem Kanalkurven-Preset jeder dunkle Punkt zwischen Aqua -43,
                                 ' Blau -38, Lila +24 und Magenta +28 und zog eine zackige Kante.
-                                Dim chromaW = Math.Min(1.0, If(gateLum > 0.5, chromaC, gateSat) / 0.1)
-                                chromaW = chromaW * chromaW * (3.0 - 2.0 * chromaW)
-                                If gateLum <= 0.5 Then
-                                    Dim darkGate = Math.Min(1.0, chromaC / 0.1)
-                                    chromaW *= darkGate * darkGate * (3.0 - 2.0 * darkGate)
+                                Dim chromaW As Double
+                                If mixerGateVersion1 Then
+                                    ' Fassung 1 (ImageAdjustments.MixerVersion): linear in der Buntheit
+                                    ' mal einem Faktor der Helligkeit, ohne Sprung an L 0,5.
+                                    chromaW = MixerVersion1.LuminanceGate(gateSat, gateLum)
+                                Else
+                                    chromaW = Math.Min(1.0, If(gateLum > 0.5, chromaC, gateSat) / 0.1)
+                                    chromaW = chromaW * chromaW * (3.0 - 2.0 * chromaW)
+                                    If gateLum <= 0.5 Then
+                                        Dim darkGate = Math.Min(1.0, chromaC / 0.1)
+                                        chromaW *= darkGate * darkGate * (3.0 - 2.0 * darkGate)
+                                    End If
                                 End If
                                 If MixerHueInProPhotoHsv AndAlso hueShift <> 0.0F Then
                                     ApplyHueInProPhotoHsv(h, sat, lum, hueShift * gateCs * MixerHueProPhotoStrength)

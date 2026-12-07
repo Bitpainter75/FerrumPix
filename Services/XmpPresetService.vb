@@ -744,6 +744,15 @@ Namespace Services
                 adj.ToneRestoreVersion = lookBefore.ToneRestoreVersion
             End If
             If Not adj.ToneRestoreMatters() Then adj.ToneRestoreVersion = 0
+            ' Ebenso die Fassung des Farbmischers (ImageAdjustments.MixerVersion): sie haengt an jedem
+            ' Band. Aendert das Preset eines davon, ist das neu und rechnet in der aktuellen; sonst
+            ' bleibt die Fassung des Ausgangslooks, auch gegen ein mitgeschriebenes fpx:MixerVersion.
+            If ImageAdjustments.SetsMixerSlider(adj, lookBefore) Then
+                adj.MixerVersion = ImageAdjustments.CurrentMixerVersion
+            Else
+                adj.MixerVersion = lookBefore.MixerVersion
+            End If
+            If Not adj.MixerMatters() Then adj.MixerVersion = 0
             ' Die Fassung der Rauschschwelle (ImageAdjustments.SharpenNoiseThresholdModel) kommt mit
             ' der Schwelle aus dem eigenen Namensraum. Ein aelteres eigenes Preset traegt nur die
             ' Schwelle: schaltet es sie erst ein, bekommt sie die aktuelle Fassung, sonst bleibt die

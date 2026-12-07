@@ -1337,6 +1337,11 @@ half4 main(float2 p) {
             Dim hslActive = chain.LuminanceCurve IsNot Nothing OrElse chain.Hsl IsNot Nothing OrElse chain.Vibrance <> 0.0F OrElse
                             chain.SplitToning IsNot Nothing OrElse chain.PointColors IsNot Nothing
             u("hslActive") = If(hslActive, 1.0F, 0.0F)
+            ' Das Tor der Bandluminanz in der Fassung des Farbmischers (ImageAdjustments.MixerVersion),
+            ' die Werte der Fassung 1 aus MixerVersion1 wie auf dem Prozessor.
+            u("mixVersion") = If(chain.Hsl IsNot Nothing AndAlso chain.Hsl.MixerVersion >= 1, 1.0F, 0.0F)
+            u("mixGateFull") = CSng(MixerVersion1.GateChromaFull)
+            u("mixGateLumExp") = CSng(MixerVersion1.GateLumExponent)
             u("useMelissa") = If(chain.CurvesInMelissa, 1.0F, 0.0F)
             u("useMaster") = If(chain.CurvesInMelissa AndAlso chain.MelissaMaster IsNot Nothing, 1.0F, 0.0F)
             u("deferCurves") = If(CurvesAfterMixer(chain), 1.0F, 0.0F)
@@ -1649,6 +1654,7 @@ uniform float wbRamp; uniform float wbRampPro;
 uniform float useCm; uniform float3 cm0; uniform float3 cm1; uniform float3 cm2; uniform float3 cmOff;
 uniform float useScalar; uniform float useToneBefore; uniform float useToneZones; uniform float useToneChroma;
 uniform float hslActive; uniform float useLum; uniform float useHsl;
+uniform float mixVersion; uniform float mixGateFull; uniform float mixGateLumExp;
 uniform float mixerProPhoto; uniform float ppGate; uniform float ppChromaGate;
 uniform float vibMode; uniform float vibrance;
 uniform float shadowTint;
@@ -2558,7 +2564,11 @@ half4 main(float2 p) {
             gateCs = gateCs * gateCs * (3.0 - 2.0 * gateCs);
             float chromaW = min(1.0, (gateLum > 0.5 ? chromaC : gateSat) / 0.1);
             chromaW = chromaW * chromaW * (3.0 - 2.0 * chromaW);
-            if (gateLum <= 0.5) {
+            if (mixVersion > 0.5) {
+                // Fassung 1 des Farbmischers (MixerVersion1.LuminanceGate): linear in der Buntheit mal
+                // einem Faktor der Helligkeit, ohne Sprung an L 0,5.
+                chromaW = min(1.0, chromaC / mixGateFull) * min(1.0, pow(max(0.0, gateLum) / 0.5, mixGateLumExp));
+            } else if (gateLum <= 0.5) {
                 float darkGate = min(1.0, chromaC / 0.1);
                 chromaW *= darkGate * darkGate * (3.0 - 2.0 * darkGate);
             }

@@ -435,7 +435,7 @@ Namespace Services
                 "RedHue,RedSaturation,RedLuminance,OrangeHue,OrangeSaturation,OrangeLuminance," &
                 "YellowHue,YellowSaturation,YellowLuminance,GreenHue,GreenSaturation,GreenLuminance," &
                 "AquaHue,AquaSaturation,AquaLuminance,BlueHue,BlueSaturation,BlueLuminance," &
-                "PurpleHue,PurpleSaturation,PurpleLuminance,MagentaHue,MagentaSaturation,MagentaLuminance," &
+                "PurpleHue,PurpleSaturation,PurpleLuminance,MagentaHue,MagentaSaturation,MagentaLuminance,MixerVersion," &
                 "PointColors," &
                 "ColorGradeShadowHue,ColorGradeShadowSaturation,ColorGradeShadowLuminance," &
                 "ColorGradeMidtoneHue,ColorGradeMidtoneSaturation,ColorGradeMidtoneLuminance," &

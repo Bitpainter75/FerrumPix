@@ -90,10 +90,17 @@ Namespace Services
             list.Add(E("blue", "curve", "Blau", "CurveBluePoints"))
             list.Add(E("luminance", "curve", "Luminanz", "CurveLuminancePoints"))
 
+            ' Die Fassung des Farbmischers haengt an jedem Band (ImageAdjustments.MixerMatters); als Feld
+            ' steht sie beim Eintrag Rot, Extract und Apply nehmen sie mit jedem Band mit.
             For Each band In {("Red", "Rot"), ("Orange", "Orange"), ("Yellow", "Gelb"), ("Green", "Grün"),
                               ("Aqua", "Aqua"), ("Blue", "Blau"), ("Purple", "Lila"), ("Magenta", "Magenta")}
-                list.Add(E(band.Item1.ToLowerInvariant(), "hsl", band.Item2,
-                           band.Item1 & "Hue", band.Item1 & "Saturation", band.Item1 & "Luminance"))
+                If band.Item1 = "Red" Then
+                    list.Add(E(band.Item1.ToLowerInvariant(), "hsl", band.Item2,
+                               band.Item1 & "Hue", band.Item1 & "Saturation", band.Item1 & "Luminance", "MixerVersion"))
+                Else
+                    list.Add(E(band.Item1.ToLowerInvariant(), "hsl", band.Item2,
+                               band.Item1 & "Hue", band.Item1 & "Saturation", band.Item1 & "Luminance"))
+                End If
             Next
             list.Add(E("point-color", "hsl", "Punktfarbe", "PointColors"))
 
@@ -291,9 +298,19 @@ Namespace Services
                 End If
                 ' Die Fassung des Restores kommt mit jedem Tonregler und jeder Kurve mit.
                 If TouchesToneRestore(entry) Then result.ToneRestoreVersion = recipe.ToneRestoreVersion
+                ' Ebenso die Fassung des Farbmischers mit jedem Band.
+                If TouchesMixer(entry) Then result.MixerVersion = recipe.MixerVersion
             Next
             If Not result.ToneRestoreMatters() Then result.ToneRestoreVersion = 0
+            If Not result.MixerMatters() Then result.MixerVersion = 0
             Return result
+        End Function
+
+        ''' <summary>Traegt dieser Eintrag ein Band des Farbmischers, an dem dessen Fassung haengt
+        ''' (ImageAdjustments.MixerMatters)?</summary>
+        Private Shared Function TouchesMixer(entry As AdjustmentEntry) As Boolean
+            Return entry IsNot Nothing AndAlso Not entry.IsFrame AndAlso String.Equals(entry.GroupKey, "hsl", StringComparison.Ordinal) AndAlso
+                   entry.Fields.Any(Function(f) f.EndsWith("Hue", StringComparison.Ordinal))
         End Function
 
         ''' <summary>Die Felder, an denen die Fassung des Restores der Tonstufe haengt
@@ -341,6 +358,9 @@ Namespace Services
             Dim restoreChosen = False
             Dim restoreMatteredBefore = target.ToneRestoreMatters()
             Dim restoreVersionBefore = target.ToneRestoreVersion
+            Dim mixerChosen = False
+            Dim mixerMatteredBefore = target.MixerMatters()
+            Dim mixerVersionBefore = target.MixerVersion
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
                 If entry.IsFrame Then
@@ -348,6 +368,7 @@ Namespace Services
                     Continue For
                 End If
                 If TouchesToneRestore(entry) Then restoreChosen = True
+                If TouchesMixer(entry) Then mixerChosen = True
                 For Each field In entry.Fields
                     Dim p = PropertyOf(field)
                     If p IsNot Nothing Then p.SetValue(target, p.GetValue(source))
@@ -448,6 +469,17 @@ Namespace Services
             Else
                 target.ToneRestoreVersion = restoreVersionBefore
             End If
+            ' Die Fassung des Farbmischers (ImageAdjustments.MixerVersion) ebenso, mit jedem Band der
+            ' Quelle.
+            If Not target.MixerMatters() Then
+                target.MixerVersion = 0
+            ElseIf mixerChosen AndAlso source.MixerMatters() Then
+                target.MixerVersion = source.MixerVersion
+            ElseIf Not mixerMatteredBefore Then
+                target.MixerVersion = ImageAdjustments.CurrentMixerVersion
+            Else
+                target.MixerVersion = mixerVersionBefore
+            End If
         End Sub
 
         ''' <summary>Welche Eintraege in <paramref name="recipe"/> vom Neutralwert abweichen: die
@@ -487,6 +519,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.BlacksShapeVersion) Then Continue For
                     ' Und die Fassung des Restores der Tonstufe beim Eintrag Schwarz.
                     If field = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
+                    ' Und die Fassung des Farbmischers beim Eintrag Rot.
+                    If field = NameOf(ImageAdjustments.MixerVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     ' Und ihre Fassung.
