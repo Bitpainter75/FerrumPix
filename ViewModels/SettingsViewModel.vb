@@ -6703,7 +6703,8 @@ Namespace ViewModels
             VideoHardwareAcceleration = False
             GpuAccelerationEnabled = False
             SelectedGpuDevice = GpuDeviceOptions.FirstOrDefault()
-            GpuImageProcessing = False
+            ' Derselbe Werkswert wie in AppSettings, nicht eine zweite Zahl daneben.
+            GpuImageProcessing = New AppSettings().GpuImageProcessing
             GpuDragDisplay = True
             ModelThreads = AppSettingsService.DefaultModelThreadCount()
             ' Das Ausschalten der Erkennung loescht hier NICHTS im Stillen: der Schalter fragt vor
