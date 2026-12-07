@@ -3967,7 +3967,7 @@
     <value>चयन मास्क</value>
   </data>
   <data name="Kopie_6fa37490" xml:space="preserve">
-    <value>कॉपी करें</value>
+    <value>कॉपी</value>
   </data>
   <data name="Auswahl_verschoben_0d991d0a" xml:space="preserve">
     <value>चयन हिलाया गया</value>
@@ -14035,5 +14035,8 @@
   </data>
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>सर्वर {0} पर रीडायरेक्ट करता है। कृपया यही पता सर्वर URL के रूप में दर्ज करें।</value>
+  </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>सहेजने के बाद पता चलेगा</value>
   </data>
 </root>

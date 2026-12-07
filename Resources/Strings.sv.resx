@@ -14032,4 +14032,7 @@
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>Servern omdirigerar till {0}. Ange den här adressen som server-URL.</value>
   </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>känt först när du har sparat</value>
+  </data>
 </root>

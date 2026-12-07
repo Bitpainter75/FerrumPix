@@ -13991,4 +13991,7 @@
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>O servidor redireciona para {0}. Introduza este endereço como URL do servidor.</value>
   </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>conhecido após guardar</value>
+  </data>
 </root>

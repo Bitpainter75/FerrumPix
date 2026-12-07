@@ -14011,4 +14011,7 @@
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>The server redirects to {0}. Please enter this address as the server URL.</value>
   </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>known after saving</value>
+  </data>
 </root>

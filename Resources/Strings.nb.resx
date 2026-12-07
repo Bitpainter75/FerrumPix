@@ -14032,4 +14032,7 @@
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>Serveren videresender til {0}. Skriv inn denne adressen som server-URL.</value>
   </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>kjent først etter lagring</value>
+  </data>
 </root>

@@ -27,9 +27,17 @@ Namespace ViewModels
         ''' Vorher las der Dialog hier die QUELLdatei aus und zeigte deren Werte als die der neuen
         ''' Datei - beim Verkleinern auf 800x800 stand dort weiter die Groesse und "1600 x 1600" des
         ''' Originals (Nutzerbefund). Die Vorschau kommt weiter aus der Quelle, denn das
-        ''' MOTIV stimmt ja; nur die Zahlen daneben duerfen nicht von ihr kommen.</summary>
+        ''' MOTIV stimmt ja; nur die Zahlen daneben duerfen nicht von ihr kommen.
+        '''
+        ''' "Erst nach dem Speichern bekannt" und nicht "wird berechnet": waehrend der Dialog
+        ''' steht, rechnet niemand. Der Stapel klaert alle Ziele VOR dem ersten Bild, das
+        ''' Speichern im Editor ebenso, und die Karte meldet sich nie wieder. "Wird berechnet"
+        ''' stand deshalb fuer immer da und sah aus wie ein haengender Dialog (Nutzerbefund).
+        ''' Die Masse vorab zu rechnen hiesse, die Kette des jeweiligen Schreibers nachzubauen
+        ''' (Rezept, Vorlage, Groesse, Hochskalieren); eine Zahl, die davon abweicht, waere
+        ''' schlechter als keine.</summary>
         Public Shared Function ForPlannedWrite(targetPath As String, previewSourcePath As String) As FileConflictInfo
-            Dim pending = LocalizationService.T("wird berechnet")
+            Dim pending = LocalizationService.T("erst nach dem Speichern bekannt")
             Dim info As New FileConflictInfo With {
                 .FilePath = targetPath,
                 .FileName = IO.Path.GetFileName(targetPath),

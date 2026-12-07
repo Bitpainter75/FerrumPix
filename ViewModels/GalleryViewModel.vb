@@ -17116,7 +17116,7 @@ Namespace ViewModels
                 If isReserved(target) Then
                     target = MakeUniqueFilePath(target, isReserved)
                 ElseIf File.Exists(target) Then
-                    target = Await ResolveConflictTargetAsync(target, sourceFile)
+                    target = Await ResolveConflictTargetAsync(target, sourceFile, incomingIsPlanned:=True)
                     If String.IsNullOrEmpty(target) Then Continue For   ' übersprungen
                     ' Auch ein im Dialog umbenanntes Ziel darf nicht auf ein vergebenes fallen.
                     If isReserved(target) Then target = MakeUniqueFilePath(target, isReserved)
@@ -18332,7 +18332,7 @@ Namespace ViewModels
                 If partnerFile AndAlso Not partnerReserved Then
                     ' Eine fremde Datei unter dem Namen der anderen Haelfte: der Dialog fragt fuer sie,
                     ' und die Antwort gilt fuer beide.
-                    Dim choice = Await ResolveConflictTargetAsync(partnerTarget, partner)
+                    Dim choice = Await ResolveConflictTargetAsync(partnerTarget, partner, incomingIsPlanned:=False)
                     If choice Is Nothing Then
                         run.ForceLiveTarget(partner, Nothing)
                         Return (Nothing, False)
@@ -18360,11 +18360,12 @@ Namespace ViewModels
                 Dim folder = If(IO.Path.GetDirectoryName(firstChoice), "")
                 Dim extension = IO.Path.GetExtension(firstChoice)
                 If duplicate Then
-                    ' Wie CreateUniquePath: "tour Kopie 2.jpg", "tour Kopie 3.jpg".
+                    ' Wie CreateUniquePath: "tour Kopie 2.jpg", "tour Kopie 3.jpg", das Wort in der
+                    ' Sprache der Oberflaeche (CopyFileNames).
                     Dim sourceStem = IO.Path.GetFileNameWithoutExtension(source)
                     Dim number = 2
                     Do
-                        common = IO.Path.Combine(folder, $"{sourceStem} Kopie {number}{extension}")
+                        common = IO.Path.Combine(folder, CopyFileNames.CopyStem(sourceStem, number) & extension)
                         number += 1
                     Loop While taken(common)
                 Else
@@ -18409,7 +18410,7 @@ Namespace ViewModels
 
             ' "Überschreiben" liefert genau das vorhandene Ziel zurück, "Umbenennen" einen anderen,
             ' freien Namen. Nur im ersten Fall ist das Ersetzen freigegeben.
-            Dim chosen = Await ResolveConflictTargetAsync(target, source)
+            Dim chosen = Await ResolveConflictTargetAsync(target, source, incomingIsPlanned:=False)
             ' Auch ein im Dialog umbenanntes Ziel darf nicht auf ein vergebenes fallen.
             If chosen IsNot Nothing AndAlso run IsNot Nothing AndAlso run.IsReserved(chosen, source) Then
                 Return (run.FreePath(chosen, source), False)
@@ -18430,7 +18431,12 @@ Namespace ViewModels
         ''' unvollständig. Wer schreibt, legt das alte Ziel selbst beiseite und räumt es erst nach
         ''' Erfolg weg (CopyOrMovePathAsync, RunWithTargetSetAside); der Stapel überschreibt beim
         ''' Schreiben selbst.</summary>
-        Private Async Function ResolveConflictTargetAsync(conflictingTarget As String, source As String) As Task(Of String)
+        ''' <param name="incomingIsPlanned">Der Stapel SCHREIBT die Zieldatei erst; beim Kopieren und
+        ''' Verschieben kommt dagegen eine vorhandene Datei herüber, und der Dialog zeigt deren
+        ''' echte Angaben. Vorher galt "geplant" auch dort, und die rechte Karte stand beim
+        ''' Einfügen ohne Größe, Datum und Maße da, obwohl die Datei längst vorliegt.</param>
+        Private Async Function ResolveConflictTargetAsync(conflictingTarget As String, source As String,
+                                                          incomingIsPlanned As Boolean) As Task(Of String)
             If _conflictBatchDecision.HasValue Then
                 If _conflictBatchDecision.Value = FileConflictChoice.OverwriteAll Then
                     Return conflictingTarget
@@ -18439,10 +18445,10 @@ Namespace ViewModels
             End If
 
             Do
-                ' incomingIsPlanned: der Stapel SCHREIBT die Zieldatei erst, sie existiert noch
-                ' nicht. Ohne die Angabe zeigte der Dialog die Werte der QUELLE als die der neuen
-                ' Datei - beim Verkleinern also weiter die Masse des Originals.
-                Dim result = Await _mainVm.ShowFileConflictAsync(conflictingTarget, source, incomingIsPlanned:=True)
+                ' incomingIsPlanned im Stapel: die Zieldatei existiert noch nicht. Ohne die Angabe
+                ' zeigte der Dialog die Werte der QUELLE als die der neuen Datei - beim Verkleinern
+                ' also weiter die Masse des Originals.
+                Dim result = Await _mainVm.ShowFileConflictAsync(conflictingTarget, source, incomingIsPlanned:=incomingIsPlanned)
                 If result Is Nothing Then Return Nothing
 
                 Select Case result.Choice
@@ -18932,21 +18938,7 @@ Namespace ViewModels
         End Sub
 
         Private Shared Function CreateUniquePath(path As String) As String
-            Dim dir = IO.Path.GetDirectoryName(path)
-            Dim name = IO.Path.GetFileNameWithoutExtension(path)
-            Dim ext = IO.Path.GetExtension(path)
-            If Directory.Exists(path) Then
-                name = IO.Path.GetFileName(path)
-                ext = ""
-            End If
-            If String.IsNullOrWhiteSpace(dir) OrElse String.IsNullOrWhiteSpace(name) Then Return path
-            Dim i = 1
-            Dim candidate As String
-            Do
-                candidate = IO.Path.Combine(dir, $"{name} Kopie{If(i = 1, "", " " & i)}{ext}")
-                i += 1
-            Loop While File.Exists(candidate) OrElse Directory.Exists(candidate)
-            Return candidate
+            Return CopyFileNames.UniqueCopyPath(path)
         End Function
 
         Private Shared Function HasInvalidFileNameChars(fileName As String) As Boolean

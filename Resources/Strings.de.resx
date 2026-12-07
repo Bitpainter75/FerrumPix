@@ -14010,4 +14010,7 @@
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>Der Server leitet weiter nach {0}. Bitte diese Adresse als Server-URL eintragen.</value>
   </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>erst nach dem Speichern bekannt</value>
+  </data>
 </root>

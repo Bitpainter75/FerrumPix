@@ -3967,7 +3967,7 @@
     <value>Masker seleksi</value>
   </data>
   <data name="Kopie_6fa37490" xml:space="preserve">
-    <value>Salin</value>
+    <value>Salinan</value>
   </data>
   <data name="Auswahl_verschoben_0d991d0a" xml:space="preserve">
     <value>Seleksi dipindahkan</value>
@@ -14035,5 +14035,8 @@
   </data>
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>Server mengalihkan ke {0}. Masukkan alamat ini sebagai URL server.</value>
+  </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>diketahui setelah disimpan</value>
   </data>
 </root>

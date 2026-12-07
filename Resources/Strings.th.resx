@@ -3967,7 +3967,7 @@
     <value>มาสก์การเลือก</value>
   </data>
   <data name="Kopie_6fa37490" xml:space="preserve">
-    <value>คัดลอก</value>
+    <value>สำเนา</value>
   </data>
   <data name="Auswahl_verschoben_0d991d0a" xml:space="preserve">
     <value>ย้ายการเลือกแล้ว</value>
@@ -14035,5 +14035,8 @@
   </data>
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>เซิร์ฟเวอร์เปลี่ยนเส้นทางไปที่ {0} โปรดใส่ที่อยู่นี้เป็น URL ของเซิร์ฟเวอร์</value>
+  </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>ทราบหลังจากบันทึก</value>
   </data>
 </root>

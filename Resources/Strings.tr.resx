@@ -3967,7 +3967,7 @@
     <value>Seçim maskesi</value>
   </data>
   <data name="Kopie_6fa37490" xml:space="preserve">
-    <value>Kopyala</value>
+    <value>Kopya</value>
   </data>
   <data name="Auswahl_verschoben_0d991d0a" xml:space="preserve">
     <value>Seçim taşındı</value>
@@ -14035,5 +14035,8 @@
   </data>
   <data name="Der_Server_leitet_weiter_nach_0_Bitte_diese_Adre_17de836e" xml:space="preserve">
     <value>Sunucu {0} adresine yönlendiriyor. Lütfen bu adresi sunucu URL'si olarak girin.</value>
+  </data>
+  <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
+    <value>kaydettikten sonra belli olur</value>
   </data>
 </root>

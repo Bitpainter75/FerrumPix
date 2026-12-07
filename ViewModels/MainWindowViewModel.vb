@@ -6653,21 +6653,27 @@ Namespace ViewModels
             ' nichts anhaengt (Nutzerbefund: Bildgroesse aendern in den aktuellen Ordner).
             Dim targetIsSource = incomingIsPlanned AndAlso PathIdentity.AreSame(existingPath, incomingPath)
 
-            DialogExistingFile = FileConflictInfo.FromPath(existingPath)
-            DialogExistingFile.Headline = LocalizationService.T("Datei im Zielordner")
-            DialogExistingFile.Subtitle = If(targetIsSource,
-                                             LocalizationService.T("die gerade bearbeitete Datei"),
-                                             LocalizationService.T("bereits vorhanden"))
+            ' ERST FERTIG BAUEN, DANN ZUWEISEN. FileConflictInfo meldet keine Aenderungen; die
+            ' Bindung liest Ueberschrift und Unterzeile genau einmal, beim Zuweisen der Eigenschaft.
+            ' Vorher wurden beide erst danach gesetzt, und beide Karten standen mit leerem Kopf da.
+            Dim existing = FileConflictInfo.FromPath(existingPath)
+            existing.Headline = LocalizationService.T("Datei im Zielordner")
+            existing.Subtitle = If(targetIsSource,
+                                   LocalizationService.T("die gerade bearbeitete Datei"),
+                                   LocalizationService.T("bereits vorhanden"))
 
-            DialogIncomingFile = If(incomingIsPlanned,
-                                    FileConflictInfo.ForPlannedWrite(existingPath, incomingPath),
-                                    FileConflictInfo.FromPath(incomingPath))
-            DialogIncomingFile.Headline = If(incomingIsPlanned,
-                                             LocalizationService.T("Datei, die geschrieben wird"),
-                                             LocalizationService.T("Datei, die kopiert/verschoben wird"))
-            DialogIncomingFile.Subtitle = If(incomingIsPlanned,
-                                             LocalizationService.T("entsteht erst beim Speichern"),
-                                             LocalizationService.T("neue Datei"))
+            Dim incoming = If(incomingIsPlanned,
+                              FileConflictInfo.ForPlannedWrite(existingPath, incomingPath),
+                              FileConflictInfo.FromPath(incomingPath))
+            incoming.Headline = If(incomingIsPlanned,
+                                   LocalizationService.T("Datei, die geschrieben wird"),
+                                   LocalizationService.T("Datei, die kopiert/verschoben wird"))
+            incoming.Subtitle = If(incomingIsPlanned,
+                                   LocalizationService.T("entsteht erst beim Speichern"),
+                                   LocalizationService.T("neue Datei"))
+
+            DialogExistingFile = existing
+            DialogIncomingFile = incoming
 
             DialogConflictRenameText = CreateUniqueConflictName(existingPath)
             Dim question = If(targetIsSource,
@@ -7288,23 +7294,7 @@ Namespace ViewModels
         End Sub
 
         Private Shared Function CreateUniqueConflictName(path As String) As String
-            Dim dir = IO.Path.GetDirectoryName(path)
-            Dim name = IO.Path.GetFileNameWithoutExtension(path)
-            Dim ext = IO.Path.GetExtension(path)
-            If IO.Directory.Exists(path) Then
-                name = IO.Path.GetFileName(path)
-                ext = ""
-            End If
-            If String.IsNullOrWhiteSpace(dir) OrElse String.IsNullOrWhiteSpace(name) Then Return IO.Path.GetFileName(path)
-
-            Dim i = 1
-            Dim candidate As String
-            Do
-                candidate = IO.Path.Combine(dir, $"{name} Kopie{If(i = 1, "", " " & i)}{ext}")
-                i += 1
-            Loop While IO.File.Exists(candidate) OrElse IO.Directory.Exists(candidate)
-
-            Return IO.Path.GetFileName(candidate)
+            Return IO.Path.GetFileName(CopyFileNames.UniqueCopyPath(path))
         End Function
 
         ''' <param name="beforeDelete">Läuft direkt nach der Rückfrage und VOR dem eigentlichen Löschen -

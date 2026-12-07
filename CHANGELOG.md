@@ -35,3 +35,9 @@
   the processor, the picture follows the tone sliders noticeably quicker again, especially with
   the Midtones slider in use. The picture itself looks exactly the same.
 
+- **Clearer "Overwrite file?" dialog.** For a file that is only about to be saved, size and
+  dimensions now read "known after saving" instead of a "being calculated" that never went away.
+  When pasting or moving, the incoming file shows its real size, date and dimensions again, and
+  both cards have their headings back. The suggested new name uses the word for "copy" in your
+  language instead of always the German "Kopie", also when duplicating in the gallery.
+
