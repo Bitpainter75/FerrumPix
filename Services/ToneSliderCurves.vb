@@ -624,6 +624,15 @@ Namespace Services
             Return atHalf + (Sample(full, v) * Gain(slider, value, True) - atHalf) * (magnitude - 50.0) / 50.0
         End Function
 
+        ''' <summary>Hub von Schwarz bei <paramref name="value"/> am Gammawert <paramref name="v"/> in der
+        ''' Fassung <paramref name="version"/> (ImageAdjustments.BlacksShapeVersion): ab 1 rechnet Schwarz
+        ''' unter 0 mit den festen Werten von <see cref="BlacksShapeVersion1"/>, ohne die Kurvendatei;
+        ''' Schwarz ueber 0 und die Fassung 0 wie <see cref="Lift"/>.</summary>
+        Public Shared Function LiftBlacks(value As Double, v As Double, version As Integer) As Double
+            If version >= 1 AndAlso value < 0.0 Then Return BlacksShapeVersion1.Lift(value, v)
+            Return Lift("Blacks", value, v)
+        End Function
+
         ''' <summary>Die vier Kurven eines Reglers, verschoben auf einen Drehpunkt, mit dem Regler und
         ''' dem Drehpunkt, fuer die sie gelten. Ein Bild nach dem anderen fragt mit demselben
         ''' Drehpunkt, die Tabelle der Kette sogar je Eintrag; gerechnet wird also nur beim Wechsel.</summary>

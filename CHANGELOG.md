@@ -2,11 +2,20 @@
 
 ### Changes
 
+- **Blacks reaches deeper and is gentler at small values.** Pulling Blacks down now darkens the
+  deepest tones fully instead of stopping short at strong settings, and small moves like -10 no
+  longer act too strongly. This applies to new edits; saved edits look as before.
+
 - **Hide the selection outline and mask with CTRL+H.** In the editor, CTRL+H hides the marching
   ants, the red mask overlay and the handles of a gradient, so you can judge your edit inside the
   selection. The selection and the mask stay and keep working. Press CTRL+H again or click the
   note at the bottom to show them; they also come back when you start a new selection or paint
   on the mask.
+
+- **Noise measurement no longer fooled by a blown-out sky.** "Measure strength from the image"
+  and the automatic strength when denoising several photos now leave out areas that are blown out
+  to pure white or have gone completely black. A noisy bird against an overexposed sky is no longer
+  called clean. Photos without such areas get the same result as before.
 
 - **Comparing switches in one step.** Hiding and showing the Light group with its eye button, or
   right-clicking the Exposure or Highlights slider of a raw photo, now goes straight to the final

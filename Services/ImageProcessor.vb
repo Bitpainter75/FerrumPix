@@ -6467,6 +6467,7 @@ Namespace Services
             state.ShadowsLevel = neutral.ShadowsLevel : state.ShadowsGainVersion = neutral.ShadowsGainVersion
             state.Midtones = neutral.Midtones : state.MidtonesVersion = neutral.MidtonesVersion
             state.Whites = neutral.Whites : state.WhitesShapeVersion = neutral.WhitesShapeVersion : state.Blacks = neutral.Blacks
+            state.BlacksShapeVersion = neutral.BlacksShapeVersion
             state.ToneRestoreVersion = neutral.ToneRestoreVersion
             state.Temperature = neutral.Temperature : state.Tint = neutral.Tint
             state.WhiteBalanceModel = neutral.WhiteBalanceModel
@@ -6610,7 +6611,7 @@ Namespace Services
             Return String.Join("|", New Object() {
                 adj.Exposure, adj.ExposureInSource, adj.ChainExposureInRawStage(), adj.KneeInSource, adj.SourceFromRawStage, adj.ContrastPivotInSource, adj.RampBlackShareInSource, If(adj.ShadowSaturationInSource IsNot Nothing, 1, 0), adj.Brightness, adj.Contrast, adj.ContrastPivotVersion, adj.Saturation, adj.Highlights, adj.ToneRuleVersion, adj.HighlightsShapeVersion, adj.ShadowsLevel, adj.ShadowsGainVersion,
                 adj.Midtones, adj.MidtonesVersion,
-                adj.Whites, adj.WhitesShapeVersion, adj.Blacks, adj.ToneRestoreVersion, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
+                adj.Whites, adj.WhitesShapeVersion, adj.Blacks, adj.BlacksShapeVersion, adj.ToneRestoreVersion, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
                 adj.SharpnessAtOutputScale,
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera,
                 adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint,

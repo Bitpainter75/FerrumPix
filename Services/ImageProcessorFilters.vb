@@ -1138,6 +1138,24 @@ Namespace Services
         ''' gehen.</summary>
         Private Const TextureVarianceGainAtHalfScale As Double = 2.0
 
+        ''' <summary>Ab diesem Anteil der Helligkeit am Anschlag, in Tausendsteln, traegt ein Block
+        ''' keine Aussage ueber das Rauschen und zaehlt in <see cref="EstimateBlockNoiseLevel"/> nicht
+        ''' mit. Gewogen wird jeder Kanal, der auf 255 (ausgefressen) bzw. auf 0 (abgesoffen) steht,
+        ''' mit seinem Rec.601-Gewicht (Rot 299, Gruen 587, Blau 114), gemittelt ueber die Quellpunkte
+        ''' des Blocks; beide Seiten werden getrennt gezaehlt.
+        '''
+        ''' DIE HAELFTE: steht Gruen allein am Anschlag, ist schon mehr als die Haelfte der Helligkeit
+        ''' ohne Rauschen, und die Streuung im Block kommt nur noch aus dem Rest. Ein gesaettigtes Rot
+        ''' auf 255 (ein Drittel) bleibt dagegen drin, Gruen und Blau rauschen dort weiter.
+        '''
+        ''' GENAU 255 UND 0, ohne Abstand. Gemessen an 39 entwickelten RAWs mit Bildteilen am Anschlag
+        ''' (Entrauschmessung, Aufruf "anschlag"): wo flache Bloecke ein halbes Prozent des Bildes
+        ''' und mehr ausmachen, fing die Grenze 78 bis 100 Prozent der flachen hellen und 95 bis 100
+        ''' der flachen dunklen. Ein Abstand von fuenf Grauwerten fing mehr davon, warf aber Bloecke
+        ''' mit Rauschen mit heraus: auf der hellen Seite bis 5 statt hoechstens 0,9 Prozent aller
+        ''' Bloecke, auf der dunklen bei einem Bild mit ISO 6400 40 statt 13 Prozent.</summary>
+        Private Const NoiseClippedBlockShare As Integer = 500
+
         ''' <summary>Wie stark das GANZE Bild rauscht, als eine Zahl: Standardabweichung der
         ''' Helligkeit in Grauwerten, oder NaN, wenn sich nichts schaetzen laesst (zu klein, kein
         ''' Bildpunkt voll deckend, unbekannter Farbtyp). Grundlage der automatischen Staerke beim
@@ -1185,7 +1203,13 @@ Namespace Services
         '''
         ''' NUR VOLL DECKENDE BLOECKE. Ein Arbeitsbild kann durchsichtige Stellen haben (entferntes
         ''' Objekt, erweiterte Leinwand); dort steht Schwarz ohne Streuung, und das wuerde die
-        ''' dunkelste Stufe als rauschfrei eintragen.</summary>
+        ''' dunkelste Stufe als rauschfrei eintragen.
+        '''
+        ''' UND NUR BLOECKE, DIE NICHT AM ANSCHLAG STEHEN (siehe <see cref="NoiseClippedBlockShare"/>).
+        ''' Ein ausgefressener Himmel hat kein Rauschen mehr, und nach Flaeche gemittelt zog er die
+        ''' Zahl gegen null: ein verrauschter Turmfalke im Gegenlicht davor galt als sauber. Gezaehlt
+        ''' wird, was uebrig bleibt; bleibt nichts, ist es wie bei einem ganz durchsichtigen Bild
+        ''' keine Messung. Ein Bild ohne solche Bloecke rechnet genau wie vorher.</summary>
         Friend Shared Function EstimateBlockNoiseLevel(bitmap As SKBitmap, halfScale As Boolean) As Single
             If bitmap Is Nothing Then Return Single.NaN
             Dim ri, gi, bi, ai As Integer
@@ -1230,6 +1254,9 @@ Namespace Services
                     Dim left = column * stepSize * sourceBlock * 4
                     Dim opaque = True
                     Dim sum = 0.0
+                    ' Helligkeitsanteil der Kanaele, die auf 255 bzw. 0 stehen, in Tausendsteln je
+                    ' Quellpunkt; gezaehlt an den Quellpunkten, vor dem Mitteln der halben Groesse.
+                    Dim clippedHigh = 0, clippedLow = 0
                     For y = 0 To NoiseProfileBlock - 1
                         For x = 0 To NoiseProfileBlock - 1
                             ' Je Bildpunkt des Blocks der Mittelwert ueber scale mal scale Quellpunkte;
@@ -1240,7 +1267,11 @@ Namespace Services
                                 For dx = 0 To scale - 1
                                     Dim p = o + dx * 4
                                     If rows(p + ai) <> 255 Then opaque = False : Exit For
-                                    r += rows(p + ri) : g += rows(p + gi) : b += rows(p + bi)
+                                    Dim cr As Integer = rows(p + ri), cg As Integer = rows(p + gi), cb As Integer = rows(p + bi)
+                                    r += cr : g += cg : b += cb
+                                    If cr = 255 Then clippedHigh += 299 Else If cr = 0 Then clippedLow += 299
+                                    If cg = 255 Then clippedHigh += 587 Else If cg = 0 Then clippedLow += 587
+                                    If cb = 255 Then clippedHigh += 114 Else If cb = 0 Then clippedLow += 114
                                 Next
                                 If Not opaque Then Exit For
                             Next
@@ -1255,6 +1286,8 @@ Namespace Services
                         If Not opaque Then Exit For
                     Next
                     If Not opaque Then Continue For
+                    Dim clippedLimit = NoiseClippedBlockShare * NoiseProfileBlock * NoiseProfileBlock * samples
+                    If clippedHigh >= clippedLimit OrElse clippedLow >= clippedLimit Then Continue For
                     For y = 0 To NoiseProfileBlock - 1
                         Buffer.BlockCopy(block, y * blockBytes, band, y * bandStride + used * blockBytes, blockBytes)
                     Next

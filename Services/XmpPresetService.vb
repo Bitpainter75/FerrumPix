@@ -729,6 +729,11 @@ Namespace Services
             If TryGetXmpDouble(values, "Whites2012", whitesValue) OrElse Not adj.WhitesShapeMatters() Then
                 adj.WhitesShapeVersion = If(adj.WhitesShapeMatters(), ImageAdjustments.CurrentWhitesShapeVersion, 0)
             End If
+            ' Ebenso die Fassung von Schwarz (ImageAdjustments.BlacksShapeVersion).
+            Dim blacksValue As Double
+            If TryGetXmpDouble(values, "Blacks2012", blacksValue) OrElse Not adj.BlacksShapeMatters() Then
+                adj.BlacksShapeVersion = If(adj.BlacksShapeMatters(), ImageAdjustments.CurrentBlacksShapeVersion, 0)
+            End If
             ' Ebenso die Fassung des Restores der Tonstufe (ImageAdjustments.ToneRestoreVersion): sie
             ' haengt an jedem Tonregler und jeder Kurve. Aendert das Preset einen davon, ist das neu
             ' und rechnet in der aktuellen; sonst bleibt die Fassung des Ausgangslooks, auch gegen ein

@@ -228,6 +228,10 @@ Namespace Services
         ''' und Weiss rechnete danach wieder mit der linearen Teilung im Wert. Gespeichert wird es nur
         ''' mit Weiss.
         '''
+        ''' BlacksShapeVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
+        ''' und Schwarz nach unten saettigte danach wieder an der Mindeststeigung der Tontabelle.
+        ''' Gespeichert wird es nur mit Schwarz unter 0.
+        '''
         ''' HighlightColorVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und die RAW entwickelte danach ohne Kanalzug und gemeinsame Schulter. Es steht mit 1
         ''' in jedem Rezept einer RAW, das von den Startwerten ab diesem Stand ausging; solche
@@ -245,7 +249,7 @@ Namespace Services
         ''' Midtones und MidtonesVersion: ebenso. Eine aeltere Fassung verloere den Regler beim
         ''' naechsten Stern, und das Bild saehe danach ohne die Mitteltoene aus. Beides steht nur mit
         ''' Mitteltoenen ungleich 0 anders als in einem neuen Rezept.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion"}
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 

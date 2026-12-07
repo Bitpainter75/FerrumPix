@@ -704,6 +704,8 @@ Namespace Services
             look.MidtonesVersion = If(look.MidtonesMatters(), CurrentMidtonesVersion, 0)
             ' Ebenso die Fassung von Weiss.
             look.WhitesShapeVersion = If(look.WhitesShapeMatters(), CurrentWhitesShapeVersion, 0)
+            ' Ebenso die Fassung von Schwarz.
+            look.BlacksShapeVersion = If(look.BlacksShapeMatters(), CurrentBlacksShapeVersion, 0)
             ' Ebenso die Fassung des Restores der Tonstufe.
             look.ToneRestoreVersion = If(look.ToneRestoreMatters(), CurrentToneRestoreVersion, 0)
             look.FilterPreset = name.Trim()
@@ -989,6 +991,47 @@ Namespace Services
         Public Shared Function WhitesShapeVersionOnOpen(loaded As ImageAdjustments) As Integer
             If loaded IsNot Nothing AndAlso loaded.WhitesShapeMatters() Then Return loaded.WhitesShapeVersion
             Return CurrentWhitesShapeVersion
+        End Function
+
+        ''' <summary>Fassung von Schwarz nach unten. 0 ist der Weg bis 0.9.97 und gilt fuer jedes Rezept
+        ''' ohne das Feld: die gemessenen Kurven bei -50 und -100 aus der Kurvendatei, im Wert dazwischen
+        ''' und darunter linear, und die monotone Tontabelle haelt ueberall die Mindeststeigung. Gegen
+        ''' die Referenz saettigt das: die Mindeststeigung hebt den Fuss, den Schwarz unter 0 legt, -100
+        ''' bleibt bei rund 0,72 der Wirkung; kleine Betraege wirken dagegen zu stark (-10 1,55- bis
+        ''' 1,86-mal), weil die Referenz im Betrag ueberproportional waechst. 1
+        ''' (<see cref="CurrentBlacksShapeVersion"/>): bei Schwarz unter 0 hat die monotone Tabelle einen
+        ''' freien Fuss (die Mindeststeigung erst ab dem Ausgang 0,05, darunter nur nicht fallend), der
+        ''' Betrag wird nach der gemessenen Kennlinie umgerechnet (10 auf 7, 25 auf 22, 50 auf 46, 75 auf
+        ''' 70), -50 / -100 haben eigene Verstaerkungen und -100 eine neu geeichte Buntheit (Diagnostics/KontrastSchwarz,
+        ''' Reglereichung/ansicht-schwarz/BERICHT.md). Alle Werte der Fassung 1 stehen fest in
+        ''' BlacksShapeVersion1, nicht in der Kurvendatei. Schwarz ueber 0 rechnet in beiden Fassungen
+        ''' gleich.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
+        ''' Fassung wirkt nur mit Schwarz unter 0 (<see cref="BlacksShapeMatters"/>) und wird nur dann
+        ''' gespeichert. EIN PIXELREGLER, wandert also mit Schwarz (Eintrag Schwarz, AdjustmentEntries);
+        ''' allein zaehlt das Feld nie als Bearbeitung. Der freie Fuss gilt fuer die ganze Tontabelle,
+        ''' also auch fuer Kontrast, Weiss, Lichter und Tiefen im selben Rezept.</summary>
+        Public Property BlacksShapeVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="BlacksShapeVersion"/>).</summary>
+        Public Const CurrentBlacksShapeVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung von Schwarz in diesem Rezept? Nur mit Schwarz unter 0.</summary>
+        Public Function BlacksShapeMatters() As Boolean
+            Return Blacks < 0.0F
+        End Function
+
+        ''' <summary>Die Fassung von Schwarz fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
+        ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="HighlightsShapeVersionOnOpen"/>.</summary>
+        Public Shared Function BlacksShapeVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.BlacksShapeMatters() Then Return loaded.BlacksShapeVersion
+            Return CurrentBlacksShapeVersion
+        End Function
+
+        ''' <summary>Rechnet Schwarz in diesem Rezept in der Fassung 1 (freier Fuss der Tontabelle,
+        ''' umgerechneter Betrag, eigene Verstaerkungen)?</summary>
+        Public Function UsesBlacksShapeVersion1() As Boolean
+            Return BlacksShapeVersion >= 1 AndAlso BlacksShapeMatters()
         End Function
 
         ''' <summary>Fassung des Saettigungs-Restores der Tonstufe (ImageProcessor, Stufe 3 der
@@ -2574,6 +2617,7 @@ Namespace Services
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
                 If p.Name = NameOf(MidtonesVersion) Then Continue For
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
+                If p.Name = NameOf(BlacksShapeVersion) Then Continue For
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 If p.Name = NameOf(SharpenNoiseThresholdModel) Then Continue For
@@ -2602,6 +2646,9 @@ Namespace Services
             ' Ebenso Weiss mit seiner Fassung.
             If look.Whites <> neutral.Whites Then WhitesShapeVersion = WhitesShapeVersionOnOpen(look)
             If Not WhitesShapeMatters() Then WhitesShapeVersion = 0
+            ' Ebenso Schwarz mit seiner Fassung.
+            If look.Blacks <> neutral.Blacks Then BlacksShapeVersion = BlacksShapeVersionOnOpen(look)
+            If Not BlacksShapeMatters() Then BlacksShapeVersion = 0
             ' Ebenso die Fassung des Restores, mit jedem Tonregler und jeder Kurve.
             If SetsToneRestoreSlider(look, neutral) Then ToneRestoreVersion = ToneRestoreVersionOnOpen(look)
             If Not ToneRestoreMatters() Then ToneRestoreVersion = 0
@@ -2684,7 +2731,8 @@ Namespace Services
             ShadowsGainVersion = If(ShadowsGainMatters(), If(ShadowsGainVersionOfImage(image), CurrentShadowsGainVersion), 0)
             MidtonesVersion = If(MidtonesMatters(), If(MidtonesVersionOfImage(image), CurrentMidtonesVersion), 0)
             WhitesShapeVersion = If(WhitesShapeMatters(), If(WhitesShapeVersionOfImage(image), CurrentWhitesShapeVersion), 0)
-            ToneRestoreVersion = If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
+            BlacksShapeVersion = If(BlacksShapeMatters(), If(BlacksShapeVersionOfImage(image), CurrentBlacksShapeVersion), 0)
+            ToneRestoreVersion =If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
             ColorNoiseModel =If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
             HazeModel = If(Haze > 0, If(HazeModelOfImage(image), CurrentHazeModel), 0)
             GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
@@ -2750,6 +2798,11 @@ Namespace Services
         ''' <summary>Fassung von Weiss von Bild und Maskenebenen.</summary>
         Public Shared Function WhitesShapeVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.WhitesShapeMatters(), Function(a) a.WhitesShapeVersion)
+        End Function
+
+        ''' <summary>Fassung von Schwarz von Bild und Maskenebenen.</summary>
+        Public Shared Function BlacksShapeVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.BlacksShapeMatters(), Function(a) a.BlacksShapeVersion)
         End Function
 
         ''' <summary>Fassung des Restores der Tonstufe von Bild und Maskenebenen.</summary>
@@ -2989,6 +3042,8 @@ Namespace Services
                 If p.Name = NameOf(MidtonesVersion) Then Continue For
                 ' Ebenso die Fassung von Weiss; mit ihr zaehlt Weiss.
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
+                ' Ebenso die Fassung von Schwarz; mit ihr zaehlt Schwarz.
+                If p.Name = NameOf(BlacksShapeVersion) Then Continue For
                 ' Ebenso die Fassung des Restores der Tonstufe; mit ihr zaehlen die Tonregler.
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
@@ -3079,6 +3134,9 @@ Namespace Services
             ' Die Fassung von Weiss wirkt nur mit Weiss.
             If Not own.WhitesShapeMatters() Then own.WhitesShapeVersion = 0
             If Not reference.WhitesShapeMatters() Then reference.WhitesShapeVersion = 0
+            ' Die Fassung von Schwarz wirkt nur mit Schwarz unter 0.
+            If Not own.BlacksShapeMatters() Then own.BlacksShapeVersion = 0
+            If Not reference.BlacksShapeMatters() Then reference.BlacksShapeVersion = 0
             ' Die Fassung des Restores der Tonstufe wirkt nur mit einem Tonregler oder einer Kurve.
             If Not own.ToneRestoreMatters() Then own.ToneRestoreVersion = 0
             If Not reference.ToneRestoreMatters() Then reference.ToneRestoreVersion = 0
@@ -3216,6 +3274,7 @@ Namespace Services
                 .Midtones = Midtones,
                 .MidtonesVersion = MidtonesVersion,
                 .WhitesShapeVersion = WhitesShapeVersion,
+                .BlacksShapeVersion = BlacksShapeVersion,
                 .ToneRestoreVersion = ToneRestoreVersion,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],

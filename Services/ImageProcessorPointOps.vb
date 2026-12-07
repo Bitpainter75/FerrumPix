@@ -1506,9 +1506,11 @@ Namespace Services
             Dim contrastLift = If(adj.UsesContrastPivot(),
                                   ToneSliderCurves.LiftAtPivot("Contrast", adj.Contrast, d0, adj.ContrastPivotInSource),
                                   ToneSliderCurves.Lift("Contrast", adj.Contrast, d0))
+            ' Schwarz in seiner Fassung (ImageAdjustments.BlacksShapeVersion; ab 1 unter 0 mit
+            ' umgerechnetem Betrag und eigenen Verstaerkungen, BlacksShapeVersion1).
             Return contrastLift +
                    ToneSliderCurves.LiftByTop("Whites", adj.Whites, d0, reference.TopL, adj.WhitesShapeVersion) +
-                   ToneSliderCurves.Lift("Blacks", adj.Blacks, d0) + highlightsShadows
+                   ToneSliderCurves.LiftBlacks(adj.Blacks, d0, adj.BlacksShapeVersion) + highlightsShadows
         End Function
 
         ''' <summary>Die Buntheit von Weiss und Schwarz, gemessen gegen das Referenzprogramm
@@ -1544,9 +1546,12 @@ Namespace Services
             ' Die Buntheit von Weiss folgt dem wirksamen Wert (in Fassung 1 umgerechnet, sonst der
             ' Regler selbst, ImageAdjustments.WhitesShapeVersion).
             Dim whites = ToneSliderCurves.WhitesEffectiveValue(adj.Whites, adj.WhitesShapeVersion)
+            ' Schwarz unter 0 in Fassung 1 nimmt seine eigene Buntheit (BlacksShapeVersion1.ChromaRows):
+            ' die Zeile -100 ist dort neu geeicht, weil Fassung 1 in den Mitten staerker abdunkelt.
+            Dim blacksRows = If(adj.UsesBlacksShapeVersion1(), BlacksShapeVersion1.ChromaRows, BlacksChroma)
             For i = 0 To n
                 Dim l = i / CDbl(n)
-                Dim logFactor = ToneChromaLog(WhitesChroma, whites, l) + ToneChromaLog(BlacksChroma, adj.Blacks, l)
+                Dim logFactor = ToneChromaLog(WhitesChroma, whites, l) + ToneChromaLog(blacksRows, adj.Blacks, l)
                 table(i) = CSng(Math.Exp(logFactor))
             Next
             Return table
@@ -1606,6 +1611,9 @@ Namespace Services
                 Dim d = i * stepSize
                 curve(i) = d + ToneZoneLift(adj, d, reference, part)
             Next
+            ' Schwarz unter 0 in der Fassung 1: freier Fuss fuer die ganze Tabelle (nicht fuer die
+            ' oertlichen Teile, die Schwarz nicht tragen).
+            If part = ToneZonePart.All AndAlso adj.UsesBlacksShapeVersion1() Then Return MonotoneWithFreeFoot(curve, n, stepSize)
 
             Dim slopes = New Double(n - 1) {}
             Dim deficit = 0.0
@@ -1643,6 +1651,47 @@ Namespace Services
                 If i >= first Then
                     s = If(s < ToneZoneMinSlope, ToneZoneMinSlope, ToneZoneMinSlope + (s - ToneZoneMinSlope) * keep)
                 End If
+                y += s * stepSize
+                table(i + 1) = CSng(y)
+            Next
+            Return table
+        End Function
+
+        ''' <summary>Die monotone Tabelle mit freiem Fuss, fuer Schwarz unter 0 in der Fassung 1
+        ''' (ImageAdjustments.BlacksShapeVersion). Wie <see cref="BuildMonotoneToneZones"/>, aber die
+        ''' Kurve wird erst bei 0 geklemmt (was unter Schwarz faellt, ist Schwarz, keine Tonumkehr), und
+        ''' die Mindeststeigung je Abschnitt richtet sich nach dessen unterem Ausgang y: 0 bei y = 0,
+        ''' linear bis ToneZoneMinSlope bei y = BlacksShapeVersion1.FootOutput, darueber voll. Fallen
+        ''' darf die Kurve nie. Mit der vollen Mindeststeigung hob die Tabelle den Fuss, den Schwarz
+        ''' unter 0 legt, und Schwarz -100 blieb bei rund 0,72 der Wirkung der Referenz. Nothing heisst
+        ''' wie dort: die Kette rechnet direkt (mit derselben Klemme).</summary>
+        Private Shared Function MonotoneWithFreeFoot(curve As Double(), n As Integer, stepSize As Double) As Single()
+            For i = 0 To n
+                curve(i) = Math.Max(0.0, curve(i))
+            Next
+            Dim slopes = New Double(n - 1) {}
+            Dim floors = New Double(n - 1) {}
+            Dim deficit = 0.0
+            Dim surplus = 0.0
+            For i = 0 To n - 1
+                Dim s = (curve(i + 1) - curve(i)) / stepSize
+                Dim floor = ToneZoneMinSlope * Math.Min(1.0, Math.Min(curve(i), curve(i + 1)) / BlacksShapeVersion1.FootOutput)
+                slopes(i) = s
+                floors(i) = floor
+                If s < floor Then
+                    deficit += (floor - s) * stepSize
+                Else
+                    surplus += (s - floor) * stepSize
+                End If
+            Next
+            If deficit <= 0.0 Then Return Nothing
+            Dim keep = If(surplus > deficit, (surplus - deficit) / surplus, 0.0)
+            Dim table = New Single(n) {}
+            Dim y = curve(0)
+            table(0) = CSng(y)
+            For i = 0 To n - 1
+                Dim s = slopes(i)
+                s = If(s < floors(i), floors(i), floors(i) + (s - floors(i)) * keep)
                 y += s * stepSize
                 table(i + 1) = CSng(y)
             Next

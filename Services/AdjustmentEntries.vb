@@ -75,7 +75,7 @@ Namespace Services
             ' Die Fassung des Restores der Tonstufe haengt an jedem Tonregler und jeder Kurve
             ' (ImageAdjustments.ToneRestoreMatters); als Feld steht sie hier, Extract und Apply nehmen
             ' sie mit jedem dieser Eintraege mit.
-            list.Add(E("blacks", "light", "Schwarz", "Blacks", "ToneRestoreVersion"))
+            list.Add(E("blacks", "light", "Schwarz", "Blacks", "ToneRestoreVersion", "BlacksShapeVersion"))
 
             ' Temperatur und Toenung stehen je nach Weissabgleichmodell in zwei Feldpaaren; einzeln
             ' uebertragen ergaebe eine halbe Angabe.
@@ -335,6 +335,9 @@ Namespace Services
             Dim whitesChosen = False
             Dim whitesMatteredBefore = target.WhitesShapeMatters()
             Dim whitesVersionBefore = target.WhitesShapeVersion
+            Dim blacksChosen = False
+            Dim blacksMatteredBefore = target.BlacksShapeMatters()
+            Dim blacksVersionBefore = target.BlacksShapeVersion
             Dim restoreChosen = False
             Dim restoreMatteredBefore = target.ToneRestoreMatters()
             Dim restoreVersionBefore = target.ToneRestoreVersion
@@ -353,6 +356,7 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ShadowsLevel) Then shadowsChosen = True
                     If field = NameOf(ImageAdjustments.Midtones) Then midtonesChosen = True
                     If field = NameOf(ImageAdjustments.Whites) Then whitesChosen = True
+                    If field = NameOf(ImageAdjustments.Blacks) Then blacksChosen = True
                 Next
             Next
             ' Die Tonfassung (ImageAdjustments.ToneRuleVersion) steht nur dort, wo sie wirkt. Wirkt sie
@@ -423,6 +427,16 @@ Namespace Services
             Else
                 target.WhitesShapeVersion = whitesVersionBefore
             End If
+            ' Die Fassung von Schwarz (ImageAdjustments.BlacksShapeVersion) ebenso, mit Schwarz der Quelle.
+            If Not target.BlacksShapeMatters() Then
+                target.BlacksShapeVersion = 0
+            ElseIf blacksChosen AndAlso source.BlacksShapeMatters() Then
+                target.BlacksShapeVersion = source.BlacksShapeVersion
+            ElseIf Not blacksMatteredBefore Then
+                target.BlacksShapeVersion = ImageAdjustments.CurrentBlacksShapeVersion
+            Else
+                target.BlacksShapeVersion = blacksVersionBefore
+            End If
             ' Die Fassung des Restores der Tonstufe (ImageAdjustments.ToneRestoreVersion) ebenso, mit
             ' jedem Tonregler und jeder Kurve der Quelle.
             If Not target.ToneRestoreMatters() Then
@@ -469,6 +483,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.MidtonesVersion) Then Continue For
                     ' Und die Fassung von Weiss beim Eintrag Weiss.
                     If field = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
+                    ' Und die Fassung von Schwarz beim Eintrag Schwarz.
+                    If field = NameOf(ImageAdjustments.BlacksShapeVersion) Then Continue For
                     ' Und die Fassung des Restores der Tonstufe beim Eintrag Schwarz.
                     If field = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.

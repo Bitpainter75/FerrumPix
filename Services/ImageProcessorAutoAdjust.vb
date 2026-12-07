@@ -155,7 +155,14 @@ Namespace Services
                 ElseIf Not whitesMatteredBefore Then
                     adj.WhitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
                 End If
+                Dim blacksMatteredBefore = adj.BlacksShapeMatters()
                 adj.Blacks = CSng(r.Blacks)
+                ' Schwarz ebenso mit der Fassung, mit der die Automatik geloest hat.
+                If Not adj.BlacksShapeMatters() Then
+                    adj.BlacksShapeVersion = 0
+                ElseIf Not blacksMatteredBefore Then
+                    adj.BlacksShapeVersion = ImageAdjustments.CurrentBlacksShapeVersion
+                End If
                 adj.Vibrance = CSng(r.Vibrance)
                 adj.Temperature = CSng(r.Temperature)
                 adj.Tint = CSng(r.Tint)
@@ -450,18 +457,24 @@ Namespace Services
             ' trifft. Geloest wird mit der Fassung von Weiss, die eine neue Einstellung bekommt
             ' (ImageAdjustments.CurrentWhitesShapeVersion).
             Dim whitesVersion = ImageAdjustments.CurrentWhitesShapeVersion
+            ' Ebenso Schwarz mit seiner Fassung (ImageAdjustments.CurrentBlacksShapeVersion): in der
+            ' Fassung 1 mit umgerechnetem Betrag und eigenen Verstaerkungen. Die monotone Tontabelle
+            ' rechnet die Automatik in keiner Fassung nach; in der Fassung 1 hat sie unter Schwarz 0
+            ' einen freien Fuss und laesst die Kurve am unteren Ende so, wie der Hub sie setzt (unter 0
+            ' geklemmt), die Voraussage trifft dort also die Kette.
+            Dim blacksVersion = ImageAdjustments.CurrentBlacksShapeVersion
             Dim blacksFor = Function(w As Double) As Double
                                 If Not wantsBlack Then Return 0.0
                                 Return AutoSolveRising(
                                     Function(b) lowAfter + ToneSliderCurves.LiftByTop("Whites", w, lowIn, topL, whitesVersion) +
-                                                ToneSliderCurves.Lift("Blacks", b, lowIn),
+                                                ToneSliderCurves.LiftBlacks(b, lowIn, blacksVersion),
                                     AutoTargetBlackPoint, -100.0, 0.0)
                             End Function
             Dim spanFor = Function(w As Double, b As Double) As Double
-                              Dim high = highAfter + ToneSliderCurves.Lift("Blacks", b, highIn) +
+                              Dim high = highAfter + ToneSliderCurves.LiftBlacks(b, highIn, blacksVersion) +
                                          ToneSliderCurves.LiftByTop("Whites", w, highIn, topL, whitesVersion)
                               Dim low = lowAfter + ToneSliderCurves.LiftByTop("Whites", w, lowIn, topL, whitesVersion) +
-                                        ToneSliderCurves.Lift("Blacks", b, lowIn)
+                                        ToneSliderCurves.LiftBlacks(b, lowIn, blacksVersion)
                               Return Math.Min(high, AutoTargetWhitePoint) - Math.Max(low, AutoTargetBlackPoint)
                           End Function
             Dim whites = 0.0
