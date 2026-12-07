@@ -2295,7 +2295,7 @@ float4 toneStage(float3 c, float2 p, float surround) {
             float colorExcess = useLocalColor > 0.5 ? tab(17.0, smoothAt) : 0.0;
             float at = clamp(baseValue, 0.0, 1.0);
             if (useLocalHighlight > 0.5) colorExcess += hlChromaExcess(gray, tab(25.0, at), detailShift);
-            // Mitteltoene (MidtonesAt): die Lage der groben Ebene nach dem echten Weg der Tiefen (ein
+            // Mitteltoene (MidtonesGainAt, MidtonesHighlightShift): die Lage der groben Ebene nach dem echten Weg der Tiefen (ein
             // Grau durch die Tonzonen samt Verstaerkung der gehobenen Tiefen, ohne die Lichter), daran
             // die Glocke; die Lichter lesen danach die Basis mal der Verstaerkung.
             float midGain = 1.0;

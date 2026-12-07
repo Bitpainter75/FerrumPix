@@ -2755,7 +2755,7 @@ Namespace Services
                                                Optional extraShift As Single = 0.0F)
             Dim at = Clamp(baseValue, 0.0F, 1.0F)
             ' extraShift: was die Lichter mit Mitteltoenen an ihrer verschobenen Lage mehr heben oder
-            ' senken (MidtonesAt); ohne Mitteltoene 0, und die Summe bleibt bitgleich.
+            ' senken (MidtonesHighlightShift); ohne Mitteltoene 0, und die Summe bleibt bitgleich.
             Dim shift = SampleTable(localZones, at) - at + detailShift + extraShift
             Dim vMax = Math.Max(rr, Math.Max(gg, bb))
             Dim vMin = Math.Min(rr, Math.Min(gg, bb))
@@ -4942,13 +4942,13 @@ Namespace Services
                 DefersCurves = CurvesAfterMixer(chain)
             End Sub
 
-            ''' <summary>Die Mitteltoene an einem Bildpunkt (Fassung 1): die Verstaerkung aus der Lage
-            ''' der Region nach dem echten Weg der Tiefen, und was die Lichter an der Lage nach den
-            ''' Mitteltoenen mehr heben oder senken (<paramref name="highlightShift"/>, auf den Hub der
-            ''' Tonzonen). <paramref name="baseValue"/> ist die Basis des Bildpunkts.</summary>
-            Private Sub MidtonesAt(x As Integer, y As Integer, baseValue As Single, ByRef gain As Single, ByRef highlightShift As Single)
+            ''' <summary>Die Verstaerkung der Mitteltoene an einem Bildpunkt (Fassung 1), aus der Lage
+            ''' der Region nach dem echten Weg der Tiefen. Haengt nur an (<paramref name="x"/>,
+            ''' <paramref name="y"/>) und an der Kette, nicht an der Farbe: je Bildpunkt einmal
+            ''' gerechnet, lesen Bildpunkt, Umgebung des Restores und Fuehrung des Farbmischers dieselbe
+            ''' (siehe ApplyTone, midGainAt).</summary>
+            Private Function MidtonesGainAt(x As Integer, y As Integer) As Single
                 Dim coarse = SampleTable(toGamma, Clamp(CSng(0.18 * Math.Pow(2.0, midGuide.Sample(x, y))), 0.0F, 1.0F))
-                Dim b = Clamp(baseValue, 0.0F, 1.0F)
                 ' Die Lage nach dem echten Weg der Tiefen: ein Grau vom Wert der Ebene durch die
                 ' Tonzonen samt Verstaerkung der gehobenen Tiefen, ohne die Lichter (ihr Hub wieder
                 ' abgezogen). Die Tabelle der Tiefen allein ist flacher als dieser Weg; an ihr gelesen
@@ -4959,11 +4959,18 @@ Namespace Services
                                     -SampleTable(midHighlightLift, coarse))
                 Dim t = Clamp(tg, 0.0F, 1.0F)
                 Dim level = Math.Log(Math.Max(SampleTable(toLinear, t), MidtonesFloorLinear) / 0.18, 2.0)
-                gain = MidtonesGain(midStops, level, midGuide.Center, midGuide.Parameters)
-                ' Die Lichter lesen die Lage nach den Mitteltoenen: die Basis mal der Verstaerkung.
+                Return MidtonesGain(midStops, level, midGuide.Center, midGuide.Parameters)
+            End Function
+
+            ''' <summary>Was die Lichter an der Lage nach den Mitteltoenen mehr heben oder senken, auf
+            ''' den Hub der Tonzonen: die Basis <paramref name="baseValue"/> des Bildpunkts mal der
+            ''' Verstaerkung <paramref name="gain"/> (MidtonesGainAt). Haengt an der Basis, also an der
+            ''' Farbe, und wird je Aufruf gerechnet.</summary>
+            Private Function MidtonesHighlightShift(baseValue As Single, gain As Single) As Single
+                Dim b = Clamp(baseValue, 0.0F, 1.0F)
                 Dim moved = SampleTable(toGamma, Clamp(SampleTable(toLinear, b) * gain, 0.0F, 1.0F))
-                highlightShift = SampleTable(midHighlightLift, moved) - SampleTable(midHighlightLift, b)
-            End Sub
+                Return SampleTable(midHighlightLift, moved) - SampleTable(midHighlightLift, b)
+            End Function
 
             ''' <summary>Die Punkt- und Kanalkurven allein, fuer den Durchlauf hinter dem Farbmischer.</summary>
             Public Sub ApplyCurves(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single)
@@ -4971,10 +4978,12 @@ Namespace Services
             End Sub
 
             ''' <summary>Rechnet die Stufen auf (rr, gg, bb) und liefert die HSL-Saettigung vor der
-            ''' Tonstufe fuer deren Restore (0, wenn er nicht greift).</summary>
-            Public Function Apply(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, x As Integer, y As Integer) As Double
+            ''' Tonstufe fuer deren Restore (0, wenn er nicht greift). <paramref name="midGainAt"/> wie
+            ''' an ApplyTone.</summary>
+            Public Function Apply(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, x As Integer, y As Integer,
+                                  ByRef midGainAt As Single) As Double
                 ApplyBeforeTone(rr, gg, bb)
-                Return ApplyTone(rr, gg, bb, x, y, RestoreChromaFloor, RestoreChromaWidth)
+                Return ApplyTone(rr, gg, bb, x, y, RestoreChromaFloor, RestoreChromaWidth, midGainAt)
             End Function
 
             ''' <summary>Die Stufen 0 bis 2: Vorgriff auf die RAW-Stufe, Filmnegativ, Weissabgleich und
@@ -5018,10 +5027,22 @@ Namespace Services
             ''' HSL-Saettigung vor ihr fuer den Restore (0, wenn er nicht greift). Das Chroma-Tor
             ''' oeffnet ab <paramref name="chromaFloor"/> und ist voll nach weiteren
             ''' <paramref name="chromaWidth"/>: in Fassung 0 des Restores 0,02 und 0,04, fuer die
-            ''' Umgebung in Fassung 1 ToneRestoreVersion1.ChromaFloor und das Doppelte davon.</summary>
+            ''' Umgebung in Fassung 1 ToneRestoreVersion1.ChromaFloor und das Doppelte davon.
+            ''' <paramref name="midGainAt"/> ist die Verstaerkung der Mitteltoene an (x, y)
+            ''' (MidtonesGainAt), Single.NaN, solange sie fuer diesen Bildpunkt noch nicht gerechnet
+            ''' ist; der erste Aufruf traegt sie ein, die weiteren am selben Bildpunkt lesen sie.</summary>
             Public Function ApplyTone(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, x As Integer, y As Integer,
-                                      chromaFloor As Double, chromaWidth As Double) As Double
-                ' --- 3. Verschmolzene Skalarkette (Ton + Tonwerte + RGB-/Kanalkurven) ---
+                                      chromaFloor As Double, chromaWidth As Double, ByRef midGainAt As Single) As Double
+                If sr Is Nothing Then Return 0.0
+                Return ApplyToneGated(rr, gg, bb, x, y, SaturationBeforeTone(rr, gg, bb, chromaFloor, chromaWidth), midGainAt)
+            End Function
+
+            ''' <summary>Die HSL-Saettigung vor der Tonstufe, schon mit Chroma-Tor und Auslauf ueber
+            ''' der Helligkeit gewichtet, aber noch ohne das Tor des Farbtons (RestoreHueGate, erst nach
+            ''' der Tonstufe bekannt); 0, wo der Restore nicht greift: Helligkeit ab 0,25 oder Chroma
+            ''' bis <paramref name="chromaFloor"/>. Ist sie 0, liefert auch ApplyTone 0.</summary>
+            Private Shared Function SaturationBeforeTone(rr As Single, gg As Single, bb As Single,
+                                                         chromaFloor As Double, chromaWidth As Double) As Double
                 ' Die HSL-Saettigung VOR der Tonstufe festhalten: die per-Kanal-Kurven
                 ' duerfen sie nach unten nicht druecken (Restore unten). Gemessen am
                 ' Adobe-Referenz-Render (DCP-Basis, DNG-SDK-Reihenfolge) desselben Fotos:
@@ -5045,82 +5066,94 @@ Namespace Services
                 ' ist: dunkles Teal (10,25,25) hat 0,059 und kommt voll durch, ein LSB
                 ' Rauschen 0,016 und bleibt draussen.
                 Dim satVorTon As Double = 0.0
-                Dim rVor = rr, gVor = gg, bVor = bb
-                If sr IsNot Nothing Then
-                    ' S und L direkt aus max/min statt ueber RgbToHslF: der Farbton wird hier
-                    ' nicht gebraucht, und diese Stufe laeuft bei JEDER Tonbearbeitung.
-                    Dim vMax = If(rr > gg, If(rr > bb, rr, bb), If(gg > bb, gg, bb))
-                    Dim vMin = If(rr < gg, If(rr < bb, rr, bb), If(gg < bb, gg, bb))
-                    Dim lVor = (vMax + vMin) / 2.0
-                    Dim chromaVor = vMax - vMin
-                    If lVor < 0.25 AndAlso chromaVor > chromaFloor Then
-                        Dim nenner = 1.0 - Math.Abs(2.0 * lVor - 1.0)
-                        If nenner > 0.00001 Then
-                            satVorTon = chromaVor / nenner
-                            Dim torC = Math.Min(1.0, (chromaVor - chromaFloor) / chromaWidth)
-                            torC = torC * torC * (3.0 - 2.0 * torC)
-                            Dim tFade = 1.0
-                            If lVor > 0.1 Then
-                                tFade = 1.0 - (lVor - 0.1) / 0.15
-                                tFade = tFade * tFade * (3.0 - 2.0 * tFade)
-                            End If
-                            satVorTon *= torC * tFade
+                ' S und L direkt aus max/min statt ueber RgbToHslF: der Farbton wird hier
+                ' nicht gebraucht, und diese Stufe laeuft bei JEDER Tonbearbeitung.
+                Dim vMax = If(rr > gg, If(rr > bb, rr, bb), If(gg > bb, gg, bb))
+                Dim vMin = If(rr < gg, If(rr < bb, rr, bb), If(gg < bb, gg, bb))
+                Dim lVor = (vMax + vMin) / 2.0
+                Dim chromaVor = vMax - vMin
+                If lVor < 0.25 AndAlso chromaVor > chromaFloor Then
+                    Dim nenner = 1.0 - Math.Abs(2.0 * lVor - 1.0)
+                    If nenner > 0.00001 Then
+                        satVorTon = chromaVor / nenner
+                        Dim torC = Math.Min(1.0, (chromaVor - chromaFloor) / chromaWidth)
+                        torC = torC * torC * (3.0 - 2.0 * torC)
+                        Dim tFade = 1.0
+                        If lVor > 0.1 Then
+                            tFade = 1.0 - (lVor - 0.1) / 0.15
+                            tFade = tFade * tFade * (3.0 - 2.0 * tFade)
                         End If
+                        satVorTon *= torC * tFade
                     End If
-                    If toneZones IsNot Nothing OrElse localZones IsNot Nothing OrElse curvesMelissa Then
-                        If toneBefore IsNot Nothing Then
-                            rr = SampleTable(toneBefore, rr)
-                            gg = SampleTable(toneBefore, gg)
-                            bb = SampleTable(toneBefore, bb)
-                        End If
-                        Dim lightnessBefore = 0.299F * rr + 0.587F * gg + 0.114F * bb
-                        If localZones IsNot Nothing Then
-                            Dim gray = LocalToneGray(rr, gg, bb, toLinear, toGamma)
-                            Dim baseValue As Single, smoothValue As Single
-                            localBase.Sample(x, y, gray, baseValue, smoothValue)
-                            Dim smoothAt = Clamp(smoothValue, 0.0F, 1.0F)
-                            Dim detailShift = If(localDetail IsNot Nothing,
-                                                 SampleTable(localDetail, smoothAt) * (gray - smoothValue),
-                                                 0.0F)
-                            Dim colorExcess = If(localColor IsNot Nothing, SampleTable(localColor, smoothAt), 0.0F)
-                            If localHighlight IsNot Nothing Then
-                                colorExcess += HighlightLiftChromaExcess(gray, SampleTable(localHighlight, Clamp(baseValue, 0.0F, 1.0F)), detailShift)
-                            End If
-                            ' Mitteltoene: Verstaerkung und Zusatzhub der Lichter; ohne sie 1 und 0.
-                            Dim midGain = 1.0F
-                            Dim midShift = 0.0F
-                            If midStops <> 0.0 Then MidtonesAt(x, y, baseValue, midGain, midShift)
-                            ApplyLocalToneZones(rr, gg, bb, toneZones, localZones, baseValue, gray, detailShift, colorExcess, smoothValue,
-                                                shadowGain, shadowGainWeight, shadowGainParameters, midShift)
-                            If shadowGain IsNot Nothing AndAlso shadowGainParameters.Surround > 0.0 Then
-                                Dim sr As Single, sg As Single, sb As Single
-                                If localBase.SampleColor(x, y, sr, sg, sb) Then
-                                    AddSurroundGainChroma(rr, gg, bb, baseValue, sr, sg, sb, toneZones, shadowGain, shadowGainWeight, shadowGainParameters)
-                                End If
-                            End If
-                            If midGain <> 1.0F Then
-                                ' Eine Verstaerkung auf alle drei Kanaele im Linearlicht: Farbton und
-                                ' Verhaeltnis der Kanaele bleiben.
-                                rr = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(rr, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
-                                gg = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(gg, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
-                                bb = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(bb, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
-                            End If
-                        ElseIf toneZones IsNot Nothing Then
-                            ApplyToneZones(rr, gg, bb, toneZones)
-                        End If
-                        If toneChroma IsNot Nothing Then ApplyToneChroma(rr, gg, bb, toneChroma, lightnessBefore)
-                    End If
-                    If DefersCurves Then
-                        ' Die Kurven kommen erst hinter dem Farbmischer (ApplyCurves).
-                    ElseIf curvesMelissa Then
-                        ApplyCurvesInMelissa(rr, gg, bb, sr, sg, sb, master, toLinear, toGamma)
-                    Else
-                        rr = SampleTable(sr, rr)
-                        gg = SampleTable(sg, gg)
-                        bb = SampleTable(sb, bb)
-                    End If
-                    If satVorTon > 0.0 Then satVorTon *= RestoreHueGate(rVor, gVor, bVor, rr, gg, bb)
                 End If
+                Return satVorTon
+            End Function
+
+            ''' <summary>Die Tonstufe selbst (nur mit ScalarR), mit der Saettigung vor ihr aus
+            ''' SaturationBeforeTone; liefert diese mal dem Tor des Farbtons.</summary>
+            Private Function ApplyToneGated(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, x As Integer, y As Integer,
+                                            satVorTon As Double, ByRef midGainAt As Single) As Double
+                ' --- 3. Verschmolzene Skalarkette (Ton + Tonwerte + RGB-/Kanalkurven) ---
+                Dim rVor = rr, gVor = gg, bVor = bb
+                If toneZones IsNot Nothing OrElse localZones IsNot Nothing OrElse curvesMelissa Then
+                    If toneBefore IsNot Nothing Then
+                        rr = SampleTable(toneBefore, rr)
+                        gg = SampleTable(toneBefore, gg)
+                        bb = SampleTable(toneBefore, bb)
+                    End If
+                    Dim lightnessBefore = 0.299F * rr + 0.587F * gg + 0.114F * bb
+                    If localZones IsNot Nothing Then
+                        Dim gray = LocalToneGray(rr, gg, bb, toLinear, toGamma)
+                        Dim baseValue As Single, smoothValue As Single
+                        localBase.Sample(x, y, gray, baseValue, smoothValue)
+                        Dim smoothAt = Clamp(smoothValue, 0.0F, 1.0F)
+                        Dim detailShift = If(localDetail IsNot Nothing,
+                                             SampleTable(localDetail, smoothAt) * (gray - smoothValue),
+                                             0.0F)
+                        Dim colorExcess = If(localColor IsNot Nothing, SampleTable(localColor, smoothAt), 0.0F)
+                        If localHighlight IsNot Nothing Then
+                            colorExcess += HighlightLiftChromaExcess(gray, SampleTable(localHighlight, Clamp(baseValue, 0.0F, 1.0F)), detailShift)
+                        End If
+                        ' Mitteltoene: Verstaerkung und Zusatzhub der Lichter; ohne sie 1 und 0. Die
+                        ' Verstaerkung nur einmal je Bildpunkt (midGainAt), der Zusatzhub haengt an
+                        ' der Basis und wird jedes Mal gerechnet.
+                        Dim midGain = 1.0F
+                        Dim midShift = 0.0F
+                        If midStops <> 0.0 Then
+                            If Single.IsNaN(midGainAt) Then midGainAt = MidtonesGainAt(x, y)
+                            midGain = midGainAt
+                            midShift = MidtonesHighlightShift(baseValue, midGain)
+                        End If
+                        ApplyLocalToneZones(rr, gg, bb, toneZones, localZones, baseValue, gray, detailShift, colorExcess, smoothValue,
+                                            shadowGain, shadowGainWeight, shadowGainParameters, midShift)
+                        If shadowGain IsNot Nothing AndAlso shadowGainParameters.Surround > 0.0 Then
+                            Dim sr As Single, sg As Single, sb As Single
+                            If localBase.SampleColor(x, y, sr, sg, sb) Then
+                                AddSurroundGainChroma(rr, gg, bb, baseValue, sr, sg, sb, toneZones, shadowGain, shadowGainWeight, shadowGainParameters)
+                            End If
+                        End If
+                        If midGain <> 1.0F Then
+                            ' Eine Verstaerkung auf alle drei Kanaele im Linearlicht: Farbton und
+                            ' Verhaeltnis der Kanaele bleiben.
+                            rr = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(rr, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
+                            gg = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(gg, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
+                            bb = SampleTable(toGamma, Clamp(SampleTable(toLinear, Clamp(bb, 0.0F, 1.0F)) * midGain, 0.0F, 1.0F))
+                        End If
+                    ElseIf toneZones IsNot Nothing Then
+                        ApplyToneZones(rr, gg, bb, toneZones)
+                    End If
+                    If toneChroma IsNot Nothing Then ApplyToneChroma(rr, gg, bb, toneChroma, lightnessBefore)
+                End If
+                If DefersCurves Then
+                    ' Die Kurven kommen erst hinter dem Farbmischer (ApplyCurves).
+                ElseIf curvesMelissa Then
+                    ApplyCurvesInMelissa(rr, gg, bb, sr, sg, sb, master, toLinear, toGamma)
+                Else
+                    rr = SampleTable(sr, rr)
+                    gg = SampleTable(sg, gg)
+                    bb = SampleTable(sb, bb)
+                End If
+                If satVorTon > 0.0 Then satVorTon *= RestoreHueGate(rVor, gVor, bVor, rr, gg, bb)
                 Return satVorTon
             End Function
 
@@ -5132,13 +5165,22 @@ Namespace Services
             ''' selbst (<paramref name="pr"/>, <paramref name="pg"/>, <paramref name="pb"/>, nach den
             ''' Stufen 0 bis 2); sie geht durch dieselbe Tonstufe, mit dem Chroma-Tor der Fassung 1.
             ''' Ein Rauschpunkt bringt so keine eigene Farbe mehr mit, und seine Helligkeit bleibt die
-            ''' der Tonstufe.</summary>
+            ''' der Tonstufe. <paramref name="midGainAt"/> wie an ApplyTone (derselbe Bildpunkt).</summary>
             Public Sub AddSurroundRestore(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
-                                          pr As Single, pg As Single, pb As Single, x As Integer, y As Integer)
+                                          pr As Single, pg As Single, pb As Single, x As Integer, y As Integer,
+                                          ByRef midGainAt As Single)
+                If sr Is Nothing Then Return
                 Dim qr = pr, qg = pg, qb = pb
                 If localBase IsNot Nothing Then localBase.SampleRestoreColor(x, y, qr, qg, qb)
                 Dim floor = ToneRestoreChromaFloorV1()
-                Dim satS = ApplyTone(qr, qg, qb, x, y, floor, 2.0 * floor)
+                ' Vorpruefung: die Tonstufe der Umgebung gibt nur einen Beitrag, wenn ihre Saettigung
+                ' vor der Tonstufe greift (Helligkeit unter 0,25, Chroma ueber dem Tor). Sonst liefert
+                ' ApplyTone 0, und der Beitrag ist null; die Tonstufe ein zweites Mal je Bildpunkt zu
+                ' rechnen, war dann reine Arbeit ohne Wirkung (die meisten Bildpunkte eines Fotos).
+                ' Bitgleich: dieselbe Saettigung geht unveraendert in die Tonstufe.
+                Dim satBefore = SaturationBeforeTone(qr, qg, qb, floor, 2.0 * floor)
+                If satBefore <= 0.0 Then Return
+                Dim satS = ApplyToneGated(qr, qg, qb, x, y, satBefore, midGainAt)
                 If satS <= 0.0 Then Return
                 Dim hS As Double, sAfter As Double, lS As Double
                 RgbToHslF(qr, qg, qb, hS, sAfter, lS)
@@ -5440,16 +5482,19 @@ Namespace Services
 
                         ' --- 0. bis 3.: Vorgriff, Filmnegativ, Weissabgleich, Farbmatrix, Tonstufe ---
                         Dim satVorTon As Double
+                        ' Die Verstaerkung der Mitteltoene an diesem Bildpunkt: haengt nur an der
+                        ' Lage, der erste Lauf der Tonstufe rechnet sie, Restore und Fuehrung lesen sie.
+                        Dim midGainAt = Single.NaN
                         If restoreFromSurround Then
                             ' Restore in Fassung 1: die Farbe kommt aus der Umgebung, der Bildpunkt
                             ' selbst bekommt danach keinen Restore mehr (satVorTon 0).
                             stages.ApplyBeforeTone(rr, gg, bb)
                             Dim pr = rr, pg = gg, pb = bb
-                            stages.ApplyTone(rr, gg, bb, x, y, RestoreChromaFloor, RestoreChromaWidth)
-                            stages.AddSurroundRestore(rr, gg, bb, pr, pg, pb, x, y)
+                            stages.ApplyTone(rr, gg, bb, x, y, RestoreChromaFloor, RestoreChromaWidth, midGainAt)
+                            stages.AddSurroundRestore(rr, gg, bb, pr, pg, pb, x, y, midGainAt)
                             satVorTon = 0.0
                         Else
-                            satVorTon = stages.Apply(rr, gg, bb, x, y)
+                            satVorTon = stages.Apply(rr, gg, bb, x, y, midGainAt)
                         End If
 
                         ' Die Fuehrungsfarbe des Farbmischers: dieselbe Stelle des geglaetteten
@@ -5471,7 +5516,7 @@ Namespace Services
                                     guideG = Math.Min(1.0F, guideBuf(o + gi) * inv)
                                     guideB = Math.Min(1.0F, guideBuf(o + bi) * inv)
                                 End If
-                                stages.Apply(guideR, guideG, guideB, x, y)
+                                stages.Apply(guideR, guideG, guideB, x, y, midGainAt)
                                 guideRgbR = guideR : guideRgbG = guideG : guideRgbB = guideB
                                 RgbToHslF(guideR, guideG, guideB, guideH, guideSat, guideLum)
                                 If lumCurve IsNot Nothing Then
