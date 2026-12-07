@@ -1167,11 +1167,14 @@ Namespace Services
         Public Property GpuSpeedResults As New Dictionary(Of String, String)()
 
         ''' <summary>Farbe und Tonwerte auf der Grafikkarte rechnen, in Vorschau, Export und
-        ''' Stapel. AB WERK AUS: der Weg ist unter Linux belegt, unter Windows und macOS nicht
-        ''' geprueft. Wer ihn einschaltet, bekommt beim ersten Einsatz eine Selbstpruefung gegen
-        ''' den Prozessor; faellt sie durch, rechnet die Sitzung auf dem Prozessor weiter (siehe
-        ''' <c>GpuImageService</c> und <c>ImageProcessor.CheckGpuImageProcessing</c>).</summary>
-        Public Property GpuImageProcessing As Boolean = False
+        ''' Stapel. AB WERK AN NUR UNTER WINDOWS (Entscheidung 2026-12-07; dort lief der Weg auf
+        ''' Nutzerrechnern, und der Prozessorweg allein war bei einem Nutzer spuerbar langsam),
+        ''' sonst aus; unter macOS ist der Metal-Weg am Geraet nicht geprueft. Wirkt nur auf neue
+        ''' Installationen: die settings.json traegt jede Eigenschaft, vorhandene behalten ihren
+        ''' Wert. Beim ersten Einsatz laeuft eine Selbstpruefung gegen den Prozessor; faellt sie
+        ''' durch, rechnet die Sitzung auf dem Prozessor weiter (siehe <c>GpuImageService</c> und
+        ''' <c>ImageProcessor.CheckGpuImageProcessing</c>).</summary>
+        Public Property GpuImageProcessing As Boolean = OperatingSystem.IsWindows()
 
         ''' <summary>Den Reglerzug an Licht und Farbe direkt auf der Grafikkarte des Fensters zeigen
         ''' (Controls.GpuDragDisplay). Unabhaengig von <see cref="GpuImageProcessing"/>: es rechnet

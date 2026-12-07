@@ -26,3 +26,8 @@
   can now be clicked. After working on a mask, a click there closes the mask and your adjustments
   apply to the whole picture again.
 
+- **Graphics card on by default on Windows.** New installations on Windows now process colour and
+  tones on the graphics card, which makes editing noticeably faster. A quick check against the
+  processor runs the first time; if it fails, FerrumPix simply stays on the processor. Existing
+  installations keep their setting, which you can switch under Settings.
+
