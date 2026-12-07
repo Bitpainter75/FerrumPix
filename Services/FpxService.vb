@@ -80,23 +80,53 @@ Namespace Services
             ' zugleich ein stabiles Rezeptformat). Ein Geometrieschritt benötigt dagegen nur seine
             ' wenigen Eingabefelder. Json.NET kann das pro verschachteltem Typ nicht ohne Converter
             ' ausdrücken; deshalb wird genau dieser Teil nach der normalen Serialisierung verdichtet.
+            '
+            ' WAS DIE VERDICHTUNG STEHEN LAESST, ausser den Feldern der Art: jedes Feld, das dieser
+            ' Stand nicht kennt (die UnknownFields der Schritt-Werte, aus einer neueren Fassung).
+            ' Bei einer UNBEKANNTEN Art dazu jedes bekannte Feld, das anders steht als in einem
+            ' neuen Rezept: welche Felder sie braucht, weiss dieser Stand nicht, und ihr Schritt
+            ' wird beim Lesen vollstaendig abgeschrieben (GeometryOperation.CloneGeometryAdjustmentsForRecipe).
+            ' Ohne beides schnitt die Verdichtung genau das weg, was eine neuere Fassung im Schritt
+            ' abgelegt hatte. Ohne fremde Felder bleibt die Ausgabe bytegleich.
             Dim root = JsonNode.Parse(JsonSerializer.Serialize(adjustments, JsonOptions))?.AsObject()
             Dim operations = root?("GeometryOperations")?.AsArray()
             If operations IsNot Nothing Then
-                For Each item In operations
-                    Dim operation = TryCast(item, JsonObject)
+                For index = 0 To operations.Count - 1
+                    Dim operation = TryCast(operations(index), JsonObject)
                     Dim source = TryCast(operation?("Adjustments"), JsonObject)
                     If source Is Nothing Then Continue For
+                    Dim kind = operation?("Kind")?.GetValue(Of String)()
                     Dim compact As New JsonObject()
-                    For Each name In GeometryJsonFields(operation?("Kind")?.GetValue(Of String)())
+                    ' Erst die Felder der Art in ihrer festen Reihenfolge, wie bisher.
+                    For Each name In GeometryJsonFields(kind)
                         Dim value As JsonNode = Nothing
                         If source.TryGetPropertyValue(name, value) Then compact(name) = value?.DeepClone()
+                    Next
+                    ' Dann, was eine neuere Fassung abgelegt hat, in der Reihenfolge der Datei.
+                    Dim stepValues = If(adjustments.GeometryOperations IsNot Nothing AndAlso index < adjustments.GeometryOperations.Count,
+                                        adjustments.GeometryOperations(index)?.Adjustments, Nothing)
+                    Dim unknownKind = Not GeometryOperation.IsKnownGeometryKind(kind)
+                    Dim neutral = If(unknownKind, NeutralRecipeJson.Value, Nothing)
+                    For Each pair In source
+                        If compact.ContainsKey(pair.Key) Then Continue For
+                        Dim foreign = stepValues?.UnknownFields IsNot Nothing AndAlso stepValues.UnknownFields.ContainsKey(pair.Key)
+                        If Not foreign Then
+                            If Not unknownKind Then Continue For
+                            Dim neutralValue As JsonNode = Nothing
+                            If neutral.TryGetPropertyValue(pair.Key, neutralValue) AndAlso
+                               JsonNode.DeepEquals(pair.Value, neutralValue) Then Continue For
+                        End If
+                        compact(pair.Key) = pair.Value?.DeepClone()
                     Next
                     operation("Adjustments") = compact
                 Next
             End If
             Return If(root Is Nothing, "{}", root.ToJsonString(New JsonSerializerOptions With {.WriteIndented = True}))
         End Function
+
+        ''' <summary>Ein neues Rezept als JSON-Baum, zum Vergleich in <see cref="SerializeAdjustments"/>.</summary>
+        Private Shared ReadOnly NeutralRecipeJson As New Lazy(Of JsonObject)(
+            Function() If(JsonNode.Parse(JsonSerializer.Serialize(New ImageAdjustments(), JsonOptions))?.AsObject(), New JsonObject()))
 
         Private Shared Function GeometryJsonFields(kind As String) As String()
             Const crop = "CropLeftPercent|CropTopPercent|CropRightPercent|CropBottomPercent"

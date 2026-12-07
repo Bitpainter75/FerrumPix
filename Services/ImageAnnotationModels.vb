@@ -31,6 +31,17 @@ Namespace Services
             Me.X = x
             Me.Y = y
         End Sub
+
+        ''' <summary>Felder einer neueren Fassung an diesem Punkt (siehe RecipeUnknownFields).
+        ''' Ein Punkt, der beim Verschieben oder Skalieren neu entsteht, bekommt sie mit
+        ''' (<see cref="WithPosition"/>); einer, der beim Malen neu gezeichnet wird, hat keine.</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
+
+        ''' <summary>Derselbe Punkt an anderer Stelle, mit seinen unbekannten Feldern.</summary>
+        Public Function WithPosition(x As Single, y As Single) As StrokePoint
+            Return New StrokePoint(x, y) With {.UnknownFields = UnknownFields}
+        End Function
     End Structure
 
     ''' <summary>
@@ -86,12 +97,18 @@ Namespace Services
         ''' verschiebt, dreht oder beschneidet: ein neuer BrushStroke nur aus den Punkten verlöre ihn
         ''' still, und der Strich würde nach dem Zuschneiden plötzlich überall gleich breit.</summary>
         Public Function WithPoints(points As IReadOnlyList(Of StrokePoint)) As BrushStroke
-            Return New BrushStroke(points, _pressures)
+            Return New BrushStroke(points, _pressures) With {.UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)}
         End Function
 
         Public Function Scale(scaleX As Single, scaleY As Single) As BrushStroke
-            Return WithPoints(_points.Select(Function(p) New StrokePoint(p.X * scaleX, p.Y * scaleY)).ToList())
+            Return WithPoints(_points.Select(Function(p) p.WithPosition(p.X * scaleX, p.Y * scaleY)).ToList())
         End Function
+
+        ''' <summary>Felder einer neueren Fassung an diesem Strich (siehe RecipeUnknownFields).
+        ''' Gesetzt nur beim Lesen; danach unveraendert wie der Strich selbst. Undo-Schnappschuesse
+        ''' und Clone teilen die Instanz und damit auch diese Felder.</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
     End Class
 
     Public Class RetouchSpot
@@ -126,9 +143,14 @@ Namespace Services
                 .FlowPercent = FlowPercent, .HardnessPercent = HardnessPercent,
                 .Mode = If(String.IsNullOrWhiteSpace(Mode), "Blur", Mode),
                 .StrokeId = StrokeId,
-                .SourceXPixels = SourceXPixels, .SourceYPixels = SourceYPixels
+                .SourceXPixels = SourceXPixels, .SourceYPixels = SourceYPixels,
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }
         End Function
+
+        ''' <summary>Felder einer neueren Fassung (siehe RecipeUnknownFields).</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
     End Class
 
     Public Class PixelPaintStroke
@@ -161,8 +183,14 @@ Namespace Services
         Public Property GlowPlacement As String = ""
         Public Property Strokes As New List(Of BrushStroke)()
 
+        ''' <summary>Felder einer neueren Fassung (siehe RecipeUnknownFields). Nicht in
+        ''' <see cref="ToRenderAnnotation"/>: das ist nur die Form zum Zeichnen.</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
+
         Public Function Clone() As PixelPaintStroke
             Return New PixelPaintStroke With {
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields),
                 .Kind = If(String.IsNullOrWhiteSpace(Kind), "Brush", Kind),
                 .XPixels = XPixels,
                 .YPixels = YPixels,
@@ -273,8 +301,15 @@ Namespace Services
                 .Nodes = If(Nodes Is Nothing, New Double() {}, CType(Nodes.Clone(), Double())),
                 .EnvelopePoints = If(EnvelopePoints Is Nothing, New Double() {}, CType(EnvelopePoints.Clone(), Double())),
                 .LineSource = If(LineSource Is Nothing, New Double() {}, CType(LineSource.Clone(), Double())),
-                .LineTarget = If(LineTarget Is Nothing, New Double() {}, CType(LineTarget.Clone(), Double()))}
+                .LineTarget = If(LineTarget Is Nothing, New Double() {}, CType(LineTarget.Clone(), Double())),
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)}
         End Function
+
+        ''' <summary>Felder einer neueren Fassung (siehe RecipeUnknownFields). Wird die Verzerrung
+        ''' im Editor neu gezogen, entsteht ein neues Objekt ohne sie: was die neuere Fassung zur
+        ''' alten Verzerrung ablegte, passt nicht zu einer anderen.</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
     End Class
 
     ''' <summary>Die Lage einer Ebene: Rechteck, Drehung und Spiegelung im Quellraum. Merkt, wo eine
@@ -446,6 +481,11 @@ Namespace Services
         ''' Nur bei Kind "Brush"/"Eraser" befüllt. Kein PropertyChanged: die Liste wächst ausschließlich
         ''' beim Malen, und die Vorschau wird dabei ohnehin explizit angestoßen.
         Public Property Strokes As New List(Of BrushStroke)()
+
+        ''' <summary>Felder einer neueren Fassung an diesem Objekt (siehe RecipeUnknownFields). Kein
+        ''' PropertyChanged: niemand bearbeitet sie, sie werden nur gelesen und zurueckgeschrieben.</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
 
         Public Event PropertyChanged As PropertyChangedEventHandler Implements INotifyPropertyChanged.PropertyChanged
 
@@ -1588,6 +1628,7 @@ Namespace Services
         ''' zulässig, weil BrushStroke unveränderlich ist, und hält Undo-Schnappschüsse klein.
         Public Function Clone() As ImageAnnotation
             Return New ImageAnnotation With {
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields),
                 .Kind = Kind,
                 .Text = Text,
                 .CustomName = CustomName,
@@ -1749,11 +1790,16 @@ Namespace Services
             Return Not String.Equals(If(BlendMode, "Normal").Trim(), "Normal", StringComparison.OrdinalIgnoreCase)
         End Function
 
+        ''' <summary>Felder einer neueren Fassung (siehe RecipeUnknownFields).</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
+
         Public Function Clone() As AnnotationGroup
             Return New AnnotationGroup With {
                 .Id = Id, .Name = Name, .IsVisible = IsVisible, .IsLocked = IsLocked, .IsCollapsed = IsCollapsed,
                 .Opacity = Opacity, .BlendMode = BlendMode, .MaskId = MaskId,
-                .ParentGroupId = ParentGroupId
+                .ParentGroupId = ParentGroupId,
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }
         End Function
     End Class

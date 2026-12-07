@@ -113,11 +113,41 @@ Namespace Services
         End Property
     End Class
 
+    ''' <summary>Die Felder, die eine NEUERE Fassung in einem verschachtelten Teil des Rezepts
+    ''' abgelegt hat (Maske, Bestandteil, Ebene, Objekt, Gruppe, Licht, Verzerrung, Strich, Punkt,
+    ''' Geometrieschritt, gebackener Vorgang). Jeder dieser Typen traegt sie wie
+    ''' <see cref="ImageAdjustments.UnknownFields"/> als <c>JsonExtensionData</c>: beim Lesen landet
+    ''' dort, was dieser Stand nicht kennt, beim Schreiben geht es unveraendert zurueck. Ohne sie
+    ''' loeschte schon ein Stern auf diesem Rechner, was die neuere Fassung dort abgelegt hat.
+    '''
+    ''' Jedes Clone traegt sie mit (<see cref="CopyOf"/>): Rueckgaengig, Wiederholen, die
+    ''' Editor-Sitzung und das Speichern laufen alle ueber Clone. Ein leeres Woerterbuch ist
+    ''' Nothing; dann schreibt der Serialisierer nichts, und die Datei bleibt bytegleich zu vorher.</summary>
+    Friend NotInheritable Class RecipeUnknownFields
+        Private Sub New()
+        End Sub
+
+        Friend Shared Function CopyOf(source As Dictionary(Of String, System.Text.Json.JsonElement)) As Dictionary(Of String, System.Text.Json.JsonElement)
+            If source Is Nothing OrElse source.Count = 0 Then Return Nothing
+            Return New Dictionary(Of String, System.Text.Json.JsonElement)(source, StringComparer.Ordinal)
+        End Function
+
+        Friend Shared Function HasAny(source As Dictionary(Of String, System.Text.Json.JsonElement)) As Boolean
+            Return source IsNot Nothing AndAlso source.Count > 0
+        End Function
+    End Class
+
     ''' <summary>Ein bestätigter, nicht-destruktiver Schritt der Bildgeometrie. Anders als die
     ''' früheren globalen Regler behält die Liste ihre zeitliche Reihenfolge bei.</summary>
     Public Class GeometryOperation
         Public Property Kind As String = ""
         Public Property Adjustments As ImageAdjustments = Nothing
+
+        ''' <summary>Felder einer neueren Fassung am Schritt selbst, neben Art und Werten (siehe
+        ''' <see cref="RecipeUnknownFields"/>). Die unbekannten Felder IN den Werten des Schritts
+        ''' traegt <see cref="ImageAdjustments.UnknownFields"/> der Schritt-Werte.</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
 
         Public Function Clone() As GeometryOperation
             ' Ein Geometrieschritt braucht nie das gesamte Rezept (Masken, Objekte, Pixelregler
@@ -129,17 +159,27 @@ Namespace Services
             ' hier durch und verloere die Werte seines Schritts - der Name stuende noch da, die
             ' Zahlen dahinter waeren weg. Das ist die teurere, aber die einzige verlustfreie Wahl,
             ' und sie trifft nur Schritte, die diese Fassung ohnehin nicht ausfuehrt.
-            Return New GeometryOperation With {.Kind = Kind, .Adjustments = CloneGeometryAdjustmentsForRecipe(Kind, Adjustments)}
+            Return New GeometryOperation With {.Kind = Kind, .Adjustments = CloneGeometryAdjustmentsForRecipe(Kind, Adjustments),
+                                               .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)}
         End Function
 
         ''' <summary>Die Abschrift fuer das REZEPT: bei bekannter Art die Felder dieser Art, bei
         ''' unbekannter alles. Getrennt von <see cref="CloneGeometryAdjustments"/>, weil deren
         ''' Aufrufer das Gegenteil brauchen - der Objektdurchlauf etwa bildet Objekte durch die
-        ''' Geometriefelder ab und darf die Werte einer Art, die er nicht kennt, NICHT anwenden.</summary>
+        ''' Geometriefelder ab und darf die Werte einer Art, die er nicht kennt, NICHT anwenden.
+        '''
+        ''' AUCH BEI BEKANNTER ART GEHEN DIE UNBEKANNTEN FELDER MIT: legt eine neuere Fassung in
+        ''' einem Schritt "crop" ein Feld ab, das dieser Stand nicht kennt, steht es in den
+        ''' UnknownFields der Schritt-Werte und muss Rueckgaengig, Editor und Speichern ueberleben.
+        ''' Bewusst nicht in <see cref="CloneGeometryAdjustments"/>: dort kommen auch ganze Rezepte
+        ''' und Vorlagen herein (Bildgroesse aus einer Vorlage), deren unbekannte Felder der
+        ''' OBERSTEN Ebene nicht in einen Schritt gehoeren.</summary>
         Public Shared Function CloneGeometryAdjustmentsForRecipe(kind As String, source As ImageAdjustments) As ImageAdjustments
             If source Is Nothing Then Return Nothing
-            If IsKnownGeometryKind(kind) Then Return CloneGeometryAdjustments(kind, source)
-            Return source.Clone()
+            If Not IsKnownGeometryKind(kind) Then Return source.Clone()
+            Dim result = CloneGeometryAdjustments(kind, source)
+            result.UnknownFields = RecipeUnknownFields.CopyOf(source.UnknownFields)
+            Return result
         End Function
 
         ''' <summary>Kennt diese Fassung die Schrittart? Wer hier eine neue vergisst, verliert
@@ -253,11 +293,16 @@ Namespace Services
         ''' uebrigen Rezept, wird also mitgeschrieben und gelesen wie jede andere Maske.</summary>
         Public Property Mask As ImageMask = Nothing
 
+        ''' <summary>Felder einer neueren Fassung (siehe <see cref="RecipeUnknownFields"/>).</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
+
         Public Function Clone() As BakedOperation
             Return New BakedOperation With {
                 .Kind = Kind, .DenoiseModel = DenoiseModel, .DenoiseStrength = DenoiseStrength,
                 .UpscaleModel = UpscaleModel,
-                .Mask = If(Mask Is Nothing, Nothing, Mask.Clone())
+                .Mask = If(Mask Is Nothing, Nothing, Mask.Clone()),
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }
         End Function
 

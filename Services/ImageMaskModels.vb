@@ -467,11 +467,18 @@ Namespace Services
                 .BrushLeft = BrushLeft, .BrushTop = BrushTop, .BrushRight = BrushRight, .BrushBottom = BrushBottom,
                 .ExtraComponents = If(ExtraComponents Is Nothing,
                                       New System.Collections.Generic.List(Of MaskComponent)(),
-                                      ExtraComponents.Where(Function(c) c IsNot Nothing).Select(Function(c) c.Clone()).ToList())
+                                      ExtraComponents.Where(Function(c) c IsNot Nothing).Select(Function(c) c.Clone()).ToList()),
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }
             copy.CopyPixelDataFrom(Me)
             Return copy
         End Function
+
+        ''' <summary>Felder einer neueren Fassung an dieser Maske (siehe RecipeUnknownFields). Sie
+        ''' bleiben bei der Maske, auch wenn ihre Bestandteile umgestellt werden; die weiteren
+        ''' Bestandteile tragen ihre eigenen (<see cref="MaskComponent.UnknownFields"/>).</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As System.Collections.Generic.Dictionary(Of String, System.Text.Json.JsonElement)
     End Class
 
     ''' <summary>EIN Bestandteil einer Maske: entweder ein gemaltes Raster oder ein gerechneter
@@ -694,10 +701,15 @@ Namespace Services
                 .GradientStartXPercent = GradientStartXPercent, .GradientStartYPercent = GradientStartYPercent,
                 .GradientEndXPercent = GradientEndXPercent, .GradientEndYPercent = GradientEndYPercent,
                 .GradientRadiusRatio = GradientRadiusRatio, .GradientFeatherPercent = GradientFeatherPercent,
-                .BrushLeft = BrushLeft, .BrushTop = BrushTop, .BrushRight = BrushRight, .BrushBottom = BrushBottom}
+                .BrushLeft = BrushLeft, .BrushTop = BrushTop, .BrushRight = BrushRight, .BrushBottom = BrushBottom,
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)}
             copy.CopyPixelDataFrom(Me)
             Return copy
         End Function
+
+        ''' <summary>Felder einer neueren Fassung (siehe RecipeUnknownFields).</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As System.Collections.Generic.Dictionary(Of String, System.Text.Json.JsonElement)
     End Class
 
     ''' <summary>Eine MASKEN- oder AUSWAHLEBENE: eine Maske (über MaskId) und die Regler, die nur
@@ -830,9 +842,16 @@ Namespace Services
                 .GlowEnabled = GlowEnabled, .GlowBlur = GlowBlur, .GlowStrength = GlowStrength,
                 .GlowColor = GlowColor,
                 .ShadowPlacement = ShadowPlacement, .GlowPlacement = GlowPlacement,
-                .Adjustments = If(Adjustments Is Nothing, New ImageAdjustments(), Adjustments.Clone())
+                .Adjustments = If(Adjustments Is Nothing, New ImageAdjustments(), Adjustments.Clone()),
+                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }
         End Function
+
+        ''' <summary>Felder einer neueren Fassung an der Ebene selbst (siehe RecipeUnknownFields);
+        ''' unbekannte Regler IN der Ebene stehen in <see cref="ImageAdjustments.UnknownFields"/>
+        ''' ihrer Werte.</summary>
+        <JsonExtensionData>
+        Public Property UnknownFields As System.Collections.Generic.Dictionary(Of String, System.Text.Json.JsonElement)
 
         ''' <summary>True, wenn diese Ebene eine deklarative Füllung trägt.</summary>
         Public Function HasFill() As Boolean

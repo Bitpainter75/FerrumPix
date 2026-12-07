@@ -621,6 +621,12 @@ Namespace ViewModels
         ' lässt sich nachziehen oder auf null stellen (Nutzerbefund, vorher sprang der
         ' Regler beim Übernehmen auf 0 und der Schritt war nur noch über Rückgängig erreichbar).
         Private _editingCommittedTransform As GeometryOperation = Nothing
+        ''' <summary>Die Rezeptfelder der OBERSTEN Ebene, die dieser Stand nicht kennt
+        ''' (ImageAdjustments.UnknownFields), aus dem zuletzt angewandten Rezept. Die Sitzung
+        ''' baut das Rezept beim Speichern aus ihren Feldern neu (BuildAdjustmentsFromFields); ohne
+        ''' diesen Platz verloere das Speichern aus dem Editor, was eine neuere Fassung dort ablegte.
+        ''' Gesetzt in ApplyAdjustments, geleert beim Zuruecksetzen.</summary>
+        Private _recipeUnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
         Private _cropLeft As Double = 0
         Private _cropTop As Double = 0
         Private _cropRight As Double = 0
@@ -16908,6 +16914,27 @@ Namespace ViewModels
                     .FlipVertical = _flipV}}
         End Function
 
+        ''' <summary>Der Stand der Drehregler als Schritt AN STELLE des vertretenen.
+        '''
+        ''' WAS EINE NEUERE FASSUNG AM VERTRETENEN SCHRITT ABGELEGT HAT, GEHT MIT. Die Regler
+        ''' vertreten nur Winkel, Ausrichten und Spiegelung; die Werte, die dieser Stand nicht
+        ''' kennt, hat niemand angefasst. Ohne das baute schon das blosse Speichern den Schritt aus
+        ''' den Reglern neu, und sie waeren weg, auch ohne jede Aenderung an der Drehung.
+        '''
+        ''' Drehen die Regler nichts, steht aber ein Schritt mit solchen Feldern da, dessen bekannte
+        ''' Werte ohnehin auf null stehen, bleibt er, wie er geladen wurde. Wer einen gedrehten
+        ''' Schritt auf null zurueckdreht, nimmt ihn dagegen samt seinen Feldern weg.</summary>
+        Private Function OpenTransformReplacing(represented As GeometryOperation) As GeometryOperation
+            Dim open = OpenTransformOperation()
+            If represented Is Nothing OrElse Not HasForeignGeometryFields(represented) Then Return open
+            If open Is Nothing Then
+                Return If(IsIdentityByKnownValues(represented), represented.Clone(), Nothing)
+            End If
+            open.UnknownFields = RecipeUnknownFields.CopyOf(represented.UnknownFields)
+            open.Adjustments.UnknownFields = RecipeUnknownFields.CopyOf(represented.Adjustments?.UnknownFields)
+            Return open
+        End Function
+
         ''' <summary>Stellt den letzten Transform-Schritt eines Rezepts als editierbare Drehung
         ''' wieder her - auch dann, wenn hinter ihm noch ein Zuschnitt steht. Genau dort steht er
         ''' seit der Regel „ein bestätigter Zuschnitt kommt ans Ende der Kette".</summary>
@@ -16946,7 +16973,8 @@ Namespace ViewModels
         ''' rechnen: ein Zurückdrehen auf null entfernt ihn, und alles dahinter rückt auf.</returns>
         Private Function ApplyOpenTransformInPlace(result As List(Of GeometryOperation), editableIndex As Integer) As Integer
             If result Is Nothing Then Return -1
-            Dim open = OpenTransformOperation()
+            Dim represented = If(editableIndex >= 0 AndAlso editableIndex < result.Count, result(editableIndex), Nothing)
+            Dim open = OpenTransformReplacing(represented)
             If editableIndex < 0 OrElse editableIndex >= result.Count Then
                 If open Is Nothing Then Return -1
                 result.Add(open)
@@ -16985,7 +17013,7 @@ Namespace ViewModels
         ''' sagt, WIE gedreht wird, nicht WIE WEIT.</summary>
         Private Sub CommitOpenTransform()
             Dim index = EditableTransformIndex()
-            Dim open = OpenTransformOperation()
+            Dim open = OpenTransformReplacing(If(index >= 0, _geometryOperations(index), Nothing))
             If index >= 0 Then
                 If open Is Nothing Then
                     _geometryOperations.RemoveAt(index)
@@ -17413,6 +17441,9 @@ Namespace ViewModels
         Private Shared Function TryGetPureQuarterRotation(operation As GeometryOperation, ByRef quarter As Integer) As Boolean
             quarter = 0
             Dim a = operation?.Adjustments
+            ' Ein Schritt mit Feldern einer neueren Fassung ist keine reine Vierteldrehung: beim
+            ' Zusammenfassen fiele einer der beiden samt diesen Feldern weg.
+            If HasForeignGeometryFields(operation) Then Return False
             If a Is Nothing OrElse Not String.Equals(If(operation.Kind, "").Trim(), "transform", StringComparison.OrdinalIgnoreCase) OrElse
                Math.Abs(a.StraightenDegrees) >= 0.0001 OrElse a.FlipHorizontal OrElse a.FlipVertical Then Return False
             Dim rounded = CInt(Math.Round(a.RotationDegrees / 90.0))
@@ -17422,6 +17453,24 @@ Namespace ViewModels
         End Function
 
         Private Shared Function IsNoOpGeometryOperation(operation As GeometryOperation) As Boolean
+            ' EIN SCHRITT MIT FELDERN EINER NEUEREN FASSUNG BLEIBT STEHEN, auch wenn seine bekannten
+            ' Werte auf null stehen: was die neuere Fassung dort ablegte, kann gerade das sein, was
+            ' er tut. Sonst verloere ihn das Speichern, wie bei einer unbekannten Art unten.
+            If operation?.Adjustments IsNot Nothing AndAlso HasForeignGeometryFields(operation) Then Return False
+            Return IsIdentityByKnownValues(operation)
+        End Function
+
+        ''' <summary>Traegt der Schritt Felder, die dieser Stand nicht kennt, am Schritt selbst oder
+        ''' in seinen Werten (siehe RecipeUnknownFields)?</summary>
+        Private Shared Function HasForeignGeometryFields(operation As GeometryOperation) As Boolean
+            Return operation IsNot Nothing AndAlso
+                   (RecipeUnknownFields.HasAny(operation.UnknownFields) OrElse
+                    RecipeUnknownFields.HasAny(operation.Adjustments?.UnknownFields))
+        End Function
+
+        ''' <summary>Stehen die Werte, die dieser Stand an dem Schritt kennt, auf null? Ohne Blick
+        ''' auf fremde Felder; die Frage "darf er weg" stellt <see cref="IsNoOpGeometryOperation"/>.</summary>
+        Private Shared Function IsIdentityByKnownValues(operation As GeometryOperation) As Boolean
             Dim a = operation?.Adjustments
             If a Is Nothing Then Return True
             Select Case If(operation.Kind, "").Trim().ToLowerInvariant()
@@ -23816,7 +23865,7 @@ Namespace ViewModels
                 If vorhanden IsNot Nothing AndAlso vorhanden.HasPixelAdjustments() Then hadMark = True
                 ' Jedes Objekt bekommt eine EIGENE Kopie - ein gemeinsames Objekt zöge spätere
                 ' Änderungen an einem von ihnen durch alle anderen mit.
-                _annotations(i).Adjustments = If(values Is Nothing, Nothing, values.Clone())
+                _annotations(i).Adjustments = WithForeignFieldsOf(If(values Is Nothing, Nothing, values.Clone()), vorhanden)
             Next
             ' Die Zeilen nur neu bauen, wenn das SYMBOL sich ändert - bei jedem Reglerschritt wäre
             ' das eine Neuberechnung der ganzen Liste für nichts.
@@ -25561,6 +25610,13 @@ Namespace ViewModels
                 ' dieselbe Regel, aus der weiter oben schon die offene Drehung vorher bestätigt
                 ' wird: ein achsenparalleler Zuschnitt NACH einer Drehung ist kein Zuschnitt VOR
                 ' ihr.
+                '
+                ' WAS EINE NEUERE FASSUNG AM ERSETZTEN ZUSCHNITT ABGELEGT HAT, GEHT MIT: der Rahmen
+                ' liegt auf genau diesem Zuschnitt (SyncCropFrameToApplied), der Nutzer zieht seine
+                ' Kanten nach und nicht einen neuen auf. Die Kanten selbst kommen aus dem Rahmen.
+                Dim replaced = _geometryOperations(existingCropIndex)
+                cropOperation.UnknownFields = RecipeUnknownFields.CopyOf(replaced?.UnknownFields)
+                cropOperation.Adjustments.UnknownFields = RecipeUnknownFields.CopyOf(replaced?.Adjustments?.UnknownFields)
                 RemoveAllOfKind(_geometryOperations, "crop")
             End If
             _geometryOperations.Add(cropOperation)
@@ -27171,7 +27227,8 @@ Namespace ViewModels
                 ' markierte Objekt dieselben Werte, nicht nur der Anker.
                 For Each i In ObjectAdjustTargetIndices()
                     If i >= 0 AndAlso i < adj.Annotations.Count Then
-                        adj.Annotations(i).Adjustments = If(values Is Nothing, Nothing, values.Clone())
+                        adj.Annotations(i).Adjustments = WithForeignFieldsOf(If(values Is Nothing, Nothing, values.Clone()),
+                                                                             adj.Annotations(i).Adjustments)
                     End If
                 Next
                 adj.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
@@ -27187,7 +27244,7 @@ Namespace ViewModels
                 ' Gruppe nur auf einer Maske - unabhaengig davon, was der Abschluss spaeter tut.
                 For Each zielId In AdjustmentTargetIds()
                     Dim layer = adj.MaskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = zielId)
-                    If layer IsNot Nothing Then layer.Adjustments = localValues.Clone()
+                    If layer IsNot Nothing Then layer.Adjustments = WithForeignFieldsOf(localValues.Clone(), layer.Adjustments)
                 Next
                 adj.CopyPixelAdjustmentsFrom(_selectionImagePixelAdjustments)
             End If
@@ -27195,6 +27252,21 @@ Namespace ViewModels
             ' Der kanonische Stand (Speichern, Rueckgaengig) kommt hier nie vorbei.
             If forPreview Then ApplyPresetHoverTo(adj)
             Return adj
+        End Function
+
+        ''' <summary>Die Werte, die die Regler fuer ein Objekt oder eine Ebene liefern, mit den
+        ''' Feldern einer neueren Fassung, die deren bisherige Werte trugen.
+        '''
+        ''' WARUM: die Regler stehen fuer die BEKANNTEN Werte. Ihr Satz wird aus den Feldern der
+        ''' Sitzung neu gebaut (ExtractPixelAdjustments) und ersetzt die Werte des Ziels ganz; was
+        ''' dieser Stand nicht kennt, stand nie an einem Regler und ging dabei verloren, schon wenn
+        ''' das Objekt beim Speichern nur ausgewaehlt war. Liefern die Regler nichts (alles neutral),
+        ''' bleibt ein leerer Satz, der nur diese Felder traegt.</summary>
+        Private Shared Function WithForeignFieldsOf(values As ImageAdjustments, previous As ImageAdjustments) As ImageAdjustments
+            If previous Is Nothing OrElse Not RecipeUnknownFields.HasAny(previous.UnknownFields) Then Return values
+            Dim result = If(values, New ImageAdjustments())
+            result.UnknownFields = RecipeUnknownFields.CopyOf(previous.UnknownFields)
+            Return result
         End Function
 
         ''' <summary>Die FPX-Variante der Momentaufnahme ergänzt die offene, sichtbare Geometrie
@@ -27210,6 +27282,7 @@ Namespace ViewModels
         Private Function BuildAdjustmentsFromFields(Optional forPreview As Boolean = False,
                                                     Optional includeEditorOverlayAnnotations As Boolean = False) As ImageAdjustments
             Dim adj = New ImageAdjustments With {
+                .UnknownFields = RecipeUnknownFields.CopyOf(_recipeUnknownFields),
                 .RawHighlightRecovery = _rawHighlightRecovery,
                 .RawSensorEdgeCrop = _rawSensorEdgeCrop,
                 .RawCameraAspectCrop = _rawCameraAspectCrop,
@@ -28867,6 +28940,7 @@ Namespace ViewModels
             ' Objekten also 33 Mal statt einmal.
             SuspendLayerRowRebuild()
             Try
+            _recipeUnknownFields = RecipeUnknownFields.CopyOf(adj.UnknownFields)
             _brightness = adj.Brightness
             _contrast = adj.Contrast
             _saturation = adj.Saturation
@@ -29569,6 +29643,9 @@ Namespace ViewModels
             _bakedOperations.Clear()
             _bakedOperationsApplied = False
             RaiseStoredDenoiseChanged()
+            ' Was eine neuere Fassung im Rezept ablegte, gehoert zur Bearbeitung, die hier
+            ' verworfen wird. Beim Oeffnen setzt ApplyAdjustments es danach aus dem neuen Rezept.
+            _recipeUnknownFields = Nothing
             _brightness = 0
             _contrast = 0
             _saturation = 0
@@ -33098,7 +33175,8 @@ Namespace ViewModels
                 Dim values = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
                 For Each i In ObjectAdjustTargetIndices()
                     If i >= 0 AndAlso i < _annotations.Count Then
-                        _annotations(i).Adjustments = If(values Is Nothing, Nothing, values.Clone())
+                        _annotations(i).Adjustments = WithForeignFieldsOf(If(values Is Nothing, Nothing, values.Clone()),
+                                                                          _annotations(i).Adjustments)
                     End If
                 Next
 
@@ -33195,7 +33273,7 @@ Namespace ViewModels
                 ' Aenderung an einer Ebene auf allen mitgezogen.
                 For Each zielId In AdjustmentTargetIds()
                     Dim layer = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = zielId)
-                    If layer IsNot Nothing Then layer.Adjustments = localValues.Clone()
+                    If layer IsNot Nothing Then layer.Adjustments = WithForeignFieldsOf(localValues.Clone(), layer.Adjustments)
                 Next
 
                 Dim restored = BuildAdjustmentsFromFields()
@@ -33365,7 +33443,8 @@ Namespace ViewModels
                         If Not SameObjectAdjustments(_annotations(i).Adjustments, updatedValues) Then imageChanges = True
                         ' Jedes Objekt bekommt eine EIGENE Kopie - ein gemeinsames Objekt zöge
                         ' spätere Änderungen an einem von ihnen durch alle anderen mit.
-                        _annotations(i).Adjustments = If(updatedValues Is Nothing, Nothing, updatedValues.Clone())
+                        _annotations(i).Adjustments = WithForeignFieldsOf(If(updatedValues Is Nothing, Nothing, updatedValues.Clone()),
+                                                                          _annotations(i).Adjustments)
                     Next
                     ' ... und die geparkten Bildwerte zurück in die Regler.
                     Dim restored = BuildAdjustmentsFromFields()

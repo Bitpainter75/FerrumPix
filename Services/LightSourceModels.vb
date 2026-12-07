@@ -102,8 +102,15 @@ Namespace Services
         ''' <summary>Breite des Saums, 0 bis 100: von einem schmalen Strich bis zu einem breiten Band.</summary>
         Public Property RimWidth As Double = 30
 
+        ''' <summary>Felder einer neueren Fassung an diesem Licht (siehe RecipeUnknownFields).
+        ''' Nicht in <see cref="Signature"/>: sie wirken in diesem Stand nicht aufs Bild.</summary>
+        <System.Text.Json.Serialization.JsonExtensionData>
+        Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
+
         Public Function Clone() As LightSource
-            Return DirectCast(MemberwiseClone(), LightSource)
+            Dim copy = DirectCast(MemberwiseClone(), LightSource)
+            copy.UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
+            Return copy
         End Function
 
         ''' <summary>Alles, was das Bild beeinflusst, als Text fuer den Zwischenspeicher-Schluessel.</summary>

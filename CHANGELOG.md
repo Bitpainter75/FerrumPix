@@ -73,3 +73,8 @@
   follows that list in the file and fills those pixels in from their neighbours. The same goes for
   drones that list their faulty pixels. Other photos are not affected.
 
+- **Edits from a newer FerrumPix stay whole.** If a photo was edited with a newer version of
+  FerrumPix and you rate or edit it with this one, the settings only the newer version knows are
+  now kept everywhere in the edit, including masks, layers, objects, lights and crop or rotation
+  steps. Before, they could quietly get lost when saving.
+
