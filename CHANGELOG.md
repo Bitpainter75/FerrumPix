@@ -43,6 +43,8 @@
 - **Raw photos taken below the base ISO are no longer too bright.** Nikon photos at Lo 0.3 to Lo
   1.0 and Sony photos below the base ISO (ISO 50 on most models) now open darker by the amount
   the camera recorded, shown in the Exposure slider as with Canon's highlight tone priority. The
+  same goes for Olympus and OM System cameras at the Low setting, and for Canon photos at ISO
+  settings the camera records with less headroom, such as ISO 160 or 320 on many models. The
   starting brightness of the Nikon D300, D300S, D700, D800 and D90 and the Sony A7 II, A7R
   and A7R IV has been measured again with this in mind; normal photos from the D700,
   D90 and A7R had been set too dark because of it.

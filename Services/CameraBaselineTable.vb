@@ -79,6 +79,9 @@ Namespace Services
             ''' Wo Canons ColorData den Aufnahme-Weissabgleich hat, je Fassung und Laenge: Wort des
             ''' ersten von vier Pegeln R, G, G, B (WB_RGGBLevelsAsShot).
             Public ReadOnly CanonColorDataWhiteBalance As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            ''' Bezug des NormalWhiteLevel je Canon-Modell (Schluessel wie offsets), fuer die Stufe
+            ''' der Datei (RawDecodeService.CanonWhiteLevelStops).
+            Public ReadOnly CanonNormalWhiteLevels As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             ''' Generation des Referenzprofils je Modell, nur wo sie vom Standard abweicht.
             Public ReadOnly ProfileGenerations As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Public DefaultProfileGeneration As Integer = 1
@@ -133,6 +136,7 @@ Namespace Services
             Dim levelColorData As New Dictionary(Of String, (Version As Integer, BlackWord As Integer, WhiteWord As Integer))(StringComparer.OrdinalIgnoreCase)
             Dim canonLayouts As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim canonWhiteBalance As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            Dim canonNormalWhite As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim defaultCalibration As ColorCalibration = Nothing
             Dim generations As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim defaultGeneration = 1
@@ -212,6 +216,14 @@ Namespace Services
                                 canonWhiteBalance(entry.Name) = entry.Value.GetInt32()
                             Next
                         End If
+                        ' Der Bezug des NormalWhiteLevel je Canon-Modell, fuer die Stufe der Datei
+                        ' (RawDecodeService.CanonWhiteLevelStops).
+                        Dim normalWhiteEntries As JsonElement
+                        If root.TryGetProperty("canonNormalWhiteLevels", normalWhiteEntries) Then
+                            For Each entry In normalWhiteEntries.EnumerateObject()
+                                canonNormalWhite(entry.Name) = entry.Value.GetInt32()
+                            Next
+                        End If
                         ' Die Generation des Referenzprofils und die Daempfung der Tiefen, die nur an
                         ' einer Generation gilt (siehe ShadowSaturationFor).
                         Dim generationEntries, generationDefault, shadowEntry As JsonElement
@@ -252,6 +264,7 @@ Namespace Services
                 levelColorData.Clear()
                 canonLayouts.Clear()
                 canonWhiteBalance.Clear()
+                canonNormalWhite.Clear()
                 generations.Clear()
                 defaultGeneration = 1
                 shadowSaturation = Nothing
@@ -270,6 +283,9 @@ Namespace Services
             Next
             For Each pair In canonWhiteBalance
                 result.CanonColorDataWhiteBalance(pair.Key) = pair.Value
+            Next
+            For Each pair In canonNormalWhite
+                result.CanonNormalWhiteLevels(pair.Key) = pair.Value
             Next
             For Each pair In generations
                 result.ProfileGenerations(pair.Key) = pair.Value
@@ -378,6 +394,16 @@ Namespace Services
                 Return Resource.CanonColorDataWhiteBalance
             End Get
         End Property
+
+        ''' <summary>Der Bezug des NormalWhiteLevel fuer dieses Canon-Modell aus dem Abschnitt
+        ''' canonNormalWhiteLevels, 0 ohne Eintrag. Gegen ihn rechnet
+        ''' RawDecodeService.CanonWhiteLevelStops die Stufe der Datei; ohne Eintrag bleibt sie 0.</summary>
+        Public Shared Function CanonNormalWhiteLevelFor(maker As String, model As String) As Integer
+            Dim k = Key(maker, model)
+            Dim level As Integer
+            If k.Length = 0 OrElse Not Resource.CanonNormalWhiteLevels.TryGetValue(k, level) Then Return 0
+            Return level
+        End Function
 
         ''' <summary>Anzahl der hinterlegten Modelle - fuer die Diagnose und die Einstellungsseite.</summary>
         Public Shared ReadOnly Property ModelCount As Integer

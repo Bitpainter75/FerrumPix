@@ -51,6 +51,17 @@ Namespace Services
             Return (black, white)
         End Function
 
+        ''' <summary>NormalWhiteLevel aus bereits gelesenen Worten: das Wort vor SpecularWhiteLevel,
+        ''' vier Worte hinter dem ersten Schwarzwert. Nothing unter denselben Bedingungen wie bei
+        ''' <see cref="LevelsFromWords"/> (Kanaele auseinander, Pegel nicht deutlich ueber Schwarz).
+        ''' Gebraucht fuer die Stufe der Datei (RawDecodeService.CanonWhiteLevelStops), nicht fuer
+        ''' den Weisspunkt der Entwicklung.</summary>
+        Public Shared Function NormalWhiteLevelFromWords(words As UShort(), blackWord As Integer) As Integer?
+            Dim levels = LevelsFromWords(words, blackWord, blackWord + 4)
+            If Not levels.HasValue Then Return Nothing
+            Return levels.Value.White
+        End Function
+
         ''' <summary>Der Aufnahme-Weissabgleich aus bereits gelesenen Worten: vier Pegel R, G, G, B ab
         ''' <paramref name="word"/>, als Multiplikatoren in LibRaws Reihenfolge R, G, B, G2. Nothing,
         ''' wenn die Worte nicht passen: ein Pegel null oder unter 100, oder die beiden Gruen mehr als

@@ -5867,11 +5867,14 @@ Namespace Services
         ''' RAW-Dateien fand 21 DNGs, davon 17 mit dem Feld und 16 mit einem Wert ungleich null:
         ''' alle negativ zwischen -0,2 und -1,0 Stufen. Bei einer Fujifilm-RAF der DR-Modus der
         ''' Kamera (siehe <see cref="FujiDynamicRangePercent"/>), bei einer Canon-CR2 oder -CR3 die
-        ''' Tonwertpriorität (siehe <see cref="CanonHighlightTonePriority"/>), bei einer Pentax-PEF
+        ''' Tonwertpriorität (siehe <see cref="CanonHighlightTonePriority"/>) und dazu die Stufe ihres
+        ''' Weisspegels (siehe <see cref="CanonWhiteLevelStops"/>), bei einer Pentax-PEF
         ''' die Lichterkorrektur (siehe <see cref="PentaxHighlightCorrection"/>), bei einer Nikon-NEF
-        ''' oder -NRW eine Lo-Stufe unter der Grund-ISO (siehe <see cref="NikonLowIsoStops"/>) und bei
-        ''' einer Sony-ARW die Stufen unter der Grund-ISO (siehe <see cref="SonyStopsAboveBaseIso"/>),
-        ''' beide negativ. Alle uebrigen Formate sagen nichts.</para>
+        ''' oder -NRW eine Lo-Stufe unter der Grund-ISO (siehe <see cref="NikonLowIsoStops"/>), bei
+        ''' einer Sony-ARW die Stufen unter der Grund-ISO (siehe <see cref="SonyStopsAboveBaseIso"/>)
+        ''' und bei einer Olympus- oder OM-ORF die Einstellung Low (siehe
+        ''' <see cref="OlympusLowIsoStops"/>), alle drei negativ. Alle uebrigen Formate sagen
+        ''' nichts.</para>
         '''
         ''' <para>WOFUER ES GEBRAUCHT WIRD: unsere Basisstufe entwickelt mit einer FESTEN
         ''' Grundbelichtung, gefittet an einer Kamera. Eine Datei, die ausdruecklich eine halbe Stufe
@@ -5889,8 +5892,8 @@ Namespace Services
         Public Shared Function BaselineExposureStops(path As String,
                                                      Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As Double
             If String.IsNullOrEmpty(path) Then Return 0.0
-            ' Nur DNG, RAF, Canons CR2/CR3, Pentax' PEF, Nikons NEF/NRW und Sonys ARW sagen etwas.
-            ' Die Abkuerzung spart den Metadatenlauf fuer alle anderen Formate.
+            ' Nur DNG, RAF, Canons CR2/CR3, Pentax' PEF, Nikons NEF/NRW, Sonys ARW und Olympus' ORF
+            ' sagen etwas. Die Abkuerzung spart den Metadatenlauf fuer alle anderen Formate.
             Dim isRaf = path.EndsWith(".raf", StringComparison.OrdinalIgnoreCase)
             Dim isCanon = path.EndsWith(".cr2", StringComparison.OrdinalIgnoreCase) OrElse
                           path.EndsWith(".cr3", StringComparison.OrdinalIgnoreCase)
@@ -5898,7 +5901,8 @@ Namespace Services
             Dim isNikon = path.EndsWith(".nef", StringComparison.OrdinalIgnoreCase) OrElse
                           path.EndsWith(".nrw", StringComparison.OrdinalIgnoreCase)
             Dim isArw = path.EndsWith(".arw", StringComparison.OrdinalIgnoreCase)
-            If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso Not isNikon AndAlso Not isArw AndAlso
+            Dim isOrf = path.EndsWith(".orf", StringComparison.OrdinalIgnoreCase)
+            If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso Not isNikon AndAlso Not isArw AndAlso Not isOrf AndAlso
                Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return 0.0
 
             ' Die alte Fassung hat einen eigenen Eintrag, aber nur bei einer CHDK-DNG: fuer jede
@@ -5929,7 +5933,11 @@ Namespace Services
                     Dim canon = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory)().FirstOrDefault()
                     Dim priority = CanonHighlightTonePriority(IntegerArray(canon?.GetObject(CanonLightingOptTag)),
                                                               IntegerArray(canon?.GetObject(CanonCustomFunctions2Tag)))
-                    stops = If(priority = 1, 1.0, 0.0)
+                    ' Beide Stufen zaehlen zusammen: eine Aufnahme mit Tonwertprioritaet traegt auch den
+                    ' tieferen Weisspegel (60D und 550D bei ISO 200: Adobe +0,66, eine Stufe ueber den
+                    ' -0,34 der Aufnahmen mit demselben Pegel).
+                    stops = If(priority = 1, 1.0, 0.0) + CanonFileWhiteLevelStops(path, canon,
+                        verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault())
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -5960,6 +5968,24 @@ Namespace Services
                     ' Nur UNTER der Grund-ISO: darueber ist die Stufe die gewoehnliche Verstaerkung,
                     ' die das Referenzprogramm nicht ausgleicht.
                     stops = If(aboveBase.HasValue AndAlso aboveBase.Value < -SonyBelowBaseMinimum, aboveBase.Value, 0.0)
+                    SyncLock BaselineExposuresLock
+                        BaselineExposures(cacheKey) = stops
+                    End SyncLock
+                    Return stops
+                End If
+                If isOrf Then
+                    Dim equipment = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.OlympusEquipmentMakernoteDirectory)().FirstOrDefault()
+                    Dim processing = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.OlympusImageProcessingMakernoteDirectory)().FirstOrDefault()
+                    Dim subIfd = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifSubIfdDirectory)().FirstOrDefault()
+                    Dim diagonal As Double
+                    If equipment Is Nothing OrElse
+                       Not MetadataExtractor.DirectoryExtensions.TryGetDouble(equipment, OlympusFocalPlaneDiagonalTag, diagonal) Then diagonal = 0.0
+                    Dim iso As Integer
+                    If subIfd Is Nothing OrElse
+                       Not MetadataExtractor.DirectoryExtensions.TryGetInt32(subIfd, MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagIsoEquivalent, iso) Then iso = 0
+                    stops = -OlympusLowIsoStops(diagonal,
+                                                processing IsNot Nothing AndAlso processing.ContainsTag(OlympusSensorCalibrationTag),
+                                                iso)
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6129,6 +6155,107 @@ Namespace Services
                 Next
             Next
             Return -1
+        End Function
+
+        ''' <summary>SRAWQuality: Eintrag 46 der CameraSettings (0x0001) im Herstellerblock von Canon,
+        ''' wie MetadataExtractor sie einzeln ablegt (ab 0xC100). 0 oder fehlend bei Rohdaten mit
+        ''' Farbfilter, 1 mRAW, 2 sRAW (exiftool Canon.pm).</summary>
+        Private Const CanonSRawQualityTag As Integer = &HC100 + 46
+
+        ''' <summary>Die Stufe, um die das Referenzprogramm eine Canon-Aufnahme wegen ihres
+        ''' Weisspegels absenkt: log2(NormalWhiteLevel der Datei / Bezug des Modells), 0, wenn
+        ''' einer der beiden fehlt.
+        '''
+        ''' <para>WAS DER PEGEL SAGT: Canon schreibt je Aufnahme in ColorData, wo das Bild der Kamera
+        ''' weiss wird (NormalWhiteLevel). Bei den gezogenen Zwischenstufen (ISO 160, 320, 640, 1250,
+        ''' 5000) und oft bei der Grund-ISO liegt er tiefer, die Rohdaten sind dort knapper
+        ''' ausgesteuert. Das Referenzprogramm senkt das BaselineExposure dieser Aufnahmen um
+        ''' ungefaehr das Verhaeltnis der Pegel: 1100D ISO 160 (10710) -0,50 gegen 0 bei ISO 200
+        ''' (14582), 60D ISO 100 (11767) -0,34 gegen 0 bei ISO 400, 90D ISO 160 (10435) -0,12 gegen
+        ''' +0,20 bei ISO 400 (13135). Am Bestand 59 Aufnahmen aus 23 Modellen, die mehr als 0,1 vom
+        ''' Wert ihres Modells abweichen; nach dem Pegel vorhergesagt im Mittel 0,04 daneben. Ohne den
+        ''' Ausgleich kamen sie bei uns um diesen Anteil zu hell.</para>
+        '''
+        ''' <para>DER BEZUG ist der Pegel, bei dem das Referenzprogramm das Modell nicht absenkt, je
+        ''' Modell in der Kameratabelle (canonNormalWhiteLevels, gebaut mit
+        ''' Diagnostics/Grundbelichtung/canon_weisspegel.py). Er legt nur fest, welche Aufnahmen 0 im
+        ''' Regler zeigen; der Eintrag des Modells in offsets ist mit derselben Regel gesetzt. Nicht
+        ''' gedeckt: der Sprung der R6, R7 und R5 Mark II ab einer ISO-Schwelle bei gleichem Pegel.</para></summary>
+        Public Shared Function CanonWhiteLevelStops(normalWhiteLevel As Integer, reference As Integer) As Double
+            If normalWhiteLevel <= 0 OrElse reference <= 0 Then Return 0.0
+            Return Math.Log(normalWhiteLevel / CDbl(reference), 2.0)
+        End Function
+
+        ''' <summary>NormalWhiteLevel einer Canon-Aufnahme aus ihrer ColorData (CR2 im Herstellerblock,
+        ''' CR3 in der CTMD-Spur), an der Stelle, die canonColorDataLayouts fuer ihre Fassung nennt.
+        ''' Nothing bei unbekannter Fassung oder unplausiblen Worten.</summary>
+        Public Shared Function CanonNormalWhiteLevel(path As String) As Integer?
+            Dim words = CanonColorData.ReadColorData(path)
+            If words Is Nothing OrElse words.Length = 0 Then Return Nothing
+            Dim layoutKey = words(0).ToString(Globalization.CultureInfo.InvariantCulture) & "|" & words.Length.ToString(Globalization.CultureInfo.InvariantCulture)
+            Dim blackWord As Integer
+            If Not CameraBaselineTable.CanonColorDataLayouts.TryGetValue(layoutKey, blackWord) Then Return Nothing
+            Return CanonColorData.NormalWhiteLevelFromWords(words, blackWord)
+        End Function
+
+        ''' <summary>Die Stufe des Weisspegels fuer diese Datei (<see cref="CanonWhiteLevelStops"/>).
+        ''' 0 bei sRAW und mRAW: deren Daten sind schon Farbwerte, und das Referenzprogramm fuehrt
+        ''' sie mit eigenen Werten (60D, 5D Mark II, 5D Mark IV, 7D). Der Bezug kommt ueber LibRaws
+        ''' Namen, sonst ueber die EXIF-Angaben, wie die Eintraege der Kameratabelle.</summary>
+        Private Shared Function CanonFileWhiteLevelStops(path As String,
+                                                         canon As MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory,
+                                                         ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory) As Double
+            Dim quality As Integer
+            If canon IsNot Nothing AndAlso MetadataExtractor.DirectoryExtensions.TryGetInt32(canon, CanonSRawQualityTag, quality) AndAlso
+               quality <> 0 Then Return 0.0
+            Dim normal = CanonNormalWhiteLevel(path)
+            If Not normal.HasValue Then Return 0.0
+            Dim reference = 0
+            Dim facts = ReadFileMetadata(path)
+            If facts IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(facts.NormalizedModel) Then
+                reference = CameraBaselineTable.CanonNormalWhiteLevelFor(facts.NormalizedMake, facts.NormalizedModel)
+            End If
+            If reference <= 0 AndAlso ifd0 IsNot Nothing Then
+                reference = CameraBaselineTable.CanonNormalWhiteLevelFor(
+                    ifd0.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagMake),
+                    ifd0.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel))
+            End If
+            Return CanonWhiteLevelStops(normal.Value, reference)
+        End Function
+
+        ''' <summary>FocalPlaneDiagonal (0x0103) im Verzeichnis Equipment des Olympus-Herstellerblocks,
+        ''' in Millimetern.</summary>
+        Private Const OlympusFocalPlaneDiagonalTag As Integer = &H103
+        ''' <summary>SensorCalibration (0x0805) im Verzeichnis ImageProcessing des Olympus-Herstellerblocks.</summary>
+        Private Const OlympusSensorCalibrationTag As Integer = &H805
+        ''' <summary>Ab dieser Bilddiagonale ist es ein Four-Thirds-Sensor (21,6 mm); die Kompakten
+        ''' im Bestand liegen bei 7,2 bis 11,1 mm.</summary>
+        Private Const OlympusSystemDiagonalMinimum As Double = 15.0
+        ''' <summary>Die Grund-ISO der Systemkameras mit SensorCalibration.</summary>
+        Private Const OlympusBaseIso As Integer = 200
+
+        ''' <summary>Wie viele Stufen eine Olympus- oder OM-Aufnahme UNTER der Grund-ISO liegt
+        ''' (Einstellung Low): 1 bei einer Systemkamera unter ISO 200, sonst 0.
+        '''
+        ''' <para>WAS DIE STUFE TUT: Unter der Grund-ISO belichtet die Kamera die Rohdaten reichlicher
+        ''' und zieht ihr eigenes JPEG wieder herunter. Das Referenzprogramm senkt das BaselineExposure
+        ''' dieser Dateien, es folgt dabei dem zweiten Wert von SensorCalibration, der sich bei Low
+        ''' verdoppelt: E-5 ISO 100 -0,84 gegen +0,17 bei ISO 200, E-P2 -0,83 gegen +0,16, E-M5 Mark II
+        ''' -0,50 gegen +0,50, E-M10 Mark IV -0,50 gegen +0,32. Ein Sprung von -0,82 bis -1,01, genommen
+        ''' als eine Stufe. Ohne den Ausgleich kamen diese Aufnahmen bis eine Stufe zu hell.</para>
+        '''
+        ''' <para>WER GEMEINT IST: eine Systemkamera (Four-Thirds-Sensor, FocalPlaneDiagonal ab 15 mm)
+        ''' MIT SensorCalibration. Am Bestand sind das genau die sechs Aufnahmen bei ISO 100 (E-5, E-600,
+        ''' E-P2, E-M5 Mark II, E-M10 Mark III und Mark IV). Die aelteren E-Modelle ohne das Feld (E-1,
+        ''' E-3, E-300, E-330, E-410, E-420, E-510) haben ihre Grund-ISO bei 100, das Referenzprogramm
+        ''' gibt ihnen dort denselben Wert wie bei ISO 200 und 400. Die Kompakten (XZ, TG, Stylus 1,
+        ''' SH-2) tragen das Feld, haben aber Grund-ISO 100 und kein Low. Fuer ISO 64 und 80 (Low
+        ''' einiger neuerer Gehaeuse) gibt es keine Aufnahme im Bestand; sie bekommen dieselbe eine
+        ''' Stufe.</para></summary>
+        Public Shared Function OlympusLowIsoStops(focalPlaneDiagonal As Double, hasSensorCalibration As Boolean, iso As Integer) As Double
+            If focalPlaneDiagonal < OlympusSystemDiagonalMinimum OrElse Not hasSensorCalibration Then Return 0.0
+            If iso <= 0 OrElse iso >= OlympusBaseIso Then Return 0.0
+            Return 1.0
         End Function
 
         ''' <summary>DynamicRangeExpansion (0x0069) im Herstellerblock von Pentax.</summary>
