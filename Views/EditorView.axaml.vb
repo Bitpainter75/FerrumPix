@@ -8547,6 +8547,19 @@ Namespace Views
             e.Handled = True
         End Sub
 
+        ''' <summary>Linksklick auf den Ziel-Chip der Fußzeile: zurück zum gesamten Bild als
+        ''' Wirkziel, nach derselben Regel wie der Klick ins Leere des Ebenenpanels. Steht das Ziel
+        ''' schon auf dem Bild, geschieht nichts. Das Werkzeug wechselt hier bewusst NICHT (anders
+        ''' als im Panel, das bei Komplett-Abwahl nach Auswahl/Verschieben springt): der Chip nennt
+        ''' das Ziel, nicht das Werkzeug.</summary>
+        Public Sub OnTargetChipPointerPressed(sender As Object, e As PointerPressedEventArgs)
+            If Not e.GetCurrentPoint(Nothing).Properties.IsLeftButtonPressed Then Return
+            e.Handled = True
+            Dim vm = TryCast(DataContext, EditorViewModel)
+            If vm Is Nothing OrElse vm.IsWholeImageTarget Then Return
+            vm.ReturnToWholeImageTarget()
+        End Sub
+
         ''' <summary>Legt den Vergleichsteiler in die Mitte des SICHTBAREN Bildausschnitts. Das ist
         ''' bei eingepasstem Bild die Bildmitte und beim Hineinzoomen die Mitte dessen, was gerade auf
         ''' der Buehne steht. Aus dem Bild faellt der Teiler nie (das klemmt UpdateSliderLayout an den
@@ -9575,7 +9588,7 @@ Namespace Views
                             ' Ein laufendes Aufziehen/Ziehen abbrechen, ohne es zu übernehmen - vorher
                             ' verließ Esc mitten im Zug den Editor.
                             CancelSelectionDrag()
-                        ElseIf vm.HasSelectedAdjustmentLayer OrElse vm.IsEditingLayerMask Then
+                        ElseIf vm.IsMaskTargetOpen Then
                             ' Eine geöffnete Ebenenmaske besteht aus Zeile PLUS Arbeitsmaske. Nur
                             ' die Zeile abzuwählen ließe das rote Overlay ohne Ziel stehen; Esc
                             ' schließt deshalb beides in einem Schritt.

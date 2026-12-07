@@ -6699,8 +6699,8 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>レイヤーマスクを編集します。ALT でマスクだけを表示、SHIFT で一時的に止めます</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve">
-    <value>現在の編集対象</value>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve">
+    <value>現在の編集対象。クリックすると画像全体に戻ります</value>
   </data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve">
     <value>クリッピングマスク: すぐ下のレイヤーの不透明な部分にだけ効きます</value>

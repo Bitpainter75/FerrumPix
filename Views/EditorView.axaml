@@ -2728,8 +2728,14 @@
                              und wächst mit dem Text, bis sie die mittig zentrierten Zoom-Bedienelemente
                              überdeckt („Gespeichert als <langer Dateiname>"). Er steht rechts vor den
                              Sternen und reicht dort bis an die Zoom-Gruppe (UpdateFooterStatusFit). -->
-                        <Border Background="{DynamicResource FP.Bg.Raised}" BorderBrush="{DynamicResource FP.Border.Subtle}"
-                                BorderThickness="1" CornerRadius="5" Padding="7,2" ToolTip.Tip="Aktuelles Wirkziel">
+                        <!-- ZIEL-CHIP: zeigt das Wirkziel und fuehrt per Klick zurueck zum gesamten
+                             Bild, dieselbe Regel wie der Klick ins Leere des Ebenenpanels
+                             (ReturnToWholeImageTarget). Farben und Hover stehen im Stil
+                             Border.target-chip, nicht hier: ein lokaler Hintergrund schluege den
+                             :pointerover-Setter. -->
+                        <Border Classes="target-chip" Cursor="Hand"
+                                PointerPressed="OnTargetChipPointerPressed"
+                                ToolTip.Tip="Aktuelles Wirkziel; Klick kehrt zum gesamten Bild zurück">
                             <StackPanel Orientation="Horizontal" Spacing="5">
                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/target.svg"
                                                Width="18" Height="18" VerticalAlignment="Center" />

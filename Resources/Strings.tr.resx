@@ -6696,8 +6696,8 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>Katman maskesini düzenleyin. ALT yalnızca maskeyi gösterir, SHIFT onu beklemeye alır</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve">
-    <value>Şu anki düzenleme hedefi</value>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve">
+    <value>Şu anki düzenleme hedefi; tıklama tüm görüntüye geri döndürür</value>
   </data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve">
     <value>Kırpma maskesi: yalnızca hemen alttaki katmanın örtücülüğünü etkiler</value>

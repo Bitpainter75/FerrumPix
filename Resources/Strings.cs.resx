@@ -6699,8 +6699,8 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>Upravit masku vrstvy. S ALT zobrazit pouze masku, se SHIFT ji vypnout</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve">
-    <value>Aktuální cíl působení</value>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve">
+    <value>Aktuální cíl působení; kliknutí vrátí cíl na celý obrázek</value>
   </data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve">
     <value>Ořezová maska: působí pouze v rámci krytí vrstvy přímo pod ní</value>

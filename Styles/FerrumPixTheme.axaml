@@ -468,6 +468,20 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FP.Border.Strong}"/>
         <Setter Property="Opacity" Value="1"/>
     </Style>
+    <!-- ZIEL-CHIP IN DER FUSSZEILE DES EDITORS. Anklickbar (zurueck zum gesamten Bild), deshalb
+         dieselbe Hover-Rueckmeldung wie Button.dropdown-btn: hellerer Grund, kraeftigerer Rahmen.
+         Keine eigene Farbe, nur vorhandene Toene. -->
+    <Style Selector="Border.target-chip">
+        <Setter Property="Background" Value="{DynamicResource FP.Bg.Raised}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource FP.Border.Subtle}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="5"/>
+        <Setter Property="Padding" Value="7,2"/>
+    </Style>
+    <Style Selector="Border.target-chip:pointerover">
+        <Setter Property="Background" Value="{DynamicResource FP.Bg.Elevated}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource FP.Border.Strong}"/>
+    </Style>
     <Style Selector="Button.dropdown-item">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>

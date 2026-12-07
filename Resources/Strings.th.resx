@@ -6696,8 +6696,8 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>แก้ไขมาสก์เลเยอร์ ALT แสดงเฉพาะมาสก์ SHIFT พักมาสก์ไว้ชั่วคราว</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve">
-    <value>เป้าหมายการแก้ไขปัจจุบัน</value>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve">
+    <value>เป้าหมายการแก้ไขปัจจุบัน คลิกเพื่อกลับไปที่ทั้งภาพ</value>
   </data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve">
     <value>มาสก์ตัด: มีผลกับความทึบของเลเยอร์ที่อยู่ใต้โดยตรงเท่านั้น</value>

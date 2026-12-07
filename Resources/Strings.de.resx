@@ -6698,7 +6698,7 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>Ebenenmaske bearbeiten. Mit Alt nur die Maske zeigen, mit Umschalt stilllegen</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve"><value>Aktuelles Wirkziel</value></data>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve"><value>Aktuelles Wirkziel; Klick kehrt zum gesamten Bild zurück</value></data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve"><value>Schnittmaske: wirkt nur innerhalb der Deckung der Ebene direkt darunter</value></data>
   <data name="Ebene_kopiert_eaa7fcac" xml:space="preserve"><value>Ebene kopiert</value></data>
   <data name="Ebene_eingef_gt_f6dc233e" xml:space="preserve"><value>Ebene eingefügt</value></data>

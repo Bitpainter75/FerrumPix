@@ -6699,7 +6699,7 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>编辑图层蒙版。按 Alt 仅显示蒙版，按 Shift 停用蒙版</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve"><value>当前编辑目标</value></data>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve"><value>当前编辑目标；单击返回整个图像</value></data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve"><value>剪贴蒙版：仅在正下方图层的不透明区域内生效</value></data>
   <data name="Ebene_kopiert_eaa7fcac" xml:space="preserve"><value>图层已复制</value></data>
   <data name="Ebene_eingef_gt_f6dc233e" xml:space="preserve"><value>图层已粘贴</value></data>

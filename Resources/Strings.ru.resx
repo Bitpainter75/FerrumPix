@@ -6699,8 +6699,8 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>Изменить маску слоя. С ALT показать только маску, с SHIFT отключить</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve">
-    <value>Текущая цель действия</value>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve">
+    <value>Текущая цель действия; щелчок возвращает ко всему изображению</value>
   </data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve">
     <value>Обтравочная маска: действует только в пределах непрозрачности слоя непосредственно под ней</value>

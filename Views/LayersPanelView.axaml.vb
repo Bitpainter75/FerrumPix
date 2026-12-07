@@ -78,7 +78,7 @@ Namespace Views
             ' Arbeitsmaske. Nur das Reglerziel umzuschalten würde die Zeile zwar abwählen, das rote
             ' Overlay aber ohne bedienbares Ziel stehen lassen. Eine freie, noch nicht übernommene
             ' Auswahl bleibt dagegen bewusst erhalten.
-            If vm?.HasSelectedAdjustmentLayer OrElse vm?.IsEditingLayerMask Then
+            If vm?.IsMaskTargetOpen Then
                 vm.DeselectMaskTarget()
             Else
                 vm?.SelectGlobalAdjustmentsTarget()
@@ -109,19 +109,10 @@ Namespace Views
                 source.FindAncestorOfType(Of Button)() IsNot Nothing) Then Return
             Dim vm = TryCast(DataContext, EditorViewModel)
             ' Der freie Listenbereich ist dieselbe Abwahlgeste wie ein Klick neben das Bild:
-            ' bei einer geöffneten Ebenenmaske muss auch ihre Arbeitskopie samt rotem Overlay
-            ' geschlossen werden. Eine freie, noch nicht übernommene Auswahl bleibt erhalten.
-            If vm?.HasSelectedAdjustmentLayer OrElse vm?.IsEditingLayerMask Then
-                vm.DeselectMaskTarget()
-            Else
-                vm?.SelectGlobalAdjustmentsTarget()
-            End If
-            ' MIT DEM AUSWAHLWERKZEUG hebt derselbe Klick auch die Pixelauswahl auf - genauso, wie
-            ' er beim Maskenwerkzeug die geoeffnete Maske schliesst. Ohne das blieben die
-            ' Laufameisen stehen, obwohl man gerade ausdruecklich alles abgewaehlt hat.
-            If vm IsNot Nothing AndAlso vm.CurrentTool = EditorTool.Selection AndAlso vm.HasActiveSelection Then
-                vm.ClearSelection()
-            End If
+            ' eine geöffnete Ebenenmaske schließt samt rotem Overlay, eine freie, noch nicht
+            ' übernommene Auswahl bleibt erhalten, im Auswahlwerkzeug fällt sie mit. Die Regel
+            ' steht im ViewModel, weil der Ziel-Chip der Fußzeile dieselbe Geste ist.
+            vm?.ReturnToWholeImageTarget()
             ActivateObjectSelectionToolIfNothingIsSelected(vm)
             ' NICHT als behandelt markieren: der Tunnel laeuft vor der Liste, und ein behandeltes
             ' Ereignis naehme ihr das Scrollen und das Ausklappen von Gruppen.

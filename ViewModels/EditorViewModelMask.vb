@@ -4408,6 +4408,53 @@ Namespace ViewModels
             PublishMaskBrushOverlay()
         End Sub
 
+        ''' <summary>Ist eine Masken-/Auswahlebene markiert oder die Arbeitskopie einer Ebenenmaske
+        ''' geöffnet? Dann reicht es nicht, nur das Reglerziel umzuschalten: die Zeile wäre zwar
+        ''' abgewählt, das rote Overlay stünde aber ohne bedienbares Ziel da. Esc, der Klick ins
+        ''' Leere des Ebenenpanels und der Ziel-Chip der Fußzeile fragen deshalb dieselbe Bedingung
+        ''' und schließen dann mit <see cref="DeselectMaskTarget"/> beides in einem Schritt.</summary>
+        Public ReadOnly Property IsMaskTargetOpen As Boolean
+            Get
+                Return HasSelectedAdjustmentLayer OrElse IsEditingLayerMask
+            End Get
+        End Property
+
+        ''' <summary>Steht das Wirkziel schon auf dem gesamten Bild? Dieselben Fälle wie der letzte
+        ''' Zweig von <see cref="CurrentTargetLabel"/>, nur ohne den Umweg über den Wortlaut (eine
+        ''' Ebene darf "Gesamtes Bild" heißen), dazu eine geöffnete Arbeitsmaske, die der Chip nicht
+        ''' nennt, deren Overlay aber noch steht.</summary>
+        Public ReadOnly Property IsWholeImageTarget As Boolean
+            Get
+                Return _selectedLayerRow Is Nothing AndAlso
+                       String.IsNullOrWhiteSpace(_selectedMaskedAdjustmentLayerId) AndAlso
+                       _selectedAnnotationIndex < 0 AndAlso
+                       Not IsMultiLayerSelection AndAlso
+                       Not _hasActiveSelection AndAlso
+                       Not IsEditingLayerMask AndAlso
+                       String.IsNullOrEmpty(_workingMaskId)
+            End Get
+        End Property
+
+        ''' <summary>Zurück zum gesamten Bild als Wirkziel: der Klick ins Leere des Ebenenpanels und
+        ''' der Klick auf den Ziel-Chip der Fußzeile. EINE Fassung für beide, damit die zwei Wege
+        ''' nicht auseinanderlaufen.
+        '''
+        ''' Eine geöffnete Ebenenmaske wird samt Overlay geschlossen (<see cref="IsMaskTargetOpen"/>).
+        ''' Eine freie, noch nicht übernommene Auswahl bleibt dagegen erhalten, sie ist Arbeit, die
+        ''' jemand gerade macht. Ausnahme ist das Auswahlwerkzeug: dort IST die Auswahl das, was man
+        ''' markiert sieht, und ohne das Aufheben blieben die Laufameisen stehen, obwohl man
+        ''' ausdrücklich alles abgewählt hat.</summary>
+        Public Sub ReturnToWholeImageTarget()
+            If IsMaskTargetOpen Then
+                DeselectMaskTarget()
+            Else
+                SelectGlobalAdjustmentsTarget()
+            End If
+            If _currentTool = EditorTool.Selection AndAlso HasActiveSelection Then
+                ClearSelection()
+            End If
+        End Sub
+
         Public ReadOnly Property HasSelectedAdjustmentLayer As Boolean
             Get
                 Return _selectedLayerRow?.AdjustmentLayer IsNot Nothing

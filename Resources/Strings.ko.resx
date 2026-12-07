@@ -6696,8 +6696,8 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>레이어 마스크를 편집합니다. ALT는 마스크만 보이고, SHIFT는 마스크를 잠시 멈춥니다</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve">
-    <value>현재 편집 대상</value>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve">
+    <value>현재 편집 대상; 클릭하면 전체 이미지로 돌아갑니다</value>
   </data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve">
     <value>클리핑 마스크: 바로 아래 레이어의 불투명도에만 영향을 줍니다</value>

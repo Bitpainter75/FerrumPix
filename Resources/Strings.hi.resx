@@ -6696,8 +6696,8 @@
   <data name="Ebenenmaske_bearbeiten_Mit_Alt_nur_die_Maske_zei_5a75bfe7" xml:space="preserve">
     <value>लेयर मास्क संपादित करें। ALT केवल मास्क दिखाता है, SHIFT उसे कुछ देर रोक देता है</value>
   </data>
-  <data name="Aktuelles_Wirkziel_9a067ba2" xml:space="preserve">
-    <value>मौजूदा संपादन लक्ष्य</value>
+  <data name="Aktuelles_Wirkziel_Klick_kehrt_zum_gesamten_Bild_50bbc44a" xml:space="preserve">
+    <value>मौजूदा संपादन लक्ष्य; क्लिक करने से पूरी छवि पर वापस लौटते हैं</value>
   </data>
   <data name="Schnittmaske_wirkt_nur_innerhalb_der_Deckung_der_f18339c4" xml:space="preserve">
     <value>क्लिपिंग मास्क: केवल ठीक नीचे की लेयर की अपारदर्शिता पर असर करता है</value>
