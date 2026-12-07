@@ -14007,4 +14007,70 @@
   <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
     <value>La sélection et le masque restent actifs. CTRL+H ou un clic les réaffiche</value>
   </data>
+  <data name="Diese_Datei_nutzt_Nikons_RAW_Kompression_High_Ef_e7e5736d" xml:space="preserve">
+    <value>Ce fichier utilise la compression RAW High Efficiency de Nikon. Comme la situation des brevets de ce format n'est pas claire, FerrumPix ne contient pas de décodeur pour lui. Pour retoucher la photo, convertissez-la en DNG avec le logiciel gratuit Adobe DNG Converter, ou enregistrez dans le format RAW compressé sans perte de Nikon.</value>
+  </data>
+  <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
+    <value>Comme la situation des brevets de HEVC n'est pas claire, FerrumPix ne fournit pas de décodeur pour les fichiers HEIC. Si un décodeur est installé sur le système, FerrumPix l'utilise. Sinon, réglez l'appareil photo ou le téléphone pour qu'il enregistre en JPEG.</value>
+  </data>
+  <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
+    <value>Windows : placez une libheif.dll avec décodeur HEVC, par exemple issue de MSYS2, avec tous les fichiers DLL dont elle a besoin, dans le dossier {0}. Si elle se trouve dans le chemin de recherche PATH, FerrumPix la trouve aussi.</value>
+  </data>
+  <data name="macOS_einmalig_installieren_mit_brew_install_lib_5c2789a9" xml:space="preserve">
+    <value>macOS : installer une fois avec : brew install libheif</value>
+  </data>
+  <data name="Flatpak_der_Decoder_kommt_mit_der_Laufzeiterweit_7bc20298" xml:space="preserve">
+    <value>Flatpak : le décodeur est fourni par l'extension d'environnement d'exécution org.freedesktop.Platform.codecs-extra, que Flatpak installe normalement tout seul. Si elle manque, récupérez-la avec flatpak update.</value>
+  </data>
+  <data name="Linux_libheif_mit_HEVC_Decoder_aus_der_Paketverw_b0ff5aee" xml:space="preserve">
+    <value>Linux : installez libheif avec décodeur HEVC depuis le gestionnaire de paquets ; sous Debian et Ubuntu, libheif1 et, s'il existe, libheif-plugin-libde265 ; sous Fedora, libheif-freeworld depuis RPM Fusion.</value>
+  </data>
+  <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
+    <value>Aperçu HEIC (pas de décodeur HEVC)</value>
+  </data>
+  <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
+    <value>C'est l'image d'aperçu plus petite contenue dans le fichier qui est affichée.</value>
+  </data>
+  <data name="HEIC_ohne_HEVC_Decoder_nicht_lesbar_77576f51" xml:space="preserve">
+    <value>HEIC illisible sans décodeur HEVC</value>
+  </data>
+  <data name="LibRaw_steht_unter_der_LGPL_libmpv_unter_der_GPL_efc0f33a" xml:space="preserve">
+    <value>LibRaw est sous licence LGPL, libmpv sous licence GPL. Les deux sont chargées dynamiquement et peuvent être remplacées par votre propre compilation. Les textes de licence et les notes de provenance accompagnent chaque paquet, en général dans le dossier licenses à côté de l'application.</value>
+  </data>
+  <data name="RAW_Dateien_entwickeln_ohne_Decoder_f_r_Nikon_HE_cec11049" xml:space="preserve">
+    <value>Développer les fichiers RAW, sans décodeur pour Nikon HE</value>
+  </data>
+  <data name="Den_Decoder_f_r_Nikons_RAW_Format_High_Efficienc_453acfd7" xml:space="preserve">
+    <value>La LibRaw fournie ne contient pas le décodeur du format RAW High Efficiency de Nikon (HE et HE*), car sa situation en matière de brevets n'est pas claire. Ces fichiers ne s'ouvrent qu'avec leur aperçu intégré ; convertis en DNG, ils peuvent être retouchés.</value>
+  </data>
+  <data name="libavif_liest_AVIF_Dateien_mit_dem_enthaltenen_d_0e81a048" xml:space="preserve">
+    <value>libavif lit les fichiers AVIF, avec le dav1d intégré comme décodeur AV1. Les deux sont sous licence BSD, et AV1 est couvert par la licence de brevets libre de redevances de l'Alliance for Open Media. Tous les paquets sauf le Flatpak fournissent libavif, le Flatpak la prend dans son environnement d'exécution, et macOS interroge d'abord son propre lecteur. Sans elle, seuls les fichiers AVIF restent fermés.</value>
+  </data>
+  <data name="libheif_liest_HEIC_und_HEIF_Dateien_und_wird_von_3cce8b38" xml:space="preserve">
+    <value>libheif lit les fichiers HEIC et HEIF et n'est fournie dans aucun paquet, car la situation des brevets de HEVC n'est pas claire. FerrumPix utilise une libheif installée sur le système : sous Linux depuis le gestionnaire de paquets, dans le Flatpak depuis son environnement d'exécution, sous Windows depuis le dossier heif du dossier de données local de FerrumPix ou depuis le chemin de recherche ; sous macOS, le système lit lui-même le HEIC. Sans décodeur HEVC, FerrumPix n'affiche des fichiers HEIC qu'un aperçu JPEG intégré, si le fichier en contient un, et explique à l'ouverture comment ajouter le décodeur.</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_cf69343a" xml:space="preserve">
+    <value>Lire les fichiers AVIF</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_in_libavif_enthalten_ab965848" xml:space="preserve">
+    <value>Lire les fichiers AVIF, intégré à libavif</value>
+  </data>
+  <data name="Nicht_mitgeliefert_macOS_liest_HEIC_selbst_c9a6f2d5" xml:space="preserve">
+    <value>Non fourni. macOS lit le HEIC lui-même</value>
+  </data>
+  <data name="Nicht_mitgeliefert_und_auf_diesem_System_nicht_g_23b9bb7e" xml:space="preserve">
+    <value>Non fourni et introuvable sur ce système</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_mit_HEVC_Decoder_848f0142" xml:space="preserve">
+    <value>Non fourni. Trouvé : {0}, avec décodeur HEVC</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_ohne_HEVC_Decoder_3a0468b7" xml:space="preserve">
+    <value>Non fourni. Trouvé : {0}, sans décodeur HEVC</value>
+  </data>
+  <data name="AVIF_Dateien_ffnet_FerrumPix_dagegen_ab_Werk_f8077613" xml:space="preserve">
+    <value>Les fichiers AVIF, en revanche, FerrumPix les ouvre d'emblée.</value>
+  </data>
+  <data name="libavif_8435c41a" xml:space="preserve">
+    <value>libavif</value>
+  </data>
 </root>

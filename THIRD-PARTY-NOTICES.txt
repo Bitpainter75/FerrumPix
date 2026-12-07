@@ -132,11 +132,14 @@ libraries are part of this package.
 
   Corresponding source for the bundled LibRaw build is the LibRaw source named
   in licenses/libraw/, a fixed commit of https://github.com/LibRaw/LibRaw, with
-  two modifications: licenses/libraw/fbdd-parallel.patch spreads the FBDD noise
+  three modifications: licenses/libraw/fbdd-parallel.patch spreads the FBDD noise
   reduction in src/demosaic/dcb_demosaic.cpp over several processor cores. It
   changes neither the calculation nor the result. licenses/libraw/arw6-guard.patch
   makes the Sony ARW6 decoder in src/decoders/sony_arw6.cpp reject damaged
-  files instead of crashing. The library is built from
+  files instead of crashing. licenses/libraw/nikon-he-off.patch builds LibRaw
+  without the Nikon HE decoder (src/decoders/nikonhe.cpp) while the patent
+  situation of the format is unclear; LibRaw reports Nikon HE and HE* raw files
+  as unsupported. The library is built from
   that source by us rather than taken as a prebuilt binary; the exact compiler,
   options and checksums are recorded in licenses/libraw/.
 
@@ -222,54 +225,34 @@ libraries are part of this package.
   https://gitlab.freedesktop.org/xorg/lib/libxpresent
   Bundled in the Flatpak only, for the X11 video output of libmpv.
 
-  libheif
-  Copyright (c) struktur AG and the libheif contributors
-  Used under the GNU Lesser General Public License, version 3 or later
-  https://github.com/strukturag/libheif
-  Bundled on Windows and in every Linux package except the Flatpak (AppImage,
-  portable ZIP, deb, rpm and AUR), where it reads HEIC, HEIF and AVIF files.
-  The Flatpak takes it from its runtime. On macOS it is bundled as well, as a
-  fallback behind the reader the system brings along. It is loaded dynamically
-  and can be replaced by overwriting libheif.dll or libheif.so.1; on macOS a
-  libheif.dylib in the system search path, /opt/homebrew/lib or /usr/local/lib
-  is taken before the bundled one. License texts and the exact build this
-  package ships, including versions, source checksums and build options, are in
-  licenses/libheif/ in this package.
-
-  libde265
-  Copyright (c) struktur AG and the libde265 contributors
-  Used under the GNU Lesser General Public License, version 3 or later
-  https://github.com/strukturag/libde265
-  Statically linked into the bundled libheif as its HEVC decoder. The encoder
-  (x265) is deliberately left out, so this application ships no HEIC encoder.
+  libavif
+  Copyright (c) the libavif authors (Alliance for Open Media)
+  Used under the BSD 2-Clause License
+  https://github.com/AOMediaCodec/libavif
+  Bundled on Windows, in every Linux package except the Flatpak (AppImage,
+  portable ZIP, deb, rpm and AUR) and, once built, on macOS, where it reads AVIF
+  files. The Flatpak takes it from its runtime; on macOS the system reader is
+  asked first. Only the decoder is built, without an encoder. It is loaded
+  dynamically and can be replaced by overwriting avif.dll or libavif.so.16.
+  License texts and the exact build are in licenses/libavif/ in this package.
 
   dav1d
   Copyright (c) VideoLAN and dav1d authors
   Used under the BSD 2-Clause License; its x86inc.asm under the ISC License
   https://code.videolan.org/videolan/dav1d
-  Statically linked into the bundled libheif as its AV1 decoder for AVIF files,
-  and not exported from it. Only the decoder is included, no AV1 encoder. AV1
-  is covered by the royalty-free patent license of the Alliance for Open Media.
-  Both license texts are in licenses/libheif/ in this package.
+  Statically linked into the bundled libavif as its AV1 decoder for AVIF files.
+  Only the decoder exists, no AV1 encoder. AV1 is covered by the royalty-free
+  patent license of the Alliance for Open Media. The license texts are in
+  licenses/libavif/ in this package.
 
-  libjpeg-turbo (inside libheif)
-  Copyright (c) the libjpeg-turbo Project and contributors, and
-  Copyright (c) Thomas G. Lane and Guido Vollbeding (Independent JPEG Group)
-  Used under the IJG License, the BSD 3-Clause License and the zlib License
-  https://libjpeg-turbo.org
-  This software is based in part on the work of the Independent JPEG Group.
-  Its libjpeg library is statically linked into the bundled libheif, which
-  uses it to decode pictures that a HEIF file stores as JPEG, such as the
-  previews in HEIF files from Fujifilm cameras. Its functions stay inside
-  libheif and are not exported, so it never meets another libjpeg in the same
-  process. Only the decoder is used. The license texts (LICENSE.libjpeg-turbo.md
-  and README.ijg) are in licenses/libheif/ in this package.
-
-  Corresponding source for libheif, libde265, dav1d and libjpeg-turbo is
-  available from the URLs above at the versions named in
-  licenses/libheif/HERKUNFT.txt; FerrumBuild/FerrumPix/libheif/build-windows.sh (Windows),
-  FerrumBuild/FerrumPix/libheif/build-linux.sh (Linux) and FerrumBuild/FerrumPix/libheif/build-macos.sh
-  (macOS) are the build recipes that produced these binaries.
+  libheif is NOT part of any package. HEIC files are usually compressed with
+  HEVC, and because the patent situation of HEVC is unclear, FerrumPix ships
+  no HEIC decoder. If libheif with an HEVC decoder is installed on the system
+  (on Linux from the package manager, in the Flatpak from its runtime, on macOS
+  through Homebrew, on Windows placed by the user in the heif folder of the
+  local FerrumPix data folder or in the search path), FerrumPix loads it
+  dynamically. On macOS the system reads HEIC itself. Nothing of libheif or its
+  decoders is distributed with this application.
 
   libjxl
   Copyright (c) the JPEG XL Project Authors
@@ -322,7 +305,7 @@ libraries are part of this package.
   Used under the GNU General Public License, version 3, with the GCC Runtime
   Library Exception
   https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html
-  Statically linked into the bundled LibRaw, libheif, libjxl and OpenEXRCore
+  Statically linked into the bundled LibRaw, libjxl and OpenEXRCore
   libraries of the Linux packages (all except the Flatpak), so they need no C++
   runtime from the system.
 
@@ -565,7 +548,7 @@ with the package instead of only being linked. Which component uses which one is
 stated above; the copyright lines belong to the components, not to these texts.
 
 The GPL and LGPL libraries are not repeated here: their texts ship beside the
-libraries themselves (FerrumBuild/FerrumPix/libraw, FerrumBuild/FerrumPix/libheif), together with the
+libraries themselves (FerrumBuild/FerrumPix/libraw), together with the
 source reference each of them requires.
 
 

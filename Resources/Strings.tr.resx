@@ -14051,4 +14051,70 @@
   <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
     <value>Seçim ve maske etkili olmaya devam eder. CTRL+H ya da bir tıklama onları yeniden gösterir</value>
   </data>
+  <data name="Diese_Datei_nutzt_Nikons_RAW_Kompression_High_Ef_e7e5736d" xml:space="preserve">
+    <value>Bu dosya Nikon'un High Efficiency RAW sıkıştırmasını kullanıyor. Bu biçimin patent durumu belirsiz olduğu için FerrumPix onun için bir kod çözücü içermiyor. Fotoğrafı düzenlemek için ücretsiz Adobe DNG Converter ile DNG'ye dönüştürün veya Nikon'un kayıpsız sıkıştırılmış RAW biçiminde çekim yapın.</value>
+  </data>
+  <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
+    <value>HEVC'nin patent durumu belirsiz olduğu için FerrumPix HEIC dosyaları için kod çözücü sunmaz. Sistemde kurulu bir kod çözücü varsa FerrumPix onu kullanır. Alternatif olarak kamera veya telefon JPEG kaydedecek şekilde ayarlanabilir.</value>
+  </data>
+  <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
+    <value>Windows: HEVC kod çözücülü bir libheif.dll dosyasını, örneğin MSYS2'den, ihtiyaç duyduğu tüm DLL dosyalarıyla birlikte {0} klasörüne koyun. PATH arama yolunda bulunuyorsa FerrumPix onu orada da bulur.</value>
+  </data>
+  <data name="macOS_einmalig_installieren_mit_brew_install_lib_5c2789a9" xml:space="preserve">
+    <value>macOS: bir kez şununla kurun: brew install libheif</value>
+  </data>
+  <data name="Flatpak_der_Decoder_kommt_mit_der_Laufzeiterweit_7bc20298" xml:space="preserve">
+    <value>Flatpak: kod çözücü, Flatpak'in normalde kendisi kurduğu org.freedesktop.Platform.codecs-extra çalışma zamanı uzantısıyla gelir. Eksikse flatpak update ile alın.</value>
+  </data>
+  <data name="Linux_libheif_mit_HEVC_Decoder_aus_der_Paketverw_b0ff5aee" xml:space="preserve">
+    <value>Linux: paket yöneticisinden HEVC kod çözücülü libheif kurun; Debian ve Ubuntu'da libheif1 ve varsa libheif-plugin-libde265, Fedora'da RPM Fusion'dan libheif-freeworld.</value>
+  </data>
+  <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
+    <value>HEIC önizlemesi (HEVC kod çözücü yok)</value>
+  </data>
+  <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
+    <value>Dosyada saklanan daha küçük önizleme görüntüsü gösteriliyor.</value>
+  </data>
+  <data name="HEIC_ohne_HEVC_Decoder_nicht_lesbar_77576f51" xml:space="preserve">
+    <value>HEIC, HEVC kod çözücü olmadan okunamaz</value>
+  </data>
+  <data name="LibRaw_steht_unter_der_LGPL_libmpv_unter_der_GPL_efc0f33a" xml:space="preserve">
+    <value>LibRaw LGPL, libmpv GPL ile lisanslıdır. İkisi de dinamik olarak yüklenir ve kendi derlemenizle değiştirilebilir. Lisans metinleri ve köken notları her pakette bulunur, genellikle uygulamanın yanındaki licenses klasöründe.</value>
+  </data>
+  <data name="RAW_Dateien_entwickeln_ohne_Decoder_f_r_Nikon_HE_cec11049" xml:space="preserve">
+    <value>RAW dosyalarını işleme, Nikon HE kod çözücüsü olmadan</value>
+  </data>
+  <data name="Den_Decoder_f_r_Nikons_RAW_Format_High_Efficienc_453acfd7" xml:space="preserve">
+    <value>Birlikte gelen LibRaw, patent durumu belirsiz olduğu için Nikon'un High Efficiency RAW biçimi (HE ve HE*) için kod çözücü içermez. Bu dosyalar yalnızca gömülü önizlemeleriyle açılır; DNG'ye dönüştürülünce düzenlenebilir.</value>
+  </data>
+  <data name="libavif_liest_AVIF_Dateien_mit_dem_enthaltenen_d_0e81a048" xml:space="preserve">
+    <value>libavif, AV1 kod çözücüsü olarak içerdiği dav1d ile AVIF dosyalarını okur. İkisi de BSD lisanslıdır ve AV1, Alliance for Open Media'nın telifsiz patent lisansı kapsamındadır. Flatpak dışındaki her paket libavif'i getirir, Flatpak onu çalışma zamanından alır ve macOS önce kendi okuyucusuna sorar. O olmadan yalnızca AVIF dosyaları açılmaz.</value>
+  </data>
+  <data name="libheif_liest_HEIC_und_HEIF_Dateien_und_wird_von_3cce8b38" xml:space="preserve">
+    <value>libheif HEIC ve HEIF dosyalarını okur ve HEVC'nin patent durumu belirsiz olduğu için hiçbir pakette sunulmaz. FerrumPix sistemde kurulu bir libheif kullanır: Linux'ta paket yöneticisinden, Flatpak'te onun çalışma zamanından, Windows'ta FerrumPix'in yerel veri klasöründeki heif klasöründen veya arama yolundan; macOS'ta HEIC'i sistemin kendisi okur. HEVC kod çözücü yoksa FerrumPix HEIC dosyalarını yalnızca dosyada varsa gömülü JPEG önizlemesi olarak gösterir ve açılışta kod çözücünün nasıl ekleneceğini açıklar.</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_cf69343a" xml:space="preserve">
+    <value>AVIF dosyalarını okuma</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_in_libavif_enthalten_ab965848" xml:space="preserve">
+    <value>AVIF dosyalarını okuma, libavif içinde</value>
+  </data>
+  <data name="Nicht_mitgeliefert_macOS_liest_HEIC_selbst_c9a6f2d5" xml:space="preserve">
+    <value>Birlikte gelmez. macOS HEIC'i kendisi okur</value>
+  </data>
+  <data name="Nicht_mitgeliefert_und_auf_diesem_System_nicht_g_23b9bb7e" xml:space="preserve">
+    <value>Birlikte gelmez ve bu sistemde bulunamadı</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_mit_HEVC_Decoder_848f0142" xml:space="preserve">
+    <value>Birlikte gelmez. Bulundu: {0}, HEVC kod çözücülü</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_ohne_HEVC_Decoder_3a0468b7" xml:space="preserve">
+    <value>Birlikte gelmez. Bulundu: {0}, HEVC kod çözücüsüz</value>
+  </data>
+  <data name="AVIF_Dateien_ffnet_FerrumPix_dagegen_ab_Werk_f8077613" xml:space="preserve">
+    <value>AVIF dosyalarını ise FerrumPix doğrudan açar.</value>
+  </data>
+  <data name="libavif_8435c41a" xml:space="preserve">
+    <value>libavif</value>
+  </data>
 </root>

@@ -14047,4 +14047,70 @@
   <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
     <value>Výběr a maska dál působí. CTRL+H nebo kliknutí je znovu zobrazí</value>
   </data>
+  <data name="Diese_Datei_nutzt_Nikons_RAW_Kompression_High_Ef_e7e5736d" xml:space="preserve">
+    <value>Tento soubor používá kompresi RAW High Efficiency od Nikonu. Protože patentová situace tohoto formátu je nejasná, FerrumPix pro něj neobsahuje dekodér. Chcete-li fotografii upravit, převeďte ji do DNG bezplatným programem Adobe DNG Converter, nebo fotografujte v bezeztrátově komprimovaném formátu RAW od Nikonu.</value>
+  </data>
+  <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
+    <value>Kvůli nejasné patentové situaci kolem HEVC nedodává FerrumPix dekodér pro soubory HEIC. Pokud je některý nainstalován v systému, FerrumPix ho použije. Případně lze fotoaparát nebo telefon nastavit tak, aby ukládal JPEG.</value>
+  </data>
+  <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
+    <value>Windows: soubor libheif.dll s dekodérem HEVC, například z MSYS2, vložte spolu se všemi soubory DLL, které potřebuje, do složky {0}. Pokud je v cestě PATH, FerrumPix ho najde i tam.</value>
+  </data>
+  <data name="macOS_einmalig_installieren_mit_brew_install_lib_5c2789a9" xml:space="preserve">
+    <value>macOS: jednorázově nainstalujte příkazem: brew install libheif</value>
+  </data>
+  <data name="Flatpak_der_Decoder_kommt_mit_der_Laufzeiterweit_7bc20298" xml:space="preserve">
+    <value>Flatpak: dekodér přichází s rozšířením běhového prostředí org.freedesktop.Platform.codecs-extra, které Flatpak obvykle nainstaluje sám. Pokud chybí, doplňte ho příkazem flatpak update.</value>
+  </data>
+  <data name="Linux_libheif_mit_HEVC_Decoder_aus_der_Paketverw_b0ff5aee" xml:space="preserve">
+    <value>Linux: nainstalujte libheif s dekodérem HEVC ze správce balíčků, v Debianu a Ubuntu libheif1 a tam, kde je k dispozici, libheif-plugin-libde265, ve Fedoře libheif-freeworld z RPM Fusion.</value>
+  </data>
+  <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
+    <value>Náhled HEIC (bez dekodéru HEVC)</value>
+  </data>
+  <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
+    <value>Zobrazuje se menší náhledový obrázek uložený v souboru.</value>
+  </data>
+  <data name="HEIC_ohne_HEVC_Decoder_nicht_lesbar_77576f51" xml:space="preserve">
+    <value>HEIC nelze bez dekodéru HEVC přečíst</value>
+  </data>
+  <data name="LibRaw_steht_unter_der_LGPL_libmpv_unter_der_GPL_efc0f33a" xml:space="preserve">
+    <value>LibRaw podléhá licenci LGPL, libmpv licenci GPL. Obě se načítají dynamicky a lze je nahradit vlastním sestavením. Texty licencí a doklady o původu jsou součástí každého balíčku, obvykle ve složce licenses vedle aplikace.</value>
+  </data>
+  <data name="RAW_Dateien_entwickeln_ohne_Decoder_f_r_Nikon_HE_cec11049" xml:space="preserve">
+    <value>Vyvolání souborů RAW, bez dekodéru pro Nikon HE</value>
+  </data>
+  <data name="Den_Decoder_f_r_Nikons_RAW_Format_High_Efficienc_453acfd7" xml:space="preserve">
+    <value>Přibalená knihovna LibRaw neobsahuje dekodér pro formát RAW High Efficiency od Nikonu (HE a HE*), protože jeho patentová situace je nejasná. Takové soubory se otevřou jen s vloženým náhledem; po převodu do DNG je lze upravovat.</value>
+  </data>
+  <data name="libavif_liest_AVIF_Dateien_mit_dem_enthaltenen_d_0e81a048" xml:space="preserve">
+    <value>libavif čte soubory AVIF s přiloženým dav1d jako dekodérem AV1. Obě podléhají licenci BSD a AV1 pokrývá bezplatná patentová licence Alliance for Open Media. Každý balíček kromě Flatpaku přináší libavif s sebou, Flatpak ji bere ze svého běhového prostředí a macOS se nejprve ptá vlastního čtečky. Bez ní zůstanou neotevřené jen soubory AVIF.</value>
+  </data>
+  <data name="libheif_liest_HEIC_und_HEIF_Dateien_und_wird_von_3cce8b38" xml:space="preserve">
+    <value>libheif čte soubory HEIC a HEIF a není součástí žádného balíčku, protože patentová situace kolem HEVC je nejasná. FerrumPix používá libheif nainstalovanou v systému: v Linuxu ze správce balíčků, ve Flatpaku z jeho běhového prostředí, ve Windows ze složky heif v místní datové složce FerrumPix nebo z cesty PATH; v macOS čte HEIC sám systém. Bez dekodéru HEVC zobrazí FerrumPix soubory HEIC jen jako vložený náhled JPEG, pokud ho soubor obsahuje, a při otevření vysvětlí, jak dekodér doplnit.</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_cf69343a" xml:space="preserve">
+    <value>Čtení souborů AVIF</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_in_libavif_enthalten_ab965848" xml:space="preserve">
+    <value>Čtení souborů AVIF, součást libavif</value>
+  </data>
+  <data name="Nicht_mitgeliefert_macOS_liest_HEIC_selbst_c9a6f2d5" xml:space="preserve">
+    <value>Není přibaleno. macOS čte HEIC sám</value>
+  </data>
+  <data name="Nicht_mitgeliefert_und_auf_diesem_System_nicht_g_23b9bb7e" xml:space="preserve">
+    <value>Není přibaleno a v tomto systému nebylo nalezeno</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_mit_HEVC_Decoder_848f0142" xml:space="preserve">
+    <value>Není přibaleno. Nalezeno: {0}, s dekodérem HEVC</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_ohne_HEVC_Decoder_3a0468b7" xml:space="preserve">
+    <value>Není přibaleno. Nalezeno: {0}, bez dekodéru HEVC</value>
+  </data>
+  <data name="AVIF_Dateien_ffnet_FerrumPix_dagegen_ab_Werk_f8077613" xml:space="preserve">
+    <value>Soubory AVIF naopak FerrumPix otevře bez dalšího.</value>
+  </data>
+  <data name="libavif_8435c41a" xml:space="preserve">
+    <value>libavif</value>
+  </data>
 </root>

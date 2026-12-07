@@ -38,29 +38,149 @@ Namespace Services
                 New MetadataExtractor.IO.ByteArrayReader(payload, CInt(tiffStart)), CInt(tiffStart))
         End Function
 
+        ''' <summary>Das groesste Bild, das die Datei als JPEG traegt (Eintragstyp "jpeg"), als
+        ''' Bytes einer gewoehnlichen JPEG-Datei, oder Nothing.
+        '''
+        ''' Fuer HEIC ohne HEVC-Decoder: FerrumPix liefert keinen mit (Patentlage von HEVC), und
+        ''' ohne ihn bleibt vom Hauptbild nichts. Fujifilm legt seine Vorschaubilder aber als JPEG ab
+        ''' (gesehen 1600x1200, 640x480, 160x120), und die lassen sich ohne libheif lesen. Telefone
+        ''' speichern ihre Vorschaubilder als HEVC; dort liefert das hier Nothing.
+        '''
+        ''' Die Lage des Hauptbilds (irot) traegt der Eintrag nicht; der Aufrufer dreht nach
+        ''' <see cref="ReadPrimaryRotation"/>.</summary>
+        Public Shared Function ReadLargestJpegItem(path As String) As Byte()
+            Try
+                Return ReadItemPayload(path, "jpeg", preferLargest:=True)
+            Catch
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Die Drehung des Hauptbilds (irot, gegen den Uhrzeigersinn, 0/90/180/270) und
+        ''' seine Masse vor der Drehung (ispe), ohne Dekoder aus dem Container gelesen. (0, 0, 0),
+        ''' wenn die Datei sie nicht traegt oder nicht lesbar ist. Spiegelungen (imir) bleiben aussen
+        ''' vor: fuer ein Vorschaubild ohne Dekoder zaehlt die Lage, und Kameras spiegeln nicht.
+        '''
+        ''' Aufbau: "pitm" nennt das Hauptbild, "iprp" haelt in "ipco" die Eigenschaften (ab 1
+        ''' gezaehlt) und in "ipma" ihre Zuordnung zu den Eintraegen.</summary>
+        Public Shared Function ReadPrimaryRotation(path As String) As (RotationCcw As Integer, Width As Integer, Height As Integer)
+            Try
+                Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+                    Dim meta = ReadTopLevelBox(stream, "meta")
+                    If meta Is Nothing OrElse meta.Length < 4 Then Return (0, 0, 0)
+                    Dim primary As Long = -1
+                    Dim properties As New List(Of (Type As String, Start As Integer, Finish As Integer))
+                    Dim associations As New Dictionary(Of UInteger, List(Of Integer))
+                    For Each child In ChildBoxes(meta, 4, meta.Length)
+                        Select Case child.Type
+                            Case "pitm"
+                                If child.Finish - child.Start >= 6 Then
+                                    primary = If(meta(child.Start) = 0,
+                                                 BinaryPrimitives.ReadUInt16BigEndian(meta.AsSpan(child.Start + 4, 2)),
+                                                 If(child.Finish - child.Start >= 8, CLng(BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(child.Start + 4, 4))), -1L))
+                                End If
+                            Case "iprp"
+                                For Each part In ChildBoxes(meta, child.Start, child.Finish)
+                                    If part.Type = "ipco" Then
+                                        properties.AddRange(ChildBoxes(meta, part.Start, part.Finish))
+                                    ElseIf part.Type = "ipma" Then
+                                        CollectAssociations(meta, part.Start, part.Finish, associations)
+                                    End If
+                                Next
+                        End Select
+                    Next
+                    Dim indices As List(Of Integer) = Nothing
+                    If primary < 0 OrElse Not associations.TryGetValue(CUInt(primary), indices) Then Return (0, 0, 0)
+                    Dim rotation = 0, width = 0, height = 0
+                    For Each index In indices
+                        If index < 1 OrElse index > properties.Count Then Continue For
+                        Dim prop = properties(index - 1)
+                        If prop.Type = "irot" AndAlso prop.Finish > prop.Start Then
+                            rotation = (meta(prop.Start) And 3) * 90
+                        ElseIf prop.Type = "ispe" AndAlso prop.Finish - prop.Start >= 12 Then
+                            width = CInt(Math.Min(Integer.MaxValue, BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(prop.Start + 4, 4))))
+                            height = CInt(Math.Min(Integer.MaxValue, BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(prop.Start + 8, 4))))
+                        End If
+                    Next
+                    Return (rotation, width, height)
+                End Using
+            Catch
+                Return (0, 0, 0)
+            End Try
+        End Function
+
+        ''' <summary>Aus "ipma" je Eintrag die Nummern seiner Eigenschaften (ab 1 gezaehlt).</summary>
+        Private Shared Sub CollectAssociations(data As Byte(), start As Integer, finish As Integer, result As Dictionary(Of UInteger, List(Of Integer)))
+            If finish - start < 8 Then Return
+            Dim version = data(start)
+            Dim wideIndex = (data(start + 3) And 1) = 1
+            Dim p = start + 4
+            Dim entryCount = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(p, 4)) : p += 4
+            For entry = 1L To entryCount
+                Dim id As UInteger
+                If version < 1 Then
+                    If p + 2 > finish Then Return
+                    id = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(p, 2)) : p += 2
+                Else
+                    If p + 4 > finish Then Return
+                    id = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(p, 4)) : p += 4
+                End If
+                If p + 1 > finish Then Return
+                Dim count = CInt(data(p)) : p += 1
+                Dim list As New List(Of Integer)
+                For i = 1 To count
+                    If wideIndex Then
+                        If p + 2 > finish Then Return
+                        list.Add(BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(p, 2)) And &H7FFF) : p += 2
+                    Else
+                        If p + 1 > finish Then Return
+                        list.Add(data(p) And &H7F) : p += 1
+                    End If
+                Next
+                result(id) = list
+            Next
+        End Sub
+
         Private Structure ItemLocation
             Public ConstructionMethod As Integer
             Public Extents As List(Of (Offset As Long, Length As Long))
         End Structure
 
         Private Shared Function ReadExifPayload(path As String) As Byte()
+            Return ReadItemPayload(path, "Exif", preferLargest:=False)
+        End Function
+
+        ''' <summary>Die Bytes eines Eintrags dieses Typs: der erste vollstaendig lesbare, mit
+        ''' <paramref name="preferLargest"/> der groesste.</summary>
+        Private Shared Function ReadItemPayload(path As String, itemType As String, preferLargest As Boolean) As Byte()
             Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
                 Dim meta = ReadTopLevelBox(stream, "meta")
                 If meta Is Nothing OrElse meta.Length < 4 Then Return Nothing
 
                 ' "meta" ist eine FullBox: vier Byte Fassung und Merker vor den Kindern.
-                Dim exifIds As New HashSet(Of UInteger)
+                Dim itemIds As New HashSet(Of UInteger)
                 Dim locations As New Dictionary(Of UInteger, ItemLocation)
                 Dim idat As (Start As Integer, Length As Integer) = (-1, 0)
                 For Each child In ChildBoxes(meta, 4, meta.Length)
                     Select Case child.Type
-                        Case "iinf" : CollectExifItems(meta, child.Start, child.Finish, exifIds)
+                        Case "iinf" : CollectItemsOfType(meta, child.Start, child.Finish, itemType, itemIds)
                         Case "iloc" : CollectLocations(meta, child.Start, child.Finish, locations)
                         Case "idat" : idat = (child.Start, child.Finish - child.Start)
                     End Select
                 Next
 
-                For Each id In exifIds
+                ' Bei preferLargest die Eintraege nach Groesse absteigend; der erste vollstaendige gewinnt.
+                Dim ordered As IEnumerable(Of UInteger) = itemIds
+                If preferLargest Then
+                    ordered = itemIds.OrderByDescending(
+                        Function(candidate)
+                            Dim found As ItemLocation = Nothing
+                            If Not locations.TryGetValue(candidate, found) OrElse found.Extents Is Nothing Then Return 0L
+                            Return found.Extents.Sum(Function(e) e.Length)
+                        End Function).ToList()
+                End If
+
+                For Each id In ordered
                     Dim location As ItemLocation = Nothing
                     If Not locations.TryGetValue(id, location) Then Continue For
                     Dim total = 0L
@@ -149,9 +269,9 @@ Namespace Services
             End While
         End Function
 
-        ''' <summary>Aus "iinf" die Nummern der Eintraege vom Typ "Exif". Nur die Fassungen 2 und 3
-        ''' von "infe" tragen einen Typ; aeltere kommen in HEIF nicht vor.</summary>
-        Private Shared Sub CollectExifItems(data As Byte(), start As Integer, finish As Integer, exifIds As HashSet(Of UInteger))
+        ''' <summary>Aus "iinf" die Nummern der Eintraege dieses Typs ("Exif", "jpeg"). Nur die
+        ''' Fassungen 2 und 3 von "infe" tragen einen Typ; aeltere kommen in HEIF nicht vor.</summary>
+        Private Shared Sub CollectItemsOfType(data As Byte(), start As Integer, finish As Integer, itemType As String, itemIds As HashSet(Of UInteger))
             If finish - start < 6 Then Return
             Dim version = data(start)
             Dim first = start + 4 + If(version = 0, 2, 4)
@@ -171,7 +291,7 @@ Namespace Services
                 End If
                 p += 2 ' protection_index
                 If p + 4 > entry.Finish Then Continue For
-                If Text.Encoding.ASCII.GetString(data, p, 4) = "Exif" Then exifIds.Add(id)
+                If Text.Encoding.ASCII.GetString(data, p, 4) = itemType Then itemIds.Add(id)
             Next
         End Sub
 

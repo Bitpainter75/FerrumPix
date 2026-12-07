@@ -2,6 +2,16 @@
 
 ### Changes
 
+- **Nikon High Efficiency raw files open as a preview.** Raw files in Nikon's High Efficiency
+  format (HE and HE*) are no longer developed, because the patent situation for this format is
+  unclear. FerrumPix shows the preview the camera stores in the file and explains how to convert
+  the photo to DNG for editing.
+
+- **HEIC needs a decoder you install yourself.** Because the patent situation of HEVC is unclear,
+  FerrumPix no longer brings its own HEIC decoder. If one is installed on your system, HEIC and
+  HEIF photos open as before. Without it, FerrumPix shows the preview stored in the file where
+  there is one and tells you how to add a decoder for your system. AVIF still opens out of the box.
+
 - **Blacks reaches deeper and is gentler at small values.** Pulling Blacks down now darkens the
   deepest tones fully instead of stopping short at strong settings, and small moves like -10 no
   longer act too strongly. This applies to new edits; saved edits look as before.
@@ -55,4 +65,9 @@
   When pasting or moving, the incoming file shows its real size, date and dimensions again, and
   both cards have their headings back. The suggested new name uses the word for "copy" in your
   language instead of always the German "Kopie", also when duplicating in the gallery.
+
+- **No more dark specks in DNGs from some compact cameras and phones.** Some compact cameras and
+  phones mark the sensor's known faulty pixels in the DNG and leave them black. FerrumPix now
+  follows that list in the file and fills those pixels in from their neighbours. The same goes for
+  drones that list their faulty pixels. Other photos are not affected.
 

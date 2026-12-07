@@ -28,14 +28,15 @@ Namespace Services
         Private Sub New()
         End Sub
 
-        ''' <summary>Liest die Datei ueber einen eigenen Leser? HEIF, JPEG XL und JPEG 2000 nur, wenn
-        ''' die Bibliothek da ist - wie bisher in OpenSourceStream. Ein TIFF mit Gleitkomma nicht:
+        ''' <summary>Liest die Datei ueber einen eigenen Leser? JPEG XL und JPEG 2000 nur, wenn
+        ''' die Bibliothek da ist - wie bisher in OpenSourceStream. HEIF auch ohne libheif, wenn sie
+        ''' ein eingebettetes JPEG-Vorschaubild traegt (HeifDecodeService.CanRead). Ein TIFF mit Gleitkomma nicht:
         ''' es ist lineares Licht und geht den RAW-Weg (RawPreviewService.IsSupportedRaw).</summary>
         Public Shared Function CanDecode(path As String) As Boolean
             If String.IsNullOrWhiteSpace(path) Then Return False
             Return IcoPreviewService.IsSupportedIco(path) OrElse
                    PsdPreviewService.IsSupportedPsd(path) OrElse
-                   (HeifDecodeService.IsSupportedHeif(path) AndAlso HeifDecodeService.IsAvailable) OrElse
+                   HeifDecodeService.CanRead(path) OrElse
                    (JxlDecodeService.IsSupportedJxl(path) AndAlso JxlDecodeService.IsAvailable) OrElse
                    (TiffPreviewService.IsSupportedTiff(path) AndAlso Not TiffPreviewService.IsFloatTiff(path)) OrElse
                    (Jpeg2000DecodeService.IsSupportedJpeg2000(path) AndAlso Jpeg2000DecodeService.IsAvailable) OrElse

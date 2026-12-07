@@ -14047,4 +14047,70 @@
   <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
     <value>選択範囲とマスクは引き続き有効です。CTRL+H またはクリックで再表示します</value>
   </data>
+  <data name="Diese_Datei_nutzt_Nikons_RAW_Kompression_High_Ef_e7e5736d" xml:space="preserve">
+    <value>このファイルはニコンの High Efficiency RAW 圧縮を使用しています。この形式の特許状況が不明確なため、FerrumPix にはそのデコーダーが含まれていません。写真を編集するには、無料の Adobe DNG Converter で DNG に変換するか、ニコンのロスレス圧縮 RAW 形式で撮影してください。</value>
+  </data>
+  <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
+    <value>HEVC の特許状況が不明確なため、FerrumPix は HEIC ファイル用のデコーダーを同梱していません。システムにインストールされていれば、FerrumPix はそれを使います。カメラやスマートフォンを JPEG で保存するよう設定することもできます。</value>
+  </data>
+  <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
+    <value>Windows: HEVC デコーダー付きの libheif.dll（MSYS2 のものなど）を、必要なすべての DLL ファイルと一緒にフォルダー {0} に置いてください。検索パス PATH 上にあれば、FerrumPix はそこでも見つけます。</value>
+  </data>
+  <data name="macOS_einmalig_installieren_mit_brew_install_lib_5c2789a9" xml:space="preserve">
+    <value>macOS: 次のコマンドで一度インストールしてください: brew install libheif</value>
+  </data>
+  <data name="Flatpak_der_Decoder_kommt_mit_der_Laufzeiterweit_7bc20298" xml:space="preserve">
+    <value>Flatpak: デコーダーはランタイム拡張 org.freedesktop.Platform.codecs-extra に含まれ、通常は Flatpak が自動でインストールします。ない場合は flatpak update で取得してください。</value>
+  </data>
+  <data name="Linux_libheif_mit_HEVC_Decoder_aus_der_Paketverw_b0ff5aee" xml:space="preserve">
+    <value>Linux: パッケージマネージャーから HEVC デコーダー付きの libheif をインストールしてください。Debian と Ubuntu では libheif1 と、ある場合は libheif-plugin-libde265、Fedora では RPM Fusion の libheif-freeworld です。</value>
+  </data>
+  <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
+    <value>HEIC プレビュー（HEVC デコーダーなし）</value>
+  </data>
+  <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
+    <value>ファイルに含まれる小さめのプレビュー画像を表示しています。</value>
+  </data>
+  <data name="HEIC_ohne_HEVC_Decoder_nicht_lesbar_77576f51" xml:space="preserve">
+    <value>HEVC デコーダーがないため HEIC を読み込めません</value>
+  </data>
+  <data name="LibRaw_steht_unter_der_LGPL_libmpv_unter_der_GPL_efc0f33a" xml:space="preserve">
+    <value>LibRaw は LGPL、libmpv は GPL のもとで提供されます。どちらも動的に読み込むため、自作ビルドに置き換えられます。ライセンス本文と由来の記録は各パッケージに含まれ、通常はアプリケーションの隣の licenses フォルダーにあります。</value>
+  </data>
+  <data name="RAW_Dateien_entwickeln_ohne_Decoder_f_r_Nikon_HE_cec11049" xml:space="preserve">
+    <value>RAW ファイルの現像（Nikon HE 用デコーダーなし）</value>
+  </data>
+  <data name="Den_Decoder_f_r_Nikons_RAW_Format_High_Efficienc_453acfd7" xml:space="preserve">
+    <value>同梱の LibRaw には、特許状況が不明確なため、Nikon の RAW 形式 High Efficiency（HE と HE*）のデコーダーが含まれていません。こうしたファイルは埋め込みプレビューでのみ開きます。DNG に変換すれば編集できます。</value>
+  </data>
+  <data name="libavif_liest_AVIF_Dateien_mit_dem_enthaltenen_d_0e81a048" xml:space="preserve">
+    <value>libavif は AVIF ファイルを読み込み、AV1 デコーダーとして同梱の dav1d を使います。どちらも BSD ライセンスで、AV1 は Alliance for Open Media のロイヤリティフリーの特許ライセンスの対象です。Flatpak 以外のすべてのパッケージが libavif を同梱し、Flatpak はランタイムのものを使い、macOS はまず自身のリーダーを使います。ない場合は AVIF ファイルだけが開けません。</value>
+  </data>
+  <data name="libheif_liest_HEIC_und_HEIF_Dateien_und_wird_von_3cce8b38" xml:space="preserve">
+    <value>libheif は HEIC と HEIF ファイルを読み込みますが、HEVC の特許状況が不明確なため、どのパッケージにも同梱していません。FerrumPix はシステムにインストールされた libheif を使います。Linux ではパッケージマネージャーから、Flatpak ではそのランタイムから、Windows では FerrumPix のローカルデータフォルダー内の heif フォルダーまたは検索パスから取得し、macOS ではシステム自身が HEIC を読み込みます。HEVC デコーダーがない場合、FerrumPix は HEIC ファイルに埋め込み JPEG プレビューがあればそれだけを表示し、開くときにデコーダーの追加方法を案内します。</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_cf69343a" xml:space="preserve">
+    <value>AVIF ファイルの読み込み</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_in_libavif_enthalten_ab965848" xml:space="preserve">
+    <value>AVIF ファイルの読み込み（libavif に同梱）</value>
+  </data>
+  <data name="Nicht_mitgeliefert_macOS_liest_HEIC_selbst_c9a6f2d5" xml:space="preserve">
+    <value>同梱なし。macOS は HEIC を自身で読み込みます</value>
+  </data>
+  <data name="Nicht_mitgeliefert_und_auf_diesem_System_nicht_g_23b9bb7e" xml:space="preserve">
+    <value>同梱なし。このシステムでは見つかりません</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_mit_HEVC_Decoder_848f0142" xml:space="preserve">
+    <value>同梱なし。検出: {0}（HEVC デコーダーあり）</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_ohne_HEVC_Decoder_3a0468b7" xml:space="preserve">
+    <value>同梱なし。検出: {0}（HEVC デコーダーなし）</value>
+  </data>
+  <data name="AVIF_Dateien_ffnet_FerrumPix_dagegen_ab_Werk_f8077613" xml:space="preserve">
+    <value>一方、AVIF ファイルは FerrumPix がそのまま開けます。</value>
+  </data>
+  <data name="libavif_8435c41a" xml:space="preserve">
+    <value>libavif</value>
+  </data>
 </root>

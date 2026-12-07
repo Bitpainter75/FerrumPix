@@ -497,7 +497,7 @@ Namespace Services
                         End Using
                     End Using
                 End If
-                If HeifDecodeService.IsSupportedHeif(filePath) AndAlso HeifDecodeService.IsAvailable Then
+                If HeifDecodeService.IsSupportedHeif(filePath) AndAlso HeifDecodeService.CanRead(filePath) Then
                     Return HeifDecodeService.TryGetSize(filePath)
                 End If
                 If JxlDecodeService.IsSupportedJxl(filePath) AndAlso JxlDecodeService.IsAvailable Then

@@ -6,12 +6,15 @@ Imports SkiaSharp
 Namespace Services
 
     ''' <summary>
-    ''' Liest HEIC/HEIF und AVIF über libheif - SkiaSharp kann beides nicht. Die mitgelieferte
-    ''' libheif bringt für HEIC libde265 und für AVIF dav1d mit (FerrumBuild/FerrumPix/libheif/dav1d.sh), für
-    ''' Bilder, die eine HEIF als JPEG trägt (die Vorschaubilder von Fujifilm), ihren eingebauten
-    ''' JPEG-Dekoder gegen eine eigene libjpeg (FerrumBuild/FerrumPix/libheif/jpeg.sh); fehlt
-    ''' einer Bibliothek der Dekoder, scheitert heif_decode_image, und die Datei bleibt leer. Damit lassen sich iPhone-Fotos direkt ansehen und bearbeiten,
-    ''' statt sie vorher umwandeln zu müssen; geschrieben wird HEIC bewusst NICHT (siehe unten).
+    ''' Liest HEIC/HEIF und AVIF über libheif - SkiaSharp kann beides nicht. FerrumPix LIEFERT
+    ''' KEINE libheif MIT, auf keiner Plattform: HEIC ist in aller Regel HEVC-kodiert, und die
+    ''' Patentlage von HEVC ist unklar (Audits/FALLEN_UND_ENTSCHEIDUNGEN.md). Gelesen wird mit einer
+    ''' libheif, die das System oder der Anwender selbst installiert hat; welche Dekoder sie
+    ''' kennt (HEVC, AV1, JPEG), bestimmt sie. Fehlt einer, scheitert heif_decode_image, und es
+    ''' bleibt das eingebettete JPEG-Vorschaubild, wenn die Datei eins traegt (Fujifilm, siehe
+    ''' <see cref="TryDecodeEmbeddedJpeg"/>). Damit lassen sich iPhone-Fotos direkt ansehen und
+    ''' bearbeiten, statt sie vorher umwandeln zu müssen; geschrieben wird HEIC bewusst NICHT
+    ''' (siehe unten).
     '''
     ''' Auf macOS bringt das Betriebssystem den Dekoder selbst mit, dort ist HEIC das Standardformat
     ''' der Kamera und ein extra installiertes libheif die Ausnahme. Diesen Weg kapselt
@@ -29,32 +32,28 @@ Namespace Services
     ''' Geladen wird dynamisch über NativeLibrary.Load + Delegates, genau wie bei LibRaw: der
     ''' DllImport-Resolver der Assembly ist bereits belegt (nur EINER erlaubt), und so bleibt die
     ''' Verfügbarkeit sauber prüfbar. Fehlt libheif, meldet IsAvailable False und ALLES läuft wie
-    ''' bisher - HEIC-Dateien erscheinen dann einfach nicht als Bild, kein Absturz.
+    ''' bisher - HEIC-Dateien erscheinen dann nur mit eingebettetem JPEG-Vorschaubild oder gar
+    ''' nicht als Bild, kein Absturz. Der Editor sagt dazu einmal je Programmlauf, warum und wie
+    ''' sich ein Decoder nachrüsten lässt (<see cref="MissingDecoderHint"/>).
     '''
-    ''' WOHER DIE BIBLIOTHEK KOMMT, hängt von der Plattform ab:
+    ''' WO GESUCHT WIRD (<see cref="SearchCandidates"/>), je Plattform:
     '''
-    '''   Linux    AppImage, portables ZIP (und damit AUR), deb und rpm bringen eine eigene
-    '''            libheif.so.1 mit libde265, dav1d und libjpeg darin mit (FerrumBuild/FerrumPix/libheif/build-linux.sh); sie geht
-    '''            der des Systems vor (siehe BundledLibraryOrder), die nur noch Rueckfall ist. Der
-    '''            Flatpak nimmt libheif aus seiner Laufzeit.
-    '''   macOS    zuerst ImageIO (siehe oben). Als Rueckfall dahinter bringt das Mac-Paket eine
-    '''            libheif.dylib im Zuschnitt der Windows-Datei mit, unter runtimes/osx-*/native
-    '''            (FerrumBuild/FerrumPix/libheif/build-macos.sh). Sie geht einer libheif aus Homebrew vor.
-    '''   Windows  MITGELIEFERT, seit dem 26. August 2026. Vorher lag dort nichts bei, mit dem
-    '''            Codec als Begründung: HEIC ist in aller Regel HEVC-kodiert, HEVC ist
-    '''            patentbelastet, und diese Entscheidung sollte die Distribution treffen.
-    '''            Nur gibt es unter Windows keine, die sie treffen könnte - und dasselbe Paket
-    '''            bringt mit libmpv längst einen HEVC-Dekoder für Video mit. Die Zurückhaltung
-    '''            bei Standbildern stand damit neben einer Datei, die für Video dasselbe tut.
-    '''            Übrig blieb ein Anwender, der sich eine libheif.dll aus dem Netz suchen musste
-    '''            und mit der üblichen Einzeldatei scheiterte, weil ihr Dekoder und Laufzeit
-    '''            fehlen. Gebaut wird sie deshalb selbst, als EINE Datei ohne Beigaben und ohne
-    '''            Encoder: FerrumBuild/FerrumPix/libheif/build-windows.sh.
+    '''   Linux    nur der Suchpfad des Systems (libheif.so.1). Arch und Debian/Ubuntu fuehren
+    '''            libheif mit HEVC-Decoder (Debian ab 13 und Ubuntu ab 24.04 als eigenes Paket
+    '''            libheif-plugin-libde265), Fedora nur ueber libheif-freeworld aus RPM Fusion.
+    '''            Der Flatpak nimmt libheif aus seiner Laufzeit, den HEVC-Teil als Plugin aus
+    '''            deren Erweiterung codecs-extra; beides liefert die Laufzeit, nicht FerrumPix.
+    '''   macOS    zuerst ImageIO (siehe oben), dahinter eine libheif aus Homebrew
+    '''            (/opt/homebrew/lib, /usr/local/lib) oder dem Suchpfad.
+    '''   Windows  Windows kennt keine libheif. Der Anwender legt eine libheif.dll mit HEVC-Decoder
+    '''            samt ihren DLLs in <see cref="UserLibraryFolder"/>, oder sie liegt im Suchpfad
+    '''            (PATH, etwa der Ordner ucrt64\bin von MSYS2). Die Begleit-DLLs findet Windows im
+    '''            Ordner der libheif.dll, weil .NET eine Bibliothek mit vollem Pfad ueber
+    '''            LoadLibraryExW mit LOAD_WITH_ALTERED_SEARCH_PATH laedt (dotnet/runtime,
+    '''            nativelibrary.cpp, LoadLibraryFromPath): dann sucht Windows die Abhaengigkeiten
+    '''            zuerst im Ordner der geladenen Datei. Kein SetDllDirectory noetig.
     '''
-    ''' Lizenzseitig ist alles unkritisch: libheif und libde265 stehen unter der LGPL-3 und werden
-    ''' unverändert dynamisch geladen - dieselbe Konstruktion wie bei LibRaw und libmpv, und die
-    ''' mitgelieferte Datei lässt sich schlicht überschreiben. Version, Prüfsummen und Bauoptionen
-    ''' stehen in licenses/HERKUNFT.txt neben der DLL.
+    ''' Lizenzseitig gibt es nichts weiterzugeben: FerrumPix liefert keine Datei davon aus.
     '''
     ''' NUR LESEN: einen Encoder gibt es hier nicht. Bearbeitete HEIC-Dateien werden wie PSD als
     ''' neue Datei in einem schreibbaren Format gespeichert (ImageProcessor.CanEncodeToTargetExtension
@@ -99,6 +98,13 @@ Namespace Services
         Private Delegate Function DecodingOptionsAllocFn() As IntPtr
         Private Delegate Sub DecodingOptionsFreeFn(options As IntPtr)
         Private Delegate Function GetImageTilingFn(handle As IntPtr, processTransformations As Integer, tiling As IntPtr) As HeifError
+        ''' heif_have_decoder_for_format(enum heif_compression_format): ungleich 0, wenn die
+        ''' Bibliothek (samt ihrer Plugins) dieses Format dekodiert.
+        Private Delegate Function HaveDecoderForFormatFn(format As Integer) As Integer
+
+        ' heif_compression_format aus heif.h: HEVC = 1, AV1 = 4.
+        Private Const CompressionHevc As Integer = 1
+        Private Const CompressionAv1 As Integer = 4
 
         ''' <summary>Die Farbangabe eines HEIF als ZAHLEN statt als Profildatei.
         '''
@@ -207,6 +213,9 @@ Namespace Services
             Public DecodingOptionsAlloc As DecodingOptionsAllocFn
             Public DecodingOptionsFree As DecodingOptionsFreeFn
             Public ImageTiling As GetImageTilingFn
+            ''' Ebenfalls OPTIONAL: welche Formate die geladene libheif dekodiert. Fehlt der Export,
+            ''' gilt jedes als vorhanden, und erst der Decode zeigt es.
+            Public HaveDecoderForFormat As HaveDecoderForFormatFn
         End Class
 
         Private Shared _api As LibheifApi
@@ -259,46 +268,65 @@ Namespace Services
             End Select
         End Function
 
-        ''' <summary>Erst der blosse Name, dann die beiden Orte, an denen eine mitgelieferte
-        ''' Bibliothek liegen kann: neben der Anwendung und unter runtimes/&lt;rid&gt;/native, wohin
-        ''' FerrumBuild/FerrumPix/package.sh sie legt.
+        ''' <summary>Der Ordner, in den ein Anwender unter Windows seine libheif.dll samt ihren
+        ''' DLLs legt: %LOCALAPPDATA%\FerrumPix\heif. Ausserhalb von Windows leer; dort findet der
+        ''' Suchpfad des Systems die Bibliothek.
         '''
-        ''' DER BLOSSE NAME REICHT NICHT, und das hat gekostet: die Windows-Suche kennt das
-        ''' Verzeichnis der Anwendung, aber NICHT den runtimes-Unterordner. Die mitgelieferte
-        ''' libheif.dll lag dort und wurde nie gefunden; erst von Hand ins Hauptverzeichnis kopiert
-        ''' lief sie (Befund vom 2026-08-26). RawDecodeService und MpvInterop bauen dieselbe Liste,
-        ''' nur diese Stelle tat es nicht.
+        ''' Bewusst der feste Ort und nicht der waehlbare Datenordner: der kann auf einem
+        ''' Netzlaufwerk liegen, und Bibliotheken von dort zu laden waere langsam und
+        ''' unberechenbar. Lokal und nicht im wandernden Profil (%APPDATA%), damit keine
+        ''' Programmdateien mit dem Profil auf andere Rechner wandern.</summary>
+        Public Shared ReadOnly Property UserLibraryFolder As String
+            Get
+                If Not OperatingSystem.IsWindows() Then Return ""
+                Return IO.Path.Combine(AppFolders.Layout.DefaultDataRoot, UserLibraryFolderName)
+            End Get
+        End Property
+
+        ''' <summary>Der Name des Unterordners von <see cref="UserLibraryFolder"/>.</summary>
+        Friend Const UserLibraryFolderName As String = "heif"
+
+        ''' <summary>Wo eine libheif gesucht wird, in dieser Reihenfolge. Nur Orte des Systems und
+        ''' des Anwenders; ein Ordner der Anwendung kommt nicht vor, weil FerrumPix keine libheif
+        ''' mitliefert (und eine aus einem frueheren Paket liegengebliebene nicht weiter laden soll).
         '''
-        ''' Der Name ZUERST: eine vom System gepflegte Bibliothek hat Vorrang vor der
-        ''' mitgelieferten - unter Linux ist sie die einzige, und dort soll die Paketverwaltung
-        ''' bestimmen, welche Fassung läuft.</summary>
-        Private Shared Iterator Function BundledCandidates(namen As String()) As IEnumerable(Of String)
-            Dim baseDir = AppContext.BaseDirectory
-
-            Dim archSuffix = If(RuntimeInformation.ProcessArchitecture = Architecture.Arm64, "arm64", "x64")
-            Dim rid As String = ""
-            If OperatingSystem.IsWindows() Then
-                rid = $"win-{archSuffix}"
-            ElseIf OperatingSystem.IsLinux() Then
-                rid = $"linux-{archSuffix}"
-            ElseIf OperatingSystem.IsMacOS() Then
-                rid = $"osx-{archSuffix}"
-            End If
-
-            For Each name In namen
+        ''' Windows: erst <see cref="UserLibraryFolder"/> mit vollem Pfad, dann der blosse Name.
+        ''' Der blosse Name sucht nach der Standardreihenfolge von Windows, also auch im Ordner der
+        ''' Anwendung, in System32 und in PATH (MSYS2: ucrt64\bin). Der Ordner der Anwendung ist
+        ''' nur ein Risiko bei einem portablen ZIP, das ueber ein altes entpackt wurde; das Setup
+        ''' raeumt die alte Datei weg (package.sh, Abschnitt Install).
+        '''
+        ''' macOS: der blosse Name, dann die beiden Homebrew-Verzeichnisse mit vollem Pfad. Eine
+        ''' aus dem Finder gestartete .app erbt keinen Homebrew-Pfad, und dyld sucht einen Namen
+        ''' ohne Schraegstrich nur in $HOME/lib, /usr/local/lib und /usr/lib - auf Apple Silicon
+        ''' liegt Homebrew aber unter /opt/homebrew/lib.
+        '''
+        ''' Linux: nur der blosse Name, also der Suchpfad des Systems (im Flatpak der der
+        ''' Laufzeit).</summary>
+        Friend Shared Iterator Function SearchCandidates(names As String()) As IEnumerable(Of String)
+            Dim userFolder = UserLibraryFolder
+            For Each name In names
+                If userFolder.Length > 0 Then Yield IO.Path.Combine(userFolder, name)
+            Next
+            For Each name In names
                 Yield name
-                ' Unter macOS zusaetzlich die beiden Homebrew-Verzeichnisse mit vollem Pfad. Eine
-                ' aus dem Finder gestartete .app erbt keinen Homebrew-Pfad, und dyld sucht einen
-                ' Namen ohne Schraegstrich nur in $HOME/lib, /usr/local/lib und /usr/lib - auf Apple
-                ' Silicon liegt Homebrew aber unter /opt/homebrew/lib. Dieselbe Stelle gibt es bei
-                ' libmpv und libraw; hier fehlte sie.
                 If OperatingSystem.IsMacOS() Then
                     Yield IO.Path.Combine("/opt/homebrew/lib", name)
                     Yield IO.Path.Combine("/usr/local/lib", name)
                 End If
-                Yield IO.Path.Combine(baseDir, name)
-                If rid.Length > 0 Then Yield IO.Path.Combine(baseDir, "runtimes", rid, "native", name)
             Next
+        End Function
+
+        ''' <summary>Die Dateinamen, unter denen libheif auf dieser Plattform gesucht wird.</summary>
+        Friend Shared Function LibraryNames() As String()
+            If OperatingSystem.IsWindows() Then
+                ' libheif.dll aus MSYS2, heif.dll aus vcpkg.
+                Return {"libheif.dll", "heif.dll"}
+            ElseIf OperatingSystem.IsMacOS() Then
+                Return {"libheif.dylib", "libheif.1.dylib"}
+            End If
+            ' Sonamen der verbreiteten Versionen; das nackte libheif.so existiert nur mit Dev-Paket.
+            Return {"libheif.so.1", "libheif.so"}
         End Function
 
         Private Shared Sub EnsureLoaded()
@@ -306,25 +334,11 @@ Namespace Services
                 If _initialized Then Return
                 _initialized = True
 
-                Dim candidates As String()
-                If OperatingSystem.IsWindows() Then
-                    candidates = {"libheif.dll", "heif.dll"}
-                ElseIf OperatingSystem.IsMacOS() Then
-                    candidates = {"libheif.dylib", "libheif.1.dylib"}
-                Else
-                    ' Sonamen der verbreiteten Versionen; das nackte libheif.so existiert nur mit
-                    ' Dev-Paket. Mitgeliefert ist sie in der AppImage und im portablen ZIP, mit
-                    ' libde265 in derselben Datei (FerrumBuild/FerrumPix/libheif/build-linux.sh).
-                    candidates = {"libheif.so.1", "libheif.so"}
-                End If
-
+                Dim candidates = LibraryNames()
                 Dim handle As IntPtr
-                ' Der Mutationstest zu dieser Stelle: nimmt man BundledCandidates wieder heraus,
-                ' bleibt die Prüfung "Native Bibliotheken werden dort gesucht, wo das Paket sie
-                ' hinlegt" rot - sie ruft diese Liste per Reflexion ab. Die mitgelieferte kommt vor
-                ' der des Systems (BundledLibraryOrder): ueberall dieselbe Fassung, Ubuntu 22.04
-                ' fuehrt nur libheif 1.12, und nicht ueberall ist sie samt libde265 installiert.
-                For Each candidate In BundledLibraryOrder.Arrange(BundledCandidates(candidates))
+                ' Die Pruefung "libheif wird nur beim System und beim Anwender gesucht" ruft
+                ' SearchCandidates per Reflexion ab; ein Ordner der Anwendung darin macht sie rot.
+                For Each candidate In SearchCandidates(candidates)
                     If NativeLibrary.TryLoad(candidate, handle) Then
                         _loadedLibrary = IO.Path.GetFileName(candidate)
                         Exit For
@@ -332,13 +346,14 @@ Namespace Services
                     handle = IntPtr.Zero
                 Next
                 If handle = IntPtr.Zero Then
-                    ' EINE ZEILE INS PROTOKOLL, und sie ist mehr wert als sie aussieht: bis hierher
-                    ' schwieg dieser Weg. Wer eine libheif danebenlegte, die wegen einer fehlenden
-                    ' Begleitbibliothek nicht lud, sah genau dasselbe wie jemand ohne Bibliothek -
-                    ' nämlich nichts, und hatte keine Möglichkeit, den Unterschied zu erkennen.
+                    ' EINE ZEILE INS PROTOKOLL, und sie ist mehr wert als sie aussieht: ohne sie
+                    ' schwiege dieser Weg. Wer eine libheif in den Ordner legte, die wegen einer
+                    ' fehlenden Begleitbibliothek nicht lud, saehe genau dasselbe wie jemand ohne
+                    ' Bibliothek - naemlich nichts.
                     DiagnosticLogService.LogAlways("HEIF",
                         "kein HEIC-Dekoder geladen - vergeblich versucht: " & String.Join(", ", candidates) &
-                        ". Unter Windows liegt libheif bei; unter Linux kommt sie aus der Paketverwaltung.")
+                        If(OperatingSystem.IsWindows(), " in " & UserLibraryFolder & " und im Suchpfad", " im Suchpfad") &
+                        ". FerrumPix liefert keine libheif mit; sie kommt vom System oder vom Anwender.")
                     Return
                 End If
 
@@ -350,6 +365,19 @@ Namespace Services
                     _loadedLibrary = Nothing
                     Return
                 End If
+                ' Welche Formate sie liest. Ohne die Abfrage (sehr alte libheif) gilt beides als
+                ' vorhanden, und erst der Decode zeigt es.
+                _hasHevcDecoder = True
+                _hasAv1Decoder = True
+                If api.HaveDecoderForFormat IsNot Nothing Then
+                    Try
+                        _hasHevcDecoder = api.HaveDecoderForFormat(CompressionHevc) <> 0
+                        _hasAv1Decoder = api.HaveDecoderForFormat(CompressionAv1) <> 0
+                    Catch
+                    End Try
+                End If
+                DiagnosticLogService.LogAlways("HEIF",
+                    $"{_loadedLibrary} geladen: HEVC {If(_hasHevcDecoder, "ja", "nein")}, AV1 {If(_hasAv1Decoder, "ja", "nein")}")
                 _api = api
                 _library = handle
             End SyncLock
@@ -434,6 +462,7 @@ Namespace Services
                 api.DecodingOptionsFree = Nothing
                 api.ImageTiling = Nothing
             End If
+            api.HaveDecoderForFormat = TryGetExport(Of HaveDecoderForFormatFn)(handle, "heif_have_decoder_for_format")
             Return api
         End Function
 
@@ -455,8 +484,176 @@ Namespace Services
         ''' - es braucht also KEINE zusätzliche Orientierungskorrektur, anders als beim eingebetteten
         ''' RAW-Vorschaubild.</summary>
         Public Shared Function TryDecode(path As String) As SKBitmap
-            If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return Nothing
-            Return DecodeGate.Run(Function() DecodeWithFallback(path))
+            If String.IsNullOrWhiteSpace(path) Then Return Nothing
+            If AvifDecodeService.IsSupportedAvif(path) Then Return DecodeAvif(path)
+            If Not IsAvailable Then Return TryDecodeEmbeddedJpeg(path)
+            Return If(DecodeGate.Run(Function() DecodeWithFallback(path)), TryDecodeEmbeddedJpeg(path))
+        End Function
+
+        ' ── Die Weiche fuer AVIF ─────────────────────────────────────────────────
+        '
+        ' .avif geht NICHT an libheif zuerst: FerrumPix liefert libavif mit dav1d mit
+        ' (AvifDecodeService), libheif aber nicht. Reihenfolge: unter macOS ImageIO, dann libavif,
+        ' zuletzt eine libheif des Systems, falls eine da ist und AV1 kann. HEIC und HEIF bleiben
+        ' beim Weg darueber. Alle Aufrufer fragen weiter diesen Dienst; die Weiche steht hier,
+        ' damit keiner von ihnen die Formate auseinanderhalten muss.
+
+        Private Shared Function DecodeAvif(path As String) As SKBitmap
+            If MacImageIoService.IsAvailable Then
+                Dim viaSystem = DecodeGate.Run(Function()
+                                                   SyncLock _nativeLock
+                                                       Using preview = MacImageIoService.TryExtractPng(path)
+                                                           If preview Is Nothing Then Return Nothing
+                                                           Return DecodeToBgra(preview)
+                                                       End Using
+                                                   End SyncLock
+                                               End Function)
+                If viaSystem IsNot Nothing Then Return viaSystem
+            End If
+            Dim viaAvif = AvifDecodeService.TryDecode(path)
+            If viaAvif IsNot Nothing Then Return viaAvif
+            If Not LibheifReady Then Return Nothing
+            If Threading.Interlocked.Exchange(_avifFallbackLogged, 1) = 0 Then
+                DiagnosticLogService.LogAlways("HEIF", "AVIF: libavif liefert nichts - es wird die libheif des Systems genommen")
+            End If
+            Return DecodeGate.Run(Function()
+                                      SyncLock _nativeLock
+                                          Return DecodeCore(_api, path)
+                                      End SyncLock
+                                  End Function)
+        End Function
+
+        Private Shared _avifFallbackLogged As Integer
+
+        ''' <summary>Steht fuer AVIF irgendein Leser bereit: ImageIO, libavif oder eine libheif?</summary>
+        Private Shared ReadOnly Property AvifReadable As Boolean
+            Get
+                Return MacImageIoService.IsAvailable OrElse AvifDecodeService.IsAvailable OrElse LibheifReady
+            End Get
+        End Property
+
+        ''' <summary>Laesst sich die Datei hier ueberhaupt zeigen: mit einem Dekoder, oder ohne ihn
+        ''' ueber ein eingebettetes JPEG-Vorschaubild? Fuer die Weichen der Aufrufer, die eine
+        ''' HEIF sonst gar nicht erst an diesen Dienst geben. AVIF: wenn ImageIO, libavif oder eine
+        ''' libheif bereitsteht.</summary>
+        Public Shared Function CanRead(path As String) As Boolean
+            If Not IsSupportedHeif(path) Then Return False
+            If AvifDecodeService.IsSupportedAvif(path) Then Return AvifReadable
+            If IsAvailable Then Return True
+            Return HasEmbeddedJpeg(path)
+        End Function
+
+        ' ── Ohne Dekoder: Hinweis und eingebettetes Vorschaubild ─────────────────
+
+        ''' <summary>Gibt es einen Weg, der HEVC liest? Auf macOS liest ImageIO HEIC selbst. Sonst
+        ''' entscheidet die geladene libheif; kennt sie die Abfrage nicht, gilt HEVC als vorhanden,
+        ''' und erst der Decode zeigt es.</summary>
+        Public Shared ReadOnly Property CanDecodeHevc As Boolean
+            Get
+                If MacImageIoService.IsAvailable Then Return True
+                Return LibheifHasDecoder(CompressionHevc)
+            End Get
+        End Property
+
+        ''' <summary>Dasselbe fuer AV1 (AVIF). Auf macOS fragt FerrumPix ImageIO und dahinter
+        ''' libheif; ob ImageIO AVIF liest, haengt an der Fassung von macOS, deshalb hier nur
+        ''' die Antwort von libheif, wenn eine da ist, sonst die Annahme, dass ImageIO es kann.</summary>
+        Public Shared ReadOnly Property CanDecodeAv1 As Boolean
+            Get
+                If AvifDecodeService.IsAvailable Then Return True
+                If LibheifReady Then Return LibheifHasDecoder(CompressionAv1)
+                Return MacImageIoService.IsAvailable
+            End Get
+        End Property
+
+        Private Shared Function LibheifHasDecoder(format As Integer) As Boolean
+            If Not LibheifReady Then Return False
+            Return If(format = CompressionHevc, _hasHevcDecoder, _hasAv1Decoder)
+        End Function
+
+        ''' Einmal beim Laden abgefragt (<see cref="EnsureLoaded"/>), damit die Oberflaeche dafuer
+        ''' nie auf das Schloss eines laufenden Decodes wartet.
+        Private Shared _hasHevcDecoder As Boolean
+        Private Shared _hasAv1Decoder As Boolean
+
+        ''' <summary>Ist das eine HEIC/HEIF, deren Hauptbild hier nicht lesbar ist, weil kein
+        ''' HEVC-Decoder bereitsteht? Nach der Endung: .heic, .heif und .hif tragen in der Praxis
+        ''' HEVC, .avif AV1 und gehoert nicht hierher. Fuer den Hinweis im Editor.</summary>
+        Public Shared Function IsMissingHevcDecoder(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) Then Return False
+            Select Case IO.Path.GetExtension(path).ToLowerInvariant()
+                Case ".heic", ".heif", ".hif"
+                    Return Not CanDecodeHevc
+                Case Else
+                    Return False
+            End Select
+        End Function
+
+        ''' <summary>Der Hinweis, warum HEIC nicht lesbar ist und wie sich ein Decoder nachruesten
+        ''' laesst, als EIN Text fuer Dialog und Statuszeile. Der erste Satz gilt ueberall, der
+        ''' zweite haengt an der Plattform und steht deshalb als eigenes Literal.</summary>
+        Public Shared Function MissingDecoderHint() As String
+            Dim reason = LocalizationService.T("Wegen der unklaren Patentlage von HEVC liefert FerrumPix keinen Decoder für HEIC-Dateien mit. Ist einer auf dem System installiert, nutzt FerrumPix ihn. Alternativ lässt sich die Kamera oder das Telefon so einstellen, dass es JPEG speichert.")
+            Return reason & " " & LocalizationService.T("AVIF-Dateien öffnet FerrumPix dagegen ab Werk.") &
+                   vbLf & vbLf & InstallHint() & " " & LocalizationService.T("Wirkt nach einem Neustart.")
+        End Function
+
+        ''' <summary>Wie man auf dieser Plattform einen HEVC-Decoder bekommt.</summary>
+        Private Shared Function InstallHint() As String
+            If OperatingSystem.IsWindows() Then
+                Return String.Format(LocalizationService.T("Windows: eine libheif.dll mit HEVC-Decoder, etwa aus MSYS2, samt allen DLL-Dateien, die sie braucht, in den Ordner {0} legen. Liegt sie im Suchpfad PATH, findet FerrumPix sie dort ebenfalls."), UserLibraryFolder)
+            End If
+            If OperatingSystem.IsMacOS() Then
+                Return LocalizationService.T("macOS: einmalig installieren mit: brew install libheif")
+            End If
+            If FlatpakSandbox.IsActive Then
+                Return LocalizationService.T("Flatpak: der Decoder kommt mit der Laufzeiterweiterung org.freedesktop.Platform.codecs-extra, die Flatpak normalerweise selbst installiert. Fehlt sie, mit flatpak update nachholen.")
+            End If
+            Return LocalizationService.T("Linux: libheif mit HEVC-Decoder aus der Paketverwaltung installieren, unter Debian und Ubuntu libheif1 und, wo vorhanden, libheif-plugin-libde265, unter Fedora libheif-freeworld aus RPM Fusion.")
+        End Function
+
+        ''' <summary>Traegt die Datei ein Vorschaubild als JPEG? Liest nur den Kopf des Containers.</summary>
+        Public Shared Function HasEmbeddedJpeg(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) OrElse Not IsSupportedHeif(path) Then Return False
+            Return HeifExifReader.ReadLargestJpegItem(path) IsNot Nothing
+        End Function
+
+        ''' <summary>Das groesste eingebettete JPEG-Vorschaubild (Bgra8888, Besitz beim Aufrufer),
+        ''' gedreht wie das Hauptbild (irot), oder Nothing. Der Weg, wenn kein Dekoder das
+        ''' Hauptbild liest: Fujifilm legt seine Vorschaubilder als JPEG ab (bis 1600x1200),
+        ''' Telefone als HEVC, dort bleibt es bei Nothing. Ohne libheif und ohne Schloss: das ist
+        ''' ein JPEG-Decode ueber Skia.</summary>
+        Public Shared Function TryDecodeEmbeddedJpeg(path As String) As SKBitmap
+            If String.IsNullOrWhiteSpace(path) OrElse Not IsSupportedHeif(path) Then Return Nothing
+            Try
+                Dim bytes = HeifExifReader.ReadLargestJpegItem(path)
+                If bytes Is Nothing OrElse bytes.Length = 0 Then Return Nothing
+                Dim decoded As SKBitmap
+                Using stream = New MemoryStream(bytes, writable:=False)
+                    decoded = DecodeToBgra(stream)
+                End Using
+                If decoded Is Nothing Then Return Nothing
+                ' Die Lage des Hauptbilds (irot) gilt nicht fuer den JPEG-Eintrag; Fujifilm legt das
+                ' Hauptbild quer und dreht es mit irot 270, die Vorschaubilder liegen quer ohne eigene
+                ' Drehung. Dieselbe Regel wie bei ApplyPrimaryTransforms: bei einer Vierteldrehung
+                ' nur drehen, wenn das Vorschaubild noch nicht so liegt wie das gezeigte Hauptbild.
+                Dim layout = HeifExifReader.ReadPrimaryRotation(path)
+                Dim ccw = ImageOrientationService.NormalizeQuarterTurn(layout.RotationCcw)
+                If ccw = 0 Then Return decoded
+                If ccw <> 180 AndAlso layout.Width > 0 AndAlso layout.Width <> layout.Height AndAlso
+                   decoded.Width <> decoded.Height Then
+                    ' Gezeigt wird das Hauptbild mit vertauschten Seiten.
+                    Dim shownPortrait = layout.Width > layout.Height
+                    If (decoded.Height > decoded.Width) = shownPortrait Then Return decoded
+                End If
+                ' irot zaehlt gegen den Uhrzeigersinn, ApplyQuarterRotation mit ihm.
+                Dim rotated = ImageOrientationService.ApplyQuarterRotation(decoded, 360 - ccw)
+                If Not Object.ReferenceEquals(rotated, decoded) Then decoded.Dispose()
+                Return rotated
+            Catch ex As Exception
+                DiagnosticLogService.LogException("HeifDecodeService.TryDecodeEmbeddedJpeg", ex)
+                Return Nothing
+            End Try
         End Function
 
         ''' <summary>Erst der Weg des Systems, bei leerem Ergebnis libheif.</summary>
@@ -768,6 +965,11 @@ Namespace Services
         Public Shared Function IsDeepHeif(path As String) As Boolean
             If Not IsSupportedHeif(path) OrElse Not File.Exists(path) Then Return False
             If MacImageIoService.IsAvailable Then Return False
+            ' AVIF liest libavif (siehe DecodeAvif); nur ohne sie bleibt es bei libheif.
+            If AvifDecodeService.IsSupportedAvif(path) AndAlso AvifDecodeService.IsAvailable Then Return AvifDecodeService.IsDeepAvif(path)
+            ' Ohne HEVC-Decoder liest libheif zwar die Kopfdaten, aber nicht das Bild; der tiefe
+            ' Weg scheiterte dann, und es bliebe nur das eingebettete Vorschaubild (TryDecode).
+            If IsMissingHevcDecoder(path) Then Return False
             SyncLock _nativeLock
                 If Not LibheifReady OrElse _api.HasAlpha Is Nothing Then Return False
                 Return IsDeepCore(_api, path)
@@ -803,6 +1005,7 @@ Namespace Services
         ''' Datei ist genau dieses Bild, gerundet.</summary>
         Friend Shared Function TryDecodeDeep(path As String) As SKBitmap
             If String.IsNullOrWhiteSpace(path) OrElse Not IsDeepHeif(path) Then Return Nothing
+            If AvifDecodeService.IsSupportedAvif(path) AndAlso AvifDecodeService.IsAvailable Then Return AvifDecodeService.TryDecodeDeep(path)
             Return DecodeGate.Run(Function()
                                       SyncLock _nativeLock
                                           If Not LibheifReady Then Return Nothing
@@ -1040,44 +1243,53 @@ Namespace Services
             Try
                 If api.NclxProfile(handle, raw).Code <> 0 OrElse raw = IntPtr.Zero Then Return Nothing
                 Dim nclx = Marshal.PtrToStructure(Of HeifNclx)(raw)
-
-                ' Grobe Plausibilitaet: die Schluessel von H.273 liegen in diesem Bereich. Kommt
-                ' etwas anderes an, stimmt die Annahme ueber den Aufbau der Struktur nicht - dann
-                ' lieber gar nichts tun als nach Zufallszahlen zu rechnen.
-                If nclx.ColorPrimaries < 0 OrElse nclx.ColorPrimaries > 22 Then Return Nothing
-                If nclx.TransferCharacteristics < 0 OrElse nclx.TransferCharacteristics > 18 Then Return Nothing
-
-                Dim primaries As SKColorSpaceXyz
-                Select Case nclx.ColorPrimaries
-                    Case 1, 2, 0 : primaries = SKColorSpaceXyz.Srgb   ' 2 und 0 heissen "unbekannt"
-                    Case 12 : primaries = SKColorSpaceXyz.DisplayP3
-                    Case 9 : primaries = SKColorSpaceXyz.Rec2020
-                    Case Else : Return Nothing
-                End Select
-
-                Dim transfer As SKColorSpaceTransferFn
-                Select Case nclx.TransferCharacteristics
-                    Case 13, 1, 6, 14, 15, 2, 0 : transfer = SKColorSpaceTransferFn.Srgb
-                    Case 8 : transfer = SKColorSpaceTransferFn.Linear
-                    Case Else : Return Nothing
-                End Select
-
-                ' Ist beides sRGB, gibt es nichts zu tun.
-                If nclx.ColorPrimaries <= 2 AndAlso nclx.TransferCharacteristics <= 15 AndAlso
-                   nclx.TransferCharacteristics <> 8 Then Return Nothing
-
-                Dim space = SKColorSpace.CreateRgb(transfer, primaries)
-                If space Is Nothing Then Return Nothing
-                DiagnosticLogService.LogAlways("HEIF",
-                    $"nclx gelesen: Primaerfarben {nclx.ColorPrimaries}, Kurve {nclx.TransferCharacteristics}" &
-                    $" - {ColorManagementService.DescribeProfile(space)}")
-                Return space
+                Return ColorSpaceFromCicp(nclx.ColorPrimaries, nclx.TransferCharacteristics, "HEIF")
             Catch ex As Exception
                 DiagnosticLogService.LogException("HEIF.ReadNclxProfile", ex)
                 Return Nothing
             Finally
                 If raw <> IntPtr.Zero Then api.FreeNclx?.Invoke(raw)
             End Try
+        End Function
+
+        ''' <summary>Die Kennzahlen nach H.273 (Primaerfarben, Kurve) als Farbraum, oder Nothing.
+        ''' Gemeinsam fuer die nclx-Angabe einer HEIF und die CICP-Angabe einer AVIF
+        ''' (AvifDecodeService). Abgebildet werden die Faelle, die in Fotos vorkommen; alles andere
+        ''' liefert Nothing und die Datei bleibt unverwaltet - lieber unverwaltet als nach einer
+        ''' geratenen Kurve verbogen. sRGB kommt ebenfalls als Nothing zurueck: da ist nichts zu
+        ''' wandeln.</summary>
+        Friend Shared Function ColorSpaceFromCicp(colorPrimaries As Integer, transferCharacteristics As Integer, logTag As String) As SKColorSpace
+            ' Grobe Plausibilitaet: die Schluessel von H.273 liegen in diesem Bereich. Kommt
+            ' etwas anderes an, stimmt die Annahme ueber den Aufbau der Struktur nicht - dann
+            ' lieber gar nichts tun als nach Zufallszahlen zu rechnen.
+            If colorPrimaries < 0 OrElse colorPrimaries > 22 Then Return Nothing
+            If transferCharacteristics < 0 OrElse transferCharacteristics > 18 Then Return Nothing
+
+            Dim primaries As SKColorSpaceXyz
+            Select Case colorPrimaries
+                Case 1, 2, 0 : primaries = SKColorSpaceXyz.Srgb   ' 2 und 0 heissen "unbekannt"
+                Case 12 : primaries = SKColorSpaceXyz.DisplayP3
+                Case 9 : primaries = SKColorSpaceXyz.Rec2020
+                Case Else : Return Nothing
+            End Select
+
+            Dim transfer As SKColorSpaceTransferFn
+            Select Case transferCharacteristics
+                Case 13, 1, 6, 14, 15, 2, 0 : transfer = SKColorSpaceTransferFn.Srgb
+                Case 8 : transfer = SKColorSpaceTransferFn.Linear
+                Case Else : Return Nothing
+            End Select
+
+            ' Ist beides sRGB, gibt es nichts zu tun.
+            If colorPrimaries <= 2 AndAlso transferCharacteristics <= 15 AndAlso
+               transferCharacteristics <> 8 Then Return Nothing
+
+            Dim space = SKColorSpace.CreateRgb(transfer, primaries)
+            If space Is Nothing Then Return Nothing
+            DiagnosticLogService.LogAlways(logTag,
+                $"nclx gelesen: Primaerfarben {colorPrimaries}, Kurve {transferCharacteristics}" &
+                $" - {ColorManagementService.DescribeProfile(space)}")
+            Return space
         End Function
 
         ''' <summary>Das eingebettete ICC-Profil der Aufnahme, oder Nothing.</summary>
@@ -1111,8 +1323,20 @@ Namespace Services
         ''' <summary>Die Datei als PNG-Strom - das ist die Form, die OpenSourceStream und die
         ''' Thumbnail-Erzeugung erwarten (gleiches Muster wie PSD/ICO).</summary>
         Public Shared Function ExtractPreview(path As String) As MemoryStream
-            If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return Nothing
-            Return DecodeGate.Run(Function() ExtractPreviewWithFallback(path))
+            If String.IsNullOrWhiteSpace(path) Then Return Nothing
+            If AvifDecodeService.IsSupportedAvif(path) Then
+                Using avif = DecodeAvif(path)
+                    If avif Is Nothing Then Return Nothing
+                    Return PngEncoder.EncodeToStream(avif, PngPurpose.Transient)
+                End Using
+            End If
+            Dim decoded = If(IsAvailable, DecodeGate.Run(Function() ExtractPreviewWithFallback(path)), Nothing)
+            If decoded IsNot Nothing Then Return decoded
+            ' Ohne Dekoder fuer das Hauptbild bleibt das eingebettete JPEG, wenn es eins gibt.
+            Using embedded = TryDecodeEmbeddedJpeg(path)
+                If embedded Is Nothing Then Return Nothing
+                Return PngEncoder.EncodeToStream(embedded, PngPurpose.Transient)
+            End Using
         End Function
 
         Private Shared Function ExtractPreviewWithFallback(path As String) As MemoryStream
@@ -1140,7 +1364,26 @@ Namespace Services
         ''' eine Auskunft von Millisekunden. Gegen gleichzeitige native Aufrufe schützt das Schloss
         ''' dieses Dienstes.</summary>
         Public Shared Function TryGetSize(path As String) As (Width As Integer, Height As Integer)
-            If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return (0, 0)
+            If String.IsNullOrWhiteSpace(path) Then Return (0, 0)
+            ' AVIF: die Masse aus dem Behaelter (ispe, gedreht nach irot), ohne Bibliothek; libavif
+            ' meldet sie nur ueber einen Parse. clap bleibt dabei aussen vor. Eine HEIC ohne
+            ' Dekoder meldet weiter (0, 0): gezeigt wird dort hoechstens das kleinere
+            ' Vorschaubild, und die Masse des Hauptbilds passten nicht dazu.
+            If AvifDecodeService.IsSupportedAvif(path) Then
+                If MacImageIoService.IsAvailable Then
+                    Dim viaSystem As (Width As Integer, Height As Integer)
+                    SyncLock _nativeLock
+                        viaSystem = MacImageIoService.TryGetSize(path)
+                    End SyncLock
+                    If viaSystem.Width > 0 AndAlso viaSystem.Height > 0 Then Return viaSystem
+                End If
+                Dim layout = HeifExifReader.ReadPrimaryRotation(path)
+                If layout.Width > 0 AndAlso layout.Height > 0 Then
+                    Return If(layout.RotationCcw = 90 OrElse layout.RotationCcw = 270,
+                              (layout.Height, layout.Width), (layout.Width, layout.Height))
+                End If
+            End If
+            If Not IsAvailable Then Return (0, 0)
             SyncLock _nativeLock
                 If MacImageIoService.IsAvailable Then
                     Dim size = MacImageIoService.TryGetSize(path)

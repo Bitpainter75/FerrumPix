@@ -25,7 +25,7 @@ It runs on Windows, Linux and macOS, stays fast and local-first, and is built fo
 - Edit: crop, resize, rotate and distort, exposure and colour, curves, filters, masks, retouching, text and shapes, layers.
 - Develop RAW files from the sensor data, Sigma X3F and the small JPEG XL compressed DNGs included, with lens correction from measured data for more than 1500 lenses.
 - Run batch work over a whole selection: rename, convert, resize, watermark, filters, metadata, export.
-- Open JPEG, PNG, WEBP, JPEG XL, TIFF, BMP, GIF and RAW, plus HEIC/HEIF/AVIF, JPEG 2000, OpenEXR and Radiance HDR read-only, Photoshop files with their layers, and view paintings saved as .kra or .ora.
+- Open JPEG, PNG, WEBP, JPEG XL, TIFF, BMP, GIF and RAW, plus AVIF, JPEG 2000, OpenEXR and Radiance HDR read-only, HEIC/HEIF read-only with a decoder installed on your system (see [Good to know](#good-to-know)), Photoshop files with their layers, and view paintings saved as .kra or .ora.
 - Hand a picture to another program with *Open with*, and pass it through G'MIC from the editor if you have it installed.
 - Find the people in your photos and search by them, and search by where a photo was taken - both entirely on your own machine. If you switch it on, a map shows where your photos were taken.
 - Connect to your own Immich or Nextcloud server for browsing, upload, download, editing and metadata sync.
@@ -131,7 +131,7 @@ Lens defects are corrected from measured data covering more than 1500 lenses on 
 
 Save a RAW and your edits go into a small sidecar next to it; the RAW itself is never modified, and opening the photo again brings the edits back. Save it as a JPEG or a PNG instead and you get that one file, with the edits baked in and no sidecar. A Lightroom sidecar with develop settings is converted once, so a photo edited elsewhere opens the way you left it.
 
-A picture that carries its own colour profile, such as Adobe RGB or Display P3, is converted when it is opened, so it looks the way it was meant to instead of flat and shifted. That covers JPEG, PNG, WEBP, TIFF, Photoshop files, HEIC and JPEG XL. Pictures without a profile are left exactly as they are, and what you save is sRGB and says so. On macOS, the colours are also matched to the screen you are using. On Windows and Linux you can set an ICC profile for each display, and photos are matched to the display the window is on.
+A picture that carries its own colour profile, such as Adobe RGB or Display P3, is converted when it is opened, so it looks the way it was meant to instead of flat and shifted. That covers JPEG, PNG, WEBP, TIFF, Photoshop files, JPEG XL and, where a decoder for it is installed, HEIC. Pictures without a profile are left exactly as they are, and what you save is sRGB and says so. On macOS, the colours are also matched to the screen you are using. On Windows and Linux you can set an ICC profile for each display, and photos are matched to the display the window is on.
 
 Pictures from a phone or a scanner open too, and your edit is saved as a new file next to them. A Photoshop file keeps its layers, masks and groups, so a picture can go back to Photoshop, Affinity or GIMP and still be worked on there, and text stays text you can keep typing on. Photoshop files that FerrumPix cannot take apart open as one finished picture.
 
@@ -418,9 +418,19 @@ package brings LibRaw along. libmpv comes with the Windows downloads and the Fla
 the other Linux packages ask for it, and on macOS one installed with Homebrew is used.
 Subtitles are not shown.
 
-libheif opens HEIC, HEIF and AVIF. Every package except the Flatpak brings it along,
-the Flatpak takes it from its runtime, and macOS tries its own reader first.
-Without it those files simply stay closed and everything else works.
+Raw files in Nikon's High Efficiency format open only as the preview the camera stores in
+them, because the patent situation of that format is unclear. Converted to DNG, they can be
+edited as usual.
+
+AVIF opens out of the box with libavif, which the packages bring along (the Flatpak takes it
+from its runtime, and macOS asks its own reader first). HEIC and HEIF are opened with libheif, and no package brings it along:
+HEIC is compressed with HEVC, whose patent situation is unclear. FerrumPix uses a libheif you have
+installed. On macOS the system reads HEIC itself. On Linux it comes from the package manager
+(on Fedora as libheif-freeworld from RPM Fusion), and the Flatpak takes it from its runtime.
+On Windows, put a libheif.dll with its DLL files, for example from MSYS2, into the folder
+`%LOCALAPPDATA%\FerrumPix\heif`. Without a decoder, a HEIC opens only as the preview it
+carries, if any, and FerrumPix tells you how to add one. Setting the camera or phone to JPEG
+avoids the question altogether.
 
 libjxl opens and saves JPEG XL. Every package except the Flatpak brings it along, the
 Flatpak takes it from its runtime.
@@ -441,7 +451,7 @@ dotnet run --project FerrumPix.vbproj
 
 ## Licence
 
-FerrumPix is [GPL-3.0-only](LICENSE). Every package carries that licence text and a `THIRD-PARTY-NOTICES.txt` naming each component and the licence it is used under: Avalonia UI, .NET, ReactiveUI, SkiaSharp, Svg.Skia, Microsoft.Data.Sqlite with SQLitePCLRaw, MetadataExtractor with XmpCore, QRCoder, BitMiracle.LibTiff.NET and ONNX Runtime (MIT, Apache-2.0 or BSD-3-Clause), the [Lensfun](https://github.com/lensfun/lensfun) lens database (CC-BY-SA 3.0), the Nikon, Sony, Pentax and Canon lens identifiers from [ExifTool](https://github.com/exiftool/exiftool) (GPL), [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT), and the bundled [LibRaw](https://www.libraw.org/) (LGPL-2.1) with [zlib](https://zlib.net/) (zlib licence) and [libjpeg](https://www.ijg.org/) (IJG licence), [libmpv](https://mpv.io/) (GPL-2.0-or-later) and [libheif](https://github.com/strukturag/libheif) with [libde265](https://github.com/strukturag/libde265) (both LGPL-3.0) and [dav1d](https://code.videolan.org/videolan/dav1d) (BSD-2-Clause), [libjxl](https://github.com/libjxl/libjxl) (BSD-3-Clause), [OpenJPEG](https://github.com/uclouvain/openjpeg) (BSD-2-Clause) and [OpenEXR](https://github.com/AcademySoftwareFoundation/openexr) (BSD-3-Clause). For the GPL and LGPL libraries the packages also name the matching source: version, commit and build recipe. The map view, once switched on, shows tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright); the map data is © OpenStreetMap contributors under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+FerrumPix is [GPL-3.0-only](LICENSE). Every package carries that licence text and a `THIRD-PARTY-NOTICES.txt` naming each component and the licence it is used under: Avalonia UI, .NET, ReactiveUI, SkiaSharp, Svg.Skia, Microsoft.Data.Sqlite with SQLitePCLRaw, MetadataExtractor with XmpCore, QRCoder, BitMiracle.LibTiff.NET and ONNX Runtime (MIT, Apache-2.0 or BSD-3-Clause), the [Lensfun](https://github.com/lensfun/lensfun) lens database (CC-BY-SA 3.0), the Nikon, Sony, Pentax and Canon lens identifiers from [ExifTool](https://github.com/exiftool/exiftool) (GPL), [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT), and the bundled [LibRaw](https://www.libraw.org/) (LGPL-2.1) with [zlib](https://zlib.net/) (zlib licence) and [libjpeg](https://www.ijg.org/) (IJG licence), [libmpv](https://mpv.io/) (GPL-2.0-or-later), [libavif](https://github.com/AOMediaCodec/libavif) with [dav1d](https://code.videolan.org/videolan/dav1d) (both BSD-2-Clause), [libjxl](https://github.com/libjxl/libjxl) (BSD-3-Clause), [OpenJPEG](https://github.com/uclouvain/openjpeg) (BSD-2-Clause) and [OpenEXR](https://github.com/AcademySoftwareFoundation/openexr) (BSD-3-Clause). For the GPL and LGPL libraries the packages also name the matching source: version, commit and build recipe. The map view, once switched on, shows tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright); the map data is © OpenStreetMap contributors under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
 Project website: [FerrumPix.app](https://ferrumpix.app/)
 

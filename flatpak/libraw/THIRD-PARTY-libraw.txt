@@ -13,12 +13,16 @@ Bundled version:
       cb07cad9c5f59c5ef172163b837e6fc1266146681105fe435010792f03862146
     Build steps:
       autoreconf -fi (the snapshot ships no configure script)
-    Modifications (both installed next to this file):
+    Modifications (all three installed next to this file):
       fbdd-parallel.patch spreads the FBDD noise reduction in
       src/demosaic/dcb_demosaic.cpp over several processor cores.
       The calculation and the result stay the same.
       arw6-guard.patch makes the Sony ARW6 decoder in
       src/decoders/sony_arw6.cpp reject damaged files instead of crashing.
+      nikon-he-off.patch builds LibRaw without the Nikon HE decoder
+      (src/decoders/nikonhe.cpp) while the patent situation of the format is
+      unclear. LibRaw reports Nikon HE and HE* raw files as unsupported, and
+      FerrumPix shows their embedded preview.
     Build options:
       --disable-examples --disable-static --enable-zlib --enable-jpeg
       --enable-lcms --enable-openmp
@@ -35,7 +39,7 @@ License notes:
   if a newer version ... has appeared, that version instead", which covers
   GPLv3. The combination is therefore permitted.
 
-  LibRaw is changed only by the two patches named above and is NOT statically
+  LibRaw is changed only by the three patches named above and is NOT statically
   linked, it is loaded dynamically at runtime, so recipients can replace it
   with their own build.
 

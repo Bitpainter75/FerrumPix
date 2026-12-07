@@ -18290,6 +18290,9 @@ Namespace ViewModels
                     Return LocalizationService.T("RAW-Vorschau (LibRaw fehlt)") & vbLf &
                            RawDecodeService.MissingLibraryHint()
                 End If
+                If IsUndecodableNikonHighEfficiency() Then
+                    Return LocalizationService.T("RAW-Vorschau") & vbLf & NikonHighEfficiencyHint()
+                End If
                 Return LocalizationService.T("RAW-Vorschau")
             End Get
         End Property
@@ -18711,8 +18714,108 @@ Namespace ViewModels
             If UnknownCameraName().Length > 0 Then
                 suffix &= "  •  " & LocalizationService.T("Kamera nicht in der LibRaw-Liste")
             End If
+            ' Nikons High Efficiency: die Vorschau ist hier kein Zufall, sondern Absicht. Der Name
+            ' des Formats steht in der Zeile, die Begruendung im Tooltip und im Hinweis.
+            If Not developed AndAlso IsUndecodableNikonHighEfficiency() Then
+                suffix &= "  •  Nikon High Efficiency"
+            End If
             Return suffix
         End Function
+
+        Private _nikonHighEfficiencyPath As String = ""
+        Private _nikonHighEfficiencyValue As Boolean
+
+        ''' <summary>Die offene Datei ist eine NEF in Nikons Format High Efficiency, deren Rohdaten
+        ''' die mitgelieferte LibRaw nicht entwickelt (RawDecodeService.IsUndecodableNikonHighEfficiency).
+        ''' Gemerkt je Pfad wie <see cref="UnknownCameraName"/>: Statuszeile, Tooltip und Hinweis
+        ''' fragen dasselbe, und jede Frage oeffnet die Datei.</summary>
+        Private Function IsUndecodableNikonHighEfficiency() As Boolean
+            Dim path = RenderSourcePath
+            If String.IsNullOrEmpty(path) Then Return False
+            If String.Equals(_nikonHighEfficiencyPath, path, StringComparison.Ordinal) Then Return _nikonHighEfficiencyValue
+            _nikonHighEfficiencyPath = path
+            _nikonHighEfficiencyValue = RawPreviewService.IsSupportedRaw(path) AndAlso
+                                        RawDecodeService.IsUndecodableNikonHighEfficiency(path)
+            Return _nikonHighEfficiencyValue
+        End Function
+
+        ''' <summary>Der Hinweis zu Nikons High Efficiency als EIN Text, fuer Tooltip und Dialog.</summary>
+        Private Shared Function NikonHighEfficiencyHint() As String
+            Return LocalizationService.T("Diese Datei nutzt Nikons RAW-Kompression High Efficiency. Weil die Patentlage für dieses Format unklar ist, enthält FerrumPix keinen Decoder dafür. Um das Foto zu bearbeiten, wandeln Sie es mit dem kostenlosen Adobe DNG Converter in DNG um, oder nehmen Sie in Nikons verlustfrei komprimiertem RAW-Format auf.")
+        End Function
+
+        ''' <summary>Einmal je Programmlauf, nicht je Bild: eine Kamera, die in diesem Format
+        ''' aufnimmt, fuellt ganze Ordner damit. Danach sagen es Statuszeile und Tooltip.</summary>
+        Private Shared _nikonHighEfficiencyNoticeShown As Boolean
+
+        ''' <summary>Sagen, warum eine NEF in Nikons Format High Efficiency nur als Vorschau offen
+        ''' ist und wie sie sich doch bearbeiten laesst. FerrumPix liefert LibRaw ohne den Dekoder
+        ''' fuer dieses Format aus, solange die Patentlage ungeklaert ist; ohne Hinweis saehe die
+        ''' kleinere, beim Vergroessern unscharfe Vorschau wie ein Fehler aus.
+        '''
+        ''' NACH dem Anzeigen, nicht mittendrin - dieselbe Begruendung wie bei
+        ''' <see cref="ScheduleMissingRawDevelopmentNotice"/>.</summary>
+        Private Sub ScheduleNikonHighEfficiencyNotice()
+            If _mainVm Is Nothing Then Return
+            If _nikonHighEfficiencyNoticeShown Then Return
+            If Not RawDecodeService.IsAvailable Then Return
+            If RawDecodeService.TryGetCachedSize(RenderSourcePath).Width > 0 Then Return
+            If Not IsUndecodableNikonHighEfficiency() Then Return
+            ' VOR dem Anzeigen setzen, wie beim Hinweis auf die fehlende LibRaw.
+            _nikonHighEfficiencyNoticeShown = True
+            Avalonia.Threading.Dispatcher.UIThread.Post(
+                Async Sub()
+                    Try
+                        Await _mainVm.ShowMessageAsync(LocalizationService.T("RAW-Vorschau"), NikonHighEfficiencyHint())
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("Editor.NikonHighEfficiency", ex)
+                    End Try
+                End Sub, Avalonia.Threading.DispatcherPriority.Background)
+        End Sub
+
+        ''' <summary>Einmal je Programmlauf, wie bei Nikons High Efficiency: ein Telefon fuellt ganze
+        ''' Ordner mit HEIC. Danach sagt es die Statuszeile.</summary>
+        Private Shared _missingHevcNoticeShown As Boolean
+
+        ''' <summary>Die offene Datei ist eine HEIC, deren Hauptbild hier mangels HEVC-Decoder nicht
+        ''' lesbar ist (HeifDecodeService.IsMissingHevcDecoder). FerrumPix liefert keinen mit;
+        ''' gezeigt wird dann das eingebettete JPEG-Vorschaubild, wenn die Datei eins traegt.</summary>
+        Private Function IsHeicWithoutDecoder() As Boolean
+            Return HeifDecodeService.IsMissingHevcDecoder(RenderSourcePath)
+        End Function
+
+        ''' <summary>Der Zusatz in der Statuszeile, wenn eine HEIC nur als eingebettetes Vorschaubild
+        ''' offen ist; sonst leer.</summary>
+        Private Function HeicStatusSuffix() As String
+            If Not IsHeicWithoutDecoder() Then Return ""
+            Return "  •  " & LocalizationService.T("HEIC-Vorschau (kein HEVC-Decoder)")
+        End Function
+
+        ''' <summary>Sagen, warum eine HEIC nur als Vorschaubild offen ist und wie sich ein Decoder
+        ''' nachruesten laesst. NACH dem Anzeigen, wie bei
+        ''' <see cref="ScheduleNikonHighEfficiencyNotice"/>. <paramref name="previewShown"/>: die
+        ''' Datei trug ein JPEG-Vorschaubild, und das steht jetzt da; sonst blieb die Flaeche leer.</summary>
+        Private Sub ScheduleMissingHevcNotice(Optional previewShown As Boolean = True)
+            If _mainVm Is Nothing Then Return
+            If _missingHevcNoticeShown Then Return
+            If Not IsHeicWithoutDecoder() Then Return
+            ' VOR dem Anzeigen setzen, wie beim Hinweis auf die fehlende LibRaw.
+            _missingHevcNoticeShown = True
+            Dim title = If(previewShown,
+                           LocalizationService.T("HEIC-Vorschau (kein HEVC-Decoder)"),
+                           LocalizationService.T("HEIC ohne HEVC-Decoder nicht lesbar"))
+            Dim lead = If(previewShown,
+                          LocalizationService.T("Angezeigt wird das kleinere Vorschaubild, das in der Datei steckt.") & vbLf & vbLf,
+                          "")
+            Avalonia.Threading.Dispatcher.UIThread.Post(
+                Async Sub()
+                    Try
+                        Await _mainVm.ShowMessageAsync(title, lead & HeifDecodeService.MissingDecoderHint())
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("Editor.MissingHevcDecoder", ex)
+                    End Try
+                End Sub, Avalonia.Threading.DispatcherPriority.Background)
+        End Sub
 
         Private _unknownCameraPath As String = ""
         Private _unknownCameraName As String = ""
@@ -22228,6 +22331,13 @@ Namespace ViewModels
                     ' Rezepts in der Render-Pipeline an; hier nochmal drehen hiesse doppelt drehen.
                     CurrentImage = ImageOrientationService.LoadOrientedAvaloniaBitmapAuto(RenderSourcePath, applySidecarRotation:=False)
                 End If
+                If CurrentImage Is Nothing AndAlso IsHeicWithoutDecoder() Then
+                    ' Eine HEIC ohne HEVC-Decoder und ohne JPEG-Vorschaubild: der Grund gehoert in
+                    ' die Zeile, die Erklaerung einmal je Programmlauf in den Dialog.
+                    StatusText = LocalizationService.T("HEIC ohne HEVC-Decoder nicht lesbar")
+                    ScheduleMissingHevcNotice(previewShown:=False)
+                    Return
+                End If
                 If CurrentImage Is Nothing Then
                     StatusText = If(RawPreviewService.IsSupportedRaw(RenderSourcePath),
                                     LocalizationService.T("Keine Vorschau aus dieser RAW-Datei extrahierbar"),
@@ -22245,7 +22355,7 @@ Namespace ViewModels
                 Dim mp = CurrentImage.Size.Width * CurrentImage.Size.Height / 1_000_000.0
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}"
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -22255,6 +22365,8 @@ Namespace ViewModels
                 _mainVm?.RefreshWindowTitle()
                 ScheduleMissingRawDevelopmentNotice()
                 ScheduleUnknownCameraNotice()
+                ScheduleNikonHighEfficiencyNotice()
+                ScheduleMissingHevcNotice()
             Catch
                 StatusText = LocalizationService.T("Fehler beim Laden")
             End Try
@@ -22789,6 +22901,12 @@ Namespace ViewModels
                     Dim message = If(RawPreviewService.IsSupportedRaw(RenderSourcePath),
                         LocalizationService.T("Aus dieser RAW-Datei konnte keine Vorschau extrahiert werden."),
                         LocalizationService.T("Diese Datei konnte nicht geöffnet werden."))
+                    ' Eine HEIC ohne HEVC-Decoder und ohne JPEG-Vorschaubild: hier steht ohnehin ein
+                    ' Dialog, also gleich mit dem Grund und dem Weg zum Decoder.
+                    If IsHeicWithoutDecoder() Then
+                        _missingHevcNoticeShown = True
+                        message = HeifDecodeService.MissingDecoderHint()
+                    End If
                     Await _mainVm.ShowMessageAsync(LocalizationService.T("Öffnen fehlgeschlagen"), message)
                     CurrentImagePath = ""
                     _currentImagePath = ""
@@ -22806,7 +22924,7 @@ Namespace ViewModels
                 Dim mp = CurrentImage.Size.Width * CurrentImage.Size.Height / 1_000_000.0
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}"
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -22816,6 +22934,8 @@ Namespace ViewModels
                 _mainVm?.RefreshWindowTitle()
                 ScheduleMissingRawDevelopmentNotice()
                 ScheduleUnknownCameraNotice()
+                ScheduleNikonHighEfficiencyNotice()
+                ScheduleMissingHevcNotice()
             Catch ex As Exception
                 StatusText = LocalizationService.T("Fehler beim Laden")
             End Try

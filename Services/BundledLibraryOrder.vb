@@ -5,7 +5,9 @@ Imports System.IO
 Namespace Services
 
     ''' <summary>
-    ''' In welcher Reihenfolge die Ladewege fuer LibRaw, libheif und libjxl ihre Kandidaten probieren.
+    ''' In welcher Reihenfolge die Ladewege fuer LibRaw und libjxl ihre Kandidaten probieren.
+    ''' libheif gehoert nicht dazu: FerrumPix liefert sie nicht mit (Patentlage von HEVC), und
+    ''' HeifDecodeService.SearchCandidates sucht nur beim System und beim Anwender.
     '''
     ''' DIE MITGELIEFERTE KOMMT UEBERALL ZUERST, auf jeder Plattform und in jedem Paket, das eine
     ''' mitbringt. Die Bibliothek des Systems oder aus Homebrew ist nur noch der Rueckfall, falls die
@@ -13,13 +15,13 @@ Namespace Services
     ''' ein Befund laesst sich also ohne die Frage nachstellen, welche Bibliothek gerade geladen ist.
     ''' Bei LibRaw kommt dazu, dass die mitgelieferte ein Snapshot ist und Kameras kennt, die das
     ''' letzte Release der Distribution noch nicht kennt (Nikon High Efficiency etwa), und dass Ubuntu
-    ''' 22.04 und Linux Mint 21 nur LibRaw 0.20 (Soname 20, den FerrumPix nicht laedt), libheif 1.12
-    ''' und gar keine libjxl fuehren.
+    ''' 22.04 und Linux Mint 21 nur LibRaw 0.20 (Soname 20, den FerrumPix nicht laedt) und gar keine
+    ''' libjxl fuehren.
     '''
     ''' Mit eigenen Dateien kommen Windows, macOS, AppImage, portables ZIP (und damit AUR), deb und
-    ''' rpm. Nur der Flatpak bringt LibRaw als eigenes Modul mit und nimmt libheif und libjxl aus
-    ''' seiner Laufzeit; keine davon liegt unter dem Verzeichnis der Anwendung, er laedt also ueber
-    ''' den Suchpfad.
+    ''' rpm. Nur der Flatpak bringt LibRaw als eigenes Modul mit und nimmt libjxl aus seiner
+    ''' Laufzeit; keine davon liegt unter dem Verzeichnis der Anwendung, er laedt also ueber den
+    ''' Suchpfad.
     ''' </summary>
     Friend NotInheritable Class BundledLibraryOrder
         Private Sub New()

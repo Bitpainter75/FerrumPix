@@ -1526,7 +1526,8 @@ Namespace Services
             If PsdPreviewService.IsSupportedPsd(filePath) Then
                 Return PsdPreviewService.ExtractPreview(filePath)
             End If
-            If HeifDecodeService.IsSupportedHeif(filePath) AndAlso HeifDecodeService.IsAvailable Then
+            ' Ohne Dekoder das eingebettete JPEG-Vorschaubild, wenn die Datei eins traegt.
+            If HeifDecodeService.CanRead(filePath) Then
                 Dim heif = HeifDecodeService.ExtractPreview(filePath)
                 If heif IsNot Nothing Then Return heif
             End If

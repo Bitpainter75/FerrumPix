@@ -20,18 +20,26 @@
 # auch LICENSE.libomp.txt (die OpenMP-Laufzeit ist statisch eingebunden); beide gehoeren nach
 # libraw/osx-*/licenses/.
 #
-# LIBHEIF UND LIBJXL (HEIC und JPEG XL) nach demselben Muster: ab Werk die eingecheckten aus
-# FerrumBuild/FerrumPix/libheif/osx-* und FerrumBuild/FerrumPix/libjxl/osx-*, mit "bildformate_neu" vorher auf Macs neu
-# gebaut (libheif/build-macos.sh und libjxl/build-macos.sh, je Architektur nativ, mit Ladeprobe).
-# Die Fassungen stehen in den Windows-Skripten daneben, die Mac-Skripte lesen sie dort. Auch diese
-# frischen gehoeren danach ins Build-Repo, samt Pruefsummen in ci/binaries.sha256. Fehlen sie dort,
-# bricht package.sh ab: ohne den Schalter gibt es dann keine Mac-Pakete.
+# LIBJXL (JPEG XL) nach demselben Muster: ab Werk die eingecheckte aus
+# FerrumBuild/FerrumPix/libjxl/osx-*, mit "bildformate_neu" vorher auf Macs neu gebaut
+# (libjxl/build-macos.sh, je Architektur nativ, mit Ladeprobe). Die Fassung steht im
+# Windows-Skript daneben, das Mac-Skript liest sie dort. Auch diese frische gehoert danach ins
+# Build-Repo, samt Pruefsumme in ci/binaries.sha256. Fehlt sie dort, bricht package.sh ab: ohne
+# den Schalter gibt es dann keine Mac-Pakete.
+#
+# LIBHEIF WIRD NICHT GEBAUT UND NICHT EINGEPACKT: FerrumPix liefert sie auf keiner Plattform aus,
+# weil die Patentlage von HEVC unklar ist. Auf dem Mac liest ImageIO HEIC, dahinter eine libheif
+# aus Homebrew, wenn der Anwender eine installiert hat.
 #
 # OPENJPEG UND OPENEXRCORE (JPEG 2000 und EXR) baut derselbe Schalter mit, im selben Job
 # (openjpeg/build-macos.sh und openexr/build-macos.sh, Ladeprobe mit ojp_check.c und exr_check.c).
-# Anders als libheif und libjxl sind sie im Paket keine Pflicht: package.sh nimmt sie mit, sobald
+# Anders als libjxl sind sie im Paket keine Pflicht: package.sh nimmt sie mit, sobald
 # sie unter FerrumBuild/FerrumPix/openjpeg/osx-* und FerrumBuild/FerrumPix/openexr/osx-* eingecheckt sind, und laesst sie
 # sonst weg (dann bleiben auf dem Mac nur JPEG 2000 und EXR zu).
+#
+# LIBAVIF (AVIF, mit dav1d) ebenso im selben Job (libavif/build-macos.sh) und ebenso keine
+# Pflicht: ImageIO liest AVIF auf neueren macOS selbst und wird zuerst gefragt; die eingecheckte
+# libavif.dylib geht mit, sobald sie unter FerrumBuild/FerrumPix/libavif/osx-* liegt.
 #
 # Die Pakete selbst entstehen auf Ubuntu, wie bisher im Release: package.sh setzt GNU-Werkzeuge
 # und eine neue bash voraus, die macOS nicht mitbringt, und dotnet publish baut fuer osx-* auch
@@ -54,7 +62,7 @@ on:
         required: false
         default: ""
       bildformate_neu:
-        description: "libheif, libjxl, OpenJPEG und OpenEXRCore vorher auf Macs neu bauen und einpacken (sonst die eingecheckten)"
+        description: "libjxl, OpenJPEG, OpenEXRCore und libavif vorher auf Macs neu bauen und einpacken (sonst die eingecheckten)"
         type: boolean
         default: false
       veroeffentlichen:
@@ -135,8 +143,7 @@ jobs:
       contents: read
 
     steps:
-      # Nur das Build-Repo: Skripte und Pruefprogramme liegen dort, die Pruefbilder fuer HEIC im
-      # Quellarchiv von libheif.
+      # Nur das Build-Repo: Skripte und Pruefprogramme liegen dort.
       - uses: actions/checkout@v7
         with:
           repository: Bitpainter75/FerrumBuild
@@ -144,13 +151,13 @@ jobs:
           ssh-key: ${{ secrets.PACKAGING_DEPLOY_KEY }}
           sparse-checkout: FerrumPix
 
-      # Mit dem JPEG-Dekoder: build-macos.sh liest dav1d.sh und jpeg.sh aus seinem Ordner, die
-      # Fassung von libjpeg-turbo steht in jpeg.sh.
-      - name: libheif bauen und pruefen
-        run: FerrumBuild/FerrumPix/libheif/build-macos.sh ${{ matrix.arch }}
-
       - name: libjxl bauen und pruefen
         run: FerrumBuild/FerrumPix/libjxl/build-macos.sh ${{ matrix.arch }}
+
+      # libavif mit dav1d (AVIF). Fassungen und Pruefsummen in libavif/common.sh, Ladeprobe mit
+      # avif_check.c.
+      - name: libavif bauen und pruefen
+        run: FerrumBuild/FerrumPix/libavif/build-macos.sh ${{ matrix.arch }}
 
       # Beide Skripte pruefen selbst: nur Eigenname, libSystem (OpenEXRCore dazu libc++), minos,
       # Exporte nur opj_* beziehungsweise exr_*, dann die Ladeprobe mit ojp_check.c (Selbsttest
@@ -163,15 +170,15 @@ jobs:
         run: FerrumBuild/FerrumPix/openexr/build-macos.sh ${{ matrix.arch }}
 
       # Vier Pfade, gemeinsamer Elternordner FerrumBuild/FerrumPix/: im Artefakt liegen sie danach unter
-      # libheif/, libjxl/, openjpeg/ und openexr/, je osx-<arch>-build mit licenses/.
+      # libjxl/, openjpeg/, openexr/ und libavif/, je osx-<arch>-build mit licenses/.
       - uses: actions/upload-artifact@v7
         with:
           name: bildformate-osx-${{ matrix.arch }}
           path: |
-            FerrumBuild/FerrumPix/libheif/osx-${{ matrix.arch }}-build/
             FerrumBuild/FerrumPix/libjxl/osx-${{ matrix.arch }}-build/
             FerrumBuild/FerrumPix/openjpeg/osx-${{ matrix.arch }}-build/
             FerrumBuild/FerrumPix/openexr/osx-${{ matrix.arch }}-build/
+            FerrumBuild/FerrumPix/libavif/osx-${{ matrix.arch }}-build/
           if-no-files-found: error
           retention-days: 14
 
@@ -250,12 +257,13 @@ jobs:
       # Ebenfalls erst nach der Pruefung. Der Ordner wird ganz ersetzt, damit kein Lizenztext einer
       # frueheren Fassung neben dem neuen liegen bleibt.
       # Die Dateien von OpenJPEG und OpenEXRCore heissen nicht wie ihr Ordner.
-      - name: Frisch gebaute libheif, libjxl, OpenJPEG und OpenEXRCore einsetzen
+      - name: Frisch gebaute libjxl, OpenJPEG, OpenEXRCore und libavif einsetzen
         if: ${{ inputs.bildformate_neu }}
         run: |
           for arch in arm64 x64; do
-            for pair in libheif:libheif.dylib libjxl:libjxl.dylib \
-                        openjpeg:libopenjp2.dylib openexr:libOpenEXRCore.dylib; do
+            for pair in libjxl:libjxl.dylib \
+                        openjpeg:libopenjp2.dylib openexr:libOpenEXRCore.dylib \
+                        libavif:libavif.dylib; do
               lib="${pair%%:*}"
               file="${pair#*:}"
               src="bildformate-neu/bildformate-osx-$arch/$lib/osx-$arch-build"

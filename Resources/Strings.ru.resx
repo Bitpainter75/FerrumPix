@@ -14047,4 +14047,70 @@
   <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
     <value>Выделение и маска продолжают действовать. CTRL+H или щелчок снова показывает их</value>
   </data>
+  <data name="Diese_Datei_nutzt_Nikons_RAW_Kompression_High_Ef_e7e5736d" xml:space="preserve">
+    <value>Этот файл использует сжатие RAW High Efficiency от Nikon. Поскольку патентная ситуация для этого формата неясна, FerrumPix не содержит для него декодера. Чтобы отредактировать снимок, преобразуйте его в DNG с помощью бесплатной программы Adobe DNG Converter или снимайте в формате RAW Nikon со сжатием без потерь.</value>
+  </data>
+  <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
+    <value>Поскольку патентная ситуация вокруг HEVC неясна, FerrumPix не поставляет декодер для файлов HEIC. Если декодер установлен в системе, FerrumPix его использует. Также можно настроить камеру или телефон на сохранение в JPEG.</value>
+  </data>
+  <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
+    <value>Windows: поместите libheif.dll с декодером HEVC, например из MSYS2, вместе со всеми нужными ей DLL-файлами в папку {0}. Если она находится в пути поиска PATH, FerrumPix найдёт её и там.</value>
+  </data>
+  <data name="macOS_einmalig_installieren_mit_brew_install_lib_5c2789a9" xml:space="preserve">
+    <value>macOS: установите один раз командой: brew install libheif</value>
+  </data>
+  <data name="Flatpak_der_Decoder_kommt_mit_der_Laufzeiterweit_7bc20298" xml:space="preserve">
+    <value>Flatpak: декодер поставляется с расширением среды выполнения org.freedesktop.Platform.codecs-extra, которое Flatpak обычно устанавливает сам. Если его нет, получите его командой flatpak update.</value>
+  </data>
+  <data name="Linux_libheif_mit_HEVC_Decoder_aus_der_Paketverw_b0ff5aee" xml:space="preserve">
+    <value>Linux: установите libheif с декодером HEVC из менеджера пакетов, в Debian и Ubuntu libheif1 и, если есть, libheif-plugin-libde265, в Fedora libheif-freeworld из RPM Fusion.</value>
+  </data>
+  <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
+    <value>Превью HEIC (нет декодера HEVC)</value>
+  </data>
+  <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
+    <value>Показано уменьшенное превью, сохранённое в файле.</value>
+  </data>
+  <data name="HEIC_ohne_HEVC_Decoder_nicht_lesbar_77576f51" xml:space="preserve">
+    <value>HEIC нельзя прочитать без декодера HEVC</value>
+  </data>
+  <data name="LibRaw_steht_unter_der_LGPL_libmpv_unter_der_GPL_efc0f33a" xml:space="preserve">
+    <value>LibRaw распространяется по LGPL, libmpv по GPL. Обе загружаются динамически, их можно заменить собственной сборкой. Тексты лицензий и сведения о происхождении входят в каждый пакет, обычно в папке licenses рядом с приложением.</value>
+  </data>
+  <data name="RAW_Dateien_entwickeln_ohne_Decoder_f_r_Nikon_HE_cec11049" xml:space="preserve">
+    <value>Проявка файлов RAW, без декодера Nikon HE</value>
+  </data>
+  <data name="Den_Decoder_f_r_Nikons_RAW_Format_High_Efficienc_453acfd7" xml:space="preserve">
+    <value>Поставляемая LibRaw не содержит декодер для RAW-формата Nikon High Efficiency (HE и HE*), поскольку патентная ситуация вокруг него неясна. Такие файлы открываются только со встроенным превью; после преобразования в DNG их можно редактировать.</value>
+  </data>
+  <data name="libavif_liest_AVIF_Dateien_mit_dem_enthaltenen_d_0e81a048" xml:space="preserve">
+    <value>libavif читает файлы AVIF, используя входящий в неё dav1d как декодер AV1. Обе распространяются по лицензии BSD, а AV1 покрыт бесплатной патентной лицензией Alliance for Open Media. Все пакеты, кроме Flatpak, включают libavif, Flatpak берёт её из своей среды выполнения, а macOS сначала обращается к своему средству чтения. Без неё не открываются только файлы AVIF.</value>
+  </data>
+  <data name="libheif_liest_HEIC_und_HEIF_Dateien_und_wird_von_3cce8b38" xml:space="preserve">
+    <value>libheif читает файлы HEIC и HEIF и не входит ни в один пакет, поскольку патентная ситуация вокруг HEVC неясна. FerrumPix использует libheif, установленную в системе: в Linux из менеджера пакетов, во Flatpak из его среды выполнения, в Windows из папки heif в локальной папке данных FerrumPix или из пути поиска; в macOS HEIC читает сама система. Без декодера HEVC FerrumPix показывает файлы HEIC только как встроенное превью JPEG, если оно есть в файле, и при открытии объясняет, как добавить декодер.</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_cf69343a" xml:space="preserve">
+    <value>Чтение файлов AVIF</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_in_libavif_enthalten_ab965848" xml:space="preserve">
+    <value>Чтение файлов AVIF, входит в libavif</value>
+  </data>
+  <data name="Nicht_mitgeliefert_macOS_liest_HEIC_selbst_c9a6f2d5" xml:space="preserve">
+    <value>Не поставляется. macOS сама читает HEIC</value>
+  </data>
+  <data name="Nicht_mitgeliefert_und_auf_diesem_System_nicht_g_23b9bb7e" xml:space="preserve">
+    <value>Не поставляется и не найдена в этой системе</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_mit_HEVC_Decoder_848f0142" xml:space="preserve">
+    <value>Не поставляется. Найдена: {0}, с декодером HEVC</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_ohne_HEVC_Decoder_3a0468b7" xml:space="preserve">
+    <value>Не поставляется. Найдена: {0}, без декодера HEVC</value>
+  </data>
+  <data name="AVIF_Dateien_ffnet_FerrumPix_dagegen_ab_Werk_f8077613" xml:space="preserve">
+    <value>А файлы AVIF FerrumPix открывает сразу.</value>
+  </data>
+  <data name="libavif_8435c41a" xml:space="preserve">
+    <value>libavif</value>
+  </data>
 </root>

@@ -435,9 +435,10 @@ Namespace Services
             ' PSD/PSB nur-lesend: das zusammengesetzte Gesamtbild als PNG (siehe PsdPreviewService).
             If PsdPreviewService.IsSupportedPsd(path) Then Return PsdPreviewService.ExtractPreview(path)
             ' HEIC/HEIF/AVIF kann SkiaSharp nicht - libheif liefert es als PNG herein (nur lesend,
-            ' siehe HeifDecodeService). Fehlt die Bibliothek, faellt es auf den normalen Datei-
-            ' Strom zurueck; der Decode scheitert dann wie bisher sichtbar statt still falsch.
-            If HeifDecodeService.IsSupportedHeif(path) AndAlso HeifDecodeService.IsAvailable Then
+            ' siehe HeifDecodeService), ohne Dekoder das eingebettete JPEG-Vorschaubild. Fehlt
+            ' beides, faellt es auf den normalen Datei-Strom zurueck; der Decode scheitert dann wie
+            ' bisher sichtbar statt still falsch.
+            If HeifDecodeService.CanRead(path) Then
                 Dim heif = HeifDecodeService.ExtractPreview(path)
                 If heif IsNot Nothing Then Return heif
             End If
@@ -3553,7 +3554,7 @@ Namespace Services
         ''' das Format unbekannt ist - Aufrufer MUESSEN das abfangen, statt mit 0 weiterzurechnen.</summary>
         Public Shared Function GetImageSize(imagePath As String) As (Width As Integer, Height As Integer)
             ' HEIC/HEIF/AVIF kennt SKCodec nicht - dort antwortet libheif aus dem Container.
-            If HeifDecodeService.IsSupportedHeif(imagePath) AndAlso HeifDecodeService.IsAvailable Then
+            If HeifDecodeService.IsSupportedHeif(imagePath) AndAlso HeifDecodeService.CanRead(imagePath) Then
                 Dim heifSize = HeifDecodeService.TryGetSize(imagePath)
                 If heifSize.Width > 0 AndAlso heifSize.Height > 0 Then Return heifSize
             End If

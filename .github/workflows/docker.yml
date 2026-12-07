@@ -83,7 +83,7 @@ jobs:
       - name: Mitgelieferte Bibliotheken
         run: |
           for rid in linux-x64 linux-arm64; do
-            for lib in libraw libheif libjxl openjpeg openexr; do
+            for lib in libraw libjxl openjpeg openexr libavif; do
               ls FerrumBuild/FerrumPix/$lib/$rid/*.so* > /dev/null 2>&1 || { echo "FerrumBuild/FerrumPix/$lib/$rid fehlt"; exit 1; }
             done
           done

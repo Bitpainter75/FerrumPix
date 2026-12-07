@@ -14047,4 +14047,70 @@
   <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
     <value>Valinta ja maski vaikuttavat edelleen. CTRL+H tai napsautus näyttää ne taas</value>
   </data>
+  <data name="Diese_Datei_nutzt_Nikons_RAW_Kompression_High_Ef_e7e5736d" xml:space="preserve">
+    <value>Tämä tiedosto käyttää Nikonin High Efficiency -RAW-pakkausta. Koska muodon patenttitilanne on epäselvä, FerrumPix ei sisällä sille purkajaa. Voit muokata kuvaa muuntamalla sen DNG-muotoon ilmaisella Adobe DNG Converter -ohjelmalla tai kuvaamalla Nikonin häviöttömästi pakattuun RAW-muotoon.</value>
+  </data>
+  <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
+    <value>Koska HEVC:n patenttitilanne on epäselvä, FerrumPix ei toimita HEIC-tiedostojen purkajaa. Jos järjestelmään on asennettu sellainen, FerrumPix käyttää sitä. Vaihtoehtoisesti kameran tai puhelimen voi asettaa tallentamaan JPEG-muotoon.</value>
+  </data>
+  <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
+    <value>Windows: laita HEVC-purkajalla varustettu libheif.dll, esimerkiksi MSYS2:sta, kaikkine tarvitsemineen DLL-tiedostoineen kansioon {0}. Jos se on hakupolussa PATH, FerrumPix löytää sen myös sieltä.</value>
+  </data>
+  <data name="macOS_einmalig_installieren_mit_brew_install_lib_5c2789a9" xml:space="preserve">
+    <value>macOS: asenna kerran komennolla: brew install libheif</value>
+  </data>
+  <data name="Flatpak_der_Decoder_kommt_mit_der_Laufzeiterweit_7bc20298" xml:space="preserve">
+    <value>Flatpak: purkaja tulee ajonaikaisympäristön laajennuksen org.freedesktop.Platform.codecs-extra mukana, jonka Flatpak yleensä asentaa itse. Jos se puuttuu, hae se komennolla flatpak update.</value>
+  </data>
+  <data name="Linux_libheif_mit_HEVC_Decoder_aus_der_Paketverw_b0ff5aee" xml:space="preserve">
+    <value>Linux: asenna HEVC-purkajalla varustettu libheif paketinhallinnasta, Debianissa ja Ubuntussa libheif1 ja, jos saatavilla, libheif-plugin-libde265, Fedorassa libheif-freeworld RPM Fusionista.</value>
+  </data>
+  <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
+    <value>HEIC-esikatselu (ei HEVC-purkajaa)</value>
+  </data>
+  <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
+    <value>Näytetään tiedostoon tallennettu pienempi esikatselukuva.</value>
+  </data>
+  <data name="HEIC_ohne_HEVC_Decoder_nicht_lesbar_77576f51" xml:space="preserve">
+    <value>HEIC-tiedostoa ei voi lukea ilman HEVC-purkajaa</value>
+  </data>
+  <data name="LibRaw_steht_unter_der_LGPL_libmpv_unter_der_GPL_efc0f33a" xml:space="preserve">
+    <value>LibRaw on LGPL-lisenssin ja libmpv GPL-lisenssin alainen. Molemmat ladataan dynaamisesti, ja ne voi korvata omalla käännöksellä. Lisenssitekstit ja alkuperätiedot tulevat jokaisen paketin mukana, yleensä sovelluksen vieressä kansiossa licenses.</value>
+  </data>
+  <data name="RAW_Dateien_entwickeln_ohne_Decoder_f_r_Nikon_HE_cec11049" xml:space="preserve">
+    <value>RAW-tiedostojen kehitys, ilman Nikon HE -purkajaa</value>
+  </data>
+  <data name="Den_Decoder_f_r_Nikons_RAW_Format_High_Efficienc_453acfd7" xml:space="preserve">
+    <value>Mukana toimitettu LibRaw ei sisällä Nikonin High Efficiency -RAW-muodon (HE ja HE*) purkajaa, koska sen patenttitilanne on epäselvä. Tällaiset tiedostot avautuvat vain upotetulla esikatselulla; DNG-muotoon muunnettuina niitä voi muokata.</value>
+  </data>
+  <data name="libavif_liest_AVIF_Dateien_mit_dem_enthaltenen_d_0e81a048" xml:space="preserve">
+    <value>libavif lukee AVIF-tiedostoja, AV1-purkajana mukana tuleva dav1d. Molemmat ovat BSD-lisenssin alaisia, ja AV1 kuuluu Alliance for Open Median rojaltivapaan patenttilisenssin piiriin. Kaikki paketit Flatpakia lukuun ottamatta tuovat libavifin mukanaan, Flatpak ottaa sen ajonaikaisympäristöstään, ja macOS kysyy ensin omaa lukijaansa. Ilman sitä vain AVIF-tiedostot jäävät avaamatta.</value>
+  </data>
+  <data name="libheif_liest_HEIC_und_HEIF_Dateien_und_wird_von_3cce8b38" xml:space="preserve">
+    <value>libheif lukee HEIC- ja HEIF-tiedostoja, eikä sitä toimiteta minkään paketin mukana, koska HEVC:n patenttitilanne on epäselvä. FerrumPix käyttää järjestelmään asennettua libheifiä: Linuxissa paketinhallinnasta, Flatpakissa sen ajonaikaisympäristöstä, Windowsissa FerrumPixin paikallisen datakansion heif-kansiosta tai hakupolusta; macOS lukee HEIC-tiedostot itse. Ilman HEVC-purkajaa FerrumPix näyttää HEIC-tiedostoista vain upotetun JPEG-esikatselun, jos tiedostossa on sellainen, ja kertoo avattaessa, miten purkajan voi lisätä.</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_cf69343a" xml:space="preserve">
+    <value>AVIF-tiedostojen luku</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_in_libavif_enthalten_ab965848" xml:space="preserve">
+    <value>AVIF-tiedostojen luku, osa libavifia</value>
+  </data>
+  <data name="Nicht_mitgeliefert_macOS_liest_HEIC_selbst_c9a6f2d5" xml:space="preserve">
+    <value>Ei mukana. macOS lukee HEIC-tiedostot itse</value>
+  </data>
+  <data name="Nicht_mitgeliefert_und_auf_diesem_System_nicht_g_23b9bb7e" xml:space="preserve">
+    <value>Ei mukana, eikä löytynyt tästä järjestelmästä</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_mit_HEVC_Decoder_848f0142" xml:space="preserve">
+    <value>Ei mukana. Löytyi: {0}, HEVC-purkajan kanssa</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_ohne_HEVC_Decoder_3a0468b7" xml:space="preserve">
+    <value>Ei mukana. Löytyi: {0}, ilman HEVC-purkajaa</value>
+  </data>
+  <data name="AVIF_Dateien_ffnet_FerrumPix_dagegen_ab_Werk_f8077613" xml:space="preserve">
+    <value>AVIF-tiedostot FerrumPix sen sijaan avaa suoraan.</value>
+  </data>
+  <data name="libavif_8435c41a" xml:space="preserve">
+    <value>libavif</value>
+  </data>
 </root>

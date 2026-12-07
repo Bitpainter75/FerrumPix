@@ -1656,7 +1656,56 @@ Namespace Services
             ''' 4:3-Sensor), Fujifilm ebenso. Nothing, wenn die Datei keinen traegt oder sich der
             ''' Aufbau der Struktur nicht bestaetigen liess.
             Public Property CameraCrop As (Left As Integer, Top As Integer, Width As Integer, Height As Integer)?
+            ''' Der Dekoder, den LibRaw fuer die Datei gewaehlt hat, ohne die Klammern
+            ''' ("nikon_he_load_raw"). Leer, wenn die Bibliothek ihn nicht nennt.
+            Public Property DecoderName As String = ""
+            ''' LibRaw kennt die Datei, hat fuer ihre Rohdaten aber keinen Dekoder
+            ''' (LIBRAW_DECODER_UNSUPPORTED_FORMAT): unpack scheitert, es bleibt die Vorschau.
+            Public Property DecoderUnsupported As Boolean
         End Class
+
+        ''' <summary>LIBRAW_DECODER_UNSUPPORTED_FORMAT aus libraw_const.h.</summary>
+        Private Const LibRawDecoderUnsupportedFormat As UInteger = 1UI << 14
+
+        ''' <summary>Eine NEF in Nikons Format High Efficiency (HE oder HE*), deren Rohdaten die
+        ''' geladene LibRaw nicht entwickelt.
+        '''
+        ''' FerrumPix liefert LibRaw ohne den Dekoder fuer dieses Format aus, solange die Patentlage
+        ''' ungeklaert ist (nikon-he-off.patch im Build-Repo). LibRaw erkennt die Datei weiter, waehlt
+        ''' nikon_he_load_raw und meldet ihn als nicht unterstuetzt; unpack liefert
+        ''' LIBRAW_FILE_UNSUPPORTED, und der Decode faellt auf die eingebettete Vorschau zurueck. Diese
+        ''' Abfrage sagt dem Editor, dass er dazu erklaeren soll, warum. Eine LibRaw mit Dekoder
+        ''' liefert False.
+        '''
+        ''' ZWEI WEGE. Waehlt LibRaw nikon_he_load_raw, entscheidet ihr Merkmal. Sonst zaehlt Nikons
+        ''' eigene Angabe NEFCompression (Makernote 0x0093, 13 HE, 14 HE*): LibRaw erkennt HE nur an
+        ''' einer festen Modellliste, die Z5_2C fehlt dort, und eine aeltere LibRaw kennt das Format
+        ''' gar nicht. Beide nehmen dann nikon_load_raw, melden einen Datenfehler, und der Decode
+        ''' zeigt ebenfalls die Vorschau (UnpackChecked).</summary>
+        Public Shared Function IsUndecodableNikonHighEfficiency(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) Then Return False
+            If Not String.Equals(System.IO.Path.GetExtension(path), ".nef", StringComparison.OrdinalIgnoreCase) AndAlso
+               Not String.Equals(System.IO.Path.GetExtension(path), ".nrw", StringComparison.OrdinalIgnoreCase) Then Return False
+            Dim facts = ReadFileMetadata(path)
+            If facts IsNot Nothing AndAlso String.Equals(facts.DecoderName, "nikon_he_load_raw", StringComparison.Ordinal) Then
+                Return facts.DecoderUnsupported
+            End If
+            Dim compression = NikonNefCompression(path)
+            Return compression = 13 OrElse compression = 14
+        End Function
+
+        ''' <summary>Nikons Makernote-Feld NEFCompression (0x0093), 0 wenn die Datei es nicht traegt
+        ''' oder nicht lesbar ist.</summary>
+        Private Shared Function NikonNefCompression(path As String) As Integer
+            Try
+                Dim directories = ExifService.ReadMetadataDirectories(path)
+                Dim nikon = directories.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.NikonType2MakernoteDirectory)().FirstOrDefault()
+                Dim value As Integer
+                If nikon IsNot Nothing AndAlso MetadataExtractor.DirectoryExtensions.TryGetInt32(nikon, &H93, value) Then Return value
+            Catch
+            End Try
+            Return 0
+        End Function
 
         ' Der Aufbau der beiden Strukturen, gegen libraw_types.h. Gelesen wird an festen Versaetzen,
         ' weil die C-Schnittstelle nur einen Zeiger auf die Struktur herausgibt und keine
@@ -1770,6 +1819,18 @@ Namespace Services
                 Dim oriented = ReadOrientedSize(handle, result, path)
                 result.OrientedWidth = oriented.Width
                 result.OrientedHeight = oriented.Height
+
+                ' Der gewaehlte Dekoder und ob LibRaw ihn als nicht unterstuetzt fuehrt
+                ' (IsUndecodableNikonHighEfficiency). Fehlt der Export, bleiben beide leer.
+                If _getDecoderInfo IsNot Nothing Then
+                    Dim info As DecoderInfo
+                    If _getDecoderInfo(handle, info) = 0 AndAlso info.Name <> IntPtr.Zero Then
+                        Dim decoder = If(Marshal.PtrToStringAnsi(info.Name), "").Trim()
+                        If decoder.EndsWith("()", StringComparison.Ordinal) Then decoder = decoder.Substring(0, decoder.Length - 2)
+                        If IsPlausibleText(decoder) Then result.DecoderName = decoder
+                        result.DecoderUnsupported = (info.Flags And LibRawDecoderUnsupportedFormat) <> 0UI
+                    End If
+                End If
 
                 Return result
             Catch ex As Exception
@@ -3998,6 +4059,9 @@ Namespace Services
                 ' Rueckfall auf die eingebettete Vorschau greift (siehe UnpackChecked).
                 If NoteIfCancelled(PerformanceTraceService.Measure("RAW: auspacken", Function() UnpackChecked(handle, path)),
                                    path, "Auspacken") <> 0 Then Return Nothing
+                ' Die defekten Bildpunkte, die eine DNG in OpcodeList1 nennt, vor allem, was die
+                ' Rohwerte liest (RawDecodeServiceBadPixels.vb).
+                ApplyDngBadPixels(handle, path)
 
                 ' Fuer eine Kachel reichen die 2x2-Bayer-Zellen von half_size. Einen C-API-Setter
                 ' gibt es dafuer nicht. Der Zugriff ueber params ist von LibRaw vorgesehen, seine

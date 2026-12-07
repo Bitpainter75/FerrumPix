@@ -14051,4 +14051,70 @@
   <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
     <value>ส่วนที่เลือกและมาสก์ยังคงมีผล กด CTRL+H หรือคลิกเพื่อแสดงอีกครั้ง</value>
   </data>
+  <data name="Diese_Datei_nutzt_Nikons_RAW_Kompression_High_Ef_e7e5736d" xml:space="preserve">
+    <value>ไฟล์นี้ใช้การบีบอัด RAW แบบ High Efficiency ของ Nikon เนื่องจากสถานะสิทธิบัตรของรูปแบบนี้ยังไม่ชัดเจน FerrumPix จึงไม่มีตัวถอดรหัสสำหรับรูปแบบนี้ หากต้องการแก้ไขภาพ ให้แปลงเป็น DNG ด้วยโปรแกรมฟรี Adobe DNG Converter หรือถ่ายในรูปแบบ RAW แบบบีบอัดไม่สูญเสียของ Nikon</value>
+  </data>
+  <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
+    <value>เนื่องจากสถานะสิทธิบัตรของ HEVC ยังไม่ชัดเจน FerrumPix จึงไม่ได้แนบตัวถอดรหัสสำหรับไฟล์ HEIC มาด้วย หากมีติดตั้งอยู่ในระบบ FerrumPix จะใช้ตัวนั้น หรือจะตั้งกล้องหรือโทรศัพท์ให้บันทึกเป็น JPEG ก็ได้</value>
+  </data>
+  <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
+    <value>Windows: วาง libheif.dll ที่มีตัวถอดรหัส HEVC เช่นจาก MSYS2 พร้อมไฟล์ DLL ทั้งหมดที่ต้องใช้ ไว้ในโฟลเดอร์ {0} หากอยู่ในเส้นทางค้นหา PATH FerrumPix ก็จะพบที่นั่นเช่นกัน</value>
+  </data>
+  <data name="macOS_einmalig_installieren_mit_brew_install_lib_5c2789a9" xml:space="preserve">
+    <value>macOS: ติดตั้งครั้งเดียวด้วย: brew install libheif</value>
+  </data>
+  <data name="Flatpak_der_Decoder_kommt_mit_der_Laufzeiterweit_7bc20298" xml:space="preserve">
+    <value>Flatpak: ตัวถอดรหัสมากับส่วนขยายรันไทม์ org.freedesktop.Platform.codecs-extra ซึ่งปกติ Flatpak จะติดตั้งเอง หากไม่มี ให้ดึงมาด้วย flatpak update</value>
+  </data>
+  <data name="Linux_libheif_mit_HEVC_Decoder_aus_der_Paketverw_b0ff5aee" xml:space="preserve">
+    <value>Linux: ติดตั้ง libheif ที่มีตัวถอดรหัส HEVC จากตัวจัดการแพ็กเกจ บน Debian และ Ubuntu คือ libheif1 และ libheif-plugin-libde265 หากมี บน Fedora คือ libheif-freeworld จาก RPM Fusion</value>
+  </data>
+  <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
+    <value>ภาพตัวอย่าง HEIC (ไม่มีตัวถอดรหัส HEVC)</value>
+  </data>
+  <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
+    <value>กำลังแสดงภาพตัวอย่างขนาดเล็กที่อยู่ในไฟล์</value>
+  </data>
+  <data name="HEIC_ohne_HEVC_Decoder_nicht_lesbar_77576f51" xml:space="preserve">
+    <value>อ่าน HEIC ไม่ได้หากไม่มีตัวถอดรหัส HEVC</value>
+  </data>
+  <data name="LibRaw_steht_unter_der_LGPL_libmpv_unter_der_GPL_efc0f33a" xml:space="preserve">
+    <value>LibRaw ใช้สัญญาอนุญาต LGPL ส่วน libmpv ใช้ GPL ทั้งสองโหลดแบบไดนามิกและเปลี่ยนเป็นไฟล์ที่คุณคอมไพล์เองได้ ข้อความสัญญาอนุญาตและที่มาแนบมากับทุกแพ็กเกจ โดยปกติอยู่ในโฟลเดอร์ licenses ข้างตัวโปรแกรม</value>
+  </data>
+  <data name="RAW_Dateien_entwickeln_ohne_Decoder_f_r_Nikon_HE_cec11049" xml:space="preserve">
+    <value>ล้างไฟล์ RAW โดยไม่มีตัวถอดรหัสสำหรับ Nikon HE</value>
+  </data>
+  <data name="Den_Decoder_f_r_Nikons_RAW_Format_High_Efficienc_453acfd7" xml:space="preserve">
+    <value>LibRaw ที่แนบมาไม่มีตัวถอดรหัสสำหรับรูปแบบ RAW High Efficiency ของ Nikon (HE และ HE*) เพราะสถานะสิทธิบัตรยังไม่ชัดเจน ไฟล์เหล่านี้จะเปิดได้เฉพาะภาพตัวอย่างที่ฝังอยู่ หากแปลงเป็น DNG จะแก้ไขได้</value>
+  </data>
+  <data name="libavif_liest_AVIF_Dateien_mit_dem_enthaltenen_d_0e81a048" xml:space="preserve">
+    <value>libavif อ่านไฟล์ AVIF โดยใช้ dav1d ที่รวมอยู่เป็นตัวถอดรหัส AV1 ทั้งสองใช้สัญญาอนุญาต BSD และ AV1 อยู่ภายใต้สัญญาอนุญาตสิทธิบัตรแบบไม่มีค่าธรรมเนียมของ Alliance for Open Media ทุกแพ็กเกจยกเว้น Flatpak แนบ libavif มาด้วย Flatpak ใช้จากรันไทม์ของตน และ macOS จะถามตัวอ่านของตนเองก่อน หากไม่มี จะเปิดไม่ได้เฉพาะไฟล์ AVIF</value>
+  </data>
+  <data name="libheif_liest_HEIC_und_HEIF_Dateien_und_wird_von_3cce8b38" xml:space="preserve">
+    <value>libheif อ่านไฟล์ HEIC และ HEIF และไม่ได้แนบมากับแพ็กเกจใดเลย เพราะสถานะสิทธิบัตรของ HEVC ยังไม่ชัดเจน FerrumPix ใช้ libheif ที่ติดตั้งอยู่ในระบบ บน Linux จากตัวจัดการแพ็กเกจ ใน Flatpak จากรันไทม์ของมัน บน Windows จากโฟลเดอร์ heif ในโฟลเดอร์ข้อมูลภายในเครื่องของ FerrumPix หรือจากเส้นทางค้นหา ส่วนบน macOS ระบบอ่าน HEIC เอง หากไม่มีตัวถอดรหัส HEVC FerrumPix จะแสดงไฟล์ HEIC เป็นภาพตัวอย่าง JPEG ที่ฝังอยู่เท่านั้นหากไฟล์มี และจะอธิบายเมื่อเปิดไฟล์ว่าจะเพิ่มตัวถอดรหัสได้อย่างไร</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_cf69343a" xml:space="preserve">
+    <value>อ่านไฟล์ AVIF</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_in_libavif_enthalten_ab965848" xml:space="preserve">
+    <value>อ่านไฟล์ AVIF รวมอยู่ใน libavif</value>
+  </data>
+  <data name="Nicht_mitgeliefert_macOS_liest_HEIC_selbst_c9a6f2d5" xml:space="preserve">
+    <value>ไม่ได้แนบมา macOS อ่าน HEIC เอง</value>
+  </data>
+  <data name="Nicht_mitgeliefert_und_auf_diesem_System_nicht_g_23b9bb7e" xml:space="preserve">
+    <value>ไม่ได้แนบมาและไม่พบในระบบนี้</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_mit_HEVC_Decoder_848f0142" xml:space="preserve">
+    <value>ไม่ได้แนบมา พบ: {0} มีตัวถอดรหัส HEVC</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_ohne_HEVC_Decoder_3a0468b7" xml:space="preserve">
+    <value>ไม่ได้แนบมา พบ: {0} ไม่มีตัวถอดรหัส HEVC</value>
+  </data>
+  <data name="AVIF_Dateien_ffnet_FerrumPix_dagegen_ab_Werk_f8077613" xml:space="preserve">
+    <value>ส่วนไฟล์ AVIF นั้น FerrumPix เปิดได้ทันที</value>
+  </data>
+  <data name="libavif_8435c41a" xml:space="preserve">
+    <value>libavif</value>
+  </data>
 </root>

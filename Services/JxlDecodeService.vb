@@ -247,8 +247,10 @@ Namespace Services
         End Function
 
         ''' <summary>Erst der blosse Name, dann Homebrew unter macOS, dann neben der Anwendung und
-        ''' unter runtimes/&lt;rid&gt;/native. Dieselbe Reihenfolge wie bei libheif, aus denselben
-        ''' Gruenden (siehe HeifDecodeService.BundledCandidates).</summary>
+        ''' unter runtimes/&lt;rid&gt;/native. Der blosse Name reicht nicht: die Windows-Suche kennt
+        ''' das Verzeichnis der Anwendung, aber NICHT den runtimes-Unterordner (Befund vom
+        ''' 2026-08-26 an der damals mitgelieferten libheif.dll, die dort lag und nie gefunden
+        ''' wurde).</summary>
         Private Shared Iterator Function CandidatePaths(name As String) As IEnumerable(Of String)
             Dim baseDir = AppContext.BaseDirectory
             Dim archSuffix = If(RuntimeInformation.ProcessArchitecture = Architecture.Arm64, "arm64", "x64")

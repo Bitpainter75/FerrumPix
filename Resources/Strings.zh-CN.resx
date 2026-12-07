@@ -14005,4 +14005,70 @@
   <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
     <value>选区和蒙版仍然生效。按 CTRL+H 或单击可重新显示</value>
   </data>
+  <data name="Diese_Datei_nutzt_Nikons_RAW_Kompression_High_Ef_e7e5736d" xml:space="preserve">
+    <value>此文件使用尼康的 High Efficiency RAW 压缩。由于该格式的专利状况尚不明确，FerrumPix 不包含其解码器。要编辑这张照片，请使用免费的 Adobe DNG Converter 将其转换为 DNG，或改用尼康的无损压缩 RAW 格式拍摄。</value>
+  </data>
+  <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
+    <value>由于 HEVC 的专利状况不明确，FerrumPix 不附带 HEIC 文件的解码器。如果系统中已安装解码器，FerrumPix 会使用它。也可以将相机或手机设置为保存 JPEG。</value>
+  </data>
+  <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
+    <value>Windows：将带 HEVC 解码器的 libheif.dll（例如来自 MSYS2）连同它所需的全部 DLL 文件放入文件夹 {0}。如果它位于搜索路径 PATH 中，FerrumPix 也能在那里找到它。</value>
+  </data>
+  <data name="macOS_einmalig_installieren_mit_brew_install_lib_5c2789a9" xml:space="preserve">
+    <value>macOS：用以下命令安装一次：brew install libheif</value>
+  </data>
+  <data name="Flatpak_der_Decoder_kommt_mit_der_Laufzeiterweit_7bc20298" xml:space="preserve">
+    <value>Flatpak：解码器随运行时扩展 org.freedesktop.Platform.codecs-extra 提供，Flatpak 通常会自动安装它。如果缺失，请用 flatpak update 补装。</value>
+  </data>
+  <data name="Linux_libheif_mit_HEVC_Decoder_aus_der_Paketverw_b0ff5aee" xml:space="preserve">
+    <value>Linux：从软件包管理器安装带 HEVC 解码器的 libheif，在 Debian 和 Ubuntu 上为 libheif1 以及（如有）libheif-plugin-libde265，在 Fedora 上为 RPM Fusion 中的 libheif-freeworld。</value>
+  </data>
+  <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
+    <value>HEIC 预览（无 HEVC 解码器）</value>
+  </data>
+  <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
+    <value>显示的是文件中所含的较小预览图。</value>
+  </data>
+  <data name="HEIC_ohne_HEVC_Decoder_nicht_lesbar_77576f51" xml:space="preserve">
+    <value>没有 HEVC 解码器无法读取 HEIC</value>
+  </data>
+  <data name="LibRaw_steht_unter_der_LGPL_libmpv_unter_der_GPL_efc0f33a" xml:space="preserve">
+    <value>LibRaw 以 LGPL 授权，libmpv 以 GPL 授权。二者均为动态加载，可用你自己编译的版本替换。授权文本和来源说明随每个软件包附带，通常位于应用程序旁边的 licenses 文件夹中。</value>
+  </data>
+  <data name="RAW_Dateien_entwickeln_ohne_Decoder_f_r_Nikon_HE_cec11049" xml:space="preserve">
+    <value>冲洗 RAW 文件，不含 Nikon HE 解码器</value>
+  </data>
+  <data name="Den_Decoder_f_r_Nikons_RAW_Format_High_Efficienc_453acfd7" xml:space="preserve">
+    <value>随附的 LibRaw 不含 Nikon 的 RAW 格式 High Efficiency（HE 和 HE*）的解码器，因为其专利状况不明确。此类文件只能以内嵌预览打开；转换为 DNG 后即可编辑。</value>
+  </data>
+  <data name="libavif_liest_AVIF_Dateien_mit_dem_enthaltenen_d_0e81a048" xml:space="preserve">
+    <value>libavif 用于读取 AVIF 文件，使用其中包含的 dav1d 作为 AV1 解码器。二者均以 BSD 许可证授权，AV1 受 Alliance for Open Media 免版税专利许可保护。除 Flatpak 外，每个软件包都附带 libavif，Flatpak 使用其运行时中的版本，macOS 会先使用系统自带的读取器。缺少它时，只有 AVIF 文件无法打开。</value>
+  </data>
+  <data name="libheif_liest_HEIC_und_HEIF_Dateien_und_wird_von_3cce8b38" xml:space="preserve">
+    <value>libheif 用于读取 HEIC 和 HEIF 文件，由于 HEVC 的专利状况不明确，任何软件包都不附带它。FerrumPix 使用系统中已安装的 libheif：在 Linux 上来自软件包管理器，在 Flatpak 中来自其运行时，在 Windows 上来自 FerrumPix 本地数据文件夹中的 heif 文件夹或搜索路径；在 macOS 上由系统自行读取 HEIC。没有 HEVC 解码器时，FerrumPix 只会显示 HEIC 文件中嵌入的 JPEG 预览（如果有），并在打开时说明如何补装解码器。</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_cf69343a" xml:space="preserve">
+    <value>读取 AVIF 文件</value>
+  </data>
+  <data name="AVIF_Dateien_lesen_in_libavif_enthalten_ab965848" xml:space="preserve">
+    <value>读取 AVIF 文件，包含在 libavif 中</value>
+  </data>
+  <data name="Nicht_mitgeliefert_macOS_liest_HEIC_selbst_c9a6f2d5" xml:space="preserve">
+    <value>未附带。macOS 自行读取 HEIC</value>
+  </data>
+  <data name="Nicht_mitgeliefert_und_auf_diesem_System_nicht_g_23b9bb7e" xml:space="preserve">
+    <value>未附带，且在此系统中未找到</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_mit_HEVC_Decoder_848f0142" xml:space="preserve">
+    <value>未附带。已找到：{0}，带 HEVC 解码器</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Gefunden_0_ohne_HEVC_Decoder_3a0468b7" xml:space="preserve">
+    <value>未附带。已找到：{0}，不带 HEVC 解码器</value>
+  </data>
+  <data name="AVIF_Dateien_ffnet_FerrumPix_dagegen_ab_Werk_f8077613" xml:space="preserve">
+    <value>而 AVIF 文件 FerrumPix 可以直接打开。</value>
+  </data>
+  <data name="libavif_8435c41a" xml:space="preserve">
+    <value>libavif</value>
+  </data>
 </root>

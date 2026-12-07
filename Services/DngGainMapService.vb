@@ -560,15 +560,16 @@ Namespace Services
         End Function
 
         ' ── Ein kleiner TIFF-Leser: IFD-Kette und SubIFDs, nur was oben gebraucht wird ──────────
+        ' Friend, weil DngBadPixelService dieselbe Rohdaten-IFD liest (OpcodeList1).
 
-        Private NotInheritable Class TiffEntry
+        Friend NotInheritable Class TiffEntry
             Public Type As Integer
             Public Count As Long
             ''' <summary>Versatz der Werte in der Datei (bei kurzen Werten der des Feldes selbst).</summary>
             Public ValueOffset As Long
         End Class
 
-        Private NotInheritable Class TiffReader
+        Friend NotInheritable Class TiffReader
             Private ReadOnly _stream As Stream
             Private _little As Boolean
             Private _firstIfd As Long
