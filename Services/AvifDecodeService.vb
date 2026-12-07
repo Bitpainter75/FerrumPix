@@ -10,7 +10,7 @@ Namespace Services
     ''' Liest AVIF ueber libavif mit dav1d als AV1-Decoder. Beide stehen unter der BSD-Lizenz, AV1
     ''' ist durch die gebuehrenfreie Patentlizenz der Alliance for Open Media abgedeckt; deshalb
     ''' liefert FerrumPix libavif mit, waehrend libheif (HEVC) keinem Paket beiliegt
-    ''' (Audits/FALLEN_UND_ENTSCHEIDUNGEN.md). Mitgeliefert unter FerrumBuild/FerrumPix/libavif,
+    ''' (FALLEN_UND_ENTSCHEIDUNGEN.md). Mitgeliefert unter FerrumBuild/FerrumPix/libavif,
     ''' im Flatpak aus der Laufzeit (libavif.so.16 mit dav1d).
     '''
     ''' DIE WEICHE liegt in HeifDecodeService: .avif fragt unter macOS zuerst ImageIO, dann diesen

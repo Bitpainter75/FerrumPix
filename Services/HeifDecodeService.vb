@@ -8,7 +8,7 @@ Namespace Services
     ''' <summary>
     ''' Liest HEIC/HEIF und AVIF über libheif - SkiaSharp kann beides nicht. FerrumPix LIEFERT
     ''' KEINE libheif MIT, auf keiner Plattform: HEIC ist in aller Regel HEVC-kodiert, und die
-    ''' Patentlage von HEVC ist unklar (Audits/FALLEN_UND_ENTSCHEIDUNGEN.md). Gelesen wird mit einer
+    ''' Patentlage von HEVC ist unklar (FALLEN_UND_ENTSCHEIDUNGEN.md). Gelesen wird mit einer
     ''' libheif, die das System oder der Anwender selbst installiert hat; welche Dekoder sie
     ''' kennt (HEVC, AV1, JPEG), bestimmt sie. Fehlt einer, scheitert heif_decode_image, und es
     ''' bleibt das eingebettete JPEG-Vorschaubild, wenn die Datei eins traegt (Fujifilm, siehe
