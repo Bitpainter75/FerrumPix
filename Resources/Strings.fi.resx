@@ -6132,8 +6132,8 @@
   <data name="Keine_geeignete_Grafikkarte_gefunden_Die_Modelle_6431d848" xml:space="preserve">
     <value>Sopivaa näytönohjainta ei löytynyt. Mallit laskevat prosessorilla.</value>
   </data>
-  <data name="Grafikkarte_1953111f" xml:space="preserve">
-    <value>näytönohjain</value>
+  <data name="Bauart_unbekannt_58c029ca" xml:space="preserve">
+    <value>tyyppi tuntematon</value>
   </data>
   <data name="eigene_Grafikkarte_ba7d12e0" xml:space="preserve">
     <value>erillinen näytönohjain</value>
@@ -6144,8 +6144,8 @@
   <data name="unbekannter_Hersteller_a8469674" xml:space="preserve">
     <value>tuntematon valmistaja</value>
   </data>
-  <data name="Gefunden_0_1_2_angesprochen_ber_3_f69b4e9d" xml:space="preserve">
-    <value>Löytyi: {0} {1}, {2}, käytetään rajapinnan {3} kautta.</value>
+  <data name="Gefunden_0_1_angesprochen_ber_2_13b11713" xml:space="preserve">
+    <value>Löytyi: {0}, {1}, käytetään rajapinnan {2} kautta.</value>
   </data>
   <data name="Gepr_ft_ein_Modell_l_uft_darauf_075ea3da" xml:space="preserve">
     <value>Tarkistettu: malli toimii sillä.</value>
@@ -14112,5 +14112,23 @@
   </data>
   <data name="libavif_8435c41a" xml:space="preserve">
     <value>libavif</value>
+  </data>
+  <data name="SHIFT_Klick_574fb652" xml:space="preserve">
+    <value>SHIFT+napsautus</value>
+  </data>
+  <data name="STRG_SHIFT_Klick_0702bfc9" xml:space="preserve">
+    <value>CTRL+SHIFT+napsautus</value>
+  </data>
+  <data name="STRG_SHIFT_PFEILTASTEN_562d815d" xml:space="preserve">
+    <value>CTRL+SHIFT+NUOLINÄPPÄIMET</value>
+  </data>
+  <data name="Bereich_ausw_hlen_3cacbb65" xml:space="preserve">
+    <value>Valitse alue</value>
+  </data>
+  <data name="Element_zur_Auswahl_hinzuf_gen_oder_herausnehmen_24bfc584" xml:space="preserve">
+    <value>Lisää kohde valintaan tai poista se siitä</value>
+  </data>
+  <data name="Bereich_zur_Auswahl_hinzuf_gen_1fe2645e" xml:space="preserve">
+    <value>Lisää alue valintaan</value>
   </data>
 </root>

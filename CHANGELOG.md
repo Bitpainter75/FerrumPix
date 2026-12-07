@@ -82,3 +82,13 @@
   at medium brightness, touches nearly grey areas less and hits colours closer to Lightroom,
   including the step from aqua to blue. This applies to new edits; saved edits look as before.
 
+- **Graphics cards show their name.** In the settings, the graphics cards for learned models are
+  listed by name instead of a number, also on Windows, and graphics built into the processor is
+  marked as built in. Where FerrumPix cannot tell, it says so instead of calling it a graphics
+  card, and "Automatic" prefers a dedicated card.
+
+- **Add a second range to your selection.** In the gallery, CTRL+SHIFT+click (CMD+SHIFT+click on
+  a Mac) adds a range of photos to what you have already selected, instead of replacing it. This
+  way you can pick two separate series in one folder. CTRL+SHIFT with the arrow keys, HOME or END
+  does the same from the keyboard.
+

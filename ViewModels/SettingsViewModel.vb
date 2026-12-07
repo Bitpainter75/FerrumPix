@@ -4096,23 +4096,29 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(HasMultipleGpuDevices))
         End Sub
 
-        ''' <summary>Die Beschriftung einer Karte: Hersteller, Modell und die Bauart. Der Modellname
-        ''' steht nur zur Verfügung, wo das System eine Zuordnung der Gerätenummern mitbringt -
-        ''' sonst tritt die Nummer an seine Stelle.</summary>
+        ''' <summary>Die Beschriftung einer Karte: ihr Name (GpuAccelerationService.DisplayNameOf)
+        ''' und die Bauart. Ohne Modellnamen tritt die Gerätenummer an seine Stelle.</summary>
         Private Shared Function LabelFor(device As GpuAccelerationService.GpuDeviceInfo) As String
-            Dim vendor = device.VendorName
-            If String.IsNullOrWhiteSpace(vendor) Then vendor = LocalizationService.T("unbekannter Hersteller")
-            Dim model = device.DeviceName
-            If String.IsNullOrWhiteSpace(model) Then model = device.DeviceIdText
-            Dim kind As String
-            If Not device.IsKindKnown Then
-                kind = LocalizationService.T("Grafikkarte")
-            ElseIf device.IsDiscrete Then
-                kind = LocalizationService.T("eigene Grafikkarte")
-            Else
-                kind = LocalizationService.T("eingebaute Grafikeinheit")
+            Return $"{CardNameFor(device)} ({GpuKindText(device.IsKindKnown, device.IsDiscrete)})"
+        End Function
+
+        ''' <summary>Der Name einer Karte für die Anzeige; ohne Hersteller und Namen der Text für
+        ''' den unbekannten Hersteller samt Nummer.</summary>
+        Private Shared Function CardNameFor(device As GpuAccelerationService.GpuDeviceInfo) As String
+            If device Is Nothing Then Return LocalizationService.T("unbekannter Hersteller")
+            If String.IsNullOrWhiteSpace(device.VendorName) AndAlso String.IsNullOrWhiteSpace(device.DeviceName) Then
+                Return $"{LocalizationService.T("unbekannter Hersteller")} {device.DeviceIdText}".Trim()
             End If
-            Return $"{vendor} {model} ({kind})".Trim()
+            Return GpuAccelerationService.DisplayNameOf(device)
+        End Function
+
+        ''' <summary>Die Bauart als Text. Ist sie unbekannt, steht das so da und NICHT
+        ''' "Grafikkarte": das las sich wie eine eigene Karte, auch bei der Grafik im Prozessor,
+        ''' und verleitete dazu, sie in der Auswahl zu nehmen.</summary>
+        Friend Shared Function GpuKindText(isKindKnown As Boolean, isDiscrete As Boolean) As String
+            If Not isKindKnown Then Return LocalizationService.T("Bauart unbekannt")
+            If isDiscrete Then Return LocalizationService.T("eigene Grafikkarte")
+            Return LocalizationService.T("eingebaute Grafikeinheit")
         End Function
 
         ''' <summary>Was über die Grafikkarte bekannt ist: was gefunden wurde, worüber sie
@@ -4147,23 +4153,13 @@ Namespace ViewModels
                     Return LocalizationService.T("Keine geeignete Grafikkarte gefunden. Die Modelle rechnen auf dem Prozessor.")
                 End If
 
-                Dim kind As String
-                If Not GpuAccelerationService.IsKindKnown Then
-                    kind = LocalizationService.T("Grafikkarte")
-                ElseIf GpuAccelerationService.IsDiscrete Then
-                    kind = LocalizationService.T("eigene Grafikkarte")
-                Else
-                    kind = LocalizationService.T("eingebaute Grafikeinheit")
-                End If
-                Dim vendor = GpuAccelerationService.VendorName
-                If String.IsNullOrWhiteSpace(vendor) Then vendor = LocalizationService.T("unbekannter Hersteller")
+                Dim active = GpuAccelerationService.ActiveDevice
+                Dim kind = GpuKindText(GpuAccelerationService.IsKindKnown, GpuAccelerationService.IsDiscrete)
                 ' Steht der Modellname zur Verfügung, dann er - sonst die Nummer der Karte. Beides
                 ' an derselben Stelle im Satz, damit es nur EINEN übersetzbaren Text gibt.
-                Dim model = GpuAccelerationService.DeviceName
-                If String.IsNullOrWhiteSpace(model) Then model = GpuAccelerationService.DeviceIdText
                 Dim foundText = String.Format(
-                    LocalizationService.T("Gefunden: {0} {1}, {2}, angesprochen über {3}."),
-                    vendor, model, kind, GpuAccelerationService.BackendName)
+                    LocalizationService.T("Gefunden: {0}, {1}, angesprochen über {2}."),
+                    CardNameFor(active), kind, GpuAccelerationService.BackendName)
 
                 ' Blieb die LETZTE Probe ohne Ergebnis, steht das dahinter: der Stand davor gilt weiter,
                 ' sonst laese man nach einem erneuten Pruefen ein altes "laeuft" als neues Ergebnis.

@@ -6132,8 +6132,8 @@
   <data name="Keine_geeignete_Grafikkarte_gefunden_Die_Modelle_6431d848" xml:space="preserve">
     <value>Подходящая видеокарта не найдена. Модели считаются на процессоре.</value>
   </data>
-  <data name="Grafikkarte_1953111f" xml:space="preserve">
-    <value>видеокарта</value>
+  <data name="Bauart_unbekannt_58c029ca" xml:space="preserve">
+    <value>тип неизвестен</value>
   </data>
   <data name="eigene_Grafikkarte_ba7d12e0" xml:space="preserve">
     <value>отдельная видеокарта</value>
@@ -6144,8 +6144,8 @@
   <data name="unbekannter_Hersteller_a8469674" xml:space="preserve">
     <value>неизвестный производитель</value>
   </data>
-  <data name="Gefunden_0_1_2_angesprochen_ber_3_f69b4e9d" xml:space="preserve">
-    <value>Найдено: {0} {1}, {2}, задействовано через {3}.</value>
+  <data name="Gefunden_0_1_angesprochen_ber_2_13b11713" xml:space="preserve">
+    <value>Найдено: {0}, {1}, задействовано через {2}.</value>
   </data>
   <data name="Gepr_ft_ein_Modell_l_uft_darauf_075ea3da" xml:space="preserve">
     <value>Проверено: модель на ней работает.</value>
@@ -14112,5 +14112,23 @@
   </data>
   <data name="libavif_8435c41a" xml:space="preserve">
     <value>libavif</value>
+  </data>
+  <data name="SHIFT_Klick_574fb652" xml:space="preserve">
+    <value>SHIFT+щелчок</value>
+  </data>
+  <data name="STRG_SHIFT_Klick_0702bfc9" xml:space="preserve">
+    <value>CTRL+SHIFT+щелчок</value>
+  </data>
+  <data name="STRG_SHIFT_PFEILTASTEN_562d815d" xml:space="preserve">
+    <value>CTRL+SHIFT+СТРЕЛКИ</value>
+  </data>
+  <data name="Bereich_ausw_hlen_3cacbb65" xml:space="preserve">
+    <value>Выделить диапазон</value>
+  </data>
+  <data name="Element_zur_Auswahl_hinzuf_gen_oder_herausnehmen_24bfc584" xml:space="preserve">
+    <value>Добавить элемент к выделению или убрать из него</value>
+  </data>
+  <data name="Bereich_zur_Auswahl_hinzuf_gen_1fe2645e" xml:space="preserve">
+    <value>Добавить диапазон к выделению</value>
   </data>
 </root>

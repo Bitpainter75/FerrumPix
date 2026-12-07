@@ -62,6 +62,9 @@ Namespace Services
             Public Property DeviceType As Integer
         End Class
 
+        ''' <summary>VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU.</summary>
+        Public Const DeviceTypeIntegrated As Integer = 1
+
         ''' <summary>VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU.</summary>
         Public Const DeviceTypeDiscrete As Integer = 2
 
@@ -163,8 +166,10 @@ Namespace Services
         End Function
 
         ''' <summary>Der Name einer Karte ohne die Zusaetze von Treiber und Mesa: alles ab "/", ein
-        ''' fuehrendes "Mesa " und Klammern am Ende fallen weg.</summary>
-        Private Shared Function NormalizeCardName(name As String) As String
+        ''' fuehrendes "Mesa " und Klammern am Ende fallen weg. Auch fuer den Anzeigenamen in
+        ''' <see cref="GpuAccelerationService"/>: Mesa haengt Treiber und Chip in Klammern an
+        ''' ("AMD Radeon Graphics (RADV RENOIR)").</summary>
+        Friend Shared Function NormalizeCardName(name As String) As String
             If name Is Nothing Then Return ""
             Dim s = name.Trim()
             Dim slash = s.IndexOf("/"c)

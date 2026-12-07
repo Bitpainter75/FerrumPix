@@ -71,6 +71,14 @@ Namespace Services
             Public Property DeviceIdText As String = ""
             Public Property IsDiscrete As Boolean = False
             Public Property IsKindKnown As Boolean = False
+            ''' Die Nummern, mit denen sich Hersteller und Geraet auf dem Bus melden. Ueber sie werden
+            ''' die Angaben von Vulkan und der Namensliste zugeordnet.
+            Public Property VendorId As UInteger
+            Public Property DeviceId As UInteger
+            ''' Die Stelle in der Reihenfolge, in der Windows die Karten nach Leistung ordnet
+            ''' (Metadatum DxgiHighPerformanceIndex der Laufzeit), 0 die staerkste. -1 heisst
+            ''' unbekannt; ausserhalb von Windows gibt es die Angabe nicht.
+            Public Property HighPerformanceRank As Integer = -1
         End Class
 
         ''' <summary>Der Name, unter dem die Bibliothek bei der Laufzeit angemeldet ist. Nur einmal
@@ -219,8 +227,36 @@ Namespace Services
                 info = _infos.FirstOrDefault(Function(i) String.Equals(i.Key, deviceKey, StringComparison.Ordinal))
             End SyncLock
             If info Is Nothing Then Return deviceKey
-            Dim name = $"{info.VendorName} {info.DeviceName}".Trim()
+            Dim name = DisplayNameOf(info)
             Return If(name.Length = 0, deviceKey, name)
+        End Function
+
+        ''' <summary>Der Name einer Karte, wie er in Auswahl, Statustext und Protokoll steht: der
+        ''' Modellname, und davor der Hersteller nur, wenn der Modellname ihn nicht schon traegt.
+        '''
+        ''' Unter Windows meldet die Laufzeit den Hersteller in der Form des Geraete-Managers
+        ''' ("Intel Corporation") und den Namen samt Hersteller ("Intel(R) HD Graphics 630");
+        ''' aneinandergehaengt stuende der Hersteller doppelt da. Ohne Modellnamen tritt die
+        ''' Geraetenummer an seine Stelle. Leer, wenn weder Hersteller noch Name noch Nummer
+        ''' bekannt sind; der Aufrufer setzt dann seinen eigenen Text ein.</summary>
+        Public Shared Function DisplayNameOf(info As GpuDeviceInfo) As String
+            If info Is Nothing Then Return ""
+            Dim vendor = If(info.VendorName, "").Trim()
+            Dim model = If(info.DeviceName, "").Trim()
+            If model.Length = 0 Then Return $"{vendor} {info.DeviceIdText}".Trim()
+            If vendor.Length = 0 OrElse NameStartsWithVendor(model, vendor) OrElse
+               NameStartsWithVendor(model, VendorNameFor(info.VendorId)) Then Return model
+            Return $"{vendor} {model}"
+        End Function
+
+        ''' <summary>Beginnt der Modellname mit dem ersten Wort des Herstellers, als ganzes Wort?
+        ''' "Intel(R) HD Graphics" beginnt mit "Intel" aus "Intel Corporation", "Intelligent X"
+        ''' dagegen nicht.</summary>
+        Private Shared Function NameStartsWithVendor(model As String, vendor As String) As Boolean
+            If String.IsNullOrWhiteSpace(vendor) Then Return False
+            Dim firstWord = vendor.Trim().Split({" "c, ","c}, StringSplitOptions.RemoveEmptyEntries)(0)
+            If Not model.StartsWith(firstWord, StringComparison.OrdinalIgnoreCase) Then Return False
+            Return model.Length = firstWord.Length OrElse Not Char.IsLetterOrDigit(model(firstWord.Length))
         End Function
 
         ''' <summary>Steckt die benutzte Karte fuer sich, oder sitzt sie im Prozessor? Das ist die
@@ -664,7 +700,7 @@ Namespace Services
                         End Using
                         AiModelService.ClearGpuFailedModel(Path.GetFileName(file), probedOn)
                         NoteSuccess(probedOn)
-                        DiagnosticLogService.LogAlways("Grafik", $"Probe bestanden auf {VendorName} {DeviceName} ({BackendName}) mit {Path.GetFileName(file)}")
+                        DiagnosticLogService.LogAlways("Grafik", $"Probe bestanden auf {DisplayNameOf(ActiveDevice)} ({BackendName}) mit {Path.GetFileName(file)}")
                         Return ProbeResult.Works
                     Catch ex As TimeoutException When abandoned
                         ' Die Karte kam nicht zurueck. Das ist ein Fehler der KARTE, schon gemerkt;
@@ -778,12 +814,7 @@ Namespace Services
                 If wanted.Length > 0 Then
                     index = _infos.FindIndex(Function(i) String.Equals(i.Key, wanted, StringComparison.Ordinal))
                 End If
-                If index < 0 Then
-                    ' Vorauswahl: eine eigene Karte hat ihren eigenen Speicher und faellt der
-                    ' Oberflaeche nicht in den Ruecken.
-                    index = _infos.FindIndex(Function(i) i.IsDiscrete)
-                    If index < 0 Then index = 0
-                End If
+                If index < 0 Then index = PreferredIndex(_infos)
 
                 Dim previousKey = If(_active?.Key, "")
                 _active = _infos(index)
@@ -795,10 +826,43 @@ Namespace Services
                     _probeNote = ""
                     _probeNoteKey = ""
                     DiagnosticLogService.LogAlways("Grafik",
-                        $"benutzt {_active.VendorName} {_active.DeviceName} {_active.DeviceIdText}")
+                        $"benutzt {DisplayNameOf(_active)} [{_active.DeviceIdText}, {KindLogText(_active)}]")
                 End If
             End SyncLock
         End Sub
+
+        ''' <summary>Die Vorauswahl ("Automatisch"): welche Karte, wenn der Benutzer keine gewaehlt hat.
+        '''
+        ''' Eine eigene Karte hat ihren eigenen Speicher und faellt der Oberflaeche nicht in den
+        ''' Ruecken, also zuerst eine als eigene Karte BEKANNTE. Gibt es keine, kommt eine mit
+        ''' unbekannter Bauart vor einer als eingebaut bekannten: steckt neben einer eingebauten
+        ''' Grafik eine zweite Einheit im Rechner, ist das in aller Regel die eigene Karte (eine
+        ''' Annahme, keine Messung; sie greift nur, wenn weder die Laufzeit noch Vulkan die Bauart
+        ''' nennen). Innerhalb derselben Stufe entscheidet die Reihenfolge, in der Windows die Karten
+        ''' nach Leistung ordnet, wo sie bekannt ist, sonst die Reihenfolge der Liste.
+        '''
+        ''' Frueher stand hier nur die Suche nach der ersten eigenen Karte. Nennt die Laufzeit die
+        ''' Bauart nicht - unter Windows kommt sie nur aus DXCore, und bei einem Notebook unter
+        ''' Windows 10 fehlte sie fuer die eingebaute Intel HD 630 -, fiel die Wahl ohne eigene Karte
+        ''' auf die erste der Liste, gleich welche.</summary>
+        Friend Shared Function PreferredIndex(infos As IReadOnlyList(Of GpuDeviceInfo)) As Integer
+            If infos Is Nothing OrElse infos.Count = 0 Then Return -1
+            Dim best = -1
+            Dim bestTier = Integer.MaxValue
+            Dim bestRank = Integer.MaxValue
+            For i = 0 To infos.Count - 1
+                Dim info = infos(i)
+                If info Is Nothing Then Continue For
+                Dim tier = If(info.IsKindKnown, If(info.IsDiscrete, 0, 2), 1)
+                Dim rank = If(info.HighPerformanceRank >= 0, info.HighPerformanceRank, Integer.MaxValue)
+                If tier < bestTier OrElse (tier = bestTier AndAlso rank < bestRank) Then
+                    best = i
+                    bestTier = tier
+                    bestRank = rank
+                End If
+            Next
+            Return If(best < 0, 0, best)
+        End Function
 
         ''' <summary>Sind die Karten schon abgefragt? Die Abfrage laedt Laufzeit und Grafiktreiber und
         ''' geschieht deshalb erst, wenn jemand die Grafikkarte will: beim Einschalten der
@@ -868,6 +932,15 @@ Namespace Services
                         Where(Function(d) String.Equals(d.EpName, WebGpuEp.GetEpName(), StringComparison.Ordinal)).
                         ToList()
                     Dim daten = gemeldet.Select(AddressOf FactsOf).ToList()
+                    ' Was die Laufzeit an Name und Bauart nicht nennt, aus Vulkan und der Namensliste.
+                    ' Vulkan wird nur gefragt, wenn etwas fehlt; die Abfrage laeuft je Sitzung einmal
+                    ' und waere fuer die Speichergroesse der Karte ohnehin faellig. Sie steht hier im
+                    ' Startschutz, weil auch sie den Grafiktreiber laedt.
+                    If daten.Any(Function(d) String.IsNullOrWhiteSpace(d.DeviceName) OrElse Not d.IsKindKnown) Then
+                        CompleteFacts(daten, VulkanMemoryService.Devices)
+                    Else
+                        CompleteFacts(daten, Nothing)
+                    End If
 
                     ' EIN SOFTWARE-RENDERER IST KEINE KARTE. Vulkan meldet auf vielen Linux-Systemen
                     ' auch dann ein Geraet, wenn gar keine Grafikkarte antwortet: Mesa bringt
@@ -897,7 +970,7 @@ Namespace Services
 
                     DiagnosticLogService.LogAlways("Grafik",
                         $"{_found.Count} Grafikkarte(n) ueber {BackendName}: " &
-                        String.Join(", ", _infos.Select(Function(i) $"{i.VendorName} {i.DeviceName} {i.DeviceIdText}".Trim())))
+                        String.Join(", ", _infos.Select(Function(i) $"{DisplayNameOf(i)} [{i.DeviceIdText}, {KindLogText(i)}]")))
                 Catch ex As Exception
                     _setupError = ex.GetType().Name & ": " & ShortMessage(ex.Message)
                     _found = New List(Of OrtEpDevice)()
@@ -941,14 +1014,33 @@ Namespace Services
             Dim info = New GpuDeviceInfo()
             Try
                 Dim hardware = device.HardwareDevice
+                info.VendorId = hardware.VendorId
+                info.DeviceId = hardware.DeviceId
                 info.VendorName = If(String.IsNullOrWhiteSpace(hardware.Vendor),
                                      VendorNameFor(hardware.VendorId), hardware.Vendor.Trim())
                 info.DeviceIdText = "0x" & hardware.DeviceId.ToString("X4")
-                info.DeviceName = LookupDeviceName(hardware.VendorId, hardware.DeviceId)
+                ' Der Name, den die Laufzeit selbst mitgibt. Unter Windows ist das der Name aus dem
+                ' Geraete-Manager bzw. aus DXGI ("Intel(R) HD Graphics 630"), unter Linux gibt es
+                ' das Metadatum nicht. Ohne ihn stand unter Windows nur die Nummer da: die Datei,
+                ' in der LookupDeviceName nachsieht, gibt es dort nicht.
+                Dim description As String = Nothing
+                If hardware.Metadata.Entries.TryGetValue("Description", description) Then
+                    info.DeviceName = CleanDeviceName(description)
+                End If
+                If String.IsNullOrWhiteSpace(info.DeviceName) Then
+                    info.DeviceName = LookupDeviceName(hardware.VendorId, hardware.DeviceId)
+                End If
                 Dim value As String = Nothing
                 If hardware.Metadata.Entries.TryGetValue("Discrete", value) Then
                     info.IsKindKnown = True
                     info.IsDiscrete = (value = "1")
+                End If
+                Dim rank As String = Nothing
+                Dim rankValue As Integer
+                If hardware.Metadata.Entries.TryGetValue("DxgiHighPerformanceIndex", rank) AndAlso
+                   Integer.TryParse(rank, Globalization.NumberStyles.Integer, Globalization.CultureInfo.InvariantCulture, rankValue) AndAlso
+                   rankValue >= 0 Then
+                    info.HighPerformanceRank = rankValue
                 End If
                 ' Auf einem Mac mit Apple-Chip meldet Metal die Geraetenummer 0 und keine Bauart, und
                 ' eine Liste der Nummern gibt es dort nicht: in der Anzeige stand "Apple 0x0000,
@@ -977,6 +1069,127 @@ Namespace Services
             End Try
             Return info
         End Function
+
+        ''' <summary>Ergaenzt, was die Laufzeit an Name und Bauart nicht genannt hat. Was sie nennt,
+        ''' bleibt unangetastet.
+        '''
+        ''' DIE LUECKE. Die Bauart ("Discrete") setzt die Laufzeit unter Windows nur aus DXCore
+        ''' (DXCoreAdapterProperty::IsIntegrated), und unter Linux nur fuer NVIDIA (alle als eigene
+        ''' Karte); Intel und AMD bleiben dort ohne Angabe. So stand bei einer eingebauten Intel
+        ''' HD 630 unter Windows 10 "Grafikkarte", und die Vorauswahl konnte sie nicht von der
+        ''' GTX 1060 daneben unterscheiden.
+        '''
+        ''' ERSTE QUELLE: Vulkan, das schon fuer die Speichergroesse gefragt wird
+        ''' (<see cref="VulkanMemoryService"/>). Es nennt je Karte Namen und Art
+        ''' (VkPhysicalDeviceType: 1 im Prozessor, 2 eigene Karte) unter denselben Bus-Nummern.
+        ''' Zugeordnet wird ueber Hersteller- und Geraetenummer; melden mehrere Vulkan-Geraete
+        ''' dieselben Nummern mit verschiedener Art, bleibt die Bauart offen.
+        '''
+        ''' ZWEITE QUELLE: eine kleine Liste verbreiteter Nummern (<see cref="KnownDevices"/>), fuer
+        ''' Rechner ohne Vulkan-Treiber.
+        '''
+        ''' Fehlt danach immer noch etwas, bleibt es offen: die Anzeige nennt dann die Nummer und
+        ''' "Bauart unbekannt", nicht eine Vermutung.</summary>
+        Friend Shared Sub CompleteFacts(infos As IEnumerable(Of GpuDeviceInfo),
+                                        vulkanDevices As IEnumerable(Of VulkanMemoryService.VulkanDevice))
+            If infos Is Nothing Then Return
+            Dim vulkan = If(vulkanDevices, Enumerable.Empty(Of VulkanMemoryService.VulkanDevice)()).
+                Where(Function(v) v IsNot Nothing).ToList()
+            For Each info In infos
+                If info Is Nothing Then Continue For
+                Dim idKey = $"{info.VendorId:x4}:{info.DeviceId:x4}"
+                Dim matches = vulkan.Where(Function(v) String.Equals(v.Key, idKey, StringComparison.OrdinalIgnoreCase)).ToList()
+                If String.IsNullOrWhiteSpace(info.DeviceName) Then
+                    Dim named = matches.Select(Function(v) CleanDeviceName(VulkanMemoryService.NormalizeCardName(v.Name))).
+                        FirstOrDefault(Function(n) n.Length > 0)
+                    If named IsNot Nothing Then info.DeviceName = named
+                End If
+                If Not info.IsKindKnown Then
+                    Dim kinds = matches.Select(Function(v) v.DeviceType).
+                        Where(Function(t) t = VulkanMemoryService.DeviceTypeIntegrated OrElse t = VulkanMemoryService.DeviceTypeDiscrete).
+                        Distinct().ToList()
+                    ' Ein Geraet derselben Nummern, das Vulkan als virtuell oder Prozessor fuehrt,
+                    ' sagt nichts ueber die Bauart; zwei verschiedene Arten heben sich auf.
+                    If kinds.Count = 1 AndAlso matches.All(Function(v) v.DeviceType = kinds(0)) Then
+                        info.IsKindKnown = True
+                        info.IsDiscrete = (kinds(0) = VulkanMemoryService.DeviceTypeDiscrete)
+                    End If
+                End If
+                Dim known As KnownDevice = Nothing
+                If KnownDevices.TryGetValue(idKey, known) Then
+                    If String.IsNullOrWhiteSpace(info.DeviceName) Then info.DeviceName = known.Name
+                    If Not info.IsKindKnown Then
+                        info.IsKindKnown = True
+                        info.IsDiscrete = known.IsDiscrete
+                    End If
+                End If
+            Next
+        End Sub
+
+        ''' <summary>Ein Name, wie ihn die Laufzeit oder Vulkan liefern, fuer die Anzeige: die
+        ''' Laufzeit ersetzt unter Windows jedes Zeichen ausserhalb von ASCII durch ein Leerzeichen
+        ''' (etwa das Zeichen fuer eine eingetragene Marke), also werden mehrfache Leerzeichen zu
+        ''' einem.</summary>
+        Friend Shared Function CleanDeviceName(name As String) As String
+            If String.IsNullOrWhiteSpace(name) Then Return ""
+            Return String.Join(" ", name.Split({" "c, vbTab(0)}, StringSplitOptions.RemoveEmptyEntries))
+        End Function
+
+        ''' <summary>Die Bauart fuer das Protokoll, unuebersetzt.</summary>
+        Private Shared Function KindLogText(info As GpuDeviceInfo) As String
+            If info Is Nothing OrElse Not info.IsKindKnown Then Return "Bauart unbekannt"
+            Return If(info.IsDiscrete, "eigene Karte", "eingebaut")
+        End Function
+
+        ''' <summary>Ein Eintrag der Namensliste.</summary>
+        Friend NotInheritable Class KnownDevice
+            Public ReadOnly Name As String
+            Public ReadOnly IsDiscrete As Boolean
+            Public Sub New(name As String, isDiscrete As Boolean)
+                Me.Name = name
+                Me.IsDiscrete = isDiscrete
+            End Sub
+        End Class
+
+        ''' <summary>Verbreitete Karten mit Name und Bauart, fuer Rechner, auf denen weder die
+        ''' Laufzeit noch Vulkan sie nennen. KLEIN mit Absicht: sie ist ein Rueckfall, kein
+        ''' Verzeichnis.
+        '''
+        ''' BELEG. Jeder Name steht so in der pci.ids-Datenbank (Fassung 2026.10.01, Zeile des
+        ''' Geraets, Name aus der eckigen Klammer), hier mit dem Hersteller davor. Die Bauart: die Intel-Eintraege tragen dort den
+        ''' Codenamen einer Prozessorfamilie mit Grafikstufe ("Kaby Lake-H GT2", "TigerLake-LP
+        ''' GT2"), es ist also die Grafik im Prozessor; die Intel-Karten fuer sich (DG1, DG2/Arc)
+        ''' stehen bewusst nicht darin. Die NVIDIA-Eintraege sind GeForce-Chips (GP106M, GA106M),
+        ''' und die Laufzeit selbst fuehrt unter Linux jede NVIDIA-Karte als eigene Karte.
+        ''' AMD-Nummern fehlen, weil pci.ids bei den Prozessoren mit Grafik oft nur den Codenamen
+        ''' ohne Verkaufsnamen nennt ("Phoenix1", "Barcelo").</summary>
+        Friend Shared ReadOnly KnownDevices As New Dictionary(Of String, KnownDevice)(StringComparer.OrdinalIgnoreCase) From {
+            {"8086:5912", New KnownDevice("Intel HD Graphics 630", False)},
+            {"8086:591b", New KnownDevice("Intel HD Graphics 630", False)},
+            {"8086:5916", New KnownDevice("Intel HD Graphics 620", False)},
+            {"8086:5917", New KnownDevice("Intel UHD Graphics 620", False)},
+            {"8086:1912", New KnownDevice("Intel HD Graphics 530", False)},
+            {"8086:191b", New KnownDevice("Intel HD Graphics 530", False)},
+            {"8086:1916", New KnownDevice("Intel HD Graphics 520", False)},
+            {"8086:3e91", New KnownDevice("Intel UHD Graphics 630", False)},
+            {"8086:3e92", New KnownDevice("Intel UHD Graphics 630", False)},
+            {"8086:3e9b", New KnownDevice("Intel UHD Graphics 630", False)},
+            {"8086:3ea0", New KnownDevice("Intel UHD Graphics 620", False)},
+            {"8086:9b41", New KnownDevice("Intel UHD Graphics", False)},
+            {"8086:9bc4", New KnownDevice("Intel UHD Graphics", False)},
+            {"8086:9a40", New KnownDevice("Intel Iris Xe Graphics", False)},
+            {"8086:9a49", New KnownDevice("Intel Iris Xe Graphics", False)},
+            {"8086:46a6", New KnownDevice("Intel Iris Xe Graphics", False)},
+            {"8086:a7a0", New KnownDevice("Intel Iris Xe Graphics", False)},
+            {"10de:1c03", New KnownDevice("NVIDIA GeForce GTX 1060 6GB", True)},
+            {"10de:1c20", New KnownDevice("NVIDIA GeForce GTX 1060 Mobile", True)},
+            {"10de:1c8c", New KnownDevice("NVIDIA GeForce GTX 1050 Ti Mobile", True)},
+            {"10de:1c8d", New KnownDevice("NVIDIA GeForce GTX 1050 Mobile", True)},
+            {"10de:1f95", New KnownDevice("NVIDIA GeForce GTX 1650 Ti Mobile", True)},
+            {"10de:2520", New KnownDevice("NVIDIA GeForce RTX 3060 Mobile / Max-Q", True)},
+            {"10de:2560", New KnownDevice("NVIDIA GeForce RTX 3060 Mobile / Max-Q", True)},
+            {"10de:25a0", New KnownDevice("NVIDIA GeForce RTX 3050 Ti Mobile", True)}
+        }
 
         ''' <summary>Den Modellnamen zu Hersteller- und Geraetenummer nachschlagen.
         '''

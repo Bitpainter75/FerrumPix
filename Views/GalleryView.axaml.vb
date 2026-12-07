@@ -2462,17 +2462,14 @@ Namespace Views
             GetVm()?.EndTileHover(TryCast(TryCast(sender, Control)?.DataContext, ImageItem))
         End Sub
 
+        ''' <summary>Klick auf eine Kachel: SHIFT ersetzt durch den Bereich, STRG (auf macOS CMD)
+        ''' schaltet um, beide zusammen legen den Bereich zur Auswahl dazu. Die Regel samt Anker
+        ''' steht in <see cref="GalleryViewModel.ApplyClickSelection"/>.</summary>
         Private Sub ApplyPointerSelection(vm As GalleryViewModel, item As ImageItem, modifiers As KeyModifiers)
             If item Is Nothing OrElse item.IsParentFolderEntry Then Return
-            If modifiers.HasFlag(KeyModifiers.Shift) Then
-                vm.SelectRange(_selectionAnchor, item)
-            ElseIf PlatformShortcutService.HasSelectionModifier(modifiers) Then
-                vm.ToggleSelection(item)
-                _selectionAnchor = item
-            Else
-                vm.SelectOnly(item)
-                _selectionAnchor = item
-            End If
+            _selectionAnchor = vm.ApplyClickSelection(_selectionAnchor, item,
+                                                      rangeModifier:=modifiers.HasFlag(KeyModifiers.Shift),
+                                                      selectionModifier:=PlatformShortcutService.HasSelectionModifier(modifiers))
         End Sub
 
         Public Sub OnThumbnailPointerMoved(sender As Object, e As PointerEventArgs)
@@ -4016,8 +4013,15 @@ Namespace Views
             End If
         End Function
 
+        ''' <summary>Pfeile, BILD AUF und BILD AB. SHIFT erweitert vom Anker aus und ersetzt die
+        ''' Auswahl, STRG+SHIFT legt den Bereich dazu, STRG allein bewegt nur den Fokus und setzt den
+        ''' Anker dorthin. Die Tastatur fragt hier wie bisher die echte STRG-Taste ab, auch auf
+        ''' macOS; nur der Klick nimmt dort CMD (PlatformShortcutService.HasSelectionModifier).</summary>
         Private Sub HandleKeyboardNavigation(vm As GalleryViewModel, offset As Integer, modifiers As KeyModifiers)
-            If modifiers.HasFlag(KeyModifiers.Shift) Then
+            If modifiers.HasFlag(KeyModifiers.Shift) AndAlso modifiers.HasFlag(KeyModifiers.Control) Then
+                If _selectionAnchor Is Nothing Then _selectionAnchor = vm.SelectedItem
+                _selectionAnchor = vm.AddRangeByOffset(_selectionAnchor, offset)
+            ElseIf modifiers.HasFlag(KeyModifiers.Shift) Then
                 If _selectionAnchor Is Nothing Then _selectionAnchor = vm.SelectedItem
                 vm.ExtendSelectionByOffset(_selectionAnchor, offset)
             ElseIf modifiers.HasFlag(KeyModifiers.Control) Then
@@ -4263,8 +4267,13 @@ Namespace Views
             Return Math.Max(offset, -currentIndex)
         End Function
 
+        ''' <summary>POS1 und ENDE, mit denselben Zusatztasten wie die Pfeile
+        ''' (<see cref="HandleKeyboardNavigation"/>).</summary>
         Private Sub HandleHomeEndNavigation(vm As GalleryViewModel, toLast As Boolean, modifiers As KeyModifiers)
-            If modifiers.HasFlag(KeyModifiers.Shift) Then
+            If modifiers.HasFlag(KeyModifiers.Shift) AndAlso modifiers.HasFlag(KeyModifiers.Control) Then
+                If _selectionAnchor Is Nothing Then _selectionAnchor = vm.SelectedItem
+                _selectionAnchor = vm.AddRangeToEdge(_selectionAnchor, toLast)
+            ElseIf modifiers.HasFlag(KeyModifiers.Shift) Then
                 If _selectionAnchor Is Nothing Then _selectionAnchor = vm.SelectedItem
                 If toLast Then
                     vm.ExtendSelectionToLast(_selectionAnchor)

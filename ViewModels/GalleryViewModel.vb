@@ -3959,6 +3959,81 @@ Namespace ViewModels
             ReplaceSelection(Items.Skip(startIndex).Take(endIndex - startIndex + 1))
         End Sub
 
+        ''' <summary>Was ein Klick auf eine Kachel mit der Auswahl macht, und welcher Anker danach
+        ''' gilt. Die Ansicht übersetzt nur die Zusatztasten (SHIFT; STRG, auf macOS CMD) in die zwei
+        ''' Schalter und merkt sich den zurückgegebenen Anker; die Regel selbst steht hier, damit
+        ''' der Prüfstand sie ohne Fenster nachklicken kann.
+        '''
+        ''' - Ohne Zusatz: nur dieses Bild, der Anker springt hierher.
+        ''' - STRG: dieses Bild umschalten, der Anker springt hierher.
+        ''' - SHIFT: der Bereich vom Anker bis hier ERSETZT die Auswahl, der Anker bleibt stehen.
+        ''' - STRG+SHIFT: der Bereich vom Anker bis hier kommt zur Auswahl HINZU, nichts wird
+        '''   abgewählt, der Anker bleibt stehen. So lassen sich zwei getrennte Serien wählen:
+        '''   erste mit Klick und SHIFT+Klick, Anfang der zweiten mit STRG+Klick, ihr Ende mit
+        '''   STRG+SHIFT+Klick.</summary>
+        Public Function ApplyClickSelection(anchor As ImageItem, item As ImageItem,
+                                            rangeModifier As Boolean, selectionModifier As Boolean) As ImageItem
+            If item Is Nothing OrElse item.IsParentFolderEntry Then Return anchor
+            If rangeModifier AndAlso selectionModifier Then Return AddRangeToSelection(anchor, item)
+            If rangeModifier Then
+                SelectRange(anchor, item)
+                Return anchor
+            End If
+            If selectionModifier Then
+                ToggleSelection(item)
+            Else
+                SelectOnly(item)
+            End If
+            Return item
+        End Function
+
+        ''' <summary>Legt den Bereich vom Anker bis zum Ziel zur vorhandenen Auswahl, ohne etwas
+        ''' abzuwählen. Bilder außerhalb des Bereichs bleiben markiert, auch in einer anderen Gruppe;
+        ''' Kopfzeilen und die Zeile zum übergeordneten Ordner kommen nie dazu.
+        '''
+        ''' Gibt den Anker zurück, der danach gilt: der übergebene, solange er in der Liste steht.
+        ''' Fehlt er (noch keiner gesetzt, weggefiltert, Ordner gewechselt) oder ist er die Zeile zum
+        ''' übergeordneten Ordner, kommt nur das Ziel dazu und wird selbst zum Anker. Anders als
+        ''' SHIFT allein, das dann die Auswahl auf das Ziel setzt: wer STRG hält, will nichts
+        ''' verlieren.
+        '''
+        ''' Das Ziel wird das aktuelle Element, wie bei SHIFT. Mit der Tastatur wandert so der Fokus
+        ''' weiter, während der Anker stehen bleibt.</summary>
+        Public Function AddRangeToSelection(anchor As ImageItem, target As ImageItem) As ImageItem
+            If target Is Nothing Then Return anchor
+            Dim endIndex = Items.IndexOf(target)
+            If endIndex < 0 Then Return anchor
+            Dim startIndex = If(anchor Is Nothing OrElse anchor.IsParentFolderEntry, -1, Items.IndexOf(anchor))
+            Dim effectiveAnchor = anchor
+            If startIndex < 0 Then
+                startIndex = endIndex
+                effectiveAnchor = target
+            End If
+            If startIndex > endIndex Then
+                Dim tmp = startIndex
+                startIndex = endIndex
+                endIndex = tmp
+            End If
+
+            ' Ein HashSet statt SelectedItems.Contains: bei einem langen Bereich und großer Auswahl
+            ' wäre das sonst quadratisch.
+            Dim already As New HashSet(Of ImageItem)(SelectedItems)
+            For index = startIndex To endIndex
+                Dim item = Items(index)
+                If item Is Nothing OrElse Not item.IsSelectableEntry OrElse Not already.Add(item) Then Continue For
+                item.IsSelected = True
+                item.IsNavigationSelected = False
+                SelectedItems.Add(item)
+            Next
+            SelectedItem = target
+            Me.RaisePropertyChanged(NameOf(SelectionText))
+            Me.RaisePropertyChanged(NameOf(FooterStatusText))
+            Me.RaisePropertyChanged(NameOf(HasSelection))
+            Me.RaisePropertyChanged(NameOf(HasSelectedImage))
+            RaiseSelectionMetadataChanged()
+            Return effectiveAnchor
+        End Function
+
         Public Function GetFirstNavigableIndex() As Integer
             If Items.Count = 0 Then Return -1
             Return 0
@@ -19053,6 +19128,22 @@ Namespace ViewModels
             Dim target = MoveCurrentByOffset(offset)
             If target IsNot Nothing Then SelectRange(anchor, target)
         End Sub
+
+        ''' <summary>STRG+SHIFT+PFEIL: wie SHIFT+PFEIL, nur kommt der Bereich zur Auswahl hinzu
+        ''' (<see cref="AddRangeToSelection"/>). Gibt den Anker zurück, der danach gilt.</summary>
+        Public Function AddRangeByOffset(anchor As ImageItem, offset As Integer) As ImageItem
+            Dim target = MoveCurrentByOffset(offset)
+            If target Is Nothing Then Return anchor
+            Return AddRangeToSelection(anchor, target)
+        End Function
+
+        ''' <summary>STRG+SHIFT+POS1 und STRG+SHIFT+ENDE: der Bereich bis zum ersten bzw. letzten
+        ''' Element kommt zur Auswahl hinzu. Gibt den Anker zurück, der danach gilt.</summary>
+        Public Function AddRangeToEdge(anchor As ImageItem, toLast As Boolean) As ImageItem
+            Dim target = If(toLast, MoveCurrentToLast(), MoveCurrentToFirst())
+            If target Is Nothing Then Return anchor
+            Return AddRangeToSelection(anchor, target)
+        End Function
 
         Public Function MoveCurrentToFirst() As ImageItem
             Dim first = GetFirstNavigableIndex()

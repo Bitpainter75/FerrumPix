@@ -6129,8 +6129,8 @@
   <data name="Keine_geeignete_Grafikkarte_gefunden_Die_Modelle_6431d848" xml:space="preserve">
     <value>Uygun ekran kartı bulunamadı. Modeller işlemcide çalışır.</value>
   </data>
-  <data name="Grafikkarte_1953111f" xml:space="preserve">
-    <value>ekran kartı</value>
+  <data name="Bauart_unbekannt_58c029ca" xml:space="preserve">
+    <value>türü bilinmiyor</value>
   </data>
   <data name="eigene_Grafikkarte_ba7d12e0" xml:space="preserve">
     <value>ayrı ekran kartı</value>
@@ -6141,8 +6141,8 @@
   <data name="unbekannter_Hersteller_a8469674" xml:space="preserve">
     <value>bilinmeyen üretici</value>
   </data>
-  <data name="Gefunden_0_1_2_angesprochen_ber_3_f69b4e9d" xml:space="preserve">
-    <value>Bulundu: {0} {1}, {2}, {3} üzerinden erişiliyor.</value>
+  <data name="Gefunden_0_1_angesprochen_ber_2_13b11713" xml:space="preserve">
+    <value>Bulundu: {0}, {1}, {2} üzerinden erişiliyor.</value>
   </data>
   <data name="Gepr_ft_ein_Modell_l_uft_darauf_075ea3da" xml:space="preserve">
     <value>İşaretli: üzerinde bir model çalışıyor.</value>
@@ -14116,5 +14116,23 @@
   </data>
   <data name="libavif_8435c41a" xml:space="preserve">
     <value>libavif</value>
+  </data>
+  <data name="SHIFT_Klick_574fb652" xml:space="preserve">
+    <value>SHIFT+Tıklama</value>
+  </data>
+  <data name="STRG_SHIFT_Klick_0702bfc9" xml:space="preserve">
+    <value>CTRL+SHIFT+Tıklama</value>
+  </data>
+  <data name="STRG_SHIFT_PFEILTASTEN_562d815d" xml:space="preserve">
+    <value>CTRL+SHIFT+ARROW KEYS</value>
+  </data>
+  <data name="Bereich_ausw_hlen_3cacbb65" xml:space="preserve">
+    <value>Aralık seçin</value>
+  </data>
+  <data name="Element_zur_Auswahl_hinzuf_gen_oder_herausnehmen_24bfc584" xml:space="preserve">
+    <value>Bir öğeyi seçime ekleyin ya da seçimden çıkarın</value>
+  </data>
+  <data name="Bereich_zur_Auswahl_hinzuf_gen_1fe2645e" xml:space="preserve">
+    <value>Bir aralığı seçime ekleyin</value>
   </data>
 </root>
