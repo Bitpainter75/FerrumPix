@@ -14039,4 +14039,16 @@
   <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
     <value>kaydettikten sonra belli olur</value>
   </data>
+  <data name="STRG_H_a47a984a" xml:space="preserve">
+    <value>CTRL+H</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_aus_oder_einblenden_Auswah_1761c27b" xml:space="preserve">
+    <value>Seçim kenarını ve maskeyi gizle ya da göster; seçim ve maske etkili olmaya devam eder</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_ausgeblendet_f6bbf2ae" xml:space="preserve">
+    <value>Seçim kenarı ve maske gizlendi</value>
+  </data>
+  <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
+    <value>Seçim ve maske etkili olmaya devam eder. CTRL+H ya da bir tıklama onları yeniden gösterir</value>
+  </data>
 </root>

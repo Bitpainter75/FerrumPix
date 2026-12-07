@@ -14013,4 +14013,16 @@
   <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
     <value>erst nach dem Speichern bekannt</value>
   </data>
+  <data name="STRG_H_a47a984a" xml:space="preserve">
+    <value>STRG+H</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_aus_oder_einblenden_Auswah_1761c27b" xml:space="preserve">
+    <value>Auswahlrand und Maske aus- oder einblenden; Auswahl und Maske wirken weiter</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_ausgeblendet_f6bbf2ae" xml:space="preserve">
+    <value>Auswahlrand und Maske ausgeblendet</value>
+  </data>
+  <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
+    <value>Auswahl und Maske wirken weiter. STRG+H oder Klick blendet sie wieder ein</value>
+  </data>
 </root>

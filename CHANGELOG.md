@@ -2,6 +2,12 @@
 
 ### Changes
 
+- **Hide the selection outline and mask with CTRL+H.** In the editor, CTRL+H hides the marching
+  ants, the red mask overlay and the handles of a gradient, so you can judge your edit inside the
+  selection. The selection and the mask stay and keep working. Press CTRL+H again or click the
+  note at the bottom to show them; they also come back when you start a new selection or paint
+  on the mask.
+
 - **Comparing switches in one step.** Hiding and showing the Light group with its eye button, or
   right-clicking the Exposure or Highlights slider of a raw photo, now goes straight to the final
   picture instead of showing an in-between version first.

@@ -14035,4 +14035,16 @@
   <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
     <value>станет известно после сохранения</value>
   </data>
+  <data name="STRG_H_a47a984a" xml:space="preserve">
+    <value>CTRL+H</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_aus_oder_einblenden_Auswah_1761c27b" xml:space="preserve">
+    <value>Скрыть или показать границу выделения и маску; выделение и маска продолжают действовать</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_ausgeblendet_f6bbf2ae" xml:space="preserve">
+    <value>Граница выделения и маска скрыты</value>
+  </data>
+  <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
+    <value>Выделение и маска продолжают действовать. CTRL+H или щелчок снова показывает их</value>
+  </data>
 </root>

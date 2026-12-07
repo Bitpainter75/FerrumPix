@@ -14039,4 +14039,16 @@
   <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
     <value>저장한 후에 알 수 있습니다</value>
   </data>
+  <data name="STRG_H_a47a984a" xml:space="preserve">
+    <value>CTRL+H</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_aus_oder_einblenden_Auswah_1761c27b" xml:space="preserve">
+    <value>선택 영역 테두리와 마스크 숨기기 또는 표시; 선택 영역과 마스크는 계속 적용됨</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_ausgeblendet_f6bbf2ae" xml:space="preserve">
+    <value>선택 영역 테두리와 마스크 숨김</value>
+  </data>
+  <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
+    <value>선택 영역과 마스크는 계속 적용됩니다. CTRL+H 또는 클릭하면 다시 표시됩니다</value>
+  </data>
 </root>

@@ -245,6 +245,8 @@ Namespace Services
             AddShortcut(map, "STRG+PFEIL RECHTS", "⌥⌘R")
             AddShortcut(map, "STRG+SHIFT+G", "⇧⌘G")
             AddShortcut(map, "STRG+ENTER", "⌃ENTER")
+            ' Control auch auf macOS: Command+H blendet dort das Programm aus.
+            AddShortcut(map, "STRG+H", "⌃H")
             For Each key In {"A", "C", "D", "F", "G", "N", "P", "S", "V", "X", "Z"}
                 AddShortcut(map, "STRG+" & key, "⌘" & key)
             Next

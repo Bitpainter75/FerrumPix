@@ -13993,4 +13993,16 @@
   <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
     <value>保存后可知</value>
   </data>
+  <data name="STRG_H_a47a984a" xml:space="preserve">
+    <value>CTRL+H</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_aus_oder_einblenden_Auswah_1761c27b" xml:space="preserve">
+    <value>隐藏或显示选区边框和蒙版；选区和蒙版仍然生效</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_ausgeblendet_f6bbf2ae" xml:space="preserve">
+    <value>选区边框和蒙版已隐藏</value>
+  </data>
+  <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
+    <value>选区和蒙版仍然生效。按 CTRL+H 或单击可重新显示</value>
+  </data>
 </root>

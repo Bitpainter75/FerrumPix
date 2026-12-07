@@ -2744,6 +2744,21 @@
                                            MaxWidth="180" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>
+                        <!-- HINWEIS STRG+H: steht da, solange Auswahlrand und Maske ausgeblendet sind,
+                             damit niemand eine Auswahl fuer verschwunden haelt. Derselbe Stil wie der
+                             Ziel-Chip, keine eigenen Farben; ein Klick blendet wieder ein. -->
+                        <Border Classes="target-chip" Cursor="Hand"
+                                IsVisible="{Binding IsSelectionOverlayHidden}"
+                                PointerPressed="OnSelectionOverlayHintPointerPressed"
+                                ToolTip.Tip="Auswahl und Maske wirken weiter. STRG+H oder Klick blendet sie wieder ein">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eye-slash.svg"
+                                               Width="18" Height="18" VerticalAlignment="Center" />
+                                <TextBlock Text="Auswahlrand und Maske ausgeblendet" Foreground="{DynamicResource FP.Text.Primary}"
+                                           FontSize="{DynamicResource FP.Font.Small}" VerticalAlignment="Center"
+                                           MaxWidth="240" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                     <!-- Die Zoom-Gruppe steht NICHT hier, sondern als eigenes Kind des Wurzelrasters
                          in der Bild-Spalte - gleiche Begruendung wie oben in der Kopfleiste. -->

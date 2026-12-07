@@ -946,6 +946,7 @@ Namespace ViewModels
                 Math.Min(bh, CInt(Math.Round(bh * (yPercent + heightPercent) / 100.0))))
             If rectPx.Width <= 0 OrElse rectPx.Height <= 0 Then Return
             If captureUndo Then PushUndo(LocalizationService.T("Auswahl gesetzt"))
+            RevealSelectionOverlay()
 
             If _selectionCombineMode = "New" OrElse Not _hasActiveSelection Then
                 _editingLayerMaskId = ""   ' neue Auswahl ersetzt eine evtl. geladene Ebenen-Maske
@@ -1220,6 +1221,41 @@ Namespace ViewModels
                 End If
             End Set
         End Property
+
+        Private _isSelectionOverlayHidden As Boolean
+
+        ''' <summary>AUSWAHLRAND UND MASKE AUSGEBLENDET (STRG+H): Laufameisen, roter Schleier und die
+        ''' Griffe eines Verlaufs liegen nicht mehr ueber dem Bild, damit man beurteilen kann, was die
+        ''' Bearbeitung IN der Auswahl tut. Ein reiner Anzeigezustand wie der Graustufenblick: Auswahl,
+        ''' Maske und Ebene bleiben, wie sie sind, und wirken weiter; gespeichert wird nichts.
+        '''
+        ''' Der Graustufenblick ist davon ausgenommen. Er ist eine bewusst gewaehlte Ansicht DER
+        ''' Maske, kein Schmuck darueber, und wer ihn einschaltet, will genau das Bild sehen.
+        '''
+        ''' Zurueck auf sichtbar geht es beim Bildwechsel, beim Betreten des Editors und sobald man
+        ''' an der Auswahl oder Maske selbst arbeitet (RevealSelectionOverlay): sonst zoege man eine
+        ''' neue Auswahl oder einen Pinselstrich blind auf.</summary>
+        Public Property IsSelectionOverlayHidden As Boolean
+            Get
+                Return _isSelectionOverlayHidden
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isSelectionOverlayHidden, value)
+            End Set
+        End Property
+
+        ''' <summary>STRG+H und der Hinweis in der Fusszeile.</summary>
+        Public Sub ToggleSelectionOverlayHidden()
+            IsSelectionOverlayHidden = Not _isSelectionOverlayHidden
+        End Sub
+
+        ''' <summary>Holt Auswahlrand und Maske zurueck, wenn eine Geste an ihnen selbst beginnt:
+        ''' neue oder ergaenzte Auswahl, Maskenpinsel, neuer Verlauf, Griff eines Verlaufs,
+        ''' Verschieben der Auswahl. Rueckgaengig und Regler zaehlen nicht dazu - an denen beurteilt
+        ''' man ja gerade die Wirkung.</summary>
+        Private Sub RevealSelectionOverlay()
+            If _isSelectionOverlayHidden Then IsSelectionOverlayHidden = False
+        End Sub
 
         ''' <summary>Die weiche Kante in Bildpixeln, mit der die Maske beim Rendern auslaeuft, fuer die
         ''' beiden Ansichten der Maske. Die Arbeitskopie (_selectionMask) ist hart, die Kante kommt
@@ -1519,6 +1555,8 @@ Namespace ViewModels
                 PublishMaskBrushOverlay()
                 Return
             End If
+            ' Wer malt, muss den Strich sehen - auch wenn die Maske eben noch ausgeblendet war.
+            RevealSelectionOverlay()
             Dim selectionSize = GetAnnotationDisplayPixelSize()
             Dim bw = selectionSize.Width, bh = selectionSize.Height
             If bw <= 0 OrElse bh <= 0 Then Return
@@ -1973,6 +2011,7 @@ Namespace ViewModels
             If baseWidth <= 0 OrElse baseHeight <= 0 Then Return
             Dim start = DisplayPercentToSourcePercent(xPercent, yPercent)
             If Not start.HasValue Then Return
+            RevealSelectionOverlay()
 
             ' HINZUFÜGEN, ABZIEHEN oder SCHNEIDEN heisst: dieser Verlauf gehoert IN die Maske, an der
             ' gerade gearbeitet wird - nicht in eine neue daneben. Nur "Neue Auswahl" legt eine neue
@@ -3428,6 +3467,7 @@ Namespace ViewModels
                 handle = 2
             End If
             If handle < 0 Then Return False
+            RevealSelectionOverlay()
             PushUndo(LocalizationService.T("Verlauf geändert"))
             _gradientDragMaskId = mask.Id
             _gradientDragActive = True

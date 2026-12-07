@@ -2162,6 +2162,11 @@ Namespace Views
                     HideColorRangeReadoutIfInactive()
                 Case NameOf(EditorViewModel.IsMaskColorRangeMode)
                     HideColorRangeReadoutIfInactive()
+                Case NameOf(EditorViewModel.IsSelectionOverlayHidden),
+                     NameOf(EditorViewModel.IsMaskGrayscaleView)
+                    ' Derselbe Weg wie beim Werkzeugwechsel; er legt danach das Layout neu an und
+                    ' nimmt damit auch Achse und Griffe eines Verlaufs mit.
+                    UpdateSelectionOverlayVisibility()
                 Case NameOf(EditorViewModel.IsCompactAdjustments)
                     ' Einer der beiden Schalter des Kompaktmodus wurde umgelegt, vielleicht waehrend
                     ' sein Werkzeug offen ist: dann gilt sofort die neue Regel.
@@ -5942,7 +5947,7 @@ Namespace Views
             If isMask Then
                 If overlay IsNot Nothing Then overlay.IsVisible = False
                 If maskOverlay IsNot Nothing Then
-                    maskOverlay.IsVisible = vm.SelectionMaskPreviewImage IsNot Nothing
+                    maskOverlay.IsVisible = vm.SelectionMaskPreviewImage IsNot Nothing AndAlso Not HidesMaskOverlay(vm)
                     Avalonia.Controls.Canvas.SetLeft(maskOverlay, ix)
                     Avalonia.Controls.Canvas.SetTop(maskOverlay, iy)
                     maskOverlay.Width = iw
@@ -5970,7 +5975,9 @@ Namespace Views
             End If
 
             If overlay IsNot Nothing Then
-                overlay.IsVisible = True
+                ' Ausgeblendet (STRG+H) wird nur die Sichtbarkeit; Lage und Form laufen weiter mit,
+                ' damit die Ameisen beim Einblenden dort stehen, wo die Auswahl inzwischen liegt.
+                overlay.IsVisible = Not vm.IsSelectionOverlayHidden
                 overlay.ShapeMode = vm.SelectionShapeMode
                 overlay.CombineMode = "New"
                 overlay.EdgePoints = maskEdgePoints
@@ -6003,7 +6010,9 @@ Namespace Views
             Avalonia.Controls.Canvas.SetTop(overlay, iy)
             overlay.Width = iw
             overlay.Height = ih
-            overlay.IsVisible = True
+            ' Achse und Griffe gehoeren zur Maskenanzeige und verschwinden mit ihr (STRG+H), auch im
+            ' Graustufenblick: der zeigt die Maske, nicht ihre Bedienelemente.
+            overlay.IsVisible = Not vm.IsSelectionOverlayHidden
             overlay.InvalidateVisual()
         End Sub
 
@@ -6419,6 +6428,12 @@ Namespace Views
             overlay.InvalidateVisual()
         End Sub
 
+        ''' <summary>Bleibt das Maskenbild wegen STRG+H weg? Nicht im Graustufenblick: das Bild ist
+        ''' dort die gewaehlte Ansicht der Maske selbst und kein Schleier ueber dem Foto.</summary>
+        Private Shared Function HidesMaskOverlay(vm As EditorViewModel) As Boolean
+            Return vm IsNot Nothing AndAlso vm.IsSelectionOverlayHidden AndAlso Not vm.IsMaskGrayscaleView
+        End Function
+
         Private Sub UpdateSelectionOverlayVisibility()
             Dim overlay = Me.FindControl(Of SelectionOverlayControl)("SelectionOverlay")
             Dim maskOverlay = Me.FindControl(Of Image)("SelectionMaskOverlay")
@@ -6434,12 +6449,16 @@ Namespace Views
                          (vm.ActiveSelectionIsMask OrElse vm.HasSelectedGradientMask OrElse vm.IsMaskGrayscaleView)
             Dim showSelection = vm IsNot Nothing AndAlso EditorViewModel.IsSelectionScopeTool(vm.CurrentTool) AndAlso
                                 (vm.HasActiveSelection OrElse vm.HasSelectedGradientMask)
+            ' STRG+H nimmt nur die Sichtbarkeit weg und laesst die Zweige sonst, wie sie sind: ein
+            ' Gang ueber HideCurrentSelectionOverlay loeschte die Punkte, und beim Einblenden stuenden
+            ' die Ameisen bis zum naechsten Layout-Durchlauf als leeres Rechteck da.
             If isMask Then
                 If overlay IsNot Nothing Then overlay.IsVisible = False
-                If maskOverlay IsNot Nothing Then maskOverlay.IsVisible = vm.SelectionMaskPreviewImage IsNot Nothing
+                If maskOverlay IsNot Nothing Then maskOverlay.IsVisible = vm.SelectionMaskPreviewImage IsNot Nothing AndAlso
+                                                                         Not HidesMaskOverlay(vm)
             ElseIf showSelection Then
                 If maskOverlay IsNot Nothing Then maskOverlay.IsVisible = False
-                If overlay IsNot Nothing Then overlay.IsVisible = True
+                If overlay IsNot Nothing Then overlay.IsVisible = Not vm.IsSelectionOverlayHidden
             Else
                 HideCurrentSelectionOverlay()
             End If
@@ -8560,6 +8579,16 @@ Namespace Views
             vm.ReturnToWholeImageTarget()
         End Sub
 
+        ''' <summary>Klick auf den Hinweis „Auswahlrand und Maske ausgeblendet": wieder einblenden,
+        ''' derselbe Schalter wie STRG+H.</summary>
+        Public Sub OnSelectionOverlayHintPointerPressed(sender As Object, e As PointerPressedEventArgs)
+            If Not e.GetCurrentPoint(Nothing).Properties.IsLeftButtonPressed Then Return
+            e.Handled = True
+            Dim vm = TryCast(DataContext, EditorViewModel)
+            If vm Is Nothing Then Return
+            vm.IsSelectionOverlayHidden = False
+        End Sub
+
         ''' <summary>Legt den Vergleichsteiler in die Mitte des SICHTBAREN Bildausschnitts. Das ist
         ''' bei eingepasstem Bild die Bildmitte und beim Hineinzoomen die Mitte dessen, was gerade auf
         ''' der Buehne steht. Aus dem Bild faellt der Teiler nie (das klemmt UpdateSliderLayout an den
@@ -9428,6 +9457,14 @@ Namespace Views
                         If Not e.KeyModifiers.HasFlag(KeyModifiers.Shift) AndAlso
                            Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
                             vm.MergeWithLayerBelow()
+                            e.Handled = True
+                        End If
+                    Case Key.H
+                        ' STRG+H: Auswahlrand und Maske aus- und einblenden, ohne sie aufzuheben.
+                        ' Auch auf macOS mit Control: Command+H blendet dort das Programm aus.
+                        If Not e.KeyModifiers.HasFlag(KeyModifiers.Shift) AndAlso
+                           Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
+                            vm.ToggleSelectionOverlayHidden()
                             e.Handled = True
                         End If
                 End Select

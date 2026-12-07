@@ -14035,4 +14035,16 @@
   <data name="erst_nach_dem_Speichern_bekannt_76c12e5d" xml:space="preserve">
     <value>znane dopiero po zapisaniu</value>
   </data>
+  <data name="STRG_H_a47a984a" xml:space="preserve">
+    <value>CTRL+H</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_aus_oder_einblenden_Auswah_1761c27b" xml:space="preserve">
+    <value>Ukryj lub pokaż krawędź zaznaczenia i maskę; zaznaczenie i maska nadal działają</value>
+  </data>
+  <data name="Auswahlrand_und_Maske_ausgeblendet_f6bbf2ae" xml:space="preserve">
+    <value>Krawędź zaznaczenia i maska ukryte</value>
+  </data>
+  <data name="Auswahl_und_Maske_wirken_weiter_STRG_H_oder_Klic_468d1ad8" xml:space="preserve">
+    <value>Zaznaczenie i maska nadal działają. CTRL+H lub kliknięcie pokazuje je ponownie</value>
+  </data>
 </root>

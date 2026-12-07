@@ -14166,6 +14166,8 @@ Namespace ViewModels
                                             Optional forceNew As Boolean = False,
                                             Optional combineModeOverride As String = Nothing)
             If candidateMask Is Nothing OrElse candidateRect.Width <= 0 OrElse candidateRect.Height <= 0 Then Return
+            ' Eine neue oder ergaenzte Auswahl ist wieder zu sehen, auch wenn STRG+H sie ausgeblendet hatte.
+            RevealSelectionOverlay()
             ' Die Auswahl/Maske ändert sich → sie ist nicht mehr die bereits promotete: eine NEUE Auswahl
             ' bekommt eine EIGENE Ebene, statt die zuvor erzeugte mitzufüllen.
             InvalidateSelectionLayerLink()
@@ -14432,6 +14434,7 @@ Namespace ViewModels
 
         Public Sub BeginSelectionMoveTransaction()
             If Not _hasActiveSelection OrElse _selectionMoveUndoSnapshot IsNot Nothing Then Return
+            RevealSelectionOverlay()
             _selectionMoveUndoSnapshot = GetCurrentAdjustments()
             _selectionMoveStartXPercent = _selectionXPercent
             _selectionMoveStartYPercent = _selectionYPercent
@@ -21516,6 +21519,8 @@ Namespace ViewModels
             End Try
             ' Die Einstellung kann sich seit dem letzten Besuch geaendert haben.
             Me.RaisePropertyChanged(NameOf(HomeGoesToGallery))
+            ' Wer den Editor verlassen hat, findet Auswahlrand und Maske beim Wiederkommen sichtbar.
+            IsSelectionOverlayHidden = False
 
             _overlayNotifySuppressDepth += 1
             Try
@@ -29745,6 +29750,8 @@ Namespace ViewModels
         Private Sub ResetEditorUiStateForNewImage(Optional resetTool As Boolean = False)
             ' Gemessene Werte gehören zu GENAU DIESEM Bild - beim Bildwechsel gilt keine Automatik mehr.
             ClearAutoAdjustState()
+            ' STRG+H gilt nur fuer das Bild, an dem man gerade arbeitet.
+            IsSelectionOverlayHidden = False
             If resetTool Then _currentTool = EditorTool.Transform
             ' Die Tonwertkurve beginnt jedes Bild im RGB-Kanal. Blieb der Kanal des vorigen Bildes
             ' stehen, oeffnete ein neues Bild etwa im Rotkanal, und wer dann an der Kurve zog,
