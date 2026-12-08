@@ -522,66 +522,21 @@ Namespace Services
             Dim summary = ExifService.BuildCatalogSummary(data, fields)
             timings?.AddStep(CatalogIndexStep.Metadata, stepStart)
             stepStart = CatalogIndexTimings.Mark()
-            LibraryService.Instance.SyncExifData(filePath, fields, summary)
+            ' Ohne die Uebernahme im Stempelweg: sie folgt gleich als eigener Schritt, damit die
+            ' Zeitmessung Katalog und Beistelldateien getrennt ausweist, und sie laeuft hier auch
+            ' unter "force", wo SyncExifData eine unveraenderte Zeile gar nicht anfasst.
+            LibraryService.Instance.SyncExifData(filePath, fields, summary, importFileCatalogData:=False)
             timings?.AddStep(CatalogIndexStep.Catalog, stepStart)
             stepStart = CatalogIndexTimings.Mark()
 
-            ' Was in einer .fpxmp neben dem Bild steht, gehoert in den Katalog - das ist die
-            ' portable Quelle fuer Bewertung, Etikett und Stichwoerter bei RAW und PSD. NUR LESEN:
-            ' ImportFpxmpCatalogData legt keine an, im Unterschied zum Weg der Galerie, der eine
-            ' XMP-Beistelldatei zusaetzlich in eine .fpxmp uebersetzt.
-            Dim fpxmpCatalog = LibraryService.Instance.ImportFpxmpCatalogData(filePath)
-
-            ' Verwerfen/Behalten aus einer fremden XMP-Beistelldatei (xmpDM:good, Bewertung -1),
-            ' nach derselben Regel wie im Ordnerlauf der Galerie: die .fpxmp geht vor, gefuellt wird
-            ' nur, was im Katalog leer ist. Nur lesen, nichts anlegen.
-            ' Gelesen wird sie EINMAL: Bewertung und Etikett unten fragen sie ebenfalls, vor den
-            ' fremden Quellen, wie im Ordnerlauf der Galerie.
-            Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
-            Dim sidecar = If(String.IsNullOrEmpty(sidecarPath), Nothing, XmpSidecarService.ReadSidecar(sidecarPath))
-            If sidecar IsNot Nothing AndAlso sidecar.PickState.HasValue AndAlso
-               (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-               LibraryService.Instance.GetPickState(filePath) = 0 Then
-                LibraryService.Instance.SetPickStateForMany({filePath}, sidecar.PickState.Value, catalogOnly:=True)
-            End If
-
-            ' Und die Stichwoerter aus der Beistelldatei UND aus der Bilddatei selbst - derselbe Weg,
-            ' den auch der Ordnerlauf der Galerie nimmt. Ohne ihn faende die Suche sie erst, wenn
-            ' jemand den Ordner einmal angesehen hat, bei einem Archiv auf einem Netzlaufwerk also
-            ' nie; und eine geaenderte .xmp loeste hier zwar einen neuen Durchlauf aus (sie steht im
-            ' Frische-Stempel), der ihre Stichwoerter dann nicht ansah.
-            ' Der Import legt NICHTS neben dem Foto an; das ist die Bedingung, unter der er hier
-            ' ueberhaupt stehen darf (siehe LibraryService.ImportFileKeywords).
-            ' Die .pp3 eines fremden Entwicklers, nur mit eingeschalteter Einstellung (sonst
-            ' Nothing): ihre Stichwoerter gehen in denselben Import, Bewertung und Etikett fuellen
-            ' wie alles hier nur, was im Katalog leer ist.
-            ' Darin steckt auch, was ein eingestellter Katalog des Referenzprogramms zum Foto sagt, samt
-            ' Markierung; die geht wie die der Beistelldatei nur in die Katalogspalte. Und, an
-            ' derselben Einstellung, als letzte Quelle die .rrdata eines anderen Entwicklers.
-            Dim pp3 = Pp3SidecarService.Read(filePath)
-            KeywordImportService.Import(filePath, data?.EmbeddedKeywords, sidecar?.Keywords, pp3)
-            If pp3 IsNot Nothing AndAlso pp3.PickState.HasValue AndAlso
-               (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-               LibraryService.Instance.GetPickState(filePath) = 0 Then
-                LibraryService.Instance.SetPickStateForMany({filePath}, pp3.PickState.Value, catalogOnly:=True)
-            End If
-            ' Das Etikett: XMP-Beistelldatei vor den fremden Quellen, die .fpxmp vor allem.
-            Dim label = {sidecar?.ColorLabel, pp3?.ColorLabel}.FirstOrDefault(Function(l) Not String.IsNullOrEmpty(l))
-            If Not String.IsNullOrEmpty(label) AndAlso
-               (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
-               String.IsNullOrEmpty(LibraryService.Instance.GetColorLabel(filePath)) Then
-                LibraryService.Instance.SetColorLabelForMany({filePath}, label)
-            End If
-
-            ' Die erste Quelle MIT Bewertung: eine 0 in Beistelldatei oder .pp3 heisst "keine" und
-            ' verdeckt die Sterne der Datei nicht, wie im Ordnerlauf der Galerie. Nennt die .fpxmp
-            ' eine Bewertung, auch 0, entscheidet sie.
-            Dim rating = If(fpxmpCatalog?.Rating.HasValue, CType(Nothing, Integer?),
-                            {sidecar?.Rating, pp3?.Rating, ExifService.GetXmpRating(data)}.FirstOrDefault(Function(r) r.HasValue AndAlso r.Value > 0))
-            If rating.HasValue AndAlso rating.Value > 0 AndAlso
-               LibraryService.Instance.GetRating(filePath) = 0 Then
-                LibraryService.Instance.SetRating(filePath, rating.Value)
-            End If
+            ' Bewertung, Etikett, Markierung und Stichwoerter aus .fpxmp, XMP-Beistelldatei, .pp3
+            ' und der Bilddatei selbst, nach der Regel des Ordnerlaufs der Galerie: gefuellt wird
+            ' nur, was im Katalog leer ist. Ohne die Stichwoerter hier faende die Suche sie erst,
+            ' wenn jemand den Ordner einmal angesehen hat, bei einem Archiv auf einem Netzlaufwerk
+            ' also nie. Die Markierung geht nur in die Katalogspalte: der Index legt neben den
+            ' Fotos nichts an (KATALOGINDEX.md, „Die drei Zusagen").
+            FileCatalogImportService.Import(filePath, ExifService.GetXmpRating(data), data?.EmbeddedKeywords,
+                                            forCatalogIndex:=True)
             timings?.AddStep(CatalogIndexStep.Sidecars, stepStart)
 
             result.Indexed += 1

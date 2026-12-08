@@ -8900,7 +8900,12 @@ Namespace ViewModels
         ''' Markierung darf ein Scan niemals überschreiben - genau das tat der Import des eingebetteten
         ''' Ratings vorher bedingungslos, sodass eigene Bewertungen bei jedem erneuten Einlesen verloren
         ''' gingen. Stichworte sind der Sonderfall: dort ist Vereinigen richtig, nicht Ersetzen, weil
-        ''' beide Seiten unabhängig voneinander sinnvolle Einträge haben können.</summary>
+        ''' beide Seiten unabhängig voneinander sinnvolle Einträge haben können.
+        '''
+        ''' Dieselbe Regel ohne die Schritte, die neben dem Foto etwas anlegen (Rezept, Gesichter,
+        ''' Katalog des Referenzprogramms), steht in FileCatalogImportService: Katalogindex und jeder
+        ''' andere Weg, der den Frische-Stempel schreibt, gehen dort durch. Aendert sich die Reihenfolge
+        ''' der Quellen, dann an beiden Stellen.</summary>
         ''' <param name="embeddedKeywords">Die Stichworte AUS der Bilddatei (IPTC 2:25, dc:subject,
         ''' lr:hierarchicalSubject), siehe ExifData.EmbeddedKeywords. Sie sind die schwächste der drei
         ''' Quellen und kommen deshalb zuletzt.</param>
@@ -9042,7 +9047,7 @@ Namespace ViewModels
                 ' Erst importieren, dann den Schnappschuss schreiben - siehe QueueBackgroundMetaRefresh.
                 Dim imported = ImportSidecarCatalogData(meta.FilePath, xmpRating, data?.EmbeddedKeywords,
                                                        meta.Rating, meta.ColorLabel, meta.Tags, fields)
-                LibraryService.Instance.SyncExifData(meta.FilePath, fields, catalogSummary)
+                LibraryService.Instance.SyncExifData(meta.FilePath, fields, catalogSummary, importFileCatalogData:=False)
                 If imported.Rating.HasValue Then meta.Rating = imported.Rating.Value
                 If imported.Favorite.HasValue Then meta.IsFavorite = imported.Favorite.Value
                 If imported.HasColorLabel Then meta.ColorLabel = imported.ColorLabel
@@ -10796,7 +10801,10 @@ Namespace ViewModels
                                                                Dim imported = ImportSidecarCatalogData(item.FilePath, xmpRating,
                                                                                                        data?.EmbeddedKeywords,
                                                                                                        item.Rating, item.ColorLabel, item.Tags, fields)
-                                                               LibraryService.Instance.SyncExifData(item.FilePath, fields, catalogSummary)
+                                                               ' Die Uebernahme ist eben geschehen, ausfuehrlicher als
+                                                               ' die im Stempelweg (siehe FileCatalogImportService).
+                                                               LibraryService.Instance.SyncExifData(item.FilePath, fields, catalogSummary,
+                                                                                                    importFileCatalogData:=False)
                                                                Dim width = If(fields.ImageWidth, 0)
                                                                Dim height = If(fields.ImageHeight, 0)
                                                                Dim exifTaken = ExifService.ParseExifDateTime(fields.DateTaken)

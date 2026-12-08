@@ -23103,7 +23103,9 @@ Namespace ViewModels
         ''' <summary>Bewertung, Favorit oder Farbetikett haben sich im Katalog geaendert, etwa im
         ''' Betrachter oder in der Galerie. Betrifft es das offene Bild, liest die Info-Leiste sie neu
         ''' (ueber ApplyOwnedState, also ohne sie zurueckzuschreiben).</summary>
-        Friend Sub RefreshCatalogState(changedPaths As IReadOnlyCollection(Of String))
+        ''' <param name="tagsChanged">Auch die Stichwoerter sind neu, etwa aus der Datei uebernommen,
+        ''' nachdem die Info-Leiste sie schon gezeigt hatte.</param>
+        Friend Sub RefreshCatalogState(changedPaths As IReadOnlyCollection(Of String), Optional tagsChanged As Boolean = False)
             If String.IsNullOrEmpty(_currentImagePath) OrElse changedPaths Is Nothing Then Return
             ' Die Pfade duerfen Schluessel zusaetzlicher Varianten sein; gefragt ist, ob die DATEI betroffen ist.
             If Not changedPaths.Any(Function(p) String.Equals(VariantKey.FileOf(p), _currentImagePath, PathIdentity.Comparison)) Then Return
@@ -23111,6 +23113,7 @@ Namespace ViewModels
                                       LibraryService.Instance.GetFavorite(CurrentItemPath),
                                       LibraryService.Instance.GetColorLabel(CurrentItemPath),
                                       LibraryService.Instance.GetPickState(CurrentItemPath))
+            If tagsChanged Then InfoPanel.ApplyOwnedTags(LibraryService.Instance.GetTags(CurrentItemPath))
             RaiseFooterColorLabelState()
         End Sub
 

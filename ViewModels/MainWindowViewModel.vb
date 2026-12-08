@@ -754,6 +754,9 @@ Namespace ViewModels
                                       If change.IsFavorite.HasValue Then item.IsFavorite = change.IsFavorite.Value
                                       If change.ColorLabel IsNot Nothing Then item.ColorLabel = change.ColorLabel
                                       If change.PickState.HasValue Then item.PickState = change.PickState.Value
+                                      ' Eigene Liste je Element: der Setter verwirft den Suchtext,
+                                      ' das Stichwort ist damit sofort auffindbar.
+                                      If change.Tags IsNot Nothing Then item.Tags = New List(Of String)(change.Tags)
                                   Next
                               End Sub
                 ' Der ganze Bestand der Galerie, nicht nur die Kacheln: das JPEG hinter einem
@@ -763,8 +766,8 @@ Namespace ViewModels
                 refresh(Gallery?.AllItemsSnapshot())
                 refresh(Viewer?.FilmstripItems)
                 refresh(Editor?.FilmstripItems)
-                Viewer?.RefreshCatalogState(change.Paths)
-                Editor?.RefreshCatalogState(change.Paths)
+                Viewer?.RefreshCatalogState(change.Paths, tagsChanged:=change.Tags IsNot Nothing)
+                Editor?.RefreshCatalogState(change.Paths, tagsChanged:=change.Tags IsNot Nothing)
             Catch ex As Exception
                 DiagnosticLogService.LogException("MainWindowViewModel.ApplyCatalogAttributesToItems", ex)
             End Try

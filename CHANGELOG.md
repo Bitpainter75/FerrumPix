@@ -92,3 +92,14 @@
   way you can pick two separate series in one folder. CTRL+SHIFT with the arrow keys, HOME or END
   does the same from the keyboard.
 
+- **Star ratings from Windows Photos are read correctly.** A photo rated with three stars in the
+  Windows photo tools could suddenly show five stars in FerrumPix, for example after adding a
+  keyword. The rating is now read the right way every time.
+
+- **Ratings and keywords stored in a photo always arrive.** If you opened a photo in the viewer or
+  editor before the gallery had read it, the stars, colour label and keywords stored in or next to
+  the file were sometimes never taken over. They now are, whichever way the photo was opened first.
+  Photos already in the catalogue are read once more after the update to pick them up. A rating that
+  was already taken over wrongly stays as it is, so please check photos that show five stars
+  unexpectedly.
+

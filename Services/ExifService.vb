@@ -76,6 +76,15 @@ Namespace Services
         ''' geschrieben wird er weiter aus der Datei.</summary>
         Public Property Copyright As String = ""
 
+        ''' <summary>Die Bewertung aus dem XMP IN der Datei (ExifData.XmpRating), Nothing ohne. Keine
+        ''' Katalogspalte: <see cref="LibraryService.SyncExifData"/> uebernimmt sie nach der Regel des
+        ''' Katalogs, wenn es den Frische-Stempel schreibt.</summary>
+        Public Property EmbeddedRating As Integer?
+
+        ''' <summary>Die Stichwoerter IN der Datei (ExifData.EmbeddedKeywords), fuer dieselbe
+        ''' Uebernahme wie <see cref="EmbeddedRating"/>.</summary>
+        Public Property EmbeddedKeywords As New List(Of String)()
+
         ''' <summary>Was die Volltextsuche aus den Aufnahmedaten ueber den Ort hinaus durchsucht:
         ''' die beschreibenden Felder und der Urheberrechtshinweis. EINE Stelle mit
         ''' LibraryImageMeta.CatalogSearchText, sonst faende die Suche je nach Weg etwas anderes.</summary>
@@ -938,6 +947,7 @@ Namespace Services
                     Next
                 End If
             Next
+            If includeXmp Then data.XmpRating = EmbeddedXmpRating(metaDirectories)
         End Sub
 
         ''' <summary>Die IPTC-Stichwoerter als EINZELWERTE.
@@ -1061,6 +1071,8 @@ Namespace Services
             End Try
             ' Schon mit der Beistelldatei ueberlagert, wenn die Daten aus ReadExif kommen.
             result.Copyright = CopyrightService.NormalizeText(data.Copyright)
+            result.EmbeddedRating = data.XmpRating
+            If data.EmbeddedKeywords IsNot Nothing Then result.EmbeddedKeywords = New List(Of String)(data.EmbeddedKeywords)
 
             Return result
         End Function
@@ -1102,9 +1114,16 @@ Namespace Services
         ' bevorzugt xmp:Rating vor einer Angabe in Prozent. Ohne die Erhoehung bliebe bei solchen
         ' Dateien das Aenderungsdatum als Aufnahmedatum im Katalog, und eine eingebettete Bewertung
         ' kaeme nie an, weil unveraenderte Dateien nicht neu gelesen werden.
+        ' 13 liest die Bewertung ueber den Namensraum statt ueber das Kuerzel (EmbeddedXmpRating),
+        ' und jeder Weg, der den Frische-Stempel schreibt, uebernimmt dabei Bewertung, Etikett,
+        ' Markierung und Stichwoerter der Datei (LibraryService.SyncExifData). Vorher stempelten
+        ' Betrachter, Editor und andere Wege eine Datei als frisch, ohne diese Angaben zu
+        ' uebernehmen, und der Ordnerlauf der Galerie sah sie danach nie mehr an. Ohne die
+        ' Erhoehung blieben solche Zeilen ohne die Sterne und Stichwoerter der Datei. Eine schon
+        ' falsch uebernommene Bewertung heilt die Erhoehung NICHT: gefuellt wird nur eine leere.
         ' Betrifft eine Aenderung nur EIN Format, gehoert sie nicht hierher, sondern in
         ' ReaderVersions: dann liest der Katalog nur dieses Format neu.
-        Public Const SummaryFormatVersion As Integer = 12
+        Public Const SummaryFormatVersion As Integer = 13
 
         Public Shared ReadOnly Property CurrentSummaryFormat As String
             Get
@@ -1813,13 +1832,8 @@ Namespace Services
             Dim tagValue = If(value, "").ToString().Trim()
             If String.IsNullOrWhiteSpace(tagName) OrElse String.IsNullOrWhiteSpace(tagValue) Then Return
             data.XmpTags.Add(New ExifTag(tagName, tagValue))
-            ' xmp:Rating ist die Sternzahl und geht jedem anderen Feld mit "Rating" im Namen vor,
-            ' gleich in welcher Reihenfolge das Paket sie fuehrt; die anderen fuellen nur eine Luecke.
-            Dim rating = TryParseXmpRating(tagName, tagValue)
-            If rating.HasValue AndAlso (Not data.XmpRating.HasValue OrElse
-                                        String.Equals(tagName, "xmp:Rating", StringComparison.OrdinalIgnoreCase)) Then
-                data.XmpRating = rating
-            End If
+            ' Die Bewertung liest nicht diese Liste, sondern EmbeddedXmpRating ueber den Namensraum:
+            ' das Kuerzel vor dem Doppelpunkt ist nicht fest (siehe dort).
 
             ' Die beiden Stichwortfelder des Schemas. Beide sind rdf:Bag, und GetXmpProperties liefert
             ' je Eintrag eine eigene Zeile mit laufender Nummer im Namen ("dc:subject[1]") - deshalb
@@ -1831,37 +1845,63 @@ Namespace Services
             End If
         End Sub
 
-        Private Shared Function TryParseXmpRating(tagName As String, tagValue As String) As Integer?
-            Dim normalizedName = If(tagName, "").Trim()
-            If normalizedName.IndexOf("rating", StringComparison.OrdinalIgnoreCase) < 0 Then Return Nothing
+        ''' <summary>Die Bewertung aus dem XMP-Paket IN der Datei, gelesen ueber den NAMENSRAUM, nie
+        ''' ueber das Kuerzel. Nothing, wenn keine dasteht.
+        '''
+        ''' Zuerst xmp:Rating (http://ns.adobe.com/xap/1.0/), die Sternzahl; eine negative Zahl
+        ''' (-1 heisst "abgelehnt") zaehlt als 0, ein Bruch wird abgeschnitten, alles ueber 5 ist 5.
+        ''' Nur ohne sie die Bewertung der Bildverwaltung unter Windows
+        ''' (http://ns.microsoft.com/photo/1.0/, auch ohne Schraegstrich am Ende), die in Prozent
+        ''' steht: 1, 25, 50, 75, 99 fuer einen bis fuenf Sterne.
+        '''
+        ''' Das Kuerzel taugt nicht als Erkennung: die Kuerzeltabelle des XMP-Lesers gilt fuer den
+        ''' ganzen Prozess, und das erste Kuerzel eines Namensraums gewinnt. Kam der Namensraum der
+        ''' Bildverwaltung vorher unter "ns1" oder "MP" an, heisst das Feld in jeder spaeteren Datei
+        ''' so, und als Sternzahl gelesen wurden aus drei Sternen (50) fuenf.</summary>
+        Private Shared Function EmbeddedXmpRating(directories As IEnumerable(Of MetadataExtractor.Directory)) As Integer?
+            If directories Is Nothing Then Return Nothing
+            Dim xmpDirectories = directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)().ToList()
+            ' Die Sternzahl schlaegt die Prozentangabe, auch wenn sie in einem spaeteren Paket steht.
+            For Each xmpDirectory In xmpDirectories
+                Dim stars = ParseXmpNumber(ReadXmpProperty(xmpDirectory, "http://ns.adobe.com/xap/1.0/", "Rating"))
+                If stars.HasValue Then Return CInt(Math.Max(0, Math.Min(5, Math.Truncate(stars.Value))))
+            Next
+            For Each xmpDirectory In xmpDirectories
+                For Each ns In {"http://ns.microsoft.com/photo/1.0/", "http://ns.microsoft.com/photo/1.0"}
+                    Dim percent = ParseXmpNumber(ReadXmpProperty(xmpDirectory, ns, "Rating"))
+                    If percent.HasValue Then Return StarsFromPercent(percent.Value)
+                Next
+            Next
+            Return Nothing
+        End Function
 
-            Dim parsed As Integer
-            ' Die Bildverwaltung unter Windows fuehrt die Bewertung zusaetzlich in Prozent (1, 25, 50,
-            ' 75, 99 fuer einen bis fuenf Sterne). Als Sternzahl gelesen waeren 3 Sterne (50) fuenf.
-            ' Das Kuerzel ist nicht fest: die Namensraumtabelle des XMP-Lesers gilt fuer den ganzen
-            ' Prozess, und kam vorher eine andere Fassung desselben Kuerzels, heisst es hier
-            ' "MicrosoftPhoto_1_".
-            If normalizedName.StartsWith("MicrosoftPhoto", StringComparison.OrdinalIgnoreCase) Then
-                If Not Integer.TryParse(If(tagValue, "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, parsed) Then Return Nothing
-                If parsed <= 0 Then Return 0
-                If parsed < 25 Then Return 1
-                If parsed < 50 Then Return 2
-                If parsed < 75 Then Return 3
-                If parsed < 99 Then Return 4
-                Return 5
+        ''' <summary>Die Prozentbewertung der Bildverwaltung unter Windows in Sternen.</summary>
+        Private Shared Function StarsFromPercent(percent As Double) As Integer
+            If percent <= 0 Then Return 0
+            If percent < 25 Then Return 1
+            If percent < 50 Then Return 2
+            If percent < 75 Then Return 3
+            If percent < 99 Then Return 4
+            Return 5
+        End Function
+
+        ''' <summary>Der Rohwert eines einfachen Felds, leer ohne. Ein Namensraum, den der XMP-Leser in
+        ''' diesem Prozess nie gesehen hat, wirft dort; das ist wie kein Feld.</summary>
+        Private Shared Function ReadXmpProperty(xmpDirectory As MetadataExtractor.Formats.Xmp.XmpDirectory,
+                                                ns As String, name As String) As String
+            Try
+                Return If(xmpDirectory?.XmpMeta?.GetProperty(ns, name)?.Value, "")
+            Catch
+                Return ""
+            End Try
+        End Function
+
+        Private Shared Function ParseXmpNumber(raw As String) As Double?
+            Dim parsed As Double
+            If Double.TryParse(If(raw, "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, parsed) AndAlso
+               Not Double.IsNaN(parsed) AndAlso Not Double.IsInfinity(parsed) Then
+                Return parsed
             End If
-
-            If Integer.TryParse(If(tagValue, "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, parsed) Then
-                If parsed < 0 Then Return 0
-                Return Math.Max(0, Math.Min(5, parsed))
-            End If
-
-            Dim numericMatch = Regex.Match(If(tagValue, ""), "-?\d+")
-            If numericMatch.Success AndAlso Integer.TryParse(numericMatch.Value, parsed) Then
-                If parsed < 0 Then Return 0
-                Return Math.Max(0, Math.Min(5, parsed))
-            End If
-
             Return Nothing
         End Function
 

@@ -2965,7 +2965,9 @@ Namespace ViewModels
 
         ''' <summary>Bewertung, Favorit oder Farbetikett haben sich im Katalog geaendert, etwa in der
         ''' Galerie oder im Editor. Betrifft es das gezeigte Bild, liest der Betrachter sie neu.</summary>
-        Friend Sub RefreshCatalogState(changedPaths As IReadOnlyCollection(Of String))
+        ''' <param name="tagsChanged">Auch die Stichwoerter sind neu, etwa aus der Datei uebernommen,
+        ''' nachdem das Panel sie schon gezeigt hatte.</param>
+        Friend Sub RefreshCatalogState(changedPaths As IReadOnlyCollection(Of String), Optional tagsChanged As Boolean = False)
             ' Im Vergleich traegt jedes Feld seine Marken AUF dem Bild; eine Aenderung von aussen
             ' (Kontextmenue, Galerie, Editor) kann jedes davon treffen, nicht nur das aktive.
             If _isCompareMode AndAlso changedPaths IsNot Nothing Then LoadCompareMarkers()
@@ -2973,6 +2975,7 @@ Namespace ViewModels
             ' Die Pfade duerfen Schluessel zusaetzlicher Varianten sein; gefragt ist, ob die DATEI betroffen ist.
             If Not changedPaths.Any(Function(p) String.Equals(VariantKey.FileOf(p), _currentImagePath, PathIdentity.Comparison)) Then Return
             ApplyCatalogAttributes(_currentImagePath)
+            If tagsChanged Then InfoPanel.ApplyOwnedTags(LibraryService.Instance.GetTags(ItemPathFor(_currentImagePath)))
         End Sub
 
         ''' <summary>Bewertung, Favorit und Farbetikett des Bildes aus dem Katalog in Panel und

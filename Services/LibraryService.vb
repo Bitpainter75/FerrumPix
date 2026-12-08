@@ -691,6 +691,14 @@ Namespace Services
         ''' an den Kacheln, bis sie neu geladen wurden. Kann auf jedem Faden kommen.</summary>
         Public Event AttributesChanged As EventHandler(Of CatalogAttributeChange)
 
+        ''' <summary>Meldet Stichwoerter, die eine Uebernahme aus Datei oder Begleitdatei in die Zeile
+        ''' geschrieben hat (<see cref="ImportFileKeywords"/> selbst meldet nichts, es laeuft auch im
+        ''' Katalogindex). <paramref name="tags"/> ist die ganze neue Liste.</summary>
+        Friend Sub NotifyTagsImported(filePath As String, tags As IEnumerable(Of String))
+            If String.IsNullOrWhiteSpace(filePath) OrElse tags Is Nothing Then Return
+            RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.Tags = tags.ToList()})
+        End Sub
+
         Public Function GetRating(filePath As String) As Integer
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
@@ -743,7 +751,10 @@ Namespace Services
             End Using
         End Function
 
-        Public Sub SetRating(filePath As String, rating As Integer, Optional syncToXmp As Boolean = False)
+        ''' <param name="catalogOnly">Nur die Katalogspalte, keine .fpxmp und keine XMP - fuer die
+        ''' Uebernahme aus Datei und Begleitdateien (FileCatalogImportService). Gemeldet wird trotzdem.</param>
+        Public Sub SetRating(filePath As String, rating As Integer, Optional syncToXmp As Boolean = False,
+                             Optional catalogOnly As Boolean = False)
             If Not IsCatalogWritable(filePath) Then Return
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
@@ -759,10 +770,12 @@ Namespace Services
 
             ' Katalog (Rating/Label/Stichworte) optional zusätzlich ins XMP-Sidecar - gegated über die
             ' Einstellung SyncCatalogToXmp (siehe SyncCatalogToXmpSidecar). .fpxmp bleibt primär.
-            SyncCatalogToFpxmp(filePath)
-            If syncToXmp Then
-                SyncCatalogToXmpSidecar(filePath)
-                CatalogMarkFileWriter.Queue(filePath)
+            If Not catalogOnly Then
+                SyncCatalogToFpxmp(filePath)
+                If syncToXmp Then
+                    SyncCatalogToXmpSidecar(filePath)
+                    CatalogMarkFileWriter.Queue(filePath)
+                End If
             End If
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.Rating = rating})
         End Sub
@@ -849,7 +862,10 @@ Namespace Services
 
         ''' <summary>Setzt das Farbetikett für mehrere Dateien in einer Transaktion (Mehrfachauswahl).
         ''' Leerstring = Etikett entfernen.</summary>
-        Public Sub SetColorLabelForMany(filePaths As IEnumerable(Of String), colorLabel As String, Optional syncToXmp As Boolean = False)
+        ''' <param name="catalogOnly">Nur die Katalogspalte, keine .fpxmp und keine XMP - fuer die
+        ''' Uebernahme aus Datei und Begleitdateien (FileCatalogImportService). Gemeldet wird trotzdem.</param>
+        Public Sub SetColorLabelForMany(filePaths As IEnumerable(Of String), colorLabel As String, Optional syncToXmp As Boolean = False,
+                                        Optional catalogOnly As Boolean = False)
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return
             Dim value = If(colorLabel, "")
@@ -874,14 +890,16 @@ Namespace Services
                 End Using
             End Using
 
-            For Each path In list
-                SyncCatalogToFpxmp(path)
-            Next
-            If syncToXmp Then
+            If Not catalogOnly Then
                 For Each path In list
-                    SyncCatalogToXmpSidecar(path)
-                    CatalogMarkFileWriter.Queue(path)
+                    SyncCatalogToFpxmp(path)
                 Next
+                If syncToXmp Then
+                    For Each path In list
+                        SyncCatalogToXmpSidecar(path)
+                        CatalogMarkFileWriter.Queue(path)
+                    Next
+                End If
             End If
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.ColorLabel = value})
         End Sub
@@ -906,9 +924,10 @@ Namespace Services
         ''' <summary>Setzt die Markierung beim Aussortieren fuer mehrere Dateien in einer Transaktion:
         ''' -1 verworfen, 0 keine, 1 behalten. Wandert wie Bewertung und Etikett in die .fpxmp und, bei
         ''' eingeschaltetem Abgleich, als xmpDM:good in die XMP-Beistelldatei.</summary>
-        ''' <param name="catalogOnly">Nur die Katalogspalte, keine .fpxmp und keine XMP - fuer den
-        ''' Katalogindex, der nichts neben den Fotos anlegen darf (KATALOGINDEX.md, „Die drei
-        ''' Zusagen").</param>
+        ''' <param name="catalogOnly">Nur die Katalogspalte, keine .fpxmp und keine XMP - fuer die
+        ''' Uebernahme aus Datei und Begleitdateien (FileCatalogImportService, auch im Katalogindex,
+        ''' der nichts neben den Fotos anlegen darf: KATALOGINDEX.md, „Die drei Zusagen"). Gemeldet
+        ''' wird trotzdem, damit Kacheln und Info-Leisten die Markierung zeigen.</param>
         Public Sub SetPickStateForMany(filePaths As IEnumerable(Of String), pickState As Integer, Optional syncToXmp As Boolean = False,
                                        Optional catalogOnly As Boolean = False)
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
@@ -935,15 +954,16 @@ Namespace Services
                 End Using
             End Using
 
-            If catalogOnly Then Return
-            For Each path In list
-                SyncCatalogToFpxmp(path)
-            Next
-            If syncToXmp Then
+            If Not catalogOnly Then
                 For Each path In list
-                    SyncCatalogToXmpSidecar(path)
-                    CatalogMarkFileWriter.Queue(path)
+                    SyncCatalogToFpxmp(path)
                 Next
+                If syncToXmp Then
+                    For Each path In list
+                        SyncCatalogToXmpSidecar(path)
+                        CatalogMarkFileWriter.Queue(path)
+                    Next
+                End If
             End If
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.PickState = value})
         End Sub
@@ -1725,8 +1745,18 @@ Namespace Services
         ''' Eintrag). Verhindert zwei Probleme: unnötige SQLite-Writes bei jedem Bildwechsel auf ein
         ''' bereits bekanntes, unverändertes Bild, und - wichtiger - dass ein Aufrufer versehentlich
         ''' bereits korrekte Has*Metadata-Flags/Zusammenfassungen mit Default-Werten überschreibt, weil
-        ''' er SetExifData ohne diese optionalen Parameter aufruft.</summary>
-        Public Sub SyncExifData(filePath As String, exif As ExifSearchFields, summary As ExifCatalogSummary)
+        ''' er SetExifData ohne diese optionalen Parameter aufruft.
+        '''
+        ''' WER DEN STEMPEL SCHREIBT, UEBERNIMMT AUCH DIE ANGABEN DER DATEI: vor dem Schreiben laufen
+        ''' Bewertung, Etikett, Markierung und Stichwoerter aus Begleitdateien und Datei nach der Regel
+        ''' des Katalogs in die Zeile (<see cref="FileCatalogImportService"/>). Ohne das galt eine
+        ''' Datei, die zuerst im Betrachter oder Editor lag, als frisch, und die Galerie, die nur eine
+        ''' veraltete Zeile neu liest, uebernahm ihre Sterne nie. Vor SetExifData, weil die Uebernahme
+        ''' bei RAW und PSD eine .fpxmp anlegen kann und deren Vorhandensein im Stempel steht.</summary>
+        ''' <param name="importFileCatalogData">False nur fuer Aufrufer, die dieselbe Uebernahme selbst
+        ''' gerade erledigt haben (Ordnerlauf der Galerie, Katalogindex).</param>
+        Public Sub SyncExifData(filePath As String, exif As ExifSearchFields, summary As ExifCatalogSummary,
+                                Optional importFileCatalogData As Boolean = True)
             If String.IsNullOrWhiteSpace(filePath) OrElse exif Is Nothing OrElse summary Is Nothing Then Return
             ' Der Stempel traegt die Lesefassung des Formats dieser Datei (ExifService.ReaderVersions);
             ' die Zusammenfassung kennt nur den allgemeinen Teil.
@@ -1753,6 +1783,9 @@ Namespace Services
                 Return
             End If
 
+            If importFileCatalogData Then
+                FileCatalogImportService.Import(filePath, exif.EmbeddedRating, exif.EmbeddedKeywords, forCatalogIndex:=False)
+            End If
             SetExifData(filePath, exif, summary)
         End Sub
 
@@ -3321,6 +3354,8 @@ Namespace Services
         ''' <summary>Leer heisst "kein Etikett", Nothing heisst "nicht geaendert".</summary>
         Public Property ColorLabel As String
         Public Property PickState As Integer?
+        ''' <summary>Die ganze neue Stichwortliste, Nothing heisst "nicht geaendert".</summary>
+        Public Property Tags As IReadOnlyList(Of String)
     End Class
 
 End Namespace
