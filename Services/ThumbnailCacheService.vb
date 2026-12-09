@@ -1116,6 +1116,32 @@ Namespace Services
             Return removed
         End Function
 
+        ''' <summary>Entfernt die Kacheln jedes Ordners, auf den <paramref name="folderMatches"/>
+        ''' zutrifft, jeden fuer sich (nicht samt Unterordnern). Welche es gibt, sagt das
+        ''' Wurzelverzeichnis; ein Verzeichnis ohne bekannten Ordnerpfad bleibt stehen. Fasst nur den
+        ''' Zwischenspeicher an. Gibt die Zahl der entfernten Kacheln zurueck.</summary>
+        Public Shared Function DeleteFolderCachesWhere(folderMatches As Func(Of String, Boolean)) As Integer
+            If folderMatches Is Nothing Then Return 0
+            ' Unter der Sperre nur abschreiben: die Frage kann auf die Platte gehen, und solange
+            ' wartet sonst jede neue Kachel.
+            Dim known As New List(Of (Id As String, FolderPath As String))()
+            Try
+                SyncLock _rootIndexLock
+                    For Each entry In LoadRootIndex().Folders
+                        If entry Is Nothing OrElse String.IsNullOrEmpty(entry.Id) OrElse String.IsNullOrEmpty(entry.FolderPath) Then Continue For
+                        known.Add((entry.Id, entry.FolderPath))
+                    Next
+                End SyncLock
+            Catch ex As Exception
+                DiagnosticLogService.LogException("ThumbnailCache.DeleteFolderCachesWhere", ex)
+            End Try
+            Dim removed = 0
+            For Each entry In known
+                If folderMatches(entry.FolderPath) Then removed += DeleteFolderCacheById(entry.Id)
+            Next
+            Return removed
+        End Function
+
         Public Shared Function DeleteSearchListCache(searchListId As String) As Integer
             If String.IsNullOrWhiteSpace(searchListId) Then Return 0
             Return DeleteFolderCacheById("searchlist_" & searchListId)

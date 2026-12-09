@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>Muestra la barra de pestanas en la ventana principal.</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>Muestra carpetas cuyo nombre empieza con un punto (por ejemplo .config, .local).</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>Muestra carpetas ocultas como AppData en Windows o .config en Linux y macOS. Desactivado, también quedan fuera de las imágenes de subcarpetas y del catálogo.</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>Muestra subcarpetas junto a las imagenes; doble clic abre la carpeta.</value>

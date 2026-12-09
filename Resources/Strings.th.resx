@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>แสดงแถบแท็บในหน้าต่างหลัก</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>แสดงโฟลเดอร์ที่ชื่อขึ้นต้นด้วยจุด (เช่น .config, .local)</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>แสดงโฟลเดอร์ที่ซ่อนอยู่ เช่น AppData ใน Windows หรือ .config ใน Linux และ macOS เมื่อปิด โฟลเดอร์เหล่านี้จะไม่รวมอยู่ในรูปจากโฟลเดอร์ย่อยและในแคตตาล็อกด้วย</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>แสดงโฟลเดอร์ย่อยข้างภาพ ดับเบิลคลิกเพื่อเปิดโฟลเดอร์</value>

@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>在主窗口中显示标签栏。</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>显示名称以点开头的文件夹（例如 .config、.local）。</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>显示隐藏文件夹，例如 Windows 中的 AppData 或 Linux 和 macOS 中的 .config。关闭时，它们也不会出现在子文件夹的图片和目录中。</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>在图像旁显示子文件夹；双击可打开文件夹。</value>

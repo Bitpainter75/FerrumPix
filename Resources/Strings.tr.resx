@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>Ana penceredeki sekme çubuğunu gösterir.</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>Adı nokta ile başlayan klasörleri gösterir (örneğin .config, .local).</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>Windows'ta AppData veya Linux ve macOS'ta .config gibi gizli klasörleri gösterir. Kapalıyken alt klasörlerdeki resimlerin ve kataloğun da dışında kalırlar.</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>Görüntülerin yanında alt klasörleri gösterir; çift tıklama klasörü açar.</value>

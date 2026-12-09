@@ -4,6 +4,7 @@ Imports System.IO
 Imports System.Linq
 Imports System.Threading
 Imports System.Threading.Tasks
+Imports FerrumPix.Models
 
 Namespace Services
 
@@ -707,19 +708,21 @@ Namespace Services
                 Return
             End Try
 
-            Dim subFolders As String()
+            Dim subFolders As DirectoryInfo()
             Try
-                subFolders = Directory.GetDirectories(folder)
+                subFolders = New DirectoryInfo(folder).GetDirectories()
             Catch ex As Exception
                 DiagnosticLogService.LogException("CatalogIndex.Folder", ex)
                 Return
             End Try
 
+            ' Versteckte Ordner (Punkt oder Merkmal des Dateisystems) nur, wenn "Versteckte Ordner
+            ' anzeigen" an ist: derselbe eine Schalter wie fuer Ordnerbaum und Galerie.
+            Dim showHidden = FolderNode.ShowHiddenFolders
             For Each sub_ In subFolders
                 If token.IsCancellationRequested Then Return
-                Dim name = Path.GetFileName(sub_)
-                If Not String.IsNullOrEmpty(name) AndAlso name.StartsWith(".", StringComparison.Ordinal) Then Continue For
-                CollectFiles(sub_, target, token, visited, depth + 1)
+                If Not showHidden AndAlso FileOperationPolicy.IsHiddenFolderEntry(sub_.Name, sub_.Attributes) Then Continue For
+                CollectFiles(Path.Combine(folder, sub_.Name), target, token, visited, depth + 1)
             Next
         End Sub
 

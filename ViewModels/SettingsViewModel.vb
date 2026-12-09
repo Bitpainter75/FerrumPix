@@ -2408,6 +2408,8 @@ Namespace ViewModels
                 FolderNode.ShowHiddenFolders = value
                 SaveFileBrowserSettings()
                 _mainVm?.Gallery?.LoadCurrentFolder()
+                ' Die Ordnerliste des Katalogs folgt demselben Schalter.
+                RebuildFolderRows()
             End Set
         End Property
 
@@ -5309,6 +5311,10 @@ Namespace ViewModels
                 ' raeumt "Datenbank bereinigen" weg (siehe PurgeOrphanedRecords). Die
                 ' Systemordner von NAS und Betriebssystem ("@eaDir", "#snapshot") ebenso.
                 If FileOperationPolicy.IsTrashOrSystemFolder(info.FolderPath) Then Continue For
+                ' Versteckte Ordner ebenso, solange "Versteckte Ordner anzeigen" aus ist. Was dort
+                ' noch steht, raeumt der Start weg (HiddenFolderCleanup); Eintraege mit eigenen
+                ' Angaben bleiben dabei im Katalog, sollen hier aber nicht auftauchen.
+                If Not _showHiddenFolders AndAlso FileOperationPolicy.IsHiddenFolderChain(info.FolderPath) Then Continue For
                 Dim root = roots.FirstOrDefault(Function(r) PathIdentity.IsAncestorOrSelf(r, info.FolderPath))
                 If root Is Nothing Then others.Add(info) Else byRoot(root).Add(info)
             Next

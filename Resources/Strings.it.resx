@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>Mostra la barra schede nella finestra principale.</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>Mostra cartelle il cui nome inizia con un punto (ad esempio .config, .local).</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>Mostra le cartelle nascoste come AppData su Windows o .config su Linux e macOS. Se disattivato, restano fuori anche dalle immagini delle sottocartelle e dal catalogo.</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>Mostra sottocartelle accanto alle immagini; doppio clic apre la cartella.</value>

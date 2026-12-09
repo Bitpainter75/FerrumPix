@@ -1,5 +1,6 @@
 Imports System
 Imports System.Collections
+Imports System.Collections.Concurrent
 Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
@@ -525,6 +526,115 @@ Namespace Services
             Catch
             End Try
             Return False
+        End Function
+
+        ''' <summary>Ist dieser EINE Ordner versteckt? Ein Punkt am Anfang des Namens oder das
+        ''' Merkmal "versteckt" des Dateisystems. Unter Windows sind das AppData und die alten
+        ''' Verknuepfungen im Benutzerordner ("Application Data", "Cookies"), unter macOS die Ordner
+        ''' mit dem Finder-Merkmal.
+        '''
+        ''' BEWUSST NICHT das Merkmal "System": der Explorer zeigt solche Ordner, und Windows setzt es
+        ''' auch an gewoehnliche Ordner mit eigenem Symbol. Ein Fotoordner verschwaende sonst.
+        '''
+        ''' <paramref name="attributes"/> kommt aus einem Ordnerlauf (DirectoryInfo), der die
+        ''' Merkmale ohnehin mitliefert. Ein ungueltiger Wert (-1, der Ordner fehlt) zaehlt nur den
+        ''' Namen.</summary>
+        Public Shared Function IsHiddenFolderEntry(name As String, attributes As FileAttributes) As Boolean
+            If String.IsNullOrEmpty(name) Then Return False
+            If name.StartsWith("."c) Then Return True
+            If CInt(attributes) = -1 Then Return False
+            Return (attributes And FileAttributes.Hidden) = FileAttributes.Hidden
+        End Function
+
+        ''' <summary>Gemerkte Merkmale je Ordner fuer <see cref="IsHiddenFolder"/>. Der Katalog
+        ''' fragt je Bild, und ein Ordner hat viele Bilder; das Merkmal aendert sich praktisch nie.</summary>
+        Private Shared ReadOnly _hiddenFolderCache As New ConcurrentDictionary(Of String, Boolean)(PathIdentity.Comparer)
+
+        ''' <summary>Ist dieser EINE Ordner versteckt (<see cref="IsHiddenFolderEntry"/>)? Liest die
+        ''' Merkmale von der Platte und merkt sie sich. Ein fehlender Ordner zaehlt nur mit seinem
+        ''' Namen, die Wurzel eines Laufwerks nie: Windows fuehrt sie selbst als versteckt.</summary>
+        Public Shared Function IsHiddenFolder(folderPath As String) As Boolean
+            If String.IsNullOrEmpty(folderPath) Then Return False
+            Dim trimmed = folderPath.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
+            Dim name = IO.Path.GetFileName(trimmed)
+            If String.IsNullOrEmpty(name) Then Return False
+            If name.StartsWith("."c) Then Return True
+            Return _hiddenFolderCache.GetOrAdd(trimmed,
+                                               Function(p)
+                                                   Try
+                                                       Return IsHiddenFolderEntry(name, File.GetAttributes(p))
+                                                   Catch
+                                                       Return False
+                                                   End Try
+                                               End Function)
+        End Function
+
+        ''' <summary>Vergisst die gemerkten Merkmale. Fuer den Pruefstand und fuer das Aufraeumen
+        ''' beim Start, das mit frischen Merkmalen arbeiten soll.</summary>
+        Public Shared Sub ClearHiddenFolderCache()
+            _hiddenFolderCache.Clear()
+        End Sub
+
+        ''' <summary>Liegt die Datei in einem versteckten Ordner, mit den Merkmalen der Platte
+        ''' (<see cref="IsHiddenFolder"/>)? Gezaehlt werden nur die Ordner UNTERHALB einer Grenze:
+        ''' eines ueberwachten Ordners, eines festen Fotoordners, des persoenlichen Ordners und der
+        ''' Wurzel des Laufwerks. Was der Nutzer ausdruecklich eingetragen hat, ist nie versteckt,
+        ''' auch wenn es selbst oder ein Ordner darueber das Merkmal traegt.
+        '''
+        ''' Server- und Pseudopfade ("immich://") liegen in keinem Ordner.</summary>
+        Public Shared Function IsInHiddenFolderOnDisk(filePath As String) As Boolean
+            If String.IsNullOrWhiteSpace(filePath) OrElse filePath.Contains("://", StringComparison.Ordinal) Then Return False
+            Dim folder As String
+            Try
+                folder = IO.Path.GetDirectoryName(VariantKey.FileOf(filePath))
+            Catch
+                Return False
+            End Try
+            Return IsHiddenFolderChain(folder)
+        End Function
+
+        ''' <summary>Ist der Ordner selbst oder einer ueber ihm versteckt, bis zur naechsten Grenze
+        ''' (siehe <see cref="IsInHiddenFolderOnDisk"/>)?</summary>
+        Public Shared Function IsHiddenFolderChain(folderPath As String) As Boolean
+            If String.IsNullOrWhiteSpace(folderPath) OrElse folderPath.Contains("://", StringComparison.Ordinal) Then Return False
+            Dim boundaries = HiddenCheckBoundaries()
+            Dim current = folderPath.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
+            While Not String.IsNullOrEmpty(current)
+                If boundaries.Any(Function(b) PathIdentity.AreSame(b, current)) Then Return False
+                Dim parent As String
+                Try
+                    parent = IO.Path.GetDirectoryName(current)
+                Catch
+                    Return False
+                End Try
+                ' Die Wurzel des Laufwerks: ihr Merkmal zaehlt nicht.
+                If String.IsNullOrEmpty(parent) Then Return False
+                If IsHiddenFolder(current) Then Return True
+                current = parent
+            End While
+            Return False
+        End Function
+
+        ''' <summary>Die Ordner, an denen <see cref="IsHiddenFolderChain"/> aufhoert: die
+        ''' ueberwachten Ordner, die festen Fotoordner und der persoenliche Ordner.</summary>
+        Private Shared Function HiddenCheckBoundaries() As List(Of String)
+            Dim result As New List(Of String)()
+            If Not String.IsNullOrEmpty(PersonalFolder) Then result.Add(PersonalFolder.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar))
+            Try
+                Dim watched = AppSettingsService.Load().CatalogWatchFolders
+                If watched IsNot Nothing Then
+                    For Each folder In watched
+                        If Not String.IsNullOrWhiteSpace(folder) Then result.Add(folder.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar))
+                    Next
+                End If
+            Catch
+            End Try
+            If FolderRoots.IsActive Then
+                For Each root In FolderRoots.Roots
+                    If Not String.IsNullOrWhiteSpace(root) Then result.Add(root.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar))
+                Next
+            End If
+            Return result
         End Function
 
         Private Shared Function IsAncestorOrSelf(parentPath As String, childPath As String) As Boolean

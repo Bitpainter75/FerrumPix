@@ -8445,7 +8445,7 @@ Namespace ViewModels
                     dropLog?.Record(SearchDropLog.ReasonSystemFolder, meta)
                     Continue For
                 End If
-                If Not showHidden AndAlso FileOperationPolicy.IsInHiddenFolder(meta.FilePath) Then
+                If Not showHidden AndAlso FileOperationPolicy.IsInHiddenFolderOnDisk(meta.FilePath) Then
                     dropLog?.Record(SearchDropLog.ReasonHidden, meta)
                     Continue For
                 End If
@@ -9384,8 +9384,8 @@ Namespace ViewModels
                         ' Ordnern. Was dort liegt, ist weggeworfen. Die Systemordner von NAS und
                         ' Betriebssystem ("@eaDir", "#snapshot") ebenso.
                         If FileOperationPolicy.IsTrashOrSystemFolder(child) Then Continue For
-                        If Not FolderNode.ShowHiddenFolders AndAlso
-                           IO.Path.GetFileName(child).StartsWith(".", StringComparison.Ordinal) Then Continue For
+                        ' Versteckt heisst auch das Merkmal des Dateisystems (AppData unter Windows).
+                        If Not FolderNode.ShowHiddenFolders AndAlso FileOperationPolicy.IsHiddenFolder(child) Then Continue For
                         ' Ein Einhaengeort ohne Laufwerk: auf der Platte ist dort nichts, und eine
                         ' haengende Freigabe hielte den Lauf an. Seine Bilder kommen aus dem Katalog.
                         If OfflineVolumes.IsFolderUnreachable(child) Then Continue For

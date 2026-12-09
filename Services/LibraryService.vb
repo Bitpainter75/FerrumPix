@@ -663,7 +663,11 @@ Namespace Services
         ''' Personen auftauchten.</summary>
         Private Shared Function IsCatalogWritable(filePath As String) As Boolean
             If String.IsNullOrWhiteSpace(filePath) Then Return False
-            Return Not FileOperationPolicy.IsTrashOrSystemFolder(filePath)
+            If FileOperationPolicy.IsTrashOrSystemFolder(filePath) Then Return False
+            ' Versteckte Ordner (Punkt oder Merkmal des Dateisystems, etwa AppData unter Windows)
+            ' nur mit "Versteckte Ordner anzeigen". Ein Bild von dort, das ueber Oeffnen mit oder
+            ' eine Suche in die Ansicht kam, legt sonst keine Zeile an.
+            Return Models.FolderNode.ShowHiddenFolders OrElse Not FileOperationPolicy.IsInHiddenFolderOnDisk(filePath)
         End Function
 
         Public Sub SetFavorite(filePath As String, isFavorite As Boolean)
@@ -3351,6 +3355,64 @@ Namespace Services
                             End While
                         End Using
                     End Using
+                Next
+                If doomed.Count = 0 Then Return 0
+                DeleteRowsForPaths(conn, doomed)
+                DeleteEmptyUnnamedPeople(conn)
+            End Using
+            Return doomed.Count
+        End Function
+
+        ''' <summary>Entfernt die Katalogzeilen aus versteckten Ordnern (<paramref name="isHidden"/>,
+        ''' in der Anwendung FileOperationPolicy.IsInHiddenFolderOnDisk) samt Gesichtern,
+        ''' Bilderkennung und namenlos leer gewordenen Personen. Gerufen beim Start, solange
+        ''' "Versteckte Ordner anzeigen" aus ist (HiddenFolderCleanup).
+        '''
+        ''' EIGENE ANGABEN BLEIBEN: eine Zeile mit Favorit, Bewertung, Stichwoertern, Farbetikett
+        ''' oder Markierung und ein Bild mit einem benannten, von Hand zugeordneten oder
+        ''' gezeichneten Gesicht werden nicht angefasst. Das ist Handarbeit, und nach dem Einschalten
+        ''' des Schalters steht sie wieder da. Weg kommt, was ein Blick in den Ordner angelegt hat.
+        '''
+        ''' Ohne die Klammer von TryBeginCleanup: der Aufrufer haelt BackgroundRunLock selbst, und
+        ''' anhalten soll das Aufraeumen niemanden.</summary>
+        ''' <returns>Wie viele Bildpfade entfernt wurden.</returns>
+        Public Function RemoveHiddenFolderRecords(isHidden As Func(Of String, Boolean)) As Integer
+            If isHidden Is Nothing Then Return 0
+            Dim doomed As New List(Of String)()
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Dim candidates As New List(Of String)()
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText = "SELECT FilePath FROM ImageMeta UNION SELECT FilePath FROM Face" &
+                                      " UNION SELECT FilePath FROM ScannedImage UNION SELECT FilePath FROM AiImageTag" &
+                                      " UNION SELECT FilePath FROM AiTagScan"
+                    Using reader = cmd.ExecuteReader()
+                        While reader.Read()
+                            If reader.IsDBNull(0) Then Continue While
+                            Dim p = reader.GetString(0)
+                            If IsServerPseudoPath(p) Then Continue While
+                            If isHidden(p) Then candidates.Add(p)
+                        End While
+                    End Using
+                End Using
+                If candidates.Count = 0 Then Return 0
+
+                Dim kept As New HashSet(Of String)(StringComparer.Ordinal)
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText =
+                        "SELECT FilePath FROM ImageMeta WHERE IsFavorite<>0 OR Rating<>0 OR IFNULL(Tags,'')<>''" &
+                        " OR IFNULL(ColorLabel,'')<>'' OR PickState<>0" &
+                        " UNION SELECT f.FilePath FROM Face f LEFT JOIN Person p ON p.Id = f.PersonId" &
+                        " WHERE f.IsManual<>0 OR f.IsDrawn<>0 OR IFNULL(p.Name,'')<>''"
+                    Using reader = cmd.ExecuteReader()
+                        While reader.Read()
+                            If Not reader.IsDBNull(0) Then kept.Add(reader.GetString(0))
+                        End While
+                    End Using
+                End Using
+
+                For Each p In candidates
+                    If Not kept.Contains(p) Then doomed.Add(p)
                 Next
                 If doomed.Count = 0 Then Return 0
                 DeleteRowsForPaths(conn, doomed)

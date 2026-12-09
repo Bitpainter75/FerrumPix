@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>मुख्य खिड़की में टैब पट्टी दिखाता है।</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>वे फ़ोल्डर दिखाता है जिनका नाम बिंदु से शुरू होता है (जैसे .config, .local)।</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>छिपे हुए फ़ोल्डर दिखाता है, जैसे Windows में AppData या Linux और macOS में .config। बंद होने पर वे सबफ़ोल्डर की तस्वीरों और कैटलॉग से भी बाहर रहते हैं।</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>छवियों के बगल में उपफ़ोल्डर दिखाता है; दो बार क्लिक करने पर फ़ोल्डर खुलता है।</value>

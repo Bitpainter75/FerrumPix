@@ -101,11 +101,15 @@ Namespace Services
                 Return result
             End If
 
-            Dim onDisk = Directory.GetDirectories(folderPath)
+            ' Ueber DirectoryInfo statt Directory.GetDirectories: die Merkmale kommen mit dem Eintrag,
+            ' und "versteckt" (AppData unter Windows) kostet so keinen zweiten Zugriff je Ordner.
+            Dim onDiskInfos = New DirectoryInfo(folderPath).GetDirectories()
+            Dim onDisk = onDiskInfos.Select(Function(d) Path.Combine(folderPath, d.Name)).ToArray()
             Dim diskSet As New HashSet(Of String)(onDisk, PathIdentity.Comparer)
             Dim showCatalog = ShowCatalogOnlyFolders
-            For Each child In onDisk
-                If Not IsShown(child, showHidden) Then Continue For
+            For i = 0 To onDiskInfos.Length - 1
+                Dim child = onDisk(i)
+                If Not IsShown(child, onDiskInfos(i).Attributes, showHidden) Then Continue For
                 If OfflineVolumes.IsFolderUnreachable(child) Then
                     ' Ein leerer Einhaengeort ohne Laufwerk. Ausgeschaltet faellt er weg: dahinter
                     ' laege nur die Ansicht aus dem Katalog, und die gibt es dann nicht.
@@ -178,7 +182,16 @@ Namespace Services
         Private Shared Function IsShown(folderPath As String, showHidden As Boolean) As Boolean
             Dim name = Path.GetFileName(folderPath)
             If FileOperationPolicy.IsSystemFolderName(name) Then Return False
-            Return showHidden OrElse Not name.StartsWith("."c)
+            Return showHidden OrElse Not FileOperationPolicy.IsHiddenFolder(folderPath)
+        End Function
+
+        ''' <summary>Dasselbe fuer einen Ordner aus dem Lauf ueber die Platte, dessen Merkmale schon
+        ''' vorliegen. Versteckt heisst auch das Merkmal des Dateisystems, nicht nur der Punkt
+        ''' (FileOperationPolicy.IsHiddenFolderEntry).</summary>
+        Private Shared Function IsShown(folderPath As String, attributes As FileAttributes, showHidden As Boolean) As Boolean
+            Dim name = Path.GetFileName(folderPath)
+            If FileOperationPolicy.IsSystemFolderName(name) Then Return False
+            Return showHidden OrElse Not FileOperationPolicy.IsHiddenFolderEntry(name, attributes)
         End Function
 
     End Class

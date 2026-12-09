@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>Показывает панель вкладок в главном окне.</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>Показывает папки, имя которых начинается с точки (например, .config, .local).</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>Показывает скрытые папки, например AppData в Windows или .config в Linux и macOS. Если выключено, они не попадают и в изображения из подпапок, и в каталог.</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>Показывает вложенные папки рядом с изображениями; двойной щелчок открывает папку.</value>

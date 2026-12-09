@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>Pokazuje pasek kart w oknie głównym.</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>Pokazuje foldery, których nazwa zaczyna się od kropki (na przykład .config, .local).</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>Pokazuje ukryte foldery, takie jak AppData w Windows lub .config w Linuksie i macOS. Po wyłączeniu nie trafiają też do zdjęć z podfolderów ani do katalogu.</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>Pokazuje podfoldery obok obrazów; dwukrotne kliknięcie otwiera folder.</value>

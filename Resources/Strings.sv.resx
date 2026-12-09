@@ -1533,8 +1533,8 @@
   <data name="Zeigt_die_Registerkartenleiste_im_Hauptfenster_a_13a6d0a8" xml:space="preserve">
     <value>Visar flikraden i huvudfönstret.</value>
   </data>
-  <data name="Zeigt_Ordner_an_deren_Name_mit_einem_Punkt_begin_c6e56c44" xml:space="preserve">
-    <value>Visar mappar vars namn börjar med en punkt (till exempel .config, .local).</value>
+  <data name="Zeigt_versteckte_Ordner_wie_AppData_unter_Window_7e57c5db" xml:space="preserve">
+    <value>Visar dolda mappar som AppData i Windows eller .config i Linux och macOS. När det är av hålls de också utanför bilder från undermappar och katalogen.</value>
   </data>
   <data name="Zeigt_Unterordner_neben_Bildern_an_Doppelklick_f_6344f95c" xml:space="preserve">
     <value>Visar undermappar bredvid bilderna; dubbelklick öppnar mappen.</value>
