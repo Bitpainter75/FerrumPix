@@ -525,10 +525,13 @@ Namespace Services
 
         Private Shared _avifFallbackLogged As Integer
 
-        ''' <summary>Steht fuer AVIF irgendein Leser bereit: ImageIO, libavif oder eine libheif?</summary>
+        ''' <summary>Steht fuer AVIF irgendein Leser bereit: ImageIO, libavif oder eine libheif MIT
+        ''' AV1-Decoder? Eine libheif des Systems ohne ihn liest kein AVIF, und die Datei galt sonst
+        ''' als lesbar, obwohl nie ein Bild kam.</summary>
         Private Shared ReadOnly Property AvifReadable As Boolean
             Get
-                Return MacImageIoService.IsAvailable OrElse AvifDecodeService.IsAvailable OrElse LibheifReady
+                Return MacImageIoService.IsAvailable OrElse AvifDecodeService.IsAvailable OrElse
+                       (LibheifReady AndAlso LibheifHasDecoder(CompressionAv1))
             End Get
         End Property
 
