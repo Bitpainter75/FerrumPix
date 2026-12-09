@@ -347,7 +347,14 @@ Namespace Services
                         bitmap = Convert8(image)
                     End If
                     If bitmap Is Nothing Then Return
-                    result = ApplyTransforms(image, bitmap)
+                    ' Scheitern Beschnitt oder Drehung, wird das fertige Bild freigegeben, bevor
+                    ' WithDecoder die Ausnahme abfaengt.
+                    Try
+                        result = ApplyTransforms(image, bitmap)
+                    Catch
+                        bitmap.Dispose()
+                        Throw
+                    End Try
                 End Sub)
             Return result
         End Function
@@ -522,6 +529,10 @@ Namespace Services
             Dim cw = wN / CDbl(wD), ch = hN / CDbl(hD)
             Dim left = (width - cw) / 2.0 + xN / CDbl(xD)
             Dim top = (height - ch) / 2.0 + yN / CDbl(yD)
+            ' Erst als Gleitkomma gegen das Bild pruefen: ein unsinniger clap-Wert liess CInt
+            ' ueberlaufen, und die Ausnahme verlor das schon fertige Bild samt Speicher.
+            If cw <= 0 OrElse ch <= 0 OrElse cw > width OrElse ch > height OrElse
+               left < -0.5 OrElse top < -0.5 OrElse left > width OrElse top > height Then Return Nothing
             Dim l = CInt(Math.Round(left)), t = CInt(Math.Round(top))
             Dim w = CInt(Math.Round(cw)), h = CInt(Math.Round(ch))
             If w <= 0 OrElse h <= 0 OrElse l < 0 OrElse t < 0 OrElse l + w > width OrElse t + h > height Then Return Nothing
