@@ -213,11 +213,15 @@ Namespace Services
                 Dim y = CInt(index \ rawWidth), x = CInt(index Mod rawWidth)
                 For radius = 2 To 16 Step 2
                     Dim sum = 0L, n = 0
-                    For dy = -radius To radius Step radius
+                    ' Der ganze Ring gleichfarbiger Punkte im Abstand radius (Schritt 2 im Mosaik),
+                    ' nicht nur die acht Richtungen: bei Radius 2 sind das dieselben acht Punkte wie
+                    ' vorher, ab Radius 4 kaemen sonst naehere gute Nachbarn wie (4,2) nicht zum Zug,
+                    ' wenn ein ganzer Block defekt ist.
+                    For dy = -radius To radius Step 2
                         Dim ny = y + dy
                         If ny < 0 OrElse ny >= rawHeight Then Continue For
-                        For dx = -radius To radius Step radius
-                            If dy = 0 AndAlso dx = 0 Then Continue For
+                        For dx = -radius To radius Step 2
+                            If Math.Max(Math.Abs(dx), Math.Abs(dy)) <> radius Then Continue For
                             Dim nx = x + dx
                             If nx < 0 OrElse nx >= rawWidth Then Continue For
                             Dim neighbour = CLng(ny) * rawWidth + nx

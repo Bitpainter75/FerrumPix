@@ -757,9 +757,11 @@ Namespace Services
         ''' die Zeile keine Bewertung traegt, und zwar in DERSELBEN Anweisung. Eine Pruefung vorher
         ''' und ein Schreiben danach liessen ein Fenster, in dem eine gerade vergebene Bewertung des
         ''' Nutzers vom Import ueberschrieben wuerde.</param>
-        Public Sub SetRating(filePath As String, rating As Integer, Optional syncToXmp As Boolean = False,
-                             Optional catalogOnly As Boolean = False, Optional onlyIfUnrated As Boolean = False)
-            If Not IsCatalogWritable(filePath) Then Return
+        ''' <returns>False, wenn nichts geschrieben wurde (Zeile nicht beschreibbar, oder mit
+        ''' <paramref name="onlyIfUnrated"/> schon bewertet).</returns>
+        Public Function SetRating(filePath As String, rating As Integer, Optional syncToXmp As Boolean = False,
+                                  Optional catalogOnly As Boolean = False, Optional onlyIfUnrated As Boolean = False) As Boolean
+            If Not IsCatalogWritable(filePath) Then Return False
             Dim changed As Integer
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
@@ -773,7 +775,7 @@ Namespace Services
                     changed = cmd.ExecuteNonQuery()
                 End Using
             End Using
-            If onlyIfUnrated AndAlso changed = 0 Then Return
+            If onlyIfUnrated AndAlso changed = 0 Then Return False
 
             ' Katalog (Rating/Label/Stichworte) optional zusätzlich ins XMP-Sidecar - gegated über die
             ' Einstellung SyncCatalogToXmp (siehe SyncCatalogToXmpSidecar). .fpxmp bleibt primär.
@@ -785,7 +787,8 @@ Namespace Services
                 End If
             End If
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.Rating = rating})
-        End Sub
+            Return True
+        End Function
 
         Public Function GetColorLabel(filePath As String) As String
             Using conn = New SqliteConnection(_connectionString)

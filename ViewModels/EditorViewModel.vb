@@ -36803,6 +36803,11 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawFooterTooltip))
             Me.RaisePropertyChanged(NameOf(StatusText))
+            ' Die Eintraege der Profilauswahl tragen "Standard" und "Profil der Datei" als
+            ' uebersetzte Woerter und entstehen nur beim Bildwechsel; ohne Neuaufbau stuenden sie
+            ' nach einem Sprachwechsel in der alten Sprache da.
+            If _cameraProfileOptions.Count > 0 Then RefreshCameraProfileOptions()
+            RaiseCameraProfileChanged()
         End Sub
 
         Private Class PreviewRenderResult

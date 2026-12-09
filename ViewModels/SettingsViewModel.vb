@@ -7532,7 +7532,8 @@ Namespace ViewModels
             For Each n In {NameOf(FolderSummaryText),
                            NameOf(LensDatabaseInfo), NameOf(AdjustmentGroupItems),
                            NameOf(InfoPanelRowItems), NameOf(InfoPanelSectionItems),
-                           NameOf(ModelGroups), NameOf(GpuAccelerationStatusText)}
+                           NameOf(ModelGroups), NameOf(GpuAccelerationStatusText),
+                           NameOf(CameraProfileCountText)}
                 Me.RaisePropertyChanged(n)
             Next
             ' Die Zeilen tragen ihre Texte selbst (Titel, Zahlen, "Ordner fehlt") und lesen sie beim

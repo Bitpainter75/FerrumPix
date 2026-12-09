@@ -8960,8 +8960,11 @@ Namespace ViewModels
                 ' ohnehin nur ein leerer Katalog, und leer heisst dort ebenfalls 0.
                 Dim ratingSource = If(fpxmpCatalog?.Rating.HasValue, CType(Nothing, Integer?),
                                       {sidecar?.Rating, pp3?.Rating, embeddedRating}.FirstOrDefault(Function(r) r.HasValue AndAlso r.Value > 0))
-                If ratingSource.HasValue AndAlso ratingSource.Value > 0 AndAlso currentRating = 0 Then
-                    LibraryService.Instance.SetRating(filePath, ratingSource.Value)
+                ' Pruefen und Schreiben in einer Anweisung (onlyIfUnrated): eine Bewertung, die der
+                ' Nutzer genau jetzt vergibt, ueberschreibt der Import sonst. Die .fpxmp bei RAW und
+                ' PSD legt dieser Weg bewusst an, er ist der Ordnerlauf der Galerie.
+                If ratingSource.HasValue AndAlso ratingSource.Value > 0 AndAlso currentRating = 0 AndAlso
+                   LibraryService.Instance.SetRating(filePath, ratingSource.Value, onlyIfUnrated:=True) Then
                     result.Rating = ratingSource.Value
                 End If
 
