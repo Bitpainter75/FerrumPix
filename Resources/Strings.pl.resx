@@ -14176,4 +14176,13 @@
   <data name="Kameraprofil_79805e9c" xml:space="preserve">
     <value>Profil aparatu</value>
   </data>
+  <data name="Tonkurve_des_Profils_d112e302" xml:space="preserve">
+    <value>Krzywa tonalna profilu</value>
+  </data>
+  <data name="Profil_der_Datei_2277193f" xml:space="preserve">
+    <value>Profil pliku</value>
+  </data>
+  <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
+    <value>Profil pliku ({0})</value>
+  </data>
 </root>

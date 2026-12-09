@@ -14180,4 +14180,13 @@
   <data name="Kameraprofil_79805e9c" xml:space="preserve">
     <value>카메라 프로필</value>
   </data>
+  <data name="Tonkurve_des_Profils_d112e302" xml:space="preserve">
+    <value>프로필의 톤 커브</value>
+  </data>
+  <data name="Profil_der_Datei_2277193f" xml:space="preserve">
+    <value>파일의 프로필</value>
+  </data>
+  <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
+    <value>파일의 프로필 ({0})</value>
+  </data>
 </root>

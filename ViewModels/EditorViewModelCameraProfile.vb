@@ -17,6 +17,12 @@ Namespace ViewModels
         Public Property Entry As CameraProfileEntry
         Public Property IsStandard As Boolean
         Public Property IsMissing As Boolean
+        ''' <summary>Das Profil, das eine DNG selbst traegt (CameraProfileLibrary.FileProfileKey).</summary>
+        Public Property IsFileProfile As Boolean
+        Public Property FileProfileName As String = ""
+        Public Property FileProfileDigest As String = ""
+        ''' <summary>Traegt das Profil eine eigene Tonkurve? Dann bietet der Editor den Schalter an.</summary>
+        Public Property HasToneCurve As Boolean
 
         Public Overrides Function ToString() As String
             Return Label
@@ -38,6 +44,7 @@ Namespace ViewModels
         Private _cameraProfileName As String = ""
         Private _cameraProfileDigest As String = ""
         Private _cameraProfileToneCurve As Boolean
+        Private _cameraProfileXmpDigest As String = ""
         Private ReadOnly _cameraProfileOptions As New ObservableCollection(Of CameraProfileOption)()
         Private _selectedCameraProfileOption As CameraProfileOption
         Private _suppressCameraProfileSelection As Boolean
@@ -86,11 +93,17 @@ Namespace ViewModels
                 _selectedCameraProfileOption = value
                 Me.RaisePropertyChanged(NameOf(SelectedCameraProfileOption))
                 If _suppressCameraProfileSelection OrElse value Is Nothing OrElse value.IsMissing Then Return
-                Dim newPath = If(value.Entry Is Nothing, "", value.Entry.RelativePath)
+                Dim newPath = If(value.IsFileProfile, CameraProfileLibrary.FileProfileKey, If(value.Entry Is Nothing, "", value.Entry.RelativePath))
                 If String.Equals(newPath, _cameraProfile, StringComparison.Ordinal) AndAlso Not _cameraProfileMissing Then Return
                 CaptureUndoState(NameOf(SelectedCameraProfileOption))
-                If value.Entry Is Nothing Then
+                Dim calibrationBefore = CalibrationStartValues()
+                If value.Entry Is Nothing AndAlso Not value.IsFileProfile Then
                     ClearCameraProfileFields()
+                ElseIf value.IsFileProfile Then
+                    _cameraProfile = CameraProfileLibrary.FileProfileKey
+                    _cameraProfileName = value.FileProfileName
+                    _cameraProfileDigest = value.FileProfileDigest
+                    _cameraProfileToneCurve = False
                 Else
                     _cameraProfile = value.Entry.RelativePath
                     _cameraProfileName = value.Entry.ProfileName
@@ -98,6 +111,14 @@ Namespace ViewModels
                     _cameraProfileToneCurve = False
                 End If
                 _cameraProfileMissing = False
+                ' Der Fingerabdruck des Referenzprogramms gilt nur fuer das Profil, mit dem er gelesen wurde.
+                _cameraProfileXmpDigest = ""
+                ' Die Startwerte der Kalibrierung folgen dem Profil; was auf ihnen stand, geht mit.
+                MoveCalibrationStart(calibrationBefore)
+                ' Das Aufnahmeweiss aus den Matrizen, mit denen jetzt entwickelt wird.
+                UpdateWhiteBalanceAnchorForProfile()
+                Me.RaisePropertyChanged(NameOf(CameraProfileToneCurveAvailable))
+                Me.RaisePropertyChanged(NameOf(CameraProfileToneCurveEnabled))
                 RaiseCameraProfileChanged()
                 RaiseResetButtonStateChanged()
                 RebuildWorkingImageForLens()
@@ -112,6 +133,7 @@ Namespace ViewModels
             _cameraProfileName = If(adj.CameraProfileName, "")
             _cameraProfileDigest = If(adj.CameraProfileDigest, "")
             _cameraProfileToneCurve = adj.CameraProfileToneCurve
+            _cameraProfileXmpDigest = If(adj.CameraProfileXmpDigest, "")
             RefreshCameraProfileOptions()
         End Sub
 
@@ -121,7 +143,19 @@ Namespace ViewModels
             _cameraProfileName = ""
             _cameraProfileDigest = ""
             _cameraProfileToneCurve = False
+            _cameraProfileXmpDigest = ""
             _cameraProfileMissing = False
+        End Sub
+
+        ''' <summary>Das Kameraprofil eines Looks (XMP-Preset) auf dieses Bild, wie beim Einfuegen; ein
+        ''' Look, der nichts ueber das Profil sagt, laesst es stehen.</summary>
+        Private Sub ApplyCameraProfileFromLook(look As ImageAdjustments)
+            If look Is Nothing OrElse Not look.CameraProfileKnown Then Return
+            Dim target = GetCurrentAdjustments()
+            Dim result = target.ApplyTransferredCameraProfileFrom(look, RenderSourcePath)
+            If result = ImageAdjustments.CameraProfileTransfer.None Then Return
+            ApplyAdjustments(target, scheduleRender:=False)
+            NoteCameraProfileTransfer(result, look)
         End Sub
 
         ''' <summary>Nach dem Einfuegen: fehlte fuer diese Kamera ein Profil gleichen Namens, sagt die
@@ -136,11 +170,13 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CameraProfileAvailable))
             Me.RaisePropertyChanged(NameOf(CameraProfileHint))
             Me.RaisePropertyChanged(NameOf(HasCameraProfileHint))
+            Me.RaisePropertyChanged(NameOf(CameraProfileToneCurveAvailable))
+            Me.RaisePropertyChanged(NameOf(CameraProfileToneCurveEnabled))
         End Sub
 
-        ''' <summary>Baut die Auswahl fuer das aktuelle Bild neu: die Kameranamen und die Profile im
-        ''' Hintergrund (liest Kopfdaten und den Profilordner), die Liste auf dem Anzeigefaden. Ein
-        ''' spaeterer Aufruf ueberholt einen laufenden.</summary>
+        ''' <summary>Baut die Auswahl fuer das aktuelle Bild neu: die Kameranamen, die Profile und
+        ''' das Profil einer DNG im Hintergrund (liest Kopfdaten und den Profilordner), die Liste auf
+        ''' dem Anzeigefaden. Ein spaeterer Aufruf ueberholt einen laufenden.</summary>
         Private Sub RefreshCameraProfileOptions()
             HookCameraProfileLibrary()
             Dim token = Threading.Interlocked.Increment(_cameraProfileRefreshToken)
@@ -152,38 +188,62 @@ Namespace ViewModels
                 Sub()
                     Dim profiles As List(Of CameraProfileEntry) = Nothing
                     Dim resolved As CameraProfileEntry = Nothing
+                    Dim fileProfile As DcpProfile = Nothing
                     Try
                         If Not String.IsNullOrEmpty(path) AndAlso RawPreviewService.IsSupportedRaw(path) AndAlso
                            Not RawDecodeService.IsLinearLightSource(path) Then
                             profiles = CameraProfileLibrary.ProfilesFor(CameraProfileLibrary.CameraKeysForFile(path))
+                            fileProfile = RawDecodeService.FileCameraProfile(path)
                         End If
-                        If profilePath.Length > 0 Then resolved = CameraProfileLibrary.Resolve(profilePath, digest, name)
+                        If CameraProfileLibrary.IsNameProfileKey(profilePath) Then
+                            resolved = CameraProfileLibrary.ResolveByName(name, path)
+                        ElseIf profilePath.Length > 0 AndAlso Not CameraProfileLibrary.IsFileProfileKey(profilePath) Then
+                            resolved = CameraProfileLibrary.Resolve(profilePath, digest, name)
+                        End If
                     Catch ex As Exception
                         DiagnosticLogService.LogException("Editor.CameraProfile", ex)
                     End Try
                     Avalonia.Threading.Dispatcher.UIThread.Post(
                         Sub()
                             If token <> Threading.Interlocked.Read(_cameraProfileRefreshToken) Then Return
-                            FillCameraProfileOptions(If(profiles, New List(Of CameraProfileEntry)()), resolved, profilePath)
+                            FillCameraProfileOptions(If(profiles, New List(Of CameraProfileEntry)()), resolved, fileProfile, profilePath)
                         End Sub)
                 End Sub)
         End Sub
 
-        Private Sub FillCameraProfileOptions(profiles As List(Of CameraProfileEntry), resolved As CameraProfileEntry, profilePath As String)
+        Private Sub FillCameraProfileOptions(profiles As List(Of CameraProfileEntry), resolved As CameraProfileEntry,
+                                             fileProfile As DcpProfile, profilePath As String)
             _suppressCameraProfileSelection = True
             Try
                 _cameraProfileOptions.Clear()
                 Dim standard As New CameraProfileOption With {.Label = LocalizationService.T("Standard"), .IsStandard = True}
                 _cameraProfileOptions.Add(standard)
                 Dim selected = standard
+                Dim fileOption As CameraProfileOption = Nothing
+                If fileProfile IsNot Nothing Then
+                    fileOption = New CameraProfileOption With {
+                        .Label = If(String.IsNullOrWhiteSpace(fileProfile.ProfileName), LocalizationService.T("Profil der Datei"),
+                                    String.Format(LocalizationService.T("Profil der Datei ({0})"), fileProfile.ProfileName)),
+                        .IsFileProfile = True, .FileProfileName = fileProfile.ProfileName, .FileProfileDigest = fileProfile.Digest,
+                        .HasToneCurve = fileProfile.HasToneCurve}
+                    _cameraProfileOptions.Add(fileOption)
+                End If
                 For Each entry In profiles
-                    Dim item As New CameraProfileOption With {.Label = entry.DisplayName, .Entry = entry}
+                    Dim item As New CameraProfileOption With {.Label = entry.DisplayName, .Entry = entry, .HasToneCurve = entry.HasToneCurve}
                     _cameraProfileOptions.Add(item)
                     If resolved IsNot Nothing AndAlso entry Is resolved Then selected = item
                 Next
                 _cameraProfileMissing = False
                 If String.Equals(profilePath, _cameraProfile, StringComparison.Ordinal) AndAlso _cameraProfile.Length > 0 Then
-                    If resolved Is Nothing Then
+                    Dim isFile = CameraProfileLibrary.IsFileProfileKey(_cameraProfile)
+                    If isFile AndAlso fileOption IsNot Nothing AndAlso
+                       (_cameraProfileDigest.Length = 0 OrElse String.Equals(_cameraProfileDigest, fileOption.FileProfileDigest, StringComparison.OrdinalIgnoreCase)) Then
+                        selected = fileOption
+                    ElseIf resolved Is Nothing AndAlso CameraProfileLibrary.IsNameProfileKey(_cameraProfile) AndAlso
+                           CameraProfileLibrary.IsDefaultReferenceName(_cameraProfileName) Then
+                        ' Ein Name, der fuer den Standard steht, ohne Profil im Ordner: Standard, ohne Hinweis.
+                        selected = standard
+                    ElseIf isFile OrElse resolved Is Nothing Then
                         _cameraProfileMissing = True
                         Dim missing As New CameraProfileOption With {
                             .Label = String.Format(LocalizationService.T("{0} (fehlt)"), If(_cameraProfileName.Length > 0, _cameraProfileName, _cameraProfile)),
@@ -193,7 +253,7 @@ Namespace ViewModels
                     ElseIf Not _cameraProfileOptions.Any(Function(o) o.Entry Is resolved) Then
                         ' Gespeichert, aber nicht unter dieser Kamera eingeordnet (anderer Name im
                         ' Profil): trotzdem waehlbar und gewaehlt.
-                        Dim own As New CameraProfileOption With {.Label = resolved.DisplayName, .Entry = resolved}
+                        Dim own As New CameraProfileOption With {.Label = resolved.DisplayName, .Entry = resolved, .HasToneCurve = resolved.HasToneCurve}
                         _cameraProfileOptions.Add(own)
                         selected = own
                     End If
@@ -204,6 +264,72 @@ Namespace ViewModels
                 _suppressCameraProfileSelection = False
             End Try
             RaiseCameraProfileChanged()
+        End Sub
+
+        ''' <summary>Traegt das gewaehlte Profil eine eigene Tonkurve? Nur dann steht der Schalter da.</summary>
+        Public ReadOnly Property CameraProfileToneCurveAvailable As Boolean
+            Get
+                Return CameraProfileAvailable AndAlso _selectedCameraProfileOption IsNot Nothing AndAlso
+                       Not _selectedCameraProfileOption.IsMissing AndAlso _selectedCameraProfileOption.HasToneCurve
+            End Get
+        End Property
+
+        ''' <summary>Die Tonkurve des Profils statt der eigenen (ImageAdjustments.CameraProfileToneCurve),
+        ''' ab Werk aus. Sitzt im Decode wie das Profil.</summary>
+        Public Property CameraProfileToneCurveEnabled As Boolean
+            Get
+                Return _cameraProfileToneCurve
+            End Get
+            Set(value As Boolean)
+                If _cameraProfileToneCurve = value Then Return
+                CaptureUndoState(NameOf(CameraProfileToneCurveEnabled))
+                _cameraProfileToneCurve = value
+                Me.RaisePropertyChanged(NameOf(CameraProfileToneCurveEnabled))
+                RaiseResetButtonStateChanged()
+                RebuildWorkingImageForLens()
+            End Set
+        End Property
+
+        ''' <summary>Setzt die sieben Regler der Kalibrierung eines Rezepts auf 0.</summary>
+        Friend Shared Sub ClearCalibration(adj As ImageAdjustments)
+            If adj Is Nothing Then Return
+            adj.CalibrationRedHue = 0 : adj.CalibrationRedSaturation = 0
+            adj.CalibrationGreenHue = 0 : adj.CalibrationGreenSaturation = 0
+            adj.CalibrationBlueHue = 0 : adj.CalibrationBlueSaturation = 0
+            adj.CalibrationShadowTint = 0
+        End Sub
+
+        ''' <summary>Nach einem Wechsel des Profils: jeder Regler der Kalibrierung, der auf dem alten
+        ''' Startwert stand, geht auf den neuen (mit Profil 0, ohne die Kalibrierung je Modell). Was
+        ''' von Hand verstellt war, bleibt.</summary>
+        Private Sub MoveCalibrationStart(before As ImageAdjustments)
+            Dim after = CalibrationStartValues()
+            Dim Move = Function(current As Double, oldStart As Single, newStart As Single) As Double
+                           Return If(Math.Abs(current - oldStart) < 0.0001, CDbl(newStart), current)
+                       End Function
+            _calibrationRedHue = Move(_calibrationRedHue, before.CalibrationRedHue, after.CalibrationRedHue)
+            _calibrationRedSaturation = Move(_calibrationRedSaturation, before.CalibrationRedSaturation, after.CalibrationRedSaturation)
+            _calibrationGreenHue = Move(_calibrationGreenHue, before.CalibrationGreenHue, after.CalibrationGreenHue)
+            _calibrationGreenSaturation = Move(_calibrationGreenSaturation, before.CalibrationGreenSaturation, after.CalibrationGreenSaturation)
+            _calibrationBlueHue = Move(_calibrationBlueHue, before.CalibrationBlueHue, after.CalibrationBlueHue)
+            _calibrationBlueSaturation = Move(_calibrationBlueSaturation, before.CalibrationBlueSaturation, after.CalibrationBlueSaturation)
+            _calibrationShadowTint = Move(_calibrationShadowTint, before.CalibrationShadowTint, after.CalibrationShadowTint)
+            For Each n In {NameOf(CalibrationRedHue), NameOf(CalibrationRedSaturation), NameOf(CalibrationGreenHue),
+                           NameOf(CalibrationGreenSaturation), NameOf(CalibrationBlueHue), NameOf(CalibrationBlueSaturation),
+                           NameOf(CalibrationShadowTint)}
+                Me.RaisePropertyChanged(n)
+            Next
+        End Sub
+
+        ''' <summary>Setzt das Aufnahmeweiss (Anker des Weissabgleichs) auf das, das die Matrizen
+        ''' liefern, mit denen jetzt entwickelt wird: die des Profils oder ohne Profil die der eigenen
+        ''' Tabelle. Nur wenn es einen Anker gibt; ein Kelvinwert von Hand bleibt das behauptete Licht.</summary>
+        Private Sub UpdateWhiteBalanceAnchorForProfile()
+            If Not (_whiteBalanceAnchorX > 0.0 AndAlso _whiteBalanceAnchorY > 0.0) Then Return
+            Dim white = RawDecodeService.CameraProfileAnchorFor(RenderSourcePath, LensChoiceFromFields())
+            If white Is Nothing Then Return
+            _whiteBalanceAnchorX = white(0)
+            _whiteBalanceAnchorY = white(1)
         End Sub
 
         ''' <summary>Meldet sich einmal fuer das Ende des Einlesens des Profilordners an, damit die

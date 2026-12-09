@@ -8889,7 +8889,8 @@ Namespace ViewModels
                 .HighlightColorVersion = _highlightColorVersion,
                 .CameraProfile = _cameraProfile,
                 .CameraProfileName = _cameraProfileName,
-                .CameraProfileDigest = _cameraProfileDigest}
+                .CameraProfileDigest = _cameraProfileDigest,
+                .CameraProfileToneCurve = _cameraProfileToneCurve}
         End Function
 
         Private Shared Function ReleaseLensSwitch(feld As Boolean?) As Boolean
@@ -19910,6 +19911,11 @@ Namespace ViewModels
             ' Derselbe Schritt wie die Vorschau. Der Graufarbausgleich der Vorlage gehoert ihrem
             ' Quellbild; dieses misst seinen eigenen.
             ApplyPresetLook(target, gespeichert, preset.Fields)
+            ' Das Kameraprofil der Vorlage nach seinem Namen auf ein Profil dieser Kamera; eine
+            ' Vorlage ohne den Eintrag sagt nichts darueber, und das Bild behaelt seines.
+            If AdjustmentEntries.IncludesCameraProfile(preset.Fields) Then
+                NoteCameraProfileTransfer(target.ApplyTransferredCameraProfileFrom(gespeichert, RenderSourcePath), gespeichert)
+            End If
             ApplyAdjustments(target)
             MeasurePendingFilmNegativeGrayBalance()
             _hasChanges = True
@@ -19995,6 +20001,9 @@ Namespace ViewModels
                 NoteCameraProfileTransfer(target.ApplyTransferredCameraProfileFrom(gespeichert, RenderSourcePath), gespeichert)
             Else
                 AdjustmentEntries.Apply(target, gespeichert, chosen)
+                If chosen.Any(Function(e) e.IsCameraProfile) Then
+                    NoteCameraProfileTransfer(target.ApplyTransferredCameraProfileFrom(gespeichert, RenderSourcePath), gespeichert)
+                End If
             End If
             ' Der Graufarbausgleich der Ablage gehoert ihrem Quellbild; dieses misst seinen eigenen.
             ' Nur wenn das Filmnegativ mit eingefuegt wurde: sonst ist es der eigene des Bildes.
@@ -27306,6 +27315,7 @@ Namespace ViewModels
                 .CameraProfileName = _cameraProfileName,
                 .CameraProfileDigest = _cameraProfileDigest,
                 .CameraProfileToneCurve = _cameraProfileToneCurve,
+                .CameraProfileXmpDigest = _cameraProfileXmpDigest,
                 .RawModelDenoise = _rawModelDenoise,
                 .RawModelDenoiseStrength = _rawModelDenoiseStrength,
                 .LensDistortion = _lensDistortion,
@@ -28037,6 +28047,7 @@ Namespace ViewModels
                 Case NameOf(RawSensorEdgeCropEnabled) : Return LocalizationService.T("Sensorrand entfernen")
                 Case NameOf(RawCameraAspectCropEnabled) : Return LocalizationService.T("Seitenverhältnis der Kamera")
                 Case NameOf(SelectedCameraProfileOption) : Return LocalizationService.T("Kameraprofil")
+                Case NameOf(CameraProfileToneCurveEnabled) : Return LocalizationService.T("Tonkurve des Profils")
                 Case NameOf(DefringePurpleEnabled) : Return LocalizationService.T("Farbsaum entfernen")
                 Case NameOf(ShadowsLevel) : Return LocalizationService.T("Tiefen")
                 ' Wie die Belichtung ohne die Einheit der Anzeige.
@@ -28898,7 +28909,8 @@ Namespace ViewModels
             If _chdkDevelopmentVersion <> adj.ChdkDevelopmentVersion Then note("ChdkDevelopmentVersion", _chdkDevelopmentVersion, adj.ChdkDevelopmentVersion)
             If _highlightColorVersion <> adj.HighlightColorVersion Then note("HighlightColorVersion", _highlightColorVersion, adj.HighlightColorVersion)
             If Not String.Equals(_cameraProfile, If(adj.CameraProfile, ""), StringComparison.Ordinal) OrElse
-               Not String.Equals(_cameraProfileDigest, If(adj.CameraProfileDigest, ""), StringComparison.Ordinal) Then
+               Not String.Equals(_cameraProfileDigest, If(adj.CameraProfileDigest, ""), StringComparison.Ordinal) OrElse
+               _cameraProfileToneCurve <> adj.CameraProfileToneCurve Then
                 note("CameraProfile", _cameraProfile, adj.CameraProfile)
             End If
             If _rawModelDenoise <> adj.RawModelDenoise Then note("RawModelDenoise", _rawModelDenoise, adj.RawModelDenoise)
@@ -34310,8 +34322,12 @@ Namespace ViewModels
             If Not RawPreviewService.IsSupportedRaw(RenderSourcePath) Then Return New ImageAdjustments()
             ' Beim Negativ ohne die Kamerafarben, siehe SwitchCameraStartValuesForNegative.
             ' Die Aufrufer lesen nur die Kalibrierung, keine Farbfakten.
-            Return ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=_negativeEnabled, chdkVersion:=_chdkDevelopmentVersion,
-                                                   withCaptureWhiteBalance:=False)
+            Dim start = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=_negativeEnabled, chdkVersion:=_chdkDevelopmentVersion,
+                                                        withCaptureWhiteBalance:=False)
+            ' Mit gewaehltem Kameraprofil gilt die Kalibrierung je Modell nicht: sie ist der Ersatz
+            ' fuer genau die Farbe, die das Profil mitbringt (EditorViewModelCameraProfile.vb).
+            If _cameraProfile.Length > 0 Then ClearCalibration(start)
+            Return start
         End Function
 
         ''' <summary>Setzt die Kamerakalibrierung (die 7 Calibration*-Regler) zurück. Presets setzen sie über
@@ -35465,6 +35481,9 @@ Namespace ViewModels
                     LutStrength = 100
                     ClearAutoAdjustState()
                     ApplyLookAdjustments(look)
+                    ' Das Kameraprofil des Presets (crs:CameraProfile) nach seinem Namen auf ein Profil
+                    ' dieser Kamera; ein Preset ohne den Schluessel laesst das Bild, wie es ist.
+                    ApplyCameraProfileFromLook(look)
                     ' Lokale Korrekturen (Radial-/Verlaufsmasken) als Anpassungsebenen importieren - erst
                     ' hier möglich, weil die Masken die echten Bildmaße brauchen (im Preset stehen nur
                     ' Bruchkoordinaten). Pinsel-/Bereichsmasken werden noch übersprungen.
@@ -35502,6 +35521,11 @@ Namespace ViewModels
             PushUndo(LocalizationService.T("Preset angewendet"))
             Dim target = GetCurrentAdjustments()
             ApplyPresetLook(target, look, presetFields)
+            If AdjustmentEntries.IncludesCameraProfile(presetFields) Then
+                ' Ohne crs:CameraProfile stand die Quelle auf Standard: das Bild folgt.
+                If Not look.CameraProfileKnown Then look.CameraProfile = ""
+                NoteCameraProfileTransfer(target.ApplyTransferredCameraProfileFrom(look, RenderSourcePath), look)
+            End If
             ApplyAdjustments(target)
             MeasurePendingFilmNegativeGrayBalance()
             _hasChanges = True

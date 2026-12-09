@@ -118,7 +118,7 @@ Namespace Services
             Else
                 lowValue = vl * gain
             End If
-            Dim jointLow = CSng(Math.Max(0.0, Math.Min(1.0, Acr3CurveAt(lowValue))))
+            Dim jointLow = CSng(Math.Max(0.0, Math.Min(1.0, If(beyond.Curve Is Nothing, Acr3CurveAt(lowValue), CurveTableAt(beyond.Curve, lowValue)))))
             If weight >= 1.0 Then Return jointLow
             Return CSng(tl + (jointLow - tl) * weight)
         End Function

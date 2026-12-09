@@ -59,6 +59,38 @@ Namespace Services
         Friend Const MaxEntries As Integer = 50000
         Friend Const MaxProfiles As Integer = 20000
 
+        ''' <summary>Der Wert von ImageAdjustments.CameraProfile fuer das Profil, das eine DNG selbst
+        ''' traegt (RawDecodeService.FileCameraProfile). Kein Pfad: ein Pfad unter dem Profilordner
+        ''' beginnt nie mit einem Doppelpunkt.</summary>
+        Public Const FileProfileKey As String = ":file"
+
+        Public Shared Function IsFileProfileKey(value As String) As Boolean
+            Return String.Equals(value, FileProfileKey, StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Der Wert von ImageAdjustments.CameraProfile fuer ein Profil, das nur mit seinem
+        ''' Namen bekannt ist (crs:CameraProfile einer XMP): gesucht wird es bei jedem Entwickeln nach
+        ''' ImageAdjustments.CameraProfileName unter den Profilen der Kamera (ResolveByName).</summary>
+        Public Const NameProfileKey As String = ":name"
+
+        Public Shared Function IsNameProfileKey(value As String) As Boolean
+            Return String.Equals(value, NameProfileKey, StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Steht dieser Profilname fuer die Entwicklung ohne Profil (Resources/
+        ''' CameraProfileAliases.json, defaultProfileNames)? Fehlt ein Profil dieses Namens, bleibt
+        ''' es beim Standard ohne Hinweis.</summary>
+        Public Shared Function IsDefaultReferenceName(name As String) As Boolean
+            If String.IsNullOrWhiteSpace(name) Then Return False
+            Return Aliases.DefaultNames.Any(Function(n) String.Equals(n, name.Trim(), StringComparison.OrdinalIgnoreCase))
+        End Function
+
+        ''' <summary>Das Profil dieses Namens fuer die Kamera der Datei, oder Nothing.</summary>
+        Public Shared Function ResolveByName(name As String, path As String) As CameraProfileEntry
+            If String.IsNullOrWhiteSpace(name) OrElse String.IsNullOrWhiteSpace(path) Then Return Nothing
+            Return FindByName(name, CameraKeysForFile(path))
+        End Function
+
         ''' <summary>Ein eingelesener Stand; wird als Ganzes ersetzt, nie veraendert.</summary>
         Private NotInheritable Class Snapshot
             Friend Folders As String() = Array.Empty(Of String)()
@@ -537,6 +569,7 @@ Namespace Services
         ''' <summary>Die Verkaufsnamen aus Resources/CameraProfileAliases.json.</summary>
         Private NotInheritable Class AliasTable
             Friend Makers As New List(Of String())()
+            Friend DefaultNames As New List(Of String)()
             Friend Models As New List(Of String())()
         End Class
 
@@ -557,6 +590,10 @@ Namespace Services
                 If resourceName Is Nothing Then Return table
                 Using stream = assembly.GetManifestResourceStream(resourceName)
                     Using document = JsonDocument.Parse(stream)
+                        Dim defaults As JsonElement
+                        If document.RootElement.TryGetProperty("defaultProfileNames", defaults) Then
+                            table.DefaultNames.AddRange(defaults.EnumerateArray().Select(Function(v) v.GetString()))
+                        End If
                         For Each group In document.RootElement.GetProperty("makers").EnumerateArray()
                             table.Makers.Add(group.EnumerateArray().Select(Function(v) v.GetString()).ToArray())
                         Next

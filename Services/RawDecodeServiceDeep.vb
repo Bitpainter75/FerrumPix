@@ -50,7 +50,7 @@ Namespace Services
                 Dim wantedKnee = If(recoverHighlights OrElse knee = LinearToneKnee, knee, 1.0)
                 Dim modelDenoise = If(lensChoice IsNot Nothing AndAlso lensChoice.ModelDenoiseStrength >= 0 AndAlso
                                       HasModelDenoised(path), lensChoice.ModelDenoiseStrength, -1.0)
-                Dim profile = CameraProfileStageOf(lensChoice)
+                Dim profile = CameraProfileStageOf(lensChoice, path)
                 ' Zuerst das tiefe Bild, das der 8-Bit-Decode derselben Ausgabe gleich mit umgesetzt
                 ' hat (BeginDeepCapture). Es gilt nur, wenn es mit genau den Angaben entstand, mit
                 ' denen es hier entstuende; sonst wird es freigegeben und wie bisher gerechnet.

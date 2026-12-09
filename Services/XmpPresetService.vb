@@ -763,6 +763,25 @@ Namespace Services
             End If
             If adj.SharpenNoiseThreshold <= 0 Then adj.SharpenNoiseThresholdModel = 0
 
+            ' DAS KAMERAPROFIL (crs:CameraProfile): nur der Name, die Tabellen liegen beim Programm.
+            ' Er wird als Verweis nach Namen ins Rezept genommen (CameraProfileLibrary.NameProfileKey)
+            ' und beim Entwickeln unter den Profilen der Kamera gesucht; fehlt es, entwickelt das Bild
+            ' im Standard, mit Hinweis, ausser der Name steht selbst fuer den Standard. Der
+            ' Fingerabdruck des Programms wird nur mitgelesen (CameraProfileXmpDigest).
+            Dim cameraProfileName = Net.WebUtility.HtmlDecode(GetXmpString(values, "CameraProfile"))
+            ' Ein Name, der fuer den Standard steht, ohne Profil dieses Namens fuer die Kamera des Bildes:
+            ' nichts uebernehmen, das Rezept bleibt, wie es ohne den Schluessel waere.
+            Dim standsForDefault = CameraProfileLibrary.IsDefaultReferenceName(cameraProfileName) AndAlso
+                                   Not String.IsNullOrWhiteSpace(imagePath) AndAlso
+                                   CameraProfileLibrary.ResolveByName(cameraProfileName, imagePath) Is Nothing
+            If Not String.IsNullOrWhiteSpace(cameraProfileName) AndAlso Not standsForDefault Then
+                adj.CameraProfile = CameraProfileLibrary.NameProfileKey
+                adj.CameraProfileName = cameraProfileName.Trim()
+                adj.CameraProfileDigest = ""
+                adj.CameraProfileToneCurve = False
+                adj.CameraProfileXmpDigest = GetXmpString(values, "CameraProfileDigest")
+            End If
+
             Return adj
         End Function
 

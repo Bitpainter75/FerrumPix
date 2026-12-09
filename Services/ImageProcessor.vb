@@ -1669,7 +1669,8 @@ Namespace Services
                 .HighlightColorVersion = adj.HighlightColorVersion,
                 .CameraProfile = adj.CameraProfile,
                 .CameraProfileName = adj.CameraProfileName,
-                .CameraProfileDigest = adj.CameraProfileDigest}
+                .CameraProfileDigest = adj.CameraProfileDigest,
+                .CameraProfileToneCurve = adj.CameraProfileToneCurve}
         End Function
 
         ''' <summary>Eine Wahl, die nur die Fassung der CHDK-Entwicklung eines Rezepts traegt und
@@ -1683,7 +1684,8 @@ Namespace Services
                                                   .HighlightColorVersion = adj.HighlightColorVersion,
                                                   .CameraProfile = adj.CameraProfile,
                                                   .CameraProfileName = adj.CameraProfileName,
-                                                  .CameraProfileDigest = adj.CameraProfileDigest}
+                                                  .CameraProfileDigest = adj.CameraProfileDigest,
+                .CameraProfileToneCurve = adj.CameraProfileToneCurve}
         End Function
 
         Public Shared Function ApplyAdjustments(source As SKBitmap, adj As ImageAdjustments) As Bitmap

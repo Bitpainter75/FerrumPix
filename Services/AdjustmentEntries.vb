@@ -16,6 +16,13 @@ Namespace Services
         ''' Platzhalter <see cref="AdjustmentEntries.FrameField"/>.
         Public ReadOnly Property Fields As String()
         Public ReadOnly Property IsFrame As Boolean
+        ''' Das Kameraprofil: kein Pixelregler, sondern ein Strukturfeld, das nach seinem Namen auf
+        ''' die Kamera des Ziels uebertragen wird (ImageAdjustments.ApplyTransferredCameraProfileFrom).
+        Public ReadOnly Property IsCameraProfile As Boolean
+            Get
+                Return String.Equals(Key, AdjustmentEntries.CameraProfileKey, StringComparison.Ordinal)
+            End Get
+        End Property
 
         Friend Sub New(key As String, groupKey As String, label As String, fields As String(), isFrame As Boolean)
             Me.Key = key
@@ -49,6 +56,9 @@ Namespace Services
         ''' Der Platzhalter des Rahmens in der Feldliste einer Vorlage. Kein Feld des Rezepts: der
         ''' Rahmen ist ein Objekt (ImageAdjustments.IsFrameAnnotation).
         Public Const FrameField As String = "Frame"
+        ''' Der Eintrag des Kameraprofils und sein Feld in der Feldliste einer Vorlage.
+        Public Const CameraProfileKey As String = "calibration.camera-profile"
+        Public Const CameraProfileField As String = "CameraProfile"
 
         Private Shared ReadOnly _all As AdjustmentEntry() = BuildTable()
         Private Shared _properties As Dictionary(Of String, PropertyInfo) = Nothing
@@ -124,6 +134,9 @@ Namespace Services
             list.Add(E("map", "gradient-map", "Verlaufsumsetzung",
                        "GradientMapShadowColor", "GradientMapHighlightColor", "GradientMapAmount"))
 
+            ' Das Kameraprofil steht wie im Panel oben in der Kalibrierung. Angewandt wird es nicht
+            ' hier, sondern vom Aufrufer mit dem Pfad des Ziels (ApplyTransferredCameraProfileFrom).
+            list.Add(New AdjustmentEntry(CameraProfileKey, "calibration", "Kameraprofil", {CameraProfileField}, False))
             list.Add(E("shadow-tint", "calibration", "Tiefen Tönung", "CalibrationShadowTint"))
             list.Add(E("red-hue", "calibration", "Rot Farbton", "CalibrationRedHue"))
             list.Add(E("red-saturation", "calibration", "Rot Sättigung", "CalibrationRedSaturation"))
@@ -286,6 +299,16 @@ Namespace Services
                     If frame IsNot Nothing Then result.Annotations.Add(frame.Clone())
                     Continue For
                 End If
+                If entry.IsCameraProfile Then
+                    If recipe.CameraProfileKnown Then
+                        result.CameraProfile = recipe.CameraProfile
+                        result.CameraProfileName = recipe.CameraProfileName
+                        result.CameraProfileDigest = recipe.CameraProfileDigest
+                        result.CameraProfileToneCurve = recipe.CameraProfileToneCurve
+                        result.CameraProfileXmpDigest = recipe.CameraProfileXmpDigest
+                    End If
+                    Continue For
+                End If
                 For Each field In entry.Fields
                     Dim p = PropertyOf(field)
                     If p IsNot Nothing Then p.SetValue(result, p.GetValue(recipe))
@@ -367,6 +390,8 @@ Namespace Services
                     target.ApplyTransferredFrameFrom(source)
                     Continue For
                 End If
+                ' Das Kameraprofil uebertraegt der Aufrufer mit dem Pfad des Ziels.
+                If entry.IsCameraProfile Then Continue For
                 If TouchesToneRestore(entry) Then restoreChosen = True
                 If TouchesMixer(entry) Then mixerChosen = True
                 For Each field In entry.Fields
@@ -494,6 +519,10 @@ Namespace Services
                     If recipe.Annotations IsNot Nothing AndAlso recipe.Annotations.Any(AddressOf ImageAdjustments.IsFrameAnnotation) Then result.Add(entry)
                     Continue For
                 End If
+                If entry.IsCameraProfile Then
+                    If Not String.IsNullOrWhiteSpace(recipe.CameraProfile) Then result.Add(entry)
+                    Continue For
+                End If
                 For Each field In entry.Fields
                     Dim p = PropertyOf(field)
                     If p Is Nothing Then Continue For
@@ -554,10 +583,16 @@ Namespace Services
             Return Extract(recipe, EntriesForFields(preset.Fields))
         End Function
 
+        ''' <summary>Traegt eine Vorlage mit dieser Feldliste das Kameraprofil? Ohne Liste ja.</summary>
+        Public Shared Function IncludesCameraProfile(fields As IEnumerable(Of String)) As Boolean
+            Return fields Is Nothing OrElse fields.Contains(CameraProfileField, StringComparer.Ordinal)
+        End Function
+
         ''' <summary>Wendet eine gespeicherte Vorlage auf <paramref name="target"/> an, wie der Editor
         ''' es tut: ihre Eintraege ersetzen, alles andere bleibt. Eine Vorlage ohne Liste ersetzt
         ''' wie bisher alle Pixelregler und setzt einen mitgebrachten Rahmen.</summary>
         Public Shared Sub ApplyPreset(target As ImageAdjustments, recipe As ImageAdjustments, fields As IEnumerable(Of String))
+            ' Das Kameraprofil traegt der Aufrufer mit dem Pfad des Ziels nach (IncludesCameraProfile).
             If target Is Nothing OrElse recipe Is Nothing Then Return
             If fields Is Nothing Then
                 target.CopyPixelAdjustmentsFrom(recipe)

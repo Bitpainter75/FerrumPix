@@ -14180,4 +14180,13 @@
   <data name="Kameraprofil_79805e9c" xml:space="preserve">
     <value>कैमरा प्रोफ़ाइल</value>
   </data>
+  <data name="Tonkurve_des_Profils_d112e302" xml:space="preserve">
+    <value>प्रोफ़ाइल का टोन कर्व</value>
+  </data>
+  <data name="Profil_der_Datei_2277193f" xml:space="preserve">
+    <value>फ़ाइल की प्रोफ़ाइल</value>
+  </data>
+  <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
+    <value>फ़ाइल की प्रोफ़ाइल ({0})</value>
+  </data>
 </root>

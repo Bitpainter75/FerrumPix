@@ -809,7 +809,7 @@ Namespace Services
                 Dim colorVersion = HighlightColorVersionOf(lensChoice)
                 Dim baseEv = BaseExposureForDevelopment(path, chdkVersion) + exposureEv
                 Dim lens = LensCorrectionForFile(path, lensChoice)
-                Dim profile = CameraProfileStageOf(lensChoice)
+                Dim profile = CameraProfileStageOf(lensChoice, path)
                 Dim decoded As SKBitmap
                 If _reentrant Then
                     decoded = DecodeCore(path, baseEv, lens, useHalfSize:=True, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
@@ -1010,7 +1010,7 @@ Namespace Services
             request.HighlightColorVersion = HighlightColorVersionOf(lensChoice)
             ' Das Kameraprofil wirkt ebenfalls erst beim Umsetzen; sein Fingerabdruck steht im
             ' Schluessel, ein fehlendes Profil zaehlt wie keines.
-            request.CameraProfile = CameraProfileStageOf(lensChoice)
+            request.CameraProfile = CameraProfileStageOf(lensChoice, path)
             request.CameraProfileKey = CameraProfileKeyOf(request.CameraProfile)
             ' Grundbelichtung der Kamera plus die Belichtung des Reglers: beides
             ' ist dieselbe Rampe, und als Summe steht es im Schluessel des Zwischenspeichers.
@@ -4699,9 +4699,10 @@ Namespace Services
         End Sub
 
         ''' <summary>Die Tontabelle wie <see cref="ToneTableFor"/>, als Gleitkomma 0..1.</summary>
-        Private Shared Function ToneTableFloatFor(ev As Double, blackLevel As Double, knee As Double) As Single()
-            Dim table = ToneTableFor(ev, blackLevel, knee)
-            Dim key = ToneTableKey(ev, blackLevel, knee)
+        Private Shared Function ToneTableFloatFor(ev As Double, blackLevel As Double, knee As Double,
+                                                  Optional curve As Double() = Nothing, Optional curveKey As String = "") As Single()
+            Dim table = ToneTableFor(ev, blackLevel, knee, curve, curveKey)
+            Dim key = ToneTableKey(ev, blackLevel, knee) & curveKey
             SyncLock ToneTablesLock
                 Dim existing As Single() = Nothing
                 If ToneTablesFloat.TryGetValue(key, existing) Then Return existing
@@ -4727,15 +4728,19 @@ Namespace Services
         ''' Stelle ab, die nicht mehr Schwarz ist.</summary>
         Friend Shared Function ToneTableFor(ev As Double,
                                             Optional blackLevel As Double = BlackSubtraction,
-                                            Optional knee As Double = 1.0) As Integer()
-            Dim key = ToneTableKey(ev, blackLevel, knee)
+                                            Optional knee As Double = 1.0,
+                                            Optional curve As Double() = Nothing,
+                                            Optional curveKey As String = "") As Integer()
+            ' <curve>, <curveKey>: die Tonkurve eines Kameraprofils statt der ACR3-Kurve
+            ' (ProfileToneCurveTable) und ihr Teil des Schluessels; ohne beides wie vorher.
+            Dim key = ToneTableKey(ev, blackLevel, knee) & curveKey
             SyncLock ToneTablesLock
                 Dim existing As Integer() = Nothing
                 If ToneTables.TryGetValue(key, existing) Then
                     TouchToneTable(key)
                     Return existing
                 End If
-                Dim built = BuildToneTable(ev, blackLevel, knee)
+                Dim built = BuildToneTable(ev, blackLevel, knee, curve)
                 ToneTables(key) = built
                 TouchToneTable(key)
                 Return built
@@ -4787,7 +4792,8 @@ Namespace Services
         ''' Normierungsfaktor tiefer. Bliebe der Schwarzpunkt fest, zoege die Rampe an einer
         ''' Stelle ab, die dann kein Schwarz mehr ist.</summary>
         Private Shared Function BuildToneTable(ev As Double, blackLevel As Double,
-                                               Optional knee As Double = 1.0) As Integer()
+                                               Optional knee As Double = 1.0,
+                                               Optional curve As Double() = Nothing) As Integer()
             Dim t(65535) As Integer
             Dim white = 1.0 / (2.0 ^ ev)
             Dim slope = 1.0 / (white - blackLevel)
@@ -4812,7 +4818,7 @@ Namespace Services
                 Else
                     v = qScale * (x - (blackLevel - radius)) ^ 2
                 End If
-                t(i) = CInt(Math.Round(Math.Max(0.0, Math.Min(1.0, Acr3CurveAt(v))) * 65535.0))
+                t(i) = CInt(Math.Round(Math.Max(0.0, Math.Min(1.0, If(curve Is Nothing, Acr3CurveAt(v), CurveTableAt(curve, v)))) * 65535.0))
             Next
             Return t
         End Function
@@ -4823,6 +4829,8 @@ Namespace Services
             Public Black As Double
             Public Slope As Double
             Public Knee As Double
+            ''' Die Tonkurve eines Kameraprofils statt der ACR3-Kurve, sonst Nothing.
+            Public Curve As Double()
         End Structure
 
         Private Shared Function ToneBeyondWhite(ev As Double, blackLevel As Double, knee As Double) As ToneBeyond
@@ -4846,7 +4854,7 @@ Namespace Services
             End If
             If beyond.Knee = LinearToneKnee Then Return CSng(Math.Max(0.0, Math.Min(1.0, (x - beyond.Black) * beyond.Slope)))
             Dim v = ShoulderAt((x - beyond.Black) * beyond.Slope, beyond.Knee)
-            Return CSng(Math.Max(0.0, Math.Min(1.0, Acr3CurveAt(v))))
+            Return CSng(Math.Max(0.0, Math.Min(1.0, If(beyond.Curve Is Nothing, Acr3CurveAt(v), CurveTableAt(beyond.Curve, v)))))
         End Function
 
         ''' <summary>Die ACR3-Kurve an einer Stelle der Rampe (0..1), linear interpoliert zwischen
@@ -4947,7 +4955,10 @@ Namespace Services
             ' rosa Lichter gilt Sensorkanaelen, die nach dem Weissabgleich einzeln klemmen; eine EXR
             ' oder ein Gleitkomma-TIFF kennt das nicht, dort waere ein helles Magenta echt.
             Dim thresholds = If(DitherEnabled, DitherThresholds, Enumerable.Repeat(32767, 64).ToArray())
-            Dim ton = ToneTableFor(exposureEv, blackLevel, knee)
+            ' Mit der Tonkurve eines Kameraprofils deren Tabelle statt der ACR3-Kurve.
+            Dim profileCurve = If(profileRequest IsNot Nothing AndAlso toneMatrix IsNot Nothing, profileRequest.ToneCurve, Nothing)
+            Dim profileCurveKey = If(profileCurve Is Nothing, "", "|dcp" & profileRequest.ToneCurveKey)
+            Dim ton = ToneTableFor(exposureEv, blackLevel, knee, profileCurve, profileCurveKey)
             ' Tonstufe in ProPhoto (WideToneStage): die Kameramatrix nach linearem sRGB, schon durch
             ' 65535 geteilt, von dort nach ProPhoto und der Rueckweg nach sRGB.
             Dim wide = toneMatrix IsNot Nothing
@@ -4961,9 +4972,10 @@ Namespace Services
                     tp(i) = CSng(PointColorMath.SrgbToProPhoto(i))
                     sm(i) = CSng(PointColorMath.ProPhotoToSrgb(i))
                 Next
-                tonF = ToneTableFloatFor(exposureEv, blackLevel, knee)
+                tonF = ToneTableFloatFor(exposureEv, blackLevel, knee, profileCurve, profileCurveKey)
             End If
             Dim beyond = ToneBeyondWhite(exposureEv, blackLevel, knee)
+            beyond.Curve = profileCurve
             Dim profileTables = If(wide, profileRequest, Nothing)
             ' Fassung der Farbe heller Flaechen: Kanalzug (mit Klemmgrenzen) und gemeinsame Schulter.
             Dim brightVersion = If(wide AndAlso magentaRecovery AndAlso brightColor IsNot Nothing, brightColor.Version, 0)

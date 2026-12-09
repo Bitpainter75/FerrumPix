@@ -1,6 +1,7 @@
 {
   "formatVersion": 1,
-  "description": "Other sales names of the same camera body, for matching camera profiles (UniqueCameraModel) to a file. Each group lists names of one body; matching folds to lowercase letters and digits and compares for equality only, never as a prefix. makers: brand names that stand for the same manufacturer.",
+  "description": "defaultProfileNames: profile names (crs:CameraProfile) that stand for the default development; without such a profile in the folder an edit stays on the default without a notice. Other sales names of the same camera body, for matching camera profiles (UniqueCameraModel) to a file. Each group lists names of one body; matching folds to lowercase letters and digits and compares for equality only, never as a prefix. makers: brand names that stand for the same manufacturer.",
+  "defaultProfileNames": ["Adobe Standard"],
   "makers": [
     ["Olympus", "OM Digital Solutions", "OM System"],
     ["Pentax", "Ricoh"]

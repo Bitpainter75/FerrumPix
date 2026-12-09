@@ -61,6 +61,14 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
             </Grid>
+            <!-- Die Tonkurve des Profils statt der eigenen, ab Werk aus; nur, wenn das Profil eine traegt. -->
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center" Margin="0,0,0,4"
+                  IsVisible="{Binding CameraProfileToneCurveAvailable}">
+                <TextBlock Text="Tonkurve des Profils" Foreground="{DynamicResource FP.Text.Secondary}"
+                           VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding CameraProfileToneCurveEnabled}"
+                              OnContent="" OffContent="" VerticalAlignment="Center" />
+            </Grid>
             <TextBlock Text="{Binding CameraProfileHint}" Classes="no-translate"
                        IsVisible="{Binding HasCameraProfileHint}"
                        Foreground="{DynamicResource FP.Text.Accent}"

@@ -608,7 +608,7 @@ Namespace Services
             If String.IsNullOrEmpty(developedSuffix) OrElse Not RawPreviewService.IsSupportedRaw(filePath) Then Return ""
             Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
             If adj Is Nothing OrElse String.IsNullOrWhiteSpace(adj.CameraProfile) Then Return ""
-            Dim stage = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj))
+            Dim stage = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj), filePath)
             If stage Is Nothing OrElse stage.Digest.Length < 12 Then Return "_dcpmissing"
             Return "_dcp" & stage.Digest.Substring(0, 12)
         End Function

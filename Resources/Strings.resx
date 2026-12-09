@@ -14155,4 +14155,13 @@
   <data name="Kameraprofil_79805e9c" xml:space="preserve">
     <value>Camera profile</value>
   </data>
+  <data name="Tonkurve_des_Profils_d112e302" xml:space="preserve">
+    <value>Profile tone curve</value>
+  </data>
+  <data name="Profil_der_Datei_2277193f" xml:space="preserve">
+    <value>Profile of the file</value>
+  </data>
+  <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
+    <value>Profile of the file ({0})</value>
+  </data>
 </root>

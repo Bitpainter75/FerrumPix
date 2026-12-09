@@ -15148,12 +15148,9 @@ Namespace ViewModels
                 restricted.NegativeEnabled = False
                 restricted.NegativeGrayBalance = ""
             End If
-            ' Das Kameraprofil hat in der Auswahl noch keinen Eintrag: wie im Editor bleibt es beim
-            ' Einfuegen mit Auswahl draussen.
-            restricted.CameraProfile = ""
-            restricted.CameraProfileName = ""
-            restricted.CameraProfileDigest = ""
-            restricted.CameraProfileToneCurve = False
+            ' Das Kameraprofil nur mit seinem Eintrag; sonst sagt die Vorlage nichts darueber, und das
+            ' Ziel behaelt seines (ImageAdjustments.ApplyTransferredCameraProfileFrom).
+            If Not entries.Any(Function(e) e.IsCameraProfile) Then restricted.ForgetCameraProfile()
             Return restricted
         End Function
 
@@ -15263,7 +15260,7 @@ Namespace ViewModels
                     ' anderen Vorlagen bringen keinen mit und lassen ihn stehen.
                     adj.ApplyTransferredFrameFrom(template)
                     ' Das Kameraprofil nach seinem Namen auf ein Profil dieser Kamera, sonst Standard.
-                    NoteBatchCameraProfile(adj, adj.ApplyTransferredCameraProfileFrom(template, VariantKey.FileOf(recipeKey)))
+                    NoteBatchCameraProfile(adj, VariantKey.FileOf(recipeKey), adj.ApplyTransferredCameraProfileFrom(template, VariantKey.FileOf(recipeKey)))
                     ' Erst danach, sonst passte der Stand oben nie zur Messung.
                     If denoiseStrength.HasValue AndAlso Not adj.RawModelDenoise Then
                         adj.RawModelDenoise = True
@@ -15750,7 +15747,7 @@ Namespace ViewModels
                              adj.MergeNonDefaultPixelAdjustmentsFrom(adjustmentsTemplate)
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts.
                              adj.ApplyTransferredFrameFrom(adjustmentsTemplate)
-                             NoteBatchCameraProfile(adj, adj.ApplyTransferredCameraProfileFrom(adjustmentsTemplate, source))
+                             NoteBatchCameraProfile(adj, source, adj.ApplyTransferredCameraProfileFrom(adjustmentsTemplate, source))
                              ' Graufarbausgleich einmal an diesem Bild, nicht der des Quellbilds.
                              adj.ForgetTransferredNegativeGrayBalance(adjustmentsTemplate)
                              ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
@@ -16855,10 +16852,12 @@ Namespace ViewModels
 
         ''' <summary>Vermerkt ein RAW, das im Standard statt mit seinem Kameraprofil entwickelt wird.
         ''' Aus den Arbeitsfaeden des Stapels gerufen.</summary>
-        Private Shared Sub NoteBatchCameraProfile(adj As ImageAdjustments, transfer As ImageAdjustments.CameraProfileTransfer)
+        Private Shared Sub NoteBatchCameraProfile(adj As ImageAdjustments, source As String, transfer As ImageAdjustments.CameraProfileTransfer)
             Dim missing = transfer = ImageAdjustments.CameraProfileTransfer.Missing
             If Not missing AndAlso adj IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(adj.CameraProfile) Then
-                missing = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj)) Is Nothing
+                missing = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj), source) Is Nothing AndAlso
+                          Not (CameraProfileLibrary.IsNameProfileKey(adj.CameraProfile) AndAlso
+                               CameraProfileLibrary.IsDefaultReferenceName(adj.CameraProfileName))
             End If
             If missing Then Threading.Interlocked.Increment(_batchCameraProfileMissingCount)
         End Sub
@@ -17868,7 +17867,7 @@ Namespace ViewModels
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts, statt
                              ' als zweiter darueber zu liegen; das Wasserzeichen kommt dazu.
                              adj.ApplyTransferredFrameFrom(template)
-                             NoteBatchCameraProfile(adj, adj.ApplyTransferredCameraProfileFrom(template, source))
+                             NoteBatchCameraProfile(adj, source, adj.ApplyTransferredCameraProfileFrom(template, source))
                              adj.ForgetTransferredNegativeGrayBalance(template)
                              ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
                              If template.Annotations IsNot Nothing Then

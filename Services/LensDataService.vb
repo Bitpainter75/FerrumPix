@@ -1248,6 +1248,8 @@ Namespace Services
             Public Property CameraProfile As String = ""
             Public Property CameraProfileName As String = ""
             Public Property CameraProfileDigest As String = ""
+            ''' Die Tonkurve des Profils statt der eigenen (ImageAdjustments.CameraProfileToneCurve).
+            Public Property CameraProfileToneCurve As Boolean
 
             ''' <summary>Eine eigene Kopie mit allen Angaben. Fuer Wege, die eine Angabe anders
             ''' brauchen als der Aufrufer (die Messung der Farbsaeume ohne Feinkorrektur), ohne

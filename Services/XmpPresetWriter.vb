@@ -249,6 +249,17 @@ Namespace Services
                 Direct("CalibrationBlueSaturation", "BlueSaturation", r.CalibrationBlueSaturation, -100, 100)
                 Direct("CalibrationShadowTint", "ShadowTint", r.CalibrationShadowTint, -100, 100)
 
+                ' Das Kameraprofil als crs:CameraProfile mit seinem Namen, nur wenn eines gewaehlt ist;
+                ' der Fingerabdruck des Referenzprogramms nur, wenn er mit diesem Profil gelesen wurde.
+                ' Die Tonkurve des Profils hat dort kein eigenes Feld (sie gilt dort immer).
+                If Has(AdjustmentEntries.CameraProfileField) Then
+                    Covered.Add(AdjustmentEntries.CameraProfileField)
+                    If Not String.IsNullOrWhiteSpace(r.CameraProfile) AndAlso Not String.IsNullOrWhiteSpace(r.CameraProfileName) Then
+                        Put("CameraProfile", r.CameraProfileName)
+                        If Not String.IsNullOrWhiteSpace(r.CameraProfileXmpDigest) Then Put("CameraProfileDigest", r.CameraProfileXmpDigest)
+                    End If
+                End If
+
                 Dim monochrome = WriteFilter()
                 WriteMixer(monochrome)
                 WriteColorGrading()

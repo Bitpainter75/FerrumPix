@@ -8,6 +8,9 @@
   switching between them is quick. Without a chosen profile photos develop exactly as before. If a
   profile goes missing or changes, the photo develops with the default and the editor and the batch
   report say so. Copying edits to another camera takes along the profile of the same name.
+  A profile that brings its own tone curve can use it with a switch, off by default. A DNG that
+  carries its own profile can be developed with it. Profile names in XMP files and presets are
+  read and written, so edits arrive with the profile they were made with.
 
 - **Nikon High Efficiency raw files open as a preview.** Raw files in Nikon's High Efficiency
   format (HE and HE*) are no longer developed, because the patent situation for this format is
