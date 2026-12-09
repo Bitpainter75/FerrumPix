@@ -89,7 +89,7 @@ Namespace Services
                 Dim rating = If(fpxmpCatalog?.Rating.HasValue, CType(Nothing, Integer?),
                                 {sidecar?.Rating, pp3?.Rating, embeddedRating}.FirstOrDefault(Function(r) r.HasValue AndAlso r.Value > 0))
                 If rating.HasValue AndAlso rating.Value > 0 AndAlso library.GetRating(filePath) = 0 Then
-                    library.SetRating(filePath, Math.Min(5, rating.Value), catalogOnly:=True)
+                    library.SetRating(filePath, Math.Min(5, rating.Value), catalogOnly:=True, onlyIfUnrated:=True)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("FileCatalogImport", ex)

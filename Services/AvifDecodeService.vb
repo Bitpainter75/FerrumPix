@@ -289,10 +289,14 @@ Namespace Services
             If api Is Nothing Then Return False
             Dim info = New FileInfo(path)
             If Not info.Exists OrElse info.Length <= 0 OrElse info.Length > MaxFileBytes Then Return False
-            Dim bytes = File.ReadAllBytes(path)
-            Dim buffer = Marshal.AllocHGlobal(bytes.Length)
+            Dim buffer As IntPtr = IntPtr.Zero
             Dim decoder As IntPtr = IntPtr.Zero
             Try
+                ' Lesen und Reservieren im Try: verschwindet die Datei nach der Pruefung oben oder
+                ' ist sie gesperrt, liefert der Decoder False wie bei jedem anderen Fehler, statt
+                ' die Ausnahme an den Aufrufer durchzureichen.
+                Dim bytes = File.ReadAllBytes(path)
+                buffer = Marshal.AllocHGlobal(bytes.Length)
                 Marshal.Copy(bytes, 0, buffer, bytes.Length)
                 decoder = api.DecoderCreate()
                 If decoder = IntPtr.Zero Then Return False
@@ -312,7 +316,7 @@ Namespace Services
                 Return False
             Finally
                 If decoder <> IntPtr.Zero Then api.DecoderDestroy(decoder)
-                Marshal.FreeHGlobal(buffer)
+                If buffer <> IntPtr.Zero Then Marshal.FreeHGlobal(buffer)
             End Try
         End Function
 

@@ -753,20 +753,27 @@ Namespace Services
 
         ''' <param name="catalogOnly">Nur die Katalogspalte, keine .fpxmp und keine XMP - fuer die
         ''' Uebernahme aus Datei und Begleitdateien (FileCatalogImportService). Gemeldet wird trotzdem.</param>
+        ''' <param name="onlyIfUnrated">Fuer die Uebernahme aus Dateien: geschrieben wird nur, solange
+        ''' die Zeile keine Bewertung traegt, und zwar in DERSELBEN Anweisung. Eine Pruefung vorher
+        ''' und ein Schreiben danach liessen ein Fenster, in dem eine gerade vergebene Bewertung des
+        ''' Nutzers vom Import ueberschrieben wuerde.</param>
         Public Sub SetRating(filePath As String, rating As Integer, Optional syncToXmp As Boolean = False,
-                             Optional catalogOnly As Boolean = False)
+                             Optional catalogOnly As Boolean = False, Optional onlyIfUnrated As Boolean = False)
             If Not IsCatalogWritable(filePath) Then Return
+            Dim changed As Integer
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using cmd = conn.CreateCommand()
                     cmd.CommandText =
                         "INSERT INTO ImageMeta(FilePath,Rating) VALUES($p,$r) " &
-                        "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r"
+                        "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r" &
+                        If(onlyIfUnrated, " WHERE IFNULL(ImageMeta.Rating,0)=0", "")
                     cmd.Parameters.AddWithValue("$p", PathKey(filePath))
                     cmd.Parameters.AddWithValue("$r", rating)
-                    cmd.ExecuteNonQuery()
+                    changed = cmd.ExecuteNonQuery()
                 End Using
             End Using
+            If onlyIfUnrated AndAlso changed = 0 Then Return
 
             ' Katalog (Rating/Label/Stichworte) optional zusätzlich ins XMP-Sidecar - gegated über die
             ' Einstellung SyncCatalogToXmp (siehe SyncCatalogToXmpSidecar). .fpxmp bleibt primär.
