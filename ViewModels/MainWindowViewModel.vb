@@ -7073,13 +7073,10 @@ Namespace ViewModels
             Next
         End Sub
 
-        ''' Extrahiert die erste Zahl (mit optionaler Nachkommastelle) aus einem formatierten
-        ''' EXIF-Anzeigetext (z.B. "1920 pixels" -> "1920", "f/2.8" -> "2.8") - für Dateinamen
-        ''' reicht die reine Zahl, die Einheiten/Symbole wären dort ohnehin unerwünscht.
+        ''' <summary>Die erste Zahl eines EXIF-Anzeigetexts, siehe ExifService.LeadingNumberText;
+        ''' dieselbe Stelle wie beim Einlesen von der Karte.</summary>
         Private Shared Function ExtractLeadingNumberText(text As String) As String
-            If String.IsNullOrWhiteSpace(text) Then Return ""
-            Dim m = Regex.Match(text, "\d+(?:[.,]\d+)?")
-            Return If(m.Success, m.Value, "")
+            Return ExifService.LeadingNumberText(text)
         End Function
 
         Private Function BuildBatchRenameName(sourcePath As String, counter As Integer) As String

@@ -14185,4 +14185,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>ファイルのプロファイル（{0}）</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} は ISO、{aperture} は絞り、{focal} は 35mm 判換算の焦点距離、{width} と {height} はピクセル単位の画像サイズを入れます。情報がない場合は空欄になります。</value>
+  </data>
 </root>

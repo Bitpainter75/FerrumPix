@@ -14185,4 +14185,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>Profiel van het bestand ({0})</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} vult de ISO in, {aperture} het diafragma, {focal} de brandpuntsafstand omgerekend naar kleinbeeld, {width} en {height} de beeldgrootte in pixels. Ontbreekt het gegeven, dan blijft de plek leeg.</value>
+  </data>
 </root>

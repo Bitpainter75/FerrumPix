@@ -14185,4 +14185,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>Profil souboru ({0})</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} vloží ISO, {aperture} clonu, {focal} ohniskovou vzdálenost přepočtenou na kinofilm, {width} a {height} velikost obrázku v pixelech. Když údaj chybí, místo zůstane prázdné.</value>
+  </data>
 </root>

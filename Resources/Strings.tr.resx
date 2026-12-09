@@ -14189,4 +14189,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>Dosyanın profili ({0})</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} ISO değerini, {aperture} diyaframı, {focal} tam kareye çevrilmiş odak uzaklığını, {width} ve {height} piksel cinsinden resim boyutunu ekler. Bilgi yoksa yer boş kalır.</value>
+  </data>
 </root>

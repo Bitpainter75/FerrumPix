@@ -14185,4 +14185,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>Профиль файла ({0})</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} подставляет ISO, {aperture} диафрагму, {focal} фокусное расстояние в пересчёте на полный кадр, {width} и {height} размер изображения в пикселях. Если значения нет, место остаётся пустым.</value>
+  </data>
 </root>

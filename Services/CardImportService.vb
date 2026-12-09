@@ -44,6 +44,13 @@ Namespace Services
         ''' <summary>Hersteller und Modell einzeln aus den EXIF-Daten, fuer {make} und {model}.</summary>
         Public Property CameraMake As String = ""
         Public Property CameraModel As String = ""
+        ''' <summary>Die Zahlen fuer {iso}, {aperture}, {focal}, {width} und {height}, wie beim
+        ''' Stapel-Umbenennen (ExifService.LeadingNumberText); leer, wenn die Datei sie nicht traegt.</summary>
+        Public Property Iso As String = ""
+        Public Property Aperture As String = ""
+        Public Property Focal As String = ""
+        Public Property Width As String = ""
+        Public Property Height As String = ""
 
         ''' <summary>Setzt nachgelesene Aufnahmedaten ein.</summary>
         Public Sub ApplyCaptureData(data As ImportCaptureData)
@@ -52,6 +59,11 @@ Namespace Services
             Camera = data.Camera
             CameraMake = data.Make
             CameraModel = data.Model
+            Iso = data.Iso
+            Aperture = data.Aperture
+            Focal = data.Focal
+            Width = data.Width
+            Height = data.Height
             CaptureResolved = True
         End Sub
     End Class
@@ -62,6 +74,11 @@ Namespace Services
         Public Property Camera As String = ""
         Public Property Make As String = ""
         Public Property Model As String = ""
+        Public Property Iso As String = ""
+        Public Property Aperture As String = ""
+        Public Property Focal As String = ""
+        Public Property Width As String = ""
+        Public Property Height As String = ""
     End Class
 
     ''' <summary>Ein Aufnahmetag der Quelle; im Dialog an- und abwaehlbar.</summary>
@@ -423,6 +440,12 @@ Namespace Services
                 data.Camera = If(exif?.Camera, "").Trim()
                 data.Make = If(exif?.CameraMake, "").Trim()
                 data.Model = If(exif?.CameraModel, "").Trim()
+                ' Wie beim Stapel-Umbenennen: die reine Zahl, die Brennweite als Kleinbild-Aequivalent.
+                data.Iso = ExifService.LeadingNumberText(exif?.ISO)
+                data.Aperture = ExifService.LeadingNumberText(exif?.Aperture)
+                data.Focal = ExifService.LeadingNumberText(ExifService.GetComparableFocalLength(exif))
+                data.Width = ExifService.LeadingNumberText(exif?.ImageWidth)
+                data.Height = ExifService.LeadingNumberText(exif?.ImageHeight)
                 Dim taken = ExifService.ParseExifDateTime(exif?.DateTaken)
                 If taken.HasValue Then data.CapturedAt = taken.Value
             Catch
@@ -504,7 +527,8 @@ Namespace Services
 
         ''' <summary>Loest eine Vorlage fuer eine Aufnahme auf. Dieselben Namen wie beim
         ''' Stapel-Umbenennen, damit es nur einen Dialekt gibt: {datetaken:FORMAT} (Aufnahmezeit,
-        ''' ersatzweise Aenderungszeit), {date:FORMAT} (Aenderungszeit), {camera}; dazu fuer Ordner
+        ''' ersatzweise Aenderungszeit), {date:FORMAT} (Aenderungszeit), {camera}, {make}, {model},
+        ''' {iso}, {aperture}, {focal}, {width} und {height}; dazu fuer Ordner
         ''' {pictures} (Bilder-Ordner des Benutzers) und {home}, sowie {job}, der Auftrag aus dem
         ''' Dialog. Ein Wert, der selbst einen Schraegstrich traegt (eine Kamera "A/B"), wird dabei
         ''' entschaerft, damit er keine Ordnerebene erfindet. Ein unbekannter Platzhalter bleibt
@@ -539,6 +563,12 @@ Namespace Services
             text = text.Replace("{camera}", orMissing(ImageInfoService.DisplayCameraName(If(candidate?.Camera, "")))).
                         Replace("{make}", orMissing(ImageInfoService.MakeForPlaceholder(If(candidate?.CameraMake, "")))).
                         Replace("{model}", orMissing(If(candidate?.CameraModel, "")))
+            ' Die Zahlen wie beim Stapel-Umbenennen; fehlt eine, bleibt die Stelle leer wie dort.
+            text = text.Replace("{iso}", SafeSegment(If(candidate?.Iso, ""))).
+                        Replace("{aperture}", SafeSegment(If(candidate?.Aperture, ""))).
+                        Replace("{focal}", SafeSegment(If(candidate?.Focal, ""))).
+                        Replace("{width}", SafeSegment(If(candidate?.Width, ""))).
+                        Replace("{height}", SafeSegment(If(candidate?.Height, "")))
             Dim taken = If(candidate Is Nothing, DateTime.Now, candidate.CapturedAt)
             Dim modified = If(candidate Is Nothing OrElse candidate.ModifiedAt = DateTime.MinValue, taken, candidate.ModifiedAt)
             text = System.Text.RegularExpressions.Regex.Replace(text, "\{datetaken:([^}]+)\}", Function(m) FormatSafe(taken, m.Groups(1).Value))

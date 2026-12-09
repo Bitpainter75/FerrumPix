@@ -352,6 +352,8 @@
                                                Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                     <TextBlock Text="{}{make} setzt den Hersteller ein, {model} das Modell, {camera} beides ohne doppelten Hersteller. Fehlt die Angabe, steht dort Ohne Kamera, bei einem Video Video."
                                                Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{}{iso} setzt die ISO ein, {aperture} die Blende, {focal} die Brennweite auf Kleinbild umgerechnet, {width} und {height} die Bildgröße in Pixeln. Fehlt die Angabe, bleibt die Stelle leer."
+                                               Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Classes="ghost" Padding="12,7"
                                         VerticalAlignment="Center"

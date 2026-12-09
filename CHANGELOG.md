@@ -18,6 +18,14 @@
   selections. Search results now carry their capture data, and all filters combine with them as
   they do in a folder.
 
+- **Fine adjustment with SHIFT.** Holding SHIFT while dragging a slider moves it ten times more
+  slowly, for small corrections. Pressing or releasing SHIFT during the drag doesn't make the
+  slider jump.
+
+- **More placeholders when importing from a card.** Folder and file names for the import now
+  also take {iso}, {aperture}, {focal}, {width} and {height}, like batch rename. Before, they
+  stayed in the name as written.
+
 - **The window fits the screen with display scaling.** With Windows scaling at 200 %, the window
   opened twice as large as intended on the first start and ran off the screen, so the setup
   assistant could not be finished. The window now fits the screen at any scaling. While the setup

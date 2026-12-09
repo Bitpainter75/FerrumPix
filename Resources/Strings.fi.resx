@@ -14185,4 +14185,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>Tiedoston profiili ({0})</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} lisää ISO-arvon, {aperture} aukon, {focal} kinokoon polttovälin, {width} ja {height} kuvan koon pikseleinä. Jos tieto puuttuu, kohta jää tyhjäksi.</value>
+  </data>
 </root>

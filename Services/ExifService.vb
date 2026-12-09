@@ -1417,6 +1417,16 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Die erste Zahl (mit optionaler Nachkommastelle) aus einem formatierten
+        ''' EXIF-Anzeigetext ("1920 pixels" wird "1920", "f/2.8" wird "2.8"), fuer die Platzhalter
+        ''' {iso}, {aperture}, {focal}, {width} und {height}. EINE Stelle fuer Stapel-Umbenennen und
+        ''' Einlesen von der Karte, damit beide denselben Namen bilden.</summary>
+        Public Shared Function LeadingNumberText(text As String) As String
+            If String.IsNullOrWhiteSpace(text) Then Return ""
+            Dim m = Regex.Match(text, "\d+(?:[.,]\d+)?")
+            Return If(m.Success, m.Value, "")
+        End Function
+
         ''' <summary>Die Brennweite fuer Dateinamen, mit der sich Bilder verschiedener Kameras
         ''' vergleichen lassen: das Kleinbild-Äquivalent, falls die Kamera es liefert, sonst die
         ''' echte Brennweite. Katalog, Kachel und Suche verwenden dagegen die echte Brennweite -

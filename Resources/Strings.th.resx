@@ -14189,4 +14189,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>โปรไฟล์ของไฟล์ ({0})</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} ใส่ค่า ISO, {aperture} ใส่รูรับแสง, {focal} ใส่ทางยาวโฟกัสที่แปลงเป็นฟูลเฟรม, {width} และ {height} ใส่ขนาดภาพเป็นพิกเซล หากไม่มีข้อมูล ตำแหน่งนั้นจะว่างไว้</value>
+  </data>
 </root>

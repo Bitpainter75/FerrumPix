@@ -99,6 +99,18 @@ Namespace Controls
         Private _dragStartX As Double
         Private _dragStartValue As Double
 
+        ''' <summary>FEINES ZIEHEN: solange SHIFT liegt, bewegt der Zug den Wert nur um ein Zehntel
+        ''' der Strecke. Gezaehlt wird ab einem Anker, der bei jedem Wechsel von SHIFT neu gesetzt
+        ''' wird; so springt der Regler weder beim Druecken noch beim Loslassen der Taste. Wer mit
+        ''' SHIFT anfaengt, setzt den Wert nicht auf die Klickstelle, sondern verstellt ihn von da aus.
+        ''' Einmal fein gezogen, bleibt der Zug relativ bis zum Loslassen, sonst spraenge der Regler
+        ''' beim Loslassen von SHIFT zurueck unter den Zeiger.</summary>
+        Public Const FineDragFactor As Double = 0.1
+        Private _fineAnchorX As Double
+        Private _fineAnchorValue As Double
+        Private _fineActive As Boolean
+        Private _relativeDrag As Boolean
+
         ''' Alle Regler, die gerade im Einzelvergleich stehen. Nur auf dem UI-Faden angefasst.
         Private Shared ReadOnly ComparingSliders As New List(Of RoundSlider)
         Private _isComparing As Boolean
@@ -386,10 +398,36 @@ Namespace Controls
             _isDragging = True
             _dragStartX = e.GetPosition(Me).X
             _dragStartValue = Value
+            _fineActive = e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+            _fineAnchorX = _dragStartX
+            _fineAnchorValue = Value
+            _relativeDrag = _fineActive OrElse DragIncrement > 0
             e.Pointer.Capture(Me)
-            SetValueFromPoint(e.GetPosition(Me).X)
+            ' Mit SHIFT kein Sprung an die Klickstelle: fein verstellt wird vom jetzigen Wert aus.
+            If Not _fineActive Then SetValueFromPoint(e.GetPosition(Me).X)
             e.Handled = True
         End Sub
+
+        ''' <summary>Wie weit sich der Wert je Bildpunkt Zug bewegt: DragIncrement, sonst so, dass die
+        ''' ganze Spur den ganzen Bereich ueberstreicht (wie SetValueFromPoint).</summary>
+        Private Function ValuePerPixel() As Double
+            If DragIncrement > 0 Then Return DragIncrement
+            Dim usableWidth = Math.Max(1, Bounds.Width - 16.0)
+            Return (Maximum - Minimum) / usableWidth
+        End Function
+
+        ''' <summary>Der Wert eines Zugs an der Stelle <paramref name="x"/>. Wechselt SHIFT, wird der
+        ''' Anker an die jetzige Stelle gesetzt, damit der Regler nicht springt.</summary>
+        Friend Function DragValueAt(x As Double, fine As Boolean) As Double
+            If fine <> _fineActive Then
+                _fineActive = fine
+                _fineAnchorX = x
+                _fineAnchorValue = Value
+                If fine Then _relativeDrag = True
+            End If
+            Dim factor = If(_fineActive, FineDragFactor, 1.0)
+            Return ClampValue(_fineAnchorValue + (x - _fineAnchorX) * ValuePerPixel() * factor)
+        End Function
 
         Protected Overrides Sub OnPointerMoved(e As PointerEventArgs)
             MyBase.OnPointerMoved(e)
@@ -405,11 +443,12 @@ Namespace Controls
                 Return
             End If
 
-            If DragIncrement > 0 Then
-                Dim deltaX = e.GetPosition(Me).X - _dragStartX
-                Value = ClampValue(_dragStartValue + deltaX * DragIncrement)
+            Dim x = e.GetPosition(Me).X
+            Dim fine = e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+            If _relativeDrag OrElse fine Then
+                Value = DragValueAt(x, fine)
             Else
-                SetValueFromPoint(e.GetPosition(Me).X)
+                SetValueFromPoint(x)
             End If
             e.Handled = True
         End Sub
@@ -434,6 +473,8 @@ Namespace Controls
             _isDragging = False
             _dragStartX = 0
             _dragStartValue = 0
+            _fineActive = False
+            _relativeDrag = False
             If pointer IsNot Nothing AndAlso pointer.Captured Is Me Then pointer.Capture(Nothing)
         End Sub
 

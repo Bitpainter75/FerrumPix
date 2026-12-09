@@ -14143,4 +14143,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>文件的配置文件（{0}）</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} 填入 ISO，{aperture} 填入光圈，{focal} 填入换算为全画幅的焦距，{width} 和 {height} 填入以像素计的图像尺寸。缺少该信息时，此处留空。</value>
+  </data>
 </root>

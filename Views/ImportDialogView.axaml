@@ -107,6 +107,10 @@
                    Foreground="{DynamicResource FP.Text.Muted}"
                    FontSize="{DynamicResource FP.Font.Small}"
                    TextWrapping="Wrap"/>
+        <TextBlock Text="{}{iso} setzt die ISO ein, {aperture} die Blende, {focal} die Brennweite auf Kleinbild umgerechnet, {width} und {height} die Bildgröße in Pixeln. Fehlt die Angabe, bleibt die Stelle leer."
+                   Foreground="{DynamicResource FP.Text.Muted}"
+                   FontSize="{DynamicResource FP.Font.Small}"
+                   TextWrapping="Wrap"/>
 
         <!-- AUFTRAG UND DATEINAME: der Auftrag fuellt {job} in Ziel und Dateiname; die Vorlage des
              Dateinamens ist leer, solange die Namen der Quelle bleiben sollen. -->

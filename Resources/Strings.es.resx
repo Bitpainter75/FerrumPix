@@ -14145,4 +14145,7 @@
   <data name="Profil_der_Datei_0_41b258e2" xml:space="preserve">
     <value>Perfil del archivo ({0})</value>
   </data>
+  <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
+    <value>{iso} inserta la ISO, {aperture} la apertura, {focal} la distancia focal convertida a formato completo, {width} y {height} el tamaño de la imagen en píxeles. Si falta el dato, el lugar queda vacío.</value>
+  </data>
 </root>
