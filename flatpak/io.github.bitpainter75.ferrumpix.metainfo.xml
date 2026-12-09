@@ -112,6 +112,29 @@
 
   <releases>
 
+    <release version="0.9.98-1" date="2026-12-09">
+      <description>
+        <p>This update brings your own camera profiles, more reliable ratings and keywords, and many smaller improvements:</p>
+        <p xml:lang="de">Dieses Update bringt eigene Kameraprofile, zuverlässigere Bewertungen und Stichwörter und viele kleinere Verbesserungen:</p>
+        <ul>
+          <li>Camera profiles (.dcp) of your own: copy them into a folder, choose them in the editor under Calibration, with their colour tables and, if you like, their tone curve. A DNG can also be developed with the profile it carries.</li>
+          <li xml:lang="de">Eigene Kameraprofile (.dcp): in einen Ordner kopieren und im Editor unter Kalibrierung wählen, mit ihren Farbtabellen und auf Wunsch ihrer Tonkurve. Eine DNG lässt sich auch mit dem Profil entwickeln, das sie mitbringt.</li>
+          <li>Star ratings from Windows Photos are read correctly, and ratings, keywords, development and named faces stored by other programs arrive whichever way a photo is opened first.</li>
+          <li xml:lang="de">Sternbewertungen aus Windows Fotos werden richtig gelesen, und Bewertungen, Stichwörter, Entwicklung und benannte Gesichter aus anderen Programmen kommen an, egal wie ein Foto zuerst geöffnet wird.</li>
+          <li>Raw photos taken below the base ISO are no longer too bright, Blacks reaches deeper and is gentler at small values, and the colour mixer works more evenly in new edits.</li>
+          <li xml:lang="de">RAW-Fotos unter der Basis-ISO sind nicht mehr zu hell, Schwarz reicht tiefer und wirkt bei kleinen Werten sanfter, und der Farbmischer arbeitet in neuen Bearbeitungen gleichmäßiger.</li>
+          <li>New installations use the graphics card by default, and sliders respond faster without it.</li>
+          <li xml:lang="de">Neue Installationen nutzen ab Werk die Grafikkarte, und ohne sie folgen die Regler schneller.</li>
+          <li>HEIC opens with a decoder installed on your system, AVIF works out of the box, and Nikon High Efficiency raw files open as a preview.</li>
+          <li xml:lang="de">HEIC öffnet mit einem auf dem System installierten Decoder, AVIF geht ohne Zusatz, und Nikon-RAWs im High-Efficiency-Format öffnen als Vorschau.</li>
+          <li>CTRL+H hides the selection outline and mask, CTRL+SHIFT+click adds a second range to the gallery selection, and restoring a backup lets you choose the new photo folders.</li>
+          <li xml:lang="de">STRG+H blendet Auswahlrand und Maske aus, STRG+SHIFT+Klick fügt der Auswahl in der Galerie einen zweiten Bereich hinzu, und beim Wiederherstellen einer Sicherung lassen sich die neuen Fotoordner wählen.</li>
+          <li>Fixes: film negatives find the film base more reliably, the Immich key stays with its server, faulty pixels listed in DNG files are filled in, and edits from a newer FerrumPix stay whole.</li>
+          <li xml:lang="de">Behoben: Filmnegative finden die Filmbasis zuverlässiger, der Immich-Schlüssel bleibt bei seinem Server, in DNG-Dateien gelistete fehlerhafte Pixel werden aufgefüllt, und Bearbeitungen aus einem neueren FerrumPix bleiben vollständig.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="0.9.97-1" date="2026-12-06">
       <description>
         <p>This update brings a new Midtones slider, faster editing with the graphics card and cleaner shadows:</p>
