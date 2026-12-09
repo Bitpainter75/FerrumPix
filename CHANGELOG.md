@@ -7,6 +7,10 @@
   title into such a file, so the old value stayed next to the new one. These files are now left
   untouched, and the values are kept in the catalogue as before.
 
+- **Searching by capture date works with real dates.** A condition like "Capture date after
+  2024-05-01" let every photo from 2024 through, and "after 01.05.2024" almost everything. The date
+  is now compared as a date, and a day, a month (2024-05) or a year (2024) means the whole period.
+
 ## 0.9.98
 
 ### Changes

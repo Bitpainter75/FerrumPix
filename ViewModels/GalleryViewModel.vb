@@ -2,6 +2,7 @@
 Imports System.Collections.Generic
 Imports System.Diagnostics
 Imports System.Collections.ObjectModel
+Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports System.Text.RegularExpressions
@@ -9112,7 +9113,7 @@ Namespace ViewModels
                 Case "Camera"
                     Return CompareTextCondition(meta.Camera, condition.Operator, condition.Value)
                 Case "DateTaken"
-                    Return CompareTextCondition(meta.DateTaken, condition.Operator, condition.Value)
+                    Return CompareDateCondition(meta.DateTaken, condition.Operator, condition.Value)
                 Case "Place"
                     ' Ort und Land gelten beide: wer "Borkum" sucht, meint den Ort, wer "Germany"
                     ' sucht, das Land - eine getrennte Bedingung je Ebene waere nur Ballast.
@@ -9230,6 +9231,54 @@ Namespace ViewModels
                 Case "Contains" : Return actual.Value.ToString(Globalization.CultureInfo.InvariantCulture).Contains(valueText, StringComparison.OrdinalIgnoreCase)
                 Case Else : Return False
             End Select
+        End Function
+
+        ''' <summary>Das Aufnahmedatum als Datum vergleichen, nicht als Text. Im Katalog steht es als
+        ''' "JJJJ:MM:TT hh:mm:ss"; ein Textvergleich liess "&gt; 2024-05-01" jedes Bild aus 2024 durch
+        ''' (":" ist groesser als "-") und "&gt; 01.05.2024" fast alles. Der Wert darf ein Tag
+        ''' (2024-05-01, 2024:05:01, 01.05.2024 und das Datum der eingestellten Sprache), ein Monat
+        ''' (2024-05, 05.2024) oder ein Jahr (2024) sein; er meint den ganzen Zeitraum: "=" liegt
+        ''' darin, "&gt;" danach, "&lt;" davor. "enthaelt" bleibt ein Textvergleich. Ein Wert, der
+        ''' sich nicht lesen laesst, trifft nichts.</summary>
+        Private Shared Function CompareDateCondition(actual As String, op As String, valueText As String) As Boolean
+            If String.IsNullOrWhiteSpace(actual) Then Return False
+            If op = SearchCondition.IsNotEmptyOperator OrElse op = "Contains" Then Return CompareTextCondition(actual, op, valueText)
+            Dim taken = ExifService.ParseExifDateTime(actual)
+            If Not taken.HasValue Then Return False
+            Dim range = ParseDateRange(valueText)
+            If Not range.HasValue Then Return False
+            Dim day = taken.Value
+            Select Case op
+                Case "=" : Return day >= range.Value.Start AndAlso day < range.Value.EndExclusive
+                Case ">" : Return day >= range.Value.EndExclusive
+                Case "<" : Return day < range.Value.Start
+                Case ">=" : Return day >= range.Value.Start
+                Case "<=" : Return day < range.Value.EndExclusive
+                Case Else : Return False
+            End Select
+        End Function
+
+        ''' <summary>Der Zeitraum, den ein eingegebenes Datum meint: Tag, Monat oder Jahr.</summary>
+        Friend Shared Function ParseDateRange(valueText As String) As (Start As DateTime, EndExclusive As DateTime)?
+            Dim text = If(valueText, "").Trim()
+            If text.Length = 0 Then Return Nothing
+            Dim invariant = CultureInfo.InvariantCulture
+            Dim parsed As DateTime
+            Dim days = {"yyyy-MM-dd", "yyyy:MM:dd", "yyyy/MM/dd", "yyyy.MM.dd", "dd.MM.yyyy", "d.M.yyyy"}
+            If DateTime.TryParseExact(text, days, invariant, DateTimeStyles.None, parsed) Then Return (parsed.Date, parsed.Date.AddDays(1))
+            Dim months = {"yyyy-MM", "yyyy:MM", "yyyy/MM", "MM.yyyy", "M.yyyy"}
+            If DateTime.TryParseExact(text, months, invariant, DateTimeStyles.None, parsed) Then
+                Dim start = New DateTime(parsed.Year, parsed.Month, 1)
+                Return (start, start.AddMonths(1))
+            End If
+            If text.Length = 4 AndAlso DateTime.TryParseExact(text, "yyyy", invariant, DateTimeStyles.None, parsed) Then
+                Dim start = New DateTime(parsed.Year, 1, 1)
+                Return (start, start.AddYears(1))
+            End If
+            ' Zuletzt das kurze Datum der eingestellten Sprache (etwa 05/01/2024 im Englischen).
+            If DateTime.TryParseExact(text, CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern, CultureInfo.CurrentCulture,
+                                      DateTimeStyles.None, parsed) Then Return (parsed.Date, parsed.Date.AddDays(1))
+            Return Nothing
         End Function
 
         Private Shared Function CompareTextCondition(actual As String, op As String, valueText As String) As Boolean
