@@ -2,8 +2,8 @@
 <component type="desktop-application">
   <id>io.github.bitpainter75.ferrumpix</id>
   <name>FerrumPix</name>
-  <summary>Photo-Editor, Viewer, Gallery, Immich and Nextcloud Client</summary>
-  <summary xml:lang="de">Foto-Editor, Viewer, Galerie, Immich und Nextcloud Client</summary>
+  <summary>A powerful image editor with layers, RAW processing, image viewing and photo gallery features</summary>
+  <summary xml:lang="de">Ein leistungsstarker Bildeditor mit Ebenen, RAW-Bildbearbeitung, Bildbetrachter und Fotogalerie</summary>
 
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
