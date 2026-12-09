@@ -103,6 +103,11 @@
   its sidecar changes. A rating that was already taken over wrongly stays as it is, so please check
   photos that show five stars unexpectedly.
 
+- **Development and faces from other programs arrive in the viewer too.** A raw file whose
+  development another program saved next to it now opens with that development in the viewer,
+  even before the gallery has looked at its folder. Named faces, title and location stored by
+  other programs are taken over the same way.
+
 - **Choose the new photo folder when restoring.** When you restore a backup on another computer,
   even one with a different operating system, each photo location from the backup now has a
   folder button next to it. Pick where those photos are on this computer, and the catalogue,

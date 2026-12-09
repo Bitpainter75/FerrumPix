@@ -1755,8 +1755,14 @@ Namespace Services
         ''' bei RAW und PSD eine .fpxmp anlegen kann und deren Vorhandensein im Stempel steht.</summary>
         ''' <param name="importFileCatalogData">False nur fuer Aufrufer, die dieselbe Uebernahme selbst
         ''' gerade erledigt haben (Ordnerlauf der Galerie, Katalogindex).</param>
+        ''' <param name="importForeignSidecarData">Nur der Betrachter: dazu Rezept, Titel, Ort und
+        ''' Gesichtsregionen aus fremden Quellen wie im Ordnerlauf der Galerie
+        ''' (<see cref="FileCatalogImportService.ImportForeignSidecarData"/>). Das legt eine .fpxmp an
+        ''' und laeuft nur, wenn die Zeile ohnehin neu geschrieben wird. Der Editor bleibt aussen vor:
+        ''' er haelt sein Rezept schon offen, und sein naechstes Speichern ersetzte die Uebernahme.</param>
         Public Sub SyncExifData(filePath As String, exif As ExifSearchFields, summary As ExifCatalogSummary,
-                                Optional importFileCatalogData As Boolean = True)
+                                Optional importFileCatalogData As Boolean = True,
+                                Optional importForeignSidecarData As Boolean = False)
             If String.IsNullOrWhiteSpace(filePath) OrElse exif Is Nothing OrElse summary Is Nothing Then Return
             ' Der Stempel traegt die Lesefassung des Formats dieser Datei (ExifService.ReaderVersions);
             ' die Zusammenfassung kennt nur den allgemeinen Teil.
@@ -1783,6 +1789,12 @@ Namespace Services
                 Return
             End If
 
+            ' Die fremde Entwicklung zuerst: die Uebernahme unten legt zwar keine .fpxmp an, Titel und
+            ' Ort aus dem Katalog des Referenzprogramms aber schon, und danach waere kein Platz mehr
+            ' fuer das Rezept. Kamen Titel und Co. dazu, gehen sie gleich mit in die Zeile.
+            If importForeignSidecarData AndAlso FileCatalogImportService.ImportForeignSidecarData(filePath) Then
+                exif.Description = ImageDescriptionService.Read(filePath)
+            End If
             If importFileCatalogData Then
                 FileCatalogImportService.Import(filePath, exif.EmbeddedRating, exif.EmbeddedKeywords, forCatalogIndex:=False)
             End If

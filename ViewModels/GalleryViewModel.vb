@@ -8939,26 +8939,15 @@ Namespace ViewModels
                 Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
                 If Not String.IsNullOrEmpty(sidecarPath) Then sidecar = XmpSidecarService.ReadSidecar(sidecarPath)
 
-                ' Trägt dieselbe Sidecar auch Entwicklungseinstellungen (crs:), werden sie hier einmalig
-                ' in eine .fpxmp übersetzt - der EINE Ort, an dem das passiert. Editor und Viewer kennen
-                ' XMP dadurch gar nicht und arbeiten weiter allein auf dem eigenen Rezeptformat.
-                RawSidecarService.TryImportFromXmpSidecar(filePath)
-                ' Danach die Entwicklung aus einem Katalog des Referenzprogramms, wenn eingestellt. Sie muss VOR
-                ' der Bewertung unten stehen: die legt fuer RAW und PSD eine .fpxmp an, und dann
-                ' gaebe es keinen freien Platz mehr fuer das Rezept.
-                RawSidecarService.TryImportFromForeignCatalog(filePath)
-                ' Titel und Co. aus dem Katalog, nur RAW und PSD, nur in leere Felder der .fpxmp.
-                ' Die Felder hat der Aufrufer VOR dem Import gelesen und schreibt sie gleich mit dem
-                ' neuen Frische-Stempel in den Katalog: ohne Nachziehen stuende dort der leere Stand,
-                ' und der Stempel gaelte als aktuell.
-                If RawSidecarService.TryImportDescriptionFromForeignCatalog(filePath) AndAlso fields IsNot Nothing Then
+                ' Rezept, Titel und Co., Copyright und Ort und die Gesichtsregionen aus fremder
+                ' Beistelldatei und Katalog des Referenzprogramms. Muss VOR der Bewertung unten stehen:
+                ' die legt fuer RAW und PSD eine .fpxmp an, und dann gaebe es keinen freien Platz mehr
+                ' fuer das Rezept. Die Felder hat der Aufrufer VOR dem Import gelesen und schreibt sie
+                ' gleich mit dem neuen Frische-Stempel in den Katalog: ohne Nachziehen stuende dort der
+                ' leere Stand, und der Stempel gaelte als aktuell.
+                If FileCatalogImportService.ImportForeignSidecarData(filePath) AndAlso fields IsNot Nothing Then
                     fields.Description = ImageDescriptionService.Read(filePath)
                 End If
-                ' Copyright, Ort und eine dort geaenderte Aufnahmezeit aus dem Katalog als Abschrift
-                ' in die .fpxmp, nur RAW und PSD, damit sie auch ohne den Katalog erhalten bleiben.
-                ' Nachzuziehen ist nichts: die
-                ' Felder oben kamen schon mit denselben Werten, nur noch aus dem Katalog selbst.
-                RawSidecarService.TryImportMetadataFromForeignCatalog(filePath)
 
                 ' Die .pp3 eines fremden Entwicklers, nur mit eingeschalteter Einstellung (sonst
                 ' Nothing). Sie steht zwischen XMP-Beistelldatei und Bilddatei. Darin steckt auch,
@@ -8992,14 +8981,6 @@ Namespace ViewModels
                         LibraryService.Instance.SetColorLabelForMany({filePath}, sidecar.ColorLabel)
                         result.ColorLabel = sidecar.ColorLabel
                         result.HasColorLabel = True
-                    End If
-
-                    ' Und die Gesichtsregionen: sie stehen in derselben Beistelldatei und tragen,
-                    ' WER und WO. Ohne diesen Weg käme eine Zuordnung, die in einem anderen Programm
-                    ' entstanden ist, nie an - und wer FerrumPix neu aufsetzt, finge bei null an,
-                    ' obwohl die Namen neben den Fotos liegen.
-                    If Not String.IsNullOrEmpty(sidecarPath) Then
-                        LibraryService.Instance.ImportFaceRegionsFromXmp(filePath, sidecarPath)
                     End If
                 End If
 

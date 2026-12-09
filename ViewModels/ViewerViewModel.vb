@@ -4527,6 +4527,11 @@ Namespace ViewModels
             ' gelesen wird die Datei dahinter, und entwickelt wird immer.
             If String.IsNullOrEmpty(recipeKey) Then recipeKey = path
             path = VariantKey.FileOf(path)
+            ' Eine fremde Entwicklung (XMP-Beistelldatei, Katalog des Referenzprogramms) wird VOR dem
+            ' Lesen des Rezepts einmalig in eine .fpxmp uebernommen, sonst zeigte das erste Oeffnen
+            ' einer RAW, die die Galerie noch nicht gelesen hat, sie unbearbeitet. Ein vorhandenes
+            ' Rezept wird nie ersetzt; ohne fremde Entwicklung bleiben es ein paar Dateiabfragen.
+            FileCatalogImportService.ImportForeignDevelopment(path)
             If VariantKey.IsVariant(recipeKey) Then alwaysDevelop = True
             If Not RawPreviewService.IsSupportedRaw(path) Then Return (DecodeNonRawViewerBitmap(path, recipeKey), False)
             ' Entwickelte Vorschau statt der schnellen eingebetteten: im Vergleich immer, sonst
@@ -5356,7 +5361,10 @@ Namespace ViewModels
                                                    End Sub)
 
                          Dim exifForSearch = ExifService.ExtractSearchFields(info, imagePath)
-                         LibraryService.Instance.SyncExifData(imagePath, exifForSearch, ExifService.BuildCatalogSummary(info, exifForSearch))
+                         ' Mit Titel, Ort und Gesichtsregionen aus fremden Quellen wie im Ordnerlauf
+                         ' der Galerie, sonst kaemen sie bei einem zuerst hier geoeffneten Foto nie an.
+                         LibraryService.Instance.SyncExifData(imagePath, exifForSearch, ExifService.BuildCatalogSummary(info, exifForSearch),
+                                                              importForeignSidecarData:=Not _isImmichSession)
 
                          If loadHistogram Then
                              ' Das Analysebild kommt aus dem angezeigten Bild, nicht mehr aus einem

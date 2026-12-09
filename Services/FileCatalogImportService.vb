@@ -25,8 +25,9 @@ Namespace Services
     ''' .fpxmp bei RAW und PSD. Zwei Gruende: der Katalogindex darf nichts anlegen, und eine so
     ''' entstandene .fpxmp sperrte die einmalige Uebernahme eines Rezepts aus einer fremden
     ''' XMP-Beistelldatei aus (RawSidecarService.TryImportFromXmpSidecar legt nur an, wo keine ist).
-    ''' Was der Ordnerlauf der Galerie zusaetzlich tut (Rezept, Gesichtsregionen, Angaben aus dem
-    ''' Katalog des Referenzprogramms), bleibt dort. Gemeldet wird jede Aenderung trotzdem
+    ''' Was der Ordnerlauf der Galerie und der Betrachter zusaetzlich tun (Rezept, Gesichtsregionen,
+    ''' Angaben aus dem Katalog des Referenzprogramms), steht getrennt in
+    ''' <see cref="ImportForeignSidecarData"/>: das legt eine .fpxmp an. Gemeldet wird jede Aenderung trotzdem
     ''' (LibraryService.AttributesChanged), damit Kacheln und Info-Leisten sie zeigen.</summary>
     Public NotInheritable Class FileCatalogImportService
 
@@ -94,6 +95,66 @@ Namespace Services
                 DiagnosticLogService.LogException("FileCatalogImport", ex)
             End Try
         End Sub
+
+        ''' <summary>Uebernimmt die Entwicklung aus einer fremden XMP-Beistelldatei oder, wenn
+        ''' eingestellt, aus dem Katalog des Referenzprogramms EINMALIG in eine neue .fpxmp. Nur RAW
+        ''' und PSD ohne eigenes Rezept; ein vorhandenes wird nie ersetzt, deshalb darf das vor
+        ''' jedem Anzeigen laufen. Der Betrachter ruft es vor dem Entwickeln, damit schon das erste
+        ''' Oeffnen die fremde Entwicklung zeigt. Wirft nie.</summary>
+        Public Shared Sub ImportForeignDevelopment(filePath As String)
+            If IsServerCopy(filePath) Then Return
+            Try
+                ' Die Beistelldatei wird vorher gefragt: steht beides da, gewinnt sie.
+                RawSidecarService.TryImportFromXmpSidecar(filePath)
+                RawSidecarService.TryImportFromForeignCatalog(filePath)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("FileCatalogImport.Development", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Was neben Bewertung, Etikett, Markierung und Stichwoertern aus fremden Quellen
+        ''' kommt und neben dem Foto etwas anlegen kann: die Entwicklung
+        ''' (<see cref="ImportForeignDevelopment"/>), Titel und Co., Copyright, Ort und eine dort
+        ''' geaenderte Aufnahmezeit aus dem Katalog des Referenzprogramms (nur RAW und PSD, nur in
+        ''' leere Felder der .fpxmp) und die benannten Gesichtsregionen der XMP-Beistelldatei. EIN Weg
+        ''' fuer den Ordnerlauf der Galerie und den Betrachter.
+        '''
+        ''' Die Entwicklung kommt ZUERST: Titel und Ort legen fuer RAW und PSD eine .fpxmp an, und
+        ''' danach gaebe es keinen freien Platz mehr fuer das Rezept.
+        '''
+        ''' Gerufen wird es nur, wenn die Katalogzeile ohnehin neu geschrieben wird (veralteter oder
+        ''' fehlender Frische-Stempel). Titel und Gesichter fuellen nur Leeres: bei jedem Oeffnen
+        ''' kaeme ein selbst geleerter Titel oder ein selbst geloeschtes Gesicht sonst wieder.</summary>
+        ''' <returns>True, wenn Titel und Co. dazukamen; der Aufrufer liest sie dann neu, bevor er
+        ''' die Zeile schreibt.</returns>
+        Public Shared Function ImportForeignSidecarData(filePath As String) As Boolean
+            If IsServerCopy(filePath) Then Return False
+            ImportForeignDevelopment(filePath)
+            Dim descriptionChanged = False
+            Try
+                descriptionChanged = RawSidecarService.TryImportDescriptionFromForeignCatalog(filePath)
+                ' Copyright, Ort und Aufnahmezeit als Abschrift in die .fpxmp, damit sie auch ohne
+                ' den Katalog erhalten bleiben. Nachzuziehen ist nichts: die Felder kamen schon mit
+                ' denselben Werten, nur noch aus dem Katalog selbst.
+                RawSidecarService.TryImportMetadataFromForeignCatalog(filePath)
+                ' Die Gesichtsregionen tragen WER und WO. Ohne diesen Weg kaeme eine Zuordnung aus
+                ' einem anderen Programm nie an, und wer FerrumPix neu aufsetzt, finge bei null an,
+                ' obwohl die Namen neben den Fotos liegen.
+                Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
+                If Not String.IsNullOrEmpty(sidecarPath) Then
+                    LibraryService.Instance.ImportFaceRegionsFromXmp(filePath, sidecarPath)
+                End If
+            Catch ex As Exception
+                DiagnosticLogService.LogException("FileCatalogImport.Foreign", ex)
+            End Try
+            Return descriptionChanged
+        End Function
+
+        ''' <summary>Arbeitskopien eines Servers: ihre Angaben gehoeren dem Server.</summary>
+        Private Shared Function IsServerCopy(filePath As String) As Boolean
+            Return String.IsNullOrWhiteSpace(filePath) OrElse ImmichService.IsImmichPseudoPath(filePath) OrElse
+                   ImmichService.IsImmichTempPath(filePath) OrElse NextcloudService.IsNextcloudTempPath(filePath)
+        End Function
 
     End Class
 
