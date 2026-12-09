@@ -14188,4 +14188,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} wstawia ISO, {aperture} przysłonę, {focal} ogniskową przeliczoną na pełną klatkę, {width} i {height} rozmiar obrazu w pikselach. Gdy brak danych, miejsce pozostaje puste.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>W folderze osobistym i w katalogu głównym dysku galeria pokazuje tylko zdjęcia z tego folderu, aby nie wczytywać całego komputera</value>
+  </data>
 </root>

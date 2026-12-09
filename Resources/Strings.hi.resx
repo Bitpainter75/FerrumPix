@@ -14192,4 +14192,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} ISO डालता है, {aperture} अपर्चर, {focal} फ़ुल फ़्रेम में बदली गई फ़ोकल लंबाई, {width} और {height} पिक्सेल में तस्वीर का आकार। जानकारी न हो तो जगह खाली रहती है।</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>निजी फ़ोल्डर और ड्राइव के रूट में गैलरी केवल उसी फ़ोल्डर की तस्वीरें दिखाती है, ताकि पूरा कंप्यूटर न पढ़ा जाए</value>
+  </data>
 </root>

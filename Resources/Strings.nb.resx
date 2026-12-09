@@ -14188,4 +14188,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} setter inn ISO, {aperture} blenderen, {focal} brennvidden omregnet til fullformat, {width} og {height} bildestørrelsen i piksler. Mangler opplysningen, blir stedet stående tomt.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>I den personlige mappen og i roten av en stasjon viser galleriet bare bildene i den mappen, så ikke hele datamaskinen blir lest inn</value>
+  </data>
 </root>

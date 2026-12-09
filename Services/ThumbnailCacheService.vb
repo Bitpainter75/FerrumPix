@@ -545,6 +545,10 @@ Namespace Services
 
         Private Shared Function ShouldSkipCache(filePath As String) As Boolean
             If UncachedExtensions.Contains(IO.Path.GetExtension(filePath).ToLowerInvariant()) Then Return True
+            ' Nie eine Kachel von einer Kachel: was im Datenordner liegt, auch im Speicher selbst,
+            ' bekommt keinen Eintrag (FileOperationPolicy.IsInDataFolder). Sonst wuechse der
+            ' Speicher mit jedem Blick auf sich selbst um einen Ordner.
+            If FileOperationPolicy.IsInDataFolder(filePath) Then Return True
             Return IsTemporaryPath(filePath)
         End Function
 

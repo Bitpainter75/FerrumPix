@@ -14192,4 +14192,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} ใส่ค่า ISO, {aperture} ใส่รูรับแสง, {focal} ใส่ทางยาวโฟกัสที่แปลงเป็นฟูลเฟรม, {width} และ {height} ใส่ขนาดภาพเป็นพิกเซล หากไม่มีข้อมูล ตำแหน่งนั้นจะว่างไว้</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>ในโฟลเดอร์ส่วนตัวและที่รากของไดรฟ์ แกลเลอรีจะแสดงเฉพาะรูปในโฟลเดอร์นั้น เพื่อไม่ให้อ่านทั้งเครื่อง</value>
+  </data>
 </root>

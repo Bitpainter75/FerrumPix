@@ -14166,4 +14166,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} setzt die ISO ein, {aperture} die Blende, {focal} die Brennweite auf Kleinbild umgerechnet, {width} und {height} die Bildgröße in Pixeln. Fehlt die Angabe, bleibt die Stelle leer.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>Im persönlichen Ordner und in der Wurzel eines Laufwerks zeigt die Galerie nur die Bilder dieses Ordners, damit nicht der ganze Rechner eingelesen wird</value>
+  </data>
 </root>

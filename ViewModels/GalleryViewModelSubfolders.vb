@@ -61,17 +61,54 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Steht die Galerie in einem Ordner auf der Platte? Nur dort gibt es
-        ''' Unterordner, die sich einbeziehen lassen.</summary>
+        ''' Unterordner, die sich einbeziehen lassen. Nicht in der Wurzel eines Laufwerks und nicht
+        ''' im persoenlichen Ordner selbst (<see cref="IsSubfolderBarrier"/>).</summary>
         Public ReadOnly Property CanIncludeSubfolders As Boolean
             Get
                 If _isVirtualFolder Then Return False
                 Dim folder = If(_currentFolder, "")
-                Return folder.Length > 0 AndAlso Not IsVirtualFolderPath(folder)
+                Return folder.Length > 0 AndAlso Not IsVirtualFolderPath(folder) AndAlso Not IsSubfolderBarrier(folder)
             End Get
         End Property
 
+        ''' <summary>Gilt "Bilder aus Unterordnern zeigen" fuer diesen Ordner? Der Schalter, aber nie
+        ''' an einer Sperre. JEDE Stelle, die den Schalter fuer einen Ordner liest (Laden, Abgleich,
+        ''' Beobachter, Filterlisten, Suche, Stapel), fragt hier.</summary>
+        Private Function IncludesSubfoldersOf(folder As String) As Boolean
+            Return _includeSubfolders AndAlso Not IsSubfolderBarrier(folder)
+        End Function
+
+        ''' <summary>Ein Ordner, unter dem "Bilder aus Unterordnern zeigen" NICHT gilt, auch wenn es
+        ''' eingeschaltet ist: die Wurzel eines Laufwerks (unter Linux auch ein Einhaengeort, unter
+        ''' macOS ein Laufwerk unter /Volumes) und der persoenliche Ordner selbst.
+        '''
+        ''' WARUM: ein Klick dorthin lief sonst durch den ganzen Rechner. Die Galerie sammelte jedes
+        ''' Bild darunter ein und las im Hintergrund fuer jedes die Aufnahmedaten in den Katalog;
+        ''' danach standen Programmordner, die der Nutzer nie geoeffnet hatte, unter "Weitere
+        ''' Ordner" (Nutzerbefund, Windows). Ein Unterordner davon, etwa D:\Fotos, schliesst
+        ''' weiter alles darunter ein.</summary>
+        Friend Shared Function IsSubfolderBarrier(folder As String) As Boolean
+            If String.IsNullOrWhiteSpace(folder) OrElse folder.Contains("://", StringComparison.Ordinal) Then Return False
+            Try
+                If PathIdentity.IsFilesystemRoot(folder) Then Return True
+                Dim trimmed = folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                Dim home = FileOperationPolicy.PersonalFolder
+                If Not String.IsNullOrEmpty(home) AndAlso PathIdentity.AreSame(trimmed, home.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) Then Return True
+                If OperatingSystem.IsLinux() Then
+                    Dim mount = OfflineVolumes.MountPointOf(trimmed)
+                    If mount.Length > 0 AndAlso PathIdentity.AreSame(mount.TrimEnd(Path.DirectorySeparatorChar), trimmed) Then Return True
+                End If
+                If OperatingSystem.IsMacOS() AndAlso PathIdentity.AreSame(If(Path.GetDirectoryName(trimmed), ""), "/Volumes") Then Return True
+            Catch
+            End Try
+            Return False
+        End Function
+
         Public ReadOnly Property IncludeSubfoldersToolTip As String
             Get
+                If Not _isVirtualFolder AndAlso IsSubfolderBarrier(If(_currentFolder, "")) Then
+                    Return LocalizationService.T("Im persönlichen Ordner und in der Wurzel eines Laufwerks zeigt die Galerie nur die Bilder dieses Ordners, damit nicht der ganze Rechner eingelesen wird")
+                End If
                 If Not CanIncludeSubfolders Then
                     Return LocalizationService.T("Unterordner lassen sich nur in einem Ordner einbeziehen")
                 End If
@@ -272,7 +309,7 @@ Namespace ViewModels
         ''' <summary>Gehoert ein Ergebnis des Nachladens noch zur Ansicht? Derselbe Ordner, derselbe
         ''' Ladevorgang, und die Unterordner sind weiter einbezogen.</summary>
         Private Function IsCurrentSubfolderLoad(folderPath As String, thumbnailToken As CancellationToken) As Boolean
-            Return _includeSubfolders AndAlso IsCurrentFolderLoad(folderPath, thumbnailToken)
+            Return IncludesSubfoldersOf(folderPath) AndAlso IsCurrentFolderLoad(folderPath, thumbnailToken)
         End Function
 
         ''' <summary>Uebernimmt einen Schub in die Ansicht. Laeuft auf dem Anzeigefaden.

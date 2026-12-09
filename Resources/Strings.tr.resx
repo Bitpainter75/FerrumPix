@@ -14192,4 +14192,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} ISO değerini, {aperture} diyaframı, {focal} tam kareye çevrilmiş odak uzaklığını, {width} ve {height} piksel cinsinden resim boyutunu ekler. Bilgi yoksa yer boş kalır.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>Kişisel klasörde ve bir sürücünün kökünde galeri, tüm bilgisayar okunmasın diye yalnızca o klasörün resimlerini gösterir</value>
+  </data>
 </root>

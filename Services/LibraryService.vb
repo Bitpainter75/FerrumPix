@@ -3376,7 +3376,10 @@ Namespace Services
         ''' Ohne die Klammer von TryBeginCleanup: der Aufrufer haelt BackgroundRunLock selbst, und
         ''' anhalten soll das Aufraeumen niemanden.</summary>
         ''' <returns>Wie viele Bildpfade entfernt wurden.</returns>
-        Public Function RemoveHiddenFolderRecords(isHidden As Func(Of String, Boolean)) As Integer
+        ''' <param name="keepOwnData">False fuer den Datenordner von FerrumPix: dort liegen nie Fotos,
+        ''' jede Zeile kam aus einem irrtuemlichen Durchlauf und geht ganz.</param>
+        Public Function RemoveHiddenFolderRecords(isHidden As Func(Of String, Boolean),
+                                                  Optional keepOwnData As Boolean = True) As Integer
             If isHidden Is Nothing Then Return 0
             Dim doomed As New List(Of String)()
             Using conn = New SqliteConnection(_connectionString)
@@ -3398,18 +3401,20 @@ Namespace Services
                 If candidates.Count = 0 Then Return 0
 
                 Dim kept As New HashSet(Of String)(StringComparer.Ordinal)
-                Using cmd = conn.CreateCommand()
-                    cmd.CommandText =
-                        "SELECT FilePath FROM ImageMeta WHERE IsFavorite<>0 OR Rating<>0 OR IFNULL(Tags,'')<>''" &
-                        " OR IFNULL(ColorLabel,'')<>'' OR PickState<>0" &
-                        " UNION SELECT f.FilePath FROM Face f LEFT JOIN Person p ON p.Id = f.PersonId" &
-                        " WHERE f.IsManual<>0 OR f.IsDrawn<>0 OR IFNULL(p.Name,'')<>''"
-                    Using reader = cmd.ExecuteReader()
-                        While reader.Read()
-                            If Not reader.IsDBNull(0) Then kept.Add(reader.GetString(0))
-                        End While
+                If keepOwnData Then
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText =
+                            "SELECT FilePath FROM ImageMeta WHERE IsFavorite<>0 OR Rating<>0 OR IFNULL(Tags,'')<>''" &
+                            " OR IFNULL(ColorLabel,'')<>'' OR PickState<>0" &
+                            " UNION SELECT f.FilePath FROM Face f LEFT JOIN Person p ON p.Id = f.PersonId" &
+                            " WHERE f.IsManual<>0 OR f.IsDrawn<>0 OR IFNULL(p.Name,'')<>''"
+                        Using reader = cmd.ExecuteReader()
+                            While reader.Read()
+                                If Not reader.IsDBNull(0) Then kept.Add(reader.GetString(0))
+                            End While
+                        End Using
                     End Using
-                End Using
+                End If
 
                 For Each p In candidates
                     If Not kept.Contains(p) Then doomed.Add(p)

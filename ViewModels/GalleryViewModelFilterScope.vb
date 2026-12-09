@@ -214,7 +214,7 @@ Namespace ViewModels
                 If state = FolderState.Unreachable OrElse state = FolderState.Missing Then
                     addCatalogFolder(folder)
                     ' Mit einbezogenen Unterordnern auch sie, ebenfalls aus dem Katalog.
-                    If _includeSubfolders Then
+                    If IncludesSubfoldersOf(folder) Then
                         For Each entry In ListDescendantEntries(folder, state, Threading.CancellationToken.None)
                             addCatalogFolder(entry.Path)
                         Next
@@ -226,7 +226,7 @@ Namespace ViewModels
                 If state <> FolderState.Present Then Return listed
                 ' Mit einbezogenen Unterordnern zaehlen auch deren Bilder, wie in der Ansicht.
                 Dim counted As New List(Of String) From {folder}
-                If _includeSubfolders Then
+                If IncludesSubfoldersOf(folder) Then
                     For Each entry In ListDescendantEntries(folder, FolderState.Present, Threading.CancellationToken.None)
                         If entry.State = FolderState.Present Then
                             counted.Add(entry.Path)

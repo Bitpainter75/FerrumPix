@@ -6043,7 +6043,7 @@ Namespace ViewModels
                 .PersonQueries = people,
                 .PlaceQueries = places,
                 .RootFolder = scopeFolder,
-                .IncludeSubfolders = String.IsNullOrEmpty(scopeFolder) OrElse _includeSubfolders,
+                .IncludeSubfolders = String.IsNullOrEmpty(scopeFolder) OrElse IncludesSubfoldersOf(scopeFolder),
                 .IsRemovable = False
             }
             SidebarTab = TabForNode(node)
@@ -8441,7 +8441,8 @@ Namespace ViewModels
                 End If
                 ' Ebenso eine Zeile aus einem Systemordner ("@eaDir", "#snapshot"), die ein
                 ' frueherer Indexlauf aufgenommen hat.
-                If FileOperationPolicy.IsInSystemFolder(meta.FilePath) Then
+                ' Und eine aus dem Datenordner von FerrumPix (FileOperationPolicy.IsInDataFolder).
+                If FileOperationPolicy.IsInSystemFolder(meta.FilePath) OrElse FileOperationPolicy.IsInDataFolder(meta.FilePath) Then
                     dropLog?.Record(SearchDropLog.ReasonSystemFolder, meta)
                     Continue For
                 End If
@@ -10240,7 +10241,7 @@ Namespace ViewModels
                 Task.Run(Sub() DisposeWatcher(old))
             End If
             If String.IsNullOrEmpty(folderPath) Then Return
-            Dim withSubfolders = _includeSubfolders
+            Dim withSubfolders = IncludesSubfoldersOf(folderPath)
             Task.Run(
                 Sub()
                     Dim created As FileSystemWatcher = Nothing
@@ -10579,7 +10580,7 @@ Namespace ViewModels
 
             ' Der Ordner selbst steht. Sind die Unterordner einbezogen, kommen ihre Bilder jetzt
             ' dazu, im Hintergrund und in Schueben (GalleryViewModelSubfolders).
-            If _includeSubfolders Then StartSubfolderLoad(folderPath, thumbnailToken)
+            If IncludesSubfoldersOf(folderPath) Then StartSubfolderLoad(folderPath, thumbnailToken)
         End Function
 
         ''' <summary>Legt das Ergebnis des Dateisystemlaufs auf den bereits gezeigten Sofortbestand:
@@ -11073,7 +11074,7 @@ Namespace ViewModels
             Dim keepParent = _allItems.FirstOrDefault(Function(i) i IsNot Nothing AndAlso i.IsParentFolderEntry)
             Dim showFolders = _showFolders
             Dim showParentFolder = _showParentFolder
-            Dim includeSubfolders = _includeSubfolders
+            Dim includeSubfolders = IncludesSubfoldersOf(folderPath)
             Dim syncResult As FolderSyncResult
             Try
                 syncResult = Await Task.Run(Function() BuildFolderSyncResult(folderPath, thumbnailToken,

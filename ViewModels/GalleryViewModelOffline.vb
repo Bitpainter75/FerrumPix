@@ -263,7 +263,7 @@ Namespace ViewModels
 
             ' Sind die Unterordner einbezogen, kommen ihre Bilder dazu, ebenfalls aus dem Katalog
             ' (GalleryViewModelSubfolders).
-            If _includeSubfolders Then
+            If IncludesSubfoldersOf(folderPath) Then
                 StartSubfolderLoad(folderPath, thumbnailToken, If(missing, FolderState.Missing, FolderState.Unreachable))
             End If
         End Function

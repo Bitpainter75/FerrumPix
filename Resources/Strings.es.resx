@@ -14148,4 +14148,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} inserta la ISO, {aperture} la apertura, {focal} la distancia focal convertida a formato completo, {width} y {height} el tamaño de la imagen en píxeles. Si falta el dato, el lugar queda vacío.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>En la carpeta personal y en la raíz de una unidad la galería solo muestra las imágenes de esa carpeta, para no leer todo el equipo</value>
+  </data>
 </root>

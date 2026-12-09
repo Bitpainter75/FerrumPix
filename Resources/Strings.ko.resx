@@ -14192,4 +14192,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso}는 ISO, {aperture}는 조리개, {focal}은 풀프레임 환산 초점 거리, {width}와 {height}는 픽셀 단위 이미지 크기를 넣습니다. 정보가 없으면 그 자리는 비어 있습니다.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>개인 폴더와 드라이브 루트에서는 컴퓨터 전체를 읽지 않도록 갤러리가 그 폴더의 사진만 보여줍니다</value>
+  </data>
 </root>

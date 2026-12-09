@@ -14188,4 +14188,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} vloží ISO, {aperture} clonu, {focal} ohniskovou vzdálenost přepočtenou na kinofilm, {width} a {height} velikost obrázku v pixelech. Když údaj chybí, místo zůstane prázdné.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>V osobní složce a v kořeni jednotky ukazuje galerie jen obrázky této složky, aby se nenačítal celý počítač</value>
+  </data>
 </root>

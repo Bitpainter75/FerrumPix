@@ -14192,4 +14192,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} menyisipkan ISO, {aperture} bukaan, {focal} panjang fokus yang dikonversi ke full frame, {width} dan {height} ukuran gambar dalam piksel. Jika datanya tidak ada, tempat itu tetap kosong.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>Di folder pribadi dan di akar drive, galeri hanya menampilkan gambar dari folder itu, agar seluruh komputer tidak dibaca</value>
+  </data>
 </root>

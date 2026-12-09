@@ -4,7 +4,8 @@ Imports System.Threading.Tasks
 Namespace Services
 
     ''' <summary>Raeumt beim Start weg, was FerrumPix ueber versteckte Ordner weiss, solange
-    ''' "Versteckte Ordner anzeigen" aus ist.
+    ''' "Versteckte Ordner anzeigen" aus ist, und immer, was es ueber seinen eigenen Datenordner
+    ''' weiss (FileOperationPolicy.IsInDataFolder).
     '''
     ''' <para>WOHER ES KOMMT: frueher erkannte FerrumPix einen versteckten Ordner nur am Punkt im
     ''' Namen. Unter Windows standen AppData und die alten Verknuepfungen im Benutzerordner deshalb
@@ -27,7 +28,8 @@ Namespace Services
         ''' <summary>Startet das Aufraeumen im Hintergrund, wenn der Schalter aus ist. Wartet nicht:
         ''' der Start soll weiterlaufen, Fehler stehen im Protokoll.</summary>
         Public Shared Sub StartAfterStartupIfNeeded()
-            If AppSettingsService.Load().ShowHiddenFolders Then Return
+            ' Laeuft immer: der Datenordner wird auch mit eingeschalteten versteckten Ordnern
+            ' aufgeraeumt; die versteckten nur, wenn der Schalter aus ist (Run).
             Dim ignored = Task.Run(Sub()
                                        Try
                                            Run()
@@ -47,12 +49,18 @@ Namespace Services
                 Return (0, 0)
             End If
             Using klammer
-                FileOperationPolicy.ClearHiddenFolderCache()
-                Dim catalogRemoved = LibraryService.Instance.RemoveHiddenFolderRecords(AddressOf FileOperationPolicy.IsInHiddenFolderOnDisk)
-                Dim thumbnailsRemoved = ThumbnailCacheService.DeleteFolderCachesWhere(AddressOf FileOperationPolicy.IsHiddenFolderChain)
+                ' DER DATENORDNER IMMER und ganz: dort liegen nie Fotos. Was ein irrtuemlicher
+                ' Durchlauf dort angelegt hat (Kacheln von Kacheln), geht samt Katalogzeilen.
+                Dim catalogRemoved = LibraryService.Instance.RemoveHiddenFolderRecords(AddressOf FileOperationPolicy.IsInDataFolder, keepOwnData:=False)
+                Dim thumbnailsRemoved = ThumbnailCacheService.DeleteFolderCachesWhere(AddressOf FileOperationPolicy.IsInDataFolder)
+                If Not AppSettingsService.Load().ShowHiddenFolders Then
+                    FileOperationPolicy.ClearHiddenFolderCache()
+                    catalogRemoved += LibraryService.Instance.RemoveHiddenFolderRecords(AddressOf FileOperationPolicy.IsInHiddenFolderOnDisk)
+                    thumbnailsRemoved += ThumbnailCacheService.DeleteFolderCachesWhere(AddressOf FileOperationPolicy.IsHiddenFolderChain)
+                End If
                 If catalogRemoved > 0 OrElse thumbnailsRemoved > 0 Then
                     DiagnosticLogService.LogAlways("HiddenFolderCleanup",
-                                                   $"{catalogRemoved} catalogue paths and {thumbnailsRemoved} thumbnails from hidden folders removed")
+                                                   $"{catalogRemoved} catalogue paths and {thumbnailsRemoved} thumbnails from hidden folders and the data folder removed")
                 End If
                 Return (catalogRemoved, thumbnailsRemoved)
             End Using

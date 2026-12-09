@@ -454,7 +454,32 @@ Namespace Services
         ''' (<see cref="IsInSystemFolder"/>): was in keine Trefferliste, keinen Katalog und keine
         ''' Ordnerliste gehoert.</summary>
         Public Shared Function IsTrashOrSystemFolder(path As String) As Boolean
-            Return IsTrashFolder(path) OrElse IsInSystemFolder(path)
+            Return IsTrashFolder(path) OrElse IsInSystemFolder(path) OrElse IsInDataFolder(path)
+        End Function
+
+        ''' <summary>Liegt der Pfad im Datenordner von FerrumPix (AppFolders.DataRoot) oder im
+        ''' Speicher der Vorschaubilder (ThumbnailCacheService.CurrentCacheRoot)? Dann ist er nie ein
+        ''' Foto: nie im Ordnerbaum, in keiner Trefferliste, in keinem Katalog, auch nicht mit
+        ''' "Versteckte Ordner anzeigen".
+        '''
+        ''' WARUM: liegt der Datenordner in einem Ordner, den die Galerie mit "Bilder aus Unterordnern
+        ''' zeigen" oder der Katalogindex durchlaeuft (ein selbst gewaehlter Ort auf D:\, unter Windows
+        ''' bis 0.9.98-2 auch AppData), wuerden die Kacheln selbst als Bilder gelistet und bekaemen
+        ''' eigene Kacheln, in einem neuen Unterordner des Speichers, der beim naechsten Durchgang
+        ''' wieder gelistet wird. Der Speicher wuechse mit jedem Durchgang.
+        '''
+        ''' Reine Zeichenkettenarbeit gegen zwei feste Orte. Ein Datenordner ist bei der Wahl leer
+        ''' oder schon einer (AppFolders.ValidateNewDataFolder), Fotos liegen darin also nicht.</summary>
+        Public Shared Function IsInDataFolder(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) OrElse path.Contains("://", StringComparison.Ordinal) Then Return False
+            Try
+                Dim dataRoot = AppFolders.DataRoot
+                If Not String.IsNullOrEmpty(dataRoot) AndAlso PathIdentity.IsAncestorOrSelf(dataRoot, path) Then Return True
+                Dim cacheRoot = ThumbnailCacheService.CurrentCacheRoot
+                If Not String.IsNullOrEmpty(cacheRoot) AndAlso PathIdentity.IsAncestorOrSelf(cacheRoot, path) Then Return True
+            Catch
+            End Try
+            Return False
         End Function
 
         ''' <summary>True fuer einen Papierkorb des Systems - den je Datentraeger (".Trash-1000",

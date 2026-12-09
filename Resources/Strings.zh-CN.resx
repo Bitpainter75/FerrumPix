@@ -14146,4 +14146,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} 填入 ISO，{aperture} 填入光圈，{focal} 填入换算为全画幅的焦距，{width} 和 {height} 填入以像素计的图像尺寸。缺少该信息时，此处留空。</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>在个人文件夹和驱动器根目录中，图库只显示该文件夹中的图片，以免读取整台电脑</value>
+  </data>
 </root>

@@ -14188,4 +14188,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} vult de ISO in, {aperture} het diafragma, {focal} de brandpuntsafstand omgerekend naar kleinbeeld, {width} en {height} de beeldgrootte in pixels. Ontbreekt het gegeven, dan blijft de plek leeg.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>In de persoonlijke map en in de hoofdmap van een station toont de galerie alleen de afbeeldingen van die map, zodat niet de hele computer wordt ingelezen</value>
+  </data>
 </root>

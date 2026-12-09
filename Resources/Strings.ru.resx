@@ -14188,4 +14188,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} подставляет ISO, {aperture} диафрагму, {focal} фокусное расстояние в пересчёте на полный кадр, {width} и {height} размер изображения в пикселях. Если значения нет, место остаётся пустым.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>В личной папке и в корне диска галерея показывает только изображения этой папки, чтобы не считывать весь компьютер</value>
+  </data>
 </root>

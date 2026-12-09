@@ -14188,4 +14188,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} lisää ISO-arvon, {aperture} aukon, {focal} kinokoon polttovälin, {width} ja {height} kuvan koon pikseleinä. Jos tieto puuttuu, kohta jää tyhjäksi.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>Kotikansiossa ja aseman juuressa galleria näyttää vain tämän kansion kuvat, jotta koko tietokonetta ei lueta</value>
+  </data>
 </root>

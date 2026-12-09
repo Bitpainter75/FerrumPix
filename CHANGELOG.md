@@ -18,6 +18,16 @@
   selections. Search results now carry their capture data, and all filters combine with them as
   they do in a folder.
 
+- **No subfolder view on the personal folder or a whole drive.** With "Show pictures from
+  subfolders" on, a click on the personal folder or the root of a drive went through the whole
+  computer and read every picture into the catalogue. There the gallery now shows only the
+  pictures of that folder; one level down the setting works as before.
+
+- **FerrumPix leaves its own data folder alone.** If the data folder lies inside a folder the
+  gallery or the catalogue goes through, its thumbnails were listed as pictures and got
+  thumbnails of their own, so the storage kept growing. The data folder is now always skipped,
+  and what was stored about it is removed at start.
+
 - **Fine adjustment with SHIFT.** Holding SHIFT while dragging a slider moves it ten times more
   slowly, for small corrections. Pressing or releasing SHIFT during the drag doesn't make the
   slider jump.

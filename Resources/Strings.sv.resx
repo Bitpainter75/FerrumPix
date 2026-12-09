@@ -14188,4 +14188,7 @@
   <data name="iso_setzt_die_ISO_ein_aperture_die_Blende_focal__f9d180a0" xml:space="preserve">
     <value>{iso} sätter in ISO, {aperture} bländaren, {focal} brännvidden omräknad till fullformat, {width} och {height} bildstorleken i pixlar. Saknas uppgiften förblir platsen tom.</value>
   </data>
+  <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
+    <value>I den personliga mappen och i roten av en enhet visar galleriet bara bilderna i den mappen, så att inte hela datorn läses in</value>
+  </data>
 </root>

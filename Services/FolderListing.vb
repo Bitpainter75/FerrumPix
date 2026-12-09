@@ -182,6 +182,8 @@ Namespace Services
         Private Shared Function IsShown(folderPath As String, showHidden As Boolean) As Boolean
             Dim name = Path.GetFileName(folderPath)
             If FileOperationPolicy.IsSystemFolderName(name) Then Return False
+            ' Der Datenordner nie, auch nicht mit eingeschalteten versteckten (IsInDataFolder).
+            If FileOperationPolicy.IsInDataFolder(folderPath) Then Return False
             Return showHidden OrElse Not FileOperationPolicy.IsHiddenFolder(folderPath)
         End Function
 
@@ -191,6 +193,7 @@ Namespace Services
         Private Shared Function IsShown(folderPath As String, attributes As FileAttributes, showHidden As Boolean) As Boolean
             Dim name = Path.GetFileName(folderPath)
             If FileOperationPolicy.IsSystemFolderName(name) Then Return False
+            If FileOperationPolicy.IsInDataFolder(folderPath) Then Return False
             Return showHidden OrElse Not FileOperationPolicy.IsHiddenFolderEntry(name, attributes)
         End Function
 
