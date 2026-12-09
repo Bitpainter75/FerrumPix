@@ -1092,6 +1092,28 @@ Namespace Models
             End If
         End Sub
 
+        ''' <summary>Legt die Aufnahmedaten der Katalogzeile an das Element: Aufnahmezeit, Kamera,
+        ''' Objektiv, Brennweite, ISO, Blende, Belichtungszeit.
+        '''
+        ''' <para>Fuer die Treffer einer Suche. Die Elemente einer Trefferliste entstehen aus der
+        ''' Katalogzeile und nicht aus dem Ordnerlauf; ohne diese Werte stand die rechte Spalte des
+        ''' Filters (Kamera, Objektiv, Brennweite, ISO) dort leer, ein gewaehlter Wert liess kein Bild
+        ''' mehr durch, und der Zeitraum des Aufnahmedatums ebenso (Nutzerbefund: Kamera und
+        ''' Objektiv liessen sich nicht zusammen mit einem Suchwort filtern). Kein Plattenzugriff.</para></summary>
+        Public Sub ApplyCatalogCaptureData(meta As LibraryImageMeta)
+            If meta Is Nothing Then Return
+            ExifDateTaken = ExifService.ParseExifDateTime(meta.DateTaken)
+            ExifDateTakenOffset = meta.DateTakenOffset
+            ExifDateModified = ExifService.ParseExifDateTime(meta.DateModifiedExif)
+            ExifCamera = meta.Camera
+            CaptureMode = meta.CaptureMode
+            ExifIso = meta.Iso
+            ExifAperture = meta.Aperture
+            ExifLens = meta.Lens
+            ExifFocalLength = meta.FocalLengthMm
+            ExifShutterSpeed = meta.ShutterSpeed
+        End Sub
+
         ''' <summary>Uebernimmt den Stand, den der Dateisystemlauf fuer DIESELBE Datei ermittelt hat.
         '''
         ''' <para>Gedacht fuer den Ordnerwechsel: dort steht zuerst eine Kachel aus dem Katalog auf

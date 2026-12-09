@@ -11,6 +11,13 @@
   2024-05-01" let every photo from 2024 through, and "after 01.05.2024" almost everything. The date
   is now compared as a date, and a day, a month (2024-05) or a year (2024) means the whole period.
 
+- **Camera and lens filters work together with a search.** When the gallery searched the whole
+  catalogue, the camera, lens, focal length and ISO column disappeared from the filter as soon as
+  a search term was entered, and a camera chosen before let no photo through. The capture date
+  range had the same problem, and so did saved searches and the keyword, person and place
+  selections. Search results now carry their capture data, and all filters combine with them as
+  they do in a folder.
+
 ## 0.9.98
 
 ### Changes

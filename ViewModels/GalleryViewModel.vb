@@ -8039,6 +8039,8 @@ Namespace ViewModels
                                                           ' auf "Ohne Datum" und die Sortierung nach Erstellungs- oder
                                                           ' Aenderungsdatum sortierte nach nichts.
                                                           item.ApplyCatalogFileDates(m.FileCreatedAt, m.ScannedSourceModifiedAt)
+                                                          ' Fuer die Filter nach Aufnahmedaten und Zeitraum.
+                                                          item.ApplyCatalogCaptureData(m)
                                                           If uncatalogued.Contains(m.FilePath) Then undated.Add(item)
                                                           Return item
                                                       End Function).ToList()
@@ -9774,6 +9776,8 @@ Namespace ViewModels
                 ' Siehe den anderen Weg oben: ohne die Dateidaten aus dem Katalog kennt weder die
                 ' Zeitleiste noch die Sortierung ein Datum.
                 neu.ApplyCatalogFileDates(meta.FileCreatedAt, meta.ScannedSourceModifiedAt)
+                ' Fuer die Filter nach Aufnahmedaten und Zeitraum (siehe ApplyCatalogCaptureData).
+                neu.ApplyCatalogCaptureData(meta)
                 _allItems.Add(neu)
                 added = True
             Next
