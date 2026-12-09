@@ -91,6 +91,15 @@ Namespace Services
             Return FindByName(name, CameraKeysForFile(path))
         End Function
 
+        ''' <summary>Wie <see cref="ResolveByName"/>, aber nur, wenn genau ein Profil dieses Namens
+        ''' fuer die Kamera da ist (gleicher Name mit anderem Inhalt: Nothing).</summary>
+        Public Shared Function ResolveByNameUnique(name As String, path As String) As CameraProfileEntry
+            If String.IsNullOrWhiteSpace(name) OrElse String.IsNullOrWhiteSpace(path) Then Return Nothing
+            Dim matches = ProfilesFor(CameraKeysForFile(path)).
+                Where(Function(e) String.Equals(e.ProfileName, name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList()
+            Return If(matches.Count = 1, matches(0), Nothing)
+        End Function
+
         ''' <summary>Ein eingelesener Stand; wird als Ganzes ersetzt, nie veraendert.</summary>
         Private NotInheritable Class Snapshot
             Friend Folders As String() = Array.Empty(Of String)()
@@ -158,8 +167,16 @@ Namespace Services
             End SyncLock
         End Sub
 
+        ''' <summary>Liest ausdruecklich neu ein ("Neu einlesen" in den Einstellungen) und verwirft
+        ''' dabei alle Merker nach Laenge und Schreibzeit (Koepfe, Fingerabdruecke, ganze Profile,
+        ''' Profile der DNGs): ein Profil, das durch eine gleich grosse Datei mit beibehaltener Zeit
+        ''' ersetzt wurde (Entpacken eines Archivs), wird danach neu gelesen. Gehasht wird dabei nicht
+        ''' bei jedem Zugriff, nur hier.</summary>
         Public Shared Function ReloadAsync() As Task
-            Dim run = Task.Run(Sub() Reload())
+            Dim run = Task.Run(Sub()
+                                   ForgetMemos()
+                                   Reload()
+                               End Sub)
             SyncLock _loadGate
                 _loadTask = run
             End SyncLock
@@ -207,6 +224,16 @@ Namespace Services
                 Return If(current Is Nothing, 0, current.Unusable)
             End Get
         End Property
+
+        Friend Shared Sub ForgetMemos()
+            SyncLock _memoLock
+                _headers.Clear()
+                _digests.Clear()
+                _full.Clear()
+                _fullOrder.Clear()
+            End SyncLock
+            RawDecodeService.ForgetCameraProfileMemos()
+        End Sub
 
         Private Shared Sub Reload()
             SyncLock _reloadGate

@@ -2004,6 +2004,30 @@ Namespace Services
         ''' Uebertragen bleibt das Ziel dann, wie es ist.
         Private _cameraProfileKnown As Boolean
 
+        ''' <summary>Die Datei, deren Kamera einen Verweis nach Namen (CameraProfileLibrary.NameProfileKey)
+        ''' aufloest, fuer Wege ohne eigenen Pfad (Weissabgleich der Punktkette, Pipette). Gesetzt
+        ''' von denen, die die Datei kennen (Editor, ImageProcessor.WithExposureInSource); nicht
+        ''' gespeichert, nicht uebertragen.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property CameraProfileSourcePath As String = ""
+
+        ''' <summary>Bindet einen Verweis nach Namen an das Profil der Kamera von
+        ''' <paramref name="path"/>, wenn er dort eindeutig aufloesbar ist: Pfad und Fingerabdruck
+        ''' ins Rezept wie bei einer eigenen Wahl. Danach ist die Bearbeitung an genau dieses Profil
+        ''' gebunden; ein spaeter ersetztes gleichnamiges Profil gilt als geaendert. Ein Verweis, der
+        ''' sich nicht oder nicht eindeutig aufloesen laesst, bleibt ein Name. True, wenn gebunden.</summary>
+        Public Function BindCameraProfileName(path As String) As Boolean
+            If Not CameraProfileLibrary.IsNameProfileKey(CameraProfile) OrElse String.IsNullOrWhiteSpace(path) Then Return False
+            Dim found = CameraProfileLibrary.ResolveByNameUnique(CameraProfileName, path)
+            If found Is Nothing Then Return False
+            Dim digest = CameraProfileLibrary.DigestFor(found)
+            If digest.Length = 0 Then Return False
+            CameraProfile = found.RelativePath
+            CameraProfileName = found.ProfileName
+            CameraProfileDigest = digest
+            Return True
+        End Function
+
         ''' <summary>Traegt dieses Rezept eine Aussage ueber das Kameraprofil (auch "Standard")? Siehe
         ''' <see cref="ApplyTransferredCameraProfileFrom"/>.</summary>
         <System.Text.Json.Serialization.JsonIgnore>
@@ -2559,7 +2583,7 @@ Namespace Services
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
             "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion",
-            "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
+            "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
@@ -3104,12 +3128,16 @@ Namespace Services
                 End If
             Else
                 Dim keys = CameraProfileLibrary.CameraKeysForFile(targetPath)
-                Dim found = CameraProfileLibrary.FindByName(If(other.CameraProfileName, ""), keys)
-                ' Dieselbe Kamera und derselbe Inhalt: das Profil der Quelle selbst.
-                If found Is Nothing AndAlso keys.Count > 0 Then
+                ' ZUERST DERSELBE INHALT: das Profil mit dem gespeicherten Fingerabdruck, wenn es zur
+                ' Kamera des Ziels passt. Erst ohne ein solches nach dem Namen; sonst naehme ein
+                ' gleichnamiges, aber anderes Profil den Platz der eigentlichen Wahl ein.
+                Dim found As CameraProfileEntry = Nothing
+                If Not String.IsNullOrEmpty(other.CameraProfileDigest) AndAlso keys.Count > 0 AndAlso
+                   Not CameraProfileLibrary.IsNameProfileKey(other.CameraProfile) Then
                     Dim same = CameraProfileLibrary.Resolve(other.CameraProfile, other.CameraProfileDigest, other.CameraProfileName)
                     If same IsNot Nothing AndAlso keys.Contains(same.CameraKey) Then found = same
                 End If
+                If found Is Nothing Then found = CameraProfileLibrary.FindByName(If(other.CameraProfileName, ""), keys)
                 If found Is Nothing Then
                     CameraProfile = "" : CameraProfileName = "" : CameraProfileDigest = "" : CameraProfileToneCurve = False
                     DiagnosticLogService.LogAlways("ImageAdjustments.CameraProfile",
@@ -3125,9 +3153,11 @@ Namespace Services
                     result = CameraProfileTransfer.Transferred
                 End If
             End If
-            ' Die Angabe des Referenzprogramms gilt nur fuer dasselbe Profil.
-            CameraProfileXmpDigest = If(String.Equals(CameraProfileName, other.CameraProfileName, StringComparison.Ordinal) AndAlso
-                                        CameraProfile.Length > 0, If(other.CameraProfileXmpDigest, ""), "")
+            ' Die Angabe des Referenzprogramms gilt nur fuer ein inhaltsgleiches Profil (gleicher
+            ' eigener Fingerabdruck), nicht schon fuer eines gleichen Namens.
+            CameraProfileXmpDigest = If(CameraProfile.Length > 0 AndAlso Not String.IsNullOrEmpty(CameraProfileDigest) AndAlso
+                                        String.Equals(CameraProfileDigest, other.CameraProfileDigest, StringComparison.OrdinalIgnoreCase),
+                                        If(other.CameraProfileXmpDigest, ""), "")
             If String.IsNullOrEmpty(before) <> String.IsNullOrEmpty(CameraProfile) Then FollowCameraProfileStart(targetPath, before)
             If Not String.Equals(before, CameraProfile, StringComparison.Ordinal) AndAlso
                WhiteBalanceAnchorX > 0.0 AndAlso WhiteBalanceAnchorY > 0.0 Then
@@ -3502,6 +3532,7 @@ Namespace Services
                 .CameraProfileDigest = CameraProfileDigest,
                 .CameraProfileToneCurve = CameraProfileToneCurve,
                 .CameraProfileXmpDigest = CameraProfileXmpDigest,
+                .CameraProfileSourcePath = CameraProfileSourcePath,
                 .RawModelDenoise = RawModelDenoise,
                 .RawModelDenoiseStrength = RawModelDenoiseStrength,
                 .LensDistortion = LensDistortion,

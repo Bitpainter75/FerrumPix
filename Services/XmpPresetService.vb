@@ -780,9 +780,26 @@ Namespace Services
                 adj.CameraProfileDigest = ""
                 adj.CameraProfileToneCurve = False
                 adj.CameraProfileXmpDigest = GetXmpString(values, "CameraProfileDigest")
+                ' Der Schalter der Tonkurve nur aus dem eigenen Namensraum (XmpPresetWriter); eine
+                ' fremde XMP traegt ihn nicht, dann aus.
+                adj.CameraProfileToneCurve = String.Equals(PresetNamespaceValue(rawText, NameOf(ImageAdjustments.CameraProfileToneCurve)),
+                                                           "True", StringComparison.OrdinalIgnoreCase)
+                ' Auf ein Foto angewandt und fuer seine Kamera eindeutig: Pfad und Fingerabdruck ins
+                ' Rezept wie bei einer eigenen Wahl; sonst bleibt der Name.
+                If Not String.IsNullOrWhiteSpace(imagePath) AndAlso RawPreviewService.IsSupportedRaw(imagePath) Then
+                    adj.BindCameraProfileName(imagePath)
+                End If
             End If
 
             Return adj
+        End Function
+
+        ''' <summary>Der Wert des Felds <paramref name="fieldName"/> im eigenen Namensraum, oder "".</summary>
+        Private Shared Function PresetNamespaceValue(text As String, fieldName As String) As String
+            Dim prefix = PresetPrefixIn(text)
+            If prefix Is Nothing Then Return ""
+            Dim m = Regex.Match(text, "(?<![A-Za-z0-9_:])" & Regex.Escape(prefix) & ":" & Regex.Escape(fieldName) & "\s*=\s*""(?<v>[^""]*)""")
+            Return If(m.Success, Net.WebUtility.HtmlDecode(m.Groups("v").Value).Trim(), "")
         End Function
 
         ''' <summary>Steht das Feld <paramref name="fieldName"/> im eigenen Namensraum des Textes?</summary>
@@ -838,6 +855,8 @@ Namespace Services
             If look Is Nothing Then Return Nothing
             Dim fields = LoadPresetFields(xmpPath)
             If fields Is Nothing Then Return look
+            ' Mit dem Eintrag Kameraprofil, aber ohne crs:CameraProfile stand die Quelle auf Standard.
+            If AdjustmentEntries.IncludesCameraProfile(fields) AndAlso Not look.CameraProfileKnown Then look.CameraProfile = ""
             Return AdjustmentEntries.Extract(look, AdjustmentEntries.EntriesForFields(fields))
         End Function
 

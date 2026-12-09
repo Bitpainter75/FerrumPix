@@ -1238,7 +1238,7 @@ Namespace Services
                                                      If(adj Is Nothing, 0.0, adj.RawExposureEv()), applied,
                                                      knee:=If(adj Is Nothing, RawDecodeService.HighlightRecoveryKnee, adj.RawHighlightKnee()),
                                                      rawStage:=rawStage)
-            renderAdj = WithExposureInSource(adj, applied, rawStage, ContrastPivotForSource(path, rawStage))
+            renderAdj = WithExposureInSource(adj, applied, rawStage, ContrastPivotForSource(path, rawStage), path)
             ' Steckt die Belichtung schon in der RAW-Stufe, traegt die Quelle einen Regler, den eine
             ' Protokollebene zuruecknehmen soll. Dann den Ursprung ohne Belichtung dazu, ein zweiter
             ' Decode NACH dem ersten (nie zwei gleichzeitig) und nur, wenn eine solche Ebene wirkt.
@@ -1270,7 +1270,7 @@ Namespace Services
                                                               If(adj Is Nothing, RawDecodeService.HighlightRecoveryKnee, adj.RawHighlightKnee()))
             Dim rawStage = decoded IsNot Nothing AndAlso RawDecodeService.DevelopsThroughRawStageFor(path, LensChoiceFrom(adj))
             Dim inSource = If(rawStage, exposureEv, 0.0)
-            renderAdj = WithExposureInSource(adj, inSource, rawStage, ContrastPivotForSource(path, rawStage))
+            renderAdj = WithExposureInSource(adj, inSource, rawStage, ContrastPivotForSource(path, rawStage), path)
             ' Wie beim vollen Decode: mit Protokollebene der Ursprung ohne Belichtung dazu.
             If decoded IsNot Nothing AndAlso inSource <> 0.0 AndAlso HasVisibleRestoreLayer(adj) Then
                 RegisterRestoreOrigin(decoded, RawDecodeService.TryDecodeThumbnail(path, LensChoiceFrom(adj),
@@ -1289,15 +1289,23 @@ Namespace Services
         ''' Drehpunkt des Kontrasts dieses Bildes (ImageAdjustments.ContrastPivotInSource, 0 ohne).</summary>
         Friend Shared Function WithExposureInSource(adj As ImageAdjustments, appliedEv As Double,
                                                     fromRawStage As Boolean,
-                                                    Optional contrastPivot As Double = 0.0) As ImageAdjustments
+                                                    Optional contrastPivot As Double = 0.0,
+                                                    Optional sourcePath As String = Nothing) As ImageAdjustments
+            ' <sourcePath>: die Datei des Quellbilds, fuer den Weissabgleich mit Kameraprofil
+            ' (ImageAdjustments.CameraProfileSourcePath); Nothing laesst den Vermerk, wie er ist.
             If adj Is Nothing Then Return Nothing
             Dim points = CSng(appliedEv * ImageAdjustments.ExposurePointsPerStop)
+            ' Nur mit Kameraprofil: ohne bleibt alles wie vorher, auch das Rezept selbst als Rueckgabe.
+            Dim wantedPath = If(String.IsNullOrEmpty(adj.CameraProfile), adj.CameraProfileSourcePath,
+                                If(sourcePath, adj.CameraProfileSourcePath))
             If adj.ExposureInSource = points AndAlso adj.SourceFromRawStage = fromRawStage AndAlso
-               adj.ContrastPivotInSource = contrastPivot Then Return adj
+               adj.ContrastPivotInSource = contrastPivot AndAlso
+               String.Equals(adj.CameraProfileSourcePath, wantedPath, StringComparison.Ordinal) Then Return adj
             Dim copy = adj.Clone()
             copy.ExposureInSource = points
             copy.SourceFromRawStage = fromRawStage
             copy.ContrastPivotInSource = contrastPivot
+            copy.CameraProfileSourcePath = If(wantedPath, "")
             Return copy
         End Function
 

@@ -423,7 +423,10 @@ Namespace Services
             Select Case tag
                 Case TagUniqueCameraModel, TagColorMatrix1, TagColorMatrix2, TagCalibrationIlluminant1, TagCalibrationIlluminant2,
                      TagProfileName, TagProfileHueSatMapDims, TagProfileHueSatMapData1, TagProfileHueSatMapData2, TagProfileToneCurve,
-                     TagForwardMatrix1, TagForwardMatrix2, TagProfileLookTableDims, TagProfileLookTableData
+                     TagForwardMatrix1, TagForwardMatrix2, TagProfileLookTableDims, TagProfileLookTableData,
+                     TagBaselineExposureOffset, TagProfileHueSatMapEncoding, TagProfileLookTableEncoding
+                    ' Auch die Felder, die mitrechnen, ohne eine Tabelle zu sein: ein Versatz oder eine
+                    ' Kodierung hinter dem Dateiende hiesse sonst still 0.
                     Return True
             End Select
             Return False
@@ -447,6 +450,9 @@ Namespace Services
                 Case TagForwardMatrix2 : Return "ForwardMatrix2"
                 Case TagProfileLookTableDims : Return "ProfileLookTableDims"
                 Case TagProfileLookTableData : Return "ProfileLookTableData"
+                Case TagBaselineExposureOffset : Return "BaselineExposureOffset"
+                Case TagProfileHueSatMapEncoding : Return "ProfileHueSatMapEncoding"
+                Case TagProfileLookTableEncoding : Return "ProfileLookTableEncoding"
             End Select
             Return tag.ToString(Globalization.CultureInfo.InvariantCulture)
         End Function

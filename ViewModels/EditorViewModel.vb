@@ -7432,8 +7432,11 @@ Namespace ViewModels
                     Dim anchor = New WhitePoint(_whiteBalanceAnchorX, _whiteBalanceAnchorY)
                     ' Mit den Kameramatrizen der Aufnahme, wenn die Kette sie nimmt: dieselbe
                     ' Entscheidung wie dort (ImageProcessor.WhiteBalanceCameraOf).
+                    ' Mit Kameraprofil dessen Matrizen, aufgeloest wie im Decode (Datei des Bildes).
                     Dim camera = ImageProcessor.WhiteBalanceCameraOf(New ImageAdjustments With {
-                        .WhiteBalanceModel = _whiteBalanceModel, .WhiteBalanceCamera = _whiteBalanceCamera})
+                        .WhiteBalanceModel = _whiteBalanceModel, .WhiteBalanceCamera = _whiteBalanceCamera,
+                        .CameraProfile = _cameraProfile, .CameraProfileName = _cameraProfileName,
+                        .CameraProfileDigest = _cameraProfileDigest, .CameraProfileSourcePath = RenderSourcePath})
                     ' Ab Modell 4 wirkt der Weissabgleich bei RAW vor der Grundtonkurve: die Stelle
                     ' dorthin zurueckrechnen, wo er sie vorfindet (ImageProcessor.WhiteBalanceSample).
                     Dim sample = ImageProcessor.WhiteBalanceSample(GetCurrentAdjustments(forPreview:=True),
@@ -27316,6 +27319,7 @@ Namespace ViewModels
                 .CameraProfileDigest = _cameraProfileDigest,
                 .CameraProfileToneCurve = _cameraProfileToneCurve,
                 .CameraProfileXmpDigest = _cameraProfileXmpDigest,
+                .CameraProfileSourcePath = If(_cameraProfile.Length > 0, RenderSourcePath, ""),
                 .RawModelDenoise = _rawModelDenoise,
                 .RawModelDenoiseStrength = _rawModelDenoiseStrength,
                 .LensDistortion = _lensDistortion,

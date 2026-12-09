@@ -97,7 +97,9 @@ Namespace Services
                 ' Das Profil, das eine DNG selbst traegt: aus der Datei, und nur, solange sein Inhalt
                 ' der gespeicherte ist.
                 If CameraProfileLibrary.IsFileProfileKey(choice.CameraProfile) Then
-                    Dim own = If(String.IsNullOrEmpty(path), Nothing, FileCameraProfile(path))
+                    ' Ohne Pfad (Weg ohne Datei): das schon vorbereitete Profil zu diesem Fingerabdruck.
+                    If String.IsNullOrEmpty(path) Then Return CameraProfileStageByDigest(choice.CameraProfileDigest)
+                    Dim own = FileCameraProfile(path)
                     If own Is Nothing OrElse (Not String.IsNullOrEmpty(choice.CameraProfileDigest) AndAlso
                                               Not String.Equals(own.Digest, choice.CameraProfileDigest, StringComparison.OrdinalIgnoreCase)) Then
                         DiagnosticLogService.LogAlways("RawDecodeService.CameraProfile", "Profil der Datei fehlt oder ist geaendert, Standard")
@@ -193,24 +195,29 @@ Namespace Services
             Return Nothing
         End Function
 
-        Private Shared ReadOnly _fileProfiles As New Dictionary(Of String, (Time As DateTime, Profile As DcpProfile))(StringComparer.Ordinal)
+        Private Shared ReadOnly _fileProfiles As New Dictionary(Of String, (Time As DateTime, Length As Long, Profile As DcpProfile))(StringComparer.Ordinal)
         Private Shared ReadOnly _fileProfilesLock As New Object()
 
         ''' <summary>Das Kameraprofil, das eine DNG im ersten Verzeichnis traegt, oder Nothing (keine
-        ''' DNG, keine ColorMatrix, ein abgelehntes Feld). Gemerkt nach Pfad und Schreibzeit. Das
+        ''' DNG, keine ColorMatrix, ein abgelehntes Feld). Gemerkt nach Pfad, Laenge und Schreibzeit
+        ''' (ForgetCameraProfileMemos verwirft es bei "Neu einlesen"). Das
         ''' Entwickeln derselben Datei mit ihrem Profil ist nach ProfileEmbedPolicy immer erlaubt;
         ''' herausgeloest wird nichts.</summary>
         Public Shared Function FileCameraProfile(path As String) As DcpProfile
             If String.IsNullOrWhiteSpace(path) OrElse Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return Nothing
             Dim time As DateTime
+            Dim length As Long
             Try
-                time = IO.File.GetLastWriteTimeUtc(path)
+                Dim info As New IO.FileInfo(path)
+                If Not info.Exists Then Return Nothing
+                time = info.LastWriteTimeUtc
+                length = info.Length
             Catch
                 Return Nothing
             End Try
             SyncLock _fileProfilesLock
-                Dim known As (Time As DateTime, Profile As DcpProfile) = Nothing
-                If _fileProfiles.TryGetValue(path, known) AndAlso known.Time = time Then Return known.Profile
+                Dim known As (Time As DateTime, Length As Long, Profile As DcpProfile) = Nothing
+                If _fileProfiles.TryGetValue(path, known) AndAlso known.Time = time AndAlso known.Length = length Then Return known.Profile
             End SyncLock
             Dim profile As DcpProfile = Nothing
             Try
@@ -220,10 +227,22 @@ Namespace Services
             End Try
             SyncLock _fileProfilesLock
                 If _fileProfiles.Count > 64 Then _fileProfiles.Clear()
-                _fileProfiles(path) = (time, profile)
+                _fileProfiles(path) = (time, length, profile)
             End SyncLock
             Return profile
         End Function
+
+        ''' <summary>Verwirft die gemerkten Profile der DNGs und die vorbereiteten Profile. Fuer das
+        ''' ausdrueckliche "Neu einlesen" (CameraProfileLibrary.ReloadAsync): eine Datei, die durch
+        ''' eine gleich grosse mit gleicher Schreibzeit ersetzt wurde, wird danach neu gelesen.</summary>
+        Friend Shared Sub ForgetCameraProfileMemos()
+            SyncLock _fileProfilesLock
+                _fileProfiles.Clear()
+            End SyncLock
+            SyncLock _profileStagesLock
+                _profileStages.Clear()
+            End SyncLock
+        End Sub
 
         ''' <summary>Das Aufnahmeweiss (x, y), das die Matrizen liefern, mit denen diese Datei mit der
         ''' Wahl entwickelt wird: mit Profil aus dessen ColorMatrizen, sonst aus der eigenen Tabelle

@@ -95,6 +95,8 @@ Namespace Services
                 result.OwnFields.Add(field)
             Next
 
+            own.AddRange(work.OwnExtras)
+
             Dim id = If(String.IsNullOrWhiteSpace(uuid), Guid.NewGuid().ToString("N").ToUpperInvariant(), uuid.Trim())
             Dim text As New StringBuilder()
             text.Append("<x:xmpmeta xmlns:x=""adobe:ns:meta/"" x:xmptk=""FerrumPix"">").Append(vbLf)
@@ -177,6 +179,9 @@ Namespace Services
             Public ReadOnly Attributes As New List(Of KeyValuePair(Of String, String))()
             Public ReadOnly Elements As New StringBuilder()
             Public ReadOnly Covered As New HashSet(Of String)(StringComparer.Ordinal)
+            ''' Felder im eigenen Namensraum, die kein Pixelregler sind (der Schalter der Tonkurve des
+            ''' Kameraprofils); der Leser nimmt sie ausdruecklich (XmpPresetService.LoadLookFromText).
+            Public ReadOnly OwnExtras As New List(Of KeyValuePair(Of String, String))()
 
             Public Sub New(recipe As ImageAdjustments, fields As IEnumerable(Of String))
                 _recipe = recipe
@@ -257,6 +262,10 @@ Namespace Services
                     If Not String.IsNullOrWhiteSpace(r.CameraProfile) AndAlso Not String.IsNullOrWhiteSpace(r.CameraProfileName) Then
                         Put("CameraProfile", r.CameraProfileName)
                         If Not String.IsNullOrWhiteSpace(r.CameraProfileXmpDigest) Then Put("CameraProfileDigest", r.CameraProfileXmpDigest)
+                        ' Der Schalter der Tonkurve hat dort kein Feld: im eigenen Namensraum, nur wenn an.
+                        If r.CameraProfileToneCurve Then
+                            OwnExtras.Add(New KeyValuePair(Of String, String)(NameOf(ImageAdjustments.CameraProfileToneCurve), "True"))
+                        End If
                     End If
                 End If
 

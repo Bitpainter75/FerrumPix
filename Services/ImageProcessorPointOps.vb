@@ -1172,12 +1172,10 @@ Namespace Services
             ' Mit Kameraprofil die Matrizen des Profils: mit ihnen hat der Decode entwickelt. Fehlt
             ' es, entwickelt der Decode im Standard, und es gilt die eigene Tabelle wie ohne.
             If Not String.IsNullOrWhiteSpace(adj.CameraProfile) Then
-                ' Ohne Pfad: das Profil, das der Decode zu diesem Fingerabdruck vorbereitet hat (auch das
-                ' Profil der Datei einer DNG), sonst nachgeschlagen im Profilordner.
-                Dim stage = RawDecodeService.CameraProfileStageByDigest(adj.CameraProfileDigest)
-                If stage Is Nothing AndAlso Not CameraProfileLibrary.IsFileProfileKey(adj.CameraProfile) Then
-                    stage = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj), Nothing)
-                End If
+                ' DIESELBE AUFLOESUNG WIE DER DECODE (RawDecodeService.CameraProfileStageOf), mit der
+                ' Datei, die das Rezept nennt (CameraProfileSourcePath): auch ein Verweis nach Namen
+                ' loest hier zum selben Profil auf wie dort.
+                Dim stage = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj), adj.CameraProfileSourcePath)
                 If stage IsNot Nothing Then Return stage.Entry
             End If
             If String.IsNullOrWhiteSpace(adj.WhiteBalanceCamera) Then Return Nothing
