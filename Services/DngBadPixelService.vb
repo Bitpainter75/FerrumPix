@@ -67,6 +67,10 @@ Namespace Services
         ''' hoechste Anteil im Bestand bei 0,25 Prozent (PowerShot SX230 HS).</summary>
         Friend Const MaximumShare As Double = 0.02
 
+        ''' <summary>Obergrenzen einer FixBadPixelsList beim Lesen (siehe Parse).</summary>
+        Private Const MaxListPoints As Long = 1000000
+        Private Const MaxListRects As Long = 100000
+
         Private Const TagOpcodeList1 As Integer = 51008
         Private Const TagImageWidth As Integer = 256
         Private Const TagImageLength As Integer = 257
@@ -139,6 +143,10 @@ Namespace Services
                         Dim points = ReadU32(data, start + 4)
                         Dim rects = ReadU32(data, start + 8)
                         If 12 + points * 8 + rects * 16 > size Then Exit For
+                        ' Echte Listen tragen einige tausend Punkte (die groesste gemessene, eine
+                        ' Drohne, 2169). Eine Liste ueber diesen Grenzen ist kaputt oder boeswillig
+                        ' und wird verworfen, bevor fuer jeden Eintrag Speicher angelegt wird.
+                        If points > MaxListPoints OrElse rects > MaxListRects Then Exit For
                         Dim p = start + 12
                         For k = 0L To points - 1
                             result.Points.Add((ClampToInt(ReadU32(data, p)), ClampToInt(ReadU32(data, p + 4))))
