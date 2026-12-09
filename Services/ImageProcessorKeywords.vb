@@ -240,6 +240,13 @@ Namespace Services
                 ' schreiben hiesse aber, den alten IPTC-Wert neben dem neuen stehen zu lassen.
                 Throw New InvalidDataException("IPTC-Block ueber mehrere Segmente: " & path)
             End If
+            If xmpBuilder IsNot Nothing AndAlso
+               (segments.Where(Function(s) IsJpegXmpSegment(s)).Skip(1).Any() OrElse segments.Any(Function(s) IsJpegExtendedXmpSegment(s))) Then
+                ' Dasselbe fuer das XMP: ein zweites Hauptpaket oder erweitertes XMP. Ersetzt wuerde
+                ' nur das erste Paket, ein zweites oder die Erweiterung stuende mit dem alten Wert
+                ' daneben, und welcher gilt, haengt am lesenden Programm.
+                Throw New InvalidDataException("XMP ueber mehrere Segmente: " & path)
+            End If
 
             Dim newXmp As Byte() = Nothing
             Dim newApp13 As Byte() = Nothing
@@ -407,6 +414,13 @@ Namespace Services
 
         Private Shared Function IsJpegXmpSegment(segment As JpegHeaderSegment) As Boolean
             Return segment.Marker = &HE1 AndAlso StartsWithBytes(segment.Payload, JpegXmpSignature)
+        End Function
+
+        Private Shared ReadOnly JpegExtendedXmpSignature As Byte() = Encoding.ASCII.GetBytes("http://ns.adobe.com/xmp/extension/" & ChrW(0))
+
+        ''' <summary>Ein Segment mit erweitertem XMP (Fortsetzung eines zu grossen Pakets).</summary>
+        Private Shared Function IsJpegExtendedXmpSegment(segment As JpegHeaderSegment) As Boolean
+            Return segment.Marker = &HE1 AndAlso StartsWithBytes(segment.Payload, JpegExtendedXmpSignature)
         End Function
 
         Private Shared Function IsJpegPhotoshopSegment(segment As JpegHeaderSegment) As Boolean

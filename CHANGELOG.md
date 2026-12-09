@@ -1,3 +1,12 @@
+## Unreleased
+
+### Changes
+
+- **No mixed values in JPEGs with split metadata.** Some JPEGs carry their XMP metadata in more
+  than one part. FerrumPix used to update only the first part when writing stars, keywords or a
+  title into such a file, so the old value stayed next to the new one. These files are now left
+  untouched, and the values are kept in the catalogue as before.
+
 ## 0.9.98
 
 ### Changes
