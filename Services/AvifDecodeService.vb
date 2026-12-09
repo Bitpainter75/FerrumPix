@@ -386,13 +386,20 @@ Namespace Services
                 Sub(pixels, rowBytes, width, height)
                     If CLng(width) * CLng(height) > Integer.MaxValue \ 4 Then Return
                     Dim made = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul))
-                    Dim target = made.GetPixels()
-                    Dim targetStride = made.RowBytes
-                    Dim row(width * 4 - 1) As Byte
-                    For y = 0 To height - 1
-                        Marshal.Copy(New IntPtr(pixels.ToInt64() + CLng(y) * rowBytes), row, 0, width * 4)
-                        Marshal.Copy(row, 0, New IntPtr(target.ToInt64() + CLng(y) * targetStride), width * 4)
-                    Next
+                    ' Scheitert das Kopieren (Speicher), wird das schon angelegte Bild freigegeben,
+                    ' bevor WithDecoder die Ausnahme abfaengt; sonst bliebe es liegen.
+                    Try
+                        Dim target = made.GetPixels()
+                        Dim targetStride = made.RowBytes
+                        Dim row(width * 4 - 1) As Byte
+                        For y = 0 To height - 1
+                            Marshal.Copy(New IntPtr(pixels.ToInt64() + CLng(y) * rowBytes), row, 0, width * 4)
+                            Marshal.Copy(row, 0, New IntPtr(target.ToInt64() + CLng(y) * targetStride), width * 4)
+                        Next
+                    Catch
+                        made.Dispose()
+                        Throw
+                    End Try
                     bitmap = made
                 End Sub)
             Return ManageColor(image, bitmap)
@@ -407,19 +414,25 @@ Namespace Services
                     If CLng(width) * CLng(height) > Integer.MaxValue \ 8 Then Return
                     Dim made = ImageProcessor.NewDeepBitmap(width, height, If(opaque, SKAlphaType.Opaque, SKAlphaType.Unpremul))
                     If made Is Nothing Then Return
-                    Dim target = made.GetPixels()
-                    Dim targetStride = made.RowBytes
-                    Threading.Tasks.Parallel.For(0, height,
-                        Sub(y)
-                            Dim row(width * 4 - 1) As Short
-                            Marshal.Copy(New IntPtr(pixels.ToInt64() + CLng(y) * rowBytes), row, 0, width * 4)
-                            If opaque Then
-                                For x = 3 To row.Length - 1 Step 4
-                                    row(x) = -1S
-                                Next
-                            End If
-                            Marshal.Copy(row, 0, New IntPtr(target.ToInt64() + CLng(y) * targetStride), width * 4)
-                        End Sub)
+                    ' Wie in Convert8: bei einem Fehler im Kopieren das angelegte Bild freigeben.
+                    Try
+                        Dim target = made.GetPixels()
+                        Dim targetStride = made.RowBytes
+                        Threading.Tasks.Parallel.For(0, height,
+                            Sub(y)
+                                Dim row(width * 4 - 1) As Short
+                                Marshal.Copy(New IntPtr(pixels.ToInt64() + CLng(y) * rowBytes), row, 0, width * 4)
+                                If opaque Then
+                                    For x = 3 To row.Length - 1 Step 4
+                                        row(x) = -1S
+                                    Next
+                                End If
+                                Marshal.Copy(row, 0, New IntPtr(target.ToInt64() + CLng(y) * targetStride), width * 4)
+                            End Sub)
+                    Catch
+                        made.Dispose()
+                        Throw
+                    End Try
                     bitmap = made
                 End Sub)
             Return ManageColor(image, bitmap)
