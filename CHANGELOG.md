@@ -99,7 +99,7 @@
 - **Ratings and keywords stored in a photo always arrive.** If you opened a photo in the viewer or
   editor before the gallery had read it, the stars, colour label and keywords stored in or next to
   the file were sometimes never taken over. They now are, whichever way the photo was opened first.
-  Photos already in the catalogue are read once more after the update to pick them up. A rating that
-  was already taken over wrongly stays as it is, so please check photos that show five stars
-  unexpectedly.
+  Photos already in the catalogue are not read again; they pick this up the next time the photo or
+  its sidecar changes. A rating that was already taken over wrongly stays as it is, so please check
+  photos that show five stars unexpectedly.
 

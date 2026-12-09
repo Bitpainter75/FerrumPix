@@ -1114,16 +1114,14 @@ Namespace Services
         ' bevorzugt xmp:Rating vor einer Angabe in Prozent. Ohne die Erhoehung bliebe bei solchen
         ' Dateien das Aenderungsdatum als Aufnahmedatum im Katalog, und eine eingebettete Bewertung
         ' kaeme nie an, weil unveraenderte Dateien nicht neu gelesen werden.
-        ' 13 liest die Bewertung ueber den Namensraum statt ueber das Kuerzel (EmbeddedXmpRating),
-        ' und jeder Weg, der den Frische-Stempel schreibt, uebernimmt dabei Bewertung, Etikett,
-        ' Markierung und Stichwoerter der Datei (LibraryService.SyncExifData). Vorher stempelten
-        ' Betrachter, Editor und andere Wege eine Datei als frisch, ohne diese Angaben zu
-        ' uebernehmen, und der Ordnerlauf der Galerie sah sie danach nie mehr an. Ohne die
-        ' Erhoehung blieben solche Zeilen ohne die Sterne und Stichwoerter der Datei. Eine schon
-        ' falsch uebernommene Bewertung heilt die Erhoehung NICHT: gefuellt wird nur eine leere.
+        ' Bewusst NICHT erhoeht: das Lesen der Bewertung ueber den Namensraum (EmbeddedXmpRating)
+        ' und die Uebernahme von Bewertung, Etikett, Markierung und Stichwoertern auf jedem Weg,
+        ' der den Frische-Stempel schreibt (LibraryService.SyncExifData). Ein Neulesen des ganzen
+        ' Bestands war das nicht wert; Zeilen, die Betrachter oder Editor frueher ohne diese
+        ' Angaben gestempelt haben, bekommen sie erst, wenn sich Datei oder Beistelldatei aendern.
         ' Betrifft eine Aenderung nur EIN Format, gehoert sie nicht hierher, sondern in
         ' ReaderVersions: dann liest der Katalog nur dieses Format neu.
-        Public Const SummaryFormatVersion As Integer = 13
+        Public Const SummaryFormatVersion As Integer = 12
 
         Public Shared ReadOnly Property CurrentSummaryFormat As String
             Get
