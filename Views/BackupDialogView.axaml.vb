@@ -54,6 +54,29 @@ Namespace Views
             End Try
         End Sub
 
+        ''' <summary>Den neuen Pfadanfang einer Zeile ueber den Ordnerwaehler setzen. Begonnen wird beim
+        ''' eingetragenen Anfang, wenn er auf diesem System ein absoluter Pfad ist; ein Pfad eines
+        ''' anderen Systems (C:\ unter Linux) wuerde sonst gegen den Arbeitsordner aufgeloest.</summary>
+        Private Async Sub OnBrowseRemapTargetClick(sender As Object, e As RoutedEventArgs)
+            e.Handled = True
+            Try
+                Dim row = TryCast(TryCast(sender, Control)?.DataContext, PathRemapRow)
+                If row Is Nothing Then Return
+                Dim topLevel As TopLevel = TopLevel.GetTopLevel(Me)
+                If topLevel Is Nothing Then Return
+                Dim startPath = If(IO.Path.IsPathFullyQualified(If(row.Target, "")), row.Target, Nothing)
+                Dim folders = Await FolderRootPickers.OpenFolderPickerAsync(topLevel, New FolderPickerOpenOptions With {
+                    .Title = LocalizationService.T("Ordner wählen"),
+                    .AllowMultiple = False,
+                    .SuggestedStartLocation = Await FolderPickerStart.ForPathAsync(topLevel, startPath)
+                })
+                Dim path = folders?.FirstOrDefault()?.Path.LocalPath
+                If Not String.IsNullOrWhiteSpace(path) Then row.Target = path
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Backup.BrowseRemap", ex)
+            End Try
+        End Sub
+
     End Class
 
 End Namespace

@@ -103,3 +103,8 @@
   its sidecar changes. A rating that was already taken over wrongly stays as it is, so please check
   photos that show five stars unexpectedly.
 
+- **Choose the new photo folder when restoring.** When you restore a backup on another computer,
+  even one with a different operating system, each photo location from the backup now has a
+  folder button next to it. Pick where those photos are on this computer, and the catalogue,
+  settings, favourites and saved searches follow them there.
+
