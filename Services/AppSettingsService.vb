@@ -820,6 +820,9 @@ Namespace Services
         ''' nicht zwingend eine andere Farbwiedergabe. Standard AUS: die Nutzer sind mit den Farben
         ''' zufrieden, und die Werte bilden eine fremde Entwicklung nach, keine richtigere.</summary>
         Public Property UseCameraColorTable As Boolean = False
+        ''' <summary>Ein weiterer Ordner mit Kameraprofilen (.dcp) neben dem Ordner CameraProfiles
+        ''' im Datenordner (CameraProfileLibrary), leer fuer keinen. Gelesen samt Unterordnern.</summary>
+        Public Property CameraProfileFolder As String = ""
         Public Property EditorInfoSidebarExpanded As Boolean = True
         ''' Ob das Ebenen-Panel im Editor zuletzt eingeblendet war - gemerkter Bedienzustand (wie die
         ''' Info-Leiste), kein Schalter in den Einstellungen. Standard aus: es ist ein Profi-Werkzeug.

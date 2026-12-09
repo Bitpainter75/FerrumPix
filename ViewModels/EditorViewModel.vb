@@ -8886,7 +8886,10 @@ Namespace ViewModels
                 .CropCameraAspect = _rawCameraAspectCrop,
                 .ModelDenoiseStrength = If(_rawModelDenoise, CDbl(_rawModelDenoiseStrength), -1.0),
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
-                .HighlightColorVersion = _highlightColorVersion}
+                .HighlightColorVersion = _highlightColorVersion,
+                .CameraProfile = _cameraProfile,
+                .CameraProfileName = _cameraProfileName,
+                .CameraProfileDigest = _cameraProfileDigest}
         End Function
 
         Private Shared Function ReleaseLensSwitch(feld As Boolean?) As Boolean
@@ -9106,6 +9109,8 @@ Namespace ViewModels
                            NameOf(DefringePurpleEnabled)}
                 Me.RaisePropertyChanged(n)
             Next
+            ' Die Kameraprofile derselben Datei (EditorViewModelCameraProfile.vb).
+            RefreshCameraProfileOptions()
         End Sub
 
 
@@ -18325,6 +18330,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
             Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
             Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
+            Me.RaisePropertyChanged(NameOf(CameraProfileAvailable))
             Me.RaisePropertyChanged(NameOf(RawFooterTooltip))
             Me.RaisePropertyChanged(NameOf(LensCorrectionSupported))
             Me.RaisePropertyChanged(NameOf(LensCorrectionBlockedByBakedContent))
@@ -19985,6 +19991,8 @@ Namespace ViewModels
             If chosen Is Nothing Then
                 target.CopyPixelAdjustmentsFrom(gespeichert)
                 target.ApplyTransferredFrameFrom(gespeichert)
+                ' Das Kameraprofil nach seinem Namen auf ein Profil dieser Kamera, sonst Standard mit Hinweis.
+                NoteCameraProfileTransfer(target.ApplyTransferredCameraProfileFrom(gespeichert, RenderSourcePath), gespeichert)
             Else
                 AdjustmentEntries.Apply(target, gespeichert, chosen)
             End If
@@ -27294,6 +27302,10 @@ Namespace ViewModels
                 .RawCameraAspectCrop = _rawCameraAspectCrop,
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .HighlightColorVersion = _highlightColorVersion,
+                .CameraProfile = _cameraProfile,
+                .CameraProfileName = _cameraProfileName,
+                .CameraProfileDigest = _cameraProfileDigest,
+                .CameraProfileToneCurve = _cameraProfileToneCurve,
                 .RawModelDenoise = _rawModelDenoise,
                 .RawModelDenoiseStrength = _rawModelDenoiseStrength,
                 .LensDistortion = _lensDistortion,
@@ -28024,6 +28036,7 @@ Namespace ViewModels
                 Case NameOf(Highlights) : Return LocalizationService.T("Lichter")
                 Case NameOf(RawSensorEdgeCropEnabled) : Return LocalizationService.T("Sensorrand entfernen")
                 Case NameOf(RawCameraAspectCropEnabled) : Return LocalizationService.T("Seitenverhältnis der Kamera")
+                Case NameOf(SelectedCameraProfileOption) : Return LocalizationService.T("Kameraprofil")
                 Case NameOf(DefringePurpleEnabled) : Return LocalizationService.T("Farbsaum entfernen")
                 Case NameOf(ShadowsLevel) : Return LocalizationService.T("Tiefen")
                 ' Wie die Belichtung ohne die Einheit der Anzeige.
@@ -28884,6 +28897,10 @@ Namespace ViewModels
             If _rawCameraAspectCrop <> adj.RawCameraAspectCrop Then note("RawCameraAspectCrop", _rawCameraAspectCrop, adj.RawCameraAspectCrop)
             If _chdkDevelopmentVersion <> adj.ChdkDevelopmentVersion Then note("ChdkDevelopmentVersion", _chdkDevelopmentVersion, adj.ChdkDevelopmentVersion)
             If _highlightColorVersion <> adj.HighlightColorVersion Then note("HighlightColorVersion", _highlightColorVersion, adj.HighlightColorVersion)
+            If Not String.Equals(_cameraProfile, If(adj.CameraProfile, ""), StringComparison.Ordinal) OrElse
+               Not String.Equals(_cameraProfileDigest, If(adj.CameraProfileDigest, ""), StringComparison.Ordinal) Then
+                note("CameraProfile", _cameraProfile, adj.CameraProfile)
+            End If
             If _rawModelDenoise <> adj.RawModelDenoise Then note("RawModelDenoise", _rawModelDenoise, adj.RawModelDenoise)
             If adj.RawModelDenoise AndAlso _rawModelDenoiseStrength <> adj.RawModelDenoiseStrength Then
                 note("RawModelDenoiseStrength", _rawModelDenoiseStrength, adj.RawModelDenoiseStrength)
@@ -28904,6 +28921,7 @@ Namespace ViewModels
             _rawCameraAspectCrop = adj.RawCameraAspectCrop
             _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
             _highlightColorVersion = adj.HighlightColorVersion
+            TakeCameraProfileFrom(adj)
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
             _lensDistortion = adj.LensDistortion
@@ -29006,6 +29024,7 @@ Namespace ViewModels
             _rawCameraAspectCrop = adj.RawCameraAspectCrop
             _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
             _highlightColorVersion = adj.HighlightColorVersion
+            TakeCameraProfileFrom(adj)
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
             _lensDistortion = adj.LensDistortion
@@ -29553,9 +29572,11 @@ Namespace ViewModels
             Dim modelDenoiseBefore = _rawModelDenoise
             Dim chdkVersionBefore = _chdkDevelopmentVersion
             Dim highlightColorBefore = _highlightColorVersion
+            Dim cameraProfileBefore = _cameraProfile
             Dim tcaRedBefore = _lensTcaRed
             Dim tcaBlueBefore = _lensTcaBlue
             ResetAdjustmentsInternal()
+            ClearCameraProfileFields()
             ' Die Farbsaeume gehen auf die Startwerte dieses Bildes: was die Automatik beim Oeffnen
             ' gemessen hat, ist keine Bearbeitung und gehoert zum unbearbeiteten Bild.
             ApplyChromaticAberrationStart()
@@ -29572,6 +29593,7 @@ Namespace ViewModels
             If sensorEdgeBefore <> _rawSensorEdgeCrop OrElse cameraAspectBefore <> _rawCameraAspectCrop OrElse
                modelDenoiseBefore <> _rawModelDenoise OrElse chdkVersionBefore <> _chdkDevelopmentVersion OrElse
                highlightColorBefore <> _highlightColorVersion OrElse
+               Not String.Equals(cameraProfileBefore, _cameraProfile, StringComparison.Ordinal) OrElse
                tcaRedBefore <> _lensTcaRed OrElse tcaBlueBefore <> _lensTcaBlue Then
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropEnabled))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropEnabled))
@@ -29763,6 +29785,10 @@ Namespace ViewModels
             If resetEditorUi Then _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
             ' Ebenso die Fassung der Farbe heller Flaechen.
             If resetEditorUi Then _highlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(RenderSourcePath)
+            ' Das Kameraprofil nur beim Oeffnen auf Standard; ein Rezept setzt danach seines
+            ' (TakeDecodeFieldsFrom). Das Zuruecksetzen aller Bearbeitungen setzt es selbst und
+            ' entwickelt neu (ResetAllAdjustmentsAsync).
+            If resetEditorUi Then ClearCameraProfileFields()
             _rawModelDenoise = False
             _rawModelDenoiseStrength = 70
             _lensDistortion = Nothing

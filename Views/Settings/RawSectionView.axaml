@@ -144,6 +144,45 @@
                                           OffContent=""
                                           VerticalAlignment="Center"/>
                         </Grid>
+                        <!-- Kameraprofile (CameraProfileLibrary): der Ordner CameraProfiles im
+                             Datenordner und ein frei waehlbarer weiterer. Pfade und Zahl kommen
+                             fertig aus dem ViewModel, deshalb no-translate. Woher Profile kommen,
+                             sagt der Text bewusst nicht. -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Kameraprofile" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Kopiere Kameraprofile (.dcp) in diesen Ordner, auch mit Unterordnern. Im Editor stehen sie dann unter Kalibrierung für die passende Kamera zur Wahl. Ohne gewähltes Profil entwickelt FerrumPix wie bisher." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding CameraProfilesFolderText}"
+                                           Classes="no-translate"
+                                           Foreground="{DynamicResource FP.Text.Secondary}"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding CameraProfileExtraFolderText}"
+                                           Classes="no-translate"
+                                           IsVisible="{Binding HasCameraProfileExtraFolder}"
+                                           Foreground="{DynamicResource FP.Text.Secondary}"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding CameraProfileCountText}"
+                                           Classes="no-translate"
+                                           Foreground="{DynamicResource FP.Text.Secondary}"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="6" VerticalAlignment="Center">
+                                <Button Classes="ghost" Padding="12,7"
+                                        IsVisible="{Binding CanOpenCameraProfilesFolder}"
+                                        Command="{Binding OpenCameraProfilesFolderCommand}">Ordner öffnen</Button>
+                                <Button Classes="ghost" Padding="12,7"
+                                        IsVisible="{Binding CanOpenCameraProfilesFolder}"
+                                        Click="OnChooseCameraProfileFolderClick">Weiteren Ordner wählen</Button>
+                                <Button Classes="ghost" Padding="12,7"
+                                        IsVisible="{Binding HasCameraProfileExtraFolder}"
+                                        Command="{Binding ClearCameraProfileExtraFolderCommand}">Weiteren Ordner entfernen</Button>
+                                <Button Classes="ghost" Padding="12,7"
+                                        Command="{Binding ReloadCameraProfilesCommand}">Neu einlesen</Button>
+                            </StackPanel>
+                        </Grid>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Objektivfehler korrigieren" FontSize="{DynamicResource FP.Font.Body}"/>

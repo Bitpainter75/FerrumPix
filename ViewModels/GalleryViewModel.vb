@@ -15148,6 +15148,12 @@ Namespace ViewModels
                 restricted.NegativeEnabled = False
                 restricted.NegativeGrayBalance = ""
             End If
+            ' Das Kameraprofil hat in der Auswahl noch keinen Eintrag: wie im Editor bleibt es beim
+            ' Einfuegen mit Auswahl draussen.
+            restricted.CameraProfile = ""
+            restricted.CameraProfileName = ""
+            restricted.CameraProfileDigest = ""
+            restricted.CameraProfileToneCurve = False
             Return restricted
         End Function
 
@@ -15256,6 +15262,8 @@ Namespace ViewModels
                     ' Ein Rahmen aus Ablage oder Anpassungsvorlage ersetzt den des Rezepts; alle
                     ' anderen Vorlagen bringen keinen mit und lassen ihn stehen.
                     adj.ApplyTransferredFrameFrom(template)
+                    ' Das Kameraprofil nach seinem Namen auf ein Profil dieser Kamera, sonst Standard.
+                    NoteBatchCameraProfile(adj, adj.ApplyTransferredCameraProfileFrom(template, VariantKey.FileOf(recipeKey)))
                     ' Erst danach, sonst passte der Stand oben nie zur Messung.
                     If denoiseStrength.HasValue AndAlso Not adj.RawModelDenoise Then
                         adj.RawModelDenoise = True
@@ -15742,6 +15750,7 @@ Namespace ViewModels
                              adj.MergeNonDefaultPixelAdjustmentsFrom(adjustmentsTemplate)
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts.
                              adj.ApplyTransferredFrameFrom(adjustmentsTemplate)
+                             NoteBatchCameraProfile(adj, adj.ApplyTransferredCameraProfileFrom(adjustmentsTemplate, source))
                              ' Graufarbausgleich einmal an diesem Bild, nicht der des Quellbilds.
                              adj.ForgetTransferredNegativeGrayBalance(adjustmentsTemplate)
                              ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
@@ -16822,6 +16831,11 @@ Namespace ViewModels
             Dim note = If(shallow > 0,
                           " " & String.Format(LocalizationService.T("{0} Datei(en) mit 8 Bit statt 16 geschrieben."), shallow),
                           "")
+            ' Ebenso RAWs, deren Kameraprofil fehlt (NoteBatchCameraProfile).
+            Dim profileMissing = Threading.Interlocked.Exchange(_batchCameraProfileMissingCount, 0)
+            If profileMissing > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} RAW(s) im Standard entwickelt, weil das Kameraprofil fehlt."), profileMissing)
+            End If
             If BatchWasCancelled() Then
                 Return String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total) & note
             End If
@@ -16833,6 +16847,21 @@ Namespace ViewModels
         ''' 8 Bit das Erwartete. Zurueckgesetzt beim Oeffnen eines Stapeldialogs und beim Lesen in
         ''' <see cref="BatchResultText"/>.</summary>
         Private _batchShallowCount As Integer
+
+        ''' <summary>Wie viele RAWs des laufenden Stapels ohne ihr Kameraprofil entwickelt werden:
+        ''' es fehlt im Ordner, hat sich geaendert, oder fuer die Kamera gab es beim Uebertragen keines
+        ''' gleichen Namens. Gelesen und zurueckgesetzt in <see cref="BatchResultText"/>.</summary>
+        Private Shared _batchCameraProfileMissingCount As Integer
+
+        ''' <summary>Vermerkt ein RAW, das im Standard statt mit seinem Kameraprofil entwickelt wird.
+        ''' Aus den Arbeitsfaeden des Stapels gerufen.</summary>
+        Private Shared Sub NoteBatchCameraProfile(adj As ImageAdjustments, transfer As ImageAdjustments.CameraProfileTransfer)
+            Dim missing = transfer = ImageAdjustments.CameraProfileTransfer.Missing
+            If Not missing AndAlso adj IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(adj.CameraProfile) Then
+                missing = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj)) Is Nothing
+            End If
+            If missing Then Threading.Interlocked.Increment(_batchCameraProfileMissingCount)
+        End Sub
 
         ''' <summary>Nach jedem geschriebenen Bild eines Stapels: vermerkt, wenn aus verlangten 16 Bit
         ''' 8 wurden. Aus den Arbeitsfaeden des Stapels gerufen.</summary>
@@ -17839,6 +17868,7 @@ Namespace ViewModels
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts, statt
                              ' als zweiter darueber zu liegen; das Wasserzeichen kommt dazu.
                              adj.ApplyTransferredFrameFrom(template)
+                             NoteBatchCameraProfile(adj, adj.ApplyTransferredCameraProfileFrom(template, source))
                              adj.ForgetTransferredNegativeGrayBalance(template)
                              ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
                              If template.Annotations IsNot Nothing Then

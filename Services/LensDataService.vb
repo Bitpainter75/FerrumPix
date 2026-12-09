@@ -1243,6 +1243,11 @@ Namespace Services
             ''' Die Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion), aus
             ''' demselben Grund an der Wahl; die Vorgabe ist die aktuelle, wie ohne Wahl.
             Public Property HighlightColorVersion As Integer = ImageAdjustments.CurrentHighlightColorVersion
+            ''' Das Kameraprofil (ImageAdjustments.CameraProfile, Pfad unter dem Profilordner), sein
+            ''' Name und Fingerabdruck, aus demselben Grund an der Wahl. Leer: Standard.
+            Public Property CameraProfile As String = ""
+            Public Property CameraProfileName As String = ""
+            Public Property CameraProfileDigest As String = ""
 
             ''' <summary>Eine eigene Kopie mit allen Angaben. Fuer Wege, die eine Angabe anders
             ''' brauchen als der Aufrufer (die Messung der Farbsaeume ohne Feinkorrektur), ohne

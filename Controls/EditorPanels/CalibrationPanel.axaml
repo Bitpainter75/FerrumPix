@@ -42,6 +42,29 @@
             </DataTemplate>
         </Expander.HeaderTemplate>
         <StackPanel Spacing="2" Margin="0,8,0,0">
+            <!-- Kameraprofil (EditorViewModelCameraProfile.vb): Standard oder ein Profil dieser
+                 Kamera aus dem Profilordner. Die Eintraege kommen fertig uebersetzt aus dem
+                 ViewModel (Profilnamen bleiben, wie sie in der Datei stehen), deshalb no-translate. -->
+            <Grid ColumnDefinitions="92,*" VerticalAlignment="Center" Margin="0,0,0,4"
+                  IsVisible="{Binding CameraProfileAvailable}">
+                <TextBlock Text="Profil" Foreground="{DynamicResource FP.Text.Secondary}"
+                           VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap" />
+                <ComboBox Grid.Column="1"
+                          ItemsSource="{Binding CameraProfileOptions}"
+                          SelectedItem="{Binding SelectedCameraProfileOption}"
+                          HorizontalAlignment="Stretch"
+                          FontSize="{DynamicResource FP.Font.Small}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Label}" Classes="no-translate" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
+            <TextBlock Text="{Binding CameraProfileHint}" Classes="no-translate"
+                       IsVisible="{Binding HasCameraProfileHint}"
+                       Foreground="{DynamicResource FP.Text.Accent}"
+                       FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap" Margin="0,0,0,4" />
             <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
                 <TextBlock Text="Tiefen Tönung" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap" />

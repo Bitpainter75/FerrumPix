@@ -589,6 +589,27 @@ Namespace Views
             End Try
         End Sub
 
+        ''' <summary>Waehlt den weiteren Ordner mit Kameraprofilen (CameraProfileLibrary). Der
+        ''' Ordnerwaehler haengt am TopLevel, deshalb hier.</summary>
+        Friend Async Sub OnChooseCameraProfileFolderClick(sender As Object, e As RoutedEventArgs)
+            e.Handled = True
+            Dim vm = TryCast(DataContext, SettingsViewModel)
+            If vm Is Nothing Then Return
+            Try
+                Dim topLevel As TopLevel = TopLevel.GetTopLevel(Me)
+                If topLevel Is Nothing Then Return
+                Dim folders = Await FolderRootPickers.OpenFolderPickerAsync(topLevel, New FolderPickerOpenOptions With {
+                    .Title = LocalizationService.T("Weiteren Ordner mit Kameraprofilen wählen"),
+                    .AllowMultiple = False
+                })
+                Dim path = folders?.FirstOrDefault()?.Path?.LocalPath
+                If String.IsNullOrWhiteSpace(path) Then Return
+                Await vm.SetCameraProfileExtraFolderAsync(path)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Settings.ChooseCameraProfileFolder", ex)
+            End Try
+        End Sub
+
         ''' <summary>Trägt einen Ordner samt allem, was FerrumPix über ihn weiß, auf einen neuen Ort
         ''' um - für den Fall, dass er AUSSERHALB der Anwendung umbenannt oder verschoben wurde.
         ''' Der Ordnerwähler hängt am TopLevel, deshalb hier und nicht im ViewModel.</summary>

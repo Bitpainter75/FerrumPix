@@ -14089,4 +14089,49 @@
   <data name="Bereich_zur_Auswahl_hinzuf_gen_1fe2645e" xml:space="preserve">
     <value>将范围加入选区</value>
   </data>
+  <data name="Profil_669fe25a" xml:space="preserve">
+    <value>配置文件</value>
+  </data>
+  <data name="Kameraprofile_2fdb31b6" xml:space="preserve">
+    <value>相机配置文件</value>
+  </data>
+  <data name="Weiteren_Ordner_w_hlen_decb5ff1" xml:space="preserve">
+    <value>选择其他文件夹</value>
+  </data>
+  <data name="Weiteren_Ordner_entfernen_6f727489" xml:space="preserve">
+    <value>移除其他文件夹</value>
+  </data>
+  <data name="Kopiere_Kameraprofile_dcp_in_diesen_Ordner_auch__ea0bb4eb" xml:space="preserve">
+    <value>将相机配置文件 (.dcp) 复制到此文件夹，也可包含子文件夹。之后可在编辑器的校准中为对应的相机选择它们。未选择配置文件时，FerrumPix 照常显影。</value>
+  </data>
+  <data name="Das_Kameraprofil_0_fehlt_oder_wurde_ge_ndert_Das_78f2680e" xml:space="preserve">
+    <value>相机配置文件 {0} 缺失或已更改。图像将以默认方式显影。</value>
+  </data>
+  <data name="F_r_diese_Kamera_gibt_es_kein_Kameraprofil_0_Das_66b4987a" xml:space="preserve">
+    <value>此相机没有相机配置文件 {0}。图像将以默认方式显影。</value>
+  </data>
+  <data name="0_fehlt_5b603c14" xml:space="preserve">
+    <value>{0}（缺失）</value>
+  </data>
+  <data name="Kameraprofile_werden_eingelesen_e3aa3a11" xml:space="preserve">
+    <value>正在读取相机配置文件 ...</value>
+  </data>
+  <data name="Noch_keine_Kameraprofile_gefunden_0f1f9988" xml:space="preserve">
+    <value>尚未找到相机配置文件。</value>
+  </data>
+  <data name="Gefundene_Kameraprofile_0_f_r_1_Kameras_ff584cd2" xml:space="preserve">
+    <value>找到的相机配置文件：{0} 个，涉及 {1} 台相机</value>
+  </data>
+  <data name="Nicht_lesbar_0_bde46254" xml:space="preserve">
+    <value>无法读取：{0}</value>
+  </data>
+  <data name="Weiteren_Ordner_mit_Kameraprofilen_w_hlen_4661c950" xml:space="preserve">
+    <value>选择其他包含相机配置文件的文件夹</value>
+  </data>
+  <data name="0_RAW_s_im_Standard_entwickelt_weil_das_Kamerapr_3927ef57" xml:space="preserve">
+    <value>{0} 个 RAW 因缺少相机配置文件而以默认方式显影。</value>
+  </data>
+  <data name="Kameraprofil_79805e9c" xml:space="preserve">
+    <value>相机配置文件</value>
+  </data>
 </root>

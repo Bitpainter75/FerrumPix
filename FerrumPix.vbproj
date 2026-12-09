@@ -86,6 +86,8 @@
     <EmbeddedResource Include="Resources\CameraColorMatrices.json" />
     <!-- Kameramatrizen fuer Normlicht A und D65 je Kamera, gemischt nach dem Weissabgleich (zweimatrizen.py). -->
     <EmbeddedResource Include="Resources\CameraIlluminantMatrices.json" />
+    <!-- Andere Verkaufsnamen desselben Gehaeuses fuer die Zuordnung der Kameraprofile (CameraProfileLibrary). -->
+    <EmbeddedResource Include="Resources\CameraProfileAliases.json" />
     <!-- Sensorrand je Kamera und Bildgroesse, aus Adobes DefaultCrop (sensorrand.py). -->
     <EmbeddedResource Include="Resources\CameraSensorCrops.json" />
     <!-- Gemessene Kennlinien der Tonregler fuer Tonmodell 2 (Diagnostics/Reglereichung). -->

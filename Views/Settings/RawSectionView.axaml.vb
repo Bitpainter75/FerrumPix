@@ -9,6 +9,10 @@ Namespace Views.Settings
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
         End Sub
+
+        Private Sub OnChooseCameraProfileFolderClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
+            Owner?.OnChooseCameraProfileFolderClick(sender, e)
+        End Sub
     End Class
 
 End Namespace

@@ -1978,6 +1978,28 @@ Namespace Services
             Return CurrentHighlightColorVersion
         End Function
 
+        ''' <summary>Das Kameraprofil (DCP) der RAW-Stufe: Pfad unter dem Profilordner mit "/"
+        ''' getrennt (CameraProfileLibrary), leer fuer Standard. Ein Rezept ohne das Feld ist Standard
+        ''' und rechnet bitgleich wie vorher.
+        '''
+        ''' ES IST EINE BEARBEITUNG, aber eine der Datei: es sitzt im Decode wie die Objektivkorrektur
+        ''' (StructuralPropertyNames, nie auf eine Maskenebene) und gehoert einer Kamera. Beim
+        ''' Einfuegen auf ein anderes Bild, mit einer Vorlage oder im Stapel wird es nach
+        ''' <see cref="CameraProfileName"/> auf ein Profil der Zielkamera uebertragen; fehlt dort eines
+        ''' gleichen Namens, bleibt das Ziel bei Standard (CameraProfileTransfer). Durch die
+        ''' Decode-Wege reist es an der Wahl (LensDataService.Wahl.CameraProfile).</summary>
+        Public Property CameraProfile As String = ""
+        ''' <summary>Der ProfileName aus der Profildatei: Anzeige, Uebertragung auf andere Kameras und
+        ''' das Wiederfinden nach einem Umzug.</summary>
+        Public Property CameraProfileName As String = ""
+        ''' <summary>SHA-256 der Profildatei, klein in Hex. Ein geaendertes Profil unter gleichem Namen
+        ''' deutet die Bearbeitung nicht still um: es gilt als fehlend, das Bild entwickelt im Standard
+        ''' mit Hinweis. Liegt derselbe Inhalt unter anderem Pfad, wird er dort gefunden.</summary>
+        Public Property CameraProfileDigest As String = ""
+        ''' <summary>Die Tonkurve des Profils statt der eigenen (Stufe 3 des Plans, ab Werk aus). Wird
+        ''' gespeichert, aber noch nicht gerechnet.</summary>
+        Public Property CameraProfileToneCurve As Boolean = False
+
         Public Property Vignette As Single = 0
         Public Property VignetteTransition As Single = 55
         Public Property VignetteRoundness As Single = 0
@@ -2497,7 +2519,8 @@ Namespace Services
         Private Shared ReadOnly StructuralPropertyNames As New HashSet(Of String)(StringComparer.Ordinal) From {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
-            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
+            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion",
+            "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
@@ -2980,7 +3003,52 @@ Namespace Services
                 copy.ClipToLayerBelow = False
                 result.Annotations.Add(copy)
             End If
+            ' Das Kameraprofil reist mit, uebertragen wird es nach seinem Namen
+            ' (ApplyTransferredCameraProfileFrom).
+            result.CameraProfile = CameraProfile
+            result.CameraProfileName = CameraProfileName
+            result.CameraProfileDigest = CameraProfileDigest
+            result.CameraProfileToneCurve = CameraProfileToneCurve
             Return result
+        End Function
+
+        ''' <summary>Was beim Uebertragen eines Kameraprofils geschah.</summary>
+        Public Enum CameraProfileTransfer
+            ''' Die Quelle traegt kein Profil, oder das Ziel durchlaeuft keine RAW-Stufe: nichts geaendert.
+            None
+            ''' Ein Profil gleichen Namens fuer die Kamera des Ziels gesetzt.
+            Transferred
+            ''' Fuer die Kamera des Ziels gibt es keines gleichen Namens: das Ziel entwickelt im Standard.
+            Missing
+        End Enum
+
+        ''' <summary>Uebertraegt das Kameraprofil aus <paramref name="other"/> (Ablage, Vorlage,
+        ''' Stapel) nach seinem ProfileName auf ein Profil der Kamera von <paramref name="targetPath"/>.
+        ''' Fehlt dort eines gleichen Namens, steht das Ziel danach auf Standard; der Aufrufer gibt
+        ''' den Hinweis. Traegt die Quelle kein Profil, bleibt das Ziel, wie es ist. Liest die
+        ''' Kopfdaten der Datei, gehoert also nicht auf den Anzeigefaden.</summary>
+        Public Function ApplyTransferredCameraProfileFrom(other As ImageAdjustments, targetPath As String) As CameraProfileTransfer
+            If other Is Nothing OrElse String.IsNullOrWhiteSpace(other.CameraProfile) Then Return CameraProfileTransfer.None
+            If String.IsNullOrWhiteSpace(targetPath) OrElse Not RawPreviewService.IsSupportedRaw(targetPath) OrElse
+               RawDecodeService.IsLinearLightSource(targetPath) Then Return CameraProfileTransfer.None
+            Dim keys = CameraProfileLibrary.CameraKeysForFile(targetPath)
+            Dim found = CameraProfileLibrary.FindByName(If(other.CameraProfileName, ""), keys)
+            ' Dieselbe Kamera und derselbe Inhalt: das Profil der Quelle selbst.
+            If found Is Nothing AndAlso keys.Count > 0 Then
+                Dim same = CameraProfileLibrary.Resolve(other.CameraProfile, other.CameraProfileDigest, other.CameraProfileName)
+                If same IsNot Nothing AndAlso keys.Contains(same.CameraKey) Then found = same
+            End If
+            If found Is Nothing Then
+                CameraProfile = "" : CameraProfileName = "" : CameraProfileDigest = "" : CameraProfileToneCurve = False
+                DiagnosticLogService.LogAlways("ImageAdjustments.CameraProfile",
+                    $"kein Profil '{other.CameraProfileName}' fuer {IO.Path.GetFileName(targetPath)}, Standard")
+                Return CameraProfileTransfer.Missing
+            End If
+            CameraProfile = found.RelativePath
+            CameraProfileName = found.ProfileName
+            CameraProfileDigest = CameraProfileLibrary.DigestFor(found)
+            CameraProfileToneCurve = other.CameraProfileToneCurve AndAlso found.HasToneCurve
+            Return CameraProfileTransfer.Transferred
         End Function
 
         ''' <summary>Nach dem Uebertragen eines Looks aus <paramref name="look"/> (Einfuegen, Vorlage,
@@ -3319,6 +3387,10 @@ Namespace Services
                 .RawCameraAspectCrop = RawCameraAspectCrop,
                 .ChdkDevelopmentVersion = ChdkDevelopmentVersion,
                 .HighlightColorVersion = HighlightColorVersion,
+                .CameraProfile = CameraProfile,
+                .CameraProfileName = CameraProfileName,
+                .CameraProfileDigest = CameraProfileDigest,
+                .CameraProfileToneCurve = CameraProfileToneCurve,
                 .RawModelDenoise = RawModelDenoise,
                 .RawModelDenoiseStrength = RawModelDenoiseStrength,
                 .LensDistortion = LensDistortion,

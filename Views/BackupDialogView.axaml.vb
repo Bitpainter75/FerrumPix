@@ -54,6 +54,13 @@ Namespace Views
             End Try
         End Sub
 
+        ''' <summary>Die Zeilen der Pfadanfaenge entstehen erst nach dem Uebersetzungsdurchlauf des
+        ''' Dialogs; ohne diesen Einstieg bliebe der Tooltip des Ordnerknopfs deutsch.</summary>
+        Private Sub OnLocalizedItemAttachedToVisualTree(sender As Object, e As Avalonia.VisualTreeAttachmentEventArgs)
+            Dim itemRoot = TryCast(sender, Avalonia.Visual)
+            If itemRoot IsNot Nothing Then LocalizationService.ApplyToMaterialized(itemRoot)
+        End Sub
+
         ''' <summary>Den neuen Pfadanfang einer Zeile ueber den Ordnerwaehler setzen. Begonnen wird beim
         ''' eingetragenen Anfang, wenn er auf diesem System ein absoluter Pfad ist; ein Pfad eines
         ''' anderen Systems (C:\ unter Linux) wuerde sonst gegen den Arbeitsordner aufgeloest.</summary>

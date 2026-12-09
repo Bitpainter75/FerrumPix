@@ -1666,17 +1666,24 @@ Namespace Services
                 .CropCameraAspect = adj.RawCameraAspectCrop,
                 .ModelDenoiseStrength = adj.ModelDenoiseStrengthForDecode(),
                 .ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion,
-                .HighlightColorVersion = adj.HighlightColorVersion}
+                .HighlightColorVersion = adj.HighlightColorVersion,
+                .CameraProfile = adj.CameraProfile,
+                .CameraProfileName = adj.CameraProfileName,
+                .CameraProfileDigest = adj.CameraProfileDigest}
         End Function
 
         ''' <summary>Eine Wahl, die nur die Fassung der CHDK-Entwicklung eines Rezepts traegt und
         ''' sonst alles den Einstellungen ueberlaesst, wie ohne Wahl. Fuer Wege, die bewusst ohne die
         ''' Objektivwahl des Rezepts entwickeln (die Messung der Automatik), aber dasselbe Bild
-        ''' sehen muessen wie der Editor.</summary>
+        ''' sehen muessen wie der Editor. Dazu die Fassung der Farbe heller Flaechen und das
+        ''' Kameraprofil: beide aendern die Farbe, die die Messung sieht.</summary>
         Friend Shared Function ChdkOnlyChoiceFrom(adj As ImageAdjustments) As LensDataService.Wahl
             If adj Is Nothing Then Return Nothing
             Return New LensDataService.Wahl With {.ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion,
-                                                  .HighlightColorVersion = adj.HighlightColorVersion}
+                                                  .HighlightColorVersion = adj.HighlightColorVersion,
+                                                  .CameraProfile = adj.CameraProfile,
+                                                  .CameraProfileName = adj.CameraProfileName,
+                                                  .CameraProfileDigest = adj.CameraProfileDigest}
         End Function
 
         Public Shared Function ApplyAdjustments(source As SKBitmap, adj As ImageAdjustments) As Bitmap

@@ -235,6 +235,8 @@ Namespace Services
                         Cache.RawUnclip = ConfiguredHighlightUnclip()
                         Cache.RawColorPath = ColorPathState()
                         Cache.RawHalf = useHalfSize
+                        ' Lineares Licht hat keinen Kameraraum: kein Kameraprofil.
+                        Cache.RawProfileNeutral = Nothing
                     End SyncLock
                 End If
                 If warmOnly Then Return Nothing

@@ -85,6 +85,7 @@ Namespace Services
         Friend Const LegacyPresetsFolderName As String = "presets"
         Public Const ThumbnailCacheFolderName As String = "ThumbnailCache"
         Public Const FontsFolderName As String = "Fonts"
+        Public Const CameraProfilesFolderName As String = "CameraProfiles"
         Public Const CatalogFileName As String = "library.db"
         Public Const FavoritesFileName As String = "favorites.json"
         Public Const SearchListsFileName As String = "searchlists.json"
@@ -488,6 +489,14 @@ Namespace Services
         Public Shared ReadOnly Property FontsFolder As String
             Get
                 Return Path.Combine(DataRoot, FontsFolderName)
+            End Get
+        End Property
+
+        ''' <summary>Kameraprofile (.dcp) des Nutzers, auch in Unterordnern (CameraProfileLibrary).
+        ''' Angelegt erst, wenn jemand den Ordner oeffnet; zieht mit dem Datenordner um.</summary>
+        Public Shared ReadOnly Property CameraProfilesFolder As String
+            Get
+                Return Path.Combine(DataRoot, CameraProfilesFolderName)
             End Get
         End Property
 

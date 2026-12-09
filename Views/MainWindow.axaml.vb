@@ -65,6 +65,8 @@ Namespace Views
             ' Die eigenen Schriften aus dem Ordner Fonts des Datenordners, im Hintergrund; wer
             ' vorher Text zeichnet, wartet den Lauf ab (FontLibraryService.EnsureLoaded).
             Services.FontLibraryService.StartLoading()
+            ' Die Kopfdaten der Kameraprofile ebenso im Hintergrund (CameraProfileLibrary).
+            Services.CameraProfileLibrary.StartLoading()
             ConfigurePlatformWindowChrome()
             ApplyInitialWindowSize()
             Icon = App.AppIcon

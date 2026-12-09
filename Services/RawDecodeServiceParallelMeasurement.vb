@@ -80,6 +80,8 @@ Namespace Services
             Public LegacyChdk As Boolean = False
             ''' Fassung der Farbe heller Flaechen des 8-Bit-Zwischenspeichers (ImageAdjustments.HighlightColorVersion).
             Public HighlightColorVersion As Integer = 0
+            ''' Fingerabdruck des Kameraprofils des 8-Bit-Zwischenspeichers, leer ohne (RawDecodeServiceCameraProfile.vb).
+            Public CameraProfileKey As String = ""
             Public Bitmap As SKBitmap
 
             ' ── Das fertige Bild hinter Sensorrand und Verzeichnung (RawDecodeServiceFinishedCache.vb) ──
@@ -103,6 +105,10 @@ Namespace Services
             ''' moeglich ist) und die daraus in den Daten gemessenen, sobald eine Fassung sie brauchte.</summary>
             Public RawCameraClip As Double()
             Public RawPullClip As Double()
+            ''' <summary>Die Multiplikatoren, mit denen die gesicherten Daten im Kameraraum
+            ''' weissabgeglichen sind, fuer ein Kameraprofil beim Umsetzen; Nothing, wo keines
+            ''' anwendbar ist.</summary>
+            Public RawProfileNeutral As Single()
             ''' <summary>Haelt der Speicher die halbe Kantenlaenge? Nur unter
             ''' <see cref="HalfSizeRawCacheForMeasurement"/>, sonst immer False.</summary>
             Public RawHalf As Boolean

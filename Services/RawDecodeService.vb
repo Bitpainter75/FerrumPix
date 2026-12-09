@@ -809,14 +809,15 @@ Namespace Services
                 Dim colorVersion = HighlightColorVersionOf(lensChoice)
                 Dim baseEv = BaseExposureForDevelopment(path, chdkVersion) + exposureEv
                 Dim lens = LensCorrectionForFile(path, lensChoice)
+                Dim profile = CameraProfileStageOf(lensChoice)
                 Dim decoded As SKBitmap
                 If _reentrant Then
                     decoded = DecodeCore(path, baseEv, lens, useHalfSize:=True, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
-                                         chdkVersion:=chdkVersion, highlightColorVersion:=colorVersion)
+                                         chdkVersion:=chdkVersion, highlightColorVersion:=colorVersion, cameraProfile:=profile)
                 Else
                     SyncLock _nativeLock
                         decoded = DecodeCore(path, baseEv, lens, useHalfSize:=True, recoverHighlights:=recoverHighlights, knee:=knee, sliderEv:=exposureEv,
-                                             chdkVersion:=chdkVersion, highlightColorVersion:=colorVersion)
+                                             chdkVersion:=chdkVersion, highlightColorVersion:=colorVersion, cameraProfile:=profile)
                     End SyncLock
                 End If
                 Return WithDistortion(WithSensorEdgeCrop(decoded, path, lensChoice, halfSize:=True), lens)
@@ -887,12 +888,14 @@ Namespace Services
                 If _reentrant Then
                     Return DecodeCore(request.Path, request.BaseEv, request.Lens, recoverHighlights:=request.RecoverHighlights,
                                       knee:=request.Knee, sliderEv:=exposureEv, modelDenoise:=request.ModelDenoise,
-                                      chdkVersion:=request.ChdkVersion, highlightColorVersion:=request.HighlightColorVersion)
+                                      chdkVersion:=request.ChdkVersion, highlightColorVersion:=request.HighlightColorVersion,
+                                      cameraProfile:=request.CameraProfile)
                 End If
                 SyncLock _nativeLock
                     Return DecodeCore(request.Path, request.BaseEv, request.Lens, recoverHighlights:=request.RecoverHighlights,
                                       knee:=request.Knee, sliderEv:=exposureEv, modelDenoise:=request.ModelDenoise,
-                                      chdkVersion:=request.ChdkVersion, highlightColorVersion:=request.HighlightColorVersion)
+                                      chdkVersion:=request.ChdkVersion, highlightColorVersion:=request.HighlightColorVersion,
+                                      cameraProfile:=request.CameraProfile)
                 End SyncLock
             End Using
         End Function
@@ -914,6 +917,7 @@ Namespace Services
             Cache.ModelDenoise = request.ModelDenoise
             Cache.LegacyChdk = request.LegacyChdk
             Cache.HighlightColorVersion = request.HighlightColorVersion
+            Cache.CameraProfileKey = request.CameraProfileKey
             Cache.WriteTime = request.WriteTime
         End Sub
 
@@ -971,14 +975,19 @@ Namespace Services
             Public ModelDenoise As Double
             ''' Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion).
             Public HighlightColorVersion As Integer
+            ''' Das Kameraprofil (RawDecodeServiceCameraProfile.vb) und sein Schluessel, leer ohne.
+            Public CameraProfile As CameraProfileStage
+            Public CameraProfileKey As String = ""
 
             ''' <summary>Dieselben Groessen als eine Zeichenkette, fuer Zwischenspeicher ausserhalb
             ''' dieser Klasse.</summary>
             Public Function KeyText() As String
+                ' Ohne Profil derselbe Text wie vorher.
                 Return String.Format(Globalization.CultureInfo.InvariantCulture,
                     "{0}|{1}|{2}|{3:R}|{4}|{5}|{6}|{7}|{8:R}|{9:R}|{10}|{11}",
                     Path, WriteTime.Ticks, LegacyChdk, BaseEv, Demosaic, Unclip, RecoverHighlights,
-                    LensKeyText, Knee, ModelDenoise, ChdkVersion, HighlightColorVersion)
+                    LensKeyText, Knee, ModelDenoise, ChdkVersion, HighlightColorVersion) &
+                    If(CameraProfileKey.Length = 0, "", "|dcp" & CameraProfileKey)
             End Function
         End Class
 
@@ -999,6 +1008,10 @@ Namespace Services
             ' Die Fassung der Farbe heller Flaechen wirkt erst beim Umsetzen (Convert16Rows), steht
             ' also im Schluessel des 8-Bit-Zwischenspeichers, nicht in dem der linearen Daten.
             request.HighlightColorVersion = HighlightColorVersionOf(lensChoice)
+            ' Das Kameraprofil wirkt ebenfalls erst beim Umsetzen; sein Fingerabdruck steht im
+            ' Schluessel, ein fehlendes Profil zaehlt wie keines.
+            request.CameraProfile = CameraProfileStageOf(lensChoice)
+            request.CameraProfileKey = CameraProfileKeyOf(request.CameraProfile)
             ' Grundbelichtung der Kamera plus die Belichtung des Reglers: beides
             ' ist dieselbe Rampe, und als Summe steht es im Schluessel des Zwischenspeichers.
             request.BaseEv = BaseExposureForDevelopment(path, request.ChdkVersion) + exposureEv
@@ -1034,6 +1047,7 @@ Namespace Services
                    Cache.ModelDenoise = request.ModelDenoise AndAlso
                    Cache.LegacyChdk = request.LegacyChdk AndAlso
                    Cache.HighlightColorVersion = request.HighlightColorVersion AndAlso
+                   String.Equals(Cache.CameraProfileKey, request.CameraProfileKey, StringComparison.Ordinal) AndAlso
                    String.Equals(Cache.LensKeyText, request.LensKeyText, StringComparison.Ordinal)
         End Function
 
@@ -2933,6 +2947,7 @@ Namespace Services
             Cache.RawDemosaic = -1
             Cache.RawCameraClip = Nothing
             Cache.RawPullClip = Nothing
+            Cache.RawProfileNeutral = Nothing
         End Sub
 
         ''' <summary>Der Vorrat des Farbquerfehlers: je Bildpunkt Rot und Blau in linearem sRGB,
@@ -3067,7 +3082,11 @@ Namespace Services
                                                toneMatrix As Single(),
                                                Optional fringeOwner As Object = Nothing,
                                                Optional magentaRecovery As Boolean = True,
-                                               Optional brightColor As BrightColorRequest = Nothing) As SKBitmap
+                                               Optional brightColor As BrightColorRequest = Nothing,
+                                               Optional cameraProfile As CameraProfileStage = Nothing,
+                                               Optional profileNeutral As Single() = Nothing) As SKBitmap
+            ' <cameraProfile>, <profileNeutral>: das Kameraprofil und die Multiplikatoren der Daten
+            ' (RawDecodeServiceCameraProfile.vb). Ohne beides bitgleich wie vorher.
             Dim bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque))
             Dim deep As SKBitmap = Nothing
             Try
@@ -3090,10 +3109,12 @@ Namespace Services
                 ' Linear (Filmnegativ) ohne Grundbelichtung und ohne Daempfung der Tiefen.
                 Dim linear = knee = LinearToneKnee
                 Dim ramp = If(linear, LinearToneRampFor(normalization), ToneRampFor(baseEv, normalization, sliderEv))
+                Dim profileRequest As ProfileToneRequest = Nothing
+                Dim profileKey = ApplyCameraProfile(cameraProfile, profileNeutral, linear, toneMatrix, ramp, sliderEv, normalization, profileRequest)
                 ' Verlangt die Ausgabe 16 Bit, nimmt derselbe Lauf das tiefe Bild mit
                 ' (RawDecodeServiceDeep.vb, BeginDeepCapture); die 8-Bit-Zeilen bleiben dieselben.
                 deep = StartDeepCapture(width, height, lens, baseEv, knee, sliderEv, shadowSaturation, magentaRecovery,
-                                        If(brightColor Is Nothing, 0, brightColor.Version))
+                                        If(brightColor Is Nothing, 0, brightColor.Version), profileKey)
                 Dim deepPtr = If(deep Is Nothing, IntPtr.Zero, deep.GetPixels())
                 Dim deepStride = If(deep Is Nothing, 0, deep.RowBytes)
                 Convert16Rows(data, width, height,
@@ -3101,7 +3122,8 @@ Namespace Services
                               lens, ramp.ExposureEv, ramp.BlackLevel, knee, If(linear, Nothing, shadowSaturation), toneMatrix,
                               If(deep Is Nothing, Nothing,
                                  Sub(y As Integer, row As Short()) Marshal.Copy(row, 0, IntPtr.Add(deepPtr, y * deepStride), rowLength)),
-                              fringeOwner:=fringeOwner, magentaRecovery:=magentaRecovery, brightColor:=brightColor)
+                              fringeOwner:=fringeOwner, magentaRecovery:=magentaRecovery, brightColor:=brightColor,
+                              profileRequest:=profileRequest)
                 KeepCapturedDeep(deep)
                 deep = Nothing
                 Return bitmap
@@ -3121,7 +3143,8 @@ Namespace Services
                                                       halfSize As Boolean,
                                                       Optional modelDenoise As Double = -1,
                                                       Optional deep As Boolean = False,
-                                                      Optional highlightColorVersion As Integer = 0) As SKBitmap
+                                                      Optional highlightColorVersion As Integer = 0,
+                                                      Optional cameraProfile As CameraProfileStage = Nothing) As SKBitmap
             ' <deep>: statt des 8-Bit-Bilds das tiefe fuer die 16-Bit-Ausgabe (RawDecodeServiceDeep.vb).
             ' <highlightColorVersion>: Fassung der Farbe heller Flaechen; sie wirkt beim Umsetzen, die
             ' gesicherten Daten sind fuer jede Fassung dieselben.
@@ -3131,6 +3154,7 @@ Namespace Services
             Dim toneMatrix As Single() = Nothing
             Dim cameraClip As Double() = Nothing
             Dim pullClip As Double() = Nothing
+            Dim profileNeutral As Single() = Nothing
             SyncLock _cacheLock
                 If Cache.RawBytes Is Nothing Then Return Nothing
                 If Cache.RawHalf <> halfSize Then Return Nothing
@@ -3148,6 +3172,7 @@ Namespace Services
                 toneMatrix = Cache.RawToneMatrix
                 cameraClip = Cache.RawCameraClip
                 pullClip = Cache.RawPullClip
+                profileNeutral = Cache.RawProfileNeutral
             End SyncLock
 
             ' Lineares Licht ohne die Korrektur rosa Lichter (siehe Convert16Rows).
@@ -3176,21 +3201,23 @@ Namespace Services
                         If deep Then
                             Return BuildDeepFrom16Bit(denoisedPin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization,
                                                       knee, sliderEv, ShadowSaturationForFile(path), toneMatrix,
-                                                      brightColor:=brightColor)
+                                                      brightColor:=brightColor, cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
                         End If
                         Return BuildFrom16Bit(denoisedPin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization,
                                               knee, sliderEv, ShadowSaturationForFile(path), toneMatrix, denoisedSource,
-                                              brightColor:=brightColor)
+                                              brightColor:=brightColor, cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
                     Finally
                         denoisedPin.Free()
                     End Try
                 End If
                 If deep Then
                     Return BuildDeepFrom16Bit(pin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization, knee, sliderEv,
-                                              ShadowSaturationForFile(path), toneMatrix, magenta, brightColor)
+                                              ShadowSaturationForFile(path), toneMatrix, magenta, brightColor,
+                                              cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
                 End If
                 Return BuildFrom16Bit(pin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization, knee, sliderEv,
-                                      ShadowSaturationForFile(path), toneMatrix, bytes, magenta, brightColor)
+                                      ShadowSaturationForFile(path), toneMatrix, bytes, magenta, brightColor,
+                                      cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
             Finally
                 pin.Free()
             End Try
@@ -3980,7 +4007,10 @@ Namespace Services
                                            Optional warmOnly As Boolean = False,
                                            Optional modelDenoise As Double = -1,
                                            Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion,
-                                           Optional highlightColorVersion As Integer = 0) As SKBitmap
+                                           Optional highlightColorVersion As Integer = 0,
+                                           Optional cameraProfile As CameraProfileStage = Nothing) As SKBitmap
+            ' <cameraProfile>: das gewaehlte Kameraprofil; es wirkt beim Umsetzen, die linearen
+            ' Daten sind fuer jedes Profil dieselben (RawDecodeServiceCameraProfile.vb).
             ' Die linearen Daten des Zwischenspeichers gelten nur fuer den Weg durch die Stufe. Eine
             ' CHDK-DNG kann beides sein, je nach Fassung im Rezept (ImageAdjustments.
             ' ChdkDevelopmentVersion); liegen ihre Daten aus der aktuellen Fassung im Speicher, darf
@@ -4005,7 +4035,7 @@ Namespace Services
                     writeTime = File.GetLastWriteTimeUtc(path)
                     Dim reused = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, sliderEv, useHalfSize,
                                                        If(useHalfSize, -1.0, modelDenoise),
-                                                       highlightColorVersion:=highlightColorVersion)
+                                                       highlightColorVersion:=highlightColorVersion, cameraProfile:=cameraProfile)
                     If reused IsNot Nothing Then
                         Threading.Interlocked.Increment(RawCacheHits)
                         DiagnosticLogService.LogAlways("RawDecodeService.RawCache", "Treffer, LibRaw uebersprungen")
@@ -4314,6 +4344,11 @@ Namespace Services
                     ' In der Tonstufe in ProPhoto bleiben die Daten im Kameraraum, die Matrix wirkt erst
                     ' beim Umsetzen (WideToneStage); sonst wie bisher hier, in 16 Bit.
                     Dim toneMatrix As Single() = If(WideToneStage AndAlso colors = 3, ToneStageMatrix(cameraMatrix), Nothing)
+                    ' Fuer ein Kameraprofil beim Umsetzen: die Multiplikatoren, mit denen die Daten im
+                    ' Kameraraum weissabgeglichen sind. Nothing, wo ein Profil nicht anwendbar ist
+                    ' (keine Kameradaten, kein Aufnahme-Weissabgleich, Weissabgleich schon in den Daten).
+                    Dim profileNeutral As Single() = If(toneMatrix IsNot Nothing AndAlso cameraMatrix IsNot Nothing AndAlso
+                                                        usingCamMul AndAlso Not bakedWhiteBalance, camMul, Nothing)
                     If cameraMatrix IsNot Nothing AndAlso toneMatrix Is Nothing Then
                         ApplyCameraMatrix(pixels, width, height, cameraMatrix)
                         If ownMatrix IsNot Nothing Then
@@ -4371,6 +4406,7 @@ Namespace Services
                                 Cache.RawHalf = useHalfSize
                                 Cache.RawCameraClip = cameraClipForVersion
                                 Cache.RawPullClip = pullClipForVersion
+                                Cache.RawProfileNeutral = profileNeutral
                             End SyncLock
                             kept = keep
                             DiagnosticLogService.LogAlways("RawDecodeService.RawCache",
@@ -4414,14 +4450,16 @@ Namespace Services
                         Try
                             Return BuildFrom16Bit(denoisedPin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization,
                                                   wantedKnee, sliderEv, ShadowSaturationForFile(path), toneMatrix,
-                                                  brightColor:=BrightColorFor(highlightColorVersion, pullClipForVersion))
+                                                  brightColor:=BrightColorFor(highlightColorVersion, pullClipForVersion),
+                                                  cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
                         Finally
                             denoisedPin.Free()
                         End Try
                     End If
                     Return BuildFrom16Bit(pixels, width, height, lens, baseEv, normalization, wantedKnee, sliderEv,
                                           ShadowSaturationForFile(path), toneMatrix,
-                                          brightColor:=BrightColorFor(highlightColorVersion, pullClipForVersion))
+                                          brightColor:=BrightColorFor(highlightColorVersion, pullClipForVersion),
+                                          cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
                 End If
                 ' Ohne lineare Daten gibt es nichts vorzuwaermen.
                 If warmOnly Then Return Nothing
@@ -4894,7 +4932,11 @@ Namespace Services
                                          Optional onDeepRow As Action(Of Integer, Short()) = Nothing,
                                          Optional fringeOwner As Object = Nothing,
                                          Optional magentaRecovery As Boolean = True,
-                                         Optional brightColor As BrightColorRequest = Nothing)
+                                         Optional brightColor As BrightColorRequest = Nothing,
+                                         Optional profileRequest As ProfileToneRequest = Nothing)
+            ' <profileRequest>: die Tabellen eines Kameraprofils (RawDecodeServiceCameraProfile.vb),
+            ' angewandt in linearem ProPhoto vor der Tonstufe; nur auf dem Weg in ProPhoto. Nothing
+            ' rechnet bitgleich wie vorher.
             ' <brightColor>: die Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion)
             ' samt Klemmgrenzen fuer ihren Kanalzug; nur auf dem Weg in ProPhoto und nicht fuer
             ' lineares Licht. Nothing oder Fassung 0 rechnet bitgleich wie vorher.
@@ -4922,6 +4964,7 @@ Namespace Services
                 tonF = ToneTableFloatFor(exposureEv, blackLevel, knee)
             End If
             Dim beyond = ToneBeyondWhite(exposureEv, blackLevel, knee)
+            Dim profileTables = If(wide, profileRequest, Nothing)
             ' Fassung der Farbe heller Flaechen: Kanalzug (mit Klemmgrenzen) und gemeinsame Schulter.
             Dim brightVersion = If(wide AndAlso magentaRecovery AndAlso brightColor IsNot Nothing, brightColor.Version, 0)
             Dim pullOn = brightVersion >= 1 AndAlso brightColor.PullClip IsNot Nothing
@@ -5224,6 +5267,7 @@ Namespace Services
                                 Dim pr = Math.Max(0.0F, tp(0) * sr + tp(1) * sg + tp(2) * sb)
                                 Dim pg = Math.Max(0.0F, tp(3) * sr + tp(4) * sg + tp(5) * sb)
                                 Dim pb = Math.Max(0.0F, tp(6) * sr + tp(7) * sg + tp(8) * sb)
+                                If profileTables IsNot Nothing Then ApplyProfileTables(pr, pg, pb, profileTables)
                                 ' RGBTone: die Kurve auf dem hellsten und dem dunkelsten Kanal, der
                                 ' mittlere zwischen beiden, im Verhaeltnis seiner Lage.
                                 Dim hi = Math.Max(pr, Math.Max(pg, pb))

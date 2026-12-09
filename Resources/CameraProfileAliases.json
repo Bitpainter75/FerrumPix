@@ -1,0 +1,35 @@
+{
+  "formatVersion": 1,
+  "description": "Other sales names of the same camera body, for matching camera profiles (UniqueCameraModel) to a file. Each group lists names of one body; matching folds to lowercase letters and digits and compares for equality only, never as a prefix. makers: brand names that stand for the same manufacturer.",
+  "makers": [
+    ["Olympus", "OM Digital Solutions", "OM System"],
+    ["Pentax", "Ricoh"]
+  ],
+  "models": [
+    ["Canon EOS 300D", "Canon EOS Digital Rebel", "Canon EOS Kiss Digital"],
+    ["Canon EOS 350D", "Canon EOS Digital Rebel XT", "Canon EOS Kiss Digital N"],
+    ["Canon EOS 400D", "Canon EOS Digital Rebel XTi", "Canon EOS Kiss Digital X"],
+    ["Canon EOS 450D", "Canon EOS Rebel XSi", "Canon EOS Kiss X2"],
+    ["Canon EOS 500D", "Canon EOS Rebel T1i", "Canon EOS Kiss X3"],
+    ["Canon EOS 550D", "Canon EOS Rebel T2i", "Canon EOS Kiss X4"],
+    ["Canon EOS 600D", "Canon EOS Rebel T3i", "Canon EOS Kiss X5"],
+    ["Canon EOS 650D", "Canon EOS Rebel T4i", "Canon EOS Kiss X6i"],
+    ["Canon EOS 700D", "Canon EOS Rebel T5i", "Canon EOS Kiss X7i"],
+    ["Canon EOS 750D", "Canon EOS Rebel T6i", "Canon EOS Kiss X8i"],
+    ["Canon EOS 760D", "Canon EOS Rebel T6s", "Canon EOS 8000D"],
+    ["Canon EOS 800D", "Canon EOS Rebel T7i", "Canon EOS Kiss X9i"],
+    ["Canon EOS 850D", "Canon EOS Rebel T8i", "Canon EOS Kiss X10i"],
+    ["Canon EOS 1000D", "Canon EOS Rebel XS", "Canon EOS Kiss F"],
+    ["Canon EOS 1100D", "Canon EOS Rebel T3", "Canon EOS Kiss X50"],
+    ["Canon EOS 1200D", "Canon EOS Rebel T5", "Canon EOS Kiss X70"],
+    ["Canon EOS 1300D", "Canon EOS Rebel T6", "Canon EOS Kiss X80"],
+    ["Canon EOS 2000D", "Canon EOS Rebel T7", "Canon EOS Kiss X90"],
+    ["Canon EOS 4000D", "Canon EOS Rebel T100"],
+    ["Canon EOS 100D", "Canon EOS Rebel SL1", "Canon EOS Kiss X7"],
+    ["Canon EOS 200D", "Canon EOS Rebel SL2", "Canon EOS Kiss X9"],
+    ["Canon EOS 250D", "Canon EOS Rebel SL3", "Canon EOS Kiss X10"],
+    ["Canon EOS 77D", "Canon EOS 9000D"],
+    ["Canon EOS M50", "Canon EOS Kiss M"],
+    ["Canon EOS M50 Mark II", "Canon EOS Kiss M2"]
+  ]
+}

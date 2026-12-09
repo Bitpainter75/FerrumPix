@@ -84,7 +84,8 @@
                 <ItemsControl ItemsSource="{Binding DialogRestoreRemaps}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,4">
+                            <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,4"
+                                  AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Root}" Classes="no-translate" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{Binding CountText}" Classes="no-translate"

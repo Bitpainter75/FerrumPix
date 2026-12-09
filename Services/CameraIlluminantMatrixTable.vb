@@ -71,18 +71,63 @@ Namespace Services
             Public ReadOnly Temperature1 As Double
             Public ReadOnly Matrix2 As Double()
             Public ReadOnly Temperature2 As Double
+            ''' <summary>ForwardMatrix zu Matrix1 und Matrix2 (Kamera nach Weissabgleich nach XYZ
+            ''' D50), oder Nothing. Nur aus einem Kameraprofil; die eigene Tabelle traegt keine. Mit
+            ''' ihnen rechnet die Umrechnung den Weg der Spezifikation ueber D50 statt ueber die
+            ''' umgekehrte ColorMatrix.</summary>
+            Public ReadOnly Forward1 As Double()
+            Public ReadOnly Forward2 As Double()
+            ''' <summary>True, wenn der Konstruktor die beiden Lichtarten getauscht hat (die erste der
+            ''' Quelle war die kaeltere). Die Tabellen eines Profils mischen dann mit dem Gegengewicht.</summary>
+            Public ReadOnly Swapped As Boolean
 
-            Public Sub New(matrix1 As Double(), temperature1 As Double, matrix2 As Double(), temperature2 As Double)
+            Public Sub New(matrix1 As Double(), temperature1 As Double, matrix2 As Double(), temperature2 As Double,
+                           Optional forward1 As Double() = Nothing, Optional forward2 As Double() = Nothing)
                 ' Sortiert: Matrix1 ist die waermere Lichtart, wie es die Mischung erwartet.
                 If matrix2 IsNot Nothing AndAlso temperature1 > temperature2 Then
                     Me.Matrix1 = matrix2 : Me.Temperature1 = temperature2
                     Me.Matrix2 = matrix1 : Me.Temperature2 = temperature1
+                    Me.Forward1 = forward2 : Me.Forward2 = forward1
+                    Me.Swapped = True
                 Else
                     Me.Matrix1 = matrix1 : Me.Temperature1 = temperature1
                     Me.Matrix2 = matrix2 : Me.Temperature2 = temperature2
+                    Me.Forward1 = forward1 : Me.Forward2 = forward2
+                End If
+                ' Nur paarweise: fehlt die ForwardMatrix einer gebrauchten Lichtart, gilt keine.
+                If Me.Forward1 Is Nothing OrElse (Me.Matrix2 IsNot Nothing AndAlso Me.Forward2 Is Nothing) Then
+                    Me.Forward1 = Nothing : Me.Forward2 = Nothing
                 End If
             End Sub
+
+            ''' <summary>Rechnet die Umrechnung mit ForwardMatrix?</summary>
+            Public ReadOnly Property HasForward As Boolean
+                Get
+                    Return Forward1 IsNot Nothing
+                End Get
+            End Property
         End Class
+
+        ''' <summary>Der Eintrag zu einem gelesenen Kameraprofil: seine ColorMatrizen mit ihren
+        ''' Lichtarten und, wenn vorhanden, seine ForwardMatrizen. Nothing, wenn das Profil keine
+        ''' brauchbare Matrix traegt. Dieselbe Rechnung wie fuer die eigene Tabelle (Solve,
+        ''' SolveNeutral, RebalanceMatrix, NeutralWhite), mit ForwardMatrix ueber D50.</summary>
+        Public Shared Function FromProfile(profile As DcpProfile) As Entry
+            If profile Is Nothing OrElse profile.ColorMatrix1 Is Nothing Then Return Nothing
+            Dim t1 = IlluminantTemperature(profile.Illuminant1)
+            If profile.ColorMatrix2 Is Nothing Then
+                Return New Entry(profile.ColorMatrix1, t1, Nothing, Double.NaN, profile.ForwardMatrix1, Nothing)
+            End If
+            Dim t2 = IlluminantTemperature(profile.Illuminant2)
+            If Double.IsNaN(t1) OrElse Double.IsNaN(t2) OrElse t1 = t2 Then
+                Return New Entry(profile.ColorMatrix1, t1, Nothing, Double.NaN, profile.ForwardMatrix1, Nothing)
+            End If
+            Return New Entry(profile.ColorMatrix1, t1, profile.ColorMatrix2, t2, profile.ForwardMatrix1, profile.ForwardMatrix2)
+        End Function
+
+        ''' <summary>Weiss von D50 (CIE 1931), der Bezug der ForwardMatrix.</summary>
+        Private Const D50X As Double = 0.3457
+        Private Const D50Y As Double = 0.3585
 
         ''' <summary>Das Ergebnis fuer eine Aufnahme.</summary>
         Public NotInheritable Class Solution
@@ -235,16 +280,26 @@ Namespace Services
                 xyzToCamera = Mix(entry, weight)
             End If
 
-            Dim inverse = Invert3x3(xyzToCamera)
-            If inverse Is Nothing Then Return Nothing
-            Dim adapt = BradfordAdaptation(lastX, lastY)
-            If adapt Is Nothing Then Return Nothing
-            Dim m = Multiply(SrgbFromXyz, Multiply(adapt, inverse))
-            For row = 0 To 2
-                For column = 0 To 2
-                    m(row * 3 + column) *= neutral(column)
+            Dim m As Double()
+            If entry.HasForward Then
+                ' MIT FORWARDMATRIX (DNG-Spezifikation, Kapitel 6): die Daten tragen den
+                ' Weissabgleich schon, die ForwardMatrix bildet sie nach XYZ unter D50 ab, von dort
+                ' Bradford nach D65 und nach sRGB. Gemischt mit demselben Gewicht wie die ColorMatrix.
+                Dim toD65 = BradfordAdaptation(D50X, D50Y)
+                If toD65 Is Nothing Then Return Nothing
+                m = Multiply(SrgbFromXyz, Multiply(toD65, MixForward(entry, weight)))
+            Else
+                Dim inverse = Invert3x3(xyzToCamera)
+                If inverse Is Nothing Then Return Nothing
+                Dim adapt = BradfordAdaptation(lastX, lastY)
+                If adapt Is Nothing Then Return Nothing
+                m = Multiply(SrgbFromXyz, Multiply(adapt, inverse))
+                For row = 0 To 2
+                    For column = 0 To 2
+                        m(row * 3 + column) *= neutral(column)
+                    Next
                 Next
-            Next
+            End If
             Dim rgb(8) As Single
             For row = 0 To 2
                 Dim rowSum = m(row * 3) + m(row * 3 + 1) + m(row * 3 + 2)
@@ -282,6 +337,7 @@ Namespace Services
         Public Shared Function RebalanceMatrix(entry As Entry, anchorX As Double, anchorY As Double,
                                                claimedX As Double, claimedY As Double) As Double()
             If entry Is Nothing Then Return Nothing
+            If entry.HasForward Then Return RebalanceForward(entry, anchorX, anchorY, claimedX, claimedY)
             Dim cameraAnchor = Mix(entry, MixWeight(entry, anchorX, anchorY))
             Dim claimedInverse = Invert3x3(Mix(entry, MixWeight(entry, claimedX, claimedY)))
             Dim toD65 = BradfordAdaptation(claimedX, claimedY)
@@ -301,6 +357,15 @@ Namespace Services
         Public Shared Function NeutralWhite(entry As Entry, anchorX As Double, anchorY As Double,
                                             linearSrgb As Double()) As Solution
             If entry Is Nothing OrElse linearSrgb Is Nothing OrElse linearSrgb.Length < 3 Then Return Nothing
+            If entry.HasForward Then
+                Dim back = CameraFromSrgbForward(entry, anchorX, anchorY)
+                If back Is Nothing Then Return Nothing
+                Dim cameraForward = Apply(back, linearSrgb)
+                For i = 0 To 2
+                    If Not (Double.IsFinite(cameraForward(i)) AndAlso cameraForward(i) > 0.0) Then Return Nothing
+                Next
+                Return SolveNeutral(entry, cameraForward)
+            End If
             Dim anchorToD65 = BradfordAdaptation(anchorX, anchorY)
             If anchorToD65 Is Nothing Then Return Nothing
             Dim fromD65 = Invert3x3(anchorToD65)
@@ -322,6 +387,67 @@ Namespace Services
             If kelvin <= entry.Temperature1 Then Return 1.0
             If kelvin >= entry.Temperature2 Then Return 0.0
             Return (1.0 / kelvin - 1.0 / entry.Temperature2) / (1.0 / entry.Temperature1 - 1.0 / entry.Temperature2)
+        End Function
+
+        ''' <summary>Die ForwardMatrix zum Gewicht, wie <see cref="Mix"/>.</summary>
+        Private Shared Function MixForward(entry As Entry, weight As Double) As Double()
+            If entry.Forward2 Is Nothing Then Return entry.Forward1
+            Dim result(8) As Double
+            For i = 0 To 8
+                result(i) = weight * entry.Forward1(i) + (1.0 - weight) * entry.Forward2(i)
+            Next
+            Return result
+        End Function
+
+        ''' <summary>Die neutrale Kameraantwort fuer ein Weiss (x, y) mit der dafuer gemischten
+        ''' ColorMatrix: CM mal XYZ des Weiss. Nothing, wenn sie keine brauchbare Zahl ergibt.</summary>
+        Private Shared Function NeutralFor(entry As Entry, x As Double, y As Double) As Double()
+            If Not (y > 0.0) Then Return Nothing
+            Dim n = Apply(Mix(entry, MixWeight(entry, x, y)), {x / y, 1.0, (1.0 - x - y) / y})
+            For i = 0 To 2
+                If Not (Double.IsFinite(n(i)) AndAlso n(i) > 0.0) Then Return Nothing
+            Next
+            Return n
+        End Function
+
+        ''' <summary>Vom linearen sRGB eines Bildes, das mit ForwardMatrix unter dem Weiss (x, y)
+        ''' entwickelt ist, zurueck zur Kameraantwort VOR dem Weissabgleich:
+        ''' <code>diag(n) · FM(Weiss)^-1 · Bradford(D65 nach D50) · S^-1</code>
+        ''' Bis auf einen gemeinsamen Faktor, der fuer Farbort und Verhaeltnisse nicht zaehlt.</summary>
+        Private Shared Function CameraFromSrgbForward(entry As Entry, x As Double, y As Double) As Double()
+            Dim n = NeutralFor(entry, x, y)
+            If n Is Nothing Then Return Nothing
+            Dim forwardInverse = Invert3x3(MixForward(entry, MixWeight(entry, x, y)))
+            Dim toD65 = BradfordAdaptation(D50X, D50Y)
+            If forwardInverse Is Nothing OrElse toD65 Is Nothing Then Return Nothing
+            Dim fromD65 = Invert3x3(toD65)
+            If fromD65 Is Nothing Then Return Nothing
+            Dim m = Multiply(forwardInverse, Multiply(fromD65, XyzFromSrgb))
+            For row = 0 To 2
+                For column = 0 To 2
+                    m(row * 3 + column) *= n(row)
+                Next
+            Next
+            Return m
+        End Function
+
+        ''' <summary><see cref="RebalanceMatrix"/> fuer ein Profil mit ForwardMatrix:
+        ''' <code>S · Bradford(D50 nach D65) · FM(behauptet) · diag(1/n_behauptet) ·
+        ''' diag(n_Anker) · FM(Anker)^-1 · Bradford(D65 nach D50) · S^-1</code></summary>
+        Private Shared Function RebalanceForward(entry As Entry, anchorX As Double, anchorY As Double,
+                                                 claimedX As Double, claimedY As Double) As Double()
+            Dim back = CameraFromSrgbForward(entry, anchorX, anchorY)
+            Dim nClaimed = NeutralFor(entry, claimedX, claimedY)
+            Dim toD65 = BradfordAdaptation(D50X, D50Y)
+            If back Is Nothing OrElse nClaimed Is Nothing OrElse toD65 Is Nothing Then Return Nothing
+            Dim forward = MixForward(entry, MixWeight(entry, claimedX, claimedY))
+            Dim balanced = CType(forward.Clone(), Double())
+            For row = 0 To 2
+                For column = 0 To 2
+                    balanced(row * 3 + column) /= nClaimed(column)
+                Next
+            Next
+            Return Multiply(SrgbFromXyz, Multiply(toD65, Multiply(balanced, back)))
         End Function
 
         Private Shared Function Mix(entry As Entry, weight As Double) As Double()

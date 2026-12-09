@@ -14091,4 +14091,49 @@
   <data name="Bereich_zur_Auswahl_hinzuf_gen_1fe2645e" xml:space="preserve">
     <value>Aggiungere un intervallo alla selezione</value>
   </data>
+  <data name="Profil_669fe25a" xml:space="preserve">
+    <value>Profilo</value>
+  </data>
+  <data name="Kameraprofile_2fdb31b6" xml:space="preserve">
+    <value>Profili fotocamera</value>
+  </data>
+  <data name="Weiteren_Ordner_w_hlen_decb5ff1" xml:space="preserve">
+    <value>Scegli un'altra cartella</value>
+  </data>
+  <data name="Weiteren_Ordner_entfernen_6f727489" xml:space="preserve">
+    <value>Rimuovi l'altra cartella</value>
+  </data>
+  <data name="Kopiere_Kameraprofile_dcp_in_diesen_Ordner_auch__ea0bb4eb" xml:space="preserve">
+    <value>Copia i profili fotocamera (.dcp) in questa cartella, anche con sottocartelle. Nell'editor si possono poi scegliere sotto Calibrazione per la fotocamera corrispondente. Senza un profilo scelto, FerrumPix sviluppa come prima.</value>
+  </data>
+  <data name="Das_Kameraprofil_0_fehlt_oder_wurde_ge_ndert_Das_78f2680e" xml:space="preserve">
+    <value>Il profilo fotocamera {0} manca o è stato modificato. L'immagine viene sviluppata con quello predefinito.</value>
+  </data>
+  <data name="F_r_diese_Kamera_gibt_es_kein_Kameraprofil_0_Das_66b4987a" xml:space="preserve">
+    <value>Per questa fotocamera non esiste un profilo {0}. L'immagine viene sviluppata con quello predefinito.</value>
+  </data>
+  <data name="0_fehlt_5b603c14" xml:space="preserve">
+    <value>{0} (mancante)</value>
+  </data>
+  <data name="Kameraprofile_werden_eingelesen_e3aa3a11" xml:space="preserve">
+    <value>Lettura dei profili fotocamera ...</value>
+  </data>
+  <data name="Noch_keine_Kameraprofile_gefunden_0f1f9988" xml:space="preserve">
+    <value>Nessun profilo fotocamera trovato finora.</value>
+  </data>
+  <data name="Gefundene_Kameraprofile_0_f_r_1_Kameras_ff584cd2" xml:space="preserve">
+    <value>Profili fotocamera trovati: {0} per {1} fotocamere</value>
+  </data>
+  <data name="Nicht_lesbar_0_bde46254" xml:space="preserve">
+    <value>Non leggibili: {0}</value>
+  </data>
+  <data name="Weiteren_Ordner_mit_Kameraprofilen_w_hlen_4661c950" xml:space="preserve">
+    <value>Scegli un'altra cartella con profili fotocamera</value>
+  </data>
+  <data name="0_RAW_s_im_Standard_entwickelt_weil_das_Kamerapr_3927ef57" xml:space="preserve">
+    <value>{0} RAW sviluppati con quello predefinito perché manca il profilo fotocamera.</value>
+  </data>
+  <data name="Kameraprofil_79805e9c" xml:space="preserve">
+    <value>Profilo fotocamera</value>
+  </data>
 </root>

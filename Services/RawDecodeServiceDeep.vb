@@ -50,17 +50,18 @@ Namespace Services
                 Dim wantedKnee = If(recoverHighlights OrElse knee = LinearToneKnee, knee, 1.0)
                 Dim modelDenoise = If(lensChoice IsNot Nothing AndAlso lensChoice.ModelDenoiseStrength >= 0 AndAlso
                                       HasModelDenoised(path), lensChoice.ModelDenoiseStrength, -1.0)
+                Dim profile = CameraProfileStageOf(lensChoice)
                 ' Zuerst das tiefe Bild, das der 8-Bit-Decode derselben Ausgabe gleich mit umgesetzt
                 ' hat (BeginDeepCapture). Es gilt nur, wenn es mit genau den Angaben entstand, mit
                 ' denen es hier entstuende; sonst wird es freigegeben und wie bisher gerechnet.
                 Dim deep = TakeCapturedDeep(DeepCaptureKey(RawDataIdentity(path, writeTime, demosaic, modelDenoise),
                                                            lens, baseEv, wantedKnee, exposureEv,
                                                            ShadowSaturationForFile(path), Not IsLinearLightSource(path),
-                                                           colorVersion))
+                                                           colorVersion, CameraProfileKeyOf(profile)))
                 If deep Is Nothing Then
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,
                                                  halfSize:=False, modelDenoise:=modelDenoise, deep:=True,
-                                                 highlightColorVersion:=colorVersion)
+                                                 highlightColorVersion:=colorVersion, cameraProfile:=profile)
                 End If
                 If deep Is Nothing Then
                     ' Die linearen Daten liegen nicht mehr da: einmal fuellen, dann noch einmal.
@@ -73,7 +74,7 @@ Namespace Services
                     End If
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,
                                                  halfSize:=False, modelDenoise:=modelDenoise, deep:=True,
-                                                 highlightColorVersion:=colorVersion)
+                                                 highlightColorVersion:=colorVersion, cameraProfile:=profile)
                 End If
                 If deep Is Nothing Then Return Nothing
                 Return WithDistortionDeep(WithSensorEdgeCrop(deep, path, lensChoice), lens)
@@ -191,7 +192,8 @@ Namespace Services
         Private Shared Function DeepCaptureKey(identity As String, lens As LensDataService.Korrektur,
                                                baseEv As Double, knee As Double, sliderEv As Double,
                                                shadowSaturation As Single(), magentaRecovery As Boolean,
-                                               highlightColorVersion As Integer) As String
+                                               highlightColorVersion As Integer,
+                                               Optional cameraProfileKey As String = "") As String
             Dim c = Globalization.CultureInfo.InvariantCulture
             Dim shadow = "-"
             If shadowSaturation IsNot Nothing Then
@@ -204,7 +206,8 @@ Namespace Services
             Dim vignette = If(lens Is Nothing, "", String.Format(c, "{0:R};{1:R};{2:R}", lens.Vk1, lens.Vk2, lens.Vk3))
             Return String.Join("|", identity, LensKey(lens), vignette, baseEv.ToString("R", c), knee.ToString("R", c),
                                sliderEv.ToString("R", c), shadow, magentaRecovery.ToString(),
-                               highlightColorVersion.ToString(c))
+                               highlightColorVersion.ToString(c)) &
+                   If(String.IsNullOrEmpty(cameraProfileKey), "", "|dcp" & cameraProfileKey)
         End Function
 
         ''' <summary>Fuer BuildFrom16Bit: ein leeres tiefes Bild, in das derselbe Lauf seine
@@ -212,7 +215,8 @@ Namespace Services
         Private Shared Function StartDeepCapture(width As Integer, height As Integer, lens As LensDataService.Korrektur,
                                                  baseEv As Double, knee As Double, sliderEv As Double,
                                                  shadowSaturation As Single(), magentaRecovery As Boolean,
-                                                 highlightColorVersion As Integer) As SKBitmap
+                                                 highlightColorVersion As Integer,
+                                                 Optional cameraProfileKey As String = "") As SKBitmap
             Dim capture = _deepCapture
             If capture Is Nothing OrElse Not capture.Wanted OrElse capture.Source Is Nothing Then Return Nothing
             ' Nur der erste Decode der Ausgabe nimmt mit, auch wenn es danach scheitert.
@@ -220,7 +224,7 @@ Namespace Services
             Dim deep = ImageProcessor.NewDeepBitmap(width, height, SKAlphaType.Opaque)
             If deep Is Nothing Then Return Nothing
             capture.Key = DeepCaptureKey(capture.Source, lens, baseEv, knee, sliderEv, shadowSaturation, magentaRecovery,
-                                         highlightColorVersion)
+                                         highlightColorVersion, cameraProfileKey)
             Return deep
         End Function
 
@@ -259,7 +263,9 @@ Namespace Services
                                                    shadowSaturation As Single(),
                                                    toneMatrix As Single(),
                                                    Optional magentaRecovery As Boolean = True,
-                                                   Optional brightColor As BrightColorRequest = Nothing) As SKBitmap
+                                                   Optional brightColor As BrightColorRequest = Nothing,
+                                                   Optional cameraProfile As CameraProfileStage = Nothing,
+                                                   Optional profileNeutral As Single() = Nothing) As SKBitmap
             Dim bitmap = ImageProcessor.NewDeepBitmap(width, height, SKAlphaType.Opaque)
             If bitmap Is Nothing Then Return Nothing
             Try
@@ -269,12 +275,14 @@ Namespace Services
                 ' Wie BuildFrom16Bit: linear (Filmnegativ) ohne Grundbelichtung und Daempfung der Tiefen.
                 Dim linear = knee = LinearToneKnee
                 Dim ramp = If(linear, LinearToneRampFor(normalization), ToneRampFor(baseEv, normalization, sliderEv))
+                Dim profileRequest As ProfileToneRequest = Nothing
+                ApplyCameraProfile(cameraProfile, profileNeutral, linear, toneMatrix, ramp, sliderEv, normalization, profileRequest)
                 Convert16Rows(data, width, height,
                               Sub(y, row)
                               End Sub,
                               lens, ramp.ExposureEv, ramp.BlackLevel, knee, If(linear, Nothing, shadowSaturation), toneMatrix,
                               Sub(y, row) Marshal.Copy(row, 0, IntPtr.Add(targetPtr, y * targetStride), rowLength),
-                              magentaRecovery:=magentaRecovery, brightColor:=brightColor)
+                              magentaRecovery:=magentaRecovery, brightColor:=brightColor, profileRequest:=profileRequest)
                 Return bitmap
             Catch ex As Exception
                 DiagnosticLogService.LogException("RawDecodeService.BuildDeepFrom16Bit", ex)

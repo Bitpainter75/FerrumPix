@@ -1169,6 +1169,12 @@ Namespace Services
         ''' die Pipette dieselbe Entscheidung braucht.</summary>
         Public Shared Function WhiteBalanceCameraOf(adj As ImageAdjustments) As CameraIlluminantMatrixTable.Entry
             If adj Is Nothing OrElse adj.WhiteBalanceModel < 3 Then Return Nothing
+            ' Mit Kameraprofil die Matrizen des Profils: mit ihnen hat der Decode entwickelt. Fehlt
+            ' es, entwickelt der Decode im Standard, und es gilt die eigene Tabelle wie ohne.
+            If Not String.IsNullOrWhiteSpace(adj.CameraProfile) Then
+                Dim stage = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj))
+                If stage IsNot Nothing Then Return stage.Entry
+            End If
             If String.IsNullOrWhiteSpace(adj.WhiteBalanceCamera) Then Return Nothing
             Dim entry As CameraIlluminantMatrixTable.Entry = Nothing
             Return If(CameraIlluminantMatrixTable.Entries.TryGetValue(adj.WhiteBalanceCamera, entry), entry, Nothing)

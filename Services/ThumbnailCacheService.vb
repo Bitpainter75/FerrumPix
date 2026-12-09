@@ -563,7 +563,7 @@ Namespace Services
             Dim developedSuffix = DevelopedThumbnailSuffix(filePath)
             Return $"{imageHash}_{lastWriteTicksUtc}_{fileSize}_q{quality}_w{width}" &
                    $"{SidecarRotationSuffix(filePath)}{developedSuffix}{ChdkTileSuffix(filePath, developedSuffix)}" &
-                   $"{HighlightColorTileSuffix(filePath, developedSuffix)}" &
+                   $"{HighlightColorTileSuffix(filePath, developedSuffix)}{CameraProfileTileSuffix(filePath, developedSuffix)}" &
                    $"{DemosaicSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
         End Function
 
@@ -597,6 +597,20 @@ Namespace Services
             Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
             If adj Is Nothing OrElse adj.HighlightColorVersion <= 0 Then Return ""
             Return "_hc" & adj.HighlightColorVersion.ToString(Globalization.CultureInfo.InvariantCulture)
+        End Function
+
+        ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer RAW, deren Rezept ein
+        ''' Kameraprofil traegt: der Fingerabdruck des Profils, mit dem sie entwickelt wird, oder
+        ''' "fehlt". Kommt ein fehlendes Profil in den Ordner oder aendert es sich, aendert sich der
+        ''' Zeitstempel der Begleitdatei nicht; ohne diesen Teil bliebe die alte Kachel stehen. Ohne
+        ''' Profil bleibt der Name, wie er war.</summary>
+        Private Shared Function CameraProfileTileSuffix(filePath As String, developedSuffix As String) As String
+            If String.IsNullOrEmpty(developedSuffix) OrElse Not RawPreviewService.IsSupportedRaw(filePath) Then Return ""
+            Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
+            If adj Is Nothing OrElse String.IsNullOrWhiteSpace(adj.CameraProfile) Then Return ""
+            Dim stage = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj))
+            If stage Is Nothing OrElse stage.Digest.Length < 12 Then Return "_dcpmissing"
+            Return "_dcp" & stage.Digest.Substring(0, 12)
         End Function
 
         ''' <summary>Teil des Namens nur fuer Videos: die Fassung des Standbilds

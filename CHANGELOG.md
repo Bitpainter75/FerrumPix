@@ -2,6 +2,13 @@
 
 ### Changes
 
+- **Camera profiles (.dcp) of your own.** Copy camera profiles into the CameraProfiles folder of
+  the data folder, or point the RAW settings to another folder, subfolders included. In the editor
+  the profiles of the matching camera appear under Calibration, including their colour tables, and
+  switching between them is quick. Without a chosen profile photos develop exactly as before. If a
+  profile goes missing or changes, the photo develops with the default and the editor and the batch
+  report say so. Copying edits to another camera takes along the profile of the same name.
+
 - **Nikon High Efficiency raw files open as a preview.** Raw files in Nikon's High Efficiency
   format (HE and HE*) are no longer developed, because the patent situation for this format is
   unclear. FerrumPix shows the preview the camera stores in the file and explains how to convert

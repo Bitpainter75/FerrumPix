@@ -14131,4 +14131,49 @@
   <data name="Bereich_zur_Auswahl_hinzuf_gen_1fe2645e" xml:space="preserve">
     <value>Dodaj zakres do zaznaczenia</value>
   </data>
+  <data name="Profil_669fe25a" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="Kameraprofile_2fdb31b6" xml:space="preserve">
+    <value>Profile aparatu</value>
+  </data>
+  <data name="Weiteren_Ordner_w_hlen_decb5ff1" xml:space="preserve">
+    <value>Wybierz dodatkowy folder</value>
+  </data>
+  <data name="Weiteren_Ordner_entfernen_6f727489" xml:space="preserve">
+    <value>Usuń dodatkowy folder</value>
+  </data>
+  <data name="Kopiere_Kameraprofile_dcp_in_diesen_Ordner_auch__ea0bb4eb" xml:space="preserve">
+    <value>Skopiuj profile aparatu (.dcp) do tego folderu, także z podfolderami. W edytorze można je potem wybrać w sekcji Kalibracja dla pasującego aparatu. Bez wybranego profilu FerrumPix wywołuje jak dotąd.</value>
+  </data>
+  <data name="Das_Kameraprofil_0_fehlt_oder_wurde_ge_ndert_Das_78f2680e" xml:space="preserve">
+    <value>Brak profilu aparatu {0} albo został zmieniony. Zdjęcie jest wywoływane z ustawieniem domyślnym.</value>
+  </data>
+  <data name="F_r_diese_Kamera_gibt_es_kein_Kameraprofil_0_Das_66b4987a" xml:space="preserve">
+    <value>Dla tego aparatu nie ma profilu {0}. Zdjęcie jest wywoływane z ustawieniem domyślnym.</value>
+  </data>
+  <data name="0_fehlt_5b603c14" xml:space="preserve">
+    <value>{0} (brak)</value>
+  </data>
+  <data name="Kameraprofile_werden_eingelesen_e3aa3a11" xml:space="preserve">
+    <value>Wczytywanie profili aparatu ...</value>
+  </data>
+  <data name="Noch_keine_Kameraprofile_gefunden_0f1f9988" xml:space="preserve">
+    <value>Nie znaleziono jeszcze profili aparatu.</value>
+  </data>
+  <data name="Gefundene_Kameraprofile_0_f_r_1_Kameras_ff584cd2" xml:space="preserve">
+    <value>Znalezione profile aparatu: {0} dla {1} aparatów</value>
+  </data>
+  <data name="Nicht_lesbar_0_bde46254" xml:space="preserve">
+    <value>Nieczytelne: {0}</value>
+  </data>
+  <data name="Weiteren_Ordner_mit_Kameraprofilen_w_hlen_4661c950" xml:space="preserve">
+    <value>Wybierz dodatkowy folder z profilami aparatu</value>
+  </data>
+  <data name="0_RAW_s_im_Standard_entwickelt_weil_das_Kamerapr_3927ef57" xml:space="preserve">
+    <value>{0} plik(i) RAW wywołano z ustawieniem domyślnym, bo brak profilu aparatu.</value>
+  </data>
+  <data name="Kameraprofil_79805e9c" xml:space="preserve">
+    <value>Profil aparatu</value>
+  </data>
 </root>
