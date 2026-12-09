@@ -141,9 +141,13 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Abgedunkelter Grund ueber dem ganzen Fenster; er faengt jeden Klick ab. -->
-    <Border Background="#B8000000" IsHitTestVisible="True">
+    <!-- Abgedunkelter Grund ueber dem ganzen Fenster; er faengt jeden Klick ab. Grund und Karte
+         sind Ziehbereiche (window-drag): an freien Stellen verschiebt die Maus das Fenster, ein
+         Doppelklick maximiert es (MainWindow, SetupAssistantHost). Knoepfe, Schalter und Listen
+         bleiben bedienbar, siehe MainWindow.IsInWindowDragArea. -->
+    <Border Background="#B8000000" IsHitTestVisible="True" Classes="window-drag">
         <Border Background="{DynamicResource FP.Bg.Elevated}"
+                Classes="window-drag"
                 CornerRadius="16"
                 BoxShadow="0 24 70 0 #B0000000"
                 MaxWidth="860" MaxHeight="700"

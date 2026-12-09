@@ -18,6 +18,12 @@
   selections. Search results now carry their capture data, and all filters combine with them as
   they do in a folder.
 
+- **The window fits the screen with display scaling.** With Windows scaling at 200 %, the window
+  opened twice as large as intended on the first start and ran off the screen, so the setup
+  assistant could not be finished. The window now fits the screen at any scaling. While the setup
+  assistant is open, the window can also be dragged by its free areas, and a double-click
+  maximises it.
+
 - **Hidden folders stay hidden on Windows too.** FerrumPix only treated folders starting with a
   dot as hidden, so AppData, Cookies and similar folders showed up under the personal folder.
   With "Show pictures from subfolders" the gallery went through them, and program folders with

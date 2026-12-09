@@ -497,11 +497,14 @@ Namespace Views
             If left = -1 AndAlso top = -1 Then Return Nothing
             If left < -32000 OrElse top < -32000 OrElse width < 200 OrElse height < 200 Then Return Nothing
 
-            Dim rect As New PixelRect(left, top, CInt(Math.Max(1, Math.Round(width))), CInt(Math.Max(1, Math.Round(height))))
             Dim bestScreen As Screen = Nothing
             Dim bestArea = 0
             For Each screen In topLevel.Screens.All
                 If screen Is Nothing Then Continue For
+                ' Breite und Hoehe sind logische Einheiten, Lage und Arbeitsflaeche echte Pixel:
+                ' umgerechnet mit der Skalierung des jeweiligen Bildschirms.
+                Dim rect As New PixelRect(left, top, CInt(Math.Max(1, Math.Round(width * ScalingOf(screen)))),
+                                          CInt(Math.Max(1, Math.Round(height * ScalingOf(screen)))))
                 Dim visibleArea = GetIntersectionArea(rect, screen.WorkingArea)
                 If visibleArea > bestArea Then
                     bestArea = visibleArea
@@ -511,29 +514,57 @@ Namespace Views
             Return If(bestArea > 0, bestScreen, Nothing)
         End Function
 
+        ' EINHEITEN: Width und Height des Fensters sind logische Einheiten, Position und
+        ' Screen.WorkingArea echte Pixel. Ohne Umrechnung war das Fenster bei 200 % Skalierung
+        ' doppelt so gross wie gedacht und stand zur Haelfte neben dem Bildschirm; der
+        ' Einrichtungsassistent darin liess sich nicht zu Ende bedienen (Nutzerbefund, Windows 11).
+
+        ''' <summary>Pixel je logischer Einheit auf diesem Bildschirm, nie unter 1/4.</summary>
+        Private Shared Function ScalingOf(screen As Screen) As Double
+            If screen Is Nothing OrElse Double.IsNaN(screen.Scaling) OrElse screen.Scaling < 0.25 Then Return 1.0
+            Return screen.Scaling
+        End Function
+
         Private Function IsWindowSizeUsableOnScreen(width As Double, height As Double, screen As Screen) As Boolean
-            Dim area = screen.WorkingArea
-            Return width <= area.Width AndAlso height <= area.Height
+            Return IsWindowSizeUsableInArea(width, height, screen.WorkingArea, ScalingOf(screen))
         End Function
 
         Private Function ClampSizeToScreen(width As Double, height As Double, screen As Screen) As (Width As Double, Height As Double)
-            Dim area = screen.WorkingArea
-            Return (Math.Max(200, Math.Min(width, area.Width)),
-                    Math.Max(200, Math.Min(height, area.Height)))
+            Return ClampSizeToArea(width, height, screen.WorkingArea, ScalingOf(screen))
         End Function
 
         Private Function ClampPositionToScreen(left As Integer, top As Integer, width As Double, height As Double, screen As Screen) As PixelPoint
-            Dim area = screen.WorkingArea
-            Dim maxLeft = area.X + area.Width - CInt(Math.Round(width))
-            Dim maxTop = area.Y + area.Height - CInt(Math.Round(height))
+            Return ClampPositionToArea(left, top, width, height, screen.WorkingArea, ScalingOf(screen))
+        End Function
+
+        Private Function CenterPositionOnScreen(width As Double, height As Double, screen As Screen) As PixelPoint
+            Return CenterPositionInArea(width, height, screen.WorkingArea, ScalingOf(screen))
+        End Function
+
+        ' Die Rechnung selbst, ohne Bildschirmobjekt: Avalonias Screen laesst sich ausserhalb des
+        ' Toolkits nicht anlegen, und der Pruefstand soll die Umrechnung bei 200 % nachrechnen.
+        ' width und height in logischen Einheiten, area und Rueckgabe-Lage in Pixeln.
+
+        Friend Shared Function IsWindowSizeUsableInArea(width As Double, height As Double, area As PixelRect, scaling As Double) As Boolean
+            Return width * scaling <= area.Width AndAlso height * scaling <= area.Height
+        End Function
+
+        ''' <summary>Die Groesse in logischen Einheiten, begrenzt auf die Arbeitsflaeche.</summary>
+        Friend Shared Function ClampSizeToArea(width As Double, height As Double, area As PixelRect, scaling As Double) As (Width As Double, Height As Double)
+            Return (Math.Max(200, Math.Min(width, area.Width / scaling)),
+                    Math.Max(200, Math.Min(height, area.Height / scaling)))
+        End Function
+
+        Friend Shared Function ClampPositionToArea(left As Integer, top As Integer, width As Double, height As Double, area As PixelRect, scaling As Double) As PixelPoint
+            Dim maxLeft = area.X + area.Width - CInt(Math.Round(width * scaling))
+            Dim maxTop = area.Y + area.Height - CInt(Math.Round(height * scaling))
             Return New PixelPoint(CInt(Math.Max(area.X, Math.Min(left, maxLeft))),
                                   CInt(Math.Max(area.Y, Math.Min(top, maxTop))))
         End Function
 
-        Private Function CenterPositionOnScreen(width As Double, height As Double, screen As Screen) As PixelPoint
-            Dim area = screen.WorkingArea
-            Dim left = CInt(area.X + Math.Max(0, (area.Width - width) / 2.0))
-            Dim top = CInt(area.Y + Math.Max(0, (area.Height - height) / 2.0))
+        Friend Shared Function CenterPositionInArea(width As Double, height As Double, area As PixelRect, scaling As Double) As PixelPoint
+            Dim left = CInt(area.X + Math.Max(0, (area.Width - width * scaling) / 2.0))
+            Dim top = CInt(area.Y + Math.Max(0, (area.Height - height * scaling) / 2.0))
             Return New PixelPoint(left, top)
         End Function
 
@@ -794,6 +825,22 @@ Namespace Views
                                     handledEventsToo:=True)
             End If
 
+            ' DER EINRICHTUNGSASSISTENT liegt neben der Leiste, nicht in ihr, und deckt das ganze
+            ' Fenster ab. Damit das Fenster auch dann mit der Maus zu greifen ist, gilt dort derselbe
+            ' Zug: am abgedunkelten Rand und an freien Stellen der Karte (Klasse window-drag in
+            ' SetupAssistantView). Stand das Fenster halb neben dem Bildschirm, liess es sich sonst
+            ' weder verschieben noch der Assistent beenden (Nutzerbefund, Windows 11).
+            Dim setupHost = Me.FindControl(Of ContentControl)("SetupAssistantHost")
+            If setupHost IsNot Nothing Then
+                AddHandler setupHost.PointerPressed, AddressOf TitleBarPointerPressed
+                setupHost.AddHandler(InputElement.PointerMovedEvent, AddressOf TitleBarPointerMoved,
+                                     Avalonia.Interactivity.RoutingStrategies.Tunnel Or Avalonia.Interactivity.RoutingStrategies.Bubble,
+                                     handledEventsToo:=True)
+                setupHost.AddHandler(InputElement.PointerReleasedEvent, AddressOf TitleBarPointerReleased,
+                                     Avalonia.Interactivity.RoutingStrategies.Tunnel Or Avalonia.Interactivity.RoutingStrategies.Bubble,
+                                     handledEventsToo:=True)
+            End If
+
             ApplyWindowButtonsSide()
         End Sub
 
@@ -916,7 +963,9 @@ Namespace Views
             ' zaehlt allein nach Zeit und Abstand - der Zug des ersten Klicks setzt ihn nicht
             ' zurueck. Wie bei Avalonias eigener Doppelklick-Erkennung zaehlt jeder zweite Klick,
             ' damit vier Klicks zweimal umschalten statt gar nicht.
-            If inTopBar AndAlso e.ClickCount > 0 AndAlso e.ClickCount Mod 2 = 0 Then
+            ' Ebenso im Einrichtungsassistenten: maximiert passt das Fenster sicher auf den
+            ' Bildschirm, auch wenn es zuvor halb daneben stand.
+            If (inTopBar OrElse IsInSetupAssistant(source)) AndAlso e.ClickCount > 0 AndAlso e.ClickCount Mod 2 = 0 Then
                 ToggleMaximized()
                 e.Handled = True
                 Return
@@ -960,6 +1009,17 @@ Namespace Views
         Private Sub TitleBarPointerReleased(sender As Object, e As PointerReleasedEventArgs)
             _pendingMoveDrag = Nothing
         End Sub
+
+        Private Function IsInSetupAssistant(source As Control) As Boolean
+            Dim host = Me.FindControl(Of ContentControl)("SetupAssistantHost")
+            If host Is Nothing Then Return False
+            Dim ctrl = source
+            While ctrl IsNot Nothing
+                If ctrl Is host Then Return True
+                ctrl = TryCast(ctrl.Parent, Control)
+            End While
+            Return False
+        End Function
 
         Private Function IsInTopWindowDragArea(source As Control) As Boolean
             Dim topArea = Me.FindControl(Of Border)("TopWindowDragArea")
