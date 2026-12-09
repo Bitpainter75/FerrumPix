@@ -1374,6 +1374,16 @@ Namespace Services
         ''' steht nur ein Rechteck), ein späterer Durchlauf darf sie also nicht umgruppieren.</summary>
         Public Sub ImportFaceRegionsFromXmp(imagePath As String, sidecarPath As String)
             If String.IsNullOrWhiteSpace(imagePath) OrElse String.IsNullOrWhiteSpace(sidecarPath) Then Return
+            ' Pruefen und Anlegen unter einer Sperre: Betrachter und Ordnerlauf der Galerie koennen
+            ' dasselbe Bild zugleich uebernehmen, und ohne sie entstuenden doppelte Gesichtszeilen.
+            SyncLock _faceRegionImportLock
+                ImportFaceRegionsFromXmpCore(imagePath, sidecarPath)
+            End SyncLock
+        End Sub
+
+        Private ReadOnly _faceRegionImportLock As New Object()
+
+        Private Sub ImportFaceRegionsFromXmpCore(imagePath As String, sidecarPath As String)
             Try
                 Dim existing = GetFacesForImage(imagePath)
                 If existing.Any(Function(f) Not String.IsNullOrWhiteSpace(f.Name)) Then Return

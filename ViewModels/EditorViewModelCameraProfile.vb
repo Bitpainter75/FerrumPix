@@ -94,7 +94,13 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(SelectedCameraProfileOption))
                 If _suppressCameraProfileSelection OrElse value Is Nothing OrElse value.IsMissing Then Return
                 Dim newPath = If(value.IsFileProfile, CameraProfileLibrary.FileProfileKey, If(value.Entry Is Nothing, "", value.Entry.RelativePath))
-                If String.Equals(newPath, _cameraProfile, StringComparison.Ordinal) AndAlso Not _cameraProfileMissing Then Return
+                ' Nichts zu tun nur bei gleichem Pfad UND gleichem Inhalt: zwei Suchordner koennen
+                ' denselben relativen Pfad tragen, dann unterscheidet erst der Fingerabdruck.
+                Dim newDigest = If(value.IsFileProfile, value.FileProfileDigest,
+                                   If(value.Entry Is Nothing, "", CameraProfileLibrary.DigestFor(value.Entry)))
+                If String.Equals(newPath, _cameraProfile, StringComparison.Ordinal) AndAlso
+                   String.Equals(newDigest, _cameraProfileDigest, StringComparison.OrdinalIgnoreCase) AndAlso
+                   Not _cameraProfileMissing Then Return
                 CaptureUndoState(NameOf(SelectedCameraProfileOption))
                 Dim calibrationBefore = CalibrationStartValues()
                 If value.Entry Is Nothing AndAlso Not value.IsFileProfile Then
