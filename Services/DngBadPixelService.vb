@@ -159,8 +159,9 @@ Namespace Services
 
         ''' <summary>Ersetzt die defekten Bildpunkte im Rohpuffer (16 Bit je Sensel, Zeilenabstand
         ''' <paramref name="pitchBytes"/>). Liefert die Zahl der ersetzten Punkte; 0, wenn nichts zu
-        ''' tun ist oder die Masse nicht zum Puffer passen; -1, wenn eine Konstante mehr als
-        ''' <see cref="MaximumShare"/> der Punkte trifft (dann bleibt alles, wie es war).</summary>
+        ''' tun ist oder die Masse nicht zum Puffer passen; -1, wenn eine Konstante, die Liste oder
+        ''' die Rechtecke mehr als <see cref="MaximumShare"/> der Punkte treffen (dann bleibt alles,
+        ''' wie es war).</summary>
         Friend Shared Function ApplyToRaw(badPixels As BadPixelSet, rawImage As IntPtr, rawWidth As Integer,
                                           rawHeight As Integer, pitchBytes As Integer) As Integer
             If badPixels Is Nothing OrElse Not badPixels.HasAnything OrElse rawImage = IntPtr.Zero Then Return 0
@@ -195,14 +196,22 @@ Namespace Services
                     If bad.Count > limit Then Return -1
                 Next
             End If
+            ' Dieselbe Grenze fuer Liste und Rechtecke: eine kaputte oder boeswillige DNG mit einem
+            ' riesigen Rechteck legte sonst je Punkt einen Eintrag an, bei 50 Megapixeln Hunderte
+            ' Megabyte, bevor ueberhaupt ersetzt wird. Abgebrochen wird vor jeder Aenderung am Puffer.
+            ' Mindestens 4096 Punkte: bei einem sehr kleinen Mosaik waeren zwei Prozent nur eine
+            ' Handvoll, und eine gewoehnliche Liste wuerde verworfen.
+            Dim markLimit = Math.Max(CLng(total * MaximumShare), 4096L)
             For Each point In badPixels.Points
                 If point.Row >= 0 AndAlso point.Row < rawHeight AndAlso point.Col >= 0 AndAlso point.Col < rawWidth Then Mark(point.Row, point.Col)
+                If bad.Count > markLimit Then Return -1
             Next
             For Each rect In badPixels.Rects
                 For y = Math.Max(0, rect.Top) To Math.Min(rawHeight, rect.Bottom) - 1
                     For x = Math.Max(0, rect.Left) To Math.Min(rawWidth, rect.Right) - 1
                         Mark(y, x)
                     Next
+                    If bad.Count > markLimit Then Return -1
                 Next
             Next
             If bad.Count = 0 Then Return 0
