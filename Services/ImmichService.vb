@@ -1405,9 +1405,7 @@ Namespace Services
                 item.Aperture = a.ExifInfo.FNumber
                 ' Immich (v3): 1-5 gültig, null/-1 = unbewertet. Auf FerrumPix 0-5 abbilden.
                 item.Rating = If(a.ExifInfo.Rating.HasValue AndAlso a.ExifInfo.Rating.Value >= 1, CInt(Math.Round(a.ExifInfo.Rating.Value)), 0)
-                Dim make = If(a.ExifInfo.Make, "").Trim()
-                Dim model = If(a.ExifInfo.Model, "").Trim()
-                item.Camera = String.Join(" ", {make, model}.Where(Function(s) Not String.IsNullOrEmpty(s))).Trim()
+                item.Camera = ExifService.ComposeCameraName(a.ExifInfo.Make, a.ExifInfo.Model)
                 item.City = If(a.ExifInfo.City, "").Trim()
                 item.Country = If(a.ExifInfo.Country, "").Trim()
                 item.Lens = If(a.ExifInfo.LensModel, "").Trim()

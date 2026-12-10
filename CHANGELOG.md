@@ -2,6 +2,12 @@
 
 ### Changes
 
+- **Each camera appears once in the filters.** Olympus and OM System cameras could show up twice
+  in the camera filter, once with several spaces in the name, because these cameras pad the maker
+  name with blanks. Makers that repeat their name in the model field (HTC, Canon, Nikon) showed it
+  twice, as in "HTC HTC Sensation Z710e". The camera name is now cleaned up the same way
+  everywhere, and the names already in the catalogue are rewritten at start.
+
 - **Show in file manager opens the picture's own folder.** With "Show pictures from subfolders"
   on, the gallery opened the folder chosen in the folder pane instead of the one the selected
   picture lies in.

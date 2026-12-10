@@ -3363,6 +3363,44 @@ Namespace Services
             Return doomed.Count
         End Function
 
+        ''' <summary>Schreibt gespeicherte Kameranamen auf die Form von
+        ''' <see cref="ExifService.ComposeCameraName"/> um (Leerzeichen zusammengefasst, keine doppelte
+        ''' Marke). Ohne das stuende die alte Schreibweise neben der neuen in Filtern und Suche, bis
+        ''' jede Datei neu gelesen ist. Liest nur die verschiedenen Namen, das sind wenige; ist alles
+        ''' umgeschrieben, aendert ein weiterer Lauf nichts.</summary>
+        ''' <returns>Wie viele Zeilen umgeschrieben wurden.</returns>
+        Public Function NormalizeCameraNames() As Integer
+            Dim changes As New Dictionary(Of String, String)(StringComparer.Ordinal)
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText = "SELECT DISTINCT Camera FROM ImageMeta WHERE Camera IS NOT NULL AND Camera <> ''"
+                    Using reader = cmd.ExecuteReader()
+                        While reader.Read()
+                            Dim stored = reader.GetString(0)
+                            Dim normalized = ExifService.NormalizeStoredCameraName(stored)
+                            If Not String.Equals(stored, normalized, StringComparison.Ordinal) Then changes(stored) = normalized
+                        End While
+                    End Using
+                End Using
+                If changes.Count = 0 Then Return 0
+                Dim rows = 0
+                Using tx = conn.BeginTransaction()
+                    For Each change In changes
+                        Using cmd = conn.CreateCommand()
+                            cmd.Transaction = tx
+                            cmd.CommandText = "UPDATE ImageMeta SET Camera = $new WHERE Camera = $old"
+                            cmd.Parameters.AddWithValue("$new", change.Value)
+                            cmd.Parameters.AddWithValue("$old", change.Key)
+                            rows += cmd.ExecuteNonQuery()
+                        End Using
+                    Next
+                    tx.Commit()
+                End Using
+                Return rows
+            End Using
+        End Function
+
         ''' <summary>Entfernt die Katalogzeilen aus versteckten Ordnern (<paramref name="isHidden"/>,
         ''' in der Anwendung FileOperationPolicy.IsInHiddenFolderOnDisk) samt Gesichtern,
         ''' Bilderkennung und namenlos leer gewordenen Personen. Gerufen beim Start, solange

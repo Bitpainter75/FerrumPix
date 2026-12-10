@@ -865,6 +865,16 @@ Namespace ViewModels
             ' Vorschaubilder und Katalogzeilen aus versteckten Ordnern weg, solange sie nicht
             ' angezeigt werden. Sofort im Hintergrund: so kommt es vor dem verzoegerten Index dran.
             HiddenFolderCleanup.StartAfterStartupIfNeeded()
+            ' Kameranamen aus frueheren Fassungen (aufgefuellte Marke, doppelte Marke) in die
+            ' heutige Form, damit dieselbe Kamera nur einmal in Filtern und Suche steht.
+            Dim cameraNames = Task.Run(Sub()
+                                           Try
+                                               Dim rows = LibraryService.Instance.NormalizeCameraNames()
+                                               If rows > 0 Then DiagnosticLogService.LogAlways("Library.CameraNames", $"{rows} camera names rewritten")
+                                           Catch ex As Exception
+                                               DiagnosticLogService.LogException("Library.CameraNames", ex)
+                                           End Try
+                                       End Sub)
         End Sub
 
         ''' <summary>Der Katalogindex - EIN Zustand fuer beide Anzeigeorte, Einstellungen und

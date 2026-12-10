@@ -698,7 +698,7 @@ Namespace Services
                 End If
                 data.CameraMake = make.Trim()
                 data.CameraModel = model.Trim()
-                data.Camera = (make & " " & model).Trim()
+                data.Camera = ComposeCameraName(make, model)
                 data.Software = GetTagDescAcross(Of ExifIfd0Directory)(captureDirectories, ExifIfd0Directory.TagSoftware)
                 ' NUR der eingebettete Wert. Der aus der Beistelldatei kommt in ReadExif obendrauf,
                 ' NACH dem Zwischenspeicher - siehe WithSidecarCopyright, dort steht auch warum.
@@ -796,7 +796,7 @@ Namespace Services
                 If needsModel Then data.CameraModel = If(fromFile.Model, "").Trim()
                 ' Camera nur, wenn es leer war: der Wert steht in Katalog, Suche und Filtern, und eine
                 ' geaenderte Schreibweise stuende dort neben der alten, bis jede Datei neu gelesen ist.
-                If needsCamera Then data.Camera = (data.CameraMake & " " & data.CameraModel).Trim()
+                If needsCamera Then data.Camera = ComposeCameraName(data.CameraMake, data.CameraModel)
                 If needsTaken AndAlso fromFile.Taken.HasValue Then
                     ' Dasselbe Rohformat wie im EXIF - der Katalog liest die Zeichenkette so.
                     data.DateTaken = fromFile.Taken.Value.ToString("yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture)
@@ -1415,6 +1415,45 @@ Namespace Services
             Catch
                 Return (Nothing, Nothing)
             End Try
+        End Function
+
+        ''' <summary>Der Kameraname aus Marke und Modell, EINE Stelle fuer Katalog, Filter, Suche und
+        ''' Anzeige. Beide Werte ohne Rand und mit nur einem Leerzeichen zwischen Woertern: Olympus
+        ''' und OM System fuellen die Marke mit Leerzeichen auf ("OLYMPUS IMAGING CORP.  "), und ein
+        ''' Weg, der das stehen liess, legte dieselbe Kamera ein zweites Mal in die Filterliste.
+        ''' Beginnt das Modell mit dem ersten Wort der Marke (Canon "Canon EOS R5", HTC, Nikon
+        ''' "NIKON D850"), steht nur das Modell da, sonst doppelt sich die Marke. Ein ganzes Wort
+        ''' muss es sein: "OM-1" von "OM Digital Solutions" behaelt die Marke.</summary>
+        Public Shared Function ComposeCameraName(make As String, model As String) As String
+            Dim cleanMake = CollapseSpaces(make)
+            Dim cleanModel = CollapseSpaces(model)
+            If cleanModel.Length = 0 Then Return cleanMake
+            If cleanMake.Length = 0 Then Return cleanModel
+            Dim brand = cleanMake.Split(" "c)(0)
+            If String.Equals(cleanModel, brand, StringComparison.OrdinalIgnoreCase) OrElse
+               cleanModel.StartsWith(brand & " ", StringComparison.OrdinalIgnoreCase) Then Return cleanModel
+            Return cleanMake & " " & cleanModel
+        End Function
+
+        ''' <summary>Ein schon gespeicherter Kameraname in der Form von <see cref="ComposeCameraName"/>,
+        ''' ohne Marke und Modell getrennt zu kennen: Leerzeichen zusammengefasst, und kehrt das erste
+        ''' Wort spaeter als ganzes Wort wieder, beginnt dort das Modell ("NIKON CORPORATION NIKON
+        ''' D850" wird "NIKON D850"). Fuer das einmalige Umschreiben des Katalogs.</summary>
+        Public Shared Function NormalizeStoredCameraName(name As String) As String
+            Dim clean = CollapseSpaces(name)
+            Dim words = clean.Split(" "c)
+            For i = 1 To words.Length - 1
+                If String.Equals(words(i), words(0), StringComparison.OrdinalIgnoreCase) Then
+                    Return String.Join(" ", words.Skip(i))
+                End If
+            Next
+            Return clean
+        End Function
+
+        ''' <summary>Ohne Rand, Nullzeichen und mehrfache Leerzeichen.</summary>
+        Private Shared Function CollapseSpaces(text As String) As String
+            If String.IsNullOrEmpty(text) Then Return ""
+            Return Regex.Replace(text.Replace(ChrW(0), " "c), "\s+", " ").Trim()
         End Function
 
         ''' <summary>Die erste Zahl (mit optionaler Nachkommastelle) aus einem formatierten
