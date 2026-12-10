@@ -21,7 +21,8 @@
 - **No subfolder view on the personal folder or a whole drive.** With "Show pictures from
   subfolders" on, a click on the personal folder or the root of a drive went through the whole
   computer and read every picture into the catalogue. There the gallery now shows only the
-  pictures of that folder; one level down the setting works as before.
+  pictures of that folder; one level down the setting works as before. A watched folder keeps
+  the subfolder view, even when it is a whole drive.
 
 - **FerrumPix leaves its own data folder alone.** If the data folder lies inside a folder the
   gallery or the catalogue goes through, its thumbnails were listed as pictures and got

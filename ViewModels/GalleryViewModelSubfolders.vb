@@ -90,8 +90,14 @@ Namespace ViewModels
         Friend Shared Function IsSubfolderBarrier(folder As String) As Boolean
             If String.IsNullOrWhiteSpace(folder) OrElse folder.Contains("://", StringComparison.Ordinal) Then Return False
             Try
-                If PathIdentity.IsFilesystemRoot(folder) Then Return True
                 Dim trimmed = folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                ' EIN UEBERWACHTER ORDNER IST NIE GESPERRT, auch wenn er die Wurzel eines Laufwerks
+                ' oder der persoenliche Ordner ist: wer ihn eingetragen hat, will alles darunter, und
+                ' der Katalogindex liest es ohnehin.
+                Dim watched = AppSettingsService.Load().CatalogWatchFolders
+                If watched IsNot Nothing AndAlso watched.Any(Function(w) Not String.IsNullOrWhiteSpace(w) AndAlso
+                                                                         PathIdentity.AreSame(w.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), trimmed)) Then Return False
+                If PathIdentity.IsFilesystemRoot(folder) Then Return True
                 Dim home = FileOperationPolicy.PersonalFolder
                 If Not String.IsNullOrEmpty(home) AndAlso PathIdentity.AreSame(trimmed, home.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) Then Return True
                 If OperatingSystem.IsLinux() Then
