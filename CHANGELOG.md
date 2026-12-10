@@ -2,6 +2,10 @@
 
 ### Changes
 
+- **Show in file manager opens the picture's own folder.** With "Show pictures from subfolders"
+  on, the gallery opened the folder chosen in the folder pane instead of the one the selected
+  picture lies in.
+
 - **Moving the data folder no longer gets lost.** If FerrumPix was started a second time while
   it moved its data folder, the second window could write the old location back into the
   settings when it closed. The data was complete in the new place, but FerrumPix started with an

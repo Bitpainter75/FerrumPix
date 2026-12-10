@@ -14155,9 +14155,22 @@ Namespace ViewModels
                 ShellOpenService.Open(folder, "Gallery.OpenInFileManager")
                 Return
             End If
-            If String.IsNullOrEmpty(_currentFolder) Then Return
-            ShellOpenService.Open(_currentFolder, "Gallery.OpenInFileManager")
+            Dim target = FileManagerFolderFor(_currentFolder, GetSelectedPaths().FirstOrDefault())
+            If String.IsNullOrEmpty(target) Then Return
+            ShellOpenService.Open(target, "Gallery.OpenInFileManager")
         End Sub
+
+        ''' <summary>Welcher Ordner "Im Dateimanager zeigen" oeffnet: der, in dem das gewaehlte Bild
+        ''' liegt, sonst der gewaehlte Ordner. Mit "Bilder aus Unterordnern" liegt ein Bild oft eine
+        ''' Ebene oder mehr tiefer; der gewaehlte Ordner waere dann der falsche. Ein gewaehlter
+        ''' Ordnereintrag (Kachel eines Unterordners) zaehlt nicht als Bild.</summary>
+        Friend Shared Function FileManagerFolderFor(currentFolder As String, selectedPath As String) As String
+            If Not String.IsNullOrEmpty(selectedPath) AndAlso IO.File.Exists(selectedPath) Then
+                Dim folder = IO.Path.GetDirectoryName(selectedPath)
+                If Not String.IsNullOrEmpty(folder) Then Return folder
+            End If
+            Return If(currentFolder, "")
+        End Function
 
         Private Sub CopySelectedPath()
             ' Clipboard-Zugriff erfolgt in der View
