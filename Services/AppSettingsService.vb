@@ -1602,6 +1602,33 @@ Namespace Services
             Threading.Interlocked.Increment(_generation)
         End Sub
 
+        ''' <summary>Liest settings.json beim naechsten Load neu, sofern dieser Prozess nichts
+        ''' Ungeschriebenes hat. Fuer den Start hinter dem Riegel des Datenordners
+        ''' (AppFolders.PrepareAtStartup): ein anderer Prozess kann dort eben Datenordner und
+        ''' Vormerkung geaendert haben, und ein vorher gemerkter Stand schriebe beim naechsten Update
+        ''' den alten Ort zurueck. Gibt False zurueck, wenn ein eigener Stand aussteht; der bleibt.</summary>
+        Friend Shared Function ReloadFromDiskIfNothingPending() As Boolean
+            ' _flushLock dazu: ein Schreiben, das den Stand schon entnommen, aber noch nicht auf
+            ' der Platte hat, liesse sonst die aeltere Datei einlesen.
+            SyncLock _updateLock
+                SyncLock _flushLock
+                    SyncLock _writeLock
+                        If _pendingJson IsNot Nothing Then Return False
+                    End SyncLock
+                    SyncLock _pendingFolderLock
+                        If _pendingLastGalleryFolder IsNot Nothing Then Return False
+                    End SyncLock
+                    SyncLock _cacheLock
+                        If _cachedJson Is Nothing AndAlso _cachedSettings Is Nothing Then Return True
+                        _cachedJson = Nothing
+                        _cachedSettings = Nothing
+                    End SyncLock
+                    Threading.Interlocked.Increment(_generation)
+                End SyncLock
+            End SyncLock
+            Return True
+        End Function
+
         Private Shared _generation As Integer
 
         ''' <summary>Zaehlt jeden neuen Stand der Einstellungen (Speichern, Neueinlesen). Fuer

@@ -46,7 +46,12 @@ Namespace Services
             Using gate = EnterStartupGate(StartupGatePath, Sub() log.Add("another FerrumPix is preparing the data folder, waiting for it"))
                 ' Erst hinter dem Riegel lesen: hat ein anderer Start eben umgezogen, steht in
                 ' settings.json schon der neue Ort, und der hier vor dem Riegel bestimmte
-                ' Datenordner (PlanStartupMove) waere der alte.
+                ' Datenordner (PlanStartupMove) waere der alte. Dasselbe gilt fuer den gemerkten Stand
+                ' der Einstellungen: mit dem Fenster des Umzugs liest die Oberflaeche sie vor dem
+                ' Riegel, und das naechste Update schriebe den alten Eintrag ueber den neuen.
+                If Not AppSettingsService.ReloadFromDiskIfNothingPending() Then
+                    log.Add("settings changed before the startup gate could not be reloaded, kept as they are")
+                End If
                 SyncLock _gate
                     ResolveDataRoot()
                 End SyncLock
@@ -417,6 +422,19 @@ Namespace Services
             ' etwas geloescht wird); bis auf den Augenblick dazwischen ist sie also fremd, und auch
             ' dann liegt am alten Ort noch alles.
             Dim targetHolder = CatalogLock.ForeignHolderAt(target)
+            ' Traegt das Ziel die Marke und liegt am alten Ort kein Katalog, ist der Umzug schon
+            ' gelaufen: ein zweiter, gleichzeitig gestarteter Prozess hatte danach seinen alten Stand
+            ' der Einstellungen zurueckgeschrieben (Eintrag leer, Vormerkung noch da). Ablehnen hiesse
+            ' hier, mit dem geleerten alten Ort ohne Katalog weiterzuarbeiten und zu melden, alles
+            ' liege noch dort. Ueberschrieben wird dabei nichts, das Ziel gilt wie ein uebernommener
+            ' Datenordner.
+            If targetHolder Is Nothing AndAlso IsUsableDataFolder(target) AndAlso
+               Not File.Exists(Path.Combine(source, CatalogFileName)) Then
+                CommitDataFolder(target, setting, Nothing)
+                ApplyDataRoot(target, setting, False)
+                log.Add($"data folder switched to {target}; it already holds the moved data and {source} has no catalog")
+                Return
+            End If
             If IsUsableDataFolder(target) OrElse targetHolder IsNot Nothing Then
                 log.Add($"data folder not moved, {target} is meanwhile a FerrumPix data folder" &
                         If(targetHolder Is Nothing, "", $" in use by {targetHolder.Machine} (process {targetHolder.ProcessId})"))

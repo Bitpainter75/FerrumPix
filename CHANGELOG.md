@@ -2,6 +2,14 @@
 
 ### Changes
 
+- **Moving the data folder no longer gets lost.** If FerrumPix was started a second time while
+  it moved its data folder, the second window could write the old location back into the
+  settings when it closed. The data was complete in the new place, but FerrumPix started with an
+  empty catalogue in the old one and said everything was still there. The settings are now read
+  again after the move, and a finished move is recognised as such. A data folder that is only
+  reachable under a second path, such as a link to the same folder, is no longer moved onto
+  itself.
+
 - **No mixed values in JPEGs with split metadata.** Some JPEGs carry their XMP metadata in more
   than one part. FerrumPix used to update only the first part when writing stars, keywords or a
   title into such a file, so the old value stayed next to the new one. These files are now left

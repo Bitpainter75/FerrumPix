@@ -132,6 +132,14 @@ Namespace Services
                 Return result
             End If
 
+            ' Zwei Pfade, ein Ordner (Verzweigung, Verweis, zweimal eingehaengt): der Textvergleich
+            ' oben sieht das nicht. Jede Datei gaelte dann als schon am Ziel, und das Leeren des
+            ' alten Ortes loeschte sie.
+            If IsSameDirectoryOnDisk(source, target) Then
+                result.Detail = "source and target are the same folder on disk"
+                Return result
+            End If
+
             If opts.IncludeEntry Is Nothing Then
                 Dim renamed = TryRename(source, target)
                 If renamed >= 0 Then
@@ -148,6 +156,26 @@ Namespace Services
 
         Private Shared Function TrimDir(path As String) As String
             Return IO.Path.GetFullPath(path).TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
+        End Function
+
+        ''' <summary>Sind beide Pfade derselbe Ordner auf der Platte? Geprueft mit einer Probedatei
+        ''' im Ziel, die unter dem alten Ort gesucht wird; das gilt fuer jede Art von Verweis und
+        ''' auf jedem System gleich. Gibt es das Ziel nicht oder laesst es sich nicht beschreiben,
+        ''' ist es nicht derselbe Ordner (das Kopieren scheitert dann ohnehin).</summary>
+        Friend Shared Function IsSameDirectoryOnDisk(source As String, target As String) As Boolean
+            If Not Directory.Exists(source) OrElse Not Directory.Exists(target) Then Return False
+            Dim name = ".ferrumpix-same-" & Guid.NewGuid().ToString("N")
+            Dim probe = IO.Path.Combine(target, name)
+            Try
+                File.WriteAllText(probe, "")
+            Catch
+                Return False
+            End Try
+            Try
+                Return File.Exists(IO.Path.Combine(source, name))
+            Finally
+                TryDeleteFile(probe)
+            End Try
         End Function
 
         Friend Shared Function IsEmptyDirectory(path As String) As Boolean
