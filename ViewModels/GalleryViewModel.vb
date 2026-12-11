@@ -9283,9 +9283,14 @@ Namespace ViewModels
                 Dim start = New DateTime(parsed.Year, 1, 1)
                 Return (start, start.AddYears(1))
             End If
-            ' Zuletzt das kurze Datum der eingestellten Sprache (etwa 05/01/2024 im Englischen).
-            If DateTime.TryParseExact(text, CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern, CultureInfo.CurrentCulture,
-                                      DateTimeStyles.None, parsed) Then Return (parsed.Date, parsed.Date.AddDays(1))
+            ' Zuletzt das kurze Datum der eingestellten Sprache (etwa 05/01/2024 im Englischen), dann
+            ' das der Regionaleinstellung. NICHT CurrentCulture: die setzt die Anwendung nie, sie ist
+            ' die des Systems und kann von der eingestellten Sprache abweichen.
+            For Each culture In {LocalizationService.TextCulture, LocalizationService.RegionalCulture}
+                If culture Is Nothing Then Continue For
+                If DateTime.TryParseExact(text, culture.DateTimeFormat.ShortDatePattern, culture,
+                                          DateTimeStyles.None, parsed) Then Return (parsed.Date, parsed.Date.AddDays(1))
+            Next
             Return Nothing
         End Function
 

@@ -46,6 +46,8 @@
 - **Searching by capture date works with real dates.** A condition like "Capture date after
   2024-05-01" let every photo from 2024 through, and "after 01.05.2024" almost everything. The date
   is now compared as a date, and a day, a month (2024-05) or a year (2024) means the whole period.
+  A short date is read the way the interface language writes it, such as 05/01/2024 in English,
+  whatever language the system itself uses.
 
 - **Camera and lens filters work together with a search.** When the gallery searched the whole
   catalogue, the camera, lens, focal length and ISO column disappeared from the filter as soon as

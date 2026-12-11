@@ -584,14 +584,22 @@ Namespace Services
             Dim name = IO.Path.GetFileName(trimmed)
             If String.IsNullOrEmpty(name) Then Return False
             If name.StartsWith("."c) Then Return True
-            Return _hiddenFolderCache.GetOrAdd(trimmed,
-                                               Function(p)
-                                                   Try
-                                                       Return IsHiddenFolderEntry(name, File.GetAttributes(p))
-                                                   Catch
-                                                       Return False
-                                                   End Try
-                                               End Function)
+            Dim known As Boolean
+            If _hiddenFolderCache.TryGetValue(trimmed, known) Then Return known
+            ' Gemerkt wird nur, was sich lesen liess. Ein Ordner, der beim ersten Fragen fehlt und
+            ' spaeter versteckt angelegt wird, bliebe sonst fuer die ganze Sitzung sichtbar.
+            ' DirectoryInfo statt File.GetAttributes: ein fehlender Ordner gibt -1 statt einer
+            ' Ausnahme, und der Katalog fragt je Bild, auch nach Bildern laengst geloeschter Ordner.
+            Dim attributes As FileAttributes
+            Try
+                attributes = New DirectoryInfo(trimmed).Attributes
+            Catch
+                Return False
+            End Try
+            If CInt(attributes) = -1 Then Return False
+            Dim hidden = IsHiddenFolderEntry(name, attributes)
+            _hiddenFolderCache(trimmed) = hidden
+            Return hidden
         End Function
 
         ''' <summary>Vergisst die gemerkten Merkmale. Fuer den Pruefstand und fuer das Aufraeumen

@@ -40,7 +40,7 @@ Namespace Services
         End Sub
 
         ''' <summary>Das Aufraeumen selbst, synchron. Oeffentlich fuer den Pruefstand.</summary>
-        ''' <returns>Entfernte Katalogpfade und Vorschaubilder; beide null, wenn die Sperre belegt
+        ''' <returns>Entfernte Katalogpfade und Vorschaubilder; beide 0, wenn die Sperre belegt
         ''' war.</returns>
         Public Shared Function Run() As (CatalogRemoved As Integer, ThumbnailsRemoved As Integer)
             Dim klammer = BackgroundRunLock.TryEnterCleanup()

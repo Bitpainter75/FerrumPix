@@ -132,6 +132,12 @@ Namespace Services
         Private Const FullLimit As Integer = 16
         Private Shared ReadOnly _memoLock As New Object()
 
+        ''' <summary>Zaehlt jedes Verwerfen der Merker (ForgetMemos), unter _memoLock. Ein Lesen,
+        ''' das vor dem Verwerfen begann, traegt sein Ergebnis danach nicht mehr ein: es koennte die
+        ''' alte Datei gelesen haben, und unter gleicher Laenge und Schreibzeit gaelte es sonst
+        ''' weiter, obwohl "Neu einlesen" genau das verwerfen sollte.</summary>
+        Private Shared _memoGeneration As Integer
+
         ''' <summary>Nach jedem Einlesen, auf dem Faden des Einlesens.</summary>
         Public Shared Event Changed As EventHandler
 
@@ -227,6 +233,7 @@ Namespace Services
 
         Friend Shared Sub ForgetMemos()
             SyncLock _memoLock
+                _memoGeneration += 1
                 _headers.Clear()
                 _digests.Clear()
                 _full.Clear()
@@ -382,7 +389,9 @@ Namespace Services
             Catch
                 Return Nothing
             End Try
+            Dim generation As Integer
             SyncLock _memoLock
+                generation = _memoGeneration
                 Dim memo As HeaderMemo = Nothing
                 If _headers.TryGetValue(file, memo) AndAlso memo.Length = info.Length AndAlso memo.WriteTimeUtc = info.LastWriteTimeUtc Then
                     Return memo.Header
@@ -396,7 +405,7 @@ Namespace Services
                 DiagnosticLogService.LogAlways("CameraProfileLibrary", ex.Message)
             End Try
             SyncLock _memoLock
-                _headers(file) = fresh
+                If generation = _memoGeneration Then _headers(file) = fresh
             End SyncLock
             Return fresh.Header
         End Function
@@ -412,7 +421,9 @@ Namespace Services
             Catch
                 Return ""
             End Try
+            Dim generation As Integer
             SyncLock _memoLock
+                generation = _memoGeneration
                 Dim memo As (Length As Long, Time As DateTime, Digest As String) = Nothing
                 If _digests.TryGetValue(entry.FullPath, memo) AndAlso memo.Length = info.Length AndAlso memo.Time = info.LastWriteTimeUtc Then
                     Return memo.Digest
@@ -425,7 +436,7 @@ Namespace Services
                 DiagnosticLogService.LogAlways("CameraProfileLibrary", ex.Message)
             End Try
             SyncLock _memoLock
-                _digests(entry.FullPath) = (info.Length, info.LastWriteTimeUtc, digest)
+                If generation = _memoGeneration Then _digests(entry.FullPath) = (info.Length, info.LastWriteTimeUtc, digest)
             End SyncLock
             Return digest
         End Function

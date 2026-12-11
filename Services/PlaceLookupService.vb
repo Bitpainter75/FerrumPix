@@ -193,21 +193,30 @@ Namespace Services
             Try
                 Using conn = New SqliteConnection(cs)
                     conn.Open()
-                    Using cmd = conn.CreateCommand()
-                        cmd.CommandText =
-                            "SELECT p.Name, (SELECT l.Name FROM PlaceLabel l WHERE l.PlaceId = p.Id AND l.Lang = $l) " &
-                            "FROM Place p WHERE p.Name = $n COLLATE NOCASE AND ($c = '' OR p.CountryCode = $c)"
-                        cmd.Parameters.AddWithValue("$n", name)
-                        cmd.Parameters.AddWithValue("$c", code)
-                        cmd.Parameters.AddWithValue("$l", language)
-                        Dim shown As New HashSet(Of String)(StringComparer.Ordinal)
-                        Using reader = cmd.ExecuteReader()
-                            While reader.Read()
-                                shown.Add(If(reader.IsDBNull(1), name, reader.GetString(1)))
-                            End While
+                    ' Erst wie gespeichert, dann in der ueblichen Schreibweise (CommonCasing): NOCASE
+                    ' gleicht "KÖLN" und "Köln" am Ö nicht aus. Ohne Anzeigenamen bleibt der
+                    ' gespeicherte Name stehen, so wie er geschrieben ist.
+                    For Each candidate In {name, CommonCasing(name)}.Distinct(StringComparer.Ordinal)
+                        Using cmd = conn.CreateCommand()
+                            cmd.CommandText =
+                                "SELECT p.Name, (SELECT l.Name FROM PlaceLabel l WHERE l.PlaceId = p.Id AND l.Lang = $l) " &
+                                "FROM Place p WHERE p.Name = $n COLLATE NOCASE AND ($c = '' OR p.CountryCode = $c)"
+                            cmd.Parameters.AddWithValue("$n", candidate)
+                            cmd.Parameters.AddWithValue("$c", code)
+                            cmd.Parameters.AddWithValue("$l", language)
+                            Dim shown As New HashSet(Of String)(StringComparer.Ordinal)
+                            Dim rows = 0
+                            Using reader = cmd.ExecuteReader()
+                                While reader.Read()
+                                    rows += 1
+                                    shown.Add(If(reader.IsDBNull(1), name, reader.GetString(1)))
+                                End While
+                            End Using
+                            If rows = 0 Then Continue For
+                            If shown.Count = 1 Then Return shown.First()
+                            Return name
                         End Using
-                        If shown.Count = 1 Then Return shown.First()
-                    End Using
+                    Next
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("Orte.Anzeigename", ex)
@@ -255,6 +264,18 @@ Namespace Services
             Return words
         End Function
 
+        ''' <summary>Ein Ortsname in der Schreibweise, in der die Tabelle ihn fuehrt: jedes Wort gross
+        ''' begonnen, der Rest klein ("MÜNCHEN" und "münchen" zu "München").
+        '''
+        ''' WARUM: SQLite gleicht Gross- und Kleinschreibung (NOCASE, LIKE) nur fuer die 26
+        ''' ASCII-Buchstaben aus. "MÜNCHEN" und "München" unterscheiden sich am Ü und waeren fuer die
+        ''' Tabelle zwei Namen. Eine eigene Vergleichsfunktion koennte keinen Index nutzen; diese
+        ''' zweite Schreibweise schon. Was ausser dem Anfangsbuchstaben gross geschrieben wird
+        ''' ("McAllen"), gleicht NOCASE ohnehin aus, solange es ASCII ist.</summary>
+        Private Shared Function CommonCasing(value As String) As String
+            Return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(value.ToLowerInvariant())
+        End Function
+
         Private Shared Function LookUpSearchWords(cs As String, name As String, code As String) As String
             Dim words As New List(Of String)()
             Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {name}
@@ -271,22 +292,27 @@ Namespace Services
                         ' auch ein anderer Name von "Neustadt in Holstein", gemeint war aber der Ort,
                         ' den die Tabelle selbst so nennt.
                         Dim found As New List(Of (Id As Long, Name As String, Region As String, ByOtherName As Boolean))()
-                        Using cmd = conn.CreateCommand()
-                            ' Zwei Abfragen statt eines OR: mit dem OR geht SQLite durch die ganze
-                            ' Tabelle (gemessen 8 ms), so nimmt jede Haelfte ihren Index (0,3 ms).
-                            cmd.CommandText =
-                                "SELECT Id, Name, Region, 0 FROM Place " &
-                                "WHERE Name = $n COLLATE NOCASE AND ($c = '' OR CountryCode = $c) " &
-                                "UNION SELECT Id, Name, Region, 1 FROM Place " &
-                                "WHERE Id IN (SELECT PlaceId FROM PlaceName WHERE Name = $n) AND ($c = '' OR CountryCode = $c)"
-                            cmd.Parameters.AddWithValue("$n", name)
-                            cmd.Parameters.AddWithValue("$c", code)
-                            Using reader = cmd.ExecuteReader()
-                                While reader.Read()
-                                    found.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3) = 1))
-                                End While
+                        ' Erst wie geschrieben, dann in der ueblichen Schreibweise (CommonCasing):
+                        ' "MÜNCHEN" aus der Datei findet sonst "München" nicht.
+                        For Each candidate In {name, CommonCasing(name)}.Distinct(StringComparer.Ordinal)
+                            Using cmd = conn.CreateCommand()
+                                ' Zwei Abfragen statt eines OR: mit dem OR geht SQLite durch die ganze
+                                ' Tabelle (gemessen 8 ms), so nimmt jede Haelfte ihren Index (0,3 ms).
+                                cmd.CommandText =
+                                    "SELECT Id, Name, Region, 0 FROM Place " &
+                                    "WHERE Name = $n COLLATE NOCASE AND ($c = '' OR CountryCode = $c) " &
+                                    "UNION SELECT Id, Name, Region, 1 FROM Place " &
+                                    "WHERE Id IN (SELECT PlaceId FROM PlaceName WHERE Name = $n) AND ($c = '' OR CountryCode = $c)"
+                                cmd.Parameters.AddWithValue("$n", candidate)
+                                cmd.Parameters.AddWithValue("$c", code)
+                                Using reader = cmd.ExecuteReader()
+                                    While reader.Read()
+                                        found.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3) = 1))
+                                    End While
+                                End Using
                             End Using
-                        End Using
+                            If found.Count > 0 Then Exit For
+                        Next
                         If found.Any(Function(f) Not f.ByOtherName) Then found = found.Where(Function(f) Not f.ByOtherName).ToList()
                         Dim ids As New List(Of Long)()
                         Dim regions As New HashSet(Of String)(StringComparer.Ordinal)
@@ -435,20 +461,24 @@ Namespace Services
                     Using cmd = conn.CreateCommand()
                         ' ESCAPE, sonst wuerde ein Prozentzeichen im Suchtext zum Platzhalter und
                         ' ein Unterstrich zu "irgendein Zeichen" - beides kommt in Ortsnamen vor.
+                        ' $q ist das Getippte in der ueblichen Schreibweise (CommonCasing): "MÜN"
+                        ' findet sonst "München" nicht, LIKE gleicht nur ASCII aus.
                         If otherNames Then
                             cmd.CommandText =
                                 "SELECT p.Name, p.Country, p.CountryCode, p.Lat, p.Lon, p.Population, " &
-                                "(SELECT n.Name FROM PlaceName n WHERE n.PlaceId = p.Id AND n.Name LIKE $p ESCAPE '\' ORDER BY n.Name LIMIT 1) " &
+                                "(SELECT n.Name FROM PlaceName n WHERE n.PlaceId = p.Id AND (n.Name LIKE $p ESCAPE '\' OR n.Name LIKE $q ESCAPE '\') ORDER BY n.Name LIMIT 1) " &
                                 "FROM Place p " &
-                                "WHERE p.Name LIKE $p ESCAPE '\' OR p.Id IN (SELECT PlaceId FROM PlaceName WHERE Name LIKE $p ESCAPE '\') " &
+                                "WHERE p.Name LIKE $p ESCAPE '\' OR p.Name LIKE $q ESCAPE '\' " &
+                                "OR p.Id IN (SELECT PlaceId FROM PlaceName WHERE Name LIKE $p ESCAPE '\' OR Name LIKE $q ESCAPE '\') " &
                                 "ORDER BY p.Population DESC, p.Name LIMIT $n"
                         Else
                             cmd.CommandText =
                                 "SELECT Name, Country, CountryCode, Lat, Lon, Population, NULL FROM Place " &
-                                "WHERE Name LIKE $p ESCAPE '\' " &
+                                "WHERE Name LIKE $p ESCAPE '\' OR Name LIKE $q ESCAPE '\' " &
                                 "ORDER BY Population DESC, Name LIMIT $n"
                         End If
                         cmd.Parameters.AddWithValue("$p", EscapeLike(prefix) & "%")
+                        cmd.Parameters.AddWithValue("$q", EscapeLike(CommonCasing(prefix)) & "%")
                         cmd.Parameters.AddWithValue("$n", Math.Max(1, maxResults))
                         Using reader = cmd.ExecuteReader()
                             While reader.Read()
