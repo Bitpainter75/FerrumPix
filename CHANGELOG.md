@@ -2,6 +2,12 @@
 
 ### Changes
 
+- **Places are found under their names in other languages and by region.** A photo taken in
+  Munich now turns up when you search for München, Monaco di Baviera or Bayern, and a place name
+  from the file such as München is found as Munich too. Setting a place by hand finds München as
+  well. This needs the new place table, which the settings offer as an update next to the
+  existing one; until then everything works as before.
+
 - **Rename and Delete on the mobile page act on the picture you see.** With the menu opened on
   one picture and then swiped to the next, Rename and Delete could still act on the first one.
   The menu now closes when you move to another picture, and it only opens once the details of

@@ -49,12 +49,13 @@ Namespace Services
     ''' draussen. Bei einer Anwendung, die sonst nichts sendet, waere das ein stiller Bruch mit dem,
     ''' was sie zusagt.
     '''
-    ''' Stattdessen eine Tabelle von 170540 Orten neben der Anwendung (12,6 MB, ueber denselben Knopf
-    ''' wie die Modelle). Fuer die Frage "wie heisst es hier" reicht das: gebraucht wird ein Ortsname,
-    ''' keine Adresse.
+    ''' Stattdessen eine Tabelle aller Orte ab tausend Einwohnern neben der Anwendung (ueber denselben
+    ''' Knopf wie die Modelle). Fuer die Frage "wie heisst es hier" reicht das: gebraucht wird ein
+    ''' Ortsname, keine Adresse. orte-v2 traegt dazu die Region jedes Orts und die anderen Namen von
+    ''' Orten, Regionen und Laendern in den Sprachen der Oberflaeche; orte-v1 bleibt lesbar.
     '''
     ''' Die Suche geht ueber ein KAESTCHEN um den Punkt und rechnet den echten Abstand nur darin.
-    ''' Ohne das waere jede Abfrage ein Durchlauf durch alle 170540 Zeilen. Das Kaestchen waechst in
+    ''' Ohne das waere jede Abfrage ein Durchlauf durch die ganze Tabelle. Das Kaestchen waechst in
     ''' Stufen, bis etwas darin liegt - in bewohnten Gegenden reicht die erste, auf dem Meer greift
     ''' keine.</summary>
     Public NotInheritable Class PlaceLookupService
@@ -91,20 +92,176 @@ Namespace Services
         End Property
 
         Private Shared _connectionString As String = Nothing
+        Private Shared _connectionFile As String = Nothing
+        Private Shared _hasNameTables As Boolean
         Private Shared ReadOnly _lock As New Object()
 
+        ''' <summary>Die Verbindung zur Tabelle, die gerade gilt. Wird waehrend der Sitzung eine
+        ''' neuere Fassung geholt (orte-v2 statt orte-v1), gilt ab dem naechsten Aufruf die neue,
+        ''' und was aus der alten gemerkt war, verfaellt.</summary>
         Private Shared Function ConnectionString() As String
             SyncLock _lock
-                If _connectionString IsNot Nothing Then Return _connectionString
                 Dim file = AiModelService.BestFile(PlaceFileKey)
                 If String.IsNullOrEmpty(file) Then Return Nothing
+                If _connectionString IsNot Nothing AndAlso String.Equals(file, _connectionFile, StringComparison.Ordinal) Then
+                    Return _connectionString
+                End If
                 Dim path = AiModelService.ModelPath(file)
                 If String.IsNullOrEmpty(path) Then Return Nothing
                 ' Nur lesen: die Tabelle ist Beigabe, keine Ablage. Ein versehentliches Schreiben
                 ' wuerde ihre Pruefsumme ungueltig machen.
-                _connectionString = $"Data Source={path};Mode=ReadOnly"
+                Dim cs = $"Data Source={path};Mode=ReadOnly"
+                _hasNameTables = ProbeNameTables(cs)
+                _searchWords.Clear()
+                _connectionFile = file
+                _connectionString = cs
                 Return _connectionString
             End SyncLock
+        End Function
+
+        ''' <summary>Traegt die Tabelle die anderen Namen und die Regionen? Erst ab orte-v2. Die
+        ''' Tabelle Place ist in beiden Fassungen dieselbe, nur kommen in v2 PlaceName, Region,
+        ''' RegionName und CountryName dazu; ohne sie bleibt alles beim Stand von v1.</summary>
+        Private Shared Function ProbeNameTables(cs As String) As Boolean
+            Try
+                Using conn = New SqliteConnection(cs)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND " &
+                                          "name IN ('PlaceName','Region','RegionName','CountryName')"
+                        Return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) = 4
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Orte.Fassung", ex)
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Kennt die Tabelle andere Namen und Regionen (orte-v2)?</summary>
+        Public Shared ReadOnly Property HasOtherNames As Boolean
+            Get
+                If ConnectionString() Is Nothing Then Return False
+                SyncLock _lock
+                    Return _hasNameTables
+                End SyncLock
+            End Get
+        End Property
+
+        ''' <summary>Was je Ort schon nachgeschlagen ist, nach "Kuerzel|Name". Eine Galerie mit
+        ''' zehntausend Bildern hat selten mehr als ein paar hundert verschiedene Orte; ohne diesen
+        ''' Speicher kostete jeder Aufbau eines Suchtexts eine Abfrage.</summary>
+        Private Shared ReadOnly _searchWords As New System.Collections.Concurrent.ConcurrentDictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+
+        ''' <summary>Die Woerter, unter denen ein Ort AUSSER seinem gespeicherten Namen gefunden
+        ''' werden soll: seine anderen Namen ("München", "Monaco di Baviera" zu "Munich", und
+        ''' umgekehrt "Munich" zu einem "München" aus der Datei), seine Region mit deren Namen
+        ''' ("Bavaria", "Bayern") und die Namen des Landes in den Sprachen der Oberflaeche.
+        '''
+        ''' Die REGION nur, wenn sie eindeutig ist: "Neustadt" gibt es in Deutschland in mehreren
+        ''' Laendern, und welches gemeint war, sagt der Name allein nicht. Ein falsches Bundesland
+        ''' im Suchtext waere schlechter als keins.
+        '''
+        ''' Leer mit orte-v1 und wenn die Funktion ausgeschaltet ist.</summary>
+        Public Shared Function SearchWordsFor(city As String, countryCode As String) As String
+            Dim name = If(city, "").Trim()
+            Dim code = If(countryCode, "").Trim().ToUpperInvariant()
+            If name.Length = 0 AndAlso code.Length = 0 Then Return ""
+            If Not Enabled Then Return ""
+            Dim cs = ConnectionString()
+            If cs Is Nothing OrElse Not HasOtherNames Then Return ""
+            Dim key = code & "|" & name
+            Dim known As String = Nothing
+            If _searchWords.TryGetValue(key, known) Then Return known
+            Dim words = LookUpSearchWords(cs, name, code)
+            _searchWords(key) = words
+            Return words
+        End Function
+
+        Private Shared Function LookUpSearchWords(cs As String, name As String, code As String) As String
+            Dim words As New List(Of String)()
+            Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {name}
+            Dim add = Sub(word As String)
+                          If Not String.IsNullOrWhiteSpace(word) AndAlso seen.Add(word) Then words.Add(word)
+                      End Sub
+            Try
+                Using conn = New SqliteConnection(cs)
+                    conn.Open()
+                    If name.Length > 0 Then
+                        ' Der Ort unter seinem Namen ODER einem seiner anderen Namen: ein Ortsname aus
+                        ' der Datei kann "München" lauten, waehrend die Tabelle "Munich" fuehrt.
+                        ' Traegt ein Ort den Namen als HAUPTNAMEN, zaehlen nur solche: "Neustadt" ist
+                        ' auch ein anderer Name von "Neustadt in Holstein", gemeint war aber der Ort,
+                        ' den die Tabelle selbst so nennt.
+                        Dim found As New List(Of (Id As Long, Name As String, Region As String, ByOtherName As Boolean))()
+                        Using cmd = conn.CreateCommand()
+                            ' Zwei Abfragen statt eines OR: mit dem OR geht SQLite durch die ganze
+                            ' Tabelle (gemessen 8 ms), so nimmt jede Haelfte ihren Index (0,3 ms).
+                            cmd.CommandText =
+                                "SELECT Id, Name, Region, 0 FROM Place " &
+                                "WHERE Name = $n COLLATE NOCASE AND ($c = '' OR CountryCode = $c) " &
+                                "UNION SELECT Id, Name, Region, 1 FROM Place " &
+                                "WHERE Id IN (SELECT PlaceId FROM PlaceName WHERE Name = $n) AND ($c = '' OR CountryCode = $c)"
+                            cmd.Parameters.AddWithValue("$n", name)
+                            cmd.Parameters.AddWithValue("$c", code)
+                            Using reader = cmd.ExecuteReader()
+                                While reader.Read()
+                                    found.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3) = 1))
+                                End While
+                            End Using
+                        End Using
+                        If found.Any(Function(f) Not f.ByOtherName) Then found = found.Where(Function(f) Not f.ByOtherName).ToList()
+                        Dim ids As New List(Of Long)()
+                        Dim regions As New HashSet(Of String)(StringComparer.Ordinal)
+                        For Each f In found
+                            If ids.Contains(f.Id) Then Continue For
+                            ids.Add(f.Id)
+                            add(f.Name)
+                            regions.Add(f.Region)
+                        Next
+                        For Each id In ids
+                            Using cmd = conn.CreateCommand()
+                                cmd.CommandText = "SELECT Name FROM PlaceName WHERE PlaceId = $id"
+                                cmd.Parameters.AddWithValue("$id", id)
+                                Using reader = cmd.ExecuteReader()
+                                    While reader.Read()
+                                        add(reader.GetString(0))
+                                    End While
+                                End Using
+                            End Using
+                        Next
+                        If regions.Count = 1 Then
+                            Dim region = regions.First()
+                            If region.Length > 0 Then
+                                Using cmd = conn.CreateCommand()
+                                    cmd.CommandText = "SELECT Name FROM Region WHERE Code = $r " &
+                                                      "UNION ALL SELECT Name FROM RegionName WHERE Code = $r"
+                                    cmd.Parameters.AddWithValue("$r", region)
+                                    Using reader = cmd.ExecuteReader()
+                                        While reader.Read()
+                                            add(reader.GetString(0))
+                                        End While
+                                    End Using
+                                End Using
+                            End If
+                        End If
+                    End If
+                    If code.Length = 2 Then
+                        Using cmd = conn.CreateCommand()
+                            cmd.CommandText = "SELECT Name FROM CountryName WHERE Code = $c"
+                            cmd.Parameters.AddWithValue("$c", code)
+                            Using reader = cmd.ExecuteReader()
+                                While reader.Read()
+                                    add(reader.GetString(0))
+                                End While
+                            End Using
+                        End Using
+                    End If
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Orte.Suchwoerter", ex)
+            End Try
+            Return String.Join(" ", words)
         End Function
 
         ''' <summary>Der Landesname in der Sprache der Oberflaeche.
@@ -173,7 +330,7 @@ Namespace Services
 
         ''' <summary>Orte, deren Name so anfaengt - die GEGENRICHTUNG zu <see cref="Nearest"/>.
         '''
-        ''' Dieselbe Tabelle, dieselben 170540 Zeilen, nur die andere Frage: nicht "wie heisst es
+        ''' Dieselbe Tabelle, dieselben Zeilen, nur die andere Frage: nicht "wie heisst es
         ''' hier", sondern "wo ist das". Damit braucht das Setzen eines Aufnahmeorts von Hand keine
         ''' Karte und keine einzige Anfrage nach draussen.
         '''
@@ -183,13 +340,17 @@ Namespace Services
         '''
         ''' Gesucht wird am ANFANG des Namens. Wer "burg" tippt, meint kaum "Rothenburg" - eine
         ''' Suche mitten im Wort kann den Index nicht nutzen und liefert dazu Treffer, die niemand
-        ''' erwartet hat.</summary>
+        ''' erwartet hat.
+        '''
+        ''' Mit orte-v2 auch unter den ANDEREN Namen: "München" findet den Ort, den die Tabelle als
+        ''' "Munich" fuehrt, und er steht dann so in der Liste, wie er getippt wurde.</summary>
         Public Shared Function Search(namePrefix As String, Optional maxResults As Integer = 25) As List(Of PlaceMatch)
             Dim result As New List(Of PlaceMatch)()
             Dim prefix = If(namePrefix, "").Trim()
             If prefix.Length < 2 Then Return result
             Dim cs = ConnectionString()
             If cs Is Nothing Then Return result
+            Dim otherNames = HasOtherNames
 
             Try
                 Using conn = New SqliteConnection(cs)
@@ -197,16 +358,32 @@ Namespace Services
                     Using cmd = conn.CreateCommand()
                         ' ESCAPE, sonst wuerde ein Prozentzeichen im Suchtext zum Platzhalter und
                         ' ein Unterstrich zu "irgendein Zeichen" - beides kommt in Ortsnamen vor.
-                        cmd.CommandText =
-                            "SELECT Name, Country, CountryCode, Lat, Lon, Population FROM Place " &
-                            "WHERE Name LIKE $p ESCAPE '\' " &
-                            "ORDER BY Population DESC, Name LIMIT $n"
+                        If otherNames Then
+                            cmd.CommandText =
+                                "SELECT p.Name, p.Country, p.CountryCode, p.Lat, p.Lon, p.Population, " &
+                                "(SELECT n.Name FROM PlaceName n WHERE n.PlaceId = p.Id AND n.Name LIKE $p ESCAPE '\' ORDER BY n.Name LIMIT 1) " &
+                                "FROM Place p " &
+                                "WHERE p.Name LIKE $p ESCAPE '\' OR p.Id IN (SELECT PlaceId FROM PlaceName WHERE Name LIKE $p ESCAPE '\') " &
+                                "ORDER BY p.Population DESC, p.Name LIMIT $n"
+                        Else
+                            cmd.CommandText =
+                                "SELECT Name, Country, CountryCode, Lat, Lon, Population, NULL FROM Place " &
+                                "WHERE Name LIKE $p ESCAPE '\' " &
+                                "ORDER BY Population DESC, Name LIMIT $n"
+                        End If
                         cmd.Parameters.AddWithValue("$p", EscapeLike(prefix) & "%")
                         cmd.Parameters.AddWithValue("$n", Math.Max(1, maxResults))
                         Using reader = cmd.ExecuteReader()
                             While reader.Read()
+                                Dim name = reader.GetString(0)
+                                ' Passt der Hauptname nicht zum Getippten, kam der Treffer ueber
+                                ' einen anderen Namen, und der steht dann in der Liste.
+                                If Not reader.IsDBNull(6) AndAlso
+                                   Not name.StartsWith(prefix, StringComparison.CurrentCultureIgnoreCase) Then
+                                    name = reader.GetString(6)
+                                End If
                                 result.Add(New PlaceMatch With {
-                                    .Name = reader.GetString(0),
+                                    .Name = name,
                                     .Country = reader.GetString(1),
                                     .CountryCode = If(reader.IsDBNull(2), "", reader.GetString(2)),
                                     .Latitude = reader.GetDouble(3),

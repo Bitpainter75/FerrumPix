@@ -84,10 +84,12 @@ Namespace Services
 
         ''' <summary>Der Ort so, wie er angezeigt wird (Landesname uebersetzt), UND der Landesname
         ''' der Datei bzw. Tabelle: wer "Germany" tippt, soll ihn genauso finden wie wer
-        ''' "Deutschland" tippt.</summary>
+        ''' "Deutschland" tippt. Mit orte-v2 dazu die anderen Namen von Ort und Land und die Region
+        ''' (PlaceLookupService.SearchWordsFor): "München" und "Bayern" finden ein Bild aus "Munich".</summary>
         Public Shared Function PlaceWords(city As String, country As String, countryCode As String) As String
             Dim place = PlacePanelService.Compose(If(city, ""), PlaceLookupService.LocalizedCountry(If(countryCode, ""), If(country, "")))
-            Return ImageDescriptionService.JoinForSearch(place, If(country, ""))
+            Return ImageDescriptionService.JoinForSearch(place, If(country, ""),
+                                                         PlaceLookupService.SearchWordsFor(city, countryCode))
         End Function
 
         ''' <summary>Der Vorrat einer Katalogzeile ohne die Woerter aus den eigenen Tabellen

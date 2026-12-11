@@ -439,12 +439,12 @@ Namespace Services
         ''' DASS jemand im Bild ist, aber nie, ob es dieselbe Person ist wie nebenan - deshalb ist
         ''' die Gruppe erst vollstaendig etwas wert (siehe <c>Group</c>: ein halbes Modell ist keins).
         '''
-        ''' Die Gruppe "Orte" ist KEIN gelerntes Modell, sondern eine Nachschlagetabelle: 170540 Orte
-        ''' mit Koordinaten. Sie laeuft trotzdem hier mit, weil sie dieselben Fragen stellt - hole
+        ''' Die Gruppe "Orte" ist KEIN gelerntes Modell, sondern eine Nachschlagetabelle: 172384 Orte
+        ''' mit Koordinaten, Region und anderen Namen (orte-v2). Sie laeuft trotzdem hier mit, weil sie dieselben Fragen stellt - hole
         ''' sie auf Knopfdruck, pruefe die Pruefsumme, blende die Funktion aus, wenn sie fehlt. Ein
         ''' zweiter Mechanismus daneben haette nichts gekonnt, was dieser nicht kann.
         '''
-        ''' WARUM NICHT EINGEBETTET: 12,6 MB in jeder Auslieferung, auch fuer alle, die keine
+        ''' WARUM NICHT EINGEBETTET: 28 MB in jeder Auslieferung, auch fuer alle, die keine
         ''' Ortsnamen brauchen - und eine Ortstabelle veraltet, waehrend das Programm gleich bleibt.
         ''' Als eigene Datei laesst sie sich austauschen, ohne eine neue Programmversion zu bauen.
         '''
@@ -543,9 +543,9 @@ Namespace Services
                                         .Herkunft = "https://huggingface.co/anakhiu/ram-plus-onnx-int8/resolve/f5226bd4d7667a08fe475b95dcf0be66c86aa4fb/ram_tag_list_threshold.txt",
                                         .Sha256 = "b6f81d0de1bc7f9c251af512c413eae976c77dbfbadf700d4e3d90510f4c6447"},
                 New ModelEntry With {.Key = "orte",
-                                        .FileName = "orte-v1.sqlite", .Group = "Orte",
-                                        .Purpose = "Ortsnamen zu Koordinaten", .Bytes = 13201408,
-                                        .Sha256 = "95ca2b04fb0703f8cd93e038ca0b3da469bbabf8aa7c9069acfc7105bf75c42a"}}
+                                        .FileName = "orte-v2.sqlite", .Predecessors = New String() {"orte-v1.sqlite"}, .Group = "Orte",
+                                        .Purpose = "Ortsnamen zu Koordinaten", .Bytes = 29712384,
+                                        .Sha256 = "e53fbf3e43cb758044e8bf2e1d4935c4edb6e439c9c6efe525c64347e0cd6503"}}
 
         ''' <summary>Woher die Dateien kommen: DIREKT von der Ablage, ohne Umweg.
         '''
