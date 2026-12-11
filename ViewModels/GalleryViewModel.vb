@@ -3042,7 +3042,7 @@ Namespace ViewModels
             End If
 
             Dim place = LibraryService.Instance.GetPlace(path)
-            Dim label = place.City
+            Dim label = PlaceLookupService.DisplayCity(place.City, place.CountryCode)
             If label.Length > 0 AndAlso place.Country.Length > 0 Then
                 label &= ", " & PlaceLookupService.LocalizedCountry(place.CountryCode, place.Country)
             End If
@@ -6993,10 +6993,13 @@ Namespace ViewModels
                     ' Ein ausgewaehlter Ort bleibt sichtbar, auch wenn er nicht zur Suche passt -
                     ' sonst verschwindet er beim Tippen und laesst sich nicht mehr abwaehlen.
                     ' Gesucht wird auch im UEBERSETZTEN Landesnamen: wer "Deutschland" tippt, meint
-                    ' das, was er in der Liste liest - in der Tabelle steht "Germany".
+                    ' das, was er in der Liste liest - in der Tabelle steht "Germany". Ebenso der
+                    ' angezeigte Ortsname: "München" steht in der Liste, "Munich" im Katalog.
                     Dim land = PlaceLookupService.LocalizedCountry(entry.CountryCode, entry.Country)
+                    Dim shownCity = PlaceLookupService.DisplayCity(entry.City, entry.CountryCode)
                     Dim matches = search.Length = 0 OrElse
                                   entry.City.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
+                                  shownCity.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
                                   entry.Country.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
                                   land.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
                                   IsPlaceFilterSelected(entry.City)
@@ -9119,8 +9122,10 @@ Namespace ViewModels
                     Return CompareDateCondition(meta.DateTaken, condition.Operator, condition.Value)
                 Case "Place"
                     ' Ort und Land gelten beide: wer "Borkum" sucht, meint den Ort, wer "Germany"
-                    ' sucht, das Land - eine getrennte Bedingung je Ebene waere nur Ballast.
+                    ' sucht, das Land - eine getrennte Bedingung je Ebene waere nur Ballast. Der Ort
+                    ' auch so, wie er angezeigt wird: "München" meint das Bild aus "Munich".
                     Return CompareTextCondition(meta.City, condition.Operator, condition.Value) OrElse
+                           CompareTextCondition(PlaceLookupService.DisplayCity(meta.City, meta.CountryCode), condition.Operator, condition.Value) OrElse
                            CompareTextCondition(meta.Country, condition.Operator, condition.Value)
                 Case "Person"
                     Return MatchesPersonCondition(meta.FilePath, condition)

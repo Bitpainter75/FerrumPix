@@ -444,7 +444,7 @@ Namespace Services
         ''' sie auf Knopfdruck, pruefe die Pruefsumme, blende die Funktion aus, wenn sie fehlt. Ein
         ''' zweiter Mechanismus daneben haette nichts gekonnt, was dieser nicht kann.
         '''
-        ''' WARUM NICHT EINGEBETTET: 28 MB in jeder Auslieferung, auch fuer alle, die keine
+        ''' WARUM NICHT EINGEBETTET: 33 MB in jeder Auslieferung, auch fuer alle, die keine
         ''' Ortsnamen brauchen - und eine Ortstabelle veraltet, waehrend das Programm gleich bleibt.
         ''' Als eigene Datei laesst sie sich austauschen, ohne eine neue Programmversion zu bauen.
         '''
@@ -544,8 +544,8 @@ Namespace Services
                                         .Sha256 = "b6f81d0de1bc7f9c251af512c413eae976c77dbfbadf700d4e3d90510f4c6447"},
                 New ModelEntry With {.Key = "orte",
                                         .FileName = "orte-v2.sqlite", .Predecessors = New String() {"orte-v1.sqlite"}, .Group = "Orte",
-                                        .Purpose = "Ortsnamen zu Koordinaten", .Bytes = 29712384,
-                                        .Sha256 = "e53fbf3e43cb758044e8bf2e1d4935c4edb6e439c9c6efe525c64347e0cd6503"}}
+                                        .Purpose = "Ortsnamen zu Koordinaten", .Bytes = 34312192,
+                                        .Sha256 = "a6749624b2546250c5d76f51978c9ef9efd904737559087afd37a355bcb97f83"}}
 
         ''' <summary>Woher die Dateien kommen: DIREKT von der Ablage, ohne Umweg.
         '''

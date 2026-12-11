@@ -111,31 +111,108 @@ Namespace Services
                 ' Nur lesen: die Tabelle ist Beigabe, keine Ablage. Ein versehentliches Schreiben
                 ' wuerde ihre Pruefsumme ungueltig machen.
                 Dim cs = $"Data Source={path};Mode=ReadOnly"
-                _hasNameTables = ProbeNameTables(cs)
+                _hasNameTables = CountTables(cs, "'PlaceName','Region','RegionName','CountryName'") = 4
+                _hasLabels = _hasNameTables AndAlso CountTables(cs, "'PlaceLabel'") = 1
                 _searchWords.Clear()
+                _displayNames.Clear()
                 _connectionFile = file
                 _connectionString = cs
                 Return _connectionString
             End SyncLock
         End Function
 
-        ''' <summary>Traegt die Tabelle die anderen Namen und die Regionen? Erst ab orte-v2. Die
-        ''' Tabelle Place ist in beiden Fassungen dieselbe, nur kommen in v2 PlaceName, Region,
-        ''' RegionName und CountryName dazu; ohne sie bleibt alles beim Stand von v1.</summary>
-        Private Shared Function ProbeNameTables(cs As String) As Boolean
+        ''' <summary>Wie viele der genannten Tabellen die Datei traegt. Die Tabelle Place ist in
+        ''' allen Fassungen dieselbe; orte-v2 bringt PlaceName, Region, RegionName, CountryName und
+        ''' PlaceLabel dazu. Fehlen sie, bleibt alles beim Stand von v1.</summary>
+        Private Shared Function CountTables(cs As String, quotedNames As String) As Integer
             Try
                 Using conn = New SqliteConnection(cs)
                     conn.Open()
                     Using cmd = conn.CreateCommand()
-                        cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND " &
-                                          "name IN ('PlaceName','Region','RegionName','CountryName')"
-                        Return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) = 4
+                        cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN (" & quotedNames & ")"
+                        Return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture)
                     End Using
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("Orte.Fassung", ex)
-                Return False
+                Return 0
             End Try
+        End Function
+
+        Private Shared _hasLabels As Boolean
+
+        ''' <summary>Was je Ort und Sprache schon nachgeschlagen ist, nach "Sprache|Kuerzel|Name".</summary>
+        Private Shared ReadOnly _displayNames As New System.Collections.Concurrent.ConcurrentDictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+
+        ''' <summary>Der Ortsname in der Sprache der Oberflaeche: "München" statt "Munich" auf
+        ''' Deutsch, "Monaco di Baviera" auf Italienisch, "Cologne" statt "Köln" auf Englisch.
+        '''
+        ''' NUR FUER DIE ANZEIGE. Im Katalog bleibt der gespeicherte Name stehen; Filter, Suche und
+        ''' gespeicherte Suchen vergleichen weiter mit ihm. Ein Sprachwechsel nimmt die Anzeige mit.
+        '''
+        ''' Uebersetzt wird nur ein Name, den die Tabelle als HAUPTNAMEN fuehrt, also einer, der aus
+        ''' ihr stammt. Ein Ortsname aus der Datei ("München" in IPTC) bleibt, wie er dort steht.
+        ''' Fuehren mehrere Orte des Landes denselben Hauptnamen und heissen sie in der Sprache
+        ''' verschieden, bleibt es beim gespeicherten Namen; gewaehlt wird nicht.
+        '''
+        ''' Ohne orte-v2 mit Anzeigenamen und bei ausgeschalteter Funktion: der Name, wie er ist.</summary>
+        Public Shared Function DisplayCity(city As String, countryCode As String) As String
+            Dim name = If(city, "").Trim()
+            If name.Length = 0 Then Return If(city, "")
+            If Not Enabled Then Return name
+            Dim cs = ConnectionString()
+            If cs Is Nothing Then Return name
+            Dim labels As Boolean
+            SyncLock _lock
+                labels = _hasLabels
+            End SyncLock
+            If Not labels Then Return name
+            Dim language = DisplayLanguage()
+            Dim code = If(countryCode, "").Trim().ToUpperInvariant()
+            Dim key = language & "|" & code & "|" & name
+            Dim known As String = Nothing
+            If _displayNames.TryGetValue(key, known) Then Return known
+            Dim shown = LookUpDisplayName(cs, name, code, language)
+            _displayNames(key) = shown
+            Return shown
+        End Function
+
+        ''' <summary>Das Sprachkuerzel, unter dem die Tabelle die Anzeigenamen fuehrt, aus der
+        ''' Sprache des laufenden Ablaufs (auf der mobilen Seite die der Anfrage). Ohne Sprache gilt
+        ''' Englisch, die Sprache der Oberflaeche ohne Uebersetzung.</summary>
+        Private Shared Function DisplayLanguage() As String
+            Dim two = LocalizationService.TextCulture.TwoLetterISOLanguageName.ToLowerInvariant()
+            Select Case two
+                Case "iv", "" : Return "en"
+                Case "nn", "no" : Return "nb"
+                Case Else : Return two
+            End Select
+        End Function
+
+        Private Shared Function LookUpDisplayName(cs As String, name As String, code As String, language As String) As String
+            Try
+                Using conn = New SqliteConnection(cs)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText =
+                            "SELECT p.Name, (SELECT l.Name FROM PlaceLabel l WHERE l.PlaceId = p.Id AND l.Lang = $l) " &
+                            "FROM Place p WHERE p.Name = $n COLLATE NOCASE AND ($c = '' OR p.CountryCode = $c)"
+                        cmd.Parameters.AddWithValue("$n", name)
+                        cmd.Parameters.AddWithValue("$c", code)
+                        cmd.Parameters.AddWithValue("$l", language)
+                        Dim shown As New HashSet(Of String)(StringComparer.Ordinal)
+                        Using reader = cmd.ExecuteReader()
+                            While reader.Read()
+                                shown.Add(If(reader.IsDBNull(1), name, reader.GetString(1)))
+                            End While
+                        End Using
+                        If shown.Count = 1 Then Return shown.First()
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Orte.Anzeigename", ex)
+            End Try
+            Return name
         End Function
 
         ''' <summary>Kennt die Tabelle andere Namen und Regionen (orte-v2)?</summary>

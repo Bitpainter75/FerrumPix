@@ -778,7 +778,8 @@ Namespace Services
                         If city.Length = 0 Then Continue For
                         Dim group As (Name As String, Files As List(Of String)) = Nothing
                         If Not groups.TryGetValue(city, group) Then
-                            group = (PlacePanelService.Compose(city, PlaceLookupService.LocalizedCountry(row.CountryCode, row.Country)), New List(Of String)())
+                            group = (PlacePanelService.Compose(PlaceLookupService.DisplayCity(city, row.CountryCode),
+                                                               PlaceLookupService.LocalizedCountry(row.CountryCode, row.Country)), New List(Of String)())
                             groups(city) = group
                         End If
                         group.Files.Add(row.Path)
@@ -889,7 +890,8 @@ Namespace Services
                 If meta.Iso.HasValue AndAlso meta.Iso.Value > 0 Then exposure.Add("ISO " & meta.Iso.Value.ToString(CultureInfo.InvariantCulture))
                 If meta.FocalLengthMm.HasValue AndAlso meta.FocalLengthMm.Value > 0 Then exposure.Add(meta.FocalLengthMm.Value.ToString("0.#", CultureInfo.CurrentCulture) & " mm")
                 result("exposure") = exposure
-                result("place") = PlacePanelService.Compose(meta.City, PlaceLookupService.LocalizedCountry(meta.CountryCode, meta.Country))
+                result("place") = PlacePanelService.Compose(PlaceLookupService.DisplayCity(meta.City, meta.CountryCode),
+                                                            PlaceLookupService.LocalizedCountry(meta.CountryCode, meta.Country))
                 result("tags") = meta.Tags
                 If meta.ImageWidth.HasValue AndAlso meta.ImageHeight.HasValue Then
                     result("width") = meta.ImageWidth.Value

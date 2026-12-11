@@ -965,7 +965,8 @@ Namespace Services
                     result("exposure") = exposure
                 End If
                 If record.ShareLocation Then
-                    result("place") = PlacePanelService.Compose(meta.City, PlaceLookupService.LocalizedCountry(meta.CountryCode, meta.Country))
+                    result("place") = PlacePanelService.Compose(PlaceLookupService.DisplayCity(meta.City, meta.CountryCode),
+                                                                PlaceLookupService.LocalizedCountry(meta.CountryCode, meta.Country))
                 End If
             End If
             If record.SharePeople Then

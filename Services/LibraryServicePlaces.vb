@@ -25,8 +25,9 @@ Namespace Services
         Public ReadOnly Property PlaceText As String
             Get
                 Dim land = PlaceLookupService.LocalizedCountry(CountryCode, Country)
-                If City.Length > 0 AndAlso land.Length > 0 Then Return $"{City}, {land}"
-                Return If(City.Length > 0, City, land)
+                Dim town = PlaceLookupService.DisplayCity(City, CountryCode)
+                If town.Length > 0 AndAlso land.Length > 0 Then Return $"{town}, {land}"
+                Return If(town.Length > 0, town, land)
             End Get
         End Property
     End Class
@@ -55,8 +56,9 @@ Namespace Services
             If city.Length = 0 AndAlso countryName.Length = 0 Then Return TextFor(item.FilePath)
             ' Der Server schickt den Landesnamen englisch und ohne Kuerzel; erst ueber den Namen
             ' steht er in der Sprache der Oberflaeche - wie bei einem lokalen Bild auch.
-            Return Compose(city, PlaceLookupService.LocalizedCountry(
-                PlaceLookupService.CountryCodeForName(countryName), countryName))
+            Dim code = PlaceLookupService.CountryCodeForName(countryName)
+            Return Compose(PlaceLookupService.DisplayCity(city, code),
+                           PlaceLookupService.LocalizedCountry(code, countryName))
         End Function
 
         Public Shared Function TextFor(filePath As String) As String
@@ -65,7 +67,8 @@ Namespace Services
             ' fuer den fuehrt der Weg ueber das Element (Ueberladung oben).
             If ImmichService.IsImmichPseudoPath(filePath) Then Return ""
             Dim place = LibraryService.Instance.GetPlace(filePath)
-            Return Compose(place.City, PlaceLookupService.LocalizedCountry(place.CountryCode, place.Country))
+            Return Compose(PlaceLookupService.DisplayCity(place.City, place.CountryCode),
+                           PlaceLookupService.LocalizedCountry(place.CountryCode, place.Country))
         End Function
 
         ''' <summary>"Norden, Deutschland". Fehlt eines von beiden, faellt es samt Komma weg - eine

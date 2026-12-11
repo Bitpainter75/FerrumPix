@@ -5,8 +5,11 @@
 - **Places are found under their names in other languages and by region.** A photo taken in
   Munich now turns up when you search for München, Monaco di Baviera or Bayern, and a place name
   from the file such as München is found as Munich too. Setting a place by hand finds München as
-  well. This needs the new place table, which the settings offer as an update next to the
-  existing one; until then everything works as before.
+  well. Place names are also shown in the language of the interface, so Munich reads München in
+  German and Monaco di Baviera in Italian, in the info panel, the place filter and on the mobile
+  page. Names that come from the file itself stay as they are. This needs the new place table,
+  which the settings offer as an update next to the existing one; until then everything works as
+  before.
 
 - **Rename and Delete on the mobile page act on the picture you see.** With the menu opened on
   one picture and then swiped to the next, Rename and Delete could still act on the first one.

@@ -1470,10 +1470,11 @@ Namespace Models
         ''' <summary>Der Ort eines LOKALEN Bildes, so wie der Katalog ihn fuehrt. Getrennt von
         ''' <see cref="PlaceCity"/>, das nur ein Immich-Asset traegt: an dessen Leere erkennt die
         ''' Info-Leiste, dass sie den Katalog fragen muss. Der Landesname wird erst beim LESEN
-        ''' uebersetzt, damit ein Sprachwechsel ihn mitnimmt.</summary>
+        ''' uebersetzt, damit ein Sprachwechsel ihn mitnimmt; der Ortsname ebenso
+        ''' (PlaceLookupService.DisplayCity).</summary>
         Public ReadOnly Property CatalogPlace As String
             Get
-                Return PlacePanelService.Compose(_catalogCity,
+                Return PlacePanelService.Compose(PlaceLookupService.DisplayCity(_catalogCity, _catalogCountryCode),
                     PlaceLookupService.LocalizedCountry(_catalogCountryCode, _catalogCountry))
             End Get
         End Property

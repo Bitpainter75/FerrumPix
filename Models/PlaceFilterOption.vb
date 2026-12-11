@@ -58,7 +58,8 @@ Namespace Models
         Public ReadOnly Property Label As String
             Get
                 Dim land = Services.PlaceLookupService.LocalizedCountry(CountryCode, Country)
-                Dim place = If(land.Length > 0, $"{City}, {land}", City)
+                Dim town = Services.PlaceLookupService.DisplayCity(City, CountryCode)
+                Dim place = If(land.Length > 0, $"{town}, {land}", town)
                 Return If(Count > 0, $"{place} ({Count})", place)
             End Get
         End Property
