@@ -1308,6 +1308,10 @@
   async function showIndex(index) {
     const source = viewer.source;
     stopMotion();
+    // Ein offenes Menue (Umbenennen, Loeschen, Herunterladen, Etikett) gehoert zum Bild, fuer das
+    // es geoeffnet wurde. Mit dem Wechsel zum naechsten schliesst es, sonst wirkten seine
+    // Aktionen weiter auf das vorige Bild.
+    $('action-sheet').hidden = true;
     viewer.index = index;
     $('viewer-prev').hidden = index <= 0;
     $('viewer-next').hidden = index >= source.total - 1;
@@ -1885,14 +1889,21 @@
   function showManageSheet() {
     const item = viewer.source && viewer.source.item(viewer.index);
     const info = viewer.info;
-    if (!item || !info || !info.canManage) return;
+    if (!item || !info || !info.canManage || viewer.infoFor !== item.i) return;
+    // Zweite Sicherung neben dem Schliessen in showIndex: gilt nur, solange noch genau dieses
+    // Bild zu sehen ist.
+    const stillShown = () => {
+      const current = viewer.source && viewer.source.item(viewer.index);
+      return !viewer.node.hidden && !!current && current.i === item.i;
+    };
     showSheet((body, close) => {
       body.appendChild(el('div', 'sheet-title', info.name || ''));
       body.appendChild(sheetAction('rename', T.rename, async () => {
         close();
+        if (!stillShown()) return;
         const stem = (info.name || '').replace(/\.[^.]+$/, '');
         const wanted = window.prompt(T.newName, stem);
-        if (wanted === null || wanted.trim() === '' || wanted.trim() === stem) return;
+        if (wanted === null || wanted.trim() === '' || wanted.trim() === stem || !stillShown()) return;
         try {
           await postJson('/api/m/rename', { id: item.i, name: wanted.trim() });
           afterFileChange();
@@ -1900,9 +1911,10 @@
       }));
       body.appendChild(sheetAction('trash', T.delete, async () => {
         close();
+        if (!stillShown()) return;
         // Ohne Papierkorb (Einstellung der Anwendung) sagt die Rueckfrage, dass es endgueltig ist.
         const question = info.deleteForever ? T.deleteForeverConfirm : T.deleteConfirm;
-        if (!window.confirm(fmt(question, info.name || ''))) return;
+        if (!window.confirm(fmt(question, info.name || '')) || !stillShown()) return;
         try {
           await postJson('/api/m/delete', { id: item.i });
           afterFileChange();

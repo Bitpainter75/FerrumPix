@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **Rename and Delete on the mobile page act on the picture you see.** With the menu opened on
+  one picture and then swiped to the next, Rename and Delete could still act on the first one.
+  The menu now closes when you move to another picture, and it only opens once the details of
+  the shown picture are loaded.
+
 - **The newest Clarity, Dehaze and Grain layers in PSD files are recognised.** Opening such a PSD
   now asks, as with other adjustment layers, whether to open it as layers or as the flattened
   image. Before, these layers came in as empty layers without a word.
