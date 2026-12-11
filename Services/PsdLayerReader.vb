@@ -868,9 +868,14 @@ Namespace Services
             Return rec
         End Function
 
+        ''' <summary>Die Blöcke, an denen eine Korrekturebene zu erkennen ist. "clrd" (Klarheit und
+        ''' Dunst) und "grnA" (Körnung) kamen mit Photoshop 27; ohne sie öffnete eine solche Ebene
+        ''' still als leere Malebene, und die Meldung über nicht übernommene Korrekturebenen
+        ''' zählte sie nicht.</summary>
         Private Shared ReadOnly AdjustmentKeys As New HashSet(Of String)(StringComparer.Ordinal) From {
             "curv", "levl", "expA", "brit", "CgEd", "vibA", "hue2", "hue ", "nvrt",
-            "thrs", "mixr", "clrL", "post", "grdm", "blnc", "selc", "phfl", "blwh"}
+            "thrs", "mixr", "clrL", "post", "grdm", "blnc", "selc", "phfl", "blwh",
+            "clrd", "grnA"}
 
         ''' <summary>Entscheidet, welche Maske die Ebene bekommt.
         '''

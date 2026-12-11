@@ -2,6 +2,10 @@
 
 ### Changes
 
+- **The newest Clarity, Dehaze and Grain layers in PSD files are recognised.** Opening such a PSD
+  now asks, as with other adjustment layers, whether to open it as layers or as the flattened
+  image. Before, these layers came in as empty layers without a word.
+
 - **Each camera appears once in the filters.** Olympus and OM System cameras could show up twice
   in the camera filter, once with several spaces in the name, because these cameras pad the maker
   name with blanks. Makers that repeat their name in the model field (HTC, Canon, Nikon) showed it
