@@ -218,7 +218,12 @@ Namespace ViewModels
     ''' <c>delay</c> fertig, erscheint kein Fenster, und der Start geht sofort weiter, noch auf dem
     ''' Faden des Aufrufers; eine Meldung zeigt dann wie bisher das Hauptfenster. Sonst erscheint
     ''' das Fenster, und der Start geht erst weiter, wenn der Umzug durch ist, nach einem Fehler
-    ''' erst, wenn das Fenster geschlossen wurde. Der Start geht GENAU EINMAL weiter.</summary>
+    ''' erst, wenn das Fenster geschlossen wurde. Der Start geht GENAU EINMAL weiter.
+    '''
+    ''' DER UMZUG HAENGT NICHT AM FENSTER. Laesst es sich nicht bauen oder zeigen, laeuft der Umzug
+    ''' ohne Fenster zu Ende, und der Start geht danach weiter. Ohne das beendete ein Fehler im
+    ''' Fenster die Anwendung mitten im Umzug, und weil die Vormerkung stehen bleibt, bei jedem
+    ''' weiteren Start wieder, auch nach einer Neuinstallation.</summary>
     Public NotInheritable Class StartupMoveCoordinator
 
         Private ReadOnly _work As Action(Of IProgress(Of FolderMoveProgress))
@@ -229,6 +234,7 @@ Namespace ViewModels
         Private ReadOnly _continueStart As Action
         Private _continued As Integer
         Private _windowShown As Boolean
+        Private _continuesLater As Boolean
         Private _running As Integer = 1
 
         ''' <param name="work">Der Umzug samt allem, was danach im Datenordner geschieht; laeuft
@@ -265,6 +271,15 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Der Umzug dauerte laenger als die Wartezeit, der Start geht also erst nach dem
+        ''' Aufbau der Anwendung weiter und muss das Hauptfenster selbst zeigen. Gilt auch, wenn
+        ''' sich das Fenster des Umzugs nicht zeigen liess.</summary>
+        Public ReadOnly Property ContinuesLater As Boolean
+            Get
+                Return _continuesLater
+            End Get
+        End Property
+
         ''' <summary>Ob der Start schon weitergegangen ist.</summary>
         Public ReadOnly Property StartContinued As Boolean
             Get
@@ -297,14 +312,26 @@ Namespace ViewModels
                 ContinueOnce()
                 Return
             End If
-            _windowShown = True
-            _showWindow?.Invoke(ViewModel)
+            _continuesLater = True
+            Try
+                _showWindow?.Invoke(ViewModel)
+                _windowShown = True
+            Catch ex As Exception
+                DiagnosticLogService.LogException("StartupMove.ShowWindow", ex)
+            End Try
             work.ContinueWith(Sub(t) _post(Sub() OnWorkFinished(t)), TaskScheduler.Default)
         End Sub
 
         Private Sub OnWorkFinished(work As Task)
             LogFault(work)
             Volatile.Write(_running, 0)
+            If Not _windowShown Then
+                ' Ohne Fenster bleibt die Meldung liegen; das Hauptfenster zeigt sie wie nach einem
+                ' kurzen Umzug.
+                ViewModel.MarkFinished()
+                CloseAndContinue()
+                Return
+            End If
             Dim failure As String() = Nothing
             Try
                 failure = _describeError?.Invoke(If(work.IsFaulted, work.Exception?.GetBaseException(), Nothing))

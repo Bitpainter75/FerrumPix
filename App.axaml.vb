@@ -461,9 +461,10 @@ Public Class App
             closeWindow:=Sub() window?.Close(),
             continueStart:=Sub()
                                RemoveHandler desktop.ShutdownRequested, refuseShutdown
-                               ' Ohne Fenster laeuft das noch in OnFrameworkInitializationCompleted,
-                               ' und die Laufzeit zeigt das Hauptfenster danach selbst.
-                               StartMainWindow(desktop, showNow:=coordinator.WindowShown)
+                               ' Nach einem kurzen Umzug laeuft das noch in
+                               ' OnFrameworkInitializationCompleted, und die Laufzeit zeigt das
+                               ' Hauptfenster danach selbst.
+                               StartMainWindow(desktop, showNow:=coordinator.ContinuesLater)
                            End Sub)
         coordinator.Start(StartupMoveWindowDelay)
     End Sub

@@ -17,15 +17,18 @@
          nicht, und Schliessen weist das Fenster ab, solange er laeuft. Ein Druck auf die Flaeche
          verschiebt das Fenster. -->
     <Window.Styles>
+        <!-- RotateTransform.Angle, NICHT RenderTransform: fuer RenderTransform kennt Avalonia in
+             einem KeyFrame keinen Animator und wirft schon beim Aufbau des Fensters (nur eine
+             Transition kann das). Auch kein Setter fuer RenderTransform mit "rotate(0deg)" davor:
+             das ergibt TransformOperations, und damit tut die Animation des Winkels nichts. -->
         <Style Selector="Arc.move-spinner">
-            <Setter Property="RenderTransform" Value="rotate(0deg)"/>
             <Style.Animations>
                 <Animation Duration="0:0:1.1" IterationCount="Infinite">
                     <KeyFrame Cue="0%">
-                        <Setter Property="RenderTransform" Value="rotate(0deg)"/>
+                        <Setter Property="RotateTransform.Angle" Value="0"/>
                     </KeyFrame>
                     <KeyFrame Cue="100%">
-                        <Setter Property="RenderTransform" Value="rotate(360deg)"/>
+                        <Setter Property="RotateTransform.Angle" Value="360"/>
                     </KeyFrame>
                 </Animation>
             </Style.Animations>

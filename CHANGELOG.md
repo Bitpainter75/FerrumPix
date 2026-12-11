@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **FerrumPix starts again after choosing a data folder on another drive.** When moving the data
+  took longer than a moment, the window showing the progress could not open and FerrumPix closed
+  without a word, at every start and even after reinstalling. The window opens now, the move
+  carries on where it stopped, and nothing has to be set up again.
+
 - **Places are found under their names in other languages and by region.** A photo taken in
   Munich now turns up when you search for München, Monaco di Baviera or Bayern, and a place name
   from the file such as München is found as Munich too. Setting a place by hand finds München as
