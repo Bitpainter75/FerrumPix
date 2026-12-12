@@ -140,6 +140,7 @@
                                VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                     <icons:RoundSlider Grid.Column="1" Minimum="-100" Maximum="100"
                                        DefaultValue="0"
+                                       icons:AltPreview.Target="MixerHue"
                                        Value="{Binding ActiveHslHue}"
                                    ColorTrack="{Binding ActiveHslHueTrack}" Margin="0,0" />
                     <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
@@ -153,6 +154,7 @@
                                VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                     <icons:RoundSlider Grid.Column="1" Minimum="-100" Maximum="100"
                                        DefaultValue="0"
+                                       icons:AltPreview.Target="MixerSaturation"
                                        Value="{Binding ActiveHslSaturation}"
                                    ColorTrack="{Binding ActiveHslSaturationTrack}" Margin="0,0" />
                     <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
@@ -166,6 +168,7 @@
                                VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                     <icons:RoundSlider Grid.Column="1" Minimum="-100" Maximum="100"
                                        DefaultValue="0"
+                                       icons:AltPreview.Target="MixerLuminance"
                                        Value="{Binding ActiveHslLuminance}"
                                    ColorTrack="{Binding ActiveHslLuminanceTrack}" Margin="0,0" />
                     <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"

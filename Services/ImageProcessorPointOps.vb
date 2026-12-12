@@ -244,6 +244,11 @@ Namespace Services
             ''' Tontrennung (Stufen, 0 = aus) und Schwellenwert (1..255, 0 = aus), ganz am Ende.
             Public PosterizeLevels As Integer
             Public ThresholdLevel As Integer
+
+            ''' <summary>Nur fuer die Ansicht eines Reglers unter ALT (RenderSliderInfluence): das
+            ''' Ergebnis ist dann statt der Farbe das Gewicht dieses Reglers je Bildpunkt, als Grau.
+            ''' Nothing in jedem gewoehnlichen Durchlauf; nur der Prozessor liest es.</summary>
+            Public Influence As SliderInfluence
         End Class
 
         ' ── Aufsatzpunkt ─────────────────────────────────────────────────────────
@@ -2198,7 +2203,7 @@ Namespace Services
         ''' der Helligkeit Y des Bildpunkts, alle vier Zonen addiert.</summary>
         Private Shared Sub ApplyColorGrade(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single,
                                               chain As PointOpChain)
-            Dim y = 0.299F * rr + 0.587F * gg + 0.114F * bb
+            Dim y = GradeLuma(rr, gg, bb)
             Dim o = chain.SplitOffsets
             Dim wS = SampleGradeWeight(chain.SplitShadowTable, y)
             Dim wM = SampleGradeWeight(GradeMid, y)
@@ -2215,8 +2220,13 @@ Namespace Services
             bb = Clamp(bb + dB, 0.0F, 1.0F)
         End Sub
 
+        ''' <summary>Die Helligkeit, an der die Farbgradierung ihre Zonen abliest.</summary>
+        Private Shared Function GradeLuma(rr As Single, gg As Single, bb As Single) As Single
+            Return 0.299F * rr + 0.587F * gg + 0.114F * bb
+        End Function
+
         ''' <summary>Zonengewicht an der Helligkeit <paramref name="y"/>: 20 Stufen, linear dazwischen.</summary>
-        Private Shared Function SampleGradeWeight(table As Single(), y As Single) As Single
+        Friend Shared Function SampleGradeWeight(table As Single(), y As Single) As Single
             Dim pos = y * table.Length - 0.5F
             If pos <= 0.0F Then Return table(0)
             If pos >= table.Length - 1 Then Return table(table.Length - 1)
@@ -5449,6 +5459,7 @@ Namespace Services
             Dim mapAmount = chain.MapAmount
             Dim posterize = chain.PosterizeLevels
             Dim threshold = chain.ThresholdLevel
+            Dim influence = chain.Influence
             ' Einmal ausserhalb der Pixelschleife entschieden (schleifeninvariant).
             Dim pointColors = chain.PointColors
             Dim hslBlockAktiv = lumCurve IsNot Nothing OrElse hslAdj IsNot Nothing OrElse
@@ -5520,6 +5531,8 @@ Namespace Services
                         Dim rr As Single, gg As Single, bb As Single
                         ' Gewicht des Farbfelds, dessen Bereich die Vorschau zeigt; -1 ohne Anzeige.
                         Dim pointColorShown = -1.0
+                        ' Gewicht des Reglers, dessen Wirkung die Ansicht unter ALT zeigt.
+                        Dim influenceShown = 0.0F
                         If deepRow IsNot Nothing Then
                             ' Aus dem tiefen Bild, mit dessen eigener Deckung zurueckgerechnet.
                             Dim q = x * 4
@@ -5752,6 +5765,9 @@ Namespace Services
                                         chromaW *= darkGate * darkGate * (3.0 - 2.0 * darkGate)
                                     End If
                                 End If
+                                If influence IsNot Nothing Then
+                                    influenceShown = influence.MixerWeight(CSng(hueShift * gateCs), CSng(satShift * gateCs), CSng(lumShift * chromaW))
+                                End If
                                 If MixerHueInProPhotoHsv AndAlso hueShift <> 0.0F Then
                                     ApplyHueInProPhotoHsv(h, sat, lum, hueShift * gateCs * MixerHueProPhotoStrength)
                                 Else
@@ -5797,6 +5813,7 @@ Namespace Services
 
                             ' Bei S/W wartet die Tonung hinter der Matrix (ToneAfterPreset).
                             If splitAdj IsNot Nothing AndAlso Not toneAfterPreset Then
+                                If influence IsNot Nothing Then influenceShown = influence.GradeWeight(GradeLuma(rr, gg, bb), influenceShown)
                                 ApplyColorGrade(rr, gg, bb, chain)
                             End If
                         ElseIf sr IsNot Nothing AndAlso satVorTon > 0.0 Then
@@ -5860,7 +5877,10 @@ Namespace Services
                             gg += (fg - gg) * pmStrength
                             bb += (fb - bb) * pmStrength
                             ' Tonung eines S/W-Bildes: erst jetzt, auf das Grau.
-                            If toneAfterPreset Then ApplyColorGrade(rr, gg, bb, chain)
+                            If toneAfterPreset Then
+                                If influence IsNot Nothing Then influenceShown = influence.GradeWeight(GradeLuma(rr, gg, bb), influenceShown)
+                                ApplyColorGrade(rr, gg, bb, chain)
+                            End If
                         End If
 
                         ' --- 8. Cube-LUT ---
@@ -5893,6 +5913,9 @@ Namespace Services
                         End If
 
                         If pointColorShown >= 0.0 Then PointColorMath.Visualize(pointColorShown, rr, gg, bb)
+                        If influence IsNot Nothing Then
+                            rr = influenceShown : gg = influenceShown : bb = influenceShown
+                        End If
 
                         Dim dth = DitherMatrix(ditherRow Or (x And 7))
                         Dim outR = QuantizeDithered(rr, dth)

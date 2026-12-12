@@ -741,14 +741,11 @@ Namespace Services
             Return String.Equals(base.RecipeKey, DisplayBaseRecipeKey(adj), StringComparison.Ordinal)
         End Function
 
-        ''' <summary>Der Stand nach Farbsaum, Geometrie, Hintergrund und Farbrauschen, genau wie am
-        ''' Anfang von ProcessBitmapBaseBeforeMaskedLayers und mit demselben Zwischenspeicher
-        ''' (TakeColorNoiseState). Nothing, wenn das Rezept fuer die Kartenanzeige nicht taugt.</summary>
-        Friend Shared Function PrepareDisplayBase(source As SKBitmap, adj As ImageAdjustments) As DisplayBase
-            If source Is Nothing OrElse adj Is Nothing Then Return Nothing
-            If Not DisplayFrameEligibility(adj).Ok Then Return Nothing
-            Dim stampAtStart = Interlocked.Read(_baseSourceStamp)
-            Dim recipeKey = DisplayBaseRecipeKey(adj)
+        ''' <summary>Das Bild, auf dem die Punktkette rechnet: nach Farbsaum, Geometrie, Hintergrund und
+        ''' Farbrauschen, mit demselben Zwischenspeicher wie die Szene (TakeColorNoiseState). Gehoert
+        ''' dem Aufrufer.</summary>
+        Private Shared Function RenderBeforePointChain(source As SKBitmap, adj As ImageAdjustments,
+                                                       stampAtStart As Long, recipeKey As String) As SKBitmap
             Dim processed As SKBitmap = source
             Dim owned = False
             Dim fromCache = False
@@ -769,7 +766,18 @@ Namespace Services
                 processed = ApplyColorNoiseStageCore(processed, adj, owned)
                 If useCache Then RememberColorNoiseState(source, stampAtStart, recipeKey, processed)
             End If
-            Dim bitmap = TakeOwnership(processed, owned)
+            Return TakeOwnership(processed, owned)
+        End Function
+
+        ''' <summary>Der Stand nach Farbsaum, Geometrie, Hintergrund und Farbrauschen, genau wie am
+        ''' Anfang von ProcessBitmapBaseBeforeMaskedLayers und mit demselben Zwischenspeicher
+        ''' (TakeColorNoiseState). Nothing, wenn das Rezept fuer die Kartenanzeige nicht taugt.</summary>
+        Friend Shared Function PrepareDisplayBase(source As SKBitmap, adj As ImageAdjustments) As DisplayBase
+            If source Is Nothing OrElse adj Is Nothing Then Return Nothing
+            If Not DisplayFrameEligibility(adj).Ok Then Return Nothing
+            Dim stampAtStart = Interlocked.Read(_baseSourceStamp)
+            Dim recipeKey = DisplayBaseRecipeKey(adj)
+            Dim bitmap = RenderBeforePointChain(source, adj, stampAtStart, recipeKey)
             If bitmap Is Nothing Then Return Nothing
             If DeepOf(bitmap) IsNot Nothing OrElse
                (bitmap.ColorType <> SKColorType.Bgra8888 AndAlso bitmap.ColorType <> SKColorType.Rgba8888) OrElse

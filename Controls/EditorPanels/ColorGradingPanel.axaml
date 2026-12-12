@@ -67,11 +67,13 @@
             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
                 <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,4,8">
                     <TextBlock Classes="zone-label" Text="Schatten"/>
-                    <icons:ColorGradeWheel Hue="{Binding ColorGradeShadowHue, Mode=TwoWay}"
+                    <icons:ColorGradeWheel icons:AltPreview.Target="GradeShadowColor"
+                                           Hue="{Binding ColorGradeShadowHue, Mode=TwoWay}"
                                            Saturation="{Binding ColorGradeShadowSaturation, Mode=TwoWay}"
                                            ToolTip.Tip="Ziehen setzt Farbton und Sättigung; mit SHIFT nur die Sättigung"/>
                     <Grid ColumnDefinitions="*,40" Margin="0,4,0,0">
-                        <icons:RoundSlider Minimum="-100" Maximum="100" Value="{Binding ColorGradeShadowLuminance}"/>
+                        <icons:RoundSlider Minimum="-100" Maximum="100" Value="{Binding ColorGradeShadowLuminance}"
+                                           icons:AltPreview.Target="GradeShadowLuminance"/>
                         <icons:SliderValueUpDown Grid.Column="1" Classes="slider-value slider-value-wide"
                                                  Value="{Binding ColorGradeShadowLuminance, Mode=TwoWay}" Minimum="-100" Maximum="100"
                                                  Increment="0.1" FormatString="F1"/>
@@ -80,11 +82,13 @@
 
                 <StackPanel Grid.Row="0" Grid.Column="1" Margin="4,0,0,8">
                     <TextBlock Classes="zone-label" Text="Mitten"/>
-                    <icons:ColorGradeWheel Hue="{Binding ColorGradeMidtoneHue, Mode=TwoWay}"
+                    <icons:ColorGradeWheel icons:AltPreview.Target="GradeMidtoneColor"
+                                           Hue="{Binding ColorGradeMidtoneHue, Mode=TwoWay}"
                                            Saturation="{Binding ColorGradeMidtoneSaturation, Mode=TwoWay}"
                                            ToolTip.Tip="Ziehen setzt Farbton und Sättigung; mit SHIFT nur die Sättigung"/>
                     <Grid ColumnDefinitions="*,40" Margin="0,4,0,0">
-                        <icons:RoundSlider Minimum="-100" Maximum="100" Value="{Binding ColorGradeMidtoneLuminance}"/>
+                        <icons:RoundSlider Minimum="-100" Maximum="100" Value="{Binding ColorGradeMidtoneLuminance}"
+                                           icons:AltPreview.Target="GradeMidtoneLuminance"/>
                         <icons:SliderValueUpDown Grid.Column="1" Classes="slider-value slider-value-wide"
                                                  Value="{Binding ColorGradeMidtoneLuminance, Mode=TwoWay}" Minimum="-100" Maximum="100"
                                                  Increment="0.1" FormatString="F1"/>
@@ -93,11 +97,13 @@
 
                 <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,4,0">
                     <TextBlock Classes="zone-label" Text="Lichter"/>
-                    <icons:ColorGradeWheel Hue="{Binding ColorGradeHighlightHue, Mode=TwoWay}"
+                    <icons:ColorGradeWheel icons:AltPreview.Target="GradeHighlightColor"
+                                           Hue="{Binding ColorGradeHighlightHue, Mode=TwoWay}"
                                            Saturation="{Binding ColorGradeHighlightSaturation, Mode=TwoWay}"
                                            ToolTip.Tip="Ziehen setzt Farbton und Sättigung; mit SHIFT nur die Sättigung"/>
                     <Grid ColumnDefinitions="*,40" Margin="0,4,0,0">
-                        <icons:RoundSlider Minimum="-100" Maximum="100" Value="{Binding ColorGradeHighlightLuminance}"/>
+                        <icons:RoundSlider Minimum="-100" Maximum="100" Value="{Binding ColorGradeHighlightLuminance}"
+                                           icons:AltPreview.Target="GradeHighlightLuminance"/>
                         <icons:SliderValueUpDown Grid.Column="1" Classes="slider-value slider-value-wide"
                                                  Value="{Binding ColorGradeHighlightLuminance, Mode=TwoWay}" Minimum="-100" Maximum="100"
                                                  Increment="0.1" FormatString="F1"/>
@@ -106,11 +112,13 @@
 
                 <StackPanel Grid.Row="1" Grid.Column="1" Margin="4,0,0,0">
                     <TextBlock Classes="zone-label" Text="Global"/>
-                    <icons:ColorGradeWheel Hue="{Binding ColorGradeGlobalHue, Mode=TwoWay}"
+                    <icons:ColorGradeWheel icons:AltPreview.Target="GradeGlobalColor"
+                                           Hue="{Binding ColorGradeGlobalHue, Mode=TwoWay}"
                                            Saturation="{Binding ColorGradeGlobalSaturation, Mode=TwoWay}"
                                            ToolTip.Tip="Wirkt auf das ganze Bild, unabhängig vom Tonwert"/>
                     <Grid ColumnDefinitions="*,40" Margin="0,4,0,0">
-                        <icons:RoundSlider Minimum="-100" Maximum="100" Value="{Binding ColorGradeGlobalLuminance}"/>
+                        <icons:RoundSlider Minimum="-100" Maximum="100" Value="{Binding ColorGradeGlobalLuminance}"
+                                           icons:AltPreview.Target="GradeGlobalLuminance"/>
                         <icons:SliderValueUpDown Grid.Column="1" Classes="slider-value slider-value-wide"
                                                  Value="{Binding ColorGradeGlobalLuminance, Mode=TwoWay}" Minimum="-100" Maximum="100"
                                                  Increment="0.1" FormatString="F1"/>
