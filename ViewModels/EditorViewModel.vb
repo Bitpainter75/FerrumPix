@@ -18124,15 +18124,17 @@ Namespace ViewModels
             If Not _statusIsIdle AndAlso Not _statusIsOwnPreviewPending Then Return
             ' Was ein Preset nicht mitbringen konnte: einmal, nach der Vorschau mit ihm. Geplant wurde
             ' die nach der Meldung und hat sie mit ihrem Zwischenstand ueberschrieben.
+            ' Wartet noch eine neuere Aenderung, war dies eine aeltere Vorschau: der Hinweis bleibt dann
+            ' auch fuer die naechste vorgemerkt, sonst ueberschriebe sie ihn.
             If _noticeAfterPreview.Length > 0 Then
                 StatusText = _noticeAfterPreview
-                _noticeAfterPreview = ""
+                If Not _previewPending Then _noticeAfterPreview = ""
                 Return
             End If
             ' Der Hinweis der Diaerkennung kam zusammen mit der Vorschau, die ihn sofort mit ihrem
             ' Zwischenstand ueberschrieb; er steht deshalb an der Stelle von "Vorschau bereit".
             If _negativeLooksPositiveNoticePending Then
-                _negativeLooksPositiveNoticePending = False
+                _negativeLooksPositiveNoticePending = _previewPending
                 If NegativeLooksPositive Then
                     StatusText = NegativeLooksPositiveNotice()
                     Return

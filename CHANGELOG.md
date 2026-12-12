@@ -22,6 +22,12 @@
   programs switched on, some of these files brought in a keyword such as "color:red" instead of
   the label.
 
+- **Masks from Lightroom arrive with the photo.** Linear and radial gradients, brush strokes and masks
+  combined from several parts are now taken over from the XMP file and the Lightroom catalogue, and
+  brush strokes and combined masks from presets too. AI masks cannot be read yet. When a mask could
+  not be taken over, the status line of the editor says so. Photos that FerrumPix already took over
+  keep their edit as it is.
+
 - **Lightroom's mask files stay with the photo.** Lightroom stores AI masks and brushes in an .acr
   file next to the photo. Renaming, moving, copying and deleting in FerrumPix now takes that file
   along instead of leaving it behind.
