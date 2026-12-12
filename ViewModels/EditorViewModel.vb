@@ -28925,8 +28925,8 @@ Namespace ViewModels
             Return result
         End Function
 
-        ''' <summary>Die Felder aus dem Rezept, die im Decode wirken (Objektivkorrektur und
-        ''' Sensorrand), VOR dem ersten Decode setzen. Sonst entwickelte der Editor mit den
+        ''' <summary>Die Felder aus dem Rezept, die im Decode wirken (Objektivkorrektur,
+        ''' Sensorrand, Belichtung der RAW-Stufe), VOR dem ersten Decode setzen. Sonst entwickelte der Editor mit den
         ''' Startwerten, ApplyAdjustments fand danach im Rezept einen anderen Wert und baute das
         ''' Arbeitsbild ein zweites Mal - bei jedem Oeffnen einer RAW, deren Rezept den Sensorrand
         ''' abschaltet (etwa jedes Rezept aus der Zeit vor dem Feld). Ohne Rezept bleibt alles beim
@@ -28950,6 +28950,14 @@ Namespace ViewModels
             _lensTcaAuto = adj.LensTcaAuto
             _lensVignettingAmount = adj.LensVignettingAmount
             _lensModel = If(adj.LensModel, "")
+            ' Belichtung und Knie der RAW-Stufe (WantedRawExposureEv, WantedRawHighlightKnee): fehlten
+            ' sie hier, entstand jede RAW mit Startbelichtung eine Sekunde nach dem Oeffnen ein
+            ' zweites Mal (ScheduleRawExposureRebuild), und die Automatik der Farbsaeume mass ein
+            ' anderes Bild als der Betrachter.
+            _exposure = adj.Exposure
+            _highlights = adj.Highlights
+            _negativeEnabled = adj.NegativeEnabled
+            _negativeModel = adj.NegativeModel
         End Sub
 
         ''' <param name="resetTransientSelectionBinding">Nur beim ECHTEN Wiederherstellen eines Zustands

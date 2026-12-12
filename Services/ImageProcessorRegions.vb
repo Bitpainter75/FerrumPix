@@ -12,7 +12,7 @@ Namespace Services
     ''' umrechnen.
     '''
     ''' WARUM: das XMP der Quelle geht als Ganzes mit in die neue Datei. Seine Bereiche
-    ''' (<c>mwg-rs:RegionList</c> von digiKam, Lightroom und Picasa, <c>MPRI:Regions</c> der Windows
+    ''' (<c>mwg-rs:RegionList</c> der meisten Bildverwaltungen, <c>MPRI:Regions</c> der Windows
     ''' Fotogalerie) beschreiben aber das ALTE Bild. Nach einem Zuschnitt, einer Drehung oder dem
     ''' Geraderuecken der EXIF-Ausrichtung saessen die Rahmen neben den Gesichtern, und ein
     ''' herausgeschnittener Mensch staende weiter mit Namen in der Datei.
