@@ -631,7 +631,8 @@
                             </ItemsControl>
                             <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding CanEditData}"
                                   ToolTip.Tip="{Binding ReadOnlyTip}" ToolTip.ShowOnDisabled="True">
-                                <AutoCompleteBox Text="{Binding NewTagText, Mode=TwoWay}"
+                                <AutoCompleteBox x:Name="NewTagBox"
+                                                 Text="{Binding NewTagText, Mode=TwoWay}"
                                                  ItemsSource="{Binding TagSuggestions}"
                                                  PlaceholderText="Stichwort hinzufügen…"
                                                  FilterMode="Contains"

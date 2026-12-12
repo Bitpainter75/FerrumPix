@@ -128,6 +128,34 @@ Namespace Services
                 ToList()
         End Function
 
+        ''' <summary>Was im Stichwortfeld steht, in seine einzelnen Eingaben: "Urlaub, Strand" sind
+        ''' zwei. Das Komma kann kein Teil eines Stichworts sein, es trennt die Woerter in der Spalte
+        ''' des Katalogs. Jede Eingabe kann selbst ein Weg sein ("Tiere > Hunde, Berlin").</summary>
+        Public Shared Function SplitInput(text As String) As List(Of String)
+            Return If(text, "").Split(","c).
+                Select(Function(part) part.Trim()).
+                Where(Function(part) part.Length > 0).
+                Distinct(StringComparer.OrdinalIgnoreCase).
+                ToList()
+        End Function
+
+        ''' <summary>Passt ein Vorschlag zu dem, was hinter dem letzten Komma steht? Ohne Komma ist das
+        ''' der ganze Text, ohne Text passt jeder.</summary>
+        Public Shared Function MatchesLastInput(text As String, suggestion As String) As Boolean
+            Dim typed = If(text, "")
+            Return If(suggestion, "").Contains(typed.Substring(typed.LastIndexOf(","c) + 1).Trim(),
+                                               StringComparison.CurrentCultureIgnoreCase)
+        End Function
+
+        ''' <summary>Setzt einen gewaehlten Vorschlag hinter das letzte Komma; die Woerter davor
+        ''' bleiben stehen.</summary>
+        Public Shared Function ReplaceLastInput(text As String, suggestion As String) As String
+            Dim typed = If(text, "")
+            Dim comma = typed.LastIndexOf(","c)
+            If comma < 0 Then Return If(suggestion, "")
+            Return typed.Substring(0, comma + 1) & " " & If(suggestion, "")
+        End Function
+
     End Class
 
 End Namespace

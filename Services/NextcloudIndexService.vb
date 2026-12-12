@@ -252,37 +252,43 @@ Namespace Services
             End Try
         End Sub
 
+        ' Lesen, aendern, zurueckschreiben: zwei zugleich gesetzte Stichwoerter einer Datei duerfen
+        ' einander nicht ueberschreiben.
+        Private ReadOnly _tagWriteLock As New Object()
+
         ''' <summary>Ergänzt oder entfernt ein Stichwort im gespeicherten Eintrag. Ohne Eintrag
         ''' passiert nichts - dieselbe Regel wie beim Immich-Index: ein Stichwort ist kein Grund,
         ''' einen halben Eintrag ohne Etag anzulegen.</summary>
         Public Sub UpdateTag(serverKey As String, fileId As String, tag As String, add As Boolean)
             If String.IsNullOrEmpty(serverKey) OrElse String.IsNullOrEmpty(fileId) OrElse String.IsNullOrWhiteSpace(tag) Then Return
             Try
-                Using conn = New SqliteConnection(_connectionString)
-                    conn.Open()
-                    Dim current As String
-                    Using sel = conn.CreateCommand()
-                        sel.CommandText = "SELECT Tags FROM PhotoMeta WHERE ServerKey=$s AND FileId=$f"
-                        sel.Parameters.AddWithValue("$s", serverKey)
-                        sel.Parameters.AddWithValue("$f", fileId)
-                        Dim res = sel.ExecuteScalar()
-                        If res Is Nothing OrElse res Is DBNull.Value Then Return
-                        current = Convert.ToString(res)
+                SyncLock _tagWriteLock
+                    Using conn = New SqliteConnection(_connectionString)
+                        conn.Open()
+                        Dim current As String
+                        Using sel = conn.CreateCommand()
+                            sel.CommandText = "SELECT Tags FROM PhotoMeta WHERE ServerKey=$s AND FileId=$f"
+                            sel.Parameters.AddWithValue("$s", serverKey)
+                            sel.Parameters.AddWithValue("$f", fileId)
+                            Dim res = sel.ExecuteScalar()
+                            If res Is Nothing OrElse res Is DBNull.Value Then Return
+                            current = Convert.ToString(res)
+                        End Using
+                        Dim tags = SplitTags(current)
+                        If add Then
+                            If Not tags.Any(Function(t) String.Equals(t, tag, StringComparison.OrdinalIgnoreCase)) Then tags.Add(tag)
+                        Else
+                            tags.RemoveAll(Function(t) String.Equals(t, tag, StringComparison.OrdinalIgnoreCase))
+                        End If
+                        Using upd = conn.CreateCommand()
+                            upd.CommandText = "UPDATE PhotoMeta SET Tags=$v WHERE ServerKey=$s AND FileId=$f"
+                            upd.Parameters.AddWithValue("$v", JoinTags(tags))
+                            upd.Parameters.AddWithValue("$s", serverKey)
+                            upd.Parameters.AddWithValue("$f", fileId)
+                            upd.ExecuteNonQuery()
+                        End Using
                     End Using
-                    Dim tags = SplitTags(current)
-                    If add Then
-                        If Not tags.Any(Function(t) String.Equals(t, tag, StringComparison.OrdinalIgnoreCase)) Then tags.Add(tag)
-                    Else
-                        tags.RemoveAll(Function(t) String.Equals(t, tag, StringComparison.OrdinalIgnoreCase))
-                    End If
-                    Using upd = conn.CreateCommand()
-                        upd.CommandText = "UPDATE PhotoMeta SET Tags=$v WHERE ServerKey=$s AND FileId=$f"
-                        upd.Parameters.AddWithValue("$v", JoinTags(tags))
-                        upd.Parameters.AddWithValue("$s", serverKey)
-                        upd.Parameters.AddWithValue("$f", fileId)
-                        upd.ExecuteNonQuery()
-                    End Using
-                End Using
+                End SyncLock
             Catch ex As Exception
                 DiagnosticLogService.LogException("NextcloudIndex.UpdateTag", ex)
             End Try

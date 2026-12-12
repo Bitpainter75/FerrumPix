@@ -1959,9 +1959,32 @@ Namespace Services
             Return ok
         End Function
 
+        ' Je Asset einer nach dem anderen, verschiedene Assets nebeneinander. Die Zahl der Schranken ist
+        ' fest; teilen sich zwei Assets eine, warten sie nur kurz aufeinander.
+        Private Shared ReadOnly _assetWriteGates As System.Threading.SemaphoreSlim() =
+            Enumerable.Range(0, 64).Select(Function(index) New System.Threading.SemaphoreSlim(1)).ToArray()
+
+        ''' <summary>Schreibt Bewertung und Stichwoerter EINES Assets der Reihe nach. In der Betriebsart
+        ''' "in der Beschreibung ablegen" wird der Block gelesen, geaendert und ganz zurueckgeschrieben:
+        ''' zwei gleichzeitige Stichwoerter ("Urlaub, Strand") laesen denselben Stand, und das zweite
+        ''' ueberschriebe das erste. Beim direkten Weg gilt das fuer den nachgezogenen Index.</summary>
+        Private Shared Async Function WriteInTurnAsync(assetId As String, write As Func(Of Task(Of Boolean)), cancellationToken As CancellationToken) As Task(Of Boolean)
+            Dim gate = _assetWriteGates((StringComparer.Ordinal.GetHashCode(If(assetId, "")) And Integer.MaxValue) Mod _assetWriteGates.Length)
+            Await gate.WaitAsync(cancellationToken).ConfigureAwait(False)
+            Try
+                Return Await write().ConfigureAwait(False)
+            Finally
+                gate.Release()
+            End Try
+        End Function
+
         ''' <summary>Setzt die Sternebewertung eines Assets (Rückrichtung). FerrumPix-0 (unbewertet) wird
         ''' zu Immichs null; gültig sind 1-5 (v3 akzeptiert 0 nicht mehr).</summary>
-        Public Shared Async Function SetRatingAsync(assetId As String, rating As Integer, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Boolean)
+        Public Shared Function SetRatingAsync(assetId As String, rating As Integer, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Boolean)
+            Return WriteInTurnAsync(assetId, Function() SetRatingCoreAsync(assetId, rating, cancellationToken), cancellationToken)
+        End Function
+
+        Private Shared Async Function SetRatingCoreAsync(assetId As String, rating As Integer, cancellationToken As CancellationToken) As Task(Of Boolean)
             Dim safeRating = Math.Max(0, Math.Min(5, rating))
             If Not AppSettingsService.Load().ImmichStoreRatingInDescription Then
                 Dim ratingJson = If(safeRating >= 1 AndAlso safeRating <= 5, safeRating.ToString(Globalization.CultureInfo.InvariantCulture), "null")
@@ -2067,7 +2090,11 @@ Namespace Services
         ''' <summary>Fügt einem Asset ein Stichwort hinzu (Rückrichtung). Immich-Tags sind eigene
         ''' Entitäten: erst anlegen/finden (PUT /api/tags), dann dem Asset zuordnen. „/" im Namen bildet
         ''' in Immich eine Hierarchie.</summary>
-        Public Shared Async Function AddTagToAssetAsync(assetId As String, tagName As String, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Boolean)
+        Public Shared Function AddTagToAssetAsync(assetId As String, tagName As String, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Boolean)
+            Return WriteInTurnAsync(assetId, Function() AddTagToAssetCoreAsync(assetId, tagName, cancellationToken), cancellationToken)
+        End Function
+
+        Private Shared Async Function AddTagToAssetCoreAsync(assetId As String, tagName As String, cancellationToken As CancellationToken) As Task(Of Boolean)
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(assetId) OrElse String.IsNullOrWhiteSpace(tagName) Then Return False
             Try
                 Dim normalizedTag = tagName.Trim()
@@ -2102,7 +2129,11 @@ Namespace Services
 
         ''' <summary>Entfernt ein Stichwort von einem Asset (Rückrichtung). Findet die Tag-ID und löst
         ''' die Zuordnung; existiert der Tag nicht, ist nichts zu tun.</summary>
-        Public Shared Async Function RemoveTagFromAssetAsync(assetId As String, tagName As String, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Boolean)
+        Public Shared Function RemoveTagFromAssetAsync(assetId As String, tagName As String, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Boolean)
+            Return WriteInTurnAsync(assetId, Function() RemoveTagFromAssetCoreAsync(assetId, tagName, cancellationToken), cancellationToken)
+        End Function
+
+        Private Shared Async Function RemoveTagFromAssetCoreAsync(assetId As String, tagName As String, cancellationToken As CancellationToken) As Task(Of Boolean)
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(assetId) OrElse String.IsNullOrWhiteSpace(tagName) Then Return False
             Try
                 Dim normalizedTag = tagName.Trim()

@@ -22,6 +22,11 @@ Namespace Views
 
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
+            ' Nach einem Komma gelten die Vorschlaege dem naechsten Wort, und ein gewaehlter ersetzt nur
+            ' dieses. Erst hier und nicht im XAML: FilterMode setzt den Filter beim Laden neu.
+            Dim newTagBox = Me.FindControl(Of AutoCompleteBox)("NewTagBox")
+            newTagBox.TextFilter = AddressOf FerrumPix.Services.KeywordTree.MatchesLastInput
+            newTagBox.TextSelector = AddressOf FerrumPix.Services.KeywordTree.ReplaceLastInput
             Me.AddHandler(InputElement.PointerWheelChangedEvent, AddressOf HandlePointerWheelChanged, RoutingStrategies.Bubble)
         End Sub
 

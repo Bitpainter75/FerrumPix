@@ -1944,11 +1944,24 @@ Namespace ViewModels
         End Property
 
         Private Sub AddTag()
+            If IsReadOnly Then Return
+            ' Ein Komma trennt mehrere Stichwoerter. Als EIN Wort kaeme "Urlaub, Strand" beim
+            ' naechsten Lesen des Katalogs als zwei zurueck, auf einem Server bliebe es eines.
+            Dim handled = False
+            For Each entry In KeywordTree.SplitInput(NewTagText)
+                If AddSingleTag(entry) Then handled = True
+            Next
+            If Not handled Then Return
+            NewTagText = ""
+            RefreshTagSuggestions()
+        End Sub
+
+        ''' <summary>Vergibt eine einzelne Eingabe. False, wenn damit nichts geschah: leer, oder das
+        ''' Bild traegt das Wort schon.</summary>
+        Private Function AddSingleTag(tag As String) As Boolean
             ' Die Schreibweise bleibt, wie sie getippt wurde: aus einer Beistelldatei kommen
             ' Stichwoerter ebenfalls mit Grossbuchstaben, und Immich behaelt sie auch. Verglichen
             ' wird dafuer ohne Ruecksicht darauf - sonst stuende "Berlin" zweimal da.
-            If IsReadOnly Then Return
-            Dim tag = NewTagText.Trim()
             ' Ein getippter Weg ("Tiere > Hunde") vergibt das letzte Wort und merkt sich die
             ' Ordnung darueber. Am Bild steht weiter nur "Hunde". Die Ordnung wird auch dann
             ' gemerkt, wenn das Bild das Wort schon traegt: der Weg ist dann die ganze Absicht.
@@ -1956,18 +1969,14 @@ Namespace ViewModels
             If steps.Count > 1 Then
                 LibraryService.Instance.SetKeywordPath(steps)
                 tag = steps.Last()
-                If Tags.Any(Function(existing) String.Equals(existing, tag, StringComparison.OrdinalIgnoreCase)) Then
-                    NewTagText = ""
-                    Return
-                End If
+                If Tags.Any(Function(existing) String.Equals(existing, tag, StringComparison.OrdinalIgnoreCase)) Then Return True
             End If
             If String.IsNullOrEmpty(tag) OrElse
-               Tags.Any(Function(vorhanden) String.Equals(vorhanden, tag, StringComparison.OrdinalIgnoreCase)) Then Return
+               Tags.Any(Function(existing) String.Equals(existing, tag, StringComparison.OrdinalIgnoreCase)) Then Return False
             Tags.Add(tag)
-            NewTagText = ""
             WriteTag(tag, add:=True)
-            RefreshTagSuggestions()
-        End Sub
+            Return True
+        End Function
 
         Private Sub RemoveTag(tag As String)
             If IsReadOnly OrElse Not Tags.Remove(tag) Then Return

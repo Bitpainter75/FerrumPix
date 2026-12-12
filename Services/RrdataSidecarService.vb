@@ -37,7 +37,10 @@ Namespace Services
     '''   Bilderkennung des Entwicklers, "ai:" sind dieselben aus dem Sichtungsprogramm; beides
     '''   wird NICHT uebernommen, wie die eigenen KI-Stichwoerter von Handarbeit getrennt bleiben.
     ''' - "color": das Farbetikett als Wort im Wurzelobjekt, so schreibt es das Sichtungsprogramm.
-    '''   Es gilt nur, wenn kein "color:"-Stichwort dasteht.</summary>
+    '''   Es gilt nur, wenn kein "color:"-Stichwort dasteht.
+    ''' - "user:color:red" in "tags" ist ebenfalls ein Etikett und nie ein Stichwort: aeltere Fassungen
+    '''   des Sichtungsprogramms haben das "color:red" des Entwicklers beim Speichern so umbenannt. Es
+    '''   gilt erst, wenn weder "color:" noch das Feld "color" ein Etikett nennt.</summary>
     Public NotInheritable Class RrdataSidecarService
 
         Public Const Extension As String = ".rrdata"
@@ -164,6 +167,7 @@ Namespace Services
                 If hasFlagKey Then result.PickState = PickFromFlag(flagElement)
 
                 Dim tagLabel = ""
+                Dim renamedLabel = ""
                 Dim tagsElement As JsonElement
                 If root.TryGetProperty("tags", tagsElement) AndAlso tagsElement.ValueKind = JsonValueKind.Array Then
                     For Each item In tagsElement.EnumerateArray()
@@ -175,7 +179,12 @@ Namespace Services
                             Dim mapped = XmpSidecarService.MapLabel(tag.Substring(ColorPrefix.Length))
                             If mapped.Length > 0 Then tagLabel = mapped
                         ElseIf tag.StartsWith(UserPrefix, StringComparison.OrdinalIgnoreCase) Then
-                            Dim value = tag.Substring(UserPrefix.Length)
+                            Dim value = tag.Substring(UserPrefix.Length).Trim()
+                            If value.StartsWith(ColorPrefix, StringComparison.OrdinalIgnoreCase) Then
+                                Dim mapped = XmpSidecarService.MapLabel(value.Substring(ColorPrefix.Length))
+                                If mapped.Length > 0 Then renamedLabel = mapped
+                                Continue For
+                            End If
                             Dim leaf = LibraryService.NormalizeKeyword(value)
                             If leaf.Length = 0 Then Continue For
                             If keywordPaths IsNot Nothing AndAlso value.IndexOf("|"c) >= 0 Then keywordPaths.Add(value)
@@ -196,6 +205,7 @@ Namespace Services
                     If root.TryGetProperty("color", colorElement) AndAlso colorElement.ValueKind = JsonValueKind.String Then
                         result.ColorLabel = XmpSidecarService.MapLabel(colorElement.GetString())
                     End If
+                    If String.IsNullOrEmpty(result.ColorLabel) Then result.ColorLabel = renamedLabel
                 End If
                 Return result
             End Using

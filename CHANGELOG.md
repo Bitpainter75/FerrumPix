@@ -1,3 +1,15 @@
+## Unreleased
+
+### Changes
+
+- **Several keywords at once.** Type "holiday, beach, sun" into the keyword field and all three are
+  added, with suggestions for each word after a comma. Until now this became one keyword at first
+  and turned into several later, and on Immich and Nextcloud it stayed a single one with commas.
+
+- **Colour labels from older sidecar files are read as labels.** With reading data from other
+  programs switched on, some of these files brought in a keyword such as "color:red" instead of
+  the label.
+
 ## 0.9.99
 
 ### Changes
