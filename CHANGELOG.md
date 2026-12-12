@@ -11,6 +11,10 @@
   grading, ALT shows where in the photo the control takes effect. A short tap keeps the view until
   you tap again or leave the slider.
 
+- **Focus peaking looks at crispness, not contrast.** Photos with little contrast now show where
+  they are in focus, and blurred edges with a lot of contrast are no longer marked. Fine detail that
+  is sharp throughout, such as leaves or water, gets marked more densely than before.
+
 - **Remove single AI keywords.** Each AI keyword in the info panel now has an x, so a wrong one can
   go while the good ones stay. It only comes back if you have the picture analysed again.
 
