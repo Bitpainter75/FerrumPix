@@ -45,6 +45,13 @@ Namespace Services
 
         Public Const Extension As String = ".rrdata"
 
+        ''' <summary>Der gespeicherte Verlauf, den ein Ableger des Entwicklers daneben legt, je Original
+        ''' und je virtueller Kopie ("foto.cr3.rrhistory"). Er wandert mit und wird nie gelesen.</summary>
+        Private Const HistoryExtension As String = ".rrhistory"
+
+        ''' <summary>Trifft beide Endungen bei einer Aufzaehlung; genau prueft <see cref="BelongsTo"/>.</summary>
+        Public Const CompanionPattern As String = "*.rr*"
+
         ''' <summary>Groesser wird eine solche Datei nur durch eingebettete Bildflicken der Retusche;
         ''' was darueber liegt, ist keine Beistelldatei und wird nicht gelesen.</summary>
         Private Const MaxFileBytes As Long = 64L * 1024L * 1024L
@@ -73,13 +80,14 @@ Namespace Services
         ''' <summary>Gehoert diese Datei zum Bild? Das ist die Datei des Originals ("foto.cr3.rrdata")
         ''' und jede virtuelle Kopie ("foto.cr3.a1b2c3.rrdata": ein Punkt und sechs Hexziffern
         ''' zwischen Bildname und Endung). Die Endung zaehlt klein geschrieben, wie der Entwickler sie
-        ''' anlegt und wie die Ordnerauflistung sie sucht.</summary>
+        ''' anlegt und wie die Ordnerauflistung sie sucht. Fuer die .rrhistory gilt dasselbe.</summary>
         Public Shared Function BelongsTo(filePath As String, imagePath As String) As Boolean
             If String.IsNullOrEmpty(filePath) OrElse String.IsNullOrWhiteSpace(imagePath) Then Return False
-            If Not filePath.EndsWith(Extension, StringComparison.Ordinal) Then Return False
-            If filePath.Length < imagePath.Length + Extension.Length Then Return False
+            Dim suffix = If(filePath.EndsWith(HistoryExtension, StringComparison.Ordinal), HistoryExtension, Extension)
+            If Not filePath.EndsWith(suffix, StringComparison.Ordinal) Then Return False
+            If filePath.Length < imagePath.Length + suffix.Length Then Return False
             If Not filePath.StartsWith(imagePath, PathIdentity.Comparison) Then Return False
-            Dim middle = filePath.Substring(imagePath.Length, filePath.Length - imagePath.Length - Extension.Length)
+            Dim middle = filePath.Substring(imagePath.Length, filePath.Length - imagePath.Length - suffix.Length)
             If middle.Length = 0 Then Return True
             Return middle.Length = 7 AndAlso middle(0) = "."c AndAlso middle.Skip(1).All(AddressOf Uri.IsHexDigit)
         End Function

@@ -10,6 +10,10 @@
   programs switched on, some of these files brought in a keyword such as "color:red" instead of
   the label.
 
+- **Lightroom's mask files stay with the photo.** Lightroom stores AI masks and brushes in an .acr
+  file next to the photo. Renaming, moving, copying and deleting in FerrumPix now takes that file
+  along instead of leaving it behind.
+
 ## 0.9.99
 
 ### Changes

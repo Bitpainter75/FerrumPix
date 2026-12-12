@@ -1268,7 +1268,7 @@ Namespace Services
             CarryModelDenoiseFile(sourcePath, targetPath, moveFile:=True, failed:=failed)
             CarryXmpCompanions(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             CarryRrdataFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
-            CarryEditList(sourcePath, targetPath, moveFiles:=True, failed:=failed)
+            CarryStemFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             Return failed
         End Function
 
@@ -1286,22 +1286,30 @@ Namespace Services
             CarryModelDenoiseFile(sourcePath, targetPath, moveFile:=False, failed:=failed)
             CarryXmpCompanions(sourcePath, targetPath, moveFiles:=False, failed:=failed)
             CarryRrdataFiles(sourcePath, targetPath, moveFiles:=False, failed:=failed)
-            CarryEditList(sourcePath, targetPath, moveFiles:=False, failed:=failed)
+            CarryStemFiles(sourcePath, targetPath, moveFiles:=False, failed:=failed)
             Return failed
         End Function
 
-        ''' <summary>Die Bearbeitungsliste eines Telefons zu diesem Bild ("IMG_0001.AAE" neben
-        ''' "IMG_0001.HEIC"), in der Schreibweise, in der sie daliegt, oder Nothing. Sie traegt den
+        ''' <summary>Die ausgelagerten Masken des Referenzprogramms ("foto.acr" neben "foto.cr2"): KI-Masken
+        ''' und Pinsel, auf die die XMP nur verweist. Ohne diese Datei zeigen die Verweise ins Leere.</summary>
+        Friend Const MaskStoreExtension As String = ".acr"
+
+        ' Fremde Dateien, die wie die Stamm-XMP nur den Stamm des Bildes tragen und mit ihm gehen.
+        Private Shared ReadOnly StemFileExtensions As String() = {LivePhotoService.EditListExtension, MaskStoreExtension}
+
+        ''' <summary>Die fremde Datei dieser Endung zu diesem Bild (die Bearbeitungsliste eines Telefons,
+        ''' "IMG_0001.AAE" neben "IMG_0001.HEIC", oder <see cref="MaskStoreExtension"/>), in der
+        ''' Schreibweise, in der sie daliegt, oder Nothing. Sie traegt den
         ''' Stamm des Bildes und gehoert, wie die Stamm-XMP, allen Dateien dieses Stamms: beim Live
         ''' Photo dem Bild und seinem Film. Im Stapel aus der Liste des Ordners. Ist der Ordner
         ''' nicht lesbar, fliegt die Ausnahme weiter, und der Aufrufer meldet die Datei.</summary>
-        Friend Shared Function ExistingEditList(imagePath As String) As String
+        Friend Shared Function ExistingStemFile(imagePath As String, extension As String) As String
             If String.IsNullOrWhiteSpace(imagePath) Then Return Nothing
             Dim folder = Path.GetDirectoryName(imagePath)
             Dim stem = Path.GetFileNameWithoutExtension(imagePath)
             If String.IsNullOrEmpty(folder) OrElse String.IsNullOrEmpty(stem) Then Return Nothing
-            ' Die Liste selbst hat keine.
-            If String.Equals(Path.GetExtension(imagePath), LivePhotoService.EditListExtension, StringComparison.OrdinalIgnoreCase) Then Return Nothing
+            ' Die Datei selbst hat keine.
+            If String.Equals(Path.GetExtension(imagePath), extension, StringComparison.OrdinalIgnoreCase) Then Return Nothing
             Dim sameStem As IEnumerable(Of String)
             Dim scope = _currentStemScope.Value
             If scope Is Nothing Then
@@ -1319,27 +1327,34 @@ Namespace Services
             End If
             Return sameStem.
                 Where(Function(candidate) String.Equals(Path.GetFileNameWithoutExtension(candidate), stem, PathIdentity.Comparison) AndAlso
-                                          String.Equals(Path.GetExtension(candidate), LivePhotoService.EditListExtension, StringComparison.OrdinalIgnoreCase)).
+                                          String.Equals(Path.GetExtension(candidate), extension, StringComparison.OrdinalIgnoreCase)).
                 OrderBy(Function(candidate) candidate, StringComparer.Ordinal).
                 FirstOrDefault()
         End Function
 
-        ''' <summary>Die Bearbeitungsliste eines Telefons geht mit ihrem Bild, nach den Regeln der
-        ''' Stamm-XMP: sie kann mehreren Dateien gehoeren (Bild und Film eines Live Photos). Beim
+        Private Shared Sub CarryStemFiles(sourcePath As String, targetPath As String, moveFiles As Boolean,
+                                          failed As List(Of String))
+            For Each stemExtension In StemFileExtensions
+                CarryStemFile(sourcePath, targetPath, stemExtension, moveFiles, failed)
+            Next
+        End Sub
+
+        ''' <summary>Eine fremde Datei aus <see cref="StemFileExtensions"/> geht mit ihrem Bild, nach den
+        ''' Regeln der Stamm-XMP: sie kann mehreren Dateien gehoeren (Bild und Film eines Live Photos). Beim
         ''' Verschieben geht sie deshalb erst, wenn keine andere Datei desselben Stamms am alten Ort
         ''' bleibt; solange eine bleibt, bekommt das Ziel eine Kopie. Im Stapel entscheidet erst
         ''' dessen Ende, mit frisch gelesenem Ordner. Eine vorhandene am Ziel wird nie
         ''' ueberschrieben: ist sie bytegleich, ist nichts zu tun, sonst wird die Quelle gemeldet.
         ''' Bewegt wird nur die Datei, gelesen und ausgewertet wird ihr Inhalt nicht.</summary>
-        Private Shared Sub CarryEditList(sourcePath As String, targetPath As String, moveFiles As Boolean,
-                                         failed As List(Of String))
+        Private Shared Sub CarryStemFile(sourcePath As String, targetPath As String, extension As String,
+                                         moveFiles As Boolean, failed As List(Of String))
             Dim source As String
             Try
-                source = ExistingEditList(sourcePath)
+                source = ExistingStemFile(sourcePath, extension)
             Catch ex As Exception
                 ' Ordner nicht lesbar: ob eine daliegt, laesst sich nicht sagen, also gemeldet.
-                DiagnosticLogService.LogException("Sidecar.CarryEditList", ex)
-                failed.Add(Path.ChangeExtension(sourcePath, LivePhotoService.EditListExtension))
+                DiagnosticLogService.LogException("Sidecar.CarryStemFile", ex)
+                failed.Add(Path.ChangeExtension(sourcePath, extension))
                 Return
             End Try
             If source Is Nothing Then Return
@@ -1351,7 +1366,7 @@ Namespace Services
                 If File.Exists(target) Then
                     If Not File.ReadAllBytes(source).AsSpan().SequenceEqual(File.ReadAllBytes(target)) Then
                         DiagnosticLogService.LogAlways("Sidecar.Accompany",
-                            $"Bearbeitungsliste am Ziel vorhanden, nicht ueberschrieben: {Path.GetFileName(target)}")
+                            $"Begleitdatei am Ziel vorhanden, nicht ueberschrieben: {Path.GetFileName(target)}")
                         failed.Add(source)
                         Return
                     End If
@@ -1367,14 +1382,15 @@ Namespace Services
                     DeleteExisting(source)
                 End If
             Catch ex As Exception
-                DiagnosticLogService.LogException("Sidecar.CarryEditList", ex)
+                DiagnosticLogService.LogException("Sidecar.CarryStemFile", ex)
                 failed.Add(source)
             End Try
         End Sub
 
         ''' <summary>Die .rrdata eines anderen Entwicklers geht mit wie die .fpxmp, die des Originals
         ''' und jede virtuelle Kopie (RrdataSidecarService.BelongsTo), unabhaengig davon, ob die
-        ''' Einstellung zum Lesen an ist. Nur die Datei wird bewegt oder kopiert, ihr Inhalt bleibt
+        ''' Einstellung zum Lesen an ist. Ebenso die .rrhistory, der gespeicherte Verlauf eines
+        ''' Ablegers. Nur die Datei wird bewegt oder kopiert, ihr Inhalt bleibt
         ''' bytegleich. Eine vorhandene am Ziel wird nie ueberschrieben, sie wird gemeldet.</summary>
         Private Shared Sub CarryRrdataFiles(sourcePath As String, targetPath As String, moveFiles As Boolean,
                                             failed As List(Of String))
@@ -1415,7 +1431,7 @@ Namespace Services
             Dim scope = _currentStemScope.Value
             If scope Is Nothing Then
                 Return RrdataSidecarService.ExistingFor(imagePath,
-                    Directory.EnumerateFiles(folder, "*" & RrdataSidecarService.Extension))
+                    Directory.EnumerateFiles(folder, RrdataSidecarService.CompanionPattern))
             End If
             SyncLock scope.TargetListings
                 Dim listing As StemListing = Nothing
@@ -1512,23 +1528,25 @@ Namespace Services
                 DiagnosticLogService.LogException("Sidecar.AccompanyDelete", ex)
                 failed.Add(RrdataSidecarService.PathFor(rawPath))
             End Try
-            ' Die Bearbeitungsliste eines Telefons, nach der Regel der Stamm-XMP: sie geht erst mit
-            ' der letzten Datei ihres Stamms (beim Live Photo mit Bild UND Film).
-            Try
-                Dim editList = ExistingEditList(rawPath)
-                If editList IsNot Nothing Then
+            ' Die Bearbeitungsliste eines Telefons und die ausgelagerten Masken, nach der Regel der
+            ' Stamm-XMP: sie gehen erst mit der letzten Datei ihres Stamms (beim Live Photo mit Bild
+            ' UND Film).
+            For Each stemExtension In StemFileExtensions
+                Try
+                    Dim stemFile = ExistingStemFile(rawPath, stemExtension)
+                    If stemFile Is Nothing Then Continue For
                     Dim scope = _currentStemScope.Value
                     If scope IsNot Nothing Then
                         AddPending(scope, New PendingStemRemoval With {
-                            .StemXmp = editList, .ImagePath = rawPath, .UseTrash = useTrash, .MoveToTrash = moveToTrash})
+                            .StemXmp = stemFile, .ImagePath = rawPath, .UseTrash = useTrash, .MoveToTrash = moveToTrash})
                     ElseIf Not HasStemSibling(rawPath) Then
-                        companions.Add(editList)
+                        companions.Add(stemFile)
                     End If
-                End If
-            Catch ex As Exception
-                DiagnosticLogService.LogException("Sidecar.AccompanyDelete", ex)
-                failed.Add(Path.ChangeExtension(rawPath, LivePhotoService.EditListExtension))
-            End Try
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Sidecar.AccompanyDelete", ex)
+                    failed.Add(Path.ChangeExtension(rawPath, stemExtension))
+                End Try
+            Next
             For Each listed In companions
                 Dim companion = listed
                 Try
@@ -1725,6 +1743,23 @@ Namespace Services
             ' Im Zweifel geteilt: dann bleibt sie, wo sie ist.
             If HasStemSiblingInBatch(imagePath, whenUnknown:=True) Then Return Nothing
             Return stem
+        End Function
+
+        ''' <summary>Was nach der Regel von <see cref="OwnedStemXmp"/> allein dieser Datei gehoert: die
+        ''' Stamm-XMP und die Dateien aus <see cref="StemFileExtensions"/>. Blieben diese beim Ersetzen
+        ''' liegen, stuenden die Masken des alten Bildes neben dem neuen.</summary>
+        Public Shared Function OwnedStemFiles(imagePath As String) As List(Of String)
+            Dim result As New List(Of String)()
+            Dim stemXmp = OwnedStemXmp(imagePath)
+            If stemXmp IsNot Nothing Then result.Add(stemXmp)
+            Try
+                Dim others = StemFileExtensions.Select(Function(stemExtension) ExistingStemFile(imagePath, stemExtension)).
+                    Where(Function(stemFile) stemFile IsNot Nothing).ToList()
+                If others.Count > 0 AndAlso Not HasStemSiblingInBatch(imagePath, whenUnknown:=True) Then result.AddRange(others)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Sidecar.OwnedStemFiles", ex)
+            End Try
+            Return result
         End Function
 
         ''' <summary>HasStemSibling, im Stapel aus der Liste des Ordners (StemListing, nach ihrer
@@ -2081,10 +2116,11 @@ Namespace Services
                 If String.Equals(candidate, imagePath, PathIdentity.Comparison) Then Continue For
                 If Not String.Equals(Path.GetFileNameWithoutExtension(candidate), stem, PathIdentity.Comparison) Then Continue For
                 Dim ext = Path.GetExtension(candidate)
-                ' Auch die Bearbeitungsliste eines Telefons ist ein Begleiter und kein Bild.
+                ' Auch die Bearbeitungsliste eines Telefons und die ausgelagerten Masken sind Begleiter
+                ' und keine Bilder.
                 If String.Equals(ext, ".xmp", StringComparison.OrdinalIgnoreCase) OrElse
                    String.Equals(ext, Extension, StringComparison.OrdinalIgnoreCase) OrElse
-                   String.Equals(ext, LivePhotoService.EditListExtension, StringComparison.OrdinalIgnoreCase) Then Continue For
+                   StemFileExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase) Then Continue For
                 Return True
             Next
             Return False

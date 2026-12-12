@@ -18688,7 +18688,7 @@ Namespace ViewModels
             Dim aside = ImageProcessor.SiblingPath(target, ".ferrumpix-old-", "", reserveBytes:=16)
             ' Die Begleitdateien, die eindeutig DIESEM Ziel gehoeren: seine .fpxmp und die angehaengte
             ' XMP-Form. Die ersetzte Form ("foto.xmp") geht nur mit, wenn kein anderes Bild desselben
-            ' Stamms daneben liegt (RawSidecarService.OwnedStemXmp); sonst kann sie diesem gehoeren
+            ' Stamms daneben liegt (RawSidecarService.OwnedStemFiles); sonst kann sie diesem gehoeren
             ' und bleibt. Blieb sie auch ohne Nachbarn liegen, scheiterte das bestaetigte Ersetzen von
             ' "ziel/foto.cr2" an ihr, sobald die Quelle keine eigene XMP mitbrachte.
             ' Gefragt wird VOR dem Beiseitelegen: danach fehlt das Ziel, und die Frage gaelte einer
@@ -18697,7 +18697,7 @@ Namespace ViewModels
             ' liegendes "Urlaub.xmp" oder "Urlaub.fpxmp" gehoert zu einem Foto "Urlaub.cr2" und ginge
             ' sonst mit der alten Fassung beiseite und nach dem Erfolg mit ihr weg.
             Dim companions As New List(Of (String, String))()
-            Dim ownedStem As String = Nothing
+            Dim ownedStems As New List(Of String)()
             If File.Exists(target) Then
                 companions.Add((RawSidecarService.SidecarPathFor(target), RawSidecarService.SidecarPathFor(aside)))
                 ' Die angehaengte XMP in der Schreibweise, in der sie daliegt (auch "foto.cr2.XMP").
@@ -18708,8 +18708,10 @@ Namespace ViewModels
                 For Each rrdata In RawSidecarService.ExistingRrdataFiles(target)
                     companions.Add((rrdata, RrdataSidecarService.RenamedFor(rrdata, target, aside)))
                 Next
-                ownedStem = RawSidecarService.OwnedStemXmp(target)
-                If ownedStem IsNot Nothing Then companions.Add((ownedStem, aside & ".stem.xmp"))
+                ownedStems = RawSidecarService.OwnedStemFiles(target)
+                For Each stemFile In ownedStems
+                    companions.Add((stemFile, aside & ".stem" & IO.Path.GetExtension(stemFile).ToLowerInvariant()))
+                Next
             End If
             Dim setAside As New List(Of (Original As String, Aside As String))()
             MoveFileOrFolder(target, aside)
@@ -18779,7 +18781,7 @@ Namespace ViewModels
                 ' Die Stamm-XMP im Stapel erst am Ende loeschen: ob sie dem alten Ziel allein
                 ' gehoerte, wurde dort aus einer gemerkten Ordnerliste entschieden
                 ' (RawSidecarService.DeferAsideStemRemoval).
-                If ownedStem IsNot Nothing AndAlso String.Equals(companion.Original, ownedStem, PathIdentity.Comparison) AndAlso
+                If ownedStems.Contains(companion.Original, PathIdentity.Comparer) AndAlso
                    RawSidecarService.DeferAsideStemRemoval(companion.Aside, companion.Original, target) Then Continue For
                 tryDelete(companion.Aside)
             Next
