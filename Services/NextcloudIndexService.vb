@@ -411,6 +411,27 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Entfernt einen erkannten Begriff aus dem Index. Der Analysevermerk bleibt, sonst
+        ''' braechte ihn der naechste Lauf zurueck.</summary>
+        Public Function RemoveAiTag(serverKey As String, fileId As String, canonical As String) As Boolean
+            If String.IsNullOrWhiteSpace(serverKey) OrElse String.IsNullOrWhiteSpace(fileId) Then Return False
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "DELETE FROM AiPhotoTag WHERE ServerKey=$s AND FileId=$i AND Canonical=$c"
+                        cmd.Parameters.AddWithValue("$s", serverKey)
+                        cmd.Parameters.AddWithValue("$i", fileId)
+                        cmd.Parameters.AddWithValue("$c", canonical)
+                        Return cmd.ExecuteNonQuery() > 0
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("NextcloudIndex.RemoveAiTag", ex)
+                Return False
+            End Try
+        End Function
+
         Public Sub ReplaceAiTags(serverKey As String, fileId As String, sourceVersion As String, tags As IEnumerable(Of AiImageTag))
             If String.IsNullOrWhiteSpace(serverKey) OrElse String.IsNullOrWhiteSpace(fileId) Then Return
             Try

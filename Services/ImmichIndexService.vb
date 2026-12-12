@@ -608,6 +608,27 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Entfernt einen erkannten Begriff aus dem Index. Der Analysevermerk bleibt, sonst
+        ''' braechte ihn der naechste Lauf zurueck.</summary>
+        Public Function RemoveAiTag(serverKey As String, assetId As String, canonical As String) As Boolean
+            If String.IsNullOrWhiteSpace(serverKey) OrElse String.IsNullOrWhiteSpace(assetId) Then Return False
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "DELETE FROM AiAssetTag WHERE ServerKey=$s AND AssetId=$i AND Canonical=$c"
+                        cmd.Parameters.AddWithValue("$s", serverKey)
+                        cmd.Parameters.AddWithValue("$i", assetId)
+                        cmd.Parameters.AddWithValue("$c", canonical)
+                        Return cmd.ExecuteNonQuery() > 0
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("ImmichIndex.RemoveAiTag", ex)
+                Return False
+            End Try
+        End Function
+
         Public Sub ReplaceAiTags(serverKey As String, assetId As String, sourceVersion As String, tags As IEnumerable(Of AiImageTag))
             If String.IsNullOrWhiteSpace(serverKey) OrElse String.IsNullOrWhiteSpace(assetId) Then Return
             Try

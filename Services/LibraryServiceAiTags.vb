@@ -220,6 +220,44 @@ Namespace Services
             Return changed.Count
         End Function
 
+        ''' <summary>Entfernt EINEN erkannten Begriff von einem Bild, nach den Regeln von
+        ''' <see cref="RemoveAiTags"/>: der Analysevermerk bleibt, und die Beistelldatei zieht nach.
+        ''' Serverbilder liegen im Index ihrer Quelle; auf dem Server selbst steht der Begriff nicht.
+        ''' False, wenn das Bild ihn nicht trug oder das Entfernen scheiterte.</summary>
+        Public Function RemoveAiTag(filePath As String, canonical As String) As Boolean
+            If String.IsNullOrWhiteSpace(filePath) OrElse String.IsNullOrWhiteSpace(canonical) Then Return False
+            Dim remoteId As String = Nothing, remoteName As String = Nothing
+            Dim removed = False
+            If ImmichService.TryParsePseudoPath(filePath, remoteId, remoteName) Then
+                removed = ImmichIndexService.Instance.RemoveAiTag(ImmichService.ServerKey, remoteId, canonical)
+                If removed Then InvalidateAiTagPresence()
+                Return removed
+            End If
+            If NextcloudService.TryParsePseudoPath(filePath, remoteId, remoteName) Then
+                removed = NextcloudIndexService.Instance.RemoveAiTag(NextcloudService.ServerKey, remoteId, canonical)
+                If removed Then InvalidateAiTagPresence()
+                Return removed
+            End If
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "DELETE FROM AiImageTag WHERE FilePath=$p AND Canonical=$c"
+                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                        cmd.Parameters.AddWithValue("$c", canonical)
+                        removed = cmd.ExecuteNonQuery() > 0
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwortEntfernen", ex)
+                Return False
+            End Try
+            If Not removed Then Return False
+            InvalidateAiTagPresence()
+            If File.Exists(filePath) Then SyncAiTagsToXmp(filePath)
+            Return True
+        End Function
+
         ''' <summary>Zu jedem gewünschten kanonischen Begriff die Pfade, die ihn tragen - in EINER
         ''' Abfrage. Das Gegenstück zu <see cref="GetPathsByTag"/> für die erkannten Stichwörter;
         ''' gebraucht für die Zahl an einer zusammengefassten Zeile der Filterliste.</summary>

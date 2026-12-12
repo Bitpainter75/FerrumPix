@@ -673,18 +673,46 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Classes="ghost" Background="{DynamicResource FP.Bg.Input}"
-                                                BorderBrush="{DynamicResource FP.Border.Normal}" BorderThickness="1"
-                                                CornerRadius="12" Padding="8,4" Margin="0,0,6,6"
-                                                Command="{Binding DataContext.OpenAiTagSearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}"
-                                                AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree"
-                                                ToolTip.Tip="Alle Bilder mit diesem KI-Stichwort zeigen">
-                                            <StackPanel Orientation="Horizontal" Spacing="5">
-                                                <TextBlock Text="{Binding DisplayText}" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}"/>
-                                                <TextBlock Text="{Binding ScoreText}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Small}"/>
-                                            </StackPanel>
-                                        </Button>
+                                        <!-- Aufbau wie die eigenen Stichwoerter darueber: das Wort sucht,
+                                             das Kreuz entfernt nur diesen einen Begriff von diesem Bild. -->
+                                        <Border CornerRadius="12"
+                                                Background="{DynamicResource FP.Bg.Input}"
+                                                BorderBrush="{DynamicResource FP.Border.Normal}"
+                                                BorderThickness="1"
+                                                Margin="0,0,6,6"
+                                                Padding="0"
+                                                AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
+                                            <Grid ColumnDefinitions="Auto,Auto">
+                                                <Button Grid.Column="0"
+                                                        Classes="ghost"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Padding="8,4,4,4"
+                                                        MinWidth="0"
+                                                        MinHeight="0"
+                                                        Cursor="Hand"
+                                                        Command="{Binding DataContext.OpenAiTagSearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip.Tip="Alle Bilder mit diesem KI-Stichwort zeigen">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <TextBlock Text="{Binding DisplayText}" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding ScoreText}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Small}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Grid.Column="1"
+                                                        Classes="ghost"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Padding="0,4,8,4"
+                                                        Command="{Binding DataContext.RemoveAiTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        IsEnabled="{Binding DataContext.CanEditData, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip.Tip="Stichwort entfernen">
+                                                    <TextBlock Text="×" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource FP.Text.Muted}"/>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

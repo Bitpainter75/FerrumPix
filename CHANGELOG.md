@@ -6,6 +6,9 @@
   added, with suggestions for each word after a comma. Until now this became one keyword at first
   and turned into several later, and on Immich and Nextcloud it stayed a single one with commas.
 
+- **Remove single AI keywords.** Each AI keyword in the info panel now has an x, so a wrong one can
+  go while the good ones stay. It only comes back if you have the picture analysed again.
+
 - **Colour labels from older sidecar files are read as labels.** With reading data from other
   programs switched on, some of these files brought in a keyword such as "color:red" instead of
   the label.

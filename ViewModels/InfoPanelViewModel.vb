@@ -86,6 +86,7 @@ Namespace ViewModels
             OpenTagSearchCommand = ReactiveCommand.Create(Of String)(Sub(tag) OpenTagSearch?.Invoke(tag))
             OpenAiTagSearchCommand = ReactiveCommand.Create(Of AiImageTag)(
                 Sub(tag) OpenTagSearch?.Invoke(If(tag?.Canonical, "")))
+            RemoveAiTagCommand = ReactiveCommand.Create(Of AiImageTag)(AddressOf RemoveAiTag)
             AnalyzeAiTagsCommand = ReactiveCommand.CreateFromTask(AddressOf AnalyzeAiTagsAsync)
             ScanFacesCommand = ReactiveCommand.CreateFromTask(AddressOf ScanFacesForImageAsync)
             MarkFaceCommand = ReactiveCommand.Create(
@@ -1024,6 +1025,15 @@ Namespace ViewModels
             End Try
             Me.RaisePropertyChanged(NameOf(HasAiTags))
             Me.RaisePropertyChanged(NameOf(ShowAiTagsSection))
+        End Sub
+
+        ''' <summary>Ein falsch erkannter Begriff fällt einzeln weg. Er bleibt weg, bis jemand das Bild
+        ''' ausdrücklich neu analysiert.</summary>
+        Private Sub RemoveAiTag(tag As AiImageTag)
+            If tag Is Nothing OrElse IsReadOnly OrElse IsAiTagging Then Return
+            LibraryService.Instance.RemoveAiTag(_path, tag.Canonical)
+            ClearAiTaggingStatus()
+            LoadAiTags()
         End Sub
 
         ''' <summary>Die Abschlussmeldung gehört zu genau dem Bild, das analysiert wurde. Beim
@@ -2095,6 +2105,7 @@ Namespace ViewModels
         Public ReadOnly Property SetColorLabelCommand As ICommand
         Public ReadOnly Property AddTagCommand As ICommand
         Public ReadOnly Property RemoveTagCommand As ICommand
+        Public ReadOnly Property RemoveAiTagCommand As ICommand
         Public ReadOnly Property OpenTagSearchCommand As ICommand
         Public ReadOnly Property OpenAiTagSearchCommand As ICommand
         Public ReadOnly Property AnalyzeAiTagsCommand As ICommand
