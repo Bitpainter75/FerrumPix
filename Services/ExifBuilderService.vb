@@ -269,7 +269,12 @@ Namespace Services
             ' Sony A, Pentax), und den Herstellerteil nimmt dieser neu gebaute Block nicht mit.
             ' Eine RAW als JPEG gespeichert stand sonst ohne Objektiv da, obwohl FerrumPix es an
             ' der RAW erkannt hatte (Nutzerbefund: Sigma 50mm Macro an einer Sony).
-            AddAscii(fields, TagLensModel, ExifService.GetLensDescription(directories))
+            ' Nennt die Datei gar keinen Namen (fast alle Kompaktkameras von Sony), steht die
+            ' Objektivangabe dort. Nur hier beim Schreiben, nicht in GetLensDescription: mit Zahlen
+            ' statt eines Namens riete der Profilabgleich an einer RAW ein fremdes Objektiv.
+            Dim lensName = ExifService.GetLensDescription(directories)
+            If String.IsNullOrWhiteSpace(lensName) Then lensName = LensNameFromSpecification(directories)
+            AddAscii(fields, TagLensModel, lensName)
 
             AddRational(fields, TagExposureTime, FindRational(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagExposureTime))
             AddRational(fields, TagFNumber, FindRational(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagFNumber))
@@ -281,6 +286,25 @@ Namespace Services
             ' Fest sRGB: das Ziel wird in sRGB geschrieben, egal was die Quelle fuehrte.
             AddShort(fields, TagColorSpace, ColorSpaceSrgb)
             Return fields
+        End Function
+
+        ''' <summary>Ein Objektivname aus dem EXIF-Feld LensSpecification (kuerzeste und laengste
+        ''' Brennweite, groesste Oeffnung an beiden Enden), etwa "9.4-25.7mm f/1.8-2.8" oder
+        ''' "35mm f/2". Leer, sobald einer der vier Werte fehlt, null oder unbekannt (0/0) ist, wie es
+        ''' Kameras bei adaptierten Objektiven schreiben. Immer mit Dezimalpunkt, der Text geht in die
+        ''' Datei und nicht auf die Oberflaeche.</summary>
+        Friend Shared Function LensNameFromSpecification(directories As IEnumerable(Of MetadataExtractor.Directory)) As String
+            For Each directory In directories.OfType(Of ExifSubIfdDirectory)()
+                Dim values = TryCast(directory.GetObject(ExifDirectoryBase.TagLensSpecification), Rational())
+                If values Is Nothing OrElse values.Length <> 4 Then Continue For
+                If values.Any(Function(v) v.Numerator <= 0 OrElse v.Denominator <= 0) Then Continue For
+                Dim numbers = values.Select(Function(v) v.ToDouble().ToString("0.##", CultureInfo.InvariantCulture)).ToArray()
+                If numbers.Contains("0") Then Continue For
+                Dim focal = If(numbers(0) = numbers(1), numbers(0), numbers(0) & "-" & numbers(1))
+                Dim aperture = If(numbers(2) = numbers(3), numbers(2), numbers(2) & "-" & numbers(3))
+                Return $"{focal}mm f/{aperture}"
+            Next
+            Return ""
         End Function
 
         Private Structure Coordinates

@@ -35,6 +35,9 @@
 - **The Windows installer speaks your language.** It now comes in the same languages as FerrumPix
   and falls back to English. Until now it was German on every system that was not set to English.
 
+- **Exports from Sony compacts name the lens.** The RX100, RX10, RX1 and ZV-1 series write no lens name
+  into their raw files, so exported photos showed none. They now carry one such as "9.4-25.7mm f/1.8-2.8".
+
 - **More highlight detail for the Canon EOS 400D at ISO 200.** The brightest parts of these raw files
   were cut off a little too early. The base brightness of the Nikon D750 and Sony A7R was also
   measured again with new files.
