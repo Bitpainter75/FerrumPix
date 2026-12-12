@@ -6,6 +6,11 @@
   added, with suggestions for each word after a comma. Until now this became one keyword at first
   and turned into several later, and on Immich and Nextcloud it stayed a single one with commas.
 
+- **ALT shows where a slider works.** Hold ALT over Exposure, Highlights, Shadows, Whites or Blacks
+  and the picture shows only what is clipped, channel by channel. Over the colour mixer and colour
+  grading, ALT shows where in the photo the control takes effect. A short tap keeps the view until
+  you tap again or leave the slider.
+
 - **Remove single AI keywords.** Each AI keyword in the info panel now has an x, so a wrong one can
   go while the good ones stay. It only comes back if you have the picture analysed again.
 
