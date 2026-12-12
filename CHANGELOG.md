@@ -11,6 +11,12 @@
   were shown without a date, search results never got theirs, and without the Memories app search
   conditions on the capture date found nothing.
 
+- **Gradient masks in XMP presets come through at their real strength.** Exposure in a mask arrived
+  four times too weak and colour toning hardly at all; texture was missing. Inverted masks worked on
+  the wrong side, and a mask that was switched off still had an effect. Tilted gradients, tilted
+  ellipses and soft edges now have the right shape too. Photos you have already edited stay as they
+  are; a preset applied again can look stronger than before.
+
 - **Face frames from other programs stay on the faces.** When a photo carries named faces and is
   cropped, rotated, straightened or resized on saving, the frames now move with the picture.
   People who were cut away no longer remain in the file by name. With a perspective correction or

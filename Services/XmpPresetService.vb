@@ -1303,7 +1303,10 @@ Namespace Services
             Public MaskValue As Double = 1.0
             Public ZeroX, ZeroY, FullX, FullY As Double
             Public Top, Left, Bottom, Right, Angle, Feather As Double
+            ' Kreisverlauf: Wirkung innen. crs:MaskInverted ist darin schon verrechnet.
             Public Flipped As Boolean
+            ' Linearer Verlauf: crs:MaskInverted.
+            Public Inverted As Boolean
             Public Adjustments As ImageAdjustments
         End Class
 
@@ -1326,30 +1329,53 @@ Namespace Services
             Return fallback
         End Function
 
-        ''' <summary>Bildet die Local*-Werte einer Correction auf ImageAdjustments ab. Achtung auf die
-        ''' Einheiten: Local*2012 (außer Exposure) sind BRÜCHE -1..1 (global sind sie ganze -100..100),
-        ''' LocalExposure2012 ist EV wie global. Toning (Hue/Sat) → Farbgradierung-Global der Ebene.</summary>
-        Private Shared Function BuildLocalAdjustments(chunk As String) As ImageAdjustments
+        ''' <summary>Lichter, Tiefen und gehobene Klarheit einer Maske gehen im Referenzprogramm durch eine
+        ''' eigene Kennlinie: 0,5 wirkt wie der globale Regler auf 59, 1 wie 100.</summary>
+        Private Shared Function LocalSliderCurve(value As Double) As Double
+            Return 100.0 * value * (1.0 + 0.35 * (1.0 - Math.Min(1.0, Math.Abs(value))))
+        End Function
+
+        ''' <summary>Bildet die Local*-Werte einer Correction auf ImageAdjustments ab. Alle Werte sind
+        ''' BRÜCHE von -1 bis 1, nur der Farbton der Färbung steht in Grad. Was 1 bedeutet, ist je Regler
+        ''' verschieden und am Referenzprogramm gemessen (Diagnostics/Maskenmessung): welcher GLOBALE
+        ''' Regler dort dasselbe Bild gibt. Toning (Hue/Sat) wird die globale Farbgradierung der Ebene.
+        '''
+        ''' KONTRAST, WEISS UND SCHWARZ gehen eins zu eins hinüber, obwohl es nicht genau stimmt: die
+        ''' Maske rechnet dort anders als der globale Regler, und kein fester Faktor passt zu mehr als
+        ''' einem Foto.
+        '''
+        ''' <paramref name="amount"/> (crs:CorrectionAmount) multipliziert den Wert VOR der Kennlinie.</summary>
+        Private Shared Function BuildLocalAdjustments(chunk As String, amount As Double) As ImageAdjustments
             Dim a As New ImageAdjustments()
-            ' LocalExposure2012 ist ebenfalls EV. Lightroom/Darktable koennen dort wie global
-            ' bis ±5 EV speichern; nicht mit Clamp100 auf ±4 EV abschneiden.
-            a.Exposure = ClampExposurePoints(CorrAttr(chunk, "LocalExposure2012", 0))
-            a.Contrast = Clamp100(CorrAttr(chunk, "LocalContrast2012", 0) * 100.0)
-            a.Highlights = Clamp100(CorrAttr(chunk, "LocalHighlights2012", 0) * 100.0)
-            a.ShadowsLevel = Clamp100(CorrAttr(chunk, "LocalShadows2012", 0) * 100.0)
-            a.Whites = Clamp100(CorrAttr(chunk, "LocalWhites2012", 0) * 100.0)
-            a.Blacks = Clamp100(CorrAttr(chunk, "LocalBlacks2012", 0) * 100.0)
-            a.Clarity = Clamp100(CorrAttr(chunk, "LocalClarity2012", 0) * 100.0)
-            a.Haze = Clamp100(-CorrAttr(chunk, "LocalDehaze", 0) * 100.0)
+            Dim read = Function(name As String) As Double
+                           Return CorrAttr(chunk, name, 0) * amount
+                       End Function
+            ' 1 sind vier Blenden.
+            a.Exposure = ClampExposurePoints(read("LocalExposure2012") * 4.0)
+            a.Contrast = Clamp100(read("LocalContrast2012") * 100.0)
+            a.Highlights = Clamp100(LocalSliderCurve(read("LocalHighlights2012")))
+            a.ShadowsLevel = Clamp100(LocalSliderCurve(read("LocalShadows2012")))
+            a.Whites = Clamp100(read("LocalWhites2012") * 100.0)
+            a.Blacks = Clamp100(read("LocalBlacks2012") * 100.0)
+            ' Gesenkte Klarheit ist in der Maske schwächer als global: -1 wirkt wie -67.
+            Dim clarity = read("LocalClarity2012")
+            a.Clarity = Clamp100(If(clarity < 0, clarity * (80.0 + 13.0 * clarity), LocalSliderCurve(clarity)))
+            a.[Structure] = Clamp100(read("LocalTexture") * 100.0)
+            a.Haze = Clamp100(-read("LocalDehaze") * 127.0)
             ' Eine neue Ebene: hinzugefuegter Dunst bekommt die aktuelle Fassung.
             a.HazeModel = ImageAdjustments.HazeModelAfter(0, 0, a.Haze)
-            a.Saturation = Clamp100(CorrAttr(chunk, "LocalSaturation", 0) * 100.0)
-            a.Temperature = Clamp100(CorrAttr(chunk, "LocalTemperature", 0) * 100.0)
-            a.Tint = Clamp100(CorrAttr(chunk, "LocalTint", 0) * 100.0)
-            Dim tSat = CorrAttr(chunk, "LocalToningSaturation", 0)
+            ' Gehobene Sättigung setzt sanft ein: 0,25 wirkt wie 9, 0,5 wie 20, 1 wie 57.
+            Dim saturation = read("LocalSaturation")
+            a.Saturation = Clamp100(If(saturation > 0, 57.0 * Math.Pow(saturation, 1.4), saturation * 100.0))
+            ' In mired, wie unser relativer Temperaturregler; der endet bei 100.
+            Dim temperature = read("LocalTemperature")
+            a.Temperature = Clamp100(temperature * If(temperature < 0, 150.0, 157.0 - 43.0 * temperature))
+            Dim tint = read("LocalTint")
+            a.Tint = Clamp100(tint * If(tint < 0, 62.0, 50.0))
+            Dim tSat = read("LocalToningSaturation")
             If tSat > 0 Then
                 a.ColorGradeGlobalHue = Clamp(CorrAttr(chunk, "LocalToningHue", 0), 0, 360)
-                a.ColorGradeGlobalSaturation = Clamp(tSat, 0, 100)
+                a.ColorGradeGlobalSaturation = Clamp(tSat * 100.0, 0, 100)
             End If
             Return a
         End Function
@@ -1358,7 +1384,7 @@ Namespace Services
             Return a IsNot Nothing AndAlso (a.Exposure <> 0 OrElse a.Contrast <> 0 OrElse a.Highlights <> 0 OrElse
                 a.ShadowsLevel <> 0 OrElse a.Whites <> 0 OrElse a.Blacks <> 0 OrElse a.Clarity <> 0 OrElse
                 a.Haze <> 0 OrElse a.Saturation <> 0 OrElse a.Temperature <> 0 OrElse a.Tint <> 0 OrElse
-                a.ColorGradeGlobalSaturation <> 0)
+                a.[Structure] <> 0 OrElse a.ColorGradeGlobalSaturation <> 0)
         End Function
 
         ''' <summary>Parst die lokalen Korrekturen (Radial-/Verlaufsmasken) eines XMP-Presets. Gelesen
@@ -1384,12 +1410,13 @@ Namespace Services
                     ' ausdrücklich nicht will. Fehlt das Attribut, gilt aktiv (so schreiben es ältere
                     ' Erzeuger).
                     If Not CorrFlag(chunk, "CorrectionActive", True) Then Continue For
-                    ' crs:CorrectionAmount ist die Gesamtstärke der Korrektur (1.0 = voll). Sie gehört mit
-                    ' crs:MaskValue zusammen in die MASKE, nicht in die Regler: damit blendet der Erzeuger die
-                    ' ganze Korrektur aus, und genau das macht ein flacherer Maskenwert bei uns auch. Über
-                    ' die Regler zu skalieren wäre falsch - Werte wie Farbton skalieren nicht linear.
+                    ' crs:CorrectionAmount ist die Gesamtstärke der Korrektur (1.0 = voll, bis 2). Sie
+                    ' multipliziert die REGLERWERTE vor ihrer Kennlinie, nicht die Maske: gemessen ist Wert 1
+                    ' bei Stärke 0,5 bildgleich mit Wert 0,5 bei voller Stärke. Über 2 wirkt sie im
+                    ' Referenzprogramm wie 1.
                     Dim correctionAmount = CorrAttr(chunk, "CorrectionAmount", 1.0)
                     If correctionAmount <= 0 Then Continue For
+                    If correctionAmount > 2 Then correctionAmount = 1.0
 
                     Dim mm = Regex.Match(chunk, "<rdf:li\s(?<body>[^>]*?crs:What=""Mask/(?<t>[A-Za-z]+)""[^>]*?)/>", RegexOptions.Singleline)
                     If Not mm.Success Then Continue For
@@ -1411,10 +1438,17 @@ Namespace Services
                     If Not String.Equals(maskType, "Gradient", StringComparison.Ordinal) AndAlso
                        Not String.Equals(maskType, "CircularGradient", StringComparison.Ordinal) Then Continue For
 
+                    ' Die Maske selbst kann ausgeschaltet sein, nicht nur die ganze Korrektur.
+                    If Not CorrFlag(body, "MaskActive", True) Then Continue For
+                    ' Neuere Erzeuger schreiben je Maske MaskBlendMode; dann zählt MaskValue nicht mehr.
+                    ' Ob innen oder außen, sagt MaskInverted, sobald es dasteht; Flipped gilt nur ohne es.
+                    Dim newStyle = Regex.IsMatch(body, "crs:MaskBlendMode=""")
+                    Dim inverted = CorrFlag(body, "MaskInverted", False)
                     Dim spec As New LocalCorrectionSpec With {
                         .MaskType = maskType,
-                        .MaskValue = Math.Max(0.0, Math.Min(1.0, CorrAttr(body, "MaskValue", 1.0) * correctionAmount)),
-                        .Adjustments = BuildLocalAdjustments(chunk)
+                        .MaskValue = If(newStyle, 1.0, Math.Max(0.0, Math.Min(1.0, CorrAttr(body, "MaskValue", 1.0)))),
+                        .Inverted = inverted,
+                        .Adjustments = BuildLocalAdjustments(chunk, correctionAmount)
                     }
                     If Not HasAnyLocalEffect(spec.Adjustments) Then Continue For
                     If String.Equals(spec.MaskType, "CircularGradient", StringComparison.Ordinal) Then
@@ -1422,8 +1456,9 @@ Namespace Services
                         spec.Bottom = CorrAttr(body, "Bottom", 1) : spec.Right = CorrAttr(body, "Right", 1)
                         spec.Angle = CorrAttr(body, "Angle", 0)
                         spec.Feather = CorrAttr(body, "Feather", 50)
-                        Dim m2 = Regex.Match(body, "crs:Flipped=""(?<v>[^""]*)""")
-                        spec.Flipped = m2.Success AndAlso String.Equals(m2.Groups("v").Value, "true", StringComparison.OrdinalIgnoreCase)
+                        ' Ohne Version oder mit Version 1 gilt die halbe weiche Kante.
+                        If CorrAttr(body, "Version", 1) < 2 Then spec.Feather /= 2.0
+                        spec.Flipped = If(Regex.IsMatch(body, "crs:MaskInverted="""), Not inverted, CorrFlag(body, "Flipped", False))
                     Else
                         spec.ZeroX = CorrAttr(body, "ZeroX", 0) : spec.ZeroY = CorrAttr(body, "ZeroY", 0)
                         spec.FullX = CorrAttr(body, "FullX", 1) : spec.FullY = CorrAttr(body, "FullY", 0)

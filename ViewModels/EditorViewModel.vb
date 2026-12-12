@@ -35959,7 +35959,7 @@ Namespace ViewModels
                                                                   spec.Angle, spec.Feather, spec.Flipped, spec.MaskValue, maskName)
                 Else
                     mask = ImageProcessor.BuildLinearGradientMask(srcW, srcH, spec.ZeroX, spec.ZeroY, spec.FullX, spec.FullY,
-                                                                  spec.MaskValue, maskName)
+                                                                  spec.MaskValue, maskName, spec.Inverted)
                 End If
                 If mask Is Nothing Then Continue For
                 _imageMasks.Add(mask)

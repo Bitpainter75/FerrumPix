@@ -2405,66 +2405,67 @@ Namespace Services
 
         ''' <summary>Rastert eine LINEARE Verlaufsmaske (crs "Mask/Gradient") in den Quellraum.
         ''' Zero/Full sind Bruchkoordinaten des Bildes (0..1, dürfen außerhalb liegen). Die Maske ist 0 an
-        ''' der Zero-Linie und rampt entlang der Senkrechten linear auf maskValue an der Full-Linie (danach
-        ''' konstant).</summary>
+        ''' der Zero-Linie und steigt bis zur Full-Linie auf maskValue (danach konstant), mit dem Verlauf
+        ''' des Referenzprogramms (<see cref="PresetMaskProfile"/>).
+        '''
+        ''' Die Linien gleicher Wirkung stehen senkrecht auf Zero-Full IN BILDPUNKTEN, nicht in
+        ''' Bruchkoordinaten: sonst kippt ein schräger Verlauf, sobald das Bild nicht quadratisch ist.
+        ''' <paramref name="inverted"/>: crs:MaskInverted.</summary>
         Public Shared Function BuildLinearGradientMask(sourceW As Integer, sourceH As Integer,
                                                        zeroX As Double, zeroY As Double, fullX As Double, fullY As Double,
-                                                       maskValue As Double, name As String) As ImageMask
+                                                       maskValue As Double, name As String,
+                                                       Optional inverted As Boolean = False) As ImageMask
             If sourceW <= 0 OrElse sourceH <= 0 Then Return Nothing
-            Dim dirX = fullX - zeroX, dirY = fullY - zeroY
+            If Math.Abs(fullX - zeroX) < 0.0003 AndAlso Math.Abs(fullY - zeroY) < 0.0003 Then Return Nothing
+            Dim dirX = (fullX - zeroX) * sourceW, dirY = (fullY - zeroY) * sourceH
             Dim len2 = dirX * dirX + dirY * dirY
-            If len2 <= 0.0000001 Then Return Nothing
             Dim mv = Math.Max(0.0, Math.Min(1.0, maskValue))
             Dim full = New Byte(sourceW * sourceH - 1) {}
             For sy = 0 To sourceH - 1
-                Dim fy = (sy + 0.5) / sourceH
+                Dim along = (sy + 0.5 - zeroY * sourceH) * dirY
                 Dim row = sy * sourceW
                 For sx = 0 To sourceW - 1
-                    Dim fx = (sx + 0.5) / sourceW
-                    Dim t = ((fx - zeroX) * dirX + (fy - zeroY) * dirY) / len2
-                    If t <= 0.0 Then Continue For
-                    If t > 1.0 Then t = 1.0
-                    full(row + sx) = CByte(Math.Round(t * mv * 255.0))
+                    ' Umgekehrt heisst Zero und Full vertauscht, nicht das Gegenteil der Maske: in der
+                    ' Mitte bleibt es bei 0,44.
+                    Dim t = ((sx + 0.5 - zeroX * sourceW) * dirX + along) / len2
+                    Dim cover = PresetMaskProfile.Linear(If(inverted, 1.0 - t, t))
+                    If cover <= 0.0 Then Continue For
+                    full(row + sx) = CByte(Math.Round(cover * mv * 255.0))
                 Next
             Next
             Return EncodeSourceMaskFromAlpha(full, sourceW, sourceH, name)
         End Function
 
         ''' <summary>Rastert eine RADIALE Verlaufsmaske (crs "Mask/CircularGradient") in den
-        ''' Quellraum. Top/Left/Bottom/Right in Bruchkoordinaten; angleDeg Grad; feather 0..100 (Anteil des
-        ''' Radius mit weichem Auslauf); Flipped=True → Wirkung INNEN, sonst AUSSEN (der uebliche Standard).
-        ''' Roundness/Midpoint werden in v1 vereinfacht (reine Ellipse, Halbwert = 1-feather).</summary>
+        ''' Quellraum. Top/Left/Bottom/Right in Bruchkoordinaten; angleDeg Grad, positiv im Uhrzeigersinn;
+        ''' feather 0..100; Flipped=True: Wirkung INNEN, sonst AUSSEN.
+        '''
+        ''' MIT WINKEL sind (Left, Top) und (Right, Bottom) zwei Ecken des MITGEDREHTEN Kastens, gerechnet
+        ''' in Bildpunkten: die Halbachsen sind die halbe Diagonale im gedrehten Achsenkreuz, nicht halbe
+        ''' Breite und Höhe. Die weiche Kante reicht über den Rahmen hinaus
+        ''' (<see cref="PresetMaskProfile"/>). Roundness und Midpoint wirken auch im Referenzprogramm
+        ''' nicht.</summary>
         Public Shared Function BuildRadialGradientMask(sourceW As Integer, sourceH As Integer,
                                                        top As Double, left As Double, bottom As Double, right As Double,
                                                        angleDeg As Double, feather As Double, flipped As Boolean,
                                                        maskValue As Double, name As String) As ImageMask
             If sourceW <= 0 OrElse sourceH <= 0 Then Return Nothing
-            Dim cx = (left + right) / 2.0, cy = (top + bottom) / 2.0
-            Dim rx = Math.Max(0.0001, (right - left) / 2.0)
-            Dim ry = Math.Max(0.0001, (bottom - top) / 2.0)
-            Dim ang = -angleDeg * Math.PI / 180.0
+            Dim cx = (left + right) / 2.0 * sourceW, cy = (top + bottom) / 2.0 * sourceH
+            Dim ang = angleDeg * Math.PI / 180.0
             Dim cosA = Math.Cos(ang), sinA = Math.Sin(ang)
+            Dim halfX = (right - left) / 2.0 * sourceW, halfY = (bottom - top) / 2.0 * sourceH
+            Dim rx = Math.Max(0.5, Math.Abs(halfX * cosA + halfY * sinA))
+            Dim ry = Math.Max(0.5, Math.Abs(halfY * cosA - halfX * sinA))
             Dim mv = Math.Max(0.0, Math.Min(1.0, maskValue))
-            Dim inner = 1.0 - Math.Max(0.0, Math.Min(1.0, feather / 100.0))
             Dim full = New Byte(sourceW * sourceH - 1) {}
             For sy = 0 To sourceH - 1
-                Dim fy = (sy + 0.5) / sourceH
+                Dim ddy = sy + 0.5 - cy
                 Dim row = sy * sourceW
                 For sx = 0 To sourceW - 1
-                    Dim fx = (sx + 0.5) / sourceW
-                    Dim ddx = fx - cx, ddy = fy - cy
-                    Dim ex = (ddx * cosA - ddy * sinA) / rx
-                    Dim ey = (ddx * sinA + ddy * cosA) / ry
-                    Dim d = Math.Sqrt(ex * ex + ey * ey)
-                    Dim cover As Double
-                    If d <= inner Then
-                        cover = 1.0
-                    ElseIf d >= 1.0 Then
-                        cover = 0.0
-                    Else
-                        Dim tt = (1.0 - d) / Math.Max(0.0001, 1.0 - inner)
-                        cover = tt * tt * (3.0 - 2.0 * tt)
-                    End If
+                    Dim ddx = sx + 0.5 - cx
+                    Dim ex = (ddx * cosA + ddy * sinA) / rx
+                    Dim ey = (ddy * cosA - ddx * sinA) / ry
+                    Dim cover = PresetMaskProfile.Radial(Math.Sqrt(ex * ex + ey * ey), feather)
                     Dim m = If(flipped, cover, 1.0 - cover)
                     If m <= 0.0 Then Continue For
                     full(row + sx) = CByte(Math.Round(Math.Min(1.0, m) * mv * 255.0))
