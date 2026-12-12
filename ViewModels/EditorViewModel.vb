@@ -18122,6 +18122,13 @@ Namespace ViewModels
             ' deshalb durch ihren erfolgreichen Abschluss ersetzt werden. Andere Mitteilungen
             ' (Speichern, Werkzeugwechsel, Fehler) bleiben weiterhin unangetastet.
             If Not _statusIsIdle AndAlso Not _statusIsOwnPreviewPending Then Return
+            ' Was ein Preset nicht mitbringen konnte: einmal, nach der Vorschau mit ihm. Geplant wurde
+            ' die nach der Meldung und hat sie mit ihrem Zwischenstand ueberschrieben.
+            If _noticeAfterPreview.Length > 0 Then
+                StatusText = _noticeAfterPreview
+                _noticeAfterPreview = ""
+                Return
+            End If
             ' Der Hinweis der Diaerkennung kam zusammen mit der Vorschau, die ihn sofort mit ihrem
             ' Zwischenstand ueberschrieb; er steht deshalb an der Stelle von "Vorschau bereit".
             If _negativeLooksPositiveNoticePending Then
@@ -18861,10 +18868,13 @@ Namespace ViewModels
         ''' gezaehlt (RawSidecarService.ForeignMasksLeftOut).</summary>
         Private _foreignMasksLeftOut As Integer = 0
 
-        ''' <summary>Der Zusatz in der Statuszeile dazu, sonst leer.</summary>
-        Private Function ForeignMasksStatusSuffix() As String
-            If _foreignMasksLeftOut <= 0 Then Return ""
-            Return "  •  " & String.Format(LocalizationService.T("Nicht übernommene Masken: {0}"), _foreignMasksLeftOut)
+        ''' <summary>Steht nach der naechsten fertigen Vorschau an der Stelle von "Vorschau bereit".</summary>
+        Private _noticeAfterPreview As String = ""
+
+        ''' <summary>Der Zusatz in der Statuszeile zu so vielen Masken ohne Gegenstueck, sonst leer.</summary>
+        Private Shared Function ForeignMasksNotice(count As Integer) As String
+            If count <= 0 Then Return ""
+            Return "  •  " & String.Format(LocalizationService.T("Nicht übernommene Masken: {0}"), count)
         End Function
 
         ''' <summary>Sagen, warum eine HEIC nur als Vorschaubild offen ist und wie sich ein Decoder
@@ -22294,6 +22304,7 @@ Namespace ViewModels
                 fpxAdjustments = ImageAdjustments.ForUneditedRaw(path)
             End If
             Dim openedRecipe = fpxAdjustments
+            _noticeAfterPreview = ""
             _foreignMasksLeftOut = Await Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(path, openedRecipe))
 
             CleanupCurrentFpxTempDir()
@@ -22443,7 +22454,7 @@ Namespace ViewModels
                 Dim mp = CurrentImage.Size.Width * CurrentImage.Size.Height / 1_000_000.0
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksStatusSuffix()}"
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksNotice(_foreignMasksLeftOut)}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -22850,6 +22861,7 @@ Namespace ViewModels
                 fpxAdjustments = ImageAdjustments.ForUneditedRaw(imagePath)
             End If
             Dim openedRecipe = fpxAdjustments
+            _noticeAfterPreview = ""
             _foreignMasksLeftOut = Await Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(imagePath, openedRecipe))
 
             CleanupCurrentFpxTempDir()
@@ -23014,7 +23026,7 @@ Namespace ViewModels
                 Dim mp = CurrentImage.Size.Width * CurrentImage.Size.Height / 1_000_000.0
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksStatusSuffix()}"
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksNotice(_foreignMasksLeftOut)}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -35500,6 +35512,7 @@ Namespace ViewModels
                 Dim beforePreset = GetCurrentAdjustments()
                 _suppressUndoCapture = True
                 Dim profileNotice = ""
+                Dim masksLeftOut = ""
                 Try
                     ' Zwei Dinge stehen NICHT im Rezept, das ApplyLookAdjustments schreibt, und
                     ' gehören trotzdem zum abgelösten Look: eine von Hand geladene LUT und der
@@ -35516,10 +35529,10 @@ Namespace ViewModels
                     ApplyCameraProfileFromLook(look)
                     ' Lokale Korrekturen (Radial-/Verlaufsmasken) als Anpassungsebenen importieren - erst
                     ' hier möglich, weil die Masken die echten Bildmaße brauchen (im Preset stehen nur
-                    ' Bruchkoordinaten). Pinsel-/Bereichsmasken werden noch übersprungen.
-                    ImportLocalCorrectionsFromPreset(xmpPath)
+                    ' Bruchkoordinaten). Was kein Gegenstück hat, nennt die Statuszeile.
+                    masksLeftOut = ForeignMasksNotice(ImportLocalCorrectionsFromPreset(xmpPath))
                     profileNotice = ApplyXmpImportExtras(xmpPath)
-                    If Not String.IsNullOrWhiteSpace(profileNotice) Then StatusText = profileNotice
+                    If Not String.IsNullOrWhiteSpace(profileNotice) Then StatusText = profileNotice & masksLeftOut
                 Finally
                     _suppressUndoCapture = False
                 End Try
@@ -35533,8 +35546,11 @@ Namespace ViewModels
                 ' faellt das nicht auf; sobald einer von beiden eine Uebersetzung bekommt, wird der
                 ' Profilhinweis sofort wieder ueberschrieben.
                 If String.IsNullOrWhiteSpace(profileNotice) Then
-                    StatusText = LocalizationService.T("XMP-Preset angewendet")
+                    StatusText = LocalizationService.T("XMP-Preset angewendet") & masksLeftOut
                 End If
+                ' Das Planen der Vorschau schreibt gleich seinen Zwischenstand in die Zeile. Was nicht
+                ' ankam, muss danach noch dastehen (ReportPreviewReady).
+                _noticeAfterPreview = If(masksLeftOut.Length > 0, StatusText, "")
                 SchedulePreviewForCurrentTarget()
                 BeginLookRenderWait()
             Catch ex As Exception
@@ -35951,11 +35967,11 @@ Namespace ViewModels
             If removedMaskIds.Contains(_editingLayerMaskId) Then _editingLayerMaskId = ""
         End Sub
 
-        ''' <summary>Importiert die lokalen Korrekturen (Radial-/Verlaufsmasken) eines Presets als
+        ''' <summary>Importiert die lokalen Korrekturen (Verläufe, Kreise, Pinsel) eines Presets als
         ''' Anpassungsebenen. Die Masken werden JETZT mit den echten Bildmaßen gerastert (im Preset stehen
-        ''' nur Bruchkoordinaten). v1: fügt hinzu (mehrfaches Anwenden stapelt - per Undo widerrufbar);
-        ''' Pinsel-/Bereichsmasken werden übersprungen.</summary>
-        Private Sub ImportLocalCorrectionsFromPreset(xmpPath As String)
+        ''' nur Bruchkoordinaten).</summary>
+        ''' <returns>Wie viele Korrekturen kein Gegenstück haben (XmpMaskService).</returns>
+        Private Function ImportLocalCorrectionsFromPreset(xmpPath As String) As Integer
             ' IMMER zuerst die Ebenen des VORIGEN Presets entfernen - sonst stapeln sich Presets beim
             ' Wechsel aufeinander (z. B. bleibt eine radiale Abdunklung als Ebene "für immer" aktiv, die
             ' der globale Vignetten-Regler nicht entfernen kann).
@@ -35963,21 +35979,17 @@ Namespace ViewModels
             Dim srcW = GetBaseWidth(), srcH = GetBaseHeight()
             If srcW <= 0 OrElse srcH <= 0 Then
                 RebuildLayerRows()
-                Return
+                Return 0
             End If
             Dim xmp As String
             Try
                 xmp = File.ReadAllText(xmpPath)
             Catch
                 RebuildLayerRows()
-                Return
+                Return 0
             End Try
-            Dim specs = XmpPresetService.ParseLocalCorrections(xmp)
-            If specs Is Nothing OrElse specs.Count = 0 Then
-                RebuildLayerRows()
-                Return
-            End If
-            For Each spec In specs
+            Dim parsed = XmpMaskService.Parse(xmp)
+            For Each spec In parsed.Corrections
                 Dim maskName = GeneratedLayerNames.Numbered(GeneratedLayerNames.MaskLayer, _maskedAdjustmentLayers.Count + 1)
                 ' Ein Preset gehoert keinem Sensorrahmen: im gedrehten Bild, ohne Umrechnung.
                 Dim mask = XmpMaskRaster.Build(spec.Parts, srcW, srcH, 0, maskName)
@@ -35992,7 +36004,8 @@ Namespace ViewModels
                 })
             Next
             RebuildLayerRows()
-        End Sub
+            Return parsed.Skipped
+        End Function
 
         ''' Schreibt die Look-Felder eines ImageAdjustments in die Regler des Editors - über die
         ''' öffentlichen Eigenschaften, damit Vorschau und Bindings genauso benachrichtigt werden wie bei

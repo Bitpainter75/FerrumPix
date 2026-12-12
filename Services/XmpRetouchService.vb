@@ -149,7 +149,7 @@ Namespace Services
             Return Nothing
         End Function
 
-        Private Shared Function Number(text As String, ByRef value As Double) As Boolean
+        Friend Shared Function Number(text As String, ByRef value As Double) As Boolean
             If text Is Nothing Then Return False
             Return Double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, value) AndAlso
                    Double.IsFinite(value)

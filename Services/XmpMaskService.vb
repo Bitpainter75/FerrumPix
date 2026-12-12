@@ -111,15 +111,17 @@ Namespace Services
             Return kind <> 2 OrElse XmpPresetService.CorrAttr(fields, "LumMin", 0) > 0 OrElse XmpPresetService.CorrAttr(fields, "LumMax", 1) < 1
         End Function
 
-        ''' <summary>Die wirksamen Teile der Maske. False, wenn einer davon kein Gegenstueck hat.
+        ''' <summary>Die wirksamen Teile der Maske in ihrer Reihenfolge. False, wenn einer davon kein
+        ''' Gegenstueck hat.
         '''
-        ''' In einer Maskengruppe stehen auch Motiv- und Himmelsmasken (Mask/Image), Pinsel und
+        ''' In einer Maskengruppe stehen auch Motiv- und Himmelsmasken (Mask/Image) und
         ''' Bereichsmasken. Ihre Geometrie steht nicht in den Feldern eines Verlaufs: wer sie so
         ''' laese, bekaeme aus den Vorgaben einen Verlauf ueber das GANZE Bild.</summary>
         Private Shared Function TryReadParts(node As XElement, ByRef parts As List(Of XmpMaskPart)) As Boolean
             parts = New List(Of XmpMaskPart)()
             Dim items = ListItems(node.Element(Crs + "CorrectionMasks"))
-            If items.Count <> 1 Then Return False
+            If items.Count = 0 Then Return False
+            Dim dabs = 0
             For Each item In items
                 Dim mask = XmpRetouchService.Body(item)
                 Dim fields = OwnFields(mask)
@@ -131,11 +133,29 @@ Namespace Services
                         part = ReadLinear(fields)
                     Case "Mask/CircularGradient"
                         part = ReadRadial(fields)
+                    Case "Mask/Aggregate"
+                        part = ReadBrush(mask, fields)
+                    Case "Mask/Paint"
+                        ' Ohne Klammer stehen Striche nur in den alten Behaeltern. In der neuen
+                        ' Schreibart ist es nur mit voller Dichte gemessen.
+                        Dim stroke = ReadStroke(mask, fields)
+                        If stroke IsNot Nothing AndAlso (Not HasField(fields, "MaskBlendMode") OrElse stroke.Density = 1.0) Then
+                            part = New XmpMaskPart With {.Shape = XmpMaskShape.Brush}
+                            ' Die Dichte wirkt hier ueber den Teil, siehe XmpMaskPart.Value.
+                            stroke.Density = 1.0
+                            part.Strokes.Add(stroke)
+                        End If
                 End Select
                 If part Is Nothing Then Return False
-                ' Wer MaskBlendMode schreibt, bei dem zaehlt MaskValue nicht mehr.
+                dabs += part.Strokes.Sum(Function(s) s.Dabs.Count)
+                If dabs > MaxDabs Then Return False
+                ' 0 nimmt dazu, 1 zieht ab. Geschnitten wird mit dem Abzug der umgekehrten Maske. Wer
+                ' MaskBlendMode schreibt, bei dem zaehlt MaskValue nicht mehr.
                 part.LegacyStyle = Not HasField(fields, "MaskBlendMode")
-                part.Value = If(part.LegacyStyle, Math.Max(0.0, Math.Min(1.0, XmpPresetService.CorrAttr(fields, "MaskValue", 1.0))), 1.0)
+                Dim mode = XmpPresetService.CorrAttr(fields, "MaskBlendMode", 0)
+                If mode <> 0 AndAlso mode <> 1 Then Return False
+                part.Subtracts = mode = 1
+                part.Value = If(part.LegacyStyle, Clamp01(XmpPresetService.CorrAttr(fields, "MaskValue", 1.0)), 1.0)
                 parts.Add(part)
             Next
             Return True
@@ -163,6 +183,67 @@ Namespace Services
                                XmpPresetService.CorrFlag(fields, "MaskInverted", False),
                                Not XmpPresetService.CorrFlag(fields, "Flipped", False))
             Return part
+        End Function
+
+        ''' <summary>Ein Pinsel: eine Klammer (Mask/Aggregate) um seine Striche. Neuere Fassungen
+        ''' lagern die Striche in eine Datei neben dem Foto aus und nennen hier nur ihre Kennung
+        ''' (crs:MaskBrushTable); die uebrigen Striche allein waeren eine andere Maske.</summary>
+        Private Shared Function ReadBrush(mask As XElement, fields As String) As XmpMaskPart
+            If HasField(fields, "MaskBrushTable") Then Return Nothing
+            Dim items = ListItems(mask.Element(Crs + "Masks"))
+            If items.Count = 0 Then Return Nothing
+            Dim part As New XmpMaskPart With {
+                .Shape = XmpMaskShape.Brush, .Inverted = XmpPresetService.CorrFlag(fields, "MaskInverted", False)}
+            For Each item In items
+                Dim paint = XmpRetouchService.Body(item)
+                If Not String.Equals(Field(paint, "What"), "Mask/Paint", StringComparison.Ordinal) Then Return Nothing
+                Dim stroke = ReadStroke(paint, OwnFields(paint))
+                If stroke Is Nothing Then Return Nothing
+                part.Strokes.Add(stroke)
+            Next
+            Return part
+        End Function
+
+        ''' <summary>Ein Strich: "d x y" (aeltere Kataloge "M x y") setzt einen Tupfer; "r r", "f f" und
+        ''' "h h" aendern Radius, Fluss und Haerte fuer die folgenden. Nothing bei allem anderen.</summary>
+        Private Shared Function ReadStroke(paint As XElement, fields As String) As XmpMaskStroke
+            If Not XmpPresetService.CorrFlag(fields, "MaskActive", True) OrElse XmpPresetService.CorrFlag(fields, "MaskInverted", False) Then Return Nothing
+            Dim stroke As New XmpMaskStroke With {.Density = Clamp01(XmpPresetService.CorrAttr(fields, "MaskValue", 1.0))}
+            Dim radius = XmpPresetService.CorrAttr(fields, "Radius", 0)
+            Dim flow = XmpPresetService.CorrAttr(fields, "Flow", 1)
+            Dim hardness = XmpPresetService.CorrAttr(fields, "CenterWeight", 0)
+            For Each item In ListItems(paint.Element(Crs + "Dabs"))
+                Dim tokens = item.Value.Split({" "c, ChrW(9)}, StringSplitOptions.RemoveEmptyEntries)
+                Dim numbers = New Double(1) {}
+                If tokens.Length < 2 OrElse tokens.Length > 3 Then Return Nothing
+                For i = 1 To tokens.Length - 1
+                    If Not XmpRetouchService.Number(tokens(i), numbers(i - 1)) Then Return Nothing
+                Next
+                Select Case tokens(0)
+                    Case "d", "M"
+                        If tokens.Length <> 3 Then Return Nothing
+                        If radius > 0 AndAlso flow > 0 Then
+                            stroke.Dabs.Add(New XmpMaskDab With {.X = numbers(0), .Y = numbers(1), .Radius = radius, .Flow = flow, .Hardness = hardness})
+                        End If
+                    Case "r"
+                        radius = numbers(0)
+                    Case "f"
+                        flow = numbers(0)
+                    Case "h"
+                        hardness = numbers(0)
+                    Case Else
+                        Return Nothing
+                End Select
+                If tokens(0) <> "d" AndAlso tokens(0) <> "M" AndAlso tokens.Length <> 2 Then Return Nothing
+            Next
+            Return If(stroke.Dabs.Count = 0, Nothing, stroke)
+        End Function
+
+        ''' <summary>Hoechstens so viele Tupfer je Korrektur; ein langer Strich hat einige hundert.</summary>
+        Private Const MaxDabs As Integer = 65536
+
+        Private Shared Function Clamp01(value As Double) As Double
+            Return Math.Max(0.0, Math.Min(1.0, value))
         End Function
 
         Private Shared Function ListItems(list As XElement) As List(Of XElement)
@@ -241,7 +322,21 @@ Namespace Services
     Public Enum XmpMaskShape
         Linear
         Radial
+        Brush
     End Enum
+
+    ''' <summary>Ein Pinseltupfer: Lage als Bruchteil des Sensorrahmens, Radius als Bruchteil seiner
+    ''' Breite.</summary>
+    Public Structure XmpMaskDab
+        Public X, Y, Radius, Flow, Hardness As Double
+    End Structure
+
+    ''' <summary>Ein Pinselstrich. Seine Tupfer decken zusammen a = 1 - Produkt(1 - Tupfer), und der
+    ''' Strich zieht den Pinsel davor um a auf seine Dichte zu: 1 malt, 0 radiert.</summary>
+    Public NotInheritable Class XmpMaskStroke
+        Public Density As Double = 1.0
+        Public ReadOnly Dabs As New List(Of XmpMaskDab)()
+    End Class
 
     ''' <summary>Ein Teil einer fremden Maske, Lage als Bruchteil seines Rahmens.</summary>
     Public NotInheritable Class XmpMaskPart
@@ -249,22 +344,34 @@ Namespace Services
         ''' <summary>Umgekehrt. Beim linearen Verlauf tauschen dann Zero und Full die Plaetze, beim
         ''' Kreis wirkt die Maske aussen.</summary>
         Public Inverted As Boolean
+        ''' <summary>Zieht ab (crs:MaskBlendMode 1) statt dazuzunehmen.</summary>
+        Public Subtracts As Boolean
         ''' <summary>Geschrieben ohne crs:MaskBlendMode: nur dann zaehlt <see cref="Value"/>.</summary>
         Public LegacyStyle As Boolean
-        ''' <summary>crs:MaskValue, 0 bis 1.</summary>
+        ''' <summary>crs:MaskValue, 0 bis 1. Am ersten Teil ein Faktor; an einem weiteren nimmt 1 ihn
+        ''' dazu, und alles darunter daempft auf diesen Anteil, was schon da ist (0 loescht).</summary>
         Public Value As Double = 1.0
+        Public ReadOnly Strokes As New List(Of XmpMaskStroke)()
         Public ZeroX, ZeroY, FullX, FullY As Double
         Public Top, Left, Bottom, Right, Angle, Feather As Double
     End Class
 
-    ''' <summary>Rastert fremde Masken in den Pixelraum des Rezepts.</summary>
+    ''' <summary>Rastert fremde Masken in den Pixelraum des Rezepts, alle Teile einer Korrektur in EIN
+    ''' Raster. Verrechnet wird wie gemessen: dazu 1 - (1 - a)(1 - b), ab a(1 - b), also weder unser
+    ''' Maximum noch unsere Differenz zwischen Maskenbestandteilen; mit denen lagen weiche Raender bis
+    ''' 0,2 daneben.</summary>
     Public NotInheritable Class XmpMaskRaster
 
         Private Sub New()
         End Sub
 
-        ''' <summary>Schreibt die Deckung einer Zeile des Sensorrahmens, je Spalte 0 bis 1.</summary>
+        ''' <summary>Schreibt die Deckung einer Zeile des Rasters, je Spalte 0 bis 1.</summary>
         Private Delegate Sub RowCoverage(y As Integer, cover As Double())
+
+        ''' <summary>So viele Tupferpunkte darf eine Korrektur kosten. Darueber wird kleiner gerechnet und
+        ''' vergroessert: teuer sind nur grosse Tupfer, und die sind weich gegen das grobe Raster.</summary>
+        Private Const MaxDabWork As Double = 200000000.0
+        Private Const MinRasterEdge As Integer = 256
 
         ''' <summary>Die Maske im Raum <paramref name="width"/> mal <paramref name="height"/>, oder
         ''' Nothing, wenn sie nichts deckt. <paramref name="flip"/> ist LibRaws Drehung vom
@@ -276,26 +383,97 @@ Namespace Services
             If flip < 0 OrElse flip > 7 Then flip = 0
             Dim swapped = (flip And 4) <> 0
             Dim frameW = If(swapped, height, width), frameH = If(swapped, width, height)
-            Dim rows = parts.Select(Function(p) CoverageOf(p, frameW, frameH)).ToArray()
+            Dim scale = RasterScale(parts, frameW, frameH)
+            Dim gridW = If(scale < 1.0, Math.Max(1, CInt(Math.Round(frameW * scale))), frameW)
+            Dim gridH = If(scale < 1.0, Math.Max(1, CInt(Math.Round(frameH * scale))), frameH)
+            Dim rows = parts.Select(Function(p) CoverageOf(p, gridW, gridH)).ToArray()
             If rows.Any(Function(r) r Is Nothing) Then Return Nothing
+
+            Dim grid = If(gridW <> frameW OrElse gridH <> frameH, New Single(gridW * gridH - 1) {}, Nothing)
             Dim full = New Byte(width * height - 1) {}
-            ImageProcessor.ForEachRow(frameW, frameH,
+            Dim store = Sub(y As Integer, cover As Double())
+                            Dim v = If((flip And 2) <> 0, frameH - 1 - y, y)
+                            For x = 0 To frameW - 1
+                                If cover(x) <= 0.0 Then Continue For
+                                Dim u = If((flip And 1) <> 0, frameW - 1 - x, x)
+                                full(If(swapped, u * width + v, v * width + u)) = CByte(Math.Round(Math.Min(1.0, cover(x)) * 255.0))
+                            Next
+                        End Sub
+            ImageProcessor.ForEachRow(gridW, gridH,
                 Sub(y)
-                    Dim cover = New Double(frameW - 1) {}
-                    rows(0)(y, cover)
-                    Dim value = parts(0).Value
-                    Dim v = If((flip And 2) <> 0, frameH - 1 - y, y)
-                    For x = 0 To frameW - 1
-                        If cover(x) <= 0.0 Then Continue For
-                        Dim u = If((flip And 1) <> 0, frameW - 1 - x, x)
-                        full(If(swapped, u * width + v, v * width + u)) = CByte(Math.Round(Math.Min(1.0, cover(x)) * value * 255.0))
+                    Dim result = New Double(gridW - 1) {}
+                    Dim cover = New Double(gridW - 1) {}
+                    For i = 0 To parts.Count - 1
+                        rows(i)(y, cover)
+                        Combine(result, cover, parts(i), first:=i = 0)
                     Next
+                    If grid Is Nothing Then
+                        store(y, result)
+                    Else
+                        For x = 0 To gridW - 1
+                            grid(y * gridW + x) = CSng(result(x))
+                        Next
+                    End If
                 End Sub)
+            If grid IsNot Nothing Then
+                ImageProcessor.ForEachRow(frameW, frameH,
+                    Sub(y)
+                        Dim cover = New Double(frameW - 1) {}
+                        Dim gy = Math.Max(0.0, Math.Min(gridH - 1.0, (y + 0.5) * gridH / frameH - 0.5))
+                        Dim top = CInt(Math.Floor(gy)), ty = gy - top
+                        Dim upper = top * gridW, lower = Math.Min(gridH - 1, top + 1) * gridW
+                        For x = 0 To frameW - 1
+                            Dim gx = Math.Max(0.0, Math.Min(gridW - 1.0, (x + 0.5) * gridW / frameW - 0.5))
+                            Dim left = CInt(Math.Floor(gx)), tx = gx - left, right = Math.Min(gridW - 1, left + 1)
+                            Dim a = grid(upper + left) + tx * (grid(upper + right) - grid(upper + left))
+                            Dim b = grid(lower + left) + tx * (grid(lower + right) - grid(lower + left))
+                            cover(x) = a + ty * (b - a)
+                        Next
+                        store(y, cover)
+                    End Sub)
+            End If
             Return ImageProcessor.EncodeSourceMaskFromAlpha(full, width, height, name)
         End Function
 
-        Private Shared Function CoverageOf(part As XmpMaskPart, frameW As Integer, frameH As Integer) As RowCoverage
-            Return If(part.Shape = XmpMaskShape.Linear, LinearCoverage(part, frameW, frameH), RadialCoverage(part, frameW, frameH))
+        ''' <summary>Verrechnet einen Teil mit dem Ergebnis der Teile davor. Vor dem ersten ist
+        ''' nichts da: zieht er ab, bleibt es dabei.</summary>
+        Private Shared Sub Combine(result As Double(), cover As Double(), part As XmpMaskPart, first As Boolean)
+            For x = 0 To result.Length - 1
+                Dim c = Math.Min(1.0, cover(x))
+                If first Then
+                    result(x) = If(part.Subtracts, 0.0, c * part.Value)
+                ElseIf part.Subtracts OrElse part.Value < 1.0 Then
+                    Dim kept = If(part.Subtracts, 0.0, part.Value)
+                    result(x) *= 1.0 - (1.0 - kept) * c
+                Else
+                    result(x) = 1.0 - (1.0 - result(x)) * (1.0 - c)
+                End If
+            Next
+        End Sub
+
+        Private Shared Function RasterScale(parts As IReadOnlyList(Of XmpMaskPart), frameW As Integer, frameH As Integer) As Double
+            Dim area = CDbl(frameW) * frameH, work = 0.0
+            For Each part In parts
+                For Each stroke In part.Strokes
+                    For Each dab In stroke.Dabs
+                        Dim radius = dab.Radius * frameW
+                        work += Math.Min(area, Math.PI * radius * radius)
+                    Next
+                Next
+            Next
+            If work <= MaxDabWork Then Return 1.0
+            Return Math.Min(1.0, Math.Max(Math.Sqrt(MaxDabWork / work), MinRasterEdge / CDbl(Math.Max(frameW, frameH))))
+        End Function
+
+        Private Shared Function CoverageOf(part As XmpMaskPart, gridW As Integer, gridH As Integer) As RowCoverage
+            Select Case part.Shape
+                Case XmpMaskShape.Linear
+                    Return LinearCoverage(part, gridW, gridH)
+                Case XmpMaskShape.Radial
+                    Return RadialCoverage(part, gridW, gridH)
+                Case Else
+                    Return BrushCoverage(part, gridW, gridH)
+            End Select
         End Function
 
         ''' <summary>Linearer Verlauf: 0 an der Zero-Linie, voll ab der Full-Linie. Die Linien gleicher
@@ -339,6 +517,70 @@ Namespace Services
                        Next
                    End Sub
         End Function
+
+        Private Structure GridDab
+            Public X, Y, Radius As Double
+            Public Deposit As Single
+            Public Falloff As Single()
+        End Structure
+
+        ''' <summary>Ein Pinsel. Ein Tupfer ist ein Kreis in Bildpunkten, sein Radius zaehlt in Breiten
+        ''' des Rahmens. Zwischen den Tupfern wird nichts ergaenzt: das Referenzprogramm setzt sie
+        ''' selbst schon dicht (ein Fuenftel des Radius).</summary>
+        Private Shared Function BrushCoverage(part As XmpMaskPart, gridW As Integer, gridH As Integer) As RowCoverage
+            Dim tables As New Dictionary(Of Double, Single())()
+            Dim strokes = part.Strokes.Select(
+                Function(stroke) stroke.Dabs.Select(
+                    Function(dab)
+                        Dim table As Single() = Nothing
+                        If Not tables.TryGetValue(dab.Hardness, table) Then
+                            table = PresetMaskProfile.DabFalloff(dab.Hardness)
+                            tables(dab.Hardness) = table
+                        End If
+                        Return New GridDab With {.X = dab.X * gridW, .Y = dab.Y * gridH, .Radius = dab.Radius * gridW,
+                                                 .Deposit = CSng(PresetMaskProfile.DabDeposit(dab.Flow)), .Falloff = table}
+                    End Function).ToArray()).ToArray()
+            Dim tops = strokes.Select(Function(dabs) dabs.Min(Function(d) d.Y - d.Radius)).ToArray()
+            Dim bottoms = strokes.Select(Function(dabs) dabs.Max(Function(d) d.Y + d.Radius)).ToArray()
+            Return Sub(y, cover)
+                       Array.Clear(cover)
+                       Dim cy = y + 0.5
+                       Dim free As Single() = Nothing
+                       For i = 0 To strokes.Length - 1
+                           If cy <= tops(i) OrElse cy >= bottoms(i) Then Continue For
+                           If free Is Nothing Then free = New Single(gridW - 1) {}
+                           Array.Fill(free, 1.0F)
+                           For Each dab In strokes(i)
+                               StampRow(dab, cy, free)
+                           Next
+                           Dim density = part.Strokes(i).Density
+                           For x = 0 To gridW - 1
+                               cover(x) = cover(x) * free(x) + density * (1.0 - free(x))
+                           Next
+                       Next
+                       If part.Inverted Then
+                           For x = 0 To gridW - 1
+                               cover(x) = 1.0 - cover(x)
+                           Next
+                       End If
+                   End Sub
+        End Function
+
+        ''' Nimmt einer Zeile, was ein Tupfer von ihr deckt: free ist das Produkt der Reste.
+        Private Shared Sub StampRow(dab As GridDab, cy As Double, free As Single())
+            Dim dy = cy - dab.Y
+            Dim reach = dab.Radius * dab.Radius - dy * dy
+            If reach <= 0 Then Return
+            Dim half = Math.Sqrt(reach)
+            Dim first = CInt(Math.Max(0.0, Math.Ceiling(Math.Min(free.Length, dab.X - half - 0.5))))
+            Dim last = CInt(Math.Min(free.Length - 1.0, Math.Floor(Math.Max(-1.0, dab.X + half - 0.5))))
+            Dim toIndex = PresetMaskProfile.DabFalloffSteps / (dab.Radius * dab.Radius)
+            For x = first To last
+                Dim dx = x + 0.5 - dab.X
+                Dim index = CInt(Math.Min(PresetMaskProfile.DabFalloffSteps, (dx * dx + dy * dy) * toIndex))
+                free(x) *= 1.0F - dab.Deposit * dab.Falloff(index)
+            Next
+        End Sub
 
     End Class
 

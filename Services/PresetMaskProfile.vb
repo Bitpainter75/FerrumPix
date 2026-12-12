@@ -4,7 +4,8 @@ Namespace Services
 
     ''' <summary>
     ''' Der Verlauf am Rand der Masken, die ein XMP-Preset beschreibt (crs "Mask/CircularGradient" und
-    ''' "Mask/Gradient"), so wie ihn das Referenzprogramm zeichnet. Gemessen, nicht hergeleitet
+    ''' "Mask/Gradient"), und die Form eines Pinseltupfers ("Mask/Paint"), so wie das Referenzprogramm
+    ''' sie zeichnet. Gemessen, nicht hergeleitet
     ''' (Diagnostics/Maskenmessung, ergebnisse/kantenprofil.tsv).
     ''' </summary>
     Friend NotInheritable Class PresetMaskProfile
@@ -62,6 +63,52 @@ Namespace Services
             If t <= 0 Then Return 0.0
             If t >= 1 Then Return 1.0
             Return Math.Pow(t * t * (3.0 - 2.0 * t), 1.18)
+        End Function
+
+        ''' Haerten (crs:CenterWeight) der Zeilen von DabCoverage: 0, 1/8 und so weiter bis 1.
+        Private Const DabHardnessSteps As Integer = 8
+
+        ''' Deckung eines Pinseltupfers bei vollem Fluss, je Zeile eine Haerte, Abstand von der Mitte in
+        ''' Radien: 0,00, 0,05 bis 1,00 (gemessen, Stellungen "pinselform"). Ab dem Radius ist nichts.
+        Private Shared ReadOnly DabCoverage As Double()() = {
+            New Double() {1, 0.982, 0.922, 0.827, 0.708, 0.584, 0.462, 0.349, 0.255, 0.183, 0.129, 0.089, 0.064, 0.047, 0.034, 0.023, 0.014, 0.007, 0, 0, 0},
+            New Double() {1, 0.99, 0.953, 0.906, 0.834, 0.753, 0.668, 0.576, 0.49, 0.406, 0.33, 0.262, 0.208, 0.161, 0.125, 0.094, 0.068, 0.044, 0.021, 0.006, 0},
+            New Double() {1, 1, 0.983, 0.953, 0.92, 0.873, 0.822, 0.766, 0.705, 0.639, 0.568, 0.496, 0.424, 0.352, 0.284, 0.222, 0.164, 0.114, 0.064, 0.021, 0},
+            New Double() {1, 1, 0.992, 0.984, 0.963, 0.941, 0.921, 0.891, 0.857, 0.819, 0.772, 0.718, 0.653, 0.579, 0.494, 0.402, 0.308, 0.219, 0.131, 0.047, 0},
+            New Double() {1, 1, 1, 0.995, 0.988, 0.981, 0.972, 0.96, 0.94, 0.926, 0.905, 0.872, 0.83, 0.773, 0.7, 0.603, 0.486, 0.355, 0.22, 0.084, 0},
+            New Double() {1, 1, 1, 1, 1, 1, 0.995, 0.989, 0.985, 0.977, 0.969, 0.956, 0.938, 0.903, 0.854, 0.776, 0.662, 0.511, 0.331, 0.135, 0},
+            New Double() {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.997, 0.987, 0.982, 0.967, 0.941, 0.896, 0.807, 0.666, 0.459, 0.199, 0},
+            New Double() {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.992, 0.984, 0.962, 0.91, 0.798, 0.593, 0.274, 0},
+            New Double() {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.991, 0.966, 0.896, 0.722, 0.363, 0}}
+
+        ''' Stufen der Nachschlagetabelle eines Tupfers.
+        Friend Const DabFalloffSteps As Integer = 2048
+
+        ''' <summary>Der Abfall eines Pinseltupfers mit dieser Haerte (0 bis 1) als Tabelle ueber das
+        ''' QUADRAT des Abstands in Radien, Eintrag i fuer i / <see cref="DabFalloffSteps"/>: so
+        ''' kommt die Schleife ueber die Bildpunkte ohne Wurzel aus.</summary>
+        Friend Shared Function DabFalloff(hardness As Double) As Single()
+            Dim position = Math.Max(0.0, Math.Min(1.0, hardness)) * DabHardnessSteps
+            Dim row = Math.Min(DabHardnessSteps - 1, CInt(Math.Floor(position)))
+            Dim ty = position - row
+            Dim table = New Single(DabFalloffSteps) {}
+            For i = 0 To DabFalloffSteps - 1
+                Dim distance = Math.Sqrt(i / CDbl(DabFalloffSteps)) / DistanceStep
+                Dim column = Math.Min(DabCoverage(row).Length - 2, CInt(Math.Floor(distance)))
+                Dim tx = distance - column
+                Dim upper = DabCoverage(row)(column) + tx * (DabCoverage(row)(column + 1) - DabCoverage(row)(column))
+                Dim lower = DabCoverage(row + 1)(column) + tx * (DabCoverage(row + 1)(column + 1) - DabCoverage(row + 1)(column))
+                table(i) = CSng(upper + ty * (lower - upper))
+            Next
+            Return table
+        End Function
+
+        ''' <summary>Was ein Tupfer bei diesem Fluss (crs:Flow, 0 bis 1) in seiner Mitte hinterlaesst:
+        ''' d / (1 - d) = f / (1 - f) / 8, gemessen an 14 Stufen auf 0,01 genau.</summary>
+        Friend Shared Function DabDeposit(flow As Double) As Double
+            If flow <= 0 Then Return 0.0
+            If flow >= 1 Then Return 1.0
+            Return flow / 8.0 / (1.0 - flow + flow / 8.0)
         End Function
 
     End Class
