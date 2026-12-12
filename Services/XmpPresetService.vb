@@ -1295,22 +1295,17 @@ Namespace Services
             Return String.Join(";", points)
         End Function
 
-        ''' <summary>Eine lokale Korrektur aus einem XMP-Preset: Masken-Geometrie (roh, wird erst zur
-        ''' Anwendungszeit mit den Bildmaßen gerastert) plus die auf unsere Regler abgebildeten
+        ''' <summary>Eine lokale Korrektur aus fremden Einstellungen: die Teile ihrer Maske (roh, sie
+        ''' werden erst mit den Bildmaßen gerastert) plus die auf unsere Regler abgebildeten
         ''' Local*-Werte.</summary>
         Public Class LocalCorrectionSpec
-            Public MaskType As String                 ' "Gradient" | "CircularGradient"
-            Public MaskValue As Double = 1.0
-            Public ZeroX, ZeroY, FullX, FullY As Double
-            Public Top, Left, Bottom, Right, Angle, Feather As Double
-            ' Kreisverlauf: Wirkung innen. crs:MaskInverted ist darin schon verrechnet.
-            Public Flipped As Boolean
-            ' Linearer Verlauf: crs:MaskInverted.
-            Public Inverted As Boolean
+            ''' <summary>crs:CorrectionName, leer ohne.</summary>
+            Public Name As String = ""
+            Public ReadOnly Parts As New List(Of XmpMaskPart)()
             Public Adjustments As ImageAdjustments
         End Class
 
-        Private Shared Function CorrAttr(chunk As String, name As String, fallback As Double) As Double
+        Friend Shared Function CorrAttr(chunk As String, name As String, fallback As Double) As Double
             Dim m = Regex.Match(chunk, "crs:" & name & "=""(?<v>[^""]*)""")
             If Not m.Success Then Return fallback
             Dim raw = m.Groups("v").Value.Replace("+", "")
@@ -1320,7 +1315,7 @@ Namespace Services
         End Function
 
         ''' Wahrheitswert einer Korrektur-Eigenschaft; fehlt sie, gilt der Rückfall.
-        Private Shared Function CorrFlag(chunk As String, name As String, fallback As Boolean) As Boolean
+        Friend Shared Function CorrFlag(chunk As String, name As String, fallback As Boolean) As Boolean
             Dim m = Regex.Match(chunk, "crs:" & name & "=""(?<v>[^""]*)""")
             If Not m.Success Then Return fallback
             Dim raw = m.Groups("v").Value.Trim()
@@ -1345,7 +1340,7 @@ Namespace Services
         ''' einem Foto.
         '''
         ''' <paramref name="amount"/> (crs:CorrectionAmount) multipliziert den Wert VOR der Kennlinie.</summary>
-        Private Shared Function BuildLocalAdjustments(chunk As String, amount As Double) As ImageAdjustments
+        Friend Shared Function BuildLocalAdjustments(chunk As String, amount As Double) As ImageAdjustments
             Dim a As New ImageAdjustments()
             Dim read = Function(name As String) As Double
                            Return CorrAttr(chunk, name, 0) * amount
@@ -1380,93 +1375,18 @@ Namespace Services
             Return a
         End Function
 
-        Private Shared Function HasAnyLocalEffect(a As ImageAdjustments) As Boolean
+        Friend Shared Function HasAnyLocalEffect(a As ImageAdjustments) As Boolean
             Return a IsNot Nothing AndAlso (a.Exposure <> 0 OrElse a.Contrast <> 0 OrElse a.Highlights <> 0 OrElse
                 a.ShadowsLevel <> 0 OrElse a.Whites <> 0 OrElse a.Blacks <> 0 OrElse a.Clarity <> 0 OrElse
                 a.Haze <> 0 OrElse a.Saturation <> 0 OrElse a.Temperature <> 0 OrElse a.Tint <> 0 OrElse
                 a.[Structure] <> 0 OrElse a.ColorGradeGlobalSaturation <> 0)
         End Function
 
-        ''' <summary>Parst die lokalen Korrekturen (Radial-/Verlaufsmasken) eines XMP-Presets. Gelesen
-        ''' werden die beiden alten Behälter und die Maskengruppe neuerer Erzeuger; übernommen wird
-        ''' daraus nur, was sich abbilden lässt: eine Correction mit GENAU EINER Maske, und diese ein
-        ''' Verlauf oder Kreisverlauf. Pinsel-, Motiv- und Bereichsmasken sowie verrechnete Gruppen
-        ''' werden übersprungen.</summary>
+        ''' <summary>Die lokalen Korrekturen (Masken) eines XMP-Textes, die sich abbilden lassen.
+        ''' Gelesen werden die alten Behälter und die Maskengruppe neuerer Erzeuger; eine Korrektur
+        ''' mit einem Teil ohne Gegenstück fällt als Ganzes weg (XmpMaskService).</summary>
         Public Shared Function ParseLocalCorrections(xmpText As String) As List(Of LocalCorrectionSpec)
-            Dim result As New List(Of LocalCorrectionSpec)()
-            If String.IsNullOrEmpty(xmpText) Then Return result
-            ' Seit Lightroom Classic 11 liegen dieselben lokalen Korrekturen häufig unter
-            ' MaskGroupBasedCorrections. Die Gruppe ist nur ein Container: ihre linearen und
-            ' radialen Bestandteile lassen sich mit derselben Geometrie verlustfrei übernehmen.
-            For Each container In {"GradientBasedCorrections", "CircularGradientBasedCorrections", "MaskGroupBasedCorrections"}
-                Dim block = Regex.Match(xmpText, "<crs:" & container & ">(?<b>.*?)</crs:" & container & ">", RegexOptions.Singleline)
-                If Not block.Success Then Continue For
-                Dim parts = Regex.Split(block.Groups("b").Value, "crs:What=""Correction""")
-                For i = 1 To parts.Length - 1
-                    Dim chunk = parts(i)
-                    ' crs:CorrectionActive="false" heißt: der Haken ist raus, die Korrektur
-                    ' liegt zwar im Preset, wirkt aber nicht. Bisher ungelesen - eine abgeschaltete Maske
-                    ' kam als aktive Anpassungsebene an, und der Nutzer sah einen Effekt, den das Preset
-                    ' ausdrücklich nicht will. Fehlt das Attribut, gilt aktiv (so schreiben es ältere
-                    ' Erzeuger).
-                    If Not CorrFlag(chunk, "CorrectionActive", True) Then Continue For
-                    ' crs:CorrectionAmount ist die Gesamtstärke der Korrektur (1.0 = voll, bis 2). Sie
-                    ' multipliziert die REGLERWERTE vor ihrer Kennlinie, nicht die Maske: gemessen ist Wert 1
-                    ' bei Stärke 0,5 bildgleich mit Wert 0,5 bei voller Stärke. Über 2 wirkt sie im
-                    ' Referenzprogramm wie 1.
-                    Dim correctionAmount = CorrAttr(chunk, "CorrectionAmount", 1.0)
-                    If correctionAmount <= 0 Then Continue For
-                    If correctionAmount > 2 Then correctionAmount = 1.0
-
-                    Dim mm = Regex.Match(chunk, "<rdf:li\s(?<body>[^>]*?crs:What=""Mask/(?<t>[A-Za-z]+)""[^>]*?)/>", RegexOptions.Singleline)
-                    If Not mm.Success Then Continue For
-                    Dim body = mm.Groups("body").Value
-                    Dim maskType = mm.Groups("t").Value
-
-                    ' IN EINER MASKENGRUPPE STEHT NICHT ZWANGSLAEUFIG EIN VERLAUF. Sie traegt auch
-                    ' Motiv- und Himmelmasken (Mask/Image), Pinselstriche (Mask/Paint) und
-                    ' Bereichsmasken. Deren Geometrie steht NICHT in denselben Attributen, der
-                    ' Zweig unten faende ZeroX/FullX also nicht und nutzte seine Vorgaben - daraus
-                    ' wird ein Verlauf ueber das GANZE Bild. Ein Preset mit Himmelmaske und -1,5 EV
-                    ' verdunkelte damit das ganze Foto.
-                    '
-                    ' Und mehrere Masken in einer Gruppe sind eine VERRECHNUNG (Schnitt, Abzug):
-                    ' eine einzelne davon herauszugreifen ergibt eine andere Auswahl als gemeint.
-                    ' Uebernommen wird deshalb nur, was sich wirklich abbilden laesst: genau eine
-                    ' Maske, und die muss ein Verlauf oder ein Kreisverlauf sein.
-                    If Regex.Matches(chunk, "crs:What=""Mask/").Count <> 1 Then Continue For
-                    If Not String.Equals(maskType, "Gradient", StringComparison.Ordinal) AndAlso
-                       Not String.Equals(maskType, "CircularGradient", StringComparison.Ordinal) Then Continue For
-
-                    ' Die Maske selbst kann ausgeschaltet sein, nicht nur die ganze Korrektur.
-                    If Not CorrFlag(body, "MaskActive", True) Then Continue For
-                    ' Neuere Erzeuger schreiben je Maske MaskBlendMode; dann zählt MaskValue nicht mehr.
-                    ' Ob innen oder außen, sagt MaskInverted, sobald es dasteht; Flipped gilt nur ohne es.
-                    Dim newStyle = Regex.IsMatch(body, "crs:MaskBlendMode=""")
-                    Dim inverted = CorrFlag(body, "MaskInverted", False)
-                    Dim spec As New LocalCorrectionSpec With {
-                        .MaskType = maskType,
-                        .MaskValue = If(newStyle, 1.0, Math.Max(0.0, Math.Min(1.0, CorrAttr(body, "MaskValue", 1.0)))),
-                        .Inverted = inverted,
-                        .Adjustments = BuildLocalAdjustments(chunk, correctionAmount)
-                    }
-                    If Not HasAnyLocalEffect(spec.Adjustments) Then Continue For
-                    If String.Equals(spec.MaskType, "CircularGradient", StringComparison.Ordinal) Then
-                        spec.Top = CorrAttr(body, "Top", 0) : spec.Left = CorrAttr(body, "Left", 0)
-                        spec.Bottom = CorrAttr(body, "Bottom", 1) : spec.Right = CorrAttr(body, "Right", 1)
-                        spec.Angle = CorrAttr(body, "Angle", 0)
-                        spec.Feather = CorrAttr(body, "Feather", 50)
-                        ' Ohne Version oder mit Version 1 gilt die halbe weiche Kante.
-                        If CorrAttr(body, "Version", 1) < 2 Then spec.Feather /= 2.0
-                        spec.Flipped = If(Regex.IsMatch(body, "crs:MaskInverted="""), Not inverted, CorrFlag(body, "Flipped", False))
-                    Else
-                        spec.ZeroX = CorrAttr(body, "ZeroX", 0) : spec.ZeroY = CorrAttr(body, "ZeroY", 0)
-                        spec.FullX = CorrAttr(body, "FullX", 1) : spec.FullY = CorrAttr(body, "FullY", 0)
-                    End If
-                    result.Add(spec)
-                Next
-            Next
-            Return result
+            Return XmpMaskService.Parse(xmpText).Corrections
         End Function
 
     End Class

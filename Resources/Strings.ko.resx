@@ -14075,6 +14075,9 @@
   <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
     <value>HEIC 미리 보기(HEVC 디코더 없음)</value>
   </data>
+  <data name="Nicht_bernommene_Masken_0_32ce750e" xml:space="preserve">
+    <value>가져오지 못한 마스크: {0}</value>
+  </data>
   <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
     <value>파일에 들어 있는 작은 미리 보기 이미지를 표시합니다.</value>
   </data>

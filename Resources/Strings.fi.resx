@@ -14071,6 +14071,9 @@
   <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
     <value>HEIC-esikatselu (ei HEVC-purkajaa)</value>
   </data>
+  <data name="Nicht_bernommene_Masken_0_32ce750e" xml:space="preserve">
+    <value>Tuomatta jääneet maskit: {0}</value>
+  </data>
   <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
     <value>Näytetään tiedostoon tallennettu pienempi esikatselukuva.</value>
   </data>

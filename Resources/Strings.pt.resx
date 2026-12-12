@@ -14030,6 +14030,9 @@
   <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
     <value>Pré-visualização HEIC (sem descodificador HEVC)</value>
   </data>
+  <data name="Nicht_bernommene_Masken_0_32ce750e" xml:space="preserve">
+    <value>Máscaras não importadas: {0}</value>
+  </data>
   <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
     <value>É mostrada a imagem de pré-visualização mais pequena guardada no ficheiro.</value>
   </data>

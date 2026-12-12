@@ -14049,6 +14049,9 @@
   <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
     <value>HEIC-Vorschau (kein HEVC-Decoder)</value>
   </data>
+  <data name="Nicht_bernommene_Masken_0_32ce750e" xml:space="preserve">
+    <value>Nicht übernommene Masken: {0}</value>
+  </data>
   <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
     <value>Angezeigt wird das kleinere Vorschaubild, das in der Datei steckt.</value>
   </data>

@@ -14031,6 +14031,9 @@
   <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
     <value>Aperçu HEIC (pas de décodeur HEVC)</value>
   </data>
+  <data name="Nicht_bernommene_Masken_0_32ce750e" xml:space="preserve">
+    <value>Masques non repris : {0}</value>
+  </data>
   <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
     <value>C'est l'image d'aperçu plus petite contenue dans le fichier qui est affichée.</value>
   </data>

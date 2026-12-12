@@ -14071,6 +14071,9 @@
   <data name="HEIC_Vorschau_kein_HEVC_Decoder_4a132cde" xml:space="preserve">
     <value>HEIC-forhåndsvisning (ingen HEVC-dekoder)</value>
   </data>
+  <data name="Nicht_bernommene_Masken_0_32ce750e" xml:space="preserve">
+    <value>Masker som ikke ble overtatt: {0}</value>
+  </data>
   <data name="Angezeigt_wird_das_kleinere_Vorschaubild_das_in__221475ed" xml:space="preserve">
     <value>Det mindre forhåndsvisningsbildet som ligger i filen, vises.</value>
   </data>

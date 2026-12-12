@@ -1839,6 +1839,12 @@ Namespace Services
         ''' der Messung im Feld. Mit abgeschalteter Automatik bleibt der Wert stehen und wirkt nicht.</summary>
         Public Const LensTcaAutoPending As Integer = -2
 
+        ''' <summary>Wie viele Masken der fremden Entwicklung, aus der dieses Rezept entstand, kein
+        ''' Gegenstueck haben (XmpMaskService.AddToRecipe). Nur fuer den Hinweis in der Statuszeile des
+        ''' Editors; am Bild aendert die Zahl nichts. Der Editor schreibt sie nicht zurueck: mit dem
+        ''' ersten eigenen Speichern ist der Hinweis erledigt.</summary>
+        Public Property ForeignMasksSkipped As Integer = 0
+
         ''' <summary>Farbsaum entfernen: der Laengsfehler, die violetten Saeume an harten, hellen
         ''' Kanten (ImageProcessorDefringe.vb). Ab Werk aus, und aus rechnet die Kette bitgleich wie
         ''' ohne die Stufe.
@@ -2587,7 +2593,7 @@ Namespace Services
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
-            "DefringePurple",
+            "DefringePurple", "ForeignMasksSkipped",
             "UnknownFields",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
@@ -3545,6 +3551,7 @@ Namespace Services
                 .LensTcaRed = LensTcaRed,
                 .LensTcaBlue = LensTcaBlue,
                 .LensTcaAuto = LensTcaAuto,
+                .ForeignMasksSkipped = ForeignMasksSkipped,
                 .DefringePurple = DefringePurple,
                 .WorkingImageVersion = WorkingImageVersion,
                 .WorkingImageHasTransparency = WorkingImageHasTransparency,

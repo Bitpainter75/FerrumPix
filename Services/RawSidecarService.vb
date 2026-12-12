@@ -257,8 +257,11 @@ Namespace Services
         ''' CameraProfile, CameraProfileName, CameraProfileDigest, CameraProfileToneCurve,
         ''' CameraProfileXmpDigest: ebenso. Eine
         ''' aeltere Fassung verloere das Kameraprofil beim naechsten Stern, und das Bild entwickelte
-        ''' danach im Standard. Sie stehen nur mit gewaehltem Profil anders als in einem neuen Rezept.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest"}
+        ''' danach im Standard. Sie stehen nur mit gewaehltem Profil anders als in einem neuen Rezept.
+        '''
+        ''' ForeignMasksSkipped: nur ein Vermerk. Er entsteht bei der Uebernahme aus einer fremden
+        ''' Entwicklung, und solche Rezepte tragen die Schwelle ohnehin (LensTcaAuto).</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -2492,7 +2495,9 @@ Namespace Services
                 ' mit, nie aus einem Preset (siehe XmpRetouchService). Eine Datei, die nur
                 ' Staubstellen traegt, ist ebenso bearbeitet wie eine mit Reglern.
                 Dim spots = If(look Is Nothing, 0, XmpRetouchService.AddToRecipe(look, xmpText, rawPath))
-                If look Is Nothing OrElse (spots = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
+                ' Ebenso die Masken: ein Verlauf allein ist eine Bearbeitung.
+                Dim masks = If(look Is Nothing, 0, XmpMaskService.AddToRecipe(look, xmpText, rawPath))
+                If look Is Nothing OrElse (spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
                 ApplyImportedRecipeStart(look, rawPath, xmpText)
                 ' Nur anlegen, wenn noch immer keine .fpxmp da ist: zwischen der Pruefung oben und
                 ' hier kann eine entstanden sein, und ein eigenes Rezept wird NIE ueberschrieben.
@@ -2520,12 +2525,37 @@ Namespace Services
                 If String.IsNullOrEmpty(xmp) Then Return False
                 Dim look = XmpPresetService.LoadLookFromText(xmp, imagePath:=rawPath)
                 Dim spots = If(look Is Nothing, 0, XmpRetouchService.AddToRecipe(look, xmp, rawPath))
-                If look Is Nothing OrElse (spots = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
+                Dim masks = If(look Is Nothing, 0, XmpMaskService.AddToRecipe(look, xmp, rawPath))
+                If look Is Nothing OrElse (spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
                 ApplyImportedRecipeStart(look, rawPath, xmp)
                 Return TryWrite(rawPath, look, requireAbsent:=True, edited:=True)
             Catch ex As Exception
                 DiagnosticLogService.LogException("ForeignCatalog.Entwicklung", ex)
                 Return False
+            End Try
+        End Function
+
+        ''' <summary>Wie viele Masken der fremden Entwicklung dieser Datei nicht ankamen, fuer die
+        ''' Statuszeile des Editors. Ein Rezept, das aus ihr entstand, traegt die Zahl selbst
+        ''' (ImageAdjustments.ForeignMasksSkipped). Ohne Begleitdatei wird die Beistelldatei gefragt,
+        ''' sonst der schon geladene Katalog: traegt die fremde Entwicklung NUR Masken ohne
+        ''' Gegenstueck, entsteht kein Rezept, und der Hinweis fehlte gerade dort, wo gar nichts
+        ''' ankam.</summary>
+        Public Shared Function ForeignMasksLeftOut(rawPath As String, recipe As ImageAdjustments) As Integer
+            If recipe IsNot Nothing AndAlso recipe.ForeignMasksSkipped > 0 Then Return recipe.ForeignMasksSkipped
+            If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) OrElse Exists(rawPath) Then Return 0
+            Try
+                Dim xmpPath = XmpSidecarService.FindSidecar(rawPath)
+                If Not String.IsNullOrEmpty(xmpPath) Then
+                    Dim count = XmpMaskService.Parse(File.ReadAllText(xmpPath)).Skipped
+                    If count > 0 Then Return count
+                End If
+                Dim entry = ForeignCatalogService.LookupIfLoaded(rawPath)
+                If entry Is Nothing OrElse Not entry.Edited Then Return 0
+                Return XmpMaskService.Parse(ForeignCatalogService.DevelopAsXmp(entry)).Skipped
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Sidecar.ForeignMasks", ex)
+                Return 0
             End Try
         End Function
 

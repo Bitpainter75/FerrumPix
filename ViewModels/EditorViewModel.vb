@@ -18857,6 +18857,16 @@ Namespace ViewModels
             Return "  •  " & LocalizationService.T("HEIC-Vorschau (kein HEVC-Decoder)")
         End Function
 
+        ''' <summary>Masken der fremden Entwicklung des offenen Bildes, die nicht ankamen; beim Oeffnen
+        ''' gezaehlt (RawSidecarService.ForeignMasksLeftOut).</summary>
+        Private _foreignMasksLeftOut As Integer = 0
+
+        ''' <summary>Der Zusatz in der Statuszeile dazu, sonst leer.</summary>
+        Private Function ForeignMasksStatusSuffix() As String
+            If _foreignMasksLeftOut <= 0 Then Return ""
+            Return "  •  " & String.Format(LocalizationService.T("Nicht übernommene Masken: {0}"), _foreignMasksLeftOut)
+        End Function
+
         ''' <summary>Sagen, warum eine HEIC nur als Vorschaubild offen ist und wie sich ein Decoder
         ''' nachruesten laesst. NACH dem Anzeigen, wie bei
         ''' <see cref="ScheduleNikonHighEfficiencyNotice"/>. <paramref name="previewShown"/>: die
@@ -22283,6 +22293,8 @@ Namespace ViewModels
             If fpxAdjustments Is Nothing AndAlso RawPreviewService.IsSupportedRaw(path) Then
                 fpxAdjustments = ImageAdjustments.ForUneditedRaw(path)
             End If
+            Dim openedRecipe = fpxAdjustments
+            _foreignMasksLeftOut = Await Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(path, openedRecipe))
 
             CleanupCurrentFpxTempDir()
             ' Filmstreifen-Navigation verlässt ein neues Dokument endgültig - Temp-Ordner weg.
@@ -22431,7 +22443,7 @@ Namespace ViewModels
                 Dim mp = CurrentImage.Size.Width * CurrentImage.Size.Height / 1_000_000.0
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}"
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksStatusSuffix()}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -22837,6 +22849,8 @@ Namespace ViewModels
             If fpxAdjustments Is Nothing AndAlso RawPreviewService.IsSupportedRaw(imagePath) Then
                 fpxAdjustments = ImageAdjustments.ForUneditedRaw(imagePath)
             End If
+            Dim openedRecipe = fpxAdjustments
+            _foreignMasksLeftOut = Await Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(imagePath, openedRecipe))
 
             CleanupCurrentFpxTempDir()
             ' Staffelübergabe: erst den ALTEN Ordner des vorigen neuen Dokuments löschen, dann den
@@ -23000,7 +23014,7 @@ Namespace ViewModels
                 Dim mp = CurrentImage.Size.Width * CurrentImage.Size.Height / 1_000_000.0
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}"
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksStatusSuffix()}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -35965,14 +35979,8 @@ Namespace ViewModels
             End If
             For Each spec In specs
                 Dim maskName = GeneratedLayerNames.Numbered(GeneratedLayerNames.MaskLayer, _maskedAdjustmentLayers.Count + 1)
-                Dim mask As ImageMask
-                If String.Equals(spec.MaskType, "CircularGradient", StringComparison.Ordinal) Then
-                    mask = ImageProcessor.BuildRadialGradientMask(srcW, srcH, spec.Top, spec.Left, spec.Bottom, spec.Right,
-                                                                  spec.Angle, spec.Feather, spec.Flipped, spec.MaskValue, maskName)
-                Else
-                    mask = ImageProcessor.BuildLinearGradientMask(srcW, srcH, spec.ZeroX, spec.ZeroY, spec.FullX, spec.FullY,
-                                                                  spec.MaskValue, maskName, spec.Inverted)
-                End If
+                ' Ein Preset gehoert keinem Sensorrahmen: im gedrehten Bild, ohne Umrechnung.
+                Dim mask = XmpMaskRaster.Build(spec.Parts, srcW, srcH, 0, maskName)
                 If mask Is Nothing Then Continue For
                 _imageMasks.Add(mask)
                 _maskedAdjustmentLayers.Add(New MaskedAdjustmentLayer With {

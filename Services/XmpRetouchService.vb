@@ -111,11 +111,18 @@ Namespace Services
         ''' der Block fehlt oder sich nicht lesen laesst. Der Block wird herausgeschnitten und mit
         ''' den beiden Namensraeumen allein gelesen: ein ganzes XMP-Paket ist nicht immer
         ''' wohlgeformt, und ein Fehler anderswo soll die Retusche nicht mitnehmen.</summary>
-        Private Shared Function ReadBlock(xmpText As String, name As String) As List(Of XElement)
+        Friend Shared Function ReadBlock(xmpText As String, name As String) As List(Of XElement)
             Dim m = Regex.Match(xmpText, "<crs:" & name & "(?:\s[^>]*)?(?<!/)>.*?</crs:" & name & ">", RegexOptions.Singleline)
             If Not m.Success Then Return Nothing
             Try
-                Dim wrapped = "<w xmlns:crs=""" & Crs.NamespaceName & """ xmlns:rdf=""" & Rdf.NamespaceName & """>" & m.Value & "</w>"
+                ' Fremde Praefixe im Block (ihre Erklaerung steht weiter oben im Paket) bekommen einen
+                ' Namensraum ohne Bedeutung, sonst liesse sich der Block allein nicht lesen.
+                Dim foreign = Regex.Matches(m.Value, "[<\s](?<p>[A-Za-z_][\w.-]*):[A-Za-z_][\w.-]*[\s=/>]").Cast(Of Match)().
+                    Select(Function(f) f.Groups("p").Value).Distinct(StringComparer.Ordinal).
+                    Where(Function(p) p <> "crs" AndAlso p <> "rdf" AndAlso p <> "xml" AndAlso p <> "xmlns").
+                    Select(Function(p) " xmlns:" & p & "=""urn:" & p & """")
+                Dim wrapped = "<w xmlns:crs=""" & Crs.NamespaceName & """ xmlns:rdf=""" & Rdf.NamespaceName & """" &
+                              String.Concat(foreign) & ">" & m.Value & "</w>"
                 Dim block = XElement.Parse(wrapped).Element(Crs + name)
                 Dim seq = block?.Element(Rdf + "Seq")
                 If seq Is Nothing Then seq = block?.Element(Rdf + "Bag")
@@ -129,12 +136,12 @@ Namespace Services
 
         ''' <summary>Der Knoten, der die Felder eines Eintrags traegt: das li selbst (Attribute oder
         ''' rdf:parseType="Resource") oder die rdf:Description darin.</summary>
-        Private Shared Function Body(li As XElement) As XElement
+        Friend Shared Function Body(li As XElement) As XElement
             Return If(li.Element(Rdf + "Description"), li)
         End Function
 
         ''' <summary>Ein Feld als Attribut oder als Kindelement ohne eigene Kinder.</summary>
-        Private Shared Function Field(node As XElement, name As String) As String
+        Friend Shared Function Field(node As XElement, name As String) As String
             Dim attribute = node.Attribute(Crs + name)
             If attribute IsNot Nothing Then Return attribute.Value
             Dim child = node.Element(Crs + name)
@@ -328,7 +335,7 @@ Namespace Services
 
         ''' <summary>Masse des ausgegebenen Bildes und die Drehung dahin. Eine RAW fragt LibRaw ohne
         ''' Decode; alles andere hat keine eigene Drehung im Sensorrahmen.</summary>
-        Private Shared Function FrameOf(imagePath As String) As (Width As Integer, Height As Integer, Flip As Integer)
+        Friend Shared Function FrameOf(imagePath As String) As (Width As Integer, Height As Integer, Flip As Integer)
             If String.IsNullOrWhiteSpace(imagePath) Then Return (0, 0, 0)
             Dim file = VariantKey.FileOf(imagePath)
             Try

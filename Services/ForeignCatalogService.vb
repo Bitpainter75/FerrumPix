@@ -821,8 +821,8 @@ Namespace Services
         ''' ToneCurvePV2012 = { 0, 0, 255, 255 }, ... }") in ein XMP mit denselben Schluesseln:
         ''' Zahlen, Texte und Wahrheitswerte als crs:-Attribute, Zahlenlisten als rdf:Seq (Kurven als
         ''' Paare "x, y", wie sie in einer XMP stehen), Textlisten ebenso, das Profil (Look) als
-        ''' eigener Block, die Retusche als verschachtelte Liste wie in einer XMP. Die uebrigen Listen
-        ''' von Tabellen (lokale Korrekturen) bleiben aussen vor.</summary>
+        ''' eigener Block, die Retusche und die lokalen Korrekturen als verschachtelte Listen wie in
+        ''' einer XMP. Andere Listen von Tabellen bleiben aussen vor.</summary>
         Friend Shared Function LuaDevelopToXmp(luaText As String) As String
             Dim root = TryCast(ParseLua(luaText), LuaTable)
             If root Is Nothing OrElse root.Named.Count = 0 Then Return ""
@@ -840,9 +840,9 @@ Namespace Services
                     AppendLook(elements, table)
                     Continue For
                 End If
-                ' Die Retusche als dieselbe verschachtelte Liste, die eine XMP traegt: gelesen wird
-                ' sie dann von XmpRetouchService wie aus einer Beistelldatei.
-                If RetouchListKeys.Contains(pair.Key) Then
+                ' Retusche und Masken als dieselbe verschachtelte Liste, die eine XMP traegt: gelesen
+                ' werden sie dann von XmpRetouchService und XmpMaskService wie aus einer Beistelldatei.
+                If NestedListKeys.Contains(pair.Key) Then
                     AppendNestedList(elements, pair.Key, table)
                     Continue For
                 End If
@@ -873,14 +873,16 @@ Namespace Services
                    elements.ToString() & "</rdf:Description></rdf:RDF></x:xmpmeta>"
         End Function
 
-        ''' <summary>Die Listen der Retusche, die als verschachtelte Struktur uebersetzt werden. Die
-        ''' uebrigen Listen von Tabellen (lokale Korrekturen) bleiben aussen vor.</summary>
-        Private Shared ReadOnly RetouchListKeys As New HashSet(Of String)(StringComparer.Ordinal) From {"RetouchAreas", "RetouchInfo"}
+        ''' <summary>Die Listen von Retusche und lokalen Korrekturen, die als verschachtelte Struktur
+        ''' uebersetzt werden.</summary>
+        Private Shared ReadOnly NestedListKeys As New HashSet(Of String)(
+            XmpMaskService.Containers.Concat({"RetouchAreas", "RetouchInfo"}), StringComparer.Ordinal)
 
         ''' <summary>Eine Liste als rdf:Seq: ein Text wird ein li mit Text, eine Tabelle ein li mit
         ''' einer rdf:Description, deren einfache Werte Attribute und deren Listen wieder Elemente
-        ''' sind (so stehen Masks und Dabs in einer XMP). Tiefe begrenzt: mehr als vier Ebenen
-        ''' kommen in der Retusche nicht vor.</summary>
+        ''' sind (so stehen Masks und Dabs in einer XMP). Eine Tabelle ohne Liste (die Bereichsmaske
+        ''' eines Verlaufs) wird ein Element mit ihren einfachen Werten als Attributen. Tiefe begrenzt:
+        ''' mehr als vier Ebenen kommen nicht vor (Korrektur, Maske, Strich, Tupfer).</summary>
         Private Shared Sub AppendNestedList(elements As StringBuilder, key As String, table As LuaTable, Optional depth As Integer = 0)
             If depth > 4 OrElse Not IsPlainName(key) Then Return
             elements.Append("<crs:").Append(key).Append("><rdf:Seq>")
@@ -901,6 +903,13 @@ Namespace Services
                         If scalar IsNot Nothing Then attributes.Append(" crs:").Append(pair.Key).Append("=""").Append(EscapeXml(scalar)).Append(""""c)
                     ElseIf nested.Items.Count > 0 Then
                         AppendNestedList(children, pair.Key, nested, depth + 1)
+                    ElseIf nested.Named.Count > 0 Then
+                        children.Append("<crs:").Append(pair.Key)
+                        For Each entry In nested.Named
+                            Dim scalar = If(IsPlainName(entry.Key), ScalarText(entry.Value), Nothing)
+                            If scalar IsNot Nothing Then children.Append(" crs:").Append(entry.Key).Append("=""").Append(EscapeXml(scalar)).Append(""""c)
+                        Next
+                        children.Append("/>")
                     End If
                 Next
                 elements.Append("<rdf:li><rdf:Description").Append(attributes.ToString()).Append(">").
