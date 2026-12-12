@@ -18866,10 +18866,6 @@ Namespace ViewModels
             Return "  •  " & LocalizationService.T("HEIC-Vorschau (kein HEVC-Decoder)")
         End Function
 
-        ''' <summary>Masken der fremden Entwicklung des offenen Bildes, die nicht ankamen; beim Oeffnen
-        ''' gezaehlt (RawSidecarService.ForeignMasksLeftOut).</summary>
-        Private _foreignMasksLeftOut As Integer = 0
-
         ''' <summary>Steht nach der naechsten fertigen Vorschau an der Stelle von "Vorschau bereit".</summary>
         Private _noticeAfterPreview As String = ""
 
@@ -22307,7 +22303,9 @@ Namespace ViewModels
             End If
             Dim openedRecipe = fpxAdjustments
             _noticeAfterPreview = ""
-            _foreignMasksLeftOut = Await Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(path, openedRecipe))
+            ' Nebenher gezaehlt und erst fuer die Statuszeile abgewartet: ein Await an dieser Stelle hielt
+            ' den Decode zurueck, bis der Anzeigefaden die Ansicht fertig gebaut hatte.
+            Dim foreignMasksLeftOut = Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(path, openedRecipe))
 
             CleanupCurrentFpxTempDir()
             ' Filmstreifen-Navigation verlässt ein neues Dokument endgültig - Temp-Ordner weg.
@@ -22456,7 +22454,8 @@ Namespace ViewModels
                 Dim mp = CurrentImage.Size.Width * CurrentImage.Size.Height / 1_000_000.0
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksNotice(_foreignMasksLeftOut)}"
+                Dim masksLeftOut = Await foreignMasksLeftOut
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksNotice(masksLeftOut)}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -22864,7 +22863,9 @@ Namespace ViewModels
             End If
             Dim openedRecipe = fpxAdjustments
             _noticeAfterPreview = ""
-            _foreignMasksLeftOut = Await Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(imagePath, openedRecipe))
+            ' Nebenher gezaehlt und erst fuer die Statuszeile abgewartet: ein Await an dieser Stelle hielt
+            ' den Decode zurueck, bis der Anzeigefaden die Ansicht fertig gebaut hatte.
+            Dim foreignMasksLeftOut = Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(imagePath, openedRecipe))
 
             CleanupCurrentFpxTempDir()
             ' Staffelübergabe: erst den ALTEN Ordner des vorigen neuen Dokuments löschen, dann den
@@ -23028,7 +23029,8 @@ Namespace ViewModels
                 Dim mp = CurrentImage.Size.Width * CurrentImage.Size.Height / 1_000_000.0
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksNotice(_foreignMasksLeftOut)}"
+                Dim masksLeftOut = Await foreignMasksLeftOut
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksNotice(masksLeftOut)}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))

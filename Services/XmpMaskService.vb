@@ -146,7 +146,7 @@ Namespace Services
                             part.Strokes.Add(stroke)
                         End If
                 End Select
-                If part Is Nothing Then Return False
+                If part Is Nothing OrElse Not IsPlausible(part) Then Return False
                 dabs += part.Strokes.Sum(Function(s) s.Dabs.Count)
                 If dabs > MaxDabs Then Return False
                 ' 0 nimmt dazu, 1 zieht ab. Geschnitten wird mit dem Abzug der umgekehrten Maske. Wer
@@ -159,6 +159,24 @@ Namespace Services
                 parts.Add(part)
             Next
             Return True
+        End Function
+
+        ''' <summary>Lagen sind Bruchteile des Rahmens und ragen hoechstens um ein paar Breiten hinaus.
+        ''' Weit groessere Zahlen liefen beim Rastern ueber (Unendlich minus Unendlich) und braechen
+        ''' die ganze Uebernahme ab.</summary>
+        Private Const MaxCoordinate As Double = 1000.0
+
+        ''' <summary>Darunter ist ein Tupfer auch im groessten Bild unsichtbar.</summary>
+        Private Const MinDabRadius As Double = 0.000001
+
+        Private Shared Function IsPlausible(part As XmpMaskPart) As Boolean
+            Dim numbers = {part.ZeroX, part.ZeroY, part.FullX, part.FullY, part.Top, part.Left, part.Bottom, part.Right,
+                           part.Angle, part.Feather}
+            ' Auch NaN faellt durch: kein Vergleich damit trifft zu.
+            Return numbers.All(Function(value) Math.Abs(value) <= MaxCoordinate) AndAlso
+                   part.Strokes.All(Function(stroke) stroke.Dabs.All(
+                       Function(dab) Math.Abs(dab.X) <= MaxCoordinate AndAlso Math.Abs(dab.Y) <= MaxCoordinate AndAlso
+                                     dab.Radius <= MaxCoordinate AndAlso Double.IsFinite(dab.Flow) AndAlso Double.IsFinite(dab.Hardness)))
         End Function
 
         Private Shared Function ReadLinear(fields As String) As XmpMaskPart
@@ -222,7 +240,7 @@ Namespace Services
                 Select Case tokens(0)
                     Case "d", "M"
                         If tokens.Length <> 3 Then Return Nothing
-                        If radius > 0 AndAlso flow > 0 Then
+                        If radius >= MinDabRadius AndAlso flow > 0 Then
                             stroke.Dabs.Add(New XmpMaskDab With {.X = numbers(0), .Y = numbers(1), .Radius = radius, .Flow = flow, .Hardness = hardness})
                         End If
                     Case "r"
