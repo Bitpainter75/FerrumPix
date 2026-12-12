@@ -5,8 +5,8 @@ Imports SkiaSharp
 
 Namespace Services
 
-    ''' <summary>Welcher Regler des Farbmischers oder der Farbgradierung gezeigt wird, und sein Gewicht
-    ''' je Bildpunkt. Das Gewicht kommt aus den Groessen, mit denen die Punktkette den Regler anwendet;
+    ''' <summary>Welcher Regler gezeigt wird (Farbmischer, Farbgradierung oder Mitteltoene), und sein
+    ''' Gewicht je Bildpunkt. Das Gewicht kommt aus den Groessen, mit denen die Punktkette den Regler anwendet;
     ''' hier wird es nur auf 0 bis 1 bezogen (1 ist die staerkste Stelle dieses Reglers).</summary>
     Friend NotInheritable Class SliderInfluence
 
@@ -16,10 +16,12 @@ Namespace Services
             MixerLuminance
             GradeColor
             GradeLuminance
+            Midtones
         End Enum
 
         Public ReadOnly Part As InfluencePart
-        ''' <summary>Band 0 (Rot) bis 7 (Magenta), oder Zone 0 Tiefen, 1 Mitten, 2 Lichter, 3 Global.</summary>
+        ''' <summary>Band 0 (Rot) bis 7 (Magenta), oder Zone 0 Tiefen, 1 Mitten, 2 Lichter, 3 Global;
+        ''' bei den Mitteltoenen ohne Bedeutung.</summary>
         Public ReadOnly Index As Integer
 
         ''' <summary>Bandwert der Kette bei vollem Gewicht.</summary>
@@ -27,6 +29,8 @@ Namespace Services
         ''' <summary>Zonentabelle der Kette und ihr groesster Betrag.</summary>
         Private _zoneTable As Single()
         Private _zonePeak As Single
+        ''' <summary>Blenden, die die Mitteltoene in der Mitte ihrer Glocke anlegen.</summary>
+        Private _midtonesFullStops As Double
 
         Public Sub New(part As InfluencePart, index As Integer)
             Me.Part = part
@@ -47,6 +51,17 @@ Namespace Services
             _zoneTable = table
             _zonePeak = table.Max(Function(v) Math.Abs(v))
         End Sub
+
+        Public Sub UseMidtones(fullStops As Double)
+            _midtonesFullStops = fullStops
+        End Sub
+
+        ''' <summary>Das Gewicht der Mitteltoene aus der Verstaerkung, die die Kette an diesem Bildpunkt
+        ''' angelegt hat (MidtonesGainAt); 0, wo sie keine gerechnet hat.</summary>
+        Public Function MidtonesWeight(gain As Single) As Single
+            If _midtonesFullStops = 0.0 OrElse Single.IsNaN(gain) OrElse gain <= 0.0F Then Return 0.0F
+            Return CSng(Math.Max(0.0, Math.Min(1.0, Math.Log(gain, 2.0) / _midtonesFullStops)))
+        End Function
 
         ''' <summary>Das Gewicht im Farbmischer, aus den drei schon mit ihrem Tor gewichteten
         ''' Verschiebungen dieses Bildpunkts.</summary>
@@ -83,11 +98,14 @@ Namespace Services
         Private Shared ReadOnly InfluenceZones As String() = {"Shadow", "Midtone", "Highlight", "Global"}
 
         ''' <summary>Der Regler zu einem Namen aus dem XAML (AltPreview.Target): MixerHue,
-        ''' MixerSaturation, MixerLuminance am Band <paramref name="band"/>, oder GradeShadowColor bis
-        ''' GradeGlobalLuminance. Nothing fuer jeden anderen Namen.</summary>
+        ''' MixerSaturation, MixerLuminance am Band <paramref name="band"/>, GradeShadowColor bis
+        ''' GradeGlobalLuminance, oder Midtones. Nothing fuer jeden anderen Namen.</summary>
         Friend Shared Function SliderInfluenceFor(target As String, band As String) As SliderInfluence
             If String.IsNullOrEmpty(target) Then Return Nothing
             Dim part As SliderInfluence.InfluencePart
+            If String.Equals(target, NameOf(ImageAdjustments.Midtones), StringComparison.Ordinal) Then
+                Return New SliderInfluence(SliderInfluence.InfluencePart.Midtones, 0)
+            End If
             If target.StartsWith("Mixer", StringComparison.Ordinal) Then
                 Dim bandIndex = Array.IndexOf(InfluenceBands, band)
                 If bandIndex < 0 OrElse Not [Enum].TryParse(target, part) Then Return Nothing
@@ -102,14 +120,19 @@ Namespace Services
         End Function
 
         ''' <summary>Das Rezept der Ansicht: alles wie eingestellt, aber von Farbmischer bzw.
-        ''' Farbgradierung nur der gezeigte Regler, auf einem festen Ausschlag. So zeigt sie auch einen
+        ''' Farbgradierung nur der gezeigte Regler, auf einem festen Ausschlag, ebenso die Mitteltoene. So zeigt sie auch einen
         ''' Regler auf 0, und die Nachbarn mischen sich nicht ein.
         ''' <paramref name="mixerVersion"/> ist die Fassung, die der erste Zug am Farbmischer bekaeme.</summary>
         Private Shared Function InfluenceRecipe(adj As ImageAdjustments, influence As SliderInfluence, mixerVersion As Integer) As ImageAdjustments
             Const probeValue As Single = 50.0F
             Dim recipe = adj.Clone()
             Dim setValue = Sub(name As String, value As Single) GetType(ImageAdjustments).GetProperty(name).SetValue(recipe, value)
-            If influence.IsMixer Then
+            If influence.Part = SliderInfluence.InfluencePart.Midtones Then
+                ' Ihr Gewicht haengt an der Lage nach den Tiefen und nicht an der eigenen Stellung; die
+                ' Fassung ist die des Rezepts, ohne Wirkung die, die der erste Zug bekaeme.
+                recipe.MidtonesVersion = ImageAdjustments.MidtonesVersionOnOpen(adj)
+                recipe.Midtones = 1.0
+            ElseIf influence.IsMixer Then
                 For Each band In InfluenceBands
                     setValue(band & "Hue", 0.0F) : setValue(band & "Saturation", 0.0F) : setValue(band & "Luminance", 0.0F)
                 Next
@@ -153,7 +176,10 @@ Namespace Services
                 ' Die Lichtquellen rechnen vor der Kette, ausser beim Filmnegativ (ApplyPointChainStageCore).
                 If HasActiveLightSources(recipe) AndAlso Not recipe.NegativeEnabled Then processed = ApplyLightingStage(processed, recipe, owned)
                 Dim chain = BuildPointOpChain(recipe, processed)
-                If influence.IsMixer Then
+                If influence.Part = SliderInfluence.InfluencePart.Midtones Then
+                    If chain.MidtonesParameters Is Nothing Then Return Nothing
+                    influence.UseMidtones(chain.MidtonesStops * chain.MidtonesParameters.Peak)
+                ElseIf influence.IsMixer Then
                     Dim hue, saturation, luminance As Single
                     GetHslBandValues(influence.Index, chain.Hsl, hue, saturation, luminance)
                     influence.UseBandValue(hue + saturation + luminance)

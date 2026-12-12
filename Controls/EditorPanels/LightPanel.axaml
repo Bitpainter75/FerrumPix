@@ -121,6 +121,7 @@
                 <TextBlock Text="Mitteltöne" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                 <icons:RoundSlider Grid.Column="1" Minimum="-2" Maximum="2"
+                                   icons:AltPreview.Target="Midtones"
                                    Value="{Binding Midtones}"
                                    WheelIncrement="0.01" Margin="0,0" />
                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"

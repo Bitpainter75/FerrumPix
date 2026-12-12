@@ -5914,6 +5914,7 @@ Namespace Services
 
                         If pointColorShown >= 0.0 Then PointColorMath.Visualize(pointColorShown, rr, gg, bb)
                         If influence IsNot Nothing Then
+                            If influence.Part = SliderInfluence.InfluencePart.Midtones Then influenceShown = influence.MidtonesWeight(midGainAt)
                             rr = influenceShown : gg = influenceShown : bb = influenceShown
                         End If
 

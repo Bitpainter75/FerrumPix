@@ -35,6 +35,9 @@
 - **The Windows installer speaks your language.** It now comes in the same languages as FerrumPix
   and falls back to English. Until now it was German on every system that was not set to English.
 
+- **ALT works over Midtones too.** Hold ALT over the slider and the picture shows which parts it reaches,
+  bright where it acts fully and black where it does nothing.
+
 - **Exports from Sony compacts name the lens.** The RX100, RX10, RX1 and ZV-1 series write no lens name
   into their raw files, so exported photos showed none. They now carry one such as "9.4-25.7mm f/1.8-2.8".
 

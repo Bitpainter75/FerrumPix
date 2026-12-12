@@ -35,7 +35,7 @@ Namespace ViewModels
         ''' <summary>Zeigt die Ansicht zu einem Regler. <paramref name="target"/> ist der Name aus dem
         ''' XAML (AltPreview.Target). Belichtung, Lichter und Weiss zeigen, was oben beschnitten ist,
         ''' Tiefen und Schwarz, was unten, wie im Referenzprogramm
-        ''' (<see cref="ImageProcessor.RenderClippingView"/>). Farbmischer und Farbgradierung zeigen ihr
+        ''' (<see cref="ImageProcessor.RenderClippingView"/>). Farbmischer, Farbgradierung und Mitteltoene zeigen ihr
         ''' Gewicht je Bildpunkt (<see cref="ImageProcessor.RenderSliderInfluence"/>). Mehrfach aufzurufen
         ''' ist harmlos.</summary>
         Public Sub BeginAltPreview(target As String)
