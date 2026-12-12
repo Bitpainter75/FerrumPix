@@ -1,4 +1,4 @@
-## Unreleased
+## 0.9.99
 
 ### Changes
 
@@ -21,6 +21,10 @@
   cropped, rotated, straightened or resized on saving, the frames now move with the picture.
   People who were cut away no longer remain in the file by name. With a perspective correction or
   a distortion the frames are left out.
+
+- **Raw photos are developed once on opening.** When a raw photo had an exposure or highlights
+  setting, from your edit or from the camera, the editor prepared it a second time shortly after
+  it had opened. That second pass is gone.
 
 - **Transparent areas no longer count as black in the histogram,** nor in the waveform and the RGB
   parade. A cut-out PNG or empty corners after straightening used to pile up at the left edge and

@@ -112,6 +112,27 @@
 
   <releases>
 
+    <release version="0.9.99-1" date="2026-12-12">
+      <description>
+        <p>This update makes searching and filtering more dependable, finds places in your language, and fixes the move of the data folder:</p>
+        <p xml:lang="de">Dieses Update macht Suche und Filter zuverlässiger, findet Orte in deiner Sprache und behebt den Umzug des Datenordners:</p>
+        <ul>
+          <li>Places are found under their names in other languages and by region, and they are shown in the language of the interface. This needs the new place table, which the settings offer as an update.</li>
+          <li xml:lang="de">Orte werden unter ihren Namen in anderen Sprachen und über die Region gefunden und in der Sprache der Oberfläche angezeigt. Dafür braucht es die neue Ortstabelle, die die Einstellungen als Aktualisierung anbieten.</li>
+          <li>Camera, lens and date filters work together with a search, searching by capture date compares real dates, and each camera appears once in the filters.</li>
+          <li xml:lang="de">Kamera-, Objektiv- und Datumsfilter arbeiten mit einer Suche zusammen, die Suche nach dem Aufnahmedatum vergleicht echte Daten, und jede Kamera steht nur einmal in den Filtern.</li>
+          <li>Gradient masks in XMP presets come through at their real strength and shape.</li>
+          <li xml:lang="de">Verlaufsmasken in XMP-Presets kommen in ihrer richtigen Stärke und Form an.</li>
+          <li>Face frames from other programs stay on the faces when a photo is cropped, rotated or resized on saving.</li>
+          <li xml:lang="de">Gesichtsrahmen aus anderen Programmen bleiben auf den Gesichtern, wenn ein Foto beim Speichern zugeschnitten, gedreht oder verkleinert wird.</li>
+          <li>Holding SHIFT while dragging a slider moves it ten times more slowly, and importing from a card knows more placeholders for folder and file names.</li>
+          <li xml:lang="de">Mit gehaltener SHIFT-Taste bewegt sich ein Regler beim Ziehen zehnmal langsamer, und der Import von der Speicherkarte kennt mehr Platzhalter für Ordner- und Dateinamen.</li>
+          <li>Fixes: moving the data folder to another drive works reliably, Nextcloud photos keep their capture date, hidden folders and the data folder stay out of the gallery, and the window fits the screen with display scaling.</li>
+          <li xml:lang="de">Behoben: Der Umzug des Datenordners auf ein anderes Laufwerk klappt zuverlässig, Nextcloud-Fotos behalten ihr Aufnahmedatum, versteckte Ordner und der Datenordner bleiben aus der Galerie heraus, und das Fenster passt auch bei Bildschirmskalierung auf den Schirm.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="0.9.98-1" date="2026-12-09">
       <description>
         <p>This update brings your own camera profiles, more reliable ratings and keywords, and many smaller improvements:</p>
