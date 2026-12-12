@@ -14,6 +14,9 @@
   file next to the photo. Renaming, moving, copying and deleting in FerrumPix now takes that file
   along instead of leaving it behind.
 
+- **The Windows installer speaks your language.** It now comes in the same languages as FerrumPix
+  and falls back to English. Until now it was German on every system that was not set to English.
+
 ## 0.9.99
 
 ### Changes
