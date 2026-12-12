@@ -7598,6 +7598,9 @@
   <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_c2bc6e7d" xml:space="preserve">
     <value>Ausgefressene Lichter rot und zugelaufene Tiefen blau markieren</value>
   </data>
+  <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_940dd3fb" xml:space="preserve">
+    <value>Ausgefressene Lichter rot und zugelaufene Tiefen blau markieren. Mit dem Zeiger auf Belichtung, Lichter, Tiefen, Weiß oder Schwarz einmal ALT antippen zeigt nur das Beschnittene, noch einmal ALT nimmt es weg.</value>
+  </data>
   <data name="Auf_festen_Wert_setzen_1160d09e" xml:space="preserve">
     <value>Auf festen Wert setzen</value>
   </data>

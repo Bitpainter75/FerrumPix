@@ -7638,6 +7638,9 @@
   <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_c2bc6e7d" xml:space="preserve">
     <value>Uitgebeten hoge lichten rood en dichtgelopen schaduwen blauw markeren</value>
   </data>
+  <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_940dd3fb" xml:space="preserve">
+    <value>Uitgebeten hoge lichten rood en dichtgelopen schaduwen blauw markeren. Tik met de aanwijzer op Belichting, Hooglichten, Schaduwen, Wit of Zwart eenmaal op ALT om alleen te zien wat is afgekapt. Nogmaals ALT haalt het weer weg.</value>
+  </data>
   <data name="Auf_festen_Wert_setzen_1160d09e" xml:space="preserve">
     <value>Op een vaste waarde zetten</value>
   </data>

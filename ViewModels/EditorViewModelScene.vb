@@ -360,6 +360,8 @@ Namespace ViewModels
         ''' (FlushPendingDisplayRegion). In der Einpassen-Ansicht klemmt nichts.</summary>
         Private Sub BlitSceneRegionToDisplay(rect As SKRectI)
             PerformanceTraceService.Measure("Editor: Blit", Sub() BlitSceneRegionToDisplayCore(rect))
+            ' Steht eine Ansicht unter ALT, folgt sie der neuen Szene (EditorViewModelAltPreview.vb).
+            If _altPreviewTarget.Length > 0 Then RefreshAltPreview()
         End Sub
 
         Private Sub BlitSceneRegionToDisplayCore(rect As SKRectI)

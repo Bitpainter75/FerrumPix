@@ -7598,6 +7598,9 @@
   <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_c2bc6e7d" xml:space="preserve">
     <value>Segna le alte luci bruciate in rosso e le ombre chiuse in blu</value>
   </data>
+  <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_940dd3fb" xml:space="preserve">
+    <value>Segna le alte luci bruciate in rosso e le ombre chiuse in blu. Con il puntatore su Esposizione, Luci, Ombre, Bianco o Nero, premere ALT una volta mostra solo ciò che è tagliato. Premere ALT di nuovo lo toglie.</value>
+  </data>
   <data name="Auf_festen_Wert_setzen_1160d09e" xml:space="preserve">
     <value>Imposta un valore fisso</value>
   </data>

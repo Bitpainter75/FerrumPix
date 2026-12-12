@@ -7599,6 +7599,9 @@
   <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_c2bc6e7d" xml:space="preserve">
     <value>Mark blown highlights in red and crushed shadows in blue</value>
   </data>
+  <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_940dd3fb" xml:space="preserve">
+    <value>Mark blown highlights in red and crushed shadows in blue. With the pointer on Exposure, Highlights, Shadows, White or Black, tapping ALT once shows only what is clipped, tapping ALT again takes it away.</value>
+  </data>
   <data name="Auf_festen_Wert_setzen_1160d09e" xml:space="preserve">
     <value>Set to a fixed value</value>
   </data>

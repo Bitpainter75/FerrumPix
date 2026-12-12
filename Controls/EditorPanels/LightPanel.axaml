@@ -74,6 +74,7 @@
                            Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                 <icons:RoundSlider Grid.Column="1" Minimum="-125" Maximum="125"
+                                   icons:AltPreview.Target="Exposure"
                                    Value="{Binding Exposure}"
                                    WheelIncrement="0.25" Margin="0,0" />
                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
@@ -104,6 +105,7 @@
                 <TextBlock Text="Lichter" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                 <icons:RoundSlider Grid.Column="1" Minimum="-100" Maximum="100"
+                                   icons:AltPreview.Target="Highlights"
                                    Value="{Binding Highlights}" Margin="0,0" />
                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value slider-value-wide"
                                          Value="{Binding Highlights, Mode=TwoWay}" Minimum="-100" Maximum="100"
@@ -129,6 +131,7 @@
                 <TextBlock Text="Tiefen" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                 <icons:RoundSlider Grid.Column="1" Minimum="-100" Maximum="100"
+                                   icons:AltPreview.Target="ShadowsLevel"
                                    Value="{Binding ShadowsLevel}" Margin="0,0" />
                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value slider-value-wide"
                                          Value="{Binding ShadowsLevel, Mode=TwoWay}" Minimum="-100" Maximum="100"
@@ -138,6 +141,7 @@
                 <TextBlock Text="Weiß" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                 <icons:RoundSlider Grid.Column="1" Minimum="-100" Maximum="100"
+                                   icons:AltPreview.Target="Whites"
                                    Value="{Binding Whites}" Margin="0,0" />
                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value slider-value-wide"
                                          Value="{Binding Whites, Mode=TwoWay}" Minimum="-100" Maximum="100"
@@ -147,6 +151,7 @@
                 <TextBlock Text="Schwarz" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                 <icons:RoundSlider Grid.Column="1" Minimum="-100" Maximum="100"
+                                   icons:AltPreview.Target="Blacks"
                                    Value="{Binding Blacks}" Margin="0,0" />
                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value slider-value-wide"
                                          Value="{Binding Blacks, Mode=TwoWay}" Minimum="-100" Maximum="100"
@@ -161,7 +166,7 @@
                  sichtbare Schalter. -->
             <CheckBox Content="Clipping-Warnung anzeigen" IsChecked="{Binding ShowClippingWarning}"
                       Margin="0,6,0,0"
-                      ToolTip.Tip="Ausgefressene Lichter rot und zugelaufene Tiefen blau markieren" />
+                      ToolTip.Tip="Ausgefressene Lichter rot und zugelaufene Tiefen blau markieren. Mit dem Zeiger auf Belichtung, Lichter, Tiefen, Weiß oder Schwarz einmal ALT antippen zeigt nur das Beschnittene, noch einmal ALT nimmt es weg." />
         </StackPanel>
     </Expander>
 </UserControl>

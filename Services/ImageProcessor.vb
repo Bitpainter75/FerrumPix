@@ -1921,6 +1921,49 @@ Namespace Services
                 End Sub)
         End Sub
 
+        ''' <summary>Nur das Beschnittene, die Ansicht eines Tonreglers unter ALT. Derselbe Anschlag wie
+        ''' <see cref="MarkClippingInPlace"/> (255 oben, 0 unten, nur voll deckende Punkte), aber JE
+        ''' KANAL: oben ist der Grund schwarz, und ein Kanal am Anschlag leuchtet in seiner Farbe, alle
+        ''' drei ergeben Weiss. Unten (<paramref name="lowEnd"/>) ist der Grund weiss, ein Kanal am
+        ''' Anschlag fehlt darin, alle drei ergeben Schwarz. Hier fragt der Nutzer, welcher Kanal unter
+        ''' seiner Hand anschlaegt; bei der Warnung, die immer an sein kann, zaehlen nur alle drei.
+        ''' Das Ergebnis ist ein neues, deckendes Bild; die Quelle bleibt unberuehrt.</summary>
+        Public Shared Function RenderClippingView(source As SKBitmap, lowEnd As Boolean) As SKBitmap
+            If source Is Nothing OrElse source.Width <= 0 OrElse source.Height <= 0 Then Return Nothing
+            Dim ri As Integer, bi As Integer
+            Select Case source.ColorType
+                Case SKColorType.Bgra8888 : ri = 2 : bi = 0
+                Case SKColorType.Rgba8888 : ri = 0 : bi = 2
+                Case Else : Return Nothing
+            End Select
+            Dim sourcePointer = source.GetPixels()
+            If sourcePointer = IntPtr.Zero Then Return Nothing
+
+            Dim width = source.Width
+            Dim sourceStride = source.RowBytes
+            Dim result = New SKBitmap(width, source.Height, SKColorType.Bgra8888, SKAlphaType.Premul)
+            Dim resultPointer = result.GetPixels()
+            Dim resultStride = result.RowBytes
+            Dim ground = If(lowEnd, CByte(255), CByte(0))
+            Dim limit = If(lowEnd, CByte(0), CByte(255))
+            Dim mark = If(lowEnd, CByte(0), CByte(255))
+            ForEachRow(width, source.Height,
+                Sub(y)
+                    Dim row(width * 4 - 1) As Byte
+                    Marshal.Copy(IntPtr.Add(sourcePointer, y * sourceStride), row, 0, row.Length)
+                    For o = 0 To row.Length - 4 Step 4
+                        Dim opaque = row(o + 3) = 255
+                        Dim r = row(o + ri), g = row(o + 1), b = row(o + bi)
+                        row(o) = If(opaque AndAlso b = limit, mark, ground)
+                        row(o + 1) = If(opaque AndAlso g = limit, mark, ground)
+                        row(o + 2) = If(opaque AndAlso r = limit, mark, ground)
+                        row(o + 3) = 255
+                    Next
+                    Marshal.Copy(row, 0, IntPtr.Add(resultPointer, y * resultStride), row.Length)
+                End Sub)
+            Return result
+        End Function
+
         ''' <summary>Schneidet ein Rechteck aus <paramref name="source"/> als Avalonia-Bitmap aus.
         ''' <paramref name="rotationDegrees"/> (0/90/180/270) dreht den AUSGESCHNITTENEN Inhalt zusätzlich -
         ''' nötig für das Retusche-Live-Overlay: dessen Bitmap liegt im ungedrehten Arbeitsbild, das Overlay

@@ -294,9 +294,11 @@ stage.addEventListener('wheel', event => {
 }, { passive: false });
 stage.addEventListener('contextmenu', event => event.preventDefault());
 
+let altDown = null;
 function onKey(event, kind) {
   // F12 bleibt beim Browser, sonst kaeme niemand mehr an dessen Werkzeuge.
   if (event.key === 'F12') return;
+  if (event.key === 'Alt' || event.key === 'AltGraph') altDown = kind === 'down' ? event : null;
   const message = { t: 'k', e: kind, code: event.code, key: event.key, mods: modifiers(event) };
   // Ein einzelnes Zeichen ist Text, solange keine Befehlstaste gehalten wird. AltGr meldet sich
   // unter Windows als Strg+Alt und ist trotzdem Text.
@@ -316,6 +318,13 @@ function onKey(event, kind) {
   send(message);
   event.preventDefault();
 }
+// Wechselt der Nutzer mit gedruecktem ALT den Reiter (ALT+TAB), kommt das Loslassen hier nie an. Was in
+// der Anwendung an der gehaltenen Taste haengt, bliebe stehen; deshalb gilt sie mit dem Fokus als los.
+addEventListener('blur', () => {
+  if (!altDown) return;
+  send({ t: 'k', e: 'up', code: altDown.code, key: altDown.key, mods: 0 });
+  altDown = null;
+});
 stage.addEventListener('keydown', event => onKey(event, 'down'));
 stage.addEventListener('keyup', event => onKey(event, 'up'));
 // Hat das Feld fuer das Einfuegen gerade den Fokus, kommen die Tasten dort an.

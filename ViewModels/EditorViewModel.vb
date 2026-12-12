@@ -6152,6 +6152,8 @@ Namespace ViewModels
 
         Private Sub BeginDocumentLoad()
             _documentLoadDepth += 1
+            ' Die Ansicht unter ALT gehoert zum alten Bild.
+            EndAltPreview()
         End Sub
 
         Private Sub EndDocumentLoad()
@@ -6439,6 +6441,8 @@ Namespace ViewModels
                     ' Objekt-, Retusche-, Pinsel- und Transformwerkzeuge verdecken mit dem roten
                     ' Overlay genau das, woran man arbeitet - dort verschwindet es sofort.
                     If CoversMaskOverlay(value) Then HideMaskOverlay()
+                    ' Der Regler, zu dem eine Ansicht unter ALT gehoert, ist mit dem Werkzeug weg.
+                    EndAltPreview()
                     ' Die Clipping-Warnung gehoert zu den Werkzeugen mit Reglern: ihr Schalter steht
                     ' im Analysepanel, das alle fuenf zeigen. Zwischen ihnen bleibt sie an - wer an
                     ' den Lichtern arbeitet und zur Kurve wechselt, will dieselbe Antwort weiter

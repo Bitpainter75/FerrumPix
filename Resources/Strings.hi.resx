@@ -7638,6 +7638,9 @@
   <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_c2bc6e7d" xml:space="preserve">
     <value>उड़े हुए उजले हिस्से लाल में और दबी हुई छायाएँ नीले में चिह्नित करें</value>
   </data>
+  <data name="Ausgefressene_Lichter_rot_und_zugelaufene_Tiefen_940dd3fb" xml:space="preserve">
+    <value>उड़े हुए उजले हिस्से लाल में और दबी हुई छायाएँ नीले में चिह्नित करें। एक्सपोज़र, उजले हिस्से, छायाएँ, सफ़ेद या काला पर संकेतक रखकर एक बार ALT दबाने से केवल कटे हुए हिस्से दिखते हैं, दोबारा ALT दबाने से वे हट जाते हैं।</value>
+  </data>
   <data name="Auf_festen_Wert_setzen_1160d09e" xml:space="preserve">
     <value>एक निश्चित मान पर तय करें</value>
   </data>
