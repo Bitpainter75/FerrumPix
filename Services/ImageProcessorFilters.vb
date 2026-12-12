@@ -3663,22 +3663,24 @@ Namespace Services
         End Function
 
         ' Rohe Histogramm-Zähldaten je Kanal (R/G/B/Luminanz) für den Kurven-Editor.
-        ''' <param name="visibleOnly">Nur Punkte zählen, die mindestens halb deckend sind. Für eine
-        ''' einzelne Ebene auf durchsichtigem Grund: sonst zählte jeder leere Punkt als Schwarz, und
-        ''' ein Berg ganz links drückte die eigentliche Verteilung flach.</param>
-        Public Shared Function BuildChannelHistogramCounts(source As SKBitmap, Optional visibleOnly As Boolean = False) As (R As Integer(), G As Integer(), B As Integer(), L As Integer())
+        ''' <param name="minAlpha">Ab welcher Deckung ein Punkt zählt. Ab Werk alles, was überhaupt
+        ''' sichtbar ist: ganz durchsichtige Stellen (freigestelltes PNG, Ecken nach dem Begradigen)
+        ''' gehören nicht zum Foto. Sonst zählte jeder leere Punkt als Schwarz, und ein Berg ganz
+        ''' links drückte die eigentliche Verteilung flach. Für eine einzelne Ebene 128.</param>
+        Public Shared Function BuildChannelHistogramCounts(source As SKBitmap, Optional minAlpha As Integer = 1) As (R As Integer(), G As Integer(), B As Integer(), L As Integer())
             Dim r = New Integer(255) {}
             Dim g = New Integer(255) {}
             Dim b = New Integer(255) {}
             Dim l = New Integer(255) {}
             If source Is Nothing Then Return (r, g, b, l)
 
+            Dim hasAlpha = source.AlphaType <> SKAlphaType.Opaque
             Dim stepX = Math.Max(1, source.Width \ 400)
             Dim stepY = Math.Max(1, source.Height \ 400)
             For y As Integer = 0 To source.Height - 1 Step stepY
                 For x As Integer = 0 To source.Width - 1 Step stepX
                     Dim c = source.GetPixel(x, y)
-                    If visibleOnly AndAlso c.Alpha < 128 Then Continue For
+                    If hasAlpha AndAlso c.Alpha < minAlpha Then Continue For
                     r(c.Red) += 1
                     g(c.Green) += 1
                     b(c.Blue) += 1

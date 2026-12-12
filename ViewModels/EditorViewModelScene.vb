@@ -445,7 +445,7 @@ Namespace ViewModels
         ''' auf den Hintergrund; zeigte der Untergrund weiter den Hintergrund, stuende bei einer PSD
         ''' ohne deckende unterste Ebene gar nichts da (Nutzerbefund).
         '''
-        ''' Gezaehlt werden nur ihre sichtbaren Punkte (visibleOnly), gezeichnet in Szenengroesse an
+        ''' Gezaehlt werden nur ihre sichtbaren Punkte (minAlpha), gezeichnet in Szenengroesse an
         ''' ihrer Stelle, wie der Export eine einzelne Ebene zeichnet. False, wenn kein Objekt das
         ''' Reglerziel ist; dann gilt die Szene.
         '''
@@ -499,7 +499,7 @@ Namespace ViewModels
                                                                0, 0, width, height,
                                                                New List(Of ImageAnnotation) From {annotation})
                     End Using
-                    Return ImageProcessor.BuildChannelHistogramCounts(layer, visibleOnly:=True)
+                    Return ImageProcessor.BuildChannelHistogramCounts(layer, minAlpha:=128)
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("Editor.ObjectCurveCounts", ex)

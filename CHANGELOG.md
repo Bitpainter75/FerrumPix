@@ -11,6 +11,15 @@
   were shown without a date, search results never got theirs, and without the Memories app search
   conditions on the capture date found nothing.
 
+- **Face frames from other programs stay on the faces.** When a photo carries named faces and is
+  cropped, rotated, straightened or resized on saving, the frames now move with the picture.
+  People who were cut away no longer remain in the file by name. With a perspective correction or
+  a distortion the frames are left out.
+
+- **Transparent areas no longer count as black in the histogram,** nor in the waveform and the RGB
+  parade. A cut-out PNG or empty corners after straightening used to pile up at the left edge and
+  flatten the rest.
+
 - **Places are found under their names in other languages and by region.** A photo taken in
   Munich now turns up when you search for München, Monaco di Baviera or Bayern, and a place name
   from the file such as München is found as Munich too. Setting a place by hand finds München as

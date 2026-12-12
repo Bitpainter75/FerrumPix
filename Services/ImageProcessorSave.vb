@@ -240,10 +240,18 @@ Namespace Services
                 ' doppelt (Belichtung +1 wuerde +2, der Beschnitt schnitte zweimal), denn das
                 ' Grundbild des Rezeptwegs IST diese unterste Ebene.
                 Dim roundtrip = BuildPsdRoundtripRecipe(adj)
+                Dim sourceXmp As Byte() = If(preserveMetadata, ReadSourceXmpForPsd(sourcePath), Nothing)
+                If sourceXmp IsNot Nothing Then
+                    ' Gesichtsrahmen auf das exportierte Bild umrechnen, wie beim Speichern.
+                    Dim uprightWidth = If(adj IsNot Nothing AndAlso adj.SourceWidthPixels > 0, adj.SourceWidthPixels, width)
+                    Dim uprightHeight = If(adj IsNot Nothing AndAlso adj.SourceHeightPixels > 0, adj.SourceHeightPixels, height)
+                    sourceXmp = If(WithCarriedRegions(sourceXmp, BuildRegionCarrier(adj, ImageOrientationService.ReadOrigin(sourcePath),
+                                                                                    uprightWidth, uprightHeight, width, height)), sourceXmp)
+                End If
                 Return PsdWriterService.Save(targetPath, composite, layers,
                                              If(roundtrip Is Nothing, Nothing, PsdRecipeService.Build(roundtrip)),
                                              ReadSourceResolutionDpi(sourcePath),
-                                             If(preserveMetadata, ReadSourceXmpForPsd(sourcePath), Nothing),
+                                             sourceXmp,
                                              deepComposite)
             Finally
                 ' Nur die selbst erzeugten Objektebenen freigeben - Hintergrund und Gesamtbild
@@ -1014,7 +1022,10 @@ Namespace Services
                     Dim tiffMetadata As ExifBuilderService.ExifFieldSet = Nothing
                     Dim jxlExif As Byte() = Nothing
                     Dim jxlXmp As Byte() = Nothing
+                    ' Ebenfalls vorher: beim Speichern ueber das Original traegt es danach keine mehr.
+                    Dim sourceOrigin = SKEncodedOrigin.TopLeft
                     Try
+                        If keepMetadata Then sourceOrigin = ImageOrientationService.ReadOrigin(metadataSource)
                         If keepMetadata Then sourceMetadata = ReadSourceMetadata(metadataSource, targetPath)
                         ' TIFF nimmt die Aufnahmedaten nicht bytegenau mit, sondern als einzelne Felder: die
                         ' Datei IST dort der TIFF-Block, und die Felder gehen beim Schreiben selbst hinein.
@@ -1055,6 +1066,14 @@ Namespace Services
                                 FpxService.Save(targetPath, adj, sourcePath, composite)
                             End Using
                             Return IO.File.Exists(targetPath)
+                        End If
+
+                        ' Gesichtsrahmen im XMP der Quelle auf das neue Bild umrechnen.
+                        If keepMetadata Then
+                            Dim regions = BuildRegionCarrier(renderAdj, sourceOrigin, original.Width, original.Height,
+                                                             processed.Width, processed.Height)
+                            CarryRegions(sourceMetadata, regions)
+                            jxlXmp = If(WithCarriedRegions(jxlXmp, regions), jxlXmp)
                         End If
 
                         ' JPEG und PDF kennen kein Alpha: transparente Bereiche (Radierer-Löcher,
@@ -2351,6 +2370,12 @@ Namespace Services
         ''' uebersetztes Schluesselwort) bleibt Byte fuer Byte stehen; ersetzt wird allein der Text
         ''' dahinter.</summary>
         Private Shared Function WithoutXmpColorFieldsInPngText(chunk As Byte(), length As Integer) As Byte()
+            Return WithEditedPngXmp(chunk, length, AddressOf StripXmpColorFields)
+        End Function
+
+        ''' <summary>Der PNG-Textblock mit dem XMP, das <paramref name="edit"/> daraus macht; gibt es
+        ''' Nothing zurueck, ist nichts zu aendern.</summary>
+        Private Shared Function WithEditedPngXmp(chunk As Byte(), length As Integer, edit As Func(Of Byte(), Byte())) As Byte()
             Try
                 Dim data(length - 1) As Byte
                 Buffer.BlockCopy(chunk, 8, data, 0, length)
@@ -2361,7 +2386,7 @@ Namespace Services
                 Dim xmp(data.Length - textOffset - 1) As Byte
                 Buffer.BlockCopy(data, textOffset, xmp, 0, xmp.Length)
 
-                Dim cleaned = StripXmpColorFields(xmp)
+                Dim cleaned = edit(xmp)
                 If cleaned Is Nothing Then Return chunk
 
                 Dim header(textOffset - 1) As Byte
@@ -2399,6 +2424,14 @@ Namespace Services
         ''' entfernen, kommt es UNVERAENDERT zurueck. Das Segment wird neu gebaut, weil sich seine
         ''' Laengenangabe mitaendert.</summary>
         Private Shared Function WithoutXmpColorFields(segment As Byte()) As Byte()
+            Return WithEditedJpegXmp(segment, AddressOf StripXmpColorFields)
+        End Function
+
+        ''' <summary>Das JPEG-Segment mit dem XMP, das <paramref name="edit"/> daraus macht; gibt es
+        ''' Nothing zurueck, ist es keins oder passte das Ergebnis nicht mehr in ein Segment, kommt es
+        ''' unveraendert zurueck.</summary>
+        Private Shared Function WithEditedJpegXmp(segment As Byte(), edit As Func(Of Byte(), Byte())) As Byte()
+            If segment Is Nothing Then Return segment
             Dim identifier = Text.Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/" & ChrW(0))
             If segment.Length <= 4 + identifier.Length Then Return segment
             If segment(1) <> &HE1 OrElse Not StartsWithBytes(segment, 4, identifier) Then Return segment
@@ -2407,9 +2440,9 @@ Namespace Services
             Dim xmp(xmpLength - 1) As Byte
             Buffer.BlockCopy(segment, 4 + identifier.Length, xmp, 0, xmpLength)
 
-            Dim cleaned = StripXmpColorFields(xmp)
+            Dim cleaned = edit(xmp)
             If cleaned Is Nothing Then Return segment
-            Return CreateJpegAppSegment(&HE1, CombineBytes(identifier, cleaned))
+            Return If(CreateJpegAppSegment(&HE1, CombineBytes(identifier, cleaned)), segment)
         End Function
 
         ''' <summary>Position eines Eintrags in einem Verzeichnis, oder 0.</summary>

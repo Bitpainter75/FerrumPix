@@ -9551,6 +9551,8 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             ' Rechnung zeigen die drei Analysebilder am selben Bild verschiedene Werte, sobald es
             ' Transparenz gibt (Befund 2026-08-16).
             Dim sourceIsPremul = source.AlphaType = SKAlphaType.Premul
+            ' Ohne Deckungskanal steht in seinem Byte irgendetwas, auch 0.
+            Dim hasAlpha = source.AlphaType <> SKAlphaType.Opaque
             Dim sourceRowBytes = source.RowBytes
             Dim sourceRow(If(fastRead, sourceRowBytes, 1) - 1) As Byte
 
@@ -9576,6 +9578,9 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                             r0 = sourceRow(p) : g0 = sourceRow(p + 1) : b0 = sourceRow(p + 2)
                         End If
                         Dim a0 = sourceRow(p + 3)
+                        ' Ganz durchsichtig gehoert nicht zum Foto (freigestelltes PNG, Ecken nach
+                        ' dem Begradigen) und zaehlt wie im Histogramm nicht als Schwarz.
+                        If a0 = 0 AndAlso hasAlpha Then Continue For
                         ' Bei Alpha 0 stehen in einem vormultiplizierten Bild ohnehin Nullen, bei 255
                         ' aendert die Rechnung nichts - nur dazwischen muss zurueckgerechnet werden.
                         ' CInt VOR der Multiplikation: eine Byte-Multiplikation wirft bei Ueberlauf.
@@ -9587,6 +9592,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                         c = New SKColor(r0, g0, b0)
                     Else
                         c = source.GetPixel(columnOffsets(column) \ 4, y)
+                        If c.Alpha = 0 AndAlso hasAlpha Then Continue For
                     End If
                     For b = 0 To blocks - 1
                         Dim value As Integer
