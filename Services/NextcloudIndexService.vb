@@ -125,17 +125,17 @@ Namespace Services
                             If Not r.Read() Then Return Nothing
                             Dim storedEtag = If(r.IsDBNull(0), "", r.GetString(0))
                             If Not String.Equals(storedEtag, etag, StringComparison.Ordinal) Then Return Nothing
+                            ' Ein LEERES Datum stammt aus einer Fassung, die Aufnahmen von vor 1970
+                            ' ohne Datum ablegte: einmal neu holen. Put schreibt seitdem immer eine
+                            ' Zahl, 0 heisst dort "der Server hat keins".
+                            If r.IsDBNull(5) Then Return Nothing
                             Dim photo As New NextcloudService.NextcloudPhoto()
                             photo.FileId = ParseFileId(fileId)
                             photo.Size = If(r.IsDBNull(1), 0L, r.GetInt64(1))
                             photo.FileName = If(r.IsDBNull(2), "", r.GetString(2))
                             photo.Permissions = If(r.IsDBNull(3), "", r.GetString(3))
                             photo.SetCachedTags(SplitTags(If(r.IsDBNull(4), "", r.GetString(4))))
-                            Dim taken = If(r.IsDBNull(5), "", r.GetString(5))
-                            Dim epoch As Long
-                            If Long.TryParse(taken, NumberStyles.Integer, CultureInfo.InvariantCulture, epoch) Then
-                                photo.DateTaken = epoch
-                            End If
+                            photo.DateTaken = ParseEpoch(r.GetString(5))
                             If Not r.IsDBNull(6) AndAlso Not r.IsDBNull(7) Then
                                 photo.Latitude = r.GetDouble(6)
                                 photo.Longitude = r.GetDouble(7)
@@ -178,7 +178,7 @@ Namespace Services
                                 result.Add(New LibraryImageMeta With {
                                     .FilePath = NextcloudService.MakePseudoPath(fileId, fileName),
                                     .Tags = SplitTags(If(reader.IsDBNull(2), "", reader.GetString(2))),
-                                    .DateTaken = If(reader.IsDBNull(3), "", reader.GetString(3)),
+                                    .DateTaken = ToCatalogDate(If(reader.IsDBNull(3), "", reader.GetString(3))),
                                     .Camera = If(reader.IsDBNull(4), "", reader.GetString(4)),
                                     .Iso = If(reader.IsDBNull(5), CType(Nothing, Integer?), reader.GetInt32(5)),
                                     .Aperture = If(reader.IsDBNull(6), CType(Nothing, Double?), reader.GetDouble(6)),
@@ -199,6 +199,20 @@ Namespace Services
                 result.Clear()
             End Try
             Return result
+        End Function
+
+        ''' <summary>Die gespeicherte Aufnahmezeit, Sekunden seit 1970; 0, wenn keine da ist.</summary>
+        Private Shared Function ParseEpoch(stored As String) As Long
+            Dim epoch As Long
+            Return If(Long.TryParse(stored, NumberStyles.Integer, CultureInfo.InvariantCulture, epoch), epoch, 0L)
+        End Function
+
+        ''' <summary>Die gespeicherte Aufnahmezeit in der Form des Katalogs ("JJJJ:MM:TT hh:mm:ss").
+        ''' Die Suchbedingungen lesen nur diese; als Sekundenzahl traf keine Bedingung auf das
+        ''' Aufnahmedatum je ein Nextcloud-Foto.</summary>
+        Private Shared Function ToCatalogDate(stored As String) As String
+            Dim taken = NextcloudService.NextcloudPhoto.TakenTimeFromEpoch(ParseEpoch(stored))
+            Return If(taken.HasValue, taken.Value.ToString("yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture), "")
         End Function
 
         ''' <summary>Speichert die Einzelheiten einer Aufnahme unter ihrem Etag.</summary>
@@ -222,9 +236,9 @@ Namespace Services
                         cmd.Parameters.AddWithValue("$p", If(CObj(photo.FileName), DBNull.Value))
                         cmd.Parameters.AddWithValue("$perm", If(CObj(photo.Permissions), DBNull.Value))
                         cmd.Parameters.AddWithValue("$tags", JoinTags(photo.Tags))
-                        cmd.Parameters.AddWithValue("$dt", If(photo.TakenEpoch > 0,
-                                                              CObj(photo.TakenEpoch.ToString(CultureInfo.InvariantCulture)),
-                                                              DBNull.Value))
+                        ' Immer eine Zahl, auch die 0 (kein Datum) und negative (vor 1970); ein leeres
+                        ' Feld liest TryGet als alten Eintrag.
+                        cmd.Parameters.AddWithValue("$dt", photo.TakenEpoch.ToString(CultureInfo.InvariantCulture))
                         ' Nur als Paar, wie ueberall. Die Einzelheiten von Memories kennen keinen
                         ' Ort; dort bleiben die Spalten leer, und die Karte fragt ueber WebDAV nach.
                         Dim hasGps = photo.Latitude.HasValue AndAlso photo.Longitude.HasValue

@@ -2107,11 +2107,11 @@ Namespace Models
             item.SetServerCoordinates(photo.Latitude, photo.Longitude)
             ' Die Aufnahmezeit kommt als Sekunden seit 1970. TakenEpoch waehlt zwischen den beiden
             ' Feldnamen, die der Server je nach Endpunkt benutzt.
-            If photo.TakenEpoch > 0 Then
-                Dim taken = DateTimeOffset.FromUnixTimeSeconds(photo.TakenEpoch).LocalDateTime
+            Dim taken = photo.TakenTime
+            If taken.HasValue Then
                 item.ExifDateTaken = taken
-                item.FileCreatedAt = taken
-                item.DateModified = If(photo.Mtime > 0, DateTimeOffset.FromUnixTimeSeconds(photo.Mtime).LocalDateTime, taken)
+                item.FileCreatedAt = taken.Value
+                item.DateModified = If(photo.Mtime > 0, DateTimeOffset.FromUnixTimeSeconds(photo.Mtime).LocalDateTime, taken.Value)
             End If
             Return item
         End Function
@@ -3131,9 +3131,9 @@ Namespace Models
             SetServerCoordinates(photo.Latitude, photo.Longitude)
             Dim stichworte = photo.Tags
             If stichworte.Count > 0 Then Me.Tags = stichworte
-            If photo.TakenEpoch > 0 AndAlso ExifDateTaken = DateTime.MinValue Then
-                ExifDateTaken = DateTimeOffset.FromUnixTimeSeconds(photo.TakenEpoch).LocalDateTime
-            End If
+            ' HasValue, kein Vergleich mit DateTime.MinValue: der ergibt bei einem fehlenden Datum
+            ' Nothing und gilt als falsch, ein Suchtreffer bliebe also gerade dann ohne Datum.
+            If Not ExifDateTaken.HasValue Then ExifDateTaken = photo.TakenTime
         End Sub
 
         ''' <summary>Holt einmalig die Detail-Metadaten des Immich-Assets nach (GET /api/assets/{id}) und

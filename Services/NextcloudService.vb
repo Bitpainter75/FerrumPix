@@ -469,6 +469,28 @@ Namespace Services
                 End Get
             End Property
 
+            ''' <summary>Die Aufnahmezeit als Ortszeit, oder Nothing (siehe
+            ''' <see cref="TakenTimeFromEpoch"/>).</summary>
+            <JsonIgnore>
+            Public ReadOnly Property TakenTime As DateTime?
+                Get
+                    Return TakenTimeFromEpoch(TakenEpoch)
+                End Get
+            End Property
+
+            ''' <summary>Sekunden seit 1970 als Ortszeit. NUR DIE NULL HEISST "KEIN DATUM": Aufnahmen
+            ''' von vor 1970 (datierte Scans) kommen als negative Zahl, und wer alles unter null
+            ''' verwirft, zeigt sie ohne Datum. Ein Wert ausserhalb dessen, was DateTime fasst, gibt
+            ''' Nothing statt einer Ausnahme.</summary>
+            Public Shared Function TakenTimeFromEpoch(epoch As Long) As DateTime?
+                If epoch = 0 Then Return Nothing
+                Try
+                    Return DateTimeOffset.FromUnixTimeSeconds(epoch).LocalDateTime
+                Catch ex As ArgumentOutOfRangeException
+                    Return Nothing
+                End Try
+            End Function
+
             ''' <summary>Ob das Original an Ort und Stelle ersetzt werden darf. AM ELEMENT gelesen
             ''' und nicht angenommen: in einem geteilten Ordner fehlt das U, und ein Speichern
             ''' liefe dort ins Leere.</summary>
