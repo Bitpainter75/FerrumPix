@@ -8055,8 +8055,8 @@
   <data name="Aus_Der_Katalog_liest_nur_Metadaten_An_Neue_oder_57bb83b3" xml:space="preserve">
     <value>끔: 카탈로그가 메타데이터만 읽습니다. 켬: 새로운 사진이나 변경된 사진에 로컬 AI 키워드가 붙습니다.</value>
   </data>
-  <data name="Maximale_Stichw_rter_je_Bild_e16a79c4" xml:space="preserve">
-    <value>사진당 최대 키워드 수</value>
+  <data name="Maximale_KI_Stichw_rter_je_Bild_eb58de40" xml:space="preserve">
+    <value>사진당 최대 AI 키워드 수</value>
   </data>
   <data name="Die_besten_Treffer_bleiben_erhalten_modellspezif_62729c52" xml:space="preserve">
     <value>가장 잘 맞는 결과가 남습니다. 모델 자체의 최솟값도 함께 적용됩니다.</value>

@@ -8011,8 +8011,8 @@
   <data name="Aus_Der_Katalog_liest_nur_Metadaten_An_Neue_oder_57bb83b3" xml:space="preserve">
     <value>Desactivado: el catálogo solo lee metadatos. Activado: las imágenes nuevas o modificadas reciben palabras clave de IA locales.</value>
   </data>
-  <data name="Maximale_Stichw_rter_je_Bild_e16a79c4" xml:space="preserve">
-    <value>Máximo de palabras clave por imagen</value>
+  <data name="Maximale_KI_Stichw_rter_je_Bild_eb58de40" xml:space="preserve">
+    <value>Máximo de palabras clave de IA por imagen</value>
   </data>
   <data name="Die_besten_Treffer_bleiben_erhalten_modellspezif_62729c52" xml:space="preserve">
     <value>Se conservan las mejores coincidencias; además se aplican los valores mínimos propios del modelo.</value>

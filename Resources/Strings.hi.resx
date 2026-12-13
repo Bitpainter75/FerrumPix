@@ -8055,8 +8055,8 @@
   <data name="Aus_Der_Katalog_liest_nur_Metadaten_An_Neue_oder_57bb83b3" xml:space="preserve">
     <value>बंद: कैटलॉग केवल मेटाडेटा पढ़ता है। चालू: नए या बदले हुए चित्रों को स्थानीय एआई कीवर्ड मिलते हैं।</value>
   </data>
-  <data name="Maximale_Stichw_rter_je_Bild_e16a79c4" xml:space="preserve">
-    <value>प्रति चित्र अधिकतम कीवर्ड</value>
+  <data name="Maximale_KI_Stichw_rter_je_Bild_eb58de40" xml:space="preserve">
+    <value>प्रति चित्र अधिकतम एआई कीवर्ड</value>
   </data>
   <data name="Die_besten_Treffer_bleiben_erhalten_modellspezif_62729c52" xml:space="preserve">
     <value>सर्वोत्तम मिलान बने रहते हैं; इसके अतिरिक्त मॉडल के अपने न्यूनतम मान भी लागू होते हैं।</value>

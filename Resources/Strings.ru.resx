@@ -8051,8 +8051,8 @@
   <data name="Aus_Der_Katalog_liest_nur_Metadaten_An_Neue_oder_57bb83b3" xml:space="preserve">
     <value>Выкл.: каталог читает только метаданные. Вкл.: новые или изменённые снимки получают локальные ИИ-ключевые слова.</value>
   </data>
-  <data name="Maximale_Stichw_rter_je_Bild_e16a79c4" xml:space="preserve">
-    <value>Максимум ключевых слов на снимок</value>
+  <data name="Maximale_KI_Stichw_rter_je_Bild_eb58de40" xml:space="preserve">
+    <value>Максимум ИИ-ключевых слов на снимок</value>
   </data>
   <data name="Die_besten_Treffer_bleiben_erhalten_modellspezif_62729c52" xml:space="preserve">
     <value>Сохраняются самые точные совпадения; дополнительно действуют собственные минимальные значения модели.</value>

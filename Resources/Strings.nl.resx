@@ -8051,8 +8051,8 @@
   <data name="Aus_Der_Katalog_liest_nur_Metadaten_An_Neue_oder_57bb83b3" xml:space="preserve">
     <value>Uit: de catalogus leest alleen metadata. Aan: nieuwe of gewijzigde afbeeldingen krijgen lokale AI-trefwoorden.</value>
   </data>
-  <data name="Maximale_Stichw_rter_je_Bild_e16a79c4" xml:space="preserve">
-    <value>Maximaal aantal trefwoorden per afbeelding</value>
+  <data name="Maximale_KI_Stichw_rter_je_Bild_eb58de40" xml:space="preserve">
+    <value>Maximaal aantal AI-trefwoorden per afbeelding</value>
   </data>
   <data name="Die_besten_Treffer_bleiben_erhalten_modellspezif_62729c52" xml:space="preserve">
     <value>De beste treffers blijven behouden; de eigen minimumwaarden van het model gelden daarnaast.</value>

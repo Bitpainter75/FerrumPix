@@ -8051,8 +8051,8 @@
   <data name="Aus_Der_Katalog_liest_nur_Metadaten_An_Neue_oder_57bb83b3" xml:space="preserve">
     <value>Wyłączone: katalog czyta tylko metadane. Włączone: nowe lub zmienione zdjęcia otrzymują lokalne słowa kluczowe AI.</value>
   </data>
-  <data name="Maximale_Stichw_rter_je_Bild_e16a79c4" xml:space="preserve">
-    <value>Maksymalna liczba słów kluczowych na zdjęcie</value>
+  <data name="Maximale_KI_Stichw_rter_je_Bild_eb58de40" xml:space="preserve">
+    <value>Maksymalna liczba słów kluczowych AI na zdjęcie</value>
   </data>
   <data name="Die_besten_Treffer_bleiben_erhalten_modellspezif_62729c52" xml:space="preserve">
     <value>Zachowywane są najlepsze trafienia; dodatkowo obowiązują własne wartości minimalne modelu.</value>

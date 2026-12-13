@@ -8009,8 +8009,8 @@
   <data name="Aus_Der_Katalog_liest_nur_Metadaten_An_Neue_oder_57bb83b3" xml:space="preserve">
     <value>关闭：目录仅读取元数据。开启：新增或有改动的图片会获得本机 AI 关键词。</value>
   </data>
-  <data name="Maximale_Stichw_rter_je_Bild_e16a79c4" xml:space="preserve">
-    <value>每张图片最多关键词数</value>
+  <data name="Maximale_KI_Stichw_rter_je_Bild_eb58de40" xml:space="preserve">
+    <value>每张图片最多 AI 关键词数</value>
   </data>
   <data name="Die_besten_Treffer_bleiben_erhalten_modellspezif_62729c52" xml:space="preserve">
     <value>保留匹配度最高的结果；模型自身的最低阈值同时生效。</value>
