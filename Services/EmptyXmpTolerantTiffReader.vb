@@ -20,7 +20,11 @@ Namespace Services
     ''' Strom, der die Tag-Nummer genau dieser Eintraege als 0 ausgibt: einen Eintrag mit Tag 0 und
     ''' Laenge 0 uebergeht der Leser ausdruecklich. Alles andere liest er unveraendert.
     '''
-    ''' Gesucht wird nur in IFD0 und im EXIF-Verzeichnis, denn nur dort wertet der Leser XMP aus.</summary>
+    ''' Gesucht wird nur in IFD0 und im EXIF-Verzeichnis, denn nur dort wertet der Leser XMP aus.
+    '''
+    ''' SEIT MetadataExtractor 2.10 wirft der Leser dabei nicht mehr; der Rueckweg greift nur noch bei
+    ''' einem anderen Fehler an einer Datei mit leerem Eintrag. Gebraucht wird weiter die Suche selbst
+    ''' (<see cref="HasEmptyXmpEntry"/>).</summary>
     Friend NotInheritable Class EmptyXmpTolerantTiffReader
 
         Private Const XmpTag As Integer = &H2BC
@@ -43,6 +47,13 @@ Namespace Services
             End Using
             result.Add(New FileMetadataReader().Read(path))
             Return result
+        End Function
+
+        ''' <summary>Traegt diese Datei einen leeren XMP-Eintrag? Liest nur Kopf und Eintragstabellen.</summary>
+        Public Shared Function HasEmptyXmpEntry(path As String) As Boolean
+            Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.RandomAccess)
+                Return FindEmptyXmpEntries(stream).Count > 0
+            End Using
         End Function
 
         ''' <summary>Die Dateipositionen der Tag-Nummern leerer XMP-Eintraege, je zwei Bytes, mit dem

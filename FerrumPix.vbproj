@@ -51,7 +51,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
-    <PackageReference Include="MetadataExtractor" Version="2.9.3" />
+    <PackageReference Include="MetadataExtractor" Version="2.10.0" />
     <!-- MetadataExtractor lädt den XMP-Leser erst beim Auswerten eines JPEG-Segments. Als
          direkte Abhängigkeit wird die DLL auch in selbständige Linux-Pakete übernommen. -->
     <PackageReference Include="XmpCore" Version="6.1.10.1" />

@@ -45,6 +45,12 @@
 - **Exports from Sony compacts name the lens.** The RX100, RX10, RX1 and ZV-1 series write no lens name
   into their raw files, so exported photos showed none. They now carry one such as "9.4-25.7mm f/1.8-2.8".
 
+- **More lens profiles.** Corrections for the Sigma 85mm F1.4 DG HSM Art and the Pergear 35mm f/1.4 are
+  new, and the Canon EF 28mm f/1.8 is now also corrected for vignetting and colour fringes.
+
+- **Live Photos stay together after converting the video.** When the film half was repacked with another
+  tool, it still belongs to its photo.
+
 - **More highlight detail for the Canon EOS 400D at ISO 200.** The brightest parts of these raw files
   were cut off a little too early. The base brightness of the Nikon D750 and Sony A7R was also
   measured again with new files.

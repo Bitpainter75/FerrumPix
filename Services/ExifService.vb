@@ -1539,7 +1539,10 @@ Namespace Services
         ''' Jeder Weg, der Metadaten aus einem Pfad liest, geht hierueber.
         '''
         ''' <paramref name="retryWithoutEmptyXmp"/> falsch laesst den zweiten Versuch ueber
-        ''' <see cref="EmptyXmpTolerantTiffReader"/> weg; die Datei wirft dann wie vor dem Rueckweg.
+        ''' <see cref="EmptyXmpTolerantTiffReader"/> weg; die Datei wirft dann wie vor dem Rueckweg. Seit
+        ''' MetadataExtractor 2.10 stolpert der Leser selbst nicht mehr ueber einen leeren XMP-Eintrag,
+        ''' deshalb wird hier ausdruecklich danach gesehen und geworfen: sonst kippte die Leica M
+        ''' Monochrom (Typ 246) aus der Basisstufe und saehe anders aus als bisher.
         ''' Das braucht nur eine Entscheidung, die das Aussehen bestimmt und bisher am Wurf hing
         ''' (RawDecodeService.IsFinishedRgb).
         '''
@@ -1564,6 +1567,9 @@ Namespace Services
             ' Dateiname, Groesse und Aenderungszeit doppelt in den technischen Angaben.
             ' Scheitert der Leser, versucht es EmptyXmpTolerantTiffReader ohne leere XMP-Eintraege;
             ' traegt die Datei keinen, bleibt es beim urspruenglichen Fehler.
+            If Not retryWithoutEmptyXmp AndAlso EmptyXmpTolerantTiffReader.HasEmptyXmpEntry(path) Then
+                Throw New InvalidDataException("leerer XMP-Eintrag in " & IO.Path.GetFileName(path))
+            End If
             Dim tiffDirectories As IReadOnlyList(Of MetadataExtractor.Directory)
             Try
                 tiffDirectories = MetadataExtractor.Formats.Tiff.TiffMetadataReader.ReadMetadata(path)

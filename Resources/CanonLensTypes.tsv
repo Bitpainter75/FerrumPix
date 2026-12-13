@@ -1,5 +1,5 @@
 # Canon-Objektivnummern aus LensType der CameraSettings, MIT allen Varianten einer Nummer.
-# Quelle: ExifTool 13.65, lib/Image/ExifTool/Canon.pm, Tabelle %canonLensTypes
+# Quelle: ExifTool 13.68, lib/Image/ExifTool/Canon.pm, Tabelle %canonLensTypes
 # SHA-256 der Quelldatei: 51980cebd6e915effe375d726e5a06e28964657c3466337a427880a337d6092b
 # ExifTool: Copyright 2003-2026 Phil Harvey. Freie Software unter denselben Bedingungen wie Perl
 # (Artistic License oder GNU GPL); FerrumPix verwendet die Tabelle unter der GNU GPL.
