@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **Sharing the data folder through a sync service works on the second computer.** Some services
+  leave out files that start with a dot, and FerrumPix then refused its own folder because it
+  "already contains a folder FerrumPix with other files". Start FerrumPix once on the computer
+  that already uses the folder, let it sync, then choose it on the other one.
+
 - **Several keywords at once.** Type "holiday, beach, sun" into the keyword field and all three are
   added, with suggestions for each word after a comma. Until now this became one keyword at first
   and turned into several later, and on Immich and Nextcloud it stayed a single one with commas.

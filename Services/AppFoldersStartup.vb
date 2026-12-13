@@ -181,8 +181,22 @@ Namespace Services
                 log.Add("presets folder not renamed: " & ex.Message)
                 DiagnosticLogService.LogException("AppFolders.PresetsFolderName", ex)
             End Try
+            CompleteDataMarkers(log)
             WriteStartupLog(log)
             CatalogLock.Acquire()
+        End Sub
+
+        ''' <summary>Ein gewaehlter Datenordner frueherer Fassungen traegt nur die Marke mit Punkt;
+        ''' hier bekommt er die zweite dazu (<see cref="VisibleDataMarkerFileName"/>). Nur im
+        ''' geltenden, also schon anerkannten Ordner, nie im Rueckfall und nie am Ort ab Werk.
+        ''' Scheitert es, gilt der Ordner weiter wie bisher.</summary>
+        Private Shared Sub CompleteDataMarkers(log As List(Of String))
+            If IsDataRootFallback OrElse Not UsesChosenDataFolder Then Return
+            Try
+                WriteDataMarker(DataRoot)
+            Catch ex As Exception
+                log.Add("data folder markers not completed: " & ex.Message)
+            End Try
         End Sub
 
         Private Shared Sub RunLayoutMigration(saved As FolderSettings, log As List(Of String))
@@ -497,7 +511,7 @@ Namespace Services
             If PathIdentity.AreSame(source, configRootFolder) Then
                 options.IncludeEntry = Function(name) Not BelongsToConfig(name)
             End If
-            options.CallerHandledFiles.Add(DataMarkerFileName)
+            options.CallerHandledFiles.UnionWith(DataMarkerFileNames)
             If beforeRemovingSource IsNot Nothing Then options.CompleteCopy = Sub(oldRoot, newRoot) beforeRemovingSource()
             Return FolderRelocation.MoveContents(source, target, options)
         End Function
@@ -509,16 +523,12 @@ Namespace Services
         ''' <param name="previousRoot">Der alte Ort, Nothing, wenn er bleiben soll, wie er ist
         ''' (ein uebernommener Datenordner, ein nicht erreichbarer).</param>
         Private Shared Sub CommitDataFolder(target As String, setting As String, previousRoot As String)
-            Dim marker = Path.Combine(target, DataMarkerFileName)
-            Dim markerExisted = File.Exists(marker)
+            Dim existingMarkers = DataMarkerFileNames.Where(Function(name) File.Exists(Path.Combine(target, name))).ToList()
             If setting.Length > 0 Then
                 WriteDataMarker(target)
             Else
                 ' Zurueck am Ort ab Werk braucht es keine Marke.
-                Try
-                    If File.Exists(marker) Then File.Delete(marker)
-                Catch
-                End Try
+                RemoveDataMarkers(target)
             End If
             Dim before As AppSettings = Nothing
             UpdateFolderSettings(Sub(s)
@@ -541,20 +551,11 @@ Namespace Services
                                              s.DataFolderPendingAdopt = before.DataFolderPendingAdopt
                                          End Sub)
                 End If
-                If setting.Length > 0 AndAlso Not markerExisted Then
-                    Try
-                        If File.Exists(marker) Then File.Delete(marker)
-                    Catch
-                    End Try
-                End If
+                If setting.Length > 0 Then RemoveDataMarkers(target, keep:=existingMarkers)
                 Throw New IOException("settings.json could not be written, data folder change not committed")
             End If
             If previousRoot Is Nothing Then Return
-            Try
-                Dim oldMarker = Path.Combine(previousRoot, DataMarkerFileName)
-                If File.Exists(oldMarker) Then File.Delete(oldMarker)
-            Catch
-            End Try
+            RemoveDataMarkers(previousRoot)
         End Sub
 
         ''' <summary>Fuer den Pruefstand: schreibt statt AppSettingsService, damit ein Wechsel in

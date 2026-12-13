@@ -68,6 +68,14 @@ Namespace Services
         ''' <summary>Die Marke eines gewaehlten Datenordners. Sie entsteht beim Umzug.</summary>
         Friend Const DataMarkerFileName As String = ".ferrumpix-data"
 
+        ''' <summary>Dieselbe Marke unter einem Namen ohne Punkt am Anfang. Manche
+        ''' Abgleichprogramme lassen Dateien mit Punkt aus; der zweite Rechner saehe dann einen
+        ''' Ordner ohne Marke und lehnte ihn ab. Eine der beiden genuegt
+        ''' (<see cref="IsUsableDataFolder"/>), geschrieben und entfernt werden immer beide.</summary>
+        Friend Const VisibleDataMarkerFileName As String = "ferrumpix-data.txt"
+
+        Friend Shared ReadOnly DataMarkerFileNames As String() = {DataMarkerFileName, VisibleDataMarkerFileName}
+
         ''' <summary>Der Unterordner, der angelegt wird, wenn der gewaehlte Ordner schon andere
         ''' Dateien enthaelt: zwischen die eigenen Dateien des Nutzers gehoeren die Daten nicht.</summary>
         Friend Const DataSubfolderName As String = "FerrumPix"
@@ -347,10 +355,12 @@ Namespace Services
             End SyncLock
         End Sub
 
-        ''' <summary>Ist dieser Ordner ein Datenordner von FerrumPix? Da und mit der Marke.</summary>
+        ''' <summary>Ist dieser Ordner ein Datenordner von FerrumPix? Da und mit einer der
+        ''' beiden Marken.</summary>
         Friend Shared Function IsUsableDataFolder(folder As String) As Boolean
             Try
-                Return Directory.Exists(folder) AndAlso File.Exists(Path.Combine(folder, DataMarkerFileName))
+                Return Directory.Exists(folder) AndAlso
+                       DataMarkerFileNames.Any(Function(name) File.Exists(Path.Combine(folder, name)))
             Catch
                 Return False
             End Try
@@ -741,10 +751,34 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Schreibt die fehlenden Marken. Wirft nur, wenn danach keine da ist: eine
+        ''' genuegt, und an der zweiten soll ein Umzug nicht scheitern.</summary>
         Friend Shared Sub WriteDataMarker(root As String)
-            Dim marker = Path.Combine(root, DataMarkerFileName)
-            If File.Exists(marker) Then Return
-            File.WriteAllText(marker, "FerrumPix data folder" & vbLf, Encoding.UTF8)
+            Dim failure As Exception = Nothing
+            For Each name In DataMarkerFileNames
+                Dim marker = Path.Combine(root, name)
+                If File.Exists(marker) Then Continue For
+                Try
+                    File.WriteAllText(marker, "FerrumPix data folder" & vbLf, Encoding.UTF8)
+                Catch ex As Exception
+                    failure = ex
+                End Try
+            Next
+            If failure IsNot Nothing AndAlso Not IsUsableDataFolder(root) Then
+                Throw New IOException("data folder marker could not be written: " & failure.Message, failure)
+            End If
+        End Sub
+
+        ''' <summary>Entfernt beide Marken; was sich nicht loeschen laesst, bleibt.</summary>
+        Private Shared Sub RemoveDataMarkers(root As String, Optional keep As ICollection(Of String) = Nothing)
+            For Each name In DataMarkerFileNames
+                If keep IsNot Nothing AndAlso keep.Contains(name) Then Continue For
+                Try
+                    Dim marker = Path.Combine(root, name)
+                    If File.Exists(marker) Then File.Delete(marker)
+                Catch
+                End Try
+            Next
         End Sub
 
     End Class
