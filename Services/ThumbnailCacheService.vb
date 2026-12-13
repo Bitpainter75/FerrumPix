@@ -571,7 +571,7 @@ Namespace Services
                    $"{DemosaicSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
         End Function
 
-        ''' <summary>Teil des Namens nur fuer eine CHDK-DNG, deren Kachel in der aktuellen Fassung
+        ''' <summary>Teil des Namens nur fuer eine CHDK-DNG oder Telefon-DNG, deren Kachel in der aktuellen Fassung
         ''' ihrer Entwicklung entsteht (ImageAdjustments.CurrentChdkDevelopmentVersion): OHNE Rezept
         ''' (die eingebettete Vorschau misst 128x96, die Kachel wird also entwickelt,
         ''' RawDecodeService.TryRenderPreviewBitmap) oder mit einem Rezept, das gelesen die aktuelle
@@ -580,7 +580,7 @@ Namespace Services
         ''' aendert sich dabei nicht, ohne diesen Teil bliebe ihre alte Kachel stehen. Eine Bearbeitung
         ''' in der alten Fassung und jede andere Datei behalten ihren Namen.</summary>
         Private Shared Function ChdkTileSuffix(filePath As String, developedSuffix As String) As String
-            If Not RawPreviewService.IsSupportedRaw(filePath) OrElse Not RawDecodeService.IsChdkDngFile(filePath) Then Return ""
+            If Not RawPreviewService.IsSupportedRaw(filePath) OrElse Not RawDecodeService.HasDevelopmentVersion(filePath) Then Return ""
             If Not String.IsNullOrEmpty(developedSuffix) Then
                 Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
                 If adj Is Nothing OrElse adj.ChdkDevelopmentVersion < ImageAdjustments.CurrentChdkDevelopmentVersion Then Return ""

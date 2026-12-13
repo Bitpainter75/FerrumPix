@@ -69,7 +69,7 @@ Namespace Services
         ''' ueber 999 ist ein Bayer-Muster (dieselbe Grenze wie in dcraw).</summary>
         Public Shared Function ReadSensorPattern(path As String) As SensorPattern
             If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable OrElse _getIparams Is Nothing Then Return SensorPattern.Unknown
-            ' Eine CHDK-DNG gilt hier in JEDER Fassung als fertiges Bild (Fassung 0 gefragt), wie vor
+            ' Eine CHDK-DNG oder Telefon-DNG gilt hier in JEDER Fassung als fertiges Bild (Fassung 0 gefragt), wie vor
             ' der Fassung 1 (ImageAdjustments.ChdkDevelopmentVersion). Die Antwort haengt nur am Pfad,
             ' aber eine alte Bearbeitung entwickelt am 8-Bit-Weg, auf dem das Ergebnis des Modells
             ' in der RAW-Stufe nicht ankaeme; ihr vermerktes Entrauschen bliebe sonst nicht beim

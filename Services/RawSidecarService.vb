@@ -2386,7 +2386,7 @@ Namespace Services
 
         ''' <summary>Die Fassung der CHDK-Entwicklung eines GELESENEN Rezepts
         ''' (ImageAdjustments.ChdkDevelopmentVersion). Eine Begleitdatei von vorher (ohne das Feld)
-        ''' an einer CHDK-DNG, die nach <see cref="IsEditedByRule"/> keine Bearbeitung traegt, sondern
+        ''' an einer CHDK-DNG oder Telefon-DNG, die nach <see cref="IsEditedByRule"/> keine Bearbeitung traegt, sondern
         ''' nur Sterne, Etikett, Favorit, Stichwoerter oder andere Metadaten, bekommt die aktuelle
         ''' Fassung und deren Startwert der Belichtung (das BaselineExposure der Datei): sie
         ''' entwickelt wie ein Bild ohne Rezept. Eine Bearbeitung bleibt in der
@@ -2401,7 +2401,7 @@ Namespace Services
             ApplyHighlightColorVersionOnRead(rawPath, adjustments, editedMark)
             If adjustments Is Nothing OrElse adjustments.ChdkDevelopmentVersion <> 0 Then Return
             Dim file = VariantKey.FileOf(rawPath)
-            If Not RawDecodeService.IsChdkDngFile(file) Then Return
+            If Not RawDecodeService.HasDevelopmentVersion(file) Then Return
             If IsEditedByRule(rawPath, adjustments, editedMark) Then Return
             ' Gebraucht werden nur Fassung und Belichtung, keine Farbfakten.
             Dim start = ImageAdjustments.ForUneditedRaw(file, withCaptureWhiteBalance:=False)

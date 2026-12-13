@@ -35,6 +35,10 @@
 - **The Windows installer speaks your language.** It now comes in the same languages as FerrumPix
   and falls back to English. Until now it was German on every system that was not set to English.
 
+- **Samsung and iPhone raw photos open at the right brightness.** DNG files from Samsung's Expert RAW
+  app and Apple ProRAW came out one to two stops too dark and flat. They are now developed like any other
+  raw photo. Photos you have already edited keep their look; "Reset all edits" gives them the new one.
+
 - **ALT works over Midtones too.** Hold ALT over the slider and the picture shows which parts it reaches,
   bright where it acts fully and black where it does nothing.
 

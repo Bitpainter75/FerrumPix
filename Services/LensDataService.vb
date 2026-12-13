@@ -1236,7 +1236,7 @@ Namespace Services
             ''' Sensorrand. Der Decode nimmt es nur, wenn das Ergebnis des Modells schon bereitliegt
             ''' (RawDecodeService.PrepareModelDenoise).
             Public Property ModelDenoiseStrength As Double = -1
-            ''' Die Fassung der Entwicklung einer CHDK-DNG (ImageAdjustments.ChdkDevelopmentVersion).
+            ''' Die Fassung der Entwicklung einer CHDK-DNG oder Telefon-DNG (ImageAdjustments.ChdkDevelopmentVersion).
             ''' Haengt aus demselben Grund an der Wahl wie der Sensorrand. Die Vorgabe ist die
             ''' aktuelle, wie ohne Wahl: wer kein Rezept hat, entwickelt eine Datei wie unbearbeitet.
             Public Property ChdkDevelopmentVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion

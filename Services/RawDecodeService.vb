@@ -733,10 +733,12 @@ Namespace Services
         ''' ChdkDevelopmentVersion), und fuer sie MIT dem BaselineExposure der Datei in der RAW-Stufe,
         ''' wie im Betrachter ohne Rezept (ImageAdjustments.ForUneditedRaw). Ihre eingebettete
         ''' Vorschau misst 128x96, ihre Kachel kommt also immer von hier; ohne die Belichtung stuende
-        ''' sie eine halbe Stufe heller in der Galerie als das Bild im Betrachter. Fuer jede andere
-        ''' Datei bleibt es bei der Entwicklung ohne Belichtung.</summary>
+        ''' sie eine halbe Stufe heller in der Galerie als das Bild im Betrachter. Ebenso eine
+        ''' Telefon-DNG (<see cref="IsPhoneDngFile"/>), falls ihre eingebettete Vorschau fehlt: ohne
+        ''' ihre zwei bis drei Stufen waere die Kachel fast schwarz. Fuer jede andere Datei bleibt es
+        ''' bei der Entwicklung ohne Belichtung.</summary>
         Public Shared Function TryRenderPreviewBitmap(path As String) As SKBitmap
-            Dim exposureEv = If(IsChdkDngFile(path), BaselineExposureStops(path), 0.0)
+            Dim exposureEv = If(HasDevelopmentVersion(path), BaselineExposureStops(path), 0.0)
             Dim developed = TryDecodeThumbnail(path, exposureEv:=exposureEv)
             If developed IsNot Nothing AndAlso Math.Max(developed.Width, developed.Height) < MinReducedPreviewEdge Then
                 developed.Dispose()
@@ -4012,7 +4014,7 @@ Namespace Services
             ' <cameraProfile>: das gewaehlte Kameraprofil; es wirkt beim Umsetzen, die linearen
             ' Daten sind fuer jedes Profil dieselben (RawDecodeServiceCameraProfile.vb).
             ' Die linearen Daten des Zwischenspeichers gelten nur fuer den Weg durch die Stufe. Eine
-            ' CHDK-DNG kann beides sein, je nach Fassung im Rezept (ImageAdjustments.
+            ' CHDK-DNG oder Telefon-DNG kann beides sein, je nach Fassung im Rezept (ImageAdjustments.
             ' ChdkDevelopmentVersion); liegen ihre Daten aus der aktuellen Fassung im Speicher, darf
             ' eine alte Bearbeitung sie nicht nehmen. Jede andere fertige DNG legt dort nie etwas ab,
             ' fuer sie bleibt die Frage, wie bisher, hinter dem Speicher (IsFinishedRgb unten).
@@ -5532,40 +5534,92 @@ Namespace Services
             Return False
         End Function
 
-        ''' <summary>Je Datei gemerkt, ob sie eine CHDK-DNG ist, mit der Aenderungszeit, unter der das
-        ''' galt. Gefragt wird bei jedem Decode und fuer jede Kachel einer DNG; ein Metadatenlauf je
-        ''' Frage waere zu teuer.</summary>
-        Private Shared ReadOnly _chdkDngByPath As New Concurrent.ConcurrentDictionary(Of String, (WriteTime As DateTime, IsChdk As Boolean))(StringComparer.Ordinal)
+        ''' <summary>Je DNG gemerkt, ob sie eine aus CHDK oder eine Telefon-DNG ist, mit der
+        ''' Aenderungszeit, unter der das galt. Gefragt wird bei jedem Decode und fuer jede Kachel einer
+        ''' DNG; ein Metadatenlauf je Frage waere zu teuer, und beide Antworten kommen aus demselben.</summary>
+        Private Shared ReadOnly _dngOriginByPath As New Concurrent.ConcurrentDictionary(Of String, (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean))(StringComparer.Ordinal)
 
-        ''' <summary>Ist diese Datei eine DNG aus CHDK (<see cref="IsChdkDng"/>)? Nur dann zaehlt die
-        ''' Fassung ihrer Entwicklung (ImageAdjustments.ChdkDevelopmentVersion). Liest die Metadaten
-        ''' wie <see cref="IsFinishedRgb"/>, ohne den Rueckweg fuer leere XMP-Eintraege, damit beide
-        ''' dieselbe Antwort geben; eine unlesbare Datei ist keine.</summary>
-        Public Shared Function IsChdkDngFile(path As String) As Boolean
-            If String.IsNullOrEmpty(path) OrElse Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return False
+        ''' <summary>Liest die Metadaten wie <see cref="IsFinishedRgb"/>, ohne den Rueckweg fuer leere
+        ''' XMP-Eintraege, damit beide dieselbe Antwort geben; eine unlesbare Datei ist keines von
+        ''' beiden.</summary>
+        Private Shared Function DngOriginOf(path As String) As (IsChdk As Boolean, IsPhone As Boolean)
+            If String.IsNullOrEmpty(path) OrElse Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return (False, False)
             Dim writeTime As DateTime
             Try
                 writeTime = File.GetLastWriteTimeUtc(path)
             Catch
-                Return False
+                Return (False, False)
             End Try
-            Dim known As (WriteTime As DateTime, IsChdk As Boolean)
-            If _chdkDngByPath.TryGetValue(path, known) AndAlso known.WriteTime = writeTime Then Return known.IsChdk
-            Dim result As Boolean
+            Dim known As (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean)
+            If _dngOriginByPath.TryGetValue(path, known) AndAlso known.WriteTime = writeTime Then Return (known.IsChdk, known.IsPhone)
+            Dim chdk = False
+            Dim phone = False
             Try
-                result = IsChdkDng(ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False))
+                Dim directories = ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False)
+                chdk = IsChdkDng(directories)
+                phone = Not chdk AndAlso IsPhoneDng(path, directories)
             Catch
-                result = False
+                chdk = False
+                phone = False
             End Try
-            _chdkDngByPath(path) = (writeTime, result)
-            Return result
+            _dngOriginByPath(path) = (writeTime, chdk, phone)
+            Return (chdk, phone)
         End Function
 
-        ''' <summary>Laeuft eine CHDK-DNG in dieser Fassung auf dem alten Weg an der Basisstufe vorbei
-        ''' (ImageAdjustments.ChdkDevelopmentVersion 0)? Fuer jede andere Datei False: dort aendert
-        ''' die Fassung nichts, und ein Schluessel, der sie truege, verfehlte grundlos.</summary>
+        ''' <summary>Ist diese Datei eine DNG aus CHDK (<see cref="IsChdkDng"/>)? Dann zaehlt die Fassung
+        ''' ihrer Entwicklung (ImageAdjustments.ChdkDevelopmentVersion), siehe
+        ''' <see cref="HasDevelopmentVersion"/>.</summary>
+        Public Shared Function IsChdkDngFile(path As String) As Boolean
+            Return DngOriginOf(path).IsChdk
+        End Function
+
+        ''' <summary>DNG-Feld ProfileGainTableMap (DNG 1.6): die oertliche Helligkeitskarte, mit der ein
+        ''' Telefon seine Aufnahme aufhellt.</summary>
+        Private Const ProfileGainTableMapTag As Integer = 52525
+
+        ''' <summary>DNG-Feld ProfileGainTableMap2 (DNG 1.7), die neuere Fassung der Karte.</summary>
+        Private Const ProfileGainTableMap2Tag As Integer = 52544
+
+        ''' <summary>Hat ein Telefon diese DNG geschrieben, als lineares, schon demosaikiertes
+        ''' Kameralicht (Samsung Expert RAW, Apple ProRAW)? Erkannt am Vollbild LinearRaw UND der
+        ''' Helligkeitskarte des Telefons (ProfileGainTableMap). Die Karte ist das Merkmal, das solche
+        ''' Dateien von einem LinearRaw trennt, das schon ein tonwertkorrigiertes Bild ist
+        ''' (<see cref="IsFinishedRgb"/>); gerechnet wird sie nicht, auch das Referenzprogramm wendet
+        ''' sie nicht an.
+        '''
+        ''' <para>NICHT DABEI: eine aus einer anderen DNG umgewandelte Datei (OriginalRawFileName), sie
+        ''' sagt ihre Grundbelichtung nicht selbst (<see cref="BaselineExposureStops"/>) und kaeme zwei
+        ''' bis drei Stufen zu dunkel heraus, und eine mit Rohdaten in JPEG XL, die schon laenger durch
+        ''' die Basisstufe laeuft. Fuer beides fehlt eine Datei zum Messen.</para></summary>
+        Private Shared Function IsPhoneDng(path As String, directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
+            If directories Is Nothing Then Return False
+            If Not directories.OfType(Of MetadataExtractor.Formats.Exif.ExifDirectoryBase)().
+                   Any(Function(d) d.ContainsTag(ProfileGainTableMapTag) OrElse d.ContainsTag(ProfileGainTableMap2Tag)) Then Return False
+            If MainImageInterpretation(directories) <> LinearRawInterpretation Then Return False
+            If directories.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().
+                   Any(Function(d) d.ContainsTag(OriginalRawFileNameTag)) Then Return False
+            Return Not DngJxlRawService.HasJxlRawData(path)
+        End Function
+
+        ''' <summary>Ist diese Datei eine Telefon-DNG (<see cref="IsPhoneDng"/>)?</summary>
+        Public Shared Function IsPhoneDngFile(path As String) As Boolean
+            Return DngOriginOf(path).IsPhone
+        End Function
+
+        ''' <summary>Steht bei dieser Datei die Fassung ihrer Entwicklung im Rezept
+        ''' (ImageAdjustments.ChdkDevelopmentVersion)? Bei einer CHDK-DNG und bei einer Telefon-DNG: beide
+        ''' liefen frueher an der Basisstufe vorbei und laufen heute hindurch. Bei jeder anderen Datei
+        ''' ist die Zahl ohne Bedeutung.</summary>
+        Public Shared Function HasDevelopmentVersion(path As String) As Boolean
+            Dim origin = DngOriginOf(path)
+            Return origin.IsChdk OrElse origin.IsPhone
+        End Function
+
+        ''' <summary>Laeuft eine CHDK-DNG oder Telefon-DNG in dieser Fassung auf dem alten Weg an der
+        ''' Basisstufe vorbei (ImageAdjustments.ChdkDevelopmentVersion 0)? Fuer jede andere Datei False:
+        ''' dort aendert die Fassung nichts, und ein Schluessel, der sie truege, verfehlte grundlos.</summary>
         Friend Shared Function ChdkOnLegacyPath(path As String, chdkVersion As Integer) As Boolean
-            Return chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsChdkDngFile(path)
+            Return chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso HasDevelopmentVersion(path)
         End Function
 
         ''' <summary>Die Fassung der CHDK-Entwicklung, die eine Wahl traegt; ohne Wahl die aktuelle,
@@ -5624,7 +5678,8 @@ Namespace Services
         '''
         ''' <para><paramref name="chdkVersion"/>: die Fassung der Entwicklung einer CHDK-DNG
         ''' (ImageAdjustments.ChdkDevelopmentVersion). Nur in der Fassung 0 gilt sie als fertiges
-        ''' Bild; fuer jede andere Datei ist die Zahl ohne Bedeutung.</para></summary>
+        ''' Bild. Dasselbe gilt fuer eine Telefon-DNG (<see cref="IsPhoneDng"/>); fuer jede andere
+        ''' Datei ist die Zahl ohne Bedeutung.</para></summary>
         Private Shared Function IsFinishedRgb(path As String, chdkVersion As Integer) As Boolean
             Try
                 ' DIESE ZEILE TRAEGT DIE RICHTIGKEIT, sie ist keine Abkuerzung zum Zeitsparen.
@@ -5683,6 +5738,19 @@ Namespace Services
                 If decisive < 0 Then Return False
                 ' Sensormuster heisst roh; alles andere behaelt LibRaws Gammaausgabe.
                 If decisive = ColorFilterArrayInterpretation Then Return False
+
+                ' AUSNAHME FUER TELEFON-DNGS: LinearRaw mit der Helligkeitskarte des Telefons ist
+                ' lineares Kameralicht und kein fertiges Bild. An der Gammaausgabe kamen die sechs
+                ' Samsung-DNGs des Bestands im Mittel 2,0 EV unter dem Referenzprogramm heraus, die vom
+                ' iPhone 1,2 EV; durch die Basisstufe ohne feste Grundbelichtung
+                ' (BaseExposureForDevelopment) treffen alle sieben es auf 0,05 EV
+                ' (Diagnostics/Telefonkarte). Eine gespeicherte Bearbeitung von vorher (Fassung 0)
+                ' behaelt den alten Weg.
+                If chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsPhoneDng(path, directories) Then
+                    DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
+                        $"{IO.Path.GetFileName(path)}: Telefon-DNG (LinearRaw mit ProfileGainTableMap) in Fassung {chdkVersion}, laeuft durch die Basisstufe")
+                    Return False
+                End If
 
                 ' AUSNAHME FUER JPEG-XL-ROHDATEN (DNG 1.7, Kompression 52546). Sie sind sicher
                 ' lineares Kameralicht und kein vorab abgestimmtes Bild: der verlustbehaftete Export
@@ -5813,6 +5881,10 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Die Grundbelichtung einer Telefon-DNG in der Fassung 1 (<see cref="IsPhoneDng"/>),
+        ''' gemessen am 2026-12-13 gegen das Referenzprogramm (Diagnostics/Telefonkarte).</summary>
+        Private Const PhoneDngBaseExposureEv As Double = 0.0
+
         ''' <summary>Die Grundbelichtung fuer diese Datei, entwickelt in der Fassung
         ''' <paramref name="chdkVersion"/> der CHDK-Entwicklung (ImageAdjustments.
         ''' ChdkDevelopmentVersion). Fuer jede Datei ausser einer CHDK-DNG in der Fassung 1 dieselbe
@@ -5821,6 +5893,13 @@ Namespace Services
             ' Lineares Licht: keine Grundbelichtung, weder die feste noch eine je Kamera (siehe
             ' LinearBaseExposureEv).
             If IsLinearLightSource(path) Then Return LinearBaseExposureEv
+            ' Telefon-DNG in der Fassung 1: auch keine. Wie hell sie gemeint ist, steht ganz in ihrem
+            ' BaselineExposure, und das liegt im Regler; mit der festen Grundbelichtung dazu lagen die
+            ' sieben Dateien des Bestands 0,4 bis 0,6 EV ueber dem Referenzprogramm. Haengt nicht an der
+            ' Einstellung zur Kameratabelle: der Wert kommt aus der Datei, nicht vom Kameramodell.
+            If chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsPhoneDngFile(path) Then
+                Return PhoneDngBaseExposureEv
+            End If
             Try
                 If Not AppSettingsService.Load().UseCameraBaselineTable Then Return BaseExposureEv
                 ' CHDK IN DER FASSUNG 1: ein Wert fuer alle Modelle, vor der Tabelle (siehe

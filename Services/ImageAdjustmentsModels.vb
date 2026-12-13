@@ -1912,7 +1912,10 @@ Namespace Services
         Public Property RawCameraAspectCrop As Boolean = False
 
         ''' <summary>Fassung der Entwicklung einer DNG, die die Zusatzfirmware CHDK geschrieben hat
-        ''' (RawDecodeService.IsChdkDngFile). Fuer jede andere Datei bedeutungslos und dort immer 0.
+        ''' (RawDecodeService.IsChdkDngFile), oder einer Telefon-DNG (RawDecodeService.IsPhoneDngFile:
+        ''' Samsung Expert RAW, Apple ProRAW). Fuer jede andere Datei bedeutungslos und dort immer 0
+        ''' (RawDecodeService.HasDevelopmentVersion). Der Name steht so in den gespeicherten Rezepten und
+        ''' bleibt deshalb, auch seit er beide Arten meint.
         '''
         ''' 0 ist der Weg seit 0.9.48 und gilt fuer jedes Rezept ohne das Feld: LibRaws eigene
         ''' 8-Bit-Ausgabe an der Basisstufe vorbei, ohne Grundbelichtung und ohne Tonkurve, und die
@@ -1921,6 +1924,10 @@ Namespace Services
         ''' Belichtung und dem festen Versatz fuer CHDK in der Grundbelichtung
         ''' (RawDecodeService.ChdkBaseExposureShiftEv). Gegen das Referenzprogramm lag der alte Weg an
         ''' allen elf CHDK-DNGs des Bestands 0,37 bis 0,82 EV zu dunkel, der neue trifft sie.
+        '''
+        ''' Bei einer TELEFON-DNG ist 0 derselbe alte Weg, aber mit dem BaselineExposure der Datei als
+        ''' Startwert (zwei bis drei Stufen bei Samsung), und 1 geht durch die Basisstufe ganz ohne feste
+        ''' Grundbelichtung (RawDecodeService.PhoneDngBaseExposureEv).
         '''
         ''' WER WELCHE FASSUNG BEKOMMT: eine Datei ohne Rezept entwickelt immer in der aktuellen
         ''' (ForUneditedRaw setzt sie, und ein Decode ohne Wahl nimmt sie), ebenso ein neues Rezept und
@@ -1936,15 +1943,15 @@ Namespace Services
         ''' (StructuralPropertyNames, FileOwnedPropertyNames). Durch die Decode-Wege reist es an der
         ''' Wahl (LensDataService.Wahl.ChdkDevelopmentVersion), wie Sensorrand und Entrauschen.</summary>
         Public Property ChdkDevelopmentVersion As Integer = 0
-        ''' <summary>Die Fassung, die eine CHDK-DNG ohne Rezept und jedes neue Rezept einer solchen
-        ''' Datei bekommt (siehe <see cref="ChdkDevelopmentVersion"/>).</summary>
+        ''' <summary>Die Fassung, die eine CHDK-DNG oder Telefon-DNG ohne Rezept und jedes neue Rezept
+        ''' einer solchen Datei bekommt (siehe <see cref="ChdkDevelopmentVersion"/>).</summary>
         Public Const CurrentChdkDevelopmentVersion As Integer = 1
 
-        ''' <summary>Die Fassung fuer ein NEUES Rezept dieser Datei: bei einer CHDK-DNG die aktuelle,
-        ''' sonst 0. Eine andere Datei traegt das Feld nie, damit ihre Begleitdatei fuer aeltere
+        ''' <summary>Die Fassung fuer ein NEUES Rezept dieser Datei: bei einer CHDK-DNG oder
+        ''' Telefon-DNG die aktuelle, sonst 0. Eine andere Datei traegt das Feld nie, damit ihre Begleitdatei fuer aeltere
         ''' Fassungen von FerrumPix lesbar bleibt (RawSidecarService.RecipeFieldsSinceFloor).</summary>
         Public Shared Function ChdkDevelopmentVersionForNewRecipe(path As String) As Integer
-            If String.IsNullOrWhiteSpace(path) OrElse Not RawDecodeService.IsChdkDngFile(path) Then Return 0
+            If String.IsNullOrWhiteSpace(path) OrElse Not RawDecodeService.HasDevelopmentVersion(path) Then Return 0
             Return CurrentChdkDevelopmentVersion
         End Function
 
@@ -2716,9 +2723,9 @@ Namespace Services
             ' Die Farbe heller Flaechen in der aktuellen Fassung (HighlightColorVersion); ein Rezept
             ' ohne das Feld rechnet in der Fassung 0 weiter.
             values.HighlightColorVersion = CurrentHighlightColorVersion
-            ' Die Fassung einer CHDK-DNG steht im Rezept, weil sie den Decode aendert; bei jeder
+            ' Die Fassung einer CHDK-DNG oder Telefon-DNG steht im Rezept, weil sie den Decode aendert; bei jeder
             ' anderen Datei bleibt das Feld 0 und wird nicht geschrieben.
-            If Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.IsChdkDngFile(path) Then
+            If Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.HasDevelopmentVersion(path) Then
                 values.ChdkDevelopmentVersion = If(chdkVersion < 0, CurrentChdkDevelopmentVersion, chdkVersion)
             End If
             Dim stops = If(forNegative, 0.0, RawDecodeService.BaselineExposureStops(path, values.ChdkDevelopmentVersion))
