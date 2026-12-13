@@ -772,10 +772,10 @@ Namespace Services
             Return IsGpuFailedModel(fileName, deviceKey) OrElse GpuAccelerationService.IsCardKnownFailed(deviceKey)
         End Function
 
-        ''' <summary>Ist dieses Modell auf dieser Karte gesperrt, nach einem Absturz oder einem
-        ''' Fehler, auch aus einem frueheren Programmlauf? Die Sperren stehen in
-        ''' <see cref="GpuModelBlockService"/> (gpu-blocked.json) und verfallen mit neuem Treiber
-        ''' oder neuem Bau der Anwendung.</summary>
+        ''' <summary>Ist dieses Modell auf dieser Karte gesperrt, nach einem Absturz (auch aus einem
+        ''' frueheren Programmlauf) oder nach einem Fehler in diesem? Die Sperren stehen in
+        ''' <see cref="GpuModelBlockService"/> (gpu-blocked.json); eine aus einem Absturz verfaellt mit
+        ''' neuem Treiber oder neuem Bau der Anwendung, eine aus einem Fehler mit dem Programmende.</summary>
         Private Shared Function IsGpuFailedModel(fileName As String, deviceKey As String) As Boolean
             Return GpuModelBlockService.IsBlocked(fileName, deviceKey) OrElse IsGpuRunFailed(fileName, deviceKey)
         End Function
@@ -891,9 +891,9 @@ Namespace Services
         End Sub
 
         ''' <summary>Auch die GPU-Probe sperrt so ein Modell, das auf der angehaengten Karte an sich
-        ''' selbst scheitert (GpuAccelerationService.Probe). Die Sperre steht in der Sperrdatei und
-        ''' gilt ueber einen Neustart hinaus, bis neuer Treiber, neuer Bau oder der Knopf in den
-        ''' Einstellungen sie aufhebt. Nicht unter _lock rufen (siehe oben).</summary>
+        ''' selbst scheitert (GpuAccelerationService.Probe). Die Sperre steht in der Sperrdatei, gilt
+        ''' aber nur bis zum Programmende; frueher hebt sie ein gelungener Aufbau oder der Knopf in den
+        ''' Einstellungen auf. Nicht unter _lock rufen (siehe oben).</summary>
         Friend Shared Sub NoteGpuFailedModel(fileName As String, deviceKey As String)
             GpuModelBlockService.Note(fileName, deviceKey, GpuModelBlockService.ReasonError)
         End Sub

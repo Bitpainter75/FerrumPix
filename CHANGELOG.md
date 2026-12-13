@@ -51,6 +51,10 @@
 - **Live Photos stay together after converting the video.** When the film half was repacked with another
   tool, it still belongs to its photo.
 
+- **AI features return to the graphics card.** When a model once did not fit into graphics memory because
+  another program was using it, it kept running on the processor for good. FerrumPix now tries the card
+  again after a restart. Models that crashed the graphics driver stay on the processor as before.
+
 - **More highlight detail for the Canon EOS 400D at ISO 200.** The brightest parts of these raw files
   were cut off a little too early. The base brightness of the Nikon D750 and Sony A7R was also
   measured again with new files.

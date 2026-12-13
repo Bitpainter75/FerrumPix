@@ -32,6 +32,13 @@ Namespace Services
     ''' <see cref="AiModelService.NoteGpuFailedModel"/>). Ein gesperrtes Paar rechnet auf dem
     ''' Prozessor; einen zweiten Weg auf die Karte gibt es nicht.
     '''
+    ''' EIN GEFANGENER FEHLER SPERRT NUR, SOLANGE DER PROZESS LEBT, der ihn gemeldet hat
+    ''' (<see cref="BlockEntry.ProcessId"/>). Sein haeufigster Grund ist Grafikspeicher, den gerade ein
+    ''' anderes Programm belegt, und das ist ein Zustand des Augenblicks. Frueher galt er bis zum neuen
+    ''' Bau oder Treiber, und das Modell rechnete monatelang auf dem Prozessor, weil einmal ein Spiel
+    ''' daneben lief. Der Preis ist ein vergeblicher Versuch je Programmstart, wenn das Modell dort
+    ''' wirklich nie laeuft. Ein ABSTURZ bleibt ueber den Neustart gesperrt.
+    '''
     ''' VERFALL: eine Sperre gilt fuer den Bau der Anwendung (<see cref="NativeStartGuard.CurrentStamp"/>)
     ''' und die Treiberfassung, unter denen sie entstand. Ein neuer Bau verwirft sie beim Laden, ein
     ''' neuer Treiber beim naechsten Versuch, das Modell auf dieser Karte zu bauen (erst dann wird
@@ -73,6 +80,9 @@ Namespace Services
             Public Property Build As String = ""
             Public Property Reason As String = ""
             Public Property BlockedAtUtc As DateTime
+            ''' Der Prozess, der einen gefangenen Fehler gemeldet hat; 0 bei einem Absturz und in
+            ''' Dateien von frueher.
+            Public Property ProcessId As Integer
 
             Friend Function Copy() As BlockEntry
                 Return DirectCast(MemberwiseClone(), BlockEntry)
@@ -266,6 +276,11 @@ Namespace Services
                                DiagnosticLogService.LogAlways("Startschutz",
                                    $"{before - list.Count} Modellsperre(n) einer anderen Programmfassung verworfen, die Karte wird wieder versucht")
                            End If
+                           If list.RemoveAll(AddressOf IsErrorOfEndedRun) > 0 Then
+                               changed = True
+                               DiagnosticLogService.LogAlways("Startschutz",
+                                   "Modellsperre(n) aus einem Fehler des letzten Programmlaufs verworfen, die Karte wird wieder versucht")
+                           End If
                            Return changed
                        End Function)
                 Return
@@ -297,6 +312,13 @@ Namespace Services
                 _entries = OwnBuildOnly(list)
                 Return changed
             End Using
+        End Function
+
+        ''' <summary>Stammt diese Sperre aus einem gefangenen Fehler eines Prozesses, den es nicht mehr
+        ''' gibt? Die eines zweiten, noch laufenden FerrumPix bleibt.</summary>
+        Private Shared Function IsErrorOfEndedRun(entry As BlockEntry) As Boolean
+            If entry.Reason = ReasonCrash OrElse entry.ProcessId = Environment.ProcessId Then Return False
+            Return entry.ProcessId <= 0 OrElse Not NativeStartGuard.IsOtherRunningInstance(entry.ProcessId)
         End Function
 
         ''' <summary>Nur die Sperren dieses Baus gelten; die eines anderen, gleichzeitig laufenden
@@ -497,7 +519,8 @@ Namespace Services
                 .DeviceLabel = If(deviceLabel, ""),
                 .ExecutionPath = ExecutionPathName, .Driver = If(driver, ""),
                 .Build = NativeStartGuard.CurrentStamp(), .Reason = If(reason, ReasonError),
-                .BlockedAtUtc = DateTime.UtcNow}
+                .BlockedAtUtc = DateTime.UtcNow,
+                .ProcessId = If(reason = ReasonCrash, 0, Environment.ProcessId)}
             Dim noted As Boolean
             SyncLock _lock
                 EnsureLoaded()
