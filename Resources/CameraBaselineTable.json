@@ -736,6 +736,15 @@
       "blueSaturation": -17,
       "shadowTint": 3
     },
+    "NIKOND5000": {
+      "redHue": -15,
+      "redSaturation": 12,
+      "greenHue": 5,
+      "greenSaturation": 18,
+      "blueHue": 1,
+      "blueSaturation": -5,
+      "shadowTint": 0
+    },
     "NIKOND7000": {
       "redHue": 5,
       "redSaturation": -2,
