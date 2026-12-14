@@ -427,14 +427,22 @@ Namespace Services
             "lost+found"
         }
 
+        ''' <summary>So enden die Vorschauordner eines Katalogs des Referenzprogramms ("Urlaub
+        ''' Previews.lrdata", "Urlaub Smart Previews.lrdata"; davor steht der Name des Katalogs). Die
+        ''' Smart Previews sind verkleinerte DNG-Kopien und staenden sonst als eigene Fotos im Katalog.
+        ''' NICHT jeder Ordner auf ".lrdata": "Mobile Downloads.lrdata" traegt Originale vom Telefon.</summary>
+        Private Const CatalogPreviewFolderEnding As String = " Previews.lrdata"
+
         ''' <summary>True fuer den NAMEN eines Systemordners (siehe <see cref="SystemFolderNames"/>),
-        ''' dazu der Papierkorb je Datentraeger unter Linux (".Trash", ".Trash-1000"). Die EINE Regel
+        ''' dazu der Papierkorb je Datentraeger unter Linux (".Trash", ".Trash-1000") und die
+        ''' Vorschauordner fremder Kataloge (<see cref="CatalogPreviewFolderEnding"/>). Die EINE Regel
         ''' fuer jede Aufzaehlung von Ordnern: Ordnerbaum, Ordnerkacheln, Katalogindex, Suche, mobile
         ''' Seite, ZIP, Freigaben, Import und der Waehler im Browser. Ein Pfad, der selbst in so
         ''' einen Ordner zeigt (eingetippt), bleibt offen; nur aufgezaehlt wird er nicht.</summary>
         Public Shared Function IsSystemFolderName(name As String) As Boolean
             If String.IsNullOrEmpty(name) Then Return False
             If SystemFolderNames.Contains(name) Then Return True
+            If name.EndsWith(CatalogPreviewFolderEnding, StringComparison.OrdinalIgnoreCase) Then Return True
             Return String.Equals(name, ".Trash", StringComparison.OrdinalIgnoreCase) OrElse
                    name.StartsWith(".Trash-", StringComparison.OrdinalIgnoreCase)
         End Function
