@@ -17,9 +17,8 @@ Namespace Services
     ''' nur, was im Katalog leer ist. Die .fpxmp geht allem vor und entscheidet bei der Bewertung auch
     ''' mit 0. Danach die erste Quelle MIT Bewertung: XMP-Beistelldatei, .pp3 (samt .arp, Katalog des
     ''' Referenzprogramms und .rrdata, nur mit eingeschalteter Einstellung), Bilddatei; eine 0 dort
-    ''' heisst "keine" und verdeckt die Sterne der Datei nicht. Das Etikett folgt derselben Reihe ohne
-    ''' die Bilddatei, die Markierung kommt aus Beistelldatei oder .pp3. Stichwoerter werden vereinigt
-    ''' (<see cref="KeywordImportService"/>).
+    ''' heisst "keine" und verdeckt die Sterne der Datei nicht. Etikett und Markierung folgen derselben
+    ''' Reihe, die Bilddatei zuletzt. Stichwoerter werden vereinigt (<see cref="KeywordImportService"/>).
     '''
     ''' Legt NEBEN DEM FOTO NICHTS AN: alles geht nur in die Katalogspalten (catalogOnly), auch keine
     ''' .fpxmp bei RAW und PSD. Zwei Gruende: der Katalogindex darf nichts anlegen, und eine so
@@ -36,11 +35,14 @@ Namespace Services
 
         ''' <summary>Uebernimmt die Angaben fuer <paramref name="filePath"/>. Wirft nie.</summary>
         ''' <param name="embeddedRating">Die Bewertung aus dem XMP der Datei (ExifData.XmpRating).</param>
+        ''' <param name="embeddedColorLabel">Das Etikett aus dem XMP der Datei (ExifData.XmpColorLabel).</param>
+        ''' <param name="embeddedPickState">Die Markierung aus dem XMP der Datei (ExifData.XmpPickState).</param>
         ''' <param name="embeddedKeywords">Die Stichwoerter aus der Datei (ExifData.EmbeddedKeywords).</param>
         ''' <param name="forCatalogIndex">Fuer den Katalogindex: keine Meldung uebernommener
         ''' Stichwoerter an die Ansichten, die bei einem Lauf ueber den ganzen Bestand je Bild eine
         ''' waere.</param>
-        Public Shared Sub Import(filePath As String, embeddedRating As Integer?, embeddedKeywords As IEnumerable(Of String),
+        Public Shared Sub Import(filePath As String, embeddedRating As Integer?, embeddedColorLabel As String,
+                                 embeddedPickState As Integer?, embeddedKeywords As IEnumerable(Of String),
                                  forCatalogIndex As Boolean)
             If String.IsNullOrWhiteSpace(filePath) Then Return
             ' Arbeitskopien eines Servers: ihre Angaben gehoeren dem Server, nicht dem Katalog unter
@@ -76,9 +78,17 @@ Namespace Services
                    library.GetPickState(filePath) = 0 Then
                     library.SetPickStateForMany({filePath}, pp3.PickState.Value, catalogOnly:=True)
                 End If
+                ' Zuletzt die Markierung aus der Bilddatei; hat eine der Quellen oben gefuellt, ist der
+                ' Katalog nicht mehr leer.
+                If embeddedPickState.HasValue AndAlso embeddedPickState.Value <> 0 AndAlso
+                   (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
+                   library.GetPickState(filePath) = 0 Then
+                    library.SetPickStateForMany({filePath}, embeddedPickState.Value, catalogOnly:=True)
+                End If
 
-                ' Das Etikett: XMP-Beistelldatei vor den fremden Quellen, die .fpxmp vor allem.
-                Dim label = {sidecar?.ColorLabel, pp3?.ColorLabel}.FirstOrDefault(Function(l) Not String.IsNullOrEmpty(l))
+                ' Das Etikett: XMP-Beistelldatei vor den fremden Quellen, die .fpxmp vor allem, die
+                ' Bilddatei zuletzt.
+                Dim label = {sidecar?.ColorLabel, pp3?.ColorLabel, embeddedColorLabel}.FirstOrDefault(Function(l) Not String.IsNullOrEmpty(l))
                 If Not String.IsNullOrEmpty(label) AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
                    String.IsNullOrEmpty(library.GetColorLabel(filePath)) Then

@@ -8898,8 +8898,8 @@ Namespace ViewModels
             Return conditions.Any(Function(c) Not MetaHasField(meta, c.Field)) OrElse IsMetaStale(meta, sidecars)
         End Function
 
-        ''' <summary>Übernimmt Bewertung, Farbetikett und Stichworte aus einer XMP-Beistelldatei (und
-        ''' Bewertung wie Stichworte aus der Bilddatei selbst) in die Bibliothek. Liefert zurück, was
+        ''' <summary>Übernimmt Bewertung, Farbetikett, Markierung und Stichworte aus einer
+        ''' XMP-Beistelldatei und aus der Bilddatei selbst in die Bibliothek. Liefert zurück, was
         ''' sich geändert hat, damit der Aufrufer die Anzeige nachziehen kann - Nothing/leer heißt
         ''' „nichts angefasst".
         '''
@@ -8916,6 +8916,8 @@ Namespace ViewModels
         ''' <param name="embeddedKeywords">Die Stichworte AUS der Bilddatei (IPTC 2:25, dc:subject,
         ''' lr:hierarchicalSubject), siehe ExifData.EmbeddedKeywords. Sie sind die schwächste der drei
         ''' Quellen und kommen deshalb zuletzt.</param>
+        ''' <param name="fields">Die gelesenen Felder der Datei. Aus ihnen kommen Etikett und Markierung
+        ''' des eingebetteten XMP, und Titel und Co. werden hier nachgezogen (siehe unten).</param>
         Private Shared Function ImportSidecarCatalogData(filePath As String,
                                                         embeddedRating As Integer?,
                                                         embeddedKeywords As List(Of String),
@@ -9010,6 +9012,23 @@ Namespace ViewModels
                    String.IsNullOrEmpty(currentColorLabel) Then
                     LibraryService.Instance.SetColorLabelForMany({filePath}, pp3.ColorLabel)
                     result.ColorLabel = pp3.ColorLabel
+                    result.HasColorLabel = True
+                End If
+
+                ' Markierung und Farbetikett aus dem XMP der BILDDATEI, als letzte Quelle und nach
+                ' derselben Regel. Ein JPEG aus einem anderen Programm traegt sie oft nur dort.
+                If fields IsNot Nothing AndAlso If(fields.EmbeddedPickState, 0) <> 0 AndAlso
+                   (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
+                   LibraryService.Instance.GetPickState(filePath) = 0 Then
+                    LibraryService.Instance.SetPickStateForMany({filePath}, fields.EmbeddedPickState.Value)
+                    result.Pick = fields.EmbeddedPickState.Value
+                End If
+                If fields IsNot Nothing AndAlso Not String.IsNullOrEmpty(fields.EmbeddedColorLabel) AndAlso
+                   Not result.HasColorLabel AndAlso
+                   (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
+                   String.IsNullOrEmpty(currentColorLabel) Then
+                    LibraryService.Instance.SetColorLabelForMany({filePath}, fields.EmbeddedColorLabel)
+                    result.ColorLabel = fields.EmbeddedColorLabel
                     result.HasColorLabel = True
                 End If
 

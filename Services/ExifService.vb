@@ -81,6 +81,14 @@ Namespace Services
         ''' Katalogs, wenn es den Frische-Stempel schreibt.</summary>
         Public Property EmbeddedRating As Integer?
 
+        ''' <summary>Das Farbetikett aus dem XMP IN der Datei (ExifData.XmpColorLabel), leer ohne. Fuer
+        ''' dieselbe Uebernahme wie <see cref="EmbeddedRating"/>.</summary>
+        Public Property EmbeddedColorLabel As String = ""
+
+        ''' <summary>Die Markierung aus dem XMP IN der Datei (ExifData.XmpPickState), Nothing ohne. Fuer
+        ''' dieselbe Uebernahme wie <see cref="EmbeddedRating"/>.</summary>
+        Public Property EmbeddedPickState As Integer?
+
         ''' <summary>Die Stichwoerter IN der Datei (ExifData.EmbeddedKeywords), fuer dieselbe
         ''' Uebernahme wie <see cref="EmbeddedRating"/>.</summary>
         Public Property EmbeddedKeywords As New List(Of String)()
@@ -219,6 +227,11 @@ Namespace Services
         Public Property Copyright As String = ""
         Public Property Software As String = ""
         Public Property XmpRating As Integer?
+        ''' <summary>Das Farbetikett aus dem XMP der Datei als Hex-Wert der Palette, leer ohne oder bei
+        ''' einer Beschriftung, die keine unserer Farben nennt.</summary>
+        Public Property XmpColorLabel As String = ""
+        ''' <summary>Behalten (1) oder verworfen (-1) aus dem XMP der Datei, Nothing ohne Angabe.</summary>
+        Public Property XmpPickState As Integer?
         Public Property ExifTags As New List(Of ExifTag)()
         Public Property IptcTags As New List(Of ExifTag)()
         Public Property XmpTags As New List(Of ExifTag)()
@@ -586,6 +599,8 @@ Namespace Services
                 .Copyright = source.Copyright,
                 .Software = source.Software,
                 .XmpRating = source.XmpRating,
+                .XmpColorLabel = source.XmpColorLabel,
+                .XmpPickState = source.XmpPickState,
                 .ExifTags = source.ExifTags,
                 .IptcTags = source.IptcTags,
                 .XmpTags = source.XmpTags,
@@ -947,7 +962,11 @@ Namespace Services
                     Next
                 End If
             Next
-            If includeXmp Then data.XmpRating = EmbeddedXmpRating(metaDirectories)
+            If includeXmp Then
+                data.XmpRating = EmbeddedXmpRating(metaDirectories)
+                data.XmpColorLabel = EmbeddedXmpColorLabel(metaDirectories)
+                data.XmpPickState = EmbeddedXmpPickState(metaDirectories)
+            End If
         End Sub
 
         ''' <summary>Die IPTC-Stichwoerter als EINZELWERTE.
@@ -1072,6 +1091,8 @@ Namespace Services
             ' Schon mit der Beistelldatei ueberlagert, wenn die Daten aus ReadExif kommen.
             result.Copyright = CopyrightService.NormalizeText(data.Copyright)
             result.EmbeddedRating = data.XmpRating
+            result.EmbeddedColorLabel = data.XmpColorLabel
+            result.EmbeddedPickState = data.XmpPickState
             If data.EmbeddedKeywords IsNot Nothing Then result.EmbeddedKeywords = New List(Of String)(data.EmbeddedKeywords)
 
             Return result
@@ -1116,7 +1137,8 @@ Namespace Services
         ' kaeme nie an, weil unveraenderte Dateien nicht neu gelesen werden.
         ' Bewusst NICHT erhoeht: das Lesen der Bewertung ueber den Namensraum (EmbeddedXmpRating)
         ' und die Uebernahme von Bewertung, Etikett, Markierung und Stichwoertern auf jedem Weg,
-        ' der den Frische-Stempel schreibt (LibraryService.SyncExifData). Ein Neulesen des ganzen
+        ' der den Frische-Stempel schreibt (LibraryService.SyncExifData), auch die von Etikett und
+        ' Markierung aus dem XMP der Bilddatei. Ein Neulesen des ganzen
         ' Bestands war das nicht wert; Zeilen, die Betrachter oder Editor frueher ohne diese
         ' Angaben gestempelt haben, bekommen sie erst, wenn sich Datei oder Beistelldatei aendern.
         ' Betrifft eine Aenderung nur EIN Format, gehoert sie nicht hierher, sondern in
@@ -1924,6 +1946,46 @@ Namespace Services
                     Dim percent = ParseXmpNumber(ReadXmpProperty(xmpDirectory, ns, "Rating"))
                     If percent.HasValue Then Return StarsFromPercent(percent.Value)
                 Next
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Das Farbetikett aus dem XMP-Paket IN der Datei (xmp:Label), als Hex-Wert der
+        ''' Palette. Ueber den Namensraum wie die Bewertung (<see cref="EmbeddedXmpRating"/>). Eine
+        ''' Beschriftung, die keine unserer Farben nennt, gilt wie keine.
+        '''
+        ''' NUR das Standardfeld, nicht die eigenen Felder anderer Programme, die die Beistelldatei
+        ''' mitliest: unser Schreiber (CatalogMetadataService.ApplyToXmp) raeumt sie nicht, und ein
+        ''' hier entferntes Etikett kaeme beim naechsten Einlesen aus ihnen zurueck.</summary>
+        Private Shared Function EmbeddedXmpColorLabel(directories As IEnumerable(Of MetadataExtractor.Directory)) As String
+            If directories Is Nothing Then Return ""
+            For Each xmpDirectory In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                Dim label = XmpSidecarService.MapLabel(ReadXmpProperty(xmpDirectory, "http://ns.adobe.com/xap/1.0/", "Label"))
+                If label.Length > 0 Then Return label
+            Next
+            Return ""
+        End Function
+
+        ''' <summary>Behalten oder verworfen aus dem XMP-Paket IN der Datei, in der Reihenfolge der
+        ''' Beistelldatei (XmpSidecarService.ReadSidecar): xmpDM:good, dann xmpDM:pick, dann eine
+        ''' Bewertung unter 0, mit der andere Programme "abgelehnt" schreiben. Nothing ohne Angabe;
+        ''' zu den eigenen Feldern anderer Programme siehe <see cref="EmbeddedXmpColorLabel"/>.</summary>
+        Private Shared Function EmbeddedXmpPickState(directories As IEnumerable(Of MetadataExtractor.Directory)) As Integer?
+            If directories Is Nothing Then Return Nothing
+            Const dynamicMedia As String = "http://ns.adobe.com/xmp/1.0/DynamicMedia/"
+            Dim xmpDirectories = directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)().ToList()
+            For Each xmpDirectory In xmpDirectories
+                Dim good = ReadXmpProperty(xmpDirectory, dynamicMedia, "good").Trim()
+                If String.Equals(good, "True", StringComparison.OrdinalIgnoreCase) Then Return 1
+                If String.Equals(good, "False", StringComparison.OrdinalIgnoreCase) Then Return -1
+            Next
+            For Each xmpDirectory In xmpDirectories
+                Dim pick = XmpSidecarService.PickFromXmpDmPick(ReadXmpProperty(xmpDirectory, dynamicMedia, "pick"))
+                If pick <> 0 Then Return pick
+            Next
+            For Each xmpDirectory In xmpDirectories
+                Dim stars = ParseXmpNumber(ReadXmpProperty(xmpDirectory, "http://ns.adobe.com/xap/1.0/", "Rating"))
+                If stars.HasValue AndAlso Math.Round(stars.Value) < 0 Then Return -1
             Next
             Return Nothing
         End Function

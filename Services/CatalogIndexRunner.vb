@@ -536,8 +536,8 @@ Namespace Services
             ' wenn jemand den Ordner einmal angesehen hat, bei einem Archiv auf einem Netzlaufwerk
             ' also nie. Die Markierung geht nur in die Katalogspalte: der Index legt neben den
             ' Fotos nichts an (KATALOGINDEX.md, „Die drei Zusagen").
-            FileCatalogImportService.Import(filePath, ExifService.GetXmpRating(data), data?.EmbeddedKeywords,
-                                            forCatalogIndex:=True)
+            FileCatalogImportService.Import(filePath, ExifService.GetXmpRating(data), data?.XmpColorLabel,
+                                            data?.XmpPickState, data?.EmbeddedKeywords, forCatalogIndex:=True)
             timings?.AddStep(CatalogIndexStep.Sidecars, stepStart)
 
             result.Indexed += 1

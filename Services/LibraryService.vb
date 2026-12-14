@@ -1810,7 +1810,8 @@ Namespace Services
                 exif.Description = ImageDescriptionService.Read(filePath)
             End If
             If importFileCatalogData Then
-                FileCatalogImportService.Import(filePath, exif.EmbeddedRating, exif.EmbeddedKeywords, forCatalogIndex:=False)
+                FileCatalogImportService.Import(filePath, exif.EmbeddedRating, exif.EmbeddedColorLabel,
+                                                exif.EmbeddedPickState, exif.EmbeddedKeywords, forCatalogIndex:=False)
             End If
             SetExifData(filePath, exif, summary)
         End Sub

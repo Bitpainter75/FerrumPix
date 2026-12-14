@@ -175,23 +175,10 @@ Namespace Services
             Dim result As New CatalogValues()
             If data Is Nothing Then Return result
             result.Rating = Math.Max(0, Math.Min(5, If(data.XmpRating, 0)))
-            ' Die Markierung: xmpDM:good geht vor xmpDM:pick, dieselbe Regel wie in der Beistelldatei
-            ' (XmpSidecarService.ReadSidecar).
-            Dim fromGood = 0
-            Dim fromPick = 0
-            For Each tag In If(data.XmpTags, New List(Of ExifTag)())
-                If tag Is Nothing OrElse String.IsNullOrWhiteSpace(tag.Name) Then Continue For
-                Select Case tag.Name.Trim().ToLowerInvariant()
-                    Case "xmp:label"
-                        If result.ColorLabel.Length = 0 Then result.ColorLabel = XmpSidecarService.MapLabel(tag.Value)
-                    Case "xmpdm:good"
-                        If String.Equals(If(tag.Value, "").Trim(), "True", StringComparison.OrdinalIgnoreCase) Then fromGood = 1
-                        If String.Equals(If(tag.Value, "").Trim(), "False", StringComparison.OrdinalIgnoreCase) Then fromGood = -1
-                    Case "xmpdm:pick"
-                        fromPick = XmpSidecarService.PickFromXmpDmPick(tag.Value)
-                End Select
-            Next
-            result.PickState = If(fromGood <> 0, fromGood, fromPick)
+            ' Etikett und Markierung liest ExifService ueber den Namensraum, fuer den Abgleich hier
+            ' und das Einlesen in den Katalog dieselben Werte.
+            result.ColorLabel = If(data.XmpColorLabel, "")
+            result.PickState = LibraryService.NormalizePickState(If(data.XmpPickState, 0))
             result.Keywords = MergeKeywords(If(data.EmbeddedKeywords, New List(Of String)()))
             Return result
         End Function
