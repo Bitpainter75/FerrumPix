@@ -150,6 +150,145 @@ Namespace Services
             Return Nothing
         End Function
 
+        ''' <summary>Wie <see cref="EffectiveProfile(SKColorSpace, SKData)"/>, fuer ein Bild, das aus
+        ''' der RAW-Datei <paramref name="rawPath"/> stammt. Ohne Pfad oder bei einer Datei, die keine
+        ''' RAW ist, genau dasselbe.
+        '''
+        ''' Viele Kameras legen ihre Vorschau ohne Profil und ohne EXIF in die RAW; dass sie in
+        ''' Adobe RGB kodiert ist, sagt nur die RAW selbst. Ohne die Frage an sie stand die Vorschau
+        ''' zu blass da, das entwickelte Bild daneben richtig. Wie bei der Ausrichtung
+        ''' (ImageOrientationService.RawPreviewOrigin) gilt zuerst, was die Vorschau selbst sagt.</summary>
+        Public Shared Function EffectivePreviewProfile(decoderProfile As SKColorSpace, data As SKData, rawPath As String) As SKColorSpace
+            Dim profile = EffectiveProfile(decoderProfile, data)
+            If data Is Nothing OrElse NeedsConversion(profile) OrElse Not IsRawContainer(rawPath) Then Return profile
+            Using stream = data.AsStream()
+                Return If(ProfileFromRaw(stream, rawPath), profile)
+            End Using
+        End Function
+
+        ''' <summary>Wie oben, nur aus einem Datenstrom; er wird an seine Ausgangsstelle
+        ''' zurueckgesetzt.</summary>
+        Public Shared Function EffectivePreviewProfile(decoderProfile As SKColorSpace, stream As IO.Stream, rawPath As String) As SKColorSpace
+            Dim profile = EffectiveProfile(decoderProfile, stream)
+            If stream Is Nothing OrElse Not stream.CanSeek OrElse NeedsConversion(profile) OrElse
+               Not IsRawContainer(rawPath) Then Return profile
+            Dim startPosition = stream.Position
+            Try
+                stream.Seek(0, IO.SeekOrigin.Begin)
+                Return If(ProfileFromRaw(stream, rawPath), profile)
+            Finally
+                Try
+                    stream.Seek(startPosition, IO.SeekOrigin.Begin)
+                Catch
+                End Try
+            End Try
+        End Function
+
+        Private Shared Function IsRawContainer(path As String) As Boolean
+            Return Not String.IsNullOrWhiteSpace(path) AndAlso RawPreviewService.IsSupportedRaw(path)
+        End Function
+
+        ''' <summary>Adobe RGB, wenn die Vorschau selbst nichts sagt und die RAW es nennt, sonst
+        ''' Nothing. Die selbst entwickelte Vorschau (RawDecodeService.TryRenderPreviewJpeg) traegt
+        ''' ein sRGB-Profil und faellt damit hier heraus.</summary>
+        Private Shared Function ProfileFromRaw(preview As IO.Stream, rawPath As String) As SKColorSpace
+            Try
+                If StatesColorSpace(preview) Then Return Nothing
+                Return If(RawStatesAdobeRgb(ExifService.ReadMetadataDirectories(rawPath)), _adobeRgb, Nothing)
+            Catch ex As MetadataExtractor.ImageProcessingException
+                ' Ein Aufbau, den der Metadatenleser nicht kennt (etwa CHDK-Rohdaten). Kein Fehler und
+                ' kein Eintrag ins Protokoll, sonst schriebe jede solche Kachel einen.
+                Return Nothing
+            Catch ex As Exception
+                ' Nicht lesbar heisst nur: kein Hinweis. Die Vorschau laeuft wie bisher.
+                DiagnosticLogService.LogException("Color.ProfileFromRaw", ex)
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Sagt das Bild selbst irgendetwas ueber seinen Farbraum? Ein Profil oder eines der
+        ''' beiden EXIF-Felder genuegt, auch wenn es sRGB nennt.</summary>
+        Private Shared Function StatesColorSpace(stream As IO.Stream) As Boolean
+            Dim start = stream.Position
+            Dim kind = MetadataExtractor.Util.FileTypeDetector.DetectFileType(stream)
+            stream.Seek(start, IO.SeekOrigin.Begin)
+            If kind = MetadataExtractor.Util.FileType.Unknown Then Return False
+            For Each directory In MetadataExtractor.ImageMetadataReader.ReadMetadata(stream)
+                If TypeOf directory Is MetadataExtractor.Formats.Icc.IccDirectory Then Return True
+                If TypeOf directory Is MetadataExtractor.Formats.Exif.ExifSubIfdDirectory AndAlso
+                   directory.ContainsTag(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagColorSpace) Then Return True
+                If TypeOf directory Is MetadataExtractor.Formats.Exif.ExifInteropDirectory AndAlso
+                   directory.ContainsTag(MetadataExtractor.Formats.Exif.ExifInteropDirectory.TagInteropIndex) Then Return True
+            Next
+            Return False
+        End Function
+
+        ' Farbraum in den Herstellerdaten und der Wert fuer Adobe RGB darin.
+        Private Const NikonColorSpaceTag As Integer = &H1E
+        Private Const NikonAdobeRgb As Integer = 2
+        Private Const CanonColorSpaceTag As Integer = &HB4
+        Private Const CanonAdobeRgb As Integer = 2
+        Private Const PentaxColorSpaceTag As Integer = &H37
+        Private Const PentaxAdobeRgb As Integer = 1
+        ' DNG: PreviewColorSpace, 3 = Adobe RGB.
+        Private Const DngVersionTag As Integer = &HC612
+        Private Const DngPreviewColorSpaceTag As Integer = &HC71A
+        Private Const DngPreviewAdobeRgb As Integer = 3
+
+        ''' <summary>Nennt diese RAW fuer ihre eingebettete Vorschau Adobe RGB?
+        '''
+        ''' Eine DNG sagt es im Feld dafuer (PreviewColorSpace); ihre Herstellerdaten gelten nicht,
+        ''' denn ein Konverter legt eine eigene Vorschau hinein und laesst die Angaben der Kamera
+        ''' stehen. Sonst nur die Marken, bei denen die Buntheit der Vorschau gegen die Entwicklung
+        ''' belegt, dass sie wirklich so kodiert ist: Nikon, Canon und Pentax in den Herstellerdaten,
+        ''' Sony im EXIF. OLYMPUS FEHLT MIT ABSICHT: dort steht Adobe RGB ebenfalls in den
+        ''' Herstellerdaten, die Vorschau passt aber als sRGB zur Entwicklung und waere umgerechnet
+        ''' zu bunt. Gemessen an der Ablage, siehe FORMATE_UND_SPEICHERN.</summary>
+        Public Shared Function RawStatesAdobeRgb(directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
+            If directories Is Nothing Then Return False
+            Dim list = directories.ToList()
+
+            Dim isDng = False
+            Dim dngPreviewAdobe = False
+            Dim make = ""
+            For Each directory In list.OfType(Of MetadataExtractor.Formats.Exif.ExifDirectoryBase)()
+                If directory.ContainsTag(DngVersionTag) Then isDng = True
+                If HasValue(directory, DngPreviewColorSpaceTag, DngPreviewAdobeRgb) Then dngPreviewAdobe = True
+                If make.Length = 0 Then
+                    make = If(directory.GetObject(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagMake)?.ToString(), "").Trim()
+                End If
+            Next
+            If isDng Then Return dngPreviewAdobe
+
+            If make.StartsWith("SONY", StringComparison.OrdinalIgnoreCase) Then
+                Return list.OfType(Of MetadataExtractor.Formats.Exif.ExifSubIfdDirectory)().
+                            Any(Function(d) HasValue(d, MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagColorSpace, ExifColorSpaceUncalibrated)) AndAlso
+                       list.OfType(Of MetadataExtractor.Formats.Exif.ExifInteropDirectory)().
+                            Any(Function(d) If(d.GetObject(MetadataExtractor.Formats.Exif.ExifInteropDirectory.TagInteropIndex)?.ToString(), "").
+                                                Trim().StartsWith("R03", StringComparison.OrdinalIgnoreCase))
+            End If
+
+            If make.StartsWith("PENTAX", StringComparison.OrdinalIgnoreCase) OrElse
+               make.StartsWith("RICOH IMAGING", StringComparison.OrdinalIgnoreCase) Then
+                ' Je nach Baujahr legt der Metadatenleser die Pentax-Daten unter Pentax oder unter
+                ' Casio ab, wie beim Objektivtyp (MakerLensIdService.TryGetPentaxLensId).
+                Return list.Any(Function(d) (d.Name.Contains("Pentax", StringComparison.OrdinalIgnoreCase) OrElse
+                                             TypeOf d Is MetadataExtractor.Formats.Exif.Makernotes.CasioType1MakernoteDirectory OrElse
+                                             TypeOf d Is MetadataExtractor.Formats.Exif.Makernotes.CasioType2MakernoteDirectory) AndAlso
+                                            HasValue(d, PentaxColorSpaceTag, PentaxAdobeRgb))
+            End If
+
+            Return list.Any(Function(d) (TypeOf d Is MetadataExtractor.Formats.Exif.Makernotes.NikonType2MakernoteDirectory AndAlso
+                                         HasValue(d, NikonColorSpaceTag, NikonAdobeRgb)) OrElse
+                                        (TypeOf d Is MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory AndAlso
+                                         HasValue(d, CanonColorSpaceTag, CanonAdobeRgb)))
+        End Function
+
+        Private Shared Function HasValue(directory As MetadataExtractor.Directory, tag As Integer, expected As Integer) As Boolean
+            Dim value As Integer
+            Return MetadataExtractor.DirectoryExtensions.TryGetInt32(directory, tag, value) AndAlso value = expected
+        End Function
+
         ''' <summary>Braucht dieses Profil eine Wandlung? Nothing und sRGB nicht.</summary>
         Public Shared Function NeedsConversion(profile As SKColorSpace) As Boolean
             If profile Is Nothing Then Return False

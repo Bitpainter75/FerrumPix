@@ -9,6 +9,14 @@
   the frames taken over from a sidecar file could end up beside the face. Frames that were already
   taken over stay where they are.
 
+- **Raw photos shot in Adobe RGB no longer look pale.** Many cameras note the colour space only in the
+  raw file and not in the preview inside it, so gallery, viewer and the "before" picture in the editor
+  showed washed-out colours. This works for Canon, Nikon, Pentax and Sony. Thumbnails that already exist
+  stay as they are until you clear the thumbnail cache.
+
+- **CTRL turns snapping off while resizing too.** Until now it only worked while moving an object in the
+  editor, and resizing needed ALT. Both keys now do the same in both cases.
+
 - **Colours of the Nikon D5000.** With "Match colors to the camera model" switched on, its RAW files
   now start with values of their own. Photos you already edited stay as they are.
 

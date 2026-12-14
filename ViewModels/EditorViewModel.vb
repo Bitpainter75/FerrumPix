@@ -24631,7 +24631,7 @@ Namespace ViewModels
                 Try
                     Using vorschau = RawPreviewService.ExtractPreview(imagePath)
                         If vorschau IsNot Nothing AndAlso vorschau.Length > 0 Then
-                            CurrentImage = ImageOrientationService.LoadOrientedAvaloniaBitmap(vorschau)
+                            CurrentImage = ImageOrientationService.LoadOrientedAvaloniaBitmap(vorschau, rawContainerPath:=imagePath)
                         End If
                     End Using
                 Catch ex As Exception

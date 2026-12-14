@@ -995,14 +995,14 @@ Namespace Services
                         ' ohne eingebettetes Profil weiter als sRGB durch.
                         Dim decoded = SKBitmap.Decode(data)
                         Return ToManagedSrgb(decoded,
-                                             ColorManagementService.EffectiveProfile(decoded?.ColorSpace, data))
+                                             ColorManagementService.EffectivePreviewProfile(decoded?.ColorSpace, data, path))
                     End If
 
                     Dim info = codec.Info
                     ' Die Zielangabe bleibt farbraumlos, der Decode also unveraendert: der Codec
                     ' liefert die Zahlen so, wie sie in der Datei stehen. Gewandelt wird erst ganz
                     ' am Ende, mit dem Profil aus dem Dateikopf.
-                    Dim sourceProfile = ColorManagementService.EffectiveProfile(info.ColorSpace, data)
+                    Dim sourceProfile = ColorManagementService.EffectivePreviewProfile(info.ColorSpace, data, path)
                     Dim decodeInfo = New SKImageInfo(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul)
                     Dim original = New SKBitmap(decodeInfo)
                     Dim result = codec.GetPixels(decodeInfo, original.GetPixels())

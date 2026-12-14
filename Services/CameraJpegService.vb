@@ -204,7 +204,7 @@ Namespace Services
 
                     Dim info = codec.Info
                     Dim origin = ImageOrientationService.RawPreviewOrigin(rawPath, codec.EncodedOrigin, info.Width, info.Height)
-                    Dim sourceProfile = ColorManagementService.EffectiveProfile(info.ColorSpace, data)
+                    Dim sourceProfile = ColorManagementService.EffectivePreviewProfile(info.ColorSpace, data, rawPath)
 
                     Dim decodeInfo = New SKImageInfo(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul)
                     Dim original = New SKBitmap(decodeInfo)

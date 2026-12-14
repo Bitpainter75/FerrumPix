@@ -712,14 +712,18 @@ Namespace Services
         Public Shared Function TryRenderPreviewJpeg(path As String) As MemoryStream
             Using developed = TryRenderPreviewBitmap(path)
                 If developed Is Nothing Then Return Nothing
-                Using image = SKImage.FromBitmap(developed)
-                    Using data = image.Encode(SKEncodedImageFormat.Jpeg, 95)
-                        If data Is Nothing Then Return Nothing
-                        Dim ms As New MemoryStream()
-                        data.SaveTo(ms)
-                        ms.Position = 0
-                        Return ms
-                    End Using
+                ' Die Werte sind schon sRGB, und das JPEG sagt es auch: ein Strom ohne jede Angabe gilt
+                ' als Vorschau der Kamera, und fuer die wird die RAW nach dem Farbraum gefragt
+                ' (ColorManagementService.EffectivePreviewProfile). Das Bild wuerde dann ein zweites
+                ' Mal gewandelt.
+                Using srgb = SKColorSpace.CreateSrgb(),
+                      pixels = New SKPixmap(developed.Info.WithColorSpace(srgb), developed.GetPixels(), developed.RowBytes),
+                      data = pixels.Encode(SKEncodedImageFormat.Jpeg, 95)
+                    If data Is Nothing Then Return Nothing
+                    Dim ms As New MemoryStream()
+                    data.SaveTo(ms)
+                    ms.Position = 0
+                    Return ms
                 End Using
             End Using
         End Function

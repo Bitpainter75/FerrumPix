@@ -667,7 +667,10 @@ Namespace Services
                         If Not Object.ReferenceEquals(corrected, decoded) Then decoded.Dispose()
                         Dim rotated = ImageOrientationService.ApplyQuarterRotation(corrected, RawSidecarService.ReadRotationDegrees(path))
                         If Not Object.ReferenceEquals(rotated, corrected) Then corrected.Dispose()
-                        Return rotated
+                        Dim managed = ColorManagementService.ToSrgb(
+                            rotated, ColorManagementService.EffectivePreviewProfile(codec.Info.ColorSpace, data, path))
+                        If Not Object.ReferenceEquals(managed, rotated) Then rotated.Dispose()
+                        Return managed
                     End Using
                 End Using
             End Using
