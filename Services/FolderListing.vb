@@ -119,7 +119,7 @@ Namespace Services
                 End If
             Next
             If Not showCatalog Then
-                result.Sort(Function(a, b) StringComparer.CurrentCultureIgnoreCase.Compare(Path.GetFileName(a.Path), Path.GetFileName(b.Path)))
+                result.Sort(Function(a, b) FileNameOrder.Current.Compare(Path.GetFileName(a.Path), Path.GetFileName(b.Path)))
                 Return result
             End If
             For Each child In CatalogSubfolders(folderPath)
@@ -130,7 +130,7 @@ Namespace Services
                     result.Add(New FolderEntry(child, FolderState.Missing))
                 End If
             Next
-            result.Sort(Function(a, b) StringComparer.CurrentCultureIgnoreCase.Compare(Path.GetFileName(a.Path), Path.GetFileName(b.Path)))
+            result.Sort(Function(a, b) FileNameOrder.Current.Compare(Path.GetFileName(a.Path), Path.GetFileName(b.Path)))
             Return result
         End Function
 

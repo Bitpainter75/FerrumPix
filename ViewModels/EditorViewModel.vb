@@ -23317,7 +23317,7 @@ Namespace ViewModels
             ' Hinter jede RAW die Eintraege ihrer zusaetzlichen Varianten, wie im Betrachter.
             Return ViewerViewModel.WithVariantEntries(Directory.GetFiles(folder).
                 Where(Function(f) CanParticipateInEditorFilmstrip(f)).
-                OrderBy(Function(f) IO.Path.GetFileName(f)).
+                OrderBy(Function(f) IO.Path.GetFileName(f), FileNameOrder.Current).
                 ToList())
         End Function
 

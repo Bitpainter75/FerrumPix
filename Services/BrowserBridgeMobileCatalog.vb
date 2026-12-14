@@ -572,7 +572,7 @@ Namespace Services
                 Next
             Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
             End Try
-            folders.Sort(Function(a, b) String.Compare(IO.Path.GetFileName(a), IO.Path.GetFileName(b), StringComparison.CurrentCultureIgnoreCase))
+            folders.Sort(Function(a, b) FileNameOrder.Current.Compare(IO.Path.GetFileName(a), IO.Path.GetFileName(b)))
 
             Dim metas = LibraryService.Instance.GetMetaForPaths(files.Select(Function(f) f.FullName))
             Dim items As New List(Of MobileItem)(files.Count)

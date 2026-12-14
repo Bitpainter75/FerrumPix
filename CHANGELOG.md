@@ -2,6 +2,16 @@
 
 ### Changes
 
+- **Numbers in file names sort by value.** IMG_2 now comes before IMG_10, in the gallery, the
+  filmstrip and the folder tree.
+
+- **Face names from other programs sit in the right place on rotated photos.** On portrait shots
+  the frames taken over from a sidecar file could end up beside the face. Frames that were already
+  taken over stay where they are.
+
+- **Lightroom's preview folders are left out.** The smart previews next to a Lightroom catalogue
+  no longer show up as photos of their own in the catalogue, the search and the people view.
+
 - **Sharing the data folder through a sync service works on the second computer.** Some services
   leave out files that start with a dot, and FerrumPix then refused its own folder because it
   "already contains a folder FerrumPix with other files". Start FerrumPix once on the computer

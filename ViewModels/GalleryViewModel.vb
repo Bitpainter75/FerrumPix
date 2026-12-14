@@ -3344,7 +3344,7 @@ Namespace ViewModels
             Next
             Return images.
                 OrderBy(Function(i) If(order.ContainsKey(i), order(i), Integer.MaxValue)).
-                ThenBy(Function(i) i.FileName, StringComparer.CurrentCultureIgnoreCase).
+                ThenBy(Function(i) i.FileName, FileNameOrder.Current).
                 ToList()
         End Function
 
@@ -12769,82 +12769,83 @@ Namespace ViewModels
         End Function
 
         Private Function SortItems(items As IEnumerable(Of ImageItem)) As IEnumerable(Of ImageItem)
+            Dim names = FileNameOrder.Current
             Dim parent = items.Where(Function(i) i.IsParentFolderEntry).ToList()
             Dim folders = items.
                 Where(Function(i) Not i.IsParentFolderEntry AndAlso i.IsFolder).
-                OrderBy(Function(i) i.FileName, StringComparer.CurrentCultureIgnoreCase)
+                OrderBy(Function(i) i.FileName, names)
             Dim contentItems = items.Where(Function(i) Not i.IsParentFolderEntry AndAlso Not i.IsFolder)
 
             Select Case _sortMode
                 Case "FileModifiedAt"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.DateModified).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.DateModified).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.DateModified).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.DateModified).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "FileCreatedAt"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.FileCreatedAt).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.FileCreatedAt).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.FileCreatedAt).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.FileCreatedAt).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "ExifDateTaken"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.ExifDateTaken.GetValueOrDefault(DateTime.MinValue)).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.ExifDateTaken.GetValueOrDefault(DateTime.MinValue)).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.ExifDateTaken.GetValueOrDefault(DateTime.MinValue)).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.ExifDateTaken.GetValueOrDefault(DateTime.MinValue)).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "ExifDateModified"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.ExifDateModified.GetValueOrDefault(DateTime.MinValue)).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.ExifDateModified.GetValueOrDefault(DateTime.MinValue)).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.ExifDateModified.GetValueOrDefault(DateTime.MinValue)).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.ExifDateModified.GetValueOrDefault(DateTime.MinValue)).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Width"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.ImageWidth).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.ImageWidth).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.ImageWidth).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.ImageWidth).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Height"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.ImageHeight).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.ImageHeight).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.ImageHeight).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.ImageHeight).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Camera"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.ExifCamera).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.ExifCamera).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.ExifCamera).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.ExifCamera).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Iso"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.ExifIso.GetValueOrDefault(0)).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.ExifIso.GetValueOrDefault(0)).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.ExifIso.GetValueOrDefault(0)).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.ExifIso.GetValueOrDefault(0)).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Aperture"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.ExifAperture.GetValueOrDefault(0.0)).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.ExifAperture.GetValueOrDefault(0.0)).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.ExifAperture.GetValueOrDefault(0.0)).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.ExifAperture.GetValueOrDefault(0.0)).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Size"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.FileSize).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.FileSize).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.FileSize).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.FileSize).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Type"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) IO.Path.GetExtension(i.FilePath)).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) IO.Path.GetExtension(i.FilePath)).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) IO.Path.GetExtension(i.FilePath)).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) IO.Path.GetExtension(i.FilePath)).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Rating"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.Rating).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.Rating).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.Rating).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.Rating).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case "Favorite"
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.IsFavorite).ThenBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.IsFavorite).ThenBy(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.IsFavorite).ThenBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.IsFavorite).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
                 Case Else
                     Dim sorted = If(_sortAscending,
-                                    contentItems.OrderBy(Function(i) i.FileName),
-                                    contentItems.OrderByDescending(Function(i) i.FileName))
+                                    contentItems.OrderBy(Function(i) i.FileName, names),
+                                    contentItems.OrderByDescending(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
             End Select
         End Function

@@ -5079,7 +5079,7 @@ Namespace ViewModels
             ' der beiden bekommen.
             Return Directory.GetFiles(folder).
                 Where(Function(f) MediaFileTypes.IsDisplayable(f)).
-                OrderBy(Function(f) IO.Path.GetFileName(f)).
+                OrderBy(Function(f) IO.Path.GetFileName(f), FileNameOrder.Current).
                 ToList()
         End Function
 

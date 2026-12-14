@@ -375,7 +375,7 @@ Namespace Services
             ' Wie ein Album: aelteste zuerst, ohne Datum nach Namen am Ende.
             Return entries.OrderBy(Function(e) If(e.Taken.Length = 0, 1, 0)).
                            ThenBy(Function(e) e.Taken, StringComparer.Ordinal).
-                           ThenBy(Function(e) IO.Path.GetFileName(e.Path), StringComparer.CurrentCultureIgnoreCase).ToList()
+                           ThenBy(Function(e) IO.Path.GetFileName(e.Path), FileNameOrder.Current).ToList()
         End Function
 
         ''' <summary>Die Bilder eines Ordners, auf Wunsch mit Unterordnern: ohne Verstecktes, ohne

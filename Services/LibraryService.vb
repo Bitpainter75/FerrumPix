@@ -2616,7 +2616,7 @@ Namespace Services
                     Loop
                 End Using
             End Using
-            result.Sort(Function(a, b) StringComparer.CurrentCultureIgnoreCase.Compare(Path.GetFileName(a), Path.GetFileName(b)))
+            result.Sort(Function(a, b) FileNameOrder.Current.Compare(Path.GetFileName(a), Path.GetFileName(b)))
             Return result
         End Function
 
