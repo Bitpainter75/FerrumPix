@@ -3180,8 +3180,8 @@
   <data name="Objekt_verschieben_SHIFT_gr_ere_Schritte_46120732" xml:space="preserve">
     <value>Flytt objektet (SHIFT: større trinn)</value>
   </data>
-  <data name="ALT_beim_Ziehen_von_Objekten_01065500" xml:space="preserve">
-    <value>ALT (når du drar objekter)</value>
+  <data name="STRG_oder_ALT_beim_Ziehen_von_Objekten_fc451ba0" xml:space="preserve">
+    <value>CTRL eller ALT (når du drar objekter)</value>
   </data>
   <data name="Einrasten_vor_bergehend_aus_ebad018d" xml:space="preserve">
     <value>Slå festing av midlertidig</value>

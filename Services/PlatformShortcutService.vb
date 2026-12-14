@@ -196,8 +196,10 @@ Namespace Services
                     Return "⌘− / −"
                 Case "MacOption"
                     If text.StartsWith("Option (⌥)", StringComparison.Ordinal) Then Return text
-                    Dim suffix = text.IndexOf(" "c)
-                    Return "Option (⌥)" & If(suffix >= 0, text.Substring(suffix), "")
+                    ' Nur der Zusatz in Klammern bleibt: davor koennen zwei Tasten stehen ("STRG oder
+                    ' ALT"), und Control+Klick ist auf macOS der Rechtsklick.
+                    Dim suffix = text.IndexOfAny({"("c, "（"c})
+                    Return "Option (⌥)" & If(suffix >= 0, " " & text.Substring(suffix), "")
                 Case "MacTextNewline"
                     Return ReplaceLeadingModifier(text, "⌃")
             End Select

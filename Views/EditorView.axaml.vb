@@ -7927,8 +7927,8 @@ Namespace Views
                         bottom = Math.Max(top + minSize, bottom + localDelta.Y)
                 End Select
 
-                If e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
-                    ' Alt = frei skalieren ohne Einrasten (wie beim Verschieben).
+                If e.KeyModifiers.HasFlag(KeyModifiers.Control) OrElse e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
+                    ' STRG oder ALT = frei skalieren ohne Einrasten (wie beim Verschieben).
                     HideTextSnapGuides()
                 Else
                     ApplyTextResizeSnap(left, top, right, bottom, imageRect, minSize)

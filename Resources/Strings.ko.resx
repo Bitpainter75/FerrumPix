@@ -3180,8 +3180,8 @@
   <data name="Objekt_verschieben_SHIFT_gr_ere_Schritte_46120732" xml:space="preserve">
     <value>개체 이동 (SHIFT: 더 큰 단위)</value>
   </data>
-  <data name="ALT_beim_Ziehen_von_Objekten_01065500" xml:space="preserve">
-    <value>ALT (개체를 끄는 동안)</value>
+  <data name="STRG_oder_ALT_beim_Ziehen_von_Objekten_fc451ba0" xml:space="preserve">
+    <value>CTRL 또는 ALT (개체를 끄는 동안)</value>
   </data>
   <data name="Einrasten_vor_bergehend_aus_ebad018d" xml:space="preserve">
     <value>스냅을 잠시 끄기</value>
