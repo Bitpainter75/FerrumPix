@@ -30,8 +30,8 @@ Namespace Services
     ''' dasselbe Verfahren fuer den Lauf.
     '''
     ''' WAS NACH DER FRIST GILT: die KARTE ist gescheitert und wird so gemerkt, bis eine neue Probe
-    ''' sie freigibt, denn alle Modelle teilen sich dort dasselbe Geraet. Die Sitzung wird aus der
-    ''' Liste genommen und nie geschlossen; sie gehoert wie die Eingaben dem haengenden Faden. Der
+    ''' sie freigibt, denn alle Modelle teilen sich dort dasselbe Geraet. Die Sitzungen dieser Karte
+    ''' werden aus der Liste genommen und nie geschlossen; die haengende gehoert wie die Eingaben dem haengenden Faden. Der
     ''' Aufrufer bekommt eine <see cref="GpuRunTimeoutException"/> und rechnet auf dem Prozessor
     ''' weiter. Die Laufmarke haelt der haengende Faden: wird die Anwendung beendet, waehrend er noch
     ''' haengt, sperrt sie beim naechsten Start dieses Modell auf dieser Karte.</summary>
@@ -49,8 +49,10 @@ Namespace Services
         ''' <summary>Fuer den Pruefstand: eine kuerzere Frist.</summary>
         Friend Shared RunTimeoutOverride As TimeSpan? = Nothing
 
-        ''' Sitzungen, deren Lauf aufgegeben wurde. Wer noch eine in der Hand hat (die naechste Kachel,
-        ''' das naechste Gesicht), wartet nicht noch einmal die ganze Frist ab.
+        ''' Aufgegebene Sitzungen: nach einer abgelaufenen Frist ALLE, die auf dieser Karte standen. Wer
+        ''' noch eine in der Hand hat (die naechste Kachel, das naechste Gesicht, ein anderes Modell
+        ''' nebenher), wartet nicht selbst noch einmal die ganze Frist ab. Je Sitzung und nicht je
+        ''' Karte: gibt eine neue Probe die Karte frei, gelten die danach gebauten Sitzungen wieder.
         Private Shared ReadOnly _abandoned As New ConditionalWeakTable(Of InferenceSession, Object)()
 
         ''' <summary>Das Modell einmal rechnen. Das Ergebnis gibt der Aufrufer frei.</summary>
@@ -65,11 +67,18 @@ Namespace Services
             Try
                 Return RunWithin(fileName, deviceKey, Function() session.Run(inputs))
             Catch ex As GpuRunTimeoutException
-                _abandoned.AddOrUpdate(session, New Object())
-                AiModelService.ForgetSession(session)
+                AbandonDevice(deviceKey)
                 Throw
             End Try
         End Function
+
+        ''' <summary>Alle Sitzungen dieser Karte aufgeben und aus der Liste nehmen.</summary>
+        Friend Shared Sub AbandonDevice(deviceKey As String)
+            For Each other In GpuModelBlockService.SessionsOn(deviceKey)
+                _abandoned.AddOrUpdate(other, New Object())
+                AiModelService.ForgetSession(other)
+            Next
+        End Sub
 
         ''' <summary>Fuehrt <paramref name="work"/> auf einem eigenen Faden aus und wartet hoechstens die
         ''' Frist. Ein Fehler kommt unveraendert beim Aufrufer an. Nach der Frist gilt die Karte als

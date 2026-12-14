@@ -258,6 +258,12 @@ Namespace Services
             Return True
         End Function
 
+        ''' <summary>Alle noch lebenden Sitzungen, die auf dieser Karte gebaut wurden.</summary>
+        Friend Shared Function SessionsOn(deviceKey As String) As List(Of InferenceSession)
+            Return _sessions.Where(Function(kv) String.Equals(kv.Value.Item2, deviceKey, StringComparison.Ordinal)).
+                             Select(Function(kv) kv.Key).ToList()
+        End Function
+
         ' ---------------------------------------------------------------------------------------
         ' Sperrdatei
 
