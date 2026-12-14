@@ -36,6 +36,39 @@
   "already contains a folder FerrumPix with other files". Start FerrumPix once on the computer
   that already uses the folder, let it sync, then choose it on the other one.
 
+- **Several keywords at once.** Type "holiday, beach, sun" into the keyword field and all three are
+  added, with suggestions for each word after a comma. Until now this became one keyword at first
+  and turned into several later, and on Immich and Nextcloud it stayed a single one with commas.
+
+- **ALT shows where a slider works.** Hold ALT over Exposure, Highlights, Shadows, Whites or Blacks
+  and the picture shows only what is clipped, channel by channel. Over the colour mixer and colour
+  grading, ALT shows where in the photo the control takes effect. A short tap keeps the view until
+  you tap again or leave the slider.
+
+- **Focus peaking looks at crispness, not contrast.** Photos with little contrast now show where
+  they are in focus, and blurred edges with a lot of contrast are no longer marked. Fine detail that
+  is sharp throughout, such as leaves or water, gets marked more densely than before.
+
+- **Remove single AI keywords.** Each AI keyword in the info panel now has an x, so a wrong one can
+  go while the good ones stay. It only comes back if you have the picture analysed again.
+
+- **Colour labels from older sidecar files are read as labels.** With reading data from other
+  programs switched on, some of these files brought in a keyword such as "color:red" instead of
+  the label.
+
+- **Masks from Lightroom arrive with the photo.** Linear and radial gradients, brush strokes and masks
+  combined from several parts are now taken over from the XMP file and the Lightroom catalogue, and
+  brush strokes and combined masks from presets too. AI masks cannot be read yet. When a mask could
+  not be taken over, the status line of the editor says so. Photos that FerrumPix already took over
+  keep their edit as it is.
+
+- **Lightroom's mask files stay with the photo.** Lightroom stores AI masks and brushes in an .acr
+  file next to the photo. Renaming, moving, copying and deleting in FerrumPix now takes that file
+  along instead of leaving it behind.
+
+- **The Windows installer speaks your language.** It now comes in the same languages as FerrumPix
+  and falls back to English. Until now it was German on every system that was not set to English.
+
 - **Samsung and iPhone raw photos open at the right brightness.** DNG files from Samsung's Expert RAW
   app and Apple ProRAW came out one to two stops too dark and flat. They are now developed like any other
   raw photo. Photos you have already edited keep their look; "Reset all edits" gives them the new one.
@@ -55,3 +88,7 @@
 - **AI features return to the graphics card.** When a model once did not fit into graphics memory because
   another program was using it, it kept running on the processor for good. FerrumPix now tries the card
   again after a restart. Models that crashed the graphics driver stay on the processor as before.
+
+- **More highlight detail for the Canon EOS 400D at ISO 200.** The brightest parts of these raw files
+  were cut off a little too early. The base brightness of the Nikon D750 and Sony A7R was also
+  measured again with new files.
