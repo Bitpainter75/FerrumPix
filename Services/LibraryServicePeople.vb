@@ -1396,7 +1396,11 @@ Namespace Services
                 Dim size = XmpFaceRegionService.ReadOrientedPixelSize(imagePath)
                 If size.Width <= 0 OrElse size.Height <= 0 Then Return
 
-                ImportRegionsAsFaces(imagePath, regions, size.Width, size.Height)
+                ' Andere Programme meinen oft das gespeicherte, noch nicht aufgerichtete Bild.
+                Dim origin = FaceScanRunner.ReadStoredOrigin(imagePath)
+                ImportRegionsAsFaces(imagePath,
+                                     regions.Select(Function(r) ImageProcessor.RegionOnUprightImage(r, origin, size.Width, size.Height)),
+                                     size.Width, size.Height)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.ImportFaceRegionsFromXmp", ex)
             End Try
@@ -1524,10 +1528,26 @@ Namespace Services
             ' herein: dort entscheidet der Katalog. Das deckt auch eigene Eintraege ohne Vermerk ab
             ' (aus aelteren Fassungen, oder ein anderes Programm hat ihn beim Umschreiben verloren),
             ' solange das Gesicht im Katalog noch liegt, auch herausgeloest in den Ablagekorb.
+            Dim origin = SkiaSharp.SKEncodedOrigin.TopLeft
             Try
                 Dim foreign = XmpFaceRegionService.ReadRegions(sidecarPath).
                               Where(Function(r) Not r.WrittenByUs AndAlso r.Width > 0 AndAlso r.Height > 0).ToList()
-                If foreign.Count > 0 Then ImportRegionsAsFaces(imagePath, foreign, size.Width, size.Height)
+                If foreign.Count > 0 Then
+                    origin = FaceScanRunner.ReadStoredOrigin(imagePath)
+                    ' Steht dieselbe Person im Katalog schon dort, wo die Datei sie UNGEDREHT nennt, ist
+                    ' es dieses Gesicht: ein eigener Eintrag aus der Zeit vor dem Vermerk oder eine
+                    ' Uebernahme aus der Zeit, als die Ausrichtung nicht zaehlte. Ohne den Riegel
+                    ' staende sie ein zweites Mal im Bild.
+                    Dim present = GetFacesForImage(imagePath).Where(Function(f) Not String.IsNullOrWhiteSpace(f.Name)).ToList()
+                    Dim fresh = foreign.
+                        Where(Function(r) Not present.Any(
+                            Function(f) String.Equals(f.Name.Trim(), r.Name, StringComparison.OrdinalIgnoreCase) AndAlso
+                                        RectsMeanSameFace(f.X, f.Y, f.Width, f.Height,
+                                                          (r.CenterX - r.Width / 2) * size.Width, (r.CenterY - r.Height / 2) * size.Height,
+                                                          r.Width * size.Width, r.Height * size.Height))).
+                        Select(Function(r) ImageProcessor.RegionOnUprightImage(r, origin, size.Width, size.Height)).ToList()
+                    ImportRegionsAsFaces(imagePath, fresh, size.Width, size.Height)
+                End If
             Catch ex As Exception
                 ' Scheitert die Uebernahme, wird nicht geschrieben: sonst ginge der fremde Name verloren.
                 DiagnosticLogService.LogException("Library.ImportForeignFaceRegions", ex)
@@ -1545,7 +1565,10 @@ Namespace Services
             ' (eine noch unbenannte Gruppe oder der Ablagekorb), kam oben nicht herein und bekaeme
             ' beim Schreiben keinen Ersatz: es bleibt in der Datei stehen.
             Dim unnamed = faces.Where(Function(f) String.IsNullOrWhiteSpace(f.Name)).ToList()
-            Dim keepForeign = Function(region As FaceRegion) As Boolean
+            Dim keepForeign = Function(foreignRegion As FaceRegion) As Boolean
+                                  Dim region = ImageProcessor.RegionOnUprightImage(foreignRegion, origin, size.Width, size.Height)
+                                  ' Ohne Platz im aufrechten Bild kam sie nicht in den Katalog: stehen lassen.
+                                  If region Is Nothing Then Return True
                                   Dim width = region.Width * size.Width
                                   Dim height = region.Height * size.Height
                                   Dim x = region.CenterX * size.Width - width / 2

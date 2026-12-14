@@ -19,6 +19,11 @@ Namespace Services
         ''' <summary>Der Eintrag traegt den Vermerk, dass FerrumPix ihn geschrieben hat
         ''' (<see cref="XmpFaceRegionService.WrittenMarker"/>). Nur beim Lesen gefuellt.</summary>
         Public Property WrittenByUs As Boolean
+        ''' <summary>Die Bildmasse, auf die sich der Block der Datei bezieht (<c>AppliedToDimensions</c>),
+        ''' 0 ohne Angabe. Nur beim Lesen gefuellt; sie sagen, ob die Lage fuer das gespeicherte oder
+        ''' das aufrechte Bild gilt (ImageProcessor.RegionOnUprightImage).</summary>
+        Public Property AppliedToWidth As Double
+        Public Property AppliedToHeight As Double
     End Class
 
     ''' <summary>Personen in die XMP-Beistelldatei schreiben und von dort lesen.
@@ -59,15 +64,23 @@ Namespace Services
         Public Shared ReadOnly WrittenMarker As XName = OwnNs + "Written"
 
         ''' <summary>Liest die Gesichtsregionen aus einer Beistelldatei. Leere Liste, wenn keine da
-        ''' sind oder die Datei nicht lesbar ist - eine fehlende Angabe ist kein Fehler.</summary>
+        ''' sind oder die Datei nicht lesbar ist - eine fehlende Angabe ist kein Fehler. Die Lage steht
+        ''' so da, wie die Datei sie nennt: bei einem gedrehten Foto gehoert danach
+        ''' ImageProcessor.RegionOnUprightImage.</summary>
         Public Shared Function ReadRegions(sidecarPath As String) As List(Of FaceRegion)
             Dim result As New List(Of FaceRegion)()
             If String.IsNullOrWhiteSpace(sidecarPath) OrElse Not File.Exists(sidecarPath) Then Return result
             Try
                 Dim doc = XDocument.Load(sidecarPath)
+                Dim dimensions = doc.Descendants(MwgRsNs + "AppliedToDimensions").FirstOrDefault()
+                Dim appliedWidth = If(dimensions Is Nothing, 0.0, ReadNumber(dimensions, StDimNs + "w"))
+                Dim appliedHeight = If(dimensions Is Nothing, 0.0, ReadNumber(dimensions, StDimNs + "h"))
                 For Each entry In doc.Descendants(MwgRsNs + "RegionList").Descendants(RdfNs + "li")
                     Dim region = ParseNamedFace(entry)
-                    If region IsNot Nothing Then result.Add(region)
+                    If region Is Nothing Then Continue For
+                    region.AppliedToWidth = appliedWidth
+                    region.AppliedToHeight = appliedHeight
+                    result.Add(region)
                 Next
             Catch ex As Exception
                 DiagnosticLogService.LogException("Xmp.RegionenLesen", ex)

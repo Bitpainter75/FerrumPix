@@ -509,6 +509,28 @@ Namespace Services
             Return (0, 0)
         End Function
 
+        ''' <summary>Die Ausrichtung, die aus den GESPEICHERTEN Bildpunkten der Datei das aufrechte
+        ''' Bild macht, fuer Bereiche anderer Programme, die sich auf die gespeicherten beziehen.
+        ''' Bei einer RAW zaehlt der Container und nicht die Vorschau: die kann schon gedreht sein,
+        ''' waehrend die Bereiche fuer den Sensor gelten. HEIF und JPEG XL: TopLeft, dort wird nicht
+        ''' umgerechnet.</summary>
+        Friend Shared Function ReadStoredOrigin(filePath As String) As SKEncodedOrigin
+            If String.IsNullOrWhiteSpace(filePath) Then Return SKEncodedOrigin.TopLeft
+            If Not RawPreviewService.IsSupportedRaw(filePath) Then
+                Return If(UsesConvertedSource(filePath), SKEncodedOrigin.TopLeft, ImageOrientationService.ReadOrigin(filePath))
+            End If
+            Dim container = ImageOrientationService.RawContainerOrigin(filePath)
+            If container <> SKEncodedOrigin.TopLeft Then Return container
+            Using stream = OpenRawFaceSource(filePath)
+                If stream Is Nothing Then Return SKEncodedOrigin.TopLeft
+                Using data = SKData.CreateCopy(stream.ToArray())
+                    Using codec = SKCodec.Create(data)
+                        Return If(codec Is Nothing, SKEncodedOrigin.TopLeft, codec.EncodedOrigin)
+                    End Using
+                End Using
+            End Using
+        End Function
+
         ''' <summary>Die groesste eingebettete Vorschau einer RAW, ohne zu entwickeln.
         '''
         ''' Alle Wege werden gefragt und das groesste Bild genommen, nicht das erste brauchbare: so

@@ -207,6 +207,12 @@ Namespace Services
             Return container.Origin
         End Function
 
+        ''' <summary>Die Ausrichtung, die der Container einer RAW selbst nennt, ohne Blick auf die
+        ''' Vorschau; TopLeft, wenn er keine nennt.</summary>
+        Friend Shared Function RawContainerOrigin(rawPath As String) As SKEncodedOrigin
+            Return ReadRawContainerInfo(rawPath).Origin
+        End Function
+
         ''' <summary>Orientation (0x0112) und Sensormasse (0x0100/0x0101) aus der ersten IFD eines
         ''' TIFF-basierten RAW. Bei allem, was kein TIFF ist oder unterwegs nicht aufgeht: TopLeft.</summary>
         Private Shared Function ReadRawContainerInfo(path As String) As RawContainerInfo

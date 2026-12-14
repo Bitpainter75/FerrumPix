@@ -240,13 +240,44 @@ Namespace Services
         ''' So will es der Standard. Nennt der Block aber die Masse des aufrechten Bildes (so schreibt
         ''' FerrumPix selbst), sind sie es schon.</summary>
         Private Shared Function RegionsAreStored(dimensions As XElement, carrier As RegionCarrier) As Boolean
+            Dim w = 0.0, h = 0.0
+            If dimensions IsNot Nothing AndAlso
+               (Not Double.TryParse(AreaField(dimensions, RegionDim + "w"), NumberStyles.Float, CultureInfo.InvariantCulture, w) OrElse
+                Not Double.TryParse(AreaField(dimensions, RegionDim + "h"), NumberStyles.Float, CultureInfo.InvariantCulture, h)) Then
+                w = 0 : h = 0
+            End If
+            Return RegionsAreStored(w, h, carrier)
+        End Function
+
+        ''' <summary>Dieselbe Frage mit den schon gelesenen Massen des Blocks; 0, wenn er keine nennt.</summary>
+        Private Shared Function RegionsAreStored(w As Double, h As Double, carrier As RegionCarrier) As Boolean
             If carrier.Origin = SKEncodedOrigin.TopLeft Then Return False
-            If Not carrier.SwapsAxes OrElse dimensions Is Nothing OrElse carrier.SourceWidth = carrier.SourceHeight Then Return True
-            Dim w, h As Double
-            If Not Double.TryParse(AreaField(dimensions, RegionDim + "w"), NumberStyles.Float, CultureInfo.InvariantCulture, w) OrElse
-               Not Double.TryParse(AreaField(dimensions, RegionDim + "h"), NumberStyles.Float, CultureInfo.InvariantCulture, h) Then Return True
+            If Not carrier.SwapsAxes OrElse carrier.SourceWidth = carrier.SourceHeight Then Return True
             If w <= 0 OrElse h <= 0 OrElse w = h Then Return True
             Return (w > h) <> (carrier.SourceWidth > carrier.SourceHeight)
+        End Function
+
+        ''' <summary>Eine gelesene Region auf das AUFRECHTE Bild bezogen, dieselbe Regel wie beim
+        ''' Speichern. Was FerrumPix selbst geschrieben hat, ist es schon, bei jeder Ausrichtung.
+        ''' Dieselbe Instanz, wenn nichts umzurechnen ist; Nothing, wenn die Mitte ausserhalb liegt.</summary>
+        ''' <param name="origin">Die Ausrichtung, die aus den gespeicherten Bildpunkten das aufrechte
+        ''' Bild macht (FaceScanRunner.ReadStoredOrigin).</param>
+        ''' <param name="uprightWidth">Breite des aufrechten Bildes, entsprechend die Hoehe.</param>
+        Friend Shared Function RegionOnUprightImage(region As FaceRegion, origin As SKEncodedOrigin,
+                                                    uprightWidth As Integer, uprightHeight As Integer) As FaceRegion
+            If region Is Nothing OrElse region.WrittenByUs Then Return region
+            Dim carrier As New RegionCarrier With {
+                .Origin = If(origin = 0, SKEncodedOrigin.TopLeft, origin),
+                .SourceWidth = uprightWidth, .SourceHeight = uprightHeight}
+            If Not RegionsAreStored(region.AppliedToWidth, region.AppliedToHeight, carrier) Then Return region
+            Dim mapped = carrier.Map(region.CenterX - region.Width / 2, region.CenterY - region.Height / 2,
+                                     region.CenterX + region.Width / 2, region.CenterY + region.Height / 2, stored:=True)
+            If Not mapped.HasValue Then Return Nothing
+            Dim m = mapped.Value
+            Return New FaceRegion With {
+                .Name = region.Name, .WrittenByUs = region.WrittenByUs,
+                .CenterX = (m.Left + m.Right) / 2, .CenterY = (m.Top + m.Bottom) / 2,
+                .Width = m.Right - m.Left, .Height = m.Bottom - m.Top}
         End Function
 
         ''' <summary>Ein Feld, das RDF als Attribut oder als eigenes Element schreiben darf.</summary>
