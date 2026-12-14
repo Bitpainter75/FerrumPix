@@ -89,8 +89,7 @@ Namespace Services
             Dim logits As Single()
             Dim outW As Integer, outH As Integer
             Try
-                Using runGuard = GpuModelBlockService.GuardRun(session),
-                      result = session.Run(New List(Of NamedOnnxValue) From {input})
+                Using result = GpuModelRunService.Run(session, New List(Of NamedOnnxValue) From {input})
                     ' Der letzte Ausgang ist die feinste Stufe; die Ablage hat ohnehin nur einen.
                     Dim output = result.Last()
                     If output.ElementType = TensorElementType.Float16 Then

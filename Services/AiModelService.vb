@@ -854,7 +854,8 @@ Namespace Services
             ' Nur ein Fehler der LAUFZEIT ist einer der Karte. Die Fangbloecke der Dienste umfassen
             ' auch Fortschrittsmeldung, Bitmaps und Nacharbeit; ein Fehler dort naehme das Modell
             ' sonst grundlos von der Karte, und der zweite Lauf scheiterte an derselben Stelle.
-            If Not TypeOf ex Is OnnxRuntimeException Then Return False
+            ' Der zweite ist die abgelaufene Frist eines Laufs, der nicht zurueckkam.
+            If Not TypeOf ex Is OnnxRuntimeException AndAlso Not TypeOf ex Is GpuRunTimeoutException Then Return False
             Dim fileName = BestFile(key)
             If String.IsNullOrEmpty(fileName) Then Return False
             NoteGpuRunFailed(fileName, accelerator)
@@ -1211,6 +1212,18 @@ Namespace Services
             If String.IsNullOrEmpty(file) Then Return ""
             Return AcceleratorOf(file)
         End Function
+
+        ''' <summary>Eine Sitzung aus der Liste nehmen, OHNE sie zu schliessen: ihr Lauf haengt noch im
+        ''' Treiber (<see cref="GpuModelRunService"/>), und Schliessen wuerde mit ihm haengen oder
+        ''' abstuerzen.</summary>
+        Friend Shared Sub ForgetSession(session As InferenceSession)
+            If session Is Nothing Then Return
+            SyncLock _lock
+                For Each filePath In _sessions.Where(Function(kv) kv.Value.Session Is session).Select(Function(kv) kv.Key).ToList()
+                    _sessions.Remove(filePath)
+                Next
+            End SyncLock
+        End Sub
 
         ''' <summary>Alle Sitzungen schliessen. Fuer den Prueftstand und das Beenden.</summary>
         ''' <remarks>Die Bau-Schloesser bleiben ABSICHTLICH stehen. Sie wegzuwerfen, waehrend ein

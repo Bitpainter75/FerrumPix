@@ -668,7 +668,7 @@ Namespace Services
             Dim name = session.InputMetadata.Keys.First()
             Dim input = New List(Of NamedOnnxValue) From {NamedOnnxValue.CreateFromTensor(name, tensor)}
             phase.Restart()
-            Using runGuard = GpuModelBlockService.GuardRun(session), result = session.Run(input)
+            Using result = GpuModelRunService.Run(session, input)
                 timing.InferenceMs = phase.ElapsedMilliseconds
                 phase.Restart()
                 Dim output = TryCast(result.First().Value, DenseTensor(Of Single))

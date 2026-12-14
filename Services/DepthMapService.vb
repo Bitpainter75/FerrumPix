@@ -149,7 +149,7 @@ Namespace Services
             If session Is Nothing Then Return Nothing
             Dim input = New List(Of NamedOnnxValue) From {
                 NamedOnnxValue.CreateFromTensor("pixel_values", tensor)}
-            Using runGuard = GpuModelBlockService.GuardRun(session), result = session.Run(input)
+            Using result = GpuModelRunService.Run(session, input)
                 Dim output = TryCast(result.First().Value, DenseTensor(Of Single))
                 If output Is Nothing Then Return Nothing
                 cancel.ThrowIfCancellationRequested()

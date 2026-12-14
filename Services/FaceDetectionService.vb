@@ -150,7 +150,10 @@ Namespace Services
                             If Math.Max(face.Width, face.Height) < MinimumFaceSize Then Continue For
                             Dim refined = RefineLandmarks(detector, source, face)
                             If refined Is Nothing Then Continue For   ' zu klein, siehe unten
-                            face.Embedding = RunRecognizer(recognizer, source, refined)
+                            ' Ueber den Rueckfall: scheitert die Karte mitten im Ordner, gaelte das
+                            ' Bild sonst als durchsucht und ohne Gesichter.
+                            face.Embedding = AiModelService.RunWithProcessorFallback(RecognizerKey,
+                                Function(loaded) RunRecognizer(loaded.Session, source, refined))
                         Next
                     End If
                 End If
@@ -245,7 +248,8 @@ Namespace Services
                 End Using
                 If found Is Nothing Then Return drawn
                 If Math.Max(found.Width, found.Height) >= MinimumFaceSize Then
-                    found.Embedding = RunRecognizer(recognizer, source, found)
+                    found.Embedding = AiModelService.RunWithProcessorFallback(RecognizerKey,
+                        Function(loaded) RunRecognizer(loaded.Session, source, found))
                 End If
                 Return found
             Catch ex As Exception
@@ -306,7 +310,7 @@ Namespace Services
             End Using
 
             Dim inputName = session.InputMetadata.First().Key
-            Using runGuard = GpuModelBlockService.GuardRun(session), outputs = session.Run(New List(Of NamedOnnxValue) From {
+            Using outputs = GpuModelRunService.Run(session, New List(Of NamedOnnxValue) From {
                     NamedOnnxValue.CreateFromTensor(inputName,
                         New DenseTensor(Of Single)(input, New Integer() {1, 3, DetectorEdge, DetectorEdge}))})
 
@@ -590,7 +594,7 @@ Namespace Services
             End Using
 
             Dim inputName = session.InputMetadata.First().Key
-            Using runGuard = GpuModelBlockService.GuardRun(session), outputs = session.Run(New List(Of NamedOnnxValue) From {
+            Using outputs = GpuModelRunService.Run(session, New List(Of NamedOnnxValue) From {
                     NamedOnnxValue.CreateFromTensor(inputName,
                         New DenseTensor(Of Single)(input, New Integer() {1, 3, RecognizerEdge, RecognizerEdge}))})
                 Return outputs.First().AsTensor(Of Single)().ToArray()

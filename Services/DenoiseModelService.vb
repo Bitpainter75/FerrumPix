@@ -688,7 +688,7 @@ Namespace Services
                         span(layer * 2 + i) = Clamp01(b)
                     Next
                 End Sub)
-            Using runGuard = GpuModelBlockService.GuardRun(session), run = session.Run(New List(Of NamedOnnxValue) From {
+            Using run = GpuModelRunService.Run(session, New List(Of NamedOnnxValue) From {
                     NamedOnnxValue.CreateFromTensor(inputName, tensor),
                     NamedOnnxValue.CreateFromTensor(condName, condTensor)})
                 Dim output = TryCast(run.First().Value, DenseTensor(Of Single))

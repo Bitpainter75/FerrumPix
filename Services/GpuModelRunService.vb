@@ -1,0 +1,152 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.Diagnostics
+Imports System.IO
+Imports System.Runtime.CompilerServices
+Imports System.Threading
+Imports Microsoft.ML.OnnxRuntime
+
+Namespace Services
+
+    ''' <summary>Der Lauf eines Modells kam auf der Grafikkarte nicht innerhalb der Frist zurueck.
+    ''' Ein eigener Typ, damit <see cref="AiModelService.NoteRunFailureForRetry"/> ihn als Fehler der
+    ''' Karte erkennt und nicht mit einer Zeitueberschreitung aus anderer Quelle verwechselt.</summary>
+    Public NotInheritable Class GpuRunTimeoutException
+        Inherits TimeoutException
+
+        Public Sub New(message As String)
+            MyBase.New(message)
+        End Sub
+    End Class
+
+    ''' <summary>DIE Stelle, an der ein Modell rechnet. Auf dem Prozessor ist das der gewoehnliche
+    ''' Aufruf der Laufzeit, auf der Karte kommen Laufmarke (<see cref="GpuModelBlockService"/>) und
+    ''' Frist dazu.
+    '''
+    ''' WARUM EINE FRIST: kommt ein Grafiktreiber aus einer Kachel nicht zurueck, gibt es keinen
+    ''' Fehler, den man fangen koennte. Der Aufruf haengt im nativen Teil, Abbrechen wirkt erst
+    ''' zwischen zwei Kacheln, und das Bild blieb bis zum Beenden gesperrt. Das Anlegen der Sitzung
+    ''' hat seine Frist schon (<see cref="GpuAccelerationService.CreateSessionWithin"/>); hier gilt
+    ''' dasselbe Verfahren fuer den Lauf.
+    '''
+    ''' WAS NACH DER FRIST GILT: die KARTE ist gescheitert und wird so gemerkt, bis eine neue Probe
+    ''' sie freigibt, denn alle Modelle teilen sich dort dasselbe Geraet. Die Sitzung wird aus der
+    ''' Liste genommen und nie geschlossen; sie gehoert wie die Eingaben dem haengenden Faden. Der
+    ''' Aufrufer bekommt eine <see cref="GpuRunTimeoutException"/> und rechnet auf dem Prozessor
+    ''' weiter. Die Laufmarke haelt der haengende Faden: wird die Anwendung beendet, waehrend er noch
+    ''' haengt, sperrt sie beim naechsten Start dieses Modell auf dieser Karte.</summary>
+    Public NotInheritable Class GpuModelRunService
+
+        Private Sub New()
+        End Sub
+
+        ''' <summary>Wie lange EIN Lauf (eine Kachel) auf der Karte dauern darf. Grosszuegig: der erste
+        ''' uebersetzt noch die Rechenprogramme, und eine eingebaute Grafik rechnet um ein Vielfaches
+        ''' langsamer als eine eigene Karte. Eine zu kurze Frist naehme einer gesunden Karte alle
+        ''' Modelle, eine zu lange kostet nur im seltenen Haenger etwas Geduld.</summary>
+        Friend Shared ReadOnly RunTimeout As TimeSpan = TimeSpan.FromMinutes(3)
+
+        ''' <summary>Fuer den Pruefstand: eine kuerzere Frist.</summary>
+        Friend Shared RunTimeoutOverride As TimeSpan? = Nothing
+
+        ''' Sitzungen, deren Lauf aufgegeben wurde. Wer noch eine in der Hand hat (die naechste Kachel,
+        ''' das naechste Gesicht), wartet nicht noch einmal die ganze Frist ab.
+        Private Shared ReadOnly _abandoned As New ConditionalWeakTable(Of InferenceSession, Object)()
+
+        ''' <summary>Das Modell einmal rechnen. Das Ergebnis gibt der Aufrufer frei.</summary>
+        Public Shared Function Run(session As InferenceSession, inputs As IReadOnlyCollection(Of NamedOnnxValue)) _
+                As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
+            Dim fileName As String = Nothing, deviceKey As String = Nothing
+            If Not GpuModelBlockService.TryGetSessionPair(session, fileName, deviceKey) Then Return session.Run(inputs)
+            Dim ignored As Object = Nothing
+            If _abandoned.TryGetValue(session, ignored) Then
+                Throw New GpuRunTimeoutException("the graphics card did not answer an earlier run of this session")
+            End If
+            Try
+                Return RunWithin(fileName, deviceKey, Function() session.Run(inputs))
+            Catch ex As GpuRunTimeoutException
+                _abandoned.AddOrUpdate(session, New Object())
+                AiModelService.ForgetSession(session)
+                Throw
+            End Try
+        End Function
+
+        ''' <summary>Fuehrt <paramref name="work"/> auf einem eigenen Faden aus und wartet hoechstens die
+        ''' Frist. Ein Fehler kommt unveraendert beim Aufrufer an. Nach der Frist gilt die Karte als
+        ''' gescheitert; kommt der Faden doch noch zurueck, gibt er sein Ergebnis selbst frei.</summary>
+        Friend Shared Function RunWithin(Of T As {Class, IDisposable})(fileName As String, deviceKey As String,
+                                                                       work As Func(Of T)) As T
+            Dim timeout = If(RunTimeoutOverride, RunTimeout)
+            Dim gate As New Object()
+            Dim finished = False
+            Dim givenUp = False
+            Dim result As T = Nothing
+            Dim failure As Exception = Nothing
+
+            Dim worker As New Thread(
+                Sub()
+                    Dim own As T = Nothing
+                    Dim err As Exception = Nothing
+                    Try
+                        ' Die Marke im Faden, nicht beim Aufrufer: sie soll liegen, solange der
+                        ' Treiber den Aufruf haelt.
+                        Using GpuModelBlockService.EnterRun(fileName, deviceKey)
+                            own = work()
+                        End Using
+                    Catch ex As Exception
+                        err = ex
+                    End Try
+                    Dim late As Boolean
+                    SyncLock gate
+                        finished = True
+                        late = givenUp
+                        If Not late Then
+                            result = own
+                            failure = err
+                        End If
+                        Monitor.PulseAll(gate)
+                    End SyncLock
+                    If late Then
+                        DiagnosticLogService.LogAlways("Grafik",
+                            $"Modelllauf kam nach Ablauf der Frist doch noch zurueck: {Path.GetFileName(fileName)}")
+                        Try
+                            own?.Dispose()
+                        Catch
+                        End Try
+                    End If
+                End Sub)
+            worker.IsBackground = True
+            worker.Name = "FerrumPix GPU run"
+            worker.Start()
+
+            SyncLock gate
+                ' Gezaehlt wird die gewartete Zeit in kleinen Schritten, jeder hoechstens mit einer
+                ' Sekunde. Schlaeft der Rechner mitten im Lauf, vergehen Stunden auf der Uhr, aber
+                ' die Karte hat in dieser Zeit nicht geschwiegen.
+                Dim waited = TimeSpan.Zero
+                While Not finished AndAlso waited < timeout
+                    Dim remaining = timeout - waited
+                    Dim slice = If(remaining < TimeSpan.FromMilliseconds(500), remaining, TimeSpan.FromMilliseconds(500))
+                    If slice < TimeSpan.FromMilliseconds(1) Then slice = TimeSpan.FromMilliseconds(1)
+                    Dim clock = Stopwatch.StartNew()
+                    Monitor.Wait(gate, slice)
+                    Dim passed = clock.Elapsed
+                    waited += If(passed > TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), passed)
+                End While
+                If Not finished Then givenUp = True
+            End SyncLock
+            If givenUp Then
+                Dim seconds = CInt(Math.Round(timeout.TotalSeconds))
+                DiagnosticLogService.LogAlways("Grafik",
+                    $"Modelllauf auf der Karte nach {seconds} s aufgegeben, Karte gilt als gescheitert: {Path.GetFileName(fileName)}")
+                GpuAccelerationService.NoteFailure(deviceKey, String.Format(
+                    LocalizationService.T("die Karte hat innerhalb von {0} Sekunden nicht geantwortet"), seconds))
+                Throw New GpuRunTimeoutException($"no answer from the graphics card within {seconds} seconds")
+            End If
+            If failure IsNot Nothing Then Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw()
+            Return result
+        End Function
+
+    End Class
+
+End Namespace

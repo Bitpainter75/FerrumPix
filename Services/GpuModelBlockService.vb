@@ -241,19 +241,21 @@ Namespace Services
         End Class
 
         ''' <summary>Eine Sitzung, die auf der Karte gebaut wurde, mit ihrem Paar vermerken, damit
-        ''' jeder Lauf darauf seine Marke bekommt (<see cref="GuardRun"/>).</summary>
+        ''' jeder Lauf darauf seine Marke bekommt (<see cref="GpuModelRunService"/>).</summary>
         Friend Shared Sub RegisterSession(session As InferenceSession, fileName As String, deviceKey As String)
             If session Is Nothing OrElse String.IsNullOrEmpty(deviceKey) Then Return
             _sessions.AddOrUpdate(session, Tuple.Create(fileName, deviceKey))
         End Sub
 
-        ''' <summary>Um jeden Lauf einer Sitzung: auf der Karte die Laufmarke, auf dem Prozessor
-        ''' nichts (Nothing; ein Using darf Nothing tragen).</summary>
-        Public Shared Function GuardRun(session As InferenceSession) As IDisposable
-            If session Is Nothing Then Return Nothing
+        ''' <summary>Modelldatei und Karte einer Sitzung, die auf der Karte gebaut wurde. False heisst
+        ''' Prozessor. Gefragt von <see cref="GpuModelRunService.Run"/>, der Stelle jedes Laufs.</summary>
+        Friend Shared Function TryGetSessionPair(session As InferenceSession, ByRef fileName As String, ByRef deviceKey As String) As Boolean
+            If session Is Nothing Then Return False
             Dim pair As Tuple(Of String, String) = Nothing
-            If Not _sessions.TryGetValue(session, pair) Then Return Nothing
-            Return EnterRun(pair.Item1, pair.Item2)
+            If Not _sessions.TryGetValue(session, pair) Then Return False
+            fileName = pair.Item1
+            deviceKey = pair.Item2
+            Return True
         End Function
 
         ' ---------------------------------------------------------------------------------------

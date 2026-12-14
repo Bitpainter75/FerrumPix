@@ -17,6 +17,14 @@
 - **CTRL turns snapping off while resizing too.** Until now it only worked while moving an object in the
   editor, and resizing needed ALT. Both keys now do the same in both cases.
 
+- **Colour labels and pick flags stored in the picture file are taken over.** So far FerrumPix read
+  only the stars and keywords there and looked for label and flag next to the picture. What you set
+  yourself always stays. Pictures already in your catalogue get them once the file changes.
+
+- **AI functions no longer wait forever for a graphics card that stopped answering.** After three
+  minutes without an answer FerrumPix continues on the processor and stops using the card for AI until
+  you check it again in the settings.
+
 - **Colours of the Nikon D5000.** With "Match colors to the camera model" switched on, its RAW files
   now start with values of their own. Photos you already edited stay as they are.
 
