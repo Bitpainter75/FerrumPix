@@ -14209,4 +14209,28 @@
   <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
     <value>Marked differently since then, nothing changed</value>
   </data>
+  <data name="Augen_zu_b74414de" xml:space="preserve">
+    <value>Eyes closed</value>
+  </data>
+  <data name="Weicher_292acf0c" xml:space="preserve">
+    <value>Softer</value>
+  </data>
+  <data name="Im_Vergleich_zur_besten_Aufnahme_der_Serie_eadbb50d" xml:space="preserve">
+    <value>Compared with the best shot of the burst</value>
+  </data>
+  <data name="Zeigt_beim_Durchsehen_einer_Serie_auf_welchen_Au_b0523a03" xml:space="preserve">
+    <value>Shows, while you go through a burst, in which shots someone has their eyes closed, and puts the sharpest one with open eyes in front</value>
+  </data>
+  <data name="Geschlossene_Augen_317594f4" xml:space="preserve">
+    <value>Closed eyes</value>
+  </data>
+  <data name="In_Serien_zeigen_wo_jemand_die_Augen_zu_hat_ee10cc4a" xml:space="preserve">
+    <value>Show in bursts where someone has their eyes closed.</value>
+  </data>
+  <data name="Geschlossene_Augen_erkennen_ae2c3a41" xml:space="preserve">
+    <value>Detecting closed eyes</value>
+  </data>
+  <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
+    <value>MediaPipe Face Landmarker</value>
+  </data>
 </root>

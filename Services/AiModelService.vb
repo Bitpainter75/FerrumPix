@@ -439,6 +439,10 @@ Namespace Services
         ''' DASS jemand im Bild ist, aber nie, ob es dieselbe Person ist wie nebenan - deshalb ist
         ''' die Gruppe erst vollstaendig etwas wert (siehe <c>Group</c>: ein halbes Modell ist keins).
         '''
+        ''' Die Gruppe "Geschlossene Augen" (EyeStateService) braucht dasselbe Suchmodell. Es steht
+        ''' dort ein zweites Mal, mit eigenem Schluessel und derselben Datei: so holt ihr Knopf alles,
+        ''' was sie braucht, auch ohne die Gruppe "Personen" und deren Bedingung.
+        '''
         ''' Die Gruppe "Orte" ist KEIN gelerntes Modell, sondern eine Nachschlagetabelle: 172384 Orte
         ''' mit Koordinaten, Region und anderen Namen (orte-v2). Sie laeuft trotzdem hier mit, weil sie dieselben Fragen stellt - hole
         ''' sie auf Knopfdruck, pruefe die Pruefsumme, blende die Funktion aus, wenn sie fehlt. Ein
@@ -527,6 +531,18 @@ Namespace Services
                                         .Herkunft = "https://huggingface.co/onnxmodelzoo/arcfaceresnet100-8/resolve/main/arcfaceresnet100-8.onnx",
                                         .NonCommercialOnly = True,
                                         .Sha256 = "f3a6bc281e72f88862f5748b53be3d76b3b48f8f1ab1f4a537941bdc4e1b01da"},
+                New ModelEntry With {.Key = "yunet-eyes",
+                                        .FileName = "yunet-v1.onnx", .Group = "Geschlossene Augen",
+                                        .Purpose = "Gesichter finden", .Bytes = 232589,
+                                        .Sha256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"},
+                New ModelEntry With {.Key = "face-landmarks",
+                                        .FileName = "face-landmarks-v1.onnx", .Group = "Geschlossene Augen",
+                                        .Purpose = "Gesichtspunkte bestimmen", .Bytes = 4921009,
+                                        .Sha256 = "df0095e67c1875616c6fa4e531aeb63e49c55fcea8f1b0b2ee350869bb20067b"},
+                New ModelEntry With {.Key = "face-blendshapes",
+                                        .FileName = "face-blendshapes-v1.onnx", .Group = "Geschlossene Augen",
+                                        .Purpose = "Lidschluss beurteilen", .Bytes = 1882082,
+                                        .Sha256 = "eb02811de902804369cc37efcc311fdefbcb59bad61a71ac3e7d4ac76cf082c8"},
                 New ModelEntry With {.Key = "ram-plus",
                                         .FileName = "ram-plus-int8-v1.onnx", .Group = "Automatische Stichwörter",
                                         .Purpose = "Bildinhalte erkennen (INT8, 833 MB)", .Bytes = 872789856,
@@ -726,8 +742,20 @@ Namespace Services
         ''' mitgelieferte oder systemweit installierte Modelle bleiben unangetastet.</summary>
         Public Shared Function CanRemoveUserModel(key As String) As Boolean
             Dim entry = EntryFor(key)
-            If entry Is Nothing Then Return False
+            If entry Is Nothing OrElse IsUsedByOtherGroup(entry) Then Return False
             Return KnownFileNames(entry).Any(Function(name) File.Exists(Path.Combine(ModelFolder, name)))
+        End Function
+
+        ''' <summary>Gehoert dieselbe Datei auch zu einer anderen Gruppe, von der noch mehr vorliegt
+        ''' (YuNet bei Personen und bei geschlossenen Augen)? Dann bleibt sie beim Entfernen
+        ''' liegen, sonst naehme das Entfernen der einen Funktion die andere mit.</summary>
+        Private Shared Function IsUsedByOtherGroup(entry As ModelEntry) As Boolean
+            Return KnownEntries.Any(
+                Function(twin) twin IsNot entry AndAlso twin.Group <> entry.Group AndAlso
+                               String.Equals(twin.FileName, entry.FileName, StringComparison.OrdinalIgnoreCase) AndAlso
+                               KnownEntries.Any(Function(e) e.Group = twin.Group AndAlso
+                                                            Not String.Equals(e.FileName, entry.FileName, StringComparison.OrdinalIgnoreCase) AndAlso
+                                                            Not String.IsNullOrEmpty(BestFile(e.Key))))
         End Function
 
         ''' <summary>Entfernt bekannte Fassungen der angegebenen Modelle aus dem EIGENEN
@@ -737,7 +765,7 @@ Namespace Services
         Public Shared Function RemoveUserModels(keys As IEnumerable(Of String)) As Boolean
             If keys Is Nothing Then Return False
             Dim names = keys.Select(Function(key) EntryFor(key)).
-                Where(Function(entry) entry IsNot Nothing).
+                Where(Function(entry) entry IsNot Nothing AndAlso Not IsUsedByOtherGroup(entry)).
                 SelectMany(Function(entry) KnownFileNames(entry)).
                 Distinct(StringComparer.OrdinalIgnoreCase).ToList()
             If names.Count = 0 Then Return False

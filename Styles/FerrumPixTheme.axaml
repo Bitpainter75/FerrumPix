@@ -2208,6 +2208,12 @@
     <Style Selector="Border.sharpness-fill.best">
         <Setter Property="Background" Value="{DynamicResource FP.Accent}"/>
     </Style>
+    <!-- Grund, aus dem eine Aufnahme hinter der besten ihrer Serie steht. -->
+    <Style Selector="Border.shot-weakness">
+        <Setter Property="Background" Value="#C010141A"/>
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="Padding" Value="6,2"/>
+    </Style>
     <Style Selector="Border.gallery-meta-pill">
         <Setter Property="Background" Value="#C010141A"/>
         <Setter Property="BorderBrush" Value="#8A4C5A69"/>

@@ -14230,4 +14230,28 @@
   <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
     <value>Merkitty sillä välin toisin, mitään ei muutettu</value>
   </data>
+  <data name="Augen_zu_b74414de" xml:space="preserve">
+    <value>Silmät kiinni</value>
+  </data>
+  <data name="Weicher_292acf0c" xml:space="preserve">
+    <value>Epätarkempi</value>
+  </data>
+  <data name="Im_Vergleich_zur_besten_Aufnahme_der_Serie_eadbb50d" xml:space="preserve">
+    <value>Verrattuna sarjan parhaaseen kuvaan</value>
+  </data>
+  <data name="Zeigt_beim_Durchsehen_einer_Serie_auf_welchen_Au_b0523a03" xml:space="preserve">
+    <value>Näyttää sarjaa läpi käytäessä, missä kuvissa jollakulla on silmät kiinni, ja nostaa ensimmäiseksi terävimmän kuvan, jossa silmät ovat auki</value>
+  </data>
+  <data name="Geschlossene_Augen_317594f4" xml:space="preserve">
+    <value>Suljetut silmät</value>
+  </data>
+  <data name="In_Serien_zeigen_wo_jemand_die_Augen_zu_hat_ee10cc4a" xml:space="preserve">
+    <value>Näytä sarjoista kuvat, joissa jollakulla on silmät kiinni.</value>
+  </data>
+  <data name="Geschlossene_Augen_erkennen_ae2c3a41" xml:space="preserve">
+    <value>Suljettujen silmien tunnistus</value>
+  </data>
+  <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
+    <value>MediaPipe Face Landmarker</value>
+  </data>
 </root>

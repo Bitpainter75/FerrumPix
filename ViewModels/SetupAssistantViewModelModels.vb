@@ -51,6 +51,7 @@ Namespace ViewModels
                     Case "Entrauschen" : Return LocalizationService.T("Rauschen aus Fotos mit hoher ISO entfernen.")
                     Case "Hochskalieren" : Return LocalizationService.T("Fotos zwei- oder vierfach vergrößern.")
                     Case "Automatische Stichwörter" : Return LocalizationService.T("Bildinhalte erkennen und als Stichwörter ablegen.")
+                    Case "Geschlossene Augen" : Return LocalizationService.T("In Serien zeigen, wo jemand die Augen zu hat.")
                     Case "Orte" : Return LocalizationService.T("Ortsnamen zu den Koordinaten im Foto.")
                     Case Else : Return Group.Description
                 End Select
@@ -71,6 +72,7 @@ Namespace ViewModels
                     Case "Entrauschen" : icon = "sparkle"
                     Case "Hochskalieren" : icon = "arrows-out"
                     Case "Automatische Stichwörter" : icon = "tag"
+                    Case "Geschlossene Augen" : icon = "eye-closed"
                     Case "Orte" : icon = "map-pin"
                     Case Else : icon = "magic-wand"
                 End Select
@@ -257,7 +259,9 @@ Namespace ViewModels
             If _peopleChosen AndAlso _peopleGroup IsNot Nothing AndAlso Not _peopleGroup.IsComplete Then
                 files.AddRange(_peopleGroup.Files.Where(Function(d) String.IsNullOrEmpty(AiModelService.BestFile(d.Key))))
             End If
-            Return files.GroupBy(Function(d) d.Key).Select(Function(g) g.First()).ToList()
+            ' Nach der Datei, nicht nach dem Schluessel: das Suchmodell fuer Gesichter gehoert zu zwei
+            ' Funktionen und wird trotzdem nur einmal geladen.
+            Return files.GroupBy(Function(d) d.FileName, StringComparer.OrdinalIgnoreCase).Select(Function(g) g.First()).ToList()
         End Function
 
         ''' <summary>Steht etwas zum Laden an? Sonst bleibt die Zeile mit der Groesse ganz weg.</summary>

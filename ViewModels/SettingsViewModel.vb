@@ -8090,6 +8090,8 @@ Namespace ViewModels
                         ' Der Lizenzhinweis gehoert HIERHER und nicht nur in den Technologie-Abschnitt:
                         ' hier steht der Knopf, der die Datei holt. Danach ist sie da.
                         description = LocalizationService.T("Gesichter finden und dieselbe Person zusammenfassen. Das Modell zum Vergleichen kommt aus dem ONNX Model Zoo auf Hugging Face und ist nur für nicht-kommerzielle Forschung freigegeben.")
+                    Case "Geschlossene Augen"
+                        description = LocalizationService.T("Zeigt beim Durchsehen einer Serie, auf welchen Aufnahmen jemand die Augen zu hat, und stellt die schärfste mit offenen Augen nach vorn")
                     Case "Orte"
                         description = LocalizationService.T("Ortsnamen zu den Koordinaten im Bild, ohne Abfrage im Netz")
                     Case "Entrauschen"
@@ -8107,6 +8109,7 @@ Namespace ViewModels
                     Case "Motiv" : anzeigeName = LocalizationService.T("Motiv auswählen")
                     Case "Objekt entfernen" : anzeigeName = LocalizationService.T("Objekt entfernen")
                     Case "Personen" : anzeigeName = LocalizationService.T("Personen")
+                    Case "Geschlossene Augen" : anzeigeName = LocalizationService.T("Geschlossene Augen")
                     Case "Orte" : anzeigeName = LocalizationService.T("Orte")
                     Case "Entrauschen" : anzeigeName = LocalizationService.T("Entrauschen")
                     Case "Hochskalieren" : anzeigeName = LocalizationService.T("Hochskalieren")

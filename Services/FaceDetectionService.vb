@@ -164,6 +164,22 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Nur die Lage der Gesichter, allein mit dem Suchmodell: ohne das Vergleichsmodell
+        ''' und ohne Merkmale. Nothing, wenn das Suchmodell fehlt oder scheitert; leer heisst, dass
+        ''' gesucht und nichts gefunden wurde.</summary>
+        Public Shared Function Locate(source As SKBitmap) As List(Of DetectedFace)
+            If source Is Nothing OrElse source.Width < 8 OrElse source.Height < 8 Then Return Nothing
+            If Not AiModelService.RuntimeAvailable Then Return Nothing
+            Dim detector = AiModelService.SessionFor(DetectorKey)
+            If detector Is Nothing Then Return Nothing
+            Try
+                Return RunDetector(detector, source, DefaultScoreThreshold)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gesichter.Lage", ex)
+                Return Nothing
+            End Try
+        End Function
+
         ''' <summary>Aehnlichkeit zweier Merkmalsreihen ueber den Kosinus: 1 heisst gleich, 0 heisst
         ''' unabhaengig. Verglichen wird gegen <see cref="SamePersonThreshold"/>.</summary>
         Public Shared Function Similarity(a As Single(), b As Single()) As Double

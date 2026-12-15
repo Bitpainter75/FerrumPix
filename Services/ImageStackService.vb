@@ -374,7 +374,11 @@ Namespace Services
         '''
         ''' Bei einer Belichtungsreihe steht die mittlere Stufe vorn: die schaerfste waere dort eine
         ''' beliebige, oft die dunkelste.</summary>
-        Public Shared Sub ChooseLead(stack As ImageStack, scoreOf As Func(Of ImageItem, Double?))
+        ''' <param name="eyesClosed">Je Aufnahme der Serie (Reihenfolge von Shots), ob jemand die Augen
+        ''' zu hat; solche kommen nur nach vorn, wenn es keine andere gibt. Nothing heisst: nicht
+        ''' bekannt, es zaehlt allein die Schaerfe.</param>
+        Public Shared Sub ChooseLead(stack As ImageStack, scoreOf As Func(Of ImageItem, Double?),
+                                     Optional eyesClosed As Boolean() = Nothing)
             If stack Is Nothing OrElse stack.Shots.Count = 0 Then Return
             stack.LeadShot = stack.Shots(0)
             If Not stack.IsBurst Then Return
@@ -387,7 +391,11 @@ Namespace Services
             If scores.Any(Function(v) Not v.HasValue) Then Return
             Dim best = 0
             For i = 1 To scores.Count - 1
-                If scores(i).Value > scores(best).Value Then best = i
+                If eyesClosed IsNot Nothing AndAlso eyesClosed(i) <> eyesClosed(best) Then
+                    If eyesClosed(best) Then best = i
+                ElseIf scores(i).Value > scores(best).Value Then
+                    best = i
+                End If
             Next
             stack.LeadShot = stack.Shots(best)
         End Sub

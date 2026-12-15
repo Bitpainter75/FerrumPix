@@ -918,6 +918,7 @@ Namespace Models
                 If _isInStackFocus = value Then Return
                 _isInStackFocus = value
                 RaisePropertyChanged()
+                RaisePropertyChanged(NameOf(HasShotWeakness))
                 RaisePropertyChanged(NameOf(HasSharpnessBar))
                 RaisePropertyChanged(NameOf(IsCollapsedBurst))
                 RaisePropertyChanged(NameOf(CanDeleteFromTile))
@@ -960,6 +961,42 @@ Namespace Models
             End Set
         End Property
 
+        ''' <summary>Was an den Augen gemessen wurde (EyeStateService), Nothing = noch nicht
+        ''' gemessen.</summary>
+        Public Property Eyes As EyeReading
+
+        Private _shotWeakness As ShotWeakness
+        ''' <summary>Was gegen die beste Aufnahme der Serie spricht (SeriesJudgementService).</summary>
+        Public Property ShotWeakness As ShotWeakness
+            Get
+                Return _shotWeakness
+            End Get
+            Set(value As ShotWeakness)
+                If _shotWeakness = value Then Return
+                _shotWeakness = value
+                RaisePropertyChanged()
+                RaisePropertyChanged(NameOf(ShotWeaknessText))
+                RaisePropertyChanged(NameOf(HasShotWeakness))
+            End Set
+        End Property
+
+        Public ReadOnly Property ShotWeaknessText As String
+            Get
+                Select Case _shotWeakness
+                    Case ShotWeakness.EyesClosed : Return LocalizationService.T("Augen zu")
+                    Case ShotWeakness.Softer : Return LocalizationService.T("Weicher")
+                    Case Else : Return ""
+                End Select
+            End Get
+        End Property
+
+        ''' <summary>Wie der Schaerfebalken nur dort, wo eine Gruppe durchgesehen wird.</summary>
+        Public ReadOnly Property HasShotWeakness As Boolean
+            Get
+                Return _shotWeakness <> ShotWeakness.None AndAlso (_isInStackFocus OrElse _isInSimilarView)
+            End Get
+        End Property
+
         Public Const SharpnessBarTrackWidth As Double = 72
 
         Private _sharpnessShare As Double = -1
@@ -997,6 +1034,7 @@ Namespace Models
                 If _isInSimilarView = value Then Return
                 _isInSimilarView = value
                 RaisePropertyChanged()
+                RaisePropertyChanged(NameOf(HasShotWeakness))
                 RaisePropertyChanged(NameOf(HasSharpnessBar))
             End Set
         End Property

@@ -443,8 +443,10 @@ Namespace Services
         ''' nie darunter (ImageProcessor.DecodeCodecReduced). Fuer den Ausschnitt eines Gesichts, das
         ''' nur 88 Punkte gross gezeigt wird. <paramref name="scale"/> meldet den wirklichen Massstab,
         ''' denn die Kaesten liegen in Bildpunkten der ganzen Vorschau; 1, wenn keine kleinere Stufe
-        ''' reicht oder der Codec keine kennt.</summary>
-        Friend Shared Function DecodeRawUprightForFacesReduced(filePath As String, wantedScale As Double, ByRef scale As Double) As SKBitmap
+        ''' reicht oder der Codec keine kennt. Mit <paramref name="longEdge"/> gilt statt des
+        ''' Massstabs diese lange Kante.</summary>
+        Friend Shared Function DecodeRawUprightForFacesReduced(filePath As String, wantedScale As Double, ByRef scale As Double,
+                                                               Optional longEdge As Integer = 0) As SKBitmap
             scale = 1
             If String.IsNullOrWhiteSpace(filePath) Then Return Nothing
             Using stream = OpenRawFaceSource(filePath)
@@ -456,6 +458,7 @@ Namespace Services
                         Dim info = codec.Info
                         Dim origin = ImageOrientationService.RawPreviewOrigin(filePath, codec.EncodedOrigin, info.Width, info.Height)
                         Dim minLongEdge = CInt(Math.Ceiling(Math.Max(info.Width, info.Height) * Math.Min(1.0, Math.Max(0.0, wantedScale))))
+                        If longEdge > 0 Then minLongEdge = longEdge
                         Dim decoded = ImageProcessor.DecodeCodecReduced(codec, minLongEdge)
                         If decoded IsNot Nothing Then
                             ' Gleich in beiden Richtungen bis auf die Rundung der Achtelstufe; die
