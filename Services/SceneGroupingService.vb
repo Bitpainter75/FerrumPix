@@ -27,17 +27,28 @@ Namespace Services
         ''' Reihenfolge der Eingabe ist gleichgueltig.</summary>
         Public Shared Function Split(times As IEnumerable(Of DateTime)) As List(Of (Start As DateTime, [End] As DateTime))
             Dim result As New List(Of (Start As DateTime, [End] As DateTime))()
-            Dim sorted = If(times, Enumerable.Empty(Of DateTime)()).OrderBy(Function(t) t).ToList()
-            If sorted.Count = 0 Then Return result
+            Dim sorted = If(times, Enumerable.Empty(Of DateTime)()).ToArray()
+            If sorted.Length = 0 Then Return result
+            ' Der Aufruf kommt beim Neubau der Gruppen vom Anzeigefaden, und die Liste ist dort schon
+            ' nach dem Datum sortiert: auf- oder absteigend. Absteigend reicht Umdrehen.
+            If sorted(0) > sorted(sorted.Length - 1) Then Array.Reverse(sorted)
+            If Not IsAscending(sorted) Then Array.Sort(sorted)
             Dim limit = GapLimit(sorted)
             Dim first = sorted(0)
-            For i = 1 To sorted.Count - 1
+            For i = 1 To sorted.Length - 1
                 If sorted(i) - sorted(i - 1) <= limit Then Continue For
                 result.Add((first, sorted(i - 1)))
                 first = sorted(i)
             Next
-            result.Add((first, sorted(sorted.Count - 1)))
+            result.Add((first, sorted(sorted.Length - 1)))
             Return result
+        End Function
+
+        Private Shared Function IsAscending(times As DateTime()) As Boolean
+            For i = 1 To times.Length - 1
+                If times(i) < times(i - 1) Then Return False
+            Next
+            Return True
         End Function
 
         ''' <summary>Die laengste Pause, die noch keine neue Szene beginnt.</summary>
