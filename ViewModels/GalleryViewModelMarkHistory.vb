@@ -150,6 +150,12 @@ Namespace ViewModels
                                      LocalizationService.T("Markierung wiederhergestellt, Bilder: {0}"))
         End Function
 
+        Private Function MovesSoFar() As List(Of (OldPath As String, NewPath As String))
+            SyncLock _movedPaths
+                Return _movedPaths.ToList()
+            End SyncLock
+        End Function
+
         ''' <summary>Die Kacheln der Galerie nach ihrem Schluessel.</summary>
         Private Function LiveItemsByPath() As Dictionary(Of String, ImageItem)
             Dim live As New Dictionary(Of String, ImageItem)(PathIdentity.Comparer)
@@ -169,23 +175,30 @@ Namespace ViewModels
             Dim changes = source(source.Count - 1)
             _isMovingMarks = True
             Try
-                Dim moves As List(Of (OldPath As String, NewPath As String))
-                SyncLock _movedPaths
-                    moves = _movedPaths.ToList()
-                End SyncLock
                 Dim live = LiveItemsByPath()
                 Dim stored As Dictionary(Of String, LibraryImageMeta) = Nothing
                 Dim unreachable As String = Nothing
-                If changes.Any(Function(c) c.MoveCount < moves.Count OrElse Not (c.Item.IsRemoteAsset OrElse live.ContainsKey(c.ItemPath))) Then
+                Dim moves = MovesSoFar()
+                Dim lookedUp As New HashSet(Of String)(PathIdentity.Comparer)
+                ' Zieht waehrend des Nachsehens noch etwas um oder wechselt der Ordner, gilt das
+                ' Gelesene nicht mehr oder reicht nicht: noch einmal.
+                While changes.Any(Function(c) c.MoveCount < moves.Count OrElse
+                                              Not (c.Item.IsRemoteAsset OrElse live.ContainsKey(c.ItemPath) OrElse lookedUp.Contains(c.ItemPath)))
                     Dim shown = New HashSet(Of String)(live.Keys, PathIdentity.Comparer)
+                    Dim known = moves
+                    stored = Nothing
+                    unreachable = Nothing
                     Await Task.Run(Sub()
-                                       FollowMoves(changes, moves)
+                                       FollowMoves(changes, known)
                                        stored = ReadStoredMarks(changes.Where(Function(c) Not c.Item.IsRemoteAsset AndAlso Not shown.Contains(c.ItemPath)), unreachable)
                                    End Sub)
                     ' Inzwischen neu markiert: dann ist dieser Schritt nicht mehr der letzte.
                     If source.Count = 0 OrElse source(source.Count - 1) IsNot changes Then Return
+                    lookedUp.Clear()
+                    lookedUp.UnionWith(changes.Where(Function(c) Not shown.Contains(c.ItemPath)).Select(Function(c) c.ItemPath))
                     live = LiveItemsByPath()
-                End If
+                    moves = MovesSoFar()
+                End While
                 ' Auf einem getrennten Laufwerk bleibt der Schritt stehen, bis es wieder da ist.
                 If unreachable IsNot Nothing Then
                     StatusText = DriveUnreachableText
