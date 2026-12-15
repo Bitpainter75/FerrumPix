@@ -47,7 +47,7 @@
          mehr zurueck, und das Entrauschen mit Modell hing ohne Abbruch. Erst wieder anheben,
          wenn eine Fassung die Agility SDK nicht mehr als Vorabversion mitbringt. -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime.EP.WebGpu" Version="0.5.0" />
-    <PackageReference Include="ReactiveUI.Avalonia" Version="12.1.7" />
+    <PackageReference Include="ReactiveUI.Avalonia" Version="12.1.9" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
