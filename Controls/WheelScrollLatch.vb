@@ -41,7 +41,7 @@ Namespace Controls
     ''' aendert sich nichts: Bildflaeche, Filmstreifen, Galerie und Karte haben keinen dieser
     ''' Wertgeber in sich und bekommen ihre Schritte wie bisher.</para>
     '''
-    ''' <para>Avalonia (12.2.1, dekompiliert): <c>ScrollContentPresenter.OnPointerWheelChanged</c>
+    ''' <para>Avalonia (12.2.2, dekompiliert): <c>ScrollContentPresenter.OnPointerWheelChanged</c>
     ''' rollt auf dem Rueckweg und setzt <c>Handled</c> nur, wenn sich der Versatz bewegt hat (bei
     ''' eingeschalteter Verkettung, ab Werk an); die Klassen-Handler eines Ziels laufen vor seinen
     ''' Instanz-Handlern und in der Reihenfolge ihrer Anmeldung, der von <c>InputElement</c> also
