@@ -1441,6 +1441,15 @@
                                                    Margin="10,4,10,4"/>
                                         <Button Classes="ghost" HorizontalAlignment="Stretch"
                                                 HorizontalContentAlignment="Stretch" Padding="10,8"
+                                                Command="{Binding SetGroupDateStepCommand}" CommandParameter="Scene">
+                                            <Grid ColumnDefinitions="*,20">
+                                                <TextBlock Text="Nach Szene" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsGroupStepScene}"
+                                                           Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                            </Grid>
+                                        </Button>
+                                        <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch" Padding="10,8"
                                                 Command="{Binding SetGroupDateStepCommand}" CommandParameter="Day">
                                             <Grid ColumnDefinitions="*,20">
                                                 <TextBlock Text="Nach Tag" VerticalAlignment="Center"/>

@@ -268,7 +268,7 @@ Namespace ViewModels
             If imageBatch AndAlso Not videoOnly AndAlso images.All(Function(i) Not i.IsRemoteAsset) Then
                 Dim cullChildren As New List(Of Object)()
                 Dim stack = If(isSingle, first?.Stack, Nothing)
-                If stack IsNot Nothing AndAlso stack.IsBurst Then
+                If stack IsNot Nothing AndAlso stack.IsBurst AndAlso Not stack.HasExposureBracket Then
                     AddIfOffered(cullChildren, commands.RejectRestOfStack, FooterMenuCatalog.RejectRestOfStack(commands.RejectRestOfStack))
                 End If
                 If stack IsNot Nothing AndAlso stack.IsBurst Then
@@ -285,6 +285,7 @@ Namespace ViewModels
                         AddIfOffered(cullChildren, commands.ToggleStack, FooterMenuCatalog.ExpandStack(commands.ToggleStack))
                     End If
                 End If
+                AddIfOffered(cullChildren, commands.UndoMarks, FooterMenuCatalog.UndoMarks(commands.UndoMarks))
                 AddGroup(list, cullChildren, AddressOf FooterMenuCatalog.Culling)
                 Divider(list)
             End If

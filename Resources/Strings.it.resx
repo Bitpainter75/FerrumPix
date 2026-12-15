@@ -14157,4 +14157,37 @@
   <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
     <value>Nella cartella personale e nella radice di un'unità la galleria mostra solo le immagini di quella cartella, per non leggere l'intero computer</value>
   </data>
+  <data name="Belichtungsreihe_erkannt_nichts_verworfen_d590ae90" xml:space="preserve">
+    <value>Bracketing di esposizione rilevato, nulla scartato</value>
+  </data>
+  <data name="0_Aufnahmen_der_Serie_verworfen_1_behaltene_ausg_736d9744" xml:space="preserve">
+    <value>{0} scatti della raffica scartati, {1} tenuti lasciati invariati</value>
+  </data>
+  <data name="Belichtungsreihe_mit_0_Aufnahmen_fe48dd3b" xml:space="preserve">
+    <value>Bracketing di esposizione di {0} scatti</value>
+  </data>
+  <data name="Nach_Szene_3a0bd419" xml:space="preserve">
+    <value>Per scena</value>
+  </data>
+  <data name="Letzte_Markierung_zur_cknehmen_37f59b37" xml:space="preserve">
+    <value>Annulla l'ultimo contrassegno</value>
+  </data>
+  <data name="Zur_ckgenommene_Markierung_wiederherstellen_dfb4460c" xml:space="preserve">
+    <value>Ripristina il contrassegno annullato</value>
+  </data>
+  <data name="Nichts_zum_Zur_cknehmen_c4a6a488" xml:space="preserve">
+    <value>Nulla da annullare</value>
+  </data>
+  <data name="Nichts_zum_Wiederherstellen_6fbc5ed8" xml:space="preserve">
+    <value>Nulla da ripristinare</value>
+  </data>
+  <data name="Markierung_zur_ckgenommen_Bilder_0_d745d90c" xml:space="preserve">
+    <value>Contrassegno annullato, immagini: {0}</value>
+  </data>
+  <data name="Markierung_wiederhergestellt_Bilder_0_c1d6f51c" xml:space="preserve">
+    <value>Contrassegno ripristinato, immagini: {0}</value>
+  </data>
+  <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
+    <value>Contrassegnate diversamente nel frattempo, nulla modificato</value>
+  </data>
 </root>

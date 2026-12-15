@@ -2,6 +2,17 @@
 
 ### Changes
 
+- **Undo in the gallery.** CTRL+Z takes back the last mark you set there: reject, keep, stars, heart or
+  colour label, for a whole selection at once. CTRL+Y brings it back. What you marked differently in the
+  meantime stays as it is.
+
+- **SHIFT+X no longer touches exposure brackets and pictures you kept.** Rejecting the rest of a burst
+  now leaves out shots already marked as keep and says how many. If the burst is an exposure bracket,
+  nothing is rejected at all, and its middle exposure stands in front.
+
+- **Group photos by scene.** With pictures sorted by date, the group view can now start a new group at
+  every longer break between shots, instead of at every new day.
+
 - **Numbers in file names sort by value.** IMG_2 now comes before IMG_10, in the gallery, the
   filmstrip and the folder tree.
 

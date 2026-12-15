@@ -14175,4 +14175,37 @@
   <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
     <value>Im persönlichen Ordner und in der Wurzel eines Laufwerks zeigt die Galerie nur die Bilder dieses Ordners, damit nicht der ganze Rechner eingelesen wird</value>
   </data>
+  <data name="Belichtungsreihe_erkannt_nichts_verworfen_d590ae90" xml:space="preserve">
+    <value>Belichtungsreihe erkannt, nichts verworfen</value>
+  </data>
+  <data name="0_Aufnahmen_der_Serie_verworfen_1_behaltene_ausg_736d9744" xml:space="preserve">
+    <value>{0} Aufnahmen der Serie verworfen, {1} behaltene ausgelassen</value>
+  </data>
+  <data name="Belichtungsreihe_mit_0_Aufnahmen_fe48dd3b" xml:space="preserve">
+    <value>Belichtungsreihe mit {0} Aufnahmen</value>
+  </data>
+  <data name="Nach_Szene_3a0bd419" xml:space="preserve">
+    <value>Nach Szene</value>
+  </data>
+  <data name="Letzte_Markierung_zur_cknehmen_37f59b37" xml:space="preserve">
+    <value>Letzte Markierung zurücknehmen</value>
+  </data>
+  <data name="Zur_ckgenommene_Markierung_wiederherstellen_dfb4460c" xml:space="preserve">
+    <value>Zurückgenommene Markierung wiederherstellen</value>
+  </data>
+  <data name="Nichts_zum_Zur_cknehmen_c4a6a488" xml:space="preserve">
+    <value>Nichts zum Zurücknehmen</value>
+  </data>
+  <data name="Nichts_zum_Wiederherstellen_6fbc5ed8" xml:space="preserve">
+    <value>Nichts zum Wiederherstellen</value>
+  </data>
+  <data name="Markierung_zur_ckgenommen_Bilder_0_d745d90c" xml:space="preserve">
+    <value>Markierung zurückgenommen, Bilder: {0}</value>
+  </data>
+  <data name="Markierung_wiederhergestellt_Bilder_0_c1d6f51c" xml:space="preserve">
+    <value>Markierung wiederhergestellt, Bilder: {0}</value>
+  </data>
+  <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
+    <value>Inzwischen anders markiert, nichts geändert</value>
+  </data>
 </root>

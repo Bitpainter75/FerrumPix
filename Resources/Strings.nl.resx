@@ -14197,4 +14197,37 @@
   <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
     <value>In de persoonlijke map en in de hoofdmap van een station toont de galerie alleen de afbeeldingen van die map, zodat niet de hele computer wordt ingelezen</value>
   </data>
+  <data name="Belichtungsreihe_erkannt_nichts_verworfen_d590ae90" xml:space="preserve">
+    <value>Belichtingsreeks herkend, niets afgewezen</value>
+  </data>
+  <data name="0_Aufnahmen_der_Serie_verworfen_1_behaltene_ausg_736d9744" xml:space="preserve">
+    <value>{0} opnamen van de reeks afgewezen, {1} behouden opnamen overgeslagen</value>
+  </data>
+  <data name="Belichtungsreihe_mit_0_Aufnahmen_fe48dd3b" xml:space="preserve">
+    <value>Belichtingsreeks van {0} opnamen</value>
+  </data>
+  <data name="Nach_Szene_3a0bd419" xml:space="preserve">
+    <value>Per scène</value>
+  </data>
+  <data name="Letzte_Markierung_zur_cknehmen_37f59b37" xml:space="preserve">
+    <value>Laatste markering ongedaan maken</value>
+  </data>
+  <data name="Zur_ckgenommene_Markierung_wiederherstellen_dfb4460c" xml:space="preserve">
+    <value>Ongedaan gemaakte markering herstellen</value>
+  </data>
+  <data name="Nichts_zum_Zur_cknehmen_c4a6a488" xml:space="preserve">
+    <value>Niets om ongedaan te maken</value>
+  </data>
+  <data name="Nichts_zum_Wiederherstellen_6fbc5ed8" xml:space="preserve">
+    <value>Niets om te herstellen</value>
+  </data>
+  <data name="Markierung_zur_ckgenommen_Bilder_0_d745d90c" xml:space="preserve">
+    <value>Markering ongedaan gemaakt, afbeeldingen: {0}</value>
+  </data>
+  <data name="Markierung_wiederhergestellt_Bilder_0_c1d6f51c" xml:space="preserve">
+    <value>Markering hersteld, afbeeldingen: {0}</value>
+  </data>
+  <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
+    <value>Intussen anders gemarkeerd, niets gewijzigd</value>
+  </data>
 </root>

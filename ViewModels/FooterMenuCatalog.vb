@@ -357,6 +357,10 @@ Namespace ViewModels
             Return Build("Rest der Serie verwerfen", "stack-minus", c)
         End Function
 
+        Public Shared Function UndoMarks(c As ICommand) As AppAction
+            Return Build("Letzte Markierung zurücknehmen", "arrow-counter-clockwise", c)
+        End Function
+
         Public Shared Function OpenSeries(c As ICommand) As AppAction
             Return Build("Serie öffnen", "stack", c)
         End Function

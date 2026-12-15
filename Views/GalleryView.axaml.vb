@@ -3259,6 +3259,7 @@ Namespace Views
                                                                End Sub),
                 .PickState = New DelegateCommand(Sub(p) vm.SetPickStateFor(vm.ContextItems, MenuCommands.PickStateFrom(p))),
                 .RejectRestOfStack = New DelegateCommand(Sub() vm.RejectRestOfStack(vm.ContextItems?.FirstOrDefault())),
+                .UndoMarks = If(vm.CanUndoMarks, New DelegateCommand(Sub() vm.UndoMarks()), Nothing),
                 .ToggleStack = New DelegateCommand(Sub() vm.OpenOrCloseStack(vm.ContextItems?.FirstOrDefault()))}
         End Function
 

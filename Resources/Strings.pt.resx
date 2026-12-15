@@ -14156,4 +14156,37 @@
   <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
     <value>Na pasta pessoal e na raiz de uma unidade a galeria mostra apenas as imagens dessa pasta, para não ler o computador inteiro</value>
   </data>
+  <data name="Belichtungsreihe_erkannt_nichts_verworfen_d590ae90" xml:space="preserve">
+    <value>Série de exposições detectada, nada rejeitado</value>
+  </data>
+  <data name="0_Aufnahmen_der_Serie_verworfen_1_behaltene_ausg_736d9744" xml:space="preserve">
+    <value>{0} fotos da sequência rejeitadas, {1} mantidas ignoradas</value>
+  </data>
+  <data name="Belichtungsreihe_mit_0_Aufnahmen_fe48dd3b" xml:space="preserve">
+    <value>Série de exposições de {0} fotos</value>
+  </data>
+  <data name="Nach_Szene_3a0bd419" xml:space="preserve">
+    <value>Por cena</value>
+  </data>
+  <data name="Letzte_Markierung_zur_cknehmen_37f59b37" xml:space="preserve">
+    <value>Desfazer a última marcação</value>
+  </data>
+  <data name="Zur_ckgenommene_Markierung_wiederherstellen_dfb4460c" xml:space="preserve">
+    <value>Refazer a marcação desfeita</value>
+  </data>
+  <data name="Nichts_zum_Zur_cknehmen_c4a6a488" xml:space="preserve">
+    <value>Nada para desfazer</value>
+  </data>
+  <data name="Nichts_zum_Wiederherstellen_6fbc5ed8" xml:space="preserve">
+    <value>Nada para refazer</value>
+  </data>
+  <data name="Markierung_zur_ckgenommen_Bilder_0_d745d90c" xml:space="preserve">
+    <value>Marcação desfeita, imagens: {0}</value>
+  </data>
+  <data name="Markierung_wiederhergestellt_Bilder_0_c1d6f51c" xml:space="preserve">
+    <value>Marcação refeita, imagens: {0}</value>
+  </data>
+  <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
+    <value>Marcadas de outra forma entretanto, nada alterado</value>
+  </data>
 </root>

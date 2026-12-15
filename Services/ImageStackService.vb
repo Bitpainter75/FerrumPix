@@ -41,6 +41,24 @@ Namespace Services
         Public ReadOnly Property Shots As New List(Of StackShot)()
         Public Property LeadShot As StackShot
 
+        ''' <summary>Die Belichtungsreihen in dieser Serie, jede nach der Belichtung geordnet
+        ''' (ExposureBracketService). Meist keine.</summary>
+        Public Property Brackets As IReadOnlyList(Of List(Of StackShot)) = Array.Empty(Of List(Of StackShot))()
+
+        ''' <summary>Steckt in der Serie eine Belichtungsreihe?</summary>
+        Public ReadOnly Property HasExposureBracket As Boolean
+            Get
+                Return Brackets.Count > 0
+            End Get
+        End Property
+
+        ''' <summary>Besteht die Serie nur aus Belichtungsreihen?</summary>
+        Public ReadOnly Property IsExposureBracket As Boolean
+            Get
+                Return Brackets.Count > 0 AndAlso Brackets.Sum(Function(b) b.Count) = Shots.Count
+            End Get
+        End Property
+
         Public ReadOnly Property IsBurst As Boolean
             Get
                 Return Shots.Count > 1
@@ -238,6 +256,7 @@ Namespace Services
             stack.Shots.AddRange(shots)
             stack.Key = stack.Shots(0).Primary.FilePath
             stack.LeadShot = stack.Shots(0)
+            stack.Brackets = ExposureBracketService.FindBrackets(stack.Shots)
             Return stack
         End Function
 
@@ -351,11 +370,19 @@ Namespace Services
 
         ''' <summary>Legt die fuehrende Aufnahme fest: die schaerfste, sobald fuer jede Aufnahme der
         ''' Serie ein Wert vorliegt, sonst die erste. Solange nur ein Teil gemessen ist, bleibt die
-        ''' erste vorn - sonst sprange die Kachel mit jedem fertigen Messwert.</summary>
+        ''' erste vorn - sonst sprange die Kachel mit jedem fertigen Messwert.
+        '''
+        ''' Bei einer Belichtungsreihe steht die mittlere Stufe vorn: die schaerfste waere dort eine
+        ''' beliebige, oft die dunkelste.</summary>
         Public Shared Sub ChooseLead(stack As ImageStack, scoreOf As Func(Of ImageItem, Double?))
             If stack Is Nothing OrElse stack.Shots.Count = 0 Then Return
             stack.LeadShot = stack.Shots(0)
             If Not stack.IsBurst Then Return
+            If stack.IsExposureBracket Then
+                Dim bracket = stack.Brackets(0)
+                stack.LeadShot = bracket(bracket.Count \ 2)
+                Return
+            End If
             Dim scores = stack.Shots.Select(Function(s) scoreOf(s.Primary)).ToList()
             If scores.Any(Function(v) Not v.HasValue) Then Return
             Dim best = 0

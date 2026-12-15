@@ -2148,8 +2148,9 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Feinheit der Datumsgruppen: "Day", "Month" oder "Year". Wirkt nur, solange nach
-        ''' einem Datum sortiert wird.</summary>
+        ''' <summary>Feinheit der Datumsgruppen: "Scene" (nach Aufnahmepausen, siehe
+        ''' SceneGroupingService), "Day", "Month" oder "Year". Wirkt nur, solange nach einem Datum
+        ''' sortiert wird.</summary>
         Public Property GroupDateStep As String
             Get
                 Return _groupDateStep
@@ -2158,6 +2159,7 @@ Namespace ViewModels
                 value = AppSettingsService.NormalizeGalleryGroupDateStep(value)
                 If _groupDateStep = value Then Return
                 Me.RaiseAndSetIfChanged(_groupDateStep, value)
+                Me.RaisePropertyChanged(NameOf(IsGroupStepScene))
                 Me.RaisePropertyChanged(NameOf(IsGroupStepDay))
                 Me.RaisePropertyChanged(NameOf(IsGroupStepMonth))
                 Me.RaisePropertyChanged(NameOf(IsGroupStepYear))
@@ -2165,6 +2167,12 @@ Namespace ViewModels
                 InvalidateGroupLayout()
                 RefreshDisplayWindow()
             End Set
+        End Property
+
+        Public ReadOnly Property IsGroupStepScene As Boolean
+            Get
+                Return _groupDateStep = "Scene"
+            End Get
         End Property
 
         Public ReadOnly Property IsGroupStepDay As Boolean
@@ -2347,6 +2355,8 @@ Namespace ViewModels
         Public ReadOnly Property SetFilterEditedCommand As ICommand
         Public ReadOnly Property ToggleRejectSelectedCommand As ICommand
         Public ReadOnly Property RejectRestOfStackCommand As ICommand
+        Public ReadOnly Property UndoMarksCommand As ICommand
+        Public ReadOnly Property RedoMarksCommand As ICommand
         Public ReadOnly Property ExpandAllStacksCommand As ICommand
         Public ReadOnly Property CloseStackFocusCommand As ICommand
         Public ReadOnly Property CollapseAllStacksCommand As ICommand
@@ -2764,6 +2774,8 @@ Namespace ViewModels
             SetFilterEditedCommand = ReactiveCommand.Create(Of String)(Sub(v) FilterEdited = v)
             ToggleRejectSelectedCommand = ReactiveCommand.Create(Sub() ToggleRejectSelected())
             RejectRestOfStackCommand = ReactiveCommand.Create(Sub() RejectRestOfStack())
+            UndoMarksCommand = ReactiveCommand.Create(Sub() UndoMarks())
+            RedoMarksCommand = ReactiveCommand.Create(Sub() RedoMarks())
             ExpandAllStacksCommand = ReactiveCommand.Create(Sub() SetAllStacksExpanded(True))
             CloseStackFocusCommand = ReactiveCommand.Create(Sub() CloseStackFocus())
             CollapseAllStacksCommand = ReactiveCommand.Create(Sub() SetAllStacksExpanded(False))
@@ -3669,6 +3681,7 @@ Namespace ViewModels
             ' Alte Werte VOR dem Setzen sichern - nur damit kann ein abgelehnter Immich-Schreibvorgang
             ' die Kachel wieder auf ihren echten Stand zurueckdrehen.
             Dim beforePerItem = items.ToDictionary(Function(i) i, Function(i) i.Rating)
+            RecordMarks(MarkKind.Rating, items, rating)
             For Each item In items
                 item.Rating = rating
             Next
@@ -3685,6 +3698,7 @@ Namespace ViewModels
             If items Is Nothing OrElse items.Count = 0 Then Return
             If RefuseOffline(items) Then Return
             items = WithHiddenPartners(items)
+            RecordMarks(MarkKind.Favorite, items, value)
             For Each item In items
                 Dim before = item.IsFavorite
                 item.IsFavorite = value
@@ -3700,6 +3714,9 @@ Namespace ViewModels
             If items Is Nothing OrElse items.Count = 0 Then Return
             If RefuseOffline(items) Then Return
             items = WithHiddenPartners(items)
+            ' Das Infopanel hat das Etikett der sichtbaren Kacheln schon geaendert; den alten Stand
+            ' kennt nur noch der Katalog.
+            RecordMarks(MarkKind.ColorLabel, items, If(colorLabel, ""), Function(i) StoredMarkValue(i.ItemPath, MarkKind.ColorLabel))
             For Each item In items
                 item.ColorLabel = If(colorLabel, "")
             Next
@@ -3851,6 +3868,7 @@ Namespace ViewModels
             ' Alte Werte VOR dem Setzen sichern - nur damit kann ein abgelehnter Immich-Schreibvorgang
             ' die Kachel wieder auf ihren echten Stand zurückdrehen.
             Dim vorherProItem = images.ToDictionary(Function(i) i, Function(i) i.Rating)
+            RecordMarks(MarkKind.Rating, images, targetRating)
             For Each item In images
                 item.Rating = targetRating
             Next
@@ -3882,6 +3900,7 @@ Namespace ViewModels
             If images.Any(Function(i) Not String.Equals(If(i.ColorLabel, ""), common, StringComparison.OrdinalIgnoreCase)) Then common = ""
             Dim target = If(value.Length > 0 AndAlso String.Equals(common, value, StringComparison.OrdinalIgnoreCase), "", value)
 
+            RecordMarks(MarkKind.ColorLabel, images, target)
             For Each item In images
                 item.ColorLabel = target
             Next
@@ -3906,6 +3925,7 @@ Namespace ViewModels
             If targets.Count = 0 Then targets.Add(item)
             targets = WithHiddenPartners(targets)
 
+            RecordMarks(MarkKind.ColorLabel, targets, target)
             For Each t In targets
                 t.ColorLabel = target
             Next
@@ -3916,6 +3936,7 @@ Namespace ViewModels
         Public Sub SetItemRating(item As ImageItem, rating As Integer)
             If item Is Nothing OrElse Not item.IsImage OrElse RefuseOffline({item}) Then Return
             Dim targetRating = If(item.Rating = rating, 0, rating)
+            RecordMarks(MarkKind.Rating, WithHiddenPartners({item}), targetRating)
             For Each target In WithHiddenPartners({item})
                 Dim before = target.Rating
                 target.Rating = targetRating
@@ -10220,6 +10241,7 @@ Namespace ViewModels
         Private Sub DoToggleFavorite(item As ImageItem)
             If item Is Nothing OrElse item.IsFolder OrElse RefuseOffline({item}) Then Return
             Dim newVal = Not item.IsFavorite
+            RecordMarks(MarkKind.Favorite, WithHiddenPartners({item}), newVal)
             For Each target In WithHiddenPartners({item})
                 Dim before = target.IsFavorite
                 target.IsFavorite = newVal
@@ -10238,6 +10260,7 @@ Namespace ViewModels
             If images.Count = 0 OrElse RefuseOffline(images) Then Return
 
             Dim target = Not SelectedIsFavorite
+            RecordMarks(MarkKind.Favorite, images, target)
             For Each item In images
                 Dim before = item.IsFavorite
                 item.IsFavorite = target
@@ -12325,7 +12348,11 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>SHIFT+X: in der Serie der gewaehlten Kachel alles verwerfen ausser dieser einen
-        ''' Aufnahme (samt ihrem JPEG). Die behaltene verliert ein frueheres Verwerfen.</summary>
+        ''' Aufnahme (samt ihrem JPEG). Die behaltene verliert ein frueheres Verwerfen.
+        '''
+        ''' Zwei Dinge bleiben stehen: was schon auf Behalten steht, ist eine Entscheidung und wird
+        ''' nicht ueberschrieben, und eine Serie mit einer Belichtungsreihe ruehrt die Taste gar nicht
+        ''' an - deren Stufen gehoeren zusammen, und wer sie zusammenfuehren will, braucht alle.</summary>
         Public Sub RejectRestOfStack()
             RejectRestOfStack(If(_selectedItem, GetSelectedImageItems().FirstOrDefault()))
         End Sub
@@ -12337,17 +12364,29 @@ Namespace ViewModels
                 Return
             End If
             Dim keep = stack.ShotOf(anchor)
-            Dim rest = stack.Shots.Where(Function(s) s IsNot keep).ToList()
-            Dim keptRejected = keep.Files.Where(Function(f) f.IsRejected).ToList()
-            If keptRejected.Count > 0 Then ApplyPickState(keptRejected, 0)
-            ApplyPickState(rest.SelectMany(Function(s) s.Files).ToList(), -1)
-            StatusText = String.Format(Globalization.CultureInfo.CurrentCulture,
-                                       LocalizationService.T("{0} Aufnahmen der Serie verworfen"), rest.Count)
+            If RefuseOffline(stack.AllFiles()) Then Return
+            If stack.HasExposureBracket Then
+                StatusText = LocalizationService.T("Belichtungsreihe erkannt, nichts verworfen")
+                Return
+            End If
+            Dim others = stack.Shots.Where(Function(s) s IsNot keep).ToList()
+            Dim rest = others.Where(Function(s) Not s.Files.Any(Function(f) f.IsPicked)).ToList()
+            Dim keptCount = others.Count - rest.Count
+            RunAsMarkStep(Sub()
+                              Dim keptRejected = keep.Files.Where(Function(f) f.IsRejected).ToList()
+                              If keptRejected.Count > 0 Then ApplyPickState(keptRejected, 0)
+                              ApplyPickState(rest.SelectMany(Function(s) s.Files).ToList(), -1)
+                          End Sub)
+            Dim culture = Globalization.CultureInfo.CurrentCulture
+            StatusText = If(keptCount = 0,
+                            String.Format(culture, LocalizationService.T("{0} Aufnahmen der Serie verworfen"), rest.Count),
+                            String.Format(culture, LocalizationService.T("{0} Aufnahmen der Serie verworfen, {1} behaltene ausgelassen"), rest.Count, keptCount))
         End Sub
 
         Private Sub ApplyPickState(items As List(Of ImageItem), state As Integer)
             items = items?.Where(Function(i) i IsNot Nothing AndAlso Not i.IsRemoteAsset).ToList()
             If items Is Nothing OrElse items.Count = 0 OrElse RefuseOffline(items) Then Return
+            RecordMarks(MarkKind.PickState, items, state)
             For Each item In items
                 item.PickState = state
             Next
@@ -12673,9 +12712,12 @@ Namespace ViewModels
                 Return filtered
             End If
             Dim result = filtered.Where(Function(i) i.IsImage AndAlso _focusedStackPaths.Contains(i.FilePath)).ToList()
-            Dim shots = ImageStackService.Build(result, StacksAcrossFolders).Sum(Function(s) s.Shots.Count)
+            Dim stacks = ImageStackService.Build(result, StacksAcrossFolders)
+            Dim shots = stacks.Sum(Function(s) s.Shots.Count)
+            Dim isBracket = stacks.Count > 0 AndAlso stacks.All(Function(s) s.IsExposureBracket)
             _stackFocusText = String.Format(Globalization.CultureInfo.CurrentCulture,
-                                            LocalizationService.T("Serie mit {0} Aufnahmen"), If(shots > 0, shots, result.Count))
+                                            If(isBracket, LocalizationService.T("Belichtungsreihe mit {0} Aufnahmen"),
+                                               LocalizationService.T("Serie mit {0} Aufnahmen")), If(shots > 0, shots, result.Count))
             Me.RaisePropertyChanged(NameOf(StackFocusText))
             Return result
         End Function
@@ -12982,6 +13024,7 @@ Namespace ViewModels
         Private Function DateGroupKey(value As DateTime?) As String
             If Not value.HasValue OrElse value.Value = DateTime.MinValue Then Return "date:none"
             Select Case _groupDateStep
+                Case "Scene" : Return "scene:" & SceneGroupingService.IndexOf(_scenes, value.Value).ToString(Globalization.CultureInfo.InvariantCulture)
                 Case "Month" : Return "date:" & value.Value.ToString("yyyyMM", Globalization.CultureInfo.InvariantCulture)
                 Case "Year" : Return "date:" & value.Value.ToString("yyyy", Globalization.CultureInfo.InvariantCulture)
                 Case Else : Return "date:" & value.Value.ToString("yyyyMMdd", Globalization.CultureInfo.InvariantCulture)
@@ -13024,10 +13067,53 @@ Namespace ViewModels
             End Select
         End Function
 
+        ''' <summary>Die Szenen der aktuellen Liste. Anders als Tag oder Monat haengt eine Szene an
+        ''' den Nachbarn eines Bildes und nicht am Bild; sie wird deshalb bei jedem Neubau der Gruppen
+        ''' einmal ueber die ganze Liste gerechnet.</summary>
+        Private _scenes As List(Of (Start As DateTime, [End] As DateTime))
+
+        ''' <summary>Das Datum, nach dem gerade sortiert wird, oder Nothing.</summary>
+        Private Function SortDateOf(item As ImageItem) As DateTime?
+            Select Case _sortMode
+                Case "FileModifiedAt" : Return item.DateModified
+                Case "FileCreatedAt" : Return item.FileCreatedAt
+                Case "ExifDateTaken" : Return item.ExifDateTaken
+                Case "ExifDateModified" : Return item.ExifDateModified
+                Case Else : Return Nothing
+            End Select
+        End Function
+
+        Private Sub RebuildScenes()
+            _scenes = Nothing
+            If _groupDateStep <> "Scene" OrElse Not IsGroupDateStepVisible OrElse IsSimilarView Then Return
+            _scenes = SceneGroupingService.Split(
+                Items.Where(Function(i) i IsNot Nothing AndAlso Not i.IsFolder).
+                    Select(AddressOf SortDateOf).
+                    Where(Function(d) d.HasValue AndAlso d.Value <> DateTime.MinValue).
+                    Select(Function(d) d.Value))
+        End Sub
+
+        ''' <summary>Tag und Uhrzeit von bis. Reicht die Szene ueber Mitternacht, steht auch am Ende
+        ''' der Tag.</summary>
+        Private Function SceneGroupTitle(value As DateTime, culture As Globalization.CultureInfo) As String
+            Dim index = SceneGroupingService.IndexOf(_scenes, value)
+            If index < 0 Then Return value.ToString("D", culture)
+            Dim scene = _scenes(index)
+            Dim first = scene.Start.ToString("D", culture) & ", " & scene.Start.ToString("t", culture)
+            Dim last = scene.[End].ToString("t", culture)
+            If scene.[End].Date <> scene.Start.Date Then
+                last = scene.[End].ToString("D", culture) & ", " & last
+            ElseIf last = scene.Start.ToString("t", culture) Then
+                Return first
+            End If
+            Return String.Format(culture, LocalizationService.T("{0} bis {1}"), first, last)
+        End Function
+
         Private Function DateGroupTitle(value As DateTime?) As String
             If Not value.HasValue OrElse value.Value = DateTime.MinValue Then Return LocalizationService.T("Ohne Datum")
             Dim culture = Globalization.CultureInfo.CurrentUICulture
             Select Case _groupDateStep
+                Case "Scene" : Return SceneGroupTitle(value.Value, culture)
                 Case "Month" : Return value.Value.ToString("MMMM yyyy", culture)
                 Case "Year" : Return value.Value.ToString("yyyy", culture)
                 Case Else : Return value.Value.ToString("D", culture)
@@ -13068,6 +13154,7 @@ Namespace ViewModels
                 Return
             End If
 
+            RebuildScenes()
             Dim keys(Items.Count - 1) As String
             For i = 0 To Items.Count - 1
                 keys(i) = GroupKeyFor(Items(i))

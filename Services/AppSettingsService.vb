@@ -2821,6 +2821,8 @@ Namespace Services
 
         Public Shared Function NormalizeGalleryGroupDateStep(value As String) As String
             Select Case If(value, "").Trim()
+                Case "Scene"
+                    Return "Scene"
                 Case "Month"
                     Return "Month"
                 Case "Year"

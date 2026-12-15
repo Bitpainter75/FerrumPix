@@ -56,6 +56,8 @@ Namespace ViewModels
         ''' und Verwerfen selbst sind keine Eintraege mehr, sondern Knoepfe neben dem Herz
         ''' (<see cref="PickState"/>).</summary>
         Public Property RejectRestOfStack As ICommand
+        ''' <summary>Nimmt die letzte Markierung der Galerie zurueck; nur gesetzt, wenn es eine gibt.</summary>
+        Public Property UndoMarks As ICommand
         Public Property ToggleStack As ICommand
 
         ' Stapelarbeit am Bild

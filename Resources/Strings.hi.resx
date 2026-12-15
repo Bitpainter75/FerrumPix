@@ -14201,4 +14201,37 @@
   <data name="Im_pers_nlichen_Ordner_und_in_der_Wurzel_eines_L_8d37cc2c" xml:space="preserve">
     <value>निजी फ़ोल्डर और ड्राइव के रूट में गैलरी केवल उसी फ़ोल्डर की तस्वीरें दिखाती है, ताकि पूरा कंप्यूटर न पढ़ा जाए</value>
   </data>
+  <data name="Belichtungsreihe_erkannt_nichts_verworfen_d590ae90" xml:space="preserve">
+    <value>एक्सपोज़र ब्रैकेट मिला, कुछ भी अस्वीकृत नहीं किया गया</value>
+  </data>
+  <data name="0_Aufnahmen_der_Serie_verworfen_1_behaltene_ausg_736d9744" xml:space="preserve">
+    <value>बर्स्ट के {0} शॉट अस्वीकृत, रखे गए {1} छोड़े गए</value>
+  </data>
+  <data name="Belichtungsreihe_mit_0_Aufnahmen_fe48dd3b" xml:space="preserve">
+    <value>{0} शॉट का एक्सपोज़र ब्रैकेट</value>
+  </data>
+  <data name="Nach_Szene_3a0bd419" xml:space="preserve">
+    <value>दृश्य के अनुसार</value>
+  </data>
+  <data name="Letzte_Markierung_zur_cknehmen_37f59b37" xml:space="preserve">
+    <value>पिछला चिह्न पूर्ववत करें</value>
+  </data>
+  <data name="Zur_ckgenommene_Markierung_wiederherstellen_dfb4460c" xml:space="preserve">
+    <value>पूर्ववत किया गया चिह्न फिर से लगाएँ</value>
+  </data>
+  <data name="Nichts_zum_Zur_cknehmen_c4a6a488" xml:space="preserve">
+    <value>पूर्ववत करने को कुछ नहीं</value>
+  </data>
+  <data name="Nichts_zum_Wiederherstellen_6fbc5ed8" xml:space="preserve">
+    <value>फिर से लगाने को कुछ नहीं</value>
+  </data>
+  <data name="Markierung_zur_ckgenommen_Bilder_0_d745d90c" xml:space="preserve">
+    <value>चिह्न पूर्ववत किया गया, चित्र: {0}</value>
+  </data>
+  <data name="Markierung_wiederhergestellt_Bilder_0_c1d6f51c" xml:space="preserve">
+    <value>चिह्न फिर से लगाया गया, चित्र: {0}</value>
+  </data>
+  <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
+    <value>इस बीच अलग चिह्न लगाया गया, कुछ नहीं बदला</value>
+  </data>
 </root>

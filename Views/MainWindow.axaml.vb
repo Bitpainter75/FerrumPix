@@ -1462,6 +1462,23 @@ Namespace Views
                     Return
                 End If
 
+                ' Strg+Z nimmt in der Galerie die letzte Markierung zurueck (Verwerfen, Behalten,
+                ' Sterne, Herz, Etikett), Strg+Y oder Strg+SHIFT+Z setzt sie wieder. Im Editor gehoeren
+                ' die Tasten der Bearbeitung.
+                If (e.Key = Key.Z OrElse e.Key = Key.Y) AndAlso vm.CurrentMode = AppMode.Gallery AndAlso
+                   Not vm.IsFullscreen AndAlso
+                   PlatformShortcutService.HasApplicationModifier(e.KeyModifiers) AndAlso
+                   Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) AndAlso
+                   Not PlatformShortcutService.IsInputFieldSource(e.Source) Then
+                    If e.Key = Key.Y OrElse e.KeyModifiers.HasFlag(KeyModifiers.Shift) Then
+                        vm.Gallery?.RedoMarksCommand.Execute(Nothing)
+                    Else
+                        vm.Gallery?.UndoMarksCommand.Execute(Nothing)
+                    End If
+                    e.Handled = True
+                    Return
+                End If
+
                 ' Dieselbe Bauart wie Strg+R darueber, fuer die drei Stapel-Ablaeufe: in der Galerie
                 ' fuer die Auswahl, im Betrachter fuer das angezeigte Bild. Im Editor fallen sie
                 ' bewusst durch - dort ist Strg+D „Objekt duplizieren" und Strg+T das Textwerkzeug.
