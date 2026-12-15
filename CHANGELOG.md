@@ -10,6 +10,10 @@
   now leaves out shots already marked as keep and says how many. If the burst is an exposure bracket,
   nothing is rejected at all, and its middle exposure stands in front.
 
+- **Bursts say why a shot falls behind.** Next to the sharpness bar you now see when someone has closed
+  eyes or when a shot is clearly softer than the best one. The sharpest shot with open eyes moves to the
+  front. Closed eyes need a small optional model from the settings; without it, sharpness decides as before.
+
 - **Group photos by scene.** With pictures sorted by date, the group view can now start a new group at
   every longer break between shots, instead of at every new day.
 
