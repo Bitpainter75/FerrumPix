@@ -1,6 +1,6 @@
 # Nikon-Objektivkennungen: sieben Kennbytes aus dem LensData-Block und das LensType-Byte, als Hex.
-# Quelle: ExifTool 13.68, lib/Image/ExifTool/Nikon.pm, Tabelle %nikonLensIDs
-# SHA-256 der Quelldatei: 1f3c4fcfb4898e331a113bb8a6b320c93e727a6b9572cdb6a367e648c7eb28ce
+# Quelle: ExifTool 13.69, lib/Image/ExifTool/Nikon.pm, Tabelle %nikonLensIDs
+# SHA-256 der Quelldatei: df591d56a832f4af9009ed411ae2418f5ecf09545dcc2f74d6d2737a77db54c5
 # ExifTool: Copyright 2003-2026 Phil Harvey. Freie Software unter denselben Bedingungen wie Perl
 # (Artistic License oder GNU GPL); FerrumPix verwendet die Tabelle unter der GNU GPL.
 # 603 Kennungen mit genau einem Objektiv. Mehrdeutige fehlen mit Absicht.
