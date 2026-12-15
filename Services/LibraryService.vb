@@ -695,6 +695,11 @@ Namespace Services
         ''' an den Kacheln, bis sie neu geladen wurden. Kann auf jedem Faden kommen.</summary>
         Public Event AttributesChanged As EventHandler(Of CatalogAttributeChange)
 
+        ''' <summary>Eine Datei oder ein Ordner liegt jetzt an einem anderen Ort
+        ''' (<see cref="MoveEverythingForPath"/>). Fuer alle, die sich Pfade ueber einen
+        ''' Ordnerwechsel hinweg merken. Kann auf jedem Faden kommen.</summary>
+        Public Event PathMoved As EventHandler(Of (OldPath As String, NewPath As String))
+
         ''' <summary>Meldet Stichwoerter, die eine Uebernahme aus Datei oder Begleitdatei in die Zeile
         ''' geschrieben hat (<see cref="ImportFileKeywords"/> selbst meldet nichts, es laeuft auch im
         ''' Katalogindex). <paramref name="tags"/> ist die ganze neue Liste.</summary>
@@ -2471,6 +2476,7 @@ Namespace Services
             Dim thumbs = ThumbnailCacheService.MoveCachedThumbnails(oldPath, newPath)
             ' Freigaben per Link zeigen weiter auf die Datei bzw. den Ordner (ShareStore).
             ShareStore.MovePath(oldPath, newPath)
+            RaiseEvent PathMoved(Me, (oldPath, newPath))
             Return (rows, thumbs)
         End Function
 

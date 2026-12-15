@@ -2774,8 +2774,9 @@ Namespace ViewModels
             SetFilterEditedCommand = ReactiveCommand.Create(Of String)(Sub(v) FilterEdited = v)
             ToggleRejectSelectedCommand = ReactiveCommand.Create(Sub() ToggleRejectSelected())
             RejectRestOfStackCommand = ReactiveCommand.Create(Sub() RejectRestOfStack())
-            UndoMarksCommand = ReactiveCommand.Create(Sub() UndoMarks())
-            RedoMarksCommand = ReactiveCommand.Create(Sub() RedoMarks())
+            UndoMarksCommand = ReactiveCommand.CreateFromTask(Function() UndoMarks())
+            RedoMarksCommand = ReactiveCommand.CreateFromTask(Function() RedoMarks())
+            AddHandler LibraryService.Instance.PathMoved, AddressOf OnPathMoved
             ExpandAllStacksCommand = ReactiveCommand.Create(Sub() SetAllStacksExpanded(True))
             CloseStackFocusCommand = ReactiveCommand.Create(Sub() CloseStackFocus())
             CollapseAllStacksCommand = ReactiveCommand.Create(Sub() SetAllStacksExpanded(False))
@@ -3716,7 +3717,7 @@ Namespace ViewModels
             items = WithHiddenPartners(items)
             ' Das Infopanel hat das Etikett der sichtbaren Kacheln schon geaendert; den alten Stand
             ' kennt nur noch der Katalog.
-            RecordMarks(MarkKind.ColorLabel, items, If(colorLabel, ""), Function(i) StoredMarkValue(i.ItemPath, MarkKind.ColorLabel))
+            RecordMarks(MarkKind.ColorLabel, items, If(colorLabel, ""), Function(i) If(LibraryService.Instance.GetColorLabel(i.ItemPath), ""))
             For Each item In items
                 item.ColorLabel = If(colorLabel, "")
             Next
