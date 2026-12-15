@@ -170,11 +170,22 @@ Namespace ViewModels
 
             Me.RaisePropertyChanged(NameOf(SelectedRating))
             Me.RaisePropertyChanged(NameOf(SelectedIsFavorite))
-            If _filterRejected <> "Show" OrElse _filterColorLabels.Count > 0 OrElse
-               _sortMode = "Rating" OrElse _sortMode = "Favorite" Then FilterAndSort()
+            If resolved.Any(Function(c) ListDependsOn(c.Kind)) Then FilterAndSort()
             StatusText = String.Format(Globalization.CultureInfo.CurrentCulture, doneText,
                                        resolved.Select(Function(c) c.Item).Distinct().Count())
         End Sub
+
+        ''' <summary>Haengt Auswahl oder Reihenfolge der Kacheln gerade an dieser Markierung? Anders
+        ''' als beim Setzen zaehlen hier auch die Filter nach Sternen und Herz: wer eine Markierung
+        ''' zuruecknimmt, will das Bild wiedersehen, das sie aus der Liste genommen hat.</summary>
+        Private Function ListDependsOn(kind As MarkKind) As Boolean
+            Select Case kind
+                Case MarkKind.Rating : Return _filterRatings.Count > 0 OrElse _sortMode = "Rating"
+                Case MarkKind.Favorite : Return _filterFavorite <> "All" OrElse _sortMode = "Favorite"
+                Case MarkKind.ColorLabel : Return _filterColorLabels.Count > 0
+                Case Else : Return _filterRejected <> "Show"
+            End Select
+        End Function
 
         ''' <summary>Setzt einen Wert an allen Elementen und schreibt ihn auf dem Weg, den auch das
         ''' Setzen nimmt: lokal gesammelt in Katalog und Beistelldateien, am Server einzeln.</summary>
