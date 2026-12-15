@@ -14060,6 +14060,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>Karena status paten HEVC belum jelas, FerrumPix tidak menyertakan dekoder untuk file HEIC. Jika sudah ada yang terpasang di sistem, FerrumPix akan memakainya. Sebagai alternatif, atur kamera atau ponsel agar menyimpan JPEG.</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows: instal HEIF Image Extensions dan HEVC Video Extensions dari Microsoft Store, lalu FerrumPix membaca HEIC melalui Windows.</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>Tidak disertakan. Windows membaca HEIC sendiri</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows: taruh libheif.dll dengan dekoder HEVC, misalnya dari MSYS2, beserta semua file DLL yang dibutuhkannya ke folder {0}. Jika berada di jalur pencarian PATH, FerrumPix juga menemukannya di sana.</value>
   </data>

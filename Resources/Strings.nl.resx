@@ -14056,6 +14056,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>Omdat de octrooisituatie rond HEVC onduidelijk is, levert FerrumPix geen decoder voor HEIC-bestanden mee. Is er een op het systeem geïnstalleerd, dan gebruikt FerrumPix die. Je kunt de camera of telefoon ook instellen om JPEG op te slaan.</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows: installeer de HEIF Image Extensions en de HEVC Video Extensions uit de Microsoft Store, dan leest FerrumPix HEIC via Windows.</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>Niet meegeleverd. Windows leest HEIC zelf</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows: zet een libheif.dll met HEVC-decoder, bijvoorbeeld uit MSYS2, samen met alle DLL-bestanden die ze nodig heeft in de map {0}. Staat ze in het zoekpad PATH, dan vindt FerrumPix ze daar ook.</value>
   </data>

@@ -14056,6 +14056,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>Kvůli nejasné patentové situaci kolem HEVC nedodává FerrumPix dekodér pro soubory HEIC. Pokud je některý nainstalován v systému, FerrumPix ho použije. Případně lze fotoaparát nebo telefon nastavit tak, aby ukládal JPEG.</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows: nainstalujte z Microsoft Store rozšíření HEIF Image Extensions a HEVC Video Extensions, FerrumPix pak čte HEIC prostřednictvím Windows.</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>Není přibaleno. Windows čte HEIC sám</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows: soubor libheif.dll s dekodérem HEVC, například z MSYS2, vložte spolu se všemi soubory DLL, které potřebuje, do složky {0}. Pokud je v cestě PATH, FerrumPix ho najde i tam.</value>
   </data>

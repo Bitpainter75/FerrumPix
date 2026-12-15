@@ -52,8 +52,13 @@ Namespace Services
     '''            LoadLibraryExW mit LOAD_WITH_ALTERED_SEARCH_PATH laedt (dotnet/runtime,
     '''            nativelibrary.cpp, LoadLibraryFromPath): dann sucht Windows die Abhaengigkeiten
     '''            zuerst im Ordner der geladenen Datei. Kein SetDllDirectory noetig.
+    '''            Dahinter liest Windows selbst (<see cref="WindowsImagingService"/>), wenn die
+    '''            HEIF- und die HEVC-Erweiterung aus dem Microsoft Store installiert sind. libheif
+    '''            geht vor, weil nur sie mehr als 8 Bit liefert und wer sie eingerichtet hat, sein
+    '''            Bild weiter genauso bekommen soll.
     '''
-    ''' Lizenzseitig gibt es nichts weiterzugeben: FerrumPix liefert keine Datei davon aus.
+    ''' FerrumPix liefert keine eigene libheif aus. Nur das Docker-Abbild bringt die unveraenderte
+    ''' von Ubuntu mit.
     '''
     ''' NUR LESEN: einen Encoder gibt es hier nicht. Bearbeitete HEIC-Dateien werden wie PSD als
     ''' neue Datei in einem schreibbaren Format gespeichert (ImageProcessor.CanEncodeToTargetExtension
@@ -245,7 +250,7 @@ Namespace Services
             Get
                 If MacImageIoService.IsAvailable Then Return True
                 EnsureLoaded()
-                Return _library <> IntPtr.Zero
+                Return _library <> IntPtr.Zero OrElse WindowsImagingService.IsAvailable
             End Get
         End Property
 
@@ -254,6 +259,7 @@ Namespace Services
             Get
                 If MacImageIoService.IsAvailable Then Return MacImageIoService.DecoderName
                 EnsureLoaded()
+                If _library = IntPtr.Zero AndAlso WindowsImagingService.IsAvailable Then Return WindowsImagingService.DecoderName
                 Return If(_loadedLibrary, "")
             End Get
         End Property
@@ -554,7 +560,7 @@ Namespace Services
         Public Shared ReadOnly Property CanDecodeHevc As Boolean
             Get
                 If MacImageIoService.IsAvailable Then Return True
-                Return LibheifHasDecoder(CompressionHevc)
+                Return LibheifHasDecoder(CompressionHevc) OrElse WindowsImagingService.IsAvailable
             End Get
         End Property
 
@@ -566,6 +572,14 @@ Namespace Services
                 If AvifDecodeService.IsAvailable Then Return True
                 If LibheifReady Then Return LibheifHasDecoder(CompressionAv1)
                 Return MacImageIoService.IsAvailable
+            End Get
+        End Property
+
+        ''' <summary>Liest die gefundene libheif selbst HEVC, unabhaengig vom Weg des Systems? Fuer die
+        ''' Auskunft in den Einstellungen.</summary>
+        Friend Shared ReadOnly Property LibheifDecodesHevc As Boolean
+            Get
+                Return LibheifHasDecoder(CompressionHevc)
             End Get
         End Property
 
@@ -604,7 +618,8 @@ Namespace Services
         ''' <summary>Wie man auf dieser Plattform einen HEVC-Decoder bekommt.</summary>
         Private Shared Function InstallHint() As String
             If OperatingSystem.IsWindows() Then
-                Return String.Format(LocalizationService.T("Windows: eine libheif.dll mit HEVC-Decoder, etwa aus MSYS2, samt allen DLL-Dateien, die sie braucht, in den Ordner {0} legen. Liegt sie im Suchpfad PATH, findet FerrumPix sie dort ebenfalls."), UserLibraryFolder)
+                Return LocalizationService.T("Windows: die HEIF-Bilderweiterungen und die HEVC-Videoerweiterungen aus dem Microsoft Store installieren, dann liest FerrumPix HEIC über Windows.") & vbLf &
+                       String.Format(LocalizationService.T("Windows: eine libheif.dll mit HEVC-Decoder, etwa aus MSYS2, samt allen DLL-Dateien, die sie braucht, in den Ordner {0} legen. Liegt sie im Suchpfad PATH, findet FerrumPix sie dort ebenfalls."), UserLibraryFolder)
             End If
             If OperatingSystem.IsMacOS() Then
                 Return LocalizationService.T("macOS: einmalig installieren mit: brew install libheif")
@@ -659,7 +674,8 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Erst der Weg des Systems, bei leerem Ergebnis libheif.</summary>
+        ''' <summary>Unter macOS erst der Weg des Systems, bei leerem Ergebnis libheif. Unter Windows
+        ''' umgekehrt: erst libheif, dahinter Windows (Grund im Klassenkommentar).</summary>
         Private Shared Function DecodeWithFallback(path As String) As SKBitmap
             SyncLock _nativeLock
                 If MacImageIoService.IsAvailable Then
@@ -672,8 +688,8 @@ Namespace Services
                     If Not LibheifReady Then Return Nothing
                     NoteFallbackToLibheif("das Bild")
                 End If
-                If Not LibheifReady Then Return Nothing
-                Return DecodeCore(_api, path)
+                Dim viaLibheif = If(LibheifReady, DecodeCore(_api, path), Nothing)
+                Return If(viaLibheif, WindowsImagingService.TryDecode(path))
             End SyncLock
         End Function
 
@@ -971,8 +987,9 @@ Namespace Services
             ' AVIF liest libavif (siehe DecodeAvif); nur ohne sie bleibt es bei libheif.
             If AvifDecodeService.IsSupportedAvif(path) AndAlso AvifDecodeService.IsAvailable Then Return AvifDecodeService.IsDeepAvif(path)
             ' Ohne HEVC-Decoder liest libheif zwar die Kopfdaten, aber nicht das Bild; der tiefe
-            ' Weg scheiterte dann, und es bliebe nur das eingebettete Vorschaubild (TryDecode).
-            If IsMissingHevcDecoder(path) Then Return False
+            ' Weg scheiterte dann. Gefragt wird nur libheif: Windows liest das Bild vielleicht,
+            ' liefert aber 8 Bit.
+            If Not AvifDecodeService.IsSupportedAvif(path) AndAlso Not LibheifHasDecoder(CompressionHevc) Then Return False
             SyncLock _nativeLock
                 If Not LibheifReady OrElse _api.HasAlpha Is Nothing Then Return False
                 Return IsDeepCore(_api, path)
@@ -1351,9 +1368,8 @@ Namespace Services
                     If Not LibheifReady Then Return Nothing
                     NoteFallbackToLibheif("die Vorschau")
                 End If
-                If Not LibheifReady Then Return Nothing
 
-                Using bmp = DecodeCore(_api, path)
+                Using bmp = If(If(LibheifReady, DecodeCore(_api, path), Nothing), WindowsImagingService.TryDecode(path))
                     Return PngEncoder.EncodeToStream(bmp, PngPurpose.Transient)
                 End Using
             End SyncLock
@@ -1394,8 +1410,10 @@ Namespace Services
                     If Not LibheifReady Then Return (0, 0)
                     NoteFallbackToLibheif("die Maße")
                 End If
-                If Not LibheifReady Then Return (0, 0)
-                Return SizeCore(_api, path)
+                Dim viaLibheif As (Width As Integer, Height As Integer) = (0, 0)
+                If LibheifReady Then viaLibheif = SizeCore(_api, path)
+                If viaLibheif.Width > 0 AndAlso viaLibheif.Height > 0 Then Return viaLibheif
+                Return WindowsImagingService.TryGetSize(path)
             End SyncLock
         End Function
 

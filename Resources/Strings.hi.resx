@@ -14060,6 +14060,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>HEVC की पेटेंट स्थिति स्पष्ट नहीं है, इसलिए FerrumPix HEIC फ़ाइलों के लिए कोई डिकोडर साथ नहीं देता। अगर सिस्टम पर कोई डिकोडर इंस्टॉल है, तो FerrumPix उसका उपयोग करता है। वैकल्पिक रूप से कैमरा या फ़ोन को JPEG में सहेजने के लिए सेट किया जा सकता है।</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows: Microsoft Store से HEIF Image Extensions और HEVC Video Extensions इंस्टॉल करें, फिर FerrumPix Windows के ज़रिए HEIC पढ़ता है।</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>साथ नहीं दिया गया। Windows खुद HEIC पढ़ता है</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows: HEVC डिकोडर वाली एक libheif.dll, जैसे MSYS2 से, उसकी ज़रूरत की सभी DLL फ़ाइलों के साथ फ़ोल्डर {0} में रखें। अगर वह PATH खोज पथ में है, तो FerrumPix उसे वहाँ भी ढूँढ लेता है।</value>
   </data>

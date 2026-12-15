@@ -427,7 +427,8 @@ from its runtime, and macOS asks its own reader first). HEIC and HEIF are opened
 HEIC is compressed with HEVC, whose patent situation is unclear. FerrumPix uses a libheif you have
 installed. On macOS the system reads HEIC itself. On Linux it comes from the package manager
 (on Fedora as libheif-freeworld from RPM Fusion), and the Flatpak takes it from its runtime.
-On Windows, put a libheif.dll with its DLL files, for example from MSYS2, into the folder
+On Windows, install the HEIF Image Extensions and the HEVC Video Extensions from the Microsoft
+Store, or put a libheif.dll with its DLL files, for example from MSYS2, into the folder
 `%LOCALAPPDATA%\FerrumPix\heif`. Without a decoder, a HEIC opens only as the preview it
 carries, if any, and FerrumPix tells you how to add one. Setting the camera or phone to JPEG
 avoids the question altogether.

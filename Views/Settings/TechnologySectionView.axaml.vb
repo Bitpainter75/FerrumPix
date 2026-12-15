@@ -28,11 +28,14 @@ Namespace Views.Settings
             If Services.MacImageIoService.IsAvailable Then
                 Return Services.LocalizationService.T("Nicht mitgeliefert. macOS liest HEIC selbst")
             End If
+            If Not Services.HeifDecodeService.LibheifDecodesHevc AndAlso Services.WindowsImagingService.IsAvailable Then
+                Return Services.LocalizationService.T("Nicht mitgeliefert. Windows liest HEIC selbst")
+            End If
             If Not Services.HeifDecodeService.IsAvailable Then
                 Return Services.LocalizationService.T("Nicht mitgeliefert und auf diesem System nicht gefunden")
             End If
             Dim name = Services.HeifDecodeService.LoadedLibraryName
-            If Services.HeifDecodeService.CanDecodeHevc Then
+            If Services.HeifDecodeService.LibheifDecodesHevc Then
                 Return String.Format(Services.LocalizationService.T("Nicht mitgeliefert. Gefunden: {0}, mit HEVC-Decoder"), name)
             End If
             Return String.Format(Services.LocalizationService.T("Nicht mitgeliefert. Gefunden: {0}, ohne HEVC-Decoder"), name)

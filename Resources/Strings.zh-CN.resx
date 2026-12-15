@@ -14014,6 +14014,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>由于 HEVC 的专利状况不明确，FerrumPix 不附带 HEIC 文件的解码器。如果系统中已安装解码器，FerrumPix 会使用它。也可以将相机或手机设置为保存 JPEG。</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows：从 Microsoft Store 安装 HEIF Image Extensions 和 HEVC Video Extensions，FerrumPix 随后即可通过 Windows 读取 HEIC。</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>未附带。Windows 自行读取 HEIC</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows：将带 HEVC 解码器的 libheif.dll（例如来自 MSYS2）连同它所需的全部 DLL 文件放入文件夹 {0}。如果它位于搜索路径 PATH 中，FerrumPix 也能在那里找到它。</value>
   </data>

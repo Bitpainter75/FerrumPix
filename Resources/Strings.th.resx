@@ -14060,6 +14060,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>เนื่องจากสถานะสิทธิบัตรของ HEVC ยังไม่ชัดเจน FerrumPix จึงไม่ได้แนบตัวถอดรหัสสำหรับไฟล์ HEIC มาด้วย หากมีติดตั้งอยู่ในระบบ FerrumPix จะใช้ตัวนั้น หรือจะตั้งกล้องหรือโทรศัพท์ให้บันทึกเป็น JPEG ก็ได้</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows: ติดตั้ง HEIF Image Extensions และ HEVC Video Extensions จาก Microsoft Store แล้ว FerrumPix จะอ่าน HEIC ผ่าน Windows</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>ไม่ได้แนบมา Windows อ่าน HEIC เอง</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows: วาง libheif.dll ที่มีตัวถอดรหัส HEVC เช่นจาก MSYS2 พร้อมไฟล์ DLL ทั้งหมดที่ต้องใช้ ไว้ในโฟลเดอร์ {0} หากอยู่ในเส้นทางค้นหา PATH FerrumPix ก็จะพบที่นั่นเช่นกัน</value>
   </data>

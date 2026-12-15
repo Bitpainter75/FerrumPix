@@ -14060,6 +14060,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>HEVC의 특허 상황이 불분명하여 FerrumPix는 HEIC 파일용 디코더를 함께 제공하지 않습니다. 시스템에 디코더가 설치되어 있으면 FerrumPix가 이를 사용합니다. 또는 카메라나 휴대폰에서 JPEG로 저장하도록 설정할 수 있습니다.</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows: Microsoft Store에서 HEIF Image Extensions와 HEVC Video Extensions를 설치하면 FerrumPix가 Windows를 통해 HEIC를 읽습니다.</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>포함되지 않음. Windows가 직접 HEIC를 읽습니다</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows: HEVC 디코더가 포함된 libheif.dll(예: MSYS2용)을 필요한 모든 DLL 파일과 함께 {0} 폴더에 넣으십시오. 검색 경로 PATH에 있으면 FerrumPix가 그곳에서도 찾습니다.</value>
   </data>

@@ -14056,6 +14056,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>Eftersom patentläget för HEVC är oklart levererar FerrumPix ingen avkodare för HEIC-filer. Finns en installerad i systemet använder FerrumPix den. Alternativt kan kameran eller telefonen ställas in på att spara JPEG.</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows: installera HEIF Image Extensions och HEVC Video Extensions från Microsoft Store, då läser FerrumPix HEIC via Windows.</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>Medföljer inte. Windows läser HEIC själv</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows: lägg en libheif.dll med HEVC-avkodare, till exempel från MSYS2, tillsammans med alla DLL-filer den behöver i mappen {0}. Ligger den i sökvägen PATH hittar FerrumPix den även där.</value>
   </data>

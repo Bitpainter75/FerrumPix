@@ -14056,6 +14056,12 @@
   <data name="Wegen_der_unklaren_Patentlage_von_HEVC_liefert_F_45767ad4" xml:space="preserve">
     <value>Koska HEVC:n patenttitilanne on epäselvä, FerrumPix ei toimita HEIC-tiedostojen purkajaa. Jos järjestelmään on asennettu sellainen, FerrumPix käyttää sitä. Vaihtoehtoisesti kameran tai puhelimen voi asettaa tallentamaan JPEG-muotoon.</value>
   </data>
+  <data name="Windows_die_HEIF_Bilderweiterungen_und_die_HEVC__6da9c983" xml:space="preserve">
+    <value>Windows: asenna Microsoft Storesta HEIF Image Extensions ja HEVC Video Extensions, niin FerrumPix lukee HEIC-tiedostot Windowsin kautta.</value>
+  </data>
+  <data name="Nicht_mitgeliefert_Windows_liest_HEIC_selbst_b99932c5" xml:space="preserve">
+    <value>Ei mukana. Windows lukee HEIC-tiedostot itse</value>
+  </data>
   <data name="Windows_eine_libheif_dll_mit_HEVC_Decoder_etwa_a_5381653f" xml:space="preserve">
     <value>Windows: laita HEVC-purkajalla varustettu libheif.dll, esimerkiksi MSYS2:sta, kaikkine tarvitsemineen DLL-tiedostoineen kansioon {0}. Jos se on hakupolussa PATH, FerrumPix löytää sen myös sieltä.</value>
   </data>

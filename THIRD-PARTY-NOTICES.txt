@@ -252,7 +252,8 @@ libraries are part of this package.
   (on Linux from the package manager, in the Flatpak from its runtime, on macOS
   through Homebrew, on Windows placed by the user in the heif folder of the
   local FerrumPix data folder or in the search path), FerrumPix loads it
-  dynamically. On macOS the system reads HEIC itself. Apart from the Docker
+  dynamically. On macOS the system reads HEIC itself, and so does Windows once
+  its HEIF and HEVC extensions are installed. Apart from the Docker
   image, nothing of libheif or its decoders is distributed with this application.
 
   libjxl
