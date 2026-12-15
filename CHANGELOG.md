@@ -17,6 +17,9 @@
 - **Group photos by scene.** With pictures sorted by date, the group view can now start a new group at
   every longer break between shots, instead of at every new day.
 
+- **The Docker image opens HEIC photos.** Pictures from an iPhone now show up there without installing
+  anything. All other packages still use the HEIC decoder of your system.
+
 - **Numbers in file names sort by value.** IMG_2 now comes before IMG_10, in the gallery, the
   filmstrip and the folder tree.
 

@@ -245,14 +245,15 @@ libraries are part of this package.
   patent license of the Alliance for Open Media. The license texts are in
   licenses/libavif/ in this package.
 
-  libheif is NOT part of any package. HEIC files are usually compressed with
+  libheif is NOT part of any package except the Docker image (section 8). HEIC
+  files are usually compressed with
   HEVC, and because the patent situation of HEVC is unclear, FerrumPix ships
   no HEIC decoder. If libheif with an HEVC decoder is installed on the system
   (on Linux from the package manager, in the Flatpak from its runtime, on macOS
   through Homebrew, on Windows placed by the user in the heif folder of the
   local FerrumPix data folder or in the search path), FerrumPix loads it
-  dynamically. On macOS the system reads HEIC itself. Nothing of libheif or its
-  decoders is distributed with this application.
+  dynamically. On macOS the system reads HEIC itself. Apart from the Docker
+  image, nothing of libheif or its decoders is distributed with this application.
 
   libjxl
   Copyright (c) the JPEG XL Project Authors
@@ -448,8 +449,8 @@ the application starts when the user asks it to.
   in the editor has no effect while everything else works unchanged.
 
 
-8. Fonts in the Docker image
-----------------------------
+8. Fonts and HEIC in the Docker image
+-------------------------------------
 
 This section concerns ONLY the Docker image (ghcr.io/bitpainter75/ferrumpix).
 No other package ships these fonts; on a desktop FerrumPix uses the fonts of
@@ -538,6 +539,22 @@ Also only in the Docker image, and not a font: the time zone database
   Time Zone Database (tz)
   Public domain
   https://www.iana.org/time-zones
+
+Also only in the Docker image: the libraries that read HEIC files. They are the
+unmodified Ubuntu packages libheif1, libheif-plugin-libde265 and libde265-0,
+loaded dynamically and used for reading only. Their copyright files stay in the
+image under /usr/share/doc/<package>/copyright, the corresponding source is
+available from the Ubuntu archive.
+
+  libheif
+  Copyright (c) 2017-2026 Dirk Farin and the libheif contributors
+  Used under the GNU Lesser General Public License, version 3 or later
+  https://github.com/strukturag/libheif
+
+  libde265
+  Copyright (c) 2013-2026 struktur AG, Dirk Farin
+  Used under the GNU Lesser General Public License, version 3 or later
+  https://github.com/strukturag/libde265
 
 
 ================================================================================
