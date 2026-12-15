@@ -36,6 +36,10 @@
   minutes without an answer FerrumPix continues on the processor and stops using the card for AI until
   you check it again in the settings.
 
+- **Canon raw photos with enhanced highlight tone priority open at the right brightness.** With the
+  camera set to D+2 they started one stop too dark. D+ was already right. Photos you already edited stay
+  as they are.
+
 - **Colours of the Nikon D5000.** With "Match colors to the camera model" switched on, its RAW files
   now start with values of their own. Photos you already edited stay as they are.
 

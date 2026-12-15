@@ -6075,7 +6075,7 @@ Namespace Services
                     ' Beide Stufen zaehlen zusammen: eine Aufnahme mit Tonwertprioritaet traegt auch den
                     ' tieferen Weisspegel (60D und 550D bei ISO 200: Adobe +0,66, eine Stufe ueber den
                     ' -0,34 der Aufnahmen mit demselben Pegel).
-                    stops = If(priority = 1, 1.0, 0.0) + CanonFileWhiteLevelStops(path, canon,
+                    stops = If(priority >= 1, 1.0, 0.0) + CanonFileWhiteLevelStops(path, canon,
                         verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault())
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
@@ -6268,8 +6268,9 @@ Namespace Services
         ''' <para>WOHER DER WERT KOMMT: bei neueren Kameras Eintrag 3 von LightingOpt (Eintrag 0 ist die
         ''' Länge in Byte), bei älteren, deren LightingOpt kürzer ist, Eintrag 0x0203 der Custom
         ''' Functions 2. Die sind in Gruppen abgelegt: Länge, Gruppenzahl, dann je Gruppe Nummer, Länge
-        ''' und Zahl der Einträge, und je Eintrag Nummer, Wertzahl und die Werte. Die Stufe 2 kommt im
-        ''' Bestand nicht vor und wird deshalb nicht ausgeglichen, statt einen Wert zu raten.</para></summary>
+        ''' und Zahl der Einträge, und je Eintrag Nummer, Wertzahl und die Werte. Die Stufe 2 wird
+        ''' ebenso um eine Blende ausgeglichen: an der einen Aufnahme im Bestand (EOS RP) steht das
+        ''' BaselineExposure bei 1,32, an den beiden anderen des Modells bei 0,30 und 0,32.</para></summary>
         Public Shared Function CanonHighlightTonePriority(lightingOpt As Long(), customFunctions2 As Long()) As Integer
             If lightingOpt IsNot Nothing AndAlso lightingOpt.Length >= 4 AndAlso lightingOpt(3) >= 0 AndAlso lightingOpt(3) <= 2 Then
                 Return CInt(lightingOpt(3))
