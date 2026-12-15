@@ -175,6 +175,7 @@ Namespace ViewModels
                 item.IsInSimilarView = False
                 item.SharpnessShare = -1
                 item.IsSharpestInStack = False
+                item.ShotWeakness = ShotWeakness.None
             Next
             _similarGroups = Nothing
             _similarHashes = Nothing
@@ -201,6 +202,7 @@ Namespace ViewModels
                 item.IsInSimilarView = False
                 item.SharpnessShare = -1
                 item.IsSharpestInStack = False
+                item.ShotWeakness = ShotWeakness.None
             Next
             _similarGroups = groups
             RaiseSimilarViewChanged()
@@ -338,6 +340,14 @@ Namespace ViewModels
                                     item.SharpnessShare = If(best > 0, item.Sharpness.Value / best, 1.0)
                                     item.IsSharpestInStack = item Is sharpest
                                 Next
+                            Next
+                        End Sub)
+                    MeasureSimilarEyes(members, Function() run = _similarRun)
+                    Dispatcher.UIThread.Post(
+                        Sub()
+                            If run <> _similarRun Then Return
+                            For Each group In members.GroupBy(Function(i) groups(i.FilePath))
+                                MarkClosedEyes(group.ToList())
                             Next
                         End Sub)
                 End Sub)

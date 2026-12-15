@@ -257,6 +257,8 @@ next to the file it belongs to.
   NAFNet - MIT License (with BasicSR, Apache License 2.0)
   Real-ESRGAN - BSD 3-Clause License
   YuNet (OpenCV Model Zoo) - MIT License
+  MediaPipe Face Landmarker (face landmarks and blendshapes) - Apache License 2.0
+  (Copyright The MediaPipe Authors, converted to ONNX, weights unchanged)
   GeoNames place data - Creative Commons Attribution 4.0
 
   https://github.com/Bitpainter75/FerrumPix-Models

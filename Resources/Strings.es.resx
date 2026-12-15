@@ -14190,4 +14190,28 @@
   <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
     <value>Marcadas de otro modo desde entonces, sin cambios</value>
   </data>
+  <data name="Augen_zu_b74414de" xml:space="preserve">
+    <value>Ojos cerrados</value>
+  </data>
+  <data name="Weicher_292acf0c" xml:space="preserve">
+    <value>Menos nítida</value>
+  </data>
+  <data name="Im_Vergleich_zur_besten_Aufnahme_der_Serie_eadbb50d" xml:space="preserve">
+    <value>En comparación con la mejor toma de la ráfaga</value>
+  </data>
+  <data name="Zeigt_beim_Durchsehen_einer_Serie_auf_welchen_Au_b0523a03" xml:space="preserve">
+    <value>Al repasar una ráfaga, muestra en qué tomas alguien tiene los ojos cerrados y coloca delante la más nítida con los ojos abiertos</value>
+  </data>
+  <data name="Geschlossene_Augen_317594f4" xml:space="preserve">
+    <value>Ojos cerrados</value>
+  </data>
+  <data name="In_Serien_zeigen_wo_jemand_die_Augen_zu_hat_ee10cc4a" xml:space="preserve">
+    <value>Mostrar en las ráfagas dónde alguien tiene los ojos cerrados.</value>
+  </data>
+  <data name="Geschlossene_Augen_erkennen_ae2c3a41" xml:space="preserve">
+    <value>Detectar ojos cerrados</value>
+  </data>
+  <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
+    <value>MediaPipe Face Landmarker</value>
+  </data>
 </root>

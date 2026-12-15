@@ -14230,4 +14230,28 @@
   <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
     <value>その後に別のマークが付いたため、変更しませんでした</value>
   </data>
+  <data name="Augen_zu_b74414de" xml:space="preserve">
+    <value>目つぶり</value>
+  </data>
+  <data name="Weicher_292acf0c" xml:space="preserve">
+    <value>ややぼけ</value>
+  </data>
+  <data name="Im_Vergleich_zur_besten_Aufnahme_der_Serie_eadbb50d" xml:space="preserve">
+    <value>連写の中で最も良い写真との比較</value>
+  </data>
+  <data name="Zeigt_beim_Durchsehen_einer_Serie_auf_welchen_Au_b0523a03" xml:space="preserve">
+    <value>連写を見比べるときに、誰かが目を閉じている写真を示し、目が開いている最も鮮明な写真を先頭に置きます</value>
+  </data>
+  <data name="Geschlossene_Augen_317594f4" xml:space="preserve">
+    <value>閉じた目</value>
+  </data>
+  <data name="In_Serien_zeigen_wo_jemand_die_Augen_zu_hat_ee10cc4a" xml:space="preserve">
+    <value>連写の中で誰かが目を閉じている写真を示します。</value>
+  </data>
+  <data name="Geschlossene_Augen_erkennen_ae2c3a41" xml:space="preserve">
+    <value>閉じた目の検出</value>
+  </data>
+  <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
+    <value>MediaPipe Face Landmarker</value>
+  </data>
 </root>

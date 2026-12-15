@@ -14234,4 +14234,28 @@
   <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
     <value>इस बीच अलग चिह्न लगाया गया, कुछ नहीं बदला</value>
   </data>
+  <data name="Augen_zu_b74414de" xml:space="preserve">
+    <value>आँखें बंद</value>
+  </data>
+  <data name="Weicher_292acf0c" xml:space="preserve">
+    <value>कम शार्प</value>
+  </data>
+  <data name="Im_Vergleich_zur_besten_Aufnahme_der_Serie_eadbb50d" xml:space="preserve">
+    <value>बर्स्ट के सबसे अच्छे शॉट की तुलना में</value>
+  </data>
+  <data name="Zeigt_beim_Durchsehen_einer_Serie_auf_welchen_Au_b0523a03" xml:space="preserve">
+    <value>बर्स्ट देखते समय दिखाता है कि किन शॉट में किसी की आँखें बंद हैं, और खुली आँखों वाला सबसे शार्प शॉट आगे रखता है</value>
+  </data>
+  <data name="Geschlossene_Augen_317594f4" xml:space="preserve">
+    <value>बंद आँखें</value>
+  </data>
+  <data name="In_Serien_zeigen_wo_jemand_die_Augen_zu_hat_ee10cc4a" xml:space="preserve">
+    <value>बर्स्ट में दिखाएँ कि कहाँ किसी की आँखें बंद हैं।</value>
+  </data>
+  <data name="Geschlossene_Augen_erkennen_ae2c3a41" xml:space="preserve">
+    <value>बंद आँखें पहचानना</value>
+  </data>
+  <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
+    <value>MediaPipe Face Landmarker</value>
+  </data>
 </root>

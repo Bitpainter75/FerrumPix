@@ -12424,7 +12424,7 @@ Namespace ViewModels
 
             Dim focused = IsStackFocused
             For Each stack In _stacks
-                ImageStackService.ChooseLead(stack, Function(i) i.Sharpness)
+                ChooseStackLead(stack)
                 Dim lead = stack.LeadShot.Primary
                 For Each file In stack.AllFiles()
                     file.Stack = stack
@@ -12497,6 +12497,7 @@ Namespace ViewModels
             item.IsInStackFocus = False
             item.SharpnessShare = -1
             item.IsSharpestInStack = False
+            item.ShotWeakness = ShotWeakness.None
         End Sub
 
         ''' <summary>Serie: die Zahl der Aufnahmen. Paar allein: die beiden Endungen, etwa
@@ -12510,15 +12511,19 @@ Namespace ViewModels
         ''' <summary>Schaerfebalken einer Serie: jede Aufnahme im Verhaeltnis zur schaerfsten. Erst
         ''' wenn alle gemessen sind - ein Balken gegen eine halbe Serie waere ein falscher Vergleich.</summary>
         Private Shared Sub ApplyStackSharpness(stack As ImageStack)
+            ApplyStackWeaknesses(stack)
             If Not stack.IsBurst Then Return
             If stack.Shots.Any(Function(s) Not s.Primary.Sharpness.HasValue) Then Return
             Dim best = stack.Shots.Max(Function(s) s.Primary.Sharpness.Value)
             If best <= 0 Then Return
+            ' Die schaerfste, nicht die fuehrende: vorn steht eine andere, wenn auf der schaerfsten
+            ' jemand die Augen zu hat.
+            Dim sharpest = stack.Shots.First(Function(s) s.Primary.Sharpness.Value = best)
             For Each shot In stack.Shots
                 Dim share = shot.Primary.Sharpness.Value / best
                 For Each file In shot.Files
                     file.SharpnessShare = share
-                    file.IsSharpestInStack = shot Is stack.LeadShot
+                    file.IsSharpestInStack = shot Is sharpest
                 Next
             Next
         End Sub
@@ -12540,7 +12545,8 @@ Namespace ViewModels
                 If Not stack.IsBurst Then Continue For
                 For Each shot In stack.Shots
                     Dim item = shot.Primary
-                    If item.Sharpness.HasValue OrElse Not _sharpnessQueued.Add(item) Then Continue For
+                    If item.Sharpness.HasValue AndAlso Not NeedsEyes(stack, item) Then Continue For
+                    If Not _sharpnessQueued.Add(item) Then Continue For
                     _sharpnessQueue.Enqueue(item)
                 Next
             Next
@@ -12565,8 +12571,14 @@ Namespace ViewModels
                         Dispatcher.UIThread.Post(Sub() _sharpnessQueued.Remove(current))
                         Continue While
                     End If
-                    Dim score = SharpnessService.Measure(current.FilePath)
-                    Dispatcher.UIThread.Post(Sub() OnSharpnessMeasured(current, score))
+                    If Not current.Sharpness.HasValue Then
+                        Dim score = SharpnessService.Measure(current.FilePath)
+                        Dispatcher.UIThread.Post(Sub() OnSharpnessMeasured(current, score))
+                    End If
+                    If NeedsEyes(stack, current) Then
+                        Dim reading = EyeStateService.Measure(current.FilePath)
+                        Dispatcher.UIThread.Post(Sub() OnEyesMeasured(current, reading))
+                    End If
                 End While
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.Sharpness", ex)
@@ -12582,10 +12594,13 @@ Namespace ViewModels
             ' Ohne lesbare Vorschau zaehlt die Aufnahme als unscharf: sonst wartete die Serie ewig
             ' auf den letzten Wert und zeigte nie Balken.
             item.Sharpness = If(score, 0.0)
-            Dim stack = item.Stack
+            RefreshMeasuredStack(item.Stack)
+        End Sub
+
+        Private Sub RefreshMeasuredStack(stack As ImageStack)
             If stack Is Nothing Then Return
             Dim before = stack.LeadShot
-            ImageStackService.ChooseLead(stack, Function(i) i.Sharpness)
+            ChooseStackLead(stack)
             If stack.LeadShot Is before Then
                 ApplyStackSharpness(stack)
             Else

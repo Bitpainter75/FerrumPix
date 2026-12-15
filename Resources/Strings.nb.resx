@@ -14230,4 +14230,28 @@
   <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
     <value>Markert annerledes i mellomtiden, ingenting endret</value>
   </data>
+  <data name="Augen_zu_b74414de" xml:space="preserve">
+    <value>Lukkede øyne</value>
+  </data>
+  <data name="Weicher_292acf0c" xml:space="preserve">
+    <value>Mindre skarp</value>
+  </data>
+  <data name="Im_Vergleich_zur_besten_Aufnahme_der_Serie_eadbb50d" xml:space="preserve">
+    <value>Sammenlignet med det beste bildet i serien</value>
+  </data>
+  <data name="Zeigt_beim_Durchsehen_einer_Serie_auf_welchen_Au_b0523a03" xml:space="preserve">
+    <value>Viser, når du går gjennom en serie, på hvilke bilder noen har lukkede øyne, og legger det skarpeste med åpne øyne først</value>
+  </data>
+  <data name="Geschlossene_Augen_317594f4" xml:space="preserve">
+    <value>Lukkede øyne</value>
+  </data>
+  <data name="In_Serien_zeigen_wo_jemand_die_Augen_zu_hat_ee10cc4a" xml:space="preserve">
+    <value>Vis i serier hvor noen har lukkede øyne.</value>
+  </data>
+  <data name="Geschlossene_Augen_erkennen_ae2c3a41" xml:space="preserve">
+    <value>Gjenkjenne lukkede øyne</value>
+  </data>
+  <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
+    <value>MediaPipe Face Landmarker</value>
+  </data>
 </root>

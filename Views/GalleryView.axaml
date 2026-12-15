@@ -2801,6 +2801,21 @@
                                                             Width="{Binding SharpnessBarWidth}"
                                                             HorizontalAlignment="Left"/>
                                                 </Border>
+                                                <!-- Was gegen die beste Aufnahme der Serie spricht, ueber
+                                                     dem Balken: Augen zu oder weicher, sonst nichts. -->
+                                                <icons:DeferredPart Load="{Binding HasShotWeakness}"><Template>
+                                                <Border Classes="shot-weakness"
+                                                        IsVisible="{Binding HasShotWeakness}"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Bottom"
+                                                        Margin="10,0,0,47"
+                                                        ToolTip.Tip="Im Vergleich zur besten Aufnahme der Serie">
+                                                    <TextBlock Text="{Binding ShotWeaknessText}"
+                                                               Classes="no-translate"
+                                                               FontSize="{DynamicResource FP.Font.Caption}"
+                                                               Foreground="White"/>
+                                                </Border>
+                                                </Template></icons:DeferredPart>
                                                 <!-- DIE AUFSAETZE DER KACHEL ENTSTEHEN ERST, WENN SIE GEBRAUCHT
                                                      WERDEN (icons:DeferredPart): die Schnellaktionen und
                                                      die Sterne beim ersten Ueberfahren der Kachel, die

@@ -14208,4 +14208,28 @@
   <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
     <value>Inzwischen anders markiert, nichts geändert</value>
   </data>
+  <data name="Augen_zu_b74414de" xml:space="preserve">
+    <value>Augen zu</value>
+  </data>
+  <data name="Weicher_292acf0c" xml:space="preserve">
+    <value>Weicher</value>
+  </data>
+  <data name="Im_Vergleich_zur_besten_Aufnahme_der_Serie_eadbb50d" xml:space="preserve">
+    <value>Im Vergleich zur besten Aufnahme der Serie</value>
+  </data>
+  <data name="Zeigt_beim_Durchsehen_einer_Serie_auf_welchen_Au_b0523a03" xml:space="preserve">
+    <value>Zeigt beim Durchsehen einer Serie, auf welchen Aufnahmen jemand die Augen zu hat, und stellt die schärfste mit offenen Augen nach vorn</value>
+  </data>
+  <data name="Geschlossene_Augen_317594f4" xml:space="preserve">
+    <value>Geschlossene Augen</value>
+  </data>
+  <data name="In_Serien_zeigen_wo_jemand_die_Augen_zu_hat_ee10cc4a" xml:space="preserve">
+    <value>In Serien zeigen, wo jemand die Augen zu hat.</value>
+  </data>
+  <data name="Geschlossene_Augen_erkennen_ae2c3a41" xml:space="preserve">
+    <value>Geschlossene Augen erkennen</value>
+  </data>
+  <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
+    <value>MediaPipe Face Landmarker</value>
+  </data>
 </root>

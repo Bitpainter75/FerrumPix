@@ -14234,4 +14234,28 @@
   <data name="Inzwischen_anders_markiert_nichts_ge_ndert_7273bf6d" xml:space="preserve">
     <value>มีการทำเครื่องหมายอื่นไปแล้ว ไม่ได้เปลี่ยนแปลง</value>
   </data>
+  <data name="Augen_zu_b74414de" xml:space="preserve">
+    <value>หลับตา</value>
+  </data>
+  <data name="Weicher_292acf0c" xml:space="preserve">
+    <value>คมชัดน้อยกว่า</value>
+  </data>
+  <data name="Im_Vergleich_zur_besten_Aufnahme_der_Serie_eadbb50d" xml:space="preserve">
+    <value>เทียบกับภาพที่ดีที่สุดในชุดถ่ายต่อเนื่อง</value>
+  </data>
+  <data name="Zeigt_beim_Durchsehen_einer_Serie_auf_welchen_Au_b0523a03" xml:space="preserve">
+    <value>เมื่อดูชุดถ่ายต่อเนื่อง จะแสดงว่าภาพใดมีคนหลับตา และนำภาพที่คมชัดที่สุดซึ่งทุกคนลืมตาไว้ด้านหน้า</value>
+  </data>
+  <data name="Geschlossene_Augen_317594f4" xml:space="preserve">
+    <value>ดวงตาที่ปิดอยู่</value>
+  </data>
+  <data name="In_Serien_zeigen_wo_jemand_die_Augen_zu_hat_ee10cc4a" xml:space="preserve">
+    <value>แสดงว่าภาพใดในชุดถ่ายต่อเนื่องมีคนหลับตา</value>
+  </data>
+  <data name="Geschlossene_Augen_erkennen_ae2c3a41" xml:space="preserve">
+    <value>ตรวจหาดวงตาที่ปิดอยู่</value>
+  </data>
+  <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
+    <value>MediaPipe Face Landmarker</value>
+  </data>
 </root>
