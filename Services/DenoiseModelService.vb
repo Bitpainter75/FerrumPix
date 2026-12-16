@@ -73,11 +73,24 @@ Namespace Services
         ''' <see cref="LargeTileMinimumMiB"/>? Dieselbe Entscheidung ohne Protokoll: die Netze auf dem
         ''' Mosaik haben eigene Kacheln und nennen sie selbst (DenoiseModelServiceMosaic.vb), die Zahl
         ''' von TreeNet stuende dort falsch im Protokoll.</summary>
-        Private Shared Function IsSmallCard(accelerator As String, ByRef memoryMiB As Integer) As Boolean
+        Private Shared Function IsSmallCard(accelerator As String, ByRef memoryMiB As Integer,
+                                            Optional minimumMiB As Integer = LargeTileMinimumMiB) As Boolean
             memoryMiB = 0
             If String.IsNullOrEmpty(accelerator) Then Return False
             memoryMiB = GpuAccelerationService.DeviceMemoryMiBFor(accelerator)
-            Return TileEdgeForMemory(memoryMiB) < LargeTileEdge
+            Return memoryMiB > 0 AndAlso memoryMiB < minimumMiB
+        End Function
+
+        ''' <summary>Ab wieviel eigenem Kartenspeicher die Netze auf dem Mosaik (FerrumDenoise) die grosse
+        ''' Kachel fahren. Zwei Gigabyte und nicht vier wie TreeNet: ihre grosse Kachel belegt gemessen
+        ''' unter 0,5 GB (Bayer 0,40 bis 0,45, X-Trans 0,43 bis 0,47), die kleine kostet 40 bis 65 Prozent
+        ''' mehr Zeit und gibt dasselbe Bild (Diagnostics, FerrumDenoiseKachelChecks.cs).</summary>
+        Friend Const MosaicLargeTileMinimumMiB As Integer = 2048
+
+        ''' <summary>Rechnet ein Netz auf dem Mosaik auf einer Karte unter
+        ''' <see cref="MosaicLargeTileMinimumMiB"/>?</summary>
+        Private Shared Function IsSmallCardForMosaic(accelerator As String, ByRef memoryMiB As Integer) As Boolean
+            Return IsSmallCard(accelerator, memoryMiB, MosaicLargeTileMinimumMiB)
         End Function
 
         ''' <summary>Wie weit sich zwei Kacheln ueberlappen, in Bildpunkten. Im Ueberlapp werden die

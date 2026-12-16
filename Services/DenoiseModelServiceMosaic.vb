@@ -189,7 +189,7 @@ Namespace Services
             End If
 
             Dim memory = 0
-            Dim small = IsSmallCard(loaded.Accelerator, memory)
+            Dim small = IsSmallCardForMosaic(loaded.Accelerator, memory)
             Dim result As New MosaicDenoiseResult With {
                 .DeviceLabel = GpuAccelerationService.DeviceLabelFor(loaded.Accelerator),
                 .Noise = processing.EstimateNoise(mosaic)}
