@@ -11520,6 +11520,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Dotyczy odszumiania włączanego na nowo. Edytowane zdjęcia zachowują swój model. Usunięcie i ponowne odszumienie przełącza pojedyncze zdjęcie.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>Odszumianie (FerrumDenoise)</value>
   </data>

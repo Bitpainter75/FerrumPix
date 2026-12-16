@@ -11478,6 +11478,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>在重新开启降噪时生效。已编辑的照片保留原来的模型。移除降噪后再次应用，即可更换单张照片的模型。</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>降噪（FerrumDenoise）</value>
   </data>

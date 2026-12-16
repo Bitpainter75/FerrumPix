@@ -11498,6 +11498,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Gilt, wenn das Entrauschen neu eingeschaltet wird. Bearbeitete Fotos behalten ihr Modell. Entfernen und neu entrauschen stellt ein einzelnes Foto um.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>Entrauschen (FerrumDenoise)</value>
   </data>

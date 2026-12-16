@@ -11480,6 +11480,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Vale quando la riduzione del rumore viene attivata di nuovo. Le foto modificate mantengono il loro modello. Toglierla e applicarla di nuovo cambia una singola foto.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>Riduzione del rumore (FerrumDenoise)</value>
   </data>

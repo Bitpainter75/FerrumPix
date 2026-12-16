@@ -11524,6 +11524,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>तब लागू होता है जब शोर हटाना नए सिरे से चालू किया जाए। संपादित फ़ोटो अपना मॉडल बनाए रखते हैं। शोर हटाना निकालकर फिर से लगाने पर कोई एक फ़ोटो बदल जाता है।</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>शोर हटाना (FerrumDenoise)</value>
   </data>

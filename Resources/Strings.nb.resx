@@ -11520,6 +11520,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Gjelder når støyreduksjonen slås på på nytt. Redigerte bilder beholder modellen sin. Fjern støyreduksjonen og bruk den igjen for å bytte et enkelt bilde.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>Støyreduksjon (FerrumDenoise)</value>
   </data>

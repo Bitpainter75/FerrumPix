@@ -11520,6 +11520,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Platí, když se odšumění nově zapne. Upravené fotografie si svůj model ponechají. Odebrání a nové odšumění přepne jednotlivou fotografii.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>Odšumění (FerrumDenoise)</value>
   </data>

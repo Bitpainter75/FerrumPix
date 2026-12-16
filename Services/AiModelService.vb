@@ -437,7 +437,7 @@ Namespace Services
         ''' Download sie ab.
         '''
         ''' Das Netz ist ein EIGENES, von Grund auf selbst trainiertes, unter der Lizenz der Anwendung
-        ''' (GPL-3.0). Es hat keine fremde Urquelle.</summary>
+        ''' (GPL-3.0-only). Es hat keine fremde Urquelle.</summary>
         Private Const MosaicModelBytes As Long = 5029102
         Private Const MosaicModelSha256 As String = "28597c367aeb33a9d3614653ff9dfbeccc98c52691d47c0889b54d0d1baeec49"
 

@@ -11480,6 +11480,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>S'applique quand le débruitage est nouvellement activé. Les photos modifiées gardent leur modèle. Retirer le débruitage puis le relancer change une seule photo.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>Débruitage (FerrumDenoise)</value>
   </data>

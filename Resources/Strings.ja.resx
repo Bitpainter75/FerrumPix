@@ -11520,6 +11520,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>ノイズ除去を新しくオンにしたときに適用されます。編集済みの写真は元のモデルのままです。ノイズ除去を取り消してやり直すと、その写真だけを切り替えられます。</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>ノイズ除去（FerrumDenoise）</value>
   </data>

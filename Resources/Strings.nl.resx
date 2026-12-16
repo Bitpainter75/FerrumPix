@@ -11520,6 +11520,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Geldt wanneer ontruisen opnieuw wordt ingeschakeld. Bewerkte foto's houden hun model. Verwijderen en opnieuw ontruisen zet een enkele foto om.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>Ontruisen (FerrumDenoise)</value>
   </data>

@@ -11524,6 +11524,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Berlaku saat pengurangan derau baru diaktifkan. Foto yang sudah diedit mempertahankan modelnya. Hapus lalu terapkan lagi untuk mengganti satu foto.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>Pengurangan derau (FerrumDenoise)</value>
   </data>

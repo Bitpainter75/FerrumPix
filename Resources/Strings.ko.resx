@@ -11524,6 +11524,9 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>노이즈 제거를 새로 켤 때 적용됩니다. 편집한 사진은 원래 모델을 유지합니다. 노이즈 제거를 없앤 뒤 다시 적용하면 해당 사진만 바뀝니다.</value>
   </data>
+  <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
+    <value>FerrumDenoise</value>
+  </data>
   <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
     <value>노이즈 제거 (FerrumDenoise)</value>
   </data>
