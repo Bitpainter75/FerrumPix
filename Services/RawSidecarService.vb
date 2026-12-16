@@ -259,9 +259,13 @@ Namespace Services
         ''' aeltere Fassung verloere das Kameraprofil beim naechsten Stern, und das Bild entwickelte
         ''' danach im Standard. Sie stehen nur mit gewaehltem Profil anders als in einem neuen Rezept.
         '''
+        ''' RawModelDenoiseMethod, RawModelDenoiseNetwork: ebenso. Eine aeltere Fassung verloere sie beim
+        ''' naechsten Stern, und das Bild waere danach mit dem anderen Modell entrauscht. Sie stehen nur mit einem
+        ''' Entrauschen auf dem Mosaik anders als in einem neuen Rezept.
+        '''
         ''' ForeignMasksSkipped: nur ein Vermerk. Er entsteht bei der Uebernahme aus einer fremden
         ''' Entwicklung, und solche Rezepte tragen die Schwelle ohnehin (LensTcaAuto).</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped"}
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -1470,16 +1474,19 @@ Namespace Services
         ''' am Ziel wird nie ueberschrieben.</summary>
         Private Shared Sub CarryModelDenoiseFile(sourcePath As String, targetPath As String, moveFile As Boolean,
                                                  failed As List(Of String))
-            Dim source = ModelDenoiseFileService.PathFor(sourcePath)
-            Try
-                If Not CompanionExists(source) Then Return
-                ' Ueber eine Teildatei: eine abgebrochene Kopie (die .fpdnz ist gross) liegt nie halb
-                ' unter dem Endnamen.
-                StagedFileTransfer.CarryFile(source, ModelDenoiseFileService.PathFor(targetPath), moveFile)
-            Catch ex As Exception
-                DiagnosticLogService.LogException("Sidecar.CarryModelDenoise", ex)
-                failed.Add(source)
-            End Try
+            ' Je Verfahren eine.
+            Dim sources = ModelDenoiseFileService.AllPathsFor(sourcePath), targets = ModelDenoiseFileService.AllPathsFor(targetPath)
+            For index = 0 To sources.Count - 1
+                Try
+                    If Not CompanionExists(sources(index)) Then Continue For
+                    ' Ueber eine Teildatei: eine abgebrochene Kopie (die .fpdnz ist gross) liegt nie halb
+                    ' unter dem Endnamen.
+                    StagedFileTransfer.CarryFile(sources(index), targets(index), moveFile)
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Sidecar.CarryModelDenoise", ex)
+                    failed.Add(sources(index))
+                End Try
+            Next
         End Sub
 
         ''' <summary>Beim Papierkorb wandern die Begleitdateien ebenfalls in den Papierkorb (die
@@ -1494,8 +1501,8 @@ Namespace Services
                                                     moveToTrash As Func(Of String, Boolean)) As List(Of String)
             Dim failed As New List(Of String)()
             NoteInBatch(rawPath, added:=False)
-            Dim companions As New List(Of String) From {SidecarPathFor(rawPath), rawPath & ".xmp",
-                                                        ModelDenoiseFileService.PathFor(rawPath)}
+            Dim companions As New List(Of String) From {SidecarPathFor(rawPath), rawPath & ".xmp"}
+            companions.AddRange(ModelDenoiseFileService.AllPathsFor(rawPath))
             ' Die aufgehobenen fremden Fassungen der .fpxmp gehoeren ebenso zum Bild.
             companions.AddRange(OtherVersionPaths(rawPath))
             Dim stemXmp = StemXmpPathFor(rawPath)

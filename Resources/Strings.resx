@@ -6276,9 +6276,6 @@
   <data name="0_von_1_vorhanden_fa1a9ff3" xml:space="preserve">
     <value>{0} of {1} present</value>
   </data>
-  <data name="Rauschen_aus_hohen_ISO_Werten_entfernen_mit_erha_a0dbe306" xml:space="preserve">
-    <value>Remove the noise of high ISO values while keeping fine detail. Two ways: thorough and quick.</value>
-  </data>
   <data name="Ein_Foto_zwei_oder_vierfach_vergr_ern_mit_neu_ge_d5699521" xml:space="preserve">
     <value>Enlarge a photo two or four times, with edges set anew instead of averaged pixels. Five models for photos and drawings.</value>
   </data>
@@ -11454,9 +11451,6 @@
   <data name="Entrauscht_die_RAW_Datei_mit_einem_gelernten_Mod_da691c09" xml:space="preserve">
     <value>Denoises the RAW file with a trained model before exposure and color are computed. This takes seconds on the graphics card and about a minute on the processor. Afterwards, a different strength needs no new computation.</value>
   </data>
-  <data name="Mit_Modell_entrauscht_St_rke_0_72a3ccb0" xml:space="preserve">
-    <value>Denoised with model, strength {0}</value>
-  </data>
   <data name="Entrauschen_mit_Modell_entfernt_5fc5e8af" xml:space="preserve">
     <value>Model denoising removed</value>
   </data>
@@ -11489,6 +11483,45 @@
   </data>
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>Remove noise from RAW files</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Remove noise from RAW files of Bayer sensors</value>
+  </data>
+  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
+    <value>New model (faster, for cameras with a Bayer sensor)</value>
+  </data>
+  <data name="TreeNet_fd44895e" xml:space="preserve">
+    <value>TreeNet</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
+    <value>Which model denoises RAW files. Fujifilm X-Trans sensors and special formats always use TreeNet.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
+    <value>Applies when denoising is newly switched on. Edited photos keep their model. Removing the denoising and applying it again switches a single photo.</value>
+  </data>
+  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
+    <value>Denoise (new model)</value>
+  </data>
+  <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
+    <value>Denoise (TreeNet)</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
+    <value>Denoises RAW files from cameras with a Bayer sensor, small and fast. X-Trans, special formats and finished images need the group with TreeNet.</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
+    <value>Denoises every RAW file with TreeNet and finished images with a second model.</value>
+  </data>
+  <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
+    <value>Denoised with TreeNet, strength {0}</value>
+  </data>
+  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
+    <value>Denoised with the new model, strength {0}</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>Denoise RAW files with a model</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>Quickly denoise RAW files from most cameras.</value>
   </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>

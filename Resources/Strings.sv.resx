@@ -6276,9 +6276,6 @@
   <data name="0_von_1_vorhanden_fa1a9ff3" xml:space="preserve">
     <value>{0} av {1} finns</value>
   </data>
-  <data name="Rauschen_aus_hohen_ISO_Werten_entfernen_mit_erha_a0dbe306" xml:space="preserve">
-    <value>Ta bort brus från höga ISO-värden med bevarad finstruktur. Två vägar: grundlig och snabb.</value>
-  </data>
   <data name="Ein_Foto_zwei_oder_vierfach_vergr_ern_mit_neu_ge_d5699521" xml:space="preserve">
     <value>Förstora ett foto två eller fyra gånger, med nysatta kanter i stället för medelvärdesbildade bildpunkter. Fem modeller för foton och teckningar.</value>
   </data>
@@ -11475,9 +11472,6 @@
   <data name="Entrauscht_die_RAW_Datei_mit_einem_gelernten_Mod_da691c09" xml:space="preserve">
     <value>Brusreducerar RAW-filen med en tränad modell innan exponering och färg beräknas. På grafikkortet tar det sekunder, på processorn ungefär en minut. Därefter kostar en annan styrka ingen ny beräkning.</value>
   </data>
-  <data name="Mit_Modell_entrauscht_St_rke_0_72a3ccb0" xml:space="preserve">
-    <value>Brusreducerad med modell, styrka {0}</value>
-  </data>
   <data name="Entrauschen_mit_Modell_entfernt_5fc5e8af" xml:space="preserve">
     <value>Brusreducering med modell borttagen</value>
   </data>
@@ -11510,6 +11504,45 @@
   </data>
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>Ta bort brus från RAW-filer</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Ta bort brus från RAW-filer från Bayer-sensorer</value>
+  </data>
+  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
+    <value>Ny modell (snabbare, för kameror med Bayer-sensor)</value>
+  </data>
+  <data name="TreeNet_fd44895e" xml:space="preserve">
+    <value>TreeNet</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
+    <value>Vilken modell som brusreducerar RAW-filer. Fujifilms X-Trans-sensorer och specialformat använder alltid TreeNet.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
+    <value>Gäller när brusreduceringen slås på på nytt. Redigerade foton behåller sin modell. Ta bort brusreduceringen och använd den igen för att byta ett enskilt foto.</value>
+  </data>
+  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
+    <value>Brusreducering (ny modell)</value>
+  </data>
+  <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
+    <value>Brusreducering (TreeNet)</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
+    <value>Brusreducerar RAW-filer från kameror med Bayer-sensor, liten och snabb. X-Trans, specialformat och färdiga bilder behöver gruppen med TreeNet.</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
+    <value>Brusreducerar alla RAW-filer med TreeNet och färdiga bilder med en andra modell.</value>
+  </data>
+  <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
+    <value>Brusreducerad med TreeNet, styrka {0}</value>
+  </data>
+  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
+    <value>Brusreducerad med den nya modellen, styrka {0}</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>Brusreducera RAW-filer med modell</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>Brusreducera snabbt RAW-filer från de flesta kameror.</value>
   </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>

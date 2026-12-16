@@ -6276,9 +6276,6 @@
   <data name="0_von_1_vorhanden_fa1a9ff3" xml:space="preserve">
     <value>已有 {0} / {1}</value>
   </data>
-  <data name="Rauschen_aus_hohen_ISO_Werten_entfernen_mit_erha_a0dbe306" xml:space="preserve">
-    <value>去除高感光度产生的噪点，同时保留细节结构。两种方式：细致与快速。</value>
-  </data>
   <data name="Ein_Foto_zwei_oder_vierfach_vergr_ern_mit_neu_ge_d5699521" xml:space="preserve">
     <value>将照片放大两倍或四倍，重新生成边缘而非平均像素。五个模型，分别适用于照片和绘画。</value>
   </data>
@@ -11433,9 +11430,6 @@
   <data name="Entrauscht_die_RAW_Datei_mit_einem_gelernten_Mod_da691c09" xml:space="preserve">
     <value>在计算曝光和颜色之前，用训练好的模型为 RAW 文件降噪。在显卡上需要几秒，在处理器上约一分钟。之后更改强度无需重新计算。</value>
   </data>
-  <data name="Mit_Modell_entrauscht_St_rke_0_72a3ccb0" xml:space="preserve">
-    <value>已用模型降噪，强度 {0}</value>
-  </data>
   <data name="Entrauschen_mit_Modell_entfernt_5fc5e8af" xml:space="preserve">
     <value>已移除模型降噪</value>
   </data>
@@ -11468,6 +11462,45 @@
   </data>
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>去除 RAW 文件中的噪点</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>去除拜耳传感器 RAW 文件中的噪点</value>
+  </data>
+  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
+    <value>新模型（更快，适用于拜耳传感器的相机）</value>
+  </data>
+  <data name="TreeNet_fd44895e" xml:space="preserve">
+    <value>TreeNet</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
+    <value>用于 RAW 文件降噪的模型。富士 X-Trans 传感器和特殊格式始终使用 TreeNet。</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
+    <value>在重新开启降噪时生效。已编辑的照片保留原来的模型。移除降噪后再次应用，即可更换单张照片的模型。</value>
+  </data>
+  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
+    <value>降噪（新模型）</value>
+  </data>
+  <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
+    <value>降噪（TreeNet）</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
+    <value>为拜耳传感器相机的 RAW 文件降噪，体积小、速度快。X-Trans、特殊格式和成品图像需要包含 TreeNet 的组。</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
+    <value>使用 TreeNet 为所有 RAW 文件降噪，并使用第二个模型为成品图像降噪。</value>
+  </data>
+  <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
+    <value>已用 TreeNet 降噪，强度 {0}</value>
+  </data>
+  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
+    <value>已用新模型降噪，强度 {0}</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>使用模型为 RAW 文件降噪</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>为大多数相机的 RAW 文件快速降噪。</value>
   </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>

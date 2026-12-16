@@ -6277,9 +6277,6 @@
   <data name="0_von_1_vorhanden_fa1a9ff3" xml:space="preserve">
     <value>{0} de {1} presentes</value>
   </data>
-  <data name="Rauschen_aus_hohen_ISO_Werten_entfernen_mit_erha_a0dbe306" xml:space="preserve">
-    <value>Remover o ruído de valores ISO altos, mantendo a estrutura fina. Dois caminhos: minucioso e rápido.</value>
-  </data>
   <data name="Ein_Foto_zwei_oder_vierfach_vergr_ern_mit_neu_ge_d5699521" xml:space="preserve">
     <value>Ampliar uma foto para o dobro ou o quádruplo, com contornos recriados em vez de píxeis médios. Cinco modelos para fotos e desenhos.</value>
   </data>
@@ -11434,9 +11431,6 @@
   <data name="Entrauscht_die_RAW_Datei_mit_einem_gelernten_Mod_da691c09" xml:space="preserve">
     <value>Reduz o ruído do ficheiro RAW com um modelo treinado antes de a exposição e a cor serem calculadas. Na placa gráfica demora segundos, no processador cerca de um minuto. Depois, outra intensidade não exige novo cálculo.</value>
   </data>
-  <data name="Mit_Modell_entrauscht_St_rke_0_72a3ccb0" xml:space="preserve">
-    <value>Ruído reduzido com modelo, intensidade {0}</value>
-  </data>
   <data name="Entrauschen_mit_Modell_entfernt_5fc5e8af" xml:space="preserve">
     <value>Redução de ruído com modelo removida</value>
   </data>
@@ -11469,6 +11463,45 @@
   </data>
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>Remover o ruído de ficheiros RAW</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Remover o ruído de ficheiros RAW de sensores Bayer</value>
+  </data>
+  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
+    <value>Modelo novo (mais rápido, para câmaras com sensor Bayer)</value>
+  </data>
+  <data name="TreeNet_fd44895e" xml:space="preserve">
+    <value>TreeNet</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
+    <value>Que modelo reduz o ruído dos ficheiros RAW. Os sensores X-Trans da Fujifilm e os formatos especiais usam sempre o TreeNet.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
+    <value>Aplica-se quando a redução de ruído é ativada de novo. As fotos editadas mantêm o seu modelo. Remover e voltar a aplicar muda uma única foto.</value>
+  </data>
+  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
+    <value>Redução de ruído (modelo novo)</value>
+  </data>
+  <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
+    <value>Redução de ruído (TreeNet)</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
+    <value>Reduz o ruído de ficheiros RAW de câmaras com sensor Bayer, pequeno e rápido. X-Trans, formatos especiais e imagens finalizadas precisam do grupo com TreeNet.</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
+    <value>Reduz o ruído de cada ficheiro RAW com o TreeNet e de imagens finalizadas com um segundo modelo.</value>
+  </data>
+  <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
+    <value>Ruído reduzido com TreeNet, intensidade {0}</value>
+  </data>
+  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
+    <value>Ruído reduzido com o modelo novo, intensidade {0}</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>Reduzir o ruído de ficheiros RAW com um modelo</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>Reduzir rapidamente o ruído de ficheiros RAW da maioria das câmaras.</value>
   </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>

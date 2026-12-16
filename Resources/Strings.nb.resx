@@ -6276,9 +6276,6 @@
   <data name="0_von_1_vorhanden_fa1a9ff3" xml:space="preserve">
     <value>{0} av {1} finnes</value>
   </data>
-  <data name="Rauschen_aus_hohen_ISO_Werten_entfernen_mit_erha_a0dbe306" xml:space="preserve">
-    <value>Fjern støy fra høye ISO-verdier med bevart finstruktur. To veier: grundig og rask.</value>
-  </data>
   <data name="Ein_Foto_zwei_oder_vierfach_vergr_ern_mit_neu_ge_d5699521" xml:space="preserve">
     <value>Forstørr et bilde to eller fire ganger, med nysatte kanter i stedet for utjevnede bildepunkter. Fem modeller for bilder og tegninger.</value>
   </data>
@@ -11475,9 +11472,6 @@
   <data name="Entrauscht_die_RAW_Datei_mit_einem_gelernten_Mod_da691c09" xml:space="preserve">
     <value>Fjerner støy fra RAW-filen med en trent modell før eksponering og farge beregnes. På grafikkortet tar det sekunder, på prosessoren omtrent ett minutt. Etterpå koster en annen styrke ingen ny beregning.</value>
   </data>
-  <data name="Mit_Modell_entrauscht_St_rke_0_72a3ccb0" xml:space="preserve">
-    <value>Støyredusert med modell, styrke {0}</value>
-  </data>
   <data name="Entrauschen_mit_Modell_entfernt_5fc5e8af" xml:space="preserve">
     <value>Støyreduksjon med modell fjernet</value>
   </data>
@@ -11510,6 +11504,45 @@
   </data>
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>Fjern støy fra RAW-filer</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Fjern støy fra RAW-filer fra Bayer-sensorer</value>
+  </data>
+  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
+    <value>Ny modell (raskere, for kameraer med Bayer-sensor)</value>
+  </data>
+  <data name="TreeNet_fd44895e" xml:space="preserve">
+    <value>TreeNet</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
+    <value>Hvilken modell som fjerner støy i RAW-filer. Fujifilms X-Trans-sensorer og spesielle formater bruker alltid TreeNet.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
+    <value>Gjelder når støyreduksjonen slås på på nytt. Redigerte bilder beholder modellen sin. Fjern støyreduksjonen og bruk den igjen for å bytte et enkelt bilde.</value>
+  </data>
+  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
+    <value>Støyreduksjon (ny modell)</value>
+  </data>
+  <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
+    <value>Støyreduksjon (TreeNet)</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
+    <value>Fjerner støy i RAW-filer fra kameraer med Bayer-sensor, liten og rask. X-Trans, spesielle formater og ferdige bilder trenger gruppen med TreeNet.</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
+    <value>Fjerner støy i alle RAW-filer med TreeNet og i ferdige bilder med en annen modell.</value>
+  </data>
+  <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
+    <value>Støyredusert med TreeNet, styrke {0}</value>
+  </data>
+  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
+    <value>Støyredusert med den nye modellen, styrke {0}</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>Fjern støy i RAW-filer med modell</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>Fjern raskt støy i RAW-filer fra de fleste kameraer.</value>
   </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>

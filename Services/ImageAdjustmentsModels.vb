@@ -1883,6 +1883,48 @@ Namespace Services
         ''' voll entrauscht (RawDecodeServiceModelDenoise.vb).</summary>
         Public Property RawModelDenoiseStrength As Single = 70
 
+        ''' <summary>Womit entrauscht wird, zusammen mit <see cref="RawModelDenoiseNetwork"/> (RawDenoiseMethod).
+        ''' Leer heisst TreeNet, "mosaic" das eigene Netz auf dem Bayer-Mosaik. Bedeutungslos, solange
+        ''' <see cref="RawModelDenoise"/> aus ist.
+        '''
+        ''' DAS REZEPT GILT, nicht die Einstellung. Ein Rezept ohne das Feld stammt aus der Zeit, als es nur
+        ''' TreeNet gab, und behaelt es samt seinem Aussehen; ein Vermerk aus der Zeit der 8-Bit-Modelle
+        ''' ebenso. Ein NEU eingeschaltetes Entrauschen bekommt
+        ''' <see cref="ModelDenoiseMethodForNewRecipe"/>. Wer ein einzelnes Bild umstellen will,
+        ''' entfernt das Entrauschen und schaltet es neu ein. Fehlt das Modell, gilt der Umgang mit fehlenden
+        ''' Modellen; auf das andere wird nie still gewechselt.
+        '''
+        ''' GEHOERT DER DATEI wie das Entrauschen selbst: es wandert nicht mit einem Look
+        ''' (StructuralPropertyNames), und allein zaehlt es nie als Bearbeitung (FileOwnedPropertyNames).
+        ''' Durch die Decode-Wege reist es an der Wahl (LensDataService.Wahl.ModelDenoiseMethod).</summary>
+        Public Property RawModelDenoiseMethod As String = ""
+        ''' <summary>Die Fassung des Netzes zu diesem Verfahren; bei TreeNet 0.</summary>
+        Public Property RawModelDenoiseNetwork As Integer = 0
+
+        ''' <summary>Das Verfahren dieses Rezepts.</summary>
+        Public Function ModelDenoiseMethod() As RawDenoiseMethod
+            Return New RawDenoiseMethod(RawModelDenoiseMethod, RawModelDenoiseNetwork)
+        End Function
+
+        ''' <summary>Das Entrauschen einschalten, mit Staerke und Verfahren. EINE Stelle, damit keines der
+        ''' Felder vergessen wird.</summary>
+        Public Sub EnableModelDenoise(strength As Single, method As RawDenoiseMethod)
+            RawModelDenoise = True
+            RawModelDenoiseStrength = strength
+            RawModelDenoiseMethod = method.Name
+            RawModelDenoiseNetwork = method.Network
+        End Sub
+
+        ''' <summary>Das Verfahren fuer ein NEU eingeschaltetes Entrauschen dieser Datei: das aus den
+        ''' Einstellungen (AppSettings.PreferredRawDenoise), wo es rechnen kann. Ohne gewoehnlichen
+        ''' Bayer-Sensor bleibt nur TreeNet.</summary>
+        Public Shared Function ModelDenoiseMethodForNewRecipe(path As String) As RawDenoiseMethod
+            Dim preferred = AppSettingsService.NormalizePreferredRawDenoise(AppSettingsService.Load().PreferredRawDenoise)
+            If String.Equals(preferred, RawDenoiseMethod.MosaicName, StringComparison.Ordinal) AndAlso
+               DenoiseModelService.SupportsMosaic(path) Then Return RawDenoiseMethod.Mosaic
+            Return RawDenoiseMethod.TreeNet
+        End Function
+
         ''' <summary>Die Staerke fuer den Decode, kleiner null fuer aus.</summary>
         Public Function ModelDenoiseStrengthForDecode() As Double
             If Not RawModelDenoise Then Return -1
@@ -2597,7 +2639,7 @@ Namespace Services
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
             "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion",
             "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
-            "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength",
+            "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple", "ForeignMasksSkipped",
@@ -3401,7 +3443,7 @@ Namespace Services
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure", "BakedOperationsApplied",
-            "ChdkDevelopmentVersion", "HighlightColorVersion",
+            "ChdkDevelopmentVersion", "HighlightColorVersion", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "SelectionScopeEnabled", "HasActiveSelection", "ActiveSelectionIsMask",
             "SelectionXPercent", "SelectionYPercent", "SelectionWidthPercent", "SelectionHeightPercent",
             "SelectionShapeMode", "SelectionShapePointsX", "SelectionShapePointsY",
@@ -3548,6 +3590,8 @@ Namespace Services
                 .CameraProfileSourcePath = CameraProfileSourcePath,
                 .RawModelDenoise = RawModelDenoise,
                 .RawModelDenoiseStrength = RawModelDenoiseStrength,
+                .RawModelDenoiseMethod = RawModelDenoiseMethod,
+                .RawModelDenoiseNetwork = RawModelDenoiseNetwork,
                 .LensDistortion = LensDistortion,
                 .LensTca = LensTca,
                 .LensVignetting = LensVignetting,

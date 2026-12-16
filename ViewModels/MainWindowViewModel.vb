@@ -2808,7 +2808,10 @@ Namespace ViewModels
 
         Public Async Function ShowExportToAsync(fileCount As Integer, Optional currentFolder As String = "",
                                                 Optional samplePath As String = Nothing,
-                                                Optional deepSourceAvailable As Boolean = False) As Task(Of ExportToDialogResult)
+                                                Optional deepSourceAvailable As Boolean = False,
+                                                Optional denoiseSources As IReadOnlyList(Of String) = Nothing) As Task(Of ExportToDialogResult)
+            ' <denoiseSources>: die Quellen, damit nach dem Dialog nur nach den Modellen gefragt wird,
+            ' die sie brauchen (EnsureBatchModelsAsync).
             ' <deepSourceAvailable>: unter den Quellen ist eine, aus der eine Datei mit 16 Bit
             ' entstehen kann; dann bietet der Dialog die Farbtiefe an (IsDialogBitDepthVisible).
             SetDialogDeepSource(deepSourceAvailable)
@@ -2949,7 +2952,7 @@ Namespace ViewModels
             ' ERST der Auftrag, DANN die Rueckfrage: waehrend des Downloads bleibt die Anwendung
             ' bedienbar, und ein anderer Dialog koennte dieselben Felder (Ziel, Format, Ueberschreiben)
             ' umstellen. Der Auftrag haelt, was bestaetigt wurde.
-            If Not Await EnsureBatchModelsAsync(exportDenoise, upscaleModel) Then Return Nothing
+            If Not Await EnsureBatchModelsAsync(exportDenoise, upscaleModel, denoiseSources) Then Return Nothing
             Return order
         End Function
 
@@ -3182,7 +3185,8 @@ Namespace ViewModels
                                                    Optional sourcesIncludeJpg As Boolean = False,
                                                    Optional recipeCount As Integer = 0,
                                                    Optional denoiseBlockedCount As Integer = 0,
-                                                   Optional deepSourceAvailable As Boolean = False) As Task(Of BatchFilterDialogResult)
+                                                   Optional deepSourceAvailable As Boolean = False,
+                                                   Optional denoiseSources As IReadOnlyList(Of String) = Nothing) As Task(Of BatchFilterDialogResult)
             SetDialogDeepSource(deepSourceAvailable)
             RefreshDialogAdjustmentPresets()
             _dialogFilterSourceKind = BatchFilterDialogResult.SourceFilter
@@ -3271,7 +3275,7 @@ Namespace ViewModels
             ' ERST der Auftrag, DANN die Rueckfrage: waehrend des Downloads bleibt die Anwendung
             ' bedienbar, und ein anderer Dialog koennte dieselben Felder (Ziel, Format, Ueberschreiben)
             ' umstellen. Der Auftrag haelt, was bestaetigt wurde.
-            If Not Await EnsureBatchModelsAsync(filterDenoise, "") Then Return Nothing
+            If Not Await EnsureBatchModelsAsync(filterDenoise, "", denoiseSources) Then Return Nothing
             Return order
         End Function
 
@@ -4954,10 +4958,13 @@ Namespace ViewModels
         ''' zweiter Dialog, der Felder umstellt, die erst beim Lauf gelesen werden (der Haken fuer
         ''' gespeicherte Bearbeitungen etwa), und kein Ende eines fremden Laufs. Ohne Weiterlaufen
         ''' muesste man den Dialog neu oeffnen, und der setzt Modellwahl und Entrauschen zurueck.</summary>
-        Private Async Function EnsureBatchModelsAsync(denoise As DenoiseModelService.DenoiseRequest, upscaleKey As String) As Task(Of Boolean)
-            If denoise IsNot Nothing AndAlso
-               Not Await Settings.RequestModelsAsync(LocalizationService.T("Entrauschen"),
-                                                     {DenoiseModelService.ModelFile, DenoiseModelService.ImageModelFile}) Then Return False
+        Private Async Function EnsureBatchModelsAsync(denoise As DenoiseModelService.DenoiseRequest, upscaleKey As String,
+                                                      denoiseSources As IReadOnlyList(Of String)) As Task(Of Boolean)
+            If denoise IsNot Nothing Then
+                Dim needed = If(denoiseSources Is Nothing, DenoiseModelService.RequiredModelsFor(RawDenoiseMethod.TreeNet),
+                                Await Task.Run(Function() DenoiseModelService.RequiredModelsForFiles(denoiseSources)))
+                If Not Await Settings.RequestModelsAsync(LocalizationService.T("Entrauschen"), needed) Then Return False
+            End If
             If Not String.IsNullOrEmpty(upscaleKey) AndAlso
                Not Await Settings.RequestModelsAsync(LocalizationService.T("Hochskalieren"), {upscaleKey}) Then Return False
             Return True
@@ -6427,7 +6434,7 @@ Namespace ViewModels
             ' ERST der Auftrag, DANN die Rueckfrage: waehrend des Downloads bleibt die Anwendung
             ' bedienbar, und ein anderer Dialog koennte dieselben Felder (Ziel, Format, Ueberschreiben)
             ' umstellen. Der Auftrag haelt, was bestaetigt wurde.
-            If Not Await EnsureBatchModelsAsync(Nothing, upscaleModel) Then Return Nothing
+            If Not Await EnsureBatchModelsAsync(Nothing, upscaleModel, Nothing) Then Return Nothing
             Return order
         End Function
 

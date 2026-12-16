@@ -479,7 +479,7 @@ Namespace Services
             ' Beschriftung der Auswahl; die Werte stehen in den Kettenfeldern.
             add(DisplayFieldSource,
                 "WhiteBalanceMode,LensDistortion,LensTca,LensVignetting,LensModel,LensDistortionAmount,LensTcaAmount," &
-                "LensVignettingAmount,LensTcaRed,LensTcaBlue,RawHighlightRecovery,RawModelDenoise,RawModelDenoiseStrength," &
+                "LensVignettingAmount,LensTcaRed,LensTcaBlue,RawHighlightRecovery,RawModelDenoise,RawModelDenoiseStrength,RawModelDenoiseMethod,RawModelDenoiseNetwork," &
                 "RawSensorEdgeCrop,RawCameraAspectCrop,ChdkDevelopmentVersion,HighlightColorVersion," &
                 "CameraProfile,CameraProfileName,CameraProfileDigest,CameraProfileToneCurve,CameraProfileXmpDigest,CameraProfileSourcePath,UpscaleModel,WorkingImageHasTransparency,WorkingImageExposure," &
                 "BakedOperationsApplied,PixelLayerHidden")

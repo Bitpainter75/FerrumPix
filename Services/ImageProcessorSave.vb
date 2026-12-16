@@ -857,6 +857,7 @@ Namespace Services
                 Dim fpxTarget = String.Equals(IO.Path.GetExtension(targetPath), ".fpx", StringComparison.OrdinalIgnoreCase)
                 Dim sourceName = IO.Path.GetFileName(sourcePath)
                 Dim batchRawDenoised = False
+                Dim batchDenoiseMethod As RawDenoiseMethod = Nothing
                 If decoded IsNot Nothing AndAlso denoise IsNot Nothing AndAlso workingFull Is Nothing Then
                     If isFpxSource OrElse fpxTarget Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Projektbuendel als Quelle oder Ziel - im Stapel nicht entrauscht")
@@ -879,10 +880,10 @@ Namespace Services
                         Dim strength = DenoiseModelService.StrengthForRequest(decoded, denoise, sourceName, rawStage:=True)
                         If strength.HasValue Then
                             Dim withDenoise = If(adj, New ImageAdjustments()).Clone()
-                            withDenoise.RawModelDenoise = True
-                            withDenoise.RawModelDenoiseStrength = CSng(strength.Value)
-                            If RawDecodeService.PrepareModelDenoise(sourcePath, cancel) Then
+                            withDenoise.EnableModelDenoise(CSng(strength.Value), ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath))
+                            If RawDecodeService.PrepareModelDenoise(sourcePath, cancel, withDenoise.ModelDenoiseMethod()) Then
                                 batchRawDenoised = True
+                                batchDenoiseMethod = withDenoise.ModelDenoiseMethod()
                                 ' Dieselbe Belichtung in der RAW-Stufe wie eben, renderAdj bleibt gueltig.
                                 Dim ignoredAdj As ImageAdjustments = Nothing
                                 Dim redecoded = DecodeForRender(sourcePath, withDenoise, ignoredAdj, developRaw)
@@ -904,7 +905,7 @@ Namespace Services
                 If Not isFpxSource AndAlso Not cancel.IsCancellationRequested AndAlso
                    (batchRawDenoised OrElse (adj IsNot Nothing AndAlso adj.RawModelDenoise)) AndAlso
                    RawPreviewService.IsSupportedRaw(sourcePath) Then
-                    RawDecodeService.StoreModelDenoiseFile(sourcePath)
+                    RawDecodeService.StoreModelDenoiseFile(sourcePath, If(batchRawDenoised, batchDenoiseMethod, adj.ModelDenoiseMethod()))
                 End If
 
                 ' ABGEBROCHEN heisst: KEINE Datei. Ein Entrauschen, das der Nutzer angehalten hat,

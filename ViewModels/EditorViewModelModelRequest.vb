@@ -114,11 +114,14 @@ Namespace ViewModels
 
         Private Async Function DenoiseWithModelAsync() As Task
             If Not IsModelDenoiseOffered Then Return
-            ' Die beiden Entrausch-Modelle kommen immer zusammen, als Paket: wer eines holt, hat
-            ' danach beide Wege, fuer RAWs und fuer fertige Bilder.
-            If Not Await EnsureModelsAsync(LocalizationService.T("Entrauschen"),
-                                           DenoiseModelService.ModelFile, DenoiseModelService.ImageModelFile) Then Return
+            If Not Await EnsureDenoiseModelsAsync(If(ModelDenoiseUsesRawStage, ModelDenoiseMethodInUse, RawDenoiseMethod.TreeNet)) Then Return
             ApplyModelDenoise()
+        End Function
+
+        ''' <summary>Die Modelle fuer ein Entrauschen mit diesem Verfahren (am fertigen Bild die der Gruppe
+        ''' "Entrauschen", also die von TreeNet). Gefragt wird nur nach dem, was DIESES Bild braucht.</summary>
+        Private Function EnsureDenoiseModelsAsync(method As RawDenoiseMethod) As Task(Of Boolean)
+            Return EnsureModelsAsync(LocalizationService.T("Entrauschen"), DenoiseModelService.RequiredModelsFor(method))
         End Function
 
         Private Async Function UpscaleWithModelAsync() As Task

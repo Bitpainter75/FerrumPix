@@ -6273,9 +6273,6 @@
   <data name="0_von_1_vorhanden_fa1a9ff3" xml:space="preserve">
     <value>มีอยู่ {0} จาก {1}</value>
   </data>
-  <data name="Rauschen_aus_hohen_ISO_Werten_entfernen_mit_erha_a0dbe306" xml:space="preserve">
-    <value>ลดสัญญาณรบกวนจากค่า ISO สูงโดยยังรักษารายละเอียดละเอียดอ่อนไว้ มีสองวิธี: ละเอียดและเร็ว</value>
-  </data>
   <data name="Ein_Foto_zwei_oder_vierfach_vergr_ern_mit_neu_ge_d5699521" xml:space="preserve">
     <value>ขยายภาพเป็นสองหรือสี่เท่า โดยวางขอบขึ้นใหม่แทนการเฉลี่ยพิกเซล มีห้าโมเดลสำหรับภาพถ่ายและภาพวาด</value>
   </data>
@@ -11479,9 +11476,6 @@
   <data name="Entrauscht_die_RAW_Datei_mit_einem_gelernten_Mod_da691c09" xml:space="preserve">
     <value>ลดนอยส์ของไฟล์ RAW ด้วยโมเดลที่ฝึกแล้วก่อนคำนวณค่าแสงและสี บนการ์ดจอใช้เวลาไม่กี่วินาที บนโปรเซสเซอร์ประมาณหนึ่งนาที หลังจากนั้นการเปลี่ยนความแรงไม่ต้องคำนวณใหม่</value>
   </data>
-  <data name="Mit_Modell_entrauscht_St_rke_0_72a3ccb0" xml:space="preserve">
-    <value>ลดนอยส์ด้วยโมเดลแล้ว ความแรง {0}</value>
-  </data>
   <data name="Entrauschen_mit_Modell_entfernt_5fc5e8af" xml:space="preserve">
     <value>นำการลดนอยส์ด้วยโมเดลออกแล้ว</value>
   </data>
@@ -11514,6 +11508,45 @@
   </data>
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>ลบนอยส์จากไฟล์ RAW</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>ลบนอยส์จากไฟล์ RAW ของเซนเซอร์ Bayer</value>
+  </data>
+  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
+    <value>โมเดลใหม่ (เร็วกว่า สำหรับกล้องที่มีเซ็นเซอร์ Bayer)</value>
+  </data>
+  <data name="TreeNet_fd44895e" xml:space="preserve">
+    <value>TreeNet</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
+    <value>โมเดลที่ใช้ลดนอยส์ไฟล์ RAW เซ็นเซอร์ X-Trans ของ Fujifilm และรูปแบบพิเศษใช้ TreeNet เสมอ</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
+    <value>มีผลเมื่อเปิดการลดนอยส์ใหม่ ภาพที่แก้ไขแล้วยังคงใช้โมเดลเดิม หากต้องการเปลี่ยนเฉพาะภาพ ให้นำการลดนอยส์ออกแล้วใช้อีกครั้ง</value>
+  </data>
+  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
+    <value>ลดนอยส์ (โมเดลใหม่)</value>
+  </data>
+  <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
+    <value>ลดนอยส์ (TreeNet)</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
+    <value>ลดนอยส์ไฟล์ RAW จากกล้องที่มีเซ็นเซอร์ Bayer เล็กและเร็ว สำหรับ X-Trans รูปแบบพิเศษ และภาพสำเร็จ ต้องใช้กลุ่มที่มี TreeNet</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
+    <value>ลดนอยส์ไฟล์ RAW ทุกไฟล์ด้วย TreeNet และภาพสำเร็จด้วยโมเดลที่สอง</value>
+  </data>
+  <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
+    <value>ลดนอยส์ด้วย TreeNet แล้ว ความแรง {0}</value>
+  </data>
+  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
+    <value>ลดนอยส์ด้วยโมเดลใหม่แล้ว ความแรง {0}</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>ลดนอยส์ไฟล์ RAW ด้วยโมเดล</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>ลดนอยส์ไฟล์ RAW จากกล้องส่วนใหญ่ได้อย่างรวดเร็ว</value>
   </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>

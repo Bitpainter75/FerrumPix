@@ -8220,6 +8220,9 @@ Namespace ViewModels
         ''' Decode, siehe RawDecodeServiceModelDenoise.vb.
         Private _rawModelDenoise As Boolean = False
         Private _rawModelDenoiseStrength As Single = 70
+        ''' Mit welchem Verfahren (RawDenoiseMethod). Gesetzt beim Einschalten oder aus dem Rezept;
+        ''' ohne Entrauschen ohne Bedeutung.
+        Private _rawModelDenoiseMethod As RawDenoiseMethod
         ''' Farbsaum entfernen (ImageAdjustments.DefringePurple). NICHT im Decode, sondern am Anfang
         ''' der Pixelkette; ein Umschalten braucht deshalb nur ein Nachrendern.
         Private _defringePurple As Boolean = False
@@ -8892,6 +8895,7 @@ Namespace ViewModels
                 .CropSensorEdge = _rawSensorEdgeCrop,
                 .CropCameraAspect = _rawCameraAspectCrop,
                 .ModelDenoiseStrength = If(_rawModelDenoise, CDbl(_rawModelDenoiseStrength), -1.0),
+                .ModelDenoiseMethod = _rawModelDenoiseMethod,
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .HighlightColorVersion = _highlightColorVersion,
                 .CameraProfile = _cameraProfile,
@@ -12853,6 +12857,16 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Mit welchem Modell der Knopf in der RAW-Stufe rechnet: mit dem, das das Bild schon
+        ''' traegt, auch fuer eine andere Staerke; sonst mit dem aus den Einstellungen. Entfernen und neu
+        ''' einschalten stellt ein einzelnes Foto also auf das bevorzugte um; Oeffnen, eine andere
+        ''' Staerke und Speichern lassen ihm seines.</summary>
+        Private ReadOnly Property ModelDenoiseMethodInUse As RawDenoiseMethod
+            Get
+                Return If(_rawModelDenoise, _rawModelDenoiseMethod, ImageAdjustments.ModelDenoiseMethodForNewRecipe(RenderSourcePath))
+            End Get
+        End Property
+
         ''' <summary>Wird der Knopf angeboten? Am fertigen Bild immer, sobald Modelle sich holen
         ''' lassen. Bei einer RAW fuer die RAW-Stufe nur, solange noch nichts in die Bildpunkte
         ''' gerechnet ist: das Modell sitzt dort vor allem anderen (IsRawSourceEditable).</summary>
@@ -12876,14 +12890,14 @@ Namespace ViewModels
         Public ReadOnly Property CanDenoiseWithModel As Boolean
             Get
                 If Not IsModelDenoiseOffered Then Return False
-                Return If(ModelDenoiseUsesRawStage, DenoiseModelService.Available, DenoiseModelService.ImageAvailable)
+                Return If(ModelDenoiseUsesRawStage, DenoiseModelService.AvailableFor(ModelDenoiseMethodInUse), DenoiseModelService.ImageAvailable)
             End Get
         End Property
 
         Public ReadOnly Property DenoiseWithModelHint As String
             Get
                 If ModelDenoiseUsesRawStage Then
-                    If Not DenoiseModelService.Available Then Return MissingModelHint
+                    If Not DenoiseModelService.AvailableFor(ModelDenoiseMethodInUse) Then Return MissingModelHint
                     Return LocalizationService.T("Entrauscht die RAW-Datei mit einem gelernten Modell, bevor Belichtung und Farbe gerechnet werden. Auf der Grafikkarte dauert das Sekunden, auf dem Prozessor etwa eine Minute. Danach kostet eine andere Stärke keine neue Rechnung.")
                 End If
                 If Not DenoiseModelService.ImageAvailable Then Return MissingModelHint
@@ -12999,7 +13013,9 @@ Namespace ViewModels
         Public ReadOnly Property StoredDenoiseText As String
             Get
                 If _rawModelDenoise Then
-                    Return String.Format(LocalizationService.T("Mit Modell entrauscht, Stärke {0}"),
+                    Return String.Format(If(_rawModelDenoiseMethod.IsTreeNet,
+                                            LocalizationService.T("Mit TreeNet entrauscht, Stärke {0}"),
+                                            LocalizationService.T("Mit dem neuen Modell entrauscht, Stärke {0}")),
                                          CInt(Math.Round(_rawModelDenoiseStrength)))
                 End If
                 Dim op = _bakedOperations.LastOrDefault(Function(o) ImageProcessor.IsDenoiseOperation(o))
@@ -13014,7 +13030,7 @@ Namespace ViewModels
         ''' es der gebackene Vorgang. Der Knopf zeigt es mit dem Symbol in Akzentfarbe.</summary>
         Public ReadOnly Property IsModelDenoiseApplied As Boolean
             Get
-                If _rawModelDenoise Then Return RawDecodeService.HasModelDenoised(RenderSourcePath)
+                If _rawModelDenoise Then Return RawDecodeService.HasModelDenoised(RenderSourcePath, _rawModelDenoiseMethod)
                 Return _bakedOperations.Any(Function(o) ImageProcessor.IsDenoiseOperation(o))
             End Get
         End Property
@@ -13149,7 +13165,7 @@ Namespace ViewModels
         Public Sub ApplyModelDenoise()
             TraceModelDenoise($"Knopf: offered={IsModelDenoiseOffered}, can={CanDenoiseWithModel}, rawStage={ModelDenoiseUsesRawStage}, " &
                               $"staerke={_denoiseStrength:F0}, rezept={_rawModelDenoise}/{_rawModelDenoiseStrength:F0}, " &
-                              $"ergebnisDa={RawDecodeService.HasModelDenoised(RenderSourcePath)}, datei={IO.Path.GetFileName(RenderSourcePath)}")
+                              $"verfahren={ModelDenoiseMethodInUse}, ergebnisDa={RawDecodeService.HasModelDenoised(RenderSourcePath, ModelDenoiseMethodInUse)}, datei={IO.Path.GetFileName(RenderSourcePath)}")
             If Not CanDenoiseWithModel Then Return
             If Not ModelDenoiseUsesRawStage Then
                 ApplyImageModelDenoise()
@@ -13159,9 +13175,10 @@ Namespace ViewModels
             ' Start wieder. Hier und nicht am Regler - siehe RememberDenoiseStrength.
             RememberDenoiseStrength()
             Dim strength = CSng(_denoiseStrength)
+            Dim method = ModelDenoiseMethodInUse
             If _rawModelDenoise AndAlso _rawModelDenoiseStrength = strength AndAlso
-               RawDecodeService.HasModelDenoised(RenderSourcePath) Then Return
-            Dim before = (Enabled:=_rawModelDenoise, Strength:=_rawModelDenoiseStrength)
+               RawDecodeService.HasModelDenoised(RenderSourcePath, method) Then Return
+            Dim before = (Enabled:=_rawModelDenoise, Strength:=_rawModelDenoiseStrength, Method:=_rawModelDenoiseMethod)
             ' Der Schritt wird JETZT vorbereitet (er sichert das Vorher), abgelegt aber erst, wenn
             ' das Entrauschen wirklich im Bild steht. Ein abgebrochener oder gescheiterter Lauf
             ' hinterlaesst so weder einen wirkungslosen Rueckgaengig-Schritt noch eine Aenderung,
@@ -13174,9 +13191,10 @@ Namespace ViewModels
                          End Sub
             _rawModelDenoise = True
             _rawModelDenoiseStrength = strength
+            _rawModelDenoiseMethod = method
             RaiseStoredDenoiseChanged()
             RaiseResetButtonStateChanged()
-            If RawDecodeService.HasModelDenoised(RenderSourcePath) Then
+            If RawDecodeService.HasModelDenoised(RenderSourcePath, method) Then
                 commit()
                 Dim ignoriert = RebuildForModelDenoiseAsync()
                 StatusText = LocalizationService.T("Bild entrauscht")
@@ -13189,6 +13207,7 @@ Namespace ViewModels
                 Sub()
                     _rawModelDenoise = before.Enabled
                     _rawModelDenoiseStrength = before.Strength
+                    _rawModelDenoiseMethod = before.Method
                     RaiseStoredDenoiseChanged()
                     RaiseResetButtonStateChanged()
                 End Sub,
@@ -13338,7 +13357,7 @@ Namespace ViewModels
         Private Async Sub AskForMissingDenoiseModel(path As String)
             If _mainVm Is Nothing OrElse Not _modelDenoiseAsked.Add(path) Then Return
             Try
-                Dim ok = Await EnsureModelsAsync(LocalizationService.T("Entrauschen"), DenoiseModelService.ModelFile, DenoiseModelService.ImageModelFile)
+                Dim ok = Await EnsureDenoiseModelsAsync(_rawModelDenoiseMethod)
                 If Not String.Equals(path, RenderSourcePath, StringComparison.Ordinal) Then Return
                 If ok Then
                     StartModelDenoiseIfNeeded(approvedByUser:=True)
@@ -13418,9 +13437,10 @@ Namespace ViewModels
             ' Liegt das Ergebnis schon bereit (etwa aus der .fpdnz), braucht es weder Modell noch
             ' Frage. VOR der Pruefung auf das Modell: sonst fragte der Editor nach einem Download,
             ' obwohl er es gar nicht braucht.
-            If RawDecodeService.HasModelDenoised(path) Then Return
+            Dim method = _rawModelDenoiseMethod
+            If RawDecodeService.HasModelDenoised(path, method) Then Return
             If Not DenoiseModelService.SupportsFile(path) Then Return
-            If Not DenoiseModelService.Available Then
+            If Not DenoiseModelService.AvailableFor(method) Then
                 AskForMissingDenoiseModel(path)
                 Return
             End If
@@ -13446,7 +13466,7 @@ Namespace ViewModels
                         Sub() SetBusyReason(String.Format(
                             LocalizationService.T("Bild wird entrauscht ({0} von {1})"), schritt, gesamt)))
                 End Sub
-            Dim run = Task.Run(Function() RawDecodeService.PrepareModelDenoise(path, cancel))
+            Dim run = Task.Run(Function() RawDecodeService.PrepareModelDenoise(path, cancel, method))
             run.ContinueWith(
                 Sub(finished)
                     Dispatcher.UIThread.Post(
@@ -27077,12 +27097,12 @@ Namespace ViewModels
             ' kaeme nie auf den Server.
             If Not String.IsNullOrEmpty(_sourceDisplayFileName) Then Return
             If saved Is Nothing OrElse Not saved.RawModelDenoise Then
-                If ModelDenoiseFileService.Exists(path) AndAlso Not ModelDenoiseFileService.Delete(path) Then
+                If Not ModelDenoiseFileService.Delete(path) Then
                     StatusText = LocalizationService.T("Die Datei mit dem entrauschten Ergebnis konnte nicht gelöscht werden.")
                 End If
                 Return
             End If
-            Dim pending = RawDecodeService.StoreModelDenoiseFileAsync(path)
+            Dim pending = RawDecodeService.StoreModelDenoiseFileAsync(path, saved.ModelDenoiseMethod())
             If pending Is Nothing Then Return
             pending.ContinueWith(
                 Sub(done)
@@ -27099,10 +27119,11 @@ Namespace ViewModels
         Private Async Function LoadStoredModelDenoiseAsync() As Task
             If Not _rawModelDenoise Then Return
             Dim path = RenderSourcePath
-            If Not ModelDenoiseFileService.Exists(path) Then Return
+            If Not ModelDenoiseFileService.Exists(path, _rawModelDenoiseMethod) Then Return
             Try
                 SetBusyReason(LocalizationService.T("Entrauschtes Ergebnis wird geladen"))
-                If Await Task.Run(Function() RawDecodeService.LoadModelDenoiseFile(path)) Then
+                Dim method = _rawModelDenoiseMethod
+                If Await Task.Run(Function() RawDecodeService.LoadModelDenoiseFile(path, method)) Then
                     _modelDenoiseApproved.Add(path)
                 End If
             Catch ex As Exception
@@ -27356,6 +27377,8 @@ Namespace ViewModels
                 .CameraProfileSourcePath = If(_cameraProfile.Length > 0, RenderSourcePath, ""),
                 .RawModelDenoise = _rawModelDenoise,
                 .RawModelDenoiseStrength = _rawModelDenoiseStrength,
+                .RawModelDenoiseMethod = _rawModelDenoiseMethod.Name,
+                .RawModelDenoiseNetwork = _rawModelDenoiseMethod.Network,
                 .LensDistortion = _lensDistortion,
                 .LensTca = _lensTca,
                 .LensVignetting = _lensVignetting,
@@ -28955,6 +28978,9 @@ Namespace ViewModels
             If adj.RawModelDenoise AndAlso _rawModelDenoiseStrength <> adj.RawModelDenoiseStrength Then
                 note("RawModelDenoiseStrength", _rawModelDenoiseStrength, adj.RawModelDenoiseStrength)
             End If
+            If adj.RawModelDenoise AndAlso _rawModelDenoiseMethod <> adj.ModelDenoiseMethod() Then
+                note("RawModelDenoiseMethod", _rawModelDenoiseMethod, adj.ModelDenoiseMethod())
+            End If
             If Not String.Equals(_lensModel, If(adj.LensModel, ""), StringComparison.Ordinal) Then note("LensModel", _lensModel, adj.LensModel)
             Return result
         End Function
@@ -28974,6 +29000,7 @@ Namespace ViewModels
             TakeCameraProfileFrom(adj)
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
+            _rawModelDenoiseMethod = adj.ModelDenoiseMethod()
             _lensDistortion = adj.LensDistortion
             _lensTca = adj.LensTca
             _lensVignetting = adj.LensVignetting
@@ -29085,6 +29112,7 @@ Namespace ViewModels
             TakeCameraProfileFrom(adj)
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
+            _rawModelDenoiseMethod = adj.ModelDenoiseMethod()
             _lensDistortion = adj.LensDistortion
             _lensTca = adj.LensTca
             _lensVignetting = adj.LensVignetting
@@ -29849,6 +29877,7 @@ Namespace ViewModels
             If resetEditorUi Then ClearCameraProfileFields()
             _rawModelDenoise = False
             _rawModelDenoiseStrength = 70
+            _rawModelDenoiseMethod = RawDenoiseMethod.TreeNet
             _lensDistortion = Nothing
             _lensTca = Nothing
             _lensVignetting = Nothing
@@ -34702,6 +34731,7 @@ Namespace ViewModels
             End If
             If _rawModelDenoise Then
                 _rawModelDenoise = False
+                _rawModelDenoiseMethod = RawDenoiseMethod.TreeNet
                 RebuildWorkingImageForLens()
                 StatusText = LocalizationService.T("Entrauschen mit Modell entfernt")
             End If

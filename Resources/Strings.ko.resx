@@ -6273,9 +6273,6 @@
   <data name="0_von_1_vorhanden_fa1a9ff3" xml:space="preserve">
     <value>{1}개 중 {0}개 있음</value>
   </data>
-  <data name="Rauschen_aus_hohen_ISO_Werten_entfernen_mit_erha_a0dbe306" xml:space="preserve">
-    <value>고운 디테일은 지키면서 높은 ISO의 노이즈를 없앱니다. 두 가지 방식: 꼼꼼하게와 빠르게.</value>
-  </data>
   <data name="Ein_Foto_zwei_oder_vierfach_vergr_ern_mit_neu_ge_d5699521" xml:space="preserve">
     <value>사진을 두 배나 네 배로 키웁니다. 픽셀을 평균 내는 대신 가장자리를 새로 세웁니다. 사진과 그림을 위한 모델 다섯 가지가 있습니다.</value>
   </data>
@@ -11479,9 +11476,6 @@
   <data name="Entrauscht_die_RAW_Datei_mit_einem_gelernten_Mod_da691c09" xml:space="preserve">
     <value>노출과 색상을 계산하기 전에 학습된 모델로 RAW 파일의 노이즈를 제거합니다. 그래픽 카드에서는 몇 초, 프로세서에서는 약 1분 걸립니다. 이후 강도를 바꿔도 다시 계산하지 않습니다.</value>
   </data>
-  <data name="Mit_Modell_entrauscht_St_rke_0_72a3ccb0" xml:space="preserve">
-    <value>모델로 노이즈 제거됨, 강도 {0}</value>
-  </data>
   <data name="Entrauschen_mit_Modell_entfernt_5fc5e8af" xml:space="preserve">
     <value>모델 노이즈 제거를 삭제했습니다</value>
   </data>
@@ -11514,6 +11508,45 @@
   </data>
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>RAW 파일의 노이즈 제거</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>베이어 센서 RAW 파일의 노이즈 제거</value>
+  </data>
+  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
+    <value>새 모델 (더 빠름, 베이어 센서 카메라용)</value>
+  </data>
+  <data name="TreeNet_fd44895e" xml:space="preserve">
+    <value>TreeNet</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
+    <value>RAW 파일의 노이즈를 제거할 모델입니다. 후지필름 X-Trans 센서와 특수 형식은 항상 TreeNet을 사용합니다.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
+    <value>노이즈 제거를 새로 켤 때 적용됩니다. 편집한 사진은 원래 모델을 유지합니다. 노이즈 제거를 없앤 뒤 다시 적용하면 해당 사진만 바뀝니다.</value>
+  </data>
+  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
+    <value>노이즈 제거 (새 모델)</value>
+  </data>
+  <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
+    <value>노이즈 제거 (TreeNet)</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
+    <value>베이어 센서 카메라의 RAW 파일을 노이즈 제거합니다. 작고 빠릅니다. X-Trans, 특수 형식, 완성된 이미지에는 TreeNet 그룹이 필요합니다.</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
+    <value>모든 RAW 파일은 TreeNet으로, 완성된 이미지는 두 번째 모델로 노이즈 제거합니다.</value>
+  </data>
+  <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
+    <value>TreeNet으로 노이즈 제거됨, 강도 {0}</value>
+  </data>
+  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
+    <value>새 모델로 노이즈 제거됨, 강도 {0}</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>RAW 파일을 모델로 노이즈 제거</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>대부분 카메라의 RAW 파일을 빠르게 노이즈 제거합니다.</value>
   </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>

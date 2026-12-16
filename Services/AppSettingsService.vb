@@ -661,6 +661,11 @@ Namespace Services
         ''' (ModelDenoiseFileService), beim Speichern im Editor, bei Export und Stapel. AB WERK AUS:
         ''' die Datei ist gross, gemessen rund 2,6 Byte je Bildpunkt (24 MP: 63 MB).
         Public Property KeepModelDenoiseFiles As Boolean = False
+        ''' <summary>Das Verfahren, das ein NEU eingeschaltetes Entrauschen mit Modell an einer RAW
+        ''' bekommt, im Editor wie im Stapel (RawDenoiseMethod): "mosaic" oder "treenet". Nur die
+        ''' Vorgabe: was fuer ein Bild gilt, steht in seinem Rezept, und ein Umstellen hier aendert
+        ''' kein bearbeitetes Foto. Wo das erste nicht rechnen kann, gilt das zweite.</summary>
+        Public Property PreferredRawDenoise As String = RawDenoiseMethod.MosaicName
 
         ''' <summary>Ordner, die der Katalogindex durchgeht - samt Unterordnern.
         '''
@@ -1783,6 +1788,7 @@ Namespace Services
                 settings.DefaultSaveFormat = NormalizeDefaultSaveFormat(settings.DefaultSaveFormat)
                 settings.RawDemosaicAlgorithm = NormalizeRawDemosaicAlgorithm(settings.RawDemosaicAlgorithm)
                 settings.RawXTransPasses = NormalizeRawXTransPasses(settings.RawXTransPasses)
+                settings.PreferredRawDenoise = NormalizePreferredRawDenoise(settings.PreferredRawDenoise)
                 NormalizeMacGraphicsSettings(settings)
                 settings.PickerReadout = NormalizePickerReadout(settings.PickerReadout)
                 settings.EditorToolSelectorSide = NormalizeToolSelectorSide(settings.EditorToolSelectorSide)
@@ -2056,6 +2062,7 @@ Namespace Services
                 settings.DefaultSaveFormat = NormalizeDefaultSaveFormat(settings.DefaultSaveFormat)
                 settings.RawDemosaicAlgorithm = NormalizeRawDemosaicAlgorithm(settings.RawDemosaicAlgorithm)
                 settings.RawXTransPasses = NormalizeRawXTransPasses(settings.RawXTransPasses)
+                settings.PreferredRawDenoise = NormalizePreferredRawDenoise(settings.PreferredRawDenoise)
                 NormalizeMacGraphicsSettings(settings)
                 settings.PickerReadout = NormalizePickerReadout(settings.PickerReadout)
                 settings.EditorToolSelectorSide = NormalizeToolSelectorSide(settings.EditorToolSelectorSide)
@@ -3342,6 +3349,12 @@ Namespace Services
 
         Public Shared Function NormalizeRawXTransPasses(value As Integer) As Integer
             Return If(value = 1, 1, RawXTransPassesDefault)
+        End Function
+
+        ''' <summary>Unbekanntes faellt auf die Vorgabe, das Netz auf den Sensordaten.</summary>
+        Public Shared Function NormalizePreferredRawDenoise(value As String) As String
+            If String.Equals(If(value, "").Trim(), RawDenoiseMethod.TreeNetName, StringComparison.OrdinalIgnoreCase) Then Return RawDenoiseMethod.TreeNetName
+            Return RawDenoiseMethod.MosaicName
         End Function
 
         ''' <summary>Die Durchgaenge, die ein X-Trans-Bild vor der eigenen Einstellung bekam: LibRaw

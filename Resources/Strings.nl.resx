@@ -6276,9 +6276,6 @@
   <data name="0_von_1_vorhanden_fa1a9ff3" xml:space="preserve">
     <value>{0} van {1} aanwezig</value>
   </data>
-  <data name="Rauschen_aus_hohen_ISO_Werten_entfernen_mit_erha_a0dbe306" xml:space="preserve">
-    <value>Ruis van hoge ISO-waarden verwijderen met behoud van de fijne structuur. Twee wegen: grondig en vlot.</value>
-  </data>
   <data name="Ein_Foto_zwei_oder_vierfach_vergr_ern_mit_neu_ge_d5699521" xml:space="preserve">
     <value>Een foto twee- of viervoudig vergroten, met opnieuw gezette randen in plaats van gemiddelde beeldpunten. Vijf modellen voor foto's en tekeningen.</value>
   </data>
@@ -11475,9 +11472,6 @@
   <data name="Entrauscht_die_RAW_Datei_mit_einem_gelernten_Mod_da691c09" xml:space="preserve">
     <value>Ontruist het RAW-bestand met een getraind model voordat belichting en kleur worden berekend. Op de grafische kaart duurt dat seconden, op de processor ongeveer een minuut. Daarna kost een andere sterkte geen nieuwe berekening.</value>
   </data>
-  <data name="Mit_Modell_entrauscht_St_rke_0_72a3ccb0" xml:space="preserve">
-    <value>Ontruist met model, sterkte {0}</value>
-  </data>
   <data name="Entrauschen_mit_Modell_entfernt_5fc5e8af" xml:space="preserve">
     <value>Ruisonderdrukking met model verwijderd</value>
   </data>
@@ -11510,6 +11504,45 @@
   </data>
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>Ruis uit RAW-bestanden verwijderen</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Ruis uit RAW-bestanden van Bayer-sensoren verwijderen</value>
+  </data>
+  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
+    <value>Nieuw model (sneller, voor camera's met Bayer-sensor)</value>
+  </data>
+  <data name="TreeNet_fd44895e" xml:space="preserve">
+    <value>TreeNet</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
+    <value>Welk model RAW-bestanden ontruist. Fujifilm X-Trans-sensoren en bijzondere formaten gebruiken altijd TreeNet.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
+    <value>Geldt wanneer ontruisen opnieuw wordt ingeschakeld. Bewerkte foto's houden hun model. Verwijderen en opnieuw ontruisen zet een enkele foto om.</value>
+  </data>
+  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
+    <value>Ontruisen (nieuw model)</value>
+  </data>
+  <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
+    <value>Ontruisen (TreeNet)</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
+    <value>Ontruist RAW-bestanden van camera's met een Bayer-sensor, klein en snel. X-Trans, bijzondere formaten en voltooide afbeeldingen hebben de groep met TreeNet nodig.</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
+    <value>Ontruist elk RAW-bestand met TreeNet en voltooide afbeeldingen met een tweede model.</value>
+  </data>
+  <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
+    <value>Ontruist met TreeNet, sterkte {0}</value>
+  </data>
+  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
+    <value>Ontruist met het nieuwe model, sterkte {0}</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>RAW-bestanden ontruisen met een model</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>RAW-bestanden van de meeste camera's snel ontruisen.</value>
   </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>
