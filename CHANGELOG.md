@@ -73,6 +73,10 @@
 - **Colours of the Canon EOS 7D and Nikon D5000.** With "Match colors to the camera model" switched on,
   their RAW files now start with values of their own. Photos you already edited stay as they are.
 
+- **Guides and the SPACE key no longer get stuck in the editor.** When a pen left the tablet while
+  pulling a guide from the ruler, the guide kept following the pointer. Switching to another window with
+  SPACE held left panning on.
+
 - **The title bar also announces corrected builds.** When a new build of the same version is out, such as
   0.9.99-3 after 0.9.99-2, the update notice next to the logo now shows it, not only the settings.
 

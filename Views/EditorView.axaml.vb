@@ -1994,6 +1994,8 @@ Namespace Views
         Protected Overrides Sub OnAttachedToVisualTree(e As Avalonia.VisualTreeAttachmentEventArgs)
             MyBase.OnAttachedToVisualTree(e)
             VerbindeEinstellungen()
+            _spacePanWindow = TryCast(TopLevel.GetTopLevel(Me), Window)
+            If _spacePanWindow IsNot Nothing Then AddHandler _spacePanWindow.Deactivated, AddressOf OnWindowDeactivatedEndSpacePan
             ' Beim Vorbereiten (MainWindow.PrepareEditorView, Deckkraft 0) nicht: die Galerie
             ' behaelt den Fokus, bis der Editor wirklich erscheint; dann holt OnModeEntered ihn.
             If Opacity > 0 Then Dispatcher.UIThread.Post(Sub() Me.Focus(), DispatcherPriority.Background)
@@ -2006,6 +2008,8 @@ Namespace Views
         ''' immer am Leben halten (Memory-Leak, wächst mit jedem Galerie<->Editor-Wechsel).
         Protected Overrides Sub OnDetachedFromVisualTree(e As Avalonia.VisualTreeAttachmentEventArgs)
             MyBase.OnDetachedFromVisualTree(e)
+            If _spacePanWindow IsNot Nothing Then RemoveHandler _spacePanWindow.Deactivated, AddressOf OnWindowDeactivatedEndSpacePan
+            _spacePanWindow = Nothing
             ReleasePickSampleBitmap()
             If _currentVm IsNot Nothing Then
                 RemoveHandler _currentVm.PropertyChanged, AddressOf OnViewModelPropertyChanged
@@ -5687,8 +5691,26 @@ Namespace Views
             Dim position = e.GetPosition(canvas)
             UpdateRulerMarkers(position)
             If Not _isGuideDragging Then Return
+            ' Ohne gedrueckte Taste ist der Zug vorbei: verlaesst ein Stift das Tablett, kommt kein
+            ' Loslassen an, und die Linie klebte am Zeiger. Der Fang liegt dann noch beim Lineal.
+            If Not e.GetCurrentPoint(Nothing).Properties.IsLeftButtonPressed Then
+                EndGuideDrag(position)
+                If ReferenceEquals(e.Pointer.Captured, sender) Then e.Pointer.Capture(Nothing)
+                e.Handled = True
+                Return
+            End If
             UpdateGuideDrag(position)
             e.Handled = True
+        End Sub
+
+        ''' <summary>Der Fang ging mitten im Zug verloren (Dialog, Fensterwechsel): die Linie bleibt
+        ''' dort stehen, wo sie zuletzt lag. Nach einem gewoehnlichen Loslassen ist der Zug hier schon
+        ''' beendet.</summary>
+        Public Sub OnRulerCaptureLost(sender As Object, e As PointerCaptureLostEventArgs)
+            If Not _isGuideDragging Then Return
+            _isGuideDragging = False
+            _guideDragIndex = -1
+            UpdateGuideLines()
         End Sub
 
         Public Sub OnRulerPointerReleased(sender As Object, e As PointerReleasedEventArgs)
@@ -9671,13 +9693,27 @@ Namespace Views
 
         Public Shadows Sub OnKeyUp(sender As Object, e As KeyEventArgs)
             If e.Key = Key.Space AndAlso _spacePanActive Then
-                _spacePanActive = False
-                _isPanMode = False
-                Dim btn = Me.FindControl(Of Button)("PanModeButton")
-                If btn IsNot Nothing Then btn.Classes.Remove("active")
-                UpdatePanModeCursor()
+                EndSpacePan()
                 e.Handled = True
             End If
+        End Sub
+
+        Private Sub EndSpacePan()
+            If Not _spacePanActive Then Return
+            _spacePanActive = False
+            _isPanMode = False
+            Dim btn = Me.FindControl(Of Button)("PanModeButton")
+            If btn IsNot Nothing Then btn.Classes.Remove("active")
+            UpdatePanModeCursor()
+        End Sub
+
+        ''' <summary>Das Fenster, an dessen Deaktivieren der Editor haengt.</summary>
+        Private _spacePanWindow As Window
+
+        ''' <summary>Wer mit gehaltener LEERTASTE das Fenster wechselt, laesst sie anderswo los: das
+        ''' Hochkommen der Taste kommt hier nie an, und das Verschieben bliebe an.</summary>
+        Private Sub OnWindowDeactivatedEndSpacePan(sender As Object, e As EventArgs)
+            EndSpacePan()
         End Sub
 
         ''' <summary>Tasten [ und ] und das Mausrad ueber dem Bild: die Werkzeuggroesse einen Schritt

@@ -986,7 +986,8 @@
                                             MarkerBrush="{DynamicResource FP.Accent}"
                                             PointerPressed="OnRulerPointerPressed"
                                             PointerMoved="OnRulerPointerMoved"
-                                            PointerReleased="OnRulerPointerReleased" />
+                                            PointerReleased="OnRulerPointerReleased"
+                                            PointerCaptureLost="OnRulerCaptureLost" />
                         <icons:RulerControl x:Name="LeftRuler"
                                             Grid.Row="1" Grid.Column="0"
                                             Width="18"
@@ -1000,7 +1001,8 @@
                                             MarkerBrush="{DynamicResource FP.Accent}"
                                             PointerPressed="OnRulerPointerPressed"
                                             PointerMoved="OnRulerPointerMoved"
-                                            PointerReleased="OnRulerPointerReleased" />
+                                            PointerReleased="OnRulerPointerReleased"
+                                            PointerCaptureLost="OnRulerCaptureLost" />
                     <Canvas x:Name="PreviewCanvas"
                             PointerWheelChanged="OnCanvasWheelZoom"
                             Grid.Row="1" Grid.Column="1"
