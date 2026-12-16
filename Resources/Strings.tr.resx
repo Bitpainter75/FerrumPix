@@ -11491,8 +11491,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Görüntüdeki gürültüyü ölçer ve gücü, düşük ISO ile çekilmiş temiz bir fotoğraftaki kadar gren kalacak şekilde ayarlar. Gürültü azaltma ancak aşağıdaki düğmeyle başlar.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Parlaklık gürültüsünün ne kadar güçlü azaltılacağı. Düşük değer daha fazla ince ayrıntı bırakır, yüksek değer daha fazla gren kaldırır. Renk her zaman tamamen işlenir. Aşağıdaki düğmeye bir sonraki basışta geçerlidir.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Parlaklık gürültüsünün ne kadar güçlü azaltılacağı. Düşük değer daha fazla ince ayrıntı bırakır, yüksek değer daha fazla gren kaldırır. Renk her zaman tamamen işlenir. Bir RAW dosyasının gürültüsü zaten azaltılmışsa kaydırıcı doğrudan etki eder.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Model ile gürültü azalt</value>

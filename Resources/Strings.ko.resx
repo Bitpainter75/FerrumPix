@@ -11491,8 +11491,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>이미지의 노이즈를 측정하고 낮은 ISO의 깨끗한 사진과 비슷한 정도의 입자가 남도록 강도를 설정합니다. 노이즈 제거는 아래 버튼을 눌러야 시작됩니다.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>밝기 노이즈를 얼마나 강하게 제거할지 정합니다. 낮으면 미세한 디테일이 더 남고, 높으면 입자가 더 많이 제거됩니다. 색상은 항상 완전히 노이즈 제거됩니다. 다음에 아래 버튼을 누를 때 적용됩니다.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>밝기 노이즈를 얼마나 강하게 제거할지 정합니다. 낮으면 미세한 디테일이 더 남고, 높으면 입자가 더 많이 제거됩니다. 색상은 항상 완전히 노이즈 제거됩니다. RAW 파일의 노이즈가 이미 제거되어 있으면 슬라이더가 바로 적용됩니다.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>모델로 노이즈 제거</value>

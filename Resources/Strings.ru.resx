@@ -11487,8 +11487,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Измеряет шум на изображении и задаёт силу так, чтобы осталось примерно столько зерна, сколько в чистом снимке с низким ISO. Шумоподавление начинается только кнопкой ниже.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Насколько сильно подавляется шум яркости. Меньше сохраняет больше мелких деталей, больше убирает больше зерна. Цвет всегда обрабатывается полностью. Действует при следующем нажатии кнопки ниже.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Насколько сильно подавляется шум яркости. Меньше сохраняет больше мелких деталей, больше убирает больше зерна. Цвет всегда обрабатывается полностью. Если шум в RAW-файле уже подавлен, ползунок действует сразу.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Подавить шум моделью</value>

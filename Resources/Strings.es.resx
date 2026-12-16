@@ -11447,8 +11447,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Mide el ruido de la imagen y ajusta la intensidad para que quede aproximadamente tanto grano como en una toma limpia con ISO bajo. El ruido se elimina solo con el botón de abajo.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Con qué intensidad se elimina el ruido de luminancia. Menos conserva más detalle fino, más elimina más grano. El color siempre se trata por completo. Se aplica al siguiente clic en el botón de abajo.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Con qué intensidad se elimina el ruido de luminancia. Menos conserva más detalle fino, más elimina más grano. El color siempre se trata por completo. Si un archivo RAW ya está sin ruido, el control actúa directamente.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Eliminar ruido con modelo</value>

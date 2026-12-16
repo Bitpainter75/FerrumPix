@@ -11465,8 +11465,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Misst das Rauschen im Bild und stellt die Stärke so ein, dass etwa so viel Korn bleibt wie bei einer sauberen Aufnahme mit niedrigem ISO. Entrauscht wird erst mit dem Knopf darunter.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Wie stark die Helligkeit entrauscht wird. Niedriger lässt mehr feine Zeichnung stehen, höher nimmt mehr Korn. Die Farbe wird immer voll entrauscht. Gilt beim nächsten Druck auf den Knopf darunter.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Wie stark die Helligkeit entrauscht wird. Niedriger lässt mehr feine Zeichnung stehen, höher nimmt mehr Korn. Die Farbe wird immer voll entrauscht. Ist eine RAW-Datei schon entrauscht, wirkt der Regler direkt.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Mit Modell entrauschen</value>

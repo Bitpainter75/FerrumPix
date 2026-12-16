@@ -11445,8 +11445,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>测量图像中的噪点并设置强度，使保留的颗粒大致与低 ISO 的干净照片相当。点击下方按钮后才开始降噪。</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>亮度降噪的强度。较低保留更多细节，较高去除更多颗粒。颜色始终完全降噪。在下次点击下方按钮时生效。</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>亮度降噪的强度。较低保留更多细节，较高去除更多颗粒。颜色始终完全降噪。RAW 文件已降噪时，滑块直接生效。</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>使用模型降噪</value>

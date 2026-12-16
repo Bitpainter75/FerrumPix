@@ -11491,8 +11491,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Mengukur derau pada gambar dan mengatur kekuatan agar butiran yang tersisa kira-kira sama dengan foto bersih ber-ISO rendah. Pengurangan derau baru dimulai dengan tombol di bawah.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Seberapa kuat derau kecerahan dikurangi. Lebih rendah mempertahankan lebih banyak detail halus, lebih tinggi menghapus lebih banyak butiran. Warna selalu dikurangi deraunya sepenuhnya. Berlaku pada klik berikutnya pada tombol di bawah.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Seberapa kuat derau kecerahan dikurangi. Lebih rendah mempertahankan lebih banyak detail halus, lebih tinggi menghapus lebih banyak butiran. Warna selalu dikurangi deraunya sepenuhnya. Jika derau file RAW sudah dikurangi, penggeser langsung berpengaruh.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Kurangi derau dengan model</value>

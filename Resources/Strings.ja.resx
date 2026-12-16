@@ -11487,8 +11487,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>画像のノイズを測定し、低 ISO のきれいな写真と同程度の粒子が残るように強度を設定します。ノイズ除去は下のボタンで開始します。</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>輝度ノイズを除去する強さです。低いと細部が多く残り、高いと粒子がより多く取り除かれます。色は常に完全にノイズ除去されます。次に下のボタンを押したときに適用されます。</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>輝度ノイズを除去する強さです。低いと細部が多く残り、高いと粒子がより多く取り除かれます。色は常に完全にノイズ除去されます。RAWファイルがすでにノイズ除去済みの場合、スライダーはすぐに反映されます。</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>モデルでノイズ除去</value>

@@ -111,11 +111,11 @@
                                FontSize="{DynamicResource FP.Font.Small}"
                                Classes="no-translate" />
                     <!-- Die Staerke wirkt nur auf die Helligkeit; die Farbe kommt immer voll aus dem
-                         Modell. Sie gilt beim naechsten Druck auf den Knopf. -->
+                         Modell. An einer schon entrauschten RAW wirkt sie direkt, sonst mit dem Knopf. -->
                     <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
                         <TextBlock Text="Stärke" Foreground="{DynamicResource FP.Text.Secondary}"
                                    VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap"
-                                   ToolTip.Tip="Wie stark die Helligkeit entrauscht wird. Niedriger lässt mehr feine Zeichnung stehen, höher nimmt mehr Korn. Die Farbe wird immer voll entrauscht. Gilt beim nächsten Druck auf den Knopf darunter." />
+                                   ToolTip.Tip="Wie stark die Helligkeit entrauscht wird. Niedriger lässt mehr feine Zeichnung stehen, höher nimmt mehr Korn. Die Farbe wird immer voll entrauscht. Ist eine RAW-Datei schon entrauscht, wirkt der Regler direkt." />
                         <!-- Der Rueckfallwert des Doppelklicks ist der Startwert aus dem ViewModel
                              (DenoiseStrength). Wer den einen Wert aendert, aendert den anderen mit. -->
                         <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100"

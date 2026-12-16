@@ -11487,8 +11487,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Meet de ruis in de afbeelding en stelt de sterkte zo in dat ongeveer evenveel korrel overblijft als bij een schone opname met lage ISO. Ontruisd wordt pas met de knop hieronder.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Hoe sterk de helderheid wordt ontruist. Lager laat meer fijn detail staan, hoger verwijdert meer korrel. Kleur wordt altijd volledig ontruist. Geldt bij de volgende druk op de knop hieronder.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Hoe sterk de helderheid wordt ontruist. Lager laat meer fijn detail staan, hoger verwijdert meer korrel. Kleur wordt altijd volledig ontruist. Is een RAW-bestand al ontruist, dan werkt de schuifregelaar direct.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Ontruisen met model</value>

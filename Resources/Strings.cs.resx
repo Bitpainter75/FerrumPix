@@ -11487,8 +11487,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Změří šum v obrázku a nastaví sílu tak, aby zůstalo přibližně tolik zrna jako u čistého snímku s nízkým ISO. Odšumění začne až tlačítkem níže.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Jak silně se odšumuje jas. Nižší ponechá více jemných detailů, vyšší odstraní více zrna. Barva se odšumuje vždy naplno. Platí při dalším stisknutí tlačítka níže.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Jak silně se odšumuje jas. Nižší ponechá více jemných detailů, vyšší odstraní více zrna. Barva se odšumuje vždy naplno. Je-li soubor RAW už odšuměný, posuvník působí přímo.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Odšumit modelem</value>

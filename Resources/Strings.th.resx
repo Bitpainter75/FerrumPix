@@ -11491,8 +11491,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>วัดนอยส์ในภาพและตั้งความแรงให้เหลือเกรนประมาณเท่าภาพที่สะอาดซึ่งถ่ายด้วย ISO ต่ำ การลดนอยส์จะเริ่มเมื่อกดปุ่มด้านล่างเท่านั้น</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>ความแรงในการลดนอยส์ของความสว่าง ค่าต่ำเก็บรายละเอียดเล็กได้มากกว่า ค่าสูงลบเกรนได้มากกว่า สีจะถูกลดนอยส์เต็มที่เสมอ มีผลเมื่อกดปุ่มด้านล่างครั้งถัดไป</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>ความแรงในการลดนอยส์ของความสว่าง ค่าต่ำเก็บรายละเอียดเล็กได้มากกว่า ค่าสูงลบเกรนได้มากกว่า สีจะถูกลดนอยส์เต็มที่เสมอ หากไฟล์ RAW ลดนอยส์แล้ว แถบเลื่อนจะมีผลทันที</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>ลดนอยส์ด้วยโมเดล</value>

@@ -11447,8 +11447,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Misura il rumore nell'immagine e imposta l'intensità in modo che resti circa tanta grana quanto in uno scatto pulito a ISO basso. La riduzione inizia solo con il pulsante qui sotto.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Quanto viene ridotto il rumore della luminosità. Più basso conserva più dettagli fini, più alto rimuove più grana. Il colore viene sempre trattato completamente. Vale alla prossima pressione del pulsante qui sotto.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Quanto viene ridotto il rumore della luminosità. Più basso conserva più dettagli fini, più alto rimuove più grana. Il colore viene sempre trattato completamente. Se il rumore di un file RAW è già stato ridotto, il cursore agisce direttamente.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Riduci il rumore con il modello</value>

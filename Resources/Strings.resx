@@ -11466,8 +11466,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Measures the noise in the image and sets the strength so that about as much grain remains as in a clean low ISO shot. Denoising only starts with the button below.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>How strongly the brightness is denoised. Lower keeps more fine detail, higher removes more grain. Color is always fully denoised. Applies to the next press of the button below.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>How strongly the brightness is denoised. Lower keeps more fine detail, higher removes more grain. Color is always fully denoised. Once a RAW file has been denoised, the slider takes effect directly.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Denoise with model</value>

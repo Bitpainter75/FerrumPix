@@ -8633,12 +8633,14 @@ Namespace ViewModels
         ''' <summary>Ein noch ausstehender Neuaufbau aus einem Regler gehoert zum Bild, an dem er
         ''' gezogen wurde. Beim Wechsel auf ein anderes faellt er weg.</summary>
         Private Sub CancelPendingLensRebuild()
+            _denoiseStrengthTimer?.Stop()
             _lensRebuildTimer?.Stop()
         End Sub
 
         ''' <summary>Einen noch ausstehenden Neuaufbau JETZT ausfuehren. Vor jedem Speichern: ein
         ''' Weg, der vom Arbeitsbild ausgeht, schriebe sonst den Stand vor dem letzten Reglerwert.</summary>
         Private Sub FlushPendingLensRebuild()
+            FlushPendingDenoiseStrength()
             If _lensRebuildTimer Is Nothing OrElse Not _lensRebuildTimer.IsEnabled Then Return
             _lensRebuildTimer.Stop()
             RebuildWorkingImageForLens()
@@ -12934,9 +12936,10 @@ Namespace ViewModels
         ''' Zahlen zusammen.
         '''
         ''' NICHT der Rezeptwert selbst: der steht in _rawModelDenoiseStrength und wird erst mit dem
-        ''' Druck auf den Knopf gesetzt. Was hier steht, gilt fuer den NAECHSTEN Druck und aendert an
-        ''' einem schon entrauschten Bild nichts, bis der Knopf es uebernimmt (dann nur Mischen,
-        ''' kein neuer Modelllauf).</summary>
+        ''' Druck auf den Knopf gesetzt. Steht das Ergebnis des Modells an einer RAW schon bereit,
+        ''' uebernimmt der Regler ihn selbst, sobald er stillsteht (nur Mischen, kein neuer
+        ''' Modelllauf, siehe RequestDenoiseStrengthApply). Am fertigen Bild steckt das
+        ''' Entrauschen in den Pixeln, dort bleibt es beim Knopf.</summary>
         Public Property DenoiseStrength As Double
             Get
                 Return _denoiseStrength
@@ -12946,14 +12949,103 @@ Namespace ViewModels
                 If Math.Abs(_denoiseStrength - v) < 0.0001 Then Return
                 _denoiseStrength = v
                 Me.RaisePropertyChanged(NameOf(DenoiseStrength))
+                If Not _settingDenoiseStrength Then RequestDenoiseStrengthApply()
             End Set
         End Property
+
+        ''' <summary>Setzt die Anwendung die Staerke selbst (Messung, Rezept, Einstellungen)? Dann
+        ''' uebernimmt der Regler nichts ins Bild.</summary>
+        Private _settingDenoiseStrength As Boolean
+
+        ''' <summary>Zeigt der Regler gerade die Staerke aus dem Rezept? Faellt das Entrauschen dort
+        ''' weg, kehrt er zur gemerkten zurueck.</summary>
+        Private _denoiseStrengthShowsRecipe As Boolean
+
+        Private _denoiseStrengthTimer As DispatcherTimer
+        Private Const DenoiseStrengthDebounceMs As Double = 300.0
+
+        Private Sub SetDenoiseStrengthQuietly(value As Double)
+            _settingDenoiseStrength = True
+            Try
+                DenoiseStrength = value
+            Finally
+                _settingDenoiseStrength = False
+            End Try
+        End Sub
+
+        ''' <summary>Kann eine andere Staerke ohne Modelllauf ins Bild? Nur an einer RAW, deren Rezept
+        ''' das Entrauschen traegt und fuer die das Ergebnis des Modells bereitliegt.</summary>
+        Private Function CanApplyDenoiseStrength() As Boolean
+            Return _rawModelDenoise AndAlso ModelDenoiseUsesRawStage AndAlso
+                   Not _workingImage.HasBakedContent AndAlso
+                   RawDecodeService.HasModelDenoised(RenderSourcePath, _rawModelDenoiseMethod)
+        End Function
+
+        ''' <summary>Der Regler wurde bewegt: nach dem Stillstand die Staerke uebernehmen. Jeder Wert
+        ''' baut das Arbeitsbild neu auf, deshalb erst dann (wie RequestLensRebuild).</summary>
+        Private Sub RequestDenoiseStrengthApply()
+            If Not CanApplyDenoiseStrength() Then Return
+            ' Sofort als geaendert markieren: wer innerhalb der Wartezeit schliesst, bekaeme sonst
+            ' keine Rueckfrage.
+            _hasChanges = True
+            Me.RaisePropertyChanged(NameOf(HasUnsavedChanges))
+            If _denoiseStrengthTimer Is Nothing Then
+                _denoiseStrengthTimer = New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(DenoiseStrengthDebounceMs)}
+                AddHandler _denoiseStrengthTimer.Tick,
+                    Sub()
+                        ' Laeuft noch ein Aufbau, wartet der letzte Wert auf ihn.
+                        If _modelDenoiseRunning OrElse _modelDenoiseRebuilding OrElse _workingImagePending Then Return
+                        _denoiseStrengthTimer.Stop()
+                        If TakeDenoiseStrengthIntoRecipe() Then
+                            Dim ignoriert = RebuildForModelDenoiseAsync()
+                        End If
+                    End Sub
+            End If
+            _denoiseStrengthTimer.Stop()
+            _denoiseStrengthTimer.Start()
+        End Sub
+
+        ''' <summary>Die Staerke des Reglers ins Rezept, mit Rueckgaengig-Schritt. Falsch, wenn es
+        ''' nichts zu uebernehmen gibt. Das Bild baut der Aufrufer neu auf.</summary>
+        Private Function TakeDenoiseStrengthIntoRecipe() As Boolean
+            Dim strength = CSng(_denoiseStrength)
+            If Not CanApplyDenoiseStrength() OrElse _rawModelDenoiseStrength = strength Then Return False
+            RememberDenoiseStrength()
+            Dim undoEntry = PrepareUndo(LocalizationService.T("Bild entrauscht"))
+            _rawModelDenoiseStrength = strength
+            CommitPreparedUndo(undoEntry)
+            _hasChanges = True
+            Me.RaisePropertyChanged(NameOf(HasUnsavedChanges))
+            RaiseStoredDenoiseChanged()
+            RaiseResetButtonStateChanged()
+            Return True
+        End Function
+
+        ''' <summary>Eine noch ausstehende Staerke JETZT uebernehmen, vor jedem Speichern.</summary>
+        Private Sub FlushPendingDenoiseStrength()
+            If _denoiseStrengthTimer Is Nothing OrElse Not _denoiseStrengthTimer.IsEnabled Then Return
+            _denoiseStrengthTimer.Stop()
+            If TakeDenoiseStrengthIntoRecipe() Then RebuildWorkingImageForLens()
+        End Sub
+
+        ''' <summary>Den Regler auf die Staerke des Rezepts stellen (Oeffnen, Rueckgaengig). Er wirkt
+        ''' direkt, also muss er auch zeigen, was im Bild steht.</summary>
+        Private Sub ShowStoredDenoiseStrength()
+            _denoiseStrengthTimer?.Stop()
+            If _rawModelDenoise Then
+                _denoiseStrengthShowsRecipe = True
+                SetDenoiseStrengthQuietly(_rawModelDenoiseStrength)
+            ElseIf _denoiseStrengthShowsRecipe Then
+                _denoiseStrengthShowsRecipe = False
+                RestoreRememberedDenoiseStrength()
+            End If
+        End Sub
 
         ''' <summary>Holt die zuletzt benutzte Staerke aus den Einstellungen. Gerufen, wenn das
         ''' ViewModel seinen Rahmen kennt - ohne Fenster (Pruefstand) bleibt es bei der Vorgabe.</summary>
         Private Sub RestoreRememberedDenoiseStrength()
             If _mainVm Is Nothing OrElse _mainVm.Settings Is Nothing Then Return
-            DenoiseStrength = ClampDenoiseStrength(_mainVm.Settings.EditorDenoiseStrength)
+            SetDenoiseStrengthQuietly(_mainVm.Settings.EditorDenoiseStrength)
         End Sub
 
         ''' <summary>Merkt sich die Staerke fuer die naechste Sitzung.
@@ -13036,6 +13128,7 @@ Namespace ViewModels
         End Property
 
         Private Sub RaiseStoredDenoiseChanged()
+            ShowStoredDenoiseStrength()
             Me.RaisePropertyChanged(NameOf(IsModelDenoiseApplied))
             Me.RaisePropertyChanged(NameOf(HasStoredDenoise))
             Me.RaisePropertyChanged(NameOf(StoredDenoiseText))
@@ -13126,7 +13219,8 @@ Namespace ViewModels
                 If Single.IsNaN(suggestion.NoiseLevel) Then
                     _denoiseMeasurementText = LocalizationService.T("An diesem Bild lässt sich das Rauschen nicht messen.")
                 Else
-                    DenoiseStrength = suggestion.Strength
+                    ' Nur ein Vorschlag: an einem schon entrauschten Bild misst er den Rest.
+                    SetDenoiseStrengthQuietly(suggestion.Strength)
                     Dim level = suggestion.NoiseLevel.ToString("F1", Globalization.CultureInfo.CurrentCulture)
                     _denoiseMeasurementText = If(suggestion.Worthwhile,
                         String.Format(LocalizationService.T("Rauschen gemessen: {0}. Die Stärke steht auf {1}."),
@@ -13166,6 +13260,7 @@ Namespace ViewModels
             TraceModelDenoise($"Knopf: offered={IsModelDenoiseOffered}, can={CanDenoiseWithModel}, rawStage={ModelDenoiseUsesRawStage}, " &
                               $"staerke={_denoiseStrength:F0}, rezept={_rawModelDenoise}/{_rawModelDenoiseStrength:F0}, " &
                               $"verfahren={ModelDenoiseMethodInUse}, ergebnisDa={RawDecodeService.HasModelDenoised(RenderSourcePath, ModelDenoiseMethodInUse)}, datei={IO.Path.GetFileName(RenderSourcePath)}")
+            _denoiseStrengthTimer?.Stop()
             If Not CanDenoiseWithModel Then Return
             If Not ModelDenoiseUsesRawStage Then
                 ApplyImageModelDenoise()

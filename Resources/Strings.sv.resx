@@ -11487,8 +11487,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Mäter bruset i bilden och ställer in styrkan så att ungefär lika mycket korn finns kvar som i en ren bild med lågt ISO. Brusreduceringen startar först med knappen nedanför.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Hur starkt ljusheten brusreduceras. Lägre lämnar mer fina detaljer, högre tar bort mer korn. Färgen brusreduceras alltid fullt ut. Gäller vid nästa tryck på knappen nedanför.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Hur starkt ljusheten brusreduceras. Lägre lämnar mer fina detaljer, högre tar bort mer korn. Färgen brusreduceras alltid fullt ut. När en RAW-fil redan är brusreducerad verkar reglaget direkt.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Brusreducera med modell</value>

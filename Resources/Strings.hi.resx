@@ -11491,8 +11491,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>चित्र में शोर मापता है और तीव्रता ऐसी रखता है कि लगभग उतना ही दाना बचे जितना कम ISO वाली साफ़ तस्वीर में होता है। शोर हटाना नीचे के बटन से ही शुरू होता है।</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>चमक का शोर कितनी तीव्रता से हटाया जाए। कम रखने पर बारीक विवरण अधिक बचता है, अधिक रखने पर दाना अधिक हटता है। रंग का शोर हमेशा पूरा हटाया जाता है। नीचे के बटन के अगले दबाव पर लागू होता है।</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>चमक का शोर कितनी तीव्रता से हटाया जाए। कम रखने पर बारीक विवरण अधिक बचता है, अधिक रखने पर दाना अधिक हटता है। रंग का शोर हमेशा पूरा हटाया जाता है। RAW फ़ाइल से शोर पहले ही हटाया जा चुका हो, तो स्लाइडर सीधे असर करता है।</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>मॉडल से शोर हटाएँ</value>

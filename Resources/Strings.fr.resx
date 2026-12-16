@@ -11447,8 +11447,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Mesure le bruit de l'image et règle l'intensité pour qu'il reste à peu près autant de grain que sur une prise propre à faible ISO. Le débruitage ne démarre qu'avec le bouton ci-dessous.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Intensité du débruitage de la luminance. Plus bas conserve plus de détails fins, plus haut retire plus de grain. La couleur est toujours entièrement débruitée. S'applique au prochain clic sur le bouton ci-dessous.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Intensité du débruitage de la luminance. Plus bas conserve plus de détails fins, plus haut retire plus de grain. La couleur est toujours entièrement débruitée. Si un fichier RAW est déjà débruité, le curseur agit directement.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Débruiter avec le modèle</value>

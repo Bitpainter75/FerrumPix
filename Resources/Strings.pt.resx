@@ -11446,8 +11446,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Mede o ruído da imagem e ajusta a intensidade para que fique aproximadamente tanto grão como numa fotografia limpa com ISO baixo. A redução só começa com o botão abaixo.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Com que intensidade o ruído da luminosidade é reduzido. Mais baixo mantém mais detalhe fino, mais alto remove mais grão. A cor é sempre tratada por completo. Aplica-se ao próximo clique no botão abaixo.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Com que intensidade o ruído da luminosidade é reduzido. Mais baixo mantém mais detalhe fino, mais alto remove mais grão. A cor é sempre tratada por completo. Se o ruído de um ficheiro RAW já foi reduzido, o controlo atua diretamente.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Reduzir ruído com modelo</value>

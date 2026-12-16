@@ -8,6 +8,10 @@
   the model in the settings under RAW.
   Photos you have already edited keep theirs; remove the denoising and apply it again to switch a photo.
 
+- **The strength of the denoising works directly.** Once a RAW file has been denoised, moving the slider
+  is enough. You no longer have to press the button again, and the model does not run a second time. The
+  slider now also shows the strength stored with the photo.
+
 - **Undo in the gallery.** CTRL+Z takes back the last mark you set there: reject, keep, stars, heart or
   colour label, for a whole selection at once. CTRL+Y brings it back. What you marked differently in the
   meantime stays as it is.

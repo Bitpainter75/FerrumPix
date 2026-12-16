@@ -11487,8 +11487,8 @@
   <data name="Misst_das_Rauschen_im_Bild_und_stellt_die_St_rke_8512ecf2" xml:space="preserve">
     <value>Måler støyen i bildet og stiller inn styrken slik at omtrent like mye korn blir igjen som i et rent bilde med lav ISO. Støyreduksjonen starter først med knappen nedenfor.</value>
   </data>
-  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_c13f31d0" xml:space="preserve">
-    <value>Hvor kraftig lysstyrken støyreduseres. Lavere beholder flere fine detaljer, høyere fjerner mer korn. Fargen støyreduseres alltid fullt. Gjelder ved neste trykk på knappen nedenfor.</value>
+  <data name="Wie_stark_die_Helligkeit_entrauscht_wird_Niedrig_51e32a25" xml:space="preserve">
+    <value>Hvor kraftig lysstyrken støyreduseres. Lavere beholder flere fine detaljer, høyere fjerner mer korn. Fargen støyreduseres alltid fullt. Når en RAW-fil allerede er støyredusert, virker glidebryteren direkte.</value>
   </data>
   <data name="Mit_Modell_entrauschen_45bb57ab" xml:space="preserve">
     <value>Fjern støy med modell</value>
