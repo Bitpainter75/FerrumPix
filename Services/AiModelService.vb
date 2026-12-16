@@ -431,10 +431,8 @@ Namespace Services
             End Property
         End Class
 
-        ''' <summary>PLATZHALTER: Groesse und Pruefsumme von raw-denoise-bayer-v1.onnx. Das Netz wird noch
-        ''' trainiert, und die Datei liegt noch nicht bei den Modellen zum Herunterladen. Vor der
-        ''' Veroeffentlichung beide Werte der endgueltigen Datei eintragen; mit diesen hier lehnt der
-        ''' Download sie ab.
+        ''' <summary>Groesse und Pruefsumme von raw-denoise-bayer-v1.onnx, wie sie bei den Modellen zum
+        ''' Herunterladen liegt. Ein neu trainiertes Netz bekommt einen neuen Dateinamen und neue Werte.
         '''
         ''' Das Netz ist ein EIGENES, von Grund auf selbst trainiertes, unter der Lizenz der Anwendung
         ''' (GPL-3.0-only). Es hat keine fremde Urquelle.</summary>
@@ -442,9 +440,8 @@ Namespace Services
         Private Const MosaicModelSha256 As String = "e4b8bcfc44083de02a4922a9b56fc0ab192729daa884eac6b62fbc525fea64fa"
 
         ''' <summary>Groesse und Pruefsumme von raw-denoise-xtrans-v1.onnx, dem eigenen Netz fuer Fujis
-        ''' X-Trans-Sensoren. Ebenso selbst trainiert, ohne fremde Urquelle, GPL-3.0-only. Die Datei liegt
-        ''' noch nicht bei den Modellen zum Herunterladen; bis dahin findet die Anwendung nur eine Datei,
-        ''' die jemand selbst in den Modellordner legt.
+        ''' X-Trans-Sensoren. Ebenso selbst trainiert, ohne fremde Urquelle, GPL-3.0-only, und ebenso bei den
+        ''' Modellen zum Herunterladen.
         '''
         ''' ZWEI GRUPPEN statt einer: wer nur Bayer- oder nur Fuji-Kameras hat, laedt nur sein Netz. Die
         ''' Namen beginnen gleich ("Entrauschen (FerrumDenoise, ...)"), und die Eintraege stehen hier
