@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **Denoising RAW files is much faster and cleaner.** There is a new model for cameras with a Bayer
+  sensor, which works on the sensor data before the photo is developed. TreeNet stays available and is
+  always used for Fujifilm X-Trans and special formats. Choose the model in the settings under RAW.
+  Photos you have already edited keep theirs; remove the denoising and apply it again to switch a photo.
+
 - **Undo in the gallery.** CTRL+Z takes back the last mark you set there: reject, keep, stars, heart or
   colour label, for a whole selection at once. CTRL+Y brings it back. What you marked differently in the
   meantime stays as it is.
