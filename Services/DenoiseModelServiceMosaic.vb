@@ -106,6 +106,11 @@ Namespace Services
         ''' <summary>Der Kern fuer Karten mit wenig eigenem Speicher; mit Rand 448 Stellen.</summary>
         Private Const SmallMosaicCore As Integer = 256
 
+        ''' <summary>Der Lichterschutz (MosaicRun.Store): darunter gilt ganz das Netz, darueber ganz das
+        ''' Original, in Teilen des Weisspunkts.</summary>
+        Private Const ShoulderStart As Single = 0.72F
+        Private Const ShoulderEnd As Single = 0.98F
+
         ''' <summary>So viele unbrauchbare Kacheln der Karte, dann rechnet der Prozessor den Rest des
         ''' Bildes. WebGPU meldet fehlenden Grafikspeicher nicht immer als Fehler, sondern liefert
         ''' stumm Unsinn; bleibt der Speicher knapp, waere jede Kachel doppelt gerechnet.</summary>
@@ -157,8 +162,6 @@ Namespace Services
                 .Session = loaded.Session,
                 .OnCard = loaded.OnGpu,
                 .Stabilizers = Enumerable.Range(0, 3).Select(Function(c) New NoiseStabilizer(result.Noise.A(c), result.Noise.B(c))).ToArray(),
-                .Guard = processing.HighlightGuard,
-                .ClipDistance = If(processing.HighlightGuard = MosaicHighlightGuard.Surroundings, HighlightDistance(mosaic), Nothing),
                 .Output = New UShort(mosaic.Samples.Length - 1) {}}
             DiagnosticLogService.LogAlways("Entrauschen",
                 $"Start: {MosaicModelFile}, Mosaik {mosaic.Width}x{mosaic.Height}, Kachel {run.Side}, {result.Noise}, auf {result.DeviceLabel}")
@@ -245,8 +248,6 @@ Namespace Services
             Public Session As InferenceSession
             Public OnCard As Boolean
             Public Stabilizers As NoiseStabilizer()
-            Public Guard As MosaicHighlightGuard
-            Public ClipDistance As Byte()
             Public Output As UShort()
             ''' Die stabilisierte Kachel je Stelle (fuer die Pruefung) und in vier Ebenen (fuers Netz).
             Private _tile As Single()
@@ -266,7 +267,9 @@ Namespace Services
 
             ''' <summary>Die Kachel mit Kernanfang (top, left) einlesen. Ueber den Bildrand hinaus wird
             ''' an der aeussersten Stelle gespiegelt: der Abstand bleibt gerade oder ungerade, die
-            ''' Farbe der Stelle also dieselbe.</summary>
+            ''' Farbe der Stelle also dieselbe. Einen heissen Pixel an der Weissgrenze bekommt das Netz
+            ''' nicht zu sehen, sondern das Mittel seiner Farbe ringsum: es haelt ihn sonst fuer ein
+            ''' Licht und laesst die Haelfte bis fast alles davon stehen.</summary>
             Public Sub Fill(top As Integer, left As Integer)
                 Dim edge = Side, half = edge \ 2, plane = half * half
                 If _tile Is Nothing Then
@@ -278,7 +281,9 @@ Namespace Services
                         Dim sourceY = Mirror(top - MosaicMargin + y, Mosaic.Height)
                         For x = 0 To edge - 1
                             Dim sourceX = Mirror(left - MosaicMargin + x, Mosaic.Width)
-                            Dim v = Stabilizers(TileColor(y, x)).Forward(MathF.Max(0.0F, Mosaic.ValueAt(sourceY, sourceX)))
+                            Dim value = Mosaic.ValueAt(sourceY, sourceX)
+                            If value > ShoulderStart AndAlso Mosaic.IsSingleBrightSite(sourceY, sourceX) Then value = Mosaic.SameColorMean(sourceY, sourceX)
+                            Dim v = Stabilizers(TileColor(y, x)).Forward(MathF.Max(0.0F, value))
                             _tile(y * edge + x) = v
                             _planes((((y And 1) << 1) Or (x And 1)) * plane + (y >> 1) * half + (x >> 1)) = v
                         Next
@@ -336,7 +341,11 @@ Namespace Services
             End Function
 
             ''' <summary>Den Kern in den Ausgang: je Stelle ihr Kanal, zurueck in Rohwerte, zu den
-            ''' Lichtern hin in das Original uebergeblendet (MosaicHighlightGuard).</summary>
+            ''' Lichtern hin in das Original uebergeblendet: ausgefressene Stellen kennt das Netz nur als 1
+            ''' und zieht sie zu ihren Nachbarn hin, LibRaws Lichterrettung braucht sie aber genau. Es zaehlt
+            ''' der Pegel der Stelle selbst, nicht ihre Umgebung: dort bliebe sonst das volle Rauschen
+            ''' stehen, neben Lichtern als schwarze Punkte zu sehen (Pruefstand "dunkle Punkte um
+            ''' Lichter"). Ein heisser Pixel ist kein Licht und wird ganz ersetzt.</summary>
             Public Sub Store(top As Integer, left As Integer, keepOriginal As Boolean)
                 Dim edge = Side, plane = edge * edge
                 Parallel.For(0, Core,
@@ -354,11 +363,8 @@ Namespace Services
                             Dim color = TileColor(y, x)
                             Dim cleaned = Stabilizers(color).Back(_values(color * plane + (y + MosaicMargin) * edge + x + MosaicMargin))
                             Dim original = MathF.Max(0.0F, Mosaic.ValueAt(targetY, targetX))
-                            Dim keep = SmoothStep(0.72F, 0.98F, original)
-                            If Guard = MosaicHighlightGuard.Surroundings Then
-                                Dim distance = CInt(ClipDistance(site))
-                                keep = MathF.Max(If(distance <= 4, 1.0F, 1.0F - SmoothStep(4.0F, 32.0F, distance)), keep)
-                            End If
+                            Dim keep = SmoothStep(ShoulderStart, ShoulderEnd, original)
+                            If keep > 0.0F AndAlso Mosaic.IsSingleBrightSite(targetY, targetX) Then keep = 0.0F
                             Output(site) = Mosaic.ToSample(targetY, targetX, keep * original + (1.0F - keep) * cleaned)
                         Next
                     End Sub)
@@ -368,46 +374,6 @@ Namespace Services
         Private Shared Function SmoothStep(low As Single, high As Single, value As Single) As Single
             Dim t = Math.Clamp((value - low) / (high - low), 0.0F, 1.0F)
             Return t * t * (3.0F - 2.0F * t)
-        End Function
-
-        ''' <summary>Abstand jeder Stelle zur naechsten ab 0,98, in Schritten waagerecht und
-        ''' senkrecht, bei 40 gedeckelt (gebraucht wird er bis 32).</summary>
-        Private Shared Function HighlightDistance(mosaic As SensorMosaic) As Byte()
-            Const limit = 40
-            Dim width = mosaic.Width, height = mosaic.Height
-            Dim distance(width * height - 1) As Byte
-            Dim anyClipped = False
-            Parallel.For(0, height,
-                Sub(y)
-                    For x = 0 To width - 1
-                        If mosaic.ValueAt(y, x) >= 0.98F Then
-                            distance(y * width + x) = 0
-                            anyClipped = True
-                        Else
-                            distance(y * width + x) = limit
-                        End If
-                    Next
-                End Sub)
-            If Not anyClipped Then Return distance
-            For y = 0 To height - 1
-                For x = 0 To width - 1
-                    Dim i = y * width + x
-                    Dim d = CInt(distance(i))
-                    If y > 0 Then d = Math.Min(d, distance(i - width) + 1)
-                    If x > 0 Then d = Math.Min(d, distance(i - 1) + 1)
-                    distance(i) = CByte(d)
-                Next
-            Next
-            For y = height - 1 To 0 Step -1
-                For x = width - 1 To 0 Step -1
-                    Dim i = y * width + x
-                    Dim d = CInt(distance(i))
-                    If y < height - 1 Then d = Math.Min(d, distance(i + width) + 1)
-                    If x < width - 1 Then d = Math.Min(d, distance(i + 1) + 1)
-                    distance(i) = CByte(d)
-                Next
-            Next
-            Return distance
         End Function
 
     End Class

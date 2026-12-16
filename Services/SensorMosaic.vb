@@ -125,6 +125,40 @@ Namespace Services
             Return (CSng(Samples(y * Width + x)) - _black(level)) / _range(level)
         End Function
 
+        ''' <summary>Steht diese helle Stelle ALLEIN, ist sie also ein heisser Pixel und kein Licht? Ein echtes
+        ''' Licht trifft durch das Objektiv immer mehrere Stellen, auch die der anderen Farben.
+        ''' Allein heisst: die acht direkten Nachbarn und die acht gleichfarbigen im Abstand zwei bleiben
+        ''' unter einem Viertel ihres Werts, und die direkten liegen im Mittel hoechstens 0,02 ueber den
+        ''' Stellen ihrer Farbe zwei Schritte weiter aussen. Ohne die zweite Bedingung gingen kleine
+        ''' scharfe Glanzpunkte mit: ihr Schein hebt die Nachbarn, ein heisser Pixel nicht. Im Zweifel
+        ''' und am aeussersten Rand False.</summary>
+        Public Function IsSingleBrightSite(y As Integer, x As Integer) As Boolean
+            If y < 3 OrElse x < 3 OrElse y >= Height - 3 OrElse x >= Width - 3 Then Return False
+            Dim limit = 0.25F * ValueAt(y, x)
+            Dim lift = 0.0F
+            For dy = -1 To 1
+                For dx = -1 To 1
+                    If dy = 0 AndAlso dx = 0 Then Continue For
+                    Dim near = ValueAt(y + dy, x + dx)
+                    If near >= limit OrElse ValueAt(y + 2 * dy, x + 2 * dx) >= limit Then Return False
+                    lift += near - ValueAt(y + 3 * dy, x + 3 * dx)
+                Next
+            Next
+            Return lift < 8.0F * 0.02F
+        End Function
+
+        ''' <summary>Der Wert, den die acht gleichfarbigen Nachbarn einer Stelle nahelegen. Nicht fuer die
+        ''' zwei aeussersten Zeilen und Spalten.</summary>
+        Public Function SameColorMean(y As Integer, x As Integer) As Single
+            Dim sum = 0.0F
+            For dy = -2 To 2 Step 2
+                For dx = -2 To 2 Step 2
+                    If dy <> 0 OrElse dx <> 0 Then sum += ValueAt(y + dy, x + dx)
+                Next
+            Next
+            Return sum / 8.0F
+        End Function
+
         ''' <summary>Eine ganze Zeile normiert, mit <paramref name="clamped"/> unten bei 0 geklemmt, wie das
         ''' Netz sie sieht.</summary>
         Public Sub ReadRow(y As Integer, target As Single(), offset As Integer, clamped As Boolean)
