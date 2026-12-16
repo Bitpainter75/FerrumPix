@@ -11511,6 +11511,48 @@
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>Удаление шума из RAW-файлов</value>
   </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Удаление шума из RAW-файлов с матриц Байера</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_6005ec8d" xml:space="preserve">
+    <value>До проявления</value>
+  </data>
+  <data name="Nach_dem_Entwickeln_6f804637" xml:space="preserve">
+    <value>После проявления</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>Подавлять шум RAW-файлов моделью</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_ec4ca7bb" xml:space="preserve">
+    <value>До проявления: обработка идёт по данным сенсора и намного быстрее. Это возможно для камер с сенсором Байера, то есть почти для всех. После проявления: обработка идёт по проявленному изображению и возможна для любого RAW-файла; X-Trans и другие сенсоры всегда идут этим путём.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_252e5f60" xml:space="preserve">
+    <value>Действует, когда шумоподавление включается заново. Отредактированные фото сохраняют свой метод, а в редакторе его можно сменить для отдельного изображения.</value>
+  </data>
+  <data name="Verfahren_d9d9f649" xml:space="preserve">
+    <value>Метод</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_604e66ba" xml:space="preserve">
+    <value>До проявления: обработка идёт по данным сенсора и намного быстрее. После проявления: обработка идёт по проявленному изображению. Для уже обработанного изображения выбор переключает метод; каждый рассчитывается только один раз.</value>
+  </data>
+  <data name="Verfahren_des_Entrauschens_gewechselt_efd5d0b9" xml:space="preserve">
+    <value>Метод шумоподавления изменён</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_nach_dem_Entwickeln_St_rke_7a8d20b1" xml:space="preserve">
+    <value>Шум подавлен моделью после проявления, сила {0}</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_vor_dem_Entwickeln_St_rke__70b7342d" xml:space="preserve">
+    <value>Шум подавлен моделью до проявления, сила {0}</value>
+  </data>
+  <data name="Entrauschen_vor_dem_Entwickeln_b3e7c834" xml:space="preserve">
+    <value>Шумоподавление до проявления</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_53e6c2ca" xml:space="preserve">
+    <value>Подавляет шум в RAW-файлах камер с сенсором Байера прямо в данных сенсора, компактно и быстро. Для X-Trans, других RAW-файлов и готовых изображений нужна группа шумоподавления.</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>Быстро подавить шум в RAW-файлах большинства камер.</value>
+  </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>
   </data>

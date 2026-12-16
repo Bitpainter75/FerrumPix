@@ -48,19 +48,20 @@ Namespace Services
                 Dim lens = LensCorrectionForFile(path, lensChoice)
                 Dim demosaic = ConfiguredDemosaic()
                 Dim wantedKnee = If(recoverHighlights OrElse knee = LinearToneKnee, knee, 1.0)
+                Dim denoiseMethod = If(lensChoice Is Nothing, Nothing, lensChoice.ModelDenoiseMethod)
                 Dim modelDenoise = If(lensChoice IsNot Nothing AndAlso lensChoice.ModelDenoiseStrength >= 0 AndAlso
-                                      HasModelDenoised(path), lensChoice.ModelDenoiseStrength, -1.0)
+                                      HasModelDenoised(path, denoiseMethod), lensChoice.ModelDenoiseStrength, -1.0)
                 Dim profile = CameraProfileStageOf(lensChoice, path)
                 ' Zuerst das tiefe Bild, das der 8-Bit-Decode derselben Ausgabe gleich mit umgesetzt
                 ' hat (BeginDeepCapture). Es gilt nur, wenn es mit genau den Angaben entstand, mit
                 ' denen es hier entstuende; sonst wird es freigegeben und wie bisher gerechnet.
-                Dim deep = TakeCapturedDeep(DeepCaptureKey(RawDataIdentity(path, writeTime, demosaic, modelDenoise),
+                Dim deep = TakeCapturedDeep(DeepCaptureKey(RawDataIdentity(path, writeTime, demosaic, modelDenoise, denoiseMethod),
                                                            lens, baseEv, wantedKnee, exposureEv,
                                                            ShadowSaturationForFile(path), Not IsLinearLightSource(path),
                                                            colorVersion, CameraProfileKeyOf(profile)))
                 If deep Is Nothing Then
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,
-                                                 halfSize:=False, modelDenoise:=modelDenoise, deep:=True,
+                                                 halfSize:=False, modelDenoise:=modelDenoise, modelDenoiseMethod:=denoiseMethod, deep:=True,
                                                  highlightColorVersion:=colorVersion, cameraProfile:=profile)
                 End If
                 If deep Is Nothing Then
@@ -73,7 +74,7 @@ Namespace Services
                         End SyncLock
                     End If
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,
-                                                 halfSize:=False, modelDenoise:=modelDenoise, deep:=True,
+                                                 halfSize:=False, modelDenoise:=modelDenoise, modelDenoiseMethod:=denoiseMethod, deep:=True,
                                                  highlightColorVersion:=colorVersion, cameraProfile:=profile)
                 End If
                 If deep Is Nothing Then Return Nothing
@@ -154,10 +155,10 @@ Namespace Services
         ''' <summary>Fuer die Dauer des Using: der Decode auf diesem Faden setzt gerade die
         ''' linearen Daten dieser Herkunft um. Nothing, wenn nichts mitzunehmen ist.</summary>
         Private Shared Function ArmDeepCapture(path As String, writeTime As DateTime, demosaic As Integer,
-                                               modelDenoise As Double) As IDisposable
+                                               modelDenoise As Double, modelDenoiseMethod As RawDenoiseMethod) As IDisposable
             Dim capture = _deepCapture
             If capture Is Nothing OrElse Not capture.Wanted OrElse capture.Source IsNot Nothing Then Return Nothing
-            capture.Source = RawDataIdentity(path, writeTime, demosaic, modelDenoise)
+            capture.Source = RawDataIdentity(path, writeTime, demosaic, modelDenoise, modelDenoiseMethod)
             Return New DeepCaptureArm(capture)
         End Function
 
@@ -176,14 +177,15 @@ Namespace Services
         End Class
 
         ''' <summary>Woher die linearen Daten kommen: dieselben Groessen, nach denen
-        ''' TryBuildFromCachedRaw den Zwischenspeicher annimmt, dazu die Staerke eines Entrauschens
-        ''' mit Modell.</summary>
+        ''' TryBuildFromCachedRaw den Zwischenspeicher annimmt, dazu Staerke und Verfahren eines
+        ''' Entrauschens mit Modell. Ohne Entrauschen zaehlt das Verfahren nicht.</summary>
         Private Shared Function RawDataIdentity(path As String, writeTime As DateTime, demosaic As Integer,
-                                                modelDenoise As Double) As String
+                                                modelDenoise As Double, modelDenoiseMethod As RawDenoiseMethod) As String
             Return String.Join("|", path, writeTime.Ticks.ToString(Globalization.CultureInfo.InvariantCulture),
                                demosaic.ToString(Globalization.CultureInfo.InvariantCulture),
                                ConfiguredHighlightUnclip().ToString(), ColorPathState().ToString(Globalization.CultureInfo.InvariantCulture),
-                               modelDenoise.ToString("R", Globalization.CultureInfo.InvariantCulture))
+                               modelDenoise.ToString("R", Globalization.CultureInfo.InvariantCulture),
+                               If(modelDenoise < 0, "", modelDenoiseMethod.KeyText))
         End Function
 
         ''' <summary>Alles, was das Umsetzen einer Herkunft steuert: Objektiv (ohne Verzeichnung,

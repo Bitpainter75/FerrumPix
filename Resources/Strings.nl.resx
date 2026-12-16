@@ -11511,6 +11511,48 @@
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>Ruis uit RAW-bestanden verwijderen</value>
   </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Ruis uit RAW-bestanden van Bayer-sensoren verwijderen</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_6005ec8d" xml:space="preserve">
+    <value>Voor het ontwikkelen</value>
+  </data>
+  <data name="Nach_dem_Entwickeln_6f804637" xml:space="preserve">
+    <value>Na het ontwikkelen</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>RAW-bestanden ontruisen met een model</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_ec4ca7bb" xml:space="preserve">
+    <value>Voor het ontwikkelen rekent op de sensorgegevens en is veel sneller. Dat kan bij camera's met een Bayer-sensor, dus bij bijna alle. Na het ontwikkelen rekent op het ontwikkelde beeld en kan bij elk RAW-bestand; X-Trans en andere sensoren nemen altijd deze weg.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_252e5f60" xml:space="preserve">
+    <value>Geldt wanneer ontruisen opnieuw wordt ingeschakeld. Bewerkte foto's houden hun methode, in de editor is die per afbeelding te wijzigen.</value>
+  </data>
+  <data name="Verfahren_d9d9f649" xml:space="preserve">
+    <value>Methode</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_604e66ba" xml:space="preserve">
+    <value>Voor het ontwikkelen rekent op de sensorgegevens en is veel sneller. Na het ontwikkelen rekent op het ontwikkelde beeld. Bij een al ontruiste afbeelding schakelt de keuze om; elke methode rekent daarvoor maar één keer.</value>
+  </data>
+  <data name="Verfahren_des_Entrauschens_gewechselt_efd5d0b9" xml:space="preserve">
+    <value>Ontruismethode gewijzigd</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_nach_dem_Entwickeln_St_rke_7a8d20b1" xml:space="preserve">
+    <value>Ontruist met model na het ontwikkelen, sterkte {0}</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_vor_dem_Entwickeln_St_rke__70b7342d" xml:space="preserve">
+    <value>Ontruist met model voor het ontwikkelen, sterkte {0}</value>
+  </data>
+  <data name="Entrauschen_vor_dem_Entwickeln_b3e7c834" xml:space="preserve">
+    <value>Ontruisen voor het ontwikkelen</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_53e6c2ca" xml:space="preserve">
+    <value>Ontruist RAW-bestanden van camera's met een Bayer-sensor al op de sensorgegevens, klein en snel. X-Trans, andere RAW-bestanden en voltooide afbeeldingen hebben de groep voor ontruisen nodig.</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>RAW-bestanden van de meeste camera's snel ontruisen.</value>
+  </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>
   </data>

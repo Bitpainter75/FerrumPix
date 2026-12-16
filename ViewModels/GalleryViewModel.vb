@@ -15466,8 +15466,7 @@ Namespace ViewModels
                     NoteBatchCameraProfile(adj, VariantKey.FileOf(recipeKey), adj.ApplyTransferredCameraProfileFrom(template, VariantKey.FileOf(recipeKey)))
                     ' Erst danach, sonst passte der Stand oben nie zur Messung.
                     If denoiseStrength.HasValue AndAlso Not adj.RawModelDenoise Then
-                        adj.RawModelDenoise = True
-                        adj.RawModelDenoiseStrength = CSng(denoiseStrength.Value)
+                        adj.EnableModelDenoise(CSng(denoiseStrength.Value), ImageAdjustments.ModelDenoiseMethodForNewRecipe(VariantKey.FileOf(recipeKey)))
                     End If
                 End Sub,
                 developedThumbnail:=True,
@@ -15915,7 +15914,8 @@ Namespace ViewModels
                                                             sourcesIncludeJpg:=BatchIncludesJpg(targetItems),
                                                             recipeCount:=recipeCount,
                                                             denoiseBlockedCount:=denoiseBlockedCount,
-                                                            deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems))
+                                                            deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems),
+                                                            denoiseSources:=targetItems.Select(Function(i) i.FilePath).ToList())
             If result Is Nothing Then Return
             Dim applyPendingBaked = result.ApplyPendingBaked
 
@@ -17972,7 +17972,8 @@ Namespace ViewModels
                 FirstOrDefault(Function(pth) Not String.IsNullOrEmpty(pth) AndAlso File.Exists(pth))
             Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.FilePath))
             Dim result = Await _mainVm.ShowExportToAsync(targetItems.Count, folderHint, samplePath,
-                                                         deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems))
+                                                         deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems),
+                                                         denoiseSources:=targetItems.Select(Function(i) i.FilePath).ToList())
             If result Is Nothing Then Return
             Dim applyPendingBaked = result.ApplyPendingBaked
 
@@ -18825,7 +18826,10 @@ Namespace ViewModels
                 companions.Add((RawSidecarService.SidecarPathFor(target), RawSidecarService.SidecarPathFor(aside)))
                 ' Die angehaengte XMP in der Schreibweise, in der sie daliegt (auch "foto.cr2.XMP").
                 companions.Add((If(XmpSidecarService.ExistingXmpPath(target & ".xmp", strict:=False), target & ".xmp"), aside & ".xmp"))
-                companions.Add((ModelDenoiseFileService.PathFor(target), ModelDenoiseFileService.PathFor(aside)))
+                Dim denoised = ModelDenoiseFileService.AllPathsFor(target), denoisedAside = ModelDenoiseFileService.AllPathsFor(aside)
+                For index = 0 To denoised.Count - 1
+                    companions.Add((denoised(index), denoisedAside(index)))
+                Next
                 ' Die .rrdata eines anderen Entwicklers samt virtuellen Kopien gehoert ebenso nur
                 ' diesem Ziel; blieb sie, scheiterte das Mitnehmen der Quelle an ihr.
                 For Each rrdata In RawSidecarService.ExistingRrdataFiles(target)

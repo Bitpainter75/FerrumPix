@@ -3990,6 +3990,31 @@ Namespace ViewModels
             End Set
         End Property
 
+        Public ReadOnly Property PreferredRawDenoiseOptions As IReadOnlyList(Of String)
+            Get
+                Return RawDenoiseMethod.Labels
+            End Get
+        End Property
+
+        ''' <summary>Das Verfahren fuer ein neu eingeschaltetes Entrauschen von RAWs
+        ''' (AppSettings.PreferredRawDenoise), als Beschriftung der Auswahlliste. Sofort geschrieben, und
+        ''' der Editor liest seine Auswahl neu: ein offenes Bild ohne Entrauschen folgt der Einstellung.</summary>
+        Public Property PreferredRawDenoiseLabel As String
+            Get
+                Return New RawDenoiseMethod(_preferredRawDenoise, RawDenoiseMethod.CurrentMosaicNetwork).Label
+            End Get
+            Set(value As String)
+                If Not RawDenoiseMethod.Labels.Contains(value) Then Return
+                Dim key = If(RawDenoiseMethod.FromLabel(value).IsTreeNet, RawDenoiseMethod.TreeNetName, RawDenoiseMethod.MosaicName)
+                If String.Equals(_preferredRawDenoise, key, StringComparison.Ordinal) Then Return
+                _preferredRawDenoise = key
+                AppSettingsService.Update(Sub(s) s.PreferredRawDenoise = key)
+                Me.RaisePropertyChanged(NameOf(PreferredRawDenoiseLabel))
+                _mainVm?.Editor?.RefreshModelAvailability()
+            End Set
+        End Property
+        Private _preferredRawDenoise As String = RawDenoiseMethod.MosaicName
+
         ''' <summary>Das Ergebnis des Entrauschens mit Modell als .fpdnz neben der RAW behalten
         ''' (ModelDenoiseFileService). Sofort geschrieben wie die Grafikkarte: Editor und Export
         ''' lesen die Einstellung selbst. Ausschalten laesst vorhandene Dateien liegen: sie werden
@@ -5802,6 +5827,7 @@ Namespace ViewModels
             _videoHardwareAcceleration = _appSettings.VideoHardwareAcceleration
             _gpuAccelerationEnabled = _appSettings.GpuAccelerationEnabled
             _keepModelDenoiseFiles = _appSettings.KeepModelDenoiseFiles
+            _preferredRawDenoise = AppSettingsService.NormalizePreferredRawDenoise(_appSettings.PreferredRawDenoise)
             _gpuImageProcessing = _appSettings.GpuImageProcessing
             _gpuDragDisplay = _appSettings.GpuDragDisplay
             _modelThreadCount = AppSettingsService.NormalizeModelThreadCount(_appSettings.ModelThreadCount)
@@ -8096,6 +8122,8 @@ Namespace ViewModels
                         description = LocalizationService.T("Ortsnamen zu den Koordinaten im Bild, ohne Abfrage im Netz")
                     Case "Entrauschen"
                         description = LocalizationService.T("Rauschen aus hohen ISO-Werten entfernen, mit erhaltener Feinstruktur. Zwei Wege: gründlich und zügig.")
+                    Case "Entrauschen vor dem Entwickeln"
+                        description = LocalizationService.T("Entrauscht RAW-Dateien von Kameras mit Bayer-Sensor schon auf den Sensordaten, klein und schnell. Für X-Trans, andere RAWs und fertige Bilder braucht es die Gruppe Entrauschen.")
                     Case "Hochskalieren"
                         description = LocalizationService.T("Ein Foto zwei- oder vierfach vergrößern, mit neu gesetzten Kanten statt gemittelter Bildpunkte. Fünf Modelle für Fotos und Zeichnungen.")
                     Case "Automatische Stichwörter"
@@ -8112,6 +8140,7 @@ Namespace ViewModels
                     Case "Geschlossene Augen" : anzeigeName = LocalizationService.T("Geschlossene Augen")
                     Case "Orte" : anzeigeName = LocalizationService.T("Orte")
                     Case "Entrauschen" : anzeigeName = LocalizationService.T("Entrauschen")
+                    Case "Entrauschen vor dem Entwickeln" : anzeigeName = LocalizationService.T("Entrauschen vor dem Entwickeln")
                     Case "Hochskalieren" : anzeigeName = LocalizationService.T("Hochskalieren")
                     Case "Automatische Stichwörter" : anzeigeName = LocalizationService.T("Automatische Stichwörter")
                     Case "Objektauswahl" : anzeigeName = LocalizationService.T("Objektauswahl")

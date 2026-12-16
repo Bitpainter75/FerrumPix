@@ -798,9 +798,9 @@ Namespace Services
         ''' nicht: sie ist in Sekunden geladen und braucht keine Zustimmung
         ''' (<see cref="LoadRecipeModelDenoiseFile"/>).</summary>
         Friend Shared Function NeedsModelDenoiseRun(path As String, adj As ImageAdjustments) As Boolean
-            Return adj IsNot Nothing AndAlso adj.RawModelDenoise AndAlso DenoiseModelService.Available AndAlso
-                   DenoiseModelService.SupportsFile(path) AndAlso Not RawDecodeService.HasModelDenoised(path) AndAlso
-                   Not RawDecodeService.HasMatchingModelDenoiseFile(path)
+            Return adj IsNot Nothing AndAlso adj.RawModelDenoise AndAlso DenoiseModelService.AvailableFor(adj.ModelDenoiseMethod()) AndAlso
+                   DenoiseModelService.SupportsFile(path) AndAlso Not RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) AndAlso
+                   Not RawDecodeService.HasMatchingModelDenoiseFile(path, adj.ModelDenoiseMethod())
         End Function
 
         ''' <summary>Fuer jeden Ausgabeweg, auch OHNE Zustimmung zu den Modelllaeufen: traegt das
@@ -817,9 +817,9 @@ Namespace Services
                                                      Optional cancel As Threading.CancellationToken = Nothing)
             If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return
             If Not RawPreviewService.IsSupportedRaw(path) Then Return
-            If RawDecodeService.HasModelDenoised(path) Then Return
-            Dim promised = RawDecodeService.HasMatchingModelDenoiseFile(path)
-            If RawDecodeService.LoadModelDenoiseFile(path) Then Return
+            If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return
+            Dim promised = RawDecodeService.HasMatchingModelDenoiseFile(path, adj.ModelDenoiseMethod())
+            If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return
             If Not promised Then Return
             DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: .fpdnz passte im Kopf, liess sich aber nicht lesen - Modell rechnet nach")
             PrepareRecipeModelDenoise(path, adj, cancel)
@@ -834,14 +834,15 @@ Namespace Services
                                                     Optional cancel As Threading.CancellationToken = Nothing)
             If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return
             If Not RawPreviewService.IsSupportedRaw(path) Then Return
-            If RawDecodeService.HasModelDenoised(path) Then Return
+            If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return
             ' Eine passende .fpdnz neben der RAW ersetzt das Modell, auch wenn es fehlt.
-            If RawDecodeService.LoadModelDenoiseFile(path) Then Return
-            If Not DenoiseModelService.Available Then
-                DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: Modell fehlt - ohne Entrauschen")
+            If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return
+            If Not DenoiseModelService.AvailableFor(adj.ModelDenoiseMethod()) Then
+                DiagnosticLogService.LogAlways("Entrauschen",
+                    $"{IO.Path.GetFileName(path)}: Modell {adj.ModelDenoiseMethod()} fehlt - ohne Entrauschen")
                 Return
             End If
-            RawDecodeService.PrepareModelDenoise(path, cancel)
+            RawDecodeService.PrepareModelDenoise(path, cancel, adj.ModelDenoiseMethod())
         End Sub
 
         ''' <summary>Ein vermerktes Objektentfernen. Ohne Maske gibt es nichts nachzuziehen - sie IST
@@ -1673,6 +1674,7 @@ Namespace Services
                 .CropSensorEdge = adj.RawSensorEdgeCrop,
                 .CropCameraAspect = adj.RawCameraAspectCrop,
                 .ModelDenoiseStrength = adj.ModelDenoiseStrengthForDecode(),
+                .ModelDenoiseMethod = adj.ModelDenoiseMethod(),
                 .ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion,
                 .HighlightColorVersion = adj.HighlightColorVersion,
                 .CameraProfile = adj.CameraProfile,

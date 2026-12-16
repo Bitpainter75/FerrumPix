@@ -74,6 +74,8 @@ Namespace Services
             ''' steckt, -1 fuer keines. Gilt, was WIRKLICH darin steckt: ein Decode, fuer den das Ergebnis
             ''' des Modells noch fehlte, traegt -1, auch wenn es verlangt war.</summary>
             Public ModelDenoise As Double = -1
+            ''' <summary>Das Verfahren dieses Entrauschens; ohne Bedeutung, wenn keines darin steckt.</summary>
+            Public ModelDenoiseMethod As RawDenoiseMethod
             ''' <summary>Ob der zwischengespeicherte Decode eine CHDK-DNG auf dem alten Weg an der
             ''' Basisstufe vorbei ist (ChdkOnLegacyPath). Dieselbe Datei kann je nach Fassung im Rezept
             ''' beide Wege nehmen; die Grundbelichtung im Schluessel trennt sie nicht sicher.</summary>

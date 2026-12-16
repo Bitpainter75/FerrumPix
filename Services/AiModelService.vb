@@ -431,6 +431,16 @@ Namespace Services
             End Property
         End Class
 
+        ''' <summary>PLATZHALTER: Groesse und Pruefsumme von raw-denoise-bayer-v1.onnx. Das Netz wird noch
+        ''' trainiert, und die Datei liegt noch nicht bei den Modellen zum Herunterladen. Vor der
+        ''' Veroeffentlichung beide Werte der endgueltigen Datei eintragen; mit diesen hier lehnt der
+        ''' Download sie ab.
+        '''
+        ''' Das Netz ist ein EIGENES, von Grund auf selbst trainiertes, unter der Lizenz der Anwendung
+        ''' (GPL-3.0). Es hat keine fremde Urquelle.</summary>
+        Private Const MosaicModelBytes As Long = 5029102
+        Private Const MosaicModelSha256 As String = "28597c367aeb33a9d3614653ff9dfbeccc98c52691d47c0889b54d0d1baeec49"
+
         ''' <summary>Alle Modelle, die die Anwendung kennt. Wer eines hinzufuegt, traegt es hier ein;
         ''' sonst wird es beim Start nicht gesucht und die Funktion bliebe unsichtbar.
         '''
@@ -501,6 +511,10 @@ Namespace Services
                                         .FileName = "nafnet-v1.onnx", .Group = "Entrauschen",
                                         .Purpose = "Rauschen in fertigen Bildern entfernen", .Bytes = 118995025, .GpuAllowed = True,
                                         .Sha256 = "052c9238b420e8f232c4030e583426a9ce2bff36d2305fb2484509361cbe395d"},
+                New ModelEntry With {.Key = "raw-denoise-bayer",
+                                        .FileName = "raw-denoise-bayer-v1.onnx", .Group = "Entrauschen vor dem Entwickeln",
+                                        .Purpose = "Rauschen in RAW-Dateien mit Bayer-Sensor entfernen", .Bytes = MosaicModelBytes, .GpuAllowed = True,
+                                        .Sha256 = MosaicModelSha256},
                 New ModelEntry With {.Key = "realesrgan-x4",
                                         .FileName = "realesrgan-x4-v1.onnx", .Group = "Hochskalieren",
                                         .Purpose = "Vierfach, gründlich", .Bytes = 67051642, .GpuAllowed = True,
@@ -997,6 +1011,17 @@ Namespace Services
             ' die niemanden etwas angehen und echte Meldungen zudecken.
             options.LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR
             Return options
+        End Function
+
+        ''' <summary>Eine EIGENE Sitzung auf dem Prozessor, neben der in der Liste. Fuer einen Dienst, der
+        ''' einzelne Kacheln nachrechnet, die die Karte nicht brauchbar lieferte, waehrend die uebrigen
+        ''' dort weiterlaufen (DenoiseModelServiceMosaic.vb). Sie gehoert dem Aufrufer, der gibt sie
+        ''' frei.</summary>
+        Friend Shared Function NewProcessorSession(fileName As String) As InferenceSession
+            Dim threads = AppSettingsService.EffectiveModelThreadCount(AppSettingsService.Load().ModelThreadCount)
+            Using options = BuildOptions(threads, fileName)
+                Return New InferenceSession(ModelPath(fileName), options)
+            End Using
         End Function
 
         ''' <summary>Das Schloss, unter dem GENAU DIESE Modelldatei gebaut wird.

@@ -11515,6 +11515,48 @@
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>ลบนอยส์จากไฟล์ RAW</value>
   </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>ลบนอยส์จากไฟล์ RAW ของเซนเซอร์ Bayer</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_6005ec8d" xml:space="preserve">
+    <value>ก่อนล้างภาพ</value>
+  </data>
+  <data name="Nach_dem_Entwickeln_6f804637" xml:space="preserve">
+    <value>หลังล้างภาพ</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>ลดนอยส์ไฟล์ RAW ด้วยโมเดล</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_ec4ca7bb" xml:space="preserve">
+    <value>ก่อนล้างภาพจะคำนวณจากข้อมูลเซ็นเซอร์และเร็วกว่ามาก ใช้ได้กับกล้องที่มีเซ็นเซอร์ Bayer ซึ่งก็คือเกือบทั้งหมด หลังล้างภาพจะคำนวณจากภาพที่ล้างแล้วและใช้ได้กับไฟล์ RAW ทุกไฟล์ X-Trans และเซ็นเซอร์อื่นใช้วิธีนี้เสมอ</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_252e5f60" xml:space="preserve">
+    <value>มีผลเมื่อเปิดการลดนอยส์ใหม่ ภาพที่แก้ไขแล้วยังคงใช้วิธีเดิม และเปลี่ยนได้ทีละภาพในโปรแกรมแก้ไข</value>
+  </data>
+  <data name="Verfahren_d9d9f649" xml:space="preserve">
+    <value>วิธี</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_604e66ba" xml:space="preserve">
+    <value>ก่อนล้างภาพจะคำนวณจากข้อมูลเซ็นเซอร์และเร็วกว่ามาก หลังล้างภาพจะคำนวณจากภาพที่ล้างแล้ว หากภาพลดนอยส์แล้ว การเลือกจะสลับวิธี โดยแต่ละวิธีคำนวณเพียงครั้งเดียว</value>
+  </data>
+  <data name="Verfahren_des_Entrauschens_gewechselt_efd5d0b9" xml:space="preserve">
+    <value>เปลี่ยนวิธีลดนอยส์แล้ว</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_nach_dem_Entwickeln_St_rke_7a8d20b1" xml:space="preserve">
+    <value>ลดนอยส์ด้วยโมเดลหลังล้างภาพแล้ว ความแรง {0}</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_vor_dem_Entwickeln_St_rke__70b7342d" xml:space="preserve">
+    <value>ลดนอยส์ด้วยโมเดลก่อนล้างภาพแล้ว ความแรง {0}</value>
+  </data>
+  <data name="Entrauschen_vor_dem_Entwickeln_b3e7c834" xml:space="preserve">
+    <value>ลดนอยส์ก่อนล้างภาพ</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_53e6c2ca" xml:space="preserve">
+    <value>ลดนอยส์ไฟล์ RAW จากกล้องที่มีเซ็นเซอร์ Bayer ตั้งแต่ข้อมูลเซ็นเซอร์ เล็กและเร็ว สำหรับ X-Trans ไฟล์ RAW อื่น และภาพสำเร็จ ต้องใช้กลุ่มลดนอยส์</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>ลดนอยส์ไฟล์ RAW จากกล้องส่วนใหญ่ได้อย่างรวดเร็ว</value>
+  </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>
   </data>

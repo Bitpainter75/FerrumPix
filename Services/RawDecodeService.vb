@@ -888,18 +888,18 @@ Namespace Services
         Private Shared Function DecodeCoreFor(request As DecodeRequest, exposureEv As Double) As SKBitmap
             ' Verlangt die Ausgabe 16 Bit, nimmt das Umsetzen das tiefe Bild gleich mit
             ' (RawDecodeServiceDeep.vb); hier steht, woher die linearen Daten kommen.
-            Using ArmDeepCapture(request.Path, request.WriteTime, request.Demosaic, request.ModelDenoise)
+            Using ArmDeepCapture(request.Path, request.WriteTime, request.Demosaic, request.ModelDenoise, request.ModelDenoiseMethod)
                 ' Ohne reentrante libraw laufen die nativen Aufrufe nacheinander - die
                 ' Thumbnail-Erzeugung ruft aus mehreren Threads hier herein (Parallel.For).
                 If _reentrant Then
                     Return DecodeCore(request.Path, request.BaseEv, request.Lens, recoverHighlights:=request.RecoverHighlights,
-                                      knee:=request.Knee, sliderEv:=exposureEv, modelDenoise:=request.ModelDenoise,
+                                      knee:=request.Knee, sliderEv:=exposureEv, modelDenoise:=request.ModelDenoise, modelDenoiseMethod:=request.ModelDenoiseMethod,
                                       chdkVersion:=request.ChdkVersion, highlightColorVersion:=request.HighlightColorVersion,
                                       cameraProfile:=request.CameraProfile)
                 End If
                 SyncLock _nativeLock
                     Return DecodeCore(request.Path, request.BaseEv, request.Lens, recoverHighlights:=request.RecoverHighlights,
-                                      knee:=request.Knee, sliderEv:=exposureEv, modelDenoise:=request.ModelDenoise,
+                                      knee:=request.Knee, sliderEv:=exposureEv, modelDenoise:=request.ModelDenoise, modelDenoiseMethod:=request.ModelDenoiseMethod,
                                       chdkVersion:=request.ChdkVersion, highlightColorVersion:=request.HighlightColorVersion,
                                       cameraProfile:=request.CameraProfile)
                 End SyncLock
@@ -921,6 +921,7 @@ Namespace Services
             Cache.RecoverHighlights = request.RecoverHighlights
             Cache.Knee = request.Knee
             Cache.ModelDenoise = request.ModelDenoise
+            Cache.ModelDenoiseMethod = request.ModelDenoiseMethod
             Cache.LegacyChdk = request.LegacyChdk
             Cache.HighlightColorVersion = request.HighlightColorVersion
             Cache.CameraProfileKey = request.CameraProfileKey
@@ -979,6 +980,8 @@ Namespace Services
             Public RecoverHighlights As Boolean
             Public Knee As Double
             Public ModelDenoise As Double
+            ''' Das Verfahren dazu; der leere Wert, wenn keines darin steckt.
+            Public ModelDenoiseMethod As RawDenoiseMethod
             ''' Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion).
             Public HighlightColorVersion As Integer
             ''' Das Kameraprofil (RawDecodeServiceCameraProfile.vb) und sein Schluessel, leer ohne.
@@ -988,12 +991,13 @@ Namespace Services
             ''' <summary>Dieselben Groessen als eine Zeichenkette, fuer Zwischenspeicher ausserhalb
             ''' dieser Klasse.</summary>
             Public Function KeyText() As String
-                ' Ohne Profil derselbe Text wie vorher.
+                ' Ohne Profil und ohne Entrauschen auf dem Mosaik derselbe Text wie vorher.
                 Return String.Format(Globalization.CultureInfo.InvariantCulture,
                     "{0}|{1}|{2}|{3:R}|{4}|{5}|{6}|{7}|{8:R}|{9:R}|{10}|{11}",
                     Path, WriteTime.Ticks, LegacyChdk, BaseEv, Demosaic, Unclip, RecoverHighlights,
                     LensKeyText, Knee, ModelDenoise, ChdkVersion, HighlightColorVersion) &
-                    If(CameraProfileKey.Length = 0, "", "|dcp" & CameraProfileKey)
+                    If(CameraProfileKey.Length = 0, "", "|dcp" & CameraProfileKey) &
+                    If(ModelDenoiseMethod.IsTreeNet, "", "|dn" & ModelDenoiseMethod.KeyText)
             End Function
         End Class
 
@@ -1035,7 +1039,8 @@ Namespace Services
             ' Das Entrauschen mit Modell zaehlt nur, wenn sein Ergebnis bereitliegt; der Decode
             ' rechnet es nie selbst (RawDecodeServiceModelDenoise.vb).
             request.ModelDenoise = If(lensChoice IsNot Nothing AndAlso lensChoice.ModelDenoiseStrength >= 0 AndAlso
-                                      HasModelDenoised(path), lensChoice.ModelDenoiseStrength, -1.0)
+                                      HasModelDenoised(path, lensChoice.ModelDenoiseMethod), lensChoice.ModelDenoiseStrength, -1.0)
+            If request.ModelDenoise >= 0 Then request.ModelDenoiseMethod = lensChoice.ModelDenoiseMethod
             Return request
         End Function
 
@@ -1051,6 +1056,7 @@ Namespace Services
                    Cache.RecoverHighlights = request.RecoverHighlights AndAlso
                    Cache.Knee = request.Knee AndAlso
                    Cache.ModelDenoise = request.ModelDenoise AndAlso
+                   Cache.ModelDenoiseMethod = request.ModelDenoiseMethod AndAlso
                    Cache.LegacyChdk = request.LegacyChdk AndAlso
                    Cache.HighlightColorVersion = request.HighlightColorVersion AndAlso
                    String.Equals(Cache.CameraProfileKey, request.CameraProfileKey, StringComparison.Ordinal) AndAlso
@@ -3150,7 +3156,8 @@ Namespace Services
                                                       Optional modelDenoise As Double = -1,
                                                       Optional deep As Boolean = False,
                                                       Optional highlightColorVersion As Integer = 0,
-                                                      Optional cameraProfile As CameraProfileStage = Nothing) As SKBitmap
+                                                      Optional cameraProfile As CameraProfileStage = Nothing,
+                                                      Optional modelDenoiseMethod As RawDenoiseMethod = Nothing) As SKBitmap
             ' <deep>: statt des 8-Bit-Bilds das tiefe fuer die 16-Bit-Ausgabe (RawDecodeServiceDeep.vb).
             ' <highlightColorVersion>: Fassung der Farbe heller Flaechen; sie wirkt beim Umsetzen, die
             ' gesicherten Daten sind fuer jede Fassung dieselben.
@@ -3200,7 +3207,7 @@ Namespace Services
                 End If
                 Dim brightColor = BrightColorFor(highlightColorVersion, pullClip)
                 ' Mit Entrauschen aus dessen Ergebnis (RawDecodeServiceModelDenoise.vb).
-                Dim denoisedSource = ModelDenoisedSource(path, pin.AddrOfPinnedObject(), width, height, modelDenoise, toneMatrix)
+                Dim denoisedSource = ModelDenoisedSource(path, pin.AddrOfPinnedObject(), width, height, modelDenoise, toneMatrix, modelDenoiseMethod)
                 If denoisedSource IsNot Nothing Then
                     Dim denoisedPin = GCHandle.Alloc(denoisedSource, GCHandleType.Pinned)
                     Try
@@ -3914,7 +3921,9 @@ Namespace Services
 
         ''' <summary>rawdata.raw_image, gefunden ueber die Kopie von iparams dahinter; siehe
         ''' MeasureMaskedBlack. IntPtr.Zero, wenn nicht eindeutig.</summary>
-        Private Shared Function FindRawImage(handle As IntPtr) As IntPtr
+        ''' <param name="copyOffset">Wo im Handle die Kopie von iparams steht. Dahinter folgen Masse und
+        ''' Farbdaten der Rohdaten (RawDecodeServiceMosaicDenoise.vb).</param>
+        Private Shared Function FindRawImage(handle As IntPtr, Optional ByRef copyOffset As Integer = 0) As IntPtr
             Dim iparams = _getIparams(handle)
             Dim iparamsOffset = CLng(iparams) - CLng(handle)
             If iparamsOffset <= 0 OrElse iparamsOffset > 4096 Then Return IntPtr.Zero
@@ -3946,6 +3955,7 @@ Namespace Services
                 If Not buffersEmpty Then Continue For
                 If found <> IntPtr.Zero Then Return IntPtr.Zero ' nicht eindeutig
                 found = New IntPtr(rawImage)
+                copyOffset = offset
             Next
             Return found
         End Function
@@ -4014,7 +4024,12 @@ Namespace Services
                                            Optional modelDenoise As Double = -1,
                                            Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion,
                                            Optional highlightColorVersion As Integer = 0,
-                                           Optional cameraProfile As CameraProfileStage = Nothing) As SKBitmap
+                                           Optional cameraProfile As CameraProfileStage = Nothing,
+                                           Optional modelDenoiseMethod As RawDenoiseMethod = Nothing,
+                                           Optional mosaicStage As MosaicStage = Nothing) As SKBitmap
+            ' <mosaicStage>: ein Durchgang fuer das Entrauschen auf dem Mosaik
+            ' (RawDecodeServiceMosaicDenoise.vb). Er nimmt nichts aus dem Zwischenspeicher und legt
+            ' dort nichts ab.
             ' <cameraProfile>: das gewaehlte Kameraprofil; es wirkt beim Umsetzen, die linearen
             ' Daten sind fuer jedes Profil dieselben (RawDecodeServiceCameraProfile.vb).
             ' Die linearen Daten des Zwischenspeichers gelten nur fuer den Weg durch die Stufe. Eine
@@ -4036,12 +4051,13 @@ Namespace Services
             Dim writeTime As DateTime = Nothing
             Dim demosaic = ConfiguredDemosaic()
             Dim keepRaw = Not useHalfSize OrElse HalfSizeRawCacheForMeasurement
-            If keepRaw AndAlso Not legacyChdk Then
+            If keepRaw AndAlso Not legacyChdk AndAlso mosaicStage Is Nothing Then
                 Try
                     writeTime = File.GetLastWriteTimeUtc(path)
                     Dim reused = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, sliderEv, useHalfSize,
                                                        If(useHalfSize, -1.0, modelDenoise),
-                                                       highlightColorVersion:=highlightColorVersion, cameraProfile:=cameraProfile)
+                                                       highlightColorVersion:=highlightColorVersion, cameraProfile:=cameraProfile,
+                                                       modelDenoiseMethod:=modelDenoiseMethod)
                     If reused IsNot Nothing Then
                         Threading.Interlocked.Increment(RawCacheHits)
                         DiagnosticLogService.LogAlways("RawDecodeService.RawCache", "Treffer, LibRaw uebersprungen")
@@ -4107,6 +4123,8 @@ Namespace Services
                 If useHalfSize Then TryEnableHalfSize(handle)
                 ' Kameras, deren Schwarz- und Weisspunkt LibRaw falsch liest (LevelOverrides).
                 TryApplyLevelOverride(handle, path)
+                ' Hier und nicht erst am Mosaik: das Lesen stellt Ausgabefarbraum und Lichtermodus zurueck.
+                mosaicStage?.ReadUserLevels(handle)
                 ' Kameras, fuer die LibRaw keine Farbmatrix hat (CameraColorMatrixTable). Angewandt
                 ' wird sie nach dem Entwickeln auf die linearen Daten, siehe ApplyCameraMatrix.
                 Dim ownMatrix = OwnCameraMatrix(handle)
@@ -4268,6 +4286,10 @@ Namespace Services
                 ' nicht an, die Ecken kamen bis zu zwei Blenden zu dunkel (DngGainMapService).
                 ApplyDngGainMaps(handle, path)
 
+                ' Das Entrauschen auf dem Mosaik als LETZTER Schritt vor LibRaws Entwicklung: im ersten
+                ' Durchgang lesen und aufhoeren, im zweiten das Mosaik ersetzen.
+                If mosaicStage IsNot Nothing AndAlso Not mosaicStage.Exchange(handle) Then Return Nothing
+
                 If NoteIfCancelled(PerformanceTraceService.Measure("RAW: entwickeln (LibRaw)", Function() NativeProcess(handle)),
                                    path, "Entwickeln") <> 0 Then Return Nothing
                 Dim errc = 0
@@ -4361,6 +4383,12 @@ Namespace Services
                             DiagnosticLogService.LogAlways("RawDecodeService.CameraMatrix", "eigene Farbmatrix angewandt (LibRaw kennt die Kamera nicht)")
                         End If
                     End If
+                    ' Die entwickelten Daten des entrauschten Mosaiks gehen an ihren Auftrag. Drehpunkt,
+                    ' Klemmgrenzen und Zwischenspeicher bleiben die der verrauschten.
+                    If mosaicStage IsNot Nothing Then
+                        mosaicStage.TakeLinear(pixels, width, height, normalization)
+                        Return Nothing
+                    End If
                     ' Der Drehpunkt des Kontrasts haengt nur an diesen linearen Daten; einmal je Decode
                     ' (RawDecodeServiceContrastPivot.vb). Ein neuer LibRaw-Lauf rechnet ihn neu, falls
                     ' die Datei sich geaendert hat.
@@ -4450,7 +4478,7 @@ Namespace Services
                     End If
                     ' Mit Entrauschen aus dessen Ergebnis statt aus den verrauschten Daten.
                     Dim denoisedSource = If(keepRaw AndAlso Not useHalfSize,
-                                            ModelDenoisedSource(path, pixels, width, height, modelDenoise, toneMatrix), Nothing)
+                                            ModelDenoisedSource(path, pixels, width, height, modelDenoise, toneMatrix, modelDenoiseMethod), Nothing)
                     If denoisedSource IsNot Nothing Then
                         Dim denoisedPin = GCHandle.Alloc(denoisedSource, GCHandleType.Pinned)
                         Try

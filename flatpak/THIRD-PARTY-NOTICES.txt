@@ -254,6 +254,8 @@ next to the file it belongs to.
   LaMa - Apache License 2.0
   TreeNet from RawForge - MIT License (trained on the RawNIND dataset of
   UCLouvain, Creative Commons Attribution-ShareAlike 4.0)
+  Denoising network for Bayer RAW files - GNU General Public License v3
+  (FerrumPix's own model, trained from scratch)
   NAFNet - MIT License (with BasicSR, Apache License 2.0)
   Real-ESRGAN - BSD 3-Clause License
   YuNet (OpenCV Model Zoo) - MIT License

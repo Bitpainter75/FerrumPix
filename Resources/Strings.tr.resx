@@ -11515,6 +11515,48 @@
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>RAW dosyalarından gürültüyü kaldır</value>
   </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Bayer sensörlü RAW dosyalarından gürültüyü kaldır</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_6005ec8d" xml:space="preserve">
+    <value>Geliştirmeden önce</value>
+  </data>
+  <data name="Nach_dem_Entwickeln_6f804637" xml:space="preserve">
+    <value>Geliştirmeden sonra</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>RAW dosyalarının gürültüsünü modelle azalt</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_ec4ca7bb" xml:space="preserve">
+    <value>Geliştirmeden önce, sensör verileri üzerinde çalışır ve çok daha hızlıdır. Bayer sensörlü kameralarda, yani neredeyse hepsinde mümkündür. Geliştirmeden sonra, geliştirilmiş görüntü üzerinde çalışır ve her RAW dosyasında mümkündür; X-Trans ve diğer sensörler her zaman bu yolu kullanır.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_252e5f60" xml:space="preserve">
+    <value>Gürültü azaltma yeniden açıldığında geçerlidir. Düzenlenmiş fotoğraflar yöntemini korur, düzenleyicide her görüntü için değiştirilebilir.</value>
+  </data>
+  <data name="Verfahren_d9d9f649" xml:space="preserve">
+    <value>Yöntem</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_604e66ba" xml:space="preserve">
+    <value>Geliştirmeden önce, sensör verileri üzerinde çalışır ve çok daha hızlıdır. Geliştirmeden sonra, geliştirilmiş görüntü üzerinde çalışır. Gürültüsü zaten azaltılmış bir görüntüde seçim yöntemi değiştirir; her yöntem yalnızca bir kez hesaplanır.</value>
+  </data>
+  <data name="Verfahren_des_Entrauschens_gewechselt_efd5d0b9" xml:space="preserve">
+    <value>Gürültü azaltma yöntemi değiştirildi</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_nach_dem_Entwickeln_St_rke_7a8d20b1" xml:space="preserve">
+    <value>Geliştirmeden sonra model ile gürültü azaltıldı, güç {0}</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_vor_dem_Entwickeln_St_rke__70b7342d" xml:space="preserve">
+    <value>Geliştirmeden önce model ile gürültü azaltıldı, güç {0}</value>
+  </data>
+  <data name="Entrauschen_vor_dem_Entwickeln_b3e7c834" xml:space="preserve">
+    <value>Geliştirmeden önce gürültü azaltma</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_53e6c2ca" xml:space="preserve">
+    <value>Bayer sensörlü kameraların RAW dosyalarının gürültüsünü doğrudan sensör verilerinde azaltır, küçük ve hızlıdır. X-Trans, diğer RAW dosyaları ve bitmiş görüntüler için gürültü azaltma grubu gerekir.</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>Çoğu kameranın RAW dosyalarının gürültüsünü hızla azaltın.</value>
+  </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>
   </data>

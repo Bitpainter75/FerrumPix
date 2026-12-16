@@ -11490,6 +11490,48 @@
   <data name="Rauschen_in_RAW_Dateien_entfernen_5df5ad85" xml:space="preserve">
     <value>Remove noise from RAW files</value>
   </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
+    <value>Remove noise from RAW files of Bayer sensors</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_6005ec8d" xml:space="preserve">
+    <value>Before developing</value>
+  </data>
+  <data name="Nach_dem_Entwickeln_6f804637" xml:space="preserve">
+    <value>After developing</value>
+  </data>
+  <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
+    <value>Denoise RAW files with a model</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_ec4ca7bb" xml:space="preserve">
+    <value>Before developing works on the sensor data and is much faster. It is possible for cameras with a Bayer sensor, which is almost all of them. After developing works on the developed image and is possible for every RAW file; X-Trans and other sensors always go this way.</value>
+  </data>
+  <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_252e5f60" xml:space="preserve">
+    <value>Applies when denoising is newly switched on. Edited photos keep their method, and the editor can change it for a single image.</value>
+  </data>
+  <data name="Verfahren_d9d9f649" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="Vor_dem_Entwickeln_rechnet_auf_den_Sensordaten_u_604e66ba" xml:space="preserve">
+    <value>Before developing works on the sensor data and is much faster. After developing works on the developed image. On an image that is already denoised the choice switches it over; each method only calculates once for that.</value>
+  </data>
+  <data name="Verfahren_des_Entrauschens_gewechselt_efd5d0b9" xml:space="preserve">
+    <value>Denoise method changed</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_nach_dem_Entwickeln_St_rke_7a8d20b1" xml:space="preserve">
+    <value>Denoised with model after developing, strength {0}</value>
+  </data>
+  <data name="Mit_Modell_entrauscht_vor_dem_Entwickeln_St_rke__70b7342d" xml:space="preserve">
+    <value>Denoised with model before developing, strength {0}</value>
+  </data>
+  <data name="Entrauschen_vor_dem_Entwickeln_b3e7c834" xml:space="preserve">
+    <value>Denoise before developing</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_53e6c2ca" xml:space="preserve">
+    <value>Denoises RAW files from cameras with a Bayer sensor right on the sensor data, small and fast. X-Trans, other RAW files and finished images need the Denoise group.</value>
+  </data>
+  <data name="RAW_Dateien_der_meisten_Kameras_schnell_entrausc_8a7fd87b" xml:space="preserve">
+    <value>Quickly denoise RAW files from most cameras.</value>
+  </data>
   <data name="RawForge_ef42f126" xml:space="preserve">
     <value>RawForge</value>
   </data>

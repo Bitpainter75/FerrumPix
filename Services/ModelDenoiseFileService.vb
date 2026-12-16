@@ -50,12 +50,22 @@ Namespace Services
         ''' Deflate und klein genug, dass alle Kerne zu tun haben.</summary>
         Private Const BandRows As Integer = 128
 
-        Public Shared Function PathFor(rawPath As String) As String
-            Return rawPath & Extension
+        ''' <summary>Die Datei dieses Verfahrens neben der RAW. JE VERFAHREN EINE, damit beide Ergebnisse
+        ''' nebeneinander liegen koennen und das Umschalten im Editor keines verliert: TreeNet behaelt
+        ''' den Namen von jeher ("foto.cr2.fpdnz"), das Netz auf dem Mosaik steht in
+        ''' "foto.cr2.mosaic.fpdnz".</summary>
+        Public Shared Function PathFor(rawPath As String, Optional method As RawDenoiseMethod = Nothing) As String
+            Return rawPath & If(method.IsTreeNet, "", "." & method.Name) & Extension
         End Function
 
-        Public Shared Function Exists(rawPath As String) As Boolean
-            Return Not String.IsNullOrWhiteSpace(rawPath) AndAlso File.Exists(PathFor(rawPath))
+        ''' <summary>Alle Dateien, die zu einer RAW gehoeren koennen, ob vorhanden oder nicht. Fuer alles,
+        ''' was mit der RAW mitgeht: Verschieben, Kopieren, Loeschen.</summary>
+        Public Shared Function AllPathsFor(rawPath As String) As IReadOnlyList(Of String)
+            Return New String() {PathFor(rawPath, RawDenoiseMethod.TreeNet), PathFor(rawPath, RawDenoiseMethod.Mosaic)}
+        End Function
+
+        Public Shared Function Exists(rawPath As String, Optional method As RawDenoiseMethod = Nothing) As Boolean
+            Return Not String.IsNullOrWhiteSpace(rawPath) AndAlso File.Exists(PathFor(rawPath, method))
         End Function
 
         ''' <summary>Ist die Einstellung an? Ohne sie wird nichts geschrieben; gelesen wird eine
@@ -69,14 +79,14 @@ Namespace Services
         ''' <summary>Die Daten schreiben, atomar ueber eine Zwischendatei. False bei jedem Fehler (kein
         ''' Schreibrecht, Platte voll); die Bearbeitung selbst haengt nicht daran.</summary>
         Public Shared Function TryWrite(rawPath As String, key As String, width As Integer, height As Integer,
-                                        data As Byte()) As Boolean
+                                        data As Byte(), Optional method As RawDenoiseMethod = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) OrElse String.IsNullOrEmpty(key) OrElse data Is Nothing Then Return False
             If width <= 0 OrElse height <= 0 OrElse CLng(data.Length) <> CLng(width) * height * 6 Then Return False
             Dim temp As String = Nothing
             Try
                 ' Liegt neben der RAW im Bestand: durch einen symbolischen Verweis hindurch schreiben
                 ' und die Zugriffsrechte der alten Datei behalten (ImageProcessor.WriteFileAtomic).
-                Dim target = ImageProcessor.ResolveWriteTarget(PathFor(rawPath))
+                Dim target = ImageProcessor.ResolveWriteTarget(PathFor(rawPath, method))
                 Dim bandCount = (height + BandRows - 1) \ BandRows
                 Dim bands = New Byte(bandCount - 1)() {}
                 Parallel.For(0, bandCount, Sub(b) bands(b) = PackBand(data, width, height, b))
@@ -118,11 +128,12 @@ Namespace Services
 
         ''' <summary>Die Daten lesen, wenn die Datei da ist und ihr Schluessel passt; sonst Nothing.
         ''' Eine beschaedigte Datei ist kein Fehler fuer den Nutzer: dann rechnet das Modell.</summary>
-        Public Shared Function TryRead(rawPath As String, key As String, ByRef width As Integer, ByRef height As Integer) As Byte()
+        Public Shared Function TryRead(rawPath As String, key As String, ByRef width As Integer, ByRef height As Integer,
+                                       Optional method As RawDenoiseMethod = Nothing) As Byte()
             width = 0
             height = 0
             If String.IsNullOrWhiteSpace(rawPath) OrElse String.IsNullOrEmpty(key) Then Return Nothing
-            Dim source = PathFor(rawPath)
+            Dim source = PathFor(rawPath, method)
             If Not File.Exists(source) Then Return Nothing
             Try
                 Using stream As New FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20)
@@ -157,9 +168,9 @@ Namespace Services
         ''' Kopf und Laengentabelle, entpackt nichts. Was das nicht findet, ist ein Bruch mitten in
         ''' den Daten; den meldet erst Deflate beim Lesen (Pruefsumme je Band), und der Ausgabeweg
         ''' rechnet dann nach (ImageProcessor.LoadRecipeModelDenoiseFile).</summary>
-        Public Shared Function Matches(rawPath As String, key As String) As Boolean
+        Public Shared Function Matches(rawPath As String, key As String, Optional method As RawDenoiseMethod = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) OrElse String.IsNullOrEmpty(key) Then Return False
-            Dim source = PathFor(rawPath)
+            Dim source = PathFor(rawPath, method)
             If Not File.Exists(source) Then Return False
             Try
                 Using stream As New FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read)
@@ -292,18 +303,20 @@ Namespace Services
             Return True
         End Function
 
-        ''' <summary>Die Datei zu dieser RAW entfernen, falls es eine gibt. False nur, wenn sie da
-        ''' ist und nicht weg geht.</summary>
+        ''' <summary>Die Dateien zu dieser RAW entfernen, gleich welchen Verfahrens, falls es welche gibt.
+        ''' False nur, wenn eine da ist und nicht weg geht.</summary>
         Public Shared Function Delete(rawPath As String) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) Then Return True
-            Dim target = PathFor(rawPath)
-            Try
-                If File.Exists(target) Then File.Delete(target)
-                Return True
-            Catch ex As Exception
-                DiagnosticLogService.LogException("ModelDenoiseFile.Delete", ex)
-                Return False
-            End Try
+            Dim complete = True
+            For Each target In AllPathsFor(rawPath)
+                Try
+                    If File.Exists(target) Then File.Delete(target)
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("ModelDenoiseFile.Delete", ex)
+                    complete = False
+                End Try
+            Next
+            Return complete
         End Function
 
     End Class
