@@ -1890,8 +1890,8 @@ Namespace Services
         ''' DAS REZEPT GILT, nicht die Einstellung. Ein Rezept ohne das Feld stammt aus der Zeit, als es nur
         ''' TreeNet gab, und behaelt es samt seinem Aussehen; ein Vermerk aus der Zeit der 8-Bit-Modelle
         ''' ebenso. Ein NEU eingeschaltetes Entrauschen bekommt
-        ''' <see cref="ModelDenoiseMethodForNewRecipe"/>. Wer das Verfahren eines Bildes wechseln will,
-        ''' tut es im Rauschen-Bereich des Editors. Fehlt das Modell, gilt der Umgang mit fehlenden
+        ''' <see cref="ModelDenoiseMethodForNewRecipe"/>. Wer ein einzelnes Bild umstellen will,
+        ''' entfernt das Entrauschen und schaltet es neu ein. Fehlt das Modell, gilt der Umgang mit fehlenden
         ''' Modellen; auf das andere wird nie still gewechselt.
         '''
         ''' GEHOERT DER DATEI wie das Entrauschen selbst: es wandert nicht mit einem Look

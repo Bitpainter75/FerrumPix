@@ -143,45 +143,8 @@ Namespace Services
         Private Shared _blendStrength As Double = Double.NaN
         Private Shared _blendKey As String = ""
 
-        ''' <summary>Das Ergebnis des ANDEREN Verfahrens fuer dieselbe Datei. Wer im Editor zwischen den
-        ''' beiden hin und her schaltet, vergleicht sie; dafuer darf kein Modell neu laufen. Es bleibt nur,
-        ''' solange beide zusammen ins Speicherlimit passen (<see cref="DenoisedMemoryLimit"/>), und geht
-        ''' mit dem Bildwechsel wie das andere.</summary>
-        Private NotInheritable Class DenoisedResult
-            Public Bytes As Byte()
-            Public Key As String
-            Public Width As Integer
-            Public Height As Integer
-        End Class
-        Private Shared _parkedDenoised As DenoisedResult
-
-        ''' <summary>Wie viel Speicher die Ergebnisse zusammen belegen duerfen: ein Achtel des Rechners.
-        ''' Zwei Ergebnisse sind zwoelf Byte je Bildpunkt; mit 16 GB passen sie bis rund 170 Megapixel,
-        ''' mit 4 GB bis rund 45. Darueber bleibt nur das zuletzt gebrauchte, das andere kommt aus seiner
-        ''' .fpdnz oder aus einem neuen Lauf.</summary>
-        Private Shared ReadOnly Property DenoisedMemoryLimit As Long
-            Get
-                If DenoisedMemoryLimitForTest > 0 Then Return DenoisedMemoryLimitForTest
-                Return GC.GetGCMemoryInfo().TotalAvailableMemoryBytes \ 8
-            End Get
-        End Property
-
-        ''' <summary>Fuer den Pruefstand.</summary>
-        Friend Shared DenoisedMemoryLimitForTest As Long = 0
-
-        ''' <summary>Ein neues Ergebnis ablegen; das bisherige derselben Datei wird zum anderen. Nur unter
-        ''' _cacheLock.</summary>
+        ''' <summary>Ein neues Ergebnis ablegen. Nur unter _cacheLock.</summary>
         Private Shared Sub StoreDenoisedLocked(bytes As Byte(), key As String, width As Integer, height As Integer)
-            If _denoisedBytes IsNot Nothing AndAlso Not String.Equals(_denoisedKey, key, StringComparison.Ordinal) Then
-                _parkedDenoised = New DenoisedResult With {.Bytes = _denoisedBytes, .Key = _denoisedKey,
-                                                           .Width = _denoisedWidth, .Height = _denoisedHeight}
-            End If
-            ' Behalten nur das andere Verfahren DIESER Datei in diesem Stand: alles vor der Angabe zum
-            ' Modell muss gleich sein.
-            If _parkedDenoised IsNot Nothing AndAlso
-               (String.Equals(_parkedDenoised.Key, key, StringComparison.Ordinal) OrElse
-                Not String.Equals(FilePartOf(_parkedDenoised.Key), FilePartOf(key), StringComparison.Ordinal) OrElse
-                _parkedDenoised.Bytes.LongLength + bytes.LongLength > DenoisedMemoryLimit) Then _parkedDenoised = Nothing
             _denoisedBytes = bytes
             _denoisedKey = key
             _denoisedWidth = width
@@ -190,30 +153,6 @@ Namespace Services
             _blendStrength = Double.NaN
             _blendKey = ""
         End Sub
-
-        ''' <summary>Das Ergebnis zu diesem Schluessel nach vorn holen, falls eines der beiden es ist. Nur
-        ''' unter _cacheLock.</summary>
-        Private Shared Function ActivateDenoisedLocked(key As String) As Boolean
-            If _denoisedBytes IsNot Nothing AndAlso String.Equals(_denoisedKey, key, StringComparison.Ordinal) Then Return True
-            Dim other = _parkedDenoised
-            If other Is Nothing OrElse Not String.Equals(other.Key, key, StringComparison.Ordinal) Then Return False
-            _parkedDenoised = If(_denoisedBytes Is Nothing, Nothing,
-                                 New DenoisedResult With {.Bytes = _denoisedBytes, .Key = _denoisedKey,
-                                                          .Width = _denoisedWidth, .Height = _denoisedHeight})
-            _denoisedBytes = other.Bytes
-            _denoisedKey = other.Key
-            _denoisedWidth = other.Width
-            _denoisedHeight = other.Height
-            Return True
-        End Function
-
-        ''' Trennt im Schluessel des Speichers den Teil der Datei vom Teil des Modells.
-        Private Const ModelPartMark As String = "|model:"
-
-        Private Shared Function FilePartOf(key As String) As String
-            Dim at = key.LastIndexOf(ModelPartMark, StringComparison.Ordinal)
-            Return If(at < 0, key, key.Substring(0, at))
-        End Function
 
         ''' <summary>Steht in den Schluesseln des Netzes auf dem Mosaik vorn: trennt sie von denen von
         ''' TreeNet und nennt Verfahren, Netzfassung und die Rechnung UM das Netz (MosaicProcessing).
@@ -264,9 +203,9 @@ Namespace Services
             Return String.Join("|", path, writeTime.Ticks.ToString(Globalization.CultureInfo.InvariantCulture),
                                ConfiguredDemosaic().ToString(Globalization.CultureInfo.InvariantCulture),
                                If(ConfiguredHighlightUnclip(), "u", "c"),
-                               ColorPathState().ToString(Globalization.CultureInfo.InvariantCulture)) & ModelPartMark &
+                               ColorPathState().ToString(Globalization.CultureInfo.InvariantCulture),
                                If(Not method.IsTreeNet, MosaicKeyMark(method) & "|" & MosaicModelIdentity(method),
-                                  AiModelService.BestFile(DenoiseModelService.ModelFile))
+                                  AiModelService.BestFile(DenoiseModelService.ModelFile)))
         End Function
 
         ''' <summary>Der Schluessel der Datei auf der Platte (ModelDenoiseFileService): alles aus
@@ -376,7 +315,7 @@ Namespace Services
             Dim width = 0, height = 0
             SyncLock _cacheLock
                 ' Unter der Sperre noch einmal: dazwischen kann das Ergebnis einer anderen Datei gehoeren.
-                If Not ActivateDenoisedLocked(memoryKey) Then Return Nothing
+                If Not String.Equals(_denoisedKey, memoryKey, StringComparison.Ordinal) Then Return Nothing
                 data = _denoisedBytes
                 width = _denoisedWidth
                 height = _denoisedHeight
@@ -391,8 +330,7 @@ Namespace Services
             Dim key = DenoiseKeyFor(path, method)
             If key.Length = 0 Then Return False
             SyncLock _cacheLock
-                Return (_denoisedBytes IsNot Nothing AndAlso String.Equals(_denoisedKey, key, StringComparison.Ordinal)) OrElse
-                       (_parkedDenoised IsNot Nothing AndAlso String.Equals(_parkedDenoised.Key, key, StringComparison.Ordinal))
+                Return _denoisedBytes IsNot Nothing AndAlso String.Equals(_denoisedKey, key, StringComparison.Ordinal)
             End SyncLock
         End Function
 
@@ -470,7 +408,7 @@ Namespace Services
             If key.Length = 0 Then Return Nothing
             Dim denoised As Byte()
             SyncLock _cacheLock
-                If Not ActivateDenoisedLocked(key) Then Return Nothing
+                If _denoisedBytes Is Nothing OrElse Not String.Equals(_denoisedKey, key, StringComparison.Ordinal) Then Return Nothing
                 denoised = _denoisedBytes
                 ' Erst die Groesse: die Daten koennen aus einer Datei stammen, und bei voller Staerke
                 ' liest der Aufbau sie ohne weitere Pruefung.
@@ -537,7 +475,6 @@ Namespace Services
 
         ''' <summary>Das Ergebnis des Modells verwerfen (Bildwechsel, Speicher frei).</summary>
         Private Shared Sub DropModelDenoised()
-            _parkedDenoised = Nothing
             _denoisedBytes = Nothing
             _denoisedKey = ""
             _denoisedWidth = 0

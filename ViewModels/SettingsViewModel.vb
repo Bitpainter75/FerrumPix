@@ -3998,7 +3998,7 @@ Namespace ViewModels
 
         ''' <summary>Das Verfahren fuer ein neu eingeschaltetes Entrauschen von RAWs
         ''' (AppSettings.PreferredRawDenoise), als Beschriftung der Auswahlliste. Sofort geschrieben, und
-        ''' der Editor liest seine Auswahl neu: ein offenes Bild ohne Entrauschen folgt der Einstellung.</summary>
+        ''' der Editor prueft neu, ob das Modell fuer ein offenes Bild ohne Entrauschen da ist.</summary>
         Public Property PreferredRawDenoiseLabel As String
             Get
                 Return New RawDenoiseMethod(_preferredRawDenoise, RawDenoiseMethod.CurrentMosaicNetwork).Label
@@ -8121,9 +8121,9 @@ Namespace ViewModels
                     Case "Orte"
                         description = LocalizationService.T("Ortsnamen zu den Koordinaten im Bild, ohne Abfrage im Netz")
                     Case "Entrauschen"
-                        description = LocalizationService.T("Rauschen aus hohen ISO-Werten entfernen, mit erhaltener Feinstruktur. Zwei Wege: gründlich und zügig.")
-                    Case "Entrauschen vor dem Entwickeln"
-                        description = LocalizationService.T("Entrauscht RAW-Dateien von Kameras mit Bayer-Sensor schon auf den Sensordaten, klein und schnell. Für X-Trans, andere RAWs und fertige Bilder braucht es die Gruppe Entrauschen.")
+                        description = LocalizationService.T("Entrauscht jede RAW-Datei mit TreeNet und fertige Bilder mit einem zweiten Modell.")
+                    Case "Entrauschen (neues Modell)"
+                        description = LocalizationService.T("Entrauscht RAW-Dateien von Kameras mit Bayer-Sensor, klein und schnell. X-Trans, Sonderformate und fertige Bilder brauchen die Gruppe mit TreeNet.")
                     Case "Hochskalieren"
                         description = LocalizationService.T("Ein Foto zwei- oder vierfach vergrößern, mit neu gesetzten Kanten statt gemittelter Bildpunkte. Fünf Modelle für Fotos und Zeichnungen.")
                     Case "Automatische Stichwörter"
@@ -8139,8 +8139,8 @@ Namespace ViewModels
                     Case "Personen" : anzeigeName = LocalizationService.T("Personen")
                     Case "Geschlossene Augen" : anzeigeName = LocalizationService.T("Geschlossene Augen")
                     Case "Orte" : anzeigeName = LocalizationService.T("Orte")
-                    Case "Entrauschen" : anzeigeName = LocalizationService.T("Entrauschen")
-                    Case "Entrauschen vor dem Entwickeln" : anzeigeName = LocalizationService.T("Entrauschen vor dem Entwickeln")
+                    Case "Entrauschen" : anzeigeName = LocalizationService.T("Entrauschen (TreeNet)")
+                    Case "Entrauschen (neues Modell)" : anzeigeName = LocalizationService.T("Entrauschen (neues Modell)")
                     Case "Hochskalieren" : anzeigeName = LocalizationService.T("Hochskalieren")
                     Case "Automatische Stichwörter" : anzeigeName = LocalizationService.T("Automatische Stichwörter")
                     Case "Objektauswahl" : anzeigeName = LocalizationService.T("Objektauswahl")

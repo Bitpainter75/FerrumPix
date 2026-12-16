@@ -279,13 +279,13 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="RAW-Dateien mit Modell entrauschen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Vor dem Entwickeln rechnet auf den Sensordaten und ist deutlich schneller. Das geht bei Kameras mit Bayer-Sensor, also bei fast allen. Nach dem Entwickeln rechnet auf dem entwickelten Bild und geht bei jeder RAW; X-Trans und andere Sensoren nehmen immer diesen Weg." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                <TextBlock Text="Gilt, wenn das Entrauschen neu eingeschaltet wird. Bearbeitete Fotos behalten ihr Verfahren, im Editor lässt es sich je Bild wechseln." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Welches Modell RAW-Dateien entrauscht. Fujis X-Trans-Sensoren und Sonderformate nehmen immer TreeNet." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Gilt, wenn das Entrauschen neu eingeschaltet wird. Bearbeitete Fotos behalten ihr Modell. Entfernen und neu entrauschen stellt ein einzelnes Foto um." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ComboBox Grid.Column="1"
                                       ItemsSource="{Binding PreferredRawDenoiseOptions}"
                                       SelectedItem="{Binding PreferredRawDenoiseLabel, Mode=TwoWay}"
-                                      MinWidth="200"
+                                      MinWidth="140" MaxWidth="400"
                                       VerticalAlignment="Center"
                                       FontSize="{DynamicResource FP.Font.Body}">
                                 <ComboBox.ItemTemplate>

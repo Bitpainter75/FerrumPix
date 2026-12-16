@@ -51,7 +51,7 @@ Namespace Services
         Private Const BandRows As Integer = 128
 
         ''' <summary>Die Datei dieses Verfahrens neben der RAW. JE VERFAHREN EINE, damit beide Ergebnisse
-        ''' nebeneinander liegen koennen und das Umschalten im Editor keines verliert: TreeNet behaelt
+        ''' nebeneinander liegen koennen und keines das andere verdraengt: TreeNet behaelt
         ''' den Namen von jeher ("foto.cr2.fpdnz"), das Netz auf dem Mosaik steht in
         ''' "foto.cr2.mosaic.fpdnz".</summary>
         Public Shared Function PathFor(rawPath As String, Optional method As RawDenoiseMethod = Nothing) As String

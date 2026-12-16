@@ -49,7 +49,7 @@ Namespace ViewModels
                     Case "Motiv" : Return LocalizationService.T("Motiv oder Hintergrund mit einem Klick als Maske.")
                     Case "Objekt entfernen" : Return LocalizationService.T("Störendes entfernen, der Hintergrund wird ergänzt.")
                     Case "Entrauschen" : Return LocalizationService.T("Rauschen aus Fotos mit hoher ISO entfernen.")
-                    Case "Entrauschen vor dem Entwickeln" : Return LocalizationService.T("RAW-Dateien der meisten Kameras schnell entrauschen.")
+                    Case "Entrauschen (neues Modell)" : Return LocalizationService.T("RAW-Dateien der meisten Kameras schnell entrauschen.")
                     Case "Hochskalieren" : Return LocalizationService.T("Fotos zwei- oder vierfach vergrößern.")
                     Case "Automatische Stichwörter" : Return LocalizationService.T("Bildinhalte erkennen und als Stichwörter ablegen.")
                     Case "Geschlossene Augen" : Return LocalizationService.T("In Serien zeigen, wo jemand die Augen zu hat.")
@@ -70,7 +70,7 @@ Namespace ViewModels
                     Case "Tiefe" : icon = "mountains"
                     Case "Motiv" : icon = "user-focus"
                     Case "Objekt entfernen" : icon = "eraser"
-                    Case "Entrauschen", "Entrauschen vor dem Entwickeln" : icon = "sparkle"
+                    Case "Entrauschen", "Entrauschen (neues Modell)" : icon = "sparkle"
                     Case "Hochskalieren" : icon = "arrows-out"
                     Case "Automatische Stichwörter" : icon = "tag"
                     Case "Geschlossene Augen" : icon = "eye-closed"

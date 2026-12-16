@@ -57,7 +57,6 @@ Namespace ViewModels
                               NameOf(CanRequestModels), NameOf(CanRequestObjectRemoval),
                               NameOf(CanDenoiseWithModel), NameOf(DenoiseWithModelHint),
                               NameOf(IsModelDenoiseOffered), NameOf(ModelDenoiseUnavailableText),
-                              NameOf(IsModelDenoiseMethodVisible), NameOf(ModelDenoiseMethodLabel),
                               NameOf(IsUpscaleWithModelAvailable), NameOf(UpscaleModelOptions),
                               NameOf(UpscaleModelLabel), NameOf(UpscaleModelHint),
                               NameOf(UpscaleTargetText), NameOf(CanUpscaleWithModel),

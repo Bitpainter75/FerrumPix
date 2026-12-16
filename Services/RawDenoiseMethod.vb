@@ -4,8 +4,8 @@ Namespace Services
 
     ''' <summary>Womit ein Bild in der RAW-Stufe entrauscht ist: das VERFAHREN und die Fassung seines
     ''' Netzes. Zwei gleichberechtigte Verfahren, keine Reihenfolge: beide bleiben, der Nutzer waehlt
-    ''' (AppSettings.PreferredRawDenoise fuer neue Bearbeitungen, die Auswahl im Rauschen-Bereich fuer ein
-    ''' einzelnes Bild), und das Rezept haelt fest, was gilt.
+    ''' in den Einstellungen (AppSettings.PreferredRawDenoise), und das Rezept haelt fest, was fuer ein Bild
+    ''' gilt.
     '''
     ''' TreeNet rechnet auf den linearen Daten NACH dem Demosaic, fuer jede RAW der RAW-Stufe
     ''' (DenoiseModelService.DenoiseLinear). Das eigene Netz rechnet auf dem Bayer-Mosaik VOR dem
@@ -36,10 +36,10 @@ Namespace Services
             _network = If(_name.Length = 0, 0, network)
         End Sub
 
-        ' Die Beschriftungen in den Auswahllisten. Deutsche WERTE, uebersetzt erst bei der Anzeige
+        ' Die Beschriftungen in der Auswahlliste der Einstellungen. Deutsche WERTE, uebersetzt erst bei der Anzeige
         ' (TranslateConverter); an ihnen haengt die Zuordnung.
-        Private Const MosaicLabel As String = "Vor dem Entwickeln"
-        Private Const TreeNetLabel As String = "Nach dem Entwickeln"
+        Private Const MosaicLabel As String = "Neues Modell (schneller, für Kameras mit Bayer-Sensor)"
+        Private Const TreeNetLabel As String = "TreeNet"
 
         ''' <summary>Die Eintraege der Auswahlliste, das neuere Verfahren zuerst.</summary>
         Public Shared ReadOnly Property Labels As String() = New String() {MosaicLabel, TreeNetLabel}
