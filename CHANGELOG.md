@@ -52,6 +52,15 @@
   minutes without an answer FerrumPix continues on the processor and stops using the card for AI until
   you check it again in the settings.
 
+- **More raw photos open at the right brightness.** Canon sRAW and mRAW files came out too dark, on the
+  EOS 7D by almost a stop. Fixed as well: Fujifilm photos at very low or very high ISO (X-T30, X70,
+  X-T1, X-E2S, X-H1), some Hasselblad X2D II photos, and the Sony A550, A560, A850 and A900 below
+  ISO 200.
+
+- **Brightness matched to more cameras.** With "Match base brightness to the camera model" on, the
+  Fujifilm X-T2 is no longer half a stop too bright, and six more cameras have values of their own,
+  such as the Canon EOS M100 and the Panasonic S1. This also applies to photos you already edited.
+
 - **Canon raw photos with enhanced highlight tone priority open at the right brightness.** With the
   camera set to D+2 they started one stop too dark. D+ was already right. Photos you already edited stay
   as they are.
