@@ -1884,7 +1884,8 @@ Namespace Services
         Public Property RawModelDenoiseStrength As Single = 70
 
         ''' <summary>Womit entrauscht wird, zusammen mit <see cref="RawModelDenoiseNetwork"/> (RawDenoiseMethod).
-        ''' Leer heisst TreeNet, "mosaic" das eigene Netz auf dem Bayer-Mosaik. Bedeutungslos, solange
+        ''' Leer heisst TreeNet, "mosaic" das eigene Netz auf dem Bayer-Mosaik, "mosaic-xtrans" das auf
+        ''' dem X-Trans-Mosaik. Bedeutungslos, solange
         ''' <see cref="RawModelDenoise"/> aus ist.
         '''
         ''' DAS REZEPT GILT, nicht die Einstellung. Ein Rezept ohne das Feld stammt aus der Zeit, als es nur
@@ -1916,12 +1917,14 @@ Namespace Services
         End Sub
 
         ''' <summary>Das Verfahren fuer ein NEU eingeschaltetes Entrauschen dieser Datei: das aus den
-        ''' Einstellungen (AppSettings.PreferredRawDenoise), wo es rechnen kann. Ohne gewoehnlichen
-        ''' Bayer-Sensor bleibt nur TreeNet.</summary>
+        ''' Einstellungen (AppSettings.PreferredRawDenoise), wo es rechnen kann. FerrumDenoise heisst dort
+        ''' das Netz fuer den Sensor der Datei, Bayer oder X-Trans; ohne einen von beiden bleibt nur
+        ''' TreeNet.</summary>
         Public Shared Function ModelDenoiseMethodForNewRecipe(path As String) As RawDenoiseMethod
             Dim preferred = AppSettingsService.NormalizePreferredRawDenoise(AppSettingsService.Load().PreferredRawDenoise)
-            If String.Equals(preferred, RawDenoiseMethod.MosaicName, StringComparison.Ordinal) AndAlso
-               DenoiseModelService.SupportsMosaic(path) Then Return RawDenoiseMethod.Mosaic
+            If String.Equals(preferred, RawDenoiseMethod.MosaicName, StringComparison.Ordinal) Then
+                Return DenoiseModelService.MosaicMethodFor(path)
+            End If
             Return RawDenoiseMethod.TreeNet
         End Function
 

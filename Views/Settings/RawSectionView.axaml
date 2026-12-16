@@ -279,7 +279,7 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="RAW-Dateien mit Modell entrauschen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Welches Modell RAW-Dateien entrauscht. Fujis X-Trans-Sensoren und Sonderformate nehmen immer TreeNet." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Welches Modell RAW-Dateien entrauscht. FerrumDenoise hat je ein Netz für Bayer- und für Fujis X-Trans-Sensoren, Sonderformate nehmen immer TreeNet." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                 <TextBlock Text="Gilt, wenn das Entrauschen neu eingeschaltet wird. Bearbeitete Fotos behalten ihr Modell. Entfernen und neu entrauschen stellt ein einzelnes Foto um." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ComboBox Grid.Column="1"

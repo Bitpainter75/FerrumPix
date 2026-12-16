@@ -11508,14 +11508,8 @@
   <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
     <value>ベイヤーセンサーの RAW ファイルのノイズを除去</value>
   </data>
-  <data name="FerrumDenoise_schneller_f_r_Kameras_mit_Bayer_Se_2487d9d4" xml:space="preserve">
-    <value>FerrumDenoise（高速、ベイヤーセンサーのカメラ用）</value>
-  </data>
   <data name="TreeNet_fd44895e" xml:space="preserve">
     <value>TreeNet</value>
-  </data>
-  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
-    <value>RAW ファイルのノイズ除去に使うモデルです。富士フイルムの X-Trans センサーと特殊な形式では常に TreeNet を使います。</value>
   </data>
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>ノイズ除去を新しくオンにしたときに適用されます。編集済みの写真は元のモデルのままです。ノイズ除去を取り消してやり直すと、その写真だけを切り替えられます。</value>
@@ -11523,14 +11517,8 @@
   <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
     <value>FerrumDenoise</value>
   </data>
-  <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
-    <value>ノイズ除去（FerrumDenoise）</value>
-  </data>
   <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
     <value>ノイズ除去（TreeNet）</value>
-  </data>
-  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
-    <value>ベイヤーセンサーのカメラの RAW ファイルをノイズ除去します。小さくて高速です。X-Trans、特殊な形式、完成した画像には TreeNet のグループが必要です。</value>
   </data>
   <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
     <value>すべての RAW ファイルを TreeNet で、完成した画像を別のモデルでノイズ除去します。</value>
@@ -14298,5 +14286,32 @@
   </data>
   <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
     <value>MediaPipe Face Landmarker</value>
+  </data>
+  <data name="FerrumDenoise_schneller_f_r_Bayer_und_X_Trans_Se_15395353" xml:space="preserve">
+    <value>FerrumDenoise（高速、ベイヤーおよび X-Trans センサー用）</value>
+  </data>
+  <data name="Entrauschen_FerrumDenoise_Bayer_b5a1bd33" xml:space="preserve">
+    <value>ノイズ除去（FerrumDenoise、ベイヤー）</value>
+  </data>
+  <data name="Entrauschen_FerrumDenoise_X_Trans_3a777eb8" xml:space="preserve">
+    <value>ノイズ除去（FerrumDenoise、X-Trans）</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_66a2ee17" xml:space="preserve">
+    <value>ベイヤーセンサーのカメラの RAW ファイルをノイズ除去します。小さくて高速です。富士フイルムの X-Trans センサーには専用のネットワークがあり、特殊な形式と完成した画像には TreeNet のグループが必要です。</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Fujifilm_Kameras_mit__1bcb9950" xml:space="preserve">
+    <value>X-Trans センサーを搭載した富士フイルムのカメラの RAW ファイルをノイズ除去します。小さくて高速です。特殊な形式と完成した画像には TreeNet のグループが必要です。</value>
+  </data>
+  <data name="RAW_Dateien_von_Fujis_X_Trans_Kameras_schnell_en_ccb6ee98" xml:space="preserve">
+    <value>富士フイルムの X-Trans カメラの RAW ファイルを素早くノイズ除去します。</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_X_Trans_Sensor_entfe_9136ef56" xml:space="preserve">
+    <value>X-Trans センサーの RAW ファイルのノイズを除去</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_FerrumDeno_b4fec2bb" xml:space="preserve">
+    <value>RAW ファイルのノイズ除去に使うモデルです。FerrumDenoise にはベイヤーセンサー用と富士フイルムの X-Trans センサー用のネットワークが一つずつあり、特殊な形式では常に TreeNet を使います。</value>
+  </data>
+  <data name="Entrauschen_von_RAW_Dateien_mit_Bayer_und_X_Tran_7a45b013" xml:space="preserve">
+    <value>ベイヤーおよび X-Trans センサーの RAW ファイルのノイズ除去</value>
   </data>
 </root>

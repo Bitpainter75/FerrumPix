@@ -158,7 +158,7 @@ Namespace Services
         ''' TreeNet und nennt Verfahren, Netzfassung und die Rechnung UM das Netz (MosaicProcessing).
         ''' Aendert sich dort eine Formel und nicht nur ein Schalter, zaehlt die Zahl am Anfang hoch.</summary>
         Private Shared Function MosaicKeyMark(method As RawDenoiseMethod) As String
-            Return "1-" & method.KeyText & "-" & MosaicProcessing.ForNetwork(method.Network).KeyText
+            Return "1-" & method.KeyText & "-" & MosaicProcessing.ForMethod(method).KeyText
         End Function
 
         ''' Fingerabdruck der zuletzt benutzten Netzdatei, zu Pfad, Laenge und Aenderungszeit.
@@ -354,8 +354,8 @@ Namespace Services
             If LoadModelDenoiseFile(path, method) Then Return True
             If Not DenoiseModelService.AvailableFor(method) OrElse Not DenoiseModelService.SupportsFile(path) Then Return False
             Dim onMosaic = method.IsMosaic
-            If onMosaic AndAlso Not DenoiseModelService.SupportsMosaic(path) Then
-                DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: kein gewoehnlicher Bayer-Sensor - das Netz auf dem Mosaik rechnet hier nicht")
+            If onMosaic AndAlso Not DenoiseModelService.MosaicNetworkFits(path, method) Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: das Netz {method} kennt diesen Sensor nicht - es rechnet hier nicht")
                 Return False
             End If
             Dim key = DenoiseKeyFor(path, method)
@@ -385,7 +385,7 @@ Namespace Services
             If facts IsNot Nothing AndAlso facts.Iso > 0 Then iso = facts.Iso
             Dim denoised = PerformanceTraceService.Measure("RAW: mit Modell entrauschen",
                 Function() If(onMosaic,
-                              DenoiseOnMosaic(path, bytes, width, height, normalization, toneMatrix, MosaicProcessing.ForNetwork(method.Network), cancel),
+                              DenoiseOnMosaic(path, bytes, width, height, normalization, toneMatrix, MosaicProcessing.ForMethod(method), cancel),
                               DenoiseModelService.DenoiseLinear(bytes, width, height, normalization, toneMatrix, iso, cancel)))
             If denoised Is Nothing Then Return False
             ' Das Netz auf dem Mosaik liess LibRaw ein zweites und drittes Mal laufen. Hat sich die Datei

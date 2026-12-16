@@ -8,16 +8,27 @@ Namespace Services
     ''' gilt.
     '''
     ''' TreeNet rechnet auf den linearen Daten NACH dem Demosaic, fuer jede RAW der RAW-Stufe
-    ''' (DenoiseModelService.DenoiseLinear). Das eigene Netz rechnet auf dem Bayer-Mosaik VOR dem
-    ''' Demosaic, nur fuer gewoehnliche Bayer-Sensoren (DenoiseModelServiceMosaic.vb).
+    ''' (DenoiseModelService.DenoiseLinear). Die eigenen Netze rechnen auf dem Mosaik VOR dem
+    ''' Demosaic (DenoiseModelServiceMosaic.vb): eines fuer gewoehnliche Bayer-Sensoren, ein zweites
+    ''' fuer Fujis X-Trans-Sensoren. Beide heissen in der Oberflaeche FerrumDenoise.
+    '''
+    ''' WELCHES NETZ, steht im Rezept als eigener Name ("mosaic" Bayer, "mosaic-xtrans" X-Trans) samt
+    ''' Netzfassung; die Fassungen zaehlen je Netz fuer sich. Ein Rezept sagt so ohne die Datei, welche
+    ''' Modelldatei gilt, und eine Fassung der Anwendung, die das X-Trans-Netz nicht kennt, haelt das Modell
+    ''' fuer fehlend statt still ein anderes zu nehmen. In der Einstellung steht nur "mosaic": sie meint
+    ''' FerrumDenoise, und das Netz folgt aus dem Sensor (ImageAdjustments.ModelDenoiseMethodForNewRecipe).
     '''
     ''' Der leere Wert (Nothing) ist TreeNet: so liest sich ein Rezept aus der Zeit, als es nur dieses
     ''' gab.</summary>
     Public Structure RawDenoiseMethod
         Implements IEquatable(Of RawDenoiseMethod)
 
-        ''' <summary>Der Name des Netzes auf dem Mosaik in Rezept und Einstellung.</summary>
+        ''' <summary>Der Name des Netzes auf dem Bayer-Mosaik in Rezept und Einstellung. In der
+        ''' Einstellung steht er fuer FerrumDenoise ueberhaupt, auch fuer X-Trans.</summary>
         Public Const MosaicName As String = "mosaic"
+        ''' <summary>Der Name des Netzes auf dem X-Trans-Mosaik im Rezept. In der Einstellung kommt er nicht
+        ''' vor.</summary>
+        Public Const MosaicXTransName As String = "mosaic-xtrans"
         ''' <summary>Der Name von TreeNet in der Einstellung. Im Rezept steht er als leerer Text.</summary>
         Public Const TreeNetName As String = "treenet"
 
@@ -25,6 +36,8 @@ Namespace Services
         ''' neu trainiertes Netz mit anderem Aussehen zaehlt sie hoch und bekommt in
         ''' <see cref="ModelKey"/> einen eigenen Schluessel; gespeicherte Bilder behalten ihres.</summary>
         Public Const CurrentMosaicNetwork As Integer = 1
+        ''' <summary>Dasselbe fuer das Netz auf dem X-Trans-Mosaik, unabhaengig von dem fuer Bayer.</summary>
+        Public Const CurrentMosaicXTransNetwork As Integer = 1
 
         Private ReadOnly _name As String
         Private ReadOnly _network As Integer
@@ -38,7 +51,7 @@ Namespace Services
 
         ' Die Beschriftungen in der Auswahlliste der Einstellungen. Deutsche WERTE, uebersetzt erst bei der Anzeige
         ' (TranslateConverter); an ihnen haengt die Zuordnung.
-        Private Const MosaicLabel As String = "FerrumDenoise (schneller, für Kameras mit Bayer-Sensor)"
+        Private Const MosaicLabel As String = "FerrumDenoise (schneller, für Bayer- und X-Trans-Sensoren)"
         Private Const TreeNetLabel As String = "TreeNet"
 
         ''' <summary>Die Eintraege der Auswahlliste, das neuere Verfahren zuerst.</summary>
@@ -60,9 +73,17 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Das Netz auf dem Bayer-Mosaik in der aktuellen Fassung.</summary>
         Public Shared ReadOnly Property Mosaic As RawDenoiseMethod
             Get
                 Return New RawDenoiseMethod(MosaicName, CurrentMosaicNetwork)
+            End Get
+        End Property
+
+        ''' <summary>Das Netz auf dem X-Trans-Mosaik in der aktuellen Fassung.</summary>
+        Public Shared ReadOnly Property MosaicXTrans As RawDenoiseMethod
+            Get
+                Return New RawDenoiseMethod(MosaicXTransName, CurrentMosaicXTransNetwork)
             End Get
         End Property
 
@@ -85,9 +106,17 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Rechnet ein eigenes Netz auf dem Mosaik, gleich ob Bayer oder X-Trans?</summary>
         Public ReadOnly Property IsMosaic As Boolean
             Get
-                Return String.Equals(Name, MosaicName, StringComparison.Ordinal)
+                Return String.Equals(Name, MosaicName, StringComparison.Ordinal) OrElse IsXTrans
+            End Get
+        End Property
+
+        ''' <summary>Das Netz auf dem X-Trans-Mosaik?</summary>
+        Public ReadOnly Property IsXTrans As Boolean
+            Get
+                Return String.Equals(Name, MosaicXTransName, StringComparison.Ordinal)
             End Get
         End Property
 
@@ -97,6 +126,7 @@ Namespace Services
         Public ReadOnly Property ModelKey As String
             Get
                 If IsTreeNet Then Return DenoiseModelService.ModelFile
+                If IsXTrans Then Return If(_network = 1, DenoiseModelService.MosaicXTransModelFile, "")
                 If IsMosaic AndAlso _network = 1 Then Return DenoiseModelService.MosaicModelFile
                 Return ""
             End Get

@@ -53,7 +53,7 @@ Namespace Services
         ''' <summary>Die Datei dieses Verfahrens neben der RAW. JE VERFAHREN EINE, damit beide Ergebnisse
         ''' nebeneinander liegen koennen und keines das andere verdraengt: TreeNet behaelt
         ''' den Namen von jeher ("foto.cr2.fpdnz"), das Netz auf dem Mosaik steht in
-        ''' "foto.cr2.mosaic.fpdnz".</summary>
+        ''' "foto.cr2.mosaic.fpdnz", das fuer X-Trans in "foto.raf.mosaic-xtrans.fpdnz".</summary>
         Public Shared Function PathFor(rawPath As String, Optional method As RawDenoiseMethod = Nothing) As String
             Return rawPath & If(method.IsTreeNet, "", "." & method.Name) & Extension
         End Function
@@ -61,7 +61,8 @@ Namespace Services
         ''' <summary>Alle Dateien, die zu einer RAW gehoeren koennen, ob vorhanden oder nicht. Fuer alles,
         ''' was mit der RAW mitgeht: Verschieben, Kopieren, Loeschen.</summary>
         Public Shared Function AllPathsFor(rawPath As String) As IReadOnlyList(Of String)
-            Return New String() {PathFor(rawPath, RawDenoiseMethod.TreeNet), PathFor(rawPath, RawDenoiseMethod.Mosaic)}
+            Return New String() {PathFor(rawPath, RawDenoiseMethod.TreeNet), PathFor(rawPath, RawDenoiseMethod.Mosaic),
+                                 PathFor(rawPath, RawDenoiseMethod.MosaicXTrans)}
         End Function
 
         Public Shared Function Exists(rawPath As String, Optional method As RawDenoiseMethod = Nothing) As Boolean

@@ -3,9 +3,10 @@
 ### Changes
 
 - **Denoising RAW files is much faster and cleaner.** FerrumPix now has a denoising model of its
-  own, FerrumDenoise, for cameras with a Bayer sensor. It works on the sensor data before the photo is
-  developed. TreeNet stays available and is always used for Fujifilm X-Trans and special formats. Choose
-  the model in the settings under RAW.
+  own, FerrumDenoise, for cameras with a Bayer sensor and for Fujifilm cameras with an X-Trans sensor. It
+  works on the sensor data before the photo is developed, and each sensor type has its own small download.
+  TreeNet stays available and is always used for special formats. Choose the model in the settings under
+  RAW.
   Photos you have already edited keep theirs; remove the denoising and apply it again to switch a photo.
 
 - **The strength of the denoising works directly.** Once a RAW file has been denoised, moving the slider

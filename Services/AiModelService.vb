@@ -441,6 +441,17 @@ Namespace Services
         Private Const MosaicModelBytes As Long = 5029102
         Private Const MosaicModelSha256 As String = "e4b8bcfc44083de02a4922a9b56fc0ab192729daa884eac6b62fbc525fea64fa"
 
+        ''' <summary>Groesse und Pruefsumme von raw-denoise-xtrans-v1.onnx, dem eigenen Netz fuer Fujis
+        ''' X-Trans-Sensoren. Ebenso selbst trainiert, ohne fremde Urquelle, GPL-3.0-only. Die Datei liegt
+        ''' noch nicht bei den Modellen zum Herunterladen; bis dahin findet die Anwendung nur eine Datei,
+        ''' die jemand selbst in den Modellordner legt.
+        '''
+        ''' ZWEI GRUPPEN statt einer: wer nur Bayer- oder nur Fuji-Kameras hat, laedt nur sein Netz. Die
+        ''' Namen beginnen gleich ("Entrauschen (FerrumDenoise, ...)"), und die Eintraege stehen hier
+        ''' nacheinander, so erscheinen beide in Einstellungen und Einrichtung nebeneinander.</summary>
+        Private Const MosaicXTransModelBytes As Long = 5619727
+        Private Const MosaicXTransModelSha256 As String = "9303b084cfdea686e50d82ed9d1121f2e492c996d2be7ecdb942764cc2e222a0"
+
         ''' <summary>Alle Modelle, die die Anwendung kennt. Wer eines hinzufuegt, traegt es hier ein;
         ''' sonst wird es beim Start nicht gesucht und die Funktion bliebe unsichtbar.
         '''
@@ -512,9 +523,13 @@ Namespace Services
                                         .Purpose = "Rauschen in fertigen Bildern entfernen", .Bytes = 118995025, .GpuAllowed = True,
                                         .Sha256 = "052c9238b420e8f232c4030e583426a9ce2bff36d2305fb2484509361cbe395d"},
                 New ModelEntry With {.Key = "raw-denoise-bayer",
-                                        .FileName = "raw-denoise-bayer-v1.onnx", .Group = "Entrauschen (FerrumDenoise)",
+                                        .FileName = "raw-denoise-bayer-v1.onnx", .Group = "Entrauschen (FerrumDenoise, Bayer)",
                                         .Purpose = "Rauschen in RAW-Dateien mit Bayer-Sensor entfernen", .Bytes = MosaicModelBytes, .GpuAllowed = True,
                                         .Sha256 = MosaicModelSha256},
+                New ModelEntry With {.Key = "raw-denoise-xtrans",
+                                        .FileName = "raw-denoise-xtrans-v1.onnx", .Group = "Entrauschen (FerrumDenoise, X-Trans)",
+                                        .Purpose = "Rauschen in RAW-Dateien mit X-Trans-Sensor entfernen", .Bytes = MosaicXTransModelBytes, .GpuAllowed = True,
+                                        .Sha256 = MosaicXTransModelSha256},
                 New ModelEntry With {.Key = "realesrgan-x4",
                                         .FileName = "realesrgan-x4-v1.onnx", .Group = "Hochskalieren",
                                         .Purpose = "Vierfach, gründlich", .Bytes = 67051642, .GpuAllowed = True,

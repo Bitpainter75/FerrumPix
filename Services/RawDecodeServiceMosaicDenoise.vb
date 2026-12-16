@@ -5,8 +5,12 @@ Imports System.Threading
 
 Namespace Services
 
-    ' Der Weg des Entrauschens auf dem Bayer-Mosaik durch LibRaw (RawDenoiseMethod.Mosaic). Das Netz selbst steht in DenoiseModelServiceMosaic.vb, der Speicher fuer das Ergebnis und die
+    ' Der Weg des Entrauschens auf dem Mosaik durch LibRaw (RawDenoiseMethod.Mosaic fuer Bayer, .MosaicXTrans
+    ' fuer Fujis 6x6-Muster). Das Netz selbst steht in DenoiseModelServiceMosaic.vb, der Speicher fuer das Ergebnis und die
     ' Datei daneben in RawDecodeServiceModelDenoise.vb, gemeinsam mit TreeNet.
+    '
+    ' Welches der beiden Netze rechnet, folgt aus dem Mosaik (SensorMosaic.IsXTrans); dass es zum
+    ' Verfahren im Rezept passt, prueft PrepareModelDenoise vorher (DenoiseModelService.MosaicNetworkFits).
     '
     ' DREI SCHRITTE:
     ' 1. Unter der Schleuse oeffnen und auspacken, wie jeder Decode (Fehlpixel, Pegel der Anwendung und
@@ -74,6 +78,54 @@ Namespace Services
                 CloseHandle(handle)
                 If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
             End Try
+        End Function
+
+        ''' <summary>Traegt die Datei ein X-Trans-Mosaik, auf dem das Netz fuer X-Trans rechnen kann? Nur
+        ''' ueber open_file. Das 6x6-Muster muss das bekannte sein (SensorMosaic.TryXTransPhase), in
+        ''' irgendeiner Lage; drei Farben. Ein gedrehter Sensor (fuji_width) faellt erst beim Auspacken
+        ''' auf (MosaicStage), bei X-Trans gibt es keinen.</summary>
+        Public Shared Function HasXTransMosaic(path As String) As Boolean
+            If ReadSensorPattern(path) <> SensorPattern.XTrans Then Return False
+            If Not _reentrant Then
+                SyncLock _nativeLock
+                    Return HasXTransMosaicCore(path)
+                End SyncLock
+            End If
+            Return HasXTransMosaicCore(path)
+        End Function
+
+        Private Shared Function HasXTransMosaicCore(path As String) As Boolean
+            Dim handle = InitHandle(path)
+            If handle = IntPtr.Zero Then Return False
+            Dim pathPtr As IntPtr = IntPtr.Zero
+            Try
+                pathPtr = StringToUtf8(path)
+                If _openFile(handle, pathPtr) <> 0 Then Return False
+                Dim iparams = _getIparams(handle)
+                If iparams = IntPtr.Zero Then Return False
+                If ReadUInt32(iparams, IparamsFiltersOffset) <> 9UI OrElse Marshal.ReadInt32(iparams, IparamsColorsOffset) <> 3 Then Return False
+                Dim row = 0, column = 0
+                Return SensorMosaic.TryXTransPhase(ReadXTransPattern(iparams), row, column)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("RawDecodeService.XTransMosaic", ex)
+                Return False
+            Finally
+                CloseHandle(handle)
+                If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
+            End Try
+        End Function
+
+        ''' <summary>LibRaws 6x6-Muster (iparams.xtrans, 36 Zeichen gleich hinter filters), je Stelle die
+        ''' Farbe 0 bis 2 fuer den sichtbaren Bereich. <paramref name="iparams"/> ist der Anfang von
+        ''' libraw_iparams_t oder seiner Kopie in libraw_rawdata_t.</summary>
+        Private Shared Function ReadXTransPattern(iparams As IntPtr) As Integer()
+            Dim bytes(35) As Byte
+            Marshal.Copy(IntPtr.Add(iparams, IparamsFiltersOffset + 4), bytes, 0, 36)
+            Dim colors(35) As Integer
+            For i = 0 To 35
+                colors(i) = If(bytes(i) > 127, CInt(bytes(i)) - 256, CInt(bytes(i)))
+            Next
+            Return colors
         End Function
 
         Private Shared Function ReadUInt16(base As IntPtr, offset As Integer) As Integer
@@ -198,9 +250,16 @@ Namespace Services
                 End If
                 Dim samples(width * height - 1) As UShort
                 CopyVisible(rawImage, samples, width, height, top, left, pitch, toNative:=False)
-                Mosaic = SensorMosaic.Create(width, height, samples, ReadUInt32(copy, IparamsFiltersOffset),
-                                             Marshal.ReadInt32(handle, SizesFlipOffset), black, perColor,
-                                             pattern, rows, columns, white, Math.Max(0, _userRange), Reason)
+                Dim filters = ReadUInt32(copy, IparamsFiltersOffset)
+                If filters = 9UI Then
+                    Mosaic = SensorMosaic.CreateXTrans(width, height, samples, ReadXTransPattern(copy),
+                                                       Marshal.ReadInt32(handle, SizesFlipOffset), black, perColor,
+                                                       pattern, rows, columns, white, Math.Max(0, _userRange), Reason)
+                Else
+                    Mosaic = SensorMosaic.Create(width, height, samples, filters,
+                                                 Marshal.ReadInt32(handle, SizesFlipOffset), black, perColor,
+                                                 pattern, rows, columns, white, Math.Max(0, _userRange), Reason)
+                End If
             End Sub
 
             ''' <summary>Der sichtbare Bereich zwischen LibRaws Puffer und einem eigenen Feld. Der

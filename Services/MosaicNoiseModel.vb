@@ -11,7 +11,9 @@ Namespace Services
     ''' (<see cref="NoiseStabilizer"/>); ISO und Kamera braucht es nicht.
     '''
     ''' ABLAUF. Bloecke von 16 mal 16; je Stelle der Abstand zum Mittel ihrer vier gleichfarbigen
-    ''' Nachbarn im Abstand zwei. Bloecke mit einer Stelle nahe Weiss fallen weg. Je Farbe nach der
+    ''' Nachbarn im Abstand zwei, bei X-Trans zu allen gleichfarbigen im Feld 5x5, so gewichtet, dass
+    ''' eine schraege Ebene genau herauskommt (<see cref="XTransNeighbours"/>). Bloecke mit einer Stelle
+    ''' nahe Weiss fallen weg. Je Farbe nach der
     ''' Wurzel des Pegels in 32 Faecher, je Fach das ruhigste Viertel der Bloecke (dort ist am wenigsten
     ''' Zeichnung), um die Auswahl der ruhigsten berichtigt. Durch die Faecher eine gewichtete Gerade;
     ''' Faecher mit Zeichnung und zu ruhige fallen in Runden weg, danach die, deren Pegel unter dem
@@ -85,9 +87,10 @@ Namespace Services
 
             Dim blockRows = (height - 4) \ BlockEdge
             Dim measured(blockRows - 1)() As List(Of BlockMeasure)
+            Dim neighbours = If(mosaic.IsXTrans, XTransNeighbours(mosaic, width), Nothing)
             Parallel.For(0, blockRows,
                 Sub(index)
-                    measured(index) = MeasureBlockRow(mosaic, 2 + index * BlockEdge, clamped)
+                    measured(index) = MeasureBlockRow(mosaic, 2 + index * BlockEdge, clamped, neighbours)
                 End Sub)
 
             For c = 0 To 2
@@ -127,8 +130,79 @@ Namespace Services
             Return model
         End Function
 
+        ''' <summary>Die gleichfarbigen Nachbarn einer X-Trans-Stelle im Feld 5x5, je Stelle des 6x6-Musters:
+        ''' Versatz in einer Zeile der Breite <paramref name="width"/>, Gewicht und der Faktor, der die
+        ''' Varianz des Abstands auf die einer Stelle bringt (mal <see cref="ResidualFactor"/>, das beim
+        ''' Ablegen wieder herausfaellt). Die Gewichte geben eine Ebene genau wieder und haben dabei die
+        ''' kleinste Quadratsumme; der Abstand streut dann um 1 plus diese Summe.</summary>
+        Friend NotInheritable Class NeighbourSet
+            Public Offsets As Integer()
+            Public Weights As Single()
+            Public Factor As Single
+        End Class
+
+        Friend Shared Function XTransNeighbours(mosaic As SensorMosaic, width As Integer) As NeighbourSet()
+            Dim sets(35) As NeighbourSet
+            For py = 0 To 5
+                For px = 0 To 5
+                    Dim own = mosaic.ColorAt(py + 6, px + 6)
+                    Dim rows As New List(Of Integer), columns As New List(Of Integer)
+                    For dy = -2 To 2
+                        For dx = -2 To 2
+                            If (dy <> 0 OrElse dx <> 0) AndAlso mosaic.ColorAt(py + 6 + dy, px + 6 + dx) = own Then
+                                rows.Add(dy)
+                                columns.Add(dx)
+                            End If
+                        Next
+                    Next
+                    Dim weights = PlaneWeights(rows, columns)
+                    Dim squares = 0.0
+                    For Each w In weights
+                        squares += w * w
+                    Next
+                    sets(py * 6 + px) = New NeighbourSet With {
+                        .Offsets = Enumerable.Range(0, rows.Count).Select(Function(k) rows(k) * width + columns(k)).ToArray(),
+                        .Weights = weights.Select(Function(w) CSng(w)).ToArray(),
+                        .Factor = CSng(ResidualFactor / (1.0 + squares))}
+                Next
+            Next
+            Return sets
+        End Function
+
+        ''' <summary>Gewichte, die eine Ebene genau wiedergeben und die kleinste Quadratsumme haben:
+        ''' w = l0 + l1 dy + l2 dx, mit l aus den Normalgleichungen (Cramersche Regel).</summary>
+        Private Shared Function PlaneWeights(rows As List(Of Integer), columns As List(Of Integer)) As Double()
+            Dim m(2, 2) As Double
+            For k = 0 To rows.Count - 1
+                Dim r = New Double() {1.0, rows(k), columns(k)}
+                For i = 0 To 2
+                    For j = 0 To 2
+                        m(i, j) += r(i) * r(j)
+                    Next
+                Next
+            Next
+            Dim d = Determinant(m)
+            If Math.Abs(d) < 0.000000000001 Then Throw New InvalidOperationException("Nachbarn spannen keine Ebene auf")
+            Dim target = New Double() {1.0, 0.0, 0.0}
+            Dim lambda(2) As Double
+            For k = 0 To 2
+                Dim a = CType(m.Clone(), Double(,))
+                For i = 0 To 2
+                    a(i, k) = target(i)
+                Next
+                lambda(k) = Determinant(a) / d
+            Next
+            Return Enumerable.Range(0, rows.Count).Select(Function(k) lambda(0) + rows(k) * lambda(1) + columns(k) * lambda(2)).ToArray()
+        End Function
+
+        Private Shared Function Determinant(a As Double(,)) As Double
+            Return a(0, 0) * (a(1, 1) * a(2, 2) - a(1, 2) * a(2, 1)) - a(0, 1) * (a(1, 0) * a(2, 2) - a(1, 2) * a(2, 0)) +
+                   a(0, 2) * (a(1, 0) * a(2, 1) - a(1, 1) * a(2, 0))
+        End Function
+
         ''' <summary>Eine Blockzeile: je Farbe und Fach die Messungen der Bloecke.</summary>
-        Private Shared Function MeasureBlockRow(mosaic As SensorMosaic, top As Integer, clamped As Boolean) As List(Of BlockMeasure)()
+        Private Shared Function MeasureBlockRow(mosaic As SensorMosaic, top As Integer, clamped As Boolean,
+                                                neighbours As NeighbourSet()) As List(Of BlockMeasure)()
             Dim width = mosaic.Width
             Dim bins(3 * BinCount - 1) As List(Of BlockMeasure)
             For k = 0 To bins.Length - 1
@@ -153,11 +227,21 @@ Namespace Services
                             clipped = True
                             Exit For
                         End If
-                        Dim neighbours = (rows(i - 2) + rows(i + 2) + rows(i - 2 * width) + rows(i + 2 * width)) * 0.25F
-                        Dim residual = v - neighbours
                         Dim c = mosaic.ColorAt(top - 2 + r, x)
                         sums(c) += v
-                        squares(c) += residual * residual
+                        If neighbours Is Nothing Then
+                            Dim near = (rows(i - 2) + rows(i + 2) + rows(i - 2 * width) + rows(i + 2 * width)) * 0.25F
+                            Dim residual = v - near
+                            squares(c) += residual * residual
+                        Else
+                            Dim own = neighbours(((top - 2 + r) Mod 6) * 6 + x Mod 6)
+                            Dim near = 0.0F
+                            For k = 0 To own.Offsets.Length - 1
+                                near += own.Weights(k) * rows(i + own.Offsets(k))
+                            Next
+                            Dim residual = v - near
+                            squares(c) += residual * residual * own.Factor
+                        End If
                         counts(c) += 1
                     Next
                     If clipped Then Exit For

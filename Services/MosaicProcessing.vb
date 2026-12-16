@@ -27,9 +27,22 @@ Namespace Services
         ''' <summary>Fuer Pruefstand und Messprogramme: diese Zusammenstellung statt der der Fassung.</summary>
         Friend Shared OverrideForMeasurement As MosaicProcessing
 
+        ''' <summary>Die Zusammenstellung des Netzes auf dem Bayer-Mosaik in dieser Fassung.</summary>
         Public Shared Function ForNetwork(network As Integer) As MosaicProcessing
             If OverrideForMeasurement IsNot Nothing Then Return OverrideForMeasurement
             Select Case network
+                Case Else
+                    Return New MosaicProcessing()
+            End Select
+        End Function
+
+        ''' <summary>Die Zusammenstellung des Netzes dieses Verfahrens. Die Fassungen zaehlen je Netz: die
+        ''' Fassung 1 fuer X-Trans rechnet um das Netz herum wie die Fassung 1 fuer Bayer (gemessen im
+        ''' Messprogramm, ohne Nachschritte).</summary>
+        Public Shared Function ForMethod(method As RawDenoiseMethod) As MosaicProcessing
+            If Not method.IsXTrans Then Return ForNetwork(method.Network)
+            If OverrideForMeasurement IsNot Nothing Then Return OverrideForMeasurement
+            Select Case method.Network
                 Case Else
                     Return New MosaicProcessing()
             End Select

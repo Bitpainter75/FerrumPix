@@ -11468,14 +11468,8 @@
   <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
     <value>Rimuovi il rumore dai file RAW dei sensori Bayer</value>
   </data>
-  <data name="FerrumDenoise_schneller_f_r_Kameras_mit_Bayer_Se_2487d9d4" xml:space="preserve">
-    <value>FerrumDenoise (più veloce, per fotocamere con sensore Bayer)</value>
-  </data>
   <data name="TreeNet_fd44895e" xml:space="preserve">
     <value>TreeNet</value>
-  </data>
-  <data name="Welches_Modell_RAW_Dateien_entrauscht_Fujis_X_Tr_594da126" xml:space="preserve">
-    <value>Quale modello riduce il rumore dei file RAW. I sensori X-Trans di Fujifilm e i formati speciali usano sempre TreeNet.</value>
   </data>
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Vale quando la riduzione del rumore viene attivata di nuovo. Le foto modificate mantengono il loro modello. Toglierla e applicarla di nuovo cambia una singola foto.</value>
@@ -11483,14 +11477,8 @@
   <data name="FerrumDenoise_20dda9ab" xml:space="preserve">
     <value>FerrumDenoise</value>
   </data>
-  <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
-    <value>Riduzione del rumore (FerrumDenoise)</value>
-  </data>
   <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
     <value>Riduzione del rumore (TreeNet)</value>
-  </data>
-  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_355a6b03" xml:space="preserve">
-    <value>Riduce il rumore dei file RAW di fotocamere con sensore Bayer, piccolo e veloce. X-Trans, formati speciali e immagini finite richiedono il gruppo con TreeNet.</value>
   </data>
   <data name="Entrauscht_jede_RAW_Datei_mit_TreeNet_und_fertig_f537dc56" xml:space="preserve">
     <value>Riduce il rumore di ogni file RAW con TreeNet e delle immagini finite con un secondo modello.</value>
@@ -14258,5 +14246,32 @@
   </data>
   <data name="MediaPipe_Face_Landmarker_2af8e5e4" xml:space="preserve">
     <value>MediaPipe Face Landmarker</value>
+  </data>
+  <data name="FerrumDenoise_schneller_f_r_Bayer_und_X_Trans_Se_15395353" xml:space="preserve">
+    <value>FerrumDenoise (più veloce, per sensori Bayer e X-Trans)</value>
+  </data>
+  <data name="Entrauschen_FerrumDenoise_Bayer_b5a1bd33" xml:space="preserve">
+    <value>Riduzione del rumore (FerrumDenoise, Bayer)</value>
+  </data>
+  <data name="Entrauschen_FerrumDenoise_X_Trans_3a777eb8" xml:space="preserve">
+    <value>Riduzione del rumore (FerrumDenoise, X-Trans)</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Kameras_mit_Bayer_Sen_66a2ee17" xml:space="preserve">
+    <value>Riduce il rumore dei file RAW di fotocamere con sensore Bayer, piccolo e veloce. I sensori X-Trans di Fujifilm hanno una rete propria, formati speciali e immagini finite richiedono il gruppo con TreeNet.</value>
+  </data>
+  <data name="Entrauscht_RAW_Dateien_von_Fujifilm_Kameras_mit__1bcb9950" xml:space="preserve">
+    <value>Riduce il rumore dei file RAW di fotocamere Fujifilm con sensore X-Trans, piccolo e veloce. Formati speciali e immagini finite richiedono il gruppo con TreeNet.</value>
+  </data>
+  <data name="RAW_Dateien_von_Fujis_X_Trans_Kameras_schnell_en_ccb6ee98" xml:space="preserve">
+    <value>Riduci in fretta il rumore dei file RAW delle fotocamere Fujifilm X-Trans.</value>
+  </data>
+  <data name="Rauschen_in_RAW_Dateien_mit_X_Trans_Sensor_entfe_9136ef56" xml:space="preserve">
+    <value>Rimuovi il rumore dai file RAW dei sensori X-Trans</value>
+  </data>
+  <data name="Welches_Modell_RAW_Dateien_entrauscht_FerrumDeno_b4fec2bb" xml:space="preserve">
+    <value>Quale modello riduce il rumore dei file RAW. FerrumDenoise ha una rete per i sensori Bayer e una per i sensori X-Trans di Fujifilm, i formati speciali usano sempre TreeNet.</value>
+  </data>
+  <data name="Entrauschen_von_RAW_Dateien_mit_Bayer_und_X_Tran_7a45b013" xml:space="preserve">
+    <value>Riduzione del rumore dei file RAW con sensore Bayer e X-Trans</value>
   </data>
 </root>
