@@ -808,13 +808,13 @@
       "shadowTint": -1
     },
     "OLYMPUSOM1": {
-      "redHue": -13,
-      "redSaturation": 9,
-      "greenHue": 17,
-      "greenSaturation": 11,
-      "blueHue": 6,
-      "blueSaturation": -12,
-      "shadowTint": 4
+      "redHue": -12,
+      "redSaturation": 12,
+      "greenHue": 23,
+      "greenSaturation": 12,
+      "blueHue": 1,
+      "blueSaturation": -14,
+      "shadowTint": 0
     },
     "OLYMPUSOM1MARKII": {
       "redHue": -13,
@@ -825,13 +825,22 @@
       "blueSaturation": -21,
       "shadowTint": 1
     },
+    "PANASONICDCGH7": {
+      "redHue": -5,
+      "redSaturation": 0,
+      "greenHue": 22,
+      "greenSaturation": 6,
+      "blueHue": -3,
+      "blueSaturation": -19,
+      "shadowTint": 0
+    },
     "PANASONICDCS1RM2": {
-      "redHue": -13,
-      "redSaturation": -3,
-      "greenHue": 5,
-      "greenSaturation": 10,
-      "blueHue": 1,
-      "blueSaturation": -7,
+      "redHue": -14,
+      "redSaturation": 6,
+      "greenHue": 8,
+      "greenSaturation": 8,
+      "blueHue": 2,
+      "blueSaturation": -13,
       "shadowTint": 1
     },
     "PANASONICDMCFZ35": {
@@ -896,6 +905,24 @@
       "blueHue": 4,
       "blueSaturation": -3,
       "shadowTint": -1
+    },
+    "SONYILCE7RM3": {
+      "redHue": -4,
+      "redSaturation": -9,
+      "greenHue": 8,
+      "greenSaturation": 6,
+      "blueHue": 0,
+      "blueSaturation": -7,
+      "shadowTint": 2
+    },
+    "SONYILCE7RM5": {
+      "redHue": -18,
+      "redSaturation": 6,
+      "greenHue": 2,
+      "greenSaturation": 14,
+      "blueHue": -2,
+      "blueSaturation": -21,
+      "shadowTint": 1
     }
   },
   "levelOverrides": {

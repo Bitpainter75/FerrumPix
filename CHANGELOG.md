@@ -75,8 +75,9 @@
   camera set to D+2 they started one stop too dark. D+ was already right. Photos you already edited stay
   as they are.
 
-- **Colours of the Canon EOS 7D and Nikon D5000.** With "Match colors to the camera model" switched on,
-  their RAW files now start with values of their own. Photos you already edited stay as they are.
+- **Colours of more cameras.** With "Match colors to the camera model" switched on, RAW files of the
+  Canon EOS 7D, Nikon D5000, Panasonic GH7 and Sony A7R III and A7R V now start with values of their own,
+  and those of the Panasonic S1R II and OM System OM-1 were measured again with new photos. Photos you already edited stay as they are.
 
 - **Guides and the SPACE key no longer get stuck in the editor.** When a pen left the tablet while
   pulling a guide from the ruler, the guide kept following the pointer. Switching to another window with
