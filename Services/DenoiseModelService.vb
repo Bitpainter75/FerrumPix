@@ -177,16 +177,6 @@ Namespace Services
         ''' statt 10 bis 30. Messung: Diagnostics/TreeNetMessung/Kombi und Staerke.</summary>
         Public Const RawAutoTargetNoise As Single = 1.2F
 
-        ''' <summary>Dasselbe Ziel fuer das eigene Netz auf dem Mosaik. An 85 Aufnahmen gegen ein
-        ''' wirklich sauberes Bild derselben Szene (ab ISO 640) lag die volle Staerke im Mittel am
-        ''' naechsten; zurueckgenommen kostete sie bei ISO 3200 bis 12800 mit 90 rund 0,4 dB, mit 80
-        ''' rund 1,4 dB. 0,4 gibt im Median 89 bis 96. Das Netz laesst bei voller Staerke keinen Anteil
-        ''' stehen wie TreeNet, sondern hoechstens einen festen Rest um 0,33, daher ohne
-        ''' <see cref="RawModelResidualShare"/>. OB ein Bild den Lauf lohnt, entscheidet weiter das
-        ''' Ziel <see cref="RawAutoTargetNoise"/>: unter ISO 640 gibt es keine Messung, und der Stapel
-        ''' soll saubere Bilder auslassen. Messung: Diagnostics/FerrumDenoiseTraining/ergebnisse.</summary>
-        Public Const MosaicAutoTargetNoise As Single = 0.4F
-
         ''' <summary>Was das BILDMODELL (NAFNet, fertige Bilder) bei voller Staerke selbst an
         ''' Streuung stehen laesst, in Grauwerten (0,3 bis 0,9 an neun Aufnahmen).</summary>
         Friend Const ModelResidualNoise As Single = 0.5F
@@ -245,12 +235,11 @@ Namespace Services
             Dim target = TargetNoiseFor(grain, rawStage)
             Dim strength As Double
             If rawStage AndAlso Not method.IsTreeNet Then
-                ' Das eigene Netz: erst nach dem vorsichtigen Ziel fragen, ob es lohnt, dann die
-                ' Staerke nach seinem eigenen. Das Restkorn verschiebt beide gleich.
+                ' Das eigene Netz laesst bei voller Staerke keinen Anteil stehen wie TreeNet, hoechstens
+                ' einen festen Rest um 0,33: Rest(s) = Rauschen * (1 - s). Gegen ein wirklich sauberes
+                ' Bild waere fast volle Staerke am naechsten; das Ziel bleibt mit Absicht hoeher,
+                ' damit etwas Korn und feine Zeichnung stehen bleiben.
                 strength = 1.0 - target / noiseLevel
-                If strength * 100.0 >= AutoMinimumStrength Then
-                    strength = 1.0 - target * MosaicAutoTargetNoise / RawAutoTargetNoise / noiseLevel
-                End If
             ElseIf rawStage Then
                 ' TreeNet in der RAW-Stufe: Rest(s) = Rauschen * ((1 - s) + s * Anteil), aufgeloest
                 ' nach s fuer Rest = Ziel. Erreicht auch die volle Staerke das Ziel nicht, gilt sie.
