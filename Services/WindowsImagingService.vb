@@ -182,9 +182,12 @@ Namespace Services
                 ' Erst hier arbeitet der Decoder: fehlt er, scheitert dieser Aufruf und keiner davor.
                 If pixels = IntPtr.Zero OrElse
                    converter.CopyPixels(IntPtr.Zero, CUInt(bitmap.RowBytes), CUInt(bitmap.RowBytes) * height, pixels) < 0 Then Return Nothing
-                Dim managed = ColorManagementService.ToSrgbSoftGamut(bitmap, ReadProfile(factory, frame))
-                If Object.ReferenceEquals(managed, bitmap) Then bitmap = Nothing
-                Return managed
+                ' Das Profil ist ein natives Skia-Objekt: nach der Wandlung freigeben wie bei HEIF und AVIF.
+                Using profile = ReadProfile(factory, frame)
+                    Dim managed = ColorManagementService.ToSrgbSoftGamut(bitmap, profile)
+                    If Object.ReferenceEquals(managed, bitmap) Then bitmap = Nothing
+                    Return managed
+                End Using
             Finally
                 bitmap?.Dispose()
                 Release(converter)
