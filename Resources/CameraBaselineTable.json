@@ -679,6 +679,15 @@
       "blueSaturation": 9,
       "shadowTint": 1
     },
+    "CANONEOS7D": {
+      "redHue": -5,
+      "redSaturation": 19,
+      "greenHue": 12,
+      "greenSaturation": 6,
+      "blueHue": 1,
+      "blueSaturation": 4,
+      "shadowTint": 2
+    },
     "CANONEOS7DMARKII": {
       "redHue": -16,
       "redSaturation": 6,

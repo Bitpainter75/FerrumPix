@@ -65,8 +65,8 @@
   camera set to D+2 they started one stop too dark. D+ was already right. Photos you already edited stay
   as they are.
 
-- **Colours of the Nikon D5000.** With "Match colors to the camera model" switched on, its RAW files
-  now start with values of their own. Photos you already edited stay as they are.
+- **Colours of the Canon EOS 7D and Nikon D5000.** With "Match colors to the camera model" switched on,
+  their RAW files now start with values of their own. Photos you already edited stay as they are.
 
 - **Lightroom's preview folders are left out.** The smart previews next to a Lightroom catalogue
   no longer show up as photos of their own in the catalogue, the search and the people view.
