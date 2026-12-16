@@ -1984,11 +1984,25 @@ Namespace Services
 
         ''' <summary>True bei einer RAF; aspect ist dann das gewaehlte Format aus RawImageAspectRatio
         ''' (0x115 im Verzeichnis des RAF-Kopfes, Hoehe vor Breite) als Breite durch Hoehe, auf
-        ''' Tausendstel abgeschnitten wie LibRaws raw_aspect, oder 0, wenn das Feld fehlt.
-        ''' Das Verzeichnis beginnt an dem Versatz, der bei Byte 92 des Kopfes steht (big endian);
-        ''' jeder Eintrag ist Feld, Laenge und Daten.</summary>
+        ''' Tausendstel abgeschnitten wie LibRaws raw_aspect, oder 0, wenn das Feld fehlt.</summary>
         Private Shared Function IsFujifilmRaw(path As String, ByRef aspect As Double) As Boolean
             aspect = 0
+            Dim value As Byte() = Nothing
+            If Not TryReadRafHeaderEntry(path, RafAspectRatioTag, value) Then Return False
+            If value IsNot Nothing AndAlso value.Length >= 4 Then
+                Dim h = (CInt(value(0)) << 8) Or CInt(value(1))
+                Dim w = (CInt(value(2)) << 8) Or CInt(value(3))
+                If h > 0 AndAlso w > 0 Then aspect = ((1000 * w) \ h) / 1000.0
+            End If
+            Return True
+        End Function
+
+        ''' <summary>Ein Eintrag aus dem Verzeichnis des RAF-Kopfes. True bei einer RAF; value ist dann der
+        ''' Inhalt des Feldes, oder Nothing, wenn es fehlt oder das Verzeichnis nicht lesbar ist.
+        ''' Das Verzeichnis beginnt an dem Versatz, der bei Byte 92 des Kopfes steht (big endian);
+        ''' jeder Eintrag ist Feld, Laenge und Daten.</summary>
+        Private Shared Function TryReadRafHeaderEntry(path As String, wantedTag As Integer, ByRef value As Byte()) As Boolean
+            value = Nothing
             If String.IsNullOrEmpty(path) Then Return False
             Try
                 Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
@@ -2005,12 +2019,9 @@ Namespace Services
                         If stream.Read(entry, 0, 4) <> 4 Then Return True
                         Dim tag = (CInt(entry(0)) << 8) Or CInt(entry(1))
                         Dim size = (CInt(entry(2)) << 8) Or CInt(entry(3))
-                        If tag = RafAspectRatioTag AndAlso size >= 4 Then
-                            Dim value(3) As Byte
-                            If stream.Read(value, 0, 4) <> 4 Then Return True
-                            Dim h = (CInt(value(0)) << 8) Or CInt(value(1))
-                            Dim w = (CInt(value(2)) << 8) Or CInt(value(3))
-                            If h > 0 AndAlso w > 0 Then aspect = ((1000 * w) \ h) / 1000.0
+                        If tag = wantedTag Then
+                            Dim content(Math.Max(0, size) - 1) As Byte
+                            If stream.Read(content, 0, size) = size Then value = content
                             Return True
                         End If
                         stream.Position += size
@@ -4037,7 +4048,9 @@ Namespace Services
             ' ChdkDevelopmentVersion); liegen ihre Daten aus der aktuellen Fassung im Speicher, darf
             ' eine alte Bearbeitung sie nicht nehmen. Jede andere fertige DNG legt dort nie etwas ab,
             ' fuer sie bleibt die Frage, wie bisher, hinter dem Speicher (IsFinishedRgb unten).
-            Dim legacyChdk = ChdkOnLegacyPath(path, chdkVersion)
+            ' Bei einer verkleinerten Canon-RAW liegt der Unterschied der Fassungen allein in der
+            ' Grundbelichtung; ihre linearen Daten sind dieselben.
+            Dim legacyChdk = ChdkOnLegacyPath(path, chdkVersion) AndAlso Not IsCanonSmallRawWithLevels(path)
             ' ZUERST DER 16-BIT-ZWISCHENSPEICHER. Alles, was die Rampe steuert, wird erst in
             ' Convert16 angewandt; liegen die linearen Daten noch da, ist ein LibRaw-Lauf
             ' vergeudet. Die halbe Kantenlaenge bleibt aussen vor: sie hat eine andere Groesse
@@ -5640,15 +5653,18 @@ Namespace Services
 
         ''' <summary>Steht bei dieser Datei die Fassung ihrer Entwicklung im Rezept
         ''' (ImageAdjustments.ChdkDevelopmentVersion)? Bei einer CHDK-DNG und bei einer Telefon-DNG: beide
-        ''' liefen frueher an der Basisstufe vorbei und laufen heute hindurch. Bei jeder anderen Datei
-        ''' ist die Zahl ohne Bedeutung.</summary>
+        ''' liefen frueher an der Basisstufe vorbei und laufen heute hindurch. Und bei einer verkleinerten
+        ''' Canon-RAW (sRAW, mRAW) eines bekannten Modells: sie entwickelt seit der Fassung 1 mit ihrem
+        ''' eigenen Weisspunkt (RawDecodeServiceCanonSmallRaw.vb). Bei jeder anderen Datei ist die Zahl
+        ''' ohne Bedeutung.</summary>
         Public Shared Function HasDevelopmentVersion(path As String) As Boolean
             Dim origin = DngOriginOf(path)
-            Return origin.IsChdk OrElse origin.IsPhone
+            Return origin.IsChdk OrElse origin.IsPhone OrElse IsCanonSmallRawWithLevels(path)
         End Function
 
-        ''' <summary>Laeuft eine CHDK-DNG oder Telefon-DNG in dieser Fassung auf dem alten Weg an der
-        ''' Basisstufe vorbei (ImageAdjustments.ChdkDevelopmentVersion 0)? Fuer jede andere Datei False:
+        ''' <summary>Entwickelt diese Datei in dieser Fassung (ImageAdjustments.ChdkDevelopmentVersion 0)
+        ''' auf dem alten Weg: eine CHDK-DNG oder Telefon-DNG an der Basisstufe vorbei, eine verkleinerte
+        ''' Canon-RAW mit LibRaws Hoechstwert? Fuer jede andere Datei False:
         ''' dort aendert die Fassung nichts, und ein Schluessel, der sie truege, verfehlte grundlos.</summary>
         Friend Shared Function ChdkOnLegacyPath(path As String, chdkVersion As Integer) As Boolean
             Return chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso HasDevelopmentVersion(path)
@@ -5870,11 +5886,21 @@ Namespace Services
         ''' zu dunkel, und das Bild sprang beim Neuaufbau. Je Datei gemerkt, weil die Grundbelichtung
         ''' die Metadaten liest; der Schluessel traegt die Einstellung zur Kameratabelle mit, denn sie
         ''' entscheidet, welche Grundbelichtung der Decode nimmt (<see cref="BaseExposureForFile"/>).
-        ''' Ohne sie rechnete die Vorschau nach dem Umschalten mit dem alten Abzug.</summary>
+        ''' Ohne sie rechnete die Vorschau nach dem Umschalten mit dem alten Abzug. Ohne Rezept gefragt
+        ''' (<see cref="RampBlackShareForDevelopment"/>); Pruefstand und Messwerkzeuge holen diese
+        ''' Funktion per Reflexion ueber den Namen.</summary>
         Friend Shared Function RampBlackShareForFile(path As String) As Double
+            Return RampBlackShareForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
+        End Function
+
+        ''' <summary>Dasselbe fuer ein Rezept in der Fassung <paramref name="chdkVersion"/>
+        ''' (ImageAdjustments.ChdkDevelopmentVersion): bei einer verkleinerten Canon-RAW haengt die
+        ''' Grundbelichtung daran.</summary>
+        Friend Shared Function RampBlackShareForDevelopment(path As String, chdkVersion As Integer) As Double
             If String.IsNullOrEmpty(path) Then Return BlackSubtraction * 2.0 ^ BaseExposureEv
-            Dim key = If(AppSettingsService.Load().UseCameraBaselineTable, "T|", "F|") & path
-            Return _rampBlackShareByPath.GetOrAdd(key, Function(k) BlackSubtraction * 2.0 ^ BaseExposureForFile(path))
+            ' Die Fassung der Entwicklung nur, wo sie die Grundbelichtung aendert (ChdkOnLegacyPath).
+            Dim key = If(AppSettingsService.Load().UseCameraBaselineTable, "T|", "F|") & If(ChdkOnLegacyPath(path, chdkVersion), "0|", "") & path
+            Return _rampBlackShareByPath.GetOrAdd(key, Function(k) BlackSubtraction * 2.0 ^ BaseExposureForDevelopment(path, chdkVersion))
         End Function
 
         ''' <summary>Die Grundbelichtung fuer DIESE Datei. Ohne die Einstellung bleibt es beim
@@ -5920,8 +5946,17 @@ Namespace Services
         ''' <summary>Die Grundbelichtung fuer diese Datei, entwickelt in der Fassung
         ''' <paramref name="chdkVersion"/> der CHDK-Entwicklung (ImageAdjustments.
         ''' ChdkDevelopmentVersion). Fuer jede Datei ausser einer CHDK-DNG in der Fassung 1 dieselbe
-        ''' wie bisher; die alte Fassung nimmt sie ohnehin nicht, ihr 8-Bit-Weg kennt keine.</summary>
+        ''' wie bisher; die alte Fassung nimmt sie ohnehin nicht, ihr 8-Bit-Weg kennt keine. Bei einer
+        ''' verkleinerten Canon-RAW kommt in der Fassung 1 dazu, was LibRaws Hoechstwert an ihrem
+        ''' Weisspunkt verfehlt (<see cref="CanonSmallRawLevelEv"/>), unabhaengig von der Einstellung zur
+        ''' Kameratabelle: das behebt einen Pegel und gleicht keine Kamera an.</summary>
         Private Shared Function BaseExposureForDevelopment(path As String, chdkVersion As Integer) As Double
+            Dim levelEv = If(chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion, CanonSmallRawLevelEv(path), 0.0)
+            Return CameraBaseExposureForDevelopment(path, chdkVersion) + levelEv
+        End Function
+
+        ''' <summary>Der Anteil von <see cref="BaseExposureForDevelopment"/>, der an der Kamera haengt.</summary>
+        Private Shared Function CameraBaseExposureForDevelopment(path As String, chdkVersion As Integer) As Double
             ' Lineares Licht: keine Grundbelichtung, weder die feste noch eine je Kamera (siehe
             ' LinearBaseExposureEv).
             If IsLinearLightSource(path) Then Return LinearBaseExposureEv
@@ -6032,13 +6067,16 @@ Namespace Services
         ''' Datei: der Kamera oder einer Firmware wie CHDK; eine aus einer anderen RAW umgewandelte
         ''' DNG (OriginalRawFileName) sagt nichts, sie entwickelt wie ihr Original. Der Bestandslauf über 462
         ''' RAW-Dateien fand 21 DNGs, davon 17 mit dem Feld und 16 mit einem Wert ungleich null:
-        ''' alle negativ zwischen -0,2 und -1,0 Stufen. Bei einer Fujifilm-RAF der DR-Modus der
-        ''' Kamera (siehe <see cref="FujiDynamicRangePercent"/>), bei einer Canon-CR2 oder -CR3 die
+        ''' alle negativ zwischen -0,2 und -1,0 Stufen. Dasselbe Feld tragen die 3FR und FFF neuerer
+        ''' Hasselblads (siehe <see cref="DeclaredBaselineExposure"/>). Bei einer Fujifilm-RAF der
+        ''' Versatz ihrer Rohdaten (siehe <see cref="FujiRawExposureStops"/>), bei Modellen ohne Grundwert
+        ''' der DR-Modus (siehe <see cref="FujiDynamicRangePercent"/>), bei einer Canon-CR2 oder -CR3 die
         ''' Tonwertpriorität (siehe <see cref="CanonHighlightTonePriority"/>) und dazu die Stufe ihres
         ''' Weisspegels (siehe <see cref="CanonWhiteLevelStops"/>), bei einer Pentax-PEF
         ''' die Lichterkorrektur (siehe <see cref="PentaxHighlightCorrection"/>), bei einer Nikon-NEF
         ''' oder -NRW eine Lo-Stufe unter der Grund-ISO (siehe <see cref="NikonLowIsoStops"/>), bei
-        ''' einer Sony-ARW die Stufen unter der Grund-ISO (siehe <see cref="SonyStopsAboveBaseIso"/>)
+        ''' einer Sony-ARW die Stufen unter der Grund-ISO (siehe <see cref="SonyStopsAboveBaseIso"/>,
+        ''' bei vier aelteren Alpha <see cref="SonyAlphaLowIsoStops"/>)
         ''' und bei einer Olympus- oder OM-ORF die Einstellung Low (siehe
         ''' <see cref="OlympusLowIsoStops"/>), alle drei negativ. Alle uebrigen Formate sagen
         ''' nichts.</para>
@@ -6059,8 +6097,8 @@ Namespace Services
         Public Shared Function BaselineExposureStops(path As String,
                                                      Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As Double
             If String.IsNullOrEmpty(path) Then Return 0.0
-            ' Nur DNG, RAF, Canons CR2/CR3, Pentax' PEF, Nikons NEF/NRW, Sonys ARW und Olympus' ORF
-            ' sagen etwas. Die Abkuerzung spart den Metadatenlauf fuer alle anderen Formate.
+            ' Nur DNG, RAF, Canons CR2/CR3, Pentax' PEF, Nikons NEF/NRW, Sonys ARW, Olympus' ORF und
+            ' Hasselblads 3FR/FFF sagen etwas. Die Abkuerzung spart den Metadatenlauf fuer alle anderen Formate.
             Dim isRaf = path.EndsWith(".raf", StringComparison.OrdinalIgnoreCase)
             Dim isCanon = path.EndsWith(".cr2", StringComparison.OrdinalIgnoreCase) OrElse
                           path.EndsWith(".cr3", StringComparison.OrdinalIgnoreCase)
@@ -6069,7 +6107,9 @@ Namespace Services
                           path.EndsWith(".nrw", StringComparison.OrdinalIgnoreCase)
             Dim isArw = path.EndsWith(".arw", StringComparison.OrdinalIgnoreCase)
             Dim isOrf = path.EndsWith(".orf", StringComparison.OrdinalIgnoreCase)
-            If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso Not isNikon AndAlso Not isArw AndAlso Not isOrf AndAlso
+            Dim isHasselblad = path.EndsWith(".3fr", StringComparison.OrdinalIgnoreCase) OrElse
+                               path.EndsWith(".fff", StringComparison.OrdinalIgnoreCase)
+            If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso Not isNikon AndAlso Not isArw AndAlso Not isOrf AndAlso Not isHasselblad AndAlso
                Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return 0.0
 
             ' Die alte Fassung hat einen eigenen Eintrag, aber nur bei einer CHDK-DNG: fuer jede
@@ -6088,9 +6128,16 @@ Namespace Services
                 Dim verzeichnisse = ExifService.ReadMetadataDirectories(path)
                 If isRaf Then
                     Dim ifd0Raf = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault()
-                    Dim percent = FujiDynamicRangePercent(ifd0Raf?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel),
-                                                          FujiDynamicRangeTags(verzeichnisse))
-                    stops = If(percent > 100, Math.Log(percent / 100.0, 2.0), 0.0)
+                    Dim model = ifd0Raf?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel)
+                    Dim fromBias = FujiRawExposureStops(
+                        ReadFujiRawExposureBias(path),
+                        CameraBaselineTable.FujiRawExposureBaseFor(ifd0Raf?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagMake), model))
+                    If fromBias.HasValue Then
+                        stops = fromBias.Value
+                    Else
+                        Dim percent = FujiDynamicRangePercent(model, FujiDynamicRangeTags(verzeichnisse))
+                        stops = If(percent > 100, Math.Log(percent / 100.0, 2.0), 0.0)
+                    End If
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6134,7 +6181,17 @@ Namespace Services
                                                           ByteArray(sony?.GetObject(SonyTag2010)))
                     ' Nur UNTER der Grund-ISO: darueber ist die Stufe die gewoehnliche Verstaerkung,
                     ' die das Referenzprogramm nicht ausgleicht.
-                    stops = If(aboveBase.HasValue AndAlso aboveBase.Value < -SonyBelowBaseMinimum, aboveBase.Value, 0.0)
+                    If aboveBase.HasValue Then
+                        stops = If(aboveBase.Value < -SonyBelowBaseMinimum, aboveBase.Value, 0.0)
+                    Else
+                        ' Das Aufnahme-Verzeichnis und nicht das erste: davor steht bei einer ARW das der Rohdaten.
+                        Dim subIfdArw = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifSubIfdDirectory)().
+                            FirstOrDefault(Function(d) d.ContainsTag(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagIsoEquivalent))
+                        Dim isoArw As Integer
+                        If subIfdArw Is Nothing OrElse
+                           Not MetadataExtractor.DirectoryExtensions.TryGetInt32(subIfdArw, MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagIsoEquivalent, isoArw) Then isoArw = 0
+                        stops = -SonyAlphaLowIsoStops(ifd0Arw?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel), isoArw)
+                    End If
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6153,6 +6210,16 @@ Namespace Services
                     stops = -OlympusLowIsoStops(diagonal,
                                                 processing IsNot Nothing AndAlso processing.ContainsTag(OlympusSensorCalibrationTag),
                                                 iso)
+                    SyncLock BaselineExposuresLock
+                        BaselineExposures(cacheKey) = stops
+                    End SyncLock
+                    Return stops
+                End If
+                If isHasselblad Then
+                    ' Auf Hundertstel: die Kamera rechnet das Feld mit Rundungsresten (0,000352, 0,004923,
+                    ' 0,999458, 1,000061), das Referenzprogramm nimmt 0 und 1.
+                    stops = Math.Round(DeclaredBaselineExposure(
+                        verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault()), 2)
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6195,12 +6262,7 @@ Namespace Services
                     End SyncLock
                     Return 0.0
                 End If
-                Dim gelesen As Single
-                If ifd0 IsNot Nothing AndAlso
-                   MetadataExtractor.DirectoryExtensions.TryGetSingle(ifd0, BaselineExposureTag, gelesen) AndAlso
-                   Not Single.IsNaN(gelesen) AndAlso Not Single.IsInfinity(gelesen) Then
-                    stops = Math.Max(-BaselineExposureLimit, Math.Min(BaselineExposureLimit, CDbl(gelesen)))
-                End If
+                stops = DeclaredBaselineExposure(ifd0)
             Catch
                 ' Eine unlesbare Datei sagt nichts - dann sagt sie eben nichts. Nie raten.
                 stops = 0.0
@@ -6210,6 +6272,66 @@ Namespace Services
                 BaselineExposures(cacheKey) = stops
             End SyncLock
             Return stops
+        End Function
+
+        ''' <summary>Das Feld BaselineExposure (0xC62A) aus IFD0, begrenzt auf den Regler; 0, wenn es fehlt
+        ''' oder keine Zahl ist.
+        '''
+        ''' <para>AUCH HASSELBLAD (3FR, FFF): die X2D II 100C schreibt das Feld selbst, je Aufnahme. Am
+        ''' Bestand fuenf Dateien: zwei mit 1,00, die das Referenzprogramm genau eine Stufe ueber die
+        ''' uebrigen setzt, drei mit 0. Die 3FR und FFF aelterer Gehaeuse (20 im Bestand) tragen das Feld
+        ''' nicht. Bei ISO 50 sagt die Datei 0, das Referenzprogramm setzt -0,25; eine Aufnahme, nicht
+        ''' ausgeglichen.</para></summary>
+        Private Shared Function DeclaredBaselineExposure(ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory) As Double
+            Dim value As Single
+            If ifd0 Is Nothing OrElse
+               Not MetadataExtractor.DirectoryExtensions.TryGetSingle(ifd0, BaselineExposureTag, value) OrElse
+               Single.IsNaN(value) OrElse Single.IsInfinity(value) Then Return 0.0
+            Return Math.Max(-BaselineExposureLimit, Math.Min(BaselineExposureLimit, CDbl(value)))
+        End Function
+
+        ''' RawExposureBias im Verzeichnis des RAF-Kopfes: zwei vorzeichenbehaftete ushort, Zaehler und
+        ''' Nenner (immer 100).
+        Private Const RafRawExposureBiasTag As Integer = &H9650
+
+        ''' <summary>RawExposureBias einer RAF in Stufen, Nothing, wenn die Datei es nicht traegt: um wie
+        ''' viel die Kamera die Rohdaten gegen ihr eigenes JPEG verschoben hat, negativ heisst knapper
+        ''' belichtet.</summary>
+        Public Shared Function ReadFujiRawExposureBias(path As String) As Double?
+            Dim value As Byte() = Nothing
+            If Not TryReadRafHeaderEntry(path, RafRawExposureBiasTag, value) OrElse value Is Nothing OrElse value.Length < 4 Then Return Nothing
+            Dim numerator = (CInt(value(0)) << 8) Or CInt(value(1))
+            If numerator > 32767 Then numerator -= 65536
+            Dim denominator = (CInt(value(2)) << 8) Or CInt(value(3))
+            If denominator = 0 OrElse denominator > 32767 Then Return Nothing
+            Return numerator / CDbl(denominator)
+        End Function
+
+        ''' <summary>Die Stufe einer Fujifilm-Aufnahme aus dem Versatz ihrer Rohdaten: minus
+        ''' RawExposureBias minus Grundwert des Modells, auf Hundertstel; Nothing, wenn einer der beiden
+        ''' fehlt (dann gilt <see cref="FujiDynamicRangePercent"/>).
+        '''
+        ''' <para>WAS DAS FELD SAGT: wie weit die Kamera die Rohdaten gegen ihr JPEG verschoben hat, und
+        ''' zwar aus jedem Grund: DR200 und DR400 (eine und zwei Stufen knapper), D-Range Priority in
+        ''' jeder Staerke, die Zwischenstufen hoher ISO, die erweiterte ISO 100 (eine Stufe reichlicher).
+        ''' Das Referenzprogramm gleicht es im BaselineExposure aus: BaselineExposure plus
+        ''' RawExposureBias ist je Modell fest, an 176 RAFs aus 59 Modellen mit vier Ausnahmen auf
+        ''' Hundertstel (X-T5 -0,70, X-H1 -0,60 bei -0,82, -1,02 und -2,72). Der DR-Modus allein kannte nur
+        ''' ganze Stufen: die X-T30 bei ISO 100 kam eine Blende zu hell, die X70 bei ISO 6400 gut
+        ''' anderthalb zu dunkel.</para>
+        '''
+        ''' <para>WO ES NICHT AUFGEHT. Aeltere Modelle (X-E2, X-E2S, X-T1, X-T2, X70, X100T) liest das
+        ''' Referenzprogramm nach DR-Modus und ISO statt nach dem Feld; bei ISO 3200 liegt die Stufe
+        ''' deshalb 0,05 zu hoch (X-E2S), bei ISO 6400 0,06 (X70) und 0,16 (X-T1). Eine X-T2 mit
+        ''' AUTOMATISCHEM DR200 oder DR400 hebt es gar nicht an, von Hand gewaehlt schon; hier bekommt
+        ''' sie die Stufe, die ihre Kamera nennt, wie jedes andere Modell.</para>
+        '''
+        ''' <para>DER GRUNDWERT ist das Feld einer gewoehnlichen Aufnahme bei DR100, je Modell in der
+        ''' Kameratabelle (fujiRawExposureBases). SuperCCD und EXR stehen dort nicht.</para></summary>
+        Public Shared Function FujiRawExposureStops(bias As Double?, modelBase As Double?) As Double?
+            If Not bias.HasValue OrElse Not modelBase.HasValue Then Return Nothing
+            Dim stops = Math.Round(-bias.Value - modelBase.Value, 2)
+            Return Math.Max(-BaselineExposureLimit, Math.Min(BaselineExposureLimit, stops))
         End Function
 
         ''' <summary>Die Felder aus Fujifilms Herstellerblock, nach denen
@@ -6234,7 +6356,8 @@ Namespace Services
         End Function
 
         ''' <summary>Der DR-Modus einer Fujifilm-Aufnahme in Prozent (100, 200 oder 400), 0, wenn die
-        ''' Datei nichts Belastbares sagt.
+        ''' Datei nichts Belastbares sagt. Gefragt nur bei Modellen ohne Grundwert fuer
+        ''' <see cref="FujiRawExposureStops"/>.
         '''
         ''' <para>WAS DER MODUS TUT: Bei DR200 belichtet die Kamera die Rohdaten eine Stufe knapper,
         ''' bei DR400 zwei, und hebt ihr eigenes JPEG entsprechend an. Adobe gleicht das je Datei im
@@ -6367,8 +6490,8 @@ Namespace Services
         End Function
 
         ''' <summary>Die Stufe des Weisspegels fuer diese Datei (<see cref="CanonWhiteLevelStops"/>).
-        ''' 0 bei sRAW und mRAW: deren Daten sind schon Farbwerte, und das Referenzprogramm fuehrt
-        ''' sie mit eigenen Werten (60D, 5D Mark II, 5D Mark IV, 7D). Der Bezug kommt ueber LibRaws
+        ''' 0 bei sRAW und mRAW: deren Daten sind schon Farbwerte, und ihr Weisspunkt steht in der
+        ''' Grundbelichtung (RawDecodeServiceCanonSmallRaw.vb). Der Bezug kommt ueber LibRaws
         ''' Namen, sonst ueber die EXIF-Angaben, wie die Eintraege der Kameratabelle.</summary>
         Private Shared Function CanonFileWhiteLevelStops(path As String,
                                                          canon As MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory,
@@ -6578,6 +6701,24 @@ Namespace Services
                 Next
             End If
             Return Nothing
+        End Function
+
+        ''' Die Alpha mit Grund-ISO 200, deren Aufnahmen darunter das Referenzprogramm absenkt.
+        Private Shared ReadOnly SonyAlphaBaseIso200 As String() = {"DSLR-A550", "DSLR-A560", "DSLR-A850", "DSLR-A900"}
+        Private Const SonyAlphaLowIsoShift As Double = 0.7
+
+        ''' <summary>Wie viele Stufen eine Aufnahme der aelteren Alpha unter ISO 200 zurueckgenommen wird:
+        ''' 0,7 bei A550, A560, A850 und A900, sonst 0. Gefragt nur, wenn
+        ''' <see cref="SonyStopsAboveBaseIso"/> nichts sagt: diese Modelle schreiben die Bloecke nicht.
+        '''
+        ''' <para>WOHER DER WERT KOMMT: das Referenzprogramm setzt das BaselineExposure dieser vier Modelle
+        ''' unter ISO 200 auf -0,35 statt +0,35. Im Bestand belegt an EINER Aufnahme (A900 bei ISO 100);
+        ''' die uebrigen drei und die Schwelle zeigt sein Umwandler an Kopien mit geaenderter EXIF-ISO (50
+        ''' bis 6400, je Modell 13 Stufen). A100 bis A380, A580, A700, SLT-A35, A37, A55, A58 und A65
+        ''' bleiben dort bei jeder ISO gleich.</para></summary>
+        Public Shared Function SonyAlphaLowIsoStops(model As String, iso As Integer) As Double
+            If iso <= 0 OrElse iso >= 200 Then Return 0.0
+            Return If(Array.IndexOf(SonyAlphaBaseIso200, If(model, "").Trim()) >= 0, SonyAlphaLowIsoShift, 0.0)
         End Function
 
         ''' <summary>Ein Wert StopsAboveBaseISO aus einem verschluesselten Sony-Block: zwei Bytes an

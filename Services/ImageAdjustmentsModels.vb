@@ -1971,6 +1971,10 @@ Namespace Services
         ''' Startwert (zwei bis drei Stufen bei Samsung), und 1 geht durch die Basisstufe ganz ohne feste
         ''' Grundbelichtung (RawDecodeService.PhoneDngBaseExposureEv).
         '''
+        ''' Auch eine VERKLEINERTE CANON-RAW (sRAW, mRAW) traegt sie, wenn die Kameratabelle ihren
+        ''' Weisspunkt kennt: 0 entwickelt mit LibRaws festem Hoechstwert, 1 mit dem des Modells
+        ''' (RawDecodeServiceCanonSmallRaw.vb).
+        '''
         ''' WER WELCHE FASSUNG BEKOMMT: eine Datei ohne Rezept entwickelt immer in der aktuellen
         ''' (ForUneditedRaw setzt sie, und ein Decode ohne Wahl nimmt sie), ebenso ein neues Rezept und
         ''' das Zuruecksetzen aller Bearbeitungen im Editor. Ein geladenes Rezept behaelt, was darin

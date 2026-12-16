@@ -27548,7 +27548,7 @@ Namespace ViewModels
                 .KneeInSource = _workingImageKnee,
                 .SourceFromRawStage = _workingImageFromRawStage,
                 .ContrastPivotInSource = If(_workingImageFromRawStage, RawDecodeService.ContrastPivotForFile(RenderSourcePath), 0.0),
-                .RampBlackShareInSource = If(SourceFollowsRawExposure(), RawDecodeService.RampBlackShareForFile(RenderSourcePath), 0.0),
+                .RampBlackShareInSource = If(SourceFollowsRawExposure(), RawDecodeService.RampBlackShareForDevelopment(RenderSourcePath, _chdkDevelopmentVersion), 0.0),
                 .ShadowSaturationInSource = If(SourceFollowsRawExposure(), RawDecodeService.ShadowSaturationForFile(RenderSourcePath), Nothing),
                 .SharpnessAtOutputScale = forPreview,
                 .FilterPreset = _filterPreset,
