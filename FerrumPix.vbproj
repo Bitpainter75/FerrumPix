@@ -8,7 +8,11 @@
     <Version>0.9.99</Version>
     <AssemblyVersion>0.9.99.0</AssemblyVersion>
     <FileVersion>0.9.99.0</FileVersion>
-    <InformationalVersion>0.9.99-1</InformationalVersion>
+    <!-- Mit Paketstand, aus VERSION: danach vergleicht der Aktualisierungshinweis. Die Paketskripte
+         uebergeben denselben Wert. Eine feste Nummer hier meldete einem eigenen Bau nach jedem neuen
+         Paketstand dauerhaft eine Aktualisierung. -->
+    <InformationalVersion Condition="!Exists('$(MSBuildThisFileDirectory)VERSION')">$(Version)</InformationalVersion>
+    <InformationalVersion Condition="Exists('$(MSBuildThisFileDirectory)VERSION')">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</InformationalVersion>
     <Nullable>enable</Nullable>
     <PublishTrimmed>false</PublishTrimmed>
     <PublishSingleFile>true</PublishSingleFile>

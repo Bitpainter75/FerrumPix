@@ -679,12 +679,11 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Der Hinweis neben dem Logo. Kein eigener Zustand: das Ergebnis der einen
-        ''' Abfrage beim Start liegt im SettingsViewModel und wird hier nur weitergereicht. Nur bei
-        ''' einer anderen Fassung, nicht bei einer neuen Paketfassung derselben; die nennen die
-        ''' Einstellungen (SettingsViewModel.IsReleaseUpdateAvailable).</summary>
+        ''' Abfrage beim Start liegt im SettingsViewModel und wird hier nur weitergereicht. Auch
+        ''' eine neue Paketfassung derselben Fassung zaehlt (0.9.67-4 auf 0.9.67-5).</summary>
         Public ReadOnly Property IsUpdateAvailable As Boolean
             Get
-                Return Settings IsNot Nothing AndAlso Settings.IsReleaseUpdateAvailable
+                Return Settings IsNot Nothing AndAlso Settings.IsUpdateAvailable
             End Get
         End Property
 
@@ -779,7 +778,7 @@ Namespace ViewModels
             ModelRequestService.Handler = Function(feature, keys) Settings.RequestModelsAsync(feature, keys)
             AddHandler Settings.PropertyChanged,
                 Sub(s, e)
-                    If e.PropertyName = NameOf(SettingsViewModel.IsReleaseUpdateAvailable) Then
+                    If e.PropertyName = NameOf(SettingsViewModel.IsUpdateAvailable) Then
                         Me.RaisePropertyChanged(NameOf(IsUpdateAvailable))
                         Me.RaisePropertyChanged(NameOf(IsUpdateNoticeVisible))
                     ElseIf e.PropertyName = NameOf(SettingsViewModel.AvailableVersion) Then
