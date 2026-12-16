@@ -177,6 +177,14 @@ Namespace Services
         ''' statt 10 bis 30. Messung: Diagnostics/TreeNetMessung/Kombi und Staerke.</summary>
         Public Const RawAutoTargetNoise As Single = 1.2F
 
+        ''' <summary>So viel Rauschen laesst die Automatik beim eigenen Netz auf dem Mosaik stehen, am Bild
+        ''' geeicht: R10 mit ISO 6400 (Rauschen 6,4) gehoert auf rund 66, M50 mit ISO 12800 (11,0) auf
+        ''' rund 80. Gegen ein wirklich sauberes Bild laege fast volle Staerke naeher, sie zieht aber
+        ''' sichtbar Zeichnung glatt. OB ein Bild den Lauf lohnt, entscheidet weiter
+        ''' <see cref="RawAutoTargetNoise"/>; darueber gilt mindestens
+        ''' <see cref="AutoMinimumStrength"/>, denn die Farbe wird auch dann voll entrauscht.</summary>
+        Public Const MosaicAutoTargetNoise As Single = 2.2F
+
         ''' <summary>Was das BILDMODELL (NAFNet, fertige Bilder) bei voller Staerke selbst an
         ''' Streuung stehen laesst, in Grauwerten (0,3 bis 0,9 an neun Aufnahmen).</summary>
         Friend Const ModelResidualNoise As Single = 0.5F
@@ -235,11 +243,12 @@ Namespace Services
             Dim target = TargetNoiseFor(grain, rawStage)
             Dim strength As Double
             If rawStage AndAlso Not method.IsTreeNet Then
-                ' Das eigene Netz laesst bei voller Staerke keinen Anteil stehen wie TreeNet, hoechstens
-                ' einen festen Rest um 0,33: Rest(s) = Rauschen * (1 - s). Gegen ein wirklich sauberes
-                ' Bild waere fast volle Staerke am naechsten; das Ziel bleibt mit Absicht hoeher,
-                ' damit etwas Korn und feine Zeichnung stehen bleiben.
+                ' Das eigene Netz laesst keinen Anteil stehen wie TreeNet: Rest(s) = Rauschen * (1 - s).
                 strength = 1.0 - target / noiseLevel
+                If strength * 100.0 >= AutoMinimumStrength Then
+                    strength = Math.Max(AutoMinimumStrength / 100.0,
+                                        1.0 - target * MosaicAutoTargetNoise / RawAutoTargetNoise / noiseLevel)
+                End If
             ElseIf rawStage Then
                 ' TreeNet in der RAW-Stufe: Rest(s) = Rauschen * ((1 - s) + s * Anteil), aufgeloest
                 ' nach s fuer Rest = Ziel. Erreicht auch die volle Staerke das Ziel nicht, gilt sie.
