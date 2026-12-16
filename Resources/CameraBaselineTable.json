@@ -1545,7 +1545,8 @@
     "FUJIFILMXT30III": 0.72,
     "FUJIFILMXT4": 0.72,
     "FUJIFILMXT5": 0.72,
-    "FUJIFILMXT50": 0.72
+    "FUJIFILMXT50": 0.72,
+    "FUJIFILMXT6": 0.72
   },
   "fujiRawExposureBasesDescription": "RawExposureBias (tag 0x9650 in the header of a RAF) of an ordinary DR100 shot per Fujifilm model, in stops and positive, keyed by EXIF maker and model. The file's own stop in the exposure slider is minus its RawExposureBias minus this base, as the reference program compensates it in BaselineExposure: DR200 and DR400, D-Range Priority, intermediate steps at high ISO and extended ISO 100. Models without an entry use the DR mode alone; SuperCCD and EXR models are left out on purpose.",
   "canonSmallRawWhites": {
