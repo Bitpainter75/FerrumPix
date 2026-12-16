@@ -13015,7 +13015,7 @@ Namespace ViewModels
                 If _rawModelDenoise Then
                     Return String.Format(If(_rawModelDenoiseMethod.IsTreeNet,
                                             LocalizationService.T("Mit TreeNet entrauscht, Stärke {0}"),
-                                            LocalizationService.T("Mit dem neuen Modell entrauscht, Stärke {0}")),
+                                            LocalizationService.T("Mit FerrumDenoise entrauscht, Stärke {0}")),
                                          CInt(Math.Round(_rawModelDenoiseStrength)))
                 End If
                 Dim op = _bakedOperations.LastOrDefault(Function(o) ImageProcessor.IsDenoiseOperation(o))

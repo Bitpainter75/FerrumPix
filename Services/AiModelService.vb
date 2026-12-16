@@ -512,7 +512,7 @@ Namespace Services
                                         .Purpose = "Rauschen in fertigen Bildern entfernen", .Bytes = 118995025, .GpuAllowed = True,
                                         .Sha256 = "052c9238b420e8f232c4030e583426a9ce2bff36d2305fb2484509361cbe395d"},
                 New ModelEntry With {.Key = "raw-denoise-bayer",
-                                        .FileName = "raw-denoise-bayer-v1.onnx", .Group = "Entrauschen (neues Modell)",
+                                        .FileName = "raw-denoise-bayer-v1.onnx", .Group = "Entrauschen (FerrumDenoise)",
                                         .Purpose = "Rauschen in RAW-Dateien mit Bayer-Sensor entfernen", .Bytes = MosaicModelBytes, .GpuAllowed = True,
                                         .Sha256 = MosaicModelSha256},
                 New ModelEntry With {.Key = "realesrgan-x4",

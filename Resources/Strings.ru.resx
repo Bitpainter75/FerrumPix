@@ -11508,8 +11508,8 @@
   <data name="Rauschen_in_RAW_Dateien_mit_Bayer_Sensor_entfern_30fbc244" xml:space="preserve">
     <value>Удаление шума из RAW-файлов с матриц Байера</value>
   </data>
-  <data name="Neues_Modell_schneller_f_r_Kameras_mit_Bayer_Sen_3ab81886" xml:space="preserve">
-    <value>Новая модель (быстрее, для камер с сенсором Байера)</value>
+  <data name="FerrumDenoise_schneller_f_r_Kameras_mit_Bayer_Se_2487d9d4" xml:space="preserve">
+    <value>FerrumDenoise (быстрее, для камер с сенсором Байера)</value>
   </data>
   <data name="TreeNet_fd44895e" xml:space="preserve">
     <value>TreeNet</value>
@@ -11520,8 +11520,8 @@
   <data name="Gilt_wenn_das_Entrauschen_neu_eingeschaltet_wird_47ee4734" xml:space="preserve">
     <value>Действует, когда шумоподавление включается заново. Отредактированные фото сохраняют свою модель. Чтобы сменить её для одного фото, уберите шумоподавление и примените снова.</value>
   </data>
-  <data name="Entrauschen_neues_Modell_f58e9c09" xml:space="preserve">
-    <value>Шумоподавление (новая модель)</value>
+  <data name="Entrauschen_FerrumDenoise_c08a463e" xml:space="preserve">
+    <value>Шумоподавление (FerrumDenoise)</value>
   </data>
   <data name="Entrauschen_TreeNet_5b46e415" xml:space="preserve">
     <value>Шумоподавление (TreeNet)</value>
@@ -11535,8 +11535,8 @@
   <data name="Mit_TreeNet_entrauscht_St_rke_0_d12bb200" xml:space="preserve">
     <value>Шум подавлен с помощью TreeNet, сила {0}</value>
   </data>
-  <data name="Mit_dem_neuen_Modell_entrauscht_St_rke_0_f6fff5fa" xml:space="preserve">
-    <value>Шум подавлен новой моделью, сила {0}</value>
+  <data name="Mit_FerrumDenoise_entrauscht_St_rke_0_c553bf6a" xml:space="preserve">
+    <value>Шум подавлен с помощью FerrumDenoise, сила {0}</value>
   </data>
   <data name="RAW_Dateien_mit_Modell_entrauschen_968cb41c" xml:space="preserve">
     <value>Подавлять шум RAW-файлов моделью</value>

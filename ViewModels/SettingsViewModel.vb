@@ -8122,7 +8122,7 @@ Namespace ViewModels
                         description = LocalizationService.T("Ortsnamen zu den Koordinaten im Bild, ohne Abfrage im Netz")
                     Case "Entrauschen"
                         description = LocalizationService.T("Entrauscht jede RAW-Datei mit TreeNet und fertige Bilder mit einem zweiten Modell.")
-                    Case "Entrauschen (neues Modell)"
+                    Case "Entrauschen (FerrumDenoise)"
                         description = LocalizationService.T("Entrauscht RAW-Dateien von Kameras mit Bayer-Sensor, klein und schnell. X-Trans, Sonderformate und fertige Bilder brauchen die Gruppe mit TreeNet.")
                     Case "Hochskalieren"
                         description = LocalizationService.T("Ein Foto zwei- oder vierfach vergrößern, mit neu gesetzten Kanten statt gemittelter Bildpunkte. Fünf Modelle für Fotos und Zeichnungen.")
@@ -8140,7 +8140,7 @@ Namespace ViewModels
                     Case "Geschlossene Augen" : anzeigeName = LocalizationService.T("Geschlossene Augen")
                     Case "Orte" : anzeigeName = LocalizationService.T("Orte")
                     Case "Entrauschen" : anzeigeName = LocalizationService.T("Entrauschen (TreeNet)")
-                    Case "Entrauschen (neues Modell)" : anzeigeName = LocalizationService.T("Entrauschen (neues Modell)")
+                    Case "Entrauschen (FerrumDenoise)" : anzeigeName = LocalizationService.T("Entrauschen (FerrumDenoise)")
                     Case "Hochskalieren" : anzeigeName = LocalizationService.T("Hochskalieren")
                     Case "Automatische Stichwörter" : anzeigeName = LocalizationService.T("Automatische Stichwörter")
                     Case "Objektauswahl" : anzeigeName = LocalizationService.T("Objektauswahl")

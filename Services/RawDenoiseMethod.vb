@@ -38,7 +38,7 @@ Namespace Services
 
         ' Die Beschriftungen in der Auswahlliste der Einstellungen. Deutsche WERTE, uebersetzt erst bei der Anzeige
         ' (TranslateConverter); an ihnen haengt die Zuordnung.
-        Private Const MosaicLabel As String = "Neues Modell (schneller, für Kameras mit Bayer-Sensor)"
+        Private Const MosaicLabel As String = "FerrumDenoise (schneller, für Kameras mit Bayer-Sensor)"
         Private Const TreeNetLabel As String = "TreeNet"
 
         ''' <summary>Die Eintraege der Auswahlliste, das neuere Verfahren zuerst.</summary>
