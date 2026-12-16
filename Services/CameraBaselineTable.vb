@@ -82,6 +82,13 @@ Namespace Services
             ''' Bezug des NormalWhiteLevel je Canon-Modell (Schluessel wie offsets), fuer die Stufe
             ''' der Datei (RawDecodeService.CanonWhiteLevelStops).
             Public ReadOnly CanonNormalWhiteLevels As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            ''' Grundwert von RawExposureBias je Fujifilm-Modell in Stufen, positiv (Schluessel wie offsets,
+            ''' aus Marke und Modell der EXIF-Daten), fuer die Stufe der Datei
+            ''' (RawDecodeService.FujiRawExposureStops).
+            Public ReadOnly FujiRawExposureBases As New Dictionary(Of String, Double)(StringComparer.Ordinal)
+            ''' Weisspunkt von sRAW und mRAW je Canon-Modell (Schluessel wie offsets, aus Marke und
+            ''' Modell der EXIF-Daten), siehe RawDecodeServiceCanonSmallRaw.vb.
+            Public ReadOnly CanonSmallRawWhites As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             ''' Generation des Referenzprofils je Modell, nur wo sie vom Standard abweicht.
             Public ReadOnly ProfileGenerations As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Public DefaultProfileGeneration As Integer = 1
@@ -137,6 +144,8 @@ Namespace Services
             Dim canonLayouts As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim canonWhiteBalance As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim canonNormalWhite As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            Dim fujiBases As New Dictionary(Of String, Double)(StringComparer.Ordinal)
+            Dim canonSmallRaw As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim defaultCalibration As ColorCalibration = Nothing
             Dim generations As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim defaultGeneration = 1
@@ -224,6 +233,21 @@ Namespace Services
                                 canonNormalWhite(entry.Name) = entry.Value.GetInt32()
                             Next
                         End If
+                        ' Der Grundwert von RawExposureBias je Fujifilm-Modell, fuer die Stufe der Datei
+                        ' (RawDecodeService.FujiRawExposureStops).
+                        Dim fujiBaseEntries As JsonElement
+                        If root.TryGetProperty("fujiRawExposureBases", fujiBaseEntries) Then
+                            For Each entry In fujiBaseEntries.EnumerateObject()
+                                fujiBases(entry.Name) = entry.Value.GetDouble()
+                            Next
+                        End If
+                        ' Der Weisspunkt von Canons verkleinerten RAW je Modell.
+                        Dim smallRawEntries As JsonElement
+                        If root.TryGetProperty("canonSmallRawWhites", smallRawEntries) Then
+                            For Each entry In smallRawEntries.EnumerateObject()
+                                canonSmallRaw(entry.Name) = entry.Value.GetInt32()
+                            Next
+                        End If
                         ' Die Generation des Referenzprofils und die Daempfung der Tiefen, die nur an
                         ' einer Generation gilt (siehe ShadowSaturationFor).
                         Dim generationEntries, generationDefault, shadowEntry As JsonElement
@@ -265,6 +289,8 @@ Namespace Services
                 canonLayouts.Clear()
                 canonWhiteBalance.Clear()
                 canonNormalWhite.Clear()
+                fujiBases.Clear()
+                canonSmallRaw.Clear()
                 generations.Clear()
                 defaultGeneration = 1
                 shadowSaturation = Nothing
@@ -286,6 +312,12 @@ Namespace Services
             Next
             For Each pair In canonNormalWhite
                 result.CanonNormalWhiteLevels(pair.Key) = pair.Value
+            Next
+            For Each pair In fujiBases
+                result.FujiRawExposureBases(pair.Key) = pair.Value
+            Next
+            For Each pair In canonSmallRaw
+                result.CanonSmallRawWhites(pair.Key) = pair.Value
             Next
             For Each pair In generations
                 result.ProfileGenerations(pair.Key) = pair.Value
@@ -403,6 +435,27 @@ Namespace Services
             Dim level As Integer
             If k.Length = 0 OrElse Not Resource.CanonNormalWhiteLevels.TryGetValue(k, level) Then Return 0
             Return level
+        End Function
+
+        ''' <summary>Der Grundwert von RawExposureBias fuer dieses Fujifilm-Modell aus dem Abschnitt
+        ''' fujiRawExposureBases, Nothing ohne Eintrag. Gegen ihn rechnet
+        ''' RawDecodeService.FujiRawExposureStops die Stufe der Datei; ohne Eintrag gilt der
+        ''' DR-Modus.</summary>
+        Public Shared Function FujiRawExposureBaseFor(maker As String, model As String) As Double?
+            Dim k = Key(maker, model)
+            Dim base As Double
+            If k.Length = 0 OrElse Not Resource.FujiRawExposureBases.TryGetValue(k, base) Then Return Nothing
+            Return base
+        End Function
+
+        ''' <summary>Der Weisspunkt von sRAW und mRAW dieses Canon-Modells aus dem Abschnitt
+        ''' canonSmallRawWhites, 0 ohne Eintrag; dann entwickelt die Datei mit LibRaws Hoechstwert
+        ''' (RawDecodeServiceCanonSmallRaw.vb).</summary>
+        Public Shared Function CanonSmallRawWhiteFor(maker As String, model As String) As Integer
+            Dim k = Key(maker, model)
+            Dim white As Integer
+            If k.Length = 0 OrElse Not Resource.CanonSmallRawWhites.TryGetValue(k, white) Then Return 0
+            Return white
         End Function
 
         ''' <summary>Anzahl der hinterlegten Modelle - fuer die Diagnose und die Einstellungsseite.</summary>

@@ -124,6 +124,67 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Marke und Modell einer CR2 aus IFD0, die ISO (0, wenn sie fehlt) und SRawType (0xC6C5)
+        ''' aus dem Verzeichnis der Rohdaten, dem vierten der Kette: 1 Sensordaten, 4 sRAW oder mRAW.
+        ''' SRawType ist -1, wenn die Datei anders gebaut ist. Liest nur die Verzeichnisse selbst, wenige
+        ''' Kilobyte: gefragt wird fuer jede CR2, auch fuer eine Kachel.</summary>
+        Public Shared Function ReadCr2RawType(path As String) As (Make As String, Model As String, Iso As Integer, SRawType As Integer)
+            Try
+                Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
+                    Dim head(15) As Byte
+                    stream.ReadExactly(head, 0, head.Length)
+                    If head(0) <> &H49 OrElse head(1) <> &H49 Then Return (Nothing, Nothing, 0, -1)
+                    Dim ifd0 = ReadDirectory(stream, BitConverter.ToUInt32(head, 4))
+                    Dim directory = ifd0
+                    For i = 1 To 3
+                        directory = ReadDirectory(stream, BitConverter.ToUInt32(directory, directory.Length - 4))
+                    Next
+                    Dim sRawType = EntryInDirectory(directory, &HC6C5)
+                    ' Der Rest nur fuer die wenigen verkleinerten Dateien.
+                    If sRawType <> 4 Then Return (Nothing, Nothing, 0, sRawType)
+                    Dim exif = EntryInDirectory(ifd0, &H8769)
+                    Dim iso = If(exif > 0, EntryInDirectory(ReadDirectory(stream, CUInt(exif)), &H8827), 0)
+                    Return (ReadTextAt(stream, EntryInDirectory(ifd0, &H10F)), ReadTextAt(stream, EntryInDirectory(ifd0, &H110)),
+                            If(iso > 0, iso And &HFFFF, 0), sRawType)
+                End Using
+            Catch
+                Return (Nothing, Nothing, 0, -1)
+            End Try
+        End Function
+
+        ' Ein Verzeichnis an dieser Stelle samt dem Verweis auf das naechste (die letzten vier Bytes).
+        ' Wirft, wenn es ausserhalb liegt oder unsinnig gross ist.
+        Private Shared Function ReadDirectory(stream As FileStream, offset As UInteger) As Byte()
+            If offset < 8UI OrElse offset > stream.Length - 2 Then Throw New InvalidDataException("CR2: Verzeichnis ausserhalb der Datei.")
+            Dim countBytes(1) As Byte
+            stream.Position = offset
+            stream.ReadExactly(countBytes, 0, 2)
+            Dim count = CInt(BitConverter.ToUInt16(countBytes, 0))
+            If count = 0 OrElse count > 512 Then Throw New InvalidDataException("CR2: Verzeichnis mit unsinniger Groesse.")
+            Dim directory(2 + 12 * count + 4 - 1) As Byte
+            stream.Position = offset
+            stream.ReadExactly(directory, 0, directory.Length)
+            Return directory
+        End Function
+
+        ' Wert oder Verweis eines Eintrags in einem mit ReadDirectory gelesenen Verzeichnis, oder -1.
+        Private Shared Function EntryInDirectory(directory As Byte(), tag As Integer) As Integer
+            For entry = 2 To directory.Length - 16 Step 12
+                If BitConverter.ToUInt16(directory, entry) = tag Then Return OffsetOrInvalid(BitConverter.ToUInt32(directory, entry + 8))
+            Next
+            Return -1
+        End Function
+
+        ' Nullterminierter Text an einer Stelle der Datei, oder Nothing.
+        Private Shared Function ReadTextAt(stream As FileStream, offset As Integer) As String
+            If offset <= 0 OrElse offset >= stream.Length Then Return Nothing
+            Dim data(CInt(Math.Min(64L, stream.Length - offset)) - 1) As Byte
+            stream.Position = offset
+            stream.ReadExactly(data, 0, data.Length)
+            Dim length = Array.IndexOf(data, CByte(0))
+            Return Text.Encoding.ASCII.GetString(data, 0, If(length < 0, data.Length, length)).Trim()
+        End Function
+
         ' Der Wert (bzw. Verweis) eines Eintrags in einem Verzeichnis, oder -1.
         Private Shared Function EntryValue(data As Byte(), ifd As Integer, tag As Integer) As Integer
             If ifd <= 0 OrElse ifd + 2 > data.Length Then Return -1
