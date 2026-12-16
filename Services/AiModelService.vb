@@ -439,7 +439,7 @@ Namespace Services
         ''' Das Netz ist ein EIGENES, von Grund auf selbst trainiertes, unter der Lizenz der Anwendung
         ''' (GPL-3.0-only). Es hat keine fremde Urquelle.</summary>
         Private Const MosaicModelBytes As Long = 5029102
-        Private Const MosaicModelSha256 As String = "28597c367aeb33a9d3614653ff9dfbeccc98c52691d47c0889b54d0d1baeec49"
+        Private Const MosaicModelSha256 As String = "e4b8bcfc44083de02a4922a9b56fc0ab192729daa884eac6b62fbc525fea64fa"
 
         ''' <summary>Alle Modelle, die die Anwendung kennt. Wer eines hinzufuegt, traegt es hier ein;
         ''' sonst wird es beim Start nicht gesucht und die Funktion bliebe unsichtbar.

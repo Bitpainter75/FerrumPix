@@ -15495,7 +15495,8 @@ Namespace ViewModels
             Dim ignored As ImageAdjustments = Nothing
             Using developed = ImageProcessor.DecodeForRender(source, recipe, ignored, True)
                 If developed Is Nothing Then Return Nothing
-                Return DenoiseModelService.StrengthForRequest(developed, denoise, name, rawStage:=True)
+                Return DenoiseModelService.StrengthForRequest(developed, denoise, name, rawStage:=True,
+                                                                method:=ImageAdjustments.ModelDenoiseMethodForNewRecipe(source))
             End Using
         End Function
 

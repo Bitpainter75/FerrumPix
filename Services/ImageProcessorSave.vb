@@ -877,7 +877,8 @@ Namespace Services
                     ElseIf adj IsNot Nothing AndAlso adj.RawModelDenoise Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Rezept traegt schon ein Entrauschen - es gilt")
                     Else
-                        Dim strength = DenoiseModelService.StrengthForRequest(decoded, denoise, sourceName, rawStage:=True)
+                        Dim strength = DenoiseModelService.StrengthForRequest(decoded, denoise, sourceName, rawStage:=True,
+                                                                              method:=ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath))
                         If strength.HasValue Then
                             Dim withDenoise = If(adj, New ImageAdjustments()).Clone()
                             withDenoise.EnableModelDenoise(CSng(strength.Value), ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath))

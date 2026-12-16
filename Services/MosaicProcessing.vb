@@ -32,10 +32,13 @@ Namespace Services
         ''' waere fuer es ein anderes Rauschen.</summary>
         Public Property NoiseFromClampedMosaic As Boolean = True
         Public Property HighlightGuard As MosaicHighlightGuard = MosaicHighlightGuard.Shoulder
-        ''' <summary>Die Helligkeit grober Flaechen nach dem Netz auf das Mosaikmittel zurueckholen.</summary>
-        Public Property RestoreSensorLevels As Boolean = True
-        ''' <summary>Die Farbe in den Tiefen weich machen.</summary>
-        Public Property SmoothDarkChroma As Boolean = True
+        ''' <summary>Die Helligkeit grober Flaechen nach dem Netz auf das Mosaikmittel zurueckholen. AUS:
+        ''' gegen wirklich saubere Bilder gemessen bewirkt es beim Netz der Fassung 1 bis etwa ISO 50000
+        ''' nichts (hoechstens 0,08 dB) und schadet darueber.</summary>
+        Public Property RestoreSensorLevels As Boolean = False
+        ''' <summary>Die Farbe in den Tiefen weich machen. AUS: von ISO 1600 bis 25600 entfernt es sich
+        ''' damit vom sauberen Bild (0,1 bis 0,7 dB), erst darueber hilft es leicht.</summary>
+        Public Property SmoothDarkChroma As Boolean = False
 
         ''' <summary>Fuer Pruefstand und Messprogramme: diese Zusammenstellung statt der der Fassung.</summary>
         Friend Shared OverrideForMeasurement As MosaicProcessing

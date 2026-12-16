@@ -177,6 +177,16 @@ Namespace Services
         ''' statt 10 bis 30. Messung: Diagnostics/TreeNetMessung/Kombi und Staerke.</summary>
         Public Const RawAutoTargetNoise As Single = 1.2F
 
+        ''' <summary>Dasselbe Ziel fuer das eigene Netz auf dem Mosaik. An 85 Aufnahmen gegen ein
+        ''' wirklich sauberes Bild derselben Szene (ab ISO 640) lag die volle Staerke im Mittel am
+        ''' naechsten; zurueckgenommen kostete sie bei ISO 3200 bis 12800 mit 90 rund 0,4 dB, mit 80
+        ''' rund 1,4 dB. 0,4 gibt im Median 89 bis 96. Das Netz laesst bei voller Staerke keinen Anteil
+        ''' stehen wie TreeNet, sondern hoechstens einen festen Rest um 0,33, daher ohne
+        ''' <see cref="RawModelResidualShare"/>. OB ein Bild den Lauf lohnt, entscheidet weiter das
+        ''' Ziel <see cref="RawAutoTargetNoise"/>: unter ISO 640 gibt es keine Messung, und der Stapel
+        ''' soll saubere Bilder auslassen. Messung: Diagnostics/FerrumDenoiseTraining/ergebnisse.</summary>
+        Public Const MosaicAutoTargetNoise As Single = 0.4F
+
         ''' <summary>Was das BILDMODELL (NAFNet, fertige Bilder) bei voller Staerke selbst an
         ''' Streuung stehen laesst, in Grauwerten (0,3 bis 0,9 an neun Aufnahmen).</summary>
         Friend Const ModelResidualNoise As Single = 0.5F
@@ -226,14 +236,22 @@ Namespace Services
         End Function
 
         ''' <summary>Die Staerke fuer ein gemessenes Rauschen. Reine Rechnung, damit sie sich ohne
-        ''' Bild pruefen laesst.</summary>
+        ''' Bild pruefen laesst. <paramref name="method"/> zaehlt nur in der RAW-Stufe.</summary>
         Public Shared Function SuggestFor(noiseLevel As Single, Optional grain As Double = 50.0,
-                                          Optional rawStage As Boolean = False) As DenoiseSuggestion
+                                          Optional rawStage As Boolean = False,
+                                          Optional method As RawDenoiseMethod = Nothing) As DenoiseSuggestion
             Dim suggestion As New DenoiseSuggestion With {.NoiseLevel = noiseLevel}
             If Single.IsNaN(noiseLevel) OrElse noiseLevel <= 0 Then Return suggestion
             Dim target = TargetNoiseFor(grain, rawStage)
             Dim strength As Double
-            If rawStage Then
+            If rawStage AndAlso Not method.IsTreeNet Then
+                ' Das eigene Netz: erst nach dem vorsichtigen Ziel fragen, ob es lohnt, dann die
+                ' Staerke nach seinem eigenen. Das Restkorn verschiebt beide gleich.
+                strength = 1.0 - target / noiseLevel
+                If strength * 100.0 >= AutoMinimumStrength Then
+                    strength = 1.0 - target * MosaicAutoTargetNoise / RawAutoTargetNoise / noiseLevel
+                End If
+            ElseIf rawStage Then
                 ' TreeNet in der RAW-Stufe: Rest(s) = Rauschen * ((1 - s) + s * Anteil), aufgeloest
                 ' nach s fuer Rest = Ziel. Erreicht auch die volle Staerke das Ziel nicht, gilt sie.
                 strength = (1.0 - target / noiseLevel) / (1.0 - RawModelResidualShare)
@@ -249,13 +267,14 @@ Namespace Services
 
         ''' <summary>Das Bild messen und die Staerke vorschlagen. Das Bild wird nur gelesen.</summary>
         Public Shared Function Suggest(image As SKBitmap, Optional grain As Double = 50.0,
-                                       Optional rawStage As Boolean = False) As DenoiseSuggestion
+                                       Optional rawStage As Boolean = False,
+                                       Optional method As RawDenoiseMethod = Nothing) As DenoiseSuggestion
             If image IsNot Nothing AndAlso CLng(image.Width) * image.Height < AutoMinimumPixels Then
-                Dim tooSmall = SuggestFor(Single.NaN, grain, rawStage)
+                Dim tooSmall = SuggestFor(Single.NaN, grain, rawStage, method)
                 tooSmall.TooSmall = True
                 Return tooSmall
             End If
-            Return SuggestFor(ImageProcessor.EstimateNoiseLevel(image), grain, rawStage)
+            Return SuggestFor(ImageProcessor.EstimateNoiseLevel(image), grain, rawStage, method)
         End Function
 
         ''' <summary>Ein Entrausch-Auftrag fuer den Stapel: wie die Staerke entsteht. Er geht an
@@ -276,10 +295,11 @@ Namespace Services
         ''' so bleibt (Automatik haelt den Lauf fuer unnoetig, Bild zu klein). Gemessen wird am
         ''' noch nicht entrauschten, entwickelten Bild.</summary>
         Friend Shared Function StrengthForRequest(developed As SKBitmap, request As DenoiseRequest, sourceName As String,
-                                                  Optional rawStage As Boolean = False) As Double?
+                                                  Optional rawStage As Boolean = False,
+                                                  Optional method As RawDenoiseMethod = Nothing) As Double?
             If request Is Nothing Then Return Nothing
             If Not request.Automatic Then Return Math.Max(0.0, Math.Min(100.0, request.Strength))
-            Dim suggestion = Suggest(developed, request.Grain, rawStage)
+            Dim suggestion = Suggest(developed, request.Grain, rawStage, method)
             If suggestion.TooSmall Then
                 DiagnosticLogService.LogAlways("Entrauschen",
                     $"{sourceName}: zu klein, um Rauschen von Zeichnung zu trennen - ausgelassen")

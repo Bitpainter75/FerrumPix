@@ -13199,14 +13199,15 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("RAW wird entwickelt …")
                 Return
             End If
-            ' Bei einer RAW mit TreeNet gilt dessen Eichung (RawModelResidualShare), sonst die des
+            ' Bei einer RAW gilt die Eichung des Modells, das der Knopf nimmt, sonst die des
             ' Bildmodells.
             Dim rawStage = ModelDenoiseUsesRawStage
+            Dim method = ModelDenoiseMethodInUse
             Try
                 Dim result = Await Task.Run(
                     Function()
                         Return _workingImage.WithFull(
-                            Function(full) (Suggestion:=DenoiseModelService.Suggest(full, rawStage:=rawStage),
+                            Function(full) (Suggestion:=DenoiseModelService.Suggest(full, rawStage:=rawStage, method:=method),
                                             Stamp:=(Init:=_workingImage.InitStamp, Version:=_workingImage.Version)))
                     End Function)
                 If result.Suggestion Is Nothing Then Return
