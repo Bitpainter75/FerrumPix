@@ -458,12 +458,19 @@
                                                        HorizontalAlignment="Stretch"
                                                        Height="28"
                                                        MinHeight="0"/>
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding DialogJpgQuality, StringFormat={}{0}%}"
-                                               MinWidth="42"
-                                               TextAlignment="Right"
-                                               VerticalAlignment="Center"
-                                               Foreground="{DynamicResource FP.Text.Secondary}"/>
+                                    <!-- Bei JPEG XL steht bei 100 ein Wort statt der Zahl. Das unsichtbare
+                                         Textfeld haelt dessen Breite frei, solange das Format gewaehlt
+                                         ist: sonst wuerde der Regler beim Schritt auf 100 schmaler und
+                                         der Wert spraenge beim Zurueckziehen. -->
+                                    <Panel Grid.Column="1" MinWidth="42" VerticalAlignment="Center">
+                                        <TextBlock Classes="no-translate"
+                                                   Text="{Binding DialogJpgQualityReserveText}"
+                                                   Opacity="0" IsHitTestVisible="False"/>
+                                        <TextBlock Classes="no-translate"
+                                                   Text="{Binding DialogJpgQualityText}"
+                                                   TextAlignment="Right"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}"/>
+                                    </Panel>
                                 </Grid>
 
                                 <!-- Farbtiefe der Datei: 8 oder 16 Bit je Kanal. Nur bei einem Format,

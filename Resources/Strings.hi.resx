@@ -12305,8 +12305,11 @@
   <data name="Bild_anheften_Die_n_chsten_Bilder_werden_daneben_9ba609d9" xml:space="preserve">
     <value>छवि टाँकें। तुलना के लिए अगली छवियाँ उसके बगल में दिखती हैं</value>
   </data>
-  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__a91f6308" xml:space="preserve">
-    <value>सभी तस्वीरों का दिखने वाला हिस्सा जोड़ता है। बंद होने पर हर तस्वीर अलग हिलाई जा सकती है</value>
+  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__6145c765" xml:space="preserve">
+    <value>सभी तस्वीरों का दिखने वाला हिस्सा जोड़ता है। बंद होने पर हर तस्वीर अलग हिलाई जा सकती है। दोबारा चालू करने पर अंतर बना रहता है</value>
+  </data>
+  <data name="Verlustfrei_7c1409a2" xml:space="preserve">
+    <value>बिना नुकसान</value>
   </data>
   <data name="Vergleich_mit_zwei_oder_vier_Feldern_f243d3be" xml:space="preserve">
     <value>दो या चार फ़ील्ड के साथ तुलना</value>

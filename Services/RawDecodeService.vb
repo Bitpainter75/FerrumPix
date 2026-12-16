@@ -1165,6 +1165,25 @@ Namespace Services
             Return EdgesFor(path).CameraAspect
         End Function
 
+        ''' <summary>Die Masse des Bildes, das der Decode mit dem Seitenverhaeltnis der Kamera ausgibt,
+        ''' in der gedrehten Lage, oder Nothing, wenn die Datei kein abweichendes Format traegt. Aus
+        ''' demselben open_file wie <see cref="CameraAspectEdgeFor"/>.</summary>
+        Friend Shared Function CameraAspectSizeFor(path As String) As (Width As Integer, Height As Integer)?
+            Dim edges = EdgesFor(path)
+            If Not edges.CameraAspect.HasValue Then Return Nothing
+            Dim e = edges.CameraAspect.Value
+            Return (edges.FullWidth - e.Left - e.Right, edges.FullHeight - e.Top - e.Bottom)
+        End Function
+
+        ''' <summary>Traegt die Datei den Namen einer RAW von Olympus oder OM System? Nur der Name,
+        ''' ohne sie zu oeffnen: der billige Vorfilter dort, wo das Seitenverhaeltnis dieser Kameras
+        ''' anders behandelt wird als das der uebrigen.</summary>
+        Friend Shared Function HasOlympusRawName(path As String) As Boolean
+            If String.IsNullOrEmpty(path) Then Return False
+            Return path.EndsWith(".orf", StringComparison.OrdinalIgnoreCase) OrElse
+                   path.EndsWith(".ori", StringComparison.OrdinalIgnoreCase)
+        End Function
+
         ''' <summary>Wo das Bild, das der Decode mit dieser Wahl ausgibt, in der Bezugsflaeche des
         ''' Referenzprogramms liegt: seine vier Kanten als Anteil ihrer Breite und Hoehe (0 und 1,
         ''' wenn beide deckungsgleich sind). Nothing, wenn beide deckungsgleich sind oder die
@@ -1222,21 +1241,23 @@ Namespace Services
             Return (left, top, right, bottom)
         End Function
 
-        ''' <summary>Beide Raender aus einem einzigen open_file, fuer die letzte Datei gemerkt.</summary>
+        ''' <summary>Beide Raender und die Masse des ganzen entwickelten Bildes aus einem einzigen
+        ''' open_file, fuer die letzte Datei gemerkt.</summary>
         Private Shared Function EdgesFor(path As String) As (Sensor As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)?,
-                                                             CameraAspect As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)?)
-            If String.IsNullOrWhiteSpace(path) Then Return (Nothing, Nothing)
+                                                             CameraAspect As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)?,
+                                                             FullWidth As Integer, FullHeight As Integer)
+            If String.IsNullOrWhiteSpace(path) Then Return (Nothing, Nothing, 0, 0)
             ' Lineares Licht (EXR, Radiance, TIFF mit Gleitkomma) hat keinen Sensor und keine Kamera.
-            If IsLinearLightSource(path) Then Return (Nothing, Nothing)
+            If IsLinearLightSource(path) Then Return (Nothing, Nothing, 0, 0)
             Dim writeTime As DateTime
             Try
                 writeTime = File.GetLastWriteTimeUtc(path)
             Catch
-                Return (Nothing, Nothing)
+                Return (Nothing, Nothing, 0, 0)
             End Try
             SyncLock _sensorEdgeLock
                 If String.Equals(_sensorEdgePath, path, StringComparison.Ordinal) AndAlso _sensorEdgeWriteTime = writeTime Then
-                    Return (_sensorEdge, _cameraAspectEdge)
+                    Return (_sensorEdge, _cameraAspectEdge, _sensorEdgeFullWidth, _sensorEdgeFullHeight)
                 End If
             End SyncLock
 
@@ -1272,7 +1293,7 @@ Namespace Services
                 _sensorEdgeFullWidth = fullWidth
                 _sensorEdgeFullHeight = fullHeight
             End SyncLock
-            Return (sensorResult, aspectResult)
+            Return (sensorResult, aspectResult, fullWidth, fullHeight)
         End Function
 
         ''' <summary>Ein Rand in der Lage des Sensors, gedreht und gespiegelt wie die Ausgabe.</summary>
@@ -1679,8 +1700,8 @@ Namespace Services
             ''' Der Ausschnitt, den die Kamera selbst in die Datei schreibt (LibRaws
             ''' raw_inset_crops[0]), in der ungedrehten Lage und bezogen auf das sichtbare Bild.
             ''' Panasonic schreibt dort das gewaehlte Seitenverhaeltnis (3:2, 16:9, 1:1 auf dem
-            ''' 4:3-Sensor), Fujifilm ebenso. Nothing, wenn die Datei keinen traegt oder sich der
-            ''' Aufbau der Struktur nicht bestaetigen liess.
+            ''' 4:3-Sensor), Fujifilm und Olympus auf eigenem Weg (ReadCameraCrop). Nothing, wenn
+            ''' die Datei keinen traegt oder sich der Aufbau der Struktur nicht bestaetigen liess.
             Public Property CameraCrop As (Left As Integer, Top As Integer, Width As Integer, Height As Integer)?
             ''' Der Dekoder, den LibRaw fuer die Datei gewaehlt hat, ohne die Klammern
             ''' ("nikon_he_load_raw"). Leer, wenn die Bibliothek ihn nicht nennt.
@@ -1907,7 +1928,7 @@ Namespace Services
             Dim flip = Marshal.ReadInt32(handle, SizesFlipOffset)
             If flip < 0 OrElse flip > 7 Then Return (0, 0)
             facts.Flip = flip
-            facts.CameraCrop = ReadCameraCrop(handle, facts.Width, facts.Height, path)
+            facts.CameraCrop = ReadCameraCrop(handle, facts.Width, facts.Height, path, facts.Make)
             ' Bit 4 ist das Vertauschen der Achsen: 5 und 6 sind die Hochkant-Drehungen.
             If (flip And 4) <> 0 Then Return (CInt(height), CInt(width))
             Return (CInt(width), CInt(height))
@@ -1917,7 +1938,7 @@ Namespace Services
         ''' den Aufbau des Blocks gegen die Getter bestaetigt hat, und nur angenommen, wenn er ganz
         ''' im sichtbaren Bild liegt und nicht winzig ist.
         '''
-        ''' Ausser bei Fujifilm ist das raw_inset_crops[0], so wie es dasteht (Panasonic schreibt
+        ''' Ausser bei Fujifilm und Olympus ist das raw_inset_crops[0], so wie es dasteht (Panasonic schreibt
         ''' dort das gewaehlte Format). Bei einer RAF steht in [0] immer der 3:2-Rahmen
         ''' (RawImageCropTopLeft, RawImageCroppedSize); das gewaehlte Format traegt die Datei nur
         ''' als Verhaeltnis in RawImageAspectRatio (0x115). LibRaw schneidet daraus [1] mittig in
@@ -1927,9 +1948,16 @@ Namespace Services
         ''' nicht im sichtbaren Bild: der Rand der Rohdaten (top_margin, left_margin) wird
         ''' abgezogen (X-T50: [0] beginnt bei Zeile 24 der Rohdaten, sichtbar bei 18).
         '''
+        ''' Bei einer ORF steht in [0] ebenfalls immer der ganze Rahmen, hier 4:3 (Herstellerfelder
+        ''' 0x0612 bis 0x0615); das gewaehlte Format traegt 0x1112, und LibRaw schneidet daraus [1].
+        ''' Deshalb gilt dort [1], wenn gesetzt, sonst [0]. Ohne Abzug: die Raender der Rohdaten sind
+        ''' bei jeder ORF des Bestands 0, und das eingebettete JPEG (immer der ganze Rahmen) liegt
+        ''' genau auf [0]. Die Kamera nennt das Format auch als AspectFrame (0x1113), um bis zu sieben
+        ''' Zeilen hoeher als [1]; die Vorschau zeigt das Format nicht und kann das nicht entscheiden.
+        '''
         ''' Bei den anderen Herstellern bleibt es bewusst beim bisherigen Weg ohne Abzug; am
         ''' Bestand aendert sich dadurch nur das Ergebnis der RAFs mit anderem Format.</summary>
-        Private Shared Function ReadCameraCrop(handle As IntPtr, width As Integer, height As Integer, path As String) As (Left As Integer, Top As Integer, Width As Integer, Height As Integer)?
+        Private Shared Function ReadCameraCrop(handle As IntPtr, width As Integer, height As Integer, path As String, make As String) As (Left As Integer, Top As Integer, Width As Integer, Height As Integer)?
             Dim chosen = ReadInsetCrop(handle, 0)
             Dim fujifilmAspect As Double
             If IsFujifilmRaw(path, fujifilmAspect) Then
@@ -1944,6 +1972,9 @@ Namespace Services
                 Dim leftMargin = Marshal.ReadInt16(handle, SizesLeftMarginOffset) And &HFFFF
                 Dim c = chosen.Value
                 chosen = (c.Left - leftMargin, c.Top - topMargin, c.Width, c.Height)
+            ElseIf IsOlympusRaw(path, make) Then
+                Dim second = ReadInsetCrop(handle, 1)
+                If second.HasValue Then chosen = second
             End If
             If Not chosen.HasValue Then Return Nothing
             Dim crop = chosen.Value
@@ -1951,6 +1982,15 @@ Namespace Services
             If crop.Width < width \ 4 OrElse crop.Height < height \ 4 Then Return Nothing
             If crop.Left + crop.Width > width OrElse crop.Top + crop.Height > height Then Return Nothing
             Return crop
+        End Function
+
+        ''' <summary>Eine ORF von Olympus oder OM System, nach Name und Hersteller. Beides, damit genau
+        ''' die Dateien das gewaehlte Format bekommen, deren aeltere Rezepte beim Lesen geschuetzt
+        ''' sind (RawSidecarService.KeepFullFrameOfEarlierRecipe fragt nach dem Namen).</summary>
+        Private Shared Function IsOlympusRaw(path As String, make As String) As Boolean
+            If Not HasOlympusRawName(path) OrElse make Is Nothing Then Return False
+            Return make.StartsWith("OLYMPUS", StringComparison.OrdinalIgnoreCase) OrElse
+                   make.StartsWith("OM Digital", StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>raw_inset_crops[index] im Rahmen der Rohdaten, oder Nothing, wenn LibRaw ihn

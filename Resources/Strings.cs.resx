@@ -12301,8 +12301,11 @@
   <data name="Bild_anheften_Die_n_chsten_Bilder_werden_daneben_9ba609d9" xml:space="preserve">
     <value>Připnout obrázek. Další obrázky se zobrazí vedle něj k porovnání</value>
   </data>
-  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__a91f6308" xml:space="preserve">
-    <value>Svázat viditelný výřez všech obrázků. Při vypnutí lze každý obrázek posouvat zvlášť</value>
+  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__6145c765" xml:space="preserve">
+    <value>Svázat viditelný výřez všech obrázků. Při vypnutí lze každý obrázek posouvat zvlášť. Po opětovném zapnutí zůstane posun zachován</value>
+  </data>
+  <data name="Verlustfrei_7c1409a2" xml:space="preserve">
+    <value>Bezeztrátově</value>
   </data>
   <data name="Vergleich_mit_zwei_oder_vier_Feldern_f243d3be" xml:space="preserve">
     <value>Porovnání se dvěma nebo čtyřmi poli</value>

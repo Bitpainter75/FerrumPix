@@ -25,7 +25,8 @@ Namespace Services
     '''
     ''' WAS MITKOMMT, ist das, was ein Mensch als Aufnahmeangabe versteht und was die Info-Leiste
     ''' zeigt: Kamera, Objektiv, Zeit, Blende, Belichtungszeit, ISO, Brennweite, Urheberrecht,
-    ''' Aufnahmeort. Nicht mitkommen Herstellernotizen (sie sind undokumentiert und ohne ihre
+    ''' Aufnahmeort. Dazu, was beiliegt, wenn es das schon gibt: Belichtungsprogramm und -korrektur,
+    ''' Messart, Blitz und der Aufnahmeabstand. Nicht mitkommen Herstellernotizen (sie sind undokumentiert und ohne ihre
     ''' Originaladressen wertlos) und das eingebettete Vorschaubild (es zeigte das unbearbeitete
     ''' Bild).
     '''
@@ -49,13 +50,27 @@ Namespace Services
         Private Const TagExposureTime As Integer = &H829A
         Private Const TagFNumber As Integer = &H829D
         Private Const TagIsoSpeed As Integer = &H8827
+        Private Const TagExposureProgram As Integer = &H8822
         Private Const TagDateTimeOriginal As Integer = &H9003
         Private Const TagDateTimeDigitized As Integer = &H9004
+        Private Const TagExposureBias As Integer = &H9204
+        Private Const TagSubjectDistance As Integer = &H9206
+        Private Const TagMeteringMode As Integer = &H9207
+        Private Const TagFlash As Integer = &H9209
         Private Const TagFocalLength As Integer = &H920A
         Private Const TagColorSpace As Integer = &HA001
         Private Const TagFocalLength35mm As Integer = &HA405
         Private Const TagLensMake As Integer = &HA433
         Private Const TagLensModel As Integer = &HA434
+
+        ''' Felder, die allein keinen Block wert sind: die beiden festgesetzten und die Angaben, die
+        ''' nur neben einer Aufnahme etwas sagen ("Blitz aus" ohne Kamera und Zeit ist keine).
+        Private Shared ReadOnly TagsWithoutSubstance As Integer() = {
+            TagOrientation, TagColorSpace,
+            TagExposureProgram, TagExposureBias, TagSubjectDistance, TagMeteringMode, TagFlash}
+
+        ''' Ab hier gilt ein Aufnahmeabstand als unendlich (ExifService.GetFocusDistanceMeters).
+        Private Const InfiniteDistanceMeters As Double = 1000.0
 
         Private Const OrientationNormal As Integer = 1
         Private Const ColorSpaceSrgb As Integer = 1
@@ -135,7 +150,7 @@ Namespace Services
                 ' gar nicht erst gefragt.
                 FillGapsFromRawFile(sourcePath, ifd0, exif)
 
-                ' EIN Block, der nur Ausrichtung und Farbraum traegt, ist keiner: er saehe im Ziel
+                ' EIN Block, der nur Ausrichtung, Farbraum oder Beiwerk traegt, ist keiner: er saehe im Ziel
                 ' aus wie eine Aufnahmeangabe und enthielte keine. Erst ein echter Wert zaehlt.
                 If Not HasSubstance(ifd0) AndAlso Not HasSubstance(exif) AndAlso Not gps.HasValue Then Return Nothing
 
@@ -157,9 +172,9 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Traegt die Liste etwas anderes als die beiden festgesetzten Felder?</summary>
+        ''' <summary>Traegt die Liste mehr als <see cref="TagsWithoutSubstance"/>?</summary>
         Private Shared Function HasSubstance(fields As List(Of GeotagService.TiffField)) As Boolean
-            Return fields.Any(Function(f) f.Tag <> TagOrientation AndAlso f.Tag <> TagColorSpace)
+            Return fields.Any(Function(f) Not TagsWithoutSubstance.Contains(f.Tag))
         End Function
 
         Private Shared Function Has(fields As List(Of GeotagService.TiffField), tag As Integer) As Boolean
@@ -283,9 +298,55 @@ Namespace Services
             AddShort(fields, TagIsoSpeed, FindShort(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagIsoEquivalent))
             AddShort(fields, TagFocalLength35mm, FindShort(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.Tag35MMFilmEquivFocalLength))
 
+            ' Null heisst bei Programm und Messart "unbekannt", beim Blitz "nicht ausgeloest". Nach
+            ' oben begrenzt, weil manche Kamera hier Muell schreibt (eine Drohne das Programm 58655).
+            AddShort(fields, TagExposureProgram, FindShort(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagExposureProgram, minimum:=1, maximum:=9))
+            AddShort(fields, TagMeteringMode, FindShort(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagMeteringMode, minimum:=1, maximum:=255))
+            AddShort(fields, TagFlash, FindShort(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagFlash, maximum:=255))
+            AddExposureBias(fields, directories)
+            AddRational(fields, TagSubjectDistance, FindSubjectDistance(directories))
+
             ' Fest sRGB: das Ziel wird in sRGB geschrieben, egal was die Quelle fuehrte.
             AddShort(fields, TagColorSpace, ColorSpaceSrgb)
             Return fields
+        End Function
+
+        ''' <summary>Die Belichtungskorrektur, mit Vorzeichen; 0 ist eine Angabe und kommt mit. Manche
+        ''' Kameras schreiben den Nenner negativ, er wird hier positiv gemacht.</summary>
+        Private Shared Sub AddExposureBias(fields As List(Of GeotagService.TiffField),
+                                           directories As IEnumerable(Of MetadataExtractor.Directory))
+            For Each directory In directories.OfType(Of ExifSubIfdDirectory)()
+                Dim value As Rational = Nothing
+                If Not directory.ContainsTag(ExifDirectoryBase.TagExposureBias) OrElse
+                   Not directory.TryGetRational(ExifDirectoryBase.TagExposureBias, value) Then Continue For
+                Dim numerator = value.Numerator, denominator = value.Denominator
+                If denominator = 0 OrElse Math.Abs(numerator) > Integer.MaxValue OrElse Math.Abs(denominator) > Integer.MaxValue Then Continue For
+                If denominator < 0 Then
+                    numerator = -numerator
+                    denominator = -denominator
+                End If
+                fields.Add(New GeotagService.TiffField With {
+                    .Tag = TagExposureBias, .FieldType = GeotagService.TiffTypeSignedRational, .Count = 1,
+                    .Data = GeotagService.EncodeSignedRational(CInt(numerator), CInt(denominator), LittleEndian)})
+                Return
+            Next
+        End Sub
+
+        ''' <summary>Der Aufnahmeabstand in Metern: das EXIF-Feld, sonst der Fokusabstand aus dem
+        ''' Herstellerteil, den der neu gebaute Block nicht mitnimmt (Nikon, Canon, Olympus).
+        ''' Unendlich und unbekannt ergeben Nothing.</summary>
+        Private Shared Function FindSubjectDistance(directories As IEnumerable(Of MetadataExtractor.Directory)) As Rational?
+            Dim stored = FindRational(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagSubjectDistance)
+            If stored.HasValue AndAlso stored.Value.Numerator > 0 Then
+                ' 0xFFFFFFFF im Zaehler ist die Schreibweise von EXIF fuer unendlich.
+                If stored.Value.Numerator >= UInteger.MaxValue OrElse stored.Value.ToDouble() >= InfiniteDistanceMeters Then Return Nothing
+                Return stored
+            End If
+            Dim meters = ExifService.GetFocusDistanceMeters(directories)
+            If meters >= InfiniteDistanceMeters Then Return Nothing
+            Dim rounded = AsRational(meters)
+            If rounded.HasValue AndAlso rounded.Value.Numerator = 0 Then Return Nothing
+            Return rounded
         End Function
 
         ''' <summary>Ein Objektivname aus dem EXIF-Feld LensSpecification (kuerzeste und laengste
@@ -370,13 +431,14 @@ Namespace Services
         End Function
 
         Private Shared Function FindShort(Of T As MetadataExtractor.Directory)(
-                directories As IEnumerable(Of MetadataExtractor.Directory), tag As Integer) As Integer?
+                directories As IEnumerable(Of MetadataExtractor.Directory), tag As Integer,
+                Optional minimum As Integer = 0, Optional maximum As Integer = UShort.MaxValue) As Integer?
             For Each directory In directories.OfType(Of T)()
                 If Not directory.ContainsTag(tag) Then Continue For
                 Dim value As Integer
                 If Not directory.TryGetInt32(tag, value) Then Continue For
                 ' Das Feld ist zwei Byte breit; was nicht hineinpasst, wird weggelassen statt gekappt.
-                If value < 0 OrElse value > UShort.MaxValue Then Continue For
+                If value < minimum OrElse value > maximum Then Continue For
                 Return value
             Next
             Return Nothing

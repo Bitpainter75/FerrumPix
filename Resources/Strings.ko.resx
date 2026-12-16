@@ -12305,8 +12305,11 @@
   <data name="Bild_anheften_Die_n_chsten_Bilder_werden_daneben_9ba609d9" xml:space="preserve">
     <value>이미지를 고정합니다. 다음 이미지들이 비교를 위해 그 옆에 나타납니다</value>
   </data>
-  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__a91f6308" xml:space="preserve">
-    <value>모든 사진의 보이는 부분을 묶습니다. 꺼두면 사진마다 따로 움직일 수 있습니다</value>
+  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__6145c765" xml:space="preserve">
+    <value>모든 사진의 보이는 부분을 묶습니다. 꺼두면 사진마다 따로 움직일 수 있습니다. 다시 켜도 어긋난 위치는 그대로 유지됩니다</value>
+  </data>
+  <data name="Verlustfrei_7c1409a2" xml:space="preserve">
+    <value>무손실</value>
   </data>
   <data name="Vergleich_mit_zwei_oder_vier_Feldern_f243d3be" xml:space="preserve">
     <value>두 칸 또는 네 칸으로 비교</value>

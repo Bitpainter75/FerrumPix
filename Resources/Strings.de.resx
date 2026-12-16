@@ -12279,8 +12279,11 @@
   <data name="Bild_anheften_Die_n_chsten_Bilder_werden_daneben_9ba609d9" xml:space="preserve">
     <value>Bild anheften. Die nächsten Bilder werden daneben zum Vergleich gezeigt</value>
   </data>
-  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__a91f6308" xml:space="preserve">
-    <value>Ausschnitt aller Bilder koppeln. Ausgeschaltet lässt sich jedes Bild für sich verschieben</value>
+  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__6145c765" xml:space="preserve">
+    <value>Ausschnitt aller Bilder koppeln. Ausgeschaltet lässt sich jedes Bild für sich verschieben. Beim Wiedereinschalten bleibt der Versatz erhalten</value>
+  </data>
+  <data name="Verlustfrei_7c1409a2" xml:space="preserve">
+    <value>Verlustfrei</value>
   </data>
   <data name="Vergleich_mit_zwei_oder_vier_Feldern_f243d3be" xml:space="preserve">
     <value>Vergleich mit zwei oder vier Feldern</value>

@@ -120,7 +120,7 @@
                             IsVisible="{Binding IsCompareMode}"
                             Classes.active="{Binding IsCompareViewportLinked}"
                             Click="OnToggleCompareViewportLinkClick"
-                            ToolTip.Tip="Ausschnitt aller Bilder koppeln. Ausgeschaltet lässt sich jedes Bild für sich verschieben">
+                            ToolTip.Tip="Ausschnitt aller Bilder koppeln. Ausgeschaltet lässt sich jedes Bild für sich verschieben. Beim Wiedereinschalten bleibt der Versatz erhalten">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/link.svg"
                                Width="20" Height="20"/>
                     </Button>

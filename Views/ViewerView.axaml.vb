@@ -129,14 +129,18 @@ Namespace Views
             Me.Focus()
         End Sub
 
-        ''' <summary>Ausschnitt koppeln oder entkoppeln. Beim EINKOPPELN zieht die fokussierte
-        ''' Flaeche die andere sofort auf ihren Ausschnitt - sonst blieben die beiden Seiten nach
-        ''' dem Einschalten so lange auseinander, bis man eine von ihnen anfasst.</summary>
+        ''' <summary>Ausschnitt koppeln oder entkoppeln. Beim EINKOPPELN wird der Versatz jeder
+        ''' Flaeche gegen die fokussierte gemerkt und bleibt beim Ziehen und Zoomen erhalten
+        ''' (<see cref="RememberCompareShifts"/>): so liegen zwei Aufnahmen aus der Hand, die man
+        ''' entkoppelt zurechtgeschoben hat, danach deckungsgleich. Ohne Versatz zieht die
+        ''' fokussierte Flaeche die anderen wie beim Verschieben auf ihren Ausschnitt.</summary>
         Public Sub OnToggleCompareViewportLinkClick(sender As Object, e As RoutedEventArgs)
             Dim vm = GetVm()
             If vm Is Nothing Then Return
             vm.IsCompareViewportLinked = Not vm.IsCompareViewportLinked
+            ForgetCompareShifts()
             If Not vm.IsCompareViewportLinked Then Return
+            If RememberCompareShifts(vm) Then Return
             Dim fuehrend = CompareScrollAt(vm.FocusedComparePane)
             If fuehrend IsNot Nothing Then OnCompareScrollChanged(fuehrend, Nothing)
         End Sub
@@ -1159,6 +1163,27 @@ Namespace Views
         ''' Flaeche loest deren ScrollChanged aus, das sonst sofort wieder zurueckschriebe.</summary>
         Private _mirrorsRegion As Boolean
 
+        ''' <summary>Der Versatz einer Flaeche gegen die, die beim Koppeln den Fokus hatte, als Anteil
+        ''' ihres Inhalts: so waechst er beim Zoomen mit. Er gilt nur fuer die beiden Bilder, an
+        ''' denen er eingestellt wurde.</summary>
+        Private NotInheritable Class ComparePaneShift
+            Public Amount As Vector
+            Public PanePath As String
+            Public ReferenceIndex As Integer
+            Public ReferencePath As String
+        End Class
+
+        Private ReadOnly _compareShifts(3) As ComparePaneShift
+
+        ''' <summary>Der Versatz, auf den eine Flaeche zuletzt gespiegelt wurde. Avalonia meldet
+        ''' ScrollChanged erst im Layoutlauf, _mirrorsRegion ist dann schon wieder aus. Solange ein
+        ''' Versatz gilt, darf diese Meldung nicht fuehren: eine am Rand geklemmte Flaeche zoege
+        ''' sonst die mit, die gerade gezogen wird.</summary>
+        Private ReadOnly _mirroredOffsets(3) As Vector?
+
+        ''' Die Flaeche, deren Ausschnitt die anderen zuletzt uebernommen haben.
+        Private _compareLeader As Integer
+
         ''' <summary>Das Feld unter dem Zeiger wird aktiv, ohne Klick: Fusszeile, Info-Leiste und
         ''' das Blaettern folgen dem Bild, auf das man gerade schaut. Waehrend eines Zugs nicht:
         ''' wer den Ausschnitt eines Felds verschiebt und dabei ueber das naechste geraet, meint
@@ -1277,6 +1302,8 @@ Namespace Views
             If e.PropertyName = NameOf(ComparePaneViewModel.Image) OrElse
                e.PropertyName = NameOf(ComparePaneViewModel.FocusPeakingImage) Then
                 ApplyCompareFitMode()
+            ElseIf e.PropertyName = NameOf(ComparePaneViewModel.Path) Then
+                DropShiftsOfChangedPane(TryCast(sender, ComparePaneViewModel))
             ElseIf e.PropertyName = NameOf(ComparePaneViewModel.IsVisible) Then
                 ApplyCompareStageLayout()
             End If
@@ -1295,7 +1322,10 @@ Namespace Views
 
         ''' <summary>Der Ausschnitt wird als PIXEL-Offset gespiegelt, nicht als Anteil: zwei Aufnahmen
         ''' derselben Szene liegen damit exakt uebereinander, und genau dafuer ist der Vergleich da.
-        ''' Bei sehr verschiedenen Bildgroessen laeuft es auseinander - das ist der bewusste Preis.</summary>
+        ''' Bei sehr verschiedenen Bildgroessen laeuft es auseinander - das ist der bewusste Preis.
+        '''
+        ''' Haben die Flaechen beim Koppeln einen Versatz behalten, kommt er dazu
+        ''' (<see cref="MirrorFrom"/>).</summary>
         Private Sub OnCompareScrollChanged(sender As Object, e As ScrollChangedEventArgs)
             If _mirrorsRegion Then Return
             Dim vm = GetVm()
@@ -1306,20 +1336,118 @@ Namespace Views
             If Not vm.IsCompareViewportLinked Then Return
             Dim source = TryCast(sender, ScrollViewer)
             If source Is Nothing Then Return
-            ' Die Flaeche, die sich bewegt hat, fuehrt; ALLE anderen sichtbaren folgen ihr.
+            Dim leader = ComparePaneIndexOf(source)
+            If HasCompareShift(vm) Then
+                If e IsNot Nothing AndAlso (e.ExtentDelta <> New Vector() OrElse e.ViewportDelta <> New Vector()) Then
+                    ' Zoom oder Fenstergroesse: jede Flaeche meldet ihre neuen Masse, keine hat sich
+                    ' bewegt. Weiter fuehrt, wer zuletzt gefuehrt hat; sonst gaebe eine am
+                    ' geschrumpften Rand geklemmte Flaeche den Ausschnitt vor.
+                    Dim last = CompareScrollAt(_compareLeader)
+                    If last IsNot Nothing AndAlso VisibleCompareScrolls().Contains(last) Then leader = _compareLeader
+                ElseIf leader >= 0 AndAlso _mirroredOffsets(leader).HasValue AndAlso _mirroredOffsets(leader).Value = source.Offset Then
+                    Return
+                End If
+            End If
+            MirrorFrom(vm, leader)
+        End Sub
+
+        ''' <summary>Die Flaeche <paramref name="leader"/> fuehrt; ALLE anderen sichtbaren folgen ihr,
+        ''' jede mit ihrem Versatz und am Rand geklemmt.</summary>
+        Private Sub MirrorFrom(vm As ViewerViewModel, leader As Integer)
+            Dim source = CompareScrollAt(leader)
+            If source Is Nothing Then Return
+            _compareLeader = leader
+            _mirroredOffsets(leader) = Nothing
+            Dim sourceShift = ShiftInPixels(vm, leader, source)
             _mirrorsRegion = True
             Try
                 For Each target In VisibleCompareScrolls()
                     If Object.ReferenceEquals(target, source) Then Continue For
+                    Dim index = ComparePaneIndexOf(target)
+                    Dim wanted = source.Offset - sourceShift + ShiftInPixels(vm, index, target)
                     Dim neu = New Vector(
-                        Math.Min(Math.Max(source.Offset.X, 0), Math.Max(0, target.Extent.Width - target.Viewport.Width)),
-                        Math.Min(Math.Max(source.Offset.Y, 0), Math.Max(0, target.Extent.Height - target.Viewport.Height)))
-                    If Math.Abs(target.Offset.X - neu.X) < 0.5 AndAlso Math.Abs(target.Offset.Y - neu.Y) < 0.5 Then Continue For
-                    target.Offset = neu
+                        Math.Min(Math.Max(wanted.X, 0), Math.Max(0, target.Extent.Width - target.Viewport.Width)),
+                        Math.Min(Math.Max(wanted.Y, 0), Math.Max(0, target.Extent.Height - target.Viewport.Height)))
+                    If Math.Abs(target.Offset.X - neu.X) >= 0.5 OrElse Math.Abs(target.Offset.Y - neu.Y) >= 0.5 Then target.Offset = neu
+                    _mirroredOffsets(index) = target.Offset
                 Next
             Finally
                 _mirrorsRegion = False
             End Try
+        End Sub
+
+        ''' <summary>Merkt beim Koppeln den Versatz jeder sichtbaren Flaeche gegen die fokussierte.
+        ''' False, wenn es keinen gibt (eingepasst stehen alle auf null): dann bleibt es beim
+        ''' gewoehnlichen Spiegeln, und so wird man einen Versatz auch wieder los.</summary>
+        Private Function RememberCompareShifts(vm As ViewerViewModel) As Boolean
+            Dim reference = vm.FocusedComparePane
+            Dim source = CompareScrollAt(reference)
+            If source Is Nothing Then Return False
+            Dim found = False
+            For Each target In VisibleCompareScrolls()
+                If Object.ReferenceEquals(target, source) Then Continue For
+                Dim index = ComparePaneIndexOf(target)
+                Dim difference = target.Offset - source.Offset
+                If vm.ComparePanes(index).IsEmpty OrElse target.Extent.Width <= 0 OrElse target.Extent.Height <= 0 Then Continue For
+                If Math.Abs(difference.X) < 0.5 AndAlso Math.Abs(difference.Y) < 0.5 Then Continue For
+                _compareShifts(index) = New ComparePaneShift With {
+                    .Amount = New Vector(difference.X / target.Extent.Width, difference.Y / target.Extent.Height),
+                    .PanePath = vm.ComparePanes(index).Path,
+                    .ReferenceIndex = reference,
+                    .ReferencePath = vm.ComparePanes(reference).Path}
+                found = True
+            Next
+            If found Then MirrorFrom(vm, reference)
+            Return found
+        End Function
+
+        Private Sub ForgetCompareShifts()
+            Array.Clear(_compareShifts)
+            Array.Clear(_mirroredOffsets)
+        End Sub
+
+        ''' <summary>Der gueltige Versatz einer sichtbaren Flaeche, sonst Nothing.</summary>
+        Private Function ValidCompareShift(vm As ViewerViewModel, index As Integer) As ComparePaneShift
+            If index < 0 OrElse index >= _compareShifts.Length Then Return Nothing
+            Dim shift = _compareShifts(index)
+            If shift Is Nothing OrElse Not vm.ComparePanes(index).IsVisible Then Return Nothing
+            If Not String.Equals(vm.ComparePanes(index).Path, shift.PanePath, StringComparison.Ordinal) OrElse
+               Not String.Equals(vm.ComparePanes(shift.ReferenceIndex).Path, shift.ReferencePath, StringComparison.Ordinal) Then Return Nothing
+            Return shift
+        End Function
+
+        Private Function HasCompareShift(vm As ViewerViewModel) As Boolean
+            For index = 0 To _compareShifts.Length - 1
+                If ValidCompareShift(vm, index) IsNot Nothing Then Return True
+            Next
+            Return False
+        End Function
+
+        Private Function ShiftInPixels(vm As ViewerViewModel, index As Integer, scroll As ScrollViewer) As Vector
+            Dim shift = ValidCompareShift(vm, index)
+            If shift Is Nothing Then Return New Vector()
+            Return New Vector(shift.Amount.X * scroll.Extent.Width, shift.Amount.Y * scroll.Extent.Height)
+        End Function
+
+        ''' <summary>Eine Flaeche hat ein anderes Bild bekommen: ihr Versatz faellt weg, und war sie
+        ''' der Bezug, fallen alle. Danach stehen die Flaechen ohne Versatz wieder auf demselben
+        ''' Ausschnitt, gefuehrt von einer, deren Bild geblieben ist.</summary>
+        Private Sub DropShiftsOfChangedPane(pane As ComparePaneViewModel)
+            Dim vm = GetVm()
+            If vm Is Nothing OrElse pane Is Nothing Then Return
+            Dim reference = -1
+            For index = 0 To _compareShifts.Length - 1
+                If _compareShifts(index) Is Nothing OrElse ValidCompareShift(vm, index) IsNot Nothing Then Continue For
+                reference = _compareShifts(index).ReferenceIndex
+                _compareShifts(index) = Nothing
+            Next
+            If reference < 0 OrElse Not vm.IsCompareMode OrElse Not vm.IsCompareViewportLinked Then Return
+            If reference = pane.Index OrElse Not vm.ComparePanes(reference).IsVisible Then
+                reference = vm.ComparePanes.ToList().FindIndex(
+                    Function(p) p.Index <> pane.Index AndAlso p.IsVisible AndAlso p.HasEntry)
+                If reference < 0 Then Return
+            End If
+            MirrorFrom(vm, reference)
         End Sub
 
         ''' <summary>Alle Vergleichsbilder auf denselben Zoom bringen - dieselbe Rechnung wie fuer
@@ -1867,6 +1995,7 @@ Namespace Views
             If e.PropertyName = NameOf(ViewerViewModel.ZoomLevel) OrElse
                e.PropertyName = NameOf(ViewerViewModel.IsCompareMode) OrElse
                e.PropertyName = NameOf(ViewerViewModel.CompareFieldCount) Then
+                If Not GetVm()?.IsCompareMode Then ForgetCompareShifts()
                 ApplyCompareStageLayout()
                 ApplyCompareFitMode()
             End If

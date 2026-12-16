@@ -637,8 +637,10 @@ Namespace Services
                 Dim editedValue = root.Attribute(EditedAttribute)?.Value
                 If editedValue IsNot Nothing Then editedMark = String.Equals(editedValue, "true", StringComparison.OrdinalIgnoreCase)
             End If
+            Dim storedAspectCrop = adjustments.RawCameraAspectCrop
             ApplyChdkVersionOnRead(rawPath, adjustments, editedMark)
-            If adjustments.ChdkDevelopmentVersion <> 0 OrElse adjustments.HighlightColorVersion <> 0 Then key = NormalizedRecipe(adjustments)
+            If adjustments.ChdkDevelopmentVersion <> 0 OrElse adjustments.HighlightColorVersion <> 0 OrElse
+               adjustments.RawCameraAspectCrop <> storedAspectCrop Then key = NormalizedRecipe(adjustments)
             Return key
         End Function
 
@@ -2406,6 +2408,7 @@ Namespace Services
         ''' Speichern.</summary>
         Private Shared Sub ApplyChdkVersionOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
             ApplyHighlightColorVersionOnRead(rawPath, adjustments, editedMark)
+            ApplyCameraAspectOnRead(rawPath, adjustments, editedMark)
             If adjustments Is Nothing OrElse adjustments.ChdkDevelopmentVersion <> 0 Then Return
             Dim file = VariantKey.FileOf(rawPath)
             If Not RawDecodeService.HasDevelopmentVersion(file) Then Return
@@ -2429,6 +2432,73 @@ Namespace Services
             If IsEditedByRule(rawPath, adjustments, editedMark) Then Return
             adjustments.HighlightColorVersion = ImageAdjustments.CurrentHighlightColorVersion
         End Sub
+
+        ''' <summary>Das Seitenverhaeltnis der Kamera eines GELESENEN Rezepts an einer ORF
+        ''' (<see cref="KeepFullFrameOfEarlierRecipe"/>), nach derselben Regel wie
+        ''' <see cref="ApplyChdkVersionOnRead"/>: nur eine Bearbeitung behaelt ihren Rahmen, eine
+        ''' Begleitdatei mit Sternen oder Stichwoertern zeigt den gewaehlten. Nur im gelesenen Rezept,
+        ''' nie in der Datei.</summary>
+        Private Shared Sub ApplyCameraAspectOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
+            If adjustments Is Nothing OrElse Not adjustments.RawCameraAspectCrop Then Return
+            Dim file = VariantKey.FileOf(rawPath)
+            If Not RawDecodeService.HasOlympusRawName(file) Then Return
+            If Not IsEditedByRule(rawPath, adjustments, editedMark) Then Return
+            KeepFullFrameOfEarlierRecipe(file, adjustments)
+        End Sub
+
+        ''' <summary>Nimmt einem bearbeiteten Rezept das Seitenverhaeltnis der Kamera, wenn es am ganzen
+        ''' Sensor einer ORF entstand.
+        '''
+        ''' WOFUER: bis das gewaehlte Format einer ORF gelesen wurde (RawDecodeService.ReadCameraCrop),
+        ''' stand der Schalter zwar an, schnitt aber nichts. Ein solches Rezept zaehlt Zuschnitt, Masken
+        ''' und Retusche am ganzen Bild; mit dem Beschnitt saessen sie daneben. Erkannt wird es an
+        ''' seinen Massen (SourceWidthPixels, SourceHeightPixels). Ein neues Feld im Rezept braeuchte
+        ''' es dafuer auch, machte die Datei aber fuer aeltere Fassungen unlesbar.
+        '''
+        ''' Verglichen wird bis auf einen gemeinsamen Massstab, weil ein mit Modell hochskaliertes Bild
+        ''' sein Rezept im vielfachen Raum speichert (ImageProcessor.ScaleRecipeToSource). Ein Rezept
+        ''' ohne Masse bleibt, wie es ist. Der Nutzer kann den Schalter danach selbst setzen; beim
+        ''' Speichern stehen dann die beschnittenen Masse darin.</summary>
+        Friend Shared Sub KeepFullFrameOfEarlierRecipe(file As String, adjustments As ImageAdjustments)
+            If adjustments Is Nothing OrElse Not adjustments.RawCameraAspectCrop Then Return
+            If adjustments.SourceWidthPixels <= 0 OrElse adjustments.SourceHeightPixels <= 0 Then Return
+            If Not RawDecodeService.HasOlympusRawName(file) Then Return
+            Dim cropped = CameraAspectSizeCached(file)
+            If cropped.Width <= 0 OrElse cropped.Height <= 0 Then Return
+            Dim scale = adjustments.SourceWidthPixels / CDbl(cropped.Width)
+            If Math.Abs(adjustments.SourceHeightPixels - cropped.Height * scale) <= CameraAspectSizeTolerance * Math.Max(1.0, scale) Then Return
+            adjustments.RawCameraAspectCrop = False
+        End Sub
+
+        ''' So viele Bildpunkte darf die Hoehe eines Rezepts vom beschnittenen Bild abweichen. Ein anderes
+        ''' Format weicht um hunderte ab.
+        Private Const CameraAspectSizeTolerance As Double = 4.0
+
+        ''' <summary>Die auf das Format der Kamera beschnittenen Masse einer ORF, (0, 0) ohne
+        ''' abweichendes Format, gemerkt je Datei und Schreibzeit: ein Ordner voller bearbeiteter ORFs
+        ''' liest jedes Rezept mehrmals, und jede Frage kostete sonst ein open_file.</summary>
+        Private Shared Function CameraAspectSizeCached(file As String) As (Width As Integer, Height As Integer)
+            Dim key As String
+            Try
+                key = file & "|" & IO.File.GetLastWriteTimeUtc(file).Ticks.ToString(Globalization.CultureInfo.InvariantCulture)
+            Catch
+                Return (0, 0)
+            End Try
+            Dim known As (Width As Integer, Height As Integer)
+            If _cameraAspectSizes.TryGetValue(key, known) Then Return known
+            Dim size = RawDecodeService.CameraAspectSizeFor(file)
+            known = If(size.HasValue, size.Value, (0, 0))
+            If _cameraAspectSizes.Count >= 4096 Then _cameraAspectSizes.Clear()
+            _cameraAspectSizes(key) = known
+            Return known
+        End Function
+
+        ''' <summary>Traegt diese ORF ein anderes Seitenverhaeltnis als ihr Sensor?</summary>
+        Friend Shared Function ShowsCameraAspect(file As String) As Boolean
+            Return RawDecodeService.HasOlympusRawName(file) AndAlso CameraAspectSizeCached(file).Width > 0
+        End Function
+
+        Private Shared ReadOnly _cameraAspectSizes As New ConcurrentDictionary(Of String, (Width As Integer, Height As Integer))(StringComparer.Ordinal)
 
         ''' <summary>Der Vermerk fuer ein Rezept, das ein Bearbeitungsweg gerade schreibt: weicht es
         ''' von den Startwerten der Datei ab? Streng, die Startwerte sind ja die von jetzt.</summary>

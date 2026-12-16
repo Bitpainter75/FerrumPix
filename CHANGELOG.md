@@ -77,6 +77,19 @@
   pulling a guide from the ruler, the guide kept following the pointer. Switching to another window with
   SPACE held left panning on.
 
+- **Olympus and OM System raw photos keep the format chosen in the camera.** A photo taken in 3:2 or 16:9
+  now opens in that format, as with other cameras. The switch is "Camera aspect ratio". Photos you
+  have already edited keep their full frame.
+
+- **More shooting data in exported raw photos.** Exposure compensation, exposure program, metering, flash
+  and focus distance are now written into the saved picture too.
+
+- **The comparison keeps an offset.** Unlink the photos, move one until both show the same spot, and link
+  them again: the offset now stays while you pan and zoom. Link them while they are fitted to the window to
+  reset it.
+
+- **JPEG XL says when it is lossless.** In the save dialog, a quality of 100 now reads "Lossless".
+
 - **The title bar also announces corrected builds.** When a new build of the same version is out, such as
   0.9.99-3 after 0.9.99-2, the update notice next to the logo now shows it, not only the settings.
 

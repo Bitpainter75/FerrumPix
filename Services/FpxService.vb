@@ -642,6 +642,9 @@ Namespace Services
                     ' Ein Entrauschen aus der Zeit der 8-Bit-Modelle geht bei einer RAW als Basis in die
                     ' RAW-Stufe, sofern es nicht schon im Arbeitsbild des Buendels steckt.
                     DenoiseModelService.MigrateLegacyRecipe(recipe.Adjustments, basePath)
+                    ' Ein Projekt ist immer eine Bearbeitung: entstand es am ganzen Sensor einer ORF mit
+                    ' anderem Seitenverhaeltnis, behaelt es diesen Rahmen, wie eine Begleitdatei.
+                    RawSidecarService.KeepFullFrameOfEarlierRecipe(basePath, recipe.Adjustments)
 
                     ' Objekt-Bildpfade von bündel-relativ auf die entpackten Temp-Dateien umschreiben.
                     If recipe.Adjustments.Annotations IsNot Nothing Then

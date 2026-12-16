@@ -12301,8 +12301,11 @@
   <data name="Bild_anheften_Die_n_chsten_Bilder_werden_daneben_9ba609d9" xml:space="preserve">
     <value>Fest bildet. De neste bildene vises ved siden av til sammenligning</value>
   </data>
-  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__a91f6308" xml:space="preserve">
-    <value>Koble sammen bildeutsnittet for alle bildene. Slått av kan hvert bilde flyttes for seg</value>
+  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__6145c765" xml:space="preserve">
+    <value>Koble sammen bildeutsnittet for alle bildene. Slått av kan hvert bilde flyttes for seg. Når den slås på igjen, beholdes forskyvningen</value>
+  </data>
+  <data name="Verlustfrei_7c1409a2" xml:space="preserve">
+    <value>Uten tap</value>
   </data>
   <data name="Vergleich_mit_zwei_oder_vier_Feldern_f243d3be" xml:space="preserve">
     <value>Sammenligning med to eller fire felt</value>

@@ -64,6 +64,7 @@ Namespace Services
         Friend Const TiffTypeShort As Integer = 3
         Friend Const TiffTypeLong As Integer = 4
         Friend Const TiffTypeRational As Integer = 5
+        Friend Const TiffTypeSignedRational As Integer = 10
 
         Private Const GpsInfoIfdPointerTag As Integer = &H8825
 
@@ -923,6 +924,16 @@ Namespace Services
             Dim data As New List(Of Byte)(8)
             AppendUInt32(data, CUInt(Math.Max(0L, numerator)), littleEndian)
             AppendUInt32(data, CUInt(Math.Max(1L, denominator)), littleEndian)
+            Return data.ToArray()
+        End Function
+
+        ''' <summary>Ein Bruch mit Vorzeichen (SRATIONAL). EncodeRational klemmt einen negativen
+        ''' Zaehler auf 0; eine Belichtungskorrektur von -2/3 kaeme dort als 0 heraus. Beide Teile
+        ''' muessen in einen vorzeichenbehafteten 32-Bit-Wert passen, das prueft der Aufrufer.</summary>
+        Friend Shared Function EncodeSignedRational(numerator As Integer, denominator As Integer, littleEndian As Boolean) As Byte()
+            Dim data As New List(Of Byte)(8)
+            AppendUInt32(data, CUInt(CLng(numerator) And &HFFFFFFFFL), littleEndian)
+            AppendUInt32(data, CUInt(CLng(denominator) And &HFFFFFFFFL), littleEndian)
             Return data.ToArray()
         End Function
 

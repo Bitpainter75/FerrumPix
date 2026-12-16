@@ -12301,8 +12301,11 @@
   <data name="Bild_anheften_Die_n_chsten_Bilder_werden_daneben_9ba609d9" xml:space="preserve">
     <value>画像を固定します。次の画像が隣に並んで比較できます</value>
   </data>
-  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__a91f6308" xml:space="preserve">
-    <value>すべての画像の表示範囲を連動させます。オフにすると、それぞれを別々に動かせます</value>
+  <data name="Ausschnitt_aller_Bilder_koppeln_Ausgeschaltet_l__6145c765" xml:space="preserve">
+    <value>すべての画像の表示範囲を連動させます。オフにすると、それぞれを別々に動かせます。再びオンにしても、ずれはそのまま保たれます</value>
+  </data>
+  <data name="Verlustfrei_7c1409a2" xml:space="preserve">
+    <value>劣化なし</value>
   </data>
   <data name="Vergleich_mit_zwei_oder_vier_Feldern_f243d3be" xml:space="preserve">
     <value>2 枠または 4 枠で比較</value>

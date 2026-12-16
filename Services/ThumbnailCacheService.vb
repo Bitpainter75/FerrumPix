@@ -568,6 +568,7 @@ Namespace Services
             Return $"{imageHash}_{lastWriteTicksUtc}_{fileSize}_q{quality}_w{width}" &
                    $"{SidecarRotationSuffix(filePath)}{developedSuffix}{ChdkTileSuffix(filePath, developedSuffix)}" &
                    $"{HighlightColorTileSuffix(filePath, developedSuffix)}{CameraProfileTileSuffix(filePath, developedSuffix)}" &
+                   $"{CameraAspectTileSuffix(filePath, developedSuffix)}" &
                    $"{DemosaicSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
         End Function
 
@@ -615,6 +616,19 @@ Namespace Services
             Dim stage = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj), filePath)
             If stage Is Nothing OrElse stage.Digest.Length < 12 Then Return "_dcpmissing"
             Return "_dcp" & stage.Digest.Substring(0, 12)
+        End Function
+
+        ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer ORF, die auf das Seitenverhaeltnis
+        ''' der Kamera geschnitten wird. Bis dieses Format bei Olympus gelesen wurde, zeigte sie den
+        ''' ganzen Sensor, und weder Datei noch Begleitdatei aendern sich dadurch; ohne diesen Teil
+        ''' bliebe die alte Kachel stehen. Ein Rezept, das seinen ganzen Rahmen behaelt
+        ''' (RawSidecarService.KeepFullFrameOfEarlierRecipe), und jede Aufnahme im Format des Sensors
+        ''' behalten ihren Namen.</summary>
+        Private Shared Function CameraAspectTileSuffix(filePath As String, developedSuffix As String) As String
+            If String.IsNullOrEmpty(developedSuffix) OrElse Not RawDecodeService.HasOlympusRawName(filePath) Then Return ""
+            Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
+            If adj Is Nothing OrElse Not adj.RawCameraAspectCrop Then Return ""
+            Return If(RawSidecarService.ShowsCameraAspect(filePath), "_asp1", "")
         End Function
 
         ''' <summary>Teil des Namens nur fuer Videos: die Fassung des Standbilds

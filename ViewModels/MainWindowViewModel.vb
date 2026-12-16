@@ -1634,6 +1634,7 @@ Namespace ViewModels
                 If _dialogSelectedFormat = normalized Then Return
                 Me.RaiseAndSetIfChanged(_dialogSelectedFormat, normalized)
                 Me.RaisePropertyChanged(NameOf(IsDialogJpgQualityVisible))
+                RaiseDialogJpgQualityText()
                 Me.RaisePropertyChanged(NameOf(IsDialogOverwriteJpgQualityVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertLosslessJpegVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogBitDepthVisible))
@@ -1720,8 +1721,38 @@ Namespace ViewModels
             Set(value As Integer)
                 Me.RaiseAndSetIfChanged(_dialogJpgQuality, AppSettingsService.NormalizeJpgSaveQuality(value))
                 Me.RaisePropertyChanged(NameOf(DialogJpgQualityDefault))
+                RaiseDialogJpgQualityText()
             End Set
         End Property
+
+        ''' <summary>Was neben dem Qualitätsregler im Speichern-unter-Block steht: die Zahl in Prozent,
+        ''' bei JPEG XL und 100 "Verlustfrei". Dort wechselt das Verfahren und die Datei wird auf
+        ''' einen Schlag grösser (<see cref="JxlEncodeService"/>), und das sah man der Zahl nicht an.</summary>
+        Public ReadOnly Property DialogJpgQualityText As String
+            Get
+                If IsDialogFormatJxl AndAlso _dialogJpgQuality >= 100 Then Return LocalizationService.T("Verlustfrei")
+                Return _dialogJpgQuality.ToString(CultureInfo.InvariantCulture) & "%"
+            End Get
+        End Property
+
+        ''' <summary>Der breiteste Text, der bei diesem Format neben dem Regler stehen kann, für den
+        ''' freigehaltenen Platz.</summary>
+        Public ReadOnly Property DialogJpgQualityReserveText As String
+            Get
+                Return If(IsDialogFormatJxl, LocalizationService.T("Verlustfrei"), "")
+            End Get
+        End Property
+
+        Private ReadOnly Property IsDialogFormatJxl As Boolean
+            Get
+                Return String.Equals(_dialogSelectedFormat, "JXL", StringComparison.OrdinalIgnoreCase)
+            End Get
+        End Property
+
+        Private Sub RaiseDialogJpgQualityText()
+            Me.RaisePropertyChanged(NameOf(DialogJpgQualityText))
+            Me.RaisePropertyChanged(NameOf(DialogJpgQualityReserveText))
+        End Sub
 
         ''' <summary>Worauf ein Doppelklick den Qualitätsregler zurücksetzt: auf den Wert, mit dem
         ''' der Dialog GESTARTET ist. Ohne diesen Wert fiele er auf das Minimum des Reglers, also
