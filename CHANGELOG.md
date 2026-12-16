@@ -65,6 +65,10 @@
 - **Brightness matched to more cameras.** With "Match base brightness to the camera model" on, the
   Fujifilm X-T2 is no longer half a stop too bright, and six more cameras have values of their own,
   such as the Canon EOS M100 and the Panasonic S1. This also applies to photos you already edited.
+  Photos of the Hasselblad X2D 100C open about a third of a stop darker, as they came out too bright.
+
+- **Fujifilm X-T6 and Panasonic DC-L10.** RAW files of both cameras opened with pale colours. They now
+  have colours and a base brightness of their own.
 
 - **Canon raw photos with enhanced highlight tone priority open at the right brightness.** With the
   camera set to D+2 they started one stop too dark. D+ was already right. Photos you already edited stay
