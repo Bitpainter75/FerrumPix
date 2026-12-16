@@ -62,14 +62,22 @@ Namespace Services
         ''' <summary>Wie gross die Kachel in DIESEM Durchlauf sein darf. Entschieden an der Karte,
         ''' auf der die Sitzung GEBAUT wurde (leer heisst Prozessor), nicht an der Einstellung.</summary>
         Private Shared Function TileEdgeForRun(accelerator As String) As Integer
-            If String.IsNullOrEmpty(accelerator) Then Return LargeTileEdge
-            Dim memory = GpuAccelerationService.DeviceMemoryMiBFor(accelerator)
-            Dim edge = TileEdgeForMemory(memory)
-            If edge < LargeTileEdge Then
-                DiagnosticLogService.LogAlways("Entrauschen",
-                    $"Karte hat {memory} MiB, Kachel auf {edge} verkleinert")
-            End If
-            Return edge
+            Dim memory = 0
+            If Not IsSmallCard(accelerator, memory) Then Return LargeTileEdge
+            DiagnosticLogService.LogAlways("Entrauschen",
+                $"Karte hat {memory} MiB, Kachel auf {SmallTileEdge} verkleinert")
+            Return SmallTileEdge
+        End Function
+
+        ''' <summary>Rechnet die Sitzung auf einer Karte mit weniger eigenem Speicher als
+        ''' <see cref="LargeTileMinimumMiB"/>? Dieselbe Entscheidung ohne Protokoll: die Netze auf dem
+        ''' Mosaik haben eigene Kacheln und nennen sie selbst (DenoiseModelServiceMosaic.vb), die Zahl
+        ''' von TreeNet stuende dort falsch im Protokoll.</summary>
+        Private Shared Function IsSmallCard(accelerator As String, ByRef memoryMiB As Integer) As Boolean
+            memoryMiB = 0
+            If String.IsNullOrEmpty(accelerator) Then Return False
+            memoryMiB = GpuAccelerationService.DeviceMemoryMiBFor(accelerator)
+            Return TileEdgeForMemory(memoryMiB) < LargeTileEdge
         End Function
 
         ''' <summary>Wie weit sich zwei Kacheln ueberlappen, in Bildpunkten. Im Ueberlapp werden die
