@@ -188,7 +188,8 @@ Namespace Services
                 Return Nothing
             End If
 
-            Dim small = TileEdgeForRun(loaded.Accelerator) < LargeTileEdge
+            Dim memory = 0
+            Dim small = IsSmallCard(loaded.Accelerator, memory)
             Dim result As New MosaicDenoiseResult With {
                 .DeviceLabel = GpuAccelerationService.DeviceLabelFor(loaded.Accelerator),
                 .Noise = processing.EstimateNoise(mosaic)}
@@ -200,6 +201,7 @@ Namespace Services
                 .OnCard = loaded.OnGpu,
                 .Stabilizers = Enumerable.Range(0, 3).Select(Function(c) New NoiseStabilizer(result.Noise.A(c), result.Noise.B(c))).ToArray(),
                 .Output = New UShort(mosaic.Samples.Length - 1) {}}
+            If small Then DiagnosticLogService.LogAlways("Entrauschen", $"Karte hat {memory} MiB, Kachel auf {run.Side} verkleinert")
             DiagnosticLogService.LogAlways("Entrauschen",
                 $"Start: {modelKey}, Mosaik {mosaic.Width}x{mosaic.Height}, Kachel {run.Side}, {result.Noise}, auf {result.DeviceLabel}")
 
