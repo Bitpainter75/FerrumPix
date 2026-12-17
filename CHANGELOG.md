@@ -67,6 +67,9 @@
   Fujifilm X-T2 is no longer half a stop too bright, and six more cameras have values of their own,
   such as the Canon EOS M100 and the Panasonic S1. This also applies to photos you already edited.
   Photos of the Hasselblad X2D 100C open about a third of a stop darker, as they came out too bright.
+  The base brightness of about 75 more cameras is now hit more closely, most clearly on the Panasonic
+  FZ1000, which came out a little too dark, and the Nikon COOLPIX P1100, which came out a little too
+  bright.
 
 - **Fujifilm X-T6 and Panasonic DC-L10.** RAW files of both cameras opened with pale colours. They now
   have colours and a base brightness of their own.
