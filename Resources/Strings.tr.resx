@@ -14330,4 +14330,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Güç ve yöntem RAW dosyasının yanındaki yan dosyaya, gürültüsü azaltılmış sonuç ise ayrı bir dosya olarak onun yanına yazılır. Düzenleyici fotoğrafı bundan sonra yeniden hesaplamadan gürültüsü azaltılmış olarak açar. RAW dosyasının kendisi değişmeden kalır.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Kaydedilmiş varyant</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Önce tarafı varyantı en son kaydedildiği haliyle, açık görüntü gibi kırpılmış olarak gösterir</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (açık)</value>
+  </data>
 </root>

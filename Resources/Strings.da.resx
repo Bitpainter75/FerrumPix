@@ -14326,4 +14326,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Styrke og metode kommer i følgefilen ved siden af RAW-filen, det støjreducerede resultat som en egen fil ved siden af. Editoren åbner derefter billedet støjreduceret uden at beregne igen. Selve RAW-filen forbliver uændret.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Gemt variant</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Før-siden viser varianten, som den sidst blev gemt, beskåret som det åbne billede</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (åben)</value>
+  </data>
 </root>

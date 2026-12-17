@@ -1446,6 +1446,12 @@ Namespace ViewModels
         ''' verdrängen - und der Schlüssel kann nicht versehentlich zur falschen Quelle passen.
         Private _cameraJpegSource As SKBitmap
         Private _cameraJpegPath As String
+        ''' Eine gespeicherte Variante derselben Datei als WAHLWEISE Vorher-Seite, mit IHREM Rezept
+        ''' entwickelt, aber ohne ihre Geometrie (die kommt wie bei jeder Vorher-Seite aus dem
+        ''' geöffneten Rezept). Eigener Speicher aus demselben Grund wie beim Kamera-JPEG; der
+        ''' Schlüssel trägt Variante, Stand der Begleitdatei, Beschnitte und Kante.
+        Private _variantComparisonSource As SKBitmap
+        Private _variantComparisonKey As String
         Private _previewSource As SKBitmap
         ' Kleine Quelle nur fuer den aktiven Reglerzug. Die Abmessungen entstehen über eine
         ' maximale Kantenlänge, nie über ein festes Rechteck - das Seitenverhältnis bleibt exakt.
@@ -1531,6 +1537,11 @@ Namespace ViewModels
         ' Wahl gilt einem einzelnen Bild - wer sie mitnähme, bekäme beim Durchblättern eine
         ' Vorher-Seite, die je nach Datei aus einer anderen Quelle stammt, ohne es zu sehen.
         Private _compareWithCameraJpeg As Boolean = False
+        ' Die Variante, deren GESPEICHERTER Stand auf der Vorher-Seite steht: Nothing für keine,
+        ' leer für die Standardvariante, sonst ihre Kennung. Gilt wie die Kamera-Wahl nur für das
+        ' geöffnete Bild und wird nicht gemerkt. Der Name daneben erkennt ein Umbenennen.
+        Private _compareVariantId As String = Nothing
+        Private _compareVariantName As String = ""
         Private _folderPaths As New List(Of String)()
         ''' <summary>Bindet einen NACHGEREICHTEN Filmstreifen an das Bild, für das er gesucht wurde -
         ''' siehe LoadFilmstripContext. Gleiche Bauart wie im Betrachter.</summary>
@@ -6288,6 +6299,9 @@ Namespace ViewModels
                 If value AndAlso Not CanCompareWithCameraJpeg Then value = False
                 If _compareWithCameraJpeg = value Then Return
                 Me.RaiseAndSetIfChanged(_compareWithCameraJpeg, value)
+                ' Die Vorher-Seite hat genau EINE Quelle: das Kamerabild löst eine gewählte Variante ab.
+                If value Then ClearComparisonVariant()
+                RaiseComparisonSourceState()
                 ' Die Vorher-Seite ist gerechnet, nicht bloss eingeblendet - ohne neuen Render
                 ' bliebe die alte stehen. markDirty:=False: eine Anzeigewahl ist keine Bearbeitung,
                 ' sonst fragte der Verlassen-Dialog nach Änderungen, die es nicht gibt.
@@ -6314,8 +6328,12 @@ Namespace ViewModels
         ''' der Vergleich sagte von Bild zu Bild etwas anderes, ohne dass man es sieht.</para></summary>
         Private Sub RefreshCameraJpegComparisonState()
             _compareWithCameraJpeg = False
+            ' Dasselbe für eine gewählte Variante: auch sie gilt nur dem Bild, für das sie gewählt
+            ' wurde. Ein Wechsel der Variante lädt das Dokument neu und kommt ebenfalls hier vorbei.
+            ClearComparisonVariant()
             Me.RaisePropertyChanged(NameOf(CanCompareWithCameraJpeg))
             Me.RaisePropertyChanged(NameOf(CompareWithCameraJpeg))
+            RaiseComparisonSourceState()
         End Sub
 
         ''' Der Vergleichsregler liegt über der Leinwand und fängt Klicks ab. Werkzeuge, die auf der
@@ -21591,6 +21609,10 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(VariantChoices))
             Me.RaisePropertyChanged(NameOf(CanRenameOpenVariant))
             Me.RaisePropertyChanged(NameOf(CanDeleteOpenVariant))
+            ' Die Wahl der Vorher-Seite hängt an denselben Varianten: gelöscht oder umbenannt fällt
+            ' sie auf die eigene Entwicklung zurück, und die Liste im Aufklapper zieht nach.
+            ValidateComparisonVariant()
+            RaiseComparisonSourceState()
         End Sub
 
         ''' <summary>Kann das geoeffnete Bild Varianten tragen? Eine lokale RAW, die als RAW
@@ -25459,6 +25481,13 @@ Namespace ViewModels
         ''' MUSS es der Datei-Decode bleiben. Die Maße dieser Quelle tragen dort Dirty-Rects und
         ''' Objektgeometrie; die eingebettete Vorschau hat andere.</para></summary>
         Private Function GetComparisonBeforeSource() As SKBitmap
+            ' Eine gewählte Variante braucht den Datei-Decode nicht: sie wird selbst aus der Datei
+            ' entwickelt, in derselben Kante. Lässt sie sich nicht entwickeln (Rezept unlesbar,
+            ' Variante inzwischen fort), gilt wieder die eigene Entwicklung.
+            If _compareVariantId IsNot Nothing Then
+                Dim developed = GetVariantComparisonSource(CurrentPreviewMaxDimension)
+                If developed IsNot Nothing Then Return developed
+            End If
             Dim original = GetComparisonOriginalSource()
             If Not _compareWithCameraJpeg Then Return original
             ' Ohne Gegenseite gibt es keine Maße, auf die sich die Vorschau bringen ließe.
@@ -25489,9 +25518,9 @@ Namespace ViewModels
             Return loaded
         End Function
 
-        ''' <summary>Gibt BEIDE Vorher-Quellen frei. Bewusst zusammen: sie haben dieselbe
-        ''' Lebensdauer (Bildwechsel, Vergleich aus), und ein getrennter Weg wäre genau die Stelle,
-        ''' an der beim nächsten Umbau eine der beiden vergessen wird.</summary>
+        ''' <summary>Gibt ALLE Vorher-Quellen frei: Datei-Decode, Kamera-JPEG und Variante. Bewusst
+        ''' zusammen: sie haben dieselbe Lebensdauer (Bildwechsel, Vergleich aus), und ein getrennter
+        ''' Weg wäre genau die Stelle, an der beim nächsten Umbau eine davon vergessen wird.</summary>
         Private Sub ReleaseComparisonOriginalSource()
             SyncLock _previewSync
                 If _comparisonOriginalSource IsNot Nothing Then
@@ -25503,6 +25532,11 @@ Namespace ViewModels
                     _stalePreviewSources.Add(_cameraJpegSource)
                     _cameraJpegSource = Nothing
                     _cameraJpegPath = Nothing
+                End If
+                If _variantComparisonSource IsNot Nothing Then
+                    _stalePreviewSources.Add(_variantComparisonSource)
+                    _variantComparisonSource = Nothing
+                    _variantComparisonKey = Nothing
                 End If
             End SyncLock
         End Sub
@@ -27293,6 +27327,8 @@ Namespace ViewModels
             ' Die Quelldatei ist unveraendert - ohne diesen Anstoss behielten Galerie und
             ' Filmstreifen ihre alte Kachel, obwohl das Rezept (z.B. eine Drehung) jetzt anders ist.
             _mainVm?.ReloadThumbnailsForFile(RenderSourcePath)
+            ' Steht eine gespeicherte Variante auf der Vorher-Seite, hat sich ihr Stand eben geändert.
+            RefreshComparisonVariantAfterSave()
             Select Case result.Outcome
                 Case RawSidecarService.SidecarWriteOutcome.Preserved
                     StatusText = String.Format(

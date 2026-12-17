@@ -14326,4 +14326,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Siła i metoda trafiają do pliku towarzyszącego obok pliku RAW, odszumiony wynik jako osobny plik obok. Edytor otwiera potem zdjęcie odszumione, bez ponownego liczenia. Sam plik RAW pozostaje bez zmian.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Zapisany wariant</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Strona przed pokazuje wariant w ostatnio zapisanej postaci, przycięty jak otwarty obraz</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (otwarty)</value>
+  </data>
 </root>

@@ -43,6 +43,11 @@
   Delete a single picture right there, or keep the one you like with ENTER and remove the others of that
   name in one go.
 
+- **Compare against another variant in the editor.** For a RAW file with variants, the small arrow next
+  to Compare now also lists every variant of the photo, including the one you are editing. The before side
+  then shows that variant as it was last saved, in the crop and rotation of the photo you are editing.
+  Each photo starts with your own development again.
+
 - **The Docker image opens HEIC photos.** Pictures from an iPhone now show up there without installing
   anything. All other packages still use the HEIC decoder of your system.
 

@@ -14304,4 +14304,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Stärke und Verfahren kommen in die Beistelldatei neben der RAW, das entrauschte Ergebnis als eigene Datei daneben. Der Editor öffnet das Bild danach entrauscht, ohne neu zu rechnen. Die RAW selbst bleibt unverändert.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Gespeicherte Variante</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Die Vorher-Seite zeigt die Variante so, wie sie zuletzt gespeichert wurde, im Zuschnitt des geöffneten Bildes</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (geöffnet)</value>
+  </data>
 </root>

@@ -14286,4 +14286,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>L'intensité et la méthode vont dans le fichier annexe à côté du RAW, le résultat débruité dans un fichier séparé à côté. L'éditeur ouvre ensuite l'image débruitée, sans recalculer. Le RAW lui-même reste inchangé.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Variante enregistrée</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Le côté avant montre la variante telle qu'elle a été enregistrée en dernier, recadrée comme l'image ouverte</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (ouverte)</value>
+  </data>
 </root>

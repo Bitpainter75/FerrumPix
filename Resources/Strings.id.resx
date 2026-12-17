@@ -14330,4 +14330,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Kekuatan dan metode masuk ke berkas sidecar di sebelah RAW, hasil yang sudah bebas noise sebagai berkas tersendiri di sebelahnya. Editor lalu membuka gambar dalam keadaan sudah bebas noise tanpa menghitung ulang. Berkas RAW itu sendiri tetap tidak berubah.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Varian tersimpan</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Sisi sebelum menampilkan varian seperti terakhir disimpan, dipotong seperti gambar yang terbuka</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (terbuka)</value>
+  </data>
 </root>

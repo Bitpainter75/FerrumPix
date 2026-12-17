@@ -14326,4 +14326,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Voimakkuus ja menetelmä menevät RAW-tiedoston viereiseen oheistiedostoon, kohinanpoiston tulos omana tiedostonaan sen viereen. Editori avaa kuvan sen jälkeen kohinattomana laskematta uudelleen. Itse RAW-tiedosto pysyy ennallaan.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Tallennettu muunnelma</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Ennen-puoli näyttää muunnelman viimeksi tallennetussa muodossa, rajattuna kuten avoin kuva</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (avoinna)</value>
+  </data>
 </root>

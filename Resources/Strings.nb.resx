@@ -14326,4 +14326,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Styrke og metode havner i følgefilen ved siden av RAW-filen, det støyreduserte resultatet som en egen fil ved siden av. Editoren åpner deretter bildet støyredusert uten å regne på nytt. Selve RAW-filen forblir uendret.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Lagret variant</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Før-siden viser varianten slik den sist ble lagret, beskåret som det åpne bildet</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (åpen)</value>
+  </data>
 </root>

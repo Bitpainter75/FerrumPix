@@ -14286,4 +14286,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Intensità e metodo finiscono nel file collaterale accanto al RAW, il risultato senza rumore in un file a parte lì accanto. L'editor apre poi l'immagine già ripulita, senza ricalcolare. Il RAW stesso resta invariato.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Variante salvata</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Il lato prima mostra la variante come è stata salvata l'ultima volta, ritagliata come l'immagine aperta</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (aperta)</value>
+  </data>
 </root>

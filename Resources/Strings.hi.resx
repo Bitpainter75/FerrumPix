@@ -14330,4 +14330,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>तीव्रता और विधि RAW के बगल की साइडकार फ़ाइल में जाती हैं, नॉइज़ हटाया गया परिणाम उसके बगल में अलग फ़ाइल के रूप में। इसके बाद एडिटर चित्र को बिना दोबारा गणना किए नॉइज़ हटाकर खोलता है। RAW फ़ाइल स्वयं बिना बदले रहती है।</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>सहेजा गया वेरिएंट</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>पहले वाला पक्ष वेरिएंट को उसी रूप में दिखाता है जैसे वह आख़िरी बार सहेजा गया था, खुली छवि की तरह काटकर</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (खुला)</value>
+  </data>
 </root>

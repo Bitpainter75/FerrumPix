@@ -123,7 +123,7 @@ Two of them can find their own setting. *Level to the horizon* looks for the str
 
 RAW files are developed from the actual sensor data: a photo keeps the exposure it was taken with, colours land close to what other raw developers show, and coloured speckle is cleaned up along the way. A blown sky can get its detail back from the raw data, and a setting starts unedited RAW files with colours matched to the camera model.
 
-The compare button in the editor can also show the JPEG the camera stored inside the raw file, so you see where the development differs from the camera's own look of the same shot.
+The compare button in the editor can also show the JPEG the camera stored inside the raw file, so you see where the development differs from the camera's own look of the same shot. For a RAW file with variants it can show any of them, as last saved, against the one you are editing.
 
 To see what a single slider does, right-click it: it jumps to its default and changes colour, and the next right-click brings your value back. Several sliders can be compared like this at once. The eye in the heading of a group such as Light or Color does the same for all of its sliders together. On request, sliders with a colour meaning such as temperature or tint show where they lead as a colour gradient.
 

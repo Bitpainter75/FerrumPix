@@ -14326,4 +14326,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>強さと方式は RAW の隣のサイドカーファイルに、ノイズ除去の結果は別のファイルとしてその隣に保存されます。以後エディターは再計算せずに、ノイズ除去済みの状態で画像を開きます。RAW ファイル自体は変更されません。</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>保存済みのバリエーション</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>前の側には、最後に保存された状態のバリエーションを、開いている画像と同じ切り抜きで表示します</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0}（開いています）</value>
+  </data>
 </root>

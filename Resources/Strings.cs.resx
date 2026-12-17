@@ -14326,4 +14326,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Síla a metoda se uloží do doprovodného souboru vedle souboru RAW, odšuměný výsledek jako samostatný soubor vedle něj. Editor pak obrázek otevře odšuměný, bez nového výpočtu. Samotný soubor RAW zůstane beze změny.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Uložená varianta</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Strana před ukazuje variantu tak, jak byla naposledy uložena, oříznutou jako otevřený obrázek</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (otevřená)</value>
+  </data>
 </root>

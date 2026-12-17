@@ -14284,4 +14284,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>强度和方法写入 RAW 旁边的附属文件，降噪结果作为单独的文件放在旁边。之后编辑器无需重新计算即可以降噪后的效果打开图片。RAW 文件本身保持不变。</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>已保存的变体</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>之前一侧显示该变体最后一次保存的状态，裁剪方式与当前打开的图像相同</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0}（已打开）</value>
+  </data>
 </root>

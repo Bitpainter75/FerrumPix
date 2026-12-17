@@ -14305,4 +14305,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Strength and method go into the sidecar file next to the raw file, and the denoised result goes into a file of its own beside it. The editor then opens the picture denoised without computing it again. The raw file itself stays unchanged.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Saved variant</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>The before side shows the variant as it was last saved, cropped like the open image</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (open)</value>
+  </data>
 </root>

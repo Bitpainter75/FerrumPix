@@ -457,16 +457,17 @@
             <!-- Der Aufklapper zur QUELLE der Vorher-Seite. Er haengt am Vergleich statt daneben
                  zu stehen: er betrifft nur dessen linke Haelfte und waere als eigener Knopf in der
                  Leiste zu breit fuer das, was er tut. Er erscheint nur, wenn die Datei eine
-                 brauchbare eingebettete Vorschau mitbringt - bei jedem JPEG und bei RAWs mit
-                 blossem Miniaturbild gaebe es nichts zu waehlen, und dann nimmt er auch keinen
-                 Platz weg. Bedienbar nur bei eingeschaltetem Vergleich. -->
+                 brauchbare eingebettete Vorschau mitbringt oder eine RAW mit Varianten ist - bei
+                 jedem JPEG und bei RAWs mit blossem Miniaturbild und ohne Varianten gaebe es nichts
+                 zu waehlen, und dann nimmt er auch keinen Platz weg. Bedienbar nur bei
+                 eingeschaltetem Vergleich. -->
             <Button Classes="ghost"
                     Height="34"
                     Padding="2,0"
                     Margin="-4,0,0,0"
-                    IsVisible="{Binding CanCompareWithCameraJpeg}"
+                    IsVisible="{Binding CanChooseComparisonSource}"
                     IsEnabled="{Binding ShowBeforeImage}"
-                    Classes.active="{Binding CompareWithCameraJpeg}"
+                    Classes.active="{Binding IsComparisonSourceChanged}"
                     ToolTip.Tip="Womit die Vorher-Seite gefüllt wird">
                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-down.svg"
                                Width="18" Height="18" />
@@ -478,10 +479,11 @@
                                     <TextBlock Text="Eigene Entwicklung" />
                                     <icons:SvgIcon Grid.Column="1" Width="18" Height="18"
                                                    Source="avares://FerrumPix/Assets/Icons/phosphor/regular/check.svg"
-                                                   IsVisible="{Binding !CompareWithCameraJpeg}" />
+                                                   IsVisible="{Binding IsComparingOwnDevelopment}" />
                                 </Grid>
                             </Button>
                             <Button Classes="dropdown-item" Click="OnCompareSourceCameraClick"
+                                    IsVisible="{Binding CanCompareWithCameraJpeg}"
                                     ToolTip.Tip="Das JPEG, das die Kamera selbst in die RAW-Datei gelegt hat. Es trägt den Bildstil des Herstellers und ist dessen Auslegung derselben Aufnahme, keine neutrale">
                                 <Grid ColumnDefinitions="*,20">
                                     <TextBlock Text="Kamerabild" />
@@ -490,6 +492,29 @@
                                                    IsVisible="{Binding CompareWithCameraJpeg}" />
                                 </Grid>
                             </Button>
+                            <!-- Die Varianten derselben Datei, jede mit ihrem GESPEICHERTEN Stand,
+                                 auch die geoeffnete (dann links gespeichert, rechts jetzt). Die
+                                 Namen sind Nutzerdaten und werden nicht uebersetzt. -->
+                            <StackPanel IsVisible="{Binding HasComparisonVariants}">
+                                <Separator Margin="4,6"/>
+                                <TextBlock Text="Gespeicherte Variante" Margin="10,0,10,4" Opacity="0.7" FontSize="12"
+                                           ToolTip.Tip="Die Vorher-Seite zeigt die Variante so, wie sie zuletzt gespeichert wurde, im Zuschnitt des geöffneten Bildes" />
+                                <ItemsControl ItemsSource="{Binding ComparisonVariantChoices}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Classes="dropdown-item" Click="OnCompareSourceVariantClick"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                                <Grid ColumnDefinitions="*,20">
+                                                    <TextBlock Classes="no-translate" Text="{Binding Label}" />
+                                                    <icons:SvgIcon Grid.Column="1" Width="18" Height="18"
+                                                                   Source="avares://FerrumPix/Assets/Icons/phosphor/regular/check.svg"
+                                                                   IsVisible="{Binding IsSelected}" />
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </StackPanel>
                     </Flyout>
                 </Button.Flyout>

@@ -14326,4 +14326,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Sterkte en methode komen in het sidecar-bestand naast de RAW, het ontruiste resultaat als apart bestand ernaast. De editor opent de foto daarna ontruist, zonder opnieuw te rekenen. De RAW zelf blijft ongewijzigd.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Opgeslagen variant</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>De vorige zijde toont de variant zoals die het laatst is opgeslagen, bijgesneden zoals de geopende afbeelding</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (geopend)</value>
+  </data>
 </root>

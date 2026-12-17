@@ -1074,13 +1074,19 @@ Namespace ViewModels
         Private Function ComparisonBeforeCacheKey(path As String) As String
             If String.IsNullOrEmpty(path) Then Return ""
             Dim key = OriginalDecodeKey(path)
+            If _compareVariantId IsNot Nothing Then Return key & "|variante|" & ComparisonVariantStamp(path, _compareVariantId)
             Return If(_compareWithCameraJpeg, key & "|kamera", key)
         End Function
 
         ''' <summary>Die Vorher-Quelle des Zoom-Details. In der Kamera-Wahl die eingebettete
         ''' Vorschau auf die Masse von <paramref name="reference"/> gebracht; bringt die Datei keine
-        ''' brauchbare mit, der gewohnte Datei-Decode.</summary>
+        ''' brauchbare mit, der gewohnte Datei-Decode. In der Wahl einer Variante deren gespeicherter
+        ''' Stand, entwickelt auf <paramref name="detailTarget"/>.</summary>
         Private Function LoadZoomDetailBeforeSource(path As String, detailTarget As Integer, reference As SKBitmap) As SKBitmap
+            If _compareVariantId IsNot Nothing Then
+                Dim developed = DevelopComparisonVariant(path, _compareVariantId, detailTarget)
+                If developed IsNot Nothing Then Return developed
+            End If
             If _compareWithCameraJpeg AndAlso reference IsNot Nothing Then
                 Dim cameraJpeg = CameraJpegService.TryLoadMatching(path, reference.Width, reference.Height)
                 If cameraJpeg IsNot Nothing Then Return cameraJpeg

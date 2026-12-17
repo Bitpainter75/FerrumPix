@@ -1308,8 +1308,21 @@ Namespace Views
             Dim vm = TryCast(DataContext, EditorViewModel)
             If button Is Nothing OrElse vm Is Nothing Then Return
             If Not cameraJpeg OrElse vm.CanCompareWithCameraJpeg Then vm.CompareWithCameraJpeg = cameraJpeg
+            ' "Eigene Entwicklung" nimmt auch eine gewählte Variante zurück.
+            If Not cameraJpeg Then vm.CompareVariantId = Nothing
             ' Der Aufklapper bliebe sonst offen stehen und verdeckte genau das Bild, dessen
             ' Vorher-Seite gerade gewechselt hat.
+            FlyoutHelpers.CloseContainingFlyout(button)
+            e.Handled = True
+        End Sub
+
+        ''' <summary>Quelle der Vorher-Seite: der gespeicherte Stand einer Variante derselben Datei.</summary>
+        Public Sub OnCompareSourceVariantClick(sender As Object, e As RoutedEventArgs)
+            Dim button = TryCast(sender, Button)
+            Dim vm = TryCast(DataContext, EditorViewModel)
+            Dim choice = TryCast(button?.DataContext, EditorViewModel.ComparisonVariantChoice)
+            If button Is Nothing OrElse vm Is Nothing OrElse choice Is Nothing Then Return
+            vm.CompareVariantId = choice.Id
             FlyoutHelpers.CloseContainingFlyout(button)
             e.Handled = True
         End Sub

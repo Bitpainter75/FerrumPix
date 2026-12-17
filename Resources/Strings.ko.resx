@@ -14330,4 +14330,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>강도와 방식은 RAW 옆의 사이드카 파일에, 노이즈를 제거한 결과는 그 옆에 별도 파일로 들어갑니다. 그 뒤 편집기는 다시 계산하지 않고 노이즈가 제거된 상태로 사진을 엽니다. RAW 파일 자체는 바뀌지 않습니다.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>저장된 변형</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>이전 쪽에는 마지막으로 저장된 상태의 변형이 열린 이미지와 같은 자르기로 표시됩니다</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (열림)</value>
+  </data>
 </root>

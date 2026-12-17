@@ -14326,4 +14326,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Styrka och metod hamnar i följefilen bredvid RAW-filen, det brusreducerade resultatet som en egen fil bredvid. Redigeraren öppnar sedan bilden brusreducerad utan att räkna om. Själva RAW-filen lämnas oförändrad.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Sparad variant</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>Före-sidan visar varianten så som den senast sparades, beskuren som den öppna bilden</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (öppen)</value>
+  </data>
 </root>

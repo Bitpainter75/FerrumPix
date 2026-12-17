@@ -14330,4 +14330,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>ความแรงและวิธีการจะถูกเก็บไว้ในไฟล์ข้างที่อยู่ข้าง RAW ส่วนผลที่ลดนอยส์แล้วจะเป็นไฟล์แยกอยู่ข้างกัน หลังจากนั้นตัวแก้ไขจะเปิดภาพแบบลดนอยส์แล้วโดยไม่ต้องคำนวณใหม่ ตัวไฟล์ RAW เองจะไม่ถูกเปลี่ยนแปลง</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>รูปแบบที่บันทึกไว้</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>ด้านก่อนแสดงรูปแบบตามที่บันทึกไว้ล่าสุด โดยครอบตัดแบบเดียวกับภาพที่เปิดอยู่</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (เปิดอยู่)</value>
+  </data>
 </root>

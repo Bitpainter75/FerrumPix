@@ -14285,4 +14285,13 @@
   <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
     <value>Intensidade e método vão para o arquivo lateral ao lado do RAW, e o resultado sem ruído para um arquivo próprio ao lado. Depois o editor abre a imagem já sem ruído, sem calcular de novo. O próprio RAW permanece inalterado.</value>
   </data>
+  <data name="Gespeicherte_Variante_b4b614ed" xml:space="preserve">
+    <value>Variante guardada</value>
+  </data>
+  <data name="Die_Vorher_Seite_zeigt_die_Variante_so_wie_sie_z_3418b817" xml:space="preserve">
+    <value>O lado anterior mostra a variante tal como foi guardada pela última vez, recortada como a imagem aberta</value>
+  </data>
+  <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
+    <value>{0} (aberta)</value>
+  </data>
 </root>
