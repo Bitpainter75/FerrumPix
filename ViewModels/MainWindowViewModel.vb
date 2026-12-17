@@ -951,6 +951,31 @@ Namespace ViewModels
             End Try
         End Sub
 
+        ''' <summary>Zwei bis vier Ordner im Ordnervergleich oeffnen: je Ordner eine Flaeche, nur
+        ''' Bilder, deren Name in allen vorkommt (ViewerViewModelFolderCompare.vb). Die Ordner
+        ''' werden im Hintergrund gelesen. Gibt es keinen gemeinsamen Namen, sagt eine Meldung das,
+        ''' statt dass der Klick wortlos nichts tut.</summary>
+        Public Async Sub OpenFolderCompareInViewer(folders As System.Collections.Generic.IReadOnlyList(Of String))
+            Try
+                If folders Is Nothing OrElse folders.Count < FolderCompareGroups.MinFolders OrElse
+                   folders.Count > FolderCompareGroups.MaxFolders Then Return
+                If CurrentMode = AppMode.Editor Then
+                    If Not Await ConfirmEditorLeaveAsync("den Viewer öffnest") Then Return
+                End If
+                If CurrentMode = AppMode.Viewer AndAlso Viewer IsNot Nothing Then
+                    If Not Await ConfirmViewerLeaveAsync("ein anderes Bild öffnest") Then Return
+                End If
+                Dim groups = Await Task.Run(Function() FolderCompareGroups.Build(folders))
+                If groups.Count = 0 OrElse Not Viewer.OpenFolderCompare(folders, groups) Then
+                    Await ShowMessageAsync("Vergleichen", "In den markierten Ordnern gibt es kein Bild, dessen Name in allen vorkommt.")
+                    Return
+                End If
+                CurrentMode = AppMode.Viewer
+            Catch ex As Exception
+                DiagnosticLogService.LogException("MainWindowViewModel.OpenFolderCompareInViewer", ex)
+            End Try
+        End Sub
+
         Public Async Sub OpenImageInViewer(imagePath As String, Optional allPaths As System.Collections.Generic.List(Of String) = Nothing, Optional bypassEditorPrompt As Boolean = False, Optional cacheScopeId As String = Nothing, Optional cacheScopeName As String = Nothing)
             Try
                 ' Der letzte Riegel fuer jeden Weg in den Betrachter: auf einem nicht erreichbaren
@@ -7351,11 +7376,12 @@ Namespace ViewModels
         ''' die Ansicht blendet die Elemente damit sofort aus, statt auf den Papierkorb zu warten. Ein
         ''' fehlgeschlagenes Löschen holt sie über den Abgleich in <paramref name="afterDelete"/> zurück.</param>
         Public Async Sub RequestDeletePaths(paths As IEnumerable(Of String), Optional afterDelete As Action = Nothing,
-                                            Optional beforeDelete As Action = Nothing) Implements IViewerHost.RequestDeletePaths, IEditorHost.RequestDeletePaths
+                                            Optional beforeDelete As Action = Nothing,
+                                            Optional listFileNames As Boolean = False) Implements IViewerHost.RequestDeletePaths, IEditorHost.RequestDeletePaths
             ' Eine Ausnahme in einem Async Sub landet beim Dispatcher und beendet den Prozess. Der
             ' Ablauf steht deshalb in einer eigenen Funktion, und hier wird abgefangen.
             Try
-                Await RequestDeletePathsCoreAsync(paths, afterDelete, beforeDelete)
+                Await RequestDeletePathsCoreAsync(paths, afterDelete, beforeDelete, listFileNames)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Delete.RequestDeletePaths", ex)
             End Try
@@ -7385,7 +7411,8 @@ Namespace ViewModels
         End Function
 
         Private Async Function RequestDeletePathsCoreAsync(paths As IEnumerable(Of String), afterDelete As Action,
-                                                           beforeDelete As Action) As Task
+                                                           beforeDelete As Action,
+                                                           Optional listFileNames As Boolean = False) As Task
             Dim angefragt = If(paths, Enumerable.Empty(Of String)()).ToList()
             ' LIVE PHOTO: Bild und Film gehen zusammen, wer auch immer loescht (Galerie, Betrachter,
             ' Editor) und ob Stapel eingeschaltet sind oder nicht. Hier und nicht bei den Aufrufern,
@@ -7429,6 +7456,15 @@ Namespace ViewModels
                 Dim message = If(pathList.Count = 1,
                                  $"{IO.Path.GetFileName(pathList(0))} {verb}?",
                                  String.Format(LocalizationService.T("{0} Elemente {1}?"), pathList.Count, verb))
+                ' Auf Wunsch stehen die Namen darunter, je Zeile einer: wer aus einer Gruppe des
+                ' Ordnervergleichs die uebrigen Bilder loescht, soll sehen, welche es sind. Mit dem
+                ' Namen des Ordners davor: dort tragen alle Dateien denselben Namen.
+                If listFileNames AndAlso pathList.Count > 1 Then
+                    message &= Environment.NewLine & Environment.NewLine &
+                               String.Join(Environment.NewLine, pathList.Select(
+                                   Function(p) IO.Path.Combine(If(IO.Path.GetFileName(IO.Path.GetDirectoryName(p)), ""),
+                                                               IO.Path.GetFileName(p))))
+                End If
                 ' Mit einer RAW oder PSD gehen ihre zusaetzlichen Varianten: sie stehen alle in der
                 ' einen Begleitdatei, die mit der Datei geloescht wird. Das soll niemand erst
                 ' danach merken.

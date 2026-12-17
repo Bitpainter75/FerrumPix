@@ -519,6 +519,15 @@ Namespace Views
                 Case Key.F2
                     vm.RenameCurrentCommand.Execute(Nothing)
                     e.Handled = True
+                Case Key.Return, Key.Enter
+                    ' Nur im Ordnervergleich: das Bild des aktiven Felds behalten, die uebrigen der
+                    ' Gruppe loeschen (mit Rueckfrage). ENTER, weil es "dieses nehmen" heisst und im
+                    ' Betrachter sonst frei ist; ENTF bleibt im Vergleich gesperrt, und SHIFT+ENTF
+                    ' liest sich anderswo als endgueltiges Loeschen.
+                    If vm.IsFolderCompare AndAlso e.KeyModifiers = KeyModifiers.None Then
+                        vm.KeepFocusedComparePaneDeleteOthers()
+                        e.Handled = True
+                    End If
                 Case Key.Space
                     ' Im Vergleich wechselt die Leertaste das Bezugsbild (bei zwei Feldern tauschen
                     ' die Seiten, bei vier wird das aktive Feld der neue Bezug) - eine Diashow

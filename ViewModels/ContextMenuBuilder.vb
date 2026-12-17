@@ -70,6 +70,9 @@ Namespace ViewModels
                                  entries.All(Function(i) i.IsImage AndAlso Not i.IsRemoteAsset AndAlso
                                                         Not String.IsNullOrEmpty(i.FilePath)) AndAlso
                                  entries.Where(Function(i) Not i.IsVideoFile).Take(2).Count() = 2
+            ' Zwei bis vier Ordnerkacheln und sonst nichts: derselbe Eintrag oeffnet den
+            ' Ordnervergleich (GalleryViewModel.FolderCompareSelection, dort die Regel).
+            If Not showCompare AndAlso GalleryViewModel.FolderCompareSelection(entries) IsNot Nothing Then showCompare = True
             ' Umbenennen: bei Mehrfachauswahl muessen ALLE koennen, bei Einzelauswahl nur das eine.
             Dim showRename = Not isVirtual AndAlso Not isParentEntry AndAlso entries.Count > 0 AndAlso
                                   If(entries.Count > 1,

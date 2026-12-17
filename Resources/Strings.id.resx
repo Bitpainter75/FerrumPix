@@ -14318,4 +14318,10 @@
   <data name="Entrauschen_von_RAW_Dateien_mit_Bayer_und_X_Tran_7a45b013" xml:space="preserve">
     <value>Pengurangan derau berkas RAW dengan sensor Bayer dan X-Trans</value>
   </data>
+  <data name="Dieses_Bild_behalten_die_brigen_der_Gruppe_l_sch_887183cb" xml:space="preserve">
+    <value>Simpan gambar ini, hapus yang lain dalam grup (ENTER)</value>
+  </data>
+  <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
+    <value>Folder yang ditandai tidak berisi gambar yang namanya ada di semuanya.</value>
+  </data>
 </root>

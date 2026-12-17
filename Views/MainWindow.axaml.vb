@@ -1603,6 +1603,14 @@ Namespace Views
                         Case Key.F2
                             vm.Viewer.RenameCurrentCommand.Execute(Nothing)
                             e.Handled = True
+                        Case Key.Return, Key.Enter
+                            ' Im Ordnervergleich auch im Vollbild: das Bild des aktiven Felds
+                            ' behalten, die uebrigen der Gruppe loeschen (wie in ViewerView).
+                            If vm.Viewer IsNot Nothing AndAlso vm.Viewer.IsFolderCompare AndAlso
+                               e.KeyModifiers = KeyModifiers.None Then
+                                vm.Viewer.KeepFocusedComparePaneDeleteOthers()
+                                e.Handled = True
+                            End If
                         Case Key.I
                             ' I und STRG+I schalten das Infopanel im Vollbild (der Befehl des
                             ' Betrachters leitet dort auf den eigenen Schalter um). Die Ansicht sieht

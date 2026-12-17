@@ -176,6 +176,13 @@ Namespace Views
             e.Handled = True
         End Sub
 
+        ''' <summary>Im Ordnervergleich: dieses Bild behalten, die uebrigen der Gruppe loeschen.</summary>
+        Private Sub OnKeepDeleteOthersClick(sender As Object, e As RoutedEventArgs)
+            Dim target = Pane
+            If target IsNot Nothing Then target.Owner.KeepComparePaneDeleteOthers(target.Index)
+            e.Handled = True
+        End Sub
+
     End Class
 
 End Namespace

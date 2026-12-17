@@ -14318,4 +14318,10 @@
   <data name="Entrauschen_von_RAW_Dateien_mit_Bayer_und_X_Tran_7a45b013" xml:space="preserve">
     <value>Bayer ve X-Trans sensörlü RAW dosyalarının gürültü azaltması</value>
   </data>
+  <data name="Dieses_Bild_behalten_die_brigen_der_Gruppe_l_sch_887183cb" xml:space="preserve">
+    <value>Bu görüntüyü tut, gruptaki diğerlerini sil (ENTER)</value>
+  </data>
+  <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
+    <value>İşaretli klasörlerde adı hepsinde geçen bir görüntü yok.</value>
+  </data>
 </root>

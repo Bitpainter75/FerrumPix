@@ -127,9 +127,10 @@
 
                     <!-- Zwei oder vier Felder. Ein EIGENER Knopf neben dem Kettenknopf und nur im
                          Vergleich sichtbar: die Stecknadel bleibt Ein und Aus. Das Symbol zeigt,
-                         was gerade gilt (zwei Spalten oder vier Quadrate); die Wahl wird gemerkt. -->
+                         was gerade gilt (zwei Spalten oder vier Quadrate); die Wahl wird gemerkt.
+                         Im Ordnervergleich fehlt er: dort bestimmt die Zahl der Ordner die Felder. -->
                     <Button Classes="icon-btn" Width="34" Height="34"
-                            IsVisible="{Binding IsCompareMode}"
+                            IsVisible="{Binding ShowsCompareFieldCountToggle}"
                             Command="{Binding ToggleCompareFieldCountCommand}"
                             ToolTip.Tip="Vergleich mit zwei oder vier Feldern">
                         <Panel>
@@ -379,6 +380,7 @@
                                 Width="46" Height="46" CornerRadius="23"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                 IsEnabled="{Binding CanSwapComparePanes}"
+                                IsVisible="{Binding ShowsSwapComparePanes}"
                                 Click="OnSwapComparePanesClick"
                                 ToolTip.Tip="Bezugsbild wechseln. Bei zwei Feldern wird das rechte Bild das neue angeheftete, bei vier das des aktiven Felds">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrows-left-right.svg"

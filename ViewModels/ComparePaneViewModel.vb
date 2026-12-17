@@ -101,6 +101,19 @@ Namespace ViewModels
             End Set
         End Property
 
+        Private _isFolderComparePane As Boolean
+
+        ''' <summary>Gehoert die Flaeche zu einem Ordnervergleich? Dann traegt sie den Knopf
+        ''' "Behalten, uebrige loeschen" (ViewerViewModelFolderCompare.vb).</summary>
+        Public Property IsFolderComparePane As Boolean
+            Get
+                Return _isFolderComparePane
+            End Get
+            Friend Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isFolderComparePane, value)
+            End Set
+        End Property
+
         ''' <summary>Das angeheftete Bezugsbild. Es blaettert nicht.</summary>
         Public ReadOnly Property IsAnchor As Boolean
             Get

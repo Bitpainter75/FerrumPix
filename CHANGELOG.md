@@ -28,6 +28,12 @@
 - **Group photos by scene.** With pictures sorted by date, the group view can now start a new group at
   every longer break between shots, instead of at every new day.
 
+- **Compare folders.** Mark two to four folders in the gallery and choose Compare: every folder gets
+  its own field, and you see the pictures that carry the same name in all of them side by side, for
+  example one shoot developed in several versions. Paging moves all fields to the next name together.
+  Delete a single picture right there, or keep the one you like with ENTER and remove the others of that
+  name in one go.
+
 - **The Docker image opens HEIC photos.** Pictures from an iPhone now show up there without installing
   anything. All other packages still use the HEIC decoder of your system.
 

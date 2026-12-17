@@ -16,6 +16,15 @@
         <Style Selector="Image.pane-image.loading">
             <Setter Property="Opacity" Value="0.45"/>
         </Style>
+        <!-- Der Name haelt Abstand zu den Knoepfen links. Im Ordnervergleich steht dort ein
+             dritter, und der Name rueckt um ihn ein. Als Stil und nicht am Element: ein Wert am
+             Element ginge jedem Stil vor. -->
+        <Style Selector="Border.pane-name">
+            <Setter Property="Margin" Value="92,12,10,0"/>
+        </Style>
+        <Style Selector="Border.pane-name.folder-compare">
+            <Setter Property="Margin" Value="128,12,10,0"/>
+        </Style>
     </UserControl.Styles>
 
     <Grid>
@@ -89,11 +98,21 @@
                     <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/trash.svg"
                                    Width="18" Height="18" IconBrush="White"/>
                 </Button>
+                <!-- Nur im Ordnervergleich: dieses Bild bleibt, die Bilder derselben Gruppe in den
+                     anderen Ordnern werden geloescht, danach kommt die naechste Gruppe. -->
+                <Button Classes="gallery-overlay-btn danger" Width="30" Height="30" Padding="0"
+                        IsVisible="{Binding IsFolderComparePane}"
+                        Click="OnKeepDeleteOthersClick"
+                        ToolTip.Tip="Dieses Bild behalten, die übrigen der Gruppe löschen (ENTER)">
+                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/seal-check.svg"
+                                   Width="18" Height="18" IconBrush="White"/>
+                </Button>
             </StackPanel>
 
             <!-- Der Dateiname: bei vier Feldern sagt die Fusszeile nur den der aktiven Flaeche. -->
             <Border Background="#CC1A1D24" CornerRadius="4" Padding="6,3"
-                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="92,12,10,0"
+                    HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Classes="pane-name" Classes.folder-compare="{Binding IsFolderComparePane}"
                     IsHitTestVisible="False">
                 <!-- no-translate: der Text kommt aus einer Bindung; die Uebersetzung wuerde sie durch
                      einen festen Wert ersetzen (LocalizationService.KeineUebersetzung). -->

@@ -14274,4 +14274,10 @@
   <data name="Entrauschen_von_RAW_Dateien_mit_Bayer_und_X_Tran_7a45b013" xml:space="preserve">
     <value>Riduzione del rumore dei file RAW con sensore Bayer e X-Trans</value>
   </data>
+  <data name="Dieses_Bild_behalten_die_brigen_der_Gruppe_l_sch_887183cb" xml:space="preserve">
+    <value>Mantieni questa immagine, elimina le altre del gruppo (INVIO)</value>
+  </data>
+  <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
+    <value>Nelle cartelle selezionate non c'è nessuna immagine il cui nome compaia in tutte.</value>
+  </data>
 </root>

@@ -2706,6 +2706,7 @@ Namespace ViewModels
             For Each pane In _comparePanes
                 pane.IsVisible = _isCompareMode AndAlso pane.Index < _compareFieldCount
                 pane.IsFocused = _isCompareMode AndAlso pane.Index = _focusedComparePane
+                pane.IsFolderComparePane = IsFolderCompare
             Next
         End Sub
 
@@ -2718,7 +2719,7 @@ Namespace ViewModels
             ' eine noch laufende Rechnung fuer das alte landet nicht mehr.
             pane.PeakingToken += 1
             pane.SetFocusPeakingImage(Nothing)
-            pane.SetEntry(entry, EntryName(entry))
+            pane.SetEntry(entry, ComparePaneDisplayName(pane.Index, entry))
             Dim tile As Bitmap = Nothing
             If entry.Length > 0 Then
                 tile = FilmstripItems.FirstOrDefault(Function(i) i IsNot Nothing AndAlso
@@ -2782,6 +2783,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsSingleImageVisible))
                 RaiseCompareFieldCountChanged()
                 SyncComparePaneState()
+                RaiseFolderCompareState()
                 RaiseFullscreenImageChanged()
             End Set
         End Property
@@ -2914,7 +2916,7 @@ Namespace ViewModels
         ''' <summary>Die Stelle in der Reihe (Zaehler, Filmstreifen) folgt dem Bild der Flaeche, die
         ''' blaettert. Von dort aus rechnet der naechste Tastendruck weiter.</summary>
         Private Sub SyncIndexToBrowsePane()
-            If Not _isCompareMode Then Return
+            If Not _isCompareMode OrElse IsFolderCompare Then Return
             Dim browse = BrowsePaneIndex()
             If browse < 0 Then Return
             Dim entry = _comparePanes(browse).Path
@@ -3140,7 +3142,7 @@ Namespace ViewModels
         ''' auf zwei rueckt das aktive Bild neben das Bezugsbild, von zwei auf vier kommen die
         ''' naechsten Bilder der Reihe in die neuen Felder. Geladen wird nur, was neu dasteht.</summary>
         Public Sub ToggleCompareFieldCount()
-            If Not _isCompareMode Then Return
+            If Not _isCompareMode OrElse IsFolderCompare Then Return
             Dim target = If(_compareFieldCount = 4, 2, 4)
             _compareLoadCounter += 1
             If target = 2 Then
@@ -3501,6 +3503,12 @@ Namespace ViewModels
             ' einem Fehlschlag, und die Flaechen zeigten sonst ein Nachruecken fuer ein Bild, das
             ' weiter auf der Platte liegt.
             If EntryExists(geloescht) Then Return
+            ' Im Ordnervergleich ist die Gruppe damit unvollstaendig und faellt heraus
+            ' (ViewerViewModelFolderCompare.vb); dort rueckt kein anderes Bild nach.
+            If IsFolderCompare Then
+                AfterDeleteInFolderCompare()
+                Return
+            End If
             ' Die Stelle in der Liste MERKEN, bevor der Pfad herausfaellt - "das naechste Bild" ist
             ' genau das, was danach an dieser Stelle steht.
             Dim stelle = _folderPaths.FindIndex(Function(p) String.Equals(p, geloescht, PathIdentity.Comparison))
@@ -3610,7 +3618,7 @@ Namespace ViewModels
         ''' aktiv, gibt es nichts zu tauschen.</summary>
         Public ReadOnly Property CanSwapComparePanes As Boolean
             Get
-                If Not _isCompareMode Then Return False
+                If Not _isCompareMode OrElse IsFolderCompare Then Return False
                 Dim partner = SwapPartnerIndex()
                 If partner < 0 Then Return False
                 Dim anchor = _comparePanes(0).Path, other = _comparePanes(partner).Path
@@ -3661,7 +3669,7 @@ Namespace ViewModels
         ''' Filmstreifens. Alle anderen Flaechen bleiben stehen, und geladen wird nur dieses eine
         ''' Bild. Ein Bild, das schon in einem anderen Feld steht, wird nicht gesetzt.</summary>
         Public Sub SetComparePane(pane As Integer, path As String)
-            If Not _isCompareMode OrElse String.IsNullOrWhiteSpace(path) Then Return
+            If Not _isCompareMode OrElse IsFolderCompare OrElse String.IsNullOrWhiteSpace(path) Then Return
             If pane < 0 OrElse pane >= _compareFieldCount Then Return
             If Not EntryExists(path) Then Return
             Dim target = _comparePanes(pane)
@@ -3682,6 +3690,11 @@ Namespace ViewModels
         Public Sub ExitCompare(Optional zurueckZumFokus As Boolean = True)
             If Not _isCompareMode Then Return
             Dim focusPath = _comparePanes(_focusedComparePane).Path
+            ' Der Ordnervergleich endet mit: seine Liste besteht aus den Gruppen, nicht aus einem
+            ' Ordner, und das Bild des aktiven Felds steht meist gar nicht darin.
+            Dim wasFolderCompare = _folderCompareFolders IsNot Nothing
+            _folderCompareFolders = Nothing
+            _folderCompareGroups = New List(Of String())()
             _compareLoadCounter += 1
             IsCompareMode = False
             For Each pane In _comparePanes
@@ -3702,6 +3715,11 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(n)
             Next
             If Not zurueckZumFokus OrElse String.IsNullOrEmpty(focusPath) Then Return
+            If wasFolderCompare Then
+                ' Das Bild des aktiven Felds bleibt stehen, in der Reihe SEINES Ordners.
+                If EntryExists(focusPath) Then OpenImage(focusPath)
+                Return
+            End If
             Dim idx = _folderPaths.FindIndex(Function(pf) String.Equals(pf, focusPath, PathIdentity.Comparison))
             If idx >= 0 Then LoadPathAt(idx)
         End Sub
@@ -5788,6 +5806,11 @@ Namespace ViewModels
                 OpenCompareFromPin(_folderPaths(idx))
                 Return
             End If
+            If IsFolderCompare Then
+                ' Im Ordnervergleich wechseln alle Flaechen gemeinsam auf die Gruppe dieser Stelle.
+                ShowFolderCompareGroupAt(idx)
+                Return
+            End If
             If _isCompareMode Then
                 ' Bei zwei Feldern blaettert die rechte Flaeche, bei vier die aktive; ist das
                 ' Bezugsbild aktiv, bleibt alles stehen (Feld 1 blaettert nicht).
@@ -5912,6 +5935,8 @@ Namespace ViewModels
         ''' blaettert.</summary>
         Private Function IsBlockedInCompare(entry As String) As Boolean
             If Not _isCompareMode Then Return False
+            ' Im Ordnervergleich ist jede Stelle eine Gruppe, und jede laesst sich ansteuern.
+            If IsFolderCompare Then Return False
             Dim browse = BrowsePaneIndex()
             Return browse < 0 OrElse Not IsBrowseTarget(entry, browse)
         End Function

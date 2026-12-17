@@ -13777,7 +13777,14 @@ Namespace ViewModels
         ''' Filmstreifen da.</summary>
         Public Sub CompareSelectedInViewer()
             Try
-                Dim gewaehlt = Items.Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile AndAlso
+                ' Zwei bis vier markierte Ordner: der Ordnervergleich, in der Reihenfolge der
+                ' Ansicht (Ordner 1 in Flaeche 1).
+                Dim folders = FolderCompareSelection(Items.Where(Function(i) i IsNot Nothing AndAlso i.IsSelected))
+                If folders IsNot Nothing Then
+                    _mainVm.OpenFolderCompareInViewer(folders)
+                    Return
+                End If
+                Dim gewaehlt =Items.Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile AndAlso
                                                        i.IsSelected AndAlso Not String.IsNullOrEmpty(i.FilePath)).ToList()
                 If gewaehlt.Count < 2 Then Return
                 ' Der Vergleich laeuft ueber DATEIPFADE; ein Pseudo-Pfad gleich welcher Serverquelle
@@ -13794,6 +13801,20 @@ Namespace ViewModels
                 DiagnosticLogService.LogException("GalleryViewModel.CompareSelectedInViewer", ex)
             End Try
         End Sub
+
+        ''' <summary>Die Ordner fuer den Ordnervergleich, wenn die Auswahl genau daraus besteht:
+        ''' zwei bis vier Ordnerkacheln, kein "..", keine Bilder dazwischen, nichts von einem
+        ''' Server, aus dem Papierkorb oder nur aus dem Katalog. Sonst Nothing. Die EINE Regel fuer
+        ''' das Kontextmenue (ContextMenuBuilder) und das Ausfuehren.</summary>
+        Friend Shared Function FolderCompareSelection(items As IEnumerable(Of ImageItem)) As List(Of String)
+            Dim chosen = If(items, Enumerable.Empty(Of ImageItem)()).Where(Function(i) i IsNot Nothing).ToList()
+            If chosen.Count < FolderCompareGroups.MinFolders OrElse chosen.Count > FolderCompareGroups.MaxFolders Then Return Nothing
+            If Not chosen.All(Function(i) i.IsFolder AndAlso Not i.IsParentFolderEntry AndAlso Not i.IsRemoteAsset AndAlso
+                                          Not i.IsOffline AndAlso Not i.IsTrashed AndAlso
+                                          Not String.IsNullOrEmpty(i.FilePath)) Then Return Nothing
+            Dim paths = chosen.Select(Function(i) i.FilePath).Distinct(PathIdentity.Comparer).ToList()
+            Return If(paths.Count = chosen.Count, paths, Nothing)
+        End Function
 
         Public Async Sub OpenSelectedInViewer()
             Try

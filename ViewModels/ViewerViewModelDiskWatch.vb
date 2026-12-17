@@ -370,6 +370,9 @@ Namespace ViewModels
         ''' folgenden, das es noch gibt, sonst das letzte davor.</summary>
         Private Sub ReplaceFolderPathsKeepingPosition(newPaths As List(Of String))
             If newPaths Is Nothing OrElse newPaths.SequenceEqual(_folderPaths, PathIdentity.Comparer) Then Return
+            ' Im Ordnervergleich besteht die Liste aus den Gruppen; was auf der Platte fehlt, nimmt
+            ' der naechste Gruppenwechsel heraus (ViewerViewModelFolderCompare.vb).
+            If _folderCompareFolders IsNot Nothing Then Return
             Dim oldPaths = _folderPaths
             Dim oldIndex = _currentIndex
             Dim currentEntry = CurrentEntryKey()

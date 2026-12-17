@@ -101,7 +101,8 @@ Namespace ViewModels
 
         Sub RequestDeletePaths(paths As IEnumerable(Of String),
                                Optional afterDelete As Action = Nothing,
-                               Optional beforeDelete As Action = Nothing)
+                               Optional beforeDelete As Action = Nothing,
+                               Optional listFileNames As Boolean = False)
         Sub ReloadThumbnailsForFile(path As String)
         Sub ShowPrintDialog(imagePaths As IEnumerable(Of String),
                             Optional title As String = Nothing,

@@ -55,9 +55,13 @@ Namespace ViewModels
                                   Optional confirmText As String = "OK",
                                   Optional cancelText As String = "Abbrechen") As Task(Of Boolean)
 
+        ''' <summary>Der gemeinsame Loeschweg. <paramref name="listFileNames"/> nennt in der
+        ''' Rueckfrage bei mehreren Dateien ihre Namen (Ordnervergleich, "Behalten, uebrige
+        ''' loeschen").</summary>
         Sub RequestDeletePaths(paths As IEnumerable(Of String),
                                Optional afterDelete As Action = Nothing,
-                               Optional beforeDelete As Action = Nothing)
+                               Optional beforeDelete As Action = Nothing,
+                               Optional listFileNames As Boolean = False)
         Sub RequestRenamePath(itemPath As String, Optional afterRename As Action(Of String) = Nothing)
 
         Sub ReloadThumbnailsForFile(path As String)

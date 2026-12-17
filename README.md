@@ -21,7 +21,7 @@ It runs on Windows, Linux and macOS, stays fast and local-first, and is built fo
 ## What you can do with it
 
 - Browse local photo folders with fast thumbnails, ratings, favourites, keywords and saved searches.
-- View photos and videos fullscreen, compare two side by side, and check metadata and histogram.
+- View photos and videos fullscreen, compare up to four side by side (also the pictures of the same name from several folders), and check metadata and histogram.
 - Edit: crop, resize, rotate and distort, exposure and colour, curves, filters, masks, retouching, text and shapes, layers.
 - Develop RAW files from the sensor data, Sigma X3F and the small JPEG XL compressed DNGs included, with lens correction from measured data for more than 1500 lenses.
 - Run batch work over a whole selection: rename, convert, resize, watermark, filters, metadata, export.
