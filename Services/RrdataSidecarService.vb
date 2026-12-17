@@ -40,7 +40,21 @@ Namespace Services
     '''   Es gilt nur, wenn kein "color:"-Stichwort dasteht.
     ''' - "user:color:red" in "tags" ist ebenfalls ein Etikett und nie ein Stichwort: aeltere Fassungen
     '''   des Sichtungsprogramms haben das "color:red" des Entwicklers beim Speichern so umbenannt. Es
-    '''   gilt erst, wenn weder "color:" noch das Feld "color" ein Etikett nennt.</summary>
+    '''   gilt erst, wenn weder "color:" noch das Feld "color" ein Etikett nennt.
+    '''
+    ''' DIE BESCHREIBENDEN FELDER (seit der Fassung, die eine Bibliothek mitbringt; aeltere Dateien
+    ''' haben sie nicht, und leer fehlen sie auch in neuen): "title", "caption", "creator" und
+    ''' "copyright" als Text, "location" als Objekt mit "sublocation", "city", "state", "country"
+    ''' und "country_code", "gps" als Objekt mit "lat", "lon" und wahlweise "alt" (Zahlen, Grad).
+    ''' Uebernommen werden sie wie die Angaben aus dem Katalog des Referenzprogramms
+    ''' (ForeignCatalogService), als letzte Quelle und nur in Leeres:
+    ''' - Titel, Beschreibung (aus "caption") und Urheber ueber <see cref="ReadDescription"/> und
+    '''   RawSidecarService.TryImportDescriptionFromRrdata in die .fpxmp, nur bei RAW und PSD.
+    ''' - Copyright, Koordinate, Ort ("city") und Land ("country") ueber <see cref="ReadImported"/>
+    '''   beim Lesen der Aufnahmedaten (ExifService.ApplyImportedMetadata), fuer jedes Format.
+    ''' "sublocation", "state", "country_code" und "alt" haben bei uns kein Feld und bleiben aussen
+    ''' vor. Ein Feld mit falschem Typ oder eine Koordinate ausserhalb des Erdballs zaehlt wie ein
+    ''' fehlendes; die uebrigen Felder gelten trotzdem.</summary>
     Public NotInheritable Class RrdataSidecarService
 
         Public Const Extension As String = ".rrdata"
@@ -217,6 +231,116 @@ Namespace Services
                 End If
                 Return result
             End Using
+        End Function
+
+        ''' <summary>Die beschreibenden Felder einer .rrdata (Titel und Co. sowie Copyright und Ort).</summary>
+        Public NotInheritable Class DescriptiveFields
+            ''' <summary>Titel, Beschreibung und Urheber; die uebrigen Felder bleiben leer.</summary>
+            Public Property Description As New ImageDescription()
+            ''' <summary>Copyright, Koordinate, Ort und Land, in derselben Form wie aus dem Katalog des
+            ''' Referenzprogramms; ohne Aufnahmezeit.</summary>
+            Public Property Imported As New ForeignCatalogService.ImportedMetadata()
+        End Class
+
+        ''' <summary>Zuletzt gelesene Felder je Datei, mit Aenderungszeit und Groesse der .rrdata. Der
+        ''' Weg laeuft bei jedem Lesen der Aufnahmedaten mit, und eine .rrdata traegt die ganze
+        ''' Bearbeitung samt Flicken; sie wird nur nach einer Aenderung neu zerlegt.</summary>
+        Private Shared ReadOnly _descriptiveCache As New System.Collections.Concurrent.ConcurrentDictionary(Of String, (Stamp As String, Fields As DescriptiveFields))(PathIdentity.Comparer)
+        Private Const DescriptiveCacheLimit As Integer = 4096
+
+        ''' <summary>Titel, Beschreibung und Urheber aus der Datei des Originals, oder Nothing:
+        ''' Einstellung aus, keine Datei, nicht lesbar oder keines der Felder belegt.</summary>
+        Public Shared Function ReadDescription(imagePath As String) As ImageDescription
+            Dim fields = ReadDescriptive(imagePath)
+            If fields Is Nothing OrElse fields.Description.IsEmpty Then Return Nothing
+            Return fields.Description
+        End Function
+
+        ''' <summary>Copyright, Koordinate, Ort und Land aus der Datei des Originals, oder Nothing wie
+        ''' bei <see cref="ReadDescription"/>. Der Aufrufer veraendert das Ergebnis nicht: es ist der
+        ''' gemerkte Stand.</summary>
+        Public Shared Function ReadImported(imagePath As String) As ForeignCatalogService.ImportedMetadata
+            Dim fields = ReadDescriptive(imagePath)
+            If fields Is Nothing OrElse fields.Imported.IsEmpty Then Return Nothing
+            Return fields.Imported
+        End Function
+
+        Private Shared Function ReadDescriptive(imagePath As String) As DescriptiveFields
+            If Not Pp3SidecarService.IsEnabled Then Return Nothing
+            Dim path = PathFor(imagePath)
+            If String.IsNullOrEmpty(path) Then Return Nothing
+            Try
+                Dim info As New FileInfo(path)
+                If Not info.Exists OrElse info.Length > MaxFileBytes Then Return Nothing
+                Dim stamp = info.LastWriteTimeUtc.Ticks.ToString(Globalization.CultureInfo.InvariantCulture) & ":" &
+                            info.Length.ToString(Globalization.CultureInfo.InvariantCulture)
+                Dim cached As (Stamp As String, Fields As DescriptiveFields) = Nothing
+                If _descriptiveCache.TryGetValue(path, cached) AndAlso cached.Stamp = stamp Then Return cached.Fields
+                Dim fields = ParseDescriptive(File.ReadAllText(path, System.Text.Encoding.UTF8))
+                If _descriptiveCache.Count >= DescriptiveCacheLimit Then _descriptiveCache.Clear()
+                _descriptiveCache(path) = (stamp, fields)
+                Return fields
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Rrdata.ReadDescriptive", ex)
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Zerlegt die beschreibenden Felder aus dem Text einer .rrdata. Nothing, wenn er kein
+        ''' JSON-Objekt ist; ohne belegte Felder ein leeres Ergebnis.</summary>
+        Public Shared Function ParseDescriptive(text As String) As DescriptiveFields
+            If String.IsNullOrWhiteSpace(text) Then Return Nothing
+            Dim document As JsonDocument
+            Try
+                document = JsonDocument.Parse(text, ParseOptions)
+            Catch ex As JsonException
+                DiagnosticLogService.LogException("Rrdata.Parse", ex)
+                Return Nothing
+            End Try
+            Using document
+                Dim root = document.RootElement
+                If root.ValueKind <> JsonValueKind.Object Then Return Nothing
+                Dim result As New DescriptiveFields()
+                Dim description = result.Description
+                description.Title = ImageDescriptionService.NormalizeValue(ImageDescriptionField.Title, TextOf(root, "title"))
+                description.Description = ImageDescriptionService.NormalizeValue(ImageDescriptionField.Description, TextOf(root, "caption"))
+                description.Creator = ImageDescriptionService.NormalizeValue(ImageDescriptionField.Creator, TextOf(root, "creator"))
+
+                Dim imported = result.Imported
+                imported.Copyright = CopyrightService.NormalizeText(TextOf(root, "copyright"))
+                Dim location As JsonElement
+                If root.TryGetProperty("location", location) AndAlso location.ValueKind = JsonValueKind.Object Then
+                    imported.City = TextOf(location, "city")
+                    imported.Country = TextOf(location, "country")
+                End If
+                Dim gps As JsonElement
+                If root.TryGetProperty("gps", gps) AndAlso gps.ValueKind = JsonValueKind.Object Then
+                    Dim latitude = NumberOf(gps, "lat")
+                    Dim longitude = NumberOf(gps, "lon")
+                    If latitude.HasValue AndAlso longitude.HasValue AndAlso
+                       Math.Abs(latitude.Value) <= 90 AndAlso Math.Abs(longitude.Value) <= 180 Then
+                        imported.Latitude = latitude
+                        imported.Longitude = longitude
+                    End If
+                End If
+                Return result
+            End Using
+        End Function
+
+        ''' <summary>Ein Textfeld, getrimmt; leer, wenn es fehlt oder kein Text ist.</summary>
+        Private Shared Function TextOf(element As JsonElement, name As String) As String
+            Dim value As JsonElement
+            If Not element.TryGetProperty(name, value) OrElse value.ValueKind <> JsonValueKind.String Then Return ""
+            Return If(value.GetString(), "").Trim()
+        End Function
+
+        ''' <summary>Ein Zahlenfeld, oder Nothing, wenn es fehlt, keine Zahl oder nicht endlich ist.</summary>
+        Private Shared Function NumberOf(element As JsonElement, name As String) As Double?
+            Dim value As JsonElement
+            If Not element.TryGetProperty(name, value) OrElse value.ValueKind <> JsonValueKind.Number Then Return Nothing
+            Dim number As Double
+            If Not value.TryGetDouble(number) OrElse Double.IsNaN(number) OrElse Double.IsInfinity(number) Then Return Nothing
+            Return number
         End Function
 
         ''' <summary>1 behalten, -1 verworfen, sonst Nothing.</summary>

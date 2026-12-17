@@ -2877,8 +2877,34 @@ Namespace Services
             Try
                 Dim entry = ForeignCatalogService.Lookup(rawPath)
                 If entry Is Nothing Then Return False
-                Dim incoming = ForeignCatalogService.DescriptionFor(entry)
-                If incoming Is Nothing OrElse incoming.IsEmpty Then Return False
+                Return ImportDescriptionIntoEmptyFields(rawPath, ForeignCatalogService.DescriptionFor(entry))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("ForeignCatalog.Beschreibung", ex)
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Titel, Beschreibung und Urheber aus der .rrdata eines anderen Entwicklers
+        ''' (RrdataSidecarService.ReadDescription) in die .fpxmp, mit derselben Regel wie aus dem
+        ''' Katalog des Referenzprogramms: nur RAW und PSD, nur in Felder, die an der Datei noch leer
+        ''' sind. Der Aufrufer fragt den Katalog vorher, er geht vor. In die .rrdata wird nie
+        ''' geschrieben.</summary>
+        Public Shared Function TryImportDescriptionFromRrdata(rawPath As String) As Boolean
+            If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) Then Return False
+            Try
+                Return ImportDescriptionIntoEmptyFields(rawPath, RrdataSidecarService.ReadDescription(rawPath))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Rrdata.Beschreibung", ex)
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Schreibt die Felder aus <paramref name="incoming"/> in die .fpxmp, die an der Datei
+        ''' (.fpxmp, XMP-Beistelldatei und Eingebettetes zusammen) noch leer sind. True, wenn etwas
+        ''' dazukam.</summary>
+        Private Shared Function ImportDescriptionIntoEmptyFields(rawPath As String, incoming As ImageDescription) As Boolean
+            If incoming Is Nothing OrElse incoming.IsEmpty Then Return False
+            Try
                 Dim current = ImageDescriptionService.Read(rawPath)
                 Dim changes As New Dictionary(Of ImageDescriptionField, String)()
                 For Each field In ImageDescription.AllFields
@@ -2891,7 +2917,7 @@ Namespace Services
                 ExifService.Invalidate(rawPath)
                 Return True
             Catch ex As Exception
-                DiagnosticLogService.LogException("ForeignCatalog.Beschreibung", ex)
+                DiagnosticLogService.LogException("Sidecar.ImportDescription", ex)
                 Return False
             End Try
         End Function

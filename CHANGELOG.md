@@ -145,6 +145,11 @@
   programs switched on, some of these files brought in a keyword such as "color:red" instead of
   the label.
 
+- **Title, caption and place from another raw developer's sidecar files.** With reading data from
+  other programs switched on, FerrumPix now also takes over the title, caption, creator, copyright,
+  place and GPS position stored there. They only fill what the photo itself leaves empty; title,
+  caption and creator arrive for RAW and PSD files.
+
 - **Masks from Lightroom arrive with the photo.** Linear and radial gradients, brush strokes and masks
   combined from several parts are now taken over from the XMP file and the Lightroom catalogue, and
   brush strokes and combined masks from presets too. AI masks cannot be read yet. When a mask could

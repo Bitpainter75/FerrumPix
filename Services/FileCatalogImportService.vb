@@ -126,7 +126,7 @@ Namespace Services
         ''' kommt und neben dem Foto etwas anlegen kann: die Entwicklung
         ''' (<see cref="ImportForeignDevelopment"/>), Titel und Co., Copyright, Ort und eine dort
         ''' geaenderte Aufnahmezeit aus dem Katalog des Referenzprogramms (nur RAW und PSD, nur in
-        ''' leere Felder der .fpxmp) und die benannten Gesichtsregionen der XMP-Beistelldatei. EIN Weg
+        ''' leere Felder der .fpxmp), danach Titel und Co. aus einer .rrdata (dieselbe Regel) und die benannten Gesichtsregionen der XMP-Beistelldatei. EIN Weg
         ''' fuer den Ordnerlauf der Galerie und den Betrachter.
         '''
         ''' Die Entwicklung kommt ZUERST: Titel und Ort legen fuer RAW und PSD eine .fpxmp an, und
@@ -143,6 +143,10 @@ Namespace Services
             Dim descriptionChanged = False
             Try
                 descriptionChanged = RawSidecarService.TryImportDescriptionFromForeignCatalog(filePath)
+                ' Danach die .rrdata eines anderen Entwicklers, in das, was der Katalog leer liess.
+                ' Ihr Copyright und ihr Ort brauchen keine Abschrift: die Datei wandert mit dem Foto
+                ' (ExifService.ApplyImportedMetadata liest sie beim Lesen dazu).
+                If RawSidecarService.TryImportDescriptionFromRrdata(filePath) Then descriptionChanged = True
                 ' Copyright, Ort und Aufnahmezeit als Abschrift in die .fpxmp, damit sie auch ohne
                 ' den Katalog erhalten bleiben. Nachzuziehen ist nichts: die Felder kamen schon mit
                 ' denselben Werten, nur noch aus dem Katalog selbst.

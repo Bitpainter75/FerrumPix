@@ -166,7 +166,8 @@ Namespace Services
         ''' Katalogs: er hat die Daten bereits und soll die Bilddatei kein zweites Mal oeffnen.
         '''
         ''' Bei RAW und PSD kommt die eigene .fpxmp VOR der XMP-Beistelldatei: dort stehen auch Werte,
-        ''' die aus einem Katalog des Referenzprogramms kamen und fuer die keine XMP angelegt wird. Je Feld gewinnt
+        ''' die aus einem Katalog des Referenzprogramms oder einer .rrdata kamen und fuer die keine XMP
+        ''' angelegt wird. Je Feld gewinnt
         ''' der erste belegte Wert.</summary>
         Public Shared Function FromExifData(data As ExifData, imagePath As String) As ImageDescription
             Dim result = If(String.IsNullOrWhiteSpace(imagePath), New ImageDescription(),

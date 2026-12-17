@@ -424,7 +424,9 @@ Namespace Services
         ''' hinter dem Zwischenspeicher: der Katalog aendert sich, ohne dass die Bilddatei es tut.
         ''' Quelle ist bei RAW und PSD der Block in der .fpxmp (bleibt, auch wenn der Katalog weg ist),
         ''' sonst und solange es keinen Block gibt der Katalog selbst, nur bei eingeschaltetem Schalter.
-        ''' Geschrieben wird hier nichts.
+        ''' Danach, am selben Schalter, die .rrdata eines anderen Entwicklers
+        ''' (RrdataSidecarService.ReadImported) fuer jedes Format: sie liegt neben dem Foto und wandert
+        ''' mit, eine Abschrift in die .fpxmp braucht es fuer sie nicht. Geschrieben wird hier nichts.
         '''
         ''' - Die AUFNAHMEZEIT gilt nach ForeignCatalogService.EditedCaptureTime: solange die Datei
         '''   noch die Zeit von vor der Aenderung traegt oder gar keine. Ihre Zone nur, wenn der
@@ -446,23 +448,36 @@ Namespace Services
                                    ForeignCatalogService.Lookup(imagePath))
                     imported = ForeignCatalogService.ImportedMetadataFor(entry)
                 End If
-                If imported Is Nothing Then Return
-                Dim edited = ForeignCatalogService.EditedCaptureTime(imported, data.DateTaken, data.DateTakenIsFallback)
-                If edited.Length > 0 Then
-                    data.DateTaken = edited
-                    data.DateTakenIsFallback = False
-                    If imported.CaptureOffset.Length > 0 Then data.DateTakenOffset = imported.CaptureOffset
-                End If
-                If String.IsNullOrWhiteSpace(data.Copyright) AndAlso imported.Copyright.Length > 0 Then data.Copyright = imported.Copyright
-                If String.IsNullOrWhiteSpace(data.GPS) AndAlso imported.HasCoordinates Then
-                    Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
-                    Dim sidecar = If(String.IsNullOrEmpty(sidecarPath), Nothing, XmpSidecarService.ReadSidecar(sidecarPath))
-                    If sidecar Is Nothing OrElse Not sidecar.GpsLatitude.HasValue Then
-                        data.GPS = $"{imported.Latitude.Value.ToString("F5", CultureInfo.InvariantCulture)}°, {imported.Longitude.Value.ToString("F5", CultureInfo.InvariantCulture)}°"
+                ' Die .rrdata eines anderen Entwicklers kommt als letzte Quelle, wie bei Bewertung und
+                ' Stichwoertern (Pp3SidecarService.Read): sie fuellt je Feld nur, was der Katalog
+                ' offen laesst. Eine Aufnahmezeit traegt sie nicht.
+                Dim fromRrdata = RrdataSidecarService.ReadImported(imagePath)
+                If imported Is Nothing AndAlso fromRrdata Is Nothing Then Return
+                If imported IsNot Nothing Then
+                    Dim edited = ForeignCatalogService.EditedCaptureTime(imported, data.DateTaken, data.DateTakenIsFallback)
+                    If edited.Length > 0 Then
+                        data.DateTaken = edited
+                        data.DateTakenIsFallback = False
+                        If imported.CaptureOffset.Length > 0 Then data.DateTakenOffset = imported.CaptureOffset
                     End If
                 End If
-                data.ImportedCity = imported.City
-                data.ImportedCountry = imported.Country
+                Dim city = ""
+                Dim country = ""
+                For Each source In {imported, fromRrdata}
+                    If source Is Nothing Then Continue For
+                    If String.IsNullOrWhiteSpace(data.Copyright) AndAlso source.Copyright.Length > 0 Then data.Copyright = source.Copyright
+                    If String.IsNullOrWhiteSpace(data.GPS) AndAlso source.HasCoordinates Then
+                        Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
+                        Dim sidecar = If(String.IsNullOrEmpty(sidecarPath), Nothing, XmpSidecarService.ReadSidecar(sidecarPath))
+                        If sidecar Is Nothing OrElse Not sidecar.GpsLatitude.HasValue Then
+                            data.GPS = $"{source.Latitude.Value.ToString("F5", CultureInfo.InvariantCulture)}°, {source.Longitude.Value.ToString("F5", CultureInfo.InvariantCulture)}°"
+                        End If
+                    End If
+                    If city.Length = 0 Then city = source.City
+                    If country.Length = 0 Then country = source.Country
+                Next
+                data.ImportedCity = city
+                data.ImportedCountry = country
             Catch ex As Exception
                 DiagnosticLogService.LogException("Exif.ImportedMetadata", ex)
             End Try
