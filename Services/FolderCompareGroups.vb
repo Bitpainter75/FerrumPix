@@ -96,7 +96,7 @@ Namespace Services
         Friend Shared Function Rank(filePath As String) As Integer
             If RawPreviewService.IsSupportedRaw(filePath) Then Return 0
             Select Case Path.GetExtension(filePath).ToLowerInvariant()
-                Case ".jpg", ".jpeg" : Return 1
+                Case ".jpg", ".jpeg", ".jpe", ".jfif", ".jps" : Return 1
                 Case ".heic", ".heif", ".hif" : Return 2
                 Case Else : Return 3
             End Select

@@ -967,7 +967,8 @@ Namespace ViewModels
                 End If
                 Dim groups = Await Task.Run(Function() FolderCompareGroups.Build(folders))
                 If groups.Count = 0 OrElse Not Viewer.OpenFolderCompare(folders, groups) Then
-                    Await ShowMessageAsync("Vergleichen", "In den markierten Ordnern gibt es kein Bild, dessen Name in allen vorkommt.")
+                    Await ShowMessageAsync(LocalizationService.T("Vergleichen"),
+                                           LocalizationService.T("In den markierten Ordnern gibt es kein Bild, dessen Name in allen vorkommt."))
                     Return
                 End If
                 CurrentMode = AppMode.Viewer
