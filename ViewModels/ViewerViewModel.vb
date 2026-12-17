@@ -3495,6 +3495,14 @@ Namespace ViewModels
             If Not _isCompareMode Then Return
             Dim path = PathOfPane(pane)
             If String.IsNullOrWhiteSpace(path) OrElse Not EntryExists(path) Then Return
+            ' Im Ordnervergleich steht eine Flaeche fuer die Datei, nicht fuer eine Variante: dort
+            ' geht die Datei samt ihren Varianten, wie bei "Behalten, uebrige loeschen". Der Weg
+            ' ueber DeleteEntry loeschte bei einer Datei mit Varianten nur die Standardvariante,
+            ' die Datei bliebe und die Gruppe mit ihr.
+            If IsFolderCompare Then
+                _mainVm.RequestDeletePaths({VariantKey.FileOf(path)}, Sub() AfterDeleteInCompare(pane, path))
+                Return
+            End If
             DeleteEntry(path, Sub() AfterDeleteInCompare(pane, path))
         End Sub
 

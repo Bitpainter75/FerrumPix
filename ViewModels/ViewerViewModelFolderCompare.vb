@@ -202,6 +202,9 @@ Namespace ViewModels
         Public Function CanKeepComparePaneDeleteOthers(pane As Integer) As Boolean
             If Not IsFolderCompare OrElse pane < 0 OrElse pane >= _folderCompareFolders.Count Then Return False
             If _comparePanes(pane).IsEmpty Then Return False
+            ' Das behaltene Bild muss noch auf der Platte liegen: ist es von aussen geloescht und
+            ' steht nur noch seine alte Bitmap da, bliebe nach dem Loeschen der anderen keines.
+            If Not IO.File.Exists(VariantKey.FileOf(_comparePanes(pane).Path)) Then Return False
             Return OtherFilesOfGroup(pane).Count > 0
         End Function
 
