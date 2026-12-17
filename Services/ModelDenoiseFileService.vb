@@ -170,6 +170,19 @@ Namespace Services
         ''' den Daten; den meldet erst Deflate beim Lesen (Pruefsumme je Band), und der Ausgabeweg
         ''' rechnet dann nach (ImageProcessor.LoadRecipeModelDenoiseFile).</summary>
         Public Shared Function Matches(rawPath As String, key As String, Optional method As RawDenoiseMethod = Nothing) As Boolean
+            Dim width = 0, height = 0
+            Return TryReadSize(rawPath, key, width, height, method)
+        End Function
+
+        ''' <summary>Wie <see cref="Matches"/>, dazu die Groesse der Daten aus dem Kopf. Der Schluessel
+        ''' kennt sie nicht: eine andere Fassung von LibRaw kann dieselbe RAW mit anderem Rand
+        ''' entwickeln (CR3 der EOS R10: 4020 x 6048 gegen 4000 x 6000), und dann passen die Daten
+        ''' der Datei nicht zu den verrauschten, mit denen gemischt wird. Vergleichen muss der
+        ''' Aufrufer (RawDecodeService.LoadModelDenoiseFile).</summary>
+        Public Shared Function TryReadSize(rawPath As String, key As String, ByRef width As Integer, ByRef height As Integer,
+                                           Optional method As RawDenoiseMethod = Nothing) As Boolean
+            width = 0
+            height = 0
             If String.IsNullOrWhiteSpace(rawPath) OrElse String.IsNullOrEmpty(key) Then Return False
             Dim source = PathFor(rawPath, method)
             If Not File.Exists(source) Then Return False
@@ -178,7 +191,10 @@ Namespace Services
                     Using reader As New BinaryReader(stream, Encoding.UTF8, leaveOpen:=True)
                         Dim w = 0, h = 0
                         Dim lengths As Integer() = Nothing
-                        Return ReadHeader(reader, stream, w, h, key, lengths)
+                        If Not ReadHeader(reader, stream, w, h, key, lengths) Then Return False
+                        width = w
+                        height = h
+                        Return True
                     End Using
                 End Using
             Catch

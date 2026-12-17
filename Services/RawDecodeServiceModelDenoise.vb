@@ -265,8 +265,17 @@ Namespace Services
         End Function
 
         ''' <summary>Das Ergebnis aus der .fpdnz neben der RAW in den Speicher holen, wenn sie zu
-        ''' dieser Datei passt. Kein Modell, kein LibRaw: nur Lesen und Entpacken, bei 24 Megapixeln
-        ''' gut eine Sekunde. True, wenn das Ergebnis danach bereitliegt.</summary>
+        ''' dieser Datei passt. Kein Modell: nur Lesen und Entpacken, bei 24 Megapixeln gut eine
+        ''' Sekunde. True, wenn das Ergebnis danach bereitliegt.
+        '''
+        ''' DIE GROESSE MUSS ZU DEN VERRAUSCHTEN DATEN PASSEN. Der Schluessel im Kopf kennt die
+        ''' Fassung von LibRaw nicht, und eine andere Fassung entwickelt manche RAW mit anderem Rand
+        ''' (CR3 der EOS R10: der Snapshot 4020 x 6048, LibRaw 0.22 4000 x 6000). Eine solche Datei
+        ''' wurde geladen, der Decode verwarf ihr Ergebnis aber still an der Groesse
+        ''' (ModelDenoisedSource), und der Editor zeigte nach "entrauscht" das unveraenderte Bild.
+        ''' Deshalb liegen hier vorher die verrauschten Daten bereit (ein LibRaw-Lauf, den der
+        ''' folgende Decode ohnehin braucht und dann trifft), und eine andere Groesse gilt wie ein
+        ''' anderer Schluessel: das Modell rechnet, und das naechste Speichern ersetzt die Datei.</summary>
         Public Shared Function LoadModelDenoiseFile(path As String, Optional method As RawDenoiseMethod = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(path) Then Return False
             If HasModelDenoised(path, method) Then Return True
@@ -274,6 +283,27 @@ Namespace Services
             Dim key = DenoiseKeyFor(path, method)
             Dim fileKey = DenoiseFileKeyFor(path, forReading:=True, method:=method)
             If key.Length = 0 OrElse fileKey.Length = 0 Then Return False
+            Dim fileWidth = 0, fileHeight = 0
+            If Not ModelDenoiseFileService.TryReadSize(path, fileKey, fileWidth, fileHeight, method) Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: .fpdnz passt nicht oder ist beschaedigt - Modell rechnet")
+                Return False
+            End If
+            If Not HasRawCacheFor(path) AndAlso Not WarmRawCache(path) Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: keine linearen Daten zum Abgleich der .fpdnz")
+                Return False
+            End If
+            Dim rawWidth = 0, rawHeight = 0
+            SyncLock _cacheLock
+                If Cache.RawBytes IsNot Nothing AndAlso Not Cache.RawHalf AndAlso String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then
+                    rawWidth = Cache.RawWidth
+                    rawHeight = Cache.RawHeight
+                End If
+            End SyncLock
+            If rawWidth <> fileWidth OrElse rawHeight <> fileHeight Then
+                DiagnosticLogService.LogAlways("Entrauschen",
+                    $"{IO.Path.GetFileName(path)}: .fpdnz mit {fileWidth}x{fileHeight}, LibRaw entwickelt {rawWidth}x{rawHeight} - Modell rechnet")
+                Return False
+            End If
             Dim width = 0, height = 0
             Dim data = PerformanceTraceService.Measure("RAW: Entrauschtes aus Datei",
                 Function() ModelDenoiseFileService.TryRead(path, fileKey, width, height, method))
@@ -313,8 +343,6 @@ Namespace Services
             If Not HasModelDenoised(path, method) Then Return Nothing
             Dim fileKey = DenoiseFileKeyFor(path, method:=method)
             If fileKey.Length = 0 Then Return Nothing
-            ' Schon geschrieben und unveraendert: nicht noch einmal 100 MB auf die Platte.
-            If ModelDenoiseFileService.Matches(path, fileKey, method) Then Return Nothing
             Dim memoryKey = DenoiseKeyFor(path, method)
             Dim data As Byte()
             Dim width = 0, height = 0
@@ -326,6 +354,12 @@ Namespace Services
                 height = _denoisedHeight
             End SyncLock
             If data Is Nothing OrElse width <= 0 OrElse height <= 0 Then Return Nothing
+            ' Schon geschrieben und unveraendert: nicht noch einmal 100 MB auf die Platte. Mit der
+            ' Groesse: eine Datei aus einer anderen Fassung von LibRaw traegt denselben Schluessel,
+            ' passt aber nicht (LoadModelDenoiseFile) und wird ersetzt.
+            Dim fileWidth = 0, fileHeight = 0
+            If ModelDenoiseFileService.TryReadSize(path, fileKey, fileWidth, fileHeight, method) AndAlso
+               fileWidth = width AndAlso fileHeight = height Then Return Nothing
             Return Task.Run(Function() ModelDenoiseFileService.TryWrite(path, fileKey, width, height, data, method))
         End Function
 
@@ -416,8 +450,13 @@ Namespace Services
                 If _denoisedBytes Is Nothing OrElse Not String.Equals(_denoisedKey, key, StringComparison.Ordinal) Then Return Nothing
                 denoised = _denoisedBytes
                 ' Erst die Groesse: die Daten koennen aus einer Datei stammen, und bei voller Staerke
-                ' liest der Aufbau sie ohne weitere Pruefung.
-                If CLng(denoised.Length) <> CLng(width) * height * 6 Then Return Nothing
+                ' liest der Aufbau sie ohne weitere Pruefung. Nicht still: sonst steht das Bild
+                ' unentrauscht da, waehrend Rezept und Speicher das Entrauschen fuer erledigt halten.
+                If CLng(denoised.Length) <> CLng(width) * height * 6 Then
+                    DiagnosticLogService.LogAlways("Entrauschen",
+                        $"{IO.Path.GetFileName(path)}: Ergebnis mit {_denoisedWidth}x{_denoisedHeight} passt nicht zu {width}x{height} - ohne Entrauschen")
+                    Return Nothing
+                End If
                 If strength >= 100.0 Then Return denoised
                 If _blendBytes IsNot Nothing AndAlso _blendStrength = strength AndAlso
                    String.Equals(_blendKey, key, StringComparison.Ordinal) Then Return _blendBytes

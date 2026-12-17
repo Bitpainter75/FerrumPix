@@ -183,3 +183,8 @@
   meantime, such as panels in the editor or the gallery. A single unreadable entry in the settings file
   no longer throws away all the others, entries from newer or older versions are kept, and a settings
   file that cannot be read is backed up before anything replaces it, without overwriting earlier backups.
+
+- **A denoised RAW file no longer stays noisy.** When the denoising result kept next to a RAW file came
+  from a FerrumPix version that develops the file at a slightly different size, the editor reported the
+  photo as denoised but showed it unchanged. Such a result is now computed again and replaced when you
+  save.
