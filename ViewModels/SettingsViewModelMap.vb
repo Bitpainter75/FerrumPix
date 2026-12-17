@@ -139,7 +139,7 @@ Namespace ViewModels
         Private Sub SaveMapSettings()
             Dim enabled = _mapViewEnabled
             Dim url = MapTileService.NormalizeTemplate(_mapTileUrl)
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.MapViewEnabled = enabled
                                           s.MapTileUrl = url
                                       End Sub)

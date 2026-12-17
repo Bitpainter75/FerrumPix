@@ -342,6 +342,13 @@ Namespace Services
             Return DirectCast(MemberwiseClone(), AppSettings)
         End Function
 
+        ''' <summary>Was in der Datei steht und keiner Eigenschaft gehoert: Felder einer neueren
+        ''' Fassung, die man nach einem Zurueckgehen wieder braucht, oder solche einer aelteren, die
+        ''' noch niemand uebernommen hat. Ohne dieses Fach fielen sie beim naechsten Speichern still
+        ''' weg. Sie werden nur mitgefuehrt und unveraendert zurueckgeschrieben.</summary>
+        <Serialization.JsonExtensionData>
+        Public Property ExtensionData As Dictionary(Of String, JsonElement)
+
         Public Property GalleryThumbnailSize As Double = 260
         Public Property GalleryViewMode As String = "Grid"
         ''' <summary>Das Analysebild im Infopanel: "Histogram", "Waveform" oder "Parade".
@@ -1726,8 +1733,22 @@ Namespace Services
                     Return leer
                 End If
 
-                Dim settings = JsonSerializer.Deserialize(Of AppSettings)(json)
-                If settings Is Nothing Then Return New AppSettings()
+                ' FELD FUER FELD, wenn das Ganze nicht geht: ein einziges Feld, dessen Art sich
+                ' zwischen zwei Fassungen geaendert hat, kostete sonst die ganze Datei.
+                Dim droppedFields As New List(Of String)()
+                Dim settings = DeserializeSettings(json, droppedFields)
+                If settings Is Nothing Then
+                    ' "null" in der Datei: nichts zu lesen, aber auch nichts, was das naechste
+                    ' Speichern ohne Sicherung ersetzen darf.
+                    RequestPreserveBeforeWrite("the file holds no settings object")
+                    Return New AppSettings()
+                End If
+                If droppedFields.Count > 0 Then
+                    ' Die uebrigen Felder gelten; die verworfenen stehen nur noch in der Datei, und
+                    ' das naechste Speichern ersetzt sie. Vorher wird sie deshalb gesichert (Flush).
+                    ' Hier wird NICHT protokolliert: das Protokoll laedt die Einstellungen.
+                    RequestPreserveBeforeWrite("unreadable fields: " & String.Join(", ", droppedFields))
+                End If
 
                 ' STARTWERTE EINER UNBEARBEITETEN RAW, Fassung 3: Farbrauschen startet bei 25. Die
                 ' Datei sagt, welcher Wert damals der Werksstand war: ohne das Feld (vor Fassung 1)
@@ -1854,6 +1875,9 @@ Namespace Services
             Catch
                 ' Unbekannter Fehler: NICHT merken. Er kann vorübergehend sein (eine Datei, die
                 ' gerade geschrieben wird), und ein gemerkter Leerstand hielte bis zum Neustart.
+                ' Wer mit diesem Leerstand weiterarbeitet und speichert, ersetzte die Datei durch
+                ' Vorgabewerte: vorher wird sie deshalb gesichert (Flush).
+                RequestPreserveBeforeWrite("loading the settings failed")
                 Return New AppSettings()
             End Try
         End Function
@@ -1943,15 +1967,124 @@ Namespace Services
             End Try
         End Function
 
-        ''' Liest die Datei roh. Protokolliert selbst nichts - siehe Load.
+        ''' <summary>Liest die Datei roh. Protokolliert selbst nichts - siehe Load.
+        '''
+        ''' <para>EINE DATEI, DIE DA IST UND SICH NICHT LESEN LAESST, ist kein leerer Stand. Ein
+        ''' Virenpruefer oder ein Abgleichprogramm haelt sie oft nur einen Augenblick fest; deshalb
+        ''' drei Versuche. Bleibt es dabei, gilt der Werksstand, aber die Datei wird vor dem
+        ''' naechsten Schreiben gesichert (<see cref="RequestPreserveBeforeWrite"/>). Frueher
+        ''' ersetzte das erste Speichern danach sie still durch lauter Vorgabewerte.</para></summary>
         Private Shared Function ReadSettingsJson(ByRef readError As Exception) As String
+            For attempt = 1 To ReadAttempts
+                Try
+                    If Not File.Exists(SettingsPath) Then Return ""
+                    Return UnprotectSecrets(File.ReadAllText(SettingsPath))
+                Catch ex As Exception
+                    readError = ex
+                    If attempt < ReadAttempts Then Threading.Thread.Sleep(ReadRetryDelayMs)
+                End Try
+            Next
+            RequestPreserveBeforeWrite("the file could not be read: " & readError.Message)
+            Return ""
+        End Function
+
+        Private Const ReadAttempts As Integer = 3
+        Private Const ReadRetryDelayMs As Integer = 40
+
+        ''' <summary>Der Grund, aus dem die Datei vor dem naechsten Schreiben gesichert wird; Nothing,
+        ''' wenn sie ohne Sicherung ersetzt werden darf. Gesetzt, wenn der Stand im Speicher nicht
+        ''' alles traegt, was in der Datei steht: sie liess sich nicht lesen, das Laden scheiterte,
+        ''' oder einzelne Felder waren unlesbar. Eingeloest in <see cref="Flush"/>.</summary>
+        Private Shared _preserveBeforeWriteReason As String
+
+        ''' <summary>Merkt vor, dass die Datei vor dem naechsten Schreiben als Kopie gesichert wird.
+        ''' Protokolliert nicht: es wird aus Load heraus gerufen, und das Protokoll laedt die
+        ''' Einstellungen. Ein schon gemerkter Grund bleibt.</summary>
+        Private Shared Sub RequestPreserveBeforeWrite(reason As String)
+            Threading.Interlocked.CompareExchange(_preserveBeforeWriteReason, reason, Nothing)
+        End Sub
+
+        ''' <summary>Groesse und Zeitpunkt der Datei, wie dieser Lauf sie zuletzt geschrieben hat.</summary>
+        Private Shared _lastWrittenStamp As String
+
+        Private Shared Function SettingsFileStamp() As String
             Try
-                If Not File.Exists(SettingsPath) Then Return ""
-                Return UnprotectSecrets(File.ReadAllText(SettingsPath))
-            Catch ex As Exception
-                readError = ex
-                Return ""
+                Dim info As New FileInfo(SettingsPath)
+                If Not info.Exists Then Return Nothing
+                Return info.Length.ToString(CultureInfo.InvariantCulture) & "@" & info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture)
+            Catch
+                Return Nothing
             End Try
+        End Function
+
+        ''' <summary>Fuer den Pruefstand: steht eine Sicherung vor dem naechsten Schreiben aus?</summary>
+        Friend Shared ReadOnly Property PreserveBeforeWritePending As Boolean
+            Get
+                Return Threading.Volatile.Read(_preserveBeforeWriteReason) IsNot Nothing
+            End Get
+        End Property
+
+        ''' <summary>Die Eigenschaften, die die Datei setzen darf, nach ihrem Namen in der Datei.
+        ''' Das Fach fuer Fremdes (<see cref="AppSettings.ExtensionData"/>) gehoert nicht dazu.</summary>
+        Private Shared _settableProperties As Dictionary(Of String, Reflection.PropertyInfo)
+
+        Private Shared Function SettableProperties() As Dictionary(Of String, Reflection.PropertyInfo)
+            Dim cached = Threading.Volatile.Read(_settableProperties)
+            If cached IsNot Nothing Then Return cached
+            cached = New Dictionary(Of String, Reflection.PropertyInfo)(StringComparer.Ordinal)
+            For Each p In GetType(AppSettings).GetProperties(Reflection.BindingFlags.Public Or Reflection.BindingFlags.Instance)
+                If Not p.CanRead OrElse Not p.CanWrite OrElse p.GetIndexParameters().Length > 0 Then Continue For
+                If p.GetSetMethod() Is Nothing Then Continue For
+                If p.Name = NameOf(AppSettings.ExtensionData) Then Continue For
+                cached(p.Name) = p
+            Next
+            Threading.Volatile.Write(_settableProperties, cached)
+            Return cached
+        End Function
+
+        ''' <summary>Liest die Einstellungen aus dem Text der Datei.
+        '''
+        ''' <para>Zuerst wie immer am Stueck. Scheitert das, weil ein Feld eine andere Art traegt als
+        ''' erwartet (eine Zahl, wo jetzt eine Liste steht, ein Text statt einer Zahl), FELD FUER
+        ''' FELD: jedes lesbare gilt, jedes unlesbare behaelt seinen Vorgabewert und steht danach in
+        ''' <paramref name="droppedFields"/>. Unbekannte Felder kommen ins Fach fuer Fremdes und
+        ''' werden mitgeschrieben. Frueher verwarf ein einziges solches Feld die ganze Datei.</para>
+        '''
+        ''' <para>Ist der Text gar kein JSON-Objekt (abgeschnitten, Muell), wirft es JsonException;
+        ''' dann wird die Datei als Ganzes beiseitegelegt (Load). Liefert Nothing fuer "null".</para></summary>
+        Friend Shared Function DeserializeSettings(json As String, droppedFields As List(Of String)) As AppSettings
+            Try
+                Return JsonSerializer.Deserialize(Of AppSettings)(json)
+            Catch ex As Exception When TypeOf ex Is JsonException OrElse TypeOf ex Is NotSupportedException OrElse
+                                       TypeOf ex Is InvalidOperationException
+                ' Weiter unten Feld fuer Feld.
+            End Try
+
+            Dim root = TryCast(Nodes.JsonNode.Parse(json), Nodes.JsonObject)
+            If root Is Nothing Then Throw New JsonException("the settings file is not a JSON object")
+            Dim result As New AppSettings()
+            Dim properties = SettableProperties()
+            For Each pair In root
+                Dim target As Reflection.PropertyInfo = Nothing
+                If Not properties.TryGetValue(pair.Key, target) Then
+                    If result.ExtensionData Is Nothing Then result.ExtensionData = New Dictionary(Of String, JsonElement)(StringComparer.Ordinal)
+                    result.ExtensionData(pair.Key) = JsonSerializer.SerializeToElement(pair.Value)
+                    Continue For
+                End If
+                Try
+                    Dim value = If(pair.Value Is Nothing, Nothing, pair.Value.Deserialize(target.PropertyType))
+                    If value Is Nothing AndAlso target.PropertyType.IsValueType Then
+                        droppedFields?.Add(pair.Key)
+                        Continue For
+                    End If
+                    target.SetValue(result, value)
+                Catch ex As Exception When TypeOf ex Is JsonException OrElse TypeOf ex Is NotSupportedException OrElse
+                                           TypeOf ex Is InvalidOperationException OrElse TypeOf ex Is FormatException OrElse
+                                           TypeOf ex Is ArgumentException
+                    droppedFields?.Add(pair.Key)
+                End Try
+            Next
+            Return result
         End Function
 
         ' ── Zugangsdaten in der Datei ───────────────────────────────────────────
@@ -2021,11 +2154,18 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Legt eine unlesbare Datei beiseite, unter einem freien Namen: keine Sicherung
+        ''' ersetzt eine aeltere (<see cref="JsonStoreService.FreeBackupPath"/>). Nur fuer den eigenen
+        ''' Benutzer lesbar, darin stehen Kennwort-Hashes. Protokolliert nicht, siehe Load. Gelingt das
+        ''' Verschieben nicht, wird die Datei vor dem naechsten Schreiben als Kopie gesichert.</summary>
         Private Shared Sub BackupUnreadableSettings()
             Try
                 If Not File.Exists(SettingsPath) Then Return
-                File.Move(SettingsPath, SettingsPath & ".corrupt", overwrite:=True)
+                Dim backup = JsonStoreService.FreeBackupPath(SettingsPath)
+                File.Move(SettingsPath, backup, overwrite:=False)
+                PrivateFiles.TightenFile(backup)
             Catch
+                If File.Exists(SettingsPath) Then RequestPreserveBeforeWrite("an unreadable file could not be moved aside")
             End Try
         End Sub
 
@@ -2172,7 +2312,27 @@ Namespace Services
                     ' Klartext (sonst muesste jede Abfrage entschluesseln), in der DATEI nicht.
                     ' Nur fuer den eigenen Benutzer lesbar (0600 unter Linux und macOS), schon die
                     ' Nachbardatei vor dem ersten Byte: darin stehen Kennwort-Hashes und Geheimnisse.
+                    ' TRAEGT DER STAND IM SPEICHER NICHT ALLES, was in der Datei steht (sie liess sich
+                    ' nicht lesen, oder einzelne Felder waren unlesbar), wird sie vorher als Kopie
+                    ' gesichert. Gelingt die Kopie nicht, wird nicht geschrieben: der Stand bleibt
+                    ' vorgemerkt, und die Datei bleibt, wie sie ist.
+                    Dim preserveReason = Threading.Interlocked.Exchange(_preserveBeforeWriteReason, Nothing)
+                    If preserveReason IsNot Nothing Then
+                        Try
+                            DiagnosticLogService.LogAlways("Settings.Backup", "before writing: " & preserveReason)
+                            ' Dieselbe Datei nur einmal: hat dieser Lauf sie selbst geschrieben,
+                            ' traegt eine weitere Kopie nichts Neues.
+                            Dim stamp = SettingsFileStamp()
+                            If stamp Is Nothing OrElse stamp <> _lastWrittenStamp Then
+                                JsonStoreService.PreserveCopy(SettingsPath, "Settings", privateFile:=True)
+                            End If
+                        Catch
+                            RequestPreserveBeforeWrite(preserveReason)
+                            Throw
+                        End Try
+                    End If
                     JsonStoreService.WriteAtomicOrThrow(SettingsPath, ProtectSecrets(json), privateFile:=True)
+                    _lastWrittenStamp = SettingsFileStamp()
                 Catch ex As Exception
                     ' Volle Platte, fehlende Rechte: früher fiel das lautlos unter den Tisch und der Nutzer
                     ' glaubte, seine Einstellung sei gespeichert. Und der Stand war weg: er war schon
@@ -2208,6 +2368,60 @@ Namespace Services
                 Save(settings)
             End SyncLock
         End Sub
+
+        ''' <summary>Eine eigene Ausfertigung des jetzigen Stands, etwa als Grundlage fuer
+        ''' <see cref="UpdateChanged"/>.</summary>
+        Public Shared Function Snapshot() As AppSettings
+            Return CloneSettings(Load())
+        End Function
+
+        ''' <summary>Schreibt NUR, was sich gegenueber <paramref name="baseline"/> geaendert hat.
+        '''
+        ''' <para>Fuer Stellen, die mehrere Felder auf einmal aus einem eigenen, laenger gehaltenen
+        ''' Stand schreiben, allen voran die Einstellungen (SettingsViewModel): sie lesen ihre Werte
+        ''' beim Start und schrieben bei jeder Aenderung die ganze Gruppe zurueck. Was inzwischen
+        ''' woanders umgestellt worden war (eine Leiste im Editor, eine Breite, ein Schalter in der
+        ''' Galerie), wurde dabei still mit dem alten Wert ueberschrieben. Hier wendet
+        ''' <paramref name="mutate"/> seine Zuweisungen auf eine Kopie der Grundlage an; geschrieben
+        ''' werden nur die Eigenschaften, die danach anders sind, und die Grundlage zieht genau diese
+        ''' nach. Verglichen wird ueber die JSON-Form, Listen und Unterobjekte also nach Inhalt.</para></summary>
+        ''' <returns>Die Namen der geschriebenen Eigenschaften.</returns>
+        Public Shared Function UpdateChanged(baseline As AppSettings, mutate As Action(Of AppSettings)) As IReadOnlyList(Of String)
+            If baseline Is Nothing OrElse mutate Is Nothing Then Return Array.Empty(Of String)()
+            Dim changed As New List(Of Reflection.PropertyInfo)()
+            Dim scratch As AppSettings
+            SyncLock baseline
+                scratch = CloneSettings(baseline)
+                mutate(scratch)
+                For Each p In SettableProperties().Values
+                    If Not SameJson(p.GetValue(scratch), p.GetValue(baseline), p.PropertyType) Then changed.Add(p)
+                Next
+                If changed.Count = 0 Then Return Array.Empty(Of String)()
+                For Each p In changed
+                    p.SetValue(baseline, CopyValue(p.GetValue(scratch), p.PropertyType))
+                Next
+            End SyncLock
+            Update(Sub(s)
+                       For Each p In changed
+                           p.SetValue(s, CopyValue(p.GetValue(scratch), p.PropertyType))
+                       Next
+                   End Sub)
+            Return changed.Select(Function(p) p.Name).ToList()
+        End Function
+
+        Private Shared Function SameJson(a As Object, b As Object, type As Type) As Boolean
+            If a Is Nothing OrElse b Is Nothing Then Return a Is Nothing AndAlso b Is Nothing
+            If type.IsPrimitive OrElse type Is GetType(String) OrElse type Is GetType(Decimal) Then Return a.Equals(b)
+            Return String.Equals(JsonSerializer.Serialize(a, type), JsonSerializer.Serialize(b, type), StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Eine eigene Ausfertigung eines Werts: unveraenderliche weitergereicht, alles
+        ''' andere ueber die JSON-Form, damit sich Grundlage und gespeicherter Stand nichts teilen.</summary>
+        Private Shared Function CopyValue(value As Object, type As Type) As Object
+            If value Is Nothing Then Return Nothing
+            If type.IsValueType OrElse type Is GetType(String) Then Return value
+            Return JsonSerializer.Deserialize(JsonSerializer.Serialize(value, type), type)
+        End Function
 
         ''' <summary>Kleinste Kachelbreite der Galerie. Darunter stossen auf der Kachel die drei
         ''' Knoepfe links (8 + 3 x 30 + 2 x 5 = 108) und Serien-Abzeichen samt Auswahlkreis rechts

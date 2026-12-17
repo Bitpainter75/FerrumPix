@@ -208,7 +208,7 @@ Namespace Services
                 End If
             Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is JsonException
                 DiagnosticLogService.LogException("Shares.Load", ex)
-                JsonStoreService.BackupUnreadable(target, "Shares")
+                JsonStoreService.BackupUnreadable(target, "Shares", privateFile:=True)
             End Try
             If loaded Is Nothing Then loaded = New ShareStoreFile()
             If loaded.Shares Is Nothing Then loaded.Shares = New List(Of ShareRecord)()

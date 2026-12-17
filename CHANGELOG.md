@@ -163,3 +163,9 @@
 - **More highlight detail for the Canon EOS 400D at ISO 200.** The brightest parts of these raw files
   were cut off a little too early. The base brightness of the Nikon D750 and Sony A7R was also
   measured again with new files.
+
+- **Settings no longer get lost.** Leaving the settings with Cancel or ESC no longer puts the display
+  scaling back to 100 %. Changing one setting no longer resets others you changed elsewhere in the
+  meantime, such as panels in the editor or the gallery. A single unreadable entry in the settings file
+  no longer throws away all the others, entries from newer or older versions are kept, and a settings
+  file that cannot be read is backed up before anything replaces it, without overwriting earlier backups.

@@ -97,17 +97,59 @@ Namespace Services
         ''' Legt eine unlesbare Datei zur Seite, statt sie beim naechsten Speichern ueberschreiben
         ''' zu lassen. Das ist der wichtigste der Handgriffe: er unterbricht die Kette aus
         ''' leerem Lesen und Zurueckschreiben und macht den Bestand von Hand rettbar.
+        '''
+        ''' KEINE SICHERUNG ERSETZT EINE AELTERE: wer den ersten Vorfall nicht bemerkt hat, verloere
+        ''' beim zweiten sonst den Bestand endgueltig. Die erste heisst "datei.corrupt", jede weitere
+        ''' bekommt Datum und Uhrzeit dazu (<see cref="FreeBackupPath"/>).
         ''' </summary>
-        Public Shared Sub BackupUnreadable(targetFile As String, area As String)
+        ''' <returns>Der Ort der Sicherung, Nothing wenn nichts verschoben wurde.</returns>
+        Public Shared Function BackupUnreadable(targetFile As String, area As String,
+                                                Optional privateFile As Boolean = False) As String
             Try
-                If Not File.Exists(targetFile) Then Return
-                File.Move(targetFile, targetFile & ".corrupt", overwrite:=True)
+                If Not File.Exists(targetFile) Then Return Nothing
+                Dim backup = FreeBackupPath(targetFile)
+                File.Move(targetFile, backup, overwrite:=False)
+                If privateFile Then PrivateFiles.TightenFile(backup)
                 DiagnosticLogService.LogAlways(area & ".Load",
-                    "Datei war unlesbar und wurde nach " & Path.GetFileName(targetFile) & ".corrupt gesichert")
+                    "Datei war unlesbar und wurde nach " & Path.GetFileName(backup) & " gesichert")
+                Return backup
             Catch ex As Exception
                 DiagnosticLogService.LogException(area & ".Backup", ex)
+                Return Nothing
             End Try
-        End Sub
+        End Function
+
+        ''' <summary>Legt eine KOPIE der Datei als Sicherung ab und laesst das Original stehen. Fuer
+        ''' eine Datei, die gleich ersetzt wird, obwohl ihr Inhalt nicht vollstaendig gelesen werden
+        ''' konnte: so bleibt der alte Stand von Hand rettbar. Wirft, wenn die Kopie nicht gelingt;
+        ''' der Aufrufer darf das Original dann nicht ersetzen.</summary>
+        ''' <returns>Der Ort der Sicherung, Nothing wenn es die Datei nicht gibt.</returns>
+        Public Shared Function PreserveCopy(targetFile As String, area As String,
+                                            Optional privateFile As Boolean = False) As String
+            If Not File.Exists(targetFile) Then Return Nothing
+            Dim backup = FreeBackupPath(targetFile)
+            File.Copy(targetFile, backup, overwrite:=False)
+            If privateFile Then PrivateFiles.TightenFile(backup)
+            DiagnosticLogService.LogAlways(area & ".Backup",
+                "Datei vor dem Ersetzen nach " & Path.GetFileName(backup) & " gesichert")
+            Return backup
+        End Function
+
+        ''' <summary>Ein freier Name fuer eine Sicherung neben der Datei: "datei.corrupt", wenn es
+        ''' den noch nicht gibt, sonst "datei.corrupt-JJJJMMTT-HHMMSS" und bei Gleichstand eine
+        ''' laufende Nummer dahinter. Nie ein Name, unter dem schon etwas liegt.</summary>
+        Friend Shared Function FreeBackupPath(targetFile As String) As String
+            Dim first = targetFile & ".corrupt"
+            If Not File.Exists(first) AndAlso Not Directory.Exists(first) Then Return first
+            Dim stamped = first & "-" & DateTime.Now.ToString("yyyyMMdd-HHmmss", Globalization.CultureInfo.InvariantCulture)
+            Dim candidate = stamped
+            Dim number = 2
+            While File.Exists(candidate) OrElse Directory.Exists(candidate)
+                candidate = stamped & "-" & number.ToString(Globalization.CultureInfo.InvariantCulture)
+                number += 1
+            End While
+            Return candidate
+        End Function
 
         Private Shared ReadOnly _cleanedTargets As New HashSet(Of String)(PathIdentity.Comparer)
         Private Shared ReadOnly _cleanedTargetsLock As New Object()

@@ -22,6 +22,15 @@ Namespace ViewModels
 
         Private ReadOnly _mainVm As MainWindowViewModel
         Private ReadOnly _appSettings As AppSettings
+
+        ''' <summary>Der Stand, den diese Ansicht kennt: beim Anlegen gelesen und mit jedem eigenen
+        ''' Schreiben nachgezogen. Die Gruppen, die mehrere Felder auf einmal schreiben, gehen ueber
+        ''' <see cref="UpdateChangedSettings"/> und schreiben damit nur, was sich gegenueber diesem
+        ''' Stand geaendert hat. Frueher schrieb jede Aenderung die ganze Gruppe aus den Feldern
+        ''' dieser Ansicht zurueck, und was inzwischen woanders umgestellt worden war (Leisten,
+        ''' Breiten, Schalter der Galerie), fiel still auf den Stand beim Start zurueck.</summary>
+        Private ReadOnly _knownSettings As AppSettings = AppSettingsService.Snapshot()
+
         Private _themeMode As String = "Dark"
         Private _windowButtonsSide As String = WindowButtonSideService.SideSystem
         Private _accentColor As String = "#F08A1A"
@@ -5640,7 +5649,7 @@ Namespace ViewModels
         End Sub
 
         Private Sub SaveCatalogIndexSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.CatalogWatchFolders = CatalogWatchFolders.ToList()
                                           s.CatalogIndexOnStartup = _catalogIndexOnStartup
                                           s.AiTaggingEnabled = _aiTaggingEnabled
@@ -6028,6 +6037,10 @@ Namespace ViewModels
             BuildDateFormatOptions()
             BuildPickerReadoutOptions()
             BuildRawXTransPassesOptions()
+            ' Die Zeilen der Skalierung gleich aus den gespeicherten Faktoren, nicht erst, wenn die
+            ' Seite geladen ist: sonst kennt der Schnappschuss sie nicht. Die angeschlossenen
+            ' Bildschirme kommen beim Laden der Seite dazu (SettingsView.HandleLoaded).
+            RefreshApplicationScaleScreens(Nothing)
             SnapshotSettings()
         End Sub
 
@@ -6554,11 +6567,15 @@ Namespace ViewModels
             TransparencyBackgroundColor = _savedTransparencyBackgroundColor
             FontSizeOffset = _savedFontSizeOffset
             ' Die Skalierung Zeile fuer Zeile zurueck: der Regler jeder Zeile speichert selbst,
-            ' deshalb genuegt es, die Werte zu setzen.
+            ' deshalb genuegt es, die Werte zu setzen. NUR Zeilen, die der Schnappschuss kennt: eine
+            ' Zeile ohne Eintrag dort hat niemand in dieser Sitzung verstellt. Frueher fiel sie auf
+            ' 100 Prozent, und weil die Zeilen beim ersten Oeffnen erst NACH dem Schnappschuss
+            ' entstanden, setzte jedes Abbrechen (auch ESC) die Skalierung zurueck.
             For Each item In _applicationScaleItems
                 Dim stored = _savedScaleFactors.FirstOrDefault(
                     Function(f) String.Equals(f.ScreenName, item.ScreenName, StringComparison.Ordinal))
-                item.ScalePercent = If(stored Is Nothing, 100.0, Math.Round(stored.Scale * 100.0))
+                If stored Is Nothing Then Continue For
+                item.ScalePercent = Math.Round(stored.Scale * 100.0)
             Next
         End Sub
 
@@ -6585,6 +6602,14 @@ Namespace ViewModels
                 _applicationScaleItems.Add(New ScreenScaleItem(name, percent,
                                                                connected.Contains(name, StringComparer.Ordinal),
                                                                AddressOf SaveApplicationScaleSettings))
+            Next
+
+            ' Eine Zeile, die der Schnappschuss noch nicht kennt (ein gerade angesteckter Bildschirm,
+            ' oder die Liste entsteht erst nach dem Oeffnen), kommt mit ihrem jetzigen Wert hinein:
+            ' ein Abbrechen holt dann genau den zurueck.
+            For Each item In _applicationScaleItems
+                If _savedScaleFactors.Any(Function(f) String.Equals(f.ScreenName, item.ScreenName, StringComparison.Ordinal)) Then Continue For
+                _savedScaleFactors.Add(New ScreenScaleSetting With {.ScreenName = item.ScreenName, .Scale = item.Scale})
             Next
 
             Me.RaisePropertyChanged(NameOf(ApplicationScaleScreenStatusText))
@@ -6740,8 +6765,14 @@ Namespace ViewModels
             Next
         End Sub
 
+        ''' <summary>Schreibt aus einer Gruppe nur die Felder, die sich gegenueber dem bekannten
+        ''' Stand geaendert haben (<see cref="_knownSettings"/>).</summary>
+        Private Sub UpdateChangedSettings(mutate As Action(Of AppSettings))
+            AppSettingsService.UpdateChanged(_knownSettings, mutate)
+        End Sub
+
         Private Sub SaveAppearanceSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.ThemeMode = _themeMode
                                           s.AccentColor = _accentColor
                                           s.AccentStrength = _accentStrength
@@ -6768,7 +6799,7 @@ Namespace ViewModels
         ''' Sofort geschrieben und nicht erst beim Übernehmen: der Dienst, der die Modelle lädt,
         ''' liest die Einstellung direkt und nicht über diese Ansicht.
         Private Sub SaveGpuAccelerationSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.GpuAccelerationEnabled = _gpuAccelerationEnabled
                                           s.GpuAccelerationDevice = _gpuAccelerationDevice
                                       End Sub)
@@ -6782,7 +6813,7 @@ Namespace ViewModels
             ' Merkmale weg) - deshalb erst lesen, dann schreiben.
             Dim faceWasOn = AppSettingsService.Load().FaceRecognitionEnabled
             Dim placesWereOn = AppSettingsService.Load().PhotoMapEnabled
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.FaceRecognitionEnabled = _faceRecognitionEnabled
                                           s.PhotoMapEnabled = _photoMapEnabled
                                           s.FaceMinimumSizePercent = _faceMinimumSizePercent
@@ -7042,7 +7073,7 @@ Namespace ViewModels
         ''' <summary>Was der Editor NACH dem Speichern tut. Eine eigene kleine Gruppe, weil es weder
         ''' Anordnung noch Anzeige ist und die anderen Gruppen Nebenwirkungen haben.</summary>
         Private Sub SaveEditorBehaviourSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.EditorSaveAsOpensTarget = _editorSaveAsOpensTarget
                                           s.EditorAutoSaveOnLeave = _editorAutoSaveOnLeave
                                           s.SaveEditsBesideOriginal = _saveEditsBesideOriginal
@@ -7051,24 +7082,37 @@ Namespace ViewModels
 
         Private Sub SaveDisplaySettings()
 
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.TransparencyBackgroundMode = _transparencyBackgroundMode
                                           s.TransparencyBackgroundColor = _transparencyBackgroundColor
                                       End Sub)
             _mainVm?.RefreshDisplayBindings()
         End Sub
 
-        Private Sub SaveApplicationScaleSettings()
-            Dim factors = _applicationScaleItems.
-                Select(Function(i) New ScreenScaleSetting With {
-                    .ScreenName = i.ScreenName, .Scale = i.Scale}).
-                ToList()
-            AppSettingsService.Update(Sub(s) s.ApplicationScaleFactors = factors)
+        ''' <summary>Schreibt den Faktor GENAU DIESES Bildschirms in den gespeicherten Stand; die
+        ''' Eintraege der uebrigen bleiben, wie sie in der Datei stehen. Frueher ging die ganze Liste
+        ''' der Zeilen zurueck, und jede Zeile, die nicht den gespeicherten Wert trug, ueberschrieb ihn.</summary>
+        Private Sub SaveApplicationScaleSettings(item As ScreenScaleItem)
+            If item Is Nothing Then Return
+            Dim name = AppSettingsService.NormalizeApplicationScaleScreen(item.ScreenName)
+            Dim scale = item.Scale
+            AppSettingsService.Update(
+                Sub(s)
+                    Dim factors = AppSettingsService.NormalizeScreenScaleFactors(s)
+                    Dim index = factors.FindIndex(Function(f) String.Equals(f.ScreenName, name, StringComparison.Ordinal))
+                    Dim entry As New ScreenScaleSetting With {.ScreenName = name, .Scale = scale}
+                    If index >= 0 Then
+                        factors(index) = entry
+                    Else
+                        factors.Add(entry)
+                    End If
+                    s.ApplicationScaleFactors = factors
+                End Sub)
             Me.RaisePropertyChanged(NameOf(IsApplicationScaleRestartRequired))
         End Sub
 
         Private Sub SaveStartupSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.StartupImageMode = _startupImageMode
                                           s.GalleryOpenTarget = _galleryOpenTarget
                                           s.StartupNoImageMode = _startupNoImageMode
@@ -7076,14 +7120,14 @@ Namespace ViewModels
         End Sub
 
         Private Sub SaveDeleteSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.DeleteSkipTrash = _deleteSkipTrash
                                           s.DeleteSkipConfirmation = _deleteSkipConfirmation
                                       End Sub)
         End Sub
 
         Private Sub SaveFileBrowserSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.ShowHiddenFolders = _showHiddenFolders
                                           s.GalleryShowCatalogOnlyFolders = _galleryShowCatalogOnlyFolders
                                           s.FollowLinkedFolders = _followLinkedFolders
@@ -7107,7 +7151,7 @@ Namespace ViewModels
         End Sub
 
         Private Sub SaveLayoutSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.ViewerShowFilmstrip = _viewerShowFilmstrip
                                           s.ViewerFilmstripPosition = _viewerFilmstripPosition
                                           s.EditorFilmstripPosition = _editorFilmstripPosition
@@ -7169,7 +7213,7 @@ Namespace ViewModels
         End Sub
 
         Private Sub SavePerformanceSettings()
-            AppSettingsService.Update(Sub(s)
+            UpdateChangedSettings(Sub(s)
                                           s.ThumbnailCacheEnabled = _thumbnailCacheEnabled
                                           s.ThumbnailQuality = _thumbnailQuality
                                           s.ThumbnailHighResolution = _thumbnailHighResolution
@@ -8575,10 +8619,10 @@ Namespace ViewModels
 
         Public Event PropertyChanged As PropertyChangedEventHandler Implements INotifyPropertyChanged.PropertyChanged
 
-        Private ReadOnly _onChanged As Action
+        Private ReadOnly _onChanged As Action(Of ScreenScaleItem)
         Private _scalePercent As Double = 100
 
-        Public Sub New(screenName As String, scalePercent As Double, connected As Boolean, onChanged As Action)
+        Public Sub New(screenName As String, scalePercent As Double, connected As Boolean, onChanged As Action(Of ScreenScaleItem))
             Me.ScreenName = screenName
             _scalePercent = scalePercent
             Me.IsConnected = connected
@@ -8602,7 +8646,7 @@ Namespace ViewModels
                 _scalePercent = rounded
                 RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(NameOf(ScalePercent)))
                 RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(NameOf(ScaleText)))
-                _onChanged?.Invoke()
+                _onChanged?.Invoke(Me)
             End Set
         End Property
 

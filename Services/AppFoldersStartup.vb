@@ -79,7 +79,16 @@ Namespace Services
                 If String.Equals(Path.GetFileName(folder), AppFolderName, StringComparison.Ordinal) Then notes.Add(PrivateFiles.TightenFolder(folder))
             Next
             notes.Add(PrivateFiles.TightenFile(SettingsPath))
-            notes.Add(PrivateFiles.TightenFile(SettingsPath & ".corrupt"))
+            ' Alle Sicherungen der Einstellungen, auch die mit Datum im Namen (JsonStoreService.FreeBackupPath).
+            Try
+                If Directory.Exists(ConfigRoot) Then
+                    For Each backup In Directory.EnumerateFiles(ConfigRoot, SettingsFileName & ".corrupt*")
+                        notes.Add(PrivateFiles.TightenFile(backup))
+                    Next
+                End If
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                notes.Add("settings backups not restricted to their owner: " & ex.Message)
+            End Try
             notes.Add(PrivateFiles.TightenFile(Path.Combine(DataRoot, ShareStore.StoreFileName)))
             log?.AddRange(notes.Where(Function(n) n IsNot Nothing))
         End Sub
