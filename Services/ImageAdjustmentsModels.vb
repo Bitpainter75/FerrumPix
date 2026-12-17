@@ -1921,9 +1921,16 @@ Namespace Services
         ''' das Netz fuer den Sensor der Datei, Bayer oder X-Trans; ohne einen von beiden bleibt nur
         ''' TreeNet.</summary>
         Public Shared Function ModelDenoiseMethodForNewRecipe(path As String) As RawDenoiseMethod
+            Return ModelDenoiseMethodForDevelopment(path, CurrentChdkDevelopmentVersion)
+        End Function
+
+        ''' <summary>Dasselbe fuer ein Rezept, das in dieser Fassung der Entwicklung entwickelt
+        ''' (<see cref="ChdkDevelopmentVersion"/>); zaehlt nur bei einer CHDK-DNG. Der Name oben bleibt fuer
+        ''' Pruefstand und Messprogramme.</summary>
+        Public Shared Function ModelDenoiseMethodForDevelopment(path As String, chdkVersion As Integer) As RawDenoiseMethod
             Dim preferred = AppSettingsService.NormalizePreferredRawDenoise(AppSettingsService.Load().PreferredRawDenoise)
             If String.Equals(preferred, RawDenoiseMethod.MosaicName, StringComparison.Ordinal) Then
-                Return DenoiseModelService.MosaicMethodFor(path)
+                Return DenoiseModelService.MosaicMethodForDevelopment(path, chdkVersion)
             End If
             Return RawDenoiseMethod.TreeNet
         End Function

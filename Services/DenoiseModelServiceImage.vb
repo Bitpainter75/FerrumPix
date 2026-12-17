@@ -39,6 +39,13 @@ Namespace Services
             Return SupportsFile(path)
         End Function
 
+        ''' <summary>Dasselbe fuer eine Entwicklung in dieser Fassung (ImageAdjustments.ChdkDevelopmentVersion
+        ''' des Rezepts); <see cref="UsesRawStage"/> fragt die einer Datei ohne Rezept. Zaehlt nur bei
+        ''' einer CHDK-DNG: in der Fassung 0 Bildmodell, in der Fassung 1 RAW-Stufe.</summary>
+        Public Shared Function UsesRawStageForDevelopment(path As String, chdkVersion As Integer) As Boolean
+            Return SupportsFileForDevelopment(path, chdkVersion)
+        End Function
+
         ''' <summary>Ein Stapelauftrag am fertigen Bild. Zurueck kommt ein NEUES Bitmap, oder
         ''' Nothing, wenn das Bild so bleibt.</summary>
         Friend Shared Function ApplyImageRequest(image As SKBitmap, request As DenoiseRequest, sourceName As String,

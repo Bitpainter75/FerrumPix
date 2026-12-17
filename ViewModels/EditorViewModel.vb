@@ -12851,11 +12851,11 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Rechnet das Entrauschen fuer DIESES Bild in der RAW-Stufe (TreeNet)? Sonst am
-        ''' fertigen Bild mit dem Bildmodell, eingebacken. Entscheidet allein die Datei
-        ''' (DenoiseModelService.UsesRawStage).</summary>
+        ''' fertigen Bild mit dem Bildmodell, eingebacken. Entscheidet die Datei, bei einer CHDK-DNG
+        ''' mit der Fassung der Entwicklung des offenen Rezepts (DenoiseModelService.UsesRawStageForDevelopment).</summary>
         Private ReadOnly Property ModelDenoiseUsesRawStage As Boolean
             Get
-                Return DenoiseModelService.UsesRawStage(RenderSourcePath)
+                Return DenoiseModelService.UsesRawStageForDevelopment(RenderSourcePath, _chdkDevelopmentVersion)
             End Get
         End Property
 
@@ -12865,7 +12865,8 @@ Namespace ViewModels
         ''' Staerke und Speichern lassen ihm seines.</summary>
         Private ReadOnly Property ModelDenoiseMethodInUse As RawDenoiseMethod
             Get
-                Return If(_rawModelDenoise, _rawModelDenoiseMethod, ImageAdjustments.ModelDenoiseMethodForNewRecipe(RenderSourcePath))
+                Return If(_rawModelDenoise, _rawModelDenoiseMethod,
+                          ImageAdjustments.ModelDenoiseMethodForDevelopment(RenderSourcePath, _chdkDevelopmentVersion))
             End Get
         End Property
 
@@ -13535,7 +13536,7 @@ Namespace ViewModels
             ' obwohl er es gar nicht braucht.
             Dim method = _rawModelDenoiseMethod
             If RawDecodeService.HasModelDenoised(path, method) Then Return
-            If Not DenoiseModelService.SupportsFile(path) Then Return
+            If Not DenoiseModelService.SupportsFileForDevelopment(path, _chdkDevelopmentVersion) Then Return
             If Not DenoiseModelService.AvailableFor(method) Then
                 AskForMissingDenoiseModel(path)
                 Return

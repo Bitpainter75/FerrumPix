@@ -799,7 +799,8 @@ Namespace Services
         ''' (<see cref="LoadRecipeModelDenoiseFile"/>).</summary>
         Friend Shared Function NeedsModelDenoiseRun(path As String, adj As ImageAdjustments) As Boolean
             Return adj IsNot Nothing AndAlso adj.RawModelDenoise AndAlso DenoiseModelService.AvailableFor(adj.ModelDenoiseMethod()) AndAlso
-                   DenoiseModelService.SupportsFile(path) AndAlso Not RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) AndAlso
+                   DenoiseModelService.SupportsFileForDevelopment(path, adj.ChdkDevelopmentVersion) AndAlso
+                   Not RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) AndAlso
                    Not RawDecodeService.HasMatchingModelDenoiseFile(path, adj.ModelDenoiseMethod())
         End Function
 
@@ -834,6 +835,9 @@ Namespace Services
                                                     Optional cancel As Threading.CancellationToken = Nothing)
             If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return
             If Not RawPreviewService.IsSupportedRaw(path) Then Return
+            ' Eine Entwicklung, die an der RAW-Stufe vorbeigeht (eine CHDK-DNG in der Fassung 0), nimmt
+            ' kein Ergebnis aus ihr; dann gar nicht erst rechnen.
+            If adj.ChdkDevelopmentVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso RawDecodeService.IsChdkDngFile(path) Then Return
             If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return
             ' Eine passende .fpdnz neben der RAW ersetzt das Modell, auch wenn es fehlt.
             If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return

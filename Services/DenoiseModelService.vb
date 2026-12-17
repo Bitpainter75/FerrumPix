@@ -132,19 +132,31 @@ Namespace Services
         Private Shared ReadOnly _supportLock As New Object()
         Private Shared _supportPath As String = ""
         Private Shared _supportWriteTime As DateTime
+        Private Shared _supportVersion As Integer
         Private Shared _supportResult As Boolean
 
-        ''' <summary>Kann das Modell diese Datei entrauschen? Jede RAW, die LibRaw selbst in die
-        ''' RAW-Stufe entwickelt: mit Bayer- oder X-Trans-Muster und ebenso ohne (verkleinerte RAW,
-        ''' lineare DNG, Schwarzweiss). TreeNet rechnet auf dem entwickelten linearen RGB, und an
-        ''' den Dateien ohne Muster verschob es die Farbe wenig und behielt die Zeichnung
-        ''' (Diagnostics/TreeNetMessung, "RAWs ohne Farbmuster"). Nicht: eine DNG-Huelle um ein
-        ''' fertiges Bild (sie laeuft an der RAW-Stufe vorbei) und eine Datei, die LibRaw nicht
+        ''' <summary>Kann das Modell diese Datei entrauschen, wenn sie ohne Rezept entwickelt (in der
+        ''' aktuellen Fassung)? Siehe <see cref="SupportsFileForDevelopment"/>. Der Name bleibt fuer
+        ''' Pruefstand und Messprogramme.</summary>
+        Public Shared Function SupportsFile(path As String) As Boolean
+            Return SupportsFileForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
+        End Function
+
+        ''' <summary>Kann das Modell diese Datei entrauschen, wenn sie in dieser Fassung der
+        ''' Entwicklung entwickelt (ImageAdjustments.ChdkDevelopmentVersion ihres Rezepts)? Jede RAW,
+        ''' die LibRaw selbst in die RAW-Stufe entwickelt: mit Bayer- oder X-Trans-Muster und ebenso
+        ''' ohne (verkleinerte RAW, lineare DNG, Schwarzweiss). TreeNet rechnet auf dem entwickelten
+        ''' linearen RGB, und an den Dateien ohne Muster verschob es die Farbe wenig und behielt die
+        ''' Zeichnung (Diagnostics/TreeNetMessung, "RAWs ohne Farbmuster"). Nicht: eine DNG-Huelle um
+        ''' ein fertiges Bild (sie laeuft an der RAW-Stufe vorbei) und eine Datei, die LibRaw nicht
         ''' lesen kann; die gehen an das Bildmodell.
+        '''
+        ''' Die Fassung zaehlt nur bei einer CHDK-DNG (RawDecodeService.ReadSensorPatternForDevelopment):
+        ''' in der Fassung 0 ist sie ein fertiges Bild, in der Fassung 1 ein gewoehnliches Mosaik.
         '''
         ''' Kostet ein open_file (unter einer Millisekunde); das Ergebnis der letzten Datei wird
         ''' gemerkt, weil die Oberflaeche oft fragt.</summary>
-        Public Shared Function SupportsFile(path As String) As Boolean
+        Public Shared Function SupportsFileForDevelopment(path As String, chdkVersion As Integer) As Boolean
             If String.IsNullOrWhiteSpace(path) OrElse Not RawPreviewService.IsCameraRaw(path) Then Return False
             Dim writeTime As DateTime
             Try
@@ -152,20 +164,54 @@ Namespace Services
             Catch
                 Return False
             End Try
+            ' Fuer jede andere Datei ist die Fassung ohne Bedeutung; so trifft der Merker auch, wenn
+            ' abwechselnd mit und ohne Rezept gefragt wird.
+            Dim version = If(chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso RawDecodeService.IsChdkDngFile(path),
+                             chdkVersion, 0)
             SyncLock _supportLock
-                If String.Equals(_supportPath, path, StringComparison.Ordinal) AndAlso _supportWriteTime = writeTime Then
+                If String.Equals(_supportPath, path, StringComparison.Ordinal) AndAlso _supportWriteTime = writeTime AndAlso
+                   _supportVersion = version Then
                     Return _supportResult
                 End If
             End SyncLock
-            Dim pattern = RawDecodeService.ReadSensorPattern(path)
+            Dim pattern = RawDecodeService.ReadSensorPatternForDevelopment(path, version)
             Dim result = pattern <> RawDecodeService.SensorPattern.Unknown AndAlso pattern <> RawDecodeService.SensorPattern.Finished
-            DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: Sensormuster {pattern}")
+            DiagnosticLogService.LogAlways("Entrauschen",
+                $"{IO.Path.GetFileName(path)}: Sensormuster {pattern}" &
+                If(RawDecodeService.IsChdkDngFile(path), $" (CHDK-DNG, Entwicklung in Fassung {version})", ""))
             SyncLock _supportLock
                 _supportPath = path
                 _supportWriteTime = writeTime
+                _supportVersion = version
                 _supportResult = result
             End SyncLock
             Return result
+        End Function
+
+        ''' <summary>Die Fassung der Entwicklung, in der diese Datei aus ihrem GESPEICHERTEN Rezept
+        ''' entwickelt (Begleitdatei, auch einer Variante), ohne Rezept die aktuelle. Fuer Wege, die
+        ''' vor dem Lauf ohne geladenes Rezept fragen (Modellabfrage und Sperre im Stapel). Liest die
+        ''' Begleitdatei nur bei einer CHDK-DNG; fuer jede andere Datei ist die Fassung beim Entrauschen
+        ''' ohne Bedeutung.</summary>
+        Friend Shared Function StoredDevelopmentVersion(path As String) As Integer
+            If String.IsNullOrWhiteSpace(path) Then Return ImageAdjustments.CurrentChdkDevelopmentVersion
+            If Not RawDecodeService.IsChdkDngFile(VariantKey.FileOf(path)) Then Return ImageAdjustments.CurrentChdkDevelopmentVersion
+            Dim recipe = RawSidecarService.TryRead(path)
+            Return If(recipe Is Nothing, ImageAdjustments.CurrentChdkDevelopmentVersion, recipe.ChdkDevelopmentVersion)
+        End Function
+
+        ''' <summary>Nimmt das gespeicherte Rezept dieser Datei (oder Variante) ein Entrauschen in der
+        ''' RAW-Stufe auf? Fuer die Sperre im Stapel vor dem Ueberschreiben. Nein bei allem, was an der
+        ''' RAW-Stufe vorbeigeht, und bei einer CHDK-DNG auch dann, wenn ihr Rezept schon ein Entrauschen
+        ''' am fertigen Bild traegt (sie wuerde sonst still ausgelassen). Liest die Begleitdatei nur bei
+        ''' einer CHDK-DNG.</summary>
+        Friend Shared Function StoredRecipeTakesRawStageDenoise(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) Then Return False
+            If Not RawDecodeService.IsChdkDngFile(VariantKey.FileOf(path)) Then Return UsesRawStage(path)
+            Dim recipe = RawSidecarService.TryRead(path)
+            If recipe Is Nothing Then Return UsesRawStage(path)
+            If recipe.BakedOperations IsNot Nothing AndAlso recipe.BakedOperations.Any(Function(o) ImageProcessor.IsDenoiseOperation(o)) Then Return False
+            Return UsesRawStageForDevelopment(path, recipe.ChdkDevelopmentVersion)
         End Function
 
         ' ── Staerke aus dem Bild ─────────────────────────────────────────────────────────────
@@ -358,7 +404,14 @@ Namespace Services
         '''
         ''' BEI ALLEM ANDEREN (PSD, RAWs ohne passendes Muster) bleibt der Vermerk stehen und wird mit
         ''' dem Bildmodell nachgezogen (DenoiseModelServiceImage.vb); ein alter Vermerk "quality"
-        ''' ebenso, das fruehere gruendliche Modell gibt es nicht mehr.</summary>
+        ''' ebenso, das fruehere gruendliche Modell gibt es nicht mehr.
+        '''
+        ''' EINE CHDK-DNG BEHAELT DEN VERMERK IN JEDER FASSUNG. Gefragt wird deshalb die Fassung 0
+        ''' (UsesRawStageForDevelopment), fuer jede andere Datei bedeutungslos. Der Vermerk "fast"
+        ''' entsteht auch heute noch, wenn der Editor ein fertiges Bild entrauscht, und bis die
+        ''' CHDK-DNGs in der Fassung 1 durch die RAW-Stufe entrauscht wurden, galten auch sie als
+        ''' fertiges Bild. Ein solcher Vermerk ist eine gespeicherte Bearbeitung mit dem Bildmodell;
+        ''' umgestellt saehe sie anders aus als gespeichert.</summary>
         Public Shared Sub MigrateLegacyRecipe(adj As ImageAdjustments, sourcePath As String)
             If adj Is Nothing OrElse adj.BakedOperations Is Nothing OrElse adj.BakedOperationsApplied Then Return
             ' ERST der Vermerk, DANN die Datei: das Sensormuster kostet ein open_file in LibRaw, und
@@ -366,7 +419,7 @@ Namespace Services
             Dim legacy = adj.BakedOperations.LastOrDefault(Function(o) o IsNot Nothing AndAlso
                 String.Equals(o.Kind, BakedOperation.KindDenoise, StringComparison.OrdinalIgnoreCase))
             If legacy Is Nothing Then Return
-            If Not UsesRawStage(sourcePath) Then Return
+            If Not UsesRawStageForDevelopment(sourcePath, 0) Then Return
             adj.BakedOperations.RemoveAll(Function(o) o IsNot Nothing AndAlso
                 String.Equals(o.Kind, BakedOperation.KindDenoise, StringComparison.OrdinalIgnoreCase))
             adj.RawModelDenoise = True

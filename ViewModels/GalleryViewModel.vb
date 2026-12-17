@@ -15487,7 +15487,8 @@ Namespace ViewModels
                     NoteBatchCameraProfile(adj, VariantKey.FileOf(recipeKey), adj.ApplyTransferredCameraProfileFrom(template, VariantKey.FileOf(recipeKey)))
                     ' Erst danach, sonst passte der Stand oben nie zur Messung.
                     If denoiseStrength.HasValue AndAlso Not adj.RawModelDenoise Then
-                        adj.EnableModelDenoise(CSng(denoiseStrength.Value), ImageAdjustments.ModelDenoiseMethodForNewRecipe(VariantKey.FileOf(recipeKey)))
+                        adj.EnableModelDenoise(CSng(denoiseStrength.Value),
+                                               ImageAdjustments.ModelDenoiseMethodForDevelopment(VariantKey.FileOf(recipeKey), adj.ChdkDevelopmentVersion))
                     End If
                 End Sub,
                 developedThumbnail:=True,
@@ -15504,7 +15505,10 @@ Namespace ViewModels
                                                            denoise As DenoiseModelService.DenoiseRequest) As Double?
             If denoise Is Nothing Then Return Nothing
             Dim name = IO.Path.GetFileName(source)
-            If Not DenoiseModelService.UsesRawStage(source) Then
+            ' Die Fassung der Entwicklung des Rezepts: eine CHDK-DNG in der Fassung 0 geht an der
+            ' RAW-Stufe vorbei, in der Fassung 1 hindurch.
+            Dim chdkVersion = If(recipe Is Nothing, ImageAdjustments.CurrentChdkDevelopmentVersion, recipe.ChdkDevelopmentVersion)
+            If Not DenoiseModelService.UsesRawStageForDevelopment(source, chdkVersion) Then
                 DiagnosticLogService.LogAlways("Entrauschen", $"{name}: fertiges Bild ohne RAW-Stufe, das Rezept nimmt kein Entrauschen auf - ausgelassen")
                 Return Nothing
             End If
@@ -15512,12 +15516,19 @@ Namespace ViewModels
                 DiagnosticLogService.LogAlways("Entrauschen", $"{name}: Rezept traegt schon ein Entrauschen - es gilt")
                 Return Nothing
             End If
+            ' Ein vermerktes Entrauschen am fertigen Bild (eine CHDK-DNG aus der Zeit vor der RAW-Stufe
+            ' fuer sie): ein zweites in der RAW-Stufe waere doppelt.
+            If recipe IsNot Nothing AndAlso recipe.BakedOperations IsNot Nothing AndAlso
+               recipe.BakedOperations.Any(Function(o) ImageProcessor.IsDenoiseOperation(o)) Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{name}: Rezept traegt ein Entrauschen am fertigen Bild - es gilt")
+                Return Nothing
+            End If
             If Not denoise.Automatic Then Return DenoiseModelService.StrengthForRequest(Nothing, denoise, name)
             Dim ignored As ImageAdjustments = Nothing
             Using developed = ImageProcessor.DecodeForRender(source, recipe, ignored, True)
                 If developed Is Nothing Then Return Nothing
                 Return DenoiseModelService.StrengthForRequest(developed, denoise, name, rawStage:=True,
-                                                                method:=ImageAdjustments.ModelDenoiseMethodForNewRecipe(source))
+                                                                method:=ImageAdjustments.ModelDenoiseMethodForDevelopment(source, chdkVersion))
             End Using
         End Function
 
@@ -15547,6 +15558,10 @@ Namespace ViewModels
             If String.IsNullOrWhiteSpace(source) OrElse Not RawPreviewService.IsSupportedRaw(source) Then Return Nothing
             If PathIdentity.IsAncestorOrSelf(PathIdentity.Normalize(IO.Path.GetTempPath()), source) Then Return Nothing
             Dim recipeKey = BatchRecipeSource(source)
+            ' Nur in ein Rezept, das durch die RAW-Stufe entwickelt; eine CHDK-DNG in der Fassung 0
+            ' bekaeme das Ergebnis nie zu sehen. Der Speicherweg hat dann ohnehin am fertigen Bild
+            ' entrauscht und kein Ergebnis gemeldet; das hier ist das Netz darunter.
+            If Not DenoiseModelService.UsesRawStageForDevelopment(source, DenoiseModelService.StoredDevelopmentVersion(recipeKey)) Then Return Nothing
             Dim strength = CSng(outcome.ModelDenoiseStrength.Value)
             Dim method = outcome.ModelDenoiseMethod
             RawSidecarService.TryImportFromXmpSidecar(source)
@@ -15994,11 +16009,13 @@ Namespace ViewModels
             ' Beim Ueberschreiben nimmt jede RAW, die LibRaw in die RAW-Stufe entwickelt, das
             ' Entrauschen ins Rezept; eine Photoshop-Datei und eine DNG-Huelle um ein fertiges Bild
             ' koennen das nicht und sperren es (MainWindowViewModel.IsDialogBatchDenoiseLockedByRecipes), statt
-            ' spaeter still ausgelassen zu werden. UsesRawStage liest dafuer den Kopf jeder RAW ueber
-            ' LibRaw (kein Decode); im Hintergrund, damit eine grosse Auswahl die Oberflaeche nicht
-            ' anhaelt.
+            ' spaeter still ausgelassen zu werden; ebenso eine CHDK-DNG, deren Rezept in der Fassung 0
+            ' entwickelt oder schon am fertigen Bild entrauscht ist. Dafuer wird der Kopf jeder RAW
+            ' ueber LibRaw gelesen (kein Decode), bei einer CHDK-DNG auch ihre Begleitdatei
+            ' (StoredRecipeTakesRawStageDenoise); im Hintergrund, damit eine grosse Auswahl die
+            ' Oberflaeche nicht anhaelt.
             Dim recipeTargets = targetItems.Where(Function(i) IsBatchRecipeWritable(i)).Select(Function(i) i.FilePath).ToList()
-            Dim denoiseBlockedCount = Await Task.Run(Function() recipeTargets.Where(Function(p) Not DenoiseModelService.UsesRawStage(p)).Count())
+            Dim denoiseBlockedCount = Await Task.Run(Function() recipeTargets.Where(Function(p) Not DenoiseModelService.StoredRecipeTakesRawStageDenoise(p)).Count())
             Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.FilePath))
             Dim result = Await _mainVm.ShowBatchFilterAsync(targetItems.Count, folderHint, ueberschreibbar,
                                                             sourcesIncludeJpg:=BatchIncludesJpg(targetItems),

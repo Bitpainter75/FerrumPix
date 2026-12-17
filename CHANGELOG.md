@@ -18,6 +18,10 @@
   to it. The editor then opens these photos already denoised, without computing them again. The option
   starts switched off.
 
+- **DNG files from CHDK are denoised like other RAW files.** Photos from Canon compact cameras running
+  CHDK now get FerrumDenoise or TreeNet on their sensor data, as chosen in the settings. Photos you edited
+  before keep the denoising they had.
+
 - **Undo in the gallery.** CTRL+Z takes back the last mark you set there: reject, keep, stars, heart or
   colour label, for a whole selection at once. CTRL+Y brings it back. What you marked differently in the
   meantime stays as it is.
