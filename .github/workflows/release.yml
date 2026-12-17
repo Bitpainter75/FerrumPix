@@ -29,7 +29,8 @@
 # Hand in dieselbe Einreichung im Partner Center. Kein Bundle: nach dem ersten veroeffentlichten
 # Bundle nimmt der Store nur noch Bundles. Ein Lauf mit "msix" oder "alle" baut sie immer,
 # und ohne eingetragene Paketversion bildet package.sh sie aus VERSION (0.9.56-2 ergibt
-# 1.0.9562.0). Scheitert sie, haelt das kein Release auf: "veroeffentlichen" haengt nicht an ihr.
+# 1.0.9562.0, ab Hauptversion 1 jede Stelle einstellig: 1.0.0-1 ergibt 1.1.1001.0). Scheitert
+# sie, haelt das kein Release auf: "veroeffentlichen" haengt nicht an ihr.
 #
 # SICHERHEIT: Ein oeffentliches Repo kann jeder per Pull Request anstossen. GitHub gibt
 # Fork-Pull-Requests keine Secrets - das ist die schuetzende Regel, und sie faellt, sobald
@@ -78,7 +79,7 @@ on:
           - armzip
           - msix
       paketversion:
-        description: "MSIX-Paketversion, nur zum Ueberschreiben. Leer: aus VERSION gebildet (0.9.56-2 ergibt 1.0.9562.0). Sonst vier Zahlen, die letzte 0"
+        description: "MSIX-Paketversion, nur zum Ueberschreiben. Leer: aus VERSION gebildet (0.9.56-2 ergibt 1.0.9562.0, 1.0.0-1 ergibt 1.1.1001.0). Sonst vier Zahlen, die letzte 0"
         type: string
         required: false
         default: ""
@@ -252,7 +253,7 @@ jobs:
     name: MSIX - Nutzlast (Linux)
     runs-on: ubuntu-24.04
     # Bei "msix" und "alle" laeuft der Job IMMER; ohne Paketversion bildet package.sh sie aus
-    # VERSION (0.9.56-2 ergibt 1.0.9562.0). Frueher baute "alle" sie nur mit eingetragener Nummer,
+    # VERSION (0.9.56-2 ergibt 1.0.9562.0, 1.0.0-1 ergibt 1.1.1001.0). Frueher baute "alle" sie nur mit eingetragener Nummer,
     # und die musste man bei jedem Lauf von Hand ausrechnen.
     if: ${{ inputs.pakete == 'msix' || inputs.pakete == 'alle' }}
 
