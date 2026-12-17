@@ -14320,4 +14320,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>選択したフォルダーには、すべてに共通する名前の画像がありません。</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>RAW ファイルではノイズ除去をサイドカーファイルにも記録する</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>強さと方式は RAW の隣のサイドカーファイルに、ノイズ除去の結果は別のファイルとしてその隣に保存されます。以後エディターは再計算せずに、ノイズ除去済みの状態で画像を開きます。RAW ファイル自体は変更されません。</value>
+  </data>
 </root>

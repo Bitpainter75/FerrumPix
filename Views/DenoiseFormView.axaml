@@ -8,7 +8,7 @@
          des MainWindowViewModel, damit die Optionen nicht auseinanderlaufen. Den Knopf "Aus" gibt es
          nur in "Filter anwenden"; im Export schaltet der Haken der Gruppe.
          Dieselbe Beschriftungsspalte wie die anderen Formulare, damit die Regler buendig stehen. -->
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="12">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" SharedSizeGroup="DialogLabelColumn"/>
             <ColumnDefinition Width="*"/>
@@ -115,5 +115,14 @@
                    TextWrapping="Wrap"
                    Foreground="{DynamicResource FP.Text.Secondary}"
                    FontSize="{DynamicResource FP.Font.Small}"/>
+
+        <!-- Das Entrauschen auch ins Rezept der RAW (DenoiseRequest.NoteInRecipe). Ab Werk und bei
+             jedem Oeffnen aus; nur da, wenn neue Dateien entstehen (IsDialogBatchDenoiseNoteVisible):
+             beim Ueberschreiben kommt es ohnehin ins Rezept. -->
+        <CheckBox Grid.Row="5" Grid.Column="1"
+                  Content="Entrauschen bei RAW-Dateien auch in der Beistelldatei vermerken"
+                  IsVisible="{Binding IsDialogBatchDenoiseNoteVisible}"
+                  IsChecked="{Binding DialogBatchDenoiseNoteInRecipe, Mode=TwoWay}"
+                  ToolTip.Tip="Stärke und Verfahren kommen in die Beistelldatei neben der RAW, das entrauschte Ergebnis als eigene Datei daneben. Der Editor öffnet das Bild danach entrauscht, ohne neu zu rechnen. Die RAW selbst bleibt unverändert."/>
     </Grid>
 </UserControl>

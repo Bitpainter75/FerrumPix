@@ -2879,6 +2879,7 @@ Namespace ViewModels
             ' Entrauschen: Gruppe aus, und ohne den Knopf "Aus" - im Export schaltet der Haken.
             ResetDialogBatchDenoise()
             _dialogDenoiseOffAllowed = False
+            _dialogDenoiseInExport = True
             RaiseDialogBatchDenoiseChanged()
             DialogExportUseFilter = settings.ExportToUseFilter
             DialogExportUseWatermark = settings.ExportToUseWatermark
@@ -3191,6 +3192,39 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Die Dialoge mit Entrauschen sind "Anpassungen anwenden" und "Exportieren nach";
+        ''' gesetzt beim Oeffnen. Nur fuer die Frage, ob neue Dateien entstehen
+        ''' (<see cref="IsDialogBatchDenoiseNoteVisible"/>): der Export schreibt immer neue, und der
+        ''' Schalter "Originale ueberschreiben" gehoert nur zum anderen Dialog.</summary>
+        Private _dialogDenoiseInExport As Boolean = False
+
+        Private _dialogBatchDenoiseNoteInRecipe As Boolean = False
+
+        ''' <summary>"Entrauschen auch in der Beistelldatei vermerken": eine RAW, die der Stapel beim Schreiben
+        ''' neuer Dateien mit Modell entrauscht, bekommt das Entrauschen auch in ihr eigenes Rezept,
+        ''' das Ergebnis als .fpdnz daneben (DenoiseModelService.DenoiseRequest.NoteInRecipe).
+        ''' Steht bei jedem Oeffnen auf aus, wie die Stellung des Entrauschens selbst: der Haken
+        ''' schreibt neben die Originale, und das soll nie ein vergessener Haken vom letzten Mal tun.</summary>
+        Public Property DialogBatchDenoiseNoteInRecipe As Boolean
+            Get
+                Return _dialogBatchDenoiseNoteInRecipe
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_dialogBatchDenoiseNoteInRecipe, value)
+            End Set
+        End Property
+
+        ''' <summary>Der Haken steht nur da, wenn entrauscht wird und neue Dateien entstehen. Beim
+        ''' Ueberschreiben in "Anpassungen anwenden" bekommt eine RAW das Entrauschen ohnehin in ihr
+        ''' Rezept (GalleryViewModel.WriteRecipesInPlaceAsync), der Haken waere dort ohne Wirkung. Ist
+        ''' das Entrauschen durch die Rezepte gesperrt (<see cref="IsDialogBatchDenoiseLockedByRecipes"/>,
+        ''' nur beim Ueberschreiben), gibt es nichts zu vermerken, und er fehlt ebenso.</summary>
+        Public ReadOnly Property IsDialogBatchDenoiseNoteVisible As Boolean
+            Get
+                Return IsDialogBatchDenoiseModelVisible AndAlso (_dialogDenoiseInExport OrElse Not _dialogBatchFilterOverwrite)
+            End Get
+        End Property
+
         Private Sub RaiseDialogBatchDenoiseChanged()
             For Each name In {NameOf(DialogBatchDenoiseMode), NameOf(IsDialogBatchDenoiseOff),
                               NameOf(IsDialogBatchDenoiseFixed), NameOf(IsDialogBatchDenoiseAuto),
@@ -3200,7 +3234,8 @@ Namespace ViewModels
                               NameOf(IsDialogBatchDenoiseOffVisible), NameOf(DialogExportUseDenoise),
                               NameOf(DialogExportDenoiseHint), NameOf(DialogBatchDenoiseMissingHint),
                               NameOf(IsDialogBatchDenoiseLockedByRecipes), NameOf(IsDialogBatchRecipeHintVisible),
-                              NameOf(IsDialogFilterSourceNoneVisible)}
+                              NameOf(IsDialogFilterSourceNoneVisible), NameOf(DialogBatchDenoiseNoteInRecipe),
+                              NameOf(IsDialogBatchDenoiseNoteVisible)}
                 Me.RaisePropertyChanged(name)
             Next
         End Sub
@@ -3213,7 +3248,9 @@ Namespace ViewModels
             _dialogBatchDenoiseBlockedCount = 0
             _dialogDenoiseOffAllowed = True
             _dialogExportUseDenoise = False
-            _dialogBatchDenoiseStrength = CInt(Math.Round(EditorViewModel.ClampDenoiseStrength(settings.BatchDenoiseStrength)))
+            _dialogDenoiseInExport = False
+            _dialogBatchDenoiseNoteInRecipe = False
+            _dialogBatchDenoiseStrength =CInt(Math.Round(EditorViewModel.ClampDenoiseStrength(settings.BatchDenoiseStrength)))
             _dialogBatchDenoiseGrain = CInt(Math.Round(Math.Max(0.0, Math.Min(100.0,
                 If(Double.IsNaN(settings.BatchDenoiseGrain), 50.0, settings.BatchDenoiseGrain)))))
             RaiseDialogBatchDenoiseChanged()
@@ -3228,7 +3265,8 @@ Namespace ViewModels
             Return New DenoiseModelService.DenoiseRequest With {
                 .Automatic = _dialogBatchDenoiseMode = BatchDenoiseAuto,
                 .Strength = _dialogBatchDenoiseStrength,
-                .Grain = _dialogBatchDenoiseGrain
+                .Grain = _dialogBatchDenoiseGrain,
+                .NoteInRecipe = _dialogBatchDenoiseNoteInRecipe AndAlso IsDialogBatchDenoiseNoteVisible
             }
         End Function
 

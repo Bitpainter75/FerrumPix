@@ -14324,4 +14324,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>İşaretli klasörlerde adı hepsinde geçen bir görüntü yok.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>RAW dosyalarında gürültü azaltmayı yan dosyaya da kaydet</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>Güç ve yöntem RAW dosyasının yanındaki yan dosyaya, gürültüsü azaltılmış sonuç ise ayrı bir dosya olarak onun yanına yazılır. Düzenleyici fotoğrafı bundan sonra yeniden hesaplamadan gürültüsü azaltılmış olarak açar. RAW dosyasının kendisi değişmeden kalır.</value>
+  </data>
 </root>

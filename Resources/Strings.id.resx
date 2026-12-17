@@ -14324,4 +14324,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>Folder yang ditandai tidak berisi gambar yang namanya ada di semuanya.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>Untuk berkas RAW, catat juga pengurangan noise di berkas sidecar</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>Kekuatan dan metode masuk ke berkas sidecar di sebelah RAW, hasil yang sudah bebas noise sebagai berkas tersendiri di sebelahnya. Editor lalu membuka gambar dalam keadaan sudah bebas noise tanpa menghitung ulang. Berkas RAW itu sendiri tetap tidak berubah.</value>
+  </data>
 </root>

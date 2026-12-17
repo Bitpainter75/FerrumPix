@@ -14324,4 +14324,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>ในโฟลเดอร์ที่เลือกไม่มีภาพที่มีชื่อปรากฏในทุกโฟลเดอร์</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>สำหรับไฟล์ RAW ให้บันทึกการลดนอยส์ไว้ในไฟล์ข้างด้วย</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>ความแรงและวิธีการจะถูกเก็บไว้ในไฟล์ข้างที่อยู่ข้าง RAW ส่วนผลที่ลดนอยส์แล้วจะเป็นไฟล์แยกอยู่ข้างกัน หลังจากนั้นตัวแก้ไขจะเปิดภาพแบบลดนอยส์แล้วโดยไม่ต้องคำนวณใหม่ ตัวไฟล์ RAW เองจะไม่ถูกเปลี่ยนแปลง</value>
+  </data>
 </root>

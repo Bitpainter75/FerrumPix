@@ -14324,4 +14324,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>선택한 폴더에 모든 폴더에 같은 이름으로 있는 이미지가 없습니다.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>RAW 파일은 노이즈 제거를 사이드카 파일에도 기록</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>강도와 방식은 RAW 옆의 사이드카 파일에, 노이즈를 제거한 결과는 그 옆에 별도 파일로 들어갑니다. 그 뒤 편집기는 다시 계산하지 않고 노이즈가 제거된 상태로 사진을 엽니다. RAW 파일 자체는 바뀌지 않습니다.</value>
+  </data>
 </root>

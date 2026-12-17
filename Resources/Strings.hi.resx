@@ -14324,4 +14324,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>चुने गए फ़ोल्डरों में ऐसी कोई छवि नहीं है जिसका नाम सभी में हो।</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>RAW फ़ाइलों में नॉइज़ हटाना साइडकार फ़ाइल में भी दर्ज करें</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>तीव्रता और विधि RAW के बगल की साइडकार फ़ाइल में जाती हैं, नॉइज़ हटाया गया परिणाम उसके बगल में अलग फ़ाइल के रूप में। इसके बाद एडिटर चित्र को बिना दोबारा गणना किए नॉइज़ हटाकर खोलता है। RAW फ़ाइल स्वयं बिना बदले रहती है।</value>
+  </data>
 </root>

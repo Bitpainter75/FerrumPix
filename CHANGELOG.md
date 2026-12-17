@@ -13,6 +13,11 @@
   is enough. You no longer have to press the button again, and the model does not run a second time. The
   slider now also shows the strength stored with the photo.
 
+- **Batch denoising can stay with the RAW file.** When you export or apply adjustments with denoising,
+  a new option notes the denoising in the sidecar file of each RAW file as well and keeps the result next
+  to it. The editor then opens these photos already denoised, without computing them again. The option
+  starts switched off.
+
 - **Undo in the gallery.** CTRL+Z takes back the last mark you set there: reject, keep, stars, heart or
   colour label, for a whole selection at once. CTRL+Y brings it back. What you marked differently in the
   meantime stays as it is.

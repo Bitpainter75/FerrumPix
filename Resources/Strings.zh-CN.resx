@@ -14278,4 +14278,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>所选文件夹中没有名称在所有文件夹中都出现的图像。</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>RAW 文件的降噪也记录到附属文件中</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>强度和方法写入 RAW 旁边的附属文件，降噪结果作为单独的文件放在旁边。之后编辑器无需重新计算即可以降噪后的效果打开图片。RAW 文件本身保持不变。</value>
+  </data>
 </root>

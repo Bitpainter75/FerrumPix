@@ -14320,4 +14320,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>W zaznaczonych folderach nie ma obrazu, którego nazwa występuje we wszystkich.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>W plikach RAW zapisać odszumianie także w pliku towarzyszącym</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>Siła i metoda trafiają do pliku towarzyszącego obok pliku RAW, odszumiony wynik jako osobny plik obok. Edytor otwiera potem zdjęcie odszumione, bez ponownego liczenia. Sam plik RAW pozostaje bez zmian.</value>
+  </data>
 </root>

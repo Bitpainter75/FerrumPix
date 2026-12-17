@@ -291,8 +291,12 @@ Namespace Services
         ''' <summary>Das Ergebnis dieser Datei als .fpdnz neben die RAW schreiben, wenn die
         ''' Einstellung an ist und es im Speicher liegt. Fuer Wege, die ohnehin im Hintergrund
         ''' laufen (Export, Stapel).</summary>
-        Public Shared Function StoreModelDenoiseFile(path As String, Optional method As RawDenoiseMethod = Nothing) As Boolean
-            Dim pending = StoreModelDenoiseFileAsync(path, method)
+        ''' <param name="evenWithoutSetting">Auch bei ausgeschalteter Einstellung schreiben: der
+        ''' Stapel mit DenoiseModelService.DenoiseRequest.NoteInRecipe traegt das Entrauschen ins
+        ''' Rezept ein, und dazu gehoert das Ergebnis.</param>
+        Public Shared Function StoreModelDenoiseFile(path As String, Optional method As RawDenoiseMethod = Nothing,
+                                                     Optional evenWithoutSetting As Boolean = False) As Boolean
+            Dim pending = StoreModelDenoiseFileAsync(path, method, evenWithoutSetting)
             Return pending IsNot Nothing AndAlso pending.GetAwaiter().GetResult()
         End Function
 
@@ -300,8 +304,9 @@ Namespace Services
         ''' Daten werden SOFORT genommen: wechselt der Nutzer danach das Bild, verwirft der Speicher
         ''' sein Ergebnis, die Datei entsteht trotzdem. Nothing, wenn nichts zu schreiben ist
         ''' (Einstellung aus, kein Ergebnis, Datei schon aktuell).</summary>
-        Public Shared Function StoreModelDenoiseFileAsync(path As String, Optional method As RawDenoiseMethod = Nothing) As Task(Of Boolean)
-            If Not ModelDenoiseFileService.Enabled Then Return Nothing
+        Public Shared Function StoreModelDenoiseFileAsync(path As String, Optional method As RawDenoiseMethod = Nothing,
+                                                          Optional evenWithoutSetting As Boolean = False) As Task(Of Boolean)
+            If Not evenWithoutSetting AndAlso Not ModelDenoiseFileService.Enabled Then Return Nothing
             ' Arbeitskopien (Immich, entpackte Buendel, Stapelkopien) liegen im Temp-Ordner: die
             ' grosse Datei daneben bliebe dort liegen und hilft niemandem.
             If PathIdentity.IsAncestorOrSelf(PathIdentity.Normalize(IO.Path.GetTempPath()), path) Then Return Nothing

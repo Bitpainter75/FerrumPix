@@ -14280,4 +14280,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>Les dossiers sélectionnés ne contiennent aucune image dont le nom figure dans tous.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>Pour les fichiers RAW, noter aussi le débruitage dans le fichier annexe</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>L'intensité et la méthode vont dans le fichier annexe à côté du RAW, le résultat débruité dans un fichier séparé à côté. L'éditeur ouvre ensuite l'image débruitée, sans recalculer. Le RAW lui-même reste inchangé.</value>
+  </data>
 </root>

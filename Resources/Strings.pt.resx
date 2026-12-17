@@ -14279,4 +14279,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>As pastas marcadas não contêm nenhuma imagem cujo nome apareça em todas.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>Em arquivos RAW, registrar também a redução de ruído no arquivo lateral</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>Intensidade e método vão para o arquivo lateral ao lado do RAW, e o resultado sem ruído para um arquivo próprio ao lado. Depois o editor abre a imagem já sem ruído, sem calcular de novo. O próprio RAW permanece inalterado.</value>
+  </data>
 </root>

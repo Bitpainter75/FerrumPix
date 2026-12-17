@@ -14320,4 +14320,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>В отмеченных папках нет изображения, имя которого встречается во всех.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>Для файлов RAW также записать шумоподавление в сопроводительный файл</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>Сила и метод попадают в сопроводительный файл рядом с RAW, результат шумоподавления в отдельный файл рядом с ним. После этого редактор открывает снимок уже без шума, не пересчитывая. Сам файл RAW остаётся без изменений.</value>
+  </data>
 </root>

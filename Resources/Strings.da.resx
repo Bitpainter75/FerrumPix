@@ -14320,4 +14320,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>De markerede mapper indeholder intet billede, hvis navn findes i dem alle.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>Notér for RAW-filer også støjreduktionen i følgefilen</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>Styrke og metode kommer i følgefilen ved siden af RAW-filen, det støjreducerede resultat som en egen fil ved siden af. Editoren åbner derefter billedet støjreduceret uden at beregne igen. Selve RAW-filen forbliver uændret.</value>
+  </data>
 </root>

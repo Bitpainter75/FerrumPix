@@ -14320,4 +14320,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>De markerade mapparna innehåller ingen bild vars namn finns i alla.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>Anteckna för RAW-filer även brusreduceringen i följefilen</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>Styrka och metod hamnar i följefilen bredvid RAW-filen, det brusreducerade resultatet som en egen fil bredvid. Redigeraren öppnar sedan bilden brusreducerad utan att räkna om. Själva RAW-filen lämnas oförändrad.</value>
+  </data>
 </root>

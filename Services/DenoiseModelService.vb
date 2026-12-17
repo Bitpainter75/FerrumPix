@@ -308,6 +308,14 @@ Namespace Services
             Public Property Strength As Double = 70.0
             ''' <summary>Restkorn der Automatik, 0 bis 100; siehe <see cref="TargetNoiseFor"/>.</summary>
             Public Property Grain As Double = 50.0
+            ''' <summary>Wahr: eine RAW, die der Stapel mit Modell entrauscht hat, bekommt das
+            ''' Entrauschen (Verfahren und die verwendete Staerke) auch in ihr eigenes Rezept, und das
+            ''' Ergebnis kommt als .fpdnz daneben, auch ohne die Einstellung KeepModelDenoiseFiles. Der
+            ''' Editor oeffnet sie danach entrauscht, ohne das Modell noch einmal zu rechnen. Die Wahl
+            ''' im Dialog ist das bewusste Schreiben; ab Werk aus. Geschrieben wird das Rezept im
+            ''' Stapel (GalleryViewModel.NoteBatchDenoiseInRecipe), die .fpdnz im Speicherweg.
+            ''' Das Restkorn steht nicht darin: das Rezept kennt nur die Staerke, die es ergab.</summary>
+            Public Property NoteInRecipe As Boolean = False
         End Class
 
         ''' <summary>Die Staerke, mit der ein Auftrag dieses Bild entrauscht, oder Nothing, wenn es

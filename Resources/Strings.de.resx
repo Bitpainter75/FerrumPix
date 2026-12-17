@@ -14298,4 +14298,10 @@
   <data name="In_den_markierten_Ordnern_gibt_es_kein_Bild_dess_27edf330" xml:space="preserve">
     <value>In den markierten Ordnern gibt es kein Bild, dessen Name in allen vorkommt.</value>
   </data>
+  <data name="Entrauschen_bei_RAW_Dateien_auch_in_der_Beistell_5a7dd8d5" xml:space="preserve">
+    <value>Entrauschen bei RAW-Dateien auch in der Beistelldatei vermerken</value>
+  </data>
+  <data name="St_rke_und_Verfahren_kommen_in_die_Beistelldatei_e4cd6277" xml:space="preserve">
+    <value>Stärke und Verfahren kommen in die Beistelldatei neben der RAW, das entrauschte Ergebnis als eigene Datei daneben. Der Editor öffnet das Bild danach entrauscht, ohne neu zu rechnen. Die RAW selbst bleibt unverändert.</value>
+  </data>
 </root>

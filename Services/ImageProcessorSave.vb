@@ -885,6 +885,13 @@ Namespace Services
                             If RawDecodeService.PrepareModelDenoise(sourcePath, cancel, withDenoise.ModelDenoiseMethod()) Then
                                 batchRawDenoised = True
                                 batchDenoiseMethod = withDenoise.ModelDenoiseMethod()
+                                ' Fuer den Aufrufer, der das Entrauschen ins Rezept der Quelle
+                                ' uebernimmt (DenoiseRequest.NoteInRecipe): genau die Werte, mit denen
+                                ' eben gerechnet wird, die Staerke so gerundet wie im Rezept.
+                                If outcome IsNot Nothing Then
+                                    outcome.ModelDenoiseStrength = CDbl(withDenoise.RawModelDenoiseStrength)
+                                    outcome.ModelDenoiseMethod = batchDenoiseMethod
+                                End If
                                 ' Dieselbe Belichtung in der RAW-Stufe wie eben, renderAdj bleibt gueltig.
                                 Dim ignoredAdj As ImageAdjustments = Nothing
                                 Dim redecoded = DecodeForRender(sourcePath, withDenoise, ignoredAdj, developRaw)
@@ -903,10 +910,15 @@ Namespace Services
                 ' (ModelDenoiseFileService). Auch aus dem Editor heraus (Arbeitsbild hereingereicht):
                 ' dann liegt das Ergebnis noch im Speicher. Geschrieben wird nur, was dort WIRKLICH
                 ' liegt; ohne Ergebnis, ohne Einstellung oder bei aktueller Datei geschieht nichts.
+                ' Soll der Stapel das Entrauschen ins Rezept der RAW schreiben
+                ' (DenoiseRequest.NoteInRecipe), kommt sein Ergebnis auch ohne die Einstellung
+                ' daneben: sonst truege das Rezept ein Entrauschen, das der Editor beim Oeffnen erst
+                ' wieder minutenlang rechnen muesste.
                 If Not isFpxSource AndAlso Not cancel.IsCancellationRequested AndAlso
                    (batchRawDenoised OrElse (adj IsNot Nothing AndAlso adj.RawModelDenoise)) AndAlso
                    RawPreviewService.IsSupportedRaw(sourcePath) Then
-                    RawDecodeService.StoreModelDenoiseFile(sourcePath, If(batchRawDenoised, batchDenoiseMethod, adj.ModelDenoiseMethod()))
+                    RawDecodeService.StoreModelDenoiseFile(sourcePath, If(batchRawDenoised, batchDenoiseMethod, adj.ModelDenoiseMethod()),
+                                                           evenWithoutSetting:=batchRawDenoised AndAlso denoise.NoteInRecipe)
                 End If
 
                 ' ABGEBROCHEN heisst: KEINE Datei. Ein Entrauschen, das der Nutzer angehalten hat,

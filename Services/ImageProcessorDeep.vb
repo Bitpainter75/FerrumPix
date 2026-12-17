@@ -42,6 +42,12 @@ Namespace Services
             ''' Waren 16 Bit verlangt und entstanden 8: die Stelle, an der das tiefe Bild endete
             ''' (<see cref="NoteDeepLost"/>), fuer Protokoll und Pruefstand. Sonst leer.
             Public Property DeepLostAt As String = ""
+            ''' Hat der Stapel eine RAW in der RAW-Stufe mit Modell entrauscht: die Staerke, mit der
+            ''' er es tat (fest oder je Bild gemessen). Sonst Nothing, auch wenn das Rezept schon ein
+            ''' Entrauschen trug. Fuer DenoiseRequest.NoteInRecipe.
+            Public Property ModelDenoiseStrength As Double? = Nothing
+            ''' Das Verfahren dazu; gilt nur mit <see cref="ModelDenoiseStrength"/>.
+            Public Property ModelDenoiseMethod As RawDenoiseMethod = Nothing
         End Class
 
         ''' <summary>Die erste Stelle, an der in diesem Aufruf ein tiefes Bild endete. Je Faden,

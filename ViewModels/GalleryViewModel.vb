@@ -15521,6 +15521,74 @@ Namespace ViewModels
             End Using
         End Function
 
+        ''' <summary>"Entrauschen auch in der Beistelldatei vermerken" (DenoiseRequest.NoteInRecipe):
+        ''' hat der Stapel diese RAW beim Schreiben einer NEUEN Datei mit Modell entrauscht
+        ''' (SaveOutcome.ModelDenoiseStrength), kommt das Entrauschen mit Verfahren und genau dieser
+        ''' Staerke auch in ihr eigenes Rezept. Die .fpdnz dazu hat der Speicherweg schon geschrieben,
+        ''' der Editor oeffnet die Datei danach entrauscht, ohne das Modell zu rechnen.
+        '''
+        ''' NUR DIE ENTRAUSCH-FELDER. Ein vorhandenes Rezept behaelt jeden anderen Wert, seine Ebenen,
+        ''' Masken und Vermerke; geschrieben wird unter der Sperre von
+        ''' RawSidecarService.TryModifyRecipeDetailed, ein anderer Schreiber verliert also nichts.
+        ''' Fehlt das Rezept, entsteht eines mit den Startwerten des Editors (ForUneditedRaw) und nur
+        ''' diesem Unterschied. Eine fremde .xmp ohne eigene .fpxmp wird vorher uebernommen, wie beim
+        ''' Oeffnen im Editor und beim Ueberschreiben im Stapel (WriteRecipeInPlaceWithEntries);
+        ''' sonst verdeckte das neue Rezept ihre Entwicklung. Eine unlesbare Beistelldatei bleibt
+        ''' unangetastet (Unreadable). Traegt das Rezept inzwischen schon ein Entrauschen, gilt
+        ''' dieses, wie im Speicherweg.
+        '''
+        ''' Die Variante, die der Stapel gerade schreibt (BatchRecipeSource), bekommt es in IHR Rezept:
+        ''' aus diesem hat der Stapel gerechnet. Arbeitskopien im Temp-Ordner (Immich, Nextcloud)
+        ''' haben kein Rezept, das bleibt; Nothing heisst, es war nichts zu tun.</summary>
+        Friend Shared Function NoteBatchDenoiseInRecipe(source As String, request As DenoiseModelService.DenoiseRequest,
+                                                        outcome As ImageProcessor.SaveOutcome) As RawSidecarService.ModifyRecipeResult?
+            If request Is Nothing OrElse Not request.NoteInRecipe Then Return Nothing
+            If outcome Is Nothing OrElse Not outcome.ModelDenoiseStrength.HasValue Then Return Nothing
+            If String.IsNullOrWhiteSpace(source) OrElse Not RawPreviewService.IsSupportedRaw(source) Then Return Nothing
+            If PathIdentity.IsAncestorOrSelf(PathIdentity.Normalize(IO.Path.GetTempPath()), source) Then Return Nothing
+            Dim recipeKey = BatchRecipeSource(source)
+            Dim strength = CSng(outcome.ModelDenoiseStrength.Value)
+            Dim method = outcome.ModelDenoiseMethod
+            RawSidecarService.TryImportFromXmpSidecar(source)
+            ' Startwerte und Vermerk "bearbeitet" wie beim Ueberschreiben, vor der Sperre: die
+            ' Startwerte einer RAW oeffnen LibRaw.
+            Dim wasEdited = RawSidecarService.IsEditedFile(recipeKey)
+            Dim reference = ImageAdjustments.ForUneditedRaw(source)
+            Dim result = RawSidecarService.TryModifyRecipeDetailed(
+                recipeKey,
+                Function() reference.Clone(),
+                Sub(adj)
+                    If Not adj.RawModelDenoise Then adj.EnableModelDenoise(strength, method)
+                End Sub,
+                decideEdited:=Function(adj) wasEdited OrElse adj.IsEditedComparedTo(reference))
+            DiagnosticLogService.LogAlways("Entrauschen",
+                $"{IO.Path.GetFileName(source)}: ins Rezept vermerkt ({method}, Staerke {strength:F0}) - {result}")
+            Return result
+        End Function
+
+        ''' <summary>Nach einem Stapel mit "Entrauschen auch in der Beistelldatei vermerken": die Kacheln der
+        ''' vermerkten RAWs neu laden (Vermerk "bearbeitet") und nennen, was nicht geschrieben wurde,
+        ''' mit denselben Meldungen wie das Ueberschreiben (WriteRecipesInPlaceWithEntriesAsync).</summary>
+        Private Sub FinishBatchDenoiseNotes(notes As System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult)))
+            If notes Is Nothing OrElse notes.IsEmpty Then Return
+            Dim written = notes.Where(Function(n) n.Result = RawSidecarService.ModifyRecipeResult.Written).Select(Function(n) n.Path).ToList()
+            Dim unreadable = notes.Where(Function(n) n.Result = RawSidecarService.ModifyRecipeResult.Unreadable).
+                Select(Function(n) RawSidecarService.SidecarPathFor(n.Path)).ToList()
+            Dim failed = notes.Where(Function(n) n.Result = RawSidecarService.ModifyRecipeResult.Failed).
+                Select(Function(n) RawSidecarService.SidecarPathFor(n.Path)).ToList()
+            If written.Count > 0 Then RefreshAfterBatchFileRewrite(written)
+            If unreadable.Count > 0 Then
+                _mainVm.ReportFileWarning(String.Join(ControlChars.Lf,
+                    {String.Format(LocalizationService.T("{0} Datei(en) ausgelassen: die Begleitdatei ließ sich nicht lesen und bleibt unverändert."), unreadable.Count)}.
+                    Concat(unreadable.Take(10))))
+            End If
+            If failed.Count > 0 Then
+                _mainVm.ReportFileWarning(String.Join(ControlChars.Lf,
+                    {String.Format(LocalizationService.T("{0} Begleitdatei(en) ließen sich nicht schreiben."), failed.Count)}.
+                    Concat(failed.Take(10))))
+            End If
+        End Sub
+
         ''' <summary>"Anpassungen anwenden" mit Ueberschreiben fuer RAW und PSD: die Vorlage kommt
         ''' ins Rezept, es entsteht keine Bilddatei. Gemischt wird wie beim Rechnen neuer Dateien:
         ''' nur die Regler, die die Vorlage wirklich setzt (MergeNonDefaultPixelAdjustmentsFrom);
@@ -15965,6 +16033,8 @@ Namespace ViewModels
             ReportPositivesForNegative(Await FindPositivesForNegativeAsync(
                 targetItems.Where(Function(i) Not i.IsRemoteAsset).Select(Function(i) i.FilePath).ToList(),
                 adjustmentsTemplate, replacePixelAdjustments:=False))
+            ' Was "Entrauschen auch in der Beistelldatei vermerken" geschrieben hat, je RAW.
+            Dim denoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()
             Dim writer = Function(source As String, target As String)
                              ' Rezept als Grundlage, der Look kommt oben drauf - und zwar nur mit
                              ' den Reglern, die er wirklich setzt (siehe MergeNonDefault...).
@@ -15991,6 +16061,11 @@ Namespace ViewModels
                                                              metadataParts:=PartsForNewFiles(result.Overwrite, result.MetadataParts),
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             ' Auf Wunsch das Entrauschen auch ins Rezept der RAW (NoteBatchDenoiseInRecipe).
+                             If saved Then
+                                 Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
+                                 If noted.HasValue Then denoiseNotes.Enqueue((source, noted.Value))
+                             End If
                              Return saved
                          End Function
 
@@ -16035,6 +16110,7 @@ Namespace ViewModels
                 changedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) result.Extension,
                                                                        suffix, CreateNameBuilder(result.NamePattern)).ConfigureAwait(True)
                 StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount, targetItems.Count)
+                FinishBatchDenoiseNotes(denoiseNotes)
                 Return
             End If
             If String.Equals(result.Target, "Immich", StringComparison.OrdinalIgnoreCase) AndAlso ImmichService.IsConfigured Then
@@ -16045,6 +16121,7 @@ Namespace ViewModels
                                                                    Function(source) result.Extension,
                                                                    uploadedAssetIds, suffix).ConfigureAwait(True)
                 StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount + uploadedCount, targetItems.Count)
+                FinishBatchDenoiseNotes(denoiseNotes)
                 If uploadedAssetIds.Count > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)
                 Return
             End If
@@ -16083,6 +16160,7 @@ Namespace ViewModels
             download.Run?.Finish()
 
             StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount + uploadedCount, targetItems.Count)
+            FinishBatchDenoiseNotes(denoiseNotes)
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Function
 
@@ -18078,6 +18156,8 @@ Namespace ViewModels
 
             StatusText = LocalizationService.T("Exportiere…")
             Dim cancel = BeginBatchRun(targetItems.Count)
+            ' Was "Entrauschen auch in der Beistelldatei vermerken" geschrieben hat, je RAW.
+            Dim denoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()
             Dim writer = Function(source As String, target As String)
                              ' Wie beim Filter: Rezept als Grundlage, die Export-Vorlage darueber.
                              ' Groesse und Objekte gehoeren dem Export und werden gesetzt statt
@@ -18123,6 +18203,11 @@ Namespace ViewModels
                                                              metadataParts:=result.MetadataParts,
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             ' Auf Wunsch das Entrauschen auch ins Rezept der RAW (NoteBatchDenoiseInRecipe).
+                             If saved Then
+                                 Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
+                                 If noted.HasValue Then denoiseNotes.Enqueue((source, noted.Value))
+                             End If
                              Return saved
                          End Function
             Dim nameBuilder = CreateNameBuilder(result.NamePattern)
@@ -18147,6 +18232,7 @@ Namespace ViewModels
                 exportedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) result.Extension,
                                                                         nameBuilder:=nameBuilder).ConfigureAwait(True)
                 StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) exportiert"), exportedCount, targetItems.Count)
+                FinishBatchDenoiseNotes(denoiseNotes)
                 Return
             End If
 
@@ -18214,6 +18300,7 @@ Namespace ViewModels
             ' EINE Schablone statt dreier Bruchstuecke: in anderen Sprachen steht die Zahl woanders
             ' im Satz, und aus aneinandergehaengten Teilen laesst sich das nicht bauen.
             StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) exportiert"), exportedCount + uploadedCount, targetItems.Count)
+            FinishBatchDenoiseNotes(denoiseNotes)
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Function
 
