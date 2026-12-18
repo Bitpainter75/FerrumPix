@@ -112,6 +112,27 @@
 
   <releases>
 
+    <release version="1.0.0-1" date="2026-12-18">
+      <description>
+        <p>This update brings a denoising model of its own, opens Affinity files with their layers, and adds new ways to compare and sort your pictures:</p>
+        <p xml:lang="de">Dieses Update bringt ein eigenes Entrauschungsmodell, öffnet Affinity-Dateien mit ihren Ebenen und bietet neue Wege, Bilder zu vergleichen und auszusortieren:</p>
+        <ul>
+          <li>Denoising RAW files is much faster and cleaner with FerrumDenoise, for Bayer and X-Trans sensors. The strength slider works directly, and batch denoising can keep the result next to the RAW file.</li>
+          <li xml:lang="de">Das Entrauschen von RAW-Dateien ist mit FerrumDenoise für Bayer- und X-Trans-Sensoren deutlich schneller und sauberer. Der Stärkeregler wirkt direkt, und das Entrauschen im Stapel kann das Ergebnis neben der RAW-Datei behalten.</li>
+          <li>Affinity files open in the editor with their picture layers, masks, groups, text and shapes in full size.</li>
+          <li xml:lang="de">Affinity-Dateien öffnen im Editor in voller Größe mit ihren Bildebenen, Masken, Gruppen, Texten und Formen.</li>
+          <li>Compare two to four folders side by side, compare against another variant in the editor, and see in a burst why a shot falls behind, such as closed eyes.</li>
+          <li xml:lang="de">Zwei bis vier Ordner lassen sich nebeneinander vergleichen, im Editor auch mit einer anderen Variante, und in einer Serie siehst du, warum eine Aufnahme zurückfällt, etwa wegen geschlossener Augen.</li>
+          <li>Undo for marks in the gallery, several keywords at once, numbers in file names sorted by value, groups by scene, and ALT shows where a slider works.</li>
+          <li xml:lang="de">Rückgängig für Markierungen in der Galerie, mehrere Stichwörter auf einmal, Zahlen in Dateinamen nach ihrem Wert sortiert, Gruppen nach Szenen, und ALT zeigt, wo ein Regler wirkt.</li>
+          <li>Masks from Lightroom come along with the photo, and more raw photos open at the right brightness and colours, among them Canon sRAW, many Fujifilm models, Samsung Expert RAW and Apple ProRAW.</li>
+          <li xml:lang="de">Masken aus Lightroom kommen mit dem Foto an, und mehr RAW-Fotos öffnen mit der richtigen Helligkeit und den richtigen Farben, darunter Canon sRAW, viele Fujifilm-Modelle, Samsung Expert RAW und Apple ProRAW.</li>
+          <li>Fixes: settings no longer get lost, a star no longer changes how a RAW photo looks, a denoised RAW file no longer stays noisy, and AI functions no longer wait forever for a graphics card that stopped answering.</li>
+          <li xml:lang="de">Behoben: Einstellungen gehen nicht mehr verloren, ein Stern ändert nicht mehr, wie ein RAW-Foto aussieht, eine entrauschte RAW-Datei bleibt nicht mehr verrauscht, und KI-Funktionen warten nicht mehr endlos auf eine Grafikkarte, die nicht mehr antwortet.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="0.9.99-1" date="2026-12-12">
       <description>
         <p>This update makes searching and filtering more dependable, finds places in your language, and fixes the move of the data folder:</p>
