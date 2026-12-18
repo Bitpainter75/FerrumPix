@@ -349,22 +349,23 @@ Namespace Services
                 group.MaskId = CreateMask(node, world, New SKRectI(0, 0, _result.Width, _result.Height), notes)
                 ' Ohne eigene Angabe greift eine Gruppe durch, wie bei uns. Eine gekapselte mit
                 ' besonders gemischten Mitgliedern ist nicht nachgerechnet.
-                If (group.IsRenderStep() OrElse node.Fields.ContainsKey("Blnd")) AndAlso HasBlendedMember(node, New HashSet(Of AffinityObject)()) Then notes.Add(AffinityGap.IgnoredProperty, "isolated group")
+                If (group.IsRenderStep() OrElse node.Fields.ContainsKey("Blnd")) AndAlso HasBlendedMember(node, New HashSet(Of AffinityObject)(), 0) Then notes.Add(AffinityGap.IgnoredProperty, "isolated group")
                 Dim before = _result.Adjustments.Annotations.Count
                 AddChildren(node, world, group.Id, visible, depth + 1)
                 If _result.Adjustments.Annotations.Count > before Then _result.Adjustments.AnnotationGroups.Add(group)
             End Sub
 
             ''' <summary>Jede Gruppe nur einmal: der Baum darf dasselbe Objekt an vielen Stellen nennen,
-            ''' und je Stufe verdoppelt liefe der Durchgang sonst nie zu Ende.</summary>
-            Private Shared Function HasBlendedMember(node As AffinityObject, visited As HashSet(Of AffinityObject)) As Boolean
+            ''' und je Stufe verdoppelt liefe der Durchgang sonst nie zu Ende. Auch die Tiefe hat eine
+            ''' Grenze: ueber Verweise wird eine Kette beliebig tief, ohne dass es beim Lesen auffaellt.</summary>
+            Private Shared Function HasBlendedMember(node As AffinityObject, visited As HashSet(Of AffinityObject), depth As Integer) As Boolean
                 If Not visited.Add(node) Then Return False
-                If visited.Count > MaxLayers Then Return True
+                If depth > MaxNesting OrElse visited.Count > MaxLayers Then Return True
                 Return node.Children("Chld").Any(
                     Function(c)
                         Dim mode = c.Value(Of Object)("Blnd")
                         If TypeOf mode Is AffinityChoice AndAlso (DirectCast(mode, AffinityChoice).Number <> 0 OrElse DirectCast(mode, AffinityChoice).Revision <> 0) Then Return True
-                        Return (c.Kind = "Grup" OrElse c.Kind = "Scop") AndAlso HasBlendedMember(c, visited)
+                        Return (c.Kind = "Grup" OrElse c.Kind = "Scop") AndAlso HasBlendedMember(c, visited, depth + 1)
                     End Function)
             End Function
 
@@ -634,8 +635,17 @@ Namespace Services
                         If mask.Number("Opac", 1) <> 1 OrElse mask.Number("FOpc", 1) <> 1 OrElse mask.Fields.ContainsKey("Blnd") OrElse
                            mask.Children("Chld").Count > 0 OrElse mask.Children("AdCh").Count > 0 Then notes.Add(AffinityGap.IgnoredProperty, "mask property")
                         CountEffects(mask, notes)
-                        Dim reader As New AffinityBitmapReader(_container, mask.Child("Bitm"))
-                        If Not reader.IsMask Then Throw New AffinityUnsupportedException(AffinityGap.IgnoredProperty, "mask format")
+                        ' Eine unbekannte Maskenart (16 Bit etwa) kostet nur die Maske: sonst verschwaende mit ihr
+                        ' die Ebene, und bei einer Gruppe ihr ganzer Inhalt.
+                        Dim reader As AffinityBitmapReader = Nothing
+                        Try
+                            reader = New AffinityBitmapReader(_container, mask.Child("Bitm"))
+                        Catch ex As AffinityUnsupportedException
+                        End Try
+                        If reader Is Nothing OrElse Not reader.IsMask OrElse reader.NeedsOriginal(New SKRectI(0, 0, reader.Width, reader.Height)) Then
+                            notes.Add(AffinityGap.IgnoredProperty, "mask format")
+                            Continue For
+                        End If
                         _budget.AddPixels(bounds.Width, bounds.Height)
                         _budget.AddPixels(reader.Width, reader.Height)
                         Dim drawn As New SKBitmap(New SKImageInfo(bounds.Width, bounds.Height, SKColorType.Alpha8, SKAlphaType.Premul))
