@@ -444,6 +444,8 @@ Namespace Services
             ' .kra und .ora: nur das Gesamtbild; fehlt es, bleibt die Flaeche leer statt die kleine
             ' Vorschau als volles Bild zu zeigen (LayeredArchivePreviewService).
             If LayeredArchivePreviewService.IsSupportedLayeredArchive(filePath) Then Return ForeignToAvaloniaBitmap(filePath, 0)
+            ' Affinity: die eingebettete kleine Vorschau, mehr ist nicht lesbar.
+            If AffinityPreviewService.IsSupportedAffinity(filePath) Then Return AffinityToAvaloniaBitmap(filePath)
             If SvgPreviewService.IsSupportedSvg(filePath) Then
                 Using stream = SvgPreviewService.ExtractPreview(filePath)
                     Return If(stream IsNot Nothing, New Bitmap(stream), Nothing)
@@ -465,6 +467,15 @@ Namespace Services
                 Finally
                     If Not Object.ReferenceEquals(rotated, decoded) Then rotated.Dispose()
                 End Try
+            End Using
+        End Function
+
+        ''' <summary>Die eingebettete Vorschau einer Affinity-Datei als Anzeigebild, oder Nothing. Ein
+        ''' eigener Weg, weil das Format mit Absicht nicht in ForeignImageDecoder steht (siehe
+        ''' AffinityPreviewService).</summary>
+        Friend Shared Function AffinityToAvaloniaBitmap(filePath As String) As Bitmap
+            Using decoded = ForeignImageDecoder.ToDecodedFormOrNothing(AffinityPreviewService.TryDecode(filePath))
+                Return If(decoded Is Nothing, Nothing, ToAvaloniaBitmapFast(decoded))
             End Using
         End Function
 

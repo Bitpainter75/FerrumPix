@@ -14314,4 +14314,19 @@
   <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
     <value>{0} (open)</value>
   </data>
+  <data name="Nur_eingebettete_Vorschau_22e8f64b" xml:space="preserve">
+    <value>Embedded preview only</value>
+  </data>
+  <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
+    <value>No readable preview in the file</value>
+  </data>
+  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
+    <value>Affinity files can only be printed or exported from the editor, and only at the size of their preview.</value>
+  </data>
+  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
+    <value>This Affinity file contains no preview that FerrumPix can read. To edit it, export the document from Affinity as PSD or TIFF and open that file.</value>
+  </data>
+  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
+    <value>FerrumPix reads only the embedded preview from Affinity files, without layers. Here it is {0} x {1} pixels, no matter how large the document is. Saving always creates a new file, and the Affinity file stays unchanged. For full resolution, export the document from Affinity as PSD or TIFF and open that file.</value>
+  </data>
 </root>

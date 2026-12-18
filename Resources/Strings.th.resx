@@ -14339,4 +14339,19 @@
   <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
     <value>{0} (เปิดอยู่)</value>
   </data>
+  <data name="Nur_eingebettete_Vorschau_22e8f64b" xml:space="preserve">
+    <value>เฉพาะภาพตัวอย่างที่ฝังไว้</value>
+  </data>
+  <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
+    <value>ไม่มีภาพตัวอย่างที่อ่านได้ในไฟล์</value>
+  </data>
+  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
+    <value>ไฟล์ Affinity พิมพ์หรือส่งออกได้จากตัวแก้ไขเท่านั้น และได้เฉพาะขนาดของภาพตัวอย่าง</value>
+  </data>
+  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
+    <value>ไฟล์ Affinity นี้ไม่มีภาพตัวอย่างที่ FerrumPix อ่านได้ หากต้องการแก้ไข ให้ส่งออกเอกสารจาก Affinity เป็น PSD หรือ TIFF แล้วเปิดไฟล์นั้น</value>
+  </data>
+  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
+    <value>FerrumPix อ่านจากไฟล์ Affinity ได้เฉพาะภาพตัวอย่างที่ฝังไว้ โดยไม่มีเลเยอร์ ที่นี่มีขนาด {0} x {1} พิกเซล ไม่ว่าเอกสารจะใหญ่เพียงใด การบันทึกจะสร้างไฟล์ใหม่เสมอ และไฟล์ Affinity จะไม่เปลี่ยนแปลง หากต้องการความละเอียดเต็ม ให้ส่งออกเอกสารจาก Affinity เป็น PSD หรือ TIFF แล้วเปิดไฟล์นั้น</value>
+  </data>
 </root>

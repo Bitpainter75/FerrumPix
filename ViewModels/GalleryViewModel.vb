@@ -14631,13 +14631,21 @@ Namespace ViewModels
 
         ''' <summary>Öffnet den Druckdialog für die Auswahl. Immich-Assets tragen in FilePath nur
         ''' einen Pseudopfad - für sie muss erst das Original lokal vorliegen, sonst fände der
-        ''' PDF-Renderer keine Datei. Videos scheiden aus (nichts zu drucken).</summary>
+        ''' PDF-Renderer keine Datei. Videos scheiden aus (nichts zu drucken), und Affinity-Dateien,
+        ''' von denen nur die kleine Vorschau lesbar ist: das Blatt bliebe an ihrer Stelle leer
+        ''' (ImageProcessor gibt aus ihnen kein Bild), und die Statuszeile sagt es.</summary>
         Private Async Function PrintSelectedAsync() As Task
             Dim items = If(SelectedItems Is Nothing OrElse SelectedItems.Count = 0,
                            If(SelectedItem Is Nothing, Enumerable.Empty(Of ImageItem)(), {SelectedItem}),
                            SelectedItems.AsEnumerable()).
                 Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile).
                 ToList()
+            Dim affinityLeftOut = items.RemoveAll(Function(i) AffinityPreviewService.IsSupportedAffinity(i.FilePath))
+            Dim affinityNotice = LocalizationService.T("Affinity-Dateien lassen sich nur im Editor drucken oder exportieren, und nur in der Größe ihrer Vorschau.")
+            If items.Count = 0 AndAlso affinityLeftOut > 0 Then
+                StatusText = affinityNotice
+                Return
+            End If
 
             If items.Count = 0 Then
                 StatusText = LocalizationService.T("Es sind keine druckbaren Bilder ausgewählt.")
@@ -14653,7 +14661,8 @@ Namespace ViewModels
                 Return
             End If
 
-            StatusText = If(skipped > 0, LocalizationService.T("Einige Bilder konnten nicht geladen werden."), "")
+            StatusText = If(skipped > 0, LocalizationService.T("Einige Bilder konnten nicht geladen werden."),
+                            If(affinityLeftOut > 0, affinityNotice, ""))
             _mainVm?.ShowPrintDialog(paths)
         End Function
 
@@ -15262,8 +15271,12 @@ Namespace ViewModels
 
         ''' <summary>Was Exportieren und Stapel-Konvertieren auslassen: Video und SVG. Die Bilder aus
         ''' Malprogrammen (.kra, .ora) gehoeren NICHT hierher: gelesen wird ihr Gesamtbild, geschrieben
-        ''' eine neue Datei, die Quelle bleibt unberuehrt (SaveImage lehnt sie als Ziel ab).</summary>
-        Private Shared ReadOnly BatchConvertExcludedExtensions As String() = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".svg"}
+        ''' eine neue Datei, die Quelle bleibt unberuehrt (SaveImage lehnt sie als Ziel ab). Die Dateien
+        ''' von Affinity dagegen schon: lesbar ist nur ihre kleine Vorschau, und ein Stapel gaebe sie
+        ''' unbemerkt als volles Bild aus.</summary>
+        Private Shared ReadOnly BatchConvertExcludedExtensions As String() =
+            {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".svg"}.Concat(AffinityPreviewService.Extensions).ToArray()
+
         ''' <summary>Kann die Stapel-Bildbearbeitung (Groesse/Wasserzeichen/Filter) diese Datei
         ''' schreiben? Die Menuesichtbarkeit MUSS dieselbe Frage stellen wie
         ''' GetSelectedBatchEditableImageItems - sonst stehen Eintraege da, die beim Klick still

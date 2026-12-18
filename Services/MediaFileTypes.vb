@@ -32,7 +32,11 @@ Namespace Services
         '''
         ''' .kra und .ora sind Bilder aus Malprogrammen, nur zum Ansehen (siehe
         ''' LayeredArchivePreviewService): kein Editor; Exportieren und Konvertieren lesen ihr
-        ''' Gesamtbild und schreiben eine neue Datei.</summary>
+        ''' Gesamtbild und schreiben eine neue Datei.
+        '''
+        ''' Die Dateien von Affinity (AffinityPreviewService) zeigen ihre eingebettete kleine Vorschau;
+        ''' Export, Druck und Stapel nehmen sie nicht. ".af" ist kurz und kommt auch anderswo vor,
+        ''' eine fremde Datei erscheint wie bei ".hdr" als leere Kachel.</summary>
         Public Shared ReadOnly Displayable As String() = {
             ".jpg", ".jpeg", ".jpe", ".jfif", ".jps", ".png", ".apng", ".bmp", ".wbmp", ".gif", ".tiff", ".tif", ".webp",
             ".heic", ".heif", ".hif", ".avif", ".jxl",
@@ -41,7 +45,7 @@ Namespace Services
             ".ico", ".cur", ".svg", ".fpx", ".psd", ".psb",
             ".kra", ".ora",
             ".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"
-        }.Concat(RawPreviewService.SupportedExtensions).ToArray()
+        }.Concat(AffinityPreviewService.Extensions).Concat(RawPreviewService.SupportedExtensions).ToArray()
 
         ''' <summary>Die Videoformate unter <see cref="Displayable"/>.</summary>
         Public Shared ReadOnly VideoExtensions As String() = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}

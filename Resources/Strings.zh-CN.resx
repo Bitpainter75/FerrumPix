@@ -14293,4 +14293,19 @@
   <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
     <value>{0}（已打开）</value>
   </data>
+  <data name="Nur_eingebettete_Vorschau_22e8f64b" xml:space="preserve">
+    <value>仅嵌入式预览</value>
+  </data>
+  <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
+    <value>文件中没有可读取的预览</value>
+  </data>
+  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
+    <value>Affinity 文件只能在编辑器中打印或导出，且只能使用其预览的尺寸。</value>
+  </data>
+  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
+    <value>此 Affinity 文件不包含 FerrumPix 可以读取的预览。如需编辑，请在 Affinity 中将文档导出为 PSD 或 TIFF，然后打开该文件。</value>
+  </data>
+  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
+    <value>FerrumPix 只能读取 Affinity 文件中的嵌入式预览，不含图层。此处预览为 {0} x {1} 像素，与文档大小无关。保存时始终会创建新文件，Affinity 文件保持不变。如需完整分辨率，请在 Affinity 中将文档导出为 PSD 或 TIFF，然后打开该文件。</value>
+  </data>
 </root>

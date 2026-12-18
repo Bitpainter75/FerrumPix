@@ -460,6 +460,10 @@ Namespace Services
             ' .kra und .ora: das Gesamtbild aus dem ZIP-Behaelter (LayeredArchivePreviewService);
             ' das ZIP selbst kann kein Codec lesen, also nie der Dateistrom.
             If LayeredArchivePreviewService.IsSupportedLayeredArchive(path) Then Return LayeredArchivePreviewService.ExtractPreview(path)
+            ' Affinity: lesbar ist nur eine kleine Vorschau, und die darf hier nie als das Bild der
+            ' Datei herauskommen (Druck, Collage, Export). Kein Bild ist die richtige Antwort; der
+            ' Editor arbeitet auf einer herausgelegten Kopie (AffinityPreviewService).
+            If AffinityPreviewService.IsSupportedAffinity(path) Then Return Nothing
             Return File.OpenRead(path)
         End Function
 

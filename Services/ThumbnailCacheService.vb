@@ -1621,6 +1621,10 @@ Namespace Services
             If LayeredArchivePreviewService.IsSupportedLayeredArchive(filePath) Then
                 Return LayeredArchivePreviewService.ExtractPreview(filePath, forTile:=True)
             End If
+            ' Affinity: die eingebettete Vorschau; ohne sie keine Kachel, nie der Dateistrom.
+            If AffinityPreviewService.IsSupportedAffinity(filePath) Then
+                Return AffinityPreviewService.ExtractPreview(filePath)
+            End If
             If FpxService.IsFpx(filePath) Then
                 Return FpxService.ExtractComposite(filePath)
             End If
@@ -1866,6 +1870,11 @@ Namespace Services
                     Using decoded = ForeignImageDecoder.TryDecode(filePath)
                         cancellationToken.ThrowIfCancellationRequested()
                         If decoded IsNot Nothing Then Return ResizeDecodedForTile(decoded, width, SidecarRotationFor(filePath))
+                    End Using
+                ElseIf AffinityPreviewService.IsSupportedAffinity(filePath) Then
+                    Using preview = AffinityPreviewService.ExtractPreview(filePath)
+                        cancellationToken.ThrowIfCancellationRequested()
+                        If preview IsNot Nothing Then Return DecodeCorrectedAndResize(preview, width)
                     End Using
                 ElseIf FpxService.IsFpx(filePath) Then
                     Using preview = FpxService.ExtractComposite(filePath)

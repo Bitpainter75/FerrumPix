@@ -14295,4 +14295,19 @@
   <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
     <value>{0} (ouverte)</value>
   </data>
+  <data name="Nur_eingebettete_Vorschau_22e8f64b" xml:space="preserve">
+    <value>Aperçu intégré uniquement</value>
+  </data>
+  <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
+    <value>Aucun aperçu lisible dans le fichier</value>
+  </data>
+  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
+    <value>Les fichiers Affinity ne peuvent être imprimés ou exportés que depuis l'éditeur, et seulement à la taille de leur aperçu.</value>
+  </data>
+  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
+    <value>Ce fichier Affinity ne contient aucun aperçu lisible par FerrumPix. Pour le modifier, exportez le document depuis Affinity au format PSD ou TIFF et ouvrez ce fichier.</value>
+  </data>
+  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
+    <value>FerrumPix ne lit que l'aperçu intégré des fichiers Affinity, sans les calques. Il mesure ici {0} x {1} pixels, quelle que soit la taille du document. L'enregistrement crée toujours un nouveau fichier et le fichier Affinity reste inchangé. Pour la pleine résolution, exportez le document depuis Affinity au format PSD ou TIFF et ouvrez ce fichier.</value>
+  </data>
 </root>

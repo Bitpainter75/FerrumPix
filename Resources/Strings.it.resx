@@ -14295,4 +14295,19 @@
   <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
     <value>{0} (aperta)</value>
   </data>
+  <data name="Nur_eingebettete_Vorschau_22e8f64b" xml:space="preserve">
+    <value>Solo anteprima incorporata</value>
+  </data>
+  <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
+    <value>Nessuna anteprima leggibile nel file</value>
+  </data>
+  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
+    <value>I file Affinity si possono stampare o esportare solo dall'editor, e solo alle dimensioni della loro anteprima.</value>
+  </data>
+  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
+    <value>Questo file Affinity non contiene un'anteprima leggibile da FerrumPix. Per modificarlo, esporta il documento da Affinity come PSD o TIFF e apri quel file.</value>
+  </data>
+  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
+    <value>FerrumPix legge dai file Affinity solo l'anteprima incorporata, senza livelli. Qui misura {0} x {1} pixel, qualunque sia la dimensione del documento. Il salvataggio crea sempre un nuovo file e il file Affinity resta invariato. Per la piena risoluzione, esporta il documento da Affinity come PSD o TIFF e apri quel file.</value>
+  </data>
 </root>

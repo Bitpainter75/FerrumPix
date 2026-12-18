@@ -14335,4 +14335,19 @@
   <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
     <value>{0} (geopend)</value>
   </data>
+  <data name="Nur_eingebettete_Vorschau_22e8f64b" xml:space="preserve">
+    <value>Alleen ingesloten voorbeeld</value>
+  </data>
+  <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
+    <value>Geen leesbaar voorbeeld in het bestand</value>
+  </data>
+  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
+    <value>Affinity-bestanden kunnen alleen vanuit de editor worden afgedrukt of geëxporteerd, en alleen in de grootte van hun voorbeeld.</value>
+  </data>
+  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
+    <value>Dit Affinity-bestand bevat geen voorbeeld dat FerrumPix kan lezen. Exporteer het document in Affinity als PSD of TIFF en open dat bestand om het te bewerken.</value>
+  </data>
+  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
+    <value>FerrumPix leest uit Affinity-bestanden alleen het ingesloten voorbeeld, zonder lagen. Het is hier {0} x {1} pixels, hoe groot het document ook is. Opslaan maakt altijd een nieuw bestand, het Affinity-bestand blijft ongewijzigd. Exporteer het document voor de volledige resolutie in Affinity als PSD of TIFF en open dat bestand.</value>
+  </data>
 </root>

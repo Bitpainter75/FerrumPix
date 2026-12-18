@@ -14294,4 +14294,19 @@
   <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
     <value>{0} (aberta)</value>
   </data>
+  <data name="Nur_eingebettete_Vorschau_22e8f64b" xml:space="preserve">
+    <value>Apenas pré-visualização incorporada</value>
+  </data>
+  <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
+    <value>Nenhuma pré-visualização legível no ficheiro</value>
+  </data>
+  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
+    <value>Os ficheiros Affinity só podem ser impressos ou exportados a partir do editor, e apenas no tamanho da sua pré-visualização.</value>
+  </data>
+  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
+    <value>Este ficheiro Affinity não contém nenhuma pré-visualização que o FerrumPix consiga ler. Para o editar, exporte o documento do Affinity como PSD ou TIFF e abra esse ficheiro.</value>
+  </data>
+  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
+    <value>O FerrumPix lê apenas a pré-visualização incorporada dos ficheiros Affinity, sem camadas. Aqui tem {0} x {1} píxeis, seja qual for o tamanho do documento. Ao guardar é sempre criado um novo ficheiro e o ficheiro Affinity fica inalterado. Para a resolução total, exporte o documento do Affinity como PSD ou TIFF e abra esse ficheiro.</value>
+  </data>
 </root>

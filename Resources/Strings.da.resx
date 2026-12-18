@@ -14335,4 +14335,19 @@
   <data name="0_ge_ffnet_68c5e23f" xml:space="preserve">
     <value>{0} (åben)</value>
   </data>
+  <data name="Nur_eingebettete_Vorschau_22e8f64b" xml:space="preserve">
+    <value>Kun indlejret forhåndsvisning</value>
+  </data>
+  <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
+    <value>Ingen læsbar forhåndsvisning i filen</value>
+  </data>
+  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
+    <value>Affinity-filer kan kun udskrives eller eksporteres fra editoren, og kun i forhåndsvisningens størrelse.</value>
+  </data>
+  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
+    <value>Denne Affinity-fil indeholder ingen forhåndsvisning, som FerrumPix kan læse. Eksportér dokumentet fra Affinity som PSD eller TIFF, og åbn den fil for at redigere det.</value>
+  </data>
+  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
+    <value>FerrumPix læser kun den indlejrede forhåndsvisning fra Affinity-filer, uden lag. Her er den {0} x {1} pixel, uanset hvor stort dokumentet er. Der gemmes altid som en ny fil, og Affinity-filen forbliver uændret. For fuld opløsning skal du eksportere dokumentet fra Affinity som PSD eller TIFF og åbne den fil.</value>
+  </data>
 </root>

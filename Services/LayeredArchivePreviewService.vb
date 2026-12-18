@@ -221,7 +221,7 @@ Namespace Services
         End Function
 
         ''' <summary>Breite und Hoehe aus Signatur und IHDR, oder (0,0).</summary>
-        Private Shared Function PngHeaderSize(data As Byte()) As (Width As Integer, Height As Integer)
+        Friend Shared Function PngHeaderSize(data As Byte()) As (Width As Integer, Height As Integer)
             If data Is Nothing OrElse data.Length < 24 Then Return (0, 0)
             For i = 0 To PngSignature.Length - 1
                 If data(i) <> PngSignature(i) Then Return (0, 0)
@@ -237,10 +237,16 @@ Namespace Services
         ''' nach sRGB, wie die anderen eigenen Leser es an ForeignImageDecoder geben; oder Nothing.
         ''' Die Flaeche wird am Kopf geprueft, bevor dekodiert wird.</summary>
         Private Shared Function DecodePngEntry(entry As ZipArchiveEntry, limit As Long) As SKBitmap
-            Dim bytes = ReadEntryBounded(entry, limit)
+            Return DecodeWholePng(ReadEntryBounded(entry, limit), MaxPixels)
+        End Function
+
+        ''' <summary>Die Bytes eines PNG als Bitmap in derselben Form, oder Nothing: auch, wenn es
+        ''' mehr Bildpunkte nennt als <paramref name="maxPixelCount"/> oder abgeschnitten ist. Auch
+        ''' fuer <see cref="AffinityPreviewService"/>.</summary>
+        Friend Shared Function DecodeWholePng(bytes As Byte(), maxPixelCount As Long) As SKBitmap
             If bytes Is Nothing Then Return Nothing
             Dim size = PngHeaderSize(bytes)
-            If size.Width <= 0 OrElse size.Height <= 0 OrElse CLng(size.Width) * size.Height > MaxPixels Then Return Nothing
+            If size.Width <= 0 OrElse size.Height <= 0 OrElse CLng(size.Width) * size.Height > maxPixelCount Then Return Nothing
             Using data = SKData.CreateCopy(bytes)
                 Using codec = SKCodec.Create(data)
                     If codec Is Nothing OrElse codec.EncodedFormat <> SKEncodedImageFormat.Png Then Return Nothing

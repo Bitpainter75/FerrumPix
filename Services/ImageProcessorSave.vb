@@ -731,9 +731,10 @@ Namespace Services
             ' mit RAW-/PSD-Endung ist IMMER falsch - wir können diese Formate nicht schreiben.
             ' TIFF steht NICHT in dieser Reihe: eine neue TIFF-Datei schreibt TiffWriterService. Ueber
             ' ein TIFF-Original schreiben darf dagegen nichts, das haelt die Regel darunter fest.
-            ' Ebenso .kra und .ora: ein JPEG unter dieser Endung waere fuer das Malprogramm kaputt.
+            ' Ebenso .kra und .ora und die Dateien von Affinity: ein JPEG unter dieser Endung waere
+            ' fuer das Ursprungsprogramm kaputt.
             If RawPreviewService.IsSupportedRaw(targetPath) OrElse PsdPreviewService.IsSupportedPsd(targetPath) OrElse
-               HeifDecodeService.IsSupportedHeif(targetPath) OrElse
+               HeifDecodeService.IsSupportedHeif(targetPath) OrElse AffinityPreviewService.IsSupportedAffinity(targetPath) OrElse
                LayeredArchivePreviewService.IsSupportedLayeredArchive(targetPath) Then
                 workingFull?.Dispose()
                 Return False

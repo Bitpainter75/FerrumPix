@@ -19001,6 +19001,13 @@ Namespace ViewModels
             Return "  •  " & LocalizationService.T("HEIC-Vorschau (kein HEVC-Decoder)")
         End Function
 
+        ''' <summary>Der Zusatz in der Statuszeile bei einer Affinity-Datei: offen ist ihre kleine
+        ''' Vorschau, nicht das Dokument. Beim Blaettern ist das der einzige Hinweis.</summary>
+        Private Function AffinityStatusSuffix() As String
+            If Not AffinityPreviewService.IsSupportedAffinity(_currentImagePath) Then Return ""
+            Return "  •  " & LocalizationService.T("Nur eingebettete Vorschau")
+        End Function
+
         ''' <summary>Steht nach der naechsten fertigen Vorschau an der Stelle von "Vorschau bereit".</summary>
         Private _noticeAfterPreview As String = ""
 
@@ -22420,6 +22427,16 @@ Namespace ViewModels
                     newFpxTempDir = psdLoad.TempDir
                     newForceSaveAsOnly = True
                 End If
+            ElseIf AffinityPreviewService.IsSupportedAffinity(path) Then
+                ' Wie beim Öffnen: die herausgelegte Vorschau ist das Grundbild. Gesagt wird es beim
+                ' Blättern nur in der Statuszeile (AffinityStatusSuffix).
+                Dim affinityPreview = Await Task.Run(Function() AffinityPreviewService.TryExtractToTempFile(path))
+                If affinityPreview.BaseImagePath.Length = 0 Then
+                    StatusText = LocalizationService.T("Keine lesbare Vorschau in der Datei")
+                    Return
+                End If
+                newRenderSourcePathOverride = affinityPreview.BaseImagePath
+                newFpxTempDir = affinityPreview.TempDir
             ElseIf RawSidecarService.HasRecipeBeside(path) Then
                 ' Rezept-Begleitdatei (.fpxmp): die zuletzt gespeicherten Regler kommen wie beim
                 ' .fpx-Laden wieder an, bei RAW und PSD wie bei JPG, PNG, TIFF und den uebrigen
@@ -22594,7 +22611,7 @@ Namespace ViewModels
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
                 Dim masksLeftOut = Await foreignMasksLeftOut
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksNotice(masksLeftOut)}"
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{AffinityStatusSuffix()}{ForeignMasksNotice(masksLeftOut)}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -22873,7 +22890,8 @@ Namespace ViewModels
         ''' beiden Serverquellen also. Ohne ihn stuende der Name der Temp-Datei in der Fusszeile.
         ''' <paramref name="reportMissingFonts"/>: ob fehlende Schriften der Textobjekte gemeldet
         ''' werden (.fpx, PSD). Nur wenn der Anwender die Datei öffnet; lädt der Editor dasselbe
-        ''' Dokument nach dem Speichern oder nach den Einstellungen neu, wurde es schon gesagt.</summary>
+        ''' Dokument nach dem Speichern oder nach den Einstellungen neu, wurde es schon gesagt. Danach
+        ''' richtet sich auch der Hinweis, dass von einer Affinity-Datei nur die Vorschau offen ist.</summary>
         Public Async Function OpenImageAsync(imagePath As String, Optional allPaths As List(Of String) = Nothing, Optional cacheScopeId As String = Nothing, Optional cacheScopeName As String = Nothing, Optional forceSaveAsOnly As Boolean = False, Optional immichAlbumId As String = Nothing, Optional nextcloudSource As Models.NextcloudOrigin = Nothing, Optional deferFolderContext As Boolean = False, Optional displayFileName As String = Nothing,
                                              Optional showLoadingState As Boolean = False,
                                              Optional reportMissingFonts As Boolean = True) As Task(Of Boolean)
@@ -22979,6 +22997,30 @@ Namespace ViewModels
                     ' leer, die Identität der Datei ist und bleibt die .psd.
                     newFpxTempDir = psdLoad.TempDir
                     forceSaveAsOnly = True
+                End If
+            ElseIf AffinityPreviewService.IsSupportedAffinity(imagePath) Then
+                ' Lesbar ist nur die eingebettete kleine Vorschau. Sie kommt als flaches Grundbild
+                ' herein, aus einem eigenen Ordner wie bei einer Photoshop-Datei mit Ebenen: ein
+                ' gespeichertes .fpx traegt dann dieses Bild und nicht die Affinity-Datei.
+                ' forceSaveAsOnly braucht es nicht: fuer die Endung gibt es weder Rezept noch
+                ' Encoder, CanSaveInPlace ist also ohnehin False, und "Speichern unter" schlaegt so
+                ' den Ordner der Datei vor.
+                Dim affinitySource = imagePath
+                Dim affinityPreview = Await Task.Run(Function() AffinityPreviewService.TryExtractToTempFile(affinitySource))
+                If affinityPreview.BaseImagePath.Length = 0 Then
+                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Öffnen fehlgeschlagen"),
+                        LocalizationService.T("Diese Affinity-Datei enthält keine Vorschau, die FerrumPix lesen kann. Zum Bearbeiten das Dokument in Affinity als PSD oder TIFF exportieren und diese Datei öffnen."))
+                    Return False
+                End If
+                newRenderSourcePathOverride = affinityPreview.BaseImagePath
+                newFpxTempDir = affinityPreview.TempDir
+                ' Bei jedem Oeffnen, nicht einmal je Lauf: wer das uebersieht, gibt ein Bild mit 512
+                ' Punkten fuer das Dokument aus. Nur beim Neuladen desselben Dokuments wurde es schon
+                ' gesagt (reportMissingFonts).
+                If reportMissingFonts Then
+                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Nur eingebettete Vorschau"),
+                        String.Format(LocalizationService.T("FerrumPix liest aus Affinity-Dateien nur die eingebettete Vorschau, ohne Ebenen. Sie hat hier {0} x {1} Pixel, gleich wie groß das Dokument ist. Gespeichert wird immer eine neue Datei, die Affinity-Datei bleibt unverändert. Für die volle Auflösung das Dokument in Affinity als PSD oder TIFF exportieren und diese Datei öffnen."),
+                                      affinityPreview.Width, affinityPreview.Height))
                 End If
             ElseIf RawSidecarService.HasRecipeBeside(imagePath) Then
                 ' Bleibt nach dem Zweig darüber eine Datei mit Rezept daneben (RAW, aber auch JPG,
@@ -23169,7 +23211,7 @@ Namespace ViewModels
                 ' Bei RAW-Quellen zeigt die Statuszeile, WORAUF gearbeitet wird: echte Entwicklung
                 ' (System-libraw, voller Sensor-Decode) oder nur die eingebettete JPEG-Vorschau.
                 Dim masksLeftOut = Await foreignMasksLeftOut
-                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{ForeignMasksNotice(masksLeftOut)}"
+                StatusText = $"{CInt(CurrentImage.Size.Width)} × {CInt(CurrentImage.Size.Height)}  {mp:F1} MP  •  {sizeStr}{RawStatusSuffix()}{HeicStatusSuffix()}{AffinityStatusSuffix()}{ForeignMasksNotice(masksLeftOut)}"
                 Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropAvailable))
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropAvailable))
@@ -23575,7 +23617,8 @@ Namespace ViewModels
             ' .fpx-Projekte sind im Editor voll bearbeitbar (Rezept wird wiederhergestellt) und
             ' gehoeren deshalb in den Filmstreifen - solange das Format aktiviert ist.
             Return editableExts.Contains(ext) OrElse RawPreviewService.IsSupportedRaw(path) OrElse
-                   PsdPreviewService.IsSupportedPsd(path) OrElse FpxService.IsFpx(path)
+                   PsdPreviewService.IsSupportedPsd(path) OrElse FpxService.IsFpx(path) OrElse
+                   AffinityPreviewService.IsSupportedAffinity(path)
         End Function
 
         ''' <paramref name="markDirty"/>: False für reine ANZEIGE-Auslöser (Vorher/Nachher-Vergleich
