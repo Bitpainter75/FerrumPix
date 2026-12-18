@@ -59,6 +59,9 @@ Namespace Services
         ''' Originalbilder. Ein Satz darf in beliebig vielen Ebenen stehen, und jede entpackt ihn neu;
         ''' ohne Summe hielte eine kleine Datei den Rechner stundenlang fest.</summary>
         Private Const MaxUnpackedBytes As Long = 16_000_000_000L
+        ''' <summary>Was die Ebenen in ihren Listen nennen (Masken, Effekte, Kurvenpunkte), je Ebene gezaehlt:
+        ''' auch dieselbe Liste darf in beliebig vielen Ebenen stehen.</summary>
+        Private Const MaxListEntries As Long = 20_000_000L
 
         ''' <summary>Ab dieser mittleren Abweichung eines Felds (1/32 der Bildkante, in Stufen von 255)
         ''' gilt das Ergebnis als anders als die Vorschau. An eigenen Dateien lagen richtige Ergebnisse
@@ -142,6 +145,17 @@ Namespace Services
             Public Layers As Integer
             Public AssetIndex As Integer
             Private _unpackedBytes As Long
+            Private _listEntries As Long
+
+            ''' <summary>Zaehlt die Listen eines Knotens, bevor jemand sie durchgeht.</summary>
+            Public Sub AddLists(node As AffinityObject)
+                If node Is Nothing Then Return
+                For Each entry In node.Fields.Values
+                    Dim list = TryCast(entry, List(Of Object))
+                    If list IsNot Nothing Then _listEntries += list.Count
+                Next
+                If _listEntries > MaxListEntries Then Throw AffinityContainer.TooLarge("total list entries")
+            End Sub
 
             Public Sub AddUnpacked(bytes As Long)
                 _unpackedBytes += bytes
@@ -162,7 +176,7 @@ Namespace Services
 
             Public Sub Add(gap As AffinityGap, reason As String)
                 Gaps.Add(gap)
-                Reasons.Add(gap.ToString() & ":" & reason)
+                If Reasons.Count < 20 Then Reasons.Add(gap.ToString() & ":" & reason)
             End Sub
         End Class
 
@@ -207,6 +221,7 @@ Namespace Services
 
                     Dim paper = SKColors.Transparent
                     If Not page.Flag("SprT", False) Then paper = ReadPaperColor(page.Child("BgrC"))
+                    _budget.AddLists(page)
                     CountEffects(page, Nothing)
                     If page.Children("AdCh").Any(Function(m) m.Flag("Visi", True)) Then Count(AffinityGap.IgnoredProperty)
 
@@ -266,7 +281,11 @@ Namespace Services
                     _budget.Layers += 1
                     If _budget.Layers > MaxLayers Then Throw AffinityContainer.TooLarge("layer count")
                     Dim notes As New LayerNotes()
-                    Dim shown = visible AndAlso child.Flag("Visi", True)
+                    _budget.AddLists(child)
+                    _budget.AddLists(child.Child("Crvs")?.Child("Data"))
+                    _budget.AddLists(child.Child("Bitm"))
+                    ' Mit Deckkraft 0 zeichnet eine Ebene nichts, auch ihre Effekte nicht.
+                    Dim shown = visible AndAlso child.Flag("Visi", True) AndAlso child.Number("Opac", 1) > 0
                     Try
                         AddLayer(child, world, groupId, shown, depth, notes)
                     Catch ex As AffinityUnsupportedException
@@ -324,6 +343,9 @@ Namespace Services
                 annotation.BlendMode = blendMode
                 annotation.GroupId = groupId
                 annotation.MaskId = CreateMask(node, world, BoundsOf(annotation), notes)
+                If IsOffPage(node, annotation) Then
+                    notes.Gaps.ExceptWith({AffinityGap.Effect, AffinityGap.IgnoredProperty, AffinityGap.ReducedEmbed})
+                End If
                 _result.Adjustments.Annotations.Add(annotation)
             End Sub
 
@@ -370,9 +392,32 @@ Namespace Services
             End Function
 
             Private Sub CountEffects(node As AffinityObject, notes As LayerNotes)
-                If Not node.Children("FiEf").Any(Function(e) e.Flag("Enab", True)) Then Return
+                If Not node.Children("FiEf").Any(AddressOf IsEffective) Then Return
                 If notes Is Nothing Then Count(AffinityGap.Effect) Else notes.Add(AffinityGap.Effect, "effect")
             End Sub
+
+            ''' <summary>Kann dieser Effekt etwas zeichnen? Nein, wenn er ausgeschaltet ist, seine Deckkraft 0 ist
+            ''' oder die Kontur keine Breite hat. Nur fuer die Arten, deren Felder gesehen sind; ein Relief
+            ''' traegt fuer seine Schatten eigene. Ein Radius 0 allein genuegt nicht: Schatten und Schein
+            ''' bleiben dann hart stehen.</summary>
+            Private Shared Function IsEffective(effect As AffinityObject) As Boolean
+                If Not effect.Flag("Enab", True) Then Return False
+                Select Case effect.Kind
+                    Case "Shad", "InnS", "OutG", "InnG", "ColO" : Return effect.Number("Opac", 1) <> 0
+                    Case "Strk" : Return effect.Number("Opac", 1) <> 0 AndAlso effect.Number("Radi", 1) <> 0
+                    Case Else : Return True
+                End Select
+            End Function
+
+            ''' <summary>Liegt die Ebene ganz neben der Seite? Dann aendert nichts an ihr das Bild, ausser einem
+            ''' Effekt, der ueber ihren Rand hinausreicht. Nur fuer Bilder und Einbettungen: ihr Rechteck steht
+            ''' fest, das eines Textes haengt an der Schrift.</summary>
+            Private Function IsOffPage(node As AffinityObject, annotation As ImageAnnotation) As Boolean
+                If node.Kind <> "Rstr" AndAlso node.Kind <> "ImgN" AndAlso node.Kind <> "EmbN" Then Return False
+                If SKRectI.Intersect(BoundsOf(annotation), New SKRectI(0, 0, _result.Width, _result.Height)).Width > 0 Then Return False
+                Return Not node.Children("FiEf").Any(
+                    Function(e) IsEffective(e) AndAlso e.Kind <> "InnS" AndAlso e.Kind <> "InnG" AndAlso e.Kind <> "ColO")
+            End Function
 
             ''' <summary>Felder, die das Aussehen aendern und nur mit ihrer Vorgabe gesehen sind.</summary>
             Private Shared Sub CheckDefaults(node As AffinityObject, clipNumber As Integer, notes As LayerNotes)
@@ -609,7 +654,8 @@ Namespace Services
                         pixels.Dispose()
                         Throw Missing("skewed document")
                     End If
-                    Dim annotation = NewImageObject(pixels, Nothing)
+                    ' Das innere Dokument ist schon nach sRGB gewandelt; das Profil des aeusseren gilt ihm nicht.
+                    Dim annotation = NewImageObject(pixels, SKColorSpace.CreateSrgb())
                     placed.Place(annotation, 0, 0, inner.Width, inner.Height)
                     Return annotation
                 Finally
@@ -635,6 +681,7 @@ Namespace Services
                         If mask.Number("Opac", 1) <> 1 OrElse mask.Number("FOpc", 1) <> 1 OrElse mask.Fields.ContainsKey("Blnd") OrElse
                            mask.Children("Chld").Count > 0 OrElse mask.Children("AdCh").Count > 0 Then notes.Add(AffinityGap.IgnoredProperty, "mask property")
                         CountEffects(mask, notes)
+                        _budget.AddLists(mask.Child("Bitm"))
                         ' Eine unbekannte Maskenart (16 Bit etwa) kostet nur die Maske: sonst verschwaende mit ihr
                         ' die Ebene, und bei einer Gruppe ihr ganzer Inhalt.
                         Dim reader As AffinityBitmapReader = Nothing
@@ -648,6 +695,8 @@ Namespace Services
                         End If
                         _budget.AddPixels(bounds.Width, bounds.Height)
                         _budget.AddPixels(reader.Width, reader.Height)
+                        ' Auch eine Maske von einem Punkt entpackt eine ganze Kachel.
+                        _budget.AddUnpacked(65536)
                         Dim drawn As New SKBitmap(New SKImageInfo(bounds.Width, bounds.Height, SKColorType.Alpha8, SKAlphaType.Premul))
                         Using pixels = reader.Decode(New SKRectI(0, 0, reader.Width, reader.Height), _cancellation), canvas As New SKCanvas(drawn)
                             canvas.Clear(SKColors.Transparent)

@@ -81,6 +81,9 @@ Namespace Services
         Private ReadOnly _memory As Byte()
         Private ReadOnly _length As Long
         Private ReadOnly _entries As New Dictionary(Of String, EntryRecord)(StringComparer.Ordinal)
+        ''' <summary>Gelesene Saetze ueber alle Verzeichnisse. Sie duerfen sich in der Datei ueberdecken; ohne
+        ''' Summe laese eine kleine Datei dieselben Millionen Saetze einige tausend Mal.</summary>
+        Private _recordCount As Long
 
         Public ReadOnly Property Version As Integer
 
@@ -265,7 +268,8 @@ Namespace Services
             End Select
             Dim previous = BitConverter.ToUInt64(head, 4)
             Dim count = BitConverter.ToUInt32(head, 44)
-            If count > CUInt(MaxEntries) Then Throw TooLarge("entry count")
+            _recordCount += count
+            If _recordCount > MaxEntries Then Throw TooLarge("entry count")
             Dim position = offset + CULng(DirectoryHeadSize)
             Dim tail = If(level = 1, 0, If(level = 4, 8, 4))
 

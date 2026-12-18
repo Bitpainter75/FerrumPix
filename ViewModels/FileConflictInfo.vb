@@ -91,7 +91,11 @@ Namespace ViewModels
 
                 If bitmap IsNot Nothing Then
                     info.Preview = bitmap
-                    info.DimensionsText = $"{bitmap.PixelSize.Width} x {bitmap.PixelSize.Height}"
+                    ' Von einer Affinity-Datei ist nur die kleine Vorschau da, und deren Masse sind nicht
+                    ' die des Dokuments (AffinityPreviewService).
+                    If Not AffinityPreviewService.IsSupportedAffinity(path) Then
+                        info.DimensionsText = $"{bitmap.PixelSize.Width} x {bitmap.PixelSize.Height}"
+                    End If
                 End If
             Catch
             End Try

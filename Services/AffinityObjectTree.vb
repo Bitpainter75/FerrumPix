@@ -303,6 +303,8 @@ Namespace Services
             If classes.Count = 0 Then Return
             Dim known As String() = Nothing
             If _parents.TryGetValue(classes(classes.Count - 1), known) Then classes.AddRange(known)
+            ' Je Objekt haengt sich sonst die ganze Kette des vorigen an, und sie waechst ohne Ende.
+            If classes.Count > MaxDepth Then Throw AffinityContainer.TooLarge("class chain")
             For i = 0 To classes.Count - 1
                 _parents.TryAdd(classes(i), classes.Skip(i + 1).ToArray())
             Next

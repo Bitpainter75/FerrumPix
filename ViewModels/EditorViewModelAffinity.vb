@@ -58,7 +58,9 @@ Namespace ViewModels
             End If
 
             Dim imported = Await Task.Run(Function() AffinityImportService.Import(affinitySource))
-            If imported.Failure.HasValue Then Return Await LoadAffinityPreviewAsync(affinitySource, imported.Failure, isReload)
+            ' Auch beim Neuladen mit Fenster: hierher kommt es nur, wenn die Ebenen offen waren, und statt ihrer
+            ' stuende sonst ohne ein Wort das kleine Bild da.
+            If imported.Failure.HasValue Then Return Await LoadAffinityPreviewAsync(affinitySource, imported.Failure, isSilent:=False)
             DiagnosticLogService.LogAlways("Editor.AffinityImport",
                 $"layers={imported.LayerCount} size={imported.Width}x{imported.Height} gaps={String.Join(",", imported.Gaps.Select(Function(g) g.Key.ToString() & "=" & g.Value.ToString()))} fonts={imported.MissingFonts.Count} pages={imported.PageCount} preview={imported.PreviewDifference:F1}")
 
