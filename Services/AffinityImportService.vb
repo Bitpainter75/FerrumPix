@@ -55,6 +55,10 @@ Namespace Services
         Private Const MaxNesting As Integer = 64
         ''' <summary>Eingebettete Dokumente in eingebetteten Dokumenten.</summary>
         Private Const MaxEmbedDepth As Integer = 4
+        ''' <summary>Was neben den Kacheln entpackt wird: Dokumentbaeume, eingebettete Dokumente und
+        ''' Originalbilder. Ein Satz darf in beliebig vielen Ebenen stehen, und jede entpackt ihn neu;
+        ''' ohne Summe hielte eine kleine Datei den Rechner stundenlang fest.</summary>
+        Private Const MaxUnpackedBytes As Long = 16_000_000_000L
 
         ''' <summary>Ab dieser mittleren Abweichung eines Felds (1/32 der Bildkante, in Stufen von 255)
         ''' gilt das Ergebnis als anders als die Vorschau. An eigenen Dateien lagen richtige Ergebnisse
@@ -137,6 +141,12 @@ Namespace Services
             Public Pixels As Long
             Public Layers As Integer
             Public AssetIndex As Integer
+            Private _unpackedBytes As Long
+
+            Public Sub AddUnpacked(bytes As Long)
+                _unpackedBytes += bytes
+                If _unpackedBytes > MaxUnpackedBytes Then Throw AffinityContainer.TooLarge("total unpacked size")
+            End Sub
 
             Public Sub AddPixels(width As Long, height As Long)
                 Pixels += width * height
@@ -177,7 +187,9 @@ Namespace Services
             End Sub
 
             Public Function Build() As AffinityImportResult
-                Dim root = AffinityTreeReader.Read(_container.Read("doc.dat"))
+                Dim tree = _container.Read("doc.dat")
+                _budget.AddUnpacked(tree.Length)
+                Dim root = AffinityTreeReader.Read(tree)
                 Dim document = root.Child("DocR")
                 Dim pages = document?.Children("Chld")
                 If pages Is Nothing OrElse pages.Count = 0 OrElse pages(0).Kind <> "Sprd" Then Throw AffinityContainer.Damaged("no page")
@@ -337,19 +349,22 @@ Namespace Services
                 group.MaskId = CreateMask(node, world, New SKRectI(0, 0, _result.Width, _result.Height), notes)
                 ' Ohne eigene Angabe greift eine Gruppe durch, wie bei uns. Eine gekapselte mit
                 ' besonders gemischten Mitgliedern ist nicht nachgerechnet.
-                If (group.IsRenderStep() OrElse node.Fields.ContainsKey("Blnd")) AndAlso HasBlendedMember(node, 0) Then notes.Add(AffinityGap.IgnoredProperty, "isolated group")
+                If (group.IsRenderStep() OrElse node.Fields.ContainsKey("Blnd")) AndAlso HasBlendedMember(node, New HashSet(Of AffinityObject)()) Then notes.Add(AffinityGap.IgnoredProperty, "isolated group")
                 Dim before = _result.Adjustments.Annotations.Count
                 AddChildren(node, world, group.Id, visible, depth + 1)
                 If _result.Adjustments.Annotations.Count > before Then _result.Adjustments.AnnotationGroups.Add(group)
             End Sub
 
-            Private Shared Function HasBlendedMember(node As AffinityObject, depth As Integer) As Boolean
-                If depth > MaxNesting Then Return True
+            ''' <summary>Jede Gruppe nur einmal: der Baum darf dasselbe Objekt an vielen Stellen nennen,
+            ''' und je Stufe verdoppelt liefe der Durchgang sonst nie zu Ende.</summary>
+            Private Shared Function HasBlendedMember(node As AffinityObject, visited As HashSet(Of AffinityObject)) As Boolean
+                If Not visited.Add(node) Then Return False
+                If visited.Count > MaxLayers Then Return True
                 Return node.Children("Chld").Any(
                     Function(c)
                         Dim mode = c.Value(Of Object)("Blnd")
                         If TypeOf mode Is AffinityChoice AndAlso (DirectCast(mode, AffinityChoice).Number <> 0 OrElse DirectCast(mode, AffinityChoice).Revision <> 0) Then Return True
-                        Return (c.Kind = "Grup" OrElse c.Kind = "Scop") AndAlso HasBlendedMember(c, depth + 1)
+                        Return (c.Kind = "Grup" OrElse c.Kind = "Scop") AndAlso HasBlendedMember(c, visited)
                     End Function)
             End Function
 
@@ -431,6 +446,11 @@ Namespace Services
             ''' Objekt es nicht; dann wird es in der Groesse des Dokuments gezeichnet.</summary>
             Private Function PlaceBitmap(reader As AffinityBitmapReader, area As SKRectI, world As AffinityMatrix) As ImageAnnotation
                 _budget.AddPixels(area.Width, area.Height)
+                If reader.NeedsOriginal(area) Then
+                    Dim originalPixels = CLng(reader.Width) * reader.Height
+                    If originalPixels > MaxTotalPixels Then Throw AffinityContainer.TooLarge("original image")
+                    _budget.AddUnpacked(originalPixels * 4L)
+                End If
                 If reader.IsCmyk Then _result.HasForeignColors = True
                 Dim pixels = reader.Decode(area, _cancellation)
                 Dim ownProfile = ReadProfile(reader.ProfileBytes)
@@ -563,6 +583,7 @@ Namespace Services
 
             Private Function CreateFromDocument(contentName As String, world As AffinityMatrix, notes As LayerNotes) As ImageAnnotation
                 Dim content = _container.Read(contentName)
+                _budget.AddUnpacked(content.Length)
                 ' Vor dem Dokument koennen acht Byte stehen.
                 If content.Length > 12 AndAlso BitConverter.ToUInt32(content, 0) <> &H414BFF00UI Then content = content.AsSpan(8).ToArray()
                 Dim folder = Path.Combine(_tempDir, "embed" & _budget.AssetIndex.ToString(Globalization.CultureInfo.InvariantCulture))

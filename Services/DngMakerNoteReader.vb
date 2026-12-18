@@ -22,6 +22,9 @@ Namespace Services
         Private Const MaxEntries As Integer = 1024
         ''' So tief reichen die Unterverzeichnisse, die hier gebraucht werden (Olympus: eines).
         Private Const MaxDepth As Integer = 3
+        ''' Werte eines Feldes. Die gelesenen haben hoechstens einige tausend; ohne Grenze legte eine kaputte
+        ''' Datei je Byte eines beliebig grossen Blocks acht an.
+        Private Const MaxFieldValues As Long = 65536
         Private Const ExpectedBlockName As String = "Adobe" & vbNullChar
 
         Private ReadOnly _data As Byte()
@@ -94,8 +97,8 @@ Namespace Services
             Return _entries.ContainsKey(tag)
         End Function
 
-        ''' <summary>Die ganzen Zahlen eines Feldes, Nothing, wenn es fehlt, anderes traegt oder ueber den Block
-        ''' hinausreicht.</summary>
+        ''' <summary>Die ganzen Zahlen eines Feldes, Nothing, wenn es fehlt, anderes traegt, mehr als
+        ''' <see cref="MaxFieldValues"/> nennt oder ueber den Block hinausreicht.</summary>
         Public Function Integers(tag As Integer) As Long()
             Dim entry As (Kind As Integer, Count As Long, Position As Long) = Nothing
             If Not _entries.TryGetValue(tag, entry) Then Return Nothing
@@ -104,7 +107,7 @@ Namespace Services
                 Case 1, 3, 4, 6, 7, 8, 9, 13
                 Case Else : Return Nothing
             End Select
-            If entry.Count <= 0L OrElse entry.Count * size > _data.Length Then Return Nothing
+            If entry.Count <= 0L OrElse entry.Count > MaxFieldValues OrElse entry.Count * size > _data.Length Then Return Nothing
             Dim result(CInt(entry.Count) - 1) As Long
             For index = 0 To result.Length - 1
                 Dim position = CInt(entry.Position) + index * size

@@ -106,8 +106,10 @@ Namespace Services
 
         ''' <summary>Verschachtelung. Gesehen sind unter 30 Ebenen.</summary>
         Private Const MaxDepth As Integer = 200
-        ''' <summary>Werte im ganzen Baum. Der groesste gesehene hat unter 200 000.</summary>
-        Private Const MaxValues As Integer = 20_000_000
+        ''' <summary>Werte im ganzen Baum, die in Listen eingeschlossen: gut gepackt braucht ein Wert fast
+        ''' keinen Platz in der Datei, im Speicher aber bis zu 250 Byte. Der groesste gesehene Baum hat
+        ''' unter 200 000.</summary>
+        Private Const MaxValues As Integer = 5_000_000
 
         Private ReadOnly _data As Byte()
         Private _position As Integer
@@ -152,8 +154,7 @@ Namespace Services
         End Sub
 
         Private Function ReadValue(kind As Integer, depth As Integer) As Object
-            _valueCount += 1
-            If _valueCount > MaxValues Then Throw AffinityContainer.TooLarge("tree values")
+            CountValues(1)
             Select Case kind
                 Case &H1 : Return CLng(ReadUnsigned(1))
                 Case &H2 : Return CLng(ReadUnsigned(2))
@@ -194,11 +195,18 @@ Namespace Services
             End Select
         End Function
 
+        ''' <summary>Zaehlt Werte, BEVOR sie angelegt werden.</summary>
+        Private Sub CountValues(count As Long)
+            If count > MaxValues - _valueCount Then Throw AffinityContainer.TooLarge("tree values")
+            _valueCount += CInt(count)
+        End Sub
+
         Private Function ReadList(kind As Integer, depth As Integer) As List(Of Object)
             Dim result As New List(Of Object)()
             Select Case kind
                 Case &H29
                     Dim count = CLng(ReadUnsigned(4))
+                    CountValues(count)
                     Dim bits = ReadBytes(CheckedLength((count + 7) \ 8))
                     For i = 0 To CInt(count) - 1
                         result.Add(((CInt(bits(i \ 8)) >> (i Mod 8)) And 1) <> 0)
@@ -206,12 +214,15 @@ Namespace Services
                 Case &H2A
                     Dim count = CInt(CheckedLength(CLng(ReadUnsigned(4))))
                     Dim revision = CInt(ReadUnsigned(2))
+                    CountValues(count)
                     For i = 1 To count
                         result.Add(New AffinityChoice(CInt(ReadUnsigned(2)), revision))
                     Next
                 Case &H2B, &H2E
                     Advance(4)
-                    For i = 1 To ReadCount(4)
+                    Dim count = ReadCount(4)
+                    CountValues(count)
+                    For i = 1 To count
                         result.Add(ReadText())
                     Next
                 Case &H2C
@@ -219,6 +230,7 @@ Namespace Services
                     Dim size = CInt(ReadUnsigned(2))
                     ' Auch Saetze ohne Inhalt zaehlen gegen den Rest der Daten.
                     CheckedLength(count * Math.Max(1, size))
+                    CountValues(count)
                     For i = 1 To CInt(count)
                         result.Add(ReadBytes(size))
                     Next
@@ -227,6 +239,7 @@ Namespace Services
                     Dim className = ReadTag()
                     Advance(2)
                     CheckedLength(count)
+                    CountValues(count)
                     For i = 1 To CInt(count)
                         result.Add(ReadOwnObject(className, depth + 1))
                     Next

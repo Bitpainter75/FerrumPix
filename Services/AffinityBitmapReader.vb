@@ -225,7 +225,9 @@ Namespace Services
             End Try
         End Function
 
-        Private Function NeedsOriginal(area As SKRectI) As Boolean
+        ''' <summary>Kommt eine Kachel dieses Rechtecks aus dem eingesetzten Original? Dann dekodiert
+        ''' <see cref="Decode"/> das Original GANZ, gleich wie klein das Rechteck ist.</summary>
+        Friend Function NeedsOriginal(area As SKRectI) As Boolean
             Dim tileWidth = TileSize \ _sampleBytes
             For Each grid In _grids
                 For row = area.Top \ TileSize To (area.Bottom - 1) \ TileSize

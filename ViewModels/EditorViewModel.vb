@@ -5855,6 +5855,24 @@ Namespace ViewModels
             _sourceFileStampPath = If(path, "")
         End Sub
 
+        ''' <summary>Haelt fest, was beim Laden schon VOR dem Lesen auf die neue Datei wechselt: Variante,
+        ''' Stand der Quelle und der Begleitdatei, Vermerk der entwickelten Kachel. Die Rueckgabe stellt
+        ''' es wieder her. Scheitert das Laden oder bricht der Anwender ab, bleibt das alte Dokument
+        ''' offen; ohne seine Staende hielte das naechste Speichern das eigene Rezept fuer ein fremdes
+        ''' und fragte bei einer wirklich geaenderten Quelle nicht.</summary>
+        Private Function KeepDocumentStamps() As Action
+            Dim variantPath = _variantOfPath, openVariant = _variantId, sidecar = _sidecarStamp
+            Dim source = _sourceFileStamp, sourcePath = _sourceFileStampPath, marksThumbnail = _markDevelopedThumbnailOnSave
+            Return Sub()
+                       _variantOfPath = variantPath
+                       _variantId = openVariant
+                       _sidecarStamp = sidecar
+                       _sourceFileStamp = source
+                       _sourceFileStampPath = sourcePath
+                       _markDevelopedThumbnailOnSave = marksThumbnail
+                   End Sub
+        End Function
+
         ''' <summary>FerrumPix selbst hat Metadaten in eine Bilddatei geschrieben (Stichwoerter, Titel,
         ''' Ort ...), die Bildpunkte sind unveraendert. Ist es die geoeffnete Datei und stand sie bis
         ''' dahin auf dem gemerkten Stand, gilt der neue als eigener: das naechste Speichern fragt
@@ -22358,6 +22376,7 @@ Namespace ViewModels
                 Await LoadImageContent(_folderPaths(fallbackIndex))
                 Return
             End If
+            Dim restoreDocumentStamps = KeepDocumentStamps()
             _variantOfPath = path
             _variantId = If(entryVariantId, "")
             _markDevelopedThumbnailOnSave = False
@@ -22391,6 +22410,7 @@ Namespace ViewModels
                 Dim loaded = FpxService.Load(path)
                 If loaded Is Nothing OrElse loaded.Adjustments Is Nothing OrElse String.IsNullOrEmpty(loaded.BaseImagePath) OrElse Not File.Exists(loaded.BaseImagePath) Then
                     StatusText = LocalizationService.T("Fehler beim Laden")
+                    restoreDocumentStamps()
                     Return
                 End If
                 fpxAdjustments = loaded.Adjustments
@@ -22428,6 +22448,7 @@ Namespace ViewModels
                 Dim affinityPreview = Await Task.Run(Function() AffinityPreviewService.TryExtractToTempFile(path))
                 If affinityPreview.BaseImagePath.Length = 0 Then
                     StatusText = LocalizationService.T("Keine lesbare Vorschau in der Datei")
+                    restoreDocumentStamps()
                     Return
                 End If
                 newRenderSourcePathOverride = affinityPreview.BaseImagePath
@@ -22908,7 +22929,7 @@ Namespace ViewModels
                (otherVariant OrElse Not String.Equals(_currentImagePath, imagePath, PathIdentity.Comparison)) Then
                 If Not Await ConfirmSaveBeforeLeavingAsync("ein anderes Bild öffnest") Then Return False
             End If
-            Dim previousVariantPath = _variantOfPath, previousVariantId = _variantId
+            Dim restoreDocumentStamps = KeepDocumentStamps()
             _variantOfPath = imagePath
             _variantId = If(openVariantId, "")
             _markDevelopedThumbnailOnSave = False
@@ -22961,6 +22982,7 @@ Namespace ViewModels
                 Dim loaded = Await Task.Run(Function() FpxService.Load(fpxSource))
                 If loaded Is Nothing OrElse loaded.Adjustments Is Nothing OrElse String.IsNullOrEmpty(loaded.BaseImagePath) OrElse Not File.Exists(loaded.BaseImagePath) Then
                     Await _mainVm.ShowMessageAsync(LocalizationService.T("Öffnen fehlgeschlagen"), LocalizationService.T("Diese .fpx-Projektdatei konnte nicht gelesen werden."))
+                    restoreDocumentStamps()
                     Return False
                 End If
                 ' imagePath bleibt der .fpx-Pfad (Identität für Filmstreifen/Metadaten); die Pipeline dekodiert
@@ -23005,9 +23027,8 @@ Namespace ViewModels
                 ' den Ordner der Datei vor.
                 Dim affinityLoad = Await LoadAffinityDocumentAsync(imagePath, isReload:=Not reportMissingFonts)
                 If affinityLoad.Cancelled Then
-                    ' Das bisherige Dokument bleibt offen, mit seiner Variante.
-                    _variantOfPath = previousVariantPath
-                    _variantId = previousVariantId
+                    ' Das bisherige Dokument bleibt offen, mit seiner Variante und seinen Staenden.
+                    restoreDocumentStamps()
                     Return False
                 End If
                 fpxAdjustments = affinityLoad.Adjustments
