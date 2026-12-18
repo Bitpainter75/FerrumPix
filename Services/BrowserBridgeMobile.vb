@@ -160,6 +160,12 @@ Namespace Services
                     If result.Any(Function(r) PathIdentity.IsAncestorOrSelf(r, watched)) Then Continue For
                     result.Add(watched)
                 Next
+                ' Nach Namen wie in der Galerie (SyncExtraFolderRoots), bei gleichem Namen nach Pfad.
+                result.Sort(Function(a, b)
+                                Dim byName = FileNameOrder.Current.Compare(IO.Path.GetFileName(a.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)),
+                                                                           IO.Path.GetFileName(b.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)))
+                                Return If(byName <> 0, byName, FileNameOrder.Current.Compare(a, b))
+                            End Function)
             Catch ex As Exception
                 DiagnosticLogService.LogException("BrowserBridge.Mobile.Roots", ex)
             End Try

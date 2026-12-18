@@ -4166,7 +4166,6 @@ Namespace ViewModels
         ''' ABGEGLICHEN, NICHT NEU GEBAUT: ein neuer Baum wuerde bei jeder Aenderung alle
         ''' aufgeklappten Ordner zuklappen und die Auswahl verlieren.</summary>
         Public Sub SyncExtraFolderRoots()
-            ' In der eingetragenen Reihenfolge - sie ist die des Nutzers.
             Dim wanted As New List(Of (Path As String, Label As String, State As FolderState))()
             Dim Merken As Action(Of String) =
                 Sub(rohPfad As String)
@@ -4214,6 +4213,13 @@ Namespace ViewModels
                     FolderTree.RemoveAt(i)
                 End If
             Next
+
+            ' Nach Namen, mit derselben Regel wie die Unterordner im Baum (FolderListing); bei
+            ' gleichem Namen entscheidet der Pfad. Die gespeicherte Liste bleibt, wie sie ist.
+            wanted.Sort(Function(a, b)
+                            Dim byName = FileNameOrder.Current.Compare(a.Label, b.Label)
+                            Return If(byName <> 0, byName, FileNameOrder.Current.Compare(a.Path, b.Path))
+                        End Function)
 
             ' Und dazu, was fehlt - vorn, weil es die eigene Wahl des Nutzers ist.
             Dim insertAt = 0

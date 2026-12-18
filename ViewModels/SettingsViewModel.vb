@@ -5344,9 +5344,11 @@ Namespace ViewModels
 
             FolderRows.Clear()
 
-            ' Die Wurzeln in der Reihenfolge, in der sie eingetragen sind - nicht nach Laenge, das
-            ' war nur die Zuordnung oben.
-            For Each root In CatalogWatchFolders.Where(Function(f) Not String.IsNullOrWhiteSpace(f))
+            ' Die Wurzeln nach Namen, wie die Unterordner darunter (AddChildRows). Die Reihenfolge
+            ' des Eintragens sagt nichts, und bei vielen Ordnern sucht man sonst. Die gespeicherte
+            ' Liste bleibt unberuehrt, sortiert wird nur die Anzeige.
+            For Each root In CatalogWatchFolders.Where(Function(f) Not String.IsNullOrWhiteSpace(f)).
+                                                 OrderBy(Function(f) f, FileNameOrder.Current)
                 Dim members = If(byRoot.ContainsKey(root), byRoot(root), New List(Of ThumbnailCacheFolderInfo)())
                 Dim treffer = members.Where(Function(m) passt(m.FolderPath)).ToList()
                 ' Eine Wurzel bleibt stehen, wenn SIE passt - auch ohne passende Unterordner. Sonst
