@@ -14301,13 +14301,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>Nessuna anteprima leggibile nel file</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>I file Affinity si possono stampare o esportare solo dall'editor, e solo alle dimensioni della loro anteprima.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>I file Affinity si possono stampare o esportare solo dall'editor.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Questo file Affinity non contiene un'anteprima leggibile da FerrumPix. Per modificarlo, esporta il documento da Affinity come PSD o TIFF e apri quel file.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Nota sul file Affinity</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix legge dai file Affinity solo l'anteprima incorporata, senza livelli. Qui misura {0} x {1} pixel, qualunque sia la dimensione del documento. Il salvataggio crea sempre un nuovo file e il file Affinity resta invariato. Per la piena risoluzione, esporta il documento da Affinity come PSD o TIFF e apri quel file.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>L'anteprima nel file mostra tutto, ma misura solo {0} x {1} pixel; il documento misura {2} x {3}. Il file Affinity resta comunque invariato.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Apri con i livelli</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Solo anteprima</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Livelli che FerrumPix non può leggere e che mancano: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Livelli senza i loro effetti come ombra, bagliore o contorno: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Regolazioni e filtri mancanti: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Livelli con un metodo di fusione o una proprietà che FerrumPix non conosce: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Testi ripresi come immagine, che possono differire per carattere o posizione: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Documenti incorporati che il file contiene solo ridotti e che appaiono sfocati: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>Il risultato differisce visibilmente dall'anteprima nel file.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>Il risultato differisce visibilmente dall'anteprima nel file e FerrumPix non ne riconosce il motivo.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>Il documento usa CMYK o un proprio profilo colore, i colori possono differire visibilmente.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>Il file ha {0} pagine, viene aperta la prima.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>Il file non contiene un'anteprima, quindi non è stato possibile confrontare il risultato.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix non può leggere né i livelli né un'anteprima da questo file Affinity. Per modificarlo, esporta il documento da Affinity come PSD o TIFF e apri quel file.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>Il file proviene da una versione di Affinity di cui FerrumPix non può leggere i livelli.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>Il documento è troppo grande per essere aperto con i suoi livelli.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>I livelli di questo file sono danneggiati e non si possono leggere in modo sicuro.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>Viene aperta l'anteprima incorporata di {0} x {1} pixel, qualunque sia la dimensione del documento. Il salvataggio crea sempre un nuovo file e il file Affinity resta invariato. Per la piena risoluzione, esporta il documento da Affinity come PSD o TIFF e apri quel file.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Livelli ripresi in modo incompleto</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Colore più scuro</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Colore più chiaro</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Decompressione dei file Affinity</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

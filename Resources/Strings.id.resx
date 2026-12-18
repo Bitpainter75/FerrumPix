@@ -14345,13 +14345,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>Tidak ada pratinjau yang dapat dibaca dalam file</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>File Affinity hanya dapat dicetak atau diekspor dari editor, dan hanya dalam ukuran pratinjaunya.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>File Affinity hanya dapat dicetak atau diekspor dari editor.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>File Affinity ini tidak berisi pratinjau yang dapat dibaca FerrumPix. Untuk mengeditnya, ekspor dokumen dari Affinity sebagai PSD atau TIFF lalu buka file tersebut.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Catatan tentang file Affinity</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix hanya membaca pratinjau tertanam dari file Affinity, tanpa layer. Di sini ukurannya {0} x {1} piksel, berapa pun ukuran dokumennya. Penyimpanan selalu membuat file baru dan file Affinity tetap tidak berubah. Untuk resolusi penuh, ekspor dokumen dari Affinity sebagai PSD atau TIFF lalu buka file tersebut.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>Pratinjau dalam file menampilkan semuanya, tetapi ukurannya hanya {0} x {1} piksel; dokumennya {2} x {3}. File Affinity tetap tidak berubah dalam hal apa pun.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Buka dengan lapisan</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Hanya pratinjau</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Lapisan yang tidak dapat dibaca FerrumPix dan tidak ada: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Lapisan tanpa efeknya seperti bayangan, cahaya, atau garis tepi: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Penyesuaian dan filter yang tidak ada: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Lapisan dengan mode campuran atau properti yang tidak dikenal FerrumPix: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Teks yang masuk sebagai gambar dan dapat berbeda font atau posisinya: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Dokumen tertanam yang hanya tersimpan diperkecil dalam file sehingga tidak tajam: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>Hasilnya terlihat berbeda dari pratinjau dalam file.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>Hasilnya terlihat berbeda dari pratinjau dalam file, dan FerrumPix tidak mengenali sebabnya.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>Dokumen ini memakai CMYK atau profil warna sendiri, sehingga warnanya dapat terlihat berbeda.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>File ini memiliki {0} halaman, yang dibuka adalah halaman pertama.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>File ini tidak berisi pratinjau, sehingga hasilnya tidak dapat dibandingkan.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix tidak dapat membaca lapisan maupun pratinjau dari file Affinity ini. Untuk mengeditnya, ekspor dokumen dari Affinity sebagai PSD atau TIFF lalu buka file tersebut.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>File ini berasal dari versi Affinity yang lapisannya tidak dapat dibaca FerrumPix.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>Dokumen ini terlalu besar untuk dibuka dengan lapisannya.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>Lapisan file ini rusak dan tidak dapat dibaca dengan aman.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>Yang dibuka adalah pratinjau tertanam berukuran {0} x {1} piksel, berapa pun ukuran dokumennya. Penyimpanan selalu membuat file baru dan file Affinity tetap tidak berubah. Untuk resolusi penuh, ekspor dokumen dari Affinity sebagai PSD atau TIFF lalu buka file tersebut.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Lapisan diambil tidak lengkap</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Warna Lebih Gelap</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Warna Lebih Terang</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Membuka kemasan file Affinity</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

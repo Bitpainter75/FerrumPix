@@ -62,6 +62,10 @@
     <!-- TIFF lesen: SkiaSharp kann das Format nicht. Rein verwaltet (kein natives Beiwerk),
          BSD-3-Clause und damit mit der GPL-3 der Anwendung vertraeglich. -->
     <PackageReference Include="BitMiracle.LibTiff.NET" Version="2.4.660" />
+    <!-- Zstandard entpacken: Affinity-Dateien ab Formatfassung 11 packen damit schon ihren
+         Dokumentbaum. Rein verwaltet, MIT. Benutzt nur AffinityContainer; mit .NET 11, das
+         Zstandard selbst mitbringt, faellt das Paket weg. -->
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
     <PackageReference Include="Svg.Skia" Version="5.1.1" />
   </ItemGroup>

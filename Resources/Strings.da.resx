@@ -14341,13 +14341,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>Ingen læsbar forhåndsvisning i filen</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Affinity-filer kan kun udskrives eller eksporteres fra editoren, og kun i forhåndsvisningens størrelse.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Affinity-filer kan kun udskrives eller eksporteres fra editoren.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Denne Affinity-fil indeholder ingen forhåndsvisning, som FerrumPix kan læse. Eksportér dokumentet fra Affinity som PSD eller TIFF, og åbn den fil for at redigere det.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Bemærkning til Affinity-filen</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix læser kun den indlejrede forhåndsvisning fra Affinity-filer, uden lag. Her er den {0} x {1} pixel, uanset hvor stort dokumentet er. Der gemmes altid som en ny fil, og Affinity-filen forbliver uændret. For fuld opløsning skal du eksportere dokumentet fra Affinity som PSD eller TIFF og åbne den fil.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>Forhåndsvisningen i filen viser alt, men er kun {0} x {1} pixel; dokumentet er {2} x {3}. Affinity-filen forbliver under alle omstændigheder uændret.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Åbn med lag</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Kun forhåndsvisning</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Lag, som FerrumPix ikke kan læse, og som mangler: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Lag uden deres effekter som skygge, glød eller kontur: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Justeringer og filtre, der mangler: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Lag med en blandingstilstand eller egenskab, som FerrumPix ikke kender: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Tekster, der kommer som billede og kan afvige i skrifttype eller placering: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Indlejrede dokumenter, der kun ligger formindsket i filen og er uskarpe: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>Resultatet afviger synligt fra forhåndsvisningen i filen.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>Resultatet afviger synligt fra forhåndsvisningen i filen, uden at FerrumPix kan se hvorfor.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>Dokumentet er oprettet i CMYK eller med sin egen farveprofil, så farverne kan afvige synligt.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>Filen har {0} sider, den første åbnes.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>Filen indeholder ingen forhåndsvisning, så resultatet kunne ikke sammenlignes.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix kan hverken læse lagene eller en forhåndsvisning fra denne Affinity-fil. Eksportér dokumentet fra Affinity som PSD eller TIFF, og åbn den fil for at redigere det.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>Filen kommer fra en version af Affinity, hvis lag FerrumPix ikke kan læse.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>Dokumentet er for stort til at blive åbnet med sine lag.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>Lagene i denne fil er beskadigede og kan ikke læses pålideligt.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>Den indlejrede forhåndsvisning på {0} x {1} pixel åbnes, uanset hvor stort dokumentet er. Der gemmes altid som en ny fil, og Affinity-filen forbliver uændret. For fuld opløsning skal du eksportere dokumentet fra Affinity som PSD eller TIFF og åbne den fil.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Lag overtaget ufuldstændigt</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Mørkere farve</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Lysere farve</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Udpakning af Affinity-filer</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

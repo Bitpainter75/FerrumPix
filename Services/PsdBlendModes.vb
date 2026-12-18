@@ -18,7 +18,8 @@ Namespace Services
 
         Public Shared Function IsCustom(name As String) As Boolean
             Select Case If(name, "").Trim().ToLowerInvariant()
-                Case "linearburn", "vividlight", "linearlight", "pinlight", "hardmix", "subtract", "divide"
+                Case "linearburn", "vividlight", "linearlight", "pinlight", "hardmix", "subtract", "divide",
+                     "lightercolor", "darkercolor"
                     Return True
                 Case Else
                     Return False
@@ -32,6 +33,11 @@ Namespace Services
 
         Private Shared Function BuildBlender(name As String) As SKBlender
             Dim expression As String
+            ' Hellere und dunklere Farbe vergleichen die ganze Farbe und nehmen eine von beiden,
+            ' nicht je Kanal; sie ersetzen deshalb die Zeile, die sonst je Kanal mischt.
+            Dim wholeColor = ""
+            If name = "lightercolor" Then wholeColor = "luma(s) > luma(b) ? s : b"
+            If name = "darkercolor" Then wholeColor = "luma(s) < luma(b) ? s : b"
             Select Case name
                 Case "linearburn" : expression = "max(0.0, b + s - 1.0)"
                 Case "vividlight" : expression = "vivid(b, s)"
@@ -40,6 +46,7 @@ Namespace Services
                 Case "hardmix" : expression = "b >= 1.0 ? 1.0 : (b <= 0.0 ? 0.0 : (b + s >= 1.0 ? 1.0 : 0.0))"
                 Case "subtract" : expression = "max(0.0, b - s)"
                 Case "divide" : expression = "s <= 0.0 ? 1.0 : min(1.0, b / s)"
+                Case "lightercolor", "darkercolor" : expression = "s"
                 Case Else : Throw New ArgumentException("Unknown blend mode", NameOf(name))
             End Select
             Dim source = "half vivid(half b, half s) {" & vbLf &
@@ -48,11 +55,12 @@ Namespace Services
                 "  if (s < 0.5) return 1.0 - min(1.0, (1.0 - b) / (2.0 * s));" & vbLf &
                 "  return min(1.0, b / (2.0 * (1.0 - s)));" & vbLf &
                 "}" & vbLf &
+                "half luma(half3 c) { return dot(c, half3(0.3, 0.59, 0.11)); }" & vbLf &
                 "half blend(half b, half s) { return " & expression & "; }" & vbLf &
                 "half4 main(half4 src, half4 dst) {" & vbLf &
                 "  half3 s = src.a > 0.0 ? src.rgb / src.a : half3(0.0);" & vbLf &
                 "  half3 b = dst.a > 0.0 ? dst.rgb / dst.a : half3(0.0);" & vbLf &
-                "  half3 c = half3(blend(b.r, s.r), blend(b.g, s.g), blend(b.b, s.b));" & vbLf &
+                "  half3 c = " & If(wholeColor.Length > 0, wholeColor, "half3(blend(b.r, s.r), blend(b.g, s.g), blend(b.b, s.b))") & ";" & vbLf &
                 "  return half4(src.rgb * (1.0 - dst.a) + dst.rgb * (1.0 - src.a) + c * src.a * dst.a," & vbLf &
                 "               src.a + dst.a * (1.0 - src.a));" & vbLf &
                 "}"

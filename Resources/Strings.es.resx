@@ -14301,13 +14301,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>El archivo no contiene ninguna vista previa legible</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Los archivos de Affinity solo se pueden imprimir o exportar desde el editor, y solo al tamaño de su vista previa.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Los archivos de Affinity solo se pueden imprimir o exportar desde el editor.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Este archivo de Affinity no contiene ninguna vista previa que FerrumPix pueda leer. Para editarlo, exporta el documento desde Affinity como PSD o TIFF y abre ese archivo.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Nota sobre el archivo de Affinity</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix solo lee la vista previa incrustada de los archivos de Affinity, sin capas. Aquí mide {0} x {1} píxeles, sea cual sea el tamaño del documento. Al guardar siempre se crea un archivo nuevo y el archivo de Affinity no se modifica. Para obtener la resolución completa, exporta el documento desde Affinity como PSD o TIFF y abre ese archivo.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>La vista previa del archivo lo muestra todo, pero solo mide {0} x {1} píxeles; el documento mide {2} x {3}. El archivo de Affinity no se modifica en ningún caso.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Abrir con capas</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Solo vista previa</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Capas que FerrumPix no puede leer y que faltan: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Capas sin sus efectos, como sombra, resplandor o contorno: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Ajustes y filtros que faltan: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Capas con un modo de fusión o una propiedad que FerrumPix no conoce: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Textos que llegan como imagen y pueden variar en fuente o posición: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Documentos incrustados que el archivo solo contiene en tamaño reducido y se ven borrosos: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>El resultado difiere visiblemente de la vista previa del archivo.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>El resultado difiere visiblemente de la vista previa del archivo y FerrumPix no reconoce el motivo.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>El documento usa CMYK o un perfil de color propio, los colores pueden variar visiblemente.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>El archivo tiene {0} páginas, se abre la primera.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>El archivo no contiene ninguna vista previa, por eso no se pudo comparar el resultado.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix no puede leer ni las capas ni una vista previa de este archivo de Affinity. Para editarlo, exporta el documento desde Affinity como PSD o TIFF y abre ese archivo.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>El archivo procede de una versión de Affinity cuyas capas FerrumPix no puede leer.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>El documento es demasiado grande para abrirlo con sus capas.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>Las capas de este archivo están dañadas y no se pueden leer con seguridad.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>Se abre la vista previa incrustada de {0} x {1} píxeles, sea cual sea el tamaño del documento. Al guardar siempre se crea un archivo nuevo y el archivo de Affinity no se modifica. Para obtener la resolución completa, exporta el documento desde Affinity como PSD o TIFF y abre ese archivo.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Capas incorporadas de forma incompleta</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Color más oscuro</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Color más claro</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Descomprimir archivos de Affinity</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

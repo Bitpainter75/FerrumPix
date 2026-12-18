@@ -524,10 +524,12 @@ Namespace ViewModels
                 New AnnotationBlendModeOption("Multiply", "Multiplizieren"),
                 New AnnotationBlendModeOption("ColorBurn", "Farben nachbelichten"),
                 New AnnotationBlendModeOption("LinearBurn", "Linear nachbelichten"),
+                New AnnotationBlendModeOption("DarkerColor", "Dunklere Farbe"),
                 New AnnotationBlendModeOption("Lighten", "Aufhellen"),
                 New AnnotationBlendModeOption("Screen", "Negativ multiplizieren"),
                 New AnnotationBlendModeOption("ColorDodge", "Farben abwedeln"),
                 New AnnotationBlendModeOption("Plus", "Hinzufügen"),
+                New AnnotationBlendModeOption("LighterColor", "Hellere Farbe"),
                 New AnnotationBlendModeOption("Overlay", "Ineinanderkopieren"),
                 New AnnotationBlendModeOption("SoftLight", "Weiches Licht"),
                 New AnnotationBlendModeOption("HardLight", "Hartes Licht"),
@@ -19001,13 +19003,6 @@ Namespace ViewModels
             Return "  •  " & LocalizationService.T("HEIC-Vorschau (kein HEVC-Decoder)")
         End Function
 
-        ''' <summary>Der Zusatz in der Statuszeile bei einer Affinity-Datei: offen ist ihre kleine
-        ''' Vorschau, nicht das Dokument. Beim Blaettern ist das der einzige Hinweis.</summary>
-        Private Function AffinityStatusSuffix() As String
-            If Not AffinityPreviewService.IsSupportedAffinity(_currentImagePath) Then Return ""
-            Return "  •  " & LocalizationService.T("Nur eingebettete Vorschau")
-        End Function
-
         ''' <summary>Steht nach der naechsten fertigen Vorschau an der Stelle von "Vorschau bereit".</summary>
         Private _noticeAfterPreview As String = ""
 
@@ -22437,6 +22432,7 @@ Namespace ViewModels
                 End If
                 newRenderSourcePathOverride = affinityPreview.BaseImagePath
                 newFpxTempDir = affinityPreview.TempDir
+                RememberAffinityOpenMode(path, AffinityOpenMode.PreviewOnly)
             ElseIf RawSidecarService.HasRecipeBeside(path) Then
                 ' Rezept-Begleitdatei (.fpxmp): die zuletzt gespeicherten Regler kommen wie beim
                 ' .fpx-Laden wieder an, bei RAW und PSD wie bei JPG, PNG, TIFF und den uebrigen
@@ -22891,7 +22887,7 @@ Namespace ViewModels
         ''' <paramref name="reportMissingFonts"/>: ob fehlende Schriften der Textobjekte gemeldet
         ''' werden (.fpx, PSD). Nur wenn der Anwender die Datei öffnet; lädt der Editor dasselbe
         ''' Dokument nach dem Speichern oder nach den Einstellungen neu, wurde es schon gesagt. Danach
-        ''' richtet sich auch der Hinweis, dass von einer Affinity-Datei nur die Vorschau offen ist.</summary>
+        ''' richtet sich auch die Frage, wie eine Affinity-Datei aufgehen soll.</summary>
         Public Async Function OpenImageAsync(imagePath As String, Optional allPaths As List(Of String) = Nothing, Optional cacheScopeId As String = Nothing, Optional cacheScopeName As String = Nothing, Optional forceSaveAsOnly As Boolean = False, Optional immichAlbumId As String = Nothing, Optional nextcloudSource As Models.NextcloudOrigin = Nothing, Optional deferFolderContext As Boolean = False, Optional displayFileName As String = Nothing,
                                              Optional showLoadingState As Boolean = False,
                                              Optional reportMissingFonts As Boolean = True) As Task(Of Boolean)
@@ -22912,6 +22908,7 @@ Namespace ViewModels
                (otherVariant OrElse Not String.Equals(_currentImagePath, imagePath, PathIdentity.Comparison)) Then
                 If Not Await ConfirmSaveBeforeLeavingAsync("ein anderes Bild öffnest") Then Return False
             End If
+            Dim previousVariantPath = _variantOfPath, previousVariantId = _variantId
             _variantOfPath = imagePath
             _variantId = If(openVariantId, "")
             _markDevelopedThumbnailOnSave = False
@@ -22929,7 +22926,10 @@ Namespace ViewModels
             ' showLoadingState: das Neuladen nach dem Speichern. Ohne den Ladezustand stand dort bei
             ' JPEG, PNG und TIFF einen Moment "Kein Bild" auf der Buehne, bis die gespeicherte Datei
             ' gelesen war - beim TIFF lange genug, um aufzufallen (Nutzerbefund).
-            Dim publishAtomically = ImageProcessor.IsSlowToOpen(imagePath) OrElse showLoadingState
+            ' Affinity nur hier, nicht in IsSlowToOpen: beim Blaettern und im Betrachter kommt die kleine
+            ' Vorschau, und die ist sofort da.
+            Dim publishAtomically = ImageProcessor.IsSlowToOpen(imagePath) OrElse showLoadingState OrElse
+                                    AffinityPreviewService.IsSupportedAffinity(imagePath)
             If publishAtomically Then SetDocumentLoading(True)
             ' Wo die Zeit beim Oeffnen bleibt, im Protokoll unter "Editor oeffnen" (nur bei
             ' eingeschalteter Diagnose, siehe PerformanceTraceService). Anlass: mit Uebergabe aus dem
@@ -22999,29 +22999,21 @@ Namespace ViewModels
                     forceSaveAsOnly = True
                 End If
             ElseIf AffinityPreviewService.IsSupportedAffinity(imagePath) Then
-                ' Lesbar ist nur die eingebettete kleine Vorschau. Sie kommt als flaches Grundbild
-                ' herein, aus einem eigenen Ordner wie bei einer Photoshop-Datei mit Ebenen: ein
-                ' gespeichertes .fpx traegt dann dieses Bild und nicht die Affinity-Datei.
+                ' Mit Ebenen oder mit der eingebetteten Vorschau, siehe LoadAffinityDocumentAsync.
                 ' forceSaveAsOnly braucht es nicht: fuer die Endung gibt es weder Rezept noch
                 ' Encoder, CanSaveInPlace ist also ohnehin False, und "Speichern unter" schlaegt so
                 ' den Ordner der Datei vor.
-                Dim affinitySource = imagePath
-                Dim affinityPreview = Await Task.Run(Function() AffinityPreviewService.TryExtractToTempFile(affinitySource))
-                If affinityPreview.BaseImagePath.Length = 0 Then
-                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Öffnen fehlgeschlagen"),
-                        LocalizationService.T("Diese Affinity-Datei enthält keine Vorschau, die FerrumPix lesen kann. Zum Bearbeiten das Dokument in Affinity als PSD oder TIFF exportieren und diese Datei öffnen."))
+                Dim affinityLoad = Await LoadAffinityDocumentAsync(imagePath, isReload:=Not reportMissingFonts)
+                If affinityLoad.Cancelled Then
+                    ' Das bisherige Dokument bleibt offen, mit seiner Variante.
+                    _variantOfPath = previousVariantPath
+                    _variantId = previousVariantId
                     Return False
                 End If
-                newRenderSourcePathOverride = affinityPreview.BaseImagePath
-                newFpxTempDir = affinityPreview.TempDir
-                ' Bei jedem Oeffnen, nicht einmal je Lauf: wer das uebersieht, gibt ein Bild mit 512
-                ' Punkten fuer das Dokument aus. Nur beim Neuladen desselben Dokuments wurde es schon
-                ' gesagt (reportMissingFonts).
-                If reportMissingFonts Then
-                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Nur eingebettete Vorschau"),
-                        String.Format(LocalizationService.T("FerrumPix liest aus Affinity-Dateien nur die eingebettete Vorschau, ohne Ebenen. Sie hat hier {0} x {1} Pixel, gleich wie groß das Dokument ist. Gespeichert wird immer eine neue Datei, die Affinity-Datei bleibt unverändert. Für die volle Auflösung das Dokument in Affinity als PSD oder TIFF exportieren und diese Datei öffnen."),
-                                      affinityPreview.Width, affinityPreview.Height))
-                End If
+                fpxAdjustments = affinityLoad.Adjustments
+                newRenderSourcePathOverride = affinityLoad.BaseImagePath
+                newFpxTempDir = affinityLoad.TempDir
+                RememberAffinityOpenMode(imagePath, affinityLoad.Mode)
             ElseIf RawSidecarService.HasRecipeBeside(imagePath) Then
                 ' Bleibt nach dem Zweig darüber eine Datei mit Rezept daneben (RAW, aber auch JPG,
                 ' PNG, TIFF und die uebrigen Rezeptformate): die zuletzt gespeicherten Regler kommen

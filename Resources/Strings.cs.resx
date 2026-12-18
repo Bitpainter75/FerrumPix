@@ -14341,13 +14341,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>V souboru není čitelný náhled</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Soubory Affinity lze tisknout nebo exportovat jen z editoru a jen ve velikosti jejich náhledu.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Soubory Affinity lze tisknout nebo exportovat jen z editoru.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Tento soubor Affinity neobsahuje náhled, který by FerrumPix dokázal přečíst. Chcete-li jej upravit, exportujte dokument z Affinity jako PSD nebo TIFF a otevřete tento soubor.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Poznámka k souboru Affinity</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix čte ze souborů Affinity jen vložený náhled, bez vrstev. Zde má {0} x {1} pixelů bez ohledu na velikost dokumentu. Při ukládání vždy vznikne nový soubor a soubor Affinity zůstane beze změny. Pro plné rozlišení exportujte dokument z Affinity jako PSD nebo TIFF a otevřete tento soubor.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>Náhled v souboru ukazuje vše, má ale jen {0} x {1} pixelů; dokument má {2} x {3}. Soubor Affinity zůstane v každém případě beze změny.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Otevřít s vrstvami</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Jen náhled</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Vrstvy, které FerrumPix neumí přečíst a které chybí: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Vrstvy bez svých efektů, například stínu, záře nebo obrysu: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Chybějící úpravy a filtry: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Vrstvy s režimem prolnutí nebo vlastností, kterou FerrumPix nezná: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Texty převzaté jako obrázek, které se mohou lišit písmem nebo polohou: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Vložené dokumenty, které jsou v souboru jen zmenšené, a proto neostré: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>Výsledek se viditelně liší od náhledu v souboru.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>Výsledek se viditelně liší od náhledu v souboru a FerrumPix nezná důvod.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>Dokument používá CMYK nebo vlastní barevný profil, barvy se mohou viditelně lišit.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>Soubor má {0} stránek, otevře se první.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>Soubor neobsahuje náhled, výsledek proto nebylo možné porovnat.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>Z tohoto souboru Affinity neumí FerrumPix přečíst vrstvy ani náhled. Chcete-li jej upravit, exportujte dokument z Affinity jako PSD nebo TIFF a otevřete tento soubor.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>Soubor pochází z verze Affinity, jejíž vrstvy FerrumPix neumí přečíst.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>Dokument je příliš velký na to, aby se otevřel s vrstvami.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>Vrstvy tohoto souboru jsou poškozené a nelze je spolehlivě přečíst.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>Otevře se vložený náhled s {0} x {1} pixely bez ohledu na velikost dokumentu. Při ukládání vždy vznikne nový soubor a soubor Affinity zůstane beze změny. Pro plné rozlišení exportujte dokument z Affinity jako PSD nebo TIFF a otevřete tento soubor.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Vrstvy převzaty neúplně</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Tmavší barva</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Světlejší barva</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Rozbalení souborů Affinity</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

@@ -4297,7 +4297,7 @@ Namespace ViewModels
             If String.IsNullOrEmpty(path) Then Return False
             If RawPreviewService.IsSupportedRaw(path) OrElse FpxService.IsFpx(path) OrElse
                SvgPreviewService.IsSupportedSvg(path) OrElse VideoPreviewService.IsSupportedVideo(path) Then Return False
-            ' Affinity: der Editor arbeitet auf einer herausgelegten Vorschau, nicht auf dieser Datei,
+            ' Affinity: der Editor arbeitet auf einem eigenen Grundbild, nicht auf dieser Datei,
             ' und aus ihr selbst gibt ImageProcessor kein Bild.
             If AffinityPreviewService.IsSupportedAffinity(path) Then Return False
             If RawSidecarService.HasRecipeBeside(path) Then Return False
@@ -6647,9 +6647,9 @@ Namespace ViewModels
         ''' keine gesonderte Auflösung wie in der Galerie.</summary>
         Private Sub PrintCurrent()
             If String.IsNullOrEmpty(_currentImagePath) OrElse Not EntryExists(_currentImagePath) Then Return
-            ' Nur die kleine Vorschau ist lesbar; das Blatt bliebe leer (AffinityPreviewService).
+            ' Ausserhalb des Editors gibt es nur die kleine Vorschau; das Blatt bliebe leer.
             If AffinityPreviewService.IsSupportedAffinity(_currentImagePath) Then
-                StatusInfo = LocalizationService.T("Affinity-Dateien lassen sich nur im Editor drucken oder exportieren, und nur in der Größe ihrer Vorschau.")
+                StatusInfo = LocalizationService.T("Affinity-Dateien lassen sich nur aus dem Editor drucken oder exportieren.")
                 Return
             End If
             _mainVm?.ShowPrintDialog(New List(Of String) From {_currentImagePath})

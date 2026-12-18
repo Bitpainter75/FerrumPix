@@ -17,12 +17,12 @@ Namespace Services
     ''' - Die Datei steht NICHT in <see cref="ForeignImageDecoder"/>, und ImageProcessor bekommt
     '''   aus ihr kein Bild: Druck, Collage, Export und Stapel gaeben sonst unbemerkt die kleine
     '''   Vorschau als volles Bild aus. Dieselbe Regel gilt bei .kra und .ora ohne Gesamtbild.
-    ''' - Der Editor sagt beim Oeffnen, was er zeigt, und arbeitet auf einer herausgelegten Kopie
-    '''   der Vorschau (<see cref="TryExtractToTempFile"/>). Ein gespeichertes .fpx traegt damit
-    '''   dieses Bild als Grundbild und nicht die Affinity-Datei; es bliebe auch dann richtig, wenn
-    '''   hier einmal mehr gelesen wird als die Vorschau.
+    ''' - Der Editor oeffnet das Dokument mit seinen Ebenen (<see cref="AffinityImportService"/>). Nur
+    '''   wo das nicht sicher geht, der Anwender es so waehlt oder beim Blaettern arbeitet er auf
+    '''   einer herausgelegten Kopie der Vorschau (<see cref="TryExtractToTempFile"/>). Ein
+    '''   gespeichertes .fpx traegt dann dieses Bild als Grundbild und nicht die Affinity-Datei.
     ''' - Masse nennt der Leser keine (<see cref="TryGetPreviewSize"/> ist nur fuer die Anzeige):
-    '''   die des Dokuments stehen im gepackten Dokumentbaum, den hier niemand liest.
+    '''   die des Dokuments stehen im gepackten Dokumentbaum, und den liest nur der Import.
     '''
     ''' Der Aufbau, belegt an 66 Dateien (Fassungen 9 bis 12), alles little endian:
     '''   0   4  Kennung 00 FF 4B 41

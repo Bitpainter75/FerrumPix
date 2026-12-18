@@ -14341,13 +14341,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>Tiedostossa ei ole luettavaa esikatselua</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Affinity-tiedostoja voi tulostaa tai viedä vain muokkaimesta ja vain esikatselunsa kokoisina.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Affinity-tiedostoja voi tulostaa tai viedä vain editorista.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Tässä Affinity-tiedostossa ei ole esikatselua, jonka FerrumPix voisi lukea. Muokkaa asiakirjaa viemällä se Affinitystä PSD- tai TIFF-muodossa ja avaamalla se tiedosto.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Huomautus Affinity-tiedostosta</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix lukee Affinity-tiedostoista vain upotetun esikatselun ilman tasoja. Tässä sen koko on {0} x {1} pikseliä asiakirjan koosta riippumatta. Tallennus luo aina uuden tiedoston, ja Affinity-tiedosto pysyy muuttumattomana. Täyden tarkkuuden saat viemällä asiakirjan Affinitystä PSD- tai TIFF-muodossa ja avaamalla sen tiedoston.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>Tiedoston esikatselu näyttää kaiken, mutta sen koko on vain {0} x {1} pikseliä; asiakirjan koko on {2} x {3}. Affinity-tiedosto pysyy joka tapauksessa muuttumattomana.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Avaa tasoineen</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Vain esikatselu</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Tasot, joita FerrumPix ei osaa lukea ja jotka puuttuvat: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Tasot ilman tehosteitaan, kuten varjoa, hehkua tai ääriviivaa: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Puuttuvat säädöt ja suodattimet: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Tasot, joiden sekoitustilaa tai ominaisuutta FerrumPix ei tunne: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Kuvana tuodut tekstit, joiden fontti tai sijainti voi poiketa: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Upotetut asiakirjat, jotka ovat tiedostossa vain pienennettyinä ja siksi epäteräviä: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>Tulos poikkeaa näkyvästi tiedoston esikatselusta.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>Tulos poikkeaa näkyvästi tiedoston esikatselusta, eikä FerrumPix tunnista syytä.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>Asiakirja käyttää CMYK-värejä tai omaa väriprofiilia, joten värit voivat poiketa näkyvästi.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>Tiedostossa on {0} sivua, niistä avataan ensimmäinen.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>Tiedostossa ei ole esikatselua, joten tulosta ei voitu verrata.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix ei pysty lukemaan tästä Affinity-tiedostosta tasoja eikä esikatselua. Muokkaa asiakirjaa viemällä se Affinitystä PSD- tai TIFF-muodossa ja avaamalla se tiedosto.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>Tiedosto on peräisin Affinityn versiosta, jonka tasoja FerrumPix ei osaa lukea.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>Asiakirja on liian suuri avattavaksi tasoineen.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>Tämän tiedoston tasot ovat vioittuneet, eikä niitä voi lukea luotettavasti.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>Avataan upotettu esikatselu, jonka koko on {0} x {1} pikseliä asiakirjan koosta riippumatta. Tallennus luo aina uuden tiedoston, ja Affinity-tiedosto pysyy muuttumattomana. Täyden tarkkuuden saat viemällä asiakirjan Affinitystä PSD- tai TIFF-muodossa ja avaamalla sen tiedoston.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Tasot tuotu puutteellisesti</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Tummempi väri</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Vaaleampi väri</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Affinity-tiedostojen purkaminen</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

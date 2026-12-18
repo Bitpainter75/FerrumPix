@@ -539,7 +539,7 @@ Namespace Services
         ''' eine Ebene stanzt. Der eigene Maskentyp kennt außerhalb seines Rechtecks nur die Null,
         ''' deshalb wird die Maske dann auf die Ebenenfläche AUFGEZOGEN und der Zuwachs mit 255
         ''' gefüllt. Ohne das verschwände die Ebene bis auf das Loch.</summary>
-        Private Shared Function AddLayerMask(adjustments As ImageAdjustments,
+        Friend Shared Function AddLayerMask(adjustments As ImageAdjustments,
                                              layer As PsdLayerReader.PsdLayerInfo,
                                              docWidth As Integer, docHeight As Integer) As String
             If adjustments Is Nothing OrElse layer Is Nothing OrElse Not layer.HasMask Then Return ""
@@ -1066,7 +1066,7 @@ Namespace Services
         ''' gewandelt wird genau hier: die Ebene geht als PNG nach draussen, und ein Profil ginge
         ''' dabei verloren, bevor es jemand sehen koennte - derselbe Grund wie beim Gesamtbild.
         ''' Nothing oder sRGB heisst: nichts zu tun, kein Kopieren, keine Rechnung.</param>
-        Private Shared Function WritePng(bmp As SKBitmap, targetPath As String,
+        Friend Shared Function WritePng(bmp As SKBitmap, targetPath As String,
                                          Optional profile As SKColorSpace = Nothing) As Boolean
             If bmp Is Nothing Then Return False
             Dim managed = ColorManagementService.ToSrgb(bmp, profile)

@@ -66,6 +66,9 @@ Namespace ViewModels
         ''' dem Bild, als neue Datei ueber "Speichern unter", oder abbrechen. Steht an Stelle eines
         ''' grauen Knopfs, der nicht sagt, warum.</summary>
         Function ShowRecipeDoesNotFitAsync(fileName As String) As Task(Of RecipeDoesNotFitChoice)
+        ''' <summary>Die Frage beim Oeffnen einer Affinity-Datei, von der nicht alles ankommt: mit
+        ''' Ebenen, nur die Vorschau, oder gar nicht. <paramref name="message"/> nennt, was fehlt.</summary>
+        Function ShowAffinityOpenAsync(message As String) As Task(Of AffinityOpenChoice)
         ''' <summary>Die Frage, wenn "Speichern" ueber die geoeffnete Datei ginge, die ein anderes
         ''' Programm seit dem Oeffnen geaendert hat: ueberschreiben, als neue Datei ueber "Speichern
         ''' unter", oder abbrechen. <paramref name="recipeBeside"/>: Speichern ginge ins Rezept neben

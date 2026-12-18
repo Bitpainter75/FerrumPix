@@ -14632,7 +14632,7 @@ Namespace ViewModels
         ''' <summary>Öffnet den Druckdialog für die Auswahl. Immich-Assets tragen in FilePath nur
         ''' einen Pseudopfad - für sie muss erst das Original lokal vorliegen, sonst fände der
         ''' PDF-Renderer keine Datei. Videos scheiden aus (nichts zu drucken), und Affinity-Dateien,
-        ''' von denen nur die kleine Vorschau lesbar ist: das Blatt bliebe an ihrer Stelle leer
+        ''' von denen ausserhalb des Editors nur die kleine Vorschau da ist: das Blatt bliebe an ihrer Stelle leer
         ''' (ImageProcessor gibt aus ihnen kein Bild), und die Statuszeile sagt es.</summary>
         Private Async Function PrintSelectedAsync() As Task
             Dim items = If(SelectedItems Is Nothing OrElse SelectedItems.Count = 0,
@@ -14641,7 +14641,7 @@ Namespace ViewModels
                 Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile).
                 ToList()
             Dim affinityLeftOut = items.RemoveAll(Function(i) AffinityPreviewService.IsSupportedAffinity(i.FilePath))
-            Dim affinityNotice = LocalizationService.T("Affinity-Dateien lassen sich nur im Editor drucken oder exportieren, und nur in der Größe ihrer Vorschau.")
+            Dim affinityNotice = LocalizationService.T("Affinity-Dateien lassen sich nur aus dem Editor drucken oder exportieren.")
             If items.Count = 0 AndAlso affinityLeftOut > 0 Then
                 StatusText = affinityNotice
                 Return
@@ -15272,7 +15272,7 @@ Namespace ViewModels
         ''' <summary>Was Exportieren und Stapel-Konvertieren auslassen: Video und SVG. Die Bilder aus
         ''' Malprogrammen (.kra, .ora) gehoeren NICHT hierher: gelesen wird ihr Gesamtbild, geschrieben
         ''' eine neue Datei, die Quelle bleibt unberuehrt (SaveImage lehnt sie als Ziel ab). Die Dateien
-        ''' von Affinity dagegen schon: lesbar ist nur ihre kleine Vorschau, und ein Stapel gaebe sie
+        ''' von Affinity dagegen schon: ausserhalb des Editors gibt es nur ihre kleine Vorschau, und ein Stapel gaebe sie
         ''' unbemerkt als volles Bild aus.</summary>
         Private Shared ReadOnly BatchConvertExcludedExtensions As String() =
             {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".svg"}.Concat(AffinityPreviewService.Extensions).ToArray()

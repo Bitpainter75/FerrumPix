@@ -14341,13 +14341,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>В файле нет читаемого эскиза</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Файлы Affinity можно печатать и экспортировать только из редактора и только в размере их эскиза.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Файлы Affinity можно печатать и экспортировать только из редактора.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Этот файл Affinity не содержит эскиза, который FerrumPix может прочитать. Чтобы редактировать документ, экспортируйте его из Affinity в PSD или TIFF и откройте этот файл.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>О файле Affinity</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix читает из файлов Affinity только встроенный эскиз, без слоёв. Здесь его размер {0} x {1} пикселей, независимо от размера документа. При сохранении всегда создаётся новый файл, а файл Affinity остаётся без изменений. Чтобы получить полное разрешение, экспортируйте документ из Affinity в PSD или TIFF и откройте этот файл.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>Эскиз в файле показывает всё, но его размер всего {0} x {1} пикселей, а размер документа {2} x {3}. Файл Affinity в любом случае остаётся без изменений.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Открыть со слоями</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Только эскиз</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Слои, которые FerrumPix не может прочитать и которых не хватает: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Слои без своих эффектов, таких как тень, свечение или контур: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Отсутствующие коррекции и фильтры: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Слои с режимом наложения или свойством, которых FerrumPix не знает: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Тексты, перенесённые как изображение, шрифт или положение которых может отличаться: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Встроенные документы, которые есть в файле только в уменьшенном виде и поэтому нерезкие: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>Результат заметно отличается от эскиза в файле.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>Результат заметно отличается от эскиза в файле, и FerrumPix не может определить причину.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>Документ создан в CMYK или с собственным цветовым профилем, цвета могут заметно отличаться.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>Страниц в файле: {0}, открывается первая.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>В файле нет эскиза, поэтому сравнить результат не удалось.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix не может прочитать из этого файла Affinity ни слои, ни эскиз. Чтобы редактировать документ, экспортируйте его из Affinity в PSD или TIFF и откройте этот файл.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>Файл создан в версии Affinity, слои которой FerrumPix не может прочитать.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>Документ слишком велик, чтобы открыть его со слоями.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>Слои этого файла повреждены, и их нельзя надёжно прочитать.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>Открывается встроенный эскиз размером {0} x {1} пикселей, независимо от размера документа. При сохранении всегда создаётся новый файл, а файл Affinity остаётся без изменений. Чтобы получить полное разрешение, экспортируйте документ из Affinity в PSD или TIFF и откройте этот файл.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Слои перенесены не полностью</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Темнее</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Светлее</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Распаковка файлов Affinity</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

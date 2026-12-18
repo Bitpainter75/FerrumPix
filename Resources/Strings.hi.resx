@@ -14345,13 +14345,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>फ़ाइल में पढ़ने योग्य पूर्वावलोकन नहीं है</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Affinity फ़ाइलें केवल संपादक से और केवल अपने पूर्वावलोकन के आकार में प्रिंट या निर्यात की जा सकती हैं।</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Affinity फ़ाइलें केवल संपादक से प्रिंट या निर्यात की जा सकती हैं।</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>इस Affinity फ़ाइल में ऐसा कोई पूर्वावलोकन नहीं है जिसे FerrumPix पढ़ सके। संपादित करने के लिए दस्तावेज़ को Affinity से PSD या TIFF के रूप में निर्यात करें और वह फ़ाइल खोलें।</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Affinity फ़ाइल के बारे में सूचना</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix Affinity फ़ाइलों से केवल एम्बेडेड पूर्वावलोकन पढ़ता है, परतों के बिना। यहाँ यह {0} x {1} पिक्सेल का है, चाहे दस्तावेज़ कितना भी बड़ा हो। सहेजने पर हमेशा एक नई फ़ाइल बनती है और Affinity फ़ाइल अपरिवर्तित रहती है। पूर्ण रिज़ॉल्यूशन के लिए दस्तावेज़ को Affinity से PSD या TIFF के रूप में निर्यात करें और वह फ़ाइल खोलें।</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>फ़ाइल का पूर्वावलोकन सब कुछ दिखाता है, लेकिन केवल {0} x {1} पिक्सेल का है; दस्तावेज़ {2} x {3} का है। Affinity फ़ाइल हर हाल में अपरिवर्तित रहती है।</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>परतों के साथ खोलें</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>केवल पूर्वावलोकन</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>परतें जिन्हें FerrumPix नहीं पढ़ सकता और जो गायब हैं: {0}।</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>छाया, चमक या रूपरेखा जैसे अपने प्रभावों के बिना परतें: {0}।</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>गायब समायोजन और फ़िल्टर: {0}।</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>ऐसे मिश्रण मोड या गुण वाली परतें जिसे FerrumPix नहीं जानता: {0}।</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>चित्र के रूप में आए पाठ, जिनका फ़ॉन्ट या स्थान अलग हो सकता है: {0}।</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>एम्बेडेड दस्तावेज़ जो फ़ाइल में केवल छोटे आकार में हैं और धुंधले दिखते हैं: {0}।</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>परिणाम फ़ाइल के पूर्वावलोकन से स्पष्ट रूप से अलग है।</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>परिणाम फ़ाइल के पूर्वावलोकन से स्पष्ट रूप से अलग है, और FerrumPix कारण नहीं पहचान पाया।</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>दस्तावेज़ CMYK या अपने रंग प्रोफ़ाइल में बना है, इसलिए रंग स्पष्ट रूप से अलग हो सकते हैं।</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>फ़ाइल में {0} पृष्ठ हैं, पहला खोला जाता है।</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>फ़ाइल में कोई पूर्वावलोकन नहीं है, इसलिए परिणाम की तुलना नहीं हो सकी।</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix इस Affinity फ़ाइल से न तो परतें और न ही कोई पूर्वावलोकन पढ़ सकता है। संपादित करने के लिए दस्तावेज़ को Affinity से PSD या TIFF के रूप में निर्यात करें और वह फ़ाइल खोलें।</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>फ़ाइल Affinity के ऐसे संस्करण की है जिसकी परतें FerrumPix नहीं पढ़ सकता।</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>दस्तावेज़ इतना बड़ा है कि उसे परतों के साथ नहीं खोला जा सकता।</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>इस फ़ाइल की परतें क्षतिग्रस्त हैं और भरोसे के साथ नहीं पढ़ी जा सकतीं।</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>{0} x {1} पिक्सेल का एम्बेडेड पूर्वावलोकन खोला जाता है, चाहे दस्तावेज़ कितना भी बड़ा हो। सहेजने पर हमेशा एक नई फ़ाइल बनती है और Affinity फ़ाइल अपरिवर्तित रहती है। पूर्ण रिज़ॉल्यूशन के लिए दस्तावेज़ को Affinity से PSD या TIFF के रूप में निर्यात करें और वह फ़ाइल खोलें।</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>परतें अधूरी ली गईं</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>गहरा रंग</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>हल्का रंग</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Affinity फ़ाइलें अनपैक करना</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

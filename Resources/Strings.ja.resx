@@ -14341,13 +14341,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>ファイルに読み取れるプレビューがありません</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Affinity ファイルの印刷と書き出しはエディターからのみ可能で、サイズはプレビューの大きさになります。</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Affinity ファイルの印刷と書き出しは、エディターからのみ行えます。</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>この Affinity ファイルには FerrumPix が読み取れるプレビューがありません。編集するには、Affinity でドキュメントを PSD または TIFF として書き出し、そのファイルを開いてください。</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Affinity ファイルについて</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix が Affinity ファイルから読み取るのは埋め込みプレビューだけで、レイヤーは含まれません。ここでは {0} x {1} ピクセルで、ドキュメントの大きさとは関係ありません。保存すると常に新しいファイルが作成され、Affinity ファイルは変更されません。元の解像度で作業するには、Affinity でドキュメントを PSD または TIFF として書き出し、そのファイルを開いてください。</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>ファイル内のプレビューにはすべてが表示されますが、{0} x {1} ピクセルしかありません。ドキュメントは {2} x {3} です。いずれの場合も Affinity ファイルは変更されません。</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>レイヤー付きで開く</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>プレビューのみ</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>FerrumPix が読み取れず、欠けているレイヤー: {0}。</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>影、光彩、輪郭などの効果が付かないレイヤー: {0}。</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>欠けている調整とフィルター: {0}。</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>FerrumPix が対応していない描画モードまたは属性を持つレイヤー: {0}。</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>画像として取り込まれ、フォントや位置が異なる可能性のあるテキスト: {0}。</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>ファイル内に縮小版しかなく、ぼやけて見える埋め込みドキュメント: {0}。</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>結果がファイル内のプレビューと目に見えて異なります。</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>結果がファイル内のプレビューと目に見えて異なりますが、FerrumPix には原因が分かりません。</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>ドキュメントは CMYK または独自のカラープロファイルで作成されているため、色が目に見えて異なる場合があります。</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>ファイルには {0} ページあり、最初のページを開きます。</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>ファイルにプレビューがないため、結果を比較できませんでした。</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix はこの Affinity ファイルからレイヤーもプレビューも読み取れません。編集するには、Affinity でドキュメントを PSD または TIFF として書き出し、そのファイルを開いてください。</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>このファイルは、FerrumPix がレイヤーを読み取れないバージョンの Affinity で作成されています。</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>ドキュメントが大きすぎるため、レイヤー付きで開けません。</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>このファイルのレイヤーは破損しており、確実に読み取ることができません。</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>ドキュメントの大きさに関係なく、{0} x {1} ピクセルの埋め込みプレビューを開きます。保存すると常に新しいファイルが作成され、Affinity ファイルは変更されません。元の解像度で作業するには、Affinity でドキュメントを PSD または TIFF として書き出し、そのファイルを開いてください。</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>レイヤーの取り込みが不完全</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>カラー比較（暗）</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>カラー比較（明）</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Affinity ファイルの展開</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

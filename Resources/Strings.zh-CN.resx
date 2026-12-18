@@ -14299,13 +14299,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>文件中没有可读取的预览</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Affinity 文件只能在编辑器中打印或导出，且只能使用其预览的尺寸。</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Affinity 文件只能从编辑器打印或导出。</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>此 Affinity 文件不包含 FerrumPix 可以读取的预览。如需编辑，请在 Affinity 中将文档导出为 PSD 或 TIFF，然后打开该文件。</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>关于 Affinity 文件</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix 只能读取 Affinity 文件中的嵌入式预览，不含图层。此处预览为 {0} x {1} 像素，与文档大小无关。保存时始终会创建新文件，Affinity 文件保持不变。如需完整分辨率，请在 Affinity 中将文档导出为 PSD 或 TIFF，然后打开该文件。</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>文件中的预览显示全部内容，但只有 {0} x {1} 像素；文档为 {2} x {3}。无论如何，Affinity 文件都保持不变。</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>连同图层打开</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>仅预览</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>FerrumPix 无法读取因而缺失的图层：{0}。</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>缺少投影、发光或描边等效果的图层：{0}。</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>缺失的调整和滤镜：{0}。</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>带有 FerrumPix 不支持的混合模式或属性的图层：{0}。</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>以图像形式导入、字体或位置可能有出入的文本：{0}。</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>文件中只有缩小版本、因而不清晰的嵌入文档：{0}。</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>结果与文件中的预览有明显差异。</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>结果与文件中的预览有明显差异，FerrumPix 无法确定原因。</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>文档使用 CMYK 或自己的颜色配置文件，颜色可能有明显差异。</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>文件有 {0} 页，将打开第一页。</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>文件不含预览，因此无法比较结果。</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix 无法从此 Affinity 文件中读取图层，也无法读取预览。如需编辑，请在 Affinity 中将文档导出为 PSD 或 TIFF，然后打开该文件。</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>此文件来自 FerrumPix 无法读取其图层的 Affinity 版本。</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>文档过大，无法连同图层打开。</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>此文件的图层已损坏，无法可靠读取。</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>将打开 {0} x {1} 像素的嵌入式预览，与文档大小无关。保存时始终会创建新文件，Affinity 文件保持不变。如需完整分辨率，请在 Affinity 中将文档导出为 PSD 或 TIFF，然后打开该文件。</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>图层导入不完整</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>解包 Affinity 文件</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

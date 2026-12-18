@@ -239,6 +239,7 @@ Namespace Services
             {"Hue", "hue "}, {"Saturation", "sat "}, {"Color", "colr"}, {"Luminosity", "lum "},
             {"LinearDodge", "lddg"}, {"LinearBurn", "lbrn"}, {"VividLight", "vLit"}, {"LinearLight", "lLit"},
             {"PinLight", "pLit"}, {"HardMix", "hMix"}, {"Subtract", "fsub"}, {"Divide", "fdiv"},
+            {"LighterColor", "lgCl"}, {"DarkerColor", "dkCl"},
             {"Add", "lddg"}, {"Plus", "lddg"}
         }
 

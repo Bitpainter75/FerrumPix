@@ -118,6 +118,17 @@ libraries are part of this package.
   BSD 3-Clause License
   https://github.com/BitMiracle/libtiff.net/blob/master/license.txt
 
+  ZstdSharp.Port 0.9.1
+  Copyright (c) 2021 Oleg Stepanischev
+  MIT License
+  https://github.com/oleg-st/ZstdSharp
+  Managed code, in every package: unpacks the Zstandard data in Affinity files.
+
+  Zstandard, which ZstdSharp.Port is a port of:
+  Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+  BSD 3-Clause License (reproduced below)
+  https://github.com/facebook/zstd
+
 
 3. Native libraries in this Flatpak
 -----------------------------------
@@ -351,7 +362,8 @@ in /app/share/licenses/io.github.bitpainter75.ferrumpix/.
 MIT License
 --------------------------------------------------------------------------------
 Used by: Avalonia UI, .NET, ReactiveUI, SkiaSharp, HarfBuzzSharp, Svg.Skia,
-Microsoft.Data.Sqlite with SQLitePCLRaw, QRCoder, ONNX Runtime, Phosphor Icons.
+Microsoft.Data.Sqlite with SQLitePCLRaw, QRCoder, ONNX Runtime, Phosphor Icons,
+ZstdSharp.Port.
 The copyright line below is the one from QRCoder; each component carries its own,
 named in the section above.
 
@@ -631,9 +643,9 @@ PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 --------------------------------------------------------------------------------
 BSD 3-Clause License
 --------------------------------------------------------------------------------
-Used by: XmpCore (as a port of Adobe's XMP Toolkit SDK, whose text this is) and
-BitMiracle.LibTiff.NET, which carries its own copyright line under the same
-conditions; libjxl from the runtime is under the same licence.
+Used by: XmpCore (as a port of Adobe's XMP Toolkit SDK, whose text this is),
+BitMiracle.LibTiff.NET and Zstandard, as ported in ZstdSharp.Port; each carries
+its own copyright line, named above, under the same conditions; libjxl from the runtime is under the same licence.
 
 BSD 3-Clause License
 

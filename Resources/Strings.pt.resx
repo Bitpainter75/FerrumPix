@@ -14300,13 +14300,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>Nenhuma pré-visualização legível no ficheiro</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Os ficheiros Affinity só podem ser impressos ou exportados a partir do editor, e apenas no tamanho da sua pré-visualização.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Os ficheiros Affinity só podem ser impressos ou exportados a partir do editor.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Este ficheiro Affinity não contém nenhuma pré-visualização que o FerrumPix consiga ler. Para o editar, exporte o documento do Affinity como PSD ou TIFF e abra esse ficheiro.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Nota sobre o ficheiro Affinity</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>O FerrumPix lê apenas a pré-visualização incorporada dos ficheiros Affinity, sem camadas. Aqui tem {0} x {1} píxeis, seja qual for o tamanho do documento. Ao guardar é sempre criado um novo ficheiro e o ficheiro Affinity fica inalterado. Para a resolução total, exporte o documento do Affinity como PSD ou TIFF e abra esse ficheiro.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>A pré-visualização no ficheiro mostra tudo, mas tem apenas {0} x {1} píxeis; o documento tem {2} x {3}. O ficheiro Affinity fica sempre inalterado.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Abrir com camadas</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Só pré-visualização</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Camadas que o FerrumPix não consegue ler e que faltam: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Camadas sem os seus efeitos, como sombra, brilho ou contorno: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Ajustes e filtros em falta: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Camadas com um modo de mistura ou uma propriedade que o FerrumPix não conhece: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Textos que chegam como imagem e podem diferir no tipo de letra ou na posição: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Documentos incorporados que o ficheiro só contém em tamanho reduzido e que ficam desfocados: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>O resultado difere visivelmente da pré-visualização no ficheiro.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>O resultado difere visivelmente da pré-visualização no ficheiro, sem que o FerrumPix reconheça o motivo.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>O documento usa CMYK ou um perfil de cor próprio, as cores podem diferir visivelmente.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>O ficheiro tem {0} páginas, é aberta a primeira.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>O ficheiro não contém pré-visualização, por isso não foi possível comparar o resultado.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>O FerrumPix não consegue ler deste ficheiro Affinity nem as camadas nem uma pré-visualização. Para o editar, exporte o documento do Affinity como PSD ou TIFF e abra esse ficheiro.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>O ficheiro provém de uma versão do Affinity cujas camadas o FerrumPix não consegue ler.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>O documento é demasiado grande para ser aberto com as suas camadas.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>As camadas deste ficheiro estão danificadas e não podem ser lidas com segurança.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>É aberta a pré-visualização incorporada de {0} x {1} píxeis, seja qual for o tamanho do documento. Ao guardar é sempre criado um novo ficheiro e o ficheiro Affinity fica inalterado. Para a resolução total, exporte o documento do Affinity como PSD ou TIFF e abra esse ficheiro.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Camadas importadas de forma incompleta</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Cor mais escura</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Cor mais clara</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Descompactar ficheiros Affinity</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

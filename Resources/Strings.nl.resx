@@ -14341,13 +14341,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>Geen leesbaar voorbeeld in het bestand</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Affinity-bestanden kunnen alleen vanuit de editor worden afgedrukt of geëxporteerd, en alleen in de grootte van hun voorbeeld.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Affinity-bestanden kunnen alleen vanuit de editor worden afgedrukt of geëxporteerd.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Dit Affinity-bestand bevat geen voorbeeld dat FerrumPix kan lezen. Exporteer het document in Affinity als PSD of TIFF en open dat bestand om het te bewerken.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Opmerking bij het Affinity-bestand</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix leest uit Affinity-bestanden alleen het ingesloten voorbeeld, zonder lagen. Het is hier {0} x {1} pixels, hoe groot het document ook is. Opslaan maakt altijd een nieuw bestand, het Affinity-bestand blijft ongewijzigd. Exporteer het document voor de volledige resolutie in Affinity als PSD of TIFF en open dat bestand.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>Het voorbeeld in het bestand toont alles, maar is slechts {0} x {1} pixels; het document is {2} x {3}. Het Affinity-bestand blijft in elk geval ongewijzigd.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Openen met lagen</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Alleen voorbeeld</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Lagen die FerrumPix niet kan lezen en die ontbreken: {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Lagen zonder hun effecten zoals schaduw, gloed of omtrek: {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Ontbrekende aanpassingen en filters: {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Lagen met een overvloeimodus of eigenschap die FerrumPix niet kent: {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Teksten die als afbeelding komen en in lettertype of positie kunnen afwijken: {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Ingesloten documenten die alleen verkleind in het bestand staan en onscherp zijn: {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>Het resultaat wijkt zichtbaar af van het voorbeeld in het bestand.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>Het resultaat wijkt zichtbaar af van het voorbeeld in het bestand, zonder dat FerrumPix de reden herkent.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>Het document gebruikt CMYK of een eigen kleurprofiel, de kleuren kunnen zichtbaar afwijken.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>Het bestand heeft {0} pagina's, de eerste wordt geopend.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>Het bestand bevat geen voorbeeld, daarom kon het resultaat niet worden vergeleken.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix kan uit dit Affinity-bestand de lagen noch een voorbeeld lezen. Exporteer het document in Affinity als PSD of TIFF en open dat bestand om het te bewerken.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>Het bestand komt uit een versie van Affinity waarvan FerrumPix de lagen niet kan lezen.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>Het document is te groot om met zijn lagen te openen.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>De lagen van dit bestand zijn beschadigd en kunnen niet betrouwbaar worden gelezen.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>Het ingesloten voorbeeld van {0} x {1} pixels wordt geopend, hoe groot het document ook is. Opslaan maakt altijd een nieuw bestand, het Affinity-bestand blijft ongewijzigd. Exporteer het document voor de volledige resolutie in Affinity als PSD of TIFF en open dat bestand.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Lagen onvolledig overgenomen</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Donkerdere kleur</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Lichtere kleur</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Affinity-bestanden uitpakken</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

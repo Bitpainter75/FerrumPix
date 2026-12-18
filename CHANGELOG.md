@@ -48,10 +48,12 @@
   then shows that variant as it was last saved, in the crop and rotation of the photo you are editing.
   Each photo starts with your own development again.
 
-- **Affinity files show up.** Gallery and viewer now show .af, .afphoto, .afdesign and .afpub files with
-  the small preview stored inside them. The editor opens that preview as a flat picture and tells you its
-  size; layers and the full resolution cannot be read. What you make of it is saved as a new file, and the
-  Affinity file is never changed.
+- **Affinity files open with their layers.** The editor now opens .af, .afphoto, .afdesign and .afpub files
+  in full size with their picture layers, masks, groups, text and shapes. Simple text stays text you can
+  keep typing on. Effects and adjustments do not come along; if something is missing, FerrumPix names it
+  first and lets you choose between the layers and the small preview stored in the file. Colours of CMYK
+  documents can look different. Gallery and viewer show the stored preview. What you make of it is saved as
+  a new file, and the Affinity file is never changed.
 
 - **The Docker image opens HEIC photos.** Pictures from an iPhone now show up there without installing
   anything. All other packages still use the HEIC decoder of your system.

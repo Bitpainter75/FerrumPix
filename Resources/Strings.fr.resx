@@ -14301,13 +14301,82 @@
   <data name="Keine_lesbare_Vorschau_in_der_Datei_0d6dad09" xml:space="preserve">
     <value>Aucun aperçu lisible dans le fichier</value>
   </data>
-  <data name="Affinity_Dateien_lassen_sich_nur_im_Editor_druck_1f9bb6e1" xml:space="preserve">
-    <value>Les fichiers Affinity ne peuvent être imprimés ou exportés que depuis l'éditeur, et seulement à la taille de leur aperçu.</value>
+  <data name="Affinity_Dateien_lassen_sich_nur_aus_dem_Editor__1c4a7d4e" xml:space="preserve">
+    <value>Les fichiers Affinity ne peuvent être imprimés ou exportés que depuis l'éditeur.</value>
   </data>
-  <data name="Diese_Affinity_Datei_enth_lt_keine_Vorschau_die__01c0c19d" xml:space="preserve">
-    <value>Ce fichier Affinity ne contient aucun aperçu lisible par FerrumPix. Pour le modifier, exportez le document depuis Affinity au format PSD ou TIFF et ouvrez ce fichier.</value>
+  <data name="Hinweis_zur_Affinity_Datei_172981ca" xml:space="preserve">
+    <value>Remarque sur le fichier Affinity</value>
   </data>
-  <data name="FerrumPix_liest_aus_Affinity_Dateien_nur_die_ein_89de6063" xml:space="preserve">
-    <value>FerrumPix ne lit que l'aperçu intégré des fichiers Affinity, sans les calques. Il mesure ici {0} x {1} pixels, quelle que soit la taille du document. L'enregistrement crée toujours un nouveau fichier et le fichier Affinity reste inchangé. Pour la pleine résolution, exportez le document depuis Affinity au format PSD ou TIFF et ouvrez ce fichier.</value>
+  <data name="Die_Vorschau_in_der_Datei_zeigt_alles_hat_aber_n_8e3cd8bc" xml:space="preserve">
+    <value>L'aperçu du fichier montre tout, mais ne mesure que {0} x {1} pixels ; le document mesure {2} x {3}. Le fichier Affinity reste inchangé dans tous les cas.</value>
+  </data>
+  <data name="Mit_Ebenen_ffnen_1f1f5e1a" xml:space="preserve">
+    <value>Ouvrir avec les calques</value>
+  </data>
+  <data name="Nur_Vorschau_68f4f439" xml:space="preserve">
+    <value>Aperçu seulement</value>
+  </data>
+  <data name="Ebenen_die_FerrumPix_nicht_lesen_kann_und_die_fe_bb26909b" xml:space="preserve">
+    <value>Calques que FerrumPix ne peut pas lire et qui manquent : {0}.</value>
+  </data>
+  <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
+    <value>Calques sans leurs effets comme l'ombre, la lueur ou le contour : {0}.</value>
+  </data>
+  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+    <value>Réglages et filtres manquants : {0}.</value>
+  </data>
+  <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
+    <value>Calques avec un mode de fusion ou une propriété que FerrumPix ne connaît pas : {0}.</value>
+  </data>
+  <data name="Texte_die_als_Bild_kommen_und_in_Schrift_oder_La_d214a03c" xml:space="preserve">
+    <value>Textes repris en image, dont la police ou la position peut différer : {0}.</value>
+  </data>
+  <data name="Eingebettete_Dokumente_die_in_der_Datei_nur_verk_952f7414" xml:space="preserve">
+    <value>Documents incorporés que le fichier ne contient qu'en taille réduite et qui sont flous : {0}.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_fa977e0c" xml:space="preserve">
+    <value>Le résultat diffère visiblement de l'aperçu du fichier.</value>
+  </data>
+  <data name="Das_Ergebnis_weicht_sichtbar_von_der_Vorschau_in_b5fa26c0" xml:space="preserve">
+    <value>Le résultat diffère visiblement de l'aperçu du fichier sans que FerrumPix en reconnaisse la raison.</value>
+  </data>
+  <data name="Das_Dokument_ist_in_CMYK_oder_mit_einem_eigenen__2739b249" xml:space="preserve">
+    <value>Le document utilise le CMJN ou son propre profil de couleurs, les couleurs peuvent différer visiblement.</value>
+  </data>
+  <data name="Die_Datei_hat_0_Seiten_ge_ffnet_wird_die_erste_1644390a" xml:space="preserve">
+    <value>Le fichier contient {0} pages, la première est ouverte.</value>
+  </data>
+  <data name="Die_Datei_enth_lt_keine_Vorschau_das_Ergebnis_li_036ce4bd" xml:space="preserve">
+    <value>Le fichier ne contient pas d'aperçu, le résultat n'a donc pas pu être comparé.</value>
+  </data>
+  <data name="Aus_dieser_Affinity_Datei_kann_FerrumPix_weder_d_13a1b7fd" xml:space="preserve">
+    <value>FerrumPix ne peut lire ni les calques ni un aperçu de ce fichier Affinity. Pour le modifier, exportez le document depuis Affinity au format PSD ou TIFF et ouvrez ce fichier.</value>
+  </data>
+  <data name="Die_Datei_stammt_aus_einer_Fassung_von_Affinity__ab5a36bf" xml:space="preserve">
+    <value>Le fichier provient d'une version d'Affinity dont FerrumPix ne peut pas lire les calques.</value>
+  </data>
+  <data name="Das_Dokument_ist_zu_gro_um_es_mit_seinen_Ebenen__8d88f9e7" xml:space="preserve">
+    <value>Le document est trop grand pour être ouvert avec ses calques.</value>
+  </data>
+  <data name="Die_Ebenen_dieser_Datei_sind_besch_digt_und_lass_610aae47" xml:space="preserve">
+    <value>Les calques de ce fichier sont endommagés et ne peuvent pas être lus de façon sûre.</value>
+  </data>
+  <data name="Ge_ffnet_wird_die_eingebettete_Vorschau_mit_0_x__bcbe57bf" xml:space="preserve">
+    <value>L'aperçu intégré de {0} x {1} pixels est ouvert, quelle que soit la taille du document. L'enregistrement crée toujours un nouveau fichier et le fichier Affinity reste inchangé. Pour la pleine résolution, exportez le document depuis Affinity au format PSD ou TIFF et ouvrez ce fichier.</value>
+  </data>
+  <data name="Ebenen_unvollst_ndig_bernommen_b228c11c" xml:space="preserve">
+    <value>Calques repris incomplètement</value>
+  </data>
+  <data name="Dunklere_Farbe_d7dae9c7" xml:space="preserve">
+    <value>Couleur plus foncée</value>
+  </data>
+  <data name="Hellere_Farbe_a642b16c" xml:space="preserve">
+    <value>Couleur plus claire</value>
+  </data>
+  <data name="Affinity_Dateien_entpacken_422d3bcc" xml:space="preserve">
+    <value>Décompression des fichiers Affinity</value>
+  </data>
+  <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
+    <value>ZstdSharp.Port 0.9</value>
   </data>
 </root>

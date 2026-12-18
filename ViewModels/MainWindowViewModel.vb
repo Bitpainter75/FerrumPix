@@ -20,6 +20,15 @@ Namespace ViewModels
         Cancelled
     End Enum
 
+    ''' <summary>Die Antwort auf die Frage, wie eine Affinity-Datei aufgehen soll, von der nicht alles
+    ''' ankommt.</summary>
+    Public Enum AffinityOpenChoice
+        Cancelled
+        WithLayers
+        ''' Die kleine eingebettete Vorschau als flaches Bild.
+        PreviewOnly
+    End Enum
+
     ''' <summary>Die Antwort auf die Frage, wenn "Speichern" ins Rezept gehen soll, die Bearbeitung
     ''' aber nicht hineinpasst (IEditorHost.ShowRecipeDoesNotFitAsync).</summary>
     Public Enum RecipeDoesNotFitChoice
@@ -5741,6 +5750,19 @@ Namespace ViewModels
             If result Is Nothing Then Return RecipeDoesNotFitChoice.Cancelled
             If String.Equals(result, "Secondary", StringComparison.Ordinal) Then Return RecipeDoesNotFitChoice.SaveAs
             Return RecipeDoesNotFitChoice.ProjectBeside
+        End Function
+
+        ''' <summary>Die Frage beim Oeffnen einer Affinity-Datei, von der nicht alles ankommt. Die Ebenen
+        ''' stehen vorn: nur sie haben die volle Groesse des Dokuments.</summary>
+        Public Async Function ShowAffinityOpenAsync(message As String) As Task(Of AffinityOpenChoice) Implements IEditorHost.ShowAffinityOpenAsync
+            Dim result = Await ShowDialogAsync(AppDialogKind.Message,
+                                               LocalizationService.T("Nicht alles lässt sich als Ebene übernehmen"),
+                                               message, "",
+                                               LocalizationService.T("Mit Ebenen öffnen"), LocalizationService.T("Abbrechen"),
+                                               LocalizationService.T("Nur Vorschau"))
+            If result Is Nothing Then Return AffinityOpenChoice.Cancelled
+            If String.Equals(result, "Secondary", StringComparison.Ordinal) Then Return AffinityOpenChoice.PreviewOnly
+            Return AffinityOpenChoice.WithLayers
         End Function
 
         ''' <summary>Die Frage, wenn "Speichern" ueber die geoeffnete Datei ginge, ein anderes
