@@ -23034,7 +23034,7 @@ Namespace ViewModels
                 fpxAdjustments = affinityLoad.Adjustments
                 newRenderSourcePathOverride = affinityLoad.BaseImagePath
                 newFpxTempDir = affinityLoad.TempDir
-                RememberAffinityOpenMode(imagePath, affinityLoad.Mode)
+                RememberAffinityOpenMode(imagePath, affinityLoad.Mode, affinityLoad.MissingEffects)
             ElseIf RawSidecarService.HasRecipeBeside(imagePath) Then
                 ' Bleibt nach dem Zweig darüber eine Datei mit Rezept daneben (RAW, aber auch JPG,
                 ' PNG, TIFF und die uebrigen Rezeptformate): die zuletzt gespeicherten Regler kommen

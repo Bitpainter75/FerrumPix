@@ -50,8 +50,10 @@
 
 - **Affinity files open with their layers.** The editor now opens .af, .afphoto, .afdesign and .afpub files
   in full size with their picture layers, masks, groups, text and shapes. Simple text stays text you can
-  keep typing on. Effects and adjustments do not come along; if something is missing, FerrumPix names it
-  first and lets you choose between the layers and the small preview stored in the file. Colours of CMYK
+  keep typing on. Effects and adjustments do not come along. If only a few effects are missing and the
+  picture still matches the preview stored in the file, it opens right away and the status line names
+  them; if more is missing, FerrumPix names it first and lets you choose between the layers and that
+  small preview. Colours of CMYK
   documents can look different. Gallery and viewer show the stored preview. What you make of it is saved as
   a new file, and the Affinity file is never changed.
 

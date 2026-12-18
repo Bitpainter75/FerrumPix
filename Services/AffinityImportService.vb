@@ -95,6 +95,17 @@ Namespace Services
                     Return Gaps.Count > 0 OrElse MissingFonts.Count > 0 OrElse DiffersFromPreview
                 End Get
             End Property
+
+            ''' <summary>Fehlen nur Ebeneneffekte (Schatten, Schein, Kontur, Relief), und liegt das Ergebnis
+            ''' trotzdem unter der Grenze nahe an der Vorschau: eine kleine Luecke, die der Editor ohne
+            ''' Frage oeffnet und nur in der Statuszeile nennt. Ohne Vorschau gibt es keinen Beleg dafuer,
+            ''' dann bleibt es bei der Frage, ebenso bei jeder anderen Luecke und bei fehlenden Schriften.</summary>
+            Public ReadOnly Property LacksOnlyMinorEffects As Boolean
+                Get
+                    Return Gaps.Count = 1 AndAlso Gaps.ContainsKey(AffinityGap.Effect) AndAlso MissingFonts.Count = 0 AndAlso
+                           Not HasNoPreview AndAlso Not Double.IsNaN(PreviewDifference) AndAlso PreviewDifference < PreviewTolerance
+                End Get
+            End Property
         End Class
 
         ''' <summary>Liest die Datei als Ebenenstapel. Das Ergebnis ist nie Nothing; ohne Ebenen ist

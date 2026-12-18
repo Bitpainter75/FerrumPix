@@ -19,14 +19,19 @@ Namespace ViewModels
             PreviewOnly
             Layers
             IncompleteLayers
+            ''' <summary>Mit Ebenen, ohne Frage: es fehlen nur Effekte, und das Bild liegt nahe an der
+            ''' Vorschau. Die Statuszeile nennt, wie viele Ebenen ohne ihre Effekte kamen.</summary>
+            LayersWithoutEffects
         End Enum
 
         Private _affinityOpenMode As AffinityOpenMode = AffinityOpenMode.PreviewOnly
         Private _affinityOpenPath As String = ""
+        Private _affinityMissingEffects As Integer
 
-        Private Sub RememberAffinityOpenMode(filePath As String, mode As AffinityOpenMode)
+        Private Sub RememberAffinityOpenMode(filePath As String, mode As AffinityOpenMode, Optional missingEffects As Integer = 0)
             _affinityOpenPath = If(filePath, "")
             _affinityOpenMode = mode
+            _affinityMissingEffects = missingEffects
         End Sub
 
         ''' <summary>Was beim Oeffnen einer Affinity-Datei herauskommt. <see cref="Cancelled"/>: der
@@ -36,13 +41,17 @@ Namespace ViewModels
             Public Property BaseImagePath As String = ""
             Public Property TempDir As String = ""
             Public Property Mode As AffinityOpenMode
+            ''' <summary>Bei <see cref="AffinityOpenMode.LayersWithoutEffects"/> die Zahl der Ebenen ohne
+            ''' ihre Effekte.</summary>
+            Public Property MissingEffects As Integer
             Public Property Cancelled As Boolean
         End Class
 
         ''' <summary>Oeffnet eine Affinity-Datei fuer die Bearbeitung: mit ihren Ebenen, wenn sie sich
         ''' sicher lesen lassen, sonst mit der eingebetteten kleinen Vorschau.
         '''
-        ''' Kommt alles an, oeffnet das Dokument ohne Frage. Fehlt etwas, nennt die Frage es und laesst
+        ''' Kommt alles an, oeffnet das Dokument ohne Frage, ebenso, wenn nur Effekte fehlen und das Bild
+        ''' nahe an der Vorschau bleibt (die Statuszeile nennt sie). Fehlt etwas, nennt die Frage es und laesst
         ''' die Wahl zwischen den Ebenen, der Vorschau und Abbrechen; was nur die Farben oder weitere
         ''' Seiten betrifft, steht als Hinweis da. Nur beim Oeffnen: beim Blaettern
         ''' (LoadImageContentCore) bleibt es ohne Frage bei der Vorschau.
@@ -67,7 +76,21 @@ Namespace ViewModels
             Dim withLayers As New AffinityDocumentLoad With {
                 .Adjustments = imported.Adjustments, .BaseImagePath = imported.BaseImagePath, .TempDir = imported.TempDir,
                 .Mode = If(imported.IsIncomplete, AffinityOpenMode.IncompleteLayers, AffinityOpenMode.Layers)}
+            If imported.LacksOnlyMinorEffects Then
+                withLayers.Mode = AffinityOpenMode.LayersWithoutEffects
+                withLayers.MissingEffects = imported.Gaps(AffinityGap.Effect)
+            End If
             If isReload Then Return withLayers
+
+            ' Fehlen nur Effekte und bleibt das Bild nahe an der Vorschau, gibt es keine Frage: die Effekte
+            ' nennt die Statuszeile, Farben und Seiten wie bei einer vollstaendigen Datei ein Hinweis.
+            If withLayers.Mode = AffinityOpenMode.LayersWithoutEffects Then
+                Dim documentNotes = AffinityDocumentNotes(imported)
+                If documentNotes.Count > 0 Then
+                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Hinweis zur Affinity-Datei"), String.Join(" ", documentNotes))
+                End If
+                Return withLayers
+            End If
 
             Dim notes = AffinityImportNotes(imported)
             If Not imported.IsIncomplete Then
@@ -112,7 +135,7 @@ Namespace ViewModels
             Dim ignored = amountOf(AffinityGap.IgnoredProperty), reduced = amountOf(AffinityGap.ReducedEmbed)
             If missing > 0 Then notes.Add(String.Format(LocalizationService.T("Ebenen, die FerrumPix nicht lesen kann und die fehlen: {0}."), missing))
             If effects > 0 Then notes.Add(String.Format(LocalizationService.T("Ebenen ohne ihre Effekte wie Schatten, Schein oder Kontur: {0}."), effects))
-            If adjustmentLayers > 0 Then notes.Add(String.Format(LocalizationService.T("Korrekturen und Filter, die fehlen: {0}."), adjustmentLayers))
+            If adjustmentLayers > 0 Then notes.Add(String.Format(LocalizationService.T("Anpassungsebenen und Filter, die fehlen: {0}."), adjustmentLayers))
             If ignored > 0 Then notes.Add(String.Format(LocalizationService.T("Ebenen mit einer Mischmethode oder Eigenschaft, die FerrumPix nicht kennt: {0}."), ignored))
             If uncertainTexts > 0 Then notes.Add(String.Format(LocalizationService.T("Texte, die als Bild kommen und in Schrift oder Lage abweichen können: {0}."), uncertainTexts))
             If reduced > 0 Then notes.Add(String.Format(LocalizationService.T("Eingebettete Dokumente, die in der Datei nur verkleinert liegen und unscharf sind: {0}."), reduced))
@@ -123,9 +146,16 @@ Namespace ViewModels
                              LocalizationService.T("Das Ergebnis weicht sichtbar von der Vorschau in der Datei ab."),
                              LocalizationService.T("Das Ergebnis weicht sichtbar von der Vorschau in der Datei ab, ohne dass FerrumPix den Grund erkennt.")))
             End If
+            notes.AddRange(AffinityDocumentNotes(imported))
+            If imported.HasNoPreview Then notes.Add(LocalizationService.T("Die Datei enthält keine Vorschau, das Ergebnis ließ sich deshalb nicht vergleichen."))
+            Return notes
+        End Function
+
+        ''' <summary>Die Saetze zum Dokument selbst, nicht zu dem, was fehlt: Farben und Seiten.</summary>
+        Private Shared Function AffinityDocumentNotes(imported As AffinityImportService.AffinityImportResult) As List(Of String)
+            Dim notes As New List(Of String)()
             If imported.HasForeignColors Then notes.Add(LocalizationService.T("Das Dokument ist in CMYK oder mit einem eigenen Farbprofil angelegt, die Farben können sichtbar abweichen."))
             If imported.PageCount > 1 Then notes.Add(String.Format(LocalizationService.T("Die Datei hat {0} Seiten, geöffnet wird die erste."), imported.PageCount))
-            If imported.HasNoPreview Then notes.Add(LocalizationService.T("Die Datei enthält keine Vorschau, das Ergebnis ließ sich deshalb nicht vergleichen."))
             Return notes
         End Function
 
@@ -165,6 +195,9 @@ Namespace ViewModels
             If String.Equals(_affinityOpenPath, _currentImagePath, PathIdentity.Comparison) Then
                 If _affinityOpenMode = AffinityOpenMode.Layers Then Return ""
                 If _affinityOpenMode = AffinityOpenMode.IncompleteLayers Then Return "  •  " & LocalizationService.T("Ebenen unvollständig übernommen")
+                If _affinityOpenMode = AffinityOpenMode.LayersWithoutEffects Then
+                    Return "  •  " & String.Format(LocalizationService.T("Ebenen ohne ihre Effekte wie Schatten, Schein oder Kontur: {0}."), _affinityMissingEffects)
+                End If
             End If
             Return "  •  " & LocalizationService.T("Nur eingebettete Vorschau")
         End Function

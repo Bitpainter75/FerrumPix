@@ -14362,7 +14362,7 @@
   <data name="Ebenen_ohne_ihre_Effekte_wie_Schatten_Schein_ode_ef1a9794" xml:space="preserve">
     <value>Lag uden deres effekter som skygge, glød eller kontur: {0}.</value>
   </data>
-  <data name="Korrekturen_und_Filter_die_fehlen_0_02b6edf2" xml:space="preserve">
+  <data name="Anpassungsebenen_und_Filter_die_fehlen_0_d89c9b09" xml:space="preserve">
     <value>Justeringer og filtre, der mangler: {0}.</value>
   </data>
   <data name="Ebenen_mit_einer_Mischmethode_oder_Eigenschaft_d_c9dceb9a" xml:space="preserve">
