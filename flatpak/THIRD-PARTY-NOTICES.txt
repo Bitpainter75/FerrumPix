@@ -133,9 +133,9 @@ libraries are part of this package.
 3. Native libraries in this Flatpak
 -----------------------------------
 
-The Flatpak manifest builds the following libraries from their unmodified
-source as modules of this Flatpak. It names the exact source archives, commits
-and checksums of each. flatpak-builder places their license texts in
+The Flatpak manifest builds the following libraries from source as modules of
+this Flatpak. The source is unmodified unless an entry says otherwise. The
+manifest names the exact source archives, commits and checksums of each. flatpak-builder places their license texts in
 /app/share/licenses/io.github.bitpainter75.ferrumpix/.
 
   LibRaw
