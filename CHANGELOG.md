@@ -212,3 +212,8 @@
   or a title made it open without its starting values: darker on many Fujifilm photos, and without colour
   noise reduction and sharpening. It now opens as before, and photos you already marked are right again
   without doing anything. Your edits stay as they are.
+
+- **DNG files converted from RAW open as bright as the original.** If the shot was taken with a Fujifilm
+  dynamic range setting, Canon's highlight tone priority, Pentax highlight correction or below the base
+  ISO, its converted DNG opened clearly too dark or too bright. It now starts with the same brightness as the
+  RAW file. Photos you have already edited stay as they are.

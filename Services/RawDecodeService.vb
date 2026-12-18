@@ -6100,12 +6100,35 @@ Namespace Services
         Private Shared ReadOnly BaselineExposures As New Dictionary(Of String, Double)(StringComparer.Ordinal)
         Private Shared ReadOnly BaselineExposuresLock As New Object()
 
+        ''' <summary>Die Stufe einer Sony-Aufnahme aus ihren verschluesselten Bloecken, ohne sie die der vier
+        ''' aelteren Alpha. <paramref name="directories"/> traegt die Aufnahmedaten mit der ISO.</summary>
+        Private Shared Function SonyFileStops(model As String, tag9416 As Byte(), tag9405 As Byte(), tag2010 As Byte(),
+                                              directories As IEnumerable(Of MetadataExtractor.Directory)) As Double
+            Dim aboveBase = SonyStopsAboveBaseIso(model, tag9416, tag9405, tag2010)
+            ' Nur UNTER der Grund-ISO: darueber ist die Stufe die gewoehnliche Verstaerkung,
+            ' die das Referenzprogramm nicht ausgleicht.
+            If aboveBase.HasValue Then Return If(aboveBase.Value < -SonyBelowBaseMinimum, aboveBase.Value, 0.0)
+            Return -SonyAlphaLowIsoStops(model, CaptureIso(directories))
+        End Function
+
+        ''' <summary>Die ISO der Aufnahme, 0 ohne Angabe. Aus dem Aufnahme-Verzeichnis und nicht dem ersten:
+        ''' davor steht bei einer ARW das der Rohdaten.</summary>
+        Private Shared Function CaptureIso(directories As IEnumerable(Of MetadataExtractor.Directory)) As Integer
+            Dim capture = directories.OfType(Of MetadataExtractor.Formats.Exif.ExifSubIfdDirectory)().
+                FirstOrDefault(Function(d) d.ContainsTag(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagIsoEquivalent))
+            Dim iso As Integer
+            If capture Is Nothing OrElse
+               Not MetadataExtractor.DirectoryExtensions.TryGetInt32(capture, MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagIsoEquivalent, iso) Then Return 0
+            Return iso
+        End Function
+
         ''' <summary>Was die DATEI SELBST zu ihrer Grundhelligkeit sagt, in Blendenstufen. 0, wenn sie
         ''' nichts sagt - und das ist der Normalfall.
         '''
         ''' <para>Drei Quellen. Bei einer DNG das Feld BaselineExposure, eingetragen vom Schreiber der
         ''' Datei: der Kamera oder einer Firmware wie CHDK; eine aus einer anderen RAW umgewandelte
-        ''' DNG (OriginalRawFileName) sagt nichts, sie entwickelt wie ihr Original. Der Bestandslauf über 462
+        ''' DNG (OriginalRawFileName) entwickelt wie ihr Original und bekommt dessen Stufe aus den
+        ''' mitgenommenen Herstellerdaten (<see cref="ConvertedDngStops"/>). Der Bestandslauf über 462
         ''' RAW-Dateien fand 21 DNGs, davon 17 mit dem Feld und 16 mit einem Wert ungleich null:
         ''' alle negativ zwischen -0,2 und -1,0 Stufen. Dasselbe Feld tragen die 3FR und FFF neuerer
         ''' Hasselblads (siehe <see cref="DeclaredBaselineExposure"/>). Bei einer Fujifilm-RAF der
@@ -6215,23 +6238,10 @@ Namespace Services
                 If isArw Then
                     Dim ifd0Arw = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault()
                     Dim sony = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.SonyType1MakernoteDirectory)().FirstOrDefault()
-                    Dim aboveBase = SonyStopsAboveBaseIso(ifd0Arw?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel),
-                                                          ByteArray(sony?.GetObject(SonyTag9416)),
-                                                          ByteArray(sony?.GetObject(SonyTag9405)),
-                                                          ByteArray(sony?.GetObject(SonyTag2010)))
-                    ' Nur UNTER der Grund-ISO: darueber ist die Stufe die gewoehnliche Verstaerkung,
-                    ' die das Referenzprogramm nicht ausgleicht.
-                    If aboveBase.HasValue Then
-                        stops = If(aboveBase.Value < -SonyBelowBaseMinimum, aboveBase.Value, 0.0)
-                    Else
-                        ' Das Aufnahme-Verzeichnis und nicht das erste: davor steht bei einer ARW das der Rohdaten.
-                        Dim subIfdArw = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifSubIfdDirectory)().
-                            FirstOrDefault(Function(d) d.ContainsTag(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagIsoEquivalent))
-                        Dim isoArw As Integer
-                        If subIfdArw Is Nothing OrElse
-                           Not MetadataExtractor.DirectoryExtensions.TryGetInt32(subIfdArw, MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagIsoEquivalent, isoArw) Then isoArw = 0
-                        stops = -SonyAlphaLowIsoStops(ifd0Arw?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel), isoArw)
-                    End If
+                    stops = SonyFileStops(ifd0Arw?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel),
+                                          ByteArray(sony?.GetObject(SonyTag9416)),
+                                          ByteArray(sony?.GetObject(SonyTag9405)),
+                                          ByteArray(sony?.GetObject(SonyTag2010)), verzeichnisse)
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6293,14 +6303,19 @@ Namespace Services
                 Dim ifd0 = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault()
                 ' EINE UMGEWANDELTE DNG entwickelt wie ihr Original. Der Umwandler schreibt seinen
                 ' Wert fuer das Kameramodell hinein, und genau der steckt schon im Eintrag der
-                ' Kameratabelle; die Original-RAW bekommt keinen Startwert. Mit ihm kam eine aus
+                ' Kameratabelle; die Original-RAW bekommt ihn nicht. Mit ihm kam eine aus
                 ' einer ARW umgewandelte DNG der A7 IV um 0,35 Stufen heller heraus als die ARW
                 ' selbst und als das Referenzprogramm. Kamera-eigene DNGs tragen das Feld nicht.
+                ' Was sie wie ihr Original bekommt, ist die Stufe der einzelnen Aufnahme, aus den
+                ' mitgenommenen Herstellerdaten (RawDecodeServiceConvertedDng.vb). Eine lineare
+                ' umgewandelte DNG laeuft an der Basisstufe vorbei und bleibt bei 0.
                 If ifd0 IsNot Nothing AndAlso ifd0.ContainsTag(OriginalRawFileNameTag) Then
+                    stops = If(MainImageInterpretation(verzeichnisse) = LinearRawInterpretation, 0.0,
+                               ConvertedDngStops(path, verzeichnisse, ifd0))
                     SyncLock BaselineExposuresLock
-                        BaselineExposures(cacheKey) = 0.0
+                        BaselineExposures(cacheKey) = stops
                     End SyncLock
-                    Return 0.0
+                    Return stops
                 End If
                 stops = DeclaredBaselineExposure(ifd0)
             Catch
@@ -6339,7 +6354,13 @@ Namespace Services
         ''' belichtet.</summary>
         Public Shared Function ReadFujiRawExposureBias(path As String) As Double?
             Dim value As Byte() = Nothing
-            If Not TryReadRafHeaderEntry(path, RafRawExposureBiasTag, value) OrElse value Is Nothing OrElse value.Length < 4 Then Return Nothing
+            If Not TryReadRafHeaderEntry(path, RafRawExposureBiasTag, value) Then Return Nothing
+            Return FujiRawExposureBiasFrom(value)
+        End Function
+
+        ''' <summary>Der Versatz aus dem Inhalt des Feldes RawExposureBias, Nothing, wenn er nicht passt.</summary>
+        Private Shared Function FujiRawExposureBiasFrom(value As Byte()) As Double?
+            If value Is Nothing OrElse value.Length < 4 Then Return Nothing
             Dim numerator = (CInt(value(0)) << 8) Or CInt(value(1))
             If numerator > 32767 Then numerator -= 65536
             Dim denominator = (CInt(value(2)) << 8) Or CInt(value(3))
@@ -6521,7 +6542,11 @@ Namespace Services
         ''' CR3 in der CTMD-Spur), an der Stelle, die canonColorDataLayouts fuer ihre Fassung nennt.
         ''' Nothing bei unbekannter Fassung oder unplausiblen Worten.</summary>
         Public Shared Function CanonNormalWhiteLevel(path As String) As Integer?
-            Dim words = CanonColorData.ReadColorData(path)
+            Return CanonNormalWhiteLevelFromWords(CanonColorData.ReadColorData(path))
+        End Function
+
+        ''' <summary>Wie <see cref="CanonNormalWhiteLevel"/>, aus schon gelesener ColorData.</summary>
+        Private Shared Function CanonNormalWhiteLevelFromWords(words As UShort()) As Integer?
             If words Is Nothing OrElse words.Length = 0 Then Return Nothing
             Dim layoutKey = words(0).ToString(Globalization.CultureInfo.InvariantCulture) & "|" & words.Length.ToString(Globalization.CultureInfo.InvariantCulture)
             Dim blackWord As Integer
@@ -6539,7 +6564,13 @@ Namespace Services
             Dim quality As Integer
             If canon IsNot Nothing AndAlso MetadataExtractor.DirectoryExtensions.TryGetInt32(canon, CanonSRawQualityTag, quality) AndAlso
                quality <> 0 Then Return 0.0
-            Dim normal = CanonNormalWhiteLevel(path)
+            Return CanonWhiteLevelStopsFor(path, ifd0, CanonNormalWhiteLevel(path))
+        End Function
+
+        ''' <summary>Die Stufe zu einem schon gelesenen Weisspegel, gegen den Bezug des Modells.</summary>
+        Private Shared Function CanonWhiteLevelStopsFor(path As String,
+                                                        ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
+                                                        normal As Integer?) As Double
             If Not normal.HasValue Then Return 0.0
             Dim reference = 0
             Dim facts = ReadFileMetadata(path)
