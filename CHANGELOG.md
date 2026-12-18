@@ -202,3 +202,8 @@
   from a FerrumPix version that develops the file at a slightly different size, the editor reported the
   photo as denoised but showed it unchanged. Such a result is now computed again and replaced when you
   save.
+
+- **A star no longer changes how a RAW photo looks.** Giving an unedited RAW a star, a label, a keyword
+  or a title made it open without its starting values: darker on many Fujifilm photos, and without colour
+  noise reduction and sharpening. It now opens as before, and photos you already marked are right again
+  without doing anything. Your edits stay as they are.

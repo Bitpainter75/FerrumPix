@@ -621,15 +621,6 @@ Namespace Services
             If adjustments Is Nothing Then Return UnknownRecipe
             DenoiseModelService.MigrateLegacyRecipe(adjustments, file)
             Dim key = NormalizedRecipe(adjustments)
-            ' Eine Datei, die nur Katalogdaten traegt (angelegt von einem Stern oder Stichwort, mit
-            ' neutralem Rezept und ohne Vermerk "bearbeitet"), hat kein Rezept. Sonst hielte das
-            ' Speichern im Editor einen Stern, der waehrenddessen vergeben wurde, fuer ein fremdes
-            ' Rezept und hoebe die Datei auf.
-            If variantId.Length = 0 AndAlso root.Attribute(EditedAttribute) Is Nothing AndAlso
-               String.Equals(key, NormalizedRecipe(New ImageAdjustments()), StringComparison.Ordinal) Then Return Nothing
-            ' Dieselbe Fassung der CHDK-Entwicklung wie jeder Leser (ApplyChdkVersionOnRead): ein
-            ' Editor, der das Rezept so gelesen und nicht veraendert hat, vergleicht sonst seine
-            ' Fassung mit der gespeicherten und hielte sie fuer eine eigene Aenderung.
             Dim editedMark As Boolean? = Nothing
             If variantId.Length > 0 Then
                 editedMark = variants.Find(variantId).Edited
@@ -637,6 +628,13 @@ Namespace Services
                 Dim editedValue = root.Attribute(EditedAttribute)?.Value
                 If editedValue IsNot Nothing Then editedMark = String.Equals(editedValue, "true", StringComparison.OrdinalIgnoreCase)
             End If
+            ' Eine Datei, die nur Katalogdaten traegt (angelegt von einem Stern oder Stichwort), hat kein
+            ' Rezept (CarriesNoRecipe). Sonst hielte das Speichern im Editor einen Stern, der
+            ' waehrenddessen vergeben wurde, fuer ein fremdes Rezept und hoebe die Datei auf.
+            If CarriesNoRecipe(adjustments, editedMark) Then Return Nothing
+            ' Dieselbe Fassung der CHDK-Entwicklung wie jeder Leser (ApplyChdkVersionOnRead): ein
+            ' Editor, der das Rezept so gelesen und nicht veraendert hat, vergleicht sonst seine
+            ' Fassung mit der gespeicherten und hielte sie fuer eine eigene Aenderung.
             Dim storedAspectCrop = adjustments.RawCameraAspectCrop
             ApplyChdkVersionOnRead(rawPath, adjustments, editedMark)
             If adjustments.ChdkDevelopmentVersion <> 0 OrElse adjustments.HighlightColorVersion <> 0 OrElse
@@ -942,6 +940,7 @@ Namespace Services
         ''' <summary>Schreibt eine bewusste Katalogaenderung in die .fpxmp und erhaelt dabei das
         ''' vorhandene Bearbeitungsrezept. Gibt es noch keine Sidecar, wird eine mit neutralem Rezept
         ''' angelegt - Katalogdaten sind seit Formatversion 2 selbst ein legitimer Sidecar-Inhalt.
+        ''' Entwickelt wird eine RAW damit weiter wie ohne Datei (<see cref="ApplyRulesOnRead"/>).
         '''
         ''' EINE VORHANDENE, ABER NICHT LESBARE DATEI BLEIBT UNANGETASTET, und das Ergebnis ist False.
         ''' Defektes XML, eine Formatversion aus einer neueren Fassung, ein unlesbares Rezept oder ein
@@ -1034,6 +1033,10 @@ Namespace Services
                                                     Optional decideEdited As Func(Of ImageAdjustments, Boolean) = Nothing) As ModifyRecipeResult
             If String.IsNullOrWhiteSpace(rawPath) OrElse createWhenMissing Is Nothing OrElse modify Is Nothing Then Return ModifyRecipeResult.Failed
             Try
+                ' Traegt die Datei kein Rezept, liest ReadRecipe unten die Startwerte samt Farbfakten.
+                ' Formate, die dafuer entpackt werden, warten an der Decode-Schleuse; das soll nicht
+                ' unter der Schreibsperre geschehen. Einmal vorab gelesen, sind sie gemerkt.
+                If DevelopsWithStartValues(rawPath) Then CaptureWhiteBalanceService.ForRawFile(VariantKey.FileOf(rawPath))
                 ' Die Sperre im Prozess, die ueber Prozesse hinweg und der Vergleich vor dem
                 ' Umbenennen (siehe den Block bei TryWriteChecked). Aendert ein anderes Programm die
                 ' Datei zwischen Lesen und Schreiben, wird neu gelesen und die Aenderung noch einmal
@@ -2389,8 +2392,72 @@ Namespace Services
         ''' die Fassung der CHDK-Entwicklung beim Lesen (<see cref="ApplyChdkVersionOnRead"/>).</summary>
         Private Shared Function IsEditedByRule(path As String, adjustments As ImageAdjustments, editedMark As Boolean?) As Boolean
             If editedMark.HasValue Then Return editedMark.Value
+            If CarriesNoRecipe(adjustments, editedMark) Then Return False
             Return adjustments IsNot Nothing AndAlso
                    adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion, withCaptureWhiteBalance:=False), lenient:=True)
+        End Function
+
+        ''' <summary>Traegt die Begleitdatei gar kein Rezept, nur Sterne, Etikett, Favorit, Stichwoerter,
+        ''' Titel, Ort oder andere Metadaten? Ihre Schreiber (<see cref="TryWriteCatalog"/>,
+        ''' <see cref="TryWriteDescription"/>, <see cref="TryImportMetadataFromForeignCatalog"/>) legen
+        ''' eine fehlende Datei mit einem neuen, neutralen Rezept an, weil das Format eines verlangt.
+        ''' Das ist ein Platzhalter und keine Entwicklung.
+        '''
+        ''' SO IST ER VON EINER BEARBEITUNG ZU UNTERSCHEIDEN, auch von einer, die alle Regler auf 0
+        ''' stellt: der Editor schreibt immer die Masse der Quelle ins Rezept (SourceWidthPixels), und
+        ''' die uebrigen Bearbeitungswege (Drehen, Stapel, Einfuegen) setzen auf den Startwerten auf
+        ''' oder haengen einen Schritt an; seit es den Vermerk "bearbeitet" gibt, setzen sie ihn dazu.
+        ''' Verglichen wird deshalb das GANZE Rezept mit einem neuen: jeder Wert, jedes unbekannte Feld
+        ''' und der Vermerk machen es zu einem Rezept, das bleibt, wie es ist.</summary>
+        Private Shared Function CarriesNoRecipe(adjustments As ImageAdjustments, editedMark As Boolean?) As Boolean
+            If adjustments Is Nothing OrElse editedMark.GetValueOrDefault() Then Return False
+            ' Der Regelfall einer Bearbeitung, ohne Serialisieren.
+            If adjustments.SourceWidthPixels <> 0 OrElse adjustments.Exposure <> 0.0F Then Return False
+            Dim copy = adjustments.Clone()
+            ' Zwei Vorgaben haben sich geaendert, seit es solche Dateien gibt: das Verfahren der
+            ' Rauschminderung (ohne Staerke bedeutungslos) und die Farbe der Leinwand (ohne Leinwand
+            ' ebenso). Ein Platzhalter von damals traegt die alten.
+            Dim neutral As New ImageAdjustments()
+            If copy.NoiseReduction = 0.0F Then copy.NoiseReductionMethod = neutral.NoiseReductionMethod
+            If copy.GeometryOperations Is Nothing OrElse copy.GeometryOperations.Count = 0 Then
+                copy.CanvasBackgroundColor = neutral.CanvasBackgroundColor
+            End If
+            Return String.Equals(NormalizedRecipe(copy), NeutralRecipeKey.Value, StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Ein neues Rezept in der Form von <see cref="NormalizedRecipe"/>.</summary>
+        Private Shared ReadOnly NeutralRecipeKey As New Lazy(Of String)(Function() NormalizedRecipe(New ImageAdjustments()))
+
+        ''' <summary>Das Rezept, mit dem ein Leser entwickelt, aus dem gespeicherten: traegt die
+        ''' Begleitdatei einer RAW gar keines (<see cref="CarriesNoRecipe"/>), sind es die Startwerte,
+        ''' mit denen die Datei auch ohne Begleitdatei entwickelt (ImageAdjustments.ForUneditedRaw).
+        ''' Sonst naehme ein Stern der Aufnahme ihre Grundbelichtung, die Farbrauschminderung, Schaerfe
+        ''' und Kalibrierung.
+        '''
+        ''' BEIM LESEN UND NICHT BEIM ANLEGEN: in die Datei geschriebene Startwerte waeren die jenes
+        ''' Tages. Aendern sich Kameratabelle oder Einstellungen, entwickelte eine RAW mit Stern anders
+        ''' als dieselbe ohne. So gelten immer die von jetzt, auch fuer schon vorhandene Dateien, und
+        ''' die Datei bleibt unberuehrt.</summary>
+        Private Shared Sub ApplyRulesOnRead(rawPath As String, ByRef adjustments As ImageAdjustments, editedMark As Boolean?)
+            If CarriesNoRecipe(adjustments, editedMark) Then
+                Dim file = VariantKey.FileOf(rawPath)
+                If RawPreviewService.IsSupportedRaw(file) Then
+                    adjustments = ImageAdjustments.ForUneditedRaw(file)
+                    Return
+                End If
+            End If
+            ApplyChdkVersionOnRead(rawPath, adjustments, editedMark)
+        End Sub
+
+        ''' <summary>Ob die Begleitdatei dieser RAW kein Rezept traegt und die Datei deshalb mit den
+        ''' Startwerten von jetzt entwickelt. Nein ohne Begleitdatei. Fuer den Kachelnamen.</summary>
+        Friend Shared Function DevelopsWithStartValues(rawPath As String) As Boolean
+            If Not RawPreviewService.IsSupportedRaw(VariantKey.FileOf(rawPath)) Then Return False
+            Dim adjustments As ImageAdjustments = Nothing
+            Dim developedThumbnail As Boolean
+            Dim edited As Boolean? = Nothing
+            ReadRecipeCore(rawPath, adjustments, developedThumbnail, edited)
+            Return CarriesNoRecipe(adjustments, edited)
         End Function
 
         ''' <summary>Die Fassung der CHDK-Entwicklung eines GELESENEN Rezepts
@@ -2669,12 +2736,12 @@ Namespace Services
             Dim developedThumbnail As Boolean
             Dim edited As Boolean? = Nothing
             Dim state = ReadRecipeCore(rawPath, adjustments, developedThumbnail, edited)
-            ApplyChdkVersionOnRead(rawPath, adjustments, edited)
+            ApplyRulesOnRead(rawPath, adjustments, edited)
             Return state
         End Function
 
-        ''' <summary>Das Rezept, wie es in der Datei steht, ohne die Fassung der CHDK-Entwicklung beim
-        ''' Lesen (<see cref="ApplyChdkVersionOnRead"/>). Fuer Schreiber, die das gelesene Rezept
+        ''' <summary>Das Rezept, wie es in der Datei steht, ohne die Regeln beim
+        ''' Lesen (<see cref="ApplyRulesOnRead"/>). Fuer Schreiber, die das gelesene Rezept
         ''' zurueckschreiben, ohne dass der Nutzer es bearbeitet hat (Sterne, Stichwoerter,
         ''' Beschreibung), und fuer den Vergleich mit der Platte.</summary>
         Private Shared Function ReadStoredRecipe(rawPath As String, ByRef adjustments As ImageAdjustments) As SidecarReadResult
@@ -2686,7 +2753,7 @@ Namespace Services
             Dim adjustments As ImageAdjustments = Nothing
             Dim edited As Boolean? = Nothing
             ReadRecipeCore(rawPath, adjustments, developedThumbnail, edited)
-            ApplyChdkVersionOnRead(rawPath, adjustments, edited)
+            ApplyRulesOnRead(rawPath, adjustments, edited)
             Return adjustments
         End Function
 

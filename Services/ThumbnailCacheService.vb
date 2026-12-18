@@ -568,6 +568,7 @@ Namespace Services
             Return $"{imageHash}_{lastWriteTicksUtc}_{fileSize}_q{quality}_w{width}" &
                    $"{SidecarRotationSuffix(filePath)}{developedSuffix}{ChdkTileSuffix(filePath, developedSuffix)}" &
                    $"{HighlightColorTileSuffix(filePath, developedSuffix)}{CameraProfileTileSuffix(filePath, developedSuffix)}" &
+                   $"{StartValuesTileSuffix(filePath, developedSuffix)}" &
                    $"{CameraAspectTileSuffix(filePath, developedSuffix)}" &
                    $"{DemosaicSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
         End Function
@@ -602,6 +603,21 @@ Namespace Services
             Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
             If adj Is Nothing OrElse adj.HighlightColorVersion <= 0 Then Return ""
             Return "_hc" & adj.HighlightColorVersion.ToString(Globalization.CultureInfo.InvariantCulture)
+        End Function
+
+        ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer RAW, deren Begleitdatei kein Rezept
+        ''' traegt, nur Sterne oder andere Metadaten (RawSidecarService.DevelopsWithStartValues): ein
+        ''' Fingerabdruck der Startwerte, mit denen sie entwickelt wird. Die kommen aus Kameratabelle und
+        ''' Einstellungen und aendern sich, ohne dass sich der Zeitstempel der Begleitdatei aendert; ohne
+        ''' diesen Teil bliebe die alte Kachel stehen. Jede Kachel mit Rezept behaelt ihren Namen.</summary>
+        Private Shared Function StartValuesTileSuffix(filePath As String, developedSuffix As String) As String
+            If String.IsNullOrEmpty(developedSuffix) Then Return ""
+            Dim key = VariantKey.Make(filePath, AmbientVariantId)
+            If Not RawSidecarService.DevelopsWithStartValues(key) Then Return ""
+            Dim adj = RawSidecarService.TryRead(key)
+            If adj Is Nothing Then Return ""
+            Dim digest = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(FpxService.SerializeAdjustments(adj)))
+            Return "_sv" & Convert.ToHexString(digest, 0, 4).ToLowerInvariant()
         End Function
 
         ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer RAW, deren Rezept ein
