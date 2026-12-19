@@ -112,6 +112,25 @@
 
   <releases>
 
+    <release version="1.0.1-1" date="2026-12-19">
+      <description>
+        <p>This update shows automatic image tags in your language and brings a few smaller improvements:</p>
+        <p xml:lang="de">Dieses Update zeigt automatische Bildstichwörter in deiner Sprache und bringt einige kleinere Verbesserungen:</p>
+        <ul>
+          <li>Automatic image tags appear in the language FerrumPix runs in and can be searched in that language or in English. In XMP files they are written in English unless you pick another language.</li>
+          <li xml:lang="de">Automatische Bildstichwörter erscheinen in der Sprache, in der FerrumPix läuft, und lassen sich in dieser Sprache oder auf Englisch suchen. In XMP-Dateien stehen sie auf Englisch, solange du keine andere Sprache wählst.</li>
+          <li>Ratings, colour labels and reject marks changed in other programs come through, unless you changed them more recently in FerrumPix.</li>
+          <li xml:lang="de">Bewertungen, Farbetiketten und Ablehnungen, die in anderen Programmen geändert wurden, kommen an, außer du hast sie in FerrumPix zuletzt geändert.</li>
+          <li>A camera profile can be set as the default for a camera model, and converting many photos can denoise them on the way.</li>
+          <li xml:lang="de">Ein Kameraprofil lässt sich als Vorgabe für ein Kameramodell festlegen, und beim Konvertieren vieler Fotos kann gleich entrauscht werden.</li>
+          <li>Watched folders are sorted by name, Photoshop files keep the Lighter Color and Darker Color blend modes, and presets with an extended tone curve open with the right curve.</li>
+          <li xml:lang="de">Überwachte Ordner stehen nach Namen sortiert, Photoshop-Dateien behalten die Füllmethoden Hellere Farbe und Dunklere Farbe, und Presets mit erweiterter Tonkurve öffnen mit der richtigen Kurve.</li>
+          <li>Fixes: Sony RAW files in sizes M and S get the right brightness with your own white balance, and the mouse wheel also scrolls the adjustments panel at its edge.</li>
+          <li xml:lang="de">Behoben: Sony-RAW-Dateien in den Größen M und S bekommen mit eigenem Weißabgleich die richtige Helligkeit, und das Mausrad rollt das Anpassungspanel auch an seinem Rand.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="1.0.0-1" date="2026-12-18">
       <description>
         <p>This update brings a denoising model of its own, opens Affinity files with their layers, and adds new ways to compare and sort your pictures:</p>
