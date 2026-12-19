@@ -7,6 +7,12 @@
   download, unpack and allow each new version in the system settings; that is only needed once for
   the first installation.
 
+- **Photoshop files keep Lighter Color and Darker Color.** Layers with these blend modes opened as
+  Normal so far.
+
+- **Presets with an extended tone curve open with the right curve.** Newer presets can carry a
+  second, extended tone curve that takes priority over the usual one; FerrumPix now reads it.
+
 - **Watched folders are sorted by name.** In the folder tree of the gallery, in the folder list of the
   settings and on the mobile page they no longer appear in the order you added them.
 

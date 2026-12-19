@@ -147,7 +147,8 @@ Namespace Services
             {"hLit", "HardLight"}, {"sLit", "SoftLight"}, {"diff", "Difference"}, {"smud", "Exclusion"},
             {"hue ", "Hue"}, {"sat ", "Saturation"}, {"colr", "Color"}, {"lum ", "Luminosity"},
             {"lddg", "Plus"}, {"lbrn", "LinearBurn"}, {"vLit", "VividLight"}, {"lLit", "LinearLight"},
-            {"pLit", "PinLight"}, {"hMix", "HardMix"}, {"fsub", "Subtract"}, {"fdiv", "Divide"}
+            {"pLit", "PinLight"}, {"hMix", "HardMix"}, {"fsub", "Subtract"}, {"fdiv", "Divide"},
+            {"lgCl", "LighterColor"}, {"dkCl", "DarkerColor"}
         }
 
         ''' <summary>Die Datei als Ganzes: Maße des Dokuments und die Ebenen darin.</summary>

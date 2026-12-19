@@ -665,19 +665,26 @@ Namespace Services
             ' VOR 6.7 UMGEKEHRT: das Referenzprogramm legt neben die alte Kurve eine gerade 2012er und zeigt
             ' die alte (an Katalogen belegt). Die Kanalkurven kommen aus derselben Familie.
             Dim curveFamily = If(legacyProcess, "ToneCurve", "ToneCurvePV2012")
-            Dim mainCurvePoints = ParseXmpCurvePoints(xmpText, curveFamily)
+            ' AB 2012 GEHT ExtendedToneCurvePV2012 VOR, je Schluessel (ExtendedCurvePoints): steht
+            ' sie da und ist lesbar, rendert die Referenz sie statt der gewoehnlichen Kurve.
+            Dim extendedMain = If(legacyProcess, Nothing, ExtendedCurvePoints(xmpText, ""))
+            Dim mainCurvePoints = If(extendedMain, ParseXmpCurvePoints(xmpText, curveFamily))
             If mainCurvePoints Is Nothing Then mainCurvePoints = ParseXmpCurvePoints(xmpText, If(legacyProcess, "ToneCurvePV2012", "ToneCurve"))
             Dim combinedCurve = ApplyParametricCurve(values, mainCurvePoints)
             If combinedCurve IsNot Nothing Then adj.CurveRgbPoints = combinedCurve
             ' KANALKURVEN NUR MIT GESAMTKURVE: die Referenz wendet ToneCurvePV2012Red/Green/Blue nur an,
             ' wenn auch ToneCurvePV2012 im Preset steht, und sei es die Gerade; ohne sie blieb ihr Bild
             ' bitgleich (gemessen 2026-10-24 an einem Preset nur mit den drei Kanalkurven).
-            If ParseXmpCurvePoints(xmpText, curveFamily) IsNot Nothing Then
-                Dim redCurve = ParseXmpCurvePoints(xmpText, curveFamily & "Red")
+            If extendedMain IsNot Nothing OrElse ParseXmpCurvePoints(xmpText, curveFamily) IsNot Nothing Then
+                Dim channel = Function(suffix As String) As String
+                                  Dim extended = If(legacyProcess, Nothing, ExtendedCurvePoints(xmpText, suffix))
+                                  Return If(extended, ParseXmpCurvePoints(xmpText, curveFamily & suffix))
+                              End Function
+                Dim redCurve = channel("Red")
                 If redCurve IsNot Nothing Then adj.CurveRedPoints = redCurve
-                Dim greenCurve = ParseXmpCurvePoints(xmpText, curveFamily & "Green")
+                Dim greenCurve = channel("Green")
                 If greenCurve IsNot Nothing Then adj.CurveGreenPoints = greenCurve
-                Dim blueCurve = ParseXmpCurvePoints(xmpText, curveFamily & "Blue")
+                Dim blueCurve = channel("Blue")
                 If blueCurve IsNot Nothing Then adj.CurveBluePoints = blueCurve
             End If
 
@@ -1267,6 +1274,26 @@ Namespace Services
             If Not blockMatch.Success Then Return Nothing
             Return Regex.Matches(blockMatch.Groups("body").Value, "<rdf:li>(?<item>[^<]*)</rdf:li>").
                 Cast(Of Match)().Select(Function(m) m.Groups("item").Value).ToList()
+        End Function
+
+        ''' <summary>crs:ExtendedToneCurvePV2012[Red|Green|Blue], wenn die Referenz sie statt der
+        ''' gewoehnlichen Kurve rendert. Fremd gemessen gegen eine aktuelle Fassung der Referenz, 0
+        ''' Bildpunkte Unterschied (Quelle in den Audits, XMP_PRESETS.md): liegen alle Punkte in 0 bis 255, wirkt sie wie die gewoehnliche Punktkurve und geht ihr
+        ''' vor; eine gerade Kurve mit Punkten ueber 255 ist neutral. Eine gekruemmte mit Punkten
+        ''' ueber 255 hat eine Bedeutung, die nicht belegt ist - dann Nothing, und es bleibt bei der
+        ''' gewoehnlichen Kurve. Nothing auch, wenn der Schluessel fehlt.</summary>
+        Friend Shared Function ExtendedCurvePoints(text As String, channelSuffix As String) As String
+            Dim raw = ParseXmpCurvePoints(text, "ExtendedToneCurvePV2012" & channelSuffix)
+            If raw Is Nothing Then Return Nothing
+            Dim points = raw.Split(";"c).Select(Function(p)
+                                                     Dim xy = p.Split(","c)
+                                                     Return (X:=Double.Parse(xy(0), CultureInfo.InvariantCulture),
+                                                             Y:=Double.Parse(xy(1), CultureInfo.InvariantCulture))
+                                                 End Function).ToList()
+            If points.All(Function(p) p.X >= 0 AndAlso p.X <= 255 AndAlso p.Y >= 0 AndAlso p.Y <= 255) Then Return raw
+            ' Gerade heisst: jeder Punkt liegt auf der Diagonalen. Dann neutral, als Gerade.
+            If points.All(Function(p) Math.Abs(p.X - p.Y) < 0.000001) Then Return "0,0;255,255"
+            Return Nothing
         End Function
 
         ''' <summary>Extrahiert eine crs:ToneCurvePV2012[Red|Green|Blue]-Punktliste (rdf:Seq aus
