@@ -494,13 +494,39 @@
                                 <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
                                     <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                         <TextBlock Text="KI-Stichwörter in XMP schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Aus: Ergebnisse bleiben nur in FerrumPix. An: Die kanonischen Begriffe werden zusätzlich in XMP geschrieben; neue Sidecars entstehen nur, wenn das oben bei Metadaten erlaubt ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Aus: Ergebnisse bleiben nur in FerrumPix. An: Die Begriffe werden zusätzlich in XMP geschrieben, in der darunter gewählten Sprache; neue Sidecars entstehen nur, wenn das oben bei Metadaten erlaubt ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <ToggleSwitch IsChecked="{Binding WriteAiTagsToXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                                         <Button Classes="ghost" Padding="12,7" Command="{Binding SyncLocalAiTagsToXmpCommand}" IsEnabled="{Binding CanSyncLocalAiTagsToXmp}">Jetzt synchronisieren</Button>
                                     </StackPanel>
                                 </Grid>
+                                <!-- Eine feste Wahl, nicht die Sprache der Oberflaeche: wer die
+                                     Beistelldateien in einem anderen Programm liest, will dort nicht
+                                     je nach Oberflaeche andere Woerter. Die Liste kommt aus den
+                                     Woerterbuechern (AiTagLocalizationService.LanguageCodes). -->
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding WriteAiTagsToXmp}" IsEnabled="{Binding AiTaggingEnabled}">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="Sprache der KI-Stichwörter in XMP" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Unabhängig von der Sprache der Oberfläche. Im Katalog bleiben die Begriffe englisch. Nach einem Wechsel bietet FerrumPix an, die vorhandenen Beistelldateien neu zu schreiben; später geht das über den Knopf Jetzt synchronisieren." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1"
+                                              ItemsSource="{Binding AiTagsXmpLanguageOptions}"
+                                              SelectedItem="{Binding SelectedAiTagsXmpLanguage, Mode=TwoWay}"
+                                              MinWidth="200"
+                                              VerticalAlignment="Center"
+                                              FontSize="{DynamicResource FP.Font.Body}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Classes="no-translate" Text="{Binding Name}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding AiTagsXmpSyncMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Classes="no-translate" Text="{Binding AiTagsXmpSyncMessage}" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>
+                                    <Button Classes="ghost" Padding="12,7" Command="{Binding CancelServerScanCommand}" IsVisible="{Binding AiTagsXmpSyncRunning}">Abbrechen</Button>
+                                </StackPanel>
                             </StackPanel>
 
                         </StackPanel>

@@ -4,8 +4,9 @@
 # Die englischen Begriffe stammen aus RAM++ (Recognize Anything Plus, Apache License 2.0, siehe
 # THIRD-PARTY-NOTICES.txt); die Spalte Anzeige ist eine Uebersetzung fuer FerrumPix.
 # Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
-# kanonischer englischer Begriff, Anzeige. Gespeichert und in XMP geschrieben wird immer
-# der kanonische Begriff; diese Datei aendert nur Anzeige und Suche. Weitere Sprachen
+# kanonischer englischer Begriff, Anzeige, freiwillig fruehere Anzeigen (siehe AiTagNames-de.tsv).
+# Gespeichert wird immer der kanonische Begriff; diese Datei aendert Anzeige und Suche und,
+# wenn diese Sprache fuer XMP gewaehlt ist, das Wort in der Beistelldatei. Weitere Sprachen
 # kommen als AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
 # Sprache: es (Spanisch). Die Anzeige folgt der Bedeutung, die in AiTagNames-de.tsv gewaehlt wurde.
 0	3D CG rendering	renderizado 3D

@@ -8023,8 +8023,8 @@
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>Scrivere le parole chiave IA in XMP</value>
   </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_k_8f8d9a42" xml:space="preserve">
-    <value>Disattivato: i risultati restano solo in FerrumPix. Attivato: i termini canonici vengono scritti anche in XMP; nuovi file sidecar nascono solo se ciò è consentito sopra in Metadati.</value>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
+    <value>Disattivato: i risultati restano solo in FerrumPix. Attivato: i termini vengono scritti anche in XMP, nella lingua scelta sotto; nuovi file sidecar nascono solo se ciò è consentito sopra in Metadati.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Modello locale per parole chiave automatiche delle immagini</value>
@@ -14462,5 +14462,20 @@
   </data>
   <data name="Einstellungen_oder_Daten_liegen_im_Programmordne_5f7c86b9" xml:space="preserve">
     <value>Impostazioni o dati si trovano nella cartella del programma ({0}). Per non perdere nulla, scarica la nuova versione dalla pagina delle release e installala a mano.</value>
+  </data>
+  <data name="Sprache_der_KI_Stichw_rter_in_XMP_a4c6bb7e" xml:space="preserve">
+    <value>Lingua delle parole chiave IA in XMP</value>
+  </data>
+  <data name="Unabh_ngig_von_der_Sprache_der_Oberfl_che_Im_Kat_607aef29" xml:space="preserve">
+    <value>Indipendente dalla lingua dell'interfaccia. Nel catalogo i termini restano in inglese. Dopo un cambio, FerrumPix propone di riscrivere i file sidecar esistenti; in seguito lo si fa con il pulsante Sincronizza ora.</value>
+  </data>
+  <data name="Die_vorhandenen_Beistelldateien_tragen_die_KI_St_3fb54259" xml:space="preserve">
+    <value>I file sidecar esistenti contengono ancora le parole chiave IA nella lingua precedente. Riscriverli ora nella nuova lingua?</value>
+  </data>
+  <data name="Jetzt_neu_schreiben_2b758f92" xml:space="preserve">
+    <value>Riscrivi ora</value>
+  </data>
+  <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
+    <value>Olandese</value>
   </data>
 </root>

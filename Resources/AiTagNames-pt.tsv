@@ -6,8 +6,9 @@
 # Sprache: Portugiesisch (pt), Variante europaeisches Portugiesisch wie die Oberflaeche
 # (Strings.pt.resx); mehrdeutige Begriffe in derselben Bedeutung wie in AiTagNames-de.tsv.
 # Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
-# kanonischer englischer Begriff, Anzeige. Gespeichert und in XMP geschrieben wird immer
-# der kanonische Begriff; diese Datei aendert nur Anzeige und Suche.
+# kanonischer englischer Begriff, Anzeige, freiwillig fruehere Anzeigen (siehe AiTagNames-de.tsv).
+# Gespeichert wird immer der kanonische Begriff; diese Datei aendert Anzeige und Suche und,
+# wenn diese Sprache fuer XMP gewaehlt ist, das Wort in der Beistelldatei.
 0	3D CG rendering	renderização 3D
 1	3D glasses	óculos 3D
 2	abacus	ábaco

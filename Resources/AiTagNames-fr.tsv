@@ -4,8 +4,9 @@
 # Les termes anglais proviennent de RAM++ (Recognize Anything Plus, Apache License 2.0, voir
 # THIRD-PARTY-NOTICES.txt) ; la colonne affichage est une traduction pour FerrumPix.
 # Colonnes séparées par une tabulation : index de la sortie du modèle (ligne de la liste, à partir de 0),
-# terme anglais canonique, affichage. Le terme canonique est toujours celui qui est enregistré
-# et écrit dans XMP ; ce fichier ne change que l'affichage et la recherche.
+# terme anglais canonique, affichage, en option les affichages antérieurs (voir AiTagNames-de.tsv).
+# Le terme canonique est toujours celui qui est enregistré ; ce fichier change l'affichage, la
+# recherche et, si cette langue est choisie pour XMP, le mot écrit dans le fichier annexe.
 # Langue : français (fr).
 0	3D CG rendering	image de synthèse 3D
 1	3D glasses	lunettes 3D

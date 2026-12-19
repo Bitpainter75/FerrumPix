@@ -8067,8 +8067,8 @@
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>Yapay zeka anahtar kelimelerini XMP'ye yaz</value>
   </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_k_8f8d9a42" xml:space="preserve">
-    <value>Kapalı: sonuçlar yalnızca FerrumPix içinde kalır. Açık: standart terimler ayrıca XMP'ye de yazılır; yeni sidecar dosyaları yalnızca yukarıda Üstveri bölümünde izin verilmişse oluşturulur.</value>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
+    <value>Kapalı: sonuçlar yalnızca FerrumPix içinde kalır. Açık: terimler ayrıca aşağıda seçilen dilde XMP'ye de yazılır; yeni sidecar dosyaları yalnızca yukarıda Üstveri bölümünde izin verilmişse oluşturulur.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Otomatik resim anahtar kelimeleri için yerel model</value>
@@ -14506,5 +14506,20 @@
   </data>
   <data name="Einstellungen_oder_Daten_liegen_im_Programmordne_5f7c86b9" xml:space="preserve">
     <value>Ayarlar veya veriler program klasöründe ({0}). Hiçbir şey kaybolmasın diye yeni sürümü sürüm sayfasından indirip elle yerleştirin.</value>
+  </data>
+  <data name="Sprache_der_KI_Stichw_rter_in_XMP_a4c6bb7e" xml:space="preserve">
+    <value>XMP'deki yapay zeka anahtar kelimelerinin dili</value>
+  </data>
+  <data name="Unabh_ngig_von_der_Sprache_der_Oberfl_che_Im_Kat_607aef29" xml:space="preserve">
+    <value>Arayüz dilinden bağımsızdır. Katalogda terimler İngilizce kalır. Değişiklikten sonra FerrumPix mevcut sidecar dosyalarını yeniden yazmayı önerir; daha sonra bu, Şimdi eşitle düğmesiyle yapılır.</value>
+  </data>
+  <data name="Die_vorhandenen_Beistelldateien_tragen_die_KI_St_3fb54259" xml:space="preserve">
+    <value>Mevcut sidecar dosyaları yapay zeka anahtar kelimelerini hâlâ önceki dilde içeriyor. Şimdi yeni dilde yeniden yazılsın mı?</value>
+  </data>
+  <data name="Jetzt_neu_schreiben_2b758f92" xml:space="preserve">
+    <value>Şimdi yeniden yaz</value>
+  </data>
+  <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
+    <value>Felemenkçe</value>
   </data>
 </root>

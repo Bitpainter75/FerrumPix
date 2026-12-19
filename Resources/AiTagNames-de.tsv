@@ -4,9 +4,12 @@
 # Die englischen Begriffe stammen aus RAM++ (Recognize Anything Plus, Apache License 2.0, siehe
 # THIRD-PARTY-NOTICES.txt); die Spalte Anzeige ist eine Uebersetzung fuer FerrumPix.
 # Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
-# kanonischer englischer Begriff, Anzeige. Gespeichert und in XMP geschrieben wird immer
-# der kanonische Begriff; diese Datei aendert nur Anzeige und Suche. Weitere Sprachen
-# kommen als AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
+# kanonischer englischer Begriff, Anzeige. Gespeichert wird immer der kanonische Begriff;
+# diese Datei aendert Anzeige und Suche und, wenn diese Sprache fuer XMP gewaehlt ist, das
+# Wort in der Beistelldatei. Eine vierte Spalte ist freiwillig: fruehere Anzeigen desselben
+# Begriffs, durch | getrennt. Sie dienen nur dem Erkennen beim Einlesen einer alten XMP,
+# nicht der Anzeige und nicht der Suche. Weitere Sprachen kommen als
+# AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
 0	3D CG rendering	3D-Computergrafik
 1	3D glasses	3D-Brille
 2	abacus	Abakus
@@ -1576,7 +1579,7 @@
 1566	fairground	Rummelplatz
 1567	fairy	Fee
 1568	falcon	Falke
-1569	fall	Herbst
+1569	fall	Herbst	Fallen
 1570	family	Familie
 1571	family car	Familienauto
 1572	family photo	Familienfoto

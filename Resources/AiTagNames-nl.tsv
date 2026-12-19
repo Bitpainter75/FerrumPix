@@ -4,8 +4,9 @@
 # De Engelse begrippen komen uit RAM++ (Recognize Anything Plus, Apache License 2.0, zie
 # THIRD-PARTY-NOTICES.txt); de kolom weergave is een vertaling voor FerrumPix.
 # Kolommen, gescheiden door een tab: index van de modeluitvoer (regel van de lijst, vanaf 0),
-# canoniek Engels begrip, weergave. Opgeslagen en in XMP geschreven wordt altijd
-# het canonieke begrip; dit bestand wijzigt alleen weergave en zoeken.
+# canoniek Engels begrip, weergave, optioneel eerdere weergaven (zie AiTagNames-de.tsv).
+# Opgeslagen wordt altijd het canonieke begrip; dit bestand wijzigt weergave en zoeken en,
+# als deze taal voor XMP gekozen is, het woord in het sidecar-bestand.
 # Taal: Nederlands (nl).
 0	3D CG rendering	3D-computergraphics
 1	3D glasses	3D-bril

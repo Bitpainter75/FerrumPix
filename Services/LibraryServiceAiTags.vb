@@ -55,7 +55,7 @@ Namespace Services
         Private Shared _anyAiTags As Boolean?
         Private Shared ReadOnly _anyAiTagsLock As New Object()
 
-        Private Function HasAnyAiTags() As Boolean
+        Friend Function HasAnyAiTags() As Boolean
             SyncLock _anyAiTagsLock
                 If _anyAiTags.HasValue Then Return _anyAiTags.Value
             End SyncLock
@@ -472,9 +472,17 @@ Namespace Services
         ''' EINE Abfrage je Datei, nicht je Stichwort: der Import ist ein heisser Pfad des
         ''' Katalogindex. Bei leerer Tabelle gar keine - dann kann es nichts herauszunehmen geben.
         '''
+        ''' Erkannt wird jede Form, in der wir den Begriff geschrieben haben koennen: englisch, in
+        ''' jeder Sprache mit Woerterbuch und in einer frueheren Anzeige
+        ''' (<see cref="AiTagLocalizationService.XmpForms"/>). Sonst kaeme nach einem Wechsel der
+        ''' XMP-Sprache oder einer geaenderten Uebersetzung das alte Wort als Handarbeit zurueck. Es
+        ''' zaehlen aber nur Begriffe, die DIESES Bild als KI-Begriff traegt; ein gleichlautendes
+        ''' Stichwort auf einem anderen Bild bleibt Handarbeit.
+        '''
         ''' Wer ein Wort von Hand vergibt, das die Erkennung auf demselben Bild ebenfalls gefunden
-        ''' hat, findet es danach im KI-Bereich statt bei seinen eigenen. In XMP sind die beiden
-        ''' nicht auseinanderzuhalten; auffindbar bleibt das Bild ueber dasselbe Wort so oder so.</summary>
+        ''' hat (auch in einer Uebersetzung), findet es danach im KI-Bereich statt bei seinen
+        ''' eigenen. In XMP sind die beiden nicht auseinanderzuhalten; auffindbar bleibt das Bild
+        ''' ueber dasselbe Wort so oder so.</summary>
         Public Function WithoutOwnAiTags(filePath As String, keywords As List(Of String)) As List(Of String)
             If keywords Is Nothing OrElse keywords.Count = 0 Then Return keywords
             If String.IsNullOrWhiteSpace(filePath) OrElse Not HasAnyAiTags() Then Return keywords
@@ -487,7 +495,9 @@ Namespace Services
                         cmd.Parameters.AddWithValue("$p", PathKey(filePath))
                         Using reader = cmd.ExecuteReader()
                             While reader.Read()
-                                known.Add(reader.GetString(0))
+                                For Each form In AiTagLocalizationService.XmpForms(reader.GetString(0))
+                                    known.Add(form)
+                                Next
                             End While
                         End Using
                     End Using
@@ -496,13 +506,25 @@ Namespace Services
                 Return keywords
             End Try
             If known.Count = 0 Then Return keywords
-            Return keywords.Where(Function(k) Not known.Contains(If(k, "").Trim())).ToList()
+            Return keywords.Where(Function(k) Not known.Contains(If(k, "").Trim()) AndAlso
+                                              Not known.Contains(AiTagLocalizationService.NormalizeXmpKeyword(k))).ToList()
         End Function
 
-        ''' <summary>Schreibt die kanonischen KI-Begriffe nur auf ausdrücklichen Wunsch in XMP. Sie
-        ''' bleiben intern dennoch in AiImageTag getrennt, damit Infopanel und Filter ihre Herkunft
-        ''' nicht verlieren. Eine fehlende .xmp wird nur angelegt, wenn die bereits vorhandene
-        ''' Katalog-XMP-Option dies ebenfalls erlaubt.</summary>
+        ''' <summary>Die Woerter, unter denen die KI-Begriffe dieses Bildes in XMP gehen, in der
+        ''' Sprache aus den Einstellungen (leer: die kanonischen Begriffe wie bisher). Derselbe Weg
+        ''' fuer die lokale Beistelldatei und fuer die XMP auf Nextcloud.</summary>
+        Public Function GetAiTagXmpWords(filePath As String) As List(Of String)
+            Dim language = AppSettingsService.Load().AiTagsXmpLanguage
+            Return GetAiTags(filePath).Select(Function(t) AiTagLocalizationService.XmpWord(t.Canonical, language)).ToList()
+        End Function
+
+        ''' <summary>Schreibt die KI-Begriffe nur auf ausdrücklichen Wunsch in XMP, kanonisch oder
+        ''' in der gewählten Sprache (<see cref="GetAiTagXmpWords"/>). Sie bleiben intern dennoch in
+        ''' AiImageTag getrennt und englisch, damit Infopanel und Filter ihre Herkunft nicht
+        ''' verlieren. dc:subject wird ganz neu aufgebaut; Wörter einer früheren Sprache fallen dabei
+        ''' weg, weil sie beim Einlesen nie in die eigenen Stichwörter gelangt sind. Eine fehlende
+        ''' .xmp wird nur angelegt, wenn die bereits vorhandene Katalog-XMP-Option dies ebenfalls
+        ''' erlaubt.</summary>
         Public Function SyncAiTagsToXmp(filePath As String) As Boolean
             If String.IsNullOrWhiteSpace(filePath) Then Return False
             Try
@@ -511,7 +533,7 @@ Namespace Services
                 ' Bewertung und Etikett gehen mit hinein: eine fremde, juengere Aenderung vorher
                 ' uebernehmen, sonst schriebe dieser Weg sie mit dem Stand des Katalogs zu.
                 ReconcileBeforeOwnXmpWrite(filePath)
-                Dim tags = GetTags(filePath).Concat(GetAiTags(filePath).Select(Function(t) t.Canonical)).
+                Dim tags = GetTags(filePath).Concat(GetAiTagXmpWords(filePath)).
                     Distinct(StringComparer.OrdinalIgnoreCase).ToList()
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
                 Return ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, tags,
@@ -524,8 +546,12 @@ Namespace Services
 
         ''' <summary>Holt das optionale XMP-Schreiben für bereits analysierte lokale Bilder nach.
         ''' Die Analyse bleibt dabei unangetastet: es werden nur die bereits gespeicherten
-        ''' kanonischen Begriffe in vorhandene bzw. ausdrücklich erlaubte Sidecars übertragen.</summary>
-        Public Function SyncAllAiTagsToXmp(Optional cancel As Threading.CancellationToken = Nothing) As Integer
+        ''' Begriffe in vorhandene bzw. ausdrücklich erlaubte Sidecars übertragen, in der Sprache aus
+        ''' den Einstellungen. Nach einem Wechsel dieser Sprache ist das der Weg, die vorhandenen
+        ''' Beistelldateien neu zu schreiben.</summary>
+        ''' <param name="progress">Erledigte und alle Bilder, nach jedem Bild.</param>
+        Public Function SyncAllAiTagsToXmp(Optional cancel As Threading.CancellationToken = Nothing,
+                                           Optional progress As IProgress(Of ServerIndexProgress) = Nothing) As Integer
             If Not AppSettingsService.Load().WriteAiTagsToXmp Then Return 0
             Dim paths As New List(Of String)()
             Try
@@ -546,8 +572,11 @@ Namespace Services
             End Try
 
             Dim synced = 0
+            Dim done = 0
             For Each filePath In paths
                 cancel.ThrowIfCancellationRequested()
+                done += 1
+                progress?.Report(New ServerIndexProgress With {.Done = done, .Total = paths.Count})
                 If IsServerPseudoPath(filePath) OrElse Not File.Exists(filePath) Then Continue For
                 If SyncAiTagsToXmp(filePath) Then synced += 1
             Next

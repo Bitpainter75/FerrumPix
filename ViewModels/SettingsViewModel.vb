@@ -301,6 +301,9 @@ Namespace ViewModels
         Private _aiTaggingMaximumTags As Integer = 15
         Private _aiTaggingMinimumConfidence As Integer = 70
         Private _writeAiTagsToXmp As Boolean = False
+        Private _aiTagsXmpLanguage As String = ""
+        Private _aiTagsXmpSyncMessage As String = ""
+        Private _aiTagsXmpSyncRunning As Boolean = False
         Private _savedViewerShowFilmstrip As Boolean = True
         Private _savedViewerFilmstripPosition As String = "Bottom"
         Private _savedEditorFilmstripPosition As String = "Bottom"
@@ -5037,7 +5040,8 @@ Namespace ViewModels
                     Dim remotePath = photo.FileName
                     If String.IsNullOrWhiteSpace(remotePath) Then Continue For
                     Dim pseudoPath = NextcloudService.MakePseudoPath(photo.FileId.ToString(CultureInfo.InvariantCulture), photo.DisplayName)
-                    Dim keywords = LibraryService.Instance.GetTags(pseudoPath).Concat(LibraryService.Instance.GetAiTags(pseudoPath).Select(Function(t) t.Canonical)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(Function(t) t, StringComparer.OrdinalIgnoreCase).ToList()
+                    ' Die KI-Begriffe in der Sprache, die fuer XMP gewaehlt ist (wie lokal).
+                    Dim keywords = LibraryService.Instance.GetTags(pseudoPath).Concat(LibraryService.Instance.GetAiTagXmpWords(pseudoPath)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(Function(t) t, StringComparer.OrdinalIgnoreCase).ToList()
                     Dim sourceSignature = String.Join("|", {photo.ETag, LibraryService.Instance.GetRating(pseudoPath).ToString(CultureInfo.InvariantCulture), LibraryService.Instance.GetColorLabel(pseudoPath), String.Join(",", keywords)})
                     If Not NextcloudIndexService.Instance.XmpSidecarNeedsSync(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), sourceSignature) Then Continue For
                     Dim localPath As String = Nothing
@@ -5095,23 +5099,37 @@ Namespace ViewModels
 
         ''' <summary>Schreibt bereits vorliegende lokale KI-Tags nach XMP, ohne das Modell erneut
         ''' zu starten. Der Knopf ist das Gegenstück zum Nextcloud-Sync für den Fall, dass die
-        ''' XMP-Option erst nach einem Kataloglauf eingeschaltet wurde.</summary>
+        ''' XMP-Option erst nach einem Kataloglauf eingeschaltet wurde, und nach einem Wechsel der
+        ''' XMP-Sprache der Weg, die vorhandenen Beistelldateien neu zu schreiben. Fortschritt und
+        ''' Ergebnis stehen auf der Seite Katalog (<see cref="AiTagsXmpSyncMessage"/>); gesperrt
+        ''' wird über denselben Merker wie die Serverläufe.</summary>
         Private Async Function SyncLocalAiTagsToXmpAsync() As Task
             If ServerScanRunning OrElse Not WriteAiTagsToXmp Then Return
             ServerScanRunning = True
+            AiTagsXmpSyncRunning = True
             _serverScanCancellation?.Dispose()
             _serverScanCancellation = New System.Threading.CancellationTokenSource()
+            Dim token = _serverScanCancellation.Token
             Try
-                ServerScanMessage = LocalizationService.T("KI-Stichwörter werden in XMP geschrieben…")
-                Dim synced = Await Task.Run(Function() LibraryService.Instance.SyncAllAiTagsToXmp(_serverScanCancellation.Token),
-                                            _serverScanCancellation.Token)
-                ServerScanMessage = String.Format(LocalizationService.T("{0} Bilder mit KI-Stichwörtern in XMP synchronisiert"), synced)
+                AiTagsXmpSyncMessage = LocalizationService.T("KI-Stichwörter werden in XMP geschrieben…")
+                ' Gedrosselt wie beim Serverlauf: gemeldet wird nach jedem Bild.
+                Dim last = 0L
+                Dim reporter As New Progress(Of ServerIndexProgress)(
+                    Sub(p)
+                        Dim now = Environment.TickCount64
+                        If p.Done < p.Total AndAlso now - last < 100 Then Return
+                        last = now
+                        AiTagsXmpSyncMessage = String.Format(LocalizationService.T("KI-Stichwörter: {0} von {1} Bildern"), p.Done, p.Total)
+                    End Sub)
+                Dim synced = Await Task.Run(Function() LibraryService.Instance.SyncAllAiTagsToXmp(token, reporter), token)
+                AiTagsXmpSyncMessage = String.Format(LocalizationService.T("{0} Bilder mit KI-Stichwörtern in XMP synchronisiert"), synced)
             Catch ex As OperationCanceledException
-                ServerScanMessage = LocalizationService.T("Abgebrochen")
+                AiTagsXmpSyncMessage = LocalizationService.T("Abgebrochen")
             Catch ex As Exception
                 DiagnosticLogService.LogException("Settings.LocalAiTagsXmp", ex)
-                ServerScanMessage = ex.Message
+                AiTagsXmpSyncMessage = ex.Message
             Finally
+                AiTagsXmpSyncRunning = False
                 ServerScanRunning = False
             End Try
         End Function
@@ -5581,6 +5599,111 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Die Auswahl der Sprache für KI-Stichwörter in XMP: Englisch und jede Sprache mit
+        ''' Wörterbuch (AiTagLocalizationService.LanguageCodes), die Namen in der Sprache der
+        ''' Oberfläche. Gebaut wie <see cref="LanguageOptions"/>: einmal, danach nur die Namen.</summary>
+        Public ReadOnly Property AiTagsXmpLanguageOptions As New ObservableCollection(Of LanguageOption)()
+
+        Public Property SelectedAiTagsXmpLanguage As LanguageOption
+            Get
+                Dim code = AiTagLocalizationService.NormalizeXmpLanguage(_aiTagsXmpLanguage)
+                Return AiTagsXmpLanguageOptions.FirstOrDefault(
+                    Function(o) String.Equals(o.Key, code, StringComparison.Ordinal))
+            End Get
+            Set(value As LanguageOption)
+                If value Is Nothing Then Return
+                Dim code = AiTagLocalizationService.NormalizeXmpLanguage(value.Key)
+                If String.Equals(code, AiTagLocalizationService.NormalizeXmpLanguage(_aiTagsXmpLanguage), StringComparison.Ordinal) Then Return
+                _aiTagsXmpLanguage = code
+                Me.RaisePropertyChanged(NameOf(SelectedAiTagsXmpLanguage))
+                SaveCatalogIndexSettings()
+                ' Vorhandene Beistelldateien tragen noch die alte Sprache. Neu geschrieben werden sie
+                ' nur auf Zustimmung, nie still im Hintergrund.
+                If WriteAiTagsToXmp AndAlso Not ServerScanRunning AndAlso _mainVm IsNot Nothing Then
+                    Avalonia.Threading.Dispatcher.UIThread.Post(Sub()
+                                                                    Dim ignored = OfferAiTagsXmpRewriteAsync()
+                                                                End Sub)
+                End If
+            End Set
+        End Property
+
+        ''' <summary>Der Name einer Sprache mit Wörterbuch, übersetzt wie die übrigen Texte. Jedes
+        ''' Kürzel steht hier als eigenes T(): der Sammler der Übersetzungen sieht nur Literale. Ein
+        ''' neues Wörterbuch ohne Eintrag hier zeigt seinen Namen in der eigenen Sprache, die Prüfung
+        ''' meldet das.</summary>
+        Public Shared Function AiTagLanguageName(code As String) As String
+            Select Case If(code, "")
+                Case "" : Return LocalizationService.T("Englisch")
+                Case "de" : Return LocalizationService.T("Deutsch")
+                Case "nl" : Return LocalizationService.T("Niederländisch")
+                Case "fr" : Return LocalizationService.T("Französisch")
+                Case "es" : Return LocalizationService.T("Spanisch")
+                Case "it" : Return LocalizationService.T("Italienisch")
+                Case "pt" : Return LocalizationService.T("Portugiesisch")
+                Case Else
+                    Try
+                        Return CultureInfo.GetCultureInfo(code).NativeName
+                    Catch
+                        Return code
+                    End Try
+            End Select
+        End Function
+
+        Private Sub BuildAiTagsXmpLanguageOptions()
+            Dim wanted As New List(Of (Key As String, Name As String)) From {("", AiTagLanguageName(""))}
+            wanted.AddRange(AiTagLocalizationService.LanguageCodes.
+                            Select(Function(c) (c, AiTagLanguageName(c))).
+                            OrderBy(Function(o) o.Item2, StringComparer.CurrentCultureIgnoreCase))
+            For Each entry In wanted
+                Dim key = entry.Key
+                Dim existing = AiTagsXmpLanguageOptions.FirstOrDefault(
+                    Function(o) String.Equals(o.Key, key, StringComparison.Ordinal))
+                If existing Is Nothing Then
+                    AiTagsXmpLanguageOptions.Add(New LanguageOption With {.Key = key, .Name = entry.Name})
+                Else
+                    existing.Name = entry.Name
+                End If
+            Next
+            Me.RaisePropertyChanged(NameOf(SelectedAiTagsXmpLanguage))
+        End Sub
+
+        ''' <summary>Fortschritt und Ergebnis des Nachschreibens auf der Seite Katalog. Eigener Text
+        ''' neben dem der Server: die Meldung eines Nextcloud-Laufs gehört nicht hierher.</summary>
+        Public Property AiTagsXmpSyncMessage As String
+            Get
+                Return _aiTagsXmpSyncMessage
+            End Get
+            Set(value As String)
+                Me.RaiseAndSetIfChanged(_aiTagsXmpSyncMessage, If(value, ""))
+            End Set
+        End Property
+
+        Public Property AiTagsXmpSyncRunning As Boolean
+            Get
+                Return _aiTagsXmpSyncRunning
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_aiTagsXmpSyncRunning, value)
+            End Set
+        End Property
+
+        ''' <summary>Nach einem Wechsel der XMP-Sprache: fragt, ob die vorhandenen Beistelldateien
+        ''' jetzt neu geschrieben werden. Ohne KI-Stichwörter im Katalog gibt es nichts zu fragen.
+        ''' Abgelehnt bleibt "Jetzt synchronisieren" für später.</summary>
+        Private Async Function OfferAiTagsXmpRewriteAsync() As Task
+            Try
+                If Not Await Task.Run(Function() LibraryService.Instance.HasAnyAiTags()) Then Return
+                Dim rewrite = Await _mainVm.ShowConfirmAsync(
+                    LocalizationService.T("Sprache der KI-Stichwörter in XMP"),
+                    LocalizationService.T("Die vorhandenen Beistelldateien tragen die KI-Stichwörter noch in der bisherigen Sprache. Sollen sie jetzt in der neuen Sprache neu geschrieben werden?"),
+                    LocalizationService.T("Jetzt neu schreiben"),
+                    LocalizationService.T("Später"))
+                If rewrite Then Await SyncLocalAiTagsToXmpAsync()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Settings.AiTagsXmpLanguage", ex)
+            End Try
+        End Function
+
         ''' <summary>Nimmt einen Ordner in die Liste. Doppelte und solche, die bereits unter einem
         ''' eingetragenen liegen, fallen dabei weg - der Lauf geht ohnehin rekursiv, ein enthaltener
         ''' Ordner waere schlicht die doppelte Laufzeit (siehe NormalizeCatalogWatchFolders).</summary>
@@ -5658,6 +5781,7 @@ Namespace ViewModels
                                           s.AiTaggingMaximumTags = _aiTaggingMaximumTags
                                           s.AiTaggingMinimumConfidence = _aiTaggingMinimumConfidence
                                           s.WriteAiTagsToXmp = _writeAiTagsToXmp
+                                          s.AiTagsXmpLanguage = _aiTagsXmpLanguage
                                       End Sub)
         End Sub
 
@@ -5689,6 +5813,10 @@ Namespace ViewModels
             _aiTaggingMaximumTags = Math.Max(1, Math.Min(50, _appSettings.AiTaggingMaximumTags))
             _aiTaggingMinimumConfidence = Math.Max(0, Math.Min(100, _appSettings.AiTaggingMinimumConfidence))
             _writeAiTagsToXmp = _appSettings.WriteAiTagsToXmp
+            ' Gespeichert wie gelesen, auch ein Kürzel, das diese Fassung nicht kennt: es bliebe sonst
+            ' beim nächsten Schreiben der Katalogeinstellungen nicht erhalten. Angezeigt und
+            ' geschrieben wird dafür Englisch (SelectedAiTagsXmpLanguage, XmpWord).
+            _aiTagsXmpLanguage = If(_appSettings.AiTagsXmpLanguage, "")
             _themeMode = _appSettings.ThemeMode
             _windowButtonsSide = AppSettingsService.NormalizeWindowButtonsSide(_appSettings.WindowButtonsSide)
             _accentColor = _appSettings.AccentColor
@@ -5879,6 +6007,7 @@ Namespace ViewModels
             BuildInfoPanelRowItems()
             BuildTileCaptionSlots()
             BuildLanguageOptions()
+            BuildAiTagsXmpLanguageOptions()
             ' DIE KARTENLISTE NICHT BEIM START: die Abfrage laedt Laufzeit und Grafiktreiber (siehe
             ' GpuAccelerationService.IsChecked). Sie entsteht, sobald jemand die Karten abfragt.
             If GpuAccelerationService.IsChecked Then BuildGpuDeviceOptions()
@@ -7590,6 +7719,7 @@ Namespace ViewModels
             BuildTileCaptionSlots()
             BuildModelGroups()
             BuildLanguageOptions()
+            BuildAiTagsXmpLanguageOptions()
             BuildDateFormatOptions()
             BuildPickerReadoutOptions()
             BuildRawXTransPassesOptions()
