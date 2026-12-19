@@ -14542,4 +14542,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>Hindi</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>The program folder contains more than FerrumPix ({0}). So that none of it is lost, please download the new version from the release page and unpack it into a folder of its own.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>Another running FerrumPix has already downloaded an update or is downloading one. It will be installed when that FerrumPix is closed.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>The app bundle contains your own models ({0}). They would be lost by the update. Please move them to the models folder ({1}), where FerrumPix finds them just as well, and then update again.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>The release information cannot be retrieved right now (no connection or too many requests). Please try again later. Open the release page?</value>
+  </data>
 </root>

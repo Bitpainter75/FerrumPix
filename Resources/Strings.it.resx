@@ -14523,4 +14523,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>Hindi</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>La cartella del programma contiene più di FerrumPix ({0}). Perché nulla vada perso, scarica la nuova versione dalla pagina delle release ed estraila in una cartella a sé.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>Un altro FerrumPix in esecuzione ha già scaricato un aggiornamento o lo sta scaricando. Verrà installato alla chiusura di quel FerrumPix.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>Il pacchetto dell'app contiene modelli propri ({0}). Andrebbero persi con l'aggiornamento. Spostali nella cartella dei modelli ({1}), dove FerrumPix li trova ugualmente, e poi aggiorna di nuovo.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>Al momento non è possibile recuperare le informazioni sulla release (nessuna connessione o troppe richieste). Riprova più tardi. Aprire la pagina delle release?</value>
+  </data>
 </root>

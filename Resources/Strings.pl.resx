@@ -14563,4 +14563,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>Hindi</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>Folder programu zawiera więcej niż FerrumPix ({0}). Aby nic nie zginęło, pobierz nową wersję ze strony wydań i rozpakuj ją do osobnego folderu.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>Inny uruchomiony FerrumPix już pobrał aktualizację lub właśnie ją pobiera. Zostanie zainstalowana po zamknięciu tamtego FerrumPix.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>Pakiet aplikacji zawiera własne modele ({0}). Zginęłyby podczas aktualizacji. Przenieś je do folderu modeli ({1}), gdzie FerrumPix znajdzie je równie dobrze, a potem zaktualizuj ponownie.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>Nie można teraz pobrać informacji o wydaniu (brak połączenia lub zbyt wiele zapytań). Spróbuj ponownie później. Otworzyć stronę wydań?</value>
+  </data>
 </root>

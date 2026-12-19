@@ -5,9 +5,9 @@
 - **FerrumPix updates itself on macOS and Windows.** Click the update notice and FerrumPix downloads
   the new version, checks it and puts it in place when you quit, then starts again. On macOS you no
   longer have to download, unpack and allow each new version in the system settings; that is only
-  needed once for the first installation. On Windows this works for the setup and the portable ZIP;
-  the setup asks for administrator rights while it installs. The Microsoft Store version keeps
-  updating through the Store.
+  needed once for the first installation. On Windows this works for the setup and the portable ZIP,
+  as long as the ZIP was unpacked into a folder of its own; the setup asks for administrator rights
+  while it installs. The Microsoft Store version keeps updating through the Store.
 
 - **Converting can denoise.** The convert dialog now has the same denoising option as Export To,
   so many photos can be denoised and saved in another format in one go.

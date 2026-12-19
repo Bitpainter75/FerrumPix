@@ -1,5 +1,6 @@
 Imports System
 Imports System.Collections.Generic
+Imports System.Diagnostics
 Imports System.IO
 Imports System.Net.Http
 Imports System.Security.Cryptography
@@ -19,7 +20,8 @@ Namespace Services
     ''' als nicht vorhanden. Beim Laden wird mitgerechnet, ein abweichendes Paket verworfen. Die
     ''' Suche hat eine eigene Zeitgrenze, der Download keine (er ist abbrechbar). Eingesetzt wird
     ''' erst nach dem Ende des Prozesses, durch ein abgekoppeltes Hilfsskript, das im Ereignis Closed
-    ''' des Hauptfensters startet.</summary>
+    ''' des Hauptfensters startet. Jeder Lauf hat seinen eigenen Arbeitsordner, und eine Sperrdatei
+    ''' hält ein zweites FerrumPix davon ab, parallel eine Aktualisierung vorzubereiten.</summary>
     Public NotInheritable Class SelfUpdateService
 
         Private Sub New()
@@ -111,7 +113,10 @@ Namespace Services
 
         ''' <summary>Fragt die Release-Schnittstelle und reicht die Antwort an
         ''' <paramref name="parse"/>. Eigene Grenze für die Abfrage: der Client hat keine (das Paket
-        ''' ist groß), und eine hängende Verbindung ließe "wird gesucht" sonst ohne Ende stehen.</summary>
+        ''' ist groß), und eine hängende Verbindung ließe "wird gesucht" sonst ohne Ende stehen.
+        ''' Ist die Schnittstelle nicht erreichbar (Netz, Zeitgrenze, abgelehnte Abfrage wie das
+        ''' Ratenlimit mit 403), kommt eine Ausnahme; Nothing heißt nur: die Antwort kam, aber ohne
+        ''' passendes Paket.</summary>
         Friend Shared Async Function FindPackageAsync(parse As Func(Of String, ReleasePackage),
                                                       cancel As CancellationToken) As Task(Of ReleasePackage)
             Using limit = CancellationTokenSource.CreateLinkedTokenSource(cancel)
@@ -119,12 +124,126 @@ Namespace Services
                 Using request As New HttpRequestMessage(HttpMethod.Get, ReleaseApiAddress)
                     request.Headers.Accept.ParseAdd("application/vnd.github+json")
                     Using response = Await _client.Value.SendAsync(request, limit.Token)
-                        If Not response.IsSuccessStatusCode Then Return Nothing
-                        Dim body = Await response.Content.ReadAsStringAsync(limit.Token)
-                        Return parse(body)
+                        Return Await ReadReleaseResponseAsync(response, parse, limit.Token)
                     End Using
                 End Using
             End Using
+        End Function
+
+        ''' <summary>Wertet die Antwort der Schnittstelle aus. Ein Status außerhalb von 2xx wirft
+        ''' <see cref="HttpRequestException"/> mit dem Status, damit die Oberfläche "nicht erreichbar"
+        ''' von "kein passendes Paket" unterscheiden kann. Friend für den Prüfstand.</summary>
+        Friend Shared Async Function ReadReleaseResponseAsync(response As HttpResponseMessage, parse As Func(Of String, ReleasePackage),
+                                                              cancel As CancellationToken) As Task(Of ReleasePackage)
+            If Not response.IsSuccessStatusCode Then
+                Throw New HttpRequestException($"Release-Schnittstelle antwortet mit {CInt(response.StatusCode)}", Nothing, response.StatusCode)
+            End If
+            Dim body = Await response.Content.ReadAsStringAsync(cancel)
+            Return parse(body)
+        End Function
+
+        ' --- Arbeitsordner und Sperre ---------------------------------------------------------
+
+        ''' <summary>Die Sperre dieses Prozesses, offen von der Vorbereitung bis zum Prozessende,
+        ''' wenn eine Fassung bereitliegt. Nothing, solange keine gehalten wird.</summary>
+        Private Shared _lock As FileStream
+
+        ''' <summary>Die Sperrdatei, je Nutzer eine (der Ordner für temporäre Dateien ist unter
+        ''' Windows und macOS je Nutzer getrennt).</summary>
+        Friend Shared ReadOnly Property LockFilePath As String
+            Get
+                Return Path.Combine(Path.GetTempPath(), "FerrumPix-update.lock")
+            End Get
+        End Property
+
+        ''' <summary>Öffnet <paramref name="lockFile"/> exklusiv; Nothing, wenn ein anderer sie hält
+        ''' oder sie sich nicht öffnen lässt. Unter Windows sperrt FileShare.None über die
+        ''' Freigabe der Datei, unter macOS und Linux nimmt .NET dafür flock. Friend für den
+        ''' Prüfstand.</summary>
+        Friend Shared Function TryOpenLock(lockFile As String) As FileStream
+            Try
+                Return New FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                DiagnosticLogService.LogAlways("SelfUpdate", $"Sperre {lockFile} nicht frei: {ex.Message}")
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Nimmt die Sperre für diesen Prozess. False: ein anderes FerrumPix bereitet
+        ''' gerade eine Aktualisierung vor oder hat eine bereitliegen; dann bleibt dessen
+        ''' Arbeitsordner unberührt. Ein Prozess, der sie schon hält, bekommt True.</summary>
+        Friend Shared Function AcquireLock() As Boolean
+            If _lock IsNot Nothing Then Return True
+            _lock = TryOpenLock(LockFilePath)
+            Return _lock IsNot Nothing
+        End Function
+
+        ''' <summary>Gibt die Sperre frei, wenn keine Fassung bereitliegt. Liegt eine bereit, hält
+        ''' der Prozess sie bis zu seinem Ende.</summary>
+        Friend Shared Sub ReleaseLock()
+            If _lock Is Nothing Then Return
+            _lock.Dispose()
+            _lock = Nothing
+        End Sub
+
+        ''' <summary>Ein eigener Arbeitsordner je Lauf: "<paramref name="prefix"/>-Prozess-Zufall".
+        ''' Zwei FerrumPix-Prozesse kommen sich so nie in denselben Ordner.</summary>
+        Friend Shared Function NewStagingName(prefix As String) As String
+            Return prefix & "-" & Environment.ProcessId.ToString(Globalization.CultureInfo.InvariantCulture) & "-" &
+                   Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()
+        End Function
+
+        ''' <summary>Wie lange ein verwaister Arbeitsordner unberührt sein muss, bevor er weg darf.
+        ''' Das Skript schreibt beim Beenden seine Datei hinein, der Ordner gilt dann als frisch;
+        ''' es läuft danach Minuten, nicht Stunden.</summary>
+        Friend Shared ReadOnly OrphanAge As TimeSpan = TimeSpan.FromHours(24)
+
+        ''' <summary>Räumt verwaiste Arbeitsordner in <paramref name="parent"/> weg. Nur Ordner, die
+        ''' genau "<paramref name="prefix"/>" (die feste Form bis zu dieser Fassung) oder
+        ''' "prefix-Prozess-Zufall" heißen; nie den eigenen, nie den eines laufenden Prozesses
+        ''' (<paramref name="isAlive"/>), und nur, was seit <see cref="OrphanAge"/> unberührt ist.
+        ''' Friend für den Prüfstand.</summary>
+        Friend Shared Sub RemoveOrphanedStaging(parent As String, prefix As String, nowUtc As DateTime,
+                                                isAlive As Func(Of Integer, Boolean), logTag As String)
+            Dim pattern = New Regex("^" & Regex.Escape(prefix) & "(?:-(?<pid>[0-9]{1,10})-[0-9a-f]{8})?$")
+            Dim candidates As String()
+            Try
+                candidates = Directory.GetDirectories(parent)
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                DiagnosticLogService.LogException(logTag, ex)
+                Return
+            End Try
+            For Each folder In candidates
+                Dim m = pattern.Match(Path.GetFileName(folder))
+                If Not m.Success Then Continue For
+                If m.Groups("pid").Success Then
+                    Dim pid As Integer
+                    If Not Integer.TryParse(m.Groups("pid").Value, Globalization.NumberStyles.None,
+                                            Globalization.CultureInfo.InvariantCulture, pid) Then Continue For
+                    If pid = Environment.ProcessId OrElse isAlive(pid) Then Continue For
+                End If
+                Try
+                    If nowUtc - Directory.GetLastWriteTimeUtc(folder) < OrphanAge Then Continue For
+                Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                    Continue For
+                End Try
+                DiagnosticLogService.LogAlways(logTag, $"verwaister Arbeitsordner wird entfernt: {folder}")
+                TryDelete(folder, logTag)
+            Next
+        End Sub
+
+        ''' <summary>Läuft ein Prozess mit dieser Nummer?</summary>
+        Friend Shared Function IsProcessAlive(pid As Integer) As Boolean
+            Try
+                Using p = Process.GetProcessById(pid)
+                    Return Not p.HasExited
+                End Using
+            Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException
+                Return False
+            Catch ex As ComponentModel.Win32Exception
+                ' Ohne Zugriff auf einen fremden Prozess: lieber als laufend werten.
+                Return True
+            End Try
         End Function
 
         ''' <summary>Liest aus der Antwort der Release-Schnittstelle das erste Paket, dessen Name

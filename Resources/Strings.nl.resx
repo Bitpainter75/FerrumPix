@@ -14563,4 +14563,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>Hindi</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>De programmamap bevat meer dan FerrumPix ({0}). Zodat er niets verloren gaat, download de nieuwe versie van de releasepagina en pak die uit in een eigen map.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>Een andere actieve FerrumPix heeft al een update gedownload of is ermee bezig. Die wordt geïnstalleerd wanneer die FerrumPix wordt afgesloten.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>De app-bundel bevat eigen modellen ({0}). Die zouden bij het bijwerken verloren gaan. Verplaats ze naar de modellenmap ({1}), waar FerrumPix ze net zo goed vindt, en werk daarna opnieuw bij.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>De releasegegevens kunnen nu niet worden opgehaald (geen verbinding of te veel verzoeken). Probeer het later opnieuw. De releasepagina openen?</value>
+  </data>
 </root>

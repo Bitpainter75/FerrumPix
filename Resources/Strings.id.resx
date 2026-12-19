@@ -14567,4 +14567,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>Hindi</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>Folder program berisi lebih dari FerrumPix ({0}). Agar tidak ada yang hilang, unduh versi baru dari halaman rilis dan ekstrak ke folder tersendiri.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>FerrumPix lain yang sedang berjalan sudah mengunduh pembaruan atau sedang mengunduhnya. Pembaruan dipasang saat FerrumPix tersebut ditutup.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>Paket aplikasi berisi model Anda sendiri ({0}). Model itu akan hilang saat pembaruan. Pindahkan ke folder model ({1}), tempat FerrumPix juga menemukannya, lalu perbarui lagi.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>Informasi rilis tidak dapat diambil saat ini (tidak ada koneksi atau terlalu banyak permintaan). Coba lagi nanti. Buka halaman rilis?</value>
+  </data>
 </root>

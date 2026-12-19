@@ -14563,4 +14563,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>Hindi</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>Programmappen inneholder mer enn FerrumPix ({0}). For at ingenting av det skal gå tapt, last ned den nye versjonen fra utgivelsessiden og pakk den ut i en egen mappe.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>En annen FerrumPix som kjører, har allerede lastet ned en oppdatering eller holder på. Den installeres når den FerrumPix lukkes.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>App-pakken inneholder egne modeller ({0}). De ville gått tapt ved oppdateringen. Flytt dem til modellmappen ({1}), der FerrumPix finner dem like godt, og oppdater deretter på nytt.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>Opplysningene om utgivelsen kan ikke hentes akkurat nå (ingen tilkobling eller for mange forespørsler). Prøv igjen senere. Åpne utgivelsessiden?</value>
+  </data>
 </root>

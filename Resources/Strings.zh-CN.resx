@@ -14521,4 +14521,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>印地语</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>程序文件夹中不只有 FerrumPix ({0})。为避免丢失其中任何内容，请从发布页面下载新版本，并解压到单独的文件夹中。</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>另一个正在运行的 FerrumPix 已下载或正在下载更新。该 FerrumPix 关闭时将安装此更新。</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>应用程序包中有您自己的模型 ({0})。更新时它们会丢失。请将它们移到模型文件夹 ({1})，FerrumPix 在那里同样能找到它们，然后再次更新。</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>目前无法获取发布信息（无网络连接或请求过多）。请稍后重试。打开发布页面？</value>
+  </data>
 </root>

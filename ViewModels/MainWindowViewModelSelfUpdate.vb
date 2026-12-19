@@ -35,15 +35,26 @@ Namespace ViewModels
             Dim onWindows = OperatingSystem.IsWindows()
 
             Dim package As SelfUpdateService.ReleasePackage = Nothing
+            Dim unreachable = False
             Try
                 BeginBusyOverlay(LocalizationService.T("Aktualisierung wird gesucht…"))
                 package = Await SelfUpdateService.FindReleasePackageAsync(CancellationToken.None)
             Catch ex As Exception
+                ' Netz, Zeitgrenze oder eine abgelehnte Abfrage (Ratenlimit): das ist etwas anderes
+                ' als ein Release ohne passendes Paket und wird auch anders gesagt.
                 DiagnosticLogService.LogException("SelfUpdate.Find", ex)
+                unreachable = True
             Finally
                 EndBusyOverlay()
             End Try
 
+            If unreachable Then
+                Dim openPage = Await ShowConfirmAsync(LocalizationService.T("FerrumPix aktualisieren"),
+                                                      LocalizationService.T("Die Angaben zum Release lassen sich gerade nicht abrufen (keine Verbindung oder zu viele Anfragen). Bitte später erneut versuchen. Die Release-Seite öffnen?"),
+                                                      LocalizationService.T("Release-Seite öffnen"))
+                If openPage Then ShellOpenService.Open(UpdateCheckService.ReleasesAddress, "SelfUpdate.ReleasePage")
+                Return False
+            End If
             If package Is Nothing Then
                 Dim open = Await ShowConfirmAsync(LocalizationService.T("FerrumPix aktualisieren"),
                                                   If(onWindows,

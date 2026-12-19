@@ -14567,4 +14567,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>Hintçe</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>Program klasöründe FerrumPix'ten fazlası var ({0}). Hiçbir şey kaybolmasın diye yeni sürümü sürüm sayfasından indirip ayrı bir klasöre açın.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>Çalışan başka bir FerrumPix bir güncellemeyi zaten indirdi veya indiriyor. O FerrumPix kapatıldığında yüklenecek.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>Uygulama paketinde kendi modelleriniz var ({0}). Güncellemede kaybolurlar. Onları model klasörüne ({1}) taşıyın, FerrumPix onları orada da bulur, sonra yeniden güncelleyin.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>Sürüm bilgileri şu anda alınamıyor (bağlantı yok veya çok fazla istek). Lütfen daha sonra yeniden deneyin. Sürüm sayfası açılsın mı?</value>
+  </data>
 </root>

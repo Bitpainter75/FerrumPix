@@ -14567,4 +14567,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>힌디어</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>프로그램 폴더에 FerrumPix 외의 항목이 있습니다 ({0}). 아무것도 잃지 않도록 릴리스 페이지에서 새 버전을 내려받아 별도의 폴더에 압축을 푸세요.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>실행 중인 다른 FerrumPix가 이미 업데이트를 내려받았거나 내려받는 중입니다. 해당 FerrumPix를 종료하면 설치됩니다.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>앱 번들에 직접 넣은 모델이 있습니다 ({0}). 업데이트하면 사라집니다. 모델 폴더 ({1})로 옮기세요. FerrumPix는 그곳에서도 똑같이 찾습니다. 그런 다음 다시 업데이트하세요.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>지금은 릴리스 정보를 가져올 수 없습니다 (연결 없음 또는 요청이 너무 많음). 나중에 다시 시도하세요. 릴리스 페이지를 열까요?</value>
+  </data>
 </root>

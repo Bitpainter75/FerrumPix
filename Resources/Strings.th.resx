@@ -14567,4 +14567,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>ภาษาฮินดี</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>โฟลเดอร์โปรแกรมมีมากกว่า FerrumPix ({0}) เพื่อไม่ให้สิ่งใดสูญหาย โปรดดาวน์โหลดเวอร์ชันใหม่จากหน้ารีลีสและแตกไฟล์ลงในโฟลเดอร์ของตัวเอง</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>FerrumPix อีกตัวที่กำลังทำงานได้ดาวน์โหลดการอัปเดตแล้วหรือกำลังดาวน์โหลดอยู่ การอัปเดตจะถูกติดตั้งเมื่อปิด FerrumPix ตัวนั้น</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>แพ็กเกจแอปมีโมเดลของคุณเอง ({0}) ซึ่งจะสูญหายเมื่ออัปเดต โปรดย้ายไปยังโฟลเดอร์โมเดล ({1}) ซึ่ง FerrumPix ก็พบได้เช่นกัน แล้วอัปเดตอีกครั้ง</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>ไม่สามารถดึงข้อมูลรีลีสได้ในขณะนี้ (ไม่มีการเชื่อมต่อหรือคำขอมากเกินไป) โปรดลองอีกครั้งภายหลัง เปิดหน้ารีลีสหรือไม่</value>
+  </data>
 </root>

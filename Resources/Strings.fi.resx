@@ -14563,4 +14563,16 @@
   <data name="Hindi_c9e6b253" xml:space="preserve">
     <value>Hindi</value>
   </data>
+  <data name="Im_Programmordner_liegt_mehr_als_FerrumPix_0_Dam_5d11e971" xml:space="preserve">
+    <value>Ohjelmakansiossa on muutakin kuin FerrumPix ({0}). Jotta mitään ei katoa, lataa uusi versio julkaisusivulta ja pura se omaan kansioonsa.</value>
+  </data>
+  <data name="Ein_anderes_laufendes_FerrumPix_hat_bereits_eine_21f15f56" xml:space="preserve">
+    <value>Toinen käynnissä oleva FerrumPix on jo ladannut päivityksen tai lataa sitä parhaillaan. Se asennetaan, kun kyseinen FerrumPix suljetaan.</value>
+  </data>
+  <data name="Im_Programmb_ndel_liegen_eigene_Modelle_0_Sie_gi_9744d047" xml:space="preserve">
+    <value>Sovelluspaketissa on omia malleja ({0}). Ne katoaisivat päivityksessä. Siirrä ne mallikansioon ({1}), josta FerrumPix löytää ne yhtä hyvin, ja päivitä sitten uudelleen.</value>
+  </data>
+  <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
+    <value>Julkaisun tietoja ei juuri nyt voi hakea (ei yhteyttä tai liian monta pyyntöä). Yritä myöhemmin uudelleen. Avataanko julkaisusivu?</value>
+  </data>
 </root>

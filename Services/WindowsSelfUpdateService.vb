@@ -41,11 +41,14 @@ Namespace Services
     ''' Administratorrechte, Windows fragt also einmal nach; das sagt der Dialog vorher. Danach
     ''' startet das Skript FerrumPix mit den Rechten des Nutzers, nicht mit denen des Setups.
     '''
-    ''' ZIP: entpackt wird neben den Programmordner, damit der Tausch ein Umbenennen auf derselben
-    ''' Platte ist. Der alte Ordner wird beiseitegelegt, der neue an seinen Platz gesetzt; was im
-    ''' alten Ordner lag und nicht zum Paket gehört (etwa ein von Hand dazugelegter Modellordner),
-    ''' wandert zurück, nur Programmdateien (.dll, .exe) nicht. Scheitert das Einsetzen, kommt der
-    ''' alte Ordner zurück.
+    ''' ZIP: nur, wenn der Programmordner nachweislich nur FerrumPix enthält: jeder Eintrag steht in
+    ''' der Inhaltsliste des Pakets (<see cref="PackageListName"/>) oder liegt unter
+    ''' <see cref="KeptFolderName"/>. Ein ZIP, das flach in einen allgemeinen Ordner entpackt
+    ''' wurde, wird abgelehnt. Entpackt wird neben den Programmordner, damit der Tausch ein
+    ''' Umbenennen auf derselben Platte ist. Der alte Ordner wird beiseitegelegt, der neue an
+    ''' seinen Platz gesetzt, der Modellordner wandert zurück; gelöscht wird der alte nur, wenn
+    ''' darin nichts als das alte Paket liegt. Scheitert das Einsetzen, kommt der alte Ordner
+    ''' zurück.
     '''
     ''' WARUM POWERSHELL: Windows PowerShell 5.1 gehört zum Lieferumfang von Windows 10 und 11; das
     ''' Skript nutzt nichts, was erst PowerShell 7 kennt. Mit cmd wären Warten auf einen Prozess, Wiederholen bei gesperrten Dateien und das Zurückholen
@@ -217,12 +220,14 @@ Namespace Services
                 Return LocalizationService.T("Diese Fassung kann sich nicht selbst aktualisieren.")
             End If
 
-            Dim staging As String
+            Dim parent As String
+            Dim prefix As String
             If kind = WindowsInstallKind.Setup Then
                 ' Das Setup braucht keinen Platz neben dem Programm; es kopiert selbst.
-                staging = Path.Combine(Path.GetTempPath(), "FerrumPix-update")
+                parent = Path.GetTempPath()
+                prefix = "FerrumPix-update"
             Else
-                Dim parent = Path.GetDirectoryName(folder)
+                parent = Path.GetDirectoryName(folder)
                 If String.IsNullOrEmpty(parent) Then Return LocalizationService.T("Diese Fassung kann sich nicht selbst aktualisieren.")
                 Dim inside = FindFolderInside(folder, {AppFolders.ConfigRoot, AppFolders.DataRoot, AppFolders.ConfiguredDataFolder,
                                                        AppFolders.PendingDataFolder, ExtensionService.UserFolder,
@@ -231,19 +236,40 @@ Namespace Services
                     DiagnosticLogService.LogAlways("WindowsSelfUpdate", $"Daten im Programmordner: {inside}")
                     Return String.Format(LocalizationService.T("Einstellungen oder Daten liegen im Programmordner ({0}). Damit nichts davon verloren geht, bitte die neue Fassung von der Release-Seite laden und von Hand einsetzen."), inside)
                 End If
+                ' Getauscht wird der ganze Ordner. Das geht nur, wenn er nachweislich nur FerrumPix
+                ' enthaelt; ein ZIP, das flach in Downloads oder auf den Desktop entpackt wurde, darf
+                ' nie mitsamt fremden Dateien beiseitegelegt werden.
+                Dim listed = ReadPackageList(folder)
+                If listed Is Nothing Then
+                    DiagnosticLogService.LogAlways("WindowsSelfUpdate", $"keine {PackageListName} in {folder}")
+                    Return LocalizationService.T("Diese Fassung kann sich nicht selbst aktualisieren.")
+                End If
+                Dim foreign = FindForeignEntry(folder, listed)
+                If foreign.Length > 0 Then
+                    DiagnosticLogService.LogAlways("WindowsSelfUpdate", $"fremder Eintrag im Programmordner: {foreign}")
+                    Return String.Format(LocalizationService.T("Im Programmordner liegt mehr als FerrumPix ({0}). Damit nichts davon verloren geht, bitte die neue Fassung von der Release-Seite laden und in einen eigenen Ordner entpacken."), foreign)
+                End If
                 ' Neben dem Programmordner, damit der Tausch ein Umbenennen auf derselben Platte ist.
-                staging = Path.Combine(parent, "." & Path.GetFileName(folder) & "-update")
+                prefix = "." & Path.GetFileName(folder) & "-update"
             End If
 
+            If Not SelfUpdateService.AcquireLock() Then
+                Return LocalizationService.T("Ein anderes laufendes FerrumPix hat bereits eine Aktualisierung geladen oder lädt sie gerade. Sie wird eingesetzt, wenn es beendet wird.")
+            End If
+            ' Ein frueherer Lauf dieses Prozesses (sollte nicht vorkommen, der Hinweis fragt dann
+            ' nur noch nach dem Neustart) gibt seinen Ordner frei.
+            If _stagingFolder.Length > 0 Then SelfUpdateService.TryDelete(_stagingFolder, "WindowsSelfUpdate.Cleanup")
+            ClearPending()
+            SelfUpdateService.RemoveOrphanedStaging(parent, prefix, DateTime.UtcNow, AddressOf SelfUpdateService.IsProcessAlive, "WindowsSelfUpdate.Cleanup")
+            Dim staging = Path.Combine(parent, SelfUpdateService.NewStagingName(prefix))
             Try
-                If Directory.Exists(staging) Then Directory.Delete(staging, True)
                 Directory.CreateDirectory(staging)
             Catch ex As Exception When TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is IOException
                 DiagnosticLogService.LogException("WindowsSelfUpdate.Staging", ex)
+                SelfUpdateService.ReleaseLock()
                 Return String.Format(LocalizationService.T("FerrumPix darf in {0} nicht schreiben. Bitte die neue Fassung von der Release-Seite laden und von Hand ersetzen."),
-                                     Path.GetDirectoryName(staging))
+                                     parent)
             End Try
-            ClearPending()
 
             Dim staged As String = ""
             Try
@@ -279,8 +305,75 @@ Namespace Services
                 SelfUpdateService.TryDelete(staging, "WindowsSelfUpdate.Cleanup")
                 Return LocalizationService.T("Die Aktualisierung ist fehlgeschlagen. Die laufende Fassung bleibt unverändert.")
             Finally
-                If _stagedPath.Length = 0 Then SelfUpdateService.TryDelete(staging, "WindowsSelfUpdate.Cleanup")
+                If _stagedPath.Length = 0 Then
+                    SelfUpdateService.TryDelete(staging, "WindowsSelfUpdate.Cleanup")
+                    SelfUpdateService.ReleaseLock()
+                End If
             End Try
+        End Function
+
+        ''' <summary>Die Inhaltsliste im Wurzelordner des ZIPs (package.sh,
+        ''' write_package_file_list): jede Datei des Pakets, relativ, mit "/".</summary>
+        Friend Const PackageListName As String = "FerrumPix-files.txt"
+
+        ''' <summary>Der einzige Eintrag, der im Programmordner liegen darf, ohne zum Paket zu
+        ''' gehören: dort sucht AiModelService von Hand dazugelegte Modelle. Er wandert beim Tausch
+        ''' in den neuen Ordner.</summary>
+        Friend Const KeptFolderName As String = "Modelle"
+
+        ''' <summary>Die Inhaltsliste des laufenden Pakets, Nothing ohne Liste oder unlesbar.</summary>
+        Friend Shared Function ReadPackageList(programFolderPath As String) As List(Of String)
+            Dim listFile = Path.Combine(programFolderPath, PackageListName)
+            Try
+                If Not File.Exists(listFile) Then Return Nothing
+                Return File.ReadAllLines(listFile).ToList()
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                DiagnosticLogService.LogException("WindowsSelfUpdate.List", ex)
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Ein relativer Pfad mit "/" als Trenner, ohne Trenner an den Enden.</summary>
+        Private Shared Function NormalizeRelative(relative As String) As String
+            Return If(relative, "").Trim().Replace("\"c, "/"c).Trim("/"c)
+        End Function
+
+        ''' <summary>Der erste Eintrag im Programmordner (relativ, mit "/"), der weder in
+        ''' <paramref name="listedFiles"/> steht noch ein Ordner auf dem Weg zu einer gelisteten
+        ''' Datei ist noch unter <see cref="KeptFolderName"/> liegt; leer, wenn es keinen gibt. Ein
+        ''' Ordner, der sich nicht ganz lesen lässt, gilt selbst als fremd. Ohne Rücksicht auf Groß-
+        ''' und Kleinschreibung wie unter Windows. Friend für den Prüfstand; dieselbe Regel steht im
+        ''' Skript (Find-Foreign), weil sich der Ordner bis zum Beenden noch ändern kann.</summary>
+        Friend Shared Function FindForeignEntry(programFolderPath As String, listedFiles As IEnumerable(Of String)) As String
+            Dim files As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            Dim folders As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            For Each line In listedFiles
+                Dim relative = NormalizeRelative(line)
+                If relative.Length = 0 Then Continue For
+                files.Add(relative)
+                Dim cut = relative.LastIndexOf("/"c)
+                While cut > 0
+                    relative = relative.Substring(0, cut)
+                    folders.Add(relative)
+                    cut = relative.LastIndexOf("/"c)
+                End While
+            Next
+            Try
+                For Each entry In Directory.EnumerateFileSystemEntries(programFolderPath, "*", SearchOption.AllDirectories)
+                    Dim relative = NormalizeRelative(Path.GetRelativePath(programFolderPath, entry))
+                    If String.Equals(relative, KeptFolderName, StringComparison.OrdinalIgnoreCase) OrElse
+                       relative.StartsWith(KeptFolderName & "/", StringComparison.OrdinalIgnoreCase) Then Continue For
+                    If Directory.Exists(entry) Then
+                        If Not folders.Contains(relative) Then Return relative
+                    ElseIf Not files.Contains(relative) Then
+                        Return relative
+                    End If
+                Next
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                DiagnosticLogService.LogException("WindowsSelfUpdate.Foreign", ex)
+                Return programFolderPath
+            End Try
+            Return ""
         End Function
 
         ''' <summary>Wird beim endgültigen Schließen des Hauptfensters gerufen, NACHDEM die
@@ -301,11 +394,8 @@ Namespace Services
                 ' Unter Windows endet ein Kindprozess nicht mit dem Elternprozess; abgekoppelt ist
                 ' es damit schon.
                 Dim shell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe")
-                Dim info As New ProcessStartInfo(shell) With {.UseShellExecute = False, .CreateNoWindow = True}
-                For Each arg In ScriptArguments(script, Environment.ProcessId, _pendingKind, ProgramFolder, _stagedPath,
-                                                _stagingFolder, RelaunchAfterSwap, log)
-                    info.ArgumentList.Add(arg)
-                Next
+                Dim info = ScriptStartInfo(shell, ScriptArguments(script, Environment.ProcessId, _pendingKind, ProgramFolder, _stagedPath,
+                                                                  _stagingFolder, RelaunchAfterSwap, log))
                 Using Process.Start(info)
                 End Using
                 _swapStarted = True
@@ -313,6 +403,22 @@ Namespace Services
                 DiagnosticLogService.LogException("WindowsSelfUpdate.Launch", ex)
             End Try
         End Sub
+
+        ''' <summary>Der Start des Skripts. MIT EIGENEM ARBEITSORDNER: ohne ihn erbt PowerShell den
+        ''' von FerrumPix, und der ist beim ZIP oft der Programmordner (der Explorer startet ein
+        ''' Programm mit dessen Ordner als Arbeitsordner). Windows sperrt dann das Umbenennen des
+        ''' Programmordners, solange das Skript läuft, und der Tausch scheiterte jedes Mal. Der
+        ''' Ordner für temporäre Dateien liegt nie im Programmordner und bleibt bestehen; der
+        ''' Arbeitsordner des Updates nicht, ihn löscht das Skript am Ende. Friend für den
+        ''' Prüfstand.</summary>
+        Friend Shared Function ScriptStartInfo(shell As String, arguments As IEnumerable(Of String)) As ProcessStartInfo
+            Dim info As New ProcessStartInfo(shell) With {.UseShellExecute = False, .CreateNoWindow = True,
+                                                          .WorkingDirectory = Path.GetTempPath()}
+            For Each arg In arguments
+                info.ArgumentList.Add(arg)
+            Next
+            Return info
+        End Function
 
         ''' <summary>Die Befehlszeile für PowerShell. -ExecutionPolicy Bypass gilt nur für diesen
         ''' Aufruf; eine per Gruppenrichtlinie erzwungene Richtlinie geht trotzdem vor. Friend für
@@ -334,7 +440,8 @@ Namespace Services
         ''' <summary>Das Skript zum Einsetzen, für Windows PowerShell 5.1 (keine Sprachmittel aus
         ''' PowerShell 7). Rückgabe 0: eingesetzt; 1: nichts verändert, die bisherige Fassung gilt;
         ''' 2: die neue Fassung ließ sich nicht einsetzen UND die alte nicht zurückholen, sie liegt
-        ''' unter "...update-old-Zeitstempel" (steht im Protokoll). Pfade nur über die .NET-Aufrufe,
+        ''' unter "...update-old-Zeitstempel" (steht im Protokoll); 3: das Setup ist nach 30 Minuten
+        ''' nicht fertig, kein Neustart. Pfade nur über die .NET-Aufrufe,
         ''' nie über Befehle mit Platzhaltern: eckige Klammern im Pfad wären dort Muster. Friend für
         ''' den Prüfstand.</summary>
         Friend Const UpdateScript As String =
@@ -354,21 +461,77 @@ function Write-Log([string]$text) {
   try { [System.IO.File]::AppendAllText($Log, $line) } catch { }
 }
 
+# Arbeitsordner ausserhalb des Programmordners: ein Prozess, dessen Arbeitsordner im Programmordner
+# liegt, sperrt unter Windows dessen Umbenennen. Set-Location allein aendert den Ordner des
+# Prozesses nicht, darum beides.
+$SafeFolder = [System.IO.Path]::GetTempPath()
+try {
+  [System.IO.Directory]::SetCurrentDirectory($SafeFolder)
+  Set-Location -LiteralPath $SafeFolder
+} catch { Write-Log ('Arbeitsordner nicht gewechselt: ' + $_.Exception.Message) }
+Write-Log ('Arbeitsordner ' + [System.IO.Directory]::GetCurrentDirectory())
+
+$ListName = 'FerrumPix-files.txt'
+$KeptName = 'Modelle'
+
+# Die Inhaltsliste des Pakets als Menge: 'f:' vor Dateien, 'd:' vor den Ordnern auf dem Weg dorthin.
+function Get-Listed([string]$root) {
+  $file = [System.IO.Path]::Combine($root, $ListName)
+  if (-not [System.IO.File]::Exists($file)) { return $null }
+  $set = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+  foreach ($line in [System.IO.File]::ReadAllLines($file)) {
+    $rel = $line.Trim().Replace('\', '/').Trim('/')
+    if ($rel.Length -eq 0) { continue }
+    $null = $set.Add('f:' + $rel)
+    $cut = $rel.LastIndexOf('/')
+    while ($cut -gt 0) {
+      $rel = $rel.Substring(0, $cut)
+      $null = $set.Add('d:' + $rel)
+      $cut = $rel.LastIndexOf('/')
+    }
+  }
+  return ,$set
+}
+
+# Der erste Eintrag unter $root, der nicht zum Paket gehoert und nicht unter Modelle liegt; leer,
+# wenn es keinen gibt. Dieselbe Regel wie FindForeignEntry in FerrumPix.
+function Find-Foreign([string]$root, $listed) {
+  $all = [System.IO.SearchOption]::AllDirectories
+  foreach ($entry in [System.IO.Directory]::EnumerateFileSystemEntries($root, '*', $all)) {
+    $rel = $entry.Substring($root.Length).Replace('\', '/').Trim('/')
+    if (($rel -ieq $KeptName) -or $rel.StartsWith($KeptName + '/', [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+    if ([System.IO.Directory]::Exists($entry)) {
+      if (-not $listed.Contains('d:' + $rel)) { return $rel }
+    } elseif (-not $listed.Contains('f:' + $rel)) { return $rel }
+  }
+  return ''
+}
+
 function Remove-Staging {
   try {
     if ([System.IO.Directory]::Exists($Staging)) { [System.IO.Directory]::Delete($Staging, $true) }
   } catch { Write-Log ('Arbeitsordner bleibt liegen: ' + $_.Exception.Message) }
 }
 
-# Startet FerrumPix aus dem Programmordner mit den Rechten dieses Skripts, also des Nutzers.
+# Startet FerrumPix aus dem Programmordner mit den Rechten dieses Skripts, also des Nutzers. Nicht,
+# wenn in dieser Sitzung schon eines laeuft (von Hand gestartet, waehrend das Setup lief). Arbeitsordner
+# ist das Profil des Nutzers, nicht der Programmordner: FerrumPix braucht keinen dort, und so
+# sperrt der neu gestartete Prozess das naechste Umbenennen nicht.
 function Start-FerrumPix {
   if ($Relaunch -ne '1') { return }
+  try {
+    $session = [System.Diagnostics.Process]::GetCurrentProcess().SessionId
+    $others = @(Get-Process -Name 'FerrumPix' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+    if ($others.Count -gt 0) { Write-Log 'FerrumPix laeuft bereits, kein zweiter Start'; return }
+  } catch { Write-Log ('Pruefung auf laufendes FerrumPix gescheitert: ' + $_.Exception.Message) }
   $exe = [System.IO.Path]::Combine($Program, 'FerrumPix.exe')
   if (-not [System.IO.File]::Exists($exe)) { Write-Log 'kein Programm zum Neustart'; return }
+  $startFolder = [Environment]::GetFolderPath('UserProfile')
+  if ([string]::IsNullOrEmpty($startFolder) -or -not [System.IO.Directory]::Exists($startFolder)) { $startFolder = $SafeFolder }
   try {
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $exe
-    $info.WorkingDirectory = $Program
+    $info.WorkingDirectory = $startFolder
     $info.UseShellExecute = $true
     $null = [System.Diagnostics.Process]::Start($info)
   } catch { Write-Log ('Neustart gescheitert: ' + $_.Exception.Message) }
@@ -409,12 +572,19 @@ if ($Kind -eq 'Setup') {
     $info.Verb = 'runas'
     $info.UseShellExecute = $true
     $setup = [System.Diagnostics.Process]::Start($info)
-    $setup.WaitForExit()
-    $code = $setup.ExitCode
   } catch {
     Write-Log ('Setup nicht gestartet (Rueckfrage abgelehnt?): ' + $_.Exception.Message)
     Remove-Staging; Start-FerrumPix; exit 1
   }
+  if ($null -eq $setup) { Write-Log 'Setup nicht gestartet'; Remove-Staging; Start-FerrumPix; exit 1 }
+  # Mit Grenze: ein Setup, das nach einer halben Stunde nicht fertig ist, haengt oder wartet auf
+  # etwas. Dann kein Neustart (er liefe in eine halbe Installation) und das Setup bleibt liegen,
+  # es ist ja noch in Gebrauch.
+  if (-not $setup.WaitForExit(1800000)) {
+    Write-Log 'Setup nach 30 Minuten nicht fertig, kein Neustart'
+    exit 3
+  }
+  $code = $setup.ExitCode
   Write-Log ('Setup beendet mit ' + $code)
   Remove-Staging
   Start-FerrumPix
@@ -426,6 +596,16 @@ if ($Kind -ne 'Zip') { Write-Log ('unbekannte Art ' + $Kind); Remove-Staging; ex
 
 if (-not [System.IO.File]::Exists([System.IO.Path]::Combine($Staged, 'FerrumPix.exe'))) {
   Write-Log 'neue Fassung unvollstaendig, nichts getauscht'; Remove-Staging; Start-FerrumPix; exit 1
+}
+# Getauscht wird nur ein Ordner, der nachweislich nur FerrumPix enthaelt. FerrumPix hat das vor dem
+# Laden schon geprueft; bis zum Beenden kann aber etwas dazugekommen sein.
+$listed = $null
+try { $listed = Get-Listed $Program } catch { Write-Log ('Inhaltsliste unlesbar: ' + $_.Exception.Message) }
+if ($null -eq $listed) { Write-Log 'keine Inhaltsliste im Programmordner, nichts getauscht'; Remove-Staging; Start-FerrumPix; exit 1 }
+$foreign = ''
+try { $foreign = Find-Foreign $Program $listed } catch { $foreign = '(Programmordner nicht lesbar: ' + $_.Exception.Message + ')' }
+if ($foreign.Length -gt 0) {
+  Write-Log ('im Programmordner liegt mehr als FerrumPix (' + $foreign + '), nichts getauscht'); Remove-Staging; Start-FerrumPix; exit 1
 }
 # Eigener Name je Lauf: ein Rest eines frueheren Laufs kann Zurueckgeholtes enthalten und wird
 # nie geloescht.
@@ -441,30 +621,37 @@ if (-not (Invoke-Retry { [System.IO.Directory]::Move($Staged, $Program) } 25)) {
   Write-Log ('DIE BISHERIGE FASSUNG LIEGT UNTER ' + $old)
   exit 2
 }
-# Was nicht zum Paket gehoert, wandert zurueck; Programmdateien nicht, eine Bibliothek, die die neue
-# Fassung nicht mehr mitbringt, soll nicht weiter geladen werden.
+# Was nicht im alten Paket stand (nach der Pruefung oben nur Modelle), wandert zurueck. Was im alten
+# Paket stand, bleibt zurueck, auch eine Bibliothek, die die neue Fassung nicht mehr mitbringt.
 $complete = $true
 foreach ($entry in [System.IO.Directory]::GetFileSystemEntries($old)) {
   $name = [System.IO.Path]::GetFileName($entry)
+  if ($listed.Contains('f:' + $name) -or $listed.Contains('d:' + $name)) { continue }
   $target = [System.IO.Path]::Combine($Program, $name)
-  if ([System.IO.File]::Exists($target) -or [System.IO.Directory]::Exists($target)) { continue }
+  if ([System.IO.File]::Exists($target) -or [System.IO.Directory]::Exists($target)) {
+    $complete = $false
+    Write-Log ('nicht zurueckgeholt, die neue Fassung bringt es selbst mit: ' + $name)
+    continue
+  }
   try {
-    if ([System.IO.Directory]::Exists($entry)) {
-      [System.IO.Directory]::Move($entry, $target)
-      Write-Log ('behalten: ' + $name)
-    } else {
-      $ext = [System.IO.Path]::GetExtension($name).ToLowerInvariant()
-      if ($ext -eq '.dll' -or $ext -eq '.exe') { continue }
-      [System.IO.File]::Move($entry, $target)
-      Write-Log ('behalten: ' + $name)
-    }
+    if ([System.IO.Directory]::Exists($entry)) { [System.IO.Directory]::Move($entry, $target) }
+    else { [System.IO.File]::Move($entry, $target) }
+    Write-Log ('behalten: ' + $name)
   } catch {
     $complete = $false
     Write-Log ('nicht zurueckgeholt: ' + $name + ': ' + $_.Exception.Message)
   }
 }
+# Geloescht wird die bisherige Fassung nur, wenn darin nachweislich nichts als das alte Paket liegt;
+# im Zweifel bleibt sie stehen.
 if ($complete) {
-  try { [System.IO.Directory]::Delete($old, $true) } catch { Write-Log ('bisherige Fassung bleibt unter ' + $old + ': ' + $_.Exception.Message) }
+  $rest = ''
+  try { $rest = Find-Foreign $old $listed } catch { $rest = '(nicht lesbar)' }
+  if ($rest.Length -eq 0) {
+    try { [System.IO.Directory]::Delete($old, $true) } catch { Write-Log ('bisherige Fassung bleibt unter ' + $old + ': ' + $_.Exception.Message) }
+  } else {
+    Write-Log ('bisherige Fassung bleibt unter ' + $old + ', darin liegt noch ' + $rest)
+  }
 } else {
   Write-Log ('bisherige Fassung bleibt unter ' + $old)
 }

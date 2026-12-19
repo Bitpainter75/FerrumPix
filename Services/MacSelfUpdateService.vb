@@ -106,16 +106,32 @@ Namespace Services
             Dim bundle = CurrentBundlePath
             If bundle.Length = 0 OrElse package Is Nothing Then Return LocalizationService.T("Diese Fassung kann sich nicht selbst aktualisieren.")
             Dim parent = Path.GetDirectoryName(bundle)
-            ' Neben dem Bündel, damit der Austausch ein Umbenennen auf derselben Platte ist.
-            Dim staging = Path.Combine(parent, "." & Path.GetFileNameWithoutExtension(bundle) & "-update")
+            ' Von Hand ins Bündel gelegte Modelle gingen mit dem alten Bündel verloren, und sie ins
+            ' neue zu legen, veränderte dessen versiegelten Inhalt. Der Modellordner des Nutzers
+            ' wird zuerst durchsucht, dort wirken sie genauso.
+            Dim bundledModels = FindBundledUserModels(bundle)
+            If bundledModels.Length > 0 Then
+                DiagnosticLogService.LogAlways("MacSelfUpdate", $"eigene Modelle im Bündel: {bundledModels}")
+                Return String.Format(LocalizationService.T("Im Programmbündel liegen eigene Modelle ({0}). Sie gingen beim Aktualisieren verloren. Bitte sie in den Modellordner verschieben ({1}), dort findet FerrumPix sie ebenso, und dann erneut aktualisieren."),
+                                     bundledModels, AiModelService.ModelFolder)
+            End If
+            If Not SelfUpdateService.AcquireLock() Then
+                Return LocalizationService.T("Ein anderes laufendes FerrumPix hat bereits eine Aktualisierung geladen oder lädt sie gerade. Sie wird eingesetzt, wenn es beendet wird.")
+            End If
+            If _stagingFolder.Length > 0 Then TryDelete(_stagingFolder)
+            ClearPending()
+            ' Neben dem Bündel, damit der Austausch ein Umbenennen auf derselben Platte ist; je Lauf
+            ' ein eigener Ordner.
+            Dim prefix = "." & Path.GetFileNameWithoutExtension(bundle) & "-update"
+            SelfUpdateService.RemoveOrphanedStaging(parent, prefix, DateTime.UtcNow, AddressOf SelfUpdateService.IsProcessAlive, "MacSelfUpdate.Cleanup")
+            Dim staging = Path.Combine(parent, SelfUpdateService.NewStagingName(prefix))
             Try
-                If Directory.Exists(staging) Then Directory.Delete(staging, True)
                 Directory.CreateDirectory(staging)
             Catch ex As Exception When TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is IOException
                 DiagnosticLogService.LogException("MacSelfUpdate.Staging", ex)
+                SelfUpdateService.ReleaseLock()
                 Return String.Format(LocalizationService.T("FerrumPix darf in {0} nicht schreiben. Bitte die neue Fassung von der Release-Seite laden und von Hand ersetzen."), parent)
             End Try
-            ClearPending()
 
             Dim zipPath = Path.Combine(staging, "update.zip")
             Try
@@ -146,8 +162,27 @@ Namespace Services
                 TryDelete(staging)
                 Return LocalizationService.T("Die Aktualisierung ist fehlgeschlagen. Die laufende Fassung bleibt unverändert.")
             Finally
-                If _stagedBundle.Length = 0 Then TryDelete(staging)
+                If _stagedBundle.Length = 0 Then
+                    TryDelete(staging)
+                    SelfUpdateService.ReleaseLock()
+                End If
             End Try
+        End Function
+
+        ''' <summary>Der Ordner "Modelle" neben dem Programm im Bündel (Contents/MacOS/Modelle; dort
+        ''' sucht AiModelService.SearchPaths), wenn er etwas enthält; sonst leer. Das Paket bringt
+        ''' keinen mit (package.sh), was dort liegt, hat also jemand von Hand dazugelegt. Friend für
+        ''' den Prüfstand.</summary>
+        Friend Shared Function FindBundledUserModels(bundle As String) As String
+            If String.IsNullOrEmpty(bundle) Then Return ""
+            Dim models = Path.Combine(bundle, "Contents", "MacOS", "Modelle")
+            Try
+                If Directory.Exists(models) AndAlso Directory.EnumerateFileSystemEntries(models).Any() Then Return models
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                DiagnosticLogService.LogException("MacSelfUpdate.Models", ex)
+                Return models
+            End Try
+            Return ""
         End Function
 
         ''' <summary>Prüft das Siegel mit dem Werkzeug des Systems. Was es nicht gibt oder was
@@ -210,6 +245,17 @@ Namespace Services
         Friend Const SwapScript As String =
 "#!/bin/sh
 pid=""$1""; app=""$2""; new=""$3""; staging=""$4""; relaunch=""$5""
+# Laeuft ein Programm aus ""$1/Contents/MacOS/""? Verglichen wird als feste Zeichenkette mit den
+# Befehlszeilen aller Prozesse; Klammern, Plus oder Sterne im Pfad sind dabei keine Muster. Scheitert
+# ps oder liefert es nichts, gilt das Buendel als in Gebrauch: im Zweifel bleibt es liegen.
+in_use() {
+  list=$(ps -A -ww -o command= 2>/dev/null) || return 0
+  [ -n ""$list"" ] || return 0
+  case ""$list"" in
+    *""$1/Contents/MacOS/""*) return 0 ;;
+  esac
+  return 1
+}
 echo ""$(date) Austausch wartet auf Prozess $pid""
 i=0
 while kill -0 ""$pid"" 2>/dev/null; do
@@ -221,8 +267,8 @@ if [ ! -x ""$new/Contents/MacOS/FerrumPix"" ]; then echo ""neue Fassung unvollst
 if command -v codesign >/dev/null 2>&1 && ! codesign --verify --deep --strict ""$new""; then
   echo ""Siegel der neuen Fassung ungueltig, nichts getauscht""; rm -rf ""$staging""; exit 1
 fi
-old=""$app.update-old""
-rm -rf ""$old""
+# Je Lauf ein eigener Name: ein Rest eines frueheren Laufs kann noch in Gebrauch sein.
+old=""$app.update-old-$(date +%Y%m%d%H%M%S)-$$""
 if ! mv ""$app"" ""$old""; then echo ""altes Buendel nicht verschiebbar""; rm -rf ""$staging""; exit 1; fi
 if ! mv ""$new"" ""$app""; then
   echo ""neues Buendel nicht einsetzbar, altes zurueck""
@@ -230,14 +276,20 @@ if ! mv ""$new"" ""$app""; then
   rm -rf ""$staging""
   exit 1
 fi
-# Laeuft noch ein zweites FerrumPix aus dem alten Buendel, bleibt es liegen; der naechste
-# Austausch raeumt es weg.
-if pgrep -f ""$old/Contents/MacOS/"" >/dev/null 2>&1; then
-  echo ""altes Buendel noch in Gebrauch, bleibt liegen""
-  rm -rf ""$staging""
+# Ein zweites FerrumPix, das noch aus dem alten Buendel laeuft, traegt in seiner Befehlszeile den
+# Pfad, unter dem es gestartet wurde, also ""$app""; die neue Fassung startet erst weiter unten. Dann
+# bleibt das alte Buendel liegen, und ein spaeterer Austausch raeumt es weg.
+if in_use ""$app"" || in_use ""$old""; then
+  echo ""altes Buendel noch in Gebrauch, bleibt unter $old liegen""
 else
-  rm -rf ""$old"" ""$staging""
+  rm -rf ""$old""
+  for rest in ""$app"".update-old*; do
+    [ -d ""$rest"" ] || continue
+    if in_use ""$rest""; then continue; fi
+    rm -rf ""$rest""
+  done
 fi
+rm -rf ""$staging""
 echo ""$(date) Austausch fertig""
 if [ ""$relaunch"" = ""1"" ]; then open -n ""$app""; fi
 "
