@@ -690,8 +690,14 @@ Namespace Views
         ''' Die Adresse steht im Dienst, der auch die Nummer holt - eine zweite Stelle mit derselben
         ''' Adresse liefe irgendwann auseinander.</summary>
         Public Sub OnReleasePageClick(sender As Object, e As RoutedEventArgs)
-            OpenExternalUrl(UpdateCheckService.ReleasesAddress)
             e.Handled = True
+            ' Unter macOS laedt der Hinweis die neue Fassung selbst, wie der in der Fensterleiste.
+            Dim main = TryCast(TopLevel.GetTopLevel(Me), MainWindow)
+            If MacSelfUpdateService.IsSupported AndAlso main IsNot Nothing Then
+                main.RunMacSelfUpdate()
+                Return
+            End If
+            OpenExternalUrl(UpdateCheckService.ReleasesAddress)
         End Sub
 
         ''' <summary>Öffnet den Lizenztext des angeklickten Bestandteils. Die Adresse steht im

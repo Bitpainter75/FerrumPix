@@ -14379,4 +14379,64 @@
   <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
     <value>ZstdSharp.Port 0.9</value>
   </data>
+  <data name="Diese_Fassung_kann_sich_nicht_selbst_aktualisier_f21a80a4" xml:space="preserve">
+    <value>Questa versione non può aggiornarsi da sola.</value>
+  </data>
+  <data name="FerrumPix_darf_in_0_nicht_schreiben_Bitte_die_ne_52c8f309" xml:space="preserve">
+    <value>FerrumPix non può scrivere in {0}. Scarica la nuova versione dalla pagina delle release e sostituiscila a mano.</value>
+  </data>
+  <data name="Das_Paket_lie_sich_nicht_laden_HTTP_0_e82b341e" xml:space="preserve">
+    <value>Impossibile scaricare il pacchetto (HTTP {0}).</value>
+  </data>
+  <data name="Das_geladene_Paket_stimmt_nicht_mit_der_Pr_fsumm_3593c73a" xml:space="preserve">
+    <value>Il pacchetto scaricato non corrisponde al checksum della release ed è stato scartato.</value>
+  </data>
+  <data name="Das_Paket_enth_lt_kein_vollst_ndiges_FerrumPix_2ae24536" xml:space="preserve">
+    <value>Il pacchetto non contiene un FerrumPix completo.</value>
+  </data>
+  <data name="Das_Siegel_der_neuen_Fassung_ist_nicht_g_ltig_Si_5e4357c0" xml:space="preserve">
+    <value>La firma della nuova versione non è valida. Non è stata installata.</value>
+  </data>
+  <data name="Die_Aktualisierung_ist_fehlgeschlagen_Die_laufen_a21511db" xml:space="preserve">
+    <value>L’aggiornamento non è riuscito. La versione in uso resta invariata.</value>
+  </data>
+  <data name="Aktualisierung_wird_gesucht_57b71f79" xml:space="preserve">
+    <value>Ricerca dell’aggiornamento…</value>
+  </data>
+  <data name="FerrumPix_aktualisieren_09af4c85" xml:space="preserve">
+    <value>Aggiorna FerrumPix</value>
+  </data>
+  <data name="F_r_diesen_Mac_liegt_im_Release_noch_kein_passen_647f29fc" xml:space="preserve">
+    <value>La release non ha ancora un pacchetto per questo Mac. Aprire la pagina delle release?</value>
+  </data>
+  <data name="Release_Seite_ffnen_70d7240a" xml:space="preserve">
+    <value>Apri la pagina delle release</value>
+  </data>
+  <data name="Das_Paket_f_r_diesen_Mac_ist_noch_Fassung_0_Die__dc991807" xml:space="preserve">
+    <value>Il pacchetto per questo Mac è ancora la versione {0}. La nuova versione arriverà a breve.</value>
+  </data>
+  <data name="FerrumPix_0_herunterladen_1_MB_und_einsetzen_Ein_ad9b3722" xml:space="preserve">
+    <value>Scaricare FerrumPix {0} ({1} MB) e installarlo? Viene installato alla chiusura, poi FerrumPix si riavvia. Impostazioni, catalogo e immagini restano come sono.</value>
+  </data>
+  <data name="Laden_und_einsetzen_c62e7f6b" xml:space="preserve">
+    <value>Scarica e installa</value>
+  </data>
+  <data name="FerrumPix_0_wird_geladen_5e445e1a" xml:space="preserve">
+    <value>Download di FerrumPix {0}…</value>
+  </data>
+  <data name="FerrumPix_0_wird_geladen_1_9a30c4d9" xml:space="preserve">
+    <value>Download di FerrumPix {0}… {1} %</value>
+  </data>
+  <data name="Aktualisierung_fehlgeschlagen_2abc17b6" xml:space="preserve">
+    <value>Aggiornamento non riuscito</value>
+  </data>
+  <data name="Aktualisierung_bereit_8f1ed19a" xml:space="preserve">
+    <value>Aggiornamento pronto</value>
+  </data>
+  <data name="Die_neue_Fassung_ist_geladen_und_gepr_ft_FerrumP_224ed39c" xml:space="preserve">
+    <value>La nuova versione è scaricata e verificata. Chiudere e riavviare FerrumPix ora? Altrimenti verrà installata alla prossima chiusura.</value>
+  </data>
+  <data name="Jetzt_neu_starten_08e9e73e" xml:space="preserve">
+    <value>Riavvia ora</value>
+  </data>
 </root>

@@ -2,6 +2,11 @@
 
 ### Changes
 
+- **FerrumPix updates itself on macOS.** Click the update notice and FerrumPix downloads the new
+  version, checks it and puts it in place when you quit, then starts again. You no longer have to
+  download, unpack and allow each new version in the system settings; that is only needed once for
+  the first installation.
+
 - **Watched folders are sorted by name.** In the folder tree of the gallery, in the folder list of the
   settings and on the mobile page they no longer appear in the order you added them.
 

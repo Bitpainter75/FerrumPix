@@ -14423,4 +14423,64 @@
   <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
     <value>ZstdSharp.Port 0.9</value>
   </data>
+  <data name="Diese_Fassung_kann_sich_nicht_selbst_aktualisier_f21a80a4" xml:space="preserve">
+    <value>이 버전은 스스로 업데이트할 수 없습니다.</value>
+  </data>
+  <data name="FerrumPix_darf_in_0_nicht_schreiben_Bitte_die_ne_52c8f309" xml:space="preserve">
+    <value>FerrumPix가 {0}에 쓸 수 없습니다. 릴리스 페이지에서 새 버전을 내려받아 직접 교체하세요.</value>
+  </data>
+  <data name="Das_Paket_lie_sich_nicht_laden_HTTP_0_e82b341e" xml:space="preserve">
+    <value>패키지를 내려받지 못했습니다(HTTP {0}).</value>
+  </data>
+  <data name="Das_geladene_Paket_stimmt_nicht_mit_der_Pr_fsumm_3593c73a" xml:space="preserve">
+    <value>내려받은 패키지가 릴리스의 체크섬과 일치하지 않아 폐기했습니다.</value>
+  </data>
+  <data name="Das_Paket_enth_lt_kein_vollst_ndiges_FerrumPix_2ae24536" xml:space="preserve">
+    <value>패키지에 완전한 FerrumPix가 들어 있지 않습니다.</value>
+  </data>
+  <data name="Das_Siegel_der_neuen_Fassung_ist_nicht_g_ltig_Si_5e4357c0" xml:space="preserve">
+    <value>새 버전의 서명이 유효하지 않습니다. 설치하지 않았습니다.</value>
+  </data>
+  <data name="Die_Aktualisierung_ist_fehlgeschlagen_Die_laufen_a21511db" xml:space="preserve">
+    <value>업데이트에 실패했습니다. 실행 중인 버전은 그대로 유지됩니다.</value>
+  </data>
+  <data name="Aktualisierung_wird_gesucht_57b71f79" xml:space="preserve">
+    <value>업데이트를 찾는 중…</value>
+  </data>
+  <data name="FerrumPix_aktualisieren_09af4c85" xml:space="preserve">
+    <value>FerrumPix 업데이트</value>
+  </data>
+  <data name="F_r_diesen_Mac_liegt_im_Release_noch_kein_passen_647f29fc" xml:space="preserve">
+    <value>이 릴리스에는 아직 이 Mac용 패키지가 없습니다. 릴리스 페이지를 열까요?</value>
+  </data>
+  <data name="Release_Seite_ffnen_70d7240a" xml:space="preserve">
+    <value>릴리스 페이지 열기</value>
+  </data>
+  <data name="Das_Paket_f_r_diesen_Mac_ist_noch_Fassung_0_Die__dc991807" xml:space="preserve">
+    <value>이 Mac용 패키지는 아직 {0} 버전입니다. 새 버전이 곧 나옵니다.</value>
+  </data>
+  <data name="FerrumPix_0_herunterladen_1_MB_und_einsetzen_Ein_ad9b3722" xml:space="preserve">
+    <value>FerrumPix {0}({1} MB)을 내려받아 설치할까요? 종료할 때 설치되며 그 후 FerrumPix가 다시 시작됩니다. 설정, 카탈로그, 사진은 그대로 유지됩니다.</value>
+  </data>
+  <data name="Laden_und_einsetzen_c62e7f6b" xml:space="preserve">
+    <value>내려받아 설치</value>
+  </data>
+  <data name="FerrumPix_0_wird_geladen_5e445e1a" xml:space="preserve">
+    <value>FerrumPix {0} 내려받는 중…</value>
+  </data>
+  <data name="FerrumPix_0_wird_geladen_1_9a30c4d9" xml:space="preserve">
+    <value>FerrumPix {0} 내려받는 중… {1} %</value>
+  </data>
+  <data name="Aktualisierung_fehlgeschlagen_2abc17b6" xml:space="preserve">
+    <value>업데이트 실패</value>
+  </data>
+  <data name="Aktualisierung_bereit_8f1ed19a" xml:space="preserve">
+    <value>업데이트 준비 완료</value>
+  </data>
+  <data name="Die_neue_Fassung_ist_geladen_und_gepr_ft_FerrumP_224ed39c" xml:space="preserve">
+    <value>새 버전을 내려받고 확인했습니다. 지금 FerrumPix를 종료하고 다시 시작할까요? 아니면 다음에 종료할 때 설치됩니다.</value>
+  </data>
+  <data name="Jetzt_neu_starten_08e9e73e" xml:space="preserve">
+    <value>지금 다시 시작</value>
+  </data>
 </root>

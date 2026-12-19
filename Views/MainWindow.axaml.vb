@@ -90,6 +90,11 @@ Namespace Views
             ' fuer jeden Versuch neu starten muessen.
             AddHandler Services.MacWindowColorSpaceService.MethodChanged, Sub(s, e) ApplyWindowColorSpace()
             AddHandler Closing, AddressOf HandleWindowClosing
+            ' Liegt eine geladene Fassung fuer macOS bereit, beginnt ihr Austausch, sobald das
+            ' Fenster WIRKLICH zu ist: Closed kommt nur, wenn kein Closing abgebrochen hat, und
+            ' auf jedem Weg (eigenes X, CMD+Q, Systemknopf, Beenden aus Menue oder Dock). Das
+            ' Skript wartet danach auf das Ende dieses Prozesses.
+            AddHandler Closed, Sub(s, e) MacSelfUpdateService.LaunchPendingSwap()
             AddHandler PositionChanged, Sub(s, e) OnWindowPlacementChanged()
             AddHandler SizeChanged, Sub(s, e) OnWindowPlacementChanged()
             ' Eigener Handler statt Anhängen an OnWindowPlacementChanged: das dort steigt bei
@@ -1050,8 +1055,26 @@ Namespace Views
         ''' <summary>Der Hinweis neben dem Logo führt wie der in den Einstellungen zur zuletzt
         ''' veröffentlichten Fassung; die Adresse steht im Dienst.</summary>
         Public Sub OnUpdateNoticeClick(sender As Object, e As RoutedEventArgs)
-            ShellOpenService.Open(UpdateCheckService.ReleasesAddress, "MainWindow.OpenReleasePage")
             e.Handled = True
+            If MacSelfUpdateService.IsSupported Then
+                RunMacSelfUpdate()
+                Return
+            End If
+            ShellOpenService.Open(UpdateCheckService.ReleasesAddress, "MainWindow.OpenReleasePage")
+        End Sub
+
+        ''' <summary>Unter macOS lädt der Hinweis die neue Fassung selbst (MacSelfUpdateService).
+        ''' Soll gleich neu gestartet werden, schließt das Fenster über den normalen Weg, mit allen
+        ''' Rückfragen zu Ungespeichertem; der Austausch beginnt in HandleWindowClosing.
+        ''' Async Sub mit eigenem Try: eine Ausnahme ginge sonst an den Dispatcher.</summary>
+        Friend Async Sub RunMacSelfUpdate()
+            Try
+                Dim vm = TryCast(DataContext, MainWindowViewModel)
+                If vm Is Nothing Then Return
+                If Await vm.RunMacSelfUpdateAsync() Then Close()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("MainWindow.MacSelfUpdate", ex)
+            End Try
         End Sub
 
         Private Sub OnMinimizeClick(sender As Object, e As RoutedEventArgs)

@@ -14423,4 +14423,64 @@
   <data name="ZstdSharp_Port_0_9_8c04a775" xml:space="preserve">
     <value>ZstdSharp.Port 0.9</value>
   </data>
+  <data name="Diese_Fassung_kann_sich_nicht_selbst_aktualisier_f21a80a4" xml:space="preserve">
+    <value>เวอร์ชันนี้อัปเดตตัวเองไม่ได้</value>
+  </data>
+  <data name="FerrumPix_darf_in_0_nicht_schreiben_Bitte_die_ne_52c8f309" xml:space="preserve">
+    <value>FerrumPix ไม่มีสิทธิ์เขียนใน {0} โปรดดาวน์โหลดเวอร์ชันใหม่จากหน้ารีลีสแล้วแทนที่ด้วยตนเอง</value>
+  </data>
+  <data name="Das_Paket_lie_sich_nicht_laden_HTTP_0_e82b341e" xml:space="preserve">
+    <value>ดาวน์โหลดแพ็กเกจไม่ได้ (HTTP {0})</value>
+  </data>
+  <data name="Das_geladene_Paket_stimmt_nicht_mit_der_Pr_fsumm_3593c73a" xml:space="preserve">
+    <value>แพ็กเกจที่ดาวน์โหลดไม่ตรงกับเช็กซัมของรีลีสและถูกทิ้งแล้ว</value>
+  </data>
+  <data name="Das_Paket_enth_lt_kein_vollst_ndiges_FerrumPix_2ae24536" xml:space="preserve">
+    <value>แพ็กเกจไม่มี FerrumPix ที่สมบูรณ์</value>
+  </data>
+  <data name="Das_Siegel_der_neuen_Fassung_ist_nicht_g_ltig_Si_5e4357c0" xml:space="preserve">
+    <value>ลายเซ็นของเวอร์ชันใหม่ไม่ถูกต้อง จึงไม่ได้ติดตั้ง</value>
+  </data>
+  <data name="Die_Aktualisierung_ist_fehlgeschlagen_Die_laufen_a21511db" xml:space="preserve">
+    <value>การอัปเดตล้มเหลว เวอร์ชันที่กำลังทำงานยังคงเหมือนเดิม</value>
+  </data>
+  <data name="Aktualisierung_wird_gesucht_57b71f79" xml:space="preserve">
+    <value>กำลังค้นหาการอัปเดต…</value>
+  </data>
+  <data name="FerrumPix_aktualisieren_09af4c85" xml:space="preserve">
+    <value>อัปเดต FerrumPix</value>
+  </data>
+  <data name="F_r_diesen_Mac_liegt_im_Release_noch_kein_passen_647f29fc" xml:space="preserve">
+    <value>รีลีสนี้ยังไม่มีแพ็กเกจสำหรับ Mac เครื่องนี้ เปิดหน้ารีลีสหรือไม่</value>
+  </data>
+  <data name="Release_Seite_ffnen_70d7240a" xml:space="preserve">
+    <value>เปิดหน้ารีลีส</value>
+  </data>
+  <data name="Das_Paket_f_r_diesen_Mac_ist_noch_Fassung_0_Die__dc991807" xml:space="preserve">
+    <value>แพ็กเกจสำหรับ Mac เครื่องนี้ยังเป็นเวอร์ชัน {0} เวอร์ชันใหม่จะตามมาในไม่ช้า</value>
+  </data>
+  <data name="FerrumPix_0_herunterladen_1_MB_und_einsetzen_Ein_ad9b3722" xml:space="preserve">
+    <value>ดาวน์โหลด FerrumPix {0} ({1} MB) และติดตั้งหรือไม่ การติดตั้งจะเกิดขึ้นเมื่อปิด FerrumPix จากนั้น FerrumPix จะเริ่มใหม่ การตั้งค่า แค็ตตาล็อก และรูปภาพยังคงเหมือนเดิม</value>
+  </data>
+  <data name="Laden_und_einsetzen_c62e7f6b" xml:space="preserve">
+    <value>ดาวน์โหลดและติดตั้ง</value>
+  </data>
+  <data name="FerrumPix_0_wird_geladen_5e445e1a" xml:space="preserve">
+    <value>กำลังดาวน์โหลด FerrumPix {0}…</value>
+  </data>
+  <data name="FerrumPix_0_wird_geladen_1_9a30c4d9" xml:space="preserve">
+    <value>กำลังดาวน์โหลด FerrumPix {0}… {1} %</value>
+  </data>
+  <data name="Aktualisierung_fehlgeschlagen_2abc17b6" xml:space="preserve">
+    <value>การอัปเดตล้มเหลว</value>
+  </data>
+  <data name="Aktualisierung_bereit_8f1ed19a" xml:space="preserve">
+    <value>การอัปเดตพร้อมแล้ว</value>
+  </data>
+  <data name="Die_neue_Fassung_ist_geladen_und_gepr_ft_FerrumP_224ed39c" xml:space="preserve">
+    <value>ดาวน์โหลดและตรวจสอบเวอร์ชันใหม่แล้ว ปิดและเริ่ม FerrumPix ใหม่ตอนนี้หรือไม่ ไม่เช่นนั้นจะติดตั้งเมื่อปิดครั้งถัดไป</value>
+  </data>
+  <data name="Jetzt_neu_starten_08e9e73e" xml:space="preserve">
+    <value>เริ่มใหม่ตอนนี้</value>
+  </data>
 </root>
