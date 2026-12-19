@@ -1672,6 +1672,7 @@ Namespace ViewModels
                 RaiseDialogJpgQualityText()
                 Me.RaisePropertyChanged(NameOf(IsDialogOverwriteJpgQualityVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertLosslessJpegVisible))
+                Me.RaisePropertyChanged(NameOf(IsDialogConvertDenoiseVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogBitDepthVisible))
                 ' Verfügbarkeit des Immich-Ziels hängt vom Format ab (FPX: nur lokal); ein zuvor gewähltes
                 ' Immich-Ziel auf Lokal zurücksetzen, damit keine ausgeblendete Option aktiv bleibt.
@@ -2517,6 +2518,16 @@ Namespace ViewModels
         Public ReadOnly Property IsDialogConvertPendingBakedVisible As Boolean
             Get
                 Return _dialogPendingBakedCount > 0 AndAlso _dialogKind = AppDialogKind.BatchConvert
+            End Get
+        End Property
+
+        ''' <summary>Die Gruppe "Entrauschen" im KONVERTIEREN-Dialog, wie in "Exportieren nach".
+        ''' Nicht beim Ziel DNG: das packt die RAW nur um (DngConverterService), ein Entrauschen
+        ''' kaeme darin nicht an.</summary>
+        Public ReadOnly Property IsDialogConvertDenoiseVisible As Boolean
+            Get
+                Return _dialogKind = AppDialogKind.BatchConvert AndAlso
+                       Not String.Equals(_dialogSelectedFormat, "DNG", StringComparison.OrdinalIgnoreCase)
             End Get
         End Property
 
@@ -3741,6 +3752,7 @@ Namespace ViewModels
                 ' Haengt an der Dialogart UND am Zaehler - beim Wechsel der Art also mitmelden.
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertPendingBakedVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertLosslessJpegVisible))
+                Me.RaisePropertyChanged(NameOf(IsDialogConvertDenoiseVisible))
                 ' MUSS hier stehen: ResetDialogSaveAsMetaOptions läuft VOR dem Öffnen, also bevor
                 ' _dialogKind gesetzt ist - die Zeile „Übernehmen" wurde dort mit der Art des VORIGEN
                 ' Dialogs gemeldet und blieb je nach Vorgeschichte weg („mal drin, mal
@@ -6902,11 +6914,18 @@ Namespace ViewModels
         ''' Dateinamen-Feld (BatchConvert lässt die Originalnamen unangetastet, ändert nur die Endung).
         Public Async Function ShowBatchConvertAsync(fileCount As Integer, initialFormat As String, Optional initialJpgQuality As Integer = 0,
                                                     Optional currentFolder As String = "",
-                                                    Optional deepSourceAvailable As Boolean = False) As Task(Of SaveAsDialogResult)
+                                                    Optional deepSourceAvailable As Boolean = False,
+                                                    Optional denoiseSources As IReadOnlyList(Of String) = Nothing) As Task(Of SaveAsDialogResult)
             SetDialogDeepSource(deepSourceAvailable)
             SetDialogFormats(includeFpx:=False, includeDng:=True)
             DialogSelectedFormat = NormalizeSaveAsFormat(initialFormat)
             DialogLosslessJpegToJxl = True
+            ' Entrauschen wie in "Exportieren nach": Gruppe aus, der Haken schaltet, und es
+            ' entstehen immer neue Dateien.
+            ResetDialogBatchDenoise()
+            _dialogDenoiseOffAllowed = False
+            _dialogDenoiseInExport = True
+            RaiseDialogBatchDenoiseChanged()
             ' 0 = kein eigener Startwert, dann gilt die Einstellung.
             DialogJpgQuality = If(initialJpgQuality > 0, initialJpgQuality, DefaultJpgQuality())
             ResetDialogSaveAsTarget()
@@ -6929,7 +6948,11 @@ Namespace ViewModels
             PersistDialogTargetFolderIfLocal()
             PersistDialogTargetNamePattern()
             PersistDialogTakeOverOptions()
+            ' Nur was der Dialog zeigt, wirkt: beim Ziel DNG ist die Gruppe verborgen.
+            Dim convertDenoise = If(_dialogExportUseDenoise AndAlso IsDialogConvertDenoiseVisible, TakeDialogBatchDenoiseRequest(), Nothing)
+            If Not Await EnsureBatchModelsAsync(convertDenoise, "", denoiseSources) Then Return Nothing
             Return New SaveAsDialogResult With {
+                .Denoise = convertDenoise,
                 .Format = DialogSelectedFormat,
                 .JpgQuality = DialogJpgQuality,
                 .BitDepth = DialogBitDepth,

@@ -714,6 +714,26 @@
                                       Classes="no-translate"
                                       FontSize="{DynamicResource FP.Font.Small}"
                                       ToolTip.Tip="Bei RAW- und Photoshop-Dateien liegt Entrauschen, Objektentfernen, Retusche und Pinsel nur als Vermerk neben der Datei. Mit Haken werden sie mitgerechnet, was mehrere Minuten je Bild kostet; ohne Haken kommen die Bilder ohne diese Bearbeitung heraus."/>
+                            <!-- Entrauschen wie in "Exportieren nach", nur im KONVERTIEREN-Dialog
+                                 und nicht beim Ziel DNG: das packt die RAW nur um. Der Haken
+                                 startet bei jedem Oeffnen aus, ohne Modell ist er gesperrt. -->
+                            <Border Classes="adjustment-group" IsVisible="{Binding IsDialogConvertDenoiseVisible}">
+                                <StackPanel Spacing="10">
+                                    <CheckBox IsChecked="{Binding DialogExportUseDenoise, Mode=TwoWay}"
+                                              IsEnabled="{Binding IsDialogBatchDenoiseAvailable}"
+                                              ToolTip.Tip="{Binding DialogExportDenoiseHint}"
+                                              ToolTip.ShowOnDisabled="True">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/sparkle.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Entrauschen" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <Border Classes="adjustment-group" IsVisible="{Binding DialogExportUseDenoise}">
+                                        <views:DenoiseFormView/>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
                             <!-- Nur beim Konvertieren nach JPEG XL. -->
                             <CheckBox Content="JPEG verlustfrei umpacken"
                                       IsChecked="{Binding DialogLosslessJpegToJxl, Mode=TwoWay}"

@@ -19,6 +19,9 @@
         ''' <summary>Nur beim Konvertieren nach JPEG XL: unbearbeitete JPEG verlustfrei umpacken,
         ''' statt sie mit der Qualitaet oben neu zu kodieren.</summary>
         Public Property LosslessJpegToJxl As Boolean = False
+        ''' <summary>Nur beim Konvertieren, nicht beim Ziel DNG: Entrauschen mit Modell wie in
+        ''' "Exportieren nach". Nothing heisst ohne.</summary>
+        Public Property Denoise As Services.DenoiseModelService.DenoiseRequest
         ''' Zielort: "Local" (Ordner) oder "Immich" (Upload als neues Asset).
         Public Property Target As String = "Local"
         Public Property TargetFolder As String = ""

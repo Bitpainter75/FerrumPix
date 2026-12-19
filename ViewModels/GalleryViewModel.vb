@@ -18364,7 +18364,8 @@ Namespace ViewModels
             Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.FilePath))
             Dim result = Await _mainVm.ShowBatchConvertAsync(targetItems.Count, MainWindowViewModel.DefaultSaveFormat(),
                                                              currentFolder:=BatchFolderHint(targetItems),
-                                                             deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems))
+                                                             deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems),
+                                                             denoiseSources:=targetItems.Select(Function(i) i.FilePath).ToList())
             If result Is Nothing Then Return
             Dim isDngConversion = String.Equals(result.Format, "DNG", StringComparison.OrdinalIgnoreCase)
             If isDngConversion Then
@@ -18403,13 +18404,17 @@ Namespace ViewModels
             ' Entwicklung abgeschaltet hatte, bekam trotzdem die volle Entwicklung statt des Bildes,
             ' das ihm die Uebersicht zeigt. Gemeldet ueber Reddit am 2026-08-17.
             Dim cancel = BeginBatchRun(targetItems.Count)
+            ' Was "Entrauschen auch in der Beistelldatei vermerken" geschrieben hat, je RAW.
+            Dim convertDenoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()
             Dim losslessJpegToJxl = result.LosslessJpegToJxl
             Dim writer = Function(source As String, target As String)
                              If isDngConversion Then Return DngConverterService.ConvertRawToDng(source, target, cancel)
                              ' Unbearbeitete JPEG nach JPEG XL werden umgepackt statt neu kodiert.
                              ' Geht das nicht (siehe TryTranscodeJpegToJxl), faellt der Weg auf das
                              ' gewoehnliche Rendern darunter zurueck.
-                             If losslessJpegToJxl AndAlso Not cancel.IsCancellationRequested AndAlso
+                             ' Mit Entrauschen nie umpacken: das Umpacken traegt die Bildpunkte
+                             ' unveraendert hinueber, das Entrauschen fiele still weg.
+                             If losslessJpegToJxl AndAlso result.Denoise Is Nothing AndAlso Not cancel.IsCancellationRequested AndAlso
                                 ImageProcessor.TryTranscodeJpegToJxl(source, target, preserveMetadata, result.Copyright,
                                                                      result.MetadataParts) Then Return True
                              Dim adj = BatchBaseAdjustments(source)
@@ -18421,10 +18426,16 @@ Namespace ViewModels
                                                              applyPendingBaked:=applyPendingBaked,
                                                              copyrightText:=result.Copyright,
                                                              cancel:=cancel,
+                                                             denoise:=result.Denoise,
                                                              missingSource:=ImageProcessor.MissingSourceMetadata.SaveWithoutMetadata,
                                                              metadataParts:=result.MetadataParts,
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             ' Auf Wunsch das Entrauschen auch ins Rezept der RAW, wie im Export.
+                             If saved Then
+                                 Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
+                                 If noted.HasValue Then convertDenoiseNotes.Enqueue((source, noted.Value))
+                             End If
                              Return saved
                          End Function
             ' Fuer die Serverwege dieselbe Kette, nur mit der Bedingung davor, die es dort seit jeher
@@ -18448,6 +18459,7 @@ Namespace ViewModels
                 convertedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) result.Extension,
                                                                          skipSameExtension:=True, remoteWriter:=serverWriter).ConfigureAwait(True)
                 StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) konvertiert"), convertedCount, targetItems.Count)
+                FinishBatchDenoiseNotes(convertDenoiseNotes)
                 Return
             End If
 
@@ -18504,6 +18516,7 @@ Namespace ViewModels
             End If
 
             StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) konvertiert"), convertedCount + uploadedCount, targetItems.Count)
+            FinishBatchDenoiseNotes(convertDenoiseNotes)
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
             If saveToImmich AndAlso uploadedAssetIds.Count > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)
         End Function

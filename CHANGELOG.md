@@ -7,6 +7,9 @@
   download, unpack and allow each new version in the system settings; that is only needed once for
   the first installation.
 
+- **Converting can denoise.** The convert dialog now has the same denoising option as Export To,
+  so many photos can be denoised and saved in another format in one go.
+
 - **Photoshop files keep Lighter Color and Darker Color.** Layers with these blend modes opened as
   Normal so far.
 
