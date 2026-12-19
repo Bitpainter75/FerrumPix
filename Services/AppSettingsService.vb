@@ -451,11 +451,11 @@ Namespace Services
         Public Property GalleryGroupDateStep As String = AppSettingsService.DefaultGalleryGroupDateStep
         Public Property GalleryShowFolders As Boolean = True
         Public Property GalleryShowParentFolder As Boolean = True
-        ' Galerie-Kachel-Badges: True = immer sichtbar, False = erst beim Mouseover. Standard spiegelt
-        ' das bisherige Verhalten (Sterne nur beim Überfahren, Favorit/Metadaten immer).
+        ' Galerie-Kachel-Badges: True = immer sichtbar, False = erst beim Mouseover. Ab Werk alle erst
+        ' beim Ueberfahren (Favorit und Metadaten seit 1.0.1-2, vorher immer), die Kacheln bleiben ruhig.
         Public Property GalleryRatingBadgesAlwaysVisible As Boolean = False
-        Public Property GalleryFavoriteBadgeAlwaysVisible As Boolean = True
-        Public Property GalleryMetadataBadgesAlwaysVisible As Boolean = True
+        Public Property GalleryFavoriteBadgeAlwaysVisible As Boolean = False
+        Public Property GalleryMetadataBadgesAlwaysVisible As Boolean = False
         Public Property GalleryFilterFavorite As String = "All"
         Public Property GalleryFilterRatings As New List(Of Integer)()
         Public Property GalleryFilterFileType As String = "All"
@@ -635,8 +635,8 @@ Namespace Services
         ''' <summary>Wie kräftig die Akzentfarbe wirkt, in Prozent: 100 ist die Farbe selbst, 0 ein
         ''' Grau DERSELBEN HELLIGKEIT. Für alle, denen die Oberfläche zu bunt ist, ohne dass sie auf
         ''' die Hervorhebung als solche verzichten müssen - bei 0 bleibt der Kontrast erhalten, nur
-        ''' die Farbigkeit ist weg.</summary>
-        Public Property AccentStrength As Integer = 100
+        ''' die Farbigkeit ist weg. Ab Werk 75 (seit 1.0.1-2), etwas ruhiger als die reine Farbe.</summary>
+        Public Property AccentStrength As Integer = 75
 
         Public Property StartupImageMode As String = "Viewer"
         ''' Womit ein Bild aus der Galerie geoeffnet wird: "Viewer" oder "Editor".
@@ -851,9 +851,9 @@ Namespace Services
         ''' <summary>Die Farbkalibrierung aus der Kameratabelle als Startwert der Kalibrierungsregler
         ''' einer unbearbeiteten RAW (CameraBaselineTable.ColorCalibrationFor). Getrennt von der
         ''' Grundhelligkeit, weil es ein anderer Wunsch ist: wer gleich helle Kameras will, will
-        ''' nicht zwingend eine andere Farbwiedergabe. Standard AUS: die Nutzer sind mit den Farben
-        ''' zufrieden, und die Werte bilden eine fremde Entwicklung nach, keine richtigere.</summary>
-        Public Property UseCameraColorTable As Boolean = False
+        ''' nicht zwingend eine andere Farbwiedergabe. Ab Werk AN (seit 1.0.1-2, auf Entscheidung
+        ''' des Projekts), auch fuer bestehende Installationen einmal (EditorLayoutDefaultsVersion).</summary>
+        Public Property UseCameraColorTable As Boolean = True
         ''' <summary>Ein weiterer Ordner mit Kameraprofilen (.dcp) neben dem Ordner CameraProfiles
         ''' im Datenordner (CameraProfileLibrary), leer fuer keinen. Gelesen samt Unterordnern.</summary>
         Public Property CameraProfileFolder As String = ""
@@ -875,7 +875,8 @@ Namespace Services
         ''' Linke Werkzeugleiste des Editors eingeklappt (nur Symbole, keine Beschriftungen) -
         ''' gemerkter Bedienzustand wie die Info-Leiste, der Umschalter sitzt in der Fusszeile.
         ''' Bleibt die Grundlage der Modi "Nur Symbole" und "Mit Text" im Einstellungsdialog.
-        Public Property EditorToolSidebarCollapsed As Boolean = False
+        ''' Ab Werk eingeklappt ("Nur Symbole", seit 1.0.1-2).
+        Public Property EditorToolSidebarCollapsed As Boolean = True
         ''' <summary>Die Werkzeugleiste klappt automatisch auf: schmal, bis der Zeiger eine kurze Weile
         ''' auf ihr steht, dann ueber dem Bild breit. Ab Werk aus, die Leiste verhaelt sich also wie
         ''' bisher nach dem Klappknopf.
@@ -886,8 +887,8 @@ Namespace Services
         ''' und der Klappknopf legt die Leiste fest und schaltet die Automatik damit ab.</summary>
         Public Property EditorToolSelectorAuto As Boolean = False
         ''' <summary>Wo die Werkzeugleiste steht: immer links, immer rechts, oder auf der Seite des
-        ''' Anpassungspanels. Ab Werk links, also genau wie bisher: die Leiste stand immer am linken
-        ''' Rand, das Panel wahlweise daneben oder rechts der Buehne.
+        ''' Anpassungspanels. Ab Werk auf der Seite des Panels ("Mit Anpassungen", seit
+        ''' EditorLayoutDefaultsVersion 1), damit Werkzeugwahl und Regler beieinander liegen.
         '''
         ''' Der Grund fuer die eigene Wahl: wer die Regler rechts bedient, faehrt fuer jeden
         ''' Werkzeugwechsel quer ueber das Bild. Ein Knopf in der Leiste selbst kann das nicht
@@ -923,13 +924,13 @@ Namespace Services
         ''' beim ersten Griff.</summary>
         Public Property EditorAdjustmentsScrollBarAlwaysVisible As Boolean = False
         ''' <summary>Steht unten im Anpassungspanel eine Leiste, die zum vorigen und naechsten
-        ''' Anpassungswerkzeug wechselt? Ab Werk aus. Die Tasten STRG+TAB und STRG+SHIFT+TAB gelten
+        ''' Anpassungswerkzeug wechselt? Ab Werk an (seit 1.0.1-2). Die Tasten STRG+TAB und STRG+SHIFT+TAB gelten
         ''' unabhaengig davon immer.</summary>
-        Public Property EditorToolSwitcher As Boolean = False
+        Public Property EditorToolSwitcher As Boolean = True
         ''' <summary>Regler mit Farbbedeutung zeigen ihre Wirkung als Farbverlauf (Temperatur,
-        ''' Tönung, Sättigung, Farbmischer, Kalibrierung, Punktfarbe). Ab Werk aus: dann sind alle
-        ''' Regler die gewohnten in der Akzentfarbe.</summary>
-        Public Property ColoredSliders As Boolean = False
+        ''' Tönung, Sättigung, Farbmischer, Kalibrierung, Punktfarbe). Ab Werk an (seit 1.0.1-2); aus
+        ''' sind alle Regler die gewohnten in der Akzentfarbe.</summary>
+        Public Property ColoredSliders As Boolean = True
         ''' <summary>KOMPAKTMODUS der Anpassungen: statt der fuenf Werkzeuge Anpassen, Farbe, Details,
         ''' Effekte und Filter steht in der Werkzeugleiste EINES, "Anpassungen", das alle ihre
         ''' Gruppen untereinander zeigt, und darin ist immer nur eine Gruppe aufgeklappt. Ab Werk aus.</summary>
@@ -1053,6 +1054,11 @@ Namespace Services
         ''' noch nicht kennt: so erscheint der Assistent nach dem Update genau einmal auch bei
         ''' bestehenden Installationen, mit deren Einstellungen vorausgewaehlt.</summary>
         Public Property SetupAssistantDone As Boolean = False
+        ''' <summary>Fassung der Vorgaben von 1.0.1-2. Fehlt das Feld in der Datei, stammt sie von
+        ''' davor, und Load setzt EINMAL die neuen Vorgaben (Aufbau des Editors, Regler, Akzent,
+        ''' Kachelzeichen, Farben nach Kameramodell) und zeigt den Einrichtungsassistenten noch
+        ''' einmal. Danach bleibt jede Wahl.</summary>
+        Public Property EditorLayoutDefaultsVersion As Integer = 1
         ''' <summary>Das Kennwort des Anmeldefensters AM RECHNER, nur als Hash
         ''' (AppLockService.HashPassword: Verfahren, Rundenzahl, Salz und Ergebnis in einer Zeile).
         ''' Leer heisst: das Fenster am Rechner sperrt sich nie. Mit dem Browser hat es nichts zu
@@ -1797,6 +1803,28 @@ Namespace Services
                 If json.IndexOf("""ScopeDefaultsVersion""", StringComparison.Ordinal) < 0 Then
                     settings.ScopeInAdjustmentPanels = True
                     settings.ScopeDefaultsVersion = 1
+                End If
+
+                ' VORGABEN 1.0.1-2, Fassung 1: einmal fuer JEDE Installation, auch bestehende, auf
+                ' Entscheidung des Projekts. Werkzeugleiste "Mit Anpassungen" und "Nur Symbole", Panel
+                ' rechts, farbige Regler und Werkzeugwechsel an, Akzent 75 %, Favorit und Metadaten
+                ' auf den Kacheln erst beim Ueberfahren, Farben nach Kameramodell an; dazu erscheint
+                ' der Einrichtungsassistent noch einmal, damit jeder den neuen Aufbau sieht und ihn
+                ' dort gleich aendern kann. Nur fuer Dateien ohne das Feld; wer danach etwas waehlt,
+                ' behaelt es.
+                If json.IndexOf("""EditorLayoutDefaultsVersion""", StringComparison.Ordinal) < 0 Then
+                    settings.EditorToolSelectorSide = ToolSelectorSideWithAdjustments
+                    settings.EditorAdjustmentsPanelOnLeft = False
+                    settings.EditorToolSelectorAuto = False
+                    settings.EditorToolSidebarCollapsed = True
+                    settings.ColoredSliders = True
+                    settings.EditorToolSwitcher = True
+                    settings.AccentStrength = 75
+                    settings.GalleryFavoriteBadgeAlwaysVisible = False
+                    settings.GalleryMetadataBadgesAlwaysVisible = False
+                    settings.UseCameraColorTable = True
+                    settings.SetupAssistantDone = False
+                    settings.EditorLayoutDefaultsVersion = 1
                 End If
 
                 ' X-TRANS-DURCHGAENGE als eigene Einstellung (2026-11-28). Vorher entschied das
@@ -3635,9 +3663,9 @@ Namespace Services
             Return If(collapsed, ToolSelectorModeCompact, ToolSelectorModeExpanded)
         End Function
 
-        ''' <summary>Die Werkzeugleiste steht ab Werk links, wie sie immer stand; mit dem Klappzustand
-        ''' "aus" und abgeschalteter Automatik sieht der Editor nach dem Update aus wie vorher.</summary>
-        Public Const ToolSelectorSideDefault As String = "Left"
+        ''' <summary>Die Werkzeugleiste steht ab Werk auf der Seite des Anpassungspanels, mit dem Panel
+        ''' rechts also rechts neben der Buehne. Bis EditorLayoutDefaultsVersion 1 war es links.</summary>
+        Public Const ToolSelectorSideDefault As String = "WithAdjustments"
 
         ''' <summary>Die waehlbaren Seiten der Werkzeugleiste, in der Reihenfolge der Auswahlliste. Die
         ''' Namen liegen in der settings.json und sind keine Anzeigetexte.</summary>

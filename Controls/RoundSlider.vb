@@ -51,7 +51,7 @@ Namespace Controls
         ''' zeichnen sie sich neu. Nur auf dem UI-Faden angefasst.
         Private Shared ReadOnly ColorTrackSliders As New List(Of WeakReference(Of RoundSlider))
 
-        ''' <summary>Die Einstellung „Farbige Regler" (AppSettings.ColoredSliders), ab Werk aus. App-weit
+        ''' <summary>Die Einstellung „Farbige Regler" (AppSettings.ColoredSliders), ab Werk an. App-weit
         ''' statt je Regler gebunden: die Farbspuren stehen in vielen Panels, und eine Bindung je
         ''' Regler an die Einstellungen wäre in jedem davon ein Umweg über das ViewModel.</summary>
         Public Shared Property ColoredTracks As Boolean

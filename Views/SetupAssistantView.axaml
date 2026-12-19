@@ -193,16 +193,18 @@
                     </Border>
                 </Panel>
 
-                <!-- DIE SEITEN, uebereinander. Breite und Hoehe richten sich nach der groessten. -->
-                <Panel Grid.Row="0" Margin="44,30,44,4" Width="772" MinHeight="470">
+                <!-- DIE SEITEN, uebereinander. Breite und Hoehe richten sich nach der groessten; die
+                     Einstellungsseiten rollen jede fuer sich, wenn das Fenster kleiner ist. -->
+                <Panel Grid.Row="0" Margin="44,30,44,4" Width="772" MinHeight="360">
 
                     <!-- 1 WILLKOMMEN -->
                     <Panel Classes="setup-page" Classes.current="{Binding IsWelcomePage}">
                         <!-- Unten auf der Seite, unter dem Banner: das traegt Logo und Schriftzug, ein
                              eigener Titel daneben waere doppelt. -->
                         <StackPanel Spacing="14" VerticalAlignment="Bottom">
-                            <!-- Zwei Saetze, zwei Zeilen: der zweite beginnt immer in einer eigenen. -->
-                            <StackPanel Spacing="2" HorizontalAlignment="Center" MaxWidth="680">
+                            <!-- Zwei Saetze, zwei Zeilen: der zweite beginnt immer in einer eigenen. Unten
+                                 etwas Luft zu den Karten, sonst klebten die Saetze an ihnen. -->
+                            <StackPanel Spacing="2" HorizontalAlignment="Center" MaxWidth="680" Margin="0,0,0,12">
                                 <TextBlock Classes="setup-lead welcome-lead" TextAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap"
                                            Text="Fotos sichten, entwickeln und gestalten, alles an einem Ort und alles auf deinem Rechner."/>
                                 <TextBlock Classes="setup-lead welcome-lead" TextAlignment="Center" HorizontalAlignment="Center"
@@ -255,151 +257,198 @@
 
                     <!-- 2 DARSTELLUNG -->
                     <Panel Classes="setup-page" Classes.current="{Binding IsAppearancePage}">
-                        <StackPanel Spacing="18" DataContext="{Binding Settings}" Grid.IsSharedSizeScope="True">
-                            <StackPanel Spacing="8">
-                                <TextBlock Classes="setup-title" Text="Wie soll FerrumPix aussehen?"/>
-                                <TextBlock Classes="setup-lead" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung und Editor."/>
+                        <!-- Rollt, wenn das Fenster kleiner ist als die Seite: sonst liefe sie in
+                             die Knoepfe der Fusszeile. -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="18" DataContext="{Binding Settings}" Grid.IsSharedSizeScope="True">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="setup-title" Text="Wie soll FerrumPix aussehen?"/>
+                                    <TextBlock Classes="setup-lead" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung."/>
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
+                                    <Button Grid.Column="0" Classes="theme-choice" Classes.active="{Binding IsDarkThemeMode}"
+                                            Command="{Binding SetThemeModeCommand}" CommandParameter="Dark">
+                                        <StackPanel Spacing="10">
+                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#11161B">
+                                                <Image Source="avares://FerrumPix/Assets/Gallery.png" Stretch="UniformToFill" Opacity="0.85"/>
+                                            </Border>
+                                            <TextBlock Text="Dunkel" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="1" Classes="theme-choice" Classes.active="{Binding IsGrayDarkThemeMode}"
+                                            Command="{Binding SetThemeModeCommand}" CommandParameter="GrayDark">
+                                        <StackPanel Spacing="10">
+                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#232628">
+                                                <Image Source="avares://FerrumPix/Assets/Gallery_GrayDark.png" Stretch="UniformToFill" Opacity="0.85"/>
+                                            </Border>
+                                            <TextBlock Text="Grau Dunkel" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2" Classes="theme-choice" Classes.active="{Binding IsGrayLightThemeMode}"
+                                            Command="{Binding SetThemeModeCommand}" CommandParameter="GrayLight">
+                                        <StackPanel Spacing="10">
+                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#4A5057">
+                                                <Image Source="avares://FerrumPix/Assets/Gallery_GrayLight.png" Stretch="UniformToFill" Opacity="0.85"/>
+                                            </Border>
+                                            <TextBlock Text="Grau Hell" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="3" Classes="theme-choice" Classes.active="{Binding IsBlueGrayThemeMode}"
+                                            Command="{Binding SetThemeModeCommand}" CommandParameter="BlueGray">
+                                        <StackPanel Spacing="10">
+                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#1E222A">
+                                                <Image Source="avares://FerrumPix/Assets/Gallery_BlueGray.png" Stretch="UniformToFill" Opacity="0.85"/>
+                                            </Border>
+                                            <TextBlock Text="Blaugrau" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="4" Classes="theme-choice" Classes.active="{Binding IsLightThemeMode}"
+                                            Command="{Binding SetThemeModeCommand}" CommandParameter="Light">
+                                        <StackPanel Spacing="10">
+                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#E9EDF2">
+                                                <Image Source="avares://FerrumPix/Assets/Gallery_Light.png" Stretch="UniformToFill" Opacity="0.85"/>
+                                            </Border>
+                                            <TextBlock Text="Hell" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <!-- Akzentfarbe, Farbstaerke und Schriftgrad untereinander, die Beschriftung
+                                     links, die Auswahl rechts daneben. Die Zeilen sind gleich hoch und der
+                                     Inhalt darin mittig: Farbpunkte, Prozentknoepfe und Schriftstufen sind
+                                     verschieden hoch, mit Auto-Zeilen wirkten die Luecken ungleich. -->
+                                <Grid ColumnSpacing="20" RowDefinitions="40,40,40,40,40" RowSpacing="10" Margin="0,14,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="SetupAppearanceLabel"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Row="0" Classes="setup-label" Text="Akzentfarbe" VerticalAlignment="Center"/>
+                                    <Panel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <Button Classes="swatch" Classes.active="{Binding IsOrangeAccent}" Background="#F08A1A" Command="{Binding SetAccentColorCommand}" CommandParameter="#F08A1A"/>
+                                            <Button Classes="swatch" Classes.active="{Binding IsRedAccent}" Background="#E74C3C" Command="{Binding SetAccentColorCommand}" CommandParameter="#E74C3C"/>
+                                            <Button Classes="swatch" Classes.active="{Binding IsPinkAccent}" Background="#F03B88" Command="{Binding SetAccentColorCommand}" CommandParameter="#F03B88"/>
+                                            <Button Classes="swatch" Classes.active="{Binding IsPurpleAccent}" Background="#8B5CF6" Command="{Binding SetAccentColorCommand}" CommandParameter="#8B5CF6"/>
+                                            <Button Classes="swatch" Classes.active="{Binding IsBlueAccent}" Background="#3B82F6" Command="{Binding SetAccentColorCommand}" CommandParameter="#3B82F6"/>
+                                            <Button Classes="swatch" Classes.active="{Binding IsCyanAccent}" Background="#0891B2" Command="{Binding SetAccentColorCommand}" CommandParameter="#0891B2"/>
+                                            <Button Classes="swatch" Classes.active="{Binding IsTealAccent}" Background="#0F766E" Command="{Binding SetAccentColorCommand}" CommandParameter="#0F766E"/>
+                                            <Button Classes="swatch" Classes.active="{Binding IsGreenAccent}" Background="#22C55E" Command="{Binding SetAccentColorCommand}" CommandParameter="#22C55E"/>
+                                            <Button Classes="swatch" Classes.active="{Binding IsYellowAccent}" Background="#FACC15" Command="{Binding SetAccentColorCommand}" CommandParameter="#FACC15"/>
+                                        </StackPanel>
+                                    </Panel>
+                                    <TextBlock Grid.Row="1" Classes="setup-label" Text="Farbstärke" VerticalAlignment="Center"/>
+                                    <Panel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength100}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="100">100 %</Button>
+                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength75}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="75">75 %</Button>
+                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength50}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="50">50 %</Button>
+                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength25}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="25">25 %</Button>
+                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength0}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="0">0 %</Button>
+                                        </StackPanel>
+                                    </Panel>
+                                    <TextBlock Grid.Row="2" Classes="setup-label" Text="Schriftgrad" VerticalAlignment="Center"/>
+                                    <Panel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
+                                        <ItemsControl ItemsSource="{Binding FontSizeOffsetOptions}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="4" Height="34"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Classes="font-step no-translate"
+                                                        Classes.active="{Binding IsActive}"
+                                                        FontSize="{Binding PreviewFontSize}"
+                                                        Content="aA"
+                                                        Command="{Binding $parent[ItemsControl].DataContext.SetFontSizeOffsetCommand}"
+                                                        CommandParameter="{Binding Offset}"
+                                                        ToolTip.Tip="{Binding Label}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    </Panel>
+                                    <!-- Die Zeichen auf den Galeriekacheln, dieselben Schalter wie auf der Seite
+                                         Galerie der Einstellungen; ab Werk erst beim Ueberfahren. -->
+                                    <TextBlock Grid.Row="3" Classes="setup-label" Text="Favoriten-Herz immer anzeigen" VerticalAlignment="Center"/>
+                                    <ToggleSwitch Grid.Row="3" Grid.Column="1" IsChecked="{Binding GalleryFavoriteBadgeAlwaysVisible}"
+                                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="4" Classes="setup-label" Text="Metadaten-Symbole immer anzeigen" VerticalAlignment="Center"/>
+                                    <ToggleSwitch Grid.Row="4" Grid.Column="1" IsChecked="{Binding GalleryMetadataBadgesAlwaysVisible}"
+                                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                </Grid>
                             </StackPanel>
-                            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
-                                <Button Grid.Column="0" Classes="theme-choice" Classes.active="{Binding IsDarkThemeMode}"
-                                        Command="{Binding SetThemeModeCommand}" CommandParameter="Dark">
-                                    <StackPanel Spacing="10">
-                                        <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#11161B">
-                                            <Image Source="avares://FerrumPix/Assets/Gallery.png" Stretch="UniformToFill" Opacity="0.85"/>
-                                        </Border>
-                                        <TextBlock Text="Dunkel" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button Grid.Column="1" Classes="theme-choice" Classes.active="{Binding IsGrayDarkThemeMode}"
-                                        Command="{Binding SetThemeModeCommand}" CommandParameter="GrayDark">
-                                    <StackPanel Spacing="10">
-                                        <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#232628">
-                                            <Image Source="avares://FerrumPix/Assets/Gallery_GrayDark.png" Stretch="UniformToFill" Opacity="0.85"/>
-                                        </Border>
-                                        <TextBlock Text="Grau Dunkel" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button Grid.Column="2" Classes="theme-choice" Classes.active="{Binding IsGrayLightThemeMode}"
-                                        Command="{Binding SetThemeModeCommand}" CommandParameter="GrayLight">
-                                    <StackPanel Spacing="10">
-                                        <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#4A5057">
-                                            <Image Source="avares://FerrumPix/Assets/Gallery_GrayLight.png" Stretch="UniformToFill" Opacity="0.85"/>
-                                        </Border>
-                                        <TextBlock Text="Grau Hell" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button Grid.Column="3" Classes="theme-choice" Classes.active="{Binding IsBlueGrayThemeMode}"
-                                        Command="{Binding SetThemeModeCommand}" CommandParameter="BlueGray">
-                                    <StackPanel Spacing="10">
-                                        <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#1E222A">
-                                            <Image Source="avares://FerrumPix/Assets/Gallery_BlueGray.png" Stretch="UniformToFill" Opacity="0.85"/>
-                                        </Border>
-                                        <TextBlock Text="Blaugrau" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button Grid.Column="4" Classes="theme-choice" Classes.active="{Binding IsLightThemeMode}"
-                                        Command="{Binding SetThemeModeCommand}" CommandParameter="Light">
-                                    <StackPanel Spacing="10">
-                                        <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#E9EDF2">
-                                            <Image Source="avares://FerrumPix/Assets/Gallery_Light.png" Stretch="UniformToFill" Opacity="0.85"/>
-                                        </Border>
-                                        <TextBlock Text="Hell" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-                            <!-- Akzentfarbe, Farbstaerke und Schriftgrad untereinander, die Beschriftung
-                                 links, die Auswahl rechts daneben. Die Zeilen sind gleich hoch und der
-                                 Inhalt darin mittig: Farbpunkte, Prozentknoepfe und Schriftstufen sind
-                                 verschieden hoch, mit Auto-Zeilen wirkten die Luecken ungleich. -->
-                            <!-- Die Beschriftungsspalte ist Auto und mit dem Block darunter geteilt
-                                 (SharedSizeGroup), dessen Beschriftungen laenger sind. Darunter die Seiten
-                                 von Werkzeugleiste und Anpassungspanel im Editor, dieselben Knoepfe und
-                                 Texte wie auf der Seite Editor der Einstellungen; beide speichern sofort
-                                 (SettingsViewModel.SaveLayoutSettings). -->
-                            <Grid ColumnSpacing="20" RowDefinitions="40,40,40" RowSpacing="10" Margin="0,14,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SetupAppearanceLabel"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Row="0" Classes="setup-label" Text="Akzentfarbe" VerticalAlignment="Center"/>
-                                <Panel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                        <Button Classes="swatch" Classes.active="{Binding IsOrangeAccent}" Background="#F08A1A" Command="{Binding SetAccentColorCommand}" CommandParameter="#F08A1A"/>
-                                        <Button Classes="swatch" Classes.active="{Binding IsRedAccent}" Background="#E74C3C" Command="{Binding SetAccentColorCommand}" CommandParameter="#E74C3C"/>
-                                        <Button Classes="swatch" Classes.active="{Binding IsPinkAccent}" Background="#F03B88" Command="{Binding SetAccentColorCommand}" CommandParameter="#F03B88"/>
-                                        <Button Classes="swatch" Classes.active="{Binding IsPurpleAccent}" Background="#8B5CF6" Command="{Binding SetAccentColorCommand}" CommandParameter="#8B5CF6"/>
-                                        <Button Classes="swatch" Classes.active="{Binding IsBlueAccent}" Background="#3B82F6" Command="{Binding SetAccentColorCommand}" CommandParameter="#3B82F6"/>
-                                        <Button Classes="swatch" Classes.active="{Binding IsCyanAccent}" Background="#0891B2" Command="{Binding SetAccentColorCommand}" CommandParameter="#0891B2"/>
-                                        <Button Classes="swatch" Classes.active="{Binding IsTealAccent}" Background="#0F766E" Command="{Binding SetAccentColorCommand}" CommandParameter="#0F766E"/>
-                                        <Button Classes="swatch" Classes.active="{Binding IsGreenAccent}" Background="#22C55E" Command="{Binding SetAccentColorCommand}" CommandParameter="#22C55E"/>
-                                        <Button Classes="swatch" Classes.active="{Binding IsYellowAccent}" Background="#FACC15" Command="{Binding SetAccentColorCommand}" CommandParameter="#FACC15"/>
-                                    </StackPanel>
-                                </Panel>
-                                <TextBlock Grid.Row="1" Classes="setup-label" Text="Farbstärke" VerticalAlignment="Center"/>
-                                <Panel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <Button Classes="ghost" Classes.active="{Binding IsAccentStrength100}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="100">100 %</Button>
-                                        <Button Classes="ghost" Classes.active="{Binding IsAccentStrength75}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="75">75 %</Button>
-                                        <Button Classes="ghost" Classes.active="{Binding IsAccentStrength50}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="50">50 %</Button>
-                                        <Button Classes="ghost" Classes.active="{Binding IsAccentStrength25}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="25">25 %</Button>
-                                        <Button Classes="ghost" Classes.active="{Binding IsAccentStrength0}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="0">0 %</Button>
-                                    </StackPanel>
-                                </Panel>
-                                <TextBlock Grid.Row="2" Classes="setup-label" Text="Schriftgrad" VerticalAlignment="Center"/>
-                                <Panel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
-                                    <ItemsControl ItemsSource="{Binding FontSizeOffsetOptions}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="4" Height="34"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Button Classes="font-step no-translate"
-                                                    Classes.active="{Binding IsActive}"
-                                                    FontSize="{Binding PreviewFontSize}"
-                                                    Content="aA"
-                                                    Command="{Binding $parent[ItemsControl].DataContext.SetFontSizeOffsetCommand}"
-                                                    CommandParameter="{Binding Offset}"
-                                                    ToolTip.Tip="{Binding Label}"/>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                </Panel>
-                            </Grid>
-                            <!-- Die Seiten im Editor, rechts daneben die Skizze (Controls.EditorLayoutPreview),
-                                 die jede Wahl gleitend nachstellt. Die Beschriftungen teilen die Breite
-                                 mit den Zeilen darueber (SharedSizeGroup), damit die Knoepfe buendig stehen. -->
-                            <Grid ColumnSpacing="20" RowDefinitions="40,40" RowSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SetupAppearanceLabel"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="220"/>
-                                </Grid.ColumnDefinitions>
-                                <icons:EditorLayoutPreview Grid.Column="2" Grid.RowSpan="2" Height="90"
-                                                           ToolSelectorSide="{Binding EditorToolSelectorSide}"
-                                                           PanelOnLeft="{Binding EditorAdjustmentsPanelOnLeft}"/>
-                                <TextBlock Grid.Row="0" Classes="setup-label" Text="Seite der Werkzeugleiste" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                    <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideLeft}" Padding="10,6"
-                                            Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="Left">Links</Button>
-                                    <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideWithAdjustments}" Padding="10,6"
-                                            Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="WithAdjustments">Mit Anpassungen</Button>
-                                    <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideRight}" Padding="10,6"
-                                            Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="Right">Rechts</Button>
-                                </StackPanel>
-                                <TextBlock Grid.Row="1" Classes="setup-label" Text="Seite des Anpassungspanels" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                    <Button Classes="ghost" Classes.active="{Binding IsEditorAdjustmentsPanelLeft}" Padding="10,6"
-                                            Command="{Binding SetEditorAdjustmentsPanelSideCommand}" CommandParameter="Left">Links</Button>
-                                    <Button Classes="ghost" Classes.active="{Binding IsEditorAdjustmentsPanelRight}" Padding="10,6"
-                                            Command="{Binding SetEditorAdjustmentsPanelSideCommand}" CommandParameter="Right">Rechts</Button>
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
+                        </ScrollViewer>
                     </Panel>
 
-                    <!-- 3 MODELLE: je Funktion eine Karte mit Schalter, ohne Groesse und Stand; darunter
+                    <!-- 3 EDITOR: wie der Editor aufgebaut ist. Oben die Skizze (Controls.EditorLayoutPreview),
+                         die jede Wahl gleitend nachstellt, darunter dieselben Knoepfe und Schalter wie
+                         auf der Seite Editor der Einstellungen, an denselben Werten; alle speichern
+                         sofort (SettingsViewModel.SaveLayoutSettings). Das Zuklappen gilt nur im
+                         Kompaktmodus und ist ohne ihn gesperrt. -->
+                    <Panel Classes="setup-page" Classes.current="{Binding IsEditorPage}">
+                        <!-- Rollt, wenn das Fenster kleiner ist als die Seite: sonst liefe sie in
+                             die Knoepfe der Fusszeile. -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="18" DataContext="{Binding Settings}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="setup-title" Text="Wie soll der Editor aussehen?"/>
+                                    <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Ändern lässt es sich jederzeit unter Einstellungen, Editor."/>
+                                </StackPanel>
+                                <!-- Die Skizze mittig in fester Breite, im Seitenverhaeltnis eines Fensters:
+                                     ueber die ganze Seitenbreite wirkte sie ueberdimensioniert. -->
+                                <icons:EditorLayoutPreview Width="340" Height="170" HorizontalAlignment="Center"
+                                                           ToolSelectorSide="{Binding EditorToolSelectorSide}"
+                                                           PanelOnLeft="{Binding EditorAdjustmentsPanelOnLeft}"
+                                                           ToolbarWithText="{Binding IsToolSelectorExpanded}"
+                                                           ColoredSliders="{Binding ColoredSliders}"
+                                                           ToolSwitcher="{Binding EditorToolSwitcher}"
+                                                           CompactAdjustments="{Binding EditorCompactAdjustments}"
+                                                           AutoCollapse="{Binding EditorCompactAutoCollapse}"/>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20" RowDefinitions="40,40,40,40,40,40,40" RowSpacing="6">
+                                    <TextBlock Grid.Row="0" Classes="setup-label" Text="Werkzeugleiste" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <Button Classes="ghost" Classes.active="{Binding IsToolSelectorAuto}" Padding="10,6"
+                                                Command="{Binding SetEditorToolSelectorModeCommand}" CommandParameter="Auto">Automatisch</Button>
+                                        <Button Classes="ghost" Classes.active="{Binding IsToolSelectorCompact}" Padding="10,6"
+                                                Command="{Binding SetEditorToolSelectorModeCommand}" CommandParameter="Compact">Nur Symbole</Button>
+                                        <Button Classes="ghost" Classes.active="{Binding IsToolSelectorExpanded}" Padding="10,6"
+                                                Command="{Binding SetEditorToolSelectorModeCommand}" CommandParameter="Expanded">Mit Text</Button>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="1" Classes="setup-label" Text="Seite der Werkzeugleiste" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideLeft}" Padding="10,6"
+                                                Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="Left">Links</Button>
+                                        <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideWithAdjustments}" Padding="10,6"
+                                                Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="WithAdjustments">Mit Anpassungen</Button>
+                                        <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideRight}" Padding="10,6"
+                                                Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="Right">Rechts</Button>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="2" Classes="setup-label" Text="Seite des Anpassungspanels" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <Button Classes="ghost" Classes.active="{Binding IsEditorAdjustmentsPanelLeft}" Padding="10,6"
+                                                Command="{Binding SetEditorAdjustmentsPanelSideCommand}" CommandParameter="Left">Links</Button>
+                                        <Button Classes="ghost" Classes.active="{Binding IsEditorAdjustmentsPanelRight}" Padding="10,6"
+                                                Command="{Binding SetEditorAdjustmentsPanelSideCommand}" CommandParameter="Right">Rechts</Button>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="3" Classes="setup-label" Text="Farbige Regler" VerticalAlignment="Center"/>
+                                    <ToggleSwitch Grid.Row="3" Grid.Column="1" IsChecked="{Binding ColoredSliders}"
+                                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="4" Classes="setup-label" Text="Werkzeugwechsel im Anpassungspanel" VerticalAlignment="Center"/>
+                                    <ToggleSwitch Grid.Row="4" Grid.Column="1" IsChecked="{Binding EditorToolSwitcher}"
+                                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="5" Classes="setup-label" Text="Kompakter Anpassungsmodus" VerticalAlignment="Center"/>
+                                    <ToggleSwitch Grid.Row="5" Grid.Column="1" IsChecked="{Binding EditorCompactAdjustments}"
+                                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="6" Classes="setup-label" Text="Andere Gruppen automatisch zuklappen" VerticalAlignment="Center"
+                                               IsEnabled="{Binding EditorCompactAdjustments}"/>
+                                    <ToggleSwitch Grid.Row="6" Grid.Column="1" IsChecked="{Binding EditorCompactAutoCollapse}"
+                                                  IsEnabled="{Binding EditorCompactAdjustments}"
+                                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Panel>
+
+                    <!-- 4 MODELLE: je Funktion eine Karte mit Schalter, ohne Groesse und Stand; darunter
                          die Gesamtgroesse der eingeschalteten, die noch fehlen, und EIN Fortschritt fuer
                          alle (SetupAssistantViewModelModels). Weiter startet den Download. Wird der
                          Assistent waehrend des Downloads geschlossen, fragt er, ob abgebrochen werden soll. -->
@@ -486,59 +535,63 @@
                         </Grid>
                     </Panel>
 
-                    <!-- 4 GRAFIKKARTE: wenn es eine geben kann (SetupAssistantViewModel.HasGpu); die Kartennamen erst, wenn abgefragt. -->
+                    <!-- 5 GRAFIKKARTE: wenn es eine geben kann (SetupAssistantViewModel.HasGpu); die Kartennamen erst, wenn abgefragt. -->
                     <Panel Classes="setup-page" Classes.current="{Binding IsGpuPage}">
-                        <StackPanel Spacing="18">
-                            <StackPanel Spacing="8">
-                                <TextBlock Classes="setup-title" Text="Deine Grafikkarte mitarbeiten lassen"/>
-                                <TextBlock Classes="setup-lead" Text="FerrumPix kann rechenintensive Arbeit an die Grafikkarte geben."/>
-                            </StackPanel>
-                            <Border Classes="setup-card" IsVisible="{Binding HasGpuNames}">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <icons:SvgIcon Classes="setup-accent" Source="avares://FerrumPix/Assets/Icons/phosphor/regular/graphics-card.svg" Width="26" Height="26" VerticalAlignment="Center"/>
-                                    <TextBlock Classes="no-translate" Text="{Binding GpuNames}" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <!-- Rollt, wenn das Fenster kleiner ist als die Seite: sonst liefe sie in
+                             die Knoepfe der Fusszeile. -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="18">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="setup-title" Text="Deine Grafikkarte mitarbeiten lassen"/>
+                                    <TextBlock Classes="setup-lead" Text="FerrumPix kann rechenintensive Arbeit an die Grafikkarte geben."/>
                                 </StackPanel>
-                            </Border>
-                            <StackPanel Spacing="10" DataContext="{Binding Settings}">
-                                <Border Classes="setup-card">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Spacing="4">
-                                            <TextBlock Text="Grafikkarte für die Bildbearbeitung nutzen" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Farbe und Tonwerte in Vorschau, Export und Stapel rechnen auf der Grafikkarte." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                            <TextBlock Classes="no-translate" Text="{Binding GpuImageProcessingStatusText}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding GpuImageProcessing}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                                    </Grid>
+                                <Border Classes="setup-card" IsVisible="{Binding HasGpuNames}">
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <icons:SvgIcon Classes="setup-accent" Source="avares://FerrumPix/Assets/Icons/phosphor/regular/graphics-card.svg" Width="26" Height="26" VerticalAlignment="Center"/>
+                                        <TextBlock Classes="no-translate" Text="{Binding GpuNames}" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                    </StackPanel>
                                 </Border>
-                                <!-- Unabhaengig vom Schalter darueber: nur die Anzeige waehrend des Reglerzugs
-                                     (Controls.GpuDragDisplay). Texte wortgleich mit der Seite Leistung, also
-                                     dieselben Schluessel. Nur dort sichtbar, wo der Weg wirksam ist. -->
-                                <Border Classes="setup-card" IsVisible="{Binding GpuDragDisplayAvailable}">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Spacing="4">
-                                            <TextBlock Text="Reglerzug direkt auf der Grafikkarte zeigen" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Zeigt beim Ziehen an Licht- und Farbreglern das Bild direkt über die Grafikkarte des Fensters, ohne Umweg über den Prozessor. Nach dem Loslassen entsteht das Bild wie bisher. Ohne passende Grafikkarte bleibt alles beim bisherigen Weg." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                            <TextBlock Classes="no-translate" Text="{Binding GpuDragDisplayStatusText}" IsVisible="{Binding HasGpuDragDisplayStatus}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding GpuDragDisplay}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Border>
-                                <Border Classes="setup-card">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Spacing="4">
-                                            <TextBlock Text="Grafikkarte für gelernte Modelle nutzen" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Entrauschen, Hochskalieren, Objektauswahl und Tiefenkarte rechnen auf der Grafikkarte." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                            <TextBlock Classes="no-translate" Text="{Binding GpuAccelerationStatusText}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding GpuAccelerationEnabled}" IsEnabled="{Binding GpuAccelerationAvailable}"
-                                                      OnContent="" OffContent="" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Border>
+                                <StackPanel Spacing="10" DataContext="{Binding Settings}">
+                                    <Border Classes="setup-card">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="Grafikkarte für die Bildbearbeitung nutzen" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Farbe und Tonwerte in Vorschau, Export und Stapel rechnen auf der Grafikkarte." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                                <TextBlock Classes="no-translate" Text="{Binding GpuImageProcessingStatusText}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding GpuImageProcessing}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <!-- Unabhaengig vom Schalter darueber: nur die Anzeige waehrend des Reglerzugs
+                                         (Controls.GpuDragDisplay). Texte wortgleich mit der Seite Leistung, also
+                                         dieselben Schluessel. Nur dort sichtbar, wo der Weg wirksam ist. -->
+                                    <Border Classes="setup-card" IsVisible="{Binding GpuDragDisplayAvailable}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="Reglerzug direkt auf der Grafikkarte zeigen" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Zeigt beim Ziehen an Licht- und Farbreglern das Bild direkt über die Grafikkarte des Fensters, ohne Umweg über den Prozessor. Nach dem Loslassen entsteht das Bild wie bisher. Ohne passende Grafikkarte bleibt alles beim bisherigen Weg." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                                <TextBlock Classes="no-translate" Text="{Binding GpuDragDisplayStatusText}" IsVisible="{Binding HasGpuDragDisplayStatus}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding GpuDragDisplay}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="setup-card">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="Grafikkarte für gelernte Modelle nutzen" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Entrauschen, Hochskalieren, Objektauswahl und Tiefenkarte rechnen auf der Grafikkarte." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                                <TextBlock Classes="no-translate" Text="{Binding GpuAccelerationStatusText}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding GpuAccelerationEnabled}" IsEnabled="{Binding GpuAccelerationAvailable}"
+                                                          OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
                             </StackPanel>
-                        </StackPanel>
+                        </ScrollViewer>
                     </Panel>
 
-                    <!-- 5 FERTIG: der Hinweis auf die Einstellungen. -->
+                    <!-- 6 FERTIG: der Hinweis auf die Einstellungen. -->
                     <Panel Classes="setup-page" Classes.current="{Binding IsDonePage}">
                         <StackPanel Spacing="20" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="600">
                             <Border Width="84" Height="84" CornerRadius="42" HorizontalAlignment="Center"

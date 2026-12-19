@@ -70,8 +70,8 @@ Namespace ViewModels
         Private _showFolders As Boolean = True
         Private _showParentFolder As Boolean = True
         Private _ratingBadgesAlwaysVisible As Boolean = False
-        Private _favoriteBadgeAlwaysVisible As Boolean = True
-        Private _metadataBadgesAlwaysVisible As Boolean = True
+        Private _favoriteBadgeAlwaysVisible As Boolean = False
+        Private _metadataBadgesAlwaysVisible As Boolean = False
         ''' Abzeichen "bearbeitet" an der Kachel (Einstellung, ab Werk aus).
         Private _editedBadgeEnabled As Boolean = False
         Private _pickBadgeEnabled As Boolean = True

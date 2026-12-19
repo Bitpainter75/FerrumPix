@@ -22141,7 +22141,7 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Steht die Wechselleiste? Aus den Einstellungen (EditorToolSwitcher, ab Werk
-        ''' aus), und nur in einem Werkzeug des Kreises.</summary>
+        ''' an), und nur in einem Werkzeug des Kreises.</summary>
         Public ReadOnly Property ShowToolSwitcher As Boolean
             Get
                 ' Nicht im Kompaktwerkzeug: dort steht alles in einem Panel, und das Wechseln zwischen

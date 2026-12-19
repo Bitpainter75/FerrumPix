@@ -1881,9 +1881,9 @@ Namespace Views
 
             ' AUSSEN AM PANEL: eine feste Seite, auf der zugleich das Anpassungspanel steht, meint den
             ' Fensterrand und nicht die Kante der Buehne. Links ist das die Lage von frueher - Leiste
-            ' ganz links, das Panel direkt daneben -, und "Links" ist die Vorgabe; ohne diesen Fall
-            ' saehe ein Editor mit linkem Panel nach dem Update anders aus als vorher, und "Links"
-            ' waere dort dasselbe wie "Mit Anpassungen". Die Leiste steht dann in der Spalte des
+            ' ganz links, das Panel direkt daneben -; ohne diesen Fall waere "Links" bei linkem Panel
+            ' dasselbe wie "Mit Anpassungen". Die Vorgabe ist "Mit Anpassungen"
+            ' (AppSettingsService.ToolSelectorSideDefault). Die Leiste steht dann in der Spalte des
             ' Panels, und das Panel rueckt um ihre Breite nach innen.
             Dim outsidePanel = Not String.Equals(vm.ToolSelectorSide, AppSettingsService.ToolSelectorSideWithAdjustments, StringComparison.Ordinal) AndAlso
                                onLeft = panelOnLeft

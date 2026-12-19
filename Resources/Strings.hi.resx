@@ -14579,10 +14579,13 @@
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>रिलीज़ की जानकारी अभी प्राप्त नहीं की जा सकती (कनेक्शन नहीं है या बहुत अधिक अनुरोध)। कृपया बाद में फिर से प्रयास करें। रिलीज़ पेज खोलें?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
-    <value>आप इसे कभी भी सेटिंग्स में रूप और संपादक के अंतर्गत बदल सकते हैं।</value>
-  </data>
   <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
     <value>FerrumDenoise से RAW फ़ाइलों का शोर तेज़ी से हटाता है, बायर और X-Trans दोनों सेंसर के लिए; विशेष फ़ॉर्मैट TreeNet से और तैयार चित्र अपने अलग मॉडल से।</value>
+  </data>
+  <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
+    <value>संपादक कैसा दिखना चाहिए?</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
+    <value>आप इसे कभी भी सेटिंग्स में संपादक के अंतर्गत बदल सकते हैं।</value>
   </data>
 </root>

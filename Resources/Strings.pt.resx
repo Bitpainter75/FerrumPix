@@ -14534,10 +14534,13 @@
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>De momento não é possível obter as informações da versão (sem ligação ou demasiados pedidos). Tente novamente mais tarde. Abrir a página de versões?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
-    <value>Pode alterar isto a qualquer momento em Configurações, Aparência e Editor.</value>
-  </data>
   <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
     <value>Remove o ruído de ficheiros RAW com FerrumDenoise, rapidamente e para sensores Bayer e X-Trans, formatos especiais com TreeNet e imagens finais com um modelo próprio.</value>
+  </data>
+  <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
+    <value>Como deve ser o editor?</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
+    <value>Pode alterar isto a qualquer momento em Configurações, Editor.</value>
   </data>
 </root>

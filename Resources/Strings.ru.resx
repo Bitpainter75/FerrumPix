@@ -14575,10 +14575,13 @@
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>Сведения о выпуске сейчас не удаётся получить (нет соединения или слишком много запросов). Повторите попытку позже. Открыть страницу выпусков?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
-    <value>Это можно изменить в любой момент в разделе «Настройки», пункты «Оформление» и «Редактор».</value>
-  </data>
   <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
     <value>Удаляет шум из RAW-файлов с помощью FerrumDenoise, быстро и для сенсоров Bayer и X-Trans, особые форматы с помощью TreeNet, а готовые снимки собственной моделью.</value>
+  </data>
+  <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
+    <value>Как должен выглядеть редактор?</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
+    <value>Это можно изменить в любой момент в разделе «Настройки», пункт «Редактор».</value>
   </data>
 </root>

@@ -14575,10 +14575,13 @@
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>Releaseuppgifterna kan inte hämtas just nu (ingen anslutning eller för många förfrågningar). Försök igen senare. Öppna releasesidan?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
-    <value>Du kan ändra det när som helst under Inställningar, Utseende och Redigerare.</value>
-  </data>
   <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
     <value>Brusreducerar RAW-filer med FerrumDenoise, snabbt och för både Bayer- och X-Trans-sensorer, specialformat med TreeNet och färdiga bilder med en egen modell.</value>
+  </data>
+  <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
+    <value>Hur ska redigeraren se ut?</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
+    <value>Du kan ändra det när som helst under Inställningar, Redigerare.</value>
   </data>
 </root>

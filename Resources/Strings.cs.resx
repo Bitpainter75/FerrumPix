@@ -14575,10 +14575,13 @@
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>Údaje o vydání teď nelze načíst (žádné připojení nebo příliš mnoho požadavků). Zkuste to později znovu. Otevřít stránku vydání?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
-    <value>Kdykoli to můžete změnit v Nastavení, v částech Vzhled a Editor.</value>
-  </data>
   <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
     <value>Odšumuje soubory RAW pomocí FerrumDenoise, rychle a pro snímače Bayer i X-Trans, zvláštní formáty pomocí TreeNet a hotové snímky vlastním modelem.</value>
+  </data>
+  <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
+    <value>Jak má editor vypadat?</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
+    <value>Kdykoli to můžete změnit v Nastavení, v části Editor.</value>
   </data>
 </root>

@@ -2,10 +2,18 @@
 
 ### Changes
 
-- **The setup assistant shows where the editor puts its tools.** On the appearance page you can now
-  choose the side of the toolbar and of the adjustments panel, and a small sketch of the editor shows
-  the result as you pick. The page with additional features shows all of them again instead of
-  running into the buttons at the bottom.
+- **The setup assistant has a page for the editor.** There you choose how the toolbar is shown, the
+  side of the toolbar and of the adjustments panel, colored sliders, the tool switcher and the compact
+  adjustments mode, while a small sketch of the editor shows the result. The appearance page also
+  sets whether the favorite heart and the metadata icons always show on gallery tiles. The page with
+  additional features shows all of them again instead of running into the buttons at the bottom.
+
+- **New defaults.** The toolbar sits next to the adjustments panel on the right and shows icons only,
+  colored sliders and the tool switcher are on, the accent color is a little calmer at 75 %, the
+  favorite and metadata marks on gallery tiles appear when you point at them, and unedited raw photos
+  start with the colors matched to their camera model. After this update these defaults are set once
+  and the setup assistant appears again, so you can change them right away; whatever you choose
+  afterwards stays.
 
 - **Denoising is one choice again.** In the model settings and in the setup assistant there is a
   single entry for denoising that brings all its models along. When you denoise, FerrumPix still only

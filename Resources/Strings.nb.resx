@@ -14575,10 +14575,13 @@
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>Opplysningene om utgivelsen kan ikke hentes akkurat nå (ingen tilkobling eller for mange forespørsler). Prøv igjen senere. Åpne utgivelsessiden?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
-    <value>Du kan når som helst endre dette under Innstillinger, Utseende og Redigering.</value>
-  </data>
   <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
     <value>Fjerner støy i RAW-filer med FerrumDenoise, raskt og for både Bayer- og X-Trans-sensorer, spesialformater med TreeNet og ferdige bilder med en egen modell.</value>
+  </data>
+  <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
+    <value>Hvordan skal redigeringen se ut?</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
+    <value>Du kan når som helst endre dette under Innstillinger, Redigering.</value>
   </data>
 </root>

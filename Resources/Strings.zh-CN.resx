@@ -14533,10 +14533,13 @@
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>目前无法获取发布信息（无网络连接或请求过多）。请稍后重试。打开发布页面？</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
-    <value>可以随时在“设置”的“外观”和“编辑器”中更改。</value>
-  </data>
   <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
     <value>使用 FerrumDenoise 为 RAW 文件降噪，速度快，适用于拜耳和 X-Trans 传感器；特殊格式使用 TreeNet，成品图片使用专用模型。</value>
+  </data>
+  <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
+    <value>编辑器应该是什么样子？</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
+    <value>可以随时在“设置”的“编辑器”中更改。</value>
   </data>
 </root>

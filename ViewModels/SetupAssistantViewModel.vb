@@ -48,6 +48,7 @@ Namespace ViewModels
 
         Public Const PageWelcome As String = "Welcome"
         Public Const PageAppearance As String = "Appearance"
+        Public Const PageEditor As String = "Editor"
         Public Const PageModels As String = "Models"
         Public Const PageGpu As String = "Gpu"
         Public Const PageDone As String = "Done"
@@ -66,7 +67,7 @@ Namespace ViewModels
 
         Public Sub New(main As MainWindowViewModel)
             _main = main
-            _pages = New List(Of String) From {PageWelcome, PageAppearance, PageModels}
+            _pages = New List(Of String) From {PageWelcome, PageAppearance, PageEditor, PageModels}
             ' Die Seite zur Grafikkarte nur, wenn es eine geben kann: ohne Karte stuenden dort zwei
             ' Schalter, die nichts bewirken. Abgefragt wird hier aber nichts (HasGpu).
             If HasGpu Then _pages.Add(PageGpu)
@@ -143,6 +144,12 @@ Namespace ViewModels
             End Get
         End Property
 
+        Public ReadOnly Property IsEditorPage As Boolean
+            Get
+                Return CurrentPage = PageEditor
+            End Get
+        End Property
+
         Public ReadOnly Property IsModelsPage As Boolean
             Get
                 Return CurrentPage = PageModels
@@ -186,7 +193,7 @@ Namespace ViewModels
             If index < 0 OrElse index >= _pages.Count OrElse index = _index Then Return
             _index = index
             UpdateSteps()
-            For Each name In {NameOf(IsWelcomePage), NameOf(IsAppearancePage), NameOf(IsModelsPage),
+            For Each name In {NameOf(IsWelcomePage), NameOf(IsAppearancePage), NameOf(IsEditorPage), NameOf(IsModelsPage),
                               NameOf(IsGpuPage), NameOf(IsDonePage), NameOf(CanGoBack), NameOf(ShowsNext),
                               NameOf(NextText), NameOf(GpuNames), NameOf(HasGpuNames)}
                 Me.RaisePropertyChanged(name)
