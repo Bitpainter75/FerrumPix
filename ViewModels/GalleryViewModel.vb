@@ -2617,6 +2617,9 @@ Namespace ViewModels
             ' Der Wortvorrat der Suche laedt fuer den Anzeigefaden im Hintergrund; steht er neu
             ' bereit, siebt ein stehender Suchtext noch einmal (KI-Begriffe, Personennamen).
             AddHandler SearchVocabulary.Reloaded, AddressOf OnSearchVocabularyReloaded
+            ' Der Schalter, ob KI-Stichwörter übersetzt angezeigt werden: die Stichwortliste trägt
+            ' ihre Beschriftung aus dem Aufbau und zeigte sonst bis zum nächsten Öffnen die alte.
+            AddHandler AiTagLocalizationService.DisplayChanged, AddressOf OnAiTagDisplayChanged
             Items = New BulkObservableCollection(Of ImageItem)()
             ' Die Gruppen haengen an Items. Statt an jedem der vielen Wege, die die Liste anfassen, einen
             ' Aufruf nachzutragen (einer wird immer vergessen), horcht die Gruppenansicht an der Sammlung
@@ -18630,6 +18633,14 @@ Namespace ViewModels
 
         ''' <summary>Kommt auf einem Hintergrundfaden (SearchVocabulary.Reloaded). Nur mit einem
         ''' Suchtext, der als Filter der Liste wirkt; eine Katalogsuche hat schon gesiebt.</summary>
+        Private Sub OnAiTagDisplayChanged(sender As Object, e As EventArgs)
+            If Dispatcher.UIThread.CheckAccess() Then
+                RefreshTagFilterOptions()
+            Else
+                Dispatcher.UIThread.Post(Sub() RefreshTagFilterOptions())
+            End If
+        End Sub
+
         Private Sub OnSearchVocabularyReloaded(sender As Object, e As EventArgs)
             Dispatcher.UIThread.Post(
                 Sub()

@@ -1785,10 +1785,15 @@ Namespace Services
                 ReconcileBeforeOwnXmpWrite(filePath)
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
                 ' dc:subject wird ganz neu aufgebaut; mit "KI-Stichwörter in XMP schreiben" gehören
-                ' die KI-Wörter dazu, sonst nähme jede Bewertung sie aus der Datei.
-                Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp)
-                ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
-                                                   settings.CreateXmpSidecarIfMissing, GetPickState(filePath))
+                ' die KI-Wörter dazu, sonst nähme jede Bewertung sie aus der Datei. Welche davon nur
+                ' KI-Wörter sind, kommt nach dem Schreiben in die Merkliste (NoteAiXmpWords); ohne
+                ' den Schalter ist sie leer, weil dc:subject dann keine KI-Wörter mehr trägt.
+                Dim aiOnly As New List(Of String)()
+                Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
+                If ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
+                                                      settings.CreateXmpSidecarIfMissing, GetPickState(filePath)) Then
+                    NoteAiXmpWords(filePath, aiOnly)
+                End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)
             End Try

@@ -13,16 +13,17 @@ Namespace Services
     ''' deshalb bleibt ein Bild beim Sprachwechsel ohne neue Analyse auffindbar.
     '''
     ''' In XMP geht der kanonische Begriff oder, nach Wahl in den Einstellungen, seine Anzeige in
-    ''' EINER festen Sprache (<see cref="XmpWord"/>), unabhängig von der Oberfläche. Beim Einlesen
-    ''' zählt jede Form in jeder Sprache samt früheren Anzeigen als derselbe Begriff
-    ''' (<see cref="XmpForms"/>).
+    ''' EINER festen Sprache (<see cref="XmpWord"/>), unabhängig von der Oberfläche. Welche Wörter
+    ''' beim Einlesen als eigene KI-Wörter gelten, entscheidet nicht das Wörterbuch, sondern die
+    ''' Merkliste des Katalogs (LibraryService.WithoutOwnAiTags): eine Übersetzung kann ebenso ein
+    ''' Stichwort des Nutzers sein.
     '''
     ''' Das Wörterbuch ist absichtlich ein eigener Dienst statt UI-Textressourcen: ein Begriff wie
     ''' "dog" ist Dateninhalt, nicht der Text eines Knopfs. Je Sprache liegt eine Tabelle
     ''' <c>Resources/AiTagNames-&lt;Sprachkuerzel&gt;.tsv</c> in der Anwendung, eine Zeile je Begriff
-    ''' des Modellvokabulars (Index, kanonischer Begriff, Anzeige, freiwillig frühere Anzeigen durch
-    ''' | getrennt). Eine neue Sprache ist eine neue Datei, kein Eingriff in Modellresultate oder
-    ''' Katalog.</summary>
+    ''' des Modellvokabulars (Index, kanonischer Begriff, Anzeige; eine vierte Spalte mit früheren
+    ''' Anzeigen ist erlaubt und wird nicht gelesen). Eine neue Sprache ist eine neue Datei, kein
+    ''' Eingriff in Modellresultate oder Katalog.</summary>
     Public NotInheritable Class AiTagLocalizationService
 
         Private Sub New()
@@ -38,9 +39,14 @@ Namespace Services
         Private NotInheritable Class LanguageTable
             Public ReadOnly DisplayByCanonical As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
             Public ReadOnly CanonicalsByDisplay As New Dictionary(Of String, List(Of String))(StringComparer.OrdinalIgnoreCase)
-            ''' <summary>Frühere Anzeigen je Begriff aus der vierten Spalte. Nur für das Erkennen
-            ''' alter XMP-Wörter; Anzeige und Suche sehen sie nicht.</summary>
-            Public ReadOnly FormerDisplaysByCanonical As New Dictionary(Of String, List(Of String))(StringComparer.OrdinalIgnoreCase)
+            ''' <summary>Dieselbe Gegenrichtung, die Anzeige aber nach den Regeln der Sprache klein
+            ''' geschrieben. OrdinalIgnoreCase kennt nur die allgemeinen Paare: im Türkischen gehört
+            ''' zu "İ" das "i" und zu "I" das "ı", und "incil" träfe "İncil" sonst nie. Ein zweites
+            ''' Wörterbuch statt eines Vergleichers je Zugriff: die Suche bleibt ein Nachschlagen.</summary>
+            Public ReadOnly CanonicalsByLowerDisplay As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
+            ''' <summary>Die Sprache der Tabelle für das Kleinschreiben; invariant, wenn das Kürzel
+            ''' keine bekannte Sprache ist.</summary>
+            Public Culture As CultureInfo = CultureInfo.InvariantCulture
         End Class
 
         ''' <summary>Je Sprachkürzel einmal geladen, auch wenn es keine Tabelle gibt (dann leer).
@@ -106,36 +112,6 @@ Namespace Services
             Return canonical
         End Function
 
-        ''' <summary>Jede Form, unter der ein kanonischer Begriff in einer XMP stehen kann: der
-        ''' Begriff selbst, seine Anzeige in jeder Sprache mit Wörterbuch und die früheren Anzeigen.
-        ''' Normalisiert wie <see cref="NormalizeXmpKeyword"/>; verglichen wird ohne Rücksicht auf
-        ''' Groß- und Kleinschreibung.</summary>
-        Public Shared Function XmpForms(canonical As String) As IReadOnlyList(Of String)
-            Dim key = If(canonical, "").Trim()
-            If key.Length = 0 Then Return Array.Empty(Of String)()
-            Dim result As New List(Of String) From {key}
-            Dim normalized = NormalizeText(key)
-            If Not result.Contains(normalized, StringComparer.OrdinalIgnoreCase) Then result.Add(normalized)
-            For Each code In LanguageCodes
-                Dim table = TableForCode(code)
-                Dim shown As String = Nothing
-                If table.DisplayByCanonical.TryGetValue(key, shown) AndAlso Not result.Contains(shown, StringComparer.OrdinalIgnoreCase) Then result.Add(shown)
-                Dim former As List(Of String) = Nothing
-                If table.FormerDisplaysByCanonical.TryGetValue(key, former) Then
-                    For Each word In former
-                        If Not result.Contains(word, StringComparer.OrdinalIgnoreCase) Then result.Add(word)
-                    Next
-                End If
-            Next
-            Return result
-        End Function
-
-        ''' <summary>Ein Stichwort aus einer XMP in die Form, in der es gegen <see cref="XmpForms"/>
-        ''' verglichen wird: außen ohne Leerraum, Umlaute zusammengesetzt.</summary>
-        Public Shared Function NormalizeXmpKeyword(keyword As String) As String
-            Return NormalizeText(keyword)
-        End Function
-
         ''' <summary>Die Tabelle der Anfrage oder der Anwendung (wie die Texte von T()): der Browser
         ''' bekommt die Begriffe in seiner Sprache, die volle Oberfläche in der ihren.</summary>
         Private Shared Function CurrentTable() As LanguageTable
@@ -143,13 +119,18 @@ Namespace Services
         End Function
 
         ''' <summary>Liest <c>AiTagNames-&lt;code&gt;.tsv</c> aus der Anwendung. Zeilen mit # sind
-        ''' Kopf; jede andere trägt Index, kanonischen Begriff und Anzeige, durch Tabs getrennt, und
-        ''' freiwillig als vierte Spalte frühere Anzeigen.
+        ''' Kopf; jede andere trägt Index, kanonischen Begriff und Anzeige, durch Tabs getrennt.
+        ''' Weitere Spalten (frühere Anzeigen) werden übergangen.
         ''' Fehlt die Tabelle oder ist eine Zeile unbrauchbar, bleibt es für diese Begriffe beim
         ''' englischen Rückfall.</summary>
         Private Shared Function LoadTable(code As String) As LanguageTable
             Dim table As New LanguageTable()
             If String.IsNullOrEmpty(code) Then Return table
+            Try
+                table.Culture = CultureInfo.GetCultureInfo(code)
+            Catch ex As CultureNotFoundException
+                table.Culture = CultureInfo.InvariantCulture
+            End Try
             Try
                 Dim assembly = GetType(AiTagLocalizationService).Assembly
                 Dim wantedName = ResourcePrefix & code & ResourceSuffix
@@ -174,16 +155,13 @@ Namespace Services
                                             table.CanonicalsByDisplay(shown) = canonicals
                                         End If
                                         If Not canonicals.Contains(canonical, StringComparer.OrdinalIgnoreCase) Then canonicals.Add(canonical)
-                                        ' Die freiwillige vierte Spalte: frühere Anzeigen, durch |
-                                        ' getrennt. Eine Datei mit drei Spalten bleibt so gültig.
-                                        If parts.Length >= 4 Then
-                                            Dim former As New List(Of String)()
-                                            For Each word In parts(3).Split("|"c)
-                                                Dim cleaned = NormalizeText(word)
-                                                If cleaned.Length > 0 AndAlso Not former.Contains(cleaned, StringComparer.OrdinalIgnoreCase) Then former.Add(cleaned)
-                                            Next
-                                            If former.Count > 0 Then table.FormerDisplaysByCanonical(canonical) = former
+                                        Dim lowered = shown.ToLower(table.Culture)
+                                        Dim lowerCanonicals As List(Of String) = Nothing
+                                        If Not table.CanonicalsByLowerDisplay.TryGetValue(lowered, lowerCanonicals) Then
+                                            lowerCanonicals = New List(Of String)()
+                                            table.CanonicalsByLowerDisplay(lowered) = lowerCanonicals
                                         End If
+                                        If Not lowerCanonicals.Contains(canonical, StringComparer.OrdinalIgnoreCase) Then lowerCanonicals.Add(canonical)
                                     End If
                                 End If
                             End If
@@ -239,13 +217,20 @@ Namespace Services
 
         ''' <summary>Alle kanonischen Begriffe, die ein Suchtext meinen kann: der Text selbst (das
         ''' trifft englische Modellbegriffe ohne Sonderweg) und jeder Begriff, dessen Anzeige in der
-        ''' aktuellen Sprache genau so heißt.</summary>
+        ''' aktuellen Sprache genau so heißt, ohne Rücksicht auf Groß- und Kleinschreibung nach den
+        ''' Regeln dieser Sprache (türkisch "incil" trifft "İncil").</summary>
         Public Shared Function CanonicalsForQuery(text As String) As IReadOnlyList(Of String)
             Dim query = NormalizeText(text)
             If query.Length = 0 Then Return Array.Empty(Of String)()
             Dim result As New List(Of String) From {query}
+            Dim table = CurrentTable()
             Dim canonicals As List(Of String) = Nothing
-            If CurrentTable().CanonicalsByDisplay.TryGetValue(query, canonicals) Then
+            If table.CanonicalsByDisplay.TryGetValue(query, canonicals) Then
+                For Each canonical In canonicals
+                    If Not result.Contains(canonical, StringComparer.OrdinalIgnoreCase) Then result.Add(canonical)
+                Next
+            End If
+            If table.CanonicalsByLowerDisplay.TryGetValue(query.ToLower(table.Culture), canonicals) Then
                 For Each canonical In canonicals
                     If Not result.Contains(canonical, StringComparer.OrdinalIgnoreCase) Then result.Add(canonical)
                 Next

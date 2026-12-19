@@ -7,8 +7,8 @@
 # kanonischer englischer Begriff, Anzeige. Gespeichert wird immer der kanonische Begriff;
 # diese Datei aendert Anzeige und Suche und, wenn diese Sprache fuer XMP gewaehlt ist, das
 # Wort in der Beistelldatei. Eine vierte Spalte ist freiwillig: fruehere Anzeigen desselben
-# Begriffs, durch | getrennt. Sie dienen nur dem Erkennen beim Einlesen einer alten XMP,
-# nicht der Anzeige und nicht der Suche. Weitere Sprachen kommen als
+# Begriffs, durch | getrennt, nur als Vermerk; die Anwendung liest sie nicht (welche Woerter
+# einer XMP von FerrumPix stammen, haelt der Katalog je Datei fest). Weitere Sprachen kommen als
 # AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
 0	3D CG rendering	3D-Computergrafik
 1	3D glasses	3D-Brille

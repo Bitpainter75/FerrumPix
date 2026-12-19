@@ -115,6 +115,11 @@ Namespace Services
                     ");"
                 cmd.ExecuteNonQuery()
             End Using
+            ' Die Merkliste der KI-Wörter, die FerrumPix zuletzt in die Beistelldatei dieses Bildes
+            ' geschrieben hat (siehe NoteAiXmpWords). NULL heißt: kein Schreiben seit es die
+            ' Spalte gibt. Eine Spalte in AiTagScan statt einer eigenen Tabelle, damit Umbenennen,
+            ' Kopieren, Aufräumen und Pfadvereinheitlichung sie ohne eigenen Weg mitnehmen.
+            AddMissingColumns(conn, "AiTagScan", {("XmpWords", "TEXT")})
         End Sub
 
         ''' <summary>Ersetzt den Modellstand eines Bildes atomar. Treffer, die beim neuen Lauf nicht
@@ -192,6 +197,15 @@ Namespace Services
             Dim paths = filePaths.Where(Function(p) Not String.IsNullOrWhiteSpace(p)).Distinct(PathIdentity.Comparer).ToList()
             If paths.Count = 0 Then Return 0
             Dim changed As New List(Of String)()
+            ' Vor dem Löschen: ohne Merkliste sind die eigenen Wörter der Beistelldatei die
+            ' englischen Begriffe, und die stehen danach nicht mehr im Katalog.
+            Dim formerOwn As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
+            If AppSettingsService.Load().WriteAiTagsToXmp Then
+                For Each path In paths
+                    Dim ours = GetOwnAiXmpWords(path)
+                    If ours IsNot Nothing Then formerOwn(path) = ours
+                Next
+            End If
             Try
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
@@ -215,7 +229,9 @@ Namespace Services
             End Try
             For Each path In changed
                 If IsServerPseudoPath(path) OrElse Not File.Exists(path) Then Continue For
-                SyncAiTagsToXmp(path)
+                Dim ours As HashSet(Of String) = Nothing
+                formerOwn.TryGetValue(path, ours)
+                SyncAiTagsToXmp(path, ours)
             Next
             Return changed.Count
         End Function
@@ -238,6 +254,8 @@ Namespace Services
                 If removed Then InvalidateAiTagPresence()
                 Return removed
             End If
+            ' Wie bei RemoveAiTags: die eigenen Wörter vor dem Löschen feststellen.
+            Dim formerOwn = GetOwnAiXmpWords(filePath)
             Try
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
@@ -254,7 +272,7 @@ Namespace Services
             End Try
             If Not removed Then Return False
             InvalidateAiTagPresence()
-            If File.Exists(filePath) Then SyncAiTagsToXmp(filePath)
+            If File.Exists(filePath) Then SyncAiTagsToXmp(filePath, formerOwn)
             Return True
         End Function
 
@@ -463,51 +481,168 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Nimmt die Stichwoerter heraus, die auf diesem Bild von uns selbst stammen.
-        '''
-        ''' Ein von uns nach XMP geschriebener KI-Begriff kommt beim naechsten Metadatenimport
-        ''' zurueck; ohne diesen Filter kippte er in die manuelle Tags-Spalte, und der abgegrenzte
-        ''' Bereich im Infopanel waere nach einem Neustart nur noch Schein.
-        '''
-        ''' EINE Abfrage je Datei, nicht je Stichwort: der Import ist ein heisser Pfad des
-        ''' Katalogindex. Bei leerer Tabelle gar keine - dann kann es nichts herauszunehmen geben.
-        '''
-        ''' Erkannt wird jede Form, in der wir den Begriff geschrieben haben koennen: englisch, in
-        ''' jeder Sprache mit Woerterbuch und in einer frueheren Anzeige
-        ''' (<see cref="AiTagLocalizationService.XmpForms"/>). Sonst kaeme nach einem Wechsel der
-        ''' XMP-Sprache oder einer geaenderten Uebersetzung das alte Wort als Handarbeit zurueck. Es
-        ''' zaehlen aber nur Begriffe, die DIESES Bild als KI-Begriff traegt; ein gleichlautendes
-        ''' Stichwort auf einem anderen Bild bleibt Handarbeit.
-        '''
-        ''' Wer ein Wort von Hand vergibt, das die Erkennung auf demselben Bild ebenfalls gefunden
-        ''' hat (auch in einer Uebersetzung), findet es danach im KI-Bereich statt bei seinen
-        ''' eigenen. In XMP sind die beiden nicht auseinanderzuhalten; auffindbar bleibt das Bild
-        ''' ueber dasselbe Wort so oder so.</summary>
-        Public Function WithoutOwnAiTags(filePath As String, keywords As List(Of String)) As List(Of String)
-            If keywords Is Nothing OrElse keywords.Count = 0 Then Return keywords
-            If String.IsNullOrWhiteSpace(filePath) OrElse Not HasAnyAiTags() Then Return keywords
-            Dim known As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        ''' <summary>Gibt es überhaupt eine Merkliste geschriebener KI-Wörter (AiTagScan.XmpWords)?
+        ''' Gemerkt wie <see cref="HasAnyAiTags"/>: ohne beides kostet der Filter beim Einlesen
+        ''' keine Abfrage. Nach dem ersten eigenen Schreiben gilt es bis zum Neustart als True; ein
+        ''' veraltetes True kostet nur eine Abfrage, nie ein Stichwort.</summary>
+        Private Shared _anyAiXmpRecord As Boolean?
+
+        Private Function HasAnyAiXmpRecord() As Boolean
+            SyncLock _anyAiTagsLock
+                If _anyAiXmpRecord.HasValue Then Return _anyAiXmpRecord.Value
+            End SyncLock
+            Dim found As Boolean
             Try
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using cmd = conn.CreateCommand()
-                        cmd.CommandText = "SELECT Canonical FROM AiImageTag WHERE FilePath=$p"
+                        cmd.CommandText = "SELECT 1 FROM AiTagScan WHERE XmpWords IS NOT NULL LIMIT 1"
+                        found = cmd.ExecuteScalar() IsNot Nothing
+                    End Using
+                End Using
+            Catch
+                Return True
+            End Try
+            SyncLock _anyAiTagsLock
+                _anyAiXmpRecord = found
+            End SyncLock
+            Return found
+        End Function
+
+        ''' <summary>Die Form, in der ein Wort aus dc:subject mit der Merkliste verglichen wird:
+        ''' außen ohne Leerraum, Umlaute zusammengesetzt; dazu ohne Rücksicht auf Groß- und
+        ''' Kleinschreibung (der Vergleicher der Menge).</summary>
+        Private Shared Function NormalizeAiXmpWord(word As String) As String
+            Dim trimmed = If(word, "").Trim()
+            If trimmed.Length = 0 Then Return ""
+            Return trimmed.Normalize(Text.NormalizationForm.FormC)
+        End Function
+
+        ''' <summary>Die Wörter in der Beistelldatei dieses Bildes, die nachweislich von FerrumPix als
+        ''' KI-Wörter stammen.
+        '''
+        ''' Mit Merkliste (<see cref="NoteAiXmpWords"/>) genau die Wörter, die das letzte eigene
+        ''' Schreiben als KI-Wörter in diese Beistelldatei gesetzt hat, in der Form wie geschrieben.
+        ''' Ohne Merkliste (Beistelldatei vor der Merkliste geschrieben) nur die englischen
+        ''' kanonischen Begriffe, die das Bild selbst als KI-Begriff trägt: so wurden sie bis dahin
+        ''' geschrieben. Übersetzungen oder Wörter anderer Sprachen zählen dann NICHT, auch wenn sie
+        ''' zu einem Begriff des Bildes passen; ein Doppel im KI-Bereich ist harmlos, ein verlorenes
+        ''' eigenes Stichwort nicht.
+        '''
+        ''' EINE Abfrage je Datei: der Import ist ein heißer Pfad des Katalogindex. Nothing, wenn es
+        ''' nichts abzuziehen gibt oder die Abfrage scheitert (dann bleibt alles stehen).</summary>
+        Private Function GetOwnAiXmpWords(filePath As String) As HashSet(Of String)
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) Then Return Nothing
+            If Not HasAnyAiTags() AndAlso Not HasAnyAiXmpRecord() Then Return Nothing
+            Dim recorded As String = Nothing
+            Dim hasRecord = False
+            Dim canonicals As New List(Of String)()
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "SELECT 0, XmpWords FROM AiTagScan WHERE FilePath=$p AND XmpWords IS NOT NULL " &
+                                          "UNION ALL SELECT 1, Canonical FROM AiImageTag WHERE FilePath=$p"
                         cmd.Parameters.AddWithValue("$p", PathKey(filePath))
                         Using reader = cmd.ExecuteReader()
                             While reader.Read()
-                                For Each form In AiTagLocalizationService.XmpForms(reader.GetString(0))
-                                    known.Add(form)
-                                Next
+                                If reader.IsDBNull(1) Then Continue While
+                                If reader.GetInt32(0) = 0 Then
+                                    hasRecord = True
+                                    recorded = reader.GetString(1)
+                                Else
+                                    canonicals.Add(reader.GetString(1))
+                                End If
                             End While
                         End Using
                     End Using
                 End Using
             Catch
-                Return keywords
+                Return Nothing
             End Try
-            If known.Count = 0 Then Return keywords
-            Return keywords.Where(Function(k) Not known.Contains(If(k, "").Trim()) AndAlso
-                                              Not known.Contains(AiTagLocalizationService.NormalizeXmpKeyword(k))).ToList()
+            Dim result As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            If hasRecord Then
+                For Each word In ParseAiXmpWords(recorded)
+                    Dim key = NormalizeAiXmpWord(word)
+                    If key.Length > 0 Then result.Add(key)
+                Next
+            Else
+                For Each canonical In canonicals
+                    Dim key = NormalizeAiXmpWord(canonical)
+                    If key.Length > 0 Then result.Add(key)
+                Next
+            End If
+            Return If(result.Count = 0, Nothing, result)
+        End Function
+
+        ''' <summary>Trennt die Wörter der Merkliste. U+001F darf in XML 1.0 nicht vorkommen, also
+        ''' in keinem Wort aus dc:subject; ein Komma oder Semikolon dagegen schon. Ein Zerlegen statt
+        ''' JSON: die Liste wird beim Katalogindex je Bild gelesen.</summary>
+        Private Const AiXmpWordSeparator As Char = ChrW(31)
+
+        ''' <summary>Die Wörter einer gespeicherten Merkliste; leer für "" (das Schreiben setzte
+        ''' keine KI-Wörter).</summary>
+        Private Shared Function ParseAiXmpWords(stored As String) As String()
+            If String.IsNullOrEmpty(stored) Then Return Array.Empty(Of String)()
+            Return stored.Split(AiXmpWordSeparator, StringSplitOptions.RemoveEmptyEntries)
+        End Function
+
+        ''' <summary>Hält fest, welche Wörter FerrumPix gerade als KI-Wörter in die Beistelldatei
+        ''' dieses Bildes geschrieben hat; gerufen von jedem Weg, der dc:subject der Beistelldatei
+        ''' neu aufbaut, NACH erfolgreichem Schreiben. Eine leere Liste ist ein gültiger Stand (das
+        ''' Schreiben setzte keine KI-Wörter) und schaltet den Rückfall auf die englischen Begriffe
+        ''' ab. Wörter, die zugleich eigene Stichwörter waren, gehören nicht hinein
+        ''' (<see cref="GetXmpSubjectKeywords(String, IEnumerable(Of String), Boolean, List(Of String))"/>).
+        '''
+        ''' Steht das Bild nicht in AiTagScan, wird nur dann eine Zeile angelegt, wenn es Wörter
+        ''' gibt: sonst bekäme jedes Bild mit Katalog-Sync eine Analysezeile. Ohne Zeile und ohne
+        ''' KI-Begriffe gibt es ohnehin nichts abzuziehen. Serverbilder und Varianten nicht: deren
+        ''' Beistelldatei liest kein Import über diesen Pfad.</summary>
+        Friend Sub NoteAiXmpWords(filePath As String, aiWords As IEnumerable(Of String))
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) OrElse VariantKey.IsVariant(filePath) Then Return
+            Dim words = If(aiWords, Enumerable.Empty(Of String)()).
+                Select(Function(w) If(w, "").Replace(AiXmpWordSeparator, " "c).Trim()).Where(Function(w) w.Length > 0).
+                Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            Dim stored = String.Join(AiXmpWordSeparator, words)
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "UPDATE AiTagScan SET XmpWords=$w WHERE FilePath=$p"
+                        cmd.Parameters.AddWithValue("$w", stored)
+                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                        If cmd.ExecuteNonQuery() = 0 AndAlso words.Count > 0 Then
+                            cmd.CommandText = "INSERT OR IGNORE INTO AiTagScan(FilePath,XmpWords) VALUES($p,$w)"
+                            cmd.ExecuteNonQuery()
+                        End If
+                    End Using
+                End Using
+                SyncLock _anyAiTagsLock
+                    _anyAiXmpRecord = Nothing
+                End SyncLock
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwörterXmpMerkliste", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Nimmt aus den Stichwörtern der XMP-Beistelldatei die heraus, die FerrumPix
+        ''' selbst als KI-Wörter hineingeschrieben hat (<see cref="GetOwnAiXmpWords"/>).
+        '''
+        ''' Ein von uns nach XMP geschriebener KI-Begriff kommt beim nächsten Metadatenimport
+        ''' zurück; ohne diesen Filter kippte er in die manuelle Tags-Spalte, und der abgegrenzte
+        ''' Bereich im Infopanel wäre nach einem Neustart nur noch Schein.
+        '''
+        ''' NUR für die Beistelldatei: in die Bilddatei, eine .pp3 oder andere Quellen schreibt
+        ''' FerrumPix nie KI-Wörter, ein gleichlautendes Wort dort ist immer ein Stichwort der Datei.
+        ''' Und nur Wörter, die nachweislich von uns stammen: ein gleichlautendes eigenes Stichwort
+        ''' (etwa "Hund" auf einem Bild mit dem KI-Begriff dog bei englischer XMP-Sprache) bleibt.
+        ''' Stand ein Wort beim Schreiben zugleich als eigenes Stichwort da, ist es nicht vermerkt
+        ''' und bleibt ebenfalls.</summary>
+        Public Function WithoutOwnAiTags(filePath As String, sidecarKeywords As List(Of String)) As List(Of String)
+            If sidecarKeywords Is Nothing OrElse sidecarKeywords.Count = 0 Then Return sidecarKeywords
+            Dim ours = GetOwnAiXmpWords(filePath)
+            If ours Is Nothing Then Return sidecarKeywords
+            Return sidecarKeywords.Where(Function(k) Not ours.Contains(NormalizeAiXmpWord(k))).ToList()
         End Function
 
         ''' <summary>Die Woerter, unter denen die KI-Begriffe dieses Bildes in XMP gehen, in der
@@ -526,19 +661,48 @@ Namespace Services
         ''' Bewertung aus der Datei. Ohne <paramref name="withAiTags"/> die eigenen unverändert.</summary>
         Public Function GetXmpSubjectKeywords(filePath As String, ownKeywords As IEnumerable(Of String),
                                               withAiTags As Boolean) As List(Of String)
-            Dim own = If(ownKeywords, Enumerable.Empty(Of String)())
-            If Not withAiTags Then Return own.ToList()
-            Return own.Concat(GetAiTagXmpWords(filePath)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            Return GetXmpSubjectKeywords(filePath, ownKeywords, withAiTags, Nothing)
+        End Function
+
+        ''' <summary>Wie oben; füllt dazu <paramref name="aiOnlyWords"/> mit den KI-Wörtern, die
+        ''' NICHT zugleich eigene Stichwörter sind. Genau die gehören nach dem Schreiben in die
+        ''' Merkliste (<see cref="NoteAiXmpWords"/>); ein Wort, das auch der Nutzer vergeben hat,
+        ''' bleibt beim Einlesen sein eigenes.</summary>
+        Public Function GetXmpSubjectKeywords(filePath As String, ownKeywords As IEnumerable(Of String),
+                                              withAiTags As Boolean, aiOnlyWords As List(Of String)) As List(Of String)
+            Dim own = If(ownKeywords, Enumerable.Empty(Of String)()).ToList()
+            aiOnlyWords?.Clear()
+            If Not withAiTags Then Return own
+            Dim ownSet As New HashSet(Of String)(own.Select(AddressOf NormalizeAiXmpWord), StringComparer.OrdinalIgnoreCase)
+            Dim aiWords = GetAiTagXmpWords(filePath)
+            If aiOnlyWords IsNot Nothing Then
+                For Each word In aiWords
+                    Dim key = NormalizeAiXmpWord(word)
+                    If key.Length > 0 AndAlso Not ownSet.Contains(key) Then aiOnlyWords.Add(word.Trim())
+                Next
+            End If
+            Return own.Concat(aiWords).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
         End Function
 
         ''' <summary>Schreibt die KI-Begriffe nur auf ausdrücklichen Wunsch in XMP, kanonisch oder
         ''' in der gewählten Sprache (<see cref="GetAiTagXmpWords"/>). Sie bleiben intern dennoch in
         ''' AiImageTag getrennt und englisch, damit Infopanel und Filter ihre Herkunft nicht
-        ''' verlieren. dc:subject wird ganz neu aufgebaut; Wörter einer früheren Sprache fallen dabei
-        ''' weg, weil sie beim Einlesen nie in die eigenen Stichwörter gelangt sind. Eine fehlende
-        ''' .xmp wird nur angelegt, wenn die bereits vorhandene Katalog-XMP-Option dies ebenfalls
-        ''' erlaubt.</summary>
+        ''' verlieren. Eine fehlende .xmp wird nur angelegt, wenn die bereits vorhandene
+        ''' Katalog-XMP-Option dies ebenfalls erlaubt.
+        '''
+        ''' Ersetzt werden NUR die eigenen KI-Wörter (<see cref="GetOwnAiXmpWords"/>): dc:subject
+        ''' bekommt die Stichwörter des Katalogs, alles andere, was schon darin stand und nicht von
+        ''' uns als KI-Wort stammt, und die KI-Wörter in der heutigen Sprache. Nach einem Wechsel
+        ''' der XMP-Sprache fallen so die zuletzt geschriebenen Wörter weg, ein noch nicht
+        ''' eingelesenes Stichwort eines anderen Programms aber nicht.</summary>
         Public Function SyncAiTagsToXmp(filePath As String) As Boolean
+            Return SyncAiTagsToXmp(filePath, Nothing)
+        End Function
+
+        ''' <param name="formerOwnWords">Eigene KI-Wörter, die vor dem Aufruf feststanden: beim
+        ''' Entfernen von KI-Begriffen sind sie aus dem Katalog schon weg, stehen in einer
+        ''' Beistelldatei ohne Merkliste aber noch englisch darin.</param>
+        Private Function SyncAiTagsToXmp(filePath As String, formerOwnWords As HashSet(Of String)) As Boolean
             If String.IsNullOrWhiteSpace(filePath) Then Return False
             Try
                 Dim settings = AppSettingsService.Load()
@@ -546,10 +710,24 @@ Namespace Services
                 ' Bewertung und Etikett gehen mit hinein: eine fremde, juengere Aenderung vorher
                 ' uebernehmen, sonst schriebe dieser Weg sie mit dem Stand des Katalogs zu.
                 ReconcileBeforeOwnXmpWrite(filePath)
-                Dim tags = GetXmpSubjectKeywords(filePath, GetTags(filePath), withAiTags:=True)
+                Dim own = GetTags(filePath)
+                Dim present = KeywordImportService.ReadSidecarKeywords(filePath)
+                If present IsNot Nothing AndAlso present.Count > 0 Then
+                    Dim ours = If(GetOwnAiXmpWords(filePath), New HashSet(Of String)(StringComparer.OrdinalIgnoreCase))
+                    If formerOwnWords IsNot Nothing Then ours.UnionWith(formerOwnWords)
+                    For Each word In present
+                        If ours.Contains(NormalizeAiXmpWord(word)) Then Continue For
+                        If own.Any(Function(t) String.Equals(t, word, StringComparison.OrdinalIgnoreCase)) Then Continue For
+                        own.Add(word)
+                    Next
+                End If
+                Dim aiOnly As New List(Of String)()
+                Dim tags = GetXmpSubjectKeywords(filePath, own, withAiTags:=True, aiOnlyWords:=aiOnly)
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
-                Return ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, tags,
-                                                          settings.CreateXmpSidecarIfMissing)
+                If Not ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, tags,
+                                                          settings.CreateXmpSidecarIfMissing) Then Return False
+                NoteAiXmpWords(filePath, aiOnly)
+                Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException("Bibliothek.KIStichwörterXmp", ex)
                 Return False
