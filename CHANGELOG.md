@@ -36,8 +36,8 @@
 
 - **Automatic image tags in your language.** With FerrumPix in German, Dutch, French, Spanish,
   Italian or Portuguese, every keyword the image recognition can find is now shown in that language,
-  and you can search and filter for it in that language or in English. The catalog and XMP files keep
-  the English terms, so nothing has to be analysed again.
+  and you can search and filter for it in that language or in English. The catalog keeps the English
+  terms, so nothing has to be analysed again.
 
 - **Automatic image tags in XMP files in a language of your choice.** By default they are still
   written in English. In the catalog settings you can pick German, Dutch, French, Spanish, Italian or
