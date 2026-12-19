@@ -282,12 +282,177 @@ Namespace Services
                 result.State = GpuCheckState.Deviates
                 result.Detail = $"Die Grafikkarte {result.Renderer} weicht in der Selbstpruefung um {result.MaxDeviation} Tonstufen vom Prozessor ab."
                 GpuImageService.MarkUnusable(result.Detail)
-            Else
-                result.State = GpuCheckState.Works
-                DiagnosticLogService.LogAlways("GpuImage",
-                    $"Selbstpruefung bestanden: {result.Renderer}, hoechstens {result.MaxDeviation} Tonstufe(n), {clock.ElapsedMilliseconds} ms")
+                Return result
             End If
+            Dim pointChainDeviation = result.MaxDeviation
+            ' Dann die Umgebungsstufen, jede fuer sich gegen ihr Prozessor-Gegenstueck. Scheitert
+            ' eine auf der Karte, gilt das wie bei der Punktkette als "nicht nutzbar"; weicht eine
+            ' ab, wird der Weg gesperrt wie bei der Punktkette.
+            Dim stages = MeasureGpuStageDeviations()
+            Dim stageSummary = String.Join(", ", stages.Select(Function(s) $"{s.Name} {s.MaxDeviation}/{s.ShareOverLimit:0.###} %"))
+            For Each stage In stages
+                If Not stage.Ran Then
+                    result.State = GpuCheckState.Unavailable
+                    result.Detail = If(String.IsNullOrEmpty(GpuImageService.FailureReason),
+                                       $"Die Stufe {stage.Name} laesst sich auf der Grafikkarte nicht ausfuehren.", GpuImageService.FailureReason)
+                    result.Failure = GpuImageService.Failure
+                    DiagnosticLogService.LogAlways("GpuImage", $"Selbstpruefung: {result.Detail}")
+                    Return result
+                End If
+            Next
+            For Each stage In stages
+                If stage.Deviates Then
+                    result.State = GpuCheckState.Deviates
+                    result.MaxDeviation = stage.MaxDeviation
+                    result.Detail = $"Die Grafikkarte {result.Renderer} weicht in der Selbstpruefung in der Stufe {stage.Name} vom Prozessor ab " &
+                                    $"(hoechstens {stage.MaxDeviation} Tonstufen, {stage.ShareOverLimit:0.###} % der Werte um mehr als {GpuStageCheckStepLimit})."
+                    DiagnosticLogService.LogAlways("GpuImage", $"Selbstpruefung der Umgebungsstufen nicht bestanden: {stageSummary}")
+                    GpuImageService.MarkUnusable(result.Detail)
+                    Return result
+                End If
+            Next
+            result.State = GpuCheckState.Works
+            DiagnosticLogService.LogAlways("GpuImage",
+                $"Selbstpruefung bestanden: {result.Renderer}, Punktkette hoechstens {pointChainDeviation} Tonstufe(n), " &
+                $"Umgebungsstufen (hoechstens/Anteil ueber {GpuStageCheckStepLimit}) {stageSummary}, {clock.ElapsedMilliseconds} ms")
             Return result
+        End Function
+
+        ''' <summary>Ergebnis einer Umgebungsstufe in der Selbstpruefung.</summary>
+        Friend Structure GpuStageDeviation
+            Public Name As String
+            ''' <summary>False, wenn die Stufe auf der Karte nicht lief (Fehler, Karte verloren).</summary>
+            Public Ran As Boolean
+            Public MaxDeviation As Integer
+            ''' <summary>Anteil der Kanalwerte in Prozent, die um mehr als
+            ''' <see cref="GpuStageCheckStepLimit"/> Stufen abweichen.</summary>
+            Public ShareOverLimit As Double
+            Public ReadOnly Property Deviates As Boolean
+                Get
+                    Return MaxDeviation > GpuStageCheckMaxTolerance OrElse ShareOverLimit > GpuStageCheckShareTolerance
+                End Get
+            End Property
+        End Structure
+
+        ''' <summary>Hoechste Abweichung eines Kanals in einer Umgebungsstufe, die die Selbstpruefung
+        ''' noch annimmt. Die Stufen rechnen auf Bytes wie ihr Prozessor-Gegenstueck, aber mehrere
+        ''' Durchgaenge hintereinander (Weichzeichner, Fuehrung, Pyramide); eine Rundung an einer
+        ''' Stelle kann sich dabei an einer harten Kante auf einige Stufen aufschaukeln. Ein Fehler im
+        ''' Treiber (falsches Element eines Felds, falscher Kern) liegt weit darueber.</summary>
+        Private Const GpuStageCheckMaxTolerance As Integer = 12
+        ''' <summary>Ab welcher Abweichung ein Wert als auffaellig zaehlt.</summary>
+        Private Const GpuStageCheckStepLimit As Integer = 2
+        ''' <summary>So viel Prozent der Werte duerfen um mehr als <see cref="GpuStageCheckStepLimit"/>
+        ''' abweichen.</summary>
+        Private Const GpuStageCheckShareTolerance As Double = 1.0
+
+        ''' <summary>Rechnet die Pruefflaeche der Umgebungsstufen (<see cref="BuildGpuStageCheckImage"/>)
+        ''' durch Klarheit, Schaerfe, Rauschminderung und Farbrauschen, jede einzeln auf der Karte und
+        ''' mit ihrem Prozessor-Gegenstueck, mit denselben Shadern wie die Kette
+        ''' (ApplyDetailAdjustmentStagesCore, ApplyColorNoiseStageCore), und vergleicht. Die Flaeche
+        ''' ist klein, damit die Pruefung den Start kaum verlaengert.</summary>
+        Friend Shared Function MeasureGpuStageDeviations() As List(Of GpuStageDeviation)
+            Dim cases As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface), Cpu As Func(Of SKBitmap, SKBitmap))) From {
+                ("Klarheit", ClarityOnGpu(0.5F), Function(s) ApplyClarity(s, 0.5F)),
+                ("Schaerfe", SharpnessOnGpu(0.6F, 0.5F, 0.3F, 0.0F, SharpenMethod.UnsharpMask),
+                             Function(s) ApplySharpness(s, 0.6F, 0.5F, 0.3F, 0.0F, SharpenMethod.UnsharpMask)),
+                ("Rauschminderung", GuidedNoiseReductionOnGpu(0.6F, 0.3F, adaptive:=True, multiScale:=True),
+                                    Function(s) ApplyMultiScaleGuidedNoiseReduction(s, 0.6F, 0.3F)),
+                ("Farbrauschen", ColorNoiseReductionOnGpu(0.5F, keepLuminance:=True),
+                                 Function(s) ApplyColorNoiseReduction(s, 0.5F, keepLuminance:=True))}
+            Dim results As New List(Of GpuStageDeviation)()
+            Using src = BuildGpuStageCheckImage()
+                For Each stageCase In cases
+                    Dim entry As New GpuStageDeviation With {.Name = stageCase.Name}
+                    Dim onCpu = stageCase.Cpu(src)
+                    Try
+                        Dim info = onCpu.Info
+                        Dim stage = stageCase.Gpu
+                        Dim snapshot = SnapshotForGpu(src)
+                        Dim onGpu As SKBitmap = Nothing
+                        entry.Ran = GpuImageService.TryRun(Function(gr) RunStageForCheck(gr, snapshot, stage, info), onGpu, snapshot) AndAlso onGpu IsNot Nothing
+                        If entry.Ran Then
+                            Using onGpu
+                                If String.Equals(GpuStageCheckFaultForCheck, entry.Name, StringComparison.Ordinal) Then ShiftPixelsForCheck(onGpu)
+                                Dim a = onCpu.GetPixelSpan()
+                                Dim b = onGpu.GetPixelSpan()
+                                Dim worst = 0
+                                Dim over As Long = 0
+                                For i = 0 To a.Length - 1
+                                    Dim d = Math.Abs(CInt(a(i)) - CInt(b(i)))
+                                    If d > worst Then worst = d
+                                    If d > GpuStageCheckStepLimit Then over += 1
+                                Next
+                                entry.MaxDeviation = worst
+                                entry.ShareOverLimit = If(a.Length = 0, 0.0, over * 100.0 / a.Length)
+                            End Using
+                        End If
+                    Finally
+                        If onCpu IsNot src Then onCpu.Dispose()
+                    End Try
+                    results.Add(entry)
+                    If Not entry.Ran Then Exit For
+                Next
+            End Using
+            Return results
+        End Function
+
+        ''' <summary>Pruefschalter fuer den Pruefstand: das Kartenergebnis der Umgebungsstufe mit
+        ''' diesem Namen wird in der Selbstpruefung um einen Bildpunkt verschoben, als laese ein
+        ''' fehlerhafter Treiber an der falschen Stelle. So laesst sich pruefen, dass die Anwendung
+        ''' den Weg dann sperrt. Im Betrieb Nothing.</summary>
+        Friend Shared GpuStageCheckFaultForCheck As String = Nothing
+
+        Private Shared Sub ShiftPixelsForCheck(bitmap As SKBitmap)
+            Dim bytes(bitmap.ByteCount - 1) As Byte
+            Marshal.Copy(bitmap.GetPixels(), bytes, 0, bytes.Length)
+            Dim shifted(bytes.Length - 1) As Byte
+            Array.Copy(bytes, 0, shifted, bitmap.BytesPerPixel, bytes.Length - bitmap.BytesPerPixel)
+            Marshal.Copy(shifted, 0, bitmap.GetPixels(), shifted.Length)
+        End Sub
+
+        ''' <summary>Auf dem GPU-Faden: die Kopie hochladen wie die Sitzung der Detailstufen
+        ''' (8 Bit, vormultipliziert), eine Stufe rechnen und im Format des Prozessorbilds
+        ''' zuruecklesen.</summary>
+        Private Shared Function RunStageForCheck(gr As GRContext, snapshot As SKImage,
+                                                 stage As Func(Of GRContext, SKImage, SKSurface), info As SKImageInfo) As SKBitmap
+            Using uploaded = NewStageSurface(gr, snapshot.Width, snapshot.Height)
+                Using paint = New SKPaint With {.BlendMode = SKBlendMode.Src}
+                    uploaded.Canvas.DrawImage(snapshot, 0, 0, paint)
+                End Using
+                Using image = uploaded.Snapshot()
+                    Using staged = stage(gr, image)
+                        If staged Is Nothing Then Throw New InvalidOperationException("Zielflaeche auf der Grafikkarte nicht anlegbar.")
+                        gr.Flush()
+                        gr.Submit(True)
+                        Dim bmp = New SKBitmap(info)
+                        If Not staged.ReadPixels(bmp.Info, bmp.GetPixels(), bmp.RowBytes, 0, 0) Then
+                            bmp.Dispose()
+                            Throw New InvalidOperationException("Zuruecklesen von der Grafikkarte gescheitert.")
+                        End If
+                        Return bmp
+                    End Using
+                End Using
+            End Using
+        End Function
+
+        ''' <summary>Die Pruefflaeche der Umgebungsstufen: Farbverlauf mit Helligkeitsstufen, harte
+        ''' Kanten (Balken und ein Gitter), festes Rauschen fuer Rauschminderung und Schaerfe und
+        ''' unten ein halbdurchsichtiger Streifen fuer die Vormultiplikation.</summary>
+        Private Shared Function BuildGpuStageCheckImage() As SKBitmap
+            Const W = 256, H = 160
+            Dim bmp As New SKBitmap(New SKImageInfo(W, H, SKColorType.Bgra8888, SKAlphaType.Premul))
+            Dim rnd As New Random(17)
+            For y = 0 To H - 1
+                For x = 0 To W - 1
+                    Dim light = 10 + (y \ 32) * 18 + If(((x \ 16) + (y \ 16)) Mod 2 = 0, 0, 8) + rnd.Next(6)
+                    Dim c = SKColor.FromHsl(x * 360.0F / W, 20 + (y Mod 32) * 2.0F, Math.Min(95, light))
+                    If (x \ 32) Mod 4 = 3 AndAlso y < 128 Then c = If(y Mod 2 = 0, New SKColor(250, 248, 240), New SKColor(12, 14, 20))
+                    Dim alpha = If(y >= 128, CByte(60 + (x Mod 180)), CByte(255))
+                    bmp.SetPixel(x, y, c.WithAlpha(alpha))
+                Next
+            Next
+            Return bmp
         End Function
 
         Private Shared Function BuildGpuCheckImage() As SKBitmap
