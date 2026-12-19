@@ -614,6 +614,10 @@ Namespace Services
                         For c = 0 To 2
                             If (bits And (1 << c)) = 0 Then headroom = Math.Max(headroom, 1.0F - observed(c) / clips(c))
                         Next
+                        If OpposedBrightestKnown Then
+                            OpposedLiftToBrightestKnown(px, i, observed, blend, bits, clips)
+                            Continue For
+                        End If
                         Dim keep = OpposedFullClipChroma + (1.0F - OpposedFullClipChroma) * SmoothStep(0.0F, OpposedHeadroomFade, headroom)
                         Dim mean = (px(i) + px(i + 1) + px(i + 2)) / 3.0F
                         For c = 0 To 2
@@ -799,6 +803,37 @@ Namespace Services
                         Next
                     Next
                 End Sub)
+        End Sub
+
+        ''' <summary>MESSSCHALTER, ab Werk AUS: statt die Farbe ohne Abstand des hellsten ungeklemmten
+        ''' Kanals zur Grenze zum Mittel der drei Kanaele zurueckzunehmen, den geschaetzten Kanal zum
+        ''' hellsten noch bekannten Kanal heben. Wie unbekannt die Farbe ist, sagt der zweite Kanal
+        ''' auf dem Weg zur Grenze (geklemmt ganz, sonst weich ab 90 Prozent seiner Grenze); gehoben
+        ''' wird nur, wenn der hellste bekannte Kanal ueber der Schaetzung liegt, sonst bleibt sie
+        ''' (ein blauer Himmel mit dunklerem Rot bleibt blau). Klemmen alle drei, wird der Punkt
+        ''' neutral auf seinem hellsten Kanal. Gesetzt per Reflexion (Diagnostics/Lichterregeln).</summary>
+        Friend Shared OpposedBrightestKnown As Boolean = False
+
+        Private Shared Sub OpposedLiftToBrightestKnown(px As Single(), i As Integer, observed As Single(),
+                                                       blend As Single(), bits As Byte, clips As Single())
+            Dim s0 = If((bits And 1) <> 0, 1.0F, SmoothStep(clips(0) * OpposedSoftThreshold, clips(0), observed(0)))
+            Dim s1 = If((bits And 2) <> 0, 1.0F, SmoothStep(clips(1) * OpposedSoftThreshold, clips(1), observed(1)))
+            Dim s2 = If((bits And 4) <> 0, 1.0F, SmoothStep(clips(2) * OpposedSoftThreshold, clips(2), observed(2)))
+            ' Der zweitgroesste der drei Anteile.
+            Dim unknown = Math.Clamp(s2, Math.Min(s0, s1), Math.Max(s0, s1))
+            Dim brightest = 0.0F
+            For c = 0 To 2
+                If (bits And (1 << c)) = 0 Then brightest = Math.Max(brightest, observed(c))
+            Next
+            Dim allClipped = (bits And 7) = 7
+            Dim peak = Math.Max(observed(0), Math.Max(observed(1), observed(2)))
+            For c = 0 To 2
+                If blend(c) <= 0.0F Then Continue For
+                Dim known = px(i + c)
+                Dim target = If(allClipped, peak, known + (Math.Max(brightest, known) - known) * unknown)
+                target = Math.Max(observed(c), target)
+                px(i + c) = observed(c) + (target - observed(c)) * blend(c)
+            Next
         End Sub
 
         ''' <summary>Die Bits einer Maske je Rasterzelle zusammengefasst (ODER).</summary>
