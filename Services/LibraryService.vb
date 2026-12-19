@@ -434,6 +434,7 @@ Namespace Services
                 EnsureFaceColumns(conn)
                 EnsureAiTagTables(conn)
                 EnsureKeywordTreeTable(conn)
+                EnsureXmpMarkSyncTable(conn)
                 If Not PathIdentity.IgnoresCase Then Return
                 Using cmd = conn.CreateCommand()
                     cmd.CommandText = "PRAGMA user_version"
@@ -562,7 +563,10 @@ Namespace Services
             ("ClearedCopies", "TEXT"),
             ("DateTakenOffset", "TEXT"),
             ("MotionKind", "INTEGER NOT NULL DEFAULT 0"),
-            ("MotionId", "TEXT")
+            ("MotionId", "TEXT"),
+            ("RatingChangedAt", "TEXT"),
+            ("ColorLabelChangedAt", "TEXT"),
+            ("PickStateChangedAt", "TEXT")
         }
 
         ''' <summary>Spalten, die spaeter zur Gesichtstabelle dazugekommen sind. Bestehende
@@ -766,21 +770,30 @@ Namespace Services
         ''' die Zeile keine Bewertung traegt, und zwar in DERSELBEN Anweisung. Eine Pruefung vorher
         ''' und ein Schreiben danach liessen ein Fenster, in dem eine gerade vergebene Bewertung des
         ''' Nutzers vom Import ueberschrieben wuerde.</param>
+        ''' <param name="imported">Der Wert kommt aus einer Datei, nicht vom Nutzer: die Zeit der
+        ''' eigenen Aenderung (RatingChangedAt) bleibt stehen. Mit <paramref name="catalogOnly"/> oder
+        ''' <paramref name="onlyIfUnrated"/> gilt das ohnehin.</param>
         ''' <returns>False, wenn nichts geschrieben wurde (Zeile nicht beschreibbar, oder mit
         ''' <paramref name="onlyIfUnrated"/> schon bewertet).</returns>
         Public Function SetRating(filePath As String, rating As Integer, Optional syncToXmp As Boolean = False,
-                                  Optional catalogOnly As Boolean = False, Optional onlyIfUnrated As Boolean = False) As Boolean
+                                  Optional catalogOnly As Boolean = False, Optional onlyIfUnrated As Boolean = False,
+                                  Optional imported As Boolean = False) As Boolean
             If Not IsCatalogWritable(filePath) Then Return False
+            Dim localChange = Not catalogOnly AndAlso Not onlyIfUnrated AndAlso Not imported
             Dim changed As Integer
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using cmd = conn.CreateCommand()
-                    cmd.CommandText =
+                    cmd.CommandText = If(localChange,
+                        "INSERT INTO ImageMeta(FilePath,Rating,RatingChangedAt) VALUES($p,$r,$at) " &
+                        "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r," &
+                        "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END",
                         "INSERT INTO ImageMeta(FilePath,Rating) VALUES($p,$r) " &
                         "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r" &
-                        If(onlyIfUnrated, " WHERE IFNULL(ImageMeta.Rating,0)=0", "")
+                        If(onlyIfUnrated, " WHERE IFNULL(ImageMeta.Rating,0)=0", ""))
                     cmd.Parameters.AddWithValue("$p", PathKey(filePath))
                     cmd.Parameters.AddWithValue("$r", rating)
+                    If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                     changed = cmd.ExecuteNonQuery()
                 End Using
             End Using
@@ -883,20 +896,27 @@ Namespace Services
         ''' Leerstring = Etikett entfernen.</summary>
         ''' <param name="catalogOnly">Nur die Katalogspalte, keine .fpxmp und keine XMP - fuer die
         ''' Uebernahme aus Datei und Begleitdateien (FileCatalogImportService). Gemeldet wird trotzdem.</param>
+        ''' <param name="imported">Der Wert kommt aus einer Datei, nicht vom Nutzer: die Zeit der
+        ''' eigenen Aenderung (ColorLabelChangedAt) bleibt stehen.</param>
         Public Sub SetColorLabelForMany(filePaths As IEnumerable(Of String), colorLabel As String, Optional syncToXmp As Boolean = False,
-                                        Optional catalogOnly As Boolean = False)
+                                        Optional catalogOnly As Boolean = False, Optional imported As Boolean = False)
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return
             Dim value = If(colorLabel, "")
+            Dim localChange = Not catalogOnly AndAlso Not imported
 
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using transaction = conn.BeginTransaction()
                     Using cmd = conn.CreateCommand()
                         cmd.Transaction = transaction
-                        cmd.CommandText =
+                        cmd.CommandText = If(localChange,
+                            "INSERT INTO ImageMeta(FilePath,ColorLabel,ColorLabelChangedAt) VALUES($p,$c,$at) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c," &
+                            "ColorLabelChangedAt=CASE WHEN IFNULL(ImageMeta.ColorLabel,'')=$c THEN ImageMeta.ColorLabelChangedAt ELSE $at END",
                             "INSERT INTO ImageMeta(FilePath,ColorLabel) VALUES($p,$c) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c"
+                            "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c")
+                        If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                         Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                         Dim cParam = cmd.Parameters.Add("$c", SqliteType.Text)
                         For Each path In list
@@ -947,20 +967,27 @@ Namespace Services
         ''' Uebernahme aus Datei und Begleitdateien (FileCatalogImportService, auch im Katalogindex,
         ''' der nichts neben den Fotos anlegen darf: KATALOGINDEX.md, „Die drei Zusagen"). Gemeldet
         ''' wird trotzdem, damit Kacheln und Info-Leisten die Markierung zeigen.</param>
+        ''' <param name="imported">Der Wert kommt aus einer Datei, nicht vom Nutzer: die Zeit der
+        ''' eigenen Aenderung (PickStateChangedAt) bleibt stehen.</param>
         Public Sub SetPickStateForMany(filePaths As IEnumerable(Of String), pickState As Integer, Optional syncToXmp As Boolean = False,
-                                       Optional catalogOnly As Boolean = False)
+                                       Optional catalogOnly As Boolean = False, Optional imported As Boolean = False)
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return
             Dim value = NormalizePickState(pickState)
+            Dim localChange = Not catalogOnly AndAlso Not imported
 
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using transaction = conn.BeginTransaction()
                     Using cmd = conn.CreateCommand()
                         cmd.Transaction = transaction
-                        cmd.CommandText =
+                        cmd.CommandText = If(localChange,
+                            "INSERT INTO ImageMeta(FilePath,PickState,PickStateChangedAt) VALUES($p,$s,$at) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s," &
+                            "PickStateChangedAt=CASE WHEN IFNULL(ImageMeta.PickState,0)=$s THEN ImageMeta.PickStateChangedAt ELSE $at END",
                             "INSERT INTO ImageMeta(FilePath,PickState) VALUES($p,$s) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s"
+                            "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s")
+                        If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                         Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                         Dim sParam = cmd.Parameters.Add("$s", SqliteType.Integer)
                         sParam.Value = value
@@ -999,8 +1026,10 @@ Namespace Services
                     Using cmd = conn.CreateCommand()
                         cmd.Transaction = transaction
                         cmd.CommandText =
-                            "INSERT INTO ImageMeta(FilePath,Rating) VALUES($p,$r) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r"
+                            "INSERT INTO ImageMeta(FilePath,Rating,RatingChangedAt) VALUES($p,$r,$at) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r," &
+                            "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END"
+                        cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                         Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                         Dim rParam = cmd.Parameters.Add("$r", SqliteType.Integer)
                         rParam.Value = rating
@@ -1750,6 +1779,10 @@ Namespace Services
             Try
                 Dim settings = AppSettingsService.Load()
                 If Not settings.SyncCatalogToXmp Then Return
+                ' Geschrieben werden alle drei Angaben aus dem Katalog. Was ein anderes Programm
+                ' seit dem letzten Abgleich an der Datei geaendert hat und juenger ist als die eigene
+                ' Aenderung, kommt vorher herein; sonst ginge es hier verloren.
+                ReconcileBeforeOwnXmpWrite(filePath)
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
                 ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, GetTags(filePath),
                                                    settings.CreateXmpSidecarIfMissing, GetPickState(filePath))

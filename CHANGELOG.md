@@ -19,6 +19,10 @@
 - **Watched folders are sorted by name.** In the folder tree of the gallery, in the folder list of the
   settings and on the mobile page they no longer appear in the order you added them.
 
+- **Ratings changed in other programs come through.** When a rating, colour label or reject mark is
+  changed in Lightroom or another program that writes an XMP sidecar, FerrumPix now takes it over even
+  if the photo already had one. If you changed the same value in FerrumPix more recently, yours stays.
+
 ## 1.0.0
 
 ### Changes

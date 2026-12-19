@@ -508,6 +508,9 @@ Namespace Services
             Try
                 Dim settings = AppSettingsService.Load()
                 If Not settings.WriteAiTagsToXmp Then Return False
+                ' Bewertung und Etikett gehen mit hinein: eine fremde, juengere Aenderung vorher
+                ' uebernehmen, sonst schriebe dieser Weg sie mit dem Stand des Katalogs zu.
+                ReconcileBeforeOwnXmpWrite(filePath)
                 Dim tags = GetTags(filePath).Concat(GetAiTags(filePath).Select(Function(t) t.Canonical)).
                     Distinct(StringComparer.OrdinalIgnoreCase).ToList()
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))

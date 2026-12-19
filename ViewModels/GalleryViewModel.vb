@@ -8937,6 +8937,10 @@ Namespace ViewModels
         ''' gingen. Stichworte sind der Sonderfall: dort ist Vereinigen richtig, nicht Ersetzen, weil
         ''' beide Seiten unabhängig voneinander sinnvolle Einträge haben können.
         '''
+        ''' AUSNAHME XMP-Beistelldatei: hat ein anderes Programm dort Bewertung, Etikett oder
+        ''' Markierung seit dem letzten Abgleich geaendert, und ist das juenger als die eigene
+        ''' Aenderung, gilt sein Wert auch ueber einem vorhandenen (LibraryService.ReconcileXmpMarks).
+        '''
         ''' Dieselbe Regel ohne die Schritte, die neben dem Foto etwas anlegen (Rezept, Gesichter,
         ''' Katalog des Referenzprogramms), steht in FileCatalogImportService: Katalogindex und jeder
         ''' andere Weg, der den Frische-Stempel schreibt, gehen dort durch. Aendert sich die Reihenfolge
@@ -8995,12 +8999,27 @@ Namespace ViewModels
                 ' nur mit einer Bewertung. Eine 0 dort heisst "keine" und verdeckt die Sterne der
                 ' Datei nicht: die Beistelldatei ist ein Zusatz zur Datei, kein Ersatz. Gefuellt wird
                 ' ohnehin nur ein leerer Katalog, und leer heisst dort ebenfalls 0.
+                ' Hat ein anderes Programm Bewertung, Etikett oder Markierung in der Beistelldatei
+                ' geaendert, und ist das juenger als die eigene Aenderung, gilt sein Wert auch ueber
+                ' einem vorhandenen; wie jede Katalogaenderung geht er dabei in die .fpxmp
+                ' (LibraryService.ReconcileXmpMarks). Was uebernommen ist, fuellt unten keine andere
+                ' Quelle mehr.
+                Dim taken = If(String.IsNullOrEmpty(sidecarPath), New XmpMarksTaken(),
+                               LibraryService.Instance.ReconcileXmpMarks(filePath, sidecarPath, sidecar, writeOwnSidecar:=True,
+                                                                         ownSidecarCatalog:=fpxmpCatalog))
+                If taken.Rating.HasValue Then result.Rating = taken.Rating
+                If taken.ColorLabel IsNot Nothing Then
+                    result.ColorLabel = taken.ColorLabel
+                    result.HasColorLabel = True
+                End If
+                If taken.PickState.HasValue Then result.Pick = taken.PickState
+
                 Dim ratingSource = If(fpxmpCatalog?.Rating.HasValue, CType(Nothing, Integer?),
                                       {sidecar?.Rating, pp3?.Rating, embeddedRating}.FirstOrDefault(Function(r) r.HasValue AndAlso r.Value > 0))
                 ' Pruefen und Schreiben in einer Anweisung (onlyIfUnrated): eine Bewertung, die der
                 ' Nutzer genau jetzt vergibt, ueberschreibt der Import sonst. Die .fpxmp bei RAW und
                 ' PSD legt dieser Weg bewusst an, er ist der Ordnerlauf der Galerie.
-                If ratingSource.HasValue AndAlso ratingSource.Value > 0 AndAlso currentRating = 0 AndAlso
+                If ratingSource.HasValue AndAlso ratingSource.Value > 0 AndAlso currentRating = 0 AndAlso Not taken.Rating.HasValue AndAlso
                    LibraryService.Instance.SetRating(filePath, ratingSource.Value, onlyIfUnrated:=True) Then
                     result.Rating = ratingSource.Value
                 End If
@@ -9009,16 +9028,16 @@ Namespace ViewModels
                     ' Verwerfen/Behalten aus einer fremden Beistelldatei (xmpDM:good, Bewertung -1):
                     ' dieselbe Regel wie fuer Bewertung und Etikett - die .fpxmp geht vor, und gefuellt
                     ' wird nur, was im Katalog leer ist.
-                    If sidecar.PickState.HasValue AndAlso
+                    If sidecar.PickState.HasValue AndAlso Not taken.PickState.HasValue AndAlso
                        (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                        LibraryService.Instance.GetPickState(filePath) = 0 Then
-                        LibraryService.Instance.SetPickStateForMany({filePath}, sidecar.PickState.Value)
+                        LibraryService.Instance.SetPickStateForMany({filePath}, sidecar.PickState.Value, imported:=True)
                         result.Pick = sidecar.PickState.Value
                     End If
 
-                    If (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
+                    If (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso taken.ColorLabel Is Nothing AndAlso
                        Not String.IsNullOrEmpty(sidecar.ColorLabel) AndAlso String.IsNullOrEmpty(currentColorLabel) Then
-                        LibraryService.Instance.SetColorLabelForMany({filePath}, sidecar.ColorLabel)
+                        LibraryService.Instance.SetColorLabelForMany({filePath}, sidecar.ColorLabel, imported:=True)
                         result.ColorLabel = sidecar.ColorLabel
                         result.HasColorLabel = True
                     End If
@@ -9026,10 +9045,10 @@ Namespace ViewModels
 
                 ' Die Markierung aus dem Katalog des Referenzprogramms (ueber die .pp3-Daten), nach derselben
                 ' Regel wie die der Beistelldatei: die .fpxmp geht vor, gefuellt wird nur, was leer ist.
-                If pp3 IsNot Nothing AndAlso pp3.PickState.HasValue AndAlso
+                If pp3 IsNot Nothing AndAlso pp3.PickState.HasValue AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    LibraryService.Instance.GetPickState(filePath) = 0 Then
-                    LibraryService.Instance.SetPickStateForMany({filePath}, pp3.PickState.Value)
+                    LibraryService.Instance.SetPickStateForMany({filePath}, pp3.PickState.Value, imported:=True)
                     result.Pick = pp3.PickState.Value
                 End If
 
@@ -9038,24 +9057,24 @@ Namespace ViewModels
                 If pp3 IsNot Nothing AndAlso Not String.IsNullOrEmpty(pp3.ColorLabel) AndAlso Not result.HasColorLabel AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
                    String.IsNullOrEmpty(currentColorLabel) Then
-                    LibraryService.Instance.SetColorLabelForMany({filePath}, pp3.ColorLabel)
+                    LibraryService.Instance.SetColorLabelForMany({filePath}, pp3.ColorLabel, imported:=True)
                     result.ColorLabel = pp3.ColorLabel
                     result.HasColorLabel = True
                 End If
 
                 ' Markierung und Farbetikett aus dem XMP der BILDDATEI, als letzte Quelle und nach
                 ' derselben Regel. Ein JPEG aus einem anderen Programm traegt sie oft nur dort.
-                If fields IsNot Nothing AndAlso If(fields.EmbeddedPickState, 0) <> 0 AndAlso
+                If fields IsNot Nothing AndAlso If(fields.EmbeddedPickState, 0) <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    LibraryService.Instance.GetPickState(filePath) = 0 Then
-                    LibraryService.Instance.SetPickStateForMany({filePath}, fields.EmbeddedPickState.Value)
+                    LibraryService.Instance.SetPickStateForMany({filePath}, fields.EmbeddedPickState.Value, imported:=True)
                     result.Pick = fields.EmbeddedPickState.Value
                 End If
                 If fields IsNot Nothing AndAlso Not String.IsNullOrEmpty(fields.EmbeddedColorLabel) AndAlso
                    Not result.HasColorLabel AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
                    String.IsNullOrEmpty(currentColorLabel) Then
-                    LibraryService.Instance.SetColorLabelForMany({filePath}, fields.EmbeddedColorLabel)
+                    LibraryService.Instance.SetColorLabelForMany({filePath}, fields.EmbeddedColorLabel, imported:=True)
                     result.ColorLabel = fields.EmbeddedColorLabel
                     result.HasColorLabel = True
                 End If

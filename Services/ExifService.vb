@@ -2114,7 +2114,12 @@ Namespace Services
                         tempPath = candidate
                         fs.Write(bytes, 0, bytes.Length)
                     End Using
-                    Return ReplaceSidecarIfUnchanged(tempPath, finalPath, before)
+                    ' Die Zeit des gelesenen Stands, bevor er ersetzt wird: sie braucht der Abgleich
+                    ' von Bewertung, Etikett und Markierung, falls darin eine fremde Aenderung stand.
+                    Dim beforeWriteUtc = If(before.Bytes Is Nothing, DateTime.MinValue, System.IO.File.GetLastWriteTimeUtc(finalPath))
+                    If Not ReplaceSidecarIfUnchanged(tempPath, finalPath, before) Then Return False
+                    LibraryService.NoteOwnXmpSidecarWrite(sidecarPath, before.Bytes, bytes, beforeWriteUtc)
+                    Return True
                 Catch
                     Try
                         If System.IO.File.Exists(tempPath) Then System.IO.File.Delete(tempPath)

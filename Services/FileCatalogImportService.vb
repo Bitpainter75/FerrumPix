@@ -19,6 +19,9 @@ Namespace Services
     ''' Referenzprogramms und .rrdata, nur mit eingeschalteter Einstellung), Bilddatei; eine 0 dort
     ''' heisst "keine" und verdeckt die Sterne der Datei nicht. Etikett und Markierung folgen derselben
     ''' Reihe, die Bilddatei zuletzt. Stichwoerter werden vereinigt (<see cref="KeywordImportService"/>).
+    ''' AUSNAHME XMP-Beistelldatei: hat ein anderes Programm dort Bewertung, Etikett oder Markierung
+    ''' seit dem letzten Abgleich geaendert, und ist das juenger als die eigene Aenderung, gilt sein
+    ''' Wert auch ueber einem vorhandenen (<see cref="LibraryService.ReconcileXmpMarks"/>).
     '''
     ''' Legt NEBEN DEM FOTO NICHTS AN: alles geht nur in die Katalogspalten (catalogOnly), auch keine
     ''' .fpxmp bei RAW und PSD. Zwei Gruende: der Katalogindex darf nichts anlegen, und eine so
@@ -59,7 +62,14 @@ Namespace Services
                 ' Bewertung fragen sie alle.
                 Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
                 Dim sidecar = If(String.IsNullOrEmpty(sidecarPath), Nothing, XmpSidecarService.ReadSidecar(sidecarPath))
-                If sidecar IsNot Nothing AndAlso sidecar.PickState.HasValue AndAlso
+                ' Hat ein anderes Programm Bewertung, Etikett oder Markierung in der Beistelldatei
+                ' geaendert, und ist das juenger als die eigene Aenderung, gilt sein Wert auch ueber
+                ' einem vorhandenen (LibraryService.ReconcileXmpMarks). Nur in den Katalog; was
+                ' uebernommen ist, fuellt unten keine andere Quelle mehr.
+                Dim taken = If(String.IsNullOrEmpty(sidecarPath), New XmpMarksTaken(),
+                               library.ReconcileXmpMarks(filePath, sidecarPath, sidecar, writeOwnSidecar:=False,
+                                                         ownSidecarCatalog:=fpxmpCatalog))
+                If sidecar IsNot Nothing AndAlso sidecar.PickState.HasValue AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    library.GetPickState(filePath) = 0 Then
                     library.SetPickStateForMany({filePath}, sidecar.PickState.Value, catalogOnly:=True)
@@ -73,14 +83,14 @@ Namespace Services
                 If importedTags IsNot Nothing AndAlso Not forCatalogIndex Then
                     library.NotifyTagsImported(filePath, importedTags)
                 End If
-                If pp3 IsNot Nothing AndAlso pp3.PickState.HasValue AndAlso
+                If pp3 IsNot Nothing AndAlso pp3.PickState.HasValue AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    library.GetPickState(filePath) = 0 Then
                     library.SetPickStateForMany({filePath}, pp3.PickState.Value, catalogOnly:=True)
                 End If
                 ' Zuletzt die Markierung aus der Bilddatei; hat eine der Quellen oben gefuellt, ist der
                 ' Katalog nicht mehr leer.
-                If embeddedPickState.HasValue AndAlso embeddedPickState.Value <> 0 AndAlso
+                If embeddedPickState.HasValue AndAlso embeddedPickState.Value <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    library.GetPickState(filePath) = 0 Then
                     library.SetPickStateForMany({filePath}, embeddedPickState.Value, catalogOnly:=True)
@@ -89,7 +99,7 @@ Namespace Services
                 ' Das Etikett: XMP-Beistelldatei vor den fremden Quellen, die .fpxmp vor allem, die
                 ' Bilddatei zuletzt.
                 Dim label = {sidecar?.ColorLabel, pp3?.ColorLabel, embeddedColorLabel}.FirstOrDefault(Function(l) Not String.IsNullOrEmpty(l))
-                If Not String.IsNullOrEmpty(label) AndAlso
+                If Not String.IsNullOrEmpty(label) AndAlso taken.ColorLabel Is Nothing AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
                    String.IsNullOrEmpty(library.GetColorLabel(filePath)) Then
                     library.SetColorLabelForMany({filePath}, label, catalogOnly:=True)
@@ -98,7 +108,7 @@ Namespace Services
                 ' Die erste Quelle MIT Bewertung. Nennt die .fpxmp eine Bewertung, auch 0, entscheidet sie.
                 Dim rating = If(fpxmpCatalog?.Rating.HasValue, CType(Nothing, Integer?),
                                 {sidecar?.Rating, pp3?.Rating, embeddedRating}.FirstOrDefault(Function(r) r.HasValue AndAlso r.Value > 0))
-                If rating.HasValue AndAlso rating.Value > 0 AndAlso library.GetRating(filePath) = 0 Then
+                If rating.HasValue AndAlso rating.Value > 0 AndAlso Not taken.Rating.HasValue AndAlso library.GetRating(filePath) = 0 Then
                     library.SetRating(filePath, Math.Min(5, rating.Value), catalogOnly:=True, onlyIfUnrated:=True)
                 End If
             Catch ex As Exception

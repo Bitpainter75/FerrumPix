@@ -263,16 +263,38 @@ Namespace Services
         ''' Dateien.</summary>
         Public Shared Function ReadSidecar(sidecarPath As String) As XmpSidecarData
             If String.IsNullOrWhiteSpace(sidecarPath) OrElse Not File.Exists(sidecarPath) Then Return Nothing
+            Try
+                Using stream = File.OpenRead(sidecarPath)
+                    Return ReadSidecarStream(stream)
+                End Using
+            Catch
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Dasselbe fuer einen Inhalt, der schon im Speicher liegt (der gelesene Stand
+        ''' eines Schreibers, siehe LibraryService.NoteOwnXmpSidecarWrite). Nothing bei leerem oder
+        ''' unlesbarem Inhalt.</summary>
+        Friend Shared Function ReadSidecarBytes(content As Byte()) As XmpSidecarData
+            If content Is Nothing OrElse content.Length = 0 Then Return Nothing
+            Try
+                Using stream As New MemoryStream(content, writable:=False)
+                    Return ReadSidecarStream(stream)
+                End Using
+            Catch
+                Return Nothing
+            End Try
+        End Function
+
+        Private Shared Function ReadSidecarStream(stream As Stream) As XmpSidecarData
             Dim doc As XDocument
             Try
                 Dim settings As New Xml.XmlReaderSettings With {
                     .DtdProcessing = Xml.DtdProcessing.Ignore,
                     .XmlResolver = Nothing
                 }
-                Using stream = File.OpenRead(sidecarPath)
-                    Using reader = Xml.XmlReader.Create(stream, settings)
-                        doc = XDocument.Load(reader, LoadOptions.None)
-                    End Using
+                Using reader = Xml.XmlReader.Create(stream, settings)
+                    doc = XDocument.Load(reader, LoadOptions.None)
                 End Using
             Catch
                 Return Nothing
