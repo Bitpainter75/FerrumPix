@@ -14483,4 +14483,13 @@
   <data name="Jetzt_neu_starten_08e9e73e" xml:space="preserve">
     <value>अभी दोबारा शुरू करें</value>
   </data>
+  <data name="Als_Vorgabe_f_r_0_a09ef527" xml:space="preserve">
+    <value>{0} के लिए डिफ़ॉल्ट</value>
+  </data>
+  <data name="Neue_Bearbeitungen_dieser_Kamera_beginnen_mit_di_442eb670" xml:space="preserve">
+    <value>इस कैमरे के नए संपादन इसी प्रोफ़ाइल से शुरू होंगे। सहेजे गए संपादन वैसे ही रहेंगे।</value>
+  </data>
+  <data name="Vorgabe_f_r_diese_Kamera_0_467d2cd8" xml:space="preserve">
+    <value>इस कैमरे के लिए डिफ़ॉल्ट: {0}</value>
+  </data>
 </root>

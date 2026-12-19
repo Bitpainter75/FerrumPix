@@ -23,6 +23,10 @@
   changed in Lightroom or another program that writes an XMP sidecar, FerrumPix now takes it over even
   if the photo already had one. If you changed the same value in FerrumPix more recently, yours stays.
 
+- **A camera profile can be the default for a camera.** Under Calibration in the editor, tick the new
+  box below the profile to start every new edit of that camera model with it. Photos you have already
+  edited keep their profile; untick the box to remove the default.
+
 ## 1.0.0
 
 ### Changes

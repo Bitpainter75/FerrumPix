@@ -14438,4 +14438,13 @@
   <data name="Jetzt_neu_starten_08e9e73e" xml:space="preserve">
     <value>Reiniciar agora</value>
   </data>
+  <data name="Als_Vorgabe_f_r_0_a09ef527" xml:space="preserve">
+    <value>Usar em novas edições de {0}</value>
+  </data>
+  <data name="Neue_Bearbeitungen_dieser_Kamera_beginnen_mit_di_442eb670" xml:space="preserve">
+    <value>As novas edições desta câmera começam com este perfil. As edições salvas não mudam.</value>
+  </data>
+  <data name="Vorgabe_f_r_diese_Kamera_0_467d2cd8" xml:space="preserve">
+    <value>Novas edições desta câmera começam com: {0}</value>
+  </data>
 </root>

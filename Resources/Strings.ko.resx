@@ -14483,4 +14483,13 @@
   <data name="Jetzt_neu_starten_08e9e73e" xml:space="preserve">
     <value>지금 다시 시작</value>
   </data>
+  <data name="Als_Vorgabe_f_r_0_a09ef527" xml:space="preserve">
+    <value>{0}의 기본값으로 사용</value>
+  </data>
+  <data name="Neue_Bearbeitungen_dieser_Kamera_beginnen_mit_di_442eb670" xml:space="preserve">
+    <value>이 카메라의 새 편집은 이 프로필로 시작합니다. 저장된 편집은 그대로 유지됩니다.</value>
+  </data>
+  <data name="Vorgabe_f_r_diese_Kamera_0_467d2cd8" xml:space="preserve">
+    <value>이 카메라의 기본값: {0}</value>
+  </data>
 </root>

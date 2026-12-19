@@ -69,6 +69,20 @@
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding CameraProfileToneCurveEnabled}"
                               OnContent="" OffContent="" VerticalAlignment="Center" />
             </Grid>
+            <!-- Das gewaehlte Profil als Vorgabe fuer das Kameramodell (CameraProfileDefaults): neue
+                 Bearbeitungen dieser Kamera beginnen damit, gespeicherte bleiben. Der Text traegt den
+                 Kameranamen und kommt fertig uebersetzt aus dem ViewModel, deshalb no-translate. -->
+            <CheckBox IsChecked="{Binding CameraProfileIsDefault}"
+                      IsVisible="{Binding CameraProfileDefaultAvailable}"
+                      Margin="0,0,0,4"
+                      ToolTip.Tip="Neue Bearbeitungen dieser Kamera beginnen mit diesem Profil. Gespeicherte Bearbeitungen bleiben unverändert.">
+                <TextBlock Text="{Binding CameraProfileDefaultLabel}" Classes="no-translate"
+                           FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock Text="{Binding CameraProfileDefaultHint}" Classes="no-translate"
+                       IsVisible="{Binding HasCameraProfileDefaultHint}"
+                       Foreground="{DynamicResource FP.Text.Secondary}"
+                       FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap" Margin="0,0,0,4" />
             <TextBlock Text="{Binding CameraProfileHint}" Classes="no-translate"
                        IsVisible="{Binding HasCameraProfileHint}"
                        Foreground="{DynamicResource FP.Text.Accent}"

@@ -14439,4 +14439,13 @@
   <data name="Jetzt_neu_starten_08e9e73e" xml:space="preserve">
     <value>Redémarrer maintenant</value>
   </data>
+  <data name="Als_Vorgabe_f_r_0_a09ef527" xml:space="preserve">
+    <value>Par défaut pour {0}</value>
+  </data>
+  <data name="Neue_Bearbeitungen_dieser_Kamera_beginnen_mit_di_442eb670" xml:space="preserve">
+    <value>Les nouvelles retouches de cet appareil commencent avec ce profil. Les retouches enregistrées restent inchangées.</value>
+  </data>
+  <data name="Vorgabe_f_r_diese_Kamera_0_467d2cd8" xml:space="preserve">
+    <value>Par défaut pour cet appareil : {0}</value>
+  </data>
 </root>

@@ -178,7 +178,91 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(HasCameraProfileHint))
             Me.RaisePropertyChanged(NameOf(CameraProfileToneCurveAvailable))
             Me.RaisePropertyChanged(NameOf(CameraProfileToneCurveEnabled))
+            Me.RaisePropertyChanged(NameOf(CameraProfileDefaultAvailable))
+            Me.RaisePropertyChanged(NameOf(CameraProfileIsDefault))
+            Me.RaisePropertyChanged(NameOf(CameraProfileDefaultLabel))
+            Me.RaisePropertyChanged(NameOf(CameraProfileDefaultHint))
+            Me.RaisePropertyChanged(NameOf(HasCameraProfileDefaultHint))
         End Sub
+
+        ' ---------------------------------------------------------------- Vorgabe je Kamera
+
+        ''' Der Name der Kamera des Bildes und ihre gespeicherte Vorgabe (CameraProfileDefaults),
+        ''' beide aus RefreshCameraProfileOptions.
+        Private _cameraProfileCameraName As String = ""
+        Private _cameraProfileDefault As CameraProfileDefault
+
+        ''' <summary>Ist der gewaehlte Eintrag ein Profil aus dem Profilordner? Nur das laesst sich
+        ''' als Vorgabe speichern.</summary>
+        Private ReadOnly Property SelectedFolderProfile As CameraProfileEntry
+            Get
+                Dim selected = _selectedCameraProfileOption
+                If selected Is Nothing OrElse selected.IsMissing OrElse selected.IsFileProfile Then Return Nothing
+                Return selected.Entry
+            End Get
+        End Property
+
+        ''' <summary>Der Schalter "Als Vorgabe fuer ..." steht da, wenn ein Profil aus dem Ordner
+        ''' gewaehlt ist und die Kamera einen Namen hat.</summary>
+        Public ReadOnly Property CameraProfileDefaultAvailable As Boolean
+            Get
+                Return CameraProfileAvailable AndAlso _cameraProfileCameraName.Length > 0 AndAlso SelectedFolderProfile IsNot Nothing
+            End Get
+        End Property
+
+        Public ReadOnly Property CameraProfileDefaultLabel As String
+            Get
+                Return String.Format(LocalizationService.T("Als Vorgabe für {0}"), _cameraProfileCameraName)
+            End Get
+        End Property
+
+        ''' <summary>Ist das gewaehlte Profil die Vorgabe dieser Kamera? Setzen speichert es als
+        ''' Vorgabe oder entfernt die Vorgabe. Das Bild selbst aendert sich dabei nicht: die Vorgabe
+        ''' gilt nur fuer RAWs dieser Kamera ohne gespeicherte Bearbeitung.</summary>
+        Public Property CameraProfileIsDefault As Boolean
+            Get
+                Dim entry = SelectedFolderProfile
+                If entry Is Nothing OrElse _cameraProfileDefault Is Nothing Then Return False
+                Return String.Equals(_cameraProfileDefault.Profile, entry.RelativePath, StringComparison.Ordinal) AndAlso
+                       (String.IsNullOrEmpty(_cameraProfileDefault.Digest) OrElse
+                        String.Equals(_cameraProfileDefault.Digest, CameraProfileLibrary.DigestFor(entry), StringComparison.OrdinalIgnoreCase))
+            End Get
+            Set(value As Boolean)
+                If value = CameraProfileIsDefault Then Return
+                Dim path = RenderSourcePath
+                Dim entry = SelectedFolderProfile
+                If value AndAlso entry Is Nothing Then Return
+                Task.Run(
+                    Sub()
+                        Try
+                            If value Then
+                                CameraProfileDefaults.SetDefaultFor(path, entry)
+                            Else
+                                CameraProfileDefaults.RemoveDefaultFor(path)
+                            End If
+                        Catch ex As Exception
+                            DiagnosticLogService.LogException("Editor.CameraProfileDefault", ex)
+                        End Try
+                        Avalonia.Threading.Dispatcher.UIThread.Post(Sub() RefreshCameraProfileOptions())
+                    End Sub)
+            End Set
+        End Property
+
+        ''' <summary>Steht fuer die Kamera eine andere Vorgabe als das gewaehlte Profil, nennt der
+        ''' Hinweis sie; sonst leer.</summary>
+        Public ReadOnly Property CameraProfileDefaultHint As String
+            Get
+                If Not HasCameraProfileDefaultHint Then Return ""
+                Dim name = If(String.IsNullOrWhiteSpace(_cameraProfileDefault.ProfileName), _cameraProfileDefault.Profile, _cameraProfileDefault.ProfileName)
+                Return String.Format(LocalizationService.T("Vorgabe für diese Kamera: {0}"), name)
+            End Get
+        End Property
+
+        Public ReadOnly Property HasCameraProfileDefaultHint As Boolean
+            Get
+                Return CameraProfileAvailable AndAlso _cameraProfileDefault IsNot Nothing AndAlso Not CameraProfileIsDefault
+            End Get
+        End Property
 
         ''' <summary>Baut die Auswahl fuer das aktuelle Bild neu: die Kameranamen, die Profile und
         ''' das Profil einer DNG im Hintergrund (liest Kopfdaten und den Profilordner), die Liste auf
@@ -195,11 +279,16 @@ Namespace ViewModels
                     Dim profiles As List(Of CameraProfileEntry) = Nothing
                     Dim resolved As CameraProfileEntry = Nothing
                     Dim fileProfile As DcpProfile = Nothing
+                    Dim cameraName As String = ""
+                    Dim cameraDefault As CameraProfileDefault = Nothing
                     Try
                         If Not String.IsNullOrEmpty(path) AndAlso RawPreviewService.IsSupportedRaw(path) AndAlso
                            Not RawDecodeService.IsLinearLightSource(path) Then
                             profiles = CameraProfileLibrary.ProfilesFor(CameraProfileLibrary.CameraKeysForFile(path))
                             fileProfile = RawDecodeService.FileCameraProfile(path)
+                            Dim camera = CameraProfileDefaults.CameraOf(path)
+                            If camera.HasValue Then cameraName = camera.Value.Name
+                            cameraDefault = CameraProfileDefaults.ForFile(path)
                         End If
                         If CameraProfileLibrary.IsNameProfileKey(profilePath) Then
                             resolved = CameraProfileLibrary.ResolveByName(name, path)
@@ -212,6 +301,8 @@ Namespace ViewModels
                     Avalonia.Threading.Dispatcher.UIThread.Post(
                         Sub()
                             If token <> Threading.Interlocked.Read(_cameraProfileRefreshToken) Then Return
+                            _cameraProfileCameraName = cameraName
+                            _cameraProfileDefault = cameraDefault
                             FillCameraProfileOptions(If(profiles, New List(Of CameraProfileEntry)()), resolved, fileProfile, profilePath)
                         End Sub)
                 End Sub)

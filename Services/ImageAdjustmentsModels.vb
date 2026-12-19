@@ -2786,11 +2786,19 @@ Namespace Services
             End If
             Dim stops = If(forNegative, 0.0, RawDecodeService.BaselineExposureStops(path, values.ChdkDevelopmentVersion))
             If stops <> 0.0 Then values.Exposure = CSng(stops * ExposurePointsPerStop)
+            ' Das Kameraprofil, das der Nutzer fuer dieses Kameramodell als Vorgabe gewaehlt hat
+            ' (CameraProfileDefaults). Nur hier, also nur ohne Rezept; ohne Vorgabe bleibt es beim
+            ' Standard wie vorher. Beim Negativ nicht: dort wirkt kein Profil (linearer Weg).
+            Dim profileDefault = If(forNegative, Nothing, CameraProfileDefaults.ForFile(path, settings))
+            If profileDefault IsNot Nothing Then CameraProfileDefaults.ApplyTo(values, profileDefault)
             ' Die Kamera-Farbkalibrierung ist dieselbe sichtbare Reglergruppe wie im Editor.
             ' Sie bleibt eine optionale Vorgabe und wird nie in ein vorhandenes Rezept gemischt.
             ' Sie haengt an einer EIGENEN Einstellung, nicht an der Grundhelligkeit: gleich helle
-            ' Kameras und eine andere Farbwiedergabe sind zwei verschiedene Wuensche.
-            If Not forNegative AndAlso Not String.IsNullOrWhiteSpace(path) AndAlso settings.UseCameraColorTable Then
+            ' Kameras und eine andere Farbwiedergabe sind zwei verschiedene Wuensche. Mit einem
+            ' Kameraprofil gilt sie nicht (EditorViewModel.CalibrationStartValues): sie ist der Ersatz
+            ' fuer die Farbe, die das Profil mitbringt.
+            If Not forNegative AndAlso Not String.IsNullOrWhiteSpace(path) AndAlso settings.UseCameraColorTable AndAlso
+               profileDefault Is Nothing Then
                 Try
                     Dim calibration = RawDecodeService.ColorCalibrationForFile(path)
                     If calibration IsNot Nothing Then
@@ -2815,6 +2823,15 @@ Namespace Services
                         values.WhiteBalanceAnchorY = capture.Y
                         values.WhiteBalanceCamera = capture.Camera
                         values.WhiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
+                        ' Mit Profil das Aufnahmeweiss aus dessen Matrizen, wie bei einer Wahl im
+                        ' Editor (UpdateWhiteBalanceAnchorForProfile).
+                        If profileDefault IsNot Nothing Then
+                            Dim white = RawDecodeService.CameraProfileAnchorFor(path, ImageProcessor.LensChoiceFrom(values))
+                            If white IsNot Nothing Then
+                                values.WhiteBalanceAnchorX = white(0)
+                                values.WhiteBalanceAnchorY = white(1)
+                            End If
+                        End If
                     End If
                 Catch
                 End Try

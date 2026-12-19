@@ -136,6 +136,17 @@ Namespace Services
         Public Property Modell As String = ""
     End Class
 
+    ''' <summary>Das Kameraprofil, mit dem neue Bearbeitungen eines Kameramodells beginnen
+    ''' (CameraProfileDefaults). Dieselben drei Angaben wie im Rezept, dazu der Kameraname fuer die
+    ''' Anzeige.</summary>
+    Public Class CameraProfileDefault
+        Public Property CameraName As String = ""
+        ''' <summary>Pfad unter dem Profilordner, wie ImageAdjustments.CameraProfile.</summary>
+        Public Property Profile As String = ""
+        Public Property ProfileName As String = ""
+        Public Property Digest As String = ""
+    End Class
+
     ''' <summary>Was sich EIN Malwerkzeug ueber Bildwechsel und Neustart merkt: Groesse und Haerte,
     ''' bei Verwischen, Reparaturpinsel und Stempel dazu die Haerte der Kante. Deckkraft, Fluss
     ''' und Farbe gehoeren nicht dazu, sie beginnen je Bild neu.</summary>
@@ -835,6 +846,11 @@ Namespace Services
         ''' <summary>Ein weiterer Ordner mit Kameraprofilen (.dcp) neben dem Ordner CameraProfiles
         ''' im Datenordner (CameraProfileLibrary), leer fuer keinen. Gelesen samt Unterordnern.</summary>
         Public Property CameraProfileFolder As String = ""
+        ''' <summary>Kameraprofil als Vorgabe je Kameramodell: gefalteter Kameraname
+        ''' (CameraProfileDefaults.KeyForFile) auf das Profil. Gilt nur fuer RAWs ohne Rezept
+        ''' (ImageAdjustments.ForUneditedRaw); gespeicherte Bearbeitungen tragen ihr Profil selbst.
+        ''' Fehlt die Eigenschaft in einer alten Datei, ist die Liste leer.</summary>
+        Public Property CameraProfileDefaults As New Dictionary(Of String, CameraProfileDefault)(StringComparer.Ordinal)
         Public Property EditorInfoSidebarExpanded As Boolean = True
         ''' Ob das Ebenen-Panel im Editor zuletzt eingeblendet war - gemerkter Bedienzustand (wie die
         ''' Info-Leiste), kein Schalter in den Einstellungen. Standard aus: es ist ein Profi-Werkzeug.

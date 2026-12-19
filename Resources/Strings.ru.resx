@@ -14479,4 +14479,13 @@
   <data name="Jetzt_neu_starten_08e9e73e" xml:space="preserve">
     <value>Перезапустить сейчас</value>
   </data>
+  <data name="Als_Vorgabe_f_r_0_a09ef527" xml:space="preserve">
+    <value>По умолчанию для {0}</value>
+  </data>
+  <data name="Neue_Bearbeitungen_dieser_Kamera_beginnen_mit_di_442eb670" xml:space="preserve">
+    <value>Новые правки снимков с этой камеры начинаются с этого профиля. Сохранённые правки не меняются.</value>
+  </data>
+  <data name="Vorgabe_f_r_diese_Kamera_0_467d2cd8" xml:space="preserve">
+    <value>По умолчанию для этой камеры: {0}</value>
+  </data>
 </root>
