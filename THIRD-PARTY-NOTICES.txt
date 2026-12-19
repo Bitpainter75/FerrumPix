@@ -109,7 +109,8 @@ libraries are part of this package.
   https://github.com/drewnoakes/xmp-core-dotnet#license
 
   QRCoder
-  Copyright (c) 2013-2018 Raffael Herrmann
+  Copyright (c) 2013-2025 Raffael Herrmann
+  Copyright (c) 2024-2025 Shane Krueger
   MIT License
   https://github.com/codebude/QRCoder/blob/master/LICENSE.txt
 

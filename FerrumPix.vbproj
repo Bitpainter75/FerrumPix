@@ -53,7 +53,7 @@
     <PackageReference Include="Microsoft.ML.OnnxRuntime.EP.WebGpu" Version="0.5.0" />
     <PackageReference Include="ReactiveUI.Avalonia" Version="12.1.9" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
-    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="MetadataExtractor" Version="2.10.0" />
     <!-- MetadataExtractor lädt den XMP-Leser erst beim Auswerten eines JPEG-Segments. Als
