@@ -14502,4 +14502,43 @@
   <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
     <value>An: Die erkannten Begriffe erscheinen übersetzt, soweit es für die Sprache ein Wörterbuch gibt. Aus: Sie erscheinen englisch. Gesucht werden kann in beiden Fällen in der Sprache der Oberfläche wie englisch; die Sprache in XMP wählst du unten.</value>
   </data>
+  <data name="Schwedisch_8fc24c99" xml:space="preserve">
+    <value>Schwedisch</value>
+  </data>
+  <data name="D_nisch_355f7a7c" xml:space="preserve">
+    <value>Dänisch</value>
+  </data>
+  <data name="Norwegisch_42289a4d" xml:space="preserve">
+    <value>Norwegisch</value>
+  </data>
+  <data name="Finnisch_f6c7fc70" xml:space="preserve">
+    <value>Finnisch</value>
+  </data>
+  <data name="Polnisch_c6c05513" xml:space="preserve">
+    <value>Polnisch</value>
+  </data>
+  <data name="Tschechisch_52578f31" xml:space="preserve">
+    <value>Tschechisch</value>
+  </data>
+  <data name="Russisch_8e854ff7" xml:space="preserve">
+    <value>Russisch</value>
+  </data>
+  <data name="Japanisch_70c8c3c9" xml:space="preserve">
+    <value>Japanisch</value>
+  </data>
+  <data name="Koreanisch_8bf3ee80" xml:space="preserve">
+    <value>Koreanisch</value>
+  </data>
+  <data name="Indonesisch_eb33a119" xml:space="preserve">
+    <value>Indonesisch</value>
+  </data>
+  <data name="T_rkisch_8a042dc7" xml:space="preserve">
+    <value>Türkisch</value>
+  </data>
+  <data name="Thail_ndisch_4c909fad" xml:space="preserve">
+    <value>Thailändisch</value>
+  </data>
+  <data name="Hindi_c9e6b253" xml:space="preserve">
+    <value>Hindi</value>
+  </data>
 </root>

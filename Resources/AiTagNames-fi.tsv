@@ -1,0 +1,4595 @@
+# Tekoälyavainsanojen näyttönimet suomeksi, versio 1.
+# Pohja: RAM++:n sanasto (ram-plus-tags-v1.txt, 4585 käsitettä,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# Englanninkieliset käsitteet ovat peräisin RAM++:sta (Recognize Anything Plus, Apache License 2.0, katso
+# THIRD-PARTY-NOTICES.txt); näyttösarake on käännös FerrumPixiä varten.
+# Sarakkeet sarkaimella erotettuina: mallin tulosteen indeksi (listan rivi, alkaen 0:sta),
+# kanoninen englanninkielinen käsite, näyttönimi, valinnaisesti aiemmat näyttönimet (ks. AiTagNames-de.tsv).
+# Tallennetaan aina kanoninen käsite; tämä tiedosto muuttaa näyttöä ja hakua sekä, jos tämä kieli
+# on valittu XMP:lle, sivutiedostoon kirjoitettavaa sanaa.
+# Kieli: suomi (fi).
+0	3D CG rendering	3D-tietokonegrafiikka
+1	3D glasses	3D-lasit
+2	abacus	helmitaulu
+3	abalone	merikorva
+4	monastery	luostari
+5	belly	vatsa
+6	academy	akatemia
+7	accessory	asuste
+8	accident	onnettomuus
+9	accordion	harmonikka
+10	acorn	terho
+11	acrylic paint	akryylimaali
+12	act	esiintyminen
+13	action	toiminta
+14	action film	toimintaelokuva
+15	activity	aktiviteetti
+16	actor	näyttelijä
+17	adaptation	sovitus
+18	add	lisääminen
+19	adhesive tape	teippi
+20	adjust	säätäminen
+21	adult	aikuinen
+22	adventure	seikkailu
+23	advertisement	mainos
+24	antenna	antenni
+25	aerobics	aerobic
+26	spray can	spraypullo
+27	afro	afrokampaus
+28	agriculture	maatalous
+29	aid	apu
+30	air conditioner	ilmastointilaite
+31	air conditioning	ilmastointi
+32	air sock	tuulipussi
+33	aircraft cabin	lentokoneen matkustamo
+34	aircraft model	lentokoneen pienoismalli
+35	air field	lentokenttä
+36	air line	lentoyhtiö
+37	airliner	matkustajakone
+38	airman	lentäjä
+39	plane	lentokone
+40	airplane window	lentokoneen ikkuna
+41	airport	lentoasema
+42	airport runway	kiitotie
+43	airport terminal	lentoterminaali
+44	airship	ilmalaiva
+45	airshow	lentonäytös
+46	aisle	käytävä
+47	alarm	hälytys
+48	alarm clock	herätyskello
+49	mollymawk	albatrossi
+50	album	albumi
+51	album cover	levynkansi
+52	alcohol	alkoholi
+53	alcove	alkovi
+54	algae	levä
+55	alley	kuja
+56	almond	manteli
+57	aloe vera	aloe vera
+58	alp	alppiniitty
+59	alpaca	alpakka
+60	alphabet	aakkoset
+61	german shepherd	saksanpaimenkoira
+62	altar	alttari
+63	amber	meripihka
+64	ambulance	ambulanssi
+65	bald eagle	valkopäämerikotka
+66	American shorthair	amerikanlyhytkarva
+67	amethyst	ametisti
+68	amphitheater	amfiteatteri
+69	amplifier	vahvistin
+70	amusement park	huvipuisto
+71	amusement ride	huvipuistolaite
+72	anchor	ankkuri
+73	ancient	antiikkinen
+74	anemone	vuokko
+75	angel	enkeli
+76	angle	kulma
+77	animal	eläin
+78	animal sculpture	eläinveistos
+79	animal shelter	eläinsuoja
+80	animation	animaatio
+81	animation film	animaatioelokuva
+82	animator	animaattori
+83	anime	anime
+84	ankle	nilkka
+85	anklet	nilkkakoru
+86	anniversary	vuosipäivä
+87	trench coat	trenssitakki
+88	ant	muurahainen
+89	antelope	antilooppi
+90	antique	antiikkiesine
+91	antler	sarvet
+92	anvil	alasin
+93	apartment	asunto
+94	ape	ihmisapina
+95	app	sovellus
+96	app icon	sovelluskuvake
+97	appear	ilmestyminen
+98	appearance	ulkonäkö
+99	appetizer	alkupala
+100	applause	suosionosoitus
+101	apple	omena
+102	apple juice	omenamehu
+103	apple pie	omenapiirakka
+104	apple tree	omenapuu
+105	applesauce	omenasose
+106	appliance	kodinkone
+107	appointment	tapaaminen
+108	approach	lähestyminen
+109	apricot	aprikoosi
+110	apron	esiliina
+111	aqua	vedensininen
+112	aquarium	akvaario
+113	aquarium fish	akvaariokala
+114	aqueduct	akvedukti
+115	arcade	pelihalli
+116	arcade machine	kolikkopeli
+117	arch	kaari
+118	arch bridge	kaarisilta
+119	archaelogical excavation	arkeologinen kaivaus
+120	archery	jousiammunta
+121	archipelago	saaristo
+122	architect	arkkitehti
+123	architecture	arkkitehtuuri
+124	archive	arkisto
+125	archway	holvikaari
+126	area	alue
+127	arena	areena
+128	argument	riita
+129	arm	käsivarsi
+130	armadillo	vyötiäinen
+131	armband	käsivarsinauha
+132	armchair	nojatuoli
+133	armoire	vaatekaappi
+134	armor	haarniska
+135	army	armeija
+136	army base	sotilastukikohta
+137	army tank	panssarivaunu
+138	array	järjestely
+139	arrest	pidätys
+140	arrow	nuoli
+141	art	taide
+142	art exhibition	taidenäyttely
+143	art gallery	taidegalleria
+144	art print	taidevedos
+145	art school	taidekoulu
+146	art studio	ateljee
+147	art vector illustration	vektorikuvitus
+148	artichoke	artisokka
+149	article	artikkeli
+150	artifact	artefakti
+151	artist	taiteilija
+152	artists loft	taiteilijaloft
+153	ash	tuhka
+154	ashtray	tuhkakuppi
+155	asia temple	aasialainen temppeli
+156	asparagus	parsa
+157	asphalt road	asfalttitie
+158	assemble	kokoaminen
+159	assembly	kokous
+160	assembly line	kokoonpanolinja
+161	association	yhdistys
+162	astronaut	astronautti
+163	astronomer	tähtitieteilijä
+164	athlete	urheilija
+165	athletic	urheilullinen
+166	atlas	kartasto
+167	atm	pankkiautomaatti
+168	atmosphere	tunnelma
+169	atrium	valopiha
+170	attach	kiinnittäminen
+171	fighter jet	hävittäjä
+172	attend	osallistuminen
+173	attraction	nähtävyys
+174	atv	mönkijä
+175	eggplant	munakoiso
+176	auction	huutokauppa
+177	audi	Audi
+178	audio	audio
+179	auditorium	luentosali
+180	aurora	revontulet
+181	author	kirjoittaja
+182	auto factory	autotehdas
+183	auto mechanic	automekaanikko
+184	auto part	auton osa
+185	auto show	automessut
+186	auto showroom	autoliike
+187	car battery	auton akku
+188	automobile make	automerkki
+189	automobile model	automalli
+190	motor vehicle	moottoriajoneuvo
+191	autumn	syksy
+192	autumn forest	syysmetsä
+193	autumn leave	syyslehdet
+194	autumn park	syksyinen puisto
+195	autumn tree	syksyinen puu
+196	avatar	avatar
+197	avenue	puistokatu
+198	aviator sunglasses	pilottilasit
+199	avocado	avokado
+200	award	palkinto
+201	award ceremony	palkintojenjakotilaisuus
+202	award winner	palkinnonsaaja
+203	shed	vaja
+204	ax	kirves
+205	azalea	atsalea
+206	baboon	paviaani
+207	baby	vauva
+208	baby bottle	tuttipullo
+209	baby carriage	lastenvaunut
+210	baby clothe	vauvanvaatteet
+211	baby elephant	norsunpoikanen
+212	baby food	vauvanruoka
+213	baby seat	turvaistuin
+214	baby shower	vauvakutsut
+215	back	selkä
+216	backdrop	kulissi
+217	backlight	vastavalo
+218	backpack	reppu
+219	backyard	takapiha
+220	bacon	pekoni
+221	badge	rintamerkki
+222	badger	mäyrä
+223	badlands	joutomaa
+224	badminton	sulkapallo
+225	badminton racket	sulkapallomaila
+226	bag	laukku
+227	bagel	bagel
+228	bagpipe	säkkipilli
+229	baguette	patonki
+230	bait	syötti
+231	baked goods	leivonnaiset
+232	baker	leipuri
+233	bakery	leipomo
+234	baking	leipominen
+235	baking sheet	leivinpelti
+236	balance	tasapaino
+237	balance car	hoverboard
+238	balcony	parveke
+239	ball	pallo
+240	ball pit	pallomeri
+241	ballerina	ballerina
+242	ballet	baletti
+243	ballet dancer	balettitanssija
+244	ballet skirt	tutu
+245	balloon	ilmapallo
+246	balloon arch	ilmapallokaari
+247	baseball player	baseball-pelaaja
+248	ballroom	tanssiaissali
+249	bamboo	bambu
+250	bamboo forest	bambumetsä
+251	banana	banaani
+252	banana bread	banaanileipä
+253	banana leaf	banaaninlehti
+254	banana tree	banaanipuu
+255	band	bändi
+256	band aid	laastari
+257	bandage	side
+258	headscarf	huivi
+259	bandeau	bandeau
+260	bangs	otsatukka
+261	bracelet	rannekoru
+262	balustrade	balustradi
+263	banjo	banjo
+264	bank	pankki
+265	bank card	pankkikortti
+266	bank vault	pankkiholvi
+267	banknote	seteli
+268	banner	banderolli
+269	banquet	juhla-ateria
+270	banquet hall	juhlasali
+271	banyan tree	banjaanipuu
+272	baozi	baozi
+273	baptism	kaste
+274	bar	baari
+275	bar code	viivakoodi
+276	bar stool	baarijakkara
+277	barbecue	grillaus
+278	barbecue grill	grilli
+279	barbell	levytanko
+280	barber	parturi
+281	barber shop	parturiliike
+282	barbie	Barbie
+283	barge	proomu
+284	barista	barista
+285	bark	puunkuori
+286	barley	ohra
+287	barn	lato
+288	barn owl	tornipöllö
+289	barn door	ladon ovi
+290	barrel	tynnyri
+291	barricade	barrikadi
+292	barrier	puomi
+293	handcart	käsikärry
+294	bartender	baarimikko
+295	baseball	baseball
+296	baseball base	baseball-pesä
+297	baseball bat	baseball-maila
+298	baseball hat	lippalakki
+299	baseball stadium	baseball-stadion
+300	baseball game	baseball-ottelu
+301	baseball glove	baseball-hanska
+302	baseball pitcher	syöttäjä
+303	baseball team	baseball-joukkue
+304	baseball uniform	baseball-asu
+305	basement	kellari
+306	basil	basilika
+307	basin	allas
+308	basket	kori
+309	basket container	korirasia
+310	basketball	koripallo
+311	basketball backboard	koripallotaulu
+312	basketball coach	koripallovalmentaja
+313	basketball court	koripallokenttä
+314	basketball game	koripallo-ottelu
+315	basketball hoop	koripallokori
+316	basketball player	koripalloilija
+317	basketball stadium	koripallohalli
+318	basketball team	koripallojoukkue
+319	bass	basso
+320	bass guitar	bassokitara
+321	bass horn	tuuba
+322	bassist	basisti
+323	bat	lepakko
+324	bath	kylpy
+325	bath heater	kylpyhuoneen lämmitin
+326	bath mat	kylpymatto
+327	bath towel	kylpypyyhe
+328	swimwear	uima-asu
+329	bathrobe	kylpytakki
+330	bathroom	kylpyhuone
+331	bathroom accessory	kylpyhuonetarvike
+332	bathroom cabinet	kylpyhuonekaappi
+333	bathroom door	kylpyhuoneen ovi
+334	bathroom mirror	kylpyhuoneen peili
+335	bathroom sink	pesuallas
+336	toilet paper	vessapaperi
+337	bathroom window	kylpyhuoneen ikkuna
+338	batman	Batman
+339	wand	taikasauva
+340	batter	lyöjä
+341	battery	paristo
+342	battle	taistelu
+343	battle rope	treeniköysi
+344	battleship	taistelulaiva
+345	bay	lahti
+346	bay bridge	Bay Bridge
+347	bay window	erkkeri-ikkuna
+348	bayberry	kiinalainen myrttimarja
+349	bazaar	basaari
+350	beach	ranta
+351	beach ball	rantapallo
+352	beach chair	rantatuoli
+353	beach house	rantatalo
+354	beach hut	rantamaja
+355	beach towel	rantapyyhe
+356	beach volleyball	rantalentopallo
+357	lighthouse	majakka
+358	bead	helmi
+359	beagle	beagle
+360	beak	nokka
+361	beaker	dekantterilasi
+362	beam	palkki
+363	bean	papu
+364	bean bag chair	säkkituoli
+365	beanbag	säkkituoli
+366	bear	karhu
+367	bear cub	karhunpentu
+368	beard	parta
+369	beast	peto
+370	beat	lyöminen
+371	beautiful	kaunis
+372	beauty	kauneus
+373	beauty salon	kauneushoitola
+374	beaver	majava
+375	bed	sänky
+376	bedcover	päiväpeitto
+377	bed frame	sängynrunko
+378	bedroom	makuuhuone
+379	bedding	vuodevaatteet
+380	bedpan	alusastia
+381	bedroom window	makuuhuoneen ikkuna
+382	bedside lamp	yöpöydän lamppu
+383	bee	mehiläinen
+384	beech tree	pyökki
+385	beef	naudanliha
+386	beekeeper	mehiläistarhaaja
+387	beeper	hakulaite
+388	beer	olut
+389	beer bottle	olutpullo
+390	beer can	oluttölkki
+391	beer garden	olutpuutarha
+392	beer glass	oluttuoppi
+393	beer hall	oluthalli
+394	beet	juurikas
+395	beetle	kovakuoriainen
+396	beige	beige
+397	clock	kello
+398	bell pepper	paprika
+399	bell tower	kellotorni
+400	belt	vyö
+401	belt buckle	vyönsolki
+402	bench	penkki
+403	bend	mutka
+404	bengal tiger	bengalintiikeri
+405	bento	bento
+406	beret	baskeri
+407	berry	marja
+408	berth	makuupaikka
+409	beverage	juoma
+410	bib	ruokalappu
+411	bibimbap	bibimbap
+412	bible	Raamattu
+413	bichon	bichon
+414	bicycle	polkupyörä
+415	bicycle helmet	pyöräilykypärä
+416	bicycle wheel	polkupyörän rengas
+417	biker	bikeri
+418	bidet	bidee
+419	big ben	Big Ben
+420	bike lane	pyöräkaista
+421	bike path	pyörätie
+422	bike racing	pyöräkilpailu
+423	bike ride	pyöräretki
+424	bikini	bikini
+425	bikini top	bikinien yläosa
+426	bill	lasku
+427	billard	biljardi
+428	billboard	mainostaulu
+429	billiard table	biljardipöytä
+430	bin	roskakori
+431	binder	mappi
+432	binocular	kiikari
+433	biology laboratory	biologian laboratorio
+434	biplane	kaksitaso
+435	birch	koivu
+436	birch tree	koivu
+437	bird	lintu
+438	bird bath	linnunallas
+439	bird feeder	lintulauta
+440	bird house	linnunpönttö
+441	bird nest	linnunpesä
+442	birdbath	linnunallas
+443	bird cage	lintuhäkki
+444	birth	syntymä
+445	birthday	syntymäpäivä
+446	birthday cake	syntymäpäiväkakku
+447	birthday candle	syntymäpäiväkynttilä
+448	birthday card	syntymäpäiväkortti
+449	birthday party	syntymäpäiväjuhlat
+450	biscuit	keksi
+451	bishop	piispa
+452	bison	biisoni
+453	bit	pala
+454	bite	purema
+455	black	musta
+456	black sheep	musta lammas
+457	blackberry	karhunvatukka
+458	blackbird	mustarastas
+459	blackboard	liitutaulu
+460	blacksmith	seppä
+461	blade	terä
+462	blanket	peitto
+463	sports coat	pikkutakki
+464	bleacher	katsomo
+465	blender	tehosekoitin
+466	blessing	siunaus
+467	blind	sälekaihdin
+468	eye mask	silmänaamio
+469	flasher	vilkkuvalo
+470	snowstorm	lumimyrsky
+471	block	kortteli
+472	blog	blogi
+473	blood	veri
+474	bloom	kukinta
+475	blossom	kukinta
+476	blouse	pusero
+477	blow	puhaltaminen
+478	hair drier	hiustenkuivain
+479	blowfish	pallokala
+480	blue	sininen
+481	blue artist	sininen taiteilija
+482	blue jay	sinitöyhtönärhi
+483	blue sky	sininen taivas
+484	blueberry	mustikka
+485	bluebird	sinirastas
+486	pig	sika
+487	board	lauta
+488	board eraser	taulusieni
+489	board game	lautapeli
+490	boardwalk	lankkupolku
+491	boat	vene
+492	boat deck	veneen kansi
+493	boat house	venevaja
+494	paddle	mela
+495	boat ride	veneretki
+496	bobfloat	koho
+497	bobcat	punailves
+498	body	keho
+499	bodyboard	bodyboard
+500	bodybuilder	kehonrakentaja
+501	boiled egg	keitetty kananmuna
+502	boiler	lämmityskattila
+503	bolo tie	bolo-solmio
+504	bolt	pultti
+505	bomb	pommi
+506	bomber	pommikone
+507	bonasa umbellu	kauluspyy
+508	bone	luu
+509	bonfire	kokko
+510	bonnet	myssy
+511	bonsai	bonsai
+512	book	kirja
+513	book cover	kirjan kansi
+514	bookcase	kirjakaappi
+515	folder	kansio
+516	bookmark	kirjanmerkki
+517	bookshelf	kirjahylly
+518	bookstore	kirjakauppa
+519	boom microphone	puomimikrofoni
+520	boost	työntövoima
+521	boot	saapas
+522	border	raja
+523	Border collie	bordercollie
+524	botanical garden	kasvitieteellinen puutarha
+525	bottle	pullo
+526	bottle cap	pullonkorkki
+527	bottle opener	pullonavaaja
+528	bottle screw	vanttiruuvi
+529	bougainvillea	bougainvillea
+530	boulder	kivenlohkare
+531	bouquet	kukkakimppu
+532	boutique	putiikki
+533	boutique hotel	boutique-hotelli
+534	bow	rusetti (nauha)
+535	bow tie	rusettisolmio
+536	bow window	erkkeri-ikkuna
+537	bowl	kulho
+538	bowling	keilailu
+539	bowling alley	keilarata
+540	bowling ball	keilapallo
+541	bowling equipment	keilailuvälineet
+542	box	laatikko
+543	box girder bridge	kotelopalkkisilta
+544	box turtle	rasiakilpikonna
+545	boxer	nyrkkeilijä
+546	underdrawers	alushousut
+547	boxing	nyrkkeily
+548	boxing glove	nyrkkeilyhanska
+549	boxing ring	nyrkkeilykehä
+550	boy	poika
+551	brace	hammasraudat
+552	bracket	kannatin
+553	braid	letti
+554	brain	aivot
+555	brake	jarru
+556	brake light	jarruvalo
+557	branch	oksa
+558	brand	tuotemerkki
+559	brandy	brandy
+560	brass	messinki
+561	brass plaque	messinkikilpi
+562	bread	leipä
+563	breadbox	leipälaatikko
+564	break	tauko
+565	breakfast	aamiainen
+566	seawall	rantamuuri
+567	chest	rinta
+568	brewery	panimo
+569	brick	tiili
+570	brick building	tiilirakennus
+571	wall	seinä
+572	brickwork	tiilimuuraus
+573	wedding dress	hääpuku
+574	bride	morsian
+575	groom	sulhanen
+576	bridesmaid	morsiusneito
+577	bridge	silta
+578	bridle	suitset
+579	briefcase	salkku
+580	bright	kirkas
+581	brim	lieri
+582	broach	rintaneula
+583	broadcasting	yleisradiotoiminta
+584	broccoli	parsakaali
+585	bronze	pronssi
+586	bronze medal	pronssimitali
+587	bronze sculpture	pronssiveistos
+588	bronze statue	pronssipatsas
+589	brooch	rintaneula
+590	creek	puro
+591	broom	luuta
+592	broth	liemi
+593	brown	ruskea
+594	brown bear	ruskeakarhu
+595	brownie	brownie
+596	brunch	brunssi
+597	brunette	brunette
+598	brush	harja
+599	coyote	kojootti
+600	brussels sprout	ruusukaali
+601	bubble	kupla
+602	bubble gum	purukumi
+603	bubble tea	kuplatee
+604	bucket cabinet	ämpärikaappi
+605	shield	kilpi
+606	bud	silmu
+607	buddha	Buddha
+608	buffalo	puhveli
+609	buffet	noutopöytä
+610	bug	hyönteinen
+611	build	rakentaminen
+612	builder	rakennustyöntekijä
+613	building	rakennus
+614	building block	rakennuspalikka
+615	building facade	julkisivu
+616	building material	rakennusmateriaali
+617	lamp	lamppu
+618	bull	sonni
+619	bulldog	bulldoggi
+620	bullet	patruuna
+621	bullet train	luotijuna
+622	bulletin board	ilmoitustaulu
+623	bulletproof vest	luotiliivi
+624	bullfighting	härkätaistelu
+625	megaphone	megafoni
+626	bullring	härkätaisteluareena
+627	bumblebee	kimalainen
+628	bumper	puskuri
+629	roll	sämpylä
+630	bundle	nippu
+631	bungee	benjihyppy
+632	bunk bed	kerrossänky
+633	bunker	bunkkeri
+634	bunny	pupu
+635	buoy	poiju
+636	bureau	toimisto
+637	burial chamber	hautakammio
+638	burn	palovamma
+639	burrito	burrito
+640	bus	bussi
+641	bus driver	bussinkuljettaja
+642	bus interior	bussin sisätila
+643	bus station	linja-autoasema
+644	bus stop	bussipysäkki
+645	bus window	bussin ikkuna
+646	bush	pensas
+647	business	liike-elämä
+648	business card	käyntikortti
+649	business executive	yritysjohtaja
+650	business suit	liikemiehen puku
+651	business team	liiketiimi
+652	business woman	liikenainen
+653	businessman	liikemies
+654	bust	rintakuva
+655	butcher	lihakauppias
+656	butchers shop	lihakauppa
+657	butte	todistajavuori
+658	butter	voi
+659	cream	kerma
+660	butterfly	perhonen
+661	butterfly house	perhostalo
+662	button	nappi
+663	buttonwood	plataani
+664	buy	ostaminen
+665	taxi	taksi
+666	cabana	rantakoppi
+667	cabbage	kaali
+668	cabin	mökki
+669	cabin car	köysiradan vaunu
+670	cabinet	kaappi
+671	cabinetry	kaapisto
+672	cable	kaapeli
+673	cable car	köysirata
+674	cactus	kaktus
+675	cafe	kahvila
+676	canteen	ruokala
+677	cage	häkki
+678	cake	kakku
+679	cake stand	kakkuteline
+680	calculator	laskin
+681	caldron	pata
+682	calendar	kalenteri
+683	calf	vasikka
+684	call	puhelu
+685	phone box	puhelinkoppi
+686	calligraphy	kalligrafia
+687	calm	rauhallinen
+688	camcorder	käsivideokamera
+689	camel	kameli
+690	camera	kamera
+691	camera lens	kameran objektiivi
+692	camouflage	naamiointi
+693	camp	leiri
+694	camper	matkailuauto
+695	campfire	nuotio
+696	camping	retkeily
+697	campsite	leirintäalue
+698	campus	kampus
+699	can	tölkki
+700	can opener	tölkinavaaja
+701	canal	kanava
+702	canary	kanarialintu
+703	cancer	syöpä
+704	candle	kynttilä
+705	candle holder	kynttilänjalka
+706	candy	makeinen
+707	candy bar	suklaapatukka
+708	candy cane	karkkikeppi
+709	candy store	karkkikauppa
+710	cane	kävelykeppi
+711	jar	purkki
+712	cannon	tykki
+713	canopy	katos
+714	canopy bed	pylvässänky
+715	cantaloupe	verkkomeloni
+716	cantilever bridge	ulokesilta
+717	canvas	kanvaasi
+718	canyon	kanjoni
+719	cap	lakki
+720	cape	viitta
+721	cape cod	Cape Cod
+722	cappuccino	cappuccino
+723	capsule	kapseli
+724	captain	kapteeni
+725	capture	saalis
+726	car	auto
+727	car dealership	autokauppa
+728	car door	auton ovi
+729	car interior	auton sisätila
+730	car logo	automerkin logo
+731	car mirror	auton peili
+732	parking lot	parkkipaikka
+733	car seat	auton istuin
+734	car show	autonäyttely
+735	car wash	autopesula
+736	car window	auton ikkuna
+737	caramel	kinuski
+738	card	kortti
+739	card game	korttipeli
+740	cardboard	pahvi
+741	cardboard box	pahvilaatikko
+742	cardigan	neuletakki
+743	cardinal	kardinaali
+744	cargo	rahti
+745	cargo aircraft	rahtikone
+746	cargo ship	rahtialus
+747	caribbean	Karibia
+748	carnation	neilikka
+749	carnival	karnevaali
+750	carnivore	lihansyöjä
+751	carousel	karuselli
+752	carp	karppi
+753	carpenter	kirvesmies
+754	carpet	matto
+755	slipper	tohveli
+756	house finch	meksikonpunavarpunen
+757	coach	valmentaja
+758	dalmatian	dalmatiankoira
+759	aircraft carrier	lentotukialus
+760	carrot	porkkana
+761	carrot cake	porkkanakakku
+762	carry	kantaminen
+763	cart	kärry
+764	carton	pahvipakkaus
+765	cartoon	piirretty
+766	cartoon character	piirroshahmo
+767	cartoon illustration	sarjakuvapiirros
+768	cartoon style	sarjakuvatyyli
+769	carve	veistäminen
+770	case	kotelo
+771	cash	käteinen
+772	cashew	cashewpähkinä
+773	casino	kasino
+774	casserole	uuniruoka
+775	cassette	kasetti
+776	cassette deck	kasettidekki
+777	plaster bandage	kipsiside
+778	casting	valu
+779	castle	linna
+780	cat	kissa
+781	cat bed	kissan peti
+782	cat food	kissanruoka
+783	cat furniture	kissan huonekalu
+784	cat tree	raapimapuu
+785	catacomb	katakombi
+786	catamaran	katamaraani
+787	catamount	puuma
+788	catch	kiinniotto
+789	catcher	sieppari
+790	caterpillar	perhostoukka
+791	catfish	monni
+792	cathedral	katedraali
+793	cattle	nautakarja
+794	catwalk	catwalk
+795	catwalk show	muotinäytös
+796	cauliflower	kukkakaali
+797	cave	luola
+798	caviar	kaviaari
+799	CD	CD
+800	CD player	CD-soitin
+801	cedar	setri
+802	ceiling	sisäkatto
+803	ceiling fan	kattotuuletin
+804	celebrate	juhliminen
+805	celebration	juhla
+806	celebrity	julkkis
+807	celery	selleri
+808	cello	sello
+809	smartphone	älypuhelin
+810	cement	sementti
+811	graveyard	hautausmaa
+812	centerpiece	pöytäkoriste
+813	centipede	juoksujalkainen
+814	ceramic	keramiikka
+815	ceramic tile	keraaminen laatta
+816	cereal	mysli
+817	ceremony	seremonia
+818	certificate	todistus
+819	chain	ketju
+820	chain saw	moottorisaha
+821	chair	tuoli
+822	chairlift	tuolihissi
+823	daybed	sohvasänky
+824	chalet	alppimaja
+825	chalice	malja
+826	chalk	liitu
+827	chamber	kammio
+828	chameleon	kameleontti
+829	champagne	samppanja
+830	champagne flute	samppanjalasi
+831	champion	mestari
+832	championship	mestaruuskilpailu
+833	chandelier	kattokruunu
+834	changing table	hoitopöytä
+835	channel	kanava
+836	chap	kaveri
+837	chapel	kappeli
+838	character sculpture	hahmoveistos
+839	charcoal	puuhiili
+840	charge	lataaminen
+841	charger	laturi
+842	chariot	sotavaunut
+843	charity	hyväntekeväisyys
+844	charity event	hyväntekeväisyystapahtuma
+845	charm	koruriipus
+846	graph	kaavio
+847	chase	takaa-ajo
+848	chassis	alusta (ajoneuvon)
+849	check	šekki
+850	checkbook	šekkivihko
+851	chessboard	shakkilauta
+852	checklist	tarkistuslista
+853	cheer	hurraaminen
+854	cheerlead	cheerleading
+855	cheese	juusto
+856	cheeseburger	juustohampurilainen
+857	cheesecake	juustokakku
+858	cheetah	gepardi
+859	chef	kokki
+860	chemical compound	kemiallinen yhdiste
+861	chemist	kemisti
+862	chemistry	kemia
+863	chemistry lab	kemian laboratorio
+864	cheongsam	cheongsam
+865	cherry	kirsikka
+866	cherry blossom	kirsikankukka
+867	cherry tomato	kirsikkatomaatti
+868	cherry tree	kirsikkapuu
+869	chess	shakki
+870	chestnut	kastanja
+871	chicken	kana
+872	chicken breast	broilerin rintafilee
+873	chicken coop	kanala
+874	chicken salad	kanasalaatti
+875	chicken wing	kanansiipi
+876	garbanzo	kikherne
+877	chiffonier	lipasto
+878	chihuahua	chihuahua
+879	child	lapsi
+880	child actor	lapsinäyttelijä
+881	childs room	lastenhuone
+882	chile	chili
+883	chili dog	chilinakki
+884	chimney	savupiippu
+885	chimpanzee	simpanssi
+886	chinaware	posliini
+887	chinese cabbage	kiinankaali
+888	chinese garden	kiinalainen puutarha
+889	chinese knot	kiinalainen solmu
+890	chinese rose	kiinanruusu
+891	chinese tower	kiinalainen torni
+892	chip	siru
+893	chipmunk	maaorava
+894	chisel	taltta
+895	chocolate	suklaa
+896	chocolate bar	suklaalevy
+897	chocolate cake	suklaakakku
+898	chocolate chip	suklaahippu
+899	chocolate chip cookie	suklaakeksi
+900	chocolate milk	kaakao
+901	chocolate mousse	suklaamousse
+902	truffle	tryffeli
+903	choir	kuoro
+904	kitchen knife	keittiöveitsi
+905	cutting board	leikkuulauta
+906	chopstick	syömäpuikko
+907	christmas	joulu
+908	christmas ball	joulupallo
+909	christmas card	joulukortti
+910	christmas decoration	joulukoriste
+911	christmas dinner	jouluateria
+912	christmas eve	jouluaatto
+913	christmas hat	tonttulakki
+914	christmas light	jouluvalot
+915	christmas market	joulumarkkinat
+916	christmas ornament	kuusenkoriste
+917	christmas tree	joulukuusi
+918	chrysanthemum	krysanteemi
+919	church	kirkko
+920	church tower	kirkontorni
+921	cider	siideri
+922	cigar	sikari
+923	cigar box	sikarilaatikko
+924	cigarette	savuke
+925	cigarette case	savukekotelo
+926	waistband	vyötärönauha
+927	cinema	elokuvateatteri
+928	photographer	valokuvaaja
+929	cinnamon	kaneli
+930	circle	ympyrä
+931	circuit	virtapiiri
+932	circuit board	piirilevy
+933	circus	sirkus
+934	water tank	vesisäiliö
+935	citrus fruit	sitrushedelmä
+936	city	kaupunki
+937	city bus	kaupunkibussi
+938	city hall	kaupungintalo
+939	city nightview	kaupunki yöllä
+940	city park	kaupunkipuisto
+941	city skyline	kaupungin siluetti
+942	city square	kaupunkiaukio
+943	city street	kaupunkikatu
+944	city wall	kaupunginmuuri
+945	city view	kaupunkinäkymä
+946	clam	simpukka
+947	clarinet	klarinetti
+948	clasp	korulukko
+949	class	luokka
+950	classic	klassinen
+951	classroom	luokkahuone
+952	clavicle	solisluu
+953	claw	kynsi (eläimen)
+954	clay	savi
+955	pottery	savenvalanta
+956	clean	siivoaminen
+957	clean room	puhdastila
+958	cleaner	siivooja
+959	cleaning product	puhdistusaine
+960	clear	selkeä
+961	cleat	nappulakenkä
+962	clementine	klementiini
+963	client	asiakas
+964	cliff	jyrkänne
+965	climb	kiipeily
+966	climb mountain	vuorikiipeily
+967	climber	kiipeilijä
+968	clinic	klinikka
+969	clip	klipsi
+970	clip art	leikekuva
+971	clipboard	kirjoitusalusta
+972	clipper	hiustenleikkuukone
+973	clivia	kliivia
+974	cloak	viitta
+975	clogs	puukenkä
+976	close-up	lähikuva
+977	closet	komero
+978	cloth	kangas
+979	clothe	vaatetus
+980	clothing	vaatteet
+981	clothespin	pyykkipoika
+982	clothesline	pyykkinaru
+983	clothing store	vaatekauppa
+984	cloud	pilvi
+985	cloud forest	pilvimetsä
+986	cloudy	pilvinen
+987	clover	apila
+988	joker	jokeri
+989	clown fish	vuokkokala
+990	club	klubi
+991	clutch	kytkin
+992	clutch bag	pikkulaukku
+993	coal	kivihiili
+994	coast	rannikko
+995	coat	päällystakki
+996	coatrack	naulakko
+997	cob	maissintähkä
+998	cock	kukko
+999	cockatoo	kakadu
+1000	cocker	cockerspanieli
+1001	cockpit	ohjaamo
+1002	roach	torakka
+1003	cocktail	cocktail
+1004	cocktail dress	cocktailmekko
+1005	cocktail shaker	cocktailravistin
+1006	cocktail table	sivupöytä
+1007	cocoa	kaakao
+1008	coconut	kookospähkinä
+1009	coconut tree	kookospalmu
+1010	coffee	kahvi
+1011	coffee bean	kahvipapu
+1012	coffee cup	kahvikuppi
+1013	coffee machine	kahvinkeitin
+1014	coffee shop	kahvila
+1015	coffeepot	kahvipannu
+1016	coffin	arkku
+1017	cognac	konjakki
+1018	spiral	spiraali
+1019	coin	kolikko
+1020	coke	kola
+1021	colander	siivilä
+1022	cold	kylmyys
+1023	slaw	coleslaw
+1024	collaboration	yhteistyö
+1025	collage	kollaasi
+1026	collection	kokoelma
+1027	college student	opiskelija
+1028	sheepdog	paimenkoira
+1029	crash	törmäys
+1030	color	väri
+1031	coloring book	värityskirja
+1032	coloring material	piirustustarvikkeet
+1033	pony	poni
+1034	pillar	pilari
+1035	comb	kampa
+1036	combination lock	numerolukko
+1037	comic	sarjakuva
+1038	comedy	komedia
+1039	comedy film	komediaelokuva
+1040	comet	komeetta
+1041	comfort	mukavuus
+1042	comfort food	lohturuoka
+1043	comic book	sarjakuvalehti
+1044	comic book character	sarjakuvahahmo
+1045	comic strip	sarjakuvastrippi
+1046	commander	komentaja
+1047	commentator	selostaja
+1048	community	yhteisö
+1049	commuter	työmatkalainen
+1050	company	yritys
+1051	compass	kompassi
+1052	compete	kilpaileminen
+1053	contest	kilpailu
+1054	competitor	kilpailija
+1055	composer	säveltäjä
+1056	composition	sommitelma
+1057	compost	komposti
+1058	computer	tietokone
+1059	computer box	tietokoneen kotelo
+1060	computer chair	työtuoli
+1061	computer desk	tietokonepöytä
+1062	keyboard	näppäimistö
+1063	computer monitor	tietokoneen näyttö
+1064	computer room	tietokoneluokka
+1065	computer screen	näyttöruutu
+1066	computer tower	tornimallinen tietokone
+1067	concept car	konseptiauto
+1068	concert	konsertti
+1069	concert hall	konserttisali
+1070	conch	merikotilo
+1071	concrete	betoni
+1072	condiment	maustekastike
+1073	condom	kondomi
+1074	condominium	omistusasunto
+1075	conductor	kapellimestari
+1076	cone	kartio
+1077	meeting	palaveri
+1078	conference center	konferenssikeskus
+1079	conference hall	konferenssisali
+1080	meeting room	neuvotteluhuone
+1081	confetti	konfetti
+1082	conflict	konflikti
+1083	confluence	yhtymäkohta
+1084	connect	yhdistäminen
+1085	connector	liitin
+1086	conservatory	talvipuutarha
+1087	constellation	tähdistö
+1088	construction site	rakennustyömaa
+1089	construction worker	rakennusmies
+1090	contain	sisältäminen
+1091	container	säilytysastia
+1092	container ship	konttialus
+1093	continent	maanosa
+1094	profile	profiili
+1095	contract	sopimus
+1096	control	ohjaus
+1097	control tower	lennonjohtotorni
+1098	convenience store	kioski
+1099	convention	konferenssi
+1100	conversation	keskustelu
+1101	converter	sovitin
+1102	convertible	avoauto
+1103	transporter	pakettiauto
+1104	cook	kokki
+1105	cooking	ruoanlaitto
+1106	cooking spray	paistospray
+1107	cooker	liesi
+1108	cool	cool
+1109	cooler	kylmälaukku
+1110	copper	kupari
+1111	copy	kopio
+1112	coral	koralli
+1113	coral reef	koralliriutta
+1114	rope	köysi
+1115	corded phone	johdollinen puhelin
+1116	liquor	väkijuoma
+1117	corgi	corgi
+1118	cork	korkki
+1119	corkboard	korkkitaulu
+1120	cormorant	merimetso
+1121	corn	maissi
+1122	corn field	maissipelto
+1123	cornbread	maissileipä
+1124	corner	nurkka
+1125	trumpet	trumpetti
+1126	cornice	räystäslista
+1127	cornmeal	maissijauho
+1128	corral	aitaus
+1129	corridor	korridori
+1130	corset	korsetti
+1131	cosmetic	kosmetiikka
+1132	cosmetics brush	meikkisivellin
+1133	cosmetics mirror	meikkipeili
+1134	cosplay	cosplay
+1135	costume	asu
+1136	costumer film designer	pukusuunnittelija
+1137	infant bed	pinnasänky
+1138	cottage	maalaistalo
+1139	cotton	puuvilla
+1140	cotton candy	hattara
+1141	couch	sohva
+1142	countdown	lähtölaskenta
+1143	counter	tiski
+1144	counter top	työtaso
+1145	country artist	country-muusikko
+1146	country house	maalaiskartano
+1147	country lane	peltotie
+1148	country pop artist	country-pop-muusikko
+1149	countryside	maaseutu
+1150	coupe	coupé
+1151	couple	pari
+1152	couple photo	parikuva
+1153	courgette	kesäkurpitsa
+1154	course	kurssi
+1155	court	kenttä
+1156	courthouse	oikeustalo
+1157	courtyard	sisäpiha
+1158	cousin	serkku
+1159	coverall	haalari
+1160	cow	lehmä
+1161	cowbell	lehmänkello
+1162	cowboy	cowboy
+1163	cowboy boot	cowboysaapas
+1164	cowboy hat	cowboyhattu
+1165	crab	taskurapu
+1166	crabmeat	rapuliha
+1167	crack	halkeama
+1168	cradle	kehto
+1169	craft	käsityö
+1170	craftsman	käsityöläinen
+1171	cranberry	karpalo
+1172	crane	nosturi
+1173	crape	kreppi
+1174	crapper	vessa
+1175	crate	laatikko
+1176	crater lake	kraatterijärvi
+1177	lobster	hummeri
+1178	crayon	vahaliitu
+1179	cream cheese	tuorejuusto
+1180	cream pitcher	kermakko
+1181	create	luominen
+1182	creature	olento
+1183	credit card	luottokortti
+1184	crescent	kuunsirppi
+1185	croissant	voisarvi
+1186	crest	vaakuna
+1187	crew	miehistö
+1188	cricket	kriketti
+1189	cricket ball	krikettipallo
+1190	cricket team	krikettijoukkue
+1191	cricketer	krikettipelaaja
+1192	crochet	virkkaus
+1193	crock pot	haudutuspata
+1194	crocodile	krokotiili
+1195	crop	viljelykasvi
+1196	crop top	napapaita
+1197	cross	risti
+1198	crossbar	poikkipuu
+1199	crossroad	risteys
+1200	crosstalk	koomikkoduo
+1201	crosswalk	suojatie
+1202	crouton	krutonki
+1203	crow	varis
+1204	crowbar	sorkkarauta
+1205	crowd	ihmisjoukko
+1206	crowded	täpötäysi
+1207	crown	kruunu
+1208	crt screen	kuvaputkinäyttö
+1209	crucifix	krusifiksi
+1210	cruise	risteily
+1211	cruise ship	risteilyalus
+1212	cruiser	risteilijä
+1213	crumb	muru
+1214	crush	murskaaminen
+1215	crutch	kainalosauva
+1216	crystal	kristalli
+1217	cub	eläimenpoikanen
+1218	cube	kuutio
+1219	cucumber	kurkku
+1220	cue	biljardikeppi
+1221	cuff	kalvosin
+1222	cufflink	kalvosinnappi
+1223	cuisine	keittiö
+1224	farmland	viljelymaa
+1225	cup	kuppi
+1226	cupcake	kuppikakku
+1227	cupid	Amor
+1228	curb	reunakivi
+1229	curl	kihara
+1230	hair roller	papiljotti
+1231	currant	herukka
+1232	currency	valuutta
+1233	curry	curry
+1234	curtain	verho
+1235	curve	kaarre
+1236	pad	pehmuste
+1237	customer	asiakas
+1238	cut	leikkaaminen
+1239	cutlery	aterimet
+1240	cycle	kierto
+1241	cycling	pyöräily
+1242	cyclone	hirmumyrsky
+1243	cylinder	sylinteri
+1244	cymbal	symbaali
+1245	cypress	sypressi
+1246	cypress tree	sypressi
+1247	dachshund	mäyräkoira
+1248	daffodil	narsissi
+1249	dagger	tikari
+1250	dahlia	daalia
+1251	daikon	daikon
+1252	dairy	maitotuote
+1253	daisy	kaunokainen
+1254	dam	pato
+1255	damage	vahinko
+1256	damp	kostea
+1257	dance	tanssi
+1258	dance floor	tanssilattia
+1259	dance room	tanssisali
+1260	dancer	tanssija
+1261	dandelion	voikukka
+1262	dark	tumma
+1263	darkness	pimeys
+1264	dart	tikka
+1265	dartboard	tikkataulu
+1266	dashboard	kojelauta
+1267	date	taateli
+1268	daughter	tytär
+1269	dawn	aamunkoitto
+1270	day bed	sohvasänky
+1271	daylight	päivänvalo
+1272	deadbolt	salpalukko
+1273	death	kuolema
+1274	debate	väittely
+1275	debris	sirpaleet
+1276	decanter	karahvi
+1277	deck	kansi (laivan)
+1278	decker bus	kaksikerroksinen bussi
+1279	decor	sisustus
+1280	decorate	koristelu
+1281	decorative picture	seinätaulu
+1282	deer	peura
+1283	defender	puolustaja
+1284	deity	jumaluus
+1285	delicatessen	herkkukauppa
+1286	deliver	toimittaminen
+1287	demolition	purkutyö
+1288	monster	hirviö
+1289	demonstration	mielenosoitus
+1290	den	pesäluola
+1291	denim jacket	farkkutakki
+1292	dentist	hammaslääkäri
+1293	department store	tavaratalo
+1294	depression	masennus
+1295	derby	derby
+1296	dermopathy	ihosairaus
+1297	desert	aavikko
+1298	desert road	aavikkotie
+1299	design	muotoilu
+1300	designer	suunnittelija
+1301	table	pöytä
+1302	table lamp	pöytälamppu
+1303	desktop	työpöytä (näyttö)
+1304	desktop computer	pöytätietokone
+1305	dessert	jälkiruoka
+1306	destruction	tuho
+1307	detective	etsivä
+1308	detergent	pesuaine
+1309	dew	aamukaste
+1310	dial	kellotaulu
+1311	diamond	timantti
+1312	diaper	vaippa
+1313	diaper bag	hoitolaukku
+1314	journal	päiväkirja
+1315	die	noppa
+1316	diet	ruokavalio
+1317	excavator	kaivinkone
+1318	number	luku
+1319	digital clock	digitaalinen kello
+1320	dill	tilli
+1321	dinner	päivällinen
+1322	rowboat	soutuvene
+1323	dining room	ruokasali
+1324	dinner party	illalliskutsut
+1325	dinning table	ruokapöytä
+1326	dinosaur	dinosaurus
+1327	dip	dippi
+1328	diploma	tutkintotodistus
+1329	direct	johtaminen
+1330	director	ohjaaja
+1331	dirt	multa
+1332	dirt bike	trial-moottoripyörä
+1333	dirt field	hiekkakenttä
+1334	dirt road	hiekkatie
+1335	dirt track	hiekkarata
+1336	disaster	katastrofi
+1337	disciple	opetuslapsi
+1338	disco	disko
+1339	disco ball	diskopallo
+1340	discotheque	diskoteekki
+1341	disease	sairaus
+1342	plate	lautanen
+1343	dish antenna	satelliittiantenni
+1344	dish washer	astianpesukone
+1345	dishrag	tiskirätti
+1346	dishes	astiat
+1347	dishsoap	astianpesuaine
+1348	Disneyland	Disneyland
+1349	dispenser	annostelija
+1350	display	näyttö
+1351	display window	näyteikkuna
+1352	trench	kaivanto
+1353	dive	sukeltaminen
+1354	diver	sukeltaja
+1355	diving board	ponnahduslauta
+1356	paper cup	pahvimuki
+1357	dj	DJ
+1358	doberman	dobermanni
+1359	dock	satamalaituri
+1360	doctor	lääkäri
+1361	document	asiakirja
+1362	documentary	dokumenttielokuva
+1363	dog	koira
+1364	dog bed	koiranpeti
+1365	dog breed	koirarotu
+1366	dog collar	koiran kaulapanta
+1367	dog food	koiranruoka
+1368	dog house	koirankoppi
+1369	doll	nukke
+1370	dollar	dollari
+1371	dollhouse	nukkekoti
+1372	dolly	kuljetuskärry
+1373	dolphin	delfiini
+1374	dome	kupoli
+1375	domicile	asuinpaikka
+1376	domino	domino
+1377	donkey	aasi
+1378	donut	donitsi
+1379	doodle	töherrys
+1380	door	ovi
+1381	door handle	ovenkahva
+1382	doormat	ovimatto
+1383	doorplate	ovikyltti
+1384	doorway	oviaukko
+1385	dormitory	asuntola
+1386	dough	taikina
+1387	downtown	keskusta
+1388	dozer	puskutraktori
+1389	drag	vetäminen
+1390	dragon	lohikäärme
+1391	dragonfly	sudenkorento
+1392	drain	viemäri
+1393	drama	draama
+1394	drama film	draamaelokuva
+1395	draw	piirtäminen
+1396	drawer	vetolaatikko
+1397	drawing	piirustus
+1398	drawing pin	nasta
+1399	pigtail	saparo
+1400	dress	mekko
+1401	dress hat	naisten hattu
+1402	dress shirt	kauluspaita
+1403	dress shoe	juhlakenkä
+1404	dress suit	puku
+1405	dresser	lipasto
+1406	dressing room	pukuhuone
+1407	dribble	pallon kuljetus
+1408	drift	driftaus
+1409	driftwood	ajopuu
+1410	drill	porakone
+1411	drink	juoma
+1412	drinking water	juomavesi
+1413	drive	ajaminen
+1414	driver	kuljettaja
+1415	driveway	pihatie
+1416	drone	drooni
+1417	drop	pisara
+1418	droplight	riippuvalaisin
+1419	dropper	pipetti
+1420	drought	kuivuus
+1421	medicine	lääke
+1422	pharmacy	apteekki
+1423	drum	rumpu
+1424	drummer	rumpali
+1425	drumstick	rumpukapula
+1426	dry	kuiva
+1427	duchess	herttuatar
+1428	duck	ankka
+1429	duckbill	vesinokkaeläin
+1430	duckling	ankanpoikanen
+1431	duct tape	ilmastointiteippi
+1432	dude	tyyppi
+1433	duet	duetto
+1434	duffel	varustekassi
+1435	canoe	kanootti
+1436	dumbbell	käsipaino
+1437	dumpling	nyytti
+1438	dune	dyyni
+1439	dunk	donkki
+1440	durian	durian
+1441	dusk	iltahämärä
+1442	dust	pöly
+1443	garbage truck	jäteauto
+1444	dustpan	rikkalapio
+1445	duvet	täkki
+1446	DVD	DVD
+1447	dye	väriaine
+1448	eagle	kotka
+1449	ear	korva
+1450	earmuff	korvaläpät
+1451	earphone	kuulokkeet
+1452	earplug	korvatulppa
+1453	earring	korvakoru
+1454	earthquake	maanjäristys
+1455	easel	maalausteline
+1456	easter	pääsiäinen
+1457	easter bunny	pääsiäispupu
+1458	easter egg	pääsiäismuna
+1459	eat	syöminen
+1460	restaurant	ravintola
+1461	eclair	eclair
+1462	eclipse	pimennys
+1463	ecosystem	ekosysteemi
+1464	edit	muokkaaminen
+1465	education	koulutus
+1466	educator	opettaja
+1467	eel	ankerias
+1468	egg	kananmuna
+1469	egg roll	kevätkäärö
+1470	egg tart	munatorttu
+1471	eggbeater	vispilä
+1472	egret	jalohaikara
+1473	Eiffel tower	Eiffel-torni
+1474	elastic band	kuminauha
+1475	senior	seniori
+1476	electric chair	sähkötuoli
+1477	electric drill	porakone
+1478	electrician	sähköasentaja
+1479	electricity	sähkö
+1480	electron	elektroni
+1481	electronic	elektroniikka
+1482	elephant	norsu
+1483	elevation map	korkeuskartta
+1484	elevator	hissi
+1485	elevator car	hissikori
+1486	elevator door	hissin ovi
+1487	elevator lobby	hissiaula
+1488	elevator shaft	hissikuilu
+1489	embankment	penger
+1490	embassy	suurlähetystö
+1491	embellishment	koriste
+1492	ember	hiillos
+1493	emblem	tunnus
+1494	embroidery	kirjonta
+1495	emerald	smaragdi
+1496	emergency	hätätilanne
+1497	emergency service	pelastuspalvelu
+1498	emergency vehicle	hälytysajoneuvo
+1499	emotion	tunne
+1500	Empire State Building	Empire State Building
+1501	enamel	emali
+1502	enclosure	eläinaitaus
+1503	side table	sivupöytä
+1504	energy	energia
+1505	engagement	kihlaus
+1506	engagement ring	kihlasormus
+1507	engine	moottori
+1508	engine room	konehuone
+1509	engineer	insinööri
+1510	engineering	tekniikka
+1511	english shorthair	brittiläinen lyhytkarva
+1512	ensemble	yhtye
+1513	enter	sisään astuminen
+1514	entertainer	viihdyttäjä
+1515	entertainment	viihde
+1516	entertainment center	tv-taso
+1517	entrance	sisäänkäynti
+1518	entrance hall	eteishalli
+1519	envelope	kirjekuori
+1520	equestrian	ratsastaja
+1521	equipment	varusteet
+1522	eraser	pyyhekumi
+1523	erhu	erhu
+1524	erosion	eroosio
+1525	escalator	liukuportaat
+1526	escargot	viinitarhakotilo
+1527	espresso	espresso
+1528	estate	kartano
+1529	estuary	jokisuu
+1530	eucalyptus tree	eukalyptuspuu
+1531	evening	ilta
+1532	evening dress	iltapuku
+1533	evening light	iltavalo
+1534	evening sky	iltataivas
+1535	evening sun	ilta-aurinko
+1536	event	tapahtuma
+1537	evergreen	ainavihanta kasvi
+1538	ewe	uuhi
+1539	excavation	kaivaus
+1540	exercise	harjoittelu
+1541	exhaust hood	liesituuletin
+1542	exhibition	näyttely
+1543	exit	uloskäynti
+1544	explorer	tutkimusmatkailija
+1545	explosion	räjähdys
+1546	extension cord	jatkojohto
+1547	extinguisher	sammutin
+1548	extractor	poistoimuri
+1549	extrude	pursottaminen
+1550	eye	silmä
+1551	eye shadow	luomiväri
+1552	eyebrow	kulmakarva
+1553	eyeliner	silmänrajauskynä
+1554	fabric	kangas
+1555	fabric store	kangaskauppa
+1556	facade	fasadi
+1557	face	kasvot
+1558	face close-up	kasvojen lähikuva
+1559	face powder	kasvopuuteri
+1560	face towel	kasvopyyhe
+1561	facial tissue holder	nenäliinarasia
+1562	facility	laitos
+1563	factory	tehdas
+1564	factory workshop	tehdashalli
+1565	fair	messut
+1566	fairground	tivolialue
+1567	fairy	keiju
+1568	falcon	haukka
+1569	fall	syksy
+1570	family	perhe
+1571	family car	perheauto
+1572	family photo	perhekuva
+1573	family room	olohuone
+1574	fan	tuuletin
+1575	fang	torahammas
+1576	farm	maatila
+1577	farmer	maanviljelijä
+1578	farmer market	tuottajatori
+1579	farmhouse	talonpoikaistalo
+1580	fashion	muoti
+1581	fashion accessory	muotiasuste
+1582	fashion designer	muotisuunnittelija
+1583	fashion girl	muotityttö
+1584	fashion illustration	muotikuvitus
+1585	fashion look	muotityyli
+1586	fashion model	muotimalli
+1587	fashion show	muotinäytös
+1588	fast food	pikaruoka
+1589	fastfood restaurant	pikaruokaravintola
+1590	father	isä
+1591	faucet	hana
+1592	fault	siirros
+1593	fauna	eläimistö
+1594	fawn	kauriinvasa
+1595	fax	faksi
+1596	feast	pidot
+1597	feather	sulka
+1598	fedora	fedora
+1599	feed	rehu
+1600	feedbag	rehupussi
+1601	feeding	ruokinta
+1602	feeding chair	syöttötuoli
+1603	feline	kissaeläin
+1604	mountain lion	puuma
+1605	fence	aita
+1606	fender	lokasuoja
+1607	fern	saniainen
+1608	ferret	fretti
+1609	ferris wheel	maailmanpyörä
+1610	ferry	lautta
+1611	fertilizer	lannoite
+1612	festival	festivaali
+1613	fiber	kuitu
+1614	fiction	fiktio
+1615	fiction book	romaani
+1616	field	pelto
+1617	field road	peltotie
+1618	fig	viikuna
+1619	fight	tappelu
+1620	figure skater	taitoluistelija
+1621	figurine	figuuri
+1622	file	viila
+1623	file photo	arkistokuva
+1624	file cabinet	arkistokaappi
+1625	fill	täyttäminen
+1626	film camera	filmikamera
+1627	film director	elokuvaohjaaja
+1628	film format	filmiformaatti
+1629	film premiere	elokuvan ensi-ilta
+1630	film producer	elokuvatuottaja
+1631	filming	kuvaukset
+1632	filter	suodatin
+1633	fin	evä
+1634	hand	käsi
+1635	finish line	maaliviiva
+1636	fir	pihta
+1637	fir tree	pihta
+1638	fire	tuli
+1639	fire alarm	palohälytin
+1640	fire department	palokunta
+1641	fire truck	paloauto
+1642	fire escape	palotikkaat
+1643	fire hose	paloletku
+1644	fire pit	tulisija
+1645	fire station	paloasema
+1646	firecracker	paukku
+1647	fireman	palomies
+1648	fireplace	takka
+1649	firework	ilotulite
+1650	firework display	ilotulitus
+1651	first-aid kit	ensiapulaukku
+1652	fish	kala
+1653	fish boat	kalastusvene
+1654	fish market	kalatori
+1655	fish pond	kalalammikko
+1656	fishbowl	kalamalja
+1657	fisherman	kalastaja
+1658	fishing	onkiminen
+1659	fishing boat	kalastusvene
+1660	fishing net	kalaverkko
+1661	fishing pole	onkivapa
+1662	fishing village	kalastajakylä
+1663	fitness	kuntoilu
+1664	fitness course	kuntorata
+1665	five	viisi
+1666	fixture	valaisin
+1667	fjord	vuono
+1668	flag	lippu
+1669	flag pole	lipputanko
+1670	flake	hiutale
+1671	flame	liekki
+1672	flamingo	flamingo
+1673	flannel	flanelli
+1674	flap	läppä
+1675	flare	linssiheijastus
+1676	flash	salamavalo
+1677	flask	taskumatti
+1678	flat	litteä
+1679	flatfish	kampela
+1680	flavor	maku
+1681	flea	kirppu
+1682	flea market	kirpputori
+1683	fleet	laivasto
+1684	flight	lento
+1685	flight attendant	lentoemäntä
+1686	flip	voltti
+1687	flip-flop	varvastossu
+1688	flipchart	fläppitaulu
+1689	float	kelluminen
+1690	flock	parvi
+1691	flood	tulva
+1692	floor	lattia
+1693	floor fan	lattiatuuletin
+1694	floor mat	lattiamatto
+1695	floor plan	pohjapiirros
+1696	floor window	lattiaan ulottuva ikkuna
+1697	floral arrangement	kukka-asetelma
+1698	florist	floristi
+1699	floss	hammaslanka
+1700	flour	jauho
+1701	flow	virtaus
+1702	flower	kukka
+1703	flower basket	kukkakori
+1704	flower bed	kukkapenkki
+1705	flower box	kukkalaatikko
+1706	flower field	kukkaniitty
+1707	flower girl	kukkaistyttö
+1708	flower market	kukkatori
+1709	fluid	neste
+1710	flush	huuhtelu
+1711	flute	huilu
+1712	fly	kärpänen
+1713	fly fishing	perhokalastus
+1714	flyer	lentolehtinen
+1715	horse	hevonen
+1716	foam	vaahto
+1717	fog	sumu
+1718	foggy	sumuinen
+1719	foie gra	hanhenmaksa
+1720	foil	folio
+1721	folding chair	kokoontaitettava tuoli
+1722	leaf	lehti
+1723	folk artist	kansanmuusikko
+1724	folk dance	kansantanssi
+1725	folk rock artist	folk-rock-muusikko
+1726	fondant	sokerimassa
+1727	hotpot	kiinalainen fondyy
+1728	font	fontti
+1729	food	ruoka
+1730	food coloring	elintarvikeväri
+1731	food court	ruokamaailma
+1732	food processor	monitoimikone
+1733	food stand	ruokakoju
+1734	food truck	ruoka-auto
+1735	foosball	pöytäjalkapallo
+1736	foot	jalkaterä
+1737	foot bridge	kävelysilta
+1738	football	jalkapallo
+1739	football coach	jalkapallovalmentaja
+1740	football college game	collegefutisottelu
+1741	football match	jalkapallo-ottelu
+1742	football field	jalkapallokenttä
+1743	football game	jalkapallopeli
+1744	football helmet	amerikkalaisen jalkapallon kypärä
+1745	football player	jalkapalloilija
+1746	football stadium	jalkapallostadion
+1747	football team	jalkapallojoukkue
+1748	path	polku
+1749	footprint	jalanjälki
+1750	footrest	jalkatuki
+1751	footstall	jalusta
+1752	footwear	jalkineet
+1753	forbidden city	Kielletty kaupunki
+1754	ford	kahlaamo
+1755	forehead	otsa
+1756	forest	metsä
+1757	forest fire	metsäpalo
+1758	forest floor	metsänpohja
+1759	forest path	metsäpolku
+1760	forest road	metsätie
+1761	forge	sepänpaja
+1762	fork	haarukka
+1763	forklift	trukki
+1764	form	lomake
+1765	formal garden	muotopuutarha
+1766	formation	muodostelma
+1767	formula 1	Formula 1
+1768	fort	linnake
+1769	fortification	linnoitus
+1770	forward	hyökkääjä
+1771	fossil	fossiili
+1772	foundation	perustus
+1773	fountain	suihkulähde
+1774	fountain pen	täytekynä
+1775	fox	kettu
+1776	frame	kehys
+1777	freckle	pisama
+1778	highway	moottoritie
+1779	lorry	kuorma-auto
+1780	French	ranskalainen
+1781	French bulldog	ranskanbulldoggi
+1782	French fries	ranskalaiset perunat
+1783	French toast	köyhät ritarit
+1784	freshener	ilmanraikastin
+1785	fridge	jääkaappi
+1786	fried chicken	paistettu kana
+1787	fried egg	paistettu kananmuna
+1788	fried rice	paistettu riisi
+1789	friendship	ystävyys
+1790	frisbee	frisbee
+1791	frog	sammakko
+1792	frost	pakkanen
+1793	frosting	kuorrute
+1794	frosty	huurteinen
+1795	frozen	jäätynyt
+1796	fruit	hedelmä
+1797	fruit cake	hedelmäkakku
+1798	fruit dish	hedelmäkulho
+1799	fruit market	hedelmätori
+1800	fruit salad	hedelmäsalaatti
+1801	fruit stand	hedelmäkoju
+1802	fruit tree	hedelmäpuu
+1803	fruits shop	hedelmäkauppa
+1804	fry	paistaminen
+1805	frying pan	paistinpannu
+1806	fudge	fudge
+1807	fuel	polttoaine
+1808	fume hood	vetokaappi
+1809	fun	hauskuus
+1810	funeral	hautajaiset
+1811	fungi	sieni
+1812	funnel	suppilo
+1813	fur	turkki
+1814	fur coat	turkistakki
+1815	furniture	huonekalu
+1816	futon	futon
+1817	gadget	vempain
+1818	muzzle	kuonokoppa
+1819	galaxy	galaksi
+1820	gallery	galleria
+1821	game	peli
+1822	game board	pelilauta
+1823	game controller	peliohjain
+1824	ham	kinkku
+1825	gang	jengi
+1826	garage	autotalli
+1827	garage door	autotallin ovi
+1828	garage kit	pienoismallisarja
+1829	garbage	roskat
+1830	garden	puutarha
+1831	garden asparagus	tarhaparsa
+1832	garden hose	puutarhaletku
+1833	garden spider	ristihämähäkki
+1834	gardener	puutarhuri
+1835	gardening	puutarhanhoito
+1836	garfield	Karvinen
+1837	gargoyle	gargoili
+1838	wreath	seppele
+1839	garlic	valkosipuli
+1840	garment	vaatekappale
+1841	gas	kaasu
+1842	gas station	huoltoasema
+1843	gas stove	kaasuliesi
+1844	gasmask	kaasunaamari
+1845	collect	kerääminen
+1846	gathering	kokoontuminen
+1847	gauge	mittari
+1848	gazebo	huvimaja
+1849	gear	hammaspyörä
+1850	gecko	gekko
+1851	geisha	geisha
+1852	gel	geeli
+1853	general store	sekatavarakauppa
+1854	generator	generaattori
+1855	geranium	pelargoni
+1856	ghost	aave
+1857	gift	lahja
+1858	gift bag	lahjakassi
+1859	gift basket	lahjakori
+1860	gift box	lahjarasia
+1861	gift card	lahjakortti
+1862	gift shop	lahjatavarakauppa
+1863	gift wrap	lahjapaperi
+1864	gig	keikka
+1865	gin	gini
+1866	ginger	inkivääri
+1867	gingerbread	piparkakku
+1868	gingerbread house	piparkakkutalo
+1869	ginkgo tree	neidonhiuspuu
+1870	giraffe	kirahvi
+1871	girl	tyttö
+1872	give	antaminen
+1873	glacier	jäätikkö
+1874	gladiator	gladiaattori
+1875	glass bead	lasihelmi
+1876	glass bottle	lasipullo
+1877	glass bowl	lasikulho
+1878	glass box	lasivitriini
+1879	glass building	lasirakennus
+1880	glass door	lasiovi
+1881	glass floor	lasilattia
+1882	glass house	lasitalo
+1883	glass jar	lasipurkki
+1884	glass plate	lasilautanen
+1885	glass table	lasipöytä
+1886	glass vase	lasimaljakko
+1887	glass wall	lasiseinä
+1888	glass window	lasi-ikkuna
+1889	glasses	silmälasit
+1890	glaze	lasite
+1891	glider	purjelentokone
+1892	earth	maapallo
+1893	glove	käsine
+1894	glow	hehku
+1895	glue pudding	tahmea riisivanukas
+1896	go	kulkeminen
+1897	go for	lähteminen
+1898	goal	maali (urheilu)
+1899	goalkeeper	maalivahti
+1900	goat	vuohi
+1901	goat cheese	vuohenjuusto
+1902	gobi	Gobi
+1903	goggles	suojalasit
+1904	gold	kulta
+1905	gold medal	kultamitali
+1906	Golden Gate Bridge	Golden Gate -silta
+1907	golden retriever	kultainennoutaja
+1908	goldfish	kultakala
+1909	golf	golf
+1910	golf cap	golflippis
+1911	golf cart	golfauto
+1912	golf club	golfmaila
+1913	golf course	golfkenttä
+1914	golfer	golfaaja
+1915	goose	hanhi
+1916	gorilla	gorilla
+1917	gothic	goottilainen
+1918	gourd	kurpitsa
+1919	government	hallitus
+1920	government agency	viranomainen
+1921	gown	juhlapuku
+1922	graduate	valmistunut
+1923	graduation	valmistujaiset
+1924	grain	vilja
+1925	grampus	riisodelfiini
+1926	grand prix	Grand Prix
+1927	grandfather	isoisä
+1928	grandmother	isoäiti
+1929	grandparent	isovanhempi
+1930	granite	graniitti
+1931	granola	granola
+1932	grape	viinirypäle
+1933	grapefruit	greippi
+1934	wine	viini
+1935	grass	ruoho
+1936	grasshopper	heinäsirkka
+1937	grassland	ruohomaa
+1938	grassy	ruohoinen
+1939	grater	raastin
+1940	grave	hauta
+1941	gravel	sora
+1942	gravestone	hautakivi
+1943	gravy	ruskea kastike
+1944	gravy boat	kastikekulho
+1945	gray	harmaa
+1946	graze	laiduntaminen
+1947	grazing	laidunnus
+1948	green	vihreä
+1949	greenery	vehreys
+1950	greet	tervehtiminen
+1951	greeting	tervehdys
+1952	greeting card	tervehdyskortti
+1953	greyhound	vinttikoira
+1954	grid	ristikko
+1955	griddle	paistolevy
+1956	grill	grilli
+1957	grille	jäähdyttimen säleikkö
+1958	grilled eel	grillattu ankerias
+1959	grind	jauhaminen
+1960	grinder	mylly
+1961	grits	maissipuuro
+1962	grocery bag	ostospussi
+1963	grotto	grotti
+1964	ground squirrel	siiseli
+1965	group	ryhmä
+1966	group photo	ryhmäkuva
+1967	grove	lehto
+1968	grow	kasvaminen
+1969	guacamole	guacamole
+1970	guard	vartija
+1971	guard dog	vahtikoira
+1972	guest house	vierastalo
+1973	guest room	vierashuone
+1974	guide	opas
+1975	guinea pig	marsu
+1976	guitar	kitara
+1977	guitarist	kitaristi
+1978	gulf	merenlahti
+1979	gull	lokki
+1980	gun	ase
+1981	gundam	Gundam
+1982	gurdwara	gurdwara
+1983	guzheng	guzheng
+1984	gym	kuntosali
+1985	gymnast	voimistelija
+1986	habitat	elinympäristö
+1987	hacker	hakkeri
+1988	hail	rakeet
+1989	hair	hiukset
+1990	hair color	hiusväri
+1991	hair spray	hiuslakka
+1992	hairbrush	hiusharja
+1993	haircut	hiustenleikkuu
+1994	hairgrip	hiussolki
+1995	hairnet	hiusverkko
+1996	hairpin	hiusneula
+1997	hairstyle	kampaus
+1998	half	puolikas
+1999	hall	halli
+2000	halloween	halloween
+2001	halloween costume	halloween-asu
+2002	halloween pumpkin	halloween-kurpitsa
+2003	halter top	niskaan sidottava toppi
+2004	hamburg	Hampuri
+2005	hamburger	hampurilainen
+2006	hami melon	hami-meloni
+2007	hammer	vasara
+2008	hammock	riippumatto
+2009	hamper	pyykkikori
+2010	hamster	hamsteri
+2011	hand dryer	käsienkuivain
+2012	hand glass	käsipeili
+2013	hand towel	käsipyyhe
+2014	handbag	käsilaukku
+2015	handball	käsipallo
+2016	handcuff	käsiraudat
+2017	handgun	käsiase
+2018	handkerchief	nenäliina
+2019	handle	kahva
+2020	handsaw	käsisaha
+2021	handshake	kädenpuristus
+2022	handstand	käsilläseisonta
+2023	handwriting	käsiala
+2024	hanfu	hanfu
+2025	hang	roikkuminen
+2026	hangar	lentokonehalli
+2027	hanger	vaateripustin
+2028	happiness	onni
+2029	harbor	satama
+2030	harbor seal	kirjohylje
+2031	hard rock artist	hard rock -muusikko
+2032	hardback book	kovakantinen kirja
+2033	safety helmet	suojakypärä
+2034	hardware	laitteisto
+2035	hardware store	rautakauppa
+2036	hardwood	kovapuu
+2037	hardwood floor	parketti
+2038	mouth organ	huuliharppu
+2039	pipe organ	urut
+2040	harpsichord	cembalo
+2041	harvest	sato
+2042	harvester	leikkuupuimuri
+2043	hassock	rahi
+2044	hat	hattu
+2045	hatbox	hattulaatikko
+2046	hautboy	oboe
+2047	hawthorn	orapihlaja
+2048	hay	heinä
+2049	hayfield	heinäniitty
+2050	hazelnut	hasselpähkinä
+2051	head	pää
+2052	head coach	päävalmentaja
+2053	headlight	ajovalo
+2054	headboard	sängynpääty
+2055	headdress	päähine
+2056	headland	niemi
+2057	headquarter	pääkonttori
+2058	hearing	kuuleminen
+2059	heart	sydän
+2060	heart shape	sydämen muoto
+2061	heat	kuumuus
+2062	heater	lämmitin
+2063	heather	kanerva
+2064	hedge	pensasaita
+2065	hedgehog	siili
+2066	heel	kantapää
+2067	helicopter	helikopteri
+2068	heliport	helikopterikenttä
+2069	helmet	kypärä
+2070	help	auttaminen
+2071	hen	kana (naaras)
+2072	henna	henna
+2073	herb	yrtti
+2074	herd	lauma
+2075	hermit crab	erakkorapu
+2076	hero	sankari
+2077	heron	harmaahaikara
+2078	hibiscus	hibiskus
+2079	hibiscus flower	hibiskuksen kukka
+2080	hide	piiloutuminen
+2081	high bar	rekki
+2082	high heel	korkokenkä
+2083	highland	ylänkö
+2084	highlight	valoheijastus
+2085	hike	vaeltaminen
+2086	hiker	vaeltaja
+2087	hiking boot	vaelluskenkä
+2088	hiking equipment	retkeilyvarusteet
+2089	hill	kukkula
+2090	hill country	mäkimaa
+2091	hill station	vuoristolomakeskus
+2092	hillside	rinne
+2093	hindu temple	hindutemppeli
+2094	hinge	sarana
+2095	hip	lantio
+2096	hip hop artist	hiphop-artisti
+2097	hippo	virtahepo
+2098	historian	historioitsija
+2099	historic	historiallinen
+2100	history	historia
+2101	hockey	hockey
+2102	hockey arena	jäähalli
+2103	hockey game	jääkiekko-ottelu
+2104	hockey player	jääkiekkoilija
+2105	hockey stick	jääkiekkomaila
+2106	hoe	kuokka
+2107	hole	reikä
+2108	vacation	loma
+2109	holly	piikkipaatsama
+2110	holothurian	merimakkara
+2111	home	koti
+2112	home appliance	kodinkone
+2113	home base	kotipesä
+2114	home decor	kodin sisustus
+2115	home interior	kodin sisätila
+2116	home office	kotitoimisto
+2117	home theater	kotiteatteri
+2118	homework	kotitehtävä
+2119	hummus	hummus
+2120	honey	hunaja
+2121	beehive	mehiläispesä
+2122	honeymoon	häämatka
+2123	hood	huppu
+2124	hoodie	huppari
+2125	hook	koukku
+2126	jump	hyppääminen
+2127	horizon	horisontti
+2128	hornbill	sarvinokka
+2129	horned cow	sarvipäinen lehmä
+2130	hornet	herhiläinen
+2131	horror	kauhu
+2132	horror film	kauhuelokuva
+2133	horse blanket	hevosloimi
+2134	horse cart	hevoskärry
+2135	horse farm	hevostila
+2136	horse ride	ratsastusretki
+2137	horseback	ratsastus
+2138	horseshoe	hevosenkenkä
+2139	hose	letku
+2140	hospital	sairaala
+2141	hospital bed	sairaalasänky
+2142	hospital room	sairaalahuone
+2143	host	isäntä
+2144	inn	majatalo
+2145	hot	kuuma
+2146	hot air balloon	kuumailmapallo
+2147	hot dog	hodari
+2148	hot sauce	tulinen kastike
+2149	hot spring	kuuma lähde
+2150	hotel	hotelli
+2151	hotel lobby	hotellin aula
+2152	hotel room	hotellihuone
+2153	hotplate	keittolevy
+2154	hourglass	tiimalasi
+2155	house	talo
+2156	house exterior	talon julkisivu
+2157	houseplant	huonekasvi
+2158	hoverboard	hoverboard
+2159	howler	ulvoja-apina
+2160	huddle	kasautuminen
+2161	hug	halaus
+2162	hula hoop	hulavanne
+2163	person	henkilö
+2164	humidifier	ilmankostutin
+2165	hummingbird	kolibri
+2166	humpback whale	ryhävalas
+2167	hunt	metsästys
+2168	hunting lodge	metsästysmaja
+2169	hurdle	juoksuaita
+2170	hurricane	hurrikaani
+2171	husky	husky
+2172	hut	maja
+2173	hyaena	hyeena
+2174	hybrid	hybridi
+2175	hydrangea	hortensia
+2176	hydrant	paloposti
+2177	seaplane	vesitaso
+2178	ice	jää
+2179	ice bag	jääpussi
+2180	polar bear	jääkarhu
+2181	ice cave	jääluola
+2182	icecream	jäätelö
+2183	ice cream cone	jäätelötötterö
+2184	ice cream parlor	jäätelöbaari
+2185	ice cube	jääpala
+2186	ice floe	jäälautta
+2187	ice hockey player	jääkiekkopelaaja
+2188	ice hockey team	jääkiekkojoukkue
+2189	lollipop	tikkari
+2190	ice maker	jääpalakone
+2191	rink	luistinrata
+2192	ice sculpture	jääveistos
+2193	ice shelf	jäähylly
+2194	skate	luistin
+2195	ice skating	luistelu
+2196	iceberg	jäävuori
+2197	icicle	jääpuikko
+2198	icing	sokerikuorrute
+2199	icon	kuvake
+2200	id photo	passikuva
+2201	identity card	henkilökortti
+2202	igloo	iglu
+2203	light	valo
+2204	iguana	leguaani
+2205	illuminate	valaiseminen
+2206	illustration	kuvitus
+2207	image	kuva
+2208	impala	impala
+2209	incense	suitsuke
+2210	independence day	itsenäisyyspäivä
+2211	individual	yksilö
+2212	indoor	sisätila
+2213	indoor rower	soutulaite
+2214	induction cooker	induktioliesi
+2215	industrial area	teollisuusalue
+2216	industry	teollisuus
+2217	infantry	jalkaväki
+2218	inflatable boat	kumivene
+2219	information desk	neuvontapiste
+2220	infrastructure	infrastruktuuri
+2221	ingredient	ainesosa
+2222	inhalator	inhalaattori
+2223	injection	ruiske
+2224	injury	vamma
+2225	ink	muste
+2226	inking pad	leimasintyyny
+2227	inlet	merenlahdeke
+2228	inscription	kaiverrus
+2229	insect	hyönteinen
+2230	install	asentaminen
+2231	instrument	soitin
+2232	insulated cup	termosmuki
+2233	interaction	vuorovaikutus
+2234	interior design	sisustussuunnittelu
+2235	website	verkkosivusto
+2236	intersection	risteys
+2237	interview	haastattelu
+2238	invertebrate	selkärangaton
+2239	invitation	kutsu
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	kurjenmiekka
+2244	iron	silitysrauta
+2245	ironing board	silityslauta
+2246	irrigation system	kastelujärjestelmä
+2247	island	saari
+2248	islet	luoto
+2249	isopod	siira
+2250	ivory	norsunluu
+2251	ivy	muratti
+2252	izakaya	izakaya
+2253	jack	tunkki
+2254	jackcrab	taskurapu
+2255	jacket	takki
+2256	jacuzzi	poreallas
+2257	jade	jade
+2258	jaguar	jaguaari
+2259	jail cell	vankiselli
+2260	jam	hillo
+2261	japanese garden	japanilainen puutarha
+2262	jasmine	jasmiini
+2263	jaw	leuka
+2264	jay	närhi
+2265	jazz	jazz
+2266	jazz artist	jazzmuusikko
+2267	jazz fusion artist	jazz-fuusio-muusikko
+2268	jeans	farkut
+2269	jeep	maastoauto
+2270	jelly	hyytelö
+2271	jelly bean	hyytelöpapu
+2272	jellyfish	meduusa
+2273	jet	suihkukone
+2274	motorboat	moottorivene
+2275	jewel	jalokivi
+2276	jewellery	korut
+2277	jewelry shop	kultasepänliike
+2278	jigsaw puzzle	palapeli
+2279	rickshaw	riksa
+2280	jockey	jockey
+2281	jockey cap	ratsastuslakki
+2282	jog	hölkkä
+2283	joint	nivel
+2284	journalist	toimittaja
+2285	joystick	ohjaussauva
+2286	judge	tuomari
+2287	jug	kannu
+2288	juggle	jongleeraus
+2289	juice	mehu
+2290	juicer	mehulinko
+2291	jujube	jujuba
+2292	jump rope	hyppynaru
+2293	jumpsuit	haalari
+2294	jungle	viidakko
+2295	junkyard	romuttamo
+2296	kale	lehtikaali
+2297	kaleidoscope	kaleidoskooppi
+2298	kangaroo	kenguru
+2299	karaoke	karaoke
+2300	karate	karate
+2301	karting	karting
+2302	kasbah	kasba
+2303	kayak	kajakki
+2304	kebab	kebab
+2305	key	avain
+2306	keycard	avainkortti
+2307	khaki	khaki
+2308	kick	potku
+2309	kilt	kilt
+2310	kimono	kimono
+2311	kindergarden classroom	päiväkotihuone
+2312	kindergarten	päiväkoti
+2313	king	kuningas
+2314	king crab	kuningasrapu
+2315	kiss	suudelma
+2316	kit	rakennussarja
+2317	kitchen	keittiö
+2318	kitchen cabinet	keittiökaappi
+2319	kitchen counter	keittiön työtaso
+2320	kitchen floor	keittiön lattia
+2321	kitchen hood	liesikupu
+2322	kitchen island	keittiösaareke
+2323	kitchen sink	tiskiallas
+2324	kitchen table	keittiönpöytä
+2325	kitchen utensil	keittiöväline
+2326	kitchen window	keittiön ikkuna
+2327	kitchenware	keittiöastiat
+2328	kite	leija
+2329	kiwi	kiivi
+2330	knee pad	polvisuoja
+2331	kneel	polvistuminen
+2332	knife	veitsi
+2333	rider	ratsastaja
+2334	knit	neulominen
+2335	knitting needle	neulepuikko
+2336	knob	nuppi
+2337	knocker	ovikolkutin
+2338	knot	solmu
+2339	koala	koala
+2340	koi	koikarppi
+2341	ktv	karaokebaari
+2342	laboratory	laboratorio
+2343	lab coat	laboratoriotakki
+2344	label	etiketti
+2345	labrador	labradorinnoutaja
+2346	maze	labyrintti
+2347	lace	pitsi
+2348	lace dress	pitsimekko
+2349	ladder	tikkaat
+2350	ladle	kauha
+2351	ladybird	leppäkerttu
+2352	lagoon	laguuni
+2353	lake	järvi
+2354	lake district	järvialue
+2355	lake house	järvitalo
+2356	lakeshore	järvenranta
+2357	lamb	karitsa
+2358	lamb chop	lampaankyljys
+2359	lamp post	lyhtypylväs
+2360	lamp shade	lampunvarjostin
+2361	spear	keihäs
+2362	land	maa
+2363	land vehicle	maa-ajoneuvo
+2364	landfill	kaatopaikka
+2365	landing	laskeutuminen
+2366	landing deck	laskeutumiskansi
+2367	landmark	maamerkki
+2368	landscape	maisema
+2369	landslide	maanvyörymä
+2370	lanyard	kaulanauha
+2371	lantern	lyhty
+2372	lap	syli
+2373	laptop	kannettava tietokone
+2374	laptop keyboard	kannettavan näppäimistö
+2375	larva	toukka
+2376	lasagne	lasagne
+2377	laser	laser
+2378	lash	ripsi
+2379	lasso	lasso
+2380	latch	salpa
+2381	latex	lateksi
+2382	latte	maitokahvi
+2383	laugh	nauru
+2384	launch	laukaisu
+2385	launch event	tuotelanseeraus
+2386	launch party	julkistamisjuhla
+2387	laundromat	itsepalvelupesula
+2388	laundry	pyykki
+2389	laundry basket	pyykkikori
+2390	laundry room	pesutupa
+2391	lava	laava
+2392	lavender	laventeli
+2393	lawn	nurmikko
+2394	lawn wedding	puutarhahäät
+2395	lawyer	asianajaja
+2396	lay	makaaminen
+2397	lead	johdattaminen
+2398	lead singer	laulusolisti
+2399	lead to	johtaminen johonkin
+2400	leader	johtaja
+2401	leak	vuoto
+2402	lean	nojaaminen
+2403	learn	oppiminen
+2404	leash	talutushihna
+2405	leather	nahka
+2406	leather jacket	nahkatakki
+2407	leather shoe	nahkakenkä
+2408	speech	puhe
+2409	lecture hall	luentosali
+2410	lecture room	seminaarihuone
+2411	ledge	reunus
+2412	leftover	tähde
+2413	leg	jalka
+2414	legend	legenda
+2415	legging	leggingsit
+2416	legislative chamber	istuntosali
+2417	lego	Lego
+2418	legume	palkokasvi
+2419	lemon	sitruuna
+2420	lemon juice	sitruunamehu
+2421	lemonade	limonadi
+2422	lemur	lemuri
+2423	lens	objektiivi
+2424	lens flare	linssiheijastuma
+2425	lentil	linssi (kasvi)
+2426	leopard	leopardi
+2427	leotard	voimistelupuku
+2428	tights	sukkahousut
+2429	leprechaun	leprekauni
+2430	lesson	oppitunti
+2431	letter	kirje
+2432	mailbox	postilaatikko
+2433	letter logo	kirjainlogo
+2434	lettering	tekstaus
+2435	lettuce	keräsalaatti
+2436	level	vesivaaka
+2437	library	kirjasto
+2438	license	lisenssi
+2439	license plate	rekisterikilpi
+2440	lichen	jäkälä
+2441	lick	nuoleminen
+2442	lid	kansi (astian)
+2443	lie	makaaminen
+2444	life belt	pelastusrengas
+2445	life jacket	pelastusliivi
+2446	lifeboat	pelastusvene
+2447	lifeguard	hengenpelastaja
+2448	lift	nostaminen
+2449	light fixture	valaisin
+2450	light show	valoshow
+2451	light switch	valokatkaisin
+2452	lighting	valaistus
+2453	lightning	salama
+2454	lightning rod	ukkosenjohdatin
+2455	lilac	syreeni
+2456	lily	lilja
+2457	limb	raaja
+2458	lime	limetti
+2459	limestone	kalkkikivi
+2460	limo	limusiini
+2461	line	viiva
+2462	line art	viivapiirros
+2463	line up	jono
+2464	linen	pellava
+2465	liner	linja-alus
+2466	lion	leijona
+2467	lip balm	huulivoide
+2468	lipstick	huulipuna
+2469	liquid	neste
+2470	liquor store	alkoholiliike
+2471	list	luettelo
+2472	litchi	litsi
+2473	live	live-esitys
+2474	livestock	kotieläin
+2475	living room	olohuone
+2476	living space	asuintila
+2477	lizard	lisko
+2478	load	kuorma
+2479	loading dock	lastauslaituri
+2480	loafer	loaferi
+2481	hallway	eteinen
+2482	locate	paikantaminen
+2483	lock	ovilukko
+2484	lock chamber	sulkukammio
+2485	locker	pukukaappi
+2486	loft	loft
+2487	log	tukki
+2488	log cabin	hirsimökki
+2489	logo	logo
+2490	loki	Loki
+2491	long hair	pitkät hiukset
+2492	longboard	longboard
+2493	loom	kangaspuut
+2494	loop	lenkki
+2495	lose	häviäminen
+2496	lottery	arpajaiset
+2497	lotus	lootus
+2498	love	rakkaus
+2499	loveseat	kahden istuttava sohva
+2500	luggage	matkatavarat
+2501	lumber	sahatavara
+2502	lumberjack	metsuri
+2503	lunch	lounas
+2504	lunch box	eväsrasia
+2505	lush	rehevä
+2506	luxury	ylellisyys
+2507	luxury yacht	luksusjahti
+2508	mac	Mac
+2509	macadamia	makadamiapähkinä
+2510	macaque	makaki
+2511	macaroni	makaroni
+2512	macaw	ara
+2513	machete	viidakkoveitsi
+2514	machine	kone
+2515	machine gun	konekivääri
+2516	magazine	aikakauslehti
+2517	magic	taikuus
+2518	magician	taikuri
+2519	magnet	magneetti
+2520	magnifying glass	suurennuslasi
+2521	magnolia	magnolia
+2522	magpie	harakka
+2523	mahjong	mahjong
+2524	mahout	norsunkuljettaja
+2525	maid	palvelijatar
+2526	chain mail	rengaspaita
+2527	mail slot	postiluukku
+2528	make	tekeminen
+2529	makeover	muodonmuutos
+2530	makeup artist	maskeeraaja
+2531	makeup tool	meikkiväline
+2532	mallard	sinisorsa
+2533	mallard duck	sinisorsa
+2534	mallet	puunuija
+2535	mammal	nisäkäs
+2536	mammoth	mammutti
+2537	man	mies
+2538	management	liikkeenjohto
+2539	manager	esimies
+2540	manatee	manaatti
+2541	mandala	mandala
+2542	mandarin orange	mandariini
+2543	mandarine	mandariini
+2544	mane	harja (eläimen)
+2545	manga	manga
+2546	manger	seimi
+2547	mango	mango
+2548	mangosteen	mangostani
+2549	mangrove	mangrove
+2550	manhattan	Manhattan
+2551	manhole	viemärikaivo
+2552	manhole cover	kaivonkansi
+2553	manicure	manikyyri
+2554	mannequin	mallinukke
+2555	manor house	kartanorakennus
+2556	mansion	huvila
+2557	mantid	rukoilijasirkka
+2558	mantle	takanreunus
+2559	manufactured home	elementtitalo
+2560	manufacturing	valmistus
+2561	manuscript	käsikirjoitus
+2562	map	kartta
+2563	maple	vaahtera
+2564	maple leaf	vaahteranlehti
+2565	maple syrup	vaahterasiirappi
+2566	maraca	marakassi
+2567	marathon	maraton
+2568	marble	marmori
+2569	march	marssi
+2570	marching band	marssiorkesteri
+2571	mare	tamma
+2572	marigold	kehäkukka
+2573	marine	merijalkaväen sotilas
+2574	marine invertebrate	meren selkärangaton
+2575	marine mammal	merinisäkäs
+2576	puppet	marionetti
+2577	mark	merkintä
+2578	market	tori
+2579	market square	kauppatori
+2580	market stall	torikoju
+2581	marriage	avioliitto
+2582	martial	kamppailulaji
+2583	martial artist	kamppailija
+2584	martial arts gym	kamppailusali
+2585	martini	martini
+2586	martini glass	martinilasi
+2587	mascara	ripsiväri
+2588	mascot	maskotti
+2589	mashed potato	perunamuusi
+2590	masher	perunasurvin
+2591	mask	naamio
+2592	massage	hieronta
+2593	mast	masto
+2594	mat	alusmatto
+2595	matador	matadori
+2596	match	tulitikku
+2597	matchbox	tulitikkulaatikko
+2598	material	materiaali
+2599	mattress	patja
+2600	mausoleum	mausoleumi
+2601	maxi dress	maksimekko
+2602	meal	ateria
+2603	measuring cup	mitta-astia
+2604	measuring tape	mittanauha
+2605	meat	liha
+2606	meatball	lihapulla
+2607	mechanic	mekaanikko
+2608	mechanical fan	tuuletin
+2609	medal	mitali
+2610	media	media
+2611	medical equipment	lääkintälaitteet
+2612	medical image	lääketieteellinen kuva
+2613	medical staff	hoitohenkilökunta
+2614	medicine cabinet	lääkekaappi
+2615	medieval	keskiaikainen
+2616	medina	medina
+2617	meditation	meditaatio
+2618	meerkat	surikaatti
+2619	meet	kohtaaminen
+2620	melon	meloni
+2621	monument	muistomerkki
+2622	menu	ruokalista
+2623	mermaid	merenneito
+2624	net	verkko
+2625	mess	sotku
+2626	messenger bag	lähettilaukku
+2627	metal	metalli
+2628	metal artist	metallimuusikko
+2629	metal detector	metallinpaljastin
+2630	meter	mittari (laskuri)
+2631	mezzanine	välikerros
+2632	microphone	mikrofoni
+2633	microscope	mikroskooppi
+2634	microwave	mikroaaltouuni
+2635	midnight	keskiyö
+2636	milestone	virstanpylväs
+2637	military uniform	sotilasunivormu
+2638	milk	maito
+2639	milk can	maitotonkka
+2640	milk tea	maitotee
+2641	milkshake	pirtelö
+2642	mill	mylly
+2643	mine	kaivos
+2644	miner	kaivosmies
+2645	mineral	mineraali
+2646	mineral water	kivennäisvesi
+2647	miniskirt	minihame
+2648	miniature	pienoismalli
+2649	minibus	pikkubussi
+2650	minister	ministeri
+2651	minivan	tila-auto
+2652	mint	minttu
+2653	mint candy	minttukaramelli
+2654	mirror	peili
+2655	miss	neiti
+2656	missile	ohjus
+2657	mission	missio
+2658	mistletoe	misteli
+2659	mix	sekoittaminen
+2660	mixer	sähkövatkain
+2661	mixing bowl	sekoituskulho
+2662	mixture	seos
+2663	moat	vallihauta
+2664	mobility scooter	sähkömopo
+2665	model	malli
+2666	model car	pienoisauto
+2667	modern	moderni
+2668	modern tower	moderni torni
+2669	moisture	kosteus
+2670	mold	home
+2671	molding	koristelista
+2672	mole	maamyyrä
+2673	monarch	monarkki
+2674	money	raha
+2675	monitor	monitori
+2676	monk	munkki
+2677	monkey	apina
+2678	monkey wrench	jakoavain
+2679	monochrome	mustavalkoinen
+2680	monocycle	yksipyöräinen
+2681	monster truck	monsteriauto
+2682	moon	kuu
+2683	moon cake	kuukakku
+2684	moonlight	kuunvalo
+2685	moor	suo
+2686	moose	hirvi
+2687	swab	vanupuikko
+2688	moped	mopo
+2689	morning	aamu
+2690	morning fog	aamusumu
+2691	morning light	aamuvalo
+2692	morning sun	aamuaurinko
+2693	mortar	huhmar
+2694	mosaic	mosaiikki
+2695	mosque	moskeija
+2696	mosquito	hyttynen
+2697	moss	sammal
+2698	motel	motelli
+2699	moth	koi
+2700	mother	äiti
+2701	motherboard	emolevy
+2702	motif	aihe
+2703	sport	urheilu
+2704	motor	moottori
+2705	motorbike	moottoripyörä
+2706	motorcycle	moottoripyörä
+2707	motorcycle helmet	moottoripyöräkypärä
+2708	motorcycle racer	moottoripyöräkilpailija
+2709	motorcyclist	moottoripyöräilijä
+2710	motorsport	moottoriurheilu
+2711	mound	kumpare
+2712	mountain	vuori
+2713	mountain bike	maastopyörä
+2714	mountain biker	maastopyöräilijä
+2715	mountain biking	maastopyöräily
+2716	mountain gorilla	vuorigorilla
+2717	mountain lake	vuoristojärvi
+2718	mountain landscape	vuoristomaisema
+2719	mountain pass	vuoristosola
+2720	mountain path	vuoristopolku
+2721	mountain range	vuoristo
+2722	mountain river	vuoristojoki
+2723	mountain snowy	lumihuippuinen vuori
+2724	mountain stream	vuoristopuro
+2725	mountain view	vuoristonäkymä
+2726	mountain village	vuoristokylä
+2727	mountaineer	vuorikiipeilijä
+2728	mountaineering bag	vuorikiipeilyreppu
+2729	mouse	hiiri
+2730	mousepad	hiirimatto
+2731	mousetrap	hiirenloukku
+2732	mouth	suu
+2733	mouthwash	suuvesi
+2734	move	liikkuminen
+2735	movie poster	elokuvajuliste
+2736	movie ticket	elokuvalippu
+2737	mower	ruohonleikkuri
+2738	mp3 player	MP3-soitin
+2739	mr	herra
+2740	mud	muta
+2741	muffin	muffinssi
+2742	mug	muki
+2743	mulberry	silkkiäispuun marja
+2744	mulch	kuorikate
+2745	mule	muuli
+2746	municipality	kunta
+2747	mural	seinämaalaus
+2748	muscle	lihas
+2749	muscle car	muskeliauto
+2750	museum	museo
+2751	mushroom	sieni
+2752	music	musiikki
+2753	music festival	musiikkifestivaali
+2754	music stool	pianojakkara
+2755	music studio	musiikkistudio
+2756	music video performer	musiikkivideon esiintyjä
+2757	musical keyboard	koskettimet
+2758	musician	muusikko
+2759	mussel	sinisimpukka
+2760	mustard	sinappi
+2761	mythology	mytologia
+2762	nacho	nacho
+2763	nail polish	kynsilakka
+2764	nailfile	kynsiviila
+2765	nanny	lastenhoitaja
+2766	napkin	lautasliina
+2767	narrow	kapea
+2768	national flag	kansallislippu
+2769	nativity scene	seimiasetelma
+2770	natural history museum	luonnontieteellinen museo
+2771	nature	luonto
+2772	nature reserve	luonnonsuojelualue
+2773	navigation	navigointi
+2774	navratri	navaratri
+2775	navy	merivoimat
+2776	nebula	tähtisumu
+2777	neck	kaula
+2778	neckband	kaulanauha (panta)
+2779	necklace	kaulakoru
+2780	neckline	kaula-aukko
+2781	nectar	mesi
+2782	nectarine	nektariini
+2783	needle	neula
+2784	neighbor	naapuri
+2785	neighbourhood	naapurusto
+2786	neon	neon
+2787	neon light	neonvalo
+2788	nerve	hermo
+2789	nest	pesä
+2790	new year	uusivuosi
+2791	newborn	vastasyntynyt
+2792	newfoundland	newfoundlandinkoira
+2793	newlywed	vastavihitty
+2794	news	uutiset
+2795	news conference	lehdistötilaisuus
+2796	newsstand	lehtikioski
+2797	night	yö
+2798	night market	yömarkkinat
+2799	night sky	yötaivas
+2800	night view	yönäkymä
+2801	nightclub	yökerho
+2802	nightstand	yöpöytä
+2803	noodle	nuudeli
+2804	nose	nenä
+2805	noseband	turpahihna
+2806	note	muistiinpano
+2807	notebook	muistikirja
+2808	notepad	muistilehtiö
+2809	notepaper	muistilappu
+2810	notice	ilmoitus
+2811	number icon	numerokuvake
+2812	nun	nunna
+2813	nurse	sairaanhoitaja
+2814	nursery	lastenkamari
+2815	nursing home	hoitokoti
+2816	nut	pähkinä
+2817	nutcracker	pähkinänsärkijä
+2818	oak	tammi
+2819	oak tree	tammi
+2820	oar	airo
+2821	oasis	keidas
+2822	oast house	humalakuivaamo
+2823	oatmeal	kaurapuuro
+2824	oats	kaura
+2825	obelisk	obeliski
+2826	observation tower	näkötorni
+2827	observatory	observatorio
+2828	obstacle course	esterata
+2829	sea	meri
+2830	octopus	mustekala
+2831	offer	tarjous
+2832	office	toimisto
+2833	office building	toimistorakennus
+2834	office chair	toimistotuoli
+2835	office cubicle	toimistokoppi
+2836	office desk	kirjoituspöytä
+2837	office supply	toimistotarvike
+2838	office window	toimiston ikkuna
+2839	officer	upseeri
+2840	official	virkamies
+2841	oil	öljy
+2842	oil lamp	öljylamppu
+2843	oil painting	öljymaalaus
+2844	oilrig	öljynporauslautta
+2845	okra	okra
+2846	old photo	vanha valokuva
+2847	olive	oliivi
+2848	olive oil	oliiviöljy
+2849	olive tree	oliivipuu
+2850	omelet	munakas
+2851	onion	sipuli
+2852	onion ring	sipulirengas
+2853	opal	opaali
+2854	open	avoin
+2855	opening	aukko
+2856	opening ceremony	avajaisseremonia
+2857	opera	ooppera
+2858	opera house	oopperatalo
+2859	operate	laitteen käyttö
+2860	operating room	leikkaussali
+2861	operation	leikkaus
+2862	optical shop	optikkoliike
+2863	orangutan	oranki
+2864	orange	appelsiini
+2865	orange juice	appelsiinimehu
+2866	orange tree	appelsiinipuu
+2867	orangery	orangeria
+2868	orbit	kiertorata
+2869	orchard	hedelmätarha
+2870	orchestra pit	orkesterimonttu
+2871	orchid	orkidea
+2872	order	tilaus
+2873	organization	organisaatio
+2874	origami	origami
+2875	ornament	ornamentti
+2876	osprey	kalasääski
+2877	ostrich	strutsi
+2878	otter	saukko
+2879	out	ulkona
+2880	outcrop	kalliopaljastuma
+2881	outdoor	ulkoilma
+2882	outhouse	huussi
+2883	electric outlet	pistorasia
+2884	outline	ääriviiva
+2885	oval	soikio
+2886	oven	uuni
+2887	overall	lappuhaalari
+2888	overcoat	päällystakki
+2889	overpass	ylikulkusilta
+2890	owl	pöllö
+2891	oyster	osteri
+2892	teething ring	purulelu
+2893	pack	pakkaus
+2894	package	paketti
+2895	paddock	hevoshaka
+2896	police van	poliisin pakettiauto
+2897	padlock	riippulukko
+2898	paella	paella
+2899	pagoda	pagodi
+2900	pain	kipu
+2901	paint brush	sivellin
+2902	painter	maalari
+2903	paisley bandanna	paisley-huivi
+2904	palace	palatsi
+2905	palette	paletti
+2906	paling	säleaita
+2907	pall	ruumisvaate
+2908	palm tree	palmu
+2909	pan	pannu
+2910	pancake	pannukakku
+2911	panda	panda
+2912	panel	paneeli
+2913	panorama	panoraama
+2914	pansy	orvokki
+2915	pant	housut
+2916	pantry	ruokakomero
+2917	pants	housut
+2918	pantyhose	sukkahousut
+2919	papaya	papaija
+2920	paper	paperi
+2921	paper bag	paperipussi
+2922	paper cutter	paperileikkuri
+2923	paper lantern	paperilyhty
+2924	paper plate	kertakäyttölautanen
+2925	paper towel	talouspaperi
+2926	paperback book	pokkari
+2927	paperweight	paperipaino
+2928	parachute	laskuvarjo
+2929	parade	paraati
+2930	paradise	paratiisi
+2931	parrot	papukaija
+2932	paramedic	ensihoitaja
+2933	paraquet	undulaatti
+2934	parasail	varjoliito
+2935	paratrooper	laskuvarjojääkäri
+2936	parchment	pergamentti
+2937	parish	seurakunta
+2938	park	puisto
+2939	park bench	puistonpenkki
+2940	parking	pysäköinti
+2941	parking garage	pysäköintitalo
+2942	parking meter	pysäköintimittari
+2943	parking sign	pysäköintimerkki
+2944	parliament	parlamentti
+2945	parsley	persilja
+2946	participant	osanottaja
+2947	partner	kumppani
+2948	partridge	peltopyy
+2949	party	juhlat
+2950	party hat	juhlahattu
+2951	pass	kulkulupa
+2952	passage	läpikulku
+2953	passbook	säästökirja
+2954	passenger	matkustaja
+2955	passenger ship	matkustaja-alus
+2956	passenger train	matkustajajuna
+2957	passion fruit	passionhedelmä
+2958	passport	passi
+2959	pasta	pasta
+2960	paste	tahna
+2961	pastry	leivos
+2962	pasture	laidun
+2963	patch	kangasmerkki
+2964	patient	potilas
+2965	pattern	kuvio
+2966	pavement	jalkakäytävä
+2967	pavilion	paviljonki
+2968	paw	tassu
+2969	pay	maksaminen
+2970	payphone	kolikkopuhelin
+2971	pea	herne
+2972	peace	rauha
+2973	peach	persikka
+2974	peacock	riikinkukko
+2975	peak	huippu
+2976	peanut	maapähkinä
+2977	peanut butter	maapähkinävoi
+2978	pear	päärynä
+2979	pearl	helmi
+2980	pebble	pikkukivi
+2981	pecan	pekaanipähkinä
+2982	pedestrian	jalankulkija
+2983	pedestrian bridge	jalankulkusilta
+2984	pedestrian street	kävelykatu
+2985	peel	kuori
+2986	peeler	kuorimaveitsi
+2987	pegboard	reikälevy
+2988	pegleg	puujalka
+2989	pelican	pelikaani
+2990	pen	kynä
+2991	penalty kick	rangaistuspotku
+2992	pencil	lyijykynä
+2993	pencil case	penaali
+2994	pencil sharpener	teroitin
+2995	pencil skirt	kynähame
+2996	pendant	riipus
+2997	pendulum	heiluri
+2998	penguin	pingviini
+2999	peninsula	niemimaa
+3000	pennant	viiri
+3001	penny	penni
+3002	piggy bank	säästöpossu
+3003	peony	pioni
+3004	pepper	pippuri
+3005	pepper grinder	pippurimylly
+3006	peppercorn	pippurinmarja
+3007	pepperoni	pepperoni
+3008	perch	ahven
+3009	perform	esittäminen
+3010	performance	esitys
+3011	performance arena	tapahtumahalli
+3012	perfume	hajuvesi
+3013	pergola	pergola
+3014	persian cat	persialainen kissa
+3015	persimmon	kaki
+3016	personal care	henkilökohtainen hygienia
+3017	personal flotation device	kelluntaväline
+3018	pest	tuholainen
+3019	pet	lemmikki
+3020	pet shop	eläinkauppa
+3021	pet store	eläinkauppa
+3022	petal	terälehti
+3023	petunia	petunia
+3024	church bench	kirkonpenkki
+3025	pheasant	fasaani
+3026	phenomenon	ilmiö
+3027	philosopher	filosofi
+3028	phone	puhelin
+3029	phonebook	puhelinluettelo
+3030	record player	levysoitin
+3031	photo	valokuva
+3032	photo booth	valokuvakoppi
+3033	photo frame	valokuvakehys
+3034	photography	valokuvaus
+3035	physicist	fyysikko
+3036	physics laboratory	fysiikan laboratorio
+3037	pianist	pianisti
+3038	piano	piano
+3039	plectrum	plektra
+3040	pick up	nostaminen (maasta)
+3041	pickle	suolakurkku
+3042	picnic	piknik
+3043	picnic area	piknikpaikka
+3044	picnic basket	piknikkori
+3045	picnic table	piknikpöytä
+3046	picture	kuva
+3047	picture frame	taulunkehys
+3048	pie	piirakka
+3049	pigeon	kyyhkynen
+3050	pilgrim	pyhiinvaeltaja
+3051	tablet	tabletti
+3052	pillow	tyyny
+3053	pilot	pilotti
+3054	pilot boat	luotsivene
+3055	pin	pinssi
+3056	pine	mänty
+3057	pine cone	männynkäpy
+3058	pine forest	männikkö
+3059	pine nut	pinjansiemen
+3060	pineapple	ananas
+3061	table tennis table	pingispöytä
+3062	table tennis	pöytätennis
+3063	pink	vaaleanpunainen
+3064	pint	tuoppi
+3065	pipa	pipa
+3066	pipe	putki
+3067	pipe bowl	piipun pesä
+3068	pirate	merirosvo
+3069	pirate flag	merirosvolippu
+3070	pirate ship	merirosvolaiva
+3071	pistachio	pistaasipähkinä
+3072	ski slope	laskettelurinne
+3073	pocket bread	pitaleipä
+3074	pitaya	lohikäärmehedelmä
+3075	pitbull	pitbull
+3076	pitch	pelikenttä
+3077	pitcher	kannu
+3078	pitcher plant	kannukasvi
+3079	pitchfork	talikko
+3080	pizza	pizza
+3081	pizza cutter	pizzaleikkuri
+3082	pizza pan	pizzavuoka
+3083	pizzeria	pizzeria
+3084	placard	mielenosoituskyltti
+3085	place	paikka
+3086	place mat	pöytätabletti
+3087	plaid	ruutukuvio
+3088	plain	tasanko
+3089	plan	suunnitelma
+3090	planet	planeetta
+3091	planet earth	planeetta Maa
+3092	plank	lankku
+3093	plant	kasvi
+3094	plantation	viljelmä
+3095	planting	istuttaminen
+3096	plaque	muistolaatta
+3097	plaster	kipsi
+3098	plastic	muovi
+3099	plasticine	muovailuvaha
+3100	plateau	ylätasanko
+3101	platform	asemalaituri
+3102	platinum	platina
+3103	platter	tarjoiluvati
+3104	play	leikkiminen
+3105	play badminton	sulkapallon pelaaminen
+3106	play baseball	baseballin pelaaminen
+3107	play basketball	koripallon pelaaminen
+3108	play billiard	biljardin pelaaminen
+3109	play football	jalkapallon pelaaminen
+3110	play pong	pingiksen pelaaminen
+3111	play tennis	tenniksen pelaaminen
+3112	play volleyball	lentopallon pelaaminen
+3113	player	pelaaja
+3114	playground	leikkipuisto
+3115	playhouse	leikkimökki
+3116	playing card	pelikortti
+3117	playing chess	shakin pelaaminen
+3118	playing golf	golfin pelaaminen
+3119	playing mahjong	mahjongin pelaaminen
+3120	playingfield	urheilukenttä
+3121	playpen	leikkikehä
+3122	playroom	leikkihuone
+3123	plaza	aukio
+3124	plier	pihdit
+3125	plot	tontti
+3126	plow	aura
+3127	plug	pistotulppa
+3128	plug hat	silinterihattu
+3129	plum	luumu
+3130	plumber	putkimies
+3131	plumbing fixture	vesikaluste
+3132	plume	sulkatöyhtö
+3133	plywood	vaneri
+3134	pocket	tasku
+3135	pocket watch	taskukello
+3136	pocketknife	linkkuveitsi
+3137	pod	palko
+3138	podium	koroke
+3139	poetry	runous
+3140	poinsettia	joulutähti
+3141	point	piste
+3142	pointer	osoitin
+3143	poker card	pokerikortti
+3144	poker chip	pokerimerkki
+3145	poker table	pokeripöytä
+3146	pole	tanko
+3147	polecat	hilleri
+3148	police	poliisi
+3149	police car	poliisiauto
+3150	police dog	poliisikoira
+3151	police station	poliisiasema
+3152	politician	poliitikko
+3153	polka dot	pilkkukuvio
+3154	pollen	siitepöly
+3155	pollution	saastuminen
+3156	polo	poolo
+3157	polo neck	poolokaulus
+3158	polo shirt	pikeepaita
+3159	pomegranate	granaattiomena
+3160	pomeranian	kääpiöpystykorva
+3161	poncho	poncho
+3162	pond	lampi
+3163	ponytail	poninhäntä
+3164	poodle	villakoira
+3165	pool	uima-allas
+3166	pop	pop
+3167	pop artist	pop-artisti
+3168	popcorn	popcorn
+3169	pope	paavi
+3170	poppy	unikko
+3171	porcelain	posliini
+3172	porch	kuisti
+3173	pork	sianliha
+3174	porridge	puuro
+3175	portable battery	varavirtalähde
+3176	portal	portaali
+3177	portfolio	kansio
+3178	porthole	valoventtiili
+3179	portrait	muotokuva
+3180	portrait session	muotokuvaus
+3181	pose	poseeraus
+3182	possum	pussirotta
+3183	post	tolppa
+3184	post office	postitoimisto
+3185	stamp	postimerkki
+3186	postcard	postikortti
+3187	poster	juliste
+3188	poster page	julistesivu
+3189	pot	kattila
+3190	potato	peruna
+3191	potato chip	perunalastu
+3192	potato salad	perunasalaatti
+3193	potholder	patalappu
+3194	potty	potta
+3195	pouch	pussi
+3196	poultry	siipikarja
+3197	pound	punta
+3198	pour	kaataminen
+3199	powder	jauhe
+3200	power line	sähkölinja
+3201	power plugs and sockets	pistorasiat ja pistotulpat
+3202	power see	konesaha
+3203	power station	voimalaitos
+3204	practice	harjoitus
+3205	Prague Castle	Prahan linna
+3206	prayer	rukous
+3207	preacher	saarnaaja
+3208	premiere	ensi-ilta
+3209	prescription	lääkemääräys
+3210	show	show
+3211	presentation	esitelmä
+3212	president	presidentti
+3213	press room	lehdistöhuone
+3214	pressure cooker	painekattila
+3215	pretzel	rinkeli
+3216	prince	prinssi
+3217	princess	prinsessa
+3218	print	painate
+3219	printed page	painettu sivu
+3220	printer	tulostin
+3221	printing	painaminen
+3222	prison	vankila
+3223	produce	tuoretuotteet
+3224	product	tuote
+3225	profession	ammatti
+3226	professional	ammattilainen
+3227	professor	professori
+3228	project picture	projektikuva
+3229	projection screen	valkokangas
+3230	projector	projektori
+3231	prom	päättäjäistanssiaiset
+3232	promenade	rantabulevardi
+3233	propeller	potkuri
+3234	prophet	profeetta
+3235	proposal	kosinta
+3236	protective suit	suojapuku
+3237	protest	protesti
+3238	protester	mielenosoittaja
+3239	publication	julkaisu
+3240	publicity portrait	mainoskuva
+3241	ice hockey	jääkiekko
+3242	pudding	vanukas
+3243	puddle	lätäkkö
+3244	puff	tuulihattu
+3245	puffin	lunni
+3246	pug	mopsi
+3247	pull	vetäminen
+3248	pulpit	saarnatuoli
+3249	pulse	pulssi
+3250	pump	pumppu
+3251	pumpkin	kurpitsa
+3252	pumpkin pie	kurpitsapiirakka
+3253	pumpkin seed	kurpitsansiemen
+3254	punch bag	nyrkkeilysäkki
+3255	punch	nyrkinisku
+3256	student	oppilas
+3257	purple	violetti
+3258	push	työntäminen
+3259	putt	puttaus
+3260	puzzle	arvoitus
+3261	tower	torni
+3262	pyramid	pyramidi
+3263	python	python
+3264	qr code	QR-koodi
+3265	quail	viiriäinen
+3266	quarry	louhos
+3267	quarter	neljännes
+3268	quartz	kvartsi
+3269	queen	kuningatar
+3270	quesadilla	quesadilla
+3271	queue	jono
+3272	quiche	kiche
+3273	quilt	tikkipeitto
+3274	quilting	tilkkutyö
+3275	quote	lainaus
+3276	rabbit	kani
+3277	raccoon	pesukarhu
+3278	race	kilpa-ajo
+3279	race track	kilparata
+3280	raceway	ravirata
+3281	race car	kilpa-auto
+3282	racket	maila
+3283	radar	tutka
+3284	radiator	lämpöpatteri
+3285	radio	radio
+3286	raft	lautta (tukki)
+3287	rag doll	räsynukke
+3288	rail	kisko
+3289	railcar	rautatievaunu
+3290	railroad	rautatie
+3291	railroad bridge	rautatiesilta
+3292	railway line	rautatielinja
+3293	railway station	rautatieasema
+3294	rain	sade
+3295	rain boot	kumisaapas
+3296	rainbow	sateenkaari
+3297	rainbow trout	kirjolohi
+3298	raincoat	sadetakki
+3299	rainforest	sademetsä
+3300	rainy	sateinen
+3301	raisin	rusina
+3302	rake	harava
+3303	ram	pässi
+3304	ramp	luiska
+3305	rapeseed	rapsi
+3306	rapid	koski
+3307	rapper	räppäri
+3308	raspberry	vadelma
+3309	rat	rotta
+3310	ratchet	räikkä
+3311	raven	korppi
+3312	ravine	rotko
+3313	ray	rausku
+3314	razor	partakone
+3315	razor blade	partaterä
+3316	read	lukeminen
+3317	reading	lukeminen
+3318	reamer	kalvain
+3319	rear	takaosa
+3320	rear light	takavalo
+3321	rear view	takanäkymä
+3322	rearview mirror	taustapeili
+3323	receipt	kuitti
+3324	receive	vastaanottaminen
+3325	reception	vastaanotto
+3326	recipe	ruokaohje
+3327	record	äänilevy
+3328	record producer	musiikkituottaja
+3329	recorder	nokkahuilu
+3330	recording studio	äänitysstudio
+3331	recreation room	harrastetila
+3332	recreational vehicle	asuntoauto
+3333	rectangle	suorakulmio
+3334	recycling	kierrätys
+3335	recycling bin	kierrätysastia
+3336	red	punainen
+3337	red carpet	punainen matto
+3338	red flag	punainen lippu
+3339	red panda	kultapanda
+3340	red wine	punaviini
+3341	redwood	punapuu
+3342	reed	ruoko
+3343	reef	riutta
+3344	reel	kela
+3345	referee	erotuomari
+3346	reflect	heijastaminen
+3347	reflection	heijastus
+3348	reflector	heijastin
+3349	register	kassakone
+3350	rein	ohjas
+3351	reindeer	poro
+3352	relax	rentoutuminen
+3353	release	julkaisu
+3354	relief	reliefi
+3355	religion	uskonto
+3356	religious	uskonnollinen
+3357	relish	relissi
+3358	remain	jäänne
+3359	remodel	remontti
+3360	remote	kaukosäädin
+3361	remove	poistaminen
+3362	repair	korjaus
+3363	repair shop	korjaamo
+3364	reptile	matelija
+3365	rescue	pelastus
+3366	rescuer	pelastaja
+3367	research	tutkimus
+3368	researcher	tutkija
+3369	reservoir	tekojärvi
+3370	residence	asuinpaikka
+3371	residential neighborhood	asuinalue
+3372	resin	hartsi
+3373	resort	lomakeskus
+3374	resort town	lomakaupunki
+3375	restaurant kitchen	ravintolan keittiö
+3376	restaurant patio	ravintolan terassi
+3377	restroom	wc
+3378	retail	vähittäiskauppa
+3379	retriever	noutaja
+3380	retro	retro
+3381	reveal	paljastaminen
+3382	rhinoceros	sarvikuono
+3383	rhododendron	alppiruusu
+3384	rib	kylkiluu
+3385	ribbon	koristenauha
+3386	rice	riisi
+3387	rice cooker	riisinkeitin
+3388	rice field	riisipelto
+3389	ride	kyyti
+3390	ridge	harjanne
+3391	riding	ratsastus
+3392	rifle	kivääri
+3393	rim	vanne
+3394	ring	sormus
+3395	riot	mellakka
+3396	ripple	väreily
+3397	rise	nousu
+3398	rise building	tornitalo
+3399	river	joki
+3400	river bank	joenranta
+3401	river boat	jokilaiva
+3402	river valley	jokilaakso
+3403	riverbed	joenuoma
+3404	road	tie
+3405	road sign	liikennemerkki
+3406	road trip	automatka
+3407	roadside	tienvarsi
+3408	roast chicken	paistettu kana
+3409	robe	kaapu
+3410	robin	punarinta
+3411	robot	robotti
+3412	stone	kivi
+3413	rock arch	kivikaari
+3414	rock artist	rock-muusikko
+3415	rock band	rock-yhtye
+3416	rock climber	kalliokiipeilijä
+3417	rock climbing	kalliokiipeily
+3418	rock concert	rock-konsertti
+3419	rock face	kallioseinämä
+3420	rock formation	kallion muodostuma
+3421	rocker	rokkari
+3422	rocket	raketti
+3423	rocking chair	keinutuoli
+3424	rocky	kivikkoinen
+3425	rodent	jyrsijä
+3426	rodeo	rodeo
+3427	rodeo arena	rodeoareena
+3428	roe	mäti
+3429	roe deer	metsäkauris
+3430	roller	tela
+3431	coaster	vuoristorata
+3432	roller skate	rullaluistin
+3433	roller skates	rullaluistin
+3434	rolling pin	kaulin
+3435	romance	romanssi
+3436	romantic	romanttinen
+3437	roof	katto
+3438	roof garden	kattopuutarha
+3439	room	huone
+3440	room divider	tilanjakaja
+3441	root	juuri
+3442	root beer	root beer
+3443	rope bridge	riippusilta
+3444	rosary	rukousnauha
+3445	rose	ruusu
+3446	rosemary	rosmariini
+3447	rosy cloud	vaaleanpunainen pilvi
+3448	rottweiler	rottweiler
+3449	round table	pyöreä pöytä
+3450	router	reititin
+3451	row	rivi
+3452	rowan	pihlaja
+3453	royal	kuninkaallinen
+3454	rubber stamp	kumileimasin
+3455	rubble	rauniokasa
+3456	rubik's cube	Rubikin kuutio
+3457	ruby	rubiini
+3458	ruffle	röyhelö
+3459	rugby	rugby
+3460	rugby ball	rugbypallo
+3461	rugby player	rugbynpelaaja
+3462	ruins	rauniot
+3463	ruler	viivoitin
+3464	rum	rommi
+3465	run	juokseminen
+3466	runner	juoksija
+3467	running shoe	juoksukenkä
+3468	rural	maaseutumainen
+3469	rust	ruoste
+3470	rustic	rustiikki
+3471	rye	ruis
+3472	sack	säkki
+3473	saddle	satula
+3474	saddlebag	satulalaukku
+3475	safari	safari
+3476	safe	kassakaappi
+3477	safety vest	huomioliivi
+3478	sage	salvia
+3479	sail	purje
+3480	sailboat	purjevene
+3481	sailing	purjehdus
+3482	sailor	merimies
+3483	squirrel monkey	oravapinaatti
+3484	sake	sake
+3485	salad	salaatti
+3486	salad bowl	salaattikulho
+3487	salamander	salamanteri
+3488	salami	salami
+3489	sale	alennusmyynti
+3490	salmon	lohi
+3491	salon	salonki
+3492	salsa	salsa
+3493	salt	suola
+3494	salt and pepper shakers	suola- ja pippurisirotin
+3495	salt lake	suolajärvi
+3496	salt marsh	suoniitty
+3497	salt shaker	suolasirotin
+3498	salute	kunnianteko
+3499	samoyed	samojedinkoira
+3500	samurai	samurai
+3501	sand	hiekka
+3502	sand bar	hiekkasärkkä
+3503	sand box	hiekkalaatikko
+3504	sand castle	hiekkalinna
+3505	sand sculpture	hiekkaveistos
+3506	sandal	sandaali
+3507	sandwich	voileipä
+3508	sanitary napkin	terveysside
+3509	santa claus	joulupukki
+3510	sapphire	safiiri
+3511	sardine	sardiini
+3512	sari	sari
+3513	sashimi	sashimi
+3514	satay	satay
+3515	satchel	koululaukku
+3516	satellite	satelliitti
+3517	satin	satiini
+3518	sauce	kastike
+3519	saucer	teevati
+3520	sauna	sauna
+3521	sausage	makkara
+3522	savanna	savanni
+3523	saw	saha
+3524	sawbuck	sahapukki
+3525	sax	saksofoni
+3526	saxophonist	saksofonisti
+3527	scaffold	rakennustelineet
+3528	scale	vaaka
+3529	scale model	mittakaavamalli
+3530	scallop	kampasimpukka
+3531	scar	arpi
+3532	strawman	linnunpelätin
+3533	scarf	kaulaliina
+3534	scene	kohtaus
+3535	scenery	maisemakuva
+3536	schnauzer	snautseri
+3537	school	koulu
+3538	school bus	koulubussi
+3539	school uniform	koulupuku
+3540	schoolhouse	koulutalo
+3541	schooner	kuunari
+3542	science	tiede
+3543	science fiction film	tieteiselokuva
+3544	science museum	tiedemuseo
+3545	scientist	tiedemies
+3546	scissors	sakset
+3547	wall lamp	seinävalaisin
+3548	scone	skonssi
+3549	scoop	annostelukauha
+3550	scooter	potkulauta
+3551	score	pistetilanne
+3552	scoreboard	tulostaulu
+3553	scorpion	skorpioni
+3554	scout	partiolainen
+3555	scrambled egg	munakokkeli
+3556	scrap	romu
+3557	scraper	kaavin
+3558	scratch	naarmu
+3559	screen	näyttöruutu
+3560	screen door	hyttysverkko-ovi
+3561	screenshot	kuvakaappaus
+3562	screw	ruuvi
+3563	screwdriver	ruuvimeisseli
+3564	scroll	kirjakäärö
+3565	scrub	pensaikko
+3566	scrubbing brush	kuurausharja
+3567	sculptor	kuvanveistäjä
+3568	sculpture	veistos
+3569	sea cave	merenrantaluola
+3570	sea ice	merijää
+3571	sea lion	merileijona
+3572	sea turtle	merikilpikonna
+3573	sea urchin	merisiili
+3574	seabass	meriahven
+3575	seabed	merenpohja
+3576	seabird	merilintu
+3577	seafood	äyriäiset
+3578	seahorse	merihevonen
+3579	seal	hylje
+3580	sea view	merinäköala
+3581	seashell	simpukankuori
+3582	seaside resort	merenrantalomakohde
+3583	season	vuodenaika
+3584	seat	istuin
+3585	seat belt	turvavyö
+3586	seaweed	merilevä
+3587	secretary	sihteeri
+3588	security	turvallisuus
+3589	sedan	sedan
+3590	see	näkeminen
+3591	seed	siemen
+3592	seesaw	keinulauta
+3593	segway	Segway
+3594	selfie	selfie
+3595	sell	myyminen
+3596	seminar	seminaari
+3597	sense	aisti
+3598	sensor	anturi
+3599	server	palvelin
+3600	server room	palvelinhuone
+3601	service	palvelu
+3602	set	setti
+3603	sewing machine	ompelukone
+3604	shadow	varjo
+3605	shake	ravistaminen
+3606	shaker	ravistin
+3607	shampoo	shampoo
+3608	shape	muoto
+3609	share	jakaminen
+3610	shark	hai
+3611	sharpener	veitsenteroitin
+3612	sharpie	tussi
+3613	shaver	parranajokone
+3614	shaving cream	partavaahto
+3615	shawl	hartiahuivi
+3616	shear	keritseminen
+3617	shears	oksasakset
+3618	sheep	lammas
+3619	sheet	lakana
+3620	sheet music	nuottilehti
+3621	shelf	hylly
+3622	shell	simpukka
+3623	shellfish	äyriäinen
+3624	shelter	suojakatos
+3625	shelve	hyllylevy
+3626	shepherd	paimen
+3627	sherbert	sorbetti
+3628	shiba inu	shiba inu
+3629	shine	kiilto
+3630	shipping	lähetys
+3631	shipping container	rahtikontti
+3632	shipwreck	laivanhylky
+3633	shipyard	telakka
+3634	shirt	paita
+3635	shirtless	ilman paitaa
+3636	shoal	kalaparvi
+3637	shoe	kenkä
+3638	shoe box	kenkälaatikko
+3639	shoe shop	kenkäkauppa
+3640	shoe tree	kenkälesti
+3641	shoot	ampuminen
+3642	shooting basketball guard	heittävä koripalloilija
+3643	shop window	näyteikkuna
+3644	shopfront	liikkeen julkisivu
+3645	shopper	ostaja
+3646	shopping	ostoksilla käynti
+3647	shopping bag	ostoskassi
+3648	shopping basket	ostoskori
+3649	shopping cart	ostoskärry
+3650	mall	kauppakeskus
+3651	shopping street	ostoskatu
+3652	shore	ranta-alue
+3653	shoreline	rantaviiva
+3654	short	lyhyt
+3655	short hair	lyhyet hiukset
+3656	shorts	shortsit
+3657	shot glass	snapsilasi
+3658	shotgun	haulikko
+3659	shoulder	olkapää
+3660	shoulder bag	olkalaukku
+3661	shovel	lapio
+3662	showcase	vitriini
+3663	shower	suihku
+3664	shower cap	suihkumyssy
+3665	shower curtain	suihkuverho
+3666	shower door	suihkuovi
+3667	shower head	suihkupää
+3668	shredder	paperisilppuri
+3669	shrew	päästäinen
+3670	shrimp	katkarapu
+3671	shrine	pyhäkkö
+3672	shrub	pensaskasvi
+3673	shutter	ikkunaluukku
+3674	siamese	siamilainen kissa
+3675	siberia	Siperia
+3676	sibling	sisarus
+3677	side	sivu
+3678	side cabinet	senkki
+3679	side dish	lisäke
+3680	sidecar	sivuvaunu
+3681	sideline	sivuraja
+3682	siding	ulkoverhous
+3683	sign	kyltti
+3684	signage	opasteet
+3685	signal	signaali
+3686	signature	allekirjoitus
+3687	silk	silkki
+3688	silk stocking	silkkisukka
+3689	silo	siilo
+3690	silver	hopea
+3691	silver medal	hopeamitali
+3692	silverware	hopeiset aterimet
+3693	sing	laulaminen
+3694	singe	kärventäminen
+3695	singer	laulaja
+3696	sink	tiskiallas
+3697	sip	siemaileminen
+3698	sit	istuminen
+3699	sitting	istuminen
+3700	skate park	skeittipuisto
+3701	skateboard	rullalauta
+3702	skateboarder	rullalautailija
+3703	skater	skeittaaja
+3704	skating rink	luistelukenttä
+3705	skeleton	luuranko
+3706	sketch	luonnos
+3707	skewer	varras
+3708	ski	suksi
+3709	ski boot	monot
+3710	ski equipment	hiihtovarusteet
+3711	ski jacket	laskettelutakki
+3712	ski lift	hiihtohissi
+3713	ski pole	hiihtosauva
+3714	ski resort	hiihtokeskus
+3715	snowboard	lumilauta
+3716	skier	laskettelija
+3717	skiing shoes	monot
+3718	skin	iho
+3719	skull	kallo
+3720	skullcap	kalotti
+3721	sky	taivas
+3722	sky tower	Sky Tower
+3723	skylight	kattoikkuna
+3724	skyline	kaupungin siluetti
+3725	skyscraper	pilvenpiirtäjä
+3726	slalom	pujottelu
+3727	slate	liuske
+3728	sleigh	reki
+3729	sleep	nukkuminen
+3730	sleeping bag	makuupussi
+3731	sleepwear	yöasu
+3732	sleeve	hiha
+3733	slice	viipale
+3734	slide	liukumäki
+3735	slider	minihampurilainen
+3736	sling	kantoliina
+3737	slope	rinne
+3738	slot	rako
+3739	slot machine	peliautomaatti
+3740	sloth	laiskiainen
+3741	slow cooker	haudutuskattila
+3742	slug	etana
+3743	slum	slummi
+3744	smell	haistaminen
+3745	smile	hymy
+3746	smoke	savu
+3747	snack	välipala
+3748	snail	kotilo
+3749	snake	käärme
+3750	snapper	napsija
+3751	snapshot	näppäilykuva
+3752	snorkel	snorkkeli
+3753	snout	kuono
+3754	snow	lumi
+3755	snow leopard	lumileopardi
+3756	snow mountain	lumivuori
+3757	snowball	lumipallo
+3758	snowboarder	lumilautailija
+3759	snowfield	lumikenttä
+3760	snowflake	lumihiutale
+3761	snowman	lumiukko
+3762	snowmobile	moottorikelkka
+3763	snowplow	lumiaura
+3764	snowshoe	lumikenkä
+3765	snowy	luminen
+3766	soap	saippua
+3767	soap bubble	saippuakupla
+3768	soap dispenser	saippua-annostelija
+3769	soccer goalkeeper	jalkapallomaalivahti
+3770	socialite	seurapiirihenkilö
+3771	sock	sukka
+3772	socket	pistorasia
+3773	soda	limsa
+3774	softball	softball
+3775	software	ohjelmisto
+3776	solar battery	aurinkokenno
+3777	soldier	sotilas
+3778	solo	soolo
+3779	solution	liuos
+3780	sombrero	sombrero
+3781	song	laulu
+3782	sound	ääni
+3783	soup	keitto
+3784	soup bowl	keittokulho
+3785	soupspoon	keittolusikka
+3786	sour cream	hapankerma
+3787	souvenir	matkamuisto
+3788	soybean milk	soijamaito
+3789	spa	kylpylä
+3790	space	avaruus
+3791	space shuttle	avaruussukkula
+3792	space station	avaruusasema
+3793	spacecraft	avaruusalus
+3794	spaghetti	spagetti
+3795	span	jänneväli
+3796	wrench	kiintoavain
+3797	spark	kipinä
+3798	sparkle	säihke
+3799	sparkler	tähtisädetikku
+3800	sparkling wine	kuohuviini
+3801	sparrow	varpunen
+3802	spatula	paistinlasta
+3803	speaker	kaiutin
+3804	spectator	katsoja
+3805	speech bubble	puhekupla
+3806	speed limit	nopeusrajoitus
+3807	speed limit sign	nopeusrajoitusmerkki
+3808	speedboat	pikavene
+3809	speedometer	nopeusmittari
+3810	sphere	pallo (geometria)
+3811	spice	mauste
+3812	spice rack	maustehylly
+3813	spider	hämähäkki
+3814	spider web	hämähäkinverkko
+3815	spike	piikki
+3816	spin	pyöriminen
+3817	spinach	pinaatti
+3818	spire	tornin huippu
+3819	splash	roiske
+3820	sponge	pesusieni
+3821	spoon	lusikka
+3822	sport association	urheiluseura
+3823	sport equipment	urheiluväline
+3824	sport team	urheilujoukkue
+3825	sports ball	urheilupallo
+3826	sports equipment	urheiluvarusteet
+3827	sports meet	urheilukilpailut
+3828	sportswear	urheiluvaatteet
+3829	dot	piste
+3830	spray	suihke
+3831	spread	levite
+3832	spring	kevät
+3833	spring roll	kevätkäärö
+3834	sprinkle	nonparelli
+3835	sprinkler	nurmikonkastelija
+3836	sprout	itu
+3837	spruce	kuusi
+3838	spruce forest	kuusimetsä
+3839	squad	osasto
+3840	square	neliö
+3841	squash	squash
+3842	squat	kyykky
+3843	squeeze	puristaminen
+3844	squid	kalmari
+3845	squirrel	orava
+3846	water gun	vesipyssy
+3847	stab	pistäminen
+3848	stable	talli
+3849	stack	pino
+3850	stadium	stadion
+3851	staff	henkilökunta
+3852	stage	näyttämö
+3853	stage light	näyttämövalo
+3854	stagecoach	postivaunut
+3855	stain	tahra
+3856	stainless steel	ruostumaton teräs
+3857	stair	porras
+3858	stairs	portaat
+3859	stairwell	porraskäytävä
+3860	stall	koju
+3861	stallion	ori
+3862	stand	seisominen
+3863	standing	seisominen
+3864	staple	niitti
+3865	stapler	nitoja
+3866	star	tähti
+3867	stare	tuijottaminen
+3868	starfish	meritähti
+3869	starfruit	tähtihedelmä
+3870	starling	kottarainen
+3871	state park	luonnonpuisto
+3872	state school	julkinen koulu
+3873	station	asema
+3874	stationary bicycle	kuntopyörä
+3875	stationery	paperitarvikkeet
+3876	statue	patsas
+3877	steak	pihvi
+3878	steak knife	pihviveitsi
+3879	steam	höyry
+3880	steam engine	höyrykone
+3881	steam locomotive	höyryveturi
+3882	steam train	höyryjuna
+3883	steamed bread	höyrysämpylä
+3884	steel	teräs
+3885	steering wheel	ohjauspyörä
+3886	stem	varsi
+3887	stencil	sapluuna
+3888	step stool	askeljakkara
+3889	stereo	stereot
+3890	stethoscope	stetoskooppi
+3891	stew	muhennos
+3892	stick	keppi
+3893	stick insect	sauvasirkka
+3894	sticker	tarra
+3895	still life	asetelma
+3896	stilt	puujalka (keppi)
+3897	stingray	piikkirausku
+3898	stir	sekoittaminen (lusikalla)
+3899	stirrer	sekoitustikku
+3900	stirrup	jalustin
+3901	sew	ompeleminen
+3902	stock	osake
+3903	stocking	sukka (pitkä)
+3904	stomach	maha
+3905	stone building	kivirakennus
+3906	stone carving	kivenveisto
+3907	stone house	kivitalo
+3908	stone mill	kivimylly
+3909	stool	jakkara
+3910	stop	pysähdys
+3911	stop at	pysähtyminen
+3912	stop light	liikennevalo
+3913	stop sign	stop-merkki
+3914	stop watch	sekuntikello
+3915	traffic light	liikennevalo
+3916	storage box	säilytyslaatikko
+3917	storage room	varasto
+3918	tank	säiliö
+3919	store	kauppa
+3920	storefront	myymälän julkisivu
+3921	stork	kattohaikara
+3922	storm	myrsky
+3923	storm cloud	ukkospilvi
+3924	stormy	myrskyinen
+3925	stove	liesi
+3926	poker	pokeri
+3927	straddle	haara-asento
+3928	strainer	siivilä
+3929	strait	salmi
+3930	strap	hihna
+3931	straw	olki
+3932	straw hat	olkihattu
+3933	strawberry	mansikka
+3934	stream	puro
+3935	street art	katutaide
+3936	street artist	katutaiteilija
+3937	street corner	kadunkulma
+3938	street dog	kulkukoira
+3939	street food	katuruoka
+3940	street light	katuvalo
+3941	street market	katumarkkinat
+3942	street photography	katuvalokuvaus
+3943	street scene	katunäkymä
+3944	street sign	katukyltti
+3945	street vendor	katukauppias
+3946	stretch	venyttely
+3947	stretcher	paarit
+3948	strike	lakko
+3949	striker	hyökkääjä
+3950	string	naru
+3951	string cheese	nauhajuusto
+3952	strip	kaistale
+3953	stripe	raita
+3954	stroll	käyskentely
+3955	structure	rakenne
+3956	studio	studio
+3957	studio shot	studiokuva
+3958	stuff	tavarat
+3959	stuffed animal	pehmoeläin
+3960	stuffed toy	pehmolelu
+3961	stuffing	täyte
+3962	stump	kanto
+3963	stunning	henkeäsalpaava
+3964	stunt	stuntti
+3965	stupa	stupa
+3966	style	tyyli
+3967	stylus	kosketuskynä
+3968	submarine	sukellusvene
+3969	submarine sandwich	patonkivoileipä
+3970	submarine water	vedenalainen
+3971	suburb	esikaupunki
+3972	subway	metro
+3973	subway station	metroasema
+3974	subwoofer	subwoofer
+3975	succulent	mehikasvi
+3976	suede	mokkanahka
+3977	sugar	sokeri
+3978	sugar bowl	sokerikko
+3979	sugar cane	sokeriruoko
+3980	sugar cube	sokeripala
+3981	suit	puku
+3982	suite	sviitti
+3983	summer	kesä
+3984	summer evening	kesäilta
+3985	summit	vuorenhuippu
+3986	sun	aurinko
+3987	sun hat	aurinkohattu
+3988	sunbathe	aurinkoa ottaminen
+3989	sunday	sunnuntai
+3990	sundial	aurinkokello
+3991	sunflower	auringonkukka
+3992	sunflower field	auringonkukkapelto
+3993	sunflower seed	auringonkukansiemen
+3994	sunglasses	aurinkolasit
+3995	sunny	aurinkoinen
+3996	sunrise	auringonnousu
+3997	sunset	auringonlasku
+3998	sunshade	aurinkovarjo
+3999	sunshine	auringonpaiste
+4000	super bowl	Super Bowl
+4001	sports car	urheiluauto
+4002	superhero	supersankari
+4003	supermarket	supermarket
+4004	supermarket shelf	supermarketin hylly
+4005	supermodel	huippumalli
+4006	supporter	kannattaja
+4007	surf	tyrsky
+4008	surface	pinta
+4009	surfboard	surffilauta
+4010	surfer	surffaaja
+4011	surgeon	kirurgi
+4012	surgery	leikkaus
+4013	surround	ympäröiminen
+4014	sushi	sushi
+4015	sushi bar	sushibaari
+4016	suspenders	henkselit
+4017	suspension	jousitus
+4018	suspension bridge	riippusilta
+4019	suv	katumaasturi
+4020	swallow	pääskynen
+4021	swallowtail butterfly	ritariperhonen
+4022	swamp	räme
+4023	swan	joutsen
+4024	swan boat	joutsenvene
+4025	sweat pant	verkkarit
+4026	sweatband	hikinauha
+4027	sweater	villapaita
+4028	sweatshirt	collegepaita
+4029	sweet	makeinen
+4030	sweet potato	bataatti
+4031	swim	uiminen
+4032	swim cap	uimalakki
+4033	swimmer	uimari
+4034	swimming hole	uimapaikka
+4035	swimming pool	uimahalli
+4036	swing	keinu
+4037	swing bridge	kääntösilta
+4038	swinge	heilahtelu
+4039	swirl	pyörre
+4040	switch	katkaisin
+4041	swivel chair	pyörivä tuoli
+4042	sword	miekka
+4043	swordfish	miekkakala
+4044	symbol	symboli
+4045	symmetry	symmetria
+4046	synagogue	synagoga
+4047	syringe	injektioruisku
+4048	syrup	siirappi
+4049	system	järjestelmä
+4050	t shirt	t-paita
+4051	t-shirt	t-paita
+4052	tabasco sauce	tabasco
+4053	tabby	tiikerikissa
+4054	table tennis racket	pingismaila
+4055	table top	pöytälevy
+4056	tablecloth	pöytäliina
+4057	tablet computer	taulutietokone
+4058	tableware	astiasto
+4059	tachometer	kierroslukumittari
+4060	tackle	taklaus
+4061	taco	taco
+4062	tae kwon do	taekwondo
+4063	tai chi	taiji
+4064	tail	häntä
+4065	tailor	räätäli
+4066	take	ottaminen
+4067	takeoff	lentoonlähtö
+4068	talk	puhuminen
+4069	tambourine	tamburiini
+4070	tan	rusketus
+4071	tangerine	tangeriini
+4072	tape	teippi
+4073	tapestry	seinävaate
+4074	tarmac	asfalttikenttä
+4075	taro	taaro
+4076	tarp	pressu
+4077	tart	torttu
+4078	tassel	tupsu
+4079	taste	maku
+4080	tatami	tatami
+4081	tattoo	tatuointi
+4082	tattoo artist	tatuoija
+4083	tavern	taverna
+4084	tea	tee
+4085	tea bag	teepussi
+4086	tea party	teekutsut
+4087	tea plantation	teeviljelmä
+4088	tea pot	teekannu
+4089	tea set	teeastiasto
+4090	teach	opettaminen
+4091	teacher	opettaja
+4092	teacup	teekuppi
+4093	teal	sinivihreä
+4094	team photo	joukkuekuva
+4095	team presentation	joukkueen esittely
+4096	tear	kyynel
+4097	technician	teknikko
+4098	technology	teknologia
+4099	teddy	nalle
+4100	tee	tii
+4101	teenager	teini
+4102	telegraph pole	lennätinpylväs
+4103	zoom lens	zoom-objektiivi
+4104	telescope	kaukoputki
+4105	television	televisio
+4106	television camera	televisiokamera
+4107	television room	tv-huone
+4108	television studio	televisiostudio
+4109	temperature	lämpötila
+4110	temple	temppeli
+4111	tempura	tempura
+4112	tennis	tennis
+4113	tennis court	tenniskenttä
+4114	tennis match	tennisottelu
+4115	tennis net	tennisverkko
+4116	tennis player	tennispelaaja
+4117	tennis racket	tennismaila
+4118	tent	teltta
+4119	tequila	tequila
+4120	terminal	terminaali
+4121	terrace	terassi
+4122	terrain	maasto
+4123	terrarium	terraario
+4124	territory	territorio
+4125	test	testi
+4126	test match	testiottelu
+4127	test tube	koeputki
+4128	text	teksti
+4129	text message	tekstiviesti
+4130	textile	tekstiili
+4131	texture	pintarakenne
+4132	thanksgiving	kiitospäivä
+4133	thanksgiving dinner	kiitospäivän illallinen
+4134	theater	teatteri
+4135	theatre actor	teatterinäyttelijä
+4136	therapy	terapia
+4137	thermometer	lämpömittari
+4138	thermos	termoskannu
+4139	thermos bottle	termospullo
+4140	thermostat	termostaatti
+4141	thicket	tiheikkö
+4142	thimble	sormustin
+4143	thing	esine
+4144	thinking	ajatteleminen
+4145	thistle	ohdake
+4146	throne	valtaistuin
+4147	throne room	valtaistuinsali
+4148	throw	heittäminen
+4149	throw pillow	koristetyyny
+4150	thunder	ukkonen
+4151	thunderstorm	ukkosmyrsky
+4152	thyme	timjami
+4153	tiara	tiara
+4154	tick	punkki
+4155	ticket	pääsylippu
+4156	ticket booth	lippukassa
+4157	tide pool	vuorovesilammikko
+4158	tie	solmio
+4159	tiger	tiikeri
+4160	tight	tiukka
+4161	tile	laatta
+4162	tile flooring	laattalattia
+4163	tile roof	tiilikatto
+4164	tile wall	laattaseinä
+4165	tin	peltipurkki
+4166	tinfoil	alumiinifolio
+4167	tinsel	kimalle
+4168	tiramisu	tiramisu
+4169	tire	rengas
+4170	tissue	paperinenäliina
+4171	toast	paahtoleipä
+4172	toaster	leivänpaahdin
+4173	tobacco	tupakka
+4174	tobacco pipe	tupakkapiippu
+4175	toddler	taapero
+4176	toe	varvas
+4177	tofu	tofu
+4178	toilet bowl	wc-istuin
+4179	toilet seat	wc-istuimen kansi
+4180	toiletry	hygieniatuote
+4181	tokyo tower	Tokyo Tower
+4182	tomato	tomaatti
+4183	tomato sauce	tomaattikastike
+4184	tomato soup	tomaattikeitto
+4185	tomb	hautamonumentti
+4186	tong	pihdit
+4187	tongs	pihdit
+4188	tool	työkalu
+4189	toolbox	työkalulaatikko
+4190	toothbrush	hammasharja
+4191	toothpaste	hammastahna
+4192	toothpick	hammastikku
+4193	topiary garden	muotoleikkauspuutarha
+4194	topping	päällyste
+4195	torch	soihtu
+4196	tornado	tornado
+4197	tortilla	tortilla
+4198	tortoise	maakilpikonna
+4199	tote bag	kangaskassi
+4200	totem pole	toteemipaalu
+4201	totoro	Totoro
+4202	toucan	tukaani
+4203	touch	koskettaminen
+4204	touchdown	touchdown
+4205	tour	kiertomatka
+4206	tour bus	turistibussi
+4207	tour guide	matkaopas
+4208	tourist	turisti
+4209	tourist attraction	matkailukohde
+4210	tournament	turnaus
+4211	tow truck	hinausauto
+4212	towel	pyyhe
+4213	towel bar	pyyhetanko
+4214	tower block	tornitalo
+4215	tower bridge	Tower Bridge
+4216	town	kaupunki
+4217	town square	kauppatori
+4218	toy	lelu
+4219	toy car	leluauto
+4220	toy gun	leluase
+4221	toyshop	lelukauppa
+4222	track	raide
+4223	tractor	traktori
+4224	trade	kaupankäynti
+4225	tradition	perinne
+4226	traditional	perinteinen
+4227	traffic	liikenne
+4228	traffic cone	liikennekartio
+4229	traffic congestion	liikenneruuhka
+4230	traffic jam	ruuhka
+4231	traffic sign	liikennemerkki
+4232	trail	retkeilyreitti
+4233	trailer	perävaunu
+4234	trailer truck	rekka-auto
+4235	train	juna
+4236	train bridge	junasilta
+4237	train car	junavaunu
+4238	train interior	junan sisätila
+4239	train track	rautatiekisko
+4240	train window	junan ikkuna
+4241	trainer	valmentaja
+4242	training	harjoittelu
+4243	training bench	treenipenkki
+4244	training ground	harjoituskenttä
+4245	trolley	raitiovaunu
+4246	trampoline	trampoliini
+4247	transformer	muuntaja
+4248	transparency	läpinäkyvyys
+4249	travel	matka
+4250	tray	tarjotin
+4251	treadmill	juoksumatto
+4252	treat	herkku
+4253	tree	puu
+4254	tree branch	puun oksa
+4255	tree farm	taimitarha
+4256	tree frog	lehtisammakko
+4257	tree house	puumaja
+4258	tree root	puun juuri
+4259	tree trunk	puunrunko
+4260	trial	oikeudenkäynti
+4261	triangle	kolmio
+4262	triathlon	triathlon
+4263	tribe	heimo
+4264	tributary	sivujoki
+4265	trick	temppu
+4266	tricycle	kolmipyörä
+4267	trim	koristelista
+4268	trio	trio
+4269	tripod	kolmijalka
+4270	trombone	pasuuna
+4271	troop	joukko-osasto
+4272	trophy	trofee
+4273	trophy cup	pokaali
+4274	tropic	tropiikki
+4275	trout	taimen
+4276	truck	kuorma-auto
+4277	truck driver	rekkakuski
+4278	tub	amme
+4279	tube	putkilo
+4280	tugboat	hinaaja
+4281	tulip	tulppaani
+4282	tuna	tonnikala
+4283	tundra	tundra
+4284	tunnel	tunneli
+4285	turbine	turbiini
+4286	turkey	kalkkuna
+4287	turn	kääntyminen
+4288	turnip	lanttu
+4289	turquoise	turkoosi
+4290	turret	pikkutorni
+4291	turtle	kilpikonna
+4292	tusk	syöksyhammas
+4293	tv actor	tv-näyttelijä
+4294	tv cabinet	tv-kaappi
+4295	tv drama	tv-draama
+4296	tv genre	tv-genre
+4297	tv personality	tv-persoona
+4298	tv show	tv-ohjelma
+4299	tv sitcom	tilannekomedia
+4300	tv tower	televisiotorni
+4301	twig	risu
+4302	twilight	hämärä
+4303	twin	kaksonen
+4304	twine	niini
+4305	twist	kierre
+4306	type	tyyppi
+4307	type on	kirjoittaminen näppäimistöllä
+4308	typewriter	kirjoituskone
+4309	ukulele	ukulele
+4310	ultraman	Ultraman
+4311	umbrella	sateenvarjo
+4312	underclothes	alusvaatteet
+4313	underwater	vedenalainen
+4314	unicorn	yksisarvinen
+4315	uniform	univormu
+4316	universe	maailmankaikkeus
+4317	university	yliopisto
+4318	up	ylhäällä
+4319	urban	kaupunkimainen
+4320	urinal	urinaali
+4321	urn	uurna
+4322	use	käyttäminen
+4323	utensil	väline
+4324	utility room	kodinhoitohuone
+4325	vacuum	pölynimuri
+4326	valley	laakso
+4327	valve	venttiili
+4328	vampire	vampyyri
+4329	van	pakettiauto (jakelu)
+4330	vanilla	vanilja
+4331	vanity	meikkipöytä
+4332	variety	monimuotoisuus
+4333	vase	maljakko
+4334	vault	holvi
+4335	vector cartoon illustration	vektorisarjakuva
+4336	vector icon	vektorikuvake
+4337	vegetable	vihannes
+4338	vegetable garden	kasvimaa
+4339	vegetable market	vihannestori
+4340	vegetation	kasvillisuus
+4341	vehicle	ajoneuvo
+4342	veil	huntu
+4343	vein	suoni
+4344	velvet	sametti
+4345	vending machine	myyntiautomaatti
+4346	vendor	myyjä
+4347	vent	tuuletusaukko
+4348	vespa	Vespa
+4349	vessel	astia
+4350	vest	liivi
+4351	vet	eläinlääkäri
+4352	veteran	veteraani
+4353	veterinarians office	eläinlääkärin vastaanotto
+4354	viaduct	maasilta
+4355	video	video
+4356	video camera	videokamera
+4357	video game	videopeli
+4358	videotape	videokasetti
+4359	view mirror	taustapeili
+4360	vigil	valvojaiset
+4361	villa	huvila
+4362	village	kylä
+4363	vine	viiniköynnös
+4364	vinegar	etikka
+4365	vineyard	viinitarha
+4366	violence	väkivalta
+4367	violet	tuoksuorvokki
+4368	violin	viulu
+4369	violinist	viulisti
+4370	violist	alttoviulisti
+4371	vision	näkö
+4372	visor	visiirilakki
+4373	vodka	vodka
+4374	volcano	tulivuori
+4375	volleyball	lentopallo
+4376	volleyball court	lentopallokenttä
+4377	volleyball player	lentopalloilija
+4378	volunteer	vapaaehtoinen
+4379	voyage	merimatka
+4380	vulture	korppikotka
+4381	waffle	vohveli
+4382	waffle iron	vohvelirauta
+4383	wagon	vankkurit
+4384	wagon wheel	vaunun pyörä
+4385	waist	vyötärö
+4386	waiter	tarjoilija
+4387	waiting hall	odotushalli
+4388	waiting room	odotushuone
+4389	walk	käveleminen
+4390	walking	kävelyllä oleminen
+4391	walking cane	kävelysauva
+4392	wall clock	seinäkello
+4393	wallpaper	tapetti
+4394	walnut	saksanpähkinä
+4395	walrus	mursu
+4396	war	sota
+4397	warehouse	varastohalli
+4398	warm	lämmin
+4399	warning sign	varoitusmerkki
+4400	warrior	soturi
+4401	warship	sotalaiva
+4402	warthog	pahkasika
+4403	wash	peseminen
+4404	washer	pesukone
+4405	washing	peseminen
+4406	washing machine	pesukone
+4407	wasp	ampiainen
+4408	waste	jäte
+4409	waste container	jätekontti
+4410	watch	rannekello
+4411	water	vesi
+4412	water bird	vesilintu
+4413	water buffalo	vesipuhveli
+4414	water cooler	vesiautomaatti
+4415	water drop	vesipisara
+4416	water feature	vesiaihe
+4417	water heater	vedenlämmitin
+4418	water level	vedenpinnan korkeus
+4419	water lily	lumme
+4420	water park	vesipuisto
+4421	water pipe	vesiputki
+4422	water purifier	vedenpuhdistin
+4423	water ski	vesisuksi
+4424	water sport	vesiurheilu
+4425	water surface	vedenpinta
+4426	water tower	vesitorni
+4427	watercolor	vesiväri
+4428	watercolor illustration	vesivärikuvitus
+4429	watercolor painting	vesivärimaalaus
+4430	waterfall	vesiputous
+4431	watering can	kastelukannu
+4432	watermark overlay stamp	vesileima
+4433	watermelon	vesimeloni
+4434	waterproof jacket	vedenpitävä takki
+4435	waterway	vesiväylä
+4436	wave	aalto
+4437	wax	vaha
+4438	weapon	ase
+4439	wear	pukeutuminen
+4440	weather	sää
+4441	vane	tuuliviiri
+4442	web	verkko
+4443	webcam	verkkokamera
+4444	wedding	häät
+4445	wedding ring	vihkisormus
+4446	wedding bouquet	morsiuskimppu
+4447	wedding cake	hääkakku
+4448	wedding couple	hääpari
+4449	wedding invitation	hääkutsu
+4450	wedding party	hääseurue
+4451	wedding photo	hääkuva
+4452	wedding photographer	hääkuvaaja
+4453	wedding photography	hääkuvaus
+4454	wedding reception	hääjuhla
+4455	wedge	kiila
+4456	weed	rikkaruoho
+4457	weight	paino
+4458	weight scale	henkilövaaka
+4459	welder	hitsaaja
+4460	well	kaivo
+4461	western food	länsimainen ruoka
+4462	western restaurant	länsimainen ravintola
+4463	wet	märkä
+4464	wet bar	kotibaari
+4465	wet suit	märkäpuku
+4466	wetland	kosteikko
+4467	wetsuit	märkäpuku
+4468	whale	valas
+4469	whale shark	valashai
+4470	wheat	vehnä
+4471	wheat field	vehnäpelto
+4472	wheel	pyörä
+4473	wheelchair	pyörätuoli
+4474	wheelie	keulimistemppu
+4475	whipped cream	kermavaahto
+4476	whisk	vispilä
+4477	whisker	viiksikarva
+4478	whiskey	viski
+4479	whistle	pilli
+4480	white	valkoinen
+4481	white house	Valkoinen talo
+4482	white wine	valkoviini
+4483	whiteboard	valkotaulu
+4484	wicket	krikettiveräjä
+4485	wide	leveä
+4486	wield	heiluttaminen
+4487	wig	peruukki
+4488	Wii	Wii
+4489	Wii controller	Wii-ohjain
+4490	wild	villi
+4491	wildebeest	gnu
+4492	wildfire	maastopalo
+4493	wildflower	luonnonkukka
+4494	wildlife	villieläin
+4495	willow	paju
+4496	wind	tuuli
+4497	wind chime	tuulikello
+4498	wind farm	tuulipuisto
+4499	wind turbine	tuulivoimala
+4500	windmill	tuulimylly
+4501	window	ikkuna
+4502	window box	ikkunalaatikko
+4503	window display	ikkunasomistus
+4504	window frame	ikkunankehys
+4505	window screen	hyttysverkko
+4506	window seat	ikkunapaikka
+4507	window sill	ikkunalauta
+4508	wiper	tuulilasinpyyhin
+4509	windshield	tuulilasi
+4510	windy	tuulinen
+4511	wine bottle	viinipullo
+4512	wine cooler	viininjäähdytin
+4513	wine cabinet	viinikaappi
+4514	wine cellar	viinikellari
+4515	wine glass	viinilasi
+4516	wine rack	viiniteline
+4517	wine tasting	viininmaistelu
+4518	winery	viinitila
+4519	wing	siipi
+4520	winter	talvi
+4521	winter melon	vahakurpitsa
+4522	winter morning	talviaamu
+4523	winter scene	talvimaisema
+4524	winter sport	talviurheilu
+4525	winter storm	talvimyrsky
+4526	wire	metallilanka
+4527	wisteria	sinisade
+4528	witch	noita
+4529	witch hat	noidan hattu
+4530	wok	wokkipannu
+4531	wolf	susi
+4532	woman	nainen
+4533	wood	puu (materiaali)
+4534	wood duck	morsiosorsa
+4535	wood floor	puulattia
+4536	wood wall	puuseinä
+4537	wood-burning stove	puulämmitteinen kamiina
+4538	wooden spoon	puulusikka
+4539	woodland	metsämaa
+4540	woodpecker	tikka (lintu)
+4541	woodworking plane	höylä
+4542	wool	villa
+4543	job	työ
+4544	work card	työkortti
+4545	workbench	höyläpenkki
+4546	worker	työntekijä
+4547	workplace	työpaikka
+4548	workshop	verstas
+4549	world	maailma
+4550	worm	mato
+4551	worship	jumalanpalvelus
+4552	wound	haava
+4553	wrap	wrap
+4554	wrap dress	kietaisumekko
+4555	wrapping paper	käärepaperi
+4556	wrestle	paini
+4557	wrestler	painija
+4558	wrinkle	ryppy
+4559	wristband	ranneke
+4560	write	kirjoittaminen
+4561	writer	kirjailija
+4562	writing	kirjoitus
+4563	writing brush	kirjoitussivellin
+4564	writing desk	kirjoituspöytä
+4565	yacht	jahti
+4566	yak	jakki
+4567	yard	piha
+4568	yellow	keltainen
+4569	yoga	jooga
+4570	yoga mat	joogamatto
+4571	yoghurt	jogurtti
+4572	yoke	ies
+4573	yolk	keltuainen
+4574	youth	nuoriso
+4575	youth hostel	retkeilymaja
+4576	yurt	jurtta
+4577	zebra	seepra
+4578	zebra crossing	suojatie (seepra)
+4579	zen garden	zen-puutarha
+4580	zip	vetoketju
+4581	zipper	vetoketju
+4582	zombie	zombi
+4583	zongzi	zongzi
+4584	zoo	eläintarha

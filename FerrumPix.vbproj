@@ -114,6 +114,12 @@
     <EmbeddedResource Include="Resources\AiTagNames-es.tsv" />
     <EmbeddedResource Include="Resources\AiTagNames-it.tsv" />
     <EmbeddedResource Include="Resources\AiTagNames-pt.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-sv.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-da.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-nb.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-fi.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-pl.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-cs.tsv" />
   </ItemGroup>
 
   <!-- Nur fuer Windows: das Paket Microsoft.ML.OnnxRuntime legt seine Windows-Bibliotheken

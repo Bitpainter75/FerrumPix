@@ -14528,4 +14528,43 @@
   <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
     <value>켜짐: 해당 언어의 사전이 있으면 인식된 용어가 번역되어 표시됩니다. 꺼짐: 영어로 표시됩니다. 어느 경우든 인터페이스 언어나 영어로 검색할 수 있으며, XMP의 언어는 아래에서 선택합니다.</value>
   </data>
+  <data name="Schwedisch_8fc24c99" xml:space="preserve">
+    <value>스웨덴어</value>
+  </data>
+  <data name="D_nisch_355f7a7c" xml:space="preserve">
+    <value>덴마크어</value>
+  </data>
+  <data name="Norwegisch_42289a4d" xml:space="preserve">
+    <value>노르웨이어</value>
+  </data>
+  <data name="Finnisch_f6c7fc70" xml:space="preserve">
+    <value>핀란드어</value>
+  </data>
+  <data name="Polnisch_c6c05513" xml:space="preserve">
+    <value>폴란드어</value>
+  </data>
+  <data name="Tschechisch_52578f31" xml:space="preserve">
+    <value>체코어</value>
+  </data>
+  <data name="Russisch_8e854ff7" xml:space="preserve">
+    <value>러시아어</value>
+  </data>
+  <data name="Japanisch_70c8c3c9" xml:space="preserve">
+    <value>일본어</value>
+  </data>
+  <data name="Koreanisch_8bf3ee80" xml:space="preserve">
+    <value>한국어</value>
+  </data>
+  <data name="Indonesisch_eb33a119" xml:space="preserve">
+    <value>인도네시아어</value>
+  </data>
+  <data name="T_rkisch_8a042dc7" xml:space="preserve">
+    <value>튀르키예어</value>
+  </data>
+  <data name="Thail_ndisch_4c909fad" xml:space="preserve">
+    <value>태국어</value>
+  </data>
+  <data name="Hindi_c9e6b253" xml:space="preserve">
+    <value>힌디어</value>
+  </data>
 </root>

@@ -1,0 +1,4595 @@
+# Visningsnamn för AI-nyckelorden på svenska, version 1.
+# Grund: vokabulären i RAM++ (ram-plus-tags-v1.txt, 4585 begrepp,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# De engelska begreppen kommer från RAM++ (Recognize Anything Plus, Apache License 2.0, se
+# THIRD-PARTY-NOTICES.txt); kolumnen visning är en översättning för FerrumPix.
+# Kolumner, åtskilda med en tabb: index för modellens utdata (rad i listan, från 0),
+# kanoniskt engelskt begrepp, visning, valfritt tidigare visningar (se AiTagNames-de.tsv).
+# Det kanoniska begreppet sparas alltid; den här filen ändrar visning och sökning och,
+# om det här språket är valt för XMP, ordet i sidofilen.
+# Språk: svenska (sv).
+0	3D CG rendering	3D-datorgrafik
+1	3D glasses	3D-glasögon
+2	abacus	kulram
+3	abalone	abalone
+4	monastery	kloster
+5	belly	mage
+6	academy	akademi
+7	accessory	accessoar
+8	accident	olycka
+9	accordion	dragspel
+10	acorn	ekollon
+11	acrylic paint	akrylfärg
+12	act	framträdande
+13	action	action
+14	action film	actionfilm
+15	activity	aktivitet
+16	actor	skådespelare
+17	adaptation	adaption
+18	add	lägga till
+19	adhesive tape	tejp
+20	adjust	justera
+21	adult	vuxen
+22	adventure	äventyr
+23	advertisement	reklam
+24	antenna	antenn
+25	aerobics	aerobics
+26	spray can	sprayburk
+27	afro	afrofrisyr
+28	agriculture	jordbruk
+29	aid	hjälp
+30	air conditioner	luftkonditioneringsapparat
+31	air conditioning	luftkonditionering
+32	air sock	vindstrut
+33	aircraft cabin	flygplanskabin
+34	aircraft model	flygplansmodell
+35	air field	flygfält
+36	air line	flygbolag
+37	airliner	trafikflygplan
+38	airman	flygare
+39	plane	flygplan
+40	airplane window	flygplansfönster
+41	airport	flygplats
+42	airport runway	start- och landningsbana
+43	airport terminal	flygplatsterminal
+44	airship	luftskepp
+45	airshow	flyguppvisning
+46	aisle	gång
+47	alarm	larm
+48	alarm clock	väckarklocka
+49	mollymawk	albatross
+50	album	album
+51	album cover	skivomslag
+52	alcohol	alkohol
+53	alcove	alkov
+54	algae	alg
+55	alley	gränd
+56	almond	mandel
+57	aloe vera	aloe vera
+58	alp	fäbod
+59	alpaca	alpacka
+60	alphabet	alfabet
+61	german shepherd	schäferhund
+62	altar	altare
+63	amber	bärnsten
+64	ambulance	ambulans
+65	bald eagle	vithövdad havsörn
+66	American shorthair	amerikansk korthår
+67	amethyst	ametist
+68	amphitheater	amfiteater
+69	amplifier	förstärkare
+70	amusement park	nöjespark
+71	amusement ride	åkattraktion
+72	anchor	ankare
+73	ancient	antik
+74	anemone	anemon
+75	angel	ängel
+76	angle	vinkel
+77	animal	djur
+78	animal sculpture	djurskulptur
+79	animal shelter	djurhem
+80	animation	animation
+81	animation film	animerad film
+82	animator	animatör
+83	anime	anime
+84	ankle	fotled
+85	anklet	fotlänk
+86	anniversary	årsdag
+87	trench coat	trenchcoat
+88	ant	myra
+89	antelope	antilop
+90	antique	antikvitet
+91	antler	hjorthorn
+92	anvil	städ
+93	apartment	lägenhet
+94	ape	människoapa
+95	app	app
+96	app icon	appikon
+97	appear	dyka upp
+98	appearance	utseende
+99	appetizer	förrätt
+100	applause	applåd
+101	apple	äpple
+102	apple juice	äppeljuice
+103	apple pie	äppelpaj
+104	apple tree	äppelträd
+105	applesauce	äppelmos
+106	appliance	hushållsapparat
+107	appointment	bokad tid
+108	approach	närmande
+109	apricot	aprikos
+110	apron	förkläde
+111	aqua	akvablå
+112	aquarium	akvarium
+113	aquarium fish	akvariefisk
+114	aqueduct	akvedukt
+115	arcade	spelhall
+116	arcade machine	arkadmaskin
+117	arch	båge
+118	arch bridge	bågbro
+119	archaelogical excavation	utgrävning
+120	archery	bågskytte
+121	archipelago	skärgård
+122	architect	arkitekt
+123	architecture	arkitektur
+124	archive	arkiv
+125	archway	valvbåge
+126	area	område
+127	arena	arena
+128	argument	gräl
+129	arm	arm
+130	armadillo	bälta
+131	armband	armbindel
+132	armchair	fåtölj
+133	armoire	klädskåp
+134	armor	rustning
+135	army	armé
+136	army base	militärbas
+137	army tank	stridsvagn
+138	array	uppställning
+139	arrest	gripande
+140	arrow	pil
+141	art	konst
+142	art exhibition	konstutställning
+143	art gallery	konstgalleri
+144	art print	konsttryck
+145	art school	konstskola
+146	art studio	ateljé
+147	art vector illustration	vektorillustration
+148	artichoke	kronärtskocka
+149	article	artikel
+150	artifact	artefakt
+151	artist	konstnär
+152	artists loft	konstnärsloft
+153	ash	aska
+154	ashtray	askkopp
+155	asia temple	asiatiskt tempel
+156	asparagus	sparris
+157	asphalt road	asfaltväg
+158	assemble	montera
+159	assembly	församling
+160	assembly line	löpande band
+161	association	förening
+162	astronaut	astronaut
+163	astronomer	astronom
+164	athlete	idrottare
+165	athletic	idrottslig
+166	atlas	atlas
+167	atm	bankomat
+168	atmosphere	atmosfär
+169	atrium	atrium
+170	attach	fästa
+171	fighter jet	stridsflygplan
+172	attend	delta
+173	attraction	sevärdhet
+174	atv	fyrhjuling
+175	eggplant	aubergine
+176	auction	auktion
+177	audi	Audi
+178	audio	ljud
+179	auditorium	hörsal
+180	aurora	norrsken
+181	author	författare
+182	auto factory	bilfabrik
+183	auto mechanic	bilmekaniker
+184	auto part	bildel
+185	auto show	bilmässa
+186	auto showroom	bilhall
+187	car battery	bilbatteri
+188	automobile make	bilmärke
+189	automobile model	bilmodell
+190	motor vehicle	motorfordon
+191	autumn	höst
+192	autumn forest	höstskog
+193	autumn leave	höstlöv
+194	autumn park	höstpark
+195	autumn tree	höstträd
+196	avatar	avatar
+197	avenue	allé
+198	aviator sunglasses	pilotglasögon
+199	avocado	avokado
+200	award	utmärkelse
+201	award ceremony	prisutdelning
+202	award winner	pristagare
+203	shed	skjul
+204	ax	yxa
+205	azalea	azalea
+206	baboon	babian
+207	baby	bebis
+208	baby bottle	nappflaska
+209	baby carriage	barnvagn
+210	baby clothe	babykläder
+211	baby elephant	elefantunge
+212	baby food	barnmat
+213	baby seat	bilbarnstol
+214	baby shower	babyshower
+215	back	rygg
+216	backdrop	kuliss
+217	backlight	motljus
+218	backpack	ryggsäck
+219	backyard	bakgård
+220	bacon	bacon
+221	badge	märke
+222	badger	grävling
+223	badlands	ödemark
+224	badminton	badminton
+225	badminton racket	badmintonracket
+226	bag	väska
+227	bagel	bagel
+228	bagpipe	säckpipa
+229	baguette	baguette
+230	bait	bete
+231	baked goods	bakverk
+232	baker	bagare
+233	bakery	bageri
+234	baking	bakning
+235	baking sheet	bakplåt
+236	balance	balans
+237	balance car	hoverboard
+238	balcony	balkong
+239	ball	boll
+240	ball pit	bollhav
+241	ballerina	ballerina
+242	ballet	balett
+243	ballet dancer	balettdansare
+244	ballet skirt	balettkjol
+245	balloon	ballong
+246	balloon arch	ballongbåge
+247	baseball player	basebollspelare
+248	ballroom	balsal
+249	bamboo	bambu
+250	bamboo forest	bambuskog
+251	banana	banan
+252	banana bread	bananbröd
+253	banana leaf	bananblad
+254	banana tree	bananträd
+255	band	band
+256	band aid	plåster
+257	bandage	förband
+258	headscarf	huvudduk
+259	bandeau	bandeau
+260	bangs	lugg
+261	bracelet	armband
+262	balustrade	balustrad
+263	banjo	banjo
+264	bank	bank
+265	bank card	bankkort
+266	bank vault	bankvalv
+267	banknote	sedel
+268	banner	banderoll
+269	banquet	bankett
+270	banquet hall	festsal
+271	banyan tree	banyanträd
+272	baozi	baozi
+273	baptism	dop
+274	bar	bar
+275	bar code	streckkod
+276	bar stool	barstol
+277	barbecue	grillning
+278	barbecue grill	grill
+279	barbell	skivstång
+280	barber	barberare
+281	barber shop	frisörsalong
+282	barbie	Barbie
+283	barge	pråm
+284	barista	barista
+285	bark	bark
+286	barley	korn
+287	barn	lada
+288	barn owl	tornuggla
+289	barn door	ladugårdsdörr
+290	barrel	tunna
+291	barricade	barrikad
+292	barrier	avspärrning
+293	handcart	dragkärra
+294	bartender	bartender
+295	baseball	baseboll
+296	baseball base	baseboll-bas
+297	baseball bat	basebollträ
+298	baseball hat	baseballkeps
+299	baseball stadium	basebollstadion
+300	baseball game	basebollmatch
+301	baseball glove	basebollhandske
+302	baseball pitcher	pitcher
+303	baseball team	basebollag
+304	baseball uniform	basebolldräkt
+305	basement	källare
+306	basil	basilika
+307	basin	bassäng
+308	basket	korg
+309	basket container	korgbehållare
+310	basketball	basket
+311	basketball backboard	basketplatta
+312	basketball coach	baskettränare
+313	basketball court	basketplan
+314	basketball game	basketmatch
+315	basketball hoop	basketkorg
+316	basketball player	basketspelare
+317	basketball stadium	baskethall
+318	basketball team	basketlag
+319	bass	bas
+320	bass guitar	elbas
+321	bass horn	tuba
+322	bassist	basist
+323	bat	fladdermus
+324	bath	bad
+325	bath heater	badrumsvärmare
+326	bath mat	badrumsmatta
+327	bath towel	badhandduk
+328	swimwear	badkläder
+329	bathrobe	morgonrock
+330	bathroom	badrum
+331	bathroom accessory	badrumstillbehör
+332	bathroom cabinet	badrumsskåp
+333	bathroom door	badrumsdörr
+334	bathroom mirror	badrumsspegel
+335	bathroom sink	handfat
+336	toilet paper	toalettpapper
+337	bathroom window	badrumsfönster
+338	batman	Batman
+339	wand	trollstav
+340	batter	slagman
+341	battery	batteri
+342	battle	slag
+343	battle rope	träningsrep
+344	battleship	slagskepp
+345	bay	vik
+346	bay bridge	Bay Bridge
+347	bay window	burspråksfönster
+348	bayberry	yangmei
+349	bazaar	basar
+350	beach	strand
+351	beach ball	badboll
+352	beach chair	strandstol
+353	beach house	strandhus
+354	beach hut	strandstuga
+355	beach towel	strandhandduk
+356	beach volleyball	beachvolleyboll
+357	lighthouse	fyr
+358	bead	pärla
+359	beagle	beagle
+360	beak	näbb
+361	beaker	bägare
+362	beam	bjälke
+363	bean	böna
+364	bean bag chair	sittsäck
+365	beanbag	sittsäck
+366	bear	björn
+367	bear cub	björnunge
+368	beard	skägg
+369	beast	best
+370	beat	slå
+371	beautiful	vacker
+372	beauty	skönhet
+373	beauty salon	skönhetssalong
+374	beaver	bäver
+375	bed	säng
+376	bedcover	överkast
+377	bed frame	sängram
+378	bedroom	sovrum
+379	bedding	sängkläder
+380	bedpan	bäcken
+381	bedroom window	sovrumsfönster
+382	bedside lamp	sänglampa
+383	bee	bi
+384	beech tree	bokträd
+385	beef	nötkött
+386	beekeeper	biodlare
+387	beeper	personsökare
+388	beer	öl
+389	beer bottle	ölflaska
+390	beer can	ölburk
+391	beer garden	ölträdgård
+392	beer glass	ölglas
+393	beer hall	ölhall
+394	beet	beta
+395	beetle	skalbagge
+396	beige	beige
+397	clock	klocka
+398	bell pepper	paprika
+399	bell tower	klocktorn
+400	belt	bälte
+401	belt buckle	bältesspänne
+402	bench	bänk
+403	bend	kurva
+404	bengal tiger	bengalisk tiger
+405	bento	bento
+406	beret	basker
+407	berry	bär
+408	berth	koj
+409	beverage	dryck
+410	bib	haklapp
+411	bibimbap	bibimbap
+412	bible	bibel
+413	bichon	bichon
+414	bicycle	cykel
+415	bicycle helmet	cykelhjälm
+416	bicycle wheel	cykelhjul
+417	biker	biker
+418	bidet	bidé
+419	big ben	Big Ben
+420	bike lane	cykelfält
+421	bike path	cykelväg
+422	bike racing	cykellopp
+423	bike ride	cykeltur
+424	bikini	bikini
+425	bikini top	bikiniöverdel
+426	bill	räkning
+427	billard	biljard
+428	billboard	reklamskylt
+429	billiard table	biljardbord
+430	bin	soptunna
+431	binder	pärm
+432	binocular	kikare
+433	biology laboratory	biologilaboratorium
+434	biplane	biplan
+435	birch	björk
+436	birch tree	björk
+437	bird	fågel
+438	bird bath	fågelbad
+439	bird feeder	fågelmatare
+440	bird house	fågelholk
+441	bird nest	fågelbo
+442	birdbath	fågelbad
+443	bird cage	fågelbur
+444	birth	födsel
+445	birthday	födelsedag
+446	birthday cake	födelsedagstårta
+447	birthday candle	födelsedagsljus
+448	birthday card	födelsedagskort
+449	birthday party	födelsedagsfest
+450	biscuit	kex
+451	bishop	biskop
+452	bison	bisonoxe
+453	bit	bit
+454	bite	bett
+455	black	svart
+456	black sheep	svart får
+457	blackberry	björnbär
+458	blackbird	koltrast
+459	blackboard	svarta tavlan
+460	blacksmith	smed
+461	blade	blad
+462	blanket	filt
+463	sports coat	kavaj
+464	bleacher	läktare
+465	blender	mixer
+466	blessing	välsignelse
+467	blind	persienn
+468	eye mask	ögonmask
+469	flasher	blinkljus
+470	snowstorm	snöstorm
+471	block	block
+472	blog	blogg
+473	blood	blod
+474	bloom	blomning
+475	blossom	blomning
+476	blouse	blus
+477	blow	blåsa
+478	hair drier	hårtork
+479	blowfish	blåsfisk
+480	blue	blå
+481	blue artist	blå konstnär
+482	blue jay	blåskrika
+483	blue sky	blå himmel
+484	blueberry	blåbär
+485	bluebird	blåsångare
+486	pig	gris
+487	board	bräda
+488	board eraser	tavelsudd
+489	board game	brädspel
+490	boardwalk	strandpromenad
+491	boat	båt
+492	boat deck	båtdäck
+493	boat house	båthus
+494	paddle	paddel
+495	boat ride	båttur
+496	bobfloat	flöte
+497	bobcat	rödlo
+498	body	kropp
+499	bodyboard	bodyboard
+500	bodybuilder	kroppsbyggare
+501	boiled egg	kokt ägg
+502	boiler	värmepanna
+503	bolo tie	bolotie
+504	bolt	bult
+505	bomb	bomb
+506	bomber	bombplan
+507	bonasa umbellu	kragjärpe
+508	bone	ben (skelett)
+509	bonfire	lägereld
+510	bonnet	huva
+511	bonsai	bonsai
+512	book	bok
+513	book cover	bokomslag
+514	bookcase	bokskåp
+515	folder	mapp
+516	bookmark	bokmärke
+517	bookshelf	bokhylla
+518	bookstore	bokhandel
+519	boom microphone	bommikrofon
+520	boost	skjuts
+521	boot	stövel
+522	border	gräns
+523	Border collie	border collie
+524	botanical garden	botanisk trädgård
+525	bottle	flaska
+526	bottle cap	kapsyl
+527	bottle opener	flasköppnare
+528	bottle screw	vantskruv
+529	bougainvillea	bougainvillea
+530	boulder	stenblock
+531	bouquet	bukett
+532	boutique	butik
+533	boutique hotel	boutiquehotell
+534	bow	rosett
+535	bow tie	fluga
+536	bow window	burspråk
+537	bowl	skål
+538	bowling	bowling
+539	bowling alley	bowlinghall
+540	bowling ball	bowlingklot
+541	bowling equipment	bowlingutrustning
+542	box	låda
+543	box girder bridge	lådbalkbro
+544	box turtle	lådsköldpadda
+545	boxer	boxare
+546	underdrawers	kalsonger
+547	boxing	boxning
+548	boxing glove	boxhandske
+549	boxing ring	boxningsring
+550	boy	pojke
+551	brace	tandställning
+552	bracket	fäste
+553	braid	fläta
+554	brain	hjärna
+555	brake	broms
+556	brake light	bromsljus
+557	branch	gren
+558	brand	varumärke
+559	brandy	brandy
+560	brass	mässing
+561	brass plaque	mässingsskylt
+562	bread	bröd
+563	breadbox	brödlåda
+564	break	paus
+565	breakfast	frukost
+566	seawall	strandmur
+567	chest	bröst
+568	brewery	bryggeri
+569	brick	tegelsten
+570	brick building	tegelbyggnad
+571	wall	vägg
+572	brickwork	murverk
+573	wedding dress	brudklänning
+574	bride	brud
+575	groom	brudgum
+576	bridesmaid	brudtärna
+577	bridge	bro
+578	bridle	betsel
+579	briefcase	portfölj
+580	bright	ljust
+581	brim	brätte
+582	broach	brosch
+583	broadcasting	radio och tv
+584	broccoli	broccoli
+585	bronze	brons
+586	bronze medal	bronsmedalj
+587	bronze sculpture	bronsskulptur
+588	bronze statue	bronsstaty
+589	brooch	brosch
+590	creek	bäck
+591	broom	kvast
+592	broth	buljong
+593	brown	brun
+594	brown bear	brunbjörn
+595	brownie	brownie
+596	brunch	brunch
+597	brunette	brunett
+598	brush	borste
+599	coyote	prärievarg
+600	brussels sprout	brysselkål
+601	bubble	bubbla
+602	bubble gum	tuggummi
+603	bubble tea	bubble tea
+604	bucket cabinet	hinkskåp
+605	shield	sköld
+606	bud	knopp
+607	buddha	Buddha
+608	buffalo	buffel
+609	buffet	buffé
+610	bug	insekt
+611	build	bygga
+612	builder	byggarbetare
+613	building	byggnad
+614	building block	byggkloss
+615	building facade	husfasad
+616	building material	byggmaterial
+617	lamp	lampa
+618	bull	tjur
+619	bulldog	bulldogg
+620	bullet	patron
+621	bullet train	snabbtåg
+622	bulletin board	anslagstavla
+623	bulletproof vest	skyddsväst
+624	bullfighting	tjurfäktning
+625	megaphone	megafon
+626	bullring	tjurfäktningsarena
+627	bumblebee	humla
+628	bumper	stötfångare
+629	roll	frukostbröd
+630	bundle	knippe
+631	bungee	bungyjump
+632	bunk bed	våningssäng
+633	bunker	bunker
+634	bunny	kaninunge
+635	buoy	boj
+636	bureau	kontor
+637	burial chamber	gravkammare
+638	burn	brännskada
+639	burrito	burrito
+640	bus	buss
+641	bus driver	busschaufför
+642	bus interior	bussinteriör
+643	bus station	busstation
+644	bus stop	busshållplats
+645	bus window	bussfönster
+646	bush	busksnår
+647	business	affärsliv
+648	business card	visitkort
+649	business executive	chef
+650	business suit	affärskostym
+651	business team	affärsteam
+652	business woman	affärskvinna
+653	businessman	affärsman
+654	bust	byst
+655	butcher	slaktare
+656	butchers shop	slakteri
+657	butte	platåberg
+658	butter	smör
+659	cream	grädde
+660	butterfly	fjäril
+661	butterfly house	fjärilshus
+662	button	knapp
+663	buttonwood	platan
+664	buy	köpa
+665	taxi	taxi
+666	cabana	strandhytt
+667	cabbage	kål
+668	cabin	stuga
+669	cabin car	kabinvagn
+670	cabinet	skåp
+671	cabinetry	skåpinredning
+672	cable	kabel
+673	cable car	linbana
+674	cactus	kaktus
+675	cafe	kafé
+676	canteen	matsal
+677	cage	bur
+678	cake	kaka
+679	cake stand	tårtfat
+680	calculator	miniräknare
+681	caldron	kittel
+682	calendar	kalender
+683	calf	kalv
+684	call	telefonsamtal
+685	phone box	telefonkiosk
+686	calligraphy	kalligrafi
+687	calm	lugn
+688	camcorder	camcorder
+689	camel	kamel
+690	camera	kamera
+691	camera lens	kameraobjektiv
+692	camouflage	kamouflage
+693	camp	läger
+694	camper	husbil
+695	campfire	lägereld
+696	camping	camping
+697	campsite	campingplats
+698	campus	campus
+699	can	burk
+700	can opener	konservöppnare
+701	canal	kanal
+702	canary	kanariefågel
+703	cancer	cancer
+704	candle	stearinljus
+705	candle holder	ljusstake
+706	candy	godis
+707	candy bar	chokladbit
+708	candy cane	polkagris
+709	candy store	godisbutik
+710	cane	käpp
+711	jar	glasburk
+712	cannon	kanon
+713	canopy	baldakin
+714	canopy bed	himmelssäng
+715	cantaloupe	cantaloupmelon
+716	cantilever bridge	konsolbro
+717	canvas	målarduk
+718	canyon	kanjon
+719	cap	keps
+720	cape	cape
+721	cape cod	Cape Cod
+722	cappuccino	cappuccino
+723	capsule	kapsel
+724	captain	kapten
+725	capture	fångst
+726	car	bil
+727	car dealership	bilhandlare
+728	car door	bildörr
+729	car interior	bilinteriör
+730	car logo	billogga
+731	car mirror	bilspegel
+732	parking lot	parkeringsplats
+733	car seat	bilsäte
+734	car show	bilutställning
+735	car wash	biltvätt
+736	car window	bilfönster
+737	caramel	kola
+738	card	kort
+739	card game	kortspel
+740	cardboard	kartong
+741	cardboard box	pappkartong
+742	cardigan	kofta
+743	cardinal	kardinal
+744	cargo	last
+745	cargo aircraft	fraktflygplan
+746	cargo ship	lastfartyg
+747	caribbean	Karibien
+748	carnation	nejlika
+749	carnival	karneval
+750	carnivore	köttätare
+751	carousel	karusell
+752	carp	karp
+753	carpenter	snickare
+754	carpet	matta
+755	slipper	toffel
+756	house finch	husfink
+757	coach	tränare
+758	dalmatian	dalmatiner
+759	aircraft carrier	hangarfartyg
+760	carrot	morot
+761	carrot cake	morotskaka
+762	carry	bära
+763	cart	vagn
+764	carton	förpackningskartong
+765	cartoon	tecknad film
+766	cartoon character	tecknad figur
+767	cartoon illustration	tecknad illustration
+768	cartoon style	serietecknad stil
+769	carve	tälja
+770	case	fodral
+771	cash	kontanter
+772	cashew	cashewnöt
+773	casino	kasino
+774	casserole	gratäng
+775	cassette	kassett
+776	cassette deck	kassettdäck
+777	plaster bandage	gipsförband
+778	casting	gjutning
+779	castle	slott
+780	cat	katt
+781	cat bed	kattsäng
+782	cat food	kattmat
+783	cat furniture	kattmöbel
+784	cat tree	klösträd
+785	catacomb	katakomb
+786	catamaran	katamaran
+787	catamount	puma
+788	catch	fånga
+789	catcher	catcher
+790	caterpillar	fjärilslarv
+791	catfish	mal
+792	cathedral	katedral
+793	cattle	nötkreatur
+794	catwalk	catwalk
+795	catwalk show	modevisning
+796	cauliflower	blomkål
+797	cave	grotta
+798	caviar	kaviar
+799	CD	cd
+800	CD player	cd-spelare
+801	cedar	ceder
+802	ceiling	innertak
+803	ceiling fan	takfläkt
+804	celebrate	fira
+805	celebration	firande
+806	celebrity	kändis
+807	celery	selleri
+808	cello	cello
+809	smartphone	smartphone
+810	cement	cement
+811	graveyard	kyrkogård
+812	centerpiece	bordsdekoration
+813	centipede	mångfoting
+814	ceramic	keramik
+815	ceramic tile	kakelplatta
+816	cereal	flingor
+817	ceremony	ceremoni
+818	certificate	diplom
+819	chain	kedja
+820	chain saw	kedjesåg
+821	chair	stol
+822	chairlift	stollift
+823	daybed	dagbädd
+824	chalet	chalet
+825	chalice	kalk
+826	chalk	krita
+827	chamber	kammare
+828	chameleon	kameleont
+829	champagne	champagne
+830	champagne flute	champagneglas
+831	champion	mästare
+832	championship	mästerskap
+833	chandelier	ljuskrona
+834	changing table	skötbord
+835	channel	kanal
+836	chap	karl
+837	chapel	kapell
+838	character sculpture	figurskulptur
+839	charcoal	träkol
+840	charge	laddning
+841	charger	laddare
+842	chariot	stridsvagn (antik)
+843	charity	välgörenhet
+844	charity event	välgörenhetsevenemang
+845	charm	berlock
+846	graph	diagram
+847	chase	förföljelse
+848	chassis	chassi
+849	check	check
+850	checkbook	checkhäfte
+851	chessboard	schackbräde
+852	checklist	checklista
+853	cheer	jubla
+854	cheerlead	cheerleading
+855	cheese	ost
+856	cheeseburger	cheeseburgare
+857	cheesecake	cheesecake
+858	cheetah	gepard
+859	chef	kock
+860	chemical compound	kemisk förening
+861	chemist	kemist
+862	chemistry	kemi
+863	chemistry lab	kemilabb
+864	cheongsam	cheongsam
+865	cherry	körsbär
+866	cherry blossom	körsbärsblom
+867	cherry tomato	körsbärstomat
+868	cherry tree	körsbärsträd
+869	chess	schack
+870	chestnut	kastanj
+871	chicken	höns
+872	chicken breast	kycklingbröst
+873	chicken coop	hönshus
+874	chicken salad	kycklingsallad
+875	chicken wing	kycklingvinge
+876	garbanzo	kikärta
+877	chiffonier	byrå
+878	chihuahua	chihuahua
+879	child	barn
+880	child actor	barnskådespelare
+881	childs room	barnrum
+882	chile	chili
+883	chili dog	chilikorv
+884	chimney	skorsten
+885	chimpanzee	schimpans
+886	chinaware	porslin
+887	chinese cabbage	salladskål
+888	chinese garden	kinesisk trädgård
+889	chinese knot	kinesisk knut
+890	chinese rose	kinesisk ros
+891	chinese tower	kinesiskt torn
+892	chip	chip
+893	chipmunk	jordekorre
+894	chisel	mejsel
+895	chocolate	choklad
+896	chocolate bar	chokladkaka
+897	chocolate cake	chokladtårta
+898	chocolate chip	chokladbitar
+899	chocolate chip cookie	chokladkex
+900	chocolate milk	chokladmjölk
+901	chocolate mousse	chokladmousse
+902	truffle	tryffel
+903	choir	kör
+904	kitchen knife	kökskniv
+905	cutting board	skärbräda
+906	chopstick	ätpinne
+907	christmas	jul
+908	christmas ball	julgranskula
+909	christmas card	julkort
+910	christmas decoration	juldekoration
+911	christmas dinner	julmiddag
+912	christmas eve	julafton
+913	christmas hat	tomteluva
+914	christmas light	ljusslinga
+915	christmas market	julmarknad
+916	christmas ornament	julgransprydnad
+917	christmas tree	julgran
+918	chrysanthemum	krysantemum
+919	church	kyrka
+920	church tower	kyrktorn
+921	cider	cider
+922	cigar	cigarr
+923	cigar box	cigarrlåda
+924	cigarette	cigarett
+925	cigarette case	cigarettetui
+926	waistband	linning
+927	cinema	biograf
+928	photographer	fotograf
+929	cinnamon	kanel
+930	circle	cirkel
+931	circuit	strömkrets
+932	circuit board	kretskort
+933	circus	cirkus
+934	water tank	vattentank
+935	citrus fruit	citrusfrukt
+936	city	stad
+937	city bus	stadsbuss
+938	city hall	stadshus
+939	city nightview	stad på natten
+940	city park	stadspark
+941	city skyline	skyline
+942	city square	stadstorg
+943	city street	stadsgata
+944	city wall	stadsmur
+945	city view	stadsvy
+946	clam	mussla
+947	clarinet	klarinett
+948	clasp	spänne
+949	class	klass
+950	classic	klassisk
+951	classroom	klassrum
+952	clavicle	nyckelben
+953	claw	klo
+954	clay	lera
+955	pottery	keramikföremål
+956	clean	städa
+957	clean room	renrum
+958	cleaner	städare
+959	cleaning product	rengöringsmedel
+960	clear	klar
+961	cleat	dobbsko
+962	clementine	klementin
+963	client	kund
+964	cliff	klippa
+965	climb	klättra
+966	climb mountain	bergsbestigning
+967	climber	klättrare
+968	clinic	klinik
+969	clip	klämma
+970	clip art	clipart
+971	clipboard	skrivplatta
+972	clipper	hårklippningsmaskin
+973	clivia	klivia
+974	cloak	mantel
+975	clogs	träsko
+976	close-up	närbild
+977	closet	garderob
+978	cloth	tyg
+979	clothe	kläder
+980	clothing	klädsel
+981	clothespin	klädnypa
+982	clothesline	klädstreck
+983	clothing store	klädbutik
+984	cloud	moln
+985	cloud forest	molnskog
+986	cloudy	molnigt
+987	clover	klöver
+988	joker	joker
+989	clown fish	clownfisk
+990	club	klubb
+991	clutch	koppling
+992	clutch bag	kuvertväska
+993	coal	kol
+994	coast	kust
+995	coat	rock
+996	coatrack	klädhängare
+997	cob	majskolv
+998	cock	tupp
+999	cockatoo	kakadua
+1000	cocker	cockerspaniel
+1001	cockpit	cockpit
+1002	roach	kackerlacka
+1003	cocktail	cocktail
+1004	cocktail dress	cocktailklänning
+1005	cocktail shaker	cocktailshaker
+1006	cocktail table	soffbord
+1007	cocoa	kakao
+1008	coconut	kokosnöt
+1009	coconut tree	kokospalm
+1010	coffee	kaffe
+1011	coffee bean	kaffeböna
+1012	coffee cup	kaffekopp
+1013	coffee machine	kaffemaskin
+1014	coffee shop	kafé
+1015	coffeepot	kaffekanna
+1016	coffin	kista
+1017	cognac	konjak
+1018	spiral	spiral
+1019	coin	mynt
+1020	coke	cola
+1021	colander	durkslag
+1022	cold	kyla
+1023	slaw	coleslaw
+1024	collaboration	samarbete
+1025	collage	collage
+1026	collection	samling
+1027	college student	student
+1028	sheepdog	vallhund
+1029	crash	krock
+1030	color	färg
+1031	coloring book	målarbok
+1032	coloring material	målarmaterial
+1033	pony	ponny
+1034	pillar	pelare
+1035	comb	kam
+1036	combination lock	kodlås
+1037	comic	serie
+1038	comedy	komedi
+1039	comedy film	komedifilm
+1040	comet	komet
+1041	comfort	komfort
+1042	comfort food	husmanskost
+1043	comic book	serietidning
+1044	comic book character	seriefigur
+1045	comic strip	serieruta
+1046	commander	befälhavare
+1047	commentator	kommentator
+1048	community	gemenskap
+1049	commuter	pendlare
+1050	company	företag
+1051	compass	kompass
+1052	compete	tävla
+1053	contest	tävling
+1054	competitor	deltagare
+1055	composer	kompositör
+1056	composition	komposition
+1057	compost	kompost
+1058	computer	dator
+1059	computer box	datorlåda
+1060	computer chair	kontorsstol
+1061	computer desk	datorbord
+1062	keyboard	tangentbord
+1063	computer monitor	datorskärm
+1064	computer room	datorsal
+1065	computer screen	bildskärm
+1066	computer tower	tornchassi
+1067	concept car	konceptbil
+1068	concert	konsert
+1069	concert hall	konserthus
+1070	conch	havssnäcka
+1071	concrete	betong
+1072	condiment	smaktillsats
+1073	condom	kondom
+1074	condominium	bostadsrätt
+1075	conductor	dirigent
+1076	cone	kon
+1077	meeting	möte
+1078	conference center	konferenscenter
+1079	conference hall	konferenssal
+1080	meeting room	mötesrum
+1081	confetti	konfetti
+1082	conflict	konflikt
+1083	confluence	sammanflöde
+1084	connect	ansluta
+1085	connector	stickkontakt
+1086	conservatory	vinterträdgård
+1087	constellation	stjärnbild
+1088	construction site	byggarbetsplats
+1089	construction worker	byggnadsarbetare
+1090	contain	innehålla
+1091	container	behållare
+1092	container ship	containerfartyg
+1093	continent	kontinent
+1094	profile	profil
+1095	contract	kontrakt
+1096	control	styrning
+1097	control tower	flygledartorn
+1098	convenience store	närbutik
+1099	convention	konferens
+1100	conversation	samtal
+1101	converter	adapter
+1102	convertible	cabriolet
+1103	transporter	transportbil
+1104	cook	kock
+1105	cooking	matlagning
+1106	cooking spray	matlagningsspray
+1107	cooker	spis
+1108	cool	cool
+1109	cooler	kylväska
+1110	copper	koppar
+1111	copy	kopia
+1112	coral	korall
+1113	coral reef	korallrev
+1114	rope	rep
+1115	corded phone	sladdtelefon
+1116	liquor	sprit
+1117	corgi	corgi
+1118	cork	kork
+1119	corkboard	anslagstavla av kork
+1120	cormorant	skarv
+1121	corn	majs
+1122	corn field	majsfält
+1123	cornbread	majsbröd
+1124	corner	hörn
+1125	trumpet	trumpet
+1126	cornice	gesims
+1127	cornmeal	majsmjöl
+1128	corral	fålla
+1129	corridor	korridor
+1130	corset	korsett
+1131	cosmetic	kosmetika
+1132	cosmetics brush	sminkborste
+1133	cosmetics mirror	sminkspegel
+1134	cosplay	cosplay
+1135	costume	utklädnad
+1136	costumer film designer	kostymdesigner
+1137	infant bed	spjälsäng
+1138	cottage	torp
+1139	cotton	bomull
+1140	cotton candy	sockervadd
+1141	couch	soffa
+1142	countdown	nedräkning
+1143	counter	disk
+1144	counter top	bänkskiva
+1145	country artist	countrymusiker
+1146	country house	lanthus
+1147	country lane	byväg
+1148	country pop artist	countrypopmusiker
+1149	countryside	landsbygd
+1150	coupe	coupé
+1151	couple	par
+1152	couple photo	parfoto
+1153	courgette	zucchini
+1154	course	kurs
+1155	court	spelplan
+1156	courthouse	tingshus
+1157	courtyard	innergård
+1158	cousin	kusin
+1159	coverall	overall
+1160	cow	ko
+1161	cowbell	koskälla
+1162	cowboy	cowboy
+1163	cowboy boot	cowboystövel
+1164	cowboy hat	cowboyhatt
+1165	crab	krabba
+1166	crabmeat	krabbkött
+1167	crack	spricka
+1168	cradle	vagga
+1169	craft	hantverk
+1170	craftsman	hantverkare
+1171	cranberry	tranbär
+1172	crane	lyftkran
+1173	crape	kräpp
+1174	crapper	dass
+1175	crate	trälåda
+1176	crater lake	kratersjö
+1177	lobster	hummer
+1178	crayon	vaxkrita
+1179	cream cheese	färskost
+1180	cream pitcher	gräddsnipa
+1181	create	skapa
+1182	creature	varelse
+1183	credit card	kreditkort
+1184	crescent	månskära
+1185	croissant	croissant
+1186	crest	vapensköld
+1187	crew	besättning
+1188	cricket	cricket
+1189	cricket ball	cricketboll
+1190	cricket team	cricketlag
+1191	cricketer	cricketspelare
+1192	crochet	virkning
+1193	crock pot	slowcooker
+1194	crocodile	krokodil
+1195	crop	gröda
+1196	crop top	magtopp
+1197	cross	kors
+1198	crossbar	ribba
+1199	crossroad	vägkorsning
+1200	crosstalk	komikerduo
+1201	crosswalk	övergångsställe
+1202	crouton	krutong
+1203	crow	kråka
+1204	crowbar	kofot
+1205	crowd	folkmassa
+1206	crowded	överfull
+1207	crown	krona
+1208	crt screen	bildrörsskärm
+1209	crucifix	krucifix
+1210	cruise	kryssning
+1211	cruise ship	kryssningsfartyg
+1212	cruiser	kryssare
+1213	crumb	smula
+1214	crush	krossa
+1215	crutch	krycka
+1216	crystal	kristall
+1217	cub	djurunge
+1218	cube	kub
+1219	cucumber	gurka
+1220	cue	biljardkö
+1221	cuff	manschett
+1222	cufflink	manschettknapp
+1223	cuisine	kokkonst
+1224	farmland	åkermark
+1225	cup	kopp
+1226	cupcake	cupcake
+1227	cupid	amor
+1228	curb	trottoarkant
+1229	curl	hårlock
+1230	hair roller	papiljott
+1231	currant	vinbär
+1232	currency	valuta
+1233	curry	curry
+1234	curtain	gardin
+1235	curve	kurva
+1236	pad	dyna
+1237	customer	kund
+1238	cut	skära
+1239	cutlery	bestick
+1240	cycle	kretslopp
+1241	cycling	cykling
+1242	cyclone	cyklon
+1243	cylinder	cylinder
+1244	cymbal	cymbal
+1245	cypress	cypress
+1246	cypress tree	cypress
+1247	dachshund	tax
+1248	daffodil	påsklilja
+1249	dagger	dolk
+1250	dahlia	dahlia
+1251	daikon	rättika
+1252	dairy	mejeriprodukt
+1253	daisy	tusensköna
+1254	dam	fördämning
+1255	damage	skada
+1256	damp	fuktig
+1257	dance	dans
+1258	dance floor	dansgolv
+1259	dance room	danssal
+1260	dancer	dansare
+1261	dandelion	maskros
+1262	dark	mörk
+1263	darkness	mörker
+1264	dart	dartpil
+1265	dartboard	darttavla
+1266	dashboard	instrumentbräda
+1267	date	dadel
+1268	daughter	dotter
+1269	dawn	gryning
+1270	day bed	dagbädd
+1271	daylight	dagsljus
+1272	deadbolt	regellås
+1273	death	död
+1274	debate	debatt
+1275	debris	bråte
+1276	decanter	karaff
+1277	deck	däck
+1278	decker bus	dubbeldäckare
+1279	decor	dekor
+1280	decorate	dekorera
+1281	decorative picture	väggbild
+1282	deer	hjort
+1283	defender	försvarare
+1284	deity	gudom
+1285	delicatessen	delikatessbutik
+1286	deliver	leverera
+1287	demolition	rivning
+1288	monster	monster
+1289	demonstration	demonstration
+1290	den	lya
+1291	denim jacket	jeansjacka
+1292	dentist	tandläkare
+1293	department store	varuhus
+1294	depression	depression
+1295	derby	derby
+1296	dermopathy	hudsjukdom
+1297	desert	öken
+1298	desert road	ökenväg
+1299	design	design
+1300	designer	designer
+1301	table	bord
+1302	table lamp	bordslampa
+1303	desktop	datorskrivbord
+1304	desktop computer	stationär dator
+1305	dessert	efterrätt
+1306	destruction	förstörelse
+1307	detective	detektiv
+1308	detergent	tvättmedel
+1309	dew	dagg
+1310	dial	urtavla
+1311	diamond	diamant
+1312	diaper	blöja
+1313	diaper bag	skötväska
+1314	journal	dagbok
+1315	die	tärning
+1316	diet	diet
+1317	excavator	grävmaskin
+1318	number	nummer
+1319	digital clock	digitalklocka
+1320	dill	dill
+1321	dinner	middag
+1322	rowboat	roddbåt
+1323	dining room	matrum
+1324	dinner party	middagsbjudning
+1325	dinning table	matbord
+1326	dinosaur	dinosaurie
+1327	dip	dipp
+1328	diploma	examensbevis
+1329	direct	styra
+1330	director	regissör
+1331	dirt	jord
+1332	dirt bike	crossmotorcykel
+1333	dirt field	grusplan
+1334	dirt road	grusväg
+1335	dirt track	grusbana
+1336	disaster	katastrof
+1337	disciple	lärjunge
+1338	disco	disco
+1339	disco ball	discokula
+1340	discotheque	diskotek
+1341	disease	sjukdom
+1342	plate	tallrik
+1343	dish antenna	parabolantenn
+1344	dish washer	diskmaskin
+1345	dishrag	disktrasa
+1346	dishes	servis
+1347	dishsoap	diskmedel
+1348	Disneyland	Disneyland
+1349	dispenser	dispenser
+1350	display	display
+1351	display window	skyltfönster
+1352	trench	dike
+1353	dive	dyka
+1354	diver	dykare
+1355	diving board	svikt
+1356	paper cup	pappmugg
+1357	dj	dj
+1358	doberman	dobermann
+1359	dock	kaj
+1360	doctor	läkare
+1361	document	dokument
+1362	documentary	dokumentär
+1363	dog	hund
+1364	dog bed	hundbädd
+1365	dog breed	hundras
+1366	dog collar	hundhalsband
+1367	dog food	hundmat
+1368	dog house	hundkoja
+1369	doll	docka
+1370	dollar	dollar
+1371	dollhouse	dockskåp
+1372	dolly	transportvagn
+1373	dolphin	delfin
+1374	dome	kupol
+1375	domicile	hemvist
+1376	domino	domino
+1377	donkey	åsna
+1378	donut	donut
+1379	doodle	krumelur
+1380	door	dörr
+1381	door handle	dörrhandtag
+1382	doormat	dörrmatta
+1383	doorplate	dörrskylt
+1384	doorway	dörröppning
+1385	dormitory	studenthem
+1386	dough	deg
+1387	downtown	centrum
+1388	dozer	bandschaktare
+1389	drag	dra
+1390	dragon	drake
+1391	dragonfly	trollslända
+1392	drain	avlopp
+1393	drama	drama
+1394	drama film	dramafilm
+1395	draw	teckna
+1396	drawer	byrålåda
+1397	drawing	teckning
+1398	drawing pin	häftstift
+1399	pigtail	råttsvans
+1400	dress	klänning
+1401	dress hat	damhatt
+1402	dress shirt	finskjorta
+1403	dress shoe	finsko
+1404	dress suit	kostym
+1405	dresser	byrå
+1406	dressing room	omklädningsrum
+1407	dribble	dribbla
+1408	drift	drifta
+1409	driftwood	drivved
+1410	drill	borrmaskin
+1411	drink	dryck
+1412	drinking water	dricksvatten
+1413	drive	köra
+1414	driver	förare
+1415	driveway	uppfart
+1416	drone	drönare
+1417	drop	droppe
+1418	droplight	taklampa
+1419	dropper	pipett
+1420	drought	torka
+1421	medicine	läkemedel
+1422	pharmacy	apotek
+1423	drum	trumma
+1424	drummer	trummis
+1425	drumstick	trumpinne
+1426	dry	torr
+1427	duchess	hertiginna
+1428	duck	anka
+1429	duckbill	näbbdjur
+1430	duckling	ankunge
+1431	duct tape	silvertejp
+1432	dude	snubbe
+1433	duet	duett
+1434	duffel	sjösäck
+1435	canoe	kanot
+1436	dumbbell	hantel
+1437	dumpling	dumpling
+1438	dune	dyn
+1439	dunk	dunk
+1440	durian	durian
+1441	dusk	skymning
+1442	dust	damm (smuts)
+1443	garbage truck	sopbil
+1444	dustpan	sopskyffel
+1445	duvet	täcke
+1446	DVD	dvd
+1447	dye	färgämne
+1448	eagle	örn
+1449	ear	öra
+1450	earmuff	öronskydd
+1451	earphone	hörlurar
+1452	earplug	öronpropp
+1453	earring	örhänge
+1454	earthquake	jordbävning
+1455	easel	staffli
+1456	easter	påsk
+1457	easter bunny	påskhare
+1458	easter egg	påskägg
+1459	eat	äta
+1460	restaurant	restaurang
+1461	eclair	éclair
+1462	eclipse	förmörkelse
+1463	ecosystem	ekosystem
+1464	edit	redigera
+1465	education	utbildning
+1466	educator	lärare
+1467	eel	ål
+1468	egg	ägg
+1469	egg roll	vårrulle
+1470	egg tart	äggtartelett
+1471	eggbeater	visp
+1472	egret	ägretthäger
+1473	Eiffel tower	Eiffeltornet
+1474	elastic band	gummiband
+1475	senior	pensionär
+1476	electric chair	elektrisk stol
+1477	electric drill	borrmaskin
+1478	electrician	elektriker
+1479	electricity	elektricitet
+1480	electron	elektron
+1481	electronic	elektronik
+1482	elephant	elefant
+1483	elevation map	höjdkarta
+1484	elevator	hiss
+1485	elevator car	hisskorg
+1486	elevator door	hissdörr
+1487	elevator lobby	hisshall
+1488	elevator shaft	hisschakt
+1489	embankment	slänt
+1490	embassy	ambassad
+1491	embellishment	utsmyckning
+1492	ember	glöd
+1493	emblem	emblem
+1494	embroidery	broderi
+1495	emerald	smaragd
+1496	emergency	nödsituation
+1497	emergency service	räddningstjänst
+1498	emergency vehicle	utryckningsfordon
+1499	emotion	känsla
+1500	Empire State Building	Empire State Building
+1501	enamel	emalj
+1502	enclosure	inhägnad
+1503	side table	sidobord
+1504	energy	energi
+1505	engagement	förlovning
+1506	engagement ring	förlovningsring
+1507	engine	motor
+1508	engine room	maskinrum
+1509	engineer	ingenjör
+1510	engineering	teknik
+1511	english shorthair	brittiskt korthår
+1512	ensemble	ensemble
+1513	enter	gå in
+1514	entertainer	underhållare
+1515	entertainment	underhållning
+1516	entertainment center	tv-bänk
+1517	entrance	entré
+1518	entrance hall	entréhall
+1519	envelope	kuvert
+1520	equestrian	ryttare
+1521	equipment	utrustning
+1522	eraser	suddgummi
+1523	erhu	erhu
+1524	erosion	erosion
+1525	escalator	rulltrappa
+1526	escargot	vinbergssnäcka
+1527	espresso	espresso
+1528	estate	gods
+1529	estuary	flodmynning
+1530	eucalyptus tree	eukalyptusträd
+1531	evening	kväll
+1532	evening dress	aftonklänning
+1533	evening light	kvällsljus
+1534	evening sky	kvällshimmel
+1535	evening sun	kvällssol
+1536	event	evenemang
+1537	evergreen	vintergrön växt
+1538	ewe	tacka
+1539	excavation	utgrävning
+1540	exercise	träning
+1541	exhaust hood	köksfläkt
+1542	exhibition	utställning
+1543	exit	utgång
+1544	explorer	upptäcktsresande
+1545	explosion	explosion
+1546	extension cord	förlängningssladd
+1547	extinguisher	brandsläckare
+1548	extractor	utsug
+1549	extrude	extrudera
+1550	eye	öga
+1551	eye shadow	ögonskugga
+1552	eyebrow	ögonbryn
+1553	eyeliner	eyeliner
+1554	fabric	tyg
+1555	fabric store	tygaffär
+1556	facade	fasad
+1557	face	ansikte
+1558	face close-up	ansikte i närbild
+1559	face powder	ansiktspuder
+1560	face towel	gästhandduk
+1561	facial tissue holder	näsdukslåda
+1562	facility	anläggning
+1563	factory	fabrik
+1564	factory workshop	verkstadshall
+1565	fair	mässa
+1566	fairground	tivoli
+1567	fairy	fe
+1568	falcon	falk
+1569	fall	höst
+1570	family	familj
+1571	family car	familjebil
+1572	family photo	familjefoto
+1573	family room	vardagsrum
+1574	fan	fläkt
+1575	fang	huggtand
+1576	farm	bondgård
+1577	farmer	bonde
+1578	farmer market	bondens marknad
+1579	farmhouse	bondgårdshus
+1580	fashion	mode
+1581	fashion accessory	modeaccessoar
+1582	fashion designer	modedesigner
+1583	fashion girl	modetjej
+1584	fashion illustration	modeillustration
+1585	fashion look	modelook
+1586	fashion model	fotomodell
+1587	fashion show	modevisning
+1588	fast food	snabbmat
+1589	fastfood restaurant	snabbmatsrestaurang
+1590	father	pappa
+1591	faucet	vattenkran
+1592	fault	förkastning
+1593	fauna	djurliv
+1594	fawn	rådjurskid
+1595	fax	fax
+1596	feast	festmåltid
+1597	feather	fjäder
+1598	fedora	fedora
+1599	feed	foder
+1600	feedbag	fodersäck
+1601	feeding	utfodring
+1602	feeding chair	barnstol
+1603	feline	kattdjur
+1604	mountain lion	puma
+1605	fence	staket
+1606	fender	stänkskärm
+1607	fern	ormbunke
+1608	ferret	tamiller
+1609	ferris wheel	pariserhjul
+1610	ferry	färja
+1611	fertilizer	gödsel
+1612	festival	festival
+1613	fiber	fiber
+1614	fiction	fiktion
+1615	fiction book	roman
+1616	field	fält
+1617	field road	åkerväg
+1618	fig	fikon
+1619	fight	slagsmål
+1620	figure skater	konståkare
+1621	figurine	figur
+1622	file	fil
+1623	file photo	arkivfoto
+1624	file cabinet	dokumentskåp
+1625	fill	fylla
+1626	film camera	filmkamera
+1627	film director	filmregissör
+1628	film format	filmformat
+1629	film premiere	filmpremiär
+1630	film producer	filmproducent
+1631	filming	filminspelning
+1632	filter	filter
+1633	fin	fena
+1634	hand	hand
+1635	finish line	mållinje
+1636	fir	ädelgran
+1637	fir tree	ädelgran
+1638	fire	eld
+1639	fire alarm	brandlarm
+1640	fire department	brandkår
+1641	fire truck	brandbil
+1642	fire escape	brandtrappa
+1643	fire hose	brandslang
+1644	fire pit	eldstad
+1645	fire station	brandstation
+1646	firecracker	smällare
+1647	fireman	brandman
+1648	fireplace	öppen spis
+1649	firework	fyrverkeri
+1650	firework display	fyrverkeriuppvisning
+1651	first-aid kit	förbandslåda
+1652	fish	fisk
+1653	fish boat	fiskebåt
+1654	fish market	fiskmarknad
+1655	fish pond	fiskdamm
+1656	fishbowl	akvarieskål
+1657	fisherman	fiskare
+1658	fishing	fiske
+1659	fishing boat	fiskebåt
+1660	fishing net	fisknät
+1661	fishing pole	metspö
+1662	fishing village	fiskeläge
+1663	fitness	fitness
+1664	fitness course	motionsslinga
+1665	five	fem
+1666	fixture	armatur
+1667	fjord	fjord
+1668	flag	flagga
+1669	flag pole	flaggstång
+1670	flake	flinga
+1671	flame	låga
+1672	flamingo	flamingo
+1673	flannel	flanell
+1674	flap	klaff
+1675	flare	linsreflex
+1676	flash	kamerablixt
+1677	flask	fickplunta
+1678	flat	platt
+1679	flatfish	plattfisk
+1680	flavor	smak
+1681	flea	loppa
+1682	flea market	loppmarknad
+1683	fleet	flotta
+1684	flight	flygning
+1685	flight attendant	flygvärdinna
+1686	flip	volt
+1687	flip-flop	flip-flop
+1688	flipchart	blädderblock
+1689	float	flyta
+1690	flock	svärm
+1691	flood	översvämning
+1692	floor	golv
+1693	floor fan	golvfläkt
+1694	floor mat	golvmatta
+1695	floor plan	planritning
+1696	floor window	golv-till-tak-fönster
+1697	floral arrangement	blomsterarrangemang
+1698	florist	florist
+1699	floss	tandtråd
+1700	flour	mjöl
+1701	flow	ström
+1702	flower	blomma
+1703	flower basket	blomsterkorg
+1704	flower bed	rabatt
+1705	flower box	blomlåda
+1706	flower field	blomsteräng
+1707	flower girl	brudnäbb
+1708	flower market	blomstermarknad
+1709	fluid	vätska
+1710	flush	spola
+1711	flute	flöjt
+1712	fly	fluga
+1713	fly fishing	flugfiske
+1714	flyer	flygblad
+1715	horse	häst
+1716	foam	skum
+1717	fog	dimma
+1718	foggy	dimmigt
+1719	foie gra	foie gras
+1720	foil	folie
+1721	folding chair	fällstol
+1722	leaf	löv
+1723	folk artist	folkmusiker
+1724	folk dance	folkdans
+1725	folk rock artist	folkrockmusiker
+1726	fondant	fondant
+1727	hotpot	hot pot
+1728	font	typsnitt
+1729	food	mat
+1730	food coloring	karamellfärg
+1731	food court	food court
+1732	food processor	matberedare
+1733	food stand	matstånd
+1734	food truck	matbil
+1735	foosball	bordsfotboll
+1736	foot	fot
+1737	foot bridge	gångbro
+1738	football	fotboll
+1739	football coach	fotbollstränare
+1740	football college game	collegefotbollsmatch
+1741	football match	fotbollsmatch
+1742	football field	fotbollsplan
+1743	football game	fotbollsmatch
+1744	football helmet	footballhjälm
+1745	football player	fotbollsspelare
+1746	football stadium	fotbollsstadion
+1747	football team	fotbollslag
+1748	path	stig
+1749	footprint	fotavtryck
+1750	footrest	fotstöd
+1751	footstall	sockel
+1752	footwear	skodon
+1753	forbidden city	Förbjudna staden
+1754	ford	vadställe
+1755	forehead	panna
+1756	forest	skog
+1757	forest fire	skogsbrand
+1758	forest floor	skogsbotten
+1759	forest path	skogsstig
+1760	forest road	skogsväg
+1761	forge	smedja
+1762	fork	gaffel
+1763	forklift	gaffeltruck
+1764	form	formulär
+1765	formal garden	barockträdgård
+1766	formation	formation
+1767	formula 1	Formel 1
+1768	fort	fort
+1769	fortification	befästning
+1770	forward	anfallare
+1771	fossil	fossil
+1772	foundation	grund
+1773	fountain	fontän
+1774	fountain pen	reservoarpenna
+1775	fox	räv
+1776	frame	ram
+1777	freckle	fräkne
+1778	highway	motorväg
+1779	lorry	lastbil
+1780	French	franska
+1781	French bulldog	fransk bulldogg
+1782	French fries	pommes frites
+1783	French toast	fattiga riddare
+1784	freshener	luftfräschare
+1785	fridge	kylskåp
+1786	fried chicken	friterad kyckling
+1787	fried egg	stekt ägg
+1788	fried rice	stekt ris
+1789	friendship	vänskap
+1790	frisbee	frisbee
+1791	frog	groda
+1792	frost	frost
+1793	frosting	sockerglasyr
+1794	frosty	frostigt
+1795	frozen	fryst
+1796	fruit	frukt
+1797	fruit cake	fruktkaka
+1798	fruit dish	fruktskål
+1799	fruit market	fruktmarknad
+1800	fruit salad	fruktsallad
+1801	fruit stand	fruktstånd
+1802	fruit tree	fruktträd
+1803	fruits shop	fruktaffär
+1804	fry	steka
+1805	frying pan	stekpanna
+1806	fudge	fudge
+1807	fuel	bränsle
+1808	fume hood	dragskåp
+1809	fun	skoj
+1810	funeral	begravning
+1811	fungi	svamp
+1812	funnel	tratt
+1813	fur	päls
+1814	fur coat	pälskappa
+1815	furniture	möbel
+1816	futon	futon
+1817	gadget	pryl
+1818	muzzle	munkorg
+1819	galaxy	galax
+1820	gallery	galleri
+1821	game	spel
+1822	game board	spelbräde
+1823	game controller	handkontroll
+1824	ham	skinka
+1825	gang	gäng
+1826	garage	garage
+1827	garage door	garageport
+1828	garage kit	byggsatsfigur
+1829	garbage	sopor
+1830	garden	trädgård
+1831	garden asparagus	grönsparris
+1832	garden hose	trädgårdsslang
+1833	garden spider	korsspindel
+1834	gardener	trädgårdsmästare
+1835	gardening	trädgårdsarbete
+1836	garfield	Garfield
+1837	gargoyle	vattenkastare
+1838	wreath	krans
+1839	garlic	vitlök
+1840	garment	klädesplagg
+1841	gas	gas
+1842	gas station	bensinstation
+1843	gas stove	gasspis
+1844	gasmask	gasmask
+1845	collect	samla
+1846	gathering	sammankomst
+1847	gauge	mätinstrument
+1848	gazebo	lusthus
+1849	gear	kugghjul
+1850	gecko	gecko
+1851	geisha	geisha
+1852	gel	gel
+1853	general store	lanthandel
+1854	generator	generator
+1855	geranium	pelargon
+1856	ghost	spöke
+1857	gift	present
+1858	gift bag	presentpåse
+1859	gift basket	presentkorg
+1860	gift box	presentask
+1861	gift card	presentkort
+1862	gift shop	presentbutik
+1863	gift wrap	presentpapper
+1864	gig	spelning
+1865	gin	gin
+1866	ginger	ingefära
+1867	gingerbread	pepparkaka
+1868	gingerbread house	pepparkakshus
+1869	ginkgo tree	ginkgoträd
+1870	giraffe	giraff
+1871	girl	flicka
+1872	give	ge
+1873	glacier	glaciär
+1874	gladiator	gladiator
+1875	glass bead	glaspärla
+1876	glass bottle	glasflaska
+1877	glass bowl	glasskål
+1878	glass box	glaslåda
+1879	glass building	glasbyggnad
+1880	glass door	glasdörr
+1881	glass floor	glasgolv
+1882	glass house	glashus
+1883	glass jar	syltburk
+1884	glass plate	glastallrik
+1885	glass table	glasbord
+1886	glass vase	glasvas
+1887	glass wall	glasvägg
+1888	glass window	glasfönster
+1889	glasses	glasögon
+1890	glaze	glasyr
+1891	glider	segelflygplan
+1892	earth	jorden
+1893	glove	handske
+1894	glow	sken
+1895	glue pudding	klibbrisspudding
+1896	go	gå
+1897	go for	ge sig iväg
+1898	goal	mål
+1899	goalkeeper	målvakt
+1900	goat	get
+1901	goat cheese	getost
+1902	gobi	Gobi
+1903	goggles	skyddsglasögon
+1904	gold	guld
+1905	gold medal	guldmedalj
+1906	Golden Gate Bridge	Golden Gate Bridge
+1907	golden retriever	golden retriever
+1908	goldfish	guldfisk
+1909	golf	golf
+1910	golf cap	golfkeps
+1911	golf cart	golfbil
+1912	golf club	golfklubba
+1913	golf course	golfbana
+1914	golfer	golfspelare
+1915	goose	gås
+1916	gorilla	gorilla
+1917	gothic	gotisk
+1918	gourd	kalebass
+1919	government	regering
+1920	government agency	myndighet
+1921	gown	galaklänning
+1922	graduate	examinerad
+1923	graduation	examensfest
+1924	grain	spannmål
+1925	grampus	grampus
+1926	grand prix	Grand Prix
+1927	grandfather	farfar
+1928	grandmother	farmor
+1929	grandparent	morföräldrar
+1930	granite	granit
+1931	granola	granola
+1932	grape	vindruva
+1933	grapefruit	grapefrukt
+1934	wine	vin
+1935	grass	gräs
+1936	grasshopper	gräshoppa
+1937	grassland	gräsmark
+1938	grassy	gräsbevuxen
+1939	grater	rivjärn
+1940	grave	grav
+1941	gravel	grus
+1942	gravestone	gravsten
+1943	gravy	sky
+1944	gravy boat	såsskål
+1945	gray	grå
+1946	graze	betande
+1947	grazing	betesgång
+1948	green	grön
+1949	greenery	grönska
+1950	greet	hälsa
+1951	greeting	hälsning
+1952	greeting card	gratulationskort
+1953	greyhound	vinthund
+1954	grid	rutnät
+1955	griddle	stekhäll
+1956	grill	grill
+1957	grille	kylargrill
+1958	grilled eel	grillad ål
+1959	grind	mala
+1960	grinder	kvarn
+1961	grits	majsgröt
+1962	grocery bag	matkasse
+1963	grotto	klippgrotta
+1964	ground squirrel	sisel
+1965	group	grupp
+1966	group photo	gruppfoto
+1967	grove	lund
+1968	grow	växa
+1969	guacamole	guacamole
+1970	guard	vakt
+1971	guard dog	vakthund
+1972	guest house	gästhus
+1973	guest room	gästrum
+1974	guide	guide
+1975	guinea pig	marsvin
+1976	guitar	gitarr
+1977	guitarist	gitarrist
+1978	gulf	havsvik
+1979	gull	mås
+1980	gun	vapen
+1981	gundam	Gundam
+1982	gurdwara	gurdwara
+1983	guzheng	guzheng
+1984	gym	gym
+1985	gymnast	gymnast
+1986	habitat	livsmiljö
+1987	hacker	hackare
+1988	hail	hagel
+1989	hair	hår
+1990	hair color	hårfärg
+1991	hair spray	hårspray
+1992	hairbrush	hårborste
+1993	haircut	klippning
+1994	hairgrip	hårklämma
+1995	hairnet	hårnät
+1996	hairpin	hårnål
+1997	hairstyle	frisyr
+1998	half	halva
+1999	hall	hall
+2000	halloween	halloween
+2001	halloween costume	halloweendräkt
+2002	halloween pumpkin	halloweenpumpa
+2003	halter top	halterneck-topp
+2004	hamburg	Hamburg
+2005	hamburger	hamburgare
+2006	hami melon	hamimelon
+2007	hammer	hammare
+2008	hammock	hängmatta
+2009	hamper	tvättkorg
+2010	hamster	hamster
+2011	hand dryer	handtork
+2012	hand glass	handspegel
+2013	hand towel	handduk
+2014	handbag	handväska
+2015	handball	handboll
+2016	handcuff	handbojor
+2017	handgun	pistol
+2018	handkerchief	näsduk
+2019	handle	handtag
+2020	handsaw	handsåg
+2021	handshake	handslag
+2022	handstand	handstående
+2023	handwriting	handstil
+2024	hanfu	hanfu
+2025	hang	hänga
+2026	hangar	hangar
+2027	hanger	klädgalge
+2028	happiness	lycka
+2029	harbor	hamn
+2030	harbor seal	knubbsäl
+2031	hard rock artist	hårdrocksmusiker
+2032	hardback book	inbunden bok
+2033	safety helmet	skyddshjälm
+2034	hardware	hårdvara
+2035	hardware store	järnhandel
+2036	hardwood	lövträ
+2037	hardwood floor	parkett
+2038	mouth organ	munspel
+2039	pipe organ	orgel
+2040	harpsichord	cembalo
+2041	harvest	skörd
+2042	harvester	skördetröska
+2043	hassock	sittpuff
+2044	hat	hatt
+2045	hatbox	hattask
+2046	hautboy	oboe
+2047	hawthorn	hagtorn
+2048	hay	hö
+2049	hayfield	höäng
+2050	hazelnut	hasselnöt
+2051	head	huvud
+2052	head coach	huvudtränare
+2053	headlight	strålkastare
+2054	headboard	sänggavel
+2055	headdress	huvudbonad
+2056	headland	udde
+2057	headquarter	huvudkontor
+2058	hearing	förhör
+2059	heart	hjärta
+2060	heart shape	hjärtform
+2061	heat	hetta
+2062	heater	värmeelement
+2063	heather	ljung
+2064	hedge	häck
+2065	hedgehog	igelkott
+2066	heel	häl
+2067	helicopter	helikopter
+2068	heliport	helikopterplatta
+2069	helmet	hjälm
+2070	help	hjälpa
+2071	hen	höna
+2072	henna	henna
+2073	herb	ört
+2074	herd	hjord
+2075	hermit crab	eremitkräfta
+2076	hero	hjälte
+2077	heron	häger
+2078	hibiscus	hibiskus
+2079	hibiscus flower	hibiskusblomma
+2080	hide	gömma sig
+2081	high bar	räck
+2082	high heel	högklackat
+2083	highland	högland
+2084	highlight	högdager
+2085	hike	vandra
+2086	hiker	vandrare
+2087	hiking boot	vandringskänga
+2088	hiking equipment	vandringsutrustning
+2089	hill	kulle
+2090	hill country	kuperat landskap
+2091	hill station	kurort i bergen
+2092	hillside	sluttning
+2093	hindu temple	hindutempel
+2094	hinge	gångjärn
+2095	hip	höft
+2096	hip hop artist	hiphopartist
+2097	hippo	flodhäst
+2098	historian	historiker
+2099	historic	historisk
+2100	history	historia
+2101	hockey	hockey
+2102	hockey arena	ishockeyhall
+2103	hockey game	hockeymatch
+2104	hockey player	hockeyspelare
+2105	hockey stick	hockeyklubba
+2106	hoe	hacka
+2107	hole	hål
+2108	vacation	semester
+2109	holly	järnek
+2110	holothurian	sjögurka
+2111	home	hem
+2112	home appliance	vitvara
+2113	home base	home plate
+2114	home decor	heminredning
+2115	home interior	bostadsinteriör
+2116	home office	hemmakontor
+2117	home theater	hemmabio
+2118	homework	läxa
+2119	hummus	hummus
+2120	honey	honung
+2121	beehive	bikupa
+2122	honeymoon	smekmånad
+2123	hood	luva
+2124	hoodie	huvtröja
+2125	hook	krok
+2126	jump	hoppa
+2127	horizon	horisont
+2128	hornbill	näshornsfågel
+2129	horned cow	ko med horn
+2130	hornet	bålgeting
+2131	horror	skräck
+2132	horror film	skräckfilm
+2133	horse blanket	hästtäcke
+2134	horse cart	hästvagn
+2135	horse farm	stuteri
+2136	horse ride	ridtur
+2137	horseback	ridning
+2138	horseshoe	hästsko
+2139	hose	slang
+2140	hospital	sjukhus
+2141	hospital bed	sjukhussäng
+2142	hospital room	sjukhusrum
+2143	host	värd
+2144	inn	värdshus
+2145	hot	het
+2146	hot air balloon	luftballong
+2147	hot dog	varmkorv
+2148	hot sauce	stark sås
+2149	hot spring	varm källa
+2150	hotel	hotell
+2151	hotel lobby	hotellobby
+2152	hotel room	hotellrum
+2153	hotplate	kokplatta
+2154	hourglass	timglas
+2155	house	hus
+2156	house exterior	husexteriör
+2157	houseplant	krukväxt
+2158	hoverboard	hoverboard
+2159	howler	vrålapa
+2160	huddle	trängas
+2161	hug	kram
+2162	hula hoop	hulahopring
+2163	person	person
+2164	humidifier	luftfuktare
+2165	hummingbird	kolibri
+2166	humpback whale	knölval
+2167	hunt	jakt
+2168	hunting lodge	jaktstuga
+2169	hurdle	häck (hinder)
+2170	hurricane	orkan
+2171	husky	husky
+2172	hut	koja
+2173	hyaena	hyena
+2174	hybrid	hybrid
+2175	hydrangea	hortensia
+2176	hydrant	brandpost
+2177	seaplane	sjöflygplan
+2178	ice	is
+2179	ice bag	ispåse
+2180	polar bear	isbjörn
+2181	ice cave	isgrotta
+2182	icecream	glass
+2183	ice cream cone	glasstrut
+2184	ice cream parlor	glassbar
+2185	ice cube	isbit
+2186	ice floe	isflak
+2187	ice hockey player	ishockeyspelare
+2188	ice hockey team	ishockeylag
+2189	lollipop	klubba
+2190	ice maker	ismaskin
+2191	rink	isbana
+2192	ice sculpture	isskulptur
+2193	ice shelf	shelfis
+2194	skate	skridsko
+2195	ice skating	skridskoåkning
+2196	iceberg	isberg
+2197	icicle	istapp
+2198	icing	glasyr
+2199	icon	ikon
+2200	id photo	passfoto
+2201	identity card	id-kort
+2202	igloo	igloo
+2203	light	ljus
+2204	iguana	leguan
+2205	illuminate	belysa
+2206	illustration	illustration
+2207	image	bild
+2208	impala	impala
+2209	incense	rökelse
+2210	independence day	självständighetsdag
+2211	individual	individ
+2212	indoor	inomhus
+2213	indoor rower	roddmaskin
+2214	induction cooker	induktionshäll
+2215	industrial area	industriområde
+2216	industry	industri
+2217	infantry	infanteri
+2218	inflatable boat	gummibåt
+2219	information desk	informationsdisk
+2220	infrastructure	infrastruktur
+2221	ingredient	ingrediens
+2222	inhalator	inhalator
+2223	injection	spruta
+2224	injury	kroppsskada
+2225	ink	bläck
+2226	inking pad	stämpeldyna
+2227	inlet	havsarm
+2228	inscription	inskription
+2229	insect	insekt
+2230	install	installera
+2231	instrument	instrument
+2232	insulated cup	termosmugg
+2233	interaction	interaktion
+2234	interior design	inredning
+2235	website	webbplats
+2236	intersection	korsning
+2237	interview	intervju
+2238	invertebrate	ryggradslöst djur
+2239	invitation	inbjudan
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	iris
+2244	iron	strykjärn
+2245	ironing board	strykbräda
+2246	irrigation system	bevattningssystem
+2247	island	ö
+2248	islet	holme
+2249	isopod	gråsugga
+2250	ivory	elfenben
+2251	ivy	murgröna
+2252	izakaya	izakaya
+2253	jack	domkraft
+2254	jackcrab	krabba
+2255	jacket	jacka
+2256	jacuzzi	bubbelpool
+2257	jade	jade
+2258	jaguar	jaguar
+2259	jail cell	fängelsecell
+2260	jam	sylt
+2261	japanese garden	japansk trädgård
+2262	jasmine	jasmin
+2263	jaw	käke
+2264	jay	nötskrika
+2265	jazz	jazz
+2266	jazz artist	jazzmusiker
+2267	jazz fusion artist	jazzfusionmusiker
+2268	jeans	jeans
+2269	jeep	terrängbil
+2270	jelly	gelé
+2271	jelly bean	gelébönor
+2272	jellyfish	manet
+2273	jet	jetplan
+2274	motorboat	motorbåt
+2275	jewel	ädelsten
+2276	jewellery	smycken
+2277	jewelry shop	juvelerare
+2278	jigsaw puzzle	pussel
+2279	rickshaw	riksha
+2280	jockey	jockey
+2281	jockey cap	jockeymössa
+2282	jog	jogga
+2283	joint	led
+2284	journalist	journalist
+2285	joystick	joystick
+2286	judge	domare
+2287	jug	tillbringare
+2288	juggle	jonglera
+2289	juice	juice
+2290	juicer	juicepress
+2291	jujube	jujuber
+2292	jump rope	hopprep
+2293	jumpsuit	jumpsuit
+2294	jungle	djungel
+2295	junkyard	skrotupplag
+2296	kale	grönkål
+2297	kaleidoscope	kalejdoskop
+2298	kangaroo	känguru
+2299	karaoke	karaoke
+2300	karate	karate
+2301	karting	gokart
+2302	kasbah	kasba
+2303	kayak	kajak
+2304	kebab	kebab
+2305	key	nyckel
+2306	keycard	nyckelkort
+2307	khaki	kaki
+2308	kick	spark
+2309	kilt	kilt
+2310	kimono	kimono
+2311	kindergarden classroom	förskoleklassrum
+2312	kindergarten	förskola
+2313	king	kung
+2314	king crab	kungskrabba
+2315	kiss	kyss
+2316	kit	byggsats
+2317	kitchen	kök
+2318	kitchen cabinet	köksskåp
+2319	kitchen counter	köksbänk
+2320	kitchen floor	köksgolv
+2321	kitchen hood	köksfläkt
+2322	kitchen island	köksö
+2323	kitchen sink	diskho
+2324	kitchen table	köksbord
+2325	kitchen utensil	köksredskap
+2326	kitchen window	köksfönster
+2327	kitchenware	köksgeråd
+2328	kite	drake (leksak)
+2329	kiwi	kiwi
+2330	knee pad	knäskydd
+2331	kneel	knäböja
+2332	knife	kniv
+2333	rider	ryttare
+2334	knit	sticka
+2335	knitting needle	strumpsticka
+2336	knob	vred
+2337	knocker	portklapp
+2338	knot	knut
+2339	koala	koala
+2340	koi	koi
+2341	ktv	karaokebar
+2342	laboratory	laboratorium
+2343	lab coat	labbrock
+2344	label	etikett
+2345	labrador	labrador
+2346	maze	labyrint
+2347	lace	spets
+2348	lace dress	spetsklänning
+2349	ladder	stege
+2350	ladle	slev
+2351	ladybird	nyckelpiga
+2352	lagoon	lagun
+2353	lake	sjö
+2354	lake district	sjöplatå
+2355	lake house	sjöhus
+2356	lakeshore	sjöstrand
+2357	lamb	lamm
+2358	lamb chop	lammkotlett
+2359	lamp post	lyktstolpe
+2360	lamp shade	lampskärm
+2361	spear	spjut
+2362	land	land
+2363	land vehicle	landfordon
+2364	landfill	soptipp
+2365	landing	landning
+2366	landing deck	landningsdäck
+2367	landmark	landmärke
+2368	landscape	landskap
+2369	landslide	jordskred
+2370	lanyard	nyckelband
+2371	lantern	lykta
+2372	lap	knä
+2373	laptop	bärbar dator
+2374	laptop keyboard	laptoptangentbord
+2375	larva	larv
+2376	lasagne	lasagne
+2377	laser	laser
+2378	lash	ögonfrans
+2379	lasso	lasso
+2380	latch	regel
+2381	latex	latex
+2382	latte	caffe latte
+2383	laugh	skratta
+2384	launch	start
+2385	launch event	produktlansering
+2386	launch party	lanseringsfest
+2387	laundromat	tvättomat
+2388	laundry	tvätt
+2389	laundry basket	tvättkorg
+2390	laundry room	tvättstuga
+2391	lava	lava
+2392	lavender	lavendel
+2393	lawn	gräsmatta
+2394	lawn wedding	trädgårdsbröllop
+2395	lawyer	advokat
+2396	lay	ligga
+2397	lead	leda
+2398	lead singer	huvudsångare
+2399	lead to	leda till
+2400	leader	ledare
+2401	leak	läcka
+2402	lean	luta sig
+2403	learn	lära sig
+2404	leash	koppel
+2405	leather	läder
+2406	leather jacket	skinnjacka
+2407	leather shoe	lädersko
+2408	speech	tal
+2409	lecture hall	föreläsningssal
+2410	lecture room	seminarierum
+2411	ledge	avsats
+2412	leftover	matrester
+2413	leg	ben
+2414	legend	legend
+2415	legging	leggings
+2416	legislative chamber	plenisal
+2417	lego	Lego
+2418	legume	baljväxt
+2419	lemon	citron
+2420	lemon juice	citronsaft
+2421	lemonade	lemonad
+2422	lemur	lemur
+2423	lens	objektiv
+2424	lens flare	linsöverstrålning
+2425	lentil	lins
+2426	leopard	leopard
+2427	leotard	gymnastikdräkt
+2428	tights	strumpbyxor
+2429	leprechaun	tomtenisse
+2430	lesson	lektion
+2431	letter	brev
+2432	mailbox	brevlåda
+2433	letter logo	bokstavslogga
+2434	lettering	påskrift
+2435	lettuce	huvudsallad
+2436	level	vattenpass
+2437	library	bibliotek
+2438	license	licens
+2439	license plate	registreringsskylt
+2440	lichen	lav
+2441	lick	slicka
+2442	lid	lock
+2443	lie	ligga
+2444	life belt	livboj
+2445	life jacket	flytväst
+2446	lifeboat	livbåt
+2447	lifeguard	livräddare
+2448	lift	lyfta
+2449	light fixture	armatur
+2450	light show	ljusshow
+2451	light switch	strömbrytare
+2452	lighting	belysning
+2453	lightning	blixt
+2454	lightning rod	åskledare
+2455	lilac	syren
+2456	lily	lilja
+2457	limb	lem
+2458	lime	lime
+2459	limestone	kalksten
+2460	limo	limousin
+2461	line	linje
+2462	line art	linjeteckning
+2463	line up	kö
+2464	linen	linne
+2465	liner	linjefartyg
+2466	lion	lejon
+2467	lip balm	läppbalsam
+2468	lipstick	läppstift
+2469	liquid	vätska
+2470	liquor store	systembolag
+2471	list	lista
+2472	litchi	litchi
+2473	live	live
+2474	livestock	boskap
+2475	living room	vardagsrum
+2476	living space	bostadsyta
+2477	lizard	ödla
+2478	load	lass
+2479	loading dock	lastkaj
+2480	loafer	loafer
+2481	hallway	farstu
+2482	locate	lokalisera
+2483	lock	dörrlås
+2484	lock chamber	slussbassäng
+2485	locker	förvaringsskåp
+2486	loft	loft
+2487	log	stock
+2488	log cabin	timmerstuga
+2489	logo	logotyp
+2490	loki	Loke
+2491	long hair	långt hår
+2492	longboard	longboard
+2493	loom	vävstol
+2494	loop	ögla
+2495	lose	förlora
+2496	lottery	lotteri
+2497	lotus	lotus
+2498	love	kärlek
+2499	loveseat	tvåsitssoffa
+2500	luggage	bagage
+2501	lumber	virke
+2502	lumberjack	skogshuggare
+2503	lunch	lunch
+2504	lunch box	matlåda
+2505	lush	frodig
+2506	luxury	lyx
+2507	luxury yacht	lyxjakt
+2508	mac	Mac
+2509	macadamia	macadamianöt
+2510	macaque	makak
+2511	macaroni	makaroner
+2512	macaw	ara
+2513	machete	machete
+2514	machine	maskin
+2515	machine gun	kulspruta
+2516	magazine	tidskrift
+2517	magic	magi
+2518	magician	trollkarl
+2519	magnet	magnet
+2520	magnifying glass	förstoringsglas
+2521	magnolia	magnolia
+2522	magpie	skata
+2523	mahjong	mahjong
+2524	mahout	mahut
+2525	maid	hembiträde
+2526	chain mail	ringbrynja
+2527	mail slot	brevinkast
+2528	make	göra
+2529	makeover	makeover
+2530	makeup artist	maskör
+2531	makeup tool	sminkverktyg
+2532	mallard	gräsand
+2533	mallard duck	gräsand
+2534	mallet	träklubba
+2535	mammal	däggdjur
+2536	mammoth	mammut
+2537	man	man
+2538	management	ledning
+2539	manager	manager
+2540	manatee	sjöko
+2541	mandala	mandala
+2542	mandarin orange	mandarin
+2543	mandarine	mandarin
+2544	mane	man (häst)
+2545	manga	manga
+2546	manger	krubba
+2547	mango	mango
+2548	mangosteen	mangostan
+2549	mangrove	mangrove
+2550	manhattan	Manhattan
+2551	manhole	avloppsbrunn
+2552	manhole cover	brunnslock
+2553	manicure	manikyr
+2554	mannequin	skyltdocka
+2555	manor house	herrgård
+2556	mansion	villa
+2557	mantid	bönsyrsa
+2558	mantle	spiselkrans
+2559	manufactured home	monteringsfärdigt hus
+2560	manufacturing	tillverkning
+2561	manuscript	manuskript
+2562	map	karta
+2563	maple	lönn
+2564	maple leaf	lönnlöv
+2565	maple syrup	lönnsirap
+2566	maraca	maracas
+2567	marathon	maraton
+2568	marble	marmor
+2569	march	marsch
+2570	marching band	marschorkester
+2571	mare	sto
+2572	marigold	ringblomma
+2573	marine	marinsoldat
+2574	marine invertebrate	ryggradslöst havsdjur
+2575	marine mammal	marint däggdjur
+2576	puppet	marionett
+2577	mark	markering
+2578	market	marknad
+2579	market square	torg
+2580	market stall	marknadsstånd
+2581	marriage	äktenskap
+2582	martial	kampsport
+2583	martial artist	kampsportare
+2584	martial arts gym	kampsportsklubb
+2585	martini	martini
+2586	martini glass	martiniglas
+2587	mascara	mascara
+2588	mascot	maskot
+2589	mashed potato	potatismos
+2590	masher	potatisstöt
+2591	mask	mask
+2592	massage	massage
+2593	mast	mast
+2594	mat	matta (gymnastik)
+2595	matador	matador
+2596	match	tändsticka
+2597	matchbox	tändsticksask
+2598	material	material
+2599	mattress	madrass
+2600	mausoleum	mausoleum
+2601	maxi dress	maxiklänning
+2602	meal	måltid
+2603	measuring cup	måttbägare
+2604	measuring tape	måttband
+2605	meat	kött
+2606	meatball	köttbulle
+2607	mechanic	mekaniker
+2608	mechanical fan	fläkt
+2609	medal	medalj
+2610	media	medier
+2611	medical equipment	medicinsk utrustning
+2612	medical image	medicinsk bild
+2613	medical staff	vårdpersonal
+2614	medicine cabinet	medicinskåp
+2615	medieval	medeltida
+2616	medina	medina
+2617	meditation	meditation
+2618	meerkat	surikat
+2619	meet	träffas
+2620	melon	melon
+2621	monument	monument
+2622	menu	meny
+2623	mermaid	sjöjungfru
+2624	net	nät
+2625	mess	oreda
+2626	messenger bag	budväska
+2627	metal	metall
+2628	metal artist	metalmusiker
+2629	metal detector	metalldetektor
+2630	meter	mätare
+2631	mezzanine	mezzanin
+2632	microphone	mikrofon
+2633	microscope	mikroskop
+2634	microwave	mikrovågsugn
+2635	midnight	midnatt
+2636	milestone	milstolpe
+2637	military uniform	militäruniform
+2638	milk	mjölk
+2639	milk can	mjölkkanna
+2640	milk tea	mjölkte
+2641	milkshake	milkshake
+2642	mill	kvarn
+2643	mine	gruva
+2644	miner	gruvarbetare
+2645	mineral	mineral
+2646	mineral water	mineralvatten
+2647	miniskirt	minikjol
+2648	miniature	miniatyr
+2649	minibus	minibuss
+2650	minister	minister
+2651	minivan	minivan
+2652	mint	mynta
+2653	mint candy	mintkaramell
+2654	mirror	spegel
+2655	miss	fröken
+2656	missile	missil
+2657	mission	uppdrag
+2658	mistletoe	mistel
+2659	mix	blanda
+2660	mixer	elvisp
+2661	mixing bowl	bunke
+2662	mixture	blandning
+2663	moat	vallgrav
+2664	mobility scooter	elscooter (hjälpmedel)
+2665	model	modell
+2666	model car	modellbil
+2667	modern	modern
+2668	modern tower	modernt torn
+2669	moisture	fukt
+2670	mold	mögel
+2671	molding	list
+2672	mole	mullvad
+2673	monarch	monark
+2674	money	pengar
+2675	monitor	monitor
+2676	monk	munk
+2677	monkey	apa
+2678	monkey wrench	skiftnyckel
+2679	monochrome	svartvitt
+2680	monocycle	enhjuling
+2681	monster truck	monstertruck
+2682	moon	måne
+2683	moon cake	månkaka
+2684	moonlight	månsken
+2685	moor	myr
+2686	moose	älg
+2687	swab	bomullstops
+2688	moped	moped
+2689	morning	morgon
+2690	morning fog	morgondimma
+2691	morning light	morgonljus
+2692	morning sun	morgonsol
+2693	mortar	mortel
+2694	mosaic	mosaik
+2695	mosque	moské
+2696	mosquito	mygga
+2697	moss	mossa
+2698	motel	motell
+2699	moth	nattfjäril
+2700	mother	mamma
+2701	motherboard	moderkort
+2702	motif	motiv
+2703	sport	sport
+2704	motor	motor
+2705	motorbike	motorcykel
+2706	motorcycle	motorcykel
+2707	motorcycle helmet	motorcykelhjälm
+2708	motorcycle racer	roadracingförare
+2709	motorcyclist	motorcyklist
+2710	motorsport	motorsport
+2711	mound	jordhög
+2712	mountain	berg
+2713	mountain bike	mountainbike
+2714	mountain biker	mountainbikecyklist
+2715	mountain biking	mountainbikecykling
+2716	mountain gorilla	berggorilla
+2717	mountain lake	fjällsjö
+2718	mountain landscape	berglandskap
+2719	mountain pass	bergspass
+2720	mountain path	bergsstig
+2721	mountain range	bergskedja
+2722	mountain river	bergsflod
+2723	mountain snowy	snötäckt berg
+2724	mountain stream	fjällbäck
+2725	mountain view	bergsutsikt
+2726	mountain village	bergsby
+2727	mountaineer	bergsbestigare
+2728	mountaineering bag	klätterryggsäck
+2729	mouse	mus
+2730	mousepad	musmatta
+2731	mousetrap	råttfälla
+2732	mouth	mun
+2733	mouthwash	munskölj
+2734	move	röra sig
+2735	movie poster	filmaffisch
+2736	movie ticket	biobiljett
+2737	mower	gräsklippare
+2738	mp3 player	mp3-spelare
+2739	mr	herr
+2740	mud	gyttja
+2741	muffin	muffin
+2742	mug	mugg
+2743	mulberry	mullbär
+2744	mulch	täckmaterial
+2745	mule	mulåsna
+2746	municipality	kommun
+2747	mural	väggmålning
+2748	muscle	muskel
+2749	muscle car	muskelbil
+2750	museum	museum
+2751	mushroom	svamp
+2752	music	musik
+2753	music festival	musikfestival
+2754	music stool	pianopall
+2755	music studio	musikstudio
+2756	music video performer	musikvideoartist
+2757	musical keyboard	keyboard
+2758	musician	musiker
+2759	mussel	blåmussla
+2760	mustard	senap
+2761	mythology	mytologi
+2762	nacho	nacho
+2763	nail polish	nagellack
+2764	nailfile	nagelfil
+2765	nanny	barnflicka
+2766	napkin	servett
+2767	narrow	smal
+2768	national flag	nationsflagga
+2769	nativity scene	julkrubba
+2770	natural history museum	naturhistoriskt museum
+2771	nature	natur
+2772	nature reserve	naturreservat
+2773	navigation	navigation
+2774	navratri	navratri
+2775	navy	marin
+2776	nebula	nebulosa
+2777	neck	hals
+2778	neckband	halsring
+2779	necklace	halsband
+2780	neckline	urringning
+2781	nectar	nektar
+2782	nectarine	nektarin
+2783	needle	nål
+2784	neighbor	granne
+2785	neighbourhood	grannskap
+2786	neon	neon
+2787	neon light	neonljus
+2788	nerve	nerv
+2789	nest	bo
+2790	new year	nyår
+2791	newborn	nyfödd
+2792	newfoundland	newfoundlandshund
+2793	newlywed	nygifta
+2794	news	nyheter
+2795	news conference	presskonferens
+2796	newsstand	tidningskiosk
+2797	night	natt
+2798	night market	nattmarknad
+2799	night sky	natthimmel
+2800	night view	nattvy
+2801	nightclub	nattklubb
+2802	nightstand	nattduksbord
+2803	noodle	nudel
+2804	nose	näsa
+2805	noseband	nosgrimma
+2806	note	anteckning
+2807	notebook	anteckningsbok
+2808	notepad	anteckningsblock
+2809	notepaper	lapp
+2810	notice	anslag
+2811	number icon	sifferikon
+2812	nun	nunna
+2813	nurse	sjuksköterska
+2814	nursery	barnrum
+2815	nursing home	äldreboende
+2816	nut	nöt
+2817	nutcracker	nötknäppare
+2818	oak	ek
+2819	oak tree	ek
+2820	oar	åra
+2821	oasis	oas
+2822	oast house	humlekölna
+2823	oatmeal	havregröt
+2824	oats	havre
+2825	obelisk	obelisk
+2826	observation tower	utsiktstorn
+2827	observatory	observatorium
+2828	obstacle course	hinderbana
+2829	sea	hav
+2830	octopus	bläckfisk
+2831	offer	erbjudande
+2832	office	kontor
+2833	office building	kontorsbyggnad
+2834	office chair	kontorsstol
+2835	office cubicle	kontorsbås
+2836	office desk	skrivbord
+2837	office supply	kontorsmaterial
+2838	office window	kontorsfönster
+2839	officer	officer
+2840	official	tjänsteman
+2841	oil	olja
+2842	oil lamp	oljelampa
+2843	oil painting	oljemålning
+2844	oilrig	oljeplattform
+2845	okra	okra
+2846	old photo	gammalt foto
+2847	olive	oliv
+2848	olive oil	olivolja
+2849	olive tree	olivträd
+2850	omelet	omelett
+2851	onion	lök
+2852	onion ring	lökring
+2853	opal	opal
+2854	open	öppen
+2855	opening	öppning
+2856	opening ceremony	invigningsceremoni
+2857	opera	opera
+2858	opera house	operahus
+2859	operate	manövrera
+2860	operating room	operationssal
+2861	operation	operation
+2862	optical shop	optiker
+2863	orangutan	orangutang
+2864	orange	apelsin
+2865	orange juice	apelsinjuice
+2866	orange tree	apelsinträd
+2867	orangery	orangeri
+2868	orbit	omloppsbana
+2869	orchard	fruktträdgård
+2870	orchestra pit	orkesterdike
+2871	orchid	orkidé
+2872	order	beställning
+2873	organization	organisation
+2874	origami	origami
+2875	ornament	ornament
+2876	osprey	fiskgjuse
+2877	ostrich	struts
+2878	otter	utter
+2879	out	ute
+2880	outcrop	klipputsprång
+2881	outdoor	utomhus
+2882	outhouse	utedass
+2883	electric outlet	eluttag
+2884	outline	kontur
+2885	oval	oval
+2886	oven	ugn
+2887	overall	snickarbyxor
+2888	overcoat	överrock
+2889	overpass	vägbro
+2890	owl	uggla
+2891	oyster	ostron
+2892	teething ring	bitring
+2893	pack	förpackning
+2894	package	paket
+2895	paddock	hage
+2896	police van	polisbuss
+2897	padlock	hänglås
+2898	paella	paella
+2899	pagoda	pagod
+2900	pain	smärta
+2901	paint brush	pensel
+2902	painter	målare
+2903	paisley bandanna	paisleybandana
+2904	palace	palats
+2905	palette	palett
+2906	paling	spjälstaket
+2907	pall	bårtäcke
+2908	palm tree	palm
+2909	pan	panna (stek)
+2910	pancake	pannkaka
+2911	panda	panda
+2912	panel	panel
+2913	panorama	panorama
+2914	pansy	styvmorsviol
+2915	pant	byxor
+2916	pantry	skafferi
+2917	pants	byxor
+2918	pantyhose	strumpbyxor
+2919	papaya	papaya
+2920	paper	papper
+2921	paper bag	papperspåse
+2922	paper cutter	pappersskärare
+2923	paper lantern	papperslykta
+2924	paper plate	papperstallrik
+2925	paper towel	hushållspapper
+2926	paperback book	pocketbok
+2927	paperweight	brevpress
+2928	parachute	fallskärm
+2929	parade	parad
+2930	paradise	paradis
+2931	parrot	papegoja
+2932	paramedic	ambulanssjukvårdare
+2933	paraquet	parakit
+2934	parasail	parasailing
+2935	paratrooper	fallskärmsjägare
+2936	parchment	pergament
+2937	parish	socken
+2938	park	park
+2939	park bench	parkbänk
+2940	parking	parkering
+2941	parking garage	parkeringshus
+2942	parking meter	parkeringsautomat
+2943	parking sign	parkeringsskylt
+2944	parliament	parlament
+2945	parsley	persilja
+2946	participant	deltagare
+2947	partner	partner
+2948	partridge	rapphöna
+2949	party	fest
+2950	party hat	partyhatt
+2951	pass	passning
+2952	passage	passage
+2953	passbook	bankbok
+2954	passenger	passagerare
+2955	passenger ship	passagerarfartyg
+2956	passenger train	persontåg
+2957	passion fruit	passionsfrukt
+2958	passport	pass
+2959	pasta	pasta
+2960	paste	pasta (massa)
+2961	pastry	bakelse
+2962	pasture	betesmark
+2963	patch	tygmärke
+2964	patient	patient
+2965	pattern	mönster
+2966	pavement	trottoar
+2967	pavilion	paviljong
+2968	paw	tass
+2969	pay	betala
+2970	payphone	telefonautomat
+2971	pea	ärta
+2972	peace	fred
+2973	peach	persika
+2974	peacock	påfågel
+2975	peak	bergstopp
+2976	peanut	jordnöt
+2977	peanut butter	jordnötssmör
+2978	pear	päron
+2979	pearl	pärla
+2980	pebble	kiselsten
+2981	pecan	pekannöt
+2982	pedestrian	fotgängare
+2983	pedestrian bridge	gångbro
+2984	pedestrian street	gågata
+2985	peel	skal
+2986	peeler	skalare
+2987	pegboard	hålpanel
+2988	pegleg	träben
+2989	pelican	pelikan
+2990	pen	penna
+2991	penalty kick	straffspark
+2992	pencil	blyertspenna
+2993	pencil case	pennfodral
+2994	pencil sharpener	pennvässare
+2995	pencil skirt	pennkjol
+2996	pendant	hängsmycke
+2997	pendulum	pendel
+2998	penguin	pingvin
+2999	peninsula	halvö
+3000	pennant	vimpel
+3001	penny	penny
+3002	piggy bank	spargris
+3003	peony	pion
+3004	pepper	peppar
+3005	pepper grinder	pepparkvarn
+3006	peppercorn	pepparkorn
+3007	pepperoni	pepperoni
+3008	perch	abborre
+3009	perform	uppträda
+3010	performance	föreställning
+3011	performance arena	evenemangshall
+3012	perfume	parfym
+3013	pergola	pergola
+3014	persian cat	perserkatt
+3015	persimmon	kaki (frukt)
+3016	personal care	personlig hygien
+3017	personal flotation device	flythjälp
+3018	pest	skadedjur
+3019	pet	husdjur
+3020	pet shop	djuraffär
+3021	pet store	djuraffär
+3022	petal	kronblad
+3023	petunia	petunia
+3024	church bench	kyrkbänk
+3025	pheasant	fasan
+3026	phenomenon	fenomen
+3027	philosopher	filosof
+3028	phone	telefon
+3029	phonebook	telefonkatalog
+3030	record player	skivspelare
+3031	photo	foto
+3032	photo booth	fotoautomat
+3033	photo frame	bildram
+3034	photography	fotografi
+3035	physicist	fysiker
+3036	physics laboratory	fysiklabb
+3037	pianist	pianist
+3038	piano	piano
+3039	plectrum	plektrum
+3040	pick up	plocka upp
+3041	pickle	inlagd gurka
+3042	picnic	picknick
+3043	picnic area	picknickplats
+3044	picnic basket	picknickkorg
+3045	picnic table	picknickbord
+3046	picture	bild
+3047	picture frame	bildram
+3048	pie	paj
+3049	pigeon	duva
+3050	pilgrim	pilgrim
+3051	tablet	surfplatta
+3052	pillow	kudde
+3053	pilot	pilot
+3054	pilot boat	lotsbåt
+3055	pin	pin
+3056	pine	tall
+3057	pine cone	kotte
+3058	pine forest	tallskog
+3059	pine nut	pinjenöt
+3060	pineapple	ananas
+3061	table tennis table	pingisbord
+3062	table tennis	bordtennis
+3063	pink	rosa
+3064	pint	pint
+3065	pipa	pipa
+3066	pipe	rör
+3067	pipe bowl	pipskål
+3068	pirate	pirat
+3069	pirate flag	piratflagga
+3070	pirate ship	piratskepp
+3071	pistachio	pistasch
+3072	ski slope	skidbacke
+3073	pocket bread	pitabröd
+3074	pitaya	drakfrukt
+3075	pitbull	pitbull
+3076	pitch	spelplan
+3077	pitcher	tillbringare
+3078	pitcher plant	kannranka
+3079	pitchfork	högaffel
+3080	pizza	pizza
+3081	pizza cutter	pizzaskärare
+3082	pizza pan	pizzaplåt
+3083	pizzeria	pizzeria
+3084	placard	plakat
+3085	place	plats
+3086	place mat	bordstablett
+3087	plaid	rutmönster
+3088	plain	slätt
+3089	plan	plan
+3090	planet	planet
+3091	planet earth	planeten jorden
+3092	plank	planka
+3093	plant	växt
+3094	plantation	plantage
+3095	planting	plantering
+3096	plaque	minnestavla
+3097	plaster	gips
+3098	plastic	plast
+3099	plasticine	modellera
+3100	plateau	högplatå
+3101	platform	perrong
+3102	platinum	platina
+3103	platter	serveringsfat
+3104	play	leka
+3105	play badminton	spela badminton
+3106	play baseball	spela baseboll
+3107	play basketball	spela basket
+3108	play billiard	spela biljard
+3109	play football	spela fotboll
+3110	play pong	spela bordtennis
+3111	play tennis	spela tennis
+3112	play volleyball	spela volleyboll
+3113	player	spelare
+3114	playground	lekplats
+3115	playhouse	lekstuga
+3116	playing card	spelkort
+3117	playing chess	spela schack
+3118	playing golf	spela golf
+3119	playing mahjong	spela mahjong
+3120	playingfield	idrottsplats
+3121	playpen	lekhage
+3122	playroom	lekrum
+3123	plaza	piazza
+3124	plier	tång
+3125	plot	tomt
+3126	plow	plog
+3127	plug	stickkontakt
+3128	plug hat	cylinderhatt
+3129	plum	plommon
+3130	plumber	rörmokare
+3131	plumbing fixture	sanitetsarmatur
+3132	plume	fjäderbuske
+3133	plywood	plywood
+3134	pocket	ficka
+3135	pocket watch	fickur
+3136	pocketknife	fickkniv
+3137	pod	fröskida
+3138	podium	podium
+3139	poetry	poesi
+3140	poinsettia	julstjärna
+3141	point	punkt
+3142	pointer	visare
+3143	poker card	pokerkort
+3144	poker chip	pokermarker
+3145	poker table	pokerbord
+3146	pole	stång
+3147	polecat	iller
+3148	police	polis
+3149	police car	polisbil
+3150	police dog	polishund
+3151	police station	polisstation
+3152	politician	politiker
+3153	polka dot	prickmönster
+3154	pollen	pollen
+3155	pollution	miljöförstöring
+3156	polo	polo
+3157	polo neck	polokrage
+3158	polo shirt	pikétröja
+3159	pomegranate	granatäpple
+3160	pomeranian	dvärgspets
+3161	poncho	poncho
+3162	pond	damm
+3163	ponytail	hästsvans
+3164	poodle	pudel
+3165	pool	pool
+3166	pop	pop
+3167	pop artist	popmusiker
+3168	popcorn	popcorn
+3169	pope	påve
+3170	poppy	vallmo
+3171	porcelain	porslin
+3172	porch	veranda
+3173	pork	fläskkött
+3174	porridge	gröt
+3175	portable battery	powerbank
+3176	portal	portal
+3177	portfolio	portfolio
+3178	porthole	hyttventil
+3179	portrait	porträtt
+3180	portrait session	porträttfotografering
+3181	pose	pose
+3182	possum	pungråtta
+3183	post	stolpe
+3184	post office	postkontor
+3185	stamp	frimärke
+3186	postcard	vykort
+3187	poster	affisch
+3188	poster page	affischsida
+3189	pot	gryta
+3190	potato	potatis
+3191	potato chip	potatischips
+3192	potato salad	potatissallad
+3193	potholder	grytlapp
+3194	potty	potta
+3195	pouch	pung
+3196	poultry	fjäderfä
+3197	pound	pund
+3198	pour	hälla
+3199	powder	pulver
+3200	power line	kraftledning
+3201	power plugs and sockets	eluttag och stickkontakter
+3202	power see	motorsåg
+3203	power station	kraftverk
+3204	practice	övning
+3205	Prague Castle	Pragborgen
+3206	prayer	bön
+3207	preacher	predikant
+3208	premiere	premiär
+3209	prescription	läkarrecept
+3210	show	show
+3211	presentation	presentation
+3212	president	president
+3213	press room	pressrum
+3214	pressure cooker	tryckkokare
+3215	pretzel	kringla
+3216	prince	prins
+3217	princess	prinsessa
+3218	print	tryck
+3219	printed page	tryckt sida
+3220	printer	skrivare
+3221	printing	tryckning
+3222	prison	fängelse
+3223	produce	färskvaror
+3224	product	produkt
+3225	profession	yrke
+3226	professional	proffs
+3227	professor	professor
+3228	project picture	projektbild
+3229	projection screen	projektorduk
+3230	projector	projektor
+3231	prom	skolbal
+3232	promenade	promenad
+3233	propeller	propeller
+3234	prophet	profet
+3235	proposal	frieri
+3236	protective suit	skyddsdräkt
+3237	protest	protest
+3238	protester	demonstrant
+3239	publication	publikation
+3240	publicity portrait	reklamporträtt
+3241	ice hockey	ishockey
+3242	pudding	pudding
+3243	puddle	vattenpöl
+3244	puff	petit-chou
+3245	puffin	lunnefågel
+3246	pug	mops
+3247	pull	dra
+3248	pulpit	predikstol
+3249	pulse	puls
+3250	pump	pump
+3251	pumpkin	pumpa
+3252	pumpkin pie	pumpapaj
+3253	pumpkin seed	pumpafrö
+3254	punch bag	boxningssäck
+3255	punch	knytnävsslag
+3256	student	elev
+3257	purple	lila
+3258	push	knuffa
+3259	putt	putta
+3260	puzzle	gåta
+3261	tower	torn
+3262	pyramid	pyramid
+3263	python	pyton
+3264	qr code	QR-kod
+3265	quail	vaktel
+3266	quarry	stenbrott
+3267	quarter	kvart
+3268	quartz	kvarts
+3269	queen	drottning
+3270	quesadilla	quesadilla
+3271	queue	kö
+3272	quiche	quiche
+3273	quilt	lapptäcke
+3274	quilting	quiltning
+3275	quote	citat
+3276	rabbit	kanin
+3277	raccoon	tvättbjörn
+3278	race	lopp
+3279	race track	racerbana
+3280	raceway	tävlingsbana
+3281	race car	racerbil
+3282	racket	racket
+3283	radar	radar
+3284	radiator	element
+3285	radio	radio
+3286	raft	flotte
+3287	rag doll	tygdocka
+3288	rail	räls
+3289	railcar	järnvägsvagn
+3290	railroad	järnväg
+3291	railroad bridge	järnvägsbro
+3292	railway line	järnvägslinje
+3293	railway station	järnvägsstation
+3294	rain	regn
+3295	rain boot	gummistövel
+3296	rainbow	regnbåge
+3297	rainbow trout	regnbågsforell
+3298	raincoat	regnrock
+3299	rainforest	regnskog
+3300	rainy	regnigt
+3301	raisin	russin
+3302	rake	kratta
+3303	ram	bagge
+3304	ramp	ramp
+3305	rapeseed	raps
+3306	rapid	fors
+3307	rapper	rappare
+3308	raspberry	hallon
+3309	rat	råtta
+3310	ratchet	spärrhake
+3311	raven	korp
+3312	ravine	ravin
+3313	ray	rocka
+3314	razor	rakhyvel
+3315	razor blade	rakblad
+3316	read	läsa
+3317	reading	läsning
+3318	reamer	brotsch
+3319	rear	akter
+3320	rear light	baklykta
+3321	rear view	bakifrån
+3322	rearview mirror	backspegel
+3323	receipt	kvitto
+3324	receive	ta emot
+3325	reception	mottagning
+3326	recipe	recept
+3327	record	grammofonskiva
+3328	record producer	musikproducent
+3329	recorder	blockflöjt
+3330	recording studio	inspelningsstudio
+3331	recreation room	fritidsrum
+3332	recreational vehicle	husbil
+3333	rectangle	rektangel
+3334	recycling	återvinning
+3335	recycling bin	återvinningskärl
+3336	red	röd
+3337	red carpet	röda mattan
+3338	red flag	röd flagga
+3339	red panda	kattbjörn
+3340	red wine	rödvin
+3341	redwood	mammutträd
+3342	reed	vass
+3343	reef	rev
+3344	reel	rulle
+3345	referee	domare (sport)
+3346	reflect	spegla
+3347	reflection	spegling
+3348	reflector	reflektor
+3349	register	kassa
+3350	rein	tygel
+3351	reindeer	ren
+3352	relax	koppla av
+3353	release	utgivning
+3354	relief	relief
+3355	religion	religion
+3356	religious	religiös
+3357	relish	relish
+3358	remain	kvarleva
+3359	remodel	ombyggnad
+3360	remote	fjärrkontroll
+3361	remove	ta bort
+3362	repair	reparation
+3363	repair shop	verkstad
+3364	reptile	reptil
+3365	rescue	räddning
+3366	rescuer	räddare
+3367	research	forskning
+3368	researcher	forskare
+3369	reservoir	reservoar
+3370	residence	bostad
+3371	residential neighborhood	bostadsområde
+3372	resin	kåda
+3373	resort	semesteranläggning
+3374	resort town	semesterort
+3375	restaurant kitchen	restaurangkök
+3376	restaurant patio	uteservering
+3377	restroom	toalett
+3378	retail	detaljhandel
+3379	retriever	retriever
+3380	retro	retro
+3381	reveal	avslöja
+3382	rhinoceros	noshörning
+3383	rhododendron	rododendron
+3384	rib	revben
+3385	ribbon	sidenband
+3386	rice	ris
+3387	rice cooker	riskokare
+3388	rice field	risfält
+3389	ride	åktur
+3390	ridge	bergsrygg
+3391	riding	ridning
+3392	rifle	gevär
+3393	rim	fälg
+3394	ring	ring
+3395	riot	upplopp
+3396	ripple	krusning
+3397	rise	uppgång
+3398	rise building	höghus
+3399	river	flod
+3400	river bank	flodbank
+3401	river boat	flodbåt
+3402	river valley	floddal
+3403	riverbed	flodbädd
+3404	road	väg
+3405	road sign	vägskylt
+3406	road trip	bilresa
+3407	roadside	vägkant
+3408	roast chicken	grillad kyckling
+3409	robe	dräkt
+3410	robin	rödhake
+3411	robot	robot
+3412	stone	sten
+3413	rock arch	klippbåge
+3414	rock artist	rockmusiker
+3415	rock band	rockband
+3416	rock climber	klättrare
+3417	rock climbing	klättring
+3418	rock concert	rockkonsert
+3419	rock face	bergvägg
+3420	rock formation	klippformation
+3421	rocker	rockare
+3422	rocket	raket
+3423	rocking chair	gungstol
+3424	rocky	klippig
+3425	rodent	gnagare
+3426	rodeo	rodeo
+3427	rodeo arena	rodeoarena
+3428	roe	rom
+3429	roe deer	rådjur
+3430	roller	vals
+3431	coaster	berg-och-dalbana
+3432	roller skate	rullskridsko
+3433	roller skates	rullskridsko
+3434	rolling pin	kavel
+3435	romance	romantik
+3436	romantic	romantisk
+3437	roof	tak
+3438	roof garden	takträdgård
+3439	room	rum
+3440	room divider	rumsavdelare
+3441	root	rot
+3442	root beer	root beer
+3443	rope bridge	hängbro
+3444	rosary	radband
+3445	rose	ros
+3446	rosemary	rosmarin
+3447	rosy cloud	rosa moln
+3448	rottweiler	rottweiler
+3449	round table	runt bord
+3450	router	router
+3451	row	rad
+3452	rowan	rönn
+3453	royal	kunglig
+3454	rubber stamp	stämpel
+3455	rubble	rasmassor
+3456	rubik's cube	Rubiks kub
+3457	ruby	rubin
+3458	ruffle	volang
+3459	rugby	rugby
+3460	rugby ball	rugbyboll
+3461	rugby player	rugbyspelare
+3462	ruins	ruin
+3463	ruler	linjal
+3464	rum	rom (dryck)
+3465	run	springa
+3466	runner	löpare
+3467	running shoe	löparsko
+3468	rural	lantlig
+3469	rust	rost
+3470	rustic	rustik
+3471	rye	råg
+3472	sack	säck
+3473	saddle	sadel
+3474	saddlebag	sadelväska
+3475	safari	safari
+3476	safe	kassaskåp
+3477	safety vest	varselväst
+3478	sage	salvia
+3479	sail	segel
+3480	sailboat	segelbåt
+3481	sailing	segling
+3482	sailor	sjöman
+3483	squirrel monkey	dödskalleapa
+3484	sake	sake
+3485	salad	sallad
+3486	salad bowl	salladsskål
+3487	salamander	salamander
+3488	salami	salami
+3489	sale	rea
+3490	salmon	lax
+3491	salon	salong
+3492	salsa	salsa
+3493	salt	salt
+3494	salt and pepper shakers	salt- och pepparströare
+3495	salt lake	saltsjö
+3496	salt marsh	strandäng
+3497	salt shaker	saltkar
+3498	salute	göra honnör
+3499	samoyed	samojed
+3500	samurai	samuraj
+3501	sand	sand
+3502	sand bar	sandbank
+3503	sand box	sandlåda
+3504	sand castle	sandslott
+3505	sand sculpture	sandskulptur
+3506	sandal	sandal
+3507	sandwich	smörgås
+3508	sanitary napkin	dambinda
+3509	santa claus	jultomte
+3510	sapphire	safir
+3511	sardine	sardin
+3512	sari	sari
+3513	sashimi	sashimi
+3514	satay	satay
+3515	satchel	skolväska
+3516	satellite	satellit
+3517	satin	satin
+3518	sauce	sås
+3519	saucer	tefat
+3520	sauna	bastu
+3521	sausage	korv
+3522	savanna	savann
+3523	saw	såg
+3524	sawbuck	sågbock
+3525	sax	saxofon
+3526	saxophonist	saxofonist
+3527	scaffold	byggställning
+3528	scale	våg
+3529	scale model	skalmodell
+3530	scallop	pilgrimsmussla
+3531	scar	ärr
+3532	strawman	fågelskrämma
+3533	scarf	halsduk
+3534	scene	scen
+3535	scenery	landskapsbild
+3536	schnauzer	schnauzer
+3537	school	skola
+3538	school bus	skolbuss
+3539	school uniform	skoluniform
+3540	schoolhouse	skolhus
+3541	schooner	skonare
+3542	science	vetenskap
+3543	science fiction film	science fiction-film
+3544	science museum	vetenskapsmuseum
+3545	scientist	vetenskapsman
+3546	scissors	sax
+3547	wall lamp	vägglampa
+3548	scone	scone
+3549	scoop	glasskopa
+3550	scooter	sparkcykel
+3551	score	poängställning
+3552	scoreboard	resultattavla
+3553	scorpion	skorpion
+3554	scout	scout
+3555	scrambled egg	äggröra
+3556	scrap	skrot
+3557	scraper	skrapa
+3558	scratch	repa
+3559	screen	bildskärm
+3560	screen door	nätdörr
+3561	screenshot	skärmbild
+3562	screw	skruv
+3563	screwdriver	skruvmejsel
+3564	scroll	skriftrulle
+3565	scrub	snårskog
+3566	scrubbing brush	skurborste
+3567	sculptor	skulptör
+3568	sculpture	skulptur
+3569	sea cave	havsgrotta
+3570	sea ice	havsis
+3571	sea lion	sjölejon
+3572	sea turtle	havssköldpadda
+3573	sea urchin	sjöborre
+3574	seabass	havsabborre
+3575	seabed	havsbotten
+3576	seabird	havsfågel
+3577	seafood	fisk och skaldjur
+3578	seahorse	sjöhäst
+3579	seal	säl
+3580	sea view	havsutsikt
+3581	seashell	snäckskal
+3582	seaside resort	badort
+3583	season	årstid
+3584	seat	säte
+3585	seat belt	säkerhetsbälte
+3586	seaweed	sjögräs
+3587	secretary	sekreterare
+3588	security	säkerhet
+3589	sedan	sedan
+3590	see	se
+3591	seed	frö
+3592	seesaw	gungbräda
+3593	segway	segway
+3594	selfie	selfie
+3595	sell	sälja
+3596	seminar	seminarium
+3597	sense	sinne
+3598	sensor	sensor
+3599	server	server
+3600	server room	serverrum
+3601	service	tjänst
+3602	set	set
+3603	sewing machine	symaskin
+3604	shadow	skugga
+3605	shake	skaka
+3606	shaker	shaker
+3607	shampoo	schampo
+3608	shape	form
+3609	share	dela
+3610	shark	haj
+3611	sharpener	slipare
+3612	sharpie	märkpenna
+3613	shaver	rakapparat
+3614	shaving cream	raklödder
+3615	shawl	sjal
+3616	shear	fårklippning
+3617	shears	trädgårdssax
+3618	sheep	får
+3619	sheet	lakan
+3620	sheet music	notblad
+3621	shelf	hylla
+3622	shell	mussla
+3623	shellfish	skaldjur
+3624	shelter	skydd
+3625	shelve	hyllplan
+3626	shepherd	fåraherde
+3627	sherbert	sorbet
+3628	shiba inu	shiba inu
+3629	shine	glans
+3630	shipping	frakt
+3631	shipping container	fraktcontainer
+3632	shipwreck	skeppsvrak
+3633	shipyard	varv
+3634	shirt	skjorta
+3635	shirtless	bar överkropp
+3636	shoal	fiskstim
+3637	shoe	sko
+3638	shoe box	skokartong
+3639	shoe shop	skoaffär
+3640	shoe tree	skoblock
+3641	shoot	skjuta
+3642	shooting basketball guard	basketspelare som skjuter
+3643	shop window	skyltfönster
+3644	shopfront	butiksfasad
+3645	shopper	köpare
+3646	shopping	shopping
+3647	shopping bag	shoppingkasse
+3648	shopping basket	kundkorg
+3649	shopping cart	kundvagn
+3650	mall	köpcentrum
+3651	shopping street	shoppinggata
+3652	shore	strandkant
+3653	shoreline	strandlinje
+3654	short	kort (längd)
+3655	short hair	kort hår
+3656	shorts	shorts
+3657	shot glass	snapsglas
+3658	shotgun	hagelgevär
+3659	shoulder	axel
+3660	shoulder bag	axelväska
+3661	shovel	spade
+3662	showcase	vitrin
+3663	shower	dusch
+3664	shower cap	duschmössa
+3665	shower curtain	duschdraperi
+3666	shower door	duschdörr
+3667	shower head	duschmunstycke
+3668	shredder	dokumentförstörare
+3669	shrew	näbbmus
+3670	shrimp	räka
+3671	shrine	helgedom
+3672	shrub	buske
+3673	shutter	fönsterlucka
+3674	siamese	siameskatt
+3675	siberia	Sibirien
+3676	sibling	syskon
+3677	side	sida
+3678	side cabinet	skänk
+3679	side dish	tillbehör
+3680	sidecar	sidovagn
+3681	sideline	sidlinje
+3682	siding	fasadbeklädnad
+3683	sign	skylt
+3684	signage	skyltning
+3685	signal	signal
+3686	signature	namnteckning
+3687	silk	siden
+3688	silk stocking	sidenstrumpa
+3689	silo	silo
+3690	silver	silver
+3691	silver medal	silvermedalj
+3692	silverware	silverbestick
+3693	sing	sjunga
+3694	singe	sveda
+3695	singer	sångare
+3696	sink	diskho
+3697	sip	smutta
+3698	sit	sitta
+3699	sitting	sitta
+3700	skate park	skatepark
+3701	skateboard	skateboard
+3702	skateboarder	skateboardåkare
+3703	skater	skejtare
+3704	skating rink	isbana
+3705	skeleton	skelett
+3706	sketch	skiss
+3707	skewer	spett
+3708	ski	skida
+3709	ski boot	pjäxa
+3710	ski equipment	skidutrustning
+3711	ski jacket	skidjacka
+3712	ski lift	skidlift
+3713	ski pole	skidstav
+3714	ski resort	skidort
+3715	snowboard	snowboard
+3716	skier	skidåkare
+3717	skiing shoes	pjäxa
+3718	skin	hud
+3719	skull	skalle
+3720	skullcap	kalott
+3721	sky	himmel
+3722	sky tower	Sky Tower
+3723	skylight	takfönster
+3724	skyline	skyline
+3725	skyscraper	skyskrapa
+3726	slalom	slalom
+3727	slate	skiffer
+3728	sleigh	släde
+3729	sleep	sova
+3730	sleeping bag	sovsäck
+3731	sleepwear	nattkläder
+3732	sleeve	ärm
+3733	slice	skiva
+3734	slide	rutschkana
+3735	slider	slider
+3736	sling	slinga
+3737	slope	brant sluttning
+3738	slot	slits
+3739	slot machine	spelautomat
+3740	sloth	sengångare
+3741	slow cooker	slowcooker
+3742	slug	snigel
+3743	slum	slum
+3744	smell	lukta
+3745	smile	leende
+3746	smoke	rök
+3747	snack	tilltugg
+3748	snail	snäcka
+3749	snake	orm
+3750	snapper	snapper
+3751	snapshot	ögonblicksbild
+3752	snorkel	snorkel
+3753	snout	nos
+3754	snow	snö
+3755	snow leopard	snöleopard
+3756	snow mountain	snöberg
+3757	snowball	snöboll
+3758	snowboarder	snowboardåkare
+3759	snowfield	snöfält
+3760	snowflake	snöflinga
+3761	snowman	snögubbe
+3762	snowmobile	snöskoter
+3763	snowplow	snöplog
+3764	snowshoe	snösko
+3765	snowy	snöig
+3766	soap	tvål
+3767	soap bubble	såpbubbla
+3768	soap dispenser	tvålpump
+3769	soccer goalkeeper	fotbollsmålvakt
+3770	socialite	societetsdam
+3771	sock	socka
+3772	socket	eluttag
+3773	soda	läsk
+3774	softball	softboll
+3775	software	programvara
+3776	solar battery	solcell
+3777	soldier	soldat
+3778	solo	solo
+3779	solution	lösning
+3780	sombrero	sombrero
+3781	song	sång
+3782	sound	klang
+3783	soup	soppa
+3784	soup bowl	soppskål
+3785	soupspoon	soppsked
+3786	sour cream	gräddfil
+3787	souvenir	souvenir
+3788	soybean milk	sojamjölk
+3789	spa	spa
+3790	space	rymden
+3791	space shuttle	rymdfärja
+3792	space station	rymdstation
+3793	spacecraft	rymdfarkost
+3794	spaghetti	spaghetti
+3795	span	spännvidd
+3796	wrench	skruvnyckel
+3797	spark	gnista
+3798	sparkle	gnistrande
+3799	sparkler	tomtebloss
+3800	sparkling wine	mousserande vin
+3801	sparrow	sparv
+3802	spatula	stekspade
+3803	speaker	högtalare
+3804	spectator	åskådare
+3805	speech bubble	pratbubbla
+3806	speed limit	hastighetsbegränsning
+3807	speed limit sign	hastighetsskylt
+3808	speedboat	racerbåt
+3809	speedometer	hastighetsmätare
+3810	sphere	klot
+3811	spice	krydda
+3812	spice rack	kryddhylla
+3813	spider	spindel
+3814	spider web	spindelnät
+3815	spike	tagg
+3816	spin	snurra
+3817	spinach	spenat
+3818	spire	tornspira
+3819	splash	stänk
+3820	sponge	svamp (tvätt)
+3821	spoon	sked
+3822	sport association	idrottsförening
+3823	sport equipment	idrottsredskap
+3824	sport team	idrottslag
+3825	sports ball	sportboll
+3826	sports equipment	sportutrustning
+3827	sports meet	idrottsdag
+3828	sportswear	sportkläder
+3829	dot	punkt
+3830	spray	spraydimma
+3831	spread	bredbart pålägg
+3832	spring	vår
+3833	spring roll	vårrulle
+3834	sprinkle	strössel
+3835	sprinkler	vattenspridare
+3836	sprout	grodd
+3837	spruce	gran
+3838	spruce forest	granskog
+3839	squad	trupp
+3840	square	kvadrat
+3841	squash	squash
+3842	squat	knäböj
+3843	squeeze	pressa
+3844	squid	kalmar
+3845	squirrel	ekorre
+3846	water gun	vattenpistol
+3847	stab	knivhugg
+3848	stable	stall
+3849	stack	stapel
+3850	stadium	stadion
+3851	staff	personal
+3852	stage	scen (teater)
+3853	stage light	scenstrålkastare
+3854	stagecoach	diligens
+3855	stain	fläck
+3856	stainless steel	rostfritt stål
+3857	stair	trappsteg
+3858	stairs	trappa
+3859	stairwell	trapphus
+3860	stall	stånd
+3861	stallion	hingst
+3862	stand	stå
+3863	standing	stå
+3864	staple	häftklammer
+3865	stapler	häftapparat
+3866	star	stjärna
+3867	stare	stirra
+3868	starfish	sjöstjärna
+3869	starfruit	stjärnfrukt
+3870	starling	stare
+3871	state park	naturpark
+3872	state school	kommunal skola
+3873	station	station
+3874	stationary bicycle	motionscykel
+3875	stationery	kontorsvaror
+3876	statue	staty
+3877	steak	biff
+3878	steak knife	stekkniv
+3879	steam	ånga
+3880	steam engine	ångmaskin
+3881	steam locomotive	ånglok
+3882	steam train	ångtåg
+3883	steamed bread	ångat bröd
+3884	steel	stål
+3885	steering wheel	ratt
+3886	stem	stjälk
+3887	stencil	schablon
+3888	step stool	trappstege
+3889	stereo	stereo
+3890	stethoscope	stetoskop
+3891	stew	gryträtt
+3892	stick	pinne
+3893	stick insect	vandrande pinne
+3894	sticker	klistermärke
+3895	still life	stilleben
+3896	stilt	stylta
+3897	stingray	spjutrocka
+3898	stir	röra om
+3899	stirrer	omrörare
+3900	stirrup	stigbygel
+3901	sew	sy
+3902	stock	aktie
+3903	stocking	strumpa
+3904	stomach	magsäck
+3905	stone building	stenbyggnad
+3906	stone carving	stenhuggeri
+3907	stone house	stenhus
+3908	stone mill	stenkvarn
+3909	stool	pall
+3910	stop	stopp
+3911	stop at	stanna
+3912	stop light	trafikljus
+3913	stop sign	stoppskylt
+3914	stop watch	stoppur
+3915	traffic light	trafikljus
+3916	storage box	förvaringslåda
+3917	storage room	förråd
+3918	tank	tank
+3919	store	affär
+3920	storefront	butiksfasad
+3921	stork	stork
+3922	storm	storm
+3923	storm cloud	åskmoln
+3924	stormy	stormig
+3925	stove	spis
+3926	poker	poker
+3927	straddle	spagat
+3928	strainer	sil
+3929	strait	sund
+3930	strap	rem
+3931	straw	halm
+3932	straw hat	halmhatt
+3933	strawberry	jordgubbe
+3934	stream	bäck
+3935	street art	gatukonst
+3936	street artist	gatukonstnär
+3937	street corner	gathörn
+3938	street dog	gatuhund
+3939	street food	gatumat
+3940	street light	gatlykta
+3941	street market	gatumarknad
+3942	street photography	gatufotografi
+3943	street scene	gatuscen
+3944	street sign	gatuskylt
+3945	street vendor	gatuförsäljare
+3946	stretch	stretcha
+3947	stretcher	bår
+3948	strike	strejk
+3949	striker	anfallare
+3950	string	snöre
+3951	string cheese	trådost
+3952	strip	remsa
+3953	stripe	remsa
+3954	stroll	promenera
+3955	structure	struktur
+3956	studio	studio
+3957	studio shot	studiofoto
+3958	stuff	grejer
+3959	stuffed animal	gosedjur
+3960	stuffed toy	plyschdjur
+3961	stuffing	fyllning
+3962	stump	stubbe
+3963	stunning	hänförande
+3964	stunt	stunt
+3965	stupa	stupa
+3966	style	stil
+3967	stylus	pekpenna
+3968	submarine	ubåt
+3969	submarine sandwich	baguettesmörgås
+3970	submarine water	undervattens
+3971	suburb	förort
+3972	subway	tunnelbana
+3973	subway station	tunnelbanestation
+3974	subwoofer	subwoofer
+3975	succulent	suckulent
+3976	suede	mocka
+3977	sugar	socker
+3978	sugar bowl	sockerskål
+3979	sugar cane	sockerrör
+3980	sugar cube	sockerbit
+3981	suit	kostym
+3982	suite	svit
+3983	summer	sommar
+3984	summer evening	sommarkväll
+3985	summit	bergstopp
+3986	sun	sol
+3987	sun hat	solhatt
+3988	sunbathe	sola
+3989	sunday	söndag
+3990	sundial	solur
+3991	sunflower	solros
+3992	sunflower field	solrosfält
+3993	sunflower seed	solrosfrö
+3994	sunglasses	solglasögon
+3995	sunny	soligt
+3996	sunrise	soluppgång
+3997	sunset	solnedgång
+3998	sunshade	parasoll
+3999	sunshine	solsken
+4000	super bowl	Super Bowl
+4001	sports car	sportbil
+4002	superhero	superhjälte
+4003	supermarket	stormarknad
+4004	supermarket shelf	butikshylla
+4005	supermodel	supermodell
+4006	supporter	supporter
+4007	surf	bränning
+4008	surface	yta
+4009	surfboard	surfbräda
+4010	surfer	surfare
+4011	surgeon	kirurg
+4012	surgery	operation
+4013	surround	omge
+4014	sushi	sushi
+4015	sushi bar	sushibar
+4016	suspenders	hängslen
+4017	suspension	fjädring
+4018	suspension bridge	hängbro
+4019	suv	SUV
+4020	swallow	svala
+4021	swallowtail butterfly	makaonfjäril
+4022	swamp	träsk
+4023	swan	svan
+4024	swan boat	svanbåt
+4025	sweat pant	mjukisbyxor
+4026	sweatband	svettband
+4027	sweater	tröja
+4028	sweatshirt	sweatshirt
+4029	sweet	godis
+4030	sweet potato	sötpotatis
+4031	swim	simma
+4032	swim cap	badmössa
+4033	swimmer	simmare
+4034	swimming hole	badplats
+4035	swimming pool	simhall
+4036	swing	gunga
+4037	swing bridge	svängbro
+4038	swinge	svinga
+4039	swirl	virvel
+4040	switch	brytare
+4041	swivel chair	snurrstol
+4042	sword	svärd
+4043	swordfish	svärdfisk
+4044	symbol	symbol
+4045	symmetry	symmetri
+4046	synagogue	synagoga
+4047	syringe	spruta
+4048	syrup	sirap
+4049	system	system
+4050	t shirt	t-shirt
+4051	t-shirt	t-shirt
+4052	tabasco sauce	tabasco
+4053	tabby	tigrerad katt
+4054	table tennis racket	pingisracket
+4055	table top	bordsskiva
+4056	tablecloth	bordsduk
+4057	tablet computer	surfplatta
+4058	tableware	servis
+4059	tachometer	varvräknare
+4060	tackle	tackling
+4061	taco	taco
+4062	tae kwon do	taekwondo
+4063	tai chi	tai chi
+4064	tail	svans
+4065	tailor	skräddare
+4066	take	ta
+4067	takeoff	flygstart
+4068	talk	samtal
+4069	tambourine	tamburin
+4070	tan	solbränna
+4071	tangerine	tangerin
+4072	tape	tejp
+4073	tapestry	gobeläng
+4074	tarmac	taxibana
+4075	taro	taro
+4076	tarp	presenning
+4077	tart	tarte
+4078	tassel	tofs
+4079	taste	smak
+4080	tatami	tatami
+4081	tattoo	tatuering
+4082	tattoo artist	tatuerare
+4083	tavern	krog
+4084	tea	te
+4085	tea bag	tepåse
+4086	tea party	tebjudning
+4087	tea plantation	teplantage
+4088	tea pot	tekanna
+4089	tea set	teservis
+4090	teach	undervisa
+4091	teacher	lärare
+4092	teacup	tekopp
+4093	teal	petrol
+4094	team photo	lagfoto
+4095	team presentation	lagpresentation
+4096	tear	tår
+4097	technician	tekniker
+4098	technology	teknologi
+4099	teddy	teddybjörn
+4100	tee	golfpeg
+4101	teenager	tonåring
+4102	telegraph pole	telefonstolpe
+4103	zoom lens	zoomobjektiv
+4104	telescope	teleskop
+4105	television	tv
+4106	television camera	tv-kamera
+4107	television room	tv-rum
+4108	television studio	tv-studio
+4109	temperature	temperatur
+4110	temple	tempel
+4111	tempura	tempura
+4112	tennis	tennis
+4113	tennis court	tennisbana
+4114	tennis match	tennismatch
+4115	tennis net	tennisnät
+4116	tennis player	tennisspelare
+4117	tennis racket	tennisracket
+4118	tent	tält
+4119	tequila	tequila
+4120	terminal	terminal
+4121	terrace	terrass
+4122	terrain	terräng
+4123	terrarium	terrarium
+4124	territory	territorium
+4125	test	test
+4126	test match	testmatch
+4127	test tube	provrör
+4128	text	text
+4129	text message	sms
+4130	textile	textil
+4131	texture	textur
+4132	thanksgiving	thanksgiving
+4133	thanksgiving dinner	thanksgivingmiddag
+4134	theater	teater
+4135	theatre actor	teaterskådespelare
+4136	therapy	terapi
+4137	thermometer	termometer
+4138	thermos	termos
+4139	thermos bottle	termosflaska
+4140	thermostat	termostat
+4141	thicket	snår
+4142	thimble	fingerborg
+4143	thing	sak
+4144	thinking	tänka
+4145	thistle	tistel
+4146	throne	tron
+4147	throne room	tronsal
+4148	throw	kasta
+4149	throw pillow	prydnadskudde
+4150	thunder	åska
+4151	thunderstorm	åskväder
+4152	thyme	timjan
+4153	tiara	diadem
+4154	tick	fästing
+4155	ticket	biljett
+4156	ticket booth	biljettlucka
+4157	tide pool	tidvattenspöl
+4158	tie	slips
+4159	tiger	tiger
+4160	tight	tät
+4161	tile	kakel
+4162	tile flooring	klinkergolv
+4163	tile roof	tegeltak
+4164	tile wall	kakelvägg
+4165	tin	plåtburk
+4166	tinfoil	aluminiumfolie
+4167	tinsel	glitter
+4168	tiramisu	tiramisu
+4169	tire	däck (hjul)
+4170	tissue	pappersnäsduk
+4171	toast	rostat bröd
+4172	toaster	brödrost
+4173	tobacco	tobak
+4174	tobacco pipe	tobakspipa
+4175	toddler	småbarn
+4176	toe	tå
+4177	tofu	tofu
+4178	toilet bowl	toalettstol
+4179	toilet seat	toalettsits
+4180	toiletry	hygienartikel
+4181	tokyo tower	Tokyo Tower
+4182	tomato	tomat
+4183	tomato sauce	tomatsås
+4184	tomato soup	tomatsoppa
+4185	tomb	gravmonument
+4186	tong	kökstång
+4187	tongs	kökstång
+4188	tool	verktyg
+4189	toolbox	verktygslåda
+4190	toothbrush	tandborste
+4191	toothpaste	tandkräm
+4192	toothpick	tandpetare
+4193	topiary garden	formklippt trädgård
+4194	topping	topping
+4195	torch	fackla
+4196	tornado	tornado
+4197	tortilla	tortilla
+4198	tortoise	landsköldpadda
+4199	tote bag	tygkasse
+4200	totem pole	totempåle
+4201	totoro	Totoro
+4202	toucan	tukan
+4203	touch	röra vid
+4204	touchdown	touchdown
+4205	tour	rundtur
+4206	tour bus	turistbuss
+4207	tour guide	reseledare
+4208	tourist	turist
+4209	tourist attraction	turistattraktion
+4210	tournament	turnering
+4211	tow truck	bärgningsbil
+4212	towel	handduk
+4213	towel bar	handdukshängare
+4214	tower block	höghus
+4215	tower bridge	Tower Bridge
+4216	town	stad
+4217	town square	torg
+4218	toy	leksak
+4219	toy car	leksaksbil
+4220	toy gun	leksakspistol
+4221	toyshop	leksaksaffär
+4222	track	spår
+4223	tractor	traktor
+4224	trade	handel
+4225	tradition	tradition
+4226	traditional	traditionell
+4227	traffic	trafik
+4228	traffic cone	trafikkon
+4229	traffic congestion	trafikstockning
+4230	traffic jam	trafikstockning
+4231	traffic sign	vägmärke
+4232	trail	vandringsled
+4233	trailer	släpvagn
+4234	trailer truck	långtradare
+4235	train	tåg
+4236	train bridge	järnvägsbro
+4237	train car	tågvagn
+4238	train interior	tåginteriör
+4239	train track	järnvägsspår
+4240	train window	tågfönster
+4241	trainer	tränare
+4242	training	träning
+4243	training bench	träningsbänk
+4244	training ground	träningsanläggning
+4245	trolley	spårvagn
+4246	trampoline	studsmatta
+4247	transformer	transformator
+4248	transparency	genomskinlighet
+4249	travel	resa
+4250	tray	bricka
+4251	treadmill	löpband
+4252	treat	godsak
+4253	tree	träd
+4254	tree branch	gren
+4255	tree farm	plantskola
+4256	tree frog	lövgroda
+4257	tree house	trädkoja
+4258	tree root	trädrot
+4259	tree trunk	stock
+4260	trial	rättegång
+4261	triangle	triangel
+4262	triathlon	triathlon
+4263	tribe	stam
+4264	tributary	biflod
+4265	trick	trick
+4266	tricycle	trehjuling
+4267	trim	list
+4268	trio	trio
+4269	tripod	stativ
+4270	trombone	trombon
+4271	troop	trupper
+4272	trophy	trofé
+4273	trophy cup	pokal
+4274	tropic	tropikerna
+4275	trout	öring
+4276	truck	lastbil
+4277	truck driver	lastbilschaufför
+4278	tub	balja
+4279	tube	rör (tub)
+4280	tugboat	bogserbåt
+4281	tulip	tulpan
+4282	tuna	tonfisk
+4283	tundra	tundra
+4284	tunnel	tunnel
+4285	turbine	turbin
+4286	turkey	kalkon
+4287	turn	snurra
+4288	turnip	kålrot
+4289	turquoise	turkos
+4290	turret	litet torn
+4291	turtle	sköldpadda
+4292	tusk	bete (tand)
+4293	tv actor	tv-skådespelare
+4294	tv cabinet	tv-bänk
+4295	tv drama	tv-drama
+4296	tv genre	tv-genre
+4297	tv personality	tv-personlighet
+4298	tv show	tv-program
+4299	tv sitcom	sitcom
+4300	tv tower	tv-torn
+4301	twig	kvist
+4302	twilight	skymningsljus
+4303	twin	tvilling
+4304	twine	segelgarn
+4305	twist	vridning
+4306	type	typ
+4307	type on	skriva på tangentbord
+4308	typewriter	skrivmaskin
+4309	ukulele	ukulele
+4310	ultraman	Ultraman
+4311	umbrella	paraply
+4312	underclothes	underkläder
+4313	underwater	undervattens
+4314	unicorn	enhörning
+4315	uniform	uniform
+4316	universe	universum
+4317	university	universitet
+4318	up	uppe
+4319	urban	urban
+4320	urinal	urinoar
+4321	urn	urna
+4322	use	använda
+4323	utensil	redskap
+4324	utility room	grovkök
+4325	vacuum	dammsugare
+4326	valley	dal
+4327	valve	ventil
+4328	vampire	vampyr
+4329	van	skåpbil
+4330	vanilla	vanilj
+4331	vanity	sminkbord
+4332	variety	mångfald
+4333	vase	vas
+4334	vault	valv
+4335	vector cartoon illustration	vektortecknad illustration
+4336	vector icon	vektorikon
+4337	vegetable	grönsak
+4338	vegetable garden	köksträdgård
+4339	vegetable market	grönsaksmarknad
+4340	vegetation	vegetation
+4341	vehicle	fordon
+4342	veil	slöja
+4343	vein	åder
+4344	velvet	sammet
+4345	vending machine	varuautomat
+4346	vendor	försäljare
+4347	vent	ventilationsgaller
+4348	vespa	Vespa
+4349	vessel	kärl
+4350	vest	väst
+4351	vet	veterinär
+4352	veteran	veteran
+4353	veterinarians office	veterinärklinik
+4354	viaduct	viadukt
+4355	video	video
+4356	video camera	videokamera
+4357	video game	tv-spel
+4358	videotape	videokassett
+4359	view mirror	backspegel
+4360	vigil	vaka
+4361	villa	villa
+4362	village	by
+4363	vine	vinranka
+4364	vinegar	vinäger
+4365	vineyard	vingård
+4366	violence	våld
+4367	violet	viol
+4368	violin	fiol
+4369	violinist	violinist
+4370	violist	altviolinist
+4371	vision	syn
+4372	visor	skärmmössa
+4373	vodka	vodka
+4374	volcano	vulkan
+4375	volleyball	volleyboll
+4376	volleyball court	volleybollplan
+4377	volleyball player	volleybollspelare
+4378	volunteer	volontär
+4379	voyage	sjöresa
+4380	vulture	gam
+4381	waffle	våffla
+4382	waffle iron	våffeljärn
+4383	wagon	vagn
+4384	wagon wheel	vagnshjul
+4385	waist	midja
+4386	waiter	servitör
+4387	waiting hall	väntsal
+4388	waiting room	väntrum
+4389	walk	gå
+4390	walking	promenera
+4391	walking cane	promenadkäpp
+4392	wall clock	väggklocka
+4393	wallpaper	tapet
+4394	walnut	valnöt
+4395	walrus	valross
+4396	war	krig
+4397	warehouse	lagerlokal
+4398	warm	varm
+4399	warning sign	varningsskylt
+4400	warrior	krigare
+4401	warship	krigsfartyg
+4402	warthog	vårtsvin
+4403	wash	tvätta
+4404	washer	tvättmaskin
+4405	washing	tvätta
+4406	washing machine	tvättmaskin
+4407	wasp	geting
+4408	waste	avfall
+4409	waste container	sopcontainer
+4410	watch	armbandsur
+4411	water	vatten
+4412	water bird	vattenfågel
+4413	water buffalo	vattenbuffel
+4414	water cooler	vattenautomat
+4415	water drop	vattendroppe
+4416	water feature	vattenkonst
+4417	water heater	varmvattenberedare
+4418	water level	vattenstånd
+4419	water lily	näckros
+4420	water park	vattenpark
+4421	water pipe	vattenrör
+4422	water purifier	vattenrenare
+4423	water ski	vattenskidor
+4424	water sport	vattensport
+4425	water surface	vattenyta
+4426	water tower	vattentorn
+4427	watercolor	akvarell
+4428	watercolor illustration	akvarellillustration
+4429	watercolor painting	akvarellmålning
+4430	waterfall	vattenfall
+4431	watering can	vattenkanna
+4432	watermark overlay stamp	vattenstämpel
+4433	watermelon	vattenmelon
+4434	waterproof jacket	regnjacka
+4435	waterway	vattenväg
+4436	wave	våg (vatten)
+4437	wax	vax
+4438	weapon	vapen
+4439	wear	bära
+4440	weather	väder
+4441	vane	vindflöjel
+4442	web	nät
+4443	webcam	webbkamera
+4444	wedding	bröllop
+4445	wedding ring	vigselring
+4446	wedding bouquet	brudbukett
+4447	wedding cake	bröllopstårta
+4448	wedding couple	brudpar
+4449	wedding invitation	bröllopsinbjudan
+4450	wedding party	bröllopsgäster
+4451	wedding photo	bröllopsfoto
+4452	wedding photographer	bröllopsfotograf
+4453	wedding photography	bröllopsfotografi
+4454	wedding reception	bröllopsfest
+4455	wedge	kil
+4456	weed	ogräs
+4457	weight	vikt
+4458	weight scale	personvåg
+4459	welder	svetsare
+4460	well	brunn
+4461	western food	västerländsk mat
+4462	western restaurant	västerländsk restaurang
+4463	wet	blöt
+4464	wet bar	hembar
+4465	wet suit	våtdräkt
+4466	wetland	våtmark
+4467	wetsuit	våtdräkt
+4468	whale	val
+4469	whale shark	valhaj
+4470	wheat	vete
+4471	wheat field	vetefält
+4472	wheel	hjul
+4473	wheelchair	rullstol
+4474	wheelie	wheelie
+4475	whipped cream	vispgrädde
+4476	whisk	visp
+4477	whisker	morrhår
+4478	whiskey	whisky
+4479	whistle	visselpipa
+4480	white	vit
+4481	white house	Vita huset
+4482	white wine	vitt vin
+4483	whiteboard	whiteboard
+4484	wicket	wicket
+4485	wide	vid
+4486	wield	svinga
+4487	wig	peruk
+4488	Wii	Wii
+4489	Wii controller	Wii-kontroll
+4490	wild	vild
+4491	wildebeest	gnu
+4492	wildfire	löpeld
+4493	wildflower	vildblomma
+4494	wildlife	vilda djur
+4495	willow	pil (träd)
+4496	wind	vind
+4497	wind chime	vindspel
+4498	wind farm	vindkraftpark
+4499	wind turbine	vindkraftverk
+4500	windmill	väderkvarn
+4501	window	fönster
+4502	window box	blomlåda
+4503	window display	fönsterskyltning
+4504	window frame	fönsterkarm
+4505	window screen	insektsnät
+4506	window seat	fönsterplats
+4507	window sill	fönsterbräda
+4508	wiper	vindrutetorkare
+4509	windshield	vindruta
+4510	windy	blåsigt
+4511	wine bottle	vinflaska
+4512	wine cooler	vinkylare
+4513	wine cabinet	vinskåp
+4514	wine cellar	vinkällare
+4515	wine glass	vinglas
+4516	wine rack	vinställ
+4517	wine tasting	vinprovning
+4518	winery	vinegendom
+4519	wing	vinge
+4520	winter	vinter
+4521	winter melon	vaxkalebass
+4522	winter morning	vintermorgon
+4523	winter scene	vinterscen
+4524	winter sport	vintersport
+4525	winter storm	vinterstorm
+4526	wire	tråd
+4527	wisteria	blåregn
+4528	witch	häxa
+4529	witch hat	häxhatt
+4530	wok	wok
+4531	wolf	varg
+4532	woman	kvinna
+4533	wood	trä
+4534	wood duck	brudand
+4535	wood floor	trägolv
+4536	wood wall	trävägg
+4537	wood-burning stove	vedspis
+4538	wooden spoon	träslev
+4539	woodland	skogsmark
+4540	woodpecker	hackspett
+4541	woodworking plane	hyvel
+4542	wool	ull
+4543	job	arbete
+4544	work card	arbetslegitimation
+4545	workbench	arbetsbänk
+4546	worker	arbetare
+4547	workplace	arbetsplats
+4548	workshop	verkstad
+4549	world	värld
+4550	worm	mask (djur)
+4551	worship	gudstjänst
+4552	wound	sår
+4553	wrap	wrap
+4554	wrap dress	omlottklänning
+4555	wrapping paper	presentpapper
+4556	wrestle	brottas
+4557	wrestler	brottare
+4558	wrinkle	rynka
+4559	wristband	armband
+4560	write	skriva
+4561	writer	skriftställare
+4562	writing	typsnitt
+4563	writing brush	skrivpensel
+4564	writing desk	skrivbord
+4565	yacht	lustjakt
+4566	yak	jak
+4567	yard	trädgård
+4568	yellow	gul
+4569	yoga	yoga
+4570	yoga mat	yogamatta
+4571	yoghurt	yoghurt
+4572	yoke	ok
+4573	yolk	äggula
+4574	youth	ungdom
+4575	youth hostel	vandrarhem
+4576	yurt	jurta
+4577	zebra	zebra
+4578	zebra crossing	zebramarkering
+4579	zen garden	zenträdgård
+4580	zip	blixtlås
+4581	zipper	blixtlås
+4582	zombie	zombie
+4583	zongzi	zongzi
+4584	zoo	djurpark

@@ -5656,6 +5656,20 @@ Namespace ViewModels
                 Case "es" : Return LocalizationService.T("Spanisch")
                 Case "it" : Return LocalizationService.T("Italienisch")
                 Case "pt" : Return LocalizationService.T("Portugiesisch")
+                Case "sv" : Return LocalizationService.T("Schwedisch")
+                Case "da" : Return LocalizationService.T("Dänisch")
+                Case "nb" : Return LocalizationService.T("Norwegisch")
+                Case "fi" : Return LocalizationService.T("Finnisch")
+                Case "pl" : Return LocalizationService.T("Polnisch")
+                Case "cs" : Return LocalizationService.T("Tschechisch")
+                Case "ru" : Return LocalizationService.T("Russisch")
+                Case "zh" : Return LocalizationService.T("Chinesisch")
+                Case "ja" : Return LocalizationService.T("Japanisch")
+                Case "ko" : Return LocalizationService.T("Koreanisch")
+                Case "id" : Return LocalizationService.T("Indonesisch")
+                Case "tr" : Return LocalizationService.T("Türkisch")
+                Case "th" : Return LocalizationService.T("Thailändisch")
+                Case "hi" : Return LocalizationService.T("Hindi")
                 Case Else
                     Try
                         Return CultureInfo.GetCultureInfo(code).NativeName

@@ -1,0 +1,4595 @@
+# Visningsnavne for AI-nøgleordene på dansk, version 1.
+# Grundlag: ordforrådet i RAM++ (ram-plus-tags-v1.txt, 4585 begreber,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# De engelske begreber stammer fra RAM++ (Recognize Anything Plus, Apache License 2.0, se
+# THIRD-PARTY-NOTICES.txt); kolonnen visning er en oversættelse til FerrumPix.
+# Kolonner, adskilt af en tabulator: indeks for modellens output (linje i listen, fra 0),
+# kanonisk engelsk begreb, visning, valgfrit tidligere visninger (se AiTagNames-de.tsv).
+# Det kanoniske begreb gemmes altid; denne fil ændrer visning og søgning og,
+# hvis dette sprog er valgt til XMP, ordet i sidecar-filen.
+# Sprog: dansk (da).
+0	3D CG rendering	3D-computergrafik
+1	3D glasses	3D-briller
+2	abacus	kugleramme
+3	abalone	abalone
+4	monastery	kloster
+5	belly	mave
+6	academy	akademi
+7	accessory	tilbehør
+8	accident	ulykke
+9	accordion	harmonika
+10	acorn	agern
+11	acrylic paint	akrylmaling
+12	act	optræden
+13	action	action
+14	action film	actionfilm
+15	activity	aktivitet
+16	actor	skuespiller
+17	adaptation	adaption
+18	add	tilføje
+19	adhesive tape	tape
+20	adjust	justere
+21	adult	voksen
+22	adventure	eventyr
+23	advertisement	reklame
+24	antenna	antenne
+25	aerobics	aerobic
+26	spray can	spraydåse
+27	afro	afrofrisure
+28	agriculture	landbrug
+29	aid	hjælp
+30	air conditioner	klimaapparat
+31	air conditioning	klimaanlæg
+32	air sock	vindpose
+33	aircraft cabin	flykabine
+34	aircraft model	modelfly
+35	air field	flyveplads
+36	air line	flyselskab
+37	airliner	passagerfly
+38	airman	flyver
+39	plane	fly
+40	airplane window	flyvindue
+41	airport	lufthavn
+42	airport runway	start- og landingsbane
+43	airport terminal	lufthavnsterminal
+44	airship	luftskib
+45	airshow	flyshow
+46	aisle	midtergang
+47	alarm	alarm
+48	alarm clock	vækkeur
+49	mollymawk	albatros
+50	album	album
+51	album cover	albumcover
+52	alcohol	alkohol
+53	alcove	alkove
+54	algae	alge
+55	alley	gyde
+56	almond	mandel
+57	aloe vera	aloe vera
+58	alp	alpegræsgang
+59	alpaca	alpaka
+60	alphabet	alfabet
+61	german shepherd	schæferhund
+62	altar	alter
+63	amber	rav
+64	ambulance	ambulance
+65	bald eagle	hvidhovedet havørn
+66	American shorthair	amerikansk korthår
+67	amethyst	ametyst
+68	amphitheater	amfiteater
+69	amplifier	forstærker
+70	amusement park	forlystelsespark
+71	amusement ride	forlystelse
+72	anchor	anker
+73	ancient	antik
+74	anemone	anemone
+75	angel	engel
+76	angle	vinkel
+77	animal	dyr
+78	animal sculpture	dyreskulptur
+79	animal shelter	dyreinternat
+80	animation	animation
+81	animation film	animationsfilm
+82	animator	animator
+83	anime	anime
+84	ankle	ankel
+85	anklet	ankelkæde
+86	anniversary	årsdag
+87	trench coat	trenchcoat
+88	ant	myre
+89	antelope	antilope
+90	antique	antikvitet
+91	antler	gevir
+92	anvil	ambolt
+93	apartment	lejlighed
+94	ape	menneskeabe
+95	app	app
+96	app icon	app-ikon
+97	appear	dukke op
+98	appearance	udseende
+99	appetizer	forret
+100	applause	bifald
+101	apple	æble
+102	apple juice	æblejuice
+103	apple pie	æbletærte
+104	apple tree	æbletræ
+105	applesauce	æblemos
+106	appliance	husholdningsapparat
+107	appointment	aftale
+108	approach	tilnærmelse
+109	apricot	abrikos
+110	apron	forklæde
+111	aqua	akvablå
+112	aquarium	akvarium
+113	aquarium fish	akvariefisk
+114	aqueduct	akvædukt
+115	arcade	spillehal
+116	arcade machine	arkademaskine
+117	arch	bue
+118	arch bridge	buebro
+119	archaelogical excavation	udgravning
+120	archery	bueskydning
+121	archipelago	øgruppe
+122	architect	arkitekt
+123	architecture	arkitektur
+124	archive	arkiv
+125	archway	portbue
+126	area	område
+127	arena	arena
+128	argument	skænderi
+129	arm	arm
+130	armadillo	bæltedyr
+131	armband	armbind
+132	armchair	lænestol
+133	armoire	klædeskab
+134	armor	rustning
+135	army	hær
+136	army base	militærbase
+137	army tank	kampvogn
+138	array	opstilling
+139	arrest	anholdelse
+140	arrow	pil
+141	art	kunst
+142	art exhibition	kunstudstilling
+143	art gallery	kunstgalleri
+144	art print	kunsttryk
+145	art school	kunstskole
+146	art studio	atelier
+147	art vector illustration	vektorillustration
+148	artichoke	artiskok
+149	article	artikel
+150	artifact	artefakt
+151	artist	kunstner
+152	artists loft	kunstnerloft
+153	ash	aske
+154	ashtray	askebæger
+155	asia temple	asiatisk tempel
+156	asparagus	asparges
+157	asphalt road	asfaltvej
+158	assemble	montere
+159	assembly	forsamling
+160	assembly line	samlebånd
+161	association	forening
+162	astronaut	astronaut
+163	astronomer	astronom
+164	athlete	atlet
+165	athletic	sportslig
+166	atlas	atlas
+167	atm	pengeautomat
+168	atmosphere	atmosfære
+169	atrium	atrium
+170	attach	fastgøre
+171	fighter jet	kampfly
+172	attend	deltage
+173	attraction	seværdighed
+174	atv	ATV
+175	eggplant	aubergine
+176	auction	auktion
+177	audi	Audi
+178	audio	lyd
+179	auditorium	auditorium
+180	aurora	nordlys
+181	author	forfatter
+182	auto factory	bilfabrik
+183	auto mechanic	automekaniker
+184	auto part	bildel
+185	auto show	bilmesse
+186	auto showroom	bilforhandler
+187	car battery	bilbatteri
+188	automobile make	bilmærke
+189	automobile model	bilmodel
+190	motor vehicle	motorkøretøj
+191	autumn	efterår
+192	autumn forest	efterårsskov
+193	autumn leave	efterårsløv
+194	autumn park	efterårspark
+195	autumn tree	efterårstræ
+196	avatar	avatar
+197	avenue	allé
+198	aviator sunglasses	pilotbriller
+199	avocado	avocado
+200	award	udmærkelse
+201	award ceremony	prisoverrækkelse
+202	award winner	prisvinder
+203	shed	skur
+204	ax	økse
+205	azalea	azalea
+206	baboon	bavian
+207	baby	baby
+208	baby bottle	sutteflaske
+209	baby carriage	barnevogn
+210	baby clothe	babytøj
+211	baby elephant	elefantunge
+212	baby food	babymad
+213	baby seat	autostol
+214	baby shower	babyshower
+215	back	ryg
+216	backdrop	kulisse
+217	backlight	modlys
+218	backpack	rygsæk
+219	backyard	baghave
+220	bacon	bacon
+221	badge	badge
+222	badger	grævling
+223	badlands	ødemark
+224	badminton	badminton
+225	badminton racket	badmintonketsjer
+226	bag	taske
+227	bagel	bagel
+228	bagpipe	sækkepibe
+229	baguette	baguette
+230	bait	madding
+231	baked goods	bagværk
+232	baker	bager
+233	bakery	bageri
+234	baking	bagning
+235	baking sheet	bageplade
+236	balance	balance
+237	balance car	hoverboard
+238	balcony	altan
+239	ball	bold
+240	ball pit	boldbassin
+241	ballerina	ballerina
+242	ballet	ballet
+243	ballet dancer	balletdanser
+244	ballet skirt	balletskørt
+245	balloon	ballon
+246	balloon arch	ballonbue
+247	baseball player	baseballspiller
+248	ballroom	balsal
+249	bamboo	bambus
+250	bamboo forest	bambusskov
+251	banana	banan
+252	banana bread	bananbrød
+253	banana leaf	bananblad
+254	banana tree	bananplante
+255	band	band
+256	band aid	plaster
+257	bandage	forbinding
+258	headscarf	tørklæde
+259	bandeau	bandeau
+260	bangs	pandehår
+261	bracelet	armbånd
+262	balustrade	balustrade
+263	banjo	banjo
+264	bank	bank
+265	bank card	betalingskort
+266	bank vault	bankboks
+267	banknote	pengeseddel
+268	banner	banner
+269	banquet	banket
+270	banquet hall	festsal
+271	banyan tree	banyantræ
+272	baozi	baozi
+273	baptism	dåb
+274	bar	bar
+275	bar code	stregkode
+276	bar stool	barstol
+277	barbecue	barbecue
+278	barbecue grill	grill
+279	barbell	vægtstang
+280	barber	barber
+281	barber shop	frisørsalon
+282	barbie	Barbie
+283	barge	pram
+284	barista	barista
+285	bark	bark
+286	barley	byg
+287	barn	lade
+288	barn owl	slørugle
+289	barn door	ladeport
+290	barrel	tønde
+291	barricade	barrikade
+292	barrier	afspærring
+293	handcart	håndkærre
+294	bartender	bartender
+295	baseball	baseball
+296	baseball base	baseball-base
+297	baseball bat	baseballbat
+298	baseball hat	baseballkasket
+299	baseball stadium	baseballstadion
+300	baseball game	baseballkamp
+301	baseball glove	baseballhandske
+302	baseball pitcher	pitcher
+303	baseball team	baseballhold
+304	baseball uniform	baseballtrøje
+305	basement	kælder
+306	basil	basilikum
+307	basin	bassin
+308	basket	kurv
+309	basket container	kurvebeholder
+310	basketball	basketball
+311	basketball backboard	basketballplade
+312	basketball coach	basketballtræner
+313	basketball court	basketballbane
+314	basketball game	basketballkamp
+315	basketball hoop	basketballkurv
+316	basketball player	basketballspiller
+317	basketball stadium	basketballhal
+318	basketball team	basketballhold
+319	bass	bas
+320	bass guitar	basguitar
+321	bass horn	tuba
+322	bassist	bassist
+323	bat	flagermus
+324	bath	bad
+325	bath heater	badeværelsesvarmer
+326	bath mat	bademåtte
+327	bath towel	badehåndklæde
+328	swimwear	badetøj
+329	bathrobe	badekåbe
+330	bathroom	badeværelse
+331	bathroom accessory	badeværelsestilbehør
+332	bathroom cabinet	badeværelsesskab
+333	bathroom door	badeværelsesdør
+334	bathroom mirror	badeværelsesspejl
+335	bathroom sink	håndvask
+336	toilet paper	toiletpapir
+337	bathroom window	badeværelsesvindue
+338	batman	Batman
+339	wand	tryllestav
+340	batter	batter
+341	battery	batteri
+342	battle	slag
+343	battle rope	træningsreb
+344	battleship	slagskib
+345	bay	bugt
+346	bay bridge	Bay Bridge
+347	bay window	karnapvindue
+348	bayberry	yangmei
+349	bazaar	basar
+350	beach	strand
+351	beach ball	badebold
+352	beach chair	strandstol
+353	beach house	strandhus
+354	beach hut	strandhytte
+355	beach towel	strandhåndklæde
+356	beach volleyball	beachvolley
+357	lighthouse	fyrtårn
+358	bead	perle
+359	beagle	beagle
+360	beak	næb
+361	beaker	bægerglas
+362	beam	bjælke
+363	bean	bønne
+364	bean bag chair	sækkestol
+365	beanbag	sækkestol
+366	bear	bjørn
+367	bear cub	bjørneunge
+368	beard	skæg
+369	beast	bæst
+370	beat	slå
+371	beautiful	smuk
+372	beauty	skønhed
+373	beauty salon	skønhedssalon
+374	beaver	bæver
+375	bed	seng
+376	bedcover	sengetæppe
+377	bed frame	sengestel
+378	bedroom	soveværelse
+379	bedding	sengetøj
+380	bedpan	sengebækken
+381	bedroom window	soveværelsesvindue
+382	bedside lamp	sengelampe
+383	bee	bi
+384	beech tree	bøg
+385	beef	oksekød
+386	beekeeper	biavler
+387	beeper	personsøger
+388	beer	øl
+389	beer bottle	ølflaske
+390	beer can	øldåse
+391	beer garden	ølhave
+392	beer glass	ølglas
+393	beer hall	ølhal
+394	beet	roe
+395	beetle	bille
+396	beige	beige
+397	clock	ur
+398	bell pepper	peberfrugt
+399	bell tower	klokketårn
+400	belt	bælte
+401	belt buckle	bæltespænde
+402	bench	bænk
+403	bend	sving
+404	bengal tiger	bengalsk tiger
+405	bento	bento
+406	beret	baskerhue
+407	berry	bær
+408	berth	køje
+409	beverage	drik
+410	bib	hagesmæk
+411	bibimbap	bibimbap
+412	bible	bibel
+413	bichon	bichon
+414	bicycle	cykel
+415	bicycle helmet	cykelhjelm
+416	bicycle wheel	cykelhjul
+417	biker	biker
+418	bidet	bidet
+419	big ben	Big Ben
+420	bike lane	cykelbane
+421	bike path	cykelsti
+422	bike racing	cykelløb
+423	bike ride	cykeltur
+424	bikini	bikini
+425	bikini top	bikinitop
+426	bill	regning
+427	billard	billard
+428	billboard	reklametavle
+429	billiard table	billardbord
+430	bin	skraldespand
+431	binder	ringbind
+432	binocular	kikkert
+433	biology laboratory	biologilaboratorium
+434	biplane	biplan
+435	birch	birk
+436	birch tree	birk
+437	bird	fugl
+438	bird bath	fuglebad
+439	bird feeder	foderbræt
+440	bird house	fuglehus
+441	bird nest	fuglerede
+442	birdbath	fuglebad
+443	bird cage	fuglebur
+444	birth	fødsel
+445	birthday	fødselsdag
+446	birthday cake	fødselsdagskage
+447	birthday candle	fødselsdagslys
+448	birthday card	fødselsdagskort
+449	birthday party	fødselsdagsfest
+450	biscuit	kiks
+451	bishop	biskop
+452	bison	bison
+453	bit	stykke
+454	bite	bid
+455	black	sort
+456	black sheep	sort får
+457	blackberry	brombær
+458	blackbird	solsort
+459	blackboard	tavle
+460	blacksmith	smed
+461	blade	klinge
+462	blanket	tæppe
+463	sports coat	sportsjakke
+464	bleacher	tribune
+465	blender	blender
+466	blessing	velsignelse
+467	blind	persienne
+468	eye mask	øjenmaske
+469	flasher	blinklys
+470	snowstorm	snestorm
+471	block	blok
+472	blog	blog
+473	blood	blod
+474	bloom	blomstring
+475	blossom	blomstring
+476	blouse	bluse
+477	blow	puste
+478	hair drier	hårtørrer
+479	blowfish	kuglefisk
+480	blue	blå
+481	blue artist	blå kunstner
+482	blue jay	blåskade
+483	blue sky	blå himmel
+484	blueberry	blåbær
+485	bluebird	blåsanger
+486	pig	gris
+487	board	bræt
+488	board eraser	tavleviskelæder
+489	board game	brætspil
+490	boardwalk	plankesti
+491	boat	båd
+492	boat deck	bådsdæk
+493	boat house	bådehus
+494	paddle	pagaj
+495	boat ride	bådtur
+496	bobfloat	flåd
+497	bobcat	rødlos
+498	body	krop
+499	bodyboard	bodyboard
+500	bodybuilder	bodybuilder
+501	boiled egg	kogt æg
+502	boiler	varmekedel
+503	bolo tie	bolo tie
+504	bolt	bolt
+505	bomb	bombe
+506	bomber	bombefly
+507	bonasa umbellu	kravehøne
+508	bone	knogle
+509	bonfire	bål
+510	bonnet	kyse
+511	bonsai	bonsai
+512	book	bog
+513	book cover	bogomslag
+514	bookcase	bogskab
+515	folder	mappe
+516	bookmark	bogmærke
+517	bookshelf	bogreol
+518	bookstore	boghandel
+519	boom microphone	bommikrofon
+520	boost	skub
+521	boot	støvle
+522	border	grænse
+523	Border collie	border collie
+524	botanical garden	botanisk have
+525	bottle	flaske
+526	bottle cap	flaskekapsel
+527	bottle opener	oplukker
+528	bottle screw	strammeskrue
+529	bougainvillea	bougainvillea
+530	boulder	kampesten
+531	bouquet	buket
+532	boutique	butik
+533	boutique hotel	boutiquehotel
+534	bow	sløjfe
+535	bow tie	butterfly
+536	bow window	karnap
+537	bowl	skål
+538	bowling	bowling
+539	bowling alley	bowlingbane
+540	bowling ball	bowlingkugle
+541	bowling equipment	bowlingudstyr
+542	box	kasse
+543	box girder bridge	kassedragerbro
+544	box turtle	dåseskildpadde
+545	boxer	bokser
+546	underdrawers	underbukser
+547	boxing	boksning
+548	boxing glove	boksehandske
+549	boxing ring	boksering
+550	boy	dreng
+551	brace	tandbøjle
+552	bracket	beslag
+553	braid	fletning
+554	brain	hjerne
+555	brake	bremse
+556	brake light	bremselys
+557	branch	gren
+558	brand	mærke
+559	brandy	brandy
+560	brass	messing
+561	brass plaque	messingskilt
+562	bread	brød
+563	breadbox	brødkasse
+564	break	pause
+565	breakfast	morgenmad
+566	seawall	bølgebryder
+567	chest	bryst
+568	brewery	bryggeri
+569	brick	mursten
+570	brick building	murstensbygning
+571	wall	væg
+572	brickwork	murværk
+573	wedding dress	brudekjole
+574	bride	brud
+575	groom	brudgom
+576	bridesmaid	brudepige
+577	bridge	bro
+578	bridle	hovedtøj
+579	briefcase	dokumentmappe
+580	bright	lyst
+581	brim	hatteskygge
+582	broach	broche
+583	broadcasting	radio og tv
+584	broccoli	broccoli
+585	bronze	bronze
+586	bronze medal	bronzemedalje
+587	bronze sculpture	bronzeskulptur
+588	bronze statue	bronzestatue
+589	brooch	broche
+590	creek	bæk
+591	broom	kost
+592	broth	bouillon
+593	brown	brun
+594	brown bear	brunbjørn
+595	brownie	brownie
+596	brunch	brunch
+597	brunette	brunette
+598	brush	børste
+599	coyote	prærieulv
+600	brussels sprout	rosenkål
+601	bubble	boble
+602	bubble gum	tyggegummi
+603	bubble tea	bubble tea
+604	bucket cabinet	spandeskab
+605	shield	skjold
+606	bud	knop
+607	buddha	Buddha
+608	buffalo	bøffel
+609	buffet	buffet
+610	bug	insekt
+611	build	bygge
+612	builder	bygningsarbejder
+613	building	bygning
+614	building block	byggeklods
+615	building facade	bygningsfacade
+616	building material	byggemateriale
+617	lamp	lampe
+618	bull	tyr
+619	bulldog	bulldog
+620	bullet	patron
+621	bullet train	højhastighedstog
+622	bulletin board	opslagstavle
+623	bulletproof vest	skudsikker vest
+624	bullfighting	tyrefægtning
+625	megaphone	megafon
+626	bullring	tyrefægterarena
+627	bumblebee	humlebi
+628	bumper	kofanger
+629	roll	rundstykke
+630	bundle	bundt
+631	bungee	bungeejump
+632	bunk bed	køjeseng
+633	bunker	bunker
+634	bunny	kaninunge
+635	buoy	bøje
+636	bureau	kontor
+637	burial chamber	gravkammer
+638	burn	forbrænding
+639	burrito	burrito
+640	bus	bus
+641	bus driver	buschauffør
+642	bus interior	businteriør
+643	bus station	busstation
+644	bus stop	busstoppested
+645	bus window	busvindue
+646	bush	buskads
+647	business	erhvervsliv
+648	business card	visitkort
+649	business executive	leder
+650	business suit	jakkesæt
+651	business team	forretningsteam
+652	business woman	forretningskvinde
+653	businessman	forretningsmand
+654	bust	buste
+655	butcher	slagter
+656	butchers shop	slagterbutik
+657	butte	bordbjerg
+658	butter	smør
+659	cream	fløde
+660	butterfly	sommerfugl
+661	butterfly house	sommerfuglehus
+662	button	knap
+663	buttonwood	platan
+664	buy	købe
+665	taxi	taxa
+666	cabana	strandkabine
+667	cabbage	kål
+668	cabin	hytte
+669	cabin car	kabinevogn
+670	cabinet	skab
+671	cabinetry	skabsvæg
+672	cable	kabel
+673	cable car	svævebane
+674	cactus	kaktus
+675	cafe	café
+676	canteen	kantine
+677	cage	bur
+678	cake	kage
+679	cake stand	kagefad
+680	calculator	lommeregner
+681	caldron	kedel
+682	calendar	kalender
+683	calf	kalv
+684	call	opkald
+685	phone box	telefonboks
+686	calligraphy	kalligrafi
+687	calm	rolig
+688	camcorder	camcorder
+689	camel	kamel
+690	camera	kamera
+691	camera lens	kameraobjektiv
+692	camouflage	camouflage
+693	camp	lejr
+694	camper	autocamper
+695	campfire	lejrbål
+696	camping	camping
+697	campsite	campingplads
+698	campus	campus
+699	can	dåse
+700	can opener	dåseåbner
+701	canal	kanal
+702	canary	kanariefugl
+703	cancer	kræft
+704	candle	stearinlys
+705	candle holder	lysestage
+706	candy	slik
+707	candy bar	chokoladebar
+708	candy cane	slikstok
+709	candy store	slikbutik
+710	cane	stok
+711	jar	glaskrukke
+712	cannon	kanon
+713	canopy	baldakin
+714	canopy bed	himmelseng
+715	cantaloupe	cantaloupemelon
+716	cantilever bridge	cantileverbro
+717	canvas	lærred
+718	canyon	kløft
+719	cap	kasket
+720	cape	kappe
+721	cape cod	Cape Cod
+722	cappuccino	cappuccino
+723	capsule	kapsel
+724	captain	kaptajn
+725	capture	fangst
+726	car	bil
+727	car dealership	bilforhandler (firma)
+728	car door	bildør
+729	car interior	bilinteriør
+730	car logo	billogo
+731	car mirror	bilspejl
+732	parking lot	parkeringsplads
+733	car seat	bilsæde
+734	car show	biludstilling
+735	car wash	bilvask
+736	car window	bilrude
+737	caramel	karamel
+738	card	kort
+739	card game	kortspil
+740	cardboard	pap
+741	cardboard box	papkasse
+742	cardigan	cardigan
+743	cardinal	kardinal
+744	cargo	fragt
+745	cargo aircraft	fragtfly
+746	cargo ship	fragtskib
+747	caribbean	Caribien
+748	carnation	nellike
+749	carnival	karneval
+750	carnivore	kødæder
+751	carousel	karrusel
+752	carp	karpe
+753	carpenter	tømrer
+754	carpet	gulvtæppe
+755	slipper	hjemmesko
+756	house finch	husfinke
+757	coach	træner
+758	dalmatian	dalmatiner
+759	aircraft carrier	hangarskib
+760	carrot	gulerod
+761	carrot cake	gulerodskage
+762	carry	bære
+763	cart	vogn
+764	carton	karton
+765	cartoon	tegnefilm
+766	cartoon character	tegnefilmsfigur
+767	cartoon illustration	tegneserieillustration
+768	cartoon style	tegneseriestil
+769	carve	snitte
+770	case	etui
+771	cash	kontanter
+772	cashew	cashewnød
+773	casino	kasino
+774	casserole	gratin
+775	cassette	kassette
+776	cassette deck	kassettebåndoptager
+777	plaster bandage	gipsbandage
+778	casting	støbning
+779	castle	slot
+780	cat	kat
+781	cat bed	kattekurv
+782	cat food	kattemad
+783	cat furniture	kattemøbel
+784	cat tree	kradsetræ
+785	catacomb	katakombe
+786	catamaran	katamaran
+787	catamount	puma
+788	catch	fange
+789	catcher	catcher
+790	caterpillar	sommerfuglelarve
+791	catfish	malle
+792	cathedral	katedral
+793	cattle	kvæg
+794	catwalk	catwalk
+795	catwalk show	modeshow
+796	cauliflower	blomkål
+797	cave	hule
+798	caviar	kaviar
+799	CD	cd
+800	CD player	cd-afspiller
+801	cedar	ceder
+802	ceiling	loft
+803	ceiling fan	loftventilator
+804	celebrate	fejre
+805	celebration	fejring
+806	celebrity	kendis
+807	celery	selleri
+808	cello	cello
+809	smartphone	smartphone
+810	cement	cement
+811	graveyard	kirkegård
+812	centerpiece	borddekoration
+813	centipede	skolopender
+814	ceramic	keramik
+815	ceramic tile	keramikflise
+816	cereal	morgenmadsprodukt
+817	ceremony	ceremoni
+818	certificate	certifikat
+819	chain	kæde
+820	chain saw	kædesav
+821	chair	stol
+822	chairlift	stolelift
+823	daybed	daybed
+824	chalet	chalet
+825	chalice	kalk
+826	chalk	kridt
+827	chamber	kammer
+828	chameleon	kamæleon
+829	champagne	champagne
+830	champagne flute	champagneglas
+831	champion	mester
+832	championship	mesterskab
+833	chandelier	lysekrone
+834	changing table	puslebord
+835	channel	kanal
+836	chap	karl
+837	chapel	kapel
+838	character sculpture	figurskulptur
+839	charcoal	trækul
+840	charge	opladning
+841	charger	oplader
+842	chariot	stridsvogn
+843	charity	velgørenhed
+844	charity event	velgørenhedsarrangement
+845	charm	charm
+846	graph	diagram
+847	chase	forfølgelse
+848	chassis	chassis
+849	check	check
+850	checkbook	checkhæfte
+851	chessboard	skakbræt
+852	checklist	tjekliste
+853	cheer	juble
+854	cheerlead	cheerleading
+855	cheese	ost
+856	cheeseburger	cheeseburger
+857	cheesecake	cheesecake
+858	cheetah	gepard
+859	chef	kok
+860	chemical compound	kemisk forbindelse
+861	chemist	kemiker
+862	chemistry	kemi
+863	chemistry lab	kemilaboratorium
+864	cheongsam	cheongsam
+865	cherry	kirsebær
+866	cherry blossom	kirsebærblomst
+867	cherry tomato	cherrytomat
+868	cherry tree	kirsebærtræ
+869	chess	skak
+870	chestnut	kastanje
+871	chicken	høns
+872	chicken breast	kyllingebryst
+873	chicken coop	hønsehus
+874	chicken salad	kyllingesalat
+875	chicken wing	kyllingevinge
+876	garbanzo	kikært
+877	chiffonier	kommode
+878	chihuahua	chihuahua
+879	child	barn
+880	child actor	barneskuespiller
+881	childs room	børneværelse
+882	chile	chili
+883	chili dog	chili-hotdog
+884	chimney	skorsten
+885	chimpanzee	chimpanse
+886	chinaware	porcelæn
+887	chinese cabbage	kinakål
+888	chinese garden	kinesisk have
+889	chinese knot	kinesisk knude
+890	chinese rose	kinesisk rose
+891	chinese tower	kinesisk tårn
+892	chip	chip
+893	chipmunk	jordegern
+894	chisel	mejsel
+895	chocolate	chokolade
+896	chocolate bar	chokoladeplade
+897	chocolate cake	chokoladekage
+898	chocolate chip	chokoladestykker
+899	chocolate chip cookie	chokoladekiks
+900	chocolate milk	kakao
+901	chocolate mousse	chokolademousse
+902	truffle	trøffel
+903	choir	kor
+904	kitchen knife	køkkenkniv
+905	cutting board	skærebræt
+906	chopstick	spisepind
+907	christmas	jul
+908	christmas ball	julekugle
+909	christmas card	julekort
+910	christmas decoration	julepynt
+911	christmas dinner	julemiddag
+912	christmas eve	juleaften
+913	christmas hat	nissehue
+914	christmas light	lyskæde
+915	christmas market	julemarked
+916	christmas ornament	juletræspynt
+917	christmas tree	juletræ
+918	chrysanthemum	krysantemum
+919	church	kirke
+920	church tower	kirketårn
+921	cider	cider
+922	cigar	cigar
+923	cigar box	cigarkasse
+924	cigarette	cigaret
+925	cigarette case	cigaretetui
+926	waistband	linning
+927	cinema	biograf
+928	photographer	fotograf
+929	cinnamon	kanel
+930	circle	cirkel
+931	circuit	kredsløb
+932	circuit board	printplade
+933	circus	cirkus
+934	water tank	vandtank
+935	citrus fruit	citrusfrugt
+936	city	by
+937	city bus	bybus
+938	city hall	rådhus
+939	city nightview	by om natten
+940	city park	bypark
+941	city skyline	skyline
+942	city square	byplads
+943	city street	bygade
+944	city wall	bymur
+945	city view	byudsigt
+946	clam	musling
+947	clarinet	klarinet
+948	clasp	smykkelås
+949	class	klasse
+950	classic	klassisk
+951	classroom	klasseværelse
+952	clavicle	kraveben
+953	claw	klo
+954	clay	ler
+955	pottery	keramikvarer
+956	clean	gøre rent
+957	clean room	renrum
+958	cleaner	rengøringsassistent
+959	cleaning product	rengøringsmiddel
+960	clear	klar
+961	cleat	knopsko
+962	clementine	klementin
+963	client	kunde
+964	cliff	klippe
+965	climb	klatre
+966	climb mountain	bjergbestigning
+967	climber	klatrer
+968	clinic	klinik
+969	clip	klemme
+970	clip art	clipart
+971	clipboard	clipboard
+972	clipper	hårtrimmer
+973	clivia	clivia
+974	cloak	kappe
+975	clogs	træsko
+976	close-up	nærbillede
+977	closet	indbygget skab
+978	cloth	stof
+979	clothe	tøj
+980	clothing	beklædning
+981	clothespin	tøjklemme
+982	clothesline	tørresnor
+983	clothing store	tøjbutik
+984	cloud	sky
+985	cloud forest	tågeskov
+986	cloudy	overskyet
+987	clover	kløver
+988	joker	joker
+989	clown fish	klovnfisk
+990	club	klub
+991	clutch	kobling
+992	clutch bag	clutch
+993	coal	kul
+994	coast	kyst
+995	coat	frakke
+996	coatrack	stumtjener
+997	cob	majskolbe
+998	cock	hane
+999	cockatoo	kakadue
+1000	cocker	cockerspaniel
+1001	cockpit	cockpit
+1002	roach	kakerlak
+1003	cocktail	cocktail
+1004	cocktail dress	cocktailkjole
+1005	cocktail shaker	cocktailshaker
+1006	cocktail table	sofabord
+1007	cocoa	kakao
+1008	coconut	kokosnød
+1009	coconut tree	kokospalme
+1010	coffee	kaffe
+1011	coffee bean	kaffebønne
+1012	coffee cup	kaffekop
+1013	coffee machine	kaffemaskine
+1014	coffee shop	kaffebar
+1015	coffeepot	kaffekande
+1016	coffin	kiste
+1017	cognac	cognac
+1018	spiral	spiral
+1019	coin	mønt
+1020	coke	cola
+1021	colander	dørslag
+1022	cold	kulde
+1023	slaw	coleslaw
+1024	collaboration	samarbejde
+1025	collage	collage
+1026	collection	samling
+1027	college student	studerende
+1028	sheepdog	hyrdehund
+1029	crash	sammenstød
+1030	color	farve
+1031	coloring book	malebog
+1032	coloring material	tegnematerialer
+1033	pony	pony
+1034	pillar	søjle
+1035	comb	kam
+1036	combination lock	kodelås
+1037	comic	tegneserie
+1038	comedy	komedie
+1039	comedy film	komediefilm
+1040	comet	komet
+1041	comfort	komfort
+1042	comfort food	trøstemad
+1043	comic book	tegneseriehæfte
+1044	comic book character	tegneseriefigur
+1045	comic strip	stribe
+1046	commander	kommandør
+1047	commentator	kommentator
+1048	community	fællesskab
+1049	commuter	pendler
+1050	company	virksomhed
+1051	compass	kompas
+1052	compete	konkurrere
+1053	contest	konkurrence
+1054	competitor	deltager
+1055	composer	komponist
+1056	composition	komposition
+1057	compost	kompost
+1058	computer	computer
+1059	computer box	computerkabinet
+1060	computer chair	kontorstol
+1061	computer desk	computerbord
+1062	keyboard	tastatur
+1063	computer monitor	computerskærm
+1064	computer room	computerrum
+1065	computer screen	skærm
+1066	computer tower	tower-pc
+1067	concept car	konceptbil
+1068	concert	koncert
+1069	concert hall	koncertsal
+1070	conch	konkylie
+1071	concrete	beton
+1072	condiment	smagstilsætning
+1073	condom	kondom
+1074	condominium	ejerlejlighed
+1075	conductor	dirigent
+1076	cone	kegle
+1077	meeting	møde
+1078	conference center	konferencecenter
+1079	conference hall	konferencesal
+1080	meeting room	mødelokale
+1081	confetti	konfetti
+1082	conflict	konflikt
+1083	confluence	sammenløb
+1084	connect	forbinde
+1085	connector	stik
+1086	conservatory	vinterhave
+1087	constellation	stjernebillede
+1088	construction site	byggeplads
+1089	construction worker	bygningsarbejder
+1090	contain	indeholde
+1091	container	beholder
+1092	container ship	containerskib
+1093	continent	kontinent
+1094	profile	profil
+1095	contract	kontrakt
+1096	control	styring
+1097	control tower	kontroltårn
+1098	convenience store	kiosk
+1099	convention	kongres
+1100	conversation	samtale
+1101	converter	adapter
+1102	convertible	cabriolet
+1103	transporter	transporter
+1104	cook	kok
+1105	cooking	madlavning
+1106	cooking spray	bagespray
+1107	cooker	komfur
+1108	cool	cool
+1109	cooler	køletaske
+1110	copper	kobber
+1111	copy	kopi
+1112	coral	koral
+1113	coral reef	koralrev
+1114	rope	reb
+1115	corded phone	fastnettelefon
+1116	liquor	spiritus
+1117	corgi	corgi
+1118	cork	prop
+1119	corkboard	opslagstavle af kork
+1120	cormorant	skarv
+1121	corn	majs
+1122	corn field	majsmark
+1123	cornbread	majsbrød
+1124	corner	hjørne
+1125	trumpet	trompet
+1126	cornice	gesims
+1127	cornmeal	majsmel
+1128	corral	fold
+1129	corridor	korridor
+1130	corset	korset
+1131	cosmetic	kosmetik
+1132	cosmetics brush	makeupbørste
+1133	cosmetics mirror	makeupspejl
+1134	cosplay	cosplay
+1135	costume	kostume
+1136	costumer film designer	kostumedesigner
+1137	infant bed	tremmeseng
+1138	cottage	sommerhus
+1139	cotton	bomuld
+1140	cotton candy	candyfloss
+1141	couch	sofa
+1142	countdown	nedtælling
+1143	counter	disk
+1144	counter top	arbejdsplade
+1145	country artist	countrymusiker
+1146	country house	landsted
+1147	country lane	markvej
+1148	country pop artist	countrypopmusiker
+1149	countryside	landet
+1150	coupe	coupé
+1151	couple	par
+1152	couple photo	parfoto
+1153	courgette	courgette
+1154	course	kursus
+1155	court	bane
+1156	courthouse	retsbygning
+1157	courtyard	gårdsplads
+1158	cousin	fætter
+1159	coverall	kedeldragt
+1160	cow	ko
+1161	cowbell	kobjælde
+1162	cowboy	cowboy
+1163	cowboy boot	cowboystøvle
+1164	cowboy hat	cowboyhat
+1165	crab	krabbe
+1166	crabmeat	krabbekød
+1167	crack	revne
+1168	cradle	vugge
+1169	craft	håndværk
+1170	craftsman	håndværker
+1171	cranberry	tranebær
+1172	crane	kran
+1173	crape	crepestof
+1174	crapper	lokum
+1175	crate	trækasse
+1176	crater lake	kratersø
+1177	lobster	hummer
+1178	crayon	farvekridt
+1179	cream cheese	flødeost
+1180	cream pitcher	flødekande
+1181	create	skabe
+1182	creature	væsen
+1183	credit card	kreditkort
+1184	crescent	månesegl
+1185	croissant	croissant
+1186	crest	våbenskjold
+1187	crew	besætning
+1188	cricket	cricket
+1189	cricket ball	cricketbold
+1190	cricket team	crickethold
+1191	cricketer	cricketspiller
+1192	crochet	hækling
+1193	crock pot	slowcooker
+1194	crocodile	krokodille
+1195	crop	afgrøde
+1196	crop top	croptop
+1197	cross	kors
+1198	crossbar	overligger
+1199	crossroad	vejkryds
+1200	crosstalk	komikerduo
+1201	crosswalk	fodgængerovergang
+1202	crouton	crouton
+1203	crow	krage
+1204	crowbar	koben
+1205	crowd	menneskemængde
+1206	crowded	overfyldt
+1207	crown	krone
+1208	crt screen	billedrørsskærm
+1209	crucifix	krucifiks
+1210	cruise	krydstogt
+1211	cruise ship	krydstogtskib
+1212	cruiser	krydser
+1213	crumb	krumme
+1214	crush	knuse
+1215	crutch	krykke
+1216	crystal	krystal
+1217	cub	dyreunge
+1218	cube	terning
+1219	cucumber	agurk
+1220	cue	billardkø
+1221	cuff	manchet
+1222	cufflink	manchetknap
+1223	cuisine	madkultur
+1224	farmland	landbrugsjord
+1225	cup	kop
+1226	cupcake	cupcake
+1227	cupid	amor
+1228	curb	kantsten
+1229	curl	krølle
+1230	hair roller	curler
+1231	currant	ribs
+1232	currency	valuta
+1233	curry	karry
+1234	curtain	gardin
+1235	curve	kurve
+1236	pad	polstring
+1237	customer	kunde
+1238	cut	skære
+1239	cutlery	bestik
+1240	cycle	cyklus
+1241	cycling	cykling
+1242	cyclone	cyklon
+1243	cylinder	cylinder
+1244	cymbal	bækken
+1245	cypress	cypres
+1246	cypress tree	cypres
+1247	dachshund	gravhund
+1248	daffodil	påskelilje
+1249	dagger	dolk
+1250	dahlia	georgine
+1251	daikon	ræddike
+1252	dairy	mejeriprodukt
+1253	daisy	tusindfryd
+1254	dam	dæmning
+1255	damage	skade
+1256	damp	fugtig
+1257	dance	dans
+1258	dance floor	dansegulv
+1259	dance room	dansesal
+1260	dancer	danser
+1261	dandelion	mælkebøtte
+1262	dark	mørk
+1263	darkness	mørke
+1264	dart	dartpil
+1265	dartboard	dartskive
+1266	dashboard	instrumentbræt
+1267	date	daddel
+1268	daughter	datter
+1269	dawn	daggry
+1270	day bed	daybed
+1271	daylight	dagslys
+1272	deadbolt	skudrigel
+1273	death	død
+1274	debate	debat
+1275	debris	vragrester
+1276	decanter	karaffel
+1277	deck	dæk
+1278	decker bus	dobbeltdækkerbus
+1279	decor	dekor
+1280	decorate	dekorere
+1281	decorative picture	vægbillede
+1282	deer	hjort
+1283	defender	forsvarer
+1284	deity	guddom
+1285	delicatessen	delikatesseforretning
+1286	deliver	levere
+1287	demolition	nedrivning
+1288	monster	monster
+1289	demonstration	demonstration
+1290	den	dyrehule
+1291	denim jacket	cowboyjakke
+1292	dentist	tandlæge
+1293	department store	stormagasin
+1294	depression	depression
+1295	derby	derby
+1296	dermopathy	hudsygdom
+1297	desert	ørken
+1298	desert road	ørkenvej
+1299	design	design
+1300	designer	designer
+1301	table	bord
+1302	table lamp	bordlampe
+1303	desktop	computerskrivebord
+1304	desktop computer	stationær computer
+1305	dessert	dessert
+1306	destruction	ødelæggelse
+1307	detective	detektiv
+1308	detergent	vaskemiddel
+1309	dew	dug
+1310	dial	urskive
+1311	diamond	diamant
+1312	diaper	ble
+1313	diaper bag	pusletaske
+1314	journal	dagbog
+1315	die	terning
+1316	diet	diæt
+1317	excavator	gravemaskine
+1318	number	tal
+1319	digital clock	digitalur
+1320	dill	dild
+1321	dinner	aftensmad
+1322	rowboat	robåd
+1323	dining room	spisestue
+1324	dinner party	middagsselskab
+1325	dinning table	spisebord
+1326	dinosaur	dinosaur
+1327	dip	dip
+1328	diploma	eksamensbevis
+1329	direct	lede
+1330	director	instruktør
+1331	dirt	jord
+1332	dirt bike	crossmotorcykel
+1333	dirt field	grusbane
+1334	dirt road	grusvej
+1335	dirt track	jordbane
+1336	disaster	katastrofe
+1337	disciple	discipel
+1338	disco	disco
+1339	disco ball	diskokugle
+1340	discotheque	diskotek
+1341	disease	sygdom
+1342	plate	tallerken
+1343	dish antenna	parabolantenne
+1344	dish washer	opvaskemaskine
+1345	dishrag	karklud
+1346	dishes	service
+1347	dishsoap	opvaskemiddel
+1348	Disneyland	Disneyland
+1349	dispenser	dispenser
+1350	display	display
+1351	display window	udstillingsvindue
+1352	trench	grøft
+1353	dive	dykke
+1354	diver	dykker
+1355	diving board	springvippe
+1356	paper cup	papkrus
+1357	dj	dj
+1358	doberman	dobermann
+1359	dock	havneanlæg
+1360	doctor	læge
+1361	document	dokument
+1362	documentary	dokumentarfilm
+1363	dog	hund
+1364	dog bed	hundeseng
+1365	dog breed	hunderace
+1366	dog collar	hundehalsbånd
+1367	dog food	hundemad
+1368	dog house	hundehus
+1369	doll	dukke
+1370	dollar	dollar
+1371	dollhouse	dukkehus
+1372	dolly	transportvogn
+1373	dolphin	delfin
+1374	dome	kuppel
+1375	domicile	bopæl
+1376	domino	domino
+1377	donkey	æsel
+1378	donut	donut
+1379	doodle	kruseduller
+1380	door	dør
+1381	door handle	dørhåndtag
+1382	doormat	dørmåtte
+1383	doorplate	dørskilt
+1384	doorway	døråbning
+1385	dormitory	kollegium
+1386	dough	dej
+1387	downtown	centrum
+1388	dozer	bulldozer
+1389	drag	trække
+1390	dragon	drage
+1391	dragonfly	guldsmed
+1392	drain	afløb
+1393	drama	drama
+1394	drama film	dramafilm
+1395	draw	tegne
+1396	drawer	skuffe
+1397	drawing	tegning
+1398	drawing pin	tegnestift
+1399	pigtail	pigtail
+1400	dress	kjole
+1401	dress hat	damehat
+1402	dress shirt	pæn skjorte
+1403	dress shoe	pæne sko
+1404	dress suit	habit
+1405	dresser	kommode
+1406	dressing room	omklædningsrum
+1407	dribble	drible
+1408	drift	drifte
+1409	driftwood	drivtømmer
+1410	drill	boremaskine
+1411	drink	drink
+1412	drinking water	drikkevand
+1413	drive	køre
+1414	driver	fører
+1415	driveway	indkørsel
+1416	drone	drone
+1417	drop	dråbe
+1418	droplight	pendellampe
+1419	dropper	pipette
+1420	drought	tørke
+1421	medicine	medicin
+1422	pharmacy	apotek
+1423	drum	tromme
+1424	drummer	trommeslager
+1425	drumstick	trommestik
+1426	dry	tør
+1427	duchess	hertuginde
+1428	duck	and
+1429	duckbill	næbdyr
+1430	duckling	ælling
+1431	duct tape	gaffatape
+1432	dude	fyr
+1433	duet	duet
+1434	duffel	sømandssæk
+1435	canoe	kano
+1436	dumbbell	håndvægt
+1437	dumpling	dumpling
+1438	dune	klit
+1439	dunk	dunk
+1440	durian	durian
+1441	dusk	tusmørke
+1442	dust	støv
+1443	garbage truck	skraldebil
+1444	dustpan	fejebakke
+1445	duvet	dyne
+1446	DVD	dvd
+1447	dye	farvestof
+1448	eagle	ørn
+1449	ear	øre
+1450	earmuff	ørevarmere
+1451	earphone	hovedtelefoner
+1452	earplug	ørepropper
+1453	earring	ørering
+1454	earthquake	jordskælv
+1455	easel	staffeli
+1456	easter	påske
+1457	easter bunny	påskehare
+1458	easter egg	påskeæg
+1459	eat	spise
+1460	restaurant	restaurant
+1461	eclair	éclair
+1462	eclipse	formørkelse
+1463	ecosystem	økosystem
+1464	edit	redigere
+1465	education	uddannelse
+1466	educator	lærer
+1467	eel	ål
+1468	egg	æg
+1469	egg roll	forårsrulle
+1470	egg tart	ægtærte
+1471	eggbeater	piskeris
+1472	egret	sølvhejre
+1473	Eiffel tower	Eiffeltårnet
+1474	elastic band	elastik
+1475	senior	senior
+1476	electric chair	den elektriske stol
+1477	electric drill	boremaskine
+1478	electrician	elektriker
+1479	electricity	elektricitet
+1480	electron	elektron
+1481	electronic	elektronik
+1482	elephant	elefant
+1483	elevation map	højdekort
+1484	elevator	elevator
+1485	elevator car	elevatorstol
+1486	elevator door	elevatordør
+1487	elevator lobby	elevatorforhal
+1488	elevator shaft	elevatorskakt
+1489	embankment	skråning
+1490	embassy	ambassade
+1491	embellishment	udsmykning
+1492	ember	gløder
+1493	emblem	emblem
+1494	embroidery	broderi
+1495	emerald	smaragd
+1496	emergency	nødsituation
+1497	emergency service	redningstjeneste
+1498	emergency vehicle	udrykningskøretøj
+1499	emotion	følelse
+1500	Empire State Building	Empire State Building
+1501	enamel	emalje
+1502	enclosure	indhegning
+1503	side table	sidebord
+1504	energy	energi
+1505	engagement	forlovelse
+1506	engagement ring	forlovelsesring
+1507	engine	motor
+1508	engine room	maskinrum
+1509	engineer	ingeniør
+1510	engineering	teknik
+1511	english shorthair	britisk korthår
+1512	ensemble	ensemble
+1513	enter	gå ind
+1514	entertainer	entertainer
+1515	entertainment	underholdning
+1516	entertainment center	tv-møbel
+1517	entrance	indgang
+1518	entrance hall	indgangshal
+1519	envelope	kuvert
+1520	equestrian	rytter
+1521	equipment	udstyr
+1522	eraser	viskelæder
+1523	erhu	erhu
+1524	erosion	erosion
+1525	escalator	rulletrappe
+1526	escargot	vinbjergsnegl
+1527	espresso	espresso
+1528	estate	gods
+1529	estuary	flodmunding
+1530	eucalyptus tree	eukalyptustræ
+1531	evening	aften
+1532	evening dress	aftenkjole
+1533	evening light	aftenlys
+1534	evening sky	aftenhimmel
+1535	evening sun	aftensol
+1536	event	arrangement
+1537	evergreen	stedsegrøn plante
+1538	ewe	moderfår
+1539	excavation	udgravning
+1540	exercise	træning
+1541	exhaust hood	emhætte
+1542	exhibition	udstilling
+1543	exit	udgang
+1544	explorer	opdagelsesrejsende
+1545	explosion	eksplosion
+1546	extension cord	forlængerledning
+1547	extinguisher	ildslukker
+1548	extractor	udsugning
+1549	extrude	ekstrudere
+1550	eye	øje
+1551	eye shadow	øjenskygge
+1552	eyebrow	øjenbryn
+1553	eyeliner	eyeliner
+1554	fabric	stof
+1555	fabric store	stofbutik
+1556	facade	facade
+1557	face	ansigt
+1558	face close-up	ansigt i nærbillede
+1559	face powder	pudder
+1560	face towel	gæstehåndklæde
+1561	facial tissue holder	serviet-boks
+1562	facility	anlæg
+1563	factory	fabrik
+1564	factory workshop	værkstedshal
+1565	fair	messe
+1566	fairground	tivoli
+1567	fairy	fe
+1568	falcon	falk
+1569	fall	efterår
+1570	family	familie
+1571	family car	familiebil
+1572	family photo	familiefoto
+1573	family room	stue
+1574	fan	ventilator
+1575	fang	hugtand
+1576	farm	bondegård
+1577	farmer	landmand
+1578	farmer market	bondemarked
+1579	farmhouse	stuehus
+1580	fashion	mode
+1581	fashion accessory	modetilbehør
+1582	fashion designer	modedesigner
+1583	fashion girl	modepige
+1584	fashion illustration	modeillustration
+1585	fashion look	modelook
+1586	fashion model	fotomodel
+1587	fashion show	modeshow
+1588	fast food	fastfood
+1589	fastfood restaurant	fastfoodrestaurant
+1590	father	far
+1591	faucet	vandhane
+1592	fault	forkastning
+1593	fauna	dyreliv
+1594	fawn	rålam
+1595	fax	fax
+1596	feast	festmåltid
+1597	feather	fjer
+1598	fedora	fedora
+1599	feed	foder
+1600	feedbag	fodersæk
+1601	feeding	fodring
+1602	feeding chair	høj stol
+1603	feline	kattedyr
+1604	mountain lion	puma
+1605	fence	hegn
+1606	fender	stænkskærm
+1607	fern	bregne
+1608	ferret	fritte
+1609	ferris wheel	pariserhjul
+1610	ferry	færge
+1611	fertilizer	gødning
+1612	festival	festival
+1613	fiber	fiber
+1614	fiction	fiktion
+1615	fiction book	roman
+1616	field	mark
+1617	field road	markvej
+1618	fig	figen
+1619	fight	slagsmål
+1620	figure skater	kunstskøjteløber
+1621	figurine	figur
+1622	file	fil
+1623	file photo	arkivfoto
+1624	file cabinet	arkivskab
+1625	fill	fylde
+1626	film camera	filmkamera
+1627	film director	filminstruktør
+1628	film format	filmformat
+1629	film premiere	filmpremiere
+1630	film producer	filmproducer
+1631	filming	filmoptagelse
+1632	filter	filter
+1633	fin	finne
+1634	hand	hånd
+1635	finish line	mållinje
+1636	fir	ædelgran
+1637	fir tree	ædelgran
+1638	fire	ild
+1639	fire alarm	brandalarm
+1640	fire department	brandvæsen
+1641	fire truck	brandbil
+1642	fire escape	brandtrappe
+1643	fire hose	brandslange
+1644	fire pit	bålsted
+1645	fire station	brandstation
+1646	firecracker	kanonslag
+1647	fireman	brandmand
+1648	fireplace	pejs
+1649	firework	fyrværkeri
+1650	firework display	fyrværkerishow
+1651	first-aid kit	førstehjælpskasse
+1652	fish	fisk
+1653	fish boat	fiskerbåd
+1654	fish market	fiskemarked
+1655	fish pond	fiskedam
+1656	fishbowl	akvarieglas
+1657	fisherman	fisker
+1658	fishing	fiskeri
+1659	fishing boat	fiskerbåd
+1660	fishing net	fiskenet
+1661	fishing pole	fiskestang
+1662	fishing village	fiskerleje
+1663	fitness	fitness
+1664	fitness course	motionssti
+1665	five	fem
+1666	fixture	armatur
+1667	fjord	fjord
+1668	flag	flag
+1669	flag pole	flagstang
+1670	flake	flage
+1671	flame	flamme
+1672	flamingo	flamingo
+1673	flannel	flonel
+1674	flap	klap
+1675	flare	linsereflektion
+1676	flash	blitz
+1677	flask	lommelærke
+1678	flat	flad
+1679	flatfish	fladfisk
+1680	flavor	smag
+1681	flea	loppe
+1682	flea market	loppemarked
+1683	fleet	flåde
+1684	flight	flyvning
+1685	flight attendant	stewardesse
+1686	flip	saltomortale
+1687	flip-flop	klipklapper
+1688	flipchart	flipover
+1689	float	flyde
+1690	flock	sværm
+1691	flood	oversvømmelse
+1692	floor	gulv
+1693	floor fan	gulvventilator
+1694	floor mat	gulvmåtte
+1695	floor plan	plantegning
+1696	floor window	gulv-til-loft-vindue
+1697	floral arrangement	blomsterdekoration
+1698	florist	blomsterhandler
+1699	floss	tandtråd
+1700	flour	mel
+1701	flow	strøm
+1702	flower	blomst
+1703	flower basket	blomsterkurv
+1704	flower bed	blomsterbed
+1705	flower box	altankasse
+1706	flower field	blomstereng
+1707	flower girl	blomsterpige
+1708	flower market	blomstermarked
+1709	fluid	væske
+1710	flush	skylle
+1711	flute	fløjte
+1712	fly	flue
+1713	fly fishing	fluefiskeri
+1714	flyer	flyer
+1715	horse	hest
+1716	foam	skum
+1717	fog	tåge
+1718	foggy	tåget
+1719	foie gra	foie gras
+1720	foil	folie
+1721	folding chair	klapstol
+1722	leaf	blad
+1723	folk artist	folkemusiker
+1724	folk dance	folkedans
+1725	folk rock artist	folkrockmusiker
+1726	fondant	fondant
+1727	hotpot	hotpot
+1728	font	skrifttype
+1729	food	mad
+1730	food coloring	frugtfarve
+1731	food court	food court
+1732	food processor	foodprocessor
+1733	food stand	madbod
+1734	food truck	foodtruck
+1735	foosball	bordfodbold
+1736	foot	fod
+1737	foot bridge	gangbro
+1738	football	fodbold
+1739	football coach	fodboldtræner
+1740	football college game	college-footballkamp
+1741	football match	fodboldkamp
+1742	football field	fodboldbane
+1743	football game	fodboldkamp
+1744	football helmet	footballhjelm
+1745	football player	fodboldspiller
+1746	football stadium	fodboldstadion
+1747	football team	fodboldhold
+1748	path	sti
+1749	footprint	fodaftryk
+1750	footrest	fodstøtte
+1751	footstall	sokkel
+1752	footwear	fodtøj
+1753	forbidden city	Den Forbudte By
+1754	ford	vadested
+1755	forehead	pande
+1756	forest	skov
+1757	forest fire	skovbrand
+1758	forest floor	skovbund
+1759	forest path	skovsti
+1760	forest road	skovvej
+1761	forge	smedje
+1762	fork	gaffel
+1763	forklift	gaffeltruck
+1764	form	formular
+1765	formal garden	barokhave
+1766	formation	formation
+1767	formula 1	Formel 1
+1768	fort	fort
+1769	fortification	befæstning
+1770	forward	angriber
+1771	fossil	fossil
+1772	foundation	fundament
+1773	fountain	springvand
+1774	fountain pen	fyldepen
+1775	fox	ræv
+1776	frame	ramme
+1777	freckle	fregne
+1778	highway	motorvej
+1779	lorry	lastbil
+1780	French	fransk
+1781	French bulldog	fransk bulldog
+1782	French fries	pommes frites
+1783	French toast	arme riddere
+1784	freshener	luftfrisker
+1785	fridge	køleskab
+1786	fried chicken	stegt kylling
+1787	fried egg	spejlæg
+1788	fried rice	stegte ris
+1789	friendship	venskab
+1790	frisbee	frisbee
+1791	frog	frø (dyr)
+1792	frost	frost
+1793	frosting	sukkerglasur
+1794	frosty	frostklar
+1795	frozen	frossen
+1796	fruit	frugt
+1797	fruit cake	frugtkage
+1798	fruit dish	frugtskål
+1799	fruit market	frugtmarked
+1800	fruit salad	frugtsalat
+1801	fruit stand	frugtbod
+1802	fruit tree	frugttræ
+1803	fruits shop	frugthandel
+1804	fry	stege
+1805	frying pan	stegepande
+1806	fudge	fudge
+1807	fuel	brændstof
+1808	fume hood	stinkskab
+1809	fun	sjov
+1810	funeral	begravelse
+1811	fungi	svamp
+1812	funnel	tragt
+1813	fur	pels
+1814	fur coat	pelsfrakke
+1815	furniture	møbel
+1816	futon	futon
+1817	gadget	dims
+1818	muzzle	mundkurv
+1819	galaxy	galakse
+1820	gallery	galleri
+1821	game	spil
+1822	game board	spillebræt
+1823	game controller	spillecontroller
+1824	ham	skinke
+1825	gang	bande
+1826	garage	garage
+1827	garage door	garageport
+1828	garage kit	byggesætfigur
+1829	garbage	skrald
+1830	garden	have
+1831	garden asparagus	grøn asparges
+1832	garden hose	haveslange
+1833	garden spider	korsedderkop
+1834	gardener	gartner
+1835	gardening	havearbejde
+1836	garfield	Garfield
+1837	gargoyle	gargoyle
+1838	wreath	krans
+1839	garlic	hvidløg
+1840	garment	beklædningsgenstand
+1841	gas	gas
+1842	gas station	tankstation
+1843	gas stove	gaskomfur
+1844	gasmask	gasmaske
+1845	collect	samle
+1846	gathering	sammenkomst
+1847	gauge	måleinstrument
+1848	gazebo	lysthus
+1849	gear	tandhjul
+1850	gecko	gekko
+1851	geisha	geisha
+1852	gel	gel
+1853	general store	købmandsbutik
+1854	generator	generator
+1855	geranium	pelargonie
+1856	ghost	spøgelse
+1857	gift	gave
+1858	gift bag	gavepose
+1859	gift basket	gavekurv
+1860	gift box	gaveæske
+1861	gift card	gavekort
+1862	gift shop	gavebutik
+1863	gift wrap	gavepapir
+1864	gig	spillejob
+1865	gin	gin
+1866	ginger	ingefær
+1867	gingerbread	honningkage
+1868	gingerbread house	honningkagehus
+1869	ginkgo tree	ginkgotræ
+1870	giraffe	giraf
+1871	girl	pige
+1872	give	give
+1873	glacier	gletsjer
+1874	gladiator	gladiator
+1875	glass bead	glasperle
+1876	glass bottle	glasflaske
+1877	glass bowl	glasskål
+1878	glass box	glaskasse
+1879	glass building	glasbygning
+1880	glass door	glasdør
+1881	glass floor	glasgulv
+1882	glass house	glashus
+1883	glass jar	syltetøjsglas
+1884	glass plate	glastallerken
+1885	glass table	glasbord
+1886	glass vase	glasvase
+1887	glass wall	glasvæg
+1888	glass window	glasvindue
+1889	glasses	briller
+1890	glaze	glasur
+1891	glider	svævefly
+1892	earth	jorden
+1893	glove	handske
+1894	glow	skær
+1895	glue pudding	klæbrisbudding
+1896	go	gå
+1897	go for	tage afsted
+1898	goal	mål
+1899	goalkeeper	målmand
+1900	goat	ged
+1901	goat cheese	gedeost
+1902	gobi	Gobi
+1903	goggles	beskyttelsesbriller
+1904	gold	guld
+1905	gold medal	guldmedalje
+1906	Golden Gate Bridge	Golden Gate Bridge
+1907	golden retriever	golden retriever
+1908	goldfish	guldfisk
+1909	golf	golf
+1910	golf cap	golfkasket
+1911	golf cart	golfvogn
+1912	golf club	golfkølle
+1913	golf course	golfbane
+1914	golfer	golfspiller
+1915	goose	gås
+1916	gorilla	gorilla
+1917	gothic	gotisk
+1918	gourd	kalabas
+1919	government	regering
+1920	government agency	myndighed
+1921	gown	galakjole
+1922	graduate	dimittend
+1923	graduation	dimission
+1924	grain	korn
+1925	grampus	Rissos delfin
+1926	grand prix	Grand Prix
+1927	grandfather	bedstefar
+1928	grandmother	bedstemor
+1929	grandparent	bedsteforældre
+1930	granite	granit
+1931	granola	granola
+1932	grape	vindrue
+1933	grapefruit	grapefrugt
+1934	wine	vin
+1935	grass	græs
+1936	grasshopper	græshoppe
+1937	grassland	græsland
+1938	grassy	græsklædt
+1939	grater	rivejern
+1940	grave	grav
+1941	gravel	grus
+1942	gravestone	gravsten
+1943	gravy	sovs
+1944	gravy boat	sovseskål
+1945	gray	grå
+1946	graze	græsse
+1947	grazing	græsning
+1948	green	grøn
+1949	greenery	grønt
+1950	greet	hilse
+1951	greeting	hilsen
+1952	greeting card	lykønskningskort
+1953	greyhound	mynde
+1954	grid	gitter
+1955	griddle	stegeplade
+1956	grill	grill
+1957	grille	kølergitter
+1958	grilled eel	grillet ål
+1959	grind	male
+1960	grinder	kværn
+1961	grits	majsgrød
+1962	grocery bag	indkøbspose
+1963	grotto	grotte
+1964	ground squirrel	sisel
+1965	group	gruppe
+1966	group photo	gruppefoto
+1967	grove	lund
+1968	grow	vokse
+1969	guacamole	guacamole
+1970	guard	vagt
+1971	guard dog	vagthund
+1972	guest house	gæstehus
+1973	guest room	gæsteværelse
+1974	guide	guide
+1975	guinea pig	marsvin
+1976	guitar	guitar
+1977	guitarist	guitarist
+1978	gulf	havbugt
+1979	gull	måge
+1980	gun	våben
+1981	gundam	Gundam
+1982	gurdwara	gurdwara
+1983	guzheng	guzheng
+1984	gym	fitnesscenter
+1985	gymnast	gymnast
+1986	habitat	levested
+1987	hacker	hacker
+1988	hail	hagl
+1989	hair	hår
+1990	hair color	hårfarve
+1991	hair spray	hårspray
+1992	hairbrush	hårbørste
+1993	haircut	klipning
+1994	hairgrip	hårklemme
+1995	hairnet	hårnet
+1996	hairpin	hårnål
+1997	hairstyle	frisure
+1998	half	halvdel
+1999	hall	hal
+2000	halloween	halloween
+2001	halloween costume	halloweenkostume
+2002	halloween pumpkin	halloweengræskar
+2003	halter top	halterneck-top
+2004	hamburg	Hamburg
+2005	hamburger	burger
+2006	hami melon	hamimelon
+2007	hammer	hammer
+2008	hammock	hængekøje
+2009	hamper	vasketøjskurv
+2010	hamster	hamster
+2011	hand dryer	håndtørrer
+2012	hand glass	håndspejl
+2013	hand towel	håndklæde
+2014	handbag	håndtaske
+2015	handball	håndbold
+2016	handcuff	håndjern
+2017	handgun	pistol
+2018	handkerchief	lommetørklæde
+2019	handle	håndtag
+2020	handsaw	håndsav
+2021	handshake	håndtryk
+2022	handstand	håndstand
+2023	handwriting	håndskrift
+2024	hanfu	hanfu
+2025	hang	hænge
+2026	hangar	hangar
+2027	hanger	bøjle
+2028	happiness	lykke
+2029	harbor	havn
+2030	harbor seal	spættet sæl
+2031	hard rock artist	hardrockmusiker
+2032	hardback book	indbundet bog
+2033	safety helmet	sikkerhedshjelm
+2034	hardware	hardware
+2035	hardware store	byggemarked
+2036	hardwood	hårdttræ
+2037	hardwood floor	parket
+2038	mouth organ	mundharmonika
+2039	pipe organ	orgel
+2040	harpsichord	cembalo
+2041	harvest	høst
+2042	harvester	mejetærsker
+2043	hassock	puf
+2044	hat	hat
+2045	hatbox	hatteæske
+2046	hautboy	obo
+2047	hawthorn	hvidtjørn
+2048	hay	hø
+2049	hayfield	høeng
+2050	hazelnut	hasselnød
+2051	head	hoved
+2052	head coach	cheftræner
+2053	headlight	forlygte
+2054	headboard	sengegavl
+2055	headdress	hovedpynt
+2056	headland	næs
+2057	headquarter	hovedkontor
+2058	hearing	høring
+2059	heart	hjerte
+2060	heart shape	hjerteform
+2061	heat	hede
+2062	heater	varmeapparat
+2063	heather	lyng
+2064	hedge	hæk
+2065	hedgehog	pindsvin
+2066	heel	hæl
+2067	helicopter	helikopter
+2068	heliport	helikopterlandingsplads
+2069	helmet	hjelm
+2070	help	hjælpe
+2071	hen	høne
+2072	henna	henna
+2073	herb	urt
+2074	herd	flok
+2075	hermit crab	eremitkrebs
+2076	hero	helt
+2077	heron	hejre
+2078	hibiscus	hibiscus
+2079	hibiscus flower	hibiscusblomst
+2080	hide	gemme sig
+2081	high bar	reck
+2082	high heel	højhælet sko
+2083	highland	højland
+2084	highlight	højlys
+2085	hike	vandre
+2086	hiker	vandrer
+2087	hiking boot	vandrestøvle
+2088	hiking equipment	vandreudstyr
+2089	hill	bakke
+2090	hill country	bakkeland
+2091	hill station	bjergkursted
+2092	hillside	bakkeskråning
+2093	hindu temple	hindutempel
+2094	hinge	hængsel
+2095	hip	hofte
+2096	hip hop artist	hiphopkunstner
+2097	hippo	flodhest
+2098	historian	historiker
+2099	historic	historisk
+2100	history	historie
+2101	hockey	hockey
+2102	hockey arena	ishockeyhal
+2103	hockey game	hockeykamp
+2104	hockey player	hockeyspiller
+2105	hockey stick	hockeystav
+2106	hoe	hakke
+2107	hole	hul
+2108	vacation	ferie
+2109	holly	kristtorn
+2110	holothurian	søpølse
+2111	home	hjem
+2112	home appliance	hvidevare
+2113	home base	home plate
+2114	home decor	boligindretning
+2115	home interior	boliginteriør
+2116	home office	hjemmekontor
+2117	home theater	hjemmebiograf
+2118	homework	lektier
+2119	hummus	hummus
+2120	honey	honning
+2121	beehive	bistade
+2122	honeymoon	hvedebrødsdage
+2123	hood	hætte
+2124	hoodie	hættetrøje
+2125	hook	krog
+2126	jump	hoppe
+2127	horizon	horisont
+2128	hornbill	næsehornsfugl
+2129	horned cow	ko med horn
+2130	hornet	gedehams
+2131	horror	gyser
+2132	horror film	gyserfilm
+2133	horse blanket	hestedækken
+2134	horse cart	hestevogn
+2135	horse farm	stutteri
+2136	horse ride	ridetur
+2137	horseback	ridning
+2138	horseshoe	hestesko
+2139	hose	slange
+2140	hospital	hospital
+2141	hospital bed	hospitalsseng
+2142	hospital room	sygestue
+2143	host	vært
+2144	inn	kro
+2145	hot	hed
+2146	hot air balloon	luftballon
+2147	hot dog	hotdog
+2148	hot sauce	stærk sovs
+2149	hot spring	varm kilde
+2150	hotel	hotel
+2151	hotel lobby	hotellobby
+2152	hotel room	hotelværelse
+2153	hotplate	kogeplade
+2154	hourglass	timeglas
+2155	house	hus
+2156	house exterior	husfacade
+2157	houseplant	stueplante
+2158	hoverboard	hoverboard
+2159	howler	brøleabe
+2160	huddle	klumpe sig sammen
+2161	hug	kram
+2162	hula hoop	hulahopring
+2163	person	person
+2164	humidifier	luftfugter
+2165	hummingbird	kolibri
+2166	humpback whale	pukkelhval
+2167	hunt	jagt
+2168	hunting lodge	jagthytte
+2169	hurdle	hæk (forhindring)
+2170	hurricane	orkan
+2171	husky	husky
+2172	hut	hytte
+2173	hyaena	hyæne
+2174	hybrid	hybrid
+2175	hydrangea	hortensia
+2176	hydrant	brandhane
+2177	seaplane	vandflyver
+2178	ice	is
+2179	ice bag	ispose
+2180	polar bear	isbjørn
+2181	ice cave	ishule
+2182	icecream	flødeis
+2183	ice cream cone	isvaffel
+2184	ice cream parlor	isbar
+2185	ice cube	isterning
+2186	ice floe	isflage
+2187	ice hockey player	ishockeyspiller
+2188	ice hockey team	ishockeyhold
+2189	lollipop	slikkepind
+2190	ice maker	ismaskine
+2191	rink	skøjtebane
+2192	ice sculpture	isskulptur
+2193	ice shelf	shelfis
+2194	skate	skøjte
+2195	ice skating	skøjteløb
+2196	iceberg	isbjerg
+2197	icicle	istap
+2198	icing	glasur
+2199	icon	ikon
+2200	id photo	pasfoto
+2201	identity card	id-kort
+2202	igloo	iglo
+2203	light	lys
+2204	iguana	leguan
+2205	illuminate	belyse
+2206	illustration	illustration
+2207	image	billede
+2208	impala	impala
+2209	incense	røgelse
+2210	independence day	uafhængighedsdag
+2211	individual	individ
+2212	indoor	indendørs
+2213	indoor rower	romaskine
+2214	induction cooker	induktionskomfur
+2215	industrial area	industriområde
+2216	industry	industri
+2217	infantry	infanteri
+2218	inflatable boat	gummibåd
+2219	information desk	informationsskranke
+2220	infrastructure	infrastruktur
+2221	ingredient	ingrediens
+2222	inhalator	inhalator
+2223	injection	sprøjte
+2224	injury	kvæstelse
+2225	ink	blæk
+2226	inking pad	stempelpude
+2227	inlet	havarm
+2228	inscription	inskription
+2229	insect	insekt
+2230	install	installere
+2231	instrument	instrument
+2232	insulated cup	termokrus
+2233	interaction	interaktion
+2234	interior design	indretning
+2235	website	hjemmeside
+2236	intersection	kryds
+2237	interview	interview
+2238	invertebrate	hvirvelløst dyr
+2239	invitation	invitation
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	iris
+2244	iron	strygejern
+2245	ironing board	strygebræt
+2246	irrigation system	vandingsanlæg
+2247	island	ø
+2248	islet	holm
+2249	isopod	bænkebider
+2250	ivory	elfenben
+2251	ivy	vedbend
+2252	izakaya	izakaya
+2253	jack	donkraft
+2254	jackcrab	krabbe
+2255	jacket	jakke
+2256	jacuzzi	boblebad
+2257	jade	jade
+2258	jaguar	jaguar
+2259	jail cell	fængselscelle
+2260	jam	marmelade
+2261	japanese garden	japansk have
+2262	jasmine	jasmin
+2263	jaw	kæbe
+2264	jay	skovskade
+2265	jazz	jazz
+2266	jazz artist	jazzmusiker
+2267	jazz fusion artist	jazzfusionmusiker
+2268	jeans	jeans
+2269	jeep	terrængkøretøj
+2270	jelly	gelé
+2271	jelly bean	jelly beans
+2272	jellyfish	vandmand
+2273	jet	jetfly
+2274	motorboat	motorbåd
+2275	jewel	ædelsten
+2276	jewellery	smykker
+2277	jewelry shop	guldsmedeforretning
+2278	jigsaw puzzle	puslespil
+2279	rickshaw	rickshaw
+2280	jockey	jockey
+2281	jockey cap	jockeykasket
+2282	jog	jogge
+2283	joint	led
+2284	journalist	journalist
+2285	joystick	joystick
+2286	judge	dommer
+2287	jug	kande
+2288	juggle	jonglere
+2289	juice	juice
+2290	juicer	juicer
+2291	jujube	jujube
+2292	jump rope	sjippetov
+2293	jumpsuit	buksedragt
+2294	jungle	jungle
+2295	junkyard	skrotplads
+2296	kale	grønkål
+2297	kaleidoscope	kalejdoskop
+2298	kangaroo	kænguru
+2299	karaoke	karaoke
+2300	karate	karate
+2301	karting	gokart
+2302	kasbah	kasbah
+2303	kayak	kajak
+2304	kebab	kebab
+2305	key	nøgle
+2306	keycard	nøglekort
+2307	khaki	kaki
+2308	kick	spark
+2309	kilt	kilt
+2310	kimono	kimono
+2311	kindergarden classroom	børnehavestue
+2312	kindergarten	børnehave
+2313	king	konge
+2314	king crab	kongekrabbe
+2315	kiss	kys
+2316	kit	byggesæt
+2317	kitchen	køkken
+2318	kitchen cabinet	køkkenskab
+2319	kitchen counter	køkkenbord
+2320	kitchen floor	køkkengulv
+2321	kitchen hood	emhætte
+2322	kitchen island	køkkenø
+2323	kitchen sink	køkkenvask
+2324	kitchen table	spisebord (køkken)
+2325	kitchen utensil	køkkenredskab
+2326	kitchen window	køkkenvindue
+2327	kitchenware	køkkenudstyr
+2328	kite	drage (legetøj)
+2329	kiwi	kiwi
+2330	knee pad	knæbeskytter
+2331	kneel	knæle
+2332	knife	kniv
+2333	rider	rytter
+2334	knit	strikke
+2335	knitting needle	strikkepind
+2336	knob	dørknop
+2337	knocker	dørhammer
+2338	knot	knude
+2339	koala	koala
+2340	koi	koi
+2341	ktv	karaokebar
+2342	laboratory	laboratorium
+2343	lab coat	laboratoriekittel
+2344	label	etiket
+2345	labrador	labrador
+2346	maze	labyrint
+2347	lace	knipling
+2348	lace dress	blondekjole
+2349	ladder	stige
+2350	ladle	grydeske
+2351	ladybird	mariehøne
+2352	lagoon	lagune
+2353	lake	sø
+2354	lake district	søområde
+2355	lake house	sommerhus ved sø
+2356	lakeshore	søbred
+2357	lamb	lam
+2358	lamb chop	lammekotelet
+2359	lamp post	lygtepæl
+2360	lamp shade	lampeskærm
+2361	spear	spyd
+2362	land	land
+2363	land vehicle	landkøretøj
+2364	landfill	losseplads
+2365	landing	landing
+2366	landing deck	landingsdæk
+2367	landmark	vartegn
+2368	landscape	landskab
+2369	landslide	jordskred
+2370	lanyard	nøglesnor
+2371	lantern	lygte
+2372	lap	skød
+2373	laptop	bærbar computer
+2374	laptop keyboard	laptoptastatur
+2375	larva	larve
+2376	lasagne	lasagne
+2377	laser	laser
+2378	lash	øjenvippe
+2379	lasso	lasso
+2380	latch	dørslå
+2381	latex	latex
+2382	latte	caffe latte
+2383	laugh	grine
+2384	launch	start
+2385	launch event	produktlancering
+2386	launch party	lanceringsfest
+2387	laundromat	møntvaskeri
+2388	laundry	vasketøj
+2389	laundry basket	vasketøjskurv
+2390	laundry room	vaskerum
+2391	lava	lava
+2392	lavender	lavendel
+2393	lawn	græsplæne
+2394	lawn wedding	havebryllup
+2395	lawyer	advokat
+2396	lay	ligge
+2397	lead	føre
+2398	lead singer	forsanger
+2399	lead to	føre til
+2400	leader	anfører
+2401	leak	læk
+2402	lean	læne sig
+2403	learn	lære
+2404	leash	hundesnor
+2405	leather	læder
+2406	leather jacket	læderjakke
+2407	leather shoe	lædersko
+2408	speech	tale
+2409	lecture hall	auditorium
+2410	lecture room	seminarlokale
+2411	ledge	afsats
+2412	leftover	madrester
+2413	leg	ben
+2414	legend	legende
+2415	legging	leggings
+2416	legislative chamber	plenarsal
+2417	lego	Lego
+2418	legume	bælgfrugt
+2419	lemon	citron
+2420	lemon juice	citronsaft
+2421	lemonade	limonade
+2422	lemur	lemur
+2423	lens	objektiv
+2424	lens flare	modlysrefleks
+2425	lentil	linse
+2426	leopard	leopard
+2427	leotard	gymnastikdragt
+2428	tights	strømpebukser
+2429	leprechaun	nisse
+2430	lesson	lektion
+2431	letter	brev
+2432	mailbox	postkasse
+2433	letter logo	bogstavlogo
+2434	lettering	påskrift
+2435	lettuce	hovedsalat
+2436	level	vaterpas
+2437	library	bibliotek
+2438	license	licens
+2439	license plate	nummerplade
+2440	lichen	lav
+2441	lick	slikke
+2442	lid	låg
+2443	lie	ligge
+2444	life belt	redningskrans
+2445	life jacket	redningsvest
+2446	lifeboat	redningsbåd
+2447	lifeguard	livredder
+2448	lift	løfte
+2449	light fixture	armatur
+2450	light show	lysshow
+2451	light switch	lyskontakt
+2452	lighting	belysning
+2453	lightning	lyn
+2454	lightning rod	lynafleder
+2455	lilac	syren
+2456	lily	lilje
+2457	limb	lem
+2458	lime	lime
+2459	limestone	kalksten
+2460	limo	limousine
+2461	line	linje
+2462	line art	stregtegning
+2463	line up	kø
+2464	linen	hør
+2465	liner	rutefartøj
+2466	lion	løve
+2467	lip balm	læbepomade
+2468	lipstick	læbestift
+2469	liquid	væske
+2470	liquor store	vinhandel
+2471	list	liste
+2472	litchi	litchi
+2473	live	live
+2474	livestock	husdyr
+2475	living room	stue
+2476	living space	opholdsrum
+2477	lizard	firben
+2478	load	læs
+2479	loading dock	læsserampe
+2480	loafer	loafer
+2481	hallway	gang
+2482	locate	lokalisere
+2483	lock	dørlås
+2484	lock chamber	slusekammer
+2485	locker	omklædningsskab
+2486	loft	loftlejlighed
+2487	log	træstamme
+2488	log cabin	bjælkehytte
+2489	logo	logo
+2490	loki	Loke
+2491	long hair	langt hår
+2492	longboard	longboard
+2493	loom	væv
+2494	loop	løkke
+2495	lose	tabe
+2496	lottery	lotteri
+2497	lotus	lotus
+2498	love	kærlighed
+2499	loveseat	tosædet sofa
+2500	luggage	bagage
+2501	lumber	tømmer
+2502	lumberjack	skovhugger
+2503	lunch	frokost
+2504	lunch box	madkasse
+2505	lush	frodig
+2506	luxury	luksus
+2507	luxury yacht	luksusyacht
+2508	mac	Mac
+2509	macadamia	macadamianød
+2510	macaque	makak
+2511	macaroni	makaroni
+2512	macaw	ara
+2513	machete	machete
+2514	machine	maskine
+2515	machine gun	maskingevær
+2516	magazine	magasin
+2517	magic	magi
+2518	magician	tryllekunstner
+2519	magnet	magnet
+2520	magnifying glass	lup
+2521	magnolia	magnolie
+2522	magpie	husskade
+2523	mahjong	mahjong
+2524	mahout	mahout
+2525	maid	tjenestepige
+2526	chain mail	ringbrynje
+2527	mail slot	brevsprække
+2528	make	lave
+2529	makeover	makeover
+2530	makeup artist	makeupartist
+2531	makeup tool	makeupredskab
+2532	mallard	gråand
+2533	mallard duck	gråand
+2534	mallet	træhammer
+2535	mammal	pattedyr
+2536	mammoth	mammut
+2537	man	mand
+2538	management	ledelse
+2539	manager	manager
+2540	manatee	søko
+2541	mandala	mandala
+2542	mandarin orange	mandarin
+2543	mandarine	mandarin
+2544	mane	manke
+2545	manga	manga
+2546	manger	krybbe
+2547	mango	mango
+2548	mangosteen	mangostan
+2549	mangrove	mangrove
+2550	manhattan	Manhattan
+2551	manhole	kloakskakt
+2552	manhole cover	kloakdæksel
+2553	manicure	manicure
+2554	mannequin	udstillingsdukke
+2555	manor house	herregård
+2556	mansion	villa
+2557	mantid	knæler
+2558	mantle	kaminhylde
+2559	manufactured home	typehus
+2560	manufacturing	fremstilling
+2561	manuscript	manuskript
+2562	map	landkort
+2563	maple	ahorn
+2564	maple leaf	ahornblad
+2565	maple syrup	ahornsirup
+2566	maraca	maraca
+2567	marathon	maraton
+2568	marble	marmor
+2569	march	march
+2570	marching band	marchorkester
+2571	mare	hoppe (hest)
+2572	marigold	morgenfrue
+2573	marine	marinesoldat
+2574	marine invertebrate	hvirvelløst havdyr
+2575	marine mammal	havpattedyr
+2576	puppet	marionet
+2577	mark	markering
+2578	market	marked
+2579	market square	torv
+2580	market stall	markedsbod
+2581	marriage	ægteskab
+2582	martial	kampsport
+2583	martial artist	kampsportsudøver
+2584	martial arts gym	kampsportsskole
+2585	martini	martini
+2586	martini glass	martiniglas
+2587	mascara	mascara
+2588	mascot	maskot
+2589	mashed potato	kartoffelmos
+2590	masher	kartoffelmoser
+2591	mask	maske
+2592	massage	massage
+2593	mast	mast
+2594	mat	måtte
+2595	matador	matador
+2596	match	tændstik
+2597	matchbox	tændstikæske
+2598	material	materiale
+2599	mattress	madras
+2600	mausoleum	mausoleum
+2601	maxi dress	maxikjole
+2602	meal	måltid
+2603	measuring cup	målebæger
+2604	measuring tape	målebånd
+2605	meat	kød
+2606	meatball	kødbolle
+2607	mechanic	mekaniker
+2608	mechanical fan	ventilator
+2609	medal	medalje
+2610	media	medier
+2611	medical equipment	medicinsk udstyr
+2612	medical image	medicinsk billede
+2613	medical staff	sundhedspersonale
+2614	medicine cabinet	medicinskab
+2615	medieval	middelalderlig
+2616	medina	medina
+2617	meditation	meditation
+2618	meerkat	surikat
+2619	meet	mødes
+2620	melon	melon
+2621	monument	monument
+2622	menu	menukort
+2623	mermaid	havfrue
+2624	net	net
+2625	mess	uorden
+2626	messenger bag	budtaske
+2627	metal	metal
+2628	metal artist	metalmusiker
+2629	metal detector	metaldetektor
+2630	meter	måler
+2631	mezzanine	mezzanin
+2632	microphone	mikrofon
+2633	microscope	mikroskop
+2634	microwave	mikrobølgeovn
+2635	midnight	midnat
+2636	milestone	milepæl
+2637	military uniform	militæruniform
+2638	milk	mælk
+2639	milk can	mælkejunge
+2640	milk tea	mælkete
+2641	milkshake	milkshake
+2642	mill	mølle
+2643	mine	mine
+2644	miner	minearbejder
+2645	mineral	mineral
+2646	mineral water	mineralvand
+2647	miniskirt	miniskørt
+2648	miniature	miniature
+2649	minibus	minibus
+2650	minister	minister
+2651	minivan	minivan
+2652	mint	mynte
+2653	mint candy	pebermyntebolsje
+2654	mirror	spejl
+2655	miss	frøken
+2656	missile	missil
+2657	mission	mission
+2658	mistletoe	mistelten
+2659	mix	blande
+2660	mixer	håndmixer
+2661	mixing bowl	røreskål
+2662	mixture	blanding
+2663	moat	voldgrav
+2664	mobility scooter	elscooter (hjælpemiddel)
+2665	model	model
+2666	model car	modelbil
+2667	modern	moderne
+2668	modern tower	moderne tårn
+2669	moisture	fugt
+2670	mold	skimmel
+2671	molding	pyntliste
+2672	mole	muldvarp
+2673	monarch	monark
+2674	money	penge
+2675	monitor	monitor
+2676	monk	munk
+2677	monkey	abe
+2678	monkey wrench	svensknøgle
+2679	monochrome	sort-hvid
+2680	monocycle	ethjulet cykel
+2681	monster truck	monstertruck
+2682	moon	måne
+2683	moon cake	månekage
+2684	moonlight	måneskin
+2685	moor	mose
+2686	moose	elg
+2687	swab	vatpind
+2688	moped	knallert
+2689	morning	morgen
+2690	morning fog	morgentåge
+2691	morning light	morgenlys
+2692	morning sun	morgensol
+2693	mortar	morter
+2694	mosaic	mosaik
+2695	mosque	moské
+2696	mosquito	myg
+2697	moss	mos
+2698	motel	motel
+2699	moth	møl
+2700	mother	mor
+2701	motherboard	bundkort
+2702	motif	motiv
+2703	sport	sport
+2704	motor	motor
+2705	motorbike	motorcykel
+2706	motorcycle	motorcykel
+2707	motorcycle helmet	motorcykelhjelm
+2708	motorcycle racer	motorcykelracer
+2709	motorcyclist	motorcyklist
+2710	motorsport	motorsport
+2711	mound	jordhøj
+2712	mountain	bjerg
+2713	mountain bike	mountainbike
+2714	mountain biker	mountainbiker
+2715	mountain biking	mountainbiking
+2716	mountain gorilla	bjerggorilla
+2717	mountain lake	bjergsø
+2718	mountain landscape	bjerglandskab
+2719	mountain pass	bjergpas
+2720	mountain path	bjergsti
+2721	mountain range	bjergkæde
+2722	mountain river	bjergflod
+2723	mountain snowy	snedækket bjerg
+2724	mountain stream	bjergbæk
+2725	mountain view	bjergudsigt
+2726	mountain village	bjergby
+2727	mountaineer	bjergbestiger
+2728	mountaineering bag	bjergbestigerrygsæk
+2729	mouse	mus
+2730	mousepad	musemåtte
+2731	mousetrap	musefælde
+2732	mouth	mund
+2733	mouthwash	mundskyl
+2734	move	bevæge sig
+2735	movie poster	filmplakat
+2736	movie ticket	biografbillet
+2737	mower	plæneklipper
+2738	mp3 player	mp3-afspiller
+2739	mr	hr.
+2740	mud	mudder
+2741	muffin	muffin
+2742	mug	krus
+2743	mulberry	morbær
+2744	mulch	kompostdække
+2745	mule	muldyr
+2746	municipality	kommune
+2747	mural	vægmaleri
+2748	muscle	muskel
+2749	muscle car	muscle car
+2750	museum	museum
+2751	mushroom	svamp
+2752	music	musik
+2753	music festival	musikfestival
+2754	music stool	klaverbænk
+2755	music studio	lydstudie
+2756	music video performer	musikvideokunstner
+2757	musical keyboard	keyboard
+2758	musician	musiker
+2759	mussel	blåmusling
+2760	mustard	sennep
+2761	mythology	mytologi
+2762	nacho	nacho
+2763	nail polish	neglelak
+2764	nailfile	neglefil
+2765	nanny	barnepige
+2766	napkin	serviet
+2767	narrow	smal
+2768	national flag	nationalflag
+2769	nativity scene	julekrybbe
+2770	natural history museum	naturhistorisk museum
+2771	nature	natur
+2772	nature reserve	naturreservat
+2773	navigation	navigation
+2774	navratri	navratri
+2775	navy	marine
+2776	nebula	stjernetåge
+2777	neck	hals
+2778	neckband	halsbånd
+2779	necklace	halskæde
+2780	neckline	udskæring
+2781	nectar	nektar
+2782	nectarine	nektarin
+2783	needle	nål
+2784	neighbor	nabo
+2785	neighbourhood	nabolag
+2786	neon	neon
+2787	neon light	neonlys
+2788	nerve	nerve
+2789	nest	rede
+2790	new year	nytår
+2791	newborn	nyfødt
+2792	newfoundland	newfoundlænder
+2793	newlywed	nygifte
+2794	news	nyheder
+2795	news conference	pressekonference
+2796	newsstand	aviskiosk
+2797	night	nat
+2798	night market	natmarked
+2799	night sky	nattehimmel
+2800	night view	natudsigt
+2801	nightclub	natklub
+2802	nightstand	natbord
+2803	noodle	nudel
+2804	nose	næse
+2805	noseband	næsebånd
+2806	note	notat
+2807	notebook	notesbog
+2808	notepad	notesblok
+2809	notepaper	notesseddel
+2810	notice	opslag
+2811	number icon	talikon
+2812	nun	nonne
+2813	nurse	sygeplejerske
+2814	nursery	børneværelse
+2815	nursing home	plejehjem
+2816	nut	nød
+2817	nutcracker	nøddeknækker
+2818	oak	eg
+2819	oak tree	eg
+2820	oar	åre
+2821	oasis	oase
+2822	oast house	humletørreri
+2823	oatmeal	havregrød
+2824	oats	havre
+2825	obelisk	obelisk
+2826	observation tower	udsigtstårn
+2827	observatory	observatorium
+2828	obstacle course	forhindringsbane
+2829	sea	hav
+2830	octopus	blæksprutte
+2831	offer	tilbud
+2832	office	kontor
+2833	office building	kontorbygning
+2834	office chair	kontorstol
+2835	office cubicle	kontorbås
+2836	office desk	skrivebord
+2837	office supply	kontorartikler
+2838	office window	kontorvindue
+2839	officer	officer
+2840	official	embedsmand
+2841	oil	olie
+2842	oil lamp	olielampe
+2843	oil painting	oliemaleri
+2844	oilrig	boreplatform
+2845	okra	okra
+2846	old photo	gammelt foto
+2847	olive	oliven
+2848	olive oil	olivenolie
+2849	olive tree	oliventræ
+2850	omelet	omelet
+2851	onion	løg
+2852	onion ring	løgring
+2853	opal	opal
+2854	open	åben
+2855	opening	åbning
+2856	opening ceremony	åbningsceremoni
+2857	opera	opera
+2858	opera house	operahus
+2859	operate	betjene
+2860	operating room	operationsstue
+2861	operation	operation
+2862	optical shop	optiker
+2863	orangutan	orangutang
+2864	orange	appelsin
+2865	orange juice	appelsinjuice
+2866	orange tree	appelsintræ
+2867	orangery	orangeri
+2868	orbit	omløbsbane
+2869	orchard	frugthave
+2870	orchestra pit	orkestergrav
+2871	orchid	orkidé
+2872	order	bestilling
+2873	organization	organisation
+2874	origami	origami
+2875	ornament	ornament
+2876	osprey	fiskeørn
+2877	ostrich	struds
+2878	otter	odder
+2879	out	ude
+2880	outcrop	klippefremspring
+2881	outdoor	udendørs
+2882	outhouse	das
+2883	electric outlet	stikkontakt
+2884	outline	omrids
+2885	oval	oval
+2886	oven	ovn
+2887	overall	overalls
+2888	overcoat	overfrakke
+2889	overpass	overføring
+2890	owl	ugle
+2891	oyster	østers
+2892	teething ring	bidering
+2893	pack	pakning
+2894	package	pakke
+2895	paddock	hestefold
+2896	police van	politivan
+2897	padlock	hængelås
+2898	paella	paella
+2899	pagoda	pagode
+2900	pain	smerte
+2901	paint brush	pensel
+2902	painter	maler
+2903	paisley bandanna	paisleybandana
+2904	palace	palads
+2905	palette	palet
+2906	paling	stakit
+2907	pall	ligklæde
+2908	palm tree	palme
+2909	pan	pande (stege)
+2910	pancake	pandekage
+2911	panda	panda
+2912	panel	panel
+2913	panorama	panorama
+2914	pansy	stedmoderblomst
+2915	pant	bukser
+2916	pantry	spisekammer
+2917	pants	bukser
+2918	pantyhose	strømpebukser
+2919	papaya	papaya
+2920	paper	papir
+2921	paper bag	papirpose
+2922	paper cutter	papirskærer
+2923	paper lantern	papirlampion
+2924	paper plate	papirtallerken
+2925	paper towel	køkkenrulle
+2926	paperback book	paperback
+2927	paperweight	brevvægt
+2928	parachute	faldskærm
+2929	parade	parade
+2930	paradise	paradis
+2931	parrot	papegøje
+2932	paramedic	ambulancebehandler
+2933	paraquet	parakit
+2934	parasail	parasailing
+2935	paratrooper	faldskærmssoldat
+2936	parchment	pergament
+2937	parish	sogn
+2938	park	park
+2939	park bench	parkbænk
+2940	parking	parkering
+2941	parking garage	parkeringshus
+2942	parking meter	parkometer
+2943	parking sign	parkeringsskilt
+2944	parliament	parlament
+2945	parsley	persille
+2946	participant	deltager
+2947	partner	partner
+2948	partridge	agerhøne
+2949	party	fest
+2950	party hat	festhat
+2951	pass	aflevering
+2952	passage	passage
+2953	passbook	bankbog
+2954	passenger	passager
+2955	passenger ship	passagerskib
+2956	passenger train	passagertog
+2957	passion fruit	passionsfrugt
+2958	passport	pas
+2959	pasta	pasta
+2960	paste	pasta (masse)
+2961	pastry	wienerbrød
+2962	pasture	græsningsareal
+2963	patch	stofmærke
+2964	patient	patient
+2965	pattern	mønster
+2966	pavement	fortov
+2967	pavilion	pavillon
+2968	paw	pote
+2969	pay	betale
+2970	payphone	mønttelefon
+2971	pea	ært
+2972	peace	fred
+2973	peach	fersken
+2974	peacock	påfugl
+2975	peak	tinde
+2976	peanut	jordnød
+2977	peanut butter	peanutbutter
+2978	pear	pære
+2979	pearl	perle
+2980	pebble	småsten
+2981	pecan	pekannød
+2982	pedestrian	fodgænger
+2983	pedestrian bridge	gangbro
+2984	pedestrian street	gågade
+2985	peel	skræl
+2986	peeler	skrællekniv
+2987	pegboard	hulplade
+2988	pegleg	træben
+2989	pelican	pelikan
+2990	pen	pen
+2991	penalty kick	straffespark
+2992	pencil	blyant
+2993	pencil case	penalhus
+2994	pencil sharpener	blyantspidser
+2995	pencil skirt	pencilskørt
+2996	pendant	vedhæng
+2997	pendulum	pendul
+2998	penguin	pingvin
+2999	peninsula	halvø
+3000	pennant	vimpel
+3001	penny	penny
+3002	piggy bank	sparegris
+3003	peony	pæon
+3004	pepper	peber
+3005	pepper grinder	pebermølle
+3006	peppercorn	peberkorn
+3007	pepperoni	pepperoni
+3008	perch	aborre
+3009	perform	opføre
+3010	performance	forestilling
+3011	performance arena	koncerthal
+3012	perfume	parfume
+3013	pergola	pergola
+3014	persian cat	perserkat
+3015	persimmon	kaki (frugt)
+3016	personal care	personlig pleje
+3017	personal flotation device	svømmevest
+3018	pest	skadedyr
+3019	pet	kæledyr
+3020	pet shop	dyrehandel
+3021	pet store	dyrehandel
+3022	petal	kronblad
+3023	petunia	petunie
+3024	church bench	kirkebænk
+3025	pheasant	fasan
+3026	phenomenon	fænomen
+3027	philosopher	filosof
+3028	phone	telefon
+3029	phonebook	telefonbog
+3030	record player	pladespiller
+3031	photo	foto
+3032	photo booth	fotoautomat
+3033	photo frame	billedramme
+3034	photography	fotografi
+3035	physicist	fysiker
+3036	physics laboratory	fysiklaboratorium
+3037	pianist	pianist
+3038	piano	klaver
+3039	plectrum	plekter
+3040	pick up	samle op
+3041	pickle	syltet agurk
+3042	picnic	picnic
+3043	picnic area	picnicplads
+3044	picnic basket	picnickurv
+3045	picnic table	picnicbord
+3046	picture	billede
+3047	picture frame	billedramme
+3048	pie	tærte
+3049	pigeon	due
+3050	pilgrim	pilgrim
+3051	tablet	tablet
+3052	pillow	pude
+3053	pilot	pilot
+3054	pilot boat	lodsbåd
+3055	pin	pin
+3056	pine	fyrretræ
+3057	pine cone	kogle
+3058	pine forest	fyrreskov
+3059	pine nut	pinjekerne
+3060	pineapple	ananas
+3061	table tennis table	bordtennisbord
+3062	table tennis	bordtennis
+3063	pink	lyserød
+3064	pint	pint
+3065	pipa	pipa
+3066	pipe	rør
+3067	pipe bowl	pibehoved
+3068	pirate	pirat
+3069	pirate flag	piratflag
+3070	pirate ship	piratskib
+3071	pistachio	pistacie
+3072	ski slope	skipiste
+3073	pocket bread	pitabrød
+3074	pitaya	dragefrugt
+3075	pitbull	pitbull
+3076	pitch	bane
+3077	pitcher	kande
+3078	pitcher plant	kandebærer
+3079	pitchfork	greb
+3080	pizza	pizza
+3081	pizza cutter	pizzaskærer
+3082	pizza pan	pizzapande
+3083	pizzeria	pizzeria
+3084	placard	plakat
+3085	place	sted
+3086	place mat	dækkeserviet
+3087	plaid	ternet mønster
+3088	plain	slette
+3089	plan	plan
+3090	planet	planet
+3091	planet earth	planeten Jorden
+3092	plank	planke
+3093	plant	plante
+3094	plantation	plantage
+3095	planting	plantning
+3096	plaque	mindeplade
+3097	plaster	gips
+3098	plastic	plastik
+3099	plasticine	modellervoks
+3100	plateau	højslette
+3101	platform	perron
+3102	platinum	platin
+3103	platter	serveringsfad
+3104	play	lege
+3105	play badminton	spille badminton
+3106	play baseball	spille baseball
+3107	play basketball	spille basketball
+3108	play billiard	spille billard
+3109	play football	spille fodbold
+3110	play pong	spille bordtennis
+3111	play tennis	spille tennis
+3112	play volleyball	spille volleyball
+3113	player	spiller
+3114	playground	legeplads
+3115	playhouse	legehus
+3116	playing card	spillekort
+3117	playing chess	spille skak
+3118	playing golf	spille golf
+3119	playing mahjong	spille mahjong
+3120	playingfield	sportsplads
+3121	playpen	kravlegård
+3122	playroom	legeværelse
+3123	plaza	plads
+3124	plier	tang
+3125	plot	parcel
+3126	plow	plov
+3127	plug	stik
+3128	plug hat	høj hat
+3129	plum	blomme
+3130	plumber	blikkenslager
+3131	plumbing fixture	sanitetsarmatur
+3132	plume	fjerbusk
+3133	plywood	krydsfiner
+3134	pocket	lomme
+3135	pocket watch	lommeur
+3136	pocketknife	lommekniv
+3137	pod	bælg
+3138	podium	podium
+3139	poetry	poesi
+3140	poinsettia	julestjerne
+3141	point	punkt
+3142	pointer	viser
+3143	poker card	pokerkort
+3144	poker chip	pokerjeton
+3145	poker table	pokerbord
+3146	pole	stang
+3147	polecat	ilder
+3148	police	politi
+3149	police car	politibil
+3150	police dog	politihund
+3151	police station	politistation
+3152	politician	politiker
+3153	polka dot	prikket mønster
+3154	pollen	pollen
+3155	pollution	forurening
+3156	polo	polo
+3157	polo neck	rullekrave
+3158	polo shirt	poloshirt
+3159	pomegranate	granatæble
+3160	pomeranian	dværgspids
+3161	poncho	poncho
+3162	pond	dam
+3163	ponytail	hestehale
+3164	poodle	puddel
+3165	pool	pool
+3166	pop	pop
+3167	pop artist	popmusiker
+3168	popcorn	popcorn
+3169	pope	pave
+3170	poppy	valmue
+3171	porcelain	porcelæn
+3172	porch	veranda
+3173	pork	svinekød
+3174	porridge	grød
+3175	portable battery	powerbank
+3176	portal	portal
+3177	portfolio	portefølje
+3178	porthole	koøje
+3179	portrait	portræt
+3180	portrait session	portrætfotografering
+3181	pose	positur
+3182	possum	pungrotte
+3183	post	stolpe
+3184	post office	posthus
+3185	stamp	frimærke
+3186	postcard	postkort
+3187	poster	poster
+3188	poster page	plakatside
+3189	pot	gryde
+3190	potato	kartoffel
+3191	potato chip	kartoffelchips
+3192	potato salad	kartoffelsalat
+3193	potholder	grydelap
+3194	potty	potte
+3195	pouch	pung
+3196	poultry	fjerkræ
+3197	pound	pund
+3198	pour	hælde
+3199	powder	pulver
+3200	power line	elledning
+3201	power plugs and sockets	stikkontakter og stik
+3202	power see	motorsav
+3203	power station	kraftværk
+3204	practice	øvelse
+3205	Prague Castle	Pragborgen
+3206	prayer	bøn
+3207	preacher	prædikant
+3208	premiere	premiere
+3209	prescription	recept
+3210	show	show
+3211	presentation	præsentation
+3212	president	præsident
+3213	press room	presserum
+3214	pressure cooker	trykkoger
+3215	pretzel	kringle
+3216	prince	prins
+3217	princess	prinsesse
+3218	print	tryk
+3219	printed page	trykt side
+3220	printer	printer
+3221	printing	trykning
+3222	prison	fængsel
+3223	produce	friske varer
+3224	product	produkt
+3225	profession	erhverv
+3226	professional	professionel
+3227	professor	professor
+3228	project picture	projektbillede
+3229	projection screen	projektionslærred
+3230	projector	projektor
+3231	prom	gallafest
+3232	promenade	promenade
+3233	propeller	propel
+3234	prophet	profet
+3235	proposal	frieri
+3236	protective suit	beskyttelsesdragt
+3237	protest	protest
+3238	protester	demonstrant
+3239	publication	publikation
+3240	publicity portrait	reklameportræt
+3241	ice hockey	ishockey
+3242	pudding	budding
+3243	puddle	vandpyt
+3244	puff	vandbakkels
+3245	puffin	lunde
+3246	pug	mops
+3247	pull	trække
+3248	pulpit	prædikestol
+3249	pulse	puls
+3250	pump	pumpe
+3251	pumpkin	græskar
+3252	pumpkin pie	græskartærte
+3253	pumpkin seed	græskarkerne
+3254	punch bag	boksebold
+3255	punch	knytnæveslag
+3256	student	elev
+3257	purple	lilla
+3258	push	skubbe
+3259	putt	putte
+3260	puzzle	gåde
+3261	tower	tårn
+3262	pyramid	pyramide
+3263	python	python
+3264	qr code	QR-kode
+3265	quail	vagtel
+3266	quarry	stenbrud
+3267	quarter	kvarter
+3268	quartz	kvarts
+3269	queen	dronning
+3270	quesadilla	quesadilla
+3271	queue	kø
+3272	quiche	quiche
+3273	quilt	vattæppe
+3274	quilting	quiltning
+3275	quote	citat
+3276	rabbit	kanin
+3277	raccoon	vaskebjørn
+3278	race	løb
+3279	race track	racerbane
+3280	raceway	væddeløbsbane
+3281	race car	racerbil
+3282	racket	ketsjer
+3283	radar	radar
+3284	radiator	radiator
+3285	radio	radio
+3286	raft	tømmerflåde
+3287	rag doll	kludedukke
+3288	rail	skinne
+3289	railcar	jernbanevogn
+3290	railroad	jernbane
+3291	railroad bridge	jernbanebro
+3292	railway line	jernbanestrækning
+3293	railway station	banegård
+3294	rain	regn
+3295	rain boot	gummistøvle
+3296	rainbow	regnbue
+3297	rainbow trout	regnbueørred
+3298	raincoat	regnfrakke
+3299	rainforest	regnskov
+3300	rainy	regnfuldt
+3301	raisin	rosin
+3302	rake	rive
+3303	ram	vædder
+3304	ramp	rampe
+3305	rapeseed	raps
+3306	rapid	strømfald
+3307	rapper	rapper
+3308	raspberry	hindbær
+3309	rat	rotte
+3310	ratchet	skraldenøgle
+3311	raven	ravn
+3312	ravine	slugt
+3313	ray	rokke
+3314	razor	barberskraber
+3315	razor blade	barberblad
+3316	read	læse
+3317	reading	læsning
+3318	reamer	rival
+3319	rear	bagende
+3320	rear light	baglygte
+3321	rear view	set bagfra
+3322	rearview mirror	bakspejl
+3323	receipt	kvittering
+3324	receive	modtage
+3325	reception	reception
+3326	recipe	opskrift
+3327	record	grammofonplade
+3328	record producer	musikproducer
+3329	recorder	blokfløjte
+3330	recording studio	indspilningsstudie
+3331	recreation room	fritidsrum
+3332	recreational vehicle	autocamper
+3333	rectangle	rektangel
+3334	recycling	genbrug
+3335	recycling bin	genbrugsbeholder
+3336	red	rød
+3337	red carpet	den røde løber
+3338	red flag	rødt flag
+3339	red panda	rød panda
+3340	red wine	rødvin
+3341	redwood	rødtræ
+3342	reed	tagrør
+3343	reef	rev
+3344	reel	rulle
+3345	referee	dommer (sport)
+3346	reflect	spejle
+3347	reflection	spejling
+3348	reflector	reflektor
+3349	register	kasseapparat
+3350	rein	tøjle
+3351	reindeer	rensdyr
+3352	relax	slappe af
+3353	release	udgivelse
+3354	relief	relief
+3355	religion	religion
+3356	religious	religiøs
+3357	relish	relish
+3358	remain	rest
+3359	remodel	ombygning
+3360	remote	fjernbetjening
+3361	remove	fjerne
+3362	repair	reparation
+3363	repair shop	værksted
+3364	reptile	krybdyr
+3365	rescue	redning
+3366	rescuer	redningsmand
+3367	research	forskning
+3368	researcher	forsker
+3369	reservoir	reservoir
+3370	residence	bolig
+3371	residential neighborhood	boligområde
+3372	resin	harpiks
+3373	resort	ferieanlæg
+3374	resort town	ferieby
+3375	restaurant kitchen	restaurantkøkken
+3376	restaurant patio	restaurantterrasse
+3377	restroom	toilet
+3378	retail	detailhandel
+3379	retriever	retriever
+3380	retro	retro
+3381	reveal	afsløre
+3382	rhinoceros	næsehorn
+3383	rhododendron	rododendron
+3384	rib	ribben
+3385	ribbon	pyntebånd
+3386	rice	ris
+3387	rice cooker	riskoger
+3388	rice field	rismark
+3389	ride	køretur
+3390	ridge	bjergryg
+3391	riding	ridning
+3392	rifle	gevær
+3393	rim	fælg
+3394	ring	ring
+3395	riot	optøjer
+3396	ripple	krusning
+3397	rise	opgang
+3398	rise building	højhus
+3399	river	flod
+3400	river bank	flodbred
+3401	river boat	flodbåd
+3402	river valley	floddal
+3403	riverbed	flodseng
+3404	road	vej
+3405	road sign	vejskilt
+3406	road trip	biltur
+3407	roadside	vejkant
+3408	roast chicken	grillkylling
+3409	robe	gevandt
+3410	robin	rødhals
+3411	robot	robot
+3412	stone	sten
+3413	rock arch	klippebue
+3414	rock artist	rockmusiker
+3415	rock band	rockband
+3416	rock climber	klatrer
+3417	rock climbing	klatring
+3418	rock concert	rockkoncert
+3419	rock face	klippevæg
+3420	rock formation	klippeformation
+3421	rocker	rocker
+3422	rocket	raket
+3423	rocking chair	gyngestol
+3424	rocky	klippefyldt
+3425	rodent	gnaver
+3426	rodeo	rodeo
+3427	rodeo arena	rodeoarena
+3428	roe	rogn
+3429	roe deer	rådyr
+3430	roller	valse
+3431	coaster	rutsjebane
+3432	roller skate	rulleskøjte
+3433	roller skates	rulleskøjte
+3434	rolling pin	kagerulle
+3435	romance	romantik
+3436	romantic	romantisk
+3437	roof	tag
+3438	roof garden	taghave
+3439	room	værelse
+3440	room divider	rumdeler
+3441	root	rod
+3442	root beer	root beer
+3443	rope bridge	hængebro
+3444	rosary	rosenkrans
+3445	rose	rose
+3446	rosemary	rosmarin
+3447	rosy cloud	lyserød sky
+3448	rottweiler	rottweiler
+3449	round table	rundt bord
+3450	router	router
+3451	row	række
+3452	rowan	røn
+3453	royal	kongelig
+3454	rubber stamp	stempel
+3455	rubble	murbrokker
+3456	rubik's cube	rubiksterning
+3457	ruby	rubin
+3458	ruffle	flæse
+3459	rugby	rugby
+3460	rugby ball	rugbybold
+3461	rugby player	rugbyspiller
+3462	ruins	ruin
+3463	ruler	lineal
+3464	rum	rom
+3465	run	løbe
+3466	runner	løber
+3467	running shoe	løbesko
+3468	rural	landlig
+3469	rust	rust
+3470	rustic	rustik
+3471	rye	rug
+3472	sack	sæk
+3473	saddle	sadel
+3474	saddlebag	sadeltaske
+3475	safari	safari
+3476	safe	pengeskab
+3477	safety vest	refleksvest
+3478	sage	salvie
+3479	sail	sejl
+3480	sailboat	sejlbåd
+3481	sailing	sejlads
+3482	sailor	matros
+3483	squirrel monkey	dødningehovedabe
+3484	sake	sake
+3485	salad	salat
+3486	salad bowl	salatskål
+3487	salamander	salamander
+3488	salami	salami
+3489	sale	udsalg
+3490	salmon	laks
+3491	salon	salon
+3492	salsa	salsa
+3493	salt	salt
+3494	salt and pepper shakers	salt- og peberbøsser
+3495	salt lake	saltsø
+3496	salt marsh	strandeng
+3497	salt shaker	saltbøsse
+3498	salute	gøre honnør
+3499	samoyed	samojedhund
+3500	samurai	samurai
+3501	sand	sand
+3502	sand bar	sandbanke
+3503	sand box	sandkasse
+3504	sand castle	sandslot
+3505	sand sculpture	sandskulptur
+3506	sandal	sandal
+3507	sandwich	sandwich
+3508	sanitary napkin	hygiejnebind
+3509	santa claus	julemand
+3510	sapphire	safir
+3511	sardine	sardin
+3512	sari	sari
+3513	sashimi	sashimi
+3514	satay	satay
+3515	satchel	skoletaske
+3516	satellite	satellit
+3517	satin	satin
+3518	sauce	sauce
+3519	saucer	underkop
+3520	sauna	sauna
+3521	sausage	pølse
+3522	savanna	savanne
+3523	saw	sav
+3524	sawbuck	savbuk
+3525	sax	saxofon
+3526	saxophonist	saxofonist
+3527	scaffold	stillads
+3528	scale	vægt
+3529	scale model	skalamodel
+3530	scallop	kammusling
+3531	scar	ar
+3532	strawman	fugleskræmsel
+3533	scarf	halstørklæde
+3534	scene	scene
+3535	scenery	landskabsbillede
+3536	schnauzer	schnauzer
+3537	school	skole
+3538	school bus	skolebus
+3539	school uniform	skoleuniform
+3540	schoolhouse	skolebygning
+3541	schooner	skonnert
+3542	science	videnskab
+3543	science fiction film	science fiction-film
+3544	science museum	videnskabsmuseum
+3545	scientist	videnskabsmand
+3546	scissors	saks
+3547	wall lamp	væglampe
+3548	scone	scone
+3549	scoop	isske
+3550	scooter	løbehjul
+3551	score	stilling
+3552	scoreboard	resultattavle
+3553	scorpion	skorpion
+3554	scout	spejder
+3555	scrambled egg	røræg
+3556	scrap	skrot
+3557	scraper	skraber
+3558	scratch	ridse
+3559	screen	skærm
+3560	screen door	insektdør
+3561	screenshot	skærmbillede
+3562	screw	skrue
+3563	screwdriver	skruetrækker
+3564	scroll	skriftrulle
+3565	scrub	krat
+3566	scrubbing brush	skrubbebørste
+3567	sculptor	billedhugger
+3568	sculpture	skulptur
+3569	sea cave	havhule
+3570	sea ice	havis
+3571	sea lion	søløve
+3572	sea turtle	havskildpadde
+3573	sea urchin	søpindsvin
+3574	seabass	havbars
+3575	seabed	havbund
+3576	seabird	havfugl
+3577	seafood	fisk og skaldyr
+3578	seahorse	søhest
+3579	seal	sæl
+3580	sea view	havudsigt
+3581	seashell	muslingeskal
+3582	seaside resort	badeby
+3583	season	årstid
+3584	seat	sæde
+3585	seat belt	sikkerhedssele
+3586	seaweed	tang (alge)
+3587	secretary	sekretær
+3588	security	sikkerhed
+3589	sedan	sedan
+3590	see	se
+3591	seed	frø
+3592	seesaw	vippe
+3593	segway	segway
+3594	selfie	selfie
+3595	sell	sælge
+3596	seminar	seminar
+3597	sense	sans
+3598	sensor	sensor
+3599	server	server
+3600	server room	serverrum
+3601	service	tjeneste
+3602	set	sæt
+3603	sewing machine	symaskine
+3604	shadow	skygge
+3605	shake	ryste
+3606	shaker	shaker
+3607	shampoo	shampoo
+3608	shape	form
+3609	share	dele
+3610	shark	haj
+3611	sharpener	sliber
+3612	sharpie	tusch
+3613	shaver	barbermaskine
+3614	shaving cream	barberskum
+3615	shawl	sjal
+3616	shear	fåreklipning
+3617	shears	haveklipper
+3618	sheep	får
+3619	sheet	lagen
+3620	sheet music	nodeark
+3621	shelf	reol
+3622	shell	musling
+3623	shellfish	skaldyr
+3624	shelter	læskur
+3625	shelve	hylde
+3626	shepherd	fårehyrde
+3627	sherbert	sorbet
+3628	shiba inu	shiba inu
+3629	shine	glans
+3630	shipping	forsendelse
+3631	shipping container	fragtcontainer
+3632	shipwreck	skibsvrag
+3633	shipyard	skibsværft
+3634	shirt	skjorte
+3635	shirtless	bar overkrop
+3636	shoal	fiskestime
+3637	shoe	sko
+3638	shoe box	skoæske
+3639	shoe shop	skobutik
+3640	shoe tree	skoblok
+3641	shoot	skyde
+3642	shooting basketball guard	basketballspiller der skyder
+3643	shop window	udstillingsvindue
+3644	shopfront	butiksfacade
+3645	shopper	køber
+3646	shopping	shopping
+3647	shopping bag	indkøbstaske
+3648	shopping basket	indkøbskurv
+3649	shopping cart	indkøbsvogn
+3650	mall	indkøbscenter
+3651	shopping street	shoppinggade
+3652	shore	strandbred
+3653	shoreline	kystlinje
+3654	short	kort (længde)
+3655	short hair	kort hår
+3656	shorts	shorts
+3657	shot glass	snapseglas
+3658	shotgun	haglgevær
+3659	shoulder	skulder
+3660	shoulder bag	skuldertaske
+3661	shovel	skovl
+3662	showcase	vitrine
+3663	shower	bruser
+3664	shower cap	brusehætte
+3665	shower curtain	badeforhæng
+3666	shower door	brusedør
+3667	shower head	bruserhoved
+3668	shredder	makulator
+3669	shrew	spidsmus
+3670	shrimp	reje
+3671	shrine	helligdom
+3672	shrub	busk
+3673	shutter	skodde
+3674	siamese	siameser
+3675	siberia	Sibirien
+3676	sibling	søskende
+3677	side	side
+3678	side cabinet	skænk
+3679	side dish	tilbehør (mad)
+3680	sidecar	sidevogn
+3681	sideline	sidelinje
+3682	siding	facadebeklædning
+3683	sign	skilt
+3684	signage	skiltning
+3685	signal	signal
+3686	signature	underskrift
+3687	silk	silke
+3688	silk stocking	silkestrømpe
+3689	silo	silo
+3690	silver	sølv
+3691	silver medal	sølvmedalje
+3692	silverware	sølvbestik
+3693	sing	synge
+3694	singe	svide
+3695	singer	sanger
+3696	sink	køkkenvask
+3697	sip	nippe
+3698	sit	sidde
+3699	sitting	sidde
+3700	skate park	skatepark
+3701	skateboard	skateboard
+3702	skateboarder	skateboarder
+3703	skater	skater
+3704	skating rink	skøjtebane
+3705	skeleton	skelet
+3706	sketch	skitse
+3707	skewer	grillspyd
+3708	ski	ski
+3709	ski boot	skistøvle
+3710	ski equipment	skiudstyr
+3711	ski jacket	skijakke
+3712	ski lift	skilift
+3713	ski pole	skistav
+3714	ski resort	skisportssted
+3715	snowboard	snowboard
+3716	skier	skiløber
+3717	skiing shoes	skistøvle
+3718	skin	hud
+3719	skull	kranie
+3720	skullcap	kalot
+3721	sky	himmel
+3722	sky tower	Sky Tower
+3723	skylight	ovenlys
+3724	skyline	skyline
+3725	skyscraper	skyskraber
+3726	slalom	slalom
+3727	slate	skifer
+3728	sleigh	kane
+3729	sleep	sove
+3730	sleeping bag	sovepose
+3731	sleepwear	nattøj
+3732	sleeve	ærme
+3733	slice	skive
+3734	slide	rutsjebane (leg)
+3735	slider	slider
+3736	sling	slynge
+3737	slope	skrænt
+3738	slot	sprække
+3739	slot machine	spilleautomat
+3740	sloth	dovendyr
+3741	slow cooker	slowcooker
+3742	slug	nøgen snegl
+3743	slum	slum
+3744	smell	lugte
+3745	smile	smil
+3746	smoke	røg
+3747	snack	snack
+3748	snail	snegl
+3749	snake	slange (dyr)
+3750	snapper	snapper
+3751	snapshot	øjebliksbillede
+3752	snorkel	snorkel
+3753	snout	snude
+3754	snow	sne
+3755	snow leopard	sneleopard
+3756	snow mountain	snebjerg
+3757	snowball	snebold
+3758	snowboarder	snowboarder
+3759	snowfield	snemark
+3760	snowflake	snefnug
+3761	snowman	snemand
+3762	snowmobile	snescooter
+3763	snowplow	sneplov
+3764	snowshoe	snesko
+3765	snowy	snedækket
+3766	soap	sæbe
+3767	soap bubble	sæbeboble
+3768	soap dispenser	sæbedispenser
+3769	soccer goalkeeper	fodboldmålmand
+3770	socialite	societetsdame
+3771	sock	sok
+3772	socket	stikkontakt
+3773	soda	sodavand
+3774	softball	softball
+3775	software	software
+3776	solar battery	solcelle
+3777	soldier	soldat
+3778	solo	solo
+3779	solution	løsning
+3780	sombrero	sombrero
+3781	song	sang
+3782	sound	klang
+3783	soup	suppe
+3784	soup bowl	suppeskål
+3785	soupspoon	suppeske
+3786	sour cream	cremefraiche
+3787	souvenir	souvenir
+3788	soybean milk	sojamælk
+3789	spa	spa
+3790	space	rummet
+3791	space shuttle	rumfærge
+3792	space station	rumstation
+3793	spacecraft	rumfartøj
+3794	spaghetti	spaghetti
+3795	span	spændvidde
+3796	wrench	skruenøgle
+3797	spark	gnist
+3798	sparkle	funklen
+3799	sparkler	stjernekaster
+3800	sparkling wine	mousserende vin
+3801	sparrow	spurv
+3802	spatula	paletkniv
+3803	speaker	højttaler
+3804	spectator	tilskuer
+3805	speech bubble	taleboble
+3806	speed limit	hastighedsbegrænsning
+3807	speed limit sign	hastighedsskilt
+3808	speedboat	speedbåd
+3809	speedometer	speedometer
+3810	sphere	kugle
+3811	spice	krydderi
+3812	spice rack	krydderihylde
+3813	spider	edderkop
+3814	spider web	spindelvæv
+3815	spike	pig
+3816	spin	dreje
+3817	spinach	spinat
+3818	spire	spir
+3819	splash	sprøjt
+3820	sponge	svamp (vask)
+3821	spoon	ske
+3822	sport association	sportsforening
+3823	sport equipment	sportsredskab
+3824	sport team	sportshold
+3825	sports ball	sportsbold
+3826	sports equipment	sportsudstyr
+3827	sports meet	sportsstævne
+3828	sportswear	sportstøj
+3829	dot	punkt
+3830	spray	spray
+3831	spread	smørepålæg
+3832	spring	forår
+3833	spring roll	forårsrulle
+3834	sprinkle	krymmel
+3835	sprinkler	sprinkler
+3836	sprout	spire
+3837	spruce	gran
+3838	spruce forest	granskov
+3839	squad	deling
+3840	square	kvadrat
+3841	squash	squash
+3842	squat	squat
+3843	squeeze	presse
+3844	squid	tiarmet blæksprutte
+3845	squirrel	egern
+3846	water gun	vandpistol
+3847	stab	stikke
+3848	stable	stald
+3849	stack	stabel
+3850	stadium	stadion
+3851	staff	personale
+3852	stage	scene (teater)
+3853	stage light	scenelys
+3854	stagecoach	diligence
+3855	stain	plet
+3856	stainless steel	rustfrit stål
+3857	stair	trin
+3858	stairs	trappe
+3859	stairwell	trappeopgang
+3860	stall	bod
+3861	stallion	hingst
+3862	stand	stå
+3863	standing	stå
+3864	staple	hæfteklamme
+3865	stapler	hæftemaskine
+3866	star	stjerne
+3867	stare	stirre
+3868	starfish	søstjerne
+3869	starfruit	stjernefrugt
+3870	starling	stær
+3871	state park	naturpark
+3872	state school	offentlig skole
+3873	station	station
+3874	stationary bicycle	motionscykel
+3875	stationery	papirvarer
+3876	statue	statue
+3877	steak	bøf
+3878	steak knife	bøfkniv
+3879	steam	damp
+3880	steam engine	dampmaskine
+3881	steam locomotive	damplokomotiv
+3882	steam train	damptog
+3883	steamed bread	dampet brød
+3884	steel	stål
+3885	steering wheel	rat
+3886	stem	stilk
+3887	stencil	skabelon
+3888	step stool	trappestige
+3889	stereo	stereoanlæg
+3890	stethoscope	stetoskop
+3891	stew	gryderet
+3892	stick	pind
+3893	stick insect	vandrende pind
+3894	sticker	klistermærke
+3895	still life	stilleben
+3896	stilt	stylte
+3897	stingray	pilrokke
+3898	stir	røre rundt
+3899	stirrer	rørepind
+3900	stirrup	stigbøjle
+3901	sew	sy
+3902	stock	aktie
+3903	stocking	strømpe
+3904	stomach	mavesæk
+3905	stone building	stenbygning
+3906	stone carving	stenhuggerarbejde
+3907	stone house	stenhus
+3908	stone mill	stenmølle
+3909	stool	skammel
+3910	stop	stop
+3911	stop at	standse
+3912	stop light	lyskryds
+3913	stop sign	stopskilt
+3914	stop watch	stopur
+3915	traffic light	lyskryds
+3916	storage box	opbevaringsboks
+3917	storage room	pulterkammer
+3918	tank	tank
+3919	store	forretning
+3920	storefront	butiksfacade
+3921	stork	stork
+3922	storm	storm
+3923	storm cloud	tordensky
+3924	stormy	stormfuld
+3925	stove	komfur
+3926	poker	poker
+3927	straddle	spagat
+3928	strainer	si
+3929	strait	stræde
+3930	strap	rem
+3931	straw	halm
+3932	straw hat	stråhat
+3933	strawberry	jordbær
+3934	stream	bæk
+3935	street art	gadekunst
+3936	street artist	gadekunstner
+3937	street corner	gadehjørne
+3938	street dog	gadehund
+3939	street food	gademad
+3940	street light	gadelygte
+3941	street market	gademarked
+3942	street photography	gadefotografi
+3943	street scene	gadescene
+3944	street sign	gadeskilt
+3945	street vendor	gadesælger
+3946	stretch	strække ud
+3947	stretcher	båre
+3948	strike	strejke
+3949	striker	angriber
+3950	string	snor
+3951	string cheese	trådost
+3952	strip	strimmel
+3953	stripe	strimmel
+3954	stroll	slentre
+3955	structure	struktur
+3956	studio	studie
+3957	studio shot	studiebillede
+3958	stuff	ting og sager
+3959	stuffed animal	krammedyr
+3960	stuffed toy	plysdyr
+3961	stuffing	fyld
+3962	stump	stub
+3963	stunning	betagende
+3964	stunt	stunt
+3965	stupa	stupa
+3966	style	stil
+3967	stylus	stylus
+3968	submarine	ubåd
+3969	submarine sandwich	baguettesandwich
+3970	submarine water	under vandet
+3971	suburb	forstad
+3972	subway	metro
+3973	subway station	metrostation
+3974	subwoofer	subwoofer
+3975	succulent	sukkulent
+3976	suede	ruskind
+3977	sugar	sukker
+3978	sugar bowl	sukkerskål
+3979	sugar cane	sukkerrør
+3980	sugar cube	sukkerknald
+3981	suit	habit
+3982	suite	suite
+3983	summer	sommer
+3984	summer evening	sommeraften
+3985	summit	tinde
+3986	sun	sol
+3987	sun hat	solhat
+3988	sunbathe	solbade
+3989	sunday	søndag
+3990	sundial	solur
+3991	sunflower	solsikke
+3992	sunflower field	solsikkemark
+3993	sunflower seed	solsikkekerne
+3994	sunglasses	solbriller
+3995	sunny	solrigt
+3996	sunrise	solopgang
+3997	sunset	solnedgang
+3998	sunshade	parasol
+3999	sunshine	solskin
+4000	super bowl	Super Bowl
+4001	sports car	sportsvogn
+4002	superhero	superhelt
+4003	supermarket	supermarked
+4004	supermarket shelf	supermarkedshylde
+4005	supermodel	supermodel
+4006	supporter	tilhænger
+4007	surf	brænding
+4008	surface	overflade
+4009	surfboard	surfbræt
+4010	surfer	surfer
+4011	surgeon	kirurg
+4012	surgery	operation
+4013	surround	omgive
+4014	sushi	sushi
+4015	sushi bar	sushibar
+4016	suspenders	seler
+4017	suspension	affjedring
+4018	suspension bridge	hængebro
+4019	suv	SUV
+4020	swallow	svale
+4021	swallowtail butterfly	svalehale
+4022	swamp	sump
+4023	swan	svane
+4024	swan boat	svanebåd
+4025	sweat pant	joggingbukser
+4026	sweatband	svedbånd
+4027	sweater	sweater
+4028	sweatshirt	sweatshirt
+4029	sweet	slik
+4030	sweet potato	sød kartoffel
+4031	swim	svømme
+4032	swim cap	badehætte
+4033	swimmer	svømmer
+4034	swimming hole	badested
+4035	swimming pool	svømmehal
+4036	swing	gynge
+4037	swing bridge	drejebro
+4038	swinge	svinge
+4039	swirl	hvirvel
+4040	switch	afbryder
+4041	swivel chair	drejestol
+4042	sword	sværd
+4043	swordfish	sværdfisk
+4044	symbol	symbol
+4045	symmetry	symmetri
+4046	synagogue	synagoge
+4047	syringe	sprøjte
+4048	syrup	sirup
+4049	system	system
+4050	t shirt	t-shirt
+4051	t-shirt	t-shirt
+4052	tabasco sauce	tabasco
+4053	tabby	stribet kat
+4054	table tennis racket	bordtennisbat
+4055	table top	bordplade
+4056	tablecloth	bordug
+4057	tablet computer	tablet
+4058	tableware	service
+4059	tachometer	omdrejningstæller
+4060	tackle	tackling
+4061	taco	taco
+4062	tae kwon do	taekwondo
+4063	tai chi	tai chi
+4064	tail	hale
+4065	tailor	skrædder
+4066	take	tage
+4067	takeoff	afgang
+4068	talk	samtale
+4069	tambourine	tamburin
+4070	tan	solbrændthed
+4071	tangerine	tangerin
+4072	tape	tape
+4073	tapestry	gobelin
+4074	tarmac	rullebane
+4075	taro	taro
+4076	tarp	presenning
+4077	tart	tarte
+4078	tassel	kvast
+4079	taste	smag
+4080	tatami	tatami
+4081	tattoo	tatovering
+4082	tattoo artist	tatovør
+4083	tavern	værtshus
+4084	tea	te
+4085	tea bag	tebrev
+4086	tea party	teselskab
+4087	tea plantation	teplantage
+4088	tea pot	tekande
+4089	tea set	testel
+4090	teach	undervise
+4091	teacher	lærer
+4092	teacup	tekop
+4093	teal	petrol
+4094	team photo	holdbillede
+4095	team presentation	holdpræsentation
+4096	tear	tåre
+4097	technician	tekniker
+4098	technology	teknologi
+4099	teddy	teddybjørn
+4100	tee	tee
+4101	teenager	teenager
+4102	telegraph pole	telefonpæl
+4103	zoom lens	zoomobjektiv
+4104	telescope	teleskop
+4105	television	fjernsyn
+4106	television camera	tv-kamera
+4107	television room	tv-stue
+4108	television studio	tv-studie
+4109	temperature	temperatur
+4110	temple	tempel
+4111	tempura	tempura
+4112	tennis	tennis
+4113	tennis court	tennisbane
+4114	tennis match	tenniskamp
+4115	tennis net	tennisnet
+4116	tennis player	tennisspiller
+4117	tennis racket	tennisketsjer
+4118	tent	telt
+4119	tequila	tequila
+4120	terminal	terminal
+4121	terrace	terrasse
+4122	terrain	terræn
+4123	terrarium	terrarium
+4124	territory	territorium
+4125	test	test
+4126	test match	testkamp
+4127	test tube	reagensglas
+4128	text	tekst
+4129	text message	sms
+4130	textile	tekstil
+4131	texture	tekstur
+4132	thanksgiving	thanksgiving
+4133	thanksgiving dinner	thanksgivingmiddag
+4134	theater	teater
+4135	theatre actor	teaterskuespiller
+4136	therapy	terapi
+4137	thermometer	termometer
+4138	thermos	termokande
+4139	thermos bottle	termoflaske
+4140	thermostat	termostat
+4141	thicket	tykning
+4142	thimble	fingerbøl
+4143	thing	ting
+4144	thinking	tænke
+4145	thistle	tidsel
+4146	throne	trone
+4147	throne room	tronsal
+4148	throw	kaste
+4149	throw pillow	pyntepude
+4150	thunder	torden
+4151	thunderstorm	tordenvejr
+4152	thyme	timian
+4153	tiara	diadem
+4154	tick	flåt
+4155	ticket	billet
+4156	ticket booth	billetluge
+4157	tide pool	tidevandspøl
+4158	tie	slips
+4159	tiger	tiger
+4160	tight	stram
+4161	tile	flise
+4162	tile flooring	flisegulv
+4163	tile roof	tegltag
+4164	tile wall	flisevæg
+4165	tin	blikdåse
+4166	tinfoil	sølvpapir
+4167	tinsel	glimmer
+4168	tiramisu	tiramisu
+4169	tire	dæk (hjul)
+4170	tissue	papirlommetørklæde
+4171	toast	ristet brød
+4172	toaster	brødrister
+4173	tobacco	tobak
+4174	tobacco pipe	tobakspibe
+4175	toddler	småbarn
+4176	toe	tå
+4177	tofu	tofu
+4178	toilet bowl	toiletkumme
+4179	toilet seat	toiletsæde
+4180	toiletry	toiletartikel
+4181	tokyo tower	Tokyo Tower
+4182	tomato	tomat
+4183	tomato sauce	tomatsauce
+4184	tomato soup	tomatsuppe
+4185	tomb	gravmæle
+4186	tong	køkkentang
+4187	tongs	køkkentang
+4188	tool	værktøj
+4189	toolbox	værktøjskasse
+4190	toothbrush	tandbørste
+4191	toothpaste	tandpasta
+4192	toothpick	tandstik
+4193	topiary garden	formklippet have
+4194	topping	topping
+4195	torch	fakkel
+4196	tornado	tornado
+4197	tortilla	tortilla
+4198	tortoise	landskildpadde
+4199	tote bag	mulepose
+4200	totem pole	totempæl
+4201	totoro	Totoro
+4202	toucan	tukan
+4203	touch	røre ved
+4204	touchdown	touchdown
+4205	tour	rundtur
+4206	tour bus	turistbus
+4207	tour guide	rejseleder
+4208	tourist	turist
+4209	tourist attraction	turistattraktion
+4210	tournament	turnering
+4211	tow truck	kranvogn
+4212	towel	håndklæde
+4213	towel bar	håndklædestang
+4214	tower block	højhus
+4215	tower bridge	Tower Bridge
+4216	town	by
+4217	town square	torv
+4218	toy	legetøj
+4219	toy car	legetøjsbil
+4220	toy gun	legetøjspistol
+4221	toyshop	legetøjsbutik
+4222	track	spor
+4223	tractor	traktor
+4224	trade	handel
+4225	tradition	tradition
+4226	traditional	traditionel
+4227	traffic	trafik
+4228	traffic cone	trafikkegle
+4229	traffic congestion	trafikprop
+4230	traffic jam	trafikprop
+4231	traffic sign	færdselstavle
+4232	trail	vandresti
+4233	trailer	anhænger
+4234	trailer truck	sættevogn
+4235	train	tog
+4236	train bridge	jernbanebro
+4237	train car	togvogn
+4238	train interior	toginteriør
+4239	train track	jernbanespor
+4240	train window	togvindue
+4241	trainer	træner
+4242	training	træning
+4243	training bench	træningsbænk
+4244	training ground	træningsanlæg
+4245	trolley	sporvogn
+4246	trampoline	trampolin
+4247	transformer	transformer
+4248	transparency	gennemsigtighed
+4249	travel	rejse
+4250	tray	serveringsbakke
+4251	treadmill	løbebånd
+4252	treat	godbid
+4253	tree	træ
+4254	tree branch	gren
+4255	tree farm	planteskole
+4256	tree frog	løvfrø
+4257	tree house	træhus
+4258	tree root	trærod
+4259	tree trunk	træstamme
+4260	trial	retssag
+4261	triangle	trekant
+4262	triathlon	triatlon
+4263	tribe	stamme
+4264	tributary	biflod
+4265	trick	trick
+4266	tricycle	trehjulet cykel
+4267	trim	pyntliste
+4268	trio	trio
+4269	tripod	stativ
+4270	trombone	basun
+4271	troop	tropper
+4272	trophy	trofæ
+4273	trophy cup	pokal
+4274	tropic	troperne
+4275	trout	ørred
+4276	truck	lastbil
+4277	truck driver	lastbilchauffør
+4278	tub	balje
+4279	tube	rør (tube)
+4280	tugboat	slæbebåd
+4281	tulip	tulipan
+4282	tuna	tun
+4283	tundra	tundra
+4284	tunnel	tunnel
+4285	turbine	turbine
+4286	turkey	kalkun
+4287	turn	dreje
+4288	turnip	kålroe
+4289	turquoise	turkis
+4290	turret	lille tårn
+4291	turtle	skildpadde
+4292	tusk	stødtand
+4293	tv actor	tv-skuespiller
+4294	tv cabinet	tv-møbel
+4295	tv drama	tv-drama
+4296	tv genre	tv-genre
+4297	tv personality	tv-personlighed
+4298	tv show	tv-program
+4299	tv sitcom	sitcom
+4300	tv tower	tv-tårn
+4301	twig	kvist
+4302	twilight	skumring
+4303	twin	tvilling
+4304	twine	sejlgarn
+4305	twist	drejning
+4306	type	type
+4307	type on	taste
+4308	typewriter	skrivemaskine
+4309	ukulele	ukulele
+4310	ultraman	Ultraman
+4311	umbrella	paraply
+4312	underclothes	undertøj
+4313	underwater	under vandet
+4314	unicorn	enhjørning
+4315	uniform	uniform
+4316	universe	univers
+4317	university	universitet
+4318	up	oppe
+4319	urban	urban
+4320	urinal	pissoir
+4321	urn	urne
+4322	use	bruge
+4323	utensil	redskab
+4324	utility room	bryggers
+4325	vacuum	støvsuger
+4326	valley	dal
+4327	valve	ventil
+4328	vampire	vampyr
+4329	van	varevogn
+4330	vanilla	vanilje
+4331	vanity	makeupbord
+4332	variety	mangfoldighed
+4333	vase	vase
+4334	vault	hvælving
+4335	vector cartoon illustration	vektortegning
+4336	vector icon	vektorikon
+4337	vegetable	grøntsag
+4338	vegetable garden	køkkenhave
+4339	vegetable market	grøntsagsmarked
+4340	vegetation	vegetation
+4341	vehicle	køretøj
+4342	veil	slør
+4343	vein	blodåre
+4344	velvet	fløjl
+4345	vending machine	salgsautomat
+4346	vendor	sælger
+4347	vent	ventilationsrist
+4348	vespa	Vespa
+4349	vessel	kar
+4350	vest	vest
+4351	vet	dyrlæge
+4352	veteran	veteran
+4353	veterinarians office	dyrlægeklinik
+4354	viaduct	viadukt
+4355	video	video
+4356	video camera	videokamera
+4357	video game	videospil
+4358	videotape	videobånd
+4359	view mirror	bakspejl
+4360	vigil	mindehøjtidelighed
+4361	villa	villa
+4362	village	landsby
+4363	vine	vinranke
+4364	vinegar	eddike
+4365	vineyard	vinmark
+4366	violence	vold
+4367	violet	viol
+4368	violin	violin
+4369	violinist	violinist
+4370	violist	bratschist
+4371	vision	syn
+4372	visor	skyggehue
+4373	vodka	vodka
+4374	volcano	vulkan
+4375	volleyball	volleyball
+4376	volleyball court	volleyballbane
+4377	volleyball player	volleyballspiller
+4378	volunteer	frivillig
+4379	voyage	sørejse
+4380	vulture	grib
+4381	waffle	vaffel
+4382	waffle iron	vaffeljern
+4383	wagon	vogn
+4384	wagon wheel	vognhjul
+4385	waist	talje
+4386	waiter	tjener
+4387	waiting hall	ventehal
+4388	waiting room	venteværelse
+4389	walk	gå
+4390	walking	spadseretur
+4391	walking cane	spadserestok
+4392	wall clock	vægur
+4393	wallpaper	tapet
+4394	walnut	valnød
+4395	walrus	hvalros
+4396	war	krig
+4397	warehouse	lagerhal
+4398	warm	varm
+4399	warning sign	advarselsskilt
+4400	warrior	kriger
+4401	warship	krigsskib
+4402	warthog	vortesvin
+4403	wash	vaske
+4404	washer	vaskemaskine
+4405	washing	vaske
+4406	washing machine	vaskemaskine
+4407	wasp	hveps
+4408	waste	affald
+4409	waste container	affaldscontainer
+4410	watch	armbåndsur
+4411	water	vand
+4412	water bird	vandfugl
+4413	water buffalo	vandbøffel
+4414	water cooler	vandautomat
+4415	water drop	vanddråbe
+4416	water feature	vandkunst
+4417	water heater	vandvarmer
+4418	water level	vandstand
+4419	water lily	åkande
+4420	water park	vandland
+4421	water pipe	vandrør
+4422	water purifier	vandfilter
+4423	water ski	vandski
+4424	water sport	vandsport
+4425	water surface	vandoverflade
+4426	water tower	vandtårn
+4427	watercolor	akvarel
+4428	watercolor illustration	akvarelillustration
+4429	watercolor painting	akvarelmaleri
+4430	waterfall	vandfald
+4431	watering can	vandkande
+4432	watermark overlay stamp	vandmærke
+4433	watermelon	vandmelon
+4434	waterproof jacket	regnjakke
+4435	waterway	vandvej
+4436	wave	bølge
+4437	wax	voks
+4438	weapon	våben
+4439	wear	bære
+4440	weather	vejr
+4441	vane	vejrhane
+4442	web	net
+4443	webcam	webcam
+4444	wedding	bryllup
+4445	wedding ring	vielsesring
+4446	wedding bouquet	brudebuket
+4447	wedding cake	bryllupskage
+4448	wedding couple	brudepar
+4449	wedding invitation	bryllupsinvitation
+4450	wedding party	bryllupsselskab
+4451	wedding photo	bryllupsbillede
+4452	wedding photographer	bryllupsfotograf
+4453	wedding photography	bryllupsfotografi
+4454	wedding reception	bryllupsfest
+4455	wedge	kile
+4456	weed	ukrudt
+4457	weight	vægt (tyngde)
+4458	weight scale	badevægt
+4459	welder	svejser
+4460	well	brønd
+4461	western food	vestlig mad
+4462	western restaurant	vestlig restaurant
+4463	wet	våd
+4464	wet bar	hjemmebar
+4465	wet suit	våddragt
+4466	wetland	vådområde
+4467	wetsuit	våddragt
+4468	whale	hval
+4469	whale shark	hvalhaj
+4470	wheat	hvede
+4471	wheat field	hvedemark
+4472	wheel	hjul
+4473	wheelchair	kørestol
+4474	wheelie	wheelie
+4475	whipped cream	flødeskum
+4476	whisk	piskeris
+4477	whisker	knurhår
+4478	whiskey	whisky
+4479	whistle	fløjte (signal)
+4480	white	hvid
+4481	white house	Det Hvide Hus
+4482	white wine	hvidvin
+4483	whiteboard	whiteboard
+4484	wicket	wicket
+4485	wide	bred
+4486	wield	svinge
+4487	wig	paryk
+4488	Wii	Wii
+4489	Wii controller	Wii-controller
+4490	wild	vild
+4491	wildebeest	gnu
+4492	wildfire	naturbrand
+4493	wildflower	vild blomst
+4494	wildlife	vilde dyr
+4495	willow	pil (træ)
+4496	wind	vind
+4497	wind chime	vindspil
+4498	wind farm	vindmøllepark
+4499	wind turbine	vindmølle
+4500	windmill	vejrmølle
+4501	window	vindue
+4502	window box	altankasse
+4503	window display	vinduesudstilling
+4504	window frame	vinduesramme
+4505	window screen	myggenet
+4506	window seat	vinduesplads
+4507	window sill	vindueskarm
+4508	wiper	vinduesvisker
+4509	windshield	forrude
+4510	windy	blæsende
+4511	wine bottle	vinflaske
+4512	wine cooler	vinkøler
+4513	wine cabinet	vinskab
+4514	wine cellar	vinkælder
+4515	wine glass	vinglas
+4516	wine rack	vinreol
+4517	wine tasting	vinsmagning
+4518	winery	vingård
+4519	wing	vinge
+4520	winter	vinter
+4521	winter melon	voksgræskar
+4522	winter morning	vintermorgen
+4523	winter scene	vinterscene
+4524	winter sport	vintersport
+4525	winter storm	vinterstorm
+4526	wire	ståltråd
+4527	wisteria	blåregn
+4528	witch	heks
+4529	witch hat	heksehat
+4530	wok	wok
+4531	wolf	ulv
+4532	woman	kvinde
+4533	wood	træ (materiale)
+4534	wood duck	brudeand
+4535	wood floor	trægulv
+4536	wood wall	trævæg
+4537	wood-burning stove	brændeovn
+4538	wooden spoon	træske
+4539	woodland	skovområde
+4540	woodpecker	spætte
+4541	woodworking plane	høvl
+4542	wool	uld
+4543	job	arbejde
+4544	work card	medarbejderkort
+4545	workbench	arbejdsbænk
+4546	worker	arbejder
+4547	workplace	arbejdsplads
+4548	workshop	værksted
+4549	world	verden
+4550	worm	orm
+4551	worship	gudstjeneste
+4552	wound	sår
+4553	wrap	wrap
+4554	wrap dress	slå-om-kjole
+4555	wrapping paper	gavepapir
+4556	wrestle	bryde
+4557	wrestler	bryder
+4558	wrinkle	rynke
+4559	wristband	armbånd
+4560	write	skrive
+4561	writer	skribent
+4562	writing	skrifttype
+4563	writing brush	skrivepensel
+4564	writing desk	skrivebord
+4565	yacht	yacht
+4566	yak	yak
+4567	yard	have
+4568	yellow	gul
+4569	yoga	yoga
+4570	yoga mat	yogamåtte
+4571	yoghurt	yoghurt
+4572	yoke	åg
+4573	yolk	æggeblomme
+4574	youth	ungdom
+4575	youth hostel	vandrerhjem
+4576	yurt	jurte
+4577	zebra	zebra
+4578	zebra crossing	fodgængerfelt
+4579	zen garden	zenhave
+4580	zip	lynlås
+4581	zipper	lynlås
+4582	zombie	zombie
+4583	zongzi	zongzi
+4584	zoo	zoo

@@ -1,0 +1,4595 @@
+# Zobrazované názvy klíčových slov AI v češtině, verze 1.
+# Základ: slovník RAM++ (ram-plus-tags-v1.txt, 4585 pojmů,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# Anglické pojmy pocházejí z RAM++ (Recognize Anything Plus, Apache License 2.0, viz
+# THIRD-PARTY-NOTICES.txt); sloupec zobrazení je překlad pro FerrumPix.
+# Sloupce oddělené tabulátorem: index výstupu modelu (řádek seznamu, od 0),
+# kanonický anglický pojem, zobrazení, volitelně dřívější zobrazení (viz AiTagNames-de.tsv).
+# Ukládá se vždy kanonický pojem; tento soubor mění zobrazení a hledání a, je-li tento jazyk
+# zvolen pro XMP, slovo v doprovodném souboru.
+# Jazyk: čeština (cs).
+0	3D CG rendering	3D počítačová grafika
+1	3D glasses	3D brýle
+2	abacus	počitadlo
+3	abalone	ušeň
+4	monastery	klášter
+5	belly	břicho
+6	academy	akademie
+7	accessory	doplněk
+8	accident	nehoda
+9	accordion	akordeon
+10	acorn	žalud
+11	acrylic paint	akrylová barva
+12	act	vystoupení
+13	action	akce
+14	action film	akční film
+15	activity	aktivita
+16	actor	herec
+17	adaptation	adaptace
+18	add	přidávání
+19	adhesive tape	lepicí páska
+20	adjust	nastavování
+21	adult	dospělý
+22	adventure	dobrodružství
+23	advertisement	reklama
+24	antenna	anténa
+25	aerobics	aerobik
+26	spray can	sprej
+27	afro	afro účes
+28	agriculture	zemědělství
+29	aid	pomoc
+30	air conditioner	klimatizační jednotka
+31	air conditioning	klimatizace
+32	air sock	větrný rukáv
+33	aircraft cabin	kabina letadla
+34	aircraft model	model letadla
+35	air field	letiště (malé)
+36	air line	letecká společnost
+37	airliner	dopravní letadlo
+38	airman	letec
+39	plane	letadlo
+40	airplane window	okno letadla
+41	airport	letiště
+42	airport runway	vzletová a přistávací dráha
+43	airport terminal	letištní terminál
+44	airship	vzducholoď
+45	airshow	letecká show
+46	aisle	průchod mezi řadami
+47	alarm	poplach
+48	alarm clock	budík
+49	mollymawk	albatros
+50	album	album
+51	album cover	obal alba
+52	alcohol	alkohol
+53	alcove	výklenek
+54	algae	řasa (vodní)
+55	alley	ulička
+56	almond	mandle
+57	aloe vera	aloe vera
+58	alp	horská louka
+59	alpaca	alpaka
+60	alphabet	abeceda
+61	german shepherd	německý ovčák
+62	altar	oltář
+63	amber	jantar
+64	ambulance	sanitka
+65	bald eagle	orel bělohlavý
+66	American shorthair	americká krátkosrstá kočka
+67	amethyst	ametyst
+68	amphitheater	amfiteátr
+69	amplifier	zesilovač
+70	amusement park	zábavní park
+71	amusement ride	pouťová atrakce
+72	anchor	kotva
+73	ancient	starověký
+74	anemone	sasanka
+75	angel	anděl
+76	angle	úhel
+77	animal	zvíře
+78	animal sculpture	socha zvířete
+79	animal shelter	útulek pro zvířata
+80	animation	animace
+81	animation film	animovaný film
+82	animator	animátor
+83	anime	anime
+84	ankle	kotník
+85	anklet	řetízek na kotník
+86	anniversary	výročí
+87	trench coat	trenčkot
+88	ant	mravenec
+89	antelope	antilopa
+90	antique	starožitnost
+91	antler	parohy
+92	anvil	kovadlina
+93	apartment	byt
+94	ape	lidoop
+95	app	aplikace
+96	app icon	ikona aplikace
+97	appear	objevení se
+98	appearance	vzhled
+99	appetizer	předkrm
+100	applause	potlesk
+101	apple	jablko
+102	apple juice	jablečný džus
+103	apple pie	jablečný koláč
+104	apple tree	jabloň
+105	applesauce	jablečné pyré
+106	appliance	domácí spotřebič
+107	appointment	schůzka
+108	approach	přibližování
+109	apricot	meruňka
+110	apron	zástěra
+111	aqua	akvamarínová
+112	aquarium	akvárium
+113	aquarium fish	akvarijní ryba
+114	aqueduct	akvadukt
+115	arcade	herna
+116	arcade machine	arkádový automat
+117	arch	oblouk
+118	arch bridge	obloukový most
+119	archaelogical excavation	archeologický vykopávka
+120	archery	lukostřelba
+121	archipelago	souostroví
+122	architect	architekt
+123	architecture	architektura
+124	archive	archiv
+125	archway	klenutý průchod
+126	area	oblast
+127	arena	aréna
+128	argument	hádka
+129	arm	paže
+130	armadillo	pásovec
+131	armband	páska na rukávu
+132	armchair	křeslo
+133	armoire	šatní skříň
+134	armor	brnění
+135	army	armáda
+136	army base	vojenská základna
+137	army tank	tank
+138	array	uspořádání
+139	arrest	zatčení
+140	arrow	šipka
+141	art	umění
+142	art exhibition	umělecká výstava
+143	art gallery	umělecká galerie
+144	art print	umělecký tisk
+145	art school	umělecká škola
+146	art studio	ateliér
+147	art vector illustration	vektorová ilustrace
+148	artichoke	artyčok
+149	article	článek
+150	artifact	artefakt
+151	artist	umělec
+152	artists loft	umělecký loft
+153	ash	popel
+154	ashtray	popelník
+155	asia temple	asijský chrám
+156	asparagus	chřest
+157	asphalt road	asfaltová silnice
+158	assemble	sestavování
+159	assembly	shromáždění
+160	assembly line	montážní linka
+161	association	spolek
+162	astronaut	astronaut
+163	astronomer	astronom
+164	athlete	sportovec
+165	athletic	sportovní
+166	atlas	atlas
+167	atm	bankomat
+168	atmosphere	atmosféra
+169	atrium	atrium
+170	attach	připevňování
+171	fighter jet	stíhačka
+172	attend	účast
+173	attraction	pamětihodnost
+174	atv	čtyřkolka
+175	eggplant	lilek
+176	auction	aukce
+177	audi	Audi
+178	audio	audio
+179	auditorium	posluchárna
+180	aurora	polární záře
+181	author	autor
+182	auto factory	automobilka
+183	auto mechanic	automechanik
+184	auto part	autodíl
+185	auto show	autoveletrh
+186	auto showroom	autosalon
+187	car battery	autobaterie
+188	automobile make	automobilová značka
+189	automobile model	model auta
+190	motor vehicle	motorové vozidlo
+191	autumn	podzim
+192	autumn forest	podzimní les
+193	autumn leave	podzimní listí
+194	autumn park	podzimní park
+195	autumn tree	podzimní strom
+196	avatar	avatar
+197	avenue	alej
+198	aviator sunglasses	pilotky
+199	avocado	avokádo
+200	award	ocenění
+201	award ceremony	předávání cen
+202	award winner	laureát
+203	shed	kůlna
+204	ax	sekera
+205	azalea	azalka
+206	baboon	pavián
+207	baby	miminko
+208	baby bottle	kojenecká láhev
+209	baby carriage	kočárek
+210	baby clothe	kojenecké oblečení
+211	baby elephant	slůně
+212	baby food	dětská výživa
+213	baby seat	dětská autosedačka
+214	baby shower	baby shower
+215	back	záda
+216	backdrop	kulisa
+217	backlight	protisvětlo
+218	backpack	batoh
+219	backyard	dvorek
+220	bacon	slanina
+221	badge	odznak
+222	badger	jezevec
+223	badlands	badlands
+224	badminton	badminton
+225	badminton racket	badmintonová raketa
+226	bag	taška
+227	bagel	bagel
+228	bagpipe	dudy
+229	baguette	bageta
+230	bait	návnada
+231	baked goods	pečivo
+232	baker	pekař
+233	bakery	pekárna
+234	baking	pečení
+235	baking sheet	plech na pečení
+236	balance	rovnováha
+237	balance car	hoverboard
+238	balcony	balkon
+239	ball	míč
+240	ball pit	bazének s míčky
+241	ballerina	balerína
+242	ballet	balet
+243	ballet dancer	baletní tanečník
+244	ballet skirt	tutu
+245	balloon	balónek
+246	balloon arch	balónkový oblouk
+247	baseball player	hráč baseballu
+248	ballroom	plesový sál
+249	bamboo	bambus
+250	bamboo forest	bambusový les
+251	banana	banán
+252	banana bread	banánový chlebíček
+253	banana leaf	banánový list
+254	banana tree	banánovník
+255	band	kapela
+256	band aid	náplast
+257	bandage	obvaz
+258	headscarf	šátek na hlavu
+259	bandeau	bandeau
+260	bangs	ofina
+261	bracelet	náramek
+262	balustrade	balustráda
+263	banjo	banjo
+264	bank	banka
+265	bank card	bankovní karta
+266	bank vault	trezor
+267	banknote	bankovka
+268	banner	banner
+269	banquet	banket
+270	banquet hall	slavnostní sál
+271	banyan tree	banyán
+272	baozi	baozi
+273	baptism	křest
+274	bar	bar
+275	bar code	čárový kód
+276	bar stool	barová stolička
+277	barbecue	grilování
+278	barbecue grill	gril
+279	barbell	velká činka
+280	barber	holič
+281	barber shop	holičství
+282	barbie	Barbie
+283	barge	nákladní člun
+284	barista	barista
+285	bark	kůra
+286	barley	ječmen
+287	barn	stodola
+288	barn owl	sova pálená
+289	barn door	vrata stodoly
+290	barrel	sud
+291	barricade	barikáda
+292	barrier	zábrana
+293	handcart	ruční vozík
+294	bartender	barman
+295	baseball	baseball
+296	baseball base	baseballová meta
+297	baseball bat	baseballová pálka
+298	baseball hat	kšiltovka
+299	baseball stadium	baseballový stadion
+300	baseball game	baseballový zápas
+301	baseball glove	baseballová rukavice
+302	baseball pitcher	nadhazovač
+303	baseball team	baseballový tým
+304	baseball uniform	baseballový dres
+305	basement	sklep
+306	basil	bazalka
+307	basin	nádrž
+308	basket	koš
+309	basket container	košík
+310	basketball	basketbal
+311	basketball backboard	basketbalová deska
+312	basketball coach	basketbalový trenér
+313	basketball court	basketbalové hřiště
+314	basketball game	basketbalový zápas
+315	basketball hoop	basketbalový koš
+316	basketball player	basketbalista
+317	basketball stadium	basketbalová hala
+318	basketball team	basketbalový tým
+319	bass	basa
+320	bass guitar	baskytara
+321	bass horn	tuba
+322	bassist	baskytarista
+323	bat	netopýr
+324	bath	koupel
+325	bath heater	koupelnový zářič
+326	bath mat	koupelnová předložka
+327	bath towel	osuška
+328	swimwear	plavky
+329	bathrobe	župan
+330	bathroom	koupelna
+331	bathroom accessory	koupelnový doplněk
+332	bathroom cabinet	koupelnová skříňka
+333	bathroom door	dveře do koupelny
+334	bathroom mirror	koupelnové zrcadlo
+335	bathroom sink	umyvadlo
+336	toilet paper	toaletní papír
+337	bathroom window	koupelnové okno
+338	batman	Batman
+339	wand	kouzelná hůlka
+340	batter	pálkař
+341	battery	baterie
+342	battle	bitva
+343	battle rope	tréninkové lano
+344	battleship	bitevní loď
+345	bay	záliv
+346	bay bridge	Bay Bridge
+347	bay window	arkýřové okno
+348	bayberry	voskovník červený
+349	bazaar	bazar
+350	beach	pláž
+351	beach ball	plážový míč
+352	beach chair	plážové lehátko
+353	beach house	plážový dům
+354	beach hut	plážová chatka
+355	beach towel	plážová osuška
+356	beach volleyball	plážový volejbal
+357	lighthouse	maják
+358	bead	korálek
+359	beagle	bígl
+360	beak	zobák
+361	beaker	kádinka
+362	beam	trám
+363	bean	fazole
+364	bean bag chair	sedací vak
+365	beanbag	sedací vak
+366	bear	medvěd
+367	bear cub	medvídě
+368	beard	vousy
+369	beast	bestie
+370	beat	bití
+371	beautiful	krásný
+372	beauty	krása
+373	beauty salon	kosmetický salon
+374	beaver	bobr
+375	bed	postel
+376	bedcover	přehoz
+377	bed frame	rám postele
+378	bedroom	ložnice
+379	bedding	ložní prádlo
+380	bedpan	podložní mísa
+381	bedroom window	okno ložnice
+382	bedside lamp	noční lampička
+383	bee	včela
+384	beech tree	buk
+385	beef	hovězí maso
+386	beekeeper	včelař
+387	beeper	pager
+388	beer	pivo
+389	beer bottle	pivní láhev
+390	beer can	plechovka piva
+391	beer garden	pivní zahrádka
+392	beer glass	pivní sklenice
+393	beer hall	pivnice
+394	beet	řepa
+395	beetle	brouk
+396	beige	béžová
+397	clock	hodiny
+398	bell pepper	paprika
+399	bell tower	zvonice
+400	belt	opasek
+401	belt buckle	přezka opasku
+402	bench	lavice
+403	bend	zatáčka
+404	bengal tiger	tygr indický
+405	bento	bento
+406	beret	baret
+407	berry	bobule
+408	berth	lůžko v kajutě
+409	beverage	nápoj
+410	bib	bryndák
+411	bibimbap	bibimbap
+412	bible	Bible
+413	bichon	bišon
+414	bicycle	jízdní kolo
+415	bicycle helmet	cyklistická helma
+416	bicycle wheel	pneumatika jízdního kola
+417	biker	motorkář
+418	bidet	bidet
+419	big ben	Big Ben
+420	bike lane	cyklopruh
+421	bike path	cyklostezka
+422	bike racing	cyklistický závod
+423	bike ride	cyklovýlet
+424	bikini	bikiny
+425	bikini top	vršek plavek
+426	bill	účet
+427	billard	kulečník
+428	billboard	billboard
+429	billiard table	kulečníkový stůl
+430	bin	odpadkový koš
+431	binder	šanon
+432	binocular	dalekohled
+433	biology laboratory	biologická laboratoř
+434	biplane	dvouplošník
+435	birch	bříza
+436	birch tree	bříza
+437	bird	pták
+438	bird bath	ptačí napajedlo
+439	bird feeder	krmítko pro ptáky
+440	bird house	ptačí budka
+441	bird nest	ptačí hnízdo
+442	birdbath	ptačí napajedlo
+443	bird cage	ptačí klec
+444	birth	narození
+445	birthday	narozeniny
+446	birthday cake	narozeninový dort
+447	birthday candle	narozeninová svíčka
+448	birthday card	narozeninové přání
+449	birthday party	narozeninová oslava
+450	biscuit	sušenka
+451	bishop	biskup
+452	bison	bizon
+453	bit	kousek
+454	bite	kousnutí
+455	black	černá
+456	black sheep	černá ovce
+457	blackberry	ostružina
+458	blackbird	kos
+459	blackboard	tabule
+460	blacksmith	kovář
+461	blade	čepel
+462	blanket	deka
+463	sports coat	sako
+464	bleacher	tribuna
+465	blender	mixér
+466	blessing	požehnání
+467	blind	žaluzie
+468	eye mask	maska na oči
+469	flasher	blikající světlo
+470	snowstorm	sněhová bouře
+471	block	blok
+472	blog	blog
+473	blood	krev
+474	bloom	květ
+475	blossom	květ
+476	blouse	halenka
+477	blow	foukání
+478	hair drier	fén
+479	blowfish	čtverzubec
+480	blue	modrá
+481	blue artist	modrý umělec
+482	blue jay	sojkovec chocholatý
+483	blue sky	modrá obloha
+484	blueberry	borůvka
+485	bluebird	azurovec
+486	pig	prase
+487	board	deska
+488	board eraser	houba na tabuli
+489	board game	desková hra
+490	boardwalk	dřevěná lávka
+491	boat	loď
+492	boat deck	paluba lodi
+493	boat house	kůlna na lodě
+494	paddle	pádlo
+495	boat ride	projížďka lodí
+496	bobfloat	splávek
+497	bobcat	rys červený
+498	body	tělo
+499	bodyboard	bodyboard
+500	bodybuilder	kulturista
+501	boiled egg	vařené vejce
+502	boiler	kotel
+503	bolo tie	bolo kravata
+504	bolt	svorník
+505	bomb	bomba
+506	bomber	bombardér
+507	bonasa umbellu	jeřábek kanadský
+508	bone	kost
+509	bonfire	táborák
+510	bonnet	čepec
+511	bonsai	bonsaj
+512	book	kniha
+513	book cover	obálka knihy
+514	bookcase	knihovnička
+515	folder	složka
+516	bookmark	záložka
+517	bookshelf	police na knihy
+518	bookstore	knihkupectví
+519	boom microphone	mikrofon na tyči
+520	boost	tah
+521	boot	vysoká bota
+522	border	hranice
+523	Border collie	border kolie
+524	botanical garden	botanická zahrada
+525	bottle	láhev
+526	bottle cap	korunkový uzávěr
+527	bottle opener	otvírák na lahve
+528	bottle screw	napínák
+529	bougainvillea	bugenvilea
+530	boulder	balvan
+531	bouquet	kytice
+532	boutique	butik
+533	boutique hotel	butikový hotel
+534	bow	mašle
+535	bow tie	motýlek
+536	bow window	arkýřové okno
+537	bowl	mísa
+538	bowling	bowling
+539	bowling alley	bowlingová dráha
+540	bowling ball	bowlingová koule
+541	bowling equipment	bowlingové vybavení
+542	box	bedna
+543	box girder bridge	most s komorovým nosníkem
+544	box turtle	dosnatka
+545	boxer	boxer
+546	underdrawers	spodky
+547	boxing	box
+548	boxing glove	boxerská rukavice
+549	boxing ring	boxerský ring
+550	boy	chlapec
+551	brace	rovnátka
+552	bracket	držák
+553	braid	cop
+554	brain	mozek
+555	brake	brzda
+556	brake light	brzdové světlo
+557	branch	větev
+558	brand	značka
+559	brandy	brandy
+560	brass	mosaz
+561	brass plaque	mosazná tabulka
+562	bread	chléb
+563	breadbox	chlebník
+564	break	přestávka
+565	breakfast	snídaně
+566	seawall	nábřežní zeď
+567	chest	hruď
+568	brewery	pivovar
+569	brick	cihla
+570	brick building	cihlová budova
+571	wall	stěna
+572	brickwork	zdivo
+573	wedding dress	svatební šaty
+574	bride	nevěsta
+575	groom	ženich
+576	bridesmaid	družička
+577	bridge	most
+578	bridle	uzdečka
+579	briefcase	aktovka
+580	bright	jasný
+581	brim	krempa
+582	broach	brož
+583	broadcasting	rozhlasové vysílání
+584	broccoli	brokolice
+585	bronze	bronz
+586	bronze medal	bronzová medaile
+587	bronze sculpture	bronzová plastika
+588	bronze statue	bronzová socha
+589	brooch	brož
+590	creek	potok
+591	broom	koště
+592	broth	vývar
+593	brown	hnědá
+594	brown bear	medvěd hnědý
+595	brownie	brownie
+596	brunch	brunch
+597	brunette	brunetka
+598	brush	kartáč
+599	coyote	kojot
+600	brussels sprout	růžičková kapusta
+601	bubble	bublina
+602	bubble gum	žvýkačka
+603	bubble tea	bubble tea
+604	bucket cabinet	skříňka na kbelíky
+605	shield	štít
+606	bud	pupen
+607	buddha	Buddha
+608	buffalo	buvol
+609	buffet	bufet
+610	bug	hmyz
+611	build	stavění
+612	builder	stavební dělník
+613	building	budova
+614	building block	stavební kostka
+615	building facade	fasáda budovy
+616	building material	stavební materiál
+617	lamp	lampa
+618	bull	býk
+619	bulldog	buldok
+620	bullet	náboj
+621	bullet train	vysokorychlostní vlak
+622	bulletin board	nástěnka
+623	bulletproof vest	neprůstřelná vesta
+624	bullfighting	býčí zápasy
+625	megaphone	megafon
+626	bullring	aréna pro býčí zápasy
+627	bumblebee	čmelák
+628	bumper	nárazník
+629	roll	rohlík
+630	bundle	svazek
+631	bungee	bungee jumping
+632	bunk bed	patrová postel
+633	bunker	bunkr
+634	bunny	zajíček
+635	buoy	bóje
+636	bureau	kancelář
+637	burial chamber	pohřební komora
+638	burn	popálenina
+639	burrito	burrito
+640	bus	autobus
+641	bus driver	řidič autobusu
+642	bus interior	interiér autobusu
+643	bus station	autobusové nádraží
+644	bus stop	autobusová zastávka
+645	bus window	okno autobusu
+646	bush	keř
+647	business	byznys
+648	business card	vizitka
+649	business executive	vedoucí pracovník
+650	business suit	obchodní oblek
+651	business team	obchodní tým
+652	business woman	podnikatelka
+653	businessman	podnikatel
+654	bust	busta
+655	butcher	řezník
+656	butchers shop	řeznictví
+657	butte	stolová hora
+658	butter	máslo
+659	cream	smetana
+660	butterfly	motýl
+661	butterfly house	motýlí dům
+662	button	knoflík
+663	buttonwood	platan
+664	buy	nakupování
+665	taxi	taxi
+666	cabana	plážová kabinka
+667	cabbage	zelí
+668	cabin	chata
+669	cabin car	kabina lanovky
+670	cabinet	skříň
+671	cabinetry	obývací stěna
+672	cable	kabel
+673	cable car	lanovka
+674	cactus	kaktus
+675	cafe	kavárna
+676	canteen	jídelna
+677	cage	klec
+678	cake	koláč
+679	cake stand	stojan na dort
+680	calculator	kalkulačka
+681	caldron	kotlík
+682	calendar	kalendář
+683	calf	tele
+684	call	telefonát
+685	phone box	telefonní budka
+686	calligraphy	kaligrafie
+687	calm	klidný
+688	camcorder	ruční videokamera
+689	camel	velbloud
+690	camera	fotoaparát
+691	camera lens	objektiv fotoaparátu
+692	camouflage	maskování
+693	camp	tábor
+694	camper	obytný vůz
+695	campfire	táborák
+696	camping	kempování
+697	campsite	kemp
+698	campus	kampus
+699	can	plechovka
+700	can opener	otvírák na konzervy
+701	canal	kanál
+702	canary	kanár
+703	cancer	rakovina
+704	candle	svíčka
+705	candle holder	svícen
+706	candy	bonbon
+707	candy bar	čokoládová tyčinka
+708	candy cane	cukrová hůlka
+709	candy store	obchod se sladkostmi
+710	cane	vycházková hůl
+711	jar	sklenice
+712	cannon	dělo
+713	canopy	baldachýn
+714	canopy bed	postel s nebesy
+715	cantaloupe	cukrový meloun
+716	cantilever bridge	konzolový most
+717	canvas	plátno
+718	canyon	kaňon
+719	cap	čepice
+720	cape	pelerína
+721	cape cod	Cape Cod
+722	cappuccino	cappuccino
+723	capsule	kapsle
+724	captain	kapitán
+725	capture	úlovek
+726	car	auto
+727	car dealership	prodejce aut
+728	car door	dveře auta
+729	car interior	interiér auta
+730	car logo	logo auta
+731	car mirror	zrcátko auta
+732	parking lot	parkoviště
+733	car seat	autosedačka
+734	car show	přehlídka aut
+735	car wash	myčka aut
+736	car window	okno auta
+737	caramel	karamel
+738	card	karta
+739	card game	karetní hra
+740	cardboard	lepenka
+741	cardboard box	kartonová krabice
+742	cardigan	kardigan
+743	cardinal	kardinál
+744	cargo	náklad
+745	cargo aircraft	nákladní letadlo
+746	cargo ship	nákladní loď
+747	caribbean	Karibik
+748	carnation	karafiát
+749	carnival	karneval
+750	carnivore	masožravec
+751	carousel	kolotoč
+752	carp	kapr
+753	carpenter	tesař
+754	carpet	koberec
+755	slipper	bačkora
+756	house finch	hýl mexický
+757	coach	trenér
+758	dalmatian	dalmatin
+759	aircraft carrier	letadlová loď
+760	carrot	mrkev
+761	carrot cake	mrkvový dort
+762	carry	nošení
+763	cart	vozík
+764	carton	karton
+765	cartoon	kreslený film
+766	cartoon character	kreslená postava
+767	cartoon illustration	kreslená ilustrace
+768	cartoon style	kreslený styl
+769	carve	vyřezávání
+770	case	pouzdro
+771	cash	hotovost
+772	cashew	kešu
+773	casino	kasino
+774	casserole	zapékaná mísa
+775	cassette	kazeta
+776	cassette deck	kazetový magnetofon
+777	plaster bandage	sádrový obvaz
+778	casting	odlitek
+779	castle	zámek
+780	cat	kočka
+781	cat bed	pelíšek pro kočku
+782	cat food	krmivo pro kočky
+783	cat furniture	kočičí nábytek
+784	cat tree	škrabadlo
+785	catacomb	katakomba
+786	catamaran	katamarán
+787	catamount	puma
+788	catch	chytání
+789	catcher	chytač
+790	caterpillar	housenka
+791	catfish	sumec
+792	cathedral	katedrála
+793	cattle	skot
+794	catwalk	přehlídkové molo
+795	catwalk show	módní přehlídka
+796	cauliflower	květák
+797	cave	jeskyně
+798	caviar	kaviár
+799	CD	CD
+800	CD player	CD přehrávač
+801	cedar	cedr
+802	ceiling	strop
+803	ceiling fan	stropní ventilátor
+804	celebrate	oslavování
+805	celebration	oslava
+806	celebrity	celebrita
+807	celery	celer
+808	cello	violoncello
+809	smartphone	chytrý telefon
+810	cement	cement
+811	graveyard	hřbitov
+812	centerpiece	ozdoba stolu
+813	centipede	stonožka
+814	ceramic	keramika
+815	ceramic tile	keramická dlaždice
+816	cereal	müsli
+817	ceremony	obřad
+818	certificate	listina
+819	chain	řetěz
+820	chain saw	motorová pila
+821	chair	židle
+822	chairlift	sedačková lanovka
+823	daybed	válenda
+824	chalet	horská chata
+825	chalice	kalich
+826	chalk	křída
+827	chamber	komora
+828	chameleon	chameleon
+829	champagne	šampaňské
+830	champagne flute	sklenka na šampaňské
+831	champion	šampion
+832	championship	mistrovství
+833	chandelier	lustr
+834	changing table	přebalovací pult
+835	channel	kanál
+836	chap	chlápek
+837	chapel	kaple
+838	character sculpture	figurální plastika
+839	charcoal	dřevěné uhlí
+840	charge	nabíjení
+841	charger	nabíječka
+842	chariot	válečný vůz
+843	charity	dobročinnost
+844	charity event	charitativní akce
+845	charm	přívěsek
+846	graph	graf
+847	chase	pronásledování
+848	chassis	podvozek
+849	check	šek
+850	checkbook	šeková knížka
+851	chessboard	šachovnice
+852	checklist	kontrolní seznam
+853	cheer	jásání
+854	cheerlead	cheerleading
+855	cheese	sýr
+856	cheeseburger	cheeseburger
+857	cheesecake	tvarohový dort
+858	cheetah	gepard
+859	chef	kuchař
+860	chemical compound	chemická sloučenina
+861	chemist	chemik
+862	chemistry	chemie
+863	chemistry lab	chemická laboratoř
+864	cheongsam	čchi-pchao
+865	cherry	třešeň
+866	cherry blossom	třešňový květ
+867	cherry tomato	cherry rajče
+868	cherry tree	třešeň (strom)
+869	chess	šachy
+870	chestnut	kaštan
+871	chicken	slepice
+872	chicken breast	kuřecí prsa
+873	chicken coop	kurník
+874	chicken salad	kuřecí salát
+875	chicken wing	kuřecí křídlo
+876	garbanzo	cizrna
+877	chiffonier	komoda
+878	chihuahua	čivava
+879	child	dítě
+880	child actor	dětský herec
+881	childs room	dětský pokoj
+882	chile	chilli
+883	chili dog	chili hot dog
+884	chimney	komín
+885	chimpanzee	šimpanz
+886	chinaware	porcelán
+887	chinese cabbage	pekingské zelí
+888	chinese garden	čínská zahrada
+889	chinese knot	čínský uzel
+890	chinese rose	čínská růže
+891	chinese tower	čínská věž
+892	chip	čip
+893	chipmunk	čipmank
+894	chisel	dláto
+895	chocolate	čokoláda
+896	chocolate bar	tabulka čokolády
+897	chocolate cake	čokoládový dort
+898	chocolate chip	čokoládový kousek
+899	chocolate chip cookie	čokoládová sušenka
+900	chocolate milk	kakao
+901	chocolate mousse	čokoládová pěna
+902	truffle	lanýž
+903	choir	sbor
+904	kitchen knife	kuchyňský nůž
+905	cutting board	prkénko
+906	chopstick	hůlka na jídlo
+907	christmas	Vánoce
+908	christmas ball	vánoční ozdobná koule
+909	christmas card	vánoční přání
+910	christmas decoration	vánoční dekorace
+911	christmas dinner	vánoční večeře
+912	christmas eve	Štědrý den
+913	christmas hat	santovská čepice
+914	christmas light	světelný řetěz
+915	christmas market	vánoční trh
+916	christmas ornament	ozdoba na stromeček
+917	christmas tree	vánoční stromek
+918	chrysanthemum	chryzantéma
+919	church	kostel
+920	church tower	kostelní věž
+921	cider	cidre
+922	cigar	doutník
+923	cigar box	krabice na doutníky
+924	cigarette	cigareta
+925	cigarette case	pouzdro na cigarety
+926	waistband	pas kalhot
+927	cinema	kino
+928	photographer	fotograf
+929	cinnamon	skořice
+930	circle	kruh
+931	circuit	elektrický obvod
+932	circuit board	deska plošných spojů
+933	circus	cirkus
+934	water tank	nádrž na vodu
+935	citrus fruit	citrusový plod
+936	city	město
+937	city bus	městský autobus
+938	city hall	radnice
+939	city nightview	město v noci
+940	city park	městský park
+941	city skyline	panorama města
+942	city square	náměstí
+943	city street	městská ulice
+944	city wall	městské hradby
+945	city view	pohled na město
+946	clam	mušle
+947	clarinet	klarinet
+948	clasp	spona
+949	class	třída
+950	classic	klasický
+951	classroom	učebna
+952	clavicle	klíční kost
+953	claw	dráp
+954	clay	hlína
+955	pottery	hrnčířské zboží
+956	clean	uklízení
+957	clean room	čistá místnost
+958	cleaner	uklízeč
+959	cleaning product	čisticí prostředek
+960	clear	čirý
+961	cleat	kopačka
+962	clementine	klementinka
+963	client	zákazník
+964	cliff	sráz
+965	climb	lezení
+966	climb mountain	horolezectví
+967	climber	lezec
+968	clinic	klinika
+969	clip	svorka
+970	clip art	klipart
+971	clipboard	psací podložka
+972	clipper	strojek na vlasy
+973	clivia	klívie
+974	cloak	pelerína
+975	clogs	dřevák
+976	close-up	detailní záběr
+977	closet	vestavěná skříň
+978	cloth	látka
+979	clothe	ošacení
+980	clothing	oblečení
+981	clothespin	kolíček na prádlo
+982	clothesline	šňůra na prádlo
+983	clothing store	obchod s oblečením
+984	cloud	mrak
+985	cloud forest	mlžný les
+986	cloudy	zataženo
+987	clover	jetel
+988	joker	žolík
+989	clown fish	klaun očkatý
+990	club	klub
+991	clutch	spojka
+992	clutch bag	psaníčko
+993	coal	uhlí
+994	coast	pobřeží
+995	coat	kabát
+996	coatrack	stojanový věšák
+997	cob	kukuřičný klas
+998	cock	kohout
+999	cockatoo	kakadu
+1000	cocker	kokršpaněl
+1001	cockpit	kokpit
+1002	roach	šváb
+1003	cocktail	koktejl
+1004	cocktail dress	koktejlové šaty
+1005	cocktail shaker	šejkr
+1006	cocktail table	odkládací stolek
+1007	cocoa	kakao
+1008	coconut	kokosový ořech
+1009	coconut tree	kokosová palma
+1010	coffee	káva
+1011	coffee bean	kávové zrno
+1012	coffee cup	šálek na kávu
+1013	coffee machine	kávovar
+1014	coffee shop	kavárna
+1015	coffeepot	konvice na kávu
+1016	coffin	rakev
+1017	cognac	koňak
+1018	spiral	spirála
+1019	coin	mince
+1020	coke	kola
+1021	colander	cedník
+1022	cold	chlad
+1023	slaw	zelný salát
+1024	collaboration	spolupráce
+1025	collage	koláž
+1026	collection	sbírka
+1027	college student	student
+1028	sheepdog	pastevecký pes
+1029	crash	srážka
+1030	color	barva
+1031	coloring book	omalovánky
+1032	coloring material	výtvarné potřeby
+1033	pony	pony
+1034	pillar	sloup
+1035	comb	hřeben
+1036	combination lock	kódový zámek
+1037	comic	komiks
+1038	comedy	komedie
+1039	comedy film	filmová komedie
+1040	comet	kometa
+1041	comfort	pohodlí
+1042	comfort food	jídlo pro dobrou náladu
+1043	comic book	komiksový sešit
+1044	comic book character	komiksová postava
+1045	comic strip	komiksový strip
+1046	commander	velitel
+1047	commentator	komentátor
+1048	community	komunita
+1049	commuter	dojíždějící
+1050	company	firma
+1051	compass	kompas
+1052	compete	soutěžení
+1053	contest	soutěž
+1054	competitor	soutěžící
+1055	composer	skladatel
+1056	composition	kompozice
+1057	compost	kompost
+1058	computer	počítač
+1059	computer box	počítačová skříň
+1060	computer chair	kancelářská židle
+1061	computer desk	počítačový stůl
+1062	keyboard	klávesnice
+1063	computer monitor	počítačový monitor
+1064	computer room	počítačová učebna
+1065	computer screen	obrazovka
+1066	computer tower	počítač typu tower
+1067	concept car	koncepční vůz
+1068	concert	koncert
+1069	concert hall	koncertní sál
+1070	conch	mořský plž
+1071	concrete	beton
+1072	condiment	dochucovadlo
+1073	condom	kondom
+1074	condominium	byt v osobním vlastnictví
+1075	conductor	dirigent
+1076	cone	kužel
+1077	meeting	porada
+1078	conference center	konferenční centrum
+1079	conference hall	konferenční sál
+1080	meeting room	zasedací místnost
+1081	confetti	konfety
+1082	conflict	konflikt
+1083	confluence	soutok
+1084	connect	spojování
+1085	connector	konektor
+1086	conservatory	zimní zahrada
+1087	constellation	souhvězdí
+1088	construction site	staveniště
+1089	construction worker	stavař
+1090	contain	obsahování
+1091	container	zásobník
+1092	container ship	kontejnerová loď
+1093	continent	kontinent
+1094	profile	profil
+1095	contract	smlouva
+1096	control	ovládání
+1097	control tower	řídicí věž
+1098	convenience store	večerka
+1099	convention	sjezd
+1100	conversation	rozhovor
+1101	converter	adaptér
+1102	convertible	kabriolet
+1103	transporter	dodávka
+1104	cook	kuchař
+1105	cooking	vaření
+1106	cooking spray	olej ve spreji
+1107	cooker	sporák
+1108	cool	cool
+1109	cooler	chladicí box
+1110	copper	měď
+1111	copy	kopie
+1112	coral	korál
+1113	coral reef	korálový útes
+1114	rope	lano
+1115	corded phone	šňůrový telefon
+1116	liquor	lihovina
+1117	corgi	korgi
+1118	cork	korek
+1119	corkboard	korková tabule
+1120	cormorant	kormorán
+1121	corn	kukuřice
+1122	corn field	kukuřičné pole
+1123	cornbread	kukuřičný chléb
+1124	corner	roh
+1125	trumpet	trubka
+1126	cornice	římsa
+1127	cornmeal	kukuřičná mouka
+1128	corral	ohrada
+1129	corridor	chodba
+1130	corset	korzet
+1131	cosmetic	kosmetika
+1132	cosmetics brush	kosmetický štětec
+1133	cosmetics mirror	kosmetické zrcátko
+1134	cosplay	cosplay
+1135	costume	kostým
+1136	costumer film designer	kostýmní výtvarník
+1137	infant bed	dětská postýlka
+1138	cottage	chalupa
+1139	cotton	bavlna
+1140	cotton candy	cukrová vata
+1141	couch	gauč
+1142	countdown	odpočítávání
+1143	counter	pult
+1144	counter top	pracovní deska
+1145	country artist	country hudebník
+1146	country house	venkovský dům
+1147	country lane	polní cesta
+1148	country pop artist	country-popový hudebník
+1149	countryside	venkov
+1150	coupe	kupé
+1151	couple	pár
+1152	couple photo	fotka páru
+1153	courgette	cuketa
+1154	course	kurz
+1155	court	hřiště
+1156	courthouse	soudní budova
+1157	courtyard	nádvoří
+1158	cousin	bratranec
+1159	coverall	kombinéza
+1160	cow	kráva
+1161	cowbell	kravský zvonec
+1162	cowboy	kovboj
+1163	cowboy boot	kovbojská bota
+1164	cowboy hat	kovbojský klobouk
+1165	crab	krab
+1166	crabmeat	krabí maso
+1167	crack	prasklina
+1168	cradle	kolébka
+1169	craft	řemeslo
+1170	craftsman	řemeslník
+1171	cranberry	brusinka
+1172	crane	jeřáb
+1173	crape	krep
+1174	crapper	záchod
+1175	crate	přepravka
+1176	crater lake	kráterové jezero
+1177	lobster	humr
+1178	crayon	voskovka
+1179	cream cheese	smetanový sýr
+1180	cream pitcher	konvička na mléko
+1181	create	tvoření
+1182	creature	stvoření
+1183	credit card	kreditní karta
+1184	crescent	srpek měsíce
+1185	croissant	croissant
+1186	crest	erb
+1187	crew	posádka
+1188	cricket	kriket
+1189	cricket ball	kriketový míček
+1190	cricket team	kriketový tým
+1191	cricketer	hráč kriketu
+1192	crochet	háčkování
+1193	crock pot	pomalý hrnec
+1194	crocodile	krokodýl
+1195	crop	plodina
+1196	crop top	crop top
+1197	cross	kříž
+1198	crossbar	břevno
+1199	crossroad	křižovatka
+1200	crosstalk	komická dvojice
+1201	crosswalk	přechod pro chodce
+1202	crouton	krutony
+1203	crow	vrána
+1204	crowbar	páčidlo
+1205	crowd	dav
+1206	crowded	přeplněný
+1207	crown	koruna
+1208	crt screen	CRT obrazovka
+1209	crucifix	krucifix
+1210	cruise	výletní plavba
+1211	cruise ship	výletní loď
+1212	cruiser	křižník
+1213	crumb	drobek
+1214	crush	drcení
+1215	crutch	berle
+1216	crystal	krystal
+1217	cub	mládě
+1218	cube	krychle
+1219	cucumber	okurka
+1220	cue	tágo
+1221	cuff	manžeta
+1222	cufflink	manžetový knoflíček
+1223	cuisine	kuchyně
+1224	farmland	orná půda
+1225	cup	šálek
+1226	cupcake	cupcake
+1227	cupid	Amor
+1228	curb	obrubník
+1229	curl	kudrna
+1230	hair roller	natáčka
+1231	currant	rybíz
+1232	currency	měna
+1233	curry	kari
+1234	curtain	závěs
+1235	curve	křivka
+1236	pad	polštářek
+1237	customer	zákazník
+1238	cut	stříhání
+1239	cutlery	příbor
+1240	cycle	cyklus
+1241	cycling	cyklistika
+1242	cyclone	cyklon
+1243	cylinder	válec
+1244	cymbal	činel
+1245	cypress	cypřiš
+1246	cypress tree	cypřiš
+1247	dachshund	jezevčík
+1248	daffodil	narcis
+1249	dagger	dýka
+1250	dahlia	jiřina
+1251	daikon	ředkev
+1252	dairy	mléčný výrobek
+1253	daisy	sedmikráska
+1254	dam	přehrada
+1255	damage	škoda
+1256	damp	vlhký
+1257	dance	tanec
+1258	dance floor	taneční parket
+1259	dance room	taneční sál
+1260	dancer	tanečník
+1261	dandelion	pampeliška
+1262	dark	tmavý
+1263	darkness	tma
+1264	dart	šipka (do terče)
+1265	dartboard	terč na šipky
+1266	dashboard	palubní deska
+1267	date	datle
+1268	daughter	dcera
+1269	dawn	svítání
+1270	day bed	válenda
+1271	daylight	denní světlo
+1272	deadbolt	zástrčný zámek
+1273	death	smrt
+1274	debate	debata
+1275	debris	trosky
+1276	decanter	karafa
+1277	deck	paluba
+1278	decker bus	patrový autobus
+1279	decor	dekor
+1280	decorate	zdobení
+1281	decorative picture	nástěnný obraz
+1282	deer	jelen
+1283	defender	obránce
+1284	deity	božstvo
+1285	delicatessen	lahůdkářství
+1286	deliver	doručování
+1287	demolition	demolice
+1288	monster	monstrum
+1289	demonstration	demonstrace
+1290	den	doupě
+1291	denim jacket	džínová bunda
+1292	dentist	zubař
+1293	department store	obchodní dům
+1294	depression	deprese
+1295	derby	derby
+1296	dermopathy	kožní onemocnění
+1297	desert	poušť
+1298	desert road	pouštní silnice
+1299	design	design
+1300	designer	designér
+1301	table	stůl
+1302	table lamp	stolní lampa
+1303	desktop	pracovní plocha
+1304	desktop computer	stolní počítač
+1305	dessert	dezert
+1306	destruction	zničení
+1307	detective	detektiv
+1308	detergent	prací prostředek
+1309	dew	rosa
+1310	dial	ciferník
+1311	diamond	diamant
+1312	diaper	plena
+1313	diaper bag	přebalovací taška
+1314	journal	deník
+1315	die	hrací kostka
+1316	diet	dieta
+1317	excavator	bagr
+1318	number	číslo
+1319	digital clock	digitální hodiny
+1320	dill	kopr
+1321	dinner	večeře
+1322	rowboat	veslice
+1323	dining room	jídelna (pokoj)
+1324	dinner party	večírek s večeří
+1325	dinning table	jídelní stůl
+1326	dinosaur	dinosaurus
+1327	dip	dip
+1328	diploma	diplom
+1329	direct	řízení
+1330	director	režisér
+1331	dirt	zemina
+1332	dirt bike	terénní motorka
+1333	dirt field	hliněné hřiště
+1334	dirt road	polní cesta
+1335	dirt track	plochá dráha
+1336	disaster	katastrofa
+1337	disciple	učedník
+1338	disco	diskotéka
+1339	disco ball	disko koule
+1340	discotheque	diskotéka
+1341	disease	nemoc
+1342	plate	talíř
+1343	dish antenna	satelitní parabola
+1344	dish washer	myčka nádobí
+1345	dishrag	hadřík na nádobí
+1346	dishes	nádobí
+1347	dishsoap	prostředek na nádobí
+1348	Disneyland	Disneyland
+1349	dispenser	dávkovač
+1350	display	displej
+1351	display window	výloha
+1352	trench	příkop
+1353	dive	potápění
+1354	diver	potápěč
+1355	diving board	skokanské prkno
+1356	paper cup	papírový kelímek
+1357	dj	DJ
+1358	doberman	dobrman
+1359	dock	přístaviště
+1360	doctor	lékař
+1361	document	dokument
+1362	documentary	dokumentární film
+1363	dog	pes
+1364	dog bed	pelíšek pro psa
+1365	dog breed	psí plemeno
+1366	dog collar	obojek pro psa
+1367	dog food	krmivo pro psy
+1368	dog house	psí bouda
+1369	doll	panenka
+1370	dollar	dolar
+1371	dollhouse	domeček pro panenky
+1372	dolly	transportní vozík
+1373	dolphin	delfín
+1374	dome	kupole
+1375	domicile	bydliště
+1376	domino	domino
+1377	donkey	osel
+1378	donut	donut
+1379	doodle	čmáranice
+1380	door	dveře
+1381	door handle	klika
+1382	doormat	rohožka
+1383	doorplate	jmenovka na dveřích
+1384	doorway	vchod
+1385	dormitory	studentská kolej
+1386	dough	těsto
+1387	downtown	centrum města
+1388	dozer	buldozer
+1389	drag	tažení
+1390	dragon	drak
+1391	dragonfly	vážka
+1392	drain	odtok
+1393	drama	drama
+1394	drama film	filmové drama
+1395	draw	kreslení
+1396	drawer	šuplík
+1397	drawing	kresba
+1398	drawing pin	připínáček
+1399	pigtail	culík
+1400	dress	šaty
+1401	dress hat	dámský klobouk
+1402	dress shirt	společenská košile
+1403	dress shoe	společenská obuv
+1404	dress suit	společenský oblek
+1405	dresser	komoda
+1406	dressing room	šatna
+1407	dribble	driblink
+1408	drift	drift
+1409	driftwood	naplavené dřevo
+1410	drill	vrtačka
+1411	drink	drink
+1412	drinking water	pitná voda
+1413	drive	jízda
+1414	driver	řidič
+1415	driveway	příjezdová cesta
+1416	drone	dron
+1417	drop	kapka
+1418	droplight	závěsná lampa
+1419	dropper	kapátko
+1420	drought	sucho
+1421	medicine	lék
+1422	pharmacy	lékárna
+1423	drum	buben
+1424	drummer	bubeník
+1425	drumstick	palička
+1426	dry	suchý
+1427	duchess	vévodkyně
+1428	duck	kachna
+1429	duckbill	ptakopysk
+1430	duckling	kachňátko
+1431	duct tape	textilní lepicí páska
+1432	dude	týpek
+1433	duet	duet
+1434	duffel	námořnický vak
+1435	canoe	kánoe
+1436	dumbbell	jednoruční činka
+1437	dumpling	taštička z těsta
+1438	dune	duna
+1439	dunk	smeč
+1440	durian	durian
+1441	dusk	soumrak
+1442	dust	prach
+1443	garbage truck	popelářský vůz
+1444	dustpan	lopatka na smetí
+1445	duvet	peřina
+1446	DVD	DVD
+1447	dye	barvivo
+1448	eagle	orel
+1449	ear	ucho
+1450	earmuff	klapky na uši
+1451	earphone	sluchátka
+1452	earplug	špunt do uší
+1453	earring	náušnice
+1454	earthquake	zemětřesení
+1455	easel	malířský stojan
+1456	easter	Velikonoce
+1457	easter bunny	velikonoční zajíček
+1458	easter egg	velikonoční vajíčko
+1459	eat	jídlo
+1460	restaurant	restaurace
+1461	eclair	eclair
+1462	eclipse	zatmění
+1463	ecosystem	ekosystém
+1464	edit	úpravy
+1465	education	vzdělávání
+1466	educator	učitel
+1467	eel	úhoř
+1468	egg	vejce
+1469	egg roll	jarní závitek
+1470	egg tart	vaječný košíček
+1471	eggbeater	metlička
+1472	egret	volavka bílá
+1473	Eiffel tower	Eiffelova věž
+1474	elastic band	gumička
+1475	senior	senior
+1476	electric chair	elektrické křeslo
+1477	electric drill	vrtačka
+1478	electrician	elektrikář
+1479	electricity	elektřina
+1480	electron	elektron
+1481	electronic	elektronika
+1482	elephant	slon
+1483	elevation map	výšková mapa
+1484	elevator	výtah
+1485	elevator car	kabina výtahu
+1486	elevator door	dveře výtahu
+1487	elevator lobby	výtahová hala
+1488	elevator shaft	výtahová šachta
+1489	embankment	násep
+1490	embassy	velvyslanectví
+1491	embellishment	ozdoba
+1492	ember	žhavé uhlíky
+1493	emblem	znak
+1494	embroidery	výšivka
+1495	emerald	smaragd
+1496	emergency	nouzová situace
+1497	emergency service	záchranná služba
+1498	emergency vehicle	zásahové vozidlo
+1499	emotion	emoce
+1500	Empire State Building	Empire State Building
+1501	enamel	smalt
+1502	enclosure	výběh
+1503	side table	odkládací stolek
+1504	energy	energie
+1505	engagement	zasnoubení
+1506	engagement ring	zásnubní prsten
+1507	engine	motor
+1508	engine room	strojovna
+1509	engineer	inženýr
+1510	engineering	technika
+1511	english shorthair	britská krátkosrstá kočka
+1512	ensemble	soubor
+1513	enter	vstupování
+1514	entertainer	bavič
+1515	entertainment	zábava
+1516	entertainment center	televizní stěna
+1517	entrance	vstup
+1518	entrance hall	vstupní hala
+1519	envelope	obálka
+1520	equestrian	jezdec
+1521	equipment	vybavení
+1522	eraser	guma
+1523	erhu	erhu
+1524	erosion	eroze
+1525	escalator	eskalátor
+1526	escargot	hlemýžď zahradní
+1527	espresso	espreso
+1528	estate	panství
+1529	estuary	ústí řeky
+1530	eucalyptus tree	eukalyptus
+1531	evening	večer
+1532	evening dress	večerní šaty
+1533	evening light	večerní světlo
+1534	evening sky	večerní obloha
+1535	evening sun	večerní slunce
+1536	event	událost
+1537	evergreen	stálezelená rostlina
+1538	ewe	bahnice
+1539	excavation	vykopávky
+1540	exercise	trénink
+1541	exhaust hood	digestoř
+1542	exhibition	výstava
+1543	exit	východ
+1544	explorer	objevitel
+1545	explosion	exploze
+1546	extension cord	prodlužovací kabel
+1547	extinguisher	hasicí přístroj
+1548	extractor	odsavač
+1549	extrude	vytlačování
+1550	eye	oko
+1551	eye shadow	oční stíny
+1552	eyebrow	obočí
+1553	eyeliner	oční linka
+1554	fabric	tkanina
+1555	fabric store	obchod s látkami
+1556	facade	fasáda
+1557	face	obličej
+1558	face close-up	detail obličeje
+1559	face powder	pudr
+1560	face towel	ručník na obličej
+1561	facial tissue holder	krabička na kapesníky
+1562	facility	zařízení
+1563	factory	továrna
+1564	factory workshop	výrobní hala
+1565	fair	veletrh
+1566	fairground	pouť
+1567	fairy	víla
+1568	falcon	sokol
+1569	fall	podzim
+1570	family	rodina
+1571	family car	rodinné auto
+1572	family photo	rodinná fotka
+1573	family room	obývací pokoj
+1574	fan	ventilátor
+1575	fang	tesák
+1576	farm	statek
+1577	farmer	zemědělec
+1578	farmer market	farmářský trh
+1579	farmhouse	selské stavení
+1580	fashion	móda
+1581	fashion accessory	módní doplněk
+1582	fashion designer	módní návrhář
+1583	fashion girl	módní dívka
+1584	fashion illustration	módní ilustrace
+1585	fashion look	módní styl
+1586	fashion model	modelka
+1587	fashion show	módní přehlídka
+1588	fast food	rychlé občerstvení
+1589	fastfood restaurant	fast food restaurace
+1590	father	otec
+1591	faucet	vodovodní kohoutek
+1592	fault	zlom (geologický)
+1593	fauna	fauna
+1594	fawn	srnče
+1595	fax	fax
+1596	feast	hostina
+1597	feather	pero (ptačí)
+1598	fedora	fedora
+1599	feed	krmivo
+1600	feedbag	pytel na krmivo
+1601	feeding	krmení
+1602	feeding chair	dětská jídelní židlička
+1603	feline	kočkovitá šelma
+1604	mountain lion	puma
+1605	fence	plot
+1606	fender	blatník
+1607	fern	kapradina
+1608	ferret	fretka
+1609	ferris wheel	ruské kolo
+1610	ferry	trajekt
+1611	fertilizer	hnojivo
+1612	festival	festival
+1613	fiber	vlákno
+1614	fiction	fikce
+1615	fiction book	román
+1616	field	pole
+1617	field road	polní cesta
+1618	fig	fík
+1619	fight	boj
+1620	figure skater	krasobruslař
+1621	figurine	figurka
+1622	file	pilník
+1623	file photo	archivní fotografie
+1624	file cabinet	kartotéka
+1625	fill	plnění
+1626	film camera	filmová kamera
+1627	film director	filmový režisér
+1628	film format	filmový formát
+1629	film premiere	filmová premiéra
+1630	film producer	filmový producent
+1631	filming	natáčení
+1632	filter	filtr
+1633	fin	ploutev
+1634	hand	ruka
+1635	finish line	cílová čára
+1636	fir	jedle
+1637	fir tree	jedle
+1638	fire	oheň
+1639	fire alarm	požární hlásič
+1640	fire department	hasičský sbor
+1641	fire truck	hasičské auto
+1642	fire escape	požární schodiště
+1643	fire hose	hasičská hadice
+1644	fire pit	ohniště
+1645	fire station	hasičská zbrojnice
+1646	firecracker	petarda
+1647	fireman	hasič
+1648	fireplace	krb
+1649	firework	ohňostroj
+1650	firework display	ohňostroj
+1651	first-aid kit	lékárnička
+1652	fish	ryba
+1653	fish boat	rybářská loď
+1654	fish market	rybí trh
+1655	fish pond	rybník
+1656	fishbowl	kulaté akvárium
+1657	fisherman	rybář
+1658	fishing	rybaření
+1659	fishing boat	rybářská loď
+1660	fishing net	rybářská síť
+1661	fishing pole	rybářský prut
+1662	fishing village	rybářská vesnice
+1663	fitness	fitness
+1664	fitness course	zdravotní stezka
+1665	five	pět
+1666	fixture	svítidlo
+1667	fjord	fjord
+1668	flag	vlajka
+1669	flag pole	stožár
+1670	flake	vločka
+1671	flame	plamen
+1672	flamingo	plameňák
+1673	flannel	flanel
+1674	flap	klapka
+1675	flare	odlesk objektivu
+1676	flash	blesk (fotografický)
+1677	flask	placatka
+1678	flat	plochý
+1679	flatfish	platýs
+1680	flavor	chuť
+1681	flea	blecha
+1682	flea market	bleší trh
+1683	fleet	flotila
+1684	flight	let
+1685	flight attendant	letuška
+1686	flip	salto
+1687	flip-flop	žabka (obuv)
+1688	flipchart	flipchart
+1689	float	plutí
+1690	flock	hejno
+1691	flood	povodeň
+1692	floor	podlaha
+1693	floor fan	stojanový ventilátor
+1694	floor mat	předložka
+1695	floor plan	půdorys
+1696	floor window	francouzské okno
+1697	floral arrangement	květinová dekorace
+1698	florist	florista
+1699	floss	zubní nit
+1700	flour	mouka
+1701	flow	proudění
+1702	flower	květina
+1703	flower basket	košík s květinami
+1704	flower bed	záhon
+1705	flower box	truhlík
+1706	flower field	rozkvetlá louka
+1707	flower girl	holčička s květinami
+1708	flower market	květinový trh
+1709	fluid	kapalina
+1710	flush	splachování
+1711	flute	flétna
+1712	fly	moucha
+1713	fly fishing	muškaření
+1714	flyer	leták
+1715	horse	kůň
+1716	foam	pěna
+1717	fog	mlha
+1718	foggy	mlhavý
+1719	foie gra	husí játra
+1720	foil	fólie
+1721	folding chair	skládací židle
+1722	leaf	list
+1723	folk artist	lidový hudebník
+1724	folk dance	lidový tanec
+1725	folk rock artist	folk rockový hudebník
+1726	fondant	fondán
+1727	hotpot	ohnivý hrnec
+1728	font	písmo
+1729	food	jídlo
+1730	food coloring	potravinářské barvivo
+1731	food court	food court
+1732	food processor	kuchyňský robot
+1733	food stand	stánek s občerstvením
+1734	food truck	food truck
+1735	foosball	stolní fotbal
+1736	foot	chodidlo
+1737	foot bridge	lávka pro pěší
+1738	football	fotbal
+1739	football coach	fotbalový trenér
+1740	football college game	zápas univerzitního fotbalu
+1741	football match	fotbalový zápas
+1742	football field	fotbalové hřiště
+1743	football game	fotbalové utkání
+1744	football helmet	helma na americký fotbal
+1745	football player	fotbalista
+1746	football stadium	fotbalový stadion
+1747	football team	fotbalový tým
+1748	path	stezka
+1749	footprint	stopa
+1750	footrest	opěrka nohou
+1751	footstall	podstavec
+1752	footwear	obuv
+1753	forbidden city	Zakázané město
+1754	ford	brod
+1755	forehead	čelo
+1756	forest	les
+1757	forest fire	lesní požár
+1758	forest floor	lesní půda
+1759	forest path	lesní stezka
+1760	forest road	lesní cesta
+1761	forge	kovárna
+1762	fork	vidlička
+1763	forklift	vysokozdvižný vozík
+1764	form	formulář
+1765	formal garden	barokní zahrada
+1766	formation	formace
+1767	formula 1	Formule 1
+1768	fort	pevnost
+1769	fortification	opevnění
+1770	forward	útočník
+1771	fossil	zkamenělina
+1772	foundation	základy
+1773	fountain	fontána
+1774	fountain pen	plnicí pero
+1775	fox	liška
+1776	frame	rám
+1777	freckle	piha
+1778	highway	dálnice
+1779	lorry	nákladní auto
+1780	French	francouzský
+1781	French bulldog	francouzský buldoček
+1782	French fries	hranolky
+1783	French toast	chudý rytíř
+1784	freshener	osvěžovač vzduchu
+1785	fridge	lednice
+1786	fried chicken	smažené kuře
+1787	fried egg	volské oko
+1788	fried rice	smažená rýže
+1789	friendship	přátelství
+1790	frisbee	frisbee
+1791	frog	žába
+1792	frost	mráz
+1793	frosting	poleva
+1794	frosty	mrazivý
+1795	frozen	zmrzlý
+1796	fruit	ovoce
+1797	fruit cake	biskupský chlebíček
+1798	fruit dish	mísa s ovocem
+1799	fruit market	ovocný trh
+1800	fruit salad	ovocný salát
+1801	fruit stand	stánek s ovocem
+1802	fruit tree	ovocný strom
+1803	fruits shop	ovocnářství
+1804	fry	smažení
+1805	frying pan	pánev
+1806	fudge	fudge
+1807	fuel	palivo
+1808	fume hood	laboratorní digestoř
+1809	fun	legrace
+1810	funeral	pohřeb
+1811	fungi	houba
+1812	funnel	trychtýř
+1813	fur	srst
+1814	fur coat	kožich
+1815	furniture	nábytek
+1816	futon	futon
+1817	gadget	vychytávka
+1818	muzzle	náhubek
+1819	galaxy	galaxie
+1820	gallery	galerie
+1821	game	hra
+1822	game board	herní plán
+1823	game controller	herní ovladač
+1824	ham	šunka
+1825	gang	gang
+1826	garage	garáž
+1827	garage door	garážová vrata
+1828	garage kit	stavebnice figurky
+1829	garbage	odpadky
+1830	garden	zahrada
+1831	garden asparagus	chřest lékařský
+1832	garden hose	zahradní hadice
+1833	garden spider	křižák obecný
+1834	gardener	zahradník
+1835	gardening	zahradničení
+1836	garfield	Garfield
+1837	gargoyle	chrlič
+1838	wreath	věnec
+1839	garlic	česnek
+1840	garment	oděv
+1841	gas	plyn
+1842	gas station	čerpací stanice
+1843	gas stove	plynový sporák
+1844	gasmask	plynová maska
+1845	collect	sbírání
+1846	gathering	setkání
+1847	gauge	měřidlo
+1848	gazebo	altánek
+1849	gear	ozubené kolo
+1850	gecko	gekon
+1851	geisha	gejša
+1852	gel	gel
+1853	general store	smíšené zboží
+1854	generator	generátor
+1855	geranium	pelargonie
+1856	ghost	duch
+1857	gift	dárek
+1858	gift bag	dárková taška
+1859	gift basket	dárkový koš
+1860	gift box	dárková krabička
+1861	gift card	dárková karta
+1862	gift shop	obchod se suvenýry
+1863	gift wrap	balicí papír
+1864	gig	vystoupení
+1865	gin	gin
+1866	ginger	zázvor
+1867	gingerbread	perník
+1868	gingerbread house	perníková chaloupka
+1869	ginkgo tree	jinan
+1870	giraffe	žirafa
+1871	girl	dívka
+1872	give	dávání
+1873	glacier	ledovec
+1874	gladiator	gladiátor
+1875	glass bead	skleněný korálek
+1876	glass bottle	skleněná láhev
+1877	glass bowl	skleněná mísa
+1878	glass box	skleněná vitrína
+1879	glass building	skleněná budova
+1880	glass door	skleněné dveře
+1881	glass floor	skleněná podlaha
+1882	glass house	skleněný dům
+1883	glass jar	zavařovací sklenice
+1884	glass plate	skleněný talíř
+1885	glass table	skleněný stůl
+1886	glass vase	skleněná váza
+1887	glass wall	skleněná stěna
+1888	glass window	skleněné okno
+1889	glasses	brýle
+1890	glaze	glazura
+1891	glider	větroň
+1892	earth	Země
+1893	glove	rukavice
+1894	glow	záře
+1895	glue pudding	pudink z lepkavé rýže
+1896	go	chůze
+1897	go for	vyrážení
+1898	goal	branka
+1899	goalkeeper	brankář
+1900	goat	koza
+1901	goat cheese	kozí sýr
+1902	gobi	Gobi
+1903	goggles	ochranné brýle
+1904	gold	zlato
+1905	gold medal	zlatá medaile
+1906	Golden Gate Bridge	Golden Gate Bridge
+1907	golden retriever	zlatý retrívr
+1908	goldfish	zlatá rybka
+1909	golf	golf
+1910	golf cap	golfová čepice
+1911	golf cart	golfový vozík
+1912	golf club	golfová hůl
+1913	golf course	golfové hřiště
+1914	golfer	golfista
+1915	goose	husa
+1916	gorilla	gorila
+1917	gothic	gotický
+1918	gourd	tykev
+1919	government	vláda
+1920	government agency	úřad
+1921	gown	róba
+1922	graduate	absolvent
+1923	graduation	promoce
+1924	grain	obilí
+1925	grampus	plískavice šedá
+1926	grand prix	Grand Prix
+1927	grandfather	dědeček
+1928	grandmother	babička
+1929	grandparent	prarodiče
+1930	granite	žula
+1931	granola	granola
+1932	grape	hrozen
+1933	grapefruit	grapefruit
+1934	wine	víno
+1935	grass	tráva
+1936	grasshopper	kobylka
+1937	grassland	travnatá krajina
+1938	grassy	travnatý
+1939	grater	struhadlo
+1940	grave	hrob
+1941	gravel	štěrk
+1942	gravestone	náhrobek
+1943	gravy	šťáva z pečeně
+1944	gravy boat	omáčník
+1945	gray	šedá
+1946	graze	spásání
+1947	grazing	pastva
+1948	green	zelená
+1949	greenery	zeleň
+1950	greet	zdravení
+1951	greeting	pozdrav
+1952	greeting card	blahopřání
+1953	greyhound	chrt
+1954	grid	mřížka
+1955	griddle	grilovací deska
+1956	grill	gril
+1957	grille	maska chladiče
+1958	grilled eel	grilovaný úhoř
+1959	grind	mletí
+1960	grinder	mlýnek
+1961	grits	kukuřičná kaše
+1962	grocery bag	nákupní sáček
+1963	grotto	grota
+1964	ground squirrel	sysel
+1965	group	skupina
+1966	group photo	skupinová fotka
+1967	grove	háj
+1968	grow	růst
+1969	guacamole	guacamole
+1970	guard	stráž
+1971	guard dog	hlídací pes
+1972	guest house	penzion
+1973	guest room	pokoj pro hosty
+1974	guide	průvodce
+1975	guinea pig	morče
+1976	guitar	kytara
+1977	guitarist	kytarista
+1978	gulf	mořský záliv
+1979	gull	racek
+1980	gun	zbraň
+1981	gundam	Gundam
+1982	gurdwara	gurdwara
+1983	guzheng	guzheng
+1984	gym	posilovna
+1985	gymnast	gymnasta
+1986	habitat	stanoviště
+1987	hacker	hacker
+1988	hail	kroupy
+1989	hair	vlasy
+1990	hair color	barva vlasů
+1991	hair spray	lak na vlasy
+1992	hairbrush	kartáč na vlasy
+1993	haircut	střih vlasů
+1994	hairgrip	sponka do vlasů
+1995	hairnet	síťka na vlasy
+1996	hairpin	vlásenka
+1997	hairstyle	účes
+1998	half	polovina
+1999	hall	hala
+2000	halloween	Halloween
+2001	halloween costume	halloweenský kostým
+2002	halloween pumpkin	halloweenská dýně
+2003	halter top	top s límečkem kolem krku
+2004	hamburg	Hamburk
+2005	hamburger	hamburger
+2006	hami melon	meloun hami
+2007	hammer	kladivo
+2008	hammock	houpací síť
+2009	hamper	koš na prádlo
+2010	hamster	křeček
+2011	hand dryer	vysoušeč rukou
+2012	hand glass	ruční zrcátko
+2013	hand towel	ručník
+2014	handbag	kabelka
+2015	handball	házená
+2016	handcuff	pouta
+2017	handgun	pistole
+2018	handkerchief	kapesník
+2019	handle	rukojeť
+2020	handsaw	ruční pila
+2021	handshake	podání ruky
+2022	handstand	stoj na rukou
+2023	handwriting	rukopis
+2024	hanfu	chan-fu
+2025	hang	visení
+2026	hangar	hangár
+2027	hanger	ramínko
+2028	happiness	štěstí
+2029	harbor	přístav
+2030	harbor seal	tuleň obecný
+2031	hard rock artist	hardrockový hudebník
+2032	hardback book	kniha v pevné vazbě
+2033	safety helmet	ochranná přilba
+2034	hardware	hardware
+2035	hardware store	železářství
+2036	hardwood	tvrdé dřevo
+2037	hardwood floor	parkety
+2038	mouth organ	foukací harmonika
+2039	pipe organ	varhany
+2040	harpsichord	cembalo
+2041	harvest	sklizeň
+2042	harvester	kombajn
+2043	hassock	taburet
+2044	hat	klobouk
+2045	hatbox	krabice na klobouk
+2046	hautboy	hoboj
+2047	hawthorn	hloh
+2048	hay	seno
+2049	hayfield	senná louka
+2050	hazelnut	lískový ořech
+2051	head	hlava
+2052	head coach	hlavní trenér
+2053	headlight	světlomet
+2054	headboard	čelo postele
+2055	headdress	ozdoba hlavy
+2056	headland	mys
+2057	headquarter	ústředí
+2058	hearing	slyšení
+2059	heart	srdce
+2060	heart shape	tvar srdce
+2061	heat	horko
+2062	heater	topidlo
+2063	heather	vřes
+2064	hedge	živý plot
+2065	hedgehog	ježek
+2066	heel	pata
+2067	helicopter	vrtulník
+2068	heliport	heliport
+2069	helmet	helma
+2070	help	pomáhání
+2071	hen	slepice (samice)
+2072	henna	henna
+2073	herb	bylina
+2074	herd	stádo
+2075	hermit crab	rak poustevník
+2076	hero	hrdina
+2077	heron	volavka
+2078	hibiscus	ibišek
+2079	hibiscus flower	květ ibišku
+2080	hide	schovávání
+2081	high bar	hrazda
+2082	high heel	lodička na podpatku
+2083	highland	vysočina
+2084	highlight	odlesk
+2085	hike	turistika
+2086	hiker	pěší turista
+2087	hiking boot	turistická bota
+2088	hiking equipment	turistické vybavení
+2089	hill	kopec
+2090	hill country	pahorkatina
+2091	hill station	horské letovisko
+2092	hillside	svah
+2093	hindu temple	hinduistický chrám
+2094	hinge	pant
+2095	hip	kyčel
+2096	hip hop artist	hiphopový hudebník
+2097	hippo	hroch
+2098	historian	historik
+2099	historic	historický
+2100	history	dějiny
+2101	hockey	hokej
+2102	hockey arena	zimní stadion
+2103	hockey game	hokejový zápas
+2104	hockey player	hokejista
+2105	hockey stick	hokejka
+2106	hoe	motyka
+2107	hole	díra
+2108	vacation	dovolená
+2109	holly	cesmína
+2110	holothurian	sumýš
+2111	home	domov
+2112	home appliance	spotřebič
+2113	home base	domácí meta
+2114	home decor	bytové dekorace
+2115	home interior	interiér domu
+2116	home office	pracovna
+2117	home theater	domácí kino
+2118	homework	domácí úkol
+2119	hummus	hummus
+2120	honey	med
+2121	beehive	úl
+2122	honeymoon	líbánky
+2123	hood	kapuce
+2124	hoodie	mikina s kapucí
+2125	hook	hák
+2126	jump	skákání
+2127	horizon	obzor
+2128	hornbill	zoborožec
+2129	horned cow	rohatá kráva
+2130	hornet	sršeň
+2131	horror	horor
+2132	horror film	hororový film
+2133	horse blanket	deka pro koně
+2134	horse cart	koňský povoz
+2135	horse farm	hřebčín
+2136	horse ride	vyjížďka na koni
+2137	horseback	jízda na koni
+2138	horseshoe	podkova
+2139	hose	hadice
+2140	hospital	nemocnice
+2141	hospital bed	nemocniční lůžko
+2142	hospital room	nemocniční pokoj
+2143	host	hostitel
+2144	inn	hostinec
+2145	hot	horký
+2146	hot air balloon	horkovzdušný balón
+2147	hot dog	párek v rohlíku
+2148	hot sauce	pálivá omáčka
+2149	hot spring	horký pramen
+2150	hotel	hotel
+2151	hotel lobby	hotelová hala
+2152	hotel room	hotelový pokoj
+2153	hotplate	vařič
+2154	hourglass	přesýpací hodiny
+2155	house	dům
+2156	house exterior	fasáda domu
+2157	houseplant	pokojová rostlina
+2158	hoverboard	hoverboard
+2159	howler	vřešťan
+2160	huddle	shlukování
+2161	hug	objetí
+2162	hula hoop	hula hoop
+2163	person	osoba
+2164	humidifier	zvlhčovač vzduchu
+2165	hummingbird	kolibřík
+2166	humpback whale	keporkak
+2167	hunt	lov
+2168	hunting lodge	lovecká chata
+2169	hurdle	překážka
+2170	hurricane	hurikán
+2171	husky	husky
+2172	hut	chýše
+2173	hyaena	hyena
+2174	hybrid	hybrid
+2175	hydrangea	hortenzie
+2176	hydrant	hydrant
+2177	seaplane	hydroplán
+2178	ice	led
+2179	ice bag	sáček s ledem
+2180	polar bear	lední medvěd
+2181	ice cave	ledová jeskyně
+2182	icecream	zmrzlina
+2183	ice cream cone	kornout zmrzliny
+2184	ice cream parlor	zmrzlinárna
+2185	ice cube	kostka ledu
+2186	ice floe	ledová kra
+2187	ice hockey player	lední hokejista
+2188	ice hockey team	hokejový tým
+2189	lollipop	lízátko
+2190	ice maker	výrobník ledu
+2191	rink	kluziště
+2192	ice sculpture	ledová socha
+2193	ice shelf	šelfový ledovec
+2194	skate	brusle
+2195	ice skating	bruslení
+2196	iceberg	ledovec (plovoucí)
+2197	icicle	rampouch
+2198	icing	cukrová poleva
+2199	icon	ikona
+2200	id photo	pasová fotografie
+2201	identity card	občanský průkaz
+2202	igloo	iglú
+2203	light	světlo
+2204	iguana	leguán
+2205	illuminate	osvětlování
+2206	illustration	ilustrace
+2207	image	obraz
+2208	impala	impala
+2209	incense	kadidlo
+2210	independence day	Den nezávislosti
+2211	individual	jednotlivec
+2212	indoor	interiér
+2213	indoor rower	veslovací trenažér
+2214	induction cooker	indukční vařič
+2215	industrial area	průmyslová zóna
+2216	industry	průmysl
+2217	infantry	pěchota
+2218	inflatable boat	nafukovací člun
+2219	information desk	informační přepážka
+2220	infrastructure	infrastruktura
+2221	ingredient	přísada
+2222	inhalator	inhalátor
+2223	injection	injekce
+2224	injury	zranění
+2225	ink	inkoust
+2226	inking pad	razítková poduška
+2227	inlet	mořský průliv
+2228	inscription	nápis
+2229	insect	hmyz
+2230	install	instalování
+2231	instrument	nástroj
+2232	insulated cup	termohrnek
+2233	interaction	interakce
+2234	interior design	interiérový design
+2235	website	webová stránka
+2236	intersection	křižovatka
+2237	interview	interview
+2238	invertebrate	bezobratlý živočich
+2239	invitation	pozvánka
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	kosatec
+2244	iron	žehlička
+2245	ironing board	žehlicí prkno
+2246	irrigation system	zavlažovací systém
+2247	island	ostrov
+2248	islet	ostrůvek
+2249	isopod	stejnonožec
+2250	ivory	slonovina
+2251	ivy	břečťan
+2252	izakaya	izakaja
+2253	jack	zvedák
+2254	jackcrab	krab
+2255	jacket	bunda
+2256	jacuzzi	vířivka
+2257	jade	nefrit
+2258	jaguar	jaguár
+2259	jail cell	vězeňská cela
+2260	jam	džem
+2261	japanese garden	japonská zahrada
+2262	jasmine	jasmín
+2263	jaw	čelist
+2264	jay	sojka
+2265	jazz	jazz
+2266	jazz artist	jazzový hudebník
+2267	jazz fusion artist	jazz fusion hudebník
+2268	jeans	džíny
+2269	jeep	terénní vůz
+2270	jelly	želé
+2271	jelly bean	želé fazolka
+2272	jellyfish	medúza
+2273	jet	tryskové letadlo
+2274	motorboat	motorový člun
+2275	jewel	drahokam
+2276	jewellery	šperky
+2277	jewelry shop	klenotnictví
+2278	jigsaw puzzle	skládačka
+2279	rickshaw	rikša
+2280	jockey	žokej
+2281	jockey cap	jezdecká čepice
+2282	jog	běhání
+2283	joint	kloub
+2284	journalist	novinář
+2285	joystick	joystick
+2286	judge	soudce
+2287	jug	džbán
+2288	juggle	žonglování
+2289	juice	šťáva
+2290	juicer	odšťavňovač
+2291	jujube	jujuba
+2292	jump rope	švihadlo
+2293	jumpsuit	overal
+2294	jungle	džungle
+2295	junkyard	vrakoviště
+2296	kale	kadeřávek
+2297	kaleidoscope	kaleidoskop
+2298	kangaroo	klokan
+2299	karaoke	karaoke
+2300	karate	karate
+2301	karting	motokáry
+2302	kasbah	kasba
+2303	kayak	kajak
+2304	kebab	kebab
+2305	key	klíč
+2306	keycard	přístupová karta
+2307	khaki	khaki
+2308	kick	kop
+2309	kilt	kilt
+2310	kimono	kimono
+2311	kindergarden classroom	třída mateřské školy
+2312	kindergarten	mateřská škola
+2313	king	král
+2314	king crab	krab královský
+2315	kiss	polibek
+2316	kit	stavebnice
+2317	kitchen	kuchyně
+2318	kitchen cabinet	kuchyňská skříňka
+2319	kitchen counter	kuchyňská linka
+2320	kitchen floor	kuchyňská podlaha
+2321	kitchen hood	odsavač par
+2322	kitchen island	kuchyňský ostrůvek
+2323	kitchen sink	dřez
+2324	kitchen table	kuchyňský stůl
+2325	kitchen utensil	kuchyňské náčiní
+2326	kitchen window	kuchyňské okno
+2327	kitchenware	kuchyňské nádobí
+2328	kite	drak (papírový)
+2329	kiwi	kiwi
+2330	knee pad	chránič kolen
+2331	kneel	klečení
+2332	knife	nůž
+2333	rider	jezdec
+2334	knit	pletení
+2335	knitting needle	pletací jehlice
+2336	knob	úchytka
+2337	knocker	klepadlo
+2338	knot	uzel
+2339	koala	koala
+2340	koi	koi
+2341	ktv	karaoke bar
+2342	laboratory	laboratoř
+2343	lab coat	laboratorní plášť
+2344	label	štítek
+2345	labrador	labrador
+2346	maze	bludiště
+2347	lace	krajka
+2348	lace dress	krajkové šaty
+2349	ladder	žebřík
+2350	ladle	naběračka
+2351	ladybird	beruška
+2352	lagoon	laguna
+2353	lake	jezero
+2354	lake district	jezerní oblast
+2355	lake house	dům u jezera
+2356	lakeshore	břeh jezera
+2357	lamb	jehně
+2358	lamb chop	jehněčí kotleta
+2359	lamp post	pouliční lampa
+2360	lamp shade	stínidlo lampy
+2361	spear	kopí
+2362	land	pevnina
+2363	land vehicle	pozemní vozidlo
+2364	landfill	skládka
+2365	landing	přistání
+2366	landing deck	přistávací paluba
+2367	landmark	dominanta
+2368	landscape	krajina
+2369	landslide	sesuv půdy
+2370	lanyard	šňůrka na krk
+2371	lantern	lucerna
+2372	lap	klín
+2373	laptop	notebook
+2374	laptop keyboard	klávesnice notebooku
+2375	larva	larva
+2376	lasagne	lasagne
+2377	laser	laser
+2378	lash	řasa (oční)
+2379	lasso	laso
+2380	latch	západka
+2381	latex	latex
+2382	latte	latté
+2383	laugh	smích
+2384	launch	start
+2385	launch event	představení produktu
+2386	launch party	zahajovací večírek
+2387	laundromat	samoobslužná prádelna
+2388	laundry	prádlo
+2389	laundry basket	koš na prádlo
+2390	laundry room	prádelna
+2391	lava	láva
+2392	lavender	levandule
+2393	lawn	trávník
+2394	lawn wedding	zahradní svatba
+2395	lawyer	advokát
+2396	lay	ležení
+2397	lead	vedení
+2398	lead singer	zpěvák kapely
+2399	lead to	vedoucí k
+2400	leader	vůdce
+2401	leak	únik
+2402	lean	opírání
+2403	learn	učení
+2404	leash	vodítko
+2405	leather	kůže (materiál)
+2406	leather jacket	kožená bunda
+2407	leather shoe	kožená bota
+2408	speech	projev
+2409	lecture hall	přednáškový sál
+2410	lecture room	seminární místnost
+2411	ledge	výstupek
+2412	leftover	zbytek jídla
+2413	leg	noha
+2414	legend	legenda
+2415	legging	legíny
+2416	legislative chamber	zasedací sál
+2417	lego	Lego
+2418	legume	luštěnina
+2419	lemon	citron
+2420	lemon juice	citronová šťáva
+2421	lemonade	limonáda
+2422	lemur	lemur
+2423	lens	objektiv
+2424	lens flare	odlesk v objektivu
+2425	lentil	čočka (luštěnina)
+2426	leopard	levhart
+2427	leotard	trikot
+2428	tights	punčocháče
+2429	leprechaun	skřítek
+2430	lesson	vyučovací hodina
+2431	letter	dopis
+2432	mailbox	poštovní schránka
+2433	letter logo	písmenné logo
+2434	lettering	popisek
+2435	lettuce	hlávkový salát
+2436	level	vodováha
+2437	library	knihovna
+2438	license	licence
+2439	license plate	poznávací značka
+2440	lichen	lišejník
+2441	lick	lízání
+2442	lid	víko
+2443	lie	ležení
+2444	life belt	záchranný kruh
+2445	life jacket	záchranná vesta
+2446	lifeboat	záchranný člun
+2447	lifeguard	plavčík
+2448	lift	zvedání
+2449	light fixture	svítidlo
+2450	light show	světelná show
+2451	light switch	vypínač světla
+2452	lighting	osvětlení
+2453	lightning	blesk
+2454	lightning rod	hromosvod
+2455	lilac	šeřík
+2456	lily	lilie
+2457	limb	končetina
+2458	lime	limetka
+2459	limestone	vápenec
+2460	limo	limuzína
+2461	line	čára
+2462	line art	perokresba
+2463	line up	fronta
+2464	linen	lněná látka
+2465	liner	zaoceánský parník
+2466	lion	lev
+2467	lip balm	balzám na rty
+2468	lipstick	rtěnka
+2469	liquid	kapalina
+2470	liquor store	obchod s lihovinami
+2471	list	seznam
+2472	litchi	liči
+2473	live	živě
+2474	livestock	hospodářské zvíře
+2475	living room	obývací pokoj
+2476	living space	obytný prostor
+2477	lizard	ještěrka
+2478	load	náklad (zboží)
+2479	loading dock	nakládací rampa
+2480	loafer	mokasína
+2481	hallway	předsíň
+2482	locate	lokalizace
+2483	lock	zámek dveří
+2484	lock chamber	plavební komora
+2485	locker	šatní skříňka
+2486	loft	loft
+2487	log	kláda
+2488	log cabin	srub
+2489	logo	logo
+2490	loki	Loki
+2491	long hair	dlouhé vlasy
+2492	longboard	longboard
+2493	loom	tkalcovský stav
+2494	loop	smyčka
+2495	lose	prohra
+2496	lottery	loterie
+2497	lotus	lotos
+2498	love	láska
+2499	loveseat	dvoumístná pohovka
+2500	luggage	zavazadla
+2501	lumber	řezivo
+2502	lumberjack	dřevorubec
+2503	lunch	oběd
+2504	lunch box	svačinový box
+2505	lush	bujný
+2506	luxury	luxus
+2507	luxury yacht	luxusní jachta
+2508	mac	Mac
+2509	macadamia	makadamový ořech
+2510	macaque	makak
+2511	macaroni	makarony
+2512	macaw	ara
+2513	machete	mačeta
+2514	machine	stroj
+2515	machine gun	kulomet
+2516	magazine	časopis
+2517	magic	magie
+2518	magician	kouzelník
+2519	magnet	magnet
+2520	magnifying glass	lupa
+2521	magnolia	magnólie
+2522	magpie	straka
+2523	mahjong	mahjong
+2524	mahout	mahout
+2525	maid	služebná
+2526	chain mail	kroužková zbroj
+2527	mail slot	otvor na dopisy
+2528	make	dělání
+2529	makeover	proměna vzhledu
+2530	makeup artist	maskér
+2531	makeup tool	líčidlo
+2532	mallard	kachna divoká
+2533	mallard duck	kachna divoká
+2534	mallet	dřevěná palička
+2535	mammal	savec
+2536	mammoth	mamut
+2537	man	muž
+2538	management	management
+2539	manager	manažer
+2540	manatee	kapustňák
+2541	mandala	mandala
+2542	mandarin orange	mandarinka
+2543	mandarine	mandarinka
+2544	mane	hříva
+2545	manga	manga
+2546	manger	jesle
+2547	mango	mango
+2548	mangosteen	mangostana
+2549	mangrove	mangrovník
+2550	manhattan	Manhattan
+2551	manhole	kanalizační šachta
+2552	manhole cover	kanálový poklop
+2553	manicure	manikúra
+2554	mannequin	figurína
+2555	manor house	panské sídlo
+2556	mansion	vila
+2557	mantid	kudlanka
+2558	mantle	krbová římsa
+2559	manufactured home	montovaný dům
+2560	manufacturing	výroba
+2561	manuscript	rukopis (dílo)
+2562	map	mapa
+2563	maple	javor
+2564	maple leaf	javorový list
+2565	maple syrup	javorový sirup
+2566	maraca	maraka
+2567	marathon	maraton
+2568	marble	mramor
+2569	march	pochod
+2570	marching band	pochodová kapela
+2571	mare	klisna
+2572	marigold	měsíček
+2573	marine	mariňák
+2574	marine invertebrate	mořský bezobratlý
+2575	marine mammal	mořský savec
+2576	puppet	loutka
+2577	mark	označení
+2578	market	trh
+2579	market square	tržní náměstí
+2580	market stall	tržní stánek
+2581	marriage	manželství
+2582	martial	bojové sporty
+2583	martial artist	bojovník
+2584	martial arts gym	škola bojových umění
+2585	martini	martini
+2586	martini glass	sklenice na martini
+2587	mascara	řasenka
+2588	mascot	maskot
+2589	mashed potato	bramborová kaše
+2590	masher	šťouchadlo
+2591	mask	maska
+2592	massage	masáž
+2593	mast	stěžeň
+2594	mat	podložka
+2595	matador	matador
+2596	match	zápalka
+2597	matchbox	krabička zápalek
+2598	material	materiál
+2599	mattress	matrace
+2600	mausoleum	mauzoleum
+2601	maxi dress	maxi šaty
+2602	meal	pokrm
+2603	measuring cup	odměrka
+2604	measuring tape	krejčovský metr
+2605	meat	maso
+2606	meatball	masová kulička
+2607	mechanic	mechanik
+2608	mechanical fan	ventilátor
+2609	medal	medaile
+2610	media	média
+2611	medical equipment	zdravotnické vybavení
+2612	medical image	lékařský snímek
+2613	medical staff	zdravotnický personál
+2614	medicine cabinet	skříňka na léky
+2615	medieval	středověký
+2616	medina	medína
+2617	meditation	meditace
+2618	meerkat	surikata
+2619	meet	setkávání
+2620	melon	meloun
+2621	monument	pomník
+2622	menu	jídelní lístek
+2623	mermaid	mořská panna
+2624	net	síť
+2625	mess	nepořádek
+2626	messenger bag	brašna přes rameno
+2627	metal	kov
+2628	metal artist	metalový hudebník
+2629	metal detector	detektor kovů
+2630	meter	měřič
+2631	mezzanine	mezipatro
+2632	microphone	mikrofon
+2633	microscope	mikroskop
+2634	microwave	mikrovlnná trouba
+2635	midnight	půlnoc
+2636	milestone	milník
+2637	military uniform	vojenská uniforma
+2638	milk	mléko
+2639	milk can	konev na mléko
+2640	milk tea	čaj s mlékem
+2641	milkshake	mléčný koktejl
+2642	mill	mlýn
+2643	mine	důl
+2644	miner	horník
+2645	mineral	minerál
+2646	mineral water	minerální voda
+2647	miniskirt	minisukně
+2648	miniature	miniatura
+2649	minibus	minibus
+2650	minister	ministr
+2651	minivan	minivan
+2652	mint	máta
+2653	mint candy	mátový bonbon
+2654	mirror	zrcadlo
+2655	miss	slečna
+2656	missile	raketa
+2657	mission	mise
+2658	mistletoe	jmelí
+2659	mix	míchání
+2660	mixer	šlehač
+2661	mixing bowl	mísa na míchání
+2662	mixture	směs
+2663	moat	hradní příkop
+2664	mobility scooter	elektrický vozík
+2665	model	model
+2666	model car	modelové auto
+2667	modern	moderní
+2668	modern tower	moderní věž
+2669	moisture	vlhkost
+2670	mold	plíseň
+2671	molding	ozdobná lišta
+2672	mole	krtek
+2673	monarch	panovník
+2674	money	peníze
+2675	monitor	monitor
+2676	monk	mnich
+2677	monkey	opice
+2678	monkey wrench	francouzský klíč
+2679	monochrome	černobílý
+2680	monocycle	jednokolka
+2681	monster truck	monster truck
+2682	moon	měsíc
+2683	moon cake	měsíční koláček
+2684	moonlight	měsíční světlo
+2685	moor	rašeliniště
+2686	moose	los
+2687	swab	vatová tyčinka
+2688	moped	moped
+2689	morning	ráno
+2690	morning fog	ranní mlha
+2691	morning light	ranní světlo
+2692	morning sun	ranní slunce
+2693	mortar	hmoždíř
+2694	mosaic	mozaika
+2695	mosque	mešita
+2696	mosquito	komár
+2697	moss	mech
+2698	motel	motel
+2699	moth	mol
+2700	mother	matka
+2701	motherboard	základní deska
+2702	motif	motiv
+2703	sport	sport
+2704	motor	motor
+2705	motorbike	motocykl
+2706	motorcycle	motocykl
+2707	motorcycle helmet	motocyklová přilba
+2708	motorcycle racer	motocyklový závodník
+2709	motorcyclist	motocyklista
+2710	motorsport	motorsport
+2711	mound	hliněný pahorek
+2712	mountain	hora
+2713	mountain bike	horské kolo
+2714	mountain biker	horský cyklista
+2715	mountain biking	horská cyklistika
+2716	mountain gorilla	gorila horská
+2717	mountain lake	horské jezero
+2718	mountain landscape	horská krajina
+2719	mountain pass	horský průsmyk
+2720	mountain path	horská stezka
+2721	mountain range	pohoří
+2722	mountain river	horská řeka
+2723	mountain snowy	zasněžená hora
+2724	mountain stream	horská bystřina
+2725	mountain view	výhled na hory
+2726	mountain village	horská vesnice
+2727	mountaineer	horolezec
+2728	mountaineering bag	horolezecký batoh
+2729	mouse	myš
+2730	mousepad	podložka pod myš
+2731	mousetrap	past na myši
+2732	mouth	ústa
+2733	mouthwash	ústní voda
+2734	move	pohyb
+2735	movie poster	filmový plakát
+2736	movie ticket	vstupenka do kina
+2737	mower	sekačka
+2738	mp3 player	MP3 přehrávač
+2739	mr	pan
+2740	mud	bláto
+2741	muffin	muffin
+2742	mug	hrnek
+2743	mulberry	moruše
+2744	mulch	mulč
+2745	mule	mula
+2746	municipality	obec
+2747	mural	nástěnná malba
+2748	muscle	sval
+2749	muscle car	muscle car
+2750	museum	muzeum
+2751	mushroom	houba
+2752	music	hudba
+2753	music festival	hudební festival
+2754	music stool	klavírní stolička
+2755	music studio	hudební studio
+2756	music video performer	účinkující v hudebním klipu
+2757	musical keyboard	klávesy
+2758	musician	hudebník
+2759	mussel	slávka
+2760	mustard	hořčice
+2761	mythology	mytologie
+2762	nacho	nachos
+2763	nail polish	lak na nehty
+2764	nailfile	pilník na nehty
+2765	nanny	chůva
+2766	napkin	ubrousek
+2767	narrow	úzký
+2768	national flag	státní vlajka
+2769	nativity scene	betlém
+2770	natural history museum	přírodovědné muzeum
+2771	nature	příroda
+2772	nature reserve	přírodní rezervace
+2773	navigation	navigace
+2774	navratri	navrátri
+2775	navy	námořnictvo
+2776	nebula	mlhovina
+2777	neck	krk
+2778	neckband	obojek
+2779	necklace	náhrdelník
+2780	neckline	výstřih
+2781	nectar	nektar
+2782	nectarine	nektarinka
+2783	needle	jehla
+2784	neighbor	soused
+2785	neighbourhood	sousedství
+2786	neon	neon
+2787	neon light	neonové světlo
+2788	nerve	nerv
+2789	nest	hnízdo
+2790	new year	Nový rok
+2791	newborn	novorozenec
+2792	newfoundland	novofundlanďan
+2793	newlywed	novomanželé
+2794	news	zprávy
+2795	news conference	tisková konference
+2796	newsstand	novinový stánek
+2797	night	noc
+2798	night market	noční trh
+2799	night sky	noční obloha
+2800	night view	noční pohled
+2801	nightclub	noční klub
+2802	nightstand	noční stolek
+2803	noodle	nudle
+2804	nose	nos
+2805	noseband	nánosník
+2806	note	poznámka
+2807	notebook	zápisník
+2808	notepad	poznámkový blok
+2809	notepaper	lístek na poznámky
+2810	notice	vývěska
+2811	number icon	ikona čísla
+2812	nun	jeptiška
+2813	nurse	zdravotní sestra
+2814	nursery	dětský pokojíček
+2815	nursing home	domov pro seniory
+2816	nut	ořech
+2817	nutcracker	louskáček
+2818	oak	dub
+2819	oak tree	dub
+2820	oar	veslo
+2821	oasis	oáza
+2822	oast house	sušárna chmele
+2823	oatmeal	ovesná kaše
+2824	oats	oves
+2825	obelisk	obelisk
+2826	observation tower	rozhledna
+2827	observatory	hvězdárna
+2828	obstacle course	překážková dráha
+2829	sea	moře
+2830	octopus	chobotnice
+2831	offer	nabídka
+2832	office	kancelář
+2833	office building	kancelářská budova
+2834	office chair	kancelářské křeslo
+2835	office cubicle	kancelářský box
+2836	office desk	psací stůl
+2837	office supply	kancelářské potřeby
+2838	office window	okno kanceláře
+2839	officer	důstojník
+2840	official	úředník
+2841	oil	olej
+2842	oil lamp	olejová lampa
+2843	oil painting	olejomalba
+2844	oilrig	ropná plošina
+2845	okra	okra
+2846	old photo	stará fotografie
+2847	olive	oliva
+2848	olive oil	olivový olej
+2849	olive tree	olivovník
+2850	omelet	omeleta
+2851	onion	cibule
+2852	onion ring	cibulový kroužek
+2853	opal	opál
+2854	open	otevřený
+2855	opening	otvor
+2856	opening ceremony	slavnostní zahájení
+2857	opera	opera
+2858	opera house	operní dům
+2859	operate	obsluha
+2860	operating room	operační sál
+2861	operation	operace
+2862	optical shop	optika
+2863	orangutan	orangutan
+2864	orange	pomeranč
+2865	orange juice	pomerančový džus
+2866	orange tree	pomerančovník
+2867	orangery	oranžerie
+2868	orbit	oběžná dráha
+2869	orchard	sad
+2870	orchestra pit	orchestřiště
+2871	orchid	orchidej
+2872	order	objednávka
+2873	organization	organizace
+2874	origami	origami
+2875	ornament	ornament
+2876	osprey	orlovec říční
+2877	ostrich	pštros
+2878	otter	vydra
+2879	out	venku
+2880	outcrop	skalní výchoz
+2881	outdoor	venkovní prostředí
+2882	outhouse	kadibudka
+2883	electric outlet	zásuvka
+2884	outline	obrys
+2885	oval	ovál
+2886	oven	trouba
+2887	overall	lacl
+2888	overcoat	svrchník
+2889	overpass	nadjezd
+2890	owl	sova
+2891	oyster	ústřice
+2892	teething ring	kousátko
+2893	pack	balení
+2894	package	balík
+2895	paddock	výběh pro koně
+2896	police van	policejní vůz
+2897	padlock	visací zámek
+2898	paella	paella
+2899	pagoda	pagoda
+2900	pain	bolest
+2901	paint brush	štětec
+2902	painter	malíř
+2903	paisley bandanna	paisley šátek
+2904	palace	palác
+2905	palette	paleta
+2906	paling	laťkový plot
+2907	pall	pohřební sukno
+2908	palm tree	palma
+2909	pan	pánvička
+2910	pancake	palačinka
+2911	panda	panda
+2912	panel	panel
+2913	panorama	panoráma
+2914	pansy	maceška
+2915	pant	kalhoty
+2916	pantry	spíž
+2917	pants	kalhoty
+2918	pantyhose	silonky
+2919	papaya	papája
+2920	paper	papír
+2921	paper bag	papírový sáček
+2922	paper cutter	řezačka papíru
+2923	paper lantern	papírový lampion
+2924	paper plate	papírový talíř
+2925	paper towel	papírový ubrousek
+2926	paperback book	brožovaná kniha
+2927	paperweight	těžítko
+2928	parachute	padák
+2929	parade	přehlídka
+2930	paradise	ráj
+2931	parrot	papoušek
+2932	paramedic	zdravotník
+2933	paraquet	andulka
+2934	parasail	parasailing
+2935	paratrooper	výsadkář
+2936	parchment	pergamen
+2937	parish	farnost
+2938	park	park
+2939	park bench	parková lavička
+2940	parking	parkování
+2941	parking garage	parkovací dům
+2942	parking meter	parkovací automat
+2943	parking sign	parkovací značka
+2944	parliament	parlament
+2945	parsley	petržel
+2946	participant	účastník
+2947	partner	partner
+2948	partridge	koroptev
+2949	party	večírek
+2950	party hat	párty klobouček
+2951	pass	propustka
+2952	passage	průchod
+2953	passbook	vkladní knížka
+2954	passenger	cestující
+2955	passenger ship	osobní loď
+2956	passenger train	osobní vlak
+2957	passion fruit	marakuja
+2958	passport	cestovní pas
+2959	pasta	těstoviny
+2960	paste	pasta
+2961	pastry	sladké pečivo
+2962	pasture	pastvina
+2963	patch	nášivka
+2964	patient	pacient
+2965	pattern	vzor
+2966	pavement	chodník
+2967	pavilion	pavilon
+2968	paw	tlapa
+2969	pay	placení
+2970	payphone	telefonní automat
+2971	pea	hrách
+2972	peace	mír
+2973	peach	broskev
+2974	peacock	páv
+2975	peak	vrchol
+2976	peanut	arašíd
+2977	peanut butter	arašídové máslo
+2978	pear	hruška
+2979	pearl	perla
+2980	pebble	oblázek
+2981	pecan	pekanový ořech
+2982	pedestrian	chodec
+2983	pedestrian bridge	most pro pěší
+2984	pedestrian street	pěší zóna
+2985	peel	slupka
+2986	peeler	škrabka
+2987	pegboard	děrovaná deska
+2988	pegleg	dřevěná noha
+2989	pelican	pelikán
+2990	pen	pero
+2991	penalty kick	penalta
+2992	pencil	tužka
+2993	pencil case	penál
+2994	pencil sharpener	ořezávátko
+2995	pencil skirt	pouzdrová sukně
+2996	pendant	přívěsek (na řetízek)
+2997	pendulum	kyvadlo
+2998	penguin	tučňák
+2999	peninsula	poloostrov
+3000	pennant	praporek
+3001	penny	penny
+3002	piggy bank	prasátko pokladnička
+3003	peony	pivoňka
+3004	pepper	pepř
+3005	pepper grinder	mlýnek na pepř
+3006	peppercorn	kulička pepře
+3007	pepperoni	feferonkový salám
+3008	perch	okoun
+3009	perform	vystupování
+3010	performance	představení
+3011	performance arena	víceúčelová hala
+3012	perfume	parfém
+3013	pergola	pergola
+3014	persian cat	perská kočka
+3015	persimmon	tomel
+3016	personal care	osobní hygiena
+3017	personal flotation device	plovací pomůcka
+3018	pest	škůdce
+3019	pet	domácí mazlíček
+3020	pet shop	zverimex
+3021	pet store	zverimex
+3022	petal	okvětní lístek
+3023	petunia	petúnie
+3024	church bench	kostelní lavice
+3025	pheasant	bažant
+3026	phenomenon	jev
+3027	philosopher	filozof
+3028	phone	telefon
+3029	phonebook	telefonní seznam
+3030	record player	gramofon
+3031	photo	fotka
+3032	photo booth	fotokabina
+3033	photo frame	rámeček na fotku
+3034	photography	fotografie
+3035	physicist	fyzik
+3036	physics laboratory	fyzikální laboratoř
+3037	pianist	klavírista
+3038	piano	klavír
+3039	plectrum	trsátko
+3040	pick up	zvedání (ze země)
+3041	pickle	nakládaná okurka
+3042	picnic	piknik
+3043	picnic area	místo na piknik
+3044	picnic basket	piknikový koš
+3045	picnic table	piknikový stůl
+3046	picture	obrázek
+3047	picture frame	rám obrazu
+3048	pie	paj
+3049	pigeon	holub
+3050	pilgrim	poutník
+3051	tablet	tablet
+3052	pillow	polštář
+3053	pilot	pilot
+3054	pilot boat	pilotní člun
+3055	pin	odznak (špendlík)
+3056	pine	borovice
+3057	pine cone	borová šiška
+3058	pine forest	borový les
+3059	pine nut	piniový oříšek
+3060	pineapple	ananas
+3061	table tennis table	pingpongový stůl
+3062	table tennis	stolní tenis
+3063	pink	růžová
+3064	pint	pinta
+3065	pipa	pipa
+3066	pipe	roura
+3067	pipe bowl	dýmková hlavička
+3068	pirate	pirát
+3069	pirate flag	pirátská vlajka
+3070	pirate ship	pirátská loď
+3071	pistachio	pistácie
+3072	ski slope	sjezdovka
+3073	pocket bread	pita
+3074	pitaya	dračí ovoce
+3075	pitbull	pitbul
+3076	pitch	hrací plocha
+3077	pitcher	džbán
+3078	pitcher plant	láčkovka
+3079	pitchfork	vidle
+3080	pizza	pizza
+3081	pizza cutter	kráječ na pizzu
+3082	pizza pan	plech na pizzu
+3083	pizzeria	pizzerie
+3084	placard	transparent
+3085	place	místo
+3086	place mat	prostírání
+3087	plaid	kostkovaný vzor
+3088	plain	rovina
+3089	plan	plán
+3090	planet	planeta
+3091	planet earth	planeta Země
+3092	plank	fošna
+3093	plant	rostlina
+3094	plantation	plantáž
+3095	planting	sázení
+3096	plaque	pamětní deska
+3097	plaster	sádra
+3098	plastic	plast
+3099	plasticine	modelína
+3100	plateau	náhorní plošina
+3101	platform	nástupiště
+3102	platinum	platina
+3103	platter	servírovací tác
+3104	play	hraní
+3105	play badminton	hraní badmintonu
+3106	play baseball	hraní baseballu
+3107	play basketball	hraní basketbalu
+3108	play billiard	hraní kulečníku
+3109	play football	hraní fotbalu
+3110	play pong	hraní stolního tenisu
+3111	play tennis	hraní tenisu
+3112	play volleyball	hraní volejbalu
+3113	player	hráč
+3114	playground	dětské hřiště
+3115	playhouse	domeček na hraní
+3116	playing card	hrací karta
+3117	playing chess	hraní šachů
+3118	playing golf	hraní golfu
+3119	playing mahjong	hraní mahjongu
+3120	playingfield	sportoviště
+3121	playpen	ohrádka
+3122	playroom	dětská herna
+3123	plaza	prostranství
+3124	plier	kleště
+3125	plot	parcela
+3126	plow	pluh
+3127	plug	zástrčka
+3128	plug hat	cylindr
+3129	plum	švestka
+3130	plumber	instalatér
+3131	plumbing fixture	sanitární armatura
+3132	plume	chochol
+3133	plywood	překližka
+3134	pocket	kapsa
+3135	pocket watch	kapesní hodinky
+3136	pocketknife	kapesní nůž
+3137	pod	lusk
+3138	podium	pódium
+3139	poetry	poezie
+3140	poinsettia	vánoční hvězda
+3141	point	bod
+3142	pointer	ručička
+3143	poker card	pokerová karta
+3144	poker chip	pokerový žeton
+3145	poker table	pokerový stůl
+3146	pole	tyč
+3147	polecat	tchoř
+3148	police	policie
+3149	police car	policejní auto
+3150	police dog	policejní pes
+3151	police station	policejní stanice
+3152	politician	politik
+3153	polka dot	puntíkovaný vzor
+3154	pollen	pyl
+3155	pollution	znečištění
+3156	polo	pólo
+3157	polo neck	rolák
+3158	polo shirt	polokošile
+3159	pomegranate	granátové jablko
+3160	pomeranian	trpasličí špic
+3161	poncho	pončo
+3162	pond	jezírko
+3163	ponytail	koňský ohon
+3164	poodle	pudl
+3165	pool	bazén
+3166	pop	pop
+3167	pop artist	popový hudebník
+3168	popcorn	popcorn
+3169	pope	papež
+3170	poppy	mák
+3171	porcelain	porcelán
+3172	porch	veranda
+3173	pork	vepřové maso
+3174	porridge	kaše
+3175	portable battery	powerbanka
+3176	portal	portál
+3177	portfolio	portfolio
+3178	porthole	lodní okénko
+3179	portrait	portrét
+3180	portrait session	portrétní focení
+3181	pose	póza
+3182	possum	vačice
+3183	post	sloupek
+3184	post office	pošta
+3185	stamp	poštovní známka
+3186	postcard	pohlednice
+3187	poster	plakát
+3188	poster page	plakátová stránka
+3189	pot	hrnec
+3190	potato	brambora
+3191	potato chip	bramborový lupínek
+3192	potato salad	bramborový salát
+3193	potholder	chňapka
+3194	potty	nočník
+3195	pouch	váček
+3196	poultry	drůbež
+3197	pound	libra
+3198	pour	nalévání
+3199	powder	prášek
+3200	power line	elektrické vedení
+3201	power plugs and sockets	zásuvky a zástrčky
+3202	power see	elektrická pila
+3203	power station	elektrárna
+3204	practice	cvičení
+3205	Prague Castle	Pražský hrad
+3206	prayer	modlitba
+3207	preacher	kazatel
+3208	premiere	premiéra
+3209	prescription	recept (lékařský)
+3210	show	show
+3211	presentation	prezentace
+3212	president	prezident
+3213	press room	tisková místnost
+3214	pressure cooker	tlakový hrnec
+3215	pretzel	preclík
+3216	prince	princ
+3217	princess	princezna
+3218	print	výtisk
+3219	printed page	tištěná stránka
+3220	printer	tiskárna
+3221	printing	tisk
+3222	prison	vězení
+3223	produce	čerstvé zboží
+3224	product	výrobek
+3225	profession	povolání
+3226	professional	profesionál
+3227	professor	profesor
+3228	project picture	projektový obrázek
+3229	projection screen	promítací plátno
+3230	projector	projektor
+3231	prom	maturitní ples
+3232	promenade	promenáda
+3233	propeller	vrtule
+3234	prophet	prorok
+3235	proposal	žádost o ruku
+3236	protective suit	ochranný oblek
+3237	protest	protest
+3238	protester	demonstrant
+3239	publication	publikace
+3240	publicity portrait	propagační portrét
+3241	ice hockey	lední hokej
+3242	pudding	pudink
+3243	puddle	louže
+3244	puff	větrník
+3245	puffin	papuchalk
+3246	pug	mops
+3247	pull	tažení
+3248	pulpit	kazatelna
+3249	pulse	tep
+3250	pump	čerpadlo
+3251	pumpkin	dýně
+3252	pumpkin pie	dýňový koláč
+3253	pumpkin seed	dýňové semínko
+3254	punch bag	boxovací pytel
+3255	punch	úder pěstí
+3256	student	žák
+3257	purple	fialová
+3258	push	tlačení
+3259	putt	patování
+3260	puzzle	hádanka
+3261	tower	věž
+3262	pyramid	pyramida
+3263	python	krajta
+3264	qr code	QR kód
+3265	quail	křepelka
+3266	quarry	lom
+3267	quarter	čtvrtina
+3268	quartz	křemen
+3269	queen	královna
+3270	quesadilla	quesadilla
+3271	queue	fronta
+3272	quiche	quiche
+3273	quilt	prošívaná deka
+3274	quilting	prošívání
+3275	quote	citát
+3276	rabbit	králík
+3277	raccoon	mýval
+3278	race	závod
+3279	race track	závodní trať
+3280	raceway	závodní dráha
+3281	race car	závodní auto
+3282	racket	raketa (pálka)
+3283	radar	radar
+3284	radiator	radiátor
+3285	radio	rádio
+3286	raft	vor
+3287	rag doll	hadrová panenka
+3288	rail	kolejnice
+3289	railcar	železniční vagon
+3290	railroad	železnice
+3291	railroad bridge	železniční most
+3292	railway line	železniční trať
+3293	railway station	nádraží
+3294	rain	déšť
+3295	rain boot	holínka
+3296	rainbow	duha
+3297	rainbow trout	pstruh duhový
+3298	raincoat	pláštěnka
+3299	rainforest	deštný prales
+3300	rainy	deštivý
+3301	raisin	rozinka
+3302	rake	hrábě
+3303	ram	beran
+3304	ramp	rampa
+3305	rapeseed	řepka
+3306	rapid	peřej
+3307	rapper	rapper
+3308	raspberry	malina
+3309	rat	krysa
+3310	ratchet	ráčna
+3311	raven	havran
+3312	ravine	soutěska
+3313	ray	rejnok
+3314	razor	holicí strojek
+3315	razor blade	žiletka
+3316	read	čtení
+3317	reading	četba
+3318	reamer	výstružník
+3319	rear	záď
+3320	rear light	zadní světlo
+3321	rear view	pohled zezadu
+3322	rearview mirror	zpětné zrcátko
+3323	receipt	účtenka
+3324	receive	přijímání
+3325	reception	recepce
+3326	recipe	recept (kuchařský)
+3327	record	gramofonová deska
+3328	record producer	hudební producent
+3329	recorder	zobcová flétna
+3330	recording studio	nahrávací studio
+3331	recreation room	klubovna
+3332	recreational vehicle	karavan
+3333	rectangle	obdélník
+3334	recycling	recyklace
+3335	recycling bin	kontejner na tříděný odpad
+3336	red	červená
+3337	red carpet	červený koberec
+3338	red flag	rudá vlajka
+3339	red panda	panda červená
+3340	red wine	červené víno
+3341	redwood	sekvoje
+3342	reed	rákos
+3343	reef	útes
+3344	reel	cívka
+3345	referee	rozhodčí
+3346	reflect	zrcadlení
+3347	reflection	odraz
+3348	reflector	odrazka
+3349	register	pokladna
+3350	rein	otěže
+3351	reindeer	sob
+3352	relax	relaxace
+3353	release	vydání
+3354	relief	reliéf
+3355	religion	náboženství
+3356	religious	náboženský
+3357	relish	relish
+3358	remain	pozůstatek
+3359	remodel	přestavba
+3360	remote	dálkový ovladač
+3361	remove	odstraňování
+3362	repair	oprava
+3363	repair shop	dílna
+3364	reptile	plaz
+3365	rescue	záchrana
+3366	rescuer	zachránce
+3367	research	výzkum
+3368	researcher	výzkumník
+3369	reservoir	přehradní nádrž
+3370	residence	sídlo
+3371	residential neighborhood	obytná čtvrť
+3372	resin	pryskyřice
+3373	resort	rekreační středisko
+3374	resort town	letovisko
+3375	restaurant kitchen	restaurační kuchyně
+3376	restaurant patio	restaurační terasa
+3377	restroom	toaleta
+3378	retail	maloobchod
+3379	retriever	retrívr
+3380	retro	retro
+3381	reveal	odhalování
+3382	rhinoceros	nosorožec
+3383	rhododendron	pěnišník
+3384	rib	žebro
+3385	ribbon	stuha
+3386	rice	rýže
+3387	rice cooker	rýžovar
+3388	rice field	rýžové pole
+3389	ride	projížďka
+3390	ridge	horský hřeben
+3391	riding	jízda na koni
+3392	rifle	puška
+3393	rim	ráfek
+3394	ring	prsten
+3395	riot	výtržnost
+3396	ripple	čeření
+3397	rise	východ (slunce)
+3398	rise building	výšková budova
+3399	river	řeka
+3400	river bank	břeh řeky
+3401	river boat	říční loď
+3402	river valley	říční údolí
+3403	riverbed	koryto řeky
+3404	road	silnice
+3405	road sign	dopravní značka
+3406	road trip	výlet autem
+3407	roadside	krajnice
+3408	roast chicken	pečené kuře
+3409	robe	roucho
+3410	robin	červenka
+3411	robot	robot
+3412	stone	kámen
+3413	rock arch	skalní brána
+3414	rock artist	rockový hudebník
+3415	rock band	rocková kapela
+3416	rock climber	skalní lezec
+3417	rock climbing	lezení po skalách
+3418	rock concert	rockový koncert
+3419	rock face	skalní stěna
+3420	rock formation	skalní útvar
+3421	rocker	rocker
+3422	rocket	raketa
+3423	rocking chair	houpací křeslo
+3424	rocky	skalnatý
+3425	rodent	hlodavec
+3426	rodeo	rodeo
+3427	rodeo arena	rodeová aréna
+3428	roe	jikry
+3429	roe deer	srnec
+3430	roller	váleček
+3431	coaster	horská dráha
+3432	roller skate	kolečková brusle
+3433	roller skates	kolečková brusle
+3434	rolling pin	váleček na těsto
+3435	romance	romantika
+3436	romantic	romantický
+3437	roof	střecha
+3438	roof garden	střešní zahrada
+3439	room	pokoj
+3440	room divider	paraván
+3441	root	kořen
+3442	root beer	root beer
+3443	rope bridge	visutý most
+3444	rosary	růženec
+3445	rose	růže
+3446	rosemary	rozmarýn
+3447	rosy cloud	růžový mrak
+3448	rottweiler	rotvajler
+3449	round table	kulatý stůl
+3450	router	router
+3451	row	řada
+3452	rowan	jeřáb (strom)
+3453	royal	královský
+3454	rubber stamp	razítko
+3455	rubble	suť
+3456	rubik's cube	Rubikova kostka
+3457	ruby	rubín
+3458	ruffle	volán
+3459	rugby	ragby
+3460	rugby ball	ragbyový míč
+3461	rugby player	ragbista
+3462	ruins	zřícenina
+3463	ruler	pravítko
+3464	rum	rum
+3465	run	běh
+3466	runner	běžec
+3467	running shoe	běžecká bota
+3468	rural	venkovský
+3469	rust	rez
+3470	rustic	rustikální
+3471	rye	žito
+3472	sack	pytel
+3473	saddle	sedlo
+3474	saddlebag	sedlová brašna
+3475	safari	safari
+3476	safe	sejf
+3477	safety vest	reflexní vesta
+3478	sage	šalvěj
+3479	sail	plachta
+3480	sailboat	plachetnice
+3481	sailing	plachtění
+3482	sailor	námořník
+3483	squirrel monkey	kotul
+3484	sake	saké
+3485	salad	salát
+3486	salad bowl	mísa na salát
+3487	salamander	mlok
+3488	salami	salám
+3489	sale	výprodej
+3490	salmon	losos
+3491	salon	salon
+3492	salsa	salsa
+3493	salt	sůl
+3494	salt and pepper shakers	slánka a pepřenka
+3495	salt lake	solné jezero
+3496	salt marsh	slanisko
+3497	salt shaker	slánka
+3498	salute	salutování
+3499	samoyed	samojed
+3500	samurai	samuraj
+3501	sand	písek
+3502	sand bar	písečná mělčina
+3503	sand box	pískoviště
+3504	sand castle	hrad z písku
+3505	sand sculpture	socha z písku
+3506	sandal	sandál
+3507	sandwich	sendvič
+3508	sanitary napkin	dámská vložka
+3509	santa claus	Santa Claus
+3510	sapphire	safír
+3511	sardine	sardinka
+3512	sari	sárí
+3513	sashimi	sašimi
+3514	satay	satay
+3515	satchel	školní brašna
+3516	satellite	satelit
+3517	satin	satén
+3518	sauce	omáčka
+3519	saucer	podšálek
+3520	sauna	sauna
+3521	sausage	klobása
+3522	savanna	savana
+3523	saw	pila
+3524	sawbuck	koza na řezání
+3525	sax	saxofon
+3526	saxophonist	saxofonista
+3527	scaffold	lešení
+3528	scale	váha
+3529	scale model	zmenšený model
+3530	scallop	hřebenatka
+3531	scar	jizva
+3532	strawman	strašák
+3533	scarf	šála
+3534	scene	scéna
+3535	scenery	krajinka
+3536	schnauzer	knírač
+3537	school	škola
+3538	school bus	školní autobus
+3539	school uniform	školní uniforma
+3540	schoolhouse	školní budova
+3541	schooner	škuner
+3542	science	věda
+3543	science fiction film	sci-fi film
+3544	science museum	muzeum vědy
+3545	scientist	vědec
+3546	scissors	nůžky
+3547	wall lamp	nástěnné svítidlo
+3548	scone	scone
+3549	scoop	odměrka na zmrzlinu
+3550	scooter	koloběžka
+3551	score	skóre
+3552	scoreboard	výsledková tabule
+3553	scorpion	štír
+3554	scout	skaut
+3555	scrambled egg	míchaná vejce
+3556	scrap	šrot
+3557	scraper	stěrka
+3558	scratch	škrábanec
+3559	screen	obrazovka
+3560	screen door	síťové dveře
+3561	screenshot	snímek obrazovky
+3562	screw	šroub
+3563	screwdriver	šroubovák
+3564	scroll	svitek
+3565	scrub	křoví
+3566	scrubbing brush	kartáč na drhnutí
+3567	sculptor	sochař
+3568	sculpture	skulptura
+3569	sea cave	mořská jeskyně
+3570	sea ice	mořský led
+3571	sea lion	lachtan
+3572	sea turtle	mořská želva
+3573	sea urchin	ježovka
+3574	seabass	mořčák
+3575	seabed	mořské dno
+3576	seabird	mořský pták
+3577	seafood	plody moře
+3578	seahorse	mořský koník
+3579	seal	tuleň
+3580	sea view	výhled na moře
+3581	seashell	lastura
+3582	seaside resort	přímořské letovisko
+3583	season	roční období
+3584	seat	sedadlo
+3585	seat belt	bezpečnostní pás
+3586	seaweed	mořská řasa
+3587	secretary	sekretářka
+3588	security	bezpečnost
+3589	sedan	sedan
+3590	see	vidění
+3591	seed	semeno
+3592	seesaw	houpačka na prkně
+3593	segway	Segway
+3594	selfie	selfie
+3595	sell	prodávání
+3596	seminar	seminář
+3597	sense	smysl
+3598	sensor	senzor
+3599	server	server
+3600	server room	serverovna
+3601	service	služba
+3602	set	sada
+3603	sewing machine	šicí stroj
+3604	shadow	stín
+3605	shake	třesení
+3606	shaker	třepačka
+3607	shampoo	šampon
+3608	shape	tvar
+3609	share	sdílení
+3610	shark	žralok
+3611	sharpener	ostřič
+3612	sharpie	fix
+3613	shaver	elektrický holicí strojek
+3614	shaving cream	pěna na holení
+3615	shawl	přehoz přes ramena
+3616	shear	stříhání ovcí
+3617	shears	zahradní nůžky
+3618	sheep	ovce
+3619	sheet	prostěradlo
+3620	sheet music	noty
+3621	shelf	regál
+3622	shell	mušle
+3623	shellfish	korýš
+3624	shelter	přístřešek
+3625	shelve	polička
+3626	shepherd	pastýř
+3627	sherbert	sorbet
+3628	shiba inu	šiba inu
+3629	shine	lesk
+3630	shipping	zásilková služba
+3631	shipping container	přepravní kontejner
+3632	shipwreck	vrak lodi
+3633	shipyard	loděnice
+3634	shirt	košile
+3635	shirtless	do půl těla
+3636	shoal	hejno ryb
+3637	shoe	bota
+3638	shoe box	krabice od bot
+3639	shoe shop	obchod s obuví
+3640	shoe tree	napínák do bot
+3641	shoot	střelba
+3642	shooting basketball guard	basketbalista při střele
+3643	shop window	výkladní skříň
+3644	shopfront	průčelí obchodu
+3645	shopper	kupující
+3646	shopping	nákupy
+3647	shopping bag	nákupní taška
+3648	shopping basket	nákupní košík
+3649	shopping cart	nákupní vozík
+3650	mall	nákupní centrum
+3651	shopping street	nákupní ulice
+3652	shore	břeh
+3653	shoreline	pobřežní čára
+3654	short	krátký
+3655	short hair	krátké vlasy
+3656	shorts	šortky
+3657	shot glass	panák
+3658	shotgun	brokovnice
+3659	shoulder	rameno
+3660	shoulder bag	taška přes rameno
+3661	shovel	lopata
+3662	showcase	vitrína
+3663	shower	sprcha
+3664	shower cap	koupací čepice
+3665	shower curtain	sprchový závěs
+3666	shower door	sprchové dveře
+3667	shower head	sprchová hlavice
+3668	shredder	skartovačka
+3669	shrew	rejsek
+3670	shrimp	kreveta
+3671	shrine	svatyně
+3672	shrub	keřík
+3673	shutter	okenice
+3674	siamese	siamská kočka
+3675	siberia	Sibiř
+3676	sibling	sourozenec
+3677	side	strana
+3678	side cabinet	příborník
+3679	side dish	příloha
+3680	sidecar	sajdkára
+3681	sideline	postranní čára
+3682	siding	obklad fasády
+3683	sign	cedule
+3684	signage	značení
+3685	signal	signál
+3686	signature	podpis
+3687	silk	hedvábí
+3688	silk stocking	hedvábná punčocha
+3689	silo	silo
+3690	silver	stříbro
+3691	silver medal	stříbrná medaile
+3692	silverware	stříbrný příbor
+3693	sing	zpívání
+3694	singe	ožehnutí
+3695	singer	zpěvák
+3696	sink	dřez
+3697	sip	usrkávání
+3698	sit	sezení
+3699	sitting	sezení
+3700	skate park	skatepark
+3701	skateboard	skateboard
+3702	skateboarder	skateboardista
+3703	skater	skejťák
+3704	skating rink	kluziště
+3705	skeleton	kostra
+3706	sketch	skica
+3707	skewer	špíz
+3708	ski	lyže
+3709	ski boot	lyžák
+3710	ski equipment	lyžařské vybavení
+3711	ski jacket	lyžařská bunda
+3712	ski lift	lyžařský vlek
+3713	ski pole	lyžařská hůlka
+3714	ski resort	lyžařské středisko
+3715	snowboard	snowboard
+3716	skier	lyžař
+3717	skiing shoes	lyžák
+3718	skin	kůže
+3719	skull	lebka
+3720	skullcap	kalotka
+3721	sky	obloha
+3722	sky tower	Sky Tower
+3723	skylight	světlík
+3724	skyline	silueta města
+3725	skyscraper	mrakodrap
+3726	slalom	slalom
+3727	slate	břidlice
+3728	sleigh	saně
+3729	sleep	spaní
+3730	sleeping bag	spacák
+3731	sleepwear	noční prádlo
+3732	sleeve	rukáv
+3733	slice	plátek
+3734	slide	skluzavka
+3735	slider	mini burger
+3736	sling	šátkový závěs
+3737	slope	stráň
+3738	slot	štěrbina
+3739	slot machine	hrací automat
+3740	sloth	lenochod
+3741	slow cooker	pomalý hrnec
+3742	slug	slimák
+3743	slum	slum
+3744	smell	čichání
+3745	smile	úsměv
+3746	smoke	kouř
+3747	snack	svačina
+3748	snail	šnek
+3749	snake	had
+3750	snapper	chňapal
+3751	snapshot	momentka
+3752	snorkel	šnorchl
+3753	snout	čenich
+3754	snow	sníh
+3755	snow leopard	levhart sněžný
+3756	snow mountain	zasněžený vrch
+3757	snowball	sněhová koule
+3758	snowboarder	snowboardista
+3759	snowfield	sněhové pole
+3760	snowflake	sněhová vločka
+3761	snowman	sněhulák
+3762	snowmobile	sněžný skútr
+3763	snowplow	sněžný pluh
+3764	snowshoe	sněžnice
+3765	snowy	zasněžený
+3766	soap	mýdlo
+3767	soap bubble	mýdlová bublina
+3768	soap dispenser	dávkovač mýdla
+3769	soccer goalkeeper	fotbalový brankář
+3770	socialite	prominentka
+3771	sock	ponožka
+3772	socket	zásuvka
+3773	soda	limonáda
+3774	softball	softbal
+3775	software	software
+3776	solar battery	solární článek
+3777	soldier	voják
+3778	solo	sólo
+3779	solution	roztok
+3780	sombrero	sombrero
+3781	song	píseň
+3782	sound	zvuk
+3783	soup	polévka
+3784	soup bowl	polévková mísa
+3785	soupspoon	polévková lžíce
+3786	sour cream	zakysaná smetana
+3787	souvenir	suvenýr
+3788	soybean milk	sójové mléko
+3789	spa	wellness
+3790	space	vesmír
+3791	space shuttle	raketoplán
+3792	space station	vesmírná stanice
+3793	spacecraft	kosmická loď
+3794	spaghetti	špagety
+3795	span	rozpětí
+3796	wrench	maticový klíč
+3797	spark	jiskra
+3798	sparkle	třpyt
+3799	sparkler	prskavka
+3800	sparkling wine	sekt
+3801	sparrow	vrabec
+3802	spatula	obracečka
+3803	speaker	reproduktor
+3804	spectator	divák
+3805	speech bubble	komiksová bublina
+3806	speed limit	rychlostní limit
+3807	speed limit sign	značka omezení rychlosti
+3808	speedboat	rychlý člun
+3809	speedometer	tachometr
+3810	sphere	koule
+3811	spice	koření
+3812	spice rack	polička na koření
+3813	spider	pavouk
+3814	spider web	pavučina
+3815	spike	bodec
+3816	spin	točení
+3817	spinach	špenát
+3818	spire	špice věže
+3819	splash	šplouchnutí
+3820	sponge	houbička
+3821	spoon	lžíce
+3822	sport association	sportovní klub
+3823	sport equipment	sportovní náčiní
+3824	sport team	sportovní tým
+3825	sports ball	sportovní míč
+3826	sports equipment	sportovní vybavení
+3827	sports meet	sportovní den
+3828	sportswear	sportovní oblečení
+3829	dot	tečka
+3830	spray	sprška
+3831	spread	pomazánka
+3832	spring	jaro
+3833	spring roll	jarní závitek
+3834	sprinkle	cukrové zdobení
+3835	sprinkler	zavlažovač
+3836	sprout	výhonek
+3837	spruce	smrk
+3838	spruce forest	smrkový les
+3839	squad	četa
+3840	square	čtverec
+3841	squash	squash
+3842	squat	dřep
+3843	squeeze	mačkání
+3844	squid	oliheň
+3845	squirrel	veverka
+3846	water gun	vodní pistole
+3847	stab	bodnutí
+3848	stable	stáj
+3849	stack	hromádka
+3850	stadium	stadion
+3851	staff	personál
+3852	stage	jeviště
+3853	stage light	jevištní reflektor
+3854	stagecoach	dostavník
+3855	stain	skvrna
+3856	stainless steel	nerezová ocel
+3857	stair	schod
+3858	stairs	schodiště
+3859	stairwell	schodišťový prostor
+3860	stall	stánek
+3861	stallion	hřebec
+3862	stand	stání
+3863	standing	stání
+3864	staple	spona do sešívačky
+3865	stapler	sešívačka
+3866	star	hvězda
+3867	stare	zírání
+3868	starfish	hvězdice
+3869	starfruit	karambola
+3870	starling	špaček
+3871	state park	přírodní park
+3872	state school	státní škola
+3873	station	stanice
+3874	stationary bicycle	rotoped
+3875	stationery	papírenské zboží
+3876	statue	socha
+3877	steak	steak
+3878	steak knife	steakový nůž
+3879	steam	pára
+3880	steam engine	parní stroj
+3881	steam locomotive	parní lokomotiva
+3882	steam train	parní vlak
+3883	steamed bread	knedlík na páře
+3884	steel	ocel
+3885	steering wheel	volant
+3886	stem	stonek
+3887	stencil	šablona
+3888	step stool	stolička se schůdkem
+3889	stereo	stereo souprava
+3890	stethoscope	stetoskop
+3891	stew	dušené maso
+3892	stick	hůl
+3893	stick insect	strašilka
+3894	sticker	samolepka
+3895	still life	zátiší
+3896	stilt	chůda
+3897	stingray	trnucha
+3898	stir	míchání (lžící)
+3899	stirrer	míchátko
+3900	stirrup	třmen
+3901	sew	šití
+3902	stock	akcie
+3903	stocking	punčocha
+3904	stomach	žaludek
+3905	stone building	kamenná budova
+3906	stone carving	kamenická práce
+3907	stone house	kamenný dům
+3908	stone mill	kamenný mlýn
+3909	stool	stolička
+3910	stop	zastavení
+3911	stop at	zastavování
+3912	stop light	semafor
+3913	stop sign	značka stop
+3914	stop watch	stopky
+3915	traffic light	semafor
+3916	storage box	úložný box
+3917	storage room	úložná místnost
+3918	tank	cisterna
+3919	store	obchod
+3920	storefront	průčelí obchodu
+3921	stork	čáp
+3922	storm	bouře
+3923	storm cloud	bouřkový mrak
+3924	stormy	bouřlivý
+3925	stove	kamna
+3926	poker	poker
+3927	straddle	roznožka
+3928	strainer	sítko
+3929	strait	průliv
+3930	strap	řemínek
+3931	straw	sláma
+3932	straw hat	slaměný klobouk
+3933	strawberry	jahoda
+3934	stream	potůček
+3935	street art	pouliční umění
+3936	street artist	pouliční umělec
+3937	street corner	nároží
+3938	street dog	toulavý pes
+3939	street food	pouliční jídlo
+3940	street light	pouliční osvětlení
+3941	street market	pouliční trh
+3942	street photography	pouliční fotografie
+3943	street scene	pouliční scéna
+3944	street sign	uliční cedule
+3945	street vendor	pouliční prodavač
+3946	stretch	protahování
+3947	stretcher	nosítka
+3948	strike	stávka
+3949	striker	útočník
+3950	string	provázek
+3951	string cheese	pařený sýr
+3952	strip	proužek
+3953	stripe	pruh
+3954	stroll	procházka
+3955	structure	struktura
+3956	studio	studio
+3957	studio shot	ateliérový snímek
+3958	stuff	věci
+3959	stuffed animal	plyšové zvířátko
+3960	stuffed toy	plyšová hračka
+3961	stuffing	nádivka
+3962	stump	pařez
+3963	stunning	úchvatný
+3964	stunt	kaskadérský kousek
+3965	stupa	stúpa
+3966	style	styl
+3967	stylus	stylus
+3968	submarine	ponorka
+3969	submarine sandwich	bageta (sendvič)
+3970	submarine water	pod vodou
+3971	suburb	předměstí
+3972	subway	metro
+3973	subway station	stanice metra
+3974	subwoofer	subwoofer
+3975	succulent	sukulent
+3976	suede	semiš
+3977	sugar	cukr
+3978	sugar bowl	cukřenka
+3979	sugar cane	cukrová třtina
+3980	sugar cube	kostka cukru
+3981	suit	oblek
+3982	suite	apartmá
+3983	summer	léto
+3984	summer evening	letní večer
+3985	summit	vrchol hory
+3986	sun	slunce
+3987	sun hat	klobouk proti slunci
+3988	sunbathe	opalování
+3989	sunday	neděle
+3990	sundial	sluneční hodiny
+3991	sunflower	slunečnice
+3992	sunflower field	slunečnicové pole
+3993	sunflower seed	slunečnicové semínko
+3994	sunglasses	sluneční brýle
+3995	sunny	slunečný
+3996	sunrise	východ slunce
+3997	sunset	západ slunce
+3998	sunshade	slunečník
+3999	sunshine	sluneční svit
+4000	super bowl	Super Bowl
+4001	sports car	sportovní auto
+4002	superhero	superhrdina
+4003	supermarket	supermarket
+4004	supermarket shelf	regál v supermarketu
+4005	supermodel	topmodelka
+4006	supporter	fanoušek
+4007	surf	příboj
+4008	surface	povrch
+4009	surfboard	surfovací prkno
+4010	surfer	surfař
+4011	surgeon	chirurg
+4012	surgery	chirurgický zákrok
+4013	surround	obklopování
+4014	sushi	suši
+4015	sushi bar	suši bar
+4016	suspenders	šle
+4017	suspension	odpružení
+4018	suspension bridge	visutý most
+4019	suv	SUV
+4020	swallow	vlaštovka
+4021	swallowtail butterfly	otakárek
+4022	swamp	bažina
+4023	swan	labuť
+4024	swan boat	labutí šlapadlo
+4025	sweat pant	tepláky
+4026	sweatband	potítko
+4027	sweater	svetr
+4028	sweatshirt	mikina
+4029	sweet	sladkost
+4030	sweet potato	batát
+4031	swim	plavání
+4032	swim cap	plavecká čepice
+4033	swimmer	plavec
+4034	swimming hole	koupaliště
+4035	swimming pool	plavecký bazén
+4036	swing	houpačka
+4037	swing bridge	otočný most
+4038	swinge	houpání
+4039	swirl	vír
+4040	switch	vypínač
+4041	swivel chair	otočná židle
+4042	sword	meč
+4043	swordfish	mečoun
+4044	symbol	symbol
+4045	symmetry	symetrie
+4046	synagogue	synagoga
+4047	syringe	injekční stříkačka
+4048	syrup	sirup
+4049	system	systém
+4050	t shirt	tričko
+4051	t-shirt	tričko
+4052	tabasco sauce	tabasco
+4053	tabby	mourovatá kočka
+4054	table tennis racket	pingpongová pálka
+4055	table top	deska stolu
+4056	tablecloth	ubrus
+4057	tablet computer	tabletový počítač
+4058	tableware	stolní nádobí
+4059	tachometer	otáčkoměr
+4060	tackle	skluz
+4061	taco	taco
+4062	tae kwon do	taekwondo
+4063	tai chi	tchaj-ťi
+4064	tail	ocas
+4065	tailor	krejčí
+4066	take	braní
+4067	takeoff	vzlet
+4068	talk	mluvení
+4069	tambourine	tamburína
+4070	tan	opálení
+4071	tangerine	tangerinka
+4072	tape	lepicí páska
+4073	tapestry	tapiserie
+4074	tarmac	rozjezdová plocha
+4075	taro	taro
+4076	tarp	celta
+4077	tart	tarte
+4078	tassel	střapec
+4079	taste	chuť
+4080	tatami	tatami
+4081	tattoo	tetování
+4082	tattoo artist	tatér
+4083	tavern	taverna
+4084	tea	čaj
+4085	tea bag	čajový sáček
+4086	tea party	čajový dýchánek
+4087	tea plantation	čajová plantáž
+4088	tea pot	čajová konvice
+4089	tea set	čajová souprava
+4090	teach	vyučování
+4091	teacher	učitel
+4092	teacup	čajový šálek
+4093	teal	petrolejová
+4094	team photo	týmová fotka
+4095	team presentation	představení týmu
+4096	tear	slza
+4097	technician	technik
+4098	technology	technologie
+4099	teddy	plyšový medvídek
+4100	tee	týčko
+4101	teenager	teenager
+4102	telegraph pole	telegrafní sloup
+4103	zoom lens	zoomový objektiv
+4104	telescope	teleskop
+4105	television	televizor
+4106	television camera	televizní kamera
+4107	television room	televizní pokoj
+4108	television studio	televizní studio
+4109	temperature	teplota
+4110	temple	chrám
+4111	tempura	tempura
+4112	tennis	tenis
+4113	tennis court	tenisový kurt
+4114	tennis match	tenisový zápas
+4115	tennis net	tenisová síť
+4116	tennis player	tenista
+4117	tennis racket	tenisová raketa
+4118	tent	stan
+4119	tequila	tequila
+4120	terminal	terminál
+4121	terrace	terasa
+4122	terrain	terén
+4123	terrarium	terárium
+4124	territory	území
+4125	test	test
+4126	test match	testovací zápas
+4127	test tube	zkumavka
+4128	text	text
+4129	text message	textová zpráva
+4130	textile	textilie
+4131	texture	textura
+4132	thanksgiving	Den díkůvzdání
+4133	thanksgiving dinner	večeře na Den díkůvzdání
+4134	theater	divadlo
+4135	theatre actor	divadelní herec
+4136	therapy	terapie
+4137	thermometer	teploměr
+4138	thermos	termokonvice
+4139	thermos bottle	termoska
+4140	thermostat	termostat
+4141	thicket	houští
+4142	thimble	náprstek
+4143	thing	věc
+4144	thinking	přemýšlení
+4145	thistle	bodlák
+4146	throne	trůn
+4147	throne room	trůnní sál
+4148	throw	házení
+4149	throw pillow	dekorační polštář
+4150	thunder	hrom
+4151	thunderstorm	bouřka
+4152	thyme	tymián
+4153	tiara	diadém
+4154	tick	klíště
+4155	ticket	vstupenka
+4156	ticket booth	pokladna vstupenek
+4157	tide pool	přílivová tůňka
+4158	tie	kravata
+4159	tiger	tygr
+4160	tight	těsný
+4161	tile	dlaždice
+4162	tile flooring	dlážděná podlaha
+4163	tile roof	tašková střecha
+4164	tile wall	obkládaná stěna
+4165	tin	plechová krabička
+4166	tinfoil	alobal
+4167	tinsel	vánoční girlanda
+4168	tiramisu	tiramisu
+4169	tire	pneumatika
+4170	tissue	papírový kapesník
+4171	toast	toust
+4172	toaster	toustovač
+4173	tobacco	tabák
+4174	tobacco pipe	dýmka
+4175	toddler	batole
+4176	toe	prst u nohy
+4177	tofu	tofu
+4178	toilet bowl	záchodová mísa
+4179	toilet seat	záchodové prkénko
+4180	toiletry	toaletní potřeby
+4181	tokyo tower	Tokyo Tower
+4182	tomato	rajče
+4183	tomato sauce	rajčatová omáčka
+4184	tomato soup	rajská polévka
+4185	tomb	hrobka
+4186	tong	kleště
+4187	tongs	kleště
+4188	tool	nářadí
+4189	toolbox	kufřík na nářadí
+4190	toothbrush	zubní kartáček
+4191	toothpaste	zubní pasta
+4192	toothpick	párátko
+4193	topiary garden	zahrada s tvarovanými keři
+4194	topping	obložení
+4195	torch	pochodeň
+4196	tornado	tornádo
+4197	tortilla	tortilla
+4198	tortoise	suchozemská želva
+4199	tote bag	plátěná taška
+4200	totem pole	totem
+4201	totoro	Totoro
+4202	toucan	tukan
+4203	touch	dotýkání
+4204	touchdown	touchdown
+4205	tour	okružní cesta
+4206	tour bus	zájezdový autobus
+4207	tour guide	průvodce (zájezdu)
+4208	tourist	turista
+4209	tourist attraction	turistická atrakce
+4210	tournament	turnaj
+4211	tow truck	odtahový vůz
+4212	towel	ručník
+4213	towel bar	držák na ručníky
+4214	tower block	výšková budova
+4215	tower bridge	Tower Bridge
+4216	town	městečko
+4217	town square	tržní náměstí
+4218	toy	hračka
+4219	toy car	autíčko
+4220	toy gun	dětská pistolka
+4221	toyshop	hračkářství
+4222	track	kolej
+4223	tractor	traktor
+4224	trade	obchodování
+4225	tradition	tradice
+4226	traditional	tradiční
+4227	traffic	doprava
+4228	traffic cone	dopravní kužel
+4229	traffic congestion	dopravní zácpa
+4230	traffic jam	kolona
+4231	traffic sign	dopravní značení
+4232	trail	turistická stezka
+4233	trailer	přívěs
+4234	trailer truck	kamion s návěsem
+4235	train	vlak
+4236	train bridge	železniční most
+4237	train car	vagon
+4238	train interior	interiér vlaku
+4239	train track	železniční kolej
+4240	train window	okno vlaku
+4241	trainer	trenér
+4242	training	trénink
+4243	training bench	posilovací lavice
+4244	training ground	tréninkové hřiště
+4245	trolley	tramvaj
+4246	trampoline	trampolína
+4247	transformer	transformátor
+4248	transparency	průhlednost
+4249	travel	cesta
+4250	tray	podnos
+4251	treadmill	běžecký pás
+4252	treat	pamlsek
+4253	tree	strom
+4254	tree branch	větev stromu
+4255	tree farm	lesní školka
+4256	tree frog	rosnička
+4257	tree house	domek na stromě
+4258	tree root	kořen stromu
+4259	tree trunk	kmen stromu
+4260	trial	soudní proces
+4261	triangle	trojúhelník
+4262	triathlon	triatlon
+4263	tribe	kmen
+4264	tributary	přítok
+4265	trick	trik
+4266	tricycle	tříkolka
+4267	trim	lemování
+4268	trio	trio
+4269	tripod	stativ
+4270	trombone	pozoun
+4271	troop	vojsko
+4272	trophy	trofej
+4273	trophy cup	pohár
+4274	tropic	tropy
+4275	trout	pstruh
+4276	truck	nákladní auto
+4277	truck driver	řidič kamionu
+4278	tub	vana
+4279	tube	trubice
+4280	tugboat	remorkér
+4281	tulip	tulipán
+4282	tuna	tuňák
+4283	tundra	tundra
+4284	tunnel	tunel
+4285	turbine	turbína
+4286	turkey	krocan
+4287	turn	otáčení
+4288	turnip	tuřín
+4289	turquoise	tyrkysová
+4290	turret	věžička
+4291	turtle	želva
+4292	tusk	kel
+4293	tv actor	televizní herec
+4294	tv cabinet	televizní skříňka
+4295	tv drama	televizní drama
+4296	tv genre	televizní žánr
+4297	tv personality	televizní osobnost
+4298	tv show	televizní pořad
+4299	tv sitcom	sitcom
+4300	tv tower	televizní věž
+4301	twig	větvička
+4302	twilight	šero
+4303	twin	dvojče
+4304	twine	motouz
+4305	twist	zkroucení
+4306	type	typ
+4307	type on	psaní na klávesnici
+4308	typewriter	psací stroj
+4309	ukulele	ukulele
+4310	ultraman	Ultraman
+4311	umbrella	deštník
+4312	underclothes	spodní prádlo
+4313	underwater	podvodní svět
+4314	unicorn	jednorožec
+4315	uniform	uniforma
+4316	universe	univerzum
+4317	university	univerzita
+4318	up	nahoře
+4319	urban	městský
+4320	urinal	pisoár
+4321	urn	urna
+4322	use	používání
+4323	utensil	náčiní
+4324	utility room	technická místnost
+4325	vacuum	vysavač
+4326	valley	údolí
+4327	valve	ventil
+4328	vampire	upír
+4329	van	dodávka (rozvozová)
+4330	vanilla	vanilka
+4331	vanity	toaletní stolek
+4332	variety	rozmanitost
+4333	vase	váza
+4334	vault	klenba
+4335	vector cartoon illustration	vektorová kreslená ilustrace
+4336	vector icon	vektorová ikona
+4337	vegetable	zelenina
+4338	vegetable garden	zeleninová zahrada
+4339	vegetable market	zeleninový trh
+4340	vegetation	vegetace
+4341	vehicle	vozidlo
+4342	veil	závoj
+4343	vein	žíla
+4344	velvet	samet
+4345	vending machine	prodejní automat
+4346	vendor	prodavač
+4347	vent	větrací otvor
+4348	vespa	Vespa
+4349	vessel	nádoba
+4350	vest	vesta
+4351	vet	veterinář
+4352	veteran	veterán
+4353	veterinarians office	veterinární ordinace
+4354	viaduct	viadukt
+4355	video	video
+4356	video camera	videokamera
+4357	video game	videohra
+4358	videotape	videokazeta
+4359	view mirror	zpětné zrcátko
+4360	vigil	pietní shromáždění
+4361	villa	vila
+4362	village	vesnice
+4363	vine	vinná réva
+4364	vinegar	ocet
+4365	vineyard	vinice
+4366	violence	násilí
+4367	violet	fialka
+4368	violin	housle
+4369	violinist	houslista
+4370	violist	violista
+4371	vision	zrak
+4372	visor	kšilt
+4373	vodka	vodka
+4374	volcano	sopka
+4375	volleyball	volejbal
+4376	volleyball court	volejbalové hřiště
+4377	volleyball player	volejbalista
+4378	volunteer	dobrovolník
+4379	voyage	plavba
+4380	vulture	sup
+4381	waffle	vafle
+4382	waffle iron	vaflovač
+4383	wagon	vůz
+4384	wagon wheel	kolo od vozu
+4385	waist	pas
+4386	waiter	číšník
+4387	waiting hall	odbavovací hala
+4388	waiting room	čekárna
+4389	walk	chůze
+4390	walking	procházení
+4391	walking cane	vycházková hůlka
+4392	wall clock	nástěnné hodiny
+4393	wallpaper	tapeta
+4394	walnut	vlašský ořech
+4395	walrus	mrož
+4396	war	válka
+4397	warehouse	skladiště
+4398	warm	teplý
+4399	warning sign	výstražná značka
+4400	warrior	válečník
+4401	warship	válečná loď
+4402	warthog	prase bradavičnaté
+4403	wash	mytí
+4404	washer	pračka
+4405	washing	mytí
+4406	washing machine	pračka
+4407	wasp	vosa
+4408	waste	odpad
+4409	waste container	kontejner na odpad
+4410	watch	náramkové hodinky
+4411	water	voda
+4412	water bird	vodní pták
+4413	water buffalo	vodní buvol
+4414	water cooler	výdejník vody
+4415	water drop	vodní kapka
+4416	water feature	vodní prvek
+4417	water heater	ohřívač vody
+4418	water level	stav vody
+4419	water lily	leknín
+4420	water park	aquapark
+4421	water pipe	vodovodní trubka
+4422	water purifier	čistička vody
+4423	water ski	vodní lyže
+4424	water sport	vodní sport
+4425	water surface	vodní hladina
+4426	water tower	vodárenská věž
+4427	watercolor	akvarel
+4428	watercolor illustration	akvarelová ilustrace
+4429	watercolor painting	akvarelová malba
+4430	waterfall	vodopád
+4431	watering can	konev
+4432	watermark overlay stamp	vodoznak
+4433	watermelon	vodní meloun
+4434	waterproof jacket	nepromokavá bunda
+4435	waterway	vodní cesta
+4436	wave	vlna
+4437	wax	vosk
+4438	weapon	zbraň
+4439	wear	nošení
+4440	weather	počasí
+4441	vane	korouhev
+4442	web	síť
+4443	webcam	webkamera
+4444	wedding	svatba
+4445	wedding ring	snubní prsten
+4446	wedding bouquet	svatební kytice
+4447	wedding cake	svatební dort
+4448	wedding couple	novomanželský pár
+4449	wedding invitation	svatební oznámení
+4450	wedding party	svatebčané
+4451	wedding photo	svatební fotka
+4452	wedding photographer	svatební fotograf
+4453	wedding photography	svatební fotografie
+4454	wedding reception	svatební hostina
+4455	wedge	klín (nástroj)
+4456	weed	plevel
+4457	weight	závaží
+4458	weight scale	osobní váha
+4459	welder	svářeč
+4460	well	studna
+4461	western food	západní kuchyně
+4462	western restaurant	západní restaurace
+4463	wet	mokrý
+4464	wet bar	domácí bar
+4465	wet suit	neoprenový oblek
+4466	wetland	mokřad
+4467	wetsuit	neoprenový oblek
+4468	whale	velryba
+4469	whale shark	žralok velrybí
+4470	wheat	pšenice
+4471	wheat field	pšeničné pole
+4472	wheel	kolo
+4473	wheelchair	invalidní vozík
+4474	wheelie	wheelie
+4475	whipped cream	šlehačka
+4476	whisk	metlička
+4477	whisker	hmatový chlup
+4478	whiskey	whisky
+4479	whistle	píšťalka
+4480	white	bílá
+4481	white house	Bílý dům
+4482	white wine	bílé víno
+4483	whiteboard	bílá tabule
+4484	wicket	kriketová branka
+4485	wide	široký
+4486	wield	mávání
+4487	wig	paruka
+4488	Wii	Wii
+4489	Wii controller	ovladač Wii
+4490	wild	divoký
+4491	wildebeest	pakůň
+4492	wildfire	požár přírody
+4493	wildflower	luční květina
+4494	wildlife	divoké zvíře
+4495	willow	vrba
+4496	wind	vítr
+4497	wind chime	zvonkohra
+4498	wind farm	větrná farma
+4499	wind turbine	větrná elektrárna
+4500	windmill	větrný mlýn
+4501	window	okno
+4502	window box	truhlík za oknem
+4503	window display	aranžmá výlohy
+4504	window frame	okenní rám
+4505	window screen	síť proti hmyzu
+4506	window seat	místo u okna
+4507	window sill	parapet
+4508	wiper	stěrač
+4509	windshield	čelní sklo
+4510	windy	větrný
+4511	wine bottle	láhev vína
+4512	wine cooler	chladič na víno
+4513	wine cabinet	vinotéka
+4514	wine cellar	vinný sklep
+4515	wine glass	sklenka na víno
+4516	wine rack	stojan na víno
+4517	wine tasting	ochutnávka vína
+4518	winery	vinařství
+4519	wing	křídlo
+4520	winter	zima
+4521	winter melon	zimní meloun
+4522	winter morning	zimní ráno
+4523	winter scene	zimní scéna
+4524	winter sport	zimní sport
+4525	winter storm	zimní bouře
+4526	wire	drát
+4527	wisteria	vistárie
+4528	witch	čarodějnice
+4529	witch hat	čarodějnický klobouk
+4530	wok	wok
+4531	wolf	vlk
+4532	woman	žena
+4533	wood	dřevo
+4534	wood duck	kachnička karolínská
+4535	wood floor	dřevěná podlaha
+4536	wood wall	dřevěná stěna
+4537	wood-burning stove	kamna na dřevo
+4538	wooden spoon	vařečka
+4539	woodland	lesnatá krajina
+4540	woodpecker	datel
+4541	woodworking plane	hoblík
+4542	wool	ovčí vlna
+4543	job	práce
+4544	work card	pracovní průkaz
+4545	workbench	ponk
+4546	worker	dělník
+4547	workplace	pracoviště
+4548	workshop	dílna
+4549	world	svět
+4550	worm	červ
+4551	worship	bohoslužba
+4552	wound	rána
+4553	wrap	wrap
+4554	wrap dress	zavinovací šaty
+4555	wrapping paper	balicí papír
+4556	wrestle	zápasení
+4557	wrestler	zápasník
+4558	wrinkle	vráska
+4559	wristband	náramek
+4560	write	psaní
+4561	writer	spisovatel
+4562	writing	písmo
+4563	writing brush	kaligrafický štětec
+4564	writing desk	psací stůl
+4565	yacht	jachta
+4566	yak	jak
+4567	yard	zahrada
+4568	yellow	žlutá
+4569	yoga	jóga
+4570	yoga mat	podložka na jógu
+4571	yoghurt	jogurt
+4572	yoke	jho
+4573	yolk	žloutek
+4574	youth	mládež
+4575	youth hostel	mládežnická ubytovna
+4576	yurt	jurta
+4577	zebra	zebra
+4578	zebra crossing	zebra (přechod)
+4579	zen garden	zenová zahrada
+4580	zip	zip
+4581	zipper	zip
+4582	zombie	zombie
+4583	zongzi	zongzi
+4584	zoo	zoo

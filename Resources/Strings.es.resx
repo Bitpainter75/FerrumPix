@@ -14484,4 +14484,43 @@
   <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
     <value>Activado: los términos reconocidos se muestran traducidos si hay un diccionario para el idioma. Desactivado: se muestran en inglés. En ambos casos puedes buscar en el idioma de la interfaz o en inglés; el idioma en XMP se elige más abajo.</value>
   </data>
+  <data name="Schwedisch_8fc24c99" xml:space="preserve">
+    <value>Sueco</value>
+  </data>
+  <data name="D_nisch_355f7a7c" xml:space="preserve">
+    <value>Danés</value>
+  </data>
+  <data name="Norwegisch_42289a4d" xml:space="preserve">
+    <value>Noruego</value>
+  </data>
+  <data name="Finnisch_f6c7fc70" xml:space="preserve">
+    <value>Finés</value>
+  </data>
+  <data name="Polnisch_c6c05513" xml:space="preserve">
+    <value>Polaco</value>
+  </data>
+  <data name="Tschechisch_52578f31" xml:space="preserve">
+    <value>Checo</value>
+  </data>
+  <data name="Russisch_8e854ff7" xml:space="preserve">
+    <value>Ruso</value>
+  </data>
+  <data name="Japanisch_70c8c3c9" xml:space="preserve">
+    <value>Japonés</value>
+  </data>
+  <data name="Koreanisch_8bf3ee80" xml:space="preserve">
+    <value>Coreano</value>
+  </data>
+  <data name="Indonesisch_eb33a119" xml:space="preserve">
+    <value>Indonesio</value>
+  </data>
+  <data name="T_rkisch_8a042dc7" xml:space="preserve">
+    <value>Turco</value>
+  </data>
+  <data name="Thail_ndisch_4c909fad" xml:space="preserve">
+    <value>Tailandés</value>
+  </data>
+  <data name="Hindi_c9e6b253" xml:space="preserve">
+    <value>Hindi</value>
+  </data>
 </root>

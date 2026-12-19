@@ -14503,4 +14503,43 @@
   <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
     <value>On: recognised terms are shown translated where a dictionary exists for the language. Off: they are shown in English. Either way you can search in the interface language or in English; the language in XMP is chosen below.</value>
   </data>
+  <data name="Schwedisch_8fc24c99" xml:space="preserve">
+    <value>Swedish</value>
+  </data>
+  <data name="D_nisch_355f7a7c" xml:space="preserve">
+    <value>Danish</value>
+  </data>
+  <data name="Norwegisch_42289a4d" xml:space="preserve">
+    <value>Norwegian</value>
+  </data>
+  <data name="Finnisch_f6c7fc70" xml:space="preserve">
+    <value>Finnish</value>
+  </data>
+  <data name="Polnisch_c6c05513" xml:space="preserve">
+    <value>Polish</value>
+  </data>
+  <data name="Tschechisch_52578f31" xml:space="preserve">
+    <value>Czech</value>
+  </data>
+  <data name="Russisch_8e854ff7" xml:space="preserve">
+    <value>Russian</value>
+  </data>
+  <data name="Japanisch_70c8c3c9" xml:space="preserve">
+    <value>Japanese</value>
+  </data>
+  <data name="Koreanisch_8bf3ee80" xml:space="preserve">
+    <value>Korean</value>
+  </data>
+  <data name="Indonesisch_eb33a119" xml:space="preserve">
+    <value>Indonesian</value>
+  </data>
+  <data name="T_rkisch_8a042dc7" xml:space="preserve">
+    <value>Turkish</value>
+  </data>
+  <data name="Thail_ndisch_4c909fad" xml:space="preserve">
+    <value>Thai</value>
+  </data>
+  <data name="Hindi_c9e6b253" xml:space="preserve">
+    <value>Hindi</value>
+  </data>
 </root>
