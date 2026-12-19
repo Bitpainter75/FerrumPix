@@ -255,10 +255,10 @@
 
                     <!-- 2 DARSTELLUNG -->
                     <Panel Classes="setup-page" Classes.current="{Binding IsAppearancePage}">
-                        <StackPanel Spacing="18" DataContext="{Binding Settings}">
+                        <StackPanel Spacing="18" DataContext="{Binding Settings}" Grid.IsSharedSizeScope="True">
                             <StackPanel Spacing="8">
                                 <TextBlock Classes="setup-title" Text="Wie soll FerrumPix aussehen?"/>
-                                <TextBlock Classes="setup-lead" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung."/>
+                                <TextBlock Classes="setup-lead" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung und Editor."/>
                             </StackPanel>
                             <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
                                 <Button Grid.Column="0" Classes="theme-choice" Classes.active="{Binding IsDarkThemeMode}"
@@ -311,7 +311,16 @@
                                  links, die Auswahl rechts daneben. Die Zeilen sind gleich hoch und der
                                  Inhalt darin mittig: Farbpunkte, Prozentknoepfe und Schriftstufen sind
                                  verschieden hoch, mit Auto-Zeilen wirkten die Luecken ungleich. -->
-                            <Grid ColumnDefinitions="140,*" RowDefinitions="40,40,40" RowSpacing="10" Margin="0,14,0,0">
+                            <!-- Die Beschriftungsspalte ist Auto und mit dem Block darunter geteilt
+                                 (SharedSizeGroup), dessen Beschriftungen laenger sind. Darunter die Seiten
+                                 von Werkzeugleiste und Anpassungspanel im Editor, dieselben Knoepfe und
+                                 Texte wie auf der Seite Editor der Einstellungen; beide speichern sofort
+                                 (SettingsViewModel.SaveLayoutSettings). -->
+                            <Grid ColumnSpacing="20" RowDefinitions="40,40,40" RowSpacing="10" Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SetupAppearanceLabel"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Row="0" Classes="setup-label" Text="Akzentfarbe" VerticalAlignment="Center"/>
                                 <Panel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -358,6 +367,35 @@
                                 </ItemsControl>
                                 </Panel>
                             </Grid>
+                            <!-- Die Seiten im Editor, rechts daneben die Skizze (Controls.EditorLayoutPreview),
+                                 die jede Wahl gleitend nachstellt. Die Beschriftungen teilen die Breite
+                                 mit den Zeilen darueber (SharedSizeGroup), damit die Knoepfe buendig stehen. -->
+                            <Grid ColumnSpacing="20" RowDefinitions="40,40" RowSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SetupAppearanceLabel"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="220"/>
+                                </Grid.ColumnDefinitions>
+                                <icons:EditorLayoutPreview Grid.Column="2" Grid.RowSpan="2" Height="90"
+                                                           ToolSelectorSide="{Binding EditorToolSelectorSide}"
+                                                           PanelOnLeft="{Binding EditorAdjustmentsPanelOnLeft}"/>
+                                <TextBlock Grid.Row="0" Classes="setup-label" Text="Seite der Werkzeugleiste" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideLeft}" Padding="10,6"
+                                            Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="Left">Links</Button>
+                                    <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideWithAdjustments}" Padding="10,6"
+                                            Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="WithAdjustments">Mit Anpassungen</Button>
+                                    <Button Classes="ghost" Classes.active="{Binding IsToolSelectorSideRight}" Padding="10,6"
+                                            Command="{Binding SetEditorToolSelectorSideCommand}" CommandParameter="Right">Rechts</Button>
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Classes="setup-label" Text="Seite des Anpassungspanels" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <Button Classes="ghost" Classes.active="{Binding IsEditorAdjustmentsPanelLeft}" Padding="10,6"
+                                            Command="{Binding SetEditorAdjustmentsPanelSideCommand}" CommandParameter="Left">Links</Button>
+                                    <Button Classes="ghost" Classes.active="{Binding IsEditorAdjustmentsPanelRight}" Padding="10,6"
+                                            Command="{Binding SetEditorAdjustmentsPanelSideCommand}" CommandParameter="Right">Rechts</Button>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Panel>
 
@@ -366,7 +404,10 @@
                          alle (SetupAssistantViewModelModels). Weiter startet den Download. Wird der
                          Assistent waehrend des Downloads geschlossen, fragt er, ob abgebrochen werden soll. -->
                     <Panel Classes="setup-page" Classes.current="{Binding IsModelsPage}">
-                        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+                        <!-- Die Kartenzeile ist "*", nicht Auto: in einer Auto-Zeile bekommt der
+                             ScrollViewer unbegrenzte Hoehe, rollt nie, und die Karten liefen ueber
+                             die Fusszeile, sobald sie hoeher wurden als die Karte des Assistenten. -->
+                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
                             <StackPanel Spacing="8">
                                 <TextBlock Classes="setup-title" Text="Zusätzliche Fähigkeiten"/>
                                 <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Einige Werkzeuge arbeiten mit Modellen, die auf diesem Rechner laufen. Lade jetzt, was du brauchst, oder später unter Einstellungen, Modelle."/>

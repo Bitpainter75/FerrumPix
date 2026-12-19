@@ -3805,8 +3805,8 @@
   <data name="MetadataExtractor_2_10_c02090eb" xml:space="preserve">
     <value>MetadataExtractor 2.10</value>
   </data>
-  <data name="QRCoder_1_9_5a734f90" xml:space="preserve">
-    <value>QRCoder 1.9</value>
+  <data name="QRCoder_1_10_0bf54bcb" xml:space="preserve">
+    <value>QRCoder 1.10</value>
   </data>
   <data name="Phosphor_Icons_db78df19" xml:space="preserve">
     <value>Phosphor Icons</value>
@@ -14533,5 +14533,8 @@
   </data>
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>De momento não é possível obter as informações da versão (sem ligação ou demasiados pedidos). Tente novamente mais tarde. Abrir a página de versões?</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
+    <value>Pode alterar isto a qualquer momento em Configurações, Aparência e Editor.</value>
   </data>
 </root>

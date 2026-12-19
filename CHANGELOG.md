@@ -1,3 +1,12 @@
+## Unreleased
+
+### Changes
+
+- **The setup assistant shows where the editor puts its tools.** On the appearance page you can now
+  choose the side of the toolbar and of the adjustments panel, and a small sketch of the editor shows
+  the result as you pick. The page with additional features scrolls again instead of running into
+  the buttons at the bottom, and denoising is a single choice there.
+
 ## 1.0.1
 
 ### Changes

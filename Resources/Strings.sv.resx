@@ -3804,8 +3804,8 @@
   <data name="MetadataExtractor_2_10_c02090eb" xml:space="preserve">
     <value>MetadataExtractor 2.10</value>
   </data>
-  <data name="QRCoder_1_9_5a734f90" xml:space="preserve">
-    <value>QRCoder 1.9</value>
+  <data name="QRCoder_1_10_0bf54bcb" xml:space="preserve">
+    <value>QRCoder 1.10</value>
   </data>
   <data name="Phosphor_Icons_db78df19" xml:space="preserve">
     <value>Phosphor Icons</value>
@@ -14574,5 +14574,8 @@
   </data>
   <data name="Die_Angaben_zum_Release_lassen_sich_gerade_nicht_79869579" xml:space="preserve">
     <value>Releaseuppgifterna kan inte hämtas just nu (ingen anslutning eller för många förfrågningar). Försök igen senare. Öppna releasesidan?</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
+    <value>Du kan ändra det när som helst under Inställningar, Utseende och Redigerare.</value>
   </data>
 </root>

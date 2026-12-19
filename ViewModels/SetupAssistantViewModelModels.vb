@@ -19,18 +19,45 @@ Namespace ViewModels
         Private ReadOnly _onChanged As Action
 
         Public Sub New(group As SettingsViewModel.ModelGroup, onChanged As Action)
-            Me.Group = group
+            Me.New(New List(Of SettingsViewModel.ModelGroup) From {group}, onChanged)
+        End Sub
+
+        ''' <summary>Eine Karte fuer mehrere Gruppen: das Entrauschen (TreeNet, FerrumDenoise fuer
+        ''' Bayer und fuer X-Trans) ist im Assistenten EINE Wahl; welches Netz eine Datei bekommt,
+        ''' entscheidet die Anwendung, nicht der Einsteiger. Name, Satz und Symbol kommen von der
+        ''' ersten Gruppe, geladen werden die fehlenden Dateien aller.</summary>
+        Public Sub New(groups As IList(Of SettingsViewModel.ModelGroup), onChanged As Action)
+            Me.Groups = groups.ToList()
+            Me.Group = Me.Groups(0)
             _onChanged = onChanged
             _isSelected = IsInstalled
         End Sub
 
         Public ReadOnly Property Group As SettingsViewModel.ModelGroup
 
+        Public ReadOnly Property Groups As List(Of SettingsViewModel.ModelGroup)
+
+        ''' <summary>Die Dateien aller Gruppen der Karte.</summary>
+        Public ReadOnly Property Files As IEnumerable(Of AiModelService.ModelEntry)
+            Get
+                Return Groups.SelectMany(Function(g) g.Files)
+            End Get
+        End Property
+
         Public ReadOnly Property Name As String
             Get
+                If Groups.Count > 1 AndAlso IsDenoiseKey(If(Group.Files.FirstOrDefault()?.Group, "")) Then
+                    Return LocalizationService.T("Entrauschen")
+                End If
                 Return Group.Name
             End Get
         End Property
+
+        ''' <summary>Gehoert die feste Gruppe der Dateien zum Entrauschen? Die Gruppen heissen
+        ''' "Entrauschen" (TreeNet) und "Entrauschen (FerrumDenoise, ...)".</summary>
+        Public Shared Function IsDenoiseKey(key As String) As Boolean
+            Return key = "Entrauschen" OrElse key.StartsWith("Entrauschen (", StringComparison.Ordinal)
+        End Function
 
         Public ReadOnly Property Description As String
             Get
@@ -84,7 +111,7 @@ Namespace ViewModels
 
         Public ReadOnly Property IsInstalled As Boolean
             Get
-                Return Group.IsComplete
+                Return Groups.All(Function(g) g.IsComplete)
             End Get
         End Property
 
@@ -97,7 +124,7 @@ Namespace ViewModels
         ''' <summary>Die Dateien der Funktion, die noch fehlen; nur sie werden geladen und gezaehlt.</summary>
         Public ReadOnly Property MissingFiles As List(Of AiModelService.ModelEntry)
             Get
-                Return Group.Files.Where(Function(d) String.IsNullOrEmpty(AiModelService.BestFile(d.Key))).ToList()
+                Return Files.Where(Function(d) String.IsNullOrEmpty(AiModelService.BestFile(d.Key))).ToList()
             End Get
         End Property
 
@@ -140,7 +167,18 @@ Namespace ViewModels
             ModelOptions.Clear()
             _peopleGroup = Nothing
             If _main.Settings Is Nothing Then Return
+            ' Die Gruppen des Entrauschens werden EINE Karte, an der Stelle der ersten.
+            Dim denoiseGroups = _main.Settings.ModelGroups.
+                Where(Function(g) SetupModelOption.IsDenoiseKey(If(g.Files.FirstOrDefault()?.Group, ""))).ToList()
+            Dim denoiseAdded = False
             For Each group In _main.Settings.ModelGroups
+                If denoiseGroups.Count > 1 AndAlso denoiseGroups.Contains(group) Then
+                    If Not denoiseAdded Then
+                        ModelOptions.Add(New SetupModelOption(denoiseGroups, AddressOf RaiseModelSelectionChanged))
+                        denoiseAdded = True
+                    End If
+                    Continue For
+                End If
                 ' Die Gruppe mit fremder Bedingung (Personen, ArcFace) steht NICHT in der Liste,
                 ' sondern als eigener Schalter darunter: dort kommt die Rueckfrage beim Einschalten
                 ' und nennt das Modell, um das es geht.
@@ -246,10 +284,10 @@ Namespace ViewModels
         ''' Namen in der neuen Sprache. Die Haken bleiben, wiedererkannt an den Dateien.</summary>
         Private Sub RebuildModelOptionsKeepingSelection()
             Dim chosen As New HashSet(Of String)(
-                ModelOptions.Where(Function(o) o.IsSelected).SelectMany(Function(o) o.Group.Files.Select(Function(d) d.Key)))
+                ModelOptions.Where(Function(o) o.IsSelected).SelectMany(Function(o) o.Files.Select(Function(d) d.Key)))
             BuildModelOptions()
             For Each item In ModelOptions
-                If item.Group.Files.Any(Function(d) chosen.Contains(d.Key)) Then item.IsSelected = True
+                If item.Files.Any(Function(d) chosen.Contains(d.Key)) Then item.IsSelected = True
             Next
             RaiseModelSelectionChanged()
         End Sub
