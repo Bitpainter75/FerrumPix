@@ -109,6 +109,11 @@
          statt eines Punkts vor dem Sprachkuerzel ist Absicht: "Name.de.tsv" hielte MSBuild fuer
          eine Kulturressource und legte sie in eine Satellitenassembly. -->
     <EmbeddedResource Include="Resources\AiTagNames-de.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-nl.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-fr.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-es.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-it.tsv" />
+    <EmbeddedResource Include="Resources\AiTagNames-pt.tsv" />
   </ItemGroup>
 
   <!-- Nur fuer Windows: das Paket Microsoft.ML.OnnxRuntime legt seine Windows-Bibliotheken

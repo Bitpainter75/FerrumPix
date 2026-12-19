@@ -411,11 +411,12 @@ instead:
   pinned revision are in the licences that travel with the model files.
 
   The English terms of that tag list ARE part of this package: FerrumPix
-  carries them in Resources/AiTagNames-de.tsv next to a German translation
-  made for FerrumPix, so that keywords can be shown and searched in German.
-  The terms come from RAM++ (https://github.com/xinyu1205/recognize-anything),
-  Apache License 2.0, full text below; the translation column was added by
-  the FerrumPix project and is marked as such in the head of that file.
+  carries them in Resources/AiTagNames-<language>.tsv (de, nl, fr, es, it, pt)
+  next to translations made for FerrumPix, so that keywords can be shown and
+  searched in those languages. The terms come from RAM++
+  (https://github.com/xinyu1205/recognize-anything), Apache License 2.0, full
+  text below; the translation column was added by the FerrumPix project and
+  is marked as such in the head of each file.
 
 One more file is not in that collection and is fetched from its publisher
 instead:
@@ -628,7 +629,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 Apache License 2.0
 --------------------------------------------------------------------------------
-Used by: MetadataExtractor, the RAM++ tag list in Resources/AiTagNames-de.tsv,
+Used by: MetadataExtractor, the RAM++ tag lists in Resources/AiTagNames-*.tsv,
 the model files listed above that state it, and the
 fonts Roboto and Open Sans in the Docker image.
 libomp is under this licence with the LLVM Exceptions; that complete text is

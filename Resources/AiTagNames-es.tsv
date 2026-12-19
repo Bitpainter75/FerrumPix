@@ -1,0 +1,4595 @@
+# Anzeigenamen der KI-Stichwoerter auf Spanisch, Fassung 1.
+# Grundlage: das Vokabular von RAM++ (ram-plus-tags-v1.txt, 4585 Begriffe,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# Die englischen Begriffe stammen aus RAM++ (Recognize Anything Plus, Apache License 2.0, siehe
+# THIRD-PARTY-NOTICES.txt); die Spalte Anzeige ist eine Uebersetzung fuer FerrumPix.
+# Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
+# kanonischer englischer Begriff, Anzeige. Gespeichert und in XMP geschrieben wird immer
+# der kanonische Begriff; diese Datei aendert nur Anzeige und Suche. Weitere Sprachen
+# kommen als AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
+# Sprache: es (Spanisch). Die Anzeige folgt der Bedeutung, die in AiTagNames-de.tsv gewaehlt wurde.
+0	3D CG rendering	renderizado 3D
+1	3D glasses	gafas 3D
+2	abacus	ábaco
+3	abalone	abulón
+4	monastery	monasterio
+5	belly	barriga
+6	academy	academia
+7	accessory	accesorio
+8	accident	accidente
+9	accordion	acordeón
+10	acorn	bellota
+11	acrylic paint	pintura acrílica
+12	act	actuación
+13	action	acción
+14	action film	película de acción
+15	activity	actividad
+16	actor	actor
+17	adaptation	adaptación
+18	add	añadir
+19	adhesive tape	cinta adhesiva
+20	adjust	ajustar
+21	adult	adulto
+22	adventure	aventura
+23	advertisement	publicidad
+24	antenna	antena
+25	aerobics	aeróbic
+26	spray can	aerosol
+27	afro	peinado afro
+28	agriculture	agricultura
+29	aid	ayuda
+30	air conditioner	aparato de aire acondicionado
+31	air conditioning	aire acondicionado
+32	air sock	manga de viento
+33	aircraft cabin	cabina de avión
+34	aircraft model	maqueta de avión
+35	air field	aeródromo
+36	air line	aerolínea
+37	airliner	avión de pasajeros
+38	airman	aviador
+39	plane	avión
+40	airplane window	ventanilla de avión
+41	airport	aeropuerto
+42	airport runway	pista de aterrizaje
+43	airport terminal	terminal de aeropuerto
+44	airship	dirigible
+45	airshow	exhibición aérea
+46	aisle	pasillo central
+47	alarm	alarma
+48	alarm clock	despertador
+49	mollymawk	albatros
+50	album	álbum
+51	album cover	portada de álbum
+52	alcohol	alcohol
+53	alcove	hornacina
+54	algae	alga
+55	alley	callejón
+56	almond	almendra
+57	aloe vera	aloe vera
+58	alp	pasto alpino
+59	alpaca	alpaca
+60	alphabet	alfabeto
+61	german shepherd	pastor alemán
+62	altar	altar
+63	amber	ámbar
+64	ambulance	ambulancia
+65	bald eagle	pigargo americano
+66	American shorthair	americano de pelo corto
+67	amethyst	amatista
+68	amphitheater	anfiteatro
+69	amplifier	amplificador
+70	amusement park	parque de atracciones
+71	amusement ride	atracción de feria
+72	anchor	ancla
+73	ancient	antiguo
+74	anemone	anémona
+75	angel	ángel
+76	angle	ángulo
+77	animal	animal
+78	animal sculpture	escultura de animal
+79	animal shelter	refugio de animales
+80	animation	animación
+81	animation film	película de animación
+82	animator	animador
+83	anime	anime
+84	ankle	tobillo
+85	anklet	tobillera
+86	anniversary	aniversario
+87	trench coat	gabardina
+88	ant	hormiga
+89	antelope	antílope
+90	antique	antigüedad
+91	antler	asta de ciervo
+92	anvil	yunque
+93	apartment	apartamento
+94	ape	simio
+95	app	aplicación
+96	app icon	icono de aplicación
+97	appear	aparecer
+98	appearance	apariencia
+99	appetizer	aperitivo
+100	applause	aplauso
+101	apple	manzana
+102	apple juice	zumo de manzana
+103	apple pie	tarta de manzana
+104	apple tree	manzano
+105	applesauce	compota de manzana
+106	appliance	electrodoméstico
+107	appointment	cita
+108	approach	aproximación
+109	apricot	albaricoque
+110	apron	delantal
+111	aqua	aguamarina
+112	aquarium	acuario
+113	aquarium fish	pez de acuario
+114	aqueduct	acueducto
+115	arcade	salón recreativo
+116	arcade machine	máquina recreativa
+117	arch	arco
+118	arch bridge	puente de arco
+119	archaelogical excavation	excavación arqueológica
+120	archery	tiro con arco
+121	archipelago	archipiélago
+122	architect	arquitecto
+123	architecture	arquitectura
+124	archive	archivo
+125	archway	arcada
+126	area	zona
+127	arena	pabellón deportivo
+128	argument	discusión
+129	arm	brazo
+130	armadillo	armadillo
+131	armband	brazalete
+132	armchair	sillón
+133	armoire	ropero
+134	armor	armadura
+135	army	ejército
+136	army base	base militar
+137	army tank	tanque
+138	array	disposición
+139	arrest	detención
+140	arrow	flecha
+141	art	arte
+142	art exhibition	exposición de arte
+143	art gallery	galería de arte
+144	art print	lámina artística
+145	art school	escuela de arte
+146	art studio	estudio de artista
+147	art vector illustration	ilustración vectorial
+148	artichoke	alcachofa
+149	article	artículo
+150	artifact	artefacto
+151	artist	artista
+152	artists loft	loft de artista
+153	ash	ceniza
+154	ashtray	cenicero
+155	asia temple	templo asiático
+156	asparagus	espárrago
+157	asphalt road	carretera asfaltada
+158	assemble	montar
+159	assembly	asamblea
+160	assembly line	cadena de montaje
+161	association	asociación
+162	astronaut	astronauta
+163	astronomer	astrónomo
+164	athlete	deportista
+165	athletic	atlético
+166	atlas	atlas
+167	atm	cajero automático
+168	atmosphere	atmósfera
+169	atrium	atrio
+170	attach	fijar
+171	fighter jet	avión de combate
+172	attend	asistir
+173	attraction	atracción turística
+174	atv	quad
+175	eggplant	berenjena
+176	auction	subasta
+177	audi	Audi
+178	audio	audio
+179	auditorium	auditorio
+180	aurora	aurora polar
+181	author	autor
+182	auto factory	fábrica de automóviles
+183	auto mechanic	mecánico de automóviles
+184	auto part	pieza de automóvil
+185	auto show	salón del automóvil
+186	auto showroom	concesionario de automóviles
+187	car battery	batería de coche
+188	automobile make	marca de automóvil
+189	automobile model	modelo de automóvil
+190	motor vehicle	vehículo de motor
+191	autumn	otoño
+192	autumn forest	bosque otoñal
+193	autumn leave	hojas de otoño
+194	autumn park	parque en otoño
+195	autumn tree	árbol otoñal
+196	avatar	avatar
+197	avenue	avenida
+198	aviator sunglasses	gafas de aviador
+199	avocado	aguacate
+200	award	premio
+201	award ceremony	ceremonia de premios
+202	award winner	premiado
+203	shed	cobertizo
+204	ax	hacha
+205	azalea	azalea
+206	baboon	babuino
+207	baby	bebé
+208	baby bottle	biberón
+209	baby carriage	cochecito de bebé
+210	baby clothe	ropa de bebé
+211	baby elephant	cría de elefante
+212	baby food	comida para bebés
+213	baby seat	silla infantil
+214	baby shower	fiesta de bienvenida del bebé
+215	back	espalda
+216	backdrop	telón de fondo
+217	backlight	contraluz
+218	backpack	mochila
+219	backyard	patio trasero
+220	bacon	beicon
+221	badge	insignia
+222	badger	tejón
+223	badlands	tierras baldías
+224	badminton	bádminton
+225	badminton racket	raqueta de bádminton
+226	bag	bolso
+227	bagel	bagel
+228	bagpipe	gaita
+229	baguette	baguette
+230	bait	cebo
+231	baked goods	productos horneados
+232	baker	panadero
+233	bakery	panadería
+234	baking	hornear
+235	baking sheet	bandeja de horno
+236	balance	equilibrio
+237	balance car	patinete autoequilibrado
+238	balcony	balcón
+239	ball	pelota
+240	ball pit	piscina de bolas
+241	ballerina	bailarina
+242	ballet	ballet
+243	ballet dancer	bailarín de ballet
+244	ballet skirt	tutú
+245	balloon	globo
+246	balloon arch	arco de globos
+247	baseball player	jugador de béisbol
+248	ballroom	salón de baile
+249	bamboo	bambú
+250	bamboo forest	bosque de bambú
+251	banana	plátano
+252	banana bread	pan de plátano
+253	banana leaf	hoja de plátano
+254	banana tree	platanera
+255	band	grupo musical
+256	band aid	tirita
+257	bandage	vendaje
+258	headscarf	pañuelo de cabeza
+259	bandeau	bandeau
+260	bangs	flequillo
+261	bracelet	pulsera
+262	balustrade	balaustrada
+263	banjo	banjo
+264	bank	banco
+265	bank card	tarjeta bancaria
+266	bank vault	cámara acorazada
+267	banknote	billete
+268	banner	pancarta
+269	banquet	banquete
+270	banquet hall	salón de banquetes
+271	banyan tree	baniano
+272	baozi	baozi
+273	baptism	bautizo
+274	bar	bar
+275	bar code	código de barras
+276	bar stool	taburete de bar
+277	barbecue	barbacoa
+278	barbecue grill	parrilla de barbacoa
+279	barbell	barra de pesas
+280	barber	barbero
+281	barber shop	barbería
+282	barbie	Barbie
+283	barge	barcaza
+284	barista	barista
+285	bark	corteza
+286	barley	cebada
+287	barn	granero
+288	barn owl	lechuza común
+289	barn door	puerta de granero
+290	barrel	barril
+291	barricade	barricada
+292	barrier	barrera
+293	handcart	carretilla de mano
+294	bartender	camarero de barra
+295	baseball	béisbol
+296	baseball base	base de béisbol
+297	baseball bat	bate de béisbol
+298	baseball hat	gorra de béisbol
+299	baseball stadium	estadio de béisbol
+300	baseball game	partido de béisbol
+301	baseball glove	guante de béisbol
+302	baseball pitcher	lanzador de béisbol
+303	baseball team	equipo de béisbol
+304	baseball uniform	uniforme de béisbol
+305	basement	sótano
+306	basil	albahaca
+307	basin	pila
+308	basket	cesta
+309	basket container	cesto contenedor
+310	basketball	baloncesto
+311	basketball backboard	tablero de baloncesto
+312	basketball coach	entrenador de baloncesto
+313	basketball court	cancha de baloncesto
+314	basketball game	partido de baloncesto
+315	basketball hoop	canasta de baloncesto
+316	basketball player	jugador de baloncesto
+317	basketball stadium	pabellón de baloncesto
+318	basketball team	equipo de baloncesto
+319	bass	bajo
+320	bass guitar	bajo eléctrico
+321	bass horn	tuba
+322	bassist	bajista
+323	bat	murciélago
+324	bath	baño
+325	bath heater	calefactor de baño
+326	bath mat	alfombrilla de baño
+327	bath towel	toalla de baño
+328	swimwear	ropa de baño
+329	bathrobe	albornoz
+330	bathroom	cuarto de baño
+331	bathroom accessory	accesorio de baño
+332	bathroom cabinet	armario de baño
+333	bathroom door	puerta de baño
+334	bathroom mirror	espejo de baño
+335	bathroom sink	lavabo
+336	toilet paper	papel higiénico
+337	bathroom window	ventana de baño
+338	batman	Batman
+339	wand	varita mágica
+340	batter	bateador
+341	battery	pila eléctrica
+342	battle	batalla
+343	battle rope	cuerda de batalla
+344	battleship	acorazado
+345	bay	bahía
+346	bay bridge	Bay Bridge
+347	bay window	ventana mirador
+348	bayberry	yangmei
+349	bazaar	bazar
+350	beach	playa
+351	beach ball	pelota de playa
+352	beach chair	silla de playa
+353	beach house	casa de playa
+354	beach hut	caseta de playa
+355	beach towel	toalla de playa
+356	beach volleyball	vóley playa
+357	lighthouse	faro
+358	bead	cuenta
+359	beagle	beagle
+360	beak	pico
+361	beaker	vaso de precipitados
+362	beam	viga
+363	bean	judía
+364	bean bag chair	puf de bolitas
+365	beanbag	puf
+366	bear	oso
+367	bear cub	osezno
+368	beard	barba
+369	beast	bestia
+370	beat	golpear
+371	beautiful	bonito
+372	beauty	belleza
+373	beauty salon	salón de belleza
+374	beaver	castor
+375	bed	cama
+376	bedcover	colcha
+377	bed frame	estructura de cama
+378	bedroom	dormitorio
+379	bedding	ropa de cama
+380	bedpan	cuña
+381	bedroom window	ventana del dormitorio
+382	bedside lamp	lámpara de mesilla
+383	bee	abeja
+384	beech tree	haya
+385	beef	carne de vacuno
+386	beekeeper	apicultor
+387	beeper	buscapersonas
+388	beer	cerveza
+389	beer bottle	botella de cerveza
+390	beer can	lata de cerveza
+391	beer garden	cervecería al aire libre
+392	beer glass	vaso de cerveza
+393	beer hall	cervecería
+394	beet	remolacha
+395	beetle	escarabajo
+396	beige	beige
+397	clock	reloj
+398	bell pepper	pimiento
+399	bell tower	campanario
+400	belt	cinturón
+401	belt buckle	hebilla de cinturón
+402	bench	banco de asiento
+403	bend	curva
+404	bengal tiger	tigre de Bengala
+405	bento	bento
+406	beret	boina
+407	berry	baya
+408	berth	litera
+409	beverage	bebida
+410	bib	babero
+411	bibimbap	bibimbap
+412	bible	Biblia
+413	bichon	bichón
+414	bicycle	bicicleta
+415	bicycle helmet	casco de bicicleta
+416	bicycle wheel	rueda de bicicleta
+417	biker	motero
+418	bidet	bidé
+419	big ben	Big Ben
+420	bike lane	carril bici
+421	bike path	vía ciclista
+422	bike racing	carrera ciclista
+423	bike ride	paseo en bicicleta
+424	bikini	biquini
+425	bikini top	parte de arriba del biquini
+426	bill	factura
+427	billard	billar
+428	billboard	valla publicitaria
+429	billiard table	mesa de billar
+430	bin	cubo de basura
+431	binder	archivador
+432	binocular	prismáticos
+433	biology laboratory	laboratorio de biología
+434	biplane	biplano
+435	birch	abedul
+436	birch tree	árbol de abedul
+437	bird	pájaro
+438	bird bath	bebedero para pájaros
+439	bird feeder	comedero para pájaros
+440	bird house	casita para pájaros
+441	bird nest	nido de pájaro
+442	birdbath	pila para pájaros
+443	bird cage	jaula de pájaros
+444	birth	nacimiento
+445	birthday	cumpleaños
+446	birthday cake	tarta de cumpleaños
+447	birthday candle	vela de cumpleaños
+448	birthday card	tarjeta de cumpleaños
+449	birthday party	fiesta de cumpleaños
+450	biscuit	galleta
+451	bishop	obispo
+452	bison	bisonte
+453	bit	trozo
+454	bite	mordisco
+455	black	negro
+456	black sheep	oveja negra
+457	blackberry	mora
+458	blackbird	mirlo
+459	blackboard	pizarra escolar
+460	blacksmith	herrero
+461	blade	hoja
+462	blanket	manta
+463	sports coat	americana
+464	bleacher	grada
+465	blender	batidora
+466	blessing	bendición
+467	blind	persiana
+468	eye mask	antifaz para dormir
+469	flasher	luz intermitente
+470	snowstorm	ventisca
+471	block	bloque
+472	blog	blog
+473	blood	sangre
+474	bloom	floración
+475	blossom	floración
+476	blouse	blusa
+477	blow	soplar
+478	hair drier	secador de pelo
+479	blowfish	pez globo
+480	blue	azul
+481	blue artist	artista azul
+482	blue jay	arrendajo azul
+483	blue sky	cielo azul
+484	blueberry	arándano
+485	bluebird	azulejo
+486	pig	cerdo
+487	board	tabla
+488	board eraser	borrador de pizarra
+489	board game	juego de mesa
+490	boardwalk	paseo entarimado
+491	boat	barco
+492	boat deck	cubierta de barco
+493	boat house	cobertizo para barcos
+494	paddle	remo de pala
+495	boat ride	paseo en barco
+496	bobfloat	flotador de pesca
+497	bobcat	lince rojo
+498	body	cuerpo
+499	bodyboard	bodyboard
+500	bodybuilder	culturista
+501	boiled egg	huevo cocido
+502	boiler	caldera
+503	bolo tie	corbata de lazo vaquera
+504	bolt	perno
+505	bomb	bomba
+506	bomber	bombardero
+507	bonasa umbellu	grévol engolado
+508	bone	hueso
+509	bonfire	hoguera
+510	bonnet	cofia
+511	bonsai	bonsái
+512	book	libro
+513	book cover	cubierta de libro
+514	bookcase	librería de mueble
+515	folder	carpeta
+516	bookmark	marcapáginas
+517	bookshelf	estantería
+518	bookstore	librería
+519	boom microphone	micrófono de pértiga
+520	boost	impulso
+521	boot	bota
+522	border	frontera
+523	Border collie	border collie
+524	botanical garden	jardín botánico
+525	bottle	botella
+526	bottle cap	chapa
+527	bottle opener	abrebotellas
+528	bottle screw	tensor
+529	bougainvillea	buganvilla
+530	boulder	roca
+531	bouquet	ramo de flores
+532	boutique	boutique
+533	boutique hotel	hotel boutique
+534	bow	lazo
+535	bow tie	pajarita
+536	bow window	ventana de arco
+537	bowl	cuenco
+538	bowling	bolos
+539	bowling alley	bolera
+540	bowling ball	bola de bolos
+541	bowling equipment	equipo de bolos
+542	box	caja
+543	box girder bridge	puente de viga cajón
+544	box turtle	tortuga de caja
+545	boxer	boxeador
+546	underdrawers	calzoncillos
+547	boxing	boxeo
+548	boxing glove	guante de boxeo
+549	boxing ring	ring de boxeo
+550	boy	chico
+551	brace	aparato dental
+552	bracket	soporte
+553	braid	trenza
+554	brain	cerebro
+555	brake	freno
+556	brake light	luz de freno
+557	branch	rama
+558	brand	marca
+559	brandy	brandy
+560	brass	latón
+561	brass plaque	placa de latón
+562	bread	pan
+563	breadbox	panera
+564	break	descanso
+565	breakfast	desayuno
+566	seawall	malecón
+567	chest	pecho
+568	brewery	fábrica de cerveza
+569	brick	ladrillo
+570	brick building	edificio de ladrillo
+571	wall	pared
+572	brickwork	mampostería
+573	wedding dress	vestido de novia
+574	bride	novia
+575	groom	novio
+576	bridesmaid	dama de honor
+577	bridge	puente
+578	bridle	brida
+579	briefcase	maletín
+580	bright	luminoso
+581	brim	ala de sombrero
+582	broach	broche prendedor
+583	broadcasting	radiodifusión
+584	broccoli	brócoli
+585	bronze	bronce
+586	bronze medal	medalla de bronce
+587	bronze sculpture	escultura de bronce
+588	bronze statue	estatua de bronce
+589	brooch	broche
+590	creek	arroyo
+591	broom	escoba
+592	broth	caldo
+593	brown	marrón
+594	brown bear	oso pardo
+595	brownie	brownie
+596	brunch	brunch
+597	brunette	morena
+598	brush	cepillo
+599	coyote	coyote
+600	brussels sprout	col de Bruselas
+601	bubble	burbuja
+602	bubble gum	chicle
+603	bubble tea	té de burbujas
+604	bucket cabinet	armario de cubos
+605	shield	escudo
+606	bud	brote
+607	buddha	Buda
+608	buffalo	búfalo
+609	buffet	bufé
+610	bug	bicho
+611	build	construir
+612	builder	obrero de la construcción
+613	building	edificio
+614	building block	bloque de construcción
+615	building facade	fachada de edificio
+616	building material	material de construcción
+617	lamp	lámpara
+618	bull	toro
+619	bulldog	bulldog
+620	bullet	cartucho
+621	bullet train	tren de alta velocidad
+622	bulletin board	tablón de anuncios
+623	bulletproof vest	chaleco antibalas
+624	bullfighting	corrida de toros
+625	megaphone	megáfono
+626	bullring	plaza de toros
+627	bumblebee	abejorro
+628	bumper	parachoques
+629	roll	panecillo
+630	bundle	fardo
+631	bungee	puenting
+632	bunk bed	litera doble
+633	bunker	búnker
+634	bunny	conejito
+635	buoy	boya
+636	bureau	despacho
+637	burial chamber	cámara funeraria
+638	burn	quemadura
+639	burrito	burrito
+640	bus	autobús
+641	bus driver	conductor de autobús
+642	bus interior	interior de autobús
+643	bus station	estación de autobuses
+644	bus stop	parada de autobús
+645	bus window	ventanilla de autobús
+646	bush	arbusto
+647	business	negocios
+648	business card	tarjeta de visita
+649	business executive	ejecutivo
+650	business suit	traje de negocios
+651	business team	equipo de trabajo
+652	business woman	mujer de negocios
+653	businessman	hombre de negocios
+654	bust	busto
+655	butcher	carnicero
+656	butchers shop	carnicería
+657	butte	cerro testigo
+658	butter	mantequilla
+659	cream	nata
+660	butterfly	mariposa
+661	butterfly house	mariposario
+662	button	botón
+663	buttonwood	plátano de sombra
+664	buy	comprar
+665	taxi	taxi
+666	cabana	cabaña de playa
+667	cabbage	col
+668	cabin	cabaña
+669	cabin car	vagón cabina
+670	cabinet	armario
+671	cabinetry	mueble de armarios
+672	cable	cable
+673	cable car	teleférico
+674	cactus	cactus
+675	cafe	cafetería
+676	canteen	comedor
+677	cage	jaula
+678	cake	pastel
+679	cake stand	soporte para tartas
+680	calculator	calculadora
+681	caldron	caldero
+682	calendar	calendario
+683	calf	ternero
+684	call	llamada
+685	phone box	cabina telefónica
+686	calligraphy	caligrafía
+687	calm	tranquilo
+688	camcorder	videocámara
+689	camel	camello
+690	camera	cámara
+691	camera lens	objetivo de cámara
+692	camouflage	camuflaje
+693	camp	campamento
+694	camper	autocaravana
+695	campfire	fogata
+696	camping	camping
+697	campsite	zona de acampada
+698	campus	campus
+699	can	lata
+700	can opener	abrelatas
+701	canal	canal
+702	canary	canario
+703	cancer	cáncer
+704	candle	vela
+705	candle holder	candelabro
+706	candy	dulce
+707	candy bar	chocolatina
+708	candy cane	bastón de caramelo
+709	candy store	tienda de golosinas
+710	cane	bastón
+711	jar	tarro
+712	cannon	cañón
+713	canopy	dosel
+714	canopy bed	cama con dosel
+715	cantaloupe	melón cantalupo
+716	cantilever bridge	puente voladizo
+717	canvas	lienzo
+718	canyon	cañón fluvial
+719	cap	gorra
+720	cape	capa
+721	cape cod	Cape Cod
+722	cappuccino	capuchino
+723	capsule	cápsula
+724	captain	capitán
+725	capture	captura
+726	car	coche
+727	car dealership	concesionario de coches
+728	car door	puerta de coche
+729	car interior	interior de coche
+730	car logo	logotipo de coche
+731	car mirror	retrovisor
+732	parking lot	aparcamiento
+733	car seat	asiento de coche
+734	car show	exposición de coches
+735	car wash	lavado de coches
+736	car window	ventanilla de coche
+737	caramel	caramelo
+738	card	tarjeta
+739	card game	juego de cartas
+740	cardboard	cartón
+741	cardboard box	caja de cartón
+742	cardigan	chaqueta de punto
+743	cardinal	cardenal
+744	cargo	carga
+745	cargo aircraft	avión de carga
+746	cargo ship	buque de carga
+747	caribbean	Caribe
+748	carnation	clavel
+749	carnival	carnaval
+750	carnivore	carnívoro
+751	carousel	tiovivo
+752	carp	carpa
+753	carpenter	carpintero
+754	carpet	alfombra
+755	slipper	zapatilla de casa
+756	house finch	pinzón mexicano
+757	coach	entrenador
+758	dalmatian	dálmata
+759	aircraft carrier	portaaviones
+760	carrot	zanahoria
+761	carrot cake	tarta de zanahoria
+762	carry	llevar
+763	cart	carro
+764	carton	envase de cartón
+765	cartoon	dibujos animados
+766	cartoon character	personaje de dibujos animados
+767	cartoon illustration	ilustración de cómic
+768	cartoon style	estilo de dibujos animados
+769	carve	tallar
+770	case	estuche
+771	cash	dinero en efectivo
+772	cashew	anacardo
+773	casino	casino
+774	casserole	cazuela
+775	cassette	casete
+776	cassette deck	pletina de casete
+777	plaster bandage	escayola
+778	casting	fundición
+779	castle	castillo
+780	cat	gato
+781	cat bed	cama para gatos
+782	cat food	comida para gatos
+783	cat furniture	mueble para gatos
+784	cat tree	rascador para gatos
+785	catacomb	catacumba
+786	catamaran	catamarán
+787	catamount	puma
+788	catch	atrapar
+789	catcher	receptor
+790	caterpillar	oruga
+791	catfish	siluro
+792	cathedral	catedral
+793	cattle	ganado bovino
+794	catwalk	pasarela
+795	catwalk show	desfile de moda
+796	cauliflower	coliflor
+797	cave	cueva
+798	caviar	caviar
+799	CD	CD
+800	CD player	reproductor de CD
+801	cedar	cedro
+802	ceiling	techo
+803	ceiling fan	ventilador de techo
+804	celebrate	celebrar
+805	celebration	celebración
+806	celebrity	celebridad
+807	celery	apio
+808	cello	violonchelo
+809	smartphone	teléfono inteligente
+810	cement	cemento
+811	graveyard	cementerio
+812	centerpiece	centro de mesa
+813	centipede	ciempiés
+814	ceramic	cerámica
+815	ceramic tile	azulejo de cerámica
+816	cereal	cereales
+817	ceremony	ceremonia
+818	certificate	certificado
+819	chain	cadena
+820	chain saw	motosierra
+821	chair	silla
+822	chairlift	telesilla
+823	daybed	diván
+824	chalet	chalé
+825	chalice	cáliz
+826	chalk	tiza
+827	chamber	aposento
+828	chameleon	camaleón
+829	champagne	champán
+830	champagne flute	copa de champán
+831	champion	campeón
+832	championship	campeonato
+833	chandelier	araña de luces
+834	changing table	cambiador
+835	channel	canal fluvial
+836	chap	tipo
+837	chapel	capilla
+838	character sculpture	escultura de personaje
+839	charcoal	carbón vegetal
+840	charge	carga eléctrica
+841	charger	cargador
+842	chariot	carro de guerra
+843	charity	beneficencia
+844	charity event	evento benéfico
+845	charm	colgante de pulsera
+846	graph	gráfico
+847	chase	persecución
+848	chassis	chasis
+849	check	cheque
+850	checkbook	talonario
+851	chessboard	tablero de ajedrez
+852	checklist	lista de control
+853	cheer	vitorear
+854	cheerlead	animación deportiva
+855	cheese	queso
+856	cheeseburger	hamburguesa con queso
+857	cheesecake	tarta de queso
+858	cheetah	guepardo
+859	chef	chef
+860	chemical compound	compuesto químico
+861	chemist	químico
+862	chemistry	química
+863	chemistry lab	laboratorio de química
+864	cheongsam	cheongsam
+865	cherry	cereza
+866	cherry blossom	flor de cerezo
+867	cherry tomato	tomate cherry
+868	cherry tree	cerezo
+869	chess	ajedrez
+870	chestnut	castaña
+871	chicken	gallina
+872	chicken breast	pechuga de pollo
+873	chicken coop	gallinero
+874	chicken salad	ensalada de pollo
+875	chicken wing	alita de pollo
+876	garbanzo	garbanzo
+877	chiffonier	cómoda
+878	chihuahua	chihuahua
+879	child	niño
+880	child actor	actor infantil
+881	childs room	habitación infantil
+882	chile	chile
+883	chili dog	perrito con chile
+884	chimney	chimenea
+885	chimpanzee	chimpancé
+886	chinaware	porcelana
+887	chinese cabbage	col china
+888	chinese garden	jardín chino
+889	chinese knot	nudo chino
+890	chinese rose	rosa china
+891	chinese tower	torre china
+892	chip	chip
+893	chipmunk	ardilla listada
+894	chisel	cincel
+895	chocolate	chocolate
+896	chocolate bar	tableta de chocolate
+897	chocolate cake	pastel de chocolate
+898	chocolate chip	pepita de chocolate
+899	chocolate chip cookie	galleta con pepitas de chocolate
+900	chocolate milk	cacao con leche
+901	chocolate mousse	mousse de chocolate
+902	truffle	trufa
+903	choir	coro
+904	kitchen knife	cuchillo de cocina
+905	cutting board	tabla de cortar
+906	chopstick	palillo chino
+907	christmas	Navidad
+908	christmas ball	bola de Navidad
+909	christmas card	tarjeta de Navidad
+910	christmas decoration	decoración navideña
+911	christmas dinner	cena de Navidad
+912	christmas eve	Nochebuena
+913	christmas hat	gorro de Papá Noel
+914	christmas light	luces de Navidad
+915	christmas market	mercado navideño
+916	christmas ornament	adorno navideño
+917	christmas tree	árbol de Navidad
+918	chrysanthemum	crisantemo
+919	church	iglesia
+920	church tower	torre de iglesia
+921	cider	sidra
+922	cigar	puro
+923	cigar box	caja de puros
+924	cigarette	cigarrillo
+925	cigarette case	pitillera
+926	waistband	cinturilla
+927	cinema	cine
+928	photographer	fotógrafo
+929	cinnamon	canela
+930	circle	círculo
+931	circuit	circuito
+932	circuit board	placa de circuito
+933	circus	circo
+934	water tank	depósito de agua
+935	citrus fruit	cítrico
+936	city	ciudad
+937	city bus	autobús urbano
+938	city hall	ayuntamiento
+939	city nightview	ciudad de noche
+940	city park	parque urbano
+941	city skyline	horizonte urbano
+942	city square	plaza
+943	city street	calle de ciudad
+944	city wall	muralla
+945	city view	vista de la ciudad
+946	clam	almeja
+947	clarinet	clarinete
+948	clasp	cierre
+949	class	clase
+950	classic	clásico
+951	classroom	aula
+952	clavicle	clavícula
+953	claw	garra
+954	clay	arcilla
+955	pottery	alfarería
+956	clean	limpiar
+957	clean room	sala blanca
+958	cleaner	limpiador
+959	cleaning product	producto de limpieza
+960	clear	claro
+961	cleat	bota de tacos
+962	clementine	clementina
+963	client	cliente
+964	cliff	acantilado
+965	climb	escalar
+966	climb mountain	montañismo
+967	climber	escalador
+968	clinic	clínica
+969	clip	pinza
+970	clip art	imágenes prediseñadas
+971	clipboard	portapapeles
+972	clipper	cortapelos
+973	clivia	clivia
+974	cloak	manto
+975	clogs	zueco
+976	close-up	primer plano
+977	closet	armario empotrado
+978	cloth	tela
+979	clothe	ropa
+980	clothing	indumentaria
+981	clothespin	pinza de la ropa
+982	clothesline	tendedero
+983	clothing store	tienda de ropa
+984	cloud	nube
+985	cloud forest	bosque nuboso
+986	cloudy	nublado
+987	clover	trébol
+988	joker	comodín
+989	clown fish	pez payaso
+990	club	club
+991	clutch	embrague
+992	clutch bag	bolso de mano
+993	coal	carbón
+994	coast	costa
+995	coat	abrigo
+996	coatrack	perchero
+997	cob	mazorca
+998	cock	gallo
+999	cockatoo	cacatúa
+1000	cocker	cocker spaniel
+1001	cockpit	cabina de mando
+1002	roach	cucaracha
+1003	cocktail	cóctel
+1004	cocktail dress	vestido de cóctel
+1005	cocktail shaker	coctelera
+1006	cocktail table	mesa auxiliar
+1007	cocoa	cacao
+1008	coconut	coco
+1009	coconut tree	cocotero
+1010	coffee	café
+1011	coffee bean	grano de café
+1012	coffee cup	taza de café
+1013	coffee machine	cafetera
+1014	coffee shop	cafetería
+1015	coffeepot	jarra de café
+1016	coffin	ataúd
+1017	cognac	coñac
+1018	spiral	espiral
+1019	coin	moneda
+1020	coke	refresco de cola
+1021	colander	colador
+1022	cold	frío
+1023	slaw	ensalada de col
+1024	collaboration	colaboración
+1025	collage	collage
+1026	collection	colección
+1027	college student	estudiante universitario
+1028	sheepdog	perro pastor
+1029	crash	choque
+1030	color	color
+1031	coloring book	libro para colorear
+1032	coloring material	material para colorear
+1033	pony	poni
+1034	pillar	columna
+1035	comb	peine
+1036	combination lock	candado de combinación
+1037	comic	cómic
+1038	comedy	comedia
+1039	comedy film	película de comedia
+1040	comet	cometa espacial
+1041	comfort	comodidad
+1042	comfort food	comida reconfortante
+1043	comic book	tebeo
+1044	comic book character	personaje de cómic
+1045	comic strip	tira cómica
+1046	commander	comandante
+1047	commentator	comentarista
+1048	community	comunidad
+1049	commuter	viajero diario
+1050	company	empresa
+1051	compass	brújula
+1052	compete	competir
+1053	contest	concurso
+1054	competitor	competidor
+1055	composer	compositor
+1056	composition	composición
+1057	compost	compost
+1058	computer	ordenador
+1059	computer box	caja de ordenador
+1060	computer chair	silla de oficina
+1061	computer desk	mesa de ordenador
+1062	keyboard	teclado
+1063	computer monitor	monitor de ordenador
+1064	computer room	sala de ordenadores
+1065	computer screen	pantalla de ordenador
+1066	computer tower	torre de ordenador
+1067	concept car	prototipo de coche
+1068	concert	concierto
+1069	concert hall	sala de conciertos
+1070	conch	caracola
+1071	concrete	hormigón
+1072	condiment	condimento
+1073	condom	preservativo
+1074	condominium	piso en propiedad
+1075	conductor	director de orquesta
+1076	cone	cono
+1077	meeting	reunión
+1078	conference center	centro de congresos
+1079	conference hall	sala de congresos
+1080	meeting room	sala de reuniones
+1081	confetti	confeti
+1082	conflict	conflicto
+1083	confluence	confluencia
+1084	connect	conectar
+1085	connector	conector
+1086	conservatory	invernadero acristalado
+1087	constellation	constelación
+1088	construction site	obra
+1089	construction worker	obrero
+1090	contain	contener
+1091	container	recipiente
+1092	container ship	buque portacontenedores
+1093	continent	continente
+1094	profile	perfil
+1095	contract	contrato
+1096	control	control
+1097	control tower	torre de control
+1098	convenience store	tienda de conveniencia
+1099	convention	convención
+1100	conversation	conversación
+1101	converter	adaptador
+1102	convertible	descapotable
+1103	transporter	furgoneta de transporte
+1104	cook	cocinero
+1105	cooking	cocinar
+1106	cooking spray	spray de cocina
+1107	cooker	cocina de fogones
+1108	cool	guay
+1109	cooler	nevera portátil
+1110	copper	cobre
+1111	copy	copia
+1112	coral	coral
+1113	coral reef	arrecife de coral
+1114	rope	cuerda
+1115	corded phone	teléfono con cable
+1116	liquor	licor
+1117	corgi	corgi
+1118	cork	corcho
+1119	corkboard	tablero de corcho
+1120	cormorant	cormorán
+1121	corn	maíz
+1122	corn field	campo de maíz
+1123	cornbread	pan de maíz
+1124	corner	esquina
+1125	trumpet	trompeta
+1126	cornice	cornisa
+1127	cornmeal	harina de maíz
+1128	corral	corral
+1129	corridor	pasillo
+1130	corset	corsé
+1131	cosmetic	cosmético
+1132	cosmetics brush	brocha de maquillaje
+1133	cosmetics mirror	espejo de maquillaje
+1134	cosplay	cosplay
+1135	costume	disfraz
+1136	costumer film designer	diseñador de vestuario
+1137	infant bed	cuna
+1138	cottage	casa de campo
+1139	cotton	algodón
+1140	cotton candy	algodón de azúcar
+1141	couch	sofá
+1142	countdown	cuenta atrás
+1143	counter	mostrador
+1144	counter top	encimera
+1145	country artist	artista de country
+1146	country house	casa rural
+1147	country lane	camino rural
+1148	country pop artist	artista de country pop
+1149	countryside	campo
+1150	coupe	cupé
+1151	couple	pareja
+1152	couple photo	foto de pareja
+1153	courgette	calabacín
+1154	course	curso
+1155	court	cancha
+1156	courthouse	palacio de justicia
+1157	courtyard	patio
+1158	cousin	primo
+1159	coverall	mono de trabajo
+1160	cow	vaca
+1161	cowbell	cencerro
+1162	cowboy	vaquero
+1163	cowboy boot	bota vaquera
+1164	cowboy hat	sombrero vaquero
+1165	crab	cangrejo
+1166	crabmeat	carne de cangrejo
+1167	crack	grieta
+1168	cradle	cuna mecedora
+1169	craft	artesanía
+1170	craftsman	artesano
+1171	cranberry	arándano rojo
+1172	crane	grúa
+1173	crape	crepé
+1174	crapper	váter
+1175	crate	cajón de madera
+1176	crater lake	lago de cráter
+1177	lobster	langosta
+1178	crayon	cera de colores
+1179	cream cheese	queso crema
+1180	cream pitcher	jarrita de leche
+1181	create	crear
+1182	creature	criatura
+1183	credit card	tarjeta de crédito
+1184	crescent	media luna
+1185	croissant	cruasán
+1186	crest	escudo de armas
+1187	crew	tripulación
+1188	cricket	críquet
+1189	cricket ball	pelota de críquet
+1190	cricket team	equipo de críquet
+1191	cricketer	jugador de críquet
+1192	crochet	ganchillo
+1193	crock pot	olla de cocción lenta
+1194	crocodile	cocodrilo
+1195	crop	cultivo
+1196	crop top	top corto
+1197	cross	cruz
+1198	crossbar	larguero
+1199	crossroad	cruce
+1200	crosstalk	dúo cómico
+1201	crosswalk	paso de peatones
+1202	crouton	picatoste
+1203	crow	cuervo
+1204	crowbar	palanca
+1205	crowd	multitud
+1206	crowded	abarrotado
+1207	crown	corona
+1208	crt screen	pantalla CRT
+1209	crucifix	crucifijo
+1210	cruise	crucero
+1211	cruise ship	barco de crucero
+1212	cruiser	crucero de guerra
+1213	crumb	miga
+1214	crush	aplastar
+1215	crutch	muleta
+1216	crystal	cristal
+1217	cub	cría
+1218	cube	cubo
+1219	cucumber	pepino
+1220	cue	taco de billar
+1221	cuff	puño de camisa
+1222	cufflink	gemelo de camisa
+1223	cuisine	gastronomía
+1224	farmland	tierra de cultivo
+1225	cup	taza
+1226	cupcake	magdalena
+1227	cupid	cupido
+1228	curb	bordillo
+1229	curl	rizo
+1230	hair roller	rulo
+1231	currant	grosella
+1232	currency	moneda corriente
+1233	curry	curry
+1234	curtain	cortina
+1235	curve	curvatura
+1236	pad	almohadilla
+1237	customer	comprador
+1238	cut	cortar
+1239	cutlery	cubertería
+1240	cycle	ciclo
+1241	cycling	ciclismo
+1242	cyclone	ciclón
+1243	cylinder	cilindro
+1244	cymbal	platillo
+1245	cypress	ciprés
+1246	cypress tree	árbol de ciprés
+1247	dachshund	perro salchicha
+1248	daffodil	narciso
+1249	dagger	daga
+1250	dahlia	dalia
+1251	daikon	daikon
+1252	dairy	lácteo
+1253	daisy	margarita
+1254	dam	presa
+1255	damage	daño
+1256	damp	húmedo
+1257	dance	baile
+1258	dance floor	pista de baile
+1259	dance room	sala de baile
+1260	dancer	bailarín
+1261	dandelion	diente de león
+1262	dark	oscuro
+1263	darkness	oscuridad
+1264	dart	dardo
+1265	dartboard	diana
+1266	dashboard	salpicadero
+1267	date	dátil
+1268	daughter	hija
+1269	dawn	amanecer
+1270	day bed	sofá cama
+1271	daylight	luz del día
+1272	deadbolt	cerrojo
+1273	death	muerte
+1274	debate	debate
+1275	debris	escombros
+1276	decanter	decantador
+1277	deck	cubierta
+1278	decker bus	autobús de dos pisos
+1279	decor	decoración
+1280	decorate	decorar
+1281	decorative picture	cuadro decorativo
+1282	deer	ciervo
+1283	defender	defensa
+1284	deity	deidad
+1285	delicatessen	tienda delicatessen
+1286	deliver	entregar
+1287	demolition	demolición
+1288	monster	monstruo
+1289	demonstration	manifestación
+1290	den	guarida
+1291	denim jacket	chaqueta vaquera
+1292	dentist	dentista
+1293	department store	grandes almacenes
+1294	depression	depresión
+1295	derby	derbi
+1296	dermopathy	enfermedad de la piel
+1297	desert	desierto
+1298	desert road	carretera del desierto
+1299	design	diseño
+1300	designer	diseñador
+1301	table	mesa
+1302	table lamp	lámpara de mesa
+1303	desktop	superficie del escritorio
+1304	desktop computer	ordenador de sobremesa
+1305	dessert	postre
+1306	destruction	destrucción
+1307	detective	detective
+1308	detergent	detergente
+1309	dew	rocío
+1310	dial	esfera de reloj
+1311	diamond	diamante
+1312	diaper	pañal
+1313	diaper bag	bolso cambiador
+1314	journal	diario
+1315	die	dado
+1316	diet	dieta
+1317	excavator	excavadora
+1318	number	número
+1319	digital clock	reloj digital
+1320	dill	eneldo
+1321	dinner	cena
+1322	rowboat	bote de remos
+1323	dining room	comedor de casa
+1324	dinner party	cena con invitados
+1325	dinning table	mesa de comedor
+1326	dinosaur	dinosaurio
+1327	dip	salsa para mojar
+1328	diploma	diploma
+1329	direct	dirigir
+1330	director	director de cine
+1331	dirt	suelo de tierra
+1332	dirt bike	moto de cross
+1333	dirt field	explanada de tierra
+1334	dirt road	camino de tierra
+1335	dirt track	pista de tierra
+1336	disaster	catástrofe
+1337	disciple	discípulo
+1338	disco	disco
+1339	disco ball	bola de discoteca
+1340	discotheque	discoteca
+1341	disease	enfermedad
+1342	plate	plato
+1343	dish antenna	antena parabólica
+1344	dish washer	lavavajillas
+1345	dishrag	bayeta
+1346	dishes	vajilla
+1347	dishsoap	lavavajillas líquido
+1348	Disneyland	Disneyland
+1349	dispenser	dispensador
+1350	display	pantalla de visualización
+1351	display window	escaparate
+1352	trench	zanja
+1353	dive	bucear
+1354	diver	buceador
+1355	diving board	trampolín
+1356	paper cup	vaso de papel
+1357	dj	DJ
+1358	doberman	dóberman
+1359	dock	muelle
+1360	doctor	médico
+1361	document	documento
+1362	documentary	documental
+1363	dog	perro
+1364	dog bed	cama para perros
+1365	dog breed	raza de perro
+1366	dog collar	collar de perro
+1367	dog food	comida para perros
+1368	dog house	caseta de perro
+1369	doll	muñeca
+1370	dollar	dólar
+1371	dollhouse	casa de muñecas
+1372	dolly	carretilla de transporte
+1373	dolphin	delfín
+1374	dome	cúpula
+1375	domicile	domicilio
+1376	domino	dominó
+1377	donkey	burro
+1378	donut	dónut
+1379	doodle	garabato
+1380	door	puerta
+1381	door handle	manilla
+1382	doormat	felpudo
+1383	doorplate	placa de puerta
+1384	doorway	vano de puerta
+1385	dormitory	residencia de estudiantes
+1386	dough	masa
+1387	downtown	centro de la ciudad
+1388	dozer	bulldozer
+1389	drag	arrastrar
+1390	dragon	dragón
+1391	dragonfly	libélula
+1392	drain	desagüe
+1393	drama	drama
+1394	drama film	película dramática
+1395	draw	dibujar
+1396	drawer	cajón
+1397	drawing	dibujo
+1398	drawing pin	chincheta
+1399	pigtail	coleta trenzada
+1400	dress	vestido
+1401	dress hat	sombrero de señora
+1402	dress shirt	camisa de vestir
+1403	dress shoe	zapato de vestir
+1404	dress suit	traje
+1405	dresser	tocador con cajones
+1406	dressing room	vestuario
+1407	dribble	regatear
+1408	drift	derrape
+1409	driftwood	madera flotante
+1410	drill	taladro
+1411	drink	bebida servida
+1412	drinking water	agua potable
+1413	drive	conducir
+1414	driver	conductor
+1415	driveway	entrada de coches
+1416	drone	dron
+1417	drop	gota
+1418	droplight	lámpara colgante
+1419	dropper	cuentagotas
+1420	drought	sequía
+1421	medicine	medicamento
+1422	pharmacy	farmacia
+1423	drum	tambor
+1424	drummer	batería
+1425	drumstick	baqueta
+1426	dry	seco
+1427	duchess	duquesa
+1428	duck	pato
+1429	duckbill	ornitorrinco
+1430	duckling	patito
+1431	duct tape	cinta americana
+1432	dude	tío
+1433	duet	dúo
+1434	duffel	petate
+1435	canoe	canoa
+1436	dumbbell	mancuerna
+1437	dumpling	empanadilla
+1438	dune	duna
+1439	dunk	mate
+1440	durian	durián
+1441	dusk	anochecer
+1442	dust	polvo
+1443	garbage truck	camión de basura
+1444	dustpan	recogedor
+1445	duvet	edredón
+1446	DVD	DVD
+1447	dye	tinte
+1448	eagle	águila
+1449	ear	oreja
+1450	earmuff	orejeras
+1451	earphone	auricular
+1452	earplug	tapón para los oídos
+1453	earring	pendiente
+1454	earthquake	terremoto
+1455	easel	caballete
+1456	easter	Pascua
+1457	easter bunny	conejo de Pascua
+1458	easter egg	huevo de Pascua
+1459	eat	comer
+1460	restaurant	restaurante
+1461	eclair	pastelito eclair
+1462	eclipse	eclipse
+1463	ecosystem	ecosistema
+1464	edit	editar
+1465	education	educación
+1466	educator	educador
+1467	eel	anguila
+1468	egg	huevo
+1469	egg roll	rollito de primavera
+1470	egg tart	tartaleta de huevo
+1471	eggbeater	batidor
+1472	egret	garceta
+1473	Eiffel tower	torre Eiffel
+1474	elastic band	goma elástica
+1475	senior	persona mayor
+1476	electric chair	silla eléctrica
+1477	electric drill	taladro eléctrico
+1478	electrician	electricista
+1479	electricity	electricidad
+1480	electron	electrón
+1481	electronic	electrónica
+1482	elephant	elefante
+1483	elevation map	mapa de relieve
+1484	elevator	ascensor
+1485	elevator car	cabina de ascensor
+1486	elevator door	puerta de ascensor
+1487	elevator lobby	vestíbulo de ascensores
+1488	elevator shaft	hueco del ascensor
+1489	embankment	terraplén
+1490	embassy	embajada
+1491	embellishment	adorno
+1492	ember	brasa
+1493	emblem	emblema
+1494	embroidery	bordado
+1495	emerald	esmeralda
+1496	emergency	emergencia
+1497	emergency service	servicio de emergencias
+1498	emergency vehicle	vehículo de emergencia
+1499	emotion	emoción
+1500	Empire State Building	Empire State Building
+1501	enamel	esmalte
+1502	enclosure	recinto
+1503	side table	mesita auxiliar
+1504	energy	energía
+1505	engagement	compromiso
+1506	engagement ring	anillo de compromiso
+1507	engine	motor
+1508	engine room	sala de máquinas
+1509	engineer	ingeniero
+1510	engineering	ingeniería
+1511	english shorthair	británico de pelo corto
+1512	ensemble	conjunto
+1513	enter	entrar
+1514	entertainer	artista de espectáculos
+1515	entertainment	entretenimiento
+1516	entertainment center	mueble de televisión
+1517	entrance	acceso
+1518	entrance hall	vestíbulo de entrada
+1519	envelope	sobre
+1520	equestrian	jinete
+1521	equipment	equipamiento
+1522	eraser	goma de borrar
+1523	erhu	erhu
+1524	erosion	erosión
+1525	escalator	escalera mecánica
+1526	escargot	caracol de Borgoña
+1527	espresso	espresso
+1528	estate	finca
+1529	estuary	estuario
+1530	eucalyptus tree	eucalipto
+1531	evening	tarde
+1532	evening dress	vestido de noche
+1533	evening light	luz de la tarde
+1534	evening sky	cielo vespertino
+1535	evening sun	sol de la tarde
+1536	event	evento
+1537	evergreen	planta de hoja perenne
+1538	ewe	oveja hembra
+1539	excavation	excavación
+1540	exercise	ejercicio
+1541	exhaust hood	campana extractora
+1542	exhibition	exposición
+1543	exit	salida
+1544	explorer	explorador
+1545	explosion	explosión
+1546	extension cord	alargador
+1547	extinguisher	extintor
+1548	extractor	extractor
+1549	extrude	extruir
+1550	eye	ojo
+1551	eye shadow	sombra de ojos
+1552	eyebrow	ceja
+1553	eyeliner	delineador de ojos
+1554	fabric	tejido
+1555	fabric store	tienda de telas
+1556	facade	fachada
+1557	face	cara
+1558	face close-up	primer plano de cara
+1559	face powder	polvos faciales
+1560	face towel	toalla de cara
+1561	facial tissue holder	caja de pañuelos
+1562	facility	instalación
+1563	factory	fábrica
+1564	factory workshop	nave industrial
+1565	fair	feria
+1566	fairground	recinto ferial
+1567	fairy	hada
+1568	falcon	halcón
+1569	fall	otoño
+1570	family	familia
+1571	family car	coche familiar
+1572	family photo	foto de familia
+1573	family room	sala de estar
+1574	fan	ventilador
+1575	fang	colmillo
+1576	farm	granja
+1577	farmer	agricultor
+1578	farmer market	mercado de agricultores
+1579	farmhouse	casa de labranza
+1580	fashion	moda
+1581	fashion accessory	accesorio de moda
+1582	fashion designer	diseñador de moda
+1583	fashion girl	chica a la moda
+1584	fashion illustration	ilustración de moda
+1585	fashion look	look de moda
+1586	fashion model	modelo de moda
+1587	fashion show	pase de modelos
+1588	fast food	comida rápida
+1589	fastfood restaurant	restaurante de comida rápida
+1590	father	padre
+1591	faucet	grifo
+1592	fault	falla geológica
+1593	fauna	fauna
+1594	fawn	cervatillo
+1595	fax	fax
+1596	feast	festín
+1597	feather	pluma
+1598	fedora	fedora
+1599	feed	pienso
+1600	feedbag	morral de pienso
+1601	feeding	alimentar
+1602	feeding chair	trona
+1603	feline	felino
+1604	mountain lion	león de montaña
+1605	fence	valla
+1606	fender	guardabarros
+1607	fern	helecho
+1608	ferret	hurón
+1609	ferris wheel	noria
+1610	ferry	transbordador
+1611	fertilizer	fertilizante
+1612	festival	festival
+1613	fiber	fibra
+1614	fiction	ficción
+1615	fiction book	novela
+1616	field	campo de cultivo
+1617	field road	camino agrícola
+1618	fig	higo
+1619	fight	pelea
+1620	figure skater	patinador artístico
+1621	figurine	figurilla
+1622	file	lima
+1623	file photo	foto de archivo
+1624	file cabinet	archivador de cajones
+1625	fill	llenar
+1626	film camera	cámara de película
+1627	film director	director cinematográfico
+1628	film format	formato de película
+1629	film premiere	estreno de película
+1630	film producer	productor de cine
+1631	filming	rodaje
+1632	filter	filtro
+1633	fin	aleta
+1634	hand	mano
+1635	finish line	línea de meta
+1636	fir	abeto
+1637	fir tree	árbol de abeto
+1638	fire	fuego
+1639	fire alarm	alarma de incendios
+1640	fire department	cuerpo de bomberos
+1641	fire truck	camión de bomberos
+1642	fire escape	escalera de incendios
+1643	fire hose	manguera de bomberos
+1644	fire pit	brasero
+1645	fire station	parque de bomberos
+1646	firecracker	petardo
+1647	fireman	bombero
+1648	fireplace	chimenea de salón
+1649	firework	fuego artificial
+1650	firework display	espectáculo de fuegos artificiales
+1651	first-aid kit	botiquín
+1652	fish	pez
+1653	fish boat	barca de pesca
+1654	fish market	mercado de pescado
+1655	fish pond	estanque de peces
+1656	fishbowl	pecera
+1657	fisherman	pescador
+1658	fishing	pesca
+1659	fishing boat	barco pesquero
+1660	fishing net	red de pesca
+1661	fishing pole	caña de pescar
+1662	fishing village	pueblo pesquero
+1663	fitness	fitness
+1664	fitness course	circuito de ejercicios
+1665	five	cinco
+1666	fixture	luminaria
+1667	fjord	fiordo
+1668	flag	bandera
+1669	flag pole	asta de bandera
+1670	flake	copo
+1671	flame	llama
+1672	flamingo	flamenco
+1673	flannel	franela
+1674	flap	solapa
+1675	flare	destello de lente
+1676	flash	flash
+1677	flask	petaca
+1678	flat	plano
+1679	flatfish	pez plano
+1680	flavor	sabor
+1681	flea	pulga
+1682	flea market	mercadillo
+1683	fleet	flota
+1684	flight	vuelo
+1685	flight attendant	auxiliar de vuelo
+1686	flip	voltereta
+1687	flip-flop	chancla
+1688	flipchart	rotafolio
+1689	float	flotar
+1690	flock	bandada
+1691	flood	inundación
+1692	floor	suelo
+1693	floor fan	ventilador de pie
+1694	floor mat	alfombrilla
+1695	floor plan	plano de planta
+1696	floor window	ventana hasta el suelo
+1697	floral arrangement	arreglo floral
+1698	florist	florista
+1699	floss	hilo dental
+1700	flour	harina
+1701	flow	corriente
+1702	flower	flor
+1703	flower basket	cesta de flores
+1704	flower bed	parterre
+1705	flower box	jardinera
+1706	flower field	campo de flores
+1707	flower girl	niña de las flores
+1708	flower market	mercado de flores
+1709	fluid	fluido
+1710	flush	tirar de la cadena
+1711	flute	flauta
+1712	fly	mosca
+1713	fly fishing	pesca con mosca
+1714	flyer	folleto
+1715	horse	caballo
+1716	foam	espuma
+1717	fog	niebla
+1718	foggy	brumoso
+1719	foie gra	foie gras
+1720	foil	lámina
+1721	folding chair	silla plegable
+1722	leaf	hoja de planta
+1723	folk artist	artista folk
+1724	folk dance	danza folclórica
+1725	folk rock artist	artista de folk rock
+1726	fondant	fondant
+1727	hotpot	olla caliente
+1728	font	tipografía
+1729	food	comida
+1730	food coloring	colorante alimentario
+1731	food court	patio de comidas
+1732	food processor	robot de cocina
+1733	food stand	puesto de comida
+1734	food truck	camión de comida
+1735	foosball	futbolín
+1736	foot	pie
+1737	foot bridge	pasarela peatonal
+1738	football	fútbol
+1739	football coach	entrenador de fútbol
+1740	football college game	partido de fútbol universitario
+1741	football match	encuentro de fútbol
+1742	football field	campo de fútbol
+1743	football game	partido de fútbol
+1744	football helmet	casco de fútbol americano
+1745	football player	futbolista
+1746	football stadium	estadio de fútbol
+1747	football team	equipo de fútbol
+1748	path	sendero
+1749	footprint	huella
+1750	footrest	reposapiés
+1751	footstall	pedestal
+1752	footwear	calzado
+1753	forbidden city	Ciudad Prohibida
+1754	ford	vado
+1755	forehead	frente
+1756	forest	bosque
+1757	forest fire	incendio forestal
+1758	forest floor	suelo del bosque
+1759	forest path	senda del bosque
+1760	forest road	camino forestal
+1761	forge	fragua
+1762	fork	tenedor
+1763	forklift	carretilla elevadora
+1764	form	formulario
+1765	formal garden	jardín formal
+1766	formation	formación
+1767	formula 1	Fórmula 1
+1768	fort	fuerte
+1769	fortification	fortificación
+1770	forward	delantero
+1771	fossil	fósil
+1772	foundation	cimientos
+1773	fountain	fuente
+1774	fountain pen	pluma estilográfica
+1775	fox	zorro
+1776	frame	marco
+1777	freckle	peca
+1778	highway	autopista
+1779	lorry	camión
+1780	French	francés
+1781	French bulldog	bulldog francés
+1782	French fries	patatas fritas
+1783	French toast	torrija
+1784	freshener	ambientador
+1785	fridge	frigorífico
+1786	fried chicken	pollo frito
+1787	fried egg	huevo frito
+1788	fried rice	arroz frito
+1789	friendship	amistad
+1790	frisbee	frisbi
+1791	frog	rana
+1792	frost	escarcha
+1793	frosting	glaseado
+1794	frosty	escarchado
+1795	frozen	congelado
+1796	fruit	fruta
+1797	fruit cake	bizcocho de frutas
+1798	fruit dish	frutero
+1799	fruit market	mercado de fruta
+1800	fruit salad	macedonia de frutas
+1801	fruit stand	puesto de fruta
+1802	fruit tree	árbol frutal
+1803	fruits shop	frutería
+1804	fry	freír
+1805	frying pan	sartén
+1806	fudge	dulce de azúcar
+1807	fuel	combustible
+1808	fume hood	campana de gases
+1809	fun	diversión
+1810	funeral	funeral
+1811	fungi	hongo
+1812	funnel	embudo
+1813	fur	pelaje
+1814	fur coat	abrigo de piel
+1815	furniture	mueble
+1816	futon	futón
+1817	gadget	artilugio
+1818	muzzle	bozal
+1819	galaxy	galaxia
+1820	gallery	galería
+1821	game	juego
+1822	game board	tablero de juego
+1823	game controller	mando de videojuegos
+1824	ham	jamón
+1825	gang	pandilla
+1826	garage	garaje
+1827	garage door	puerta de garaje
+1828	garage kit	figura de kit
+1829	garbage	basura
+1830	garden	jardín
+1831	garden asparagus	espárrago de huerta
+1832	garden hose	manguera de jardín
+1833	garden spider	araña de jardín
+1834	gardener	jardinero
+1835	gardening	jardinería
+1836	garfield	Garfield
+1837	gargoyle	gárgola
+1838	wreath	corona de flores
+1839	garlic	ajo
+1840	garment	prenda
+1841	gas	gas
+1842	gas station	gasolinera
+1843	gas stove	cocina de gas
+1844	gasmask	máscara de gas
+1845	collect	recoger
+1846	gathering	reunión informal
+1847	gauge	indicador
+1848	gazebo	cenador
+1849	gear	engranaje
+1850	gecko	geco
+1851	geisha	geisha
+1852	gel	gel
+1853	general store	tienda de ultramarinos
+1854	generator	generador
+1855	geranium	geranio
+1856	ghost	fantasma
+1857	gift	regalo
+1858	gift bag	bolsa de regalo
+1859	gift basket	cesta de regalo
+1860	gift box	caja de regalo
+1861	gift card	tarjeta regalo
+1862	gift shop	tienda de regalos
+1863	gift wrap	papel de regalo
+1864	gig	actuación en directo
+1865	gin	ginebra
+1866	ginger	jengibre
+1867	gingerbread	pan de jengibre
+1868	gingerbread house	casita de pan de jengibre
+1869	ginkgo tree	ginkgo
+1870	giraffe	jirafa
+1871	girl	niña
+1872	give	dar
+1873	glacier	glaciar
+1874	gladiator	gladiador
+1875	glass bead	cuenta de vidrio
+1876	glass bottle	botella de vidrio
+1877	glass bowl	cuenco de vidrio
+1878	glass box	caja de vidrio
+1879	glass building	edificio de cristal
+1880	glass door	puerta de cristal
+1881	glass floor	suelo de cristal
+1882	glass house	casa de cristal
+1883	glass jar	tarro de cristal
+1884	glass plate	plato de vidrio
+1885	glass table	mesa de cristal
+1886	glass vase	jarrón de cristal
+1887	glass wall	pared de cristal
+1888	glass window	ventana de cristal
+1889	glasses	gafas
+1890	glaze	vidriado
+1891	glider	planeador
+1892	earth	Tierra
+1893	glove	guante
+1894	glow	resplandor
+1895	glue pudding	pudin de arroz glutinoso
+1896	go	ir
+1897	go for	ponerse en marcha
+1898	goal	portería
+1899	goalkeeper	portero
+1900	goat	cabra
+1901	goat cheese	queso de cabra
+1902	gobi	Gobi
+1903	goggles	gafas protectoras
+1904	gold	oro
+1905	gold medal	medalla de oro
+1906	Golden Gate Bridge	Golden Gate Bridge
+1907	golden retriever	golden retriever
+1908	goldfish	pez dorado
+1909	golf	golf
+1910	golf cap	gorra de golf
+1911	golf cart	carrito de golf
+1912	golf club	palo de golf
+1913	golf course	campo de golf
+1914	golfer	golfista
+1915	goose	ganso
+1916	gorilla	gorila
+1917	gothic	gótico
+1918	gourd	calabaza vinatera
+1919	government	gobierno
+1920	government agency	organismo público
+1921	gown	toga
+1922	graduate	graduado
+1923	graduation	graduación
+1924	grain	grano
+1925	grampus	calderón gris
+1926	grand prix	gran premio
+1927	grandfather	abuelo
+1928	grandmother	abuela
+1929	grandparent	abuelos
+1930	granite	granito
+1931	granola	granola
+1932	grape	uva
+1933	grapefruit	pomelo
+1934	wine	vino
+1935	grass	hierba
+1936	grasshopper	saltamontes
+1937	grassland	pradera
+1938	grassy	herboso
+1939	grater	rallador
+1940	grave	tumba
+1941	gravel	grava
+1942	gravestone	lápida
+1943	gravy	salsa de carne
+1944	gravy boat	salsera
+1945	gray	gris
+1946	graze	pastar
+1947	grazing	pastoreo
+1948	green	verde
+1949	greenery	verdor
+1950	greet	saludar
+1951	greeting	saludo
+1952	greeting card	tarjeta de felicitación
+1953	greyhound	galgo
+1954	grid	rejilla
+1955	griddle	plancha
+1956	grill	parrilla
+1957	grille	calandra
+1958	grilled eel	anguila a la parrilla
+1959	grind	moler
+1960	grinder	molinillo
+1961	grits	sémola de maíz
+1962	grocery bag	bolsa de la compra
+1963	grotto	gruta
+1964	ground squirrel	ardilla terrestre
+1965	group	grupo
+1966	group photo	foto de grupo
+1967	grove	arboleda
+1968	grow	crecer
+1969	guacamole	guacamole
+1970	guard	guardia
+1971	guard dog	perro guardián
+1972	guest house	casa de huéspedes
+1973	guest room	habitación de invitados
+1974	guide	guía
+1975	guinea pig	cobaya
+1976	guitar	guitarra
+1977	guitarist	guitarrista
+1978	gulf	golfo
+1979	gull	gaviota
+1980	gun	arma de fuego
+1981	gundam	Gundam
+1982	gurdwara	gurdwara
+1983	guzheng	guzheng
+1984	gym	gimnasio
+1985	gymnast	gimnasta
+1986	habitat	hábitat
+1987	hacker	hacker
+1988	hail	granizo
+1989	hair	pelo
+1990	hair color	color de pelo
+1991	hair spray	laca
+1992	hairbrush	cepillo para el pelo
+1993	haircut	corte de pelo
+1994	hairgrip	horquilla
+1995	hairnet	redecilla
+1996	hairpin	pasador
+1997	hairstyle	peinado
+1998	half	mitad
+1999	hall	sala
+2000	halloween	Halloween
+2001	halloween costume	disfraz de Halloween
+2002	halloween pumpkin	calabaza de Halloween
+2003	halter top	top halter
+2004	hamburg	Hamburgo
+2005	hamburger	hamburguesa
+2006	hami melon	melón de Hami
+2007	hammer	martillo
+2008	hammock	hamaca
+2009	hamper	cesto de la ropa
+2010	hamster	hámster
+2011	hand dryer	secador de manos
+2012	hand glass	espejo de mano
+2013	hand towel	toalla de manos
+2014	handbag	bolso de mujer
+2015	handball	balonmano
+2016	handcuff	esposas
+2017	handgun	pistola
+2018	handkerchief	pañuelo
+2019	handle	asa
+2020	handsaw	serrucho
+2021	handshake	apretón de manos
+2022	handstand	parada de manos
+2023	handwriting	caligrafía manuscrita
+2024	hanfu	hanfu
+2025	hang	colgar
+2026	hangar	hangar
+2027	hanger	percha
+2028	happiness	felicidad
+2029	harbor	puerto
+2030	harbor seal	foca común
+2031	hard rock artist	artista de hard rock
+2032	hardback book	libro de tapa dura
+2033	safety helmet	casco de seguridad
+2034	hardware	hardware
+2035	hardware store	ferretería
+2036	hardwood	madera dura
+2037	hardwood floor	suelo de parqué
+2038	mouth organ	armónica
+2039	pipe organ	órgano
+2040	harpsichord	clavecín
+2041	harvest	cosecha
+2042	harvester	cosechadora
+2043	hassock	puf de asiento
+2044	hat	sombrero
+2045	hatbox	sombrerera
+2046	hautboy	oboe
+2047	hawthorn	espino
+2048	hay	heno
+2049	hayfield	prado de heno
+2050	hazelnut	avellana
+2051	head	cabeza
+2052	head coach	entrenador jefe
+2053	headlight	faro delantero
+2054	headboard	cabecero
+2055	headdress	tocado
+2056	headland	promontorio
+2057	headquarter	sede central
+2058	hearing	audiencia
+2059	heart	corazón
+2060	heart shape	forma de corazón
+2061	heat	calor
+2062	heater	calefactor
+2063	heather	brezo
+2064	hedge	seto
+2065	hedgehog	erizo
+2066	heel	talón
+2067	helicopter	helicóptero
+2068	heliport	helipuerto
+2069	helmet	casco
+2070	help	ayudar
+2071	hen	gallina ponedora
+2072	henna	henna
+2073	herb	hierba aromática
+2074	herd	rebaño
+2075	hermit crab	cangrejo ermitaño
+2076	hero	héroe
+2077	heron	garza
+2078	hibiscus	hibisco
+2079	hibiscus flower	flor de hibisco
+2080	hide	esconderse
+2081	high bar	barra fija
+2082	high heel	tacón alto
+2083	highland	altiplano
+2084	highlight	luz destacada
+2085	hike	senderismo
+2086	hiker	excursionista
+2087	hiking boot	bota de montaña
+2088	hiking equipment	equipo de senderismo
+2089	hill	colina
+2090	hill country	región de colinas
+2091	hill station	estación de montaña
+2092	hillside	ladera
+2093	hindu temple	templo hindú
+2094	hinge	bisagra
+2095	hip	cadera
+2096	hip hop artist	artista de hip hop
+2097	hippo	hipopótamo
+2098	historian	historiador
+2099	historic	histórico
+2100	history	historia
+2101	hockey	hockey
+2102	hockey arena	pabellón de hockey
+2103	hockey game	partido de hockey
+2104	hockey player	jugador de hockey
+2105	hockey stick	palo de hockey
+2106	hoe	azada
+2107	hole	agujero
+2108	vacation	vacaciones
+2109	holly	acebo
+2110	holothurian	pepino de mar
+2111	home	hogar
+2112	home appliance	aparato doméstico
+2113	home base	home plate
+2114	home decor	decoración del hogar
+2115	home interior	interior de vivienda
+2116	home office	despacho en casa
+2117	home theater	cine en casa
+2118	homework	deberes
+2119	hummus	hummus
+2120	honey	miel
+2121	beehive	colmena
+2122	honeymoon	luna de miel
+2123	hood	capucha
+2124	hoodie	sudadera con capucha
+2125	hook	gancho
+2126	jump	saltar
+2127	horizon	horizonte
+2128	hornbill	cálao
+2129	horned cow	vaca con cuernos
+2130	hornet	avispón
+2131	horror	terror
+2132	horror film	película de terror
+2133	horse blanket	manta para caballo
+2134	horse cart	carro de caballos
+2135	horse farm	yeguada
+2136	horse ride	paseo a caballo
+2137	horseback	equitación
+2138	horseshoe	herradura
+2139	hose	manguera
+2140	hospital	hospital
+2141	hospital bed	cama de hospital
+2142	hospital room	habitación de hospital
+2143	host	anfitrión
+2144	inn	posada
+2145	hot	caliente
+2146	hot air balloon	globo aerostático
+2147	hot dog	perrito caliente
+2148	hot sauce	salsa picante
+2149	hot spring	aguas termales
+2150	hotel	hotel
+2151	hotel lobby	vestíbulo de hotel
+2152	hotel room	habitación de hotel
+2153	hotplate	placa de cocina
+2154	hourglass	reloj de arena
+2155	house	casa
+2156	house exterior	exterior de casa
+2157	houseplant	planta de interior
+2158	hoverboard	hoverboard
+2159	howler	mono aullador
+2160	huddle	apiñarse
+2161	hug	abrazo
+2162	hula hoop	hula hoop
+2163	person	persona
+2164	humidifier	humidificador
+2165	hummingbird	colibrí
+2166	humpback whale	ballena jorobada
+2167	hunt	caza
+2168	hunting lodge	pabellón de caza
+2169	hurdle	valla de atletismo
+2170	hurricane	huracán
+2171	husky	husky
+2172	hut	choza
+2173	hyaena	hiena
+2174	hybrid	híbrido
+2175	hydrangea	hortensia
+2176	hydrant	boca de incendios
+2177	seaplane	hidroavión
+2178	ice	hielo
+2179	ice bag	bolsa de hielo
+2180	polar bear	oso polar
+2181	ice cave	cueva de hielo
+2182	icecream	helado
+2183	ice cream cone	cucurucho de helado
+2184	ice cream parlor	heladería
+2185	ice cube	cubito de hielo
+2186	ice floe	témpano
+2187	ice hockey player	jugador de hockey sobre hielo
+2188	ice hockey team	equipo de hockey sobre hielo
+2189	lollipop	piruleta
+2190	ice maker	máquina de hielo
+2191	rink	pista de hielo
+2192	ice sculpture	escultura de hielo
+2193	ice shelf	plataforma de hielo
+2194	skate	patín de hielo
+2195	ice skating	patinaje sobre hielo
+2196	iceberg	iceberg
+2197	icicle	carámbano
+2198	icing	glaseado de azúcar
+2199	icon	icono
+2200	id photo	foto de carné
+2201	identity card	documento de identidad
+2202	igloo	iglú
+2203	light	luz
+2204	iguana	iguana
+2205	illuminate	iluminar
+2206	illustration	ilustración
+2207	image	imagen
+2208	impala	impala
+2209	incense	incienso
+2210	independence day	día de la independencia
+2211	individual	individuo
+2212	indoor	interior
+2213	indoor rower	máquina de remo
+2214	induction cooker	cocina de inducción
+2215	industrial area	zona industrial
+2216	industry	industria
+2217	infantry	infantería
+2218	inflatable boat	bote hinchable
+2219	information desk	mostrador de información
+2220	infrastructure	infraestructura
+2221	ingredient	ingrediente
+2222	inhalator	inhalador
+2223	injection	inyección
+2224	injury	lesión
+2225	ink	tinta
+2226	inking pad	tampón de tinta
+2227	inlet	ensenada
+2228	inscription	inscripción
+2229	insect	insecto
+2230	install	instalar
+2231	instrument	instrumento
+2232	insulated cup	vaso térmico
+2233	interaction	interacción
+2234	interior design	interiorismo
+2235	website	sitio web
+2236	intersection	intersección
+2237	interview	entrevista
+2238	invertebrate	invertebrado
+2239	invitation	invitación
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	iris
+2244	iron	plancha de ropa
+2245	ironing board	tabla de planchar
+2246	irrigation system	sistema de riego
+2247	island	isla
+2248	islet	islote
+2249	isopod	isópodo
+2250	ivory	marfil
+2251	ivy	hiedra
+2252	izakaya	izakaya
+2253	jack	gato hidráulico
+2254	jackcrab	cangrejo jack
+2255	jacket	chaqueta
+2256	jacuzzi	jacuzzi
+2257	jade	jade
+2258	jaguar	jaguar
+2259	jail cell	celda
+2260	jam	mermelada
+2261	japanese garden	jardín japonés
+2262	jasmine	jazmín
+2263	jaw	mandíbula
+2264	jay	arrendajo
+2265	jazz	jazz
+2266	jazz artist	artista de jazz
+2267	jazz fusion artist	artista de jazz fusión
+2268	jeans	vaqueros
+2269	jeep	todoterreno
+2270	jelly	gelatina
+2271	jelly bean	gominola
+2272	jellyfish	medusa
+2273	jet	avión a reacción
+2274	motorboat	lancha motora
+2275	jewel	piedra preciosa
+2276	jewellery	joyas
+2277	jewelry shop	joyería
+2278	jigsaw puzzle	rompecabezas
+2279	rickshaw	rickshaw
+2280	jockey	jockey
+2281	jockey cap	gorra de jockey
+2282	jog	hacer footing
+2283	joint	articulación
+2284	journalist	periodista
+2285	joystick	joystick
+2286	judge	juez
+2287	jug	jarra
+2288	juggle	hacer malabares
+2289	juice	zumo
+2290	juicer	licuadora
+2291	jujube	azufaifa
+2292	jump rope	comba
+2293	jumpsuit	enterizo
+2294	jungle	jungla
+2295	junkyard	desguace
+2296	kale	col rizada
+2297	kaleidoscope	caleidoscopio
+2298	kangaroo	canguro
+2299	karaoke	karaoke
+2300	karate	kárate
+2301	karting	karting
+2302	kasbah	kasbah
+2303	kayak	kayak
+2304	kebab	kebab
+2305	key	llave
+2306	keycard	tarjeta llave
+2307	khaki	color caqui
+2308	kick	patada
+2309	kilt	kilt
+2310	kimono	kimono
+2311	kindergarden classroom	aula de guardería
+2312	kindergarten	jardín de infancia
+2313	king	rey
+2314	king crab	cangrejo real
+2315	kiss	beso
+2316	kit	kit
+2317	kitchen	cocina
+2318	kitchen cabinet	armario de cocina
+2319	kitchen counter	barra de cocina
+2320	kitchen floor	suelo de cocina
+2321	kitchen hood	campana de cocina
+2322	kitchen island	isla de cocina
+2323	kitchen sink	fregadero
+2324	kitchen table	mesa de cocina
+2325	kitchen utensil	utensilio de cocina
+2326	kitchen window	ventana de cocina
+2327	kitchenware	menaje de cocina
+2328	kite	cometa
+2329	kiwi	kiwi
+2330	knee pad	rodillera
+2331	kneel	arrodillarse
+2332	knife	cuchillo
+2333	rider	jinete de caballo
+2334	knit	tejer
+2335	knitting needle	aguja de tejer
+2336	knob	pomo
+2337	knocker	aldaba
+2338	knot	nudo
+2339	koala	koala
+2340	koi	koi
+2341	ktv	bar de karaoke
+2342	laboratory	laboratorio
+2343	lab coat	bata de laboratorio
+2344	label	etiqueta
+2345	labrador	labrador
+2346	maze	laberinto
+2347	lace	encaje
+2348	lace dress	vestido de encaje
+2349	ladder	escalera de mano
+2350	ladle	cucharón
+2351	ladybird	mariquita
+2352	lagoon	laguna
+2353	lake	lago
+2354	lake district	región de lagos
+2355	lake house	casa junto al lago
+2356	lakeshore	orilla del lago
+2357	lamb	cordero
+2358	lamb chop	chuleta de cordero
+2359	lamp post	farola
+2360	lamp shade	pantalla de lámpara
+2361	spear	lanza
+2362	land	tierra firme
+2363	land vehicle	vehículo terrestre
+2364	landfill	vertedero
+2365	landing	aterrizaje
+2366	landing deck	cubierta de aterrizaje
+2367	landmark	monumento emblemático
+2368	landscape	paisaje
+2369	landslide	desprendimiento de tierra
+2370	lanyard	cordón portallaves
+2371	lantern	farol
+2372	lap	regazo
+2373	laptop	portátil
+2374	laptop keyboard	teclado de portátil
+2375	larva	larva
+2376	lasagne	lasaña
+2377	laser	láser
+2378	lash	pestaña
+2379	lasso	lazo vaquero
+2380	latch	pestillo
+2381	latex	látex
+2382	latte	café con leche
+2383	laugh	reír
+2384	launch	lanzamiento
+2385	launch event	presentación de producto
+2386	launch party	fiesta de lanzamiento
+2387	laundromat	lavandería
+2388	laundry	colada
+2389	laundry basket	cesto de la colada
+2390	laundry room	cuarto de lavado
+2391	lava	lava
+2392	lavender	lavanda
+2393	lawn	césped
+2394	lawn wedding	boda en el jardín
+2395	lawyer	abogado
+2396	lay	tumbarse
+2397	lead	guiar
+2398	lead singer	cantante principal
+2399	lead to	conducir a
+2400	leader	líder
+2401	leak	fuga
+2402	lean	apoyarse
+2403	learn	aprender
+2404	leash	correa de paseo
+2405	leather	cuero
+2406	leather jacket	chaqueta de cuero
+2407	leather shoe	zapato de cuero
+2408	speech	discurso
+2409	lecture hall	aula magna
+2410	lecture room	aula de seminarios
+2411	ledge	repisa
+2412	leftover	sobras
+2413	leg	pierna
+2414	legend	leyenda
+2415	legging	mallas
+2416	legislative chamber	cámara legislativa
+2417	lego	Lego
+2418	legume	legumbre
+2419	lemon	limón
+2420	lemon juice	zumo de limón
+2421	lemonade	limonada
+2422	lemur	lémur
+2423	lens	lente
+2424	lens flare	destello de objetivo
+2425	lentil	lenteja
+2426	leopard	leopardo
+2427	leotard	maillot
+2428	tights	medias
+2429	leprechaun	leprechaun
+2430	lesson	lección
+2431	letter	carta
+2432	mailbox	buzón
+2433	letter logo	logotipo de letras
+2434	lettering	rotulación
+2435	lettuce	lechuga
+2436	level	nivel de burbuja
+2437	library	biblioteca
+2438	license	licencia
+2439	license plate	matrícula
+2440	lichen	liquen
+2441	lick	lamer
+2442	lid	tapa
+2443	lie	estar tumbado
+2444	life belt	salvavidas
+2445	life jacket	chaleco salvavidas
+2446	lifeboat	bote salvavidas
+2447	lifeguard	socorrista
+2448	lift	levantar
+2449	light fixture	aplique de luz
+2450	light show	espectáculo de luces
+2451	light switch	interruptor de la luz
+2452	lighting	iluminación
+2453	lightning	relámpago
+2454	lightning rod	pararrayos
+2455	lilac	lila
+2456	lily	lirio
+2457	limb	extremidad
+2458	lime	lima ácida
+2459	limestone	piedra caliza
+2460	limo	limusina
+2461	line	línea
+2462	line art	dibujo lineal
+2463	line up	cola de gente
+2464	linen	lino
+2465	liner	transatlántico
+2466	lion	león
+2467	lip balm	bálsamo labial
+2468	lipstick	pintalabios
+2469	liquid	líquido
+2470	liquor store	tienda de licores
+2471	list	lista
+2472	litchi	lichi
+2473	live	en directo
+2474	livestock	ganado
+2475	living room	salón
+2476	living space	espacio habitable
+2477	lizard	lagarto
+2478	load	carga transportada
+2479	loading dock	muelle de carga
+2480	loafer	mocasín
+2481	hallway	recibidor
+2482	locate	localizar
+2483	lock	cerradura
+2484	lock chamber	cámara de esclusa
+2485	locker	taquilla
+2486	loft	loft
+2487	log	tronco
+2488	log cabin	cabaña de troncos
+2489	logo	logotipo
+2490	loki	Loki
+2491	long hair	pelo largo
+2492	longboard	longboard
+2493	loom	telar
+2494	loop	bucle
+2495	lose	perder
+2496	lottery	lotería
+2497	lotus	loto
+2498	love	amor
+2499	loveseat	sofá de dos plazas
+2500	luggage	equipaje
+2501	lumber	madera de construcción
+2502	lumberjack	leñador
+2503	lunch	almuerzo
+2504	lunch box	fiambrera
+2505	lush	exuberante
+2506	luxury	lujo
+2507	luxury yacht	yate de lujo
+2508	mac	Mac
+2509	macadamia	macadamia
+2510	macaque	macaco
+2511	macaroni	macarrones
+2512	macaw	guacamayo
+2513	machete	machete
+2514	machine	máquina
+2515	machine gun	ametralladora
+2516	magazine	revista
+2517	magic	magia
+2518	magician	mago
+2519	magnet	imán
+2520	magnifying glass	lupa
+2521	magnolia	magnolia
+2522	magpie	urraca
+2523	mahjong	mahjong
+2524	mahout	mahout
+2525	maid	criada
+2526	chain mail	cota de malla
+2527	mail slot	ranura del correo
+2528	make	hacer
+2529	makeover	cambio de imagen
+2530	makeup artist	maquillador
+2531	makeup tool	utensilio de maquillaje
+2532	mallard	ánade real
+2533	mallard duck	pato ánade real
+2534	mallet	mazo
+2535	mammal	mamífero
+2536	mammoth	mamut
+2537	man	hombre
+2538	management	gestión
+2539	manager	gerente
+2540	manatee	manatí
+2541	mandala	mandala
+2542	mandarin orange	mandarina
+2543	mandarine	clementina mandarina
+2544	mane	crin
+2545	manga	cómic manga
+2546	manger	pesebre
+2547	mango	mango
+2548	mangosteen	mangostán
+2549	mangrove	manglar
+2550	manhattan	Manhattan
+2551	manhole	pozo de registro
+2552	manhole cover	tapa de alcantarilla
+2553	manicure	manicura
+2554	mannequin	maniquí
+2555	manor house	casa señorial
+2556	mansion	mansión
+2557	mantid	mantis
+2558	mantle	repisa de chimenea
+2559	manufactured home	casa prefabricada
+2560	manufacturing	fabricación
+2561	manuscript	manuscrito
+2562	map	mapa
+2563	maple	arce
+2564	maple leaf	hoja de arce
+2565	maple syrup	sirope de arce
+2566	maraca	maraca
+2567	marathon	maratón
+2568	marble	mármol
+2569	march	marcha
+2570	marching band	banda de música
+2571	mare	yegua
+2572	marigold	caléndula
+2573	marine	soldado de marina
+2574	marine invertebrate	invertebrado marino
+2575	marine mammal	mamífero marino
+2576	puppet	marioneta
+2577	mark	marca señal
+2578	market	mercado
+2579	market square	plaza del mercado
+2580	market stall	puesto de mercado
+2581	marriage	matrimonio
+2582	martial	artes marciales
+2583	martial artist	artista marcial
+2584	martial arts gym	gimnasio de artes marciales
+2585	martini	martini
+2586	martini glass	copa de martini
+2587	mascara	rímel
+2588	mascot	mascota
+2589	mashed potato	puré de patatas
+2590	masher	pasapurés
+2591	mask	máscara
+2592	massage	masaje
+2593	mast	mástil
+2594	mat	esterilla
+2595	matador	matador
+2596	match	cerilla
+2597	matchbox	caja de cerillas
+2598	material	material
+2599	mattress	colchón
+2600	mausoleum	mausoleo
+2601	maxi dress	vestido largo
+2602	meal	comida servida
+2603	measuring cup	taza medidora
+2604	measuring tape	cinta métrica
+2605	meat	carne
+2606	meatball	albóndiga
+2607	mechanic	mecánico
+2608	mechanical fan	ventilador mecánico
+2609	medal	medalla
+2610	media	medios de comunicación
+2611	medical equipment	equipo médico
+2612	medical image	imagen médica
+2613	medical staff	personal sanitario
+2614	medicine cabinet	botiquín de pared
+2615	medieval	medieval
+2616	medina	medina
+2617	meditation	meditación
+2618	meerkat	suricata
+2619	meet	encontrarse
+2620	melon	melón
+2621	monument	monumento
+2622	menu	menú
+2623	mermaid	sirena
+2624	net	red
+2625	mess	desorden
+2626	messenger bag	bolso bandolera
+2627	metal	metal
+2628	metal artist	artista de metal
+2629	metal detector	detector de metales
+2630	meter	contador
+2631	mezzanine	entreplanta
+2632	microphone	micrófono
+2633	microscope	microscopio
+2634	microwave	microondas
+2635	midnight	medianoche
+2636	milestone	hito
+2637	military uniform	uniforme militar
+2638	milk	leche
+2639	milk can	lechera
+2640	milk tea	té con leche
+2641	milkshake	batido
+2642	mill	molino
+2643	mine	mina
+2644	miner	minero
+2645	mineral	mineral
+2646	mineral water	agua mineral
+2647	miniskirt	minifalda
+2648	miniature	miniatura
+2649	minibus	microbús
+2650	minister	ministro
+2651	minivan	monovolumen
+2652	mint	menta
+2653	mint candy	caramelo de menta
+2654	mirror	espejo
+2655	miss	señorita
+2656	missile	misil
+2657	mission	misión
+2658	mistletoe	muérdago
+2659	mix	mezclar
+2660	mixer	batidora de varillas
+2661	mixing bowl	bol para mezclar
+2662	mixture	mezcla
+2663	moat	foso
+2664	mobility scooter	scooter de movilidad
+2665	model	modelo
+2666	model car	coche en miniatura
+2667	modern	moderno
+2668	modern tower	torre moderna
+2669	moisture	humedad
+2670	mold	moho
+2671	molding	moldura
+2672	mole	topo
+2673	monarch	monarca
+2674	money	dinero
+2675	monitor	monitor
+2676	monk	monje
+2677	monkey	mono
+2678	monkey wrench	llave inglesa
+2679	monochrome	blanco y negro
+2680	monocycle	monociclo
+2681	monster truck	monster truck
+2682	moon	luna
+2683	moon cake	pastel de luna
+2684	moonlight	luz de luna
+2685	moor	páramo
+2686	moose	alce
+2687	swab	bastoncillo de algodón
+2688	moped	ciclomotor
+2689	morning	mañana
+2690	morning fog	niebla matinal
+2691	morning light	luz matinal
+2692	morning sun	sol de la mañana
+2693	mortar	mortero
+2694	mosaic	mosaico
+2695	mosque	mezquita
+2696	mosquito	mosquito
+2697	moss	musgo
+2698	motel	motel
+2699	moth	polilla
+2700	mother	madre
+2701	motherboard	placa base
+2702	motif	motivo
+2703	sport	deporte
+2704	motor	motor eléctrico
+2705	motorbike	moto
+2706	motorcycle	motocicleta
+2707	motorcycle helmet	casco de moto
+2708	motorcycle racer	piloto de motociclismo
+2709	motorcyclist	motorista
+2710	motorsport	automovilismo
+2711	mound	montículo
+2712	mountain	montaña
+2713	mountain bike	bicicleta de montaña
+2714	mountain biker	ciclista de montaña
+2715	mountain biking	ciclismo de montaña
+2716	mountain gorilla	gorila de montaña
+2717	mountain lake	lago de montaña
+2718	mountain landscape	paisaje de montaña
+2719	mountain pass	puerto de montaña
+2720	mountain path	sendero de montaña
+2721	mountain range	cordillera
+2722	mountain river	río de montaña
+2723	mountain snowy	montaña nevada
+2724	mountain stream	arroyo de montaña
+2725	mountain view	vista de montaña
+2726	mountain village	pueblo de montaña
+2727	mountaineer	alpinista
+2728	mountaineering bag	mochila de montaña
+2729	mouse	ratón
+2730	mousepad	alfombrilla de ratón
+2731	mousetrap	ratonera
+2732	mouth	boca
+2733	mouthwash	enjuague bucal
+2734	move	moverse
+2735	movie poster	cartel de película
+2736	movie ticket	entrada de cine
+2737	mower	cortacésped
+2738	mp3 player	reproductor MP3
+2739	mr	señor
+2740	mud	barro
+2741	muffin	muffin
+2742	mug	taza grande
+2743	mulberry	mora de morera
+2744	mulch	mantillo
+2745	mule	mula
+2746	municipality	municipio
+2747	mural	mural
+2748	muscle	músculo
+2749	muscle car	muscle car
+2750	museum	museo
+2751	mushroom	seta
+2752	music	música
+2753	music festival	festival de música
+2754	music stool	taburete de piano
+2755	music studio	estudio de grabación
+2756	music video performer	artista de videoclip
+2757	musical keyboard	teclado musical
+2758	musician	músico
+2759	mussel	mejillón
+2760	mustard	mostaza
+2761	mythology	mitología
+2762	nacho	nacho
+2763	nail polish	esmalte de uñas
+2764	nailfile	lima de uñas
+2765	nanny	niñera
+2766	napkin	servilleta
+2767	narrow	estrecho
+2768	national flag	bandera nacional
+2769	nativity scene	belén
+2770	natural history museum	museo de historia natural
+2771	nature	naturaleza
+2772	nature reserve	reserva natural
+2773	navigation	navegación
+2774	navratri	Navratri
+2775	navy	armada
+2776	nebula	nebulosa
+2777	neck	cuello
+2778	neckband	gargantilla
+2779	necklace	collar
+2780	neckline	escote
+2781	nectar	néctar
+2782	nectarine	nectarina
+2783	needle	aguja
+2784	neighbor	vecino
+2785	neighbourhood	barrio
+2786	neon	neón
+2787	neon light	luz de neón
+2788	nerve	nervio
+2789	nest	nido
+2790	new year	Año Nuevo
+2791	newborn	recién nacido
+2792	newfoundland	terranova
+2793	newlywed	recién casados
+2794	news	noticias
+2795	news conference	rueda de prensa
+2796	newsstand	quiosco de prensa
+2797	night	noche
+2798	night market	mercado nocturno
+2799	night sky	cielo nocturno
+2800	night view	vista nocturna
+2801	nightclub	club nocturno
+2802	nightstand	mesita de noche
+2803	noodle	fideo
+2804	nose	nariz
+2805	noseband	muserola
+2806	note	nota
+2807	notebook	cuaderno
+2808	notepad	bloc de notas
+2809	notepaper	papel de notas
+2810	notice	aviso
+2811	number icon	icono numérico
+2812	nun	monja
+2813	nurse	enfermero
+2814	nursery	cuarto de los niños
+2815	nursing home	residencia de ancianos
+2816	nut	fruto seco
+2817	nutcracker	cascanueces
+2818	oak	roble
+2819	oak tree	árbol de roble
+2820	oar	remo
+2821	oasis	oasis
+2822	oast house	secadero de lúpulo
+2823	oatmeal	gachas de avena
+2824	oats	avena
+2825	obelisk	obelisco
+2826	observation tower	torre de observación
+2827	observatory	observatorio
+2828	obstacle course	pista de obstáculos
+2829	sea	mar
+2830	octopus	pulpo
+2831	offer	oferta
+2832	office	oficina
+2833	office building	edificio de oficinas
+2834	office chair	silla de escritorio
+2835	office cubicle	cubículo de oficina
+2836	office desk	escritorio
+2837	office supply	material de oficina
+2838	office window	ventana de oficina
+2839	officer	oficial
+2840	official	funcionario
+2841	oil	aceite
+2842	oil lamp	lámpara de aceite
+2843	oil painting	pintura al óleo
+2844	oilrig	plataforma petrolífera
+2845	okra	okra
+2846	old photo	foto antigua
+2847	olive	aceituna
+2848	olive oil	aceite de oliva
+2849	olive tree	olivo
+2850	omelet	tortilla francesa
+2851	onion	cebolla
+2852	onion ring	aro de cebolla
+2853	opal	ópalo
+2854	open	abierto
+2855	opening	abertura
+2856	opening ceremony	ceremonia de apertura
+2857	opera	ópera
+2858	opera house	teatro de la ópera
+2859	operate	manejar
+2860	operating room	quirófano
+2861	operation	operación
+2862	optical shop	óptica
+2863	orangutan	orangután
+2864	orange	naranja
+2865	orange juice	zumo de naranja
+2866	orange tree	naranjo
+2867	orangery	invernadero de naranjos
+2868	orbit	órbita
+2869	orchard	huerto frutal
+2870	orchestra pit	foso de orquesta
+2871	orchid	orquídea
+2872	order	pedido
+2873	organization	organización
+2874	origami	origami
+2875	ornament	ornamento
+2876	osprey	águila pescadora
+2877	ostrich	avestruz
+2878	otter	nutria
+2879	out	fuera
+2880	outcrop	afloramiento rocoso
+2881	outdoor	exterior
+2882	outhouse	letrina
+2883	electric outlet	enchufe
+2884	outline	contorno
+2885	oval	óvalo
+2886	oven	horno
+2887	overall	peto
+2888	overcoat	sobretodo
+2889	overpass	paso elevado
+2890	owl	búho
+2891	oyster	ostra
+2892	teething ring	mordedor
+2893	pack	paquete
+2894	package	paquete postal
+2895	paddock	cercado
+2896	police van	furgón policial
+2897	padlock	candado
+2898	paella	paella
+2899	pagoda	pagoda
+2900	pain	dolor
+2901	paint brush	pincel
+2902	painter	pintor
+2903	paisley bandanna	bandana de cachemir
+2904	palace	palacio
+2905	palette	paleta
+2906	paling	empalizada
+2907	pall	paño mortuorio
+2908	palm tree	palmera
+2909	pan	cazo
+2910	pancake	tortita
+2911	panda	panda
+2912	panel	panel
+2913	panorama	panorama
+2914	pansy	pensamiento
+2915	pant	pantalón
+2916	pantry	despensa
+2917	pants	pantalones
+2918	pantyhose	pantis
+2919	papaya	papaya
+2920	paper	papel
+2921	paper bag	bolsa de papel
+2922	paper cutter	guillotina de papel
+2923	paper lantern	farolillo de papel
+2924	paper plate	plato de papel
+2925	paper towel	papel de cocina
+2926	paperback book	libro de bolsillo
+2927	paperweight	pisapapeles
+2928	parachute	paracaídas
+2929	parade	desfile
+2930	paradise	paraíso
+2931	parrot	loro
+2932	paramedic	paramédico
+2933	paraquet	periquito
+2934	parasail	parasailing
+2935	paratrooper	paracaidista
+2936	parchment	pergamino
+2937	parish	parroquia
+2938	park	parque
+2939	park bench	banco del parque
+2940	parking	aparcar
+2941	parking garage	aparcamiento de varias plantas
+2942	parking meter	parquímetro
+2943	parking sign	señal de aparcamiento
+2944	parliament	parlamento
+2945	parsley	perejil
+2946	participant	participante
+2947	partner	socio
+2948	partridge	perdiz
+2949	party	fiesta
+2950	party hat	gorro de fiesta
+2951	pass	pase
+2952	passage	pasaje
+2953	passbook	libreta de ahorros
+2954	passenger	pasajero
+2955	passenger ship	barco de pasajeros
+2956	passenger train	tren de pasajeros
+2957	passion fruit	maracuyá
+2958	passport	pasaporte
+2959	pasta	pasta
+2960	paste	pasta untable
+2961	pastry	bollería
+2962	pasture	pastizal
+2963	patch	parche
+2964	patient	paciente
+2965	pattern	patrón
+2966	pavement	acera
+2967	pavilion	pabellón
+2968	paw	pata
+2969	pay	pagar
+2970	payphone	teléfono público
+2971	pea	guisante
+2972	peace	paz
+2973	peach	melocotón
+2974	peacock	pavo real
+2975	peak	cima
+2976	peanut	cacahuete
+2977	peanut butter	mantequilla de cacahuete
+2978	pear	pera
+2979	pearl	perla
+2980	pebble	guijarro
+2981	pecan	nuez pecana
+2982	pedestrian	peatón
+2983	pedestrian bridge	puente peatonal
+2984	pedestrian street	calle peatonal
+2985	peel	cáscara
+2986	peeler	pelador
+2987	pegboard	tablero perforado
+2988	pegleg	pata de palo
+2989	pelican	pelícano
+2990	pen	bolígrafo
+2991	penalty kick	penalti
+2992	pencil	lápiz
+2993	pencil case	estuche escolar
+2994	pencil sharpener	sacapuntas
+2995	pencil skirt	falda de tubo
+2996	pendant	colgante
+2997	pendulum	péndulo
+2998	penguin	pingüino
+2999	peninsula	península
+3000	pennant	banderín
+3001	penny	penique
+3002	piggy bank	hucha
+3003	peony	peonía
+3004	pepper	pimienta
+3005	pepper grinder	molinillo de pimienta
+3006	peppercorn	grano de pimienta
+3007	pepperoni	pepperoni
+3008	perch	perca
+3009	perform	actuar
+3010	performance	representación
+3011	performance arena	recinto de espectáculos
+3012	perfume	perfume
+3013	pergola	pérgola
+3014	persian cat	gato persa
+3015	persimmon	caqui
+3016	personal care	cuidado personal
+3017	personal flotation device	dispositivo de flotación
+3018	pest	plaga
+3019	pet	mascota doméstica
+3020	pet shop	tienda de mascotas
+3021	pet store	tienda de animales
+3022	petal	pétalo
+3023	petunia	petunia
+3024	church bench	banco de iglesia
+3025	pheasant	faisán
+3026	phenomenon	fenómeno
+3027	philosopher	filósofo
+3028	phone	teléfono
+3029	phonebook	guía telefónica
+3030	record player	tocadiscos
+3031	photo	foto
+3032	photo booth	fotomatón
+3033	photo frame	portarretratos
+3034	photography	fotografía
+3035	physicist	físico
+3036	physics laboratory	laboratorio de física
+3037	pianist	pianista
+3038	piano	piano
+3039	plectrum	púa
+3040	pick up	recoger del suelo
+3041	pickle	pepinillo
+3042	picnic	pícnic
+3043	picnic area	zona de pícnic
+3044	picnic basket	cesta de pícnic
+3045	picnic table	mesa de pícnic
+3046	picture	cuadro
+3047	picture frame	marco de fotos
+3048	pie	empanada
+3049	pigeon	paloma
+3050	pilgrim	peregrino
+3051	tablet	tableta
+3052	pillow	almohada
+3053	pilot	piloto
+3054	pilot boat	barco práctico
+3055	pin	pin
+3056	pine	pino
+3057	pine cone	piña de pino
+3058	pine forest	pinar
+3059	pine nut	piñón
+3060	pineapple	piña
+3061	table tennis table	mesa de ping-pong
+3062	table tennis	tenis de mesa
+3063	pink	color rosa
+3064	pint	pinta
+3065	pipa	pipa
+3066	pipe	tubería
+3067	pipe bowl	cazoleta de pipa
+3068	pirate	pirata
+3069	pirate flag	bandera pirata
+3070	pirate ship	barco pirata
+3071	pistachio	pistacho
+3072	ski slope	pista de esquí
+3073	pocket bread	pan de pita
+3074	pitaya	pitaya
+3075	pitbull	pitbull
+3076	pitch	terreno de juego
+3077	pitcher	cántaro
+3078	pitcher plant	planta carnívora
+3079	pitchfork	horca
+3080	pizza	pizza
+3081	pizza cutter	cortapizzas
+3082	pizza pan	bandeja de pizza
+3083	pizzeria	pizzería
+3084	placard	cartel
+3085	place	lugar
+3086	place mat	mantel individual
+3087	plaid	tela a cuadros
+3088	plain	llanura
+3089	plan	plan
+3090	planet	planeta
+3091	planet earth	planeta Tierra
+3092	plank	tablón
+3093	plant	planta
+3094	plantation	plantación
+3095	planting	plantar
+3096	plaque	placa conmemorativa
+3097	plaster	yeso
+3098	plastic	plástico
+3099	plasticine	plastilina
+3100	plateau	meseta
+3101	platform	andén
+3102	platinum	platino
+3103	platter	fuente de servir
+3104	play	jugar
+3105	play badminton	jugar al bádminton
+3106	play baseball	jugar al béisbol
+3107	play basketball	jugar al baloncesto
+3108	play billiard	jugar al billar
+3109	play football	jugar al fútbol
+3110	play pong	jugar al ping-pong
+3111	play tennis	jugar al tenis
+3112	play volleyball	jugar al voleibol
+3113	player	jugador
+3114	playground	parque infantil
+3115	playhouse	casita de juegos
+3116	playing card	naipe
+3117	playing chess	jugar al ajedrez
+3118	playing golf	jugar al golf
+3119	playing mahjong	jugar al mahjong
+3120	playingfield	campo deportivo
+3121	playpen	parque para bebés
+3122	playroom	cuarto de juegos
+3123	plaza	plaza pública
+3124	plier	alicates
+3125	plot	parcela
+3126	plow	arado
+3127	plug	clavija
+3128	plug hat	sombrero de copa
+3129	plum	ciruela
+3130	plumber	fontanero
+3131	plumbing fixture	grifería sanitaria
+3132	plume	penacho
+3133	plywood	contrachapado
+3134	pocket	bolsillo
+3135	pocket watch	reloj de bolsillo
+3136	pocketknife	navaja
+3137	pod	vaina
+3138	podium	podio
+3139	poetry	poesía
+3140	poinsettia	flor de Pascua
+3141	point	punto
+3142	pointer	puntero
+3143	poker card	carta de póquer
+3144	poker chip	ficha de póquer
+3145	poker table	mesa de póquer
+3146	pole	barra
+3147	polecat	turón
+3148	police	policía
+3149	police car	coche de policía
+3150	police dog	perro policía
+3151	police station	comisaría
+3152	politician	político
+3153	polka dot	lunares
+3154	pollen	polen
+3155	pollution	contaminación
+3156	polo	polo
+3157	polo neck	cuello alto
+3158	polo shirt	camiseta polo
+3159	pomegranate	granada
+3160	pomeranian	pomerania
+3161	poncho	poncho
+3162	pond	estanque
+3163	ponytail	coleta
+3164	poodle	caniche
+3165	pool	piscina
+3166	pop	pop
+3167	pop artist	artista pop
+3168	popcorn	palomitas
+3169	pope	papa
+3170	poppy	amapola
+3171	porcelain	porcelana fina
+3172	porch	porche
+3173	pork	carne de cerdo
+3174	porridge	porridge
+3175	portable battery	batería externa
+3176	portal	portal
+3177	portfolio	portafolio
+3178	porthole	ojo de buey
+3179	portrait	retrato
+3180	portrait session	sesión de retratos
+3181	pose	pose
+3182	possum	zarigüeya
+3183	post	poste
+3184	post office	oficina de correos
+3185	stamp	sello
+3186	postcard	postal
+3187	poster	póster
+3188	poster page	página de cartel
+3189	pot	olla
+3190	potato	patata
+3191	potato chip	patata frita de bolsa
+3192	potato salad	ensalada de patata
+3193	potholder	agarrador
+3194	potty	orinal
+3195	pouch	bolsita
+3196	poultry	aves de corral
+3197	pound	libra
+3198	pour	verter
+3199	powder	polvo fino
+3200	power line	tendido eléctrico
+3201	power plugs and sockets	enchufes y clavijas
+3202	power see	sierra mecánica
+3203	power station	central eléctrica
+3204	practice	práctica
+3205	Prague Castle	Castillo de Praga
+3206	prayer	oración
+3207	preacher	predicador
+3208	premiere	estreno
+3209	prescription	receta médica
+3210	show	espectáculo
+3211	presentation	presentación
+3212	president	presidente
+3213	press room	sala de prensa
+3214	pressure cooker	olla a presión
+3215	pretzel	pretzel
+3216	prince	príncipe
+3217	princess	princesa
+3218	print	estampado
+3219	printed page	página impresa
+3220	printer	impresora
+3221	printing	impresión
+3222	prison	prisión
+3223	produce	productos frescos
+3224	product	producto
+3225	profession	profesión
+3226	professional	profesional
+3227	professor	profesor universitario
+3228	project picture	imagen de proyecto
+3229	projection screen	pantalla de proyección
+3230	projector	proyector
+3231	prom	baile de graduación
+3232	promenade	paseo marítimo
+3233	propeller	hélice
+3234	prophet	profeta
+3235	proposal	pedida de mano
+3236	protective suit	traje de protección
+3237	protest	protesta
+3238	protester	manifestante
+3239	publication	publicación
+3240	publicity portrait	retrato publicitario
+3241	ice hockey	hockey sobre hielo
+3242	pudding	pudin
+3243	puddle	charco
+3244	puff	profiterol
+3245	puffin	frailecillo
+3246	pug	carlino
+3247	pull	tirar
+3248	pulpit	púlpito
+3249	pulse	pulso
+3250	pump	bomba de agua
+3251	pumpkin	calabaza
+3252	pumpkin pie	tarta de calabaza
+3253	pumpkin seed	pipa de calabaza
+3254	punch bag	saco de boxeo
+3255	punch	puñetazo
+3256	student	alumno
+3257	purple	morado
+3258	push	empujar
+3259	putt	golpe de golf corto
+3260	puzzle	acertijo
+3261	tower	torre
+3262	pyramid	pirámide
+3263	python	pitón
+3264	qr code	código QR
+3265	quail	codorniz
+3266	quarry	cantera
+3267	quarter	cuarto
+3268	quartz	cuarzo
+3269	queen	reina
+3270	quesadilla	quesadilla
+3271	queue	cola de espera
+3272	quiche	quiche
+3273	quilt	colcha acolchada
+3274	quilting	acolchado
+3275	quote	cita textual
+3276	rabbit	conejo
+3277	raccoon	mapache
+3278	race	carrera
+3279	race track	circuito de carreras
+3280	raceway	pista de carreras
+3281	race car	coche de carreras
+3282	racket	raqueta
+3283	radar	radar
+3284	radiator	radiador
+3285	radio	radio
+3286	raft	balsa
+3287	rag doll	muñeca de trapo
+3288	rail	riel
+3289	railcar	vagón de tren
+3290	railroad	ferrocarril
+3291	railroad bridge	puente ferroviario
+3292	railway line	línea ferroviaria
+3293	railway station	estación de tren
+3294	rain	lluvia
+3295	rain boot	bota de agua
+3296	rainbow	arcoíris
+3297	rainbow trout	trucha arcoíris
+3298	raincoat	impermeable
+3299	rainforest	selva tropical
+3300	rainy	lluvioso
+3301	raisin	pasa
+3302	rake	rastrillo
+3303	ram	carnero
+3304	ramp	rampa
+3305	rapeseed	colza
+3306	rapid	rápidos
+3307	rapper	rapero
+3308	raspberry	frambuesa
+3309	rat	rata
+3310	ratchet	carraca
+3311	raven	cuervo grande
+3312	ravine	barranco
+3313	ray	raya
+3314	razor	maquinilla de afeitar
+3315	razor blade	cuchilla de afeitar
+3316	read	leer
+3317	reading	lectura
+3318	reamer	escariador
+3319	rear	parte trasera
+3320	rear light	luz trasera
+3321	rear view	vista trasera
+3322	rearview mirror	espejo retrovisor
+3323	receipt	recibo
+3324	receive	recibir
+3325	reception	recepción
+3326	recipe	receta
+3327	record	disco de vinilo
+3328	record producer	productor musical
+3329	recorder	flauta dulce
+3330	recording studio	estudio de sonido
+3331	recreation room	sala recreativa
+3332	recreational vehicle	vehículo recreativo
+3333	rectangle	rectángulo
+3334	recycling	reciclaje
+3335	recycling bin	contenedor de reciclaje
+3336	red	rojo
+3337	red carpet	alfombra roja
+3338	red flag	bandera roja
+3339	red panda	panda rojo
+3340	red wine	vino tinto
+3341	redwood	secuoya
+3342	reed	junco
+3343	reef	arrecife
+3344	reel	carrete
+3345	referee	árbitro
+3346	reflect	reflejar
+3347	reflection	reflejo
+3348	reflector	reflector
+3349	register	caja registradora
+3350	rein	rienda
+3351	reindeer	reno
+3352	relax	relajarse
+3353	release	estreno discográfico
+3354	relief	relieve
+3355	religion	religión
+3356	religious	religioso
+3357	relish	relish
+3358	remain	resto
+3359	remodel	remodelación
+3360	remote	mando a distancia
+3361	remove	quitar
+3362	repair	reparación
+3363	repair shop	taller de reparación
+3364	reptile	reptil
+3365	rescue	rescate
+3366	rescuer	rescatador
+3367	research	investigación
+3368	researcher	investigador
+3369	reservoir	embalse
+3370	residence	residencia
+3371	residential neighborhood	barrio residencial
+3372	resin	resina
+3373	resort	complejo turístico
+3374	resort town	ciudad turística
+3375	restaurant kitchen	cocina de restaurante
+3376	restaurant patio	terraza de restaurante
+3377	restroom	aseo
+3378	retail	comercio minorista
+3379	retriever	perro cobrador
+3380	retro	retro
+3381	reveal	revelar
+3382	rhinoceros	rinoceronte
+3383	rhododendron	rododendro
+3384	rib	costilla
+3385	ribbon	cinta
+3386	rice	arroz
+3387	rice cooker	arrocera
+3388	rice field	arrozal
+3389	ride	trayecto
+3390	ridge	cresta
+3391	riding	monta
+3392	rifle	rifle
+3393	rim	llanta
+3394	ring	anillo
+3395	riot	disturbio
+3396	ripple	onda
+3397	rise	subida
+3398	rise building	rascacielos
+3399	river	río
+3400	river bank	orilla del río
+3401	river boat	barco fluvial
+3402	river valley	valle fluvial
+3403	riverbed	lecho del río
+3404	road	carretera
+3405	road sign	señal de tráfico
+3406	road trip	viaje por carretera
+3407	roadside	borde de la carretera
+3408	roast chicken	pollo asado
+3409	robe	túnica
+3410	robin	petirrojo
+3411	robot	robot
+3412	stone	piedra
+3413	rock arch	arco de roca
+3414	rock artist	artista de rock
+3415	rock band	banda de rock
+3416	rock climber	escalador de roca
+3417	rock climbing	escalada en roca
+3418	rock concert	concierto de rock
+3419	rock face	pared de roca
+3420	rock formation	formación rocosa
+3421	rocker	rockero
+3422	rocket	cohete
+3423	rocking chair	mecedora
+3424	rocky	rocoso
+3425	rodent	roedor
+3426	rodeo	rodeo
+3427	rodeo arena	arena de rodeo
+3428	roe	huevas
+3429	roe deer	corzo
+3430	roller	rodillo
+3431	coaster	montaña rusa
+3432	roller skate	patín de ruedas
+3433	roller skates	patines
+3434	rolling pin	rodillo de cocina
+3435	romance	romance
+3436	romantic	romántico
+3437	roof	tejado
+3438	roof garden	jardín en la azotea
+3439	room	habitación
+3440	room divider	biombo
+3441	root	raíz
+3442	root beer	cerveza de raíz
+3443	rope bridge	puente colgante
+3444	rosary	rosario
+3445	rose	rosa
+3446	rosemary	romero
+3447	rosy cloud	nube rosada
+3448	rottweiler	rottweiler
+3449	round table	mesa redonda
+3450	router	enrutador
+3451	row	fila
+3452	rowan	serbal
+3453	royal	real
+3454	rubber stamp	sello de caucho
+3455	rubble	cascotes
+3456	rubik's cube	cubo de Rubik
+3457	ruby	rubí
+3458	ruffle	volante
+3459	rugby	rugby
+3460	rugby ball	balón de rugby
+3461	rugby player	jugador de rugby
+3462	ruins	ruinas
+3463	ruler	regla
+3464	rum	ron
+3465	run	correr
+3466	runner	corredor
+3467	running shoe	zapatilla de correr
+3468	rural	rural
+3469	rust	óxido
+3470	rustic	rústico
+3471	rye	centeno
+3472	sack	saco
+3473	saddle	silla de montar
+3474	saddlebag	alforja
+3475	safari	safari
+3476	safe	caja fuerte
+3477	safety vest	chaleco reflectante
+3478	sage	salvia
+3479	sail	vela de barco
+3480	sailboat	velero
+3481	sailing	navegar a vela
+3482	sailor	marinero
+3483	squirrel monkey	mono ardilla
+3484	sake	sake
+3485	salad	ensalada
+3486	salad bowl	ensaladera
+3487	salamander	salamandra
+3488	salami	salami
+3489	sale	rebajas
+3490	salmon	salmón
+3491	salon	salón de peluquería
+3492	salsa	salsa mexicana
+3493	salt	sal
+3494	salt and pepper shakers	salero y pimentero
+3495	salt lake	lago salado
+3496	salt marsh	marisma
+3497	salt shaker	salero
+3498	salute	saludo militar
+3499	samoyed	samoyedo
+3500	samurai	samurái
+3501	sand	arena
+3502	sand bar	banco de arena
+3503	sand box	arenero
+3504	sand castle	castillo de arena
+3505	sand sculpture	escultura de arena
+3506	sandal	sandalia
+3507	sandwich	sándwich
+3508	sanitary napkin	compresa
+3509	santa claus	Papá Noel
+3510	sapphire	zafiro
+3511	sardine	sardina
+3512	sari	sari
+3513	sashimi	sashimi
+3514	satay	satay
+3515	satchel	cartera escolar
+3516	satellite	satélite
+3517	satin	satén
+3518	sauce	salsa
+3519	saucer	platillo de taza
+3520	sauna	sauna
+3521	sausage	salchicha
+3522	savanna	sabana
+3523	saw	sierra
+3524	sawbuck	caballete de aserrar
+3525	sax	saxo
+3526	saxophonist	saxofonista
+3527	scaffold	andamio
+3528	scale	báscula
+3529	scale model	maqueta a escala
+3530	scallop	vieira
+3531	scar	cicatriz
+3532	strawman	espantapájaros
+3533	scarf	bufanda
+3534	scene	escena
+3535	scenery	paisaje pintoresco
+3536	schnauzer	schnauzer
+3537	school	escuela
+3538	school bus	autobús escolar
+3539	school uniform	uniforme escolar
+3540	schoolhouse	edificio escolar
+3541	schooner	goleta
+3542	science	ciencia
+3543	science fiction film	película de ciencia ficción
+3544	science museum	museo de la ciencia
+3545	scientist	científico
+3546	scissors	tijeras
+3547	wall lamp	aplique de pared
+3548	scone	scone
+3549	scoop	cuchara para servir
+3550	scooter	patinete
+3551	score	marcador
+3552	scoreboard	tablero de marcador
+3553	scorpion	escorpión
+3554	scout	scout
+3555	scrambled egg	huevos revueltos
+3556	scrap	chatarra
+3557	scraper	rascador
+3558	scratch	arañazo
+3559	screen	pantalla
+3560	screen door	puerta mosquitera
+3561	screenshot	captura de pantalla
+3562	screw	tornillo
+3563	screwdriver	destornillador
+3564	scroll	pergamino enrollado
+3565	scrub	matorral
+3566	scrubbing brush	cepillo de fregar
+3567	sculptor	escultor
+3568	sculpture	escultura
+3569	sea cave	cueva marina
+3570	sea ice	hielo marino
+3571	sea lion	león marino
+3572	sea turtle	tortuga marina
+3573	sea urchin	erizo de mar
+3574	seabass	lubina
+3575	seabed	fondo marino
+3576	seabird	ave marina
+3577	seafood	marisco
+3578	seahorse	caballito de mar
+3579	seal	foca
+3580	sea view	vista al mar
+3581	seashell	concha marina
+3582	seaside resort	balneario costero
+3583	season	estación del año
+3584	seat	asiento
+3585	seat belt	cinturón de seguridad
+3586	seaweed	algas marinas
+3587	secretary	secretario
+3588	security	seguridad
+3589	sedan	sedán
+3590	see	ver
+3591	seed	semilla
+3592	seesaw	balancín
+3593	segway	segway
+3594	selfie	selfi
+3595	sell	vender
+3596	seminar	seminario
+3597	sense	sentido
+3598	sensor	sensor
+3599	server	servidor
+3600	server room	sala de servidores
+3601	service	servicio
+3602	set	conjunto de objetos
+3603	sewing machine	máquina de coser
+3604	shadow	sombra
+3605	shake	agitar
+3606	shaker	agitador
+3607	shampoo	champú
+3608	shape	forma
+3609	share	compartir
+3610	shark	tiburón
+3611	sharpener	afilador
+3612	sharpie	rotulador
+3613	shaver	afeitadora eléctrica
+3614	shaving cream	espuma de afeitar
+3615	shawl	chal
+3616	shear	esquila
+3617	shears	tijeras de podar
+3618	sheep	oveja
+3619	sheet	sábana
+3620	sheet music	partitura
+3621	shelf	estante
+3622	shell	concha
+3623	shellfish	marisco con concha
+3624	shelter	refugio
+3625	shelve	balda
+3626	shepherd	pastor
+3627	sherbert	sorbete
+3628	shiba inu	shiba inu
+3629	shine	brillo
+3630	shipping	envío
+3631	shipping container	contenedor de mercancías
+3632	shipwreck	naufragio
+3633	shipyard	astillero
+3634	shirt	camisa
+3635	shirtless	sin camiseta
+3636	shoal	banco de peces
+3637	shoe	zapato
+3638	shoe box	caja de zapatos
+3639	shoe shop	zapatería
+3640	shoe tree	horma de zapato
+3641	shoot	disparar
+3642	shooting basketball guard	jugador de baloncesto lanzando
+3643	shop window	vitrina de tienda
+3644	shopfront	fachada de tienda
+3645	shopper	comprador de tienda
+3646	shopping	ir de compras
+3647	shopping bag	bolsa de compras
+3648	shopping basket	cesta de la compra
+3649	shopping cart	carrito de la compra
+3650	mall	centro comercial
+3651	shopping street	calle comercial
+3652	shore	orilla
+3653	shoreline	litoral
+3654	short	corto
+3655	short hair	pelo corto
+3656	shorts	pantalón corto
+3657	shot glass	vaso de chupito
+3658	shotgun	escopeta
+3659	shoulder	hombro
+3660	shoulder bag	bolso de hombro
+3661	shovel	pala
+3662	showcase	vitrina expositora
+3663	shower	ducha
+3664	shower cap	gorro de ducha
+3665	shower curtain	cortina de ducha
+3666	shower door	mampara de ducha
+3667	shower head	alcachofa de ducha
+3668	shredder	trituradora de papel
+3669	shrew	musaraña
+3670	shrimp	gamba
+3671	shrine	santuario
+3672	shrub	arbusto ornamental
+3673	shutter	contraventana
+3674	siamese	gato siamés
+3675	siberia	Siberia
+3676	sibling	hermanos
+3677	side	lado
+3678	side cabinet	aparador
+3679	side dish	guarnición
+3680	sidecar	sidecar
+3681	sideline	línea de banda
+3682	siding	revestimiento de fachada
+3683	sign	letrero
+3684	signage	señalización
+3685	signal	señal
+3686	signature	firma
+3687	silk	seda
+3688	silk stocking	media de seda
+3689	silo	silo
+3690	silver	plata
+3691	silver medal	medalla de plata
+3692	silverware	cubertería de plata
+3693	sing	cantar
+3694	singe	chamuscar
+3695	singer	cantante
+3696	sink	fregadero de cocina
+3697	sip	sorber
+3698	sit	sentarse
+3699	sitting	sentado
+3700	skate park	skatepark
+3701	skateboard	monopatín
+3702	skateboarder	skater de monopatín
+3703	skater	patinador
+3704	skating rink	pista de patinaje
+3705	skeleton	esqueleto
+3706	sketch	boceto
+3707	skewer	brocheta
+3708	ski	esquí
+3709	ski boot	bota de esquí
+3710	ski equipment	equipo de esquí
+3711	ski jacket	chaqueta de esquí
+3712	ski lift	remonte
+3713	ski pole	bastón de esquí
+3714	ski resort	estación de esquí
+3715	snowboard	tabla de snowboard
+3716	skier	esquiador
+3717	skiing shoes	botas de esquí
+3718	skin	piel
+3719	skull	cráneo
+3720	skullcap	solideo
+3721	sky	cielo
+3722	sky tower	Sky Tower
+3723	skylight	claraboya
+3724	skyline	silueta urbana
+3725	skyscraper	rascacielos alto
+3726	slalom	eslalon
+3727	slate	pizarra
+3728	sleigh	trineo
+3729	sleep	dormir
+3730	sleeping bag	saco de dormir
+3731	sleepwear	ropa de dormir
+3732	sleeve	manga
+3733	slice	rebanada
+3734	slide	tobogán
+3735	slider	minihamburguesa
+3736	sling	eslinga
+3737	slope	cuesta
+3738	slot	ranura
+3739	slot machine	máquina tragaperras
+3740	sloth	perezoso
+3741	slow cooker	olla lenta
+3742	slug	babosa
+3743	slum	barrio de chabolas
+3744	smell	oler
+3745	smile	sonrisa
+3746	smoke	humo
+3747	snack	tentempié
+3748	snail	caracol
+3749	snake	serpiente
+3750	snapper	pargo
+3751	snapshot	instantánea
+3752	snorkel	tubo de buceo
+3753	snout	hocico
+3754	snow	nieve
+3755	snow leopard	leopardo de las nieves
+3756	snow mountain	montaña de nieve
+3757	snowball	bola de nieve
+3758	snowboarder	snowboarder
+3759	snowfield	campo nevado
+3760	snowflake	copo de nieve
+3761	snowman	muñeco de nieve
+3762	snowmobile	moto de nieve
+3763	snowplow	quitanieves
+3764	snowshoe	raqueta de nieve
+3765	snowy	nevado
+3766	soap	jabón
+3767	soap bubble	pompa de jabón
+3768	soap dispenser	dispensador de jabón
+3769	soccer goalkeeper	portero de fútbol
+3770	socialite	persona de la alta sociedad
+3771	sock	calcetín
+3772	socket	toma de corriente
+3773	soda	refresco
+3774	softball	sóftbol
+3775	software	software
+3776	solar battery	batería solar
+3777	soldier	soldado
+3778	solo	solo
+3779	solution	solución
+3780	sombrero	sombrero mexicano
+3781	song	canción
+3782	sound	sonido
+3783	soup	sopa
+3784	soup bowl	cuenco de sopa
+3785	soupspoon	cuchara sopera
+3786	sour cream	nata agria
+3787	souvenir	recuerdo
+3788	soybean milk	leche de soja
+3789	spa	spa
+3790	space	espacio exterior
+3791	space shuttle	transbordador espacial
+3792	space station	estación espacial
+3793	spacecraft	nave espacial
+3794	spaghetti	espaguetis
+3795	span	envergadura
+3796	wrench	llave de tuercas
+3797	spark	chispa
+3798	sparkle	destello
+3799	sparkler	bengala
+3800	sparkling wine	vino espumoso
+3801	sparrow	gorrión
+3802	spatula	espátula
+3803	speaker	altavoz
+3804	spectator	espectador
+3805	speech bubble	bocadillo de diálogo
+3806	speed limit	límite de velocidad
+3807	speed limit sign	señal de límite de velocidad
+3808	speedboat	lancha rápida
+3809	speedometer	velocímetro
+3810	sphere	esfera
+3811	spice	especia
+3812	spice rack	especiero
+3813	spider	araña
+3814	spider web	telaraña
+3815	spike	púa espinosa
+3816	spin	girar
+3817	spinach	espinaca
+3818	spire	aguja de torre
+3819	splash	salpicadura
+3820	sponge	esponja
+3821	spoon	cuchara
+3822	sport association	asociación deportiva
+3823	sport equipment	aparato deportivo
+3824	sport team	equipo deportivo
+3825	sports ball	balón deportivo
+3826	sports equipment	material deportivo
+3827	sports meet	encuentro deportivo
+3828	sportswear	ropa deportiva
+3829	dot	punto
+3830	spray	rocío pulverizado
+3831	spread	crema para untar
+3832	spring	primavera
+3833	spring roll	rollo de primavera
+3834	sprinkle	virutas de colores
+3835	sprinkler	aspersor
+3836	sprout	brote tierno
+3837	spruce	pícea
+3838	spruce forest	bosque de píceas
+3839	squad	escuadra
+3840	square	cuadrado
+3841	squash	squash
+3842	squat	sentadilla
+3843	squeeze	apretar
+3844	squid	calamar
+3845	squirrel	ardilla
+3846	water gun	pistola de agua
+3847	stab	apuñalar
+3848	stable	establo
+3849	stack	pila de objetos
+3850	stadium	estadio
+3851	staff	personal
+3852	stage	escenario
+3853	stage light	foco de escenario
+3854	stagecoach	diligencia
+3855	stain	mancha
+3856	stainless steel	acero inoxidable
+3857	stair	escalón
+3858	stairs	escalera
+3859	stairwell	hueco de escalera
+3860	stall	puesto
+3861	stallion	semental
+3862	stand	estar de pie
+3863	standing	de pie
+3864	staple	grapa
+3865	stapler	grapadora
+3866	star	estrella
+3867	stare	mirar fijamente
+3868	starfish	estrella de mar
+3869	starfruit	carambola
+3870	starling	estornino
+3871	state park	parque estatal
+3872	state school	escuela pública
+3873	station	estación
+3874	stationary bicycle	bicicleta estática
+3875	stationery	papelería
+3876	statue	estatua
+3877	steak	filete
+3878	steak knife	cuchillo de carne
+3879	steam	vapor
+3880	steam engine	máquina de vapor
+3881	steam locomotive	locomotora de vapor
+3882	steam train	tren de vapor
+3883	steamed bread	bollo al vapor
+3884	steel	acero
+3885	steering wheel	volante de coche
+3886	stem	tallo
+3887	stencil	plantilla
+3888	step stool	taburete escalón
+3889	stereo	equipo estéreo
+3890	stethoscope	estetoscopio
+3891	stew	guiso
+3892	stick	palo
+3893	stick insect	insecto palo
+3894	sticker	pegatina
+3895	still life	bodegón
+3896	stilt	zanco
+3897	stingray	pastinaca
+3898	stir	remover
+3899	stirrer	agitador de bebidas
+3900	stirrup	estribo
+3901	sew	coser
+3902	stock	acción bursátil
+3903	stocking	media
+3904	stomach	estómago
+3905	stone building	edificio de piedra
+3906	stone carving	tallado en piedra
+3907	stone house	casa de piedra
+3908	stone mill	molino de piedra
+3909	stool	taburete
+3910	stop	parada
+3911	stop at	detenerse
+3912	stop light	semáforo
+3913	stop sign	señal de stop
+3914	stop watch	cronómetro
+3915	traffic light	semáforo
+3916	storage box	caja de almacenaje
+3917	storage room	trastero
+3918	tank	tanque de líquido
+3919	store	tienda
+3920	storefront	frente de tienda
+3921	stork	cigüeña
+3922	storm	tormenta
+3923	storm cloud	nube de tormenta
+3924	stormy	tormentoso
+3925	stove	estufa
+3926	poker	póquer
+3927	straddle	espagat
+3928	strainer	colador de malla
+3929	strait	estrecho de mar
+3930	strap	correa
+3931	straw	paja
+3932	straw hat	sombrero de paja
+3933	strawberry	fresa
+3934	stream	riachuelo
+3935	street art	arte urbano
+3936	street artist	artista callejero
+3937	street corner	esquina de la calle
+3938	street dog	perro callejero
+3939	street food	comida callejera
+3940	street light	farola de calle
+3941	street market	mercado callejero
+3942	street photography	fotografía callejera
+3943	street scene	escena callejera
+3944	street sign	letrero de calle
+3945	street vendor	vendedor ambulante
+3946	stretch	estirarse
+3947	stretcher	camilla
+3948	strike	huelga
+3949	striker	delantero centro
+3950	string	cordel
+3951	string cheese	queso en tiras
+3952	strip	tira
+3953	stripe	franja
+3954	stroll	pasear
+3955	structure	estructura
+3956	studio	estudio
+3957	studio shot	foto de estudio
+3958	stuff	cosas
+3959	stuffed animal	animal de peluche
+3960	stuffed toy	juguete de peluche
+3961	stuffing	relleno
+3962	stump	tocón
+3963	stunning	impresionante
+3964	stunt	acrobacia
+3965	stupa	estupa
+3966	style	estilo
+3967	stylus	lápiz óptico
+3968	submarine	submarino
+3969	submarine sandwich	bocadillo submarino
+3970	submarine water	bajo el agua
+3971	suburb	suburbio
+3972	subway	metro
+3973	subway station	estación de metro
+3974	subwoofer	subwoofer
+3975	succulent	suculenta
+3976	suede	ante
+3977	sugar	azúcar
+3978	sugar bowl	azucarero
+3979	sugar cane	caña de azúcar
+3980	sugar cube	terrón de azúcar
+3981	suit	traje de chaqueta
+3982	suite	suite
+3983	summer	verano
+3984	summer evening	tarde de verano
+3985	summit	cumbre
+3986	sun	sol
+3987	sun hat	sombrero de sol
+3988	sunbathe	tomar el sol
+3989	sunday	domingo
+3990	sundial	reloj de sol
+3991	sunflower	girasol
+3992	sunflower field	campo de girasoles
+3993	sunflower seed	pipa de girasol
+3994	sunglasses	gafas de sol
+3995	sunny	soleado
+3996	sunrise	salida del sol
+3997	sunset	puesta de sol
+3998	sunshade	sombrilla
+3999	sunshine	luz del sol
+4000	super bowl	Super Bowl
+4001	sports car	coche deportivo
+4002	superhero	superhéroe
+4003	supermarket	supermercado
+4004	supermarket shelf	estante de supermercado
+4005	supermodel	supermodelo
+4006	supporter	partidario
+4007	surf	oleaje
+4008	surface	superficie
+4009	surfboard	tabla de surf
+4010	surfer	surfista
+4011	surgeon	cirujano
+4012	surgery	cirugía
+4013	surround	rodear
+4014	sushi	sushi
+4015	sushi bar	bar de sushi
+4016	suspenders	tirantes
+4017	suspension	suspensión
+4018	suspension bridge	puente de suspensión
+4019	suv	todocamino
+4020	swallow	golondrina
+4021	swallowtail butterfly	mariposa cola de golondrina
+4022	swamp	pantano
+4023	swan	cisne
+4024	swan boat	barca cisne
+4025	sweat pant	pantalón de chándal
+4026	sweatband	muñequera
+4027	sweater	jersey
+4028	sweatshirt	sudadera
+4029	sweet	golosina
+4030	sweet potato	boniato
+4031	swim	nadar
+4032	swim cap	gorro de natación
+4033	swimmer	nadador
+4034	swimming hole	poza natural
+4035	swimming pool	piscina pública
+4036	swing	columpio
+4037	swing bridge	puente giratorio
+4038	swinge	balancear
+4039	swirl	remolino
+4040	switch	interruptor
+4041	swivel chair	silla giratoria
+4042	sword	espada
+4043	swordfish	pez espada
+4044	symbol	símbolo
+4045	symmetry	simetría
+4046	synagogue	sinagoga
+4047	syringe	jeringuilla
+4048	syrup	sirope
+4049	system	sistema
+4050	t shirt	camiseta
+4051	t-shirt	camiseta de manga corta
+4052	tabasco sauce	salsa tabasco
+4053	tabby	gato atigrado
+4054	table tennis racket	pala de ping-pong
+4055	table top	tablero de mesa
+4056	tablecloth	mantel
+4057	tablet computer	tableta digital
+4058	tableware	vajilla de mesa
+4059	tachometer	tacómetro
+4060	tackle	placaje
+4061	taco	taco
+4062	tae kwon do	taekwondo
+4063	tai chi	taichí
+4064	tail	cola
+4065	tailor	sastre
+4066	take	tomar
+4067	takeoff	despegue
+4068	talk	charla
+4069	tambourine	pandereta
+4070	tan	bronceado
+4071	tangerine	tangerina
+4072	tape	cinta adhesiva
+4073	tapestry	tapiz
+4074	tarmac	pista de rodaje
+4075	taro	taro
+4076	tarp	lona
+4077	tart	tarta
+4078	tassel	borla
+4079	taste	gusto
+4080	tatami	tatami
+4081	tattoo	tatuaje
+4082	tattoo artist	tatuador
+4083	tavern	taberna
+4084	tea	té
+4085	tea bag	bolsita de té
+4086	tea party	merienda con té
+4087	tea plantation	plantación de té
+4088	tea pot	tetera
+4089	tea set	juego de té
+4090	teach	enseñar
+4091	teacher	profesor
+4092	teacup	taza de té
+4093	teal	verde azulado
+4094	team photo	foto de equipo
+4095	team presentation	presentación del equipo
+4096	tear	lágrima
+4097	technician	técnico
+4098	technology	tecnología
+4099	teddy	osito de peluche
+4100	tee	tee de golf
+4101	teenager	adolescente
+4102	telegraph pole	poste telegráfico
+4103	zoom lens	objetivo zoom
+4104	telescope	telescopio
+4105	television	televisor
+4106	television camera	cámara de televisión
+4107	television room	sala de televisión
+4108	television studio	estudio de televisión
+4109	temperature	temperatura
+4110	temple	templo
+4111	tempura	tempura
+4112	tennis	tenis
+4113	tennis court	pista de tenis
+4114	tennis match	partido de tenis
+4115	tennis net	red de tenis
+4116	tennis player	tenista
+4117	tennis racket	raqueta de tenis
+4118	tent	tienda de campaña
+4119	tequila	tequila
+4120	terminal	terminal
+4121	terrace	terraza
+4122	terrain	terreno
+4123	terrarium	terrario
+4124	territory	territorio
+4125	test	prueba
+4126	test match	partido de prueba
+4127	test tube	tubo de ensayo
+4128	text	texto
+4129	text message	mensaje de texto
+4130	textile	textil
+4131	texture	textura
+4132	thanksgiving	Acción de Gracias
+4133	thanksgiving dinner	cena de Acción de Gracias
+4134	theater	teatro
+4135	theatre actor	actor de teatro
+4136	therapy	terapia
+4137	thermometer	termómetro
+4138	thermos	termo
+4139	thermos bottle	botella termo
+4140	thermostat	termostato
+4141	thicket	matorral espeso
+4142	thimble	dedal
+4143	thing	cosa
+4144	thinking	pensar
+4145	thistle	cardo
+4146	throne	trono
+4147	throne room	salón del trono
+4148	throw	lanzar
+4149	throw pillow	cojín decorativo
+4150	thunder	trueno
+4151	thunderstorm	tormenta eléctrica
+4152	thyme	tomillo
+4153	tiara	tiara
+4154	tick	garrapata
+4155	ticket	entrada
+4156	ticket booth	taquilla de venta
+4157	tide pool	charca de marea
+4158	tie	corbata
+4159	tiger	tigre
+4160	tight	ajustado
+4161	tile	baldosa
+4162	tile flooring	suelo de baldosas
+4163	tile roof	tejado de tejas
+4164	tile wall	pared de azulejos
+4165	tin	lata de hojalata
+4166	tinfoil	papel de aluminio
+4167	tinsel	espumillón
+4168	tiramisu	tiramisú
+4169	tire	neumático
+4170	tissue	pañuelo de papel
+4171	toast	tostada
+4172	toaster	tostadora
+4173	tobacco	tabaco
+4174	tobacco pipe	pipa de tabaco
+4175	toddler	niño pequeño
+4176	toe	dedo del pie
+4177	tofu	tofu
+4178	toilet bowl	taza del váter
+4179	toilet seat	asiento del váter
+4180	toiletry	artículo de aseo
+4181	tokyo tower	Torre de Tokio
+4182	tomato	tomate
+4183	tomato sauce	salsa de tomate
+4184	tomato soup	sopa de tomate
+4185	tomb	sepulcro
+4186	tong	pinzas
+4187	tongs	tenazas
+4188	tool	herramienta
+4189	toolbox	caja de herramientas
+4190	toothbrush	cepillo de dientes
+4191	toothpaste	pasta de dientes
+4192	toothpick	palillo de dientes
+4193	topiary garden	jardín de topiaria
+4194	topping	cobertura
+4195	torch	antorcha
+4196	tornado	tornado
+4197	tortilla	tortilla de maíz
+4198	tortoise	tortuga terrestre
+4199	tote bag	bolsa de tela
+4200	totem pole	tótem
+4201	totoro	Totoro
+4202	toucan	tucán
+4203	touch	tocar
+4204	touchdown	touchdown
+4205	tour	gira
+4206	tour bus	autocar
+4207	tour guide	guía turístico
+4208	tourist	turista
+4209	tourist attraction	atracción para turistas
+4210	tournament	torneo
+4211	tow truck	grúa remolque
+4212	towel	toalla
+4213	towel bar	toallero
+4214	tower block	bloque de pisos
+4215	tower bridge	Tower Bridge
+4216	town	pueblo grande
+4217	town square	plaza mayor
+4218	toy	juguete
+4219	toy car	coche de juguete
+4220	toy gun	pistola de juguete
+4221	toyshop	juguetería
+4222	track	vía de tren
+4223	tractor	tractor
+4224	trade	comercio
+4225	tradition	tradición
+4226	traditional	tradicional
+4227	traffic	tráfico
+4228	traffic cone	cono de tráfico
+4229	traffic congestion	congestión de tráfico
+4230	traffic jam	atasco
+4231	traffic sign	señal vial
+4232	trail	ruta de senderismo
+4233	trailer	remolque
+4234	trailer truck	tráiler
+4235	train	tren
+4236	train bridge	puente de tren
+4237	train car	vagón
+4238	train interior	interior de tren
+4239	train track	vía férrea
+4240	train window	ventanilla de tren
+4241	trainer	entrenador personal
+4242	training	entrenamiento
+4243	training bench	banco de entrenamiento
+4244	training ground	campo de entrenamiento
+4245	trolley	tranvía
+4246	trampoline	cama elástica
+4247	transformer	transformador
+4248	transparency	transparencia
+4249	travel	viaje
+4250	tray	bandeja
+4251	treadmill	cinta de correr
+4252	treat	golosina de premio
+4253	tree	árbol
+4254	tree branch	rama de árbol
+4255	tree farm	vivero de árboles
+4256	tree frog	rana arborícola
+4257	tree house	casa del árbol
+4258	tree root	raíz de árbol
+4259	tree trunk	tronco de árbol
+4260	trial	juicio
+4261	triangle	triángulo
+4262	triathlon	triatlón
+4263	tribe	tribu
+4264	tributary	afluente
+4265	trick	truco
+4266	tricycle	triciclo
+4267	trim	ribete
+4268	trio	trío
+4269	tripod	trípode
+4270	trombone	trombón
+4271	troop	tropa
+4272	trophy	trofeo
+4273	trophy cup	copa de trofeo
+4274	tropic	trópico
+4275	trout	trucha
+4276	truck	camión de carga
+4277	truck driver	camionero
+4278	tub	tina
+4279	tube	tubo
+4280	tugboat	remolcador
+4281	tulip	tulipán
+4282	tuna	atún
+4283	tundra	tundra
+4284	tunnel	túnel
+4285	turbine	turbina
+4286	turkey	pavo
+4287	turn	girar sobre sí
+4288	turnip	nabo
+4289	turquoise	turquesa
+4290	turret	torreta
+4291	turtle	tortuga
+4292	tusk	defensa de elefante
+4293	tv actor	actor de televisión
+4294	tv cabinet	mueble de TV
+4295	tv drama	drama televisivo
+4296	tv genre	género televisivo
+4297	tv personality	personaje televisivo
+4298	tv show	programa de televisión
+4299	tv sitcom	comedia de situación
+4300	tv tower	torre de televisión
+4301	twig	ramita
+4302	twilight	crepúsculo
+4303	twin	gemelo
+4304	twine	bramante
+4305	twist	giro
+4306	type	tipo de letra
+4307	type on	teclear
+4308	typewriter	máquina de escribir
+4309	ukulele	ukelele
+4310	ultraman	Ultraman
+4311	umbrella	paraguas
+4312	underclothes	ropa interior
+4313	underwater	bajo el agua
+4314	unicorn	unicornio
+4315	uniform	uniforme
+4316	universe	universo
+4317	university	universidad
+4318	up	arriba
+4319	urban	urbano
+4320	urinal	urinario
+4321	urn	urna
+4322	use	usar
+4323	utensil	utensilio
+4324	utility room	lavadero
+4325	vacuum	aspiradora
+4326	valley	valle
+4327	valve	válvula
+4328	vampire	vampiro
+4329	van	furgoneta
+4330	vanilla	vainilla
+4331	vanity	tocador
+4332	variety	variedad
+4333	vase	jarrón
+4334	vault	bóveda
+4335	vector cartoon illustration	ilustración vectorial de dibujos
+4336	vector icon	icono vectorial
+4337	vegetable	verdura
+4338	vegetable garden	huerto
+4339	vegetable market	mercado de verduras
+4340	vegetation	vegetación
+4341	vehicle	vehículo
+4342	veil	velo
+4343	vein	vena
+4344	velvet	terciopelo
+4345	vending machine	máquina expendedora
+4346	vendor	vendedor
+4347	vent	rejilla de ventilación
+4348	vespa	Vespa
+4349	vessel	vasija
+4350	vest	chaleco
+4351	vet	veterinario
+4352	veteran	veterano
+4353	veterinarians office	clínica veterinaria
+4354	viaduct	viaducto
+4355	video	vídeo
+4356	video camera	cámara de vídeo
+4357	video game	videojuego
+4358	videotape	cinta de vídeo
+4359	view mirror	espejo lateral
+4360	vigil	vigilia
+4361	villa	villa
+4362	village	pueblo
+4363	vine	vid
+4364	vinegar	vinagre
+4365	vineyard	viñedo
+4366	violence	violencia
+4367	violet	violeta
+4368	violin	violín
+4369	violinist	violinista
+4370	violist	violista
+4371	vision	visión
+4372	visor	visera
+4373	vodka	vodka
+4374	volcano	volcán
+4375	volleyball	voleibol
+4376	volleyball court	pista de voleibol
+4377	volleyball player	jugador de voleibol
+4378	volunteer	voluntario
+4379	voyage	travesía
+4380	vulture	buitre
+4381	waffle	gofre
+4382	waffle iron	gofrera
+4383	wagon	carreta
+4384	wagon wheel	rueda de carro
+4385	waist	cintura
+4386	waiter	camarero
+4387	waiting hall	sala de espera grande
+4388	waiting room	sala de espera
+4389	walk	andar
+4390	walking	caminar
+4391	walking cane	bastón de paseo
+4392	wall clock	reloj de pared
+4393	wallpaper	papel pintado
+4394	walnut	nuez
+4395	walrus	morsa
+4396	war	guerra
+4397	warehouse	almacén
+4398	warm	templado
+4399	warning sign	señal de advertencia
+4400	warrior	guerrero
+4401	warship	buque de guerra
+4402	warthog	facóquero
+4403	wash	lavar
+4404	washer	lavadora
+4405	washing	lavado
+4406	washing machine	máquina lavadora
+4407	wasp	avispa
+4408	waste	residuos
+4409	waste container	contenedor de basura
+4410	watch	reloj de pulsera
+4411	water	agua
+4412	water bird	ave acuática
+4413	water buffalo	búfalo de agua
+4414	water cooler	fuente de agua
+4415	water drop	gota de agua
+4416	water feature	juego de agua
+4417	water heater	calentador de agua
+4418	water level	nivel del agua
+4419	water lily	nenúfar
+4420	water park	parque acuático
+4421	water pipe	tubería de agua
+4422	water purifier	purificador de agua
+4423	water ski	esquí acuático
+4424	water sport	deporte acuático
+4425	water surface	superficie del agua
+4426	water tower	torre de agua
+4427	watercolor	acuarela
+4428	watercolor illustration	ilustración en acuarela
+4429	watercolor painting	pintura en acuarela
+4430	waterfall	cascada
+4431	watering can	regadera
+4432	watermark overlay stamp	marca de agua
+4433	watermelon	sandía
+4434	waterproof jacket	chaqueta impermeable
+4435	waterway	vía navegable
+4436	wave	ola
+4437	wax	cera
+4438	weapon	arma
+4439	wear	llevar puesto
+4440	weather	tiempo atmosférico
+4441	vane	veleta
+4442	web	red
+4443	webcam	webcam
+4444	wedding	boda
+4445	wedding ring	alianza
+4446	wedding bouquet	ramo de novia
+4447	wedding cake	tarta nupcial
+4448	wedding couple	novios
+4449	wedding invitation	invitación de boda
+4450	wedding party	invitados de boda
+4451	wedding photo	foto de boda
+4452	wedding photographer	fotógrafo de bodas
+4453	wedding photography	fotografía de bodas
+4454	wedding reception	banquete de bodas
+4455	wedge	cuña de calzar
+4456	weed	mala hierba
+4457	weight	peso
+4458	weight scale	báscula de baño
+4459	welder	soldador
+4460	well	pozo
+4461	western food	comida occidental
+4462	western restaurant	restaurante occidental
+4463	wet	mojado
+4464	wet bar	minibar
+4465	wet suit	traje de neopreno
+4466	wetland	humedal
+4467	wetsuit	neopreno
+4468	whale	ballena
+4469	whale shark	tiburón ballena
+4470	wheat	trigo
+4471	wheat field	campo de trigo
+4472	wheel	rueda
+4473	wheelchair	silla de ruedas
+4474	wheelie	caballito
+4475	whipped cream	nata montada
+4476	whisk	varillas
+4477	whisker	bigote de gato
+4478	whiskey	whisky
+4479	whistle	silbato
+4480	white	blanco
+4481	white house	Casa Blanca
+4482	white wine	vino blanco
+4483	whiteboard	pizarra blanca
+4484	wicket	wicket
+4485	wide	amplio
+4486	wield	blandir
+4487	wig	peluca
+4488	Wii	Wii
+4489	Wii controller	mando de Wii
+4490	wild	salvaje
+4491	wildebeest	ñu
+4492	wildfire	incendio descontrolado
+4493	wildflower	flor silvestre
+4494	wildlife	fauna salvaje
+4495	willow	sauce
+4496	wind	viento
+4497	wind chime	carillón de viento
+4498	wind farm	parque eólico
+4499	wind turbine	aerogenerador
+4500	windmill	molino de viento
+4501	window	ventana
+4502	window box	jardinera de ventana
+4503	window display	escaparate decorado
+4504	window frame	marco de ventana
+4505	window screen	mosquitera
+4506	window seat	asiento junto a la ventana
+4507	window sill	alféizar
+4508	wiper	limpiaparabrisas
+4509	windshield	parabrisas
+4510	windy	ventoso
+4511	wine bottle	botella de vino
+4512	wine cooler	enfriador de vino
+4513	wine cabinet	vinoteca
+4514	wine cellar	bodega
+4515	wine glass	copa de vino
+4516	wine rack	botellero
+4517	wine tasting	cata de vinos
+4518	winery	bodega vinícola
+4519	wing	ala
+4520	winter	invierno
+4521	winter melon	melón de invierno
+4522	winter morning	mañana de invierno
+4523	winter scene	escena invernal
+4524	winter sport	deporte de invierno
+4525	winter storm	tormenta invernal
+4526	wire	alambre
+4527	wisteria	glicinia
+4528	witch	bruja
+4529	witch hat	sombrero de bruja
+4530	wok	wok
+4531	wolf	lobo
+4532	woman	mujer
+4533	wood	madera
+4534	wood duck	pato joyuyo
+4535	wood floor	suelo de madera
+4536	wood wall	pared de madera
+4537	wood-burning stove	estufa de leña
+4538	wooden spoon	cuchara de madera
+4539	woodland	bosque abierto
+4540	woodpecker	pájaro carpintero
+4541	woodworking plane	cepillo de carpintero
+4542	wool	lana
+4543	job	trabajo
+4544	work card	tarjeta de trabajo
+4545	workbench	banco de trabajo
+4546	worker	trabajador
+4547	workplace	lugar de trabajo
+4548	workshop	taller
+4549	world	mundo
+4550	worm	gusano
+4551	worship	culto
+4552	wound	herida
+4553	wrap	wrap
+4554	wrap dress	vestido cruzado
+4555	wrapping paper	papel de envolver
+4556	wrestle	luchar
+4557	wrestler	luchador
+4558	wrinkle	arruga
+4559	wristband	muñequera de tela
+4560	write	escribir
+4561	writer	escritor
+4562	writing	escritura
+4563	writing brush	pincel de caligrafía
+4564	writing desk	escritorio de escribir
+4565	yacht	yate
+4566	yak	yak
+4567	yard	patio de casa
+4568	yellow	amarillo
+4569	yoga	yoga
+4570	yoga mat	esterilla de yoga
+4571	yoghurt	yogur
+4572	yoke	yugo
+4573	yolk	yema
+4574	youth	juventud
+4575	youth hostel	albergue juvenil
+4576	yurt	yurta
+4577	zebra	cebra
+4578	zebra crossing	paso de cebra
+4579	zen garden	jardín zen
+4580	zip	cremallera
+4581	zipper	cierre de cremallera
+4582	zombie	zombi
+4583	zongzi	zongzi
+4584	zoo	zoológico

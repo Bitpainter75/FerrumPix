@@ -1,0 +1,4594 @@
+# Weergavenamen van de AI-trefwoorden in het Nederlands, versie 1.
+# Basis: het vocabulaire van RAM++ (ram-plus-tags-v1.txt, 4585 begrippen,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# De Engelse begrippen komen uit RAM++ (Recognize Anything Plus, Apache License 2.0, zie
+# THIRD-PARTY-NOTICES.txt); de kolom weergave is een vertaling voor FerrumPix.
+# Kolommen, gescheiden door een tab: index van de modeluitvoer (regel van de lijst, vanaf 0),
+# canoniek Engels begrip, weergave. Opgeslagen en in XMP geschreven wordt altijd
+# het canonieke begrip; dit bestand wijzigt alleen weergave en zoeken.
+# Taal: Nederlands (nl).
+0	3D CG rendering	3D-computergraphics
+1	3D glasses	3D-bril
+2	abacus	telraam
+3	abalone	zeeoor
+4	monastery	klooster
+5	belly	buik
+6	academy	academie
+7	accessory	accessoire
+8	accident	ongeluk
+9	accordion	accordeon
+10	acorn	eikel
+11	acrylic paint	acrylverf
+12	act	optreden
+13	action	actie
+14	action film	actiefilm
+15	activity	activiteit
+16	actor	acteur
+17	adaptation	bewerking
+18	add	toevoegen
+19	adhesive tape	plakband
+20	adjust	instellen
+21	adult	volwassene
+22	adventure	avontuur
+23	advertisement	reclame
+24	antenna	antenne
+25	aerobics	aerobics
+26	spray can	spuitbus
+27	afro	afrokapsel
+28	agriculture	landbouw
+29	aid	hulp
+30	air conditioner	airconditioner
+31	air conditioning	airconditioning
+32	air sock	windzak
+33	aircraft cabin	vliegtuigcabine
+34	aircraft model	modelvliegtuig
+35	air field	vliegveld
+36	air line	luchtvaartmaatschappij
+37	airliner	lijnvliegtuig
+38	airman	vlieger (piloot)
+39	plane	vliegtuig
+40	airplane window	vliegtuigraam
+41	airport	luchthaven
+42	airport runway	start- en landingsbaan
+43	airport terminal	luchthaventerminal
+44	airship	luchtschip
+45	airshow	vliegshow
+46	aisle	gangpad
+47	alarm	alarm
+48	alarm clock	wekker
+49	mollymawk	albatros
+50	album	album
+51	album cover	albumhoes
+52	alcohol	alcohol
+53	alcove	nis
+54	algae	alg
+55	alley	steeg
+56	almond	amandel
+57	aloe vera	aloë vera
+58	alp	alm
+59	alpaca	alpaca
+60	alphabet	alfabet
+61	german shepherd	Duitse herder
+62	altar	altaar
+63	amber	barnsteen
+64	ambulance	ambulance
+65	bald eagle	Amerikaanse zeearend
+66	American shorthair	Amerikaanse korthaar
+67	amethyst	amethist
+68	amphitheater	amfitheater
+69	amplifier	versterker
+70	amusement park	pretpark
+71	amusement ride	kermisattractie
+72	anchor	anker
+73	ancient	oud
+74	anemone	anemoon
+75	angel	engel
+76	angle	hoek (meetkunde)
+77	animal	dier
+78	animal sculpture	dierenbeeld
+79	animal shelter	dierenasiel
+80	animation	animatie
+81	animation film	animatiefilm
+82	animator	animator
+83	anime	anime
+84	ankle	enkel
+85	anklet	enkelbandje
+86	anniversary	jubileum
+87	trench coat	trenchcoat
+88	ant	mier
+89	antelope	antilope
+90	antique	antiek
+91	antler	gewei
+92	anvil	aambeeld
+93	apartment	appartement
+94	ape	mensaap
+95	app	app
+96	app icon	app-pictogram
+97	appear	verschijnen
+98	appearance	uiterlijk
+99	appetizer	voorgerecht
+100	applause	applaus
+101	apple	appel
+102	apple juice	appelsap
+103	apple pie	appeltaart
+104	apple tree	appelboom
+105	applesauce	appelmoes
+106	appliance	huishoudtoestel
+107	appointment	afspraak
+108	approach	nadering
+109	apricot	abrikoos
+110	apron	schort
+111	aqua	aquablauw
+112	aquarium	aquarium
+113	aquarium fish	aquariumvis
+114	aqueduct	aquaduct
+115	arcade	speelhal
+116	arcade machine	arcadekast
+117	arch	boog
+118	arch bridge	boogbrug
+119	archaelogical excavation	opgraving
+120	archery	boogschieten
+121	archipelago	archipel
+122	architect	architect
+123	architecture	architectuur
+124	archive	archief
+125	archway	poortboog
+126	area	gebied
+127	arena	arena
+128	argument	ruzie
+129	arm	arm
+130	armadillo	gordeldier
+131	armband	armband (band)
+132	armchair	fauteuil
+133	armoire	kledingkast
+134	armor	harnas
+135	army	leger
+136	army base	legerbasis
+137	army tank	tank
+138	array	rangschikking
+139	arrest	arrestatie
+140	arrow	pijl
+141	art	kunst
+142	art exhibition	kunsttentoonstelling
+143	art gallery	kunstgalerie
+144	art print	kunstdruk
+145	art school	kunstacademie
+146	art studio	atelier
+147	art vector illustration	vectorillustratie
+148	artichoke	artisjok
+149	article	artikel
+150	artifact	artefact
+151	artist	kunstenaar
+152	artists loft	kunstenaarsloft
+153	ash	as
+154	ashtray	asbak
+155	asia temple	Aziatische tempel
+156	asparagus	asperge
+157	asphalt road	asfaltweg
+158	assemble	in elkaar zetten
+159	assembly	vergadering
+160	assembly line	lopende band
+161	association	vereniging
+162	astronaut	astronaut
+163	astronomer	astronoom
+164	athlete	sporter
+165	athletic	sportief
+166	atlas	atlas
+167	atm	geldautomaat
+168	atmosphere	sfeer
+169	atrium	atrium
+170	attach	bevestigen
+171	fighter jet	straaljager
+172	attend	bijwonen
+173	attraction	bezienswaardigheid
+174	atv	quad
+175	eggplant	aubergine
+176	auction	veiling
+177	audi	Audi
+178	audio	audio
+179	auditorium	collegezaal
+180	aurora	poollicht
+181	author	auteur
+182	auto factory	autofabriek
+183	auto mechanic	automonteur
+184	auto part	auto-onderdeel
+185	auto show	autobeurs
+186	auto showroom	autoshowroom
+187	car battery	accu
+188	automobile make	automerk
+189	automobile model	automodel
+190	motor vehicle	motorvoertuig
+191	autumn	herfst
+192	autumn forest	herfstbos
+193	autumn leave	herfstbladeren
+194	autumn park	herfstpark
+195	autumn tree	herfstboom
+196	avatar	avatar
+197	avenue	laan
+198	aviator sunglasses	pilotenbril
+199	avocado	avocado
+200	award	onderscheiding
+201	award ceremony	prijsuitreiking
+202	award winner	prijswinnaar
+203	shed	schuur (opslag)
+204	ax	bijl
+205	azalea	azalea
+206	baboon	baviaan
+207	baby	baby
+208	baby bottle	zuigfles
+209	baby carriage	kinderwagen
+210	baby clothe	babykleding
+211	baby elephant	babyolifant
+212	baby food	babyvoeding
+213	baby seat	autostoeltje
+214	baby shower	babyshower
+215	back	rug
+216	backdrop	achtergronddoek
+217	backlight	tegenlicht
+218	backpack	rugzak
+219	backyard	achtertuin
+220	bacon	spek
+221	badge	badge
+222	badger	das (dier)
+223	badlands	woestenij
+224	badminton	badminton
+225	badminton racket	badmintonracket
+226	bag	tas
+227	bagel	bagel
+228	bagpipe	doedelzak
+229	baguette	stokbrood
+230	bait	aas
+231	baked goods	bakwaren
+232	baker	bakker
+233	bakery	bakkerij
+234	baking	bakken
+235	baking sheet	bakplaat
+236	balance	evenwicht
+237	balance car	hoverboard
+238	balcony	balkon
+239	ball	bal
+240	ball pit	ballenbak
+241	ballerina	ballerina
+242	ballet	ballet
+243	ballet dancer	balletdanser
+244	ballet skirt	tutu
+245	balloon	ballon
+246	balloon arch	ballonnenboog
+247	baseball player	honkballer
+248	ballroom	balzaal
+249	bamboo	bamboe
+250	bamboo forest	bamboebos
+251	banana	banaan
+252	banana bread	bananenbrood
+253	banana leaf	bananenblad
+254	banana tree	bananenplant
+255	band	band (muziek)
+256	band aid	pleister (wond)
+257	bandage	verband
+258	headscarf	hoofddoek
+259	bandeau	bandeau
+260	bangs	pony (kapsel)
+261	bracelet	armband
+262	balustrade	balustrade
+263	banjo	banjo
+264	bank	bank (geld)
+265	bank card	bankpas
+266	bank vault	kluis (bank)
+267	banknote	bankbiljet
+268	banner	spandoek
+269	banquet	banket
+270	banquet hall	feestzaal
+271	banyan tree	banyanboom
+272	baozi	baozi
+273	baptism	doop
+274	bar	bar
+275	bar code	streepjescode
+276	bar stool	barkruk
+277	barbecue	barbecueën
+278	barbecue grill	barbecue
+279	barbell	halterstang
+280	barber	barbier
+281	barber shop	kapperszaak
+282	barbie	Barbie
+283	barge	binnenvaartschip
+284	barista	barista
+285	bark	boomschors
+286	barley	gerst
+287	barn	schuur
+288	barn owl	kerkuil
+289	barn door	schuurdeur
+290	barrel	ton
+291	barricade	barricade
+292	barrier	afzetting
+293	handcart	handkar
+294	bartender	barman
+295	baseball	honkbal
+296	baseball base	honk
+297	baseball bat	honkbalknuppel
+298	baseball hat	honkbalpet
+299	baseball stadium	honkbalstadion
+300	baseball game	honkbalwedstrijd
+301	baseball glove	honkbalhandschoen
+302	baseball pitcher	werper (honkbal)
+303	baseball team	honkbalteam
+304	baseball uniform	honkbaltenue
+305	basement	kelder
+306	basil	basilicum
+307	basin	bekken
+308	basket	mand
+309	basket container	mandje
+310	basketball	basketbal
+311	basketball backboard	basketbalbord
+312	basketball coach	basketbalcoach
+313	basketball court	basketbalveld
+314	basketball game	basketbalwedstrijd
+315	basketball hoop	basketbalring
+316	basketball player	basketballer
+317	basketball stadium	basketbalhal
+318	basketball team	basketbalteam
+319	bass	bas
+320	bass guitar	basgitaar
+321	bass horn	tuba
+322	bassist	bassist
+323	bat	vleermuis
+324	bath	bad
+325	bath heater	badkamerverwarmer
+326	bath mat	badmat
+327	bath towel	badhanddoek
+328	swimwear	badkleding
+329	bathrobe	badjas
+330	bathroom	badkamer
+331	bathroom accessory	badkameraccessoire
+332	bathroom cabinet	badkamerkast
+333	bathroom door	badkamerdeur
+334	bathroom mirror	badkamerspiegel
+335	bathroom sink	wastafel
+336	toilet paper	toiletpapier
+337	bathroom window	badkamerraam
+338	batman	Batman
+339	wand	toverstaf
+340	batter	slagman
+341	battery	batterij
+342	battle	veldslag
+343	battle rope	battle rope
+344	battleship	slagschip
+345	bay	baai
+346	bay bridge	Bay Bridge
+347	bay window	erkerraam
+348	bayberry	yangmei
+349	bazaar	bazaar
+350	beach	strand
+351	beach ball	strandbal
+352	beach chair	strandstoel
+353	beach house	strandhuis
+354	beach hut	strandhuisje
+355	beach towel	strandlaken
+356	beach volleyball	beachvolleybal
+357	lighthouse	vuurtoren
+358	bead	kraal
+359	beagle	beagle
+360	beak	snavel
+361	beaker	bekerglas
+362	beam	balk
+363	bean	boon
+364	bean bag chair	zitzak
+365	beanbag	zitzak
+366	bear	beer
+367	bear cub	berenjong
+368	beard	baard
+369	beast	beest
+370	beat	slaan
+371	beautiful	mooi
+372	beauty	schoonheid
+373	beauty salon	schoonheidssalon
+374	beaver	bever
+375	bed	bed
+376	bedcover	sprei
+377	bed frame	bedframe
+378	bedroom	slaapkamer
+379	bedding	beddengoed
+380	bedpan	ondersteek
+381	bedroom window	slaapkamerraam
+382	bedside lamp	nachtlampje
+383	bee	bij
+384	beech tree	beuk
+385	beef	rundvlees
+386	beekeeper	imker
+387	beeper	pieper
+388	beer	bier
+389	beer bottle	bierfles
+390	beer can	bierblikje
+391	beer garden	biertuin
+392	beer glass	bierglas
+393	beer hall	bierhal
+394	beet	biet
+395	beetle	kever
+396	beige	beige
+397	clock	klok
+398	bell pepper	paprika
+399	bell tower	klokkentoren
+400	belt	riem
+401	belt buckle	riemgesp
+402	bench	zitbank
+403	bend	bocht
+404	bengal tiger	Bengaalse tijger
+405	bento	bento
+406	beret	baret
+407	berry	bes
+408	berth	kooi (bed)
+409	beverage	drank
+410	bib	slabbetje
+411	bibimbap	bibimbap
+412	bible	Bijbel
+413	bichon	bichon
+414	bicycle	fiets
+415	bicycle helmet	fietshelm
+416	bicycle wheel	fietswiel
+417	biker	biker
+418	bidet	bidet
+419	big ben	Big Ben
+420	bike lane	fietsstrook
+421	bike path	fietspad
+422	bike racing	wielrennen
+423	bike ride	fietstocht
+424	bikini	bikini
+425	bikini top	bikinitopje
+426	bill	rekening
+427	billard	biljart
+428	billboard	reclamebord
+429	billiard table	biljarttafel
+430	bin	vuilnisbak
+431	binder	ordner
+432	binocular	verrekijker
+433	biology laboratory	biologielab
+434	biplane	dubbeldekker
+435	birch	berk
+436	birch tree	berk
+437	bird	vogel
+438	bird bath	vogelbad
+439	bird feeder	vogelvoederhuisje
+440	bird house	vogelhuisje
+441	bird nest	vogelnest
+442	birdbath	vogelbad
+443	bird cage	vogelkooi
+444	birth	geboorte
+445	birthday	verjaardag
+446	birthday cake	verjaardagstaart
+447	birthday candle	verjaardagskaars
+448	birthday card	verjaardagskaart
+449	birthday party	verjaardagsfeest
+450	biscuit	koekje
+451	bishop	bisschop
+452	bison	bizon
+453	bit	stuk
+454	bite	beet
+455	black	zwart
+456	black sheep	zwart schaap
+457	blackberry	braam
+458	blackbird	merel
+459	blackboard	schoolbord
+460	blacksmith	smid
+461	blade	lemmet
+462	blanket	deken
+463	sports coat	colbert
+464	bleacher	tribune
+465	blender	blender
+466	blessing	zegen
+467	blind	jaloezie
+468	eye mask	slaapmasker
+469	flasher	knipperlicht
+470	snowstorm	sneeuwstorm
+471	block	blok
+472	blog	blog
+473	blood	bloed
+474	bloom	bloei
+475	blossom	bloesem
+476	blouse	blouse
+477	blow	blazen
+478	hair drier	föhn
+479	blowfish	kogelvis
+480	blue	blauw
+481	blue artist	blauwe kunstenaar
+482	blue jay	blauwe gaai
+483	blue sky	blauwe lucht
+484	blueberry	blauwe bes
+485	bluebird	hut-sialia
+486	pig	varken
+487	board	plank
+488	board eraser	bordenwisser
+489	board game	bordspel
+490	boardwalk	plankier
+491	boat	boot
+492	boat deck	bootdek
+493	boat house	boothuis
+494	paddle	peddel
+495	boat ride	boottocht
+496	bobfloat	dobber
+497	bobcat	rode lynx
+498	body	lichaam
+499	bodyboard	bodyboard
+500	bodybuilder	bodybuilder
+501	boiled egg	gekookt ei
+502	boiler	ketel
+503	bolo tie	bolotie
+504	bolt	bout
+505	bomb	bom
+506	bomber	bommenwerper
+507	bonasa umbellu	kraaghoen
+508	bone	bot
+509	bonfire	kampvuur
+510	bonnet	kap (muts)
+511	bonsai	bonsai
+512	book	boek
+513	book cover	boekomslag
+514	bookcase	boekenkast
+515	folder	map
+516	bookmark	bladwijzer
+517	bookshelf	boekenplank
+518	bookstore	boekhandel
+519	boom microphone	hengelmicrofoon
+520	boost	stuwkracht
+521	boot	laars
+522	border	grens
+523	Border collie	bordercollie
+524	botanical garden	botanische tuin
+525	bottle	fles
+526	bottle cap	kroonkurk
+527	bottle opener	flesopener
+528	bottle screw	spanschroef
+529	bougainvillea	bougainville
+530	boulder	rotsblok
+531	bouquet	boeket
+532	boutique	boetiek
+533	boutique hotel	boetiekhotel
+534	bow	strik
+535	bow tie	vlinderdas
+536	bow window	erkerraam
+537	bowl	kom
+538	bowling	bowling
+539	bowling alley	bowlingbaan
+540	bowling ball	bowlingbal
+541	bowling equipment	bowlinguitrusting
+542	box	kist
+543	box girder bridge	kokerliggerbrug
+544	box turtle	doosschildpad
+545	boxer	bokser
+546	underdrawers	onderbroek
+547	boxing	boksen
+548	boxing glove	bokshandschoen
+549	boxing ring	boksring
+550	boy	jongen
+551	brace	beugel
+552	bracket	steun
+553	braid	vlecht
+554	brain	hersenen
+555	brake	rem
+556	brake light	remlicht
+557	branch	tak
+558	brand	merk
+559	brandy	brandewijn
+560	brass	messing
+561	brass plaque	messing naambord
+562	bread	brood
+563	breadbox	broodbak
+564	break	pauze
+565	breakfast	ontbijt
+566	seawall	kademuur
+567	chest	borst
+568	brewery	brouwerij
+569	brick	baksteen
+570	brick building	bakstenen gebouw
+571	wall	muur
+572	brickwork	metselwerk
+573	wedding dress	trouwjurk
+574	bride	bruid
+575	groom	bruidegom
+576	bridesmaid	bruidsmeisje
+577	bridge	brug
+578	bridle	hoofdstel
+579	briefcase	aktetas
+580	bright	fel
+581	brim	rand (hoed)
+582	broach	broche
+583	broadcasting	omroep
+584	broccoli	broccoli
+585	bronze	brons
+586	bronze medal	bronzen medaille
+587	bronze sculpture	bronzen sculptuur
+588	bronze statue	bronzen beeld
+589	brooch	broche
+590	creek	beek
+591	broom	bezem
+592	broth	bouillon
+593	brown	bruin
+594	brown bear	bruine beer
+595	brownie	brownie
+596	brunch	brunch
+597	brunette	brunette
+598	brush	borstel
+599	coyote	coyote
+600	brussels sprout	spruitjes
+601	bubble	bel
+602	bubble gum	kauwgom
+603	bubble tea	bubbelthee
+604	bucket cabinet	emmerkast
+605	shield	schild
+606	bud	knop (plant)
+607	buddha	boeddha
+608	buffalo	buffel
+609	buffet	buffet
+610	bug	insect
+611	build	bouwen
+612	builder	bouwvakker
+613	building	gebouw
+614	building block	bouwblok
+615	building facade	gebouwgevel
+616	building material	bouwmateriaal
+617	lamp	lamp
+618	bull	stier
+619	bulldog	buldog
+620	bullet	patroon (munitie)
+621	bullet train	hogesnelheidstrein
+622	bulletin board	prikbord
+623	bulletproof vest	kogelvrij vest
+624	bullfighting	stierenvechten
+625	megaphone	megafoon
+626	bullring	stierenvechtersarena
+627	bumblebee	hommel
+628	bumper	bumper
+629	roll	broodje
+630	bundle	bundel
+631	bungee	bungeejumpen
+632	bunk bed	stapelbed
+633	bunker	bunker
+634	bunny	konijntje
+635	buoy	boei
+636	bureau	kantoor
+637	burial chamber	grafkamer
+638	burn	brandwond
+639	burrito	burrito
+640	bus	bus
+641	bus driver	buschauffeur
+642	bus interior	interieur van een bus
+643	bus station	busstation
+644	bus stop	bushalte
+645	bus window	busraam
+646	bush	struik
+647	business	zakenwereld
+648	business card	visitekaartje
+649	business executive	leidinggevende
+650	business suit	maatpak
+651	business team	zakenteam
+652	business woman	zakenvrouw
+653	businessman	zakenman
+654	bust	buste
+655	butcher	slager
+656	butchers shop	slagerij
+657	butte	tafelberg
+658	butter	boter
+659	cream	room
+660	butterfly	vlinder
+661	butterfly house	vlinderhuis
+662	button	knoop
+663	buttonwood	plataan
+664	buy	kopen
+665	taxi	taxi
+666	cabana	strandcabine
+667	cabbage	kool
+668	cabin	hut
+669	cabin car	cabinewagen
+670	cabinet	kast
+671	cabinetry	kastenwand
+672	cable	kabel
+673	cable car	kabelbaan
+674	cactus	cactus
+675	cafe	café
+676	canteen	kantine
+677	cage	kooi
+678	cake	cake
+679	cake stand	taartstandaard
+680	calculator	rekenmachine
+681	caldron	ketel (kookpot)
+682	calendar	kalender
+683	calf	kalf
+684	call	telefoongesprek
+685	phone box	telefooncel
+686	calligraphy	kalligrafie
+687	calm	rustig
+688	camcorder	camcorder
+689	camel	kameel
+690	camera	camera
+691	camera lens	cameralens
+692	camouflage	camouflage
+693	camp	kamp
+694	camper	camper
+695	campfire	kampvuur
+696	camping	kamperen
+697	campsite	camping
+698	campus	campus
+699	can	blik
+700	can opener	blikopener
+701	canal	kanaal
+702	canary	kanarie
+703	cancer	kanker
+704	candle	kaars
+705	candle holder	kandelaar
+706	candy	snoep
+707	candy bar	chocoladereep
+708	candy cane	zuurstok
+709	candy store	snoepwinkel
+710	cane	wandelstok
+711	jar	pot
+712	cannon	kanon
+713	canopy	baldakijn
+714	canopy bed	hemelbed
+715	cantaloupe	kanteloep
+716	cantilever bridge	cantileverbrug
+717	canvas	canvas
+718	canyon	kloof
+719	cap	pet
+720	cape	cape
+721	cape cod	Cape Cod
+722	cappuccino	cappuccino
+723	capsule	capsule
+724	captain	kapitein
+725	capture	vangst
+726	car	auto
+727	car dealership	autodealer
+728	car door	autodeur
+729	car interior	interieur van een auto
+730	car logo	autologo
+731	car mirror	autospiegel
+732	parking lot	parkeerplaats
+733	car seat	autostoel
+734	car show	autoshow
+735	car wash	autowasstraat
+736	car window	autoraam
+737	caramel	karamel
+738	card	kaart
+739	card game	kaartspel
+740	cardboard	karton
+741	cardboard box	kartonnen doos
+742	cardigan	vest
+743	cardinal	kardinaal
+744	cargo	vracht
+745	cargo aircraft	vrachtvliegtuig
+746	cargo ship	vrachtschip
+747	caribbean	Caraïben
+748	carnation	anjer
+749	carnival	carnaval
+750	carnivore	carnivoor
+751	carousel	draaimolen
+752	carp	karper
+753	carpenter	timmerman
+754	carpet	tapijt
+755	slipper	pantoffel
+756	house finch	Mexicaanse roodmus
+757	coach	trainer
+758	dalmatian	dalmatiër
+759	aircraft carrier	vliegdekschip
+760	carrot	wortel
+761	carrot cake	worteltaart
+762	carry	dragen
+763	cart	wagen
+764	carton	kartonnen verpakking
+765	cartoon	tekenfilm
+766	cartoon character	tekenfilmfiguur
+767	cartoon illustration	cartoonillustratie
+768	cartoon style	cartoonstijl
+769	carve	snijden (hout)
+770	case	etui
+771	cash	contant geld
+772	cashew	cashewnoot
+773	casino	casino
+774	casserole	ovenschotel
+775	cassette	cassette
+776	cassette deck	cassettedeck
+777	plaster bandage	gipsverband
+778	casting	gietwerk
+779	castle	kasteel
+780	cat	kat
+781	cat bed	kattenmand
+782	cat food	kattenvoer
+783	cat furniture	kattenmeubel
+784	cat tree	krabpaal
+785	catacomb	catacombe
+786	catamaran	catamaran
+787	catamount	poema
+788	catch	vangen
+789	catcher	vanger
+790	caterpillar	rups
+791	catfish	meerval
+792	cathedral	kathedraal
+793	cattle	rund
+794	catwalk	catwalk
+795	catwalk show	modeshow
+796	cauliflower	bloemkool
+797	cave	grot
+798	caviar	kaviaar
+799	CD	cd
+800	CD player	cd-speler
+801	cedar	ceder
+802	ceiling	plafond
+803	ceiling fan	plafondventilator
+804	celebrate	vieren
+805	celebration	viering
+806	celebrity	beroemdheid
+807	celery	selderij
+808	cello	cello
+809	smartphone	smartphone
+810	cement	cement
+811	graveyard	begraafplaats
+812	centerpiece	tafelstuk
+813	centipede	duizendpoot
+814	ceramic	keramiek
+815	ceramic tile	keramische tegel
+816	cereal	ontbijtgranen
+817	ceremony	ceremonie
+818	certificate	oorkonde
+819	chain	ketting
+820	chain saw	kettingzaag
+821	chair	stoel
+822	chairlift	stoeltjeslift
+823	daybed	daybed
+824	chalet	chalet
+825	chalice	kelk
+826	chalk	krijt
+827	chamber	vertrek (kamer)
+828	chameleon	kameleon
+829	champagne	champagne
+830	champagne flute	champagneglas
+831	champion	kampioen
+832	championship	kampioenschap
+833	chandelier	kroonluchter
+834	changing table	commode (luiertafel)
+835	channel	kanaal
+836	chap	kerel
+837	chapel	kapel
+838	character sculpture	figuursculptuur
+839	charcoal	houtskool
+840	charge	opladen
+841	charger	oplader
+842	chariot	strijdwagen
+843	charity	liefdadigheid
+844	charity event	liefdadigheidsevenement
+845	charm	bedeltje
+846	graph	grafiek
+847	chase	achtervolging
+848	chassis	chassis
+849	check	cheque
+850	checkbook	chequeboek
+851	chessboard	schaakbord
+852	checklist	checklist
+853	cheer	juichen
+854	cheerlead	cheerleading
+855	cheese	kaas
+856	cheeseburger	cheeseburger
+857	cheesecake	kwarktaart
+858	cheetah	jachtluipaard
+859	chef	kok
+860	chemical compound	chemische verbinding
+861	chemist	scheikundige
+862	chemistry	scheikunde
+863	chemistry lab	scheikundelab
+864	cheongsam	cheongsam
+865	cherry	kers
+866	cherry blossom	kersenbloesem
+867	cherry tomato	kerstomaat
+868	cherry tree	kersenboom
+869	chess	schaken
+870	chestnut	kastanje
+871	chicken	kip
+872	chicken breast	kipfilet
+873	chicken coop	kippenhok
+874	chicken salad	kipsalade
+875	chicken wing	kippenvleugel
+876	garbanzo	kikkererwt
+877	chiffonier	ladekast
+878	chihuahua	chihuahua
+879	child	kind
+880	child actor	kindacteur
+881	childs room	kinderkamer
+882	chile	chilipeper
+883	chili dog	chilihotdog
+884	chimney	schoorsteen
+885	chimpanzee	chimpansee
+886	chinaware	porselein
+887	chinese cabbage	Chinese kool
+888	chinese garden	Chinese tuin
+889	chinese knot	Chinese knoop
+890	chinese rose	Chinese roos
+891	chinese tower	Chinese toren
+892	chip	chip
+893	chipmunk	wangzakeekhoorn
+894	chisel	beitel
+895	chocolate	chocolade
+896	chocolate bar	chocoladereep (tablet)
+897	chocolate cake	chocoladetaart
+898	chocolate chip	chocoladestukje
+899	chocolate chip cookie	chocoladekoekje
+900	chocolate milk	chocolademelk
+901	chocolate mousse	chocolademousse
+902	truffle	truffel
+903	choir	koor
+904	kitchen knife	keukenmes
+905	cutting board	snijplank
+906	chopstick	eetstokje
+907	christmas	Kerstmis
+908	christmas ball	kerstbal
+909	christmas card	kerstkaart
+910	christmas decoration	kerstdecoratie
+911	christmas dinner	kerstdiner
+912	christmas eve	kerstavond
+913	christmas hat	kerstmuts
+914	christmas light	lichtsnoer
+915	christmas market	kerstmarkt
+916	christmas ornament	kerstboomversiering
+917	christmas tree	kerstboom
+918	chrysanthemum	chrysant
+919	church	kerk
+920	church tower	kerktoren
+921	cider	cider
+922	cigar	sigaar
+923	cigar box	sigarenkist
+924	cigarette	sigaret
+925	cigarette case	sigarettenkoker
+926	waistband	tailleband
+927	cinema	bioscoop
+928	photographer	fotograaf
+929	cinnamon	kaneel
+930	circle	cirkel
+931	circuit	schakeling
+932	circuit board	printplaat
+933	circus	circus
+934	water tank	watertank
+935	citrus fruit	citrusvrucht
+936	city	stad
+937	city bus	stadsbus
+938	city hall	stadhuis
+939	city nightview	stad bij nacht
+940	city park	stadspark
+941	city skyline	skyline
+942	city square	stadsplein
+943	city street	stadsstraat
+944	city wall	stadsmuur
+945	city view	stadsgezicht
+946	clam	schelpdier
+947	clarinet	klarinet
+948	clasp	sluiting
+949	class	klas
+950	classic	klassiek
+951	classroom	klaslokaal
+952	clavicle	sleutelbeen
+953	claw	klauw
+954	clay	klei
+955	pottery	aardewerk
+956	clean	schoonmaken
+957	clean room	cleanroom
+958	cleaner	schoonmaker
+959	cleaning product	schoonmaakmiddel
+960	clear	helder (klaar)
+961	cleat	noppenschoen
+962	clementine	clementine
+963	client	klant
+964	cliff	klif
+965	climb	klimmen
+966	climb mountain	bergbeklimmen
+967	climber	klimmer
+968	clinic	kliniek
+969	clip	klem
+970	clip art	clipart
+971	clipboard	klembord
+972	clipper	tondeuse
+973	clivia	clivia
+974	cloak	mantel
+975	clogs	klomp
+976	close-up	close-up
+977	closet	inbouwkast
+978	cloth	stof
+979	clothe	kleding
+980	clothing	kleding
+981	clothespin	wasknijper
+982	clothesline	waslijn
+983	clothing store	kledingwinkel
+984	cloud	wolk
+985	cloud forest	nevelwoud
+986	cloudy	bewolkt
+987	clover	klaver
+988	joker	joker
+989	clown fish	clownvis
+990	club	club
+991	clutch	koppeling
+992	clutch bag	clutch
+993	coal	steenkool
+994	coast	kust
+995	coat	jas
+996	coatrack	kapstok
+997	cob	maiskolf
+998	cock	haan
+999	cockatoo	kaketoe
+1000	cocker	cockerspaniël
+1001	cockpit	cockpit
+1002	roach	kakkerlak
+1003	cocktail	cocktail
+1004	cocktail dress	cocktailjurk
+1005	cocktail shaker	cocktailshaker
+1006	cocktail table	bijzettafel
+1007	cocoa	cacao
+1008	coconut	kokosnoot
+1009	coconut tree	kokospalm
+1010	coffee	koffie
+1011	coffee bean	koffieboon
+1012	coffee cup	koffiekopje
+1013	coffee machine	koffiezetapparaat
+1014	coffee shop	koffiebar
+1015	coffeepot	koffiepot
+1016	coffin	doodskist
+1017	cognac	cognac
+1018	spiral	spiraal
+1019	coin	munt
+1020	coke	cola
+1021	colander	vergiet
+1022	cold	kou
+1023	slaw	koolsla
+1024	collaboration	samenwerking
+1025	collage	collage
+1026	collection	verzameling
+1027	college student	student
+1028	sheepdog	herdershond
+1029	crash	botsing
+1030	color	kleur
+1031	coloring book	kleurboek
+1032	coloring material	tekenmateriaal
+1033	pony	pony
+1034	pillar	zuil
+1035	comb	kam
+1036	combination lock	cijferslot
+1037	comic	strip
+1038	comedy	komedie
+1039	comedy film	filmkomedie
+1040	comet	komeet
+1041	comfort	comfort
+1042	comfort food	troostvoedsel
+1043	comic book	stripboek
+1044	comic book character	stripfiguur
+1045	comic strip	stripverhaal
+1046	commander	commandant
+1047	commentator	commentator
+1048	community	gemeenschap
+1049	commuter	forens
+1050	company	bedrijf
+1051	compass	kompas
+1052	compete	wedijveren
+1053	contest	wedstrijd
+1054	competitor	deelnemer
+1055	composer	componist
+1056	composition	compositie
+1057	compost	compost
+1058	computer	computer
+1059	computer box	computerkast
+1060	computer chair	bureaustoel
+1061	computer desk	computertafel
+1062	keyboard	toetsenbord
+1063	computer monitor	computermonitor
+1064	computer room	computerruimte
+1065	computer screen	beeldscherm
+1066	computer tower	towercomputer
+1067	concept car	conceptauto
+1068	concert	concert
+1069	concert hall	concertzaal
+1070	conch	zeeslak
+1071	concrete	beton
+1072	condiment	smaakmaker
+1073	condom	condoom
+1074	condominium	koopappartement
+1075	conductor	dirigent
+1076	cone	kegel
+1077	meeting	bespreking
+1078	conference center	congrescentrum
+1079	conference hall	congreszaal
+1080	meeting room	vergaderruimte
+1081	confetti	confetti
+1082	conflict	conflict
+1083	confluence	samenvloeiing
+1084	connect	verbinden
+1085	connector	stekker
+1086	conservatory	serre
+1087	constellation	sterrenbeeld
+1088	construction site	bouwplaats
+1089	construction worker	bouwvakker
+1090	contain	bevatten
+1091	container	bak
+1092	container ship	containerschip
+1093	continent	continent
+1094	profile	profiel
+1095	contract	contract
+1096	control	besturing
+1097	control tower	verkeerstoren
+1098	convenience store	buurtwinkel
+1099	convention	congres
+1100	conversation	gesprek
+1101	converter	adapter
+1102	convertible	cabriolet
+1103	transporter	transporter
+1104	cook	kok
+1105	cooking	koken
+1106	cooking spray	bakspray
+1107	cooker	fornuis
+1108	cool	cool
+1109	cooler	koelbox
+1110	copper	koper
+1111	copy	kopie
+1112	coral	koraal
+1113	coral reef	koraalrif
+1114	rope	touw
+1115	corded phone	vaste telefoon
+1116	liquor	sterkedrank
+1117	corgi	corgi
+1118	cork	kurk
+1119	corkboard	prikbord van kurk
+1120	cormorant	aalscholver
+1121	corn	maïs
+1122	corn field	maïsveld
+1123	cornbread	maïsbrood
+1124	corner	hoek
+1125	trumpet	trompet
+1126	cornice	kroonlijst
+1127	cornmeal	maïsmeel
+1128	corral	veekraal
+1129	corridor	gang
+1130	corset	korset
+1131	cosmetic	cosmetica
+1132	cosmetics brush	make-upkwast
+1133	cosmetics mirror	make-upspiegel
+1134	cosplay	cosplay
+1135	costume	kostuum
+1136	costumer film designer	kostuumontwerper
+1137	infant bed	babybedje
+1138	cottage	landhuisje
+1139	cotton	katoen
+1140	cotton candy	suikerspin
+1141	couch	couch
+1142	countdown	aftellen
+1143	counter	toonbank
+1144	counter top	werkblad
+1145	country artist	countryzanger
+1146	country house	landhuis
+1147	country lane	landweg
+1148	country pop artist	countrypopzanger
+1149	countryside	platteland
+1150	coupe	coupé
+1151	couple	stel
+1152	couple photo	foto van een stel
+1153	courgette	courgette
+1154	course	cursus
+1155	court	speelveld
+1156	courthouse	gerechtsgebouw
+1157	courtyard	binnenplaats
+1158	cousin	neef
+1159	coverall	overall
+1160	cow	koe
+1161	cowbell	koebel
+1162	cowboy	cowboy
+1163	cowboy boot	cowboylaars
+1164	cowboy hat	cowboyhoed
+1165	crab	krab
+1166	crabmeat	krabvlees
+1167	crack	scheur
+1168	cradle	wieg
+1169	craft	ambacht
+1170	craftsman	ambachtsman
+1171	cranberry	cranberry
+1172	crane	hijskraan
+1173	crape	crêpe (stof)
+1174	crapper	plee
+1175	crate	krat
+1176	crater lake	kratermeer
+1177	lobster	kreeft
+1178	crayon	waskrijtje
+1179	cream cheese	roomkaas
+1180	cream pitcher	melkkannetje
+1181	create	scheppen
+1182	creature	wezen
+1183	credit card	creditcard
+1184	crescent	maansikkel
+1185	croissant	croissant
+1186	crest	wapenschild
+1187	crew	bemanning
+1188	cricket	cricket
+1189	cricket ball	cricketbal
+1190	cricket team	cricketteam
+1191	cricketer	cricketspeler
+1192	crochet	haakwerk
+1193	crock pot	slowcooker
+1194	crocodile	krokodil
+1195	crop	gewas
+1196	crop top	croptop
+1197	cross	kruis
+1198	crossbar	dwarslat
+1199	crossroad	kruispunt
+1200	crosstalk	komisch duo
+1201	crosswalk	zebrapad
+1202	crouton	crouton
+1203	crow	kraai
+1204	crowbar	koevoet
+1205	crowd	mensenmenigte
+1206	crowded	overvol
+1207	crown	kroon
+1208	crt screen	beeldbuis
+1209	crucifix	kruisbeeld
+1210	cruise	cruise
+1211	cruise ship	cruiseschip
+1212	cruiser	kruiser
+1213	crumb	kruimel
+1214	crush	fijnmaken
+1215	crutch	kruk (loophulp)
+1216	crystal	kristal
+1217	cub	jong (dier)
+1218	cube	kubus
+1219	cucumber	komkommer
+1220	cue	keu
+1221	cuff	manchet
+1222	cufflink	manchetknoop
+1223	cuisine	keuken (eten)
+1224	farmland	landbouwgrond
+1225	cup	kopje
+1226	cupcake	cupcake
+1227	cupid	cupido
+1228	curb	stoeprand
+1229	curl	krul
+1230	hair roller	krulspeld
+1231	currant	aalbes
+1232	currency	valuta
+1233	curry	curry
+1234	curtain	gordijn
+1235	curve	kromme
+1236	pad	kussentje
+1237	customer	klant
+1238	cut	snijden
+1239	cutlery	bestek
+1240	cycle	cyclus
+1241	cycling	fietsen
+1242	cyclone	cycloon
+1243	cylinder	cilinder
+1244	cymbal	bekken (muziek)
+1245	cypress	cipres
+1246	cypress tree	cipres
+1247	dachshund	teckel
+1248	daffodil	narcis
+1249	dagger	dolk
+1250	dahlia	dahlia
+1251	daikon	daikon
+1252	dairy	zuivel
+1253	daisy	madeliefje
+1254	dam	stuwdam
+1255	damage	schade
+1256	damp	vochtig
+1257	dance	dans
+1258	dance floor	dansvloer
+1259	dance room	danszaal
+1260	dancer	danser
+1261	dandelion	paardenbloem
+1262	dark	donker
+1263	darkness	duisternis
+1264	dart	dartpijltje
+1265	dartboard	dartbord
+1266	dashboard	dashboard
+1267	date	dadel
+1268	daughter	dochter
+1269	dawn	dageraad
+1270	day bed	daybed
+1271	daylight	daglicht
+1272	deadbolt	nachtschoot
+1273	death	dood
+1274	debate	debat
+1275	debris	puin
+1276	decanter	karaf
+1277	deck	dek
+1278	decker bus	dubbeldekker (bus)
+1279	decor	decor
+1280	decorate	versieren
+1281	decorative picture	wandafbeelding
+1282	deer	hert
+1283	defender	verdediger
+1284	deity	godheid
+1285	delicatessen	delicatessenwinkel
+1286	deliver	bezorgen
+1287	demolition	sloop
+1288	monster	monster
+1289	demonstration	demonstratie
+1290	den	hol
+1291	denim jacket	spijkerjasje
+1292	dentist	tandarts
+1293	department store	warenhuis
+1294	depression	depressie
+1295	derby	derby
+1296	dermopathy	huidziekte
+1297	desert	woestijn
+1298	desert road	woestijnweg
+1299	design	ontwerp
+1300	designer	ontwerper
+1301	table	tafel
+1302	table lamp	tafellamp
+1303	desktop	bureaublad
+1304	desktop computer	desktopcomputer
+1305	dessert	dessert
+1306	destruction	vernietiging
+1307	detective	detective
+1308	detergent	wasmiddel
+1309	dew	dauw
+1310	dial	wijzerplaat
+1311	diamond	diamant
+1312	diaper	luier
+1313	diaper bag	luiertas
+1314	journal	dagboek
+1315	die	dobbelsteen
+1316	diet	dieet
+1317	excavator	graafmachine
+1318	number	getal
+1319	digital clock	digitale klok
+1320	dill	dille
+1321	dinner	avondeten
+1322	rowboat	roeiboot
+1323	dining room	eetkamer
+1324	dinner party	etentje
+1325	dinning table	eettafel
+1326	dinosaur	dinosaurus
+1327	dip	dipsaus
+1328	diploma	diploma
+1329	direct	aansturen
+1330	director	regisseur
+1331	dirt	aarde (bodem)
+1332	dirt bike	crossmotor
+1333	dirt field	onverhard terrein
+1334	dirt road	zandweg
+1335	dirt track	zandbaan
+1336	disaster	ramp
+1337	disciple	discipel
+1338	disco	disco
+1339	disco ball	discobal
+1340	discotheque	discotheek
+1341	disease	ziekte
+1342	plate	bord
+1343	dish antenna	schotelantenne
+1344	dish washer	vaatwasser
+1345	dishrag	vaatdoek
+1346	dishes	servies
+1347	dishsoap	afwasmiddel
+1348	Disneyland	Disneyland
+1349	dispenser	dispenser
+1350	display	weergave
+1351	display window	etalage
+1352	trench	greppel
+1353	dive	duiken
+1354	diver	duiker
+1355	diving board	duikplank
+1356	paper cup	papieren beker
+1357	dj	dj
+1358	doberman	dobermann
+1359	dock	havendok
+1360	doctor	dokter
+1361	document	document
+1362	documentary	documentaire
+1363	dog	hond
+1364	dog bed	hondenmand
+1365	dog breed	hondenras
+1366	dog collar	halsband
+1367	dog food	hondenvoer
+1368	dog house	hondenhok
+1369	doll	pop
+1370	dollar	dollar
+1371	dollhouse	poppenhuis
+1372	dolly	steekwagen
+1373	dolphin	dolfijn
+1374	dome	koepel
+1375	domicile	woonplaats
+1376	domino	domino
+1377	donkey	ezel
+1378	donut	donut
+1379	doodle	krabbel
+1380	door	deur
+1381	door handle	deurklink
+1382	doormat	deurmat
+1383	doorplate	naambordje
+1384	doorway	deuropening
+1385	dormitory	studentenhuis
+1386	dough	deeg
+1387	downtown	binnenstad
+1388	dozer	bulldozer
+1389	drag	trekken
+1390	dragon	draak
+1391	dragonfly	libel
+1392	drain	afvoer
+1393	drama	drama
+1394	drama film	dramafilm
+1395	draw	tekenen
+1396	drawer	lade
+1397	drawing	tekening
+1398	drawing pin	punaise
+1399	pigtail	staartje (haar)
+1400	dress	jurk
+1401	dress hat	dameshoed
+1402	dress shirt	overhemd
+1403	dress shoe	nette schoen
+1404	dress suit	pak
+1405	dresser	commode
+1406	dressing room	kleedkamer
+1407	dribble	dribbelen
+1408	drift	driften
+1409	driftwood	drijfhout
+1410	drill	boormachine
+1411	drink	drankje
+1412	drinking water	drinkwater
+1413	drive	rijden
+1414	driver	bestuurder
+1415	driveway	oprit
+1416	drone	drone
+1417	drop	druppel
+1418	droplight	hanglamp
+1419	dropper	pipet
+1420	drought	droogte
+1421	medicine	medicijn
+1422	pharmacy	apotheek
+1423	drum	trommel
+1424	drummer	drummer
+1425	drumstick	drumstok
+1426	dry	droog
+1427	duchess	hertogin
+1428	duck	eend
+1429	duckbill	vogelbekdier
+1430	duckling	eendenkuiken
+1431	duct tape	ducttape
+1432	dude	gast
+1433	duet	duet
+1434	duffel	plunjezak
+1435	canoe	kano
+1436	dumbbell	dumbbell
+1437	dumpling	dumpling
+1438	dune	duin
+1439	dunk	dunk
+1440	durian	doerian
+1441	dusk	avondschemering
+1442	dust	stof (vuil)
+1443	garbage truck	vuilniswagen
+1444	dustpan	blik (stoffer)
+1445	duvet	dekbed
+1446	DVD	dvd
+1447	dye	verfstof
+1448	eagle	arend
+1449	ear	oor
+1450	earmuff	oorwarmer
+1451	earphone	oortelefoon
+1452	earplug	oordopje
+1453	earring	oorbel
+1454	earthquake	aardbeving
+1455	easel	schildersezel
+1456	easter	Pasen
+1457	easter bunny	paashaas
+1458	easter egg	paasei
+1459	eat	eten
+1460	restaurant	restaurant
+1461	eclair	eclair
+1462	eclipse	verduistering
+1463	ecosystem	ecosysteem
+1464	edit	bewerken
+1465	education	onderwijs
+1466	educator	leraar
+1467	eel	aal
+1468	egg	ei
+1469	egg roll	loempia
+1470	egg tart	eiertaartje
+1471	eggbeater	garde (keuken)
+1472	egret	grote zilverreiger
+1473	Eiffel tower	Eiffeltoren
+1474	elastic band	elastiekje
+1475	senior	senior
+1476	electric chair	elektrische stoel
+1477	electric drill	boormachine
+1478	electrician	elektricien
+1479	electricity	elektriciteit
+1480	electron	elektron
+1481	electronic	elektronica
+1482	elephant	olifant
+1483	elevation map	hoogtekaart
+1484	elevator	lift
+1485	elevator car	liftcabine
+1486	elevator door	liftdeur
+1487	elevator lobby	liftportaal
+1488	elevator shaft	liftschacht
+1489	embankment	talud
+1490	embassy	ambassade
+1491	embellishment	versiering
+1492	ember	gloeiende sintels
+1493	emblem	embleem
+1494	embroidery	borduurwerk
+1495	emerald	smaragd
+1496	emergency	noodgeval
+1497	emergency service	hulpdienst
+1498	emergency vehicle	hulpverleningsvoertuig
+1499	emotion	emotie
+1500	Empire State Building	Empire State Building
+1501	enamel	email
+1502	enclosure	omheining (dieren)
+1503	side table	bijzettafel
+1504	energy	energie
+1505	engagement	verloving
+1506	engagement ring	verlovingsring
+1507	engine	motor
+1508	engine room	machinekamer
+1509	engineer	ingenieur
+1510	engineering	techniek
+1511	english shorthair	Britse korthaar
+1512	ensemble	ensemble
+1513	enter	binnengaan
+1514	entertainer	entertainer
+1515	entertainment	amusement
+1516	entertainment center	tv-meubel
+1517	entrance	ingang
+1518	entrance hall	entreehal
+1519	envelope	envelop
+1520	equestrian	ruiter
+1521	equipment	uitrusting
+1522	eraser	gum
+1523	erhu	erhu
+1524	erosion	erosie
+1525	escalator	roltrap
+1526	escargot	wijngaardslak
+1527	espresso	espresso
+1528	estate	landgoed
+1529	estuary	riviermonding
+1530	eucalyptus tree	eucalyptusboom
+1531	evening	avond
+1532	evening dress	avondjurk
+1533	evening light	avondlicht
+1534	evening sky	avondlucht
+1535	evening sun	avondzon
+1536	event	evenement
+1537	evergreen	groenblijvende plant
+1538	ewe	ooi
+1539	excavation	opgraving
+1540	exercise	training
+1541	exhaust hood	afzuigkap
+1542	exhibition	tentoonstelling
+1543	exit	uitgang
+1544	explorer	ontdekkingsreiziger
+1545	explosion	explosie
+1546	extension cord	verlengsnoer
+1547	extinguisher	brandblusser
+1548	extractor	afzuiging
+1549	extrude	extruderen
+1550	eye	oog
+1551	eye shadow	oogschaduw
+1552	eyebrow	wenkbrauw
+1553	eyeliner	eyeliner
+1554	fabric	stof
+1555	fabric store	stoffenwinkel
+1556	facade	gevel
+1557	face	gezicht
+1558	face close-up	gezicht in close-up
+1559	face powder	gezichtspoeder
+1560	face towel	gastendoekje
+1561	facial tissue holder	tissuedoos
+1562	facility	voorziening
+1563	factory	fabriek
+1564	factory workshop	fabriekshal
+1565	fair	beurs
+1566	fairground	kermisterrein
+1567	fairy	fee
+1568	falcon	valk
+1569	fall	herfst
+1570	family	gezin
+1571	family car	gezinsauto
+1572	family photo	familiefoto
+1573	family room	woonkamer
+1574	fan	ventilator
+1575	fang	hoektand
+1576	farm	boerderij
+1577	farmer	boer
+1578	farmer market	boerenmarkt
+1579	farmhouse	boerderijhuis
+1580	fashion	mode
+1581	fashion accessory	modeaccessoire
+1582	fashion designer	modeontwerper
+1583	fashion girl	modemeisje
+1584	fashion illustration	mode-illustratie
+1585	fashion look	modelook
+1586	fashion model	fotomodel
+1587	fashion show	modeshow
+1588	fast food	fastfood
+1589	fastfood restaurant	fastfoodrestaurant
+1590	father	vader
+1591	faucet	waterkraan
+1592	fault	breuklijn
+1593	fauna	fauna
+1594	fawn	reekalf
+1595	fax	fax
+1596	feast	feestmaal
+1597	feather	veer
+1598	fedora	fedora
+1599	feed	voer
+1600	feedbag	voederzak
+1601	feeding	voeren
+1602	feeding chair	kinderstoel
+1603	feline	katachtige
+1604	mountain lion	poema
+1605	fence	hek
+1606	fender	spatbord
+1607	fern	varen
+1608	ferret	fret
+1609	ferris wheel	reuzenrad
+1610	ferry	veerboot
+1611	fertilizer	kunstmest
+1612	festival	festival
+1613	fiber	vezel
+1614	fiction	fictie
+1615	fiction book	roman
+1616	field	veld
+1617	field road	veldweg
+1618	fig	vijg
+1619	fight	gevecht
+1620	figure skater	kunstschaatser
+1621	figurine	beeldje
+1622	file	vijl
+1623	file photo	archieffoto
+1624	file cabinet	archiefkast
+1625	fill	vullen
+1626	film camera	filmcamera
+1627	film director	filmregisseur
+1628	film format	filmformaat
+1629	film premiere	filmpremière
+1630	film producer	filmproducent
+1631	filming	filmopnamen
+1632	filter	filter
+1633	fin	vin
+1634	hand	hand
+1635	finish line	finishlijn
+1636	fir	spar
+1637	fir tree	spar
+1638	fire	vuur
+1639	fire alarm	brandmelder
+1640	fire department	brandweer
+1641	fire truck	brandweerauto
+1642	fire escape	brandtrap
+1643	fire hose	brandslang
+1644	fire pit	vuurplaats
+1645	fire station	brandweerkazerne
+1646	firecracker	vuurwerkbom
+1647	fireman	brandweerman
+1648	fireplace	open haard
+1649	firework	vuurwerk
+1650	firework display	vuurwerk
+1651	first-aid kit	verbanddoos
+1652	fish	vis
+1653	fish boat	vissersboot
+1654	fish market	vismarkt
+1655	fish pond	visvijver
+1656	fishbowl	vissenkom
+1657	fisherman	visser
+1658	fishing	vissen
+1659	fishing boat	vissersboot
+1660	fishing net	visnet
+1661	fishing pole	hengel
+1662	fishing village	vissersdorp
+1663	fitness	fitness
+1664	fitness course	trimbaan
+1665	five	vijf
+1666	fixture	lamparmatuur
+1667	fjord	fjord
+1668	flag	vlag
+1669	flag pole	vlaggenmast
+1670	flake	vlok
+1671	flame	vlam
+1672	flamingo	flamingo
+1673	flannel	flanel
+1674	flap	klep
+1675	flare	lichtreflex
+1676	flash	flitslicht
+1677	flask	heupfles
+1678	flat	plat
+1679	flatfish	platvis
+1680	flavor	smaak
+1681	flea	vlo
+1682	flea market	vlooienmarkt
+1683	fleet	vloot
+1684	flight	vlucht
+1685	flight attendant	steward
+1686	flip	salto
+1687	flip-flop	teenslipper
+1688	flipchart	flip-over
+1689	float	drijven
+1690	flock	zwerm
+1691	flood	overstroming
+1692	floor	vloer
+1693	floor fan	staande ventilator
+1694	floor mat	vloermat
+1695	floor plan	plattegrond
+1696	floor window	kamerhoog raam
+1697	floral arrangement	bloemstuk
+1698	florist	bloemist
+1699	floss	flosdraad
+1700	flour	meel
+1701	flow	stroming
+1702	flower	bloem
+1703	flower basket	bloemenmand
+1704	flower bed	bloembed
+1705	flower box	bloembak
+1706	flower field	bloemenweide
+1707	flower girl	bruidsmeisje met bloemen
+1708	flower market	bloemenmarkt
+1709	fluid	vloeistof
+1710	flush	doorspoelen
+1711	flute	fluit
+1712	fly	vlieg
+1713	fly fishing	vliegvissen
+1714	flyer	flyer
+1715	horse	paard
+1716	foam	schuim
+1717	fog	mist
+1718	foggy	mistig
+1719	foie gra	foie gras
+1720	foil	folie
+1721	folding chair	klapstoel
+1722	leaf	blad
+1723	folk artist	volksmuzikant
+1724	folk dance	volksdans
+1725	folk rock artist	folkrockmuzikant
+1726	fondant	fondant
+1727	hotpot	hotpot
+1728	font	lettertype
+1729	food	voedsel
+1730	food coloring	voedingskleurstof
+1731	food court	foodcourt
+1732	food processor	keukenmachine
+1733	food stand	eetkraam
+1734	food truck	foodtruck
+1735	foosball	tafelvoetbal
+1736	foot	voet
+1737	foot bridge	voetgangersbrug
+1738	football	voetbal
+1739	football coach	voetbaltrainer
+1740	football college game	universiteitsvoetbalwedstrijd
+1741	football match	voetbalwedstrijd
+1742	football field	voetbalveld
+1743	football game	voetbalwedstrijd
+1744	football helmet	footballhelm
+1745	football player	voetballer
+1746	football stadium	voetbalstadion
+1747	football team	voetbalteam
+1748	path	pad
+1749	footprint	voetafdruk
+1750	footrest	voetensteun
+1751	footstall	sokkel
+1752	footwear	schoeisel
+1753	forbidden city	Verboden Stad
+1754	ford	doorwaadplaats
+1755	forehead	voorhoofd
+1756	forest	bos
+1757	forest fire	bosbrand
+1758	forest floor	bosbodem
+1759	forest path	bospad
+1760	forest road	bosweg
+1761	forge	smederij
+1762	fork	vork
+1763	forklift	vorkheftruck
+1764	form	formulier
+1765	formal garden	barokke tuin
+1766	formation	formatie
+1767	formula 1	Formule 1
+1768	fort	fort
+1769	fortification	vestingwerk
+1770	forward	aanvaller
+1771	fossil	fossiel
+1772	foundation	fundering
+1773	fountain	fontein
+1774	fountain pen	vulpen
+1775	fox	vos
+1776	frame	kader
+1777	freckle	sproet
+1778	highway	snelweg
+1779	lorry	vrachtwagen
+1780	French	Frans
+1781	French bulldog	Franse buldog
+1782	French fries	patat
+1783	French toast	wentelteefje
+1784	freshener	luchtverfrisser
+1785	fridge	koelkast
+1786	fried chicken	gebakken kip
+1787	fried egg	spiegelei
+1788	fried rice	gebakken rijst
+1789	friendship	vriendschap
+1790	frisbee	frisbee
+1791	frog	kikker
+1792	frost	vorst (kou)
+1793	frosting	glazuur
+1794	frosty	vriezend
+1795	frozen	bevroren
+1796	fruit	fruit
+1797	fruit cake	vruchtencake
+1798	fruit dish	fruitschaal
+1799	fruit market	fruitmarkt
+1800	fruit salad	fruitsalade
+1801	fruit stand	fruitkraam
+1802	fruit tree	fruitboom
+1803	fruits shop	fruitwinkel
+1804	fry	braden
+1805	frying pan	koekenpan
+1806	fudge	fudge
+1807	fuel	brandstof
+1808	fume hood	zuurkast
+1809	fun	plezier
+1810	funeral	begrafenis
+1811	fungi	paddenstoel
+1812	funnel	trechter
+1813	fur	vacht
+1814	fur coat	bontjas
+1815	furniture	meubilair
+1816	futon	futon
+1817	gadget	apparaat
+1818	muzzle	muilkorf
+1819	galaxy	sterrenstelsel
+1820	gallery	galerie
+1821	game	spel
+1822	game board	speelbord
+1823	game controller	gamecontroller
+1824	ham	ham
+1825	gang	bende
+1826	garage	garage
+1827	garage door	garagedeur
+1828	garage kit	bouwpakketfiguur
+1829	garbage	afval
+1830	garden	tuin
+1831	garden asparagus	asperge (groente)
+1832	garden hose	tuinslang
+1833	garden spider	kruisspin
+1834	gardener	tuinman
+1835	gardening	tuinieren
+1836	garfield	Garfield
+1837	gargoyle	waterspuwer
+1838	wreath	krans
+1839	garlic	knoflook
+1840	garment	kledingstuk
+1841	gas	gas
+1842	gas station	tankstation
+1843	gas stove	gasfornuis
+1844	gasmask	gasmasker
+1845	collect	verzamelen
+1846	gathering	bijeenkomst
+1847	gauge	meetinstrument
+1848	gazebo	paviljoen
+1849	gear	tandwiel
+1850	gecko	gekko
+1851	geisha	geisha
+1852	gel	gel
+1853	general store	dorpswinkel
+1854	generator	generator
+1855	geranium	geranium
+1856	ghost	geest
+1857	gift	cadeau
+1858	gift bag	cadeautasje
+1859	gift basket	cadeaumand
+1860	gift box	cadeaudoos
+1861	gift card	cadeaubon
+1862	gift shop	cadeauwinkel
+1863	gift wrap	cadeaupapier
+1864	gig	optreden (concert)
+1865	gin	gin
+1866	ginger	gember
+1867	gingerbread	peperkoek
+1868	gingerbread house	peperkoekhuisje
+1869	ginkgo tree	ginkgo
+1870	giraffe	giraf
+1871	girl	meisje
+1872	give	geven
+1873	glacier	gletsjer
+1874	gladiator	gladiator
+1875	glass bead	glazen kraal
+1876	glass bottle	glazen fles
+1877	glass bowl	glazen schaal
+1878	glass box	glazen vitrine
+1879	glass building	glazen gebouw
+1880	glass door	glazen deur
+1881	glass floor	glazen vloer
+1882	glass house	glazen huis
+1883	glass jar	weckpot
+1884	glass plate	glazen bord
+1885	glass table	glazen tafel
+1886	glass vase	glazen vaas
+1887	glass wall	glazen wand
+1888	glass window	glazen raam
+1889	glasses	bril
+1890	glaze	glazuur (keramiek)
+1891	glider	zweefvliegtuig
+1892	earth	aarde
+1893	glove	handschoen
+1894	glow	gloed
+1895	glue pudding	kleefrijstpudding
+1896	go	gaan
+1897	go for	op weg gaan
+1898	goal	doel (sport)
+1899	goalkeeper	keeper
+1900	goat	geit
+1901	goat cheese	geitenkaas
+1902	gobi	Gobi
+1903	goggles	veiligheidsbril
+1904	gold	goud
+1905	gold medal	gouden medaille
+1906	Golden Gate Bridge	Golden Gate Bridge
+1907	golden retriever	golden retriever
+1908	goldfish	goudvis
+1909	golf	golfsport
+1910	golf cap	golfpet
+1911	golf cart	golfkar
+1912	golf club	golfclub
+1913	golf course	golfbaan
+1914	golfer	golfer
+1915	goose	gans
+1916	gorilla	gorilla
+1917	gothic	gotisch
+1918	gourd	kalebas
+1919	government	regering
+1920	government agency	overheidsinstantie
+1921	gown	toga
+1922	graduate	afgestudeerde
+1923	graduation	diploma-uitreiking
+1924	grain	graan
+1925	grampus	grijze dolfijn
+1926	grand prix	grand prix
+1927	grandfather	grootvader
+1928	grandmother	grootmoeder
+1929	grandparent	grootouders
+1930	granite	graniet
+1931	granola	granola
+1932	grape	druif
+1933	grapefruit	grapefruit
+1934	wine	wijn
+1935	grass	gras
+1936	grasshopper	sprinkhaan
+1937	grassland	grasland
+1938	grassy	begroeid met gras
+1939	grater	rasp
+1940	grave	graf
+1941	gravel	grind
+1942	gravestone	grafsteen
+1943	gravy	jus (saus)
+1944	gravy boat	juskom
+1945	gray	grijs
+1946	graze	grazen
+1947	grazing	beweiding
+1948	green	groen
+1949	greenery	begroeiing
+1950	greet	begroeten
+1951	greeting	begroeting
+1952	greeting card	wenskaart
+1953	greyhound	windhond
+1954	grid	rooster
+1955	griddle	grillplaat
+1956	grill	grill
+1957	grille	radiatorrooster
+1958	grilled eel	gegrilde paling
+1959	grind	malen
+1960	grinder	maalmachine
+1961	grits	maïsgrutten
+1962	grocery bag	boodschappentas
+1963	grotto	grotto
+1964	ground squirrel	grondeekhoorn
+1965	group	groep
+1966	group photo	groepsfoto
+1967	grove	bosje
+1968	grow	groeien
+1969	guacamole	guacamole
+1970	guard	bewaker
+1971	guard dog	waakhond
+1972	guest house	pension
+1973	guest room	logeerkamer
+1974	guide	gids
+1975	guinea pig	cavia
+1976	guitar	gitaar
+1977	guitarist	gitarist
+1978	gulf	golf (zee)
+1979	gull	meeuw
+1980	gun	wapen
+1981	gundam	Gundam
+1982	gurdwara	gurdwara
+1983	guzheng	guzheng
+1984	gym	sportschool
+1985	gymnast	turner
+1986	habitat	leefgebied
+1987	hacker	hacker
+1988	hail	hagel
+1989	hair	haar
+1990	hair color	haarkleur
+1991	hair spray	haarlak
+1992	hairbrush	haarborstel
+1993	haircut	knipbeurt
+1994	hairgrip	haarklem
+1995	hairnet	haarnetje
+1996	hairpin	haarspeld
+1997	hairstyle	kapsel
+1998	half	helft
+1999	hall	hal
+2000	halloween	Halloween
+2001	halloween costume	halloweenkostuum
+2002	halloween pumpkin	halloweenpompoen
+2003	halter top	haltertopje
+2004	hamburg	Hamburg
+2005	hamburger	hamburger
+2006	hami melon	hamimeloen
+2007	hammer	hamer
+2008	hammock	hangmat
+2009	hamper	wasmand
+2010	hamster	hamster
+2011	hand dryer	handdroger
+2012	hand glass	handspiegel
+2013	hand towel	handdoek
+2014	handbag	handtas
+2015	handball	handbal
+2016	handcuff	handboei
+2017	handgun	pistool
+2018	handkerchief	zakdoek
+2019	handle	handvat
+2020	handsaw	handzaag
+2021	handshake	handdruk
+2022	handstand	handstand
+2023	handwriting	handschrift
+2024	hanfu	hanfu
+2025	hang	hangen
+2026	hangar	hangar
+2027	hanger	kledinghanger
+2028	happiness	geluk
+2029	harbor	haven
+2030	harbor seal	gewone zeehond
+2031	hard rock artist	hardrockmuzikant
+2032	hardback book	gebonden boek
+2033	safety helmet	veiligheidshelm
+2034	hardware	hardware
+2035	hardware store	bouwmarkt
+2036	hardwood	hardhout
+2037	hardwood floor	parket
+2038	mouth organ	mondharmonica
+2039	pipe organ	orgel
+2040	harpsichord	klavecimbel
+2041	harvest	oogst
+2042	harvester	maaidorser
+2043	hassock	poef
+2044	hat	hoed
+2045	hatbox	hoedendoos
+2046	hautboy	hobo
+2047	hawthorn	meidoorn
+2048	hay	hooi
+2049	hayfield	hooiland
+2050	hazelnut	hazelnoot
+2051	head	hoofd
+2052	head coach	hoofdtrainer
+2053	headlight	koplamp
+2054	headboard	hoofdeinde
+2055	headdress	hoofdtooi
+2056	headland	landtong
+2057	headquarter	hoofdkantoor
+2058	hearing	hoorzitting
+2059	heart	hart
+2060	heart shape	hartvorm
+2061	heat	hitte
+2062	heater	kachel
+2063	heather	heide
+2064	hedge	haag
+2065	hedgehog	egel
+2066	heel	hiel
+2067	helicopter	helikopter
+2068	heliport	helihaven
+2069	helmet	helm
+2070	help	helpen
+2071	hen	hen
+2072	henna	henna
+2073	herb	kruid
+2074	herd	kudde
+2075	hermit crab	heremietkreeft
+2076	hero	held
+2077	heron	reiger
+2078	hibiscus	hibiscus
+2079	hibiscus flower	hibiscusbloem
+2080	hide	verstoppen
+2081	high bar	rekstok
+2082	high heel	naaldhak
+2083	highland	hoogland
+2084	highlight	glanslicht
+2085	hike	wandelen
+2086	hiker	wandelaar
+2087	hiking boot	wandelschoen
+2088	hiking equipment	wandeluitrusting
+2089	hill	heuvel
+2090	hill country	heuvelland
+2091	hill station	bergoord
+2092	hillside	heuvelflank
+2093	hindu temple	hindoetempel
+2094	hinge	scharnier
+2095	hip	heup
+2096	hip hop artist	hiphopartiest
+2097	hippo	nijlpaard
+2098	historian	historicus
+2099	historic	historisch
+2100	history	geschiedenis
+2101	hockey	hockey
+2102	hockey arena	ijshockeyhal
+2103	hockey game	hockeywedstrijd
+2104	hockey player	hockeyspeler
+2105	hockey stick	hockeystick
+2106	hoe	schoffel
+2107	hole	gat
+2108	vacation	vakantie
+2109	holly	hulst
+2110	holothurian	zeekomkommer
+2111	home	thuis
+2112	home appliance	huishoudapparaat
+2113	home base	thuisplaat
+2114	home decor	woondecoratie
+2115	home interior	woonruimte
+2116	home office	thuiskantoor
+2117	home theater	thuisbioscoop
+2118	homework	huiswerk
+2119	hummus	hummus
+2120	honey	honing
+2121	beehive	bijenkorf
+2122	honeymoon	huwelijksreis
+2123	hood	capuchon
+2124	hoodie	hoodie
+2125	hook	haak
+2126	jump	springen
+2127	horizon	horizon
+2128	hornbill	neushoornvogel
+2129	horned cow	rund met hoorns
+2130	hornet	hoornaar
+2131	horror	horror
+2132	horror film	horrorfilm
+2133	horse blanket	paardendeken
+2134	horse cart	paard en wagen
+2135	horse farm	stoeterij
+2136	horse ride	buitenrit
+2137	horseback	paardrijden
+2138	horseshoe	hoefijzer
+2139	hose	waterslang
+2140	hospital	ziekenhuis
+2141	hospital bed	ziekenhuisbed
+2142	hospital room	ziekenhuiskamer
+2143	host	gastheer
+2144	inn	herberg
+2145	hot	heet
+2146	hot air balloon	heteluchtballon
+2147	hot dog	hotdog
+2148	hot sauce	hete saus
+2149	hot spring	warmwaterbron
+2150	hotel	hotel
+2151	hotel lobby	hotellobby
+2152	hotel room	hotelkamer
+2153	hotplate	kookplaat
+2154	hourglass	zandloper
+2155	house	huis
+2156	house exterior	buitenkant van een huis
+2157	houseplant	kamerplant
+2158	hoverboard	hoverboard
+2159	howler	brulaap
+2160	huddle	samendrommen
+2161	hug	knuffel
+2162	hula hoop	hoepel
+2163	person	persoon
+2164	humidifier	luchtbevochtiger
+2165	hummingbird	kolibrie
+2166	humpback whale	bultrug
+2167	hunt	jacht
+2168	hunting lodge	jachthut
+2169	hurdle	horde
+2170	hurricane	orkaan
+2171	husky	husky
+2172	hut	hut
+2173	hyaena	hyena
+2174	hybrid	hybride
+2175	hydrangea	hortensia
+2176	hydrant	brandkraan
+2177	seaplane	watervliegtuig
+2178	ice	ijs
+2179	ice bag	ijszak
+2180	polar bear	ijsbeer
+2181	ice cave	ijsgrot
+2182	icecream	roomijs
+2183	ice cream cone	ijshoorntje
+2184	ice cream parlor	ijssalon
+2185	ice cube	ijsblokje
+2186	ice floe	ijsschots
+2187	ice hockey player	ijshockeyspeler
+2188	ice hockey team	ijshockeyteam
+2189	lollipop	lolly
+2190	ice maker	ijsmachine
+2191	rink	ijsbaan
+2192	ice sculpture	ijssculptuur
+2193	ice shelf	ijsplaat
+2194	skate	schaats
+2195	ice skating	schaatsen
+2196	iceberg	ijsberg
+2197	icicle	ijspegel
+2198	icing	glazuur
+2199	icon	pictogram
+2200	id photo	pasfoto
+2201	identity card	identiteitskaart
+2202	igloo	iglo
+2203	light	licht
+2204	iguana	leguaan
+2205	illuminate	verlichten
+2206	illustration	illustratie
+2207	image	afbeelding
+2208	impala	impala
+2209	incense	wierook
+2210	independence day	onafhankelijkheidsdag
+2211	individual	individu
+2212	indoor	binnenruimte
+2213	indoor rower	roeitrainer
+2214	induction cooker	inductiekookplaat
+2215	industrial area	industrieterrein
+2216	industry	industrie
+2217	infantry	infanterie
+2218	inflatable boat	rubberboot
+2219	information desk	informatiebalie
+2220	infrastructure	infrastructuur
+2221	ingredient	ingrediënt
+2222	inhalator	inhalator
+2223	injection	injectie
+2224	injury	verwonding
+2225	ink	inkt
+2226	inking pad	stempelkussen
+2227	inlet	zeearm
+2228	inscription	inscriptie
+2229	insect	insect
+2230	install	installeren
+2231	instrument	instrument
+2232	insulated cup	thermosbeker
+2233	interaction	interactie
+2234	interior design	interieurontwerp
+2235	website	website
+2236	intersection	kruispunt
+2237	interview	interview
+2238	invertebrate	ongewerveld dier
+2239	invitation	uitnodiging
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	iris
+2244	iron	strijkijzer
+2245	ironing board	strijkplank
+2246	irrigation system	irrigatiesysteem
+2247	island	eiland
+2248	islet	eilandje
+2249	isopod	pissebed
+2250	ivory	ivoor
+2251	ivy	klimop
+2252	izakaya	izakaya
+2253	jack	krik
+2254	jackcrab	krab (taskrab)
+2255	jacket	jasje
+2256	jacuzzi	bubbelbad
+2257	jade	jade
+2258	jaguar	jaguar
+2259	jail cell	gevangeniscel
+2260	jam	jam
+2261	japanese garden	Japanse tuin
+2262	jasmine	jasmijn
+2263	jaw	kaaklijn
+2264	jay	Vlaamse gaai
+2265	jazz	jazz
+2266	jazz artist	jazzmuzikant
+2267	jazz fusion artist	jazzfusionmuzikant
+2268	jeans	spijkerbroek
+2269	jeep	terreinwagen
+2270	jelly	gelei
+2271	jelly bean	jelly bean
+2272	jellyfish	kwal
+2273	jet	straalvliegtuig
+2274	motorboat	motorboot
+2275	jewel	edelsteen
+2276	jewellery	sieraden
+2277	jewelry shop	juwelier
+2278	jigsaw puzzle	legpuzzel
+2279	rickshaw	riksja
+2280	jockey	jockey
+2281	jockey cap	jockeypet
+2282	jog	joggen
+2283	joint	gewricht
+2284	journalist	journalist
+2285	joystick	joystick
+2286	judge	rechter
+2287	jug	kan
+2288	juggle	jongleren
+2289	juice	sap
+2290	juicer	sapcentrifuge
+2291	jujube	jujube
+2292	jump rope	springtouw
+2293	jumpsuit	jumpsuit
+2294	jungle	jungle
+2295	junkyard	autokerkhof
+2296	kale	boerenkool
+2297	kaleidoscope	caleidoscoop
+2298	kangaroo	kangoeroe
+2299	karaoke	karaoke
+2300	karate	karate
+2301	karting	karten
+2302	kasbah	kasbah
+2303	kayak	kajak
+2304	kebab	kebab
+2305	key	sleutel
+2306	keycard	sleutelkaart
+2307	khaki	kaki
+2308	kick	trap (schop)
+2309	kilt	kilt
+2310	kimono	kimono
+2311	kindergarden classroom	kleuterklas
+2312	kindergarten	kleuterschool
+2313	king	koning
+2314	king crab	koningskrab
+2315	kiss	kus
+2316	kit	bouwpakket
+2317	kitchen	keuken
+2318	kitchen cabinet	keukenkast
+2319	kitchen counter	keukenaanrecht
+2320	kitchen floor	keukenvloer
+2321	kitchen hood	afzuigkap (keuken)
+2322	kitchen island	kookeiland
+2323	kitchen sink	gootsteen
+2324	kitchen table	keukentafel
+2325	kitchen utensil	keukengerei
+2326	kitchen window	keukenraam
+2327	kitchenware	keukenserviesgoed
+2328	kite	vlieger
+2329	kiwi	kiwi
+2330	knee pad	kniebeschermer
+2331	kneel	knielen
+2332	knife	mes
+2333	rider	ruiter
+2334	knit	breien
+2335	knitting needle	breinaald
+2336	knob	knop (deur)
+2337	knocker	deurklopper
+2338	knot	knoop (touw)
+2339	koala	koala
+2340	koi	koi
+2341	ktv	karaokebar
+2342	laboratory	laboratorium
+2343	lab coat	laboratoriumjas
+2344	label	etiket
+2345	labrador	labrador
+2346	maze	doolhof
+2347	lace	kant (textiel)
+2348	lace dress	kanten jurk
+2349	ladder	ladder
+2350	ladle	opscheplepel
+2351	ladybird	lieveheersbeestje
+2352	lagoon	lagune
+2353	lake	meer
+2354	lake district	merengebied
+2355	lake house	huis aan het meer
+2356	lakeshore	meeroever
+2357	lamb	lam
+2358	lamb chop	lamskotelet
+2359	lamp post	lantaarnpaal
+2360	lamp shade	lampenkap
+2361	spear	speer
+2362	land	land
+2363	land vehicle	landvoertuig
+2364	landfill	vuilstortplaats
+2365	landing	landing
+2366	landing deck	landingsdek
+2367	landmark	herkenningspunt
+2368	landscape	landschap
+2369	landslide	aardverschuiving
+2370	lanyard	keycord
+2371	lantern	lantaarn
+2372	lap	schoot
+2373	laptop	laptop
+2374	laptop keyboard	laptoptoetsenbord
+2375	larva	larve
+2376	lasagne	lasagne
+2377	laser	laser
+2378	lash	wimper
+2379	lasso	lasso
+2380	latch	grendel
+2381	latex	latex
+2382	latte	latte macchiato
+2383	laugh	lachen
+2384	launch	lancering
+2385	launch event	productpresentatie
+2386	launch party	lanceringsfeest
+2387	laundromat	wasserette
+2388	laundry	was (wasgoed)
+2389	laundry basket	wasmand
+2390	laundry room	washok
+2391	lava	lava
+2392	lavender	lavendel
+2393	lawn	gazon
+2394	lawn wedding	tuinbruiloft
+2395	lawyer	advocaat
+2396	lay	liggen
+2397	lead	leiden
+2398	lead singer	leadzanger
+2399	lead to	leiden tot
+2400	leader	leider
+2401	leak	lek
+2402	lean	leunen
+2403	learn	leren
+2404	leash	hondenriem
+2405	leather	leer
+2406	leather jacket	leren jas
+2407	leather shoe	leren schoen
+2408	speech	toespraak
+2409	lecture hall	collegezaal
+2410	lecture room	seminarielokaal
+2411	ledge	richel
+2412	leftover	etensrest
+2413	leg	been
+2414	legend	legende
+2415	legging	legging
+2416	legislative chamber	plenaire zaal
+2417	lego	Lego
+2418	legume	peulvrucht
+2419	lemon	citroen
+2420	lemon juice	citroensap
+2421	lemonade	limonade
+2422	lemur	maki
+2423	lens	objectief
+2424	lens flare	lensflare
+2425	lentil	linze
+2426	leopard	luipaard
+2427	leotard	turnpakje
+2428	tights	panty
+2429	leprechaun	kabouter
+2430	lesson	les
+2431	letter	brief
+2432	mailbox	brievenbus
+2433	letter logo	letterlogo
+2434	lettering	belettering
+2435	lettuce	kropsla
+2436	level	waterpas
+2437	library	bibliotheek
+2438	license	licentie
+2439	license plate	nummerplaat
+2440	lichen	korstmos
+2441	lick	likken
+2442	lid	deksel
+2443	lie	liggen
+2444	life belt	reddingsboei
+2445	life jacket	zwemvest
+2446	lifeboat	reddingssloep
+2447	lifeguard	strandwacht
+2448	lift	tillen
+2449	light fixture	lamparmatuur
+2450	light show	lichtshow
+2451	light switch	lichtschakelaar
+2452	lighting	verlichting
+2453	lightning	bliksem
+2454	lightning rod	bliksemafleider
+2455	lilac	sering
+2456	lily	lelie
+2457	limb	ledemaat
+2458	lime	limoen
+2459	limestone	kalksteen
+2460	limo	limousine
+2461	line	lijn
+2462	line art	lijntekening
+2463	line up	rij (wachtenden)
+2464	linen	linnen
+2465	liner	lijnschip
+2466	lion	leeuw
+2467	lip balm	lippenbalsem
+2468	lipstick	lippenstift
+2469	liquid	vloeistof
+2470	liquor store	slijterij
+2471	list	lijst
+2472	litchi	lychee
+2473	live	live
+2474	livestock	vee
+2475	living room	woonkamer
+2476	living space	leefruimte
+2477	lizard	hagedis
+2478	load	lading
+2479	loading dock	laadperron
+2480	loafer	instapper
+2481	hallway	hal (woning)
+2482	locate	lokaliseren
+2483	lock	deurslot
+2484	lock chamber	sluiskolk
+2485	locker	kluisje
+2486	loft	loft
+2487	log	boomstam
+2488	log cabin	blokhut
+2489	logo	logo
+2490	loki	Loki
+2491	long hair	lang haar
+2492	longboard	longboard
+2493	loom	weefgetouw
+2494	loop	lus
+2495	lose	verliezen
+2496	lottery	loterij
+2497	lotus	lotus
+2498	love	liefde
+2499	loveseat	tweezitsbank
+2500	luggage	bagage
+2501	lumber	timmerhout
+2502	lumberjack	houthakker
+2503	lunch	lunch
+2504	lunch box	broodtrommel
+2505	lush	weelderig
+2506	luxury	luxe
+2507	luxury yacht	luxejacht
+2508	mac	Mac
+2509	macadamia	macadamianoot
+2510	macaque	makaak
+2511	macaroni	macaroni
+2512	macaw	ara
+2513	machete	machete
+2514	machine	machine
+2515	machine gun	machinegeweer
+2516	magazine	tijdschrift
+2517	magic	magie
+2518	magician	goochelaar
+2519	magnet	magneet
+2520	magnifying glass	vergrootglas
+2521	magnolia	magnolia
+2522	magpie	ekster
+2523	mahjong	mahjong
+2524	mahout	mahout
+2525	maid	dienstmeisje
+2526	chain mail	maliënkolder
+2527	mail slot	brievenbusgleuf
+2528	make	maken
+2529	makeover	metamorfose
+2530	makeup artist	visagist
+2531	makeup tool	make-upgereedschap
+2532	mallard	wilde eend
+2533	mallard duck	wilde eend
+2534	mallet	houten hamer
+2535	mammal	zoogdier
+2536	mammoth	mammoet
+2537	man	man
+2538	management	management
+2539	manager	manager
+2540	manatee	lamantijn
+2541	mandala	mandala
+2542	mandarin orange	mandarijn
+2543	mandarine	mandarijn
+2544	mane	manen
+2545	manga	manga
+2546	manger	voederbak
+2547	mango	mango
+2548	mangosteen	mangistan
+2549	mangrove	mangrove
+2550	manhattan	Manhattan
+2551	manhole	rioolput
+2552	manhole cover	putdeksel
+2553	manicure	manicure
+2554	mannequin	etalagepop
+2555	manor house	herenhuis
+2556	mansion	villa
+2557	mantid	bidsprinkhaan
+2558	mantle	schoorsteenmantel
+2559	manufactured home	prefab woning
+2560	manufacturing	productie
+2561	manuscript	manuscript
+2562	map	landkaart
+2563	maple	esdoorn
+2564	maple leaf	esdoornblad
+2565	maple syrup	ahornsiroop
+2566	maraca	maraca
+2567	marathon	marathon
+2568	marble	marmer
+2569	march	mars
+2570	marching band	fanfare
+2571	mare	merrie
+2572	marigold	goudsbloem
+2573	marine	marinier
+2574	marine invertebrate	ongewerveld zeedier
+2575	marine mammal	zeezoogdier
+2576	puppet	marionet
+2577	mark	markering
+2578	market	markt
+2579	market square	marktplein
+2580	market stall	marktkraam
+2581	marriage	huwelijk
+2582	martial	vechtsport
+2583	martial artist	vechtsporter
+2584	martial arts gym	vechtsportschool
+2585	martini	martini
+2586	martini glass	martiniglas
+2587	mascara	mascara
+2588	mascot	mascotte
+2589	mashed potato	aardappelpuree
+2590	masher	stamper
+2591	mask	masker
+2592	massage	massage
+2593	mast	mast
+2594	mat	mat
+2595	matador	matador
+2596	match	lucifer
+2597	matchbox	luciferdoosje
+2598	material	materiaal
+2599	mattress	matras
+2600	mausoleum	mausoleum
+2601	maxi dress	maxi-jurk
+2602	meal	maaltijd
+2603	measuring cup	maatbeker
+2604	measuring tape	meetlint
+2605	meat	vlees
+2606	meatball	gehaktbal
+2607	mechanic	monteur
+2608	mechanical fan	ventilator
+2609	medal	medaille
+2610	media	media
+2611	medical equipment	medische apparatuur
+2612	medical image	medisch beeld
+2613	medical staff	medisch personeel
+2614	medicine cabinet	medicijnkastje
+2615	medieval	middeleeuws
+2616	medina	medina
+2617	meditation	meditatie
+2618	meerkat	stokstaartje
+2619	meet	ontmoeten
+2620	melon	meloen
+2621	monument	monument
+2622	menu	menukaart
+2623	mermaid	zeemeermin
+2624	net	net
+2625	mess	rommel
+2626	messenger bag	koerierstas
+2627	metal	metaal
+2628	metal artist	metalmuzikant
+2629	metal detector	metaaldetector
+2630	meter	verbruiksmeter
+2631	mezzanine	tussenverdieping
+2632	microphone	microfoon
+2633	microscope	microscoop
+2634	microwave	magnetron
+2635	midnight	middernacht
+2636	milestone	mijlpaal
+2637	military uniform	militair uniform
+2638	milk	melk
+2639	milk can	melkbus
+2640	milk tea	melkthee
+2641	milkshake	milkshake
+2642	mill	molen
+2643	mine	mijn
+2644	miner	mijnwerker
+2645	mineral	mineraal
+2646	mineral water	mineraalwater
+2647	miniskirt	minirok
+2648	miniature	miniatuur
+2649	minibus	minibus
+2650	minister	minister
+2651	minivan	minivan
+2652	mint	munt (plant)
+2653	mint candy	pepermuntje
+2654	mirror	spiegel
+2655	miss	juffrouw
+2656	missile	raket
+2657	mission	missie
+2658	mistletoe	maretak
+2659	mix	mengen
+2660	mixer	mixer
+2661	mixing bowl	mengkom
+2662	mixture	mengsel
+2663	moat	slotgracht
+2664	mobility scooter	scootmobiel
+2665	model	model
+2666	model car	modelauto
+2667	modern	modern
+2668	modern tower	moderne toren
+2669	moisture	vocht
+2670	mold	schimmel
+2671	molding	sierlijst
+2672	mole	mol
+2673	monarch	monarch
+2674	money	geld
+2675	monitor	monitor
+2676	monk	monnik
+2677	monkey	aap
+2678	monkey wrench	Engelse sleutel
+2679	monochrome	zwart-wit
+2680	monocycle	eenwieler
+2681	monster truck	monstertruck
+2682	moon	maan
+2683	moon cake	maancake
+2684	moonlight	maanlicht
+2685	moor	veen
+2686	moose	eland
+2687	swab	wattenstaafje
+2688	moped	bromfiets
+2689	morning	ochtend
+2690	morning fog	ochtendmist
+2691	morning light	ochtendlicht
+2692	morning sun	ochtendzon
+2693	mortar	vijzel
+2694	mosaic	mozaïek
+2695	mosque	moskee
+2696	mosquito	mug
+2697	moss	mos
+2698	motel	motel
+2699	moth	mot
+2700	mother	moeder
+2701	motherboard	moederbord
+2702	motif	motief
+2703	sport	sport
+2704	motor	motor
+2705	motorbike	motorfiets
+2706	motorcycle	motorfiets
+2707	motorcycle helmet	motorhelm
+2708	motorcycle racer	motorcoureur
+2709	motorcyclist	motorrijder
+2710	motorsport	motorsport
+2711	mound	aardheuvel
+2712	mountain	berg
+2713	mountain bike	mountainbike
+2714	mountain biker	mountainbiker
+2715	mountain biking	mountainbiken
+2716	mountain gorilla	berggorilla
+2717	mountain lake	bergmeer
+2718	mountain landscape	berglandschap
+2719	mountain pass	bergpas
+2720	mountain path	bergpad
+2721	mountain range	gebergte
+2722	mountain river	bergrivier
+2723	mountain snowy	besneeuwde berg
+2724	mountain stream	bergbeek
+2725	mountain view	uitzicht op de bergen
+2726	mountain village	bergdorp
+2727	mountaineer	bergbeklimmer
+2728	mountaineering bag	klimrugzak
+2729	mouse	muis
+2730	mousepad	muismat
+2731	mousetrap	muizenval
+2732	mouth	mond
+2733	mouthwash	mondwater
+2734	move	bewegen
+2735	movie poster	filmposter
+2736	movie ticket	bioscoopkaartje
+2737	mower	grasmaaier
+2738	mp3 player	mp3-speler
+2739	mr	meneer
+2740	mud	modder
+2741	muffin	muffin
+2742	mug	mok
+2743	mulberry	moerbei
+2744	mulch	mulch
+2745	mule	muilezel
+2746	municipality	gemeente
+2747	mural	muurschildering
+2748	muscle	spier
+2749	muscle car	muscle car
+2750	museum	museum
+2751	mushroom	paddenstoel
+2752	music	muziek
+2753	music festival	muziekfestival
+2754	music stool	pianokruk
+2755	music studio	muziekstudio
+2756	music video performer	artiest in videoclip
+2757	musical keyboard	keyboard
+2758	musician	muzikant
+2759	mussel	mossel
+2760	mustard	mosterd
+2761	mythology	mythologie
+2762	nacho	nacho
+2763	nail polish	nagellak
+2764	nailfile	nagelvijl
+2765	nanny	kindermeisje
+2766	napkin	servet
+2767	narrow	smal
+2768	national flag	nationale vlag
+2769	nativity scene	kerststal
+2770	natural history museum	natuurhistorisch museum
+2771	nature	natuur
+2772	nature reserve	natuurreservaat
+2773	navigation	navigatie
+2774	navratri	Navratri
+2775	navy	marine
+2776	nebula	nevel (ruimte)
+2777	neck	hals
+2778	neckband	halsbandje
+2779	necklace	halsketting
+2780	neckline	halslijn
+2781	nectar	nectar
+2782	nectarine	nectarine
+2783	needle	naald
+2784	neighbor	buurman
+2785	neighbourhood	buurt
+2786	neon	neon
+2787	neon light	neonlicht
+2788	nerve	zenuw
+2789	nest	nest
+2790	new year	nieuwjaar
+2791	newborn	pasgeborene
+2792	newfoundland	newfoundlander
+2793	newlywed	pasgetrouwden
+2794	news	nieuws
+2795	news conference	persconferentie
+2796	newsstand	krantenkiosk
+2797	night	nacht
+2798	night market	nachtmarkt
+2799	night sky	nachthemel
+2800	night view	nachtzicht
+2801	nightclub	nachtclub
+2802	nightstand	nachtkastje
+2803	noodle	noedel
+2804	nose	neus
+2805	noseband	neusriem
+2806	note	notitie
+2807	notebook	notitieboek
+2808	notepad	notitieblok
+2809	notepaper	notitiebriefje
+2810	notice	aanplakbiljet
+2811	number icon	cijferpictogram
+2812	nun	non
+2813	nurse	verpleegkundige
+2814	nursery	kinderkamer
+2815	nursing home	verpleeghuis
+2816	nut	noot
+2817	nutcracker	notenkraker
+2818	oak	eik
+2819	oak tree	eik
+2820	oar	roeispaan
+2821	oasis	oase
+2822	oast house	eest
+2823	oatmeal	havermout
+2824	oats	haver
+2825	obelisk	obelisk
+2826	observation tower	uitkijktoren
+2827	observatory	sterrenwacht
+2828	obstacle course	hindernisbaan
+2829	sea	zee
+2830	octopus	octopus
+2831	offer	aanbieding
+2832	office	kantoor
+2833	office building	kantoorgebouw
+2834	office chair	bureaustoel
+2835	office cubicle	werkplek (cubicle)
+2836	office desk	bureau
+2837	office supply	kantoorbenodigdheden
+2838	office window	kantoorraam
+2839	officer	officier
+2840	official	ambtenaar
+2841	oil	olie
+2842	oil lamp	olielamp
+2843	oil painting	olieverfschilderij
+2844	oilrig	booreiland
+2845	okra	okra
+2846	old photo	oude foto
+2847	olive	olijf
+2848	olive oil	olijfolie
+2849	olive tree	olijfboom
+2850	omelet	omelet
+2851	onion	ui
+2852	onion ring	uienring
+2853	opal	opaal
+2854	open	open
+2855	opening	opening
+2856	opening ceremony	openingsceremonie
+2857	opera	opera
+2858	opera house	operagebouw
+2859	operate	bedienen
+2860	operating room	operatiekamer
+2861	operation	operatie
+2862	optical shop	opticien
+2863	orangutan	orang-oetan
+2864	orange	sinaasappel
+2865	orange juice	sinaasappelsap
+2866	orange tree	sinaasappelboom
+2867	orangery	oranjerie
+2868	orbit	omloopbaan
+2869	orchard	boomgaard
+2870	orchestra pit	orkestbak
+2871	orchid	orchidee
+2872	order	bestelling
+2873	organization	organisatie
+2874	origami	origami
+2875	ornament	ornament
+2876	osprey	visarend
+2877	ostrich	struisvogel
+2878	otter	otter
+2879	out	buiten
+2880	outcrop	rotsuitsteeksel
+2881	outdoor	buitenlucht
+2882	outhouse	buitentoilet
+2883	electric outlet	stopcontact
+2884	outline	omtrek
+2885	oval	ovaal
+2886	oven	oven
+2887	overall	tuinbroek
+2888	overcoat	overjas
+2889	overpass	fly-over
+2890	owl	uil
+2891	oyster	oester
+2892	teething ring	bijtring
+2893	pack	verpakking
+2894	package	pakket
+2895	paddock	omheinde wei
+2896	police van	politiebus
+2897	padlock	hangslot
+2898	paella	paella
+2899	pagoda	pagode
+2900	pain	pijn
+2901	paint brush	penseel
+2902	painter	schilder
+2903	paisley bandanna	paisley-bandana
+2904	palace	paleis
+2905	palette	palet
+2906	paling	lattenhek
+2907	pall	lijkkleed
+2908	palm tree	palmboom
+2909	pan	pan
+2910	pancake	pannenkoek
+2911	panda	panda
+2912	panel	paneel
+2913	panorama	panorama
+2914	pansy	viooltje
+2915	pant	broek
+2916	pantry	voorraadkast
+2917	pants	broek
+2918	pantyhose	panty
+2919	papaya	papaja
+2920	paper	papier
+2921	paper bag	papieren zak
+2922	paper cutter	papiersnijder
+2923	paper lantern	papieren lantaarn
+2924	paper plate	kartonnen bord
+2925	paper towel	keukenpapier
+2926	paperback book	pocketboek
+2927	paperweight	presse-papier
+2928	parachute	parachute
+2929	parade	parade
+2930	paradise	paradijs
+2931	parrot	papegaai
+2932	paramedic	ambulancemedewerker
+2933	paraquet	parkiet
+2934	parasail	parasailing
+2935	paratrooper	valschermjager
+2936	parchment	perkament
+2937	parish	parochie
+2938	park	park
+2939	park bench	parkbank
+2940	parking	parkeren
+2941	parking garage	parkeergarage
+2942	parking meter	parkeermeter
+2943	parking sign	parkeerbord
+2944	parliament	parlement
+2945	parsley	peterselie
+2946	participant	deelnemer
+2947	partner	partner
+2948	partridge	patrijs
+2949	party	feest
+2950	party hat	feesthoedje
+2951	pass	pass
+2952	passage	doorgang
+2953	passbook	spaarboekje
+2954	passenger	passagier
+2955	passenger ship	passagiersschip
+2956	passenger train	reizigerstrein
+2957	passion fruit	passievrucht
+2958	passport	paspoort
+2959	pasta	pasta
+2960	paste	pasta (smeersel)
+2961	pastry	gebak
+2962	pasture	weiland
+2963	patch	opnaaiembleem
+2964	patient	patiënt
+2965	pattern	patroon
+2966	pavement	trottoir
+2967	pavilion	paviljoen
+2968	paw	poot
+2969	pay	betalen
+2970	payphone	munttelefoon
+2971	pea	erwt
+2972	peace	vrede
+2973	peach	perzik
+2974	peacock	pauw
+2975	peak	bergtop
+2976	peanut	pinda
+2977	peanut butter	pindakaas
+2978	pear	peer
+2979	pearl	parel
+2980	pebble	kiezelsteen
+2981	pecan	pecannoot
+2982	pedestrian	voetganger
+2983	pedestrian bridge	voetgangersbrug
+2984	pedestrian street	voetgangersgebied
+2985	peel	schil
+2986	peeler	dunschiller
+2987	pegboard	gaatjesbord
+2988	pegleg	houten been
+2989	pelican	pelikaan
+2990	pen	pen
+2991	penalty kick	strafschop
+2992	pencil	potlood
+2993	pencil case	etui (pennen)
+2994	pencil sharpener	puntenslijper
+2995	pencil skirt	kokerrok
+2996	pendant	hanger (ketting)
+2997	pendulum	slinger
+2998	penguin	pinguïn
+2999	peninsula	schiereiland
+3000	pennant	wimpel
+3001	penny	penny
+3002	piggy bank	spaarvarken
+3003	peony	pioenroos
+3004	pepper	peper
+3005	pepper grinder	pepermolen
+3006	peppercorn	peperkorrel
+3007	pepperoni	pepperoni
+3008	perch	baars
+3009	perform	opvoeren
+3010	performance	voorstelling
+3011	performance arena	evenementenhal
+3012	perfume	parfum
+3013	pergola	pergola
+3014	persian cat	Perzische kat
+3015	persimmon	kaki (vrucht)
+3016	personal care	lichaamsverzorging
+3017	personal flotation device	drijfhulpmiddel
+3018	pest	plaag
+3019	pet	huisdier
+3020	pet shop	dierenwinkel
+3021	pet store	dierenwinkel
+3022	petal	bloemblad
+3023	petunia	petunia
+3024	church bench	kerkbank
+3025	pheasant	fazant
+3026	phenomenon	fenomeen
+3027	philosopher	filosoof
+3028	phone	telefoon
+3029	phonebook	telefoonboek
+3030	record player	platenspeler
+3031	photo	foto
+3032	photo booth	fotohokje
+3033	photo frame	fotolijst
+3034	photography	fotografie
+3035	physicist	natuurkundige
+3036	physics laboratory	natuurkundelab
+3037	pianist	pianist
+3038	piano	piano
+3039	plectrum	plectrum
+3040	pick up	oprapen
+3041	pickle	augurk
+3042	picnic	picknick
+3043	picnic area	picknickplaats
+3044	picnic basket	picknickmand
+3045	picnic table	picknicktafel
+3046	picture	afbeelding
+3047	picture frame	fotolijst
+3048	pie	pastei
+3049	pigeon	duif
+3050	pilgrim	pelgrim
+3051	tablet	tablet
+3052	pillow	kussen
+3053	pilot	piloot
+3054	pilot boat	loodsboot
+3055	pin	speldje
+3056	pine	den
+3057	pine cone	dennenappel
+3058	pine forest	dennenbos
+3059	pine nut	pijnboompit
+3060	pineapple	ananas
+3061	table tennis table	tafeltennistafel
+3062	table tennis	tafeltennis
+3063	pink	roze
+3064	pint	pint
+3065	pipa	pipa
+3066	pipe	buis
+3067	pipe bowl	pijpenkop
+3068	pirate	piraat
+3069	pirate flag	piratenvlag
+3070	pirate ship	piratenschip
+3071	pistachio	pistache
+3072	ski slope	skipiste
+3073	pocket bread	platbrood
+3074	pitaya	pitaya
+3075	pitbull	pitbull
+3076	pitch	speelveld
+3077	pitcher	kan (schenk)
+3078	pitcher plant	bekerplant
+3079	pitchfork	hooivork
+3080	pizza	pizza
+3081	pizza cutter	pizzasnijder
+3082	pizza pan	pizzaplaat
+3083	pizzeria	pizzeria
+3084	placard	plakkaat
+3085	place	plaats
+3086	place mat	placemat
+3087	plaid	ruitpatroon
+3088	plain	vlakte
+3089	plan	plan
+3090	planet	planeet
+3091	planet earth	planeet aarde
+3092	plank	dikke plank
+3093	plant	plant
+3094	plantation	plantage
+3095	planting	planten
+3096	plaque	gedenkplaat
+3097	plaster	gips
+3098	plastic	kunststof
+3099	plasticine	boetseerklei
+3100	plateau	hoogvlakte
+3101	platform	perron
+3102	platinum	platina
+3103	platter	serveerschaal
+3104	play	spelen
+3105	play badminton	badminton spelen
+3106	play baseball	honkbal spelen
+3107	play basketball	basketbal spelen
+3108	play billiard	biljarten
+3109	play football	voetballen
+3110	play pong	tafeltennissen
+3111	play tennis	tennissen
+3112	play volleyball	volleyballen
+3113	player	speler
+3114	playground	speeltuin
+3115	playhouse	speelhuisje
+3116	playing card	speelkaart
+3117	playing chess	schaken (spelen)
+3118	playing golf	golfen
+3119	playing mahjong	mahjong spelen
+3120	playingfield	sportterrein
+3121	playpen	box (baby)
+3122	playroom	speelkamer
+3123	plaza	plein
+3124	plier	tang
+3125	plot	perceel
+3126	plow	ploeg
+3127	plug	stekker
+3128	plug hat	hoge hoed
+3129	plum	pruim
+3130	plumber	loodgieter
+3131	plumbing fixture	sanitaire kraan
+3132	plume	pluim
+3133	plywood	multiplex
+3134	pocket	zak (kleding)
+3135	pocket watch	zakhorloge
+3136	pocketknife	zakmes
+3137	pod	peul
+3138	podium	podium
+3139	poetry	poëzie
+3140	poinsettia	kerstster
+3141	point	punt
+3142	pointer	wijzer
+3143	poker card	pokerkaart
+3144	poker chip	pokerfiche
+3145	poker table	pokertafel
+3146	pole	stang
+3147	polecat	bunzing
+3148	police	politie
+3149	police car	politieauto
+3150	police dog	politiehond
+3151	police station	politiebureau
+3152	politician	politicus
+3153	polka dot	stippenpatroon
+3154	pollen	stuifmeel
+3155	pollution	vervuiling
+3156	polo	polo
+3157	polo neck	col
+3158	polo shirt	poloshirt
+3159	pomegranate	granaatappel
+3160	pomeranian	dwergkeeshond
+3161	poncho	poncho
+3162	pond	vijver
+3163	ponytail	paardenstaart
+3164	poodle	poedel
+3165	pool	zwembad
+3166	pop	pop (muziek)
+3167	pop artist	popmuzikant
+3168	popcorn	popcorn
+3169	pope	paus
+3170	poppy	klaproos
+3171	porcelain	porselein
+3172	porch	veranda
+3173	pork	varkensvlees
+3174	porridge	pap
+3175	portable battery	powerbank
+3176	portal	portaal
+3177	portfolio	portfolio
+3178	porthole	patrijspoort
+3179	portrait	portret
+3180	portrait session	portretsessie
+3181	pose	pose
+3182	possum	opossum
+3183	post	paal
+3184	post office	postkantoor
+3185	stamp	postzegel
+3186	postcard	ansichtkaart
+3187	poster	poster
+3188	poster page	posterpagina
+3189	pot	kookpot
+3190	potato	aardappel
+3191	potato chip	chips
+3192	potato salad	aardappelsalade
+3193	potholder	pannenlap
+3194	potty	potje
+3195	pouch	buidel
+3196	poultry	gevogelte
+3197	pound	pond
+3198	pour	gieten
+3199	powder	poeder
+3200	power line	hoogspanningsleiding
+3201	power plugs and sockets	stekkers en stopcontacten
+3202	power see	motorzaag
+3203	power station	elektriciteitscentrale
+3204	practice	oefening
+3205	Prague Castle	Praagse Burcht
+3206	prayer	gebed
+3207	preacher	prediker
+3208	premiere	première
+3209	prescription	recept (arts)
+3210	show	show
+3211	presentation	presentatie
+3212	president	president
+3213	press room	persruimte
+3214	pressure cooker	snelkookpan
+3215	pretzel	krakeling
+3216	prince	prins
+3217	princess	prinses
+3218	print	afdruk
+3219	printed page	gedrukte pagina
+3220	printer	printer
+3221	printing	drukken
+3222	prison	gevangenis
+3223	produce	verse producten
+3224	product	product
+3225	profession	beroep
+3226	professional	professional
+3227	professor	professor
+3228	project picture	projectafbeelding
+3229	projection screen	projectiescherm
+3230	projector	projector
+3231	prom	eindbal
+3232	promenade	promenade
+3233	propeller	propeller
+3234	prophet	profeet
+3235	proposal	huwelijksaanzoek
+3236	protective suit	beschermend pak
+3237	protest	protest
+3238	protester	demonstrant
+3239	publication	publicatie
+3240	publicity portrait	promotieportret
+3241	ice hockey	ijshockey
+3242	pudding	pudding
+3243	puddle	plas
+3244	puff	soes
+3245	puffin	papegaaiduiker
+3246	pug	mopshond
+3247	pull	trekken
+3248	pulpit	preekstoel
+3249	pulse	polsslag
+3250	pump	pomp
+3251	pumpkin	pompoen
+3252	pumpkin pie	pompoentaart
+3253	pumpkin seed	pompoenpit
+3254	punch bag	bokszak
+3255	punch	vuistslag
+3256	student	leerling
+3257	purple	paars
+3258	push	duwen
+3259	putt	putten
+3260	puzzle	puzzel
+3261	tower	toren
+3262	pyramid	piramide
+3263	python	python
+3264	qr code	QR-code
+3265	quail	kwartel
+3266	quarry	steengroeve
+3267	quarter	kwart
+3268	quartz	kwarts
+3269	queen	koningin
+3270	quesadilla	quesadilla
+3271	queue	wachtrij
+3272	quiche	quiche
+3273	quilt	gewatteerde deken
+3274	quilting	quilten
+3275	quote	citaat
+3276	rabbit	konijn
+3277	raccoon	wasbeer
+3278	race	race
+3279	race track	racecircuit
+3280	raceway	racebaan
+3281	race car	raceauto
+3282	racket	racket
+3283	radar	radar
+3284	radiator	radiator
+3285	radio	radio
+3286	raft	vlot
+3287	rag doll	lappenpop
+3288	rail	rail
+3289	railcar	spoorwagon
+3290	railroad	spoorweg
+3291	railroad bridge	spoorbrug
+3292	railway line	spoorlijn
+3293	railway station	treinstation
+3294	rain	regen
+3295	rain boot	regenlaars
+3296	rainbow	regenboog
+3297	rainbow trout	regenboogforel
+3298	raincoat	regenjas
+3299	rainforest	regenwoud
+3300	rainy	regenachtig
+3301	raisin	rozijn
+3302	rake	hark
+3303	ram	ram
+3304	ramp	hellingbaan
+3305	rapeseed	koolzaad
+3306	rapid	stroomversnelling
+3307	rapper	rapper
+3308	raspberry	framboos
+3309	rat	rat
+3310	ratchet	ratelsleutel
+3311	raven	raaf
+3312	ravine	ravijn
+3313	ray	rog
+3314	razor	scheerapparaat
+3315	razor blade	scheermesje
+3316	read	lezen
+3317	reading	lezen (bezigheid)
+3318	reamer	ruimer
+3319	rear	achterkant
+3320	rear light	achterlicht
+3321	rear view	achteraanzicht
+3322	rearview mirror	binnenspiegel
+3323	receipt	kassabon
+3324	receive	ontvangen
+3325	reception	receptie
+3326	recipe	recept
+3327	record	grammofoonplaat
+3328	record producer	muziekproducent
+3329	recorder	blokfluit
+3330	recording studio	opnamestudio
+3331	recreation room	recreatieruimte
+3332	recreational vehicle	camper
+3333	rectangle	rechthoek
+3334	recycling	recycling
+3335	recycling bin	recyclingbak
+3336	red	rood
+3337	red carpet	rode loper
+3338	red flag	rode vlag
+3339	red panda	kleine panda
+3340	red wine	rode wijn
+3341	redwood	sequoia
+3342	reed	riet
+3343	reef	rif
+3344	reel	rol
+3345	referee	scheidsrechter
+3346	reflect	weerspiegelen
+3347	reflection	weerspiegeling
+3348	reflector	reflector
+3349	register	kassa
+3350	rein	teugel
+3351	reindeer	rendier
+3352	relax	ontspannen
+3353	release	uitgave
+3354	relief	reliëf
+3355	religion	religie
+3356	religious	religieus
+3357	relish	relish
+3358	remain	overblijfsel
+3359	remodel	verbouwing
+3360	remote	afstandsbediening
+3361	remove	verwijderen
+3362	repair	reparatie
+3363	repair shop	werkplaats
+3364	reptile	reptiel
+3365	rescue	redding
+3366	rescuer	redder
+3367	research	onderzoek
+3368	researcher	onderzoeker
+3369	reservoir	stuwmeer
+3370	residence	woning
+3371	residential neighborhood	woonwijk
+3372	resin	hars
+3373	resort	resort
+3374	resort town	vakantieoord
+3375	restaurant kitchen	restaurantkeuken
+3376	restaurant patio	restaurantterras
+3377	restroom	toilet
+3378	retail	detailhandel
+3379	retriever	retriever
+3380	retro	retro
+3381	reveal	onthullen
+3382	rhinoceros	neushoorn
+3383	rhododendron	rododendron
+3384	rib	rib
+3385	ribbon	lint
+3386	rice	rijst
+3387	rice cooker	rijstkoker
+3388	rice field	rijstveld
+3389	ride	rit
+3390	ridge	bergkam
+3391	riding	paardrijden
+3392	rifle	geweer
+3393	rim	velg
+3394	ring	ring
+3395	riot	rel
+3396	ripple	rimpeling
+3397	rise	opkomst (zon)
+3398	rise building	hoogbouw
+3399	river	rivier
+3400	river bank	rivieroever
+3401	river boat	rivierboot
+3402	river valley	rivierdal
+3403	riverbed	rivierbedding
+3404	road	weg
+3405	road sign	verkeersbord
+3406	road trip	autoreis
+3407	roadside	wegberm
+3408	roast chicken	braadkip
+3409	robe	gewaad
+3410	robin	roodborstje
+3411	robot	robot
+3412	stone	steen
+3413	rock arch	rotsboog
+3414	rock artist	rockmuzikant
+3415	rock band	rockband
+3416	rock climber	klimmer
+3417	rock climbing	klimmen
+3418	rock concert	rockconcert
+3419	rock face	rotswand
+3420	rock formation	rotsformatie
+3421	rocker	rocker
+3422	rocket	raket (ruimtevaart)
+3423	rocking chair	schommelstoel
+3424	rocky	rotsachtig
+3425	rodent	knaagdier
+3426	rodeo	rodeo
+3427	rodeo arena	rodeo-arena
+3428	roe	kuit (vis)
+3429	roe deer	ree
+3430	roller	wals
+3431	coaster	achtbaan
+3432	roller skate	rolschaats
+3433	roller skates	rolschaats
+3434	rolling pin	deegroller
+3435	romance	romantiek
+3436	romantic	romantisch
+3437	roof	dak
+3438	roof garden	daktuin
+3439	room	kamer
+3440	room divider	kamerscherm
+3441	root	wortel (plant)
+3442	root beer	root beer
+3443	rope bridge	touwbrug
+3444	rosary	rozenkrans
+3445	rose	roos
+3446	rosemary	rozemarijn
+3447	rosy cloud	roze wolk
+3448	rottweiler	rottweiler
+3449	round table	ronde tafel
+3450	router	router
+3451	row	rij
+3452	rowan	lijsterbes
+3453	royal	koninklijk
+3454	rubber stamp	stempel
+3455	rubble	steenpuin
+3456	rubik's cube	Rubiks kubus
+3457	ruby	robijn
+3458	ruffle	ruche
+3459	rugby	rugby
+3460	rugby ball	rugbybal
+3461	rugby player	rugbyspeler
+3462	ruins	ruïne
+3463	ruler	liniaal
+3464	rum	rum
+3465	run	hardlopen
+3466	runner	hardloper
+3467	running shoe	hardloopschoen
+3468	rural	landelijk
+3469	rust	roest
+3470	rustic	rustiek
+3471	rye	rogge
+3472	sack	zak
+3473	saddle	zadel
+3474	saddlebag	zadeltas
+3475	safari	safari
+3476	safe	kluis
+3477	safety vest	veiligheidshesje
+3478	sage	salie
+3479	sail	zeil
+3480	sailboat	zeilboot
+3481	sailing	zeilen
+3482	sailor	matroos
+3483	squirrel monkey	doodshoofdaapje
+3484	sake	sake
+3485	salad	salade
+3486	salad bowl	slakom
+3487	salamander	salamander
+3488	salami	salami
+3489	sale	uitverkoop
+3490	salmon	zalm
+3491	salon	salon
+3492	salsa	salsa
+3493	salt	zout
+3494	salt and pepper shakers	peper-en-zoutstel
+3495	salt lake	zoutmeer
+3496	salt marsh	kwelder
+3497	salt shaker	zoutvaatje
+3498	salute	salueren
+3499	samoyed	samojeed
+3500	samurai	samoerai
+3501	sand	zand
+3502	sand bar	zandbank
+3503	sand box	zandbak
+3504	sand castle	zandkasteel
+3505	sand sculpture	zandsculptuur
+3506	sandal	sandaal
+3507	sandwich	sandwich
+3508	sanitary napkin	maandverband
+3509	santa claus	kerstman
+3510	sapphire	saffier
+3511	sardine	sardine
+3512	sari	sari
+3513	sashimi	sashimi
+3514	satay	saté
+3515	satchel	schooltas
+3516	satellite	satelliet
+3517	satin	satijn
+3518	sauce	saus
+3519	saucer	schoteltje
+3520	sauna	sauna
+3521	sausage	worst
+3522	savanna	savanne
+3523	saw	zaag
+3524	sawbuck	zaagbok
+3525	sax	saxofoon
+3526	saxophonist	saxofonist
+3527	scaffold	steiger (bouw)
+3528	scale	weegschaal
+3529	scale model	schaalmodel
+3530	scallop	sint-jakobsschelp
+3531	scar	litteken
+3532	strawman	vogelverschrikker
+3533	scarf	sjaal
+3534	scene	scène
+3535	scenery	landschapsbeeld
+3536	schnauzer	schnauzer
+3537	school	school
+3538	school bus	schoolbus
+3539	school uniform	schooluniform
+3540	schoolhouse	schoolgebouw
+3541	schooner	schoener
+3542	science	wetenschap
+3543	science fiction film	sciencefictionfilm
+3544	science museum	wetenschapsmuseum
+3545	scientist	wetenschapper
+3546	scissors	schaar
+3547	wall lamp	wandlamp
+3548	scone	scone
+3549	scoop	ijsschep
+3550	scooter	step
+3551	score	score
+3552	scoreboard	scorebord
+3553	scorpion	schorpioen
+3554	scout	padvinder
+3555	scrambled egg	roerei
+3556	scrap	schroot
+3557	scraper	schraper
+3558	scratch	kras
+3559	screen	scherm
+3560	screen door	horrendeur
+3561	screenshot	schermafbeelding
+3562	screw	schroef
+3563	screwdriver	schroevendraaier
+3564	scroll	boekrol
+3565	scrub	struikgewas
+3566	scrubbing brush	schrobborstel
+3567	sculptor	beeldhouwer
+3568	sculpture	beeldhouwwerk
+3569	sea cave	zeegrot
+3570	sea ice	zee-ijs
+3571	sea lion	zeeleeuw
+3572	sea turtle	zeeschildpad
+3573	sea urchin	zee-egel
+3574	seabass	zeebaars
+3575	seabed	zeebodem
+3576	seabird	zeevogel
+3577	seafood	zeevruchten
+3578	seahorse	zeepaardje
+3579	seal	rob
+3580	sea view	zeezicht
+3581	seashell	schelp
+3582	seaside resort	badplaats
+3583	season	seizoen
+3584	seat	zitplaats
+3585	seat belt	veiligheidsgordel
+3586	seaweed	zeewier
+3587	secretary	secretaris
+3588	security	beveiliging
+3589	sedan	sedan
+3590	see	zien
+3591	seed	zaad
+3592	seesaw	wip
+3593	segway	segway
+3594	selfie	selfie
+3595	sell	verkopen
+3596	seminar	seminar
+3597	sense	zintuig
+3598	sensor	sensor
+3599	server	server
+3600	server room	serverruimte
+3601	service	dienstverlening
+3602	set	set
+3603	sewing machine	naaimachine
+3604	shadow	schaduw
+3605	shake	schudden
+3606	shaker	shaker
+3607	shampoo	shampoo
+3608	shape	vorm
+3609	share	delen
+3610	shark	haai
+3611	sharpener	slijper
+3612	sharpie	viltstift
+3613	shaver	scheerapparaat (elektrisch)
+3614	shaving cream	scheerschuim
+3615	shawl	omslagdoek
+3616	shear	scheren (schapen)
+3617	shears	heggenschaar
+3618	sheep	schaap
+3619	sheet	laken
+3620	sheet music	bladmuziek
+3621	shelf	rek
+3622	shell	schelp
+3623	shellfish	schaaldier
+3624	shelter	schuilplaats
+3625	shelve	legplank
+3626	shepherd	herder
+3627	sherbert	sorbet
+3628	shiba inu	shiba inu
+3629	shine	glans
+3630	shipping	verzending
+3631	shipping container	zeecontainer
+3632	shipwreck	scheepswrak
+3633	shipyard	scheepswerf
+3634	shirt	shirt
+3635	shirtless	met ontbloot bovenlijf
+3636	shoal	school vissen
+3637	shoe	schoen
+3638	shoe box	schoenendoos
+3639	shoe shop	schoenenwinkel
+3640	shoe tree	schoenspanner
+3641	shoot	schieten
+3642	shooting basketball guard	basketballer die schiet
+3643	shop window	etalageraam
+3644	shopfront	winkelpui
+3645	shopper	winkelend publiek
+3646	shopping	winkelen
+3647	shopping bag	winkeltas
+3648	shopping basket	winkelmandje
+3649	shopping cart	winkelwagen
+3650	mall	winkelcentrum
+3651	shopping street	winkelstraat
+3652	shore	oever
+3653	shoreline	kustlijn
+3654	short	kort
+3655	short hair	kort haar
+3656	shorts	korte broek
+3657	shot glass	borrelglaasje
+3658	shotgun	jachtgeweer
+3659	shoulder	schouder
+3660	shoulder bag	schoudertas
+3661	shovel	schop
+3662	showcase	vitrine
+3663	shower	douche
+3664	shower cap	douchemuts
+3665	shower curtain	douchegordijn
+3666	shower door	douchedeur
+3667	shower head	douchekop
+3668	shredder	papierversnipperaar
+3669	shrew	spitsmuis
+3670	shrimp	garnaal
+3671	shrine	schrijn
+3672	shrub	heester
+3673	shutter	luik
+3674	siamese	siamees
+3675	siberia	Siberië
+3676	sibling	broers en zussen
+3677	side	zijkant
+3678	side cabinet	dressoir
+3679	side dish	bijgerecht
+3680	sidecar	zijspan
+3681	sideline	zijlijn
+3682	siding	gevelbekleding
+3683	sign	bord (opschrift)
+3684	signage	bewegwijzering
+3685	signal	signaal
+3686	signature	handtekening
+3687	silk	zijde
+3688	silk stocking	zijden kous
+3689	silo	silo
+3690	silver	zilver
+3691	silver medal	zilveren medaille
+3692	silverware	zilveren bestek
+3693	sing	zingen
+3694	singe	schroeien
+3695	singer	zanger
+3696	sink	gootsteen
+3697	sip	nippen
+3698	sit	zitten
+3699	sitting	zitten
+3700	skate park	skatepark
+3701	skateboard	skateboard
+3702	skateboarder	skateboarder
+3703	skater	skater
+3704	skating rink	ijsbaan
+3705	skeleton	skelet
+3706	sketch	schets
+3707	skewer	spies
+3708	ski	ski
+3709	ski boot	skischoen
+3710	ski equipment	ski-uitrusting
+3711	ski jacket	ski-jas
+3712	ski lift	skilift
+3713	ski pole	skistok
+3714	ski resort	skigebied
+3715	snowboard	snowboard
+3716	skier	skiër
+3717	skiing shoes	skischoen
+3718	skin	huid
+3719	skull	schedel
+3720	skullcap	kalotje
+3721	sky	lucht
+3722	sky tower	Sky Tower
+3723	skylight	dakraam
+3724	skyline	skyline
+3725	skyscraper	wolkenkrabber
+3726	slalom	slalom
+3727	slate	leisteen
+3728	sleigh	slee
+3729	sleep	slapen
+3730	sleeping bag	slaapzak
+3731	sleepwear	nachtkleding
+3732	sleeve	mouw
+3733	slice	plak
+3734	slide	glijbaan
+3735	slider	slider
+3736	sling	draagdoek
+3737	slope	helling
+3738	slot	sleuf
+3739	slot machine	gokautomaat
+3740	sloth	luiaard
+3741	slow cooker	slowcooker
+3742	slug	naaktslak
+3743	slum	sloppenwijk
+3744	smell	ruiken
+3745	smile	glimlach
+3746	smoke	rook
+3747	snack	snack
+3748	snail	slak
+3749	snake	slang
+3750	snapper	snapper
+3751	snapshot	kiekje
+3752	snorkel	snorkel
+3753	snout	snuit
+3754	snow	sneeuw
+3755	snow leopard	sneeuwluipaard
+3756	snow mountain	sneeuwberg
+3757	snowball	sneeuwbal
+3758	snowboarder	snowboarder
+3759	snowfield	sneeuwveld
+3760	snowflake	sneeuwvlok
+3761	snowman	sneeuwpop
+3762	snowmobile	sneeuwscooter
+3763	snowplow	sneeuwploeg
+3764	snowshoe	sneeuwschoen
+3765	snowy	besneeuwd
+3766	soap	zeep
+3767	soap bubble	zeepbel
+3768	soap dispenser	zeepdispenser
+3769	soccer goalkeeper	voetbalkeeper
+3770	socialite	society-dame
+3771	sock	sok
+3772	socket	stopcontact
+3773	soda	frisdrank
+3774	softball	softbal
+3775	software	software
+3776	solar battery	zonnecel
+3777	soldier	soldaat
+3778	solo	solo
+3779	solution	oplossing
+3780	sombrero	sombrero
+3781	song	lied
+3782	sound	klank
+3783	soup	soep
+3784	soup bowl	soepkom
+3785	soupspoon	soeplepel
+3786	sour cream	zure room
+3787	souvenir	souvenir
+3788	soybean milk	sojamelk
+3789	spa	spa
+3790	space	heelal
+3791	space shuttle	spaceshuttle
+3792	space station	ruimtestation
+3793	spacecraft	ruimtevaartuig
+3794	spaghetti	spaghetti
+3795	span	spanwijdte
+3796	wrench	moersleutel
+3797	spark	vonk
+3798	sparkle	fonkeling
+3799	sparkler	sterretje (vuurwerk)
+3800	sparkling wine	mousserende wijn
+3801	sparrow	mus
+3802	spatula	spatel
+3803	speaker	luidspreker
+3804	spectator	toeschouwer
+3805	speech bubble	tekstballon
+3806	speed limit	snelheidslimiet
+3807	speed limit sign	snelheidsbord
+3808	speedboat	speedboot
+3809	speedometer	snelheidsmeter
+3810	sphere	bol
+3811	spice	specerij
+3812	spice rack	kruidenrek
+3813	spider	spin
+3814	spider web	spinnenweb
+3815	spike	stekel
+3816	spin	draaien
+3817	spinach	spinazie
+3818	spire	torenspits
+3819	splash	spat
+3820	sponge	spons
+3821	spoon	lepel
+3822	sport association	sportvereniging
+3823	sport equipment	sporttoestel
+3824	sport team	sportteam
+3825	sports ball	sportbal
+3826	sports equipment	sportuitrusting
+3827	sports meet	sportdag
+3828	sportswear	sportkleding
+3829	dot	stip
+3830	spray	sproeinevel
+3831	spread	smeersel
+3832	spring	lente
+3833	spring roll	loempia
+3834	sprinkle	sprinkels
+3835	sprinkler	sproeier
+3836	sprout	scheut
+3837	spruce	fijnspar
+3838	spruce forest	sparrenbos
+3839	squad	ploeg (groep)
+3840	square	vierkant
+3841	squash	squash
+3842	squat	kniebuiging
+3843	squeeze	knijpen
+3844	squid	inktvis
+3845	squirrel	eekhoorn
+3846	water gun	waterpistool
+3847	stab	steken
+3848	stable	stal
+3849	stack	stapel
+3850	stadium	stadion
+3851	staff	personeel
+3852	stage	toneel
+3853	stage light	toneelspot
+3854	stagecoach	postkoets
+3855	stain	vlek
+3856	stainless steel	roestvrij staal
+3857	stair	traptrede
+3858	stairs	trap
+3859	stairwell	trappenhuis
+3860	stall	kraam
+3861	stallion	hengst
+3862	stand	staan
+3863	standing	staan
+3864	staple	nietje
+3865	stapler	nietmachine
+3866	star	ster
+3867	stare	staren
+3868	starfish	zeester
+3869	starfruit	stervrucht
+3870	starling	spreeuw
+3871	state park	natuurpark
+3872	state school	openbare school
+3873	station	station
+3874	stationary bicycle	hometrainer
+3875	stationery	kantoorartikelen
+3876	statue	standbeeld
+3877	steak	biefstuk
+3878	steak knife	steakmes
+3879	steam	stoom
+3880	steam engine	stoommachine
+3881	steam locomotive	stoomlocomotief
+3882	steam train	stoomtrein
+3883	steamed bread	gestoomd broodje
+3884	steel	staal
+3885	steering wheel	stuur
+3886	stem	steel
+3887	stencil	sjabloon
+3888	step stool	opstapkrukje
+3889	stereo	stereo-installatie
+3890	stethoscope	stethoscoop
+3891	stew	stoofpot
+3892	stick	stok
+3893	stick insect	wandelende tak
+3894	sticker	sticker
+3895	still life	stilleven
+3896	stilt	stelt
+3897	stingray	pijlstaartrog
+3898	stir	roeren
+3899	stirrer	roerstaafje
+3900	stirrup	stijgbeugel
+3901	sew	naaien
+3902	stock	aandeel
+3903	stocking	kous
+3904	stomach	maag
+3905	stone building	stenen gebouw
+3906	stone carving	steenhouwwerk
+3907	stone house	stenen huis
+3908	stone mill	steenmolen
+3909	stool	kruk
+3910	stop	stop
+3911	stop at	stoppen bij
+3912	stop light	verkeerslicht
+3913	stop sign	stopbord
+3914	stop watch	stopwatch
+3915	traffic light	verkeerslicht
+3916	storage box	opbergdoos
+3917	storage room	bergruimte
+3918	tank	opslagtank
+3919	store	winkel
+3920	storefront	winkelpui
+3921	stork	ooievaar
+3922	storm	storm
+3923	storm cloud	onweerswolk
+3924	stormy	stormachtig
+3925	stove	fornuis
+3926	poker	poker
+3927	straddle	spreidsprong
+3928	strainer	zeef
+3929	strait	zeestraat
+3930	strap	draagriem
+3931	straw	stro
+3932	straw hat	strohoed
+3933	strawberry	aardbei
+3934	stream	beek
+3935	street art	straatkunst
+3936	street artist	straatartiest
+3937	street corner	straathoek
+3938	street dog	zwerfhond
+3939	street food	straatvoedsel
+3940	street light	straatlantaarn
+3941	street market	straatmarkt
+3942	street photography	straatfotografie
+3943	street scene	straattafereel
+3944	street sign	straatnaambord
+3945	street vendor	straatverkoper
+3946	stretch	rekken
+3947	stretcher	brancard
+3948	strike	staking
+3949	striker	aanvaller
+3950	string	touwtje
+3951	string cheese	draadjeskaas
+3952	strip	strook
+3953	stripe	streep
+3954	stroll	slenteren
+3955	structure	structuur
+3956	studio	studio
+3957	studio shot	studio-opname
+3958	stuff	spullen
+3959	stuffed animal	knuffeldier
+3960	stuffed toy	pluchen speelgoed
+3961	stuffing	vulling
+3962	stump	boomstronk
+3963	stunning	adembenemend
+3964	stunt	stunt
+3965	stupa	stoepa
+3966	style	stijl
+3967	stylus	stylus
+3968	submarine	onderzeeër
+3969	submarine sandwich	subsandwich
+3970	submarine water	onderwater
+3971	suburb	voorstad
+3972	subway	metro
+3973	subway station	metrostation
+3974	subwoofer	subwoofer
+3975	succulent	vetplant
+3976	suede	suède
+3977	sugar	suiker
+3978	sugar bowl	suikerpot
+3979	sugar cane	suikerriet
+3980	sugar cube	suikerklontje
+3981	suit	pak
+3982	suite	suite
+3983	summer	zomer
+3984	summer evening	zomeravond
+3985	summit	bergtop
+3986	sun	zon
+3987	sun hat	zonnehoed
+3988	sunbathe	zonnebaden
+3989	sunday	zondag
+3990	sundial	zonnewijzer
+3991	sunflower	zonnebloem
+3992	sunflower field	zonnebloemveld
+3993	sunflower seed	zonnebloempit
+3994	sunglasses	zonnebril
+3995	sunny	zonnig
+3996	sunrise	zonsopgang
+3997	sunset	zonsondergang
+3998	sunshade	parasol
+3999	sunshine	zonneschijn
+4000	super bowl	Super Bowl
+4001	sports car	sportwagen
+4002	superhero	superheld
+4003	supermarket	supermarkt
+4004	supermarket shelf	supermarktschap
+4005	supermodel	topmodel
+4006	supporter	supporter
+4007	surf	branding
+4008	surface	oppervlak
+4009	surfboard	surfplank
+4010	surfer	surfer
+4011	surgeon	chirurg
+4012	surgery	operatie
+4013	surround	omringen
+4014	sushi	sushi
+4015	sushi bar	sushibar
+4016	suspenders	bretels
+4017	suspension	vering
+4018	suspension bridge	hangbrug
+4019	suv	SUV
+4020	swallow	zwaluw
+4021	swallowtail butterfly	koninginnenpage
+4022	swamp	moeras
+4023	swan	zwaan
+4024	swan boat	zwanenboot
+4025	sweat pant	joggingbroek
+4026	sweatband	zweetband
+4027	sweater	trui
+4028	sweatshirt	sweatshirt
+4029	sweet	snoep
+4030	sweet potato	zoete aardappel
+4031	swim	zwemmen
+4032	swim cap	badmuts
+4033	swimmer	zwemmer
+4034	swimming hole	zwemplek
+4035	swimming pool	zwembad (gebouw)
+4036	swing	schommel
+4037	swing bridge	draaibrug
+4038	swinge	zwaaien
+4039	swirl	draaikolk
+4040	switch	schakelaar
+4041	swivel chair	draaistoel
+4042	sword	zwaard
+4043	swordfish	zwaardvis
+4044	symbol	symbool
+4045	symmetry	symmetrie
+4046	synagogue	synagoge
+4047	syringe	injectiespuit
+4048	syrup	siroop
+4049	system	systeem
+4050	t shirt	T-shirt
+4051	t-shirt	T-shirt
+4052	tabasco sauce	tabasco
+4053	tabby	gestreepte kat
+4054	table tennis racket	tafeltennisbatje
+4055	table top	tafelblad
+4056	tablecloth	tafelkleed
+4057	tablet computer	tabletcomputer
+4058	tableware	vaatwerk
+4059	tachometer	toerenteller
+4060	tackle	tackle
+4061	taco	taco
+4062	tae kwon do	taekwondo
+4063	tai chi	tai chi
+4064	tail	staart
+4065	tailor	kleermaker
+4066	take	nemen
+4067	takeoff	opstijgen
+4068	talk	praatje
+4069	tambourine	tamboerijn
+4070	tan	bruine teint
+4071	tangerine	tangerine
+4072	tape	plakband
+4073	tapestry	wandtapijt
+4074	tarmac	platform (luchthaven)
+4075	taro	taro
+4076	tarp	dekzeil
+4077	tart	taart (open)
+4078	tassel	kwastje
+4079	taste	smaak
+4080	tatami	tatami
+4081	tattoo	tatoeage
+4082	tattoo artist	tatoeëerder
+4083	tavern	taveerne
+4084	tea	thee
+4085	tea bag	theezakje
+4086	tea party	theekransje
+4087	tea plantation	theeplantage
+4088	tea pot	theepot
+4089	tea set	theeservies
+4090	teach	lesgeven
+4091	teacher	leraar
+4092	teacup	theekopje
+4093	teal	petrol
+4094	team photo	teamfoto
+4095	team presentation	teampresentatie
+4096	tear	traan
+4097	technician	technicus
+4098	technology	technologie
+4099	teddy	teddybeer
+4100	tee	tee (golf)
+4101	teenager	tiener
+4102	telegraph pole	telegraafpaal
+4103	zoom lens	zoomlens
+4104	telescope	telescoop
+4105	television	televisie
+4106	television camera	televisiecamera
+4107	television room	tv-kamer
+4108	television studio	televisiestudio
+4109	temperature	temperatuur
+4110	temple	tempel
+4111	tempura	tempura
+4112	tennis	tennis
+4113	tennis court	tennisbaan
+4114	tennis match	tenniswedstrijd
+4115	tennis net	tennisnet
+4116	tennis player	tennisser
+4117	tennis racket	tennisracket
+4118	tent	tent
+4119	tequila	tequila
+4120	terminal	terminal
+4121	terrace	terras
+4122	terrain	terrein
+4123	terrarium	terrarium
+4124	territory	territorium
+4125	test	test
+4126	test match	testwedstrijd
+4127	test tube	reageerbuis
+4128	text	tekst
+4129	text message	sms-bericht
+4130	textile	textiel
+4131	texture	textuur
+4132	thanksgiving	Thanksgiving
+4133	thanksgiving dinner	thanksgivingdiner
+4134	theater	theater
+4135	theatre actor	toneelspeler
+4136	therapy	therapie
+4137	thermometer	thermometer
+4138	thermos	thermoskan
+4139	thermos bottle	thermosfles
+4140	thermostat	thermostaat
+4141	thicket	kreupelhout
+4142	thimble	vingerhoed
+4143	thing	ding
+4144	thinking	nadenken
+4145	thistle	distel
+4146	throne	troon
+4147	throne room	troonzaal
+4148	throw	gooien
+4149	throw pillow	sierkussen
+4150	thunder	donder
+4151	thunderstorm	onweer
+4152	thyme	tijm
+4153	tiara	diadeem
+4154	tick	teek
+4155	ticket	toegangskaartje
+4156	ticket booth	kaartjesloket
+4157	tide pool	getijdenpoel
+4158	tie	stropdas
+4159	tiger	tijger
+4160	tight	strak
+4161	tile	tegel
+4162	tile flooring	tegelvloer
+4163	tile roof	pannendak
+4164	tile wall	tegelwand
+4165	tin	blikken doos
+4166	tinfoil	aluminiumfolie
+4167	tinsel	engelenhaar
+4168	tiramisu	tiramisu
+4169	tire	band (wiel)
+4170	tissue	papieren zakdoekje
+4171	toast	toast
+4172	toaster	broodrooster
+4173	tobacco	tabak
+4174	tobacco pipe	tabakspijp
+4175	toddler	peuter
+4176	toe	teen
+4177	tofu	tofu
+4178	toilet bowl	toiletpot
+4179	toilet seat	toiletbril
+4180	toiletry	toiletartikel
+4181	tokyo tower	Tokyo Tower
+4182	tomato	tomaat
+4183	tomato sauce	tomatensaus
+4184	tomato soup	tomatensoep
+4185	tomb	grafmonument
+4186	tong	grijptang
+4187	tongs	grijptang
+4188	tool	gereedschap
+4189	toolbox	gereedschapskist
+4190	toothbrush	tandenborstel
+4191	toothpaste	tandpasta
+4192	toothpick	tandenstoker
+4193	topiary garden	vormsnoeituin
+4194	topping	topping
+4195	torch	fakkel
+4196	tornado	tornado
+4197	tortilla	tortilla
+4198	tortoise	landschildpad
+4199	tote bag	linnen tas
+4200	totem pole	totempaal
+4201	totoro	Totoro
+4202	toucan	toekan
+4203	touch	aanraken
+4204	touchdown	touchdown
+4205	tour	tour
+4206	tour bus	touringcar
+4207	tour guide	reisleider
+4208	tourist	toerist
+4209	tourist attraction	toeristische attractie
+4210	tournament	toernooi
+4211	tow truck	takelwagen
+4212	towel	handdoek
+4213	towel bar	handdoekrek
+4214	tower block	torenflat
+4215	tower bridge	Tower Bridge
+4216	town	stad
+4217	town square	marktplein
+4218	toy	speelgoed
+4219	toy car	speelgoedauto
+4220	toy gun	speelgoedpistool
+4221	toyshop	speelgoedwinkel
+4222	track	spoor
+4223	tractor	tractor
+4224	trade	handel
+4225	tradition	traditie
+4226	traditional	traditioneel
+4227	traffic	verkeer
+4228	traffic cone	verkeerskegel
+4229	traffic congestion	verkeersopstopping
+4230	traffic jam	file
+4231	traffic sign	verkeersteken
+4232	trail	wandelpad
+4233	trailer	aanhangwagen
+4234	trailer truck	trekker-oplegger
+4235	train	trein
+4236	train bridge	spoorbrug
+4237	train car	treinwagon
+4238	train interior	interieur van een trein
+4239	train track	spoorrails
+4240	train window	treinraam
+4241	trainer	trainer
+4242	training	training
+4243	training bench	trainingsbank
+4244	training ground	trainingscomplex
+4245	trolley	tram
+4246	trampoline	trampoline
+4247	transformer	transformator
+4248	transparency	transparantie
+4249	travel	reis
+4250	tray	dienblad
+4251	treadmill	loopband
+4252	treat	traktatie
+4253	tree	boom
+4254	tree branch	tak
+4255	tree farm	boomkwekerij
+4256	tree frog	boomkikker
+4257	tree house	boomhut
+4258	tree root	boomwortel
+4259	tree trunk	boomstam
+4260	trial	rechtszaak
+4261	triangle	driehoek
+4262	triathlon	triatlon
+4263	tribe	stam (volk)
+4264	tributary	zijrivier
+4265	trick	truc
+4266	tricycle	driewieler
+4267	trim	sierlijst
+4268	trio	trio
+4269	tripod	statief
+4270	trombone	trombone
+4271	troop	troep
+4272	trophy	trofee
+4273	trophy cup	bokaal
+4274	tropic	tropen
+4275	trout	forel
+4276	truck	vrachtwagen
+4277	truck driver	vrachtwagenchauffeur
+4278	tub	kuip
+4279	tube	koker
+4280	tugboat	sleepboot
+4281	tulip	tulp
+4282	tuna	tonijn
+4283	tundra	toendra
+4284	tunnel	tunnel
+4285	turbine	turbine
+4286	turkey	kalkoen
+4287	turn	draaien
+4288	turnip	knolraap
+4289	turquoise	turkoois
+4290	turret	torentje
+4291	turtle	schildpad
+4292	tusk	slagtand (olifant)
+4293	tv actor	tv-acteur
+4294	tv cabinet	tv-meubel
+4295	tv drama	tv-drama
+4296	tv genre	tv-genre
+4297	tv personality	tv-persoonlijkheid
+4298	tv show	tv-programma
+4299	tv sitcom	sitcom
+4300	tv tower	televisietoren
+4301	twig	twijg
+4302	twilight	schemering
+4303	twin	tweeling
+4304	twine	bindtouw
+4305	twist	draai
+4306	type	type
+4307	type on	typen
+4308	typewriter	typemachine
+4309	ukulele	ukelele
+4310	ultraman	Ultraman
+4311	umbrella	paraplu
+4312	underclothes	ondergoed
+4313	underwater	onderwater
+4314	unicorn	eenhoorn
+4315	uniform	uniform
+4316	universe	universum
+4317	university	universiteit
+4318	up	boven
+4319	urban	stedelijk
+4320	urinal	urinoir
+4321	urn	urn
+4322	use	gebruiken
+4323	utensil	gebruiksvoorwerp
+4324	utility room	bijkeuken
+4325	vacuum	stofzuiger
+4326	valley	dal
+4327	valve	ventiel
+4328	vampire	vampier
+4329	van	bestelwagen
+4330	vanilla	vanille
+4331	vanity	kaptafel
+4332	variety	verscheidenheid
+4333	vase	vaas
+4334	vault	gewelf
+4335	vector cartoon illustration	vectorcartoon
+4336	vector icon	vectorpictogram
+4337	vegetable	groente
+4338	vegetable garden	moestuin
+4339	vegetable market	groentemarkt
+4340	vegetation	vegetatie
+4341	vehicle	voertuig
+4342	veil	sluier
+4343	vein	ader
+4344	velvet	fluweel
+4345	vending machine	verkoopautomaat
+4346	vendor	verkoper
+4347	vent	ventilatierooster
+4348	vespa	Vespa
+4349	vessel	vat
+4350	vest	gilet
+4351	vet	dierenarts
+4352	veteran	veteraan
+4353	veterinarians office	dierenartspraktijk
+4354	viaduct	viaduct
+4355	video	video
+4356	video camera	videocamera
+4357	video game	videogame
+4358	videotape	videoband
+4359	view mirror	achteruitkijkspiegel
+4360	vigil	wake
+4361	villa	villa
+4362	village	dorp
+4363	vine	wijnstok
+4364	vinegar	azijn
+4365	vineyard	wijngaard
+4366	violence	geweld
+4367	violet	welriekend viooltje
+4368	violin	viool
+4369	violinist	violist
+4370	violist	altviolist
+4371	vision	zicht
+4372	visor	zonneklep
+4373	vodka	wodka
+4374	volcano	vulkaan
+4375	volleyball	volleybal
+4376	volleyball court	volleybalveld
+4377	volleyball player	volleyballer
+4378	volunteer	vrijwilliger
+4379	voyage	zeereis
+4380	vulture	gier
+4381	waffle	wafel
+4382	waffle iron	wafelijzer
+4383	wagon	wagen
+4384	wagon wheel	wagenwiel
+4385	waist	taille
+4386	waiter	ober
+4387	waiting hall	wachthal
+4388	waiting room	wachtkamer
+4389	walk	lopen
+4390	walking	wandeling
+4391	walking cane	wandelstok
+4392	wall clock	wandklok
+4393	wallpaper	behang
+4394	walnut	walnoot
+4395	walrus	walrus
+4396	war	oorlog
+4397	warehouse	magazijn
+4398	warm	warm
+4399	warning sign	waarschuwingsbord
+4400	warrior	krijger
+4401	warship	oorlogsschip
+4402	warthog	knobbelzwijn
+4403	wash	wassen
+4404	washer	wasmachine
+4405	washing	wassen
+4406	washing machine	wasmachine
+4407	wasp	wesp
+4408	waste	afval
+4409	waste container	afvalcontainer
+4410	watch	polshorloge
+4411	water	water
+4412	water bird	watervogel
+4413	water buffalo	waterbuffel
+4414	water cooler	waterkoeler
+4415	water drop	waterdruppel
+4416	water feature	waterpartij
+4417	water heater	boiler
+4418	water level	waterpeil
+4419	water lily	waterlelie
+4420	water park	waterpark
+4421	water pipe	waterleiding
+4422	water purifier	waterfilter
+4423	water ski	waterski
+4424	water sport	watersport
+4425	water surface	wateroppervlak
+4426	water tower	watertoren
+4427	watercolor	aquarel
+4428	watercolor illustration	aquarelillustratie
+4429	watercolor painting	aquarelschilderij
+4430	waterfall	waterval
+4431	watering can	gieter
+4432	watermark overlay stamp	watermerk
+4433	watermelon	watermeloen
+4434	waterproof jacket	regenjack
+4435	waterway	waterweg
+4436	wave	golf
+4437	wax	was
+4438	weapon	wapen
+4439	wear	dragen
+4440	weather	weer
+4441	vane	windvaan
+4442	web	web
+4443	webcam	webcam
+4444	wedding	bruiloft
+4445	wedding ring	trouwring
+4446	wedding bouquet	bruidsboeket
+4447	wedding cake	bruidstaart
+4448	wedding couple	bruidspaar
+4449	wedding invitation	trouwkaart
+4450	wedding party	bruiloftsgasten
+4451	wedding photo	trouwfoto
+4452	wedding photographer	trouwfotograaf
+4453	wedding photography	trouwfotografie
+4454	wedding reception	bruiloftsfeest
+4455	wedge	wig
+4456	weed	onkruid
+4457	weight	gewicht
+4458	weight scale	personenweegschaal
+4459	welder	lasser
+4460	well	waterput
+4461	western food	westerse keuken
+4462	western restaurant	westers restaurant
+4463	wet	nat
+4464	wet bar	huisbar
+4465	wet suit	wetsuit
+4466	wetland	wetland
+4467	wetsuit	wetsuit
+4468	whale	walvis
+4469	whale shark	walvishaai
+4470	wheat	tarwe
+4471	wheat field	tarweveld
+4472	wheel	wiel
+4473	wheelchair	rolstoel
+4474	wheelie	wheelie
+4475	whipped cream	slagroom
+4476	whisk	garde
+4477	whisker	snorhaar
+4478	whiskey	whisky
+4479	whistle	fluitje
+4480	white	wit
+4481	white house	Witte Huis
+4482	white wine	witte wijn
+4483	whiteboard	whiteboard
+4484	wicket	wicket
+4485	wide	breed
+4486	wield	zwaaien
+4487	wig	pruik
+4488	Wii	Wii
+4489	Wii controller	Wii-controller
+4490	wild	wild
+4491	wildebeest	gnoe
+4492	wildfire	natuurbrand
+4493	wildflower	wilde bloem
+4494	wildlife	wilde dieren
+4495	willow	wilg
+4496	wind	wind
+4497	wind chime	windgong
+4498	wind farm	windpark
+4499	wind turbine	windturbine
+4500	windmill	windmolen
+4501	window	raam
+4502	window box	bloembak
+4503	window display	etalage-inrichting
+4504	window frame	raamkozijn
+4505	window screen	hor
+4506	window seat	plaats bij het raam
+4507	window sill	vensterbank
+4508	wiper	ruitenwisser
+4509	windshield	voorruit
+4510	windy	winderig
+4511	wine bottle	wijnfles
+4512	wine cooler	wijnkoeler
+4513	wine cabinet	wijnkast
+4514	wine cellar	wijnkelder
+4515	wine glass	wijnglas
+4516	wine rack	wijnrek
+4517	wine tasting	wijnproeverij
+4518	winery	wijndomein
+4519	wing	vleugel
+4520	winter	winter
+4521	winter melon	wachskalebas
+4522	winter morning	winterochtend
+4523	winter scene	winterlandschap
+4524	winter sport	wintersport
+4525	winter storm	winterstorm
+4526	wire	draad
+4527	wisteria	blauweregen
+4528	witch	heks
+4529	witch hat	heksenhoed
+4530	wok	wok
+4531	wolf	wolf
+4532	woman	vrouw
+4533	wood	hout
+4534	wood duck	carolina-eend
+4535	wood floor	houten vloer
+4536	wood wall	houten wand
+4537	wood-burning stove	houtkachel
+4538	wooden spoon	houten lepel
+4539	woodland	bosland
+4540	woodpecker	specht
+4541	woodworking plane	schaaf
+4542	wool	wol
+4543	job	werk
+4544	work card	werkpas
+4545	workbench	werkbank
+4546	worker	arbeider
+4547	workplace	werkplek
+4548	workshop	werkplaats
+4549	world	wereld
+4550	worm	worm
+4551	worship	eredienst
+4552	wound	wond
+4553	wrap	wrap
+4554	wrap dress	wikkeljurk
+4555	wrapping paper	inpakpapier
+4556	wrestle	worstelen
+4557	wrestler	worstelaar
+4558	wrinkle	rimpel
+4559	wristband	polsbandje
+4560	write	schrijven
+4561	writer	schrijver
+4562	writing	schrift
+4563	writing brush	schrijfpenseel
+4564	writing desk	bureau
+4565	yacht	jacht (boot)
+4566	yak	jak
+4567	yard	tuin
+4568	yellow	geel
+4569	yoga	yoga
+4570	yoga mat	yogamat
+4571	yoghurt	yoghurt
+4572	yoke	juk
+4573	yolk	eigeel
+4574	youth	jeugd
+4575	youth hostel	jeugdherberg
+4576	yurt	joert
+4577	zebra	zebra
+4578	zebra crossing	zebrapad
+4579	zen garden	zentuin
+4580	zip	rits
+4581	zipper	rits
+4582	zombie	zombie
+4583	zongzi	zongzi
+4584	zoo	dierentuin
