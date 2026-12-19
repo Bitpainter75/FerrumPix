@@ -1,0 +1,4596 @@
+# Anzeigenamen der KI-Stichwoerter auf Russisch, Fassung 1.
+# Grundlage: das Vokabular von RAM++ (ram-plus-tags-v1.txt, 4585 Begriffe,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# Die englischen Begriffe stammen aus RAM++ (Recognize Anything Plus, Apache License 2.0, siehe
+# THIRD-PARTY-NOTICES.txt); die Spalte Anzeige ist eine Uebersetzung fuer FerrumPix.
+# Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
+# kanonischer englischer Begriff, Anzeige, freiwillig fruehere Anzeigen (siehe AiTagNames-de.tsv).
+# Gespeichert wird immer der kanonische Begriff; diese Datei aendert Anzeige und Suche und,
+# wenn diese Sprache fuer XMP gewaehlt ist, das Wort in der Beistelldatei. Weitere Sprachen
+# kommen als AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
+# Sprache: ru (Russisch). Die Anzeige folgt der Bedeutung, die in AiTagNames-de.tsv gewaehlt wurde.
+0	3D CG rendering	3D-графика
+1	3D glasses	3D-очки
+2	abacus	счёты
+3	abalone	морское ушко
+4	monastery	монастырь
+5	belly	живот
+6	academy	академия
+7	accessory	аксессуар
+8	accident	авария
+9	accordion	аккордеон
+10	acorn	жёлудь
+11	acrylic paint	акриловая краска
+12	act	выступление
+13	action	экшн
+14	action film	боевик
+15	activity	активность
+16	actor	актёр
+17	adaptation	адаптация
+18	add	добавление
+19	adhesive tape	клейкая лента
+20	adjust	настройка
+21	adult	взрослый
+22	adventure	приключение
+23	advertisement	реклама
+24	antenna	антенна
+25	aerobics	аэробика
+26	spray can	баллончик с краской
+27	afro	афро
+28	agriculture	сельское хозяйство
+29	aid	помощь
+30	air conditioner	кондиционер
+31	air conditioning	кондиционирование воздуха
+32	air sock	ветроуказатель
+33	aircraft cabin	салон самолёта
+34	aircraft model	модель самолёта
+35	air field	аэродром
+36	air line	авиакомпания
+37	airliner	авиалайнер
+38	airman	лётчик
+39	plane	самолёт
+40	airplane window	иллюминатор самолёта
+41	airport	аэропорт
+42	airport runway	взлётно-посадочная полоса
+43	airport terminal	терминал аэропорта
+44	airship	дирижабль
+45	airshow	авиашоу
+46	aisle	проход
+47	alarm	тревога
+48	alarm clock	будильник
+49	mollymawk	альбатрос
+50	album	альбом
+51	album cover	обложка альбома
+52	alcohol	алкоголь
+53	alcove	ниша
+54	algae	водоросль
+55	alley	переулок
+56	almond	миндаль
+57	aloe vera	алоэ вера
+58	alp	альпийский луг
+59	alpaca	альпака
+60	alphabet	алфавит
+61	german shepherd	немецкая овчарка
+62	altar	алтарь
+63	amber	янтарь
+64	ambulance	скорая помощь
+65	bald eagle	белоголовый орлан
+66	American shorthair	американская короткошёрстная кошка
+67	amethyst	аметист
+68	amphitheater	амфитеатр
+69	amplifier	усилитель
+70	amusement park	парк развлечений
+71	amusement ride	аттракцион
+72	anchor	якорь
+73	ancient	античный
+74	anemone	анемон
+75	angel	ангел
+76	angle	угол
+77	animal	животное
+78	animal sculpture	скульптура животного
+79	animal shelter	приют для животных
+80	animation	анимация
+81	animation film	анимационный фильм
+82	animator	аниматор
+83	anime	аниме
+84	ankle	лодыжка
+85	anklet	браслет на ногу
+86	anniversary	годовщина
+87	trench coat	тренч
+88	ant	муравей
+89	antelope	антилопа
+90	antique	антиквариат
+91	antler	рог (оленя)
+92	anvil	наковальня
+93	apartment	квартира
+94	ape	человекообразная обезьяна
+95	app	приложение
+96	app icon	значок приложения
+97	appear	появление
+98	appearance	внешность
+99	appetizer	закуска
+100	applause	аплодисменты
+101	apple	яблоко
+102	apple juice	яблочный сок
+103	apple pie	яблочный пирог
+104	apple tree	яблоня
+105	applesauce	яблочное пюре
+106	appliance	бытовой прибор
+107	appointment	встреча
+108	approach	приближение
+109	apricot	абрикос
+110	apron	фартук
+111	aqua	цвет морской волны
+112	aquarium	аквариум
+113	aquarium fish	аквариумная рыба
+114	aqueduct	акведук
+115	arcade	игровой зал
+116	arcade machine	игровой автомат
+117	arch	арка
+118	arch bridge	арочный мост
+119	archaelogical excavation	археологические раскопки
+120	archery	стрельба из лука
+121	archipelago	архипелаг
+122	architect	архитектор
+123	architecture	архитектура
+124	archive	архив
+125	archway	арочный проход
+126	area	область
+127	arena	арена
+128	argument	ссора
+129	arm	рука
+130	armadillo	броненосец
+131	armband	нарукавная повязка
+132	armchair	кресло
+133	armoire	платяной шкаф
+134	armor	доспехи
+135	army	армия
+136	army base	военная база
+137	army tank	танк
+138	array	массив
+139	arrest	арест
+140	arrow	стрела
+141	art	искусство
+142	art exhibition	художественная выставка
+143	art gallery	художественная галерея
+144	art print	художественный принт
+145	art school	художественная школа
+146	art studio	мастерская художника
+147	art vector illustration	векторная иллюстрация
+148	artichoke	артишок
+149	article	статья
+150	artifact	артефакт
+151	artist	художник
+152	artists loft	лофт художника
+153	ash	пепел
+154	ashtray	пепельница
+155	asia temple	азиатский храм
+156	asparagus	спаржа
+157	asphalt road	асфальтовая дорога
+158	assemble	сборка
+159	assembly	собрание
+160	assembly line	сборочный конвейер
+161	association	объединение
+162	astronaut	космонавт
+163	astronomer	астроном
+164	athlete	спортсмен
+165	athletic	спортивный
+166	atlas	атлас
+167	atm	банкомат
+168	atmosphere	атмосфера
+169	atrium	атриум
+170	attach	крепление
+171	fighter jet	истребитель
+172	attend	посещение
+173	attraction	достопримечательность
+174	atv	квадроцикл
+175	eggplant	баклажан
+176	auction	аукцион
+177	audi	Audi
+178	audio	аудио
+179	auditorium	аудитория
+180	aurora	полярное сияние
+181	author	автор
+182	auto factory	автозавод
+183	auto mechanic	автомеханик
+184	auto part	автозапчасть
+185	auto show	автосалон (выставка)
+186	auto showroom	автосалон
+187	car battery	автомобильный аккумулятор
+188	automobile make	марка автомобиля
+189	automobile model	модель автомобиля
+190	motor vehicle	автотранспортное средство
+191	autumn	осень
+192	autumn forest	осенний лес
+193	autumn leave	осенняя листва
+194	autumn park	осенний парк
+195	autumn tree	осеннее дерево
+196	avatar	аватар
+197	avenue	аллея
+198	aviator sunglasses	очки-авиаторы
+199	avocado	авокадо
+200	award	награда
+201	award ceremony	церемония награждения
+202	award winner	лауреат
+203	shed	сарай
+204	ax	топор
+205	azalea	азалия
+206	baboon	павиан
+207	baby	младенец
+208	baby bottle	детская бутылочка
+209	baby carriage	детская коляска
+210	baby clothe	детская одежда
+211	baby elephant	слонёнок
+212	baby food	детское питание
+213	baby seat	детское автокресло
+214	baby shower	вечеринка в честь будущего ребёнка
+215	back	спина
+216	backdrop	задник
+217	backlight	контровой свет
+218	backpack	рюкзак
+219	backyard	задний двор
+220	bacon	бекон
+221	badge	значок
+222	badger	барсук
+223	badlands	бесплодные земли
+224	badminton	бадминтон
+225	badminton racket	ракетка для бадминтона
+226	bag	сумка
+227	bagel	бейгл
+228	bagpipe	волынка
+229	baguette	багет
+230	bait	наживка
+231	baked goods	выпечка
+232	baker	пекарь
+233	bakery	пекарня
+234	baking	выпекание
+235	baking sheet	противень
+236	balance	равновесие
+237	balance car	гироборд
+238	balcony	балкон
+239	ball	мяч
+240	ball pit	сухой бассейн
+241	ballerina	балерина
+242	ballet	балет
+243	ballet dancer	артист балета
+244	ballet skirt	пачка
+245	balloon	воздушный шар
+246	balloon arch	арка из шаров
+247	baseball player	бейсболист
+248	ballroom	бальный зал
+249	bamboo	бамбук
+250	bamboo forest	бамбуковый лес
+251	banana	банан
+252	banana bread	банановый хлеб
+253	banana leaf	банановый лист
+254	banana tree	банановое растение
+255	band	музыкальная группа
+256	band aid	лейкопластырь
+257	bandage	повязка
+258	headscarf	головной платок
+259	bandeau	бандо
+260	bangs	чёлка
+261	bracelet	браслет
+262	balustrade	балюстрада
+263	banjo	банджо
+264	bank	банк
+265	bank card	банковская карта
+266	bank vault	хранилище банка
+267	banknote	банкнота
+268	banner	баннер
+269	banquet	банкет
+270	banquet hall	банкетный зал
+271	banyan tree	баньян
+272	baozi	баоцзы
+273	baptism	крещение
+274	bar	бар
+275	bar code	штрихкод
+276	bar stool	барный стул
+277	barbecue	барбекю
+278	barbecue grill	гриль
+279	barbell	штанга
+280	barber	цирюльник
+281	barber shop	парикмахерская
+282	barbie	Барби
+283	barge	баржа
+284	barista	бариста
+285	bark	кора
+286	barley	ячмень
+287	barn	амбар
+288	barn owl	сипуха
+289	barn door	ворота амбара
+290	barrel	бочка
+291	barricade	баррикада
+292	barrier	заграждение
+293	handcart	ручная тележка
+294	bartender	бармен
+295	baseball	бейсбол
+296	baseball base	бейсбольная база
+297	baseball bat	бейсбольная бита
+298	baseball hat	бейсболка
+299	baseball stadium	бейсбольный стадион
+300	baseball game	бейсбольный матч
+301	baseball glove	бейсбольная перчатка
+302	baseball pitcher	питчер
+303	baseball team	бейсбольная команда
+304	baseball uniform	бейсбольная форма
+305	basement	подвал
+306	basil	базилик
+307	basin	чаша
+308	basket	корзина
+309	basket container	корзинка-контейнер
+310	basketball	баскетбол
+311	basketball backboard	баскетбольный щит
+312	basketball coach	баскетбольный тренер
+313	basketball court	баскетбольная площадка
+314	basketball game	баскетбольный матч
+315	basketball hoop	баскетбольное кольцо
+316	basketball player	баскетболист
+317	basketball stadium	баскетбольный зал
+318	basketball team	баскетбольная команда
+319	bass	бас
+320	bass guitar	бас-гитара
+321	bass horn	туба
+322	bassist	басист
+323	bat	летучая мышь
+324	bath	ванна
+325	bath heater	тепловентилятор для ванной
+326	bath mat	коврик для ванной
+327	bath towel	банное полотенце
+328	swimwear	купальная одежда
+329	bathrobe	банный халат
+330	bathroom	ванная комната
+331	bathroom accessory	аксессуар для ванной
+332	bathroom cabinet	шкафчик для ванной
+333	bathroom door	дверь ванной
+334	bathroom mirror	зеркало в ванной
+335	bathroom sink	раковина
+336	toilet paper	туалетная бумага
+337	bathroom window	окно ванной
+338	batman	Бэтмен
+339	wand	волшебная палочка
+340	batter	бэттер
+341	battery	батарейка
+342	battle	битва
+343	battle rope	канат для тренировок
+344	battleship	линкор
+345	bay	бухта
+346	bay bridge	Бэй-Бридж
+347	bay window	эркерное окно
+348	bayberry	восковница красная
+349	bazaar	базар
+350	beach	пляж
+351	beach ball	пляжный мяч
+352	beach chair	пляжный стул
+353	beach house	пляжный дом
+354	beach hut	пляжная хижина
+355	beach towel	пляжное полотенце
+356	beach volleyball	пляжный волейбол
+357	lighthouse	маяк
+358	bead	бусина
+359	beagle	бигль
+360	beak	клюв
+361	beaker	химический стакан
+362	beam	балка
+363	bean	фасоль
+364	bean bag chair	кресло-мешок
+365	beanbag	кресло-мешок
+366	bear	медведь
+367	bear cub	медвежонок
+368	beard	борода
+369	beast	зверь
+370	beat	удар
+371	beautiful	красивый
+372	beauty	красота
+373	beauty salon	салон красоты
+374	beaver	бобр
+375	bed	кровать
+376	bedcover	покрывало
+377	bed frame	каркас кровати
+378	bedroom	спальня
+379	bedding	постельное бельё
+380	bedpan	судно (подкладное)
+381	bedroom window	окно спальни
+382	bedside lamp	прикроватная лампа
+383	bee	пчела
+384	beech tree	бук
+385	beef	говядина
+386	beekeeper	пчеловод
+387	beeper	пейджер
+388	beer	пиво
+389	beer bottle	пивная бутылка
+390	beer can	пивная банка
+391	beer garden	пивной сад
+392	beer glass	пивной бокал
+393	beer hall	пивной зал
+394	beet	свёкла
+395	beetle	жук
+396	beige	бежевый
+397	clock	часы
+398	bell pepper	сладкий перец
+399	bell tower	колокольня
+400	belt	ремень
+401	belt buckle	пряжка ремня
+402	bench	скамейка
+403	bend	поворот
+404	bengal tiger	бенгальский тигр
+405	bento	бэнто
+406	beret	берет
+407	berry	ягода
+408	berth	койка
+409	beverage	напиток
+410	bib	нагрудник
+411	bibimbap	пибимпап
+412	bible	Библия
+413	bichon	бишон
+414	bicycle	велосипед
+415	bicycle helmet	велошлем
+416	bicycle wheel	велосипедное колесо
+417	biker	байкер
+418	bidet	биде
+419	big ben	Биг-Бен
+420	bike lane	велополоса
+421	bike path	велодорожка
+422	bike racing	велогонка
+423	bike ride	велопрогулка
+424	bikini	бикини
+425	bikini top	верх бикини
+426	bill	счёт
+427	billard	бильярд
+428	billboard	рекламный щит
+429	billiard table	бильярдный стол
+430	bin	мусорное ведро
+431	binder	папка-регистратор
+432	binocular	бинокль
+433	biology laboratory	биологическая лаборатория
+434	biplane	биплан
+435	birch	берёза
+436	birch tree	берёза
+437	bird	птица
+438	bird bath	поилка для птиц
+439	bird feeder	кормушка для птиц
+440	bird house	скворечник
+441	bird nest	птичье гнездо
+442	birdbath	поилка для птиц
+443	bird cage	птичья клетка
+444	birth	рождение
+445	birthday	день рождения
+446	birthday cake	праздничный торт
+447	birthday candle	свеча для торта
+448	birthday card	открытка ко дню рождения
+449	birthday party	вечеринка в честь дня рождения
+450	biscuit	печенье
+451	bishop	епископ
+452	bison	бизон
+453	bit	кусочек
+454	bite	укус
+455	black	чёрный
+456	black sheep	чёрная овца
+457	blackberry	ежевика
+458	blackbird	чёрный дрозд
+459	blackboard	школьная доска
+460	blacksmith	кузнец
+461	blade	лезвие
+462	blanket	одеяло
+463	sports coat	пиджак
+464	bleacher	трибуна
+465	blender	блендер
+466	blessing	благословение
+467	blind	жалюзи
+468	eye mask	маска для сна
+469	flasher	проблесковый маячок
+470	snowstorm	метель
+471	block	блок
+472	blog	блог
+473	blood	кровь
+474	bloom	цветение
+475	blossom	цветок (на дереве)
+476	blouse	блузка
+477	blow	дутьё
+478	hair drier	фен
+479	blowfish	иглобрюх
+480	blue	синий
+481	blue artist	синий художник
+482	blue jay	голубая сойка
+483	blue sky	голубое небо
+484	blueberry	черника
+485	bluebird	сиалия
+486	pig	свинья
+487	board	доска
+488	board eraser	губка для доски
+489	board game	настольная игра
+490	boardwalk	дощатый настил
+491	boat	лодка
+492	boat deck	палуба
+493	boat house	лодочный сарай
+494	paddle	весло
+495	boat ride	прогулка на лодке
+496	bobfloat	поплавок
+497	bobcat	рыжая рысь
+498	body	тело
+499	bodyboard	бодиборд
+500	bodybuilder	бодибилдер
+501	boiled egg	варёное яйцо
+502	boiler	котёл
+503	bolo tie	галстук-боло
+504	bolt	болт
+505	bomb	бомба
+506	bomber	бомбардировщик
+507	bonasa umbellu	воротничковый рябчик
+508	bone	кость
+509	bonfire	костёр
+510	bonnet	чепчик
+511	bonsai	бонсай
+512	book	книга
+513	book cover	обложка книги
+514	bookcase	книжный шкаф
+515	folder	папка
+516	bookmark	закладка
+517	bookshelf	книжная полка
+518	bookstore	книжный магазин
+519	boom microphone	микрофон на штанге
+520	boost	тяга
+521	boot	сапог
+522	border	граница
+523	Border collie	бордер-колли
+524	botanical garden	ботанический сад
+525	bottle	бутылка
+526	bottle cap	крышка от бутылки
+527	bottle opener	открывалка для бутылок
+528	bottle screw	талреп
+529	bougainvillea	бугенвиллея
+530	boulder	валун
+531	bouquet	букет
+532	boutique	бутик
+533	boutique hotel	бутик-отель
+534	bow	бант
+535	bow tie	галстук-бабочка
+536	bow window	эркерное окно
+537	bowl	миска
+538	bowling	боулинг
+539	bowling alley	боулинг-клуб
+540	bowling ball	шар для боулинга
+541	bowling equipment	снаряжение для боулинга
+542	box	ящик
+543	box girder bridge	коробчатый мост
+544	box turtle	коробчатая черепаха
+545	boxer	боксёр
+546	underdrawers	трусы
+547	boxing	бокс
+548	boxing glove	боксёрская перчатка
+549	boxing ring	боксёрский ринг
+550	boy	мальчик
+551	brace	брекеты
+552	bracket	кронштейн
+553	braid	коса
+554	brain	мозг
+555	brake	тормоз
+556	brake light	стоп-сигнал
+557	branch	ветка
+558	brand	бренд
+559	brandy	бренди
+560	brass	латунь
+561	brass plaque	латунная табличка
+562	bread	хлеб
+563	breadbox	хлебница
+564	break	перерыв
+565	breakfast	завтрак
+566	seawall	волнолом
+567	chest	грудь
+568	brewery	пивоварня
+569	brick	кирпич
+570	brick building	кирпичное здание
+571	wall	стена
+572	brickwork	кирпичная кладка
+573	wedding dress	свадебное платье
+574	bride	невеста
+575	groom	жених
+576	bridesmaid	подружка невесты
+577	bridge	мост
+578	bridle	уздечка
+579	briefcase	портфель
+580	bright	светлый
+581	brim	поля шляпы
+582	broach	брошь
+583	broadcasting	радиовещание
+584	broccoli	брокколи
+585	bronze	бронза
+586	bronze medal	бронзовая медаль
+587	bronze sculpture	бронзовая скульптура
+588	bronze statue	бронзовая статуя
+589	brooch	брошь
+590	creek	ручей
+591	broom	метла
+592	broth	бульон
+593	brown	коричневый
+594	brown bear	бурый медведь
+595	brownie	брауни
+596	brunch	бранч
+597	brunette	брюнетка
+598	brush	щётка
+599	coyote	койот
+600	brussels sprout	брюссельская капуста
+601	bubble	пузырь
+602	bubble gum	жевательная резинка
+603	bubble tea	бабл-ти
+604	bucket cabinet	шкаф для вёдер
+605	shield	щит
+606	bud	бутон
+607	buddha	Будда
+608	buffalo	буйвол
+609	buffet	шведский стол
+610	bug	насекомое
+611	build	строительство
+612	builder	строитель
+613	building	здание
+614	building block	строительный кубик
+615	building facade	фасад здания
+616	building material	строительный материал
+617	lamp	лампа
+618	bull	бык
+619	bulldog	бульдог
+620	bullet	патрон
+621	bullet train	скоростной поезд
+622	bulletin board	доска объявлений
+623	bulletproof vest	бронежилет
+624	bullfighting	коррида
+625	megaphone	мегафон
+626	bullring	арена для корриды
+627	bumblebee	шмель
+628	bumper	бампер
+629	roll	булочка
+630	bundle	связка
+631	bungee	банджи-джампинг
+632	bunk bed	двухъярусная кровать
+633	bunker	бункер
+634	bunny	зайчик
+635	buoy	буй
+636	bureau	бюро
+637	burial chamber	погребальная камера
+638	burn	ожог
+639	burrito	буррито
+640	bus	автобус
+641	bus driver	водитель автобуса
+642	bus interior	салон автобуса
+643	bus station	автовокзал
+644	bus stop	автобусная остановка
+645	bus window	окно автобуса
+646	bush	куст
+647	business	бизнес
+648	business card	визитная карточка
+649	business executive	руководитель
+650	business suit	деловой костюм
+651	business team	бизнес-команда
+652	business woman	деловая женщина
+653	businessman	бизнесмен
+654	bust	бюст
+655	butcher	мясник
+656	butchers shop	мясная лавка
+657	butte	останец
+658	butter	сливочное масло
+659	cream	сливки
+660	butterfly	бабочка
+661	butterfly house	дом бабочек
+662	button	пуговица
+663	buttonwood	платан
+664	buy	покупка
+665	taxi	такси
+666	cabana	пляжная кабинка
+667	cabbage	капуста
+668	cabin	хижина
+669	cabin car	вагон
+670	cabinet	шкаф
+671	cabinetry	мебельная стенка
+672	cable	кабель
+673	cable car	канатная дорога
+674	cactus	кактус
+675	cafe	кафе
+676	canteen	столовая
+677	cage	клетка
+678	cake	пирог
+679	cake stand	подставка для торта
+680	calculator	калькулятор
+681	caldron	котёл (котелок)
+682	calendar	календарь
+683	calf	телёнок
+684	call	звонок
+685	phone box	телефонная будка
+686	calligraphy	каллиграфия
+687	calm	спокойный
+688	camcorder	видеокамера
+689	camel	верблюд
+690	camera	фотоаппарат
+691	camera lens	объектив
+692	camouflage	камуфляж
+693	camp	лагерь
+694	camper	автодом
+695	campfire	походный костёр
+696	camping	кемпинг
+697	campsite	кемпинг (площадка)
+698	campus	кампус
+699	can	банка
+700	can opener	консервный нож
+701	canal	канал
+702	canary	канарейка
+703	cancer	рак
+704	candle	свеча
+705	candle holder	подсвечник
+706	candy	конфета
+707	candy bar	шоколадный батончик
+708	candy cane	леденцовая трость
+709	candy store	кондитерский магазин
+710	cane	трость
+711	jar	банка (стеклянная)
+712	cannon	пушка
+713	canopy	балдахин
+714	canopy bed	кровать с балдахином
+715	cantaloupe	канталупа
+716	cantilever bridge	консольный мост
+717	canvas	холст
+718	canyon	каньон
+719	cap	кепка
+720	cape	накидка
+721	cape cod	кейп-код
+722	cappuccino	капучино
+723	capsule	капсула
+724	captain	капитан
+725	capture	поимка
+726	car	автомобиль
+727	car dealership	автодилер
+728	car door	дверь автомобиля
+729	car interior	салон автомобиля
+730	car logo	логотип автомобиля
+731	car mirror	автомобильное зеркало
+732	parking lot	парковка
+733	car seat	автомобильное сиденье
+734	car show	автошоу
+735	car wash	автомойка
+736	car window	окно автомобиля
+737	caramel	карамель
+738	card	карта
+739	card game	карточная игра
+740	cardboard	картон
+741	cardboard box	картонная коробка
+742	cardigan	кардиган
+743	cardinal	кардинал
+744	cargo	груз
+745	cargo aircraft	грузовой самолёт
+746	cargo ship	грузовое судно
+747	caribbean	Карибы
+748	carnation	гвоздика
+749	carnival	карнавал
+750	carnivore	хищник
+751	carousel	карусель
+752	carp	карп
+753	carpenter	плотник
+754	carpet	ковёр
+755	slipper	тапочка
+756	house finch	мексиканская чечевица
+757	coach	тренер
+758	dalmatian	далматинец
+759	aircraft carrier	авианосец
+760	carrot	морковь
+761	carrot cake	морковный торт
+762	carry	переноска
+763	cart	тележка
+764	carton	коробка
+765	cartoon	мультфильм
+766	cartoon character	мультипликационный персонаж
+767	cartoon illustration	мультяшная иллюстрация
+768	cartoon style	мультяшный стиль
+769	carve	резьба
+770	case	футляр
+771	cash	наличные
+772	cashew	кешью
+773	casino	казино
+774	casserole	запеканка
+775	cassette	кассета
+776	cassette deck	кассетная дека
+777	plaster bandage	гипсовая повязка
+778	casting	литьё
+779	castle	замок
+780	cat	кошка
+781	cat bed	лежанка для кошки
+782	cat food	корм для кошек
+783	cat furniture	мебель для кошек
+784	cat tree	когтеточка
+785	catacomb	катакомба
+786	catamaran	катамаран
+787	catamount	пума
+788	catch	ловля
+789	catcher	кетчер
+790	caterpillar	гусеница
+791	catfish	сом
+792	cathedral	собор
+793	cattle	крупный рогатый скот
+794	catwalk	подиум
+795	catwalk show	модный показ
+796	cauliflower	цветная капуста
+797	cave	пещера
+798	caviar	икра
+799	CD	компакт-диск
+800	CD player	CD-плеер
+801	cedar	кедр
+802	ceiling	потолок
+803	ceiling fan	потолочный вентилятор
+804	celebrate	празднование
+805	celebration	праздник
+806	celebrity	знаменитость
+807	celery	сельдерей
+808	cello	виолончель
+809	smartphone	смартфон
+810	cement	цемент
+811	graveyard	кладбище
+812	centerpiece	настольное украшение
+813	centipede	многоножка
+814	ceramic	керамика
+815	ceramic tile	керамическая плитка
+816	cereal	мюсли
+817	ceremony	церемония
+818	certificate	грамота
+819	chain	цепь
+820	chain saw	бензопила
+821	chair	стул
+822	chairlift	кресельный подъёмник
+823	daybed	кушетка
+824	chalet	шале
+825	chalice	чаша (кубок)
+826	chalk	мел
+827	chamber	камера (помещение)
+828	chameleon	хамелеон
+829	champagne	шампанское
+830	champagne flute	бокал для шампанского
+831	champion	чемпион
+832	championship	чемпионат
+833	chandelier	люстра
+834	changing table	пеленальный столик
+835	channel	канал (пролив)
+836	chap	парень
+837	chapel	часовня
+838	character sculpture	скульптура персонажа
+839	charcoal	древесный уголь
+840	charge	зарядка
+841	charger	зарядное устройство
+842	chariot	колесница
+843	charity	благотворительность
+844	charity event	благотворительное мероприятие
+845	charm	подвеска (украшение)
+846	graph	диаграмма
+847	chase	погоня
+848	chassis	шасси
+849	check	чек
+850	checkbook	чековая книжка
+851	chessboard	шахматная доска
+852	checklist	контрольный список
+853	cheer	ликование
+854	cheerlead	чирлидинг
+855	cheese	сыр
+856	cheeseburger	чизбургер
+857	cheesecake	чизкейк
+858	cheetah	гепард
+859	chef	повар
+860	chemical compound	химическое соединение
+861	chemist	химик
+862	chemistry	химия
+863	chemistry lab	химическая лаборатория
+864	cheongsam	ципао
+865	cherry	вишня
+866	cherry blossom	цветение сакуры
+867	cherry tomato	помидор черри
+868	cherry tree	вишнёвое дерево
+869	chess	шахматы
+870	chestnut	каштан
+871	chicken	курица
+872	chicken breast	куриная грудка
+873	chicken coop	курятник
+874	chicken salad	куриный салат
+875	chicken wing	куриное крылышко
+876	garbanzo	нут
+877	chiffonier	комод
+878	chihuahua	чихуахуа
+879	child	ребёнок
+880	child actor	ребёнок-актёр
+881	childs room	детская комната
+882	chile	перец чили
+883	chili dog	чили-дог
+884	chimney	дымоход
+885	chimpanzee	шимпанзе
+886	chinaware	фарфор
+887	chinese cabbage	пекинская капуста
+888	chinese garden	китайский сад
+889	chinese knot	китайский узел
+890	chinese rose	китайская роза
+891	chinese tower	китайская башня
+892	chip	чип
+893	chipmunk	бурундук
+894	chisel	стамеска
+895	chocolate	шоколад
+896	chocolate bar	плитка шоколада
+897	chocolate cake	шоколадный торт
+898	chocolate chip	шоколадная крошка
+899	chocolate chip cookie	печенье с шоколадной крошкой
+900	chocolate milk	шоколадное молоко
+901	chocolate mousse	шоколадный мусс
+902	truffle	трюфель
+903	choir	хор
+904	kitchen knife	кухонный нож
+905	cutting board	разделочная доска
+906	chopstick	палочка для еды
+907	christmas	Рождество
+908	christmas ball	ёлочный шар
+909	christmas card	рождественская открытка
+910	christmas decoration	рождественское украшение
+911	christmas dinner	рождественский ужин
+912	christmas eve	сочельник
+913	christmas hat	новогодний колпак
+914	christmas light	гирлянда
+915	christmas market	рождественская ярмарка
+916	christmas ornament	ёлочная игрушка
+917	christmas tree	рождественская ёлка
+918	chrysanthemum	хризантема
+919	church	церковь
+920	church tower	церковная башня
+921	cider	сидр
+922	cigar	сигара
+923	cigar box	коробка для сигар
+924	cigarette	сигарета
+925	cigarette case	портсигар
+926	waistband	пояс брюк
+927	cinema	кинотеатр
+928	photographer	фотограф
+929	cinnamon	корица
+930	circle	круг
+931	circuit	электрическая цепь
+932	circuit board	печатная плата
+933	circus	цирк
+934	water tank	резервуар для воды
+935	citrus fruit	цитрусовый фрукт
+936	city	город
+937	city bus	городской автобус
+938	city hall	ратуша
+939	city nightview	ночной город
+940	city park	городской парк
+941	city skyline	городской силуэт
+942	city square	городская площадь
+943	city street	городская улица
+944	city wall	городская стена
+945	city view	вид на город
+946	clam	моллюск
+947	clarinet	кларнет
+948	clasp	застёжка
+949	class	класс
+950	classic	классический
+951	classroom	классная комната
+952	clavicle	ключица
+953	claw	коготь
+954	clay	глина
+955	pottery	керамическое изделие
+956	clean	уборка
+957	clean room	чистая комната
+958	cleaner	уборщик
+959	cleaning product	чистящее средство
+960	clear	ясный
+961	cleat	бутса
+962	clementine	клементин
+963	client	клиент
+964	cliff	утёс
+965	climb	лазание
+966	climb mountain	альпинизм
+967	climber	скалолаз
+968	clinic	клиника
+969	clip	зажим
+970	clip art	клипарт
+971	clipboard	планшет для бумаг
+972	clipper	машинка для стрижки
+973	clivia	кливия
+974	cloak	плащ
+975	clogs	сабо
+976	close-up	крупный план
+977	closet	стенной шкаф
+978	cloth	ткань
+979	clothe	одежда
+980	clothing	одежда
+981	clothespin	прищепка
+982	clothesline	бельевая верёвка
+983	clothing store	магазин одежды
+984	cloud	облако
+985	cloud forest	облачный лес
+986	cloudy	облачный
+987	clover	клевер
+988	joker	джокер
+989	clown fish	рыба-клоун
+990	club	клуб
+991	clutch	сцепление
+992	clutch bag	клатч
+993	coal	уголь
+994	coast	побережье
+995	coat	пальто
+996	coatrack	вешалка для одежды
+997	cob	початок
+998	cock	петух
+999	cockatoo	какаду
+1000	cocker	кокер-спаниель
+1001	cockpit	кабина пилота
+1002	roach	таракан
+1003	cocktail	коктейль
+1004	cocktail dress	коктейльное платье
+1005	cocktail shaker	шейкер
+1006	cocktail table	журнальный столик
+1007	cocoa	какао
+1008	coconut	кокос
+1009	coconut tree	кокосовая пальма
+1010	coffee	кофе
+1011	coffee bean	кофейное зерно
+1012	coffee cup	кофейная чашка
+1013	coffee machine	кофемашина
+1014	coffee shop	кафе
+1015	coffeepot	кофейник
+1016	coffin	гроб
+1017	cognac	коньяк
+1018	spiral	спираль
+1019	coin	монета
+1020	coke	кола
+1021	colander	дуршлаг
+1022	cold	холод
+1023	slaw	капустный салат
+1024	collaboration	сотрудничество
+1025	collage	коллаж
+1026	collection	коллекция
+1027	college student	студент
+1028	sheepdog	пастушья собака
+1029	crash	столкновение
+1030	color	цвет
+1031	coloring book	раскраска
+1032	coloring material	материалы для рисования
+1033	pony	пони
+1034	pillar	колонна
+1035	comb	расчёска
+1036	combination lock	кодовый замок
+1037	comic	комикс
+1038	comedy	комедия
+1039	comedy film	кинокомедия
+1040	comet	комета
+1041	comfort	комфорт
+1042	comfort food	домашняя еда
+1043	comic book	книга комиксов
+1044	comic book character	персонаж комикса
+1045	comic strip	комикс-стрип
+1046	commander	командир
+1047	commentator	комментатор
+1048	community	сообщество
+1049	commuter	пассажир пригородного транспорта
+1050	company	компания
+1051	compass	компас
+1052	compete	состязание
+1053	contest	конкурс
+1054	competitor	участник
+1055	composer	композитор
+1056	composition	композиция
+1057	compost	компост
+1058	computer	компьютер
+1059	computer box	корпус компьютера
+1060	computer chair	офисное кресло
+1061	computer desk	компьютерный стол
+1062	keyboard	клавиатура
+1063	computer monitor	компьютерный монитор
+1064	computer room	компьютерный класс
+1065	computer screen	экран компьютера
+1066	computer tower	системный блок
+1067	concept car	концепт-кар
+1068	concert	концерт
+1069	concert hall	концертный зал
+1070	conch	морская раковина
+1071	concrete	бетон
+1072	condiment	приправа
+1073	condom	презерватив
+1074	condominium	квартира в собственности
+1075	conductor	дирижёр
+1076	cone	конус
+1077	meeting	совещание
+1078	conference center	конференц-центр
+1079	conference hall	конференц-зал
+1080	meeting room	переговорная
+1081	confetti	конфетти
+1082	conflict	конфликт
+1083	confluence	слияние рек
+1084	connect	соединение
+1085	connector	штекер
+1086	conservatory	зимний сад
+1087	constellation	созвездие
+1088	construction site	стройка
+1089	construction worker	строитель
+1090	contain	содержание
+1091	container	контейнер
+1092	container ship	контейнеровоз
+1093	continent	континент
+1094	profile	профиль
+1095	contract	договор
+1096	control	управление
+1097	control tower	диспетчерская вышка
+1098	convenience store	магазин у дома
+1099	convention	съезд
+1100	conversation	разговор
+1101	converter	переходник
+1102	convertible	кабриолет
+1103	transporter	фургон
+1104	cook	повар
+1105	cooking	готовка
+1106	cooking spray	кулинарный спрей
+1107	cooker	плита
+1108	cool	крутой
+1109	cooler	сумка-холодильник
+1110	copper	медь
+1111	copy	копия
+1112	coral	коралл
+1113	coral reef	коралловый риф
+1114	rope	верёвка
+1115	corded phone	проводной телефон
+1116	liquor	спиртной напиток
+1117	corgi	корги
+1118	cork	пробка
+1119	corkboard	пробковая доска
+1120	cormorant	баклан
+1121	corn	кукуруза
+1122	corn field	кукурузное поле
+1123	cornbread	кукурузный хлеб
+1124	corner	угол (место)
+1125	trumpet	труба
+1126	cornice	карниз
+1127	cornmeal	кукурузная мука
+1128	corral	загон
+1129	corridor	коридор
+1130	corset	корсет
+1131	cosmetic	косметика
+1132	cosmetics brush	косметическая кисть
+1133	cosmetics mirror	косметическое зеркало
+1134	cosplay	косплей
+1135	costume	костюм (маскарадный)
+1136	costumer film designer	художник по костюмам
+1137	infant bed	детская кроватка
+1138	cottage	коттедж
+1139	cotton	хлопок
+1140	cotton candy	сахарная вата
+1141	couch	диван
+1142	countdown	обратный отсчёт
+1143	counter	стойка
+1144	counter top	столешница
+1145	country artist	исполнитель кантри
+1146	country house	загородный дом
+1147	country lane	просёлочная дорога
+1148	country pop artist	исполнитель кантри-поп
+1149	countryside	сельская местность
+1150	coupe	купе
+1151	couple	пара
+1152	couple photo	фото пары
+1153	courgette	кабачок
+1154	course	курс
+1155	court	игровое поле
+1156	courthouse	здание суда
+1157	courtyard	внутренний двор
+1158	cousin	двоюродный брат
+1159	coverall	комбинезон
+1160	cow	корова
+1161	cowbell	коровий колокольчик
+1162	cowboy	ковбой
+1163	cowboy boot	ковбойские сапоги
+1164	cowboy hat	ковбойская шляпа
+1165	crab	краб
+1166	crabmeat	крабовое мясо
+1167	crack	трещина
+1168	cradle	колыбель
+1169	craft	ремесло
+1170	craftsman	ремесленник
+1171	cranberry	клюква
+1172	crane	подъёмный кран
+1173	crape	креп
+1174	crapper	унитаз
+1175	crate	деревянный ящик
+1176	crater lake	кратерное озеро
+1177	lobster	омар
+1178	crayon	восковой мелок
+1179	cream cheese	сливочный сыр
+1180	cream pitcher	сливочник
+1181	create	создание
+1182	creature	существо
+1183	credit card	кредитная карта
+1184	crescent	полумесяц
+1185	croissant	круассан
+1186	crest	герб
+1187	crew	экипаж
+1188	cricket	крикет
+1189	cricket ball	мяч для крикета
+1190	cricket team	команда по крикету
+1191	cricketer	игрок в крикет
+1192	crochet	вязание крючком
+1193	crock pot	мультиварка
+1194	crocodile	крокодил
+1195	crop	сельскохозяйственная культура
+1196	crop top	кроп-топ
+1197	cross	крест
+1198	crossbar	перекладина
+1199	crossroad	перекрёсток
+1200	crosstalk	комический дуэт
+1201	crosswalk	пешеходный переход
+1202	crouton	гренка
+1203	crow	ворона
+1204	crowbar	лом
+1205	crowd	толпа
+1206	crowded	переполненный
+1207	crown	корона
+1208	crt screen	ЭЛТ-монитор
+1209	crucifix	распятие
+1210	cruise	круиз
+1211	cruise ship	круизный лайнер
+1212	cruiser	крейсер
+1213	crumb	крошка
+1214	crush	раздавливание
+1215	crutch	костыль
+1216	crystal	кристалл
+1217	cub	детёныш
+1218	cube	куб
+1219	cucumber	огурец
+1220	cue	кий
+1221	cuff	манжета
+1222	cufflink	запонка
+1223	cuisine	кухня (блюда)
+1224	farmland	пахотная земля
+1225	cup	чашка
+1226	cupcake	капкейк
+1227	cupid	Купидон
+1228	curb	бордюр
+1229	curl	локон
+1230	hair roller	бигуди
+1231	currant	смородина
+1232	currency	валюта
+1233	curry	карри
+1234	curtain	занавеска
+1235	curve	изгиб
+1236	pad	подушечка
+1237	customer	покупатель
+1238	cut	резка
+1239	cutlery	столовые приборы
+1240	cycle	цикл
+1241	cycling	езда на велосипеде
+1242	cyclone	циклон
+1243	cylinder	цилиндр
+1244	cymbal	тарелка (ударная)
+1245	cypress	кипарис
+1246	cypress tree	кипарис
+1247	dachshund	такса
+1248	daffodil	нарцисс
+1249	dagger	кинжал
+1250	dahlia	георгин
+1251	daikon	дайкон
+1252	dairy	молочный продукт
+1253	daisy	маргаритка
+1254	dam	плотина
+1255	damage	повреждение
+1256	damp	влажный
+1257	dance	танец
+1258	dance floor	танцпол
+1259	dance room	танцевальный зал
+1260	dancer	танцор
+1261	dandelion	одуванчик
+1262	dark	тёмный
+1263	darkness	темнота
+1264	dart	дротик
+1265	dartboard	мишень для дартса
+1266	dashboard	приборная панель
+1267	date	финик
+1268	daughter	дочь
+1269	dawn	рассвет
+1270	day bed	кушетка
+1271	daylight	дневной свет
+1272	deadbolt	засов
+1273	death	смерть
+1274	debate	дебаты
+1275	debris	обломки
+1276	decanter	графин
+1277	deck	палуба (корабля)
+1278	decker bus	двухэтажный автобус
+1279	decor	декор
+1280	decorate	украшение (действие)
+1281	decorative picture	настенная картина
+1282	deer	олень
+1283	defender	защитник
+1284	deity	божество
+1285	delicatessen	магазин деликатесов
+1286	deliver	доставка
+1287	demolition	снос
+1288	monster	монстр
+1289	demonstration	демонстрация
+1290	den	логово
+1291	denim jacket	джинсовая куртка
+1292	dentist	стоматолог
+1293	department store	универмаг
+1294	depression	депрессия
+1295	derby	дерби
+1296	dermopathy	кожное заболевание
+1297	desert	пустыня
+1298	desert road	дорога в пустыне
+1299	design	дизайн
+1300	designer	дизайнер
+1301	table	стол
+1302	table lamp	настольная лампа
+1303	desktop	поверхность стола
+1304	desktop computer	настольный компьютер
+1305	dessert	десерт
+1306	destruction	разрушение
+1307	detective	детектив
+1308	detergent	стиральный порошок
+1309	dew	роса
+1310	dial	циферблат
+1311	diamond	бриллиант
+1312	diaper	подгузник
+1313	diaper bag	сумка для подгузников
+1314	journal	дневник
+1315	die	игральная кость
+1316	diet	диета
+1317	excavator	экскаватор
+1318	number	число
+1319	digital clock	электронные часы
+1320	dill	укроп
+1321	dinner	ужин
+1322	rowboat	гребная лодка
+1323	dining room	столовая (комната)
+1324	dinner party	званый ужин
+1325	dinning table	обеденный стол
+1326	dinosaur	динозавр
+1327	dip	соус-дип
+1328	diploma	диплом
+1329	direct	руководство
+1330	director	режиссёр
+1331	dirt	грунт
+1332	dirt bike	кроссовый мотоцикл
+1333	dirt field	грунтовая площадка
+1334	dirt road	грунтовая дорога
+1335	dirt track	гаревая дорожка
+1336	disaster	катастрофа
+1337	disciple	ученик (последователь)
+1338	disco	дискотека
+1339	disco ball	диско-шар
+1340	discotheque	дискотека (клуб)
+1341	disease	болезнь
+1342	plate	тарелка
+1343	dish antenna	спутниковая антенна
+1344	dish washer	посудомоечная машина
+1345	dishrag	тряпка для посуды
+1346	dishes	посуда
+1347	dishsoap	средство для мытья посуды
+1348	Disneyland	Диснейленд
+1349	dispenser	диспенсер
+1350	display	дисплей
+1351	display window	витрина
+1352	trench	ров
+1353	dive	ныряние
+1354	diver	дайвер
+1355	diving board	трамплин
+1356	paper cup	бумажный стаканчик
+1357	dj	диджей
+1358	doberman	доберман
+1359	dock	причал
+1360	doctor	врач
+1361	document	документ
+1362	documentary	документальный фильм
+1363	dog	собака
+1364	dog bed	лежанка для собаки
+1365	dog breed	порода собак
+1366	dog collar	ошейник
+1367	dog food	корм для собак
+1368	dog house	собачья будка
+1369	doll	кукла
+1370	dollar	доллар
+1371	dollhouse	кукольный домик
+1372	dolly	транспортная тележка
+1373	dolphin	дельфин
+1374	dome	купол
+1375	domicile	место жительства
+1376	domino	домино
+1377	donkey	осёл
+1378	donut	пончик
+1379	doodle	каракули
+1380	door	дверь
+1381	door handle	дверная ручка
+1382	doormat	придверный коврик
+1383	doorplate	дверная табличка
+1384	doorway	дверной проём
+1385	dormitory	общежитие
+1386	dough	тесто
+1387	downtown	центр города
+1388	dozer	бульдозер
+1389	drag	волочение
+1390	dragon	дракон
+1391	dragonfly	стрекоза
+1392	drain	слив
+1393	drama	драма
+1394	drama film	драматический фильм
+1395	draw	рисование
+1396	drawer	выдвижной ящик
+1397	drawing	рисунок
+1398	drawing pin	канцелярская кнопка
+1399	pigtail	косичка
+1400	dress	платье
+1401	dress hat	дамская шляпа
+1402	dress shirt	рубашка
+1403	dress shoe	туфля к костюму
+1404	dress suit	костюм
+1405	dresser	комод
+1406	dressing room	раздевалка
+1407	dribble	дриблинг
+1408	drift	дрифт
+1409	driftwood	коряга
+1410	drill	дрель
+1411	drink	напиток
+1412	drinking water	питьевая вода
+1413	drive	вождение
+1414	driver	водитель
+1415	driveway	подъездная дорога
+1416	drone	дрон
+1417	drop	капля
+1418	droplight	подвесной светильник
+1419	dropper	пипетка
+1420	drought	засуха
+1421	medicine	лекарство
+1422	pharmacy	аптека
+1423	drum	барабан
+1424	drummer	барабанщик
+1425	drumstick	барабанная палочка
+1426	dry	сухой
+1427	duchess	герцогиня
+1428	duck	утка
+1429	duckbill	утконос
+1430	duckling	утёнок
+1431	duct tape	армированная лента
+1432	dude	чувак
+1433	duet	дуэт
+1434	duffel	вещевой мешок
+1435	canoe	каноэ
+1436	dumbbell	гантель
+1437	dumpling	пельмень
+1438	dune	дюна
+1439	dunk	данк
+1440	durian	дуриан
+1441	dusk	сумерки
+1442	dust	пыль
+1443	garbage truck	мусоровоз
+1444	dustpan	совок
+1445	duvet	пуховое одеяло
+1446	DVD	DVD
+1447	dye	краситель
+1448	eagle	орёл
+1449	ear	ухо
+1450	earmuff	наушники (меховые)
+1451	earphone	наушники
+1452	earplug	беруши
+1453	earring	серьга
+1454	earthquake	землетрясение
+1455	easel	мольберт
+1456	easter	Пасха
+1457	easter bunny	пасхальный заяц
+1458	easter egg	пасхальное яйцо
+1459	eat	еда
+1460	restaurant	ресторан
+1461	eclair	эклер
+1462	eclipse	затмение
+1463	ecosystem	экосистема
+1464	edit	редактирование
+1465	education	образование
+1466	educator	педагог
+1467	eel	угорь
+1468	egg	яйцо
+1469	egg roll	спринг-ролл
+1470	egg tart	тарталетка с заварным кремом
+1471	eggbeater	венчик
+1472	egret	белая цапля
+1473	Eiffel tower	Эйфелева башня
+1474	elastic band	резинка
+1475	senior	пожилой человек
+1476	electric chair	электрический стул
+1477	electric drill	дрель
+1478	electrician	электрик
+1479	electricity	электричество
+1480	electron	электрон
+1481	electronic	электроника
+1482	elephant	слон
+1483	elevation map	карта высот
+1484	elevator	лифт
+1485	elevator car	кабина лифта
+1486	elevator door	дверь лифта
+1487	elevator lobby	лифтовой холл
+1488	elevator shaft	шахта лифта
+1489	embankment	насыпь
+1490	embassy	посольство
+1491	embellishment	украшение
+1492	ember	тлеющие угли
+1493	emblem	эмблема
+1494	embroidery	вышивка
+1495	emerald	изумруд
+1496	emergency	чрезвычайная ситуация
+1497	emergency service	служба спасения
+1498	emergency vehicle	машина экстренной службы
+1499	emotion	эмоция
+1500	Empire State Building	Эмпайр-стейт-билдинг
+1501	enamel	эмаль
+1502	enclosure	вольер
+1503	side table	приставной столик
+1504	energy	энергия
+1505	engagement	помолвка
+1506	engagement ring	обручальное кольцо
+1507	engine	двигатель
+1508	engine room	машинное отделение
+1509	engineer	инженер
+1510	engineering	техника
+1511	english shorthair	британская короткошёрстная кошка
+1512	ensemble	ансамбль
+1513	enter	вход (действие)
+1514	entertainer	артист эстрады
+1515	entertainment	развлечение
+1516	entertainment center	тумба под телевизор
+1517	entrance	вход
+1518	entrance hall	вестибюль
+1519	envelope	конверт
+1520	equestrian	наездник
+1521	equipment	снаряжение
+1522	eraser	ластик
+1523	erhu	эрху
+1524	erosion	эрозия
+1525	escalator	эскалатор
+1526	escargot	виноградная улитка
+1527	espresso	эспрессо
+1528	estate	поместье
+1529	estuary	эстуарий
+1530	eucalyptus tree	эвкалипт
+1531	evening	вечер
+1532	evening dress	вечернее платье
+1533	evening light	вечерний свет
+1534	evening sky	вечернее небо
+1535	evening sun	вечернее солнце
+1536	event	мероприятие
+1537	evergreen	вечнозелёное растение
+1538	ewe	овцематка
+1539	excavation	раскопки
+1540	exercise	тренировка
+1541	exhaust hood	вытяжка
+1542	exhibition	выставка
+1543	exit	выход
+1544	explorer	исследователь
+1545	explosion	взрыв
+1546	extension cord	удлинитель
+1547	extinguisher	огнетушитель
+1548	extractor	вытяжное устройство
+1549	extrude	экструзия
+1550	eye	глаз
+1551	eye shadow	тени для век
+1552	eyebrow	бровь
+1553	eyeliner	подводка для глаз
+1554	fabric	ткань
+1555	fabric store	магазин тканей
+1556	facade	фасад
+1557	face	лицо
+1558	face close-up	лицо крупным планом
+1559	face powder	пудра
+1560	face towel	полотенце для лица
+1561	facial tissue holder	салфетница
+1562	facility	объект
+1563	factory	фабрика
+1564	factory workshop	цех
+1565	fair	ярмарка
+1566	fairground	площадка для аттракционов
+1567	fairy	фея
+1568	falcon	сокол
+1569	fall	осень
+1570	family	семья
+1571	family car	семейный автомобиль
+1572	family photo	семейное фото
+1573	family room	гостиная
+1574	fan	вентилятор
+1575	fang	клык
+1576	farm	ферма
+1577	farmer	фермер
+1578	farmer market	фермерский рынок
+1579	farmhouse	фермерский дом
+1580	fashion	мода
+1581	fashion accessory	модный аксессуар
+1582	fashion designer	модельер
+1583	fashion girl	модная девушка
+1584	fashion illustration	модная иллюстрация
+1585	fashion look	модный образ
+1586	fashion model	фотомодель
+1587	fashion show	показ мод
+1588	fast food	фастфуд
+1589	fastfood restaurant	ресторан быстрого питания
+1590	father	отец
+1591	faucet	водопроводный кран
+1592	fault	разлом
+1593	fauna	фауна
+1594	fawn	оленёнок
+1595	fax	факс
+1596	feast	пир
+1597	feather	перо
+1598	fedora	федора
+1599	feed	корм
+1600	feedbag	торба
+1601	feeding	кормление
+1602	feeding chair	стульчик для кормления
+1603	feline	кошачьи
+1604	mountain lion	пума
+1605	fence	забор
+1606	fender	крыло (автомобиля)
+1607	fern	папоротник
+1608	ferret	хорёк
+1609	ferris wheel	колесо обозрения
+1610	ferry	паром
+1611	fertilizer	удобрение
+1612	festival	фестиваль
+1613	fiber	волокно
+1614	fiction	вымысел
+1615	fiction book	роман
+1616	field	поле
+1617	field road	полевая дорога
+1618	fig	инжир
+1619	fight	драка
+1620	figure skater	фигурист
+1621	figurine	статуэтка
+1622	file	напильник
+1623	file photo	архивное фото
+1624	file cabinet	картотечный шкаф
+1625	fill	наполнение
+1626	film camera	кинокамера
+1627	film director	кинорежиссёр
+1628	film format	формат плёнки
+1629	film premiere	кинопремьера
+1630	film producer	кинопродюсер
+1631	filming	киносъёмка
+1632	filter	фильтр
+1633	fin	плавник
+1634	hand	кисть руки
+1635	finish line	финишная черта
+1636	fir	пихта
+1637	fir tree	пихта
+1638	fire	огонь
+1639	fire alarm	пожарная сигнализация
+1640	fire department	пожарная служба
+1641	fire truck	пожарная машина
+1642	fire escape	пожарная лестница
+1643	fire hose	пожарный рукав
+1644	fire pit	кострище
+1645	fire station	пожарная часть
+1646	firecracker	петарда
+1647	fireman	пожарный
+1648	fireplace	камин
+1649	firework	фейерверк
+1650	firework display	фейерверк
+1651	first-aid kit	аптечка
+1652	fish	рыба
+1653	fish boat	рыболовное судно
+1654	fish market	рыбный рынок
+1655	fish pond	рыбный пруд
+1656	fishbowl	круглый аквариум
+1657	fisherman	рыбак
+1658	fishing	рыбалка
+1659	fishing boat	рыболовное судно
+1660	fishing net	рыболовная сеть
+1661	fishing pole	удочка
+1662	fishing village	рыбацкая деревня
+1663	fitness	фитнес
+1664	fitness course	тропа здоровья
+1665	five	пять
+1666	fixture	светильник
+1667	fjord	фьорд
+1668	flag	флаг
+1669	flag pole	флагшток
+1670	flake	хлопья
+1671	flame	пламя
+1672	flamingo	фламинго
+1673	flannel	фланель
+1674	flap	клапан
+1675	flare	блик
+1676	flash	вспышка
+1677	flask	фляжка
+1678	flat	плоский
+1679	flatfish	камбала
+1680	flavor	вкус
+1681	flea	блоха
+1682	flea market	блошиный рынок
+1683	fleet	флот
+1684	flight	полёт
+1685	flight attendant	бортпроводник
+1686	flip	сальто
+1687	flip-flop	шлёпанец
+1688	flipchart	флипчарт
+1689	float	дрейф
+1690	flock	стая
+1691	flood	наводнение
+1692	floor	пол
+1693	floor fan	напольный вентилятор
+1694	floor mat	коврик
+1695	floor plan	план этажа
+1696	floor window	окно в пол
+1697	floral arrangement	цветочная композиция
+1698	florist	флорист
+1699	floss	зубная нить
+1700	flour	мука
+1701	flow	течение
+1702	flower	цветок
+1703	flower basket	корзина с цветами
+1704	flower bed	клумба
+1705	flower box	цветочный ящик
+1706	flower field	цветочный луг
+1707	flower girl	девочка с цветами
+1708	flower market	цветочный рынок
+1709	fluid	жидкость
+1710	flush	смыв
+1711	flute	флейта
+1712	fly	муха
+1713	fly fishing	нахлыст
+1714	flyer	флаер
+1715	horse	лошадь
+1716	foam	пена
+1717	fog	туман
+1718	foggy	туманный
+1719	foie gra	фуа-гра
+1720	foil	фольга
+1721	folding chair	складной стул
+1722	leaf	лист
+1723	folk artist	народный музыкант
+1724	folk dance	народный танец
+1725	folk rock artist	исполнитель фолк-рока
+1726	fondant	помадка
+1727	hotpot	хого
+1728	font	шрифт
+1729	food	еда (пища)
+1730	food coloring	пищевой краситель
+1731	food court	фуд-корт
+1732	food processor	кухонный комбайн
+1733	food stand	ларёк с едой
+1734	food truck	фудтрак
+1735	foosball	настольный футбол
+1736	foot	ступня
+1737	foot bridge	пешеходный мост
+1738	football	футбол
+1739	football coach	футбольный тренер
+1740	football college game	студенческий матч по американскому футболу
+1741	football match	футбольный матч
+1742	football field	футбольное поле
+1743	football game	футбольный матч
+1744	football helmet	шлем для американского футбола
+1745	football player	футболист
+1746	football stadium	футбольный стадион
+1747	football team	футбольная команда
+1748	path	тропа
+1749	footprint	след ноги
+1750	footrest	подставка для ног
+1751	footstall	цоколь
+1752	footwear	обувь
+1753	forbidden city	Запретный город
+1754	ford	брод
+1755	forehead	лоб
+1756	forest	лес
+1757	forest fire	лесной пожар
+1758	forest floor	лесная подстилка
+1759	forest path	лесная тропа
+1760	forest road	лесная дорога
+1761	forge	кузница
+1762	fork	вилка
+1763	forklift	вилочный погрузчик
+1764	form	бланк
+1765	formal garden	регулярный сад
+1766	formation	формация
+1767	formula 1	Формула-1
+1768	fort	форт
+1769	fortification	укрепление
+1770	forward	нападающий
+1771	fossil	окаменелость
+1772	foundation	фундамент
+1773	fountain	фонтан
+1774	fountain pen	перьевая ручка
+1775	fox	лиса
+1776	frame	рама
+1777	freckle	веснушка
+1778	highway	автомагистраль
+1779	lorry	грузовик
+1780	French	французский
+1781	French bulldog	французский бульдог
+1782	French fries	картофель фри
+1783	French toast	французский тост
+1784	freshener	освежитель воздуха
+1785	fridge	холодильник
+1786	fried chicken	жареная курица
+1787	fried egg	яичница-глазунья
+1788	fried rice	жареный рис
+1789	friendship	дружба
+1790	frisbee	фрисби
+1791	frog	лягушка
+1792	frost	мороз
+1793	frosting	глазурь
+1794	frosty	морозный
+1795	frozen	замёрзший
+1796	fruit	фрукты
+1797	fruit cake	фруктовый кекс
+1798	fruit dish	блюдо с фруктами
+1799	fruit market	фруктовый рынок
+1800	fruit salad	фруктовый салат
+1801	fruit stand	фруктовый прилавок
+1802	fruit tree	фруктовое дерево
+1803	fruits shop	фруктовый магазин
+1804	fry	жарка
+1805	frying pan	сковорода
+1806	fudge	фадж
+1807	fuel	топливо
+1808	fume hood	вытяжной шкаф
+1809	fun	веселье
+1810	funeral	похороны
+1811	fungi	гриб
+1812	funnel	воронка
+1813	fur	мех
+1814	fur coat	шуба
+1815	furniture	мебель
+1816	futon	футон
+1817	gadget	гаджет
+1818	muzzle	намордник
+1819	galaxy	галактика
+1820	gallery	галерея
+1821	game	игра
+1822	game board	игровое поле (доска)
+1823	game controller	геймпад
+1824	ham	ветчина
+1825	gang	банда
+1826	garage	гараж
+1827	garage door	гаражные ворота
+1828	garage kit	сборная фигурка
+1829	garbage	мусор
+1830	garden	сад
+1831	garden asparagus	спаржа огородная
+1832	garden hose	садовый шланг
+1833	garden spider	паук-крестовик
+1834	gardener	садовник
+1835	gardening	садоводство
+1836	garfield	Гарфилд
+1837	gargoyle	горгулья
+1838	wreath	венок
+1839	garlic	чеснок
+1840	garment	предмет одежды
+1841	gas	газ
+1842	gas station	автозаправочная станция
+1843	gas stove	газовая плита
+1844	gasmask	противогаз
+1845	collect	сбор
+1846	gathering	встреча (сбор)
+1847	gauge	измерительный прибор
+1848	gazebo	беседка
+1849	gear	шестерня
+1850	gecko	геккон
+1851	geisha	гейша
+1852	gel	гель
+1853	general store	магазин товаров повседневного спроса
+1854	generator	генератор
+1855	geranium	герань
+1856	ghost	привидение
+1857	gift	подарок
+1858	gift bag	подарочный пакет
+1859	gift basket	подарочная корзина
+1860	gift box	подарочная коробка
+1861	gift card	подарочная карта
+1862	gift shop	сувенирный магазин
+1863	gift wrap	подарочная упаковка
+1864	gig	концертное выступление
+1865	gin	джин
+1866	ginger	имбирь
+1867	gingerbread	пряник
+1868	gingerbread house	пряничный домик
+1869	ginkgo tree	гинкго
+1870	giraffe	жираф
+1871	girl	девочка
+1872	give	дарение
+1873	glacier	ледник
+1874	gladiator	гладиатор
+1875	glass bead	стеклянная бусина
+1876	glass bottle	стеклянная бутылка
+1877	glass bowl	стеклянная миска
+1878	glass box	стеклянный ящик
+1879	glass building	стеклянное здание
+1880	glass door	стеклянная дверь
+1881	glass floor	стеклянный пол
+1882	glass house	стеклянный дом
+1883	glass jar	стеклянная банка
+1884	glass plate	стеклянная тарелка
+1885	glass table	стеклянный стол
+1886	glass vase	стеклянная ваза
+1887	glass wall	стеклянная стена
+1888	glass window	стеклянное окно
+1889	glasses	очки
+1890	glaze	глазурь (керамика)
+1891	glider	планер
+1892	earth	Земля
+1893	glove	перчатка
+1894	glow	свечение
+1895	glue pudding	пудинг из клейкого риса
+1896	go	ходьба
+1897	go for	отправление
+1898	goal	ворота (гол)
+1899	goalkeeper	вратарь
+1900	goat	коза
+1901	goat cheese	козий сыр
+1902	gobi	Гоби
+1903	goggles	защитные очки
+1904	gold	золото
+1905	gold medal	золотая медаль
+1906	Golden Gate Bridge	мост Золотые Ворота
+1907	golden retriever	золотистый ретривер
+1908	goldfish	золотая рыбка
+1909	golf	гольф
+1910	golf cap	кепка для гольфа
+1911	golf cart	гольф-кар
+1912	golf club	клюшка для гольфа
+1913	golf course	поле для гольфа
+1914	golfer	гольфист
+1915	goose	гусь
+1916	gorilla	горилла
+1917	gothic	готический
+1918	gourd	тыква
+1919	government	правительство
+1920	government agency	государственное учреждение
+1921	gown	мантия
+1922	graduate	выпускник
+1923	graduation	выпускной
+1924	grain	зерно
+1925	grampus	серый дельфин
+1926	grand prix	Гран-при
+1927	grandfather	дедушка
+1928	grandmother	бабушка
+1929	grandparent	бабушка и дедушка
+1930	granite	гранит
+1931	granola	гранола
+1932	grape	виноград
+1933	grapefruit	грейпфрут
+1934	wine	вино
+1935	grass	трава
+1936	grasshopper	кузнечик
+1937	grassland	луг
+1938	grassy	травянистый
+1939	grater	тёрка
+1940	grave	могила
+1941	gravel	гравий
+1942	gravestone	надгробие
+1943	gravy	подлива
+1944	gravy boat	соусник
+1945	gray	серый
+1946	graze	выпас
+1947	grazing	пастбищное содержание
+1948	green	зелёный
+1949	greenery	озеленение
+1950	greet	приветствие
+1951	greeting	приветствие (жест)
+1952	greeting card	поздравительная открытка
+1953	greyhound	борзая
+1954	grid	решётка
+1955	griddle	гриль-плита
+1956	grill	гриль
+1957	grille	радиаторная решётка
+1958	grilled eel	жареный угорь
+1959	grind	помол
+1960	grinder	мельница
+1961	grits	кукурузная крупа
+1962	grocery bag	продуктовый пакет
+1963	grotto	грот
+1964	ground squirrel	суслик
+1965	group	группа
+1966	group photo	групповое фото
+1967	grove	роща
+1968	grow	рост
+1969	guacamole	гуакамоле
+1970	guard	охранник
+1971	guard dog	сторожевая собака
+1972	guest house	гостевой дом
+1973	guest room	гостевая комната
+1974	guide	гид
+1975	guinea pig	морская свинка
+1976	guitar	гитара
+1977	guitarist	гитарист
+1978	gulf	залив
+1979	gull	чайка
+1980	gun	огнестрельное оружие
+1981	gundam	Гандам
+1982	gurdwara	гурдвара
+1983	guzheng	гучжэн
+1984	gym	спортзал
+1985	gymnast	гимнаст
+1986	habitat	среда обитания
+1987	hacker	хакер
+1988	hail	град
+1989	hair	волосы
+1990	hair color	цвет волос
+1991	hair spray	лак для волос
+1992	hairbrush	щётка для волос
+1993	haircut	стрижка
+1994	hairgrip	заколка
+1995	hairnet	сетка для волос
+1996	hairpin	шпилька
+1997	hairstyle	причёска
+1998	half	половина
+1999	hall	зал
+2000	halloween	Хэллоуин
+2001	halloween costume	костюм на Хэллоуин
+2002	halloween pumpkin	тыква на Хэллоуин
+2003	halter top	топ с завязкой на шее
+2004	hamburg	Гамбург
+2005	hamburger	гамбургер
+2006	hami melon	хамийская дыня
+2007	hammer	молоток
+2008	hammock	гамак
+2009	hamper	корзина для белья
+2010	hamster	хомяк
+2011	hand dryer	сушилка для рук
+2012	hand glass	ручное зеркало
+2013	hand towel	полотенце для рук
+2014	handbag	дамская сумочка
+2015	handball	гандбол
+2016	handcuff	наручники
+2017	handgun	пистолет
+2018	handkerchief	носовой платок
+2019	handle	ручка
+2020	handsaw	ножовка
+2021	handshake	рукопожатие
+2022	handstand	стойка на руках
+2023	handwriting	почерк
+2024	hanfu	ханьфу
+2025	hang	висение
+2026	hangar	ангар
+2027	hanger	плечики
+2028	happiness	счастье
+2029	harbor	гавань
+2030	harbor seal	обыкновенный тюлень
+2031	hard rock artist	исполнитель хард-рока
+2032	hardback book	книга в твёрдом переплёте
+2033	safety helmet	защитная каска
+2034	hardware	аппаратное обеспечение
+2035	hardware store	строительный магазин
+2036	hardwood	твёрдая древесина
+2037	hardwood floor	паркет
+2038	mouth organ	губная гармоника
+2039	pipe organ	орган
+2040	harpsichord	клавесин
+2041	harvest	урожай
+2042	harvester	комбайн
+2043	hassock	пуф
+2044	hat	шляпа
+2045	hatbox	шляпная коробка
+2046	hautboy	гобой
+2047	hawthorn	боярышник
+2048	hay	сено
+2049	hayfield	сенокосный луг
+2050	hazelnut	фундук
+2051	head	голова
+2052	head coach	главный тренер
+2053	headlight	фара
+2054	headboard	изголовье
+2055	headdress	головной убор
+2056	headland	мыс
+2057	headquarter	штаб-квартира
+2058	hearing	слушание
+2059	heart	сердце
+2060	heart shape	форма сердца
+2061	heat	жара
+2062	heater	обогреватель
+2063	heather	вереск
+2064	hedge	живая изгородь
+2065	hedgehog	ёж
+2066	heel	пятка
+2067	helicopter	вертолёт
+2068	heliport	вертолётная площадка
+2069	helmet	шлем
+2070	help	помощь (действие)
+2071	hen	курица-несушка
+2072	henna	хна
+2073	herb	трава (пряная)
+2074	herd	стадо
+2075	hermit crab	рак-отшельник
+2076	hero	герой
+2077	heron	цапля
+2078	hibiscus	гибискус
+2079	hibiscus flower	цветок гибискуса
+2080	hide	прятки
+2081	high bar	перекладина (гимнастика)
+2082	high heel	туфля на каблуке
+2083	highland	нагорье
+2084	highlight	блик (световой)
+2085	hike	поход
+2086	hiker	турист
+2087	hiking boot	туристический ботинок
+2088	hiking equipment	туристическое снаряжение
+2089	hill	холм
+2090	hill country	холмистая местность
+2091	hill station	горный курорт
+2092	hillside	склон холма
+2093	hindu temple	индуистский храм
+2094	hinge	петля
+2095	hip	бедро
+2096	hip hop artist	хип-хоп-исполнитель
+2097	hippo	бегемот
+2098	historian	историк
+2099	historic	исторический
+2100	history	история
+2101	hockey	хоккей
+2102	hockey arena	ледовая арена
+2103	hockey game	хоккейный матч
+2104	hockey player	хоккеист
+2105	hockey stick	хоккейная клюшка
+2106	hoe	мотыга
+2107	hole	дыра
+2108	vacation	отпуск
+2109	holly	падуб
+2110	holothurian	голотурия
+2111	home	дом (очаг)
+2112	home appliance	бытовая техника
+2113	home base	домашняя база
+2114	home decor	домашний декор
+2115	home interior	интерьер дома
+2116	home office	домашний кабинет
+2117	home theater	домашний кинотеатр
+2118	homework	домашнее задание
+2119	hummus	хумус
+2120	honey	мёд
+2121	beehive	улей
+2122	honeymoon	медовый месяц
+2123	hood	капюшон
+2124	hoodie	худи
+2125	hook	крючок
+2126	jump	прыжок
+2127	horizon	горизонт
+2128	hornbill	птица-носорог
+2129	horned cow	рогатая корова
+2130	hornet	шершень
+2131	horror	ужасы
+2132	horror film	фильм ужасов
+2133	horse blanket	попона
+2134	horse cart	конная повозка
+2135	horse farm	конный завод
+2136	horse ride	конная прогулка
+2137	horseback	верховая езда
+2138	horseshoe	подкова
+2139	hose	шланг
+2140	hospital	больница
+2141	hospital bed	больничная койка
+2142	hospital room	больничная палата
+2143	host	хозяин (принимающий гостей)
+2144	inn	постоялый двор
+2145	hot	горячий
+2146	hot air balloon	воздушный шар (аэростат)
+2147	hot dog	хот-дог
+2148	hot sauce	острый соус
+2149	hot spring	горячий источник
+2150	hotel	гостиница
+2151	hotel lobby	лобби отеля
+2152	hotel room	гостиничный номер
+2153	hotplate	электроплитка
+2154	hourglass	песочные часы
+2155	house	дом
+2156	house exterior	фасад дома
+2157	houseplant	комнатное растение
+2158	hoverboard	гироскутер
+2159	howler	ревун
+2160	huddle	сбивание в кучу
+2161	hug	объятие
+2162	hula hoop	обруч
+2163	person	человек
+2164	humidifier	увлажнитель воздуха
+2165	hummingbird	колибри
+2166	humpback whale	горбатый кит
+2167	hunt	охота
+2168	hunting lodge	охотничий домик
+2169	hurdle	барьер
+2170	hurricane	ураган
+2171	husky	хаски
+2172	hut	хижина (шалаш)
+2173	hyaena	гиена
+2174	hybrid	гибрид
+2175	hydrangea	гортензия
+2176	hydrant	пожарный гидрант
+2177	seaplane	гидросамолёт
+2178	ice	лёд
+2179	ice bag	пакет со льдом
+2180	polar bear	белый медведь
+2181	ice cave	ледяная пещера
+2182	icecream	мороженое
+2183	ice cream cone	рожок мороженого
+2184	ice cream parlor	кафе-мороженое
+2185	ice cube	кубик льда
+2186	ice floe	льдина
+2187	ice hockey player	хоккеист (на льду)
+2188	ice hockey team	хоккейная команда
+2189	lollipop	леденец на палочке
+2190	ice maker	льдогенератор
+2191	rink	каток
+2192	ice sculpture	ледяная скульптура
+2193	ice shelf	шельфовый ледник
+2194	skate	конёк
+2195	ice skating	катание на коньках
+2196	iceberg	айсберг
+2197	icicle	сосулька
+2198	icing	сахарная глазурь
+2199	icon	значок (символ)
+2200	id photo	фото на документы
+2201	identity card	удостоверение личности
+2202	igloo	иглу
+2203	light	свет
+2204	iguana	игуана
+2205	illuminate	освещение
+2206	illustration	иллюстрация
+2207	image	изображение
+2208	impala	импала
+2209	incense	благовония
+2210	independence day	День независимости
+2211	individual	личность
+2212	indoor	интерьер (помещение)
+2213	indoor rower	гребной тренажёр
+2214	induction cooker	индукционная плита
+2215	industrial area	промышленная зона
+2216	industry	промышленность
+2217	infantry	пехота
+2218	inflatable boat	надувная лодка
+2219	information desk	справочное бюро
+2220	infrastructure	инфраструктура
+2221	ingredient	ингредиент
+2222	inhalator	ингалятор
+2223	injection	укол
+2224	injury	травма
+2225	ink	чернила
+2226	inking pad	штемпельная подушка
+2227	inlet	морской рукав
+2228	inscription	надпись
+2229	insect	насекомое
+2230	install	установка
+2231	instrument	инструмент
+2232	insulated cup	термокружка
+2233	interaction	взаимодействие
+2234	interior design	дизайн интерьера
+2235	website	веб-сайт
+2236	intersection	перекрёсток
+2237	interview	интервью
+2238	invertebrate	беспозвоночное
+2239	invitation	приглашение
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	ирис
+2244	iron	утюг
+2245	ironing board	гладильная доска
+2246	irrigation system	оросительная система
+2247	island	остров
+2248	islet	островок
+2249	isopod	мокрица
+2250	ivory	слоновая кость
+2251	ivy	плющ
+2252	izakaya	идзакая
+2253	jack	домкрат
+2254	jackcrab	краб (речной)
+2255	jacket	куртка
+2256	jacuzzi	джакузи
+2257	jade	нефрит
+2258	jaguar	ягуар
+2259	jail cell	тюремная камера
+2260	jam	джем
+2261	japanese garden	японский сад
+2262	jasmine	жасмин
+2263	jaw	челюсть
+2264	jay	сойка
+2265	jazz	джаз
+2266	jazz artist	джазовый музыкант
+2267	jazz fusion artist	исполнитель джаз-фьюжн
+2268	jeans	джинсы
+2269	jeep	внедорожник
+2270	jelly	желе
+2271	jelly bean	желейный боб
+2272	jellyfish	медуза
+2273	jet	реактивный самолёт
+2274	motorboat	моторная лодка
+2275	jewel	драгоценный камень
+2276	jewellery	украшения
+2277	jewelry shop	ювелирный магазин
+2278	jigsaw puzzle	пазл
+2279	rickshaw	рикша
+2280	jockey	жокей
+2281	jockey cap	жокейская шапочка
+2282	jog	бег трусцой
+2283	joint	сустав
+2284	journalist	журналист
+2285	joystick	джойстик
+2286	judge	судья
+2287	jug	кувшин
+2288	juggle	жонглирование
+2289	juice	сок
+2290	juicer	соковыжималка
+2291	jujube	ююба
+2292	jump rope	скакалка
+2293	jumpsuit	комбинезон (цельный)
+2294	jungle	джунгли
+2295	junkyard	свалка металлолома
+2296	kale	кудрявая капуста
+2297	kaleidoscope	калейдоскоп
+2298	kangaroo	кенгуру
+2299	karaoke	караоке
+2300	karate	карате
+2301	karting	картинг
+2302	kasbah	касба
+2303	kayak	каяк
+2304	kebab	кебаб
+2305	key	ключ
+2306	keycard	ключ-карта
+2307	khaki	хаки
+2308	kick	пинок
+2309	kilt	килт
+2310	kimono	кимоно
+2311	kindergarden classroom	группа детского сада
+2312	kindergarten	детский сад
+2313	king	король
+2314	king crab	камчатский краб
+2315	kiss	поцелуй
+2316	kit	набор
+2317	kitchen	кухня
+2318	kitchen cabinet	кухонный шкаф
+2319	kitchen counter	кухонная стойка
+2320	kitchen floor	пол кухни
+2321	kitchen hood	кухонная вытяжка
+2322	kitchen island	кухонный остров
+2323	kitchen sink	кухонная мойка
+2324	kitchen table	кухонный стол
+2325	kitchen utensil	кухонная утварь
+2326	kitchen window	кухонное окно
+2327	kitchenware	кухонная посуда
+2328	kite	воздушный змей
+2329	kiwi	киви
+2330	knee pad	наколенник
+2331	kneel	коленопреклонение
+2332	knife	нож
+2333	rider	наездник
+2334	knit	вязание
+2335	knitting needle	спица
+2336	knob	ручка (круглая)
+2337	knocker	дверной молоток
+2338	knot	узел
+2339	koala	коала
+2340	koi	кои
+2341	ktv	караоке-бар
+2342	laboratory	лаборатория
+2343	lab coat	лабораторный халат
+2344	label	этикетка
+2345	labrador	лабрадор
+2346	maze	лабиринт
+2347	lace	кружево
+2348	lace dress	кружевное платье
+2349	ladder	лестница
+2350	ladle	половник
+2351	ladybird	божья коровка
+2352	lagoon	лагуна
+2353	lake	озеро
+2354	lake district	озёрный край
+2355	lake house	дом у озера
+2356	lakeshore	берег озера
+2357	lamb	ягнёнок
+2358	lamb chop	баранья котлета
+2359	lamp post	фонарный столб
+2360	lamp shade	абажур
+2361	spear	копьё
+2362	land	суша
+2363	land vehicle	наземное транспортное средство
+2364	landfill	свалка
+2365	landing	посадка
+2366	landing deck	посадочная палуба
+2367	landmark	достопримечательность (символ)
+2368	landscape	пейзаж
+2369	landslide	оползень
+2370	lanyard	шнурок на шею
+2371	lantern	фонарь
+2372	lap	колени
+2373	laptop	ноутбук
+2374	laptop keyboard	клавиатура ноутбука
+2375	larva	личинка
+2376	lasagne	лазанья
+2377	laser	лазер
+2378	lash	ресница
+2379	lasso	лассо
+2380	latch	задвижка
+2381	latex	латекс
+2382	latte	латте
+2383	laugh	смех
+2384	launch	запуск
+2385	launch event	презентация продукта
+2386	launch party	вечеринка по случаю запуска
+2387	laundromat	прачечная самообслуживания
+2388	laundry	бельё (стирка)
+2389	laundry basket	корзина для белья
+2390	laundry room	прачечная
+2391	lava	лава
+2392	lavender	лаванда
+2393	lawn	газон
+2394	lawn wedding	свадьба на лужайке
+2395	lawyer	юрист
+2396	lay	лежание
+2397	lead	руководство (ведение)
+2398	lead singer	солист
+2399	lead to	путь к
+2400	leader	лидер
+2401	leak	протечка
+2402	lean	опора (прислонившись)
+2403	learn	учёба
+2404	leash	поводок
+2405	leather	кожа (материал)
+2406	leather jacket	кожаная куртка
+2407	leather shoe	кожаная обувь
+2408	speech	речь
+2409	lecture hall	лекционный зал
+2410	lecture room	семинарская комната
+2411	ledge	выступ
+2412	leftover	остатки еды
+2413	leg	нога
+2414	legend	легенда
+2415	legging	леггинсы
+2416	legislative chamber	зал заседаний
+2417	lego	Лего
+2418	legume	бобовые
+2419	lemon	лимон
+2420	lemon juice	лимонный сок
+2421	lemonade	лимонад
+2422	lemur	лемур
+2423	lens	объектив (линза)
+2424	lens flare	блик объектива
+2425	lentil	чечевица
+2426	leopard	леопард
+2427	leotard	трико
+2428	tights	колготки
+2429	leprechaun	лепрекон
+2430	lesson	урок
+2431	letter	письмо
+2432	mailbox	почтовый ящик
+2433	letter logo	буквенный логотип
+2434	lettering	надпись (шрифтовая)
+2435	lettuce	салат-латук
+2436	level	уровень (строительный)
+2437	library	библиотека
+2438	license	лицензия
+2439	license plate	номерной знак
+2440	lichen	лишайник
+2441	lick	облизывание
+2442	lid	крышка
+2443	lie	лежание
+2444	life belt	спасательный круг
+2445	life jacket	спасательный жилет
+2446	lifeboat	спасательная шлюпка
+2447	lifeguard	спасатель
+2448	lift	подъём
+2449	light fixture	светильник
+2450	light show	световое шоу
+2451	light switch	выключатель
+2452	lighting	освещение (свет)
+2453	lightning	молния
+2454	lightning rod	громоотвод
+2455	lilac	сирень
+2456	lily	лилия
+2457	limb	конечность
+2458	lime	лайм
+2459	limestone	известняк
+2460	limo	лимузин
+2461	line	линия
+2462	line art	штриховой рисунок
+2463	line up	очередь
+2464	linen	лён (ткань)
+2465	liner	лайнер
+2466	lion	лев
+2467	lip balm	бальзам для губ
+2468	lipstick	губная помада
+2469	liquid	жидкость
+2470	liquor store	винный магазин
+2471	list	список
+2472	litchi	личи
+2473	live	прямой эфир
+2474	livestock	скот
+2475	living room	гостиная
+2476	living space	жилое пространство
+2477	lizard	ящерица
+2478	load	груз (нагрузка)
+2479	loading dock	погрузочная платформа
+2480	loafer	лофер
+2481	hallway	коридор (прихожая)
+2482	locate	определение местоположения
+2483	lock	дверной замок
+2484	lock chamber	шлюзовая камера
+2485	locker	шкафчик
+2486	loft	лофт
+2487	log	бревно
+2488	log cabin	бревенчатый дом
+2489	logo	логотип
+2490	loki	Локи
+2491	long hair	длинные волосы
+2492	longboard	лонгборд
+2493	loom	ткацкий станок
+2494	loop	петля (шнура)
+2495	lose	проигрыш
+2496	lottery	лотерея
+2497	lotus	лотос
+2498	love	любовь
+2499	loveseat	двухместный диван
+2500	luggage	багаж
+2501	lumber	пиломатериал
+2502	lumberjack	лесоруб
+2503	lunch	обед
+2504	lunch box	ланч-бокс
+2505	lush	пышный
+2506	luxury	роскошь
+2507	luxury yacht	роскошная яхта
+2508	mac	Mac
+2509	macadamia	макадамия
+2510	macaque	макака
+2511	macaroni	макароны
+2512	macaw	ара
+2513	machete	мачете
+2514	machine	машина
+2515	machine gun	пулемёт
+2516	magazine	журнал
+2517	magic	магия
+2518	magician	фокусник
+2519	magnet	магнит
+2520	magnifying glass	лупа
+2521	magnolia	магнолия
+2522	magpie	сорока
+2523	mahjong	маджонг
+2524	mahout	погонщик слонов
+2525	maid	горничная
+2526	chain mail	кольчуга
+2527	mail slot	почтовая щель
+2528	make	изготовление
+2529	makeover	преображение
+2530	makeup artist	визажист
+2531	makeup tool	инструмент для макияжа
+2532	mallard	кряква
+2533	mallard duck	кряква
+2534	mallet	киянка
+2535	mammal	млекопитающее
+2536	mammoth	мамонт
+2537	man	мужчина
+2538	management	менеджмент
+2539	manager	менеджер
+2540	manatee	ламантин
+2541	mandala	мандала
+2542	mandarin orange	мандарин
+2543	mandarine	мандарин
+2544	mane	грива
+2545	manga	манга
+2546	manger	ясли (кормушка)
+2547	mango	манго
+2548	mangosteen	мангостан
+2549	mangrove	мангровые заросли
+2550	manhattan	Манхэттен
+2551	manhole	люк
+2552	manhole cover	крышка люка
+2553	manicure	маникюр
+2554	mannequin	манекен
+2555	manor house	усадьба
+2556	mansion	особняк
+2557	mantid	богомол
+2558	mantle	каминная полка
+2559	manufactured home	сборный дом
+2560	manufacturing	производство
+2561	manuscript	рукопись
+2562	map	карта (географическая)
+2563	maple	клён
+2564	maple leaf	кленовый лист
+2565	maple syrup	кленовый сироп
+2566	maraca	маракас
+2567	marathon	марафон
+2568	marble	мрамор
+2569	march	марш
+2570	marching band	марширующий оркестр
+2571	mare	кобыла
+2572	marigold	календула
+2573	marine	морской пехотинец
+2574	marine invertebrate	морское беспозвоночное
+2575	marine mammal	морское млекопитающее
+2576	puppet	марионетка
+2577	mark	отметка
+2578	market	рынок
+2579	market square	рыночная площадь
+2580	market stall	рыночный прилавок
+2581	marriage	брак
+2582	martial	боевые искусства
+2583	martial artist	мастер боевых искусств
+2584	martial arts gym	школа боевых искусств
+2585	martini	мартини
+2586	martini glass	бокал для мартини
+2587	mascara	тушь для ресниц
+2588	mascot	талисман
+2589	mashed potato	картофельное пюре
+2590	masher	толкушка
+2591	mask	маска
+2592	massage	массаж
+2593	mast	мачта
+2594	mat	мат
+2595	matador	матадор
+2596	match	спичка
+2597	matchbox	спичечный коробок
+2598	material	материал
+2599	mattress	матрас
+2600	mausoleum	мавзолей
+2601	maxi dress	платье макси
+2602	meal	трапеза
+2603	measuring cup	мерный стакан
+2604	measuring tape	рулетка
+2605	meat	мясо
+2606	meatball	фрикаделька
+2607	mechanic	механик
+2608	mechanical fan	вентилятор (механический)
+2609	medal	медаль
+2610	media	СМИ
+2611	medical equipment	медицинское оборудование
+2612	medical image	медицинский снимок
+2613	medical staff	медицинский персонал
+2614	medicine cabinet	аптечный шкафчик
+2615	medieval	средневековый
+2616	medina	медина
+2617	meditation	медитация
+2618	meerkat	сурикат
+2619	meet	встреча (людей)
+2620	melon	дыня
+2621	monument	памятник
+2622	menu	меню
+2623	mermaid	русалка
+2624	net	сеть
+2625	mess	беспорядок
+2626	messenger bag	сумка-мессенджер
+2627	metal	металл
+2628	metal artist	метал-исполнитель
+2629	metal detector	металлоискатель
+2630	meter	счётчик
+2631	mezzanine	антресоль
+2632	microphone	микрофон
+2633	microscope	микроскоп
+2634	microwave	микроволновая печь
+2635	midnight	полночь
+2636	milestone	веха
+2637	military uniform	военная форма
+2638	milk	молоко
+2639	milk can	бидон для молока
+2640	milk tea	чай с молоком
+2641	milkshake	молочный коктейль
+2642	mill	мельница (здание)
+2643	mine	шахта
+2644	miner	шахтёр
+2645	mineral	минерал
+2646	mineral water	минеральная вода
+2647	miniskirt	мини-юбка
+2648	miniature	миниатюра
+2649	minibus	микроавтобус
+2650	minister	министр
+2651	minivan	минивэн
+2652	mint	мята
+2653	mint candy	мятная конфета
+2654	mirror	зеркало
+2655	miss	мисс
+2656	missile	ракета
+2657	mission	миссия
+2658	mistletoe	омела
+2659	mix	смешивание
+2660	mixer	миксер
+2661	mixing bowl	миска для смешивания
+2662	mixture	смесь
+2663	moat	крепостной ров
+2664	mobility scooter	электроскутер для инвалидов
+2665	model	модель
+2666	model car	модель автомобиля (игрушка)
+2667	modern	современный
+2668	modern tower	современная башня
+2669	moisture	влага
+2670	mold	плесень
+2671	molding	молдинг
+2672	mole	крот
+2673	monarch	монарх
+2674	money	деньги
+2675	monitor	монитор
+2676	monk	монах
+2677	monkey	обезьяна
+2678	monkey wrench	разводной ключ
+2679	monochrome	чёрно-белый
+2680	monocycle	моноцикл
+2681	monster truck	монстр-трак
+2682	moon	луна
+2683	moon cake	лунный пряник
+2684	moonlight	лунный свет
+2685	moor	болото
+2686	moose	лось
+2687	swab	ватная палочка
+2688	moped	мопед
+2689	morning	утро
+2690	morning fog	утренний туман
+2691	morning light	утренний свет
+2692	morning sun	утреннее солнце
+2693	mortar	ступка
+2694	mosaic	мозаика
+2695	mosque	мечеть
+2696	mosquito	комар
+2697	moss	мох
+2698	motel	мотель
+2699	moth	моль
+2700	mother	мать
+2701	motherboard	материнская плата
+2702	motif	мотив
+2703	sport	спорт
+2704	motor	двигатель
+2705	motorbike	мотоцикл
+2706	motorcycle	мотоцикл
+2707	motorcycle helmet	мотошлем
+2708	motorcycle racer	мотогонщик
+2709	motorcyclist	мотоциклист
+2710	motorsport	автоспорт
+2711	mound	насыпь (холмик)
+2712	mountain	гора
+2713	mountain bike	горный велосипед
+2714	mountain biker	маунтинбайкер
+2715	mountain biking	маунтинбайк (спорт)
+2716	mountain gorilla	горная горилла
+2717	mountain lake	горное озеро
+2718	mountain landscape	горный пейзаж
+2719	mountain pass	горный перевал
+2720	mountain path	горная тропа
+2721	mountain range	горный хребет
+2722	mountain river	горная река
+2723	mountain snowy	заснеженная гора
+2724	mountain stream	горный ручей
+2725	mountain view	вид на горы
+2726	mountain village	горная деревня
+2727	mountaineer	альпинист
+2728	mountaineering bag	альпинистский рюкзак
+2729	mouse	мышь
+2730	mousepad	коврик для мыши
+2731	mousetrap	мышеловка
+2732	mouth	рот
+2733	mouthwash	ополаскиватель для рта
+2734	move	движение
+2735	movie poster	киноафиша
+2736	movie ticket	билет в кино
+2737	mower	газонокосилка
+2738	mp3 player	MP3-плеер
+2739	mr	господин
+2740	mud	грязь
+2741	muffin	маффин
+2742	mug	кружка
+2743	mulberry	шелковица
+2744	mulch	мульча
+2745	mule	мул
+2746	municipality	муниципалитет
+2747	mural	роспись на стене
+2748	muscle	мышца
+2749	muscle car	маслкар
+2750	museum	музей
+2751	mushroom	гриб
+2752	music	музыка
+2753	music festival	музыкальный фестиваль
+2754	music stool	банкетка для пианино
+2755	music studio	звукозаписывающая студия
+2756	music video performer	исполнитель в музыкальном клипе
+2757	musical keyboard	синтезатор
+2758	musician	музыкант
+2759	mussel	мидия
+2760	mustard	горчица
+2761	mythology	мифология
+2762	nacho	начос
+2763	nail polish	лак для ногтей
+2764	nailfile	пилочка для ногтей
+2765	nanny	няня
+2766	napkin	салфетка
+2767	narrow	узкий
+2768	national flag	национальный флаг
+2769	nativity scene	рождественский вертеп
+2770	natural history museum	музей естественной истории
+2771	nature	природа
+2772	nature reserve	заповедник
+2773	navigation	навигация
+2774	navratri	Наваратри
+2775	navy	военно-морской флот
+2776	nebula	туманность
+2777	neck	шея
+2778	neckband	шейный ремешок
+2779	necklace	ожерелье
+2780	neckline	вырез
+2781	nectar	нектар
+2782	nectarine	нектарин
+2783	needle	игла
+2784	neighbor	сосед
+2785	neighbourhood	район
+2786	neon	неон
+2787	neon light	неоновый свет
+2788	nerve	нерв
+2789	nest	гнездо
+2790	new year	Новый год
+2791	newborn	новорождённый
+2792	newfoundland	ньюфаундленд
+2793	newlywed	молодожёны
+2794	news	новости
+2795	news conference	пресс-конференция
+2796	newsstand	газетный киоск
+2797	night	ночь
+2798	night market	ночной рынок
+2799	night sky	ночное небо
+2800	night view	ночной вид
+2801	nightclub	ночной клуб
+2802	nightstand	прикроватная тумбочка
+2803	noodle	лапша
+2804	nose	нос
+2805	noseband	капсюль (ремень)
+2806	note	заметка
+2807	notebook	блокнот
+2808	notepad	блокнот (отрывной)
+2809	notepaper	листок для заметок
+2810	notice	объявление
+2811	number icon	значок с цифрой
+2812	nun	монахиня
+2813	nurse	медбрат
+2814	nursery	детская комната
+2815	nursing home	дом престарелых
+2816	nut	орех
+2817	nutcracker	щелкунчик
+2818	oak	дуб
+2819	oak tree	дуб
+2820	oar	весло (длинное)
+2821	oasis	оазис
+2822	oast house	сушильня для хмеля
+2823	oatmeal	овсяная каша
+2824	oats	овёс
+2825	obelisk	обелиск
+2826	observation tower	смотровая башня
+2827	observatory	обсерватория
+2828	obstacle course	полоса препятствий
+2829	sea	море
+2830	octopus	осьминог
+2831	offer	предложение
+2832	office	офис
+2833	office building	офисное здание
+2834	office chair	офисное кресло
+2835	office cubicle	рабочая ячейка
+2836	office desk	письменный стол
+2837	office supply	канцтовары
+2838	office window	окно офиса
+2839	officer	офицер
+2840	official	чиновник
+2841	oil	масло
+2842	oil lamp	масляная лампа
+2843	oil painting	картина маслом
+2844	oilrig	нефтяная платформа
+2845	okra	бамия
+2846	old photo	старое фото
+2847	olive	оливка
+2848	olive oil	оливковое масло
+2849	olive tree	оливковое дерево
+2850	omelet	омлет
+2851	onion	лук
+2852	onion ring	луковое кольцо
+2853	opal	опал
+2854	open	открытый
+2855	opening	отверстие
+2856	opening ceremony	церемония открытия
+2857	opera	опера
+2858	opera house	оперный театр
+2859	operate	управление (работа с прибором)
+2860	operating room	операционная
+2861	operation	операция
+2862	optical shop	оптика
+2863	orangutan	орангутан
+2864	orange	апельсин
+2865	orange juice	апельсиновый сок
+2866	orange tree	апельсиновое дерево
+2867	orangery	оранжерея
+2868	orbit	орбита
+2869	orchard	фруктовый сад
+2870	orchestra pit	оркестровая яма
+2871	orchid	орхидея
+2872	order	заказ
+2873	organization	организация
+2874	origami	оригами
+2875	ornament	орнамент
+2876	osprey	скопа
+2877	ostrich	страус
+2878	otter	выдра
+2879	out	на улице
+2880	outcrop	скальный выступ
+2881	outdoor	на улице
+2882	outhouse	уличный туалет
+2883	electric outlet	розетка
+2884	outline	контур
+2885	oval	овал
+2886	oven	духовка
+2887	overall	полукомбинезон
+2888	overcoat	пальто
+2889	overpass	путепровод
+2890	owl	сова
+2891	oyster	устрица
+2892	teething ring	прорезыватель
+2893	pack	упаковка
+2894	package	посылка
+2895	paddock	выгул
+2896	police van	полицейский фургон
+2897	padlock	навесной замок
+2898	paella	паэлья
+2899	pagoda	пагода
+2900	pain	боль
+2901	paint brush	кисть
+2902	painter	художник (маляр)
+2903	paisley bandanna	бандана с узором пейсли
+2904	palace	дворец
+2905	palette	палитра
+2906	paling	штакетник
+2907	pall	покров
+2908	palm tree	пальма
+2909	pan	сковородка
+2910	pancake	блин
+2911	panda	панда
+2912	panel	панель
+2913	panorama	панорама
+2914	pansy	анютины глазки
+2915	pant	брюки
+2916	pantry	кладовая
+2917	pants	брюки
+2918	pantyhose	колготки
+2919	papaya	папайя
+2920	paper	бумага
+2921	paper bag	бумажный пакет
+2922	paper cutter	резак для бумаги
+2923	paper lantern	бумажный фонарик
+2924	paper plate	бумажная тарелка
+2925	paper towel	бумажное полотенце
+2926	paperback book	книга в мягкой обложке
+2927	paperweight	пресс-папье
+2928	parachute	парашют
+2929	parade	парад
+2930	paradise	рай
+2931	parrot	попугай
+2932	paramedic	фельдшер
+2933	paraquet	попугайчик
+2934	parasail	парасейлинг
+2935	paratrooper	десантник
+2936	parchment	пергамент
+2937	parish	приход
+2938	park	парк
+2939	park bench	парковая скамейка
+2940	parking	парковка (стоянка)
+2941	parking garage	многоуровневый паркинг
+2942	parking meter	паркомат
+2943	parking sign	знак парковки
+2944	parliament	парламент
+2945	parsley	петрушка
+2946	participant	участник
+2947	partner	партнёр
+2948	partridge	куропатка
+2949	party	вечеринка
+2950	party hat	праздничный колпак
+2951	pass	пропуск
+2952	passage	проход (сквозной)
+2953	passbook	сберкнижка
+2954	passenger	пассажир
+2955	passenger ship	пассажирское судно
+2956	passenger train	пассажирский поезд
+2957	passion fruit	маракуйя
+2958	passport	заграничный паспорт
+2959	pasta	паста
+2960	paste	паста (масса)
+2961	pastry	выпечка (сладкая)
+2962	pasture	пастбище
+2963	patch	нашивка
+2964	patient	пациент
+2965	pattern	узор
+2966	pavement	тротуар
+2967	pavilion	павильон
+2968	paw	лапа
+2969	pay	оплата
+2970	payphone	таксофон
+2971	pea	горох
+2972	peace	мир
+2973	peach	персик
+2974	peacock	павлин
+2975	peak	пик
+2976	peanut	арахис
+2977	peanut butter	арахисовая паста
+2978	pear	груша
+2979	pearl	жемчужина
+2980	pebble	галька
+2981	pecan	пекан
+2982	pedestrian	пешеход
+2983	pedestrian bridge	пешеходный мост
+2984	pedestrian street	пешеходная улица
+2985	peel	кожура
+2986	peeler	овощечистка
+2987	pegboard	перфорированная панель
+2988	pegleg	деревянная нога
+2989	pelican	пеликан
+2990	pen	ручка (пишущая)
+2991	penalty kick	пенальти
+2992	pencil	карандаш
+2993	pencil case	пенал
+2994	pencil sharpener	точилка
+2995	pencil skirt	юбка-карандаш
+2996	pendant	кулон
+2997	pendulum	маятник
+2998	penguin	пингвин
+2999	peninsula	полуостров
+3000	pennant	вымпел
+3001	penny	пенни
+3002	piggy bank	копилка
+3003	peony	пион
+3004	pepper	перец (специя)
+3005	pepper grinder	перечница-мельница
+3006	peppercorn	перец горошком
+3007	pepperoni	пепперони
+3008	perch	окунь
+3009	perform	исполнение
+3010	performance	представление
+3011	performance arena	концертная арена
+3012	perfume	духи
+3013	pergola	пергола
+3014	persian cat	персидская кошка
+3015	persimmon	хурма
+3016	personal care	личная гигиена
+3017	personal flotation device	плавательное средство
+3018	pest	вредитель
+3019	pet	домашнее животное
+3020	pet shop	зоомагазин
+3021	pet store	зоомагазин
+3022	petal	лепесток
+3023	petunia	петуния
+3024	church bench	церковная скамья
+3025	pheasant	фазан
+3026	phenomenon	явление
+3027	philosopher	философ
+3028	phone	телефон
+3029	phonebook	телефонный справочник
+3030	record player	проигрыватель
+3031	photo	фотография
+3032	photo booth	фотобудка
+3033	photo frame	фоторамка
+3034	photography	фотографирование
+3035	physicist	физик
+3036	physics laboratory	физическая лаборатория
+3037	pianist	пианист
+3038	piano	фортепиано
+3039	plectrum	медиатор
+3040	pick up	поднятие
+3041	pickle	солёный огурец
+3042	picnic	пикник
+3043	picnic area	место для пикника
+3044	picnic basket	корзина для пикника
+3045	picnic table	стол для пикника
+3046	picture	картина
+3047	picture frame	фоторамка
+3048	pie	пирог (с начинкой)
+3049	pigeon	голубь
+3050	pilgrim	паломник
+3051	tablet	планшет
+3052	pillow	подушка
+3053	pilot	пилот
+3054	pilot boat	лоцманский катер
+3055	pin	значок-булавка
+3056	pine	сосна
+3057	pine cone	сосновая шишка
+3058	pine forest	сосновый лес
+3059	pine nut	кедровый орех
+3060	pineapple	ананас
+3061	table tennis table	теннисный стол
+3062	table tennis	настольный теннис
+3063	pink	розовый
+3064	pint	пинта
+3065	pipa	пипа
+3066	pipe	труба (трубопровод)
+3067	pipe bowl	чаша трубки
+3068	pirate	пират
+3069	pirate flag	пиратский флаг
+3070	pirate ship	пиратский корабль
+3071	pistachio	фисташка
+3072	ski slope	горнолыжный склон
+3073	pocket bread	лепёшка
+3074	pitaya	питахайя
+3075	pitbull	питбуль
+3076	pitch	спортивное поле
+3077	pitcher	кувшин
+3078	pitcher plant	непентес
+3079	pitchfork	вилы
+3080	pizza	пицца
+3081	pizza cutter	нож для пиццы
+3082	pizza pan	форма для пиццы
+3083	pizzeria	пиццерия
+3084	placard	плакат
+3085	place	место
+3086	place mat	салфетка под тарелку
+3087	plaid	клетка (узор)
+3088	plain	равнина
+3089	plan	план
+3090	planet	планета
+3091	planet earth	планета Земля
+3092	plank	доска (толстая)
+3093	plant	растение
+3094	plantation	плантация
+3095	planting	посадка растений
+3096	plaque	мемориальная доска
+3097	plaster	гипс
+3098	plastic	пластик
+3099	plasticine	пластилин
+3100	plateau	плато
+3101	platform	перрон
+3102	platinum	платина
+3103	platter	блюдо (сервировочное)
+3104	play	игра (занятие)
+3105	play badminton	игра в бадминтон
+3106	play baseball	игра в бейсбол
+3107	play basketball	игра в баскетбол
+3108	play billiard	игра в бильярд
+3109	play football	игра в футбол
+3110	play pong	игра в настольный теннис
+3111	play tennis	игра в теннис
+3112	play volleyball	игра в волейбол
+3113	player	игрок
+3114	playground	детская площадка
+3115	playhouse	игровой домик
+3116	playing card	игральная карта
+3117	playing chess	игра в шахматы
+3118	playing golf	игра в гольф
+3119	playing mahjong	игра в маджонг
+3120	playingfield	спортивная площадка
+3121	playpen	детский манеж
+3122	playroom	игровая комната
+3123	plaza	площадь
+3124	plier	плоскогубцы
+3125	plot	участок
+3126	plow	плуг
+3127	plug	вилка (штепсельная)
+3128	plug hat	цилиндр (шляпа)
+3129	plum	слива
+3130	plumber	сантехник
+3131	plumbing fixture	сантехническая арматура
+3132	plume	плюмаж
+3133	plywood	фанера
+3134	pocket	карман
+3135	pocket watch	карманные часы
+3136	pocketknife	перочинный нож
+3137	pod	стручок
+3138	podium	подиум (трибуна)
+3139	poetry	поэзия
+3140	poinsettia	пуансеттия
+3141	point	точка
+3142	pointer	стрелка
+3143	poker card	покерная карта
+3144	poker chip	покерная фишка
+3145	poker table	покерный стол
+3146	pole	шест
+3147	polecat	хорь
+3148	police	полиция
+3149	police car	полицейская машина
+3150	police dog	полицейская собака
+3151	police station	полицейский участок
+3152	politician	политик
+3153	polka dot	горошек (узор)
+3154	pollen	пыльца
+3155	pollution	загрязнение
+3156	polo	поло
+3157	polo neck	водолазка
+3158	polo shirt	рубашка поло
+3159	pomegranate	гранат
+3160	pomeranian	померанский шпиц
+3161	poncho	пончо
+3162	pond	пруд
+3163	ponytail	конский хвост
+3164	poodle	пудель
+3165	pool	бассейн
+3166	pop	поп
+3167	pop artist	поп-исполнитель
+3168	popcorn	попкорн
+3169	pope	Папа Римский
+3170	poppy	мак
+3171	porcelain	фарфор
+3172	porch	веранда
+3173	pork	свинина
+3174	porridge	каша
+3175	portable battery	внешний аккумулятор
+3176	portal	портал
+3177	portfolio	папка (портфолио)
+3178	porthole	иллюминатор
+3179	portrait	портрет
+3180	portrait session	портретная съёмка
+3181	pose	поза
+3182	possum	опоссум
+3183	post	столб
+3184	post office	почтовое отделение
+3185	stamp	почтовая марка
+3186	postcard	открытка
+3187	poster	постер
+3188	poster page	страница с плакатом
+3189	pot	кастрюля
+3190	potato	картофель
+3191	potato chip	картофельные чипсы
+3192	potato salad	картофельный салат
+3193	potholder	прихватка
+3194	potty	детский горшок
+3195	pouch	мешочек
+3196	poultry	домашняя птица
+3197	pound	фунт
+3198	pour	наливание
+3199	powder	порошок
+3200	power line	линия электропередачи
+3201	power plugs and sockets	розетки и вилки
+3202	power see	мотопила
+3203	power station	электростанция
+3204	practice	практика
+3205	Prague Castle	Пражский град
+3206	prayer	молитва
+3207	preacher	проповедник
+3208	premiere	премьера
+3209	prescription	рецепт (врача)
+3210	show	шоу
+3211	presentation	презентация
+3212	president	президент
+3213	press room	пресс-центр
+3214	pressure cooker	скороварка
+3215	pretzel	крендель
+3216	prince	принц
+3217	princess	принцесса
+3218	print	отпечаток
+3219	printed page	печатная страница
+3220	printer	принтер
+3221	printing	печать
+3222	prison	тюрьма
+3223	produce	свежие продукты
+3224	product	продукт
+3225	profession	профессия
+3226	professional	профессионал
+3227	professor	профессор
+3228	project picture	изображение проекта
+3229	projection screen	проекционный экран
+3230	projector	проектор
+3231	prom	выпускной бал
+3232	promenade	променад
+3233	propeller	пропеллер
+3234	prophet	пророк
+3235	proposal	предложение руки и сердца
+3236	protective suit	защитный костюм
+3237	protest	протест
+3238	protester	протестующий
+3239	publication	публикация
+3240	publicity portrait	рекламный портрет
+3241	ice hockey	хоккей с шайбой
+3242	pudding	пудинг
+3243	puddle	лужа
+3244	puff	заварное пирожное
+3245	puffin	тупик
+3246	pug	мопс
+3247	pull	тяга (тянуть)
+3248	pulpit	кафедра проповедника
+3249	pulse	пульс
+3250	pump	насос
+3251	pumpkin	тыква
+3252	pumpkin pie	тыквенный пирог
+3253	pumpkin seed	тыквенное семечко
+3254	punch bag	боксёрская груша
+3255	punch	удар кулаком
+3256	student	ученик
+3257	purple	фиолетовый
+3258	push	толкание
+3259	putt	патт
+3260	puzzle	головоломка
+3261	tower	башня
+3262	pyramid	пирамида
+3263	python	питон
+3264	qr code	QR-код
+3265	quail	перепел
+3266	quarry	карьер
+3267	quarter	четверть
+3268	quartz	кварц
+3269	queen	королева
+3270	quesadilla	кесадилья
+3271	queue	очередь (людей)
+3272	quiche	киш
+3273	quilt	стёганое одеяло
+3274	quilting	квилтинг
+3275	quote	цитата
+3276	rabbit	кролик
+3277	raccoon	енот
+3278	race	гонка
+3279	race track	гоночная трасса
+3280	raceway	гоночный трек
+3281	race car	гоночный автомобиль
+3282	racket	ракетка
+3283	radar	радар
+3284	radiator	радиатор отопления
+3285	radio	радио
+3286	raft	плот
+3287	rag doll	тряпичная кукла
+3288	rail	рельс
+3289	railcar	железнодорожный вагон
+3290	railroad	железная дорога
+3291	railroad bridge	железнодорожный мост
+3292	railway line	железнодорожная линия
+3293	railway station	железнодорожный вокзал
+3294	rain	дождь
+3295	rain boot	резиновый сапог
+3296	rainbow	радуга
+3297	rainbow trout	радужная форель
+3298	raincoat	дождевик
+3299	rainforest	тропический лес
+3300	rainy	дождливый
+3301	raisin	изюм
+3302	rake	грабли
+3303	ram	баран
+3304	ramp	пандус
+3305	rapeseed	рапс
+3306	rapid	порог (речной)
+3307	rapper	рэпер
+3308	raspberry	малина
+3309	rat	крыса
+3310	ratchet	трещотка (ключ)
+3311	raven	ворон
+3312	ravine	ущелье
+3313	ray	скат
+3314	razor	бритва
+3315	razor blade	лезвие бритвы
+3316	read	чтение
+3317	reading	чтение
+3318	reamer	развёртка
+3319	rear	корма
+3320	rear light	задний фонарь
+3321	rear view	вид сзади
+3322	rearview mirror	зеркало заднего вида
+3323	receipt	кассовый чек
+3324	receive	получение
+3325	reception	приём
+3326	recipe	рецепт (кулинарный)
+3327	record	грампластинка
+3328	record producer	музыкальный продюсер
+3329	recorder	блокфлейта
+3330	recording studio	студия звукозаписи
+3331	recreation room	комната отдыха
+3332	recreational vehicle	дом на колёсах
+3333	rectangle	прямоугольник
+3334	recycling	переработка
+3335	recycling bin	контейнер для вторсырья
+3336	red	красный
+3337	red carpet	красная дорожка
+3338	red flag	красный флаг
+3339	red panda	малая панда
+3340	red wine	красное вино
+3341	redwood	секвойя
+3342	reed	тростник
+3343	reef	риф
+3344	reel	катушка
+3345	referee	судья (спортивный)
+3346	reflect	отражение (действие)
+3347	reflection	отражение
+3348	reflector	отражатель
+3349	register	касса
+3350	rein	поводья
+3351	reindeer	северный олень
+3352	relax	отдых
+3353	release	выпуск
+3354	relief	рельеф
+3355	religion	религия
+3356	religious	религиозный
+3357	relish	релиш
+3358	remain	остаток
+3359	remodel	перестройка
+3360	remote	пульт дистанционного управления
+3361	remove	удаление
+3362	repair	ремонт
+3363	repair shop	мастерская
+3364	reptile	рептилия
+3365	rescue	спасение
+3366	rescuer	спасатель (служба)
+3367	research	исследование
+3368	researcher	исследователь (учёный)
+3369	reservoir	водохранилище
+3370	residence	резиденция
+3371	residential neighborhood	жилой район
+3372	resin	смола
+3373	resort	курорт
+3374	resort town	курортный город
+3375	restaurant kitchen	кухня ресторана
+3376	restaurant patio	терраса ресторана
+3377	restroom	туалет
+3378	retail	розничная торговля
+3379	retriever	ретривер
+3380	retro	ретро
+3381	reveal	раскрытие
+3382	rhinoceros	носорог
+3383	rhododendron	рододендрон
+3384	rib	ребро
+3385	ribbon	лента
+3386	rice	рис
+3387	rice cooker	рисоварка
+3388	rice field	рисовое поле
+3389	ride	поездка
+3390	ridge	горный гребень
+3391	riding	верховая езда
+3392	rifle	винтовка
+3393	rim	обод
+3394	ring	кольцо
+3395	riot	беспорядки
+3396	ripple	рябь
+3397	rise	восход
+3398	rise building	высотное здание
+3399	river	река
+3400	river bank	берег реки
+3401	river boat	речное судно
+3402	river valley	речная долина
+3403	riverbed	русло реки
+3404	road	дорога
+3405	road sign	дорожный знак
+3406	road trip	автопутешествие
+3407	roadside	обочина
+3408	roast chicken	жареная курица (целая)
+3409	robe	одеяние
+3410	robin	малиновка
+3411	robot	робот
+3412	stone	камень
+3413	rock arch	скальная арка
+3414	rock artist	рок-музыкант
+3415	rock band	рок-группа
+3416	rock climber	скалолаз
+3417	rock climbing	скалолазание
+3418	rock concert	рок-концерт
+3419	rock face	скальная стена
+3420	rock formation	скальное образование
+3421	rocker	рокер
+3422	rocket	ракета (космическая)
+3423	rocking chair	кресло-качалка
+3424	rocky	скалистый
+3425	rodent	грызун
+3426	rodeo	родео
+3427	rodeo arena	арена для родео
+3428	roe	икра (рыбья)
+3429	roe deer	косуля
+3430	roller	валик
+3431	coaster	американские горки
+3432	roller skate	роликовый конёк
+3433	roller skates	роликовый конёк
+3434	rolling pin	скалка
+3435	romance	романтика
+3436	romantic	романтичный
+3437	roof	крыша
+3438	roof garden	сад на крыше
+3439	room	комната
+3440	room divider	ширма
+3441	root	корень
+3442	root beer	рутбир
+3443	rope bridge	верёвочный мост
+3444	rosary	чётки
+3445	rose	роза
+3446	rosemary	розмарин
+3447	rosy cloud	розовое облако
+3448	rottweiler	ротвейлер
+3449	round table	круглый стол
+3450	router	маршрутизатор
+3451	row	ряд
+3452	rowan	рябина
+3453	royal	королевский
+3454	rubber stamp	штамп
+3455	rubble	щебень
+3456	rubik's cube	кубик Рубика
+3457	ruby	рубин
+3458	ruffle	оборка
+3459	rugby	регби
+3460	rugby ball	мяч для регби
+3461	rugby player	регбист
+3462	ruins	руины
+3463	ruler	линейка
+3464	rum	ром
+3465	run	бег
+3466	runner	бегун
+3467	running shoe	беговая кроссовка
+3468	rural	сельский
+3469	rust	ржавчина
+3470	rustic	деревенский
+3471	rye	рожь
+3472	sack	мешок
+3473	saddle	седло
+3474	saddlebag	седельная сумка
+3475	safari	сафари
+3476	safe	сейф
+3477	safety vest	сигнальный жилет
+3478	sage	шалфей
+3479	sail	парус
+3480	sailboat	парусная лодка
+3481	sailing	парусный спорт
+3482	sailor	матрос
+3483	squirrel monkey	беличья обезьяна
+3484	sake	саке
+3485	salad	салат
+3486	salad bowl	салатница
+3487	salamander	саламандра
+3488	salami	салями
+3489	sale	распродажа
+3490	salmon	лосось
+3491	salon	салон
+3492	salsa	сальса
+3493	salt	соль
+3494	salt and pepper shakers	солонка и перечница
+3495	salt lake	солёное озеро
+3496	salt marsh	солончак
+3497	salt shaker	солонка
+3498	salute	отдание чести
+3499	samoyed	самоед
+3500	samurai	самурай
+3501	sand	песок
+3502	sand bar	песчаная отмель
+3503	sand box	песочница
+3504	sand castle	песочный замок
+3505	sand sculpture	песчаная скульптура
+3506	sandal	сандалия
+3507	sandwich	сэндвич
+3508	sanitary napkin	гигиеническая прокладка
+3509	santa claus	Санта-Клаус
+3510	sapphire	сапфир
+3511	sardine	сардина
+3512	sari	сари
+3513	sashimi	сашими
+3514	satay	сатай
+3515	satchel	школьный портфель
+3516	satellite	спутник
+3517	satin	атлас (ткань)
+3518	sauce	соус
+3519	saucer	блюдце
+3520	sauna	сауна
+3521	sausage	колбаса
+3522	savanna	саванна
+3523	saw	пила
+3524	sawbuck	козлы для пилки
+3525	sax	саксофон
+3526	saxophonist	саксофонист
+3527	scaffold	строительные леса
+3528	scale	весы
+3529	scale model	масштабная модель
+3530	scallop	морской гребешок
+3531	scar	шрам
+3532	strawman	пугало
+3533	scarf	шарф
+3534	scene	сцена
+3535	scenery	пейзаж (вид)
+3536	schnauzer	шнауцер
+3537	school	школа
+3538	school bus	школьный автобус
+3539	school uniform	школьная форма
+3540	schoolhouse	здание школы
+3541	schooner	шхуна
+3542	science	наука
+3543	science fiction film	научно-фантастический фильм
+3544	science museum	научный музей
+3545	scientist	учёный
+3546	scissors	ножницы
+3547	wall lamp	настенный светильник
+3548	scone	скон
+3549	scoop	порционная ложка
+3550	scooter	самокат
+3551	score	счёт (в игре)
+3552	scoreboard	табло
+3553	scorpion	скорпион
+3554	scout	скаут
+3555	scrambled egg	яичница-болтунья
+3556	scrap	металлолом
+3557	scraper	скребок
+3558	scratch	царапина
+3559	screen	экран
+3560	screen door	дверь с москитной сеткой
+3561	screenshot	скриншот
+3562	screw	винт
+3563	screwdriver	отвёртка
+3564	scroll	свиток
+3565	scrub	кустарник
+3566	scrubbing brush	щётка для мытья
+3567	sculptor	скульптор
+3568	sculpture	скульптура
+3569	sea cave	морская пещера
+3570	sea ice	морской лёд
+3571	sea lion	морской лев
+3572	sea turtle	морская черепаха
+3573	sea urchin	морской ёж
+3574	seabass	лаврак
+3575	seabed	морское дно
+3576	seabird	морская птица
+3577	seafood	морепродукты
+3578	seahorse	морской конёк
+3579	seal	тюлень
+3580	sea view	вид на море
+3581	seashell	ракушка
+3582	seaside resort	морской курорт
+3583	season	время года
+3584	seat	сиденье
+3585	seat belt	ремень безопасности
+3586	seaweed	морские водоросли
+3587	secretary	секретарь
+3588	security	безопасность
+3589	sedan	седан
+3590	see	взгляд
+3591	seed	семя
+3592	seesaw	качели-балансир
+3593	segway	сегвей
+3594	selfie	селфи
+3595	sell	продажа
+3596	seminar	семинар
+3597	sense	чувство
+3598	sensor	датчик
+3599	server	сервер
+3600	server room	серверная
+3601	service	услуга
+3602	set	набор (комплект)
+3603	sewing machine	швейная машина
+3604	shadow	тень
+3605	shake	встряхивание
+3606	shaker	шейкер (ёмкость)
+3607	shampoo	шампунь
+3608	shape	форма
+3609	share	делёж
+3610	shark	акула
+3611	sharpener	точилка (для ножей)
+3612	sharpie	маркер
+3613	shaver	электробритва
+3614	shaving cream	крем для бритья
+3615	shawl	шаль
+3616	shear	стрижка овец
+3617	shears	садовые ножницы
+3618	sheep	овца
+3619	sheet	простыня
+3620	sheet music	ноты
+3621	shelf	полка
+3622	shell	раковина (моллюска)
+3623	shellfish	моллюск (ракообразное)
+3624	shelter	укрытие
+3625	shelve	полочка
+3626	shepherd	пастух
+3627	sherbert	сорбет
+3628	shiba inu	сиба-ину
+3629	shine	блеск
+3630	shipping	отправка грузов
+3631	shipping container	грузовой контейнер
+3632	shipwreck	кораблекрушение
+3633	shipyard	верфь
+3634	shirt	рубашка (повседневная)
+3635	shirtless	с голым торсом
+3636	shoal	косяк рыб
+3637	shoe	туфля
+3638	shoe box	обувная коробка
+3639	shoe shop	обувной магазин
+3640	shoe tree	колодка для обуви
+3641	shoot	стрельба
+3642	shooting basketball guard	баскетболист в броске
+3643	shop window	витрина магазина
+3644	shopfront	фасад магазина
+3645	shopper	покупатель (в магазине)
+3646	shopping	шопинг
+3647	shopping bag	хозяйственная сумка
+3648	shopping basket	корзина для покупок
+3649	shopping cart	тележка для покупок
+3650	mall	торговый центр
+3651	shopping street	торговая улица
+3652	shore	берег
+3653	shoreline	береговая линия
+3654	short	короткий
+3655	short hair	короткие волосы
+3656	shorts	шорты
+3657	shot glass	рюмка
+3658	shotgun	дробовик
+3659	shoulder	плечо
+3660	shoulder bag	сумка через плечо
+3661	shovel	лопата
+3662	showcase	витрина (шкаф)
+3663	shower	душ
+3664	shower cap	шапочка для душа
+3665	shower curtain	занавеска для душа
+3666	shower door	дверь душевой
+3667	shower head	лейка душа
+3668	shredder	шредер
+3669	shrew	землеройка
+3670	shrimp	креветка
+3671	shrine	святилище
+3672	shrub	кустарник (куст)
+3673	shutter	ставня
+3674	siamese	сиамская кошка
+3675	siberia	Сибирь
+3676	sibling	брат или сестра
+3677	side	сторона
+3678	side cabinet	сервант
+3679	side dish	гарнир
+3680	sidecar	коляска мотоцикла
+3681	sideline	боковая линия
+3682	siding	облицовка фасада
+3683	sign	вывеска
+3684	signage	система указателей
+3685	signal	сигнал
+3686	signature	подпись
+3687	silk	шёлк
+3688	silk stocking	шёлковый чулок
+3689	silo	силос
+3690	silver	серебро
+3691	silver medal	серебряная медаль
+3692	silverware	столовое серебро
+3693	sing	пение
+3694	singe	опаливание
+3695	singer	певец
+3696	sink	мойка
+3697	sip	глоток
+3698	sit	сидение
+3699	sitting	сидение
+3700	skate park	скейтпарк
+3701	skateboard	скейтборд
+3702	skateboarder	скейтбордист
+3703	skater	скейтер
+3704	skating rink	каток
+3705	skeleton	скелет
+3706	sketch	эскиз
+3707	skewer	шампур
+3708	ski	лыжа
+3709	ski boot	лыжный ботинок
+3710	ski equipment	лыжное снаряжение
+3711	ski jacket	лыжная куртка
+3712	ski lift	горнолыжный подъёмник
+3713	ski pole	лыжная палка
+3714	ski resort	горнолыжный курорт
+3715	snowboard	сноуборд
+3716	skier	лыжник
+3717	skiing shoes	лыжный ботинок
+3718	skin	кожа
+3719	skull	череп
+3720	skullcap	тюбетейка
+3721	sky	небо
+3722	sky tower	Скай-Тауэр
+3723	skylight	световой люк
+3724	skyline	силуэт города
+3725	skyscraper	небоскрёб
+3726	slalom	слалом
+3727	slate	сланец
+3728	sleigh	сани
+3729	sleep	сон
+3730	sleeping bag	спальный мешок
+3731	sleepwear	одежда для сна
+3732	sleeve	рукав
+3733	slice	ломтик
+3734	slide	горка
+3735	slider	слайдер
+3736	sling	перевязь
+3737	slope	склон
+3738	slot	прорезь
+3739	slot machine	игровой автомат (слот)
+3740	sloth	ленивец
+3741	slow cooker	мультиварка
+3742	slug	слизень
+3743	slum	трущобы
+3744	smell	нюханье
+3745	smile	улыбка
+3746	smoke	дым
+3747	snack	перекус
+3748	snail	улитка
+3749	snake	змея
+3750	snapper	луциан
+3751	snapshot	снимок
+3752	snorkel	трубка для плавания
+3753	snout	морда
+3754	snow	снег
+3755	snow leopard	снежный барс
+3756	snow mountain	снежная гора
+3757	snowball	снежок
+3758	snowboarder	сноубордист
+3759	snowfield	снежное поле
+3760	snowflake	снежинка
+3761	snowman	снеговик
+3762	snowmobile	снегоход
+3763	snowplow	снегоуборщик
+3764	snowshoe	снегоступ
+3765	snowy	заснеженный
+3766	soap	мыло
+3767	soap bubble	мыльный пузырь
+3768	soap dispenser	дозатор мыла
+3769	soccer goalkeeper	футбольный вратарь
+3770	socialite	светская львица
+3771	sock	носок
+3772	socket	розетка
+3773	soda	газировка
+3774	softball	софтбол
+3775	software	программное обеспечение
+3776	solar battery	солнечная батарея
+3777	soldier	солдат
+3778	solo	соло
+3779	solution	раствор
+3780	sombrero	сомбреро
+3781	song	песня
+3782	sound	звук
+3783	soup	суп
+3784	soup bowl	суповая тарелка
+3785	soupspoon	столовая ложка
+3786	sour cream	сметана
+3787	souvenir	сувенир
+3788	soybean milk	соевое молоко
+3789	spa	спа
+3790	space	космос
+3791	space shuttle	космический челнок
+3792	space station	космическая станция
+3793	spacecraft	космический корабль
+3794	spaghetti	спагетти
+3795	span	пролёт
+3796	wrench	гаечный ключ
+3797	spark	искра
+3798	sparkle	сверкание
+3799	sparkler	бенгальский огонь
+3800	sparkling wine	игристое вино
+3801	sparrow	воробей
+3802	spatula	лопатка
+3803	speaker	громкоговоритель
+3804	spectator	зритель
+3805	speech bubble	речевой пузырь
+3806	speed limit	ограничение скорости
+3807	speed limit sign	знак ограничения скорости
+3808	speedboat	быстроходный катер
+3809	speedometer	спидометр
+3810	sphere	шар
+3811	spice	пряность
+3812	spice rack	полка для специй
+3813	spider	паук
+3814	spider web	паутина
+3815	spike	шип
+3816	spin	вращение
+3817	spinach	шпинат
+3818	spire	шпиль
+3819	splash	брызги
+3820	sponge	губка
+3821	spoon	ложка
+3822	sport association	спортивный клуб
+3823	sport equipment	спортивный снаряд
+3824	sport team	спортивная команда
+3825	sports ball	спортивный мяч
+3826	sports equipment	спортивный инвентарь
+3827	sports meet	спортивный праздник
+3828	sportswear	спортивная одежда
+3829	dot	точка
+3830	spray	распылённые брызги
+3831	spread	намазка
+3832	spring	весна
+3833	spring roll	спринг-ролл
+3834	sprinkle	посыпка
+3835	sprinkler	дождеватель
+3836	sprout	росток
+3837	spruce	ель
+3838	spruce forest	еловый лес
+3839	squad	отряд
+3840	square	квадрат
+3841	squash	сквош
+3842	squat	приседание
+3843	squeeze	сжатие
+3844	squid	кальмар
+3845	squirrel	белка
+3846	water gun	водяной пистолет
+3847	stab	удар ножом
+3848	stable	конюшня
+3849	stack	стопка
+3850	stadium	стадион
+3851	staff	персонал
+3852	stage	сцена (театральная)
+3853	stage light	сценический прожектор
+3854	stagecoach	дилижанс
+3855	stain	пятно
+3856	stainless steel	нержавеющая сталь
+3857	stair	ступенька
+3858	stairs	лестница (ступени)
+3859	stairwell	лестничная клетка
+3860	stall	киоск
+3861	stallion	жеребец
+3862	stand	стояние
+3863	standing	стояние
+3864	staple	скоба
+3865	stapler	степлер
+3866	star	звезда
+3867	stare	пристальный взгляд
+3868	starfish	морская звезда
+3869	starfruit	карамбола
+3870	starling	скворец
+3871	state park	природный парк
+3872	state school	государственная школа
+3873	station	станция
+3874	stationary bicycle	велотренажёр
+3875	stationery	канцелярские товары
+3876	statue	статуя
+3877	steak	стейк
+3878	steak knife	нож для стейка
+3879	steam	пар
+3880	steam engine	паровая машина
+3881	steam locomotive	паровоз
+3882	steam train	паровой поезд
+3883	steamed bread	пампушка на пару
+3884	steel	сталь
+3885	steering wheel	руль
+3886	stem	стебель
+3887	stencil	трафарет
+3888	step stool	табурет-стремянка
+3889	stereo	стереосистема
+3890	stethoscope	стетоскоп
+3891	stew	рагу
+3892	stick	палка
+3893	stick insect	палочник
+3894	sticker	наклейка
+3895	still life	натюрморт
+3896	stilt	ходуля
+3897	stingray	хвостокол
+3898	stir	помешивание
+3899	stirrer	мешалка
+3900	stirrup	стремя
+3901	sew	шитьё
+3902	stock	акция
+3903	stocking	чулок
+3904	stomach	желудок
+3905	stone building	каменное здание
+3906	stone carving	резьба по камню
+3907	stone house	каменный дом
+3908	stone mill	каменная мельница
+3909	stool	табурет
+3910	stop	остановка
+3911	stop at	остановка у
+3912	stop light	светофор
+3913	stop sign	знак стоп
+3914	stop watch	секундомер
+3915	traffic light	светофор
+3916	storage box	ящик для хранения
+3917	storage room	кладовка
+3918	tank	бак
+3919	store	магазин
+3920	storefront	фасад магазина
+3921	stork	аист
+3922	storm	буря
+3923	storm cloud	грозовая туча
+3924	stormy	бурный
+3925	stove	плита (кухонная)
+3926	poker	покер
+3927	straddle	шпагат
+3928	strainer	ситечко
+3929	strait	пролив
+3930	strap	ремешок
+3931	straw	солома
+3932	straw hat	соломенная шляпа
+3933	strawberry	клубника
+3934	stream	ручей
+3935	street art	уличное искусство
+3936	street artist	уличный художник
+3937	street corner	угол улицы
+3938	street dog	бродячая собака
+3939	street food	уличная еда
+3940	street light	уличный фонарь
+3941	street market	уличный рынок
+3942	street photography	уличная фотография
+3943	street scene	уличная сцена
+3944	street sign	уличный указатель
+3945	street vendor	уличный торговец
+3946	stretch	растяжка
+3947	stretcher	носилки
+3948	strike	забастовка
+3949	striker	нападающий
+3950	string	шнур
+3951	string cheese	сыр-косичка
+3952	strip	полоса
+3953	stripe	полоса
+3954	stroll	прогулка
+3955	structure	конструкция
+3956	studio	студия
+3957	studio shot	студийный снимок
+3958	stuff	барахло
+3959	stuffed animal	мягкая игрушка
+3960	stuffed toy	мягкая игрушка
+3961	stuffing	начинка
+3962	stump	пень
+3963	stunning	потрясающий
+3964	stunt	трюк
+3965	stupa	ступа
+3966	style	стиль
+3967	stylus	стилус
+3968	submarine	подводная лодка
+3969	submarine sandwich	сэндвич-сабмарина
+3970	submarine water	под водой
+3971	suburb	пригород
+3972	subway	метро
+3973	subway station	станция метро
+3974	subwoofer	сабвуфер
+3975	succulent	суккулент
+3976	suede	замша
+3977	sugar	сахар
+3978	sugar bowl	сахарница
+3979	sugar cane	сахарный тростник
+3980	sugar cube	кубик сахара
+3981	suit	костюм
+3982	suite	люкс
+3983	summer	лето
+3984	summer evening	летний вечер
+3985	summit	вершина
+3986	sun	солнце
+3987	sun hat	шляпа от солнца
+3988	sunbathe	солнечные ванны
+3989	sunday	воскресенье
+3990	sundial	солнечные часы
+3991	sunflower	подсолнух
+3992	sunflower field	поле подсолнухов
+3993	sunflower seed	семечко подсолнуха
+3994	sunglasses	солнцезащитные очки
+3995	sunny	солнечный
+3996	sunrise	восход солнца
+3997	sunset	закат
+3998	sunshade	зонт от солнца
+3999	sunshine	солнечный свет
+4000	super bowl	Супербоул
+4001	sports car	спортивный автомобиль
+4002	superhero	супергерой
+4003	supermarket	супермаркет
+4004	supermarket shelf	полка супермаркета
+4005	supermodel	супермодель
+4006	supporter	болельщик
+4007	surf	прибой
+4008	surface	поверхность
+4009	surfboard	доска для сёрфинга
+4010	surfer	сёрфер
+4011	surgeon	хирург
+4012	surgery	операция
+4013	surround	окружение
+4014	sushi	суши
+4015	sushi bar	суши-бар
+4016	suspenders	подтяжки
+4017	suspension	подвеска (автомобиля)
+4018	suspension bridge	висячий мост
+4019	suv	внедорожник SUV
+4020	swallow	ласточка
+4021	swallowtail butterfly	махаон
+4022	swamp	болото (топь)
+4023	swan	лебедь
+4024	swan boat	лодка-лебедь
+4025	sweat pant	спортивные штаны
+4026	sweatband	напульсник
+4027	sweater	свитер
+4028	sweatshirt	свитшот
+4029	sweet	сладость
+4030	sweet potato	батат
+4031	swim	плавание
+4032	swim cap	шапочка для плавания
+4033	swimmer	пловец
+4034	swimming hole	место для купания
+4035	swimming pool	плавательный бассейн
+4036	swing	качели
+4037	swing bridge	поворотный мост
+4038	swinge	раскачивание
+4039	swirl	завихрение
+4040	switch	выключатель (переключатель)
+4041	swivel chair	вращающееся кресло
+4042	sword	меч
+4043	swordfish	рыба-меч
+4044	symbol	символ
+4045	symmetry	симметрия
+4046	synagogue	синагога
+4047	syringe	шприц
+4048	syrup	сироп
+4049	system	система
+4050	t shirt	футболка
+4051	t-shirt	футболка
+4052	tabasco sauce	соус табаско
+4053	tabby	полосатая кошка
+4054	table tennis racket	ракетка для настольного тенниса
+4055	table top	столешница (стола)
+4056	tablecloth	скатерть
+4057	tablet computer	планшетный компьютер
+4058	tableware	посуда (столовая)
+4059	tachometer	тахометр
+4060	tackle	подкат
+4061	taco	тако
+4062	tae kwon do	тхэквондо
+4063	tai chi	тайцзи
+4064	tail	хвост
+4065	tailor	портной
+4066	take	взятие
+4067	takeoff	взлёт
+4068	talk	разговор
+4069	tambourine	бубен
+4070	tan	загар
+4071	tangerine	танжерин
+4072	tape	клейкая лента
+4073	tapestry	гобелен
+4074	tarmac	лётное поле
+4075	taro	таро
+4076	tarp	брезент
+4077	tart	тарт
+4078	tassel	кисточка
+4079	taste	вкус (ощущение)
+4080	tatami	татами
+4081	tattoo	татуировка
+4082	tattoo artist	татуировщик
+4083	tavern	таверна
+4084	tea	чай
+4085	tea bag	чайный пакетик
+4086	tea party	чаепитие
+4087	tea plantation	чайная плантация
+4088	tea pot	заварочный чайник
+4089	tea set	чайный сервиз
+4090	teach	преподавание
+4091	teacher	учитель
+4092	teacup	чайная чашка
+4093	teal	сине-зелёный
+4094	team photo	фото команды
+4095	team presentation	представление команды
+4096	tear	слеза
+4097	technician	техник
+4098	technology	технология
+4099	teddy	плюшевый мишка
+4100	tee	ти для гольфа
+4101	teenager	подросток
+4102	telegraph pole	телеграфный столб
+4103	zoom lens	зум-объектив
+4104	telescope	телескоп
+4105	television	телевизор
+4106	television camera	телекамера
+4107	television room	телевизионная комната
+4108	television studio	телестудия
+4109	temperature	температура
+4110	temple	храм
+4111	tempura	темпура
+4112	tennis	теннис
+4113	tennis court	теннисный корт
+4114	tennis match	теннисный матч
+4115	tennis net	теннисная сетка
+4116	tennis player	теннисист
+4117	tennis racket	теннисная ракетка
+4118	tent	палатка
+4119	tequila	текила
+4120	terminal	терминал
+4121	terrace	терраса
+4122	terrain	местность
+4123	terrarium	террариум
+4124	territory	территория
+4125	test	тест
+4126	test match	тестовый матч
+4127	test tube	пробирка
+4128	text	текст
+4129	text message	текстовое сообщение
+4130	textile	текстиль
+4131	texture	текстура
+4132	thanksgiving	День благодарения
+4133	thanksgiving dinner	ужин на День благодарения
+4134	theater	театр
+4135	theatre actor	театральный актёр
+4136	therapy	терапия
+4137	thermometer	термометр
+4138	thermos	термос
+4139	thermos bottle	термос
+4140	thermostat	термостат
+4141	thicket	чаща
+4142	thimble	напёрсток
+4143	thing	вещь
+4144	thinking	размышление
+4145	thistle	чертополох
+4146	throne	трон
+4147	throne room	тронный зал
+4148	throw	бросок
+4149	throw pillow	декоративная подушка
+4150	thunder	гром
+4151	thunderstorm	гроза
+4152	thyme	тимьян
+4153	tiara	тиара
+4154	tick	клещ
+4155	ticket	билет
+4156	ticket booth	билетная касса
+4157	tide pool	приливная лужа
+4158	tie	галстук
+4159	tiger	тигр
+4160	tight	тесный
+4161	tile	плитка
+4162	tile flooring	плиточный пол
+4163	tile roof	черепичная крыша
+4164	tile wall	плиточная стена
+4165	tin	жестяная банка
+4166	tinfoil	алюминиевая фольга
+4167	tinsel	мишура
+4168	tiramisu	тирамису
+4169	tire	шина
+4170	tissue	бумажный платок
+4171	toast	тост
+4172	toaster	тостер
+4173	tobacco	табак
+4174	tobacco pipe	курительная трубка
+4175	toddler	малыш
+4176	toe	палец ноги
+4177	tofu	тофу
+4178	toilet bowl	унитаз (чаша)
+4179	toilet seat	сиденье унитаза
+4180	toiletry	туалетные принадлежности
+4181	tokyo tower	Токийская башня
+4182	tomato	помидор
+4183	tomato sauce	томатный соус
+4184	tomato soup	томатный суп
+4185	tomb	гробница
+4186	tong	щипцы
+4187	tongs	щипцы
+4188	tool	инструмент (рабочий)
+4189	toolbox	ящик для инструментов
+4190	toothbrush	зубная щётка
+4191	toothpaste	зубная паста
+4192	toothpick	зубочистка
+4193	topiary garden	сад с фигурной стрижкой
+4194	topping	топпинг
+4195	torch	факел
+4196	tornado	торнадо
+4197	tortilla	тортилья
+4198	tortoise	сухопутная черепаха
+4199	tote bag	сумка-тоут
+4200	totem pole	тотемный столб
+4201	totoro	Тоторо
+4202	toucan	тукан
+4203	touch	прикосновение
+4204	touchdown	тачдаун
+4205	tour	тур
+4206	tour bus	туристический автобус
+4207	tour guide	экскурсовод
+4208	tourist	турист (путешественник)
+4209	tourist attraction	туристическая достопримечательность
+4210	tournament	турнир
+4211	tow truck	эвакуатор
+4212	towel	полотенце
+4213	towel bar	держатель для полотенец
+4214	tower block	многоэтажный дом
+4215	tower bridge	Тауэрский мост
+4216	town	городок
+4217	town square	рыночная площадь (центр)
+4218	toy	игрушка
+4219	toy car	игрушечная машинка
+4220	toy gun	игрушечный пистолет
+4221	toyshop	магазин игрушек
+4222	track	колея
+4223	tractor	трактор
+4224	trade	торговля
+4225	tradition	традиция
+4226	traditional	традиционный
+4227	traffic	дорожное движение
+4228	traffic cone	дорожный конус
+4229	traffic congestion	затор
+4230	traffic jam	пробка (на дороге)
+4231	traffic sign	дорожный знак (указатель)
+4232	trail	тропа (туристическая)
+4233	trailer	прицеп
+4234	trailer truck	седельный тягач
+4235	train	поезд
+4236	train bridge	железнодорожный мост
+4237	train car	вагон поезда
+4238	train interior	салон поезда
+4239	train track	железнодорожные пути
+4240	train window	окно поезда
+4241	trainer	тренер
+4242	training	тренировка
+4243	training bench	скамья для тренировок
+4244	training ground	тренировочная база
+4245	trolley	трамвай
+4246	trampoline	батут
+4247	transformer	трансформатор
+4248	transparency	прозрачность
+4249	travel	путешествие
+4250	tray	поднос
+4251	treadmill	беговая дорожка
+4252	treat	лакомство
+4253	tree	дерево
+4254	tree branch	ветка
+4255	tree farm	древесный питомник
+4256	tree frog	древесная лягушка
+4257	tree house	домик на дереве
+4258	tree root	корень дерева
+4259	tree trunk	ствол дерева
+4260	trial	судебный процесс
+4261	triangle	треугольник
+4262	triathlon	триатлон
+4263	tribe	племя
+4264	tributary	приток
+4265	trick	трюк (фокус)
+4266	tricycle	трёхколёсный велосипед
+4267	trim	отделка
+4268	trio	трио
+4269	tripod	штатив
+4270	trombone	тромбон
+4271	troop	войско
+4272	trophy	трофей
+4273	trophy cup	кубок
+4274	tropic	тропики
+4275	trout	форель
+4276	truck	грузовик
+4277	truck driver	водитель грузовика
+4278	tub	таз
+4279	tube	трубка
+4280	tugboat	буксир
+4281	tulip	тюльпан
+4282	tuna	тунец
+4283	tundra	тундра
+4284	tunnel	туннель
+4285	turbine	турбина
+4286	turkey	индейка
+4287	turn	поворот (вращение)
+4288	turnip	брюква
+4289	turquoise	бирюзовый
+4290	turret	башенка
+4291	turtle	черепаха
+4292	tusk	бивень
+4293	tv actor	телеактёр
+4294	tv cabinet	тумба для телевизора
+4295	tv drama	телесериал
+4296	tv genre	телевизионный жанр
+4297	tv personality	телеведущий
+4298	tv show	телепередача
+4299	tv sitcom	ситком
+4300	tv tower	телебашня
+4301	twig	веточка
+4302	twilight	сумерки (вечерние)
+4303	twin	близнец
+4304	twine	бечёвка
+4305	twist	скручивание
+4306	type	тип
+4307	type on	набор текста
+4308	typewriter	пишущая машинка
+4309	ukulele	укулеле
+4310	ultraman	Ультрамен
+4311	umbrella	зонт
+4312	underclothes	нижнее бельё
+4313	underwater	под водой
+4314	unicorn	единорог
+4315	uniform	униформа
+4316	universe	вселенная
+4317	university	университет
+4318	up	вверху
+4319	urban	городской
+4320	urinal	писсуар
+4321	urn	урна
+4322	use	использование
+4323	utensil	принадлежность
+4324	utility room	хозяйственное помещение
+4325	vacuum	пылесос
+4326	valley	долина
+4327	valve	клапан (вентиль)
+4328	vampire	вампир
+4329	van	фургон (доставки)
+4330	vanilla	ваниль
+4331	vanity	туалетный столик
+4332	variety	разнообразие
+4333	vase	ваза
+4334	vault	свод
+4335	vector cartoon illustration	векторная мультяшная иллюстрация
+4336	vector icon	векторный значок
+4337	vegetable	овощ
+4338	vegetable garden	огород
+4339	vegetable market	овощной рынок
+4340	vegetation	растительность
+4341	vehicle	транспортное средство
+4342	veil	вуаль
+4343	vein	вена
+4344	velvet	бархат
+4345	vending machine	торговый автомат
+4346	vendor	продавец
+4347	vent	вентиляционная решётка
+4348	vespa	Vespa
+4349	vessel	сосуд
+4350	vest	жилет
+4351	vet	ветеринар
+4352	veteran	ветеран
+4353	veterinarians office	ветеринарная клиника
+4354	viaduct	виадук
+4355	video	видео
+4356	video camera	видеокамера (профессиональная)
+4357	video game	видеоигра
+4358	videotape	видеокассета
+4359	view mirror	зеркало заднего вида
+4360	vigil	бдение
+4361	villa	вилла
+4362	village	деревня
+4363	vine	виноградная лоза
+4364	vinegar	уксус
+4365	vineyard	виноградник
+4366	violence	насилие
+4367	violet	фиалка
+4368	violin	скрипка
+4369	violinist	скрипач
+4370	violist	альтист
+4371	vision	зрение
+4372	visor	козырёк
+4373	vodka	водка
+4374	volcano	вулкан
+4375	volleyball	волейбол
+4376	volleyball court	волейбольная площадка
+4377	volleyball player	волейболист
+4378	volunteer	волонтёр
+4379	voyage	морское путешествие
+4380	vulture	гриф
+4381	waffle	вафля
+4382	waffle iron	вафельница
+4383	wagon	повозка
+4384	wagon wheel	тележное колесо
+4385	waist	талия
+4386	waiter	официант
+4387	waiting hall	зал ожидания
+4388	waiting room	комната ожидания
+4389	walk	хождение
+4390	walking	пешая прогулка
+4391	walking cane	трость для ходьбы
+4392	wall clock	настенные часы
+4393	wallpaper	обои
+4394	walnut	грецкий орех
+4395	walrus	морж
+4396	war	война
+4397	warehouse	склад
+4398	warm	тёплый
+4399	warning sign	предупреждающий знак
+4400	warrior	воин
+4401	warship	военный корабль
+4402	warthog	бородавочник
+4403	wash	мытьё
+4404	washer	стиральная машина
+4405	washing	мытьё
+4406	washing machine	стиральная машина
+4407	wasp	оса
+4408	waste	отходы
+4409	waste container	мусорный контейнер
+4410	watch	наручные часы
+4411	water	вода
+4412	water bird	водоплавающая птица
+4413	water buffalo	азиатский буйвол
+4414	water cooler	кулер для воды
+4415	water drop	капля воды
+4416	water feature	водный элемент
+4417	water heater	водонагреватель
+4418	water level	уровень воды
+4419	water lily	кувшинка
+4420	water park	аквапарк
+4421	water pipe	водопроводная труба
+4422	water purifier	фильтр для воды
+4423	water ski	водные лыжи
+4424	water sport	водный спорт
+4425	water surface	водная гладь
+4426	water tower	водонапорная башня
+4427	watercolor	акварель
+4428	watercolor illustration	акварельная иллюстрация
+4429	watercolor painting	акварельная живопись
+4430	waterfall	водопад
+4431	watering can	лейка
+4432	watermark overlay stamp	водяной знак
+4433	watermelon	арбуз
+4434	waterproof jacket	непромокаемая куртка
+4435	waterway	водный путь
+4436	wave	волна
+4437	wax	воск
+4438	weapon	оружие
+4439	wear	ношение
+4440	weather	погода
+4441	vane	флюгер
+4442	web	сеть (паутина)
+4443	webcam	веб-камера
+4444	wedding	свадьба
+4445	wedding ring	обручальное кольцо (свадебное)
+4446	wedding bouquet	свадебный букет
+4447	wedding cake	свадебный торт
+4448	wedding couple	новобрачные
+4449	wedding invitation	свадебное приглашение
+4450	wedding party	свадебная компания
+4451	wedding photo	свадебное фото
+4452	wedding photographer	свадебный фотограф
+4453	wedding photography	свадебная фотография
+4454	wedding reception	свадебный банкет
+4455	wedge	клин
+4456	weed	сорняк
+4457	weight	вес
+4458	weight scale	напольные весы
+4459	welder	сварщик
+4460	well	колодец
+4461	western food	западная кухня
+4462	western restaurant	ресторан западной кухни
+4463	wet	мокрый
+4464	wet bar	домашний бар
+4465	wet suit	гидрокостюм
+4466	wetland	водно-болотные угодья
+4467	wetsuit	гидрокостюм
+4468	whale	кит
+4469	whale shark	китовая акула
+4470	wheat	пшеница
+4471	wheat field	пшеничное поле
+4472	wheel	колесо
+4473	wheelchair	инвалидная коляска
+4474	wheelie	вилли
+4475	whipped cream	взбитые сливки
+4476	whisk	венчик
+4477	whisker	ус (вибрисса)
+4478	whiskey	виски
+4479	whistle	свисток
+4480	white	белый
+4481	white house	Белый дом
+4482	white wine	белое вино
+4483	whiteboard	маркерная доска
+4484	wicket	калитка (крикет)
+4485	wide	широкий
+4486	wield	взмахивание
+4487	wig	парик
+4488	Wii	Wii
+4489	Wii controller	контроллер Wii
+4490	wild	дикий
+4491	wildebeest	гну
+4492	wildfire	природный пожар
+4493	wildflower	полевой цветок
+4494	wildlife	дикая природа
+4495	willow	ива
+4496	wind	ветер
+4497	wind chime	музыка ветра
+4498	wind farm	ветряная электростанция
+4499	wind turbine	ветряная турбина
+4500	windmill	ветряная мельница
+4501	window	окно
+4502	window box	цветочный ящик
+4503	window display	витринная выкладка
+4504	window frame	оконная рама
+4505	window screen	москитная сетка
+4506	window seat	место у окна
+4507	window sill	подоконник
+4508	wiper	стеклоочиститель
+4509	windshield	лобовое стекло
+4510	windy	ветреный
+4511	wine bottle	винная бутылка
+4512	wine cooler	ведёрко для вина
+4513	wine cabinet	винный шкаф
+4514	wine cellar	винный погреб
+4515	wine glass	бокал для вина
+4516	wine rack	винная полка
+4517	wine tasting	дегустация вин
+4518	winery	винодельня
+4519	wing	крыло
+4520	winter	зима
+4521	winter melon	восковая тыква
+4522	winter morning	зимнее утро
+4523	winter scene	зимняя сцена
+4524	winter sport	зимний спорт
+4525	winter storm	зимний шторм
+4526	wire	проволока
+4527	wisteria	глициния
+4528	witch	ведьма
+4529	witch hat	шляпа ведьмы
+4530	wok	вок
+4531	wolf	волк
+4532	woman	женщина
+4533	wood	древесина
+4534	wood duck	каролинская утка
+4535	wood floor	деревянный пол
+4536	wood wall	деревянная стена
+4537	wood-burning stove	дровяная печь
+4538	wooden spoon	деревянная ложка
+4539	woodland	лесистая местность
+4540	woodpecker	дятел
+4541	woodworking plane	рубанок
+4542	wool	шерсть
+4543	job	работа
+4544	work card	служебное удостоверение
+4545	workbench	верстак
+4546	worker	рабочий
+4547	workplace	рабочее место
+4548	workshop	мастерская
+4549	world	мир (планета)
+4550	worm	червь
+4551	worship	богослужение
+4552	wound	рана
+4553	wrap	ролл-лаваш
+4554	wrap dress	платье с запахом
+4555	wrapping paper	упаковочная бумага
+4556	wrestle	борьба
+4557	wrestler	борец
+4558	wrinkle	морщина
+4559	wristband	браслет
+4560	write	письмо (действие)
+4561	writer	писатель
+4562	writing	письменность
+4563	writing brush	кисть для каллиграфии
+4564	writing desk	письменный стол
+4565	yacht	яхта
+4566	yak	як
+4567	yard	двор
+4568	yellow	жёлтый
+4569	yoga	йога
+4570	yoga mat	коврик для йоги
+4571	yoghurt	йогурт
+4572	yoke	ярмо
+4573	yolk	желток
+4574	youth	молодёжь
+4575	youth hostel	молодёжное общежитие
+4576	yurt	юрта
+4577	zebra	зебра
+4578	zebra crossing	зебра (переход)
+4579	zen garden	сад камней
+4580	zip	молния (застёжка)
+4581	zipper	молния (застёжка)
+4582	zombie	зомби
+4583	zongzi	цзунцзы
+4584	zoo	зоопарк

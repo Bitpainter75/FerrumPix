@@ -1,0 +1,4596 @@
+# Anzeigenamen der KI-Stichwoerter auf Thailaendisch, Fassung 1.
+# Grundlage: das Vokabular von RAM++ (ram-plus-tags-v1.txt, 4585 Begriffe,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# Die englischen Begriffe stammen aus RAM++ (Recognize Anything Plus, Apache License 2.0, siehe
+# THIRD-PARTY-NOTICES.txt); die Spalte Anzeige ist eine Uebersetzung fuer FerrumPix.
+# Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
+# kanonischer englischer Begriff, Anzeige, freiwillig fruehere Anzeigen (siehe AiTagNames-de.tsv).
+# Gespeichert wird immer der kanonische Begriff; diese Datei aendert Anzeige und Suche und,
+# wenn diese Sprache fuer XMP gewaehlt ist, das Wort in der Beistelldatei. Weitere Sprachen
+# kommen als AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
+# Sprache: th (Thailaendisch). Die Anzeige folgt der Bedeutung, die in AiTagNames-de.tsv gewaehlt wurde.
+0	3D CG rendering	ภาพกราฟิก 3 มิติ
+1	3D glasses	แว่นตา 3 มิติ
+2	abacus	ลูกคิด
+3	abalone	หอยเป๋าฮื้อ
+4	monastery	อาราม
+5	belly	ท้อง
+6	academy	สถาบันการศึกษา
+7	accessory	เครื่องประดับแฟชั่น
+8	accident	อุบัติเหตุ
+9	accordion	หีบเพลง
+10	acorn	ลูกโอ๊ก
+11	acrylic paint	สีอะคริลิก
+12	act	การแสดงบนเวที
+13	action	แอ็กชัน
+14	action film	ภาพยนตร์แอ็กชัน
+15	activity	กิจกรรม
+16	actor	นักแสดง
+17	adaptation	การดัดแปลง
+18	add	เพิ่ม
+19	adhesive tape	เทปกาว
+20	adjust	ปรับแต่ง
+21	adult	ผู้ใหญ่
+22	adventure	การผจญภัย
+23	advertisement	โฆษณา
+24	antenna	เสาอากาศ
+25	aerobics	แอโรบิก
+26	spray can	กระป๋องสเปรย์
+27	afro	ทรงผมแอฟโฟร
+28	agriculture	เกษตรกรรม
+29	aid	ความช่วยเหลือ
+30	air conditioner	เครื่องปรับอากาศ
+31	air conditioning	ระบบปรับอากาศ
+32	air sock	ถุงลมบอกทิศ
+33	aircraft cabin	ห้องโดยสารเครื่องบิน
+34	aircraft model	เครื่องบินจำลอง
+35	air field	สนามบินเล็ก
+36	air line	สายการบิน
+37	airliner	เครื่องบินโดยสาร
+38	airman	นักบิน (ทหารอากาศ)
+39	plane	เครื่องบิน
+40	airplane window	หน้าต่างเครื่องบิน
+41	airport	ท่าอากาศยาน
+42	airport runway	ทางวิ่งเครื่องบิน
+43	airport terminal	อาคารผู้โดยสาร
+44	airship	เรือเหาะ
+45	airshow	การแสดงทางอากาศ
+46	aisle	ทางเดิน
+47	alarm	สัญญาณเตือน
+48	alarm clock	นาฬิกาปลุก
+49	mollymawk	นกอัลบาทรอส
+50	album	อัลบั้ม
+51	album cover	ปกอัลบั้ม
+52	alcohol	แอลกอฮอล์
+53	alcove	ซอก
+54	algae	สาหร่าย
+55	alley	ตรอก
+56	almond	อัลมอนด์
+57	aloe vera	ว่านหางจระเข้
+58	alp	ทุ่งหญ้าบนภูเขา
+59	alpaca	อัลปากา
+60	alphabet	ตัวอักษร
+61	german shepherd	เยอรมันเชพเพิร์ด
+62	altar	แท่นบูชา
+63	amber	อำพัน
+64	ambulance	รถพยาบาล
+65	bald eagle	นกอินทรีหัวขาว
+66	American shorthair	แมวอเมริกันชอร์ตแฮร์
+67	amethyst	อะเมทิสต์
+68	amphitheater	อัฒจันทร์กลางแจ้ง
+69	amplifier	เครื่องขยายเสียง
+70	amusement park	สวนสนุก
+71	amusement ride	เครื่องเล่นสวนสนุก
+72	anchor	สมอเรือ
+73	ancient	โบราณ
+74	anemone	ดอกอะนีโมนี
+75	angel	เทวดา
+76	angle	มุม
+77	animal	สัตว์
+78	animal sculpture	รูปปั้นสัตว์
+79	animal shelter	สถานพักพิงสัตว์
+80	animation	แอนิเมชัน
+81	animation film	ภาพยนตร์แอนิเมชัน
+82	animator	นักทำแอนิเมชัน
+83	anime	อนิเมะ
+84	ankle	ข้อเท้า
+85	anklet	กำไลข้อเท้า
+86	anniversary	วันครบรอบ
+87	trench coat	เสื้อโค้ทเทรนช์
+88	ant	มด
+89	antelope	แอนทิโลป
+90	antique	ของเก่า
+91	antler	เขากวาง
+92	anvil	ทั่งตีเหล็ก
+93	apartment	อพาร์ตเมนต์
+94	ape	ลิงไม่มีหาง
+95	app	แอป
+96	app icon	ไอคอนแอป
+97	appear	ปรากฏ
+98	appearance	รูปลักษณ์
+99	appetizer	อาหารเรียกน้ำย่อย
+100	applause	เสียงปรบมือ
+101	apple	แอปเปิล
+102	apple juice	น้ำแอปเปิล
+103	apple pie	พายแอปเปิล
+104	apple tree	ต้นแอปเปิล
+105	applesauce	ซอสแอปเปิล
+106	appliance	เครื่องใช้ไฟฟ้าในบ้าน
+107	appointment	การนัดหมาย
+108	approach	การเข้าใกล้
+109	apricot	แอปริคอต
+110	apron	ผ้ากันเปื้อน
+111	aqua	สีฟ้าน้ำทะเล
+112	aquarium	ตู้ปลา
+113	aquarium fish	ปลาตู้
+114	aqueduct	ท่อส่งน้ำโบราณ
+115	arcade	ร้านเกม
+116	arcade machine	ตู้เกมอาร์เคด
+117	arch	ซุ้มโค้ง
+118	arch bridge	สะพานโค้ง
+119	archaelogical excavation	การขุดค้นทางโบราณคดี
+120	archery	การยิงธนู
+121	archipelago	หมู่เกาะ
+122	architect	สถาปนิก
+123	architecture	สถาปัตยกรรม
+124	archive	หอจดหมายเหตุ
+125	archway	ประตูโค้ง
+126	area	พื้นที่
+127	arena	สนามกีฬาในร่ม
+128	argument	การโต้เถียง
+129	arm	แขน
+130	armadillo	ตัวนิ่ม
+131	armband	ปลอกแขน
+132	armchair	เก้าอี้นวม
+133	armoire	ตู้เสื้อผ้า
+134	armor	ชุดเกราะ
+135	army	กองทัพ
+136	army base	ฐานทัพ
+137	army tank	รถถัง
+138	array	การจัดเรียง
+139	arrest	การจับกุม
+140	arrow	ลูกศร
+141	art	ศิลปะ
+142	art exhibition	นิทรรศการศิลปะ
+143	art gallery	หอศิลป์
+144	art print	ภาพพิมพ์ศิลปะ
+145	art school	โรงเรียนศิลปะ
+146	art studio	สตูดิโอศิลปะ
+147	art vector illustration	ภาพประกอบเวกเตอร์
+148	artichoke	อาร์ติโชก
+149	article	บทความ
+150	artifact	โบราณวัตถุ
+151	artist	ศิลปิน
+152	artists loft	ลอฟต์ศิลปิน
+153	ash	เถ้า
+154	ashtray	ที่เขี่ยบุหรี่
+155	asia temple	วัดเอเชีย
+156	asparagus	หน่อไม้ฝรั่ง
+157	asphalt road	ถนนลาดยาง
+158	assemble	การประกอบ
+159	assembly	การชุมนุม
+160	assembly line	สายพานการผลิต
+161	association	สมาคม
+162	astronaut	นักบินอวกาศ
+163	astronomer	นักดาราศาสตร์
+164	athlete	นักกีฬา
+165	athletic	นักกีฬาแข็งแรง
+166	atlas	แผนที่เล่ม
+167	atm	ตู้เอทีเอ็ม
+168	atmosphere	บรรยากาศ
+169	atrium	โถงกลาง
+170	attach	ติดตั้ง
+171	fighter jet	เครื่องบินขับไล่
+172	attend	การเข้าร่วม
+173	attraction	สถานที่ท่องเที่ยว
+174	atv	รถเอทีวี
+175	eggplant	มะเขือม่วง
+176	auction	การประมูล
+177	audi	ออดี้
+178	audio	เสียง
+179	auditorium	หอประชุม
+180	aurora	แสงเหนือ
+181	author	ผู้เขียน
+182	auto factory	โรงงานรถยนต์
+183	auto mechanic	ช่างซ่อมรถ
+184	auto part	อะไหล่รถยนต์
+185	auto show	งานแสดงรถยนต์
+186	auto showroom	โชว์รูมรถยนต์
+187	car battery	แบตเตอรี่รถยนต์
+188	automobile make	ยี่ห้อรถยนต์
+189	automobile model	รุ่นรถยนต์
+190	motor vehicle	ยานยนต์
+191	autumn	ฤดูใบไม้ร่วง
+192	autumn forest	ป่าฤดูใบไม้ร่วง
+193	autumn leave	ใบไม้ร่วง
+194	autumn park	สวนสาธารณะฤดูใบไม้ร่วง
+195	autumn tree	ต้นไม้ฤดูใบไม้ร่วง
+196	avatar	อวาตาร์
+197	avenue	ถนนเรียงต้นไม้
+198	aviator sunglasses	แว่นกันแดดทรงนักบิน
+199	avocado	อะโวคาโด
+200	award	รางวัล
+201	award ceremony	พิธีมอบรางวัล
+202	award winner	ผู้ได้รับรางวัล
+203	shed	เพิงเก็บของ
+204	ax	ขวาน
+205	azalea	ดอกอะซาเลีย
+206	baboon	ลิงบาบูน
+207	baby	ทารก
+208	baby bottle	ขวดนม
+209	baby carriage	รถเข็นเด็ก
+210	baby clothe	เสื้อผ้าเด็กอ่อน
+211	baby elephant	ลูกช้าง
+212	baby food	อาหารเด็กอ่อน
+213	baby seat	คาร์ซีทเด็ก
+214	baby shower	งานเบบี้ชาวเวอร์
+215	back	หลัง
+216	backdrop	ฉากหลัง
+217	backlight	แสงย้อน
+218	backpack	เป้สะพายหลัง
+219	backyard	สนามหลังบ้าน
+220	bacon	เบคอน
+221	badge	ป้ายติดเสื้อ
+222	badger	ตัวแบดเจอร์
+223	badlands	พื้นที่แห้งแล้ง
+224	badminton	แบดมินตัน
+225	badminton racket	ไม้แบดมินตัน
+226	bag	กระเป๋า
+227	bagel	เบเกิล
+228	bagpipe	ปี่สกอต
+229	baguette	เหยื่อตกปลา
+230	bait	บาแก็ต
+231	baked goods	ขนมอบ
+232	baker	คนทำขนมปัง
+233	bakery	ร้านเบเกอรี่
+234	baking	การอบขนม
+235	baking sheet	ถาดอบ
+236	balance	การทรงตัว
+237	balance car	ฮอเวอร์บอร์ด
+238	balcony	ระเบียง
+239	ball	ลูกบอล
+240	ball pit	บ่อบอล
+241	ballerina	นักบัลเลต์หญิง
+242	ballet	บัลเลต์
+243	ballet dancer	นักเต้นบัลเลต์
+244	ballet skirt	กระโปรงบัลเลต์
+245	balloon	ลูกโป่ง
+246	balloon arch	ซุ้มลูกโป่ง
+247	baseball player	นักเบสบอล
+248	ballroom	ห้องบอลรูม
+249	bamboo	ไผ่
+250	bamboo forest	ป่าไผ่
+251	banana	กล้วย
+252	banana bread	ขนมปังกล้วยหอม
+253	banana leaf	ใบตอง
+254	banana tree	ต้นกล้วย
+255	band	วงดนตรี
+256	band aid	พลาสเตอร์ปิดแผล
+257	bandage	ผ้าพันแผล
+258	headscarf	ผ้าคลุมศีรษะ
+259	bandeau	เสื้อเกาะอก
+260	bangs	ผมหน้าม้า
+261	bracelet	สร้อยข้อมือ
+262	balustrade	ราวลูกกรง
+263	banjo	แบนโจ
+264	bank	ธนาคาร
+265	bank card	บัตรธนาคาร
+266	bank vault	ห้องนิรภัย
+267	banknote	ธนบัตร
+268	banner	ป้ายผ้า
+269	banquet	งานเลี้ยง
+270	banquet hall	ห้องจัดเลี้ยง
+271	banyan tree	ต้นไทร
+272	baozi	ซาลาเปา
+273	baptism	พิธีล้างบาป
+274	bar	บาร์
+275	bar code	บาร์โค้ด
+276	bar stool	เก้าอี้บาร์
+277	barbecue	บาร์บีคิว
+278	barbecue grill	เตาปิ้งย่าง
+279	barbell	บาร์เบล
+280	barber	ช่างตัดผมชาย
+281	barber shop	ร้านตัดผม
+282	barbie	ตุ๊กตาบาร์บี้
+283	barge	เรือบรรทุกสินค้า
+284	barista	บาริสตา
+285	bark	เปลือกไม้
+286	barley	ข้าวบาร์เลย์
+287	barn	โรงนา
+288	barn owl	นกแสก
+289	barn door	ประตูโรงนา
+290	barrel	ถัง (ไม้)
+291	barricade	สิ่งกีดขวาง
+292	barrier	แผงกั้น
+293	handcart	รถเข็นมือ
+294	bartender	บาร์เทนเดอร์
+295	baseball	เบสบอล
+296	baseball base	เบสเบสบอล
+297	baseball bat	ไม้เบสบอล
+298	baseball hat	หมวกแก๊ป
+299	baseball stadium	สนามเบสบอล
+300	baseball game	การแข่งขันเบสบอล
+301	baseball glove	ถุงมือเบสบอล
+302	baseball pitcher	พิตเชอร์
+303	baseball team	ทีมเบสบอล
+304	baseball uniform	ชุดเบสบอล
+305	basement	ห้องใต้ดิน
+306	basil	โหระพา
+307	basin	อ่าง
+308	basket	ตะกร้า
+309	basket container	ภาชนะสาน
+310	basketball	บาสเกตบอล
+311	basketball backboard	กระดานบาสเกตบอล
+312	basketball coach	โค้ชบาสเกตบอล
+313	basketball court	สนามบาสเกตบอล
+314	basketball game	การแข่งขันบาสเกตบอล
+315	basketball hoop	ห่วงบาสเกตบอล
+316	basketball player	นักบาสเกตบอล
+317	basketball stadium	สนามบาสเกตบอลในร่ม
+318	basketball team	ทีมบาสเกตบอล
+319	bass	เบส
+320	bass guitar	กีตาร์เบส
+321	bass horn	ทูบา
+322	bassist	มือเบส
+323	bat	ค้างคาว
+324	bath	การอาบน้ำ
+325	bath heater	ฮีตเตอร์ห้องน้ำ
+326	bath mat	พรมเช็ดเท้าห้องน้ำ
+327	bath towel	ผ้าเช็ดตัว
+328	swimwear	ชุดว่ายน้ำ
+329	bathrobe	เสื้อคลุมอาบน้ำ
+330	bathroom	ห้องน้ำ
+331	bathroom accessory	อุปกรณ์ห้องน้ำ
+332	bathroom cabinet	ตู้ห้องน้ำ
+333	bathroom door	ประตูห้องน้ำ
+334	bathroom mirror	กระจกห้องน้ำ
+335	bathroom sink	อ่างล้างหน้า
+336	toilet paper	กระดาษชำระ
+337	bathroom window	หน้าต่างห้องน้ำ
+338	batman	แบทแมน
+339	wand	ไม้กายสิทธิ์
+340	batter	ผู้ตี (เบสบอล)
+341	battery	แบตเตอรี่
+342	battle	การสู้รบ
+343	battle rope	เชือกออกกำลังกาย
+344	battleship	เรือประจัญบาน
+345	bay	อ่าว
+346	bay bridge	เบย์บริดจ์
+347	bay window	หน้าต่างยื่น
+348	bayberry	ลูกเหยียงเหมย
+349	bazaar	ตลาดนัด
+350	beach	ชายหาด
+351	beach ball	ลูกบอลชายหาด
+352	beach chair	เก้าอี้ชายหาด
+353	beach house	บ้านริมหาด
+354	beach hut	กระท่อมชายหาด
+355	beach towel	ผ้าเช็ดตัวชายหาด
+356	beach volleyball	วอลเลย์บอลชายหาด
+357	lighthouse	ประภาคาร
+358	bead	ลูกปัด
+359	beagle	บีเกิล
+360	beak	จะงอยปาก
+361	beaker	บีกเกอร์
+362	beam	คาน
+363	bean	ถั่ว
+364	bean bag chair	บีนแบ็ก
+365	beanbag	เบาะบีนแบ็ก
+366	bear	หมี
+367	bear cub	ลูกหมี
+368	beard	เครา
+369	beast	สัตว์ร้าย
+370	beat	การตี
+371	beautiful	สวยงาม
+372	beauty	ความงาม
+373	beauty salon	ร้านเสริมสวย
+374	beaver	บีเวอร์
+375	bed	เตียง
+376	bedcover	ผ้าคลุมเตียง
+377	bed frame	โครงเตียง
+378	bedroom	ห้องนอน
+379	bedding	เครื่องนอน
+380	bedpan	หม้อนอน
+381	bedroom window	หน้าต่างห้องนอน
+382	bedside lamp	โคมไฟข้างเตียง
+383	bee	ผึ้ง
+384	beech tree	ต้นบีช
+385	beef	เนื้อวัว
+386	beekeeper	คนเลี้ยงผึ้ง
+387	beeper	เพจเจอร์
+388	beer	เบียร์
+389	beer bottle	ขวดเบียร์
+390	beer can	กระป๋องเบียร์
+391	beer garden	สวนเบียร์
+392	beer glass	แก้วเบียร์
+393	beer hall	โรงเบียร์
+394	beet	บีตรูต
+395	beetle	ด้วง
+396	beige	สีเบจ
+397	clock	นาฬิกา
+398	bell pepper	พริกหยวก
+399	bell tower	หอระฆัง
+400	belt	เข็มขัด
+401	belt buckle	หัวเข็มขัด
+402	bench	ม้านั่ง
+403	bend	ทางโค้ง
+404	bengal tiger	เสือโคร่งเบงกอล
+405	bento	เบนโตะ
+406	beret	หมวกเบเรต์
+407	berry	ผลเบอร์รี
+408	berth	เตียงนอนในเรือ
+409	beverage	เครื่องดื่ม
+410	bib	ผ้ากันเปื้อนเด็ก
+411	bibimbap	บิบิมบับ
+412	bible	คัมภีร์ไบเบิล
+413	bichon	บิชอง
+414	bicycle	จักรยาน
+415	bicycle helmet	หมวกกันน็อกจักรยาน
+416	bicycle wheel	ล้อจักรยาน
+417	biker	ไบเกอร์
+418	bidet	โถฉีดชำระ
+419	big ben	หอนาฬิกาบิกเบน
+420	bike lane	ช่องทางจักรยาน
+421	bike path	ทางจักรยาน
+422	bike racing	การแข่งจักรยาน
+423	bike ride	การปั่นจักรยานเที่ยว
+424	bikini	บิกินี
+425	bikini top	บิกินีท่อนบน
+426	bill	ใบแจ้งหนี้
+427	billard	บิลเลียด
+428	billboard	ป้ายโฆษณา
+429	billiard table	โต๊ะบิลเลียด
+430	bin	ถังขยะ
+431	binder	แฟ้มห่วง
+432	binocular	กล้องส่องทางไกล
+433	biology laboratory	ห้องปฏิบัติการชีววิทยา
+434	biplane	เครื่องบินปีกสองชั้น
+435	birch	ต้นเบิร์ช
+436	birch tree	ต้นเบิร์ช (ต้นไม้)
+437	bird	นก
+438	bird bath	อ่างน้ำนก
+439	bird feeder	ที่ให้อาหารนก
+440	bird house	บ้านนก
+441	bird nest	รังนก
+442	birdbath	อ่างน้ำสำหรับนก
+443	bird cage	กรงนก
+444	birth	การเกิด
+445	birthday	วันเกิด
+446	birthday cake	เค้กวันเกิด
+447	birthday candle	เทียนวันเกิด
+448	birthday card	การ์ดวันเกิด
+449	birthday party	งานวันเกิด
+450	biscuit	บิสกิต
+451	bishop	บิชอป
+452	bison	ไบซัน
+453	bit	ชิ้นเล็ก
+454	bite	รอยกัด
+455	black	สีดำ
+456	black sheep	แกะดำ
+457	blackberry	แบล็กเบอร์รี
+458	blackbird	นกแบล็กเบิร์ด
+459	blackboard	กระดานดำ
+460	blacksmith	ช่างตีเหล็ก
+461	blade	ใบมีด
+462	blanket	ผ้าห่ม
+463	sports coat	เสื้อสูทลำลอง
+464	bleacher	อัฒจันทร์
+465	blender	เครื่องปั่น
+466	blessing	พร
+467	blind	มู่ลี่
+468	eye mask	ที่ปิดตา
+469	flasher	ไฟกะพริบ
+470	snowstorm	พายุหิมะ
+471	block	ก้อน
+472	blog	บล็อก
+473	blood	เลือด
+474	bloom	การผลิบาน
+475	blossom	ดอกไม้บาน
+476	blouse	เสื้อเบลาส์
+477	blow	การเป่า
+478	hair drier	ไดร์เป่าผม
+479	blowfish	ปลาปักเป้า
+480	blue	สีน้ำเงิน
+481	blue artist	ศิลปินสีน้ำเงิน
+482	blue jay	นกบลูเจย์
+483	blue sky	ท้องฟ้าสีคราม
+484	blueberry	บลูเบอร์รี
+485	bluebird	นกบลูเบิร์ด
+486	pig	หมู
+487	board	แผ่นไม้กระดาน
+488	board eraser	แปรงลบกระดาน
+489	board game	เกมกระดาน
+490	boardwalk	ทางเดินไม้
+491	boat	เรือ
+492	boat deck	ดาดฟ้าเรือ
+493	boat house	โรงเก็บเรือ
+494	paddle	ไม้พาย
+495	boat ride	การล่องเรือ
+496	bobfloat	ทุ่นตกปลา
+497	bobcat	แมวป่าบ็อบแคต
+498	body	ร่างกาย
+499	bodyboard	บอดี้บอร์ด
+500	bodybuilder	นักเพาะกาย
+501	boiled egg	ไข่ต้ม
+502	boiler	หม้อต้มน้ำ
+503	bolo tie	เนกไทโบโล
+504	bolt	สลักเกลียว
+505	bomb	ระเบิด
+506	bomber	เครื่องบินทิ้งระเบิด
+507	bonasa umbellu	ไก่ป่ารัฟฟ์
+508	bone	กระดูก
+509	bonfire	กองไฟ
+510	bonnet	หมวกคลุมผม
+511	bonsai	บอนไซ
+512	book	หนังสือ
+513	book cover	ปกหนังสือ
+514	bookcase	ตู้หนังสือ
+515	folder	แฟ้มเอกสาร
+516	bookmark	ที่คั่นหนังสือ
+517	bookshelf	ชั้นหนังสือ
+518	bookstore	ร้านหนังสือ
+519	boom microphone	ไมโครโฟนบูม
+520	boost	แรงขับ
+521	boot	รองเท้าบูต
+522	border	พรมแดน
+523	Border collie	บอร์เดอร์คอลลี
+524	botanical garden	สวนพฤกษศาสตร์
+525	bottle	ขวด
+526	bottle cap	ฝาขวด
+527	bottle opener	ที่เปิดขวด
+528	bottle screw	เกลียวเร่งสาย
+529	bougainvillea	เฟื่องฟ้า
+530	boulder	ก้อนหินใหญ่
+531	bouquet	ช่อดอกไม้
+532	boutique	บูติก
+533	boutique hotel	บูติกโฮเต็ล
+534	bow	โบว์
+535	bow tie	หูกระต่าย
+536	bow window	หน้าต่างโค้งยื่น
+537	bowl	ชาม
+538	bowling	โบว์ลิ่ง
+539	bowling alley	ลานโบว์ลิ่ง
+540	bowling ball	ลูกโบว์ลิ่ง
+541	bowling equipment	อุปกรณ์โบว์ลิ่ง
+542	box	กล่อง
+543	box girder bridge	สะพานคานกล่อง
+544	box turtle	เต่าบ็อกซ์
+545	boxer	นักมวย
+546	underdrawers	กางเกงใน
+547	boxing	มวย
+548	boxing glove	นวมชกมวย
+549	boxing ring	เวทีมวย
+550	boy	เด็กผู้ชาย
+551	brace	เครื่องมือจัดฟัน
+552	bracket	ขายึด
+553	braid	ผมเปีย
+554	brain	สมอง
+555	brake	เบรก
+556	brake light	ไฟเบรก
+557	branch	กิ่งไม้
+558	brand	แบรนด์
+559	brandy	บรั่นดี
+560	brass	ทองเหลือง
+561	brass plaque	ป้ายทองเหลือง
+562	bread	ขนมปัง
+563	breadbox	กล่องใส่ขนมปัง
+564	break	การพัก
+565	breakfast	อาหารเช้า
+566	seawall	กำแพงกันคลื่น
+567	chest	หน้าอก
+568	brewery	โรงเบียร์ (โรงผลิต)
+569	brick	อิฐ
+570	brick building	อาคารอิฐ
+571	wall	ผนัง
+572	brickwork	งานก่ออิฐ
+573	wedding dress	ชุดแต่งงาน
+574	bride	เจ้าสาว
+575	groom	เจ้าบ่าว
+576	bridesmaid	เพื่อนเจ้าสาว
+577	bridge	สะพาน
+578	bridle	บังเหียน
+579	briefcase	กระเป๋าเอกสาร
+580	bright	สว่าง
+581	brim	ปีกหมวก
+582	broach	เข็มกลัดติดเสื้อ
+583	broadcasting	การกระจายเสียง
+584	broccoli	บรอกโคลี
+585	bronze	ทองสัมฤทธิ์
+586	bronze medal	เหรียญทองแดง
+587	bronze sculpture	ประติมากรรมสัมฤทธิ์
+588	bronze statue	รูปปั้นสัมฤทธิ์
+589	brooch	เข็มกลัด
+590	creek	ลำธาร
+591	broom	ไม้กวาด
+592	broth	น้ำซุป
+593	brown	สีน้ำตาล
+594	brown bear	หมีสีน้ำตาล
+595	brownie	บราวนี
+596	brunch	บรันช์
+597	brunette	ผู้หญิงผมสีน้ำตาล
+598	brush	แปรง
+599	coyote	หมาป่าโคโยตี
+600	brussels sprout	กะหล่ำดาว
+601	bubble	ฟองอากาศ
+602	bubble gum	หมากฝรั่ง
+603	bubble tea	ชานมไข่มุก
+604	bucket cabinet	ตู้ใส่ถัง
+605	shield	โล่
+606	bud	ดอกตูม
+607	buddha	พระพุทธรูป
+608	buffalo	ควาย
+609	buffet	บุฟเฟต์
+610	bug	แมลง
+611	build	การก่อสร้าง
+612	builder	คนงานก่อสร้าง
+613	building	อาคาร
+614	building block	ตัวต่อของเล่น
+615	building facade	ด้านหน้าอาคาร
+616	building material	วัสดุก่อสร้าง
+617	lamp	โคมไฟ
+618	bull	วัวกระทิง
+619	bulldog	บูลด็อก
+620	bullet	กระสุนปืน
+621	bullet train	รถไฟความเร็วสูง
+622	bulletin board	กระดานปักหมุด
+623	bulletproof vest	เสื้อเกราะกันกระสุน
+624	bullfighting	การสู้วัวกระทิง
+625	megaphone	โทรโข่ง
+626	bullring	สนามสู้วัวกระทิง
+627	bumblebee	ผึ้งบัมเบิลบี
+628	bumper	กันชนรถ
+629	roll	ขนมปังก้อน
+630	bundle	มัด
+631	bungee	บันจี้จัมป์
+632	bunk bed	เตียงสองชั้น
+633	bunker	บังเกอร์
+634	bunny	กระต่ายน้อย
+635	buoy	ทุ่นลอย
+636	bureau	สำนักงาน
+637	burial chamber	ห้องเก็บศพ
+638	burn	แผลไฟไหม้
+639	burrito	บูร์ริโต
+640	bus	รถบัส
+641	bus driver	คนขับรถบัส
+642	bus interior	ภายในรถบัส
+643	bus station	สถานีขนส่ง
+644	bus stop	ป้ายรถเมล์
+645	bus window	หน้าต่างรถบัส
+646	bush	พุ่มไม้
+647	business	ธุรกิจ
+648	business card	นามบัตร
+649	business executive	ผู้บริหาร
+650	business suit	ชุดสูทธุรกิจ
+651	business team	ทีมธุรกิจ
+652	business woman	นักธุรกิจหญิง
+653	businessman	นักธุรกิจ
+654	bust	รูปปั้นครึ่งตัว
+655	butcher	คนขายเนื้อ
+656	butchers shop	ร้านขายเนื้อ
+657	butte	เนินยอดตัด
+658	butter	เนย
+659	cream	ครีม
+660	butterfly	ผีเสื้อ
+661	butterfly house	บ้านผีเสื้อ
+662	button	กระดุม
+663	buttonwood	ต้นเพลน
+664	buy	การซื้อ
+665	taxi	แท็กซี่
+666	cabana	กระท่อมริมสระ
+667	cabbage	กะหล่ำปลี
+668	cabin	กระท่อม
+669	cabin car	ตู้กระเช้า
+670	cabinet	ตู้
+671	cabinetry	ชุดตู้
+672	cable	สายเคเบิล
+673	cable car	กระเช้าลอยฟ้า
+674	cactus	กระบองเพชร
+675	cafe	คาเฟ่
+676	canteen	โรงอาหาร
+677	cage	กรง
+678	cake	เค้ก
+679	cake stand	ขาตั้งเค้ก
+680	calculator	เครื่องคิดเลข
+681	caldron	หม้อใหญ่
+682	calendar	ปฏิทิน
+683	calf	ลูกวัว
+684	call	การโทรศัพท์
+685	phone box	ตู้โทรศัพท์
+686	calligraphy	การเขียนพู่กัน
+687	calm	สงบ
+688	camcorder	กล้องวิดีโอ
+689	camel	อูฐ
+690	camera	กล้องถ่ายรูป
+691	camera lens	เลนส์กล้อง
+692	camouflage	ลายพราง
+693	camp	ค่าย
+694	camper	รถบ้าน
+695	campfire	ไฟแคมป์
+696	camping	การตั้งแคมป์
+697	campsite	ลานกางเต็นท์
+698	campus	วิทยาเขต
+699	can	กระป๋อง
+700	can opener	ที่เปิดกระป๋อง
+701	canal	คลอง
+702	canary	นกคีรีบูน
+703	cancer	มะเร็ง
+704	candle	เทียน
+705	candle holder	เชิงเทียน
+706	candy	ลูกอม
+707	candy bar	ช็อกโกแลตแท่ง
+708	candy cane	ลูกอมไม้เท้า
+709	candy store	ร้านขนม
+710	cane	ไม้เท้า
+711	jar	โหล
+712	cannon	ปืนใหญ่
+713	canopy	หลังคาผ้าใบ
+714	canopy bed	เตียงมีเสา
+715	cantaloupe	แคนตาลูป
+716	cantilever bridge	สะพานคานยื่น
+717	canvas	ผ้าใบวาดภาพ
+718	canyon	หุบเขาลึก
+719	cap	หมวกแก๊ปทรงแบน
+720	cape	ผ้าคลุมไหล่
+721	cape cod	เคปคอด
+722	cappuccino	คาปูชิโน
+723	capsule	แคปซูล
+724	captain	กัปตัน
+725	capture	การจับ
+726	car	รถยนต์
+727	car dealership	ตัวแทนจำหน่ายรถยนต์
+728	car door	ประตูรถยนต์
+729	car interior	ภายในรถยนต์
+730	car logo	โลโก้รถยนต์
+731	car mirror	กระจกมองข้างรถ
+732	parking lot	ลานจอดรถ
+733	car seat	เบาะรถยนต์
+734	car show	งานโชว์รถ
+735	car wash	ร้านล้างรถ
+736	car window	หน้าต่างรถยนต์
+737	caramel	คาราเมล
+738	card	การ์ด
+739	card game	เกมไพ่
+740	cardboard	กระดาษแข็ง
+741	cardboard box	กล่องกระดาษลูกฟูก
+742	cardigan	เสื้อคาร์ดิแกน
+743	cardinal	พระคาร์ดินัล
+744	cargo	สินค้าขนส่ง
+745	cargo aircraft	เครื่องบินขนส่งสินค้า
+746	cargo ship	เรือสินค้า
+747	caribbean	แคริบเบียน
+748	carnation	ดอกคาร์เนชัน
+749	carnival	งานคาร์นิวัล
+750	carnivore	สัตว์กินเนื้อ
+751	carousel	ม้าหมุน
+752	carp	ปลาคาร์ป
+753	carpenter	ช่างไม้
+754	carpet	พรม
+755	slipper	รองเท้าแตะในบ้าน
+756	house finch	นกเฮาส์ฟินช์
+757	coach	โค้ช
+758	dalmatian	ดัลเมเชียน
+759	aircraft carrier	เรือบรรทุกเครื่องบิน
+760	carrot	แครอท
+761	carrot cake	เค้กแครอท
+762	carry	การแบก
+763	cart	รถเข็น
+764	carton	กล่องกระดาษ
+765	cartoon	การ์ตูน
+766	cartoon character	ตัวการ์ตูน
+767	cartoon illustration	ภาพประกอบการ์ตูน
+768	cartoon style	สไตล์การ์ตูน
+769	carve	การแกะสลัก
+770	case	ซอง (กล่องใส่)
+771	cash	เงินสด
+772	cashew	เม็ดมะม่วงหิมพานต์
+773	casino	คาสิโน
+774	casserole	อาหารอบ
+775	cassette	ตลับเทป
+776	cassette deck	เครื่องเล่นเทป
+777	plaster bandage	เฝือก
+778	casting	การหล่อ
+779	castle	ปราสาท
+780	cat	แมว
+781	cat bed	ที่นอนแมว
+782	cat food	อาหารแมว
+783	cat furniture	เฟอร์นิเจอร์แมว
+784	cat tree	คอนโดแมว
+785	catacomb	สุสานใต้ดิน
+786	catamaran	เรือคาตามารัน
+787	catamount	เสือพูมา
+788	catch	การรับลูก
+789	catcher	ผู้รับลูก
+790	caterpillar	หนอนผีเสื้อ
+791	catfish	ปลาดุก
+792	cathedral	มหาวิหาร
+793	cattle	วัวควาย
+794	catwalk	แคตวอล์ก
+795	catwalk show	แฟชั่นโชว์
+796	cauliflower	กะหล่ำดอก
+797	cave	ถ้ำ
+798	caviar	คาเวียร์
+799	CD	ซีดี
+800	CD player	เครื่องเล่นซีดี
+801	cedar	ต้นซีดาร์
+802	ceiling	เพดาน
+803	ceiling fan	พัดลมเพดาน
+804	celebrate	การเฉลิมฉลอง
+805	celebration	งานฉลอง
+806	celebrity	คนดัง
+807	celery	ขึ้นฉ่าย
+808	cello	เชลโล
+809	smartphone	สมาร์ตโฟน
+810	cement	ซีเมนต์
+811	graveyard	สุสาน
+812	centerpiece	ของตกแต่งกลางโต๊ะ
+813	centipede	ตะขาบ
+814	ceramic	เซรามิก
+815	ceramic tile	กระเบื้องเซรามิก
+816	cereal	ซีเรียล
+817	ceremony	พิธี
+818	certificate	ใบประกาศนียบัตร
+819	chain	โซ่
+820	chain saw	เลื่อยยนต์
+821	chair	เก้าอี้
+822	chairlift	กระเช้าเก้าอี้
+823	daybed	เดย์เบด
+824	chalet	ชาเลต์
+825	chalice	ถ้วยศักดิ์สิทธิ์
+826	chalk	ชอล์ก
+827	chamber	ห้อง (ช่อง)
+828	chameleon	กิ้งก่าคาเมเลียน
+829	champagne	แชมเปญ
+830	champagne flute	แก้วแชมเปญ
+831	champion	แชมป์
+832	championship	การแข่งขันชิงแชมป์
+833	chandelier	โคมระย้า
+834	changing table	โต๊ะเปลี่ยนผ้าอ้อม
+835	channel	ช่องแคบ
+836	chap	หนุ่ม
+837	chapel	โบสถ์น้อย
+838	character sculpture	ประติมากรรมรูปคน
+839	charcoal	ถ่าน
+840	charge	การชาร์จ
+841	charger	ที่ชาร์จ
+842	chariot	รถม้าศึก
+843	charity	การกุศล
+844	charity event	งานการกุศล
+845	charm	จี้ห้อยเครื่องประดับ
+846	graph	กราฟ
+847	chase	การไล่ล่า
+848	chassis	แชสซี
+849	check	เช็ค
+850	checkbook	สมุดเช็ค
+851	chessboard	กระดานหมากรุก
+852	checklist	รายการตรวจสอบ
+853	cheer	การโห่ร้องเชียร์
+854	cheerlead	เชียร์ลีดดิ้ง
+855	cheese	ชีส
+856	cheeseburger	ชีสเบอร์เกอร์
+857	cheesecake	ชีสเค้ก
+858	cheetah	เสือชีตาห์
+859	chef	เชฟ
+860	chemical compound	สารประกอบเคมี
+861	chemist	นักเคมี
+862	chemistry	เคมี
+863	chemistry lab	ห้องปฏิบัติการเคมี
+864	cheongsam	กี่เพ้า
+865	cherry	เชอร์รี
+866	cherry blossom	ดอกซากุระ
+867	cherry tomato	มะเขือเทศเชอร์รี
+868	cherry tree	ต้นเชอร์รี
+869	chess	หมากรุก
+870	chestnut	เกาลัด
+871	chicken	ไก่
+872	chicken breast	อกไก่
+873	chicken coop	เล้าไก่
+874	chicken salad	สลัดไก่
+875	chicken wing	ปีกไก่
+876	garbanzo	ถั่วลูกไก่
+877	chiffonier	ตู้ลิ้นชัก
+878	chihuahua	ชิวาวา
+879	child	เด็ก
+880	child actor	นักแสดงเด็ก
+881	childs room	ห้องเด็ก
+882	chile	พริก
+883	chili dog	ชิลีด็อก
+884	chimney	ปล่องไฟ
+885	chimpanzee	ชิมแปนซี
+886	chinaware	เครื่องลายคราม
+887	chinese cabbage	ผักกาดขาว
+888	chinese garden	สวนจีน
+889	chinese knot	เงื่อนจีน
+890	chinese rose	กุหลาบจีน
+891	chinese tower	หอคอยจีน
+892	chip	ชิป
+893	chipmunk	กระแตลาย
+894	chisel	สิ่ว
+895	chocolate	ช็อกโกแลต
+896	chocolate bar	ช็อกโกแลตแผ่น
+897	chocolate cake	เค้กช็อกโกแลต
+898	chocolate chip	ช็อกโกแลตชิป
+899	chocolate chip cookie	คุกกี้ช็อกโกแลตชิป
+900	chocolate milk	นมช็อกโกแลต
+901	chocolate mousse	มูสช็อกโกแลต
+902	truffle	ทรัฟเฟิล
+903	choir	คณะนักร้องประสานเสียง
+904	kitchen knife	มีดทำครัว
+905	cutting board	เขียง
+906	chopstick	ตะเกียบ
+907	christmas	คริสต์มาส
+908	christmas ball	ลูกบอลคริสต์มาส
+909	christmas card	การ์ดคริสต์มาส
+910	christmas decoration	ของตกแต่งคริสต์มาส
+911	christmas dinner	อาหารค่ำคริสต์มาส
+912	christmas eve	คืนก่อนคริสต์มาส
+913	christmas hat	หมวกซานตา
+914	christmas light	ไฟประดับ
+915	christmas market	ตลาดคริสต์มาส
+916	christmas ornament	เครื่องประดับต้นคริสต์มาส
+917	christmas tree	ต้นคริสต์มาส
+918	chrysanthemum	ดอกเบญจมาศ
+919	church	โบสถ์
+920	church tower	หอโบสถ์
+921	cider	ไซเดอร์
+922	cigar	ซิการ์
+923	cigar box	กล่องซิการ์
+924	cigarette	บุหรี่
+925	cigarette case	ซองบุหรี่
+926	waistband	ขอบเอวกางเกง
+927	cinema	โรงภาพยนตร์
+928	photographer	ช่างภาพ
+929	cinnamon	อบเชย
+930	circle	วงกลม
+931	circuit	วงจรไฟฟ้า
+932	circuit board	แผงวงจร
+933	circus	ละครสัตว์
+934	water tank	ถังเก็บน้ำ
+935	citrus fruit	ผลไม้ตระกูลส้ม
+936	city	เมือง
+937	city bus	รถเมล์ในเมือง
+938	city hall	ศาลาว่าการเมือง
+939	city nightview	เมืองยามค่ำคืน
+940	city park	สวนสาธารณะในเมือง
+941	city skyline	เส้นขอบฟ้าเมือง
+942	city square	จัตุรัสเมือง
+943	city street	ถนนในเมือง
+944	city wall	กำแพงเมือง
+945	city view	ทิวทัศน์เมือง
+946	clam	หอยสองฝา
+947	clarinet	คลาริเน็ต
+948	clasp	ตัวล็อก
+949	class	ชั้นเรียน
+950	classic	คลาสสิก
+951	classroom	ห้องเรียน
+952	clavicle	กระดูกไหปลาร้า
+953	claw	กรงเล็บ
+954	clay	ดินเหนียว
+955	pottery	เครื่องปั้นดินเผา
+956	clean	การทำความสะอาด
+957	clean room	ห้องปลอดเชื้อ
+958	cleaner	พนักงานทำความสะอาด
+959	cleaning product	ผลิตภัณฑ์ทำความสะอาด
+960	clear	ใส
+961	cleat	รองเท้าสตั๊ด
+962	clementine	ส้มเคลเมนไทน์
+963	client	ลูกค้า
+964	cliff	หน้าผา
+965	climb	การปีนป่าย
+966	climb mountain	การปีนเขา
+967	climber	นักปีนเขา
+968	clinic	คลินิก
+969	clip	คลิปหนีบ
+970	clip art	คลิปอาร์ต
+971	clipboard	คลิปบอร์ด
+972	clipper	ปัตตาเลี่ยน
+973	clivia	ดอกคลิเวีย
+974	cloak	เสื้อคลุม
+975	clogs	รองเท้าไม้
+976	close-up	ภาพระยะใกล้
+977	closet	ตู้เสื้อผ้าในผนัง
+978	cloth	ผ้า
+979	clothe	เสื้อผ้า
+980	clothing	เครื่องแต่งกาย
+981	clothespin	ไม้หนีบผ้า
+982	clothesline	ราวตากผ้า
+983	clothing store	ร้านเสื้อผ้า
+984	cloud	เมฆ
+985	cloud forest	ป่าเมฆ
+986	cloudy	เมฆมาก
+987	clover	โคลเวอร์
+988	joker	ตัวโจ๊กเกอร์
+989	clown fish	ปลาการ์ตูน
+990	club	คลับ
+991	clutch	คลัตช์
+992	clutch bag	กระเป๋าคลัตช์
+993	coal	ถ่านหิน
+994	coast	ชายฝั่ง
+995	coat	เสื้อโค้ท
+996	coatrack	ราวแขวนเสื้อ
+997	cob	ซังข้าวโพด
+998	cock	ไก่ตัวผู้
+999	cockatoo	นกกระตั้ว
+1000	cocker	ค็อกเกอร์สแปเนียล
+1001	cockpit	ห้องนักบิน
+1002	roach	แมลงสาบ
+1003	cocktail	ค็อกเทล
+1004	cocktail dress	ชุดค็อกเทล
+1005	cocktail shaker	เชคเกอร์
+1006	cocktail table	โต๊ะข้าง
+1007	cocoa	โกโก้
+1008	coconut	มะพร้าว
+1009	coconut tree	ต้นมะพร้าว
+1010	coffee	กาแฟ
+1011	coffee bean	เมล็ดกาแฟ
+1012	coffee cup	ถ้วยกาแฟ
+1013	coffee machine	เครื่องชงกาแฟ
+1014	coffee shop	ร้านกาแฟ
+1015	coffeepot	กาน้ำกาแฟ
+1016	coffin	โลงศพ
+1017	cognac	คอนญัก
+1018	spiral	เกลียว
+1019	coin	เหรียญ
+1020	coke	โคล่า
+1021	colander	กระชอน
+1022	cold	ความหนาว
+1023	slaw	สลัดกะหล่ำ
+1024	collaboration	การร่วมมือ
+1025	collage	ภาพตัดปะ
+1026	collection	ของสะสม
+1027	college student	นักศึกษา
+1028	sheepdog	สุนัขต้อนแกะ
+1029	crash	การชน
+1030	color	สี
+1031	coloring book	สมุดระบายสี
+1032	coloring material	อุปกรณ์ระบายสี
+1033	pony	ม้าแคระ
+1034	pillar	เสา
+1035	comb	หวี
+1036	combination lock	กุญแจรหัส
+1037	comic	คอมิก
+1038	comedy	ตลก
+1039	comedy film	ภาพยนตร์ตลก
+1040	comet	ดาวหาง
+1041	comfort	ความสบาย
+1042	comfort food	อาหารปลอบใจ
+1043	comic book	หนังสือการ์ตูน
+1044	comic book character	ตัวละครการ์ตูน
+1045	comic strip	การ์ตูนช่อง
+1046	commander	ผู้บัญชาการ
+1047	commentator	ผู้บรรยาย
+1048	community	ชุมชน
+1049	commuter	ผู้เดินทางไปทำงาน
+1050	company	บริษัท
+1051	compass	เข็มทิศ
+1052	compete	การแข่งขัน (กีฬา)
+1053	contest	การประกวด
+1054	competitor	ผู้เข้าแข่งขัน
+1055	composer	นักแต่งเพลง
+1056	composition	การจัดองค์ประกอบ
+1057	compost	ปุ๋ยหมัก
+1058	computer	คอมพิวเตอร์
+1059	computer box	เคสคอมพิวเตอร์
+1060	computer chair	เก้าอี้สำนักงาน
+1061	computer desk	โต๊ะคอมพิวเตอร์
+1062	keyboard	แป้นพิมพ์
+1063	computer monitor	จอคอมพิวเตอร์
+1064	computer room	ห้องคอมพิวเตอร์
+1065	computer screen	หน้าจอคอมพิวเตอร์
+1066	computer tower	คอมพิวเตอร์ทาวเวอร์
+1067	concept car	รถยนต์ต้นแบบ
+1068	concert	คอนเสิร์ต
+1069	concert hall	หอแสดงดนตรี
+1070	conch	หอยสังข์
+1071	concrete	คอนกรีต
+1072	condiment	เครื่องปรุงรส
+1073	condom	ถุงยางอนามัย
+1074	condominium	คอนโดมิเนียม
+1075	conductor	วาทยกร
+1076	cone	กรวย
+1077	meeting	การประชุม
+1078	conference center	ศูนย์ประชุม
+1079	conference hall	ห้องประชุมใหญ่
+1080	meeting room	ห้องประชุม
+1081	confetti	กระดาษโปรย
+1082	conflict	ความขัดแย้ง
+1083	confluence	จุดบรรจบของแม่น้ำ
+1084	connect	การเชื่อมต่อ
+1085	connector	หัวต่อ
+1086	conservatory	เรือนกระจก
+1087	constellation	กลุ่มดาว
+1088	construction site	ไซต์ก่อสร้าง
+1089	construction worker	คนงานก่อสร้าง (ไซต์)
+1090	contain	บรรจุ
+1091	container	ภาชนะ
+1092	container ship	เรือคอนเทนเนอร์
+1093	continent	ทวีป
+1094	profile	ภาพด้านข้าง
+1095	contract	สัญญา
+1096	control	การควบคุม
+1097	control tower	หอบังคับการบิน
+1098	convenience store	ร้านสะดวกซื้อ
+1099	convention	การประชุมใหญ่
+1100	conversation	การสนทนา
+1101	converter	อะแดปเตอร์
+1102	convertible	รถเปิดประทุน
+1103	transporter	รถตู้ขนส่ง
+1104	cook	พ่อครัว
+1105	cooking	การทำอาหาร
+1106	cooking spray	สเปรย์น้ำมัน
+1107	cooker	เตาหุงต้ม
+1108	cool	เท่
+1109	cooler	กระติกน้ำแข็ง
+1110	copper	ทองแดง
+1111	copy	สำเนา
+1112	coral	ปะการัง
+1113	coral reef	แนวปะการัง
+1114	rope	เชือก
+1115	corded phone	โทรศัพท์มีสาย
+1116	liquor	สุรา
+1117	corgi	คอร์กี
+1118	cork	จุกคอร์ก
+1119	corkboard	บอร์ดไม้ก๊อก
+1120	cormorant	นกกาน้ำ
+1121	corn	ข้าวโพด
+1122	corn field	ไร่ข้าวโพด
+1123	cornbread	ขนมปังข้าวโพด
+1124	corner	มุมห้อง
+1125	trumpet	ทรัมเป็ต
+1126	cornice	บัวผนัง
+1127	cornmeal	แป้งข้าวโพด
+1128	corral	คอกสัตว์
+1129	corridor	โถงทางเดิน
+1130	corset	ชุดรัดตัว
+1131	cosmetic	เครื่องสำอาง
+1132	cosmetics brush	แปรงแต่งหน้า
+1133	cosmetics mirror	กระจกแต่งหน้า
+1134	cosplay	คอสเพลย์
+1135	costume	เครื่องแต่งกายแฟนซี
+1136	costumer film designer	นักออกแบบเครื่องแต่งกาย
+1137	infant bed	เตียงเด็กอ่อน
+1138	cottage	กระท่อมชนบท
+1139	cotton	ฝ้าย
+1140	cotton candy	สายไหม
+1141	couch	โซฟา
+1142	countdown	การนับถอยหลัง
+1143	counter	เคาน์เตอร์
+1144	counter top	ท็อปเคาน์เตอร์
+1145	country artist	นักร้องคันทรี
+1146	country house	บ้านในชนบท
+1147	country lane	ทางเดินในชนบท
+1148	country pop artist	นักร้องคันทรีป๊อป
+1149	countryside	ชนบท
+1150	coupe	รถคูเป้
+1151	couple	คู่รัก
+1152	couple photo	ภาพคู่
+1153	courgette	ซูกินี
+1154	course	หลักสูตร
+1155	court	สนามกีฬา (คอร์ต)
+1156	courthouse	ศาล
+1157	courtyard	ลานกลางบ้าน
+1158	cousin	ลูกพี่ลูกน้อง
+1159	coverall	ชุดหมีช่าง
+1160	cow	วัว
+1161	cowbell	กระดิ่งวัว
+1162	cowboy	คาวบอย
+1163	cowboy boot	รองเท้าบูตคาวบอย
+1164	cowboy hat	หมวกคาวบอย
+1165	crab	ปู
+1166	crabmeat	เนื้อปู
+1167	crack	รอยแตก
+1168	cradle	เปล
+1169	craft	งานฝีมือ
+1170	craftsman	ช่างฝีมือ
+1171	cranberry	แครนเบอร์รี
+1172	crane	ปั้นจั่น
+1173	crape	ผ้าเครป
+1174	crapper	ส้วม
+1175	crate	ลังไม้
+1176	crater lake	ทะเลสาบปล่องภูเขาไฟ
+1177	lobster	กุ้งมังกร
+1178	crayon	สีเทียน
+1179	cream cheese	ครีมชีส
+1180	cream pitcher	เหยือกนม
+1181	create	การสร้างสรรค์
+1182	creature	สิ่งมีชีวิตประหลาด
+1183	credit card	บัตรเครดิต
+1184	crescent	จันทร์เสี้ยว
+1185	croissant	ครัวซองต์
+1186	crest	ตราประจำตระกูล
+1187	crew	ลูกเรือ
+1188	cricket	คริกเก็ต
+1189	cricket ball	ลูกคริกเก็ต
+1190	cricket team	ทีมคริกเก็ต
+1191	cricketer	นักคริกเก็ต
+1192	crochet	งานถักโครเชต์
+1193	crock pot	หม้อตุ๋นไฟฟ้า
+1194	crocodile	จระเข้
+1195	crop	พืชผล
+1196	crop top	เสื้อครอปท็อป
+1197	cross	ไม้กางเขน
+1198	crossbar	คานขวาง
+1199	crossroad	ทางแยก
+1200	crosstalk	ตลกคู่
+1201	crosswalk	ทางม้าลาย
+1202	crouton	ขนมปังกรอบชิ้นเล็ก
+1203	crow	อีกา
+1204	crowbar	ชะแลง
+1205	crowd	ฝูงชน
+1206	crowded	แออัด
+1207	crown	มงกุฎ
+1208	crt screen	จอซีอาร์ที
+1209	crucifix	ไม้กางเขนพระเยซู
+1210	cruise	การล่องเรือสำราญ
+1211	cruise ship	เรือสำราญ
+1212	cruiser	เรือลาดตระเวน
+1213	crumb	เศษขนมปัง
+1214	crush	การบดขยี้
+1215	crutch	ไม้ค้ำยัน
+1216	crystal	คริสตัล
+1217	cub	ลูกสัตว์
+1218	cube	ลูกบาศก์
+1219	cucumber	แตงกวา
+1220	cue	ไม้คิว
+1221	cuff	ข้อมือเสื้อ
+1222	cufflink	กระดุมข้อมือเสื้อ
+1223	cuisine	อาหารประจำชาติ
+1224	farmland	พื้นที่เกษตร
+1225	cup	ถ้วย
+1226	cupcake	คัพเค้ก
+1227	cupid	กามเทพ
+1228	curb	ขอบทางเท้า
+1229	curl	ผมลอน
+1230	hair roller	โรลม้วนผม
+1231	currant	ลูกเคอร์แรนต์
+1232	currency	สกุลเงิน
+1233	curry	แกงกะหรี่
+1234	curtain	ผ้าม่าน
+1235	curve	เส้นโค้ง
+1236	pad	เบาะรอง
+1237	customer	ลูกค้า (ผู้ซื้อ)
+1238	cut	การตัด
+1239	cutlery	ช้อนส้อม
+1240	cycle	วัฏจักร
+1241	cycling	การปั่นจักรยาน
+1242	cyclone	พายุไซโคลน
+1243	cylinder	ทรงกระบอก
+1244	cymbal	ฉาบ
+1245	cypress	ต้นไซเปรส
+1246	cypress tree	ต้นสนไซเปรส
+1247	dachshund	ดัชชุนด์
+1248	daffodil	ดอกแดฟโฟดิล
+1249	dagger	มีดสั้น
+1250	dahlia	ดอกรักเร่
+1251	daikon	หัวไชเท้า
+1252	dairy	ผลิตภัณฑ์นม
+1253	daisy	ดอกเดซี
+1254	dam	เขื่อน
+1255	damage	ความเสียหาย
+1256	damp	ชื้น
+1257	dance	การเต้นรำ
+1258	dance floor	ฟลอร์เต้นรำ
+1259	dance room	ห้องเต้นรำ
+1260	dancer	นักเต้น
+1261	dandelion	ดอกแดนดิไลออน
+1262	dark	มืด
+1263	darkness	ความมืด
+1264	dart	ลูกดอก
+1265	dartboard	กระดานปาเป้า
+1266	dashboard	แผงหน้าปัดรถยนต์
+1267	date	อินทผลัม
+1268	daughter	ลูกสาว
+1269	dawn	รุ่งอรุณ
+1270	day bed	เตียงนั่งเล่น
+1271	daylight	แสงกลางวัน
+1272	deadbolt	กลอนประตู
+1273	death	ความตาย
+1274	debate	การอภิปราย
+1275	debris	ซากปรักหักพัง
+1276	decanter	ขวดเหล้าแก้ว
+1277	deck	ดาดฟ้า
+1278	decker bus	รถบัสสองชั้น
+1279	decor	การตกแต่ง
+1280	decorate	การประดับตกแต่ง
+1281	decorative picture	ภาพตกแต่งผนัง
+1282	deer	กวาง
+1283	defender	กองหลัง
+1284	deity	เทพเจ้า
+1285	delicatessen	ร้านอาหารสำเร็จรูป
+1286	deliver	การส่งของ
+1287	demolition	การรื้อถอน
+1288	monster	สัตว์ประหลาด
+1289	demonstration	การเดินขบวน
+1290	den	โพรงสัตว์
+1291	denim jacket	แจ็กเก็ตยีนส์
+1292	dentist	ทันตแพทย์
+1293	department store	ห้างสรรพสินค้า
+1294	depression	ภาวะซึมเศร้า
+1295	derby	ดาร์บี้
+1296	dermopathy	โรคผิวหนัง
+1297	desert	ทะเลทราย
+1298	desert road	ถนนในทะเลทราย
+1299	design	การออกแบบ
+1300	designer	นักออกแบบ
+1301	table	โต๊ะ
+1302	table lamp	โคมไฟตั้งโต๊ะ
+1303	desktop	พื้นโต๊ะทำงาน
+1304	desktop computer	คอมพิวเตอร์ตั้งโต๊ะ
+1305	dessert	ของหวาน
+1306	destruction	การทำลาย
+1307	detective	นักสืบ
+1308	detergent	ผงซักฟอก
+1309	dew	น้ำค้าง
+1310	dial	หน้าปัด
+1311	diamond	เพชร
+1312	diaper	ผ้าอ้อม
+1313	diaper bag	กระเป๋าผ้าอ้อม
+1314	journal	สมุดบันทึก
+1315	die	ลูกเต๋า
+1316	diet	การควบคุมอาหาร
+1317	excavator	รถขุด
+1318	number	ตัวเลข
+1319	digital clock	นาฬิกาดิจิทัล
+1320	dill	ผักชีลาว
+1321	dinner	อาหารค่ำ
+1322	rowboat	เรือพาย
+1323	dining room	ห้องรับประทานอาหาร
+1324	dinner party	งานเลี้ยงอาหารค่ำ
+1325	dinning table	โต๊ะอาหาร
+1326	dinosaur	ไดโนเสาร์
+1327	dip	ซอสจิ้ม
+1328	diploma	ประกาศนียบัตร
+1329	direct	การกำกับ
+1330	director	ผู้กำกับ
+1331	dirt	พื้นดิน
+1332	dirt bike	รถวิบาก
+1333	dirt field	ลานดิน
+1334	dirt road	ถนนลูกรัง
+1335	dirt track	สนามดิน
+1336	disaster	ภัยพิบัติ
+1337	disciple	สาวก
+1338	disco	ดิสโก้
+1339	disco ball	ลูกบอลดิสโก้
+1340	discotheque	ดิสโกเธค
+1341	disease	โรค
+1342	plate	จาน
+1343	dish antenna	จานดาวเทียม
+1344	dish washer	เครื่องล้างจาน
+1345	dishrag	ผ้าล้างจาน
+1346	dishes	ถ้วยชาม
+1347	dishsoap	น้ำยาล้างจาน
+1348	Disneyland	ดิสนีย์แลนด์
+1349	dispenser	ที่กด
+1350	display	จอแสดงผล
+1351	display window	ตู้โชว์หน้าร้าน
+1352	trench	คูน้ำ
+1353	dive	การดำน้ำ
+1354	diver	นักดำน้ำ
+1355	diving board	แป้นกระโดดน้ำ
+1356	paper cup	แก้วกระดาษ
+1357	dj	ดีเจ
+1358	doberman	โดเบอร์แมน
+1359	dock	ท่าเทียบเรือ
+1360	doctor	แพทย์
+1361	document	เอกสาร
+1362	documentary	ภาพยนตร์สารคดี
+1363	dog	สุนัข
+1364	dog bed	ที่นอนสุนัข
+1365	dog breed	สายพันธุ์สุนัข
+1366	dog collar	ปลอกคอสุนัข
+1367	dog food	อาหารสุนัข
+1368	dog house	บ้านสุนัข
+1369	doll	ตุ๊กตา
+1370	dollar	ดอลลาร์
+1371	dollhouse	บ้านตุ๊กตา
+1372	dolly	รถเข็นของ
+1373	dolphin	โลมา
+1374	dome	โดม
+1375	domicile	ที่พักอาศัย
+1376	domino	โดมิโน
+1377	donkey	ลา
+1378	donut	โดนัท
+1379	doodle	ภาพขีดเขียน
+1380	door	ประตู
+1381	door handle	ลูกบิดประตู
+1382	doormat	พรมเช็ดเท้า
+1383	doorplate	ป้ายหน้าประตู
+1384	doorway	ทางเข้า
+1385	dormitory	หอพัก
+1386	dough	แป้งโด
+1387	downtown	ใจกลางเมือง
+1388	dozer	รถแทรกเตอร์ตีนตะขาบ
+1389	drag	การลาก
+1390	dragon	มังกร
+1391	dragonfly	แมลงปอ
+1392	drain	ท่อระบายน้ำ
+1393	drama	ละคร
+1394	drama film	ภาพยนตร์ดราม่า
+1395	draw	การวาดเส้น
+1396	drawer	ลิ้นชัก
+1397	drawing	ภาพวาดลายเส้น
+1398	drawing pin	หมุดปักกระดาษ
+1399	pigtail	ผมเปียแกละ
+1400	dress	ชุดกระโปรง
+1401	dress hat	หมวกสตรี
+1402	dress shirt	เสื้อเชิ้ต
+1403	dress shoe	รองเท้าหนังทางการ
+1404	dress suit	ชุดสูท
+1405	dresser	ตู้ลิ้นชักเตี้ย
+1406	dressing room	ห้องแต่งตัว
+1407	dribble	การเลี้ยงลูก
+1408	drift	การดริฟต์
+1409	driftwood	ขอนไม้ลอยน้ำ
+1410	drill	สว่าน
+1411	drink	เครื่องดื่ม (ดื่ม)
+1412	drinking water	น้ำดื่ม
+1413	drive	การขับรถ
+1414	driver	คนขับ
+1415	driveway	ทางรถเข้าบ้าน
+1416	drone	โดรน
+1417	drop	หยดน้ำ
+1418	droplight	โคมไฟห้อย
+1419	dropper	หลอดหยด
+1420	drought	ความแห้งแล้ง
+1421	medicine	ยา
+1422	pharmacy	ร้านขายยา
+1423	drum	กลอง
+1424	drummer	มือกลอง
+1425	drumstick	ไม้ตีกลอง
+1426	dry	แห้ง
+1427	duchess	ดัชเชส
+1428	duck	เป็ด
+1429	duckbill	ตุ่นปากเป็ด
+1430	duckling	ลูกเป็ด
+1431	duct tape	เทปผ้า
+1432	dude	หมอนี่
+1433	duet	การร้องคู่
+1434	duffel	ถุงทะเล
+1435	canoe	เรือแคนู
+1436	dumbbell	ดัมเบล
+1437	dumpling	เกี๊ยว
+1438	dune	เนินทราย
+1439	dunk	การดังก์
+1440	durian	ทุเรียน
+1441	dusk	พลบค่ำ
+1442	dust	ฝุ่น
+1443	garbage truck	รถขยะ
+1444	dustpan	ที่โกยผง
+1445	duvet	ผ้านวม
+1446	DVD	ดีวีดี
+1447	dye	สีย้อม
+1448	eagle	นกอินทรี
+1449	ear	หู
+1450	earmuff	ที่ปิดหูกันหนาว
+1451	earphone	หูฟัง
+1452	earplug	ที่อุดหู
+1453	earring	ต่างหู
+1454	earthquake	แผ่นดินไหว
+1455	easel	ขาตั้งภาพ
+1456	easter	อีสเตอร์
+1457	easter bunny	กระต่ายอีสเตอร์
+1458	easter egg	ไข่อีสเตอร์
+1459	eat	การกิน
+1460	restaurant	ร้านอาหาร
+1461	eclair	เอแคลร์
+1462	eclipse	สุริยุปราคา
+1463	ecosystem	ระบบนิเวศ
+1464	edit	การแก้ไข
+1465	education	การศึกษา
+1466	educator	นักการศึกษา
+1467	eel	ปลาไหล
+1468	egg	ไข่
+1469	egg roll	ปอเปี๊ยะ
+1470	egg tart	ทาร์ตไข่
+1471	eggbeater	ตะกร้อตีไข่
+1472	egret	นกยาง
+1473	Eiffel tower	หอไอเฟล
+1474	elastic band	หนังยาง
+1475	senior	ผู้สูงอายุ
+1476	electric chair	เก้าอี้ไฟฟ้า
+1477	electric drill	สว่านไฟฟ้า
+1478	electrician	ช่างไฟฟ้า
+1479	electricity	ไฟฟ้า
+1480	electron	อิเล็กตรอน
+1481	electronic	อิเล็กทรอนิกส์
+1482	elephant	ช้าง
+1483	elevation map	แผนที่ความสูง
+1484	elevator	ลิฟต์
+1485	elevator car	ห้องโดยสารลิฟต์
+1486	elevator door	ประตูลิฟต์
+1487	elevator lobby	โถงลิฟต์
+1488	elevator shaft	ช่องลิฟต์
+1489	embankment	คันดิน
+1490	embassy	สถานทูต
+1491	embellishment	ลวดลายประดับ
+1492	ember	ถ่านไฟแดง
+1493	emblem	ตราสัญลักษณ์
+1494	embroidery	งานปัก
+1495	emerald	มรกต
+1496	emergency	เหตุฉุกเฉิน
+1497	emergency service	หน่วยกู้ภัย
+1498	emergency vehicle	รถฉุกเฉิน
+1499	emotion	อารมณ์
+1500	Empire State Building	ตึกเอ็มไพร์สเตต
+1501	enamel	เคลือบอีนาเมล
+1502	enclosure	คอกกั้นสัตว์
+1503	side table	โต๊ะวางของข้าง
+1504	energy	พลังงาน
+1505	engagement	การหมั้น
+1506	engagement ring	แหวนหมั้น
+1507	engine	เครื่องยนต์
+1508	engine room	ห้องเครื่อง
+1509	engineer	วิศวกร
+1510	engineering	วิศวกรรม
+1511	english shorthair	บริติชชอร์ตแฮร์
+1512	ensemble	วงดนตรีกลุ่ม
+1513	enter	การเข้า
+1514	entertainer	นักแสดงบันเทิง
+1515	entertainment	ความบันเทิง
+1516	entertainment center	ตู้วางทีวี
+1517	entrance	ทางเข้า (อาคาร)
+1518	entrance hall	โถงทางเข้า
+1519	envelope	ซองจดหมาย
+1520	equestrian	นักขี่ม้า
+1521	equipment	อุปกรณ์
+1522	eraser	ยางลบ
+1523	erhu	ซอเอ้อหู
+1524	erosion	การกัดเซาะ
+1525	escalator	บันไดเลื่อน
+1526	escargot	หอยทากเอสคาร์โก
+1527	espresso	เอสเพรสโซ
+1528	estate	คฤหาสน์พร้อมที่ดิน
+1529	estuary	ปากแม่น้ำ
+1530	eucalyptus tree	ต้นยูคาลิปตัส
+1531	evening	ตอนเย็น
+1532	evening dress	ชุดราตรี
+1533	evening light	แสงยามเย็น
+1534	evening sky	ท้องฟ้ายามเย็น
+1535	evening sun	ดวงอาทิตย์ยามเย็น
+1536	event	งานอีเวนต์
+1537	evergreen	พืชไม่ผลัดใบ
+1538	ewe	แกะตัวเมีย
+1539	excavation	การขุดค้น
+1540	exercise	การออกกำลังกาย
+1541	exhaust hood	เครื่องดูดควัน
+1542	exhibition	นิทรรศการ
+1543	exit	ทางออก
+1544	explorer	นักสำรวจ
+1545	explosion	การระเบิด
+1546	extension cord	สายพ่วง
+1547	extinguisher	ถังดับเพลิง
+1548	extractor	เครื่องดูดอากาศ
+1549	extrude	การอัดรีด
+1550	eye	ตา
+1551	eye shadow	อายแชโดว์
+1552	eyebrow	คิ้ว
+1553	eyeliner	อายไลเนอร์
+1554	fabric	ผ้า (สิ่งทอ)
+1555	fabric store	ร้านขายผ้า
+1556	facade	ด้านหน้าตึก
+1557	face	ใบหน้า
+1558	face close-up	ใบหน้าระยะใกล้
+1559	face powder	แป้งฝุ่น
+1560	face towel	ผ้าเช็ดหน้า
+1561	facial tissue holder	กล่องทิชชู
+1562	facility	สิ่งอำนวยความสะดวก
+1563	factory	โรงงาน
+1564	factory workshop	โรงงานผลิต
+1565	fair	งานแสดงสินค้า
+1566	fairground	งานวัด
+1567	fairy	นางฟ้า
+1568	falcon	เหยี่ยวฟอลคอน
+1569	fall	ฤดูใบไม้ร่วง
+1570	family	ครอบครัว
+1571	family car	รถครอบครัว
+1572	family photo	ภาพครอบครัว
+1573	family room	ห้องนั่งเล่นครอบครัว
+1574	fan	พัดลม
+1575	fang	เขี้ยว
+1576	farm	ฟาร์ม
+1577	farmer	เกษตรกร
+1578	farmer market	ตลาดเกษตรกร
+1579	farmhouse	บ้านไร่
+1580	fashion	แฟชั่น
+1581	fashion accessory	เครื่องประดับแฟชั่น (เสริม)
+1582	fashion designer	นักออกแบบแฟชั่น
+1583	fashion girl	สาวแฟชั่น
+1584	fashion illustration	ภาพประกอบแฟชั่น
+1585	fashion look	ลุคแฟชั่น
+1586	fashion model	นางแบบ
+1587	fashion show	งานแฟชั่นโชว์
+1588	fast food	ฟาสต์ฟู้ด
+1589	fastfood restaurant	ร้านฟาสต์ฟู้ด
+1590	father	พ่อ
+1591	faucet	ก๊อกน้ำ
+1592	fault	รอยเลื่อน
+1593	fauna	สัตว์ประจำถิ่น
+1594	fawn	ลูกกวาง
+1595	fax	โทรสาร
+1596	feast	งานเลี้ยงฉลอง
+1597	feather	ขนนก
+1598	fedora	หมวกเฟดอรา
+1599	feed	อาหารสัตว์
+1600	feedbag	ถุงอาหารสัตว์
+1601	feeding	การให้อาหาร
+1602	feeding chair	เก้าอี้สูงเด็ก
+1603	feline	สัตว์ตระกูลแมว
+1604	mountain lion	สิงโตภูเขา
+1605	fence	รั้ว
+1606	fender	บังโคลน
+1607	fern	เฟิร์น
+1608	ferret	เฟอร์เร็ต
+1609	ferris wheel	ชิงช้าสวรรค์
+1610	ferry	เรือข้ามฟาก
+1611	fertilizer	ปุ๋ย
+1612	festival	เทศกาล
+1613	fiber	เส้นใย
+1614	fiction	เรื่องแต่ง
+1615	fiction book	นวนิยาย
+1616	field	ทุ่งนา
+1617	field road	ทางเดินในทุ่ง
+1618	fig	มะเดื่อ
+1619	fight	การต่อสู้
+1620	figure skater	นักสเก็ตลีลา
+1621	figurine	ตุ๊กตาฟิกเกอร์
+1622	file	ตะไบ
+1623	file photo	ภาพจากคลัง
+1624	file cabinet	ตู้เก็บเอกสาร
+1625	fill	การเติม
+1626	film camera	กล้องฟิล์ม
+1627	film director	ผู้กำกับภาพยนตร์
+1628	film format	ฟอร์แมตฟิล์ม
+1629	film premiere	รอบปฐมทัศน์
+1630	film producer	ผู้อำนวยการสร้างภาพยนตร์
+1631	filming	การถ่ายทำ
+1632	filter	ฟิลเตอร์
+1633	fin	ครีบ
+1634	hand	มือ
+1635	finish line	เส้นชัย
+1636	fir	ต้นเฟอร์
+1637	fir tree	ต้นสนเฟอร์
+1638	fire	ไฟ
+1639	fire alarm	สัญญาณเตือนไฟไหม้
+1640	fire department	หน่วยดับเพลิง
+1641	fire truck	รถดับเพลิง
+1642	fire escape	บันไดหนีไฟ
+1643	fire hose	สายดับเพลิง
+1644	fire pit	หลุมก่อไฟ
+1645	fire station	สถานีดับเพลิง
+1646	firecracker	ประทัด
+1647	fireman	พนักงานดับเพลิง
+1648	fireplace	เตาผิง
+1649	firework	ดอกไม้ไฟ
+1650	firework display	การแสดงดอกไม้ไฟ
+1651	first-aid kit	ชุดปฐมพยาบาล
+1652	fish	ปลา
+1653	fish boat	เรือหาปลา
+1654	fish market	ตลาดปลา
+1655	fish pond	บ่อปลา
+1656	fishbowl	โหลปลา
+1657	fisherman	ชาวประมง
+1658	fishing	การตกปลา
+1659	fishing boat	เรือประมง
+1660	fishing net	แหจับปลา
+1661	fishing pole	คันเบ็ด
+1662	fishing village	หมู่บ้านชาวประมง
+1663	fitness	ฟิตเนส
+1664	fitness course	เส้นทางออกกำลังกาย
+1665	five	ห้า
+1666	fixture	โคมไฟติดตั้ง
+1667	fjord	ฟยอร์ด
+1668	flag	ธง
+1669	flag pole	เสาธง
+1670	flake	เกล็ด
+1671	flame	เปลวไฟ
+1672	flamingo	นกฟลามิงโก
+1673	flannel	ผ้าสักหลาด
+1674	flap	ฝาพับ
+1675	flare	แสงแฟลร์
+1676	flash	แฟลช
+1677	flask	ขวดเหล้าพกพา
+1678	flat	แบน
+1679	flatfish	ปลาลิ้นหมา
+1680	flavor	รสชาติ
+1681	flea	หมัด
+1682	flea market	ตลาดนัดของมือสอง
+1683	fleet	กองเรือ
+1684	flight	เที่ยวบิน
+1685	flight attendant	พนักงานต้อนรับบนเครื่องบิน
+1686	flip	การตีลังกา
+1687	flip-flop	รองเท้าแตะคีบ
+1688	flipchart	ฟลิปชาร์ต
+1689	float	การลอยตัว
+1690	flock	ฝูง
+1691	flood	น้ำท่วม
+1692	floor	พื้น
+1693	floor fan	พัดลมตั้งพื้น
+1694	floor mat	พรมปูพื้น
+1695	floor plan	แผนผังห้อง
+1696	floor window	หน้าต่างสูงจรดพื้น
+1697	floral arrangement	การจัดดอกไม้
+1698	florist	คนจัดดอกไม้
+1699	floss	ไหมขัดฟัน
+1700	flour	แป้ง
+1701	flow	กระแสน้ำ
+1702	flower	ดอกไม้
+1703	flower basket	ตะกร้าดอกไม้
+1704	flower bed	แปลงดอกไม้
+1705	flower box	กระบะดอกไม้
+1706	flower field	ทุ่งดอกไม้
+1707	flower girl	เด็กหญิงโปรยดอกไม้
+1708	flower market	ตลาดดอกไม้
+1709	fluid	ของเหลว
+1710	flush	การกดชักโครก
+1711	flute	ขลุ่ย
+1712	fly	แมลงวัน
+1713	fly fishing	การตกปลาด้วยเหยื่อปลอม
+1714	flyer	ใบปลิว
+1715	horse	ม้า
+1716	foam	โฟม
+1717	fog	หมอก
+1718	foggy	มีหมอก
+1719	foie gra	ฟัวกราส์
+1720	foil	ฟอยล์
+1721	folding chair	เก้าอี้พับ
+1722	leaf	ใบไม้
+1723	folk artist	นักดนตรีพื้นบ้าน
+1724	folk dance	การเต้นรำพื้นเมือง
+1725	folk rock artist	นักดนตรีโฟล์กร็อก
+1726	fondant	ฟองดองต์
+1727	hotpot	หม้อไฟ
+1728	font	แบบอักษร
+1729	food	อาหาร
+1730	food coloring	สีผสมอาหาร
+1731	food court	ศูนย์อาหาร
+1732	food processor	เครื่องเตรียมอาหาร
+1733	food stand	แผงขายอาหาร
+1734	food truck	ฟู้ดทรัก
+1735	foosball	โต๊ะฟุตบอล
+1736	foot	เท้า
+1737	foot bridge	สะพานคนเดิน
+1738	football	ฟุตบอล
+1739	football coach	โค้ชฟุตบอล
+1740	football college game	อเมริกันฟุตบอลระดับมหาวิทยาลัย
+1741	football match	การแข่งขันฟุตบอล
+1742	football field	สนามฟุตบอล
+1743	football game	เกมฟุตบอล
+1744	football helmet	หมวกอเมริกันฟุตบอล
+1745	football player	นักฟุตบอล
+1746	football stadium	สนามกีฬาฟุตบอล
+1747	football team	ทีมฟุตบอล
+1748	path	ทางเดินเท้า
+1749	footprint	รอยเท้า
+1750	footrest	ที่วางเท้า
+1751	footstall	ฐานรอง
+1752	footwear	รองเท้า
+1753	forbidden city	พระราชวังต้องห้าม
+1754	ford	ทางข้ามน้ำตื้น
+1755	forehead	หน้าผาก
+1756	forest	ป่า
+1757	forest fire	ไฟป่า
+1758	forest floor	พื้นป่า
+1759	forest path	ทางเดินในป่า
+1760	forest road	ถนนในป่า
+1761	forge	โรงตีเหล็ก
+1762	fork	ส้อม
+1763	forklift	รถยก
+1764	form	แบบฟอร์ม
+1765	formal garden	สวนแบบประดิษฐ์
+1766	formation	การจัดแถว
+1767	formula 1	ฟอร์มูลาวัน
+1768	fort	ป้อม
+1769	fortification	ป้อมปราการ
+1770	forward	กองหน้า
+1771	fossil	ฟอสซิล
+1772	foundation	ฐานราก
+1773	fountain	น้ำพุ
+1774	fountain pen	ปากกาหมึกซึม
+1775	fox	สุนัขจิ้งจอก
+1776	frame	กรอบ
+1777	freckle	กระ
+1778	highway	ทางหลวง
+1779	lorry	รถบรรทุก
+1780	French	ภาษาฝรั่งเศส
+1781	French bulldog	เฟรนช์บูลด็อก
+1782	French fries	เฟรนช์ฟรายส์
+1783	French toast	เฟรนช์โทสต์
+1784	freshener	น้ำหอมปรับอากาศ
+1785	fridge	ตู้เย็น
+1786	fried chicken	ไก่ทอด
+1787	fried egg	ไข่ดาว
+1788	fried rice	ข้าวผัด
+1789	friendship	มิตรภาพ
+1790	frisbee	จานร่อน
+1791	frog	กบ
+1792	frost	น้ำค้างแข็ง
+1793	frosting	ไอซิ่ง
+1794	frosty	หนาวเย็นจัด
+1795	frozen	แช่แข็ง
+1796	fruit	ผลไม้
+1797	fruit cake	เค้กผลไม้
+1798	fruit dish	จานผลไม้
+1799	fruit market	ตลาดผลไม้
+1800	fruit salad	สลัดผลไม้
+1801	fruit stand	แผงขายผลไม้
+1802	fruit tree	ต้นไม้ผล
+1803	fruits shop	ร้านขายผลไม้
+1804	fry	การทอด
+1805	frying pan	กระทะ
+1806	fudge	ฟัดจ์
+1807	fuel	เชื้อเพลิง
+1808	fume hood	ตู้ดูดควัน
+1809	fun	ความสนุก
+1810	funeral	งานศพ
+1811	fungi	เห็ดรา
+1812	funnel	กรวยกรอก
+1813	fur	ขนสัตว์
+1814	fur coat	เสื้อโค้ทขนสัตว์
+1815	furniture	เฟอร์นิเจอร์
+1816	futon	ฟูก
+1817	gadget	อุปกรณ์ไฮเทค
+1818	muzzle	ที่ครอบปาก
+1819	galaxy	ดาราจักร
+1820	gallery	แกลเลอรี
+1821	game	เกม
+1822	game board	กระดานเกม
+1823	game controller	จอยเกม
+1824	ham	แฮม
+1825	gang	แก๊ง
+1826	garage	โรงรถ
+1827	garage door	ประตูโรงรถ
+1828	garage kit	ฟิกเกอร์ประกอบเอง
+1829	garbage	ขยะ
+1830	garden	สวน
+1831	garden asparagus	หน่อไม้ฝรั่ง (ผัก)
+1832	garden hose	สายยางรดน้ำ
+1833	garden spider	แมงมุมสวน
+1834	gardener	คนสวน
+1835	gardening	การทำสวน
+1836	garfield	การ์ฟิลด์
+1837	gargoyle	การ์กอยล์
+1838	wreath	พวงหรีด
+1839	garlic	กระเทียม
+1840	garment	เครื่องนุ่งห่ม
+1841	gas	แก๊ส
+1842	gas station	ปั๊มน้ำมัน
+1843	gas stove	เตาแก๊ส
+1844	gasmask	หน้ากากกันแก๊ส
+1845	collect	การสะสม
+1846	gathering	การรวมตัว
+1847	gauge	มาตรวัด
+1848	gazebo	ศาลา
+1849	gear	เฟือง
+1850	gecko	ตุ๊กแก
+1851	geisha	เกอิชา
+1852	gel	เจล
+1853	general store	ร้านขายของชำ
+1854	generator	เครื่องกำเนิดไฟฟ้า
+1855	geranium	ดอกเจอเรเนียม
+1856	ghost	ผี
+1857	gift	ของขวัญ
+1858	gift bag	ถุงของขวัญ
+1859	gift basket	กระเช้าของขวัญ
+1860	gift box	กล่องของขวัญ
+1861	gift card	บัตรของขวัญ
+1862	gift shop	ร้านขายของที่ระลึก
+1863	gift wrap	กระดาษห่อของขวัญ
+1864	gig	การแสดงดนตรีสด
+1865	gin	จิน
+1866	ginger	ขิง
+1867	gingerbread	ขนมปังขิง
+1868	gingerbread house	บ้านขนมปังขิง
+1869	ginkgo tree	ต้นแปะก๊วย
+1870	giraffe	ยีราฟ
+1871	girl	เด็กผู้หญิง
+1872	give	การให้
+1873	glacier	ธารน้ำแข็ง
+1874	gladiator	นักสู้กลาดิเอเตอร์
+1875	glass bead	ลูกปัดแก้ว
+1876	glass bottle	ขวดแก้ว
+1877	glass bowl	ชามแก้ว
+1878	glass box	กล่องแก้ว
+1879	glass building	อาคารกระจก
+1880	glass door	ประตูกระจก
+1881	glass floor	พื้นกระจก
+1882	glass house	บ้านกระจก
+1883	glass jar	โหลแก้ว
+1884	glass plate	จานแก้ว
+1885	glass table	โต๊ะกระจก
+1886	glass vase	แจกันแก้ว
+1887	glass wall	ผนังกระจก
+1888	glass window	หน้าต่างกระจก
+1889	glasses	แว่นตา
+1890	glaze	เคลือบเงา
+1891	glider	เครื่องร่อน
+1892	earth	โลก
+1893	glove	ถุงมือ
+1894	glow	การเรืองแสง
+1895	glue pudding	พุดดิ้งข้าวเหนียว
+1896	go	การไป
+1897	go for	การออกเดินทาง
+1898	goal	ประตูฟุตบอล
+1899	goalkeeper	ผู้รักษาประตู
+1900	goat	แพะ
+1901	goat cheese	ชีสนมแพะ
+1902	gobi	ทะเลทรายโกบี
+1903	goggles	แว่นตานิรภัย
+1904	gold	ทองคำ
+1905	gold medal	เหรียญทอง
+1906	Golden Gate Bridge	สะพานโกลเดนเกต
+1907	golden retriever	โกลเดนรีทรีฟเวอร์
+1908	goldfish	ปลาทอง
+1909	golf	กอล์ฟ
+1910	golf cap	หมวกกอล์ฟ
+1911	golf cart	รถกอล์ฟ
+1912	golf club	ไม้กอล์ฟ
+1913	golf course	สนามกอล์ฟ
+1914	golfer	นักกอล์ฟ
+1915	goose	ห่าน
+1916	gorilla	กอริลลา
+1917	gothic	แบบโกธิก
+1918	gourd	น้ำเต้า
+1919	government	รัฐบาล
+1920	government agency	หน่วยงานราชการ
+1921	gown	ชุดยาว
+1922	graduate	ผู้สำเร็จการศึกษา
+1923	graduation	พิธีรับปริญญา
+1924	grain	ธัญพืช
+1925	grampus	โลมาริสโซ
+1926	grand prix	กรังด์ปรีซ์
+1927	grandfather	ปู่
+1928	grandmother	ย่า
+1929	grandparent	ปู่ย่าตายาย
+1930	granite	หินแกรนิต
+1931	granola	กราโนลา
+1932	grape	องุ่น
+1933	grapefruit	เกรปฟรุต
+1934	wine	ไวน์
+1935	grass	หญ้า
+1936	grasshopper	ตั๊กแตน
+1937	grassland	ทุ่งหญ้า
+1938	grassy	มีหญ้าปกคลุม
+1939	grater	ที่ขูด
+1940	grave	หลุมศพ
+1941	gravel	กรวด
+1942	gravestone	หลุมศพหิน
+1943	gravy	น้ำเกรวี
+1944	gravy boat	ถ้วยน้ำเกรวี
+1945	gray	สีเทา
+1946	graze	การเล็มหญ้า
+1947	grazing	การเลี้ยงสัตว์บนทุ่ง
+1948	green	สีเขียว
+1949	greenery	พืชพรรณสีเขียว
+1950	greet	การทักทาย
+1951	greeting	คำทักทาย
+1952	greeting card	การ์ดอวยพร
+1953	greyhound	เกรย์ฮาวด์
+1954	grid	ตาราง
+1955	griddle	กระทะแบน
+1956	grill	เตาย่าง
+1957	grille	กระจังหน้ารถ
+1958	grilled eel	ปลาไหลย่าง
+1959	grind	การบด
+1960	grinder	เครื่องบด
+1961	grits	ข้าวโพดบดต้ม
+1962	grocery bag	ถุงช้อปปิ้ง
+1963	grotto	ถ้ำเล็ก
+1964	ground squirrel	กระรอกดิน
+1965	group	กลุ่ม
+1966	group photo	ภาพหมู่
+1967	grove	สวนป่าเล็ก
+1968	grow	การเติบโต
+1969	guacamole	กัวคาโมเล
+1970	guard	ยาม
+1971	guard dog	สุนัขเฝ้าบ้าน
+1972	guest house	เกสต์เฮาส์
+1973	guest room	ห้องพักแขก
+1974	guide	มัคคุเทศก์
+1975	guinea pig	หนูตะเภา
+1976	guitar	กีตาร์
+1977	guitarist	มือกีตาร์
+1978	gulf	อ่าวใหญ่
+1979	gull	นกนางนวล
+1980	gun	ปืน
+1981	gundam	กันดั้ม
+1982	gurdwara	คุรุทวารา
+1983	guzheng	กู่เจิง
+1984	gym	ยิม
+1985	gymnast	นักยิมนาสติก
+1986	habitat	ถิ่นที่อยู่อาศัย
+1987	hacker	แฮกเกอร์
+1988	hail	ลูกเห็บ
+1989	hair	ผม
+1990	hair color	สีผม
+1991	hair spray	สเปรย์ฉีดผม
+1992	hairbrush	แปรงหวีผม
+1993	haircut	การตัดผม
+1994	hairgrip	กิ๊บติดผม
+1995	hairnet	เน็ตคลุมผม
+1996	hairpin	ปิ่นปักผม
+1997	hairstyle	ทรงผม
+1998	half	ครึ่งหนึ่ง
+1999	hall	ห้องโถง
+2000	halloween	ฮาโลวีน
+2001	halloween costume	ชุดฮาโลวีน
+2002	halloween pumpkin	ฟักทองฮาโลวีน
+2003	halter top	เสื้อคล้องคอ
+2004	hamburg	ฮัมบูร์ก
+2005	hamburger	แฮมเบอร์เกอร์
+2006	hami melon	เมลอนฮามี่
+2007	hammer	ค้อน
+2008	hammock	เปลญวน
+2009	hamper	ตะกร้าผ้า
+2010	hamster	หนูแฮมสเตอร์
+2011	hand dryer	เครื่องเป่ามือ
+2012	hand glass	กระจกมือถือ
+2013	hand towel	ผ้าเช็ดมือ
+2014	handbag	กระเป๋าถือ
+2015	handball	แฮนด์บอล
+2016	handcuff	กุญแจมือ
+2017	handgun	ปืนพก
+2018	handkerchief	ผ้าเช็ดหน้า (พกพา)
+2019	handle	ด้ามจับ
+2020	handsaw	เลื่อยมือ
+2021	handshake	การจับมือ
+2022	handstand	การตีลังกายืนด้วยมือ
+2023	handwriting	ลายมือ
+2024	hanfu	ฮั่นฝู
+2025	hang	การแขวน
+2026	hangar	โรงเก็บเครื่องบิน
+2027	hanger	ไม้แขวนเสื้อ
+2028	happiness	ความสุข
+2029	harbor	ท่าเรือ
+2030	harbor seal	แมวน้ำท่าเรือ
+2031	hard rock artist	นักดนตรีฮาร์ดร็อก
+2032	hardback book	หนังสือปกแข็ง
+2033	safety helmet	หมวกนิรภัย
+2034	hardware	ฮาร์ดแวร์
+2035	hardware store	ร้านวัสดุก่อสร้าง
+2036	hardwood	ไม้เนื้อแข็ง
+2037	hardwood floor	พื้นไม้ปาร์เกต์
+2038	mouth organ	หีบเพลงปาก
+2039	pipe organ	ออร์แกนท่อ
+2040	harpsichord	ฮาร์ปซิคอร์ด
+2041	harvest	การเก็บเกี่ยว
+2042	harvester	รถเกี่ยวข้าว
+2043	hassock	เก้าอี้ทรงกลม
+2044	hat	หมวก
+2045	hatbox	กล่องใส่หมวก
+2046	hautboy	โอโบ
+2047	hawthorn	ต้นฮอว์ธอร์น
+2048	hay	ฟาง
+2049	hayfield	ทุ่งหญ้าแห้ง
+2050	hazelnut	เฮเซลนัต
+2051	head	ศีรษะ
+2052	head coach	หัวหน้าโค้ช
+2053	headlight	ไฟหน้ารถ
+2054	headboard	หัวเตียง
+2055	headdress	เครื่องประดับศีรษะ
+2056	headland	แหลม
+2057	headquarter	สำนักงานใหญ่
+2058	hearing	การไต่สวน
+2059	heart	หัวใจ
+2060	heart shape	รูปหัวใจ
+2061	heat	ความร้อน
+2062	heater	เครื่องทำความร้อน
+2063	heather	ต้นเฮเทอร์
+2064	hedge	แนวรั้วต้นไม้
+2065	hedgehog	เม่น
+2066	heel	ส้นเท้า
+2067	helicopter	เฮลิคอปเตอร์
+2068	heliport	ลานจอดเฮลิคอปเตอร์
+2069	helmet	หมวกกันน็อก
+2070	help	การช่วยเหลือ
+2071	hen	แม่ไก่
+2072	henna	เฮนนา
+2073	herb	สมุนไพร
+2074	herd	ฝูงสัตว์
+2075	hermit crab	ปูเสฉวน
+2076	hero	ฮีโร่
+2077	heron	นกกระสา
+2078	hibiscus	ชบา
+2079	hibiscus flower	ดอกชบา
+2080	hide	การซ่อนตัว
+2081	high bar	บาร์เดี่ยว
+2082	high heel	รองเท้าส้นสูง
+2083	highland	ที่ราบสูง
+2084	highlight	แสงไฮไลต์
+2085	hike	การเดินป่า
+2086	hiker	นักเดินป่า
+2087	hiking boot	รองเท้าเดินป่า
+2088	hiking equipment	อุปกรณ์เดินป่า
+2089	hill	เนินเขา
+2090	hill country	ดินแดนเนินเขา
+2091	hill station	เมืองตากอากาศบนเขา
+2092	hillside	ไหล่เขา
+2093	hindu temple	วัดฮินดู
+2094	hinge	บานพับ
+2095	hip	สะโพก
+2096	hip hop artist	ศิลปินฮิปฮอป
+2097	hippo	ฮิปโปโปเตมัส
+2098	historian	นักประวัติศาสตร์
+2099	historic	เก่าแก่ทางประวัติศาสตร์
+2100	history	ประวัติศาสตร์
+2101	hockey	ฮอกกี้
+2102	hockey arena	สนามฮอกกี้น้ำแข็ง
+2103	hockey game	การแข่งขันฮอกกี้
+2104	hockey player	นักฮอกกี้
+2105	hockey stick	ไม้ฮอกกี้
+2106	hoe	จอบ
+2107	hole	หลุม
+2108	vacation	วันหยุดพักผ่อน
+2109	holly	ต้นฮอลลี
+2110	holothurian	ปลิงทะเล
+2111	home	บ้าน (ที่อยู่)
+2112	home appliance	เครื่องใช้ในบ้าน
+2113	home base	โฮมเพลต
+2114	home decor	ของแต่งบ้าน
+2115	home interior	ภายในบ้าน
+2116	home office	ห้องทำงานในบ้าน
+2117	home theater	โฮมเธียเตอร์
+2118	homework	การบ้าน
+2119	hummus	ฮัมมัส
+2120	honey	น้ำผึ้ง
+2121	beehive	รังผึ้ง
+2122	honeymoon	ฮันนีมูน
+2123	hood	ฮู้ด
+2124	hoodie	เสื้อฮู้ด
+2125	hook	ตะขอ
+2126	jump	การกระโดด
+2127	horizon	เส้นขอบฟ้า
+2128	hornbill	นกเงือก
+2129	horned cow	วัวมีเขา
+2130	hornet	แตน
+2131	horror	สยองขวัญ
+2132	horror film	ภาพยนตร์สยองขวัญ
+2133	horse blanket	ผ้าคลุมม้า
+2134	horse cart	รถม้า
+2135	horse farm	ฟาร์มม้า
+2136	horse ride	การขี่ม้าเที่ยว
+2137	horseback	การขี่ม้า
+2138	horseshoe	เกือกม้า
+2139	hose	สายยาง
+2140	hospital	โรงพยาบาล
+2141	hospital bed	เตียงผู้ป่วย
+2142	hospital room	ห้องผู้ป่วย
+2143	host	เจ้าภาพ
+2144	inn	โรงเตี๊ยม
+2145	hot	ร้อน
+2146	hot air balloon	บอลลูนลมร้อน
+2147	hot dog	ฮอตด็อก
+2148	hot sauce	ซอสพริก
+2149	hot spring	บ่อน้ำพุร้อน
+2150	hotel	โรงแรม
+2151	hotel lobby	ล็อบบี้โรงแรม
+2152	hotel room	ห้องพักโรงแรม
+2153	hotplate	เตาไฟฟ้า
+2154	hourglass	นาฬิกาทราย
+2155	house	บ้าน
+2156	house exterior	ภายนอกบ้าน
+2157	houseplant	ต้นไม้ในบ้าน
+2158	hoverboard	ฮอเวอร์บอร์ด (บอร์ด)
+2159	howler	ลิงฮาวเลอร์
+2160	huddle	การรวมกลุ่มชิดกัน
+2161	hug	การกอด
+2162	hula hoop	ฮูลาฮูป
+2163	person	บุคคล
+2164	humidifier	เครื่องเพิ่มความชื้น
+2165	hummingbird	นกฮัมมิงเบิร์ด
+2166	humpback whale	วาฬหลังค่อม
+2167	hunt	การล่าสัตว์
+2168	hunting lodge	กระท่อมนายพราน
+2169	hurdle	รั้วกระโดดข้าม
+2170	hurricane	พายุเฮอริเคน
+2171	husky	ไซบีเรียนฮัสกี
+2172	hut	เพิง
+2173	hyaena	ไฮยีนา
+2174	hybrid	ไฮบริด
+2175	hydrangea	ดอกไฮเดรนเยีย
+2176	hydrant	หัวดับเพลิง
+2177	seaplane	เครื่องบินทะเล
+2178	ice	น้ำแข็ง
+2179	ice bag	ถุงน้ำแข็ง
+2180	polar bear	หมีขั้วโลก
+2181	ice cave	ถ้ำน้ำแข็ง
+2182	icecream	ไอศกรีม
+2183	ice cream cone	ไอศกรีมโคน
+2184	ice cream parlor	ร้านไอศกรีม
+2185	ice cube	ก้อนน้ำแข็ง
+2186	ice floe	แพน้ำแข็ง
+2187	ice hockey player	นักฮอกกี้น้ำแข็ง
+2188	ice hockey team	ทีมฮอกกี้น้ำแข็ง
+2189	lollipop	อมยิ้ม
+2190	ice maker	เครื่องทำน้ำแข็ง
+2191	rink	ลานสเก็ตน้ำแข็ง
+2192	ice sculpture	ประติมากรรมน้ำแข็ง
+2193	ice shelf	หิ้งน้ำแข็ง
+2194	skate	รองเท้าสเก็ต
+2195	ice skating	การเล่นสเก็ตน้ำแข็ง
+2196	iceberg	ภูเขาน้ำแข็ง
+2197	icicle	แท่งน้ำแข็งย้อย
+2198	icing	น้ำตาลไอซิ่ง
+2199	icon	ไอคอน
+2200	id photo	รูปถ่ายติดบัตร
+2201	identity card	บัตรประจำตัวประชาชน
+2202	igloo	อิกลู
+2203	light	แสง
+2204	iguana	อีกัวนา
+2205	illuminate	การส่องสว่าง
+2206	illustration	ภาพประกอบ
+2207	image	ภาพ
+2208	impala	อิมพาลา
+2209	incense	ธูป
+2210	independence day	วันประกาศอิสรภาพ
+2211	individual	ปัจเจกบุคคล
+2212	indoor	ภายในอาคาร
+2213	indoor rower	เครื่องกรรเชียงบก
+2214	induction cooker	เตาแม่เหล็กไฟฟ้า
+2215	industrial area	เขตอุตสาหกรรม
+2216	industry	อุตสาหกรรม
+2217	infantry	ทหารราบ
+2218	inflatable boat	เรือยาง
+2219	information desk	โต๊ะประชาสัมพันธ์
+2220	infrastructure	โครงสร้างพื้นฐาน
+2221	ingredient	ส่วนผสม
+2222	inhalator	เครื่องพ่นยา
+2223	injection	การฉีดยา
+2224	injury	การบาดเจ็บ
+2225	ink	หมึก
+2226	inking pad	แท่นหมึกประทับ
+2227	inlet	ทางน้ำเข้า
+2228	inscription	จารึก
+2229	insect	แมลง (ทั่วไป)
+2230	install	การติดตั้ง
+2231	instrument	เครื่องดนตรี
+2232	insulated cup	แก้วเก็บความร้อน
+2233	interaction	ปฏิสัมพันธ์
+2234	interior design	การออกแบบภายใน
+2235	website	เว็บไซต์
+2236	intersection	สี่แยก
+2237	interview	การสัมภาษณ์
+2238	invertebrate	สัตว์ไม่มีกระดูกสันหลัง
+2239	invitation	บัตรเชิญ
+2240	ipad	ไอแพด
+2241	iphone	ไอโฟน
+2242	ipod	ไอพอด
+2243	iris	ไอริส
+2244	iron	เตารีด
+2245	ironing board	โต๊ะรีดผ้า
+2246	irrigation system	ระบบชลประทาน
+2247	island	เกาะ
+2248	islet	เกาะเล็ก
+2249	isopod	ตัวกะปิ
+2250	ivory	งาช้าง
+2251	ivy	ไม้เลื้อยไอวี
+2252	izakaya	อิซากายะ
+2253	jack	แม่แรง
+2254	jackcrab	ปู (ทะเล)
+2255	jacket	เสื้อแจ็กเก็ต
+2256	jacuzzi	อ่างจากุซซี
+2257	jade	หยก
+2258	jaguar	เสือจากัวร์
+2259	jail cell	ห้องขัง
+2260	jam	แยม
+2261	japanese garden	สวนญี่ปุ่น
+2262	jasmine	มะลิ
+2263	jaw	ขากรรไกร
+2264	jay	นกเจย์
+2265	jazz	แจ๊ส
+2266	jazz artist	นักดนตรีแจ๊ส
+2267	jazz fusion artist	นักดนตรีแจ๊สฟิวชัน
+2268	jeans	กางเกงยีนส์
+2269	jeep	รถจี๊ป
+2270	jelly	เยลลี่
+2271	jelly bean	เยลลี่บีน
+2272	jellyfish	แมงกะพรุน
+2273	jet	เครื่องบินไอพ่น
+2274	motorboat	เรือยนต์
+2275	jewel	อัญมณี
+2276	jewellery	เครื่องประดับ
+2277	jewelry shop	ร้านเครื่องประดับ
+2278	jigsaw puzzle	จิ๊กซอว์
+2279	rickshaw	รถลาก
+2280	jockey	จ็อกกี้
+2281	jockey cap	หมวกจ็อกกี้
+2282	jog	การวิ่งเหยาะ
+2283	joint	ข้อต่อ
+2284	journalist	นักข่าว
+2285	joystick	จอยสติ๊ก
+2286	judge	ผู้พิพากษา
+2287	jug	เหยือก
+2288	juggle	การโยนรับ
+2289	juice	น้ำผลไม้
+2290	juicer	เครื่องคั้นน้ำผลไม้
+2291	jujube	พุทรา
+2292	jump rope	เชือกกระโดด
+2293	jumpsuit	ชุดจั๊มสูท
+2294	jungle	ป่าดงดิบ
+2295	junkyard	ลานเศษเหล็ก
+2296	kale	คะน้าใบหยัก
+2297	kaleidoscope	กล้องคาไลโดสโคป
+2298	kangaroo	จิงโจ้
+2299	karaoke	คาราโอเกะ
+2300	karate	คาราเต้
+2301	karting	โกคาร์ต
+2302	kasbah	ป้อมคาสบาห์
+2303	kayak	เรือคายัค
+2304	kebab	เคบับ
+2305	key	กุญแจ
+2306	keycard	คีย์การ์ด
+2307	khaki	สีกากี
+2308	kick	การเตะ
+2309	kilt	กระโปรงคิลต์
+2310	kimono	กิโมโน
+2311	kindergarden classroom	ห้องเรียนอนุบาล
+2312	kindergarten	โรงเรียนอนุบาล
+2313	king	กษัตริย์
+2314	king crab	ปูยักษ์
+2315	kiss	การจูบ
+2316	kit	ชุดประกอบ
+2317	kitchen	ห้องครัว
+2318	kitchen cabinet	ตู้ครัว
+2319	kitchen counter	เคาน์เตอร์ครัว
+2320	kitchen floor	พื้นห้องครัว
+2321	kitchen hood	เครื่องดูดควันในครัว
+2322	kitchen island	เกาะกลางครัว
+2323	kitchen sink	ซิงก์ล้างจาน
+2324	kitchen table	โต๊ะในครัว
+2325	kitchen utensil	เครื่องครัว
+2326	kitchen window	หน้าต่างห้องครัว
+2327	kitchenware	ภาชนะครัว
+2328	kite	ว่าว
+2329	kiwi	กีวี
+2330	knee pad	สนับเข่า
+2331	kneel	การคุกเข่า
+2332	knife	มีด
+2333	rider	ผู้ขี่
+2334	knit	การถักนิตติ้ง
+2335	knitting needle	เข็มถักนิตติ้ง
+2336	knob	ปุ่มจับ
+2337	knocker	ห่วงเคาะประตู
+2338	knot	ปม
+2339	koala	โคอาลา
+2340	koi	ปลาคาร์ปโค่ย
+2341	ktv	คาราโอเกะบาร์
+2342	laboratory	ห้องปฏิบัติการ
+2343	lab coat	เสื้อกาวน์
+2344	label	ฉลาก
+2345	labrador	ลาบราดอร์
+2346	maze	เขาวงกต
+2347	lace	ลูกไม้
+2348	lace dress	ชุดลูกไม้
+2349	ladder	บันได
+2350	ladle	ทัพพี
+2351	ladybird	เต่าทอง
+2352	lagoon	ลากูน
+2353	lake	ทะเลสาบ
+2354	lake district	ภูมิภาคทะเลสาบ
+2355	lake house	บ้านริมทะเลสาบ
+2356	lakeshore	ริมทะเลสาบ
+2357	lamb	ลูกแกะ
+2358	lamb chop	ซี่โครงแกะ
+2359	lamp post	เสาไฟ
+2360	lamp shade	โป๊ะโคมไฟ
+2361	spear	หอก
+2362	land	แผ่นดิน
+2363	land vehicle	ยานพาหนะทางบก
+2364	landfill	หลุมฝังกลบขยะ
+2365	landing	การลงจอด
+2366	landing deck	ดาดฟ้าลงจอด
+2367	landmark	แลนด์มาร์ก
+2368	landscape	ภูมิทัศน์
+2369	landslide	ดินถล่ม
+2370	lanyard	สายคล้องคอ
+2371	lantern	โคมไฟเทียน
+2372	lap	ตัก
+2373	laptop	แล็ปท็อป
+2374	laptop keyboard	แป้นพิมพ์แล็ปท็อป
+2375	larva	ตัวอ่อนแมลง
+2376	lasagne	ลาซานญ่า
+2377	laser	เลเซอร์
+2378	lash	ขนตา
+2379	lasso	เชือกบ่วงบาศ
+2380	latch	สลักประตู
+2381	latex	ยางลาเท็กซ์
+2382	latte	ลาเต้
+2383	laugh	การหัวเราะ
+2384	launch	การปล่อยจรวด
+2385	launch event	งานเปิดตัวสินค้า
+2386	launch party	ปาร์ตี้เปิดตัว
+2387	laundromat	ร้านซักผ้าหยอดเหรียญ
+2388	laundry	ผ้าที่ต้องซัก
+2389	laundry basket	ตะกร้าใส่ผ้าซัก
+2390	laundry room	ห้องซักรีด
+2391	lava	ลาวา
+2392	lavender	ลาเวนเดอร์
+2393	lawn	สนามหญ้า
+2394	lawn wedding	งานแต่งงานในสวน
+2395	lawyer	ทนายความ
+2396	lay	การนอนราบ
+2397	lead	การนำ
+2398	lead singer	นักร้องนำ
+2399	lead to	นำไปสู่
+2400	leader	ผู้นำ
+2401	leak	รอยรั่ว
+2402	lean	การเอนพิง
+2403	learn	การเรียนรู้
+2404	leash	สายจูง
+2405	leather	หนัง
+2406	leather jacket	แจ็กเก็ตหนัง
+2407	leather shoe	รองเท้าหนัง
+2408	speech	สุนทรพจน์
+2409	lecture hall	ห้องบรรยายใหญ่
+2410	lecture room	ห้องบรรยาย
+2411	ledge	หิ้ง
+2412	leftover	อาหารเหลือ
+2413	leg	ขา
+2414	legend	ตำนาน
+2415	legging	เลกกิ้ง
+2416	legislative chamber	ห้องประชุมสภา
+2417	lego	เลโก้
+2418	legume	พืชตระกูลถั่ว
+2419	lemon	มะนาวเหลือง
+2420	lemon juice	น้ำมะนาว
+2421	lemonade	น้ำมะนาวหวาน
+2422	lemur	ลีเมอร์
+2423	lens	เลนส์
+2424	lens flare	แสงแฟลร์เลนส์
+2425	lentil	ถั่วเลนทิล
+2426	leopard	เสือดาว
+2427	leotard	ชุดยิมนาสติก
+2428	tights	ถุงน่อง
+2429	leprechaun	ภูติ
+2430	lesson	บทเรียน
+2431	letter	จดหมาย
+2432	mailbox	ตู้ไปรษณีย์
+2433	letter logo	โลโก้ตัวอักษร
+2434	lettering	ตัวอักษรประดิษฐ์
+2435	lettuce	ผักกาดหอม
+2436	level	ระดับน้ำ
+2437	library	ห้องสมุด
+2438	license	ใบอนุญาต
+2439	license plate	ป้ายทะเบียนรถ
+2440	lichen	ไลเคน
+2441	lick	การเลีย
+2442	lid	ฝาปิด
+2443	lie	การนอน
+2444	life belt	ห่วงชูชีพ
+2445	life jacket	เสื้อชูชีพ
+2446	lifeboat	เรือชูชีพ
+2447	lifeguard	ไลฟ์การ์ด
+2448	lift	การยก
+2449	light fixture	ดวงโคม
+2450	light show	การแสดงแสงสี
+2451	light switch	สวิตช์ไฟ
+2452	lighting	การจัดแสง
+2453	lightning	ฟ้าแลบ
+2454	lightning rod	สายล่อฟ้า
+2455	lilac	ดอกไลแลค
+2456	lily	ดอกลิลลี่
+2457	limb	แขนขา
+2458	lime	มะนาว
+2459	limestone	หินปูน
+2460	limo	รถลีมูซีน
+2461	line	เส้น
+2462	line art	ภาพลายเส้น
+2463	line up	การเข้าแถว
+2464	linen	ผ้าลินิน
+2465	liner	เรือเดินสมุทร
+2466	lion	สิงโต
+2467	lip balm	ลิปบาล์ม
+2468	lipstick	ลิปสติก
+2469	liquid	ของเหลว (ทั่วไป)
+2470	liquor store	ร้านขายสุรา
+2471	list	รายการ
+2472	litchi	ลิ้นจี่
+2473	live	การแสดงสด
+2474	livestock	ปศุสัตว์
+2475	living room	ห้องนั่งเล่น
+2476	living space	พื้นที่อยู่อาศัย
+2477	lizard	กิ้งก่า
+2478	load	สินค้าบรรทุก
+2479	loading dock	ลานขนถ่ายสินค้า
+2480	loafer	รองเท้าโลฟเฟอร์
+2481	hallway	โถงทางเดินในบ้าน
+2482	locate	การระบุตำแหน่ง
+2483	lock	กุญแจล็อกประตู
+2484	lock chamber	ห้องประตูน้ำ
+2485	locker	ตู้ล็อกเกอร์
+2486	loft	ห้องใต้หลังคา
+2487	log	ท่อนไม้
+2488	log cabin	กระท่อมไม้ซุง
+2489	logo	โลโก้
+2490	loki	โลกิ
+2491	long hair	ผมยาว
+2492	longboard	ลองบอร์ด
+2493	loom	กี่ทอผ้า
+2494	loop	ห่วง
+2495	lose	การแพ้
+2496	lottery	ลอตเตอรี่
+2497	lotus	ดอกบัว
+2498	love	ความรัก
+2499	loveseat	โซฟาสองที่นั่ง
+2500	luggage	กระเป๋าเดินทาง
+2501	lumber	ไม้แปรรูป
+2502	lumberjack	คนตัดไม้
+2503	lunch	อาหารกลางวัน
+2504	lunch box	กล่องข้าว
+2505	lush	เขียวชอุ่ม
+2506	luxury	ความหรูหรา
+2507	luxury yacht	เรือยอชต์หรู
+2508	mac	แมค
+2509	macadamia	แมคคาเดเมีย
+2510	macaque	ลิงแสม
+2511	macaroni	มักกะโรนี
+2512	macaw	นกมาคอว์
+2513	machete	มีดพร้า
+2514	machine	เครื่องจักร
+2515	machine gun	ปืนกล
+2516	magazine	นิตยสาร
+2517	magic	เวทมนตร์
+2518	magician	นักมายากล
+2519	magnet	แม่เหล็ก
+2520	magnifying glass	แว่นขยาย
+2521	magnolia	ดอกแมกโนเลีย
+2522	magpie	นกกางเขน
+2523	mahjong	ไพ่นกกระจอก
+2524	mahout	ควาญช้าง
+2525	maid	สาวใช้
+2526	chain mail	เสื้อเกราะโซ่
+2527	mail slot	ช่องใส่จดหมาย
+2528	make	การทำ
+2529	makeover	การแปลงโฉม
+2530	makeup artist	ช่างแต่งหน้า
+2531	makeup tool	อุปกรณ์แต่งหน้า
+2532	mallard	เป็ดแมลลาร์ด
+2533	mallard duck	เป็ดแมลลาร์ด (เป็ด)
+2534	mallet	ค้อนไม้
+2535	mammal	สัตว์เลี้ยงลูกด้วยนม
+2536	mammoth	ช้างแมมมอธ
+2537	man	ผู้ชาย
+2538	management	การจัดการ
+2539	manager	ผู้จัดการ
+2540	manatee	พะยูน
+2541	mandala	มันดาลา
+2542	mandarin orange	ส้มแมนดาริน
+2543	mandarine	ส้มเขียวหวาน
+2544	mane	แผงคอ
+2545	manga	มังงะ
+2546	manger	รางหญ้า
+2547	mango	มะม่วง
+2548	mangosteen	มังคุด
+2549	mangrove	ป่าชายเลน
+2550	manhattan	แมนฮัตตัน
+2551	manhole	ท่อระบายน้ำใต้ดิน
+2552	manhole cover	ฝาท่อระบายน้ำ
+2553	manicure	การทำเล็บมือ
+2554	mannequin	หุ่นโชว์เสื้อ
+2555	manor house	คฤหาสน์ชนบท
+2556	mansion	คฤหาสน์
+2557	mantid	ตั๊กแตนตำข้าว
+2558	mantle	หิ้งเตาผิง
+2559	manufactured home	บ้านสำเร็จรูป
+2560	manufacturing	การผลิต
+2561	manuscript	ต้นฉบับ
+2562	map	แผนที่
+2563	maple	ต้นเมเปิล
+2564	maple leaf	ใบเมเปิล
+2565	maple syrup	น้ำเชื่อมเมเปิล
+2566	maraca	มาราคัส
+2567	marathon	มาราธอน
+2568	marble	หินอ่อน
+2569	march	การเดินแถว
+2570	marching band	วงโยธวาทิต
+2571	mare	ม้าตัวเมีย
+2572	marigold	ดาวเรือง
+2573	marine	ทหารนาวิกโยธิน
+2574	marine invertebrate	สัตว์ทะเลไม่มีกระดูกสันหลัง
+2575	marine mammal	สัตว์เลี้ยงลูกด้วยนมในทะเล
+2576	puppet	หุ่นกระบอก
+2577	mark	เครื่องหมาย
+2578	market	ตลาด
+2579	market square	ลานตลาด
+2580	market stall	แผงตลาด
+2581	marriage	การแต่งงาน
+2582	martial	ศิลปะการต่อสู้
+2583	martial artist	นักศิลปะการต่อสู้
+2584	martial arts gym	โรงฝึกศิลปะการต่อสู้
+2585	martini	มาร์ตินี
+2586	martini glass	แก้วมาร์ตินี
+2587	mascara	มาสคาร่า
+2588	mascot	มาสคอต
+2589	mashed potato	มันฝรั่งบด
+2590	masher	ที่บดมันฝรั่ง
+2591	mask	หน้ากาก
+2592	massage	การนวด
+2593	mast	เสากระโดงเรือ
+2594	mat	เสื่อ
+2595	matador	มาทาดอร์
+2596	match	ไม้ขีดไฟ
+2597	matchbox	กลักไม้ขีดไฟ
+2598	material	วัสดุ
+2599	mattress	ที่นอน
+2600	mausoleum	สุสานหลวง
+2601	maxi dress	ชุดเดรสยาว
+2602	meal	มื้ออาหาร
+2603	measuring cup	ถ้วยตวง
+2604	measuring tape	สายวัด
+2605	meat	เนื้อสัตว์
+2606	meatball	ลูกชิ้น
+2607	mechanic	ช่างเครื่อง
+2608	mechanical fan	พัดลมไฟฟ้า
+2609	medal	เหรียญรางวัล
+2610	media	สื่อ
+2611	medical equipment	อุปกรณ์การแพทย์
+2612	medical image	ภาพทางการแพทย์
+2613	medical staff	บุคลากรทางการแพทย์
+2614	medicine cabinet	ตู้ยา
+2615	medieval	ยุคกลาง
+2616	medina	เมดินา
+2617	meditation	การทำสมาธิ
+2618	meerkat	เมียร์แคต
+2619	meet	การพบปะ
+2620	melon	เมลอน
+2621	monument	อนุสาวรีย์
+2622	menu	เมนู
+2623	mermaid	นางเงือก
+2624	net	ตาข่าย
+2625	mess	ความรก
+2626	messenger bag	กระเป๋าสะพายข้าง
+2627	metal	โลหะ
+2628	metal artist	นักดนตรีเมทัล
+2629	metal detector	เครื่องตรวจจับโลหะ
+2630	meter	มิเตอร์
+2631	mezzanine	ชั้นลอย
+2632	microphone	ไมโครโฟน
+2633	microscope	กล้องจุลทรรศน์
+2634	microwave	ไมโครเวฟ
+2635	midnight	เที่ยงคืน
+2636	milestone	หลักกิโลเมตร
+2637	military uniform	เครื่องแบบทหาร
+2638	milk	นม
+2639	milk can	ถังนม
+2640	milk tea	ชานม
+2641	milkshake	มิลค์เชค
+2642	mill	โรงสี
+2643	mine	เหมือง
+2644	miner	คนงานเหมือง
+2645	mineral	แร่
+2646	mineral water	น้ำแร่
+2647	miniskirt	กระโปรงสั้น
+2648	miniature	ของจำลองขนาดเล็ก
+2649	minibus	รถมินิบัส
+2650	minister	รัฐมนตรี
+2651	minivan	รถมินิแวน
+2652	mint	สะระแหน่
+2653	mint candy	ลูกอมมินต์
+2654	mirror	กระจกเงา
+2655	miss	นางสาว
+2656	missile	ขีปนาวุธ
+2657	mission	ภารกิจ
+2658	mistletoe	ต้นมิสเซิลโท
+2659	mix	การผสม
+2660	mixer	เครื่องผสมอาหาร
+2661	mixing bowl	ชามผสม
+2662	mixture	ส่วนผสม (ผสมแล้ว)
+2663	moat	คูเมือง
+2664	mobility scooter	รถสกูตเตอร์ไฟฟ้าผู้สูงอายุ
+2665	model	แบบจำลอง
+2666	model car	รถจำลอง
+2667	modern	ทันสมัย
+2668	modern tower	หอคอยสมัยใหม่
+2669	moisture	ความชื้น
+2670	mold	รา
+2671	molding	บัว (ตกแต่ง)
+2672	mole	ตุ่น
+2673	monarch	พระมหากษัตริย์
+2674	money	เงิน
+2675	monitor	จอมอนิเตอร์
+2676	monk	พระสงฆ์
+2677	monkey	ลิง
+2678	monkey wrench	ประแจเลื่อน
+2679	monochrome	ขาวดำ
+2680	monocycle	จักรยานล้อเดียว
+2681	monster truck	มอนสเตอร์ทรัก
+2682	moon	ดวงจันทร์
+2683	moon cake	ขนมไหว้พระจันทร์
+2684	moonlight	แสงจันทร์
+2685	moor	ทุ่งพรุ
+2686	moose	กวางมูส
+2687	swab	สำลีก้าน
+2688	moped	รถมอเปด
+2689	morning	ตอนเช้า
+2690	morning fog	หมอกยามเช้า
+2691	morning light	แสงยามเช้า
+2692	morning sun	ดวงอาทิตย์ยามเช้า
+2693	mortar	ครกตำ
+2694	mosaic	โมเสก
+2695	mosque	มัสยิด
+2696	mosquito	ยุง
+2697	moss	มอส
+2698	motel	โมเต็ล
+2699	moth	ผีเสื้อกลางคืน
+2700	mother	แม่
+2701	motherboard	เมนบอร์ด
+2702	motif	ลวดลาย
+2703	sport	กีฬา
+2704	motor	มอเตอร์
+2705	motorbike	รถจักรยานยนต์
+2706	motorcycle	มอเตอร์ไซค์
+2707	motorcycle helmet	หมวกกันน็อกมอเตอร์ไซค์
+2708	motorcycle racer	นักแข่งมอเตอร์ไซค์
+2709	motorcyclist	ผู้ขี่มอเตอร์ไซค์
+2710	motorsport	มอเตอร์สปอร์ต
+2711	mound	เนินดิน
+2712	mountain	ภูเขา
+2713	mountain bike	จักรยานเสือภูเขา
+2714	mountain biker	นักปั่นจักรยานเสือภูเขา
+2715	mountain biking	การปั่นจักรยานเสือภูเขา
+2716	mountain gorilla	กอริลลาภูเขา
+2717	mountain lake	ทะเลสาบบนภูเขา
+2718	mountain landscape	ทิวทัศน์ภูเขา
+2719	mountain pass	ช่องเขา
+2720	mountain path	ทางเดินบนภูเขา
+2721	mountain range	เทือกเขา
+2722	mountain river	แม่น้ำบนภูเขา
+2723	mountain snowy	ภูเขาหิมะ
+2724	mountain stream	ลำธารบนภูเขา
+2725	mountain view	วิวภูเขา
+2726	mountain village	หมู่บ้านบนภูเขา
+2727	mountaineer	นักไต่เขา
+2728	mountaineering bag	เป้ปีนเขา
+2729	mouse	หนู
+2730	mousepad	แผ่นรองเมาส์
+2731	mousetrap	กับดักหนู
+2732	mouth	ปาก
+2733	mouthwash	น้ำยาบ้วนปาก
+2734	move	การเคลื่อนไหว
+2735	movie poster	โปสเตอร์ภาพยนตร์
+2736	movie ticket	ตั๋วหนัง
+2737	mower	เครื่องตัดหญ้า
+2738	mp3 player	เครื่องเล่น MP3
+2739	mr	นาย
+2740	mud	โคลน
+2741	muffin	มัฟฟิน
+2742	mug	แก้วมัก
+2743	mulberry	หม่อน
+2744	mulch	วัสดุคลุมดิน
+2745	mule	ล่อ
+2746	municipality	เทศบาล
+2747	mural	ภาพจิตรกรรมฝาผนัง
+2748	muscle	กล้ามเนื้อ
+2749	muscle car	มัสเซิลคาร์
+2750	museum	พิพิธภัณฑ์
+2751	mushroom	เห็ด
+2752	music	ดนตรี
+2753	music festival	เทศกาลดนตรี
+2754	music stool	เก้าอี้เปียโน
+2755	music studio	สตูดิโอดนตรี
+2756	music video performer	นักแสดงมิวสิกวิดีโอ
+2757	musical keyboard	คีย์บอร์ดดนตรี
+2758	musician	นักดนตรี
+2759	mussel	หอยแมลงภู่
+2760	mustard	มัสตาร์ด
+2761	mythology	เทพปกรณัม
+2762	nacho	นาโช
+2763	nail polish	ยาทาเล็บ
+2764	nailfile	ตะไบเล็บ
+2765	nanny	พี่เลี้ยงเด็ก
+2766	napkin	ผ้าเช็ดปาก
+2767	narrow	แคบ
+2768	national flag	ธงชาติ
+2769	nativity scene	ฉากการประสูติ
+2770	natural history museum	พิพิธภัณฑ์ธรรมชาติวิทยา
+2771	nature	ธรรมชาติ
+2772	nature reserve	เขตอนุรักษ์ธรรมชาติ
+2773	navigation	การนำทาง
+2774	navratri	นวราตรี
+2775	navy	กองทัพเรือ
+2776	nebula	เนบิวลา
+2777	neck	คอ
+2778	neckband	ปลอกคอ
+2779	necklace	สร้อยคอ
+2780	neckline	คอเสื้อ
+2781	nectar	น้ำหวานดอกไม้
+2782	nectarine	เนคทารีน
+2783	needle	เข็ม
+2784	neighbor	เพื่อนบ้าน
+2785	neighbourhood	ย่านที่อยู่อาศัย
+2786	neon	นีออน
+2787	neon light	ไฟนีออน
+2788	nerve	เส้นประสาท
+2789	nest	รัง
+2790	new year	ปีใหม่
+2791	newborn	ทารกแรกเกิด
+2792	newfoundland	นิวฟันด์แลนด์
+2793	newlywed	คู่บ่าวสาว
+2794	news	ข่าว
+2795	news conference	การแถลงข่าว
+2796	newsstand	แผงหนังสือพิมพ์
+2797	night	กลางคืน
+2798	night market	ตลาดกลางคืน
+2799	night sky	ท้องฟ้ายามค่ำคืน
+2800	night view	วิวกลางคืน
+2801	nightclub	ไนต์คลับ
+2802	nightstand	โต๊ะข้างเตียง
+2803	noodle	เส้นก๋วยเตี๋ยว
+2804	nose	จมูก
+2805	noseband	สายรัดจมูก
+2806	note	บันทึกย่อ
+2807	notebook	สมุดโน้ต
+2808	notepad	กระดาษโน้ต
+2809	notepaper	กระดาษจดบันทึก
+2810	notice	ประกาศ
+2811	number icon	ไอคอนตัวเลข
+2812	nun	แม่ชี
+2813	nurse	พยาบาล
+2814	nursery	ห้องเด็กอ่อน
+2815	nursing home	บ้านพักคนชรา
+2816	nut	ถั่วเปลือกแข็ง
+2817	nutcracker	ที่บีบถั่ว
+2818	oak	ต้นโอ๊ก
+2819	oak tree	ต้นโอ๊ก (ต้นไม้)
+2820	oar	ไม้พายเรือ
+2821	oasis	โอเอซิส
+2822	oast house	โรงอบฮอปส์
+2823	oatmeal	ข้าวโอ๊ตต้ม
+2824	oats	ข้าวโอ๊ต
+2825	obelisk	เสาโอเบลิสก์
+2826	observation tower	หอชมวิว
+2827	observatory	หอดูดาว
+2828	obstacle course	สนามฝึกเครื่องกีดขวาง
+2829	sea	ทะเล
+2830	octopus	ปลาหมึกยักษ์
+2831	offer	ข้อเสนอ
+2832	office	สำนักงาน (ที่ทำงาน)
+2833	office building	อาคารสำนักงาน
+2834	office chair	เก้าอี้ทำงาน
+2835	office cubicle	คอกทำงาน
+2836	office desk	โต๊ะทำงาน
+2837	office supply	เครื่องเขียนสำนักงาน
+2838	office window	หน้าต่างสำนักงาน
+2839	officer	นายทหาร
+2840	official	เจ้าหน้าที่รัฐ
+2841	oil	น้ำมัน
+2842	oil lamp	ตะเกียงน้ำมัน
+2843	oil painting	ภาพสีน้ำมัน
+2844	oilrig	แท่นขุดเจาะน้ำมัน
+2845	okra	กระเจี๊ยบเขียว
+2846	old photo	ภาพถ่ายเก่า
+2847	olive	มะกอก
+2848	olive oil	น้ำมันมะกอก
+2849	olive tree	ต้นมะกอก
+2850	omelet	ไข่เจียว
+2851	onion	หัวหอม
+2852	onion ring	หอมทอด
+2853	opal	โอปอล
+2854	open	เปิด
+2855	opening	ช่องเปิด
+2856	opening ceremony	พิธีเปิด
+2857	opera	อุปรากร
+2858	opera house	โรงอุปรากร
+2859	operate	การควบคุมเครื่อง
+2860	operating room	ห้องผ่าตัด
+2861	operation	การผ่าตัด
+2862	optical shop	ร้านแว่นตา
+2863	orangutan	อุรังอุตัง
+2864	orange	ส้ม
+2865	orange juice	น้ำส้ม
+2866	orange tree	ต้นส้ม
+2867	orangery	เรือนส้ม
+2868	orbit	วงโคจร
+2869	orchard	สวนผลไม้
+2870	orchestra pit	หลุมวงออร์เคสตรา
+2871	orchid	กล้วยไม้
+2872	order	การสั่งซื้อ
+2873	organization	องค์กร
+2874	origami	โอริงามิ
+2875	ornament	เครื่องประดับตกแต่ง
+2876	osprey	นกออสเปรย์
+2877	ostrich	นกกระจอกเทศ
+2878	otter	นาก
+2879	out	ข้างนอก
+2880	outcrop	หินโผล่
+2881	outdoor	กลางแจ้ง
+2882	outhouse	ส้วมหลุม
+2883	electric outlet	ปลั๊กไฟ
+2884	outline	โครงร่าง
+2885	oval	วงรี
+2886	oven	เตาอบ
+2887	overall	ชุดเอี๊ยม
+2888	overcoat	เสื้อคลุมยาว
+2889	overpass	สะพานลอย
+2890	owl	นกฮูก
+2891	oyster	หอยนางรม
+2892	teething ring	ยางกัด
+2893	pack	ห่อ
+2894	package	พัสดุ
+2895	paddock	คอกม้า
+2896	police van	รถตำรวจ
+2897	padlock	กุญแจคล้อง
+2898	paella	ปาเอยา
+2899	pagoda	เจดีย์
+2900	pain	ความเจ็บปวด
+2901	paint brush	พู่กัน
+2902	painter	จิตรกร
+2903	paisley bandanna	ผ้าโพกหัวลายเพสลีย์
+2904	palace	พระราชวัง
+2905	palette	จานสี
+2906	paling	รั้วไม้ระแนง
+2907	pall	ผ้าคลุมโลงศพ
+2908	palm tree	ต้นปาล์ม
+2909	pan	กระทะแบบมีด้าม
+2910	pancake	แพนเค้ก
+2911	panda	แพนด้า
+2912	panel	แผง
+2913	panorama	ภาพพาโนรามา
+2914	pansy	ดอกแพนซี
+2915	pant	กางเกงขายาว
+2916	pantry	ห้องเก็บอาหาร
+2917	pants	กางเกง
+2918	pantyhose	ถุงน่องเต็มตัว
+2919	papaya	มะละกอ
+2920	paper	กระดาษ
+2921	paper bag	ถุงกระดาษ
+2922	paper cutter	เครื่องตัดกระดาษ
+2923	paper lantern	โคมกระดาษ
+2924	paper plate	จานกระดาษ
+2925	paper towel	กระดาษเช็ดมือ
+2926	paperback book	หนังสือปกอ่อน
+2927	paperweight	ที่ทับกระดาษ
+2928	parachute	ร่มชูชีพ
+2929	parade	ขบวนพาเหรด
+2930	paradise	สวรรค์
+2931	parrot	นกแก้ว
+2932	paramedic	เจ้าหน้าที่กู้ชีพ
+2933	paraquet	นกแก้วหางยาว
+2934	parasail	พาราเซล
+2935	paratrooper	ทหารพลร่ม
+2936	parchment	กระดาษหนัง
+2937	parish	เขตปกครองของโบสถ์
+2938	park	สวนสาธารณะ
+2939	park bench	ม้านั่งในสวน
+2940	parking	การจอดรถ
+2941	parking garage	อาคารจอดรถ
+2942	parking meter	มิเตอร์จอดรถ
+2943	parking sign	ป้ายจอดรถ
+2944	parliament	รัฐสภา
+2945	parsley	ผักชีฝรั่ง
+2946	participant	ผู้เข้าร่วม
+2947	partner	หุ้นส่วน
+2948	partridge	นกกระทา
+2949	party	งานปาร์ตี้
+2950	party hat	หมวกปาร์ตี้
+2951	pass	บัตรผ่าน
+2952	passage	ทางผ่าน
+2953	passbook	สมุดบัญชีเงินฝาก
+2954	passenger	ผู้โดยสาร
+2955	passenger ship	เรือโดยสาร
+2956	passenger train	รถไฟโดยสาร
+2957	passion fruit	เสาวรส
+2958	passport	หนังสือเดินทาง
+2959	pasta	พาสต้า
+2960	paste	ครีมข้น
+2961	pastry	ขนมอบชิ้น
+2962	pasture	ทุ่งเลี้ยงสัตว์
+2963	patch	อาร์มปักติดเสื้อ
+2964	patient	ผู้ป่วย
+2965	pattern	ลาย
+2966	pavement	ทางเท้า
+2967	pavilion	ศาลาพัก
+2968	paw	อุ้งเท้า
+2969	pay	การจ่ายเงิน
+2970	payphone	โทรศัพท์สาธารณะ
+2971	pea	ถั่วลันเตา
+2972	peace	สันติภาพ
+2973	peach	ลูกพีช
+2974	peacock	นกยูง
+2975	peak	ยอดเขา
+2976	peanut	ถั่วลิสง
+2977	peanut butter	เนยถั่ว
+2978	pear	ลูกแพร์
+2979	pearl	ไข่มุก
+2980	pebble	ก้อนกรวด
+2981	pecan	พีแคน
+2982	pedestrian	คนเดินถนน
+2983	pedestrian bridge	สะพานลอยคนข้าม
+2984	pedestrian street	ถนนคนเดิน
+2985	peel	เปลือกผลไม้
+2986	peeler	ที่ปอกเปลือก
+2987	pegboard	แผ่นเพกบอร์ด
+2988	pegleg	ขาไม้
+2989	pelican	นกกระทุง
+2990	pen	ปากกา
+2991	penalty kick	การเตะลูกโทษ
+2992	pencil	ดินสอ
+2993	pencil case	กล่องดินสอ
+2994	pencil sharpener	กบเหลาดินสอ
+2995	pencil skirt	กระโปรงทรงดินสอ
+2996	pendant	จี้สร้อยคอ
+2997	pendulum	ลูกตุ้ม
+2998	penguin	นกเพนกวิน
+2999	peninsula	คาบสมุทร
+3000	pennant	ธงสามเหลี่ยม
+3001	penny	เหรียญเพนนี
+3002	piggy bank	กระปุกออมสิน
+3003	peony	ดอกโบตั๋น
+3004	pepper	พริกไทย
+3005	pepper grinder	ที่บดพริกไทย
+3006	peppercorn	เม็ดพริกไทย
+3007	pepperoni	เปปเปอโรนี
+3008	perch	ปลาเพิร์ช
+3009	perform	การแสดง (ทำการแสดง)
+3010	performance	การแสดง
+3011	performance arena	หอประชุมการแสดง
+3012	perfume	น้ำหอม
+3013	pergola	ซุ้มไม้เลื้อย
+3014	persian cat	แมวเปอร์เซีย
+3015	persimmon	ลูกพลับ
+3016	personal care	การดูแลตัวเอง
+3017	personal flotation device	อุปกรณ์ช่วยลอยตัว
+3018	pest	ศัตรูพืช
+3019	pet	สัตว์เลี้ยง
+3020	pet shop	ร้านขายสัตว์เลี้ยง
+3021	pet store	ร้านสัตว์เลี้ยง
+3022	petal	กลีบดอก
+3023	petunia	ดอกพิทูเนีย
+3024	church bench	ม้านั่งในโบสถ์
+3025	pheasant	ไก่ฟ้า
+3026	phenomenon	ปรากฏการณ์
+3027	philosopher	นักปรัชญา
+3028	phone	โทรศัพท์
+3029	phonebook	สมุดโทรศัพท์
+3030	record player	เครื่องเล่นแผ่นเสียง
+3031	photo	รูปถ่าย
+3032	photo booth	ตู้ถ่ายรูป
+3033	photo frame	กรอบรูปถ่าย
+3034	photography	การถ่ายภาพ
+3035	physicist	นักฟิสิกส์
+3036	physics laboratory	ห้องปฏิบัติการฟิสิกส์
+3037	pianist	นักเปียโน
+3038	piano	เปียโน
+3039	plectrum	ปิ๊กกีตาร์
+3040	pick up	การหยิบขึ้น
+3041	pickle	ผักดอง
+3042	picnic	ปิกนิก
+3043	picnic area	ที่ปิกนิก
+3044	picnic basket	ตะกร้าปิกนิก
+3045	picnic table	โต๊ะปิกนิก
+3046	picture	รูปภาพ
+3047	picture frame	กรอบรูป
+3048	pie	พาย
+3049	pigeon	นกพิราบ
+3050	pilgrim	ผู้แสวงบุญ
+3051	tablet	แท็บเล็ต
+3052	pillow	หมอน
+3053	pilot	นักบิน
+3054	pilot boat	เรือนำร่อง
+3055	pin	เข็มกลัดติดอก
+3056	pine	ต้นสน
+3057	pine cone	ลูกสน
+3058	pine forest	ป่าสน
+3059	pine nut	เมล็ดสน
+3060	pineapple	สับปะรด
+3061	table tennis table	โต๊ะปิงปอง
+3062	table tennis	ปิงปอง
+3063	pink	สีชมพู
+3064	pint	ไพนต์
+3065	pipa	ผีผา
+3066	pipe	ท่อ
+3067	pipe bowl	หัวไปป์
+3068	pirate	โจรสลัด
+3069	pirate flag	ธงโจรสลัด
+3070	pirate ship	เรือโจรสลัด
+3071	pistachio	ถั่วพิสตาชิโอ
+3072	ski slope	ลานสกี
+3073	pocket bread	ขนมปังพิตา
+3074	pitaya	แก้วมังกร
+3075	pitbull	พิตบูล
+3076	pitch	สนามแข่ง
+3077	pitcher	เหยือกน้ำ
+3078	pitcher plant	หม้อข้าวหม้อแกงลิง
+3079	pitchfork	คราด
+3080	pizza	พิซซ่า
+3081	pizza cutter	ที่ตัดพิซซ่า
+3082	pizza pan	ถาดพิซซ่า
+3083	pizzeria	ร้านพิซซ่า
+3084	placard	ป้ายประท้วง
+3085	place	สถานที่
+3086	place mat	แผ่นรองจาน
+3087	plaid	ลายสก็อต
+3088	plain	ที่ราบ
+3089	plan	แผนการ
+3090	planet	ดาวเคราะห์
+3091	planet earth	ดาวเคราะห์โลก
+3092	plank	แผ่นไม้
+3093	plant	พืช
+3094	plantation	ไร่
+3095	planting	การปลูกพืช
+3096	plaque	แผ่นป้ายที่ระลึก
+3097	plaster	ปูนปลาสเตอร์
+3098	plastic	พลาสติก
+3099	plasticine	ดินน้ำมัน
+3100	plateau	ที่ราบสูงบนเขา
+3101	platform	ชานชาลา
+3102	platinum	แพลทินัม
+3103	platter	จานเสิร์ฟ
+3104	play	การเล่น
+3105	play badminton	การเล่นแบดมินตัน
+3106	play baseball	การเล่นเบสบอล
+3107	play basketball	การเล่นบาสเกตบอล
+3108	play billiard	การเล่นบิลเลียด
+3109	play football	การเล่นฟุตบอล
+3110	play pong	การเล่นปิงปอง
+3111	play tennis	การเล่นเทนนิส
+3112	play volleyball	การเล่นวอลเลย์บอล
+3113	player	ผู้เล่น
+3114	playground	สนามเด็กเล่น
+3115	playhouse	บ้านเด็กเล่น
+3116	playing card	ไพ่
+3117	playing chess	การเล่นหมากรุก
+3118	playing golf	การเล่นกอล์ฟ
+3119	playing mahjong	การเล่นไพ่นกกระจอก
+3120	playingfield	สนามกีฬากลางแจ้ง
+3121	playpen	คอกกั้นเด็ก
+3122	playroom	ห้องเล่น
+3123	plaza	ลานกว้าง
+3124	plier	คีม
+3125	plot	แปลงที่ดิน
+3126	plow	คันไถ
+3127	plug	ปลั๊ก
+3128	plug hat	หมวกทรงสูง
+3129	plum	ลูกพลัม
+3130	plumber	ช่างประปา
+3131	plumbing fixture	อุปกรณ์สุขภัณฑ์
+3132	plume	พู่ขนนก
+3133	plywood	ไม้อัด
+3134	pocket	กระเป๋าเสื้อ
+3135	pocket watch	นาฬิกาพก
+3136	pocketknife	มีดพับ
+3137	pod	ฝัก
+3138	podium	โพเดียม
+3139	poetry	กวีนิพนธ์
+3140	poinsettia	ดอกคริสต์มาส
+3141	point	จุด
+3142	pointer	เข็มชี้
+3143	poker card	ไพ่โป๊กเกอร์
+3144	poker chip	ชิปโป๊กเกอร์
+3145	poker table	โต๊ะโป๊กเกอร์
+3146	pole	เสา (ราว)
+3147	polecat	ตัวโพลแคท
+3148	police	ตำรวจ
+3149	police car	รถตำรวจ (เก๋ง)
+3150	police dog	สุนัขตำรวจ
+3151	police station	สถานีตำรวจ
+3152	politician	นักการเมือง
+3153	polka dot	ลายจุด
+3154	pollen	เกสรดอกไม้
+3155	pollution	มลพิษ
+3156	polo	โปโล
+3157	polo neck	คอเต่า
+3158	polo shirt	เสื้อโปโล
+3159	pomegranate	ทับทิม
+3160	pomeranian	ปอมเมอเรเนียน
+3161	poncho	ปอนโช
+3162	pond	บ่อน้ำ
+3163	ponytail	ผมหางม้า
+3164	poodle	พุดเดิ้ล
+3165	pool	สระว่ายน้ำ
+3166	pop	ป๊อป
+3167	pop artist	นักร้องป๊อป
+3168	popcorn	ข้าวโพดคั่ว
+3169	pope	พระสันตะปาปา
+3170	poppy	ดอกป๊อปปี้
+3171	porcelain	พอร์ซเลน
+3172	porch	เฉลียง
+3173	pork	เนื้อหมู
+3174	porridge	ข้าวต้มโจ๊ก
+3175	portable battery	พาวเวอร์แบงก์
+3176	portal	ประตูทางเข้าใหญ่
+3177	portfolio	แฟ้มผลงาน
+3178	porthole	หน้าต่างกลมเรือ
+3179	portrait	ภาพบุคคล
+3180	portrait session	การถ่ายภาพบุคคล
+3181	pose	ท่าทาง
+3182	possum	พอสซัม
+3183	post	เสาหลัก
+3184	post office	ที่ทำการไปรษณีย์
+3185	stamp	แสตมป์
+3186	postcard	ไปรษณียบัตร
+3187	poster	โปสเตอร์
+3188	poster page	หน้าโปสเตอร์
+3189	pot	หม้อ
+3190	potato	มันฝรั่ง
+3191	potato chip	มันฝรั่งทอดกรอบ
+3192	potato salad	สลัดมันฝรั่ง
+3193	potholder	ผ้าจับหม้อ
+3194	potty	กระโถนเด็ก
+3195	pouch	กระเป๋าใบเล็ก
+3196	poultry	สัตว์ปีก
+3197	pound	ปอนด์
+3198	pour	การเท
+3199	powder	ผง
+3200	power line	สายไฟฟ้าแรงสูง
+3201	power plugs and sockets	ปลั๊กและเต้ารับ
+3202	power see	เลื่อยไฟฟ้า
+3203	power station	โรงไฟฟ้า
+3204	practice	การฝึกซ้อม
+3205	Prague Castle	ปราสาทปราก
+3206	prayer	การสวดมนต์
+3207	preacher	นักเทศน์
+3208	premiere	รอบปฐมทัศน์ (การแสดง)
+3209	prescription	ใบสั่งยา
+3210	show	การแสดงโชว์
+3211	presentation	การนำเสนอ
+3212	president	ประธานาธิบดี
+3213	press room	ห้องแถลงข่าว
+3214	pressure cooker	หม้ออัดแรงดัน
+3215	pretzel	เพรทเซล
+3216	prince	เจ้าชาย
+3217	princess	เจ้าหญิง
+3218	print	ภาพพิมพ์
+3219	printed page	หน้าที่พิมพ์
+3220	printer	เครื่องพิมพ์
+3221	printing	การพิมพ์
+3222	prison	เรือนจำ
+3223	produce	ผักผลไม้สด
+3224	product	ผลิตภัณฑ์
+3225	profession	อาชีพ
+3226	professional	มืออาชีพ
+3227	professor	ศาสตราจารย์
+3228	project picture	ภาพโครงการ
+3229	projection screen	จอฉายภาพ
+3230	projector	เครื่องฉายภาพ
+3231	prom	งานพรอม
+3232	promenade	ทางเดินเล่นริมน้ำ
+3233	propeller	ใบพัด
+3234	prophet	ศาสดา
+3235	proposal	การขอแต่งงาน
+3236	protective suit	ชุดป้องกัน
+3237	protest	การประท้วง
+3238	protester	ผู้ประท้วง
+3239	publication	สิ่งพิมพ์
+3240	publicity portrait	ภาพบุคคลประชาสัมพันธ์
+3241	ice hockey	ฮอกกี้น้ำแข็ง
+3242	pudding	พุดดิ้ง
+3243	puddle	แอ่งน้ำ
+3244	puff	ขนมพัฟ
+3245	puffin	นกพัฟฟิน
+3246	pug	ปั๊ก
+3247	pull	การดึง
+3248	pulpit	ธรรมาสน์
+3249	pulse	ชีพจร
+3250	pump	ปั๊ม
+3251	pumpkin	ฟักทอง
+3252	pumpkin pie	พายฟักทอง
+3253	pumpkin seed	เมล็ดฟักทอง
+3254	punch bag	กระสอบทราย
+3255	punch	การต่อย
+3256	student	นักเรียน
+3257	purple	สีม่วง
+3258	push	การผลัก
+3259	putt	การพัตต์
+3260	puzzle	ปริศนา
+3261	tower	หอคอย
+3262	pyramid	พีระมิด
+3263	python	งูหลาม
+3264	qr code	คิวอาร์โค้ด
+3265	quail	นกคุ่ม
+3266	quarry	เหมืองหิน
+3267	quarter	หนึ่งในสี่
+3268	quartz	ควอตซ์
+3269	queen	ราชินี
+3270	quesadilla	เกซาดียา
+3271	queue	แถวรอคิว
+3272	quiche	คีช
+3273	quilt	ผ้าห่มนวม
+3274	quilting	การเย็บควิลต์
+3275	quote	คำพูดอ้างอิง
+3276	rabbit	กระต่าย
+3277	raccoon	แรคคูน
+3278	race	การแข่งขันวิ่ง
+3279	race track	สนามแข่ง (ลู่)
+3280	raceway	ลู่แข่ง
+3281	race car	รถแข่ง
+3282	racket	ไม้แร็กเกต
+3283	radar	เรดาร์
+3284	radiator	หม้อน้ำ
+3285	radio	วิทยุ
+3286	raft	แพ
+3287	rag doll	ตุ๊กตาผ้า
+3288	rail	ราง
+3289	railcar	ตู้รถไฟ
+3290	railroad	ทางรถไฟ
+3291	railroad bridge	สะพานรถไฟ
+3292	railway line	เส้นทางรถไฟ
+3293	railway station	สถานีรถไฟ
+3294	rain	ฝน
+3295	rain boot	รองเท้าบูตยาง
+3296	rainbow	รุ้ง
+3297	rainbow trout	ปลาเทราต์สายรุ้ง
+3298	raincoat	เสื้อกันฝน
+3299	rainforest	ป่าฝน
+3300	rainy	ฝนตก
+3301	raisin	ลูกเกด
+3302	rake	คราดกวาดใบไม้
+3303	ram	แกะตัวผู้
+3304	ramp	ทางลาด
+3305	rapeseed	ต้นเรพซีด
+3306	rapid	แก่งน้ำ
+3307	rapper	แร็ปเปอร์
+3308	raspberry	ราสเบอร์รี
+3309	rat	หนูท่อ
+3310	ratchet	ประแจกรอกแกรก
+3311	raven	อีกาเรเวน
+3312	ravine	หุบเหว
+3313	ray	ปลากระเบน
+3314	razor	มีดโกน
+3315	razor blade	ใบมีดโกน
+3316	read	การอ่าน
+3317	reading	การอ่านหนังสือ
+3318	reamer	ดอกคว้านรู
+3319	rear	ท้ายรถ
+3320	rear light	ไฟท้าย
+3321	rear view	มุมมองด้านหลัง
+3322	rearview mirror	กระจกมองหลัง
+3323	receipt	ใบเสร็จ
+3324	receive	การรับ
+3325	reception	แผนกต้อนรับ
+3326	recipe	สูตรอาหาร
+3327	record	แผ่นเสียง
+3328	record producer	โปรดิวเซอร์เพลง
+3329	recorder	ขลุ่ยรีคอร์เดอร์
+3330	recording studio	ห้องบันทึกเสียง
+3331	recreation room	ห้องสันทนาการ
+3332	recreational vehicle	รถบ้านพักผ่อน
+3333	rectangle	สี่เหลี่ยมผืนผ้า
+3334	recycling	การรีไซเคิล
+3335	recycling bin	ถังรีไซเคิล
+3336	red	สีแดง
+3337	red carpet	พรมแดง
+3338	red flag	ธงแดง
+3339	red panda	แพนด้าแดง
+3340	red wine	ไวน์แดง
+3341	redwood	ต้นเรดวูด
+3342	reed	ต้นกก
+3343	reef	แนวหิน
+3344	reel	ม้วน
+3345	referee	ผู้ตัดสิน
+3346	reflect	การสะท้อน
+3347	reflection	ภาพสะท้อน
+3348	reflector	แผ่นสะท้อนแสง
+3349	register	เครื่องคิดเงิน
+3350	rein	สายบังเหียน
+3351	reindeer	กวางเรนเดียร์
+3352	relax	การพักผ่อน
+3353	release	การเผยแพร่
+3354	relief	ภาพนูนต่ำ
+3355	religion	ศาสนา
+3356	religious	ทางศาสนา
+3357	relish	เครื่องจิ้มดอง
+3358	remain	ซากที่เหลือ
+3359	remodel	การปรับปรุงใหม่
+3360	remote	รีโมต
+3361	remove	การนำออก
+3362	repair	การซ่อมแซม
+3363	repair shop	ร้านซ่อม
+3364	reptile	สัตว์เลื้อยคลาน
+3365	rescue	การกู้ภัย
+3366	rescuer	ผู้กู้ภัย
+3367	research	การวิจัย
+3368	researcher	นักวิจัย
+3369	reservoir	อ่างเก็บน้ำ
+3370	residence	ที่พักอาศัย (บ้าน)
+3371	residential neighborhood	ย่านที่พักอาศัย
+3372	resin	ยางไม้
+3373	resort	รีสอร์ต
+3374	resort town	เมืองตากอากาศ
+3375	restaurant kitchen	ครัวร้านอาหาร
+3376	restaurant patio	ลานร้านอาหาร
+3377	restroom	ห้องสุขา
+3378	retail	ธุรกิจค้าปลีก
+3379	retriever	รีทรีฟเวอร์
+3380	retro	ย้อนยุค
+3381	reveal	การเปิดเผย
+3382	rhinoceros	แรด
+3383	rhododendron	ดอกกุหลาบพันปี
+3384	rib	ซี่โครง
+3385	ribbon	ริบบิ้น
+3386	rice	ข้าว
+3387	rice cooker	หม้อหุงข้าว
+3388	rice field	นาข้าว
+3389	ride	การโดยสาร
+3390	ridge	สันเขา
+3391	riding	การขี่
+3392	rifle	ปืนไรเฟิล
+3393	rim	ขอบล้อ
+3394	ring	แหวน
+3395	riot	การจลาจล
+3396	ripple	ระลอกคลื่น
+3397	rise	การขึ้น
+3398	rise building	ตึกสูง
+3399	river	แม่น้ำ
+3400	river bank	ริมฝั่งแม่น้ำ
+3401	river boat	เรือแม่น้ำ
+3402	river valley	หุบเขาแม่น้ำ
+3403	riverbed	ท้องแม่น้ำ
+3404	road	ถนน
+3405	road sign	ป้ายจราจร
+3406	road trip	การขับรถท่องเที่ยว
+3407	roadside	ข้างถนน
+3408	roast chicken	ไก่อบ
+3409	robe	เสื้อคลุมยาว (พิธี)
+3410	robin	นกโรบิน
+3411	robot	หุ่นยนต์
+3412	stone	หิน
+3413	rock arch	ซุ้มหินธรรมชาติ
+3414	rock artist	นักดนตรีร็อก
+3415	rock band	วงร็อก
+3416	rock climber	นักปีนผา
+3417	rock climbing	การปีนผา
+3418	rock concert	คอนเสิร์ตร็อก
+3419	rock face	หน้าผาหิน
+3420	rock formation	หินรูปทรงแปลก
+3421	rocker	ร็อกเกอร์
+3422	rocket	จรวด
+3423	rocking chair	เก้าอี้โยก
+3424	rocky	เต็มไปด้วยหิน
+3425	rodent	สัตว์ฟันแทะ
+3426	rodeo	โรดิโอ
+3427	rodeo arena	สนามโรดิโอ
+3428	roe	ไข่ปลา
+3429	roe deer	กวางโร
+3430	roller	ลูกกลิ้ง
+3431	coaster	รถไฟเหาะ
+3432	roller skate	รองเท้าโรลเลอร์สเกต
+3433	roller skates	รองเท้าสเก็ตล้อ
+3434	rolling pin	ไม้คลึงแป้ง
+3435	romance	ความโรแมนติก
+3436	romantic	โรแมนติก
+3437	roof	หลังคา
+3438	roof garden	สวนบนดาดฟ้า
+3439	room	ห้อง
+3440	room divider	ฉากกั้นห้อง
+3441	root	ราก
+3442	root beer	รูทเบียร์
+3443	rope bridge	สะพานเชือก
+3444	rosary	สายประคำ
+3445	rose	ดอกกุหลาบ
+3446	rosemary	โรสแมรี
+3447	rosy cloud	เมฆสีชมพู
+3448	rottweiler	ร็อตไวเลอร์
+3449	round table	โต๊ะกลม
+3450	router	เราเตอร์
+3451	row	แถว
+3452	rowan	ต้นโรวัน
+3453	royal	ราชวงศ์
+3454	rubber stamp	ตรายาง
+3455	rubble	เศษหิน
+3456	rubik's cube	รูบิก
+3457	ruby	ทับทิม (อัญมณี)
+3458	ruffle	ระบาย
+3459	rugby	รักบี้
+3460	rugby ball	ลูกรักบี้
+3461	rugby player	นักรักบี้
+3462	ruins	ซากปรักหักพังโบราณ
+3463	ruler	ไม้บรรทัด
+3464	rum	เหล้ารัม
+3465	run	การวิ่ง
+3466	runner	นักวิ่ง
+3467	running shoe	รองเท้าวิ่ง
+3468	rural	ชนบท (ลักษณะ)
+3469	rust	สนิม
+3470	rustic	แบบชนบท
+3471	rye	ข้าวไรย์
+3472	sack	กระสอบ
+3473	saddle	อานม้า
+3474	saddlebag	กระเป๋าอานม้า
+3475	safari	ซาฟารี
+3476	safe	ตู้เซฟ
+3477	safety vest	เสื้อกั๊กสะท้อนแสง
+3478	sage	เสจ
+3479	sail	ใบเรือ
+3480	sailboat	เรือใบ
+3481	sailing	การแล่นเรือใบ
+3482	sailor	กะลาสี
+3483	squirrel monkey	ลิงกระรอก
+3484	sake	สาเก
+3485	salad	สลัด
+3486	salad bowl	ชามสลัด
+3487	salamander	ซาลาแมนเดอร์
+3488	salami	ซาลามี
+3489	sale	การลดราคา
+3490	salmon	ปลาแซลมอน
+3491	salon	ซาลอน
+3492	salsa	ซัลซา
+3493	salt	เกลือ
+3494	salt and pepper shakers	ขวดเกลือและพริกไทย
+3495	salt lake	ทะเลสาบน้ำเค็ม
+3496	salt marsh	บึงน้ำเค็ม
+3497	salt shaker	ขวดเกลือ
+3498	salute	การทำความเคารพ
+3499	samoyed	ซามอยด์
+3500	samurai	ซามูไร
+3501	sand	ทราย
+3502	sand bar	สันดอน
+3503	sand box	กระบะทราย
+3504	sand castle	ปราสาททราย
+3505	sand sculpture	ประติมากรรมทราย
+3506	sandal	รองเท้าแตะรัดส้น
+3507	sandwich	แซนด์วิช
+3508	sanitary napkin	ผ้าอนามัย
+3509	santa claus	ซานตาคลอส
+3510	sapphire	ไพลิน
+3511	sardine	ปลาซาร์ดีน
+3512	sari	ส่าหรี
+3513	sashimi	ซาชิมิ
+3514	satay	สะเต๊ะ
+3515	satchel	กระเป๋านักเรียน
+3516	satellite	ดาวเทียม
+3517	satin	ผ้าซาติน
+3518	sauce	ซอส
+3519	saucer	จานรองแก้ว
+3520	sauna	ซาวน่า
+3521	sausage	ไส้กรอก
+3522	savanna	ทุ่งหญ้าสะวันนา
+3523	saw	เลื่อย
+3524	sawbuck	ม้ารองเลื่อย
+3525	sax	แซกโซโฟน
+3526	saxophonist	นักแซกโซโฟน
+3527	scaffold	นั่งร้าน
+3528	scale	ตาชั่ง
+3529	scale model	แบบจำลองย่อส่วน
+3530	scallop	หอยเชลล์
+3531	scar	แผลเป็น
+3532	strawman	หุ่นไล่กา
+3533	scarf	ผ้าพันคอ
+3534	scene	ฉาก
+3535	scenery	ทิวทัศน์
+3536	schnauzer	ชเนาเซอร์
+3537	school	โรงเรียน
+3538	school bus	รถโรงเรียน
+3539	school uniform	ชุดนักเรียน
+3540	schoolhouse	อาคารเรียน
+3541	schooner	เรือใบสคูเนอร์
+3542	science	วิทยาศาสตร์
+3543	science fiction film	ภาพยนตร์ไซไฟ
+3544	science museum	พิพิธภัณฑ์วิทยาศาสตร์
+3545	scientist	นักวิทยาศาสตร์
+3546	scissors	กรรไกร
+3547	wall lamp	โคมไฟติดผนัง
+3548	scone	สโคน
+3549	scoop	ที่ตักไอศกรีม
+3550	scooter	สกูตเตอร์
+3551	score	คะแนน
+3552	scoreboard	ป้ายคะแนน
+3553	scorpion	แมงป่อง
+3554	scout	ลูกเสือ
+3555	scrambled egg	ไข่คน
+3556	scrap	เศษเหล็ก
+3557	scraper	ที่ขูด (เครื่องมือ)
+3558	scratch	รอยขีดข่วน
+3559	screen	จอภาพ
+3560	screen door	ประตูมุ้งลวด
+3561	screenshot	ภาพหน้าจอ
+3562	screw	สกรู
+3563	screwdriver	ไขควง
+3564	scroll	ม้วนคัมภีร์
+3565	scrub	พุ่มไม้เตี้ย
+3566	scrubbing brush	แปรงขัด
+3567	sculptor	ประติมากร
+3568	sculpture	ประติมากรรม
+3569	sea cave	ถ้ำทะเล
+3570	sea ice	น้ำแข็งทะเล
+3571	sea lion	สิงโตทะเล
+3572	sea turtle	เต่าทะเล
+3573	sea urchin	เม่นทะเล
+3574	seabass	ปลากะพงขาว
+3575	seabed	พื้นทะเล
+3576	seabird	นกทะเล
+3577	seafood	อาหารทะเล
+3578	seahorse	ม้าน้ำ
+3579	seal	แมวน้ำ
+3580	sea view	วิวทะเล
+3581	seashell	เปลือกหอย
+3582	seaside resort	เมืองตากอากาศชายทะเล
+3583	season	ฤดูกาล
+3584	seat	ที่นั่ง
+3585	seat belt	เข็มขัดนิรภัย
+3586	seaweed	สาหร่ายทะเล
+3587	secretary	เลขานุการ
+3588	security	ความปลอดภัย
+3589	sedan	รถเก๋ง
+3590	see	การมองเห็น
+3591	seed	เมล็ดพันธุ์
+3592	seesaw	ไม้กระดก
+3593	segway	เซกเวย์
+3594	selfie	เซลฟี่
+3595	sell	การขาย
+3596	seminar	การสัมมนา
+3597	sense	ประสาทสัมผัส
+3598	sensor	เซนเซอร์
+3599	server	เซิร์ฟเวอร์
+3600	server room	ห้องเซิร์ฟเวอร์
+3601	service	การบริการ
+3602	set	ชุด (เซต)
+3603	sewing machine	จักรเย็บผ้า
+3604	shadow	เงา
+3605	shake	การเขย่า
+3606	shaker	ขวดเขย่า
+3607	shampoo	แชมพู
+3608	shape	รูปทรง
+3609	share	การแบ่งปัน
+3610	shark	ฉลาม
+3611	sharpener	ที่ลับมีด
+3612	sharpie	ปากกาเมจิก
+3613	shaver	เครื่องโกนหนวด
+3614	shaving cream	โฟมโกนหนวด
+3615	shawl	ผ้าคลุมไหล่ (ผืนใหญ่)
+3616	shear	การตัดขนแกะ
+3617	shears	กรรไกรตัดกิ่ง
+3618	sheep	แกะ
+3619	sheet	ผ้าปูที่นอน
+3620	sheet music	โน้ตเพลง
+3621	shelf	ชั้นวางของ
+3622	shell	หอย
+3623	shellfish	สัตว์มีเปลือก
+3624	shelter	ที่หลบภัย
+3625	shelve	แผ่นชั้นวาง
+3626	shepherd	คนเลี้ยงแกะ
+3627	sherbert	ซอร์เบต์
+3628	shiba inu	ชิบะอินุ
+3629	shine	ความเงางาม
+3630	shipping	การขนส่งสินค้า
+3631	shipping container	ตู้คอนเทนเนอร์
+3632	shipwreck	ซากเรือ
+3633	shipyard	อู่ต่อเรือ
+3634	shirt	เสื้อเชิ้ต (ทั่วไป)
+3635	shirtless	เปลือยท่อนบน
+3636	shoal	ฝูงปลา
+3637	shoe	รองเท้า (คู่)
+3638	shoe box	กล่องรองเท้า
+3639	shoe shop	ร้านรองเท้า
+3640	shoe tree	ที่ดันทรงรองเท้า
+3641	shoot	การยิง
+3642	shooting basketball guard	นักบาสเกตบอลขณะชู้ต
+3643	shop window	ตู้กระจกหน้าร้าน
+3644	shopfront	หน้าร้าน
+3645	shopper	นักช้อป
+3646	shopping	การช้อปปิ้ง
+3647	shopping bag	ถุงใส่ของ
+3648	shopping basket	ตะกร้าช้อปปิ้ง
+3649	shopping cart	รถเข็นช้อปปิ้ง
+3650	mall	ศูนย์การค้า
+3651	shopping street	ถนนช้อปปิ้ง
+3652	shore	ฝั่ง
+3653	shoreline	แนวชายฝั่ง
+3654	short	สั้น
+3655	short hair	ผมสั้น
+3656	shorts	กางเกงขาสั้น
+3657	shot glass	แก้วช็อต
+3658	shotgun	ปืนลูกซอง
+3659	shoulder	ไหล่
+3660	shoulder bag	กระเป๋าสะพาย
+3661	shovel	พลั่ว
+3662	showcase	ตู้โชว์
+3663	shower	ฝักบัว
+3664	shower cap	หมวกคลุมผมอาบน้ำ
+3665	shower curtain	ม่านห้องอาบน้ำ
+3666	shower door	ประตูห้องอาบน้ำ
+3667	shower head	หัวฝักบัว
+3668	shredder	เครื่องทำลายเอกสาร
+3669	shrew	หนูผี
+3670	shrimp	กุ้ง
+3671	shrine	ศาลเจ้า
+3672	shrub	ไม้พุ่ม
+3673	shutter	บานเกล็ดหน้าต่าง
+3674	siamese	แมววิเชียรมาศ
+3675	siberia	ไซบีเรีย
+3676	sibling	พี่น้อง
+3677	side	ด้านข้าง
+3678	side cabinet	ตู้ข้าง
+3679	side dish	เครื่องเคียง
+3680	sidecar	รถพ่วงข้าง
+3681	sideline	เส้นข้างสนาม
+3682	siding	ผนังภายนอก
+3683	sign	ป้าย
+3684	signage	ระบบป้าย
+3685	signal	สัญญาณ
+3686	signature	ลายเซ็น
+3687	silk	ผ้าไหม
+3688	silk stocking	ถุงน่องไหม
+3689	silo	ไซโล
+3690	silver	เงิน (โลหะ)
+3691	silver medal	เหรียญเงิน
+3692	silverware	เครื่องเงิน
+3693	sing	การร้องเพลง
+3694	singe	การเผาไหม้ผิว
+3695	singer	นักร้อง
+3696	sink	อ่างล้าง
+3697	sip	การจิบ
+3698	sit	การนั่ง
+3699	sitting	ท่านั่ง
+3700	skate park	สเก็ตพาร์ก
+3701	skateboard	สเก็ตบอร์ด
+3702	skateboarder	นักสเก็ตบอร์ด
+3703	skater	นักสเก็ต
+3704	skating rink	ลานสเก็ต
+3705	skeleton	โครงกระดูก
+3706	sketch	ภาพร่าง
+3707	skewer	ไม้เสียบ
+3708	ski	สกี
+3709	ski boot	รองเท้าสกี
+3710	ski equipment	อุปกรณ์สกี
+3711	ski jacket	แจ็กเก็ตสกี
+3712	ski lift	ลิฟต์สกี
+3713	ski pole	ไม้ค้ำสกี
+3714	ski resort	รีสอร์ตสกี
+3715	snowboard	สโนว์บอร์ด
+3716	skier	นักสกี
+3717	skiing shoes	รองเท้าบูตสกี
+3718	skin	ผิวหนัง
+3719	skull	กะโหลก
+3720	skullcap	หมวกกะโหลก
+3721	sky	ท้องฟ้า
+3722	sky tower	สกายทาวเวอร์
+3723	skylight	หน้าต่างหลังคา
+3724	skyline	เส้นขอบฟ้า (ตึก)
+3725	skyscraper	ตึกระฟ้า
+3726	slalom	สลาลม
+3727	slate	หินชนวน
+3728	sleigh	เลื่อนหิมะ
+3729	sleep	การนอนหลับ
+3730	sleeping bag	ถุงนอน
+3731	sleepwear	ชุดนอน
+3732	sleeve	แขนเสื้อ
+3733	slice	ชิ้นบาง
+3734	slide	สไลเดอร์
+3735	slider	สไลเดอร์ (ทั่วไป)
+3736	sling	สายคล้อง
+3737	slope	ทางลาดชัน
+3738	slot	ช่อง
+3739	slot machine	ตู้สล็อต
+3740	sloth	สลอธ
+3741	slow cooker	หม้อตุ๋นช้า
+3742	slug	ทากเปลือย
+3743	slum	ชุมชนแออัด
+3744	smell	การดม
+3745	smile	รอยยิ้ม
+3746	smoke	ควัน
+3747	snack	ขนมขบเคี้ยว
+3748	snail	หอยทาก
+3749	snake	งู
+3750	snapper	ปลากะพงแดง
+3751	snapshot	ภาพถ่ายฉับพลัน
+3752	snorkel	ท่อหายใจดำน้ำ
+3753	snout	จมูกสัตว์
+3754	snow	หิมะ
+3755	snow leopard	เสือดาวหิมะ
+3756	snow mountain	ภูเขาหิมะปกคลุม
+3757	snowball	ก้อนหิมะ
+3758	snowboarder	นักสโนว์บอร์ด
+3759	snowfield	ทุ่งหิมะ
+3760	snowflake	เกล็ดหิมะ
+3761	snowman	ตุ๊กตาหิมะ
+3762	snowmobile	สโนว์โมบิล
+3763	snowplow	รถกวาดหิมะ
+3764	snowshoe	รองเท้าเดินหิมะ
+3765	snowy	หิมะปกคลุม
+3766	soap	สบู่
+3767	soap bubble	ฟองสบู่
+3768	soap dispenser	ที่กดสบู่
+3769	soccer goalkeeper	ผู้รักษาประตูฟุตบอล
+3770	socialite	ไฮโซ
+3771	sock	ถุงเท้า
+3772	socket	เต้ารับไฟฟ้า
+3773	soda	โซดา
+3774	softball	ซอฟต์บอล
+3775	software	ซอฟต์แวร์
+3776	solar battery	เซลล์แสงอาทิตย์
+3777	soldier	ทหาร
+3778	solo	การแสดงเดี่ยว
+3779	solution	สารละลาย
+3780	sombrero	หมวกซอมเบรโร
+3781	song	เพลง
+3782	sound	เสียง (ทั่วไป)
+3783	soup	ซุป
+3784	soup bowl	ชามซุป
+3785	soupspoon	ช้อนซุป
+3786	sour cream	ซาวร์ครีม
+3787	souvenir	ของที่ระลึก
+3788	soybean milk	นมถั่วเหลือง
+3789	spa	สปา
+3790	space	อวกาศ
+3791	space shuttle	กระสวยอวกาศ
+3792	space station	สถานีอวกาศ
+3793	spacecraft	ยานอวกาศ
+3794	spaghetti	สปาเกตตี
+3795	span	ช่วงกว้าง
+3796	wrench	ประแจ
+3797	spark	ประกายไฟ
+3798	sparkle	ประกายระยิบระยับ
+3799	sparkler	ดอกไม้ไฟมือถือ
+3800	sparkling wine	ไวน์สปาร์กลิง
+3801	sparrow	นกกระจอก
+3802	spatula	ตะหลิว
+3803	speaker	ลำโพง
+3804	spectator	ผู้ชม
+3805	speech bubble	ลูกโป่งคำพูด
+3806	speed limit	การจำกัดความเร็ว
+3807	speed limit sign	ป้ายจำกัดความเร็ว
+3808	speedboat	เรือเร็ว
+3809	speedometer	มาตรวัดความเร็ว
+3810	sphere	ทรงกลม
+3811	spice	เครื่องเทศ
+3812	spice rack	ชั้นวางเครื่องเทศ
+3813	spider	แมงมุม
+3814	spider web	ใยแมงมุม
+3815	spike	หนาม
+3816	spin	การหมุน
+3817	spinach	ผักโขม
+3818	spire	ยอดแหลม
+3819	splash	ละอองน้ำกระเซ็น
+3820	sponge	ฟองน้ำ
+3821	spoon	ช้อน
+3822	sport association	สมาคมกีฬา
+3823	sport equipment	อุปกรณ์กีฬา
+3824	sport team	ทีมกีฬา
+3825	sports ball	ลูกบอลกีฬา
+3826	sports equipment	เครื่องกีฬา
+3827	sports meet	งานกีฬา
+3828	sportswear	ชุดกีฬา
+3829	dot	จุดเล็ก
+3830	spray	ละอองฝอย
+3831	spread	ของทาขนมปัง
+3832	spring	ฤดูใบไม้ผลิ
+3833	spring roll	ปอเปี๊ยะทอด
+3834	sprinkle	เกล็ดน้ำตาลโรยหน้า
+3835	sprinkler	สปริงเกอร์
+3836	sprout	ต้นอ่อน
+3837	spruce	ต้นสปรูซ
+3838	spruce forest	ป่าสปรูซ
+3839	squad	หมู่
+3840	square	สี่เหลี่ยมจัตุรัส
+3841	squash	สควอช
+3842	squat	ท่าสควอต
+3843	squeeze	การบีบ
+3844	squid	ปลาหมึก
+3845	squirrel	กระรอก
+3846	water gun	ปืนฉีดน้ำ
+3847	stab	การแทง
+3848	stable	คอกม้า (โรงเรือน)
+3849	stack	กอง
+3850	stadium	สนามกีฬา
+3851	staff	พนักงาน
+3852	stage	เวที
+3853	stage light	ไฟเวที
+3854	stagecoach	รถม้าโดยสาร
+3855	stain	คราบ
+3856	stainless steel	เหล็กกล้าไร้สนิม
+3857	stair	ขั้นบันได
+3858	stairs	บันได (ขั้น)
+3859	stairwell	โถงบันได
+3860	stall	แผงลอย
+3861	stallion	ม้าตัวผู้
+3862	stand	การยืน
+3863	standing	ท่ายืน
+3864	staple	ลวดเย็บกระดาษ
+3865	stapler	เครื่องเย็บกระดาษ
+3866	star	ดาว
+3867	stare	การจ้องมอง
+3868	starfish	ปลาดาว
+3869	starfruit	มะเฟือง
+3870	starling	นกกิ้งโครง
+3871	state park	อุทยานแห่งรัฐ
+3872	state school	โรงเรียนรัฐ
+3873	station	สถานี
+3874	stationary bicycle	จักรยานออกกำลังกาย
+3875	stationery	เครื่องเขียน
+3876	statue	รูปปั้น
+3877	steak	สเต๊ก
+3878	steak knife	มีดสเต๊ก
+3879	steam	ไอน้ำ
+3880	steam engine	เครื่องจักรไอน้ำ
+3881	steam locomotive	หัวรถจักรไอน้ำ
+3882	steam train	รถไฟไอน้ำ
+3883	steamed bread	หมั่นโถว
+3884	steel	เหล็กกล้า
+3885	steering wheel	พวงมาลัยรถ
+3886	stem	ก้าน
+3887	stencil	แม่แบบฉลุ
+3888	step stool	เก้าอี้บันได
+3889	stereo	เครื่องเสียงสเตอริโอ
+3890	stethoscope	หูฟังแพทย์
+3891	stew	สตู
+3892	stick	ไม้
+3893	stick insect	ตั๊กแตนกิ่งไม้
+3894	sticker	สติกเกอร์
+3895	still life	ภาพหุ่นนิ่ง
+3896	stilt	ไม้ต่อขา
+3897	stingray	ปลากระเบนธง
+3898	stir	การคน
+3899	stirrer	ไม้คน
+3900	stirrup	โกลน
+3901	sew	การเย็บผ้า
+3902	stock	หุ้น
+3903	stocking	ถุงน่องยาว
+3904	stomach	กระเพาะอาหาร
+3905	stone building	อาคารหิน
+3906	stone carving	งานแกะสลักหิน
+3907	stone house	บ้านหิน
+3908	stone mill	โม่หิน
+3909	stool	เก้าอี้สตูล
+3910	stop	การหยุด
+3911	stop at	การหยุดที่
+3912	stop light	ไฟจราจร (ไฟหยุด)
+3913	stop sign	ป้ายหยุด
+3914	stop watch	นาฬิกาจับเวลา
+3915	traffic light	ไฟจราจร
+3916	storage box	กล่องเก็บของ
+3917	storage room	ห้องเก็บของ
+3918	tank	ถังเก็บ
+3919	store	ร้านค้า
+3920	storefront	หน้าร้านค้า
+3921	stork	นกกระสาปากห่าง
+3922	storm	พายุ
+3923	storm cloud	เมฆพายุ
+3924	stormy	มีพายุ
+3925	stove	เตา
+3926	poker	โป๊กเกอร์
+3927	straddle	ท่าถ่างขา
+3928	strainer	ที่กรอง
+3929	strait	ช่องแคบทะเล
+3930	strap	สายรัด
+3931	straw	ฟางข้าว
+3932	straw hat	หมวกฟาง
+3933	strawberry	สตรอว์เบอร์รี
+3934	stream	ลำห้วย
+3935	street art	ศิลปะข้างถนน
+3936	street artist	ศิลปินข้างถนน
+3937	street corner	หัวมุมถนน
+3938	street dog	สุนัขจรจัด
+3939	street food	อาหารริมทาง
+3940	street light	ไฟถนน
+3941	street market	ตลาดริมถนน
+3942	street photography	การถ่ายภาพสตรีท
+3943	street scene	บรรยากาศถนน
+3944	street sign	ป้ายชื่อถนน
+3945	street vendor	หาบเร่แผงลอย
+3946	stretch	การยืดเหยียด
+3947	stretcher	เปลหาม
+3948	strike	การนัดหยุดงาน
+3949	striker	กองหน้าตัวเป้า
+3950	string	เชือกเส้นเล็ก
+3951	string cheese	ชีสเส้น
+3952	strip	แถบ
+3953	stripe	ลายทาง
+3954	stroll	การเดินเล่น
+3955	structure	โครงสร้าง
+3956	studio	สตูดิโอ
+3957	studio shot	ภาพถ่ายในสตูดิโอ
+3958	stuff	ข้าวของ
+3959	stuffed animal	ตุ๊กตาสัตว์
+3960	stuffed toy	ตุ๊กตาผ้านุ่ม
+3961	stuffing	ไส้ยัด
+3962	stump	ตอไม้
+3963	stunning	งดงามน่าทึ่ง
+3964	stunt	ฉากผาดโผน
+3965	stupa	สถูป
+3966	style	สไตล์
+3967	stylus	ปากกาสไตลัส
+3968	submarine	เรือดำน้ำ
+3969	submarine sandwich	แซนด์วิชซับ
+3970	submarine water	ใต้ผิวน้ำ
+3971	suburb	ชานเมือง
+3972	subway	รถไฟใต้ดิน
+3973	subway station	สถานีรถไฟใต้ดิน
+3974	subwoofer	ลำโพงซับวูฟเฟอร์
+3975	succulent	ไม้อวบน้ำ
+3976	suede	หนังกลับ
+3977	sugar	น้ำตาล
+3978	sugar bowl	โถน้ำตาล
+3979	sugar cane	อ้อย
+3980	sugar cube	น้ำตาลก้อน
+3981	suit	ชุดสูทสากล
+3982	suite	ห้องสวีท
+3983	summer	ฤดูร้อน
+3984	summer evening	เย็นฤดูร้อน
+3985	summit	ยอดเขาสูงสุด
+3986	sun	ดวงอาทิตย์
+3987	sun hat	หมวกกันแดด
+3988	sunbathe	การอาบแดด
+3989	sunday	วันอาทิตย์
+3990	sundial	นาฬิกาแดด
+3991	sunflower	ดอกทานตะวัน
+3992	sunflower field	ทุ่งทานตะวัน
+3993	sunflower seed	เมล็ดทานตะวัน
+3994	sunglasses	แว่นกันแดด
+3995	sunny	แดดจ้า
+3996	sunrise	พระอาทิตย์ขึ้น
+3997	sunset	พระอาทิตย์ตก
+3998	sunshade	ร่มกันแดด
+3999	sunshine	แสงแดด
+4000	super bowl	ซูเปอร์โบวล์
+4001	sports car	รถสปอร์ต
+4002	superhero	ซูเปอร์ฮีโร่
+4003	supermarket	ซูเปอร์มาร์เก็ต
+4004	supermarket shelf	ชั้นวางสินค้าซูเปอร์มาร์เก็ต
+4005	supermodel	ซูเปอร์โมเดล
+4006	supporter	ผู้สนับสนุน
+4007	surf	คลื่นซัดฝั่ง
+4008	surface	พื้นผิว
+4009	surfboard	กระดานโต้คลื่น
+4010	surfer	นักโต้คลื่น
+4011	surgeon	ศัลยแพทย์
+4012	surgery	ศัลยกรรม
+4013	surround	การล้อมรอบ
+4014	sushi	ซูชิ
+4015	sushi bar	ซูชิบาร์
+4016	suspenders	สายเอี๊ยม
+4017	suspension	ระบบกันสะเทือน
+4018	suspension bridge	สะพานแขวน
+4019	suv	รถเอสยูวี
+4020	swallow	นกนางแอ่น
+4021	swallowtail butterfly	ผีเสื้อหางติ่ง
+4022	swamp	หนองน้ำ
+4023	swan	หงส์
+4024	swan boat	เรือหงส์
+4025	sweat pant	กางเกงวอร์ม
+4026	sweatband	ผ้ารัดเหงื่อ
+4027	sweater	เสื้อสเวตเตอร์
+4028	sweatshirt	เสื้อสเวตเชิ้ต
+4029	sweet	ของหวาน (ขนม)
+4030	sweet potato	มันเทศ
+4031	swim	การว่ายน้ำ
+4032	swim cap	หมวกว่ายน้ำ
+4033	swimmer	นักว่ายน้ำ
+4034	swimming hole	แอ่งเล่นน้ำ
+4035	swimming pool	สระว่ายน้ำสาธารณะ
+4036	swing	ชิงช้า
+4037	swing bridge	สะพานเปิดปิดหมุน
+4038	swinge	การแกว่ง
+4039	swirl	วังวน
+4040	switch	สวิตช์
+4041	swivel chair	เก้าอี้หมุน
+4042	sword	ดาบ
+4043	swordfish	ปลากระโทงดาบ
+4044	symbol	สัญลักษณ์
+4045	symmetry	ความสมมาตร
+4046	synagogue	โบสถ์ยิว
+4047	syringe	เข็มฉีดยา
+4048	syrup	น้ำเชื่อม
+4049	system	ระบบ
+4050	t shirt	เสื้อยืด
+4051	t-shirt	เสื้อทีเชิ้ต
+4052	tabasco sauce	ซอสทาบาสโก
+4053	tabby	แมวลายสลิด
+4054	table tennis racket	ไม้ปิงปอง
+4055	table top	พื้นโต๊ะ
+4056	tablecloth	ผ้าปูโต๊ะ
+4057	tablet computer	คอมพิวเตอร์แท็บเล็ต
+4058	tableware	ภาชนะบนโต๊ะอาหาร
+4059	tachometer	มาตรวัดรอบ
+4060	tackle	การแท็กเกิล
+4061	taco	ทาโก้
+4062	tae kwon do	เทควันโด
+4063	tai chi	ไทเก๊ก
+4064	tail	หาง
+4065	tailor	ช่างตัดเสื้อ
+4066	take	การหยิบ
+4067	takeoff	การขึ้นบิน
+4068	talk	การพูดคุย
+4069	tambourine	แทมบูรีน
+4070	tan	ผิวแทน
+4071	tangerine	ส้มแทนเจอรีน
+4072	tape	เทปกาว (ม้วน)
+4073	tapestry	พรมแขวนผนัง
+4074	tarmac	ลานบิน
+4075	taro	เผือก
+4076	tarp	ผ้าใบกันน้ำ
+4077	tart	ทาร์ต
+4078	tassel	พู่
+4079	taste	รสชาติ (การชิม)
+4080	tatami	เสื่อทาทามิ
+4081	tattoo	รอยสัก
+4082	tattoo artist	ช่างสัก
+4083	tavern	โรงเหล้า
+4084	tea	ชา
+4085	tea bag	ถุงชา
+4086	tea party	งานเลี้ยงน้ำชา
+4087	tea plantation	ไร่ชา
+4088	tea pot	กาน้ำชา
+4089	tea set	ชุดน้ำชา
+4090	teach	การสอน
+4091	teacher	ครู
+4092	teacup	ถ้วยชา
+4093	teal	สีเขียวหัวเป็ด
+4094	team photo	ภาพถ่ายทีม
+4095	team presentation	การนำเสนอทีม
+4096	tear	น้ำตา
+4097	technician	ช่างเทคนิค
+4098	technology	เทคโนโลยี
+4099	teddy	ตุ๊กตาหมี
+4100	tee	ทีกอล์ฟ
+4101	teenager	วัยรุ่น
+4102	telegraph pole	เสาโทรเลข
+4103	zoom lens	เลนส์ซูม
+4104	telescope	กล้องโทรทรรศน์
+4105	television	โทรทัศน์
+4106	television camera	กล้องโทรทัศน์
+4107	television room	ห้องดูทีวี
+4108	television studio	สตูดิโอโทรทัศน์
+4109	temperature	อุณหภูมิ
+4110	temple	วัด
+4111	tempura	เทมปุระ
+4112	tennis	เทนนิส
+4113	tennis court	สนามเทนนิส
+4114	tennis match	การแข่งขันเทนนิส
+4115	tennis net	ตาข่ายเทนนิส
+4116	tennis player	นักเทนนิส
+4117	tennis racket	ไม้เทนนิส
+4118	tent	เต็นท์
+4119	tequila	เตกีลา
+4120	terminal	อาคารผู้โดยสาร (เทอร์มินัล)
+4121	terrace	ระเบียงกว้าง
+4122	terrain	ภูมิประเทศ
+4123	terrarium	ตู้เลี้ยงสัตว์
+4124	territory	ดินแดน
+4125	test	การทดสอบ
+4126	test match	การแข่งขันเทสต์แมตช์
+4127	test tube	หลอดทดลอง
+4128	text	ข้อความ
+4129	text message	ข้อความสั้น
+4130	textile	สิ่งทอ
+4131	texture	พื้นผิวสัมผัส
+4132	thanksgiving	วันขอบคุณพระเจ้า
+4133	thanksgiving dinner	อาหารค่ำวันขอบคุณพระเจ้า
+4134	theater	โรงละคร
+4135	theatre actor	นักแสดงละครเวที
+4136	therapy	การบำบัด
+4137	thermometer	เทอร์โมมิเตอร์
+4138	thermos	กระติกน้ำร้อน
+4139	thermos bottle	ขวดเก็บอุณหภูมิ
+4140	thermostat	เทอร์โมสตัท
+4141	thicket	พงไม้
+4142	thimble	ปลอกนิ้ว
+4143	thing	สิ่งของ
+4144	thinking	การคิด
+4145	thistle	ต้นธิสเซิล
+4146	throne	บัลลังก์
+4147	throne room	ท้องพระโรง
+4148	throw	การขว้าง
+4149	throw pillow	หมอนอิง
+4150	thunder	ฟ้าร้อง
+4151	thunderstorm	พายุฝนฟ้าคะนอง
+4152	thyme	ไธม์
+4153	tiara	มงกุฎเล็ก
+4154	tick	เห็บ
+4155	ticket	ตั๋ว
+4156	ticket booth	ช่องขายตั๋ว
+4157	tide pool	แอ่งน้ำขึ้นน้ำลง
+4158	tie	เนกไท
+4159	tiger	เสือ
+4160	tight	รัดรูป
+4161	tile	กระเบื้อง
+4162	tile flooring	พื้นกระเบื้อง
+4163	tile roof	หลังคากระเบื้อง
+4164	tile wall	ผนังกระเบื้อง
+4165	tin	กระป๋องดีบุก
+4166	tinfoil	กระดาษฟอยล์
+4167	tinsel	สายรุ้งระยิบ
+4168	tiramisu	ทีรามิสุ
+4169	tire	ยางรถ
+4170	tissue	กระดาษทิชชู
+4171	toast	ขนมปังปิ้ง
+4172	toaster	เครื่องปิ้งขนมปัง
+4173	tobacco	ยาสูบ
+4174	tobacco pipe	ไปป์สูบยา
+4175	toddler	เด็กวัยหัดเดิน
+4176	toe	นิ้วเท้า
+4177	tofu	เต้าหู้
+4178	toilet bowl	โถส้วม
+4179	toilet seat	ฝารองนั่งชักโครก
+4180	toiletry	ของใช้ในห้องน้ำ
+4181	tokyo tower	โตเกียวทาวเวอร์
+4182	tomato	มะเขือเทศ
+4183	tomato sauce	ซอสมะเขือเทศ
+4184	tomato soup	ซุปมะเขือเทศ
+4185	tomb	สุสานหลุมฝังศพ
+4186	tong	ที่คีบ
+4187	tongs	ที่คีบอาหาร
+4188	tool	เครื่องมือ
+4189	toolbox	กล่องเครื่องมือ
+4190	toothbrush	แปรงสีฟัน
+4191	toothpaste	ยาสีฟัน
+4192	toothpick	ไม้จิ้มฟัน
+4193	topiary garden	สวนไม้ดัด
+4194	topping	ท็อปปิ้ง
+4195	torch	คบเพลิง
+4196	tornado	พายุทอร์นาโด
+4197	tortilla	ตอร์ติญา
+4198	tortoise	เต่าบก
+4199	tote bag	กระเป๋าผ้า
+4200	totem pole	เสาโทเท็ม
+4201	totoro	โทโทโร่
+4202	toucan	นกทูแคน
+4203	touch	การสัมผัส
+4204	touchdown	ทัชดาวน์
+4205	tour	ทัวร์
+4206	tour bus	รถทัวร์
+4207	tour guide	ไกด์นำเที่ยว
+4208	tourist	นักท่องเที่ยว
+4209	tourist attraction	แหล่งท่องเที่ยว
+4210	tournament	การแข่งขันชิงถ้วย
+4211	tow truck	รถลาก (ยก)
+4212	towel	ผ้าขนหนู
+4213	towel bar	ราวแขวนผ้าเช็ดตัว
+4214	tower block	ตึกสูงระฟ้า (อาคารชุด)
+4215	tower bridge	ทาวเวอร์บริดจ์
+4216	town	เมืองเล็ก
+4217	town square	จัตุรัสกลางเมือง
+4218	toy	ของเล่น
+4219	toy car	รถของเล่น
+4220	toy gun	ปืนของเล่น
+4221	toyshop	ร้านของเล่น
+4222	track	รางรถไฟ
+4223	tractor	รถแทรกเตอร์
+4224	trade	การค้า
+4225	tradition	ประเพณี
+4226	traditional	แบบดั้งเดิม
+4227	traffic	การจราจร
+4228	traffic cone	กรวยจราจร
+4229	traffic congestion	การจราจรติดขัด
+4230	traffic jam	รถติด
+4231	traffic sign	ป้ายสัญญาณจราจร
+4232	trail	เส้นทางเดินป่า
+4233	trailer	รถพ่วง
+4234	trailer truck	รถหัวลาก
+4235	train	รถไฟ
+4236	train bridge	สะพานรถไฟ (ข้าม)
+4237	train car	ตู้โดยสารรถไฟ
+4238	train interior	ภายในรถไฟ
+4239	train track	รางรถไฟ (ทาง)
+4240	train window	หน้าต่างรถไฟ
+4241	trainer	ผู้ฝึกสอน
+4242	training	การฝึก
+4243	training bench	ม้านั่งออกกำลังกาย
+4244	training ground	สนามฝึกซ้อม
+4245	trolley	รถราง
+4246	trampoline	แทรมโพลีน
+4247	transformer	หม้อแปลงไฟฟ้า
+4248	transparency	ความโปร่งใส
+4249	travel	การเดินทาง
+4250	tray	ถาด
+4251	treadmill	ลู่วิ่ง
+4252	treat	ขนมรางวัล
+4253	tree	ต้นไม้
+4254	tree branch	กิ่งก้านต้นไม้
+4255	tree farm	สวนเพาะต้นไม้
+4256	tree frog	กบต้นไม้
+4257	tree house	บ้านต้นไม้
+4258	tree root	รากต้นไม้
+4259	tree trunk	ลำต้นไม้
+4260	trial	การพิจารณาคดี
+4261	triangle	สามเหลี่ยม
+4262	triathlon	ไตรกีฬา
+4263	tribe	ชนเผ่า
+4264	tributary	แม่น้ำสาขา
+4265	trick	กลเม็ด
+4266	tricycle	จักรยานสามล้อ
+4267	trim	ขอบตกแต่ง
+4268	trio	กลุ่มสามคน
+4269	tripod	ขาตั้งกล้อง
+4270	trombone	ทรอมโบน
+4271	troop	กองทหาร
+4272	trophy	ถ้วยรางวัล
+4273	trophy cup	ถ้วยรางวัล (ถ้วย)
+4274	tropic	เขตร้อน
+4275	trout	ปลาเทราต์
+4276	truck	รถบรรทุก (ใหญ่)
+4277	truck driver	คนขับรถบรรทุก
+4278	tub	อ่างอาบน้ำ
+4279	tube	หลอด
+4280	tugboat	เรือลากจูง
+4281	tulip	ดอกทิวลิป
+4282	tuna	ปลาทูน่า
+4283	tundra	ทุนดรา
+4284	tunnel	อุโมงค์
+4285	turbine	กังหัน
+4286	turkey	ไก่งวง
+4287	turn	การหมุนตัว
+4288	turnip	หัวผักกาด
+4289	turquoise	สีเทอร์ควอยซ์
+4290	turret	หอคอยเล็ก
+4291	turtle	เต่า
+4292	tusk	งา
+4293	tv actor	นักแสดงโทรทัศน์
+4294	tv cabinet	ตู้ทีวี
+4295	tv drama	ละครโทรทัศน์
+4296	tv genre	ประเภทรายการทีวี
+4297	tv personality	บุคคลในวงการทีวี
+4298	tv show	รายการโทรทัศน์
+4299	tv sitcom	ซิตคอม
+4300	tv tower	หอโทรทัศน์
+4301	twig	กิ่งไม้เล็ก
+4302	twilight	แสงสนธยา
+4303	twin	ฝาแฝด
+4304	twine	เชือกป่าน
+4305	twist	การบิด
+4306	type	ประเภท
+4307	type on	การพิมพ์ดีด
+4308	typewriter	เครื่องพิมพ์ดีด
+4309	ukulele	อูคูเลเล
+4310	ultraman	อุลตร้าแมน
+4311	umbrella	ร่ม
+4312	underclothes	ชุดชั้นใน
+4313	underwater	ใต้น้ำ
+4314	unicorn	ยูนิคอร์น
+4315	uniform	เครื่องแบบ
+4316	universe	จักรวาล
+4317	university	มหาวิทยาลัย
+4318	up	ข้างบน
+4319	urban	เขตเมือง
+4320	urinal	โถปัสสาวะชาย
+4321	urn	โกศ
+4322	use	การใช้
+4323	utensil	เครื่องใช้
+4324	utility room	ห้องอเนกประสงค์
+4325	vacuum	เครื่องดูดฝุ่น
+4326	valley	หุบเขา
+4327	valve	วาล์ว
+4328	vampire	แวมไพร์
+4329	van	รถตู้
+4330	vanilla	วานิลลา
+4331	vanity	โต๊ะเครื่องแป้ง
+4332	variety	ความหลากหลาย
+4333	vase	แจกัน
+4334	vault	เพดานโค้ง
+4335	vector cartoon illustration	ภาพการ์ตูนเวกเตอร์
+4336	vector icon	ไอคอนเวกเตอร์
+4337	vegetable	ผัก
+4338	vegetable garden	สวนผัก
+4339	vegetable market	ตลาดผัก
+4340	vegetation	พืชพรรณ
+4341	vehicle	ยานพาหนะ
+4342	veil	ผ้าคลุมหน้า
+4343	vein	หลอดเลือดดำ
+4344	velvet	กำมะหยี่
+4345	vending machine	ตู้จำหน่ายสินค้าอัตโนมัติ
+4346	vendor	ผู้ขาย
+4347	vent	ช่องระบายอากาศ
+4348	vespa	เวสป้า
+4349	vessel	ภาชนะใส่ของเหลว
+4350	vest	เสื้อกั๊ก
+4351	vet	สัตวแพทย์
+4352	veteran	ทหารผ่านศึก
+4353	veterinarians office	คลินิกสัตว์
+4354	viaduct	สะพานลอยข้ามหุบ
+4355	video	วิดีโอ
+4356	video camera	กล้องวิดีโอ (บันทึก)
+4357	video game	วิดีโอเกม
+4358	videotape	ม้วนวิดีโอ
+4359	view mirror	กระจกมองหลัง (รถ)
+4360	vigil	การไว้อาลัย
+4361	villa	วิลล่า
+4362	village	หมู่บ้าน
+4363	vine	เถาองุ่น
+4364	vinegar	น้ำส้มสายชู
+4365	vineyard	ไร่องุ่น
+4366	violence	ความรุนแรง
+4367	violet	ดอกไวโอเล็ต
+4368	violin	ไวโอลิน
+4369	violinist	นักไวโอลิน
+4370	violist	นักวิโอลา
+4371	vision	การมองเห็น (ทัศนะ)
+4372	visor	หมวกบังแดด
+4373	vodka	วอดก้า
+4374	volcano	ภูเขาไฟ
+4375	volleyball	วอลเลย์บอล
+4376	volleyball court	สนามวอลเลย์บอล
+4377	volleyball player	นักวอลเลย์บอล
+4378	volunteer	อาสาสมัคร
+4379	voyage	การเดินทางทางทะเล
+4380	vulture	แร้ง
+4381	waffle	วาฟเฟิล
+4382	waffle iron	เครื่องทำวาฟเฟิล
+4383	wagon	เกวียน
+4384	wagon wheel	ล้อเกวียน
+4385	waist	เอว
+4386	waiter	บริกร
+4387	waiting hall	โถงพักคอย
+4388	waiting room	ห้องพักคอย
+4389	walk	การเดิน
+4390	walking	การเดินเล่น (ทั่วไป)
+4391	walking cane	ไม้เท้าเดินเล่น
+4392	wall clock	นาฬิกาแขวนผนัง
+4393	wallpaper	วอลเปเปอร์
+4394	walnut	วอลนัต
+4395	walrus	วอลรัส
+4396	war	สงคราม
+4397	warehouse	โกดัง
+4398	warm	อบอุ่น
+4399	warning sign	ป้ายเตือน
+4400	warrior	นักรบ
+4401	warship	เรือรบ
+4402	warthog	หมูป่าวอร์ทฮอก
+4403	wash	การล้าง
+4404	washer	เครื่องซักผ้า (เครื่อง)
+4405	washing	การซักล้าง
+4406	washing machine	เครื่องซักผ้า
+4407	wasp	ตัวต่อ
+4408	waste	ของเสีย
+4409	waste container	ถังขยะใหญ่
+4410	watch	นาฬิกาข้อมือ
+4411	water	น้ำ
+4412	water bird	นกน้ำ
+4413	water buffalo	ควายน้ำ
+4414	water cooler	เครื่องทำน้ำเย็น
+4415	water drop	หยดน้ำ (ทั่วไป)
+4416	water feature	น้ำพุตกแต่ง
+4417	water heater	เครื่องทำน้ำร้อน
+4418	water level	ระดับน้ำ (ความสูง)
+4419	water lily	บัวสาย
+4420	water park	สวนน้ำ
+4421	water pipe	ท่อน้ำ
+4422	water purifier	เครื่องกรองน้ำ
+4423	water ski	สกีน้ำ
+4424	water sport	กีฬาทางน้ำ
+4425	water surface	ผิวน้ำ
+4426	water tower	หอเก็บน้ำ
+4427	watercolor	สีน้ำ
+4428	watercolor illustration	ภาพประกอบสีน้ำ
+4429	watercolor painting	ภาพวาดสีน้ำ
+4430	waterfall	น้ำตก
+4431	watering can	บัวรดน้ำ
+4432	watermark overlay stamp	ลายน้ำ
+4433	watermelon	แตงโม
+4434	waterproof jacket	แจ็กเก็ตกันน้ำ
+4435	waterway	ทางน้ำ
+4436	wave	คลื่น
+4437	wax	ขี้ผึ้ง
+4438	weapon	อาวุธ
+4439	wear	การสวมใส่
+4440	weather	สภาพอากาศ
+4441	vane	ศรลม
+4442	web	ตาข่ายใยแมงมุม
+4443	webcam	เว็บแคม
+4444	wedding	งานแต่งงาน
+4445	wedding ring	แหวนแต่งงาน
+4446	wedding bouquet	ช่อดอกไม้เจ้าสาว
+4447	wedding cake	เค้กแต่งงาน
+4448	wedding couple	คู่บ่าวสาว (งานแต่ง)
+4449	wedding invitation	การ์ดเชิญงานแต่งงาน
+4450	wedding party	แขกงานแต่งงาน
+4451	wedding photo	ภาพถ่ายงานแต่งงาน
+4452	wedding photographer	ช่างภาพงานแต่งงาน
+4453	wedding photography	การถ่ายภาพงานแต่งงาน
+4454	wedding reception	งานเลี้ยงฉลองมงคลสมรส
+4455	wedge	ลิ่ม
+4456	weed	วัชพืช
+4457	weight	น้ำหนัก
+4458	weight scale	เครื่องชั่งน้ำหนัก
+4459	welder	ช่างเชื่อม
+4460	well	บ่อน้ำ (บาดาล)
+4461	western food	อาหารตะวันตก
+4462	western restaurant	ร้านอาหารตะวันตก
+4463	wet	เปียก
+4464	wet bar	มินิบาร์ในบ้าน
+4465	wet suit	ชุดดำน้ำ
+4466	wetland	พื้นที่ชุ่มน้ำ
+4467	wetsuit	เวตสูท
+4468	whale	วาฬ
+4469	whale shark	ฉลามวาฬ
+4470	wheat	ข้าวสาลี
+4471	wheat field	ทุ่งข้าวสาลี
+4472	wheel	ล้อ
+4473	wheelchair	รถเข็นคนพิการ
+4474	wheelie	การยกล้อ
+4475	whipped cream	วิปครีม
+4476	whisk	ที่ตีไข่
+4477	whisker	หนวดแมว
+4478	whiskey	วิสกี้
+4479	whistle	นกหวีด
+4480	white	สีขาว
+4481	white house	ทำเนียบขาว
+4482	white wine	ไวน์ขาว
+4483	whiteboard	ไวต์บอร์ด
+4484	wicket	วิคเก็ต
+4485	wide	กว้าง
+4486	wield	การเหวี่ยง
+4487	wig	วิกผม
+4488	Wii	วี
+4489	Wii controller	จอยวี
+4490	wild	ป่าเถื่อน
+4491	wildebeest	วิลเดอบีสต์
+4492	wildfire	ไฟป่าลุกลาม
+4493	wildflower	ดอกไม้ป่า
+4494	wildlife	สัตว์ป่า
+4495	willow	ต้นหลิว
+4496	wind	ลม
+4497	wind chime	กระดิ่งลม
+4498	wind farm	ฟาร์มกังหันลม
+4499	wind turbine	กังหันลมผลิตไฟฟ้า
+4500	windmill	กังหันลม
+4501	window	หน้าต่าง
+4502	window box	กระบะดอกไม้ริมหน้าต่าง
+4503	window display	การจัดตู้โชว์
+4504	window frame	กรอบหน้าต่าง
+4505	window screen	มุ้งลวดหน้าต่าง
+4506	window seat	ที่นั่งริมหน้าต่าง
+4507	window sill	ขอบหน้าต่าง
+4508	wiper	ที่ปัดน้ำฝน
+4509	windshield	กระจกหน้ารถ
+4510	windy	ลมแรง
+4511	wine bottle	ขวดไวน์
+4512	wine cooler	ตู้แช่ไวน์
+4513	wine cabinet	ตู้ไวน์
+4514	wine cellar	ห้องเก็บไวน์
+4515	wine glass	แก้วไวน์
+4516	wine rack	ชั้นวางไวน์
+4517	wine tasting	การชิมไวน์
+4518	winery	โรงบ่มไวน์
+4519	wing	ปีก
+4520	winter	ฤดูหนาว
+4521	winter melon	ฟักเขียว
+4522	winter morning	เช้าฤดูหนาว
+4523	winter scene	ทิวทัศน์ฤดูหนาว
+4524	winter sport	กีฬาฤดูหนาว
+4525	winter storm	พายุฤดูหนาว
+4526	wire	ลวด
+4527	wisteria	ดอกวิสทีเรีย
+4528	witch	แม่มด
+4529	witch hat	หมวกแม่มด
+4530	wok	กระทะจีน
+4531	wolf	หมาป่า
+4532	woman	ผู้หญิง
+4533	wood	ไม้ (เนื้อไม้)
+4534	wood duck	เป็ดไม้
+4535	wood floor	พื้นไม้
+4536	wood wall	ผนังไม้
+4537	wood-burning stove	เตาฟืน
+4538	wooden spoon	ทัพพีไม้
+4539	woodland	ป่าโปร่ง
+4540	woodpecker	นกหัวขวาน
+4541	woodworking plane	กบไสไม้
+4542	wool	ขนแกะ
+4543	job	งาน
+4544	work card	บัตรพนักงาน
+4545	workbench	โต๊ะช่าง
+4546	worker	คนงาน
+4547	workplace	สถานที่ทำงาน
+4548	workshop	เวิร์กช็อป
+4549	world	โลก (ทั้งใบ)
+4550	worm	หนอน
+4551	worship	การนมัสการ
+4552	wound	บาดแผล
+4553	wrap	แรป
+4554	wrap dress	เดรสป้ายหน้า
+4555	wrapping paper	กระดาษห่อ
+4556	wrestle	มวยปล้ำ
+4557	wrestler	นักมวยปล้ำ
+4558	wrinkle	ริ้วรอย
+4559	wristband	ริสต์แบนด์
+4560	write	การเขียน
+4561	writer	นักเขียน
+4562	writing	งานเขียน
+4563	writing brush	พู่กันจีน
+4564	writing desk	โต๊ะเขียนหนังสือ
+4565	yacht	เรือยอชต์
+4566	yak	จามรี
+4567	yard	สนามหญ้าหน้าบ้าน
+4568	yellow	สีเหลือง
+4569	yoga	โยคะ
+4570	yoga mat	เสื่อโยคะ
+4571	yoghurt	โยเกิร์ต
+4572	yoke	แอก
+4573	yolk	ไข่แดง
+4574	youth	วัยเยาว์
+4575	youth hostel	หอพักเยาวชน
+4576	yurt	กระโจมยูร์ต
+4577	zebra	ม้าลาย
+4578	zebra crossing	ทางม้าลาย (ถนน)
+4579	zen garden	สวนเซน
+4580	zip	ซิป
+4581	zipper	ซิปรูด
+4582	zombie	ซอมบี้
+4583	zongzi	บ๊ะจ่าง
+4584	zoo	สวนสัตว์

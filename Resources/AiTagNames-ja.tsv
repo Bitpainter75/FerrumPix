@@ -1,0 +1,4595 @@
+# AI キーワードの日本語表示名、第 1 版。
+# RAM++ の語彙 (ram-plus-tags-v1.txt, 4585 語,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# 英語の語は RAM++ (Recognize Anything Plus、Apache License 2.0、
+# THIRD-PARTY-NOTICES.txt を参照) に由来し、表示の列は FerrumPix のための翻訳です。
+# 列はタブ区切り: モデル出力のインデックス (リストの行、0 から)、
+# 正規の英語の語、表示名、任意で以前の表示名の第 4 列 (AiTagNames-de.tsv を参照)。
+# 保存されるのは常に正規の語です。このファイルは表示と検索を変え、XMP にこの言語を
+# 選んだ場合はサイドカーファイルの語も変えます。
+# 言語: 日本語 (ja)。
+0	3D CG rendering	3DCG
+1	3D glasses	3Dメガネ
+2	abacus	そろばん
+3	abalone	アワビ
+4	monastery	修道院
+5	belly	お腹
+6	academy	アカデミー
+7	accessory	アクセサリー
+8	accident	事故
+9	accordion	アコーディオン
+10	acorn	どんぐり
+11	acrylic paint	アクリル絵具
+12	act	パフォーマンス
+13	action	アクション
+14	action film	アクション映画
+15	activity	アクティビティ
+16	actor	俳優
+17	adaptation	翻案
+18	add	追加
+19	adhesive tape	粘着テープ
+20	adjust	調整
+21	adult	大人
+22	adventure	冒険
+23	advertisement	広告
+24	antenna	アンテナ
+25	aerobics	エアロビクス
+26	spray can	スプレー缶
+27	afro	アフロヘア
+28	agriculture	農業
+29	aid	援助
+30	air conditioner	エアコン
+31	air conditioning	空調設備
+32	air sock	吹き流し
+33	aircraft cabin	機内
+34	aircraft model	飛行機模型
+35	air field	飛行場
+36	air line	航空会社
+37	airliner	旅客機
+38	airman	飛行士
+39	plane	飛行機
+40	airplane window	飛行機の窓
+41	airport	空港
+42	airport runway	滑走路
+43	airport terminal	空港ターミナル
+44	airship	飛行船
+45	airshow	航空ショー
+46	aisle	通路
+47	alarm	警報
+48	alarm clock	目覚まし時計
+49	mollymawk	アホウドリ
+50	album	アルバム
+51	album cover	アルバムジャケット
+52	alcohol	アルコール
+53	alcove	アルコーブ
+54	algae	藻類
+55	alley	路地
+56	almond	アーモンド
+57	aloe vera	アロエベラ
+58	alp	高原の牧草地
+59	alpaca	アルパカ
+60	alphabet	アルファベット
+61	german shepherd	ジャーマンシェパード
+62	altar	祭壇
+63	amber	琥珀
+64	ambulance	救急車
+65	bald eagle	ハクトウワシ
+66	American shorthair	アメリカンショートヘア
+67	amethyst	アメジスト
+68	amphitheater	円形劇場
+69	amplifier	アンプ
+70	amusement park	遊園地
+71	amusement ride	アトラクション(遊具)
+72	anchor	錨
+73	ancient	古代
+74	anemone	アネモネ
+75	angel	天使
+76	angle	角度
+77	animal	動物
+78	animal sculpture	動物の彫刻
+79	animal shelter	動物保護施設
+80	animation	アニメーション
+81	animation film	アニメ映画
+82	animator	アニメーター
+83	anime	アニメ
+84	ankle	足首
+85	anklet	アンクレット
+86	anniversary	記念日
+87	trench coat	トレンチコート
+88	ant	アリ
+89	antelope	レイヨウ
+90	antique	骨董品
+91	antler	枝角
+92	anvil	金床
+93	apartment	アパート
+94	ape	類人猿
+95	app	アプリ
+96	app icon	アプリアイコン
+97	appear	出現
+98	appearance	外見
+99	appetizer	前菜
+100	applause	拍手
+101	apple	リンゴ
+102	apple juice	リンゴジュース
+103	apple pie	アップルパイ
+104	apple tree	リンゴの木
+105	applesauce	アップルソース
+106	appliance	家電
+107	appointment	約束
+108	approach	接近
+109	apricot	アンズ
+110	apron	エプロン
+111	aqua	アクア
+112	aquarium	水族館
+113	aquarium fish	観賞魚
+114	aqueduct	水道橋
+115	arcade	ゲームセンター
+116	arcade machine	アーケードゲーム機
+117	arch	アーチ
+118	arch bridge	アーチ橋
+119	archaelogical excavation	発掘調査
+120	archery	アーチェリー
+121	archipelago	群島
+122	architect	建築家
+123	architecture	建築
+124	archive	アーカイブ
+125	archway	アーチ道
+126	area	エリア
+127	arena	アリーナ
+128	argument	口論
+129	arm	腕
+130	armadillo	アルマジロ
+131	armband	腕章
+132	armchair	アームチェア
+133	armoire	洋服ダンス
+134	armor	鎧
+135	army	軍隊
+136	army base	軍事基地
+137	army tank	戦車
+138	array	配列
+139	arrest	逮捕
+140	arrow	矢印
+141	art	芸術
+142	art exhibition	美術展
+143	art gallery	美術館
+144	art print	アートプリント
+145	art school	美術学校
+146	art studio	アトリエ
+147	art vector illustration	ベクターイラスト
+148	artichoke	アーティチョーク
+149	article	記事
+150	artifact	工芸品
+151	artist	アーティスト
+152	artists loft	アーティストのロフト
+153	ash	灰
+154	ashtray	灰皿
+155	asia temple	アジアの寺院
+156	asparagus	アスパラガス
+157	asphalt road	アスファルト道路
+158	assemble	組み立て
+159	assembly	集会
+160	assembly line	組立ライン
+161	association	協会
+162	astronaut	宇宙飛行士
+163	astronomer	天文学者
+164	athlete	アスリート
+165	athletic	スポーティ
+166	atlas	地図帳
+167	atm	ATM
+168	atmosphere	雰囲気
+169	atrium	アトリウム
+170	attach	取り付け
+171	fighter jet	戦闘機
+172	attend	参加
+173	attraction	観光名所
+174	atv	四輪バギー
+175	eggplant	ナス
+176	auction	オークション
+177	audi	アウディ
+178	audio	オーディオ
+179	auditorium	講堂
+180	aurora	オーロラ
+181	author	著者
+182	auto factory	自動車工場
+183	auto mechanic	自動車整備士
+184	auto part	自動車部品
+185	auto show	モーターショー
+186	auto showroom	自動車ショールーム
+187	car battery	カーバッテリー
+188	automobile make	自動車メーカー
+189	automobile model	車種
+190	motor vehicle	自動車
+191	autumn	秋
+192	autumn forest	秋の森
+193	autumn leave	紅葉
+194	autumn park	秋の公園
+195	autumn tree	秋の木
+196	avatar	アバター
+197	avenue	並木道
+198	aviator sunglasses	アビエーターサングラス
+199	avocado	アボカド
+200	award	賞
+201	award ceremony	授賞式
+202	award winner	受賞者
+203	shed	物置
+204	ax	斧
+205	azalea	ツツジ
+206	baboon	ヒヒ
+207	baby	赤ちゃん
+208	baby bottle	哺乳瓶
+209	baby carriage	ベビーカー
+210	baby clothe	ベビー服
+211	baby elephant	子ゾウ
+212	baby food	離乳食
+213	baby seat	チャイルドシート
+214	baby shower	ベビーシャワー
+215	back	背中
+216	backdrop	背景幕
+217	backlight	逆光
+218	backpack	リュックサック
+219	backyard	裏庭
+220	bacon	ベーコン
+221	badge	バッジ
+222	badger	アナグマ
+223	badlands	荒れ地
+224	badminton	バドミントン
+225	badminton racket	バドミントンラケット
+226	bag	バッグ
+227	bagel	ベーグル
+228	bagpipe	バグパイプ
+229	baguette	バゲット
+230	bait	餌
+231	baked goods	焼き菓子
+232	baker	パン職人
+233	bakery	パン屋
+234	baking	ベーキング
+235	baking sheet	天板
+236	balance	バランス
+237	balance car	バランススクーター
+238	balcony	バルコニー
+239	ball	ボール
+240	ball pit	ボールプール
+241	ballerina	バレリーナ
+242	ballet	バレエ
+243	ballet dancer	バレエダンサー
+244	ballet skirt	チュチュ
+245	balloon	風船
+246	balloon arch	バルーンアーチ
+247	baseball player	野球選手
+248	ballroom	ボールルーム
+249	bamboo	竹
+250	bamboo forest	竹林
+251	banana	バナナ
+252	banana bread	バナナブレッド
+253	banana leaf	バナナの葉
+254	banana tree	バナナの木
+255	band	バンド
+256	band aid	絆創膏
+257	bandage	包帯
+258	headscarf	スカーフ(頭)
+259	bandeau	バンドゥ
+260	bangs	前髪
+261	bracelet	ブレスレット
+262	balustrade	欄干
+263	banjo	バンジョー
+264	bank	銀行
+265	bank card	銀行カード
+266	bank vault	金庫室
+267	banknote	紙幣
+268	banner	バナー
+269	banquet	宴会
+270	banquet hall	宴会場
+271	banyan tree	ガジュマル
+272	baozi	肉まん
+273	baptism	洗礼
+274	bar	バー
+275	bar code	バーコード
+276	bar stool	バースツール
+277	barbecue	バーベキュー
+278	barbecue grill	グリル
+279	barbell	バーベル
+280	barber	理容師
+281	barber shop	理髪店
+282	barbie	バービー人形
+283	barge	はしけ
+284	barista	バリスタ
+285	bark	樹皮
+286	barley	大麦
+287	barn	納屋
+288	barn owl	メンフクロウ
+289	barn door	納屋の扉
+290	barrel	樽
+291	barricade	バリケード
+292	barrier	柵
+293	handcart	手押し車
+294	bartender	バーテンダー
+295	baseball	野球
+296	baseball base	野球のベース
+297	baseball bat	野球のバット
+298	baseball hat	野球帽
+299	baseball stadium	野球場
+300	baseball game	野球の試合
+301	baseball glove	野球のグローブ
+302	baseball pitcher	ピッチャー
+303	baseball team	野球チーム
+304	baseball uniform	野球のユニフォーム
+305	basement	地下室
+306	basil	バジル
+307	basin	たらい
+308	basket	かご
+309	basket container	かご容器
+310	basketball	バスケットボール
+311	basketball backboard	バスケットボールのバックボード
+312	basketball coach	バスケットボールのコーチ
+313	basketball court	バスケットボールコート
+314	basketball game	バスケットボールの試合
+315	basketball hoop	バスケットゴール
+316	basketball player	バスケットボール選手
+317	basketball stadium	バスケットボールアリーナ
+318	basketball team	バスケットボールチーム
+319	bass	ベース
+320	bass guitar	ベースギター
+321	bass horn	チューバ
+322	bassist	ベーシスト
+323	bat	コウモリ
+324	bath	入浴
+325	bath heater	浴室暖房
+326	bath mat	バスマット
+327	bath towel	バスタオル
+328	swimwear	水着
+329	bathrobe	バスローブ
+330	bathroom	浴室
+331	bathroom accessory	バス用品
+332	bathroom cabinet	洗面台収納
+333	bathroom door	浴室のドア
+334	bathroom mirror	浴室の鏡
+335	bathroom sink	洗面台
+336	toilet paper	トイレットペーパー
+337	bathroom window	浴室の窓
+338	batman	バットマン
+339	wand	魔法の杖
+340	batter	バッター
+341	battery	電池
+342	battle	戦い
+343	battle rope	バトルロープ
+344	battleship	戦艦
+345	bay	湾
+346	bay bridge	ベイブリッジ
+347	bay window	出窓
+348	bayberry	ヤマモモ
+349	bazaar	バザール
+350	beach	ビーチ
+351	beach ball	ビーチボール
+352	beach chair	ビーチチェア
+353	beach house	ビーチハウス
+354	beach hut	ビーチ小屋
+355	beach towel	ビーチタオル
+356	beach volleyball	ビーチバレー
+357	lighthouse	灯台
+358	bead	ビーズ
+359	beagle	ビーグル
+360	beak	くちばし
+361	beaker	ビーカー
+362	beam	梁
+363	bean	豆
+364	bean bag chair	ビーズクッション
+365	beanbag	ビーズクッション
+366	bear	クマ
+367	bear cub	子グマ
+368	beard	ひげ
+369	beast	獣
+370	beat	叩く
+371	beautiful	美しい
+372	beauty	美しさ
+373	beauty salon	美容院
+374	beaver	ビーバー
+375	bed	ベッド
+376	bedcover	ベッドカバー
+377	bed frame	ベッドフレーム
+378	bedroom	寝室
+379	bedding	寝具
+380	bedpan	差込便器
+381	bedroom window	寝室の窓
+382	bedside lamp	ベッドサイドランプ
+383	bee	ミツバチ
+384	beech tree	ブナ
+385	beef	牛肉
+386	beekeeper	養蜂家
+387	beeper	ポケベル
+388	beer	ビール
+389	beer bottle	ビール瓶
+390	beer can	ビール缶
+391	beer garden	ビアガーデン
+392	beer glass	ビールグラス
+393	beer hall	ビアホール
+394	beet	ビーツ
+395	beetle	甲虫
+396	beige	ベージュ
+397	clock	時計
+398	bell pepper	パプリカ
+399	bell tower	鐘楼
+400	belt	ベルト
+401	belt buckle	ベルトのバックル
+402	bench	ベンチ
+403	bend	カーブ
+404	bengal tiger	ベンガルトラ
+405	bento	弁当
+406	beret	ベレー帽
+407	berry	ベリー
+408	berth	寝台
+409	beverage	飲み物
+410	bib	よだれかけ
+411	bibimbap	ビビンバ
+412	bible	聖書
+413	bichon	ビション
+414	bicycle	自転車
+415	bicycle helmet	自転車用ヘルメット
+416	bicycle wheel	自転車の車輪
+417	biker	バイカー
+418	bidet	ビデ
+419	big ben	ビッグベン
+420	bike lane	自転車レーン
+421	bike path	自転車道
+422	bike racing	自転車レース
+423	bike ride	サイクリング
+424	bikini	ビキニ
+425	bikini top	ビキニトップ
+426	bill	請求書
+427	billard	ビリヤード
+428	billboard	看板
+429	billiard table	ビリヤード台
+430	bin	ゴミ箱
+431	binder	バインダー
+432	binocular	双眼鏡
+433	biology laboratory	生物学実験室
+434	biplane	複葉機
+435	birch	シラカバ
+436	birch tree	シラカバ
+437	bird	鳥
+438	bird bath	バードバス
+439	bird feeder	バードフィーダー
+440	bird house	巣箱
+441	bird nest	鳥の巣
+442	birdbath	バードバス
+443	bird cage	鳥かご
+444	birth	誕生
+445	birthday	誕生日
+446	birthday cake	バースデーケーキ
+447	birthday candle	誕生日のろうそく
+448	birthday card	バースデーカード
+449	birthday party	誕生日パーティー
+450	biscuit	ビスケット
+451	bishop	司教
+452	bison	バイソン
+453	bit	かけら
+454	bite	噛む
+455	black	黒
+456	black sheep	黒い羊
+457	blackberry	ブラックベリー
+458	blackbird	クロウタドリ
+459	blackboard	黒板
+460	blacksmith	鍛冶屋
+461	blade	刃
+462	blanket	毛布
+463	sports coat	ジャケット
+464	bleacher	観覧席
+465	blender	ミキサー
+466	blessing	祝福
+467	blind	ブラインド
+468	eye mask	アイマスク
+469	flasher	点滅灯
+470	snowstorm	吹雪
+471	block	ブロック
+472	blog	ブログ
+473	blood	血
+474	bloom	開花
+475	blossom	花
+476	blouse	ブラウス
+477	blow	吹く
+478	hair drier	ヘアドライヤー
+479	blowfish	フグ
+480	blue	青
+481	blue artist	青いアーティスト
+482	blue jay	アオカケス
+483	blue sky	青空
+484	blueberry	ブルーベリー
+485	bluebird	ルリツグミ
+486	pig	ブタ
+487	board	板
+488	board eraser	黒板消し
+489	board game	ボードゲーム
+490	boardwalk	遊歩道
+491	boat	ボート
+492	boat deck	船のデッキ
+493	boat house	ボートハウス
+494	paddle	パドル
+495	boat ride	遊覧船
+496	bobfloat	浮き
+497	bobcat	ボブキャット
+498	body	体
+499	bodyboard	ボディボード
+500	bodybuilder	ボディビルダー
+501	boiled egg	ゆで卵
+502	boiler	ボイラー
+503	bolo tie	ボロタイ
+504	bolt	ボルト
+505	bomb	爆弾
+506	bomber	爆撃機
+507	bonasa umbellu	エリマキライチョウ
+508	bone	骨
+509	bonfire	焚き火
+510	bonnet	ボンネット(帽子)
+511	bonsai	盆栽
+512	book	本
+513	book cover	本の表紙
+514	bookcase	本棚(戸棚)
+515	folder	フォルダー
+516	bookmark	しおり
+517	bookshelf	本棚
+518	bookstore	書店
+519	boom microphone	ブームマイク
+520	boost	ブースト
+521	boot	ブーツ
+522	border	境界
+523	Border collie	ボーダーコリー
+524	botanical garden	植物園
+525	bottle	瓶
+526	bottle cap	王冠(瓶)
+527	bottle opener	栓抜き
+528	bottle screw	ターンバックル
+529	bougainvillea	ブーゲンビリア
+530	boulder	岩
+531	bouquet	花束
+532	boutique	ブティック
+533	boutique hotel	ブティックホテル
+534	bow	リボン
+535	bow tie	蝶ネクタイ
+536	bow window	出窓
+537	bowl	ボウル
+538	bowling	ボウリング
+539	bowling alley	ボウリング場
+540	bowling ball	ボウリングの球
+541	bowling equipment	ボウリング用品
+542	box	箱
+543	box girder bridge	箱桁橋
+544	box turtle	ハコガメ
+545	boxer	ボクサー
+546	underdrawers	下着(パンツ)
+547	boxing	ボクシング
+548	boxing glove	ボクシンググローブ
+549	boxing ring	ボクシングリング
+550	boy	男の子
+551	brace	歯列矯正器
+552	bracket	ブラケット
+553	braid	三つ編み
+554	brain	脳
+555	brake	ブレーキ
+556	brake light	ブレーキランプ
+557	branch	枝
+558	brand	ブランド
+559	brandy	ブランデー
+560	brass	真鍮
+561	brass plaque	真鍮の銘板
+562	bread	パン
+563	breadbox	ブレッドケース
+564	break	休憩
+565	breakfast	朝食
+566	seawall	防波堤
+567	chest	胸
+568	brewery	醸造所
+569	brick	レンガ
+570	brick building	レンガ造りの建物
+571	wall	壁
+572	brickwork	れんが積み
+573	wedding dress	ウェディングドレス
+574	bride	花嫁
+575	groom	花婿
+576	bridesmaid	ブライズメイド
+577	bridge	橋
+578	bridle	馬勒
+579	briefcase	ブリーフケース
+580	bright	明るい
+581	brim	つば
+582	broach	ブローチ
+583	broadcasting	放送
+584	broccoli	ブロッコリー
+585	bronze	ブロンズ
+586	bronze medal	銅メダル
+587	bronze sculpture	ブロンズ彫刻
+588	bronze statue	ブロンズ像
+589	brooch	ブローチ
+590	creek	小川
+591	broom	ほうき
+592	broth	ブロス
+593	brown	茶色
+594	brown bear	ヒグマ
+595	brownie	ブラウニー
+596	brunch	ブランチ
+597	brunette	ブルネット
+598	brush	ブラシ
+599	coyote	コヨーテ
+600	brussels sprout	芽キャベツ
+601	bubble	泡
+602	bubble gum	風船ガム
+603	bubble tea	タピオカティー
+604	bucket cabinet	バケツ収納棚
+605	shield	盾
+606	bud	つぼみ
+607	buddha	仏像
+608	buffalo	水牛
+609	buffet	ビュッフェ
+610	bug	虫
+611	build	建てる
+612	builder	建設作業員
+613	building	建物
+614	building block	積み木
+615	building facade	建物のファサード
+616	building material	建築資材
+617	lamp	ランプ
+618	bull	雄牛
+619	bulldog	ブルドッグ
+620	bullet	弾丸
+621	bullet train	高速列車
+622	bulletin board	掲示板
+623	bulletproof vest	防弾チョッキ
+624	bullfighting	闘牛
+625	megaphone	メガホン
+626	bullring	闘牛場
+627	bumblebee	マルハナバチ
+628	bumper	バンパー
+629	roll	ロールパン
+630	bundle	束
+631	bungee	バンジー
+632	bunk bed	二段ベッド
+633	bunker	掩蔽壕
+634	bunny	うさちゃん
+635	buoy	ブイ
+636	bureau	事務局
+637	burial chamber	墓室
+638	burn	やけど
+639	burrito	ブリトー
+640	bus	バス
+641	bus driver	バスの運転手
+642	bus interior	バスの車内
+643	bus station	バスターミナル
+644	bus stop	バス停
+645	bus window	バスの窓
+646	bush	茂み
+647	business	ビジネス
+648	business card	名刺
+649	business executive	経営幹部
+650	business suit	ビジネススーツ
+651	business team	ビジネスチーム
+652	business woman	ビジネスウーマン
+653	businessman	ビジネスマン
+654	bust	胸像
+655	butcher	精肉業者
+656	butchers shop	精肉店
+657	butte	ビュート
+658	butter	バター
+659	cream	クリーム
+660	butterfly	チョウ
+661	butterfly house	蝶の館
+662	button	ボタン
+663	buttonwood	プラタナス
+664	buy	購入
+665	taxi	タクシー
+666	cabana	カバナ
+667	cabbage	キャベツ
+668	cabin	小屋
+669	cabin car	ゴンドラ
+670	cabinet	戸棚
+671	cabinetry	キャビネット
+672	cable	ケーブル
+673	cable car	ロープウェイ
+674	cactus	サボテン
+675	cafe	カフェ
+676	canteen	食堂
+677	cage	檻
+678	cake	ケーキ
+679	cake stand	ケーキスタンド
+680	calculator	電卓
+681	caldron	大釜
+682	calendar	カレンダー
+683	calf	子牛
+684	call	通話
+685	phone box	電話ボックス
+686	calligraphy	書道
+687	calm	穏やか
+688	camcorder	ビデオカメラ
+689	camel	ラクダ
+690	camera	カメラ
+691	camera lens	カメラレンズ
+692	camouflage	迷彩
+693	camp	キャンプ地
+694	camper	キャンピングカー
+695	campfire	キャンプファイヤー
+696	camping	キャンプ
+697	campsite	キャンプ場
+698	campus	キャンパス
+699	can	缶
+700	can opener	缶切り
+701	canal	運河
+702	canary	カナリア
+703	cancer	がん
+704	candle	ろうそく
+705	candle holder	燭台
+706	candy	キャンディー
+707	candy bar	チョコバー
+708	candy cane	キャンディケイン
+709	candy store	お菓子屋
+710	cane	杖
+711	jar	ガラス瓶
+712	cannon	大砲
+713	canopy	天蓋
+714	canopy bed	天蓋付きベッド
+715	cantaloupe	カンタロープ
+716	cantilever bridge	カンチレバー橋
+717	canvas	キャンバス
+718	canyon	峡谷
+719	cap	キャップ
+720	cape	ケープ
+721	cape cod	ケープコッド
+722	cappuccino	カプチーノ
+723	capsule	カプセル
+724	captain	船長
+725	capture	捕獲
+726	car	車
+727	car dealership	自動車販売店
+728	car door	車のドア
+729	car interior	車内
+730	car logo	車のロゴ
+731	car mirror	車のミラー
+732	parking lot	駐車場
+733	car seat	カーシート
+734	car show	カーショー
+735	car wash	洗車場
+736	car window	車の窓
+737	caramel	キャラメル
+738	card	カード
+739	card game	カードゲーム
+740	cardboard	段ボール
+741	cardboard box	段ボール箱
+742	cardigan	カーディガン
+743	cardinal	ショウジョウコウカンチョウ
+744	cargo	貨物
+745	cargo aircraft	貨物機
+746	cargo ship	貨物船
+747	caribbean	カリブ
+748	carnation	カーネーション
+749	carnival	カーニバル
+750	carnivore	肉食動物
+751	carousel	メリーゴーランド
+752	carp	コイ
+753	carpenter	大工
+754	carpet	カーペット
+755	slipper	スリッパ
+756	house finch	メキシコマシコ
+757	coach	コーチ
+758	dalmatian	ダルメシアン
+759	aircraft carrier	空母
+760	carrot	ニンジン
+761	carrot cake	キャロットケーキ
+762	carry	運ぶ
+763	cart	カート
+764	carton	紙パック
+765	cartoon	漫画
+766	cartoon character	漫画のキャラクター
+767	cartoon illustration	漫画風イラスト
+768	cartoon style	漫画風
+769	carve	彫る
+770	case	ケース
+771	cash	現金
+772	cashew	カシューナッツ
+773	casino	カジノ
+774	casserole	キャセロール
+775	cassette	カセットテープ
+776	cassette deck	カセットデッキ
+777	plaster bandage	ギプス
+778	casting	鋳造
+779	castle	城
+780	cat	猫
+781	cat bed	猫用ベッド
+782	cat food	キャットフード
+783	cat furniture	猫用家具
+784	cat tree	キャットタワー
+785	catacomb	カタコンベ
+786	catamaran	カタマラン
+787	catamount	ピューマ
+788	catch	キャッチ
+789	catcher	キャッチャー
+790	caterpillar	イモムシ
+791	catfish	ナマズ
+792	cathedral	大聖堂
+793	cattle	牛
+794	catwalk	キャットウォーク
+795	catwalk show	ファッションショー
+796	cauliflower	カリフラワー
+797	cave	洞窟
+798	caviar	キャビア
+799	CD	CD
+800	CD player	CDプレーヤー
+801	cedar	スギ(シダー)
+802	ceiling	天井
+803	ceiling fan	シーリングファン
+804	celebrate	祝う
+805	celebration	お祝い
+806	celebrity	有名人
+807	celery	セロリ
+808	cello	チェロ
+809	smartphone	スマートフォン
+810	cement	セメント
+811	graveyard	墓地
+812	centerpiece	センターピース
+813	centipede	ムカデ
+814	ceramic	陶磁器
+815	ceramic tile	タイル
+816	cereal	シリアル
+817	ceremony	式典
+818	certificate	証明書
+819	chain	鎖
+820	chain saw	チェーンソー
+821	chair	椅子
+822	chairlift	チェアリフト
+823	daybed	デイベッド
+824	chalet	シャレー
+825	chalice	聖杯
+826	chalk	チョーク
+827	chamber	部屋
+828	chameleon	カメレオン
+829	champagne	シャンパン
+830	champagne flute	シャンパングラス
+831	champion	チャンピオン
+832	championship	選手権
+833	chandelier	シャンデリア
+834	changing table	おむつ交換台
+835	channel	チャンネル
+836	chap	男
+837	chapel	礼拝堂
+838	character sculpture	人物彫刻
+839	charcoal	木炭
+840	charge	充電
+841	charger	充電器
+842	chariot	戦車(古代)
+843	charity	慈善
+844	charity event	チャリティーイベント
+845	charm	チャーム
+846	graph	グラフ
+847	chase	追跡
+848	chassis	シャーシ
+849	check	小切手
+850	checkbook	小切手帳
+851	chessboard	チェス盤
+852	checklist	チェックリスト
+853	cheer	歓声
+854	cheerlead	チアリーディング
+855	cheese	チーズ
+856	cheeseburger	チーズバーガー
+857	cheesecake	チーズケーキ
+858	cheetah	チーター
+859	chef	シェフ
+860	chemical compound	化合物
+861	chemist	化学者
+862	chemistry	化学
+863	chemistry lab	化学実験室
+864	cheongsam	チャイナドレス
+865	cherry	サクランボ
+866	cherry blossom	桜
+867	cherry tomato	ミニトマト
+868	cherry tree	桜の木
+869	chess	チェス
+870	chestnut	栗
+871	chicken	ニワトリ
+872	chicken breast	鶏むね肉
+873	chicken coop	鶏小屋
+874	chicken salad	チキンサラダ
+875	chicken wing	手羽先
+876	garbanzo	ひよこ豆
+877	chiffonier	整理だんす
+878	chihuahua	チワワ
+879	child	子供
+880	child actor	子役
+881	childs room	子供部屋
+882	chile	唐辛子
+883	chili dog	チリドッグ
+884	chimney	煙突
+885	chimpanzee	チンパンジー
+886	chinaware	磁器
+887	chinese cabbage	白菜
+888	chinese garden	中国庭園
+889	chinese knot	中国結び
+890	chinese rose	コウシンバラ
+891	chinese tower	中国の塔
+892	chip	チップ
+893	chipmunk	シマリス
+894	chisel	のみ
+895	chocolate	チョコレート
+896	chocolate bar	板チョコ
+897	chocolate cake	チョコレートケーキ
+898	chocolate chip	チョコチップ
+899	chocolate chip cookie	チョコチップクッキー
+900	chocolate milk	ココア(飲料)
+901	chocolate mousse	チョコレートムース
+902	truffle	トリュフ
+903	choir	合唱団
+904	kitchen knife	包丁
+905	cutting board	まな板
+906	chopstick	箸
+907	christmas	クリスマス
+908	christmas ball	クリスマスボール
+909	christmas card	クリスマスカード
+910	christmas decoration	クリスマスの飾り付け
+911	christmas dinner	クリスマスディナー
+912	christmas eve	クリスマスイブ
+913	christmas hat	サンタ帽
+914	christmas light	イルミネーションライト
+915	christmas market	クリスマスマーケット
+916	christmas ornament	クリスマスオーナメント
+917	christmas tree	クリスマスツリー
+918	chrysanthemum	菊
+919	church	教会
+920	church tower	教会の塔
+921	cider	シードル
+922	cigar	葉巻
+923	cigar box	葉巻箱
+924	cigarette	タバコ
+925	cigarette case	シガレットケース
+926	waistband	ウエストバンド
+927	cinema	映画館
+928	photographer	写真家
+929	cinnamon	シナモン
+930	circle	円
+931	circuit	回路
+932	circuit board	回路基板
+933	circus	サーカス
+934	water tank	水槽(タンク)
+935	citrus fruit	柑橘類
+936	city	都市
+937	city bus	路線バス
+938	city hall	市庁舎
+939	city nightview	都市の夜景
+940	city park	都市公園
+941	city skyline	スカイライン
+942	city square	広場
+943	city street	街路
+944	city wall	城壁
+945	city view	街並み
+946	clam	二枚貝
+947	clarinet	クラリネット
+948	clasp	留め金
+949	class	クラス
+950	classic	クラシック
+951	classroom	教室
+952	clavicle	鎖骨
+953	claw	爪
+954	clay	粘土
+955	pottery	陶器
+956	clean	掃除
+957	clean room	クリーンルーム
+958	cleaner	清掃員
+959	cleaning product	洗剤
+960	clear	晴れ
+961	cleat	スパイクシューズ
+962	clementine	クレメンタイン
+963	client	顧客
+964	cliff	崖
+965	climb	登る
+966	climb mountain	登山
+967	climber	クライマー
+968	clinic	クリニック
+969	clip	クリップ
+970	clip art	クリップアート
+971	clipboard	クリップボード
+972	clipper	バリカン
+973	clivia	クンシラン
+974	cloak	マント
+975	clogs	木靴
+976	close-up	クローズアップ
+977	closet	クローゼット
+978	cloth	布
+979	clothe	衣服
+980	clothing	衣服
+981	clothespin	洗濯ばさみ
+982	clothesline	物干しロープ
+983	clothing store	洋服店
+984	cloud	雲
+985	cloud forest	雲霧林
+986	cloudy	曇り
+987	clover	クローバー
+988	joker	ジョーカー
+989	clown fish	カクレクマノミ
+990	club	クラブ
+991	clutch	クラッチ
+992	clutch bag	クラッチバッグ
+993	coal	石炭
+994	coast	海岸
+995	coat	コート
+996	coatrack	コート掛け
+997	cob	トウモロコシの穂軸
+998	cock	雄鶏
+999	cockatoo	オウム
+1000	cocker	コッカースパニエル
+1001	cockpit	コックピット
+1002	roach	ゴキブリ
+1003	cocktail	カクテル
+1004	cocktail dress	カクテルドレス
+1005	cocktail shaker	シェーカー
+1006	cocktail table	サイドテーブル
+1007	cocoa	ココア
+1008	coconut	ココナッツ
+1009	coconut tree	ヤシの木
+1010	coffee	コーヒー
+1011	coffee bean	コーヒー豆
+1012	coffee cup	コーヒーカップ
+1013	coffee machine	コーヒーメーカー
+1014	coffee shop	喫茶店
+1015	coffeepot	コーヒーポット
+1016	coffin	棺
+1017	cognac	コニャック
+1018	spiral	らせん
+1019	coin	硬貨
+1020	coke	コーラ
+1021	colander	ざる
+1022	cold	寒さ
+1023	slaw	コールスロー
+1024	collaboration	協力
+1025	collage	コラージュ
+1026	collection	コレクション
+1027	college student	大学生
+1028	sheepdog	牧羊犬
+1029	crash	衝突
+1030	color	色
+1031	coloring book	塗り絵
+1032	coloring material	画材
+1033	pony	ポニー
+1034	pillar	柱
+1035	comb	くし
+1036	combination lock	ダイヤル錠
+1037	comic	コミック
+1038	comedy	コメディ
+1039	comedy film	コメディ映画
+1040	comet	彗星
+1041	comfort	快適さ
+1042	comfort food	ソウルフード
+1043	comic book	漫画本
+1044	comic book character	コミックのキャラクター
+1045	comic strip	コマ漫画
+1046	commander	指揮官
+1047	commentator	解説者
+1048	community	コミュニティ
+1049	commuter	通勤者
+1050	company	会社
+1051	compass	方位磁針
+1052	compete	競う
+1053	contest	コンテスト
+1054	competitor	出場者
+1055	composer	作曲家
+1056	composition	構図
+1057	compost	堆肥
+1058	computer	コンピューター
+1059	computer box	PCケース
+1060	computer chair	オフィスチェア
+1061	computer desk	パソコンデスク
+1062	keyboard	キーボード
+1063	computer monitor	PCモニター
+1064	computer room	コンピューター室
+1065	computer screen	画面
+1066	computer tower	タワー型PC
+1067	concept car	コンセプトカー
+1068	concert	コンサート
+1069	concert hall	コンサートホール
+1070	conch	ホラガイ
+1071	concrete	コンクリート
+1072	condiment	調味料
+1073	condom	コンドーム
+1074	condominium	分譲マンション
+1075	conductor	指揮者
+1076	cone	円錐
+1077	meeting	会議
+1078	conference center	会議センター
+1079	conference hall	会議場
+1080	meeting room	会議室
+1081	confetti	紙吹雪
+1082	conflict	紛争
+1083	confluence	合流点
+1084	connect	接続
+1085	connector	コネクター
+1086	conservatory	サンルーム
+1087	constellation	星座
+1088	construction site	工事現場
+1089	construction worker	建設作業員
+1090	contain	含む
+1091	container	容器
+1092	container ship	コンテナ船
+1093	continent	大陸
+1094	profile	横顔
+1095	contract	契約書
+1096	control	操作
+1097	control tower	管制塔
+1098	convenience store	コンビニ
+1099	convention	大会
+1100	conversation	会話
+1101	converter	アダプター
+1102	convertible	オープンカー
+1103	transporter	トランスポーター
+1104	cook	料理人
+1105	cooking	料理
+1106	cooking spray	調理用スプレー
+1107	cooker	コンロ
+1108	cool	クール
+1109	cooler	クーラーボックス
+1110	copper	銅
+1111	copy	コピー
+1112	coral	サンゴ
+1113	coral reef	サンゴ礁
+1114	rope	ロープ
+1115	corded phone	有線電話
+1116	liquor	蒸留酒
+1117	corgi	コーギー
+1118	cork	コルク栓
+1119	corkboard	コルクボード
+1120	cormorant	鵜
+1121	corn	トウモロコシ
+1122	corn field	トウモロコシ畑
+1123	cornbread	コーンブレッド
+1124	corner	角
+1125	trumpet	トランペット
+1126	cornice	コーニス
+1127	cornmeal	コーンミール
+1128	corral	囲い
+1129	corridor	廊下
+1130	corset	コルセット
+1131	cosmetic	化粧品
+1132	cosmetics brush	メイクブラシ
+1133	cosmetics mirror	化粧鏡
+1134	cosplay	コスプレ
+1135	costume	衣装
+1136	costumer film designer	衣装デザイナー
+1137	infant bed	ベビーベッド
+1138	cottage	コテージ
+1139	cotton	綿
+1140	cotton candy	綿菓子
+1141	couch	ソファ
+1142	countdown	カウントダウン
+1143	counter	カウンター
+1144	counter top	調理台
+1145	country artist	カントリー歌手
+1146	country house	コテージ
+1147	country lane	田舎道
+1148	country pop artist	カントリーポップ歌手
+1149	countryside	田舎
+1150	coupe	クーペ
+1151	couple	カップル
+1152	couple photo	カップル写真
+1153	courgette	ズッキーニ
+1154	course	コース
+1155	court	コート(競技)
+1156	courthouse	裁判所
+1157	courtyard	中庭(建物)
+1158	cousin	いとこ
+1159	coverall	つなぎ
+1160	cow	雌牛
+1161	cowbell	カウベル
+1162	cowboy	カウボーイ
+1163	cowboy boot	ウエスタンブーツ
+1164	cowboy hat	カウボーイハット
+1165	crab	カニ
+1166	crabmeat	カニの身
+1167	crack	ひび
+1168	cradle	揺りかご
+1169	craft	手工芸
+1170	craftsman	職人
+1171	cranberry	クランベリー
+1172	crane	クレーン
+1173	crape	クレープ生地
+1174	crapper	便所
+1175	crate	木箱
+1176	crater lake	火口湖
+1177	lobster	ロブスター
+1178	crayon	クレヨン
+1179	cream cheese	クリームチーズ
+1180	cream pitcher	クリーマー
+1181	create	創造
+1182	creature	生き物
+1183	credit card	クレジットカード
+1184	crescent	三日月
+1185	croissant	クロワッサン
+1186	crest	紋章
+1187	crew	乗組員
+1188	cricket	クリケット
+1189	cricket ball	クリケットボール
+1190	cricket team	クリケットチーム
+1191	cricketer	クリケット選手
+1192	crochet	かぎ針編み
+1193	crock pot	スロークッカー
+1194	crocodile	ワニ
+1195	crop	作物
+1196	crop top	クロップトップ
+1197	cross	十字
+1198	crossbar	クロスバー
+1199	crossroad	交差点
+1200	crosstalk	漫才
+1201	crosswalk	横断歩道
+1202	crouton	クルトン
+1203	crow	カラス
+1204	crowbar	バール
+1205	crowd	群衆
+1206	crowded	混雑
+1207	crown	王冠
+1208	crt screen	ブラウン管
+1209	crucifix	十字架像
+1210	cruise	クルーズ
+1211	cruise ship	クルーズ船
+1212	cruiser	巡洋艦
+1213	crumb	パンくず
+1214	crush	押しつぶす
+1215	crutch	松葉杖
+1216	crystal	水晶
+1217	cub	動物の子供
+1218	cube	立方体
+1219	cucumber	キュウリ
+1220	cue	キュー
+1221	cuff	袖口
+1222	cufflink	カフスボタン
+1223	cuisine	料理(食文化)
+1224	farmland	農地
+1225	cup	カップ
+1226	cupcake	カップケーキ
+1227	cupid	キューピッド
+1228	curb	縁石
+1229	curl	カール
+1230	hair roller	ヘアカーラー
+1231	currant	スグリ
+1232	currency	通貨
+1233	curry	カレー
+1234	curtain	カーテン
+1235	curve	曲線
+1236	pad	パッド
+1237	customer	客
+1238	cut	切る
+1239	cutlery	カトラリー
+1240	cycle	サイクル
+1241	cycling	自転車に乗る
+1242	cyclone	サイクロン
+1243	cylinder	円柱
+1244	cymbal	シンバル
+1245	cypress	イトスギ
+1246	cypress tree	イトスギ
+1247	dachshund	ダックスフント
+1248	daffodil	スイセン
+1249	dagger	短剣
+1250	dahlia	ダリア
+1251	daikon	大根
+1252	dairy	乳製品
+1253	daisy	ヒナギク
+1254	dam	ダム
+1255	damage	損傷
+1256	damp	湿った
+1257	dance	ダンス
+1258	dance floor	ダンスフロア
+1259	dance room	ダンスホール
+1260	dancer	ダンサー
+1261	dandelion	タンポポ
+1262	dark	暗い
+1263	darkness	暗闇
+1264	dart	ダーツの矢
+1265	dartboard	ダーツボード
+1266	dashboard	ダッシュボード
+1267	date	ナツメヤシ
+1268	daughter	娘
+1269	dawn	夜明け
+1270	day bed	デイベッド
+1271	daylight	日光
+1272	deadbolt	デッドボルト錠
+1273	death	死
+1274	debate	討論
+1275	debris	がれき
+1276	decanter	デキャンタ
+1277	deck	デッキ
+1278	decker bus	二階建てバス
+1279	decor	装飾
+1280	decorate	飾り付ける
+1281	decorative picture	装飾画
+1282	deer	シカ
+1283	defender	ディフェンダー
+1284	deity	神
+1285	delicatessen	デリカテッセン
+1286	deliver	配達
+1287	demolition	解体
+1288	monster	怪物
+1289	demonstration	デモ
+1290	den	巣穴
+1291	denim jacket	デニムジャケット
+1292	dentist	歯科医
+1293	department store	デパート
+1294	depression	うつ
+1295	derby	ダービー
+1296	dermopathy	皮膚病
+1297	desert	砂漠
+1298	desert road	砂漠の道
+1299	design	デザイン
+1300	designer	デザイナー
+1301	table	テーブル
+1302	table lamp	電気スタンド
+1303	desktop	デスクトップ
+1304	desktop computer	デスクトップPC
+1305	dessert	デザート
+1306	destruction	破壊
+1307	detective	探偵
+1308	detergent	洗濯洗剤
+1309	dew	露
+1310	dial	文字盤
+1311	diamond	ダイヤモンド
+1312	diaper	おむつ
+1313	diaper bag	マザーズバッグ
+1314	journal	日記
+1315	die	サイコロ
+1316	diet	ダイエット
+1317	excavator	ショベルカー
+1318	number	数字
+1319	digital clock	デジタル時計
+1320	dill	ディル
+1321	dinner	夕食
+1322	rowboat	手漕ぎボート
+1323	dining room	ダイニングルーム
+1324	dinner party	ディナーパーティー
+1325	dinning table	ダイニングテーブル
+1326	dinosaur	恐竜
+1327	dip	ディップ
+1328	diploma	卒業証書
+1329	direct	指示
+1330	director	監督
+1331	dirt	土
+1332	dirt bike	オフロードバイク
+1333	dirt field	土のグラウンド
+1334	dirt road	未舗装路
+1335	dirt track	ダートトラック
+1336	disaster	災害
+1337	disciple	弟子
+1338	disco	ディスコ
+1339	disco ball	ミラーボール
+1340	discotheque	ディスコ(店)
+1341	disease	病気
+1342	plate	皿
+1343	dish antenna	パラボラアンテナ
+1344	dish washer	食器洗い機
+1345	dishrag	ふきん
+1346	dishes	食器
+1347	dishsoap	食器用洗剤
+1348	Disneyland	ディズニーランド
+1349	dispenser	ディスペンサー
+1350	display	ディスプレイ
+1351	display window	ショーウィンドウ
+1352	trench	溝
+1353	dive	ダイビング
+1354	diver	ダイバー
+1355	diving board	飛び込み台
+1356	paper cup	紙コップ
+1357	dj	DJ
+1358	doberman	ドーベルマン
+1359	dock	埠頭
+1360	doctor	医者
+1361	document	書類
+1362	documentary	ドキュメンタリー
+1363	dog	犬
+1364	dog bed	犬用ベッド
+1365	dog breed	犬種
+1366	dog collar	首輪
+1367	dog food	ドッグフード
+1368	dog house	犬小屋
+1369	doll	人形
+1370	dollar	ドル
+1371	dollhouse	ドールハウス
+1372	dolly	台車
+1373	dolphin	イルカ
+1374	dome	ドーム
+1375	domicile	住居
+1376	domino	ドミノ
+1377	donkey	ロバ
+1378	donut	ドーナツ
+1379	doodle	落書き
+1380	door	ドア
+1381	door handle	ドアノブ
+1382	doormat	玄関マット
+1383	doorplate	表札
+1384	doorway	戸口
+1385	dormitory	寮
+1386	dough	生地
+1387	downtown	繁華街
+1388	dozer	ブルドーザー
+1389	drag	引きずる
+1390	dragon	ドラゴン
+1391	dragonfly	トンボ
+1392	drain	排水口
+1393	drama	ドラマ
+1394	drama film	ドラマ映画
+1395	draw	描く
+1396	drawer	引き出し
+1397	drawing	素描
+1398	drawing pin	画鋲
+1399	pigtail	おさげ
+1400	dress	ドレス
+1401	dress hat	婦人帽
+1402	dress shirt	ワイシャツ
+1403	dress shoe	革靴
+1404	dress suit	スーツ
+1405	dresser	ドレッサー
+1406	dressing room	更衣室
+1407	dribble	ドリブル
+1408	drift	ドリフト
+1409	driftwood	流木
+1410	drill	ドリル
+1411	drink	ドリンク
+1412	drinking water	飲料水
+1413	drive	運転
+1414	driver	運転手
+1415	driveway	私道
+1416	drone	ドローン
+1417	drop	しずく
+1418	droplight	吊り下げ灯
+1419	dropper	スポイト
+1420	drought	干ばつ
+1421	medicine	薬
+1422	pharmacy	薬局
+1423	drum	太鼓
+1424	drummer	ドラマー
+1425	drumstick	ドラムスティック
+1426	dry	乾いた
+1427	duchess	公爵夫人
+1428	duck	アヒル
+1429	duckbill	カモノハシ
+1430	duckling	子ガモ
+1431	duct tape	ダクトテープ
+1432	dude	やつ
+1433	duet	デュエット
+1434	duffel	ダッフルバッグ
+1435	canoe	カヌー
+1436	dumbbell	ダンベル
+1437	dumpling	餃子
+1438	dune	砂丘
+1439	dunk	ダンク
+1440	durian	ドリアン
+1441	dusk	夕暮れ
+1442	dust	ほこり
+1443	garbage truck	ゴミ収集車
+1444	dustpan	ちりとり
+1445	duvet	掛け布団
+1446	DVD	DVD
+1447	dye	染料
+1448	eagle	ワシ
+1449	ear	耳
+1450	earmuff	耳あて
+1451	earphone	イヤホン
+1452	earplug	耳栓
+1453	earring	イヤリング
+1454	earthquake	地震
+1455	easel	イーゼル
+1456	easter	イースター
+1457	easter bunny	イースターバニー
+1458	easter egg	イースターエッグ
+1459	eat	食べる
+1460	restaurant	レストラン
+1461	eclair	エクレア
+1462	eclipse	日食
+1463	ecosystem	生態系
+1464	edit	編集
+1465	education	教育
+1466	educator	教育者
+1467	eel	ウナギ
+1468	egg	卵
+1469	egg roll	春巻き
+1470	egg tart	エッグタルト
+1471	eggbeater	泡立て器
+1472	egret	シラサギ
+1473	Eiffel tower	エッフェル塔
+1474	elastic band	輪ゴム
+1475	senior	高齢者
+1476	electric chair	電気椅子
+1477	electric drill	電動ドリル
+1478	electrician	電気技師
+1479	electricity	電気
+1480	electron	電子
+1481	electronic	電子機器
+1482	elephant	ゾウ
+1483	elevation map	標高地図
+1484	elevator	エレベーター
+1485	elevator car	エレベーターのかご
+1486	elevator door	エレベーターのドア
+1487	elevator lobby	エレベーターホール
+1488	elevator shaft	エレベーターシャフト
+1489	embankment	土手
+1490	embassy	大使館
+1491	embellishment	装飾品
+1492	ember	残り火
+1493	emblem	エンブレム
+1494	embroidery	刺繍
+1495	emerald	エメラルド
+1496	emergency	緊急事態
+1497	emergency service	救急サービス
+1498	emergency vehicle	緊急車両
+1499	emotion	感情
+1500	Empire State Building	エンパイアステートビル
+1501	enamel	エナメル
+1502	enclosure	囲い地
+1503	side table	サイドテーブル
+1504	energy	エネルギー
+1505	engagement	婚約
+1506	engagement ring	婚約指輪
+1507	engine	エンジン
+1508	engine room	機関室
+1509	engineer	エンジニア
+1510	engineering	工学
+1511	english shorthair	ブリティッシュショートヘア
+1512	ensemble	アンサンブル
+1513	enter	入る
+1514	entertainer	エンターテイナー
+1515	entertainment	エンターテインメント
+1516	entertainment center	テレビ台
+1517	entrance	入口
+1518	entrance hall	エントランスホール
+1519	envelope	封筒
+1520	equestrian	乗馬者
+1521	equipment	機材
+1522	eraser	消しゴム
+1523	erhu	二胡
+1524	erosion	浸食
+1525	escalator	エスカレーター
+1526	escargot	エスカルゴ
+1527	espresso	エスプレッソ
+1528	estate	屋敷
+1529	estuary	河口
+1530	eucalyptus tree	ユーカリの木
+1531	evening	夕方
+1532	evening dress	イブニングドレス
+1533	evening light	夕方の光
+1534	evening sky	夕方の空
+1535	evening sun	夕日
+1536	event	イベント
+1537	evergreen	常緑植物
+1538	ewe	雌羊
+1539	excavation	発掘
+1540	exercise	運動
+1541	exhaust hood	レンジフード
+1542	exhibition	展示会
+1543	exit	出口
+1544	explorer	探検家
+1545	explosion	爆発
+1546	extension cord	延長コード
+1547	extinguisher	消火器
+1548	extractor	換気扇
+1549	extrude	押し出し
+1550	eye	目
+1551	eye shadow	アイシャドウ
+1552	eyebrow	眉毛
+1553	eyeliner	アイライナー
+1554	fabric	生地(布)
+1555	fabric store	生地屋
+1556	facade	ファサード
+1557	face	顔
+1558	face close-up	顔のクローズアップ
+1559	face powder	フェイスパウダー
+1560	face towel	フェイスタオル
+1561	facial tissue holder	ティッシュケース
+1562	facility	施設
+1563	factory	工場
+1564	factory workshop	作業場
+1565	fair	見本市
+1566	fairground	移動遊園地
+1567	fairy	妖精
+1568	falcon	ハヤブサ
+1569	fall	秋
+1570	family	家族
+1571	family car	ファミリーカー
+1572	family photo	家族写真
+1573	family room	リビング
+1574	fan	扇風機
+1575	fang	牙
+1576	farm	農場
+1577	farmer	農家
+1578	farmer market	ファーマーズマーケット
+1579	farmhouse	農家の家
+1580	fashion	ファッション
+1581	fashion accessory	ファッション小物
+1582	fashion designer	ファッションデザイナー
+1583	fashion girl	おしゃれな女の子
+1584	fashion illustration	ファッションイラスト
+1585	fashion look	ファッションルック
+1586	fashion model	ファッションモデル
+1587	fashion show	ファッションショー
+1588	fast food	ファストフード
+1589	fastfood restaurant	ファストフード店
+1590	father	父親
+1591	faucet	蛇口
+1592	fault	断層
+1593	fauna	動物相
+1594	fawn	子鹿
+1595	fax	ファックス
+1596	feast	ごちそう
+1597	feather	羽根
+1598	fedora	中折れ帽
+1599	feed	飼料
+1600	feedbag	飼い葉袋
+1601	feeding	餌やり
+1602	feeding chair	ベビーチェア
+1603	feline	ネコ科
+1604	mountain lion	ピューマ
+1605	fence	フェンス
+1606	fender	フェンダー
+1607	fern	シダ
+1608	ferret	フェレット
+1609	ferris wheel	観覧車
+1610	ferry	フェリー
+1611	fertilizer	肥料
+1612	festival	フェスティバル
+1613	fiber	繊維
+1614	fiction	フィクション
+1615	fiction book	小説
+1616	field	野原
+1617	field road	農道
+1618	fig	イチジク
+1619	fight	けんか
+1620	figure skater	フィギュアスケーター
+1621	figurine	置物
+1622	file	やすり
+1623	file photo	資料写真
+1624	file cabinet	書類棚
+1625	fill	満たす
+1626	film camera	フィルムカメラ
+1627	film director	映画監督
+1628	film format	フィルムフォーマット
+1629	film premiere	映画のプレミア
+1630	film producer	映画プロデューサー
+1631	filming	撮影
+1632	filter	フィルター
+1633	fin	ひれ
+1634	hand	手
+1635	finish line	ゴールライン
+1636	fir	モミ
+1637	fir tree	モミ
+1638	fire	火
+1639	fire alarm	火災報知器
+1640	fire department	消防
+1641	fire truck	消防車
+1642	fire escape	非常階段
+1643	fire hose	消防ホース
+1644	fire pit	ファイヤーピット
+1645	fire station	消防署
+1646	firecracker	爆竹
+1647	fireman	消防士
+1648	fireplace	暖炉
+1649	firework	花火
+1650	firework display	花火
+1651	first-aid kit	救急箱
+1652	fish	魚
+1653	fish boat	漁船
+1654	fish market	魚市場
+1655	fish pond	養魚池
+1656	fishbowl	金魚鉢
+1657	fisherman	漁師
+1658	fishing	釣り
+1659	fishing boat	漁船
+1660	fishing net	漁網
+1661	fishing pole	釣り竿
+1662	fishing village	漁村
+1663	fitness	フィットネス
+1664	fitness course	フィットネスコース
+1665	five	5
+1666	fixture	照明器具
+1667	fjord	フィヨルド
+1668	flag	旗
+1669	flag pole	旗竿
+1670	flake	薄片
+1671	flame	炎
+1672	flamingo	フラミンゴ
+1673	flannel	フランネル
+1674	flap	フラップ
+1675	flare	レンズフレア
+1676	flash	フラッシュ
+1677	flask	スキットル
+1678	flat	平ら
+1679	flatfish	カレイ
+1680	flavor	風味
+1681	flea	ノミ
+1682	flea market	フリーマーケット
+1683	fleet	艦隊
+1684	flight	フライト
+1685	flight attendant	客室乗務員
+1686	flip	宙返り
+1687	flip-flop	ビーチサンダル
+1688	flipchart	フリップチャート
+1689	float	浮かぶ
+1690	flock	群れ
+1691	flood	洪水
+1692	floor	床
+1693	floor fan	床置き扇風機
+1694	floor mat	フロアマット
+1695	floor plan	間取り図
+1696	floor window	掃き出し窓
+1697	floral arrangement	フラワーアレンジメント
+1698	florist	花屋
+1699	floss	デンタルフロス
+1700	flour	小麦粉
+1701	flow	流れ
+1702	flower	花(植物)
+1703	flower basket	花かご
+1704	flower bed	花壇
+1705	flower box	プランター
+1706	flower field	花畑
+1707	flower girl	フラワーガール
+1708	flower market	花市場
+1709	fluid	液体
+1710	flush	水を流す
+1711	flute	フルート
+1712	fly	ハエ
+1713	fly fishing	フライフィッシング
+1714	flyer	チラシ
+1715	horse	馬
+1716	foam	泡(フォーム)
+1717	fog	霧
+1718	foggy	霧がかった
+1719	foie gra	フォアグラ
+1720	foil	ホイル
+1721	folding chair	折りたたみ椅子
+1722	leaf	葉
+1723	folk artist	フォーク歌手
+1724	folk dance	民族舞踊
+1725	folk rock artist	フォークロック歌手
+1726	fondant	フォンダン
+1727	hotpot	火鍋
+1728	font	フォント
+1729	food	食べ物
+1730	food coloring	食用色素
+1731	food court	フードコート
+1732	food processor	フードプロセッサー
+1733	food stand	屋台
+1734	food truck	キッチンカー
+1735	foosball	テーブルサッカー
+1736	foot	足
+1737	foot bridge	歩道橋
+1738	football	サッカー
+1739	football coach	サッカーのコーチ
+1740	football college game	カレッジフットボールの試合
+1741	football match	サッカーの試合
+1742	football field	サッカー場
+1743	football game	サッカーの試合
+1744	football helmet	アメフトのヘルメット
+1745	football player	サッカー選手
+1746	football stadium	サッカースタジアム
+1747	football team	サッカーチーム
+1748	path	小道
+1749	footprint	足跡
+1750	footrest	足置き
+1751	footstall	台座
+1752	footwear	履物
+1753	forbidden city	紫禁城
+1754	ford	浅瀬
+1755	forehead	額
+1756	forest	森
+1757	forest fire	山火事
+1758	forest floor	林床
+1759	forest path	森の小道
+1760	forest road	林道
+1761	forge	鍛冶場
+1762	fork	フォーク
+1763	forklift	フォークリフト
+1764	form	用紙
+1765	formal garden	整形式庭園
+1766	formation	隊形
+1767	formula 1	F1
+1768	fort	砦
+1769	fortification	要塞
+1770	forward	フォワード
+1771	fossil	化石
+1772	foundation	基礎
+1773	fountain	噴水
+1774	fountain pen	万年筆
+1775	fox	キツネ
+1776	frame	フレーム
+1777	freckle	そばかす
+1778	highway	高速道路
+1779	lorry	トラック
+1780	French	フランス語
+1781	French bulldog	フレンチブルドッグ
+1782	French fries	フライドポテト
+1783	French toast	フレンチトースト
+1784	freshener	芳香剤
+1785	fridge	冷蔵庫
+1786	fried chicken	フライドチキン
+1787	fried egg	目玉焼き
+1788	fried rice	チャーハン
+1789	friendship	友情
+1790	frisbee	フリスビー
+1791	frog	カエル
+1792	frost	霜
+1793	frosting	アイシング
+1794	frosty	霜の降りた
+1795	frozen	凍った
+1796	fruit	果物
+1797	fruit cake	フルーツケーキ
+1798	fruit dish	フルーツ皿
+1799	fruit market	果物市場
+1800	fruit salad	フルーツサラダ
+1801	fruit stand	果物の屋台
+1802	fruit tree	果樹
+1803	fruits shop	果物店
+1804	fry	揚げる
+1805	frying pan	フライパン
+1806	fudge	ファッジ
+1807	fuel	燃料
+1808	fume hood	ドラフトチャンバー
+1809	fun	楽しみ
+1810	funeral	葬儀
+1811	fungi	キノコ
+1812	funnel	じょうご
+1813	fur	毛皮
+1814	fur coat	毛皮のコート
+1815	furniture	家具
+1816	futon	布団
+1817	gadget	ガジェット
+1818	muzzle	口輪
+1819	galaxy	銀河
+1820	gallery	ギャラリー
+1821	game	ゲーム
+1822	game board	ゲーム盤
+1823	game controller	ゲームコントローラー
+1824	ham	ハム
+1825	gang	ギャング
+1826	garage	ガレージ
+1827	garage door	ガレージのドア
+1828	garage kit	ガレージキット
+1829	garbage	ゴミ
+1830	garden	庭
+1831	garden asparagus	アスパラガス(野菜)
+1832	garden hose	ホース
+1833	garden spider	ニワオニグモ
+1834	gardener	庭師
+1835	gardening	ガーデニング
+1836	garfield	ガーフィールド
+1837	gargoyle	ガーゴイル
+1838	wreath	リース
+1839	garlic	ニンニク
+1840	garment	衣類
+1841	gas	ガス
+1842	gas station	ガソリンスタンド
+1843	gas stove	ガスコンロ
+1844	gasmask	ガスマスク
+1845	collect	集める
+1846	gathering	集まり
+1847	gauge	計器
+1848	gazebo	ガゼボ
+1849	gear	歯車
+1850	gecko	ヤモリ
+1851	geisha	芸者
+1852	gel	ジェル
+1853	general store	よろず屋
+1854	generator	発電機
+1855	geranium	ゼラニウム
+1856	ghost	幽霊
+1857	gift	プレゼント
+1858	gift bag	ギフトバッグ
+1859	gift basket	ギフトバスケット
+1860	gift box	ギフトボックス
+1861	gift card	ギフトカード
+1862	gift shop	ギフトショップ
+1863	gift wrap	包装紙
+1864	gig	ライブ
+1865	gin	ジン
+1866	ginger	ショウガ
+1867	gingerbread	ジンジャーブレッド
+1868	gingerbread house	お菓子の家
+1869	ginkgo tree	イチョウ
+1870	giraffe	キリン
+1871	girl	女の子
+1872	give	与える
+1873	glacier	氷河
+1874	gladiator	剣闘士
+1875	glass bead	ガラスビーズ
+1876	glass bottle	ガラス瓶(ボトル)
+1877	glass bowl	ガラスボウル
+1878	glass box	ガラスケース
+1879	glass building	ガラス張りの建物
+1880	glass door	ガラス戸
+1881	glass floor	ガラスの床
+1882	glass house	ガラスハウス
+1883	glass jar	ガラスジャー
+1884	glass plate	ガラス皿
+1885	glass table	ガラステーブル
+1886	glass vase	ガラスの花瓶
+1887	glass wall	ガラスの壁
+1888	glass window	ガラス窓
+1889	glasses	メガネ
+1890	glaze	釉薬
+1891	glider	グライダー
+1892	earth	地球
+1893	glove	手袋
+1894	glow	輝き
+1895	glue pudding	もち米プリン
+1896	go	行く
+1897	go for	出かける
+1898	goal	ゴール
+1899	goalkeeper	ゴールキーパー
+1900	goat	ヤギ
+1901	goat cheese	ヤギのチーズ
+1902	gobi	ゴビ砂漠
+1903	goggles	ゴーグル
+1904	gold	金
+1905	gold medal	金メダル
+1906	Golden Gate Bridge	ゴールデンゲートブリッジ
+1907	golden retriever	ゴールデンレトリバー
+1908	goldfish	金魚
+1909	golf	ゴルフ
+1910	golf cap	ゴルフキャップ
+1911	golf cart	ゴルフカート
+1912	golf club	ゴルフクラブ
+1913	golf course	ゴルフ場
+1914	golfer	ゴルファー
+1915	goose	ガチョウ
+1916	gorilla	ゴリラ
+1917	gothic	ゴシック
+1918	gourd	ひょうたん
+1919	government	政府
+1920	government agency	官公庁
+1921	gown	ガウン
+1922	graduate	卒業生
+1923	graduation	卒業式
+1924	grain	穀物
+1925	grampus	ハナゴンドウ
+1926	grand prix	グランプリ
+1927	grandfather	祖父
+1928	grandmother	祖母
+1929	grandparent	祖父母
+1930	granite	花崗岩
+1931	granola	グラノーラ
+1932	grape	ブドウ
+1933	grapefruit	グレープフルーツ
+1934	wine	ワイン
+1935	grass	草
+1936	grasshopper	バッタ
+1937	grassland	草原
+1938	grassy	草に覆われた
+1939	grater	おろし金
+1940	grave	墓
+1941	gravel	砂利
+1942	gravestone	墓石
+1943	gravy	グレイビーソース
+1944	gravy boat	ソースボート
+1945	gray	灰色
+1946	graze	草を食む
+1947	grazing	放牧
+1948	green	緑
+1949	greenery	緑地
+1950	greet	挨拶する
+1951	greeting	挨拶
+1952	greeting card	グリーティングカード
+1953	greyhound	グレイハウンド
+1954	grid	格子
+1955	griddle	鉄板
+1956	grill	焼き網
+1957	grille	フロントグリル
+1958	grilled eel	うなぎの蒲焼き
+1959	grind	挽く
+1960	grinder	グラインダー
+1961	grits	グリッツ
+1962	grocery bag	買い物袋
+1963	grotto	洞穴
+1964	ground squirrel	ジリス
+1965	group	グループ
+1966	group photo	集合写真
+1967	grove	木立
+1968	grow	育つ
+1969	guacamole	ワカモレ
+1970	guard	警備員
+1971	guard dog	番犬
+1972	guest house	ゲストハウス
+1973	guest room	客室
+1974	guide	ガイド
+1975	guinea pig	モルモット
+1976	guitar	ギター
+1977	guitarist	ギタリスト
+1978	gulf	湾(大)
+1979	gull	カモメ
+1980	gun	銃
+1981	gundam	ガンダム
+1982	gurdwara	グルドワラ
+1983	guzheng	古箏
+1984	gym	ジム
+1985	gymnast	体操選手
+1986	habitat	生息地
+1987	hacker	ハッカー
+1988	hail	ひょう
+1989	hair	髪
+1990	hair color	髪の色
+1991	hair spray	ヘアスプレー
+1992	hairbrush	ヘアブラシ
+1993	haircut	ヘアカット
+1994	hairgrip	ヘアピン
+1995	hairnet	ヘアネット
+1996	hairpin	かんざし
+1997	hairstyle	髪型
+1998	half	半分
+1999	hall	ホール
+2000	halloween	ハロウィン
+2001	halloween costume	ハロウィンの仮装
+2002	halloween pumpkin	ハロウィンのかぼちゃ
+2003	halter top	ホルターネックトップ
+2004	hamburg	ハンブルク
+2005	hamburger	ハンバーガー
+2006	hami melon	ハミウリ
+2007	hammer	ハンマー
+2008	hammock	ハンモック
+2009	hamper	洗濯かご
+2010	hamster	ハムスター
+2011	hand dryer	ハンドドライヤー
+2012	hand glass	手鏡
+2013	hand towel	タオル
+2014	handbag	ハンドバッグ
+2015	handball	ハンドボール
+2016	handcuff	手錠
+2017	handgun	拳銃
+2018	handkerchief	ハンカチ
+2019	handle	取っ手
+2020	handsaw	手のこぎり
+2021	handshake	握手
+2022	handstand	逆立ち
+2023	handwriting	手書き文字
+2024	hanfu	漢服
+2025	hang	吊るす
+2026	hangar	格納庫
+2027	hanger	ハンガー
+2028	happiness	幸せ
+2029	harbor	港
+2030	harbor seal	ゼニガタアザラシ
+2031	hard rock artist	ハードロック歌手
+2032	hardback book	ハードカバー
+2033	safety helmet	ヘルメット(安全)
+2034	hardware	ハードウェア
+2035	hardware store	ホームセンター
+2036	hardwood	広葉樹材
+2037	hardwood floor	フローリング
+2038	mouth organ	ハーモニカ
+2039	pipe organ	パイプオルガン
+2040	harpsichord	チェンバロ
+2041	harvest	収穫
+2042	harvester	コンバイン
+2043	hassock	オットマン
+2044	hat	帽子
+2045	hatbox	帽子箱
+2046	hautboy	オーボエ
+2047	hawthorn	サンザシ
+2048	hay	干し草
+2049	hayfield	牧草地
+2050	hazelnut	ヘーゼルナッツ
+2051	head	頭
+2052	head coach	ヘッドコーチ
+2053	headlight	ヘッドライト
+2054	headboard	ヘッドボード
+2055	headdress	頭飾り
+2056	headland	岬
+2057	headquarter	本社
+2058	hearing	公聴会
+2059	heart	心臓
+2060	heart shape	ハート形
+2061	heat	暑さ
+2062	heater	ヒーター
+2063	heather	ヒース
+2064	hedge	生け垣
+2065	hedgehog	ハリネズミ
+2066	heel	かかと
+2067	helicopter	ヘリコプター
+2068	heliport	ヘリポート
+2069	helmet	ヘルメット
+2070	help	助ける
+2071	hen	めんどり
+2072	henna	ヘナ
+2073	herb	ハーブ
+2074	herd	群れ(家畜)
+2075	hermit crab	ヤドカリ
+2076	hero	ヒーロー
+2077	heron	サギ
+2078	hibiscus	ハイビスカス
+2079	hibiscus flower	ハイビスカスの花
+2080	hide	隠れる
+2081	high bar	鉄棒
+2082	high heel	ハイヒール
+2083	highland	高地
+2084	highlight	ハイライト
+2085	hike	ハイキング
+2086	hiker	ハイカー
+2087	hiking boot	登山靴
+2088	hiking equipment	ハイキング用品
+2089	hill	丘
+2090	hill country	丘陵地
+2091	hill station	高原避暑地
+2092	hillside	丘の斜面
+2093	hindu temple	ヒンドゥー寺院
+2094	hinge	蝶番
+2095	hip	腰(ヒップ)
+2096	hip hop artist	ヒップホップ歌手
+2097	hippo	カバ
+2098	historian	歴史家
+2099	historic	歴史的
+2100	history	歴史
+2101	hockey	ホッケー
+2102	hockey arena	アイスホッケーリンク
+2103	hockey game	ホッケーの試合
+2104	hockey player	ホッケー選手
+2105	hockey stick	ホッケースティック
+2106	hoe	鍬
+2107	hole	穴
+2108	vacation	休暇
+2109	holly	ヒイラギ
+2110	holothurian	ナマコ
+2111	home	家庭(住まい)
+2112	home appliance	家電製品
+2113	home base	ホームベース
+2114	home decor	インテリア雑貨
+2115	home interior	住宅の室内
+2116	home office	書斎
+2117	home theater	ホームシアター
+2118	homework	宿題
+2119	hummus	フムス
+2120	honey	はちみつ
+2121	beehive	ミツバチの巣箱
+2122	honeymoon	ハネムーン
+2123	hood	フード
+2124	hoodie	パーカー
+2125	hook	フック
+2126	jump	ジャンプ
+2127	horizon	地平線
+2128	hornbill	サイチョウ
+2129	horned cow	角のある牛
+2130	hornet	スズメバチ
+2131	horror	ホラー
+2132	horror film	ホラー映画
+2133	horse blanket	馬着
+2134	horse cart	馬車
+2135	horse farm	牧場(馬)
+2136	horse ride	乗馬(遠乗り)
+2137	horseback	乗馬
+2138	horseshoe	蹄鉄
+2139	hose	ホース(管)
+2140	hospital	病院
+2141	hospital bed	病院のベッド
+2142	hospital room	病室
+2143	host	ホスト
+2144	inn	宿屋
+2145	hot	熱い
+2146	hot air balloon	熱気球
+2147	hot dog	ホットドッグ
+2148	hot sauce	ホットソース
+2149	hot spring	温泉
+2150	hotel	ホテル
+2151	hotel lobby	ホテルのロビー
+2152	hotel room	ホテルの部屋
+2153	hotplate	ホットプレート
+2154	hourglass	砂時計
+2155	house	家
+2156	house exterior	家の外観
+2157	houseplant	観葉植物
+2158	hoverboard	ホバーボード
+2159	howler	ホエザル
+2160	huddle	身を寄せ合う
+2161	hug	ハグ
+2162	hula hoop	フラフープ
+2163	person	人
+2164	humidifier	加湿器
+2165	hummingbird	ハチドリ
+2166	humpback whale	ザトウクジラ
+2167	hunt	狩猟
+2168	hunting lodge	狩猟小屋
+2169	hurdle	ハードル
+2170	hurricane	ハリケーン
+2171	husky	ハスキー
+2172	hut	小屋
+2173	hyaena	ハイエナ
+2174	hybrid	ハイブリッド
+2175	hydrangea	アジサイ
+2176	hydrant	消火栓
+2177	seaplane	水上飛行機
+2178	ice	氷
+2179	ice bag	氷のう
+2180	polar bear	ホッキョクグマ
+2181	ice cave	氷の洞窟
+2182	icecream	アイスクリーム
+2183	ice cream cone	ソフトクリームのコーン
+2184	ice cream parlor	アイスクリーム店
+2185	ice cube	角氷
+2186	ice floe	流氷
+2187	ice hockey player	アイスホッケー選手
+2188	ice hockey team	アイスホッケーチーム
+2189	lollipop	ペロペロキャンディ
+2190	ice maker	製氷機
+2191	rink	スケートリンク
+2192	ice sculpture	氷の彫刻
+2193	ice shelf	棚氷
+2194	skate	スケート靴
+2195	ice skating	アイススケート
+2196	iceberg	氷山
+2197	icicle	つらら
+2198	icing	糖衣
+2199	icon	アイコン
+2200	id photo	証明写真
+2201	identity card	身分証明書
+2202	igloo	イグルー
+2203	light	光
+2204	iguana	イグアナ
+2205	illuminate	照らす
+2206	illustration	イラスト
+2207	image	画像
+2208	impala	インパラ
+2209	incense	お香
+2210	independence day	独立記念日
+2211	individual	個人
+2212	indoor	屋内
+2213	indoor rower	ローイングマシン
+2214	induction cooker	IH調理器
+2215	industrial area	工業地帯
+2216	industry	工業
+2217	infantry	歩兵
+2218	inflatable boat	ゴムボート
+2219	information desk	案内所
+2220	infrastructure	インフラ
+2221	ingredient	材料
+2222	inhalator	吸入器
+2223	injection	注射
+2224	injury	けが
+2225	ink	インク
+2226	inking pad	スタンプ台
+2227	inlet	入り江
+2228	inscription	碑文
+2229	insect	昆虫
+2230	install	設置
+2231	instrument	器具
+2232	insulated cup	保温カップ
+2233	interaction	交流
+2234	interior design	インテリアデザイン
+2235	website	ウェブサイト
+2236	intersection	交差点(道路)
+2237	interview	インタビュー
+2238	invertebrate	無脊椎動物
+2239	invitation	招待状
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	アイリス
+2244	iron	アイロン
+2245	ironing board	アイロン台
+2246	irrigation system	灌漑設備
+2247	island	島
+2248	islet	小島
+2249	isopod	ワラジムシ
+2250	ivory	象牙
+2251	ivy	ツタ
+2252	izakaya	居酒屋
+2253	jack	ジャッキ
+2254	jackcrab	カニ(小)
+2255	jacket	ジャケット(上着)
+2256	jacuzzi	ジャグジー
+2257	jade	翡翠
+2258	jaguar	ジャガー
+2259	jail cell	独房
+2260	jam	ジャム
+2261	japanese garden	日本庭園
+2262	jasmine	ジャスミン
+2263	jaw	あご
+2264	jay	カケス
+2265	jazz	ジャズ
+2266	jazz artist	ジャズミュージシャン
+2267	jazz fusion artist	ジャズフュージョンのミュージシャン
+2268	jeans	ジーンズ
+2269	jeep	ジープ
+2270	jelly	ゼリー
+2271	jelly bean	ジェリービーンズ
+2272	jellyfish	クラゲ
+2273	jet	ジェット機
+2274	motorboat	モーターボート
+2275	jewel	宝石
+2276	jewellery	ジュエリー
+2277	jewelry shop	宝石店
+2278	jigsaw puzzle	ジグソーパズル
+2279	rickshaw	人力車
+2280	jockey	騎手
+2281	jockey cap	乗馬帽
+2282	jog	ジョギング
+2283	joint	関節
+2284	journalist	記者
+2285	joystick	ジョイスティック
+2286	judge	裁判官
+2287	jug	水差し
+2288	juggle	ジャグリング
+2289	juice	ジュース
+2290	juicer	ジューサー
+2291	jujube	ナツメ
+2292	jump rope	縄跳び
+2293	jumpsuit	ジャンプスーツ
+2294	jungle	ジャングル
+2295	junkyard	廃車置き場
+2296	kale	ケール
+2297	kaleidoscope	万華鏡
+2298	kangaroo	カンガルー
+2299	karaoke	カラオケ
+2300	karate	空手
+2301	karting	カート競技
+2302	kasbah	カスバ
+2303	kayak	カヤック
+2304	kebab	ケバブ
+2305	key	鍵
+2306	keycard	カードキー
+2307	khaki	カーキ
+2308	kick	キック
+2309	kilt	キルト
+2310	kimono	着物
+2311	kindergarden classroom	幼稚園の教室
+2312	kindergarten	幼稚園
+2313	king	王
+2314	king crab	タラバガニ
+2315	kiss	キス
+2316	kit	キット
+2317	kitchen	キッチン
+2318	kitchen cabinet	食器棚
+2319	kitchen counter	キッチンカウンター
+2320	kitchen floor	キッチンの床
+2321	kitchen hood	レンジフード
+2322	kitchen island	アイランドキッチン
+2323	kitchen sink	キッチンシンク
+2324	kitchen table	キッチンテーブル
+2325	kitchen utensil	調理器具
+2326	kitchen window	キッチンの窓
+2327	kitchenware	台所用品
+2328	kite	凧
+2329	kiwi	キウイ
+2330	knee pad	膝パッド
+2331	kneel	ひざまずく
+2332	knife	ナイフ
+2333	rider	ライダー
+2334	knit	編み物
+2335	knitting needle	編み針
+2336	knob	ノブ
+2337	knocker	ドアノッカー
+2338	knot	結び目
+2339	koala	コアラ
+2340	koi	錦鯉
+2341	ktv	カラオケボックス
+2342	laboratory	実験室
+2343	lab coat	白衣
+2344	label	ラベル
+2345	labrador	ラブラドール
+2346	maze	迷路
+2347	lace	レース(生地)
+2348	lace dress	レースのドレス
+2349	ladder	はしご
+2350	ladle	おたま
+2351	ladybird	テントウムシ
+2352	lagoon	ラグーン
+2353	lake	湖
+2354	lake district	湖水地方
+2355	lake house	湖畔の家
+2356	lakeshore	湖岸
+2357	lamb	子羊
+2358	lamb chop	ラムチョップ
+2359	lamp post	街灯柱
+2360	lamp shade	ランプシェード
+2361	spear	槍
+2362	land	陸地
+2363	land vehicle	陸上車両
+2364	landfill	埋立地
+2365	landing	着陸
+2366	landing deck	着艦甲板
+2367	landmark	ランドマーク
+2368	landscape	風景
+2369	landslide	地すべり
+2370	lanyard	ネックストラップ
+2371	lantern	ランタン
+2372	lap	膝の上
+2373	laptop	ノートパソコン
+2374	laptop keyboard	ノートパソコンのキーボード
+2375	larva	幼虫
+2376	lasagne	ラザニア
+2377	laser	レーザー
+2378	lash	まつげ
+2379	lasso	投げ縄
+2380	latch	かんぬき
+2381	latex	ラテックス
+2382	latte	ラテ
+2383	laugh	笑い
+2384	launch	打ち上げ
+2385	launch event	発表会
+2386	launch party	ローンチパーティー
+2387	laundromat	コインランドリー
+2388	laundry	洗濯物
+2389	laundry basket	洗濯かご
+2390	laundry room	ランドリールーム
+2391	lava	溶岩
+2392	lavender	ラベンダー
+2393	lawn	芝生
+2394	lawn wedding	ガーデンウェディング
+2395	lawyer	弁護士
+2396	lay	横たわる
+2397	lead	導く
+2398	lead singer	リードボーカル
+2399	lead to	通じる
+2400	leader	リーダー
+2401	leak	漏れ
+2402	lean	寄りかかる
+2403	learn	学ぶ
+2404	leash	リード
+2405	leather	革
+2406	leather jacket	革ジャン
+2407	leather shoe	革靴(紳士)
+2408	speech	スピーチ
+2409	lecture hall	講義室
+2410	lecture room	セミナー室
+2411	ledge	出っ張り
+2412	leftover	残り物
+2413	leg	脚
+2414	legend	伝説
+2415	legging	レギンス
+2416	legislative chamber	議場
+2417	lego	レゴ
+2418	legume	豆類
+2419	lemon	レモン
+2420	lemon juice	レモン汁
+2421	lemonade	レモネード
+2422	lemur	キツネザル
+2423	lens	レンズ
+2424	lens flare	フレア(光芒)
+2425	lentil	レンズ豆
+2426	leopard	ヒョウ
+2427	leotard	レオタード
+2428	tights	タイツ
+2429	leprechaun	小鬼
+2430	lesson	授業
+2431	letter	手紙
+2432	mailbox	郵便受け
+2433	letter logo	文字ロゴ
+2434	lettering	レタリング
+2435	lettuce	レタス
+2436	level	水準器
+2437	library	図書館
+2438	license	免許
+2439	license plate	ナンバープレート
+2440	lichen	地衣類
+2441	lick	なめる
+2442	lid	ふた
+2443	lie	横たわる
+2444	life belt	浮き輪
+2445	life jacket	ライフジャケット
+2446	lifeboat	救命ボート
+2447	lifeguard	ライフガード
+2448	lift	持ち上げる
+2449	light fixture	照明器具
+2450	light show	ライトショー
+2451	light switch	照明スイッチ
+2452	lighting	照明
+2453	lightning	稲妻
+2454	lightning rod	避雷針
+2455	lilac	ライラック
+2456	lily	ユリ
+2457	limb	手足
+2458	lime	ライム
+2459	limestone	石灰岩
+2460	limo	リムジン
+2461	line	線
+2462	line art	線画
+2463	line up	行列
+2464	linen	リネン
+2465	liner	定期船
+2466	lion	ライオン
+2467	lip balm	リップクリーム
+2468	lipstick	口紅
+2469	liquid	液体
+2470	liquor store	酒屋
+2471	list	リスト
+2472	litchi	ライチ
+2473	live	ライブ(生)
+2474	livestock	家畜
+2475	living room	リビングルーム
+2476	living space	居住空間
+2477	lizard	トカゲ
+2478	load	積み荷
+2479	loading dock	荷積み場
+2480	loafer	ローファー
+2481	hallway	廊下(玄関)
+2482	locate	位置を特定
+2483	lock	錠
+2484	lock chamber	閘室
+2485	locker	ロッカー
+2486	loft	ロフト
+2487	log	丸太
+2488	log cabin	ログハウス
+2489	logo	ロゴ
+2490	loki	ロキ
+2491	long hair	長髪
+2492	longboard	ロングボード
+2493	loom	織機
+2494	loop	輪
+2495	lose	失う
+2496	lottery	宝くじ
+2497	lotus	ハス
+2498	love	愛
+2499	loveseat	二人掛けソファ
+2500	luggage	荷物
+2501	lumber	材木
+2502	lumberjack	木こり
+2503	lunch	昼食
+2504	lunch box	弁当箱
+2505	lush	青々とした
+2506	luxury	ラグジュアリー
+2507	luxury yacht	豪華ヨット
+2508	mac	Mac
+2509	macadamia	マカダミアナッツ
+2510	macaque	マカク
+2511	macaroni	マカロニ
+2512	macaw	コンゴウインコ
+2513	machete	マチェーテ
+2514	machine	機械
+2515	machine gun	機関銃
+2516	magazine	雑誌
+2517	magic	魔法
+2518	magician	マジシャン
+2519	magnet	磁石
+2520	magnifying glass	虫眼鏡
+2521	magnolia	モクレン
+2522	magpie	カササギ
+2523	mahjong	麻雀
+2524	mahout	象使い
+2525	maid	メイド
+2526	chain mail	鎖かたびら
+2527	mail slot	郵便差し入れ口
+2528	make	作る
+2529	makeover	イメチェン
+2530	makeup artist	メイクアップアーティスト
+2531	makeup tool	メイク道具
+2532	mallard	マガモ
+2533	mallard duck	マガモ
+2534	mallet	木槌
+2535	mammal	哺乳類
+2536	mammoth	マンモス
+2537	man	男性
+2538	management	マネジメント
+2539	manager	マネージャー
+2540	manatee	マナティー
+2541	mandala	曼荼羅
+2542	mandarin orange	みかん
+2543	mandarine	みかん
+2544	mane	たてがみ
+2545	manga	マンガ
+2546	manger	飼い葉桶
+2547	mango	マンゴー
+2548	mangosteen	マンゴスチン
+2549	mangrove	マングローブ
+2550	manhattan	マンハッタン
+2551	manhole	マンホール
+2552	manhole cover	マンホールの蓋
+2553	manicure	マニキュア
+2554	mannequin	マネキン
+2555	manor house	領主の館
+2556	mansion	豪邸
+2557	mantid	カマキリ
+2558	mantle	マントルピース
+2559	manufactured home	プレハブ住宅
+2560	manufacturing	製造
+2561	manuscript	原稿
+2562	map	地図
+2563	maple	カエデ
+2564	maple leaf	カエデの葉
+2565	maple syrup	メープルシロップ
+2566	maraca	マラカス
+2567	marathon	マラソン
+2568	marble	大理石
+2569	march	行進
+2570	marching band	マーチングバンド
+2571	mare	雌馬
+2572	marigold	マリーゴールド
+2573	marine	海兵隊員
+2574	marine invertebrate	海洋無脊椎動物
+2575	marine mammal	海洋哺乳類
+2576	puppet	操り人形
+2577	mark	印
+2578	market	市場
+2579	market square	市場広場
+2580	market stall	市場の露店
+2581	marriage	結婚
+2582	martial	武術
+2583	martial artist	武道家
+2584	martial arts gym	道場
+2585	martini	マティーニ
+2586	martini glass	マティーニグラス
+2587	mascara	マスカラ
+2588	mascot	マスコット
+2589	mashed potato	マッシュポテト
+2590	masher	ポテトマッシャー
+2591	mask	仮面
+2592	massage	マッサージ
+2593	mast	マスト
+2594	mat	マット
+2595	matador	闘牛士
+2596	match	マッチ
+2597	matchbox	マッチ箱
+2598	material	素材
+2599	mattress	マットレス
+2600	mausoleum	霊廟
+2601	maxi dress	マキシワンピース
+2602	meal	食事
+2603	measuring cup	計量カップ
+2604	measuring tape	巻尺
+2605	meat	肉
+2606	meatball	ミートボール
+2607	mechanic	整備士
+2608	mechanical fan	送風機
+2609	medal	メダル
+2610	media	メディア
+2611	medical equipment	医療機器
+2612	medical image	医療画像
+2613	medical staff	医療スタッフ
+2614	medicine cabinet	薬箱
+2615	medieval	中世
+2616	medina	メディナ
+2617	meditation	瞑想
+2618	meerkat	ミーアキャット
+2619	meet	会う
+2620	melon	メロン
+2621	monument	記念碑
+2622	menu	メニュー
+2623	mermaid	人魚
+2624	net	網
+2625	mess	散らかり
+2626	messenger bag	メッセンジャーバッグ
+2627	metal	金属
+2628	metal artist	メタルミュージシャン
+2629	metal detector	金属探知機
+2630	meter	メーター
+2631	mezzanine	中二階
+2632	microphone	マイク
+2633	microscope	顕微鏡
+2634	microwave	電子レンジ
+2635	midnight	真夜中
+2636	milestone	マイルストーン
+2637	military uniform	軍服
+2638	milk	牛乳
+2639	milk can	ミルク缶
+2640	milk tea	ミルクティー
+2641	milkshake	ミルクシェイク
+2642	mill	製粉所
+2643	mine	鉱山
+2644	miner	鉱夫
+2645	mineral	鉱物
+2646	mineral water	ミネラルウォーター
+2647	miniskirt	ミニスカート
+2648	miniature	ミニチュア
+2649	minibus	マイクロバス
+2650	minister	大臣
+2651	minivan	ミニバン
+2652	mint	ミント
+2653	mint candy	ミントキャンディ
+2654	mirror	鏡
+2655	miss	ミス
+2656	missile	ミサイル
+2657	mission	ミッション
+2658	mistletoe	ヤドリギ
+2659	mix	混ぜる
+2660	mixer	ハンドミキサー
+2661	mixing bowl	ボウル(調理)
+2662	mixture	混合物
+2663	moat	堀
+2664	mobility scooter	電動カート
+2665	model	模型
+2666	model car	ミニカー
+2667	modern	モダン
+2668	modern tower	近代的な塔
+2669	moisture	湿気
+2670	mold	カビ
+2671	molding	モールディング
+2672	mole	モグラ
+2673	monarch	君主
+2674	money	お金
+2675	monitor	モニター
+2676	monk	僧侶
+2677	monkey	サル
+2678	monkey wrench	モンキーレンチ
+2679	monochrome	モノクロ
+2680	monocycle	一輪車
+2681	monster truck	モンスタートラック
+2682	moon	月
+2683	moon cake	月餅
+2684	moonlight	月光
+2685	moor	湿原
+2686	moose	ヘラジカ
+2687	swab	綿棒
+2688	moped	原付
+2689	morning	朝
+2690	morning fog	朝霧
+2691	morning light	朝の光
+2692	morning sun	朝日
+2693	mortar	乳鉢
+2694	mosaic	モザイク
+2695	mosque	モスク
+2696	mosquito	蚊
+2697	moss	コケ
+2698	motel	モーテル
+2699	moth	ガ
+2700	mother	母親
+2701	motherboard	マザーボード
+2702	motif	モチーフ
+2703	sport	スポーツ
+2704	motor	モーター
+2705	motorbike	バイク
+2706	motorcycle	バイク
+2707	motorcycle helmet	バイク用ヘルメット
+2708	motorcycle racer	バイクレーサー
+2709	motorcyclist	ライダー(バイク)
+2710	motorsport	モータースポーツ
+2711	mound	塚
+2712	mountain	山
+2713	mountain bike	マウンテンバイク
+2714	mountain biker	マウンテンバイカー
+2715	mountain biking	マウンテンバイク走行
+2716	mountain gorilla	マウンテンゴリラ
+2717	mountain lake	山の湖
+2718	mountain landscape	山岳風景
+2719	mountain pass	峠
+2720	mountain path	山道
+2721	mountain range	山脈
+2722	mountain river	山の川
+2723	mountain snowy	雪山
+2724	mountain stream	渓流
+2725	mountain view	山の眺め
+2726	mountain village	山村
+2727	mountaineer	登山家
+2728	mountaineering bag	登山リュック
+2729	mouse	ネズミ
+2730	mousepad	マウスパッド
+2731	mousetrap	ネズミ捕り
+2732	mouth	口
+2733	mouthwash	マウスウォッシュ
+2734	move	動く
+2735	movie poster	映画のポスター
+2736	movie ticket	映画のチケット
+2737	mower	芝刈り機
+2738	mp3 player	MP3プレーヤー
+2739	mr	ミスター
+2740	mud	泥
+2741	muffin	マフィン
+2742	mug	マグカップ
+2743	mulberry	クワの実
+2744	mulch	マルチ(園芸)
+2745	mule	ラバ
+2746	municipality	自治体
+2747	mural	壁画
+2748	muscle	筋肉
+2749	muscle car	マッスルカー
+2750	museum	博物館
+2751	mushroom	キノコ(食用)
+2752	music	音楽
+2753	music festival	音楽フェス
+2754	music stool	ピアノ椅子
+2755	music studio	録音スタジオ
+2756	music video performer	ミュージックビデオの出演者
+2757	musical keyboard	キーボード(楽器)
+2758	musician	ミュージシャン
+2759	mussel	ムール貝
+2760	mustard	マスタード
+2761	mythology	神話
+2762	nacho	ナチョス
+2763	nail polish	マニキュア液
+2764	nailfile	爪やすり
+2765	nanny	ベビーシッター
+2766	napkin	ナプキン
+2767	narrow	狭い
+2768	national flag	国旗
+2769	nativity scene	キリスト降誕の場面
+2770	natural history museum	自然史博物館
+2771	nature	自然
+2772	nature reserve	自然保護区
+2773	navigation	ナビゲーション
+2774	navratri	ナヴァラートリ
+2775	navy	海軍
+2776	nebula	星雲
+2777	neck	首
+2778	neckband	ネックバンド
+2779	necklace	ネックレス
+2780	neckline	ネックライン
+2781	nectar	花蜜
+2782	nectarine	ネクタリン
+2783	needle	針
+2784	neighbor	隣人
+2785	neighbourhood	近所
+2786	neon	ネオン
+2787	neon light	ネオンライト
+2788	nerve	神経
+2789	nest	巣
+2790	new year	新年
+2791	newborn	新生児
+2792	newfoundland	ニューファンドランド
+2793	newlywed	新婚夫婦
+2794	news	ニュース
+2795	news conference	記者会見
+2796	newsstand	新聞スタンド
+2797	night	夜
+2798	night market	夜市
+2799	night sky	夜空
+2800	night view	夜景
+2801	nightclub	ナイトクラブ
+2802	nightstand	ナイトテーブル
+2803	noodle	麺
+2804	nose	鼻
+2805	noseband	鼻革
+2806	note	メモ
+2807	notebook	ノート
+2808	notepad	メモ帳
+2809	notepaper	メモ用紙
+2810	notice	お知らせ
+2811	number icon	数字アイコン
+2812	nun	修道女
+2813	nurse	看護師
+2814	nursery	子供部屋(乳児)
+2815	nursing home	老人ホーム
+2816	nut	ナッツ
+2817	nutcracker	くるみ割り人形
+2818	oak	オーク
+2819	oak tree	オーク
+2820	oar	オール
+2821	oasis	オアシス
+2822	oast house	ホップ乾燥所
+2823	oatmeal	オートミール
+2824	oats	オーツ麦
+2825	obelisk	オベリスク
+2826	observation tower	展望塔
+2827	observatory	天文台
+2828	obstacle course	障害物コース
+2829	sea	海
+2830	octopus	タコ
+2831	offer	オファー
+2832	office	オフィス
+2833	office building	オフィスビル
+2834	office chair	事務椅子
+2835	office cubicle	オフィスの仕切り
+2836	office desk	事務机
+2837	office supply	事務用品
+2838	office window	オフィスの窓
+2839	officer	将校
+2840	official	公務員
+2841	oil	油
+2842	oil lamp	オイルランプ
+2843	oil painting	油絵
+2844	oilrig	石油掘削装置
+2845	okra	オクラ
+2846	old photo	古い写真
+2847	olive	オリーブ
+2848	olive oil	オリーブオイル
+2849	olive tree	オリーブの木
+2850	omelet	オムレツ
+2851	onion	タマネギ
+2852	onion ring	オニオンリング
+2853	opal	オパール
+2854	open	開いた
+2855	opening	開口部
+2856	opening ceremony	開会式
+2857	opera	オペラ
+2858	opera house	オペラハウス
+2859	operate	操作する
+2860	operating room	手術室
+2861	operation	手術
+2862	optical shop	眼鏡店
+2863	orangutan	オランウータン
+2864	orange	オレンジ
+2865	orange juice	オレンジジュース
+2866	orange tree	オレンジの木
+2867	orangery	オランジェリー
+2868	orbit	軌道
+2869	orchard	果樹園
+2870	orchestra pit	オーケストラピット
+2871	orchid	ラン
+2872	order	注文
+2873	organization	組織
+2874	origami	折り紙
+2875	ornament	装飾模様
+2876	osprey	ミサゴ
+2877	ostrich	ダチョウ
+2878	otter	カワウソ
+2879	out	外
+2880	outcrop	岩の露頭
+2881	outdoor	屋外
+2882	outhouse	屋外トイレ
+2883	electric outlet	コンセント
+2884	outline	輪郭
+2885	oval	楕円
+2886	oven	オーブン
+2887	overall	オーバーオール
+2888	overcoat	オーバーコート
+2889	overpass	陸橋
+2890	owl	フクロウ
+2891	oyster	カキ
+2892	teething ring	歯固め
+2893	pack	パック
+2894	package	小包
+2895	paddock	放牧場
+2896	police van	警察車両
+2897	padlock	南京錠
+2898	paella	パエリア
+2899	pagoda	仏塔
+2900	pain	痛み
+2901	paint brush	絵筆
+2902	painter	画家
+2903	paisley bandanna	ペイズリーのバンダナ
+2904	palace	宮殿
+2905	palette	パレット
+2906	paling	板塀
+2907	pall	棺掛け
+2908	palm tree	ヤシ
+2909	pan	平鍋
+2910	pancake	パンケーキ
+2911	panda	パンダ
+2912	panel	パネル
+2913	panorama	パノラマ
+2914	pansy	パンジー
+2915	pant	ズボン
+2916	pantry	食品庫
+2917	pants	ズボン
+2918	pantyhose	パンスト
+2919	papaya	パパイヤ
+2920	paper	紙
+2921	paper bag	紙袋
+2922	paper cutter	ペーパーカッター
+2923	paper lantern	提灯
+2924	paper plate	紙皿
+2925	paper towel	ペーパータオル
+2926	paperback book	ペーパーバック
+2927	paperweight	文鎮
+2928	parachute	パラシュート
+2929	parade	パレード
+2930	paradise	楽園
+2931	parrot	オウム(インコ)
+2932	paramedic	救急隊員
+2933	paraquet	インコ
+2934	parasail	パラセーリング
+2935	paratrooper	空挺兵
+2936	parchment	羊皮紙
+2937	parish	教区
+2938	park	公園
+2939	park bench	公園のベンチ
+2940	parking	駐車
+2941	parking garage	立体駐車場
+2942	parking meter	パーキングメーター
+2943	parking sign	駐車標識
+2944	parliament	議会
+2945	parsley	パセリ
+2946	participant	参加者
+2947	partner	パートナー
+2948	partridge	ヤマウズラ
+2949	party	パーティー
+2950	party hat	パーティーハット
+2951	pass	峠道
+2952	passage	通り抜け
+2953	passbook	預金通帳
+2954	passenger	乗客
+2955	passenger ship	客船
+2956	passenger train	旅客列車
+2957	passion fruit	パッションフルーツ
+2958	passport	パスポート
+2959	pasta	パスタ
+2960	paste	ペースト
+2961	pastry	ペストリー
+2962	pasture	牧草地(放牧)
+2963	patch	ワッペン
+2964	patient	患者
+2965	pattern	柄
+2966	pavement	歩道
+2967	pavilion	パビリオン
+2968	paw	肉球
+2969	pay	支払う
+2970	payphone	公衆電話
+2971	pea	エンドウ豆
+2972	peace	平和
+2973	peach	モモ
+2974	peacock	クジャク
+2975	peak	山頂
+2976	peanut	ピーナッツ
+2977	peanut butter	ピーナッツバター
+2978	pear	ナシ
+2979	pearl	真珠
+2980	pebble	小石
+2981	pecan	ピーカンナッツ
+2982	pedestrian	歩行者
+2983	pedestrian bridge	歩道橋
+2984	pedestrian street	歩行者天国
+2985	peel	皮
+2986	peeler	皮むき器
+2987	pegboard	有孔ボード
+2988	pegleg	義足(木製)
+2989	pelican	ペリカン
+2990	pen	ペン
+2991	penalty kick	ペナルティキック
+2992	pencil	鉛筆
+2993	pencil case	筆箱
+2994	pencil sharpener	鉛筆削り
+2995	pencil skirt	タイトスカート
+2996	pendant	ペンダント
+2997	pendulum	振り子
+2998	penguin	ペンギン
+2999	peninsula	半島
+3000	pennant	ペナント
+3001	penny	ペニー
+3002	piggy bank	豚の貯金箱
+3003	peony	シャクヤク
+3004	pepper	コショウ
+3005	pepper grinder	ペッパーミル
+3006	peppercorn	粒コショウ
+3007	pepperoni	ペパロニ
+3008	perch	パーチ
+3009	perform	演じる
+3010	performance	上演
+3011	performance arena	イベントホール
+3012	perfume	香水
+3013	pergola	パーゴラ
+3014	persian cat	ペルシャ猫
+3015	persimmon	柿
+3016	personal care	パーソナルケア
+3017	personal flotation device	浮力補助具
+3018	pest	害虫
+3019	pet	ペット
+3020	pet shop	ペットショップ
+3021	pet store	ペットショップ
+3022	petal	花びら
+3023	petunia	ペチュニア
+3024	church bench	教会の長椅子
+3025	pheasant	キジ
+3026	phenomenon	現象
+3027	philosopher	哲学者
+3028	phone	電話
+3029	phonebook	電話帳
+3030	record player	レコードプレーヤー
+3031	photo	写真
+3032	photo booth	証明写真機
+3033	photo frame	フォトフレーム
+3034	photography	写真撮影
+3035	physicist	物理学者
+3036	physics laboratory	物理実験室
+3037	pianist	ピアニスト
+3038	piano	ピアノ
+3039	plectrum	ピック
+3040	pick up	拾う
+3041	pickle	ピクルス
+3042	picnic	ピクニック
+3043	picnic area	ピクニック場
+3044	picnic basket	ピクニックバスケット
+3045	picnic table	ピクニックテーブル
+3046	picture	絵
+3047	picture frame	フォトフレーム
+3048	pie	パイ
+3049	pigeon	ハト
+3050	pilgrim	巡礼者
+3051	tablet	タブレット
+3052	pillow	枕
+3053	pilot	パイロット
+3054	pilot boat	水先案内船
+3055	pin	ピンバッジ
+3056	pine	マツ
+3057	pine cone	松ぼっくり
+3058	pine forest	松林
+3059	pine nut	松の実
+3060	pineapple	パイナップル
+3061	table tennis table	卓球台
+3062	table tennis	卓球
+3063	pink	ピンク
+3064	pint	パイント
+3065	pipa	琵琶
+3066	pipe	パイプ(管)
+3067	pipe bowl	パイプのボウル
+3068	pirate	海賊
+3069	pirate flag	海賊旗
+3070	pirate ship	海賊船
+3071	pistachio	ピスタチオ
+3072	ski slope	ゲレンデ
+3073	pocket bread	ピタパン
+3074	pitaya	ドラゴンフルーツ
+3075	pitbull	ピットブル
+3076	pitch	グラウンド
+3077	pitcher	ピッチャー(容器)
+3078	pitcher plant	ウツボカズラ
+3079	pitchfork	ピッチフォーク
+3080	pizza	ピザ
+3081	pizza cutter	ピザカッター
+3082	pizza pan	ピザパン
+3083	pizzeria	ピザ屋
+3084	placard	プラカード
+3085	place	場所
+3086	place mat	ランチョンマット
+3087	plaid	チェック柄
+3088	plain	平野
+3089	plan	計画
+3090	planet	惑星
+3091	planet earth	惑星地球
+3092	plank	厚板
+3093	plant	植物
+3094	plantation	農園
+3095	planting	植え付け
+3096	plaque	記念銘板
+3097	plaster	石膏
+3098	plastic	プラスチック
+3099	plasticine	粘土(工作)
+3100	plateau	高原
+3101	platform	ホーム(駅)
+3102	platinum	プラチナ
+3103	platter	大皿
+3104	play	遊ぶ
+3105	play badminton	バドミントンをする
+3106	play baseball	野球をする
+3107	play basketball	バスケットボールをする
+3108	play billiard	ビリヤードをする
+3109	play football	サッカーをする
+3110	play pong	卓球をする
+3111	play tennis	テニスをする
+3112	play volleyball	バレーボールをする
+3113	player	プレーヤー
+3114	playground	遊び場
+3115	playhouse	プレイハウス
+3116	playing card	トランプ
+3117	playing chess	チェスをする
+3118	playing golf	ゴルフをする
+3119	playing mahjong	麻雀をする
+3120	playingfield	運動場
+3121	playpen	ベビーサークル
+3122	playroom	プレイルーム
+3123	plaza	プラザ
+3124	plier	ペンチ
+3125	plot	区画
+3126	plow	すき
+3127	plug	プラグ
+3128	plug hat	シルクハット
+3129	plum	スモモ
+3130	plumber	配管工
+3131	plumbing fixture	水回り設備
+3132	plume	羽飾り
+3133	plywood	合板
+3134	pocket	ポケット
+3135	pocket watch	懐中時計
+3136	pocketknife	ポケットナイフ
+3137	pod	さや
+3138	podium	演壇
+3139	poetry	詩
+3140	poinsettia	ポインセチア
+3141	point	点
+3142	pointer	指針
+3143	poker card	ポーカーのカード
+3144	poker chip	ポーカーチップ
+3145	poker table	ポーカーテーブル
+3146	pole	棒
+3147	polecat	ケナガイタチ
+3148	police	警察
+3149	police car	パトカー
+3150	police dog	警察犬
+3151	police station	警察署
+3152	politician	政治家
+3153	polka dot	水玉模様
+3154	pollen	花粉
+3155	pollution	汚染
+3156	polo	ポロ
+3157	polo neck	タートルネック
+3158	polo shirt	ポロシャツ
+3159	pomegranate	ザクロ
+3160	pomeranian	ポメラニアン
+3161	poncho	ポンチョ
+3162	pond	池
+3163	ponytail	ポニーテール
+3164	poodle	プードル
+3165	pool	プール
+3166	pop	ポップ
+3167	pop artist	ポップ歌手
+3168	popcorn	ポップコーン
+3169	pope	ローマ教皇
+3170	poppy	ケシ
+3171	porcelain	磁器
+3172	porch	ポーチ(玄関)
+3173	pork	豚肉
+3174	porridge	ポリッジ
+3175	portable battery	モバイルバッテリー
+3176	portal	玄関口
+3177	portfolio	ポートフォリオ
+3178	porthole	舷窓
+3179	portrait	肖像
+3180	portrait session	ポートレート撮影
+3181	pose	ポーズ
+3182	possum	オポッサム
+3183	post	支柱
+3184	post office	郵便局
+3185	stamp	切手
+3186	postcard	はがき
+3187	poster	ポスター
+3188	poster page	ポスターページ
+3189	pot	鍋(調理)
+3190	potato	ジャガイモ
+3191	potato chip	ポテトチップス
+3192	potato salad	ポテトサラダ
+3193	potholder	鍋つかみ
+3194	potty	おまる
+3195	pouch	ポーチ
+3196	poultry	家禽
+3197	pound	ポンド
+3198	pour	注ぐ
+3199	powder	粉
+3200	power line	電線
+3201	power plugs and sockets	電源プラグとコンセント
+3202	power see	電動のこぎり
+3203	power station	発電所
+3204	practice	練習
+3205	Prague Castle	プラハ城
+3206	prayer	祈り
+3207	preacher	説教者
+3208	premiere	初演
+3209	prescription	処方箋
+3210	show	ショー
+3211	presentation	プレゼンテーション
+3212	president	大統領
+3213	press room	記者室
+3214	pressure cooker	圧力鍋
+3215	pretzel	プレッツェル
+3216	prince	王子
+3217	princess	王女
+3218	print	印刷物
+3219	printed page	印刷ページ
+3220	printer	プリンター
+3221	printing	印刷
+3222	prison	刑務所
+3223	produce	生鮮食品
+3224	product	製品
+3225	profession	職業
+3226	professional	プロ
+3227	professor	教授
+3228	project picture	プロジェクト画像
+3229	projection screen	映写スクリーン
+3230	projector	プロジェクター
+3231	prom	プロム
+3232	promenade	プロムナード
+3233	propeller	プロペラ
+3234	prophet	預言者
+3235	proposal	プロポーズ
+3236	protective suit	防護服
+3237	protest	抗議
+3238	protester	デモ参加者
+3239	publication	出版物
+3240	publicity portrait	宣材写真
+3241	ice hockey	アイスホッケー
+3242	pudding	プリン
+3243	puddle	水たまり
+3244	puff	シュークリーム
+3245	puffin	ツノメドリ
+3246	pug	パグ
+3247	pull	引く
+3248	pulpit	説教壇
+3249	pulse	脈拍
+3250	pump	ポンプ
+3251	pumpkin	カボチャ
+3252	pumpkin pie	パンプキンパイ
+3253	pumpkin seed	カボチャの種
+3254	punch bag	サンドバッグ
+3255	punch	パンチ
+3256	student	生徒
+3257	purple	紫
+3258	push	押す
+3259	putt	パット
+3260	puzzle	パズル
+3261	tower	塔
+3262	pyramid	ピラミッド
+3263	python	ニシキヘビ
+3264	qr code	QRコード
+3265	quail	ウズラ
+3266	quarry	採石場
+3267	quarter	4分の1
+3268	quartz	石英
+3269	queen	女王
+3270	quesadilla	ケサディーヤ
+3271	queue	待ち行列
+3272	quiche	キッシュ
+3273	quilt	キルト(寝具)
+3274	quilting	キルティング
+3275	quote	引用
+3276	rabbit	ウサギ
+3277	raccoon	アライグマ
+3278	race	レース
+3279	race track	サーキット
+3280	raceway	レースコース
+3281	race car	レーシングカー
+3282	racket	ラケット
+3283	radar	レーダー
+3284	radiator	ラジエーター
+3285	radio	ラジオ
+3286	raft	いかだ
+3287	rag doll	布人形
+3288	rail	レール
+3289	railcar	鉄道車両
+3290	railroad	鉄道
+3291	railroad bridge	鉄道橋
+3292	railway line	鉄道路線
+3293	railway station	駅
+3294	rain	雨
+3295	rain boot	長靴
+3296	rainbow	虹
+3297	rainbow trout	ニジマス
+3298	raincoat	レインコート
+3299	rainforest	熱帯雨林
+3300	rainy	雨の
+3301	raisin	レーズン
+3302	rake	熊手
+3303	ram	雄羊
+3304	ramp	スロープ
+3305	rapeseed	菜の花
+3306	rapid	急流
+3307	rapper	ラッパー
+3308	raspberry	ラズベリー
+3309	rat	ドブネズミ
+3310	ratchet	ラチェット
+3311	raven	ワタリガラス
+3312	ravine	渓谷
+3313	ray	エイ
+3314	razor	かみそり
+3315	razor blade	かみそりの刃
+3316	read	読む
+3317	reading	読む
+3318	reamer	リーマー
+3319	rear	後部
+3320	rear light	テールランプ
+3321	rear view	後ろ姿
+3322	rearview mirror	バックミラー
+3323	receipt	レシート
+3324	receive	受け取る
+3325	reception	受付
+3326	recipe	レシピ
+3327	record	レコード
+3328	record producer	音楽プロデューサー
+3329	recorder	リコーダー
+3330	recording studio	レコーディングスタジオ
+3331	recreation room	娯楽室
+3332	recreational vehicle	キャンピングカー
+3333	rectangle	長方形
+3334	recycling	リサイクル
+3335	recycling bin	リサイクルボックス
+3336	red	赤
+3337	red carpet	レッドカーペット
+3338	red flag	赤旗
+3339	red panda	レッサーパンダ
+3340	red wine	赤ワイン
+3341	redwood	セコイア
+3342	reed	アシ
+3343	reef	礁
+3344	reel	リール
+3345	referee	審判
+3346	reflect	映す
+3347	reflection	映り込み
+3348	reflector	レフ板
+3349	register	レジ
+3350	rein	手綱
+3351	reindeer	トナカイ
+3352	relax	くつろぐ
+3353	release	リリース
+3354	relief	レリーフ
+3355	religion	宗教
+3356	religious	宗教的
+3357	relish	レリッシュ
+3358	remain	遺物
+3359	remodel	改装
+3360	remote	リモコン
+3361	remove	取り除く
+3362	repair	修理
+3363	repair shop	修理工場
+3364	reptile	爬虫類
+3365	rescue	救助
+3366	rescuer	救助者
+3367	research	研究
+3368	researcher	研究者
+3369	reservoir	貯水池
+3370	residence	住宅
+3371	residential neighborhood	住宅街
+3372	resin	樹脂
+3373	resort	リゾート
+3374	resort town	リゾート地
+3375	restaurant kitchen	レストランの厨房
+3376	restaurant patio	レストランのテラス
+3377	restroom	トイレ
+3378	retail	小売
+3379	retriever	レトリバー
+3380	retro	レトロ
+3381	reveal	明かす
+3382	rhinoceros	サイ
+3383	rhododendron	シャクナゲ
+3384	rib	肋骨
+3385	ribbon	リボン(装飾)
+3386	rice	ご飯
+3387	rice cooker	炊飯器
+3388	rice field	田んぼ
+3389	ride	乗車
+3390	ridge	尾根
+3391	riding	乗ること
+3392	rifle	ライフル
+3393	rim	リム
+3394	ring	指輪
+3395	riot	暴動
+3396	ripple	さざ波
+3397	rise	上昇
+3398	rise building	高層ビル
+3399	river	川
+3400	river bank	川岸
+3401	river boat	川船
+3402	river valley	川の谷
+3403	riverbed	川床
+3404	road	道路
+3405	road sign	道路標識
+3406	road trip	ドライブ旅行
+3407	roadside	道端
+3408	roast chicken	ローストチキン
+3409	robe	ローブ
+3410	robin	ヨーロッパコマドリ
+3411	robot	ロボット
+3412	stone	石
+3413	rock arch	岩のアーチ
+3414	rock artist	ロックミュージシャン
+3415	rock band	ロックバンド
+3416	rock climber	ロッククライマー
+3417	rock climbing	ロッククライミング
+3418	rock concert	ロックコンサート
+3419	rock face	岩壁
+3420	rock formation	岩石層
+3421	rocker	ロックンローラー
+3422	rocket	ロケット
+3423	rocking chair	ロッキングチェア
+3424	rocky	岩だらけ
+3425	rodent	げっ歯類
+3426	rodeo	ロデオ
+3427	rodeo arena	ロデオ場
+3428	roe	魚卵
+3429	roe deer	ノロジカ
+3430	roller	ローラー
+3431	coaster	ジェットコースター
+3432	roller skate	ローラースケート
+3433	roller skates	ローラースケート
+3434	rolling pin	めん棒
+3435	romance	ロマンス
+3436	romantic	ロマンチック
+3437	roof	屋根
+3438	roof garden	屋上庭園
+3439	room	部屋(個室)
+3440	room divider	間仕切り
+3441	root	根
+3442	root beer	ルートビア
+3443	rope bridge	吊り橋
+3444	rosary	ロザリオ
+3445	rose	バラ
+3446	rosemary	ローズマリー
+3447	rosy cloud	バラ色の雲
+3448	rottweiler	ロットワイラー
+3449	round table	丸テーブル
+3450	router	ルーター
+3451	row	列
+3452	rowan	ナナカマド
+3453	royal	王室の
+3454	rubber stamp	ゴム印
+3455	rubble	がれき(瓦礫)
+3456	rubik's cube	ルービックキューブ
+3457	ruby	ルビー
+3458	ruffle	フリル
+3459	rugby	ラグビー
+3460	rugby ball	ラグビーボール
+3461	rugby player	ラグビー選手
+3462	ruins	遺跡
+3463	ruler	定規
+3464	rum	ラム酒
+3465	run	走る
+3466	runner	ランナー
+3467	running shoe	ランニングシューズ
+3468	rural	田舎の
+3469	rust	さび
+3470	rustic	素朴
+3471	rye	ライ麦
+3472	sack	袋
+3473	saddle	鞍
+3474	saddlebag	サドルバッグ
+3475	safari	サファリ
+3476	safe	金庫
+3477	safety vest	安全ベスト
+3478	sage	セージ
+3479	sail	帆
+3480	sailboat	ヨット(帆船)
+3481	sailing	セーリング
+3482	sailor	船員
+3483	squirrel monkey	リスザル
+3484	sake	日本酒
+3485	salad	サラダ
+3486	salad bowl	サラダボウル
+3487	salamander	サンショウウオ
+3488	salami	サラミ
+3489	sale	セール
+3490	salmon	サケ
+3491	salon	サロン
+3492	salsa	サルサ
+3493	salt	塩
+3494	salt and pepper shakers	塩コショウ入れ
+3495	salt lake	塩湖
+3496	salt marsh	塩性湿地
+3497	salt shaker	塩入れ
+3498	salute	敬礼
+3499	samoyed	サモエド
+3500	samurai	侍
+3501	sand	砂
+3502	sand bar	砂州
+3503	sand box	砂場
+3504	sand castle	砂の城
+3505	sand sculpture	砂像
+3506	sandal	サンダル
+3507	sandwich	サンドイッチ
+3508	sanitary napkin	生理用ナプキン
+3509	santa claus	サンタクロース
+3510	sapphire	サファイア
+3511	sardine	イワシ
+3512	sari	サリー
+3513	sashimi	刺身
+3514	satay	サテ
+3515	satchel	ランドセル
+3516	satellite	人工衛星
+3517	satin	サテン
+3518	sauce	ソース
+3519	saucer	受け皿
+3520	sauna	サウナ
+3521	sausage	ソーセージ
+3522	savanna	サバンナ
+3523	saw	のこぎり
+3524	sawbuck	木挽き台
+3525	sax	サックス
+3526	saxophonist	サックス奏者
+3527	scaffold	足場
+3528	scale	はかり
+3529	scale model	縮尺模型
+3530	scallop	ホタテ
+3531	scar	傷跡
+3532	strawman	かかし
+3533	scarf	マフラー
+3534	scene	場面
+3535	scenery	景色
+3536	schnauzer	シュナウザー
+3537	school	学校
+3538	school bus	スクールバス
+3539	school uniform	制服
+3540	schoolhouse	校舎
+3541	schooner	スクーナー
+3542	science	科学
+3543	science fiction film	SF映画
+3544	science museum	科学博物館
+3545	scientist	科学者
+3546	scissors	はさみ
+3547	wall lamp	壁掛けランプ
+3548	scone	スコーン
+3549	scoop	ディッシャー
+3550	scooter	キックボード
+3551	score	スコア
+3552	scoreboard	スコアボード
+3553	scorpion	サソリ
+3554	scout	ボーイスカウト
+3555	scrambled egg	スクランブルエッグ
+3556	scrap	スクラップ
+3557	scraper	スクレーパー
+3558	scratch	ひっかき傷
+3559	screen	スクリーン
+3560	screen door	網戸
+3561	screenshot	スクリーンショット
+3562	screw	ねじ
+3563	screwdriver	ドライバー(工具)
+3564	scroll	巻物
+3565	scrub	低木林
+3566	scrubbing brush	たわし
+3567	sculptor	彫刻家
+3568	sculpture	彫刻
+3569	sea cave	海食洞
+3570	sea ice	海氷
+3571	sea lion	アシカ
+3572	sea turtle	ウミガメ
+3573	sea urchin	ウニ
+3574	seabass	スズキ
+3575	seabed	海底
+3576	seabird	海鳥
+3577	seafood	シーフード
+3578	seahorse	タツノオトシゴ
+3579	seal	アザラシ
+3580	sea view	海の眺め
+3581	seashell	貝殻
+3582	seaside resort	海辺のリゾート
+3583	season	季節
+3584	seat	座席
+3585	seat belt	シートベルト
+3586	seaweed	海藻
+3587	secretary	秘書
+3588	security	セキュリティ
+3589	sedan	セダン
+3590	see	見る
+3591	seed	種
+3592	seesaw	シーソー
+3593	segway	セグウェイ
+3594	selfie	自撮り
+3595	sell	売る
+3596	seminar	セミナー
+3597	sense	感覚
+3598	sensor	センサー
+3599	server	サーバー
+3600	server room	サーバールーム
+3601	service	サービス
+3602	set	セット
+3603	sewing machine	ミシン
+3604	shadow	影
+3605	shake	振る
+3606	shaker	シェーカー(容器)
+3607	shampoo	シャンプー
+3608	shape	形
+3609	share	分け合う
+3610	shark	サメ
+3611	sharpener	研ぎ器
+3612	sharpie	マーカーペン
+3613	shaver	シェーバー
+3614	shaving cream	シェービングクリーム
+3615	shawl	ショール
+3616	shear	毛刈り
+3617	shears	剪定ばさみ
+3618	sheep	ヒツジ
+3619	sheet	シーツ
+3620	sheet music	楽譜
+3621	shelf	棚
+3622	shell	貝
+3623	shellfish	甲殻類と貝類
+3624	shelter	避難所
+3625	shelve	棚板
+3626	shepherd	羊飼い
+3627	sherbert	シャーベット
+3628	shiba inu	柴犬
+3629	shine	輝き(光沢)
+3630	shipping	発送
+3631	shipping container	輸送コンテナ
+3632	shipwreck	難破船
+3633	shipyard	造船所
+3634	shirt	シャツ
+3635	shirtless	上半身裸
+3636	shoal	魚群
+3637	shoe	靴
+3638	shoe box	靴箱
+3639	shoe shop	靴屋
+3640	shoe tree	シューツリー
+3641	shoot	撃つ
+3642	shooting basketball guard	シュートするバスケ選手
+3643	shop window	店のショーウィンドウ
+3644	shopfront	店構え
+3645	shopper	買い物客
+3646	shopping	ショッピング
+3647	shopping bag	ショッピングバッグ
+3648	shopping basket	買い物かご
+3649	shopping cart	ショッピングカート
+3650	mall	ショッピングモール
+3651	shopping street	商店街
+3652	shore	岸
+3653	shoreline	海岸線
+3654	short	短い
+3655	short hair	短髪
+3656	shorts	ショートパンツ
+3657	shot glass	ショットグラス
+3658	shotgun	散弾銃
+3659	shoulder	肩
+3660	shoulder bag	ショルダーバッグ
+3661	shovel	シャベル
+3662	showcase	ショーケース
+3663	shower	シャワー
+3664	shower cap	シャワーキャップ
+3665	shower curtain	シャワーカーテン
+3666	shower door	シャワードア
+3667	shower head	シャワーヘッド
+3668	shredder	シュレッダー
+3669	shrew	トガリネズミ
+3670	shrimp	エビ
+3671	shrine	祠
+3672	shrub	低木
+3673	shutter	雨戸
+3674	siamese	シャム猫
+3675	siberia	シベリア
+3676	sibling	兄弟姉妹
+3677	side	側面
+3678	side cabinet	サイドボード
+3679	side dish	付け合わせ
+3680	sidecar	サイドカー
+3681	sideline	サイドライン
+3682	siding	外壁材
+3683	sign	標識
+3684	signage	サイン(案内表示)
+3685	signal	信号
+3686	signature	署名
+3687	silk	絹
+3688	silk stocking	絹のストッキング
+3689	silo	サイロ
+3690	silver	銀
+3691	silver medal	銀メダル
+3692	silverware	銀食器
+3693	sing	歌う
+3694	singe	焦がす
+3695	singer	歌手
+3696	sink	流し台
+3697	sip	すする
+3698	sit	座る
+3699	sitting	座る
+3700	skate park	スケートパーク
+3701	skateboard	スケートボード
+3702	skateboarder	スケートボーダー
+3703	skater	スケーター
+3704	skating rink	スケートリンク
+3705	skeleton	骸骨
+3706	sketch	スケッチ
+3707	skewer	串
+3708	ski	スキー板
+3709	ski boot	スキーブーツ
+3710	ski equipment	スキー用品
+3711	ski jacket	スキージャケット
+3712	ski lift	スキーリフト
+3713	ski pole	ストック
+3714	ski resort	スキー場
+3715	snowboard	スノーボード
+3716	skier	スキーヤー
+3717	skiing shoes	スキーブーツ
+3718	skin	肌
+3719	skull	頭蓋骨
+3720	skullcap	キャップ(縁なし)
+3721	sky	空
+3722	sky tower	スカイタワー
+3723	skylight	天窓
+3724	skyline	スカイライン
+3725	skyscraper	超高層ビル
+3726	slalom	スラローム
+3727	slate	スレート
+3728	sleigh	そり
+3729	sleep	眠る
+3730	sleeping bag	寝袋
+3731	sleepwear	パジャマ
+3732	sleeve	袖
+3733	slice	スライス
+3734	slide	滑り台
+3735	slider	スライダー
+3736	sling	スリング
+3737	slope	斜面
+3738	slot	スロット
+3739	slot machine	スロットマシン
+3740	sloth	ナマケモノ
+3741	slow cooker	スロークッカー
+3742	slug	ナメクジ
+3743	slum	スラム街
+3744	smell	嗅ぐ
+3745	smile	笑顔
+3746	smoke	煙
+3747	snack	スナック
+3748	snail	カタツムリ
+3749	snake	ヘビ
+3750	snapper	フエダイ
+3751	snapshot	スナップ写真
+3752	snorkel	シュノーケル
+3753	snout	鼻づら
+3754	snow	雪
+3755	snow leopard	ユキヒョウ
+3756	snow mountain	雪の山
+3757	snowball	雪玉
+3758	snowboarder	スノーボーダー
+3759	snowfield	雪原
+3760	snowflake	雪の結晶
+3761	snowman	雪だるま
+3762	snowmobile	スノーモービル
+3763	snowplow	除雪車
+3764	snowshoe	かんじき
+3765	snowy	雪に覆われた
+3766	soap	石けん
+3767	soap bubble	シャボン玉
+3768	soap dispenser	ソープディスペンサー
+3769	soccer goalkeeper	サッカーのゴールキーパー
+3770	socialite	社交界の名士
+3771	sock	靴下
+3772	socket	ソケット
+3773	soda	炭酸飲料
+3774	softball	ソフトボール
+3775	software	ソフトウェア
+3776	solar battery	太陽電池
+3777	soldier	兵士
+3778	solo	ソロ
+3779	solution	溶液
+3780	sombrero	ソンブレロ
+3781	song	歌
+3782	sound	音
+3783	soup	スープ
+3784	soup bowl	スープボウル
+3785	soupspoon	スープスプーン
+3786	sour cream	サワークリーム
+3787	souvenir	お土産
+3788	soybean milk	豆乳
+3789	spa	スパ
+3790	space	宇宙
+3791	space shuttle	スペースシャトル
+3792	space station	宇宙ステーション
+3793	spacecraft	宇宙船
+3794	spaghetti	スパゲッティ
+3795	span	スパン
+3796	wrench	レンチ
+3797	spark	火花
+3798	sparkle	きらめき
+3799	sparkler	手持ち花火
+3800	sparkling wine	スパークリングワイン
+3801	sparrow	スズメ
+3802	spatula	フライ返し
+3803	speaker	スピーカー
+3804	spectator	観客
+3805	speech bubble	吹き出し
+3806	speed limit	速度制限
+3807	speed limit sign	速度制限標識
+3808	speedboat	スピードボート
+3809	speedometer	スピードメーター
+3810	sphere	球
+3811	spice	スパイス
+3812	spice rack	スパイスラック
+3813	spider	クモ
+3814	spider web	クモの巣
+3815	spike	とげ
+3816	spin	回転
+3817	spinach	ほうれん草
+3818	spire	尖塔
+3819	splash	しぶき
+3820	sponge	スポンジ
+3821	spoon	スプーン
+3822	sport association	スポーツクラブ
+3823	sport equipment	スポーツ器具
+3824	sport team	スポーツチーム
+3825	sports ball	スポーツボール
+3826	sports equipment	スポーツ用品
+3827	sports meet	運動会
+3828	sportswear	スポーツウェア
+3829	dot	ドット
+3830	spray	スプレー
+3831	spread	スプレッド
+3832	spring	春
+3833	spring roll	春巻き
+3834	sprinkle	スプリンクル
+3835	sprinkler	スプリンクラー
+3836	sprout	新芽
+3837	spruce	トウヒ
+3838	spruce forest	トウヒの森
+3839	squad	分隊
+3840	square	正方形
+3841	squash	スカッシュ
+3842	squat	スクワット
+3843	squeeze	絞る
+3844	squid	イカ
+3845	squirrel	リス
+3846	water gun	水鉄砲
+3847	stab	刺す
+3848	stable	馬小屋
+3849	stack	積み重ね
+3850	stadium	スタジアム
+3851	staff	スタッフ
+3852	stage	舞台
+3853	stage light	舞台照明
+3854	stagecoach	駅馬車
+3855	stain	しみ
+3856	stainless steel	ステンレス
+3857	stair	段
+3858	stairs	階段
+3859	stairwell	階段室
+3860	stall	売店
+3861	stallion	雄馬
+3862	stand	立つ
+3863	standing	立つ
+3864	staple	ホチキスの針
+3865	stapler	ホチキス
+3866	star	星
+3867	stare	見つめる
+3868	starfish	ヒトデ
+3869	starfruit	スターフルーツ
+3870	starling	ムクドリ
+3871	state park	州立公園
+3872	state school	公立学校
+3873	station	駅(ステーション)
+3874	stationary bicycle	エアロバイク
+3875	stationery	文房具
+3876	statue	像
+3877	steak	ステーキ
+3878	steak knife	ステーキナイフ
+3879	steam	蒸気
+3880	steam engine	蒸気機関
+3881	steam locomotive	蒸気機関車
+3882	steam train	SL列車
+3883	steamed bread	蒸しパン
+3884	steel	鋼
+3885	steering wheel	ハンドル
+3886	stem	茎
+3887	stencil	ステンシル
+3888	step stool	踏み台
+3889	stereo	ステレオ
+3890	stethoscope	聴診器
+3891	stew	シチュー
+3892	stick	棒切れ
+3893	stick insect	ナナフシ
+3894	sticker	ステッカー
+3895	still life	静物画
+3896	stilt	竹馬
+3897	stingray	アカエイ
+3898	stir	かき混ぜる
+3899	stirrer	マドラー
+3900	stirrup	あぶみ
+3901	sew	縫う
+3902	stock	株
+3903	stocking	ストッキング
+3904	stomach	胃
+3905	stone building	石造りの建物
+3906	stone carving	石彫
+3907	stone house	石造りの家
+3908	stone mill	石臼
+3909	stool	スツール
+3910	stop	停止
+3911	stop at	立ち寄る
+3912	stop light	信号機
+3913	stop sign	一時停止標識
+3914	stop watch	ストップウォッチ
+3915	traffic light	信号機
+3916	storage box	収納ボックス
+3917	storage room	物置部屋
+3918	tank	タンク
+3919	store	店
+3920	storefront	店先
+3921	stork	コウノトリ
+3922	storm	嵐
+3923	storm cloud	雷雲
+3924	stormy	荒れ模様
+3925	stove	かまど
+3926	poker	ポーカー
+3927	straddle	開脚
+3928	strainer	こし器
+3929	strait	海峡
+3930	strap	ストラップ
+3931	straw	わら
+3932	straw hat	麦わら帽子
+3933	strawberry	イチゴ
+3934	stream	せせらぎ
+3935	street art	ストリートアート
+3936	street artist	大道芸人
+3937	street corner	街角
+3938	street dog	野良犬
+3939	street food	屋台料理
+3940	street light	街灯
+3941	street market	露天市場
+3942	street photography	ストリートフォト
+3943	street scene	街の風景
+3944	street sign	道路標示板
+3945	street vendor	露天商
+3946	stretch	ストレッチ
+3947	stretcher	担架
+3948	strike	ストライキ
+3949	striker	ストライカー
+3950	string	ひも
+3951	string cheese	さけるチーズ
+3952	strip	帯状
+3953	stripe	ストライプ
+3954	stroll	散歩
+3955	structure	構造
+3956	studio	スタジオ
+3957	studio shot	スタジオ撮影
+3958	stuff	がらくた
+3959	stuffed animal	ぬいぐるみ(動物)
+3960	stuffed toy	ぬいぐるみ
+3961	stuffing	詰め物
+3962	stump	切り株
+3963	stunning	息をのむような
+3964	stunt	スタント
+3965	stupa	ストゥーパ
+3966	style	スタイル
+3967	stylus	タッチペン
+3968	submarine	潜水艦
+3969	submarine sandwich	サブマリンサンド
+3970	submarine water	水中
+3971	suburb	郊外
+3972	subway	地下鉄
+3973	subway station	地下鉄の駅
+3974	subwoofer	サブウーファー
+3975	succulent	多肉植物
+3976	suede	スエード
+3977	sugar	砂糖
+3978	sugar bowl	シュガーポット
+3979	sugar cane	サトウキビ
+3980	sugar cube	角砂糖
+3981	suit	スーツ(上下)
+3982	suite	スイートルーム
+3983	summer	夏
+3984	summer evening	夏の夕べ
+3985	summit	頂上
+3986	sun	太陽
+3987	sun hat	日よけ帽子
+3988	sunbathe	日光浴
+3989	sunday	日曜日
+3990	sundial	日時計
+3991	sunflower	ヒマワリ
+3992	sunflower field	ヒマワリ畑
+3993	sunflower seed	ヒマワリの種
+3994	sunglasses	サングラス
+3995	sunny	晴天
+3996	sunrise	日の出
+3997	sunset	夕焼け
+3998	sunshade	日傘
+3999	sunshine	日差し
+4000	super bowl	スーパーボウル
+4001	sports car	スポーツカー
+4002	superhero	スーパーヒーロー
+4003	supermarket	スーパー
+4004	supermarket shelf	スーパーの棚
+4005	supermodel	スーパーモデル
+4006	supporter	サポーター
+4007	surf	波打ち際
+4008	surface	表面
+4009	surfboard	サーフボード
+4010	surfer	サーファー
+4011	surgeon	外科医
+4012	surgery	外科手術
+4013	surround	囲む
+4014	sushi	寿司
+4015	sushi bar	寿司屋
+4016	suspenders	サスペンダー
+4017	suspension	サスペンション
+4018	suspension bridge	吊り橋(大型)
+4019	suv	SUV
+4020	swallow	ツバメ
+4021	swallowtail butterfly	アゲハチョウ
+4022	swamp	沼
+4023	swan	白鳥
+4024	swan boat	スワンボート
+4025	sweat pant	スウェットパンツ
+4026	sweatband	汗止めバンド
+4027	sweater	セーター
+4028	sweatshirt	トレーナー
+4029	sweet	甘いもの
+4030	sweet potato	サツマイモ
+4031	swim	泳ぐ
+4032	swim cap	水泳帽
+4033	swimmer	スイマー
+4034	swimming hole	水遊び場
+4035	swimming pool	屋内プール
+4036	swing	ブランコ
+4037	swing bridge	旋回橋
+4038	swinge	揺れる
+4039	swirl	渦巻き
+4040	switch	スイッチ
+4041	swivel chair	回転椅子
+4042	sword	剣
+4043	swordfish	メカジキ
+4044	symbol	シンボル
+4045	symmetry	対称
+4046	synagogue	シナゴーグ
+4047	syringe	注射器
+4048	syrup	シロップ
+4049	system	システム
+4050	t shirt	Tシャツ
+4051	t-shirt	Tシャツ
+4052	tabasco sauce	タバスコ
+4053	tabby	トラ猫
+4054	table tennis racket	卓球のラケット
+4055	table top	テーブルの天板
+4056	tablecloth	テーブルクロス
+4057	tablet computer	タブレット端末
+4058	tableware	食器
+4059	tachometer	タコメーター
+4060	tackle	タックル
+4061	taco	タコス
+4062	tae kwon do	テコンドー
+4063	tai chi	太極拳
+4064	tail	しっぽ
+4065	tailor	仕立て屋
+4066	take	取る
+4067	takeoff	離陸
+4068	talk	話す
+4069	tambourine	タンバリン
+4070	tan	日焼け
+4071	tangerine	タンジェリン
+4072	tape	テープ
+4073	tapestry	タペストリー
+4074	tarmac	エプロン(空港)
+4075	taro	サトイモ
+4076	tarp	防水シート
+4077	tart	タルト
+4078	tassel	房飾り
+4079	taste	味
+4080	tatami	畳
+4081	tattoo	タトゥー
+4082	tattoo artist	タトゥーアーティスト
+4083	tavern	居酒屋(洋風)
+4084	tea	お茶
+4085	tea bag	ティーバッグ
+4086	tea party	お茶会
+4087	tea plantation	茶畑
+4088	tea pot	ティーポット
+4089	tea set	ティーセット
+4090	teach	教える
+4091	teacher	教師
+4092	teacup	ティーカップ
+4093	teal	ティール
+4094	team photo	チーム写真
+4095	team presentation	チーム紹介
+4096	tear	涙
+4097	technician	技術者
+4098	technology	テクノロジー
+4099	teddy	テディベア
+4100	tee	ティー(ゴルフ)
+4101	teenager	ティーンエイジャー
+4102	telegraph pole	電柱
+4103	zoom lens	ズームレンズ
+4104	telescope	望遠鏡
+4105	television	テレビ
+4106	television camera	テレビカメラ
+4107	television room	テレビ室
+4108	television studio	テレビスタジオ
+4109	temperature	温度
+4110	temple	寺院
+4111	tempura	天ぷら
+4112	tennis	テニス
+4113	tennis court	テニスコート
+4114	tennis match	テニスの試合
+4115	tennis net	テニスネット
+4116	tennis player	テニス選手
+4117	tennis racket	テニスラケット
+4118	tent	テント
+4119	tequila	テキーラ
+4120	terminal	ターミナル
+4121	terrace	テラス
+4122	terrain	地形
+4123	terrarium	テラリウム
+4124	territory	領土
+4125	test	テスト
+4126	test match	テストマッチ
+4127	test tube	試験管
+4128	text	テキスト
+4129	text message	ショートメッセージ
+4130	textile	織物
+4131	texture	テクスチャー
+4132	thanksgiving	感謝祭
+4133	thanksgiving dinner	感謝祭のディナー
+4134	theater	劇場
+4135	theatre actor	舞台俳優
+4136	therapy	セラピー
+4137	thermometer	温度計
+4138	thermos	魔法瓶
+4139	thermos bottle	水筒(保温)
+4140	thermostat	サーモスタット
+4141	thicket	やぶ
+4142	thimble	指ぬき
+4143	thing	もの
+4144	thinking	考え事
+4145	thistle	アザミ
+4146	throne	王座
+4147	throne room	玉座の間
+4148	throw	投げる
+4149	throw pillow	クッション
+4150	thunder	雷
+4151	thunderstorm	雷雨
+4152	thyme	タイム
+4153	tiara	ティアラ
+4154	tick	ダニ
+4155	ticket	チケット
+4156	ticket booth	切符売り場
+4157	tide pool	潮だまり
+4158	tie	ネクタイ
+4159	tiger	トラ
+4160	tight	きつい
+4161	tile	タイル(1枚)
+4162	tile flooring	タイル床
+4163	tile roof	瓦屋根
+4164	tile wall	タイル壁
+4165	tin	ブリキ缶
+4166	tinfoil	アルミホイル
+4167	tinsel	モール(飾り)
+4168	tiramisu	ティラミス
+4169	tire	タイヤ
+4170	tissue	ティッシュ
+4171	toast	トースト
+4172	toaster	トースター
+4173	tobacco	タバコ(葉)
+4174	tobacco pipe	パイプ(喫煙)
+4175	toddler	幼児
+4176	toe	つま先
+4177	tofu	豆腐
+4178	toilet bowl	便器
+4179	toilet seat	便座
+4180	toiletry	洗面用具
+4181	tokyo tower	東京タワー
+4182	tomato	トマト
+4183	tomato sauce	トマトソース
+4184	tomato soup	トマトスープ
+4185	tomb	墳墓
+4186	tong	トング
+4187	tongs	トング
+4188	tool	道具
+4189	toolbox	工具箱
+4190	toothbrush	歯ブラシ
+4191	toothpaste	歯磨き粉
+4192	toothpick	つまようじ
+4193	topiary garden	トピアリー庭園
+4194	topping	トッピング
+4195	torch	たいまつ
+4196	tornado	竜巻
+4197	tortilla	トルティーヤ
+4198	tortoise	リクガメ
+4199	tote bag	トートバッグ
+4200	totem pole	トーテムポール
+4201	totoro	トトロ
+4202	toucan	オオハシ
+4203	touch	触れる
+4204	touchdown	タッチダウン
+4205	tour	ツアー
+4206	tour bus	観光バス
+4207	tour guide	ツアーガイド
+4208	tourist	観光客
+4209	tourist attraction	観光スポット
+4210	tournament	トーナメント
+4211	tow truck	レッカー車
+4212	towel	手ぬぐい
+4213	towel bar	タオル掛け
+4214	tower block	高層住宅
+4215	tower bridge	タワーブリッジ
+4216	town	町
+4217	town square	町の広場
+4218	toy	おもちゃ
+4219	toy car	おもちゃの車
+4220	toy gun	おもちゃの銃
+4221	toyshop	おもちゃ屋
+4222	track	線路
+4223	tractor	トラクター
+4224	trade	貿易
+4225	tradition	伝統
+4226	traditional	伝統的
+4227	traffic	交通
+4228	traffic cone	カラーコーン
+4229	traffic congestion	交通渋滞
+4230	traffic jam	渋滞
+4231	traffic sign	交通標識
+4232	trail	トレイル
+4233	trailer	トレーラー
+4234	trailer truck	トレーラートラック
+4235	train	列車
+4236	train bridge	鉄道の橋
+4237	train car	車両
+4238	train interior	列車の車内
+4239	train track	線路(鉄道)
+4240	train window	列車の窓
+4241	trainer	トレーナー(指導者)
+4242	training	トレーニング
+4243	training bench	トレーニングベンチ
+4244	training ground	練習場
+4245	trolley	路面電車
+4246	trampoline	トランポリン
+4247	transformer	変圧器
+4248	transparency	透明性
+4249	travel	旅行
+4250	tray	トレー
+4251	treadmill	ランニングマシン
+4252	treat	おやつ
+4253	tree	木
+4254	tree branch	木の枝
+4255	tree farm	苗木畑
+4256	tree frog	アマガエル
+4257	tree house	ツリーハウス
+4258	tree root	木の根
+4259	tree trunk	木の幹
+4260	trial	裁判
+4261	triangle	三角形
+4262	triathlon	トライアスロン
+4263	tribe	部族
+4264	tributary	支流
+4265	trick	トリック
+4266	tricycle	三輪車
+4267	trim	縁飾り
+4268	trio	トリオ
+4269	tripod	三脚
+4270	trombone	トロンボーン
+4271	troop	部隊
+4272	trophy	トロフィー
+4273	trophy cup	優勝カップ
+4274	tropic	熱帯
+4275	trout	マス
+4276	truck	トラック(貨物)
+4277	truck driver	トラック運転手
+4278	tub	おけ
+4279	tube	チューブ
+4280	tugboat	タグボート
+4281	tulip	チューリップ
+4282	tuna	マグロ
+4283	tundra	ツンドラ
+4284	tunnel	トンネル
+4285	turbine	タービン
+4286	turkey	七面鳥
+4287	turn	回す
+4288	turnip	カブ
+4289	turquoise	ターコイズ
+4290	turret	小塔
+4291	turtle	カメ
+4292	tusk	牙(象)
+4293	tv actor	テレビ俳優
+4294	tv cabinet	テレビボード
+4295	tv drama	テレビドラマ
+4296	tv genre	テレビのジャンル
+4297	tv personality	テレビタレント
+4298	tv show	テレビ番組
+4299	tv sitcom	シットコム
+4300	tv tower	テレビ塔
+4301	twig	小枝
+4302	twilight	薄暮
+4303	twin	双子
+4304	twine	麻ひも
+4305	twist	ねじれ
+4306	type	タイプ
+4307	type on	タイピング
+4308	typewriter	タイプライター
+4309	ukulele	ウクレレ
+4310	ultraman	ウルトラマン
+4311	umbrella	傘
+4312	underclothes	下着
+4313	underwater	水中(海)
+4314	unicorn	ユニコーン
+4315	uniform	ユニフォーム
+4316	universe	宇宙(全体)
+4317	university	大学
+4318	up	上
+4319	urban	都会的
+4320	urinal	小便器
+4321	urn	骨壺
+4322	use	使う
+4323	utensil	用具
+4324	utility room	家事室
+4325	vacuum	掃除機
+4326	valley	谷
+4327	valve	バルブ
+4328	vampire	吸血鬼
+4329	van	ワゴン車
+4330	vanilla	バニラ
+4331	vanity	化粧台
+4332	variety	多様性
+4333	vase	花瓶
+4334	vault	ヴォールト
+4335	vector cartoon illustration	ベクター漫画イラスト
+4336	vector icon	ベクターアイコン
+4337	vegetable	野菜
+4338	vegetable garden	家庭菜園
+4339	vegetable market	青果市場
+4340	vegetation	植生
+4341	vehicle	車両(乗り物)
+4342	veil	ベール
+4343	vein	筋
+4344	velvet	ベルベット
+4345	vending machine	自動販売機
+4346	vendor	販売員
+4347	vent	通気口
+4348	vespa	ベスパ
+4349	vessel	器
+4350	vest	ベスト
+4351	vet	獣医
+4352	veteran	退役軍人
+4353	veterinarians office	動物病院
+4354	viaduct	高架橋
+4355	video	動画
+4356	video camera	ビデオカメラ(業務用)
+4357	video game	テレビゲーム
+4358	videotape	ビデオテープ
+4359	view mirror	バックミラー
+4360	vigil	徹夜の祈り
+4361	villa	別荘
+4362	village	村
+4363	vine	ブドウのつる
+4364	vinegar	酢
+4365	vineyard	ブドウ園
+4366	violence	暴力
+4367	violet	スミレ
+4368	violin	バイオリン
+4369	violinist	バイオリニスト
+4370	violist	ビオラ奏者
+4371	vision	視界
+4372	visor	サンバイザー
+4373	vodka	ウォッカ
+4374	volcano	火山
+4375	volleyball	バレーボール
+4376	volleyball court	バレーボールコート
+4377	volleyball player	バレーボール選手
+4378	volunteer	ボランティア
+4379	voyage	航海
+4380	vulture	ハゲワシ
+4381	waffle	ワッフル
+4382	waffle iron	ワッフルメーカー
+4383	wagon	荷馬車
+4384	wagon wheel	車輪(馬車)
+4385	waist	ウエスト
+4386	waiter	ウェイター
+4387	waiting hall	待合ホール
+4388	waiting room	待合室
+4389	walk	歩く
+4390	walking	ウォーキング
+4391	walking cane	ステッキ
+4392	wall clock	壁掛け時計
+4393	wallpaper	壁紙
+4394	walnut	クルミ
+4395	walrus	セイウチ
+4396	war	戦争
+4397	warehouse	倉庫
+4398	warm	暖かい
+4399	warning sign	警告標識
+4400	warrior	戦士
+4401	warship	軍艦
+4402	warthog	イボイノシシ
+4403	wash	洗う
+4404	washer	洗濯機
+4405	washing	洗う
+4406	washing machine	洗濯機
+4407	wasp	スズメバチ(アシナガ)
+4408	waste	廃棄物
+4409	waste container	ゴミコンテナ
+4410	watch	腕時計
+4411	water	水
+4412	water bird	水鳥
+4413	water buffalo	水牛(アジア)
+4414	water cooler	ウォーターサーバー
+4415	water drop	水滴
+4416	water feature	水景施設
+4417	water heater	給湯器
+4418	water level	水位
+4419	water lily	スイレン
+4420	water park	ウォーターパーク
+4421	water pipe	水道管
+4422	water purifier	浄水器
+4423	water ski	水上スキー
+4424	water sport	ウォータースポーツ
+4425	water surface	水面
+4426	water tower	給水塔
+4427	watercolor	水彩
+4428	watercolor illustration	水彩イラスト
+4429	watercolor painting	水彩画
+4430	waterfall	滝
+4431	watering can	じょうろ
+4432	watermark overlay stamp	透かし
+4433	watermelon	スイカ
+4434	waterproof jacket	レインジャケット
+4435	waterway	水路
+4436	wave	波
+4437	wax	ろう
+4438	weapon	武器
+4439	wear	着る
+4440	weather	天気
+4441	vane	風見
+4442	web	網(ウェブ)
+4443	webcam	ウェブカメラ
+4444	wedding	結婚式
+4445	wedding ring	結婚指輪
+4446	wedding bouquet	ブーケ
+4447	wedding cake	ウェディングケーキ
+4448	wedding couple	新郎新婦
+4449	wedding invitation	結婚式の招待状
+4450	wedding party	結婚式の参列者
+4451	wedding photo	結婚写真
+4452	wedding photographer	ウェディングフォトグラファー
+4453	wedding photography	ウェディングフォト
+4454	wedding reception	披露宴
+4455	wedge	くさび
+4456	weed	雑草
+4457	weight	重さ
+4458	weight scale	体重計
+4459	welder	溶接工
+4460	well	井戸
+4461	western food	洋食
+4462	western restaurant	洋食レストラン
+4463	wet	濡れた
+4464	wet bar	ホームバー
+4465	wet suit	ウェットスーツ
+4466	wetland	湿地
+4467	wetsuit	ウェットスーツ
+4468	whale	クジラ
+4469	whale shark	ジンベエザメ
+4470	wheat	小麦
+4471	wheat field	麦畑
+4472	wheel	車輪
+4473	wheelchair	車椅子
+4474	wheelie	ウィリー
+4475	whipped cream	ホイップクリーム
+4476	whisk	泡立て器
+4477	whisker	ひげ(動物)
+4478	whiskey	ウイスキー
+4479	whistle	笛(ホイッスル)
+4480	white	白
+4481	white house	ホワイトハウス
+4482	white wine	白ワイン
+4483	whiteboard	ホワイトボード
+4484	wicket	ウィケット
+4485	wide	広い
+4486	wield	振り回す
+4487	wig	かつら
+4488	Wii	Wii
+4489	Wii controller	Wiiリモコン
+4490	wild	野生
+4491	wildebeest	ヌー
+4492	wildfire	野火
+4493	wildflower	野の花
+4494	wildlife	野生動物
+4495	willow	ヤナギ
+4496	wind	風
+4497	wind chime	風鈴
+4498	wind farm	風力発電所
+4499	wind turbine	風力タービン
+4500	windmill	風車
+4501	window	窓
+4502	window box	窓辺のプランター
+4503	window display	ウィンドウディスプレイ
+4504	window frame	窓枠
+4505	window screen	網戸(窓)
+4506	window seat	窓側の席
+4507	window sill	窓台
+4508	wiper	ワイパー
+4509	windshield	フロントガラス
+4510	windy	風の強い
+4511	wine bottle	ワインボトル
+4512	wine cooler	ワインクーラー
+4513	wine cabinet	ワインキャビネット
+4514	wine cellar	ワインセラー
+4515	wine glass	ワイングラス
+4516	wine rack	ワインラック
+4517	wine tasting	ワインテイスティング
+4518	winery	ワイナリー
+4519	wing	翼
+4520	winter	冬
+4521	winter melon	トウガン
+4522	winter morning	冬の朝
+4523	winter scene	冬景色
+4524	winter sport	ウィンタースポーツ
+4525	winter storm	冬の嵐
+4526	wire	針金
+4527	wisteria	フジ
+4528	witch	魔女
+4529	witch hat	魔女の帽子
+4530	wok	中華鍋
+4531	wolf	オオカミ
+4532	woman	女性
+4533	wood	木材(木)
+4534	wood duck	アメリカオシ
+4535	wood floor	木の床
+4536	wood wall	木の壁
+4537	wood-burning stove	薪ストーブ
+4538	wooden spoon	木のスプーン
+4539	woodland	森林地帯
+4540	woodpecker	キツツキ
+4541	woodworking plane	かんな
+4542	wool	ウール
+4543	job	仕事
+4544	work card	社員証
+4545	workbench	作業台
+4546	worker	労働者
+4547	workplace	職場
+4548	workshop	工房
+4549	world	世界
+4550	worm	ミミズ
+4551	worship	礼拝
+4552	wound	傷
+4553	wrap	ラップサンド
+4554	wrap dress	ラップドレス
+4555	wrapping paper	包装紙
+4556	wrestle	レスリング
+4557	wrestler	レスラー
+4558	wrinkle	しわ
+4559	wristband	リストバンド
+4560	write	書く
+4561	writer	作家
+4562	writing	書き物
+4563	writing brush	毛筆
+4564	writing desk	ライティングデスク
+4565	yacht	ヨット
+4566	yak	ヤク
+4567	yard	庭(家)
+4568	yellow	黄色
+4569	yoga	ヨガ
+4570	yoga mat	ヨガマット
+4571	yoghurt	ヨーグルト
+4572	yoke	くびき
+4573	yolk	卵黄
+4574	youth	若者
+4575	youth hostel	ユースホステル
+4576	yurt	ゲル
+4577	zebra	シマウマ
+4578	zebra crossing	横断歩道(しま模様)
+4579	zen garden	枯山水
+4580	zip	ファスナー
+4581	zipper	ファスナー
+4582	zombie	ゾンビ
+4583	zongzi	ちまき
+4584	zoo	動物園

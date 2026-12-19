@@ -289,7 +289,7 @@ instead:
   pinned revision are in the licences that travel with the model files.
 
   The English terms of that tag list ARE part of this package: FerrumPix
-  carries them in Resources/AiTagNames-<language>.tsv (de, nl, fr, es, it, pt)
+  carries them in Resources/AiTagNames-<language>.tsv (one per interface language)
   next to translations made for FerrumPix, so that keywords can be shown and
   searched in those languages. The terms come from RAM++
   (https://github.com/xinyu1205/recognize-anything), Apache License 2.0, full

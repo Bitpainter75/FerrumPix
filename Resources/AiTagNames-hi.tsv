@@ -1,0 +1,4596 @@
+# Anzeigenamen der KI-Stichwoerter auf Hindi, Fassung 1.
+# Grundlage: das Vokabular von RAM++ (ram-plus-tags-v1.txt, 4585 Begriffe,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# Die englischen Begriffe stammen aus RAM++ (Recognize Anything Plus, Apache License 2.0, siehe
+# THIRD-PARTY-NOTICES.txt); die Spalte Anzeige ist eine Uebersetzung fuer FerrumPix.
+# Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
+# kanonischer englischer Begriff, Anzeige, freiwillig fruehere Anzeigen (siehe AiTagNames-de.tsv).
+# Gespeichert wird immer der kanonische Begriff; diese Datei aendert Anzeige und Suche und,
+# wenn diese Sprache fuer XMP gewaehlt ist, das Wort in der Beistelldatei. Weitere Sprachen
+# kommen als AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
+# Sprache: hi (Hindi). Die Anzeige folgt der Bedeutung, die in AiTagNames-de.tsv gewaehlt wurde.
+0	3D CG rendering	3D कंप्यूटर ग्राफ़िक्स
+1	3D glasses	3D चश्मा
+2	abacus	गिनतारा
+3	abalone	अबालोन
+4	monastery	मठ
+5	belly	पेट
+6	academy	अकादमी
+7	accessory	एक्सेसरी
+8	accident	दुर्घटना
+9	accordion	अकॉर्डियन
+10	acorn	बलूत का फल
+11	acrylic paint	ऐक्रेलिक पेंट
+12	act	मंच प्रदर्शन
+13	action	एक्शन
+14	action film	एक्शन फ़िल्म
+15	activity	गतिविधि
+16	actor	अभिनेता
+17	adaptation	रूपांतरण
+18	add	जोड़ना
+19	adhesive tape	चिपकने वाला टेप
+20	adjust	समायोजन
+21	adult	वयस्क
+22	adventure	रोमांच
+23	advertisement	विज्ञापन
+24	antenna	एंटीना
+25	aerobics	एरोबिक्स
+26	spray can	स्प्रे कैन
+27	afro	एफ़्रो हेयरस्टाइल
+28	agriculture	कृषि
+29	aid	सहायता
+30	air conditioner	एयर कंडीशनर
+31	air conditioning	वातानुकूलन
+32	air sock	विंडसॉक
+33	aircraft cabin	विमान केबिन
+34	aircraft model	विमान मॉडल
+35	air field	हवाई पट्टी
+36	air line	एयरलाइन
+37	airliner	यात्री विमान
+38	airman	वायुसैनिक
+39	plane	हवाई जहाज़
+40	airplane window	विमान की खिड़की
+41	airport	हवाई अड्डा
+42	airport runway	रनवे
+43	airport terminal	हवाई अड्डा टर्मिनल
+44	airship	हवाई पोत
+45	airshow	एयर शो
+46	aisle	गलियारा
+47	alarm	अलार्म
+48	alarm clock	अलार्म घड़ी
+49	mollymawk	अल्बाट्रॉस
+50	album	एल्बम
+51	album cover	एल्बम कवर
+52	alcohol	शराब
+53	alcove	आला
+54	algae	शैवाल
+55	alley	गली
+56	almond	बादाम
+57	aloe vera	एलोवेरा
+58	alp	अल्पाइन चरागाह
+59	alpaca	अल्पाका
+60	alphabet	वर्णमाला
+61	german shepherd	जर्मन शेफर्ड
+62	altar	वेदी
+63	amber	तृणमणि
+64	ambulance	एम्बुलेंस
+65	bald eagle	गंजा गरुड़
+66	American shorthair	अमेरिकन शॉर्टहेयर
+67	amethyst	जमुनिया
+68	amphitheater	एम्फ़ीथिएटर
+69	amplifier	एम्पलीफ़ायर
+70	amusement park	मनोरंजन पार्क
+71	amusement ride	मनोरंजन सवारी
+72	anchor	लंगर
+73	ancient	प्राचीन
+74	anemone	एनीमोन
+75	angel	देवदूत
+76	angle	कोण
+77	animal	जानवर
+78	animal sculpture	पशु मूर्ति
+79	animal shelter	पशु आश्रय
+80	animation	एनीमेशन
+81	animation film	एनीमेशन फ़िल्म
+82	animator	एनिमेटर
+83	anime	एनीमे
+84	ankle	टखना
+85	anklet	पायल
+86	anniversary	वर्षगाँठ
+87	trench coat	ट्रेंच कोट
+88	ant	चींटी
+89	antelope	मृग
+90	antique	प्राचीन वस्तु
+91	antler	हिरण का सींग
+92	anvil	निहाई
+93	apartment	अपार्टमेंट
+94	ape	वानर
+95	app	ऐप
+96	app icon	ऐप आइकन
+97	appear	प्रकट होना
+98	appearance	रूप-रंग
+99	appetizer	ऐपेटाइज़र
+100	applause	तालियाँ
+101	apple	सेब
+102	apple juice	सेब का रस
+103	apple pie	एप्पल पाई
+104	apple tree	सेब का पेड़
+105	applesauce	सेब की चटनी
+106	appliance	घरेलू उपकरण
+107	appointment	अपॉइंटमेंट
+108	approach	निकट आना
+109	apricot	खुबानी
+110	apron	एप्रन
+111	aqua	एक्वा रंग
+112	aquarium	एक्वेरियम
+113	aquarium fish	एक्वेरियम मछली
+114	aqueduct	जलसेतु
+115	arcade	आर्केड
+116	arcade machine	आर्केड मशीन
+117	arch	मेहराब
+118	arch bridge	मेहराबदार पुल
+119	archaelogical excavation	पुरातात्विक उत्खनन
+120	archery	तीरंदाज़ी
+121	archipelago	द्वीपसमूह
+122	architect	वास्तुकार
+123	architecture	वास्तुकला
+124	archive	अभिलेखागार
+125	archway	मेहराबदार द्वार
+126	area	क्षेत्र
+127	arena	अखाड़ा
+128	argument	बहस
+129	arm	बाँह
+130	armadillo	आर्माडिलो
+131	armband	बाजूबंद पट्टी
+132	armchair	आरामकुर्सी
+133	armoire	अलमारी
+134	armor	कवच
+135	army	सेना
+136	army base	सैन्य अड्डा
+137	army tank	टैंक
+138	array	व्यूह
+139	arrest	गिरफ़्तारी
+140	arrow	तीर
+141	art	कला
+142	art exhibition	कला प्रदर्शनी
+143	art gallery	कला दीर्घा
+144	art print	कला प्रिंट
+145	art school	कला विद्यालय
+146	art studio	कला स्टूडियो
+147	art vector illustration	वेक्टर चित्रण
+148	artichoke	आटिचोक
+149	article	लेख
+150	artifact	कलाकृति
+151	artist	कलाकार
+152	artists loft	कलाकार लॉफ़्ट
+153	ash	राख
+154	ashtray	ऐशट्रे
+155	asia temple	एशियाई मंदिर
+156	asparagus	शतावरी
+157	asphalt road	डामर सड़क
+158	assemble	जोड़ना (असेंबल)
+159	assembly	सभा
+160	assembly line	असेंबली लाइन
+161	association	संघ
+162	astronaut	अंतरिक्ष यात्री
+163	astronomer	खगोलशास्त्री
+164	athlete	खिलाड़ी
+165	athletic	एथलेटिक
+166	atlas	एटलस
+167	atm	एटीएम
+168	atmosphere	वातावरण
+169	atrium	आलिंद (एट्रियम)
+170	attach	लगाना
+171	fighter jet	लड़ाकू विमान
+172	attend	भाग लेना
+173	attraction	दर्शनीय स्थल
+174	atv	एटीवी
+175	eggplant	बैंगन
+176	auction	नीलामी
+177	audi	ऑडी
+178	audio	ऑडियो
+179	auditorium	सभागार
+180	aurora	ध्रुवीय ज्योति
+181	author	लेखक
+182	auto factory	कार कारखाना
+183	auto mechanic	कार मैकेनिक
+184	auto part	कार पुर्ज़ा
+185	auto show	ऑटो शो
+186	auto showroom	कार शोरूम
+187	car battery	कार बैटरी
+188	automobile make	कार ब्रांड
+189	automobile model	कार मॉडल
+190	motor vehicle	मोटर वाहन
+191	autumn	पतझड़
+192	autumn forest	पतझड़ का जंगल
+193	autumn leave	पतझड़ के पत्ते
+194	autumn park	पतझड़ में पार्क
+195	autumn tree	पतझड़ का पेड़
+196	avatar	अवतार
+197	avenue	वृक्षों वाली सड़क
+198	aviator sunglasses	एविएटर धूप का चश्मा
+199	avocado	एवोकाडो
+200	award	पुरस्कार
+201	award ceremony	पुरस्कार समारोह
+202	award winner	पुरस्कार विजेता
+203	shed	शेड
+204	ax	कुल्हाड़ी
+205	azalea	अज़ेलिया
+206	baboon	बबून
+207	baby	शिशु
+208	baby bottle	दूध की बोतल
+209	baby carriage	बच्चा गाड़ी
+210	baby clothe	शिशु के कपड़े
+211	baby elephant	हाथी का बच्चा
+212	baby food	शिशु आहार
+213	baby seat	शिशु सीट
+214	baby shower	बेबी शॉवर
+215	back	पीठ
+216	backdrop	पृष्ठभूमि पर्दा
+217	backlight	बैकलाइट
+218	backpack	बैकपैक
+219	backyard	पिछवाड़ा
+220	bacon	बेकन
+221	badge	बिल्ला
+222	badger	बिज्जू
+223	badlands	बंजर भूमि
+224	badminton	बैडमिंटन
+225	badminton racket	बैडमिंटन रैकेट
+226	bag	थैला
+227	bagel	बेगल
+228	bagpipe	बैगपाइप
+229	baguette	चारा
+230	bait	बैगेट
+231	baked goods	बेकरी उत्पाद
+232	baker	नानबाई
+233	bakery	बेकरी
+234	baking	बेकिंग
+235	baking sheet	बेकिंग ट्रे
+236	balance	संतुलन
+237	balance car	होवरबोर्ड
+238	balcony	बालकनी
+239	ball	गेंद
+240	ball pit	बॉल पिट
+241	ballerina	बैलेरीना
+242	ballet	बैले
+243	ballet dancer	बैले नर्तक
+244	ballet skirt	टूटू
+245	balloon	गुब्बारा
+246	balloon arch	गुब्बारा मेहराब
+247	baseball player	बेसबॉल खिलाड़ी
+248	ballroom	बॉलरूम
+249	bamboo	बाँस
+250	bamboo forest	बाँस का जंगल
+251	banana	केला
+252	banana bread	बनाना ब्रेड
+253	banana leaf	केले का पत्ता
+254	banana tree	केले का पेड़
+255	band	बैंड
+256	band aid	बैंड-एड
+257	bandage	पट्टी
+258	headscarf	सिर का स्कार्फ़
+259	bandeau	बैंडो टॉप
+260	bangs	माथे की लटें
+261	bracelet	कंगन
+262	balustrade	कटघरा
+263	banjo	बैंजो
+264	bank	बैंक
+265	bank card	बैंक कार्ड
+266	bank vault	बैंक तिजोरी
+267	banknote	बैंक नोट
+268	banner	बैनर
+269	banquet	भोज
+270	banquet hall	भोज कक्ष
+271	banyan tree	बरगद का पेड़
+272	baozi	बाओज़ी
+273	baptism	बपतिस्मा
+274	bar	बार
+275	bar code	बारकोड
+276	bar stool	बार स्टूल
+277	barbecue	बारबेक्यू
+278	barbecue grill	बारबेक्यू ग्रिल
+279	barbell	बारबेल
+280	barber	नाई
+281	barber shop	नाई की दुकान
+282	barbie	बार्बी
+283	barge	बजरा
+284	barista	बरिस्ता
+285	bark	पेड़ की छाल
+286	barley	जौ
+287	barn	खलिहान
+288	barn owl	खलिहान उल्लू
+289	barn door	खलिहान का दरवाज़ा
+290	barrel	पीपा
+291	barricade	बैरिकेड
+292	barrier	अवरोधक
+293	handcart	ठेला
+294	bartender	बारटेंडर
+295	baseball	बेसबॉल
+296	baseball base	बेसबॉल बेस
+297	baseball bat	बेसबॉल बैट
+298	baseball hat	बेसबॉल टोपी
+299	baseball stadium	बेसबॉल स्टेडियम
+300	baseball game	बेसबॉल मैच
+301	baseball glove	बेसबॉल दस्ताना
+302	baseball pitcher	पिचर
+303	baseball team	बेसबॉल टीम
+304	baseball uniform	बेसबॉल वर्दी
+305	basement	तहख़ाना
+306	basil	तुलसी
+307	basin	बेसिन
+308	basket	टोकरी
+309	basket container	टोकरीनुमा डिब्बा
+310	basketball	बास्केटबॉल
+311	basketball backboard	बास्केटबॉल बैकबोर्ड
+312	basketball coach	बास्केटबॉल कोच
+313	basketball court	बास्केटबॉल कोर्ट
+314	basketball game	बास्केटबॉल मैच
+315	basketball hoop	बास्केटबॉल हूप
+316	basketball player	बास्केटबॉल खिलाड़ी
+317	basketball stadium	बास्केटबॉल हॉल
+318	basketball team	बास्केटबॉल टीम
+319	bass	बेस
+320	bass guitar	बेस गिटार
+321	bass horn	ट्यूबा
+322	bassist	बेसिस्ट
+323	bat	चमगादड़
+324	bath	स्नान
+325	bath heater	स्नानघर हीटर
+326	bath mat	बाथ मैट
+327	bath towel	नहाने का तौलिया
+328	swimwear	तैराकी पोशाक
+329	bathrobe	बाथरोब
+330	bathroom	स्नानघर
+331	bathroom accessory	स्नानघर सामान
+332	bathroom cabinet	स्नानघर अलमारी
+333	bathroom door	स्नानघर का दरवाज़ा
+334	bathroom mirror	स्नानघर का आईना
+335	bathroom sink	वॉशबेसिन
+336	toilet paper	टॉयलेट पेपर
+337	bathroom window	स्नानघर की खिड़की
+338	batman	बैटमैन
+339	wand	जादू की छड़ी
+340	batter	बल्लेबाज़
+341	battery	बैटरी
+342	battle	युद्ध
+343	battle rope	बैटल रोप
+344	battleship	युद्धपोत
+345	bay	खाड़ी
+346	bay bridge	बे ब्रिज
+347	bay window	बे खिड़की
+348	bayberry	यांगमेई
+349	bazaar	बाज़ार
+350	beach	समुद्र तट
+351	beach ball	बीच बॉल
+352	beach chair	समुद्र तट कुर्सी
+353	beach house	समुद्र तट घर
+354	beach hut	समुद्र तट झोपड़ी
+355	beach towel	समुद्र तट तौलिया
+356	beach volleyball	बीच वॉलीबॉल
+357	lighthouse	प्रकाशस्तंभ
+358	bead	मनका
+359	beagle	बीगल
+360	beak	चोंच
+361	beaker	बीकर
+362	beam	शहतीर
+363	bean	फली
+364	bean bag chair	बीनबैग
+365	beanbag	बीनबैग गद्दा
+366	bear	भालू
+367	bear cub	भालू का बच्चा
+368	beard	दाढ़ी
+369	beast	दरिंदा
+370	beat	मारना
+371	beautiful	सुंदर
+372	beauty	सौंदर्य
+373	beauty salon	ब्यूटी सैलून
+374	beaver	ऊदबिलाव
+375	bed	बिस्तर
+376	bedcover	पलंगपोश
+377	bed frame	पलंग का ढाँचा
+378	bedroom	शयनकक्ष
+379	bedding	बिस्तर की चादरें
+380	bedpan	बेडपैन
+381	bedroom window	शयनकक्ष की खिड़की
+382	bedside lamp	बेडसाइड लैंप
+383	bee	मधुमक्खी
+384	beech tree	बीच का पेड़
+385	beef	गोमांस
+386	beekeeper	मधुमक्खी पालक
+387	beeper	पेजर
+388	beer	बीयर
+389	beer bottle	बीयर की बोतल
+390	beer can	बीयर कैन
+391	beer garden	बीयर गार्डन
+392	beer glass	बीयर गिलास
+393	beer hall	बीयर हॉल
+394	beet	चुकंदर
+395	beetle	भृंग
+396	beige	बेज
+397	clock	घड़ी
+398	bell pepper	शिमला मिर्च
+399	bell tower	घंटाघर
+400	belt	बेल्ट
+401	belt buckle	बेल्ट बकल
+402	bench	बेंच
+403	bend	मोड़
+404	bengal tiger	बंगाल टाइगर
+405	bento	बेंटो
+406	beret	बेरे टोपी
+407	berry	बेरी
+408	berth	बर्थ
+409	beverage	पेय
+410	bib	बिब
+411	bibimbap	बिबिम्बाप
+412	bible	बाइबल
+413	bichon	बिशॉन
+414	bicycle	साइकिल
+415	bicycle helmet	साइकिल हेलमेट
+416	bicycle wheel	साइकिल का पहिया
+417	biker	बाइकर
+418	bidet	बिडे
+419	big ben	बिग बेन
+420	bike lane	साइकिल लेन
+421	bike path	साइकिल पथ
+422	bike racing	साइकिल रेस
+423	bike ride	साइकिल सवारी
+424	bikini	बिकिनी
+425	bikini top	बिकिनी टॉप
+426	bill	बिल
+427	billard	बिलियर्ड्स
+428	billboard	होर्डिंग
+429	billiard table	बिलियर्ड्स मेज़
+430	bin	कूड़ेदान
+431	binder	बाइंडर
+432	binocular	दूरबीन
+433	biology laboratory	जीवविज्ञान प्रयोगशाला
+434	biplane	द्विपंखी विमान
+435	birch	भोजपत्र
+436	birch tree	भोजपत्र का पेड़
+437	bird	पक्षी
+438	bird bath	पक्षी स्नानपात्र
+439	bird feeder	पक्षी दाना पात्र
+440	bird house	पक्षी घर
+441	bird nest	पक्षी का घोंसला
+442	birdbath	पक्षियों का स्नानपात्र
+443	bird cage	पिंजरा
+444	birth	जन्म
+445	birthday	जन्मदिन
+446	birthday cake	जन्मदिन का केक
+447	birthday candle	जन्मदिन मोमबत्ती
+448	birthday card	जन्मदिन कार्ड
+449	birthday party	जन्मदिन पार्टी
+450	biscuit	बिस्कुट
+451	bishop	बिशप
+452	bison	बाइसन
+453	bit	टुकड़ा
+454	bite	दाँत से काटना
+455	black	काला
+456	black sheep	काली भेड़
+457	blackberry	ब्लैकबेरी
+458	blackbird	ब्लैकबर्ड
+459	blackboard	श्यामपट
+460	blacksmith	लोहार
+461	blade	ब्लेड
+462	blanket	कंबल
+463	sports coat	स्पोर्ट्स कोट
+464	bleacher	दर्शक दीर्घा
+465	blender	ब्लेंडर
+466	blessing	आशीर्वाद
+467	blind	झिलमिली
+468	eye mask	आई मास्क
+469	flasher	चमकती बत्ती
+470	snowstorm	बर्फ़ीला तूफ़ान
+471	block	ब्लॉक
+472	blog	ब्लॉग
+473	blood	खून
+474	bloom	खिलना
+475	blossom	फूल खिलना
+476	blouse	ब्लाउज़
+477	blow	फूँकना
+478	hair drier	हेयर ड्रायर
+479	blowfish	पफ़र मछली
+480	blue	नीला
+481	blue artist	नीला कलाकार
+482	blue jay	ब्लू जे
+483	blue sky	नीला आसमान
+484	blueberry	ब्लूबेरी
+485	bluebird	ब्लूबर्ड
+486	pig	सूअर
+487	board	तख़्ता
+488	board eraser	डस्टर
+489	board game	बोर्ड गेम
+490	boardwalk	लकड़ी का रास्ता
+491	boat	नाव
+492	boat deck	नाव का डेक
+493	boat house	नाव घर
+494	paddle	चप्पू
+495	boat ride	नौका सवारी
+496	bobfloat	मछली पकड़ने का फ्लोट
+497	bobcat	बॉबकैट
+498	body	शरीर
+499	bodyboard	बॉडीबोर्ड
+500	bodybuilder	बॉडीबिल्डर
+501	boiled egg	उबला अंडा
+502	boiler	बॉयलर
+503	bolo tie	बोलो टाई
+504	bolt	बोल्ट
+505	bomb	बम
+506	bomber	बमवर्षक
+507	bonasa umbellu	रफ़्ड ग्राउज़
+508	bone	हड्डी
+509	bonfire	अलाव
+510	bonnet	बोनट टोपी
+511	bonsai	बोनसाई
+512	book	किताब
+513	book cover	किताब का कवर
+514	bookcase	किताबों की अलमारी
+515	folder	फ़ोल्डर
+516	bookmark	बुकमार्क
+517	bookshelf	किताबों की शेल्फ़
+518	bookstore	किताबों की दुकान
+519	boom microphone	बूम माइक्रोफ़ोन
+520	boost	बढ़ावा
+521	boot	जूता (बूट)
+522	border	सीमा
+523	Border collie	बॉर्डर कॉली
+524	botanical garden	वनस्पति उद्यान
+525	bottle	बोतल
+526	bottle cap	बोतल का ढक्कन
+527	bottle opener	बोतल खोलने वाला
+528	bottle screw	टर्नबकल
+529	bougainvillea	बोगनविलिया
+530	boulder	शिलाखंड
+531	bouquet	गुलदस्ता
+532	boutique	बुटीक
+533	boutique hotel	बुटीक होटल
+534	bow	फीता गाँठ
+535	bow tie	बो टाई
+536	bow window	धनुषाकार खिड़की
+537	bowl	कटोरा
+538	bowling	बॉलिंग
+539	bowling alley	बॉलिंग एली
+540	bowling ball	बॉलिंग बॉल
+541	bowling equipment	बॉलिंग उपकरण
+542	box	डिब्बा
+543	box girder bridge	बॉक्स गर्डर पुल
+544	box turtle	बॉक्स कछुआ
+545	boxer	मुक्केबाज़
+546	underdrawers	जाँघिया
+547	boxing	मुक्केबाज़ी
+548	boxing glove	मुक्केबाज़ी दस्ताना
+549	boxing ring	मुक्केबाज़ी रिंग
+550	boy	लड़का
+551	brace	दाँतों का ब्रेस
+552	bracket	ब्रैकेट
+553	braid	बालों की चोटी
+554	brain	दिमाग़
+555	brake	ब्रेक
+556	brake light	ब्रेक लाइट
+557	branch	शाखा
+558	brand	ब्रांड
+559	brandy	ब्रांडी
+560	brass	पीतल
+561	brass plaque	पीतल की पट्टिका
+562	bread	ब्रेड
+563	breadbox	ब्रेड बॉक्स
+564	break	विराम
+565	breakfast	नाश्ता
+566	seawall	समुद्री दीवार
+567	chest	छाती
+568	brewery	शराब की भट्ठी
+569	brick	ईंट
+570	brick building	ईंट की इमारत
+571	wall	दीवार
+572	brickwork	चिनाई
+573	wedding dress	शादी का जोड़ा
+574	bride	दुल्हन
+575	groom	दूल्हा
+576	bridesmaid	दुल्हन की सहेली
+577	bridge	पुल
+578	bridle	लगाम
+579	briefcase	ब्रीफ़केस
+580	bright	उजला
+581	brim	टोपी का किनारा
+582	broach	ब्रोच
+583	broadcasting	प्रसारण
+584	broccoli	ब्रोकली
+585	bronze	कांस्य
+586	bronze medal	कांस्य पदक
+587	bronze sculpture	कांस्य शिल्प
+588	bronze statue	कांस्य प्रतिमा
+589	brooch	ब्रोच (गहना)
+590	creek	नाला
+591	broom	झाड़ू
+592	broth	शोरबा
+593	brown	भूरा
+594	brown bear	भूरा भालू
+595	brownie	ब्राउनी
+596	brunch	ब्रंच
+597	brunette	भूरे बालों वाली स्त्री
+598	brush	ब्रश
+599	coyote	कोयोट
+600	brussels sprout	ब्रसेल्स स्प्राउट
+601	bubble	बुलबुला
+602	bubble gum	च्युइंग गम
+603	bubble tea	बबल टी
+604	bucket cabinet	बाल्टी अलमारी
+605	shield	ढाल
+606	bud	कली
+607	buddha	बुद्ध
+608	buffalo	भैंस
+609	buffet	बुफ़े
+610	bug	कीट
+611	build	निर्माण करना
+612	builder	निर्माण मज़दूर
+613	building	इमारत
+614	building block	बिल्डिंग ब्लॉक
+615	building facade	इमारत का अग्रभाग
+616	building material	निर्माण सामग्री
+617	lamp	लैंप
+618	bull	साँड़
+619	bulldog	बुलडॉग
+620	bullet	गोली
+621	bullet train	बुलेट ट्रेन
+622	bulletin board	सूचना पट
+623	bulletproof vest	बुलेटप्रूफ़ जैकेट
+624	bullfighting	साँड़ों की लड़ाई
+625	megaphone	मेगाफ़ोन
+626	bullring	साँड़ों की लड़ाई का अखाड़ा
+627	bumblebee	भौंरा
+628	bumper	बम्पर
+629	roll	बन (ब्रेड रोल)
+630	bundle	गट्ठर
+631	bungee	बंजी जंपिंग
+632	bunk bed	बंक बेड
+633	bunker	बंकर
+634	bunny	ख़रगोश का बच्चा
+635	buoy	बोया
+636	bureau	कार्यालय
+637	burial chamber	समाधि कक्ष
+638	burn	जलन (घाव)
+639	burrito	बुरिटो
+640	bus	बस
+641	bus driver	बस चालक
+642	bus interior	बस का अंदरूनी भाग
+643	bus station	बस अड्डा
+644	bus stop	बस स्टॉप
+645	bus window	बस की खिड़की
+646	bush	झाड़ी
+647	business	व्यापार
+648	business card	विज़िटिंग कार्ड
+649	business executive	अधिकारी
+650	business suit	बिज़नेस सूट
+651	business team	बिज़नेस टीम
+652	business woman	व्यवसायी महिला
+653	businessman	व्यवसायी
+654	bust	अर्धप्रतिमा
+655	butcher	कसाई
+656	butchers shop	कसाई की दुकान
+657	butte	टीला (समतल शिखर)
+658	butter	मक्खन
+659	cream	मलाई
+660	butterfly	तितली
+661	butterfly house	तितली घर
+662	button	बटन
+663	buttonwood	चिनार
+664	buy	ख़रीदना
+665	taxi	टैक्सी
+666	cabana	कबाना
+667	cabbage	पत्तागोभी
+668	cabin	कुटिया
+669	cabin car	केबिन कार
+670	cabinet	अलमारी (कैबिनेट)
+671	cabinetry	अलमारियों की दीवार
+672	cable	केबल
+673	cable car	केबल कार
+674	cactus	कैक्टस
+675	cafe	कैफ़े
+676	canteen	कैंटीन
+677	cage	पिंजड़ा
+678	cake	केक
+679	cake stand	केक स्टैंड
+680	calculator	कैलकुलेटर
+681	caldron	कड़ाह
+682	calendar	कैलेंडर
+683	calf	बछड़ा
+684	call	फ़ोन कॉल
+685	phone box	फ़ोन बूथ
+686	calligraphy	सुलेख
+687	calm	शांत
+688	camcorder	कैमकॉर्डर
+689	camel	ऊँट
+690	camera	कैमरा
+691	camera lens	कैमरा लेंस
+692	camouflage	छलावरण
+693	camp	शिविर
+694	camper	कैंपर वैन
+695	campfire	कैंप फ़ायर
+696	camping	कैंपिंग
+697	campsite	कैंपसाइट
+698	campus	परिसर
+699	can	डिब्बा (कैन)
+700	can opener	कैन ओपनर
+701	canal	नहर
+702	canary	कैनरी
+703	cancer	कैंसर
+704	candle	मोमबत्ती
+705	candle holder	मोमबत्ती स्टैंड
+706	candy	मिठाई
+707	candy bar	कैंडी बार
+708	candy cane	कैंडी केन
+709	candy store	मिठाई की दुकान
+710	cane	छड़ी
+711	jar	मर्तबान
+712	cannon	तोप
+713	canopy	छतरी (कैनोपी)
+714	canopy bed	छतरीदार पलंग
+715	cantaloupe	ख़रबूज़ा
+716	cantilever bridge	कैंटिलीवर पुल
+717	canvas	कैनवास
+718	canyon	घाटी (कैन्यन)
+719	cap	टोपी
+720	cape	लबादा
+721	cape cod	केप कॉड
+722	cappuccino	कैपुचीनो
+723	capsule	कैप्सूल
+724	captain	कप्तान
+725	capture	पकड़
+726	car	कार
+727	car dealership	कार डीलरशिप
+728	car door	कार का दरवाज़ा
+729	car interior	कार का अंदरूनी भाग
+730	car logo	कार लोगो
+731	car mirror	कार का शीशा
+732	parking lot	पार्किंग
+733	car seat	कार सीट
+734	car show	कार शो
+735	car wash	कार वॉश
+736	car window	कार की खिड़की
+737	caramel	कैरामेल
+738	card	कार्ड
+739	card game	ताश का खेल
+740	cardboard	गत्ता
+741	cardboard box	गत्ते का डिब्बा
+742	cardigan	कार्डिगन
+743	cardinal	कार्डिनल
+744	cargo	माल
+745	cargo aircraft	मालवाहक विमान
+746	cargo ship	मालवाहक जहाज़
+747	caribbean	कैरिबियन
+748	carnation	कार्नेशन
+749	carnival	कार्निवल
+750	carnivore	मांसाहारी जीव
+751	carousel	हिंडोला
+752	carp	कार्प मछली
+753	carpenter	बढ़ई
+754	carpet	क़ालीन
+755	slipper	चप्पल
+756	house finch	हाउस फ़िंच
+757	coach	कोच
+758	dalmatian	डालमेशियन
+759	aircraft carrier	विमानवाहक पोत
+760	carrot	गाजर
+761	carrot cake	गाजर केक
+762	carry	उठाना
+763	cart	गाड़ी
+764	carton	कार्टन
+765	cartoon	कार्टून
+766	cartoon character	कार्टून पात्र
+767	cartoon illustration	कार्टून चित्रण
+768	cartoon style	कार्टून शैली
+769	carve	नक़्क़ाशी
+770	case	केस
+771	cash	नक़दी
+772	cashew	काजू
+773	casino	कैसीनो
+774	casserole	कैसरोल
+775	cassette	कैसेट
+776	cassette deck	कैसेट डेक
+777	plaster bandage	प्लास्टर पट्टी
+778	casting	ढलाई
+779	castle	क़िला
+780	cat	बिल्ली
+781	cat bed	बिल्ली का बिस्तर
+782	cat food	बिल्ली का खाना
+783	cat furniture	बिल्ली का फ़र्नीचर
+784	cat tree	बिल्ली का पेड़ (कैट ट्री)
+785	catacomb	भूमिगत क़ब्रगाह
+786	catamaran	कैटामरैन
+787	catamount	प्यूमा
+788	catch	पकड़ना
+789	catcher	कैचर
+790	caterpillar	इल्ली
+791	catfish	कैटफ़िश
+792	cathedral	कैथेड्रल
+793	cattle	मवेशी
+794	catwalk	रैंप
+795	catwalk show	फ़ैशन शो
+796	cauliflower	फूलगोभी
+797	cave	गुफा
+798	caviar	कैवियार
+799	CD	सीडी
+800	CD player	सीडी प्लेयर
+801	cedar	देवदार
+802	ceiling	छत (अंदर)
+803	ceiling fan	छत का पंखा
+804	celebrate	जश्न मनाना
+805	celebration	उत्सव
+806	celebrity	मशहूर हस्ती
+807	celery	अजवाइन पत्ता
+808	cello	चेलो
+809	smartphone	स्मार्टफ़ोन
+810	cement	सीमेंट
+811	graveyard	क़ब्रिस्तान
+812	centerpiece	मेज़ की सजावट
+813	centipede	कनखजूरा
+814	ceramic	सिरेमिक
+815	ceramic tile	सिरेमिक टाइल
+816	cereal	सीरियल (नाश्ता)
+817	ceremony	समारोह
+818	certificate	प्रमाणपत्र
+819	chain	ज़ंजीर
+820	chain saw	चेनसॉ
+821	chair	कुर्सी
+822	chairlift	चेयरलिफ़्ट
+823	daybed	दीवान
+824	chalet	शैले
+825	chalice	प्याला (चालीस)
+826	chalk	चॉक
+827	chamber	कक्ष
+828	chameleon	गिरगिट
+829	champagne	शैंपेन
+830	champagne flute	शैंपेन गिलास
+831	champion	चैंपियन
+832	championship	चैंपियनशिप
+833	chandelier	झूमर
+834	changing table	डायपर बदलने की मेज़
+835	channel	चैनल
+836	chap	बंदा
+837	chapel	चैपल
+838	character sculpture	पात्र मूर्ति
+839	charcoal	लकड़ी का कोयला
+840	charge	चार्ज करना
+841	charger	चार्जर
+842	chariot	रथ
+843	charity	दान
+844	charity event	चैरिटी कार्यक्रम
+845	charm	चार्म (लटकन)
+846	graph	ग्राफ़
+847	chase	पीछा
+848	chassis	चेसिस
+849	check	चेक
+850	checkbook	चेकबुक
+851	chessboard	शतरंज की बिसात
+852	checklist	चेकलिस्ट
+853	cheer	जयकार
+854	cheerlead	चीयरलीडिंग
+855	cheese	पनीर (चीज़)
+856	cheeseburger	चीज़बर्गर
+857	cheesecake	चीज़केक
+858	cheetah	चीता
+859	chef	शेफ़
+860	chemical compound	रासायनिक यौगिक
+861	chemist	रसायनज्ञ
+862	chemistry	रसायन विज्ञान
+863	chemistry lab	रसायन प्रयोगशाला
+864	cheongsam	चिओंगसाम
+865	cherry	चेरी
+866	cherry blossom	चेरी ब्लॉसम
+867	cherry tomato	चेरी टमाटर
+868	cherry tree	चेरी का पेड़
+869	chess	शतरंज
+870	chestnut	चेस्टनट
+871	chicken	मुर्ग़ी
+872	chicken breast	चिकन ब्रेस्ट
+873	chicken coop	मुर्ग़ी का दड़बा
+874	chicken salad	चिकन सलाद
+875	chicken wing	चिकन विंग
+876	garbanzo	काबुली चना
+877	chiffonier	दराज़दार अलमारी
+878	chihuahua	चिहुआहुआ
+879	child	बच्चा
+880	child actor	बाल कलाकार
+881	childs room	बच्चों का कमरा
+882	chile	मिर्च
+883	chili dog	चिली हॉट डॉग
+884	chimney	चिमनी
+885	chimpanzee	चिंपैंज़ी
+886	chinaware	चीनी मिट्टी के बर्तन
+887	chinese cabbage	चीनी पत्तागोभी
+888	chinese garden	चीनी बाग़
+889	chinese knot	चीनी गाँठ
+890	chinese rose	चीनी गुलाब
+891	chinese tower	चीनी मीनार
+892	chip	चिप
+893	chipmunk	चिपमंक
+894	chisel	छेनी
+895	chocolate	चॉकलेट
+896	chocolate bar	चॉकलेट बार
+897	chocolate cake	चॉकलेट केक
+898	chocolate chip	चॉकलेट चिप
+899	chocolate chip cookie	चॉकलेट चिप कुकी
+900	chocolate milk	चॉकलेट दूध
+901	chocolate mousse	चॉकलेट मूस
+902	truffle	ट्रफ़ल
+903	choir	गायक मंडली
+904	kitchen knife	रसोई चाकू
+905	cutting board	चॉपिंग बोर्ड
+906	chopstick	चॉपस्टिक
+907	christmas	क्रिसमस
+908	christmas ball	क्रिसमस बॉल
+909	christmas card	क्रिसमस कार्ड
+910	christmas decoration	क्रिसमस सजावट
+911	christmas dinner	क्रिसमस भोज
+912	christmas eve	क्रिसमस की पूर्व संध्या
+913	christmas hat	क्रिसमस टोपी
+914	christmas light	झालर बत्ती
+915	christmas market	क्रिसमस बाज़ार
+916	christmas ornament	क्रिसमस ट्री की सजावट
+917	christmas tree	क्रिसमस ट्री
+918	chrysanthemum	गुलदाउदी
+919	church	गिरजाघर
+920	church tower	गिरजाघर की मीनार
+921	cider	साइडर
+922	cigar	सिगार
+923	cigar box	सिगार का डिब्बा
+924	cigarette	सिगरेट
+925	cigarette case	सिगरेट केस
+926	waistband	कमरबंद
+927	cinema	सिनेमाघर
+928	photographer	फ़ोटोग्राफ़र
+929	cinnamon	दालचीनी
+930	circle	वृत्त
+931	circuit	परिपथ
+932	circuit board	सर्किट बोर्ड
+933	circus	सर्कस
+934	water tank	पानी की टंकी
+935	citrus fruit	खट्टे फल
+936	city	शहर
+937	city bus	शहरी बस
+938	city hall	नगर भवन
+939	city nightview	रात में शहर
+940	city park	शहरी पार्क
+941	city skyline	शहर का क्षितिज
+942	city square	शहर का चौक
+943	city street	शहर की सड़क
+944	city wall	नगर प्राचीर
+945	city view	शहर का दृश्य
+946	clam	सीप
+947	clarinet	क्लैरिनेट
+948	clasp	अकड़ी
+949	class	कक्षा
+950	classic	क्लासिक
+951	classroom	कक्षा का कमरा
+952	clavicle	हंसली
+953	claw	पंजा
+954	clay	मिट्टी (चिकनी)
+955	pottery	मिट्टी के बर्तन
+956	clean	सफ़ाई करना
+957	clean room	क्लीन रूम
+958	cleaner	सफ़ाईकर्मी
+959	cleaning product	सफ़ाई उत्पाद
+960	clear	साफ़
+961	cleat	स्टड वाले जूते
+962	clementine	क्लेमेंटाइन
+963	client	ग्राहक
+964	cliff	चट्टान
+965	climb	चढ़ाई
+966	climb mountain	पर्वतारोहण
+967	climber	पर्वतारोही
+968	clinic	क्लिनिक
+969	clip	क्लिप
+970	clip art	क्लिप आर्ट
+971	clipboard	क्लिपबोर्ड
+972	clipper	बाल काटने की मशीन
+973	clivia	क्लिविया
+974	cloak	चोगा
+975	clogs	खड़ाऊँ
+976	close-up	क्लोज़-अप
+977	closet	दीवार अलमारी
+978	cloth	कपड़ा
+979	clothe	वस्त्र
+980	clothing	पहनावा
+981	clothespin	कपड़े की चिमटी
+982	clothesline	कपड़े सुखाने की रस्सी
+983	clothing store	कपड़ों की दुकान
+984	cloud	बादल
+985	cloud forest	मेघ वन
+986	cloudy	बादल छाए
+987	clover	तिपतिया घास
+988	joker	जोकर
+989	clown fish	क्लाउनफ़िश
+990	club	क्लब
+991	clutch	क्लच
+992	clutch bag	क्लच बैग
+993	coal	कोयला
+994	coast	तट
+995	coat	कोट
+996	coatrack	कोट स्टैंड
+997	cob	भुट्टा
+998	cock	मुर्ग़ा
+999	cockatoo	काकातुआ
+1000	cocker	कॉकर स्पैनियल
+1001	cockpit	कॉकपिट
+1002	roach	तिलचट्टा
+1003	cocktail	कॉकटेल
+1004	cocktail dress	कॉकटेल ड्रेस
+1005	cocktail shaker	कॉकटेल शेकर
+1006	cocktail table	साइड टेबल
+1007	cocoa	कोको
+1008	coconut	नारियल
+1009	coconut tree	नारियल का पेड़
+1010	coffee	कॉफ़ी
+1011	coffee bean	कॉफ़ी बीन
+1012	coffee cup	कॉफ़ी कप
+1013	coffee machine	कॉफ़ी मशीन
+1014	coffee shop	कॉफ़ी शॉप
+1015	coffeepot	कॉफ़ी पॉट
+1016	coffin	ताबूत
+1017	cognac	कॉन्यैक
+1018	spiral	सर्पिल
+1019	coin	सिक्का
+1020	coke	कोला
+1021	colander	छलनी
+1022	cold	ठंड
+1023	slaw	कोलस्लॉ
+1024	collaboration	सहयोग
+1025	collage	कोलाज
+1026	collection	संग्रह
+1027	college student	कॉलेज छात्र
+1028	sheepdog	भेड़ों का कुत्ता
+1029	crash	टक्कर
+1030	color	रंग
+1031	coloring book	रंग भरने की किताब
+1032	coloring material	रंग सामग्री
+1033	pony	टट्टू
+1034	pillar	स्तंभ
+1035	comb	कंघी
+1036	combination lock	संयोजन ताला
+1037	comic	कॉमिक
+1038	comedy	हास्य
+1039	comedy film	हास्य फ़िल्म
+1040	comet	धूमकेतु
+1041	comfort	आराम
+1042	comfort food	कम्फ़र्ट फ़ूड
+1043	comic book	कॉमिक बुक
+1044	comic book character	कॉमिक पात्र
+1045	comic strip	कॉमिक स्ट्रिप
+1046	commander	कमांडर
+1047	commentator	कमेंटेटर
+1048	community	समुदाय
+1049	commuter	दैनिक यात्री
+1050	company	कंपनी
+1051	compass	कम्पास
+1052	compete	प्रतिस्पर्धा करना
+1053	contest	प्रतियोगिता
+1054	competitor	प्रतियोगी
+1055	composer	संगीतकार
+1056	composition	रचना
+1057	compost	खाद
+1058	computer	कंप्यूटर
+1059	computer box	कंप्यूटर केस
+1060	computer chair	ऑफ़िस कुर्सी
+1061	computer desk	कंप्यूटर डेस्क
+1062	keyboard	कीबोर्ड
+1063	computer monitor	कंप्यूटर मॉनिटर
+1064	computer room	कंप्यूटर कक्ष
+1065	computer screen	कंप्यूटर स्क्रीन
+1066	computer tower	टावर कंप्यूटर
+1067	concept car	कॉन्सेप्ट कार
+1068	concert	संगीत समारोह
+1069	concert hall	कॉन्सर्ट हॉल
+1070	conch	शंख
+1071	concrete	कंक्रीट
+1072	condiment	मसाला
+1073	condom	कंडोम
+1074	condominium	कॉन्डोमिनियम
+1075	conductor	संचालक (संगीत)
+1076	cone	शंकु
+1077	meeting	बैठक
+1078	conference center	सम्मेलन केंद्र
+1079	conference hall	सम्मेलन हॉल
+1080	meeting room	बैठक कक्ष
+1081	confetti	कॉन्फ़ेटी
+1082	conflict	संघर्ष
+1083	confluence	संगम
+1084	connect	जोड़ना (कनेक्ट)
+1085	connector	कनेक्टर
+1086	conservatory	शीशाघर
+1087	constellation	तारामंडल
+1088	construction site	निर्माण स्थल
+1089	construction worker	निर्माण श्रमिक
+1090	contain	समाहित करना
+1091	container	पात्र
+1092	container ship	कंटेनर जहाज़
+1093	continent	महाद्वीप
+1094	profile	प्रोफ़ाइल
+1095	contract	अनुबंध
+1096	control	नियंत्रण
+1097	control tower	नियंत्रण टावर
+1098	convenience store	सुविधा स्टोर
+1099	convention	अधिवेशन
+1100	conversation	बातचीत
+1101	converter	अडैप्टर
+1102	convertible	कन्वर्टिबल कार
+1103	transporter	ट्रांसपोर्टर
+1104	cook	रसोइया
+1105	cooking	खाना पकाना
+1106	cooking spray	कुकिंग स्प्रे
+1107	cooker	चूल्हा
+1108	cool	कूल
+1109	cooler	कूलर
+1110	copper	ताँबा
+1111	copy	प्रतिलिपि
+1112	coral	मूँगा
+1113	coral reef	मूँगा चट्टान
+1114	rope	रस्सी
+1115	corded phone	तार वाला फ़ोन
+1116	liquor	मदिरा
+1117	corgi	कॉर्गी
+1118	cork	कॉर्क
+1119	corkboard	कॉर्क बोर्ड
+1120	cormorant	जलकाग
+1121	corn	मक्का
+1122	corn field	मक्के का खेत
+1123	cornbread	मक्के की रोटी
+1124	corner	कोना
+1125	trumpet	तुरही
+1126	cornice	कार्निस
+1127	cornmeal	मक्के का आटा
+1128	corral	बाड़ा
+1129	corridor	गलियारा (कॉरिडोर)
+1130	corset	कॉर्सेट
+1131	cosmetic	सौंदर्य प्रसाधन
+1132	cosmetics brush	मेकअप ब्रश
+1133	cosmetics mirror	मेकअप आईना
+1134	cosplay	कॉस्प्ले
+1135	costume	पोशाक
+1136	costumer film designer	पोशाक डिज़ाइनर
+1137	infant bed	पालना
+1138	cottage	कॉटेज
+1139	cotton	कपास
+1140	cotton candy	बुढ़िया के बाल
+1141	couch	सोफ़ा
+1142	countdown	उलटी गिनती
+1143	counter	काउंटर
+1144	counter top	काउंटरटॉप
+1145	country artist	कंट्री गायक
+1146	country house	देहाती मकान
+1147	country lane	कच्चा रास्ता
+1148	country pop artist	कंट्री पॉप गायक
+1149	countryside	ग्रामीण इलाक़ा
+1150	coupe	कूपे
+1151	couple	जोड़ा
+1152	couple photo	जोड़े की तस्वीर
+1153	courgette	तोरी
+1154	course	पाठ्यक्रम
+1155	court	खेल का मैदान (कोर्ट)
+1156	courthouse	न्यायालय भवन
+1157	courtyard	आँगन
+1158	cousin	चचेरा भाई
+1159	coverall	ओवरऑल
+1160	cow	गाय
+1161	cowbell	गाय की घंटी
+1162	cowboy	काउबॉय
+1163	cowboy boot	काउबॉय बूट
+1164	cowboy hat	काउबॉय टोपी
+1165	crab	केकड़ा
+1166	crabmeat	केकड़े का मांस
+1167	crack	दरार
+1168	cradle	पालना (झूला)
+1169	craft	शिल्प
+1170	craftsman	कारीगर
+1171	cranberry	क्रैनबेरी
+1172	crane	क्रेन
+1173	crape	क्रेप
+1174	crapper	शौचालय (बोलचाल)
+1175	crate	टोकरा
+1176	crater lake	क्रेटर झील
+1177	lobster	लॉबस्टर
+1178	crayon	क्रेयॉन
+1179	cream cheese	क्रीम चीज़
+1180	cream pitcher	दूधदानी
+1181	create	सृजन करना
+1182	creature	प्राणी
+1183	credit card	क्रेडिट कार्ड
+1184	crescent	अर्धचंद्र
+1185	croissant	क्रोइसां
+1186	crest	कुलचिह्न
+1187	crew	दल (क्रू)
+1188	cricket	क्रिकेट
+1189	cricket ball	क्रिकेट गेंद
+1190	cricket team	क्रिकेट टीम
+1191	cricketer	क्रिकेट खिलाड़ी
+1192	crochet	क्रोशिया
+1193	crock pot	स्लो कुकर
+1194	crocodile	मगरमच्छ
+1195	crop	फ़सल
+1196	crop top	क्रॉप टॉप
+1197	cross	क्रॉस
+1198	crossbar	क्रॉसबार
+1199	crossroad	चौराहा
+1200	crosstalk	हास्य जोड़ी
+1201	crosswalk	ज़ेबरा क्रॉसिंग
+1202	crouton	क्रूटॉन
+1203	crow	कौआ
+1204	crowbar	सब्बल
+1205	crowd	भीड़
+1206	crowded	भीड़भाड़ वाला
+1207	crown	मुकुट
+1208	crt screen	CRT स्क्रीन
+1209	crucifix	सलीब
+1210	cruise	समुद्री सैर
+1211	cruise ship	क्रूज़ जहाज़
+1212	cruiser	क्रूज़र
+1213	crumb	चूरा
+1214	crush	कुचलना
+1215	crutch	बैसाखी
+1216	crystal	क्रिस्टल
+1217	cub	शावक
+1218	cube	घन
+1219	cucumber	खीरा
+1220	cue	क्यू स्टिक
+1221	cuff	कफ़
+1222	cufflink	कफ़लिंक
+1223	cuisine	व्यंजन
+1224	farmland	कृषि भूमि
+1225	cup	प्याला
+1226	cupcake	कपकेक
+1227	cupid	कामदेव
+1228	curb	फ़ुटपाथ का किनारा
+1229	curl	घुँघराली लट
+1230	hair roller	हेयर रोलर
+1231	currant	करंट
+1232	currency	मुद्रा (धन)
+1233	curry	करी
+1234	curtain	पर्दा
+1235	curve	वक्र
+1236	pad	गद्दी
+1237	customer	ख़रीदार
+1238	cut	काटना
+1239	cutlery	छुरी-काँटे
+1240	cycle	चक्र
+1241	cycling	साइकिल चलाना
+1242	cyclone	चक्रवात
+1243	cylinder	बेलन
+1244	cymbal	झांझ
+1245	cypress	सरू
+1246	cypress tree	सरू का पेड़
+1247	dachshund	डैशहंड
+1248	daffodil	नरगिस
+1249	dagger	खंजर
+1250	dahlia	डहलिया
+1251	daikon	मूली
+1252	dairy	डेयरी उत्पाद
+1253	daisy	डेज़ी
+1254	dam	बाँध
+1255	damage	क्षति
+1256	damp	नम
+1257	dance	नृत्य
+1258	dance floor	डांस फ़्लोर
+1259	dance room	नृत्य कक्ष
+1260	dancer	नर्तक
+1261	dandelion	सिंहपर्णी
+1262	dark	अँधेरा
+1263	darkness	अंधकार
+1264	dart	डार्ट
+1265	dartboard	डार्टबोर्ड
+1266	dashboard	डैशबोर्ड
+1267	date	खजूर
+1268	daughter	बेटी
+1269	dawn	भोर
+1270	day bed	दिन का पलंग
+1271	daylight	दिन का उजाला
+1272	deadbolt	डेडबोल्ट ताला
+1273	death	मृत्यु
+1274	debate	वाद-विवाद
+1275	debris	मलबा
+1276	decanter	सुराही
+1277	deck	डेक
+1278	decker bus	डबल डेकर बस
+1279	decor	सजावट
+1280	decorate	सजाना
+1281	decorative picture	सजावटी चित्र
+1282	deer	हिरण
+1283	defender	रक्षक
+1284	deity	देवता
+1285	delicatessen	डेलिकेटेसन
+1286	deliver	डिलीवरी
+1287	demolition	ध्वंस
+1288	monster	राक्षस
+1289	demonstration	प्रदर्शन (जुलूस)
+1290	den	माँद
+1291	denim jacket	डेनिम जैकेट
+1292	dentist	दंत चिकित्सक
+1293	department store	डिपार्टमेंट स्टोर
+1294	depression	अवसाद
+1295	derby	डर्बी
+1296	dermopathy	त्वचा रोग
+1297	desert	रेगिस्तान
+1298	desert road	रेगिस्तानी सड़क
+1299	design	डिज़ाइन
+1300	designer	डिज़ाइनर
+1301	table	मेज़
+1302	table lamp	टेबल लैंप
+1303	desktop	डेस्क की सतह
+1304	desktop computer	डेस्कटॉप कंप्यूटर
+1305	dessert	मिष्ठान्न
+1306	destruction	विनाश
+1307	detective	जासूस
+1308	detergent	डिटर्जेंट
+1309	dew	ओस
+1310	dial	डायल
+1311	diamond	हीरा
+1312	diaper	डायपर
+1313	diaper bag	डायपर बैग
+1314	journal	डायरी
+1315	die	पासा
+1316	diet	आहार नियंत्रण
+1317	excavator	खुदाई मशीन
+1318	number	संख्या
+1319	digital clock	डिजिटल घड़ी
+1320	dill	सोआ
+1321	dinner	रात का खाना
+1322	rowboat	चप्पू वाली नाव
+1323	dining room	भोजन कक्ष
+1324	dinner party	डिनर पार्टी
+1325	dinning table	खाने की मेज़
+1326	dinosaur	डायनासोर
+1327	dip	डिप
+1328	diploma	डिप्लोमा
+1329	direct	निर्देशित करना
+1330	director	निर्देशक
+1331	dirt	ज़मीन (मिट्टी)
+1332	dirt bike	डर्ट बाइक
+1333	dirt field	मिट्टी का मैदान
+1334	dirt road	कच्ची सड़क
+1335	dirt track	मिट्टी का ट्रैक
+1336	disaster	आपदा
+1337	disciple	शिष्य
+1338	disco	डिस्को
+1339	disco ball	डिस्को बॉल
+1340	discotheque	डिस्कोथेक
+1341	disease	बीमारी
+1342	plate	थाली
+1343	dish antenna	डिश एंटीना
+1344	dish washer	डिशवॉशर
+1345	dishrag	बर्तन पोंछने का कपड़ा
+1346	dishes	बर्तन
+1347	dishsoap	बर्तन साबुन
+1348	Disneyland	डिज़्नीलैंड
+1349	dispenser	डिस्पेंसर
+1350	display	डिस्प्ले
+1351	display window	शोकेस खिड़की
+1352	trench	खाई
+1353	dive	ग़ोताख़ोरी
+1354	diver	ग़ोताख़ोर
+1355	diving board	डाइविंग बोर्ड
+1356	paper cup	काग़ज़ का कप
+1357	dj	डीजे
+1358	doberman	डोबरमैन
+1359	dock	गोदी
+1360	doctor	डॉक्टर
+1361	document	दस्तावेज़
+1362	documentary	वृत्तचित्र
+1363	dog	कुत्ता
+1364	dog bed	कुत्ते का बिस्तर
+1365	dog breed	कुत्ते की नस्ल
+1366	dog collar	कुत्ते का पट्टा
+1367	dog food	कुत्ते का खाना
+1368	dog house	कुत्ता घर
+1369	doll	गुड़िया
+1370	dollar	डॉलर
+1371	dollhouse	गुड़िया घर
+1372	dolly	ट्रॉली
+1373	dolphin	डॉल्फ़िन
+1374	dome	गुंबद
+1375	domicile	निवास
+1376	domino	डोमिनो
+1377	donkey	गधा
+1378	donut	डोनट
+1379	doodle	घसीट चित्र
+1380	door	दरवाज़ा
+1381	door handle	दरवाज़े का हैंडल
+1382	doormat	पायदान
+1383	doorplate	नेमप्लेट
+1384	doorway	प्रवेश द्वार
+1385	dormitory	छात्रावास
+1386	dough	गूँधा आटा
+1387	downtown	शहर का केंद्र
+1388	dozer	बुलडोज़र
+1389	drag	खींचना
+1390	dragon	ड्रैगन
+1391	dragonfly	ड्रैगनफ़्लाई
+1392	drain	नाली
+1393	drama	नाटक
+1394	drama film	ड्रामा फ़िल्म
+1395	draw	चित्र बनाना
+1396	drawer	दराज़
+1397	drawing	रेखाचित्र
+1398	drawing pin	ड्रॉइंग पिन
+1399	pigtail	चुटिया
+1400	dress	पोशाक (ड्रेस)
+1401	dress hat	महिलाओं की टोपी
+1402	dress shirt	कमीज़
+1403	dress shoe	औपचारिक जूते
+1404	dress suit	सूट
+1405	dresser	ड्रेसर
+1406	dressing room	ड्रेसिंग रूम
+1407	dribble	ड्रिबल
+1408	drift	ड्रिफ़्ट
+1409	driftwood	बहकर आई लकड़ी
+1410	drill	ड्रिल मशीन
+1411	drink	पेय पदार्थ
+1412	drinking water	पीने का पानी
+1413	drive	गाड़ी चलाना
+1414	driver	चालक
+1415	driveway	ड्राइववे
+1416	drone	ड्रोन
+1417	drop	बूँद
+1418	droplight	लटकता लैंप
+1419	dropper	ड्रॉपर
+1420	drought	सूखा
+1421	medicine	दवा
+1422	pharmacy	दवा की दुकान
+1423	drum	ढोल
+1424	drummer	ड्रमर
+1425	drumstick	ड्रमस्टिक
+1426	dry	सूखा (शुष्क)
+1427	duchess	डचेस
+1428	duck	बत्तख़
+1429	duckbill	प्लैटिपस
+1430	duckling	बत्तख़ का बच्चा
+1431	duct tape	डक्ट टेप
+1432	dude	बंदा (यार)
+1433	duet	युगल गीत
+1434	duffel	डफ़ल बैग
+1435	canoe	डोंगी
+1436	dumbbell	डम्बल
+1437	dumpling	पकौड़ी (डम्पलिंग)
+1438	dune	रेत का टीला
+1439	dunk	डंक
+1440	durian	ड्यूरियन
+1441	dusk	गोधूलि
+1442	dust	धूल
+1443	garbage truck	कचरा गाड़ी
+1444	dustpan	कूड़ा उठाने का पात्र
+1445	duvet	रज़ाई
+1446	DVD	डीवीडी
+1447	dye	रंजक
+1448	eagle	गरुड़
+1449	ear	कान
+1450	earmuff	कान ढकने वाले मफ़
+1451	earphone	ईयरफ़ोन
+1452	earplug	ईयरप्लग
+1453	earring	झुमका
+1454	earthquake	भूकंप
+1455	easel	चित्रफलक
+1456	easter	ईस्टर
+1457	easter bunny	ईस्टर बनी
+1458	easter egg	ईस्टर अंडा
+1459	eat	खाना खाना
+1460	restaurant	रेस्तराँ
+1461	eclair	एक्लेयर
+1462	eclipse	ग्रहण
+1463	ecosystem	पारिस्थितिकी तंत्र
+1464	edit	संपादन
+1465	education	शिक्षा
+1466	educator	शिक्षक
+1467	eel	ईल मछली
+1468	egg	अंडा
+1469	egg roll	स्प्रिंग रोल
+1470	egg tart	एग टार्ट
+1471	eggbeater	फेंटनी
+1472	egret	सफ़ेद बगुला
+1473	Eiffel tower	एफ़िल टॉवर
+1474	elastic band	रबर बैंड
+1475	senior	बुज़ुर्ग
+1476	electric chair	बिजली की कुर्सी
+1477	electric drill	बिजली की ड्रिल
+1478	electrician	बिजली मिस्त्री
+1479	electricity	बिजली
+1480	electron	इलेक्ट्रॉन
+1481	electronic	इलेक्ट्रॉनिक्स
+1482	elephant	हाथी
+1483	elevation map	ऊँचाई मानचित्र
+1484	elevator	लिफ़्ट
+1485	elevator car	लिफ़्ट केबिन
+1486	elevator door	लिफ़्ट का दरवाज़ा
+1487	elevator lobby	लिफ़्ट लॉबी
+1488	elevator shaft	लिफ़्ट शाफ़्ट
+1489	embankment	तटबंध
+1490	embassy	दूतावास
+1491	embellishment	अलंकरण
+1492	ember	अंगारा
+1493	emblem	प्रतीक चिह्न
+1494	embroidery	कढ़ाई
+1495	emerald	पन्ना
+1496	emergency	आपातकाल
+1497	emergency service	आपातकालीन सेवा
+1498	emergency vehicle	आपातकालीन वाहन
+1499	emotion	भावना
+1500	Empire State Building	एम्पायर स्टेट बिल्डिंग
+1501	enamel	एनामेल
+1502	enclosure	बाड़ा (घेरा)
+1503	side table	बगल की मेज़
+1504	energy	ऊर्जा
+1505	engagement	सगाई
+1506	engagement ring	सगाई की अंगूठी
+1507	engine	इंजन
+1508	engine room	इंजन कक्ष
+1509	engineer	इंजीनियर
+1510	engineering	अभियांत्रिकी
+1511	english shorthair	ब्रिटिश शॉर्टहेयर
+1512	ensemble	संगीत मंडली
+1513	enter	प्रवेश करना
+1514	entertainer	मनोरंजनकर्ता
+1515	entertainment	मनोरंजन
+1516	entertainment center	टीवी अलमारी
+1517	entrance	प्रवेश
+1518	entrance hall	प्रवेश कक्ष
+1519	envelope	लिफ़ाफ़ा
+1520	equestrian	घुड़सवार
+1521	equipment	उपकरण
+1522	eraser	रबड़
+1523	erhu	अरहू
+1524	erosion	अपरदन
+1525	escalator	एस्केलेटर
+1526	escargot	एस्कार्गो
+1527	espresso	एस्प्रेसो
+1528	estate	जागीर
+1529	estuary	मुहाना
+1530	eucalyptus tree	यूकेलिप्टस का पेड़
+1531	evening	शाम
+1532	evening dress	शाम की पोशाक
+1533	evening light	शाम की रोशनी
+1534	evening sky	शाम का आसमान
+1535	evening sun	शाम का सूरज
+1536	event	आयोजन
+1537	evergreen	सदाबहार पौधा
+1538	ewe	भेड़ (मादा)
+1539	excavation	खुदाई
+1540	exercise	व्यायाम
+1541	exhaust hood	चिमनी हुड
+1542	exhibition	प्रदर्शनी
+1543	exit	निकास
+1544	explorer	खोजकर्ता
+1545	explosion	विस्फोट
+1546	extension cord	एक्सटेंशन कॉर्ड
+1547	extinguisher	अग्निशामक यंत्र
+1548	extractor	निकास यंत्र
+1549	extrude	बहिर्वेधन
+1550	eye	आँख
+1551	eye shadow	आई शैडो
+1552	eyebrow	भौंह
+1553	eyeliner	आईलाइनर
+1554	fabric	वस्त्र (कपड़ा)
+1555	fabric store	कपड़े की दुकान
+1556	facade	अग्रभाग
+1557	face	चेहरा
+1558	face close-up	चेहरे का क्लोज़-अप
+1559	face powder	फ़ेस पाउडर
+1560	face towel	मुँह पोंछने का तौलिया
+1561	facial tissue holder	टिश्यू बॉक्स
+1562	facility	सुविधा
+1563	factory	कारख़ाना
+1564	factory workshop	कार्यशाला
+1565	fair	मेला (प्रदर्शनी)
+1566	fairground	मेला मैदान
+1567	fairy	परी
+1568	falcon	फ़ाल्कन
+1569	fall	पतझड़
+1570	family	परिवार
+1571	family car	पारिवारिक कार
+1572	family photo	पारिवारिक फ़ोटो
+1573	family room	पारिवारिक कमरा
+1574	fan	पंखा
+1575	fang	नुकीला दाँत
+1576	farm	खेत
+1577	farmer	किसान
+1578	farmer market	किसान बाज़ार
+1579	farmhouse	फ़ार्महाउस
+1580	fashion	फ़ैशन
+1581	fashion accessory	फ़ैशन एक्सेसरी
+1582	fashion designer	फ़ैशन डिज़ाइनर
+1583	fashion girl	फ़ैशनेबल लड़की
+1584	fashion illustration	फ़ैशन चित्रण
+1585	fashion look	फ़ैशन लुक
+1586	fashion model	मॉडल (फ़ैशन)
+1587	fashion show	फ़ैशन परेड
+1588	fast food	फ़ास्ट फ़ूड
+1589	fastfood restaurant	फ़ास्ट फ़ूड रेस्तराँ
+1590	father	पिता
+1591	faucet	नल
+1592	fault	भ्रंश
+1593	fauna	जीव-जंतु
+1594	fawn	हिरण का छौना
+1595	fax	फ़ैक्स
+1596	feast	दावत
+1597	feather	पंख
+1598	fedora	फ़ेडोरा
+1599	feed	चारा (पशु)
+1600	feedbag	चारे का थैला
+1601	feeding	खिलाना
+1602	feeding chair	ऊँची कुर्सी (बच्चों की)
+1603	feline	बिल्ली वंश
+1604	mountain lion	पहाड़ी शेर
+1605	fence	बाड़
+1606	fender	मडगार्ड
+1607	fern	फ़र्न
+1608	ferret	फ़ेरेट
+1609	ferris wheel	बड़ा झूला
+1610	ferry	नौका (फ़ेरी)
+1611	fertilizer	उर्वरक
+1612	festival	त्योहार
+1613	fiber	रेशा
+1614	fiction	कथा साहित्य
+1615	fiction book	उपन्यास
+1616	field	खेत (मैदान)
+1617	field road	खेत का रास्ता
+1618	fig	अंजीर
+1619	fight	लड़ाई
+1620	figure skater	फ़िगर स्केटर
+1621	figurine	मूर्तिका
+1622	file	रेती
+1623	file photo	अभिलेखीय फ़ोटो
+1624	file cabinet	फ़ाइल कैबिनेट
+1625	fill	भरना
+1626	film camera	फ़िल्म कैमरा
+1627	film director	फ़िल्म निर्देशक
+1628	film format	फ़िल्म प्रारूप
+1629	film premiere	फ़िल्म प्रीमियर
+1630	film producer	फ़िल्म निर्माता
+1631	filming	फ़िल्मांकन
+1632	filter	फ़िल्टर
+1633	fin	पर
+1634	hand	हाथ
+1635	finish line	फ़िनिश लाइन
+1636	fir	फ़र (शंकुवृक्ष)
+1637	fir tree	फ़र का पेड़
+1638	fire	आग
+1639	fire alarm	फ़ायर अलार्म
+1640	fire department	अग्निशमन विभाग
+1641	fire truck	दमकल
+1642	fire escape	आपातकालीन सीढ़ी
+1643	fire hose	अग्निशमन पाइप
+1644	fire pit	अलाव गड्ढा
+1645	fire station	फ़ायर स्टेशन
+1646	firecracker	पटाखा
+1647	fireman	अग्निशामक
+1648	fireplace	अंगीठी
+1649	firework	आतिशबाज़ी
+1650	firework display	आतिशबाज़ी प्रदर्शन
+1651	first-aid kit	प्राथमिक चिकित्सा किट
+1652	fish	मछली
+1653	fish boat	मछली नाव
+1654	fish market	मछली बाज़ार
+1655	fish pond	मछली तालाब
+1656	fishbowl	मछली का कटोरा
+1657	fisherman	मछुआरा
+1658	fishing	मछली पकड़ना
+1659	fishing boat	मछली पकड़ने की नाव
+1660	fishing net	मछली पकड़ने का जाल
+1661	fishing pole	बंसी
+1662	fishing village	मछुआरों का गाँव
+1663	fitness	फ़िटनेस
+1664	fitness course	फ़िटनेस ट्रेल
+1665	five	पाँच
+1666	fixture	प्रकाश फ़िटिंग
+1667	fjord	फ़्योर्ड
+1668	flag	झंडा
+1669	flag pole	झंडे का खंभा
+1670	flake	परत
+1671	flame	लौ
+1672	flamingo	राजहंस
+1673	flannel	फ़लालैन
+1674	flap	फ़्लैप
+1675	flare	लेंस फ़्लेयर
+1676	flash	फ़्लैश
+1677	flask	फ़्लास्क
+1678	flat	सपाट
+1679	flatfish	चपटी मछली
+1680	flavor	स्वाद
+1681	flea	पिस्सू
+1682	flea market	कबाड़ बाज़ार
+1683	fleet	बेड़ा
+1684	flight	उड़ान
+1685	flight attendant	विमान परिचारक
+1686	flip	कलाबाज़ी
+1687	flip-flop	फ़्लिप-फ़्लॉप
+1688	flipchart	फ़्लिपचार्ट
+1689	float	तैरना (बहना)
+1690	flock	झुंड
+1691	flood	बाढ़
+1692	floor	फ़र्श
+1693	floor fan	फ़र्श का पंखा
+1694	floor mat	फ़र्श की चटाई
+1695	floor plan	फ़्लोर प्लान
+1696	floor window	फ़र्श तक खिड़की
+1697	floral arrangement	पुष्प सज्जा
+1698	florist	फूलवाला
+1699	floss	डेंटल फ़्लॉस
+1700	flour	आटा
+1701	flow	प्रवाह
+1702	flower	फूल
+1703	flower basket	फूलों की टोकरी
+1704	flower bed	फूलों की क्यारी
+1705	flower box	फूलों का बक्सा
+1706	flower field	फूलों का खेत
+1707	flower girl	फूल बिखेरने वाली लड़की
+1708	flower market	फूल बाज़ार
+1709	fluid	तरल
+1710	flush	फ़्लश करना
+1711	flute	बाँसुरी
+1712	fly	मक्खी
+1713	fly fishing	फ़्लाई फ़िशिंग
+1714	flyer	पर्चा
+1715	horse	घोड़ा
+1716	foam	झाग
+1717	fog	कोहरा
+1718	foggy	धुंधला
+1719	foie gra	फ़ुआ ग्रा
+1720	foil	पन्नी
+1721	folding chair	फ़ोल्डिंग कुर्सी
+1722	leaf	पत्ता
+1723	folk artist	लोक संगीतकार
+1724	folk dance	लोक नृत्य
+1725	folk rock artist	फ़ोक रॉक संगीतकार
+1726	fondant	फ़ॉन्डेंट
+1727	hotpot	हॉट पॉट
+1728	font	फ़ॉन्ट
+1729	food	भोजन
+1730	food coloring	खाद्य रंग
+1731	food court	फ़ूड कोर्ट
+1732	food processor	फ़ूड प्रोसेसर
+1733	food stand	खाने का ठेला
+1734	food truck	फ़ूड ट्रक
+1735	foosball	टेबल फ़ुटबॉल
+1736	foot	पैर
+1737	foot bridge	पैदल पुल
+1738	football	फ़ुटबॉल
+1739	football coach	फ़ुटबॉल कोच
+1740	football college game	कॉलेज फ़ुटबॉल मैच
+1741	football match	फ़ुटबॉल मुक़ाबला
+1742	football field	फ़ुटबॉल मैदान
+1743	football game	फ़ुटबॉल मैच
+1744	football helmet	फ़ुटबॉल हेलमेट
+1745	football player	फ़ुटबॉल खिलाड़ी
+1746	football stadium	फ़ुटबॉल स्टेडियम
+1747	football team	फ़ुटबॉल टीम
+1748	path	पगडंडी
+1749	footprint	पदचिह्न
+1750	footrest	पैरदान
+1751	footstall	चबूतरा
+1752	footwear	जूते
+1753	forbidden city	निषिद्ध नगर
+1754	ford	घाट (उथला पार)
+1755	forehead	माथा
+1756	forest	जंगल
+1757	forest fire	जंगल की आग
+1758	forest floor	वन तल
+1759	forest path	जंगल का रास्ता
+1760	forest road	जंगल की सड़क
+1761	forge	लोहारख़ाना
+1762	fork	काँटा
+1763	forklift	फ़ोर्कलिफ़्ट
+1764	form	फ़ॉर्म
+1765	formal garden	औपचारिक उद्यान
+1766	formation	संरचना
+1767	formula 1	फ़ॉर्मूला 1
+1768	fort	क़िला (फ़ोर्ट)
+1769	fortification	क़िलेबंदी
+1770	forward	फ़ॉरवर्ड
+1771	fossil	जीवाश्म
+1772	foundation	नींव
+1773	fountain	फ़व्वारा
+1774	fountain pen	फ़ाउंटेन पेन
+1775	fox	लोमड़ी
+1776	frame	फ़्रेम
+1777	freckle	झाई
+1778	highway	राजमार्ग
+1779	lorry	लॉरी
+1780	French	फ़्रांसीसी
+1781	French bulldog	फ़्रेंच बुलडॉग
+1782	French fries	फ़्रेंच फ़्राइज़
+1783	French toast	फ़्रेंच टोस्ट
+1784	freshener	एयर फ़्रेशनर
+1785	fridge	फ़्रिज
+1786	fried chicken	तला हुआ चिकन
+1787	fried egg	तला अंडा
+1788	fried rice	फ़्राइड राइस
+1789	friendship	दोस्ती
+1790	frisbee	फ़्रिस्बी
+1791	frog	मेंढक
+1792	frost	पाला
+1793	frosting	आइसिंग
+1794	frosty	पाले भरा
+1795	frozen	जमा हुआ
+1796	fruit	फल
+1797	fruit cake	फ्रूट केक
+1798	fruit dish	फलों की थाली
+1799	fruit market	फल बाज़ार
+1800	fruit salad	फ्रूट सलाद
+1801	fruit stand	फलों का ठेला
+1802	fruit tree	फलदार पेड़
+1803	fruits shop	फलों की दुकान
+1804	fry	तलना
+1805	frying pan	फ़्राइंग पैन
+1806	fudge	फ़ज
+1807	fuel	ईंधन
+1808	fume hood	धूम हुड
+1809	fun	मज़ा
+1810	funeral	अंत्येष्टि
+1811	fungi	कवक
+1812	funnel	कीप
+1813	fur	फ़र
+1814	fur coat	फ़र कोट
+1815	furniture	फ़र्नीचर
+1816	futon	फ़्यूटॉन
+1817	gadget	गैजेट
+1818	muzzle	थूथन
+1819	galaxy	आकाशगंगा
+1820	gallery	गैलरी
+1821	game	खेल
+1822	game board	खेल बोर्ड
+1823	game controller	गेम कंट्रोलर
+1824	ham	हैम
+1825	gang	गिरोह
+1826	garage	गैराज
+1827	garage door	गैराज का दरवाज़ा
+1828	garage kit	गैराज किट
+1829	garbage	कचरा
+1830	garden	बग़ीचा
+1831	garden asparagus	सब्ज़ी शतावरी
+1832	garden hose	बाग़ का पाइप
+1833	garden spider	बाग़ मकड़ी
+1834	gardener	माली
+1835	gardening	बाग़बानी
+1836	garfield	गारफ़ील्ड
+1837	gargoyle	गार्गॉयल
+1838	wreath	पुष्पमाला
+1839	garlic	लहसुन
+1840	garment	परिधान
+1841	gas	गैस
+1842	gas station	पेट्रोल पंप
+1843	gas stove	गैस चूल्हा
+1844	gasmask	गैस मास्क
+1845	collect	इकट्ठा करना
+1846	gathering	जमावड़ा
+1847	gauge	मापक यंत्र
+1848	gazebo	गज़ेबो
+1849	gear	गियर
+1850	gecko	छिपकली (गेको)
+1851	geisha	गेइशा
+1852	gel	जैल
+1853	general store	जनरल स्टोर
+1854	generator	जनरेटर
+1855	geranium	जेरेनियम
+1856	ghost	भूत
+1857	gift	उपहार
+1858	gift bag	उपहार थैला
+1859	gift basket	उपहार टोकरी
+1860	gift box	उपहार डिब्बा
+1861	gift card	गिफ़्ट कार्ड
+1862	gift shop	उपहार की दुकान
+1863	gift wrap	उपहार रैपर
+1864	gig	गिग
+1865	gin	जिन
+1866	ginger	अदरक
+1867	gingerbread	जिंजरब्रेड
+1868	gingerbread house	जिंजरब्रेड घर
+1869	ginkgo tree	जिन्कगो पेड़
+1870	giraffe	जिराफ़
+1871	girl	लड़की
+1872	give	देना
+1873	glacier	हिमनद
+1874	gladiator	ग्लेडियेटर
+1875	glass bead	काँच का मनका
+1876	glass bottle	काँच की बोतल
+1877	glass bowl	काँच का कटोरा
+1878	glass box	काँच का बक्सा
+1879	glass building	काँच की इमारत
+1880	glass door	काँच का दरवाज़ा
+1881	glass floor	काँच का फ़र्श
+1882	glass house	काँच का घर
+1883	glass jar	काँच का मर्तबान
+1884	glass plate	काँच की प्लेट
+1885	glass table	काँच की मेज़
+1886	glass vase	काँच का फूलदान
+1887	glass wall	काँच की दीवार
+1888	glass window	काँच की खिड़की
+1889	glasses	चश्मा
+1890	glaze	ग्लेज़
+1891	glider	ग्लाइडर
+1892	earth	पृथ्वी
+1893	glove	दस्ताना
+1894	glow	चमक
+1895	glue pudding	चिपचिपे चावल का हलवा
+1896	go	जाना
+1897	go for	चल पड़ना
+1898	goal	गोल
+1899	goalkeeper	गोलकीपर
+1900	goat	बकरी
+1901	goat cheese	बकरी का पनीर
+1902	gobi	गोबी
+1903	goggles	सुरक्षा चश्मा
+1904	gold	सोना
+1905	gold medal	स्वर्ण पदक
+1906	Golden Gate Bridge	गोल्डन गेट ब्रिज
+1907	golden retriever	गोल्डन रिट्रीवर
+1908	goldfish	सुनहरी मछली
+1909	golf	गोल्फ़
+1910	golf cap	गोल्फ़ टोपी
+1911	golf cart	गोल्फ़ कार्ट
+1912	golf club	गोल्फ़ क्लब
+1913	golf course	गोल्फ़ कोर्स
+1914	golfer	गोल्फ़ खिलाड़ी
+1915	goose	कलहंस
+1916	gorilla	गोरिल्ला
+1917	gothic	गॉथिक
+1918	gourd	लौकी
+1919	government	सरकार
+1920	government agency	सरकारी विभाग
+1921	gown	गाउन
+1922	graduate	स्नातक
+1923	graduation	दीक्षांत समारोह
+1924	grain	अनाज
+1925	grampus	रिसो डॉल्फ़िन
+1926	grand prix	ग्रां प्री
+1927	grandfather	दादा
+1928	grandmother	दादी
+1929	grandparent	दादा-दादी
+1930	granite	ग्रेनाइट
+1931	granola	ग्रेनोला
+1932	grape	अंगूर
+1933	grapefruit	चकोतरा
+1934	wine	वाइन
+1935	grass	घास
+1936	grasshopper	टिड्डा
+1937	grassland	घास का मैदान
+1938	grassy	घास से ढका
+1939	grater	कद्दूकस
+1940	grave	क़ब्र
+1941	gravel	बजरी
+1942	gravestone	क़ब्र का पत्थर
+1943	gravy	ग्रेवी
+1944	gravy boat	ग्रेवी पात्र
+1945	gray	धूसर
+1946	graze	चरना
+1947	grazing	चराई
+1948	green	हरा
+1949	greenery	हरियाली
+1950	greet	अभिवादन करना
+1951	greeting	अभिवादन
+1952	greeting card	शुभकामना कार्ड
+1953	greyhound	ग्रेहाउंड
+1954	grid	ग्रिड
+1955	griddle	तवा
+1956	grill	ग्रिल
+1957	grille	रेडिएटर ग्रिल
+1958	grilled eel	भुनी हुई ईल
+1959	grind	पीसना
+1960	grinder	पीसने की मशीन
+1961	grits	ग्रिट्स
+1962	grocery bag	किराने का थैला
+1963	grotto	कंदरा
+1964	ground squirrel	ज़मीनी गिलहरी
+1965	group	समूह
+1966	group photo	समूह फ़ोटो
+1967	grove	उपवन
+1968	grow	बढ़ना
+1969	guacamole	ग्वाकामोले
+1970	guard	पहरेदार
+1971	guard dog	रखवाली कुत्ता
+1972	guest house	अतिथि गृह
+1973	guest room	अतिथि कक्ष
+1974	guide	गाइड
+1975	guinea pig	गिनी पिग
+1976	guitar	गिटार
+1977	guitarist	गिटारवादक
+1978	gulf	खाड़ी (बड़ी)
+1979	gull	गल पक्षी
+1980	gun	बंदूक
+1981	gundam	गुंडम
+1982	gurdwara	गुरुद्वारा
+1983	guzheng	गुझेंग
+1984	gym	जिम
+1985	gymnast	जिमनास्ट
+1986	habitat	पर्यावास
+1987	hacker	हैकर
+1988	hail	ओले
+1989	hair	बाल
+1990	hair color	बालों का रंग
+1991	hair spray	हेयर स्प्रे
+1992	hairbrush	बालों का ब्रश
+1993	haircut	बाल कटवाना
+1994	hairgrip	हेयर क्लिप
+1995	hairnet	बालों की जाली
+1996	hairpin	हेयरपिन
+1997	hairstyle	केश विन्यास
+1998	half	आधा
+1999	hall	हॉल
+2000	halloween	हैलोवीन
+2001	halloween costume	हैलोवीन पोशाक
+2002	halloween pumpkin	हैलोवीन कद्दू
+2003	halter top	हॉल्टर टॉप
+2004	hamburg	हैम्बर्ग
+2005	hamburger	हैमबर्गर
+2006	hami melon	हामी ख़रबूज़ा
+2007	hammer	हथौड़ा
+2008	hammock	झूला (हैमॉक)
+2009	hamper	कपड़ों की टोकरी
+2010	hamster	हैम्स्टर
+2011	hand dryer	हैंड ड्रायर
+2012	hand glass	हाथ का आईना
+2013	hand towel	हाथ का तौलिया
+2014	handbag	हैंडबैग
+2015	handball	हैंडबॉल
+2016	handcuff	हथकड़ी
+2017	handgun	पिस्तौल
+2018	handkerchief	रूमाल
+2019	handle	हत्था
+2020	handsaw	हाथ आरी
+2021	handshake	हाथ मिलाना
+2022	handstand	शीर्षासन (हाथों पर)
+2023	handwriting	लिखावट
+2024	hanfu	हानफ़ू
+2025	hang	लटकना
+2026	hangar	हैंगर (विमान)
+2027	hanger	कपड़े टाँगने का हैंगर
+2028	happiness	ख़ुशी
+2029	harbor	बंदरगाह
+2030	harbor seal	हार्बर सील
+2031	hard rock artist	हार्ड रॉक संगीतकार
+2032	hardback book	सजिल्द किताब
+2033	safety helmet	सुरक्षा हेलमेट
+2034	hardware	हार्डवेयर
+2035	hardware store	हार्डवेयर की दुकान
+2036	hardwood	कठोर लकड़ी
+2037	hardwood floor	लकड़ी का फ़र्श
+2038	mouth organ	माउथ ऑर्गन
+2039	pipe organ	पाइप ऑर्गन
+2040	harpsichord	हार्पसीकॉर्ड
+2041	harvest	फ़सल कटाई
+2042	harvester	कंबाइन हार्वेस्टर
+2043	hassock	मूढ़ा
+2044	hat	हैट
+2045	hatbox	हैट बॉक्स
+2046	hautboy	ओबो
+2047	hawthorn	नागफनी झाड़ी
+2048	hay	सूखी घास
+2049	hayfield	घास का खेत
+2050	hazelnut	हेज़लनट
+2051	head	सिर
+2052	head coach	मुख्य कोच
+2053	headlight	हेडलाइट
+2054	headboard	सिरहाना
+2055	headdress	शिरोभूषण
+2056	headland	अंतरीप
+2057	headquarter	मुख्यालय
+2058	hearing	सुनवाई
+2059	heart	दिल
+2060	heart shape	दिल का आकार
+2061	heat	गर्मी
+2062	heater	हीटर
+2063	heather	हीदर
+2064	hedge	बाड़ (झाड़ियों की)
+2065	hedgehog	साही
+2066	heel	एड़ी
+2067	helicopter	हेलीकॉप्टर
+2068	heliport	हेलीपैड
+2069	helmet	हेलमेट
+2070	help	मदद करना
+2071	hen	मुर्ग़ी (मादा)
+2072	henna	मेहंदी
+2073	herb	जड़ी-बूटी
+2074	herd	रेवड़
+2075	hermit crab	हर्मिट केकड़ा
+2076	hero	नायक
+2077	heron	बगुला
+2078	hibiscus	गुड़हल
+2079	hibiscus flower	गुड़हल का फूल
+2080	hide	छिपना
+2081	high bar	ऊँची छड़
+2082	high heel	ऊँची एड़ी के जूते
+2083	highland	पठार
+2084	highlight	हाइलाइट
+2085	hike	पैदल यात्रा
+2086	hiker	पैदल यात्री
+2087	hiking boot	हाइकिंग जूते
+2088	hiking equipment	हाइकिंग उपकरण
+2089	hill	पहाड़ी
+2090	hill country	पहाड़ी इलाक़ा
+2091	hill station	हिल स्टेशन
+2092	hillside	ढलान
+2093	hindu temple	हिंदू मंदिर
+2094	hinge	क़ब्ज़ा
+2095	hip	कूल्हा
+2096	hip hop artist	हिप-हॉप कलाकार
+2097	hippo	दरियाई घोड़ा
+2098	historian	इतिहासकार
+2099	historic	ऐतिहासिक
+2100	history	इतिहास
+2101	hockey	हॉकी
+2102	hockey arena	आइस हॉकी एरीना
+2103	hockey game	हॉकी मैच
+2104	hockey player	हॉकी खिलाड़ी
+2105	hockey stick	हॉकी स्टिक
+2106	hoe	कुदाल
+2107	hole	छेद
+2108	vacation	छुट्टियाँ
+2109	holly	होली झाड़ी
+2110	holothurian	समुद्री खीरा
+2111	home	घर (निवास)
+2112	home appliance	गृह उपकरण
+2113	home base	होम प्लेट
+2114	home decor	गृह सज्जा
+2115	home interior	घर का अंदरूनी भाग
+2116	home office	होम ऑफ़िस
+2117	home theater	होम थिएटर
+2118	homework	गृहकार्य
+2119	hummus	हमस
+2120	honey	शहद
+2121	beehive	मधुमक्खी का छत्ता
+2122	honeymoon	हनीमून
+2123	hood	हुड (टोपी)
+2124	hoodie	हुडी
+2125	hook	हुक
+2126	jump	कूदना
+2127	horizon	क्षितिज
+2128	hornbill	धनेश
+2129	horned cow	सींग वाली गाय
+2130	hornet	ततैया
+2131	horror	डरावना
+2132	horror film	डरावनी फ़िल्म
+2133	horse blanket	घोड़े का कंबल
+2134	horse cart	घोड़ागाड़ी
+2135	horse farm	घोड़ों का फ़ार्म
+2136	horse ride	घुड़सवारी सैर
+2137	horseback	घुड़सवारी
+2138	horseshoe	नाल
+2139	hose	पाइप (होज़)
+2140	hospital	अस्पताल
+2141	hospital bed	अस्पताल का बिस्तर
+2142	hospital room	अस्पताल का कमरा
+2143	host	मेज़बान
+2144	inn	सराय
+2145	hot	गरम
+2146	hot air balloon	गर्म हवा का गुब्बारा
+2147	hot dog	हॉट डॉग
+2148	hot sauce	तीखी चटनी
+2149	hot spring	गर्म झरना
+2150	hotel	होटल
+2151	hotel lobby	होटल लॉबी
+2152	hotel room	होटल का कमरा
+2153	hotplate	हॉटप्लेट
+2154	hourglass	रेतघड़ी
+2155	house	मकान
+2156	house exterior	मकान का बाहरी भाग
+2157	houseplant	घरेलू पौधा
+2158	hoverboard	होवरबोर्ड (बोर्ड)
+2159	howler	हाउलर बंदर
+2160	huddle	झुरमुट (घेरा बनाना)
+2161	hug	गले मिलना
+2162	hula hoop	हूला हूप
+2163	person	व्यक्ति
+2164	humidifier	ह्यूमिडिफ़ायर
+2165	hummingbird	हमिंगबर्ड
+2166	humpback whale	हम्पबैक व्हेल
+2167	hunt	शिकार
+2168	hunting lodge	शिकार लॉज
+2169	hurdle	बाधा
+2170	hurricane	तूफ़ान (हरिकेन)
+2171	husky	हस्की
+2172	hut	झोंपड़ी
+2173	hyaena	लकड़बग्घा
+2174	hybrid	हाइब्रिड
+2175	hydrangea	हाइड्रेंजिया
+2176	hydrant	अग्नि हाइड्रेंट
+2177	seaplane	सी-प्लेन
+2178	ice	बर्फ़
+2179	ice bag	बर्फ़ की थैली
+2180	polar bear	ध्रुवीय भालू
+2181	ice cave	बर्फ़ की गुफा
+2182	icecream	आइसक्रीम
+2183	ice cream cone	आइसक्रीम कोन
+2184	ice cream parlor	आइसक्रीम पार्लर
+2185	ice cube	बर्फ़ का टुकड़ा
+2186	ice floe	हिमखंड (तैरता)
+2187	ice hockey player	आइस हॉकी खिलाड़ी
+2188	ice hockey team	आइस हॉकी टीम
+2189	lollipop	लॉलीपॉप
+2190	ice maker	आइस मेकर
+2191	rink	स्केटिंग रिंक
+2192	ice sculpture	बर्फ़ की मूर्ति
+2193	ice shelf	हिम शेल्फ़
+2194	skate	स्केट
+2195	ice skating	आइस स्केटिंग
+2196	iceberg	हिमशैल
+2197	icicle	हिमलंब
+2198	icing	शक्कर की परत
+2199	icon	आइकन
+2200	id photo	पासपोर्ट फ़ोटो
+2201	identity card	पहचान पत्र
+2202	igloo	इग्लू
+2203	light	प्रकाश
+2204	iguana	इगुआना
+2205	illuminate	रोशन करना
+2206	illustration	चित्रण
+2207	image	छवि
+2208	impala	इम्पाला
+2209	incense	धूप (अगरबत्ती)
+2210	independence day	स्वतंत्रता दिवस
+2211	individual	एकल व्यक्ति
+2212	indoor	घर के अंदर
+2213	indoor rower	रोइंग मशीन
+2214	induction cooker	इंडक्शन चूल्हा
+2215	industrial area	औद्योगिक क्षेत्र
+2216	industry	उद्योग
+2217	infantry	पैदल सेना
+2218	inflatable boat	हवा भरी नाव
+2219	information desk	सूचना डेस्क
+2220	infrastructure	बुनियादी ढाँचा
+2221	ingredient	सामग्री (पाक)
+2222	inhalator	इनहेलर
+2223	injection	इंजेक्शन
+2224	injury	चोट
+2225	ink	स्याही
+2226	inking pad	स्टाम्प पैड
+2227	inlet	संकरी खाड़ी
+2228	inscription	शिलालेख
+2229	insect	कीड़ा
+2230	install	स्थापित करना
+2231	instrument	वाद्ययंत्र
+2232	insulated cup	थर्मस कप
+2233	interaction	परस्पर क्रिया
+2234	interior design	आंतरिक सज्जा
+2235	website	वेबसाइट
+2236	intersection	चौराहा (मोड़)
+2237	interview	साक्षात्कार
+2238	invertebrate	अकशेरुकी
+2239	invitation	निमंत्रण
+2240	ipad	आईपैड
+2241	iphone	आईफ़ोन
+2242	ipod	आईपॉड
+2243	iris	आइरिस
+2244	iron	इस्त्री
+2245	ironing board	इस्त्री बोर्ड
+2246	irrigation system	सिंचाई प्रणाली
+2247	island	द्वीप
+2248	islet	छोटा द्वीप
+2249	isopod	आइसोपॉड
+2250	ivory	हाथीदाँत
+2251	ivy	आइवी लता
+2252	izakaya	इज़ाकाया
+2253	jack	जैक
+2254	jackcrab	केकड़ा (जैक)
+2255	jacket	जैकेट
+2256	jacuzzi	जकूज़ी
+2257	jade	जेड
+2258	jaguar	जगुआर
+2259	jail cell	जेल की कोठरी
+2260	jam	जैम
+2261	japanese garden	जापानी बाग़
+2262	jasmine	चमेली
+2263	jaw	जबड़ा
+2264	jay	जे पक्षी
+2265	jazz	जैज़
+2266	jazz artist	जैज़ संगीतकार
+2267	jazz fusion artist	जैज़ फ़्यूज़न संगीतकार
+2268	jeans	जींस
+2269	jeep	जीप
+2270	jelly	जेली
+2271	jelly bean	जेली बीन
+2272	jellyfish	जेलीफ़िश
+2273	jet	जेट विमान
+2274	motorboat	मोटरबोट
+2275	jewel	रत्न
+2276	jewellery	आभूषण
+2277	jewelry shop	आभूषण की दुकान
+2278	jigsaw puzzle	जिगसॉ पहेली
+2279	rickshaw	रिक्शा
+2280	jockey	जॉकी
+2281	jockey cap	जॉकी टोपी
+2282	jog	जॉगिंग
+2283	joint	जोड़
+2284	journalist	पत्रकार
+2285	joystick	जॉयस्टिक
+2286	judge	न्यायाधीश
+2287	jug	जग
+2288	juggle	करतब (जगलिंग)
+2289	juice	रस
+2290	juicer	जूसर
+2291	jujube	बेर
+2292	jump rope	कूदने की रस्सी
+2293	jumpsuit	जंपसूट
+2294	jungle	घना जंगल
+2295	junkyard	कबाड़खाना
+2296	kale	केल
+2297	kaleidoscope	बहुरूपदर्शक
+2298	kangaroo	कंगारू
+2299	karaoke	कराओके
+2300	karate	कराटे
+2301	karting	कार्टिंग
+2302	kasbah	कस्बा (क़िला)
+2303	kayak	कयाक
+2304	kebab	कबाब
+2305	key	चाबी
+2306	keycard	की कार्ड
+2307	khaki	ख़ाकी
+2308	kick	लात
+2309	kilt	किल्ट
+2310	kimono	किमोनो
+2311	kindergarden classroom	किंडरगार्टन कक्षा
+2312	kindergarten	किंडरगार्टन
+2313	king	राजा
+2314	king crab	किंग केकड़ा
+2315	kiss	चुंबन
+2316	kit	किट
+2317	kitchen	रसोई
+2318	kitchen cabinet	रसोई अलमारी
+2319	kitchen counter	रसोई काउंटर
+2320	kitchen floor	रसोई का फ़र्श
+2321	kitchen hood	रसोई चिमनी
+2322	kitchen island	किचन आइलैंड
+2323	kitchen sink	रसोई सिंक
+2324	kitchen table	रसोई की मेज़
+2325	kitchen utensil	रसोई का औज़ार
+2326	kitchen window	रसोई की खिड़की
+2327	kitchenware	रसोई के बर्तन
+2328	kite	पतंग
+2329	kiwi	कीवी
+2330	knee pad	घुटने का पैड
+2331	kneel	घुटने टेकना
+2332	knife	चाकू
+2333	rider	सवार
+2334	knit	बुनाई
+2335	knitting needle	बुनाई की सलाई
+2336	knob	मूठ
+2337	knocker	दरवाज़े का कुंडा
+2338	knot	गाँठ
+2339	koala	कोआला
+2340	koi	कोई मछली
+2341	ktv	कराओके बार
+2342	laboratory	प्रयोगशाला
+2343	lab coat	लैब कोट
+2344	label	लेबल
+2345	labrador	लैब्राडोर
+2346	maze	भूलभुलैया
+2347	lace	लेस
+2348	lace dress	लेस की पोशाक
+2349	ladder	सीढ़ी
+2350	ladle	करछी
+2351	ladybird	सोनपंखी (लेडीबर्ड)
+2352	lagoon	लैगून
+2353	lake	झील
+2354	lake district	झील क्षेत्र
+2355	lake house	झील घर
+2356	lakeshore	झील का किनारा
+2357	lamb	मेमना
+2358	lamb chop	लैंब चॉप
+2359	lamp post	बिजली का खंभा
+2360	lamp shade	लैंपशेड
+2361	spear	भाला
+2362	land	भूमि
+2363	land vehicle	स्थल वाहन
+2364	landfill	लैंडफ़िल
+2365	landing	लैंडिंग
+2366	landing deck	लैंडिंग डेक
+2367	landmark	प्रसिद्ध स्थल
+2368	landscape	परिदृश्य
+2369	landslide	भूस्खलन
+2370	lanyard	डोरी (लैनयार्ड)
+2371	lantern	लालटेन
+2372	lap	गोद
+2373	laptop	लैपटॉप
+2374	laptop keyboard	लैपटॉप कीबोर्ड
+2375	larva	लार्वा
+2376	lasagne	लज़ान्या
+2377	laser	लेज़र
+2378	lash	बरौनी
+2379	lasso	फंदा (लासो)
+2380	latch	सिटकनी
+2381	latex	लेटेक्स
+2382	latte	लाते
+2383	laugh	हँसी
+2384	launch	प्रक्षेपण
+2385	launch event	उत्पाद लॉन्च
+2386	launch party	लॉन्च पार्टी
+2387	laundromat	लॉन्ड्रोमैट
+2388	laundry	धुलाई के कपड़े
+2389	laundry basket	धुलाई की टोकरी
+2390	laundry room	धुलाई कक्ष
+2391	lava	लावा
+2392	lavender	लैवेंडर
+2393	lawn	लॉन
+2394	lawn wedding	बाग़ में शादी
+2395	lawyer	वकील
+2396	lay	लेटना
+2397	lead	नेतृत्व करना
+2398	lead singer	मुख्य गायक
+2399	lead to	की ओर ले जाना
+2400	leader	नेता
+2401	leak	रिसाव
+2402	lean	झुकना (टेक लगाना)
+2403	learn	सीखना
+2404	leash	पट्टा (कुत्ते का)
+2405	leather	चमड़ा
+2406	leather jacket	चमड़े की जैकेट
+2407	leather shoe	चमड़े के जूते
+2408	speech	भाषण
+2409	lecture hall	व्याख्यान हॉल
+2410	lecture room	व्याख्यान कक्ष
+2411	ledge	छज्जा
+2412	leftover	बचा हुआ खाना
+2413	leg	टाँग
+2414	legend	किंवदंती
+2415	legging	लेगिंग्स
+2416	legislative chamber	विधान सभा कक्ष
+2417	lego	लेगो
+2418	legume	दलहन
+2419	lemon	नींबू
+2420	lemon juice	नींबू का रस
+2421	lemonade	नींबू पानी
+2422	lemur	लीमर
+2423	lens	लेंस
+2424	lens flare	लेंस की चौंध
+2425	lentil	मसूर
+2426	leopard	तेंदुआ
+2427	leotard	लियोटार्ड
+2428	tights	टाइट्स
+2429	leprechaun	बौना भूत
+2430	lesson	पाठ
+2431	letter	पत्र
+2432	mailbox	लेटरबॉक्स
+2433	letter logo	अक्षर लोगो
+2434	lettering	लेखन (अक्षरांकन)
+2435	lettuce	सलाद पत्ता
+2436	level	स्पिरिट लेवल
+2437	library	पुस्तकालय
+2438	license	लाइसेंस
+2439	license plate	नंबर प्लेट
+2440	lichen	लाइकेन
+2441	lick	चाटना
+2442	lid	ढक्कन
+2443	lie	लेटे रहना
+2444	life belt	जीवन रक्षक रिंग
+2445	life jacket	लाइफ़ जैकेट
+2446	lifeboat	जीवन रक्षक नौका
+2447	lifeguard	जीवनरक्षक
+2448	lift	उठाना (भार)
+2449	light fixture	प्रकाश उपकरण
+2450	light show	लाइट शो
+2451	light switch	बत्ती का स्विच
+2452	lighting	प्रकाश व्यवस्था
+2453	lightning	बिजली (आसमानी)
+2454	lightning rod	तड़ित चालक
+2455	lilac	बकायन
+2456	lily	कुमुदिनी
+2457	limb	अंग
+2458	lime	नीबू (कागज़ी)
+2459	limestone	चूना पत्थर
+2460	limo	लिमोज़ीन
+2461	line	रेखा
+2462	line art	रेखा कला
+2463	line up	क़तार
+2464	linen	लिनन
+2465	liner	यात्री जहाज़
+2466	lion	शेर
+2467	lip balm	लिप बाम
+2468	lipstick	लिपस्टिक
+2469	liquid	द्रव
+2470	liquor store	शराब की दुकान
+2471	list	सूची
+2472	litchi	लीची
+2473	live	लाइव
+2474	livestock	पशुधन
+2475	living room	लिविंग रूम
+2476	living space	रहने की जगह
+2477	lizard	छिपकली
+2478	load	भार
+2479	loading dock	लोडिंग डॉक
+2480	loafer	लोफ़र
+2481	hallway	दालान
+2482	locate	स्थान पता करना
+2483	lock	ताला
+2484	lock chamber	जलबंधक कक्ष
+2485	locker	लॉकर
+2486	loft	लॉफ़्ट
+2487	log	लट्ठा
+2488	log cabin	लकड़ी का केबिन
+2489	logo	लोगो
+2490	loki	लोकी
+2491	long hair	लंबे बाल
+2492	longboard	लॉन्गबोर्ड
+2493	loom	करघा
+2494	loop	फंदा
+2495	lose	हारना
+2496	lottery	लॉटरी
+2497	lotus	कमल
+2498	love	प्रेम
+2499	loveseat	दो सीटों वाला सोफ़ा
+2500	luggage	सामान
+2501	lumber	इमारती लकड़ी
+2502	lumberjack	लकड़हारा
+2503	lunch	दोपहर का भोजन
+2504	lunch box	टिफ़िन बॉक्स
+2505	lush	हरा-भरा
+2506	luxury	विलासिता
+2507	luxury yacht	आलीशान नौका
+2508	mac	मैक
+2509	macadamia	मैकाडामिया
+2510	macaque	मकाक
+2511	macaroni	मैकरोनी
+2512	macaw	मकाउ तोता
+2513	machete	छुरा
+2514	machine	मशीन
+2515	machine gun	मशीनगन
+2516	magazine	पत्रिका
+2517	magic	जादू
+2518	magician	जादूगर
+2519	magnet	चुंबक
+2520	magnifying glass	आवर्धक लेंस
+2521	magnolia	मैग्नोलिया
+2522	magpie	मैगपाई
+2523	mahjong	माहजोंग
+2524	mahout	महावत
+2525	maid	नौकरानी
+2526	chain mail	ज़िरह बख़्तर
+2527	mail slot	चिट्ठी की दरार
+2528	make	बनाना
+2529	makeover	रूप परिवर्तन
+2530	makeup artist	मेकअप कलाकार
+2531	makeup tool	मेकअप सामग्री
+2532	mallard	मलार्ड
+2533	mallard duck	मलार्ड बत्तख़
+2534	mallet	लकड़ी का हथौड़ा
+2535	mammal	स्तनधारी
+2536	mammoth	मैमथ
+2537	man	आदमी
+2538	management	प्रबंधन
+2539	manager	प्रबंधक
+2540	manatee	मैनाटी
+2541	mandala	मंडल
+2542	mandarin orange	संतरा (मैंडरिन)
+2543	mandarine	किन्नू
+2544	mane	अयाल
+2545	manga	मांगा
+2546	manger	नाँद
+2547	mango	आम
+2548	mangosteen	मैंगोस्टीन
+2549	mangrove	मैंग्रोव
+2550	manhattan	मैनहट्टन
+2551	manhole	मैनहोल
+2552	manhole cover	मैनहोल का ढक्कन
+2553	manicure	मैनीक्योर
+2554	mannequin	पुतला
+2555	manor house	हवेली (जागीर)
+2556	mansion	हवेली
+2557	mantid	प्रेयिंग मैंटिस
+2558	mantle	अंगीठी का ताक़
+2559	manufactured home	प्रीफ़ैब घर
+2560	manufacturing	विनिर्माण
+2561	manuscript	पांडुलिपि
+2562	map	नक़्शा
+2563	maple	मेपल
+2564	maple leaf	मेपल का पत्ता
+2565	maple syrup	मेपल सिरप
+2566	maraca	माराकास
+2567	marathon	मैराथन
+2568	marble	संगमरमर
+2569	march	मार्च
+2570	marching band	मार्चिंग बैंड
+2571	mare	घोड़ी
+2572	marigold	गेंदा
+2573	marine	नौसैनिक
+2574	marine invertebrate	समुद्री अकशेरुकी
+2575	marine mammal	समुद्री स्तनधारी
+2576	puppet	कठपुतली
+2577	mark	निशान
+2578	market	बाज़ार (हाट)
+2579	market square	बाज़ार चौक
+2580	market stall	बाज़ार की दुकान
+2581	marriage	विवाह
+2582	martial	मार्शल आर्ट
+2583	martial artist	मार्शल आर्टिस्ट
+2584	martial arts gym	मार्शल आर्ट जिम
+2585	martini	मार्टिनी
+2586	martini glass	मार्टिनी गिलास
+2587	mascara	मस्कारा
+2588	mascot	शुभंकर
+2589	mashed potato	मसले हुए आलू
+2590	masher	आलू मसलने का औज़ार
+2591	mask	मुखौटा
+2592	massage	मालिश
+2593	mast	मस्तूल
+2594	mat	चटाई
+2595	matador	मैटाडोर
+2596	match	माचिस की तीली
+2597	matchbox	माचिस
+2598	material	सामग्री
+2599	mattress	गद्दा
+2600	mausoleum	मकबरा
+2601	maxi dress	मैक्सी ड्रेस
+2602	meal	भोजन (एक बार का)
+2603	measuring cup	मापने का कप
+2604	measuring tape	मापने का फ़ीता
+2605	meat	मांस
+2606	meatball	मीटबॉल
+2607	mechanic	मिस्त्री
+2608	mechanical fan	बिजली का पंखा
+2609	medal	पदक
+2610	media	मीडिया
+2611	medical equipment	चिकित्सा उपकरण
+2612	medical image	चिकित्सा छवि
+2613	medical staff	चिकित्सा कर्मी
+2614	medicine cabinet	दवा की अलमारी
+2615	medieval	मध्यकालीन
+2616	medina	मदीना (पुराना शहर)
+2617	meditation	ध्यान
+2618	meerkat	मीरकैट
+2619	meet	मिलना
+2620	melon	ख़रबूज़ा (मेलन)
+2621	monument	स्मारक
+2622	menu	मेन्यू
+2623	mermaid	जलपरी
+2624	net	जाल
+2625	mess	अव्यवस्था
+2626	messenger bag	मैसेंजर बैग
+2627	metal	धातु
+2628	metal artist	मेटल संगीतकार
+2629	metal detector	धातु संसूचक
+2630	meter	मीटर
+2631	mezzanine	मेज़ानाइन
+2632	microphone	माइक्रोफ़ोन
+2633	microscope	सूक्ष्मदर्शी
+2634	microwave	माइक्रोवेव
+2635	midnight	आधी रात
+2636	milestone	मील का पत्थर
+2637	military uniform	सैन्य वर्दी
+2638	milk	दूध
+2639	milk can	दूध का डिब्बा
+2640	milk tea	दूध वाली चाय
+2641	milkshake	मिल्कशेक
+2642	mill	चक्की
+2643	mine	खदान
+2644	miner	खनिक
+2645	mineral	खनिज
+2646	mineral water	मिनरल वाटर
+2647	miniskirt	मिनी स्कर्ट
+2648	miniature	लघु मॉडल
+2649	minibus	मिनीबस
+2650	minister	मंत्री
+2651	minivan	मिनीवैन
+2652	mint	पुदीना
+2653	mint candy	पुदीने की गोली
+2654	mirror	आईना
+2655	miss	कुमारी
+2656	missile	मिसाइल
+2657	mission	मिशन
+2658	mistletoe	मिसलटो
+2659	mix	मिलाना
+2660	mixer	मिक्सर
+2661	mixing bowl	मिक्सिंग बाउल
+2662	mixture	मिश्रण
+2663	moat	खाई (क़िले की)
+2664	mobility scooter	मोबिलिटी स्कूटर
+2665	model	मॉडल
+2666	model car	मॉडल कार
+2667	modern	आधुनिक
+2668	modern tower	आधुनिक मीनार
+2669	moisture	नमी
+2670	mold	फफूँद
+2671	molding	सजावटी पट्टी
+2672	mole	छछूंदर
+2673	monarch	सम्राट
+2674	money	पैसा
+2675	monitor	मॉनिटर
+2676	monk	भिक्षु
+2677	monkey	बंदर
+2678	monkey wrench	पाना (रिंच)
+2679	monochrome	श्वेत-श्याम
+2680	monocycle	एक पहिया साइकिल
+2681	monster truck	मॉन्स्टर ट्रक
+2682	moon	चाँद
+2683	moon cake	मूनकेक
+2684	moonlight	चाँदनी
+2685	moor	दलदली भूमि
+2686	moose	मूस
+2687	swab	रुई की तीली
+2688	moped	मोपेड
+2689	morning	सुबह
+2690	morning fog	सुबह का कोहरा
+2691	morning light	सुबह की रोशनी
+2692	morning sun	सुबह का सूरज
+2693	mortar	खरल
+2694	mosaic	पच्चीकारी
+2695	mosque	मस्जिद
+2696	mosquito	मच्छर
+2697	moss	काई
+2698	motel	मोटल
+2699	moth	पतंगा
+2700	mother	माँ
+2701	motherboard	मदरबोर्ड
+2702	motif	रूपांकन
+2703	sport	खेल (स्पोर्ट)
+2704	motor	मोटर
+2705	motorbike	मोटरबाइक
+2706	motorcycle	मोटरसाइकिल
+2707	motorcycle helmet	मोटरसाइकिल हेलमेट
+2708	motorcycle racer	मोटरसाइकिल रेसर
+2709	motorcyclist	मोटरसाइकिल सवार
+2710	motorsport	मोटरस्पोर्ट
+2711	mound	टीला
+2712	mountain	पहाड़
+2713	mountain bike	माउंटेन बाइक
+2714	mountain biker	माउंटेन बाइकर
+2715	mountain biking	माउंटेन बाइकिंग
+2716	mountain gorilla	पहाड़ी गोरिल्ला
+2717	mountain lake	पहाड़ी झील
+2718	mountain landscape	पहाड़ी परिदृश्य
+2719	mountain pass	दर्रा
+2720	mountain path	पहाड़ी पगडंडी
+2721	mountain range	पर्वत श्रृंखला
+2722	mountain river	पहाड़ी नदी
+2723	mountain snowy	बर्फ़ीला पहाड़
+2724	mountain stream	पहाड़ी नाला
+2725	mountain view	पहाड़ का दृश्य
+2726	mountain village	पहाड़ी गाँव
+2727	mountaineer	पर्वतारोही (पेशेवर)
+2728	mountaineering bag	पर्वतारोहण बैग
+2729	mouse	चूहा
+2730	mousepad	माउस पैड
+2731	mousetrap	चूहेदानी
+2732	mouth	मुँह
+2733	mouthwash	माउथवॉश
+2734	move	हिलना
+2735	movie poster	फ़िल्म पोस्टर
+2736	movie ticket	फ़िल्म टिकट
+2737	mower	घास काटने की मशीन
+2738	mp3 player	MP3 प्लेयर
+2739	mr	श्रीमान
+2740	mud	कीचड़
+2741	muffin	मफ़िन
+2742	mug	मग
+2743	mulberry	शहतूत
+2744	mulch	पलवार
+2745	mule	खच्चर
+2746	municipality	नगरपालिका
+2747	mural	भित्ति चित्र
+2748	muscle	मांसपेशी
+2749	muscle car	मसल कार
+2750	museum	संग्रहालय
+2751	mushroom	मशरूम
+2752	music	संगीत
+2753	music festival	संगीत महोत्सव
+2754	music stool	पियानो स्टूल
+2755	music studio	रिकॉर्डिंग स्टूडियो
+2756	music video performer	म्यूज़िक वीडियो कलाकार
+2757	musical keyboard	कीबोर्ड (वाद्य)
+2758	musician	संगीतज्ञ
+2759	mussel	मसल्स
+2760	mustard	सरसों
+2761	mythology	पौराणिक कथा
+2762	nacho	नाचो
+2763	nail polish	नेल पॉलिश
+2764	nailfile	नेल फ़ाइल
+2765	nanny	आया
+2766	napkin	नैपकिन
+2767	narrow	संकरा
+2768	national flag	राष्ट्रीय ध्वज
+2769	nativity scene	जन्म का दृश्य (ईसा)
+2770	natural history museum	प्राकृतिक इतिहास संग्रहालय
+2771	nature	प्रकृति
+2772	nature reserve	प्राकृतिक अभयारण्य
+2773	navigation	नेविगेशन
+2774	navratri	नवरात्रि
+2775	navy	नौसेना
+2776	nebula	निहारिका
+2777	neck	गर्दन
+2778	neckband	गले का पट्टा
+2779	necklace	हार
+2780	neckline	गला (पोशाक)
+2781	nectar	मकरंद
+2782	nectarine	नेक्टराइन
+2783	needle	सुई
+2784	neighbor	पड़ोसी
+2785	neighbourhood	पड़ोस
+2786	neon	नियॉन
+2787	neon light	नियॉन लाइट
+2788	nerve	तंत्रिका
+2789	nest	घोंसला
+2790	new year	नया साल
+2791	newborn	नवजात
+2792	newfoundland	न्यूफ़ाउंडलैंड कुत्ता
+2793	newlywed	नवविवाहित
+2794	news	समाचार
+2795	news conference	प्रेस कॉन्फ़्रेंस
+2796	newsstand	अख़बार स्टॉल
+2797	night	रात
+2798	night market	रात्रि बाज़ार
+2799	night sky	रात का आसमान
+2800	night view	रात का दृश्य
+2801	nightclub	नाइटक्लब
+2802	nightstand	बेडसाइड टेबल
+2803	noodle	नूडल
+2804	nose	नाक
+2805	noseband	नाक का पट्टा
+2806	note	नोट
+2807	notebook	नोटबुक
+2808	notepad	नोटपैड
+2809	notepaper	नोट पर्ची
+2810	notice	सूचना
+2811	number icon	संख्या चिह्न
+2812	nun	नन
+2813	nurse	नर्स
+2814	nursery	शिशु कक्ष
+2815	nursing home	वृद्धाश्रम
+2816	nut	मेवा
+2817	nutcracker	सरौता
+2818	oak	बलूत
+2819	oak tree	बलूत का पेड़
+2820	oar	पतवार
+2821	oasis	नख़लिस्तान
+2822	oast house	हॉप सुखाने का घर
+2823	oatmeal	दलिया
+2824	oats	जई
+2825	obelisk	स्तूपिका
+2826	observation tower	अवलोकन टावर
+2827	observatory	वेधशाला
+2828	obstacle course	बाधा दौड़ मार्ग
+2829	sea	समुद्र
+2830	octopus	ऑक्टोपस
+2831	offer	प्रस्ताव
+2832	office	दफ़्तर
+2833	office building	कार्यालय भवन
+2834	office chair	दफ़्तर की कुर्सी
+2835	office cubicle	ऑफ़िस क्यूबिकल
+2836	office desk	दफ़्तर की मेज़
+2837	office supply	कार्यालय सामग्री
+2838	office window	दफ़्तर की खिड़की
+2839	officer	अफ़सर
+2840	official	सरकारी अधिकारी
+2841	oil	तेल
+2842	oil lamp	तेल का दीया
+2843	oil painting	तैल चित्र
+2844	oilrig	तेल रिग
+2845	okra	भिंडी
+2846	old photo	पुरानी फ़ोटो
+2847	olive	जैतून
+2848	olive oil	जैतून का तेल
+2849	olive tree	जैतून का पेड़
+2850	omelet	आमलेट
+2851	onion	प्याज़
+2852	onion ring	प्याज़ के छल्ले
+2853	opal	ओपल
+2854	open	खुला
+2855	opening	छिद्र
+2856	opening ceremony	उद्घाटन समारोह
+2857	opera	ओपेरा
+2858	opera house	ओपेरा हाउस
+2859	operate	संचालन करना
+2860	operating room	ऑपरेशन थिएटर
+2861	operation	ऑपरेशन
+2862	optical shop	चश्मे की दुकान
+2863	orangutan	ओरंगउटान
+2864	orange	संतरा
+2865	orange juice	संतरे का रस
+2866	orange tree	संतरे का पेड़
+2867	orangery	ऑरेंजरी
+2868	orbit	कक्षा (परिक्रमा)
+2869	orchard	फलों का बाग़
+2870	orchestra pit	ऑर्केस्ट्रा पिट
+2871	orchid	ऑर्किड
+2872	order	ऑर्डर
+2873	organization	संगठन
+2874	origami	ओरिगामी
+2875	ornament	आभूषण (सजावटी)
+2876	osprey	मछलीमार चील
+2877	ostrich	शुतुरमुर्ग
+2878	otter	ऊदबिलाव (ऑटर)
+2879	out	बाहर
+2880	outcrop	चट्टानी उभार
+2881	outdoor	खुले में
+2882	outhouse	बाहरी शौचालय
+2883	electric outlet	बिजली का सॉकेट
+2884	outline	रूपरेखा
+2885	oval	अंडाकार
+2886	oven	ओवन
+2887	overall	डंगरी
+2888	overcoat	ओवरकोट
+2889	overpass	फ़्लाईओवर
+2890	owl	उल्लू
+2891	oyster	सीप (ऑयस्टर)
+2892	teething ring	दाँत निकलने का छल्ला
+2893	pack	पैक
+2894	package	पार्सल
+2895	paddock	घोड़ों का बाड़ा
+2896	police van	पुलिस वैन
+2897	padlock	ताला (पैडलॉक)
+2898	paella	पाएया
+2899	pagoda	पैगोडा
+2900	pain	दर्द
+2901	paint brush	पेंटब्रश
+2902	painter	चित्रकार
+2903	paisley bandanna	पैस्ले बंडाना
+2904	palace	महल
+2905	palette	रंग पट्टिका
+2906	paling	खपच्ची की बाड़
+2907	pall	कफ़न
+2908	palm tree	ताड़ का पेड़
+2909	pan	कड़ाही
+2910	pancake	पैनकेक
+2911	panda	पांडा
+2912	panel	पैनल
+2913	panorama	पैनोरमा
+2914	pansy	पैंसी
+2915	pant	पतलून
+2916	pantry	भंडार कक्ष
+2917	pants	पैंट
+2918	pantyhose	पैंटीहोज़
+2919	papaya	पपीता
+2920	paper	काग़ज़
+2921	paper bag	काग़ज़ का थैला
+2922	paper cutter	काग़ज़ कटर
+2923	paper lantern	काग़ज़ की लालटेन
+2924	paper plate	काग़ज़ की प्लेट
+2925	paper towel	पेपर टॉवल
+2926	paperback book	पेपरबैक
+2927	paperweight	पेपरवेट
+2928	parachute	पैराशूट
+2929	parade	परेड
+2930	paradise	स्वर्ग
+2931	parrot	तोता
+2932	paramedic	पैरामेडिक
+2933	paraquet	तोता (पैराकीट)
+2934	parasail	पैरासेलिंग
+2935	paratrooper	छाताधारी सैनिक
+2936	parchment	चर्मपत्र
+2937	parish	पल्ली
+2938	park	पार्क
+2939	park bench	पार्क की बेंच
+2940	parking	पार्किंग करना
+2941	parking garage	पार्किंग गैराज
+2942	parking meter	पार्किंग मीटर
+2943	parking sign	पार्किंग चिह्न
+2944	parliament	संसद
+2945	parsley	अजमोद
+2946	participant	प्रतिभागी
+2947	partner	साथी
+2948	partridge	तीतर
+2949	party	पार्टी
+2950	party hat	पार्टी टोपी
+2951	pass	पास
+2952	passage	मार्ग
+2953	passbook	पासबुक
+2954	passenger	यात्री
+2955	passenger ship	यात्री जहाज़ (पोत)
+2956	passenger train	यात्री ट्रेन
+2957	passion fruit	कृष्णफल
+2958	passport	पासपोर्ट
+2959	pasta	पास्ता
+2960	paste	पेस्ट
+2961	pastry	पेस्ट्री
+2962	pasture	चरागाह
+2963	patch	पैच
+2964	patient	मरीज़
+2965	pattern	पैटर्न
+2966	pavement	फ़ुटपाथ
+2967	pavilion	मंडप
+2968	paw	पंजा (पशु)
+2969	pay	भुगतान
+2970	payphone	सार्वजनिक फ़ोन
+2971	pea	मटर
+2972	peace	शांति
+2973	peach	आड़ू
+2974	peacock	मोर
+2975	peak	चोटी
+2976	peanut	मूँगफली
+2977	peanut butter	पीनट बटर
+2978	pear	नाशपाती
+2979	pearl	मोती
+2980	pebble	कंकड़
+2981	pecan	पेकान
+2982	pedestrian	पैदल यात्री (राहगीर)
+2983	pedestrian bridge	पैदल यात्री पुल
+2984	pedestrian street	पैदल सड़क
+2985	peel	छिलका
+2986	peeler	छीलनी
+2987	pegboard	पेगबोर्ड
+2988	pegleg	लकड़ी की टाँग
+2989	pelican	हवासील
+2990	pen	क़लम
+2991	penalty kick	पेनल्टी किक
+2992	pencil	पेंसिल
+2993	pencil case	पेंसिल बॉक्स
+2994	pencil sharpener	शार्पनर
+2995	pencil skirt	पेंसिल स्कर्ट
+2996	pendant	लॉकेट
+2997	pendulum	लोलक
+2998	penguin	पेंगुइन
+2999	peninsula	प्रायद्वीप
+3000	pennant	तिकोना झंडा
+3001	penny	पेनी
+3002	piggy bank	गुल्लक
+3003	peony	पियोनी
+3004	pepper	काली मिर्च
+3005	pepper grinder	काली मिर्च की चक्की
+3006	peppercorn	काली मिर्च का दाना
+3007	pepperoni	पेपरोनी
+3008	perch	पर्च मछली
+3009	perform	प्रस्तुत करना
+3010	performance	प्रस्तुति
+3011	performance arena	प्रदर्शन हॉल
+3012	perfume	इत्र
+3013	pergola	पर्गोला
+3014	persian cat	फ़ारसी बिल्ली
+3015	persimmon	तेंदू फल
+3016	personal care	व्यक्तिगत देखभाल
+3017	personal flotation device	तैरने का उपकरण
+3018	pest	कीट (हानिकारक)
+3019	pet	पालतू जानवर
+3020	pet shop	पालतू जानवरों की दुकान
+3021	pet store	पेट स्टोर
+3022	petal	पंखुड़ी
+3023	petunia	पेटूनिया
+3024	church bench	गिरजाघर की बेंच
+3025	pheasant	तीतर (फ़ेज़ेंट)
+3026	phenomenon	घटना
+3027	philosopher	दार्शनिक
+3028	phone	टेलीफ़ोन
+3029	phonebook	टेलीफ़ोन निर्देशिका
+3030	record player	रिकॉर्ड प्लेयर
+3031	photo	फ़ोटो
+3032	photo booth	फ़ोटो बूथ
+3033	photo frame	फ़ोटो फ़्रेम
+3034	photography	फ़ोटोग्राफ़ी
+3035	physicist	भौतिक विज्ञानी
+3036	physics laboratory	भौतिकी प्रयोगशाला
+3037	pianist	पियानोवादक
+3038	piano	पियानो
+3039	plectrum	मिज़राब
+3040	pick up	उठा लेना
+3041	pickle	अचार
+3042	picnic	पिकनिक
+3043	picnic area	पिकनिक स्थल
+3044	picnic basket	पिकनिक टोकरी
+3045	picnic table	पिकनिक मेज़
+3046	picture	तस्वीर
+3047	picture frame	तस्वीर का फ़्रेम
+3048	pie	पाई
+3049	pigeon	कबूतर
+3050	pilgrim	तीर्थयात्री
+3051	tablet	टैबलेट
+3052	pillow	तकिया
+3053	pilot	पायलट
+3054	pilot boat	पायलट नाव
+3055	pin	पिन बैज
+3056	pine	चीड़
+3057	pine cone	चीड़ का शंकु
+3058	pine forest	चीड़ का जंगल
+3059	pine nut	चिलगोज़ा
+3060	pineapple	अनानास
+3061	table tennis table	टेबल टेनिस मेज़
+3062	table tennis	टेबल टेनिस
+3063	pink	गुलाबी
+3064	pint	पिंट
+3065	pipa	पीपा (वाद्य)
+3066	pipe	पाइप
+3067	pipe bowl	पाइप का कटोरा
+3068	pirate	समुद्री डाकू
+3069	pirate flag	समुद्री डाकू का झंडा
+3070	pirate ship	समुद्री डाकू जहाज़
+3071	pistachio	पिस्ता
+3072	ski slope	स्की ढलान
+3073	pocket bread	पिटा ब्रेड
+3074	pitaya	ड्रैगन फ़्रूट
+3075	pitbull	पिटबुल
+3076	pitch	पिच
+3077	pitcher	घड़ा (जग)
+3078	pitcher plant	घटपर्णी
+3079	pitchfork	पंजा (कृषि)
+3080	pizza	पिज़्ज़ा
+3081	pizza cutter	पिज़्ज़ा कटर
+3082	pizza pan	पिज़्ज़ा पैन
+3083	pizzeria	पिज़्ज़ेरिया
+3084	placard	तख़्ती
+3085	place	स्थान
+3086	place mat	टेबल मैट
+3087	plaid	चारख़ाना
+3088	plain	मैदान
+3089	plan	योजना
+3090	planet	ग्रह
+3091	planet earth	पृथ्वी ग्रह
+3092	plank	तख़्ता (पटरा)
+3093	plant	पौधा
+3094	plantation	बागान
+3095	planting	रोपण
+3096	plaque	पट्टिका
+3097	plaster	प्लास्टर
+3098	plastic	प्लास्टिक
+3099	plasticine	प्लास्टिसिन
+3100	plateau	पठार (ऊँचा)
+3101	platform	प्लेटफ़ॉर्म
+3102	platinum	प्लैटिनम
+3103	platter	परोसने की थाली
+3104	play	खेलना
+3105	play badminton	बैडमिंटन खेलना
+3106	play baseball	बेसबॉल खेलना
+3107	play basketball	बास्केटबॉल खेलना
+3108	play billiard	बिलियर्ड्स खेलना
+3109	play football	फ़ुटबॉल खेलना
+3110	play pong	टेबल टेनिस खेलना
+3111	play tennis	टेनिस खेलना
+3112	play volleyball	वॉलीबॉल खेलना
+3113	player	खिलाड़ी (प्लेयर)
+3114	playground	खेल का मैदान (बच्चों का)
+3115	playhouse	खेलघर
+3116	playing card	ताश का पत्ता
+3117	playing chess	शतरंज खेलना
+3118	playing golf	गोल्फ़ खेलना
+3119	playing mahjong	माहजोंग खेलना
+3120	playingfield	खेल मैदान
+3121	playpen	बच्चों का बाड़ा
+3122	playroom	खेल कक्ष
+3123	plaza	प्लाज़ा
+3124	plier	प्लायर
+3125	plot	भूखंड
+3126	plow	हल
+3127	plug	प्लग
+3128	plug hat	ऊँची टोपी
+3129	plum	आलूबुख़ारा
+3130	plumber	प्लंबर
+3131	plumbing fixture	नलसाज़ी फ़िटिंग
+3132	plume	कलगी
+3133	plywood	प्लाईवुड
+3134	pocket	जेब
+3135	pocket watch	जेब घड़ी
+3136	pocketknife	जेबी चाकू
+3137	pod	फली (छिलका)
+3138	podium	मंच
+3139	poetry	कविता
+3140	poinsettia	पॉइन्सेटिया
+3141	point	बिंदु
+3142	pointer	सूचक
+3143	poker card	पोकर कार्ड
+3144	poker chip	पोकर चिप
+3145	poker table	पोकर टेबल
+3146	pole	डंडा
+3147	polecat	पोलकैट
+3148	police	पुलिस
+3149	police car	पुलिस कार
+3150	police dog	पुलिस कुत्ता
+3151	police station	पुलिस थाना
+3152	politician	राजनेता
+3153	polka dot	पोल्का डॉट
+3154	pollen	पराग
+3155	pollution	प्रदूषण
+3156	polo	पोलो
+3157	polo neck	पोलो नेक
+3158	polo shirt	पोलो शर्ट
+3159	pomegranate	अनार
+3160	pomeranian	पोमेरेनियन
+3161	poncho	पोंचो
+3162	pond	तालाब
+3163	ponytail	पोनीटेल
+3164	poodle	पूडल
+3165	pool	स्विमिंग पूल
+3166	pop	पॉप
+3167	pop artist	पॉप गायक
+3168	popcorn	पॉपकॉर्न
+3169	pope	पोप
+3170	poppy	पोस्ता
+3171	porcelain	पोर्सिलेन
+3172	porch	बरामदा
+3173	pork	सूअर का मांस
+3174	porridge	दलिया (पॉरिज)
+3175	portable battery	पावर बैंक
+3176	portal	प्रवेशद्वार (भव्य)
+3177	portfolio	पोर्टफ़ोलियो
+3178	porthole	पोर्टहोल
+3179	portrait	पोर्ट्रेट
+3180	portrait session	पोर्ट्रेट सत्र
+3181	pose	पोज़
+3182	possum	पोसम
+3183	post	खंभा
+3184	post office	डाकघर
+3185	stamp	डाक टिकट
+3186	postcard	पोस्टकार्ड
+3187	poster	पोस्टर
+3188	poster page	पोस्टर पृष्ठ
+3189	pot	बर्तन (पतीला)
+3190	potato	आलू
+3191	potato chip	आलू चिप्स
+3192	potato salad	आलू सलाद
+3193	potholder	पॉटहोल्डर
+3194	potty	बच्चों का पॉटी
+3195	pouch	थैली
+3196	poultry	मुर्ग़ी पालन पक्षी
+3197	pound	पाउंड
+3198	pour	उड़ेलना
+3199	powder	पाउडर
+3200	power line	बिजली की लाइन
+3201	power plugs and sockets	प्लग और सॉकेट
+3202	power see	पावर आरी
+3203	power station	बिजलीघर
+3204	practice	अभ्यास
+3205	Prague Castle	प्राग क़िला
+3206	prayer	प्रार्थना
+3207	preacher	उपदेशक
+3208	premiere	प्रीमियर
+3209	prescription	पर्चा (दवा)
+3210	show	शो
+3211	presentation	प्रस्तुतीकरण
+3212	president	राष्ट्रपति
+3213	press room	प्रेस कक्ष
+3214	pressure cooker	प्रेशर कुकर
+3215	pretzel	प्रेट्ज़ेल
+3216	prince	राजकुमार
+3217	princess	राजकुमारी
+3218	print	छाप
+3219	printed page	मुद्रित पृष्ठ
+3220	printer	प्रिंटर
+3221	printing	छपाई
+3222	prison	जेल
+3223	produce	ताज़ी उपज
+3224	product	उत्पाद
+3225	profession	पेशा
+3226	professional	पेशेवर
+3227	professor	प्रोफ़ेसर
+3228	project picture	परियोजना चित्र
+3229	projection screen	प्रोजेक्शन स्क्रीन
+3230	projector	प्रोजेक्टर
+3231	prom	प्रॉम
+3232	promenade	सैरगाह
+3233	propeller	प्रोपेलर
+3234	prophet	पैग़ंबर
+3235	proposal	विवाह प्रस्ताव
+3236	protective suit	सुरक्षात्मक सूट
+3237	protest	विरोध प्रदर्शन
+3238	protester	प्रदर्शनकारी
+3239	publication	प्रकाशन
+3240	publicity portrait	प्रचार पोर्ट्रेट
+3241	ice hockey	आइस हॉकी
+3242	pudding	पुडिंग
+3243	puddle	पोखर
+3244	puff	क्रीम पफ़
+3245	puffin	पफ़िन
+3246	pug	पग
+3247	pull	खींचना (पुल)
+3248	pulpit	व्यासपीठ
+3249	pulse	नाड़ी
+3250	pump	पंप
+3251	pumpkin	कद्दू
+3252	pumpkin pie	कद्दू पाई
+3253	pumpkin seed	कद्दू के बीज
+3254	punch bag	पंचिंग बैग
+3255	punch	घूँसा
+3256	student	विद्यार्थी
+3257	purple	बैंगनी
+3258	push	धक्का देना
+3259	putt	पट
+3260	puzzle	पहेली
+3261	tower	मीनार
+3262	pyramid	पिरामिड
+3263	python	अजगर
+3264	qr code	QR कोड
+3265	quail	बटेर
+3266	quarry	खदान (पत्थर)
+3267	quarter	चौथाई
+3268	quartz	स्फटिक
+3269	queen	रानी
+3270	quesadilla	केसाडिया
+3271	queue	क़तार (प्रतीक्षा)
+3272	quiche	कीश
+3273	quilt	गद्देदार रज़ाई
+3274	quilting	क्विल्टिंग
+3275	quote	उद्धरण
+3276	rabbit	ख़रगोश
+3277	raccoon	रैकून
+3278	race	दौड़
+3279	race track	रेस ट्रैक
+3280	raceway	रेसवे
+3281	race car	रेस कार
+3282	racket	रैकेट
+3283	radar	रडार
+3284	radiator	रेडिएटर
+3285	radio	रेडियो
+3286	raft	बेड़ा (लकड़ी)
+3287	rag doll	कपड़े की गुड़िया
+3288	rail	रेल पटरी
+3289	railcar	रेल डिब्बा
+3290	railroad	रेलमार्ग
+3291	railroad bridge	रेल पुल
+3292	railway line	रेल लाइन
+3293	railway station	रेलवे स्टेशन
+3294	rain	बारिश
+3295	rain boot	रबड़ के जूते
+3296	rainbow	इंद्रधनुष
+3297	rainbow trout	रेनबो ट्राउट
+3298	raincoat	बरसाती
+3299	rainforest	वर्षावन
+3300	rainy	बरसाती (मौसम)
+3301	raisin	किशमिश
+3302	rake	पंजा (रेक)
+3303	ram	मेढ़ा
+3304	ramp	रैंप (ढलान)
+3305	rapeseed	सरसों का पौधा
+3306	rapid	तेज़ धारा
+3307	rapper	रैपर
+3308	raspberry	रसभरी
+3309	rat	बड़ा चूहा
+3310	ratchet	रैचेट
+3311	raven	काला कौआ
+3312	ravine	खड्ड
+3313	ray	शंकुश मछली
+3314	razor	उस्तरा
+3315	razor blade	रेज़र ब्लेड
+3316	read	पढ़ना
+3317	reading	पठन
+3318	reamer	रीमर
+3319	rear	पिछला भाग
+3320	rear light	पिछली बत्ती
+3321	rear view	पीछे का दृश्य
+3322	rearview mirror	रियर-व्यू मिरर
+3323	receipt	रसीद
+3324	receive	प्राप्त करना
+3325	reception	स्वागत कक्ष
+3326	recipe	व्यंजन विधि
+3327	record	रिकॉर्ड (ग्रामोफ़ोन)
+3328	record producer	संगीत निर्माता
+3329	recorder	रिकॉर्डर बाँसुरी
+3330	recording studio	रिकॉर्डिंग कक्ष
+3331	recreation room	मनोरंजन कक्ष
+3332	recreational vehicle	मोटरहोम
+3333	rectangle	आयत
+3334	recycling	पुनर्चक्रण
+3335	recycling bin	रीसाइक्लिंग डिब्बा
+3336	red	लाल
+3337	red carpet	लाल क़ालीन
+3338	red flag	लाल झंडा
+3339	red panda	लाल पांडा
+3340	red wine	रेड वाइन
+3341	redwood	रेडवुड
+3342	reed	सरकंडा
+3343	reef	रीफ़
+3344	reel	रील
+3345	referee	रेफ़री
+3346	reflect	प्रतिबिंबित करना
+3347	reflection	प्रतिबिंब
+3348	reflector	परावर्तक
+3349	register	कैश रजिस्टर
+3350	rein	रास
+3351	reindeer	रेनडियर
+3352	relax	आराम करना
+3353	release	विमोचन
+3354	relief	उभरी नक़्क़ाशी
+3355	religion	धर्म
+3356	religious	धार्मिक
+3357	relish	रेलिश
+3358	remain	अवशेष
+3359	remodel	नवीनीकरण
+3360	remote	रिमोट
+3361	remove	हटाना
+3362	repair	मरम्मत
+3363	repair shop	मरम्मत की दुकान
+3364	reptile	सरीसृप
+3365	rescue	बचाव
+3366	rescuer	बचावकर्ता
+3367	research	अनुसंधान
+3368	researcher	शोधकर्ता
+3369	reservoir	जलाशय
+3370	residence	आवास
+3371	residential neighborhood	आवासीय इलाक़ा
+3372	resin	राल
+3373	resort	रिज़ॉर्ट
+3374	resort town	पर्यटन नगर
+3375	restaurant kitchen	रेस्तराँ की रसोई
+3376	restaurant patio	रेस्तराँ का आँगन
+3377	restroom	शौचालय
+3378	retail	खुदरा व्यापार
+3379	retriever	रिट्रीवर
+3380	retro	रेट्रो
+3381	reveal	अनावरण
+3382	rhinoceros	गैंडा
+3383	rhododendron	बुरांश
+3384	rib	पसली
+3385	ribbon	रिबन
+3386	rice	चावल
+3387	rice cooker	राइस कुकर
+3388	rice field	धान का खेत
+3389	ride	सवारी
+3390	ridge	पर्वतश्रेणी
+3391	riding	सवारी करना
+3392	rifle	राइफ़ल
+3393	rim	रिम
+3394	ring	अंगूठी
+3395	riot	दंगा
+3396	ripple	लहर (हल्की)
+3397	rise	उदय
+3398	rise building	ऊँची इमारत
+3399	river	नदी
+3400	river bank	नदी का किनारा
+3401	river boat	नदी नाव
+3402	river valley	नदी घाटी
+3403	riverbed	नदी तल
+3404	road	सड़क
+3405	road sign	यातायात संकेत
+3406	road trip	रोड ट्रिप
+3407	roadside	सड़क किनारा
+3408	roast chicken	भुना चिकन
+3409	robe	चोगा (लबादा)
+3410	robin	रॉबिन
+3411	robot	रोबोट
+3412	stone	पत्थर
+3413	rock arch	चट्टानी मेहराब
+3414	rock artist	रॉक संगीतकार
+3415	rock band	रॉक बैंड
+3416	rock climber	चट्टान आरोही
+3417	rock climbing	चट्टान चढ़ाई
+3418	rock concert	रॉक कॉन्सर्ट
+3419	rock face	चट्टान की दीवार
+3420	rock formation	चट्टानी संरचना
+3421	rocker	रॉकर
+3422	rocket	रॉकेट
+3423	rocking chair	झूलने वाली कुर्सी
+3424	rocky	पथरीला
+3425	rodent	कृंतक
+3426	rodeo	रोडियो
+3427	rodeo arena	रोडियो अखाड़ा
+3428	roe	मछली के अंडे
+3429	roe deer	रो हिरण
+3430	roller	रोलर
+3431	coaster	रोलर कोस्टर
+3432	roller skate	रोलर स्केट
+3433	roller skates	रोलर स्केट्स
+3434	rolling pin	बेलन (रसोई)
+3435	romance	रोमांस
+3436	romantic	रोमानी
+3437	roof	छत
+3438	roof garden	छत का बग़ीचा
+3439	room	कमरा
+3440	room divider	कमरा विभाजक
+3441	root	जड़
+3442	root beer	रूट बीयर
+3443	rope bridge	रस्सी का पुल
+3444	rosary	माला (जप)
+3445	rose	गुलाब
+3446	rosemary	रोज़मेरी
+3447	rosy cloud	गुलाबी बादल
+3448	rottweiler	रॉटवीलर
+3449	round table	गोल मेज़
+3450	router	राउटर
+3451	row	पंक्ति
+3452	rowan	रोवन
+3453	royal	शाही
+3454	rubber stamp	रबड़ की मुहर
+3455	rubble	रोड़ी
+3456	rubik's cube	रूबिक क्यूब
+3457	ruby	माणिक
+3458	ruffle	झालर
+3459	rugby	रग्बी
+3460	rugby ball	रग्बी गेंद
+3461	rugby player	रग्बी खिलाड़ी
+3462	ruins	खंडहर
+3463	ruler	पैमाना (रूलर)
+3464	rum	रम
+3465	run	दौड़ना
+3466	runner	धावक
+3467	running shoe	दौड़ के जूते
+3468	rural	ग्रामीण
+3469	rust	ज़ंग
+3470	rustic	देहाती
+3471	rye	राई
+3472	sack	बोरी
+3473	saddle	काठी
+3474	saddlebag	काठी का थैला
+3475	safari	सफ़ारी
+3476	safe	तिजोरी
+3477	safety vest	सुरक्षा जैकेट
+3478	sage	सेज
+3479	sail	पाल
+3480	sailboat	पाल नौका
+3481	sailing	नौकायन
+3482	sailor	नाविक
+3483	squirrel monkey	गिलहरी बंदर
+3484	sake	साके
+3485	salad	सलाद
+3486	salad bowl	सलाद का कटोरा
+3487	salamander	सैलामैंडर
+3488	salami	सलामी
+3489	sale	सेल
+3490	salmon	सैल्मन
+3491	salon	सैलून
+3492	salsa	साल्सा
+3493	salt	नमक
+3494	salt and pepper shakers	नमक और मिर्च दानी
+3495	salt lake	खारी झील
+3496	salt marsh	खारा दलदल
+3497	salt shaker	नमकदानी
+3498	salute	सलामी देना
+3499	samoyed	सामोयड
+3500	samurai	समुराई
+3501	sand	रेत
+3502	sand bar	रेती (टापू)
+3503	sand box	रेत का गड्ढा
+3504	sand castle	रेत का महल
+3505	sand sculpture	रेत की मूर्ति
+3506	sandal	सैंडल
+3507	sandwich	सैंडविच
+3508	sanitary napkin	सैनिटरी नैपकिन
+3509	santa claus	सांता क्लॉज़
+3510	sapphire	नीलम
+3511	sardine	सार्डिन
+3512	sari	साड़ी
+3513	sashimi	साशिमी
+3514	satay	सटे
+3515	satchel	बस्ता
+3516	satellite	उपग्रह
+3517	satin	साटन
+3518	sauce	चटनी (सॉस)
+3519	saucer	तश्तरी
+3520	sauna	सॉना
+3521	sausage	सॉसेज
+3522	savanna	सवाना
+3523	saw	आरी
+3524	sawbuck	आरी घोड़ा
+3525	sax	सैक्सोफ़ोन
+3526	saxophonist	सैक्सोफ़ोन वादक
+3527	scaffold	मचान
+3528	scale	तराज़ू
+3529	scale model	स्केल मॉडल
+3530	scallop	स्कैलप
+3531	scar	निशान (घाव)
+3532	strawman	बिजूका
+3533	scarf	दुपट्टा (स्कार्फ़)
+3534	scene	दृश्य
+3535	scenery	नज़ारा
+3536	schnauzer	श्नौज़र
+3537	school	विद्यालय
+3538	school bus	स्कूल बस
+3539	school uniform	स्कूल वर्दी
+3540	schoolhouse	स्कूल भवन
+3541	schooner	स्कूनर
+3542	science	विज्ञान
+3543	science fiction film	विज्ञान कथा फ़िल्म
+3544	science museum	विज्ञान संग्रहालय
+3545	scientist	वैज्ञानिक
+3546	scissors	कैंची
+3547	wall lamp	दीवार लैंप
+3548	scone	स्कोन
+3549	scoop	स्कूप
+3550	scooter	स्कूटर
+3551	score	स्कोर
+3552	scoreboard	स्कोरबोर्ड
+3553	scorpion	बिच्छू
+3554	scout	स्काउट
+3555	scrambled egg	भुर्जी
+3556	scrap	कबाड़
+3557	scraper	खुरचनी
+3558	scratch	खरोंच
+3559	screen	स्क्रीन
+3560	screen door	जालीदार दरवाज़ा
+3561	screenshot	स्क्रीनशॉट
+3562	screw	पेंच
+3563	screwdriver	पेचकस
+3564	scroll	पांडुलिपि (लपेटी)
+3565	scrub	झाड़-झंखाड़
+3566	scrubbing brush	रगड़ने का ब्रश
+3567	sculptor	मूर्तिकार
+3568	sculpture	मूर्तिकला
+3569	sea cave	समुद्री गुफा
+3570	sea ice	समुद्री बर्फ़
+3571	sea lion	समुद्री शेर
+3572	sea turtle	समुद्री कछुआ
+3573	sea urchin	समुद्री अर्चिन
+3574	seabass	सी बास
+3575	seabed	समुद्र तल
+3576	seabird	समुद्री पक्षी
+3577	seafood	समुद्री भोजन
+3578	seahorse	समुद्री घोड़ा
+3579	seal	सील
+3580	sea view	समुद्र का नज़ारा
+3581	seashell	सीपी
+3582	seaside resort	समुद्र तटीय रिज़ॉर्ट
+3583	season	ऋतु
+3584	seat	सीट
+3585	seat belt	सीट बेल्ट
+3586	seaweed	समुद्री शैवाल
+3587	secretary	सचिव
+3588	security	सुरक्षा
+3589	sedan	सेडान
+3590	see	देखना
+3591	seed	बीज
+3592	seesaw	सी-सॉ
+3593	segway	सेगवे
+3594	selfie	सेल्फ़ी
+3595	sell	बेचना
+3596	seminar	संगोष्ठी
+3597	sense	इंद्रिय
+3598	sensor	सेंसर
+3599	server	सर्वर
+3600	server room	सर्वर कक्ष
+3601	service	सेवा
+3602	set	सेट
+3603	sewing machine	सिलाई मशीन
+3604	shadow	छाया
+3605	shake	हिलाना
+3606	shaker	शेकर
+3607	shampoo	शैम्पू
+3608	shape	आकृति
+3609	share	साझा करना
+3610	shark	शार्क
+3611	sharpener	धार लगाने वाला
+3612	sharpie	मार्कर पेन
+3613	shaver	शेवर
+3614	shaving cream	शेविंग क्रीम
+3615	shawl	शॉल
+3616	shear	ऊन कतरना
+3617	shears	बाग़बानी कैंची
+3618	sheep	भेड़
+3619	sheet	चादर
+3620	sheet music	स्वरलिपि
+3621	shelf	शेल्फ़
+3622	shell	शंख (सीप)
+3623	shellfish	सीपदार जीव
+3624	shelter	आश्रय
+3625	shelve	शेल्फ़ का तख़्ता
+3626	shepherd	चरवाहा
+3627	sherbert	शर्बत (सॉर्बे)
+3628	shiba inu	शिबा इनु
+3629	shine	चमक (आभा)
+3630	shipping	शिपिंग
+3631	shipping container	शिपिंग कंटेनर
+3632	shipwreck	जहाज़ का मलबा
+3633	shipyard	पोत निर्माण घाट
+3634	shirt	शर्ट
+3635	shirtless	बिना कमीज़
+3636	shoal	मछलियों का झुंड
+3637	shoe	जूता
+3638	shoe box	जूते का डिब्बा
+3639	shoe shop	जूते की दुकान
+3640	shoe tree	जूते का साँचा
+3641	shoot	गोली चलाना
+3642	shooting basketball guard	शॉट लेता बास्केटबॉल खिलाड़ी
+3643	shop window	दुकान की खिड़की
+3644	shopfront	दुकान का अग्रभाग
+3645	shopper	ख़रीदार (दुकान में)
+3646	shopping	ख़रीदारी
+3647	shopping bag	शॉपिंग बैग
+3648	shopping basket	ख़रीदारी की टोकरी
+3649	shopping cart	शॉपिंग कार्ट
+3650	mall	मॉल
+3651	shopping street	ख़रीदारी की गली
+3652	shore	किनारा
+3653	shoreline	तटरेखा
+3654	short	छोटा
+3655	short hair	छोटे बाल
+3656	shorts	शॉर्ट्स
+3657	shot glass	शॉट गिलास
+3658	shotgun	शॉटगन
+3659	shoulder	कंधा
+3660	shoulder bag	कंधे का बैग
+3661	shovel	फावड़ा
+3662	showcase	शोकेस
+3663	shower	शावर
+3664	shower cap	शावर कैप
+3665	shower curtain	शावर पर्दा
+3666	shower door	शावर दरवाज़ा
+3667	shower head	शावर हेड
+3668	shredder	श्रेडर
+3669	shrew	छछूँदर (श्रू)
+3670	shrimp	झींगा
+3671	shrine	तीर्थस्थल
+3672	shrub	झाड़ (पौधा)
+3673	shutter	खिड़की का शटर
+3674	siamese	स्यामी बिल्ली
+3675	siberia	साइबेरिया
+3676	sibling	भाई-बहन
+3677	side	पक्ष
+3678	side cabinet	साइडबोर्ड
+3679	side dish	साइड डिश
+3680	sidecar	साइडकार
+3681	sideline	साइडलाइन
+3682	siding	बाहरी आवरण
+3683	sign	संकेत पट
+3684	signage	संकेतक
+3685	signal	संकेत
+3686	signature	हस्ताक्षर
+3687	silk	रेशम
+3688	silk stocking	रेशमी मोज़ा
+3689	silo	साइलो
+3690	silver	चाँदी
+3691	silver medal	रजत पदक
+3692	silverware	चाँदी के बर्तन
+3693	sing	गाना
+3694	singe	झुलसाना
+3695	singer	गायक
+3696	sink	सिंक
+3697	sip	चुस्की
+3698	sit	बैठना
+3699	sitting	बैठे हुए
+3700	skate park	स्केट पार्क
+3701	skateboard	स्केटबोर्ड
+3702	skateboarder	स्केटबोर्डर
+3703	skater	स्केटर
+3704	skating rink	स्केटिंग मैदान
+3705	skeleton	कंकाल
+3706	sketch	रेखाचित्र (स्केच)
+3707	skewer	सीख
+3708	ski	स्की
+3709	ski boot	स्की जूता
+3710	ski equipment	स्की उपकरण
+3711	ski jacket	स्की जैकेट
+3712	ski lift	स्की लिफ़्ट
+3713	ski pole	स्की पोल
+3714	ski resort	स्की रिज़ॉर्ट
+3715	snowboard	स्नोबोर्ड
+3716	skier	स्कीयर
+3717	skiing shoes	स्की बूट
+3718	skin	त्वचा
+3719	skull	खोपड़ी
+3720	skullcap	टोपी (कपाल)
+3721	sky	आसमान
+3722	sky tower	स्काई टावर
+3723	skylight	रोशनदान
+3724	skyline	स्काईलाइन
+3725	skyscraper	गगनचुंबी इमारत
+3726	slalom	स्लैलम
+3727	slate	स्लेट
+3728	sleigh	स्लेज
+3729	sleep	सोना (नींद)
+3730	sleeping bag	स्लीपिंग बैग
+3731	sleepwear	रात के कपड़े
+3732	sleeve	आस्तीन
+3733	slice	फाँक
+3734	slide	फिसलपट्टी
+3735	slider	स्लाइडर
+3736	sling	गोफन
+3737	slope	ढलान (पहाड़ी)
+3738	slot	खाँचा
+3739	slot machine	स्लॉट मशीन
+3740	sloth	स्लॉथ
+3741	slow cooker	धीमा कुकर
+3742	slug	घोंघा (बिना खोल)
+3743	slum	झुग्गी
+3744	smell	सूँघना
+3745	smile	मुस्कान
+3746	smoke	धुआँ
+3747	snack	नाश्ता (स्नैक)
+3748	snail	घोंघा
+3749	snake	साँप
+3750	snapper	स्नैपर मछली
+3751	snapshot	स्नैपशॉट
+3752	snorkel	स्नॉर्कल
+3753	snout	थूथन (नाक)
+3754	snow	हिम
+3755	snow leopard	हिम तेंदुआ
+3756	snow mountain	हिमाच्छादित पर्वत
+3757	snowball	बर्फ़ का गोला
+3758	snowboarder	स्नोबोर्डर
+3759	snowfield	हिमक्षेत्र
+3760	snowflake	हिमकण
+3761	snowman	हिममानव
+3762	snowmobile	स्नोमोबाइल
+3763	snowplow	बर्फ़ हटाने की मशीन
+3764	snowshoe	बर्फ़ के जूते
+3765	snowy	बर्फ़ से ढका
+3766	soap	साबुन
+3767	soap bubble	साबुन का बुलबुला
+3768	soap dispenser	साबुन डिस्पेंसर
+3769	soccer goalkeeper	फ़ुटबॉल गोलकीपर
+3770	socialite	सोशलाइट
+3771	sock	मोज़ा
+3772	socket	सॉकेट
+3773	soda	सोडा
+3774	softball	सॉफ़्टबॉल
+3775	software	सॉफ़्टवेयर
+3776	solar battery	सौर सेल
+3777	soldier	सैनिक
+3778	solo	एकल
+3779	solution	घोल
+3780	sombrero	सोम्ब्रेरो
+3781	song	गीत
+3782	sound	ध्वनि
+3783	soup	सूप
+3784	soup bowl	सूप का कटोरा
+3785	soupspoon	सूप चम्मच
+3786	sour cream	खट्टी क्रीम
+3787	souvenir	स्मृति चिह्न
+3788	soybean milk	सोया दूध
+3789	spa	स्पा
+3790	space	अंतरिक्ष
+3791	space shuttle	अंतरिक्ष शटल
+3792	space station	अंतरिक्ष स्टेशन
+3793	spacecraft	अंतरिक्ष यान
+3794	spaghetti	स्पेगेटी
+3795	span	फैलाव
+3796	wrench	रिंच
+3797	spark	चिंगारी
+3798	sparkle	झिलमिलाहट
+3799	sparkler	फुलझड़ी
+3800	sparkling wine	स्पार्कलिंग वाइन
+3801	sparrow	गौरैया
+3802	spatula	पलटा
+3803	speaker	लाउडस्पीकर
+3804	spectator	दर्शक
+3805	speech bubble	संवाद गुब्बारा
+3806	speed limit	गति सीमा
+3807	speed limit sign	गति सीमा चिह्न
+3808	speedboat	स्पीडबोट
+3809	speedometer	स्पीडोमीटर
+3810	sphere	गोला
+3811	spice	मसाला (सूखा)
+3812	spice rack	मसाला रैक
+3813	spider	मकड़ी
+3814	spider web	मकड़ी का जाला
+3815	spike	काँटा (नुकीला)
+3816	spin	घूमना
+3817	spinach	पालक
+3818	spire	शिखर (मीनार)
+3819	splash	छींटा
+3820	sponge	स्पंज
+3821	spoon	चम्मच
+3822	sport association	खेल संघ
+3823	sport equipment	खेल उपकरण
+3824	sport team	खेल टीम
+3825	sports ball	खेल की गेंद
+3826	sports equipment	खेल सामग्री
+3827	sports meet	खेल प्रतियोगिता
+3828	sportswear	खेल परिधान
+3829	dot	बिंदी
+3830	spray	फुहार
+3831	spread	स्प्रेड
+3832	spring	वसंत
+3833	spring roll	स्प्रिंग रोल (तला)
+3834	sprinkle	रंगीन छिड़काव
+3835	sprinkler	स्प्रिंकलर
+3836	sprout	अंकुर
+3837	spruce	स्प्रूस
+3838	spruce forest	स्प्रूस का जंगल
+3839	squad	दस्ता
+3840	square	वर्ग
+3841	squash	स्क्वैश
+3842	squat	उठक-बैठक
+3843	squeeze	निचोड़ना
+3844	squid	स्क्विड
+3845	squirrel	गिलहरी
+3846	water gun	पानी की पिचकारी
+3847	stab	छुरा घोंपना
+3848	stable	अस्तबल
+3849	stack	ढेर
+3850	stadium	स्टेडियम
+3851	staff	कर्मचारी
+3852	stage	मंच (स्टेज)
+3853	stage light	मंच प्रकाश
+3854	stagecoach	डाक-गाड़ी
+3855	stain	दाग़
+3856	stainless steel	स्टेनलेस स्टील
+3857	stair	पायदान (सीढ़ी)
+3858	stairs	सीढ़ियाँ
+3859	stairwell	सीढ़ी घर
+3860	stall	स्टॉल
+3861	stallion	घोड़ा (नर)
+3862	stand	खड़ा होना
+3863	standing	खड़े हुए
+3864	staple	स्टेपल पिन
+3865	stapler	स्टेपलर
+3866	star	तारा
+3867	stare	घूरना
+3868	starfish	तारामछली
+3869	starfruit	कमरख
+3870	starling	मैना (स्टारलिंग)
+3871	state park	राज्य उद्यान
+3872	state school	सरकारी विद्यालय
+3873	station	स्टेशन
+3874	stationary bicycle	व्यायाम साइकिल
+3875	stationery	लेखन सामग्री
+3876	statue	प्रतिमा
+3877	steak	स्टेक
+3878	steak knife	स्टेक चाकू
+3879	steam	भाप
+3880	steam engine	भाप इंजन
+3881	steam locomotive	भाप लोकोमोटिव
+3882	steam train	भाप रेलगाड़ी
+3883	steamed bread	भाप में पकी ब्रेड
+3884	steel	इस्पात
+3885	steering wheel	स्टीयरिंग व्हील
+3886	stem	डंठल
+3887	stencil	स्टेंसिल
+3888	step stool	सीढ़ी वाला स्टूल
+3889	stereo	स्टीरियो
+3890	stethoscope	स्टेथोस्कोप
+3891	stew	स्टू
+3892	stick	छड़ी (डंडी)
+3893	stick insect	छड़ी कीट
+3894	sticker	स्टिकर
+3895	still life	स्थिर चित्र
+3896	stilt	पैरों की बल्लियाँ
+3897	stingray	स्टिंगरे
+3898	stir	हिलाना (चम्मच से)
+3899	stirrer	हिलाने की छड़
+3900	stirrup	रकाब
+3901	sew	सिलाई करना
+3902	stock	शेयर
+3903	stocking	मोज़ा (लंबा)
+3904	stomach	पेट (आमाशय)
+3905	stone building	पत्थर की इमारत
+3906	stone carving	पत्थर पर नक़्क़ाशी
+3907	stone house	पत्थर का घर
+3908	stone mill	पत्थर की चक्की
+3909	stool	स्टूल
+3910	stop	रुकना
+3911	stop at	रुकना (पर)
+3912	stop light	लाल बत्ती
+3913	stop sign	स्टॉप चिह्न
+3914	stop watch	स्टॉपवॉच
+3915	traffic light	ट्रैफ़िक लाइट
+3916	storage box	भंडारण डिब्बा
+3917	storage room	भंडार कक्ष (स्टोर रूम)
+3918	tank	टंकी
+3919	store	दुकान
+3920	storefront	दुकान का सामना
+3921	stork	सारस (स्टॉर्क)
+3922	storm	आँधी
+3923	storm cloud	तूफ़ानी बादल
+3924	stormy	तूफ़ानी
+3925	stove	स्टोव
+3926	poker	पोकर
+3927	straddle	टाँगें फैलाना
+3928	strainer	छन्नी
+3929	strait	जलडमरूमध्य
+3930	strap	पट्टा
+3931	straw	पुआल
+3932	straw hat	पुआल की टोपी
+3933	strawberry	स्ट्रॉबेरी
+3934	stream	धारा
+3935	street art	स्ट्रीट आर्ट
+3936	street artist	सड़क कलाकार
+3937	street corner	सड़क का कोना
+3938	street dog	आवारा कुत्ता
+3939	street food	स्ट्रीट फ़ूड
+3940	street light	स्ट्रीट लाइट
+3941	street market	सड़क बाज़ार
+3942	street photography	स्ट्रीट फ़ोटोग्राफ़ी
+3943	street scene	सड़क का दृश्य
+3944	street sign	सड़क का नाम पट
+3945	street vendor	फेरीवाला
+3946	stretch	खिंचाव
+3947	stretcher	स्ट्रेचर
+3948	strike	हड़ताल
+3949	striker	स्ट्राइकर
+3950	string	डोरी
+3951	string cheese	स्ट्रिंग चीज़
+3952	strip	लंबी पट्टी
+3953	stripe	धारी
+3954	stroll	टहलना
+3955	structure	संरचना (ढाँचा)
+3956	studio	स्टूडियो
+3957	studio shot	स्टूडियो फ़ोटो
+3958	stuff	सामान (चीज़ें)
+3959	stuffed animal	भरवाँ जानवर
+3960	stuffed toy	मुलायम खिलौना
+3961	stuffing	भरावन
+3962	stump	ठूँठ
+3963	stunning	अद्भुत
+3964	stunt	स्टंट
+3965	stupa	स्तूप
+3966	style	शैली
+3967	stylus	स्टाइलस
+3968	submarine	पनडुब्बी
+3969	submarine sandwich	सब सैंडविच
+3970	submarine water	जल के नीचे
+3971	suburb	उपनगर
+3972	subway	मेट्रो
+3973	subway station	मेट्रो स्टेशन
+3974	subwoofer	सबवूफ़र
+3975	succulent	रसीला पौधा
+3976	suede	साबर
+3977	sugar	चीनी
+3978	sugar bowl	चीनीदानी
+3979	sugar cane	गन्ना
+3980	sugar cube	चीनी का क्यूब
+3981	suit	सूट (पोशाक)
+3982	suite	सुइट
+3983	summer	गर्मी का मौसम
+3984	summer evening	गर्मी की शाम
+3985	summit	शिखर
+3986	sun	सूरज
+3987	sun hat	धूप की टोपी
+3988	sunbathe	धूप सेंकना
+3989	sunday	रविवार
+3990	sundial	धूपघड़ी
+3991	sunflower	सूरजमुखी
+3992	sunflower field	सूरजमुखी का खेत
+3993	sunflower seed	सूरजमुखी के बीज
+3994	sunglasses	धूप का चश्मा
+3995	sunny	धूपदार
+3996	sunrise	सूर्योदय
+3997	sunset	सूर्यास्त
+3998	sunshade	धूप छतरी
+3999	sunshine	धूप
+4000	super bowl	सुपर बाउल
+4001	sports car	स्पोर्ट्स कार
+4002	superhero	सुपरहीरो
+4003	supermarket	सुपरमार्केट
+4004	supermarket shelf	सुपरमार्केट शेल्फ़
+4005	supermodel	सुपरमॉडल
+4006	supporter	समर्थक
+4007	surf	लहरों का झाग
+4008	surface	सतह
+4009	surfboard	सर्फ़बोर्ड
+4010	surfer	सर्फ़र
+4011	surgeon	सर्जन
+4012	surgery	शल्य चिकित्सा
+4013	surround	घेरना
+4014	sushi	सुशी
+4015	sushi bar	सुशी बार
+4016	suspenders	गैलिस
+4017	suspension	सस्पेंशन
+4018	suspension bridge	झूला पुल
+4019	suv	एसयूवी
+4020	swallow	अबाबील
+4021	swallowtail butterfly	स्वैलोटेल तितली
+4022	swamp	दलदल
+4023	swan	हंस
+4024	swan boat	हंस नाव
+4025	sweat pant	ट्रैक पैंट
+4026	sweatband	पसीना पट्टी
+4027	sweater	स्वेटर
+4028	sweatshirt	स्वेटशर्ट
+4029	sweet	मीठा
+4030	sweet potato	शकरकंद
+4031	swim	तैरना
+4032	swim cap	तैराकी टोपी
+4033	swimmer	तैराक
+4034	swimming hole	नहाने की जगह
+4035	swimming pool	तरणताल
+4036	swing	झूला
+4037	swing bridge	घूमने वाला पुल
+4038	swinge	झूलना
+4039	swirl	भँवर
+4040	switch	स्विच
+4041	swivel chair	घूमने वाली कुर्सी
+4042	sword	तलवार
+4043	swordfish	तलवार मछली
+4044	symbol	प्रतीक
+4045	symmetry	समरूपता
+4046	synagogue	यहूदी उपासनागृह
+4047	syringe	सिरिंज
+4048	syrup	शरबत (सिरप)
+4049	system	प्रणाली
+4050	t shirt	टी-शर्ट
+4051	t-shirt	टीशर्ट
+4052	tabasco sauce	टबैस्को
+4053	tabby	धारीदार बिल्ली
+4054	table tennis racket	टेबल टेनिस बैट
+4055	table top	मेज़ की सतह
+4056	tablecloth	मेज़पोश
+4057	tablet computer	टैबलेट कंप्यूटर
+4058	tableware	खाने के बर्तन
+4059	tachometer	टैकोमीटर
+4060	tackle	टैकल
+4061	taco	टाको
+4062	tae kwon do	ताइक्वांडो
+4063	tai chi	ताई ची
+4064	tail	पूँछ
+4065	tailor	दर्ज़ी
+4066	take	लेना
+4067	takeoff	उड़ान भरना
+4068	talk	बात
+4069	tambourine	डफ़ली
+4070	tan	धूप से साँवलापन
+4071	tangerine	नारंगी
+4072	tape	टेप
+4073	tapestry	दीवार दरी
+4074	tarmac	टारमैक
+4075	taro	अरबी
+4076	tarp	तिरपाल
+4077	tart	टार्ट
+4078	tassel	फुँदना
+4079	taste	चखना
+4080	tatami	तातामी
+4081	tattoo	टैटू
+4082	tattoo artist	टैटू कलाकार
+4083	tavern	मधुशाला
+4084	tea	चाय
+4085	tea bag	टी बैग
+4086	tea party	चाय पार्टी
+4087	tea plantation	चाय बागान
+4088	tea pot	चायदानी
+4089	tea set	चाय का सेट
+4090	teach	पढ़ाना
+4091	teacher	अध्यापक
+4092	teacup	चाय का कप
+4093	teal	टील रंग
+4094	team photo	टीम फ़ोटो
+4095	team presentation	टीम प्रस्तुति
+4096	tear	आँसू
+4097	technician	तकनीशियन
+4098	technology	प्रौद्योगिकी
+4099	teddy	टेडी बियर
+4100	tee	गोल्फ़ टी
+4101	teenager	किशोर
+4102	telegraph pole	टेलीग्राफ़ खंभा
+4103	zoom lens	ज़ूम लेंस
+4104	telescope	दूरबीन (टेलीस्कोप)
+4105	television	टेलीविज़न
+4106	television camera	टीवी कैमरा
+4107	television room	टीवी कक्ष
+4108	television studio	टीवी स्टूडियो
+4109	temperature	तापमान
+4110	temple	मंदिर
+4111	tempura	टेम्पुरा
+4112	tennis	टेनिस
+4113	tennis court	टेनिस कोर्ट
+4114	tennis match	टेनिस मैच
+4115	tennis net	टेनिस नेट
+4116	tennis player	टेनिस खिलाड़ी
+4117	tennis racket	टेनिस रैकेट
+4118	tent	तंबू
+4119	tequila	टकीला
+4120	terminal	टर्मिनल
+4121	terrace	छत (टैरेस)
+4122	terrain	भूभाग
+4123	terrarium	टेरारियम
+4124	territory	प्रदेश
+4125	test	परीक्षण
+4126	test match	टेस्ट मैच
+4127	test tube	परखनली
+4128	text	पाठ (टेक्स्ट)
+4129	text message	टेक्स्ट संदेश
+4130	textile	वस्त्र उद्योग
+4131	texture	बनावट
+4132	thanksgiving	थैंक्सगिविंग
+4133	thanksgiving dinner	थैंक्सगिविंग भोज
+4134	theater	रंगमंच
+4135	theatre actor	रंगमंच अभिनेता
+4136	therapy	चिकित्सा (थेरेपी)
+4137	thermometer	थर्मामीटर
+4138	thermos	थर्मस
+4139	thermos bottle	थर्मस बोतल
+4140	thermostat	थर्मोस्टैट
+4141	thicket	झाड़ी (घनी)
+4142	thimble	अंगुश्ताना
+4143	thing	चीज़
+4144	thinking	सोचना
+4145	thistle	ऊँटकटारा
+4146	throne	सिंहासन
+4147	throne room	सिंहासन कक्ष
+4148	throw	फेंकना
+4149	throw pillow	कुशन
+4150	thunder	गरज
+4151	thunderstorm	आंधी-तूफ़ान
+4152	thyme	अजवायन के फूल
+4153	tiara	टियारा
+4154	tick	किलनी
+4155	ticket	टिकट
+4156	ticket booth	टिकट खिड़की
+4157	tide pool	ज्वार कुंड
+4158	tie	टाई
+4159	tiger	बाघ
+4160	tight	तंग
+4161	tile	टाइल
+4162	tile flooring	टाइल का फ़र्श
+4163	tile roof	खपरैल की छत
+4164	tile wall	टाइल की दीवार
+4165	tin	टिन का डिब्बा
+4166	tinfoil	एल्युमिनियम पन्नी
+4167	tinsel	चमकी
+4168	tiramisu	तिरामिसु
+4169	tire	टायर
+4170	tissue	टिश्यू पेपर
+4171	toast	टोस्ट
+4172	toaster	टोस्टर
+4173	tobacco	तंबाकू
+4174	tobacco pipe	तंबाकू पाइप
+4175	toddler	नन्हा बच्चा
+4176	toe	पैर की उँगली
+4177	tofu	टोफ़ू
+4178	toilet bowl	शौचालय पात्र
+4179	toilet seat	शौचालय सीट
+4180	toiletry	प्रसाधन सामग्री
+4181	tokyo tower	टोक्यो टॉवर
+4182	tomato	टमाटर
+4183	tomato sauce	टमाटर सॉस
+4184	tomato soup	टमाटर सूप
+4185	tomb	मक़बरा (समाधि)
+4186	tong	चिमटा
+4187	tongs	चिमटी (रसोई)
+4188	tool	औज़ार
+4189	toolbox	औज़ार बक्सा
+4190	toothbrush	टूथब्रश
+4191	toothpaste	टूथपेस्ट
+4192	toothpick	दाँत कुरेदनी
+4193	topiary garden	टोपियरी बाग़
+4194	topping	टॉपिंग
+4195	torch	मशाल
+4196	tornado	बवंडर
+4197	tortilla	टॉर्टिला
+4198	tortoise	कछुआ (थलचर)
+4199	tote bag	टोट बैग
+4200	totem pole	टोटम स्तंभ
+4201	totoro	टोटोरो
+4202	toucan	टूकेन
+4203	touch	छूना
+4204	touchdown	टचडाउन
+4205	tour	भ्रमण
+4206	tour bus	पर्यटक बस
+4207	tour guide	पर्यटक गाइड
+4208	tourist	पर्यटक
+4209	tourist attraction	पर्यटन स्थल
+4210	tournament	टूर्नामेंट
+4211	tow truck	टो ट्रक
+4212	towel	तौलिया
+4213	towel bar	तौलिया छड़
+4214	tower block	ऊँचा आवासीय भवन
+4215	tower bridge	टावर ब्रिज
+4216	town	क़स्बा
+4217	town square	नगर चौक
+4218	toy	खिलौना
+4219	toy car	खिलौना कार
+4220	toy gun	खिलौना बंदूक
+4221	toyshop	खिलौनों की दुकान
+4222	track	रेल की पटरी
+4223	tractor	ट्रैक्टर
+4224	trade	व्यापार (लेन-देन)
+4225	tradition	परंपरा
+4226	traditional	पारंपरिक
+4227	traffic	यातायात
+4228	traffic cone	ट्रैफ़िक कोन
+4229	traffic congestion	यातायात भीड़
+4230	traffic jam	ट्रैफ़िक जाम
+4231	traffic sign	यातायात चिह्न
+4232	trail	पगडंडी (ट्रेल)
+4233	trailer	ट्रेलर
+4234	trailer truck	ट्रेलर ट्रक
+4235	train	रेलगाड़ी
+4236	train bridge	रेलगाड़ी पुल
+4237	train car	रेल का डिब्बा (यात्री)
+4238	train interior	रेलगाड़ी का अंदरूनी भाग
+4239	train track	रेलवे ट्रैक
+4240	train window	रेलगाड़ी की खिड़की
+4241	trainer	प्रशिक्षक
+4242	training	प्रशिक्षण
+4243	training bench	व्यायाम बेंच
+4244	training ground	प्रशिक्षण मैदान
+4245	trolley	ट्राम
+4246	trampoline	ट्रैम्पोलिन
+4247	transformer	ट्रांसफ़ॉर्मर
+4248	transparency	पारदर्शिता
+4249	travel	यात्रा
+4250	tray	ट्रे
+4251	treadmill	ट्रेडमिल
+4252	treat	ट्रीट
+4253	tree	पेड़
+4254	tree branch	पेड़ की डाल
+4255	tree farm	पौधशाला
+4256	tree frog	वृक्ष मेंढक
+4257	tree house	ट्री हाउस
+4258	tree root	पेड़ की जड़
+4259	tree trunk	पेड़ का तना
+4260	trial	मुक़दमा
+4261	triangle	त्रिभुज
+4262	triathlon	ट्रायथलॉन
+4263	tribe	जनजाति
+4264	tributary	सहायक नदी
+4265	trick	करतब
+4266	tricycle	तिपहिया साइकिल
+4267	trim	किनारी
+4268	trio	तिकड़ी
+4269	tripod	तिपाई
+4270	trombone	ट्रॉम्बोन
+4271	troop	टुकड़ी
+4272	trophy	ट्रॉफ़ी
+4273	trophy cup	पुरस्कार कप
+4274	tropic	उष्णकटिबंध
+4275	trout	ट्राउट
+4276	truck	ट्रक
+4277	truck driver	ट्रक चालक
+4278	tub	टब
+4279	tube	नली
+4280	tugboat	टगबोट
+4281	tulip	ट्यूलिप
+4282	tuna	टूना
+4283	tundra	टुंड्रा
+4284	tunnel	सुरंग
+4285	turbine	टरबाइन
+4286	turkey	टर्की
+4287	turn	मुड़ना
+4288	turnip	शलजम
+4289	turquoise	फ़िरोज़ी
+4290	turret	बुर्ज
+4291	turtle	कछुआ
+4292	tusk	टस्क (दाँत)
+4293	tv actor	टीवी अभिनेता
+4294	tv cabinet	टीवी कैबिनेट
+4295	tv drama	टीवी धारावाहिक
+4296	tv genre	टीवी शैली
+4297	tv personality	टीवी हस्ती
+4298	tv show	टीवी कार्यक्रम
+4299	tv sitcom	सिटकॉम
+4300	tv tower	टीवी टावर
+4301	twig	टहनी
+4302	twilight	सांध्य प्रकाश
+4303	twin	जुड़वाँ
+4304	twine	सुतली
+4305	twist	मरोड़
+4306	type	प्रकार
+4307	type on	टाइप करना
+4308	typewriter	टाइपराइटर
+4309	ukulele	यूकुलेले
+4310	ultraman	अल्ट्रामैन
+4311	umbrella	छाता
+4312	underclothes	अंतर्वस्त्र
+4313	underwater	पानी के नीचे
+4314	unicorn	एकश्रृंगी
+4315	uniform	वर्दी
+4316	universe	ब्रह्मांड
+4317	university	विश्वविद्यालय
+4318	up	ऊपर
+4319	urban	शहरी
+4320	urinal	मूत्रालय
+4321	urn	कलश
+4322	use	उपयोग करना
+4323	utensil	बर्तन-भांडा
+4324	utility room	उपयोगिता कक्ष
+4325	vacuum	वैक्यूम क्लीनर
+4326	valley	घाटी
+4327	valve	वाल्व
+4328	vampire	पिशाच
+4329	van	वैन
+4330	vanilla	वनीला
+4331	vanity	ड्रेसिंग टेबल
+4332	variety	विविधता
+4333	vase	फूलदान
+4334	vault	तोरणाकार छत
+4335	vector cartoon illustration	वेक्टर कार्टून
+4336	vector icon	वेक्टर आइकन
+4337	vegetable	सब्ज़ी
+4338	vegetable garden	सब्ज़ी का बग़ीचा
+4339	vegetable market	सब्ज़ी मंडी
+4340	vegetation	वनस्पति
+4341	vehicle	वाहन
+4342	veil	घूँघट
+4343	vein	नस
+4344	velvet	मख़मल
+4345	vending machine	वेंडिंग मशीन
+4346	vendor	विक्रेता
+4347	vent	वेंट
+4348	vespa	वेस्पा
+4349	vessel	बरतन (पात्र)
+4350	vest	बनियान (वेस्ट)
+4351	vet	पशु चिकित्सक
+4352	veteran	पूर्व सैनिक
+4353	veterinarians office	पशु चिकित्सालय
+4354	viaduct	वायडक्ट
+4355	video	वीडियो
+4356	video camera	वीडियो कैमरा
+4357	video game	वीडियो गेम
+4358	videotape	वीडियो टेप
+4359	view mirror	पीछे देखने का शीशा
+4360	vigil	जागरण
+4361	villa	विला
+4362	village	गाँव
+4363	vine	अंगूर की बेल
+4364	vinegar	सिरका
+4365	vineyard	अंगूर का बाग़
+4366	violence	हिंसा
+4367	violet	बनफ़्शा
+4368	violin	वायलिन
+4369	violinist	वायलिन वादक
+4370	violist	वायोला वादक
+4371	vision	दृष्टि
+4372	visor	वाइज़र टोपी
+4373	vodka	वोदका
+4374	volcano	ज्वालामुखी
+4375	volleyball	वॉलीबॉल
+4376	volleyball court	वॉलीबॉल कोर्ट
+4377	volleyball player	वॉलीबॉल खिलाड़ी
+4378	volunteer	स्वयंसेवक
+4379	voyage	समुद्री यात्रा
+4380	vulture	गिद्ध
+4381	waffle	वफ़ल
+4382	waffle iron	वफ़ल आयरन
+4383	wagon	वैगन
+4384	wagon wheel	बैलगाड़ी का पहिया
+4385	waist	कमर
+4386	waiter	वेटर
+4387	waiting hall	प्रतीक्षा हॉल
+4388	waiting room	प्रतीक्षा कक्ष
+4389	walk	चलना
+4390	walking	सैर
+4391	walking cane	टहलने की छड़ी
+4392	wall clock	दीवार घड़ी
+4393	wallpaper	वॉलपेपर
+4394	walnut	अख़रोट
+4395	walrus	वालरस
+4396	war	युद्ध (जंग)
+4397	warehouse	गोदाम
+4398	warm	गुनगुना
+4399	warning sign	चेतावनी चिह्न
+4400	warrior	योद्धा
+4401	warship	युद्धपोत (जंगी)
+4402	warthog	वॉर्टहॉग
+4403	wash	धोना
+4404	washer	धुलाई मशीन
+4405	washing	धुलाई
+4406	washing machine	वॉशिंग मशीन
+4407	wasp	बर्र
+4408	waste	अपशिष्ट
+4409	waste container	कूड़ा कंटेनर
+4410	watch	कलाई घड़ी
+4411	water	पानी
+4412	water bird	जलपक्षी
+4413	water buffalo	जल भैंस
+4414	water cooler	वाटर कूलर
+4415	water drop	पानी की बूँद
+4416	water feature	जल सज्जा
+4417	water heater	गीज़र
+4418	water level	जल स्तर
+4419	water lily	कुमुद
+4420	water park	वाटर पार्क
+4421	water pipe	पानी का पाइप
+4422	water purifier	जल शोधक
+4423	water ski	वाटर स्की
+4424	water sport	जल क्रीड़ा
+4425	water surface	जल सतह
+4426	water tower	पानी की टंकी (मीनार)
+4427	watercolor	जलरंग
+4428	watercolor illustration	जलरंग चित्रण
+4429	watercolor painting	जलरंग चित्र
+4430	waterfall	झरना
+4431	watering can	झारी
+4432	watermark overlay stamp	वॉटरमार्क
+4433	watermelon	तरबूज़
+4434	waterproof jacket	जलरोधी जैकेट
+4435	waterway	जलमार्ग
+4436	wave	लहर
+4437	wax	मोम
+4438	weapon	हथियार
+4439	wear	पहनना
+4440	weather	मौसम
+4441	vane	पवन सूचक
+4442	web	जाला
+4443	webcam	वेबकैम
+4444	wedding	शादी
+4445	wedding ring	शादी की अंगूठी
+4446	wedding bouquet	दुल्हन का गुलदस्ता
+4447	wedding cake	शादी का केक
+4448	wedding couple	वर-वधू
+4449	wedding invitation	शादी का निमंत्रण
+4450	wedding party	बाराती
+4451	wedding photo	शादी की फ़ोटो
+4452	wedding photographer	शादी का फ़ोटोग्राफ़र
+4453	wedding photography	शादी की फ़ोटोग्राफ़ी
+4454	wedding reception	शादी का स्वागत समारोह
+4455	wedge	फन्नी
+4456	weed	खरपतवार
+4457	weight	वज़न
+4458	weight scale	वज़न मशीन
+4459	welder	वेल्डर
+4460	well	कुआँ
+4461	western food	पश्चिमी भोजन
+4462	western restaurant	पश्चिमी रेस्तराँ
+4463	wet	गीला
+4464	wet bar	घरेलू बार
+4465	wet suit	वेटसूट
+4466	wetland	आर्द्रभूमि
+4467	wetsuit	वेट सूट
+4468	whale	व्हेल
+4469	whale shark	व्हेल शार्क
+4470	wheat	गेहूँ
+4471	wheat field	गेहूँ का खेत
+4472	wheel	पहिया
+4473	wheelchair	व्हीलचेयर
+4474	wheelie	व्हीली
+4475	whipped cream	व्हिप्ड क्रीम
+4476	whisk	विस्क
+4477	whisker	मूँछ (पशु)
+4478	whiskey	व्हिस्की
+4479	whistle	सीटी
+4480	white	सफ़ेद
+4481	white house	व्हाइट हाउस
+4482	white wine	व्हाइट वाइन
+4483	whiteboard	व्हाइटबोर्ड
+4484	wicket	विकेट
+4485	wide	चौड़ा
+4486	wield	घुमाना (हथियार)
+4487	wig	विग
+4488	Wii	Wii
+4489	Wii controller	Wii कंट्रोलर
+4490	wild	जंगली
+4491	wildebeest	वाइल्डबीस्ट
+4492	wildfire	दावानल
+4493	wildflower	जंगली फूल
+4494	wildlife	वन्यजीव
+4495	willow	विलो
+4496	wind	हवा
+4497	wind chime	पवन घंटी
+4498	wind farm	पवन फ़ार्म
+4499	wind turbine	पवन टरबाइन
+4500	windmill	पवनचक्की
+4501	window	खिड़की
+4502	window box	खिड़की का गमला
+4503	window display	खिड़की प्रदर्शन
+4504	window frame	खिड़की का फ़्रेम
+4505	window screen	खिड़की की जाली
+4506	window seat	खिड़की वाली सीट
+4507	window sill	खिड़की की चौखट
+4508	wiper	वाइपर
+4509	windshield	विंडशील्ड
+4510	windy	तेज़ हवा वाला
+4511	wine bottle	वाइन की बोतल
+4512	wine cooler	वाइन कूलर
+4513	wine cabinet	वाइन कैबिनेट
+4514	wine cellar	वाइन तहख़ाना
+4515	wine glass	वाइन गिलास
+4516	wine rack	वाइन रैक
+4517	wine tasting	वाइन चखना
+4518	winery	वाइनरी
+4519	wing	पंख (डैना)
+4520	winter	सर्दी
+4521	winter melon	पेठा
+4522	winter morning	सर्दियों की सुबह
+4523	winter scene	सर्दियों का दृश्य
+4524	winter sport	शीतकालीन खेल
+4525	winter storm	शीतकालीन तूफ़ान
+4526	wire	तार
+4527	wisteria	विस्टेरिया
+4528	witch	चुड़ैल
+4529	witch hat	चुड़ैल की टोपी
+4530	wok	वोक
+4531	wolf	भेड़िया
+4532	woman	औरत
+4533	wood	लकड़ी
+4534	wood duck	वुड डक
+4535	wood floor	लकड़ी का फ़र्श (तख़्ते)
+4536	wood wall	लकड़ी की दीवार
+4537	wood-burning stove	लकड़ी का चूल्हा
+4538	wooden spoon	लकड़ी का चम्मच
+4539	woodland	वनभूमि
+4540	woodpecker	कठफोड़वा
+4541	woodworking plane	रंदा
+4542	wool	ऊन
+4543	job	काम
+4544	work card	कर्मचारी कार्ड
+4545	workbench	कार्य बेंच
+4546	worker	मज़दूर
+4547	workplace	कार्यस्थल
+4548	workshop	वर्कशॉप
+4549	world	विश्व
+4550	worm	कीड़ा (कृमि)
+4551	worship	उपासना
+4552	wound	घाव
+4553	wrap	रैप (व्यंजन)
+4554	wrap dress	रैप ड्रेस
+4555	wrapping paper	रैपिंग पेपर
+4556	wrestle	कुश्ती
+4557	wrestler	पहलवान
+4558	wrinkle	झुर्री
+4559	wristband	कलाई बैंड
+4560	write	लिखना
+4561	writer	लेखक (साहित्यकार)
+4562	writing	लेखन
+4563	writing brush	लेखन ब्रश
+4564	writing desk	लिखने की मेज़
+4565	yacht	याट
+4566	yak	याक
+4567	yard	आँगन (बग़ीचा)
+4568	yellow	पीला
+4569	yoga	योग
+4570	yoga mat	योगा मैट
+4571	yoghurt	दही
+4572	yoke	जुआ
+4573	yolk	ज़र्दी
+4574	youth	युवावस्था
+4575	youth hostel	युवा छात्रावास
+4576	yurt	यर्ट
+4577	zebra	ज़ेबरा
+4578	zebra crossing	ज़ेबरा पारपथ
+4579	zen garden	ज़ेन बाग़
+4580	zip	ज़िप
+4581	zipper	ज़िपर
+4582	zombie	ज़ॉम्बी
+4583	zongzi	ज़ोंग्ज़ी
+4584	zoo	चिड़ियाघर

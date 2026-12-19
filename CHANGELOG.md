@@ -34,16 +34,16 @@
   camera, most visibly at low Kelvin values. Photos you have already edited with their own white
   balance look as before.
 
-- **Automatic image tags in your language.** With FerrumPix in German, Dutch, French, Spanish,
-  Italian or Portuguese, every keyword the image recognition can find is now shown in that language,
-  and you can search and filter for it in that language or in English. The catalog keeps the English
-  terms, so nothing has to be analysed again. If you prefer the English terms, switch the translation
-  off in the catalog settings; searching still works in both languages.
+- **Automatic image tags in your language.** Every keyword the image recognition can find is now
+  shown in the language FerrumPix runs in, and you can search and filter for it in that language or
+  in English. The catalog keeps the English terms, so nothing has to be analysed again. If you prefer
+  the English terms, switch the translation off in the catalog settings; searching still works in
+  both languages.
 
 - **Automatic image tags in XMP files in a language of your choice.** By default they are still
-  written in English. In the catalog settings you can pick German, Dutch, French, Spanish, Italian or
-  Portuguese instead, independent of the language FerrumPix runs in. After a change FerrumPix offers
-  to rewrite the existing XMP files. Tags it wrote in any of these languages are recognised when the
+  written in English. In the catalog settings you can pick any of the languages FerrumPix offers
+  instead, independent of the language it runs in. After a change FerrumPix offers to rewrite the
+  existing XMP files. Tags it wrote in any of these languages are recognised when the
   files are read again and do not turn into your own keywords. They also stay in the XMP file when
   you change a rating, colour label, flag or keyword, and taking metadata from a file into the
   catalog no longer adds them to your own keywords.

@@ -1,0 +1,4596 @@
+# Anzeigenamen der KI-Stichwoerter auf Tuerkisch, Fassung 1.
+# Grundlage: das Vokabular von RAM++ (ram-plus-tags-v1.txt, 4585 Begriffe,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# Die englischen Begriffe stammen aus RAM++ (Recognize Anything Plus, Apache License 2.0, siehe
+# THIRD-PARTY-NOTICES.txt); die Spalte Anzeige ist eine Uebersetzung fuer FerrumPix.
+# Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
+# kanonischer englischer Begriff, Anzeige, freiwillig fruehere Anzeigen (siehe AiTagNames-de.tsv).
+# Gespeichert wird immer der kanonische Begriff; diese Datei aendert Anzeige und Suche und,
+# wenn diese Sprache fuer XMP gewaehlt ist, das Wort in der Beistelldatei. Weitere Sprachen
+# kommen als AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
+# Sprache: tr (Tuerkisch). Die Anzeige folgt der Bedeutung, die in AiTagNames-de.tsv gewaehlt wurde.
+0	3D CG rendering	3D bilgisayar grafiği
+1	3D glasses	3D gözlük
+2	abacus	abaküs
+3	abalone	deniz kulağı
+4	monastery	manastır
+5	belly	karın
+6	academy	akademi
+7	accessory	aksesuar
+8	accident	kaza
+9	accordion	akordeon
+10	acorn	meşe palamudu
+11	acrylic paint	akrilik boya
+12	act	gösteri
+13	action	aksiyon
+14	action film	aksiyon filmi
+15	activity	aktivite
+16	actor	oyuncu
+17	adaptation	uyarlama
+18	add	ekleme
+19	adhesive tape	yapışkan bant
+20	adjust	ayarlama
+21	adult	yetişkin
+22	adventure	macera
+23	advertisement	reklam
+24	antenna	anten
+25	aerobics	aerobik
+26	spray can	sprey kutusu
+27	afro	afro saç
+28	agriculture	tarım
+29	aid	yardım
+30	air conditioner	klima cihazı
+31	air conditioning	klima sistemi
+32	air sock	rüzgar tulumu
+33	aircraft cabin	uçak kabini
+34	aircraft model	uçak maketi
+35	air field	havaalanı (pist)
+36	air line	havayolu şirketi
+37	airliner	yolcu uçağı
+38	airman	havacı
+39	plane	uçak
+40	airplane window	uçak penceresi
+41	airport	havalimanı
+42	airport runway	pist
+43	airport terminal	havalimanı terminali
+44	airship	zeplin
+45	airshow	hava gösterisi
+46	aisle	koridor
+47	alarm	alarm
+48	alarm clock	çalar saat
+49	mollymawk	albatros
+50	album	albüm
+51	album cover	albüm kapağı
+52	alcohol	alkol
+53	alcove	niş
+54	algae	yosun
+55	alley	ara sokak
+56	almond	badem
+57	aloe vera	aloe vera
+58	alp	yayla
+59	alpaca	alpaka
+60	alphabet	alfabe
+61	german shepherd	Alman çoban köpeği
+62	altar	sunak
+63	amber	kehribar
+64	ambulance	ambulans
+65	bald eagle	ak başlı kartal
+66	American shorthair	Amerikan kısa tüylü kedi
+67	amethyst	ametist
+68	amphitheater	amfitiyatro
+69	amplifier	amplifikatör
+70	amusement park	lunapark
+71	amusement ride	lunapark aleti
+72	anchor	çapa
+73	ancient	antik
+74	anemone	anemon
+75	angel	melek
+76	angle	açı
+77	animal	hayvan
+78	animal sculpture	hayvan heykeli
+79	animal shelter	hayvan barınağı
+80	animation	animasyon
+81	animation film	animasyon filmi
+82	animator	animatör
+83	anime	anime
+84	ankle	ayak bileği
+85	anklet	halhal
+86	anniversary	yıl dönümü
+87	trench coat	trençkot
+88	ant	karınca
+89	antelope	antilop
+90	antique	antika
+91	antler	geyik boynuzu
+92	anvil	örs
+93	apartment	daire
+94	ape	insansı maymun
+95	app	uygulama
+96	app icon	uygulama simgesi
+97	appear	belirme
+98	appearance	görünüş
+99	appetizer	meze
+100	applause	alkış
+101	apple	elma
+102	apple juice	elma suyu
+103	apple pie	elmalı turta
+104	apple tree	elma ağacı
+105	applesauce	elma püresi
+106	appliance	ev aleti
+107	appointment	randevu
+108	approach	yaklaşma
+109	apricot	kayısı
+110	apron	önlük
+111	aqua	su mavisi
+112	aquarium	akvaryum
+113	aquarium fish	akvaryum balığı
+114	aqueduct	su kemeri
+115	arcade	oyun salonu
+116	arcade machine	atari makinesi
+117	arch	kemer
+118	arch bridge	kemer köprü
+119	archaelogical excavation	arkeolojik kazı
+120	archery	okçuluk
+121	archipelago	takımada
+122	architect	mimar
+123	architecture	mimari
+124	archive	arşiv
+125	archway	kemerli geçit
+126	area	alan
+127	arena	arena
+128	argument	tartışma
+129	arm	kol
+130	armadillo	armadillo
+131	armband	kol bandı
+132	armchair	koltuk
+133	armoire	gardırop
+134	armor	zırh
+135	army	ordu
+136	army base	askeri üs
+137	army tank	tank
+138	array	dizi
+139	arrest	tutuklama
+140	arrow	ok
+141	art	sanat
+142	art exhibition	sanat sergisi
+143	art gallery	sanat galerisi
+144	art print	sanat baskısı
+145	art school	sanat okulu
+146	art studio	atölye
+147	art vector illustration	vektör illüstrasyon
+148	artichoke	enginar
+149	article	makale
+150	artifact	eser
+151	artist	sanatçı
+152	artists loft	sanatçı loftu
+153	ash	kül
+154	ashtray	kül tablası
+155	asia temple	Asya tapınağı
+156	asparagus	kuşkonmaz
+157	asphalt road	asfalt yol
+158	assemble	birleştirme
+159	assembly	toplantı
+160	assembly line	montaj hattı
+161	association	dernek
+162	astronaut	astronot
+163	astronomer	gökbilimci
+164	athlete	sporcu
+165	athletic	atletik
+166	atlas	atlas
+167	atm	ATM
+168	atmosphere	atmosfer
+169	atrium	atriyum
+170	attach	tutturma
+171	fighter jet	savaş uçağı
+172	attend	katılım
+173	attraction	turistik yer
+174	atv	ATV
+175	eggplant	patlıcan
+176	auction	açık artırma
+177	audi	Audi
+178	audio	ses
+179	auditorium	amfi
+180	aurora	kutup ışıkları
+181	author	yazar
+182	auto factory	otomobil fabrikası
+183	auto mechanic	oto tamircisi
+184	auto part	oto parçası
+185	auto show	otomobil fuarı
+186	auto showroom	oto galeri
+187	car battery	akü
+188	automobile make	otomobil markası
+189	automobile model	otomobil modeli
+190	motor vehicle	motorlu taşıt
+191	autumn	sonbahar
+192	autumn forest	sonbahar ormanı
+193	autumn leave	sonbahar yaprakları
+194	autumn park	sonbahar parkı
+195	autumn tree	sonbahar ağacı
+196	avatar	avatar
+197	avenue	bulvar
+198	aviator sunglasses	pilot gözlüğü
+199	avocado	avokado
+200	award	ödül
+201	award ceremony	ödül töreni
+202	award winner	ödül sahibi
+203	shed	baraka
+204	ax	balta
+205	azalea	açelya
+206	baboon	babun
+207	baby	bebek
+208	baby bottle	biberon
+209	baby carriage	bebek arabası
+210	baby clothe	bebek giysisi
+211	baby elephant	yavru fil
+212	baby food	bebek maması
+213	baby seat	çocuk koltuğu
+214	baby shower	baby shower
+215	back	sırt
+216	backdrop	sahne dekoru
+217	backlight	arka ışık
+218	backpack	sırt çantası
+219	backyard	arka bahçe
+220	bacon	pastırma (bacon)
+221	badge	rozet
+222	badger	porsuk
+223	badlands	çorak arazi
+224	badminton	badminton
+225	badminton racket	badminton raketi
+226	bag	çanta
+227	bagel	simit (bagel)
+228	bagpipe	gayda
+229	baguette	baget
+230	bait	yem
+231	baked goods	unlu mamul
+232	baker	fırıncı
+233	bakery	fırın
+234	baking	pişirme
+235	baking sheet	fırın tepsisi
+236	balance	denge
+237	balance car	hoverboard
+238	balcony	balkon
+239	ball	top
+240	ball pit	top havuzu
+241	ballerina	balerin
+242	ballet	bale
+243	ballet dancer	bale dansçısı
+244	ballet skirt	bale eteği
+245	balloon	balon
+246	balloon arch	balon kemeri
+247	baseball player	beyzbol oyuncusu
+248	ballroom	balo salonu
+249	bamboo	bambu
+250	bamboo forest	bambu ormanı
+251	banana	muz
+252	banana bread	muzlu kek
+253	banana leaf	muz yaprağı
+254	banana tree	muz ağacı
+255	band	müzik grubu
+256	band aid	yara bandı
+257	bandage	sargı
+258	headscarf	başörtüsü
+259	bandeau	bandeau
+260	bangs	kakül
+261	bracelet	bilezik
+262	balustrade	korkuluk
+263	banjo	banjo
+264	bank	banka
+265	bank card	banka kartı
+266	bank vault	banka kasası
+267	banknote	banknot
+268	banner	afiş
+269	banquet	ziyafet
+270	banquet hall	ziyafet salonu
+271	banyan tree	banyan ağacı
+272	baozi	baozi
+273	baptism	vaftiz
+274	bar	bar
+275	bar code	barkod
+276	bar stool	bar taburesi
+277	barbecue	mangal
+278	barbecue grill	ızgara
+279	barbell	halter
+280	barber	berber
+281	barber shop	berber dükkanı
+282	barbie	Barbie
+283	barge	mavna
+284	barista	barista
+285	bark	ağaç kabuğu
+286	barley	arpa
+287	barn	ahır
+288	barn owl	peçeli baykuş
+289	barn door	ahır kapısı
+290	barrel	fıçı
+291	barricade	barikat
+292	barrier	bariyer
+293	handcart	el arabası
+294	bartender	barmen
+295	baseball	beyzbol
+296	baseball base	beyzbol kalesi
+297	baseball bat	beyzbol sopası
+298	baseball hat	beyzbol şapkası
+299	baseball stadium	beyzbol stadyumu
+300	baseball game	beyzbol maçı
+301	baseball glove	beyzbol eldiveni
+302	baseball pitcher	atıcı (beyzbol)
+303	baseball team	beyzbol takımı
+304	baseball uniform	beyzbol forması
+305	basement	bodrum
+306	basil	fesleğen
+307	basin	havza
+308	basket	sepet
+309	basket container	sepet kutu
+310	basketball	basketbol
+311	basketball backboard	basketbol panyası
+312	basketball coach	basketbol antrenörü
+313	basketball court	basketbol sahası
+314	basketball game	basketbol maçı
+315	basketball hoop	basketbol potası
+316	basketball player	basketbol oyuncusu
+317	basketball stadium	basketbol salonu
+318	basketball team	basketbol takımı
+319	bass	bas
+320	bass guitar	bas gitar
+321	bass horn	tuba
+322	bassist	basçı
+323	bat	yarasa
+324	bath	banyo
+325	bath heater	banyo ısıtıcısı
+326	bath mat	banyo paspası
+327	bath towel	banyo havlusu
+328	swimwear	mayo
+329	bathrobe	bornoz
+330	bathroom	banyo (oda)
+331	bathroom accessory	banyo aksesuarı
+332	bathroom cabinet	banyo dolabı
+333	bathroom door	banyo kapısı
+334	bathroom mirror	banyo aynası
+335	bathroom sink	lavabo
+336	toilet paper	tuvalet kağıdı
+337	bathroom window	banyo penceresi
+338	batman	Batman
+339	wand	sihirli değnek
+340	batter	vurucu (beyzbol)
+341	battery	pil
+342	battle	savaş
+343	battle rope	savaş halatı
+344	battleship	savaş gemisi
+345	bay	koy
+346	bay bridge	Bay Bridge
+347	bay window	cumba penceresi
+348	bayberry	yangmei
+349	bazaar	pazar
+350	beach	plaj
+351	beach ball	plaj topu
+352	beach chair	plaj sandalyesi
+353	beach house	sahil evi
+354	beach hut	plaj kulübesi
+355	beach towel	plaj havlusu
+356	beach volleyball	plaj voleybolu
+357	lighthouse	deniz feneri
+358	bead	boncuk
+359	beagle	beagle
+360	beak	gaga
+361	beaker	beher
+362	beam	kiriş
+363	bean	fasulye
+364	bean bag chair	puf minder
+365	beanbag	puf minder
+366	bear	ayı
+367	bear cub	ayı yavrusu
+368	beard	sakal
+369	beast	canavar
+370	beat	vurma
+371	beautiful	güzel
+372	beauty	güzellik
+373	beauty salon	güzellik salonu
+374	beaver	kunduz
+375	bed	yatak
+376	bedcover	yatak örtüsü
+377	bed frame	yatak çerçevesi
+378	bedroom	yatak odası
+379	bedding	nevresim
+380	bedpan	sürgü
+381	bedroom window	yatak odası penceresi
+382	bedside lamp	komodin lambası
+383	bee	arı
+384	beech tree	kayın ağacı
+385	beef	sığır eti
+386	beekeeper	arıcı
+387	beeper	çağrı cihazı
+388	beer	bira
+389	beer bottle	bira şişesi
+390	beer can	bira kutusu
+391	beer garden	bira bahçesi
+392	beer glass	bira bardağı
+393	beer hall	birahane
+394	beet	pancar
+395	beetle	böcek
+396	beige	bej
+397	clock	saat
+398	bell pepper	dolmalık biber
+399	bell tower	çan kulesi
+400	belt	kemer (giysi)
+401	belt buckle	kemer tokası
+402	bench	bank
+403	bend	viraj
+404	bengal tiger	Bengal kaplanı
+405	bento	bento
+406	beret	bere
+407	berry	yemiş
+408	berth	ranza
+409	beverage	içecek
+410	bib	mama önlüğü
+411	bibimbap	bibimbap
+412	bible	İncil
+413	bichon	bişon
+414	bicycle	bisiklet
+415	bicycle helmet	bisiklet kaskı
+416	bicycle wheel	bisiklet tekerleği
+417	biker	motorcu
+418	bidet	bide
+419	big ben	Big Ben
+420	bike lane	bisiklet şeridi
+421	bike path	bisiklet yolu
+422	bike racing	bisiklet yarışı
+423	bike ride	bisiklet turu
+424	bikini	bikini
+425	bikini top	bikini üstü
+426	bill	fatura
+427	billard	bilardo
+428	billboard	reklam panosu
+429	billiard table	bilardo masası
+430	bin	çöp kutusu
+431	binder	klasör
+432	binocular	dürbün
+433	biology laboratory	biyoloji laboratuvarı
+434	biplane	çift kanatlı uçak
+435	birch	huş ağacı
+436	birch tree	huş ağacı
+437	bird	kuş
+438	bird bath	kuş yalağı
+439	bird feeder	kuş yemliği
+440	bird house	kuş evi
+441	bird nest	kuş yuvası
+442	birdbath	kuş yalağı
+443	bird cage	kuş kafesi
+444	birth	doğum
+445	birthday	doğum günü
+446	birthday cake	doğum günü pastası
+447	birthday candle	doğum günü mumu
+448	birthday card	doğum günü kartı
+449	birthday party	doğum günü partisi
+450	biscuit	bisküvi
+451	bishop	piskopos
+452	bison	bizon
+453	bit	parça
+454	bite	ısırık
+455	black	siyah
+456	black sheep	kara koyun
+457	blackberry	böğürtlen
+458	blackbird	karatavuk
+459	blackboard	yazı tahtası
+460	blacksmith	demirci
+461	blade	bıçak ağzı
+462	blanket	battaniye
+463	sports coat	ceket
+464	bleacher	tribün
+465	blender	blender
+466	blessing	kutsama
+467	blind	jaluzi
+468	eye mask	uyku maskesi
+469	flasher	flaşör
+470	snowstorm	kar fırtınası
+471	block	blok
+472	blog	blog
+473	blood	kan
+474	bloom	çiçeklenme
+475	blossom	çiçek (ağaç)
+476	blouse	bluz
+477	blow	üfleme
+478	hair drier	saç kurutma makinesi
+479	blowfish	balon balığı
+480	blue	mavi
+481	blue artist	mavi sanatçı
+482	blue jay	mavi alakarga
+483	blue sky	mavi gökyüzü
+484	blueberry	yaban mersini
+485	bluebird	mavi ardıç
+486	pig	domuz
+487	board	tahta
+488	board eraser	tahta silgisi
+489	board game	kutu oyunu
+490	boardwalk	ahşap iskele yolu
+491	boat	tekne
+492	boat deck	tekne güvertesi
+493	boat house	kayıkhane
+494	paddle	kürek
+495	boat ride	tekne gezisi
+496	bobfloat	olta şamandırası
+497	bobcat	kızıl vaşak
+498	body	vücut
+499	bodyboard	bodyboard
+500	bodybuilder	vücut geliştirmeci
+501	boiled egg	haşlanmış yumurta
+502	boiler	kazan
+503	bolo tie	bolo kravat
+504	bolt	cıvata
+505	bomb	bomba
+506	bomber	bombardıman uçağı
+507	bonasa umbellu	yakalı orman tavuğu
+508	bone	kemik
+509	bonfire	şenlik ateşi
+510	bonnet	bone
+511	bonsai	bonsai
+512	book	kitap
+513	book cover	kitap kapağı
+514	bookcase	kitap dolabı
+515	folder	dosya
+516	bookmark	kitap ayracı
+517	bookshelf	kitap rafı
+518	bookstore	kitapçı
+519	boom microphone	boom mikrofon
+520	boost	itki
+521	boot	bot
+522	border	sınır
+523	Border collie	border collie
+524	botanical garden	botanik bahçesi
+525	bottle	şişe
+526	bottle cap	şişe kapağı
+527	bottle opener	şişe açacağı
+528	bottle screw	gerdirme vidası
+529	bougainvillea	begonvil
+530	boulder	kaya parçası
+531	bouquet	çiçek buketi
+532	boutique	butik
+533	boutique hotel	butik otel
+534	bow	fiyonk
+535	bow tie	papyon
+536	bow window	cumba penceresi
+537	bowl	kase
+538	bowling	bowling
+539	bowling alley	bowling salonu
+540	bowling ball	bowling topu
+541	bowling equipment	bowling ekipmanı
+542	box	kutu
+543	box girder bridge	kutu kirişli köprü
+544	box turtle	kutu kaplumbağası
+545	boxer	boksör
+546	underdrawers	külot
+547	boxing	boks
+548	boxing glove	boks eldiveni
+549	boxing ring	boks ringi
+550	boy	erkek çocuk
+551	brace	diş teli
+552	bracket	dirsek
+553	braid	örgü saç
+554	brain	beyin
+555	brake	fren
+556	brake light	fren lambası
+557	branch	dal
+558	brand	marka
+559	brandy	brendi
+560	brass	pirinç (metal)
+561	brass plaque	pirinç levha
+562	bread	ekmek
+563	breadbox	ekmek kutusu
+564	break	mola
+565	breakfast	kahvaltı
+566	seawall	dalgakıran
+567	chest	göğüs
+568	brewery	bira fabrikası
+569	brick	tuğla
+570	brick building	tuğla bina
+571	wall	duvar
+572	brickwork	tuğla örgü
+573	wedding dress	gelinlik
+574	bride	gelin
+575	groom	damat
+576	bridesmaid	nedime
+577	bridge	köprü
+578	bridle	dizgin
+579	briefcase	evrak çantası
+580	bright	parlak
+581	brim	şapka kenarı
+582	broach	broş
+583	broadcasting	yayıncılık
+584	broccoli	brokoli
+585	bronze	bronz
+586	bronze medal	bronz madalya
+587	bronze sculpture	bronz heykel
+588	bronze statue	bronz heykel (ayakta)
+589	brooch	broş
+590	creek	dere
+591	broom	süpürge
+592	broth	et suyu
+593	brown	kahverengi
+594	brown bear	boz ayı
+595	brownie	browni
+596	brunch	brunch
+597	brunette	esmer
+598	brush	fırça
+599	coyote	çakal
+600	brussels sprout	Brüksel lahanası
+601	bubble	kabarcık
+602	bubble gum	sakız
+603	bubble tea	bubble tea
+604	bucket cabinet	kova dolabı
+605	shield	kalkan
+606	bud	tomurcuk
+607	buddha	Buda
+608	buffalo	manda
+609	buffet	açık büfe
+610	bug	böcek (haşere)
+611	build	inşa etme
+612	builder	inşaat işçisi
+613	building	bina
+614	building block	yapı bloğu
+615	building facade	bina cephesi
+616	building material	yapı malzemesi
+617	lamp	lamba
+618	bull	boğa
+619	bulldog	buldok
+620	bullet	mermi
+621	bullet train	hızlı tren
+622	bulletin board	ilan panosu
+623	bulletproof vest	çelik yelek
+624	bullfighting	boğa güreşi
+625	megaphone	megafon
+626	bullring	boğa güreşi arenası
+627	bumblebee	yaban arısı
+628	bumper	tampon
+629	roll	sandviç ekmeği
+630	bundle	demet
+631	bungee	bungee
+632	bunk bed	ranza yatak
+633	bunker	sığınak
+634	bunny	tavşancık
+635	buoy	şamandıra
+636	bureau	büro
+637	burial chamber	mezar odası
+638	burn	yanık
+639	burrito	burrito
+640	bus	otobüs
+641	bus driver	otobüs şoförü
+642	bus interior	otobüs içi
+643	bus station	otogar
+644	bus stop	otobüs durağı
+645	bus window	otobüs penceresi
+646	bush	çalı
+647	business	iş dünyası
+648	business card	kartvizit
+649	business executive	yönetici
+650	business suit	takım elbise
+651	business team	iş ekibi
+652	business woman	iş kadını
+653	businessman	iş adamı
+654	bust	büst
+655	butcher	kasap
+656	butchers shop	kasap dükkanı
+657	butte	mesa tepe
+658	butter	tereyağı
+659	cream	krema
+660	butterfly	kelebek
+661	butterfly house	kelebek evi
+662	button	düğme
+663	buttonwood	çınar
+664	buy	satın alma
+665	taxi	taksi
+666	cabana	plaj kabini
+667	cabbage	lahana
+668	cabin	kulübe
+669	cabin car	kabinli vagon
+670	cabinet	dolap
+671	cabinetry	duvar dolabı
+672	cable	kablo
+673	cable car	teleferik
+674	cactus	kaktüs
+675	cafe	kafe
+676	canteen	kantin
+677	cage	kafes
+678	cake	kek
+679	cake stand	pasta standı
+680	calculator	hesap makinesi
+681	caldron	kazan (kap)
+682	calendar	takvim
+683	calf	buzağı
+684	call	arama
+685	phone box	telefon kulübesi
+686	calligraphy	hat sanatı
+687	calm	sakin
+688	camcorder	kamera kaydedici
+689	camel	deve
+690	camera	fotoğraf makinesi
+691	camera lens	objektif
+692	camouflage	kamuflaj
+693	camp	kamp
+694	camper	karavan
+695	campfire	kamp ateşi
+696	camping	kampçılık
+697	campsite	kamp alanı
+698	campus	kampüs
+699	can	teneke kutu
+700	can opener	konserve açacağı
+701	canal	kanal
+702	canary	kanarya
+703	cancer	kanser
+704	candle	mum
+705	candle holder	şamdan
+706	candy	şeker
+707	candy bar	çikolata bar
+708	candy cane	baston şeker
+709	candy store	şekerci
+710	cane	baston
+711	jar	kavanoz
+712	cannon	top (silah)
+713	canopy	gölgelik
+714	canopy bed	cibinlikli yatak
+715	cantaloupe	kantalup kavunu
+716	cantilever bridge	konsol köprü
+717	canvas	tuval
+718	canyon	kanyon
+719	cap	kep
+720	cape	pelerin
+721	cape cod	Cape Cod
+722	cappuccino	kapuçino
+723	capsule	kapsül
+724	captain	kaptan
+725	capture	yakalama
+726	car	araba
+727	car dealership	otomobil bayisi
+728	car door	araba kapısı
+729	car interior	araba içi
+730	car logo	araba logosu
+731	car mirror	araba aynası
+732	parking lot	otopark
+733	car seat	araba koltuğu
+734	car show	araba gösterisi
+735	car wash	oto yıkama
+736	car window	araba camı
+737	caramel	karamel
+738	card	kart
+739	card game	kart oyunu
+740	cardboard	mukavva
+741	cardboard box	karton kutu
+742	cardigan	hırka
+743	cardinal	kardinal
+744	cargo	kargo
+745	cargo aircraft	kargo uçağı
+746	cargo ship	kargo gemisi
+747	caribbean	Karayipler
+748	carnation	karanfil
+749	carnival	karnaval
+750	carnivore	etobur
+751	carousel	atlıkarınca
+752	carp	sazan
+753	carpenter	marangoz
+754	carpet	halı
+755	slipper	terlik
+756	house finch	ev ispinozu
+757	coach	antrenör
+758	dalmatian	dalmaçyalı
+759	aircraft carrier	uçak gemisi
+760	carrot	havuç
+761	carrot cake	havuçlu kek
+762	carry	taşıma
+763	cart	araba (el)
+764	carton	karton
+765	cartoon	çizgi film
+766	cartoon character	çizgi film karakteri
+767	cartoon illustration	karikatür illüstrasyon
+768	cartoon style	çizgi film tarzı
+769	carve	oyma
+770	case	kılıf
+771	cash	nakit
+772	cashew	kaju
+773	casino	kumarhane
+774	casserole	güveç
+775	cassette	kaset
+776	cassette deck	kasetçalar
+777	plaster bandage	alçı
+778	casting	döküm
+779	castle	şato
+780	cat	kedi
+781	cat bed	kedi yatağı
+782	cat food	kedi maması
+783	cat furniture	kedi mobilyası
+784	cat tree	tırmalama ağacı
+785	catacomb	katakomb
+786	catamaran	katamaran
+787	catamount	puma
+788	catch	yakalama (top)
+789	catcher	tutucu
+790	caterpillar	tırtıl
+791	catfish	yayın balığı
+792	cathedral	katedral
+793	cattle	sığır
+794	catwalk	podyum
+795	catwalk show	defile
+796	cauliflower	karnabahar
+797	cave	mağara
+798	caviar	havyar
+799	CD	CD
+800	CD player	CD çalar
+801	cedar	sedir
+802	ceiling	tavan
+803	ceiling fan	tavan vantilatörü
+804	celebrate	kutlama
+805	celebration	kutlama (etkinlik)
+806	celebrity	ünlü
+807	celery	kereviz
+808	cello	çello
+809	smartphone	akıllı telefon
+810	cement	çimento
+811	graveyard	mezarlık
+812	centerpiece	masa süsü
+813	centipede	çıyan
+814	ceramic	seramik
+815	ceramic tile	seramik karo
+816	cereal	tahıl gevreği
+817	ceremony	tören
+818	certificate	sertifika
+819	chain	zincir
+820	chain saw	motorlu testere
+821	chair	sandalye
+822	chairlift	telesiyej
+823	daybed	sedir (kanepe)
+824	chalet	dağ evi
+825	chalice	kadeh
+826	chalk	tebeşir
+827	chamber	oda (bölme)
+828	chameleon	bukalemun
+829	champagne	şampanya
+830	champagne flute	şampanya kadehi
+831	champion	şampiyon
+832	championship	şampiyona
+833	chandelier	avize
+834	changing table	alt değiştirme masası
+835	channel	kanal (boğaz)
+836	chap	adam
+837	chapel	şapel
+838	character sculpture	figür heykeli
+839	charcoal	odun kömürü
+840	charge	şarj
+841	charger	şarj aleti
+842	chariot	savaş arabası
+843	charity	hayırseverlik
+844	charity event	yardım etkinliği
+845	charm	takı tılsımı
+846	graph	grafik
+847	chase	kovalamaca
+848	chassis	şasi
+849	check	çek
+850	checkbook	çek defteri
+851	chessboard	satranç tahtası
+852	checklist	kontrol listesi
+853	cheer	tezahürat
+854	cheerlead	ponponculuk
+855	cheese	peynir
+856	cheeseburger	çizburger
+857	cheesecake	cheesecake
+858	cheetah	çita
+859	chef	aşçı
+860	chemical compound	kimyasal bileşik
+861	chemist	kimyager
+862	chemistry	kimya
+863	chemistry lab	kimya laboratuvarı
+864	cheongsam	çipao
+865	cherry	kiraz
+866	cherry blossom	kiraz çiçeği
+867	cherry tomato	çeri domates
+868	cherry tree	kiraz ağacı
+869	chess	satranç
+870	chestnut	kestane
+871	chicken	tavuk
+872	chicken breast	tavuk göğsü
+873	chicken coop	kümes
+874	chicken salad	tavuk salatası
+875	chicken wing	tavuk kanadı
+876	garbanzo	nohut
+877	chiffonier	şifonyer
+878	chihuahua	chihuahua
+879	child	çocuk
+880	child actor	çocuk oyuncu
+881	childs room	çocuk odası
+882	chile	acı biber
+883	chili dog	acılı sosisli
+884	chimney	baca
+885	chimpanzee	şempanze
+886	chinaware	porselen
+887	chinese cabbage	Çin lahanası
+888	chinese garden	Çin bahçesi
+889	chinese knot	Çin düğümü
+890	chinese rose	Çin gülü
+891	chinese tower	Çin kulesi
+892	chip	çip
+893	chipmunk	sincap (çizgili)
+894	chisel	keski
+895	chocolate	çikolata
+896	chocolate bar	çikolata tableti
+897	chocolate cake	çikolatalı kek
+898	chocolate chip	çikolata parçası
+899	chocolate chip cookie	çikolata parçacıklı kurabiye
+900	chocolate milk	çikolatalı süt
+901	chocolate mousse	çikolatalı mus
+902	truffle	trüf
+903	choir	koro
+904	kitchen knife	mutfak bıçağı
+905	cutting board	kesme tahtası
+906	chopstick	yemek çubuğu
+907	christmas	Noel
+908	christmas ball	yılbaşı topu
+909	christmas card	Noel kartı
+910	christmas decoration	Noel süslemesi
+911	christmas dinner	Noel yemeği
+912	christmas eve	Noel arifesi
+913	christmas hat	Noel Baba şapkası
+914	christmas light	ışık zinciri
+915	christmas market	Noel pazarı
+916	christmas ornament	yılbaşı ağacı süsü
+917	christmas tree	Noel ağacı
+918	chrysanthemum	krizantem
+919	church	kilise
+920	church tower	kilise kulesi
+921	cider	elma şarabı
+922	cigar	puro
+923	cigar box	puro kutusu
+924	cigarette	sigara
+925	cigarette case	sigara tabakası
+926	waistband	pantolon belliği
+927	cinema	sinema
+928	photographer	fotoğrafçı
+929	cinnamon	tarçın
+930	circle	daire (şekil)
+931	circuit	devre
+932	circuit board	devre kartı
+933	circus	sirk
+934	water tank	su deposu
+935	citrus fruit	turunçgil
+936	city	şehir
+937	city bus	şehir otobüsü
+938	city hall	belediye binası
+939	city nightview	gece şehir
+940	city park	şehir parkı
+941	city skyline	şehir silueti
+942	city square	şehir meydanı
+943	city street	şehir caddesi
+944	city wall	sur
+945	city view	şehir manzarası
+946	clam	midye
+947	clarinet	klarnet
+948	clasp	toka
+949	class	sınıf
+950	classic	klasik
+951	classroom	sınıf (oda)
+952	clavicle	köprücük kemiği
+953	claw	pençe
+954	clay	kil
+955	pottery	çömlek
+956	clean	temizlik
+957	clean room	temiz oda
+958	cleaner	temizlikçi
+959	cleaning product	temizlik ürünü
+960	clear	açık (berrak)
+961	cleat	krampon
+962	clementine	klementin
+963	client	müşteri
+964	cliff	uçurum
+965	climb	tırmanma
+966	climb mountain	dağcılık
+967	climber	tırmanıcı
+968	clinic	klinik
+969	clip	klips
+970	clip art	clipart
+971	clipboard	kıskaçlı pano
+972	clipper	saç kesme makinesi
+973	clivia	klivia
+974	cloak	pelerin (uzun)
+975	clogs	takunya
+976	close-up	yakın çekim
+977	closet	gömme dolap
+978	cloth	kumaş
+979	clothe	giysi
+980	clothing	giysi
+981	clothespin	mandal
+982	clothesline	çamaşır ipi
+983	clothing store	giyim mağazası
+984	cloud	bulut
+985	cloud forest	bulut ormanı
+986	cloudy	bulutlu
+987	clover	yonca
+988	joker	joker
+989	clown fish	palyaço balığı
+990	club	kulüp
+991	clutch	debriyaj
+992	clutch bag	clutch çanta
+993	coal	kömür
+994	coast	kıyı
+995	coat	palto
+996	coatrack	portmanto
+997	cob	mısır koçanı
+998	cock	horoz
+999	cockatoo	kakadu
+1000	cocker	cocker spaniel
+1001	cockpit	kokpit
+1002	roach	hamamböceği
+1003	cocktail	kokteyl
+1004	cocktail dress	kokteyl elbisesi
+1005	cocktail shaker	kokteyl çalkalayıcı
+1006	cocktail table	sehpa
+1007	cocoa	kakao
+1008	coconut	hindistan cevizi
+1009	coconut tree	hindistan cevizi ağacı
+1010	coffee	kahve
+1011	coffee bean	kahve çekirdeği
+1012	coffee cup	kahve fincanı
+1013	coffee machine	kahve makinesi
+1014	coffee shop	kafe
+1015	coffeepot	kahve demliği
+1016	coffin	tabut
+1017	cognac	konyak
+1018	spiral	sarmal
+1019	coin	madeni para
+1020	coke	kola
+1021	colander	süzgeç
+1022	cold	soğuk
+1023	slaw	lahana salatası
+1024	collaboration	iş birliği
+1025	collage	kolaj
+1026	collection	koleksiyon
+1027	college student	üniversite öğrencisi
+1028	sheepdog	çoban köpeği
+1029	crash	çarpışma
+1030	color	renk
+1031	coloring book	boyama kitabı
+1032	coloring material	boyama malzemesi
+1033	pony	midilli
+1034	pillar	sütun
+1035	comb	tarak
+1036	combination lock	şifreli kilit
+1037	comic	çizgi roman
+1038	comedy	komedi
+1039	comedy film	komedi filmi
+1040	comet	kuyruklu yıldız
+1041	comfort	konfor
+1042	comfort food	teselli yemeği
+1043	comic book	çizgi roman kitabı
+1044	comic book character	çizgi roman karakteri
+1045	comic strip	çizgi bant
+1046	commander	komutan
+1047	commentator	yorumcu
+1048	community	topluluk
+1049	commuter	işe gidip gelen
+1050	company	şirket
+1051	compass	pusula
+1052	compete	yarışma (mücadele)
+1053	contest	yarışma
+1054	competitor	katılımcı
+1055	composer	besteci
+1056	composition	kompozisyon
+1057	compost	kompost
+1058	computer	bilgisayar
+1059	computer box	bilgisayar kasası
+1060	computer chair	ofis koltuğu
+1061	computer desk	bilgisayar masası
+1062	keyboard	klavye
+1063	computer monitor	bilgisayar monitörü
+1064	computer room	bilgisayar odası
+1065	computer screen	bilgisayar ekranı
+1066	computer tower	kule bilgisayar
+1067	concept car	konsept otomobil
+1068	concert	konser
+1069	concert hall	konser salonu
+1070	conch	deniz salyangozu
+1071	concrete	beton
+1072	condiment	çeşni
+1073	condom	prezervatif
+1074	condominium	kat mülkiyetli daire
+1075	conductor	orkestra şefi
+1076	cone	koni
+1077	meeting	toplantı (iş)
+1078	conference center	kongre merkezi
+1079	conference hall	konferans salonu
+1080	meeting room	toplantı odası
+1081	confetti	konfeti
+1082	conflict	çatışma
+1083	confluence	nehir kavşağı
+1084	connect	bağlama
+1085	connector	konektör
+1086	conservatory	kış bahçesi
+1087	constellation	takımyıldız
+1088	construction site	şantiye
+1089	construction worker	inşaat işçisi
+1090	contain	içerme
+1091	container	kap
+1092	container ship	konteyner gemisi
+1093	continent	kıta
+1094	profile	profil
+1095	contract	sözleşme
+1096	control	kontrol
+1097	control tower	kontrol kulesi
+1098	convenience store	bakkal
+1099	convention	kurultay
+1100	conversation	sohbet
+1101	converter	adaptör
+1102	convertible	üstü açık araba
+1103	transporter	kamyonet
+1104	cook	aşçı
+1105	cooking	yemek pişirme
+1106	cooking spray	pişirme spreyi
+1107	cooker	ocak
+1108	cool	havalı
+1109	cooler	soğutucu çanta
+1110	copper	bakır
+1111	copy	kopya
+1112	coral	mercan
+1113	coral reef	mercan resifi
+1114	rope	halat
+1115	corded phone	kablolu telefon
+1116	liquor	sert içki
+1117	corgi	corgi
+1118	cork	mantar tıpa
+1119	corkboard	mantar pano
+1120	cormorant	karabatak
+1121	corn	mısır
+1122	corn field	mısır tarlası
+1123	cornbread	mısır ekmeği
+1124	corner	köşe
+1125	trumpet	trompet
+1126	cornice	korniş
+1127	cornmeal	mısır unu
+1128	corral	ağıl
+1129	corridor	koridor (geçit)
+1130	corset	korse
+1131	cosmetic	kozmetik
+1132	cosmetics brush	makyaj fırçası
+1133	cosmetics mirror	makyaj aynası
+1134	cosplay	cosplay
+1135	costume	kostüm
+1136	costumer film designer	kostüm tasarımcısı
+1137	infant bed	bebek yatağı
+1138	cottage	kır evi
+1139	cotton	pamuk
+1140	cotton candy	pamuk şeker
+1141	couch	kanepe
+1142	countdown	geri sayım
+1143	counter	tezgah
+1144	counter top	tezgah üstü
+1145	country artist	country müzisyeni
+1146	country house	köy evi
+1147	country lane	tarla yolu
+1148	country pop artist	country pop müzisyeni
+1149	countryside	kırsal alan
+1150	coupe	kupe
+1151	couple	çift
+1152	couple photo	çift fotoğrafı
+1153	courgette	kabak
+1154	course	kurs
+1155	court	saha
+1156	courthouse	adliye binası
+1157	courtyard	iç avlu
+1158	cousin	kuzen
+1159	coverall	tulum
+1160	cow	inek
+1161	cowbell	inek çanı
+1162	cowboy	kovboy
+1163	cowboy boot	kovboy çizmesi
+1164	cowboy hat	kovboy şapkası
+1165	crab	yengeç
+1166	crabmeat	yengeç eti
+1167	crack	çatlak
+1168	cradle	beşik
+1169	craft	el sanatı
+1170	craftsman	zanaatkar
+1171	cranberry	kızılcık
+1172	crane	vinç
+1173	crape	krep
+1174	crapper	tuvalet
+1175	crate	sandık
+1176	crater lake	krater gölü
+1177	lobster	ıstakoz
+1178	crayon	pastel boya
+1179	cream cheese	krem peynir
+1180	cream pitcher	süt kabı
+1181	create	yaratma
+1182	creature	yaratık
+1183	credit card	kredi kartı
+1184	crescent	hilal
+1185	croissant	kruvasan
+1186	crest	arma
+1187	crew	mürettebat
+1188	cricket	kriket
+1189	cricket ball	kriket topu
+1190	cricket team	kriket takımı
+1191	cricketer	kriket oyuncusu
+1192	crochet	tığ işi
+1193	crock pot	yavaş pişirici
+1194	crocodile	timsah
+1195	crop	ekin
+1196	crop top	crop top
+1197	cross	haç
+1198	crossbar	üst direk
+1199	crossroad	kavşak
+1200	crosstalk	komedi ikilisi
+1201	crosswalk	yaya geçidi
+1202	crouton	kruton
+1203	crow	karga
+1204	crowbar	levye
+1205	crowd	kalabalık
+1206	crowded	kalabalık (dolu)
+1207	crown	taç
+1208	crt screen	tüplü ekran
+1209	crucifix	çarmıh
+1210	cruise	gemi yolculuğu
+1211	cruise ship	kruvaziyer gemisi
+1212	cruiser	kruvazör
+1213	crumb	kırıntı
+1214	crush	ezme
+1215	crutch	koltuk değneği
+1216	crystal	kristal
+1217	cub	yavru
+1218	cube	küp
+1219	cucumber	salatalık
+1220	cue	isteka
+1221	cuff	manşet
+1222	cufflink	kol düğmesi
+1223	cuisine	mutfak (yemek)
+1224	farmland	tarım arazisi
+1225	cup	fincan
+1226	cupcake	kapkek
+1227	cupid	Kupid
+1228	curb	kaldırım kenarı
+1229	curl	bukle
+1230	hair roller	bigudi
+1231	currant	frenk üzümü
+1232	currency	para birimi
+1233	curry	köri
+1234	curtain	perde
+1235	curve	kıvrım
+1236	pad	ped
+1237	customer	alıcı
+1238	cut	kesme
+1239	cutlery	çatal bıçak takımı
+1240	cycle	döngü
+1241	cycling	bisiklete binme
+1242	cyclone	kasırga
+1243	cylinder	silindir
+1244	cymbal	zil
+1245	cypress	servi
+1246	cypress tree	servi
+1247	dachshund	dachshund
+1248	daffodil	nergis
+1249	dagger	hançer
+1250	dahlia	yıldız çiçeği
+1251	daikon	turp
+1252	dairy	süt ürünü
+1253	daisy	papatya
+1254	dam	baraj
+1255	damage	hasar
+1256	damp	nemli
+1257	dance	dans
+1258	dance floor	dans pisti
+1259	dance room	dans salonu
+1260	dancer	dansçı
+1261	dandelion	karahindiba
+1262	dark	karanlık
+1263	darkness	karanlık (ortam)
+1264	dart	dart oku
+1265	dartboard	dart tahtası
+1266	dashboard	gösterge paneli
+1267	date	hurma
+1268	daughter	kız evlat
+1269	dawn	şafak
+1270	day bed	sedir (kanepe)
+1271	daylight	gün ışığı
+1272	deadbolt	sürgülü kilit
+1273	death	ölüm
+1274	debate	münazara
+1275	debris	enkaz
+1276	decanter	sürahi
+1277	deck	güverte
+1278	decker bus	çift katlı otobüs
+1279	decor	dekor
+1280	decorate	süsleme
+1281	decorative picture	duvar resmi
+1282	deer	geyik
+1283	defender	defans oyuncusu
+1284	deity	tanrı
+1285	delicatessen	şarküteri
+1286	deliver	teslimat
+1287	demolition	yıkım
+1288	monster	canavar (yaratık)
+1289	demonstration	gösteri yürüyüşü
+1290	den	in
+1291	denim jacket	kot ceket
+1292	dentist	diş hekimi
+1293	department store	büyük mağaza
+1294	depression	depresyon
+1295	derby	derbi
+1296	dermopathy	cilt hastalığı
+1297	desert	çöl
+1298	desert road	çöl yolu
+1299	design	tasarım
+1300	designer	tasarımcı
+1301	table	masa
+1302	table lamp	masa lambası
+1303	desktop	masa yüzeyi
+1304	desktop computer	masaüstü bilgisayar
+1305	dessert	tatlı
+1306	destruction	yıkım (tahribat)
+1307	detective	dedektif
+1308	detergent	çamaşır deterjanı
+1309	dew	çiy
+1310	dial	kadran
+1311	diamond	elmas
+1312	diaper	bebek bezi
+1313	diaper bag	bebek bakım çantası
+1314	journal	günlük
+1315	die	zar
+1316	diet	diyet
+1317	excavator	ekskavatör
+1318	number	sayı
+1319	digital clock	dijital saat
+1320	dill	dereotu
+1321	dinner	akşam yemeği
+1322	rowboat	kayık
+1323	dining room	yemek odası
+1324	dinner party	akşam yemeği daveti
+1325	dinning table	yemek masası
+1326	dinosaur	dinozor
+1327	dip	dip sos
+1328	diploma	diploma
+1329	direct	yönetme
+1330	director	yönetmen
+1331	dirt	toprak
+1332	dirt bike	arazi motosikleti
+1333	dirt field	toprak saha
+1334	dirt road	toprak yol
+1335	dirt track	toprak pist
+1336	disaster	felaket
+1337	disciple	havari
+1338	disco	disko
+1339	disco ball	disko topu
+1340	discotheque	diskotek
+1341	disease	hastalık
+1342	plate	tabak
+1343	dish antenna	çanak anten
+1344	dish washer	bulaşık makinesi
+1345	dishrag	bulaşık bezi
+1346	dishes	bulaşık
+1347	dishsoap	bulaşık deterjanı
+1348	Disneyland	Disneyland
+1349	dispenser	dağıtıcı
+1350	display	ekran (gösterge)
+1351	display window	vitrin
+1352	trench	hendek
+1353	dive	dalış
+1354	diver	dalgıç
+1355	diving board	atlama tahtası
+1356	paper cup	karton bardak
+1357	dj	DJ
+1358	doberman	doberman
+1359	dock	rıhtım
+1360	doctor	doktor
+1361	document	belge
+1362	documentary	belgesel
+1363	dog	köpek
+1364	dog bed	köpek yatağı
+1365	dog breed	köpek ırkı
+1366	dog collar	köpek tasması
+1367	dog food	köpek maması
+1368	dog house	köpek kulübesi
+1369	doll	oyuncak bebek
+1370	dollar	dolar
+1371	dollhouse	oyuncak bebek evi
+1372	dolly	taşıma arabası
+1373	dolphin	yunus
+1374	dome	kubbe
+1375	domicile	ikametgah
+1376	domino	domino
+1377	donkey	eşek
+1378	donut	donut
+1379	doodle	karalama
+1380	door	kapı
+1381	door handle	kapı kolu
+1382	doormat	kapı paspası
+1383	doorplate	kapı levhası
+1384	doorway	kapı girişi
+1385	dormitory	yurt
+1386	dough	hamur
+1387	downtown	şehir merkezi
+1388	dozer	buldozer
+1389	drag	sürükleme
+1390	dragon	ejderha
+1391	dragonfly	yusufçuk
+1392	drain	gider
+1393	drama	dram
+1394	drama film	dram filmi
+1395	draw	çizim yapma
+1396	drawer	çekmece
+1397	drawing	çizim
+1398	drawing pin	raptiye
+1399	pigtail	örgü (saç)
+1400	dress	elbise
+1401	dress hat	kadın şapkası
+1402	dress shirt	gömlek
+1403	dress shoe	klasik ayakkabı
+1404	dress suit	takım elbise (resmi)
+1405	dresser	şifonyer
+1406	dressing room	soyunma odası
+1407	dribble	top sürme
+1408	drift	drift
+1409	driftwood	sürüklenmiş odun
+1410	drill	matkap
+1411	drink	içecek
+1412	drinking water	içme suyu
+1413	drive	araba sürme
+1414	driver	sürücü
+1415	driveway	garaj yolu
+1416	drone	dron
+1417	drop	damla
+1418	droplight	sarkıt lamba
+1419	dropper	damlalık
+1420	drought	kuraklık
+1421	medicine	ilaç
+1422	pharmacy	eczane
+1423	drum	davul
+1424	drummer	davulcu
+1425	drumstick	davul sopası
+1426	dry	kuru
+1427	duchess	düşes
+1428	duck	ördek
+1429	duckbill	ornitorenk
+1430	duckling	ördek yavrusu
+1431	duct tape	koli bandı
+1432	dude	adamcağız
+1433	duet	düet
+1434	duffel	sırt torbası
+1435	canoe	kano
+1436	dumbbell	dambıl
+1437	dumpling	mantı
+1438	dune	kum tepesi
+1439	dunk	smaç
+1440	durian	durian
+1441	dusk	alacakaranlık
+1442	dust	toz
+1443	garbage truck	çöp kamyonu
+1444	dustpan	faraş
+1445	duvet	yorgan
+1446	DVD	DVD
+1447	dye	boya maddesi
+1448	eagle	kartal
+1449	ear	kulak
+1450	earmuff	kulaklık (kürk)
+1451	earphone	kulaklık
+1452	earplug	kulak tıkacı
+1453	earring	küpe
+1454	earthquake	deprem
+1455	easel	şövale
+1456	easter	Paskalya
+1457	easter bunny	Paskalya tavşanı
+1458	easter egg	Paskalya yumurtası
+1459	eat	yemek yeme
+1460	restaurant	restoran
+1461	eclair	ekler
+1462	eclipse	tutulma
+1463	ecosystem	ekosistem
+1464	edit	düzenleme
+1465	education	eğitim
+1466	educator	eğitimci
+1467	eel	yılan balığı
+1468	egg	yumurta
+1469	egg roll	çin böreği
+1470	egg tart	yumurtalı tart
+1471	eggbeater	çırpma teli
+1472	egret	ak balıkçıl
+1473	Eiffel tower	Eyfel Kulesi
+1474	elastic band	lastik bant
+1475	senior	yaşlı
+1476	electric chair	elektrikli sandalye
+1477	electric drill	matkap
+1478	electrician	elektrikçi
+1479	electricity	elektrik
+1480	electron	elektron
+1481	electronic	elektronik
+1482	elephant	fil
+1483	elevation map	yükseklik haritası
+1484	elevator	asansör
+1485	elevator car	asansör kabini
+1486	elevator door	asansör kapısı
+1487	elevator lobby	asansör holü
+1488	elevator shaft	asansör boşluğu
+1489	embankment	şev
+1490	embassy	büyükelçilik
+1491	embellishment	süs
+1492	ember	kor
+1493	emblem	amblem
+1494	embroidery	nakış
+1495	emerald	zümrüt
+1496	emergency	acil durum
+1497	emergency service	acil servis
+1498	emergency vehicle	acil durum aracı
+1499	emotion	duygu
+1500	Empire State Building	Empire State Binası
+1501	enamel	emaye
+1502	enclosure	çit alanı
+1503	side table	yan sehpa
+1504	energy	enerji
+1505	engagement	nişan
+1506	engagement ring	nişan yüzüğü
+1507	engine	motor
+1508	engine room	makine dairesi
+1509	engineer	mühendis
+1510	engineering	mühendislik
+1511	english shorthair	British Shorthair
+1512	ensemble	topluluk (müzik)
+1513	enter	girme
+1514	entertainer	şovmen
+1515	entertainment	eğlence
+1516	entertainment center	TV ünitesi
+1517	entrance	giriş
+1518	entrance hall	giriş holü
+1519	envelope	zarf
+1520	equestrian	binici
+1521	equipment	ekipman
+1522	eraser	silgi
+1523	erhu	erhu
+1524	erosion	erozyon
+1525	escalator	yürüyen merdiven
+1526	escargot	bağ salyangozu
+1527	espresso	espresso
+1528	estate	malikane
+1529	estuary	haliç
+1530	eucalyptus tree	okaliptüs ağacı
+1531	evening	akşam
+1532	evening dress	gece elbisesi
+1533	evening light	akşam ışığı
+1534	evening sky	akşam göğü
+1535	evening sun	akşam güneşi
+1536	event	etkinlik
+1537	evergreen	yaprak dökmeyen bitki
+1538	ewe	koyun (dişi)
+1539	excavation	kazı
+1540	exercise	egzersiz
+1541	exhaust hood	davlumbaz
+1542	exhibition	sergi
+1543	exit	çıkış
+1544	explorer	kaşif
+1545	explosion	patlama
+1546	extension cord	uzatma kablosu
+1547	extinguisher	yangın söndürücü
+1548	extractor	aspiratör
+1549	extrude	ekstrüzyon
+1550	eye	göz
+1551	eye shadow	göz farı
+1552	eyebrow	kaş
+1553	eyeliner	göz kalemi
+1554	fabric	kumaş
+1555	fabric store	kumaş mağazası
+1556	facade	cephe
+1557	face	yüz
+1558	face close-up	yüz yakın çekim
+1559	face powder	pudra
+1560	face towel	yüz havlusu
+1561	facial tissue holder	mendil kutusu
+1562	facility	tesis
+1563	factory	fabrika
+1564	factory workshop	atölye (fabrika)
+1565	fair	fuar
+1566	fairground	panayır alanı
+1567	fairy	peri
+1568	falcon	şahin
+1569	fall	sonbahar
+1570	family	aile
+1571	family car	aile arabası
+1572	family photo	aile fotoğrafı
+1573	family room	oturma odası
+1574	fan	vantilatör
+1575	fang	azı dişi
+1576	farm	çiftlik
+1577	farmer	çiftçi
+1578	farmer market	üretici pazarı
+1579	farmhouse	çiftlik evi
+1580	fashion	moda
+1581	fashion accessory	moda aksesuarı
+1582	fashion designer	moda tasarımcısı
+1583	fashion girl	moda kızı
+1584	fashion illustration	moda illüstrasyonu
+1585	fashion look	moda görünümü
+1586	fashion model	manken
+1587	fashion show	moda şovu
+1588	fast food	fast food
+1589	fastfood restaurant	fast food restoranı
+1590	father	baba
+1591	faucet	musluk
+1592	fault	fay
+1593	fauna	fauna
+1594	fawn	geyik yavrusu
+1595	fax	faks
+1596	feast	ziyafet (şölen)
+1597	feather	tüy
+1598	fedora	fötr şapka
+1599	feed	yem (hayvan)
+1600	feedbag	yem torbası
+1601	feeding	besleme
+1602	feeding chair	mama sandalyesi
+1603	feline	kedigiller
+1604	mountain lion	puma
+1605	fence	çit
+1606	fender	çamurluk
+1607	fern	eğrelti otu
+1608	ferret	gelincik
+1609	ferris wheel	dönme dolap
+1610	ferry	feribot
+1611	fertilizer	gübre
+1612	festival	festival
+1613	fiber	lif
+1614	fiction	kurgu
+1615	fiction book	roman
+1616	field	tarla
+1617	field road	tarla yolu
+1618	fig	incir
+1619	fight	kavga
+1620	figure skater	artistik patinajcı
+1621	figurine	biblo
+1622	file	eğe
+1623	file photo	arşiv fotoğrafı
+1624	file cabinet	dosya dolabı
+1625	fill	doldurma
+1626	film camera	film kamerası
+1627	film director	film yönetmeni
+1628	film format	film formatı
+1629	film premiere	film galası
+1630	film producer	film yapımcısı
+1631	filming	film çekimi
+1632	filter	filtre
+1633	fin	yüzgeç
+1634	hand	el
+1635	finish line	bitiş çizgisi
+1636	fir	köknar
+1637	fir tree	köknar
+1638	fire	ateş
+1639	fire alarm	yangın alarmı
+1640	fire department	itfaiye
+1641	fire truck	itfaiye aracı
+1642	fire escape	yangın merdiveni
+1643	fire hose	yangın hortumu
+1644	fire pit	ateş çukuru
+1645	fire station	itfaiye istasyonu
+1646	firecracker	kestane fişeği
+1647	fireman	itfaiyeci
+1648	fireplace	şömine
+1649	firework	havai fişek
+1650	firework display	havai fişek
+1651	first-aid kit	ilk yardım çantası
+1652	fish	balık
+1653	fish boat	balıkçı teknesi
+1654	fish market	balık pazarı
+1655	fish pond	balık göleti
+1656	fishbowl	fanus
+1657	fisherman	balıkçı
+1658	fishing	balık tutma
+1659	fishing boat	balıkçı teknesi
+1660	fishing net	balık ağı
+1661	fishing pole	olta
+1662	fishing village	balıkçı köyü
+1663	fitness	fitness
+1664	fitness course	parkur
+1665	five	beş
+1666	fixture	aydınlatma armatürü
+1667	fjord	fiyort
+1668	flag	bayrak
+1669	flag pole	bayrak direği
+1670	flake	pul
+1671	flame	alev
+1672	flamingo	flamingo
+1673	flannel	pazen
+1674	flap	kapak
+1675	flare	ışık parlaması
+1676	flash	flaş
+1677	flask	cep matarası
+1678	flat	düz
+1679	flatfish	yassı balık
+1680	flavor	tat
+1681	flea	pire
+1682	flea market	bit pazarı
+1683	fleet	filo
+1684	flight	uçuş
+1685	flight attendant	kabin görevlisi
+1686	flip	takla
+1687	flip-flop	parmak arası terlik
+1688	flipchart	flipchart
+1689	float	süzülme
+1690	flock	sürü
+1691	flood	sel
+1692	floor	zemin
+1693	floor fan	ayaklı vantilatör
+1694	floor mat	paspas
+1695	floor plan	kat planı
+1696	floor window	boy penceresi
+1697	floral arrangement	çiçek aranjmanı
+1698	florist	çiçekçi
+1699	floss	diş ipi
+1700	flour	un
+1701	flow	akıntı
+1702	flower	çiçek
+1703	flower basket	çiçek sepeti
+1704	flower bed	çiçek tarhı
+1705	flower box	çiçek kasası
+1706	flower field	çiçek tarlası
+1707	flower girl	çiçekçi kız
+1708	flower market	çiçek pazarı
+1709	fluid	sıvı
+1710	flush	sifon çekme
+1711	flute	flüt
+1712	fly	sinek
+1713	fly fishing	sinekle balık avı
+1714	flyer	el ilanı
+1715	horse	at
+1716	foam	köpük
+1717	fog	sis
+1718	foggy	sisli
+1719	foie gra	kaz ciğeri
+1720	foil	folyo
+1721	folding chair	katlanır sandalye
+1722	leaf	yaprak
+1723	folk artist	halk müzisyeni
+1724	folk dance	halk dansı
+1725	folk rock artist	folk rock müzisyeni
+1726	fondant	fondan
+1727	hotpot	hotpot
+1728	font	yazı tipi
+1729	food	yiyecek
+1730	food coloring	gıda boyası
+1731	food court	yemek alanı
+1732	food processor	mutfak robotu
+1733	food stand	yemek standı
+1734	food truck	yemek kamyonu
+1735	foosball	langırt
+1736	foot	ayak
+1737	foot bridge	yaya köprüsü
+1738	football	futbol
+1739	football coach	futbol antrenörü
+1740	football college game	kolej Amerikan futbolu maçı
+1741	football match	futbol maçı
+1742	football field	futbol sahası
+1743	football game	futbol maçı
+1744	football helmet	Amerikan futbolu kaskı
+1745	football player	futbolcu
+1746	football stadium	futbol stadyumu
+1747	football team	futbol takımı
+1748	path	patika
+1749	footprint	ayak izi
+1750	footrest	ayak dayama
+1751	footstall	kaide
+1752	footwear	ayakkabı (genel)
+1753	forbidden city	Yasak Şehir
+1754	ford	sığ geçit
+1755	forehead	alın
+1756	forest	orman
+1757	forest fire	orman yangını
+1758	forest floor	orman tabanı
+1759	forest path	orman patikası
+1760	forest road	orman yolu
+1761	forge	demirci ocağı
+1762	fork	çatal
+1763	forklift	forklift
+1764	form	form
+1765	formal garden	Fransız bahçesi
+1766	formation	formasyon
+1767	formula 1	Formula 1
+1768	fort	kale (hisar)
+1769	fortification	tahkimat
+1770	forward	forvet
+1771	fossil	fosil
+1772	foundation	temel
+1773	fountain	çeşme
+1774	fountain pen	dolma kalem
+1775	fox	tilki
+1776	frame	çerçeve
+1777	freckle	çil
+1778	highway	otoyol
+1779	lorry	kamyon
+1780	French	Fransızca
+1781	French bulldog	Fransız buldoku
+1782	French fries	patates kızartması
+1783	French toast	yumurtalı ekmek
+1784	freshener	oda kokusu
+1785	fridge	buzdolabı
+1786	fried chicken	kızarmış tavuk
+1787	fried egg	sahanda yumurta
+1788	fried rice	pilav (kızarmış)
+1789	friendship	arkadaşlık
+1790	frisbee	frizbi
+1791	frog	kurbağa
+1792	frost	ayaz
+1793	frosting	krema (şekerli)
+1794	frosty	ayazlı
+1795	frozen	donmuş
+1796	fruit	meyve
+1797	fruit cake	meyveli kek
+1798	fruit dish	meyve tabağı
+1799	fruit market	meyve pazarı
+1800	fruit salad	meyve salatası
+1801	fruit stand	meyve tezgahı
+1802	fruit tree	meyve ağacı
+1803	fruits shop	manav
+1804	fry	kızartma
+1805	frying pan	tava
+1806	fudge	fudge
+1807	fuel	yakıt
+1808	fume hood	çeker ocak
+1809	fun	eğlence (keyif)
+1810	funeral	cenaze
+1811	fungi	mantar
+1812	funnel	huni
+1813	fur	kürk
+1814	fur coat	kürk manto
+1815	furniture	mobilya
+1816	futon	futon
+1817	gadget	alet
+1818	muzzle	ağızlık
+1819	galaxy	galaksi
+1820	gallery	galeri
+1821	game	oyun
+1822	game board	oyun tahtası
+1823	game controller	oyun kumandası
+1824	ham	jambon
+1825	gang	çete
+1826	garage	garaj
+1827	garage door	garaj kapısı
+1828	garage kit	maket figür
+1829	garbage	çöp
+1830	garden	bahçe
+1831	garden asparagus	bahçe kuşkonmazı
+1832	garden hose	bahçe hortumu
+1833	garden spider	bahçe örümceği
+1834	gardener	bahçıvan
+1835	gardening	bahçe işleri
+1836	garfield	Garfield
+1837	gargoyle	çörten
+1838	wreath	çelenk
+1839	garlic	sarımsak
+1840	garment	giysi parçası
+1841	gas	gaz
+1842	gas station	benzin istasyonu
+1843	gas stove	gaz ocağı
+1844	gasmask	gaz maskesi
+1845	collect	toplama
+1846	gathering	buluşma
+1847	gauge	gösterge
+1848	gazebo	çardak
+1849	gear	dişli
+1850	gecko	kertenkele (gekko)
+1851	geisha	geyşa
+1852	gel	jel
+1853	general store	bakkaliye
+1854	generator	jeneratör
+1855	geranium	sardunya
+1856	ghost	hayalet
+1857	gift	hediye
+1858	gift bag	hediye çantası
+1859	gift basket	hediye sepeti
+1860	gift box	hediye kutusu
+1861	gift card	hediye kartı
+1862	gift shop	hediyelik eşya dükkanı
+1863	gift wrap	hediye paketi
+1864	gig	sahne performansı
+1865	gin	cin
+1866	ginger	zencefil
+1867	gingerbread	zencefilli kurabiye
+1868	gingerbread house	zencefilli kurabiye ev
+1869	ginkgo tree	ginkgo ağacı
+1870	giraffe	zürafa
+1871	girl	kız çocuk
+1872	give	verme
+1873	glacier	buzul
+1874	gladiator	gladyatör
+1875	glass bead	cam boncuk
+1876	glass bottle	cam şişe
+1877	glass bowl	cam kase
+1878	glass box	cam kutu
+1879	glass building	cam bina
+1880	glass door	cam kapı
+1881	glass floor	cam zemin
+1882	glass house	cam ev
+1883	glass jar	cam kavanoz
+1884	glass plate	cam tabak
+1885	glass table	cam masa
+1886	glass vase	cam vazo
+1887	glass wall	cam duvar
+1888	glass window	cam pencere
+1889	glasses	gözlük
+1890	glaze	sır
+1891	glider	planör
+1892	earth	yerküre
+1893	glove	eldiven
+1894	glow	parıltı
+1895	glue pudding	yapışkan pirinç pudingi
+1896	go	gitme
+1897	go for	yola çıkma
+1898	goal	kale (gol)
+1899	goalkeeper	kaleci
+1900	goat	keçi
+1901	goat cheese	keçi peyniri
+1902	gobi	Gobi
+1903	goggles	koruyucu gözlük
+1904	gold	altın
+1905	gold medal	altın madalya
+1906	Golden Gate Bridge	Golden Gate Köprüsü
+1907	golden retriever	golden retriever
+1908	goldfish	japon balığı
+1909	golf	golf
+1910	golf cap	golf şapkası
+1911	golf cart	golf arabası
+1912	golf club	golf sopası
+1913	golf course	golf sahası
+1914	golfer	golfçü
+1915	goose	kaz
+1916	gorilla	goril
+1917	gothic	gotik
+1918	gourd	kabak (su kabağı)
+1919	government	hükümet
+1920	government agency	devlet dairesi
+1921	gown	cüppe
+1922	graduate	mezun
+1923	graduation	mezuniyet töreni
+1924	grain	tahıl
+1925	grampus	grampus
+1926	grand prix	Grand Prix
+1927	grandfather	dede
+1928	grandmother	büyükanne
+1929	grandparent	büyükanne ve büyükbaba
+1930	granite	granit
+1931	granola	granola
+1932	grape	üzüm
+1933	grapefruit	greyfurt
+1934	wine	şarap
+1935	grass	çimen
+1936	grasshopper	çekirge
+1937	grassland	çayır
+1938	grassy	çimenlik
+1939	grater	rende
+1940	grave	mezar
+1941	gravel	çakıl
+1942	gravestone	mezar taşı
+1943	gravy	et sosu
+1944	gravy boat	sosluk
+1945	gray	gri
+1946	graze	otlama
+1947	grazing	mera otlatma
+1948	green	yeşil
+1949	greenery	yeşillik
+1950	greet	selamlama
+1951	greeting	selam
+1952	greeting card	tebrik kartı
+1953	greyhound	tazı
+1954	grid	ızgara (desen)
+1955	griddle	döküm ızgara
+1956	grill	ızgara
+1957	grille	ön ızgara
+1958	grilled eel	ızgara yılan balığı
+1959	grind	öğütme
+1960	grinder	öğütücü
+1961	grits	mısır lapası
+1962	grocery bag	alışveriş poşeti
+1963	grotto	mağara (grotto)
+1964	ground squirrel	yer sincabı
+1965	group	grup
+1966	group photo	grup fotoğrafı
+1967	grove	koru
+1968	grow	büyüme
+1969	guacamole	guacamole
+1970	guard	nöbetçi
+1971	guard dog	bekçi köpeği
+1972	guest house	misafirhane
+1973	guest room	misafir odası
+1974	guide	rehber
+1975	guinea pig	kobay
+1976	guitar	gitar
+1977	guitarist	gitarist
+1978	gulf	körfez
+1979	gull	martı
+1980	gun	silah
+1981	gundam	Gundam
+1982	gurdwara	gurdvara
+1983	guzheng	guzheng
+1984	gym	spor salonu
+1985	gymnast	cimnastikçi
+1986	habitat	yaşam alanı
+1987	hacker	hacker
+1988	hail	dolu
+1989	hair	saç
+1990	hair color	saç rengi
+1991	hair spray	saç spreyi
+1992	hairbrush	saç fırçası
+1993	haircut	saç kesimi
+1994	hairgrip	saç tokası
+1995	hairnet	saç filesi
+1996	hairpin	firkete
+1997	hairstyle	saç modeli
+1998	half	yarım
+1999	hall	salon
+2000	halloween	Cadılar Bayramı
+2001	halloween costume	Cadılar Bayramı kostümü
+2002	halloween pumpkin	Cadılar Bayramı kabağı
+2003	halter top	boyundan bağlamalı bluz
+2004	hamburg	Hamburg
+2005	hamburger	hamburger
+2006	hami melon	Hami kavunu
+2007	hammer	çekiç
+2008	hammock	hamak
+2009	hamper	çamaşır sepeti
+2010	hamster	hamster
+2011	hand dryer	el kurutma makinesi
+2012	hand glass	el aynası
+2013	hand towel	el havlusu
+2014	handbag	el çantası
+2015	handball	hentbol
+2016	handcuff	kelepçe
+2017	handgun	tabanca
+2018	handkerchief	mendil
+2019	handle	sap
+2020	handsaw	el testeresi
+2021	handshake	tokalaşma
+2022	handstand	amuda kalkma
+2023	handwriting	el yazısı
+2024	hanfu	hanfu
+2025	hang	asılma
+2026	hangar	hangar
+2027	hanger	elbise askısı
+2028	happiness	mutluluk
+2029	harbor	liman
+2030	harbor seal	liman foku
+2031	hard rock artist	hard rock müzisyeni
+2032	hardback book	ciltli kitap
+2033	safety helmet	baret
+2034	hardware	donanım
+2035	hardware store	yapı market
+2036	hardwood	sert ağaç
+2037	hardwood floor	parke
+2038	mouth organ	mızıka
+2039	pipe organ	org
+2040	harpsichord	klavsen
+2041	harvest	hasat
+2042	harvester	biçerdöver
+2043	hassock	puf
+2044	hat	şapka
+2045	hatbox	şapka kutusu
+2046	hautboy	obua
+2047	hawthorn	alıç
+2048	hay	saman
+2049	hayfield	çayır (ot)
+2050	hazelnut	fındık
+2051	head	baş
+2052	head coach	baş antrenör
+2053	headlight	far
+2054	headboard	yatak başlığı
+2055	headdress	başlık süsü
+2056	headland	burun (kara)
+2057	headquarter	genel merkez
+2058	hearing	duruşma
+2059	heart	kalp
+2060	heart shape	kalp şekli
+2061	heat	sıcak
+2062	heater	ısıtıcı
+2063	heather	süpürge otu
+2064	hedge	çit (bitki)
+2065	hedgehog	kirpi
+2066	heel	topuk
+2067	helicopter	helikopter
+2068	heliport	helikopter pisti
+2069	helmet	kask
+2070	help	yardım etme
+2071	hen	tavuk (dişi)
+2072	henna	kına
+2073	herb	ot (bitki)
+2074	herd	sürü (hayvan)
+2075	hermit crab	keşiş yengeci
+2076	hero	kahraman
+2077	heron	balıkçıl
+2078	hibiscus	ebegümeci
+2079	hibiscus flower	ebegümeci çiçeği
+2080	hide	saklanma
+2081	high bar	barfiks
+2082	high heel	topuklu ayakkabı
+2083	highland	yayla (dağlık)
+2084	highlight	parlak nokta
+2085	hike	yürüyüş
+2086	hiker	yürüyüşçü
+2087	hiking boot	yürüyüş botu
+2088	hiking equipment	yürüyüş ekipmanı
+2089	hill	tepe
+2090	hill country	tepelik arazi
+2091	hill station	dağ tatil yeri
+2092	hillside	yamaç
+2093	hindu temple	Hindu tapınağı
+2094	hinge	menteşe
+2095	hip	kalça
+2096	hip hop artist	hip hop müzisyeni
+2097	hippo	su aygırı
+2098	historian	tarihçi
+2099	historic	tarihi
+2100	history	tarih
+2101	hockey	hokey
+2102	hockey arena	buz hokeyi salonu
+2103	hockey game	hokey maçı
+2104	hockey player	hokey oyuncusu
+2105	hockey stick	hokey sopası
+2106	hoe	çapa (alet)
+2107	hole	delik
+2108	vacation	tatil
+2109	holly	çoban püskülü
+2110	holothurian	deniz hıyarı
+2111	home	ev (yuva)
+2112	home appliance	ev cihazı
+2113	home base	ana kale
+2114	home decor	ev dekorasyonu
+2115	home interior	ev içi
+2116	home office	çalışma odası
+2117	home theater	ev sineması
+2118	homework	ev ödevi
+2119	hummus	humus
+2120	honey	bal
+2121	beehive	arı kovanı
+2122	honeymoon	balayı
+2123	hood	kapüşon
+2124	hoodie	kapüşonlu sweatshirt
+2125	hook	kanca
+2126	jump	atlama
+2127	horizon	ufuk
+2128	hornbill	boynuzgaga
+2129	horned cow	boynuzlu sığır
+2130	hornet	eşek arısı
+2131	horror	korku
+2132	horror film	korku filmi
+2133	horse blanket	at örtüsü
+2134	horse cart	at arabası
+2135	horse farm	at çiftliği
+2136	horse ride	at gezisi
+2137	horseback	binicilik
+2138	horseshoe	nal
+2139	hose	hortum
+2140	hospital	hastane
+2141	hospital bed	hastane yatağı
+2142	hospital room	hastane odası
+2143	host	ev sahibi
+2144	inn	han
+2145	hot	sıcak (yakıcı)
+2146	hot air balloon	sıcak hava balonu
+2147	hot dog	sosisli sandviç
+2148	hot sauce	acı sos
+2149	hot spring	kaplıca
+2150	hotel	otel
+2151	hotel lobby	otel lobisi
+2152	hotel room	otel odası
+2153	hotplate	elektrikli ocak
+2154	hourglass	kum saati
+2155	house	ev
+2156	house exterior	ev cephesi
+2157	houseplant	saksı bitkisi
+2158	hoverboard	hoverboard
+2159	howler	uluyan maymun
+2160	huddle	kümelenme
+2161	hug	sarılma
+2162	hula hoop	hulahop
+2163	person	kişi
+2164	humidifier	nemlendirici
+2165	hummingbird	sinekkuşu
+2166	humpback whale	kambur balina
+2167	hunt	av
+2168	hunting lodge	av köşkü
+2169	hurdle	engel
+2170	hurricane	kasırga (tropik)
+2171	husky	husky
+2172	hut	kulübe (baraka)
+2173	hyaena	sırtlan
+2174	hybrid	hibrit
+2175	hydrangea	ortanca
+2176	hydrant	yangın musluğu
+2177	seaplane	deniz uçağı
+2178	ice	buz
+2179	ice bag	buz torbası
+2180	polar bear	kutup ayısı
+2181	ice cave	buz mağarası
+2182	icecream	dondurma
+2183	ice cream cone	dondurma külahı
+2184	ice cream parlor	dondurmacı
+2185	ice cube	buz küpü
+2186	ice floe	buz kütlesi
+2187	ice hockey player	buz hokeyi oyuncusu
+2188	ice hockey team	buz hokeyi takımı
+2189	lollipop	lolipop
+2190	ice maker	buz makinesi
+2191	rink	buz pisti
+2192	ice sculpture	buz heykeli
+2193	ice shelf	buz sahanlığı
+2194	skate	paten
+2195	ice skating	buz pateni
+2196	iceberg	buzdağı
+2197	icicle	buz saçağı
+2198	icing	şeker kaplama
+2199	icon	simge
+2200	id photo	vesikalık fotoğraf
+2201	identity card	kimlik kartı
+2202	igloo	iglo
+2203	light	ışık
+2204	iguana	iguana
+2205	illuminate	aydınlatma
+2206	illustration	illüstrasyon
+2207	image	görüntü
+2208	impala	impala
+2209	incense	tütsü
+2210	independence day	Bağımsızlık Günü
+2211	individual	birey
+2212	indoor	iç mekan
+2213	indoor rower	kürek makinesi
+2214	induction cooker	indüksiyon ocak
+2215	industrial area	sanayi bölgesi
+2216	industry	sanayi
+2217	infantry	piyade
+2218	inflatable boat	şişme bot
+2219	information desk	danışma masası
+2220	infrastructure	altyapı
+2221	ingredient	malzeme (yemek)
+2222	inhalator	inhaler
+2223	injection	enjeksiyon
+2224	injury	yaralanma
+2225	ink	mürekkep
+2226	inking pad	ıstampa
+2227	inlet	koy (dar)
+2228	inscription	yazıt
+2229	insect	böcek (haşere)
+2230	install	kurulum
+2231	instrument	enstrüman
+2232	insulated cup	termos bardak
+2233	interaction	etkileşim
+2234	interior design	iç mimari
+2235	website	web sitesi
+2236	intersection	kavşak
+2237	interview	röportaj
+2238	invertebrate	omurgasız hayvan
+2239	invitation	davetiye
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	süsen
+2244	iron	ütü
+2245	ironing board	ütü masası
+2246	irrigation system	sulama sistemi
+2247	island	ada
+2248	islet	adacık
+2249	isopod	tespih böceği
+2250	ivory	fildişi
+2251	ivy	sarmaşık
+2252	izakaya	izakaya
+2253	jack	kriko
+2254	jackcrab	yengeç (küçük)
+2255	jacket	mont
+2256	jacuzzi	jakuzi
+2257	jade	yeşim
+2258	jaguar	jaguar
+2259	jail cell	hapishane hücresi
+2260	jam	reçel
+2261	japanese garden	Japon bahçesi
+2262	jasmine	yasemin
+2263	jaw	çene
+2264	jay	alakarga
+2265	jazz	caz
+2266	jazz artist	caz müzisyeni
+2267	jazz fusion artist	caz füzyon müzisyeni
+2268	jeans	kot pantolon
+2269	jeep	arazi aracı
+2270	jelly	jöle
+2271	jelly bean	jelibon
+2272	jellyfish	denizanası
+2273	jet	jet uçağı
+2274	motorboat	motorlu tekne
+2275	jewel	mücevher taşı
+2276	jewellery	mücevher
+2277	jewelry shop	kuyumcu
+2278	jigsaw puzzle	yapboz
+2279	rickshaw	çekçek
+2280	jockey	cokey
+2281	jockey cap	jokey şapkası
+2282	jog	koşu (hafif)
+2283	joint	eklem
+2284	journalist	gazeteci
+2285	joystick	oyun çubuğu
+2286	judge	hakim
+2287	jug	testi
+2288	juggle	hokkabazlık
+2289	juice	meyve suyu
+2290	juicer	meyve sıkacağı
+2291	jujube	hünnap
+2292	jump rope	atlama ipi
+2293	jumpsuit	tulum (giysi)
+2294	jungle	orman (tropik)
+2295	junkyard	hurdalık
+2296	kale	kara lahana
+2297	kaleidoscope	kaleydoskop
+2298	kangaroo	kanguru
+2299	karaoke	karaoke
+2300	karate	karate
+2301	karting	go-kart
+2302	kasbah	kasbah
+2303	kayak	kano (kayak)
+2304	kebab	kebap
+2305	key	anahtar
+2306	keycard	anahtar kart
+2307	khaki	haki
+2308	kick	tekme
+2309	kilt	kilt
+2310	kimono	kimono
+2311	kindergarden classroom	anaokulu sınıfı
+2312	kindergarten	anaokulu
+2313	king	kral
+2314	king crab	kral yengeç
+2315	kiss	öpücük
+2316	kit	kit
+2317	kitchen	mutfak
+2318	kitchen cabinet	mutfak dolabı
+2319	kitchen counter	mutfak tezgahı
+2320	kitchen floor	mutfak zemini
+2321	kitchen hood	davlumbaz
+2322	kitchen island	mutfak adası
+2323	kitchen sink	evye
+2324	kitchen table	mutfak masası
+2325	kitchen utensil	mutfak gereci
+2326	kitchen window	mutfak penceresi
+2327	kitchenware	mutfak eşyası
+2328	kite	uçurtma
+2329	kiwi	kivi
+2330	knee pad	dizlik
+2331	kneel	diz çökme
+2332	knife	bıçak
+2333	rider	binici
+2334	knit	örgü
+2335	knitting needle	örgü şişi
+2336	knob	topuz
+2337	knocker	kapı tokmağı
+2338	knot	düğüm
+2339	koala	koala
+2340	koi	koi balığı
+2341	ktv	karaoke bar
+2342	laboratory	laboratuvar
+2343	lab coat	laboratuvar önlüğü
+2344	label	etiket
+2345	labrador	labrador
+2346	maze	labirent
+2347	lace	dantel
+2348	lace dress	dantel elbise
+2349	ladder	merdiven
+2350	ladle	kepçe
+2351	ladybird	uğur böceği
+2352	lagoon	lagün
+2353	lake	göl
+2354	lake district	göller bölgesi
+2355	lake house	göl evi
+2356	lakeshore	göl kıyısı
+2357	lamb	kuzu
+2358	lamb chop	kuzu pirzola
+2359	lamp post	sokak lambası direği
+2360	lamp shade	abajur
+2361	spear	mızrak
+2362	land	kara
+2363	land vehicle	kara taşıtı
+2364	landfill	çöplük
+2365	landing	iniş
+2366	landing deck	iniş güvertesi
+2367	landmark	simge yapı
+2368	landscape	manzara
+2369	landslide	heyelan
+2370	lanyard	boyun askısı
+2371	lantern	fener
+2372	lap	kucak
+2373	laptop	dizüstü bilgisayar
+2374	laptop keyboard	dizüstü klavyesi
+2375	larva	larva
+2376	lasagne	lazanya
+2377	laser	lazer
+2378	lash	kirpik
+2379	lasso	kement
+2380	latch	mandal (kapı)
+2381	latex	lateks
+2382	latte	latte
+2383	laugh	gülme
+2384	launch	fırlatma
+2385	launch event	ürün lansmanı
+2386	launch party	lansman partisi
+2387	laundromat	çamaşırhane
+2388	laundry	çamaşır
+2389	laundry basket	çamaşır sepeti
+2390	laundry room	çamaşır odası
+2391	lava	lav
+2392	lavender	lavanta
+2393	lawn	çim
+2394	lawn wedding	bahçe düğünü
+2395	lawyer	avukat
+2396	lay	uzanma
+2397	lead	önderlik
+2398	lead singer	solist
+2399	lead to	götürme
+2400	leader	lider
+2401	leak	sızıntı
+2402	lean	yaslanma
+2403	learn	öğrenme
+2404	leash	tasma kayışı
+2405	leather	deri
+2406	leather jacket	deri ceket
+2407	leather shoe	deri ayakkabı
+2408	speech	konuşma
+2409	lecture hall	ders amfisi
+2410	lecture room	seminer odası
+2411	ledge	çıkıntı
+2412	leftover	yemek artığı
+2413	leg	bacak
+2414	legend	efsane
+2415	legging	tayt
+2416	legislative chamber	genel kurul salonu
+2417	lego	Lego
+2418	legume	baklagil
+2419	lemon	limon
+2420	lemon juice	limon suyu
+2421	lemonade	limonata
+2422	lemur	lemur
+2423	lens	mercek
+2424	lens flare	mercek parlaması
+2425	lentil	mercimek
+2426	leopard	leopar
+2427	leotard	jimnastik mayosu
+2428	tights	külotlu çorap
+2429	leprechaun	cin (leprikon)
+2430	lesson	ders
+2431	letter	mektup
+2432	mailbox	posta kutusu
+2433	letter logo	harf logosu
+2434	lettering	yazı
+2435	lettuce	marul
+2436	level	su terazisi
+2437	library	kütüphane
+2438	license	lisans
+2439	license plate	plaka
+2440	lichen	liken
+2441	lick	yalama
+2442	lid	kapak (örtü)
+2443	lie	uzanma
+2444	life belt	can simidi
+2445	life jacket	can yeleği
+2446	lifeboat	cankurtaran sandalı
+2447	lifeguard	cankurtaran
+2448	lift	kaldırma
+2449	light fixture	aydınlatma armatürü
+2450	light show	ışık gösterisi
+2451	light switch	ışık anahtarı
+2452	lighting	aydınlatma (ışık)
+2453	lightning	şimşek
+2454	lightning rod	paratoner
+2455	lilac	leylak
+2456	lily	zambak
+2457	limb	uzuv
+2458	lime	misket limonu
+2459	limestone	kireçtaşı
+2460	limo	limuzin
+2461	line	çizgi
+2462	line art	çizgi çizim
+2463	line up	kuyruk
+2464	linen	keten
+2465	liner	transatlantik
+2466	lion	aslan
+2467	lip balm	dudak balmı
+2468	lipstick	ruj
+2469	liquid	sıvı
+2470	liquor store	içki dükkanı
+2471	list	liste
+2472	litchi	liçi
+2473	live	canlı
+2474	livestock	çiftlik hayvanı
+2475	living room	oturma odası
+2476	living space	yaşam alanı (ev)
+2477	lizard	kertenkele
+2478	load	yük
+2479	loading dock	yükleme rampası
+2480	loafer	loafer
+2481	hallway	hol
+2482	locate	konum bulma
+2483	lock	kapı kilidi
+2484	lock chamber	kanal havuzu
+2485	locker	soyunma dolabı
+2486	loft	loft
+2487	log	kütük
+2488	log cabin	kütük ev
+2489	logo	logo
+2490	loki	Loki
+2491	long hair	uzun saç
+2492	longboard	longboard
+2493	loom	dokuma tezgahı
+2494	loop	ilmek
+2495	lose	kaybetme
+2496	lottery	piyango
+2497	lotus	nilüfer
+2498	love	aşk
+2499	loveseat	ikili koltuk
+2500	luggage	bagaj
+2501	lumber	kereste
+2502	lumberjack	oduncu
+2503	lunch	öğle yemeği
+2504	lunch box	beslenme çantası
+2505	lush	gür
+2506	luxury	lüks
+2507	luxury yacht	lüks yat
+2508	mac	Mac
+2509	macadamia	makadamya
+2510	macaque	makak
+2511	macaroni	makarna
+2512	macaw	papağan (ara)
+2513	machete	pala
+2514	machine	makine
+2515	machine gun	makineli tüfek
+2516	magazine	dergi
+2517	magic	büyü
+2518	magician	sihirbaz
+2519	magnet	mıknatıs
+2520	magnifying glass	büyüteç
+2521	magnolia	manolya
+2522	magpie	saksağan
+2523	mahjong	mahjong
+2524	mahout	fil terbiyecisi
+2525	maid	hizmetçi
+2526	chain mail	zincir zırh
+2527	mail slot	mektup deliği
+2528	make	yapma
+2529	makeover	tarz değişikliği
+2530	makeup artist	makyöz
+2531	makeup tool	makyaj aleti
+2532	mallard	yeşilbaş ördek
+2533	mallard duck	yeşilbaş ördek
+2534	mallet	tokmak
+2535	mammal	memeli
+2536	mammoth	mamut
+2537	man	adam (erkek)
+2538	management	yönetim
+2539	manager	müdür
+2540	manatee	deniz ineği
+2541	mandala	mandala
+2542	mandarin orange	mandalina
+2543	mandarine	mandalina
+2544	mane	yele
+2545	manga	manga
+2546	manger	yemlik
+2547	mango	mango
+2548	mangosteen	mangostan
+2549	mangrove	mangrov
+2550	manhattan	Manhattan
+2551	manhole	rögar
+2552	manhole cover	rögar kapağı
+2553	manicure	manikür
+2554	mannequin	vitrin mankeni
+2555	manor house	konak
+2556	mansion	villa
+2557	mantid	peygamber devesi
+2558	mantle	şömine rafı
+2559	manufactured home	prefabrik ev
+2560	manufacturing	üretim
+2561	manuscript	el yazması
+2562	map	harita
+2563	maple	akçaağaç
+2564	maple leaf	akçaağaç yaprağı
+2565	maple syrup	akçaağaç şurubu
+2566	maraca	marakas
+2567	marathon	maraton
+2568	marble	mermer
+2569	march	yürüyüş (tören)
+2570	marching band	bando
+2571	mare	kısrak
+2572	marigold	aynısefa
+2573	marine	deniz piyadesi
+2574	marine invertebrate	deniz omurgasızı
+2575	marine mammal	deniz memelisi
+2576	puppet	kukla
+2577	mark	işaret
+2578	market	pazar (çarşı)
+2579	market square	pazar meydanı
+2580	market stall	pazar tezgahı
+2581	marriage	evlilik
+2582	martial	dövüş sanatı
+2583	martial artist	dövüş sanatçısı
+2584	martial arts gym	dövüş sanatları salonu
+2585	martini	martini
+2586	martini glass	martini kadehi
+2587	mascara	rimel
+2588	mascot	maskot
+2589	mashed potato	patates püresi
+2590	masher	patates ezici
+2591	mask	maske
+2592	massage	masaj
+2593	mast	direk
+2594	mat	minder
+2595	matador	matador
+2596	match	kibrit
+2597	matchbox	kibrit kutusu
+2598	material	malzeme
+2599	mattress	yatak şiltesi
+2600	mausoleum	anıt mezar
+2601	maxi dress	uzun elbise
+2602	meal	öğün
+2603	measuring cup	ölçü kabı
+2604	measuring tape	şerit metre
+2605	meat	et
+2606	meatball	köfte
+2607	mechanic	tamirci
+2608	mechanical fan	pervane fan
+2609	medal	madalya
+2610	media	medya
+2611	medical equipment	tıbbi ekipman
+2612	medical image	tıbbi görüntü
+2613	medical staff	sağlık personeli
+2614	medicine cabinet	ilaç dolabı
+2615	medieval	ortaçağ
+2616	medina	medine
+2617	meditation	meditasyon
+2618	meerkat	mirket
+2619	meet	buluşma (görüşme)
+2620	melon	kavun
+2621	monument	anıt
+2622	menu	menü
+2623	mermaid	deniz kızı
+2624	net	ağ
+2625	mess	dağınıklık
+2626	messenger bag	postacı çantası
+2627	metal	metal
+2628	metal artist	metal müzisyeni
+2629	metal detector	metal dedektörü
+2630	meter	sayaç
+2631	mezzanine	asma kat
+2632	microphone	mikrofon
+2633	microscope	mikroskop
+2634	microwave	mikrodalga fırın
+2635	midnight	gece yarısı
+2636	milestone	kilometre taşı
+2637	military uniform	askeri üniforma
+2638	milk	süt
+2639	milk can	süt güğümü
+2640	milk tea	sütlü çay
+2641	milkshake	milkshake
+2642	mill	değirmen
+2643	mine	maden
+2644	miner	madenci
+2645	mineral	mineral
+2646	mineral water	maden suyu
+2647	miniskirt	mini etek
+2648	miniature	minyatür
+2649	minibus	minibüs
+2650	minister	bakan
+2651	minivan	minivan
+2652	mint	nane
+2653	mint candy	nane şekeri
+2654	mirror	ayna
+2655	miss	bayan
+2656	missile	füze
+2657	mission	misyon
+2658	mistletoe	ökseotu
+2659	mix	karıştırma
+2660	mixer	mikser
+2661	mixing bowl	karıştırma kabı
+2662	mixture	karışım
+2663	moat	kale hendeği
+2664	mobility scooter	akülü araç
+2665	model	model
+2666	model car	model araba
+2667	modern	modern
+2668	modern tower	modern kule
+2669	moisture	nem
+2670	mold	küf
+2671	molding	pervaz
+2672	mole	köstebek
+2673	monarch	hükümdar
+2674	money	para
+2675	monitor	monitör
+2676	monk	keşiş
+2677	monkey	maymun
+2678	monkey wrench	İngiliz anahtarı
+2679	monochrome	siyah beyaz
+2680	monocycle	tek tekerlekli bisiklet
+2681	monster truck	canavar kamyon
+2682	moon	ay
+2683	moon cake	ay keki
+2684	moonlight	ay ışığı
+2685	moor	turbalık
+2686	moose	sığın
+2687	swab	kulak çubuğu
+2688	moped	moped
+2689	morning	sabah
+2690	morning fog	sabah sisi
+2691	morning light	sabah ışığı
+2692	morning sun	sabah güneşi
+2693	mortar	havan
+2694	mosaic	mozaik
+2695	mosque	cami
+2696	mosquito	sivrisinek
+2697	moss	yosun (kara)
+2698	motel	motel
+2699	moth	güve
+2700	mother	anne
+2701	motherboard	anakart
+2702	motif	motif
+2703	sport	spor
+2704	motor	motor
+2705	motorbike	motosiklet
+2706	motorcycle	motosiklet
+2707	motorcycle helmet	motosiklet kaskı
+2708	motorcycle racer	motosiklet yarışçısı
+2709	motorcyclist	motosikletçi
+2710	motorsport	motor sporları
+2711	mound	höyük
+2712	mountain	dağ
+2713	mountain bike	dağ bisikleti
+2714	mountain biker	dağ bisikletçisi
+2715	mountain biking	dağ bisikleti sporu
+2716	mountain gorilla	dağ gorili
+2717	mountain lake	dağ gölü
+2718	mountain landscape	dağ manzarası
+2719	mountain pass	dağ geçidi
+2720	mountain path	dağ patikası
+2721	mountain range	sıradağlar
+2722	mountain river	dağ nehri
+2723	mountain snowy	karlı dağ
+2724	mountain stream	dağ deresi
+2725	mountain view	dağ görünümü
+2726	mountain village	dağ köyü
+2727	mountaineer	dağcı
+2728	mountaineering bag	dağcı çantası
+2729	mouse	fare
+2730	mousepad	mouse altlığı
+2731	mousetrap	fare kapanı
+2732	mouth	ağız
+2733	mouthwash	gargara
+2734	move	hareket
+2735	movie poster	film afişi
+2736	movie ticket	sinema bileti
+2737	mower	çim biçme makinesi
+2738	mp3 player	MP3 çalar
+2739	mr	bay
+2740	mud	çamur
+2741	muffin	muffin
+2742	mug	kupa
+2743	mulberry	dut
+2744	mulch	malç
+2745	mule	katır
+2746	municipality	belediye
+2747	mural	duvar resmi (fresk)
+2748	muscle	kas
+2749	muscle car	muscle car
+2750	museum	müze
+2751	mushroom	mantar
+2752	music	müzik
+2753	music festival	müzik festivali
+2754	music stool	piyano taburesi
+2755	music studio	kayıt stüdyosu
+2756	music video performer	klip sanatçısı
+2757	musical keyboard	org (klavye)
+2758	musician	müzisyen
+2759	mussel	midye (kara)
+2760	mustard	hardal
+2761	mythology	mitoloji
+2762	nacho	nachos
+2763	nail polish	oje
+2764	nailfile	tırnak törpüsü
+2765	nanny	dadı
+2766	napkin	peçete
+2767	narrow	dar
+2768	national flag	ulusal bayrak
+2769	nativity scene	Noel doğum sahnesi
+2770	natural history museum	doğa tarihi müzesi
+2771	nature	doğa
+2772	nature reserve	doğa koruma alanı
+2773	navigation	navigasyon
+2774	navratri	Navratri
+2775	navy	donanma
+2776	nebula	bulutsu
+2777	neck	boyun
+2778	neckband	boyunluk
+2779	necklace	kolye
+2780	neckline	yaka açıklığı
+2781	nectar	nektar
+2782	nectarine	nektarin
+2783	needle	iğne
+2784	neighbor	komşu
+2785	neighbourhood	mahalle
+2786	neon	neon
+2787	neon light	neon ışığı
+2788	nerve	sinir
+2789	nest	yuva
+2790	new year	Yeni Yıl
+2791	newborn	yenidoğan
+2792	newfoundland	Newfoundland köpeği
+2793	newlywed	yeni evli
+2794	news	haberler
+2795	news conference	basın toplantısı
+2796	newsstand	gazete bayii
+2797	night	gece
+2798	night market	gece pazarı
+2799	night sky	gece göğü
+2800	night view	gece manzarası
+2801	nightclub	gece kulübü
+2802	nightstand	komodin
+2803	noodle	erişte
+2804	nose	burun
+2805	noseband	burunluk
+2806	note	not
+2807	notebook	defter
+2808	notepad	not defteri
+2809	notepaper	not kağıdı
+2810	notice	duyuru
+2811	number icon	sayı simgesi
+2812	nun	rahibe
+2813	nurse	hemşire
+2814	nursery	çocuk odası
+2815	nursing home	huzurevi
+2816	nut	ceviz (kuruyemiş)
+2817	nutcracker	fındıkkıran
+2818	oak	meşe
+2819	oak tree	meşe
+2820	oar	kürek (sandal)
+2821	oasis	vaha
+2822	oast house	kurutma evi
+2823	oatmeal	yulaf lapası
+2824	oats	yulaf
+2825	obelisk	dikilitaş
+2826	observation tower	gözetleme kulesi
+2827	observatory	gözlemevi
+2828	obstacle course	engelli parkur
+2829	sea	deniz
+2830	octopus	ahtapot
+2831	offer	teklif
+2832	office	ofis
+2833	office building	ofis binası
+2834	office chair	ofis koltuğu
+2835	office cubicle	ofis bölmesi
+2836	office desk	çalışma masası
+2837	office supply	kırtasiye
+2838	office window	ofis penceresi
+2839	officer	subay
+2840	official	memur
+2841	oil	yağ
+2842	oil lamp	gaz lambası
+2843	oil painting	yağlı boya tablo
+2844	oilrig	petrol platformu
+2845	okra	bamya
+2846	old photo	eski fotoğraf
+2847	olive	zeytin
+2848	olive oil	zeytinyağı
+2849	olive tree	zeytin ağacı
+2850	omelet	omlet
+2851	onion	soğan
+2852	onion ring	soğan halkası
+2853	opal	opal
+2854	open	açık
+2855	opening	açıklık
+2856	opening ceremony	açılış töreni
+2857	opera	opera
+2858	opera house	opera binası
+2859	operate	kullanma
+2860	operating room	ameliyathane
+2861	operation	ameliyat
+2862	optical shop	gözlükçü
+2863	orangutan	orangutan
+2864	orange	portakal
+2865	orange juice	portakal suyu
+2866	orange tree	portakal ağacı
+2867	orangery	limonluk
+2868	orbit	yörünge
+2869	orchard	meyve bahçesi
+2870	orchestra pit	orkestra çukuru
+2871	orchid	orkide
+2872	order	sipariş
+2873	organization	kuruluş
+2874	origami	origami
+2875	ornament	süsleme (motif)
+2876	osprey	balık kartalı
+2877	ostrich	devekuşu
+2878	otter	su samuru
+2879	out	dışarısı
+2880	outcrop	kaya çıkıntısı
+2881	outdoor	dışarısı
+2882	outhouse	köy tuvaleti
+2883	electric outlet	priz
+2884	outline	taslak
+2885	oval	oval
+2886	oven	fırın (ocak)
+2887	overall	bahçıvan tulumu
+2888	overcoat	palto
+2889	overpass	üst geçit
+2890	owl	baykuş
+2891	oyster	istiridye
+2892	teething ring	diş kaşıyıcı
+2893	pack	paket (ambalaj)
+2894	package	koli
+2895	paddock	padok
+2896	police van	polis aracı
+2897	padlock	asma kilit
+2898	paella	paella
+2899	pagoda	pagoda
+2900	pain	ağrı
+2901	paint brush	boya fırçası
+2902	painter	ressam
+2903	paisley bandanna	şal desenli bandana
+2904	palace	saray
+2905	palette	palet
+2906	paling	çıta çit
+2907	pall	tabut örtüsü
+2908	palm tree	palmiye
+2909	pan	tava (kap)
+2910	pancake	krep (gözleme)
+2911	panda	panda
+2912	panel	pano
+2913	panorama	panorama
+2914	pansy	hercai menekşe
+2915	pant	pantolon
+2916	pantry	kiler
+2917	pants	pantolon
+2918	pantyhose	külotlu çorap
+2919	papaya	papaya
+2920	paper	kağıt
+2921	paper bag	kağıt torba
+2922	paper cutter	kağıt giyotini
+2923	paper lantern	kağıt fener
+2924	paper plate	karton tabak
+2925	paper towel	kağıt havlu
+2926	paperback book	cep kitabı
+2927	paperweight	kağıt ağırlığı
+2928	parachute	paraşüt
+2929	parade	geçit töreni
+2930	paradise	cennet
+2931	parrot	papağan
+2932	paramedic	sağlık görevlisi
+2933	paraquet	muhabbet kuşu
+2934	parasail	paraşütle süzülme
+2935	paratrooper	paraşütçü asker
+2936	parchment	parşömen
+2937	parish	cemaat
+2938	park	park
+2939	park bench	park bankı
+2940	parking	park etme
+2941	parking garage	katlı otopark
+2942	parking meter	parkmetre
+2943	parking sign	park tabelası
+2944	parliament	meclis
+2945	parsley	maydanoz
+2946	participant	katılımcı
+2947	partner	ortak
+2948	partridge	keklik
+2949	party	parti
+2950	party hat	parti şapkası
+2951	pass	geçiş kartı
+2952	passage	pasaj
+2953	passbook	banka cüzdanı
+2954	passenger	yolcu
+2955	passenger ship	yolcu gemisi
+2956	passenger train	yolcu treni
+2957	passion fruit	çarkıfelek meyvesi
+2958	passport	pasaport
+2959	pasta	makarna (İtalyan)
+2960	paste	macun
+2961	pastry	hamur işi
+2962	pasture	mera
+2963	patch	arma (yama)
+2964	patient	hasta
+2965	pattern	desen
+2966	pavement	yaya kaldırımı
+2967	pavilion	pavyon
+2968	paw	pati
+2969	pay	ödeme
+2970	payphone	ankesörlü telefon
+2971	pea	bezelye
+2972	peace	barış
+2973	peach	şeftali
+2974	peacock	tavus kuşu
+2975	peak	zirve
+2976	peanut	yer fıstığı
+2977	peanut butter	fıstık ezmesi
+2978	pear	armut
+2979	pearl	inci
+2980	pebble	çakıl taşı
+2981	pecan	pikan cevizi
+2982	pedestrian	yaya
+2983	pedestrian bridge	yaya köprüsü
+2984	pedestrian street	yaya bölgesi
+2985	peel	kabuk
+2986	peeler	soyacak
+2987	pegboard	delikli pano
+2988	pegleg	tahta bacak
+2989	pelican	pelikan
+2990	pen	kalem
+2991	penalty kick	penaltı
+2992	pencil	kurşun kalem
+2993	pencil case	kalem kutusu
+2994	pencil sharpener	kalemtıraş
+2995	pencil skirt	kalem etek
+2996	pendant	kolye ucu
+2997	pendulum	sarkaç
+2998	penguin	penguen
+2999	peninsula	yarımada
+3000	pennant	flama
+3001	penny	peni
+3002	piggy bank	kumbara
+3003	peony	şakayık
+3004	pepper	karabiber
+3005	pepper grinder	biber değirmeni
+3006	peppercorn	tane karabiber
+3007	pepperoni	pepperoni
+3008	perch	levrek
+3009	perform	sahnelemek
+3010	performance	gösteri (sahne)
+3011	performance arena	etkinlik salonu
+3012	perfume	parfüm
+3013	pergola	pergola
+3014	persian cat	İran kedisi
+3015	persimmon	trabzon hurması
+3016	personal care	kişisel bakım
+3017	personal flotation device	can kurtarma yeleği (yüzme)
+3018	pest	zararlı
+3019	pet	evcil hayvan
+3020	pet shop	pet shop
+3021	pet store	pet shop
+3022	petal	taç yaprağı
+3023	petunia	petunya
+3024	church bench	kilise sırası
+3025	pheasant	sülün
+3026	phenomenon	olay (doğa)
+3027	philosopher	filozof
+3028	phone	telefon
+3029	phonebook	telefon rehberi
+3030	record player	pikap
+3031	photo	fotoğraf
+3032	photo booth	fotoğraf kabini
+3033	photo frame	fotoğraf çerçevesi
+3034	photography	fotoğrafçılık
+3035	physicist	fizikçi
+3036	physics laboratory	fizik laboratuvarı
+3037	pianist	piyanist
+3038	piano	piyano
+3039	plectrum	pena
+3040	pick up	kaldırıp alma
+3041	pickle	turşu
+3042	picnic	piknik
+3043	picnic area	piknik alanı
+3044	picnic basket	piknik sepeti
+3045	picnic table	piknik masası
+3046	picture	resim
+3047	picture frame	fotoğraf çerçevesi
+3048	pie	börek (turta)
+3049	pigeon	güvercin
+3050	pilgrim	hacı
+3051	tablet	tablet
+3052	pillow	yastık
+3053	pilot	pilot
+3054	pilot boat	kılavuz teknesi
+3055	pin	yaka iğnesi
+3056	pine	çam
+3057	pine cone	çam kozalağı
+3058	pine forest	çam ormanı
+3059	pine nut	çam fıstığı
+3060	pineapple	ananas
+3061	table tennis table	masa tenisi masası
+3062	table tennis	masa tenisi
+3063	pink	pembe
+3064	pint	pint
+3065	pipa	pipa
+3066	pipe	boru
+3067	pipe bowl	pipo ağzı
+3068	pirate	korsan
+3069	pirate flag	korsan bayrağı
+3070	pirate ship	korsan gemisi
+3071	pistachio	antep fıstığı
+3072	ski slope	kayak pisti
+3073	pocket bread	pide
+3074	pitaya	ejder meyvesi
+3075	pitbull	pitbull
+3076	pitch	oyun sahası
+3077	pitcher	testi
+3078	pitcher plant	ibrik bitkisi
+3079	pitchfork	yaba
+3080	pizza	pizza
+3081	pizza cutter	pizza kesici
+3082	pizza pan	pizza tepsisi
+3083	pizzeria	pizzacı
+3084	placard	pankart
+3085	place	yer
+3086	place mat	amerikan servis
+3087	plaid	ekose
+3088	plain	ova
+3089	plan	plan
+3090	planet	gezegen
+3091	planet earth	Dünya gezegeni
+3092	plank	kalas
+3093	plant	bitki
+3094	plantation	plantasyon
+3095	planting	dikim
+3096	plaque	plaket
+3097	plaster	alçı (malzeme)
+3098	plastic	plastik
+3099	plasticine	oyun hamuru
+3100	plateau	plato
+3101	platform	peron
+3102	platinum	platin
+3103	platter	servis tabağı
+3104	play	oynama
+3105	play badminton	badminton oynamak
+3106	play baseball	beyzbol oynamak
+3107	play basketball	basketbol oynamak
+3108	play billiard	bilardo oynamak
+3109	play football	futbol oynamak
+3110	play pong	masa tenisi oynamak
+3111	play tennis	tenis oynamak
+3112	play volleyball	voleybol oynamak
+3113	player	oyuncu (sporcu)
+3114	playground	oyun parkı
+3115	playhouse	oyun evi
+3116	playing card	oyun kağıdı
+3117	playing chess	satranç oynamak
+3118	playing golf	golf oynamak
+3119	playing mahjong	mahjong oynamak
+3120	playingfield	spor sahası
+3121	playpen	oyun parkı (bebek)
+3122	playroom	oyun odası
+3123	plaza	meydan
+3124	plier	pense
+3125	plot	arsa
+3126	plow	saban
+3127	plug	fiş
+3128	plug hat	silindir şapka
+3129	plum	erik
+3130	plumber	tesisatçı
+3131	plumbing fixture	sıhhi tesisat armatürü
+3132	plume	tüy süsü
+3133	plywood	kontrplak
+3134	pocket	cep
+3135	pocket watch	cep saati
+3136	pocketknife	çakı
+3137	pod	kabuk (bakla)
+3138	podium	kürsü
+3139	poetry	şiir
+3140	poinsettia	Atatürk çiçeği
+3141	point	nokta
+3142	pointer	ibre
+3143	poker card	poker kartı
+3144	poker chip	poker fişi
+3145	poker table	poker masası
+3146	pole	sırık
+3147	polecat	kokarca (Avrupa)
+3148	police	polis
+3149	police car	polis arabası
+3150	police dog	polis köpeği
+3151	police station	karakol
+3152	politician	politikacı
+3153	polka dot	puantiye
+3154	pollen	polen
+3155	pollution	kirlilik
+3156	polo	polo
+3157	polo neck	balıkçı yaka
+3158	polo shirt	polo tişört
+3159	pomegranate	nar
+3160	pomeranian	pomeranya
+3161	poncho	panço
+3162	pond	gölet
+3163	ponytail	at kuyruğu
+3164	poodle	kaniş
+3165	pool	yüzme havuzu
+3166	pop	pop
+3167	pop artist	pop müzisyeni
+3168	popcorn	patlamış mısır
+3169	pope	Papa
+3170	poppy	gelincik (çiçek)
+3171	porcelain	porselen
+3172	porch	veranda
+3173	pork	domuz eti
+3174	porridge	lapa
+3175	portable battery	taşınabilir şarj cihazı
+3176	portal	portal
+3177	portfolio	dosya (portföy)
+3178	porthole	lomboz
+3179	portrait	portre
+3180	portrait session	portre çekimi
+3181	pose	poz
+3182	possum	opossum
+3183	post	direk (kazık)
+3184	post office	postane
+3185	stamp	pul (posta)
+3186	postcard	kartpostal
+3187	poster	poster
+3188	poster page	poster sayfası
+3189	pot	tencere
+3190	potato	patates
+3191	potato chip	patates cipsi
+3192	potato salad	patates salatası
+3193	potholder	tutacak
+3194	potty	lazımlık
+3195	pouch	kese
+3196	poultry	kümes hayvanı
+3197	pound	pound
+3198	pour	dökme
+3199	powder	toz (pudra)
+3200	power line	elektrik hattı
+3201	power plugs and sockets	priz ve fişler
+3202	power see	elektrikli testere
+3203	power station	elektrik santrali
+3204	practice	alıştırma
+3205	Prague Castle	Prag Kalesi
+3206	prayer	dua
+3207	preacher	vaiz
+3208	premiere	gala
+3209	prescription	reçete
+3210	show	şov
+3211	presentation	sunum
+3212	president	cumhurbaşkanı
+3213	press room	basın odası
+3214	pressure cooker	düdüklü tencere
+3215	pretzel	pretzel
+3216	prince	prens
+3217	princess	prenses
+3218	print	baskı
+3219	printed page	basılı sayfa
+3220	printer	yazıcı
+3221	printing	basım
+3222	prison	hapishane
+3223	produce	taze ürün
+3224	product	ürün
+3225	profession	meslek
+3226	professional	profesyonel
+3227	professor	profesör
+3228	project picture	proje görseli
+3229	projection screen	projeksiyon perdesi
+3230	projector	projektör
+3231	prom	mezuniyet balosu
+3232	promenade	gezinti yolu
+3233	propeller	pervane
+3234	prophet	peygamber
+3235	proposal	evlilik teklifi
+3236	protective suit	koruyucu giysi
+3237	protest	protesto
+3238	protester	protestocu
+3239	publication	yayın
+3240	publicity portrait	tanıtım portresi
+3241	ice hockey	buz hokeyi
+3242	pudding	puding
+3243	puddle	su birikintisi
+3244	puff	profiterol
+3245	puffin	deniz papağanı
+3246	pug	pug
+3247	pull	çekme
+3248	pulpit	minber
+3249	pulse	nabız
+3250	pump	pompa
+3251	pumpkin	balkabağı
+3252	pumpkin pie	balkabağı turtası
+3253	pumpkin seed	kabak çekirdeği
+3254	punch bag	kum torbası
+3255	punch	yumruk
+3256	student	öğrenci
+3257	purple	mor
+3258	push	itme
+3259	putt	put vuruşu
+3260	puzzle	bulmaca
+3261	tower	kule
+3262	pyramid	piramit
+3263	python	piton
+3264	qr code	QR kod
+3265	quail	bıldırcın
+3266	quarry	taş ocağı
+3267	quarter	çeyrek
+3268	quartz	kuvars
+3269	queen	kraliçe
+3270	quesadilla	quesadilla
+3271	queue	sıra
+3272	quiche	kiş
+3273	quilt	kapitone yorgan
+3274	quilting	kapitone dikiş
+3275	quote	alıntı
+3276	rabbit	tavşan
+3277	raccoon	rakun
+3278	race	yarış
+3279	race track	yarış pisti
+3280	raceway	yarış parkuru
+3281	race car	yarış arabası
+3282	racket	raket
+3283	radar	radar
+3284	radiator	kalorifer
+3285	radio	radyo
+3286	raft	sal
+3287	rag doll	bez bebek
+3288	rail	ray
+3289	railcar	vagon
+3290	railroad	demiryolu
+3291	railroad bridge	demiryolu köprüsü
+3292	railway line	demiryolu hattı
+3293	railway station	tren istasyonu
+3294	rain	yağmur
+3295	rain boot	yağmur çizmesi
+3296	rainbow	gökkuşağı
+3297	rainbow trout	gökkuşağı alabalığı
+3298	raincoat	yağmurluk
+3299	rainforest	yağmur ormanı
+3300	rainy	yağmurlu
+3301	raisin	kuru üzüm
+3302	rake	tırmık
+3303	ram	koç
+3304	ramp	rampa
+3305	rapeseed	kanola
+3306	rapid	akıntılı yer
+3307	rapper	rapçi
+3308	raspberry	ahududu
+3309	rat	sıçan
+3310	ratchet	cırcır anahtar
+3311	raven	kuzgun
+3312	ravine	vadi (dar)
+3313	ray	vatoz
+3314	razor	tıraş makinesi
+3315	razor blade	jilet
+3316	read	okuma
+3317	reading	okuma
+3318	reamer	rayba
+3319	rear	arka
+3320	rear light	arka lamba
+3321	rear view	arkadan görünüm
+3322	rearview mirror	dikiz aynası
+3323	receipt	fiş (makbuz)
+3324	receive	teslim alma
+3325	reception	resepsiyon
+3326	recipe	yemek tarifi
+3327	record	plak
+3328	record producer	müzik yapımcısı
+3329	recorder	blok flüt
+3330	recording studio	ses kayıt stüdyosu
+3331	recreation room	dinlenme odası
+3332	recreational vehicle	karavan (motorlu)
+3333	rectangle	dikdörtgen
+3334	recycling	geri dönüşüm
+3335	recycling bin	geri dönüşüm kutusu
+3336	red	kırmızı
+3337	red carpet	kırmızı halı
+3338	red flag	kırmızı bayrak
+3339	red panda	kızıl panda
+3340	red wine	kırmızı şarap
+3341	redwood	sekoya
+3342	reed	kamış
+3343	reef	resif
+3344	reel	makara
+3345	referee	hakem
+3346	reflect	yansıtma
+3347	reflection	yansıma
+3348	reflector	reflektör
+3349	register	yazar kasa
+3350	rein	dizgin (yular)
+3351	reindeer	ren geyiği
+3352	relax	dinlenme
+3353	release	yayımlama
+3354	relief	kabartma
+3355	religion	din
+3356	religious	dini
+3357	relish	turşu sos
+3358	remain	kalıntı
+3359	remodel	tadilat
+3360	remote	uzaktan kumanda
+3361	remove	çıkarma
+3362	repair	tamir
+3363	repair shop	tamirhane
+3364	reptile	sürüngen
+3365	rescue	kurtarma
+3366	rescuer	kurtarıcı
+3367	research	araştırma
+3368	researcher	araştırmacı
+3369	reservoir	baraj gölü
+3370	residence	konut
+3371	residential neighborhood	yerleşim bölgesi
+3372	resin	reçine
+3373	resort	tatil köyü
+3374	resort town	tatil kasabası
+3375	restaurant kitchen	restoran mutfağı
+3376	restaurant patio	restoran terası
+3377	restroom	tuvalet (WC)
+3378	retail	perakende
+3379	retriever	retriever
+3380	retro	retro
+3381	reveal	açığa çıkarma
+3382	rhinoceros	gergedan
+3383	rhododendron	orman gülü
+3384	rib	kaburga
+3385	ribbon	kurdele
+3386	rice	pirinç
+3387	rice cooker	pilav pişirici
+3388	rice field	pirinç tarlası
+3389	ride	yolculuk
+3390	ridge	sırt (dağ)
+3391	riding	binicilik
+3392	rifle	tüfek
+3393	rim	jant
+3394	ring	yüzük
+3395	riot	isyan
+3396	ripple	dalgacık
+3397	rise	doğuş
+3398	rise building	gökdelen
+3399	river	nehir
+3400	river bank	nehir kıyısı
+3401	river boat	nehir teknesi
+3402	river valley	nehir vadisi
+3403	riverbed	nehir yatağı
+3404	road	yol
+3405	road sign	trafik işareti
+3406	road trip	araba yolculuğu
+3407	roadside	yol kenarı
+3408	roast chicken	fırın tavuk
+3409	robe	cübbe
+3410	robin	kızılgerdan
+3411	robot	robot
+3412	stone	taş
+3413	rock arch	kaya kemeri
+3414	rock artist	rock müzisyeni
+3415	rock band	rock grubu
+3416	rock climber	tırmanıcı
+3417	rock climbing	kaya tırmanışı
+3418	rock concert	rock konseri
+3419	rock face	kaya duvarı
+3420	rock formation	kaya oluşumu
+3421	rocker	rockçı
+3422	rocket	roket
+3423	rocking chair	sallanan sandalye
+3424	rocky	kayalık
+3425	rodent	kemirgen
+3426	rodeo	rodeo
+3427	rodeo arena	rodeo arenası
+3428	roe	balık yumurtası
+3429	roe deer	karaca
+3430	roller	silindir (rulo)
+3431	coaster	hız treni
+3432	roller skate	paten (tekerlekli)
+3433	roller skates	paten (tekerlekli)
+3434	rolling pin	oklava
+3435	romance	romantizm
+3436	romantic	romantik
+3437	roof	çatı
+3438	roof garden	çatı bahçesi
+3439	room	oda
+3440	room divider	paravan
+3441	root	kök
+3442	root beer	kök birası
+3443	rope bridge	asma köprü
+3444	rosary	tespih
+3445	rose	gül
+3446	rosemary	biberiye
+3447	rosy cloud	pembe bulut
+3448	rottweiler	rottweiler
+3449	round table	yuvarlak masa
+3450	router	yönlendirici
+3451	row	sıra (dizi)
+3452	rowan	üvez
+3453	royal	kraliyet
+3454	rubber stamp	kaşe
+3455	rubble	moloz
+3456	rubik's cube	Rubik küpü
+3457	ruby	yakut
+3458	ruffle	fırfır
+3459	rugby	ragbi
+3460	rugby ball	ragbi topu
+3461	rugby player	ragbi oyuncusu
+3462	ruins	harabe
+3463	ruler	cetvel
+3464	rum	rom
+3465	run	koşu
+3466	runner	koşucu
+3467	running shoe	koşu ayakkabısı
+3468	rural	kırsal
+3469	rust	pas
+3470	rustic	rustik
+3471	rye	çavdar
+3472	sack	çuval
+3473	saddle	eyer
+3474	saddlebag	heybe
+3475	safari	safari
+3476	safe	kasa (para)
+3477	safety vest	reflektörlü yelek
+3478	sage	adaçayı
+3479	sail	yelken
+3480	sailboat	yelkenli
+3481	sailing	yelkencilik
+3482	sailor	denizci
+3483	squirrel monkey	sincap maymunu
+3484	sake	sake
+3485	salad	salata
+3486	salad bowl	salata kasesi
+3487	salamander	semender
+3488	salami	salam
+3489	sale	indirim
+3490	salmon	somon
+3491	salon	salon (mekan)
+3492	salsa	salsa
+3493	salt	tuz
+3494	salt and pepper shakers	tuzluk ve biberlik
+3495	salt lake	tuz gölü
+3496	salt marsh	tuzlu bataklık
+3497	salt shaker	tuzluk
+3498	salute	selam verme
+3499	samoyed	samoyed
+3500	samurai	samuray
+3501	sand	kum
+3502	sand bar	kum adası
+3503	sand box	kum havuzu
+3504	sand castle	kumdan kale
+3505	sand sculpture	kum heykeli
+3506	sandal	sandalet
+3507	sandwich	sandviç
+3508	sanitary napkin	hijyenik ped
+3509	santa claus	Noel Baba
+3510	sapphire	safir
+3511	sardine	sardalya
+3512	sari	sari
+3513	sashimi	sashimi
+3514	satay	satay
+3515	satchel	okul çantası
+3516	satellite	uydu
+3517	satin	saten
+3518	sauce	sos
+3519	saucer	fincan tabağı
+3520	sauna	sauna
+3521	sausage	sosis
+3522	savanna	savan
+3523	saw	testere
+3524	sawbuck	testere sehpası
+3525	sax	saksafon
+3526	saxophonist	saksafoncu
+3527	scaffold	iskele (inşaat)
+3528	scale	terazi
+3529	scale model	ölçekli model
+3530	scallop	tarak (deniz)
+3531	scar	yara izi
+3532	strawman	korkuluk (tarla)
+3533	scarf	atkı
+3534	scene	sahne
+3535	scenery	manzara (görünüm)
+3536	schnauzer	schnauzer
+3537	school	okul
+3538	school bus	okul otobüsü
+3539	school uniform	okul forması
+3540	schoolhouse	okul binası
+3541	schooner	uskuna
+3542	science	bilim
+3543	science fiction film	bilim kurgu filmi
+3544	science museum	bilim müzesi
+3545	scientist	bilim insanı
+3546	scissors	makas
+3547	wall lamp	aplik
+3548	scone	scone
+3549	scoop	porsiyon kaşığı
+3550	scooter	scooter
+3551	score	skor
+3552	scoreboard	skor tabelası
+3553	scorpion	akrep
+3554	scout	izci
+3555	scrambled egg	çırpılmış yumurta
+3556	scrap	hurda
+3557	scraper	kazıyıcı
+3558	scratch	çizik
+3559	screen	ekran
+3560	screen door	sineklikli kapı
+3561	screenshot	ekran görüntüsü
+3562	screw	vida
+3563	screwdriver	tornavida
+3564	scroll	parşömen rulo
+3565	scrub	çalılık
+3566	scrubbing brush	ovma fırçası
+3567	sculptor	heykeltıraş
+3568	sculpture	heykel
+3569	sea cave	deniz mağarası
+3570	sea ice	deniz buzu
+3571	sea lion	deniz aslanı
+3572	sea turtle	deniz kaplumbağası
+3573	sea urchin	deniz kestanesi
+3574	seabass	levrek (deniz)
+3575	seabed	deniz tabanı
+3576	seabird	deniz kuşu
+3577	seafood	deniz ürünleri
+3578	seahorse	denizatı
+3579	seal	fok
+3580	sea view	deniz manzarası
+3581	seashell	deniz kabuğu
+3582	seaside resort	sahil beldesi
+3583	season	mevsim
+3584	seat	koltuk (oturak)
+3585	seat belt	emniyet kemeri
+3586	seaweed	deniz yosunu
+3587	secretary	sekreter
+3588	security	güvenlik
+3589	sedan	sedan
+3590	see	görme
+3591	seed	tohum
+3592	seesaw	tahterevalli
+3593	segway	segway
+3594	selfie	selfie
+3595	sell	satış
+3596	seminar	seminer
+3597	sense	duyu
+3598	sensor	sensör
+3599	server	sunucu
+3600	server room	sunucu odası
+3601	service	hizmet
+3602	set	set
+3603	sewing machine	dikiş makinesi
+3604	shadow	gölge
+3605	shake	sallama
+3606	shaker	çalkalayıcı
+3607	shampoo	şampuan
+3608	shape	şekil
+3609	share	paylaşma
+3610	shark	köpek balığı
+3611	sharpener	bileyici
+3612	sharpie	keçeli kalem
+3613	shaver	elektrikli tıraş makinesi
+3614	shaving cream	tıraş köpüğü
+3615	shawl	şal
+3616	shear	koyun kırkımı
+3617	shears	bahçe makası
+3618	sheep	koyun
+3619	sheet	çarşaf
+3620	sheet music	nota kağıdı
+3621	shelf	raf
+3622	shell	kabuk (hayvan)
+3623	shellfish	kabuklu deniz hayvanı
+3624	shelter	barınak
+3625	shelve	raf tahtası
+3626	shepherd	çoban
+3627	sherbert	şerbet
+3628	shiba inu	shiba inu
+3629	shine	parlaklık
+3630	shipping	nakliye
+3631	shipping container	nakliye konteyneri
+3632	shipwreck	gemi enkazı
+3633	shipyard	tersane
+3634	shirt	gömlek (günlük)
+3635	shirtless	üstsüz
+3636	shoal	balık sürüsü
+3637	shoe	ayakkabı
+3638	shoe box	ayakkabı kutusu
+3639	shoe shop	ayakkabı mağazası
+3640	shoe tree	ayakkabı kalıbı
+3641	shoot	ateş etme
+3642	shooting basketball guard	şut atan basketbolcu
+3643	shop window	mağaza vitrini
+3644	shopfront	dükkan cephesi
+3645	shopper	alışverişçi
+3646	shopping	alışveriş
+3647	shopping bag	alışveriş çantası
+3648	shopping basket	alışveriş sepeti
+3649	shopping cart	alışveriş arabası
+3650	mall	alışveriş merkezi
+3651	shopping street	alışveriş caddesi
+3652	shore	kıyı (sahil)
+3653	shoreline	kıyı şeridi
+3654	short	kısa
+3655	short hair	kısa saç
+3656	shorts	şort
+3657	shot glass	shot bardağı
+3658	shotgun	av tüfeği
+3659	shoulder	omuz
+3660	shoulder bag	omuz çantası
+3661	shovel	kürek (toprak)
+3662	showcase	vitrin dolabı
+3663	shower	duş
+3664	shower cap	duş bonesi
+3665	shower curtain	duş perdesi
+3666	shower door	duş kapısı
+3667	shower head	duş başlığı
+3668	shredder	kağıt öğütücü
+3669	shrew	sivri fare
+3670	shrimp	karides
+3671	shrine	türbe
+3672	shrub	çalı (fundalık)
+3673	shutter	panjur
+3674	siamese	Siyam kedisi
+3675	siberia	Sibirya
+3676	sibling	kardeş
+3677	side	yan
+3678	side cabinet	büfe
+3679	side dish	garnitür
+3680	sidecar	sepet (motosiklet)
+3681	sideline	taç çizgisi
+3682	siding	dış cephe kaplaması
+3683	sign	tabela
+3684	signage	yönlendirme levhaları
+3685	signal	sinyal
+3686	signature	imza
+3687	silk	ipek
+3688	silk stocking	ipek çorap
+3689	silo	silo
+3690	silver	gümüş
+3691	silver medal	gümüş madalya
+3692	silverware	gümüş çatal bıçak
+3693	sing	şarkı söyleme
+3694	singe	alazlama
+3695	singer	şarkıcı
+3696	sink	evye
+3697	sip	yudumlama
+3698	sit	oturma
+3699	sitting	oturma
+3700	skate park	kaykay parkı
+3701	skateboard	kaykay
+3702	skateboarder	kaykaycı
+3703	skater	patenci
+3704	skating rink	buz pisti
+3705	skeleton	iskelet
+3706	sketch	eskiz
+3707	skewer	şiş
+3708	ski	kayak (kar)
+3709	ski boot	kayak botu
+3710	ski equipment	kayak ekipmanı
+3711	ski jacket	kayak montu
+3712	ski lift	kayak teleferiği
+3713	ski pole	kayak batonu
+3714	ski resort	kayak merkezi
+3715	snowboard	snowboard
+3716	skier	kayakçı
+3717	skiing shoes	kayak botu
+3718	skin	cilt
+3719	skull	kafatası
+3720	skullcap	takke
+3721	sky	gökyüzü
+3722	sky tower	Sky Tower
+3723	skylight	çatı penceresi
+3724	skyline	silüet
+3725	skyscraper	gökdelen (yüksek)
+3726	slalom	slalom
+3727	slate	arduvaz
+3728	sleigh	kızak
+3729	sleep	uyku
+3730	sleeping bag	uyku tulumu
+3731	sleepwear	gecelik
+3732	sleeve	kol (giysi)
+3733	slice	dilim
+3734	slide	kaydırak
+3735	slider	slider
+3736	sling	askı
+3737	slope	yokuş
+3738	slot	yarık
+3739	slot machine	kumar makinesi
+3740	sloth	tembel hayvan
+3741	slow cooker	yavaş pişirici
+3742	slug	sümüklü böcek
+3743	slum	gecekondu bölgesi
+3744	smell	koklama
+3745	smile	gülümseme
+3746	smoke	duman
+3747	snack	atıştırmalık
+3748	snail	salyangoz
+3749	snake	yılan
+3750	snapper	trança
+3751	snapshot	enstantane
+3752	snorkel	şnorkel
+3753	snout	burun (hayvan)
+3754	snow	kar
+3755	snow leopard	kar leoparı
+3756	snow mountain	karlı dağ (zirve)
+3757	snowball	kar topu
+3758	snowboarder	snowboardcu
+3759	snowfield	kar alanı
+3760	snowflake	kar tanesi
+3761	snowman	kardan adam
+3762	snowmobile	kar motosikleti
+3763	snowplow	kar küreme aracı
+3764	snowshoe	kar ayakkabısı
+3765	snowy	karlı
+3766	soap	sabun
+3767	soap bubble	sabun köpüğü
+3768	soap dispenser	sabunluk
+3769	soccer goalkeeper	futbol kalecisi
+3770	socialite	sosyete kadını
+3771	sock	çorap
+3772	socket	priz
+3773	soda	gazoz
+3774	softball	softbol
+3775	software	yazılım
+3776	solar battery	güneş pili
+3777	soldier	asker
+3778	solo	solo
+3779	solution	çözelti
+3780	sombrero	sombrero
+3781	song	şarkı
+3782	sound	ses (tını)
+3783	soup	çorba
+3784	soup bowl	çorba kasesi
+3785	soupspoon	çorba kaşığı
+3786	sour cream	ekşi krema
+3787	souvenir	hatıra
+3788	soybean milk	soya sütü
+3789	spa	spa
+3790	space	uzay
+3791	space shuttle	uzay mekiği
+3792	space station	uzay istasyonu
+3793	spacecraft	uzay aracı
+3794	spaghetti	spagetti
+3795	span	açıklık (köprü)
+3796	wrench	somun anahtarı
+3797	spark	kıvılcım
+3798	sparkle	pırıltı
+3799	sparkler	maytap
+3800	sparkling wine	köpüklü şarap
+3801	sparrow	serçe
+3802	spatula	spatula
+3803	speaker	hoparlör
+3804	spectator	seyirci
+3805	speech bubble	konuşma balonu
+3806	speed limit	hız sınırı
+3807	speed limit sign	hız sınırı levhası
+3808	speedboat	sürat teknesi
+3809	speedometer	hız göstergesi
+3810	sphere	küre
+3811	spice	baharat
+3812	spice rack	baharatlık
+3813	spider	örümcek
+3814	spider web	örümcek ağı
+3815	spike	diken
+3816	spin	dönme
+3817	spinach	ıspanak
+3818	spire	kule sivrisi
+3819	splash	sıçrama
+3820	sponge	sünger
+3821	spoon	kaşık
+3822	sport association	spor kulübü
+3823	sport equipment	spor aleti
+3824	sport team	spor takımı
+3825	sports ball	spor topu
+3826	sports equipment	spor ekipmanı
+3827	sports meet	spor şenliği
+3828	sportswear	spor giyim
+3829	dot	nokta
+3830	spray	sprey
+3831	spread	sürülebilir krem
+3832	spring	ilkbahar
+3833	spring roll	çin böreği
+3834	sprinkle	şeker serpintisi
+3835	sprinkler	çim fıskiyesi
+3836	sprout	filiz
+3837	spruce	ladin
+3838	spruce forest	ladin ormanı
+3839	squad	ekip
+3840	square	kare
+3841	squash	squash
+3842	squat	çömelme
+3843	squeeze	sıkma
+3844	squid	kalamar
+3845	squirrel	sincap
+3846	water gun	su tabancası
+3847	stab	bıçaklama
+3848	stable	ahır (at)
+3849	stack	yığın
+3850	stadium	stadyum
+3851	staff	personel
+3852	stage	sahne (tiyatro)
+3853	stage light	sahne ışığı
+3854	stagecoach	posta arabası
+3855	stain	leke
+3856	stainless steel	paslanmaz çelik
+3857	stair	basamak
+3858	stairs	merdiven (basamaklar)
+3859	stairwell	merdiven boşluğu
+3860	stall	stant
+3861	stallion	aygır
+3862	stand	ayakta durma
+3863	standing	ayakta durma
+3864	staple	zımba teli
+3865	stapler	zımba
+3866	star	yıldız
+3867	stare	dik bakış
+3868	starfish	deniz yıldızı
+3869	starfruit	yıldız meyvesi
+3870	starling	sığırcık
+3871	state park	doğa parkı
+3872	state school	devlet okulu
+3873	station	istasyon
+3874	stationary bicycle	kondisyon bisikleti
+3875	stationery	kırtasiye malzemesi
+3876	statue	heykel (anıt)
+3877	steak	biftek
+3878	steak knife	biftek bıçağı
+3879	steam	buhar
+3880	steam engine	buhar makinesi
+3881	steam locomotive	buharlı lokomotif
+3882	steam train	buharlı tren
+3883	steamed bread	buharda ekmek
+3884	steel	çelik
+3885	steering wheel	direksiyon
+3886	stem	sap (bitki)
+3887	stencil	şablon
+3888	step stool	basamaklı tabure
+3889	stereo	müzik seti
+3890	stethoscope	stetoskop
+3891	stew	yahni
+3892	stick	değnek
+3893	stick insect	çubuk böceği
+3894	sticker	çıkartma
+3895	still life	natürmort
+3896	stilt	cambaz sopası
+3897	stingray	iğneli vatoz
+3898	stir	karıştırma (kaşıkla)
+3899	stirrer	karıştırıcı çubuk
+3900	stirrup	üzengi
+3901	sew	dikiş
+3902	stock	hisse senedi
+3903	stocking	uzun çorap
+3904	stomach	mide
+3905	stone building	taş bina
+3906	stone carving	taş oymacılığı
+3907	stone house	taş ev
+3908	stone mill	taş değirmen
+3909	stool	tabure
+3910	stop	durma
+3911	stop at	durak yapma
+3912	stop light	trafik lambası
+3913	stop sign	dur levhası
+3914	stop watch	kronometre
+3915	traffic light	trafik lambası
+3916	storage box	saklama kutusu
+3917	storage room	depo odası
+3918	tank	sıvı tankı
+3919	store	mağaza
+3920	storefront	dükkan cephesi
+3921	stork	leylek
+3922	storm	fırtına
+3923	storm cloud	fırtına bulutu
+3924	stormy	fırtınalı
+3925	stove	ocak (fırınlı)
+3926	poker	poker
+3927	straddle	bacak açma
+3928	strainer	süzgeç (ince)
+3929	strait	boğaz
+3930	strap	kayış
+3931	straw	saman (kuru sap)
+3932	straw hat	hasır şapka
+3933	strawberry	çilek
+3934	stream	dere
+3935	street art	sokak sanatı
+3936	street artist	sokak sanatçısı
+3937	street corner	sokak köşesi
+3938	street dog	sokak köpeği
+3939	street food	sokak yemeği
+3940	street light	sokak lambası
+3941	street market	sokak pazarı
+3942	street photography	sokak fotoğrafçılığı
+3943	street scene	sokak manzarası
+3944	street sign	sokak tabelası
+3945	street vendor	seyyar satıcı
+3946	stretch	esneme
+3947	stretcher	sedye
+3948	strike	grev
+3949	striker	forvet
+3950	string	ip
+3951	string cheese	tel peynir
+3952	strip	şerit
+3953	stripe	şerit
+3954	stroll	gezinti
+3955	structure	yapı
+3956	studio	stüdyo
+3957	studio shot	stüdyo çekimi
+3958	stuff	eşya
+3959	stuffed animal	pelüş oyuncak
+3960	stuffed toy	pelüş oyuncak
+3961	stuffing	iç harcı
+3962	stump	kütük (ağaç)
+3963	stunning	nefes kesici
+3964	stunt	gösteri hareketi
+3965	stupa	stupa
+3966	style	tarz
+3967	stylus	ekran kalemi
+3968	submarine	denizaltı
+3969	submarine sandwich	sandviç (uzun)
+3970	submarine water	su altı
+3971	suburb	banliyö
+3972	subway	metro
+3973	subway station	metro istasyonu
+3974	subwoofer	subwoofer
+3975	succulent	sukulent
+3976	suede	süet
+3977	sugar	şeker (toz)
+3978	sugar bowl	şekerlik
+3979	sugar cane	şeker kamışı
+3980	sugar cube	kesme şeker
+3981	suit	takım elbise (resmi)
+3982	suite	süit
+3983	summer	yaz
+3984	summer evening	yaz akşamı
+3985	summit	doruk
+3986	sun	güneş
+3987	sun hat	güneş şapkası
+3988	sunbathe	güneşlenme
+3989	sunday	pazar günü
+3990	sundial	güneş saati
+3991	sunflower	ayçiçeği
+3992	sunflower field	ayçiçeği tarlası
+3993	sunflower seed	ayçiçeği çekirdeği
+3994	sunglasses	güneş gözlüğü
+3995	sunny	güneşli
+3996	sunrise	gün doğumu
+3997	sunset	gün batımı
+3998	sunshade	güneş şemsiyesi
+3999	sunshine	güneş ışığı
+4000	super bowl	Super Bowl
+4001	sports car	spor araba
+4002	superhero	süper kahraman
+4003	supermarket	süpermarket
+4004	supermarket shelf	market rafı
+4005	supermodel	süper model
+4006	supporter	destekçi
+4007	surf	dalga kıyısı
+4008	surface	yüzey
+4009	surfboard	sörf tahtası
+4010	surfer	sörfçü
+4011	surgeon	cerrah
+4012	surgery	ameliyat
+4013	surround	çevreleme
+4014	sushi	suşi
+4015	sushi bar	suşi bar
+4016	suspenders	pantolon askısı
+4017	suspension	süspansiyon
+4018	suspension bridge	asma köprü (çelik)
+4019	suv	SUV
+4020	swallow	kırlangıç
+4021	swallowtail butterfly	kırlangıçkuyruk
+4022	swamp	bataklık
+4023	swan	kuğu
+4024	swan boat	kuğu tekne
+4025	sweat pant	eşofman altı
+4026	sweatband	ter bandı
+4027	sweater	kazak
+4028	sweatshirt	sweatshirt
+4029	sweet	tatlı (şekerleme)
+4030	sweet potato	tatlı patates
+4031	swim	yüzme
+4032	swim cap	bone (yüzme)
+4033	swimmer	yüzücü
+4034	swimming hole	yüzme yeri
+4035	swimming pool	yüzme havuzu (tesis)
+4036	swing	salıncak
+4037	swing bridge	döner köprü
+4038	swinge	sallanma
+4039	swirl	girdap
+4040	switch	anahtar (şalter)
+4041	swivel chair	döner sandalye
+4042	sword	kılıç
+4043	swordfish	kılıç balığı
+4044	symbol	sembol
+4045	symmetry	simetri
+4046	synagogue	sinagog
+4047	syringe	şırınga
+4048	syrup	şurup
+4049	system	sistem
+4050	t shirt	tişört
+4051	t-shirt	tişört
+4052	tabasco sauce	tabasco sos
+4053	tabby	tekir kedi
+4054	table tennis racket	masa tenisi raketi
+4055	table top	masa tablası
+4056	tablecloth	masa örtüsü
+4057	tablet computer	tablet bilgisayar
+4058	tableware	sofra takımı
+4059	tachometer	devir göstergesi
+4060	tackle	müdahale
+4061	taco	taco
+4062	tae kwon do	tekvando
+4063	tai chi	tai chi
+4064	tail	kuyruk (hayvan)
+4065	tailor	terzi
+4066	take	alma
+4067	takeoff	kalkış
+4068	talk	sohbet
+4069	tambourine	tef
+4070	tan	bronzluk
+4071	tangerine	mandalina (tanjerin)
+4072	tape	yapışkan bant
+4073	tapestry	duvar halısı
+4074	tarmac	apron
+4075	taro	gölevez
+4076	tarp	branda
+4077	tart	tart
+4078	tassel	püskül
+4079	taste	tat (duyu)
+4080	tatami	tatami
+4081	tattoo	dövme
+4082	tattoo artist	dövmeci
+4083	tavern	taverna
+4084	tea	çay
+4085	tea bag	poşet çay
+4086	tea party	çay partisi
+4087	tea plantation	çay bahçesi
+4088	tea pot	çaydanlık
+4089	tea set	çay takımı
+4090	teach	ders verme
+4091	teacher	öğretmen
+4092	teacup	çay fincanı
+4093	teal	petrol mavisi
+4094	team photo	takım fotoğrafı
+4095	team presentation	takım tanıtımı
+4096	tear	gözyaşı
+4097	technician	teknisyen
+4098	technology	teknoloji
+4099	teddy	oyuncak ayı
+4100	tee	golf tee
+4101	teenager	ergen
+4102	telegraph pole	telgraf direği
+4103	zoom lens	zum objektifi
+4104	telescope	teleskop
+4105	television	televizyon
+4106	television camera	televizyon kamerası
+4107	television room	televizyon odası
+4108	television studio	televizyon stüdyosu
+4109	temperature	sıcaklık
+4110	temple	tapınak
+4111	tempura	tempura
+4112	tennis	tenis
+4113	tennis court	tenis kortu
+4114	tennis match	tenis maçı
+4115	tennis net	tenis filesi
+4116	tennis player	tenisçi
+4117	tennis racket	tenis raketi
+4118	tent	çadır
+4119	tequila	tekila
+4120	terminal	terminal
+4121	terrace	teras
+4122	terrain	arazi
+4123	terrarium	teraryum
+4124	territory	bölge
+4125	test	test
+4126	test match	test maçı
+4127	test tube	deney tüpü
+4128	text	metin
+4129	text message	kısa mesaj
+4130	textile	tekstil
+4131	texture	doku
+4132	thanksgiving	Şükran Günü
+4133	thanksgiving dinner	Şükran Günü yemeği
+4134	theater	tiyatro
+4135	theatre actor	tiyatro oyuncusu
+4136	therapy	terapi
+4137	thermometer	termometre
+4138	thermos	termos
+4139	thermos bottle	termos
+4140	thermostat	termostat
+4141	thicket	çalılık (sık)
+4142	thimble	yüksük
+4143	thing	şey
+4144	thinking	düşünme
+4145	thistle	devedikeni
+4146	throne	taht
+4147	throne room	taht odası
+4148	throw	atma
+4149	throw pillow	kırlent
+4150	thunder	gök gürültüsü
+4151	thunderstorm	gök gürültülü fırtına
+4152	thyme	kekik
+4153	tiara	taç (tiara)
+4154	tick	kene
+4155	ticket	bilet
+4156	ticket booth	bilet gişesi
+4157	tide pool	gelgit havuzu
+4158	tie	kravat
+4159	tiger	kaplan
+4160	tight	dar (sıkı)
+4161	tile	fayans
+4162	tile flooring	fayans zemin
+4163	tile roof	kiremit çatı
+4164	tile wall	fayans duvar
+4165	tin	teneke
+4166	tinfoil	alüminyum folyo
+4167	tinsel	gelin teli
+4168	tiramisu	tiramisu
+4169	tire	lastik
+4170	tissue	kağıt mendil
+4171	toast	tost
+4172	toaster	ekmek kızartma makinesi
+4173	tobacco	tütün
+4174	tobacco pipe	pipo
+4175	toddler	küçük çocuk
+4176	toe	ayak parmağı
+4177	tofu	tofu
+4178	toilet bowl	klozet
+4179	toilet seat	klozet kapağı
+4180	toiletry	banyo malzemesi
+4181	tokyo tower	Tokyo Kulesi
+4182	tomato	domates
+4183	tomato sauce	domates sosu
+4184	tomato soup	domates çorbası
+4185	tomb	türbe (mezar)
+4186	tong	maşa
+4187	tongs	maşa
+4188	tool	alet (araç)
+4189	toolbox	alet çantası
+4190	toothbrush	diş fırçası
+4191	toothpaste	diş macunu
+4192	toothpick	kürdan
+4193	topiary garden	şekilli budama bahçesi
+4194	topping	sos (üst)
+4195	torch	meşale
+4196	tornado	hortum (fırtına)
+4197	tortilla	tortilla
+4198	tortoise	kara kaplumbağası
+4199	tote bag	bez çanta
+4200	totem pole	totem direği
+4201	totoro	Totoro
+4202	toucan	tukan
+4203	touch	dokunma
+4204	touchdown	touchdown
+4205	tour	tur
+4206	tour bus	tur otobüsü
+4207	tour guide	tur rehberi
+4208	tourist	turist
+4209	tourist attraction	turistik cazibe
+4210	tournament	turnuva
+4211	tow truck	çekici
+4212	towel	havlu
+4213	towel bar	havluluk
+4214	tower block	apartman bloğu
+4215	tower bridge	Tower Köprüsü
+4216	town	kasaba
+4217	town square	kasaba meydanı
+4218	toy	oyuncak
+4219	toy car	oyuncak araba
+4220	toy gun	oyuncak tabanca
+4221	toyshop	oyuncakçı
+4222	track	ray yolu
+4223	tractor	traktör
+4224	trade	ticaret
+4225	tradition	gelenek
+4226	traditional	geleneksel
+4227	traffic	trafik
+4228	traffic cone	trafik konisi
+4229	traffic congestion	trafik sıkışıklığı
+4230	traffic jam	trafik tıkanıklığı
+4231	traffic sign	trafik levhası
+4232	trail	yürüyüş parkuru
+4233	trailer	römork
+4234	trailer truck	tır
+4235	train	tren
+4236	train bridge	demiryolu köprüsü
+4237	train car	tren vagonu
+4238	train interior	tren içi
+4239	train track	tren rayı
+4240	train window	tren penceresi
+4241	trainer	antrenör
+4242	training	antrenman
+4243	training bench	antrenman sehpası
+4244	training ground	antrenman sahası
+4245	trolley	tramvay
+4246	trampoline	trambolin
+4247	transformer	transformatör
+4248	transparency	şeffaflık
+4249	travel	seyahat
+4250	tray	tepsi
+4251	treadmill	koşu bandı
+4252	treat	ikram
+4253	tree	ağaç
+4254	tree branch	dal
+4255	tree farm	fidanlık
+4256	tree frog	ağaç kurbağası
+4257	tree house	ağaç ev
+4258	tree root	ağaç kökü
+4259	tree trunk	ağaç gövdesi
+4260	trial	dava
+4261	triangle	üçgen
+4262	triathlon	triatlon
+4263	tribe	kabile
+4264	tributary	kol (nehir)
+4265	trick	numara
+4266	tricycle	üç tekerlekli bisiklet
+4267	trim	süs şeridi
+4268	trio	üçlü
+4269	tripod	tripod
+4270	trombone	trombon
+4271	troop	birlik
+4272	trophy	ganimet
+4273	trophy cup	kupa (ödül)
+4274	tropic	tropikler
+4275	trout	alabalık
+4276	truck	kamyon
+4277	truck driver	kamyon şoförü
+4278	tub	leğen
+4279	tube	tüp
+4280	tugboat	römorkör
+4281	tulip	lale
+4282	tuna	ton balığı
+4283	tundra	tundra
+4284	tunnel	tünel
+4285	turbine	türbin
+4286	turkey	hindi
+4287	turn	dönüş
+4288	turnip	şalgam
+4289	turquoise	turkuaz
+4290	turret	kulecik
+4291	turtle	kaplumbağa
+4292	tusk	fildişi (diş)
+4293	tv actor	dizi oyuncusu
+4294	tv cabinet	televizyon dolabı
+4295	tv drama	televizyon dizisi
+4296	tv genre	televizyon türü
+4297	tv personality	televizyon kişiliği
+4298	tv show	televizyon programı
+4299	tv sitcom	durum komedisi
+4300	tv tower	televizyon kulesi
+4301	twig	ince dal
+4302	twilight	alacakaranlık (akşam)
+4303	twin	ikiz
+4304	twine	sicim
+4305	twist	bükülme
+4306	type	tür
+4307	type on	klavyede yazma
+4308	typewriter	daktilo
+4309	ukulele	ukulele
+4310	ultraman	Ultraman
+4311	umbrella	şemsiye
+4312	underclothes	iç çamaşırı
+4313	underwater	su altı
+4314	unicorn	tek boynuzlu at
+4315	uniform	üniforma
+4316	universe	evren
+4317	university	üniversite
+4318	up	yukarı
+4319	urban	kentsel
+4320	urinal	pisuvar
+4321	urn	urne
+4322	use	kullanım
+4323	utensil	gereç
+4324	utility room	kiler odası
+4325	vacuum	elektrikli süpürge
+4326	valley	vadi
+4327	valve	vana
+4328	vampire	vampir
+4329	van	kamyonet (teslimat)
+4330	vanilla	vanilya
+4331	vanity	makyaj masası
+4332	variety	çeşitlilik
+4333	vase	vazo
+4334	vault	tonoz
+4335	vector cartoon illustration	vektör karikatür
+4336	vector icon	vektör simgesi
+4337	vegetable	sebze
+4338	vegetable garden	sebze bahçesi
+4339	vegetable market	sebze pazarı
+4340	vegetation	bitki örtüsü
+4341	vehicle	taşıt
+4342	veil	duvak
+4343	vein	damar
+4344	velvet	kadife
+4345	vending machine	otomat
+4346	vendor	satıcı
+4347	vent	havalandırma ızgarası
+4348	vespa	Vespa
+4349	vessel	çanak
+4350	vest	yelek
+4351	vet	veteriner
+4352	veteran	gazi
+4353	veterinarians office	veteriner kliniği
+4354	viaduct	viyadük
+4355	video	video
+4356	video camera	video kamera
+4357	video game	video oyunu
+4358	videotape	video kaseti
+4359	view mirror	dikiz aynası
+4360	vigil	nöbet (anma)
+4361	villa	villa
+4362	village	köy
+4363	vine	asma
+4364	vinegar	sirke
+4365	vineyard	bağ
+4366	violence	şiddet
+4367	violet	menekşe
+4368	violin	keman
+4369	violinist	kemancı
+4370	violist	viyola sanatçısı
+4371	vision	görüş
+4372	visor	siperlik
+4373	vodka	votka
+4374	volcano	yanardağ
+4375	volleyball	voleybol
+4376	volleyball court	voleybol sahası
+4377	volleyball player	voleybolcu
+4378	volunteer	gönüllü
+4379	voyage	deniz yolculuğu
+4380	vulture	akbaba
+4381	waffle	waffle
+4382	waffle iron	waffle makinesi
+4383	wagon	at arabası (yük)
+4384	wagon wheel	araba tekerleği
+4385	waist	bel
+4386	waiter	garson
+4387	waiting hall	bekleme salonu
+4388	waiting room	bekleme odası
+4389	walk	yürüme
+4390	walking	gezinti yürüyüşü
+4391	walking cane	yürüyüş bastonu
+4392	wall clock	duvar saati
+4393	wallpaper	duvar kağıdı
+4394	walnut	ceviz
+4395	walrus	mors
+4396	war	savaş (harp)
+4397	warehouse	depo
+4398	warm	ılık
+4399	warning sign	uyarı levhası
+4400	warrior	savaşçı
+4401	warship	harp gemisi
+4402	warthog	yaban domuzu (Afrika)
+4403	wash	yıkama
+4404	washer	çamaşır makinesi
+4405	washing	yıkama
+4406	washing machine	çamaşır makinesi
+4407	wasp	yaban arısı (eşek)
+4408	waste	atık
+4409	waste container	çöp konteyneri
+4410	watch	kol saati
+4411	water	su
+4412	water bird	su kuşu
+4413	water buffalo	su sığırı
+4414	water cooler	su sebili
+4415	water drop	su damlası
+4416	water feature	su oyunu
+4417	water heater	şofben
+4418	water level	su seviyesi
+4419	water lily	nilüfer (su)
+4420	water park	su parkı
+4421	water pipe	su borusu
+4422	water purifier	su arıtıcı
+4423	water ski	su kayağı
+4424	water sport	su sporu
+4425	water surface	su yüzeyi
+4426	water tower	su kulesi
+4427	watercolor	suluboya
+4428	watercolor illustration	suluboya illüstrasyon
+4429	watercolor painting	suluboya resim
+4430	waterfall	şelale
+4431	watering can	sulama kabı
+4432	watermark overlay stamp	filigran
+4433	watermelon	karpuz
+4434	waterproof jacket	yağmur ceketi
+4435	waterway	su yolu
+4436	wave	dalga
+4437	wax	balmumu
+4438	weapon	silah (genel)
+4439	wear	giyme
+4440	weather	hava durumu
+4441	vane	rüzgar gülü
+4442	web	ağ (örgü)
+4443	webcam	web kamerası
+4444	wedding	düğün
+4445	wedding ring	alyans
+4446	wedding bouquet	gelin buketi
+4447	wedding cake	düğün pastası
+4448	wedding couple	gelin ve damat
+4449	wedding invitation	düğün davetiyesi
+4450	wedding party	düğün konukları
+4451	wedding photo	düğün fotoğrafı
+4452	wedding photographer	düğün fotoğrafçısı
+4453	wedding photography	düğün fotoğrafçılığı
+4454	wedding reception	düğün yemeği
+4455	wedge	kama
+4456	weed	yabani ot
+4457	weight	ağırlık
+4458	weight scale	baskül
+4459	welder	kaynakçı
+4460	well	kuyu
+4461	western food	Batı mutfağı
+4462	western restaurant	Batı restoranı
+4463	wet	ıslak
+4464	wet bar	ev barı
+4465	wet suit	dalgıç elbisesi
+4466	wetland	sulak alan
+4467	wetsuit	dalgıç elbisesi
+4468	whale	balina
+4469	whale shark	balina köpek balığı
+4470	wheat	buğday
+4471	wheat field	buğday tarlası
+4472	wheel	tekerlek
+4473	wheelchair	tekerlekli sandalye
+4474	wheelie	tek teker
+4475	whipped cream	krem şanti
+4476	whisk	çırpma teli
+4477	whisker	bıyık (hayvan)
+4478	whiskey	viski
+4479	whistle	düdük
+4480	white	beyaz
+4481	white house	Beyaz Saray
+4482	white wine	beyaz şarap
+4483	whiteboard	beyaz tahta
+4484	wicket	kriket kalesi
+4485	wide	geniş
+4486	wield	savurma
+4487	wig	peruk
+4488	Wii	Wii
+4489	Wii controller	Wii kumandası
+4490	wild	vahşi
+4491	wildebeest	antilop gnu
+4492	wildfire	örtü yangını
+4493	wildflower	kır çiçeği
+4494	wildlife	yaban hayatı
+4495	willow	söğüt
+4496	wind	rüzgar
+4497	wind chime	rüzgar çanı
+4498	wind farm	rüzgar çiftliği
+4499	wind turbine	rüzgar türbini
+4500	windmill	yel değirmeni
+4501	window	pencere
+4502	window box	çiçek kasası
+4503	window display	vitrin düzeni
+4504	window frame	pencere çerçevesi
+4505	window screen	sineklik
+4506	window seat	pencere kenarı koltuk
+4507	window sill	pencere pervazı
+4508	wiper	silecek
+4509	windshield	ön cam
+4510	windy	rüzgarlı
+4511	wine bottle	şarap şişesi
+4512	wine cooler	şarap soğutucu
+4513	wine cabinet	şarap dolabı
+4514	wine cellar	şarap mahzeni
+4515	wine glass	şarap kadehi
+4516	wine rack	şarap rafı
+4517	wine tasting	şarap tadımı
+4518	winery	şarap imalathanesi
+4519	wing	kanat
+4520	winter	kış
+4521	winter melon	kış kabağı
+4522	winter morning	kış sabahı
+4523	winter scene	kış manzarası
+4524	winter sport	kış sporu
+4525	winter storm	kış fırtınası
+4526	wire	tel
+4527	wisteria	mor salkım
+4528	witch	cadı
+4529	witch hat	cadı şapkası
+4530	wok	wok
+4531	wolf	kurt
+4532	woman	kadın
+4533	wood	ahşap
+4534	wood duck	gelin ördeği
+4535	wood floor	ahşap zemin
+4536	wood wall	ahşap duvar
+4537	wood-burning stove	odun sobası
+4538	wooden spoon	tahta kaşık
+4539	woodland	ormanlık
+4540	woodpecker	ağaçkakan
+4541	woodworking plane	rende (marangoz)
+4542	wool	yün
+4543	job	iş
+4544	work card	çalışan kartı
+4545	workbench	tezgah (marangoz)
+4546	worker	işçi
+4547	workplace	iş yeri
+4548	workshop	atölye (tamir)
+4549	world	dünya
+4550	worm	solucan
+4551	worship	ibadet
+4552	wound	yara
+4553	wrap	dürüm
+4554	wrap dress	kruvaze elbise
+4555	wrapping paper	ambalaj kağıdı
+4556	wrestle	güreş
+4557	wrestler	güreşçi
+4558	wrinkle	kırışıklık
+4559	wristband	bilezik
+4560	write	yazma
+4561	writer	yazar (edebiyat)
+4562	writing	yazı (el)
+4563	writing brush	hat fırçası
+4564	writing desk	çalışma masası
+4565	yacht	yat
+4566	yak	yak
+4567	yard	avlu
+4568	yellow	sarı
+4569	yoga	yoga
+4570	yoga mat	yoga matı
+4571	yoghurt	yoğurt
+4572	yoke	boyunduruk
+4573	yolk	yumurta sarısı
+4574	youth	gençlik
+4575	youth hostel	gençlik hosteli
+4576	yurt	yurt (çadır)
+4577	zebra	zebra
+4578	zebra crossing	yaya geçidi (zebra)
+4579	zen garden	zen bahçesi
+4580	zip	fermuar
+4581	zipper	fermuar
+4582	zombie	zombi
+4583	zongzi	zongzi
+4584	zoo	hayvanat bahçesi

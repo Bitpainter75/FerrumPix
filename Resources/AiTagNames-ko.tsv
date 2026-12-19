@@ -1,0 +1,4595 @@
+# AI 키워드의 한국어 표시 이름, 버전 1.
+# RAM++ 어휘 (ram-plus-tags-v1.txt, 4585 개 용어,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# 영어 용어는 RAM++ (Recognize Anything Plus, Apache License 2.0,
+# THIRD-PARTY-NOTICES.txt 참조)에서 왔으며, 표시 열은 FerrumPix를 위한 번역입니다.
+# 열은 탭으로 구분: 모델 출력 인덱스 (목록의 행, 0부터),
+# 표준 영어 용어, 표시 이름, 선택적으로 이전 표시 이름의 네 번째 열 (AiTagNames-de.tsv 참조).
+# 항상 표준 용어가 저장됩니다. 이 파일은 표시와 검색을 바꾸며, XMP에 이 언어를
+# 선택한 경우 사이드카 파일의 단어도 바꿉니다.
+# 언어: 한국어 (ko).
+0	3D CG rendering	3D 컴퓨터 그래픽
+1	3D glasses	3D 안경
+2	abacus	주판
+3	abalone	전복
+4	monastery	수도원
+5	belly	배
+6	academy	아카데미
+7	accessory	액세서리
+8	accident	사고
+9	accordion	아코디언
+10	acorn	도토리
+11	acrylic paint	아크릴 물감
+12	act	공연
+13	action	액션
+14	action film	액션 영화
+15	activity	활동
+16	actor	배우
+17	adaptation	각색
+18	add	추가
+19	adhesive tape	접착 테이프
+20	adjust	조정
+21	adult	성인
+22	adventure	모험
+23	advertisement	광고
+24	antenna	안테나
+25	aerobics	에어로빅
+26	spray can	스프레이 캔
+27	afro	아프로 헤어
+28	agriculture	농업
+29	aid	원조
+30	air conditioner	에어컨
+31	air conditioning	냉방 시설
+32	air sock	바람자루
+33	aircraft cabin	항공기 객실
+34	aircraft model	비행기 모형
+35	air field	비행장
+36	air line	항공사
+37	airliner	여객기
+38	airman	비행사
+39	plane	비행기
+40	airplane window	비행기 창문
+41	airport	공항
+42	airport runway	활주로
+43	airport terminal	공항 터미널
+44	airship	비행선
+45	airshow	에어쇼
+46	aisle	통로
+47	alarm	경보
+48	alarm clock	자명종
+49	mollymawk	알바트로스
+50	album	앨범
+51	album cover	앨범 커버
+52	alcohol	알코올
+53	alcove	알코브
+54	algae	조류(해초)
+55	alley	골목
+56	almond	아몬드
+57	aloe vera	알로에 베라
+58	alp	고산 목초지
+59	alpaca	알파카
+60	alphabet	알파벳
+61	german shepherd	저먼 셰퍼드
+62	altar	제단
+63	amber	호박(보석)
+64	ambulance	구급차
+65	bald eagle	흰머리수리
+66	American shorthair	아메리칸 쇼트헤어
+67	amethyst	자수정
+68	amphitheater	원형 극장
+69	amplifier	앰프
+70	amusement park	놀이공원
+71	amusement ride	놀이기구
+72	anchor	닻
+73	ancient	고대
+74	anemone	아네모네
+75	angel	천사
+76	angle	각도
+77	animal	동물
+78	animal sculpture	동물 조각상
+79	animal shelter	동물 보호소
+80	animation	애니메이션
+81	animation film	애니메이션 영화
+82	animator	애니메이터
+83	anime	아니메
+84	ankle	발목
+85	anklet	발찌
+86	anniversary	기념일
+87	trench coat	트렌치코트
+88	ant	개미
+89	antelope	영양(동물)
+90	antique	골동품
+91	antler	사슴뿔
+92	anvil	모루
+93	apartment	아파트
+94	ape	유인원
+95	app	앱
+96	app icon	앱 아이콘
+97	appear	등장
+98	appearance	외모
+99	appetizer	전채 요리
+100	applause	박수
+101	apple	사과
+102	apple juice	사과 주스
+103	apple pie	애플파이
+104	apple tree	사과나무
+105	applesauce	사과 소스
+106	appliance	가전제품
+107	appointment	약속
+108	approach	접근
+109	apricot	살구
+110	apron	앞치마
+111	aqua	아쿠아
+112	aquarium	수족관
+113	aquarium fish	관상어
+114	aqueduct	수도교
+115	arcade	오락실
+116	arcade machine	아케이드 게임기
+117	arch	아치
+118	arch bridge	아치교
+119	archaelogical excavation	발굴
+120	archery	양궁
+121	archipelago	군도
+122	architect	건축가
+123	architecture	건축
+124	archive	기록 보관소
+125	archway	아치형 통로
+126	area	구역
+127	arena	경기장
+128	argument	말다툼
+129	arm	팔
+130	armadillo	아르마딜로
+131	armband	완장
+132	armchair	안락의자
+133	armoire	옷장
+134	armor	갑옷
+135	army	군대
+136	army base	군사 기지
+137	army tank	탱크
+138	array	배열
+139	arrest	체포
+140	arrow	화살표
+141	art	예술
+142	art exhibition	미술 전시회
+143	art gallery	미술관
+144	art print	아트 프린트
+145	art school	미술 학교
+146	art studio	작업실
+147	art vector illustration	벡터 일러스트
+148	artichoke	아티초크
+149	article	기사
+150	artifact	공예품
+151	artist	예술가
+152	artists loft	예술가 로프트
+153	ash	재
+154	ashtray	재떨이
+155	asia temple	아시아 사원
+156	asparagus	아스파라거스
+157	asphalt road	아스팔트 도로
+158	assemble	조립하기
+159	assembly	집회
+160	assembly line	조립 라인
+161	association	협회
+162	astronaut	우주비행사
+163	astronomer	천문학자
+164	athlete	운동선수
+165	athletic	스포티
+166	atlas	지도책
+167	atm	현금 인출기
+168	atmosphere	분위기
+169	atrium	아트리움
+170	attach	부착
+171	fighter jet	전투기
+172	attend	참석
+173	attraction	명소
+174	atv	ATV
+175	eggplant	가지
+176	auction	경매
+177	audi	아우디
+178	audio	오디오
+179	auditorium	강당
+180	aurora	오로라
+181	author	작가
+182	auto factory	자동차 공장
+183	auto mechanic	자동차 정비사
+184	auto part	자동차 부품
+185	auto show	모터쇼
+186	auto showroom	자동차 전시장
+187	car battery	자동차 배터리
+188	automobile make	자동차 브랜드
+189	automobile model	자동차 모델
+190	motor vehicle	자동차
+191	autumn	가을
+192	autumn forest	가을 숲
+193	autumn leave	단풍잎
+194	autumn park	가을 공원
+195	autumn tree	가을 나무
+196	avatar	아바타
+197	avenue	가로수길
+198	aviator sunglasses	보잉 선글라스
+199	avocado	아보카도
+200	award	상
+201	award ceremony	시상식
+202	award winner	수상자
+203	shed	작은 창고
+204	ax	도끼
+205	azalea	진달래
+206	baboon	개코원숭이
+207	baby	아기
+208	baby bottle	젖병
+209	baby carriage	유모차
+210	baby clothe	아기 옷
+211	baby elephant	아기 코끼리
+212	baby food	이유식
+213	baby seat	카시트
+214	baby shower	베이비 샤워
+215	back	등
+216	backdrop	배경막
+217	backlight	역광
+218	backpack	배낭
+219	backyard	뒷마당
+220	bacon	베이컨
+221	badge	배지
+222	badger	오소리
+223	badlands	황무지
+224	badminton	배드민턴
+225	badminton racket	배드민턴 라켓
+226	bag	가방
+227	bagel	베이글
+228	bagpipe	백파이프
+229	baguette	바게트
+230	bait	미끼
+231	baked goods	제과류
+232	baker	제빵사
+233	bakery	빵집
+234	baking	베이킹
+235	baking sheet	베이킹 트레이
+236	balance	균형
+237	balance car	전동 밸런스 보드
+238	balcony	발코니
+239	ball	공
+240	ball pit	볼풀
+241	ballerina	발레리나
+242	ballet	발레
+243	ballet dancer	발레 무용수
+244	ballet skirt	발레 스커트
+245	balloon	풍선
+246	balloon arch	풍선 아치
+247	baseball player	야구 선수
+248	ballroom	무도회장
+249	bamboo	대나무
+250	bamboo forest	대나무 숲
+251	banana	바나나
+252	banana bread	바나나 빵
+253	banana leaf	바나나 잎
+254	banana tree	바나나 나무
+255	band	밴드
+256	band aid	반창고
+257	bandage	붕대
+258	headscarf	머릿수건
+259	bandeau	밴도 톱
+260	bangs	앞머리
+261	bracelet	팔찌
+262	balustrade	난간
+263	banjo	밴조
+264	bank	은행
+265	bank card	은행 카드
+266	bank vault	금고
+267	banknote	지폐
+268	banner	배너
+269	banquet	연회
+270	banquet hall	연회장
+271	banyan tree	반얀나무
+272	baozi	바오쯔
+273	baptism	세례
+274	bar	바
+275	bar code	바코드
+276	bar stool	바 스툴
+277	barbecue	바비큐
+278	barbecue grill	그릴
+279	barbell	바벨
+280	barber	이발사
+281	barber shop	이발소
+282	barbie	바비 인형
+283	barge	바지선
+284	barista	바리스타
+285	bark	나무껍질
+286	barley	보리
+287	barn	헛간
+288	barn owl	원숭이올빼미
+289	barn door	헛간 문
+290	barrel	통
+291	barricade	바리케이드
+292	barrier	차단벽
+293	handcart	손수레
+294	bartender	바텐더
+295	baseball	야구
+296	baseball base	야구 베이스
+297	baseball bat	야구 방망이
+298	baseball hat	야구모자
+299	baseball stadium	야구장
+300	baseball game	야구 경기
+301	baseball glove	야구 글러브
+302	baseball pitcher	투수
+303	baseball team	야구팀
+304	baseball uniform	야구 유니폼
+305	basement	지하실
+306	basil	바질
+307	basin	대야
+308	basket	바구니
+309	basket container	바구니 용기
+310	basketball	농구
+311	basketball backboard	농구 백보드
+312	basketball coach	농구 코치
+313	basketball court	농구장
+314	basketball game	농구 경기
+315	basketball hoop	농구 골대
+316	basketball player	농구 선수
+317	basketball stadium	농구 경기장
+318	basketball team	농구팀
+319	bass	베이스
+320	bass guitar	베이스 기타
+321	bass horn	튜바
+322	bassist	베이시스트
+323	bat	박쥐
+324	bath	목욕
+325	bath heater	욕실 히터
+326	bath mat	욕실 매트
+327	bath towel	목욕 수건
+328	swimwear	수영복
+329	bathrobe	목욕 가운
+330	bathroom	욕실
+331	bathroom accessory	욕실 용품
+332	bathroom cabinet	욕실 수납장
+333	bathroom door	욕실 문
+334	bathroom mirror	욕실 거울
+335	bathroom sink	세면대
+336	toilet paper	화장지
+337	bathroom window	욕실 창문
+338	batman	배트맨
+339	wand	마법 지팡이
+340	batter	타자
+341	battery	배터리
+342	battle	전투
+343	battle rope	배틀 로프
+344	battleship	전함
+345	bay	만(바다)
+346	bay bridge	베이 브리지
+347	bay window	퇴창
+348	bayberry	소귀나무
+349	bazaar	바자
+350	beach	해변
+351	beach ball	비치볼
+352	beach chair	비치 체어
+353	beach house	해변 별장
+354	beach hut	해변 오두막
+355	beach towel	비치 타월
+356	beach volleyball	비치발리볼
+357	lighthouse	등대
+358	bead	구슬
+359	beagle	비글
+360	beak	부리
+361	beaker	비커
+362	beam	들보
+363	bean	콩
+364	bean bag chair	빈백
+365	beanbag	빈백
+366	bear	곰
+367	bear cub	아기 곰
+368	beard	수염
+369	beast	야수
+370	beat	두드리기
+371	beautiful	아름다운
+372	beauty	아름다움
+373	beauty salon	미용실
+374	beaver	비버
+375	bed	침대
+376	bedcover	침대 커버
+377	bed frame	침대 프레임
+378	bedroom	침실
+379	bedding	침구
+380	bedpan	환자용 변기
+381	bedroom window	침실 창문
+382	bedside lamp	침대 옆 램프
+383	bee	꿀벌
+384	beech tree	너도밤나무
+385	beef	소고기
+386	beekeeper	양봉가
+387	beeper	삐삐
+388	beer	맥주
+389	beer bottle	맥주병
+390	beer can	맥주 캔
+391	beer garden	비어 가든
+392	beer glass	맥주잔
+393	beer hall	비어홀
+394	beet	비트
+395	beetle	딱정벌레
+396	beige	베이지
+397	clock	시계
+398	bell pepper	파프리카
+399	bell tower	종탑
+400	belt	벨트
+401	belt buckle	벨트 버클
+402	bench	벤치
+403	bend	커브길
+404	bengal tiger	벵골호랑이
+405	bento	도시락
+406	beret	베레모
+407	berry	베리
+408	berth	침상
+409	beverage	음료
+410	bib	턱받이
+411	bibimbap	비빔밥
+412	bible	성경
+413	bichon	비숑
+414	bicycle	자전거
+415	bicycle helmet	자전거 헬멧
+416	bicycle wheel	자전거 바퀴
+417	biker	바이커
+418	bidet	비데
+419	big ben	빅벤
+420	bike lane	자전거 차로
+421	bike path	자전거 도로
+422	bike racing	자전거 경주
+423	bike ride	자전거 여행
+424	bikini	비키니
+425	bikini top	비키니 상의
+426	bill	청구서
+427	billard	당구
+428	billboard	광고판
+429	billiard table	당구대
+430	bin	쓰레기통
+431	binder	바인더
+432	binocular	쌍안경
+433	biology laboratory	생물학 실험실
+434	biplane	복엽기
+435	birch	자작나무
+436	birch tree	자작나무
+437	bird	새
+438	bird bath	새 물통
+439	bird feeder	새 모이통
+440	bird house	새집
+441	bird nest	새 둥지
+442	birdbath	새 물통
+443	bird cage	새장
+444	birth	출생
+445	birthday	생일
+446	birthday cake	생일 케이크
+447	birthday candle	생일 초
+448	birthday card	생일 카드
+449	birthday party	생일 파티
+450	biscuit	비스킷
+451	bishop	주교
+452	bison	들소
+453	bit	작은 조각
+454	bite	물기
+455	black	검은색
+456	black sheep	검은 양
+457	blackberry	블랙베리
+458	blackbird	대륙검은지빠귀
+459	blackboard	칠판
+460	blacksmith	대장장이
+461	blade	칼날
+462	blanket	담요
+463	sports coat	블레이저
+464	bleacher	관람석
+465	blender	믹서기
+466	blessing	축복
+467	blind	블라인드
+468	eye mask	안대
+469	flasher	점멸등
+470	snowstorm	눈보라
+471	block	블록
+472	blog	블로그
+473	blood	피
+474	bloom	개화
+475	blossom	꽃
+476	blouse	블라우스
+477	blow	불기
+478	hair drier	헤어드라이어
+479	blowfish	복어
+480	blue	파란색
+481	blue artist	파란 예술가
+482	blue jay	큰어치
+483	blue sky	푸른 하늘
+484	blueberry	블루베리
+485	bluebird	파랑새
+486	pig	돼지
+487	board	판자
+488	board eraser	칠판지우개
+489	board game	보드게임
+490	boardwalk	나무 산책로
+491	boat	보트
+492	boat deck	보트 갑판
+493	boat house	보트 하우스
+494	paddle	노
+495	boat ride	보트 타기
+496	bobfloat	낚시찌
+497	bobcat	밥캣
+498	body	몸
+499	bodyboard	보디보드
+500	bodybuilder	보디빌더
+501	boiled egg	삶은 달걀
+502	boiler	보일러
+503	bolo tie	볼로 타이
+504	bolt	볼트
+505	bomb	폭탄
+506	bomber	폭격기
+507	bonasa umbellu	목도리뇌조
+508	bone	뼈
+509	bonfire	모닥불
+510	bonnet	보닛(모자)
+511	bonsai	분재
+512	book	책
+513	book cover	책 표지
+514	bookcase	책장
+515	folder	폴더
+516	bookmark	책갈피
+517	bookshelf	책꽂이
+518	bookstore	서점
+519	boom microphone	붐 마이크
+520	boost	부스트
+521	boot	부츠
+522	border	경계
+523	Border collie	보더 콜리
+524	botanical garden	식물원
+525	bottle	병
+526	bottle cap	병뚜껑
+527	bottle opener	병따개
+528	bottle screw	턴버클
+529	bougainvillea	부겐빌레아
+530	boulder	바위
+531	bouquet	꽃다발
+532	boutique	부티크
+533	boutique hotel	부티크 호텔
+534	bow	리본
+535	bow tie	나비넥타이
+536	bow window	퇴창
+537	bowl	그릇
+538	bowling	볼링
+539	bowling alley	볼링장
+540	bowling ball	볼링공
+541	bowling equipment	볼링 장비
+542	box	상자
+543	box girder bridge	박스 거더교
+544	box turtle	상자거북
+545	boxer	권투 선수
+546	underdrawers	속바지
+547	boxing	권투
+548	boxing glove	권투 글러브
+549	boxing ring	권투 링
+550	boy	소년
+551	brace	치아 교정기
+552	bracket	브래킷
+553	braid	땋은 머리
+554	brain	뇌
+555	brake	브레이크
+556	brake light	브레이크등
+557	branch	나뭇가지
+558	brand	브랜드
+559	brandy	브랜디
+560	brass	황동
+561	brass plaque	황동 명판
+562	bread	빵
+563	breadbox	빵 보관함
+564	break	휴식
+565	breakfast	아침 식사
+566	seawall	방파제
+567	chest	가슴
+568	brewery	양조장
+569	brick	벽돌
+570	brick building	벽돌 건물
+571	wall	벽
+572	brickwork	벽돌 쌓기
+573	wedding dress	웨딩드레스
+574	bride	신부
+575	groom	신랑
+576	bridesmaid	들러리
+577	bridge	다리(교량)
+578	bridle	굴레
+579	briefcase	서류 가방
+580	bright	밝은
+581	brim	챙
+582	broach	브로치
+583	broadcasting	방송
+584	broccoli	브로콜리
+585	bronze	청동
+586	bronze medal	동메달
+587	bronze sculpture	청동 조각
+588	bronze statue	청동상
+589	brooch	브로치
+590	creek	개울
+591	broom	빗자루
+592	broth	육수
+593	brown	갈색
+594	brown bear	불곰
+595	brownie	브라우니
+596	brunch	브런치
+597	brunette	갈색 머리 여성
+598	brush	솔
+599	coyote	코요테
+600	brussels sprout	방울양배추
+601	bubble	거품
+602	bubble gum	풍선껌
+603	bubble tea	버블티
+604	bucket cabinet	양동이 수납장
+605	shield	방패
+606	bud	꽃봉오리
+607	buddha	불상
+608	buffalo	물소
+609	buffet	뷔페
+610	bug	벌레
+611	build	짓기
+612	builder	건설 노동자
+613	building	건물
+614	building block	블록 장난감
+615	building facade	건물 외관
+616	building material	건축 자재
+617	lamp	램프
+618	bull	황소
+619	bulldog	불도그
+620	bullet	총알
+621	bullet train	고속 열차
+622	bulletin board	게시판
+623	bulletproof vest	방탄조끼
+624	bullfighting	투우
+625	megaphone	확성기
+626	bullring	투우장
+627	bumblebee	호박벌
+628	bumper	범퍼
+629	roll	롤빵
+630	bundle	묶음
+631	bungee	번지
+632	bunk bed	2층 침대
+633	bunker	벙커
+634	bunny	토끼(아기)
+635	buoy	부표
+636	bureau	사무국
+637	burial chamber	묘실
+638	burn	화상
+639	burrito	부리토
+640	bus	버스
+641	bus driver	버스 기사
+642	bus interior	버스 내부
+643	bus station	버스 터미널
+644	bus stop	버스 정류장
+645	bus window	버스 창문
+646	bush	덤불
+647	business	비즈니스
+648	business card	명함
+649	business executive	경영진
+650	business suit	비즈니스 정장
+651	business team	비즈니스 팀
+652	business woman	여성 사업가
+653	businessman	사업가
+654	bust	흉상
+655	butcher	정육업자
+656	butchers shop	정육점
+657	butte	뷰트(고립 언덕)
+658	butter	버터
+659	cream	크림
+660	butterfly	나비
+661	butterfly house	나비 온실
+662	button	단추
+663	buttonwood	플라타너스
+664	buy	구매
+665	taxi	택시
+666	cabana	카바나
+667	cabbage	양배추
+668	cabin	오두막
+669	cabin car	케이블카 객차
+670	cabinet	수납장
+671	cabinetry	붙박이장
+672	cable	케이블
+673	cable car	케이블카
+674	cactus	선인장
+675	cafe	카페
+676	canteen	구내식당
+677	cage	우리
+678	cake	케이크
+679	cake stand	케이크 스탠드
+680	calculator	계산기
+681	caldron	가마솥
+682	calendar	달력
+683	calf	송아지
+684	call	통화
+685	phone box	공중전화 부스
+686	calligraphy	서예
+687	calm	고요한
+688	camcorder	캠코더
+689	camel	낙타
+690	camera	카메라
+691	camera lens	카메라 렌즈
+692	camouflage	위장
+693	camp	캠프
+694	camper	캠핑카
+695	campfire	캠프파이어
+696	camping	캠핑
+697	campsite	캠핑장
+698	campus	캠퍼스
+699	can	캔
+700	can opener	캔 따개
+701	canal	운하
+702	canary	카나리아
+703	cancer	암
+704	candle	양초
+705	candle holder	촛대
+706	candy	사탕
+707	candy bar	초코바
+708	candy cane	지팡이 사탕
+709	candy store	사탕 가게
+710	cane	지팡이
+711	jar	유리병
+712	cannon	대포
+713	canopy	덮개
+714	canopy bed	캐노피 침대
+715	cantaloupe	캔털루프
+716	cantilever bridge	캔틸레버교
+717	canvas	캔버스
+718	canyon	협곡
+719	cap	캡 모자
+720	cape	망토
+721	cape cod	케이프코드
+722	cappuccino	카푸치노
+723	capsule	캡슐
+724	captain	선장
+725	capture	포획
+726	car	자동차(승용차)
+727	car dealership	자동차 대리점
+728	car door	자동차 문
+729	car interior	자동차 실내
+730	car logo	자동차 로고
+731	car mirror	자동차 거울
+732	parking lot	주차장
+733	car seat	자동차 좌석
+734	car show	자동차 쇼
+735	car wash	세차장
+736	car window	자동차 창문
+737	caramel	캐러멜
+738	card	카드
+739	card game	카드 게임
+740	cardboard	판지
+741	cardboard box	골판지 상자
+742	cardigan	카디건
+743	cardinal	홍관조
+744	cargo	화물
+745	cargo aircraft	화물기
+746	cargo ship	화물선
+747	caribbean	카리브해
+748	carnation	카네이션
+749	carnival	카니발
+750	carnivore	육식동물
+751	carousel	회전목마
+752	carp	잉어
+753	carpenter	목수
+754	carpet	카펫
+755	slipper	슬리퍼
+756	house finch	멕시코양진이
+757	coach	코치
+758	dalmatian	달마시안
+759	aircraft carrier	항공모함
+760	carrot	당근
+761	carrot cake	당근 케이크
+762	carry	나르기
+763	cart	카트
+764	carton	종이 상자
+765	cartoon	만화
+766	cartoon character	만화 캐릭터
+767	cartoon illustration	만화 일러스트
+768	cartoon style	만화 스타일
+769	carve	조각하기
+770	case	케이스
+771	cash	현금
+772	cashew	캐슈너트
+773	casino	카지노
+774	casserole	캐서롤
+775	cassette	카세트테이프
+776	cassette deck	카세트 데크
+777	plaster bandage	깁스
+778	casting	주조
+779	castle	성
+780	cat	고양이
+781	cat bed	고양이 침대
+782	cat food	고양이 사료
+783	cat furniture	고양이 가구
+784	cat tree	캣타워
+785	catacomb	카타콤
+786	catamaran	쌍동선
+787	catamount	퓨마
+788	catch	잡기
+789	catcher	포수
+790	caterpillar	애벌레
+791	catfish	메기
+792	cathedral	대성당
+793	cattle	소
+794	catwalk	런웨이
+795	catwalk show	패션쇼
+796	cauliflower	콜리플라워
+797	cave	동굴
+798	caviar	캐비아
+799	CD	CD
+800	CD player	CD 플레이어
+801	cedar	삼나무
+802	ceiling	천장
+803	ceiling fan	천장 선풍기
+804	celebrate	축하하기
+805	celebration	축하 행사
+806	celebrity	유명인
+807	celery	셀러리
+808	cello	첼로
+809	smartphone	스마트폰
+810	cement	시멘트
+811	graveyard	묘지
+812	centerpiece	테이블 장식
+813	centipede	지네
+814	ceramic	도자기
+815	ceramic tile	타일
+816	cereal	시리얼
+817	ceremony	의식
+818	certificate	증명서
+819	chain	사슬
+820	chain saw	전기톱
+821	chair	의자
+822	chairlift	체어리프트
+823	daybed	데이베드
+824	chalet	샬레
+825	chalice	성배
+826	chalk	분필
+827	chamber	방(공간)
+828	chameleon	카멜레온
+829	champagne	샴페인
+830	champagne flute	샴페인 잔
+831	champion	챔피언
+832	championship	선수권 대회
+833	chandelier	샹들리에
+834	changing table	기저귀 교환대
+835	channel	채널
+836	chap	녀석
+837	chapel	예배당
+838	character sculpture	인물 조각
+839	charcoal	숯
+840	charge	충전
+841	charger	충전기
+842	chariot	전차(고대)
+843	charity	자선
+844	charity event	자선 행사
+845	charm	참 장식
+846	graph	그래프
+847	chase	추격
+848	chassis	섀시
+849	check	수표
+850	checkbook	수표책
+851	chessboard	체스판
+852	checklist	체크리스트
+853	cheer	환호
+854	cheerlead	치어리딩
+855	cheese	치즈
+856	cheeseburger	치즈버거
+857	cheesecake	치즈케이크
+858	cheetah	치타
+859	chef	요리사
+860	chemical compound	화합물
+861	chemist	화학자
+862	chemistry	화학
+863	chemistry lab	화학 실험실
+864	cheongsam	치파오
+865	cherry	체리
+866	cherry blossom	벚꽃
+867	cherry tomato	방울토마토
+868	cherry tree	벚나무
+869	chess	체스
+870	chestnut	밤(열매)
+871	chicken	닭
+872	chicken breast	닭가슴살
+873	chicken coop	닭장
+874	chicken salad	치킨 샐러드
+875	chicken wing	닭날개
+876	garbanzo	병아리콩
+877	chiffonier	서랍장
+878	chihuahua	치와와
+879	child	어린이
+880	child actor	아역 배우
+881	childs room	아이 방
+882	chile	고추
+883	chili dog	칠리 핫도그
+884	chimney	굴뚝
+885	chimpanzee	침팬지
+886	chinaware	자기(그릇)
+887	chinese cabbage	배추
+888	chinese garden	중국 정원
+889	chinese knot	중국 매듭
+890	chinese rose	월계화
+891	chinese tower	중국식 탑
+892	chip	칩
+893	chipmunk	다람쥐
+894	chisel	끌
+895	chocolate	초콜릿
+896	chocolate bar	판 초콜릿
+897	chocolate cake	초콜릿 케이크
+898	chocolate chip	초코칩
+899	chocolate chip cookie	초코칩 쿠키
+900	chocolate milk	초코우유
+901	chocolate mousse	초콜릿 무스
+902	truffle	트러플
+903	choir	합창단
+904	kitchen knife	식칼
+905	cutting board	도마
+906	chopstick	젓가락
+907	christmas	크리스마스
+908	christmas ball	크리스마스 볼
+909	christmas card	크리스마스 카드
+910	christmas decoration	크리스마스 장식
+911	christmas dinner	크리스마스 만찬
+912	christmas eve	크리스마스이브
+913	christmas hat	산타 모자
+914	christmas light	전구 장식
+915	christmas market	크리스마스 마켓
+916	christmas ornament	트리 장식
+917	christmas tree	크리스마스트리
+918	chrysanthemum	국화
+919	church	교회
+920	church tower	교회 탑
+921	cider	사과주
+922	cigar	시가
+923	cigar box	시가 상자
+924	cigarette	담배
+925	cigarette case	담배 케이스
+926	waistband	허리밴드
+927	cinema	영화관
+928	photographer	사진가
+929	cinnamon	계피
+930	circle	원
+931	circuit	회로
+932	circuit board	회로 기판
+933	circus	서커스
+934	water tank	물탱크
+935	citrus fruit	감귤류
+936	city	도시
+937	city bus	시내버스
+938	city hall	시청
+939	city nightview	도시 야경
+940	city park	도시 공원
+941	city skyline	스카이라인
+942	city square	도시 광장
+943	city street	도시 거리
+944	city wall	성벽
+945	city view	도시 풍경
+946	clam	조개
+947	clarinet	클라리넷
+948	clasp	걸쇠
+949	class	학급
+950	classic	클래식
+951	classroom	교실
+952	clavicle	쇄골
+953	claw	발톱
+954	clay	점토
+955	pottery	도기
+956	clean	청소
+957	clean room	클린룸
+958	cleaner	청소부
+959	cleaning product	세정제
+960	clear	맑은
+961	cleat	축구화
+962	clementine	클레멘타인
+963	client	고객
+964	cliff	절벽
+965	climb	오르기
+966	climb mountain	등산
+967	climber	등반가
+968	clinic	의원
+969	clip	클립
+970	clip art	클립아트
+971	clipboard	클립보드
+972	clipper	이발기
+973	clivia	군자란
+974	cloak	외투(망토)
+975	clogs	나막신
+976	close-up	클로즈업
+977	closet	벽장
+978	cloth	천
+979	clothe	옷
+980	clothing	옷
+981	clothespin	빨래집게
+982	clothesline	빨랫줄
+983	clothing store	옷 가게
+984	cloud	구름
+985	cloud forest	운무림
+986	cloudy	흐림
+987	clover	클로버
+988	joker	조커
+989	clown fish	흰동가리
+990	club	클럽
+991	clutch	클러치
+992	clutch bag	클러치백
+993	coal	석탄
+994	coast	해안
+995	coat	코트
+996	coatrack	옷걸이 스탠드
+997	cob	옥수수 속대
+998	cock	수탉
+999	cockatoo	앵무새(코카투)
+1000	cocker	코커 스패니얼
+1001	cockpit	조종석
+1002	roach	바퀴벌레
+1003	cocktail	칵테일
+1004	cocktail dress	칵테일 드레스
+1005	cocktail shaker	칵테일 셰이커
+1006	cocktail table	사이드 테이블
+1007	cocoa	코코아
+1008	coconut	코코넛
+1009	coconut tree	야자나무
+1010	coffee	커피
+1011	coffee bean	커피콩
+1012	coffee cup	커피잔
+1013	coffee machine	커피 머신
+1014	coffee shop	커피숍
+1015	coffeepot	커피포트
+1016	coffin	관
+1017	cognac	코냑
+1018	spiral	나선
+1019	coin	동전
+1020	coke	콜라
+1021	colander	소쿠리
+1022	cold	추위
+1023	slaw	코울슬로
+1024	collaboration	협업
+1025	collage	콜라주
+1026	collection	컬렉션
+1027	college student	대학생
+1028	sheepdog	목양견
+1029	crash	충돌
+1030	color	색
+1031	coloring book	컬러링북
+1032	coloring material	미술 재료
+1033	pony	조랑말
+1034	pillar	기둥
+1035	comb	빗
+1036	combination lock	번호 자물쇠
+1037	comic	코믹스
+1038	comedy	코미디
+1039	comedy film	코미디 영화
+1040	comet	혜성
+1041	comfort	편안함
+1042	comfort food	소울 푸드
+1043	comic book	만화책
+1044	comic book character	만화책 캐릭터
+1045	comic strip	연재만화
+1046	commander	지휘관
+1047	commentator	해설자
+1048	community	공동체
+1049	commuter	통근자
+1050	company	회사
+1051	compass	나침반
+1052	compete	경쟁하기
+1053	contest	대회
+1054	competitor	참가자
+1055	composer	작곡가
+1056	composition	구도
+1057	compost	퇴비
+1058	computer	컴퓨터
+1059	computer box	컴퓨터 케이스
+1060	computer chair	사무용 의자
+1061	computer desk	컴퓨터 책상
+1062	keyboard	키보드
+1063	computer monitor	컴퓨터 모니터
+1064	computer room	컴퓨터실
+1065	computer screen	화면
+1066	computer tower	타워형 PC
+1067	concept car	콘셉트카
+1068	concert	콘서트
+1069	concert hall	콘서트홀
+1070	conch	소라
+1071	concrete	콘크리트
+1072	condiment	양념
+1073	condom	콘돔
+1074	condominium	아파트(분양)
+1075	conductor	지휘자
+1076	cone	원뿔
+1077	meeting	회의
+1078	conference center	컨벤션 센터
+1079	conference hall	회의장
+1080	meeting room	회의실
+1081	confetti	색종이 조각
+1082	conflict	갈등
+1083	confluence	합류점
+1084	connect	연결
+1085	connector	커넥터
+1086	conservatory	온실
+1087	constellation	별자리
+1088	construction site	공사 현장
+1089	construction worker	건설 노동자
+1090	contain	포함
+1091	container	용기
+1092	container ship	컨테이너선
+1093	continent	대륙
+1094	profile	옆모습
+1095	contract	계약서
+1096	control	제어
+1097	control tower	관제탑
+1098	convenience store	편의점
+1099	convention	대회(집회)
+1100	conversation	대화
+1101	converter	어댑터
+1102	convertible	컨버터블
+1103	transporter	승합차
+1104	cook	요리사
+1105	cooking	요리
+1106	cooking spray	요리용 스프레이
+1107	cooker	레인지
+1108	cool	멋진
+1109	cooler	아이스박스
+1110	copper	구리
+1111	copy	복사본
+1112	coral	산호
+1113	coral reef	산호초
+1114	rope	밧줄
+1115	corded phone	유선 전화
+1116	liquor	증류주
+1117	corgi	코기
+1118	cork	코르크 마개
+1119	corkboard	코르크 보드
+1120	cormorant	가마우지
+1121	corn	옥수수
+1122	corn field	옥수수밭
+1123	cornbread	옥수수빵
+1124	corner	모퉁이
+1125	trumpet	트럼펫
+1126	cornice	처마 장식
+1127	cornmeal	옥수수 가루
+1128	corral	가축 우리
+1129	corridor	복도
+1130	corset	코르셋
+1131	cosmetic	화장품
+1132	cosmetics brush	화장 브러시
+1133	cosmetics mirror	화장 거울
+1134	cosplay	코스프레
+1135	costume	의상
+1136	costumer film designer	의상 디자이너
+1137	infant bed	아기 침대
+1138	cottage	시골집
+1139	cotton	면화
+1140	cotton candy	솜사탕
+1141	couch	소파
+1142	countdown	카운트다운
+1143	counter	카운터
+1144	counter top	조리대
+1145	country artist	컨트리 가수
+1146	country house	시골집
+1147	country lane	시골길
+1148	country pop artist	컨트리 팝 가수
+1149	countryside	시골
+1150	coupe	쿠페
+1151	couple	커플
+1152	couple photo	커플 사진
+1153	courgette	애호박
+1154	course	강좌
+1155	court	코트(경기장)
+1156	courthouse	법원
+1157	courtyard	안뜰
+1158	cousin	사촌
+1159	coverall	작업복
+1160	cow	암소
+1161	cowbell	워낭
+1162	cowboy	카우보이
+1163	cowboy boot	카우보이 부츠
+1164	cowboy hat	카우보이 모자
+1165	crab	게
+1166	crabmeat	게살
+1167	crack	균열
+1168	cradle	요람
+1169	craft	공예
+1170	craftsman	장인
+1171	cranberry	크랜베리
+1172	crane	크레인
+1173	crape	크레이프 천
+1174	crapper	변소
+1175	crate	나무 상자
+1176	crater lake	화구호
+1177	lobster	바닷가재
+1178	crayon	크레용
+1179	cream cheese	크림치즈
+1180	cream pitcher	크림 피처
+1181	create	창조
+1182	creature	생물
+1183	credit card	신용카드
+1184	crescent	초승달
+1185	croissant	크루아상
+1186	crest	문장(휘장)
+1187	crew	승무원
+1188	cricket	크리켓
+1189	cricket ball	크리켓 공
+1190	cricket team	크리켓 팀
+1191	cricketer	크리켓 선수
+1192	crochet	코바늘 뜨개질
+1193	crock pot	슬로 쿠커
+1194	crocodile	악어
+1195	crop	농작물
+1196	crop top	크롭 톱
+1197	cross	십자가
+1198	crossbar	크로스바
+1199	crossroad	교차로
+1200	crosstalk	만담
+1201	crosswalk	횡단보도
+1202	crouton	크루통
+1203	crow	까마귀
+1204	crowbar	쇠지렛대
+1205	crowd	군중
+1206	crowded	혼잡한
+1207	crown	왕관
+1208	crt screen	브라운관 화면
+1209	crucifix	십자고상
+1210	cruise	크루즈 여행
+1211	cruise ship	유람선
+1212	cruiser	순양함
+1213	crumb	부스러기
+1214	crush	으깨기
+1215	crutch	목발
+1216	crystal	수정
+1217	cub	새끼 동물
+1218	cube	정육면체
+1219	cucumber	오이
+1220	cue	큐대
+1221	cuff	소맷부리
+1222	cufflink	커프스단추
+1223	cuisine	요리(음식 문화)
+1224	farmland	농지
+1225	cup	컵
+1226	cupcake	컵케이크
+1227	cupid	큐피드
+1228	curb	연석
+1229	curl	곱슬머리
+1230	hair roller	헤어롤
+1231	currant	까치밥나무 열매
+1232	currency	통화(화폐)
+1233	curry	카레
+1234	curtain	커튼
+1235	curve	곡선
+1236	pad	패드
+1237	customer	손님
+1238	cut	자르기
+1239	cutlery	식기류
+1240	cycle	순환
+1241	cycling	자전거 타기
+1242	cyclone	사이클론
+1243	cylinder	원기둥
+1244	cymbal	심벌즈
+1245	cypress	사이프러스
+1246	cypress tree	사이프러스
+1247	dachshund	닥스훈트
+1248	daffodil	수선화
+1249	dagger	단검
+1250	dahlia	달리아
+1251	daikon	무
+1252	dairy	유제품
+1253	daisy	데이지
+1254	dam	댐
+1255	damage	손상
+1256	damp	축축한
+1257	dance	춤
+1258	dance floor	댄스 플로어
+1259	dance room	무용실
+1260	dancer	무용수
+1261	dandelion	민들레
+1262	dark	어두운
+1263	darkness	어둠
+1264	dart	다트
+1265	dartboard	다트판
+1266	dashboard	계기판
+1267	date	대추야자
+1268	daughter	딸
+1269	dawn	새벽
+1270	day bed	데이베드
+1271	daylight	햇빛
+1272	deadbolt	데드볼트 자물쇠
+1273	death	죽음
+1274	debate	토론
+1275	debris	잔해
+1276	decanter	디캔터
+1277	deck	갑판
+1278	decker bus	2층 버스
+1279	decor	장식
+1280	decorate	꾸미기
+1281	decorative picture	장식 그림
+1282	deer	사슴
+1283	defender	수비수
+1284	deity	신
+1285	delicatessen	델리
+1286	deliver	배달
+1287	demolition	철거
+1288	monster	괴물
+1289	demonstration	시위
+1290	den	동물 굴
+1291	denim jacket	청재킷
+1292	dentist	치과의사
+1293	department store	백화점
+1294	depression	우울증
+1295	derby	더비
+1296	dermopathy	피부병
+1297	desert	사막
+1298	desert road	사막 도로
+1299	design	디자인
+1300	designer	디자이너
+1301	table	탁자
+1302	table lamp	탁상 램프
+1303	desktop	바탕화면
+1304	desktop computer	데스크톱 컴퓨터
+1305	dessert	디저트
+1306	destruction	파괴
+1307	detective	탐정
+1308	detergent	세제
+1309	dew	이슬
+1310	dial	다이얼
+1311	diamond	다이아몬드
+1312	diaper	기저귀
+1313	diaper bag	기저귀 가방
+1314	journal	일기
+1315	die	주사위
+1316	diet	다이어트
+1317	excavator	굴착기
+1318	number	숫자
+1319	digital clock	디지털시계
+1320	dill	딜
+1321	dinner	저녁 식사
+1322	rowboat	노 젓는 배
+1323	dining room	식당(집)
+1324	dinner party	디너 파티
+1325	dinning table	식탁
+1326	dinosaur	공룡
+1327	dip	딥 소스
+1328	diploma	졸업장
+1329	direct	지휘하기
+1330	director	감독
+1331	dirt	흙
+1332	dirt bike	오프로드 오토바이
+1333	dirt field	흙 운동장
+1334	dirt road	비포장도로
+1335	dirt track	흙 트랙
+1336	disaster	재난
+1337	disciple	제자
+1338	disco	디스코
+1339	disco ball	미러볼
+1340	discotheque	나이트클럽
+1341	disease	질병
+1342	plate	접시
+1343	dish antenna	위성 안테나
+1344	dish washer	식기세척기
+1345	dishrag	행주
+1346	dishes	식기
+1347	dishsoap	주방 세제
+1348	Disneyland	디즈니랜드
+1349	dispenser	디스펜서
+1350	display	디스플레이
+1351	display window	쇼윈도
+1352	trench	도랑
+1353	dive	다이빙
+1354	diver	잠수부
+1355	diving board	다이빙대
+1356	paper cup	종이컵
+1357	dj	DJ
+1358	doberman	도베르만
+1359	dock	부두
+1360	doctor	의사
+1361	document	문서
+1362	documentary	다큐멘터리
+1363	dog	개
+1364	dog bed	강아지 침대
+1365	dog breed	견종
+1366	dog collar	개 목걸이
+1367	dog food	개 사료
+1368	dog house	개집
+1369	doll	인형
+1370	dollar	달러
+1371	dollhouse	인형의 집
+1372	dolly	운반 카트
+1373	dolphin	돌고래
+1374	dome	돔
+1375	domicile	주거지
+1376	domino	도미노
+1377	donkey	당나귀
+1378	donut	도넛
+1379	doodle	낙서
+1380	door	문
+1381	door handle	문손잡이
+1382	doormat	현관 매트
+1383	doorplate	문패
+1384	doorway	출입구
+1385	dormitory	기숙사
+1386	dough	반죽
+1387	downtown	도심
+1388	dozer	불도저
+1389	drag	끌기
+1390	dragon	용
+1391	dragonfly	잠자리
+1392	drain	배수구
+1393	drama	드라마
+1394	drama film	드라마 영화
+1395	draw	그리기
+1396	drawer	서랍
+1397	drawing	소묘
+1398	drawing pin	압정
+1399	pigtail	양 갈래 머리
+1400	dress	드레스
+1401	dress hat	여성 모자
+1402	dress shirt	드레스 셔츠
+1403	dress shoe	정장 구두
+1404	dress suit	정장
+1405	dresser	화장대
+1406	dressing room	탈의실
+1407	dribble	드리블
+1408	drift	드리프트
+1409	driftwood	유목
+1410	drill	드릴
+1411	drink	음료(마실 것)
+1412	drinking water	식수
+1413	drive	운전
+1414	driver	운전자
+1415	driveway	진입로
+1416	drone	드론
+1417	drop	물방울
+1418	droplight	펜던트 조명
+1419	dropper	스포이트
+1420	drought	가뭄
+1421	medicine	약
+1422	pharmacy	약국
+1423	drum	북
+1424	drummer	드러머
+1425	drumstick	드럼 스틱
+1426	dry	건조한
+1427	duchess	공작부인
+1428	duck	오리
+1429	duckbill	오리너구리
+1430	duckling	새끼 오리
+1431	duct tape	덕트 테이프
+1432	dude	녀석(남자)
+1433	duet	듀엣
+1434	duffel	더플백
+1435	canoe	카누
+1436	dumbbell	아령
+1437	dumpling	만두
+1438	dune	모래 언덕
+1439	dunk	덩크
+1440	durian	두리안
+1441	dusk	황혼
+1442	dust	먼지
+1443	garbage truck	쓰레기 수거차
+1444	dustpan	쓰레받기
+1445	duvet	이불
+1446	DVD	DVD
+1447	dye	염료
+1448	eagle	독수리
+1449	ear	귀
+1450	earmuff	귀마개(방한)
+1451	earphone	이어폰
+1452	earplug	귀마개
+1453	earring	귀걸이
+1454	earthquake	지진
+1455	easel	이젤
+1456	easter	부활절
+1457	easter bunny	부활절 토끼
+1458	easter egg	부활절 달걀
+1459	eat	먹기
+1460	restaurant	레스토랑
+1461	eclair	에클레어
+1462	eclipse	일식
+1463	ecosystem	생태계
+1464	edit	편집
+1465	education	교육
+1466	educator	교육자
+1467	eel	장어
+1468	egg	달걀
+1469	egg roll	춘권
+1470	egg tart	에그타르트
+1471	eggbeater	거품기
+1472	egret	백로
+1473	Eiffel tower	에펠탑
+1474	elastic band	고무줄
+1475	senior	노인
+1476	electric chair	전기의자
+1477	electric drill	전동 드릴
+1478	electrician	전기 기사
+1479	electricity	전기
+1480	electron	전자
+1481	electronic	전자 제품
+1482	elephant	코끼리
+1483	elevation map	고도 지도
+1484	elevator	엘리베이터
+1485	elevator car	엘리베이터 칸
+1486	elevator door	엘리베이터 문
+1487	elevator lobby	엘리베이터 홀
+1488	elevator shaft	승강로
+1489	embankment	둑
+1490	embassy	대사관
+1491	embellishment	장식물
+1492	ember	잉걸불
+1493	emblem	엠블럼
+1494	embroidery	자수
+1495	emerald	에메랄드
+1496	emergency	비상사태
+1497	emergency service	응급 서비스
+1498	emergency vehicle	긴급 차량
+1499	emotion	감정
+1500	Empire State Building	엠파이어 스테이트 빌딩
+1501	enamel	에나멜
+1502	enclosure	우리(사육장)
+1503	side table	사이드 테이블
+1504	energy	에너지
+1505	engagement	약혼
+1506	engagement ring	약혼반지
+1507	engine	엔진
+1508	engine room	기관실
+1509	engineer	엔지니어
+1510	engineering	공학
+1511	english shorthair	브리티시 쇼트헤어
+1512	ensemble	앙상블
+1513	enter	들어가기
+1514	entertainer	연예인
+1515	entertainment	오락
+1516	entertainment center	TV 장식장
+1517	entrance	입구
+1518	entrance hall	현관홀
+1519	envelope	봉투
+1520	equestrian	기수
+1521	equipment	장비
+1522	eraser	지우개
+1523	erhu	얼후
+1524	erosion	침식
+1525	escalator	에스컬레이터
+1526	escargot	에스카르고
+1527	espresso	에스프레소
+1528	estate	사유지
+1529	estuary	하구
+1530	eucalyptus tree	유칼립투스 나무
+1531	evening	저녁
+1532	evening dress	이브닝드레스
+1533	evening light	저녁 빛
+1534	evening sky	저녁 하늘
+1535	evening sun	석양
+1536	event	행사
+1537	evergreen	상록수
+1538	ewe	암양
+1539	excavation	발굴(유적)
+1540	exercise	운동
+1541	exhaust hood	레인지 후드
+1542	exhibition	전시회
+1543	exit	출구
+1544	explorer	탐험가
+1545	explosion	폭발
+1546	extension cord	연장선
+1547	extinguisher	소화기
+1548	extractor	환풍기
+1549	extrude	압출
+1550	eye	눈(신체)
+1551	eye shadow	아이섀도
+1552	eyebrow	눈썹
+1553	eyeliner	아이라이너
+1554	fabric	직물
+1555	fabric store	원단 가게
+1556	facade	파사드
+1557	face	얼굴
+1558	face close-up	얼굴 클로즈업
+1559	face powder	페이스 파우더
+1560	face towel	세안 수건
+1561	facial tissue holder	티슈 케이스
+1562	facility	시설
+1563	factory	공장
+1564	factory workshop	작업장
+1565	fair	박람회
+1566	fairground	놀이 마당
+1567	fairy	요정
+1568	falcon	매
+1569	fall	가을
+1570	family	가족
+1571	family car	패밀리카
+1572	family photo	가족사진
+1573	family room	거실
+1574	fan	선풍기
+1575	fang	송곳니
+1576	farm	농장
+1577	farmer	농부
+1578	farmer market	농산물 시장
+1579	farmhouse	농가
+1580	fashion	패션
+1581	fashion accessory	패션 액세서리
+1582	fashion designer	패션 디자이너
+1583	fashion girl	패션 걸
+1584	fashion illustration	패션 일러스트
+1585	fashion look	패션 룩
+1586	fashion model	패션 모델
+1587	fashion show	패션쇼
+1588	fast food	패스트푸드
+1589	fastfood restaurant	패스트푸드점
+1590	father	아버지
+1591	faucet	수도꼭지
+1592	fault	단층
+1593	fauna	동물상
+1594	fawn	새끼 사슴
+1595	fax	팩스
+1596	feast	잔치
+1597	feather	깃털
+1598	fedora	페도라
+1599	feed	사료
+1600	feedbag	사료 자루
+1601	feeding	먹이 주기
+1602	feeding chair	유아 식탁 의자
+1603	feline	고양잇과
+1604	mountain lion	퓨마
+1605	fence	울타리
+1606	fender	펜더
+1607	fern	고사리
+1608	ferret	페럿
+1609	ferris wheel	대관람차
+1610	ferry	페리
+1611	fertilizer	비료
+1612	festival	축제
+1613	fiber	섬유
+1614	fiction	픽션
+1615	fiction book	소설
+1616	field	들판
+1617	field road	농로
+1618	fig	무화과
+1619	fight	싸움
+1620	figure skater	피겨 스케이터
+1621	figurine	작은 조각상
+1622	file	줄(공구)
+1623	file photo	자료 사진
+1624	file cabinet	서류 캐비닛
+1625	fill	채우기
+1626	film camera	필름 카메라
+1627	film director	영화감독
+1628	film format	필름 포맷
+1629	film premiere	영화 시사회
+1630	film producer	영화 제작자
+1631	filming	촬영
+1632	filter	필터
+1633	fin	지느러미
+1634	hand	손
+1635	finish line	결승선
+1636	fir	전나무
+1637	fir tree	전나무
+1638	fire	불
+1639	fire alarm	화재경보기
+1640	fire department	소방대
+1641	fire truck	소방차
+1642	fire escape	비상계단
+1643	fire hose	소방 호스
+1644	fire pit	화덕
+1645	fire station	소방서
+1646	firecracker	폭죽
+1647	fireman	소방관
+1648	fireplace	벽난로
+1649	firework	불꽃놀이
+1650	firework display	불꽃놀이
+1651	first-aid kit	구급상자
+1652	fish	물고기
+1653	fish boat	어선
+1654	fish market	수산 시장
+1655	fish pond	양어장
+1656	fishbowl	어항
+1657	fisherman	어부
+1658	fishing	낚시
+1659	fishing boat	어선
+1660	fishing net	어망
+1661	fishing pole	낚싯대
+1662	fishing village	어촌
+1663	fitness	피트니스
+1664	fitness course	체력 단련 코스
+1665	five	다섯
+1666	fixture	조명 기구
+1667	fjord	피오르
+1668	flag	깃발
+1669	flag pole	깃대
+1670	flake	조각(눈송이)
+1671	flame	불꽃
+1672	flamingo	플라밍고
+1673	flannel	플란넬
+1674	flap	덮개(플랩)
+1675	flare	렌즈 플레어
+1676	flash	플래시
+1677	flask	휴대용 술병
+1678	flat	평평한
+1679	flatfish	넙치
+1680	flavor	맛
+1681	flea	벼룩
+1682	flea market	벼룩시장
+1683	fleet	함대
+1684	flight	비행
+1685	flight attendant	승무원(항공)
+1686	flip	공중제비
+1687	flip-flop	쪼리
+1688	flipchart	플립차트
+1689	float	떠다니기
+1690	flock	무리
+1691	flood	홍수
+1692	floor	바닥
+1693	floor fan	스탠드 선풍기
+1694	floor mat	바닥 매트
+1695	floor plan	평면도
+1696	floor window	통창
+1697	floral arrangement	꽃꽂이
+1698	florist	플로리스트
+1699	floss	치실
+1700	flour	밀가루
+1701	flow	흐름
+1702	flower	꽃(식물)
+1703	flower basket	꽃바구니
+1704	flower bed	화단
+1705	flower box	화분 상자
+1706	flower field	꽃밭
+1707	flower girl	화동
+1708	flower market	꽃 시장
+1709	fluid	액체
+1710	flush	물 내리기
+1711	flute	플루트
+1712	fly	파리
+1713	fly fishing	플라이 낚시
+1714	flyer	전단지
+1715	horse	말
+1716	foam	폼
+1717	fog	안개
+1718	foggy	안개 낀
+1719	foie gra	푸아그라
+1720	foil	호일
+1721	folding chair	접이식 의자
+1722	leaf	잎
+1723	folk artist	포크 가수
+1724	folk dance	민속춤
+1725	folk rock artist	포크 록 가수
+1726	fondant	퐁당
+1727	hotpot	훠궈
+1728	font	글꼴
+1729	food	음식
+1730	food coloring	식용 색소
+1731	food court	푸드코트
+1732	food processor	푸드 프로세서
+1733	food stand	노점
+1734	food truck	푸드트럭
+1735	foosball	테이블 축구
+1736	foot	발
+1737	foot bridge	육교
+1738	football	축구
+1739	football coach	축구 코치
+1740	football college game	대학 미식축구 경기
+1741	football match	축구 경기
+1742	football field	축구장
+1743	football game	축구 경기
+1744	football helmet	미식축구 헬멧
+1745	football player	축구 선수
+1746	football stadium	축구 경기장
+1747	football team	축구팀
+1748	path	오솔길
+1749	footprint	발자국
+1750	footrest	발받침
+1751	footstall	받침대
+1752	footwear	신발류
+1753	forbidden city	자금성
+1754	ford	여울
+1755	forehead	이마
+1756	forest	숲
+1757	forest fire	산불
+1758	forest floor	숲 바닥
+1759	forest path	숲길
+1760	forest road	임도
+1761	forge	대장간
+1762	fork	포크
+1763	forklift	지게차
+1764	form	서식
+1765	formal garden	정형식 정원
+1766	formation	대형
+1767	formula 1	포뮬러 1
+1768	fort	요새
+1769	fortification	방어 시설
+1770	forward	공격수
+1771	fossil	화석
+1772	foundation	기초
+1773	fountain	분수
+1774	fountain pen	만년필
+1775	fox	여우
+1776	frame	틀
+1777	freckle	주근깨
+1778	highway	고속도로
+1779	lorry	트럭
+1780	French	프랑스어
+1781	French bulldog	프렌치 불도그
+1782	French fries	감자튀김
+1783	French toast	프렌치토스트
+1784	freshener	방향제
+1785	fridge	냉장고
+1786	fried chicken	프라이드치킨
+1787	fried egg	달걀 프라이
+1788	fried rice	볶음밥
+1789	friendship	우정
+1790	frisbee	원반
+1791	frog	개구리
+1792	frost	서리
+1793	frosting	아이싱
+1794	frosty	서리 낀
+1795	frozen	얼어붙은
+1796	fruit	과일
+1797	fruit cake	과일 케이크
+1798	fruit dish	과일 접시
+1799	fruit market	과일 시장
+1800	fruit salad	과일 샐러드
+1801	fruit stand	과일 노점
+1802	fruit tree	과일나무
+1803	fruits shop	과일 가게
+1804	fry	튀기기
+1805	frying pan	프라이팬
+1806	fudge	퍼지
+1807	fuel	연료
+1808	fume hood	흄 후드
+1809	fun	재미
+1810	funeral	장례식
+1811	fungi	버섯
+1812	funnel	깔때기
+1813	fur	털가죽
+1814	fur coat	모피 코트
+1815	furniture	가구
+1816	futon	요(이불)
+1817	gadget	가젯
+1818	muzzle	입마개
+1819	galaxy	은하
+1820	gallery	갤러리
+1821	game	게임
+1822	game board	게임판
+1823	game controller	게임 컨트롤러
+1824	ham	햄
+1825	gang	갱단
+1826	garage	차고
+1827	garage door	차고 문
+1828	garage kit	개러지 키트
+1829	garbage	쓰레기
+1830	garden	정원
+1831	garden asparagus	아스파라거스(채소)
+1832	garden hose	정원 호스
+1833	garden spider	왕거미
+1834	gardener	정원사
+1835	gardening	원예
+1836	garfield	가필드
+1837	gargoyle	가고일
+1838	wreath	화환
+1839	garlic	마늘
+1840	garment	의류
+1841	gas	가스
+1842	gas station	주유소
+1843	gas stove	가스레인지
+1844	gasmask	방독면
+1845	collect	모으기
+1846	gathering	모임
+1847	gauge	계측기
+1848	gazebo	정자
+1849	gear	톱니바퀴
+1850	gecko	도마뱀붙이
+1851	geisha	게이샤
+1852	gel	젤
+1853	general store	잡화점
+1854	generator	발전기
+1855	geranium	제라늄
+1856	ghost	유령
+1857	gift	선물
+1858	gift bag	선물 봉투
+1859	gift basket	선물 바구니
+1860	gift box	선물 상자
+1861	gift card	기프트 카드
+1862	gift shop	선물 가게
+1863	gift wrap	포장지
+1864	gig	공연(라이브)
+1865	gin	진
+1866	ginger	생강
+1867	gingerbread	진저브레드
+1868	gingerbread house	과자 집
+1869	ginkgo tree	은행나무
+1870	giraffe	기린
+1871	girl	소녀
+1872	give	주기
+1873	glacier	빙하
+1874	gladiator	검투사
+1875	glass bead	유리구슬
+1876	glass bottle	유리병(보틀)
+1877	glass bowl	유리 그릇
+1878	glass box	유리 상자
+1879	glass building	유리 건물
+1880	glass door	유리문
+1881	glass floor	유리 바닥
+1882	glass house	유리 집
+1883	glass jar	유리 단지
+1884	glass plate	유리 접시
+1885	glass table	유리 탁자
+1886	glass vase	유리 꽃병
+1887	glass wall	유리 벽
+1888	glass window	유리창
+1889	glasses	안경
+1890	glaze	유약
+1891	glider	글라이더
+1892	earth	지구
+1893	glove	장갑
+1894	glow	빛남
+1895	glue pudding	찹쌀 푸딩
+1896	go	가기
+1897	go for	출발
+1898	goal	골대
+1899	goalkeeper	골키퍼
+1900	goat	염소
+1901	goat cheese	염소 치즈
+1902	gobi	고비 사막
+1903	goggles	고글
+1904	gold	금
+1905	gold medal	금메달
+1906	Golden Gate Bridge	금문교
+1907	golden retriever	골든 리트리버
+1908	goldfish	금붕어
+1909	golf	골프
+1910	golf cap	골프 모자
+1911	golf cart	골프 카트
+1912	golf club	골프채
+1913	golf course	골프장
+1914	golfer	골퍼
+1915	goose	거위
+1916	gorilla	고릴라
+1917	gothic	고딕
+1918	gourd	박
+1919	government	정부
+1920	government agency	정부 기관
+1921	gown	가운
+1922	graduate	졸업생
+1923	graduation	졸업식
+1924	grain	곡물
+1925	grampus	큰코돌고래
+1926	grand prix	그랑프리
+1927	grandfather	할아버지
+1928	grandmother	할머니
+1929	grandparent	조부모
+1930	granite	화강암
+1931	granola	그래놀라
+1932	grape	포도
+1933	grapefruit	자몽
+1934	wine	와인
+1935	grass	풀
+1936	grasshopper	메뚜기
+1937	grassland	초원
+1938	grassy	풀이 무성한
+1939	grater	강판
+1940	grave	무덤
+1941	gravel	자갈
+1942	gravestone	묘비
+1943	gravy	그레이비소스
+1944	gravy boat	소스 그릇
+1945	gray	회색
+1946	graze	풀 뜯기
+1947	grazing	방목
+1948	green	초록색
+1949	greenery	녹지
+1950	greet	인사하기
+1951	greeting	인사
+1952	greeting card	인사 카드
+1953	greyhound	그레이하운드
+1954	grid	격자
+1955	griddle	철판
+1956	grill	석쇠
+1957	grille	라디에이터 그릴
+1958	grilled eel	장어구이
+1959	grind	분쇄
+1960	grinder	그라인더
+1961	grits	옥수수죽
+1962	grocery bag	장바구니
+1963	grotto	석굴
+1964	ground squirrel	땅다람쥐
+1965	group	그룹
+1966	group photo	단체 사진
+1967	grove	작은 숲
+1968	grow	자라기
+1969	guacamole	과카몰리
+1970	guard	경비원
+1971	guard dog	경비견
+1972	guest house	게스트하우스
+1973	guest room	객실
+1974	guide	가이드
+1975	guinea pig	기니피그
+1976	guitar	기타
+1977	guitarist	기타리스트
+1978	gulf	만(큰 만)
+1979	gull	갈매기
+1980	gun	총
+1981	gundam	건담
+1982	gurdwara	구르드와라
+1983	guzheng	고쟁
+1984	gym	헬스장
+1985	gymnast	체조 선수
+1986	habitat	서식지
+1987	hacker	해커
+1988	hail	우박
+1989	hair	머리카락
+1990	hair color	머리 색
+1991	hair spray	헤어스프레이
+1992	hairbrush	헤어브러시
+1993	haircut	헤어컷
+1994	hairgrip	머리핀
+1995	hairnet	헤어네트
+1996	hairpin	비녀
+1997	hairstyle	헤어스타일
+1998	half	절반
+1999	hall	홀
+2000	halloween	핼러윈
+2001	halloween costume	핼러윈 의상
+2002	halloween pumpkin	핼러윈 호박
+2003	halter top	홀터넥 톱
+2004	hamburg	함부르크
+2005	hamburger	햄버거
+2006	hami melon	하미과
+2007	hammer	망치
+2008	hammock	해먹
+2009	hamper	빨래 바구니
+2010	hamster	햄스터
+2011	hand dryer	핸드 드라이어
+2012	hand glass	손거울
+2013	hand towel	수건
+2014	handbag	핸드백
+2015	handball	핸드볼
+2016	handcuff	수갑
+2017	handgun	권총
+2018	handkerchief	손수건
+2019	handle	손잡이
+2020	handsaw	수공 톱
+2021	handshake	악수
+2022	handstand	물구나무서기
+2023	handwriting	손글씨
+2024	hanfu	한푸
+2025	hang	걸기
+2026	hangar	격납고
+2027	hanger	옷걸이
+2028	happiness	행복
+2029	harbor	항구
+2030	harbor seal	점박이물범
+2031	hard rock artist	하드록 가수
+2032	hardback book	양장본
+2033	safety helmet	안전모
+2034	hardware	하드웨어
+2035	hardware store	철물점
+2036	hardwood	경재
+2037	hardwood floor	원목 마루
+2038	mouth organ	하모니카
+2039	pipe organ	파이프 오르간
+2040	harpsichord	하프시코드
+2041	harvest	수확
+2042	harvester	콤바인
+2043	hassock	쿠션 의자
+2044	hat	모자
+2045	hatbox	모자 상자
+2046	hautboy	오보에
+2047	hawthorn	산사나무
+2048	hay	건초
+2049	hayfield	건초밭
+2050	hazelnut	헤이즐넛
+2051	head	머리
+2052	head coach	감독(스포츠)
+2053	headlight	전조등
+2054	headboard	침대 헤드
+2055	headdress	머리 장식
+2056	headland	곶
+2057	headquarter	본사
+2058	hearing	청문회
+2059	heart	심장
+2060	heart shape	하트 모양
+2061	heat	더위
+2062	heater	히터
+2063	heather	헤더
+2064	hedge	산울타리
+2065	hedgehog	고슴도치
+2066	heel	발뒤꿈치
+2067	helicopter	헬리콥터
+2068	heliport	헬기장
+2069	helmet	헬멧
+2070	help	돕기
+2071	hen	암탉
+2072	henna	헤나
+2073	herb	허브
+2074	herd	가축 떼
+2075	hermit crab	소라게
+2076	hero	영웅
+2077	heron	왜가리
+2078	hibiscus	히비스커스
+2079	hibiscus flower	히비스커스 꽃
+2080	hide	숨기
+2081	high bar	철봉
+2082	high heel	하이힐
+2083	highland	고지대
+2084	highlight	하이라이트
+2085	hike	하이킹
+2086	hiker	하이커
+2087	hiking boot	등산화
+2088	hiking equipment	하이킹 장비
+2089	hill	언덕
+2090	hill country	구릉지
+2091	hill station	고원 휴양지
+2092	hillside	산비탈
+2093	hindu temple	힌두 사원
+2094	hinge	경첩
+2095	hip	엉덩이
+2096	hip hop artist	힙합 가수
+2097	hippo	하마
+2098	historian	역사학자
+2099	historic	역사적인
+2100	history	역사
+2101	hockey	하키
+2102	hockey arena	아이스하키 경기장
+2103	hockey game	하키 경기
+2104	hockey player	하키 선수
+2105	hockey stick	하키 스틱
+2106	hoe	괭이
+2107	hole	구멍
+2108	vacation	휴가
+2109	holly	호랑가시나무
+2110	holothurian	해삼
+2111	home	집(가정)
+2112	home appliance	가전기기
+2113	home base	홈 플레이트
+2114	home decor	홈 데코
+2115	home interior	주택 실내
+2116	home office	서재
+2117	home theater	홈시어터
+2118	homework	숙제
+2119	hummus	후무스
+2120	honey	꿀
+2121	beehive	벌집
+2122	honeymoon	신혼여행
+2123	hood	후드
+2124	hoodie	후드티
+2125	hook	갈고리
+2126	jump	점프
+2127	horizon	지평선
+2128	hornbill	코뿔새
+2129	horned cow	뿔 달린 소
+2130	hornet	말벌
+2131	horror	호러
+2132	horror film	공포 영화
+2133	horse blanket	말 담요
+2134	horse cart	마차
+2135	horse farm	말 목장
+2136	horse ride	승마 나들이
+2137	horseback	승마
+2138	horseshoe	편자
+2139	hose	호스
+2140	hospital	병원
+2141	hospital bed	병상
+2142	hospital room	병실
+2143	host	주최자
+2144	inn	여관
+2145	hot	뜨거운
+2146	hot air balloon	열기구
+2147	hot dog	핫도그
+2148	hot sauce	핫소스
+2149	hot spring	온천
+2150	hotel	호텔
+2151	hotel lobby	호텔 로비
+2152	hotel room	호텔 객실
+2153	hotplate	핫플레이트
+2154	hourglass	모래시계
+2155	house	집
+2156	house exterior	집 외관
+2157	houseplant	실내 식물
+2158	hoverboard	호버보드
+2159	howler	짖는원숭이
+2160	huddle	모여들기
+2161	hug	포옹
+2162	hula hoop	훌라후프
+2163	person	사람
+2164	humidifier	가습기
+2165	hummingbird	벌새
+2166	humpback whale	혹등고래
+2167	hunt	사냥
+2168	hunting lodge	사냥 오두막
+2169	hurdle	허들
+2170	hurricane	허리케인
+2171	husky	허스키
+2172	hut	오두막집
+2173	hyaena	하이에나
+2174	hybrid	하이브리드
+2175	hydrangea	수국
+2176	hydrant	소화전
+2177	seaplane	수상 비행기
+2178	ice	얼음
+2179	ice bag	얼음주머니
+2180	polar bear	북극곰
+2181	ice cave	얼음 동굴
+2182	icecream	아이스크림
+2183	ice cream cone	아이스크림콘
+2184	ice cream parlor	아이스크림 가게
+2185	ice cube	각얼음
+2186	ice floe	유빙
+2187	ice hockey player	아이스하키 선수
+2188	ice hockey team	아이스하키 팀
+2189	lollipop	막대사탕
+2190	ice maker	제빙기
+2191	rink	스케이트장
+2192	ice sculpture	얼음 조각
+2193	ice shelf	빙붕
+2194	skate	스케이트화
+2195	ice skating	아이스 스케이팅
+2196	iceberg	빙산
+2197	icicle	고드름
+2198	icing	당의
+2199	icon	아이콘
+2200	id photo	증명사진
+2201	identity card	신분증
+2202	igloo	이글루
+2203	light	빛
+2204	iguana	이구아나
+2205	illuminate	비추기
+2206	illustration	일러스트
+2207	image	이미지
+2208	impala	임팔라
+2209	incense	향
+2210	independence day	독립기념일
+2211	individual	개인
+2212	indoor	실내
+2213	indoor rower	로잉 머신
+2214	induction cooker	인덕션
+2215	industrial area	공업 지역
+2216	industry	산업
+2217	infantry	보병
+2218	inflatable boat	고무보트
+2219	information desk	안내 데스크
+2220	infrastructure	기반 시설
+2221	ingredient	재료
+2222	inhalator	흡입기
+2223	injection	주사
+2224	injury	부상
+2225	ink	잉크
+2226	inking pad	스탬프 패드
+2227	inlet	후미
+2228	inscription	비문
+2229	insect	곤충
+2230	install	설치
+2231	instrument	기구
+2232	insulated cup	보온컵
+2233	interaction	상호작용
+2234	interior design	인테리어 디자인
+2235	website	웹사이트
+2236	intersection	교차점
+2237	interview	인터뷰
+2238	invertebrate	무척추동물
+2239	invitation	초대장
+2240	ipad	아이패드
+2241	iphone	아이폰
+2242	ipod	아이팟
+2243	iris	붓꽃
+2244	iron	다리미
+2245	ironing board	다리미판
+2246	irrigation system	관개 시설
+2247	island	섬
+2248	islet	작은 섬
+2249	isopod	쥐며느리
+2250	ivory	상아
+2251	ivy	담쟁이
+2252	izakaya	이자카야
+2253	jack	잭
+2254	jackcrab	꽃게
+2255	jacket	재킷
+2256	jacuzzi	자쿠지
+2257	jade	옥
+2258	jaguar	재규어
+2259	jail cell	감방
+2260	jam	잼
+2261	japanese garden	일본 정원
+2262	jasmine	재스민
+2263	jaw	턱
+2264	jay	어치
+2265	jazz	재즈
+2266	jazz artist	재즈 음악가
+2267	jazz fusion artist	재즈 퓨전 음악가
+2268	jeans	청바지
+2269	jeep	지프
+2270	jelly	젤리
+2271	jelly bean	젤리빈
+2272	jellyfish	해파리
+2273	jet	제트기
+2274	motorboat	모터보트
+2275	jewel	보석
+2276	jewellery	장신구
+2277	jewelry shop	보석 가게
+2278	jigsaw puzzle	직소 퍼즐
+2279	rickshaw	인력거
+2280	jockey	기수(경마)
+2281	jockey cap	승마 모자
+2282	jog	조깅
+2283	joint	관절
+2284	journalist	기자
+2285	joystick	조이스틱
+2286	judge	판사
+2287	jug	주전자
+2288	juggle	저글링
+2289	juice	주스
+2290	juicer	착즙기
+2291	jujube	대추
+2292	jump rope	줄넘기
+2293	jumpsuit	점프슈트
+2294	jungle	정글
+2295	junkyard	고물상
+2296	kale	케일
+2297	kaleidoscope	만화경
+2298	kangaroo	캥거루
+2299	karaoke	노래방
+2300	karate	가라테
+2301	karting	카트 레이싱
+2302	kasbah	카스바
+2303	kayak	카약
+2304	kebab	케밥
+2305	key	열쇠
+2306	keycard	카드 키
+2307	khaki	카키색
+2308	kick	발차기
+2309	kilt	킬트
+2310	kimono	기모노
+2311	kindergarden classroom	유치원 교실
+2312	kindergarten	유치원
+2313	king	왕
+2314	king crab	킹크랩
+2315	kiss	키스
+2316	kit	키트
+2317	kitchen	주방
+2318	kitchen cabinet	주방 수납장
+2319	kitchen counter	주방 조리대
+2320	kitchen floor	주방 바닥
+2321	kitchen hood	레인지 후드
+2322	kitchen island	아일랜드 식탁
+2323	kitchen sink	싱크대
+2324	kitchen table	주방 식탁
+2325	kitchen utensil	주방 도구
+2326	kitchen window	주방 창문
+2327	kitchenware	주방용품
+2328	kite	연
+2329	kiwi	키위
+2330	knee pad	무릎 보호대
+2331	kneel	무릎 꿇기
+2332	knife	칼
+2333	rider	탑승자
+2334	knit	뜨개질
+2335	knitting needle	뜨개바늘
+2336	knob	손잡이(노브)
+2337	knocker	문고리
+2338	knot	매듭
+2339	koala	코알라
+2340	koi	비단잉어
+2341	ktv	노래방(업소)
+2342	laboratory	실험실
+2343	lab coat	실험복
+2344	label	라벨
+2345	labrador	래브라도
+2346	maze	미로
+2347	lace	레이스
+2348	lace dress	레이스 드레스
+2349	ladder	사다리
+2350	ladle	국자
+2351	ladybird	무당벌레
+2352	lagoon	석호
+2353	lake	호수
+2354	lake district	호수 지대
+2355	lake house	호숫가 집
+2356	lakeshore	호숫가
+2357	lamb	새끼 양
+2358	lamb chop	양갈비
+2359	lamp post	가로등 기둥
+2360	lamp shade	전등갓
+2361	spear	창
+2362	land	육지
+2363	land vehicle	육상 차량
+2364	landfill	쓰레기 매립지
+2365	landing	착륙
+2366	landing deck	착륙 갑판
+2367	landmark	랜드마크
+2368	landscape	풍경
+2369	landslide	산사태
+2370	lanyard	목걸이 줄
+2371	lantern	랜턴
+2372	lap	무릎 위
+2373	laptop	노트북
+2374	laptop keyboard	노트북 키보드
+2375	larva	애벌레(유충)
+2376	lasagne	라자냐
+2377	laser	레이저
+2378	lash	속눈썹
+2379	lasso	올가미 밧줄
+2380	latch	빗장
+2381	latex	라텍스
+2382	latte	라테
+2383	laugh	웃음
+2384	launch	발사
+2385	launch event	출시 행사
+2386	launch party	런칭 파티
+2387	laundromat	빨래방
+2388	laundry	빨래
+2389	laundry basket	빨래 바구니
+2390	laundry room	세탁실
+2391	lava	용암
+2392	lavender	라벤더
+2393	lawn	잔디밭
+2394	lawn wedding	야외 결혼식
+2395	lawyer	변호사
+2396	lay	눕기
+2397	lead	이끌기
+2398	lead singer	리드 보컬
+2399	lead to	이어지다
+2400	leader	지도자
+2401	leak	누수
+2402	lean	기대기
+2403	learn	배우기
+2404	leash	목줄
+2405	leather	가죽
+2406	leather jacket	가죽 재킷
+2407	leather shoe	가죽 구두
+2408	speech	연설
+2409	lecture hall	대강의실
+2410	lecture room	세미나실
+2411	ledge	돌출부
+2412	leftover	남은 음식
+2413	leg	다리
+2414	legend	전설
+2415	legging	레깅스
+2416	legislative chamber	본회의장
+2417	lego	레고
+2418	legume	콩과 식물
+2419	lemon	레몬
+2420	lemon juice	레몬즙
+2421	lemonade	레모네이드
+2422	lemur	여우원숭이
+2423	lens	렌즈
+2424	lens flare	빛 번짐
+2425	lentil	렌틸콩
+2426	leopard	표범
+2427	leotard	레오타드
+2428	tights	타이츠
+2429	leprechaun	요정(레프러콘)
+2430	lesson	수업
+2431	letter	편지
+2432	mailbox	우편함
+2433	letter logo	문자 로고
+2434	lettering	레터링
+2435	lettuce	양상추
+2436	level	수평계
+2437	library	도서관
+2438	license	면허
+2439	license plate	번호판
+2440	lichen	지의류
+2441	lick	핥기
+2442	lid	뚜껑
+2443	lie	눕기
+2444	life belt	구명부환
+2445	life jacket	구명조끼
+2446	lifeboat	구명보트
+2447	lifeguard	인명 구조원
+2448	lift	들어 올리기
+2449	light fixture	조명 기구
+2450	light show	조명 쇼
+2451	light switch	전등 스위치
+2452	lighting	조명
+2453	lightning	번개
+2454	lightning rod	피뢰침
+2455	lilac	라일락
+2456	lily	백합
+2457	limb	팔다리
+2458	lime	라임
+2459	limestone	석회암
+2460	limo	리무진
+2461	line	선
+2462	line art	선화
+2463	line up	줄 서기
+2464	linen	리넨
+2465	liner	정기선
+2466	lion	사자
+2467	lip balm	립밤
+2468	lipstick	립스틱
+2469	liquid	액체
+2470	liquor store	주류 판매점
+2471	list	목록
+2472	litchi	리치
+2473	live	라이브
+2474	livestock	가축
+2475	living room	거실
+2476	living space	주거 공간
+2477	lizard	도마뱀
+2478	load	짐
+2479	loading dock	하역장
+2480	loafer	로퍼
+2481	hallway	현관 복도
+2482	locate	위치 찾기
+2483	lock	자물쇠
+2484	lock chamber	갑실
+2485	locker	사물함
+2486	loft	로프트
+2487	log	통나무
+2488	log cabin	통나무집
+2489	logo	로고
+2490	loki	로키
+2491	long hair	긴 머리
+2492	longboard	롱보드
+2493	loom	베틀
+2494	loop	고리
+2495	lose	잃기
+2496	lottery	복권
+2497	lotus	연꽃
+2498	love	사랑
+2499	loveseat	2인용 소파
+2500	luggage	짐(수하물)
+2501	lumber	목재
+2502	lumberjack	벌목꾼
+2503	lunch	점심 식사
+2504	lunch box	도시락통
+2505	lush	무성한
+2506	luxury	럭셔리
+2507	luxury yacht	호화 요트
+2508	mac	Mac
+2509	macadamia	마카다미아
+2510	macaque	마카크
+2511	macaroni	마카로니
+2512	macaw	마코앵무
+2513	machete	마체테
+2514	machine	기계
+2515	machine gun	기관총
+2516	magazine	잡지
+2517	magic	마법
+2518	magician	마술사
+2519	magnet	자석
+2520	magnifying glass	돋보기
+2521	magnolia	목련
+2522	magpie	까치
+2523	mahjong	마작
+2524	mahout	코끼리 조련사
+2525	maid	하녀
+2526	chain mail	사슬 갑옷
+2527	mail slot	우편 투입구
+2528	make	만들기
+2529	makeover	변신
+2530	makeup artist	분장사
+2531	makeup tool	화장 도구
+2532	mallard	청둥오리
+2533	mallard duck	청둥오리
+2534	mallet	나무망치
+2535	mammal	포유류
+2536	mammoth	매머드
+2537	man	남자
+2538	management	경영
+2539	manager	관리자
+2540	manatee	매너티
+2541	mandala	만다라
+2542	mandarin orange	귤
+2543	mandarine	귤
+2544	mane	갈기
+2545	manga	망가
+2546	manger	여물통
+2547	mango	망고
+2548	mangosteen	망고스틴
+2549	mangrove	맹그로브
+2550	manhattan	맨해튼
+2551	manhole	맨홀
+2552	manhole cover	맨홀 뚜껑
+2553	manicure	매니큐어
+2554	mannequin	마네킹
+2555	manor house	영주 저택
+2556	mansion	저택
+2557	mantid	사마귀
+2558	mantle	벽난로 선반
+2559	manufactured home	조립식 주택
+2560	manufacturing	제조
+2561	manuscript	원고
+2562	map	지도
+2563	maple	단풍나무
+2564	maple leaf	단풍잎(단풍나무)
+2565	maple syrup	메이플 시럽
+2566	maraca	마라카스
+2567	marathon	마라톤
+2568	marble	대리석
+2569	march	행진
+2570	marching band	마칭 밴드
+2571	mare	암말
+2572	marigold	금잔화
+2573	marine	해병
+2574	marine invertebrate	해양 무척추동물
+2575	marine mammal	해양 포유류
+2576	puppet	꼭두각시
+2577	mark	표시
+2578	market	시장
+2579	market square	시장 광장
+2580	market stall	시장 가판대
+2581	marriage	결혼
+2582	martial	무술
+2583	martial artist	무술가
+2584	martial arts gym	도장
+2585	martini	마티니
+2586	martini glass	마티니 잔
+2587	mascara	마스카라
+2588	mascot	마스코트
+2589	mashed potato	으깬 감자
+2590	masher	감자 으깨개
+2591	mask	가면
+2592	massage	마사지
+2593	mast	돛대
+2594	mat	매트
+2595	matador	투우사
+2596	match	성냥
+2597	matchbox	성냥갑
+2598	material	소재
+2599	mattress	매트리스
+2600	mausoleum	영묘
+2601	maxi dress	맥시 드레스
+2602	meal	식사
+2603	measuring cup	계량컵
+2604	measuring tape	줄자
+2605	meat	고기
+2606	meatball	미트볼
+2607	mechanic	정비공
+2608	mechanical fan	송풍기
+2609	medal	메달
+2610	media	미디어
+2611	medical equipment	의료 장비
+2612	medical image	의료 영상
+2613	medical staff	의료진
+2614	medicine cabinet	약장
+2615	medieval	중세
+2616	medina	메디나
+2617	meditation	명상
+2618	meerkat	미어캣
+2619	meet	만나기
+2620	melon	멜론
+2621	monument	기념비
+2622	menu	메뉴
+2623	mermaid	인어
+2624	net	그물
+2625	mess	어수선함
+2626	messenger bag	메신저백
+2627	metal	금속
+2628	metal artist	메탈 음악가
+2629	metal detector	금속 탐지기
+2630	meter	계량기
+2631	mezzanine	중이층
+2632	microphone	마이크
+2633	microscope	현미경
+2634	microwave	전자레인지
+2635	midnight	자정
+2636	milestone	이정표
+2637	military uniform	군복
+2638	milk	우유
+2639	milk can	우유통
+2640	milk tea	밀크티
+2641	milkshake	밀크셰이크
+2642	mill	방앗간
+2643	mine	광산
+2644	miner	광부
+2645	mineral	광물
+2646	mineral water	생수
+2647	miniskirt	미니스커트
+2648	miniature	미니어처
+2649	minibus	소형 버스
+2650	minister	장관
+2651	minivan	미니밴
+2652	mint	민트
+2653	mint candy	박하사탕
+2654	mirror	거울
+2655	miss	아가씨
+2656	missile	미사일
+2657	mission	임무
+2658	mistletoe	겨우살이
+2659	mix	섞기
+2660	mixer	핸드 믹서
+2661	mixing bowl	믹싱볼
+2662	mixture	혼합물
+2663	moat	해자
+2664	mobility scooter	전동 스쿠터
+2665	model	모형
+2666	model car	모형 자동차
+2667	modern	현대적인
+2668	modern tower	현대식 탑
+2669	moisture	습기
+2670	mold	곰팡이
+2671	molding	몰딩
+2672	mole	두더지
+2673	monarch	군주
+2674	money	돈
+2675	monitor	모니터
+2676	monk	승려
+2677	monkey	원숭이
+2678	monkey wrench	멍키 스패너
+2679	monochrome	흑백
+2680	monocycle	외발자전거
+2681	monster truck	몬스터 트럭
+2682	moon	달
+2683	moon cake	월병
+2684	moonlight	달빛
+2685	moor	황야
+2686	moose	말코손바닥사슴
+2687	swab	면봉
+2688	moped	모페드
+2689	morning	아침
+2690	morning fog	아침 안개
+2691	morning light	아침 햇살
+2692	morning sun	아침 해
+2693	mortar	절구
+2694	mosaic	모자이크
+2695	mosque	모스크
+2696	mosquito	모기
+2697	moss	이끼
+2698	motel	모텔
+2699	moth	나방
+2700	mother	어머니
+2701	motherboard	메인보드
+2702	motif	모티프
+2703	sport	스포츠
+2704	motor	모터
+2705	motorbike	오토바이
+2706	motorcycle	오토바이
+2707	motorcycle helmet	오토바이 헬멧
+2708	motorcycle racer	오토바이 레이서
+2709	motorcyclist	오토바이 운전자
+2710	motorsport	모터스포츠
+2711	mound	흙더미
+2712	mountain	산
+2713	mountain bike	산악자전거
+2714	mountain biker	산악자전거 라이더
+2715	mountain biking	산악자전거 타기
+2716	mountain gorilla	마운틴고릴라
+2717	mountain lake	산정호수
+2718	mountain landscape	산악 풍경
+2719	mountain pass	고개
+2720	mountain path	산길
+2721	mountain range	산맥
+2722	mountain river	산골 강
+2723	mountain snowy	설산
+2724	mountain stream	계류
+2725	mountain view	산 전망
+2726	mountain village	산촌
+2727	mountaineer	등산가
+2728	mountaineering bag	등산 배낭
+2729	mouse	쥐
+2730	mousepad	마우스패드
+2731	mousetrap	쥐덫
+2732	mouth	입
+2733	mouthwash	구강 청결제
+2734	move	움직이기
+2735	movie poster	영화 포스터
+2736	movie ticket	영화표
+2737	mower	잔디 깎는 기계
+2738	mp3 player	MP3 플레이어
+2739	mr	씨(남성)
+2740	mud	진흙
+2741	muffin	머핀
+2742	mug	머그잔
+2743	mulberry	오디
+2744	mulch	멀칭
+2745	mule	노새
+2746	municipality	지방 자치 단체
+2747	mural	벽화
+2748	muscle	근육
+2749	muscle car	머슬카
+2750	museum	박물관
+2751	mushroom	버섯(식용)
+2752	music	음악
+2753	music festival	음악 축제
+2754	music stool	피아노 의자
+2755	music studio	녹음실
+2756	music video performer	뮤직비디오 출연자
+2757	musical keyboard	전자 키보드
+2758	musician	음악가
+2759	mussel	홍합
+2760	mustard	겨자
+2761	mythology	신화
+2762	nacho	나초
+2763	nail polish	매니큐어(액)
+2764	nailfile	손톱 줄
+2765	nanny	보모
+2766	napkin	냅킨
+2767	narrow	좁은
+2768	national flag	국기
+2769	nativity scene	예수 탄생 장면
+2770	natural history museum	자연사 박물관
+2771	nature	자연
+2772	nature reserve	자연 보호 구역
+2773	navigation	내비게이션
+2774	navratri	나브라트리
+2775	navy	해군
+2776	nebula	성운
+2777	neck	목
+2778	neckband	목밴드
+2779	necklace	목걸이
+2780	neckline	네크라인
+2781	nectar	꿀물(꽃꿀)
+2782	nectarine	천도복숭아
+2783	needle	바늘
+2784	neighbor	이웃
+2785	neighbourhood	동네
+2786	neon	네온
+2787	neon light	네온 조명
+2788	nerve	신경
+2789	nest	둥지
+2790	new year	새해
+2791	newborn	신생아
+2792	newfoundland	뉴펀들랜드
+2793	newlywed	신혼부부
+2794	news	뉴스
+2795	news conference	기자 회견
+2796	newsstand	신문 가판대
+2797	night	밤
+2798	night market	야시장
+2799	night sky	밤하늘
+2800	night view	야경
+2801	nightclub	클럽(나이트)
+2802	nightstand	협탁
+2803	noodle	국수
+2804	nose	코
+2805	noseband	코끈
+2806	note	메모
+2807	notebook	공책
+2808	notepad	메모장
+2809	notepaper	메모지
+2810	notice	게시물
+2811	number icon	숫자 아이콘
+2812	nun	수녀
+2813	nurse	간호사
+2814	nursery	아기방
+2815	nursing home	요양원
+2816	nut	견과
+2817	nutcracker	호두까기
+2818	oak	참나무
+2819	oak tree	참나무
+2820	oar	노(배)
+2821	oasis	오아시스
+2822	oast house	홉 건조장
+2823	oatmeal	오트밀
+2824	oats	귀리
+2825	obelisk	오벨리스크
+2826	observation tower	전망탑
+2827	observatory	천문대
+2828	obstacle course	장애물 코스
+2829	sea	바다
+2830	octopus	문어
+2831	offer	제안
+2832	office	사무실
+2833	office building	사무용 빌딩
+2834	office chair	사무 의자
+2835	office cubicle	사무실 칸막이
+2836	office desk	사무용 책상
+2837	office supply	사무용품
+2838	office window	사무실 창문
+2839	officer	장교
+2840	official	공무원
+2841	oil	기름
+2842	oil lamp	등잔
+2843	oil painting	유화
+2844	oilrig	석유 시추선
+2845	okra	오크라
+2846	old photo	옛날 사진
+2847	olive	올리브
+2848	olive oil	올리브유
+2849	olive tree	올리브 나무
+2850	omelet	오믈렛
+2851	onion	양파
+2852	onion ring	양파링
+2853	opal	오팔
+2854	open	열린
+2855	opening	개구부
+2856	opening ceremony	개막식
+2857	opera	오페라
+2858	opera house	오페라 하우스
+2859	operate	조작하기
+2860	operating room	수술실
+2861	operation	수술
+2862	optical shop	안경점
+2863	orangutan	오랑우탄
+2864	orange	오렌지
+2865	orange juice	오렌지 주스
+2866	orange tree	오렌지 나무
+2867	orangery	오랑제리
+2868	orbit	궤도
+2869	orchard	과수원
+2870	orchestra pit	오케스트라 피트
+2871	orchid	난초
+2872	order	주문
+2873	organization	조직
+2874	origami	종이접기
+2875	ornament	장식 무늬
+2876	osprey	물수리
+2877	ostrich	타조
+2878	otter	수달
+2879	out	바깥
+2880	outcrop	노두
+2881	outdoor	야외
+2882	outhouse	옥외 화장실
+2883	electric outlet	콘센트
+2884	outline	윤곽
+2885	oval	타원
+2886	oven	오븐
+2887	overall	멜빵바지
+2888	overcoat	외투
+2889	overpass	고가도로
+2890	owl	부엉이
+2891	oyster	굴
+2892	teething ring	치발기
+2893	pack	팩
+2894	package	소포
+2895	paddock	방목장
+2896	police van	경찰차
+2897	padlock	맹꽁이자물쇠
+2898	paella	파에야
+2899	pagoda	탑
+2900	pain	통증
+2901	paint brush	붓
+2902	painter	화가
+2903	paisley bandanna	페이즐리 반다나
+2904	palace	궁전
+2905	palette	팔레트
+2906	paling	나무 울타리
+2907	pall	관포
+2908	palm tree	야자수
+2909	pan	팬
+2910	pancake	팬케이크
+2911	panda	판다
+2912	panel	패널
+2913	panorama	파노라마
+2914	pansy	팬지
+2915	pant	바지
+2916	pantry	식료품 저장실
+2917	pants	바지
+2918	pantyhose	팬티스타킹
+2919	papaya	파파야
+2920	paper	종이
+2921	paper bag	종이봉투
+2922	paper cutter	종이 재단기
+2923	paper lantern	종이 등
+2924	paper plate	종이 접시
+2925	paper towel	종이 타월
+2926	paperback book	페이퍼백
+2927	paperweight	문진
+2928	parachute	낙하산
+2929	parade	퍼레이드
+2930	paradise	낙원
+2931	parrot	앵무새
+2932	paramedic	구급대원
+2933	paraquet	잉꼬
+2934	parasail	패러세일링
+2935	paratrooper	공수부대원
+2936	parchment	양피지
+2937	parish	교구
+2938	park	공원
+2939	park bench	공원 벤치
+2940	parking	주차
+2941	parking garage	주차 빌딩
+2942	parking meter	주차 요금 징수기
+2943	parking sign	주차 표지판
+2944	parliament	의회
+2945	parsley	파슬리
+2946	participant	참여자
+2947	partner	파트너
+2948	partridge	자고새
+2949	party	파티
+2950	party hat	파티 모자
+2951	pass	산길(고개)
+2952	passage	통로(길)
+2953	passbook	통장
+2954	passenger	승객
+2955	passenger ship	여객선
+2956	passenger train	여객 열차
+2957	passion fruit	패션프루트
+2958	passport	여권
+2959	pasta	파스타
+2960	paste	페이스트
+2961	pastry	페이스트리
+2962	pasture	목초지
+2963	patch	와펜
+2964	patient	환자
+2965	pattern	무늬
+2966	pavement	인도
+2967	pavilion	파빌리온
+2968	paw	발(동물)
+2969	pay	결제
+2970	payphone	공중전화
+2971	pea	완두콩
+2972	peace	평화
+2973	peach	복숭아
+2974	peacock	공작
+2975	peak	정상
+2976	peanut	땅콩
+2977	peanut butter	땅콩버터
+2978	pear	배(과일)
+2979	pearl	진주
+2980	pebble	조약돌
+2981	pecan	피칸
+2982	pedestrian	보행자
+2983	pedestrian bridge	보행자 다리
+2984	pedestrian street	보행자 거리
+2985	peel	껍질
+2986	peeler	필러
+2987	pegboard	타공판
+2988	pegleg	나무 의족
+2989	pelican	펠리컨
+2990	pen	펜
+2991	penalty kick	페널티킥
+2992	pencil	연필
+2993	pencil case	필통
+2994	pencil sharpener	연필깎이
+2995	pencil skirt	펜슬 스커트
+2996	pendant	펜던트
+2997	pendulum	진자
+2998	penguin	펭귄
+2999	peninsula	반도
+3000	pennant	페넌트
+3001	penny	페니
+3002	piggy bank	돼지 저금통
+3003	peony	작약
+3004	pepper	후추
+3005	pepper grinder	후추 그라인더
+3006	peppercorn	통후추
+3007	pepperoni	페퍼로니
+3008	perch	농어
+3009	perform	공연하기
+3010	performance	공연(무대)
+3011	performance arena	공연장
+3012	perfume	향수
+3013	pergola	퍼걸러
+3014	persian cat	페르시안 고양이
+3015	persimmon	감
+3016	personal care	개인 위생
+3017	personal flotation device	부력 보조구
+3018	pest	해충
+3019	pet	반려동물
+3020	pet shop	애완동물 가게
+3021	pet store	애완동물 가게
+3022	petal	꽃잎
+3023	petunia	피튜니아
+3024	church bench	교회 의자
+3025	pheasant	꿩
+3026	phenomenon	현상
+3027	philosopher	철학자
+3028	phone	전화
+3029	phonebook	전화번호부
+3030	record player	레코드플레이어
+3031	photo	사진
+3032	photo booth	포토 부스
+3033	photo frame	액자
+3034	photography	사진술
+3035	physicist	물리학자
+3036	physics laboratory	물리학 실험실
+3037	pianist	피아니스트
+3038	piano	피아노
+3039	plectrum	피크
+3040	pick up	줍기
+3041	pickle	피클
+3042	picnic	소풍
+3043	picnic area	피크닉 장소
+3044	picnic basket	피크닉 바구니
+3045	picnic table	피크닉 테이블
+3046	picture	그림
+3047	picture frame	액자
+3048	pie	파이
+3049	pigeon	비둘기
+3050	pilgrim	순례자
+3051	tablet	태블릿
+3052	pillow	베개
+3053	pilot	조종사
+3054	pilot boat	도선
+3055	pin	핀 배지
+3056	pine	소나무
+3057	pine cone	솔방울
+3058	pine forest	소나무 숲
+3059	pine nut	잣
+3060	pineapple	파인애플
+3061	table tennis table	탁구대
+3062	table tennis	탁구
+3063	pink	분홍색
+3064	pint	파인트
+3065	pipa	비파
+3066	pipe	파이프
+3067	pipe bowl	담배 대통
+3068	pirate	해적
+3069	pirate flag	해적기
+3070	pirate ship	해적선
+3071	pistachio	피스타치오
+3072	ski slope	스키 슬로프
+3073	pocket bread	피타 빵
+3074	pitaya	용과
+3075	pitbull	핏불
+3076	pitch	경기장(필드)
+3077	pitcher	물 주전자
+3078	pitcher plant	벌레잡이통풀
+3079	pitchfork	쇠스랑
+3080	pizza	피자
+3081	pizza cutter	피자 커터
+3082	pizza pan	피자 팬
+3083	pizzeria	피자 가게
+3084	placard	플래카드
+3085	place	장소
+3086	place mat	식탁 매트
+3087	plaid	체크무늬
+3088	plain	평원
+3089	plan	계획
+3090	planet	행성
+3091	planet earth	행성 지구
+3092	plank	널빤지
+3093	plant	식물
+3094	plantation	농장(플랜테이션)
+3095	planting	심기
+3096	plaque	기념 명판
+3097	plaster	석고
+3098	plastic	플라스틱
+3099	plasticine	찰흙
+3100	plateau	고원
+3101	platform	승강장
+3102	platinum	백금
+3103	platter	큰 접시
+3104	play	놀기
+3105	play badminton	배드민턴 치기
+3106	play baseball	야구하기
+3107	play basketball	농구하기
+3108	play billiard	당구 치기
+3109	play football	축구하기
+3110	play pong	탁구 치기
+3111	play tennis	테니스 치기
+3112	play volleyball	배구하기
+3113	player	선수
+3114	playground	놀이터
+3115	playhouse	놀이집
+3116	playing card	트럼프 카드
+3117	playing chess	체스 두기
+3118	playing golf	골프 치기
+3119	playing mahjong	마작하기
+3120	playingfield	운동장
+3121	playpen	아기 울타리
+3122	playroom	놀이방
+3123	plaza	플라자
+3124	plier	펜치
+3125	plot	구획
+3126	plow	쟁기
+3127	plug	플러그
+3128	plug hat	실크해트
+3129	plum	자두
+3130	plumber	배관공
+3131	plumbing fixture	위생 설비
+3132	plume	깃털 장식
+3133	plywood	합판
+3134	pocket	주머니
+3135	pocket watch	회중시계
+3136	pocketknife	주머니칼
+3137	pod	꼬투리
+3138	podium	연단
+3139	poetry	시
+3140	poinsettia	포인세티아
+3141	point	점
+3142	pointer	바늘(지침)
+3143	poker card	포커 카드
+3144	poker chip	포커 칩
+3145	poker table	포커 테이블
+3146	pole	막대
+3147	polecat	긴털족제비
+3148	police	경찰
+3149	police car	순찰차
+3150	police dog	경찰견
+3151	police station	경찰서
+3152	politician	정치인
+3153	polka dot	물방울무늬
+3154	pollen	꽃가루
+3155	pollution	오염
+3156	polo	폴로
+3157	polo neck	터틀넥
+3158	polo shirt	폴로 셔츠
+3159	pomegranate	석류
+3160	pomeranian	포메라니안
+3161	poncho	판초
+3162	pond	연못
+3163	ponytail	포니테일
+3164	poodle	푸들
+3165	pool	수영장
+3166	pop	팝
+3167	pop artist	팝 가수
+3168	popcorn	팝콘
+3169	pope	교황
+3170	poppy	양귀비
+3171	porcelain	자기(그릇)
+3172	porch	베란다
+3173	pork	돼지고기
+3174	porridge	죽
+3175	portable battery	보조 배터리
+3176	portal	정문
+3177	portfolio	포트폴리오
+3178	porthole	현창
+3179	portrait	초상
+3180	portrait session	인물 사진 촬영
+3181	pose	포즈
+3182	possum	주머니쥐
+3183	post	기둥(말뚝)
+3184	post office	우체국
+3185	stamp	우표
+3186	postcard	엽서
+3187	poster	포스터
+3188	poster page	포스터 페이지
+3189	pot	냄비
+3190	potato	감자
+3191	potato chip	감자칩
+3192	potato salad	감자 샐러드
+3193	potholder	냄비 집게
+3194	potty	유아용 변기
+3195	pouch	파우치
+3196	poultry	가금류
+3197	pound	파운드
+3198	pour	붓기
+3199	powder	가루
+3200	power line	전선
+3201	power plugs and sockets	전원 플러그와 콘센트
+3202	power see	전동 톱
+3203	power station	발전소
+3204	practice	연습
+3205	Prague Castle	프라하성
+3206	prayer	기도
+3207	preacher	설교자
+3208	premiere	초연
+3209	prescription	처방전
+3210	show	쇼
+3211	presentation	프레젠테이션
+3212	president	대통령
+3213	press room	기자실
+3214	pressure cooker	압력솥
+3215	pretzel	프레첼
+3216	prince	왕자
+3217	princess	공주
+3218	print	인쇄물
+3219	printed page	인쇄 페이지
+3220	printer	프린터
+3221	printing	인쇄
+3222	prison	교도소
+3223	produce	농산물
+3224	product	제품
+3225	profession	직업
+3226	professional	전문가
+3227	professor	교수
+3228	project picture	프로젝트 사진
+3229	projection screen	프로젝션 스크린
+3230	projector	프로젝터
+3231	prom	졸업 무도회
+3232	promenade	산책로
+3233	propeller	프로펠러
+3234	prophet	예언자
+3235	proposal	청혼
+3236	protective suit	보호복
+3237	protest	항의
+3238	protester	시위자
+3239	publication	출판물
+3240	publicity portrait	홍보용 초상
+3241	ice hockey	아이스하키
+3242	pudding	푸딩
+3243	puddle	웅덩이
+3244	puff	슈크림
+3245	puffin	퍼핀
+3246	pug	퍼그
+3247	pull	당기기
+3248	pulpit	설교단
+3249	pulse	맥박
+3250	pump	펌프
+3251	pumpkin	호박
+3252	pumpkin pie	호박 파이
+3253	pumpkin seed	호박씨
+3254	punch bag	샌드백
+3255	punch	주먹질
+3256	student	학생
+3257	purple	보라색
+3258	push	밀기
+3259	putt	퍼트
+3260	puzzle	퍼즐
+3261	tower	탑(건물)
+3262	pyramid	피라미드
+3263	python	비단뱀
+3264	qr code	QR 코드
+3265	quail	메추라기
+3266	quarry	채석장
+3267	quarter	4분의 1
+3268	quartz	석영
+3269	queen	여왕
+3270	quesadilla	케사디야
+3271	queue	대기 줄
+3272	quiche	키슈
+3273	quilt	퀼트 이불
+3274	quilting	퀼팅
+3275	quote	인용구
+3276	rabbit	토끼
+3277	raccoon	너구리
+3278	race	경주
+3279	race track	경주로
+3280	raceway	경주장
+3281	race car	경주용 자동차
+3282	racket	라켓
+3283	radar	레이더
+3284	radiator	라디에이터
+3285	radio	라디오
+3286	raft	뗏목
+3287	rag doll	헝겊 인형
+3288	rail	레일
+3289	railcar	철도 차량
+3290	railroad	철도
+3291	railroad bridge	철교
+3292	railway line	철도 노선
+3293	railway station	기차역
+3294	rain	비
+3295	rain boot	장화
+3296	rainbow	무지개
+3297	rainbow trout	무지개송어
+3298	raincoat	비옷
+3299	rainforest	열대 우림
+3300	rainy	비 오는
+3301	raisin	건포도
+3302	rake	갈퀴
+3303	ram	숫양
+3304	ramp	경사로
+3305	rapeseed	유채
+3306	rapid	급류
+3307	rapper	래퍼
+3308	raspberry	라즈베리
+3309	rat	들쥐
+3310	ratchet	라쳇
+3311	raven	큰까마귀
+3312	ravine	골짜기
+3313	ray	가오리
+3314	razor	면도기
+3315	razor blade	면도날
+3316	read	읽기
+3317	reading	읽기
+3318	reamer	리머
+3319	rear	뒷부분
+3320	rear light	후미등
+3321	rear view	뒷모습
+3322	rearview mirror	백미러
+3323	receipt	영수증
+3324	receive	받기
+3325	reception	접수처
+3326	recipe	조리법
+3327	record	레코드판
+3328	record producer	음반 프로듀서
+3329	recorder	리코더
+3330	recording studio	녹음 스튜디오
+3331	recreation room	오락실(가정)
+3332	recreational vehicle	캠핑카
+3333	rectangle	직사각형
+3334	recycling	재활용
+3335	recycling bin	분리수거함
+3336	red	빨간색
+3337	red carpet	레드카펫
+3338	red flag	붉은 깃발
+3339	red panda	레서판다
+3340	red wine	레드 와인
+3341	redwood	레드우드
+3342	reed	갈대
+3343	reef	암초
+3344	reel	릴
+3345	referee	심판
+3346	reflect	반사하기
+3347	reflection	반영
+3348	reflector	반사판
+3349	register	계산대
+3350	rein	고삐
+3351	reindeer	순록
+3352	relax	휴식하기
+3353	release	발매
+3354	relief	부조
+3355	religion	종교
+3356	religious	종교적인
+3357	relish	렐리시
+3358	remain	잔존물
+3359	remodel	리모델링
+3360	remote	리모컨
+3361	remove	제거
+3362	repair	수리
+3363	repair shop	수리점
+3364	reptile	파충류
+3365	rescue	구조 작업
+3366	rescuer	구조자
+3367	research	연구
+3368	researcher	연구원
+3369	reservoir	저수지
+3370	residence	주택
+3371	residential neighborhood	주거 지역
+3372	resin	수지
+3373	resort	리조트
+3374	resort town	휴양지
+3375	restaurant kitchen	레스토랑 주방
+3376	restaurant patio	레스토랑 테라스
+3377	restroom	화장실
+3378	retail	소매업
+3379	retriever	리트리버
+3380	retro	레트로
+3381	reveal	공개하기
+3382	rhinoceros	코뿔소
+3383	rhododendron	만병초
+3384	rib	갈비뼈
+3385	ribbon	장식 리본
+3386	rice	쌀
+3387	rice cooker	전기밥솥
+3388	rice field	논
+3389	ride	탑승
+3390	ridge	능선
+3391	riding	타기
+3392	rifle	소총
+3393	rim	림
+3394	ring	반지
+3395	riot	폭동
+3396	ripple	잔물결
+3397	rise	떠오름
+3398	rise building	고층 건물
+3399	river	강
+3400	river bank	강둑
+3401	river boat	강 배
+3402	river valley	강 계곡
+3403	riverbed	강바닥
+3404	road	도로
+3405	road sign	도로 표지판
+3406	road trip	자동차 여행
+3407	roadside	길가
+3408	roast chicken	통닭구이
+3409	robe	로브
+3410	robin	울새
+3411	robot	로봇
+3412	stone	돌
+3413	rock arch	바위 아치
+3414	rock artist	록 음악가
+3415	rock band	록 밴드
+3416	rock climber	암벽 등반가
+3417	rock climbing	암벽 등반
+3418	rock concert	록 콘서트
+3419	rock face	암벽
+3420	rock formation	암석층
+3421	rocker	로커
+3422	rocket	로켓
+3423	rocking chair	흔들의자
+3424	rocky	바위가 많은
+3425	rodent	설치류
+3426	rodeo	로데오
+3427	rodeo arena	로데오 경기장
+3428	roe	어란
+3429	roe deer	노루
+3430	roller	롤러
+3431	coaster	롤러코스터
+3432	roller skate	롤러스케이트
+3433	roller skates	롤러스케이트
+3434	rolling pin	밀대
+3435	romance	로맨스
+3436	romantic	낭만적인
+3437	roof	지붕
+3438	roof garden	옥상 정원
+3439	room	방
+3440	room divider	칸막이
+3441	root	뿌리
+3442	root beer	루트 비어
+3443	rope bridge	출렁다리
+3444	rosary	묵주
+3445	rose	장미
+3446	rosemary	로즈마리
+3447	rosy cloud	분홍빛 구름
+3448	rottweiler	로트와일러
+3449	round table	원탁
+3450	router	공유기
+3451	row	줄
+3452	rowan	마가목
+3453	royal	왕실의
+3454	rubber stamp	고무도장
+3455	rubble	돌무더기
+3456	rubik's cube	큐브 퍼즐
+3457	ruby	루비
+3458	ruffle	러플
+3459	rugby	럭비
+3460	rugby ball	럭비공
+3461	rugby player	럭비 선수
+3462	ruins	폐허
+3463	ruler	자
+3464	rum	럼
+3465	run	달리기
+3466	runner	달리는 사람
+3467	running shoe	러닝화
+3468	rural	시골의
+3469	rust	녹
+3470	rustic	소박한
+3471	rye	호밀
+3472	sack	자루
+3473	saddle	안장
+3474	saddlebag	안장 가방
+3475	safari	사파리
+3476	safe	금고(보관함)
+3477	safety vest	안전 조끼
+3478	sage	세이지
+3479	sail	돛
+3480	sailboat	범선
+3481	sailing	항해
+3482	sailor	선원
+3483	squirrel monkey	다람쥐원숭이
+3484	sake	사케
+3485	salad	샐러드
+3486	salad bowl	샐러드 그릇
+3487	salamander	도롱뇽
+3488	salami	살라미
+3489	sale	세일
+3490	salmon	연어
+3491	salon	살롱
+3492	salsa	살사
+3493	salt	소금
+3494	salt and pepper shakers	소금 후추통
+3495	salt lake	염호
+3496	salt marsh	염습지
+3497	salt shaker	소금통
+3498	salute	경례
+3499	samoyed	사모예드
+3500	samurai	사무라이
+3501	sand	모래
+3502	sand bar	모래톱
+3503	sand box	모래 놀이터
+3504	sand castle	모래성
+3505	sand sculpture	모래 조각
+3506	sandal	샌들
+3507	sandwich	샌드위치
+3508	sanitary napkin	생리대
+3509	santa claus	산타클로스
+3510	sapphire	사파이어
+3511	sardine	정어리
+3512	sari	사리
+3513	sashimi	회
+3514	satay	사테
+3515	satchel	책가방
+3516	satellite	인공위성
+3517	satin	새틴
+3518	sauce	소스
+3519	saucer	받침 접시
+3520	sauna	사우나
+3521	sausage	소시지
+3522	savanna	사바나
+3523	saw	톱
+3524	sawbuck	톱질 모탕
+3525	sax	색소폰
+3526	saxophonist	색소폰 연주자
+3527	scaffold	비계
+3528	scale	저울
+3529	scale model	축척 모형
+3530	scallop	가리비
+3531	scar	흉터
+3532	strawman	허수아비
+3533	scarf	목도리
+3534	scene	장면
+3535	scenery	경치
+3536	schnauzer	슈나우저
+3537	school	학교
+3538	school bus	스쿨버스
+3539	school uniform	교복
+3540	schoolhouse	학교 건물
+3541	schooner	스쿠너
+3542	science	과학
+3543	science fiction film	SF 영화
+3544	science museum	과학관
+3545	scientist	과학자
+3546	scissors	가위
+3547	wall lamp	벽등
+3548	scone	스콘
+3549	scoop	아이스크림 스쿱
+3550	scooter	킥보드
+3551	score	점수
+3552	scoreboard	전광판
+3553	scorpion	전갈
+3554	scout	스카우트
+3555	scrambled egg	스크램블드에그
+3556	scrap	고철
+3557	scraper	스크레이퍼
+3558	scratch	긁힌 자국
+3559	screen	스크린
+3560	screen door	방충문
+3561	screenshot	스크린샷
+3562	screw	나사
+3563	screwdriver	드라이버
+3564	scroll	두루마리
+3565	scrub	관목 숲
+3566	scrubbing brush	수세미
+3567	sculptor	조각가
+3568	sculpture	조각
+3569	sea cave	해식 동굴
+3570	sea ice	해빙
+3571	sea lion	바다사자
+3572	sea turtle	바다거북
+3573	sea urchin	성게
+3574	seabass	농어(바다)
+3575	seabed	해저
+3576	seabird	바닷새
+3577	seafood	해산물
+3578	seahorse	해마
+3579	seal	물범
+3580	sea view	바다 전망
+3581	seashell	조개껍데기
+3582	seaside resort	해변 휴양지
+3583	season	계절
+3584	seat	좌석
+3585	seat belt	안전벨트
+3586	seaweed	해초
+3587	secretary	비서
+3588	security	보안
+3589	sedan	세단
+3590	see	보기
+3591	seed	씨앗
+3592	seesaw	시소
+3593	segway	세그웨이
+3594	selfie	셀카
+3595	sell	판매
+3596	seminar	세미나
+3597	sense	감각
+3598	sensor	센서
+3599	server	서버
+3600	server room	서버실
+3601	service	서비스
+3602	set	세트
+3603	sewing machine	재봉틀
+3604	shadow	그림자
+3605	shake	흔들기
+3606	shaker	셰이커
+3607	shampoo	샴푸
+3608	shape	모양
+3609	share	나누기
+3610	shark	상어
+3611	sharpener	숫돌
+3612	sharpie	마커펜
+3613	shaver	전기면도기
+3614	shaving cream	면도 크림
+3615	shawl	숄
+3616	shear	털 깎기
+3617	shears	전정가위
+3618	sheep	양
+3619	sheet	침대 시트
+3620	sheet music	악보
+3621	shelf	선반
+3622	shell	조개(껍데기)
+3623	shellfish	조개류
+3624	shelter	대피소
+3625	shelve	선반 판
+3626	shepherd	목동
+3627	sherbert	셔벗
+3628	shiba inu	시바견
+3629	shine	광택
+3630	shipping	배송
+3631	shipping container	화물 컨테이너
+3632	shipwreck	난파선
+3633	shipyard	조선소
+3634	shirt	셔츠
+3635	shirtless	웃통 벗은
+3636	shoal	물고기 떼
+3637	shoe	신발
+3638	shoe box	신발 상자
+3639	shoe shop	신발 가게
+3640	shoe tree	슈트리
+3641	shoot	쏘기
+3642	shooting basketball guard	슛하는 농구 선수
+3643	shop window	상점 진열창
+3644	shopfront	가게 앞
+3645	shopper	쇼핑객
+3646	shopping	쇼핑
+3647	shopping bag	쇼핑백
+3648	shopping basket	장바구니(바구니)
+3649	shopping cart	쇼핑 카트
+3650	mall	쇼핑몰
+3651	shopping street	상점가
+3652	shore	물가
+3653	shoreline	해안선
+3654	short	짧은
+3655	short hair	짧은 머리
+3656	shorts	반바지
+3657	shot glass	샷 잔
+3658	shotgun	산탄총
+3659	shoulder	어깨
+3660	shoulder bag	숄더백
+3661	shovel	삽
+3662	showcase	진열장
+3663	shower	샤워
+3664	shower cap	샤워캡
+3665	shower curtain	샤워 커튼
+3666	shower door	샤워 부스 문
+3667	shower head	샤워기 헤드
+3668	shredder	문서 파쇄기
+3669	shrew	뒤쥐
+3670	shrimp	새우
+3671	shrine	사당
+3672	shrub	관목
+3673	shutter	덧문
+3674	siamese	샴고양이
+3675	siberia	시베리아
+3676	sibling	형제자매
+3677	side	측면
+3678	side cabinet	사이드보드
+3679	side dish	곁들이 요리
+3680	sidecar	사이드카
+3681	sideline	사이드라인
+3682	siding	외벽 마감재
+3683	sign	표지판
+3684	signage	안내 표지
+3685	signal	신호
+3686	signature	서명
+3687	silk	비단
+3688	silk stocking	실크 스타킹
+3689	silo	사일로
+3690	silver	은
+3691	silver medal	은메달
+3692	silverware	은식기
+3693	sing	노래하기
+3694	singe	그슬리기
+3695	singer	가수
+3696	sink	개수대
+3697	sip	홀짝이기
+3698	sit	앉기
+3699	sitting	앉기
+3700	skate park	스케이트 파크
+3701	skateboard	스케이트보드
+3702	skateboarder	스케이트보더
+3703	skater	스케이터
+3704	skating rink	스케이트장
+3705	skeleton	해골
+3706	sketch	스케치
+3707	skewer	꼬치
+3708	ski	스키
+3709	ski boot	스키 부츠
+3710	ski equipment	스키 장비
+3711	ski jacket	스키 재킷
+3712	ski lift	스키 리프트
+3713	ski pole	스키 폴
+3714	ski resort	스키장
+3715	snowboard	스노보드
+3716	skier	스키어
+3717	skiing shoes	스키 부츠
+3718	skin	피부
+3719	skull	두개골
+3720	skullcap	두건 모자
+3721	sky	하늘
+3722	sky tower	스카이 타워
+3723	skylight	채광창
+3724	skyline	스카이라인
+3725	skyscraper	마천루
+3726	slalom	슬랄롬
+3727	slate	점판암
+3728	sleigh	썰매
+3729	sleep	잠자기
+3730	sleeping bag	침낭
+3731	sleepwear	잠옷
+3732	sleeve	소매
+3733	slice	조각(슬라이스)
+3734	slide	미끄럼틀
+3735	slider	슬라이더
+3736	sling	슬링
+3737	slope	비탈
+3738	slot	슬롯
+3739	slot machine	슬롯머신
+3740	sloth	나무늘보
+3741	slow cooker	슬로 쿠커
+3742	slug	민달팽이
+3743	slum	빈민가
+3744	smell	냄새 맡기
+3745	smile	미소
+3746	smoke	연기
+3747	snack	간식
+3748	snail	달팽이
+3749	snake	뱀
+3750	snapper	도미(퉁돔)
+3751	snapshot	스냅 사진
+3752	snorkel	스노클
+3753	snout	주둥이
+3754	snow	눈(날씨)
+3755	snow leopard	눈표범
+3756	snow mountain	눈 덮인 산
+3757	snowball	눈덩이
+3758	snowboarder	스노보더
+3759	snowfield	설원
+3760	snowflake	눈송이
+3761	snowman	눈사람
+3762	snowmobile	스노모빌
+3763	snowplow	제설차
+3764	snowshoe	설피
+3765	snowy	눈 덮인
+3766	soap	비누
+3767	soap bubble	비눗방울
+3768	soap dispenser	비누 디스펜서
+3769	soccer goalkeeper	축구 골키퍼
+3770	socialite	사교계 명사
+3771	sock	양말
+3772	socket	소켓
+3773	soda	탄산음료
+3774	softball	소프트볼
+3775	software	소프트웨어
+3776	solar battery	태양 전지
+3777	soldier	군인
+3778	solo	솔로
+3779	solution	용액
+3780	sombrero	솜브레로
+3781	song	노래
+3782	sound	소리
+3783	soup	수프
+3784	soup bowl	수프 그릇
+3785	soupspoon	수프 숟가락
+3786	sour cream	사워크림
+3787	souvenir	기념품
+3788	soybean milk	두유
+3789	spa	스파
+3790	space	우주
+3791	space shuttle	우주왕복선
+3792	space station	우주 정거장
+3793	spacecraft	우주선
+3794	spaghetti	스파게티
+3795	span	경간
+3796	wrench	렌치
+3797	spark	불티
+3798	sparkle	반짝임
+3799	sparkler	막대 불꽃
+3800	sparkling wine	스파클링 와인
+3801	sparrow	참새
+3802	spatula	뒤집개
+3803	speaker	스피커
+3804	spectator	관중
+3805	speech bubble	말풍선
+3806	speed limit	속도 제한
+3807	speed limit sign	속도 제한 표지판
+3808	speedboat	쾌속정
+3809	speedometer	속도계
+3810	sphere	구
+3811	spice	향신료
+3812	spice rack	양념통 선반
+3813	spider	거미
+3814	spider web	거미줄
+3815	spike	가시
+3816	spin	회전
+3817	spinach	시금치
+3818	spire	첨탑
+3819	splash	물보라
+3820	sponge	스펀지
+3821	spoon	숟가락
+3822	sport association	스포츠 협회
+3823	sport equipment	운동 기구
+3824	sport team	스포츠 팀
+3825	sports ball	운동용 공
+3826	sports equipment	스포츠 장비
+3827	sports meet	운동회
+3828	sportswear	운동복
+3829	dot	점(도트)
+3830	spray	분무
+3831	spread	스프레드
+3832	spring	봄
+3833	spring roll	춘권
+3834	sprinkle	스프링클
+3835	sprinkler	스프링클러
+3836	sprout	새싹
+3837	spruce	가문비나무
+3838	spruce forest	가문비나무 숲
+3839	squad	분대
+3840	square	정사각형
+3841	squash	스쿼시
+3842	squat	스쿼트
+3843	squeeze	짜기
+3844	squid	오징어
+3845	squirrel	청설모
+3846	water gun	물총
+3847	stab	찌르기
+3848	stable	마구간
+3849	stack	더미
+3850	stadium	경기장(스타디움)
+3851	staff	직원
+3852	stage	무대
+3853	stage light	무대 조명
+3854	stagecoach	역마차
+3855	stain	얼룩
+3856	stainless steel	스테인리스강
+3857	stair	계단(단)
+3858	stairs	계단
+3859	stairwell	계단실
+3860	stall	노점(가판)
+3861	stallion	종마
+3862	stand	서기
+3863	standing	서기
+3864	staple	스테이플
+3865	stapler	스테이플러
+3866	star	별
+3867	stare	응시
+3868	starfish	불가사리
+3869	starfruit	스타프루트
+3870	starling	찌르레기
+3871	state park	주립 공원
+3872	state school	공립 학교
+3873	station	정거장
+3874	stationary bicycle	실내 자전거
+3875	stationery	문구
+3876	statue	조각상
+3877	steak	스테이크
+3878	steak knife	스테이크 나이프
+3879	steam	증기
+3880	steam engine	증기 기관
+3881	steam locomotive	증기 기관차
+3882	steam train	증기 열차
+3883	steamed bread	찐빵
+3884	steel	강철
+3885	steering wheel	운전대
+3886	stem	줄기
+3887	stencil	스텐실
+3888	step stool	발판
+3889	stereo	오디오 시스템
+3890	stethoscope	청진기
+3891	stew	스튜
+3892	stick	막대기
+3893	stick insect	대벌레
+3894	sticker	스티커
+3895	still life	정물화
+3896	stilt	죽마
+3897	stingray	노랑가오리
+3898	stir	젓기
+3899	stirrer	머들러
+3900	stirrup	등자
+3901	sew	바느질
+3902	stock	주식
+3903	stocking	스타킹
+3904	stomach	위(장기)
+3905	stone building	석조 건물
+3906	stone carving	석조 조각
+3907	stone house	돌집
+3908	stone mill	맷돌
+3909	stool	스툴
+3910	stop	정지
+3911	stop at	멈추기
+3912	stop light	신호등
+3913	stop sign	정지 표지판
+3914	stop watch	스톱워치
+3915	traffic light	신호등
+3916	storage box	수납 상자
+3917	storage room	창고(방)
+3918	tank	탱크(통)
+3919	store	가게
+3920	storefront	상점 전면
+3921	stork	황새
+3922	storm	폭풍
+3923	storm cloud	뇌운
+3924	stormy	폭풍우 치는
+3925	stove	화덕(난로)
+3926	poker	포커
+3927	straddle	다리 벌리기
+3928	strainer	거름망
+3929	strait	해협
+3930	strap	끈
+3931	straw	짚
+3932	straw hat	밀짚모자
+3933	strawberry	딸기
+3934	stream	시내
+3935	street art	거리 예술
+3936	street artist	거리 예술가
+3937	street corner	길모퉁이
+3938	street dog	떠돌이 개
+3939	street food	길거리 음식
+3940	street light	가로등
+3941	street market	거리 시장
+3942	street photography	거리 사진
+3943	street scene	거리 풍경
+3944	street sign	도로명 표지판
+3945	street vendor	노점상
+3946	stretch	스트레칭
+3947	stretcher	들것
+3948	strike	파업
+3949	striker	스트라이커
+3950	string	끈(줄)
+3951	string cheese	스트링 치즈
+3952	strip	띠
+3953	stripe	줄무늬
+3954	stroll	산책
+3955	structure	구조
+3956	studio	스튜디오
+3957	studio shot	스튜디오 촬영
+3958	stuff	잡동사니
+3959	stuffed animal	동물 인형
+3960	stuffed toy	봉제 인형
+3961	stuffing	소(속재료)
+3962	stump	그루터기
+3963	stunning	눈부신
+3964	stunt	스턴트
+3965	stupa	스투파
+3966	style	스타일
+3967	stylus	스타일러스
+3968	submarine	잠수함
+3969	submarine sandwich	서브 샌드위치
+3970	submarine water	수중
+3971	suburb	교외
+3972	subway	지하철
+3973	subway station	지하철역
+3974	subwoofer	서브우퍼
+3975	succulent	다육식물
+3976	suede	스웨이드
+3977	sugar	설탕
+3978	sugar bowl	설탕 그릇
+3979	sugar cane	사탕수수
+3980	sugar cube	각설탕
+3981	suit	양복
+3982	suite	스위트룸
+3983	summer	여름
+3984	summer evening	여름 저녁
+3985	summit	산꼭대기
+3986	sun	태양
+3987	sun hat	햇빛 가리개 모자
+3988	sunbathe	일광욕
+3989	sunday	일요일
+3990	sundial	해시계
+3991	sunflower	해바라기
+3992	sunflower field	해바라기 밭
+3993	sunflower seed	해바라기씨
+3994	sunglasses	선글라스
+3995	sunny	화창한
+3996	sunrise	일출
+3997	sunset	일몰
+3998	sunshade	파라솔
+3999	sunshine	햇살
+4000	super bowl	슈퍼볼
+4001	sports car	스포츠카
+4002	superhero	슈퍼히어로
+4003	supermarket	슈퍼마켓
+4004	supermarket shelf	슈퍼마켓 진열대
+4005	supermodel	슈퍼모델
+4006	supporter	지지자
+4007	surf	파도
+4008	surface	표면
+4009	surfboard	서프보드
+4010	surfer	서퍼
+4011	surgeon	외과 의사
+4012	surgery	외과 수술
+4013	surround	둘러싸기
+4014	sushi	초밥
+4015	sushi bar	초밥집
+4016	suspenders	멜빵
+4017	suspension	서스펜션
+4018	suspension bridge	현수교
+4019	suv	SUV
+4020	swallow	제비
+4021	swallowtail butterfly	호랑나비
+4022	swamp	늪
+4023	swan	백조
+4024	swan boat	오리배
+4025	sweat pant	운동복 바지
+4026	sweatband	땀받이 밴드
+4027	sweater	스웨터
+4028	sweatshirt	맨투맨
+4029	sweet	단것
+4030	sweet potato	고구마
+4031	swim	수영하기
+4032	swim cap	수영모
+4033	swimmer	수영하는 사람
+4034	swimming hole	물놀이 장소
+4035	swimming pool	수영장(시설)
+4036	swing	그네
+4037	swing bridge	회전교
+4038	swinge	흔들림
+4039	swirl	소용돌이
+4040	switch	스위치
+4041	swivel chair	회전의자
+4042	sword	검
+4043	swordfish	황새치
+4044	symbol	기호
+4045	symmetry	대칭
+4046	synagogue	유대교 회당
+4047	syringe	주사기
+4048	syrup	시럽
+4049	system	시스템
+4050	t shirt	티셔츠
+4051	t-shirt	티셔츠
+4052	tabasco sauce	타바스코
+4053	tabby	줄무늬 고양이
+4054	table tennis racket	탁구채
+4055	table top	상판
+4056	tablecloth	식탁보
+4057	tablet computer	태블릿 컴퓨터
+4058	tableware	식기
+4059	tachometer	회전 속도계
+4060	tackle	태클
+4061	taco	타코
+4062	tae kwon do	태권도
+4063	tai chi	태극권
+4064	tail	꼬리
+4065	tailor	재단사
+4066	take	가져가기
+4067	takeoff	이륙
+4068	talk	이야기
+4069	tambourine	탬버린
+4070	tan	선탠
+4071	tangerine	탠저린
+4072	tape	테이프
+4073	tapestry	태피스트리
+4074	tarmac	계류장
+4075	taro	토란
+4076	tarp	방수포
+4077	tart	타르트
+4078	tassel	술 장식
+4079	taste	맛(미각)
+4080	tatami	다다미
+4081	tattoo	문신
+4082	tattoo artist	타투이스트
+4083	tavern	선술집
+4084	tea	차
+4085	tea bag	티백
+4086	tea party	다과회
+4087	tea plantation	차밭
+4088	tea pot	찻주전자
+4089	tea set	다기 세트
+4090	teach	가르치기
+4091	teacher	교사
+4092	teacup	찻잔
+4093	teal	청록색
+4094	team photo	팀 사진
+4095	team presentation	팀 발표
+4096	tear	눈물
+4097	technician	기술자
+4098	technology	기술
+4099	teddy	테디 베어
+4100	tee	골프 티
+4101	teenager	십대
+4102	telegraph pole	전봇대
+4103	zoom lens	줌 렌즈
+4104	telescope	망원경
+4105	television	텔레비전
+4106	television camera	방송용 카메라
+4107	television room	TV 방
+4108	television studio	TV 스튜디오
+4109	temperature	온도
+4110	temple	사원
+4111	tempura	튀김(덴푸라)
+4112	tennis	테니스
+4113	tennis court	테니스장
+4114	tennis match	테니스 경기
+4115	tennis net	테니스 네트
+4116	tennis player	테니스 선수
+4117	tennis racket	테니스 라켓
+4118	tent	텐트
+4119	tequila	테킬라
+4120	terminal	터미널
+4121	terrace	테라스
+4122	terrain	지형
+4123	terrarium	테라리움
+4124	territory	영토
+4125	test	시험
+4126	test match	테스트 매치
+4127	test tube	시험관
+4128	text	텍스트
+4129	text message	문자 메시지
+4130	textile	섬유 제품
+4131	texture	질감
+4132	thanksgiving	추수감사절
+4133	thanksgiving dinner	추수감사절 만찬
+4134	theater	극장
+4135	theatre actor	연극배우
+4136	therapy	치료
+4137	thermometer	온도계
+4138	thermos	보온병
+4139	thermos bottle	보온 물병
+4140	thermostat	온도 조절기
+4141	thicket	덤불숲
+4142	thimble	골무
+4143	thing	물건
+4144	thinking	생각
+4145	thistle	엉겅퀴
+4146	throne	왕좌
+4147	throne room	왕좌실
+4148	throw	던지기
+4149	throw pillow	쿠션
+4150	thunder	천둥
+4151	thunderstorm	뇌우
+4152	thyme	타임
+4153	tiara	티아라
+4154	tick	진드기
+4155	ticket	입장권
+4156	ticket booth	매표소
+4157	tide pool	조수 웅덩이
+4158	tie	넥타이
+4159	tiger	호랑이
+4160	tight	꽉 끼는
+4161	tile	타일 조각
+4162	tile flooring	타일 바닥
+4163	tile roof	기와지붕
+4164	tile wall	타일 벽
+4165	tin	양철 깡통
+4166	tinfoil	알루미늄 포일
+4167	tinsel	반짝이 장식
+4168	tiramisu	티라미수
+4169	tire	타이어
+4170	tissue	화장지(티슈)
+4171	toast	토스트
+4172	toaster	토스터
+4173	tobacco	연초
+4174	tobacco pipe	담배 파이프
+4175	toddler	유아
+4176	toe	발가락
+4177	tofu	두부
+4178	toilet bowl	변기
+4179	toilet seat	변기 시트
+4180	toiletry	세면도구
+4181	tokyo tower	도쿄 타워
+4182	tomato	토마토
+4183	tomato sauce	토마토소스
+4184	tomato soup	토마토 수프
+4185	tomb	무덤(묘)
+4186	tong	집게
+4187	tongs	집게
+4188	tool	도구
+4189	toolbox	공구함
+4190	toothbrush	칫솔
+4191	toothpaste	치약
+4192	toothpick	이쑤시개
+4193	topiary garden	토피어리 정원
+4194	topping	토핑
+4195	torch	횃불
+4196	tornado	토네이도
+4197	tortilla	토르티야
+4198	tortoise	육지거북
+4199	tote bag	토트백
+4200	totem pole	토템폴
+4201	totoro	토토로
+4202	toucan	큰부리새
+4203	touch	만지기
+4204	touchdown	터치다운
+4205	tour	투어
+4206	tour bus	관광버스
+4207	tour guide	여행 가이드
+4208	tourist	관광객
+4209	tourist attraction	관광 명소
+4210	tournament	토너먼트
+4211	tow truck	견인차
+4212	towel	수건(손)
+4213	towel bar	수건걸이
+4214	tower block	고층 아파트
+4215	tower bridge	타워 브리지
+4216	town	소도시
+4217	town square	마을 광장
+4218	toy	장난감
+4219	toy car	장난감 자동차
+4220	toy gun	장난감 총
+4221	toyshop	장난감 가게
+4222	track	선로
+4223	tractor	트랙터
+4224	trade	무역
+4225	tradition	전통
+4226	traditional	전통적인
+4227	traffic	교통
+4228	traffic cone	라바콘
+4229	traffic congestion	교통 혼잡
+4230	traffic jam	정체
+4231	traffic sign	교통 표지
+4232	trail	산책길
+4233	trailer	트레일러
+4234	trailer truck	세미트레일러
+4235	train	기차
+4236	train bridge	기차 다리
+4237	train car	객차
+4238	train interior	기차 내부
+4239	train track	철로
+4240	train window	기차 창문
+4241	trainer	트레이너
+4242	training	훈련
+4243	training bench	운동 벤치
+4244	training ground	훈련장
+4245	trolley	노면 전차
+4246	trampoline	트램펄린
+4247	transformer	변압기
+4248	transparency	투명성
+4249	travel	여행
+4250	tray	쟁반
+4251	treadmill	러닝머신
+4252	treat	간식거리
+4253	tree	나무
+4254	tree branch	나뭇가지(큰)
+4255	tree farm	묘목장
+4256	tree frog	청개구리
+4257	tree house	나무 위의 집
+4258	tree root	나무뿌리
+4259	tree trunk	나무줄기
+4260	trial	재판
+4261	triangle	삼각형
+4262	triathlon	철인 3종 경기
+4263	tribe	부족
+4264	tributary	지류
+4265	trick	묘기
+4266	tricycle	세발자전거
+4267	trim	테두리 장식
+4268	trio	트리오
+4269	tripod	삼각대
+4270	trombone	트롬본
+4271	troop	부대
+4272	trophy	트로피
+4273	trophy cup	우승컵
+4274	tropic	열대
+4275	trout	송어
+4276	truck	화물차
+4277	truck driver	트럭 운전사
+4278	tub	욕조(통)
+4279	tube	관(튜브)
+4280	tugboat	예인선
+4281	tulip	튤립
+4282	tuna	참치
+4283	tundra	툰드라
+4284	tunnel	터널
+4285	turbine	터빈
+4286	turkey	칠면조
+4287	turn	돌리기
+4288	turnip	순무
+4289	turquoise	터키석
+4290	turret	작은 탑
+4291	turtle	거북
+4292	tusk	엄니
+4293	tv actor	TV 배우
+4294	tv cabinet	TV 수납장
+4295	tv drama	TV 드라마
+4296	tv genre	TV 장르
+4297	tv personality	방송인
+4298	tv show	TV 프로그램
+4299	tv sitcom	시트콤
+4300	tv tower	방송탑
+4301	twig	잔가지
+4302	twilight	땅거미
+4303	twin	쌍둥이
+4304	twine	노끈
+4305	twist	비틀기
+4306	type	유형
+4307	type on	타이핑
+4308	typewriter	타자기
+4309	ukulele	우쿨렐레
+4310	ultraman	울트라맨
+4311	umbrella	우산
+4312	underclothes	속옷
+4313	underwater	물속
+4314	unicorn	유니콘
+4315	uniform	제복
+4316	universe	우주(전체)
+4317	university	대학교
+4318	up	위
+4319	urban	도시의
+4320	urinal	소변기
+4321	urn	유골함
+4322	use	사용하기
+4323	utensil	기구(도구)
+4324	utility room	다용도실
+4325	vacuum	진공청소기
+4326	valley	계곡
+4327	valve	밸브
+4328	vampire	뱀파이어
+4329	van	밴
+4330	vanilla	바닐라
+4331	vanity	화장대(테이블)
+4332	variety	다양성
+4333	vase	꽃병
+4334	vault	궁륭
+4335	vector cartoon illustration	벡터 만화
+4336	vector icon	벡터 아이콘
+4337	vegetable	채소
+4338	vegetable garden	텃밭
+4339	vegetable market	채소 시장
+4340	vegetation	식생
+4341	vehicle	차량
+4342	veil	베일
+4343	vein	잎맥
+4344	velvet	벨벳
+4345	vending machine	자판기
+4346	vendor	판매상
+4347	vent	통풍구
+4348	vespa	베스파
+4349	vessel	그릇(용기)
+4350	vest	조끼
+4351	vet	수의사
+4352	veteran	참전 용사
+4353	veterinarians office	동물병원
+4354	viaduct	고가교
+4355	video	동영상
+4356	video camera	비디오카메라
+4357	video game	비디오 게임
+4358	videotape	비디오테이프
+4359	view mirror	백미러
+4360	vigil	철야 추모
+4361	villa	빌라
+4362	village	마을
+4363	vine	포도 덩굴
+4364	vinegar	식초
+4365	vineyard	포도원
+4366	violence	폭력
+4367	violet	제비꽃
+4368	violin	바이올린
+4369	violinist	바이올리니스트
+4370	violist	비올라 연주자
+4371	vision	시야
+4372	visor	선캡
+4373	vodka	보드카
+4374	volcano	화산
+4375	volleyball	배구
+4376	volleyball court	배구장
+4377	volleyball player	배구 선수
+4378	volunteer	자원봉사자
+4379	voyage	항해 여행
+4380	vulture	대머리수리
+4381	waffle	와플
+4382	waffle iron	와플 기계
+4383	wagon	수레
+4384	wagon wheel	마차 바퀴
+4385	waist	허리
+4386	waiter	웨이터
+4387	waiting hall	대합실
+4388	waiting room	대기실
+4389	walk	걷기
+4390	walking	산책하기
+4391	walking cane	산책용 지팡이
+4392	wall clock	벽시계
+4393	wallpaper	벽지
+4394	walnut	호두
+4395	walrus	바다코끼리
+4396	war	전쟁
+4397	warehouse	창고
+4398	warm	따뜻한
+4399	warning sign	경고 표지판
+4400	warrior	전사
+4401	warship	군함
+4402	warthog	혹멧돼지
+4403	wash	씻기
+4404	washer	세탁기
+4405	washing	씻기
+4406	washing machine	세탁기
+4407	wasp	말벌(장수)
+4408	waste	폐기물
+4409	waste container	쓰레기 컨테이너
+4410	watch	손목시계
+4411	water	물
+4412	water bird	물새
+4413	water buffalo	물소(아시아)
+4414	water cooler	정수기(냉온수기)
+4415	water drop	물방울(낙수)
+4416	water feature	수경 시설
+4417	water heater	온수기
+4418	water level	수위
+4419	water lily	수련
+4420	water park	워터파크
+4421	water pipe	수도관
+4422	water purifier	정수기
+4423	water ski	수상 스키
+4424	water sport	수상 스포츠
+4425	water surface	수면
+4426	water tower	급수탑
+4427	watercolor	수채화 물감
+4428	watercolor illustration	수채 일러스트
+4429	watercolor painting	수채화
+4430	waterfall	폭포
+4431	watering can	물뿌리개
+4432	watermark overlay stamp	워터마크
+4433	watermelon	수박
+4434	waterproof jacket	방수 재킷
+4435	waterway	수로
+4436	wave	물결
+4437	wax	밀랍
+4438	weapon	무기
+4439	wear	입기
+4440	weather	날씨
+4441	vane	풍향계
+4442	web	망
+4443	webcam	웹캠
+4444	wedding	결혼식
+4445	wedding ring	결혼반지
+4446	wedding bouquet	부케
+4447	wedding cake	웨딩 케이크
+4448	wedding couple	신랑 신부
+4449	wedding invitation	청첩장
+4450	wedding party	결혼식 하객
+4451	wedding photo	웨딩 사진
+4452	wedding photographer	웨딩 사진작가
+4453	wedding photography	웨딩 촬영
+4454	wedding reception	피로연
+4455	wedge	쐐기
+4456	weed	잡초
+4457	weight	무게
+4458	weight scale	체중계
+4459	welder	용접공
+4460	well	우물
+4461	western food	양식
+4462	western restaurant	양식당
+4463	wet	젖은
+4464	wet bar	홈바
+4465	wet suit	잠수복
+4466	wetland	습지
+4467	wetsuit	잠수복
+4468	whale	고래
+4469	whale shark	고래상어
+4470	wheat	밀
+4471	wheat field	밀밭
+4472	wheel	바퀴
+4473	wheelchair	휠체어
+4474	wheelie	윌리
+4475	whipped cream	휘핑크림
+4476	whisk	거품기
+4477	whisker	수염(동물)
+4478	whiskey	위스키
+4479	whistle	호루라기
+4480	white	흰색
+4481	white house	백악관
+4482	white wine	화이트 와인
+4483	whiteboard	화이트보드
+4484	wicket	위켓
+4485	wide	넓은
+4486	wield	휘두르기
+4487	wig	가발
+4488	Wii	Wii
+4489	Wii controller	Wii 컨트롤러
+4490	wild	야생의
+4491	wildebeest	누
+4492	wildfire	들불
+4493	wildflower	야생화
+4494	wildlife	야생 동물
+4495	willow	버드나무
+4496	wind	바람
+4497	wind chime	풍경(종)
+4498	wind farm	풍력 발전 단지
+4499	wind turbine	풍력 터빈
+4500	windmill	풍차
+4501	window	창문
+4502	window box	창가 화분
+4503	window display	진열창 디스플레이
+4504	window frame	창틀
+4505	window screen	방충망
+4506	window seat	창가 자리
+4507	window sill	창턱
+4508	wiper	와이퍼
+4509	windshield	앞유리
+4510	windy	바람 부는
+4511	wine bottle	와인병
+4512	wine cooler	와인 쿨러
+4513	wine cabinet	와인 장
+4514	wine cellar	와인 저장고
+4515	wine glass	와인잔
+4516	wine rack	와인 랙
+4517	wine tasting	와인 시음
+4518	winery	와이너리
+4519	wing	날개
+4520	winter	겨울
+4521	winter melon	동아
+4522	winter morning	겨울 아침
+4523	winter scene	겨울 풍경
+4524	winter sport	겨울 스포츠
+4525	winter storm	겨울 폭풍
+4526	wire	철사
+4527	wisteria	등나무
+4528	witch	마녀
+4529	witch hat	마녀 모자
+4530	wok	웍
+4531	wolf	늑대
+4532	woman	여자
+4533	wood	나무(목재)
+4534	wood duck	아메리카원앙
+4535	wood floor	나무 바닥
+4536	wood wall	나무 벽
+4537	wood-burning stove	장작 난로
+4538	wooden spoon	나무 주걱
+4539	woodland	삼림 지대
+4540	woodpecker	딱따구리
+4541	woodworking plane	대패
+4542	wool	양모
+4543	job	일
+4544	work card	사원증
+4545	workbench	작업대
+4546	worker	노동자
+4547	workplace	직장
+4548	workshop	작업실(공방)
+4549	world	세계
+4550	worm	벌레(지렁이)
+4551	worship	예배
+4552	wound	상처
+4553	wrap	랩
+4554	wrap dress	랩 드레스
+4555	wrapping paper	포장지
+4556	wrestle	레슬링
+4557	wrestler	레슬링 선수
+4558	wrinkle	주름
+4559	wristband	손목 밴드
+4560	write	쓰기
+4561	writer	작가(문학)
+4562	writing	글쓰기
+4563	writing brush	붓(서예)
+4564	writing desk	책상
+4565	yacht	요트
+4566	yak	야크
+4567	yard	마당
+4568	yellow	노란색
+4569	yoga	요가
+4570	yoga mat	요가 매트
+4571	yoghurt	요구르트
+4572	yoke	멍에
+4573	yolk	노른자
+4574	youth	청년
+4575	youth hostel	유스호스텔
+4576	yurt	유르트
+4577	zebra	얼룩말
+4578	zebra crossing	줄무늬 횡단보도
+4579	zen garden	선 정원
+4580	zip	지퍼
+4581	zipper	지퍼
+4582	zombie	좀비
+4583	zongzi	쫑쯔
+4584	zoo	동물원

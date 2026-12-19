@@ -1,0 +1,4596 @@
+# Anzeigenamen der KI-Stichwoerter auf Indonesisch, Fassung 1.
+# Grundlage: das Vokabular von RAM++ (ram-plus-tags-v1.txt, 4585 Begriffe,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# Die englischen Begriffe stammen aus RAM++ (Recognize Anything Plus, Apache License 2.0, siehe
+# THIRD-PARTY-NOTICES.txt); die Spalte Anzeige ist eine Uebersetzung fuer FerrumPix.
+# Spalten, durch einen Tab getrennt: Index der Modellausgabe (Zeile der Liste, ab 0),
+# kanonischer englischer Begriff, Anzeige, freiwillig fruehere Anzeigen (siehe AiTagNames-de.tsv).
+# Gespeichert wird immer der kanonische Begriff; diese Datei aendert Anzeige und Suche und,
+# wenn diese Sprache fuer XMP gewaehlt ist, das Wort in der Beistelldatei. Weitere Sprachen
+# kommen als AiTagNames-<Sprachkuerzel>.tsv in derselben Form dazu.
+# Sprache: id (Indonesisch). Die Anzeige folgt der Bedeutung, die in AiTagNames-de.tsv gewaehlt wurde.
+0	3D CG rendering	grafis komputer 3D
+1	3D glasses	kacamata 3D
+2	abacus	sempoa
+3	abalone	abalon
+4	monastery	biara
+5	belly	perut
+6	academy	akademi
+7	accessory	aksesori
+8	accident	kecelakaan
+9	accordion	akordeon
+10	acorn	biji ek
+11	acrylic paint	cat akrilik
+12	act	pertunjukan
+13	action	aksi
+14	action film	film aksi
+15	activity	aktivitas
+16	actor	aktor
+17	adaptation	adaptasi
+18	add	penambahan
+19	adhesive tape	selotip
+20	adjust	penyesuaian
+21	adult	orang dewasa
+22	adventure	petualangan
+23	advertisement	iklan
+24	antenna	antena
+25	aerobics	aerobik
+26	spray can	kaleng semprot
+27	afro	rambut afro
+28	agriculture	pertanian
+29	aid	bantuan
+30	air conditioner	pendingin ruangan
+31	air conditioning	sistem pendingin udara
+32	air sock	kantong angin
+33	aircraft cabin	kabin pesawat
+34	aircraft model	model pesawat
+35	air field	lapangan terbang
+36	air line	maskapai penerbangan
+37	airliner	pesawat penumpang
+38	airman	penerbang
+39	plane	pesawat terbang
+40	airplane window	jendela pesawat
+41	airport	bandara
+42	airport runway	landasan pacu
+43	airport terminal	terminal bandara
+44	airship	kapal udara
+45	airshow	pertunjukan udara
+46	aisle	lorong
+47	alarm	alarm
+48	alarm clock	jam weker
+49	mollymawk	albatros
+50	album	album
+51	album cover	sampul album
+52	alcohol	alkohol
+53	alcove	ceruk
+54	algae	alga
+55	alley	gang
+56	almond	almon
+57	aloe vera	lidah buaya
+58	alp	padang rumput alpen
+59	alpaca	alpaka
+60	alphabet	alfabet
+61	german shepherd	anjing gembala Jerman
+62	altar	altar
+63	amber	ambar
+64	ambulance	ambulans
+65	bald eagle	elang botak
+66	American shorthair	kucing American Shorthair
+67	amethyst	kecubung
+68	amphitheater	amfiteater
+69	amplifier	penguat suara
+70	amusement park	taman hiburan
+71	amusement ride	wahana permainan
+72	anchor	jangkar
+73	ancient	kuno
+74	anemone	anemon
+75	angel	malaikat
+76	angle	sudut
+77	animal	hewan
+78	animal sculpture	patung hewan
+79	animal shelter	penampungan hewan
+80	animation	animasi
+81	animation film	film animasi
+82	animator	animator
+83	anime	anime
+84	ankle	pergelangan kaki
+85	anklet	gelang kaki
+86	anniversary	hari jadi
+87	trench coat	jas hujan panjang
+88	ant	semut
+89	antelope	antelop
+90	antique	barang antik
+91	antler	tanduk rusa
+92	anvil	landasan tempa
+93	apartment	apartemen
+94	ape	kera
+95	app	aplikasi
+96	app icon	ikon aplikasi
+97	appear	kemunculan
+98	appearance	penampilan
+99	appetizer	hidangan pembuka
+100	applause	tepuk tangan
+101	apple	apel
+102	apple juice	jus apel
+103	apple pie	pai apel
+104	apple tree	pohon apel
+105	applesauce	saus apel
+106	appliance	peralatan rumah tangga
+107	appointment	janji temu
+108	approach	pendekatan
+109	apricot	aprikot
+110	apron	celemek
+111	aqua	biru akua
+112	aquarium	akuarium
+113	aquarium fish	ikan akuarium
+114	aqueduct	akuaduk
+115	arcade	arena permainan
+116	arcade machine	mesin arkade
+117	arch	lengkungan
+118	arch bridge	jembatan lengkung
+119	archaelogical excavation	penggalian arkeologi
+120	archery	panahan
+121	archipelago	kepulauan
+122	architect	arsitek
+123	architecture	arsitektur
+124	archive	arsip
+125	archway	gapura lengkung
+126	area	area
+127	arena	arena
+128	argument	pertengkaran
+129	arm	lengan
+130	armadillo	armadilo
+131	armband	ban lengan
+132	armchair	kursi berlengan
+133	armoire	lemari pakaian
+134	armor	baju zirah
+135	army	tentara
+136	army base	pangkalan militer
+137	army tank	tank
+138	array	susunan
+139	arrest	penangkapan
+140	arrow	anak panah
+141	art	seni
+142	art exhibition	pameran seni
+143	art gallery	galeri seni
+144	art print	cetakan seni
+145	art school	sekolah seni
+146	art studio	studio seni
+147	art vector illustration	ilustrasi vektor
+148	artichoke	artichoke
+149	article	artikel
+150	artifact	artefak
+151	artist	seniman
+152	artists loft	loteng seniman
+153	ash	abu
+154	ashtray	asbak
+155	asia temple	kuil Asia
+156	asparagus	asparagus
+157	asphalt road	jalan aspal
+158	assemble	perakitan
+159	assembly	pertemuan
+160	assembly line	jalur perakitan
+161	association	perkumpulan
+162	astronaut	astronaut
+163	astronomer	astronom
+164	athlete	atlet
+165	athletic	atletis
+166	atlas	atlas
+167	atm	ATM
+168	atmosphere	atmosfer
+169	atrium	atrium
+170	attach	pemasangan
+171	fighter jet	jet tempur
+172	attend	kehadiran
+173	attraction	objek wisata
+174	atv	ATV
+175	eggplant	terong
+176	auction	lelang
+177	audi	Audi
+178	audio	audio
+179	auditorium	auditorium
+180	aurora	aurora
+181	author	penulis
+182	auto factory	pabrik mobil
+183	auto mechanic	montir mobil
+184	auto part	suku cadang mobil
+185	auto show	pameran otomotif
+186	auto showroom	dealer mobil
+187	car battery	aki mobil
+188	automobile make	merek mobil
+189	automobile model	model mobil
+190	motor vehicle	kendaraan bermotor
+191	autumn	musim gugur
+192	autumn forest	hutan musim gugur
+193	autumn leave	daun musim gugur
+194	autumn park	taman musim gugur
+195	autumn tree	pohon musim gugur
+196	avatar	avatar
+197	avenue	jalan raya berpohon
+198	aviator sunglasses	kacamata aviator
+199	avocado	alpukat
+200	award	penghargaan
+201	award ceremony	upacara penghargaan
+202	award winner	pemenang penghargaan
+203	shed	gudang
+204	ax	kapak
+205	azalea	azalea
+206	baboon	babun
+207	baby	bayi
+208	baby bottle	botol bayi
+209	baby carriage	kereta bayi
+210	baby clothe	pakaian bayi
+211	baby elephant	anak gajah
+212	baby food	makanan bayi
+213	baby seat	kursi bayi
+214	baby shower	pesta bayi
+215	back	punggung
+216	backdrop	latar panggung
+217	backlight	cahaya latar
+218	backpack	ransel
+219	backyard	halaman belakang
+220	bacon	bacon
+221	badge	lencana
+222	badger	luak
+223	badlands	tanah tandus
+224	badminton	bulu tangkis
+225	badminton racket	raket bulu tangkis
+226	bag	tas
+227	bagel	bagel
+228	bagpipe	bagpipe
+229	baguette	baguette
+230	bait	umpan
+231	baked goods	kue dan roti
+232	baker	tukang roti
+233	bakery	toko roti
+234	baking	memanggang kue
+235	baking sheet	loyang
+236	balance	keseimbangan
+237	balance car	hoverboard
+238	balcony	balkon
+239	ball	bola
+240	ball pit	kolam bola
+241	ballerina	balerina
+242	ballet	balet
+243	ballet dancer	penari balet
+244	ballet skirt	rok balet
+245	balloon	balon
+246	balloon arch	gapura balon
+247	baseball player	pemain bisbol
+248	ballroom	ruang dansa
+249	bamboo	bambu
+250	bamboo forest	hutan bambu
+251	banana	pisang
+252	banana bread	roti pisang
+253	banana leaf	daun pisang
+254	banana tree	pohon pisang
+255	band	band musik
+256	band aid	plester luka
+257	bandage	perban
+258	headscarf	kerudung
+259	bandeau	bandeau
+260	bangs	poni
+261	bracelet	gelang
+262	balustrade	balustrade
+263	banjo	banjo
+264	bank	bank
+265	bank card	kartu bank
+266	bank vault	ruang brankas
+267	banknote	uang kertas
+268	banner	spanduk
+269	banquet	perjamuan
+270	banquet hall	aula perjamuan
+271	banyan tree	pohon beringin
+272	baozi	bakpao
+273	baptism	pembaptisan
+274	bar	bar
+275	bar code	kode batang
+276	bar stool	kursi bar
+277	barbecue	barbekyu
+278	barbecue grill	panggangan
+279	barbell	barbel
+280	barber	tukang cukur
+281	barber shop	pangkas rambut
+282	barbie	Barbie
+283	barge	tongkang
+284	barista	barista
+285	bark	kulit kayu
+286	barley	jelai
+287	barn	lumbung
+288	barn owl	burung serak
+289	barn door	pintu lumbung
+290	barrel	tong
+291	barricade	barikade
+292	barrier	pembatas
+293	handcart	gerobak dorong
+294	bartender	bartender
+295	baseball	bisbol
+296	baseball base	base bisbol
+297	baseball bat	pemukul bisbol
+298	baseball hat	topi bisbol
+299	baseball stadium	stadion bisbol
+300	baseball game	pertandingan bisbol
+301	baseball glove	sarung tangan bisbol
+302	baseball pitcher	pelempar bisbol
+303	baseball team	tim bisbol
+304	baseball uniform	seragam bisbol
+305	basement	ruang bawah tanah
+306	basil	kemangi
+307	basin	baskom
+308	basket	keranjang
+309	basket container	wadah keranjang
+310	basketball	bola basket
+311	basketball backboard	papan pantul basket
+312	basketball coach	pelatih basket
+313	basketball court	lapangan basket
+314	basketball game	pertandingan basket
+315	basketball hoop	ring basket
+316	basketball player	pemain basket
+317	basketball stadium	gedung basket
+318	basketball team	tim basket
+319	bass	bas
+320	bass guitar	gitar bas
+321	bass horn	tuba
+322	bassist	pemain bas
+323	bat	kelelawar
+324	bath	mandi
+325	bath heater	pemanas kamar mandi
+326	bath mat	keset kamar mandi
+327	bath towel	handuk mandi
+328	swimwear	pakaian renang
+329	bathrobe	jubah mandi
+330	bathroom	kamar mandi
+331	bathroom accessory	aksesori kamar mandi
+332	bathroom cabinet	lemari kamar mandi
+333	bathroom door	pintu kamar mandi
+334	bathroom mirror	cermin kamar mandi
+335	bathroom sink	wastafel
+336	toilet paper	tisu toilet
+337	bathroom window	jendela kamar mandi
+338	batman	Batman
+339	wand	tongkat sihir
+340	batter	pemukul (bisbol)
+341	battery	baterai
+342	battle	pertempuran
+343	battle rope	tali latihan
+344	battleship	kapal perang
+345	bay	teluk
+346	bay bridge	Bay Bridge
+347	bay window	jendela menjorok
+348	bayberry	yangmei
+349	bazaar	bazar
+350	beach	pantai
+351	beach ball	bola pantai
+352	beach chair	kursi pantai
+353	beach house	rumah pantai
+354	beach hut	pondok pantai
+355	beach towel	handuk pantai
+356	beach volleyball	voli pantai
+357	lighthouse	mercusuar
+358	bead	manik-manik
+359	beagle	beagle
+360	beak	paruh
+361	beaker	gelas kimia
+362	beam	balok
+363	bean	buncis
+364	bean bag chair	kursi bean bag
+365	beanbag	kursi bean bag
+366	bear	beruang
+367	bear cub	anak beruang
+368	beard	janggut
+369	beast	binatang buas
+370	beat	pukulan
+371	beautiful	indah
+372	beauty	kecantikan
+373	beauty salon	salon kecantikan
+374	beaver	berang-berang
+375	bed	tempat tidur
+376	bedcover	penutup kasur
+377	bed frame	rangka tempat tidur
+378	bedroom	kamar tidur
+379	bedding	seprai
+380	bedpan	pispot
+381	bedroom window	jendela kamar tidur
+382	bedside lamp	lampu samping tempat tidur
+383	bee	lebah
+384	beech tree	pohon beech
+385	beef	daging sapi
+386	beekeeper	peternak lebah
+387	beeper	pager
+388	beer	bir
+389	beer bottle	botol bir
+390	beer can	kaleng bir
+391	beer garden	taman bir
+392	beer glass	gelas bir
+393	beer hall	aula bir
+394	beet	bit
+395	beetle	kumbang
+396	beige	krem
+397	clock	jam
+398	bell pepper	paprika
+399	bell tower	menara lonceng
+400	belt	ikat pinggang
+401	belt buckle	gesper
+402	bench	bangku
+403	bend	tikungan
+404	bengal tiger	harimau Benggala
+405	bento	bento
+406	beret	baret
+407	berry	buah beri
+408	berth	ranjang kapal
+409	beverage	minuman
+410	bib	slaber
+411	bibimbap	bibimbap
+412	bible	Alkitab
+413	bichon	bichon
+414	bicycle	sepeda
+415	bicycle helmet	helm sepeda
+416	bicycle wheel	roda sepeda
+417	biker	pengendara motor
+418	bidet	bidet
+419	big ben	Big Ben
+420	bike lane	lajur sepeda
+421	bike path	jalur sepeda
+422	bike racing	balap sepeda
+423	bike ride	bersepeda
+424	bikini	bikini
+425	bikini top	atasan bikini
+426	bill	tagihan
+427	billard	biliar
+428	billboard	papan reklame
+429	billiard table	meja biliar
+430	bin	tempat sampah
+431	binder	map ordner
+432	binocular	teropong
+433	biology laboratory	laboratorium biologi
+434	biplane	pesawat biplan
+435	birch	pohon birch
+436	birch tree	pohon birch
+437	bird	burung
+438	bird bath	tempat minum burung
+439	bird feeder	tempat makan burung
+440	bird house	rumah burung
+441	bird nest	sarang burung
+442	birdbath	tempat minum burung
+443	bird cage	sangkar burung
+444	birth	kelahiran
+445	birthday	ulang tahun
+446	birthday cake	kue ulang tahun
+447	birthday candle	lilin ulang tahun
+448	birthday card	kartu ulang tahun
+449	birthday party	pesta ulang tahun
+450	biscuit	biskuit
+451	bishop	uskup
+452	bison	bison
+453	bit	potongan
+454	bite	gigitan
+455	black	hitam
+456	black sheep	domba hitam
+457	blackberry	blackberry
+458	blackbird	burung hitam
+459	blackboard	papan tulis
+460	blacksmith	pandai besi
+461	blade	bilah
+462	blanket	selimut
+463	sports coat	jas
+464	bleacher	tribun
+465	blender	blender
+466	blessing	berkat
+467	blind	kerai
+468	eye mask	penutup mata
+469	flasher	lampu kedip
+470	snowstorm	badai salju
+471	block	blok
+472	blog	blog
+473	blood	darah
+474	bloom	mekar
+475	blossom	bunga mekar
+476	blouse	blus
+477	blow	tiupan
+478	hair drier	pengering rambut
+479	blowfish	ikan buntal
+480	blue	biru
+481	blue artist	seniman biru
+482	blue jay	burung blue jay
+483	blue sky	langit biru
+484	blueberry	blueberry
+485	bluebird	burung bluebird
+486	pig	babi
+487	board	papan
+488	board eraser	penghapus papan tulis
+489	board game	permainan papan
+490	boardwalk	jalan papan
+491	boat	perahu
+492	boat deck	dek perahu
+493	boat house	rumah perahu
+494	paddle	dayung
+495	boat ride	naik perahu
+496	bobfloat	pelampung pancing
+497	bobcat	kucing hutan merah
+498	body	tubuh
+499	bodyboard	bodyboard
+500	bodybuilder	binaragawan
+501	boiled egg	telur rebus
+502	boiler	ketel uap
+503	bolo tie	dasi bolo
+504	bolt	baut
+505	bomb	bom
+506	bomber	pesawat pengebom
+507	bonasa umbellu	ayam hutan ruffed
+508	bone	tulang
+509	bonfire	api unggun
+510	bonnet	topi bonnet
+511	bonsai	bonsai
+512	book	buku
+513	book cover	sampul buku
+514	bookcase	lemari buku
+515	folder	map
+516	bookmark	pembatas buku
+517	bookshelf	rak buku
+518	bookstore	toko buku
+519	boom microphone	mikrofon boom
+520	boost	dorongan
+521	boot	sepatu bot
+522	border	perbatasan
+523	Border collie	border collie
+524	botanical garden	kebun raya
+525	bottle	botol
+526	bottle cap	tutup botol
+527	bottle opener	pembuka botol
+528	bottle screw	turnbuckle
+529	bougainvillea	bugenvil
+530	boulder	batu besar
+531	bouquet	buket bunga
+532	boutique	butik
+533	boutique hotel	hotel butik
+534	bow	pita
+535	bow tie	dasi kupu-kupu
+536	bow window	jendela menjorok
+537	bowl	mangkuk
+538	bowling	boling
+539	bowling alley	arena boling
+540	bowling ball	bola boling
+541	bowling equipment	perlengkapan boling
+542	box	kotak
+543	box girder bridge	jembatan gelagar kotak
+544	box turtle	kura-kura kotak
+545	boxer	petinju
+546	underdrawers	celana dalam
+547	boxing	tinju
+548	boxing glove	sarung tinju
+549	boxing ring	ring tinju
+550	boy	anak laki-laki
+551	brace	kawat gigi
+552	bracket	braket
+553	braid	kepang
+554	brain	otak
+555	brake	rem
+556	brake light	lampu rem
+557	branch	dahan
+558	brand	merek
+559	brandy	brendi
+560	brass	kuningan
+561	brass plaque	plakat kuningan
+562	bread	roti
+563	breadbox	kotak roti
+564	break	istirahat
+565	breakfast	sarapan
+566	seawall	tembok laut
+567	chest	dada
+568	brewery	pabrik bir
+569	brick	batu bata
+570	brick building	bangunan bata
+571	wall	dinding
+572	brickwork	susunan bata
+573	wedding dress	gaun pengantin
+574	bride	pengantin wanita
+575	groom	pengantin pria
+576	bridesmaid	pendamping pengantin wanita
+577	bridge	jembatan
+578	bridle	tali kekang
+579	briefcase	tas kerja
+580	bright	terang
+581	brim	pinggiran topi
+582	broach	bros
+583	broadcasting	penyiaran
+584	broccoli	brokoli
+585	bronze	perunggu
+586	bronze medal	medali perunggu
+587	bronze sculpture	patung perunggu
+588	bronze statue	arca perunggu
+589	brooch	bros
+590	creek	sungai kecil
+591	broom	sapu
+592	broth	kaldu
+593	brown	cokelat (warna)
+594	brown bear	beruang cokelat
+595	brownie	brownies
+596	brunch	brunch
+597	brunette	wanita berambut cokelat
+598	brush	sikat
+599	coyote	koyote
+600	brussels sprout	kubis Brussel
+601	bubble	gelembung
+602	bubble gum	permen karet
+603	bubble tea	bubble tea
+604	bucket cabinet	lemari ember
+605	shield	perisai
+606	bud	kuncup
+607	buddha	Buddha
+608	buffalo	kerbau
+609	buffet	prasmanan
+610	bug	serangga
+611	build	membangun
+612	builder	pekerja bangunan
+613	building	gedung
+614	building block	balok mainan
+615	building facade	fasad gedung
+616	building material	bahan bangunan
+617	lamp	lampu
+618	bull	banteng
+619	bulldog	buldog
+620	bullet	peluru
+621	bullet train	kereta cepat
+622	bulletin board	papan pengumuman
+623	bulletproof vest	rompi antipeluru
+624	bullfighting	adu banteng
+625	megaphone	megafon
+626	bullring	arena adu banteng
+627	bumblebee	lebah tukang
+628	bumper	bemper
+629	roll	roti bulat
+630	bundle	bundel
+631	bungee	bungee
+632	bunk bed	ranjang susun
+633	bunker	bunker
+634	bunny	kelinci kecil
+635	buoy	pelampung
+636	bureau	biro
+637	burial chamber	ruang makam
+638	burn	luka bakar
+639	burrito	burrito
+640	bus	bus
+641	bus driver	sopir bus
+642	bus interior	interior bus
+643	bus station	terminal bus
+644	bus stop	halte bus
+645	bus window	jendela bus
+646	bush	semak
+647	business	bisnis
+648	business card	kartu nama
+649	business executive	eksekutif
+650	business suit	setelan bisnis
+651	business team	tim bisnis
+652	business woman	pengusaha wanita
+653	businessman	pengusaha
+654	bust	patung dada
+655	butcher	tukang daging
+656	butchers shop	toko daging
+657	butte	bukit butte
+658	butter	mentega
+659	cream	krim
+660	butterfly	kupu-kupu
+661	butterfly house	rumah kupu-kupu
+662	button	kancing
+663	buttonwood	pohon platan
+664	buy	membeli
+665	taxi	taksi
+666	cabana	kabin pantai
+667	cabbage	kubis
+668	cabin	pondok
+669	cabin car	gerbong kabin
+670	cabinet	lemari
+671	cabinetry	lemari dinding
+672	cable	kabel
+673	cable car	kereta gantung
+674	cactus	kaktus
+675	cafe	kafe
+676	canteen	kantin
+677	cage	kandang
+678	cake	kue
+679	cake stand	stan kue
+680	calculator	kalkulator
+681	caldron	kuali
+682	calendar	kalender
+683	calf	anak sapi
+684	call	panggilan telepon
+685	phone box	kotak telepon
+686	calligraphy	kaligrafi
+687	calm	tenang
+688	camcorder	kamera video
+689	camel	unta
+690	camera	kamera
+691	camera lens	lensa kamera
+692	camouflage	kamuflase
+693	camp	perkemahan
+694	camper	mobil karavan
+695	campfire	api unggun kemah
+696	camping	berkemah
+697	campsite	tempat berkemah
+698	campus	kampus
+699	can	kaleng
+700	can opener	pembuka kaleng
+701	canal	kanal
+702	canary	kenari
+703	cancer	kanker
+704	candle	lilin
+705	candle holder	tempat lilin
+706	candy	permen
+707	candy bar	cokelat batangan
+708	candy cane	permen tongkat
+709	candy store	toko permen
+710	cane	tongkat jalan
+711	jar	toples
+712	cannon	meriam
+713	canopy	kanopi
+714	canopy bed	ranjang kanopi
+715	cantaloupe	melon kantalup
+716	cantilever bridge	jembatan kantilever
+717	canvas	kanvas
+718	canyon	ngarai
+719	cap	topi
+720	cape	jubah pendek
+721	cape cod	Cape Cod
+722	cappuccino	cappuccino
+723	capsule	kapsul
+724	captain	kapten
+725	capture	tangkapan
+726	car	mobil
+727	car dealership	diler mobil
+728	car door	pintu mobil
+729	car interior	interior mobil
+730	car logo	logo mobil
+731	car mirror	kaca spion
+732	parking lot	tempat parkir
+733	car seat	jok mobil
+734	car show	pertunjukan mobil
+735	car wash	cuci mobil
+736	car window	jendela mobil
+737	caramel	karamel
+738	card	kartu
+739	card game	permainan kartu
+740	cardboard	kardus
+741	cardboard box	kotak kardus
+742	cardigan	kardigan
+743	cardinal	kardinal
+744	cargo	muatan
+745	cargo aircraft	pesawat kargo
+746	cargo ship	kapal kargo
+747	caribbean	Karibia
+748	carnation	anyelir
+749	carnival	karnaval
+750	carnivore	karnivora
+751	carousel	komidi putar
+752	carp	ikan mas
+753	carpenter	tukang kayu
+754	carpet	karpet
+755	slipper	sandal rumah
+756	house finch	burung finch rumah
+757	coach	pelatih
+758	dalmatian	dalmatian
+759	aircraft carrier	kapal induk
+760	carrot	wortel
+761	carrot cake	kue wortel
+762	carry	membawa
+763	cart	kereta dorong
+764	carton	karton
+765	cartoon	kartun
+766	cartoon character	tokoh kartun
+767	cartoon illustration	ilustrasi kartun
+768	cartoon style	gaya kartun
+769	carve	mengukir
+770	case	kotak pelindung
+771	cash	uang tunai
+772	cashew	kacang mete
+773	casino	kasino
+774	casserole	kaserol
+775	cassette	kaset
+776	cassette deck	dek kaset
+777	plaster bandage	gips
+778	casting	pengecoran
+779	castle	kastil
+780	cat	kucing
+781	cat bed	kasur kucing
+782	cat food	makanan kucing
+783	cat furniture	perabot kucing
+784	cat tree	pohon garukan kucing
+785	catacomb	katakombe
+786	catamaran	katamaran
+787	catamount	puma
+788	catch	menangkap
+789	catcher	penangkap
+790	caterpillar	ulat
+791	catfish	ikan lele
+792	cathedral	katedral
+793	cattle	sapi
+794	catwalk	catwalk
+795	catwalk show	peragaan busana
+796	cauliflower	kembang kol
+797	cave	gua
+798	caviar	kaviar
+799	CD	CD
+800	CD player	pemutar CD
+801	cedar	cedar
+802	ceiling	langit-langit
+803	ceiling fan	kipas angin langit-langit
+804	celebrate	merayakan
+805	celebration	perayaan
+806	celebrity	selebriti
+807	celery	seledri
+808	cello	selo
+809	smartphone	ponsel pintar
+810	cement	semen
+811	graveyard	kuburan
+812	centerpiece	hiasan meja
+813	centipede	lipan
+814	ceramic	keramik
+815	ceramic tile	ubin keramik
+816	cereal	sereal
+817	ceremony	upacara
+818	certificate	sertifikat
+819	chain	rantai
+820	chain saw	gergaji mesin
+821	chair	kursi
+822	chairlift	kursi gantung
+823	daybed	dipan
+824	chalet	chalet
+825	chalice	cawan
+826	chalk	kapur tulis
+827	chamber	ruang
+828	chameleon	bunglon
+829	champagne	sampanye
+830	champagne flute	gelas sampanye
+831	champion	juara
+832	championship	kejuaraan
+833	chandelier	lampu gantung kristal
+834	changing table	meja ganti popok
+835	channel	selat
+836	chap	lelaki
+837	chapel	kapel
+838	character sculpture	patung tokoh
+839	charcoal	arang
+840	charge	pengisian daya
+841	charger	pengisi daya
+842	chariot	kereta perang
+843	charity	amal
+844	charity event	acara amal
+845	charm	liontin hiasan
+846	graph	grafik
+847	chase	pengejaran
+848	chassis	sasis
+849	check	cek
+850	checkbook	buku cek
+851	chessboard	papan catur
+852	checklist	daftar periksa
+853	cheer	sorak-sorai
+854	cheerlead	pemandu sorak
+855	cheese	keju
+856	cheeseburger	burger keju
+857	cheesecake	kue keju
+858	cheetah	cheetah
+859	chef	koki
+860	chemical compound	senyawa kimia
+861	chemist	ahli kimia
+862	chemistry	kimia
+863	chemistry lab	laboratorium kimia
+864	cheongsam	cheongsam
+865	cherry	ceri
+866	cherry blossom	bunga sakura
+867	cherry tomato	tomat ceri
+868	cherry tree	pohon ceri
+869	chess	catur
+870	chestnut	kastanye
+871	chicken	ayam
+872	chicken breast	dada ayam
+873	chicken coop	kandang ayam
+874	chicken salad	salad ayam
+875	chicken wing	sayap ayam
+876	garbanzo	kacang arab
+877	chiffonier	lemari laci
+878	chihuahua	chihuahua
+879	child	anak
+880	child actor	aktor cilik
+881	childs room	kamar anak
+882	chile	cabai
+883	chili dog	hot dog cabai
+884	chimney	cerobong asap
+885	chimpanzee	simpanse
+886	chinaware	porselen
+887	chinese cabbage	sawi putih
+888	chinese garden	taman Tiongkok
+889	chinese knot	simpul Tiongkok
+890	chinese rose	mawar Tiongkok
+891	chinese tower	menara Tiongkok
+892	chip	cip
+893	chipmunk	tupai tanah
+894	chisel	pahat
+895	chocolate	cokelat
+896	chocolate bar	cokelat batang
+897	chocolate cake	kue cokelat
+898	chocolate chip	keping cokelat
+899	chocolate chip cookie	kue kering cokelat
+900	chocolate milk	susu cokelat
+901	chocolate mousse	mousse cokelat
+902	truffle	truffle
+903	choir	paduan suara
+904	kitchen knife	pisau dapur
+905	cutting board	talenan
+906	chopstick	sumpit
+907	christmas	Natal
+908	christmas ball	bola hiasan Natal
+909	christmas card	kartu Natal
+910	christmas decoration	dekorasi Natal
+911	christmas dinner	makan malam Natal
+912	christmas eve	malam Natal
+913	christmas hat	topi Natal
+914	christmas light	lampu hias
+915	christmas market	pasar Natal
+916	christmas ornament	ornamen pohon Natal
+917	christmas tree	pohon Natal
+918	chrysanthemum	krisan
+919	church	gereja
+920	church tower	menara gereja
+921	cider	sari apel fermentasi
+922	cigar	cerutu
+923	cigar box	kotak cerutu
+924	cigarette	rokok
+925	cigarette case	tempat rokok
+926	waistband	pinggang celana
+927	cinema	bioskop
+928	photographer	fotografer
+929	cinnamon	kayu manis
+930	circle	lingkaran
+931	circuit	sirkuit
+932	circuit board	papan sirkuit
+933	circus	sirkus
+934	water tank	tangki air
+935	citrus fruit	buah jeruk
+936	city	kota
+937	city bus	bus kota
+938	city hall	balai kota
+939	city nightview	kota di malam hari
+940	city park	taman kota
+941	city skyline	cakrawala kota
+942	city square	alun-alun kota
+943	city street	jalan kota
+944	city wall	tembok kota
+945	city view	pemandangan kota
+946	clam	kerang
+947	clarinet	klarinet
+948	clasp	pengait
+949	class	kelas
+950	classic	klasik
+951	classroom	ruang kelas
+952	clavicle	tulang selangka
+953	claw	cakar
+954	clay	tanah liat
+955	pottery	gerabah
+956	clean	bersih-bersih
+957	clean room	ruang bersih
+958	cleaner	petugas kebersihan
+959	cleaning product	produk pembersih
+960	clear	cerah
+961	cleat	sepatu pul
+962	clementine	klementin
+963	client	klien
+964	cliff	tebing
+965	climb	memanjat
+966	climb mountain	mendaki gunung
+967	climber	pemanjat
+968	clinic	klinik
+969	clip	penjepit
+970	clip art	clip art
+971	clipboard	papan klip
+972	clipper	alat cukur rambut
+973	clivia	clivia
+974	cloak	mantel
+975	clogs	bakiak
+976	close-up	jarak dekat
+977	closet	lemari dinding (tanam)
+978	cloth	kain
+979	clothe	pakaian
+980	clothing	pakaian
+981	clothespin	jepitan jemuran
+982	clothesline	tali jemuran
+983	clothing store	toko pakaian
+984	cloud	awan
+985	cloud forest	hutan awan
+986	cloudy	berawan
+987	clover	semanggi
+988	joker	joker
+989	clown fish	ikan badut
+990	club	klub
+991	clutch	kopling
+992	clutch bag	tas tangan clutch
+993	coal	batu bara
+994	coast	pesisir
+995	coat	mantel panjang
+996	coatrack	gantungan mantel
+997	cob	tongkol jagung
+998	cock	ayam jantan
+999	cockatoo	kakaktua
+1000	cocker	cocker spaniel
+1001	cockpit	kokpit
+1002	roach	kecoak
+1003	cocktail	koktail
+1004	cocktail dress	gaun koktail
+1005	cocktail shaker	pengocok koktail
+1006	cocktail table	meja kecil
+1007	cocoa	kakao
+1008	coconut	kelapa
+1009	coconut tree	pohon kelapa
+1010	coffee	kopi
+1011	coffee bean	biji kopi
+1012	coffee cup	cangkir kopi
+1013	coffee machine	mesin kopi
+1014	coffee shop	kafe
+1015	coffeepot	teko kopi
+1016	coffin	peti mati
+1017	cognac	konyak
+1018	spiral	spiral
+1019	coin	koin
+1020	coke	kola
+1021	colander	saringan
+1022	cold	dingin
+1023	slaw	salad kol
+1024	collaboration	kolaborasi
+1025	collage	kolase
+1026	collection	koleksi
+1027	college student	mahasiswa
+1028	sheepdog	anjing gembala
+1029	crash	tabrakan
+1030	color	warna
+1031	coloring book	buku mewarnai
+1032	coloring material	alat mewarnai
+1033	pony	kuda poni
+1034	pillar	pilar
+1035	comb	sisir
+1036	combination lock	gembok kombinasi
+1037	comic	komik
+1038	comedy	komedi
+1039	comedy film	film komedi
+1040	comet	komet
+1041	comfort	kenyamanan
+1042	comfort food	makanan rumahan
+1043	comic book	buku komik
+1044	comic book character	tokoh komik
+1045	comic strip	komik strip
+1046	commander	komandan
+1047	commentator	komentator
+1048	community	komunitas
+1049	commuter	komuter
+1050	company	perusahaan
+1051	compass	kompas
+1052	compete	bertanding
+1053	contest	kompetisi
+1054	competitor	peserta
+1055	composer	komponis
+1056	composition	komposisi
+1057	compost	kompos
+1058	computer	komputer
+1059	computer box	casing komputer
+1060	computer chair	kursi kantor
+1061	computer desk	meja komputer
+1062	keyboard	papan ketik
+1063	computer monitor	monitor komputer
+1064	computer room	ruang komputer
+1065	computer screen	layar komputer
+1066	computer tower	komputer menara
+1067	concept car	mobil konsep
+1068	concert	konser
+1069	concert hall	gedung konser
+1070	conch	keong laut
+1071	concrete	beton
+1072	condiment	bumbu
+1073	condom	kondom
+1074	condominium	kondominium
+1075	conductor	dirigen
+1076	cone	kerucut
+1077	meeting	rapat
+1078	conference center	pusat konferensi
+1079	conference hall	aula konferensi
+1080	meeting room	ruang rapat
+1081	confetti	konfeti
+1082	conflict	konflik
+1083	confluence	pertemuan sungai
+1084	connect	menghubungkan
+1085	connector	konektor
+1086	conservatory	ruang kaca
+1087	constellation	rasi bintang
+1088	construction site	lokasi konstruksi
+1089	construction worker	pekerja bangunan
+1090	contain	berisi
+1091	container	wadah
+1092	container ship	kapal kontainer
+1093	continent	benua
+1094	profile	profil
+1095	contract	kontrak
+1096	control	kendali
+1097	control tower	menara kontrol
+1098	convenience store	toko serba ada
+1099	convention	konvensi
+1100	conversation	percakapan
+1101	converter	adaptor
+1102	convertible	mobil konvertibel
+1103	transporter	mobil van
+1104	cook	koki
+1105	cooking	memasak
+1106	cooking spray	semprotan minyak
+1107	cooker	kompor
+1108	cool	keren
+1109	cooler	kotak pendingin
+1110	copper	tembaga
+1111	copy	salinan
+1112	coral	karang
+1113	coral reef	terumbu karang
+1114	rope	tali
+1115	corded phone	telepon kabel
+1116	liquor	minuman keras
+1117	corgi	corgi
+1118	cork	gabus
+1119	corkboard	papan gabus
+1120	cormorant	burung kormoran
+1121	corn	jagung
+1122	corn field	ladang jagung
+1123	cornbread	roti jagung
+1124	corner	pojok
+1125	trumpet	terompet
+1126	cornice	kornis
+1127	cornmeal	tepung jagung
+1128	corral	kandang ternak
+1129	corridor	koridor
+1130	corset	korset
+1131	cosmetic	kosmetik
+1132	cosmetics brush	kuas kosmetik
+1133	cosmetics mirror	cermin rias
+1134	cosplay	cosplay
+1135	costume	kostum
+1136	costumer film designer	perancang kostum
+1137	infant bed	tempat tidur bayi
+1138	cottage	pondok pedesaan
+1139	cotton	katun
+1140	cotton candy	gulali
+1141	couch	sofa
+1142	countdown	hitung mundur
+1143	counter	konter
+1144	counter top	permukaan meja dapur
+1145	country artist	musisi country
+1146	country house	rumah pedesaan
+1147	country lane	jalan desa
+1148	country pop artist	musisi country pop
+1149	countryside	pedesaan
+1150	coupe	mobil coupe
+1151	couple	pasangan
+1152	couple photo	foto pasangan
+1153	courgette	zukini
+1154	course	kursus
+1155	court	lapangan
+1156	courthouse	gedung pengadilan
+1157	courtyard	halaman dalam
+1158	cousin	sepupu
+1159	coverall	baju terusan
+1160	cow	sapi perah
+1161	cowbell	lonceng sapi
+1162	cowboy	koboi
+1163	cowboy boot	sepatu bot koboi
+1164	cowboy hat	topi koboi
+1165	crab	kepiting
+1166	crabmeat	daging kepiting
+1167	crack	retakan
+1168	cradle	buaian
+1169	craft	kerajinan
+1170	craftsman	pengrajin
+1171	cranberry	cranberry
+1172	crane	derek
+1173	crape	kain krep
+1174	crapper	kakus
+1175	crate	peti
+1176	crater lake	danau kawah
+1177	lobster	lobster
+1178	crayon	krayon
+1179	cream cheese	keju krim
+1180	cream pitcher	teko susu
+1181	create	mencipta
+1182	creature	makhluk
+1183	credit card	kartu kredit
+1184	crescent	bulan sabit
+1185	croissant	croissant
+1186	crest	lambang
+1187	crew	awak
+1188	cricket	kriket
+1189	cricket ball	bola kriket
+1190	cricket team	tim kriket
+1191	cricketer	pemain kriket
+1192	crochet	rajutan kait
+1193	crock pot	panci masak lambat
+1194	crocodile	buaya
+1195	crop	tanaman pangan
+1196	crop top	atasan crop
+1197	cross	salib
+1198	crossbar	palang
+1199	crossroad	persimpangan
+1200	crosstalk	duo komedi
+1201	crosswalk	penyeberangan jalan
+1202	crouton	crouton
+1203	crow	gagak
+1204	crowbar	linggis
+1205	crowd	kerumunan
+1206	crowded	penuh sesak
+1207	crown	mahkota
+1208	crt screen	layar tabung
+1209	crucifix	salib Yesus
+1210	cruise	pelayaran pesiar
+1211	cruise ship	kapal pesiar
+1212	cruiser	kapal penjelajah
+1213	crumb	remah
+1214	crush	menghancurkan
+1215	crutch	kruk
+1216	crystal	kristal
+1217	cub	anak hewan
+1218	cube	kubus
+1219	cucumber	mentimun
+1220	cue	stik biliar
+1221	cuff	manset
+1222	cufflink	kancing manset
+1223	cuisine	masakan
+1224	farmland	lahan pertanian
+1225	cup	cangkir
+1226	cupcake	cupcake
+1227	cupid	Cupid
+1228	curb	trotoar
+1229	curl	ikal
+1230	hair roller	rol rambut
+1231	currant	kismis
+1232	currency	mata uang
+1233	curry	kari
+1234	curtain	tirai
+1235	curve	lengkungan jalan
+1236	pad	bantalan
+1237	customer	pelanggan
+1238	cut	memotong
+1239	cutlery	alat makan
+1240	cycle	siklus
+1241	cycling	bersepeda (olahraga)
+1242	cyclone	siklon
+1243	cylinder	silinder
+1244	cymbal	simbal
+1245	cypress	pohon cemara
+1246	cypress tree	pohon cemara
+1247	dachshund	anjing dachshund
+1248	daffodil	bunga bakung
+1249	dagger	belati
+1250	dahlia	dahlia
+1251	daikon	lobak
+1252	dairy	produk susu
+1253	daisy	bunga aster
+1254	dam	bendungan
+1255	damage	kerusakan
+1256	damp	lembap
+1257	dance	tarian
+1258	dance floor	lantai dansa
+1259	dance room	ruang tari
+1260	dancer	penari
+1261	dandelion	dandelion
+1262	dark	gelap
+1263	darkness	kegelapan
+1264	dart	anak panah dart
+1265	dartboard	papan dart
+1266	dashboard	dasbor
+1267	date	kurma
+1268	daughter	anak perempuan
+1269	dawn	fajar
+1270	day bed	dipan
+1271	daylight	cahaya siang
+1272	deadbolt	kunci slot
+1273	death	kematian
+1274	debate	debat
+1275	debris	puing
+1276	decanter	karaf
+1277	deck	geladak
+1278	decker bus	bus tingkat
+1279	decor	dekor
+1280	decorate	menghias
+1281	decorative picture	hiasan dinding
+1282	deer	rusa
+1283	defender	pemain bertahan
+1284	deity	dewa
+1285	delicatessen	toko makanan khas
+1286	deliver	mengantar
+1287	demolition	pembongkaran
+1288	monster	monster
+1289	demonstration	demonstrasi
+1290	den	liang
+1291	denim jacket	jaket jeans
+1292	dentist	dokter gigi
+1293	department store	pusat perbelanjaan
+1294	depression	depresi
+1295	derby	derby
+1296	dermopathy	penyakit kulit
+1297	desert	gurun
+1298	desert road	jalan gurun
+1299	design	desain
+1300	designer	desainer
+1301	table	meja
+1302	table lamp	lampu meja
+1303	desktop	permukaan meja
+1304	desktop computer	komputer desktop
+1305	dessert	hidangan penutup
+1306	destruction	kehancuran
+1307	detective	detektif
+1308	detergent	deterjen
+1309	dew	embun
+1310	dial	piringan jam
+1311	diamond	berlian
+1312	diaper	popok
+1313	diaper bag	tas popok
+1314	journal	buku harian
+1315	die	dadu
+1316	diet	diet
+1317	excavator	ekskavator
+1318	number	angka
+1319	digital clock	jam digital
+1320	dill	adas sowa
+1321	dinner	makan malam
+1322	rowboat	perahu dayung
+1323	dining room	ruang makan
+1324	dinner party	pesta makan malam
+1325	dinning table	meja makan
+1326	dinosaur	dinosaurus
+1327	dip	saus cocolan
+1328	diploma	ijazah
+1329	direct	memimpin
+1330	director	sutradara
+1331	dirt	tanah
+1332	dirt bike	motor trail
+1333	dirt field	lapangan tanah
+1334	dirt road	jalan tanah
+1335	dirt track	lintasan tanah
+1336	disaster	bencana
+1337	disciple	murid
+1338	disco	disko
+1339	disco ball	bola disko
+1340	discotheque	diskotek
+1341	disease	penyakit
+1342	plate	piring
+1343	dish antenna	antena parabola
+1344	dish washer	mesin cuci piring
+1345	dishrag	lap piring
+1346	dishes	peralatan makan
+1347	dishsoap	sabun cuci piring
+1348	Disneyland	Disneyland
+1349	dispenser	dispenser
+1350	display	layar tampilan
+1351	display window	etalase
+1352	trench	parit
+1353	dive	menyelam
+1354	diver	penyelam
+1355	diving board	papan loncat
+1356	paper cup	gelas kertas
+1357	dj	DJ
+1358	doberman	dobermann
+1359	dock	dermaga
+1360	doctor	dokter
+1361	document	dokumen
+1362	documentary	film dokumenter
+1363	dog	anjing
+1364	dog bed	kasur anjing
+1365	dog breed	ras anjing
+1366	dog collar	kalung anjing
+1367	dog food	makanan anjing
+1368	dog house	rumah anjing
+1369	doll	boneka
+1370	dollar	dolar
+1371	dollhouse	rumah boneka
+1372	dolly	troli angkut
+1373	dolphin	lumba-lumba
+1374	dome	kubah
+1375	domicile	tempat tinggal
+1376	domino	domino
+1377	donkey	keledai
+1378	donut	donat
+1379	doodle	coretan
+1380	door	pintu
+1381	door handle	gagang pintu
+1382	doormat	keset
+1383	doorplate	papan nama pintu
+1384	doorway	ambang pintu
+1385	dormitory	asrama
+1386	dough	adonan
+1387	downtown	pusat kota
+1388	dozer	buldoser
+1389	drag	menyeret
+1390	dragon	naga
+1391	dragonfly	capung
+1392	drain	saluran pembuangan
+1393	drama	drama
+1394	drama film	film drama
+1395	draw	menggambar
+1396	drawer	laci
+1397	drawing	gambar
+1398	drawing pin	paku payung
+1399	pigtail	kuncir
+1400	dress	gaun
+1401	dress hat	topi wanita
+1402	dress shirt	kemeja
+1403	dress shoe	sepatu pantofel
+1404	dress suit	setelan jas
+1405	dresser	lemari laci
+1406	dressing room	ruang ganti
+1407	dribble	menggiring bola
+1408	drift	drifting
+1409	driftwood	kayu apung
+1410	drill	bor
+1411	drink	minuman
+1412	drinking water	air minum
+1413	drive	mengemudi
+1414	driver	pengemudi
+1415	driveway	jalan masuk
+1416	drone	drone
+1417	drop	tetesan
+1418	droplight	lampu gantung
+1419	dropper	pipet
+1420	drought	kekeringan
+1421	medicine	obat
+1422	pharmacy	apotek
+1423	drum	gendang
+1424	drummer	penabuh drum
+1425	drumstick	stik drum
+1426	dry	kering
+1427	duchess	bangsawan wanita
+1428	duck	bebek (unggas)
+1429	duckbill	platipus
+1430	duckling	anak bebek
+1431	duct tape	lakban
+1432	dude	cowok
+1433	duet	duet
+1434	duffel	tas ransel silinder
+1435	canoe	kano
+1436	dumbbell	dumbel
+1437	dumpling	pangsit
+1438	dune	bukit pasir
+1439	dunk	dunk
+1440	durian	durian
+1441	dusk	senja
+1442	dust	debu
+1443	garbage truck	truk sampah
+1444	dustpan	pengki
+1445	duvet	bed cover
+1446	DVD	DVD
+1447	dye	pewarna
+1448	eagle	elang
+1449	ear	telinga
+1450	earmuff	penutup telinga
+1451	earphone	earphone
+1452	earplug	penyumbat telinga
+1453	earring	anting
+1454	earthquake	gempa bumi
+1455	easel	kuda-kuda lukis
+1456	easter	Paskah
+1457	easter bunny	kelinci Paskah
+1458	easter egg	telur Paskah
+1459	eat	makan
+1460	restaurant	restoran
+1461	eclair	eclair
+1462	eclipse	gerhana
+1463	ecosystem	ekosistem
+1464	edit	menyunting
+1465	education	pendidikan
+1466	educator	pendidik
+1467	eel	belut
+1468	egg	telur
+1469	egg roll	lumpia
+1470	egg tart	pai telur
+1471	eggbeater	pengocok telur
+1472	egret	kuntul
+1473	Eiffel tower	Menara Eiffel
+1474	elastic band	karet gelang
+1475	senior	lansia
+1476	electric chair	kursi listrik
+1477	electric drill	bor
+1478	electrician	tukang listrik
+1479	electricity	listrik
+1480	electron	elektron
+1481	electronic	elektronik
+1482	elephant	gajah
+1483	elevation map	peta ketinggian
+1484	elevator	lift
+1485	elevator car	kabin lift
+1486	elevator door	pintu lift
+1487	elevator lobby	lobi lift
+1488	elevator shaft	ruang luncur lift
+1489	embankment	tanggul
+1490	embassy	kedutaan besar
+1491	embellishment	hiasan
+1492	ember	bara
+1493	emblem	emblem
+1494	embroidery	sulaman
+1495	emerald	zamrud
+1496	emergency	keadaan darurat
+1497	emergency service	layanan darurat
+1498	emergency vehicle	kendaraan darurat
+1499	emotion	emosi
+1500	Empire State Building	Empire State Building
+1501	enamel	email
+1502	enclosure	kandang terbuka
+1503	side table	meja samping
+1504	energy	energi
+1505	engagement	pertunangan
+1506	engagement ring	cincin tunangan
+1507	engine	mesin
+1508	engine room	ruang mesin
+1509	engineer	insinyur
+1510	engineering	teknik
+1511	english shorthair	kucing British Shorthair
+1512	ensemble	ansambel
+1513	enter	masuk
+1514	entertainer	penghibur
+1515	entertainment	hiburan
+1516	entertainment center	rak TV
+1517	entrance	pintu masuk
+1518	entrance hall	aula masuk
+1519	envelope	amplop
+1520	equestrian	penunggang kuda
+1521	equipment	perlengkapan
+1522	eraser	penghapus
+1523	erhu	erhu
+1524	erosion	erosi
+1525	escalator	eskalator
+1526	escargot	escargot
+1527	espresso	espresso
+1528	estate	perkebunan
+1529	estuary	muara
+1530	eucalyptus tree	pohon kayu putih
+1531	evening	sore
+1532	evening dress	gaun malam
+1533	evening light	cahaya sore
+1534	evening sky	langit sore
+1535	evening sun	matahari sore
+1536	event	acara
+1537	evergreen	tanaman hijau abadi
+1538	ewe	domba betina
+1539	excavation	penggalian
+1540	exercise	latihan
+1541	exhaust hood	tudung asap
+1542	exhibition	pameran
+1543	exit	pintu keluar
+1544	explorer	penjelajah
+1545	explosion	ledakan
+1546	extension cord	kabel ekstensi
+1547	extinguisher	pemadam api
+1548	extractor	penyedot udara
+1549	extrude	ekstrusi
+1550	eye	mata
+1551	eye shadow	perona mata
+1552	eyebrow	alis
+1553	eyeliner	eyeliner
+1554	fabric	kain
+1555	fabric store	toko kain
+1556	facade	fasad
+1557	face	wajah
+1558	face close-up	wajah jarak dekat
+1559	face powder	bedak wajah
+1560	face towel	handuk wajah
+1561	facial tissue holder	kotak tisu
+1562	facility	fasilitas
+1563	factory	pabrik
+1564	factory workshop	bengkel pabrik
+1565	fair	pameran dagang
+1566	fairground	pasar malam
+1567	fairy	peri
+1568	falcon	alap-alap
+1569	fall	musim gugur
+1570	family	keluarga
+1571	family car	mobil keluarga
+1572	family photo	foto keluarga
+1573	family room	ruang keluarga
+1574	fan	kipas angin
+1575	fang	taring
+1576	farm	peternakan
+1577	farmer	petani
+1578	farmer market	pasar petani
+1579	farmhouse	rumah pertanian
+1580	fashion	fesyen
+1581	fashion accessory	aksesori fesyen
+1582	fashion designer	perancang busana
+1583	fashion girl	gadis modis
+1584	fashion illustration	ilustrasi fesyen
+1585	fashion look	tampilan fesyen
+1586	fashion model	model busana
+1587	fashion show	pertunjukan busana
+1588	fast food	makanan cepat saji
+1589	fastfood restaurant	restoran cepat saji
+1590	father	ayah
+1591	faucet	keran air
+1592	fault	sesar
+1593	fauna	fauna
+1594	fawn	anak rusa
+1595	fax	faks
+1596	feast	pesta makan
+1597	feather	bulu
+1598	fedora	topi fedora
+1599	feed	pakan
+1600	feedbag	kantong pakan
+1601	feeding	memberi makan
+1602	feeding chair	kursi makan bayi
+1603	feline	kucing besar
+1604	mountain lion	puma
+1605	fence	pagar
+1606	fender	spakbor
+1607	fern	pakis
+1608	ferret	musang
+1609	ferris wheel	bianglala
+1610	ferry	kapal feri
+1611	fertilizer	pupuk
+1612	festival	festival
+1613	fiber	serat
+1614	fiction	fiksi
+1615	fiction book	novel
+1616	field	ladang
+1617	field road	jalan ladang
+1618	fig	buah ara
+1619	fight	perkelahian
+1620	figure skater	atlet seluncur indah
+1621	figurine	patung kecil
+1622	file	kikir
+1623	file photo	foto arsip
+1624	file cabinet	lemari arsip
+1625	fill	mengisi
+1626	film camera	kamera film
+1627	film director	sutradara film
+1628	film format	format film
+1629	film premiere	pemutaran perdana film
+1630	film producer	produser film
+1631	filming	syuting film
+1632	filter	filter
+1633	fin	sirip
+1634	hand	tangan
+1635	finish line	garis finis
+1636	fir	pohon cemara (fir)
+1637	fir tree	pohon cemara (fir)
+1638	fire	api
+1639	fire alarm	alarm kebakaran
+1640	fire department	pemadam kebakaran
+1641	fire truck	mobil pemadam kebakaran
+1642	fire escape	tangga darurat
+1643	fire hose	selang pemadam
+1644	fire pit	tungku api
+1645	fire station	pos pemadam kebakaran
+1646	firecracker	petasan
+1647	fireman	petugas pemadam kebakaran
+1648	fireplace	perapian
+1649	firework	kembang api
+1650	firework display	kembang api
+1651	first-aid kit	kotak P3K
+1652	fish	ikan
+1653	fish boat	perahu nelayan
+1654	fish market	pasar ikan
+1655	fish pond	kolam ikan
+1656	fishbowl	akuarium bulat
+1657	fisherman	nelayan
+1658	fishing	memancing
+1659	fishing boat	perahu nelayan
+1660	fishing net	jaring ikan
+1661	fishing pole	joran
+1662	fishing village	desa nelayan
+1663	fitness	kebugaran
+1664	fitness course	jalur kebugaran
+1665	five	lima
+1666	fixture	lampu pijar
+1667	fjord	fjord
+1668	flag	bendera
+1669	flag pole	tiang bendera
+1670	flake	serpihan
+1671	flame	nyala api
+1672	flamingo	flamingo
+1673	flannel	flanel
+1674	flap	penutup lipat
+1675	flare	suar lensa
+1676	flash	lampu kilat
+1677	flask	botol saku
+1678	flat	datar
+1679	flatfish	ikan sebelah
+1680	flavor	rasa
+1681	flea	kutu
+1682	flea market	pasar loak
+1683	fleet	armada
+1684	flight	penerbangan
+1685	flight attendant	pramugari
+1686	flip	salto
+1687	flip-flop	sandal jepit
+1688	flipchart	flipchart
+1689	float	mengapung
+1690	flock	kawanan
+1691	flood	banjir
+1692	floor	lantai
+1693	floor fan	kipas angin berdiri
+1694	floor mat	keset lantai
+1695	floor plan	denah lantai
+1696	floor window	jendela setinggi lantai
+1697	floral arrangement	rangkaian bunga
+1698	florist	florist
+1699	floss	benang gigi
+1700	flour	tepung
+1701	flow	arus
+1702	flower	bunga
+1703	flower basket	keranjang bunga
+1704	flower bed	petak bunga
+1705	flower box	pot bunga panjang
+1706	flower field	padang bunga
+1707	flower girl	gadis pembawa bunga
+1708	flower market	pasar bunga
+1709	fluid	cairan
+1710	flush	menyiram
+1711	flute	seruling
+1712	fly	lalat
+1713	fly fishing	memancing lalat
+1714	flyer	selebaran
+1715	horse	kuda
+1716	foam	busa
+1717	fog	kabut
+1718	foggy	berkabut
+1719	foie gra	foie gras
+1720	foil	foil
+1721	folding chair	kursi lipat
+1722	leaf	daun
+1723	folk artist	musisi folk
+1724	folk dance	tarian rakyat
+1725	folk rock artist	musisi folk rock
+1726	fondant	fondan
+1727	hotpot	hotpot
+1728	font	fon
+1729	food	makanan
+1730	food coloring	pewarna makanan
+1731	food court	pujasera
+1732	food processor	pengolah makanan
+1733	food stand	kios makanan
+1734	food truck	truk makanan
+1735	foosball	sepak bola meja
+1736	foot	kaki
+1737	foot bridge	jembatan penyeberangan
+1738	football	sepak bola
+1739	football coach	pelatih sepak bola
+1740	football college game	pertandingan football kampus
+1741	football match	pertandingan sepak bola
+1742	football field	lapangan sepak bola
+1743	football game	pertandingan sepak bola
+1744	football helmet	helm football
+1745	football player	pemain sepak bola
+1746	football stadium	stadion sepak bola
+1747	football team	tim sepak bola
+1748	path	jalan setapak
+1749	footprint	jejak kaki
+1750	footrest	sandaran kaki
+1751	footstall	alas tiang
+1752	footwear	alas kaki
+1753	forbidden city	Kota Terlarang
+1754	ford	arungan
+1755	forehead	dahi
+1756	forest	hutan
+1757	forest fire	kebakaran hutan
+1758	forest floor	lantai hutan
+1759	forest path	jalan setapak hutan
+1760	forest road	jalan hutan
+1761	forge	bengkel pandai besi
+1762	fork	garpu
+1763	forklift	forklift
+1764	form	formulir
+1765	formal garden	taman formal
+1766	formation	formasi
+1767	formula 1	Formula 1
+1768	fort	benteng
+1769	fortification	kubu pertahanan
+1770	forward	penyerang
+1771	fossil	fosil
+1772	foundation	fondasi
+1773	fountain	air mancur
+1774	fountain pen	pulpen tinta
+1775	fox	rubah
+1776	frame	bingkai
+1777	freckle	bintik wajah
+1778	highway	jalan tol
+1779	lorry	truk
+1780	French	bahasa Prancis
+1781	French bulldog	bulldog Prancis
+1782	French fries	kentang goreng
+1783	French toast	roti panggang Prancis
+1784	freshener	pengharum ruangan
+1785	fridge	kulkas
+1786	fried chicken	ayam goreng
+1787	fried egg	telur mata sapi
+1788	fried rice	nasi goreng
+1789	friendship	persahabatan
+1790	frisbee	frisbee
+1791	frog	katak
+1792	frost	embun beku
+1793	frosting	lapisan gula
+1794	frosty	dingin membeku
+1795	frozen	beku
+1796	fruit	buah
+1797	fruit cake	kue buah
+1798	fruit dish	piring buah
+1799	fruit market	pasar buah
+1800	fruit salad	salad buah
+1801	fruit stand	lapak buah
+1802	fruit tree	pohon buah
+1803	fruits shop	toko buah
+1804	fry	menggoreng
+1805	frying pan	wajan
+1806	fudge	fudge
+1807	fuel	bahan bakar
+1808	fume hood	lemari asam
+1809	fun	keseruan
+1810	funeral	pemakaman
+1811	fungi	jamur
+1812	funnel	corong
+1813	fur	bulu hewan
+1814	fur coat	mantel bulu
+1815	furniture	perabot
+1816	futon	futon
+1817	gadget	gawai
+1818	muzzle	berangus
+1819	galaxy	galaksi
+1820	gallery	galeri
+1821	game	permainan
+1822	game board	papan permainan
+1823	game controller	pengontrol game
+1824	ham	ham
+1825	gang	geng
+1826	garage	garasi
+1827	garage door	pintu garasi
+1828	garage kit	figur rakitan
+1829	garbage	sampah
+1830	garden	kebun
+1831	garden asparagus	asparagus kebun
+1832	garden hose	selang taman
+1833	garden spider	laba-laba taman
+1834	gardener	tukang kebun
+1835	gardening	berkebun
+1836	garfield	Garfield
+1837	gargoyle	gargoyle
+1838	wreath	karangan bunga
+1839	garlic	bawang putih
+1840	garment	busana
+1841	gas	gas
+1842	gas station	pom bensin
+1843	gas stove	kompor gas
+1844	gasmask	masker gas
+1845	collect	mengumpulkan
+1846	gathering	kumpul-kumpul
+1847	gauge	alat ukur
+1848	gazebo	gazebo
+1849	gear	roda gigi
+1850	gecko	tokek
+1851	geisha	geisha
+1852	gel	gel
+1853	general store	toko kelontong
+1854	generator	generator
+1855	geranium	geranium
+1856	ghost	hantu
+1857	gift	hadiah
+1858	gift bag	tas hadiah
+1859	gift basket	parsel hadiah
+1860	gift box	kotak hadiah
+1861	gift card	kartu hadiah
+1862	gift shop	toko suvenir
+1863	gift wrap	kertas kado
+1864	gig	manggung
+1865	gin	gin
+1866	ginger	jahe
+1867	gingerbread	roti jahe
+1868	gingerbread house	rumah roti jahe
+1869	ginkgo tree	pohon ginkgo
+1870	giraffe	jerapah
+1871	girl	anak perempuan kecil
+1872	give	memberi
+1873	glacier	gletser
+1874	gladiator	gladiator
+1875	glass bead	manik kaca
+1876	glass bottle	botol kaca
+1877	glass bowl	mangkuk kaca
+1878	glass box	kotak kaca
+1879	glass building	gedung kaca
+1880	glass door	pintu kaca
+1881	glass floor	lantai kaca
+1882	glass house	rumah kaca
+1883	glass jar	stoples kaca
+1884	glass plate	piring kaca
+1885	glass table	meja kaca
+1886	glass vase	vas kaca
+1887	glass wall	dinding kaca
+1888	glass window	jendela kaca
+1889	glasses	kacamata
+1890	glaze	glasir
+1891	glider	pesawat layang
+1892	earth	Bumi
+1893	glove	sarung tangan
+1894	glow	cahaya pijar
+1895	glue pudding	puding ketan
+1896	go	pergi
+1897	go for	berangkat
+1898	goal	gawang
+1899	goalkeeper	penjaga gawang
+1900	goat	kambing
+1901	goat cheese	keju kambing
+1902	gobi	Gobi
+1903	goggles	kacamata pelindung
+1904	gold	emas
+1905	gold medal	medali emas
+1906	Golden Gate Bridge	Jembatan Golden Gate
+1907	golden retriever	golden retriever
+1908	goldfish	ikan mas koki
+1909	golf	golf
+1910	golf cap	topi golf
+1911	golf cart	mobil golf
+1912	golf club	stik golf
+1913	golf course	lapangan golf
+1914	golfer	pegolf
+1915	goose	angsa
+1916	gorilla	gorila
+1917	gothic	gotik
+1918	gourd	labu
+1919	government	pemerintah
+1920	government agency	instansi pemerintah
+1921	gown	jubah panjang
+1922	graduate	lulusan
+1923	graduation	wisuda
+1924	grain	biji-bijian
+1925	grampus	lumba-lumba Risso
+1926	grand prix	Grand Prix
+1927	grandfather	kakek
+1928	grandmother	nenek
+1929	grandparent	kakek nenek
+1930	granite	granit
+1931	granola	granola
+1932	grape	anggur (buah)
+1933	grapefruit	jeruk bali
+1934	wine	anggur (minuman)
+1935	grass	rumput
+1936	grasshopper	belalang
+1937	grassland	padang rumput
+1938	grassy	berumput
+1939	grater	parutan
+1940	grave	makam
+1941	gravel	kerikil
+1942	gravestone	batu nisan
+1943	gravy	kuah daging
+1944	gravy boat	tempat saus
+1945	gray	abu-abu
+1946	graze	merumput
+1947	grazing	penggembalaan
+1948	green	hijau
+1949	greenery	tanaman hijau
+1950	greet	menyapa
+1951	greeting	salam
+1952	greeting card	kartu ucapan
+1953	greyhound	anjing greyhound
+1954	grid	kisi-kisi
+1955	griddle	wajan datar
+1956	grill	panggangan
+1957	grille	gril mobil
+1958	grilled eel	belut bakar
+1959	grind	menggiling
+1960	grinder	penggiling
+1961	grits	bubur jagung
+1962	grocery bag	tas belanja
+1963	grotto	gua kecil
+1964	ground squirrel	bajing tanah
+1965	group	kelompok
+1966	group photo	foto bersama
+1967	grove	hutan kecil
+1968	grow	tumbuh
+1969	guacamole	guacamole
+1970	guard	penjaga
+1971	guard dog	anjing penjaga
+1972	guest house	wisma tamu
+1973	guest room	kamar tamu
+1974	guide	pemandu
+1975	guinea pig	marmut
+1976	guitar	gitar
+1977	guitarist	gitaris
+1978	gulf	teluk besar
+1979	gull	camar
+1980	gun	senjata api
+1981	gundam	Gundam
+1982	gurdwara	gurdwara
+1983	guzheng	guzheng
+1984	gym	pusat kebugaran
+1985	gymnast	pesenam
+1986	habitat	habitat
+1987	hacker	peretas
+1988	hail	hujan es
+1989	hair	rambut
+1990	hair color	warna rambut
+1991	hair spray	semprotan rambut
+1992	hairbrush	sikat rambut
+1993	haircut	potongan rambut
+1994	hairgrip	jepit rambut
+1995	hairnet	jaring rambut
+1996	hairpin	tusuk konde
+1997	hairstyle	gaya rambut
+1998	half	separuh
+1999	hall	aula
+2000	halloween	Halloween
+2001	halloween costume	kostum Halloween
+2002	halloween pumpkin	labu Halloween
+2003	halter top	atasan halter
+2004	hamburg	Hamburg
+2005	hamburger	hamburger
+2006	hami melon	melon Hami
+2007	hammer	palu
+2008	hammock	tempat tidur gantung
+2009	hamper	keranjang cucian
+2010	hamster	hamster
+2011	hand dryer	pengering tangan
+2012	hand glass	cermin tangan
+2013	hand towel	handuk tangan
+2014	handbag	tas tangan
+2015	handball	bola tangan
+2016	handcuff	borgol
+2017	handgun	pistol
+2018	handkerchief	sapu tangan
+2019	handle	pegangan
+2020	handsaw	gergaji tangan
+2021	handshake	jabat tangan
+2022	handstand	berdiri dengan tangan
+2023	handwriting	tulisan tangan
+2024	hanfu	hanfu
+2025	hang	menggantung
+2026	hangar	hanggar
+2027	hanger	gantungan baju
+2028	happiness	kebahagiaan
+2029	harbor	pelabuhan
+2030	harbor seal	anjing laut pelabuhan
+2031	hard rock artist	musisi hard rock
+2032	hardback book	buku sampul keras
+2033	safety helmet	helm pengaman
+2034	hardware	perangkat keras
+2035	hardware store	toko bangunan
+2036	hardwood	kayu keras
+2037	hardwood floor	lantai parket
+2038	mouth organ	harmonika
+2039	pipe organ	organ pipa
+2040	harpsichord	harpsikord
+2041	harvest	panen
+2042	harvester	mesin pemanen
+2043	hassock	puf
+2044	hat	topi (bertepi)
+2045	hatbox	kotak topi
+2046	hautboy	obo
+2047	hawthorn	hawthorn
+2048	hay	jerami
+2049	hayfield	padang jerami
+2050	hazelnut	kemiri hazel
+2051	head	kepala
+2052	head coach	pelatih kepala
+2053	headlight	lampu depan
+2054	headboard	sandaran kepala ranjang
+2055	headdress	hiasan kepala
+2056	headland	tanjung
+2057	headquarter	kantor pusat
+2058	hearing	sidang dengar
+2059	heart	jantung
+2060	heart shape	bentuk hati
+2061	heat	panas
+2062	heater	pemanas
+2063	heather	heather
+2064	hedge	pagar tanaman
+2065	hedgehog	landak
+2066	heel	tumit
+2067	helicopter	helikopter
+2068	heliport	helipad
+2069	helmet	helm
+2070	help	menolong
+2071	hen	ayam betina
+2072	henna	pacar
+2073	herb	herba
+2074	herd	kawanan ternak
+2075	hermit crab	kelomang
+2076	hero	pahlawan
+2077	heron	burung bangau
+2078	hibiscus	kembang sepatu
+2079	hibiscus flower	bunga kembang sepatu
+2080	hide	bersembunyi
+2081	high bar	palang tunggal
+2082	high heel	sepatu hak tinggi
+2083	highland	dataran tinggi
+2084	highlight	sorotan
+2085	hike	mendaki
+2086	hiker	pendaki
+2087	hiking boot	sepatu hiking
+2088	hiking equipment	perlengkapan hiking
+2089	hill	bukit
+2090	hill country	daerah perbukitan
+2091	hill station	kota peristirahatan
+2092	hillside	lereng bukit
+2093	hindu temple	kuil Hindu
+2094	hinge	engsel
+2095	hip	pinggul
+2096	hip hop artist	musisi hip hop
+2097	hippo	kuda nil
+2098	historian	sejarawan
+2099	historic	bersejarah
+2100	history	sejarah
+2101	hockey	hoki
+2102	hockey arena	arena hoki es
+2103	hockey game	pertandingan hoki
+2104	hockey player	pemain hoki
+2105	hockey stick	tongkat hoki
+2106	hoe	cangkul
+2107	hole	lubang
+2108	vacation	liburan
+2109	holly	holly
+2110	holothurian	teripang
+2111	home	rumah (kediaman)
+2112	home appliance	perabot elektronik
+2113	home base	home plate
+2114	home decor	dekorasi rumah
+2115	home interior	interior rumah
+2116	home office	ruang kerja
+2117	home theater	home theater
+2118	homework	pekerjaan rumah
+2119	hummus	hummus
+2120	honey	madu
+2121	beehive	sarang lebah
+2122	honeymoon	bulan madu
+2123	hood	tudung jaket
+2124	hoodie	hoodie
+2125	hook	kait
+2126	jump	melompat
+2127	horizon	cakrawala
+2128	hornbill	enggang
+2129	horned cow	sapi bertanduk
+2130	hornet	tawon
+2131	horror	horor
+2132	horror film	film horor
+2133	horse blanket	selimut kuda
+2134	horse cart	kereta kuda
+2135	horse farm	peternakan kuda
+2136	horse ride	berkuda
+2137	horseback	menunggang kuda
+2138	horseshoe	tapal kuda
+2139	hose	selang
+2140	hospital	rumah sakit
+2141	hospital bed	ranjang rumah sakit
+2142	hospital room	kamar rumah sakit
+2143	host	tuan rumah
+2144	inn	penginapan
+2145	hot	panas (suhu)
+2146	hot air balloon	balon udara
+2147	hot dog	hot dog
+2148	hot sauce	saus pedas
+2149	hot spring	sumber air panas
+2150	hotel	hotel
+2151	hotel lobby	lobi hotel
+2152	hotel room	kamar hotel
+2153	hotplate	kompor listrik
+2154	hourglass	jam pasir
+2155	house	rumah
+2156	house exterior	tampak luar rumah
+2157	houseplant	tanaman hias dalam ruangan
+2158	hoverboard	hoverboard
+2159	howler	monyet howler
+2160	huddle	berkerumun
+2161	hug	pelukan
+2162	hula hoop	hula hoop
+2163	person	orang
+2164	humidifier	pelembap udara
+2165	hummingbird	burung kolibri
+2166	humpback whale	paus bungkuk
+2167	hunt	perburuan
+2168	hunting lodge	pondok berburu
+2169	hurdle	gawang lari
+2170	hurricane	badai
+2171	husky	husky
+2172	hut	gubuk
+2173	hyaena	hiena
+2174	hybrid	hibrida
+2175	hydrangea	bunga hortensia
+2176	hydrant	hidran
+2177	seaplane	pesawat amfibi
+2178	ice	es
+2179	ice bag	kantong es
+2180	polar bear	beruang kutub
+2181	ice cave	gua es
+2182	icecream	es krim
+2183	ice cream cone	cone es krim
+2184	ice cream parlor	kedai es krim
+2185	ice cube	es batu
+2186	ice floe	bongkahan es
+2187	ice hockey player	pemain hoki es
+2188	ice hockey team	tim hoki es
+2189	lollipop	lolipop
+2190	ice maker	mesin es
+2191	rink	gelanggang es
+2192	ice sculpture	patung es
+2193	ice shelf	lapisan es
+2194	skate	sepatu es
+2195	ice skating	seluncur es
+2196	iceberg	gunung es
+2197	icicle	es menggantung
+2198	icing	gula hias
+2199	icon	ikon
+2200	id photo	pasfoto
+2201	identity card	kartu identitas
+2202	igloo	iglo
+2203	light	cahaya
+2204	iguana	iguana
+2205	illuminate	menerangi
+2206	illustration	ilustrasi
+2207	image	gambar (citra)
+2208	impala	impala
+2209	incense	dupa
+2210	independence day	hari kemerdekaan
+2211	individual	individu
+2212	indoor	dalam ruangan
+2213	indoor rower	mesin dayung
+2214	induction cooker	kompor induksi
+2215	industrial area	kawasan industri
+2216	industry	industri
+2217	infantry	infanteri
+2218	inflatable boat	perahu karet
+2219	information desk	meja informasi
+2220	infrastructure	infrastruktur
+2221	ingredient	bahan masakan
+2222	inhalator	inhaler
+2223	injection	suntikan
+2224	injury	cedera
+2225	ink	tinta
+2226	inking pad	bantalan stempel
+2227	inlet	ceruk laut
+2228	inscription	prasasti
+2229	insect	serangga
+2230	install	memasang
+2231	instrument	instrumen
+2232	insulated cup	gelas termos
+2233	interaction	interaksi
+2234	interior design	desain interior
+2235	website	situs web
+2236	intersection	persimpangan
+2237	interview	wawancara
+2238	invertebrate	hewan invertebrata
+2239	invitation	undangan
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	iris
+2244	iron	setrika
+2245	ironing board	papan setrika
+2246	irrigation system	sistem irigasi
+2247	island	pulau
+2248	islet	pulau kecil
+2249	isopod	kutu kayu
+2250	ivory	gading
+2251	ivy	tanaman ivy
+2252	izakaya	izakaya
+2253	jack	dongkrak
+2254	jackcrab	ketam
+2255	jacket	jaket
+2256	jacuzzi	jacuzzi
+2257	jade	giok
+2258	jaguar	jaguar
+2259	jail cell	sel penjara
+2260	jam	selai
+2261	japanese garden	taman Jepang
+2262	jasmine	melati
+2263	jaw	rahang
+2264	jay	burung jay
+2265	jazz	jaz
+2266	jazz artist	musisi jaz
+2267	jazz fusion artist	musisi jaz fusion
+2268	jeans	celana jeans
+2269	jeep	jip
+2270	jelly	jeli
+2271	jelly bean	permen jelly bean
+2272	jellyfish	ubur-ubur
+2273	jet	pesawat jet
+2274	motorboat	perahu motor
+2275	jewel	batu permata
+2276	jewellery	perhiasan
+2277	jewelry shop	toko perhiasan
+2278	jigsaw puzzle	puzzle
+2279	rickshaw	becak
+2280	jockey	joki
+2281	jockey cap	topi joki
+2282	jog	joging
+2283	joint	sendi
+2284	journalist	wartawan
+2285	joystick	joystick
+2286	judge	hakim
+2287	jug	kendi
+2288	juggle	juggling
+2289	juice	jus
+2290	juicer	juicer
+2291	jujube	bidara
+2292	jump rope	tali skipping
+2293	jumpsuit	jumpsuit
+2294	jungle	rimba
+2295	junkyard	tempat rongsokan
+2296	kale	kale
+2297	kaleidoscope	kaleidoskop
+2298	kangaroo	kanguru
+2299	karaoke	karaoke
+2300	karate	karate
+2301	karting	gokart
+2302	kasbah	kasbah
+2303	kayak	kayak
+2304	kebab	kebab
+2305	key	kunci
+2306	keycard	kartu kunci
+2307	khaki	khaki
+2308	kick	tendangan
+2309	kilt	kilt
+2310	kimono	kimono
+2311	kindergarden classroom	ruang kelas TK
+2312	kindergarten	taman kanak-kanak
+2313	king	raja
+2314	king crab	kepiting raja
+2315	kiss	ciuman
+2316	kit	kit
+2317	kitchen	dapur
+2318	kitchen cabinet	lemari dapur
+2319	kitchen counter	konter dapur
+2320	kitchen floor	lantai dapur
+2321	kitchen hood	tudung asap
+2322	kitchen island	pulau dapur
+2323	kitchen sink	bak cuci piring
+2324	kitchen table	meja dapur
+2325	kitchen utensil	perkakas dapur
+2326	kitchen window	jendela dapur
+2327	kitchenware	peralatan dapur
+2328	kite	layang-layang
+2329	kiwi	kiwi
+2330	knee pad	pelindung lutut
+2331	kneel	berlutut
+2332	knife	pisau
+2333	rider	penunggang kuda
+2334	knit	merajut
+2335	knitting needle	jarum rajut
+2336	knob	kenop
+2337	knocker	pengetuk pintu
+2338	knot	simpul
+2339	koala	koala
+2340	koi	ikan koi
+2341	ktv	tempat karaoke
+2342	laboratory	laboratorium
+2343	lab coat	jas lab
+2344	label	label
+2345	labrador	labrador
+2346	maze	labirin
+2347	lace	renda
+2348	lace dress	gaun renda
+2349	ladder	tangga
+2350	ladle	sendok sayur
+2351	ladybird	kepik
+2352	lagoon	laguna
+2353	lake	danau
+2354	lake district	kawasan danau
+2355	lake house	rumah danau
+2356	lakeshore	tepi danau
+2357	lamb	anak domba
+2358	lamb chop	iga domba
+2359	lamp post	tiang lampu
+2360	lamp shade	kap lampu
+2361	spear	tombak
+2362	land	daratan
+2363	land vehicle	kendaraan darat
+2364	landfill	tempat pembuangan sampah
+2365	landing	pendaratan
+2366	landing deck	dek pendaratan
+2367	landmark	tengara
+2368	landscape	pemandangan
+2369	landslide	tanah longsor
+2370	lanyard	tali lanyard
+2371	lantern	lentera
+2372	lap	pangkuan
+2373	laptop	laptop
+2374	laptop keyboard	keyboard laptop
+2375	larva	larva
+2376	lasagne	lasagna
+2377	laser	laser
+2378	lash	bulu mata
+2379	lasso	laso
+2380	latch	grendel
+2381	latex	lateks
+2382	latte	latte
+2383	laugh	tertawa
+2384	launch	peluncuran
+2385	launch event	peluncuran produk
+2386	launch party	pesta peluncuran
+2387	laundromat	binatu koin
+2388	laundry	cucian
+2389	laundry basket	keranjang cucian
+2390	laundry room	ruang cuci
+2391	lava	lava
+2392	lavender	lavender
+2393	lawn	halaman rumput
+2394	lawn wedding	pernikahan taman
+2395	lawyer	pengacara
+2396	lay	berbaring
+2397	lead	memandu
+2398	lead singer	penyanyi utama
+2399	lead to	menuju
+2400	leader	pemimpin
+2401	leak	kebocoran
+2402	lean	bersandar
+2403	learn	belajar
+2404	leash	tali anjing
+2405	leather	kulit (bahan)
+2406	leather jacket	jaket kulit
+2407	leather shoe	sepatu kulit
+2408	speech	pidato
+2409	lecture hall	ruang kuliah
+2410	lecture room	ruang seminar
+2411	ledge	tepian
+2412	leftover	sisa makanan
+2413	leg	tungkai
+2414	legend	legenda
+2415	legging	legging
+2416	legislative chamber	ruang sidang paripurna
+2417	lego	Lego
+2418	legume	kacang-kacangan
+2419	lemon	lemon
+2420	lemon juice	air lemon
+2421	lemonade	limun
+2422	lemur	lemur
+2423	lens	lensa
+2424	lens flare	kilau lensa
+2425	lentil	kacang lentil
+2426	leopard	macan tutul
+2427	leotard	baju senam
+2428	tights	stoking
+2429	leprechaun	leprechaun
+2430	lesson	pelajaran
+2431	letter	surat
+2432	mailbox	kotak surat
+2433	letter logo	logo huruf
+2434	lettering	tulisan huruf
+2435	lettuce	selada
+2436	level	waterpas
+2437	library	perpustakaan
+2438	license	lisensi
+2439	license plate	pelat nomor
+2440	lichen	lumut kerak
+2441	lick	menjilat
+2442	lid	tutup
+2443	lie	berbaring
+2444	life belt	pelampung penyelamat
+2445	life jacket	rompi pelampung
+2446	lifeboat	sekoci
+2447	lifeguard	penjaga pantai
+2448	lift	mengangkat
+2449	light fixture	lampu pijar
+2450	light show	pertunjukan cahaya
+2451	light switch	saklar lampu
+2452	lighting	pencahayaan
+2453	lightning	petir
+2454	lightning rod	penangkal petir
+2455	lilac	lilac
+2456	lily	bunga lili
+2457	limb	anggota tubuh
+2458	lime	jeruk nipis
+2459	limestone	batu kapur
+2460	limo	limusin
+2461	line	garis
+2462	line art	gambar garis
+2463	line up	antrean
+2464	linen	linen
+2465	liner	kapal samudra
+2466	lion	singa
+2467	lip balm	lip balm
+2468	lipstick	lipstik
+2469	liquid	cairan
+2470	liquor store	toko minuman keras
+2471	list	daftar
+2472	litchi	leci
+2473	live	siaran langsung
+2474	livestock	ternak
+2475	living room	ruang keluarga
+2476	living space	ruang hunian
+2477	lizard	kadal
+2478	load	muatan (beban)
+2479	loading dock	dok muat
+2480	loafer	sepatu loafer
+2481	hallway	lorong rumah
+2482	locate	melacak lokasi
+2483	lock	kunci pintu
+2484	lock chamber	ruang pintu air
+2485	locker	loker
+2486	loft	loteng
+2487	log	batang kayu
+2488	log cabin	pondok kayu
+2489	logo	logo
+2490	loki	Loki
+2491	long hair	rambut panjang
+2492	longboard	longboard
+2493	loom	alat tenun
+2494	loop	simpul tali
+2495	lose	kalah
+2496	lottery	lotre
+2497	lotus	teratai
+2498	love	cinta
+2499	loveseat	sofa dua dudukan
+2500	luggage	bagasi
+2501	lumber	kayu bangunan
+2502	lumberjack	penebang kayu
+2503	lunch	makan siang
+2504	lunch box	kotak bekal
+2505	lush	rimbun
+2506	luxury	kemewahan
+2507	luxury yacht	kapal pesiar mewah
+2508	mac	Mac
+2509	macadamia	makadamia
+2510	macaque	monyet kera
+2511	macaroni	makaroni
+2512	macaw	burung makau
+2513	machete	parang
+2514	machine	mesin (alat)
+2515	machine gun	senapan mesin
+2516	magazine	majalah
+2517	magic	sihir
+2518	magician	pesulap
+2519	magnet	magnet
+2520	magnifying glass	kaca pembesar
+2521	magnolia	magnolia
+2522	magpie	burung murai
+2523	mahjong	mahjong
+2524	mahout	pawang gajah
+2525	maid	pembantu
+2526	chain mail	baju rantai
+2527	mail slot	lubang surat
+2528	make	membuat
+2529	makeover	perubahan penampilan
+2530	makeup artist	penata rias
+2531	makeup tool	alat rias
+2532	mallard	bebek mallard
+2533	mallard duck	bebek mallard
+2534	mallet	palu kayu
+2535	mammal	mamalia
+2536	mammoth	mamut
+2537	man	pria
+2538	management	manajemen
+2539	manager	manajer
+2540	manatee	manatee
+2541	mandala	mandala
+2542	mandarin orange	jeruk mandarin
+2543	mandarine	jeruk mandarin
+2544	mane	surai
+2545	manga	manga
+2546	manger	palungan
+2547	mango	mangga
+2548	mangosteen	manggis
+2549	mangrove	bakau
+2550	manhattan	Manhattan
+2551	manhole	lubang got
+2552	manhole cover	tutup got
+2553	manicure	manikur
+2554	mannequin	manekin
+2555	manor house	rumah bangsawan
+2556	mansion	rumah mewah
+2557	mantid	belalang sembah
+2558	mantle	rak perapian
+2559	manufactured home	rumah pabrikan
+2560	manufacturing	manufaktur
+2561	manuscript	naskah
+2562	map	peta
+2563	maple	pohon maple
+2564	maple leaf	daun maple
+2565	maple syrup	sirup maple
+2566	maraca	marakas
+2567	marathon	maraton
+2568	marble	marmer
+2569	march	pawai
+2570	marching band	marching band
+2571	mare	kuda betina
+2572	marigold	bunga marigold
+2573	marine	marinir
+2574	marine invertebrate	invertebrata laut
+2575	marine mammal	mamalia laut
+2576	puppet	boneka tali
+2577	mark	tanda
+2578	market	pasar
+2579	market square	alun-alun pasar
+2580	market stall	lapak pasar
+2581	marriage	pernikahan (ikatan)
+2582	martial	bela diri
+2583	martial artist	pesilat
+2584	martial arts gym	sasana bela diri
+2585	martini	martini
+2586	martini glass	gelas martini
+2587	mascara	maskara
+2588	mascot	maskot
+2589	mashed potato	kentang tumbuk
+2590	masher	penumbuk kentang
+2591	mask	topeng
+2592	massage	pijat
+2593	mast	tiang kapal
+2594	mat	matras
+2595	matador	matador
+2596	match	korek api
+2597	matchbox	kotak korek api
+2598	material	material
+2599	mattress	kasur
+2600	mausoleum	mausoleum
+2601	maxi dress	gaun maxi
+2602	meal	hidangan
+2603	measuring cup	gelas takar
+2604	measuring tape	meteran
+2605	meat	daging
+2606	meatball	bakso
+2607	mechanic	montir
+2608	mechanical fan	kipas mekanis
+2609	medal	medali
+2610	media	media
+2611	medical equipment	peralatan medis
+2612	medical image	citra medis
+2613	medical staff	tenaga medis
+2614	medicine cabinet	lemari obat
+2615	medieval	abad pertengahan
+2616	medina	medina
+2617	meditation	meditasi
+2618	meerkat	meerkat
+2619	meet	bertemu
+2620	melon	melon
+2621	monument	monumen
+2622	menu	menu
+2623	mermaid	putri duyung
+2624	net	jaring
+2625	mess	berantakan
+2626	messenger bag	tas selempang
+2627	metal	logam
+2628	metal artist	musisi metal
+2629	metal detector	detektor logam
+2630	meter	meteran (alat ukur)
+2631	mezzanine	mezanin
+2632	microphone	mikrofon
+2633	microscope	mikroskop
+2634	microwave	microwave
+2635	midnight	tengah malam
+2636	milestone	tonggak sejarah
+2637	military uniform	seragam militer
+2638	milk	susu
+2639	milk can	kaleng susu
+2640	milk tea	teh susu
+2641	milkshake	milkshake
+2642	mill	kincir
+2643	mine	tambang
+2644	miner	penambang
+2645	mineral	mineral
+2646	mineral water	air mineral
+2647	miniskirt	rok mini
+2648	miniature	miniatur
+2649	minibus	bus mini
+2650	minister	menteri
+2651	minivan	minivan
+2652	mint	mint
+2653	mint candy	permen mint
+2654	mirror	cermin
+2655	miss	nona
+2656	missile	rudal
+2657	mission	misi
+2658	mistletoe	benalu
+2659	mix	mencampur
+2660	mixer	mixer
+2661	mixing bowl	mangkuk adonan
+2662	mixture	campuran
+2663	moat	parit benteng
+2664	mobility scooter	skuter mobilitas
+2665	model	model
+2666	model car	mobil model
+2667	modern	modern
+2668	modern tower	menara modern
+2669	moisture	kelembapan
+2670	mold	jamur kapang
+2671	molding	lis dekoratif
+2672	mole	tikus mondok
+2673	monarch	raja (monarki)
+2674	money	uang
+2675	monitor	monitor
+2676	monk	biksu
+2677	monkey	monyet
+2678	monkey wrench	kunci Inggris
+2679	monochrome	hitam putih
+2680	monocycle	sepeda roda satu
+2681	monster truck	monster truck
+2682	moon	bulan
+2683	moon cake	kue bulan
+2684	moonlight	cahaya bulan
+2685	moor	rawa gambut
+2686	moose	rusa besar
+2687	swab	cotton bud
+2688	moped	moped
+2689	morning	pagi
+2690	morning fog	kabut pagi
+2691	morning light	cahaya pagi
+2692	morning sun	matahari pagi
+2693	mortar	lumpang
+2694	mosaic	mozaik
+2695	mosque	masjid
+2696	mosquito	nyamuk
+2697	moss	lumut
+2698	motel	motel
+2699	moth	ngengat
+2700	mother	ibu
+2701	motherboard	papan induk
+2702	motif	motif
+2703	sport	olahraga
+2704	motor	mesin
+2705	motorbike	sepeda motor
+2706	motorcycle	sepeda motor
+2707	motorcycle helmet	helm motor
+2708	motorcycle racer	pembalap motor
+2709	motorcyclist	pengendara sepeda motor
+2710	motorsport	olahraga motor
+2711	mound	gundukan
+2712	mountain	gunung
+2713	mountain bike	sepeda gunung
+2714	mountain biker	pesepeda gunung
+2715	mountain biking	bersepeda gunung
+2716	mountain gorilla	gorila gunung
+2717	mountain lake	danau gunung
+2718	mountain landscape	pemandangan pegunungan
+2719	mountain pass	celah gunung
+2720	mountain path	jalur gunung
+2721	mountain range	pegunungan
+2722	mountain river	sungai pegunungan
+2723	mountain snowy	gunung bersalju
+2724	mountain stream	anak sungai pegunungan
+2725	mountain view	pemandangan gunung
+2726	mountain village	desa pegunungan
+2727	mountaineer	pendaki gunung
+2728	mountaineering bag	ransel pendaki
+2729	mouse	tikus
+2730	mousepad	alas mouse
+2731	mousetrap	perangkap tikus
+2732	mouth	mulut
+2733	mouthwash	obat kumur
+2734	move	bergerak
+2735	movie poster	poster film
+2736	movie ticket	tiket bioskop
+2737	mower	mesin pemotong rumput
+2738	mp3 player	pemutar MP3
+2739	mr	tuan
+2740	mud	lumpur
+2741	muffin	muffin
+2742	mug	mug
+2743	mulberry	murbei
+2744	mulch	mulsa
+2745	mule	bagal
+2746	municipality	kotamadya
+2747	mural	mural
+2748	muscle	otot
+2749	muscle car	muscle car
+2750	museum	museum
+2751	mushroom	jamur
+2752	music	musik
+2753	music festival	festival musik
+2754	music stool	kursi piano
+2755	music studio	studio rekaman
+2756	music video performer	pemeran video musik
+2757	musical keyboard	keyboard musik
+2758	musician	musisi
+2759	mussel	kerang hijau
+2760	mustard	mustard
+2761	mythology	mitologi
+2762	nacho	nacho
+2763	nail polish	cat kuku
+2764	nailfile	kikir kuku
+2765	nanny	pengasuh anak
+2766	napkin	serbet
+2767	narrow	sempit
+2768	national flag	bendera nasional
+2769	nativity scene	adegan kelahiran Yesus
+2770	natural history museum	museum sejarah alam
+2771	nature	alam
+2772	nature reserve	cagar alam
+2773	navigation	navigasi
+2774	navratri	Navratri
+2775	navy	angkatan laut
+2776	nebula	nebula
+2777	neck	leher
+2778	neckband	kalung leher
+2779	necklace	kalung
+2780	neckline	garis leher
+2781	nectar	nektar
+2782	nectarine	nektarin
+2783	needle	jarum
+2784	neighbor	tetangga
+2785	neighbourhood	lingkungan
+2786	neon	neon
+2787	neon light	lampu neon
+2788	nerve	saraf
+2789	nest	sarang
+2790	new year	tahun baru
+2791	newborn	bayi baru lahir
+2792	newfoundland	anjing newfoundland
+2793	newlywed	pengantin baru
+2794	news	berita
+2795	news conference	konferensi pers
+2796	newsstand	kios koran
+2797	night	malam
+2798	night market	pasar malam (malam hari)
+2799	night sky	langit malam
+2800	night view	pemandangan malam
+2801	nightclub	kelab malam
+2802	nightstand	nakas
+2803	noodle	mi
+2804	nose	hidung
+2805	noseband	tali hidung
+2806	note	catatan
+2807	notebook	buku catatan
+2808	notepad	bloknot
+2809	notepaper	kertas catatan
+2810	notice	pengumuman
+2811	number icon	ikon angka
+2812	nun	biarawati
+2813	nurse	perawat
+2814	nursery	kamar anak
+2815	nursing home	panti jompo
+2816	nut	kacang
+2817	nutcracker	pemecah kacang
+2818	oak	pohon ek
+2819	oak tree	pohon ek
+2820	oar	dayung panjang
+2821	oasis	oasis
+2822	oast house	rumah pengering
+2823	oatmeal	bubur oat
+2824	oats	gandum oat
+2825	obelisk	obelisk
+2826	observation tower	menara pandang
+2827	observatory	observatorium
+2828	obstacle course	rintangan
+2829	sea	laut
+2830	octopus	gurita
+2831	offer	penawaran
+2832	office	kantor
+2833	office building	gedung perkantoran
+2834	office chair	kursi kantor
+2835	office cubicle	bilik kantor
+2836	office desk	meja kerja
+2837	office supply	alat tulis kantor
+2838	office window	jendela kantor
+2839	officer	perwira
+2840	official	pejabat
+2841	oil	minyak
+2842	oil lamp	lampu minyak
+2843	oil painting	lukisan cat minyak
+2844	oilrig	anjungan minyak
+2845	okra	okra
+2846	old photo	foto lama
+2847	olive	zaitun
+2848	olive oil	minyak zaitun
+2849	olive tree	pohon zaitun
+2850	omelet	telur dadar
+2851	onion	bawang bombay
+2852	onion ring	onion ring
+2853	opal	opal
+2854	open	terbuka
+2855	opening	bukaan
+2856	opening ceremony	upacara pembukaan
+2857	opera	opera
+2858	opera house	gedung opera
+2859	operate	mengoperasikan
+2860	operating room	ruang operasi
+2861	operation	operasi
+2862	optical shop	toko optik
+2863	orangutan	orang utan
+2864	orange	jeruk
+2865	orange juice	jus jeruk
+2866	orange tree	pohon jeruk
+2867	orangery	orangeri
+2868	orbit	orbit
+2869	orchard	kebun buah
+2870	orchestra pit	lubang orkestra
+2871	orchid	anggrek
+2872	order	pesanan
+2873	organization	organisasi
+2874	origami	origami
+2875	ornament	ornamen
+2876	osprey	elang ikan
+2877	ostrich	burung unta
+2878	otter	berang-berang (otter)
+2879	out	di luar
+2880	outcrop	singkapan batuan
+2881	outdoor	di luar
+2882	outhouse	jamban luar
+2883	electric outlet	stopkontak
+2884	outline	garis luar
+2885	oval	oval
+2886	oven	oven
+2887	overall	celana kodok
+2888	overcoat	mantel panjang
+2889	overpass	jalan layang
+2890	owl	burung hantu
+2891	oyster	tiram
+2892	teething ring	teether
+2893	pack	kemasan
+2894	package	paket
+2895	paddock	kandang kuda
+2896	police van	mobil polisi
+2897	padlock	gembok
+2898	paella	paella
+2899	pagoda	pagoda
+2900	pain	rasa sakit
+2901	paint brush	kuas
+2902	painter	pelukis
+2903	paisley bandanna	bandana paisley
+2904	palace	istana
+2905	palette	palet
+2906	paling	pagar kayu
+2907	pall	kain penutup peti mati
+2908	palm tree	pohon palem
+2909	pan	panci
+2910	pancake	panekuk
+2911	panda	panda
+2912	panel	panel
+2913	panorama	panorama
+2914	pansy	bunga pansy
+2915	pant	celana
+2916	pantry	gudang makanan
+2917	pants	celana
+2918	pantyhose	stoking
+2919	papaya	pepaya
+2920	paper	kertas
+2921	paper bag	kantong kertas
+2922	paper cutter	pemotong kertas
+2923	paper lantern	lampion kertas
+2924	paper plate	piring kertas
+2925	paper towel	tisu dapur
+2926	paperback book	buku saku
+2927	paperweight	pemberat kertas
+2928	parachute	parasut
+2929	parade	parade
+2930	paradise	surga
+2931	parrot	burung beo
+2932	paramedic	paramedis
+2933	paraquet	parkit
+2934	parasail	parasailing
+2935	paratrooper	pasukan terjun payung
+2936	parchment	perkamen
+2937	parish	paroki
+2938	park	taman
+2939	park bench	bangku taman
+2940	parking	parkir
+2941	parking garage	gedung parkir
+2942	parking meter	meteran parkir
+2943	parking sign	rambu parkir
+2944	parliament	parlemen
+2945	parsley	peterseli
+2946	participant	peserta
+2947	partner	mitra
+2948	partridge	ayam hutan
+2949	party	pesta
+2950	party hat	topi pesta
+2951	pass	pas
+2952	passage	lorong tembus
+2953	passbook	buku tabungan
+2954	passenger	penumpang
+2955	passenger ship	kapal penumpang
+2956	passenger train	kereta penumpang
+2957	passion fruit	markisa
+2958	passport	paspor
+2959	pasta	pasta
+2960	paste	pasta (olesan)
+2961	pastry	kue kering
+2962	pasture	padang penggembalaan
+2963	patch	tempelan kain
+2964	patient	pasien
+2965	pattern	pola
+2966	pavement	trotoar jalan
+2967	pavilion	paviliun
+2968	paw	cakar hewan
+2969	pay	membayar
+2970	payphone	telepon umum
+2971	pea	kacang polong
+2972	peace	perdamaian
+2973	peach	persik
+2974	peacock	merak
+2975	peak	puncak
+2976	peanut	kacang tanah
+2977	peanut butter	selai kacang
+2978	pear	pir
+2979	pearl	mutiara
+2980	pebble	kerikil sungai
+2981	pecan	kacang pekan
+2982	pedestrian	pejalan kaki
+2983	pedestrian bridge	jembatan penyeberangan
+2984	pedestrian street	jalan khusus pejalan kaki
+2985	peel	kulit buah
+2986	peeler	pengupas
+2987	pegboard	papan berlubang
+2988	pegleg	kaki kayu
+2989	pelican	pelikan
+2990	pen	pena
+2991	penalty kick	tendangan penalti
+2992	pencil	pensil
+2993	pencil case	kotak pensil
+2994	pencil sharpener	rautan pensil
+2995	pencil skirt	rok pensil
+2996	pendant	liontin
+2997	pendulum	bandul
+2998	penguin	penguin
+2999	peninsula	semenanjung
+3000	pennant	panji
+3001	penny	penny
+3002	piggy bank	celengan babi
+3003	peony	peoni
+3004	pepper	lada
+3005	pepper grinder	penggiling lada
+3006	peppercorn	biji lada
+3007	pepperoni	pepperoni
+3008	perch	ikan perch
+3009	perform	mementaskan
+3010	performance	pementasan
+3011	performance arena	arena pertunjukan
+3012	perfume	parfum
+3013	pergola	pergola
+3014	persian cat	kucing Persia
+3015	persimmon	kesemek
+3016	personal care	perawatan diri
+3017	personal flotation device	alat bantu apung
+3018	pest	hama
+3019	pet	hewan peliharaan
+3020	pet shop	toko hewan
+3021	pet store	toko hewan
+3022	petal	kelopak bunga
+3023	petunia	petunia
+3024	church bench	bangku gereja
+3025	pheasant	burung pegar
+3026	phenomenon	fenomena
+3027	philosopher	filsuf
+3028	phone	telepon
+3029	phonebook	buku telepon
+3030	record player	pemutar piringan hitam
+3031	photo	foto
+3032	photo booth	bilik foto
+3033	photo frame	bingkai foto
+3034	photography	fotografi
+3035	physicist	fisikawan
+3036	physics laboratory	laboratorium fisika
+3037	pianist	pianis
+3038	piano	piano
+3039	plectrum	pick gitar
+3040	pick up	memungut
+3041	pickle	acar
+3042	picnic	piknik
+3043	picnic area	area piknik
+3044	picnic basket	keranjang piknik
+3045	picnic table	meja piknik
+3046	picture	gambar (lukisan)
+3047	picture frame	bingkai foto
+3048	pie	pai
+3049	pigeon	merpati
+3050	pilgrim	peziarah
+3051	tablet	tablet
+3052	pillow	bantal
+3053	pilot	pilot
+3054	pilot boat	kapal pandu
+3055	pin	pin
+3056	pine	pinus
+3057	pine cone	buah pinus
+3058	pine forest	hutan pinus
+3059	pine nut	kacang pinus
+3060	pineapple	nanas
+3061	table tennis table	meja pingpong
+3062	table tennis	tenis meja
+3063	pink	merah muda
+3064	pint	pint
+3065	pipa	pipa
+3066	pipe	pipa (saluran)
+3067	pipe bowl	mangkuk cangklong
+3068	pirate	bajak laut
+3069	pirate flag	bendera bajak laut
+3070	pirate ship	kapal bajak laut
+3071	pistachio	pistachio
+3072	ski slope	lereng ski
+3073	pocket bread	roti pipih
+3074	pitaya	buah naga
+3075	pitbull	pitbull
+3076	pitch	lapangan olahraga
+3077	pitcher	kendi
+3078	pitcher plant	kantong semar
+3079	pitchfork	garpu rumput
+3080	pizza	pizza
+3081	pizza cutter	pemotong pizza
+3082	pizza pan	loyang pizza
+3083	pizzeria	restoran pizza
+3084	placard	plakat
+3085	place	tempat
+3086	place mat	alas piring
+3087	plaid	motif kotak-kotak
+3088	plain	dataran
+3089	plan	rencana
+3090	planet	planet
+3091	planet earth	planet Bumi
+3092	plank	papan tebal
+3093	plant	tanaman
+3094	plantation	perkebunan (plantase)
+3095	planting	menanam
+3096	plaque	plakat peringatan
+3097	plaster	gipsum
+3098	plastic	plastik
+3099	plasticine	plastisin
+3100	plateau	dataran tinggi (plato)
+3101	platform	peron
+3102	platinum	platina
+3103	platter	piring saji
+3104	play	bermain
+3105	play badminton	bermain bulu tangkis
+3106	play baseball	bermain bisbol
+3107	play basketball	bermain basket
+3108	play billiard	bermain biliar
+3109	play football	bermain sepak bola
+3110	play pong	bermain tenis meja
+3111	play tennis	bermain tenis
+3112	play volleyball	bermain voli
+3113	player	pemain
+3114	playground	taman bermain
+3115	playhouse	rumah mainan
+3116	playing card	kartu remi
+3117	playing chess	bermain catur
+3118	playing golf	bermain golf
+3119	playing mahjong	bermain mahjong
+3120	playingfield	lapangan olahraga (umum)
+3121	playpen	boks bayi
+3122	playroom	ruang bermain
+3123	plaza	plaza
+3124	plier	tang
+3125	plot	petak
+3126	plow	bajak
+3127	plug	steker
+3128	plug hat	topi tinggi
+3129	plum	prem
+3130	plumber	tukang ledeng
+3131	plumbing fixture	perlengkapan sanitasi
+3132	plume	jambul bulu
+3133	plywood	kayu lapis
+3134	pocket	saku
+3135	pocket watch	jam saku
+3136	pocketknife	pisau lipat
+3137	pod	polong
+3138	podium	podium
+3139	poetry	puisi
+3140	poinsettia	kastuba
+3141	point	titik
+3142	pointer	jarum penunjuk
+3143	poker card	kartu poker
+3144	poker chip	chip poker
+3145	poker table	meja poker
+3146	pole	tiang
+3147	polecat	musang Eropa
+3148	police	polisi
+3149	police car	mobil polisi (patroli)
+3150	police dog	anjing polisi
+3151	police station	kantor polisi
+3152	politician	politisi
+3153	polka dot	motif polkadot
+3154	pollen	serbuk sari
+3155	pollution	polusi
+3156	polo	polo
+3157	polo neck	kerah turtleneck
+3158	polo shirt	kaos polo
+3159	pomegranate	delima
+3160	pomeranian	pomeranian
+3161	poncho	ponco
+3162	pond	kolam
+3163	ponytail	kuncir kuda
+3164	poodle	pudel
+3165	pool	kolam renang
+3166	pop	pop
+3167	pop artist	musisi pop
+3168	popcorn	berondong jagung
+3169	pope	Sri Paus
+3170	poppy	bunga poppy
+3171	porcelain	porselen
+3172	porch	beranda
+3173	pork	daging babi
+3174	porridge	bubur
+3175	portable battery	power bank
+3176	portal	portal
+3177	portfolio	map portofolio
+3178	porthole	jendela kapal
+3179	portrait	potret
+3180	portrait session	sesi foto potret
+3181	pose	pose
+3182	possum	oposum
+3183	post	tiang pancang
+3184	post office	kantor pos
+3185	stamp	perangko
+3186	postcard	kartu pos
+3187	poster	poster
+3188	poster page	halaman poster
+3189	pot	panci (masak)
+3190	potato	kentang
+3191	potato chip	keripik kentang
+3192	potato salad	salad kentang
+3193	potholder	sarung panci
+3194	potty	pispot anak
+3195	pouch	kantong
+3196	poultry	unggas
+3197	pound	pound
+3198	pour	menuang
+3199	powder	bubuk
+3200	power line	kabel listrik
+3201	power plugs and sockets	stopkontak dan steker
+3202	power see	gergaji listrik
+3203	power station	pembangkit listrik
+3204	practice	latihan (praktik)
+3205	Prague Castle	Kastil Praha
+3206	prayer	doa
+3207	preacher	pengkhotbah
+3208	premiere	premiere
+3209	prescription	resep dokter
+3210	show	pertunjukan (show)
+3211	presentation	presentasi
+3212	president	presiden
+3213	press room	ruang pers
+3214	pressure cooker	panci presto
+3215	pretzel	pretzel
+3216	prince	pangeran
+3217	princess	putri
+3218	print	cetakan
+3219	printed page	halaman cetak
+3220	printer	printer
+3221	printing	pencetakan
+3222	prison	penjara
+3223	produce	hasil bumi
+3224	product	produk
+3225	profession	profesi
+3226	professional	profesional
+3227	professor	profesor
+3228	project picture	gambar proyek
+3229	projection screen	layar proyektor
+3230	projector	proyektor
+3231	prom	pesta prom
+3232	promenade	promenade
+3233	propeller	baling-baling
+3234	prophet	nabi
+3235	proposal	lamaran
+3236	protective suit	pakaian pelindung
+3237	protest	protes
+3238	protester	pengunjuk rasa
+3239	publication	publikasi
+3240	publicity portrait	potret publisitas
+3241	ice hockey	hoki es
+3242	pudding	puding
+3243	puddle	genangan air
+3244	puff	kue sus
+3245	puffin	burung puffin
+3246	pug	anjing pug
+3247	pull	menarik
+3248	pulpit	mimbar
+3249	pulse	denyut nadi
+3250	pump	pompa
+3251	pumpkin	labu kuning
+3252	pumpkin pie	pai labu
+3253	pumpkin seed	biji labu
+3254	punch bag	samsak
+3255	punch	pukulan tinju
+3256	student	siswa
+3257	purple	ungu
+3258	push	mendorong
+3259	putt	putt
+3260	puzzle	teka-teki
+3261	tower	menara
+3262	pyramid	piramida
+3263	python	ular sanca
+3264	qr code	kode QR
+3265	quail	burung puyuh
+3266	quarry	tambang batu
+3267	quarter	seperempat
+3268	quartz	kuarsa
+3269	queen	ratu
+3270	quesadilla	quesadilla
+3271	queue	antrean (orang)
+3272	quiche	quiche
+3273	quilt	selimut quilt
+3274	quilting	menjahit quilt
+3275	quote	kutipan
+3276	rabbit	kelinci
+3277	raccoon	rakun
+3278	race	balapan
+3279	race track	sirkuit balap
+3280	raceway	lintasan balap
+3281	race car	mobil balap
+3282	racket	raket
+3283	radar	radar
+3284	radiator	radiator
+3285	radio	radio
+3286	raft	rakit
+3287	rag doll	boneka kain
+3288	rail	rel
+3289	railcar	gerbong kereta
+3290	railroad	rel kereta api
+3291	railroad bridge	jembatan kereta api
+3292	railway line	jalur kereta api
+3293	railway station	stasiun kereta api
+3294	rain	hujan
+3295	rain boot	sepatu bot karet
+3296	rainbow	pelangi
+3297	rainbow trout	ikan trout pelangi
+3298	raincoat	jas hujan
+3299	rainforest	hutan hujan
+3300	rainy	hujan (cuaca)
+3301	raisin	kismis (anggur)
+3302	rake	garu
+3303	ram	domba jantan
+3304	ramp	ramp
+3305	rapeseed	rapeseed
+3306	rapid	jeram
+3307	rapper	rapper
+3308	raspberry	raspberry
+3309	rat	tikus got
+3310	ratchet	kunci ratchet
+3311	raven	burung raven
+3312	ravine	jurang
+3313	ray	ikan pari
+3314	razor	pisau cukur
+3315	razor blade	silet
+3316	read	membaca
+3317	reading	membaca
+3318	reamer	reamer
+3319	rear	bagian belakang
+3320	rear light	lampu belakang
+3321	rear view	tampak belakang
+3322	rearview mirror	kaca spion tengah
+3323	receipt	struk
+3324	receive	menerima
+3325	reception	resepsi
+3326	recipe	resep masakan
+3327	record	piringan hitam
+3328	record producer	produser musik
+3329	recorder	rekorder
+3330	recording studio	studio rekaman suara
+3331	recreation room	ruang rekreasi
+3332	recreational vehicle	kendaraan rekreasi
+3333	rectangle	persegi panjang
+3334	recycling	daur ulang
+3335	recycling bin	tempat sampah daur ulang
+3336	red	merah
+3337	red carpet	karpet merah
+3338	red flag	bendera merah
+3339	red panda	panda merah
+3340	red wine	anggur merah
+3341	redwood	pohon redwood
+3342	reed	alang-alang
+3343	reef	karang laut
+3344	reel	gulungan
+3345	referee	wasit
+3346	reflect	memantulkan
+3347	reflection	pantulan
+3348	reflector	reflektor
+3349	register	mesin kasir
+3350	rein	tali kendali
+3351	reindeer	rusa kutub
+3352	relax	bersantai
+3353	release	perilisan
+3354	relief	relief
+3355	religion	agama
+3356	religious	religius
+3357	relish	acar saus
+3358	remain	sisa
+3359	remodel	renovasi
+3360	remote	remote
+3361	remove	menghapus
+3362	repair	perbaikan
+3363	repair shop	bengkel
+3364	reptile	reptil
+3365	rescue	penyelamatan
+3366	rescuer	penyelamat
+3367	research	penelitian
+3368	researcher	peneliti
+3369	reservoir	waduk
+3370	residence	kediaman
+3371	residential neighborhood	kawasan perumahan
+3372	resin	resin
+3373	resort	resor
+3374	resort town	kota wisata
+3375	restaurant kitchen	dapur restoran
+3376	restaurant patio	teras restoran
+3377	restroom	toilet
+3378	retail	ritel
+3379	retriever	retriever
+3380	retro	retro
+3381	reveal	mengungkap
+3382	rhinoceros	badak
+3383	rhododendron	rhododendron
+3384	rib	tulang rusuk
+3385	ribbon	pita hias
+3386	rice	nasi
+3387	rice cooker	penanak nasi
+3388	rice field	sawah
+3389	ride	perjalanan
+3390	ridge	punggung bukit
+3391	riding	menunggang kuda
+3392	rifle	senapan
+3393	rim	pelek
+3394	ring	cincin
+3395	riot	kerusuhan
+3396	ripple	riak
+3397	rise	terbit
+3398	rise building	gedung tinggi
+3399	river	sungai
+3400	river bank	tepi sungai
+3401	river boat	kapal sungai
+3402	river valley	lembah sungai
+3403	riverbed	dasar sungai
+3404	road	jalan
+3405	road sign	rambu lalu lintas
+3406	road trip	perjalanan darat
+3407	roadside	pinggir jalan
+3408	roast chicken	ayam panggang
+3409	robe	jubah
+3410	robin	burung robin
+3411	robot	robot
+3412	stone	batu
+3413	rock arch	lengkungan batu
+3414	rock artist	musisi rock
+3415	rock band	band rock
+3416	rock climber	pemanjat
+3417	rock climbing	panjat tebing
+3418	rock concert	konser rock
+3419	rock face	dinding batu
+3420	rock formation	formasi batuan
+3421	rocker	rocker
+3422	rocket	roket
+3423	rocking chair	kursi goyang
+3424	rocky	berbatu
+3425	rodent	hewan pengerat
+3426	rodeo	rodeo
+3427	rodeo arena	arena rodeo
+3428	roe	telur ikan
+3429	roe deer	kijang
+3430	roller	roller
+3431	coaster	roller coaster
+3432	roller skate	sepatu roda
+3433	roller skates	sepatu roda
+3434	rolling pin	penggilas adonan
+3435	romance	romansa
+3436	romantic	romantis
+3437	roof	atap
+3438	roof garden	taman atap
+3439	room	kamar
+3440	room divider	penyekat ruangan
+3441	root	akar
+3442	root beer	root beer
+3443	rope bridge	jembatan tali
+3444	rosary	rosario
+3445	rose	mawar
+3446	rosemary	rosemary
+3447	rosy cloud	awan merah muda
+3448	rottweiler	rottweiler
+3449	round table	meja bundar
+3450	router	router
+3451	row	barisan
+3452	rowan	rowan
+3453	royal	kerajaan
+3454	rubber stamp	stempel
+3455	rubble	reruntuhan
+3456	rubik's cube	kubus Rubik
+3457	ruby	batu rubi
+3458	ruffle	rimpel
+3459	rugby	rugbi
+3460	rugby ball	bola rugbi
+3461	rugby player	pemain rugbi
+3462	ruins	reruntuhan bangunan
+3463	ruler	penggaris
+3464	rum	rum
+3465	run	berlari
+3466	runner	pelari
+3467	running shoe	sepatu lari
+3468	rural	pedesaan (sifat)
+3469	rust	karat
+3470	rustic	rustik
+3471	rye	gandum hitam
+3472	sack	karung
+3473	saddle	pelana
+3474	saddlebag	tas pelana
+3475	safari	safari
+3476	safe	brankas
+3477	safety vest	rompi keselamatan
+3478	sage	sage
+3479	sail	layar kapal
+3480	sailboat	perahu layar
+3481	sailing	berlayar
+3482	sailor	pelaut
+3483	squirrel monkey	monyet tupai
+3484	sake	sake
+3485	salad	salad
+3486	salad bowl	mangkuk salad
+3487	salamander	salamander
+3488	salami	salami
+3489	sale	obral
+3490	salmon	salmon
+3491	salon	salon
+3492	salsa	salsa
+3493	salt	garam
+3494	salt and pepper shakers	tempat garam dan merica
+3495	salt lake	danau garam
+3496	salt marsh	rawa asin
+3497	salt shaker	tempat garam
+3498	salute	hormat
+3499	samoyed	samoyed
+3500	samurai	samurai
+3501	sand	pasir
+3502	sand bar	gosong pasir
+3503	sand box	bak pasir
+3504	sand castle	istana pasir
+3505	sand sculpture	patung pasir
+3506	sandal	sandal
+3507	sandwich	roti lapis
+3508	sanitary napkin	pembalut wanita
+3509	santa claus	Sinterklas
+3510	sapphire	safir
+3511	sardine	ikan sarden
+3512	sari	sari
+3513	sashimi	sashimi
+3514	satay	sate
+3515	satchel	tas sekolah
+3516	satellite	satelit
+3517	satin	satin
+3518	sauce	saus
+3519	saucer	tatakan cangkir
+3520	sauna	sauna
+3521	sausage	sosis
+3522	savanna	sabana
+3523	saw	gergaji
+3524	sawbuck	kuda-kuda gergaji
+3525	sax	saksofon
+3526	saxophonist	pemain saksofon
+3527	scaffold	perancah
+3528	scale	timbangan
+3529	scale model	model skala
+3530	scallop	kerang kipas
+3531	scar	bekas luka
+3532	strawman	orang-orangan sawah
+3533	scarf	syal
+3534	scene	adegan
+3535	scenery	pemandangan alam
+3536	schnauzer	schnauzer
+3537	school	sekolah
+3538	school bus	bus sekolah
+3539	school uniform	seragam sekolah
+3540	schoolhouse	gedung sekolah
+3541	schooner	sekunar
+3542	science	ilmu pengetahuan
+3543	science fiction film	film fiksi ilmiah
+3544	science museum	museum sains
+3545	scientist	ilmuwan
+3546	scissors	gunting
+3547	wall lamp	lampu dinding
+3548	scone	scone
+3549	scoop	sendok es krim
+3550	scooter	skuter
+3551	score	skor
+3552	scoreboard	papan skor
+3553	scorpion	kalajengking
+3554	scout	pramuka
+3555	scrambled egg	telur orak-arik
+3556	scrap	besi tua
+3557	scraper	pengikis
+3558	scratch	goresan
+3559	screen	layar
+3560	screen door	pintu kasa nyamuk
+3561	screenshot	tangkapan layar
+3562	screw	sekrup
+3563	screwdriver	obeng
+3564	scroll	gulungan naskah
+3565	scrub	semak belukar
+3566	scrubbing brush	sikat gosok
+3567	sculptor	pematung
+3568	sculpture	patung
+3569	sea cave	gua laut
+3570	sea ice	es laut
+3571	sea lion	singa laut
+3572	sea turtle	penyu
+3573	sea urchin	bulu babi
+3574	seabass	ikan kakap
+3575	seabed	dasar laut
+3576	seabird	burung laut
+3577	seafood	makanan laut
+3578	seahorse	kuda laut
+3579	seal	anjing laut
+3580	sea view	pemandangan laut
+3581	seashell	cangkang kerang
+3582	seaside resort	resor tepi laut
+3583	season	musim
+3584	seat	tempat duduk
+3585	seat belt	sabuk pengaman
+3586	seaweed	rumput laut
+3587	secretary	sekretaris
+3588	security	keamanan
+3589	sedan	sedan
+3590	see	melihat
+3591	seed	biji
+3592	seesaw	jungkat-jungkit
+3593	segway	segway
+3594	selfie	swafoto
+3595	sell	menjual
+3596	seminar	seminar
+3597	sense	indra
+3598	sensor	sensor
+3599	server	server
+3600	server room	ruang server
+3601	service	layanan
+3602	set	set
+3603	sewing machine	mesin jahit
+3604	shadow	bayangan
+3605	shake	mengocok
+3606	shaker	pengocok
+3607	shampoo	sampo
+3608	shape	bentuk
+3609	share	berbagi
+3610	shark	hiu
+3611	sharpener	pengasah
+3612	sharpie	spidol
+3613	shaver	alat cukur listrik
+3614	shaving cream	krim cukur
+3615	shawl	selendang
+3616	shear	pencukuran bulu domba
+3617	shears	gunting kebun
+3618	sheep	domba
+3619	sheet	seprai (lembar)
+3620	sheet music	lembar musik
+3621	shelf	rak
+3622	shell	cangkang
+3623	shellfish	kerang-kerangan
+3624	shelter	tempat berteduh
+3625	shelve	papan rak
+3626	shepherd	gembala
+3627	sherbert	sorbet
+3628	shiba inu	shiba inu
+3629	shine	kilau
+3630	shipping	pengiriman
+3631	shipping container	peti kemas
+3632	shipwreck	bangkai kapal
+3633	shipyard	galangan kapal
+3634	shirt	kemeja (kasual)
+3635	shirtless	bertelanjang dada
+3636	shoal	kawanan ikan
+3637	shoe	sepatu
+3638	shoe box	kotak sepatu
+3639	shoe shop	toko sepatu
+3640	shoe tree	pembentuk sepatu
+3641	shoot	menembak
+3642	shooting basketball guard	pemain basket menembak
+3643	shop window	etalase toko
+3644	shopfront	muka toko
+3645	shopper	pembeli
+3646	shopping	berbelanja
+3647	shopping bag	tas belanja (kain)
+3648	shopping basket	keranjang belanja
+3649	shopping cart	troli belanja
+3650	mall	mal
+3651	shopping street	jalan pertokoan
+3652	shore	tepi pantai
+3653	shoreline	garis pantai
+3654	short	pendek
+3655	short hair	rambut pendek
+3656	shorts	celana pendek
+3657	shot glass	sloki
+3658	shotgun	senapan gentel
+3659	shoulder	bahu
+3660	shoulder bag	tas bahu
+3661	shovel	sekop
+3662	showcase	lemari pajangan
+3663	shower	pancuran
+3664	shower cap	topi mandi
+3665	shower curtain	tirai kamar mandi
+3666	shower door	pintu shower
+3667	shower head	kepala pancuran
+3668	shredder	penghancur kertas
+3669	shrew	celurut
+3670	shrimp	udang
+3671	shrine	kuil kecil
+3672	shrub	perdu
+3673	shutter	daun jendela
+3674	siamese	kucing Siam
+3675	siberia	Siberia
+3676	sibling	saudara kandung
+3677	side	sisi
+3678	side cabinet	bufet
+3679	side dish	lauk pendamping
+3680	sidecar	sespan
+3681	sideline	garis samping
+3682	siding	pelapis dinding luar
+3683	sign	papan tanda
+3684	signage	papan petunjuk
+3685	signal	sinyal
+3686	signature	tanda tangan
+3687	silk	sutra
+3688	silk stocking	stoking sutra
+3689	silo	silo
+3690	silver	perak
+3691	silver medal	medali perak
+3692	silverware	alat makan perak
+3693	sing	bernyanyi
+3694	singe	menghanguskan
+3695	singer	penyanyi
+3696	sink	bak cuci
+3697	sip	menyesap
+3698	sit	duduk
+3699	sitting	duduk
+3700	skate park	taman skate
+3701	skateboard	papan seluncur
+3702	skateboarder	pemain skateboard
+3703	skater	pemain sepatu roda
+3704	skating rink	gelanggang es
+3705	skeleton	kerangka
+3706	sketch	sketsa
+3707	skewer	tusuk sate
+3708	ski	ski
+3709	ski boot	sepatu ski
+3710	ski equipment	perlengkapan ski
+3711	ski jacket	jaket ski
+3712	ski lift	lift ski
+3713	ski pole	tongkat ski
+3714	ski resort	resor ski
+3715	snowboard	papan seluncur salju
+3716	skier	pemain ski
+3717	skiing shoes	sepatu ski
+3718	skin	kulit
+3719	skull	tengkorak
+3720	skullcap	kopiah
+3721	sky	langit
+3722	sky tower	Sky Tower
+3723	skylight	jendela atap
+3724	skyline	cakrawala kota (siluet)
+3725	skyscraper	pencakar langit
+3726	slalom	slalom
+3727	slate	batu sabak
+3728	sleigh	kereta salju
+3729	sleep	tidur
+3730	sleeping bag	kantong tidur
+3731	sleepwear	pakaian tidur
+3732	sleeve	lengan baju
+3733	slice	irisan
+3734	slide	perosotan
+3735	slider	slider
+3736	sling	gendongan lengan
+3737	slope	lereng
+3738	slot	celah
+3739	slot machine	mesin slot
+3740	sloth	kungkang
+3741	slow cooker	panci masak lambat
+3742	slug	siput telanjang
+3743	slum	permukiman kumuh
+3744	smell	mencium bau
+3745	smile	senyum
+3746	smoke	asap
+3747	snack	camilan
+3748	snail	siput
+3749	snake	ular
+3750	snapper	ikan kakap merah
+3751	snapshot	jepretan
+3752	snorkel	snorkel
+3753	snout	moncong
+3754	snow	salju
+3755	snow leopard	macan tutul salju
+3756	snow mountain	gunung salju
+3757	snowball	bola salju
+3758	snowboarder	pemain snowboard
+3759	snowfield	padang salju
+3760	snowflake	kepingan salju
+3761	snowman	manusia salju
+3762	snowmobile	mobil salju
+3763	snowplow	bajak salju
+3764	snowshoe	sepatu salju
+3765	snowy	bersalju
+3766	soap	sabun
+3767	soap bubble	gelembung sabun
+3768	soap dispenser	dispenser sabun
+3769	soccer goalkeeper	kiper sepak bola
+3770	socialite	sosialita
+3771	sock	kaus kaki
+3772	socket	stopkontak
+3773	soda	soda
+3774	softball	sofbol
+3775	software	perangkat lunak
+3776	solar battery	sel surya
+3777	soldier	tentara (prajurit)
+3778	solo	solo
+3779	solution	larutan
+3780	sombrero	sombrero
+3781	song	lagu
+3782	sound	bunyi
+3783	soup	sup
+3784	soup bowl	mangkuk sup
+3785	soupspoon	sendok sup
+3786	sour cream	krim asam
+3787	souvenir	cendera mata
+3788	soybean milk	susu kedelai
+3789	spa	spa
+3790	space	luar angkasa
+3791	space shuttle	pesawat ulang-alik
+3792	space station	stasiun luar angkasa
+3793	spacecraft	wahana antariksa
+3794	spaghetti	spageti
+3795	span	bentang
+3796	wrench	kunci pas
+3797	spark	percikan api
+3798	sparkle	kilauan
+3799	sparkler	kembang api tangan
+3800	sparkling wine	anggur bersoda
+3801	sparrow	burung gereja
+3802	spatula	sudip
+3803	speaker	pengeras suara
+3804	spectator	penonton
+3805	speech bubble	balon kata
+3806	speed limit	batas kecepatan
+3807	speed limit sign	rambu batas kecepatan
+3808	speedboat	speedboat
+3809	speedometer	spidometer
+3810	sphere	bola (bulatan)
+3811	spice	rempah
+3812	spice rack	rak bumbu
+3813	spider	laba-laba
+3814	spider web	sarang laba-laba
+3815	spike	duri
+3816	spin	berputar
+3817	spinach	bayam
+3818	spire	puncak menara
+3819	splash	cipratan
+3820	sponge	spons
+3821	spoon	sendok
+3822	sport association	klub olahraga
+3823	sport equipment	alat olahraga
+3824	sport team	tim olahraga
+3825	sports ball	bola olahraga
+3826	sports equipment	perlengkapan olahraga
+3827	sports meet	pekan olahraga
+3828	sportswear	pakaian olahraga
+3829	dot	titik
+3830	spray	semprotan
+3831	spread	olesan
+3832	spring	musim semi
+3833	spring roll	lumpia
+3834	sprinkle	taburan meses
+3835	sprinkler	penyiram rumput
+3836	sprout	tunas
+3837	spruce	pohon spruce
+3838	spruce forest	hutan spruce
+3839	squad	regu
+3840	square	persegi
+3841	squash	squash
+3842	squat	jongkok
+3843	squeeze	memeras
+3844	squid	cumi-cumi
+3845	squirrel	tupai
+3846	water gun	pistol air
+3847	stab	menusuk
+3848	stable	kandang kuda (istal)
+3849	stack	tumpukan
+3850	stadium	stadion
+3851	staff	staf
+3852	stage	panggung
+3853	stage light	lampu panggung
+3854	stagecoach	kereta pos
+3855	stain	noda
+3856	stainless steel	baja tahan karat
+3857	stair	anak tangga
+3858	stairs	tangga (undakan)
+3859	stairwell	ruang tangga
+3860	stall	kios
+3861	stallion	kuda jantan
+3862	stand	berdiri
+3863	standing	berdiri
+3864	staple	isi staples
+3865	stapler	stapler
+3866	star	bintang
+3867	stare	menatap
+3868	starfish	bintang laut
+3869	starfruit	belimbing
+3870	starling	burung jalak
+3871	state park	taman alam
+3872	state school	sekolah negeri
+3873	station	stasiun
+3874	stationary bicycle	sepeda statis
+3875	stationery	alat tulis
+3876	statue	arca
+3877	steak	steik
+3878	steak knife	pisau steik
+3879	steam	uap
+3880	steam engine	mesin uap
+3881	steam locomotive	lokomotif uap
+3882	steam train	kereta uap
+3883	steamed bread	mantou
+3884	steel	baja
+3885	steering wheel	setir
+3886	stem	batang
+3887	stencil	stensil
+3888	step stool	bangku tangga
+3889	stereo	stereo
+3890	stethoscope	stetoskop
+3891	stew	semur
+3892	stick	tongkat (kayu)
+3893	stick insect	serangga ranting
+3894	sticker	stiker
+3895	still life	still life
+3896	stilt	egrang
+3897	stingray	ikan pari duri
+3898	stir	mengaduk
+3899	stirrer	pengaduk
+3900	stirrup	sanggurdi
+3901	sew	menjahit
+3902	stock	saham
+3903	stocking	stoking panjang
+3904	stomach	lambung
+3905	stone building	bangunan batu
+3906	stone carving	ukiran batu
+3907	stone house	rumah batu
+3908	stone mill	penggilingan batu
+3909	stool	dingklik
+3910	stop	berhenti
+3911	stop at	singgah
+3912	stop light	lampu lalu lintas
+3913	stop sign	rambu berhenti
+3914	stop watch	stopwatch
+3915	traffic light	lampu lalu lintas
+3916	storage box	kotak penyimpanan
+3917	storage room	ruang penyimpanan
+3918	tank	tangki
+3919	store	toko
+3920	storefront	muka toko
+3921	stork	bangau
+3922	storm	badai (angin)
+3923	storm cloud	awan badai
+3924	stormy	berbadai
+3925	stove	kompor (dapur)
+3926	poker	poker
+3927	straddle	split
+3928	strainer	saringan kecil
+3929	strait	selat (laut)
+3930	strap	tali strap
+3931	straw	jerami (batang)
+3932	straw hat	topi jerami
+3933	strawberry	stroberi
+3934	stream	sungai kecil
+3935	street art	seni jalanan
+3936	street artist	seniman jalanan
+3937	street corner	sudut jalan
+3938	street dog	anjing jalanan
+3939	street food	jajanan kaki lima
+3940	street light	lampu jalan
+3941	street market	pasar jalanan
+3942	street photography	fotografi jalanan
+3943	street scene	suasana jalanan
+3944	street sign	papan nama jalan
+3945	street vendor	pedagang kaki lima
+3946	stretch	peregangan
+3947	stretcher	tandu
+3948	strike	mogok kerja
+3949	striker	penyerang
+3950	string	tali (benang)
+3951	string cheese	keju serat
+3952	strip	garis-garis
+3953	stripe	garis-garis
+3954	stroll	berjalan santai
+3955	structure	struktur
+3956	studio	studio
+3957	studio shot	foto studio
+3958	stuff	barang-barang
+3959	stuffed animal	boneka binatang
+3960	stuffed toy	boneka binatang
+3961	stuffing	isian
+3962	stump	tunggul
+3963	stunning	menakjubkan
+3964	stunt	aksi laga
+3965	stupa	stupa
+3966	style	gaya
+3967	stylus	stilus
+3968	submarine	kapal selam
+3969	submarine sandwich	sandwich kapal selam
+3970	submarine water	bawah air
+3971	suburb	pinggiran kota
+3972	subway	kereta bawah tanah
+3973	subway station	stasiun kereta bawah tanah
+3974	subwoofer	subwoofer
+3975	succulent	sukulen
+3976	suede	suede
+3977	sugar	gula
+3978	sugar bowl	tempat gula
+3979	sugar cane	tebu
+3980	sugar cube	gula batu
+3981	suit	setelan jas
+3982	suite	suite
+3983	summer	musim panas
+3984	summer evening	senja musim panas
+3985	summit	puncak gunung
+3986	sun	matahari
+3987	sun hat	topi matahari
+3988	sunbathe	berjemur
+3989	sunday	hari Minggu
+3990	sundial	jam matahari
+3991	sunflower	bunga matahari
+3992	sunflower field	ladang bunga matahari
+3993	sunflower seed	biji bunga matahari
+3994	sunglasses	kacamata hitam
+3995	sunny	cerah (cuaca)
+3996	sunrise	matahari terbit
+3997	sunset	matahari terbenam
+3998	sunshade	payung matahari
+3999	sunshine	sinar matahari
+4000	super bowl	Super Bowl
+4001	sports car	mobil sport
+4002	superhero	pahlawan super
+4003	supermarket	supermarket
+4004	supermarket shelf	rak supermarket
+4005	supermodel	supermodel
+4006	supporter	pendukung
+4007	surf	ombak pecah
+4008	surface	permukaan
+4009	surfboard	papan selancar
+4010	surfer	peselancar
+4011	surgeon	ahli bedah
+4012	surgery	operasi
+4013	surround	mengelilingi
+4014	sushi	sushi
+4015	sushi bar	bar sushi
+4016	suspenders	bretel
+4017	suspension	suspensi
+4018	suspension bridge	jembatan gantung
+4019	suv	SUV
+4020	swallow	burung layang-layang
+4021	swallowtail butterfly	kupu-kupu ekor walet
+4022	swamp	rawa
+4023	swan	angsa putih
+4024	swan boat	perahu angsa
+4025	sweat pant	celana training
+4026	sweatband	ikat keringat
+4027	sweater	sweter
+4028	sweatshirt	kaus sweter
+4029	sweet	manisan
+4030	sweet potato	ubi jalar
+4031	swim	berenang
+4032	swim cap	topi renang
+4033	swimmer	perenang
+4034	swimming hole	tempat berenang
+4035	swimming pool	kolam renang umum
+4036	swing	ayunan
+4037	swing bridge	jembatan putar
+4038	swinge	berayun
+4039	swirl	pusaran
+4040	switch	sakelar
+4041	swivel chair	kursi putar
+4042	sword	pedang
+4043	swordfish	ikan todak
+4044	symbol	simbol
+4045	symmetry	simetri
+4046	synagogue	sinagoge
+4047	syringe	jarum suntik
+4048	syrup	sirup
+4049	system	sistem
+4050	t shirt	kaus
+4051	t-shirt	kaus
+4052	tabasco sauce	saus tabasco
+4053	tabby	kucing belang
+4054	table tennis racket	bet pingpong
+4055	table top	daun meja
+4056	tablecloth	taplak meja
+4057	tablet computer	komputer tablet
+4058	tableware	peralatan saji
+4059	tachometer	takometer
+4060	tackle	tekel
+4061	taco	taco
+4062	tae kwon do	taekwondo
+4063	tai chi	tai chi
+4064	tail	ekor
+4065	tailor	penjahit
+4066	take	mengambil
+4067	takeoff	lepas landas
+4068	talk	percakapan
+4069	tambourine	rebana
+4070	tan	kulit cokelat terbakar matahari
+4071	tangerine	jeruk keprok
+4072	tape	selotip
+4073	tapestry	permadani dinding
+4074	tarmac	landasan pesawat
+4075	taro	talas
+4076	tarp	terpal
+4077	tart	tart
+4078	tassel	rumbai
+4079	taste	cita rasa
+4080	tatami	tatami
+4081	tattoo	tato
+4082	tattoo artist	seniman tato
+4083	tavern	kedai minum
+4084	tea	teh
+4085	tea bag	kantong teh
+4086	tea party	pesta teh
+4087	tea plantation	kebun teh
+4088	tea pot	teko teh
+4089	tea set	set teh
+4090	teach	mengajar
+4091	teacher	guru
+4092	teacup	cangkir teh
+4093	teal	biru kehijauan
+4094	team photo	foto tim
+4095	team presentation	presentasi tim
+4096	tear	air mata
+4097	technician	teknisi
+4098	technology	teknologi
+4099	teddy	boneka beruang
+4100	tee	tee golf
+4101	teenager	remaja
+4102	telegraph pole	tiang telegraf
+4103	zoom lens	lensa zoom
+4104	telescope	teleskop
+4105	television	televisi
+4106	television camera	kamera televisi
+4107	television room	ruang televisi
+4108	television studio	studio televisi
+4109	temperature	suhu
+4110	temple	kuil
+4111	tempura	tempura
+4112	tennis	tenis
+4113	tennis court	lapangan tenis
+4114	tennis match	pertandingan tenis
+4115	tennis net	net tenis
+4116	tennis player	petenis
+4117	tennis racket	raket tenis
+4118	tent	tenda
+4119	tequila	tequila
+4120	terminal	terminal
+4121	terrace	teras
+4122	terrain	medan
+4123	terrarium	terarium
+4124	territory	wilayah
+4125	test	tes
+4126	test match	pertandingan uji
+4127	test tube	tabung reaksi
+4128	text	teks
+4129	text message	pesan teks
+4130	textile	tekstil
+4131	texture	tekstur
+4132	thanksgiving	Thanksgiving
+4133	thanksgiving dinner	makan malam Thanksgiving
+4134	theater	teater
+4135	theatre actor	aktor teater
+4136	therapy	terapi
+4137	thermometer	termometer
+4138	thermos	termos
+4139	thermos bottle	termos
+4140	thermostat	termostat
+4141	thicket	semak lebat
+4142	thimble	bidal
+4143	thing	benda
+4144	thinking	berpikir
+4145	thistle	tanaman thistle
+4146	throne	takhta
+4147	throne room	ruang takhta
+4148	throw	melempar
+4149	throw pillow	bantal hias
+4150	thunder	guntur
+4151	thunderstorm	badai petir
+4152	thyme	timi
+4153	tiara	tiara
+4154	tick	caplak
+4155	ticket	tiket
+4156	ticket booth	loket tiket
+4157	tide pool	kolam pasang surut
+4158	tie	dasi
+4159	tiger	harimau
+4160	tight	ketat
+4161	tile	ubin
+4162	tile flooring	lantai ubin
+4163	tile roof	atap genteng
+4164	tile wall	dinding ubin
+4165	tin	kaleng timah
+4166	tinfoil	aluminium foil
+4167	tinsel	rumbai hiasan
+4168	tiramisu	tiramisu
+4169	tire	ban
+4170	tissue	tisu
+4171	toast	roti panggang
+4172	toaster	pemanggang roti
+4173	tobacco	tembakau
+4174	tobacco pipe	cangklong
+4175	toddler	balita
+4176	toe	jari kaki
+4177	tofu	tahu
+4178	toilet bowl	kloset
+4179	toilet seat	dudukan toilet
+4180	toiletry	perlengkapan mandi
+4181	tokyo tower	Menara Tokyo
+4182	tomato	tomat
+4183	tomato sauce	saus tomat
+4184	tomato soup	sup tomat
+4185	tomb	makam besar
+4186	tong	penjepit makanan
+4187	tongs	penjepit makanan
+4188	tool	perkakas
+4189	toolbox	kotak perkakas
+4190	toothbrush	sikat gigi
+4191	toothpaste	pasta gigi
+4192	toothpick	tusuk gigi
+4193	topiary garden	taman topiari
+4194	topping	taburan
+4195	torch	obor
+4196	tornado	tornado
+4197	tortilla	tortilla
+4198	tortoise	kura-kura darat
+4199	tote bag	tas jinjing
+4200	totem pole	tiang totem
+4201	totoro	Totoro
+4202	toucan	burung tukan
+4203	touch	sentuhan
+4204	touchdown	touchdown
+4205	tour	tur
+4206	tour bus	bus wisata
+4207	tour guide	pemandu wisata
+4208	tourist	turis
+4209	tourist attraction	atraksi wisata
+4210	tournament	turnamen
+4211	tow truck	mobil derek
+4212	towel	handuk
+4213	towel bar	gantungan handuk
+4214	tower block	gedung bertingkat
+4215	tower bridge	Tower Bridge
+4216	town	kota kecil
+4217	town square	alun-alun
+4218	toy	mainan
+4219	toy car	mobil mainan
+4220	toy gun	pistol mainan
+4221	toyshop	toko mainan
+4222	track	rel (jalur)
+4223	tractor	traktor
+4224	trade	perdagangan
+4225	tradition	tradisi
+4226	traditional	tradisional
+4227	traffic	lalu lintas
+4228	traffic cone	kerucut lalu lintas
+4229	traffic congestion	kepadatan lalu lintas
+4230	traffic jam	kemacetan
+4231	traffic sign	rambu jalan
+4232	trail	jalur pendakian
+4233	trailer	trailer
+4234	trailer truck	truk gandeng
+4235	train	kereta api
+4236	train bridge	jembatan kereta api
+4237	train car	gerbong
+4238	train interior	interior kereta
+4239	train track	rel kereta
+4240	train window	jendela kereta
+4241	trainer	pelatih
+4242	training	latihan
+4243	training bench	bangku latihan
+4244	training ground	lapangan latihan
+4245	trolley	trem
+4246	trampoline	trampolin
+4247	transformer	transformator
+4248	transparency	transparansi
+4249	travel	perjalanan wisata
+4250	tray	nampan
+4251	treadmill	treadmill
+4252	treat	camilan lezat
+4253	tree	pohon
+4254	tree branch	dahan
+4255	tree farm	pembibitan pohon
+4256	tree frog	katak pohon
+4257	tree house	rumah pohon
+4258	tree root	akar pohon
+4259	tree trunk	batang pohon
+4260	trial	persidangan
+4261	triangle	segitiga
+4262	triathlon	triatlon
+4263	tribe	suku
+4264	tributary	anak sungai
+4265	trick	trik
+4266	tricycle	sepeda roda tiga
+4267	trim	lis
+4268	trio	trio
+4269	tripod	tripod
+4270	trombone	trombon
+4271	troop	pasukan
+4272	trophy	trofi
+4273	trophy cup	piala
+4274	tropic	daerah tropis
+4275	trout	ikan trout
+4276	truck	truk
+4277	truck driver	sopir truk
+4278	tub	bak
+4279	tube	tabung
+4280	tugboat	kapal tunda
+4281	tulip	tulip
+4282	tuna	ikan tuna
+4283	tundra	tundra
+4284	tunnel	terowongan
+4285	turbine	turbin
+4286	turkey	kalkun
+4287	turn	putaran
+4288	turnip	lobak swede
+4289	turquoise	pirus
+4290	turret	menara kecil
+4291	turtle	kura-kura
+4292	tusk	gading gajah
+4293	tv actor	aktor televisi
+4294	tv cabinet	lemari TV
+4295	tv drama	drama televisi
+4296	tv genre	genre televisi
+4297	tv personality	tokoh televisi
+4298	tv show	acara televisi
+4299	tv sitcom	sitkom
+4300	tv tower	menara televisi
+4301	twig	ranting
+4302	twilight	senja kala
+4303	twin	anak kembar
+4304	twine	benang pengikat
+4305	twist	pelintiran
+4306	type	jenis
+4307	type on	mengetik
+4308	typewriter	mesin tik
+4309	ukulele	ukulele
+4310	ultraman	Ultraman
+4311	umbrella	payung
+4312	underclothes	pakaian dalam
+4313	underwater	bawah air
+4314	unicorn	unicorn
+4315	uniform	seragam
+4316	universe	alam semesta
+4317	university	universitas
+4318	up	atas
+4319	urban	perkotaan
+4320	urinal	urinoir
+4321	urn	guci
+4322	use	menggunakan
+4323	utensil	perkakas kecil
+4324	utility room	ruang serbaguna
+4325	vacuum	penyedot debu
+4326	valley	lembah
+4327	valve	katup
+4328	vampire	vampir
+4329	van	mobil boks
+4330	vanilla	vanili
+4331	vanity	meja rias
+4332	variety	keragaman
+4333	vase	vas
+4334	vault	kubah lengkung
+4335	vector cartoon illustration	kartun vektor
+4336	vector icon	ikon vektor
+4337	vegetable	sayuran
+4338	vegetable garden	kebun sayur
+4339	vegetable market	pasar sayur
+4340	vegetation	vegetasi
+4341	vehicle	kendaraan
+4342	veil	cadar
+4343	vein	pembuluh vena
+4344	velvet	beludru
+4345	vending machine	mesin penjual otomatis
+4346	vendor	penjual
+4347	vent	ventilasi
+4348	vespa	Vespa
+4349	vessel	bejana
+4350	vest	rompi
+4351	vet	dokter hewan
+4352	veteran	veteran
+4353	veterinarians office	klinik hewan
+4354	viaduct	viaduk
+4355	video	video
+4356	video camera	kamera video (profesional)
+4357	video game	permainan video
+4358	videotape	kaset video
+4359	view mirror	kaca spion tengah
+4360	vigil	malam renungan
+4361	villa	vila
+4362	village	desa
+4363	vine	pohon anggur
+4364	vinegar	cuka
+4365	vineyard	kebun anggur
+4366	violence	kekerasan
+4367	violet	violet
+4368	violin	biola
+4369	violinist	pemain biola
+4370	violist	pemain viola
+4371	vision	penglihatan
+4372	visor	topi pet
+4373	vodka	vodka
+4374	volcano	gunung berapi
+4375	volleyball	bola voli
+4376	volleyball court	lapangan voli
+4377	volleyball player	pemain voli
+4378	volunteer	relawan
+4379	voyage	pelayaran
+4380	vulture	burung nasar
+4381	waffle	wafel
+4382	waffle iron	cetakan wafel
+4383	wagon	gerobak
+4384	wagon wheel	roda gerobak
+4385	waist	pinggang
+4386	waiter	pelayan
+4387	waiting hall	ruang tunggu besar
+4388	waiting room	ruang tunggu
+4389	walk	berjalan kaki
+4390	walking	jalan-jalan
+4391	walking cane	tongkat jalan (kayu)
+4392	wall clock	jam dinding
+4393	wallpaper	kertas dinding
+4394	walnut	kacang walnut
+4395	walrus	walrus
+4396	war	perang
+4397	warehouse	gudang besar
+4398	warm	hangat
+4399	warning sign	rambu peringatan
+4400	warrior	prajurit (pejuang)
+4401	warship	kapal perang (militer)
+4402	warthog	babi hutan Afrika
+4403	wash	mencuci
+4404	washer	mesin cuci
+4405	washing	mencuci
+4406	washing machine	mesin cuci
+4407	wasp	tawon (kecil)
+4408	waste	limbah
+4409	waste container	kontainer sampah
+4410	watch	jam tangan
+4411	water	air
+4412	water bird	burung air
+4413	water buffalo	kerbau air
+4414	water cooler	dispenser air
+4415	water drop	tetes air
+4416	water feature	elemen air
+4417	water heater	pemanas air
+4418	water level	permukaan air (tinggi)
+4419	water lily	teratai air
+4420	water park	taman air
+4421	water pipe	pipa air
+4422	water purifier	penjernih air
+4423	water ski	ski air
+4424	water sport	olahraga air
+4425	water surface	permukaan air
+4426	water tower	menara air
+4427	watercolor	cat air
+4428	watercolor illustration	ilustrasi cat air
+4429	watercolor painting	lukisan cat air
+4430	waterfall	air terjun
+4431	watering can	gembor
+4432	watermark overlay stamp	tanda air
+4433	watermelon	semangka
+4434	waterproof jacket	jaket tahan air
+4435	waterway	jalur air
+4436	wave	gelombang
+4437	wax	lilin malam
+4438	weapon	senjata
+4439	wear	memakai
+4440	weather	cuaca
+4441	vane	baling-baling cuaca
+4442	web	jaring (jejaring)
+4443	webcam	webcam
+4444	wedding	pernikahan
+4445	wedding ring	cincin kawin
+4446	wedding bouquet	buket pengantin
+4447	wedding cake	kue pengantin
+4448	wedding couple	pasangan pengantin
+4449	wedding invitation	undangan pernikahan
+4450	wedding party	rombongan pernikahan
+4451	wedding photo	foto pernikahan
+4452	wedding photographer	fotografer pernikahan
+4453	wedding photography	fotografi pernikahan
+4454	wedding reception	resepsi pernikahan
+4455	wedge	baji
+4456	weed	gulma
+4457	weight	beban berat
+4458	weight scale	timbangan badan
+4459	welder	tukang las
+4460	well	sumur
+4461	western food	masakan Barat
+4462	western restaurant	restoran Barat
+4463	wet	basah
+4464	wet bar	bar rumah
+4465	wet suit	baju selam
+4466	wetland	lahan basah
+4467	wetsuit	baju selam
+4468	whale	paus
+4469	whale shark	hiu paus
+4470	wheat	gandum
+4471	wheat field	ladang gandum
+4472	wheel	roda
+4473	wheelchair	kursi roda
+4474	wheelie	wheelie
+4475	whipped cream	krim kocok
+4476	whisk	pengocok telur
+4477	whisker	kumis kucing
+4478	whiskey	wiski
+4479	whistle	peluit
+4480	white	putih
+4481	white house	Gedung Putih
+4482	white wine	anggur putih
+4483	whiteboard	papan tulis putih
+4484	wicket	wicket
+4485	wide	lebar
+4486	wield	mengayunkan
+4487	wig	wig
+4488	Wii	Wii
+4489	Wii controller	pengontrol Wii
+4490	wild	liar
+4491	wildebeest	wildebeest
+4492	wildfire	kebakaran lahan
+4493	wildflower	bunga liar
+4494	wildlife	satwa liar
+4495	willow	pohon willow
+4496	wind	angin
+4497	wind chime	lonceng angin
+4498	wind farm	ladang angin
+4499	wind turbine	turbin angin
+4500	windmill	kincir angin
+4501	window	jendela
+4502	window box	pot bunga panjang
+4503	window display	pajangan etalase
+4504	window frame	kusen jendela
+4505	window screen	kasa nyamuk
+4506	window seat	kursi dekat jendela
+4507	window sill	ambang jendela
+4508	wiper	wiper
+4509	windshield	kaca depan
+4510	windy	berangin
+4511	wine bottle	botol anggur
+4512	wine cooler	pendingin anggur
+4513	wine cabinet	lemari anggur
+4514	wine cellar	gudang anggur
+4515	wine glass	gelas anggur
+4516	wine rack	rak anggur
+4517	wine tasting	cicip anggur
+4518	winery	kilang anggur
+4519	wing	sayap
+4520	winter	musim dingin
+4521	winter melon	beligu
+4522	winter morning	pagi musim dingin
+4523	winter scene	suasana musim dingin
+4524	winter sport	olahraga musim dingin
+4525	winter storm	badai musim dingin
+4526	wire	kawat
+4527	wisteria	wisteria
+4528	witch	penyihir
+4529	witch hat	topi penyihir
+4530	wok	wajan wok
+4531	wolf	serigala
+4532	woman	wanita
+4533	wood	kayu
+4534	wood duck	bebek kayu
+4535	wood floor	lantai kayu
+4536	wood wall	dinding kayu
+4537	wood-burning stove	tungku kayu
+4538	wooden spoon	sendok kayu
+4539	woodland	kawasan berhutan
+4540	woodpecker	burung pelatuk
+4541	woodworking plane	ketam kayu
+4542	wool	wol
+4543	job	pekerjaan
+4544	work card	kartu pegawai
+4545	workbench	meja kerja (bengkel)
+4546	worker	pekerja
+4547	workplace	tempat kerja
+4548	workshop	bengkel kerja
+4549	world	dunia
+4550	worm	cacing
+4551	worship	ibadah
+4552	wound	luka
+4553	wrap	wrap
+4554	wrap dress	gaun lilit
+4555	wrapping paper	kertas pembungkus
+4556	wrestle	gulat
+4557	wrestler	pegulat
+4558	wrinkle	kerutan
+4559	wristband	gelang
+4560	write	menulis
+4561	writer	sastrawan
+4562	writing	tulisan
+4563	writing brush	kuas kaligrafi
+4564	writing desk	meja kerja
+4565	yacht	kapal pesiar (yacht)
+4566	yak	yak
+4567	yard	pekarangan
+4568	yellow	kuning
+4569	yoga	yoga
+4570	yoga mat	matras yoga
+4571	yoghurt	yoghurt
+4572	yoke	kuk
+4573	yolk	kuning telur
+4574	youth	pemuda
+4575	youth hostel	hostel remaja
+4576	yurt	yurt
+4577	zebra	zebra
+4578	zebra crossing	zebra cross
+4579	zen garden	taman zen
+4580	zip	ritsleting
+4581	zipper	ritsleting
+4582	zombie	zombi
+4583	zongzi	bakcang
+4584	zoo	kebun binatang

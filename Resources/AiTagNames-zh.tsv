@@ -1,0 +1,4595 @@
+# 简体中文 AI 关键词显示名称，第 1 版。
+# RAM++ 词汇表 (ram-plus-tags-v1.txt, 4585 条,
+# SHA-256 5d96d2f7225527480ad773aaac76b6e5c08a18adf6eae9ca7d2ab923d5e7bd8b).
+# 英文词条来自 RAM++（Recognize Anything Plus，Apache License 2.0，见
+# THIRD-PARTY-NOTICES.txt）；“显示”一列是为 FerrumPix 所作的翻译。
+# 各列以制表符分隔：模型输出索引（列表行号，从 0 开始）、
+# 规范英文词条、显示名称，可选第四列为旧显示名称（见 AiTagNames-de.tsv）。
+# 始终保存规范词条；本文件改变显示与搜索，若为 XMP 选择了此语言，
+# 也改变附属文件中的词。
+# 语言：简体中文 (zh)。
+0	3D CG rendering	3D电脑图形
+1	3D glasses	3D眼镜
+2	abacus	算盘
+3	abalone	鲍鱼
+4	monastery	修道院
+5	belly	腹部
+6	academy	学院
+7	accessory	配饰
+8	accident	事故
+9	accordion	手风琴
+10	acorn	橡子
+11	acrylic paint	丙烯颜料
+12	act	表演
+13	action	动作
+14	action film	动作片
+15	activity	活动
+16	actor	演员
+17	adaptation	改编
+18	add	添加
+19	adhesive tape	胶带
+20	adjust	调整
+21	adult	成年人
+22	adventure	冒险
+23	advertisement	广告
+24	antenna	天线
+25	aerobics	有氧运动
+26	spray can	喷雾罐
+27	afro	爆炸头
+28	agriculture	农业
+29	aid	援助
+30	air conditioner	空调机
+31	air conditioning	空调系统
+32	air sock	风向袋
+33	aircraft cabin	飞机客舱
+34	aircraft model	飞机模型
+35	air field	机场跑道区
+36	air line	航空公司
+37	airliner	客机
+38	airman	飞行员
+39	plane	飞机
+40	airplane window	飞机舷窗
+41	airport	机场
+42	airport runway	跑道
+43	airport terminal	航站楼
+44	airship	飞艇
+45	airshow	航空表演
+46	aisle	过道
+47	alarm	警报
+48	alarm clock	闹钟
+49	mollymawk	信天翁
+50	album	相册
+51	album cover	专辑封面
+52	alcohol	酒精
+53	alcove	壁龛
+54	algae	藻类
+55	alley	小巷
+56	almond	杏仁
+57	aloe vera	芦荟
+58	alp	高山牧场
+59	alpaca	羊驼
+60	alphabet	字母表
+61	german shepherd	德国牧羊犬
+62	altar	祭坛
+63	amber	琥珀
+64	ambulance	救护车
+65	bald eagle	白头海雕
+66	American shorthair	美国短毛猫
+67	amethyst	紫水晶
+68	amphitheater	圆形剧场
+69	amplifier	放大器
+70	amusement park	游乐园
+71	amusement ride	游乐设施
+72	anchor	锚
+73	ancient	古代
+74	anemone	银莲花
+75	angel	天使
+76	angle	角度
+77	animal	动物
+78	animal sculpture	动物雕塑
+79	animal shelter	动物收容所
+80	animation	动画
+81	animation film	动画片
+82	animator	动画师
+83	anime	日本动漫
+84	ankle	脚踝
+85	anklet	脚链
+86	anniversary	周年纪念
+87	trench coat	风衣
+88	ant	蚂蚁
+89	antelope	羚羊
+90	antique	古董
+91	antler	鹿角
+92	anvil	铁砧
+93	apartment	公寓
+94	ape	类人猿
+95	app	应用
+96	app icon	应用图标
+97	appear	出现
+98	appearance	外貌
+99	appetizer	开胃菜
+100	applause	掌声
+101	apple	苹果
+102	apple juice	苹果汁
+103	apple pie	苹果派
+104	apple tree	苹果树
+105	applesauce	苹果酱
+106	appliance	家用电器
+107	appointment	约会
+108	approach	接近
+109	apricot	杏
+110	apron	围裙
+111	aqua	水绿色
+112	aquarium	水族馆
+113	aquarium fish	观赏鱼
+114	aqueduct	渡槽
+115	arcade	游戏厅
+116	arcade machine	街机
+117	arch	拱门
+118	arch bridge	拱桥
+119	archaelogical excavation	考古发掘
+120	archery	射箭
+121	archipelago	群岛
+122	architect	建筑师
+123	architecture	建筑
+124	archive	档案馆
+125	archway	拱道
+126	area	区域
+127	arena	竞技场
+128	argument	争吵
+129	arm	手臂
+130	armadillo	犰狳
+131	armband	臂章
+132	armchair	扶手椅
+133	armoire	衣柜
+134	armor	盔甲
+135	army	军队
+136	army base	军事基地
+137	army tank	坦克
+138	array	排列
+139	arrest	逮捕
+140	arrow	箭
+141	art	艺术
+142	art exhibition	艺术展览
+143	art gallery	美术馆
+144	art print	艺术印刷品
+145	art school	艺术学校
+146	art studio	画室
+147	art vector illustration	矢量插图
+148	artichoke	洋蓟
+149	article	文章
+150	artifact	手工艺品
+151	artist	艺术家
+152	artists loft	艺术家阁楼
+153	ash	灰烬
+154	ashtray	烟灰缸
+155	asia temple	亚洲寺庙
+156	asparagus	芦笋
+157	asphalt road	柏油路
+158	assemble	组装
+159	assembly	集会
+160	assembly line	流水线
+161	association	协会
+162	astronaut	宇航员
+163	astronomer	天文学家
+164	athlete	运动员
+165	athletic	运动型
+166	atlas	地图集
+167	atm	自动取款机
+168	atmosphere	氛围
+169	atrium	中庭
+170	attach	固定
+171	fighter jet	战斗机
+172	attend	参加
+173	attraction	景点
+174	atv	全地形车
+175	eggplant	茄子
+176	auction	拍卖
+177	audi	奥迪
+178	audio	音频
+179	auditorium	礼堂
+180	aurora	极光
+181	author	作者
+182	auto factory	汽车工厂
+183	auto mechanic	汽车修理工
+184	auto part	汽车零件
+185	auto show	车展
+186	auto showroom	汽车展厅
+187	car battery	汽车电池
+188	automobile make	汽车品牌
+189	automobile model	汽车型号
+190	motor vehicle	机动车
+191	autumn	秋天
+192	autumn forest	秋天的森林
+193	autumn leave	秋叶
+194	autumn park	秋天的公园
+195	autumn tree	秋天的树
+196	avatar	头像
+197	avenue	林荫大道
+198	aviator sunglasses	飞行员太阳镜
+199	avocado	牛油果
+200	award	奖项
+201	award ceremony	颁奖典礼
+202	award winner	获奖者
+203	shed	棚屋
+204	ax	斧头
+205	azalea	杜鹃花
+206	baboon	狒狒
+207	baby	婴儿
+208	baby bottle	奶瓶
+209	baby carriage	婴儿车
+210	baby clothe	婴儿服装
+211	baby elephant	小象
+212	baby food	婴儿食品
+213	baby seat	儿童座椅
+214	baby shower	迎婴派对
+215	back	背部
+216	backdrop	背景布
+217	backlight	逆光
+218	backpack	背包
+219	backyard	后院
+220	bacon	培根
+221	badge	徽章
+222	badger	獾
+223	badlands	荒地
+224	badminton	羽毛球
+225	badminton racket	羽毛球拍
+226	bag	包
+227	bagel	百吉饼
+228	bagpipe	风笛
+229	baguette	法棍
+230	bait	鱼饵
+231	baked goods	烘焙食品
+232	baker	面包师
+233	bakery	面包店
+234	baking	烘焙
+235	baking sheet	烤盘
+236	balance	平衡
+237	balance car	平衡车
+238	balcony	阳台
+239	ball	球
+240	ball pit	海洋球池
+241	ballerina	芭蕾舞女演员
+242	ballet	芭蕾舞
+243	ballet dancer	芭蕾舞者
+244	ballet skirt	芭蕾舞裙
+245	balloon	气球
+246	balloon arch	气球拱门
+247	baseball player	棒球运动员
+248	ballroom	舞厅
+249	bamboo	竹子
+250	bamboo forest	竹林
+251	banana	香蕉
+252	banana bread	香蕉面包
+253	banana leaf	香蕉叶
+254	banana tree	香蕉树
+255	band	乐队
+256	band aid	创可贴
+257	bandage	绷带
+258	headscarf	头巾
+259	bandeau	抹胸
+260	bangs	刘海
+261	bracelet	手镯
+262	balustrade	栏杆
+263	banjo	班卓琴
+264	bank	银行
+265	bank card	银行卡
+266	bank vault	金库
+267	banknote	纸币
+268	banner	横幅
+269	banquet	宴会
+270	banquet hall	宴会厅
+271	banyan tree	榕树
+272	baozi	包子
+273	baptism	洗礼
+274	bar	酒吧
+275	bar code	条形码
+276	bar stool	吧凳
+277	barbecue	烧烤
+278	barbecue grill	烤架
+279	barbell	杠铃
+280	barber	理发师
+281	barber shop	理发店
+282	barbie	芭比娃娃
+283	barge	驳船
+284	barista	咖啡师
+285	bark	树皮
+286	barley	大麦
+287	barn	谷仓
+288	barn owl	仓鸮
+289	barn door	谷仓门
+290	barrel	桶
+291	barricade	路障
+292	barrier	护栏
+293	handcart	手推车
+294	bartender	调酒师
+295	baseball	棒球
+296	baseball base	棒球垒
+297	baseball bat	棒球棒
+298	baseball hat	棒球帽
+299	baseball stadium	棒球场
+300	baseball game	棒球比赛
+301	baseball glove	棒球手套
+302	baseball pitcher	棒球投手
+303	baseball team	棒球队
+304	baseball uniform	棒球服
+305	basement	地下室
+306	basil	罗勒
+307	basin	盆
+308	basket	篮子
+309	basket container	篮筐容器
+310	basketball	篮球
+311	basketball backboard	篮板
+312	basketball coach	篮球教练
+313	basketball court	篮球场
+314	basketball game	篮球比赛
+315	basketball hoop	篮球架
+316	basketball player	篮球运动员
+317	basketball stadium	篮球馆
+318	basketball team	篮球队
+319	bass	低音
+320	bass guitar	贝斯
+321	bass horn	大号
+322	bassist	贝斯手
+323	bat	蝙蝠
+324	bath	洗澡
+325	bath heater	浴霸
+326	bath mat	浴室地垫
+327	bath towel	浴巾
+328	swimwear	泳装
+329	bathrobe	浴袍
+330	bathroom	浴室
+331	bathroom accessory	浴室配件
+332	bathroom cabinet	浴室柜
+333	bathroom door	浴室门
+334	bathroom mirror	浴室镜
+335	bathroom sink	洗手盆
+336	toilet paper	卫生纸
+337	bathroom window	浴室窗户
+338	batman	蝙蝠侠
+339	wand	魔杖
+340	batter	击球手
+341	battery	电池
+342	battle	战斗
+343	battle rope	战绳
+344	battleship	战列舰
+345	bay	海湾
+346	bay bridge	海湾大桥
+347	bay window	凸窗
+348	bayberry	杨梅
+349	bazaar	集市
+350	beach	海滩
+351	beach ball	沙滩球
+352	beach chair	沙滩椅
+353	beach house	海滨别墅
+354	beach hut	海滩小屋
+355	beach towel	沙滩巾
+356	beach volleyball	沙滩排球
+357	lighthouse	灯塔
+358	bead	珠子
+359	beagle	比格犬
+360	beak	鸟喙
+361	beaker	烧杯
+362	beam	横梁
+363	bean	豆子
+364	bean bag chair	懒人沙发
+365	beanbag	豆袋
+366	bear	熊
+367	bear cub	小熊
+368	beard	胡子
+369	beast	野兽
+370	beat	敲击
+371	beautiful	美丽
+372	beauty	美
+373	beauty salon	美容院
+374	beaver	河狸
+375	bed	床
+376	bedcover	床罩
+377	bed frame	床架
+378	bedroom	卧室
+379	bedding	床上用品
+380	bedpan	便盆
+381	bedroom window	卧室窗户
+382	bedside lamp	床头灯
+383	bee	蜜蜂
+384	beech tree	山毛榉
+385	beef	牛肉
+386	beekeeper	养蜂人
+387	beeper	寻呼机
+388	beer	啤酒
+389	beer bottle	啤酒瓶
+390	beer can	啤酒罐
+391	beer garden	啤酒花园
+392	beer glass	啤酒杯
+393	beer hall	啤酒馆
+394	beet	甜菜
+395	beetle	甲虫
+396	beige	米色
+397	clock	时钟
+398	bell pepper	甜椒
+399	bell tower	钟楼
+400	belt	腰带
+401	belt buckle	皮带扣
+402	bench	长椅
+403	bend	弯道
+404	bengal tiger	孟加拉虎
+405	bento	便当
+406	beret	贝雷帽
+407	berry	浆果
+408	berth	铺位
+409	beverage	饮料
+410	bib	围嘴
+411	bibimbap	石锅拌饭
+412	bible	圣经
+413	bichon	比熊犬
+414	bicycle	自行车
+415	bicycle helmet	自行车头盔
+416	bicycle wheel	自行车轮
+417	biker	骑手
+418	bidet	坐浴盆
+419	big ben	大本钟
+420	bike lane	自行车道
+421	bike path	自行车小径
+422	bike racing	自行车赛
+423	bike ride	骑车出游
+424	bikini	比基尼
+425	bikini top	比基尼上衣
+426	bill	账单
+427	billard	台球
+428	billboard	广告牌
+429	billiard table	台球桌
+430	bin	垃圾桶
+431	binder	文件夹
+432	binocular	双筒望远镜
+433	biology laboratory	生物实验室
+434	biplane	双翼飞机
+435	birch	桦树
+436	birch tree	桦树
+437	bird	鸟
+438	bird bath	鸟浴盆
+439	bird feeder	喂鸟器
+440	bird house	鸟屋
+441	bird nest	鸟巢
+442	birdbath	鸟浴盆
+443	bird cage	鸟笼
+444	birth	出生
+445	birthday	生日
+446	birthday cake	生日蛋糕
+447	birthday candle	生日蜡烛
+448	birthday card	生日贺卡
+449	birthday party	生日派对
+450	biscuit	饼干
+451	bishop	主教
+452	bison	野牛
+453	bit	小块
+454	bite	咬
+455	black	黑色
+456	black sheep	害群之马
+457	blackberry	黑莓
+458	blackbird	乌鸫
+459	blackboard	黑板
+460	blacksmith	铁匠
+461	blade	刀刃
+462	blanket	毯子
+463	sports coat	休闲西装
+464	bleacher	看台
+465	blender	搅拌机
+466	blessing	祝福
+467	blind	百叶窗
+468	eye mask	眼罩
+469	flasher	闪光灯
+470	snowstorm	暴风雪
+471	block	街区
+472	blog	博客
+473	blood	血
+474	bloom	花开
+475	blossom	花朵
+476	blouse	女式衬衫
+477	blow	吹
+478	hair drier	吹风机
+479	blowfish	河豚
+480	blue	蓝色
+481	blue artist	蓝色艺术家
+482	blue jay	冠蓝鸦
+483	blue sky	蓝天
+484	blueberry	蓝莓
+485	bluebird	蓝鸲
+486	pig	猪
+487	board	木板
+488	board eraser	黑板擦
+489	board game	桌游
+490	boardwalk	木栈道
+491	boat	船
+492	boat deck	船甲板
+493	boat house	船屋
+494	paddle	桨
+495	boat ride	乘船游览
+496	bobfloat	浮漂
+497	bobcat	短尾猫
+498	body	身体
+499	bodyboard	趴板
+500	bodybuilder	健美运动员
+501	boiled egg	煮鸡蛋
+502	boiler	锅炉
+503	bolo tie	保罗领带
+504	bolt	螺栓
+505	bomb	炸弹
+506	bomber	轰炸机
+507	bonasa umbellu	披肩榛鸡
+508	bone	骨头
+509	bonfire	篝火
+510	bonnet	女帽
+511	bonsai	盆景
+512	book	书
+513	book cover	书籍封面
+514	bookcase	书柜
+515	folder	文件袋
+516	bookmark	书签
+517	bookshelf	书架
+518	bookstore	书店
+519	boom microphone	吊杆麦克风
+520	boost	推动
+521	boot	靴子
+522	border	边界
+523	Border collie	边境牧羊犬
+524	botanical garden	植物园
+525	bottle	瓶子
+526	bottle cap	瓶盖
+527	bottle opener	开瓶器
+528	bottle screw	花篮螺丝
+529	bougainvillea	三角梅
+530	boulder	巨石
+531	bouquet	花束
+532	boutique	精品店
+533	boutique hotel	精品酒店
+534	bow	蝴蝶结
+535	bow tie	领结
+536	bow window	凸窗
+537	bowl	碗
+538	bowling	保龄球
+539	bowling alley	保龄球馆
+540	bowling ball	保龄球(球)
+541	bowling equipment	保龄球装备
+542	box	箱子
+543	box girder bridge	箱梁桥
+544	box turtle	箱龟
+545	boxer	拳击手
+546	underdrawers	内裤
+547	boxing	拳击
+548	boxing glove	拳击手套
+549	boxing ring	拳击台
+550	boy	男孩
+551	brace	牙套
+552	bracket	支架
+553	braid	辫子
+554	brain	大脑
+555	brake	刹车
+556	brake light	刹车灯
+557	branch	树枝
+558	brand	品牌
+559	brandy	白兰地
+560	brass	黄铜
+561	brass plaque	黄铜牌匾
+562	bread	面包
+563	breadbox	面包箱
+564	break	休息
+565	breakfast	早餐
+566	seawall	防波堤
+567	chest	胸部
+568	brewery	啤酒厂
+569	brick	砖块
+570	brick building	砖砌建筑
+571	wall	墙
+572	brickwork	砖砌体
+573	wedding dress	婚纱
+574	bride	新娘
+575	groom	新郎
+576	bridesmaid	伴娘
+577	bridge	桥
+578	bridle	马笼头
+579	briefcase	公文包
+580	bright	明亮
+581	brim	帽檐
+582	broach	胸针
+583	broadcasting	广播
+584	broccoli	西兰花
+585	bronze	青铜
+586	bronze medal	铜牌
+587	bronze sculpture	青铜雕塑
+588	bronze statue	青铜雕像
+589	brooch	胸针
+590	creek	小溪
+591	broom	扫帚
+592	broth	肉汤
+593	brown	棕色
+594	brown bear	棕熊
+595	brownie	布朗尼
+596	brunch	早午餐
+597	brunette	深褐发女子
+598	brush	刷子
+599	coyote	郊狼
+600	brussels sprout	抱子甘蓝
+601	bubble	气泡
+602	bubble gum	泡泡糖
+603	bubble tea	珍珠奶茶
+604	bucket cabinet	水桶柜
+605	shield	盾牌
+606	bud	花蕾
+607	buddha	佛像
+608	buffalo	水牛
+609	buffet	自助餐
+610	bug	虫子
+611	build	建造
+612	builder	建筑工人
+613	building	建筑物
+614	building block	积木
+615	building facade	建筑立面
+616	building material	建筑材料
+617	lamp	灯
+618	bull	公牛
+619	bulldog	斗牛犬
+620	bullet	子弹
+621	bullet train	高速列车
+622	bulletin board	公告板
+623	bulletproof vest	防弹衣
+624	bullfighting	斗牛
+625	megaphone	扩音器
+626	bullring	斗牛场
+627	bumblebee	熊蜂
+628	bumper	保险杠
+629	roll	面包卷
+630	bundle	捆
+631	bungee	蹦极
+632	bunk bed	双层床
+633	bunker	地堡
+634	bunny	小兔子
+635	buoy	浮标
+636	bureau	办事处
+637	burial chamber	墓室
+638	burn	烧伤
+639	burrito	墨西哥卷饼
+640	bus	公交车
+641	bus driver	公交车司机
+642	bus interior	公交车内部
+643	bus station	汽车站
+644	bus stop	公交车站
+645	bus window	公交车窗
+646	bush	灌木
+647	business	商业
+648	business card	名片
+649	business executive	企业高管
+650	business suit	商务西装
+651	business team	商务团队
+652	business woman	女商人
+653	businessman	商人
+654	bust	半身像
+655	butcher	屠夫
+656	butchers shop	肉店
+657	butte	孤山
+658	butter	黄油
+659	cream	奶油
+660	butterfly	蝴蝶
+661	butterfly house	蝴蝶馆
+662	button	纽扣
+663	buttonwood	悬铃木
+664	buy	购买
+665	taxi	出租车
+666	cabana	海滩小屋(更衣)
+667	cabbage	卷心菜
+668	cabin	小木屋
+669	cabin car	缆车车厢
+670	cabinet	柜子
+671	cabinetry	组合柜
+672	cable	电缆
+673	cable car	缆车
+674	cactus	仙人掌
+675	cafe	咖啡馆
+676	canteen	食堂
+677	cage	笼子
+678	cake	蛋糕
+679	cake stand	蛋糕架
+680	calculator	计算器
+681	caldron	大锅
+682	calendar	日历
+683	calf	小牛
+684	call	通话
+685	phone box	电话亭
+686	calligraphy	书法
+687	calm	平静
+688	camcorder	摄像机
+689	camel	骆驼
+690	camera	相机
+691	camera lens	相机镜头
+692	camouflage	伪装
+693	camp	营地
+694	camper	房车
+695	campfire	营火
+696	camping	露营
+697	campsite	露营地
+698	campus	校园
+699	can	罐头
+700	can opener	开罐器
+701	canal	运河
+702	canary	金丝雀
+703	cancer	癌症
+704	candle	蜡烛
+705	candle holder	烛台
+706	candy	糖果
+707	candy bar	巧克力棒
+708	candy cane	拐杖糖
+709	candy store	糖果店
+710	cane	手杖
+711	jar	罐子
+712	cannon	大炮
+713	canopy	华盖
+714	canopy bed	四柱床
+715	cantaloupe	哈密瓜
+716	cantilever bridge	悬臂桥
+717	canvas	画布
+718	canyon	峡谷
+719	cap	鸭舌帽
+720	cape	斗篷
+721	cape cod	鳕鱼角
+722	cappuccino	卡布奇诺
+723	capsule	胶囊
+724	captain	船长
+725	capture	捕获
+726	car	汽车
+727	car dealership	汽车经销商
+728	car door	车门
+729	car interior	汽车内饰
+730	car logo	汽车标志
+731	car mirror	汽车后视镜
+732	parking lot	停车场
+733	car seat	汽车座椅
+734	car show	汽车展览
+735	car wash	洗车场
+736	car window	车窗
+737	caramel	焦糖
+738	card	卡片
+739	card game	纸牌游戏
+740	cardboard	纸板
+741	cardboard box	纸箱
+742	cardigan	开衫
+743	cardinal	红衣凤头鸟
+744	cargo	货物
+745	cargo aircraft	货机
+746	cargo ship	货船
+747	caribbean	加勒比
+748	carnation	康乃馨
+749	carnival	狂欢节
+750	carnivore	食肉动物
+751	carousel	旋转木马
+752	carp	鲤鱼
+753	carpenter	木匠
+754	carpet	地毯
+755	slipper	拖鞋
+756	house finch	家朱雀
+757	coach	教练
+758	dalmatian	斑点狗
+759	aircraft carrier	航空母舰
+760	carrot	胡萝卜
+761	carrot cake	胡萝卜蛋糕
+762	carry	搬运
+763	cart	推车
+764	carton	纸盒
+765	cartoon	卡通
+766	cartoon character	卡通人物
+767	cartoon illustration	卡通插画
+768	cartoon style	卡通风格
+769	carve	雕刻
+770	case	盒子
+771	cash	现金
+772	cashew	腰果
+773	casino	赌场
+774	casserole	砂锅
+775	cassette	磁带
+776	cassette deck	磁带卡座
+777	plaster bandage	石膏绷带
+778	casting	铸造
+779	castle	城堡
+780	cat	猫
+781	cat bed	猫窝
+782	cat food	猫粮
+783	cat furniture	猫家具
+784	cat tree	猫爬架
+785	catacomb	地下墓穴
+786	catamaran	双体船
+787	catamount	美洲狮
+788	catch	接住
+789	catcher	接球手
+790	caterpillar	毛毛虫
+791	catfish	鲶鱼
+792	cathedral	大教堂
+793	cattle	牛
+794	catwalk	T台
+795	catwalk show	时装秀
+796	cauliflower	花椰菜
+797	cave	洞穴
+798	caviar	鱼子酱
+799	CD	CD
+800	CD player	CD播放机
+801	cedar	雪松
+802	ceiling	天花板
+803	ceiling fan	吊扇
+804	celebrate	庆祝
+805	celebration	庆典
+806	celebrity	名人
+807	celery	芹菜
+808	cello	大提琴
+809	smartphone	智能手机
+810	cement	水泥
+811	graveyard	墓地
+812	centerpiece	餐桌装饰
+813	centipede	蜈蚣
+814	ceramic	陶瓷
+815	ceramic tile	瓷砖
+816	cereal	麦片
+817	ceremony	仪式
+818	certificate	证书
+819	chain	链条
+820	chain saw	电锯
+821	chair	椅子
+822	chairlift	缆车座椅
+823	daybed	日间床
+824	chalet	山间小屋
+825	chalice	圣杯
+826	chalk	粉笔
+827	chamber	房间
+828	chameleon	变色龙
+829	champagne	香槟
+830	champagne flute	香槟杯
+831	champion	冠军
+832	championship	锦标赛
+833	chandelier	枝形吊灯
+834	changing table	尿布台
+835	channel	频道
+836	chap	小伙子
+837	chapel	小教堂
+838	character sculpture	人物雕塑
+839	charcoal	木炭
+840	charge	充电
+841	charger	充电器
+842	chariot	战车
+843	charity	慈善
+844	charity event	慈善活动
+845	charm	吊坠饰品
+846	graph	图表
+847	chase	追逐
+848	chassis	底盘
+849	check	支票
+850	checkbook	支票簿
+851	chessboard	棋盘
+852	checklist	清单
+853	cheer	欢呼
+854	cheerlead	啦啦队
+855	cheese	奶酪
+856	cheeseburger	芝士汉堡
+857	cheesecake	芝士蛋糕
+858	cheetah	猎豹
+859	chef	厨师
+860	chemical compound	化合物
+861	chemist	化学家
+862	chemistry	化学
+863	chemistry lab	化学实验室
+864	cheongsam	旗袍
+865	cherry	樱桃
+866	cherry blossom	樱花
+867	cherry tomato	樱桃番茄
+868	cherry tree	樱桃树
+869	chess	国际象棋
+870	chestnut	栗子
+871	chicken	鸡
+872	chicken breast	鸡胸肉
+873	chicken coop	鸡舍
+874	chicken salad	鸡肉沙拉
+875	chicken wing	鸡翅
+876	garbanzo	鹰嘴豆
+877	chiffonier	五斗柜
+878	chihuahua	吉娃娃
+879	child	儿童
+880	child actor	童星
+881	childs room	儿童房
+882	chile	辣椒
+883	chili dog	辣酱热狗
+884	chimney	烟囱
+885	chimpanzee	黑猩猩
+886	chinaware	瓷器
+887	chinese cabbage	大白菜
+888	chinese garden	中式园林
+889	chinese knot	中国结
+890	chinese rose	月季
+891	chinese tower	中式塔
+892	chip	芯片
+893	chipmunk	花栗鼠
+894	chisel	凿子
+895	chocolate	巧克力
+896	chocolate bar	巧克力块
+897	chocolate cake	巧克力蛋糕
+898	chocolate chip	巧克力豆
+899	chocolate chip cookie	巧克力曲奇
+900	chocolate milk	巧克力牛奶
+901	chocolate mousse	巧克力慕斯
+902	truffle	松露
+903	choir	合唱团
+904	kitchen knife	菜刀
+905	cutting board	砧板
+906	chopstick	筷子
+907	christmas	圣诞节
+908	christmas ball	圣诞球
+909	christmas card	圣诞贺卡
+910	christmas decoration	圣诞装饰
+911	christmas dinner	圣诞晚餐
+912	christmas eve	平安夜
+913	christmas hat	圣诞帽
+914	christmas light	彩灯串
+915	christmas market	圣诞市场
+916	christmas ornament	圣诞树挂饰
+917	christmas tree	圣诞树
+918	chrysanthemum	菊花
+919	church	教堂
+920	church tower	教堂塔楼
+921	cider	苹果酒
+922	cigar	雪茄
+923	cigar box	雪茄盒
+924	cigarette	香烟
+925	cigarette case	烟盒
+926	waistband	腰带(裤)
+927	cinema	电影院
+928	photographer	摄影师
+929	cinnamon	肉桂
+930	circle	圆形
+931	circuit	电路
+932	circuit board	电路板
+933	circus	马戏团
+934	water tank	水箱
+935	citrus fruit	柑橘
+936	city	城市
+937	city bus	城市公交
+938	city hall	市政厅
+939	city nightview	城市夜景
+940	city park	城市公园
+941	city skyline	城市天际线
+942	city square	城市广场
+943	city street	城市街道
+944	city wall	城墙
+945	city view	城市景观
+946	clam	蛤蜊
+947	clarinet	单簧管
+948	clasp	扣环
+949	class	班级
+950	classic	经典
+951	classroom	教室
+952	clavicle	锁骨
+953	claw	爪子
+954	clay	黏土
+955	pottery	陶器
+956	clean	打扫
+957	clean room	洁净室
+958	cleaner	清洁工
+959	cleaning product	清洁用品
+960	clear	晴朗
+961	cleat	钉鞋
+962	clementine	小柑橘
+963	client	客户
+964	cliff	悬崖
+965	climb	攀爬
+966	climb mountain	登山
+967	climber	攀岩者
+968	clinic	诊所
+969	clip	夹子
+970	clip art	剪贴画
+971	clipboard	写字板
+972	clipper	理发推子
+973	clivia	君子兰
+974	cloak	披风
+975	clogs	木屐
+976	close-up	特写
+977	closet	壁橱
+978	cloth	布料
+979	clothe	衣服
+980	clothing	衣服
+981	clothespin	晾衣夹
+982	clothesline	晾衣绳
+983	clothing store	服装店
+984	cloud	云
+985	cloud forest	云雾林
+986	cloudy	多云
+987	clover	三叶草
+988	joker	小丑
+989	clown fish	小丑鱼
+990	club	俱乐部
+991	clutch	离合器
+992	clutch bag	手拿包
+993	coal	煤
+994	coast	海岸
+995	coat	大衣
+996	coatrack	衣帽架
+997	cob	玉米棒
+998	cock	公鸡
+999	cockatoo	凤头鹦鹉
+1000	cocker	可卡犬
+1001	cockpit	驾驶舱
+1002	roach	蟑螂
+1003	cocktail	鸡尾酒
+1004	cocktail dress	鸡尾酒裙
+1005	cocktail shaker	调酒器
+1006	cocktail table	茶几
+1007	cocoa	可可
+1008	coconut	椰子
+1009	coconut tree	椰子树
+1010	coffee	咖啡
+1011	coffee bean	咖啡豆
+1012	coffee cup	咖啡杯
+1013	coffee machine	咖啡机
+1014	coffee shop	咖啡店
+1015	coffeepot	咖啡壶
+1016	coffin	棺材
+1017	cognac	干邑
+1018	spiral	螺旋
+1019	coin	硬币
+1020	coke	可乐
+1021	colander	滤锅
+1022	cold	寒冷
+1023	slaw	凉拌卷心菜
+1024	collaboration	合作
+1025	collage	拼贴画
+1026	collection	收藏
+1027	college student	大学生
+1028	sheepdog	牧羊犬
+1029	crash	碰撞
+1030	color	颜色
+1031	coloring book	涂色书
+1032	coloring material	绘画材料
+1033	pony	小马
+1034	pillar	柱子
+1035	comb	梳子
+1036	combination lock	密码锁
+1037	comic	漫画
+1038	comedy	喜剧
+1039	comedy film	喜剧片
+1040	comet	彗星
+1041	comfort	舒适
+1042	comfort food	家常菜
+1043	comic book	漫画书
+1044	comic book character	漫画人物
+1045	comic strip	连环漫画
+1046	commander	指挥官
+1047	commentator	解说员
+1048	community	社区
+1049	commuter	通勤者
+1050	company	公司
+1051	compass	指南针
+1052	compete	竞赛
+1053	contest	比赛
+1054	competitor	参赛者
+1055	composer	作曲家
+1056	composition	构图
+1057	compost	堆肥
+1058	computer	电脑
+1059	computer box	电脑机箱
+1060	computer chair	电脑椅
+1061	computer desk	电脑桌
+1062	keyboard	键盘
+1063	computer monitor	电脑显示器
+1064	computer room	机房
+1065	computer screen	屏幕
+1066	computer tower	台式主机
+1067	concept car	概念车
+1068	concert	音乐会
+1069	concert hall	音乐厅
+1070	conch	海螺
+1071	concrete	混凝土
+1072	condiment	调味品
+1073	condom	避孕套
+1074	condominium	公寓楼
+1075	conductor	指挥
+1076	cone	圆锥
+1077	meeting	会议
+1078	conference center	会议中心
+1079	conference hall	会议厅
+1080	meeting room	会议室
+1081	confetti	彩纸屑
+1082	conflict	冲突
+1083	confluence	汇流处
+1084	connect	连接
+1085	connector	连接器
+1086	conservatory	温室
+1087	constellation	星座
+1088	construction site	工地
+1089	construction worker	建筑工人
+1090	contain	包含
+1091	container	容器
+1092	container ship	集装箱船
+1093	continent	大陆
+1094	profile	侧面像
+1095	contract	合同
+1096	control	控制
+1097	control tower	塔台
+1098	convenience store	便利店
+1099	convention	大会
+1100	conversation	对话
+1101	converter	转换器
+1102	convertible	敞篷车
+1103	transporter	厢式货车
+1104	cook	厨师
+1105	cooking	烹饪
+1106	cooking spray	烹饪喷雾
+1107	cooker	炉灶
+1108	cool	酷
+1109	cooler	冷藏箱
+1110	copper	铜
+1111	copy	复制品
+1112	coral	珊瑚
+1113	coral reef	珊瑚礁
+1114	rope	绳子
+1115	corded phone	有线电话
+1116	liquor	烈酒
+1117	corgi	柯基犬
+1118	cork	软木塞
+1119	corkboard	软木板
+1120	cormorant	鸬鹚
+1121	corn	玉米
+1122	corn field	玉米地
+1123	cornbread	玉米面包
+1124	corner	角落
+1125	trumpet	小号
+1126	cornice	檐口
+1127	cornmeal	玉米粉
+1128	corral	畜栏
+1129	corridor	走廊
+1130	corset	紧身胸衣
+1131	cosmetic	化妆品
+1132	cosmetics brush	化妆刷
+1133	cosmetics mirror	化妆镜
+1134	cosplay	角色扮演
+1135	costume	服装(戏服)
+1136	costumer film designer	服装设计师
+1137	infant bed	婴儿床
+1138	cottage	乡间小屋
+1139	cotton	棉花
+1140	cotton candy	棉花糖
+1141	couch	沙发
+1142	countdown	倒计时
+1143	counter	柜台
+1144	counter top	台面
+1145	country artist	乡村歌手
+1146	country house	乡间小屋
+1147	country lane	乡间小路
+1148	country pop artist	乡村流行歌手
+1149	countryside	乡村
+1150	coupe	双门轿跑车
+1151	couple	情侣
+1152	couple photo	情侣照
+1153	courgette	西葫芦
+1154	course	课程
+1155	court	球场
+1156	courthouse	法院
+1157	courtyard	庭院
+1158	cousin	堂兄弟姐妹
+1159	coverall	连体工作服
+1160	cow	奶牛
+1161	cowbell	牛铃
+1162	cowboy	牛仔
+1163	cowboy boot	牛仔靴
+1164	cowboy hat	牛仔帽
+1165	crab	螃蟹
+1166	crabmeat	蟹肉
+1167	crack	裂缝
+1168	cradle	摇篮
+1169	craft	手工艺
+1170	craftsman	工匠
+1171	cranberry	蔓越莓
+1172	crane	起重机
+1173	crape	绉纱
+1174	crapper	厕所
+1175	crate	板条箱
+1176	crater lake	火山口湖
+1177	lobster	龙虾
+1178	crayon	蜡笔
+1179	cream cheese	奶油奶酪
+1180	cream pitcher	奶油壶
+1181	create	创造
+1182	creature	生物
+1183	credit card	信用卡
+1184	crescent	新月
+1185	croissant	羊角面包
+1186	crest	纹章
+1187	crew	船员
+1188	cricket	板球
+1189	cricket ball	板球(球)
+1190	cricket team	板球队
+1191	cricketer	板球运动员
+1192	crochet	钩针编织
+1193	crock pot	慢炖锅
+1194	crocodile	鳄鱼
+1195	crop	农作物
+1196	crop top	露脐上衣
+1197	cross	十字架
+1198	crossbar	横杆
+1199	crossroad	十字路口
+1200	crosstalk	相声
+1201	crosswalk	人行横道
+1202	crouton	面包丁
+1203	crow	乌鸦
+1204	crowbar	撬棍
+1205	crowd	人群
+1206	crowded	拥挤
+1207	crown	王冠
+1208	crt screen	显像管屏幕
+1209	crucifix	十字架像
+1210	cruise	游轮之旅
+1211	cruise ship	游轮
+1212	cruiser	巡洋舰
+1213	crumb	碎屑
+1214	crush	压碎
+1215	crutch	拐杖
+1216	crystal	水晶
+1217	cub	幼崽
+1218	cube	立方体
+1219	cucumber	黄瓜
+1220	cue	台球杆
+1221	cuff	袖口
+1222	cufflink	袖扣
+1223	cuisine	菜肴
+1224	farmland	农田
+1225	cup	杯子
+1226	cupcake	纸杯蛋糕
+1227	cupid	丘比特
+1228	curb	路缘
+1229	curl	卷发
+1230	hair roller	卷发器
+1231	currant	醋栗
+1232	currency	货币
+1233	curry	咖喱
+1234	curtain	窗帘
+1235	curve	曲线
+1236	pad	垫子
+1237	customer	顾客
+1238	cut	切
+1239	cutlery	餐具
+1240	cycle	循环
+1241	cycling	骑自行车
+1242	cyclone	气旋
+1243	cylinder	圆柱
+1244	cymbal	钹
+1245	cypress	柏树
+1246	cypress tree	柏树
+1247	dachshund	腊肠犬
+1248	daffodil	水仙
+1249	dagger	匕首
+1250	dahlia	大丽花
+1251	daikon	白萝卜
+1252	dairy	乳制品
+1253	daisy	雏菊
+1254	dam	水坝
+1255	damage	损坏
+1256	damp	潮湿
+1257	dance	舞蹈
+1258	dance floor	舞池
+1259	dance room	舞蹈室
+1260	dancer	舞者
+1261	dandelion	蒲公英
+1262	dark	昏暗
+1263	darkness	黑暗
+1264	dart	飞镖
+1265	dartboard	飞镖盘
+1266	dashboard	仪表盘
+1267	date	椰枣
+1268	daughter	女儿
+1269	dawn	黎明
+1270	day bed	日间床
+1271	daylight	日光
+1272	deadbolt	插销锁
+1273	death	死亡
+1274	debate	辩论
+1275	debris	残骸
+1276	decanter	醒酒器
+1277	deck	甲板
+1278	decker bus	双层巴士
+1279	decor	装饰
+1280	decorate	布置装饰
+1281	decorative picture	装饰画
+1282	deer	鹿
+1283	defender	后卫
+1284	deity	神灵
+1285	delicatessen	熟食店
+1286	deliver	送货
+1287	demolition	拆除
+1288	monster	怪物
+1289	demonstration	示威
+1290	den	兽穴
+1291	denim jacket	牛仔夹克
+1292	dentist	牙医
+1293	department store	百货商店
+1294	depression	抑郁
+1295	derby	德比
+1296	dermopathy	皮肤病
+1297	desert	沙漠
+1298	desert road	沙漠公路
+1299	design	设计
+1300	designer	设计师
+1301	table	桌子
+1302	table lamp	台灯
+1303	desktop	桌面
+1304	desktop computer	台式电脑
+1305	dessert	甜点
+1306	destruction	毁坏
+1307	detective	侦探
+1308	detergent	洗涤剂
+1309	dew	露水
+1310	dial	表盘
+1311	diamond	钻石
+1312	diaper	尿布
+1313	diaper bag	妈咪包
+1314	journal	日记
+1315	die	骰子
+1316	diet	节食
+1317	excavator	挖掘机
+1318	number	数字
+1319	digital clock	电子钟
+1320	dill	莳萝
+1321	dinner	晚餐
+1322	rowboat	划艇
+1323	dining room	餐厅(家)
+1324	dinner party	晚宴
+1325	dinning table	餐桌
+1326	dinosaur	恐龙
+1327	dip	蘸酱
+1328	diploma	文凭
+1329	direct	指导
+1330	director	导演
+1331	dirt	泥土
+1332	dirt bike	越野摩托车
+1333	dirt field	泥地
+1334	dirt road	土路
+1335	dirt track	泥地赛道
+1336	disaster	灾难
+1337	disciple	门徒
+1338	disco	迪斯科
+1339	disco ball	迪斯科球
+1340	discotheque	夜总会
+1341	disease	疾病
+1342	plate	盘子
+1343	dish antenna	卫星天线
+1344	dish washer	洗碗机
+1345	dishrag	洗碗布
+1346	dishes	碗碟
+1347	dishsoap	洗洁精
+1348	Disneyland	迪士尼乐园
+1349	dispenser	分配器
+1350	display	显示屏
+1351	display window	橱窗
+1352	trench	沟渠
+1353	dive	潜水
+1354	diver	潜水员
+1355	diving board	跳板
+1356	paper cup	纸杯
+1357	dj	DJ
+1358	doberman	杜宾犬
+1359	dock	码头
+1360	doctor	医生
+1361	document	文件
+1362	documentary	纪录片
+1363	dog	狗
+1364	dog bed	狗窝
+1365	dog breed	犬种
+1366	dog collar	狗项圈
+1367	dog food	狗粮
+1368	dog house	狗屋
+1369	doll	玩偶
+1370	dollar	美元
+1371	dollhouse	玩偶屋
+1372	dolly	手推平板车
+1373	dolphin	海豚
+1374	dome	圆顶
+1375	domicile	住所
+1376	domino	多米诺骨牌
+1377	donkey	驴
+1378	donut	甜甜圈
+1379	doodle	涂鸦画
+1380	door	门
+1381	door handle	门把手
+1382	doormat	门垫
+1383	doorplate	门牌
+1384	doorway	门口
+1385	dormitory	宿舍
+1386	dough	面团
+1387	downtown	市中心
+1388	dozer	推土机
+1389	drag	拖拽
+1390	dragon	龙
+1391	dragonfly	蜻蜓
+1392	drain	排水口
+1393	drama	戏剧
+1394	drama film	剧情片
+1395	draw	画画
+1396	drawer	抽屉
+1397	drawing	素描
+1398	drawing pin	图钉
+1399	pigtail	辫子(双)
+1400	dress	连衣裙
+1401	dress hat	女式礼帽
+1402	dress shirt	正装衬衫
+1403	dress shoe	正装皮鞋
+1404	dress suit	西装
+1405	dresser	梳妆台
+1406	dressing room	更衣室
+1407	dribble	运球
+1408	drift	漂移
+1409	driftwood	浮木
+1410	drill	钻机
+1411	drink	饮品
+1412	drinking water	饮用水
+1413	drive	驾驶
+1414	driver	司机
+1415	driveway	车道
+1416	drone	无人机
+1417	drop	水滴
+1418	droplight	吊灯
+1419	dropper	滴管
+1420	drought	干旱
+1421	medicine	药物
+1422	pharmacy	药店
+1423	drum	鼓
+1424	drummer	鼓手
+1425	drumstick	鼓槌
+1426	dry	干燥
+1427	duchess	公爵夫人
+1428	duck	鸭子
+1429	duckbill	鸭嘴兽
+1430	duckling	小鸭
+1431	duct tape	布基胶带
+1432	dude	家伙
+1433	duet	二重唱
+1434	duffel	行李袋
+1435	canoe	独木舟
+1436	dumbbell	哑铃
+1437	dumpling	饺子
+1438	dune	沙丘
+1439	dunk	扣篮
+1440	durian	榴莲
+1441	dusk	黄昏
+1442	dust	灰尘
+1443	garbage truck	垃圾车
+1444	dustpan	簸箕
+1445	duvet	羽绒被
+1446	DVD	DVD
+1447	dye	染料
+1448	eagle	鹰
+1449	ear	耳朵
+1450	earmuff	耳罩
+1451	earphone	耳机
+1452	earplug	耳塞
+1453	earring	耳环
+1454	earthquake	地震
+1455	easel	画架
+1456	easter	复活节
+1457	easter bunny	复活节兔子
+1458	easter egg	复活节彩蛋
+1459	eat	吃
+1460	restaurant	餐厅
+1461	eclair	闪电泡芙
+1462	eclipse	日食
+1463	ecosystem	生态系统
+1464	edit	编辑
+1465	education	教育
+1466	educator	教育工作者
+1467	eel	鳗鱼
+1468	egg	鸡蛋
+1469	egg roll	春卷
+1470	egg tart	蛋挞
+1471	eggbeater	打蛋器
+1472	egret	白鹭
+1473	Eiffel tower	埃菲尔铁塔
+1474	elastic band	橡皮筋
+1475	senior	老年人
+1476	electric chair	电椅
+1477	electric drill	电钻
+1478	electrician	电工
+1479	electricity	电力
+1480	electron	电子
+1481	electronic	电子产品
+1482	elephant	大象
+1483	elevation map	地形图
+1484	elevator	电梯
+1485	elevator car	电梯轿厢
+1486	elevator door	电梯门
+1487	elevator lobby	电梯厅
+1488	elevator shaft	电梯井
+1489	embankment	堤岸
+1490	embassy	大使馆
+1491	embellishment	点缀
+1492	ember	余烬
+1493	emblem	标志
+1494	embroidery	刺绣
+1495	emerald	祖母绿
+1496	emergency	紧急情况
+1497	emergency service	急救服务
+1498	emergency vehicle	应急车辆
+1499	emotion	情绪
+1500	Empire State Building	帝国大厦
+1501	enamel	搪瓷
+1502	enclosure	围场
+1503	side table	边桌
+1504	energy	能源
+1505	engagement	订婚
+1506	engagement ring	订婚戒指
+1507	engine	发动机
+1508	engine room	机房(船)
+1509	engineer	工程师
+1510	engineering	工程
+1511	english shorthair	英国短毛猫
+1512	ensemble	乐团
+1513	enter	进入
+1514	entertainer	艺人
+1515	entertainment	娱乐
+1516	entertainment center	电视柜
+1517	entrance	入口
+1518	entrance hall	门厅
+1519	envelope	信封
+1520	equestrian	骑手(马术)
+1521	equipment	设备
+1522	eraser	橡皮擦
+1523	erhu	二胡
+1524	erosion	侵蚀
+1525	escalator	自动扶梯
+1526	escargot	法式蜗牛
+1527	espresso	浓缩咖啡
+1528	estate	庄园
+1529	estuary	河口
+1530	eucalyptus tree	桉树
+1531	evening	傍晚
+1532	evening dress	晚礼服
+1533	evening light	傍晚的光线
+1534	evening sky	傍晚的天空
+1535	evening sun	夕阳
+1536	event	活动(事件)
+1537	evergreen	常绿植物
+1538	ewe	母羊
+1539	excavation	发掘
+1540	exercise	锻炼
+1541	exhaust hood	抽油烟机
+1542	exhibition	展览
+1543	exit	出口
+1544	explorer	探险家
+1545	explosion	爆炸
+1546	extension cord	延长线
+1547	extinguisher	灭火器
+1548	extractor	排风扇
+1549	extrude	挤压
+1550	eye	眼睛
+1551	eye shadow	眼影
+1552	eyebrow	眉毛
+1553	eyeliner	眼线
+1554	fabric	织物
+1555	fabric store	布料店
+1556	facade	外立面
+1557	face	脸
+1558	face close-up	面部特写
+1559	face powder	散粉
+1560	face towel	面巾
+1561	facial tissue holder	纸巾盒
+1562	facility	设施
+1563	factory	工厂
+1564	factory workshop	车间
+1565	fair	博览会
+1566	fairground	游乐场
+1567	fairy	仙女
+1568	falcon	隼
+1569	fall	秋天
+1570	family	家庭
+1571	family car	家用车
+1572	family photo	全家福
+1573	family room	起居室
+1574	fan	风扇
+1575	fang	獠牙
+1576	farm	农场
+1577	farmer	农民
+1578	farmer market	农贸市场
+1579	farmhouse	农舍
+1580	fashion	时尚
+1581	fashion accessory	时尚配饰
+1582	fashion designer	服装设计师(时尚)
+1583	fashion girl	时尚女孩
+1584	fashion illustration	时装插画
+1585	fashion look	时尚造型
+1586	fashion model	时装模特
+1587	fashion show	时装表演
+1588	fast food	快餐
+1589	fastfood restaurant	快餐店
+1590	father	父亲
+1591	faucet	水龙头
+1592	fault	断层
+1593	fauna	动物群
+1594	fawn	小鹿
+1595	fax	传真
+1596	feast	盛宴
+1597	feather	羽毛
+1598	fedora	软呢帽
+1599	feed	饲料
+1600	feedbag	饲料袋
+1601	feeding	喂食
+1602	feeding chair	儿童餐椅
+1603	feline	猫科动物
+1604	mountain lion	美洲狮
+1605	fence	栅栏
+1606	fender	挡泥板
+1607	fern	蕨类
+1608	ferret	雪貂
+1609	ferris wheel	摩天轮
+1610	ferry	渡轮
+1611	fertilizer	肥料
+1612	festival	节日
+1613	fiber	纤维
+1614	fiction	小说(虚构)
+1615	fiction book	小说
+1616	field	田野
+1617	field road	田间小路
+1618	fig	无花果
+1619	fight	打斗
+1620	figure skater	花样滑冰运动员
+1621	figurine	小雕像
+1622	file	锉刀
+1623	file photo	资料照片
+1624	file cabinet	文件柜
+1625	fill	填充
+1626	film camera	胶片相机
+1627	film director	电影导演
+1628	film format	胶片画幅
+1629	film premiere	电影首映
+1630	film producer	电影制片人
+1631	filming	拍摄
+1632	filter	滤镜
+1633	fin	鳍
+1634	hand	手
+1635	finish line	终点线
+1636	fir	冷杉
+1637	fir tree	冷杉
+1638	fire	火
+1639	fire alarm	火灾报警器
+1640	fire department	消防队
+1641	fire truck	消防车
+1642	fire escape	消防梯
+1643	fire hose	消防水带
+1644	fire pit	火坑
+1645	fire station	消防站
+1646	firecracker	鞭炮
+1647	fireman	消防员
+1648	fireplace	壁炉
+1649	firework	烟花
+1650	firework display	烟花
+1651	first-aid kit	急救箱
+1652	fish	鱼
+1653	fish boat	渔船
+1654	fish market	鱼市
+1655	fish pond	鱼塘
+1656	fishbowl	鱼缸
+1657	fisherman	渔夫
+1658	fishing	钓鱼
+1659	fishing boat	渔船
+1660	fishing net	渔网
+1661	fishing pole	钓竿
+1662	fishing village	渔村
+1663	fitness	健身
+1664	fitness course	健身步道
+1665	five	五
+1666	fixture	灯具
+1667	fjord	峡湾
+1668	flag	旗帜
+1669	flag pole	旗杆
+1670	flake	薄片
+1671	flame	火焰
+1672	flamingo	火烈鸟
+1673	flannel	法兰绒
+1674	flap	翻盖
+1675	flare	镜头光晕
+1676	flash	闪光
+1677	flask	酒壶
+1678	flat	平坦
+1679	flatfish	比目鱼
+1680	flavor	风味
+1681	flea	跳蚤
+1682	flea market	跳蚤市场
+1683	fleet	舰队
+1684	flight	航班
+1685	flight attendant	空乘人员
+1686	flip	空翻
+1687	flip-flop	人字拖
+1688	flipchart	活动挂图
+1689	float	漂浮
+1690	flock	鸟群
+1691	flood	洪水
+1692	floor	地板
+1693	floor fan	落地扇
+1694	floor mat	地垫
+1695	floor plan	平面图
+1696	floor window	落地窗
+1697	floral arrangement	插花
+1698	florist	花店老板
+1699	floss	牙线
+1700	flour	面粉
+1701	flow	水流
+1702	flower	花
+1703	flower basket	花篮
+1704	flower bed	花坛
+1705	flower box	花箱
+1706	flower field	花田
+1707	flower girl	花童
+1708	flower market	花卉市场
+1709	fluid	液体
+1710	flush	冲水
+1711	flute	长笛
+1712	fly	苍蝇
+1713	fly fishing	飞蝇钓
+1714	flyer	传单
+1715	horse	马
+1716	foam	泡沫
+1717	fog	雾
+1718	foggy	雾天
+1719	foie gra	鹅肝
+1720	foil	箔纸
+1721	folding chair	折叠椅
+1722	leaf	叶子
+1723	folk artist	民谣艺人
+1724	folk dance	民间舞蹈
+1725	folk rock artist	民谣摇滚艺人
+1726	fondant	翻糖
+1727	hotpot	火锅
+1728	font	字体
+1729	food	食物
+1730	food coloring	食用色素
+1731	food court	美食广场
+1732	food processor	食品加工机
+1733	food stand	小吃摊
+1734	food truck	餐车
+1735	foosball	桌上足球
+1736	foot	脚
+1737	foot bridge	人行桥
+1738	football	足球
+1739	football coach	足球教练
+1740	football college game	大学橄榄球比赛
+1741	football match	足球比赛
+1742	football field	足球场
+1743	football game	足球比赛
+1744	football helmet	橄榄球头盔
+1745	football player	足球运动员
+1746	football stadium	足球场(体育场)
+1747	football team	足球队
+1748	path	小径
+1749	footprint	脚印
+1750	footrest	脚凳
+1751	footstall	底座
+1752	footwear	鞋类
+1753	forbidden city	紫禁城
+1754	ford	浅滩
+1755	forehead	额头
+1756	forest	森林
+1757	forest fire	森林火灾
+1758	forest floor	林地
+1759	forest path	林间小道
+1760	forest road	林间道路
+1761	forge	锻造厂
+1762	fork	叉子
+1763	forklift	叉车
+1764	form	表格
+1765	formal garden	规则式园林
+1766	formation	队形
+1767	formula 1	一级方程式
+1768	fort	堡垒
+1769	fortification	防御工事
+1770	forward	前锋
+1771	fossil	化石
+1772	foundation	地基
+1773	fountain	喷泉
+1774	fountain pen	钢笔
+1775	fox	狐狸
+1776	frame	框架
+1777	freckle	雀斑
+1778	highway	高速公路
+1779	lorry	卡车
+1780	French	法语
+1781	French bulldog	法国斗牛犬
+1782	French fries	炸薯条
+1783	French toast	法式吐司
+1784	freshener	空气清新剂
+1785	fridge	冰箱
+1786	fried chicken	炸鸡
+1787	fried egg	煎蛋
+1788	fried rice	炒饭
+1789	friendship	友谊
+1790	frisbee	飞盘
+1791	frog	青蛙
+1792	frost	霜
+1793	frosting	糖霜
+1794	frosty	霜冻
+1795	frozen	冰冻
+1796	fruit	水果
+1797	fruit cake	水果蛋糕
+1798	fruit dish	果盘
+1799	fruit market	水果市场
+1800	fruit salad	水果沙拉
+1801	fruit stand	水果摊
+1802	fruit tree	果树
+1803	fruits shop	水果店
+1804	fry	煎炸
+1805	frying pan	平底锅
+1806	fudge	乳脂软糖
+1807	fuel	燃料
+1808	fume hood	通风橱
+1809	fun	乐趣
+1810	funeral	葬礼
+1811	fungi	真菌
+1812	funnel	漏斗
+1813	fur	皮毛
+1814	fur coat	皮草大衣
+1815	furniture	家具
+1816	futon	日式床垫
+1817	gadget	小装置
+1818	muzzle	口套
+1819	galaxy	星系
+1820	gallery	画廊
+1821	game	游戏
+1822	game board	游戏棋盘
+1823	game controller	游戏手柄
+1824	ham	火腿
+1825	gang	帮派
+1826	garage	车库
+1827	garage door	车库门
+1828	garage kit	模型手办
+1829	garbage	垃圾
+1830	garden	花园
+1831	garden asparagus	石刁柏
+1832	garden hose	花园水管
+1833	garden spider	十字园蛛
+1834	gardener	园丁
+1835	gardening	园艺
+1836	garfield	加菲猫
+1837	gargoyle	滴水兽
+1838	wreath	花环
+1839	garlic	大蒜
+1840	garment	衣物
+1841	gas	燃气
+1842	gas station	加油站
+1843	gas stove	燃气灶
+1844	gasmask	防毒面具
+1845	collect	收集
+1846	gathering	聚会
+1847	gauge	测量仪
+1848	gazebo	凉亭
+1849	gear	齿轮
+1850	gecko	壁虎
+1851	geisha	艺伎
+1852	gel	凝胶
+1853	general store	杂货店
+1854	generator	发电机
+1855	geranium	天竺葵
+1856	ghost	鬼魂
+1857	gift	礼物
+1858	gift bag	礼品袋
+1859	gift basket	礼品篮
+1860	gift box	礼品盒
+1861	gift card	礼品卡
+1862	gift shop	礼品店
+1863	gift wrap	礼品包装纸
+1864	gig	演出
+1865	gin	金酒
+1866	ginger	姜
+1867	gingerbread	姜饼
+1868	gingerbread house	姜饼屋
+1869	ginkgo tree	银杏树
+1870	giraffe	长颈鹿
+1871	girl	女孩
+1872	give	给予
+1873	glacier	冰川
+1874	gladiator	角斗士
+1875	glass bead	玻璃珠
+1876	glass bottle	玻璃瓶
+1877	glass bowl	玻璃碗
+1878	glass box	玻璃盒
+1879	glass building	玻璃建筑
+1880	glass door	玻璃门
+1881	glass floor	玻璃地板
+1882	glass house	玻璃房
+1883	glass jar	玻璃罐
+1884	glass plate	玻璃盘
+1885	glass table	玻璃桌
+1886	glass vase	玻璃花瓶
+1887	glass wall	玻璃墙
+1888	glass window	玻璃窗
+1889	glasses	眼镜
+1890	glaze	釉
+1891	glider	滑翔机
+1892	earth	地球
+1893	glove	手套
+1894	glow	发光
+1895	glue pudding	糯米布丁
+1896	go	走
+1897	go for	出发
+1898	goal	球门
+1899	goalkeeper	守门员
+1900	goat	山羊
+1901	goat cheese	山羊奶酪
+1902	gobi	戈壁
+1903	goggles	护目镜
+1904	gold	金
+1905	gold medal	金牌
+1906	Golden Gate Bridge	金门大桥
+1907	golden retriever	金毛寻回犬
+1908	goldfish	金鱼
+1909	golf	高尔夫
+1910	golf cap	高尔夫球帽
+1911	golf cart	高尔夫球车
+1912	golf club	高尔夫球杆
+1913	golf course	高尔夫球场
+1914	golfer	高尔夫球手
+1915	goose	鹅
+1916	gorilla	大猩猩
+1917	gothic	哥特式
+1918	gourd	葫芦
+1919	government	政府
+1920	government agency	政府机构
+1921	gown	长袍
+1922	graduate	毕业生
+1923	graduation	毕业典礼
+1924	grain	谷物
+1925	grampus	灰海豚
+1926	grand prix	大奖赛
+1927	grandfather	祖父
+1928	grandmother	祖母
+1929	grandparent	祖父母
+1930	granite	花岗岩
+1931	granola	格兰诺拉麦片
+1932	grape	葡萄
+1933	grapefruit	西柚
+1934	wine	葡萄酒
+1935	grass	草
+1936	grasshopper	蚱蜢
+1937	grassland	草原
+1938	grassy	长满草
+1939	grater	擦丝器
+1940	grave	坟墓
+1941	gravel	碎石
+1942	gravestone	墓碑
+1943	gravy	肉汁
+1944	gravy boat	酱汁船
+1945	gray	灰色
+1946	graze	吃草
+1947	grazing	放牧
+1948	green	绿色
+1949	greenery	绿植
+1950	greet	问候
+1951	greeting	致意
+1952	greeting card	贺卡
+1953	greyhound	灵缇
+1954	grid	网格
+1955	griddle	煎烤盘
+1956	grill	烤肉架
+1957	grille	进气格栅
+1958	grilled eel	烤鳗鱼
+1959	grind	研磨
+1960	grinder	研磨机
+1961	grits	玉米粥
+1962	grocery bag	购物袋
+1963	grotto	岩洞
+1964	ground squirrel	地松鼠
+1965	group	团体
+1966	group photo	合影
+1967	grove	树林
+1968	grow	生长
+1969	guacamole	鳄梨酱
+1970	guard	警卫
+1971	guard dog	看门狗
+1972	guest house	宾馆
+1973	guest room	客房
+1974	guide	导游
+1975	guinea pig	豚鼠
+1976	guitar	吉他
+1977	guitarist	吉他手
+1978	gulf	海湾(大)
+1979	gull	海鸥
+1980	gun	枪
+1981	gundam	高达
+1982	gurdwara	锡克教寺庙
+1983	guzheng	古筝
+1984	gym	健身房
+1985	gymnast	体操运动员
+1986	habitat	栖息地
+1987	hacker	黑客
+1988	hail	冰雹
+1989	hair	头发
+1990	hair color	发色
+1991	hair spray	发胶
+1992	hairbrush	梳子(发刷)
+1993	haircut	发型(剪发)
+1994	hairgrip	发夹
+1995	hairnet	发网
+1996	hairpin	发簪
+1997	hairstyle	发型
+1998	half	一半
+1999	hall	大厅
+2000	halloween	万圣节
+2001	halloween costume	万圣节服装
+2002	halloween pumpkin	万圣节南瓜
+2003	halter top	挂脖上衣
+2004	hamburg	汉堡(城市)
+2005	hamburger	汉堡包
+2006	hami melon	哈密瓜(新疆)
+2007	hammer	锤子
+2008	hammock	吊床
+2009	hamper	洗衣篮
+2010	hamster	仓鼠
+2011	hand dryer	干手器
+2012	hand glass	手镜
+2013	hand towel	毛巾
+2014	handbag	手提包
+2015	handball	手球
+2016	handcuff	手铐
+2017	handgun	手枪
+2018	handkerchief	手帕
+2019	handle	把手
+2020	handsaw	手锯
+2021	handshake	握手
+2022	handstand	倒立
+2023	handwriting	笔迹
+2024	hanfu	汉服
+2025	hang	悬挂
+2026	hangar	机库
+2027	hanger	衣架
+2028	happiness	幸福
+2029	harbor	港口
+2030	harbor seal	港海豹
+2031	hard rock artist	硬摇滚艺人
+2032	hardback book	精装书
+2033	safety helmet	安全帽
+2034	hardware	五金
+2035	hardware store	五金店
+2036	hardwood	硬木
+2037	hardwood floor	实木地板
+2038	mouth organ	口琴
+2039	pipe organ	管风琴
+2040	harpsichord	羽管键琴
+2041	harvest	收获
+2042	harvester	联合收割机
+2043	hassock	坐垫凳
+2044	hat	帽子
+2045	hatbox	帽盒
+2046	hautboy	双簧管
+2047	hawthorn	山楂
+2048	hay	干草
+2049	hayfield	草料地
+2050	hazelnut	榛子
+2051	head	头
+2052	head coach	主教练
+2053	headlight	前照灯
+2054	headboard	床头板
+2055	headdress	头饰
+2056	headland	海岬
+2057	headquarter	总部
+2058	hearing	听证会
+2059	heart	心脏
+2060	heart shape	心形
+2061	heat	炎热
+2062	heater	取暖器
+2063	heather	石楠
+2064	hedge	树篱
+2065	hedgehog	刺猬
+2066	heel	脚后跟
+2067	helicopter	直升机
+2068	heliport	直升机停机坪
+2069	helmet	头盔
+2070	help	帮助
+2071	hen	母鸡
+2072	henna	指甲花
+2073	herb	香草
+2074	herd	兽群
+2075	hermit crab	寄居蟹
+2076	hero	英雄
+2077	heron	鹭
+2078	hibiscus	木槿
+2079	hibiscus flower	木槿花
+2080	hide	躲藏
+2081	high bar	单杠
+2082	high heel	高跟鞋
+2083	highland	高地
+2084	highlight	高光
+2085	hike	徒步
+2086	hiker	徒步者
+2087	hiking boot	登山靴
+2088	hiking equipment	徒步装备
+2089	hill	小山
+2090	hill country	丘陵地带
+2091	hill station	山间避暑地
+2092	hillside	山坡
+2093	hindu temple	印度教寺庙
+2094	hinge	铰链
+2095	hip	臀部
+2096	hip hop artist	嘻哈艺人
+2097	hippo	河马
+2098	historian	历史学家
+2099	historic	历史悠久
+2100	history	历史
+2101	hockey	曲棍球
+2102	hockey arena	冰球馆
+2103	hockey game	曲棍球比赛
+2104	hockey player	曲棍球运动员
+2105	hockey stick	曲棍球杆
+2106	hoe	锄头
+2107	hole	洞
+2108	vacation	度假
+2109	holly	冬青
+2110	holothurian	海参
+2111	home	家
+2112	home appliance	家电
+2113	home base	本垒
+2114	home decor	家居装饰
+2115	home interior	家居室内
+2116	home office	家庭办公室
+2117	home theater	家庭影院
+2118	homework	家庭作业
+2119	hummus	鹰嘴豆泥
+2120	honey	蜂蜜
+2121	beehive	蜂巢
+2122	honeymoon	蜜月
+2123	hood	兜帽
+2124	hoodie	连帽衫
+2125	hook	钩子
+2126	jump	跳跃
+2127	horizon	地平线
+2128	hornbill	犀鸟
+2129	horned cow	长角牛
+2130	hornet	大黄蜂
+2131	horror	恐怖
+2132	horror film	恐怖片
+2133	horse blanket	马衣
+2134	horse cart	马车
+2135	horse farm	养马场
+2136	horse ride	骑马出行
+2137	horseback	骑马
+2138	horseshoe	马蹄铁
+2139	hose	软管
+2140	hospital	医院
+2141	hospital bed	病床
+2142	hospital room	病房
+2143	host	主人
+2144	inn	客栈
+2145	hot	炎热的
+2146	hot air balloon	热气球
+2147	hot dog	热狗
+2148	hot sauce	辣酱
+2149	hot spring	温泉
+2150	hotel	酒店
+2151	hotel lobby	酒店大堂
+2152	hotel room	酒店房间
+2153	hotplate	电热板
+2154	hourglass	沙漏
+2155	house	房子
+2156	house exterior	房屋外观
+2157	houseplant	室内植物
+2158	hoverboard	悬浮滑板
+2159	howler	吼猴
+2160	huddle	挤在一起
+2161	hug	拥抱
+2162	hula hoop	呼啦圈
+2163	person	人
+2164	humidifier	加湿器
+2165	hummingbird	蜂鸟
+2166	humpback whale	座头鲸
+2167	hunt	狩猎
+2168	hunting lodge	狩猎小屋
+2169	hurdle	跨栏
+2170	hurricane	飓风
+2171	husky	哈士奇
+2172	hut	小屋
+2173	hyaena	鬣狗
+2174	hybrid	混合动力
+2175	hydrangea	绣球花
+2176	hydrant	消防栓
+2177	seaplane	水上飞机
+2178	ice	冰
+2179	ice bag	冰袋
+2180	polar bear	北极熊
+2181	ice cave	冰洞
+2182	icecream	冰淇淋
+2183	ice cream cone	蛋筒冰淇淋
+2184	ice cream parlor	冰淇淋店
+2185	ice cube	冰块
+2186	ice floe	浮冰
+2187	ice hockey player	冰球运动员
+2188	ice hockey team	冰球队
+2189	lollipop	棒棒糖
+2190	ice maker	制冰机
+2191	rink	溜冰场
+2192	ice sculpture	冰雕
+2193	ice shelf	冰架
+2194	skate	冰鞋
+2195	ice skating	滑冰
+2196	iceberg	冰山
+2197	icicle	冰柱
+2198	icing	糖衣
+2199	icon	图标
+2200	id photo	证件照
+2201	identity card	身份证
+2202	igloo	冰屋
+2203	light	光
+2204	iguana	鬣蜥
+2205	illuminate	照亮
+2206	illustration	插图
+2207	image	图像
+2208	impala	黑斑羚
+2209	incense	熏香
+2210	independence day	独立日
+2211	individual	个人
+2212	indoor	室内
+2213	indoor rower	划船机
+2214	induction cooker	电磁炉
+2215	industrial area	工业区
+2216	industry	工业
+2217	infantry	步兵
+2218	inflatable boat	充气艇
+2219	information desk	服务台
+2220	infrastructure	基础设施
+2221	ingredient	食材
+2222	inhalator	吸入器
+2223	injection	注射
+2224	injury	受伤
+2225	ink	墨水
+2226	inking pad	印台
+2227	inlet	小海湾
+2228	inscription	铭文
+2229	insect	昆虫
+2230	install	安装
+2231	instrument	仪器
+2232	insulated cup	保温杯
+2233	interaction	互动
+2234	interior design	室内设计
+2235	website	网站
+2236	intersection	交叉路口
+2237	interview	采访
+2238	invertebrate	无脊椎动物
+2239	invitation	邀请函
+2240	ipad	iPad
+2241	iphone	iPhone
+2242	ipod	iPod
+2243	iris	鸢尾
+2244	iron	熨斗
+2245	ironing board	熨衣板
+2246	irrigation system	灌溉系统
+2247	island	岛屿
+2248	islet	小岛
+2249	isopod	等足类
+2250	ivory	象牙
+2251	ivy	常春藤
+2252	izakaya	居酒屋
+2253	jack	千斤顶
+2254	jackcrab	蟹
+2255	jacket	夹克
+2256	jacuzzi	按摩浴缸
+2257	jade	玉
+2258	jaguar	美洲豹
+2259	jail cell	牢房
+2260	jam	果酱
+2261	japanese garden	日式庭园
+2262	jasmine	茉莉
+2263	jaw	下颌
+2264	jay	松鸦
+2265	jazz	爵士乐
+2266	jazz artist	爵士乐手
+2267	jazz fusion artist	爵士融合乐手
+2268	jeans	牛仔裤
+2269	jeep	吉普车
+2270	jelly	果冻
+2271	jelly bean	软糖豆
+2272	jellyfish	水母
+2273	jet	喷气式飞机
+2274	motorboat	摩托艇
+2275	jewel	宝石
+2276	jewellery	首饰
+2277	jewelry shop	珠宝店
+2278	jigsaw puzzle	拼图
+2279	rickshaw	人力车
+2280	jockey	骑师
+2281	jockey cap	骑师帽
+2282	jog	慢跑
+2283	joint	关节
+2284	journalist	记者
+2285	joystick	操纵杆
+2286	judge	法官
+2287	jug	水壶
+2288	juggle	杂耍
+2289	juice	果汁
+2290	juicer	榨汁机
+2291	jujube	枣
+2292	jump rope	跳绳
+2293	jumpsuit	连体裤
+2294	jungle	丛林
+2295	junkyard	废品场
+2296	kale	羽衣甘蓝
+2297	kaleidoscope	万花筒
+2298	kangaroo	袋鼠
+2299	karaoke	卡拉OK
+2300	karate	空手道
+2301	karting	卡丁车
+2302	kasbah	卡斯巴
+2303	kayak	皮划艇
+2304	kebab	烤肉串
+2305	key	钥匙
+2306	keycard	房卡
+2307	khaki	卡其色
+2308	kick	踢
+2309	kilt	苏格兰裙
+2310	kimono	和服
+2311	kindergarden classroom	幼儿园教室
+2312	kindergarten	幼儿园
+2313	king	国王
+2314	king crab	帝王蟹
+2315	kiss	亲吻
+2316	kit	套件
+2317	kitchen	厨房
+2318	kitchen cabinet	橱柜
+2319	kitchen counter	厨房台面
+2320	kitchen floor	厨房地板
+2321	kitchen hood	抽油烟机
+2322	kitchen island	厨房岛台
+2323	kitchen sink	厨房水槽
+2324	kitchen table	厨房餐桌
+2325	kitchen utensil	厨房用具
+2326	kitchen window	厨房窗户
+2327	kitchenware	厨具
+2328	kite	风筝
+2329	kiwi	猕猴桃
+2330	knee pad	护膝
+2331	kneel	跪
+2332	knife	刀
+2333	rider	骑马者
+2334	knit	编织
+2335	knitting needle	织针
+2336	knob	球形把手
+2337	knocker	门环
+2338	knot	结
+2339	koala	考拉
+2340	koi	锦鲤
+2341	ktv	KTV
+2342	laboratory	实验室
+2343	lab coat	实验服
+2344	label	标签
+2345	labrador	拉布拉多犬
+2346	maze	迷宫
+2347	lace	蕾丝
+2348	lace dress	蕾丝裙
+2349	ladder	梯子
+2350	ladle	长柄勺
+2351	ladybird	瓢虫
+2352	lagoon	泻湖
+2353	lake	湖
+2354	lake district	湖区
+2355	lake house	湖边小屋
+2356	lakeshore	湖岸
+2357	lamb	羔羊
+2358	lamb chop	羊排
+2359	lamp post	灯柱
+2360	lamp shade	灯罩
+2361	spear	矛
+2362	land	陆地
+2363	land vehicle	陆地车辆
+2364	landfill	垃圾填埋场
+2365	landing	着陆
+2366	landing deck	着陆甲板
+2367	landmark	地标
+2368	landscape	风景
+2369	landslide	山体滑坡
+2370	lanyard	挂绳
+2371	lantern	灯笼
+2372	lap	大腿上
+2373	laptop	笔记本电脑
+2374	laptop keyboard	笔记本键盘
+2375	larva	幼虫
+2376	lasagne	千层面
+2377	laser	激光
+2378	lash	睫毛
+2379	lasso	套索
+2380	latch	门闩
+2381	latex	乳胶
+2382	latte	拿铁
+2383	laugh	笑
+2384	launch	发射
+2385	launch event	发布会
+2386	launch party	发布派对
+2387	laundromat	自助洗衣店
+2388	laundry	待洗衣物
+2389	laundry basket	洗衣篮
+2390	laundry room	洗衣房
+2391	lava	熔岩
+2392	lavender	薰衣草
+2393	lawn	草坪
+2394	lawn wedding	草坪婚礼
+2395	lawyer	律师
+2396	lay	躺
+2397	lead	带领
+2398	lead singer	主唱
+2399	lead to	通向
+2400	leader	领导者
+2401	leak	泄漏
+2402	lean	倚靠
+2403	learn	学习
+2404	leash	牵引绳
+2405	leather	皮革
+2406	leather jacket	皮夹克
+2407	leather shoe	皮鞋
+2408	speech	演讲
+2409	lecture hall	阶梯教室
+2410	lecture room	研讨室
+2411	ledge	壁架
+2412	leftover	剩饭
+2413	leg	腿
+2414	legend	传说
+2415	legging	打底裤
+2416	legislative chamber	议会大厅
+2417	lego	乐高
+2418	legume	豆类
+2419	lemon	柠檬
+2420	lemon juice	柠檬汁
+2421	lemonade	柠檬水
+2422	lemur	狐猴
+2423	lens	镜头
+2424	lens flare	眩光
+2425	lentil	小扁豆
+2426	leopard	豹
+2427	leotard	紧身衣(体操)
+2428	tights	连裤袜
+2429	leprechaun	小矮妖
+2430	lesson	课
+2431	letter	信
+2432	mailbox	信箱
+2433	letter logo	字母标志
+2434	lettering	字体设计
+2435	lettuce	生菜
+2436	level	水平仪
+2437	library	图书馆
+2438	license	执照
+2439	license plate	车牌
+2440	lichen	地衣
+2441	lick	舔
+2442	lid	盖子
+2443	lie	躺
+2444	life belt	救生圈
+2445	life jacket	救生衣
+2446	lifeboat	救生艇
+2447	lifeguard	救生员
+2448	lift	举起
+2449	light fixture	灯具
+2450	light show	灯光秀
+2451	light switch	电灯开关
+2452	lighting	照明
+2453	lightning	闪电
+2454	lightning rod	避雷针
+2455	lilac	丁香
+2456	lily	百合
+2457	limb	四肢
+2458	lime	青柠
+2459	limestone	石灰岩
+2460	limo	豪华轿车
+2461	line	线条
+2462	line art	线描
+2463	line up	排队
+2464	linen	亚麻布
+2465	liner	邮轮(班轮)
+2466	lion	狮子
+2467	lip balm	润唇膏
+2468	lipstick	口红
+2469	liquid	液体
+2470	liquor store	酒类商店
+2471	list	列表
+2472	litchi	荔枝
+2473	live	现场
+2474	livestock	家畜
+2475	living room	客厅
+2476	living space	居住空间
+2477	lizard	蜥蜴
+2478	load	货物(装载)
+2479	loading dock	装货平台
+2480	loafer	乐福鞋
+2481	hallway	门廊
+2482	locate	定位
+2483	lock	锁
+2484	lock chamber	船闸室
+2485	locker	储物柜
+2486	loft	阁楼
+2487	log	原木
+2488	log cabin	木屋
+2489	logo	标识
+2490	loki	洛基
+2491	long hair	长发
+2492	longboard	长板
+2493	loom	织布机
+2494	loop	环
+2495	lose	失去
+2496	lottery	彩票
+2497	lotus	莲花
+2498	love	爱
+2499	loveseat	双人沙发
+2500	luggage	行李
+2501	lumber	木材
+2502	lumberjack	伐木工
+2503	lunch	午餐
+2504	lunch box	午餐盒
+2505	lush	郁郁葱葱
+2506	luxury	奢华
+2507	luxury yacht	豪华游艇
+2508	mac	Mac
+2509	macadamia	夏威夷果
+2510	macaque	猕猴
+2511	macaroni	通心粉
+2512	macaw	金刚鹦鹉
+2513	machete	砍刀
+2514	machine	机器
+2515	machine gun	机枪
+2516	magazine	杂志
+2517	magic	魔法
+2518	magician	魔术师
+2519	magnet	磁铁
+2520	magnifying glass	放大镜
+2521	magnolia	玉兰
+2522	magpie	喜鹊
+2523	mahjong	麻将
+2524	mahout	驯象师
+2525	maid	女仆
+2526	chain mail	锁子甲
+2527	mail slot	信件投递口
+2528	make	制作
+2529	makeover	改头换面
+2530	makeup artist	化妆师
+2531	makeup tool	化妆工具
+2532	mallard	绿头鸭
+2533	mallard duck	绿头鸭
+2534	mallet	木槌
+2535	mammal	哺乳动物
+2536	mammoth	猛犸象
+2537	man	男人
+2538	management	管理
+2539	manager	经理
+2540	manatee	海牛
+2541	mandala	曼陀罗
+2542	mandarin orange	橘子
+2543	mandarine	橘子
+2544	mane	鬃毛
+2545	manga	日本漫画
+2546	manger	马槽
+2547	mango	芒果
+2548	mangosteen	山竹
+2549	mangrove	红树林
+2550	manhattan	曼哈顿
+2551	manhole	检修井
+2552	manhole cover	井盖
+2553	manicure	美甲
+2554	mannequin	人体模特
+2555	manor house	庄园宅邸
+2556	mansion	豪宅
+2557	mantid	螳螂
+2558	mantle	壁炉架
+2559	manufactured home	预制房屋
+2560	manufacturing	制造
+2561	manuscript	手稿
+2562	map	地图
+2563	maple	枫树
+2564	maple leaf	枫叶
+2565	maple syrup	枫糖浆
+2566	maraca	沙锤
+2567	marathon	马拉松
+2568	marble	大理石
+2569	march	行进
+2570	marching band	军乐队
+2571	mare	母马
+2572	marigold	万寿菊
+2573	marine	海军陆战队员
+2574	marine invertebrate	海洋无脊椎动物
+2575	marine mammal	海洋哺乳动物
+2576	puppet	木偶
+2577	mark	标记
+2578	market	市场
+2579	market square	集市广场
+2580	market stall	市场摊位
+2581	marriage	婚姻
+2582	martial	武术
+2583	martial artist	武术家
+2584	martial arts gym	武馆
+2585	martini	马提尼
+2586	martini glass	马提尼杯
+2587	mascara	睫毛膏
+2588	mascot	吉祥物
+2589	mashed potato	土豆泥
+2590	masher	捣碎器
+2591	mask	面具
+2592	massage	按摩
+2593	mast	桅杆
+2594	mat	垫子(地垫)
+2595	matador	斗牛士
+2596	match	火柴
+2597	matchbox	火柴盒
+2598	material	材料
+2599	mattress	床垫
+2600	mausoleum	陵墓
+2601	maxi dress	长裙
+2602	meal	餐食
+2603	measuring cup	量杯
+2604	measuring tape	卷尺
+2605	meat	肉
+2606	meatball	肉丸
+2607	mechanic	机械师
+2608	mechanical fan	电风扇
+2609	medal	奖牌
+2610	media	媒体
+2611	medical equipment	医疗设备
+2612	medical image	医学影像
+2613	medical staff	医务人员
+2614	medicine cabinet	药柜
+2615	medieval	中世纪
+2616	medina	麦地那老城
+2617	meditation	冥想
+2618	meerkat	狐獴
+2619	meet	见面
+2620	melon	甜瓜
+2621	monument	纪念碑
+2622	menu	菜单
+2623	mermaid	美人鱼
+2624	net	网
+2625	mess	凌乱
+2626	messenger bag	邮差包
+2627	metal	金属
+2628	metal artist	金属乐手
+2629	metal detector	金属探测器
+2630	meter	计量表
+2631	mezzanine	夹层
+2632	microphone	麦克风
+2633	microscope	显微镜
+2634	microwave	微波炉
+2635	midnight	午夜
+2636	milestone	里程碑
+2637	military uniform	军装
+2638	milk	牛奶
+2639	milk can	牛奶罐
+2640	milk tea	奶茶
+2641	milkshake	奶昔
+2642	mill	磨坊
+2643	mine	矿山
+2644	miner	矿工
+2645	mineral	矿物
+2646	mineral water	矿泉水
+2647	miniskirt	迷你裙
+2648	miniature	微缩模型
+2649	minibus	小巴
+2650	minister	部长
+2651	minivan	小型面包车
+2652	mint	薄荷
+2653	mint candy	薄荷糖
+2654	mirror	镜子
+2655	miss	小姐
+2656	missile	导弹
+2657	mission	使命
+2658	mistletoe	槲寄生
+2659	mix	混合
+2660	mixer	搅拌器
+2661	mixing bowl	搅拌碗
+2662	mixture	混合物
+2663	moat	护城河
+2664	mobility scooter	电动代步车
+2665	model	模型
+2666	model car	模型车
+2667	modern	现代
+2668	modern tower	现代塔楼
+2669	moisture	湿气
+2670	mold	霉菌
+2671	molding	装饰线条
+2672	mole	鼹鼠
+2673	monarch	君主
+2674	money	钱
+2675	monitor	监视器
+2676	monk	僧侣
+2677	monkey	猴子
+2678	monkey wrench	活动扳手
+2679	monochrome	黑白
+2680	monocycle	独轮车
+2681	monster truck	怪兽卡车
+2682	moon	月亮
+2683	moon cake	月饼
+2684	moonlight	月光
+2685	moor	沼泽地
+2686	moose	驼鹿
+2687	swab	棉签
+2688	moped	轻便摩托车
+2689	morning	早晨
+2690	morning fog	晨雾
+2691	morning light	晨光
+2692	morning sun	朝阳
+2693	mortar	研钵
+2694	mosaic	马赛克
+2695	mosque	清真寺
+2696	mosquito	蚊子
+2697	moss	苔藓
+2698	motel	汽车旅馆
+2699	moth	飞蛾
+2700	mother	母亲
+2701	motherboard	主板
+2702	motif	图案
+2703	sport	运动
+2704	motor	电动机
+2705	motorbike	摩托车
+2706	motorcycle	摩托车
+2707	motorcycle helmet	摩托车头盔
+2708	motorcycle racer	摩托车赛车手
+2709	motorcyclist	摩托车骑手
+2710	motorsport	赛车运动
+2711	mound	土丘
+2712	mountain	山
+2713	mountain bike	山地自行车
+2714	mountain biker	山地车手
+2715	mountain biking	山地骑行
+2716	mountain gorilla	山地大猩猩
+2717	mountain lake	高山湖泊
+2718	mountain landscape	山景
+2719	mountain pass	山口
+2720	mountain path	山间小路
+2721	mountain range	山脉
+2722	mountain river	山河
+2723	mountain snowy	雪山
+2724	mountain stream	山涧
+2725	mountain view	山景(眺望)
+2726	mountain village	山村
+2727	mountaineer	登山者
+2728	mountaineering bag	登山包
+2729	mouse	老鼠
+2730	mousepad	鼠标垫
+2731	mousetrap	捕鼠器
+2732	mouth	嘴
+2733	mouthwash	漱口水
+2734	move	移动
+2735	movie poster	电影海报
+2736	movie ticket	电影票
+2737	mower	割草机
+2738	mp3 player	MP3播放器
+2739	mr	先生
+2740	mud	泥
+2741	muffin	松饼
+2742	mug	马克杯
+2743	mulberry	桑葚
+2744	mulch	覆盖物
+2745	mule	骡子
+2746	municipality	市镇
+2747	mural	壁画
+2748	muscle	肌肉
+2749	muscle car	肌肉车
+2750	museum	博物馆
+2751	mushroom	蘑菇
+2752	music	音乐
+2753	music festival	音乐节
+2754	music stool	琴凳
+2755	music studio	录音棚
+2756	music video performer	音乐录影带演员
+2757	musical keyboard	电子琴
+2758	musician	音乐家
+2759	mussel	贻贝
+2760	mustard	芥末
+2761	mythology	神话
+2762	nacho	玉米片
+2763	nail polish	指甲油
+2764	nailfile	指甲锉
+2765	nanny	保姆
+2766	napkin	餐巾
+2767	narrow	狭窄
+2768	national flag	国旗
+2769	nativity scene	耶稣诞生场景
+2770	natural history museum	自然历史博物馆
+2771	nature	自然
+2772	nature reserve	自然保护区
+2773	navigation	导航
+2774	navratri	九夜节
+2775	navy	海军
+2776	nebula	星云
+2777	neck	脖子
+2778	neckband	颈带
+2779	necklace	项链
+2780	neckline	领口
+2781	nectar	花蜜
+2782	nectarine	油桃
+2783	needle	针
+2784	neighbor	邻居
+2785	neighbourhood	街坊
+2786	neon	霓虹
+2787	neon light	霓虹灯
+2788	nerve	神经
+2789	nest	巢
+2790	new year	新年
+2791	newborn	新生儿
+2792	newfoundland	纽芬兰犬
+2793	newlywed	新婚夫妇
+2794	news	新闻
+2795	news conference	新闻发布会
+2796	newsstand	报刊亭
+2797	night	夜晚
+2798	night market	夜市
+2799	night sky	夜空
+2800	night view	夜景
+2801	nightclub	夜店
+2802	nightstand	床头柜
+2803	noodle	面条
+2804	nose	鼻子
+2805	noseband	鼻革
+2806	note	便条
+2807	notebook	笔记本
+2808	notepad	记事本
+2809	notepaper	便签纸
+2810	notice	告示
+2811	number icon	数字图标
+2812	nun	修女
+2813	nurse	护士
+2814	nursery	婴儿房
+2815	nursing home	养老院
+2816	nut	坚果
+2817	nutcracker	胡桃夹子
+2818	oak	橡树
+2819	oak tree	橡树
+2820	oar	船桨
+2821	oasis	绿洲
+2822	oast house	烘干房
+2823	oatmeal	燕麦粥
+2824	oats	燕麦
+2825	obelisk	方尖碑
+2826	observation tower	观景塔
+2827	observatory	天文台
+2828	obstacle course	障碍赛场
+2829	sea	大海
+2830	octopus	章鱼
+2831	offer	报价
+2832	office	办公室
+2833	office building	办公楼
+2834	office chair	办公椅
+2835	office cubicle	办公隔间
+2836	office desk	办公桌
+2837	office supply	办公用品
+2838	office window	办公室窗户
+2839	officer	军官
+2840	official	官员
+2841	oil	油
+2842	oil lamp	油灯
+2843	oil painting	油画
+2844	oilrig	石油钻井平台
+2845	okra	秋葵
+2846	old photo	老照片
+2847	olive	橄榄
+2848	olive oil	橄榄油
+2849	olive tree	橄榄树
+2850	omelet	煎蛋卷
+2851	onion	洋葱
+2852	onion ring	洋葱圈
+2853	opal	蛋白石
+2854	open	开着
+2855	opening	开口
+2856	opening ceremony	开幕式
+2857	opera	歌剧
+2858	opera house	歌剧院
+2859	operate	操作
+2860	operating room	手术室
+2861	operation	手术
+2862	optical shop	眼镜店
+2863	orangutan	猩猩
+2864	orange	橙子
+2865	orange juice	橙汁
+2866	orange tree	橙子树
+2867	orangery	柑橘温室
+2868	orbit	轨道
+2869	orchard	果园
+2870	orchestra pit	乐池
+2871	orchid	兰花
+2872	order	订单
+2873	organization	组织
+2874	origami	折纸
+2875	ornament	装饰图案
+2876	osprey	鹗
+2877	ostrich	鸵鸟
+2878	otter	水獭
+2879	out	外面
+2880	outcrop	露头岩
+2881	outdoor	户外
+2882	outhouse	室外厕所
+2883	electric outlet	插座
+2884	outline	轮廓
+2885	oval	椭圆
+2886	oven	烤箱
+2887	overall	背带裤
+2888	overcoat	外套
+2889	overpass	天桥
+2890	owl	猫头鹰
+2891	oyster	牡蛎
+2892	teething ring	牙胶
+2893	pack	包装
+2894	package	包裹
+2895	paddock	围场(马)
+2896	police van	警车
+2897	padlock	挂锁
+2898	paella	西班牙海鲜饭
+2899	pagoda	宝塔
+2900	pain	疼痛
+2901	paint brush	画笔
+2902	painter	画家
+2903	paisley bandanna	佩斯利头巾
+2904	palace	宫殿
+2905	palette	调色板
+2906	paling	木栅栏
+2907	pall	棺罩
+2908	palm tree	棕榈树
+2909	pan	煎锅
+2910	pancake	煎饼
+2911	panda	熊猫
+2912	panel	面板
+2913	panorama	全景
+2914	pansy	三色堇
+2915	pant	裤子
+2916	pantry	食品储藏室
+2917	pants	裤子
+2918	pantyhose	连裤丝袜
+2919	papaya	木瓜
+2920	paper	纸
+2921	paper bag	纸袋
+2922	paper cutter	切纸机
+2923	paper lantern	纸灯笼
+2924	paper plate	纸盘
+2925	paper towel	纸巾
+2926	paperback book	平装书
+2927	paperweight	镇纸
+2928	parachute	降落伞
+2929	parade	游行
+2930	paradise	天堂
+2931	parrot	鹦鹉
+2932	paramedic	急救人员
+2933	paraquet	长尾鹦鹉
+2934	parasail	滑翔伞
+2935	paratrooper	伞兵
+2936	parchment	羊皮纸
+2937	parish	教区
+2938	park	公园
+2939	park bench	公园长椅
+2940	parking	停车
+2941	parking garage	停车楼
+2942	parking meter	停车计时器
+2943	parking sign	停车标志
+2944	parliament	议会
+2945	parsley	欧芹
+2946	participant	参与者
+2947	partner	伙伴
+2948	partridge	山鹑
+2949	party	派对
+2950	party hat	派对帽
+2951	pass	山隘
+2952	passage	通道
+2953	passbook	存折
+2954	passenger	乘客
+2955	passenger ship	客轮
+2956	passenger train	旅客列车
+2957	passion fruit	百香果
+2958	passport	护照
+2959	pasta	意大利面
+2960	paste	糊状物
+2961	pastry	糕点
+2962	pasture	牧场
+2963	patch	布贴
+2964	patient	病人
+2965	pattern	图案(花纹)
+2966	pavement	人行道
+2967	pavilion	亭子
+2968	paw	爪子(脚掌)
+2969	pay	付款
+2970	payphone	公用电话
+2971	pea	豌豆
+2972	peace	和平
+2973	peach	桃子
+2974	peacock	孔雀
+2975	peak	山顶
+2976	peanut	花生
+2977	peanut butter	花生酱
+2978	pear	梨
+2979	pearl	珍珠
+2980	pebble	鹅卵石
+2981	pecan	碧根果
+2982	pedestrian	行人
+2983	pedestrian bridge	人行天桥
+2984	pedestrian street	步行街
+2985	peel	果皮
+2986	peeler	削皮器
+2987	pegboard	洞洞板
+2988	pegleg	木腿
+2989	pelican	鹈鹕
+2990	pen	笔
+2991	penalty kick	点球
+2992	pencil	铅笔
+2993	pencil case	笔袋
+2994	pencil sharpener	卷笔刀
+2995	pencil skirt	铅笔裙
+2996	pendant	吊坠
+2997	pendulum	钟摆
+2998	penguin	企鹅
+2999	peninsula	半岛
+3000	pennant	三角旗
+3001	penny	便士
+3002	piggy bank	存钱罐
+3003	peony	牡丹
+3004	pepper	胡椒
+3005	pepper grinder	胡椒研磨器
+3006	peppercorn	胡椒粒
+3007	pepperoni	意式辣香肠
+3008	perch	鲈鱼
+3009	perform	表演(动作)
+3010	performance	演出(表演)
+3011	performance arena	演出场馆
+3012	perfume	香水
+3013	pergola	藤架
+3014	persian cat	波斯猫
+3015	persimmon	柿子
+3016	personal care	个人护理
+3017	personal flotation device	个人漂浮装置
+3018	pest	害虫
+3019	pet	宠物
+3020	pet shop	宠物店
+3021	pet store	宠物店
+3022	petal	花瓣
+3023	petunia	矮牵牛
+3024	church bench	教堂长椅
+3025	pheasant	雉鸡
+3026	phenomenon	现象
+3027	philosopher	哲学家
+3028	phone	电话
+3029	phonebook	电话簿
+3030	record player	唱片机
+3031	photo	照片
+3032	photo booth	照相亭
+3033	photo frame	相框
+3034	photography	摄影
+3035	physicist	物理学家
+3036	physics laboratory	物理实验室
+3037	pianist	钢琴家
+3038	piano	钢琴
+3039	plectrum	拨片
+3040	pick up	捡起
+3041	pickle	腌黄瓜
+3042	picnic	野餐
+3043	picnic area	野餐区
+3044	picnic basket	野餐篮
+3045	picnic table	野餐桌
+3046	picture	图片
+3047	picture frame	相框
+3048	pie	馅饼
+3049	pigeon	鸽子
+3050	pilgrim	朝圣者
+3051	tablet	平板电脑
+3052	pillow	枕头
+3053	pilot	飞行员(机师)
+3054	pilot boat	引航船
+3055	pin	徽章别针
+3056	pine	松树
+3057	pine cone	松果
+3058	pine forest	松林
+3059	pine nut	松子
+3060	pineapple	菠萝
+3061	table tennis table	乒乓球桌
+3062	table tennis	乒乓球
+3063	pink	粉色
+3064	pint	品脱
+3065	pipa	琵琶
+3066	pipe	管道
+3067	pipe bowl	烟斗锅
+3068	pirate	海盗
+3069	pirate flag	海盗旗
+3070	pirate ship	海盗船
+3071	pistachio	开心果
+3072	ski slope	滑雪道
+3073	pocket bread	口袋饼
+3074	pitaya	火龙果
+3075	pitbull	比特犬
+3076	pitch	球场(场地)
+3077	pitcher	水罐
+3078	pitcher plant	猪笼草
+3079	pitchfork	干草叉
+3080	pizza	披萨
+3081	pizza cutter	披萨刀
+3082	pizza pan	披萨烤盘
+3083	pizzeria	披萨店
+3084	placard	标语牌
+3085	place	地方
+3086	place mat	餐垫
+3087	plaid	格子图案
+3088	plain	平原
+3089	plan	计划
+3090	planet	行星
+3091	planet earth	地球(行星)
+3092	plank	厚木板
+3093	plant	植物
+3094	plantation	种植园
+3095	planting	种植
+3096	plaque	纪念牌
+3097	plaster	石膏
+3098	plastic	塑料
+3099	plasticine	橡皮泥
+3100	plateau	高原
+3101	platform	站台
+3102	platinum	铂金
+3103	platter	大浅盘
+3104	play	玩耍
+3105	play badminton	打羽毛球
+3106	play baseball	打棒球
+3107	play basketball	打篮球
+3108	play billiard	打台球
+3109	play football	踢足球
+3110	play pong	打乒乓球
+3111	play tennis	打网球
+3112	play volleyball	打排球
+3113	player	玩家
+3114	playground	游乐场(儿童)
+3115	playhouse	游戏屋
+3116	playing card	扑克牌
+3117	playing chess	下国际象棋
+3118	playing golf	打高尔夫
+3119	playing mahjong	打麻将
+3120	playingfield	运动场
+3121	playpen	婴儿围栏
+3122	playroom	游戏室
+3123	plaza	广场(城市)
+3124	plier	钳子
+3125	plot	地块
+3126	plow	犁
+3127	plug	插头
+3128	plug hat	高顶礼帽
+3129	plum	李子
+3130	plumber	水管工
+3131	plumbing fixture	卫浴设备
+3132	plume	羽饰
+3133	plywood	胶合板
+3134	pocket	口袋
+3135	pocket watch	怀表
+3136	pocketknife	小刀
+3137	pod	豆荚
+3138	podium	讲台
+3139	poetry	诗歌
+3140	poinsettia	一品红
+3141	point	点
+3142	pointer	指针
+3143	poker card	扑克
+3144	poker chip	筹码
+3145	poker table	扑克桌
+3146	pole	杆子
+3147	polecat	鸡貂
+3148	police	警察
+3149	police car	警车(轿车)
+3150	police dog	警犬
+3151	police station	警察局
+3152	politician	政治家
+3153	polka dot	波点
+3154	pollen	花粉
+3155	pollution	污染
+3156	polo	马球
+3157	polo neck	高领
+3158	polo shirt	Polo衫
+3159	pomegranate	石榴
+3160	pomeranian	博美犬
+3161	poncho	斗篷雨衣
+3162	pond	池塘
+3163	ponytail	马尾辫
+3164	poodle	贵宾犬
+3165	pool	游泳池
+3166	pop	流行音乐
+3167	pop artist	流行歌手
+3168	popcorn	爆米花
+3169	pope	教皇
+3170	poppy	罂粟
+3171	porcelain	瓷器
+3172	porch	门廊(露台)
+3173	pork	猪肉
+3174	porridge	粥
+3175	portable battery	充电宝
+3176	portal	大门
+3177	portfolio	文件夹(作品)
+3178	porthole	舷窗
+3179	portrait	肖像
+3180	portrait session	写真拍摄
+3181	pose	姿势
+3182	possum	负鼠
+3183	post	柱桩
+3184	post office	邮局
+3185	stamp	邮票
+3186	postcard	明信片
+3187	poster	海报
+3188	poster page	海报页
+3189	pot	锅
+3190	potato	土豆
+3191	potato chip	薯片
+3192	potato salad	土豆沙拉
+3193	potholder	隔热垫
+3194	potty	便盆(儿童)
+3195	pouch	小袋
+3196	poultry	家禽
+3197	pound	英镑
+3198	pour	倒
+3199	powder	粉末
+3200	power line	电线
+3201	power plugs and sockets	电源插头和插座
+3202	power see	电锯(动力)
+3203	power station	发电站
+3204	practice	练习
+3205	Prague Castle	布拉格城堡
+3206	prayer	祈祷
+3207	preacher	传教士
+3208	premiere	首映
+3209	prescription	处方
+3210	show	秀
+3211	presentation	演示
+3212	president	总统
+3213	press room	新闻室
+3214	pressure cooker	高压锅
+3215	pretzel	椒盐卷饼
+3216	prince	王子
+3217	princess	公主
+3218	print	印刷品
+3219	printed page	印刷页
+3220	printer	打印机
+3221	printing	印刷
+3222	prison	监狱
+3223	produce	生鲜农产品
+3224	product	产品
+3225	profession	职业
+3226	professional	专业人士
+3227	professor	教授
+3228	project picture	项目图片
+3229	projection screen	投影幕
+3230	projector	投影仪
+3231	prom	毕业舞会
+3232	promenade	海滨步道
+3233	propeller	螺旋桨
+3234	prophet	先知
+3235	proposal	求婚
+3236	protective suit	防护服
+3237	protest	抗议
+3238	protester	抗议者
+3239	publication	出版物
+3240	publicity portrait	宣传照
+3241	ice hockey	冰球
+3242	pudding	布丁
+3243	puddle	水坑
+3244	puff	泡芙
+3245	puffin	海鹦
+3246	pug	巴哥犬
+3247	pull	拉
+3248	pulpit	讲道坛
+3249	pulse	脉搏
+3250	pump	泵
+3251	pumpkin	南瓜
+3252	pumpkin pie	南瓜派
+3253	pumpkin seed	南瓜子
+3254	punch bag	沙袋
+3255	punch	拳击(出拳)
+3256	student	学生
+3257	purple	紫色
+3258	push	推
+3259	putt	推杆
+3260	puzzle	谜题
+3261	tower	塔
+3262	pyramid	金字塔
+3263	python	蟒蛇
+3264	qr code	二维码
+3265	quail	鹌鹑
+3266	quarry	采石场
+3267	quarter	四分之一
+3268	quartz	石英
+3269	queen	女王
+3270	quesadilla	墨西哥烤饼
+3271	queue	队列
+3272	quiche	法式咸派
+3273	quilt	被子
+3274	quilting	绗缝
+3275	quote	引语
+3276	rabbit	兔子
+3277	raccoon	浣熊
+3278	race	比赛(竞速)
+3279	race track	赛道
+3280	raceway	赛车道
+3281	race car	赛车
+3282	racket	球拍
+3283	radar	雷达
+3284	radiator	暖气片
+3285	radio	收音机
+3286	raft	木筏
+3287	rag doll	布娃娃
+3288	rail	铁轨
+3289	railcar	轨道车
+3290	railroad	铁路
+3291	railroad bridge	铁路桥
+3292	railway line	铁路线
+3293	railway station	火车站
+3294	rain	雨
+3295	rain boot	雨靴
+3296	rainbow	彩虹
+3297	rainbow trout	虹鳟鱼
+3298	raincoat	雨衣
+3299	rainforest	雨林
+3300	rainy	雨天
+3301	raisin	葡萄干
+3302	rake	耙子
+3303	ram	公羊
+3304	ramp	坡道
+3305	rapeseed	油菜
+3306	rapid	急流
+3307	rapper	说唱歌手
+3308	raspberry	覆盆子
+3309	rat	大鼠
+3310	ratchet	棘轮扳手
+3311	raven	渡鸦
+3312	ravine	沟壑
+3313	ray	鳐鱼
+3314	razor	剃须刀
+3315	razor blade	剃须刀片
+3316	read	阅读
+3317	reading	阅读
+3318	reamer	铰刀
+3319	rear	车尾
+3320	rear light	尾灯
+3321	rear view	后视图
+3322	rearview mirror	后视镜
+3323	receipt	收据
+3324	receive	接收
+3325	reception	接待处
+3326	recipe	食谱
+3327	record	黑胶唱片
+3328	record producer	音乐制作人
+3329	recorder	竖笛
+3330	recording studio	录音室
+3331	recreation room	娱乐室
+3332	recreational vehicle	休旅房车
+3333	rectangle	长方形
+3334	recycling	回收
+3335	recycling bin	回收箱
+3336	red	红色
+3337	red carpet	红毯
+3338	red flag	红旗
+3339	red panda	小熊猫
+3340	red wine	红酒
+3341	redwood	红杉
+3342	reed	芦苇
+3343	reef	礁石
+3344	reel	卷轴
+3345	referee	裁判
+3346	reflect	反射
+3347	reflection	倒影
+3348	reflector	反光板
+3349	register	收银台
+3350	rein	缰绳
+3351	reindeer	驯鹿
+3352	relax	放松
+3353	release	发行
+3354	relief	浮雕
+3355	religion	宗教
+3356	religious	宗教的
+3357	relish	酸甜酱
+3358	remain	遗迹
+3359	remodel	改造
+3360	remote	遥控器
+3361	remove	移除
+3362	repair	修理
+3363	repair shop	修理店
+3364	reptile	爬行动物
+3365	rescue	救援
+3366	rescuer	救援人员
+3367	research	研究
+3368	researcher	研究人员
+3369	reservoir	水库
+3370	residence	住宅
+3371	residential neighborhood	住宅区
+3372	resin	树脂
+3373	resort	度假村
+3374	resort town	度假小镇
+3375	restaurant kitchen	餐厅厨房
+3376	restaurant patio	餐厅露台
+3377	restroom	洗手间
+3378	retail	零售
+3379	retriever	寻回犬
+3380	retro	复古
+3381	reveal	揭幕
+3382	rhinoceros	犀牛
+3383	rhododendron	杜鹃
+3384	rib	肋骨
+3385	ribbon	丝带
+3386	rice	米饭
+3387	rice cooker	电饭煲
+3388	rice field	稻田
+3389	ride	乘坐
+3390	ridge	山脊
+3391	riding	骑乘
+3392	rifle	步枪
+3393	rim	轮辋
+3394	ring	戒指
+3395	riot	暴乱
+3396	ripple	涟漪
+3397	rise	升起
+3398	rise building	高楼
+3399	river	河流
+3400	river bank	河岸
+3401	river boat	内河船
+3402	river valley	河谷
+3403	riverbed	河床
+3404	road	道路
+3405	road sign	交通标志
+3406	road trip	公路旅行
+3407	roadside	路边
+3408	roast chicken	烤鸡
+3409	robe	长袍(礼服)
+3410	robin	知更鸟
+3411	robot	机器人
+3412	stone	石头
+3413	rock arch	岩石拱
+3414	rock artist	摇滚歌手
+3415	rock band	摇滚乐队
+3416	rock climber	攀岩者
+3417	rock climbing	攀岩
+3418	rock concert	摇滚音乐会
+3419	rock face	岩壁
+3420	rock formation	岩层
+3421	rocker	摇滚青年
+3422	rocket	火箭
+3423	rocking chair	摇椅
+3424	rocky	多岩石
+3425	rodent	啮齿动物
+3426	rodeo	牛仔竞技
+3427	rodeo arena	牛仔竞技场
+3428	roe	鱼子
+3429	roe deer	狍子
+3430	roller	滚筒
+3431	coaster	过山车
+3432	roller skate	轮滑鞋
+3433	roller skates	轮滑鞋
+3434	rolling pin	擀面杖
+3435	romance	浪漫
+3436	romantic	浪漫的
+3437	roof	屋顶
+3438	roof garden	屋顶花园
+3439	room	房间(客房)
+3440	room divider	隔断
+3441	root	根
+3442	root beer	根汁汽水
+3443	rope bridge	吊桥
+3444	rosary	念珠
+3445	rose	玫瑰
+3446	rosemary	迷迭香
+3447	rosy cloud	粉红色云彩
+3448	rottweiler	罗威纳犬
+3449	round table	圆桌
+3450	router	路由器
+3451	row	排
+3452	rowan	花楸
+3453	royal	皇家
+3454	rubber stamp	橡皮图章
+3455	rubble	瓦砾
+3456	rubik's cube	魔方
+3457	ruby	红宝石
+3458	ruffle	荷叶边
+3459	rugby	橄榄球
+3460	rugby ball	橄榄球(球)
+3461	rugby player	橄榄球运动员
+3462	ruins	废墟
+3463	ruler	尺子
+3464	rum	朗姆酒
+3465	run	跑步
+3466	runner	跑步者
+3467	running shoe	跑鞋
+3468	rural	乡村的
+3469	rust	铁锈
+3470	rustic	质朴
+3471	rye	黑麦
+3472	sack	麻袋
+3473	saddle	马鞍
+3474	saddlebag	鞍袋
+3475	safari	野生动物观光
+3476	safe	保险箱
+3477	safety vest	安全背心
+3478	sage	鼠尾草
+3479	sail	帆
+3480	sailboat	帆船
+3481	sailing	航海
+3482	sailor	水手
+3483	squirrel monkey	松鼠猴
+3484	sake	清酒
+3485	salad	沙拉
+3486	salad bowl	沙拉碗
+3487	salamander	蝾螈
+3488	salami	萨拉米
+3489	sale	大甩卖
+3490	salmon	三文鱼
+3491	salon	沙龙
+3492	salsa	莎莎酱
+3493	salt	盐
+3494	salt and pepper shakers	盐和胡椒瓶
+3495	salt lake	盐湖
+3496	salt marsh	盐沼
+3497	salt shaker	盐瓶
+3498	salute	敬礼
+3499	samoyed	萨摩耶
+3500	samurai	武士
+3501	sand	沙子
+3502	sand bar	沙洲
+3503	sand box	沙箱
+3504	sand castle	沙堡
+3505	sand sculpture	沙雕
+3506	sandal	凉鞋
+3507	sandwich	三明治
+3508	sanitary napkin	卫生巾
+3509	santa claus	圣诞老人
+3510	sapphire	蓝宝石
+3511	sardine	沙丁鱼
+3512	sari	纱丽
+3513	sashimi	生鱼片
+3514	satay	沙爹
+3515	satchel	书包
+3516	satellite	卫星
+3517	satin	缎子
+3518	sauce	酱汁
+3519	saucer	茶托
+3520	sauna	桑拿
+3521	sausage	香肠
+3522	savanna	稀树草原
+3523	saw	锯子
+3524	sawbuck	锯木架
+3525	sax	萨克斯
+3526	saxophonist	萨克斯手
+3527	scaffold	脚手架
+3528	scale	秤
+3529	scale model	比例模型
+3530	scallop	扇贝
+3531	scar	伤疤
+3532	strawman	稻草人
+3533	scarf	围巾
+3534	scene	场景
+3535	scenery	景色
+3536	schnauzer	雪纳瑞
+3537	school	学校
+3538	school bus	校车
+3539	school uniform	校服
+3540	schoolhouse	校舍
+3541	schooner	纵帆船
+3542	science	科学
+3543	science fiction film	科幻片
+3544	science museum	科学博物馆
+3545	scientist	科学家
+3546	scissors	剪刀
+3547	wall lamp	壁灯
+3548	scone	司康饼
+3549	scoop	勺子(挖球)
+3550	scooter	滑板车
+3551	score	比分
+3552	scoreboard	记分牌
+3553	scorpion	蝎子
+3554	scout	童子军
+3555	scrambled egg	炒鸡蛋
+3556	scrap	废料
+3557	scraper	刮刀
+3558	scratch	划痕
+3559	screen	屏幕(显示)
+3560	screen door	纱门
+3561	screenshot	截图
+3562	screw	螺丝
+3563	screwdriver	螺丝刀
+3564	scroll	卷轴(书)
+3565	scrub	灌木丛
+3566	scrubbing brush	刷洗刷
+3567	sculptor	雕塑家
+3568	sculpture	雕塑
+3569	sea cave	海蚀洞
+3570	sea ice	海冰
+3571	sea lion	海狮
+3572	sea turtle	海龟
+3573	sea urchin	海胆
+3574	seabass	鲈鱼(海)
+3575	seabed	海床
+3576	seabird	海鸟
+3577	seafood	海鲜
+3578	seahorse	海马
+3579	seal	海豹
+3580	sea view	海景
+3581	seashell	贝壳
+3582	seaside resort	海滨度假地
+3583	season	季节
+3584	seat	座位
+3585	seat belt	安全带
+3586	seaweed	海藻
+3587	secretary	秘书
+3588	security	安全
+3589	sedan	轿车
+3590	see	看
+3591	seed	种子
+3592	seesaw	跷跷板
+3593	segway	赛格威
+3594	selfie	自拍
+3595	sell	销售
+3596	seminar	研讨会
+3597	sense	感觉
+3598	sensor	传感器
+3599	server	服务器
+3600	server room	服务器机房
+3601	service	服务
+3602	set	套装
+3603	sewing machine	缝纫机
+3604	shadow	阴影
+3605	shake	摇晃
+3606	shaker	摇瓶
+3607	shampoo	洗发水
+3608	shape	形状
+3609	share	分享
+3610	shark	鲨鱼
+3611	sharpener	磨刀器
+3612	sharpie	记号笔
+3613	shaver	电动剃须刀
+3614	shaving cream	剃须膏
+3615	shawl	披肩
+3616	shear	剪羊毛
+3617	shears	园艺剪
+3618	sheep	绵羊
+3619	sheet	床单
+3620	sheet music	乐谱
+3621	shelf	架子
+3622	shell	贝壳(壳)
+3623	shellfish	贝类
+3624	shelter	避难所
+3625	shelve	搁板
+3626	shepherd	牧羊人
+3627	sherbert	冰沙
+3628	shiba inu	柴犬
+3629	shine	光泽
+3630	shipping	运输
+3631	shipping container	集装箱
+3632	shipwreck	沉船
+3633	shipyard	造船厂
+3634	shirt	衬衫
+3635	shirtless	赤膊
+3636	shoal	鱼群
+3637	shoe	鞋
+3638	shoe box	鞋盒
+3639	shoe shop	鞋店
+3640	shoe tree	鞋撑
+3641	shoot	射击
+3642	shooting basketball guard	篮球投篮
+3643	shop window	商店橱窗
+3644	shopfront	店面
+3645	shopper	购物者
+3646	shopping	购物
+3647	shopping bag	购物包
+3648	shopping basket	购物篮
+3649	shopping cart	购物车
+3650	mall	购物中心
+3651	shopping street	商业街
+3652	shore	岸边
+3653	shoreline	海岸线
+3654	short	短
+3655	short hair	短发
+3656	shorts	短裤
+3657	shot glass	烈酒杯
+3658	shotgun	霰弹枪
+3659	shoulder	肩膀
+3660	shoulder bag	单肩包
+3661	shovel	铁锹
+3662	showcase	展示柜
+3663	shower	淋浴
+3664	shower cap	浴帽
+3665	shower curtain	浴帘
+3666	shower door	淋浴门
+3667	shower head	花洒
+3668	shredder	碎纸机
+3669	shrew	鼩鼱
+3670	shrimp	虾
+3671	shrine	神社
+3672	shrub	灌木(丛生)
+3673	shutter	百叶窗(外)
+3674	siamese	暹罗猫
+3675	siberia	西伯利亚
+3676	sibling	兄弟姐妹
+3677	side	侧面
+3678	side cabinet	餐边柜
+3679	side dish	配菜
+3680	sidecar	边车
+3681	sideline	边线
+3682	siding	外墙板
+3683	sign	标牌
+3684	signage	标识系统
+3685	signal	信号
+3686	signature	签名
+3687	silk	丝绸
+3688	silk stocking	丝袜
+3689	silo	筒仓
+3690	silver	银
+3691	silver medal	银牌
+3692	silverware	银餐具
+3693	sing	唱歌
+3694	singe	烧焦
+3695	singer	歌手
+3696	sink	水槽
+3697	sip	小口喝
+3698	sit	坐
+3699	sitting	坐着
+3700	skate park	滑板公园
+3701	skateboard	滑板
+3702	skateboarder	滑板手
+3703	skater	溜冰者
+3704	skating rink	溜冰场
+3705	skeleton	骨架
+3706	sketch	草图
+3707	skewer	串
+3708	ski	滑雪板
+3709	ski boot	滑雪靴
+3710	ski equipment	滑雪装备
+3711	ski jacket	滑雪服
+3712	ski lift	滑雪缆车
+3713	ski pole	滑雪杖
+3714	ski resort	滑雪场
+3715	snowboard	单板滑雪
+3716	skier	滑雪者
+3717	skiing shoes	滑雪靴
+3718	skin	皮肤
+3719	skull	头骨
+3720	skullcap	无檐便帽
+3721	sky	天空
+3722	sky tower	天空塔
+3723	skylight	天窗
+3724	skyline	天际线
+3725	skyscraper	摩天大楼
+3726	slalom	障碍滑雪
+3727	slate	板岩
+3728	sleigh	雪橇
+3729	sleep	睡觉
+3730	sleeping bag	睡袋
+3731	sleepwear	睡衣
+3732	sleeve	袖子
+3733	slice	切片
+3734	slide	滑梯
+3735	slider	迷你汉堡
+3736	sling	吊带
+3737	slope	斜坡
+3738	slot	插槽
+3739	slot machine	老虎机
+3740	sloth	树懒
+3741	slow cooker	慢炖锅
+3742	slug	蛞蝓
+3743	slum	贫民窟
+3744	smell	闻
+3745	smile	微笑
+3746	smoke	烟
+3747	snack	零食
+3748	snail	蜗牛
+3749	snake	蛇
+3750	snapper	笛鲷
+3751	snapshot	快照
+3752	snorkel	呼吸管
+3753	snout	口鼻部
+3754	snow	雪
+3755	snow leopard	雪豹
+3756	snow mountain	雪山(峰)
+3757	snowball	雪球
+3758	snowboarder	单板滑雪者
+3759	snowfield	雪原
+3760	snowflake	雪花
+3761	snowman	雪人
+3762	snowmobile	雪地摩托
+3763	snowplow	扫雪机
+3764	snowshoe	雪鞋
+3765	snowy	白雪覆盖
+3766	soap	肥皂
+3767	soap bubble	肥皂泡
+3768	soap dispenser	皂液器
+3769	soccer goalkeeper	足球守门员
+3770	socialite	社交名媛
+3771	sock	袜子
+3772	socket	插座(电)
+3773	soda	汽水
+3774	softball	垒球
+3775	software	软件
+3776	solar battery	太阳能电池
+3777	soldier	士兵
+3778	solo	独奏
+3779	solution	溶液
+3780	sombrero	墨西哥宽边帽
+3781	song	歌曲
+3782	sound	声音
+3783	soup	汤
+3784	soup bowl	汤碗
+3785	soupspoon	汤匙
+3786	sour cream	酸奶油
+3787	souvenir	纪念品
+3788	soybean milk	豆浆
+3789	spa	水疗
+3790	space	太空
+3791	space shuttle	航天飞机
+3792	space station	空间站
+3793	spacecraft	航天器
+3794	spaghetti	意大利细面
+3795	span	跨度
+3796	wrench	扳手
+3797	spark	火花
+3798	sparkle	闪耀
+3799	sparkler	手持烟花
+3800	sparkling wine	起泡酒
+3801	sparrow	麻雀
+3802	spatula	锅铲
+3803	speaker	扬声器
+3804	spectator	观众
+3805	speech bubble	对话气泡
+3806	speed limit	限速
+3807	speed limit sign	限速标志
+3808	speedboat	快艇
+3809	speedometer	车速表
+3810	sphere	球体
+3811	spice	香料
+3812	spice rack	调料架
+3813	spider	蜘蛛
+3814	spider web	蜘蛛网
+3815	spike	尖刺
+3816	spin	旋转
+3817	spinach	菠菜
+3818	spire	尖塔
+3819	splash	飞溅
+3820	sponge	海绵
+3821	spoon	勺子
+3822	sport association	体育协会
+3823	sport equipment	运动器材
+3824	sport team	运动队
+3825	sports ball	运动球
+3826	sports equipment	运动装备
+3827	sports meet	运动会
+3828	sportswear	运动服
+3829	dot	圆点
+3830	spray	喷雾
+3831	spread	涂抹酱
+3832	spring	春天
+3833	spring roll	春卷
+3834	sprinkle	糖屑
+3835	sprinkler	洒水器
+3836	sprout	嫩芽
+3837	spruce	云杉
+3838	spruce forest	云杉林
+3839	squad	小队
+3840	square	正方形
+3841	squash	壁球
+3842	squat	深蹲
+3843	squeeze	挤
+3844	squid	鱿鱼
+3845	squirrel	松鼠
+3846	water gun	水枪
+3847	stab	刺
+3848	stable	马厩
+3849	stack	一堆
+3850	stadium	体育场
+3851	staff	员工
+3852	stage	舞台
+3853	stage light	舞台灯
+3854	stagecoach	驿站马车
+3855	stain	污渍
+3856	stainless steel	不锈钢
+3857	stair	台阶
+3858	stairs	楼梯
+3859	stairwell	楼梯间
+3860	stall	摊位
+3861	stallion	种马
+3862	stand	站立
+3863	standing	站着
+3864	staple	订书钉
+3865	stapler	订书机
+3866	star	星星
+3867	stare	凝视
+3868	starfish	海星
+3869	starfruit	杨桃
+3870	starling	椋鸟
+3871	state park	州立公园
+3872	state school	公立学校
+3873	station	车站
+3874	stationary bicycle	健身单车
+3875	stationery	文具
+3876	statue	雕像
+3877	steak	牛排
+3878	steak knife	牛排刀
+3879	steam	蒸汽
+3880	steam engine	蒸汽机
+3881	steam locomotive	蒸汽机车
+3882	steam train	蒸汽火车
+3883	steamed bread	馒头
+3884	steel	钢
+3885	steering wheel	方向盘
+3886	stem	茎
+3887	stencil	模板
+3888	step stool	踏脚凳
+3889	stereo	音响
+3890	stethoscope	听诊器
+3891	stew	炖菜
+3892	stick	棍子
+3893	stick insect	竹节虫
+3894	sticker	贴纸
+3895	still life	静物
+3896	stilt	高跷
+3897	stingray	魟鱼
+3898	stir	搅拌
+3899	stirrer	搅拌棒
+3900	stirrup	马镫
+3901	sew	缝纫
+3902	stock	股票
+3903	stocking	长筒袜
+3904	stomach	胃
+3905	stone building	石砌建筑
+3906	stone carving	石雕
+3907	stone house	石屋
+3908	stone mill	石磨
+3909	stool	凳子
+3910	stop	停止
+3911	stop at	停靠
+3912	stop light	红绿灯
+3913	stop sign	停车让行标志
+3914	stop watch	秒表
+3915	traffic light	红绿灯
+3916	storage box	收纳箱
+3917	storage room	储藏室
+3918	tank	油箱
+3919	store	商店
+3920	storefront	店面(外)
+3921	stork	鹳
+3922	storm	暴风雨
+3923	storm cloud	雷雨云
+3924	stormy	暴风雨的
+3925	stove	炉子
+3926	poker	扑克(游戏)
+3927	straddle	劈叉
+3928	strainer	过滤器
+3929	strait	海峡
+3930	strap	带子
+3931	straw	稻草
+3932	straw hat	草帽
+3933	strawberry	草莓
+3934	stream	溪流
+3935	street art	街头艺术
+3936	street artist	街头艺人
+3937	street corner	街角
+3938	street dog	流浪狗
+3939	street food	街头小吃
+3940	street light	路灯
+3941	street market	街市
+3942	street photography	街头摄影
+3943	street scene	街景
+3944	street sign	路牌
+3945	street vendor	街头小贩
+3946	stretch	拉伸
+3947	stretcher	担架
+3948	strike	罢工
+3949	striker	前锋(足球)
+3950	string	细绳
+3951	string cheese	奶酪条
+3952	strip	条带
+3953	stripe	条纹
+3954	stroll	散步
+3955	structure	结构
+3956	studio	工作室
+3957	studio shot	棚拍
+3958	stuff	杂物
+3959	stuffed animal	毛绒动物
+3960	stuffed toy	毛绒玩具
+3961	stuffing	馅料
+3962	stump	树桩
+3963	stunning	令人惊叹
+3964	stunt	特技
+3965	stupa	佛塔
+3966	style	风格
+3967	stylus	触控笔
+3968	submarine	潜艇
+3969	submarine sandwich	潜艇三明治
+3970	submarine water	水下
+3971	suburb	郊区
+3972	subway	地铁
+3973	subway station	地铁站
+3974	subwoofer	低音炮
+3975	succulent	多肉植物
+3976	suede	麂皮
+3977	sugar	糖
+3978	sugar bowl	糖罐
+3979	sugar cane	甘蔗
+3980	sugar cube	方糖
+3981	suit	西服套装
+3982	suite	套房
+3983	summer	夏天
+3984	summer evening	夏夜
+3985	summit	峰顶
+3986	sun	太阳
+3987	sun hat	遮阳帽
+3988	sunbathe	日光浴
+3989	sunday	星期日
+3990	sundial	日晷
+3991	sunflower	向日葵
+3992	sunflower field	向日葵田
+3993	sunflower seed	葵花籽
+3994	sunglasses	太阳镜
+3995	sunny	晴天
+3996	sunrise	日出
+3997	sunset	日落
+3998	sunshade	遮阳伞
+3999	sunshine	阳光
+4000	super bowl	超级碗
+4001	sports car	跑车
+4002	superhero	超级英雄
+4003	supermarket	超市
+4004	supermarket shelf	超市货架
+4005	supermodel	超模
+4006	supporter	支持者
+4007	surf	海浪
+4008	surface	表面
+4009	surfboard	冲浪板
+4010	surfer	冲浪者
+4011	surgeon	外科医生
+4012	surgery	外科手术
+4013	surround	环绕
+4014	sushi	寿司
+4015	sushi bar	寿司吧
+4016	suspenders	背带
+4017	suspension	悬架
+4018	suspension bridge	悬索桥
+4019	suv	SUV
+4020	swallow	燕子
+4021	swallowtail butterfly	凤蝶
+4022	swamp	沼泽
+4023	swan	天鹅
+4024	swan boat	天鹅船
+4025	sweat pant	运动裤
+4026	sweatband	吸汗带
+4027	sweater	毛衣
+4028	sweatshirt	卫衣
+4029	sweet	甜食
+4030	sweet potato	红薯
+4031	swim	游泳
+4032	swim cap	泳帽
+4033	swimmer	游泳者
+4034	swimming hole	天然泳池
+4035	swimming pool	游泳馆
+4036	swing	秋千
+4037	swing bridge	平转桥
+4038	swinge	摆动
+4039	swirl	漩涡
+4040	switch	开关
+4041	swivel chair	转椅
+4042	sword	剑
+4043	swordfish	剑鱼
+4044	symbol	符号
+4045	symmetry	对称
+4046	synagogue	犹太教堂
+4047	syringe	注射器
+4048	syrup	糖浆
+4049	system	系统
+4050	t shirt	T恤
+4051	t-shirt	T恤
+4052	tabasco sauce	塔巴斯科辣酱
+4053	tabby	虎斑猫
+4054	table tennis racket	乒乓球拍
+4055	table top	桌面(台)
+4056	tablecloth	桌布
+4057	tablet computer	平板电脑(设备)
+4058	tableware	碗碟
+4059	tachometer	转速表
+4060	tackle	铲断
+4061	taco	墨西哥卷
+4062	tae kwon do	跆拳道
+4063	tai chi	太极
+4064	tail	尾巴
+4065	tailor	裁缝
+4066	take	拿取
+4067	takeoff	起飞
+4068	talk	交谈
+4069	tambourine	铃鼓
+4070	tan	晒黑
+4071	tangerine	橘柑
+4072	tape	胶布
+4073	tapestry	挂毯
+4074	tarmac	停机坪
+4075	taro	芋头
+4076	tarp	防水布
+4077	tart	挞
+4078	tassel	流苏
+4079	taste	味道
+4080	tatami	榻榻米
+4081	tattoo	纹身
+4082	tattoo artist	纹身师
+4083	tavern	小酒馆
+4084	tea	茶
+4085	tea bag	茶包
+4086	tea party	茶会
+4087	tea plantation	茶园
+4088	tea pot	茶壶
+4089	tea set	茶具
+4090	teach	教学
+4091	teacher	老师
+4092	teacup	茶杯
+4093	teal	蓝绿色
+4094	team photo	团队合影
+4095	team presentation	团队展示
+4096	tear	眼泪
+4097	technician	技术员
+4098	technology	科技
+4099	teddy	泰迪熊
+4100	tee	球座
+4101	teenager	青少年
+4102	telegraph pole	电线杆
+4103	zoom lens	变焦镜头
+4104	telescope	望远镜
+4105	television	电视机
+4106	television camera	电视摄像机
+4107	television room	电视房
+4108	television studio	电视演播室
+4109	temperature	温度
+4110	temple	寺庙
+4111	tempura	天妇罗
+4112	tennis	网球
+4113	tennis court	网球场
+4114	tennis match	网球比赛
+4115	tennis net	网球网
+4116	tennis player	网球运动员
+4117	tennis racket	网球拍
+4118	tent	帐篷
+4119	tequila	龙舌兰酒
+4120	terminal	终端
+4121	terrace	露台
+4122	terrain	地形
+4123	terrarium	玻璃饲养箱
+4124	territory	领土
+4125	test	测试
+4126	test match	测试赛
+4127	test tube	试管
+4128	text	文字
+4129	text message	短信
+4130	textile	纺织品
+4131	texture	纹理
+4132	thanksgiving	感恩节
+4133	thanksgiving dinner	感恩节晚餐
+4134	theater	剧院
+4135	theatre actor	话剧演员
+4136	therapy	治疗
+4137	thermometer	温度计
+4138	thermos	保温壶
+4139	thermos bottle	保温瓶
+4140	thermostat	恒温器
+4141	thicket	灌木林
+4142	thimble	顶针
+4143	thing	东西
+4144	thinking	思考
+4145	thistle	蓟
+4146	throne	王座
+4147	throne room	王座厅
+4148	throw	投掷
+4149	throw pillow	抱枕
+4150	thunder	雷
+4151	thunderstorm	雷暴
+4152	thyme	百里香
+4153	tiara	头冠
+4154	tick	蜱虫
+4155	ticket	门票
+4156	ticket booth	售票亭
+4157	tide pool	潮池
+4158	tie	领带
+4159	tiger	老虎
+4160	tight	紧身
+4161	tile	瓷砖(片)
+4162	tile flooring	瓷砖地面
+4163	tile roof	瓦屋顶
+4164	tile wall	瓷砖墙
+4165	tin	铁皮罐
+4166	tinfoil	锡纸
+4167	tinsel	金银丝条
+4168	tiramisu	提拉米苏
+4169	tire	轮胎
+4170	tissue	纸巾(面巾纸)
+4171	toast	吐司
+4172	toaster	烤面包机
+4173	tobacco	烟草
+4174	tobacco pipe	烟斗
+4175	toddler	幼儿
+4176	toe	脚趾
+4177	tofu	豆腐
+4178	toilet bowl	马桶
+4179	toilet seat	马桶座
+4180	toiletry	洗漱用品
+4181	tokyo tower	东京塔
+4182	tomato	番茄
+4183	tomato sauce	番茄酱
+4184	tomato soup	番茄汤
+4185	tomb	陵墓(墓冢)
+4186	tong	夹子(钳)
+4187	tongs	夹子(钳)
+4188	tool	工具
+4189	toolbox	工具箱
+4190	toothbrush	牙刷
+4191	toothpaste	牙膏
+4192	toothpick	牙签
+4193	topiary garden	修剪园林
+4194	topping	配料
+4195	torch	火把
+4196	tornado	龙卷风
+4197	tortilla	玉米饼
+4198	tortoise	陆龟
+4199	tote bag	托特包
+4200	totem pole	图腾柱
+4201	totoro	龙猫
+4202	toucan	巨嘴鸟
+4203	touch	触摸
+4204	touchdown	达阵
+4205	tour	游览
+4206	tour bus	旅游巴士
+4207	tour guide	导游(旅行)
+4208	tourist	游客
+4209	tourist attraction	旅游景点
+4210	tournament	锦标赛(联赛)
+4211	tow truck	拖车(救援)
+4212	towel	手巾
+4213	towel bar	毛巾架
+4214	tower block	高层住宅楼
+4215	tower bridge	伦敦塔桥
+4216	town	城镇
+4217	town square	镇广场
+4218	toy	玩具
+4219	toy car	玩具车
+4220	toy gun	玩具枪
+4221	toyshop	玩具店
+4222	track	轨道(铁)
+4223	tractor	拖拉机
+4224	trade	贸易
+4225	tradition	传统
+4226	traditional	传统的
+4227	traffic	交通
+4228	traffic cone	交通锥
+4229	traffic congestion	交通拥堵
+4230	traffic jam	堵车
+4231	traffic sign	交通标志(牌)
+4232	trail	步道
+4233	trailer	拖车
+4234	trailer truck	半挂卡车
+4235	train	火车
+4236	train bridge	火车桥
+4237	train car	车厢
+4238	train interior	火车车厢内部
+4239	train track	火车轨道
+4240	train window	火车车窗
+4241	trainer	教练(训练)
+4242	training	训练
+4243	training bench	健身凳
+4244	training ground	训练场
+4245	trolley	有轨电车
+4246	trampoline	蹦床
+4247	transformer	变压器
+4248	transparency	透明
+4249	travel	旅行
+4250	tray	托盘
+4251	treadmill	跑步机
+4252	treat	零嘴
+4253	tree	树
+4254	tree branch	树枝(大)
+4255	tree farm	苗圃
+4256	tree frog	树蛙
+4257	tree house	树屋
+4258	tree root	树根
+4259	tree trunk	树干
+4260	trial	审判
+4261	triangle	三角形
+4262	triathlon	铁人三项
+4263	tribe	部落
+4264	tributary	支流
+4265	trick	把戏
+4266	tricycle	三轮车
+4267	trim	饰边
+4268	trio	三重奏
+4269	tripod	三脚架
+4270	trombone	长号
+4271	troop	部队
+4272	trophy	奖杯
+4273	trophy cup	奖杯(杯)
+4274	tropic	热带
+4275	trout	鳟鱼
+4276	truck	货车
+4277	truck driver	卡车司机
+4278	tub	浴盆
+4279	tube	管子
+4280	tugboat	拖船
+4281	tulip	郁金香
+4282	tuna	金枪鱼
+4283	tundra	苔原
+4284	tunnel	隧道
+4285	turbine	涡轮机
+4286	turkey	火鸡
+4287	turn	转动
+4288	turnip	芜菁
+4289	turquoise	绿松石
+4290	turret	角楼
+4291	turtle	乌龟
+4292	tusk	象牙(獠牙)
+4293	tv actor	电视演员
+4294	tv cabinet	电视柜(柜)
+4295	tv drama	电视剧
+4296	tv genre	电视节目类型
+4297	tv personality	电视名人
+4298	tv show	电视节目
+4299	tv sitcom	情景喜剧
+4300	tv tower	电视塔
+4301	twig	细枝
+4302	twilight	暮色
+4303	twin	双胞胎
+4304	twine	麻绳
+4305	twist	扭转
+4306	type	类型
+4307	type on	打字
+4308	typewriter	打字机
+4309	ukulele	尤克里里
+4310	ultraman	奥特曼
+4311	umbrella	雨伞
+4312	underclothes	内衣
+4313	underwater	水下(海)
+4314	unicorn	独角兽
+4315	uniform	制服
+4316	universe	宇宙
+4317	university	大学
+4318	up	上面
+4319	urban	城市的
+4320	urinal	小便池
+4321	urn	骨灰瓮
+4322	use	使用
+4323	utensil	器具
+4324	utility room	杂物间
+4325	vacuum	吸尘器
+4326	valley	山谷
+4327	valve	阀门
+4328	vampire	吸血鬼
+4329	van	厢式货车(送货)
+4330	vanilla	香草(香料)
+4331	vanity	梳妆台(化妆)
+4332	variety	多样性
+4333	vase	花瓶
+4334	vault	拱顶
+4335	vector cartoon illustration	矢量卡通
+4336	vector icon	矢量图标
+4337	vegetable	蔬菜
+4338	vegetable garden	菜园
+4339	vegetable market	蔬菜市场
+4340	vegetation	植被
+4341	vehicle	车辆
+4342	veil	面纱
+4343	vein	叶脉
+4344	velvet	天鹅绒
+4345	vending machine	自动售货机
+4346	vendor	小贩
+4347	vent	通风口
+4348	vespa	维斯帕
+4349	vessel	器皿
+4350	vest	背心
+4351	vet	兽医
+4352	veteran	退伍军人
+4353	veterinarians office	兽医诊所
+4354	viaduct	高架桥
+4355	video	视频
+4356	video camera	摄像机(专业)
+4357	video game	电子游戏
+4358	videotape	录像带
+4359	view mirror	后视镜
+4360	vigil	守夜
+4361	villa	别墅
+4362	village	村庄
+4363	vine	葡萄藤
+4364	vinegar	醋
+4365	vineyard	葡萄园
+4366	violence	暴力
+4367	violet	紫罗兰
+4368	violin	小提琴
+4369	violinist	小提琴手
+4370	violist	中提琴手
+4371	vision	视野
+4372	visor	遮阳帽(帽檐)
+4373	vodka	伏特加
+4374	volcano	火山
+4375	volleyball	排球
+4376	volleyball court	排球场
+4377	volleyball player	排球运动员
+4378	volunteer	志愿者
+4379	voyage	航海旅行
+4380	vulture	秃鹫
+4381	waffle	华夫饼
+4382	waffle iron	华夫饼机
+4383	wagon	货运马车
+4384	wagon wheel	车轮(马车)
+4385	waist	腰
+4386	waiter	服务员
+4387	waiting hall	候车大厅
+4388	waiting room	候诊室
+4389	walk	步行
+4390	walking	散步行走
+4391	walking cane	拐棍
+4392	wall clock	挂钟
+4393	wallpaper	壁纸
+4394	walnut	核桃
+4395	walrus	海象
+4396	war	战争
+4397	warehouse	仓库
+4398	warm	温暖
+4399	warning sign	警告标志
+4400	warrior	战士
+4401	warship	军舰
+4402	warthog	疣猪
+4403	wash	洗
+4404	washer	洗衣机
+4405	washing	洗涤
+4406	washing machine	洗衣机
+4407	wasp	黄蜂
+4408	waste	废物
+4409	waste container	垃圾箱
+4410	watch	手表
+4411	water	水
+4412	water bird	水鸟
+4413	water buffalo	水牛(亚洲)
+4414	water cooler	饮水机
+4415	water drop	水滴(滴)
+4416	water feature	水景
+4417	water heater	热水器
+4418	water level	水位
+4419	water lily	睡莲
+4420	water park	水上乐园
+4421	water pipe	水管
+4422	water purifier	净水器
+4423	water ski	滑水
+4424	water sport	水上运动
+4425	water surface	水面
+4426	water tower	水塔
+4427	watercolor	水彩
+4428	watercolor illustration	水彩插画
+4429	watercolor painting	水彩画
+4430	waterfall	瀑布
+4431	watering can	洒水壶
+4432	watermark overlay stamp	水印
+4433	watermelon	西瓜
+4434	waterproof jacket	防水夹克
+4435	waterway	水道
+4436	wave	波浪
+4437	wax	蜡
+4438	weapon	武器
+4439	wear	穿着
+4440	weather	天气
+4441	vane	风向标
+4442	web	网(蛛网)
+4443	webcam	网络摄像头
+4444	wedding	婚礼
+4445	wedding ring	结婚戒指
+4446	wedding bouquet	新娘捧花
+4447	wedding cake	婚礼蛋糕
+4448	wedding couple	新婚夫妇(婚礼)
+4449	wedding invitation	婚礼请柬
+4450	wedding party	婚礼宾客
+4451	wedding photo	婚纱照
+4452	wedding photographer	婚礼摄影师
+4453	wedding photography	婚礼摄影
+4454	wedding reception	婚宴
+4455	wedge	楔子
+4456	weed	杂草
+4457	weight	重量
+4458	weight scale	体重秤
+4459	welder	焊工
+4460	well	水井
+4461	western food	西餐
+4462	western restaurant	西餐厅
+4463	wet	湿
+4464	wet bar	家庭吧台
+4465	wet suit	潜水服
+4466	wetland	湿地
+4467	wetsuit	潜水服
+4468	whale	鲸鱼
+4469	whale shark	鲸鲨
+4470	wheat	小麦
+4471	wheat field	麦田
+4472	wheel	车轮
+4473	wheelchair	轮椅
+4474	wheelie	翘头
+4475	whipped cream	鲜奶油
+4476	whisk	打蛋器
+4477	whisker	胡须(动物)
+4478	whiskey	威士忌
+4479	whistle	哨子
+4480	white	白色
+4481	white house	白宫
+4482	white wine	白葡萄酒
+4483	whiteboard	白板
+4484	wicket	三柱门
+4485	wide	宽阔
+4486	wield	挥舞
+4487	wig	假发
+4488	Wii	Wii
+4489	Wii controller	Wii手柄
+4490	wild	野生
+4491	wildebeest	角马
+4492	wildfire	野火
+4493	wildflower	野花
+4494	wildlife	野生动物
+4495	willow	柳树
+4496	wind	风
+4497	wind chime	风铃
+4498	wind farm	风电场
+4499	wind turbine	风力涡轮机
+4500	windmill	风车
+4501	window	窗户
+4502	window box	窗台花箱
+4503	window display	橱窗陈列
+4504	window frame	窗框
+4505	window screen	纱窗
+4506	window seat	靠窗座位
+4507	window sill	窗台(内)
+4508	wiper	雨刷
+4509	windshield	挡风玻璃
+4510	windy	有风
+4511	wine bottle	葡萄酒瓶
+4512	wine cooler	葡萄酒冷却器
+4513	wine cabinet	酒柜
+4514	wine cellar	酒窖
+4515	wine glass	葡萄酒杯
+4516	wine rack	酒架
+4517	wine tasting	品酒
+4518	winery	酒庄
+4519	wing	翅膀
+4520	winter	冬天
+4521	winter melon	冬瓜
+4522	winter morning	冬日早晨
+4523	winter scene	冬景
+4524	winter sport	冬季运动
+4525	winter storm	冬季风暴
+4526	wire	电线(金属丝)
+4527	wisteria	紫藤
+4528	witch	女巫
+4529	witch hat	女巫帽
+4530	wok	炒锅
+4531	wolf	狼
+4532	woman	女人
+4533	wood	木头
+4534	wood duck	林鸳鸯
+4535	wood floor	木地板
+4536	wood wall	木墙
+4537	wood-burning stove	柴火炉
+4538	wooden spoon	木勺
+4539	woodland	林地(地带)
+4540	woodpecker	啄木鸟
+4541	woodworking plane	刨子
+4542	wool	羊毛
+4543	job	工作
+4544	work card	工作证
+4545	workbench	工作台
+4546	worker	工人
+4547	workplace	工作场所
+4548	workshop	作坊
+4549	world	世界
+4550	worm	蠕虫
+4551	worship	礼拜
+4552	wound	伤口
+4553	wrap	卷饼
+4554	wrap dress	裹身裙
+4555	wrapping paper	包装纸
+4556	wrestle	摔跤
+4557	wrestler	摔跤手
+4558	wrinkle	皱纹
+4559	wristband	腕带
+4560	write	写
+4561	writer	作家
+4562	writing	书写
+4563	writing brush	毛笔
+4564	writing desk	写字台
+4565	yacht	游艇
+4566	yak	牦牛
+4567	yard	院子
+4568	yellow	黄色
+4569	yoga	瑜伽
+4570	yoga mat	瑜伽垫
+4571	yoghurt	酸奶
+4572	yoke	轭
+4573	yolk	蛋黄
+4574	youth	青年
+4575	youth hostel	青年旅舍
+4576	yurt	蒙古包
+4577	zebra	斑马
+4578	zebra crossing	斑马线
+4579	zen garden	禅意花园
+4580	zip	拉链
+4581	zipper	拉链
+4582	zombie	僵尸
+4583	zongzi	粽子
+4584	zoo	动物园
