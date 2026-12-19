@@ -105,6 +105,10 @@
     <EmbeddedResource Include="Resources\SonyAMountLensIds.tsv" />
     <EmbeddedResource Include="Resources\PentaxLensIds.tsv" />
     <EmbeddedResource Include="Resources\CanonLensTypes.tsv" />
+    <!-- Anzeigenamen der KI-Stichwoerter je Sprache (AiTagLocalizationService). Der Bindestrich
+         statt eines Punkts vor dem Sprachkuerzel ist Absicht: "Name.de.tsv" hielte MSBuild fuer
+         eine Kulturressource und legte sie in eine Satellitenassembly. -->
+    <EmbeddedResource Include="Resources\AiTagNames-de.tsv" />
   </ItemGroup>
 
   <!-- Nur fuer Windows: das Paket Microsoft.ML.OnnxRuntime legt seine Windows-Bibliotheken

@@ -34,6 +34,11 @@
   camera, most visibly at low Kelvin values. Photos you have already edited with their own white
   balance look as before.
 
+- **Automatic image tags in German.** With FerrumPix in German, every keyword the image recognition
+  can find is now shown in German, not only the most common ones, and you can search and filter for
+  it in German or English. The catalog and XMP files keep the English terms, so nothing has to be
+  analysed again.
+
 ## 1.0.0
 
 ### Changes

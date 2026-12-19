@@ -1,72 +1,133 @@
 Imports System
+Imports System.Collections.Concurrent
 Imports System.Collections.Generic
 Imports System.Globalization
+Imports System.IO
 Imports System.Linq
+Imports System.Text
 
 Namespace Services
 
     ''' <summary>Übersetzt die stabilen englischen Modellbegriffe für die Oberfläche und bildet die
     ''' Gegenrichtung für Suche/Filter. Die Modell- und Datenbanksprache bleibt immer Englisch;
-    ''' deshalb bleibt ein Bild beim Sprachwechsel ohne neue Analyse auffindbar.
+    ''' deshalb bleibt ein Bild beim Sprachwechsel ohne neue Analyse auffindbar, und XMP bekommt
+    ''' weiter den kanonischen Begriff.
     '''
     ''' Das Wörterbuch ist absichtlich ein eigener Dienst statt UI-Textressourcen: ein Begriff wie
-    ''' "dog" ist Dateninhalt, nicht der Text eines Knopfs. Neue Sprachpakete können hier ergänzt
-    ''' werden, ohne die Modellresultate oder XMP-Dateien umzuschreiben.</summary>
+    ''' "dog" ist Dateninhalt, nicht der Text eines Knopfs. Je Sprache liegt eine Tabelle
+    ''' <c>Resources/AiTagNames-&lt;Sprachkuerzel&gt;.tsv</c> in der Anwendung, eine Zeile je Begriff
+    ''' des Modellvokabulars (Index, kanonischer Begriff, Anzeige). Eine neue Sprache ist eine neue
+    ''' Datei, kein Eingriff in Modellresultate, Katalog oder XMP-Dateien.</summary>
     Public NotInheritable Class AiTagLocalizationService
 
         Private Sub New()
         End Sub
 
-        Private Shared ReadOnly German As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
-            {"person", "Person"}, {"people", "Menschen"}, {"man", "Mann"}, {"woman", "Frau"},
-            {"child", "Kind"}, {"baby", "Baby"}, {"dog", "Hund"}, {"cat", "Katze"}, {"bird", "Vogel"},
-            {"horse", "Pferd"}, {"cow", "Kuh"}, {"sheep", "Schaf"}, {"elephant", "Elefant"},
-            {"car", "Auto"}, {"truck", "Lastwagen"}, {"bus", "Bus"}, {"train", "Zug"},
-            {"bicycle", "Fahrrad"}, {"motorcycle", "Motorrad"}, {"airplane", "Flugzeug"},
-            {"boat", "Boot"}, {"road", "Straße"}, {"bridge", "Brücke"}, {"building", "Gebäude"},
-            {"house", "Haus"}, {"city", "Stadt"}, {"village", "Dorf"}, {"street", "Straße"},
-            {"tree", "Baum"}, {"forest", "Wald"}, {"grass", "Gras"}, {"flower", "Blume"},
-            {"plant", "Pflanze"}, {"mountain", "Berg"}, {"beach", "Strand"}, {"sea", "Meer"},
-            {"ocean", "Ozean"}, {"lake", "See"}, {"river", "Fluss"}, {"waterfall", "Wasserfall"},
-            {"sky", "Himmel"}, {"cloud", "Wolke"}, {"sun", "Sonne"}, {"sunset", "Sonnenuntergang"},
-            {"sunrise", "Sonnenaufgang"}, {"snow", "Schnee"}, {"rain", "Regen"}, {"fog", "Nebel"},
-            {"landscape", "Landschaft"}, {"portrait", "Porträt"}, {"selfie", "Selfie"},
-            {"food", "Essen"}, {"restaurant", "Restaurant"}, {"table", "Tisch"}, {"chair", "Stuhl"},
-            {"book", "Buch"}, {"computer", "Computer"}, {"phone", "Telefon"}, {"camera", "Kamera"},
-            {"window", "Fenster"}, {"door", "Tür"}, {"wall", "Wand"}, {"floor", "Boden"},
-            {"indoor", "Innenraum"}, {"outdoor", "Draußen"}, {"night", "Nacht"}, {"day", "Tag"},
-            {"sport", "Sport"}, {"football", "Fußball"}, {"tennis", "Tennis"}, {"swimming", "Schwimmen"},
-            {"wedding", "Hochzeit"}, {"birthday", "Geburtstag"}, {"festival", "Festival"},
-            {"art", "Kunst"}, {"painting", "Gemälde"}, {"animal", "Tier"}, {"wildlife", "Wildtier"},
-            {"flowerpot", "Blumentopf"}, {"garden", "Garten"}, {"park", "Park"}, {"church", "Kirche"},
-            {"castle", "Schloss"}, {"tower", "Turm"}, {"bed", "Bett"},
-            {"kitchen", "Küche"}, {"living room", "Wohnzimmer"}, {"office", "Büro"}, {"shop", "Geschäft"}}
+        Private Const ResourcePrefix As String = "AiTagNames-"
+        Private Const ResourceSuffix As String = ".tsv"
+
+        ''' <summary>Eine geladene Sprachtabelle: die Anzeige je kanonischem Begriff und die
+        ''' Gegenrichtung. Die Gegenrichtung führt ALLE kanonischen Begriffe einer Anzeige, weil
+        ''' zwei Modellbegriffe dieselbe Übersetzung haben können (traffic light und stop light sind
+        ''' beide "Ampel") und die Suche dann beide finden muss.</summary>
+        Private NotInheritable Class LanguageTable
+            Public ReadOnly DisplayByCanonical As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+            Public ReadOnly CanonicalsByDisplay As New Dictionary(Of String, List(Of String))(StringComparer.OrdinalIgnoreCase)
+        End Class
+
+        ''' <summary>Je Sprachkürzel einmal geladen, auch wenn es keine Tabelle gibt (dann leer).
+        ''' Anzeige und Suche laufen je Bild und je Tastendruck; beide Richtungen sind deshalb
+        ''' Nachschlagen in einem Wörterbuch, kein Durchlauf über das Vokabular.</summary>
+        Private Shared ReadOnly Tables As New ConcurrentDictionary(Of String, Lazy(Of LanguageTable))(StringComparer.OrdinalIgnoreCase)
+
+        Private Shared Function TableFor(culture As CultureInfo) As LanguageTable
+            Dim code = If(culture Is Nothing, "", culture.TwoLetterISOLanguageName)
+            Return Tables.GetOrAdd(code, Function(key) New Lazy(Of LanguageTable)(Function() LoadTable(key))).Value
+        End Function
+
+        ''' <summary>Die Tabelle der Anfrage oder der Anwendung (wie die Texte von T()): der Browser
+        ''' bekommt die Begriffe in seiner Sprache, die volle Oberfläche in der ihren.</summary>
+        Private Shared Function CurrentTable() As LanguageTable
+            Return TableFor(LocalizationService.TextCulture)
+        End Function
+
+        ''' <summary>Liest <c>AiTagNames-&lt;code&gt;.tsv</c> aus der Anwendung. Zeilen mit # sind
+        ''' Kopf; jede andere trägt Index, kanonischen Begriff und Anzeige, durch Tabs getrennt.
+        ''' Fehlt die Tabelle oder ist eine Zeile unbrauchbar, bleibt es für diese Begriffe beim
+        ''' englischen Rückfall.</summary>
+        Private Shared Function LoadTable(code As String) As LanguageTable
+            Dim table As New LanguageTable()
+            If String.IsNullOrEmpty(code) Then Return table
+            Try
+                Dim assembly = GetType(AiTagLocalizationService).Assembly
+                Dim wantedName = ResourcePrefix & code & ResourceSuffix
+                Dim resourceName = assembly.GetManifestResourceNames().
+                    FirstOrDefault(Function(name) name.EndsWith(wantedName, StringComparison.OrdinalIgnoreCase))
+                If resourceName Is Nothing Then Return table
+                Using stream = assembly.GetManifestResourceStream(resourceName)
+                    If stream Is Nothing Then Return table
+                    Using reader As New StreamReader(stream, Encoding.UTF8)
+                        Dim line = reader.ReadLine()
+                        While line IsNot Nothing
+                            If line.Length > 0 AndAlso Not line.StartsWith("#"c) Then
+                                Dim parts = line.Split(ControlChars.Tab)
+                                If parts.Length >= 3 Then
+                                    Dim canonical = parts(1).Trim()
+                                    Dim shown = NormalizeText(parts(2))
+                                    If canonical.Length > 0 AndAlso shown.Length > 0 Then
+                                        table.DisplayByCanonical(canonical) = shown
+                                        Dim canonicals As List(Of String) = Nothing
+                                        If Not table.CanonicalsByDisplay.TryGetValue(shown, canonicals) Then
+                                            canonicals = New List(Of String)()
+                                            table.CanonicalsByDisplay(shown) = canonicals
+                                        End If
+                                        If Not canonicals.Contains(canonical, StringComparer.OrdinalIgnoreCase) Then canonicals.Add(canonical)
+                                    End If
+                                End If
+                            End If
+                            line = reader.ReadLine()
+                        End While
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("AiTagLocalizationService.LoadTable", ex)
+            End Try
+            Return table
+        End Function
+
+        ''' <summary>Leerraum außen weg und Umlaute in der zusammengesetzten Form: ein "ü" aus zwei
+        ''' Zeichen soll dasselbe Wort treffen wie das aus einem.</summary>
+        Private Shared Function NormalizeText(text As String) As String
+            Dim trimmed = If(text, "").Trim()
+            If trimmed.Length = 0 Then Return ""
+            Return trimmed.Normalize(NormalizationForm.FormC)
+        End Function
 
         Public Shared Function Display(canonical As String) As String
             Dim key = If(canonical, "").Trim()
             If key.Length = 0 Then Return ""
-            If LocalizationService.EffectiveCulture.TwoLetterISOLanguageName = "de" Then
-                Dim translated As String = Nothing
-                If German.TryGetValue(key, translated) Then Return translated
-            End If
+            Dim translated As String = Nothing
+            If CurrentTable().DisplayByCanonical.TryGetValue(key, translated) Then Return translated
             ' Englisch ist der kanonische, portable Rückfall. Er zeigt einen echten Modellbegriff
-            ' statt einer leeren Fläche, solange ein Sprachpaket einen seltenen Ausdruck noch nicht
-            ' enthält.
+            ' statt einer leeren Fläche, solange ein Sprachpaket einen Ausdruck nicht enthält oder
+            ' es für die Sprache noch keines gibt.
             Return key
         End Function
 
-        ''' <summary>Alle kanonischen Begriffe, die ein Suchtext meinen kann. Für unbekannte Wörter
-        ''' wird der Text selbst versucht - das trifft englische Modellbegriffe ohne Sonderweg.</summary>
+        ''' <summary>Alle kanonischen Begriffe, die ein Suchtext meinen kann: der Text selbst (das
+        ''' trifft englische Modellbegriffe ohne Sonderweg) und jeder Begriff, dessen Anzeige in der
+        ''' aktuellen Sprache genau so heißt.</summary>
         Public Shared Function CanonicalsForQuery(text As String) As IReadOnlyList(Of String)
-            Dim query = If(text, "").Trim()
+            Dim query = NormalizeText(text)
             If query.Length = 0 Then Return Array.Empty(Of String)()
-            Dim result As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {query}
-            If LocalizationService.EffectiveCulture.TwoLetterISOLanguageName = "de" Then
-                For Each item In German
-                    If String.Equals(item.Value, query, StringComparison.CurrentCultureIgnoreCase) Then result.Add(item.Key)
+            Dim result As New List(Of String) From {query}
+            Dim canonicals As List(Of String) = Nothing
+            If CurrentTable().CanonicalsByDisplay.TryGetValue(query, canonicals) Then
+                For Each canonical In canonicals
+                    If Not result.Contains(canonical, StringComparer.OrdinalIgnoreCase) Then result.Add(canonical)
                 Next
             End If
-            Return result.ToList()
+            Return result
         End Function
 
     End Class
