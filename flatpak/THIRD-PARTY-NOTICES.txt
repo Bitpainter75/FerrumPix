@@ -288,6 +288,13 @@ instead:
   Origin, the chain from the original project to this INT8 conversion, and the
   pinned revision are in the licences that travel with the model files.
 
+  The English terms of that tag list ARE part of this package: FerrumPix
+  carries them in Resources/AiTagNames-de.tsv next to a German translation
+  made for FerrumPix, so that keywords can be shown and searched in German.
+  The terms come from RAM++ (https://github.com/xinyu1205/recognize-anything),
+  Apache License 2.0, full text below; the translation column was added by
+  the FerrumPix project and is marked as such in the head of that file.
+
 One more file is not in that collection and is fetched from its publisher
 instead:
 
@@ -393,7 +400,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 Apache License 2.0
 --------------------------------------------------------------------------------
-Used by: MetadataExtractor, and the model files listed above that state it.
+Used by: MetadataExtractor, the RAM++ tag list in Resources/AiTagNames-de.tsv,
+and the model files listed above that state it.
 
                                  Apache License
                            Version 2.0, January 2004
