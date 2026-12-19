@@ -14578,4 +14578,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>Du kan ändra det när som helst under Inställningar, Utseende och Redigerare.</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>Brusreducerar RAW-filer med FerrumDenoise, snabbt och för både Bayer- och X-Trans-sensorer, specialformat med TreeNet och färdiga bilder med en egen modell.</value>
+  </data>
 </root>

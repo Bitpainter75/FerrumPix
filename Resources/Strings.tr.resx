@@ -14582,4 +14582,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>Bunu istediğiniz zaman Ayarlar, Görünüm ve Düzenleyici altında değiştirebilirsiniz.</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>RAW dosyalarındaki gürültüyü FerrumDenoise ile hızlıca giderir, hem Bayer hem X-Trans sensörler için; özel biçimleri TreeNet ile, bitmiş resimleri kendi modeliyle işler.</value>
+  </data>
 </root>

@@ -14538,4 +14538,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>Puoi cambiarlo in qualsiasi momento in Impostazioni, Aspetto ed Editor.</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>Riduce il rumore dei file RAW con FerrumDenoise, in modo rapido e per sensori Bayer e X-Trans, i formati speciali con TreeNet e le immagini finite con un modello dedicato.</value>
+  </data>
 </root>

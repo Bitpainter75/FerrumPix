@@ -14578,4 +14578,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>Możesz to zmienić w każdej chwili w Ustawieniach, w sekcjach Wygląd i Edytor.</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>Odszumia pliki RAW za pomocą FerrumDenoise, szybko i dla matryc Bayer oraz X-Trans, formaty specjalne za pomocą TreeNet, a gotowe zdjęcia własnym modelem.</value>
+  </data>
 </root>

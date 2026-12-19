@@ -19,45 +19,18 @@ Namespace ViewModels
         Private ReadOnly _onChanged As Action
 
         Public Sub New(group As SettingsViewModel.ModelGroup, onChanged As Action)
-            Me.New(New List(Of SettingsViewModel.ModelGroup) From {group}, onChanged)
-        End Sub
-
-        ''' <summary>Eine Karte fuer mehrere Gruppen: das Entrauschen (TreeNet, FerrumDenoise fuer
-        ''' Bayer und fuer X-Trans) ist im Assistenten EINE Wahl; welches Netz eine Datei bekommt,
-        ''' entscheidet die Anwendung, nicht der Einsteiger. Name, Satz und Symbol kommen von der
-        ''' ersten Gruppe, geladen werden die fehlenden Dateien aller.</summary>
-        Public Sub New(groups As IList(Of SettingsViewModel.ModelGroup), onChanged As Action)
-            Me.Groups = groups.ToList()
-            Me.Group = Me.Groups(0)
+            Me.Group = group
             _onChanged = onChanged
             _isSelected = IsInstalled
         End Sub
 
         Public ReadOnly Property Group As SettingsViewModel.ModelGroup
 
-        Public ReadOnly Property Groups As List(Of SettingsViewModel.ModelGroup)
-
-        ''' <summary>Die Dateien aller Gruppen der Karte.</summary>
-        Public ReadOnly Property Files As IEnumerable(Of AiModelService.ModelEntry)
-            Get
-                Return Groups.SelectMany(Function(g) g.Files)
-            End Get
-        End Property
-
         Public ReadOnly Property Name As String
             Get
-                If Groups.Count > 1 AndAlso IsDenoiseKey(If(Group.Files.FirstOrDefault()?.Group, "")) Then
-                    Return LocalizationService.T("Entrauschen")
-                End If
                 Return Group.Name
             End Get
         End Property
-
-        ''' <summary>Gehoert die feste Gruppe der Dateien zum Entrauschen? Die Gruppen heissen
-        ''' "Entrauschen" (TreeNet) und "Entrauschen (FerrumDenoise, ...)".</summary>
-        Public Shared Function IsDenoiseKey(key As String) As Boolean
-            Return key = "Entrauschen" OrElse key.StartsWith("Entrauschen (", StringComparison.Ordinal)
-        End Function
 
         Public ReadOnly Property Description As String
             Get
@@ -76,8 +49,6 @@ Namespace ViewModels
                     Case "Motiv" : Return LocalizationService.T("Motiv oder Hintergrund mit einem Klick als Maske.")
                     Case "Objekt entfernen" : Return LocalizationService.T("Störendes entfernen, der Hintergrund wird ergänzt.")
                     Case "Entrauschen" : Return LocalizationService.T("Rauschen aus Fotos mit hoher ISO entfernen.")
-                    Case "Entrauschen (FerrumDenoise, Bayer)" : Return LocalizationService.T("RAW-Dateien der meisten Kameras schnell entrauschen.")
-                    Case "Entrauschen (FerrumDenoise, X-Trans)" : Return LocalizationService.T("RAW-Dateien von Fujis X-Trans-Kameras schnell entrauschen.")
                     Case "Hochskalieren" : Return LocalizationService.T("Fotos zwei- oder vierfach vergrößern.")
                     Case "Automatische Stichwörter" : Return LocalizationService.T("Bildinhalte erkennen und als Stichwörter ablegen.")
                     Case "Geschlossene Augen" : Return LocalizationService.T("In Serien zeigen, wo jemand die Augen zu hat.")
@@ -98,7 +69,7 @@ Namespace ViewModels
                     Case "Tiefe" : icon = "mountains"
                     Case "Motiv" : icon = "user-focus"
                     Case "Objekt entfernen" : icon = "eraser"
-                    Case "Entrauschen", "Entrauschen (FerrumDenoise, Bayer)", "Entrauschen (FerrumDenoise, X-Trans)" : icon = "sparkle"
+                    Case "Entrauschen" : icon = "sparkle"
                     Case "Hochskalieren" : icon = "arrows-out"
                     Case "Automatische Stichwörter" : icon = "tag"
                     Case "Geschlossene Augen" : icon = "eye-closed"
@@ -111,7 +82,7 @@ Namespace ViewModels
 
         Public ReadOnly Property IsInstalled As Boolean
             Get
-                Return Groups.All(Function(g) g.IsComplete)
+                Return Group.IsComplete
             End Get
         End Property
 
@@ -124,7 +95,7 @@ Namespace ViewModels
         ''' <summary>Die Dateien der Funktion, die noch fehlen; nur sie werden geladen und gezaehlt.</summary>
         Public ReadOnly Property MissingFiles As List(Of AiModelService.ModelEntry)
             Get
-                Return Files.Where(Function(d) String.IsNullOrEmpty(AiModelService.BestFile(d.Key))).ToList()
+                Return Group.Files.Where(Function(d) String.IsNullOrEmpty(AiModelService.BestFile(d.Key))).ToList()
             End Get
         End Property
 
@@ -167,18 +138,7 @@ Namespace ViewModels
             ModelOptions.Clear()
             _peopleGroup = Nothing
             If _main.Settings Is Nothing Then Return
-            ' Die Gruppen des Entrauschens werden EINE Karte, an der Stelle der ersten.
-            Dim denoiseGroups = _main.Settings.ModelGroups.
-                Where(Function(g) SetupModelOption.IsDenoiseKey(If(g.Files.FirstOrDefault()?.Group, ""))).ToList()
-            Dim denoiseAdded = False
             For Each group In _main.Settings.ModelGroups
-                If denoiseGroups.Count > 1 AndAlso denoiseGroups.Contains(group) Then
-                    If Not denoiseAdded Then
-                        ModelOptions.Add(New SetupModelOption(denoiseGroups, AddressOf RaiseModelSelectionChanged))
-                        denoiseAdded = True
-                    End If
-                    Continue For
-                End If
                 ' Die Gruppe mit fremder Bedingung (Personen, ArcFace) steht NICHT in der Liste,
                 ' sondern als eigener Schalter darunter: dort kommt die Rueckfrage beim Einschalten
                 ' und nennt das Modell, um das es geht.
@@ -284,10 +244,10 @@ Namespace ViewModels
         ''' Namen in der neuen Sprache. Die Haken bleiben, wiedererkannt an den Dateien.</summary>
         Private Sub RebuildModelOptionsKeepingSelection()
             Dim chosen As New HashSet(Of String)(
-                ModelOptions.Where(Function(o) o.IsSelected).SelectMany(Function(o) o.Files.Select(Function(d) d.Key)))
+                ModelOptions.Where(Function(o) o.IsSelected).SelectMany(Function(o) o.Group.Files.Select(Function(d) d.Key)))
             BuildModelOptions()
             For Each item In ModelOptions
-                If item.Files.Any(Function(d) chosen.Contains(d.Key)) Then item.IsSelected = True
+                If item.Group.Files.Any(Function(d) chosen.Contains(d.Key)) Then item.IsSelected = True
             Next
             RaiseModelSelectionChanged()
         End Sub

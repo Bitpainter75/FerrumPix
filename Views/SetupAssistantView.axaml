@@ -150,7 +150,7 @@
                 Classes="window-drag"
                 CornerRadius="16"
                 BoxShadow="0 24 70 0 #B0000000"
-                MaxWidth="860" MaxHeight="700"
+                MaxWidth="860" MaxHeight="820"
                 Margin="24"
                 HorizontalAlignment="Center" VerticalAlignment="Center">
             <!-- DIE RUNDUNG: ClipToBounds schneidet Kinder nur rechteckig zu; ein Bild als eigenes
@@ -417,7 +417,8 @@
                                  Raster unten ab. Die Kartenansicht fragt beim Einschalten nach
                                  (AskAndEnableMapViewAsync); "Personen erkennen" (PeopleEnabled) fragt ohne
                                  Modell sofort nach dessen Bedingung, geladen wird mit Weiter. Ohne eigene
-                                 Hoehengrenze: die Karte des Assistenten waechst bis 700 und zeigt alle Karten;
+                                 Hoehengrenze: die Karte des Assistenten waechst bis 820 und zeigt alle Karten (bei 700
+                                 rollte die Seite mit groesserer Schrift schon, die letzte Reihe angeschnitten);
                                  gerollt wird nur, wenn das Fenster kleiner ist. -->
                             <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Margin="-4,-4,16,0">

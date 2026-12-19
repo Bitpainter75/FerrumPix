@@ -14578,4 +14578,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>「設定」の「外観」と「エディター」でいつでも変更できます。</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>RAW ファイルを FerrumDenoise で高速にノイズ除去します。ベイヤーと X-Trans の両センサーに対応し、特殊な形式は TreeNet、仕上がった画像は専用モデルで処理します。</value>
+  </data>
 </root>

@@ -14578,4 +14578,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>Je kunt dit altijd wijzigen onder Instellingen, Weergave en Editor.</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>Ontruist RAW-bestanden met FerrumDenoise, snel en voor Bayer- en X-Trans-sensoren, speciale formaten met TreeNet en afgewerkte foto's met een eigen model.</value>
+  </data>
 </root>

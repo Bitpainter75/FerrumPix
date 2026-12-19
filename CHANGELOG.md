@@ -4,8 +4,12 @@
 
 - **The setup assistant shows where the editor puts its tools.** On the appearance page you can now
   choose the side of the toolbar and of the adjustments panel, and a small sketch of the editor shows
-  the result as you pick. The page with additional features scrolls again instead of running into
-  the buttons at the bottom, and denoising is a single choice there.
+  the result as you pick. The page with additional features shows all of them again instead of
+  running into the buttons at the bottom.
+
+- **Denoising is one choice again.** In the model settings and in the setup assistant there is a
+  single entry for denoising that brings all its models along. When you denoise, FerrumPix still only
+  fetches the model the picture needs.
 
 ## 1.0.1
 

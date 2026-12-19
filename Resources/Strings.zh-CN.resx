@@ -14536,4 +14536,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>可以随时在“设置”的“外观”和“编辑器”中更改。</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>使用 FerrumDenoise 为 RAW 文件降噪，速度快，适用于拜耳和 X-Trans 传感器；特殊格式使用 TreeNet，成品图片使用专用模型。</value>
+  </data>
 </root>

@@ -14582,4 +14582,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>Anda dapat mengubahnya kapan saja di Pengaturan, Tampilan dan Penyunting.</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>Menghilangkan derau berkas RAW dengan FerrumDenoise, cepat dan untuk sensor Bayer maupun X-Trans, format khusus dengan TreeNet, dan gambar jadi dengan model tersendiri.</value>
+  </data>
 </root>

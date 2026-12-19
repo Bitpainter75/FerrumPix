@@ -8329,11 +8329,7 @@ Namespace ViewModels
                     Case "Orte"
                         description = LocalizationService.T("Ortsnamen zu den Koordinaten im Bild, ohne Abfrage im Netz")
                     Case "Entrauschen"
-                        description = LocalizationService.T("Entrauscht jede RAW-Datei mit TreeNet und fertige Bilder mit einem zweiten Modell.")
-                    Case "Entrauschen (FerrumDenoise, Bayer)"
-                        description = LocalizationService.T("Entrauscht RAW-Dateien von Kameras mit Bayer-Sensor, klein und schnell. Fujis X-Trans-Sensoren haben ein eigenes Netz, Sonderformate und fertige Bilder brauchen die Gruppe mit TreeNet.")
-                    Case "Entrauschen (FerrumDenoise, X-Trans)"
-                        description = LocalizationService.T("Entrauscht RAW-Dateien von Fujifilm-Kameras mit X-Trans-Sensor, klein und schnell. Sonderformate und fertige Bilder brauchen die Gruppe mit TreeNet.")
+                        description = LocalizationService.T("Entrauscht RAW-Dateien mit FerrumDenoise, schnell und für Bayer- wie X-Trans-Sensoren, Sonderformate mit TreeNet und fertige Bilder mit einem eigenen Modell.")
                     Case "Hochskalieren"
                         description = LocalizationService.T("Ein Foto zwei- oder vierfach vergrößern, mit neu gesetzten Kanten statt gemittelter Bildpunkte. Fünf Modelle für Fotos und Zeichnungen.")
                     Case "Automatische Stichwörter"
@@ -8349,9 +8345,7 @@ Namespace ViewModels
                     Case "Personen" : anzeigeName = LocalizationService.T("Personen")
                     Case "Geschlossene Augen" : anzeigeName = LocalizationService.T("Geschlossene Augen")
                     Case "Orte" : anzeigeName = LocalizationService.T("Orte")
-                    Case "Entrauschen" : anzeigeName = LocalizationService.T("Entrauschen (TreeNet)")
-                    Case "Entrauschen (FerrumDenoise, Bayer)" : anzeigeName = LocalizationService.T("Entrauschen (FerrumDenoise, Bayer)")
-                    Case "Entrauschen (FerrumDenoise, X-Trans)" : anzeigeName = LocalizationService.T("Entrauschen (FerrumDenoise, X-Trans)")
+                    Case "Entrauschen" : anzeigeName = LocalizationService.T("Entrauschen")
                     Case "Hochskalieren" : anzeigeName = LocalizationService.T("Hochskalieren")
                     Case "Automatische Stichwörter" : anzeigeName = LocalizationService.T("Automatische Stichwörter")
                     Case "Objektauswahl" : anzeigeName = LocalizationService.T("Objektauswahl")

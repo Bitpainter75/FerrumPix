@@ -14582,4 +14582,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>आप इसे कभी भी सेटिंग्स में रूप और संपादक के अंतर्गत बदल सकते हैं।</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>FerrumDenoise से RAW फ़ाइलों का शोर तेज़ी से हटाता है, बायर और X-Trans दोनों सेंसर के लिए; विशेष फ़ॉर्मैट TreeNet से और तैयार चित्र अपने अलग मॉडल से।</value>
+  </data>
 </root>

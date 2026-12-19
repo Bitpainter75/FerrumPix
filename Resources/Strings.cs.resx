@@ -14578,4 +14578,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>Kdykoli to můžete změnit v Nastavení, v částech Vzhled a Editor.</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>Odšumuje soubory RAW pomocí FerrumDenoise, rychle a pro snímače Bayer i X-Trans, zvláštní formáty pomocí TreeNet a hotové snímky vlastním modelem.</value>
+  </data>
 </root>

@@ -14582,4 +14582,7 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_ff5aa30c" xml:space="preserve">
     <value>คุณเปลี่ยนได้ทุกเมื่อในการตั้งค่า ส่วนรูปลักษณ์และตัวแก้ไข</value>
   </data>
+  <data name="Entrauscht_RAW_Dateien_mit_FerrumDenoise_schnell_a7cee160" xml:space="preserve">
+    <value>ลดสัญญาณรบกวนในไฟล์ RAW ด้วย FerrumDenoise อย่างรวดเร็ว ทั้งเซนเซอร์ Bayer และ X-Trans รูปแบบพิเศษใช้ TreeNet และภาพที่เสร็จแล้วใช้โมเดลเฉพาะ</value>
+  </data>
 </root>
