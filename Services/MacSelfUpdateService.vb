@@ -6,12 +6,11 @@ Imports System.IO.Compression
 Imports System.Linq
 Imports System.Net.Http
 Imports System.Runtime.InteropServices
-Imports System.Security.Cryptography
 Imports System.Text
-Imports System.Text.Json
 Imports System.Text.RegularExpressions
 Imports System.Threading
 Imports System.Threading.Tasks
+Imports ReleasePackage = FerrumPix.Services.SelfUpdateService.ReleasePackage
 
 Namespace Services
 
@@ -36,25 +35,6 @@ Namespace Services
 
         Private Sub New()
         End Sub
-
-        Public Const ReleaseApiAddress As String = "https://api.github.com/repos/Bitpainter75/FerrumPix/releases/tags/latest"
-
-        ''' <summary>Ein gefundenes Paket im Release.</summary>
-        Public NotInheritable Class ReleasePackage
-            Public Property Version As String = ""
-            Public Property Url As String = ""
-            Public Property Sha256 As String = ""
-            Public Property Size As Long
-        End Class
-
-        Private Shared ReadOnly _client As New Lazy(Of HttpClient)(
-            Function()
-                Dim client = New HttpClient()
-                ' Das Paket ist über 100 MB groß; die Zeit begrenzt der Abbruch des Nutzers.
-                client.Timeout = Timeout.InfiniteTimeSpan
-                client.DefaultRequestHeaders.UserAgent.ParseAdd("FerrumPix")
-                Return client
-            End Function)
 
         Private Shared _stagedBundle As String = ""
         Private Shared _stagingFolder As String = ""
@@ -105,62 +85,17 @@ Namespace Services
         ''' <summary>Sucht im Release "latest" das ZIP für diese Architektur. Nothing, wenn es
         ''' (noch) keines gibt: zwischen dem Release-Lauf und dem macOS-Lauf steht eine neue
         ''' Fassung ohne macOS-Pakete da.</summary>
-        Public Shared Async Function FindReleasePackageAsync(cancel As CancellationToken) As Task(Of ReleasePackage)
-            ' Eigene Grenze fuer die Abfrage: der Client hat keine (das Paket ist gross), und eine
-            ' haengende Verbindung liesse "wird gesucht" sonst ohne Ende stehen.
-            Using limit = CancellationTokenSource.CreateLinkedTokenSource(cancel)
-                limit.CancelAfter(TimeSpan.FromSeconds(20))
-                Return Await FindReleasePackageCoreAsync(limit.Token)
-            End Using
-        End Function
-
-        Private Shared Async Function FindReleasePackageCoreAsync(cancel As CancellationToken) As Task(Of ReleasePackage)
-            Using request As New HttpRequestMessage(HttpMethod.Get, ReleaseApiAddress)
-                request.Headers.Accept.ParseAdd("application/vnd.github+json")
-                Using response = Await _client.Value.SendAsync(request, cancel)
-                    If Not response.IsSuccessStatusCode Then Return Nothing
-                    Dim body = Await response.Content.ReadAsStringAsync(cancel)
-                    Return ParseReleasePackage(body, ArchitectureTag(RuntimeInformation.ProcessArchitecture))
-                End Using
-            End Using
+        Public Shared Function FindReleasePackageAsync(cancel As CancellationToken) As Task(Of ReleasePackage)
+            Dim archTag = ArchitectureTag(RuntimeInformation.ProcessArchitecture)
+            Return SelfUpdateService.FindPackageAsync(Function(body) ParseReleasePackage(body, archTag), cancel)
         End Function
 
         ''' <summary>Liest aus der Antwort der Release-Schnittstelle das passende Paket. Fehlt die
         ''' Prüfsumme, gilt das Paket als nicht vorhanden: ungeprüft wird nichts eingesetzt.
         ''' Friend für den Prüfstand.</summary>
         Friend Shared Function ParseReleasePackage(json As String, archTag As String) As ReleasePackage
-            If String.IsNullOrWhiteSpace(json) Then Return Nothing
             Dim pattern = New Regex("^FerrumPix-(?<ver>[0-9][0-9A-Za-z.\-]{0,30})-osx-" & Regex.Escape(archTag) & "-unsigned\.app\.zip$")
-            Try
-                Using doc = JsonDocument.Parse(json)
-                    Dim assets As JsonElement
-                    If Not doc.RootElement.TryGetProperty("assets", assets) OrElse assets.ValueKind <> JsonValueKind.Array Then Return Nothing
-                    For Each asset In assets.EnumerateArray()
-                        Dim name = asset.GetProperty("name").GetString()
-                        Dim m = pattern.Match(If(name, ""))
-                        If Not m.Success Then Continue For
-                        Dim version = UpdateCheckService.Sanitize(m.Groups("ver").Value)
-                        If version.Length = 0 Then Return Nothing
-                        Dim digestElement As JsonElement
-                        Dim digest = If(asset.TryGetProperty("digest", digestElement) AndAlso digestElement.ValueKind = JsonValueKind.String,
-                                        digestElement.GetString(), "")
-                        If Not digest.StartsWith("sha256:", StringComparison.Ordinal) Then Return Nothing
-                        Dim sha = digest.Substring(7).ToLowerInvariant()
-                        If Not Regex.IsMatch(sha, "^[0-9a-f]{64}$") Then Return Nothing
-                        Dim url = asset.GetProperty("browser_download_url").GetString()
-                        If Not If(url, "").StartsWith("https://github.com/Bitpainter75/FerrumPix/releases/download/", StringComparison.Ordinal) Then Return Nothing
-                        Dim sizeElement As JsonElement
-                        Dim size As Long = 0
-                        If asset.TryGetProperty("size", sizeElement) AndAlso sizeElement.ValueKind = JsonValueKind.Number Then
-                            sizeElement.TryGetInt64(size)
-                        End If
-                        Return New ReleasePackage With {.Version = version, .Url = url, .Sha256 = sha, .Size = size}
-                    Next
-                End Using
-            Catch ex As Exception When TypeOf ex Is JsonException OrElse TypeOf ex Is InvalidOperationException OrElse TypeOf ex Is KeyNotFoundException
-                DiagnosticLogService.LogException("MacSelfUpdate.Parse", ex)
-            End Try
-            Return Nothing
+            Return SelfUpdateService.ParsePackage(json, pattern, "MacSelfUpdate.Parse")
         End Function
 
         ''' <summary>Lädt, prüft und entpackt das Paket neben das laufende Bündel. Zurück kommt
@@ -184,31 +119,8 @@ Namespace Services
 
             Dim zipPath = Path.Combine(staging, "update.zip")
             Try
-                Using response = Await _client.Value.GetAsync(package.Url, HttpCompletionOption.ResponseHeadersRead, cancel)
-                    If Not response.IsSuccessStatusCode Then
-                        Return String.Format(LocalizationService.T("Das Paket ließ sich nicht laden (HTTP {0})."), CInt(response.StatusCode))
-                    End If
-                    Dim total = If(response.Content.Headers.ContentLength, package.Size)
-                    Using source = Await response.Content.ReadAsStreamAsync(cancel),
-                          target = New FileStream(zipPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, useAsync:=True),
-                          hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256)
-                        Dim buffer(65535) As Byte
-                        Dim done As Long = 0
-                        Do
-                            Dim read = Await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancel)
-                            If read <= 0 Then Exit Do
-                            hash.AppendData(buffer, 0, read)
-                            Await target.WriteAsync(buffer.AsMemory(0, read), cancel)
-                            done += read
-                            If total > 0 Then progress?.Report(Math.Min(1.0, done / CDbl(total)))
-                        Loop
-                        Dim actual = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()
-                        If Not String.Equals(actual, package.Sha256, StringComparison.Ordinal) Then
-                            DiagnosticLogService.LogAlways("MacSelfUpdate", $"Prüfsumme {actual} statt {package.Sha256}")
-                            Return LocalizationService.T("Das geladene Paket stimmt nicht mit der Prüfsumme des Releases überein und wurde verworfen.")
-                        End If
-                    End Using
-                End Using
+                Dim downloadProblem = Await SelfUpdateService.DownloadVerifiedAsync(package, zipPath, progress, cancel, "MacSelfUpdate")
+                If downloadProblem.Length > 0 Then Return downloadProblem
 
                 Dim unpacked = Path.Combine(staging, "unpacked")
                 Await Task.Run(Sub() ZipFile.ExtractToDirectory(zipPath, unpacked), cancel)

@@ -90,11 +90,11 @@ Namespace Views
             ' fuer jeden Versuch neu starten muessen.
             AddHandler Services.MacWindowColorSpaceService.MethodChanged, Sub(s, e) ApplyWindowColorSpace()
             AddHandler Closing, AddressOf HandleWindowClosing
-            ' Liegt eine geladene Fassung fuer macOS bereit, beginnt ihr Austausch, sobald das
-            ' Fenster WIRKLICH zu ist: Closed kommt nur, wenn kein Closing abgebrochen hat, und
-            ' auf jedem Weg (eigenes X, CMD+Q, Systemknopf, Beenden aus Menue oder Dock). Das
-            ' Skript wartet danach auf das Ende dieses Prozesses.
-            AddHandler Closed, Sub(s, e) MacSelfUpdateService.LaunchPendingSwap()
+            ' Liegt eine geladene Fassung (macOS, Windows-Setup oder -ZIP) bereit, beginnt ihr
+            ' Austausch, sobald das Fenster WIRKLICH zu ist: Closed kommt nur, wenn kein Closing
+            ' abgebrochen hat, und auf jedem Weg (eigenes X, CMD+Q, ALT+F4, Systemknopf, Beenden aus
+            ' Menue, Dock oder Taskleiste). Das Skript wartet danach auf das Ende dieses Prozesses.
+            AddHandler Closed, Sub(s, e) SelfUpdateService.LaunchPendingSwap()
             AddHandler PositionChanged, Sub(s, e) OnWindowPlacementChanged()
             AddHandler SizeChanged, Sub(s, e) OnWindowPlacementChanged()
             ' Eigener Handler statt Anhängen an OnWindowPlacementChanged: das dort steigt bei
@@ -1056,24 +1056,25 @@ Namespace Views
         ''' veröffentlichten Fassung; die Adresse steht im Dienst.</summary>
         Public Sub OnUpdateNoticeClick(sender As Object, e As RoutedEventArgs)
             e.Handled = True
-            If MacSelfUpdateService.IsSupported Then
-                RunMacSelfUpdate()
+            If SelfUpdateService.IsSupported Then
+                RunSelfUpdate()
                 Return
             End If
             ShellOpenService.Open(UpdateCheckService.ReleasesAddress, "MainWindow.OpenReleasePage")
         End Sub
 
-        ''' <summary>Unter macOS lädt der Hinweis die neue Fassung selbst (MacSelfUpdateService).
-        ''' Soll gleich neu gestartet werden, schließt das Fenster über den normalen Weg, mit allen
-        ''' Rückfragen zu Ungespeichertem; der Austausch beginnt in HandleWindowClosing.
-        ''' Async Sub mit eigenem Try: eine Ausnahme ginge sonst an den Dispatcher.</summary>
-        Friend Async Sub RunMacSelfUpdate()
+        ''' <summary>Unter macOS und für die Windows-Pakete aus dem Release lädt der Hinweis die
+        ''' neue Fassung selbst (SelfUpdateService). Soll gleich neu gestartet werden, schließt das
+        ''' Fenster über den normalen Weg, mit allen Rückfragen zu Ungespeichertem; der Austausch
+        ''' beginnt im Ereignis Closed. Async Sub mit eigenem Try: eine Ausnahme ginge sonst an den
+        ''' Dispatcher.</summary>
+        Friend Async Sub RunSelfUpdate()
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
                 If vm Is Nothing Then Return
-                If Await vm.RunMacSelfUpdateAsync() Then Close()
+                If Await vm.RunSelfUpdateAsync() Then Close()
             Catch ex As Exception
-                DiagnosticLogService.LogException("MainWindow.MacSelfUpdate", ex)
+                DiagnosticLogService.LogException("MainWindow.SelfUpdate", ex)
             End Try
         End Sub
 

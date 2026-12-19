@@ -6,60 +6,77 @@ Imports FerrumPix.Services
 
 Namespace ViewModels
 
-    ''' <summary>Der Hinweis auf eine neue Fassung unter macOS: statt zur Release-Seite zu führen,
-    ''' lädt FerrumPix das Paket selbst und setzt es beim Beenden ein (MacSelfUpdateService). Auf
-    ''' allen anderen Wegen bleibt der Hinweis ein Verweis auf die Release-Seite.</summary>
+    ''' <summary>Der Hinweis auf eine neue Fassung unter macOS und für die Windows-Pakete aus dem
+    ''' Release (Setup und ZIP): statt zur Release-Seite zu führen, lädt FerrumPix das Paket selbst
+    ''' und setzt es beim Beenden ein (SelfUpdateService). Auf allen anderen Wegen bleibt der
+    ''' Hinweis ein Verweis auf die Release-Seite.</summary>
     Partial Public Class MainWindowViewModel
 
         ''' <summary>Führt den Hinweis aus. True heißt: der Aufrufer soll das Hauptfenster jetzt
         ''' schließen, damit der Austausch beginnt (über den normalen Weg mit allen Rückfragen;
         ''' bricht der Nutzer dort ab, geschieht der Austausch beim nächsten Beenden). False heißt:
         ''' nichts weiter tun, alles Nötige wurde gesagt oder die Release-Seite geöffnet.</summary>
-        Public Async Function RunMacSelfUpdateAsync() As Task(Of Boolean)
+        Public Async Function RunSelfUpdateAsync() As Task(Of Boolean)
             ' Ein zweiter Klick, waehrend der erste noch laeuft, taete nichts Gutes: zwei Laeufe
             ' auf denselben Arbeitsordner loeschten einander die Dateien.
-            If _macSelfUpdateRunning Then Return False
-            _macSelfUpdateRunning = True
+            If _selfUpdateRunning Then Return False
+            _selfUpdateRunning = True
             Try
-                Return Await RunMacSelfUpdateCoreAsync()
+                Return Await RunSelfUpdateCoreAsync()
             Finally
-                _macSelfUpdateRunning = False
+                _selfUpdateRunning = False
             End Try
         End Function
 
-        Private _macSelfUpdateRunning As Boolean
+        Private _selfUpdateRunning As Boolean
 
-        Private Async Function RunMacSelfUpdateCoreAsync() As Task(Of Boolean)
-            If MacSelfUpdateService.HasPendingUpdate Then Return Await AskRestartForUpdateAsync()
+        Private Async Function RunSelfUpdateCoreAsync() As Task(Of Boolean)
+            If SelfUpdateService.HasPendingUpdate Then Return Await AskRestartForUpdateAsync()
+            Dim onWindows = OperatingSystem.IsWindows()
 
-            Dim package As MacSelfUpdateService.ReleasePackage = Nothing
+            Dim package As SelfUpdateService.ReleasePackage = Nothing
             Try
                 BeginBusyOverlay(LocalizationService.T("Aktualisierung wird gesucht…"))
-                package = Await MacSelfUpdateService.FindReleasePackageAsync(CancellationToken.None)
+                package = Await SelfUpdateService.FindReleasePackageAsync(CancellationToken.None)
             Catch ex As Exception
-                DiagnosticLogService.LogException("MacSelfUpdate.Find", ex)
+                DiagnosticLogService.LogException("SelfUpdate.Find", ex)
             Finally
                 EndBusyOverlay()
             End Try
 
             If package Is Nothing Then
                 Dim open = Await ShowConfirmAsync(LocalizationService.T("FerrumPix aktualisieren"),
-                                                  LocalizationService.T("Für diesen Mac liegt im Release noch kein passendes Paket bereit. Die Release-Seite öffnen?"),
+                                                  If(onWindows,
+                                                     LocalizationService.T("Im Release liegt noch kein passendes Paket für diese Installation bereit. Die Release-Seite öffnen?"),
+                                                     LocalizationService.T("Für diesen Mac liegt im Release noch kein passendes Paket bereit. Die Release-Seite öffnen?")),
                                                   LocalizationService.T("Release-Seite öffnen"))
-                If open Then ShellOpenService.Open(UpdateCheckService.ReleasesAddress, "MacSelfUpdate.ReleasePage")
+                If open Then ShellOpenService.Open(UpdateCheckService.ReleasesAddress, "SelfUpdate.ReleasePage")
                 Return False
             End If
             If Not UpdateCheckService.IsDifferent(package.Version, Settings.DisplayVersion) Then
                 Await ShowMessageAsync(LocalizationService.T("FerrumPix aktualisieren"),
-                                       String.Format(LocalizationService.T("Das Paket für diesen Mac ist noch Fassung {0}. Die neue Fassung folgt in Kürze."), package.Version))
+                                       String.Format(If(onWindows,
+                                                        LocalizationService.T("Das Paket im Release ist noch Fassung {0}. Die neue Fassung folgt in Kürze."),
+                                                        LocalizationService.T("Das Paket für diesen Mac ist noch Fassung {0}. Die neue Fassung folgt in Kürze.")),
+                                                     package.Version))
                 Return False
             End If
 
             Dim sizeMb = Math.Max(1L, package.Size \ (1024L * 1024L))
-            Dim go = Await ShowConfirmAsync(LocalizationService.T("FerrumPix aktualisieren"),
+            Dim go As Boolean
+            If SelfUpdateService.UsesInstaller Then
+                ' Das Setup verlangt Administratorrechte; die Rueckfrage von Windows kommt erst
+                ' nach dem Beenden und darf niemanden ueberraschen.
+                go = Await ShowConfirmAsync(LocalizationService.T("FerrumPix aktualisieren"),
+                                            String.Format(LocalizationService.T("FerrumPix {0} herunterladen ({1} MB) und installieren? Das Setup läuft beim Beenden ohne eigenes Fenster; Windows fragt dabei nach Administratorrechten. Danach startet FerrumPix neu. Einstellungen, Katalog und Bilder bleiben, wie sie sind."),
+                                                          package.Version, sizeMb.ToString(CultureInfo.CurrentCulture)),
+                                            LocalizationService.T("Laden und installieren"))
+            Else
+                go = Await ShowConfirmAsync(LocalizationService.T("FerrumPix aktualisieren"),
                                             String.Format(LocalizationService.T("FerrumPix {0} herunterladen ({1} MB) und einsetzen? Eingesetzt wird beim Beenden, danach startet FerrumPix neu. Einstellungen, Katalog und Bilder bleiben, wie sie sind."),
                                                           package.Version, sizeMb.ToString(CultureInfo.CurrentCulture)),
                                             LocalizationService.T("Laden und einsetzen"))
+            End If
             If Not go Then Return False
 
             Dim problem As String = ""
@@ -69,11 +86,11 @@ Namespace ViewModels
                 Dim progress As New Progress(Of Double)(
                     Sub(share) UpdateBusyOverlay(String.Format(LocalizationService.T("FerrumPix {0} wird geladen… {1} %"),
                                                                package.Version, CInt(share * 100).ToString(CultureInfo.CurrentCulture))))
-                problem = Await MacSelfUpdateService.PrepareAsync(package, progress, cancel)
+                problem = Await SelfUpdateService.PrepareAsync(package, progress, cancel)
             Catch ex As OperationCanceledException
                 Return False
             Catch ex As Exception
-                DiagnosticLogService.LogException("MacSelfUpdate.Run", ex)
+                DiagnosticLogService.LogException("SelfUpdate.Run", ex)
                 problem = LocalizationService.T("Die Aktualisierung ist fehlgeschlagen. Die laufende Fassung bleibt unverändert.")
             Finally
                 EndBusyOverlay()
@@ -91,7 +108,7 @@ Namespace ViewModels
                                              LocalizationService.T("Die neue Fassung ist geladen und geprüft. FerrumPix jetzt beenden und neu starten? Sonst wird sie beim nächsten Beenden eingesetzt."),
                                              LocalizationService.T("Jetzt neu starten"),
                                              LocalizationService.T("Später"))
-            MacSelfUpdateService.RelaunchAfterSwap = now
+            SelfUpdateService.RelaunchAfterSwap = now
             Return now
         End Function
 

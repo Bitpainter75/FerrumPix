@@ -14488,4 +14488,19 @@
   <data name="Vorgabe_f_r_diese_Kamera_0_467d2cd8" xml:space="preserve">
     <value>Výchozí pro tento fotoaparát: {0}</value>
   </data>
+  <data name="Im_Release_liegt_noch_kein_passendes_Paket_f_r_d_45d736d1" xml:space="preserve">
+    <value>Vydání zatím nemá vhodný balíček pro tuto instalaci. Otevřít stránku vydání?</value>
+  </data>
+  <data name="Das_Paket_im_Release_ist_noch_Fassung_0_Die_neue_f2fa3027" xml:space="preserve">
+    <value>Balíček ve vydání je stále verze {0}. Nová verze bude brzy následovat.</value>
+  </data>
+  <data name="FerrumPix_0_herunterladen_1_MB_und_installieren__320477f7" xml:space="preserve">
+    <value>Stáhnout FerrumPix {0} ({1} MB) a nainstalovat? Instalační program poběží při ukončení bez vlastního okna; Windows si přitom vyžádá oprávnění správce. Potom se FerrumPix znovu spustí. Nastavení, katalog a obrázky zůstanou beze změny.</value>
+  </data>
+  <data name="Laden_und_installieren_e20f44d0" xml:space="preserve">
+    <value>Stáhnout a nainstalovat</value>
+  </data>
+  <data name="Einstellungen_oder_Daten_liegen_im_Programmordne_5f7c86b9" xml:space="preserve">
+    <value>Nastavení nebo data jsou uložena ve složce programu ({0}). Aby se nic neztratilo, stáhněte novou verzi ze stránky vydání a nasaďte ji ručně.</value>
+  </data>
 </root>

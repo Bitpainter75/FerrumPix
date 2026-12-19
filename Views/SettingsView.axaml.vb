@@ -691,10 +691,11 @@ Namespace Views
         ''' Adresse liefe irgendwann auseinander.</summary>
         Public Sub OnReleasePageClick(sender As Object, e As RoutedEventArgs)
             e.Handled = True
-            ' Unter macOS laedt der Hinweis die neue Fassung selbst, wie der in der Fensterleiste.
+            ' Unter macOS und fuer die Windows-Pakete aus dem Release laedt der Hinweis die neue
+            ' Fassung selbst, wie der in der Fensterleiste.
             Dim main = TryCast(TopLevel.GetTopLevel(Me), MainWindow)
-            If MacSelfUpdateService.IsSupported AndAlso main IsNot Nothing Then
-                main.RunMacSelfUpdate()
+            If SelfUpdateService.IsSupported AndAlso main IsNot Nothing Then
+                main.RunSelfUpdate()
                 Return
             End If
             OpenExternalUrl(UpdateCheckService.ReleasesAddress)

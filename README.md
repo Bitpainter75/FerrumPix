@@ -361,6 +361,8 @@ The AppImage carries update information, so tools that manage AppImages find new
 | ZIP | Portable, unpack and run (x64) | -win-x64.zip |
 | ZIP | Portable, unpack and run (ARM64) | -win-arm64.zip |
 
+Setup and ZIP update themselves: click the update notice in FerrumPix, and the new version is put in place when you quit.
+
 ### macOS
 
 | Package | For | File ends in |
