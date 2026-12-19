@@ -34,6 +34,14 @@
   camera, most visibly at low Kelvin values. Photos you have already edited with their own white
   balance look as before.
 
+- **Smaller fixes.** Converting with denoising now also handles photos that are already in the target
+  format and saves the denoised result as a new file; the original is never overwritten. A white
+  balance pasted onto Sony M and S files or applied to them in a batch gives the same brightness as
+  in the editor.
+  If a single step cannot run on the graphics card, only that step uses the processor instead of
+  the whole card being switched off. The folder list in the settings sorts subfolders the same way
+  as the gallery.
+
 - **Automatic image tags in your language.** Every keyword the image recognition can find is now
   shown in the language FerrumPix runs in, and you can search and filter for it in that language or
   in English. The catalog keeps the English terms, so nothing has to be analysed again. If you prefer

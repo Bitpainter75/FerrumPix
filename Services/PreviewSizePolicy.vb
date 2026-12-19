@@ -126,13 +126,11 @@ Namespace Services
             Dim forced = ChainOnCardForChecks
             If forced.HasValue Then Return forced.Value
             If Not GpuImageService.Enabled Then Return False
-            If ImageProcessor.LastGpuCheck.State = ImageProcessor.GpuCheckState.Untested Then
-                Try
-                    ImageProcessor.CheckGpuImageProcessing()
-                Catch ex As Exception
-                    DiagnosticLogService.LogException("PreviewSize", ex)
-                End Try
-            End If
+            Try
+                ImageProcessor.EnsureGpuChecked()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("PreviewSize", ex)
+            End Try
             Return ChainOnCard()
         End Function
 

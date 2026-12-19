@@ -5362,11 +5362,13 @@ Namespace ViewModels
 
             FolderRows.Clear()
 
-            ' Die Wurzeln nach Namen, wie die Unterordner darunter (AddChildRows). Die Reihenfolge
-            ' des Eintragens sagt nichts, und bei vielen Ordnern sucht man sonst. Die gespeicherte
-            ' Liste bleibt unberuehrt, sortiert wird nur die Anzeige.
+            ' Die Wurzeln nach dem Ordnernamen wie in der Galerie (SyncExtraFolderRoots) und auf der
+            ' mobilen Seite, bei gleichem Namen nach dem Pfad. Die Reihenfolge des Eintragens sagt
+            ' nichts, und bei vielen Ordnern sucht man sonst. Die gespeicherte Liste bleibt
+            ' unberuehrt, sortiert wird nur die Anzeige.
             For Each root In CatalogWatchFolders.Where(Function(f) Not String.IsNullOrWhiteSpace(f)).
-                                                 OrderBy(Function(f) f, FileNameOrder.Current)
+                                                 OrderBy(Function(f) WatchRootLabel(f), FileNameOrder.Current).
+                                                 ThenBy(Function(f) f, FileNameOrder.Current)
                 Dim members = If(byRoot.ContainsKey(root), byRoot(root), New List(Of ThumbnailCacheFolderInfo)())
                 Dim treffer = members.Where(Function(m) passt(m.FolderPath)).ToList()
                 ' Eine Wurzel bleibt stehen, wenn SIE passt - auch ohne passende Unterordner. Sonst
@@ -5415,8 +5417,17 @@ Namespace ViewModels
         ''' keinen Pfad, braucht aber denselben Merker wie die Wurzeln.</summary>
         Private Const OtherHeaderKey As String = ":weitere:"
 
+        ''' <summary>Der Name, nach dem eine ueberwachte Wurzel steht: der Ordnername ohne
+        ''' Schlusstrenner, fuer eine Laufwerkswurzel der ganze Pfad (wie SyncExtraFolderRoots).</summary>
+        Private Shared Function WatchRootLabel(path As String) As String
+            Dim trimmed = If(path, "").TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
+            Dim name = IO.Path.GetFileName(trimmed)
+            Return If(String.IsNullOrWhiteSpace(name), If(path, ""), name)
+        End Function
+
         Private Sub AddChildRows(members As IEnumerable(Of ThumbnailCacheFolderInfo))
-            For Each member In members.OrderBy(Function(m) m.FolderPath, StringComparer.OrdinalIgnoreCase)
+            ' Mit derselben Ordnung wie Galerie und Wurzeln (FileNameOrder: Zahlen nach ihrem Wert).
+            For Each member In members.OrderBy(Function(m) m.FolderPath, FileNameOrder.Current)
                 FolderRows.Add(New CatalogFolderRow With {
                     .Actions = Me,
                     .Kind = CatalogFolderRowKind.Folder,

@@ -67,7 +67,7 @@ Namespace Services
                 If Not GpuImageService.Enabled OrElse _gpuForcedOffOnThisThread Then Return Nothing
                 If Not WorthGpu(source) Then Return Nothing
                 If Not GpuImageService.IsAvailable Then Return Nothing
-                If LastGpuCheck.State = GpuCheckState.Untested Then CheckGpuImageProcessing()
+                EnsureGpuChecked()
                 If LastGpuCheck.State <> GpuCheckState.Works Then Return Nothing
                 If forLayers Then
                     Return New GpuDetailSession(raster:=False) With {._key = LayerSourceName(_layerSourceKey, source),
@@ -1047,6 +1047,7 @@ float lumaOf(float3 c) {
         ''' <paramref name="multiScale"/> ApplyMultiScaleGuidedNoiseReduction.</summary>
         Private Shared Function GuidedNoiseReductionOnGpu(amount As Single, detail As Single, adaptive As Boolean,
                                                           multiScale As Boolean) As Func(Of GRContext, SKImage, SKSurface)
+            If Not GpuStageAllowed(GpuStageNoiseReduction) Then Return Nothing
             If Not multiScale Then
                 Return Function(gr, image) GuidedLevelOnGpu(gr, image, amount, detail, adaptive)
             End If
@@ -1439,6 +1440,7 @@ half4 main(float2 p) {
         ''' Geraden darauf rechnet ClarityCoefficients wie fuer den Prozessor, angewandt wird wieder
         ''' auf der Karte.</summary>
         Private Shared Function ClarityOnGpu(amount As Single) As Func(Of GRContext, SKImage, SKSurface)
+            If Not GpuStageAllowed(GpuStageClarity) Then Return Nothing
             Dim strength = Clamp(amount, -1, 1)
             If Math.Abs(strength) <= 0.001F Then Return Nothing
             Dim gain = If(strength > 0, strength * ClarityPositiveGain, strength)
@@ -1519,6 +1521,7 @@ half4 main(float2 p) {
         ''' ClarityOnGpu (Geraden auf dem Prozessor, bytegleich zu ihm). Nothing, wenn die Groesse
         ''' des Bilds den Rahmen der Shader sprengt.</summary>
         Friend Shared Function ClarityOnGpuWithoutReadback(width As Integer, height As Integer, amount As Single) As Func(Of GRContext, SKImage, SKSurface)
+            If Not GpuStageAllowed(GpuStageClarity) Then Return Nothing
             Dim strength = Clamp(amount, -1, 1)
             If Math.Abs(strength) <= 0.001F Then Return Nothing
             Dim gain = If(strength > 0, strength * ClarityPositiveGain, strength)
@@ -2135,6 +2138,10 @@ half4 main(float2 p) {
             Dim session = GpuDetailSession.TryCreate(source)
             If session Is Nothing Then Return Nothing
             Using session
+                ' Erst nach TryCreate: dort laeuft eine ausstehende Selbstpruefung, die festlegt,
+                ' ob das Farbrauschen auf dieser Karte rechnet.
+                Dim colorNoiseStage = ColorNoiseReductionOnGpu(amount, keepLuminance)
+                If colorNoiseStage Is Nothing Then Return Nothing
                 If geometry IsNot Nothing Then
                     Dim outW As Integer, outH As Integer
                     If Not GeometryFitsGpu(geometry, source.Width, source.Height, outW, outH) OrElse outW < 4 OrElse outH < 4 Then Return Nothing
@@ -2147,7 +2154,7 @@ half4 main(float2 p) {
                     session.NoteSize(outW, outH)
                 End If
                 Dim done = PerformanceTraceService.Measure("Pixel: Farbrauschen (Grafikkarte)",
-                                                           Function() session.TryApply(source, ColorNoiseReductionOnGpu(amount, keepLuminance)))
+                                                           Function() session.TryApply(source, colorNoiseStage))
                 If Not done Then
                     NoteGpuFallback("Pixel: Farbrauschen: Lauf auf der Grafikkarte gescheitert (Fehlerdatei)")
                     Return Nothing
@@ -2170,6 +2177,7 @@ half4 main(float2 p) {
         ''' <paramref name="keepLuminance"/>: Fassung 1 (ChromaKeepLuminance) im letzten Shader.</summary>
         Private Shared Function ColorNoiseReductionOnGpu(amount As Single,
                                                          Optional keepLuminance As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
+            If Not GpuStageAllowed(GpuStageColorNoise) Then Return Nothing
             amount = Clamp(amount, 0, 1)
             Return Function(gr, image)
                        Dim w = image.Width, h = image.Height
@@ -3599,6 +3607,7 @@ half4 main(float2 p) {
                                                maskingAmount As Single, method As SharpenMethod,
                                                Optional noiseLimit As Single = 0,
                                                Optional noiseMask As Func(Of GRContext, SKImage) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
+            If Not GpuStageAllowed(GpuStageSharpness) Then Return Nothing
             If method = SharpenMethod.Deconvolution Then Return DeconvolutionOnGpu(amount, radiusAmount, detailAmount, maskingAmount, noiseLimit, noiseMask)
             If method = SharpenMethod.HighPass Then Return HighPassOnGpu(amount, radiusAmount, maskingAmount)
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
@@ -4087,7 +4096,7 @@ half4 main(float2 p) {
                 NoteGpuFallback("Verzeichnung, Grafikkarte nicht bereit: " & GpuImageService.FailureReason)
                 Return Nothing
             End If
-            If LastGpuCheck.State = GpuCheckState.Untested Then CheckGpuImageProcessing()
+            EnsureGpuChecked()
             If LastGpuCheck.State <> GpuCheckState.Works Then
                 NoteGpuFallback("Verzeichnung, Selbstpruefung nicht bestanden: " & If(LastGpuCheck.Detail, ""))
                 Return Nothing

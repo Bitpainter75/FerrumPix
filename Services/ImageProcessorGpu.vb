@@ -66,6 +66,9 @@ Namespace Services
             ''' <summary>Aus dem Tempovergleich, 0 solange er nicht gelaufen ist.</summary>
             Public GpuMilliseconds As Integer
             Public CpuMilliseconds As Integer
+            ''' <summary>Bei Works: die Umgebungsstufen, die auf dieser Karte nicht liefen und deshalb
+            ''' auf dem Prozessor rechnen (Namen wie GpuStageClarity). Nothing oder leer: keine.</summary>
+            Public StagesOnCpu As String()
         End Structure
 
         ''' <summary>Meldet, dass sich <see cref="LastGpuCheck"/> geaendert hat; der Tempovergleich
@@ -99,15 +102,31 @@ Namespace Services
         ''' Pruefflaeche vereinzelt auf zwei.</summary>
         Private Const GpuCheckTolerance As Integer = 2
 
-        Private Shared _gpuCheck As New GpuCheckResult With {.State = GpuCheckState.Untested, .Renderer = "", .Detail = ""}
+        ''' <summary>Der veroeffentlichte Stand der Selbstpruefung, als unveraenderliche Huelle: Lesen
+        ''' geht ohne Sperre (Volatile.Read) und wartet nie auf eine laufende Pruefung. Geschrieben
+        ''' wird nur unter <see cref="_gpuCheckLock"/>, immer als neue Huelle.</summary>
+        Private NotInheritable Class PublishedGpuCheck
+            Public ReadOnly Value As GpuCheckResult
+            Public Sub New(value As GpuCheckResult)
+                Me.Value = value
+            End Sub
+        End Class
+
+        Private Shared _gpuCheck As New PublishedGpuCheck(New GpuCheckResult With {.State = GpuCheckState.Untested, .Renderer = "", .Detail = ""})
+        ''' <summary>Haelt die Pruefung selbst und jedes Schreiben des Ergebnisses zusammen, damit
+        ''' nicht zwei Pruefungen gleichzeitig laufen. Lesen nimmt sie nicht.</summary>
         Private Shared ReadOnly _gpuCheckLock As New Object()
 
-        ''' <summary>Der letzte Stand der Selbstpruefung, fuer die Einstellungen.</summary>
+        Private Shared Sub PublishGpuCheck(value As GpuCheckResult)
+            Threading.Volatile.Write(_gpuCheck, New PublishedGpuCheck(value))
+        End Sub
+
+        ''' <summary>Der letzte Stand der Selbstpruefung, fuer die Einstellungen. Wartet nicht auf
+        ''' eine laufende Pruefung (der Anzeigefaden liest ihn, PreviewSizePolicy.ChainOnCard);
+        ''' waehrenddessen gilt der vorige Stand.</summary>
         Friend Shared ReadOnly Property LastGpuCheck As GpuCheckResult
             Get
-                SyncLock _gpuCheckLock
-                    Return _gpuCheck
-                End SyncLock
+                Return Threading.Volatile.Read(_gpuCheck).Value
             End Get
         End Property
 
@@ -121,18 +140,46 @@ Namespace Services
         ''' Version schon gemerkt ist: so beim "Pruefen" in den Einstellungen. Beim ersten Einsatz in
         ''' einer Sitzung gilt der gemerkte Stand (<see cref="GpuSpeedKey"/>).</param>
         Friend Shared Function CheckGpuImageProcessing(Optional measureSpeed As Boolean = False) As GpuCheckResult
+            Return RunGpuCheckLocked(measureSpeed, onlyIfUntested:=False)
+        End Function
+
+        ''' <summary>Laesst die Selbstpruefung laufen, wenn sie noch aussteht, und wartet sonst auf
+        ''' eine laufende. Fuer die Rechenfaeden, die das Ergebnis brauchen, bevor sie die Karte
+        ''' nehmen; zwei solche Faeden pruefen nicht zweimal hintereinander.</summary>
+        Friend Shared Sub EnsureGpuChecked()
+            If LastGpuCheck.State <> GpuCheckState.Untested Then Return
+            RunGpuCheckLocked(measureSpeed:=False, onlyIfUntested:=True)
+        End Sub
+
+        Private Shared Function RunGpuCheckLocked(measureSpeed As Boolean, onlyIfUntested As Boolean) As GpuCheckResult
             Dim result As GpuCheckResult
             Dim remembered = False
             SyncLock _gpuCheckLock
-                _gpuCheck = RunGpuCheck()
-                If _gpuCheck.State = GpuCheckState.Works AndAlso Not measureSpeed Then
-                    remembered = ApplyRememberedGpuSpeed(_gpuCheck)
+                result = LastGpuCheck
+                ' Ein anderer Faden hat inzwischen geprueft: sein Ergebnis gilt.
+                If onlyIfUntested AndAlso result.State <> GpuCheckState.Untested Then Return result
+                Try
+                    result = RunGpuCheck()
+                Catch ex As Exception
+                    ' Ein Fehler in der Pruefung selbst (etwa im Prozessor-Gegenstueck) zaehlt wie
+                    ' eine Karte, die nicht pruefbar ist: protokolliert, und der Zustand verlaesst
+                    ' Untested, sonst begaenne die Pruefung bei jedem Bild von vorn.
+                    DiagnosticLogService.LogException("GpuImage", ex)
+                    result = New GpuCheckResult With {
+                        .State = GpuCheckState.Unavailable, .Renderer = If(GpuImageService.Renderer, ""),
+                        .Detail = "Die Selbstpruefung der Grafikkarte ist gescheitert: " & ex.Message,
+                        .Failure = GpuImageService.GpuFailure.Unusable}
+                    DiagnosticLogService.LogAlways("GpuImage", $"Selbstpruefung: {result.Detail}")
+                End Try
+                If result.State = GpuCheckState.Works AndAlso Not measureSpeed Then
+                    remembered = ApplyRememberedGpuSpeed(result)
                 End If
-                result = _gpuCheck
+                PublishGpuCheck(result)
             End SyncLock
             RaiseEvent GpuCheckChanged(Nothing, EventArgs.Empty)
             If result.State = GpuCheckState.Works AndAlso Not remembered Then
-                Dim ignored = Task.Run(Sub() MeasureGpuSpeed(result))
+                Dim checkedWith = result
+                Dim ignored = Task.Run(Sub() MeasureGpuSpeed(checkedWith))
             End If
             Return result
         End Function
@@ -219,14 +266,16 @@ Namespace Services
                     Dim slower = gpuMs > cpuMs * GpuSlowerFactor
                     SyncLock _gpuCheckLock
                         ' Inzwischen neu geprueft: dieses Ergebnis gehoert zu einem alten Stand.
-                        If _gpuCheck.State <> GpuCheckState.Works OrElse
-                           Not String.Equals(_gpuCheck.Renderer, checkedWith.Renderer, StringComparison.Ordinal) Then Return
-                        _gpuCheck.GpuMilliseconds = CInt(gpuMs)
-                        _gpuCheck.CpuMilliseconds = CInt(cpuMs)
+                        Dim current = LastGpuCheck
+                        If current.State <> GpuCheckState.Works OrElse
+                           Not String.Equals(current.Renderer, checkedWith.Renderer, StringComparison.Ordinal) Then Return
+                        current.GpuMilliseconds = CInt(gpuMs)
+                        current.CpuMilliseconds = CInt(cpuMs)
                         If slower Then
-                            _gpuCheck.State = GpuCheckState.Slower
-                            _gpuCheck.Detail = $"{_gpuCheck.Renderer} rechnet richtig, aber langsamer als der Prozessor ({gpuMs} gegen {cpuMs} ms am Probebild)."
+                            current.State = GpuCheckState.Slower
+                            current.Detail = $"{current.Renderer} rechnet richtig, aber langsamer als der Prozessor ({gpuMs} gegen {cpuMs} ms am Probebild)."
                         End If
+                        PublishGpuCheck(current)
                     End SyncLock
                     AppSettingsService.SaveGpuSpeedResult(GpuSpeedKey(checkedWith.Renderer), $"{gpuMs},{cpuMs}")
                     DiagnosticLogService.LogAlways("GpuImage",
@@ -285,21 +334,25 @@ Namespace Services
                 Return result
             End If
             Dim pointChainDeviation = result.MaxDeviation
-            ' Dann die Umgebungsstufen, jede fuer sich gegen ihr Prozessor-Gegenstueck. Scheitert
-            ' eine auf der Karte, gilt das wie bei der Punktkette als "nicht nutzbar"; weicht eine
-            ' ab, wird der Weg gesperrt wie bei der Punktkette.
+            ' Dann die Umgebungsstufen, jede fuer sich gegen ihr Prozessor-Gegenstueck. Ging dabei
+            ' die Karte selbst verloren (Geraet weg, Treiber haengt), ist sie nicht nutzbar. Laeuft
+            ' nur eine Stufe auf dieser Karte nicht (keine Flaeche fuer Zwischenwerte, Shader
+            ' uebersetzt nicht), rechnet allein diese Stufe auf dem Prozessor (StagesOnCpu; ihre
+            ' Fabrik liefert dann Nothing wie jede Stufe ohne Shader), die Karte bleibt fuer den
+            ' Rest. Weicht eine Stufe ab, die lief, wird der Weg gesperrt wie bei der Punktkette.
             Dim stages = MeasureGpuStageDeviations()
-            Dim stageSummary = String.Join(", ", stages.Select(Function(s) $"{s.Name} {s.MaxDeviation}/{s.ShareOverLimit:0.###} %"))
-            For Each stage In stages
-                If Not stage.Ran Then
-                    result.State = GpuCheckState.Unavailable
-                    result.Detail = If(String.IsNullOrEmpty(GpuImageService.FailureReason),
-                                       $"Die Stufe {stage.Name} laesst sich auf der Grafikkarte nicht ausfuehren.", GpuImageService.FailureReason)
-                    result.Failure = GpuImageService.Failure
-                    DiagnosticLogService.LogAlways("GpuImage", $"Selbstpruefung: {result.Detail}")
-                    Return result
-                End If
-            Next
+            Dim stageSummary = String.Join(", ", stages.Select(Function(s) If(s.Ran, $"{s.Name} {s.MaxDeviation}/{s.ShareOverLimit:0.###} %",
+                                                                                     $"{s.Name} auf dem Prozessor")))
+            If Not GpuImageService.IsRunning Then
+                Dim failedStage = stages.FirstOrDefault(Function(s) Not s.Ran).Name
+                result.State = GpuCheckState.Unavailable
+                result.Detail = If(String.IsNullOrEmpty(GpuImageService.FailureReason),
+                                   $"Die Stufe {failedStage} laesst sich auf der Grafikkarte nicht ausfuehren.", GpuImageService.FailureReason)
+                result.Failure = GpuImageService.Failure
+                DiagnosticLogService.LogAlways("GpuImage", $"Selbstpruefung: {result.Detail}")
+                Return result
+            End If
+            result.StagesOnCpu = stages.Where(Function(s) Not s.Ran).Select(Function(s) s.Name).ToArray()
             For Each stage In stages
                 If stage.Deviates Then
                     result.State = GpuCheckState.Deviates
@@ -314,8 +367,30 @@ Namespace Services
             result.State = GpuCheckState.Works
             DiagnosticLogService.LogAlways("GpuImage",
                 $"Selbstpruefung bestanden: {result.Renderer}, Punktkette hoechstens {pointChainDeviation} Tonstufe(n), " &
-                $"Umgebungsstufen (hoechstens/Anteil ueber {GpuStageCheckStepLimit}) {stageSummary}, {clock.ElapsedMilliseconds} ms")
+                $"Umgebungsstufen (hoechstens/Anteil ueber {GpuStageCheckStepLimit}) {stageSummary}, {clock.ElapsedMilliseconds} ms" &
+                If(result.StagesOnCpu.Length > 0, $"; auf dem Prozessor bleibt: {String.Join(", ", result.StagesOnCpu)}", ""))
             Return result
+        End Function
+
+        ''' <summary>Die Namen der Umgebungsstufen in der Selbstpruefung und in
+        ''' <see cref="GpuCheckResult.StagesOnCpu"/>.</summary>
+        Friend Const GpuStageClarity As String = "Klarheit"
+        Friend Const GpuStageSharpness As String = "Schaerfe"
+        Friend Const GpuStageNoiseReduction As String = "Rauschminderung"
+        Friend Const GpuStageColorNoise As String = "Farbrauschen"
+
+        ''' <summary>Waehrend MeasureGpuStageDeviations ihre Faelle baut: die Fabriken liefern ihren
+        ''' Shader auch fuer eine Stufe, die die vorige Pruefung auf den Prozessor gelegt hat, denn
+        ''' genau das wird neu geprueft.</summary>
+        <ThreadStatic> Private Shared _stageCheckBuildingOnThisThread As Boolean
+
+        ''' <summary>Darf diese Umgebungsstufe auf der Karte rechnen? False, wenn die Selbstpruefung
+        ''' sie dort nicht ausfuehren konnte; ihre Fabrik liefert dann Nothing, und die Stufe
+        ''' rechnet auf dem Prozessor (RunDetailStage, BuildDisplayStages, TryColorNoiseReductionOnGpu).</summary>
+        Private Shared Function GpuStageAllowed(name As String) As Boolean
+            If _stageCheckBuildingOnThisThread Then Return True
+            Dim onCpu = LastGpuCheck.StagesOnCpu
+            Return onCpu Is Nothing OrElse Array.IndexOf(onCpu, name) < 0
         End Function
 
         ''' <summary>Ergebnis einer Umgebungsstufe in der Selbstpruefung.</summary>
@@ -352,25 +427,43 @@ Namespace Services
         ''' (ApplyDetailAdjustmentStagesCore, ApplyColorNoiseStageCore), und vergleicht. Die Flaeche
         ''' ist klein, damit die Pruefung den Start kaum verlaengert.</summary>
         Friend Shared Function MeasureGpuStageDeviations() As List(Of GpuStageDeviation)
-            Dim cases As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface), Cpu As Func(Of SKBitmap, SKBitmap))) From {
-                ("Klarheit", ClarityOnGpu(0.5F), Function(s) ApplyClarity(s, 0.5F)),
-                ("Schaerfe", SharpnessOnGpu(0.6F, 0.5F, 0.3F, 0.0F, SharpenMethod.UnsharpMask),
-                             Function(s) ApplySharpness(s, 0.6F, 0.5F, 0.3F, 0.0F, SharpenMethod.UnsharpMask)),
-                ("Rauschminderung", GuidedNoiseReductionOnGpu(0.6F, 0.3F, adaptive:=True, multiScale:=True),
-                                    Function(s) ApplyMultiScaleGuidedNoiseReduction(s, 0.6F, 0.3F)),
-                ("Farbrauschen", ColorNoiseReductionOnGpu(0.5F, keepLuminance:=True),
-                                 Function(s) ApplyColorNoiseReduction(s, 0.5F, keepLuminance:=True))}
+            Dim cases As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface), Cpu As Func(Of SKBitmap, SKBitmap)))
+            _stageCheckBuildingOnThisThread = True
+            Try
+                cases = New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface), Cpu As Func(Of SKBitmap, SKBitmap))) From {
+                    (GpuStageClarity, ClarityOnGpu(0.5F), Function(s) ApplyClarity(s, 0.5F)),
+                    (GpuStageSharpness, SharpnessOnGpu(0.6F, 0.5F, 0.3F, 0.0F, SharpenMethod.UnsharpMask),
+                                        Function(s) ApplySharpness(s, 0.6F, 0.5F, 0.3F, 0.0F, SharpenMethod.UnsharpMask)),
+                    (GpuStageNoiseReduction, GuidedNoiseReductionOnGpu(0.6F, 0.3F, adaptive:=True, multiScale:=True),
+                                             Function(s) ApplyMultiScaleGuidedNoiseReduction(s, 0.6F, 0.3F)),
+                    (GpuStageColorNoise, ColorNoiseReductionOnGpu(0.5F, keepLuminance:=True),
+                                         Function(s) ApplyColorNoiseReduction(s, 0.5F, keepLuminance:=True))}
+            Finally
+                _stageCheckBuildingOnThisThread = False
+            End Try
             Dim results As New List(Of GpuStageDeviation)()
             Using src = BuildGpuStageCheckImage()
                 For Each stageCase In cases
                     Dim entry As New GpuStageDeviation With {.Name = stageCase.Name}
-                    Dim onCpu = stageCase.Cpu(src)
+                    Dim onCpu As SKBitmap = Nothing
                     Try
+                        ' Das Prozessor-Gegenstueck gehoert mit in den Schutz: wirft es, laesst sich
+                        ' die Stufe nicht vergleichen und gilt als nicht gelaufen (sie rechnet dann
+                        ' auf dem Prozessor), statt die ganze Pruefung abzubrechen.
+                        If String.Equals(GpuStageCheckCpuFaultForCheck, entry.Name, StringComparison.Ordinal) Then
+                            Throw New InvalidOperationException($"Pruefschalter: Prozessor-Gegenstueck {entry.Name} scheitert.")
+                        End If
+                        onCpu = stageCase.Cpu(src)
                         Dim info = onCpu.Info
                         Dim stage = stageCase.Gpu
+                        If String.Equals(GpuStageCheckNotRunningForCheck, entry.Name, StringComparison.Ordinal) Then
+                            stage = Function(gr, image) Nothing
+                        End If
                         Dim snapshot = SnapshotForGpu(src)
                         Dim onGpu As SKBitmap = Nothing
-                        entry.Ran = GpuImageService.TryRun(Function(gr) RunStageForCheck(gr, snapshot, stage, info), onGpu, snapshot) AndAlso onGpu IsNot Nothing
+                        entry.Ran = stage IsNot Nothing AndAlso
+                                    GpuImageService.TryRun(Function(gr) RunStageForCheck(gr, snapshot, stage, info), onGpu, snapshot) AndAlso onGpu IsNot Nothing
+                        If stage Is Nothing Then snapshot.Dispose()
                         If entry.Ran Then
                             Using onGpu
                                 If String.Equals(GpuStageCheckFaultForCheck, entry.Name, StringComparison.Ordinal) Then ShiftPixelsForCheck(onGpu)
@@ -387,11 +480,18 @@ Namespace Services
                                 entry.ShareOverLimit = If(a.Length = 0, 0.0, over * 100.0 / a.Length)
                             End Using
                         End If
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("GpuImage", ex)
+                        DiagnosticLogService.LogAlways("GpuImage", $"Selbstpruefung: Stufe {entry.Name} nicht vergleichbar, sie rechnet auf dem Prozessor")
+                        entry.Ran = False
+                        entry.MaxDeviation = 0
+                        entry.ShareOverLimit = 0
                     Finally
-                        If onCpu IsNot src Then onCpu.Dispose()
+                        If onCpu IsNot Nothing AndAlso onCpu IsNot src Then onCpu.Dispose()
                     End Try
                     results.Add(entry)
-                    If Not entry.Ran Then Exit For
+                    ' Ist die Karte selbst fort, sagen die uebrigen Stufen nichts mehr.
+                    If Not entry.Ran AndAlso Not GpuImageService.IsRunning Then Exit For
                 Next
             End Using
             Return results
@@ -402,6 +502,16 @@ Namespace Services
         ''' fehlerhafter Treiber an der falschen Stelle. So laesst sich pruefen, dass die Anwendung
         ''' den Weg dann sperrt. Im Betrieb Nothing.</summary>
         Friend Shared GpuStageCheckFaultForCheck As String = Nothing
+
+        ''' <summary>Pruefschalter: die Umgebungsstufe mit diesem Namen laeuft in der Selbstpruefung
+        ''' auf der Karte nicht (ihr Shader liefert keine Flaeche), als fehlte der Karte etwas, das
+        ''' nur diese Stufe braucht. Die Karte muss dann nutzbar bleiben und nur diese Stufe auf dem
+        ''' Prozessor rechnen. Im Betrieb Nothing.</summary>
+        Friend Shared GpuStageCheckNotRunningForCheck As String = Nothing
+
+        ''' <summary>Pruefschalter: das Prozessor-Gegenstueck der Umgebungsstufe mit diesem Namen
+        ''' wirft in der Selbstpruefung. Im Betrieb Nothing.</summary>
+        Friend Shared GpuStageCheckCpuFaultForCheck As String = Nothing
 
         Private Shared Sub ShiftPixelsForCheck(bitmap As SKBitmap)
             Dim bytes(bitmap.ByteCount - 1) As Byte
@@ -568,7 +678,7 @@ Namespace Services
                 Return Nothing
             End If
             ' Vor dem ersten echten Bild einmal gegen den Prozessor rechnen.
-            If LastGpuCheck.State = GpuCheckState.Untested Then CheckGpuImageProcessing()
+            EnsureGpuChecked()
             If LastGpuCheck.State <> GpuCheckState.Works Then
                 NoteGpuFallback("Punktkette, Selbstpruefung nicht bestanden: " & If(LastGpuCheck.Detail, ""))
                 Return Nothing

@@ -15451,13 +15451,17 @@ Namespace ViewModels
             ' Bildanpassungen, wie "Anpassungen einfuegen" im Editor; eine Vorlage legt nur ihre
             ' gesetzten Regler auf. Der Graufarbausgleich der Vorlage gehoert ihrem Quellbild und
             ' faellt weg (ForgetTransferredNegativeGrayBalance).
+            ' Bringt sie einen eigenen Weissabgleich auf ein unverstelltes Rezept, gilt die Regel des
+            ' Editors fuer das Modell (LiftModelAfterWhiteBalanceTransfer).
             Dim applyLook = Sub(a As ImageAdjustments)
+                                Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(a)
                                 If replacePixelAdjustments Then
                                     ApplyPastedPixelAdjustments(a, template, entries)
                                 Else
                                     a.MergeNonDefaultPixelAdjustmentsFrom(template)
                                 End If
                                 a.ForgetTransferredNegativeGrayBalance(template)
+                                CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(a, source, whiteBalanceUntouched)
                             End Sub
             Dim lookBase = If(existing, startValues)
             Dim lookBaseKey = FpxService.SerializeAdjustments(lookBase)
@@ -15478,6 +15482,8 @@ Namespace ViewModels
             If isAutoEnhance Then
                 measured = lookBase.Clone()
                 measured.MergeNonDefaultPixelAdjustmentsFrom(template)
+                CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(measured, source,
+                    CaptureWhiteBalanceService.IsWhiteBalanceUntouched(lookBase))
                 ' Der Graufarbausgleich gehoert dem Motiv: die Automatik misst das Positiv mit dem
                 ' dieser Datei, nicht mit dem der Vorlage.
                 measured.ForgetTransferredNegativeGrayBalance(template)
@@ -15504,7 +15510,9 @@ Namespace ViewModels
                     ' dieser Regler dasselbe wie Mischen und Messen.
                     Dim unchanged = String.Equals(FpxService.SerializeAdjustments(adj), lookBaseKey, StringComparison.Ordinal)
                     If measured IsNot Nothing AndAlso unchanged Then
+                        Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                         adj.CopyPixelAdjustmentsFrom(measured)
+                        CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, source, whiteBalanceUntouched)
                     Else
                         applyLook(adj)
                         ' Der vorab gemessene Ausgleich gilt nur fuer den vorab gelesenen Stand;
@@ -16097,7 +16105,9 @@ Namespace ViewModels
                              ' Rezept als Grundlage, der Look kommt oben drauf - und zwar nur mit
                              ' den Reglern, die er wirklich setzt (siehe MergeNonDefault...).
                              Dim adj = BatchBaseAdjustments(source)
+                             Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                              adj.MergeNonDefaultPixelAdjustmentsFrom(adjustmentsTemplate)
+                             CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts.
                              adj.ApplyTransferredFrameFrom(adjustmentsTemplate)
                              NoteBatchCameraProfile(adj, source, adj.ApplyTransferredCameraProfileFrom(adjustmentsTemplate, source))
@@ -16360,11 +16370,13 @@ Namespace ViewModels
                                For Each source In paths
                                    If BatchWasCancelled() Then Exit For
                                    Dim adj = BatchBaseAdjustments(source)
+                                   Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                                    If replacePixelAdjustments Then
                                        ApplyPastedPixelAdjustments(adj, template, entries)
                                    Else
                                        adj.MergeNonDefaultPixelAdjustmentsFrom(template)
                                    End If
+                                   CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                                    If ImageProcessor.CheckFilmNegativeFile(source, adj).LooksPositive Then found.Add(source)
                                Next
                            End Sub)
@@ -16462,7 +16474,9 @@ Namespace ViewModels
                 Dim writer = Function(source As String, target As String)
                                  Dim adj = BatchBaseAdjustments(source)
                                  applyGeometry(adj, source)
+                                 Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                                  ApplyPastedPixelAdjustments(adj, template, entries)
+                                 CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                                  adj.ApplyTransferredFrameFrom(template)
                                  adj.ForgetTransferredNegativeGrayBalance(template)
                                  ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
@@ -17497,12 +17511,16 @@ Namespace ViewModels
         ''' den Rest des Laufs, deshalb wird die Merkentscheidung am Anfang zurückgesetzt.</summary>
         ''' <param name="remoteSources">Die Quellen sind Arbeitskopien vom Server im Temp-Ordner: dann
         ''' steht {folder} fuer den Bilder-Ordner, nicht fuer den Temp-Ordner.</param>
+        ''' <param name="keepSources">Auch die EIGENE Quelle ist kein Ziel: faellt das Ziel auf sie,
+        ''' bekommt es ohne Frage einen freien Namen. Fuer das Konvertieren mit Entrauschen ins
+        ''' gleiche Format (JPEG nach JPEG): dort entsteht eine neue Datei, und das Original bleibt.</param>
         Private Async Function ResolveBatchTargetsAsync(sources As IEnumerable(Of String),
                                                         targetFolder As String,
                                                         outputExtension As Func(Of String, String),
                                                         nameSuffix As String,
                                                         nameBuilder As Func(Of String, String),
-                                                        Optional remoteSources As Boolean = False) As Task(Of List(Of KeyValuePair(Of String, String)))
+                                                        Optional remoteSources As Boolean = False,
+                                                        Optional keepSources As Boolean = False) As Task(Of List(Of KeyValuePair(Of String, String)))
             Dim pairs As New List(Of KeyValuePair(Of String, String))()
             _conflictBatchDecision = Nothing
             ' Zwei Quellen können auf denselben Namen fallen (gleicher Stamm, verschiedene Ordner).
@@ -17563,7 +17581,7 @@ Namespace ViewModels
                         Dim normalized = NormalizePath(candidate)
                         If claimed.Contains(normalized) Then Return True
                         If sourceFiles.Contains(normalized) AndAlso
-                           Not String.Equals(normalized, ownFile, StringComparison.OrdinalIgnoreCase) Then Return True
+                           (keepSources OrElse Not String.Equals(normalized, ownFile, StringComparison.OrdinalIgnoreCase)) Then Return True
                         Return IsSourceCompanion(candidate, ownFile, sourceStems)
                     End Function
                 If isReserved(target) Then
@@ -17767,6 +17785,7 @@ Namespace ViewModels
         ''' <param name="skipSameExtension">Beim Konvertieren ist eine Datei, die schon im Zielformat
         ''' vorliegt, nichts zu tun. Beim Anwenden eines Filters dagegen schon - dort MUSS auch ein JPG
         ''' nach JPG geschrieben werden.</param>
+        ''' <param name="keepSources">Die eigene Quelle nie als Ziel nehmen (ResolveBatchTargetsAsync).</param>
         ''' <param name="metaCopy">Einzeloptionen aus dem Konvertieren-Dialog, welche Katalog-Metadaten
         ''' zur Kopie wandern; Nothing = alles (Filter/Bildgröße haben keine Einzeloptionen).</param>
         Private Async Function ProcessLocalBatchItemsToFolderAsync(items As IEnumerable(Of ImageItem),
@@ -17776,7 +17795,8 @@ Namespace ViewModels
                                                                    Optional nameSuffix As String = "",
                                                                    Optional skipSameExtension As Boolean = True,
                                                                    Optional metaCopy As CatalogMetaCopyOptions = Nothing,
-                                                                   Optional nameBuilder As Func(Of String, String) = Nothing) As Task(Of Integer)
+                                                                   Optional nameBuilder As Func(Of String, String) = Nothing,
+                                                                   Optional keepSources As Boolean = False) As Task(Of Integer)
             Dim savedCount = 0
             Dim errorMessage As String = Nothing
 
@@ -17795,7 +17815,8 @@ Namespace ViewModels
                 Next
                 Dim pairs = Await ResolveBatchTargetsAsync(candidates, targetFolder,
                                                            Function(source) outputExtension(VariantKey.FileOf(source)),
-                                                           nameSuffix, VariantAwareNameBuilder(nameBuilder, nameSuffix))
+                                                           nameSuffix, VariantAwareNameBuilder(nameBuilder, nameSuffix),
+                                                           keepSources:=keepSources)
                 If pairs.Count = 0 Then Return 0
 
                 ' ES DAUERT, UND ZWAR SICHTBAR. Ein Stapel mit Modell-Hochskalierung rechnet je Bild
@@ -18221,7 +18242,9 @@ Namespace ViewModels
                              ' Groesse und Objekte gehoeren dem Export und werden gesetzt statt
                              ' zusammengefuehrt.
                              Dim adj = BatchBaseAdjustments(source)
+                             Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                              adj.MergeNonDefaultPixelAdjustmentsFrom(template)
+                             CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              Dim resizeFields = GeometryOperation.CloneGeometryAdjustments("resize", template)
                              ' Gehoert zur GROESSE und wird deshalb gesetzt wie die Felder darueber,
                              ' nicht zusammengefuehrt. Frueher kam es allein ueber
@@ -18460,10 +18483,14 @@ Namespace ViewModels
                              End If
                              Return saved
                          End Function
+            ' Liegt die Quelle schon im Zielformat vor, gibt es nichts zu konvertieren. MIT
+            ' ENTRAUSCHEN schon: das Ergebnis ist ein anderes Bild (JPEG nach JPEG entrauscht), es
+            ' entsteht als neue Datei; das Original wird dabei nie Ziel (keepSources).
+            Dim skipSameFormat = result.Denoise Is Nothing
             ' Fuer die Serverwege dieselbe Kette, nur mit der Bedingung davor, die es dort seit jeher
-            ' gibt: liegt die Quelle schon im Zielformat vor, gibt es nichts zu konvertieren.
+            ' gibt.
             Dim serverWriter = Function(source As String, target As String)
-                                   If String.Equals(IO.Path.GetExtension(source), result.Extension, StringComparison.OrdinalIgnoreCase) Then Return False
+                                   If skipSameFormat AndAlso String.Equals(IO.Path.GetExtension(source), result.Extension, StringComparison.OrdinalIgnoreCase) Then Return False
                                    Return writer(source, target)
                                End Function
             ' LOKAL heisst "hat eine Datei auf dieser Platte" - nicht "ist kein Immich". Ein
@@ -18479,7 +18506,7 @@ Namespace ViewModels
             ' bei den anderen Zielen nichts, was schon im Zielformat vorliegt.
             If String.Equals(result.Target, "Nextcloud", StringComparison.OrdinalIgnoreCase) AndAlso NextcloudService.IsConfigured Then
                 convertedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) result.Extension,
-                                                                         skipSameExtension:=True, remoteWriter:=serverWriter).ConfigureAwait(True)
+                                                                         skipSameExtension:=skipSameFormat, remoteWriter:=serverWriter).ConfigureAwait(True)
                 StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) konvertiert"), convertedCount, targetItems.Count)
                 FinishBatchDenoiseNotes(convertDenoiseNotes)
                 Return
@@ -18489,7 +18516,7 @@ Namespace ViewModels
                 convertedCount = Await ProcessLocalBatchItemsToImmichAsync(localItems,
                     writer,
                     Function(source) result.Extension,
-                    uploadedAssetIds).ConfigureAwait(True)
+                    uploadedAssetIds, skipSameExtension:=skipSameFormat).ConfigureAwait(True)
 
                 uploadedCount = Await ProcessImmichBatchItemsAsync(immichItems,
                     serverWriter,
@@ -18528,7 +18555,8 @@ Namespace ViewModels
                     folderWriter,
                     Function(source) result.Extension,
                     metaCopy:=If(download.Run Is Nothing, result.MetaCopy, BrowserDownloadRun.NoMetaCopy),
-                    nameBuilder:=nameBuilder).ConfigureAwait(True)
+                    nameBuilder:=nameBuilder,
+                    skipSameExtension:=skipSameFormat, keepSources:=Not skipSameFormat).ConfigureAwait(True)
 
                 uploadedCount = Await ProcessImmichBatchItemsToFolderAsync(immichItems,
                     targetFolder,

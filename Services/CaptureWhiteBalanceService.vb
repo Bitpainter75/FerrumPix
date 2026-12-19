@@ -96,6 +96,58 @@ Namespace Services
         ''' Tageslichtlinie ist dort nicht definiert.</summary>
         Private Const DaylightLocusFloorKelvin As Double = 4000.0
 
+        ''' <summary>Steht der Weißabgleich des Rezepts auf "wie aufgenommen" (keine Kelvin-Zahl,
+        ''' keine Tönung, Temperatur und Tönung der Regler null)?</summary>
+        Public Shared Function IsWhiteBalanceUntouched(adj As ImageAdjustments) As Boolean
+            If adj Is Nothing Then Return True
+            Return adj.WhiteBalanceKelvin = 0.0 AndAlso adj.WhiteBalanceKelvinTint = 0.0 AndAlso
+                   adj.Temperature = 0.0F AndAlso adj.Tint = 0.0F
+        End Function
+
+        ''' <summary>Dieselbe Regel wie beim Öffnen im Editor (EditorViewModel.EnsureCaptureWhiteBalanceAnchor)
+        ''' für die Wege, die einen Weißabgleich auf ein vorhandenes Rezept übertragen, ohne es im
+        ''' Editor zu öffnen: Stapel und Einfügen aus Galerie und Betrachter.
+        '''
+        ''' Der Editor hebt ein Rezept, dessen Weißabgleich unverstellt ist, beim Öffnen von Modell 4
+        ''' auf 5 und trägt Kamera und eingerechneten Abgleich der Datei nach
+        ''' (<see cref="ImageAdjustments.WhiteBalanceBakedGains"/>). Unverstellt rechnen beide
+        ''' Modelle gleich; erst ein eigener Weißabgleich macht den Unterschied, und zwar nur bei
+        ''' Daten mit eingerechnetem Abgleich (Sonys Größen M und S). Ohne diese Regel ergab
+        ''' dieselbe Vorlage im Stapel Modell 4 und im Editor Modell 5, je nach Vorgeschichte bis
+        ''' 0,7 EV auseinander.
+        '''
+        ''' Gerufen NACH dem Übertragen, mit dem Stand davor: geändert wird nur, wenn der
+        ''' Weißabgleich vorher unverstellt war und jetzt verstellt ist. Ein gespeichertes Rezept
+        ''' mit eigenem Weißabgleich bleibt bei seinem Modell (Look-Regel), und jede Datei ohne
+        ''' eingerechneten Abgleich bleibt unberührt, weil 4 und 5 dort gleich rechnen. True, wenn
+        ''' etwas geändert wurde.</summary>
+        ''' <param name="path">Die Datei (nicht der Schlüssel einer Variante).</param>
+        ''' <param name="untouchedBefore"><see cref="IsWhiteBalanceUntouched"/> vor dem Übertragen.</param>
+        Public Shared Function LiftModelAfterWhiteBalanceTransfer(adj As ImageAdjustments, path As String,
+                                                                  untouchedBefore As Boolean) As Boolean
+            If adj Is Nothing OrElse Not untouchedBefore OrElse IsWhiteBalanceUntouched(adj) Then Return False
+            Dim current = ImageProcessor.CurrentWhiteBalanceModel
+            Dim needsModel = adj.WhiteBalanceModel = 4
+            Dim needsGains = adj.WhiteBalanceModel >= 4 AndAlso String.IsNullOrEmpty(adj.WhiteBalanceBakedGains)
+            If Not needsModel AndAlso Not needsGains Then Return False
+            If adj.WhiteBalanceAnchorX <= 0.0 OrElse adj.WhiteBalanceAnchorY <= 0.0 Then Return False
+            Dim known = ForRawFile(path)
+            If known Is Nothing OrElse String.IsNullOrEmpty(known.BakedGains) Then Return False
+            ' Kamera und Abgleich nur wie im Editor: die Kamera nur zum selben Anker, der Abgleich
+            ' nur zusammen mit einer Kamera.
+            Dim camera = If(adj.WhiteBalanceCamera, "")
+            If camera.Length = 0 Then
+                If Math.Abs(known.X - adj.WhiteBalanceAnchorX) >= 0.000001 OrElse
+                   Math.Abs(known.Y - adj.WhiteBalanceAnchorY) >= 0.000001 Then Return False
+                camera = known.Camera
+            End If
+            If String.IsNullOrEmpty(camera) Then Return False
+            adj.WhiteBalanceCamera = camera
+            If needsModel Then adj.WhiteBalanceModel = current
+            If String.IsNullOrEmpty(adj.WhiteBalanceBakedGains) Then adj.WhiteBalanceBakedGains = known.BakedGains
+            Return True
+        End Function
+
         ''' <summary>Der Weißabgleich der Aufnahme direkt aus einer RAW-Datei, oder Nothing.
         ''' Nothing bei allem, was keine RAW-Datei ist, bei fehlender libraw und bei Dateien ohne
         ''' gültige Multiplikatoren - der Aufrufer behandelt alle drei Fälle gleich, nämlich als
