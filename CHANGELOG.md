@@ -43,4 +43,6 @@
   written in English. In the catalog settings you can pick German, Dutch, French, Spanish, Italian or
   Portuguese instead, independent of the language FerrumPix runs in. After a change FerrumPix offers
   to rewrite the existing XMP files. Tags it wrote in any of these languages are recognised when the
-  files are read again and do not turn into your own keywords.
+  files are read again and do not turn into your own keywords. They also stay in the XMP file when
+  you change a rating, colour label, flag or keyword, and taking metadata from a file into the
+  catalog no longer adds them to your own keywords.

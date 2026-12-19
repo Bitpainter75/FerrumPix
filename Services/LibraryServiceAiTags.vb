@@ -518,6 +518,19 @@ Namespace Services
             Return GetAiTags(filePath).Select(Function(t) AiTagLocalizationService.XmpWord(t.Canonical, language)).ToList()
         End Function
 
+        ''' <summary>Die Liste für dc:subject der XMP-Beistelldatei: die eigenen Stichwörter und, mit
+        ''' <paramref name="withAiTags"/>, dahinter die KI-Begriffe in der gewählten Sprache
+        ''' (<see cref="GetAiTagXmpWords"/>), ohne Doppel. EINE Stelle für jeden Weg, der dc:subject
+        ''' der Beistelldatei neu aufbaut (Katalog-Sync, KI-Sync, "Katalogdaten in die Dateien
+        ''' schreiben", Nextcloud); schriebe einer nur die eigenen, fielen die KI-Wörter bei jeder
+        ''' Bewertung aus der Datei. Ohne <paramref name="withAiTags"/> die eigenen unverändert.</summary>
+        Public Function GetXmpSubjectKeywords(filePath As String, ownKeywords As IEnumerable(Of String),
+                                              withAiTags As Boolean) As List(Of String)
+            Dim own = If(ownKeywords, Enumerable.Empty(Of String)())
+            If Not withAiTags Then Return own.ToList()
+            Return own.Concat(GetAiTagXmpWords(filePath)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+        End Function
+
         ''' <summary>Schreibt die KI-Begriffe nur auf ausdrücklichen Wunsch in XMP, kanonisch oder
         ''' in der gewählten Sprache (<see cref="GetAiTagXmpWords"/>). Sie bleiben intern dennoch in
         ''' AiImageTag getrennt und englisch, damit Infopanel und Filter ihre Herkunft nicht
@@ -533,8 +546,7 @@ Namespace Services
                 ' Bewertung und Etikett gehen mit hinein: eine fremde, juengere Aenderung vorher
                 ' uebernehmen, sonst schriebe dieser Weg sie mit dem Stand des Katalogs zu.
                 ReconcileBeforeOwnXmpWrite(filePath)
-                Dim tags = GetTags(filePath).Concat(GetAiTagXmpWords(filePath)).
-                    Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                Dim tags = GetXmpSubjectKeywords(filePath, GetTags(filePath), withAiTags:=True)
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
                 Return ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, tags,
                                                           settings.CreateXmpSidecarIfMissing)

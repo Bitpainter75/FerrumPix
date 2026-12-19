@@ -129,6 +129,15 @@ Namespace Services
                 result.Sidecar = If(sidecar Is Nothing, New CatalogValues(), FromSidecar(sidecar))
             End If
 
+            ' Die eigenen KI-Begriffe dieses Bildes stehen mit "KI-Stichwörter in XMP schreiben" in
+            ' dc:subject, sind aber keine Stichwörter der Datei: wie beim Einlesen
+            ' (KeywordImportService) fallen sie hier heraus. Sonst zeigte der Vergleich sie als
+            ' Abweichung, und "in den Katalog übernehmen" machte sie zu eigenen Stichwörtern.
+            result.Embedded.Keywords = LibraryService.Instance.WithoutOwnAiTags(imagePath, result.Embedded.Keywords)
+            If result.Sidecar IsNot Nothing Then
+                result.Sidecar.Keywords = LibraryService.Instance.WithoutOwnAiTags(imagePath, result.Sidecar.Keywords)
+            End If
+
             Dim effective = result.Embedded.Clone()
             If sidecar IsNot Nothing Then
                 If sidecar.Rating.HasValue Then effective.Rating = sidecar.Rating.Value
@@ -235,10 +244,18 @@ Namespace Services
             If (fields And CatalogField.Keywords) <> 0 Then iptc = New Dictionary(Of Integer, List(Of String)) From {{25, keywords}}
             Dim edit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
                 Function(descriptions, target) ApplyToXmp(descriptions, target, values, fields)
+            ' Die Beistelldatei bekommt mit "KI-Stichwörter in XMP schreiben" dieselbe Liste wie der
+            ' Katalog-Sync, also samt KI-Wörtern; in die Bilddatei gehen sie nie.
+            Dim sidecarEdit = edit
+            If (fields And CatalogField.Keywords) <> 0 AndAlso AppSettingsService.Load().WriteAiTagsToXmp Then
+                Dim sidecarValues = values.Clone()
+                sidecarValues.Keywords = LibraryService.Instance.GetXmpSubjectKeywords(imagePath, keywords, withAiTags:=True)
+                sidecarEdit = Function(descriptions, target) ApplyToXmp(descriptions, target, sidecarValues, fields)
+            End If
             Dim exifRating As Integer? = If((fields And CatalogField.Rating) <> 0, CType(values.Rating, Integer?), Nothing)
             Return MetadataFileWriter.Write(imagePath,
                                             Function() ImageProcessor.EditXmpInFile(imagePath, createsValues, edit, iptc, exifRating),
-                                            edit, createsValues, "CatalogMetadata")
+                                            sidecarEdit, createsValues, "CatalogMetadata")
         End Function
 
         ''' <summary>Die Angaben in einem XMP-Dokument setzen: der alte Wert verschwindet aus ALLEN

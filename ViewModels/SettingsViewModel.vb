@@ -5041,7 +5041,7 @@ Namespace ViewModels
                     If String.IsNullOrWhiteSpace(remotePath) Then Continue For
                     Dim pseudoPath = NextcloudService.MakePseudoPath(photo.FileId.ToString(CultureInfo.InvariantCulture), photo.DisplayName)
                     ' Die KI-Begriffe in der Sprache, die fuer XMP gewaehlt ist (wie lokal).
-                    Dim keywords = LibraryService.Instance.GetTags(pseudoPath).Concat(LibraryService.Instance.GetAiTagXmpWords(pseudoPath)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(Function(t) t, StringComparer.OrdinalIgnoreCase).ToList()
+                    Dim keywords = LibraryService.Instance.GetXmpSubjectKeywords(pseudoPath, LibraryService.Instance.GetTags(pseudoPath), withAiTags:=True).OrderBy(Function(t) t, StringComparer.OrdinalIgnoreCase).ToList()
                     Dim sourceSignature = String.Join("|", {photo.ETag, LibraryService.Instance.GetRating(pseudoPath).ToString(CultureInfo.InvariantCulture), LibraryService.Instance.GetColorLabel(pseudoPath), String.Join(",", keywords)})
                     If Not NextcloudIndexService.Instance.XmpSidecarNeedsSync(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), sourceSignature) Then Continue For
                     Dim localPath As String = Nothing

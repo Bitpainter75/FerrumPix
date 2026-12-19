@@ -1784,7 +1784,10 @@ Namespace Services
                 ' Aenderung, kommt vorher herein; sonst ginge es hier verloren.
                 ReconcileBeforeOwnXmpWrite(filePath)
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
-                ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, GetTags(filePath),
+                ' dc:subject wird ganz neu aufgebaut; mit "KI-Stichwörter in XMP schreiben" gehören
+                ' die KI-Wörter dazu, sonst nähme jede Bewertung sie aus der Datei.
+                Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp)
+                ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
                                                    settings.CreateXmpSidecarIfMissing, GetPickState(filePath))
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)
