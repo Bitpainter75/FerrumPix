@@ -34,6 +34,11 @@ Namespace Services
         ''' <see cref="IlluminantWhite"/> gelöst ist, oder Nothing.</summary>
         Public Property IlluminantCamera As String
 
+        ''' <summary>Der Weißabgleich, den die Kamera schon in die Daten gerechnet hat, als
+        ''' Verstärkung je Kanal (Rot, Grün, Blau, Grün = 1), oder Nothing. Nur bei Sonys Größen M
+        ''' und S (RawDecodeService.SonyBakedWhiteBalanceGains).</summary>
+        Public Property BakedGains As Double()
+
     End Class
 
     ''' <summary>Der Weißabgleich der Aufnahme als Zahl.</summary>
@@ -54,6 +59,11 @@ Namespace Services
         ''' <summary>Die Kamera der Tabelle mit zwei Kameramatrizen, aus der der Farbort stammt
         ''' (<see cref="CameraColorFacts.IlluminantCamera"/>), oder leer.</summary>
         Public Property Camera As String = ""
+
+        ''' <summary>Der in die Daten gerechnete Weißabgleich in der Form des Rezepts
+        ''' (ImageAdjustments.WhiteBalanceBakedGains), oder leer. Nur zusammen mit
+        ''' <see cref="Camera"/>: ohne die beiden Kameramatrizen lässt er sich nicht anwenden.</summary>
+        Public Property BakedGains As String = ""
 
     End Class
 
@@ -120,7 +130,10 @@ Namespace Services
             If facts Is Nothing Then Return Nothing
             If facts.IlluminantWhite IsNot Nothing Then
                 Dim result = FromWhitePoint(facts.IlluminantWhite(0), facts.IlluminantWhite(1))
-                If result IsNot Nothing Then result.Camera = If(facts.IlluminantCamera, "")
+                If result IsNot Nothing Then
+                    result.Camera = If(facts.IlluminantCamera, "")
+                    If result.Camera.Length > 0 Then result.BakedGains = WhiteBalanceAdaptation.FormatBakedGains(facts.BakedGains)
+                End If
                 Return result
             End If
             Dim matrix = If(facts.RgbCamAfterProcess, facts.RgbCam)

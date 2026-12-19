@@ -996,13 +996,33 @@ Namespace Services
 
             Dim anchor = WhiteBalanceAnchorOf(adj)
             Dim claimed = ClaimedWhitePointOf(adj)
-            Dim m = WhiteBalanceAdaptation.BuildMatrix(anchor, claimed, WhiteBalanceCameraOf(adj))
+            Dim camera = WhiteBalanceCameraOf(adj)
+            Dim m = WhiteBalanceAdaptation.BuildMatrix(anchor, claimed, camera)
             If m Is Nothing Then Return Nothing
+            Dim gain = BakedBalanceGainOf(adj, anchor, claimed, camera)
             Dim result(8) As Single
             For i = 0 To 8
-                result(i) = CSng(m(i))
+                result(i) = CSng(m(i) * gain)
             Next
             Return result
+        End Function
+
+        ''' <summary>Der Helligkeitsfaktor des Weissabgleichs fuer Daten, in denen die Kamera ihren
+        ''' Abgleich schon eingerechnet hat (<see cref="ImageAdjustments.WhiteBalanceBakedGains"/>),
+        ''' sonst genau 1. Ab Modell 5, nur mit den Kameramatrizen der Aufnahme.
+        '''
+        ''' WARUM: die Matrix des Weissabgleichs haelt die Helligkeit von Weiss fest
+        ''' (WhiteBalanceAdaptation.NormalizeLuminance). Nach der DNG-Spezifikation haengt sie bei
+        ''' solchen Daten aber am behaupteten Licht (CameraIlluminantMatrixTable.BakedBalanceGain),
+        ''' an Sonys Groessen M und S bei 3200 K um 0,4 bis 0,7 Blendenstufen. Ohne den Faktor lagen
+        ''' sie dort im Median 8,5 L* unter dem Referenzprogramm, die volle Groesse nicht.
+        ''' Der Faktor gilt auf der Rampe vor der Tonkurve, wie eine Belichtung.</summary>
+        Private Shared Function BakedBalanceGainOf(adj As ImageAdjustments, anchor As WhitePoint, claimed As WhitePoint,
+                                                   camera As CameraIlluminantMatrixTable.Entry) As Double
+            If adj.WhiteBalanceModel < 5 OrElse camera Is Nothing Then Return 1.0
+            Dim gains = WhiteBalanceAdaptation.ParseBakedGains(adj.WhiteBalanceBakedGains)
+            If gains Is Nothing Then Return 1.0
+            Return CameraIlluminantMatrixTable.BakedBalanceGain(camera, anchor.X, anchor.Y, claimed.X, claimed.Y, gains)
         End Function
 
         ''' <summary>Wie weit die Rampe des Weissabgleichs ueber Weiss reicht (Vielfaches von Weiss).
@@ -1236,8 +1256,9 @@ Namespace Services
 
         ''' <summary>Das Weißabgleichsmodell, das neue Rezepte bekommen: chromatische Adaption mit
         ''' Kelvin-Zahl und Tönung nach der DNG-Spezifikation, bei RAW auf der Rampe vor der
-        ''' ACR3-Kurve (ImageAdjustments.WhiteBalanceModel, WhiteBalanceOnRamp).</summary>
-        Public Const CurrentWhiteBalanceModel As Integer = 4
+        ''' ACR3-Kurve (ImageAdjustments.WhiteBalanceModel, WhiteBalanceOnRamp), bei Daten mit
+        ''' eingerechnetem Weissabgleich mit deren Helligkeit (BakedBalanceGainOf).</summary>
+        Public Const CurrentWhiteBalanceModel As Integer = 5
 
         ''' <summary>Schreibt ein Rezept mit Weißabgleich Modell 2 auf Modell 3 um, OHNE dass sich
         ''' der Weißpunkt ändert. Modell 2 rechnete Kelvin und Tönung auf einer Kurve aus Planck und

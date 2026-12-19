@@ -623,6 +623,43 @@ Namespace Services
                 Return Nothing
             End Function
 
+            ''' <summary>Das erste Feld <paramref name="tag"/> in der IFD-Kette oder einer ihrer
+            ''' SubIFDs, in derselben Reihenfolge wie <see cref="FindRawIfd"/>; Nothing ohne.</summary>
+            Public Function FindEntry(tag As Integer) As TiffEntry
+                Dim seen As New HashSet(Of Long)()
+                Dim pending As New Stack(Of Long)()
+                pending.Push(_firstIfd)
+                While pending.Count > 0 AndAlso seen.Count < 64
+                    Dim offset = pending.Pop()
+                    If offset <= 0 OrElse Not seen.Add(offset) Then Continue While
+                    Dim nextIfd As Long = 0
+                    Dim entries = ReadIfd(offset, nextIfd)
+                    If entries Is Nothing Then Continue While
+                    Dim found As TiffEntry = Nothing
+                    If entries.TryGetValue(tag, found) Then Return found
+                    If nextIfd > 0 Then pending.Push(nextIfd)
+                    Dim subIfds As TiffEntry = Nothing
+                    If entries.TryGetValue(TagSubIfds, subIfds) Then
+                        For Each child In ReadNumbers(subIfds)
+                            pending.Push(CLng(child))
+                        Next
+                    End If
+                End While
+                Return Nothing
+            End Function
+
+            ''' <summary>Die Nenner eines RATIONAL-Feldes (Typ 5), oder Nothing bei einem anderen Typ.</summary>
+            Public Function ReadDenominators(entry As TiffEntry) As Long()
+                If entry Is Nothing OrElse entry.Type <> 5 OrElse entry.Count <= 0 OrElse entry.Count > 64 Then Return Nothing
+                Dim data = ReadAt(entry.ValueOffset, CInt(8 * entry.Count))
+                If data Is Nothing Then Return Nothing
+                Dim values(CInt(entry.Count) - 1) As Long
+                For i = 0 To values.Length - 1
+                    values(i) = U32(data, i * 8 + 4)
+                Next
+                Return values
+            End Function
+
             ''' <summary>Die erste IFD der Datei (IFD0), oder Nothing.</summary>
             Public Function FirstIfd() As Dictionary(Of Integer, TiffEntry)
                 Dim nextIfd As Long = 0

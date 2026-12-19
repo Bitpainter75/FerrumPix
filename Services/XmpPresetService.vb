@@ -458,6 +458,7 @@ Namespace Services
                 adj.WhiteBalanceAnchorX = capture.X
                 adj.WhiteBalanceAnchorY = capture.Y
                 adj.WhiteBalanceCamera = capture.Camera
+                adj.WhiteBalanceBakedGains = capture.BakedGains
                 adj.WhiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
             End If
 

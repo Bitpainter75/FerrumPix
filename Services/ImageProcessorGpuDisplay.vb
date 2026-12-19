@@ -422,7 +422,7 @@ Namespace Services
                       End Sub
             add(DisplayFieldChain,
                 "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,HighlightsShapeVersion,ShadowsLevel,ShadowsGainVersion,Midtones,MidtonesVersion,Whites,WhitesShapeVersion,Blacks,BlacksShapeVersion,ToneRestoreVersion," &
-                "Temperature,Tint,WhiteBalanceModel,WhiteBalanceAnchorX,WhiteBalanceAnchorY,WhiteBalanceCamera," &
+                "Temperature,Tint,WhiteBalanceModel,WhiteBalanceAnchorX,WhiteBalanceAnchorY,WhiteBalanceCamera,WhiteBalanceBakedGains," &
                 "WhiteBalanceKelvin,WhiteBalanceKelvinTint," &
                 "CalibrationRedHue,CalibrationRedSaturation,CalibrationGreenHue,CalibrationGreenSaturation," &
                 "CalibrationBlueHue,CalibrationBlueSaturation,CalibrationShadowTint," &

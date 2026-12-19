@@ -2549,7 +2549,8 @@ Namespace Services
                 .PreMul = If(own?.DaylightMultipliers, ReadFourMultipliers(_getPreMul, handle)),
                 .RgbCam = If(own?.RgbFromCamera, ReadRgbCamMatrix(handle)),
                 .IlluminantWhite = If(illuminant Is Nothing, Nothing, New Double() {illuminant.WhiteX, illuminant.WhiteY}),
-                .IlluminantCamera = If(illuminant Is Nothing, Nothing, IlluminantCameraKey(handle))
+                .IlluminantCamera = If(illuminant Is Nothing, Nothing, IlluminantCameraKey(handle)),
+                .BakedGains = SonyBakedWhiteBalanceGains(handle, path)
             }
         End Function
 
@@ -2812,6 +2813,41 @@ Namespace Services
                 Return DecodersWithBakedWhiteBalance.Any(Function(d) decoder.StartsWith(d, StringComparison.Ordinal))
             Catch
                 Return False
+            End Try
+        End Function
+
+        ''' <summary>Sonys Feld 0x7039 in der Rohdaten-IFD der Groessen M und S: je Kanal der Bruch
+        ''' aus Aufnahme-Weissabgleich (0x7313) und dem Abgleich, den die Kamera in die YCbCr-Daten
+        ''' gerechnet hat. Die NENNER sind dieser eingerechnete Abgleich mal 1024.</summary>
+        Private Const SonyBakedBalanceTag As Integer = &H7039
+
+        ''' <summary>Der Weissabgleich, den die Kamera schon in die Daten gerechnet hat, als
+        ''' Verstaerkung je Kanal (Rot, Gruen, Blau, Gruen = 1), oder Nothing. Nur fuer Sonys
+        ''' verlustfreie ARW in den Groessen M und S (Dekoder sony_ycbcr_load_raw): dort sind es die
+        ''' Nenner von Tag 0x7039, also dieselben Zahlen, die eine DNG als AnalogBalance traegt.
+        ''' Gebraucht fuer die Helligkeit bei eigenem Weissabgleich
+        ''' (<see cref="CameraIlluminantMatrixTable.BakedBalanceGain"/>).</summary>
+        Private Shared Function SonyBakedWhiteBalanceGains(handle As IntPtr, path As String) As Double()
+            If _getDecoderInfo Is Nothing OrElse String.IsNullOrEmpty(path) Then Return Nothing
+            Try
+                Dim info As DecoderInfo
+                If _getDecoderInfo(handle, info) <> 0 OrElse info.Name = IntPtr.Zero Then Return Nothing
+                Dim decoder = If(Marshal.PtrToStringAnsi(info.Name), "")
+                If Not decoder.StartsWith("sony_ycbcr_load_raw", StringComparison.Ordinal) Then Return Nothing
+                Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
+                    Dim reader As New DngGainMapService.TiffReader(stream)
+                    If Not reader.ReadHeader() Then Return Nothing
+                    Dim denominators = reader.ReadDenominators(reader.FindEntry(SonyBakedBalanceTag))
+                    If denominators Is Nothing OrElse denominators.Length < 3 OrElse denominators(1) <= 0 Then Return Nothing
+                    Dim gains(2) As Double
+                    For i = 0 To 2
+                        If denominators(i) <= 0 Then Return Nothing
+                        gains(i) = denominators(i) / CDbl(denominators(1))
+                    Next
+                    Return gains
+                End Using
+            Catch
+                Return Nothing
             End Try
         End Function
 

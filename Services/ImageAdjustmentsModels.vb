@@ -801,7 +801,10 @@ Namespace Services
         ''' RAW-Stufe VOR der ACR3-Kurve, samt der Matrix der Kamerakalibrierung
         ''' (<c>ImageProcessor.WhiteBalanceOnRamp</c>). Ein Rezept mit 3 bleibt bei 3, solange
         ''' Weissabgleich oder Kalibrierung verstellt sind; sonst rechnen beide gleich, und der
-        ''' Editor hebt es auf 4.
+        ''' Editor hebt es auf 4. 5 = wie 4, bei Daten mit schon eingerechnetem Weißabgleich
+        ''' (<see cref="WhiteBalanceBakedGains"/>, Sonys Größen M und S) aber mit der Helligkeit der
+        ''' DNG-Spezifikation bei einem eigenen Weißabgleich. Ein Rezept mit 4 bleibt bei 4, solange
+        ''' der Weißabgleich verstellt ist; sonst rechnen beide gleich, und der Editor hebt es auf 5.
         '''
         ''' WARUM ÜBERHAUPT ZWEI: die beiden geben demselben Reglerwert eine ANDERE Bedeutung.
         ''' Würde die Kette einfach umschalten, sähe jede bereits gespeicherte Bearbeitung anders
@@ -1478,6 +1481,15 @@ Namespace Services
         ''' (<see cref="WhiteBalanceAdaptation.BuildMatrix(WhitePoint, WhitePoint, CameraIlluminantMatrixTable.Entry)"/>).
         ''' Gehört wie der Anker dem Bild.</summary>
         Public Property WhiteBalanceCamera As String = ""
+
+        ''' <summary>Der Weißabgleich, den die Kamera schon in die Daten gerechnet hat, als drei
+        ''' Verstärkungen (Rot Grün Blau, Grün = 1, invariant, durch Leerzeichen getrennt), oder
+        ''' leer. Nur bei Sonys Größen M und S (Tag 0x7039) und nur zusammen mit
+        ''' <see cref="WhiteBalanceCamera"/>. Ab Weißabgleich Modell 5 hebt oder senkt er die
+        ''' Helligkeit bei einem eigenen Weißabgleich nach der DNG-Spezifikation
+        ''' (<see cref="CameraIlluminantMatrixTable.BakedBalanceGain"/>). Gehört wie der Anker dem
+        ''' Bild und wird mit ihm gespeichert.</summary>
+        Public Property WhiteBalanceBakedGains As String = ""
 
         ''' <summary>Die behauptete Farbtemperatur in Kelvin, für Modell 2 an RAW-Dateien. 0 heißt
         ''' „wie aufgenommen", und das ist etwas anderes als 6504: es ist der Anker selbst, also
@@ -2650,7 +2662,7 @@ Namespace Services
         ''' ausdruecklich mit.</remarks>
         Private Shared ReadOnly StructuralPropertyNames As New HashSet(Of String)(StringComparer.Ordinal) From {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
-            "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
+            "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
             "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion",
             "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
@@ -2822,6 +2834,7 @@ Namespace Services
                         values.WhiteBalanceAnchorX = capture.X
                         values.WhiteBalanceAnchorY = capture.Y
                         values.WhiteBalanceCamera = capture.Camera
+                        values.WhiteBalanceBakedGains = capture.BakedGains
                         values.WhiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
                         ' Mit Profil das Aufnahmeweiss aus dessen Matrizen, wie bei einer Wahl im
                         ' Editor (UpdateWhiteBalanceAnchorForProfile).
@@ -2964,6 +2977,7 @@ Namespace Services
             result.WhiteBalanceAnchorX = WhiteBalanceAnchorX
             result.WhiteBalanceAnchorY = WhiteBalanceAnchorY
             result.WhiteBalanceCamera = WhiteBalanceCamera
+            result.WhiteBalanceBakedGains = WhiteBalanceBakedGains
             Return result
         End Function
 
@@ -3472,7 +3486,7 @@ Namespace Services
         ''' sichtbar.</summary>
         Private Shared ReadOnly FileOwnedPropertyNames As String() = {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
-            "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceModel", "WhiteBalanceMode",
+            "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure", "BakedOperationsApplied",
             "ChdkDevelopmentVersion", "HighlightColorVersion", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "SelectionScopeEnabled", "HasActiveSelection", "ActiveSelectionIsMask",
@@ -3606,6 +3620,7 @@ Namespace Services
                 .WhiteBalanceAnchorX = WhiteBalanceAnchorX,
                 .WhiteBalanceAnchorY = WhiteBalanceAnchorY,
                 .WhiteBalanceCamera = WhiteBalanceCamera,
+                .WhiteBalanceBakedGains = WhiteBalanceBakedGains,
                 .WhiteBalanceKelvin = WhiteBalanceKelvin,
                 .WhiteBalanceKelvinTint = WhiteBalanceKelvinTint,
                 .RawHighlightRecovery = RawHighlightRecovery,

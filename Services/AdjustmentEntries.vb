@@ -318,6 +318,7 @@ Namespace Services
                     result.WhiteBalanceAnchorX = recipe.WhiteBalanceAnchorX
                     result.WhiteBalanceAnchorY = recipe.WhiteBalanceAnchorY
                     result.WhiteBalanceCamera = recipe.WhiteBalanceCamera
+                    result.WhiteBalanceBakedGains = recipe.WhiteBalanceBakedGains
                 End If
                 ' Die Fassung des Restores kommt mit jedem Tonregler und jeder Kurve mit.
                 If TouchesToneRestore(entry) Then result.ToneRestoreVersion = recipe.ToneRestoreVersion

@@ -29,6 +29,11 @@
   box below the profile to start every new edit of that camera model with it. Photos you have already
   edited keep their profile; untick the box to remove the default.
 
+- **Sony RAW files in sizes M and S get the right brightness with your own white balance.** With a
+  colour temperature set by hand, these files came out darker than full-size files from the same
+  camera, most visibly at low Kelvin values. Photos you have already edited with their own white
+  balance look as before.
+
 ## 1.0.0
 
 ### Changes

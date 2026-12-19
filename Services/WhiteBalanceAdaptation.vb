@@ -525,6 +525,32 @@ Namespace Services
             Return m
         End Function
 
+        ''' <summary>Der in die Daten gerechnete Weißabgleich (Rot, Grün, Blau) als Text des Rezepts
+        ''' (ImageAdjustments.WhiteBalanceBakedGains): drei Zahlen, invariant, durch Leerzeichen
+        ''' getrennt. Leer, wenn es keinen gibt.</summary>
+        Public Shared Function FormatBakedGains(gains As Double()) As String
+            If gains Is Nothing OrElse gains.Length < 3 Then Return ""
+            For i = 0 To 2
+                If Not (Double.IsFinite(gains(i)) AndAlso gains(i) > 0.0) Then Return ""
+            Next
+            Dim culture = Globalization.CultureInfo.InvariantCulture
+            Return gains(0).ToString("R", culture) & " " & gains(1).ToString("R", culture) & " " & gains(2).ToString("R", culture)
+        End Function
+
+        ''' <summary>Die Umkehrung von <see cref="FormatBakedGains"/>, oder Nothing bei leerem oder
+        ''' unbrauchbarem Text.</summary>
+        Public Shared Function ParseBakedGains(text As String) As Double()
+            If String.IsNullOrWhiteSpace(text) Then Return Nothing
+            Dim parts = text.Split({" "c}, StringSplitOptions.RemoveEmptyEntries)
+            If parts.Length <> 3 Then Return Nothing
+            Dim gains(2) As Double
+            For i = 0 To 2
+                If Not Double.TryParse(parts(i), Globalization.NumberStyles.Float, Globalization.CultureInfo.InvariantCulture, gains(i)) OrElse
+                   Not Double.IsFinite(gains(i)) OrElse gains(i) <= 0.0 Then Return Nothing
+            Next
+            Return gains
+        End Function
+
         ''' <summary>Zapfenantworten (Bradford) auf den Weißpunkt, auf Y = 1 normiert.</summary>
         Private Shared Function ConeResponse(point As WhitePoint) As Double()
             Dim bigX = point.X / point.Y

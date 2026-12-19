@@ -221,6 +221,7 @@ Namespace ViewModels
         Private _whiteBalanceAnchorX As Double = 0
         Private _whiteBalanceAnchorY As Double = 0
         Private _whiteBalanceCamera As String = ""
+        Private _whiteBalanceBakedGains As String = ""
         Private _whiteBalanceKelvin As Double = 0
         Private _whiteBalanceKelvinTint As Double = 0
         Private _colorGradeShadowHue As Double = 0
@@ -7281,15 +7282,29 @@ Namespace ViewModels
                    _calibrationBlueSaturation = 0 Then
                     _whiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
                 End If
+                Dim whiteBalanceUntouched = _whiteBalanceKelvin = 0.0 AndAlso _whiteBalanceKelvinTint = 0.0 AndAlso
+                                            _temperature = 0.0 AndAlso _tint = 0.0
+                ' Modell 4 rechnet nur dann anders als 5, wenn der Weissabgleich verstellt ist
+                ' (und nur bei Daten mit eingerechnetem Abgleich). Sonst gleich auf 5, wie oben.
+                If _whiteBalanceModel = 4 AndAlso whiteBalanceUntouched Then
+                    _whiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
+                End If
                 ' Die Kamera der zwei Kameramatrizen nachtragen, wenn das Rezept sie noch nicht
                 ' kennt, aber nur solange am Weissabgleich nichts verstellt ist: sonst sähe eine
                 ' gespeicherte Bearbeitung danach anders aus. Und nur, wenn der Anker derselbe ist.
-                If String.IsNullOrEmpty(_whiteBalanceCamera) AndAlso _whiteBalanceKelvin = 0.0 AndAlso
-                   _whiteBalanceKelvinTint = 0.0 AndAlso _temperature = 0.0 AndAlso _tint = 0.0 Then
+                ' Ebenso den eingerechneten Abgleich der Datei (WhiteBalanceBakedGains); er wirkt
+                ' erst mit einem eigenen Weissabgleich.
+                If whiteBalanceUntouched AndAlso (String.IsNullOrEmpty(_whiteBalanceCamera) OrElse
+                                                 String.IsNullOrEmpty(_whiteBalanceBakedGains)) Then
                     Dim known = CaptureWhiteBalanceService.ForRawFile(path)
-                    If known IsNot Nothing AndAlso Math.Abs(known.X - _whiteBalanceAnchorX) < 0.000001 AndAlso
+                    If known IsNot Nothing AndAlso String.IsNullOrEmpty(_whiteBalanceCamera) AndAlso
+                       Math.Abs(known.X - _whiteBalanceAnchorX) < 0.000001 AndAlso
                        Math.Abs(known.Y - _whiteBalanceAnchorY) < 0.000001 Then
                         _whiteBalanceCamera = known.Camera
+                    End If
+                    If known IsNot Nothing AndAlso String.IsNullOrEmpty(_whiteBalanceBakedGains) AndAlso
+                       Not String.IsNullOrEmpty(_whiteBalanceCamera) Then
+                        _whiteBalanceBakedGains = known.BakedGains
                     End If
                 End If
                 RaiseWhiteBalanceModeChanged()
@@ -7301,6 +7316,7 @@ Namespace ViewModels
             _whiteBalanceAnchorX = capture.X
             _whiteBalanceAnchorY = capture.Y
             _whiteBalanceCamera = capture.Camera
+            _whiteBalanceBakedGains = capture.BakedGains
             _whiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
             RaiseWhiteBalanceModeChanged()
         End Sub
@@ -27617,6 +27633,7 @@ Namespace ViewModels
                 .WhiteBalanceAnchorX = _whiteBalanceAnchorX,
                 .WhiteBalanceAnchorY = _whiteBalanceAnchorY,
                 .WhiteBalanceCamera = _whiteBalanceCamera,
+                .WhiteBalanceBakedGains = _whiteBalanceBakedGains,
                 .WhiteBalanceKelvin = _whiteBalanceKelvin,
                 .WhiteBalanceKelvinTint = _whiteBalanceKelvinTint,
                 .Exposure = CSng(_exposure),
@@ -29324,6 +29341,7 @@ Namespace ViewModels
             _whiteBalanceAnchorX = adj.WhiteBalanceAnchorX
             _whiteBalanceAnchorY = adj.WhiteBalanceAnchorY
             _whiteBalanceCamera = If(adj.WhiteBalanceCamera, "")
+            _whiteBalanceBakedGains = If(adj.WhiteBalanceBakedGains, "")
             _whiteBalanceKelvin = adj.WhiteBalanceKelvin
             _whiteBalanceKelvinTint = adj.WhiteBalanceKelvinTint
             _exposure = adj.Exposure
@@ -29977,6 +29995,7 @@ Namespace ViewModels
             _whiteBalanceAnchorX = 0
             _whiteBalanceAnchorY = 0
             _whiteBalanceCamera = ""
+            _whiteBalanceBakedGains = ""
             _whiteBalanceModel = 0
             _colorGradeShadowHue = 0
             _colorGradeShadowSaturation = 0

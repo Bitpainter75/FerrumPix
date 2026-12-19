@@ -6543,7 +6543,7 @@ Namespace Services
             state.Temperature = neutral.Temperature : state.Tint = neutral.Tint
             state.WhiteBalanceModel = neutral.WhiteBalanceModel
             state.WhiteBalanceAnchorX = neutral.WhiteBalanceAnchorX : state.WhiteBalanceAnchorY = neutral.WhiteBalanceAnchorY
-            state.WhiteBalanceCamera = neutral.WhiteBalanceCamera
+            state.WhiteBalanceCamera = neutral.WhiteBalanceCamera : state.WhiteBalanceBakedGains = neutral.WhiteBalanceBakedGains
             state.WhiteBalanceKelvin = neutral.WhiteBalanceKelvin : state.WhiteBalanceKelvinTint = neutral.WhiteBalanceKelvinTint
             state.CalibrationRedHue = neutral.CalibrationRedHue : state.CalibrationRedSaturation = neutral.CalibrationRedSaturation
             state.CalibrationGreenHue = neutral.CalibrationGreenHue : state.CalibrationGreenSaturation = neutral.CalibrationGreenSaturation
@@ -6685,7 +6685,7 @@ Namespace Services
                 adj.Midtones, adj.MidtonesVersion,
                 adj.Whites, adj.WhitesShapeVersion, adj.Blacks, adj.BlacksShapeVersion, adj.ToneRestoreVersion, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
                 adj.SharpnessAtOutputScale,
-                adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera,
+                adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera, adj.WhiteBalanceBakedGains,
                 adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint,
                 adj.SharpenMasking, adj.SharpenMethod, adj.SharpenNoiseThreshold, adj.SharpenNoiseThresholdModel, adj.SharpenDeconvolutionModel,
                 adj.NoiseReduction, adj.NoiseReductionMethod, adj.NoiseReductionDetail, adj.Blur, adj.ColorNoiseReduction,

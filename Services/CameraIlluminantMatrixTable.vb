@@ -410,6 +410,41 @@ Namespace Services
             Return n
         End Function
 
+        ''' <summary>Der Helligkeitsfaktor, den Daten mit schon eingerechnetem Weissabgleich beim
+        ''' Wechsel vom Aufnahmeweiss (Anker) auf ein behauptetes Weiss bekommen, gegenueber Daten
+        ''' ohne. 1, wenn sich nichts sagen laesst.
+        '''
+        ''' <para>DIE RECHNUNG DER DNG-SPEZIFIKATION (Kapitel 6, wie im DNG SDK): die Kameraantwort auf
+        ''' ein Weiss ist AnalogBalance mal ColorMatrix mal XYZ des Weiss, auf ihr GROESSTES Glied
+        ''' normiert, und ein Grau mit genau dieser Antwort wird Weiss. AnalogBalance ist bei Sonys
+        ''' Groessen M und S der Abgleich, den die Kamera eingerechnet hat
+        ''' (<paramref name="gains"/>); die Normierung auf das groesste Glied haengt damit am
+        ''' behaupteten Weiss. Bei 3200 K stellt Rot das groesste Glied, und das Grau einer am Tag
+        ''' abgeglichenen Datei wird um rund eine halbe Blende heller. Ohne AnalogBalance (volle
+        ''' Groesse) ist das groesste Glied fast immer Gruen und der Faktor 1.</para>
+        '''
+        ''' <para><code>E(W) = max(g * n(W)) / max(n(W)),  Faktor = E(behauptet) / E(Anker)</code>
+        ''' mit n(W) der neutralen Kameraantwort aus der gemischten ColorMatrix. Durch E(Anker)
+        ''' geteilt, weil LibRaw die Daten beim Entwickeln mit dem Aufnahmeweiss schon nach derselben
+        ''' Regel normiert (Korrektur aus 0x7039, auf ihr Minimum normiert); fuer das behauptete
+        ''' Weiss gleich dem Anker ist der Faktor genau 1.</para></summary>
+        Public Shared Function BakedBalanceGain(entry As Entry, anchorX As Double, anchorY As Double,
+                                                claimedX As Double, claimedY As Double, gains As Double()) As Double
+            If entry Is Nothing OrElse gains Is Nothing OrElse gains.Length < 3 Then Return 1.0
+            Dim anchorNeutral = NeutralFor(entry, anchorX, anchorY)
+            Dim claimedNeutral = NeutralFor(entry, claimedX, claimedY)
+            If anchorNeutral Is Nothing OrElse claimedNeutral Is Nothing Then Return 1.0
+            Dim atAnchor = LargestProduct(gains, anchorNeutral) / Math.Max(anchorNeutral(0), Math.Max(anchorNeutral(1), anchorNeutral(2)))
+            Dim atClaimed = LargestProduct(gains, claimedNeutral) / Math.Max(claimedNeutral(0), Math.Max(claimedNeutral(1), claimedNeutral(2)))
+            Dim gain = atClaimed / atAnchor
+            Return If(Double.IsFinite(gain) AndAlso gain > 0.0, gain, 1.0)
+        End Function
+
+        ''' <summary>Das groesste Glied von g mal n, Kanal fuer Kanal.</summary>
+        Private Shared Function LargestProduct(g As Double(), n As Double()) As Double
+            Return Math.Max(g(0) * n(0), Math.Max(g(1) * n(1), g(2) * n(2)))
+        End Function
+
         ''' <summary>Vom linearen sRGB eines Bildes, das mit ForwardMatrix unter dem Weiss (x, y)
         ''' entwickelt ist, zurueck zur Kameraantwort VOR dem Weissabgleich:
         ''' <code>diag(n) · FM(Weiss)^-1 · Bradford(D65 nach D50) · S^-1</code>
