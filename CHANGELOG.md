@@ -9,7 +9,8 @@
 
 - **Denoising is one choice again.** In the model settings and in the setup assistant there is a
   single entry for denoising that brings all its models along. When you denoise, FerrumPix still only
-  fetches the model the picture needs.
+  fetches the model the picture needs. In the convert dialog the denoising option now sits at the top,
+  as it does in Export To.
 
 ## 1.0.1
 
