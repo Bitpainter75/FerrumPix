@@ -40,7 +40,8 @@
   in the editor.
   If a single step cannot run on the graphics card, only that step uses the processor instead of
   the whole card being switched off. The folder list in the settings sorts subfolders the same way
-  as the gallery.
+  as the gallery. The mouse wheel now also scrolls the adjustments panel when the pointer is right on
+  its edge, where the panel can be resized.
 
 - **Automatic image tags in your language.** Every keyword the image recognition can find is now
   shown in the language FerrumPix runs in, and you can search and filter for it in that language or

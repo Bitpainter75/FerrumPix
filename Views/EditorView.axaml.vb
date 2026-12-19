@@ -5115,6 +5115,22 @@ Namespace Views
         ' genau die Art Paar, das irgendwann auseinanderlaeuft.
         Private Const AdjustmentsPanelWidth As Double = EditorViewModel.AdjustmentsPanelMinWidth
 
+        ''' <summary>Ein Radschritt auf dem Ziehrand rollt das Anpassungspanel. Der Ziehrand liegt
+        ''' sechs Punkte breit IN der Spalte des Panels und ueber dessen Leiste (ZIndex 10); ohne
+        ''' Weitergabe rollte das Rad ueber diesem Streifen nichts. Gerechnet wie Avalonia 12.2.2
+        ''' in ScrollContentPresenter.OnPointerWheelChanged (dekompiliert): 50 Punkte je Rastung,
+        ''' an die Enden geklemmt. Auf dem Ziehrand liegt kein Wertgeber, die Sperre des Rades
+        ''' (WheelScrollLatch) hat hier nichts zu schuetzen.</summary>
+        Private Sub OnAdjustmentsPanelSplitterWheel(sender As Object, e As PointerWheelEventArgs)
+            Dim scroller = Me.FindControl(Of ScrollViewer)("AdjustmentsScrollViewer")
+            If scroller Is Nothing OrElse Not scroller.IsEffectivelyVisible Then Return
+            Dim range = scroller.Extent.Height - scroller.Viewport.Height
+            If range <= 0 OrElse e.Delta.Y = 0 Then Return
+            Dim y = Math.Min(Math.Max(scroller.Offset.Y - e.Delta.Y * 50.0, 0.0), range)
+            If y <> scroller.Offset.Y Then scroller.Offset = New Vector(scroller.Offset.X, y)
+            e.Handled = True
+        End Sub
+
         ''' <summary>Der Ziehrand ist losgelassen: die neue Breite MERKEN.
         '''
         ''' ERST BEIM LOSLASSEN und nicht waehrend des Zugs: die Einstellungen schreiben ihre Datei,

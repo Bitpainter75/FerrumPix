@@ -1547,6 +1547,7 @@
                       ResizeBehavior="PreviousAndCurrent"
                       Cursor="SizeWestEast"
                       ZIndex="10"
+                      PointerWheelChanged="OnAdjustmentsPanelSplitterWheel"
                       DragCompleted="OnAdjustmentsPanelSplitterDragCompleted" />
 
         <Border x:Name="AdjustmentsPanelBorder"
