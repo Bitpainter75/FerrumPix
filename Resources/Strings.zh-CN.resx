@@ -14476,4 +14476,10 @@
   <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
     <value>荷兰语</value>
   </data>
+  <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
+    <value>以界面语言显示 AI 关键词</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
+    <value>开：如果该语言有词典，识别出的词语以翻译显示。关：以英文显示。两种情况下都可以用界面语言或英文搜索；XMP 中的语言在下方选择。</value>
+  </data>
 </root>

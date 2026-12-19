@@ -14518,4 +14518,10 @@
   <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
     <value>Niderlandzki</value>
   </data>
+  <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
+    <value>Pokazuj słowa kluczowe AI w języku interfejsu</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
+    <value>Włączone: rozpoznane terminy są pokazywane w tłumaczeniu, jeśli dla języka istnieje słownik. Wyłączone: są pokazywane po angielsku. W obu przypadkach można wyszukiwać w języku interfejsu lub po angielsku; język w XMP wybiera się poniżej.</value>
+  </data>
 </root>

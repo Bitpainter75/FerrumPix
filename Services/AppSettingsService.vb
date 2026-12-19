@@ -710,6 +710,11 @@ Namespace Services
         ''' <summary>KI-Stichwörter zusätzlich in vorhandene bzw. erlaubte neue XMP-Sidecars schreiben.
         ''' Standard AUS: KI-Ergebnisse bleiben sonst ausschließlich in der lokalen Bibliothek.</summary>
         Public Property WriteAiTagsToXmp As Boolean = False
+        ''' <summary>KI-Stichwörter in der Sprache der Oberfläche anzeigen (Wörterbuch
+        ''' AiTagNames-&lt;code&gt;.tsv). Vorgabe AN; ältere Dateien ohne das Feld ergeben an. Aus
+        ''' zeigt die englischen Begriffe; die Suche findet weiter beide Sprachen, und die Sprache in
+        ''' XMP (<see cref="AiTagsXmpLanguage"/>) hängt nicht daran.</summary>
+        Public Property TranslateAiTags As Boolean = True
         ''' <summary>In welcher Sprache die KI-Stichwörter in XMP gehen: "" (Vorgabe) ist Englisch,
         ''' also der kanonische Begriff, sonst das Kürzel eines Wörterbuchs (AiTagNames-&lt;code&gt;.tsv).
         ''' Eine feste Wahl, nicht an die Sprache der Oberfläche gebunden. Ältere Dateien ohne das

@@ -205,11 +205,32 @@ Namespace Services
             Return trimmed.Normalize(NormalizationForm.FormC)
         End Function
 
+        ''' <summary>Meldet, dass sich die Anzeige der Begriffe geändert hat (Schalter
+        ''' <see cref="AppSettings.TranslateAiTags"/>); Listen bauen sich daraufhin neu, wie nach
+        ''' einem Sprachwechsel.</summary>
+        Public Shared Event DisplayChanged As EventHandler
+
+        Public Shared Sub RaiseDisplayChanged()
+            RaiseEvent DisplayChanged(Nothing, EventArgs.Empty)
+        End Sub
+
+        ''' <summary>Der Begriff, wie er angezeigt wird: übersetzt, wenn der Schalter „KI-Stichwörter
+        ''' in der Sprache der Oberfläche anzeigen“ an ist (Vorgabe), sonst englisch.</summary>
         Public Shared Function Display(canonical As String) As String
+            If Not AppSettingsService.Load().TranslateAiTags Then
+                Return If(canonical, "").Trim()
+            End If
+            Return Translated(canonical)
+        End Function
+
+        ''' <summary>Die Übersetzung in der aktuellen Sprache, unabhängig vom Schalter. Für den
+        ''' Wortvorrat der Suche: ein übersetztes Wort findet sein Bild auch dann, wenn die Anzeige
+        ''' englisch bleibt.</summary>
+        Public Shared Function Translated(canonical As String) As String
             Dim key = If(canonical, "").Trim()
             If key.Length = 0 Then Return ""
-            Dim translated As String = Nothing
-            If CurrentTable().DisplayByCanonical.TryGetValue(key, translated) Then Return translated
+            Dim shown As String = Nothing
+            If CurrentTable().DisplayByCanonical.TryGetValue(key, shown) Then Return shown
             ' Englisch ist der kanonische, portable Rückfall. Er zeigt einen echten Modellbegriff
             ' statt einer leeren Fläche, solange ein Sprachpaket einen Ausdruck nicht enthält oder
             ' es für die Sprache noch keines gibt.

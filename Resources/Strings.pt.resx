@@ -14477,4 +14477,10 @@
   <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
     <value>Neerlandês</value>
   </data>
+  <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
+    <value>Mostrar as palavras-chave de IA no idioma da interface</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
+    <value>Ligado: os termos reconhecidos são mostrados traduzidos quando existe um dicionário para o idioma. Desligado: são mostrados em inglês. Em ambos os casos pode pesquisar no idioma da interface ou em inglês; o idioma no XMP escolhe-se abaixo.</value>
+  </data>
 </root>

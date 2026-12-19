@@ -14522,4 +14522,10 @@
   <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
     <value>Belanda</value>
   </data>
+  <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
+    <value>Tampilkan kata kunci AI dalam bahasa antarmuka</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
+    <value>Aktif: istilah yang dikenali ditampilkan dalam terjemahan jika ada kamus untuk bahasa tersebut. Nonaktif: ditampilkan dalam bahasa Inggris. Dalam kedua kasus Anda dapat mencari dalam bahasa antarmuka atau bahasa Inggris; bahasa di XMP dipilih di bawah.</value>
+  </data>
 </root>

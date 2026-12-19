@@ -14497,4 +14497,10 @@
   <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
     <value>Dutch</value>
   </data>
+  <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
+    <value>Show AI keywords in the interface language</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
+    <value>On: recognised terms are shown translated where a dictionary exists for the language. Off: they are shown in English. Either way you can search in the interface language or in English; the language in XMP is chosen below.</value>
+  </data>
 </root>

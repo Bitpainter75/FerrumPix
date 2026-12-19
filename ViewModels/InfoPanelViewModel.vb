@@ -104,6 +104,8 @@ Namespace ViewModels
             ' drei Instanzen, alle so langlebig wie das Fenster (siehe InfoPanelRowSettings).
             AddHandler InfoPanelRowSettings.Changed, AddressOf RaiseRowVisibility
             AddHandler LocalizationService.LanguageChanged, AddressOf OnLanguageChanged
+            ' Ebenso der Schalter, ob KI-Stichwörter übersetzt angezeigt werden.
+            AddHandler AiTagLocalizationService.DisplayChanged, AddressOf OnLanguageChanged
         End Sub
 
         Private Sub OnLanguageChanged(sender As Object, e As EventArgs)

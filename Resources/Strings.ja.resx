@@ -14518,4 +14518,10 @@
   <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
     <value>オランダ語</value>
   </data>
+  <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
+    <value>AI キーワードをインターフェースの言語で表示</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
+    <value>オン：その言語の辞書がある場合、認識された語は翻訳して表示されます。オフ：英語で表示されます。どちらの場合もインターフェースの言語または英語で検索できます。XMP の言語は下で選びます。</value>
+  </data>
 </root>

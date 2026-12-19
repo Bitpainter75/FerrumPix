@@ -131,7 +131,8 @@ Namespace Services
                 If canonicals IsNot Nothing Then
                     For Each canonical In canonicals
                         words.Add(canonical)
-                        words.Add(AiTagLocalizationService.Display(canonical))
+                        ' Die Übersetzung immer, auch bei englischer Anzeige: die Suche findet beide.
+                        words.Add(AiTagLocalizationService.Translated(canonical))
                     Next
                 End If
             Catch ex As Exception

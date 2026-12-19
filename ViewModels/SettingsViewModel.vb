@@ -5593,6 +5593,22 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>KI-Stichwörter in der Sprache der Oberfläche anzeigen. Aus zeigt sie englisch;
+        ''' die Suche findet weiter beide Sprachen, die Sprache in XMP bleibt eigene Wahl.</summary>
+        Public Property TranslateAiTags As Boolean
+            Get
+                Return _translateAiTags
+            End Get
+            Set(value As Boolean)
+                If _translateAiTags = value Then Return
+                Me.RaiseAndSetIfChanged(_translateAiTags, value)
+                SaveCatalogIndexSettings()
+                AiTagLocalizationService.RaiseDisplayChanged()
+            End Set
+        End Property
+
+        Private _translateAiTags As Boolean = True
+
         Public ReadOnly Property CanSyncLocalAiTagsToXmp As Boolean
             Get
                 Return WriteAiTagsToXmp AndAlso Not ServerScanRunning
@@ -5782,6 +5798,7 @@ Namespace ViewModels
                                           s.AiTaggingMinimumConfidence = _aiTaggingMinimumConfidence
                                           s.WriteAiTagsToXmp = _writeAiTagsToXmp
                                           s.AiTagsXmpLanguage = _aiTagsXmpLanguage
+                                          s.TranslateAiTags = _translateAiTags
                                       End Sub)
         End Sub
 
@@ -5813,6 +5830,7 @@ Namespace ViewModels
             _aiTaggingMaximumTags = Math.Max(1, Math.Min(50, _appSettings.AiTaggingMaximumTags))
             _aiTaggingMinimumConfidence = Math.Max(0, Math.Min(100, _appSettings.AiTaggingMinimumConfidence))
             _writeAiTagsToXmp = _appSettings.WriteAiTagsToXmp
+            _translateAiTags = _appSettings.TranslateAiTags
             ' Gespeichert wie gelesen, auch ein Kürzel, das diese Fassung nicht kennt: es bliebe sonst
             ' beim nächsten Schreiben der Katalogeinstellungen nicht erhalten. Angezeigt und
             ' geschrieben wird dafür Englisch (SelectedAiTagsXmpLanguage, XmpWord).

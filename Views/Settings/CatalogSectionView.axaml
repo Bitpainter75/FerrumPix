@@ -491,6 +491,16 @@
                                                    Width="42" TextAlignment="Right" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Grid>
+                                <!-- Nur die Anzeige: die Suche findet beide Sprachen, die Sprache in
+                                     XMP ist eine eigene Wahl darunter. Nicht an AiTaggingEnabled
+                                     gebunden, vorhandene Stichwörter werden auch ohne Erkennung gezeigt. -->
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="KI-Stichwörter in der Sprache der Oberfläche anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="An: Die erkannten Begriffe erscheinen übersetzt, soweit es für die Sprache ein Wörterbuch gibt. Aus: Sie erscheinen englisch. Gesucht werden kann in beiden Fällen in der Sprache der Oberfläche wie englisch; die Sprache in XMP wählst du unten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding TranslateAiTags}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                </Grid>
                                 <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
                                     <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                         <TextBlock Text="KI-Stichwörter in XMP schreiben" FontSize="{DynamicResource FP.Font.Body}"/>

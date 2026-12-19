@@ -14518,4 +14518,10 @@
   <data name="Niederl_ndisch_1bf2f3ad" xml:space="preserve">
     <value>Nederländska</value>
   </data>
+  <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
+    <value>Visa AI-nyckelord på gränssnittets språk</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
+    <value>På: igenkända termer visas översatta om det finns en ordlista för språket. Av: de visas på engelska. I båda fallen kan du söka på gränssnittets språk eller på engelska; språket i XMP väljer du nedan.</value>
+  </data>
 </root>
