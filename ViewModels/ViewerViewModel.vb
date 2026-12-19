@@ -5261,7 +5261,7 @@ Namespace ViewModels
                 ' Eine zusaetzliche Variante ohne Katalogzeile (ihre Kachel stand noch in keiner
                 ' Galerie): ihre Angaben stehen in der Begleitdatei und kommen von dort.
                 If meta Is Nothing AndAlso item.IsVariant Then
-                    LibraryService.Instance.ImportFpxmpCatalogData(item.ItemPath)
+                    LibraryService.Instance.ImportFpxmpAndReconcileXmpMarks(item.ItemPath)
                     LibraryService.Instance.GetMetaForPaths({item.ItemPath}).TryGetValue(item.ItemPath, meta)
                 End If
                 If meta IsNot Nothing Then
@@ -5342,8 +5342,10 @@ Namespace ViewModels
 
             ' Eine vorhandene .fpxmp ist fuer RAW/PSD die portable Katalogquelle. Vor dem Laden der
             ' UI-Felder importieren, damit auch ein direkt im Viewer geoeffnetes Bild (ohne vorherigen
-            ' Galerie-Scan) sofort Bewertung, Favorit, Etikett und Stichwoerter zeigt.
-            If Not _isImmichSession Then LibraryService.Instance.ImportFpxmpCatalogData(imagePath)
+            ' Galerie-Scan) sofort Bewertung, Favorit, Etikett und Stichwoerter zeigt. Mit dem Abgleich
+            ' der XMP-Beistelldatei, sonst stuende eine dort draussen geaenderte Bewertung erst nach
+            ' dem Einlesen der Aufnahmedaten im Panel (LibraryService.ImportFpxmpAndReconcileXmpMarks).
+            If Not _isImmichSession Then LibraryService.Instance.ImportFpxmpAndReconcileXmpMarks(imagePath)
 
             ' Das Panel auf dieses Bild stellen. Personen und Ort holt es selbst; beim SELBEN Bild
             ' kehrt es sofort zurueck, und genau daran haengt preserveExistingTags - ein

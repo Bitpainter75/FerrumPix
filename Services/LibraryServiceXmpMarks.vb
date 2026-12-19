@@ -38,7 +38,13 @@ Namespace Services
     ''' Blick nach dem Update, neu dazugekommen, verschoben), wird nur ihr Stand vermerkt und wie
     ''' bisher nur Leeres gefuellt. Eine Angabe, die in der Datei fehlt, nimmt nichts weg (ein
     ''' fehlendes Etikett kann "entfernt" oder "nie geschrieben" heissen). Eine Bewertung -1 (so
-    ''' legen manche Programme "verworfen" ab) uebernimmt nur die Markierung, nie 0 Sterne.
+    ''' legen manche Programme "verworfen" ab) uebernimmt nur die Markierung, nie 0 Sterne; vergibt
+    ''' dasselbe Programm danach eine Bewertung von 0 oder mehr, ist die Ablehnung wieder
+    ''' aufgehoben (RejectLifted, vermerkt in XmpMarkSync.RejectFromRating). Eine Zeit der eigenen
+    ''' Aenderung muss mindestens <see cref="ForeignChangeTolerance"/> aelter sein als die fremde;
+    ''' fehlt sie, gilt die fremde nur ueber einem leeren Katalogwert oder einem, der dem letzten
+    ''' Stand der Datei entspricht (ForeignIsNewer). Die .fpxmp eines anderen Katalogs bringt ihre
+    ''' Schreibzeit als Zeit mit (ImportFpxmpCatalogData).
     '''
     ''' EIGENE SCHREIBVORGAENGE: Schreibt FerrumPix in die Beistelldatei, waehrend darin noch eine
     ''' fremde Aenderung steht, die kein Abgleich gesehen hat, haelt
@@ -59,7 +65,23 @@ Namespace Services
                     ")"
                 cmd.ExecuteNonQuery()
             End Using
+            AddMissingColumns(conn, "XmpMarkSync", XmpMarkSyncColumns)
         End Sub
+
+        ''' <summary>Spalten, die nach der ersten Fassung der Tabelle dazukamen.
+        ''' RejectFromRating: die vermerkte Markierung -1 kam allein aus einer Bewertung von -1
+        ''' (XmpSidecarData.RejectFromRating).</summary>
+        Private Shared ReadOnly XmpMarkSyncColumns As (Name As String, Sql As String)() = {
+            ("RejectFromRating", "INTEGER NOT NULL DEFAULT 0")
+        }
+
+        ''' <summary>Um so viel muss eine fremde Aenderung juenger sein als die eigene, damit sie
+        ''' gilt. Die Zeit der fremden Aenderung ist die Schreibzeit der Beistelldatei, die eigene
+        ''' kommt von der Uhr dieses Rechners: auf einer Freigabe (NAS, SMB) geht die Uhr des Servers
+        ''' anders, und FAT und exFAT speichern die Schreibzeit nur auf zwei Sekunden genau. Liegen
+        ''' beide Zeiten naeher beieinander, ist nicht zu sagen, welche juenger ist, und es bleibt
+        ''' beim Katalog.</summary>
+        Friend Shared ReadOnly ForeignChangeTolerance As TimeSpan = TimeSpan.FromSeconds(2)
 
         ''' <summary>Die Zeit einer eigenen Aenderung, wie sie in den *ChangedAt-Spalten steht.</summary>
         Private Shared Function LocalChangeStamp() As String
@@ -74,6 +96,9 @@ Namespace Services
             Public PickState As Integer?
             ''' <summary>Die Bewertung ist nur die Ablehnung (-1), keine Sternzahl.</summary>
             Public RatingIsReject As Boolean
+            ''' <summary>Die Markierung -1 kommt allein aus der Bewertung -1
+            ''' (XmpSidecarData.RejectFromRating).</summary>
+            Public RejectFromRating As Boolean
 
             Public Shared Function From(data As XmpSidecarService.XmpSidecarData) As XmpMarkValues
                 Dim result As New XmpMarkValues()
@@ -83,6 +108,18 @@ Namespace Services
                 If data.PickState.HasValue AndAlso data.PickState.Value <> 0 Then result.PickState = NormalizePickState(data.PickState.Value)
                 result.RatingIsReject = result.Rating.HasValue AndAlso result.Rating.Value = 0 AndAlso
                                         result.PickState.HasValue AndAlso result.PickState.Value = -1
+                result.RejectFromRating = data.RejectFromRating AndAlso result.PickState.HasValue AndAlso result.PickState.Value = -1
+                Return result
+            End Function
+
+            ''' <summary>Der Stand zum Vermerken: ist die Bewertung nur die Ablehnung, bleibt die
+            ''' Sternzahl des letzten Abgleichs vermerkt. Die Ablehnung sagt nichts ueber Sterne
+            ''' (RatingDiffers sieht sie nicht), und ohne das stuende nach ihr 0, ein vom letzten
+            ''' Stand uebernommener Katalogwert gaelte nicht mehr als "folgt der Datei"
+            ''' (ForeignIsNewer).</summary>
+            Public Function ToRecord(row As XmpMarkSyncRow) As XmpMarkValues
+                Dim result = Me
+                If RatingIsReject AndAlso row IsNot Nothing Then result.Rating = row.Rating
                 Return result
             End Function
         End Structure
@@ -92,11 +129,12 @@ Namespace Services
             Public ColorLabel As String
             Public PickState As Integer?
             Public PendingAt As String = ""
+            Public RejectFromRating As Boolean
         End Class
 
         Private Function ReadXmpMarkSync(conn As SqliteConnection, sidecarKey As String) As XmpMarkSyncRow
             Using cmd = conn.CreateCommand()
-                cmd.CommandText = "SELECT Rating, ColorLabel, PickState, PendingAt FROM XmpMarkSync WHERE SidecarPath=$k"
+                cmd.CommandText = "SELECT Rating, ColorLabel, PickState, PendingAt, RejectFromRating FROM XmpMarkSync WHERE SidecarPath=$k"
                 cmd.Parameters.AddWithValue("$k", sidecarKey)
                 Using reader = cmd.ExecuteReader()
                     If Not reader.Read() Then Return Nothing
@@ -108,6 +146,7 @@ Namespace Services
                     End If
                     If Not reader.IsDBNull(2) Then row.PickState = reader.GetInt32(2)
                     If Not reader.IsDBNull(3) Then row.PendingAt = reader.GetString(3)
+                    If Not reader.IsDBNull(4) Then row.RejectFromRating = reader.GetInt32(4) <> 0
                     Return row
                 End Using
             End Using
@@ -116,12 +155,13 @@ Namespace Services
         Private Shared Sub WriteXmpMarkSync(conn As SqliteConnection, sidecarKey As String, values As XmpMarkValues)
             Using cmd = conn.CreateCommand()
                 cmd.CommandText =
-                    "INSERT INTO XmpMarkSync(SidecarPath,Rating,ColorLabel,PickState,PendingAt) VALUES($k,$r,$c,$s,'') " &
-                    "ON CONFLICT(SidecarPath) DO UPDATE SET Rating=$r,ColorLabel=$c,PickState=$s,PendingAt=''"
+                    "INSERT INTO XmpMarkSync(SidecarPath,Rating,ColorLabel,PickState,PendingAt,RejectFromRating) VALUES($k,$r,$c,$s,'',$x) " &
+                    "ON CONFLICT(SidecarPath) DO UPDATE SET Rating=$r,ColorLabel=$c,PickState=$s,PendingAt='',RejectFromRating=$x"
                 cmd.Parameters.AddWithValue("$k", sidecarKey)
                 cmd.Parameters.AddWithValue("$r", If(values.Rating.HasValue, CObj(values.Rating.Value), DBNull.Value))
                 cmd.Parameters.AddWithValue("$c", If(values.ColorLabel IsNot Nothing, CObj(values.ColorLabel), DBNull.Value))
                 cmd.Parameters.AddWithValue("$s", If(values.PickState.HasValue, CObj(values.PickState.Value), DBNull.Value))
+                cmd.Parameters.AddWithValue("$x", If(values.RejectFromRating, 1, 0))
                 cmd.ExecuteNonQuery()
             End Using
         End Sub
@@ -139,14 +179,38 @@ Namespace Services
             Return current.PickState.HasValue AndAlso Not Nullable.Equals(current.PickState, row.PickState)
         End Function
 
+        ''' <summary>Hat das andere Programm eine Ablehnung, die es als Bewertung -1 abgelegt hatte,
+        ''' durch eine Bewertung von 0 oder mehr ersetzt? Dann ist die Ablehnung aufgehoben, auch
+        ''' wenn keine Markierung mehr in der Datei steht. Nur fuer eine Ablehnung, die beim letzten
+        ''' Abgleich allein aus der Bewertung kam; eine ausdrueckliche Markierung (xmpDM:good) hebt
+        ''' nur eine ausdrueckliche auf (<see cref="PickDiffers"/>).</summary>
+        Private Shared Function RejectLifted(current As XmpMarkValues, row As XmpMarkSyncRow) As Boolean
+            Return row.RejectFromRating AndAlso row.PickState.HasValue AndAlso row.PickState.Value = -1 AndAlso
+                   current.Rating.HasValue AndAlso Not current.PickState.HasValue
+        End Function
+
+        ''' <summary>Nennt die Datei etwas anderes als beim letzten Abgleich?</summary>
+        Private Shared Function MarksDiffer(current As XmpMarkValues, row As XmpMarkSyncRow) As Boolean
+            Return RatingDiffers(current, row) OrElse LabelDiffers(current, row) OrElse PickDiffers(current, row) OrElse
+                   RejectLifted(current, row)
+        End Function
+
         ''' <summary>Ist die fremde Aenderung (<paramref name="foreignAtUtc"/>) juenger als die
-        ''' eigene (<paramref name="localStamp"/>)? Keine eigene: ja. Eine eigene, die sich nicht
-        ''' lesen laesst: nein, im Zweifel bleibt der Katalog.</summary>
-        Private Shared Function ForeignIsNewer(foreignAtUtc As DateTime, localStamp As String) As Boolean
-            If String.IsNullOrWhiteSpace(localStamp) Then Return True
+        ''' eigene (<paramref name="localStamp"/>)?
+        '''
+        ''' Mit Zeit der eigenen: nur, wenn die fremde mehr als <see cref="ForeignChangeTolerance"/>
+        ''' juenger ist. Eine eigene, die sich nicht lesen laesst: nein.
+        '''
+        ''' OHNE Zeit der eigenen ist nicht bekannt, woher der Katalogwert kommt (Uebernahme aus
+        ''' einer Datei, eigene Aenderung von vor dem Vermerk der Zeiten). Dann nur, wenn der Katalog
+        ''' leer ist oder genau das traegt, was die Beistelldatei beim letzten Abgleich nannte
+        ''' (<paramref name="catalogFollowsSidecar"/>): dann hat sich seitdem nur draussen etwas
+        ''' geaendert. Sonst bleibt der Katalog, im Zweifel wird nichts ueberschrieben.</summary>
+        Private Shared Function ForeignIsNewer(foreignAtUtc As DateTime, localStamp As String, catalogFollowsSidecar As Boolean) As Boolean
+            If String.IsNullOrWhiteSpace(localStamp) Then Return catalogFollowsSidecar
             Dim local As DateTimeOffset
             If Not DateTimeOffset.TryParse(localStamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, local) Then Return False
-            Return foreignAtUtc.Ticks > local.UtcTicks
+            Return foreignAtUtc.Ticks > local.UtcTicks + ForeignChangeTolerance.Ticks
         End Function
 
         ''' <summary>Gleicht Bewertung, Etikett und Markierung der Datei <paramref name="filePath"/>
@@ -183,8 +247,9 @@ Namespace Services
                     Dim ratingChanged = RatingDiffers(current, row)
                     Dim labelChanged = LabelDiffers(current, row)
                     Dim pickChanged = PickDiffers(current, row)
-                    If Not ratingChanged AndAlso Not labelChanged AndAlso Not pickChanged Then
-                        If row.PendingAt.Length > 0 Then WriteXmpMarkSync(conn, sidecarKey, current)
+                    Dim rejectLiftedOutside = RejectLifted(current, row)
+                    If Not ratingChanged AndAlso Not labelChanged AndAlso Not pickChanged AndAlso Not rejectLiftedOutside Then
+                        If row.PendingAt.Length > 0 Then WriteXmpMarkSync(conn, sidecarKey, current.ToRecord(row))
                         Return taken
                     End If
 
@@ -222,15 +287,29 @@ Namespace Services
                         End Using
                     End Using
 
-                    If ratingChanged AndAlso ForeignIsNewer(foreignAt, ratingAt) AndAlso current.Rating.Value <> catalogRating Then
+                    ' Traegt der Katalog nichts oder genau das, was die Datei beim letzten Abgleich
+                    ' nannte? Nur dann zaehlt eine fremde Aenderung auch ohne Zeit der eigenen
+                    ' (ForeignIsNewer).
+                    Dim ratingFollows = catalogRating = 0 OrElse (row.Rating.HasValue AndAlso catalogRating = row.Rating.Value)
+                    Dim labelFollows = catalogLabel.Length = 0 OrElse String.Equals(catalogLabel, If(row.ColorLabel, ""), StringComparison.OrdinalIgnoreCase)
+                    Dim pickFollows = catalogPick = 0 OrElse (row.PickState.HasValue AndAlso catalogPick = row.PickState.Value)
+
+                    If ratingChanged AndAlso ForeignIsNewer(foreignAt, ratingAt, ratingFollows) AndAlso current.Rating.Value <> catalogRating Then
                         taken.Rating = current.Rating.Value
                     End If
-                    If labelChanged AndAlso ForeignIsNewer(foreignAt, labelAt) AndAlso
+                    If labelChanged AndAlso ForeignIsNewer(foreignAt, labelAt, labelFollows) AndAlso
                        Not String.Equals(current.ColorLabel, catalogLabel, StringComparison.OrdinalIgnoreCase) Then
                         taken.ColorLabel = current.ColorLabel
                     End If
-                    If pickChanged AndAlso ForeignIsNewer(foreignAt, pickAt) AndAlso current.PickState.Value <> catalogPick Then
+                    If pickChanged AndAlso ForeignIsNewer(foreignAt, pickAt, pickFollows) AndAlso current.PickState.Value <> catalogPick Then
                         taken.PickState = current.PickState.Value
+                    End If
+                    ' Die Ablehnung, die aus der Bewertung -1 dieser Datei kam, hebt eine spaetere
+                    ' Bewertung von 0 oder mehr dort wieder auf (RejectLifted). Nur wenn der Katalog
+                    ' noch verworfen traegt und die eigene Markierung nicht juenger ist: eine eigene
+                    ' Ablehnung danach bleibt.
+                    If rejectLiftedOutside AndAlso catalogPick = -1 AndAlso ForeignIsNewer(foreignAt, pickAt, pickFollows) Then
+                        taken.PickState = 0
                     End If
 
                     If taken.Any Then
@@ -267,7 +346,7 @@ Namespace Services
                                     ((taken.Rating.HasValue AndAlso ownSidecarCatalog.Rating.HasValue) OrElse
                                      (taken.ColorLabel IsNot Nothing AndAlso ownSidecarCatalog.ColorLabel IsNot Nothing) OrElse
                                      (taken.PickState.HasValue AndAlso ownSidecarCatalog.PickState.HasValue))
-                    If Not staysOpen Then WriteXmpMarkSync(conn, sidecarKey, current)
+                    If Not staysOpen Then WriteXmpMarkSync(conn, sidecarKey, current.ToRecord(row))
                 End Using
 
                 ' Die .fpxmp auch dann nachziehen, wenn nichts mehr zu uebernehmen war: ein frueherer
@@ -285,6 +364,155 @@ Namespace Services
                 Return New XmpMarksTaken()
             End Try
             Return taken
+        End Function
+
+        ' ---------------------------------------------------------------- Umzug und Aufraeumen
+
+        ''' <summary>Die Schluessel, unter denen die XMP-Beistelldateien des Bildes
+        ''' <paramref name="imageKey"/> (Katalogform) in XmpMarkSync stehen koennen, je mit ihrer
+        ''' Endung: angehaengt ("foto.cr2.xmp") und ersetzt ("foto.xmp", IsReplaced), die Endung klein
+        ''' und gross (XmpSidecarService.FindSidecar). Ohne Doppel.</summary>
+        Private Shared Function XmpMarkSyncKeysFor(imageKey As String) As List(Of (Key As String, Ext As String, IsReplaced As Boolean))
+            Dim result As New List(Of (Key As String, Ext As String, IsReplaced As Boolean))()
+            If String.IsNullOrEmpty(imageKey) Then Return result
+            Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
+            Dim stem = imageKey
+            Try
+                stem = Path.ChangeExtension(imageKey, Nothing)
+            Catch
+            End Try
+            For Each form In {(imageKey, False), (stem, True)}
+                If String.IsNullOrEmpty(form.Item1) Then Continue For
+                For Each ext In {".xmp", ".XMP"}
+                    Dim key = PathKey(form.Item1 & ext)
+                    If seen.Add(key) Then result.Add((key, ext, form.Item2))
+                Next
+            Next
+            Return result
+        End Function
+
+        ''' <summary>Der Vermerk des Abgleichs zieht mit, wenn eine Datei oder ein Ordner umzieht
+        ''' (MoveCatalogEntries, in dessen Transaktion). Ohne ihn saehe der naechste Abgleich die
+        ''' Beistelldatei am neuen Ort zum ersten Mal und vermerkte nur ihren Stand: eine fremde
+        ''' Aenderung, die vor dem Umzug noch nicht abgeglichen war, ginge verloren, und der alte
+        ''' Vermerk bliebe als Leiche stehen. <paramref name="source"/> und
+        ''' <paramref name="target"/> in Katalogform, ohne Trennzeichen am Ende.
+        '''
+        ''' Ein Ordner: alles darunter, ueber den Bereich des Primaerschluessels. Eine Datei: die
+        ''' Beistelldateien des Bildes selbst (<see cref="XmpMarkSyncKeysFor"/>), mit dem Namen des
+        ''' Ziels und derselben Schreibweise der Endung. Was am Ziel steht, weicht wie in den
+        ''' uebrigen Tabellen.</summary>
+        Private Shared Function MoveXmpMarkSync(conn As SqliteConnection, tx As SqliteTransaction,
+                                                source As String, target As String, targetIsFolder As Boolean) As Integer
+            Dim moved = 0
+            Dim separator = Path.DirectorySeparatorChar
+            Dim upperChar = ChrW(AscW(separator) + 1)
+            Using del = conn.CreateCommand()
+                del.Transaction = tx
+                del.CommandText = "DELETE FROM XmpMarkSync WHERE SidecarPath >= $from AND SidecarPath < $to"
+                del.Parameters.AddWithValue("$from", target & separator)
+                del.Parameters.AddWithValue("$to", target & upperChar)
+                del.ExecuteNonQuery()
+            End Using
+            Using upd = conn.CreateCommand()
+                upd.Transaction = tx
+                upd.CommandText = "UPDATE XmpMarkSync SET SidecarPath = $target || substr(SidecarPath, $cut) " &
+                                  "WHERE SidecarPath >= $from AND SidecarPath < $to"
+                upd.Parameters.AddWithValue("$target", target)
+                upd.Parameters.AddWithValue("$cut", source.Length + 1)
+                upd.Parameters.AddWithValue("$from", source & separator)
+                upd.Parameters.AddWithValue("$to", source & upperChar)
+                moved += upd.ExecuteNonQuery()
+            End Using
+            If targetIsFolder Then Return moved
+            Dim targetStem = target
+            Try
+                targetStem = Path.ChangeExtension(target, Nothing)
+            Catch
+            End Try
+            For Each entry In XmpMarkSyncKeysFor(source)
+                Dim newBase = If(entry.IsReplaced, targetStem, target)
+                Dim newKey = PathKey(newBase & entry.Ext)
+                If String.Equals(newKey, entry.Key, StringComparison.Ordinal) Then Continue For
+                Using exists = conn.CreateCommand()
+                    exists.Transaction = tx
+                    exists.CommandText = "SELECT 1 FROM XmpMarkSync WHERE SidecarPath=$old"
+                    exists.Parameters.AddWithValue("$old", entry.Key)
+                    If exists.ExecuteScalar() Is Nothing Then Continue For
+                End Using
+                Using cmd = conn.CreateCommand()
+                    cmd.Transaction = tx
+                    cmd.CommandText = "DELETE FROM XmpMarkSync WHERE SidecarPath=$new; " &
+                                      "UPDATE XmpMarkSync SET SidecarPath=$new WHERE SidecarPath=$old"
+                    cmd.Parameters.AddWithValue("$new", newKey)
+                    cmd.Parameters.AddWithValue("$old", entry.Key)
+                    cmd.ExecuteNonQuery()
+                    moved += 1
+                End Using
+            Next
+            Return moved
+        End Function
+
+        ''' <summary>Raeumt die Vermerke des Abgleichs zu Bildern weg, deren Katalogzeilen gerade
+        ''' entfernt werden (DeleteRowsForPaths). Die angehaengte Form gehoert dem Bild allein; die
+        ''' ersetzte ("foto.xmp") kann einem anderen Bild desselben Stamms gehoeren und geht nur, wenn
+        ''' es die Datei nicht mehr gibt.</summary>
+        Private Shared Sub DeleteXmpMarkSyncForImages(conn As SqliteConnection, tx As SqliteTransaction,
+                                                      imageKeys As IEnumerable(Of String))
+            Using cmd = conn.CreateCommand()
+                cmd.Transaction = tx
+                cmd.CommandText = "DELETE FROM XmpMarkSync WHERE SidecarPath=$k"
+                Dim keyParam = cmd.Parameters.Add("$k", SqliteType.Text)
+                For Each imageKey In imageKeys
+                    For Each entry In XmpMarkSyncKeysFor(imageKey)
+                        If entry.IsReplaced Then
+                            Dim stillThere = False
+                            Try
+                                stillThere = File.Exists(entry.Key)
+                            Catch
+                            End Try
+                            If stillThere Then Continue For
+                        End If
+                        keyParam.Value = entry.Key
+                        cmd.ExecuteNonQuery()
+                    Next
+                Next
+            End Using
+        End Sub
+
+        ''' <summary>Fuer den Pruefstand: der Vermerk einer Beistelldatei als Text
+        ''' ("Rating|ColorLabel|PickState|RejectFromRating"), Nothing ohne Vermerk.</summary>
+        Friend Function XmpMarkSyncSnapshot(sidecarPath As String) As String
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Dim row = ReadXmpMarkSync(conn, PathKey(sidecarPath))
+                If row Is Nothing Then Return Nothing
+                Return String.Join("|", If(row.Rating.HasValue, row.Rating.Value.ToString(CultureInfo.InvariantCulture), ""),
+                                   If(row.ColorLabel, ""),
+                                   If(row.PickState.HasValue, row.PickState.Value.ToString(CultureInfo.InvariantCulture), ""),
+                                   If(row.RejectFromRating, "1", "0"))
+            End Using
+        End Function
+
+        ''' <summary>Fuer Betrachter und Editor beim Oeffnen eines Bildes: die .fpxmp in den Katalog
+        ''' (<see cref="ImportFpxmpCatalogData"/>) und gleich danach der Abgleich mit der
+        ''' XMP-Beistelldatei, in derselben Reihenfolge und mit denselben Regeln wie der Katalogindex
+        ''' (FileCatalogImportService): nur die Katalogspalte, neben dem Foto wird nichts
+        ''' geschrieben. Ohne den Abgleich hier zeigte das Panel zuerst den alten Wert und erst nach
+        ''' dem Einlesen der Aufnahmedaten im Hintergrund den uebernommenen. Wirft nie.</summary>
+        Public Function ImportFpxmpAndReconcileXmpMarks(filePath As String) As RawSidecarService.RawSidecarCatalogData
+            Dim fpxmpCatalog = ImportFpxmpCatalogData(filePath)
+            If String.IsNullOrWhiteSpace(filePath) OrElse VariantKey.IsVariant(filePath) OrElse IsServerPseudoPath(filePath) Then Return fpxmpCatalog
+            Try
+                Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
+                If Not String.IsNullOrEmpty(sidecarPath) Then
+                    ReconcileXmpMarks(filePath, sidecarPath, XmpSidecarService.ReadSidecar(sidecarPath),
+                                      writeOwnSidecar:=False, ownSidecarCatalog:=fpxmpCatalog)
+                End If
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Library.ImportFpxmpAndReconcileXmpMarks", ex)
+            End Try
+            Return fpxmpCatalog
         End Function
 
         ''' <summary>Vor einem eigenen Schreiben, das Bewertung und Etikett aus dem Katalog in die
@@ -321,10 +549,9 @@ Namespace Services
                     Dim row = library.ReadXmpMarkSync(conn, sidecarKey)
                     If row IsNot Nothing AndAlso row.PendingAt.Length > 0 Then Return
                     Dim previous = XmpMarkValues.From(XmpSidecarService.ReadSidecarBytes(before))
-                    If row Is Nothing OrElse
-                       (Not RatingDiffers(previous, row) AndAlso Not LabelDiffers(previous, row) AndAlso Not PickDiffers(previous, row)) Then
+                    If row Is Nothing OrElse Not MarksDiffer(previous, row) Then
                         ' Ohne Vermerk ist das derselbe Stand, den der erste Abgleich vermerkt haette.
-                        WriteXmpMarkSync(conn, sidecarKey, XmpMarkValues.From(XmpSidecarService.ReadSidecarBytes(after)))
+                        WriteXmpMarkSync(conn, sidecarKey, XmpMarkValues.From(XmpSidecarService.ReadSidecarBytes(after)).ToRecord(row))
                         Return
                     End If
                     Using cmd = conn.CreateCommand()

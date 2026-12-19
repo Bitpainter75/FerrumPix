@@ -469,7 +469,8 @@ Namespace ViewModels
             reset.Exposure = ImageAdjustments.ForUneditedRaw(
                 If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
                 forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion,
-                withCaptureWhiteBalance:=False).Exposure
+                withCaptureWhiteBalance:=False, withCameraProfileDefault:=False).Exposure
+            ' Fuer das gewaehlte Profil, ohne die Profilvorgabe der Kamera (CalibrationStartValues).
             Dim calibration = CalibrationStartValues()
             reset.CalibrationRedHue = calibration.CalibrationRedHue
             reset.CalibrationRedSaturation = calibration.CalibrationRedSaturation

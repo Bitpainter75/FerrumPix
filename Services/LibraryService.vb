@@ -1720,18 +1720,36 @@ Namespace Services
                    String.Equals(currentColorLabel, colorLabel, StringComparison.OrdinalIgnoreCase) AndAlso tagsMatch Then
                     Return data
                 End If
+                ' DIE ZEIT DER AENDERUNG kommt mit: was sich durch die .fpxmp aendert, hat ein anderer
+                ' Katalog (oder ein anderer Rechner) zur Schreibzeit der Datei gesetzt. Sie steht in
+                ' den *ChangedAt-Spalten wie eine eigene Aenderung, damit eine aeltere fremde Aenderung
+                ' in der XMP-Beistelldatei den Wert nicht ueberschreibt (LibraryServiceXmpMarks.vb,
+                ' ForeignIsNewer). Ein unveraenderter Wert behaelt seine Zeit.
+                Dim changedAt = File.GetLastWriteTimeUtc(RawSidecarService.SidecarPathFor(filePath)).ToString("o", CultureInfo.InvariantCulture)
+                Dim newRating = Math.Max(0, Math.Min(5, rating))
+                Dim newLabel = If(colorLabel, "")
+                Dim newPick = NormalizePickState(pick)
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using cmd = conn.CreateCommand()
                         cmd.CommandText =
-                            "INSERT INTO ImageMeta(FilePath,Rating,IsFavorite,ColorLabel,Tags,PickState) VALUES($p,$r,$f,$c,$t,$s) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r,IsFavorite=$f,ColorLabel=$c,Tags=$t,PickState=$s"
+                            "INSERT INTO ImageMeta(FilePath,Rating,IsFavorite,ColorLabel,Tags,PickState,RatingChangedAt,ColorLabelChangedAt,PickStateChangedAt) " &
+                            "VALUES($p,$r,$f,$c,$t,$s,$ra,$la,$pa) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r,IsFavorite=$f,ColorLabel=$c,Tags=$t,PickState=$s," &
+                            "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END," &
+                            "ColorLabelChangedAt=CASE WHEN lower(IFNULL(ImageMeta.ColorLabel,''))=lower($c) THEN ImageMeta.ColorLabelChangedAt ELSE $at END," &
+                            "PickStateChangedAt=CASE WHEN IFNULL(ImageMeta.PickState,0)=$s THEN ImageMeta.PickStateChangedAt ELSE $at END"
                         cmd.Parameters.AddWithValue("$p", PathKey(filePath))
-                        cmd.Parameters.AddWithValue("$r", Math.Max(0, Math.Min(5, rating)))
+                        cmd.Parameters.AddWithValue("$r", newRating)
                         cmd.Parameters.AddWithValue("$f", If(favorite, 1, 0))
-                        cmd.Parameters.AddWithValue("$c", If(colorLabel, ""))
+                        cmd.Parameters.AddWithValue("$c", newLabel)
                         cmd.Parameters.AddWithValue("$t", String.Join(",", If(tags, New List(Of String)())))
-                        cmd.Parameters.AddWithValue("$s", NormalizePickState(pick))
+                        cmd.Parameters.AddWithValue("$s", newPick)
+                        cmd.Parameters.AddWithValue("$at", changedAt)
+                        ' Eine neue Zeile: die Zeit nur bei einem Wert, leer bleibt ohne Zeit.
+                        cmd.Parameters.AddWithValue("$ra", If(newRating <> 0, CObj(changedAt), DBNull.Value))
+                        cmd.Parameters.AddWithValue("$la", If(newLabel.Length > 0, CObj(changedAt), DBNull.Value))
+                        cmd.Parameters.AddWithValue("$pa", If(newPick <> 0, CObj(changedAt), DBNull.Value))
                         cmd.ExecuteNonQuery()
                     End Using
                 End Using
@@ -2355,6 +2373,9 @@ Namespace Services
                                 moved += exact.ExecuteNonQuery()
                             End Using
                         Next
+                        ' Der Vermerk des Abgleichs mit den XMP-Beistelldateien zieht mit
+                        ' (LibraryServiceXmpMarks.vb); er zaehlt nicht zu den Katalogzeilen.
+                        MoveXmpMarkSync(conn, tx, source, target, Directory.Exists(newPath))
                         tx.Commit()
                     End Using
                 End Using
@@ -3027,6 +3048,14 @@ Namespace Services
                         cmd.Parameters.AddWithValue("$p", prefix)
                         removed = cmd.ExecuteNonQuery()
                     End Using
+                    ' Der Vermerk des Abgleichs mit den XMP-Beistelldateien (LibraryServiceXmpMarks.vb):
+                    ' ohne Katalogzeile beginnt der Abgleich wieder mit dem ersten Blick.
+                    Using cmd = conn.CreateCommand()
+                        cmd.Transaction = tx
+                        cmd.CommandText = "DELETE FROM XmpMarkSync WHERE SidecarPath LIKE $p" & LikeEscapeClause
+                        cmd.Parameters.AddWithValue("$p", prefix)
+                        cmd.ExecuteNonQuery()
+                    End Using
                     Using cmd = conn.CreateCommand()
                         cmd.Transaction = tx
                         cmd.CommandText =
@@ -3070,7 +3099,7 @@ Namespace Services
                     Using cmd = conn.CreateCommand()
                         cmd.Transaction = tx
                         cmd.CommandText = "DELETE FROM Face; DELETE FROM Person; DELETE FROM ScannedImage;" &
-                                          "DELETE FROM AiImageTag; DELETE FROM AiTagScan;"
+                                          "DELETE FROM AiImageTag; DELETE FROM AiTagScan; DELETE FROM XmpMarkSync;"
                         cmd.ExecuteNonQuery()
                     End Using
                     Using cmd = conn.CreateCommand()
@@ -3334,6 +3363,8 @@ Namespace Services
                         cmd.ExecuteNonQuery()
                     Next
                 End Using
+                ' Der Vermerk des Abgleichs mit den XMP-Beistelldateien (LibraryServiceXmpMarks.vb).
+                DeleteXmpMarkSyncForImages(conn, transaction, paths)
                 transaction.Commit()
             End Using
             InvalidateAiTagPresence()

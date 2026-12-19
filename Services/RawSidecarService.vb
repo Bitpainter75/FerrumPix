@@ -2356,10 +2356,12 @@ Namespace Services
         ''' <paramref name="withCaptureWhiteBalance"/> False fuer den blossen Vergleich: der
         ''' Aufnahme-Anker gehoert der Datei und zaehlt dort nicht (ImageAdjustments.ForUneditedRaw).</summary>
         Public Shared Function StartValuesFor(path As String, Optional chdkVersion As Integer = -1,
-                                              Optional withCaptureWhiteBalance As Boolean = True) As ImageAdjustments
+                                              Optional withCaptureWhiteBalance As Boolean = True,
+                                              Optional withCameraProfileDefault As Boolean = True) As ImageAdjustments
             Dim file = VariantKey.FileOf(path)
             Return If(RawPreviewService.IsSupportedRaw(file),
-                      ImageAdjustments.ForUneditedRaw(file, chdkVersion:=chdkVersion, withCaptureWhiteBalance:=withCaptureWhiteBalance),
+                      ImageAdjustments.ForUneditedRaw(file, chdkVersion:=chdkVersion, withCaptureWhiteBalance:=withCaptureWhiteBalance,
+                                                      withCameraProfileDefault:=withCameraProfileDefault),
                       New ImageAdjustments())
         End Function
 
@@ -2393,12 +2395,18 @@ Namespace Services
         ''' steht: traegt die Datei den Vermerk "bearbeitet", gilt er
         ''' (<paramref name="editedMark"/>, bei einer Variante der ihre); sonst der nachsichtige
         ''' Vergleich mit den Startwerten derselben Fassung. EINE Stelle fuer die Anzeige und fuer
-        ''' die Fassung der CHDK-Entwicklung beim Lesen (<see cref="ApplyChdkVersionOnRead"/>).</summary>
+        ''' die Fassung der CHDK-Entwicklung beim Lesen (<see cref="ApplyChdkVersionOnRead"/>).
+        '''
+        ''' Verglichen wird mit den Startwerten OHNE die Profilvorgabe der Kamera
+        ''' (CameraProfileDefaults): eine Datei ohne Vermerk stammt aus der Zeit davor, ihr
+        ''' unbearbeitetes Rezept steht im Standard mit der Kalibrierung je Modell. Mit der Vorgabe
+        ''' verglichen gaelte sie als bearbeitet, sobald eine Vorgabe fuer ihre Kamera besteht.</summary>
         Private Shared Function IsEditedByRule(path As String, adjustments As ImageAdjustments, editedMark As Boolean?) As Boolean
             If editedMark.HasValue Then Return editedMark.Value
             If CarriesNoRecipe(adjustments, editedMark) Then Return False
             Return adjustments IsNot Nothing AndAlso
-                   adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion, withCaptureWhiteBalance:=False), lenient:=True)
+                   adjustments.IsEditedComparedTo(StartValuesFor(path, adjustments.ChdkDevelopmentVersion, withCaptureWhiteBalance:=False,
+                                                                 withCameraProfileDefault:=False), lenient:=True)
         End Function
 
         ''' <summary>Traegt die Begleitdatei gar kein Rezept, nur Sterne, Etikett, Favorit, Stichwoerter,
@@ -2485,7 +2493,7 @@ Namespace Services
             If Not RawDecodeService.HasDevelopmentVersion(file) Then Return
             If IsEditedByRule(rawPath, adjustments, editedMark) Then Return
             ' Gebraucht werden nur Fassung und Belichtung, keine Farbfakten.
-            Dim start = ImageAdjustments.ForUneditedRaw(file, withCaptureWhiteBalance:=False)
+            Dim start = ImageAdjustments.ForUneditedRaw(file, withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
             adjustments.ChdkDevelopmentVersion = start.ChdkDevelopmentVersion
             adjustments.Exposure = start.Exposure
         End Sub

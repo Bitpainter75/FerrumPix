@@ -2745,11 +2745,19 @@ Namespace Services
         ''' Weissabgleichmodell weg. Nur fuer Aufrufer, die diese Felder nicht lesen, etwa den
         ''' Vergleich mit den Startwerten (sie gehoeren der Datei, FileOwnedPropertyNames): dann
         ''' braucht es keine Farbfakten, und bei den Formaten, die dafuer entpackt werden, wartet
-        ''' niemand an der Decode-Schleuse.</para></summary>
+        ''' niemand an der Decode-Schleuse.</para>
+        '''
+        ''' <para><paramref name="withCameraProfileDefault"/> False laesst das Kameraprofil weg, das
+        ''' der Nutzer fuer das Kameramodell als Vorgabe gewaehlt hat (CameraProfileDefaults). Das
+        ''' Ergebnis sind dann die Startwerte im Standard, MIT der Kalibrierung je Modell: der
+        ''' Startwert der Kalibrierung fuer das Standardprofil (Zuruecksetzen der Kalibrierung,
+        ''' Profilwechsel, Einfuegen) und der Vergleich aelterer Beistelldateien ohne Vermerk
+        ''' "bearbeitet". True, die Vorgabe, ist der Startzustand des unbearbeiteten Bildes.</para></summary>
         Public Shared Function ForUneditedRaw(Optional path As String = Nothing,
                                               Optional forNegative As Boolean = False,
                                               Optional chdkVersion As Integer = -1,
-                                              Optional withCaptureWhiteBalance As Boolean = True) As ImageAdjustments
+                                              Optional withCaptureWhiteBalance As Boolean = True,
+                                              Optional withCameraProfileDefault As Boolean = True) As ImageAdjustments
             ' Der Startwert der Farbrauschminderung kommt aus den Einstellungen (RAW-Entwicklung), ab
             ' Werk 25, 0 heisst aus; die grobe Stufe steht fest auf 0. Die Farbrauschminderung laeuft
             ' bei jedem Bildwechsel mit; wer auf einem langsamen Rechner arbeitet, kann sie dort
@@ -2800,8 +2808,11 @@ Namespace Services
             If stops <> 0.0 Then values.Exposure = CSng(stops * ExposurePointsPerStop)
             ' Das Kameraprofil, das der Nutzer fuer dieses Kameramodell als Vorgabe gewaehlt hat
             ' (CameraProfileDefaults). Nur hier, also nur ohne Rezept; ohne Vorgabe bleibt es beim
-            ' Standard wie vorher. Beim Negativ nicht: dort wirkt kein Profil (linearer Weg).
-            Dim profileDefault = If(forNegative, Nothing, CameraProfileDefaults.ForFile(path, settings))
+            ' Standard wie vorher. Beim Negativ nicht: dort wirkt kein Profil (linearer Weg). Fehlt
+            ' die Profildatei der Vorgabe, gilt sie nicht, und das Bild startet wie ohne Vorgabe
+            ' (CameraProfileDefaults.UsableForFile).
+            Dim profileDefault = If(forNegative OrElse Not withCameraProfileDefault, Nothing,
+                                    CameraProfileDefaults.UsableForFile(path, settings))
             If profileDefault IsNot Nothing Then CameraProfileDefaults.ApplyTo(values, profileDefault)
             ' Die Kamera-Farbkalibrierung ist dieselbe sichtbare Reglergruppe wie im Editor.
             ' Sie bleibt eine optionale Vorgabe und wird nie in ein vorhandenes Rezept gemischt.
@@ -3275,7 +3286,9 @@ Namespace Services
         ''' Nur mit der Einstellung, die diese Startwerte setzt.</summary>
         Private Sub FollowCameraProfileStart(path As String, before As String)
             If Not AppSettingsService.Load().UseCameraColorTable Then Return
-            Dim model = ForUneditedRaw(path, withCaptureWhiteBalance:=False)
+            ' Die Kalibrierung je Modell, also die Startwerte im Standard: eine Profilvorgabe der
+            ' Kamera aendert nichts daran, wohin die Regler ohne Profil gehoeren.
+            Dim model = ForUneditedRaw(path, withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
             Dim hadProfile = Not String.IsNullOrEmpty(before)
             Dim Move = Function(current As Single, modelStart As Single) As Single
                            Dim oldStart = If(hadProfile, 0.0F, modelStart)

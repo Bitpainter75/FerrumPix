@@ -7634,8 +7634,11 @@ Namespace ViewModels
             If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return
             If Not RawPreviewService.IsSupportedRaw(RenderSourcePath) Then Return
             ' Nur Belichtung und Kalibrierung, keine Farbfakten (der Anker bleibt, wie er ist).
-            Dim before = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=Not toNegative, chdkVersion:=_chdkDevelopmentVersion, withCaptureWhiteBalance:=False)
-            Dim after = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=toNegative, chdkVersion:=_chdkDevelopmentVersion, withCaptureWhiteBalance:=False)
+            ' Ohne die Profilvorgabe der Kamera, wie CalibrationStartValues.
+            Dim before = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=Not toNegative, chdkVersion:=_chdkDevelopmentVersion,
+                                                         withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
+            Dim after = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=toNegative, chdkVersion:=_chdkDevelopmentVersion,
+                                                        withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
             Const tolerance As Double = 0.0001
 
             If Math.Abs(_exposure - before.Exposure) < tolerance AndAlso
@@ -23350,8 +23353,9 @@ Namespace ViewModels
 
         Private Sub LoadLibraryMeta(imagePath As String)
             ' Auch beim direkten Oeffnen ohne Galerie-Scan zuerst den portablen .fpxmp-Katalog
-            ' einlesen; das Panel spiegelt danach denselben Stand wie die Sidecar.
-            LibraryService.Instance.ImportFpxmpCatalogData(ItemPathFor(imagePath))
+            ' einlesen; das Panel spiegelt danach denselben Stand wie die Sidecar. Mit dem Abgleich der
+            ' XMP-Beistelldatei wie im Betrachter (LibraryService.ImportFpxmpAndReconcileXmpMarks).
+            LibraryService.Instance.ImportFpxmpAndReconcileXmpMarks(ItemPathFor(imagePath))
             ' Das Panel auf dieses Bild stellen: Personen und Ort holt es selbst.
             InfoPanel.ShowItem(EnsureInfoItem(imagePath))
             ' Ueber ApplyOwnedState, nicht ueber die Eigenschaften: die Werte kommen gerade aus dem
@@ -29870,6 +29874,21 @@ Namespace ViewModels
             Dim tcaBlueBefore = _lensTcaBlue
             ResetAdjustmentsInternal()
             ClearCameraProfileFields()
+            ' Die Startwerte des UNBEARBEITETEN Bildes, samt der Profilvorgabe der Kamera
+            ' (CameraProfileDefaults): alle Bearbeitungen zurueck heisst genau das Bild, das ohne
+            ' Rezept geoeffnet wird. Ohne Farbfakten: den Anker hat ResetAdjustmentsInternal schon
+            ' gesetzt (EnsureCaptureWhiteBalanceAnchor), mit Profil kommt er gleich aus dessen
+            ' Matrizen, wie bei ForUneditedRaw.
+            Dim startValues As ImageAdjustments = Nothing
+            If RawPreviewService.IsSupportedRaw(RenderSourcePath) Then
+                startValues = ImageAdjustments.ForUneditedRaw(RenderSourcePath, withCaptureWhiteBalance:=False)
+                If Not String.IsNullOrEmpty(startValues.CameraProfile) Then
+                    _cameraProfile = startValues.CameraProfile
+                    _cameraProfileName = If(startValues.CameraProfileName, "")
+                    _cameraProfileDigest = If(startValues.CameraProfileDigest, "")
+                    UpdateWhiteBalanceAnchorForProfile()
+                End If
+            End If
             ' Die Farbsaeume gehen auf die Startwerte dieses Bildes: was die Automatik beim Oeffnen
             ' gemessen hat, ist keine Bearbeitung und gehoert zum unbearbeiteten Bild.
             ApplyChromaticAberrationStart()
@@ -29892,6 +29911,11 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(RawCameraAspectCropEnabled))
                 RebuildWorkingImageForLens()
             End If
+            ' Die Profilauswahl zeigt das Profil, mit dem jetzt entwickelt wird.
+            If Not String.Equals(cameraProfileBefore, _cameraProfile, StringComparison.Ordinal) Then
+                RaiseCameraProfileChanged()
+                RefreshCameraProfileOptions()
+            End If
             ' EINE RAW KEHRT ZU IHREN STARTWERTEN ZURUECK, nicht zu lauter Nullen. Geoeffnet ohne
             ' Rezept beginnt sie mit ImageAdjustments.ForUneditedRaw; stuenden hier die Nullen,
             ' saehe das "Original" fleckiger aus als beim ersten Oeffnen, und ein Speichern
@@ -29900,32 +29924,30 @@ Namespace ViewModels
             ' Belichtung, und die haengt an der DATEI. Ohne den Pfad spraenge eine DNG, die eine halbe
             ' Stufe weniger verlangt, beim Zuruecksetzen genau um diese Stufe heller - derselbe
             ' Fehler, gegen den der Startwert gebaut ist.
-            If RawPreviewService.IsSupportedRaw(RenderSourcePath) Then
-                ' Ohne Farbfakten: den Anker hat ResetAdjustmentsInternal schon gesetzt
-                ' (EnsureCaptureWhiteBalanceAnchor), hier werden nur die Reglerwerte gelesen.
-                Dim startwerte = ImageAdjustments.ForUneditedRaw(RenderSourcePath, withCaptureWhiteBalance:=False)
-                _farbrauschGrob = startwerte.FarbrauschGrob
+            If startValues IsNot Nothing Then
+                ' Die Startwerte von oben; hier werden nur die Reglerwerte gelesen.
+                _farbrauschGrob = startValues.FarbrauschGrob
                 ' Beide Farbrausch-Startwerte kommen aus den Einstellungen; ohne diese Zeile fiele
                 ' "Farbrauschen" beim Zuruecksetzen auf null statt auf seinen Startwert.
-                _colorNoiseReduction = startwerte.ColorNoiseReduction
-                _colorNoiseModel = startwerte.ColorNoiseModel
+                _colorNoiseReduction = startValues.ColorNoiseReduction
+                _colorNoiseModel = startValues.ColorNoiseModel
                 _colorNoiseModelBeforeZero = -1
                 ' Ebenso Schaerfe und Rauschen, sobald dort ein Startwert eingestellt ist.
-                _sharpness = startwerte.Sharpness
-                _sharpenDetail = startwerte.SharpenDetail
-                _sharpenNoiseThreshold = startwerte.SharpenNoiseThreshold
-                _sharpenNoiseThresholdModel = startwerte.SharpenNoiseThresholdModel
-                _noiseReduction = startwerte.NoiseReduction
-                _exposure = startwerte.Exposure
+                _sharpness = startValues.Sharpness
+                _sharpenDetail = startValues.SharpenDetail
+                _sharpenNoiseThreshold = startValues.SharpenNoiseThreshold
+                _sharpenNoiseThresholdModel = startValues.SharpenNoiseThresholdModel
+                _noiseReduction = startValues.NoiseReduction
+                _exposure = startValues.Exposure
                 ' Die Kamera-Farbkalibrierung gehoert genauso zum Startwert: ohne diese Zeilen
                 ' verloere eine RAW beim Zuruecksetzen ihre modellabhaengige Farbe.
-                _calibrationRedHue = startwerte.CalibrationRedHue
-                _calibrationRedSaturation = startwerte.CalibrationRedSaturation
-                _calibrationGreenHue = startwerte.CalibrationGreenHue
-                _calibrationGreenSaturation = startwerte.CalibrationGreenSaturation
-                _calibrationBlueHue = startwerte.CalibrationBlueHue
-                _calibrationBlueSaturation = startwerte.CalibrationBlueSaturation
-                _calibrationShadowTint = startwerte.CalibrationShadowTint
+                _calibrationRedHue = startValues.CalibrationRedHue
+                _calibrationRedSaturation = startValues.CalibrationRedSaturation
+                _calibrationGreenHue = startValues.CalibrationGreenHue
+                _calibrationGreenSaturation = startValues.CalibrationGreenSaturation
+                _calibrationBlueHue = startValues.CalibrationBlueHue
+                _calibrationBlueSaturation = startValues.CalibrationBlueSaturation
+                _calibrationShadowTint = startValues.CalibrationShadowTint
                 Me.RaisePropertyChanged(NameOf(FarbrauschGrob))
                 Me.RaisePropertyChanged(NameOf(HasColorBlotches))
                 Me.RaisePropertyChanged(NameOf(ColorNoiseReduction))
@@ -34570,7 +34592,7 @@ Namespace ViewModels
             _exposure = ImageAdjustments.ForUneditedRaw(
                 If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
                 forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion,
-                withCaptureWhiteBalance:=False).Exposure
+                withCaptureWhiteBalance:=False, withCameraProfileDefault:=False).Exposure
             RaiseLightPropertiesChanged()
             RaiseResetButtonStateChanged()
             SchedulePreviewForCurrentTarget()
@@ -34595,18 +34617,22 @@ Namespace ViewModels
             SchedulePreviewForCurrentTarget()
         End Sub
 
-        ''' <summary>Wohin die Kalibrierung zurueckgeht. Fuer das Foto einer RAW sind das ihre
-        ''' Startwerte (ForUneditedRaw, mit dem Schalter fuer die Kamerafarben also die Werte des
-        ''' Modells), genau wie beim Zuruecksetzen aller Bearbeitungen. Zeigen die Regler auf ein
-        ''' Objekt oder eine Korrekturebene, ist es Null: die Kamerawerte gehoeren zur Datei, nicht zu
-        ''' einem Objekt oder einer Maske.</summary>
+        ''' <summary>Wohin die Kalibrierung zurueckgeht, fuer das GERADE GEWAEHLTE Profil. Fuer das
+        ''' Foto einer RAW im Standard sind das ihre Startwerte (ForUneditedRaw, mit dem Schalter fuer
+        ''' die Kamerafarben also die Werte des Modells), mit einem Profil Null. Zeigen die Regler auf
+        ''' ein Objekt oder eine Korrekturebene, ist es Null: die Kamerawerte gehoeren zur Datei, nicht
+        ''' zu einem Objekt oder einer Maske.
+        '''
+        ''' OHNE DIE PROFILVORGABE DER KAMERA (CameraProfileDefaults): sie bestimmt, mit welchem Profil
+        ''' ein unbearbeitetes Bild startet, nicht, wohin die Kalibrierung im Standard gehoert. Mit ihr
+        ''' kaeme hier auch im ausdruecklich gewaehlten Standard Null heraus.</summary>
         Private Function CalibrationStartValues() As ImageAdjustments
             If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return New ImageAdjustments()
             If Not RawPreviewService.IsSupportedRaw(RenderSourcePath) Then Return New ImageAdjustments()
             ' Beim Negativ ohne die Kamerafarben, siehe SwitchCameraStartValuesForNegative.
             ' Die Aufrufer lesen nur die Kalibrierung, keine Farbfakten.
             Dim start = ImageAdjustments.ForUneditedRaw(RenderSourcePath, forNegative:=_negativeEnabled, chdkVersion:=_chdkDevelopmentVersion,
-                                                        withCaptureWhiteBalance:=False)
+                                                        withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
             ' Mit gewaehltem Kameraprofil gilt die Kalibrierung je Modell nicht: sie ist der Ersatz
             ' fuer genau die Farbe, die das Profil mitbringt (EditorViewModelCameraProfile.vb).
             If _cameraProfile.Length > 0 Then ClearCalibration(start)

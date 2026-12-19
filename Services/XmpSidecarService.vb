@@ -40,6 +40,11 @@ Namespace Services
             ''' (1, -1), sonst -1 aus einer Bewertung von -1 (so schreiben Bridge und darktable
             ''' "abgelehnt"), sonst aus digiKam:PickLabel. Nothing = keine Angabe.
             Public Property PickState As Integer?
+            ''' <summary>Die Markierung -1 kommt allein aus einer Bewertung von -1, keine
+            ''' ausdrueckliche Angabe (xmpDM:good, xmpDM:pick, digiKam:PickLabel) nennt sie. Vergibt
+            ''' dasselbe Programm spaeter Sterne, ist die Ablehnung damit aufgehoben
+            ''' (LibraryService.ReconcileXmpMarks).</summary>
+            Public Property RejectFromRating As Boolean
 
             Public ReadOnly Property IsEmpty As Boolean
                 Get
@@ -302,6 +307,8 @@ Namespace Services
 
             Dim result As New XmpSidecarData()
             Dim explicitGood = False
+            ' Stammt die Markierung -1 allein aus einer Bewertung von -1 (XmpSidecarData.RejectFromRating)?
+            Dim pickFromRating = False
             Try
                 For Each description In doc.Descendants(RdfNs + "Description")
                     ' Beide Schreibweisen abdecken: derselbe Wert steht je nach Erzeuger als ATTRIBUT
@@ -313,7 +320,10 @@ Namespace Services
                             ' Das Schema kennt "abgelehnt" als Bewertung -1; unsere Skala geht bei 0 los.
                             ' Die -1 ist deshalb keine Bewertung, sondern die Markierung "verworfen".
                             result.Rating = CInt(Math.Max(0, Math.Min(5, Math.Round(parsed))))
-                            If Math.Round(parsed) < 0 AndAlso Not result.PickState.HasValue Then result.PickState = -1
+                            If Math.Round(parsed) < 0 AndAlso Not result.PickState.HasValue Then
+                                result.PickState = -1
+                                pickFromRating = True
+                            End If
                         End If
                     End If
 
@@ -322,9 +332,11 @@ Namespace Services
                     If String.Equals(good, "True", StringComparison.OrdinalIgnoreCase) Then
                         result.PickState = 1
                         explicitGood = True
+                        pickFromRating = False
                     ElseIf String.Equals(good, "False", StringComparison.OrdinalIgnoreCase) Then
                         result.PickState = -1
                         explicitGood = True
+                        pickFromRating = False
                     End If
 
                     ' xmpDM:pick (1, -1, 0 keine) schreibt das Referenzprogramm mit. Es ist ebenfalls
@@ -333,8 +345,12 @@ Namespace Services
                     ' pick daneben ist dann der aeltere Stand.
                     If Not explicitGood Then
                         Select Case PickFromXmpDmPick(ReadValue(description, XmpDmNs + "pick"))
-                            Case 1 : result.PickState = 1
-                            Case -1 : result.PickState = -1
+                            Case 1
+                                result.PickState = 1
+                                pickFromRating = False
+                            Case -1
+                                result.PickState = -1
+                                pickFromRating = False
                         End Select
                     End If
 
@@ -394,6 +410,7 @@ Namespace Services
                 Return Nothing
             End Try
 
+            result.RejectFromRating = pickFromRating AndAlso result.PickState.HasValue AndAlso result.PickState.Value = -1
             Return If(result.IsEmpty, Nothing, result)
         End Function
 
