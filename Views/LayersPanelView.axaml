@@ -62,12 +62,15 @@
             <!-- DIE HISTORIE. Sie liegt in derselben Zeile wie der Ebenenstapel und tauscht mit ihm:
                  das Panel ist für eine Liste gebaut, und zwei übereinander gäben zwei halbe.
                  Angesprungen wird über die Auswahl der Liste - die Nummer eines Schritts ist die
-                 Zahl der Änderungen, die dann auf dem Original liegen. -->
+                 Zahl der Änderungen, die dann auf dem Original liegen. Der neueste Schritt steht
+                 OBEN, das Original unten: die Liste zeigt HistoryStepsNewestFirst und rechnet ihre
+                 Zeile über CurrentHistoryListIndex in die Höhe des Stapels um. -->
             <Grid Grid.Row="1" IsVisible="{Binding IsHistoryTabSelected}">
                 <ListBox x:Name="HistoryListBox"
                          Classes="layers-panel-list"
-                         ItemsSource="{Binding HistorySteps}"
-                         SelectedIndex="{Binding CurrentHistoryIndex, Mode=TwoWay}"
+                         ItemsSource="{Binding HistoryStepsNewestFirst}"
+                         SelectedIndex="{Binding CurrentHistoryListIndex, Mode=TwoWay}"
+                         AutoScrollToSelectedItem="True"
                          Background="Transparent" BorderThickness="0" Padding="0"
                          VerticalAlignment="Stretch"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">

@@ -1794,8 +1794,8 @@ Namespace ViewModels
         Public Property HistorySteps As ObservableCollection(Of HistoryStep)
 
         ''' <summary>Wo die Historie gerade steht, gleichbedeutend mit der Hoehe des
-        ''' Rueckgaengig-Stapels. Der Setter SPRINGT: die Liste bindet ihren SelectedIndex daran,
-        ''' ein Klick in die Liste ist damit der Sprung.</summary>
+        ''' Rueckgaengig-Stapels. Der Setter SPRINGT. Die Liste im Panel bindet nicht hieran,
+        ''' sondern an <see cref="CurrentHistoryListIndex"/>, weil sie umgekehrt steht.</summary>
         Public Property CurrentHistoryIndex As Integer
             Get
                 Return _undoStack.Count
@@ -1803,6 +1803,33 @@ Namespace ViewModels
             Set(value As Integer)
                 If _suppressHistorySelection Then Return
                 JumpToHistoryStep(value)
+            End Set
+        End Property
+
+        ''' <summary>DIE ANZEIGE DER HISTORIE, neuester Schritt oben: dieselben Zeilen wie
+        ''' <see cref="HistorySteps"/> in umgekehrter Folge, das Original unten, die
+        ''' zurueckgenommenen Schritte ueber dem aktuellen Stand. Umgedreht wird NUR die Anzeige;
+        ''' die Nummer eines Schritts bleibt die Hoehe des Stapels, und Rueckgaengig, Wiederholen
+        ''' und Sprung rechnen weiter auf <see cref="HistorySteps"/>. Neu gefuellt in
+        ''' <see cref="RebuildHistorySteps"/>.</summary>
+        Public Property HistoryStepsNewestFirst As ObservableCollection(Of HistoryStep)
+
+        ''' <summary>Der aktuelle Stand als Zeile der umgekehrten Liste: das, woran die Liste im
+        ''' Panel ihren SelectedIndex bindet. Der Setter rechnet die Zeile in die Hoehe des
+        ''' Stapels zurueck und springt dorthin - ein Klick und die Pfeiltasten gehen damit denselben
+        ''' Weg wie bisher.</summary>
+        Public Property CurrentHistoryListIndex As Integer
+            Get
+                ' Waehrend des Neuaufbaus -1: die Liste fragt beim Leeren nach und koennte den Wert
+                ' sonst auf die leere Liste setzen (wird -1) und die Meldung danach als "gleicher
+                ' Wert" uebergehen - dann stuende keine Zeile markiert.
+                If HistorySteps Is Nothing OrElse _suppressHistorySelection Then Return -1
+                Return HistorySteps.Count - 1 - _undoStack.Count
+            End Get
+            Set(value As Integer)
+                If _suppressHistorySelection OrElse HistorySteps Is Nothing Then Return
+                If value < 0 OrElse value >= HistorySteps.Count Then Return
+                JumpToHistoryStep(HistorySteps.Count - 1 - value)
             End Set
         End Property
 
@@ -20482,6 +20509,7 @@ Namespace ViewModels
             RestoreRememberedDenoiseStrength()
             FilmstripItems = New BulkObservableCollection(Of ImageItem)()
             HistorySteps = New ObservableCollection(Of HistoryStep)()
+            HistoryStepsNewestFirst = New ObservableCollection(Of HistoryStep)()
             RebuildHistorySteps()
             SetUpInfoPanel()
             ' Gebackener Inhalt macht aus einem RAW ein gewoehnliches Bild (siehe
@@ -28172,9 +28200,10 @@ Namespace ViewModels
         ''' Dutzend Zeilen kostet der Neuaufbau nichts.
         '''
         ''' `Stack.ToArray` gibt das ZULETZT gelegte Element zuerst - der Rueckgaengig-Stapel wird
-        ''' deshalb rueckwaerts durchlaufen, damit die aelteste Aenderung oben in der Liste steht.
+        ''' deshalb rueckwaerts durchlaufen, damit die aelteste Aenderung vorn in der Liste steht.
         ''' Der Wiederholen-Stapel dagegen vorwaerts: sein oberstes Element ist der naechste Schritt
-        ''' nach vorn.</summary>
+        ''' nach vorn. Die Anzeige (<see cref="HistoryStepsNewestFirst"/>) bekommt dieselben Zeilen
+        ''' danach in umgekehrter Folge.</summary>
         Private Sub RebuildHistorySteps()
             If HistorySteps Is Nothing Then Return
             _suppressHistorySelection = True
@@ -28196,10 +28225,19 @@ Namespace ViewModels
                     HistorySteps.Add(New HistoryStep(HistorySteps.Count, StepLabel(entry), StepIcon(entry),
                                                      isUndone:=True))
                 Next
+
+                ' Die Anzeige, neuester Schritt oben. Dieselben Objekte, nur umgekehrt.
+                If HistoryStepsNewestFirst IsNot Nothing Then
+                    HistoryStepsNewestFirst.Clear()
+                    For i = HistorySteps.Count - 1 To 0 Step -1
+                        HistoryStepsNewestFirst.Add(HistorySteps(i))
+                    Next
+                End If
             Finally
                 _suppressHistorySelection = False
             End Try
             Me.RaisePropertyChanged(NameOf(CurrentHistoryIndex))
+            Me.RaisePropertyChanged(NameOf(CurrentHistoryListIndex))
         End Sub
 
         ''' <summary>Gibt dem zuletzt gesicherten Schritt seinen Namen.
@@ -28273,6 +28311,7 @@ Namespace ViewModels
             ' Zum Schluss den erreichten Stand melden: die Liste soll auf dem Schritt stehen, auf dem
             ' das Bild steht - auch wenn das Ziel nicht ganz erreichbar war.
             Me.RaisePropertyChanged(NameOf(CurrentHistoryIndex))
+            Me.RaisePropertyChanged(NameOf(CurrentHistoryListIndex))
         End Sub
 
         ''' Redo-Einträge können Pixel-Patches halten (Wiederholen-Inhalte) - nach einer neuen
