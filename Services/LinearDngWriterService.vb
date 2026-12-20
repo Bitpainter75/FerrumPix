@@ -58,6 +58,8 @@ Namespace Services
         ''' Die DNG bekaeme sonst den Wert einer Kamera-DNG ohne Eintrag und kaeme anders hell heraus
         ''' als ihre Quelle (RawDecodeService.CameraBaseExposureForDevelopment).</summary>
         Public Property CameraBaseOffset As Double = Double.NaN
+        ''' <summary>Stichwoerter fuer dc:subject im XMP der Datei; leer ohne.</summary>
+        Public Property Keywords As New List(Of String)()
     End Class
 
     ''' <summary>
@@ -366,14 +368,17 @@ Namespace Services
             Return fields.OrderBy(Function(f) f.Tag).ToList()
         End Function
 
-        ''' <summary>Das Herkunftsfeld als XMP-Paket.</summary>
+        ''' <summary>Das Herkunftsfeld als XMP-Paket, mit Stichwoertern in dc:subject.</summary>
         Private Shared Function BuildXmp(image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
                                          headroomStops As Integer) As String
             Dim inv = Globalization.CultureInfo.InvariantCulture
+            Dim keywords = If(image.Keywords, New List(Of String)()).
+                           Where(Function(k) Not String.IsNullOrWhiteSpace(k)).Select(Function(k) k.Trim()).ToList()
             Dim text As New System.Text.StringBuilder()
             text.Append("<?xpacket begin=""").Append(ChrW(&HFEFF)).Append(""" id=""W5M0MpCehiHzreSzNTczkc9d""?>")
             text.Append("<x:xmpmeta xmlns:x=""adobe:ns:meta/""><rdf:RDF xmlns:rdf=""http://www.w3.org/1999/02/22-rdf-syntax-ns#"">")
             text.Append("<rdf:Description rdf:about="""" xmlns:fplin=""").Append(OwnNamespace).Append("""")
+            If keywords.Count > 0 Then text.Append(" xmlns:dc=""http://purl.org/dc/elements/1.1/""")
             text.Append(" fplin:Version=""").Append(FormatVersion.ToString(inv)).Append("""")
             text.Append(" fplin:Origin=""").Append(Escape(image.Origin)).Append("""")
             text.Append(" fplin:HeadroomStops=""").Append(headroomStops.ToString(inv)).Append("""")
@@ -384,7 +389,16 @@ Namespace Services
             If Double.IsFinite(image.CameraBaseOffset) Then
                 text.Append(" fplin:CameraBaseOffset=""").Append(image.CameraBaseOffset.ToString("R", inv)).Append("""")
             End If
-            text.Append(" fplin:Recipe=""").Append(Escape(image.Recipe)).Append("""/>")
+            text.Append(" fplin:Recipe=""").Append(Escape(image.Recipe)).Append("""")
+            If keywords.Count = 0 Then
+                text.Append("/>")
+            Else
+                text.Append("><dc:subject><rdf:Bag>")
+                For Each keyword In keywords
+                    text.Append("<rdf:li>").Append(Escape(keyword)).Append("</rdf:li>")
+                Next
+                text.Append("</rdf:Bag></dc:subject></rdf:Description>")
+            End If
             text.Append("</rdf:RDF></x:xmpmeta><?xpacket end=""w""?>")
             Return text.ToString()
         End Function
