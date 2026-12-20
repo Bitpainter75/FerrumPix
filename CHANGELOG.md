@@ -43,7 +43,8 @@
   subject, such as a macro series, and choose "Merge to focus stack". FerrumPix lines the shots up,
   including the slight change in framing many lenses show while focusing, and blends them in the
   background into a linear DNG next to the first shot that is sharp throughout. Long series of 30 to
-  50 shots work as well.
+  50 shots work as well. With "Remove ghosts", leaves moving in the wind or other things that moved
+  between the shots appear once, as in the reference shot, instead of twice.
 
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.

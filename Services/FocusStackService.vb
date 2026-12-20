@@ -20,6 +20,8 @@ Namespace Services
         Public Property AlignmentFailed As Boolean
         ''' <summary>Helligkeit gegen die Bezugsaufnahme (Faktor), 1 ohne Messung.</summary>
         Public Property Brightness As Double = 1.0
+        ''' <summary>Anteil der Flaeche, den die Maske fuer Bewegung dieser Aufnahme nimmt (0 ohne Maske).</summary>
+        Public Property GhostFraction As Double
     End Class
 
     ''' <summary>Das Ergebnis von <see cref="FocusStackService.Stack"/>.</summary>
@@ -29,6 +31,8 @@ Namespace Services
         ''' <summary>Anteil der Flaeche der Bezugsaufnahme, den jede Aufnahme deckt.</summary>
         Public Property CommonAreaFraction As Double = 1.0
         Public Property FailedAlignments As Integer
+        ''' <summary>Anteil der Flaeche, an dem mindestens eine Aufnahme als bewegt herausfiel.</summary>
+        Public Property GhostFraction As Double
     End Class
 
     ''' <summary>Wie ein Fokusstapel ueber Dateien ausging.</summary>
@@ -68,6 +72,18 @@ Namespace Services
     ''' (Wert hoch 1/2,2), nicht linear: dort sind Saeume an harten Kanten schwaecher. Die Gewichte gehen als
     ''' Gauss-Pyramide ein, so blenden grobe Baender weich und feine hart.
     '''
+    ''' BEWEGUNG (Schalter "Geister entfernen", Vorgabe aus wie bei HDR): eine Differenz wie bei HDR sieht
+    ''' hier vor allem die wandernde Schaerfe. Verglichen wird deshalb auf einer groben Gauss-Stufe (rund
+    ''' 1/150 der laengeren Seite): Unschaerfe ist ein Tiefpass und laesst die groben Anteile fast
+    ''' unveraendert, eine Bewegung verschiebt sie. Und verglichen wird jede Aufnahme mit der vorigen der
+    ''' Kette, nicht mit der Bezugsaufnahme: Nachbarn unterscheiden sich in der Schaerfe am wenigsten. Was
+    ''' sich einmal bewegt hat, bleibt fuer den Rest der Kette markiert (um ein Feld erweitert). In der
+    ''' Maske hat die Aufnahme auf jeder Stufe der Pyramide das Gewicht null; dort mischen also nur die
+    ''' Bezugsaufnahme und die Aufnahmen, die bis dahin denselben Stand zeigen, und von denen die
+    ''' schaerfste. Das gibt kein Doppelbild und ist schaerfer als die Bezugsaufnahme allein. Weiche
+    ''' Uebergaenge: die Maske wirkt je Stufe, ausserhalb stimmen die groben Stufen aller Aufnahmen ueberein.
+    ''' Kleine bewegte Dinge (unter rund zwei Feldern) sieht die grobe Stufe nicht.
+    '''
     ''' DER RAND wie bei HDR: das Ergebnis behaelt die Flaeche der Bezugsaufnahme; wo eine Aufnahme durch
     ''' das Fokusatmen nicht hinreicht, tragen die uebrigen.
     '''
@@ -99,6 +115,12 @@ Namespace Services
         Private Const WideRadius As Integer = 16
         ''' <summary>Potenz des weiten Schaerfemasses.</summary>
         Private Const WideExponent As Double = 2.0
+        ''' <summary>Schwelle der Maske fuer Bewegung: Unterschied der groben linearen Helligkeit zweier
+        ''' Nachbaraufnahmen, bezogen auf die hellere (0,2 sind rund eine Viertelblende; mit 0,1 markierte
+        ''' die ruhige Reihe mit Bernstein 29 Prozent, mit 0,2 noch 10) ...</summary>
+        Private Const GhostThreshold As Single = 0.2F
+        ''' <summary>... plus ein fester Sockel fuer die Tiefen (linear, Weiss 1).</summary>
+        Private Const GhostFloor As Single = 0.002F
         ''' <summary>Grenze des Gewichts als natuerlicher Logarithmus nach oben und unten (1e32 und 1e-32),
         ''' damit Summen und Gauss-Pyramide in Single bleiben.</summary>
         Private Const MaxLogWeight As Double = 73.68
@@ -107,7 +129,8 @@ Namespace Services
         ''' Nothing, wenn eine Aufnahme sich nicht lesen laesst oder andere Masse hat; ein Abbruch wirft.</summary>
         Public Shared Function Stack(frames As IReadOnlyList(Of HdrMergeFrame), referenceIndex As Integer,
                                      Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
-                                     Optional cancellation As CancellationToken = Nothing) As FocusStackResult
+                                     Optional cancellation As CancellationToken = Nothing,
+                                     Optional removeGhosts As Boolean = False) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -138,23 +161,20 @@ Namespace Services
             Dim common(CInt(pixelCount) - 1) As Byte
             Array.Fill(common, CByte(1))
 
-            Dim addFrame As Action(Of Single(), Byte()) =
-                Sub(fusion, covered)
+            ' Maske fuer Bewegung (nur mit removeGhosts): verglichen wird auf der Gauss-Stufe ghostLevel
+            ' (rund 1/150 der laengeren Seite, mindestens Felder von 16 Punkten), je Aufnahme gegen die
+            ' vorige der Kette.
+            Dim ghostLevel = Math.Max(1, Math.Min(levels - 1, Math.Max(4, CInt(Math.Round(Math.Log(Math.Max(width, height) / 150.0, 2))))))
+            Dim refCoarse As PyramidLevel = If(removeGhosts, GreenCoarse(refFusion, Nothing, width, height, ghostLevel, parallel), Nothing)
+            Dim anyGhost As Byte() = If(removeGhosts, New Byte(refCoarse.Values.Length - 1) {}, Nothing)
+
+            Dim addFrame As Action(Of Single(), Byte(), Byte()) =
+                Sub(fusion, covered, ghost)
                     Dim energy = FocusEnergy(fusion, width, height, parallel)
                     ' Wo die Aufnahme nicht hinreicht, die Bezugsaufnahme einsetzen (Gewicht dort 0): eine
                     ' schwarze Flaeche gaebe in den Baendern eine harte Kante, und die groben Stufen der
                     ' Gewichte reichen ueber den Rand hinaus; das ergab helle und dunkle Saeume am Rand.
-                    If covered IsNot Nothing Then
-                        Dim fill = refFusion
-                        System.Threading.Tasks.Parallel.For(0, height, parallel,
-                            Sub(y)
-                                For x = 0 To width - 1
-                                    Dim p = y * width + x
-                                    If covered(p) <> 0 Then Continue For
-                                    fusion(p * 3) = fill(p * 3) : fusion(p * 3 + 1) = fill(p * 3 + 1) : fusion(p * 3 + 2) = fill(p * 3 + 2)
-                                Next
-                            End Sub)
-                    End If
+                    If covered IsNot Nothing Then FillUncovered(fusion, refFusion, covered, width, height, parallel)
                     Dim wide = WideEnergy(energy, width, height, parallel)
                     Dim weight = PyramidLevel.Create(width, height, 1)
                     Dim w = weight.Values
@@ -183,6 +203,15 @@ Namespace Services
                     ' Gewichte je Stufe normiert: sonst unterliefe ein sehr kleines Gewicht die Genauigkeit.
                     Dim bands = ImagePyramid.Laplacian(New PyramidLevel With {.Width = width, .Height = height, .Channels = 3, .Values = fusion}, levels, parallel)
                     Dim weights = ImagePyramid.Gaussian(weight, levels, parallel)
+                    ' Bewegte Felder auf JEDER Stufe heraus: sonst truegen die groben Stufen die Aufnahme
+                    ' ueber die Maske hinein (ein weicher Schatten des bewegten Gegenstands). Ausserhalb der
+                    ' Maske stimmen alle Aufnahmen auf der groben Stufe ueberein, also gibt der harte Rand
+                    ' je Stufe keine Stufe im Bild.
+                    If ghost IsNot Nothing Then
+                        For l = 0 To levels - 1
+                            ApplyGhostMask(weights(l), ghost, refCoarse.Width, refCoarse.Height, parallel)
+                        Next
+                    End If
                     If bandSums Is Nothing Then
                         bandSums = bands.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 3)).ToList()
                         weightSums = weights.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 1)).ToList()
@@ -206,7 +235,7 @@ Namespace Services
                 End Sub
 
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
-            addFrame(refFusion, Nothing)
+            addFrame(refFusion, Nothing, Nothing)
             GC.Collect()
 
             ' Ab der Bezugsaufnahme nach hinten, dann nach vorn; je Richtung startet die Kette neu.
@@ -221,6 +250,8 @@ Namespace Services
             Dim previousAlignment = refAlignment
             Dim previousTransform = ImageAlignmentService.IdentityTransform()
             Dim previousIndex = referenceIndex
+            Dim previousCoarse = refCoarse
+            Dim ghostMask As Byte() = Nothing
             For Each index In order
                 stepNumber += 1
                 cancellation.ThrowIfCancellationRequested()
@@ -228,6 +259,8 @@ Namespace Services
                 If Math.Sign(index - referenceIndex) <> Math.Sign(previousIndex - referenceIndex) Then
                     previousAlignment = refAlignment
                     previousTransform = ImageAlignmentService.IdentityTransform()
+                    previousCoarse = refCoarse
+                    ghostMask = Nothing
                 End If
                 progress?.Invoke(HdrMergeStage.Reading, stepNumber, count)
                 Dim frame = frames(index).Load?.Invoke()
@@ -276,7 +309,20 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
                 Dim fusion = ToFusion(pixels, report.Brightness, parallel)
                 pixels = Nothing
-                addFrame(fusion, covered)
+                If removeGhosts Then
+                    Dim coarse = GreenCoarse(fusion, covered, width, height, ghostLevel, parallel)
+                    ghostMask = GrowGhostMask(ghostMask, previousCoarse, coarse)
+                    previousCoarse = coarse
+                    Dim marked = 0
+                    For i = 0 To ghostMask.Length - 1
+                        If ghostMask(i) <> 0 Then
+                            marked += 1
+                            anyGhost(i) = 1
+                        End If
+                    Next
+                    report.GhostFraction = marked / CDbl(ghostMask.Length)
+                End If
+                addFrame(fusion, covered, If(removeGhosts AndAlso report.GhostFraction > 0, ghostMask, Nothing))
                 fusion = Nothing
                 covered = Nothing
                 GC.Collect()
@@ -325,7 +371,14 @@ Namespace Services
                 .CameraBaseOffset = reference.CameraBaseOffset,
                 .MetadataSourcePath = reference.MetadataSourcePath,
                 .Origin = "stack"}
+            Dim ghostCount = 0
+            If anyGhost IsNot Nothing Then
+                For Each g In anyGhost
+                    ghostCount += g
+                Next
+            End If
             Dim result As New FocusStackResult With {
+                .GhostFraction = If(anyGhost Is Nothing, 0.0, ghostCount / CDbl(anyGhost.Length)),
                 .Image = image, .CommonAreaFraction = commonCount / CDbl(pixelCount),
                 .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count()}
             result.Frames.AddRange(reports)
@@ -417,6 +470,103 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Setzt, wo die Aufnahme nicht hinreicht, die Werte der Bezugsaufnahme ein.</summary>
+        Private Shared Sub FillUncovered(fusion As Single(), fill As Single(), covered As Byte(), width As Integer, height As Integer, parallel As ParallelOptions)
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For x = 0 To width - 1
+                        Dim p = y * width + x
+                        If covered(p) <> 0 Then Continue For
+                        fusion(p * 3) = fill(p * 3) : fusion(p * 3 + 1) = fill(p * 3 + 1) : fusion(p * 3 + 2) = fill(p * 3 + 2)
+                    Next
+                End Sub)
+        End Sub
+
+        ''' <summary>Das Gruen des Wurzelbereichs auf der Gauss-Stufe <paramref name="level"/>: so weit
+        ''' geglaettet, dass der Unterschied der Unschaerfe zweier Nachbaraufnahmen darin kaum noch steht
+        ''' (Unschaerfe ist ein Tiefpass, die groben Anteile bleiben), eine Bewegung aber schon. Zweiter
+        ''' Kanal ist die Deckung (1, wo die Aufnahme hinreicht): am Rand steht sonst die eingesetzte
+        ''' Bezugsaufnahme gegen die Nachbarin und saehe aus wie Bewegung. Gerechnet linear.</summary>
+        Private Shared Function GreenCoarse(fusion As Single(), covered As Byte(), width As Integer, height As Integer, level As Integer, parallel As ParallelOptions) As PyramidLevel
+            Dim green = PyramidLevel.Create(width, height, 2)
+            Dim g = green.Values
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For x = 0 To width - 1
+                        Dim p = y * width + x
+                        ' Linear: Unschaerfe verteilt das Licht nur um, der Mittelwert bleibt; im Wurzelbereich
+                        ' saenke eine scharfe Textur den Mittelwert (gekruemmte Kennlinie), das saehe aus wie Bewegung.
+                        Dim v = fusion(p * 3 + 1)
+                        g(p * 2) = If(v > 0.0F, CSng(Math.Pow(v, FusionGamma)), 0.0F)
+                        g(p * 2 + 1) = If(covered Is Nothing OrElse covered(p) <> 0, 1.0F, 0.0F)
+                    Next
+                End Sub)
+            Dim current = green
+            For l = 1 To level
+                current = ImagePyramid.Reduce(current, parallel)
+            Next
+            Return current
+        End Function
+
+        ''' <summary>Felder, deren grobe Helligkeit gegen die vorige Aufnahme der Kette um mehr als
+        ''' <see cref="GhostThreshold"/> abweicht, um ein Feld erweitert und zur bisherigen Maske der Kette
+        ''' hinzugenommen: was sich einmal bewegt hat, zeigt ab dort einen anderen Stand als die
+        ''' Bezugsaufnahme.</summary>
+        Private Shared Function GrowGhostMask(mask As Byte(), previous As PyramidLevel, current As PyramidLevel) As Byte()
+            Dim w = current.Width, h = current.Height
+            Dim result(w * h - 1) As Byte
+            If mask IsNot Nothing Then Array.Copy(mask, result, result.Length)
+            Dim a = previous.Values, b = current.Values
+            Dim exceeds(w * h - 1) As Boolean
+            For p = 0 To w * h - 1
+                If a(p * 2 + 1) < 0.999F OrElse b(p * 2 + 1) < 0.999F Then Continue For
+                exceeds(p) = Math.Abs(a(p * 2) - b(p * 2)) > GhostThreshold * Math.Max(a(p * 2), b(p * 2)) + GhostFloor
+            Next
+            For y = 0 To h - 1
+                For x = 0 To w - 1
+                    If Not exceeds(y * w + x) Then Continue For
+                    ' Ein einzelnes Feld zaehlt nicht: dort liegt eher ein Rest der Unschaerfe an einer
+                    ' kraeftigen Kante; ein bewegter Gegenstand deckt zusammenhaengende Felder.
+                    Dim neighbour = False
+                    For dy = Math.Max(0, y - 1) To Math.Min(h - 1, y + 1)
+                        For dx = Math.Max(0, x - 1) To Math.Min(w - 1, x + 1)
+                            If (dx <> x OrElse dy <> y) AndAlso exceeds(dy * w + dx) Then neighbour = True
+                        Next
+                    Next
+                    If Not neighbour Then Continue For
+                    For dy = Math.Max(0, y - 1) To Math.Min(h - 1, y + 1)
+                        For dx = Math.Max(0, x - 1) To Math.Min(w - 1, x + 1)
+                            result(dy * w + dx) = 1
+                        Next
+                    Next
+                Next
+            Next
+            Return result
+        End Function
+
+        ''' <summary>Setzt das Gewicht einer Stufe dort auf null, wo ein Feld der Maske (Groesse
+        ''' <paramref name="maskWidth"/> mal <paramref name="maskHeight"/>) den Punkt beruehrt.</summary>
+        Private Shared Sub ApplyGhostMask(level As PyramidLevel, mask As Byte(), maskWidth As Integer, maskHeight As Integer, parallel As ParallelOptions)
+            Dim lw = level.Width, lh = level.Height
+            Dim values = level.Values
+            System.Threading.Tasks.Parallel.For(0, lh, parallel,
+                Sub(y)
+                    Dim ry0 = CInt(CLng(y) * maskHeight \ lh)
+                    Dim ry1 = CInt((CLng(y + 1) * maskHeight - 1) \ lh)
+                    For x = 0 To lw - 1
+                        Dim mx0 = CInt(CLng(x) * maskWidth \ lw)
+                        Dim mx1 = CInt((CLng(x + 1) * maskWidth - 1) \ lw)
+                        Dim hit = False
+                        For ry = ry0 To Math.Min(maskHeight - 1, ry1)
+                            For mx = mx0 To Math.Min(maskWidth - 1, mx1)
+                                If mask(ry * maskWidth + mx) <> 0 Then hit = True
+                            Next
+                        Next
+                        If hit Then values(y * lw + x) = 0.0F
+                    Next
+                End Sub)
+        End Sub
+
         ''' <summary>Das weite Schaerfemass: das Schaerfemass zweimal ueber einen Kasten von
         ''' 2 * <see cref="WideRadius"/> + 1 Punkten geglaettet. Es haelt an einer scharfen Kante vor
         ''' strukturloser Flaeche die Aufnahme fest, in der die Kante scharf ist; dort mischten sonst alle
@@ -488,7 +638,8 @@ Namespace Services
         Public Shared Function Run(paths As IReadOnlyList(Of String), referencePath As String,
                                    Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
                                    Optional cancellation As CancellationToken = Nothing,
-                                   Optional targetPath As String = Nothing) As FocusStackOutcome
+                                   Optional targetPath As String = Nothing,
+                                   Optional removeGhosts As Boolean = False) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -504,7 +655,7 @@ Namespace Services
             Dim frames = paths.Select(Function(p) New HdrMergeFrame With {.Path = p, .Load = Function() RawDecodeService.TryDecodeCameraRgb(p)}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()
@@ -521,7 +672,7 @@ Namespace Services
                 End If
                 cancellation.ThrowIfCancellationRequested()
                 image.Keywords = HdrMergeService.SourceKeywords(paths)
-                image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected)
+                image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), HdrMergeService.TargetPathFor(paths(0), FileSuffix), targetPath)
                 Dim start = StartRecipeFrom(recipe)
                 If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
@@ -556,7 +707,7 @@ Namespace Services
         End Function
 
         Private Shared Function ProvenanceText(paths As IReadOnlyList(Of String), referenceIndex As Integer,
-                                               result As FocusStackResult, lensCorrected As Boolean) As String
+                                               result As FocusStackResult, lensCorrected As Boolean, removeGhosts As Boolean) As String
             Dim inv = Globalization.CultureInfo.InvariantCulture
             Using buffer As New MemoryStream()
                 Using json As New Text.Json.Utf8JsonWriter(buffer)
@@ -565,6 +716,7 @@ Namespace Services
                     json.WriteNumber("version", 1)
                     json.WriteNumber("reference", referenceIndex)
                     json.WriteBoolean("lensCorrected", lensCorrected)
+                    json.WriteBoolean("removeGhosts", removeGhosts)
                     json.WriteStartArray("sources")
                     For i = 0 To paths.Count - 1
                         Dim report = result.Frames(i)

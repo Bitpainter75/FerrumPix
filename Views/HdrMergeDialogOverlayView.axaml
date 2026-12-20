@@ -22,7 +22,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-half.svg"
                                        Width="22" Height="22"
-                                       IsVisible="{Binding HdrShowGhosts}"
+                                       IsVisible="{Binding IsHdrDialog}"
                                        VerticalAlignment="Center"/>
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/stack.svg"
                                        Width="22" Height="22"
@@ -91,9 +91,17 @@
                 </Border>
 
                 <StackPanel Grid.Row="3" Spacing="8">
+                    <!-- Zwei Schalter mit festem Hinweis statt einem gebundenen: der Baumdurchlauf der
+                         Uebersetzung setzte einen gebundenen Hinweis fest, der Text daneben muss aber
+                         uebersetzt werden. -->
                     <CheckBox IsChecked="{Binding HdrRemoveGhosts, Mode=TwoWay}"
-                              IsVisible="{Binding HdrShowGhosts}"
+                              IsVisible="{Binding IsHdrDialog}"
                               ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, nimmt das Ergebnis nur aus der Bezugsaufnahme">
+                        <TextBlock Text="Geister entfernen"/>
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding HdrRemoveGhosts, Mode=TwoWay}"
+                              IsVisible="{Binding IsFocusStackDialog}"
+                              ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme">
                         <TextBlock Text="Geister entfernen"/>
                     </CheckBox>
                     <TextBlock Text="{Binding HdrTargetText}"

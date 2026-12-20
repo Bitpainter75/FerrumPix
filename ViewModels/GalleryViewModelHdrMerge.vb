@@ -207,7 +207,7 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Zeigt der Dialog gerade einen Fokusstapel statt HDR? Derselbe schmale Dialog: Aufnahmen,
-        ''' Bezugsaufnahme, Ziel, Vorpruefung; ohne Geister und ohne Abstand in Blenden.</summary>
+        ''' Bezugsaufnahme, Geister, Ziel, Vorpruefung; ohne Abstand in Blenden.</summary>
         Private _isFocusStackDialog As Boolean
 
         Public ReadOnly Property IsFocusStackDialog As Boolean
@@ -216,7 +216,7 @@ Namespace ViewModels
             End Get
         End Property
 
-        Public ReadOnly Property HdrShowGhosts As Boolean
+        Public ReadOnly Property IsHdrDialog As Boolean
             Get
                 Return Not _isFocusStackDialog
             End Get
@@ -303,7 +303,7 @@ Namespace ViewModels
             End If
             _isFocusStackDialog = focusStack
             Me.RaisePropertyChanged(NameOf(IsFocusStackDialog))
-            Me.RaisePropertyChanged(NameOf(HdrShowGhosts))
+            Me.RaisePropertyChanged(NameOf(IsHdrDialog))
             Me.RaisePropertyChanged(NameOf(HdrDialogTitle))
             Me.RaisePropertyChanged(NameOf(HdrDialogDescription))
             Me.RaisePropertyChanged(NameOf(HdrReferenceHint))
@@ -397,15 +397,15 @@ Namespace ViewModels
             Dim firstSource = _hdrMergeFirstSource
             IsHdrMergeDialogOpen = False
             If _isFocusStackDialog Then
-                RunFocusStack(paths, reference, firstSource)
+                RunFocusStack(paths, reference, firstSource, options.RemoveGhosts)
             Else
                 RunHdrMerge(paths, reference, options, firstSource)
             End If
         End Sub
 
-        Private Async Sub RunFocusStack(paths As List(Of String), reference As String, firstSource As String)
+        Private Async Sub RunFocusStack(paths As List(Of String), reference As String, firstSource As String, removeGhosts As Boolean)
             Try
-                Await RunFocusStackAsync(paths, reference, firstSource)
+                Await RunFocusStackAsync(paths, reference, firstSource, removeGhosts)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.RunFocusStack", ex)
                 StatusText = LocalizationService.T("Fokusstapel konnte nicht erstellt werden")
@@ -414,7 +414,8 @@ Namespace ViewModels
 
         ''' <summary>Der Auftrag eines Fokusstapels, wie <see cref="RunHdrMergeAsync"/> an derselben
         ''' Schleuse: einer zur Zeit, Fortschritt und Abbruch in der Anzeige der laufenden Vorgaenge.</summary>
-        Friend Async Function RunFocusStackAsync(paths As List(Of String), reference As String, firstSource As String) As Task(Of FocusStackOutcome)
+        Friend Async Function RunFocusStackAsync(paths As List(Of String), reference As String, firstSource As String,
+                                                 Optional removeGhosts As Boolean = False) As Task(Of FocusStackOutcome)
             Using cancel As New CancellationTokenSource()
                 Dim row = BeginGalleryRun(Sub() cancel.Cancel())
                 row.Text = LocalizationService.T("Fokusstapel wartet auf den laufenden Auftrag")
@@ -442,7 +443,7 @@ Namespace ViewModels
                                     row.HasProgress = True
                                 End Sub)
                         End Sub
-                    Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, target))
+                    Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, target, removeGhosts))
                     If outcome.Success Then
                         StatusText = FocusStackResultText(outcome)
                         If Not _isVirtualFolder AndAlso PathIdentity.Comparer.Equals(If(CurrentFolder, ""), folder) Then SyncFolderItems()

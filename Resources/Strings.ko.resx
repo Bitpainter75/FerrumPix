@@ -14756,4 +14756,7 @@
   <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
     <value>크기 정보 없음</value>
   </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
+    <value>사진 사이에 움직인 부분은 결과에서 기준 사진과 같은 모습으로 나타납니다</value>
+  </data>
 </root>

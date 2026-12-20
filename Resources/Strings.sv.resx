@@ -14752,4 +14752,7 @@
   <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
     <value>Utan bildmått</value>
   </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
+    <value>Det som rört sig mellan bilderna visas i resultatet som i referensbilden</value>
+  </data>
 </root>
