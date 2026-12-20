@@ -112,21 +112,6 @@
 
   <releases>
 
-    <release version="1.0.2-1" date="2026-12-20">
-      <description>
-        <p>This update brings new defaults with a setup page for the editor, regular catalog indexing and calmer deep blues:</p>
-        <p xml:lang="de">Dieses Update bringt neue Voreinstellungen mit einer Einrichtungsseite für den Editor, regelmäßiges Indizieren des Katalogs und ruhigeres tiefes Blau:</p>
-        <ul>
-          <li>The setup assistant has a page for the editor with a small sketch of the layout. New defaults are set once for everyone, and the assistant appears again so you can change them.</li>
-          <li xml:lang="de">Der Einrichtungsassistent hat eine Seite für den Editor mit einer kleinen Skizze der Anordnung. Neue Voreinstellungen werden einmal für alle gesetzt, und der Assistent erscheint erneut, damit du sie gleich ändern kannst.</li>
-          <li>The catalog can be indexed regularly, the gallery timeline works with every sort order, and FerrumPix tells you once if settings could not be read and had to be set aside.</li>
-          <li xml:lang="de">Der Katalog lässt sich regelmäßig indizieren, die Zeitleiste der Galerie funktioniert mit jeder Sortierung, und FerrumPix sagt einmal Bescheid, wenn Einstellungen nicht gelesen werden konnten und beiseitegelegt wurden.</li>
-          <li>Color noise reduction keeps deep blues calm in new edits, denoising is one choice again, switching the design reacts right away, and raw decoding is sturdier.</li>
-          <li xml:lang="de">Die Farbrauschminderung hält tiefes Blau in neuen Bearbeitungen ruhig, Entrauschen ist wieder eine einzige Auswahl, der Wechsel des Designs wirkt sofort, und das Lesen von RAW-Dateien ist robuster.</li>
-        </ul>
-      </description>
-    </release>
-
     <release version="1.0.1-1" date="2026-12-19">
       <description>
         <p>This update shows automatic image tags in your language and brings a few smaller improvements:</p>
