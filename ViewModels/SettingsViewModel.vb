@@ -235,6 +235,7 @@ Namespace ViewModels
         Private _savedWindowButtonsSide As String = WindowButtonSideService.SideSystem
         Private _savedAccentColor As String = "#F08A1A"
         Private _savedAccentStrength As Integer = 75
+        Private _savedUseCameraColorTable As Boolean = True
         Private _savedViewerOpenFitToWindow As Boolean = True
         Private _savedViewerDoubleClickTarget As String = "Editor"
         Private _savedEditorHomeTarget As String = "Back"
@@ -6388,6 +6389,7 @@ Namespace ViewModels
             _savedWindowButtonsSide = _windowButtonsSide
             _savedAccentColor = _accentColor
             _savedAccentStrength = _accentStrength
+            _savedUseCameraColorTable = _useCameraColorTable
             _savedViewerOpenFitToWindow = _viewerOpenFitToWindow
             _savedViewerDoubleClickTarget = _viewerDoubleClickTarget
             _savedEditorHomeTarget = _editorHomeTarget
@@ -6643,6 +6645,9 @@ Namespace ViewModels
             ' Auch die Staerke zurueck: sie wirkt sofort beim Antippen, ein Abbrechen muss sie
             ' genauso zuruecknehmen wie die Farbe selbst.
             AccentStrength = _savedAccentStrength
+            ' Die Farben nach Kameramodell setzt "Vorgaben wiederherstellen" ebenfalls zurueck, und
+            ' der Schalter schreibt sofort; Abbrechen holt ihn deshalb wie die Staerke zurueck.
+            UseCameraColorTable = _savedUseCameraColorTable
             ViewerOpenFitToWindow = _savedViewerOpenFitToWindow
             ViewerDoubleClickTarget = _savedViewerDoubleClickTarget
             EditorHomeTarget = _savedEditorHomeTarget
