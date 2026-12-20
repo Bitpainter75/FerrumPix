@@ -77,9 +77,11 @@ Namespace Services
     ''' skaliert; Gleitkomma steht deshalb mit dem Weiss 32767 in der Datei, das ist ein Bit mehr als
     ''' 16383.
     '''
-    ''' AB WERK 16 Bit Ganzzahl (<see cref="DefaultSampleFormat"/>) mit 4 Blenden Kopfraum
-    ''' (<see cref="DefaultHeadroomStops"/>): in unserer Kette am genauesten, gemessen in M0. Die
-    ''' Gleitkommaformen bleiben als Wahl fuer kleinere Dateien.
+    ''' AB WERK 16 Bit Ganzzahl (<see cref="DefaultSampleFormat"/>), in unserer Kette am genauesten
+    ''' (M0), mit dem Kopfraum aus den Daten (<see cref="HeadroomStopsFor"/>): so wenig wie moeglich,
+    ''' weil jede Blende Kopfraum ein Bit im Bereich der Bezugsaufnahme kostet, und genug, dass nichts
+    ''' abgeschnitten wird. Gemessen statt fest 4 Blenden: Tiefen der RAW-Wandlung genauer, nichts
+    ''' abgeschnitten (Plan ZUSAMMENFUEGEN.md). Gleitkomma und ein fester Kopfraum bleiben waehlbar.
     '''
     ''' DER AUFBAU ist eine TIFF-Datei mit einem einzigen Verzeichnis (das Vollbild, NewSubFileType 0,
     ''' ohne Vorschau), dem Aufnahmeverzeichnis und dem Ort. Gebaut wird sie hier selbst mit
@@ -114,9 +116,18 @@ Namespace Services
         ''' <summary>Die Form ab Werk: 16 Bit Ganzzahl, unkomprimiert.</summary>
         Public Const DefaultSampleFormat As LinearDngSampleFormat = LinearDngSampleFormat.UInt16
 
-        ''' <summary>Der Kopfraum ab Werk in Blendenstufen; er fasst jede Reihe im Bestand mit der
-        ''' mittleren Stufe als Bezug (M0).</summary>
-        Public Const DefaultHeadroomStops As Integer = 4
+        ''' <summary>Der kleinste ganze Kopfraum in Blendenstufen, der den hellsten Wert des Bildes
+        ''' fasst, also nichts abschneidet: 0 fuer Werte bis 1,0 (Weiss der Bezugsaufnahme), sonst
+        ''' aufgerundet log2 des groessten Werts, hoechstens <see cref="MaxHeadroomStops"/>.</summary>
+        Public Shared Function HeadroomStopsFor(image As LinearDngImage) As Integer
+            If image?.Pixels Is Nothing Then Return 0
+            Dim largest = 0.0F
+            For Each value In image.Pixels
+                If value > largest AndAlso Single.IsFinite(value) Then largest = value
+            Next
+            If largest <= 1.0F Then Return 0
+            Return Math.Min(MaxHeadroomStops, CInt(Math.Ceiling(Math.Log(largest, 2.0) - 0.000001)))
+        End Function
 
         Private Const TagNewSubFileType As Integer = 254
         Private Const TagImageWidth As Integer = 256
@@ -164,10 +175,10 @@ Namespace Services
         Private Const StripBytesTarget As Integer = 1 << 20
 
         ''' <summary>Schreibt <paramref name="image"/> in der Form und mit dem Kopfraum ab Werk
-        ''' (<see cref="DefaultSampleFormat"/>, <see cref="DefaultHeadroomStops"/>).</summary>
+        ''' (<see cref="DefaultSampleFormat"/>, Kopfraum aus den Daten nach <see cref="HeadroomStopsFor"/>).</summary>
         Public Shared Function Write(targetPath As String, image As LinearDngImage,
                                      Optional cancellation As CancellationToken = Nothing) As Boolean
-            Return Write(targetPath, image, DefaultSampleFormat, DefaultHeadroomStops, cancellation)
+            Return Write(targetPath, image, DefaultSampleFormat, HeadroomStopsFor(image), cancellation)
         End Function
 
         ''' <summary>Schreibt <paramref name="image"/> als lineare DNG nach <paramref name="targetPath"/>.

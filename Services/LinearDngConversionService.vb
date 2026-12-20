@@ -12,8 +12,9 @@ Namespace Services
     ''' ueber dnglab nicht mit: es bleibt eine RAW, die danach entwickelt wird.
     '''
     ''' DIE REIHENFOLGE folgt der RAW-Stufe: erst das Entrauschen (auf den Daten des Sensors), dann
-    ''' Vignettierung und Farbquerfehler, dann die Verzeichnung. Ab Werk 16 Bit Ganzzahl und 4 Blenden
-    ''' Kopfraum (<see cref="LinearDngWriterService.Write(String, LinearDngImage, CancellationToken)"/>).
+    ''' Vignettierung und Farbquerfehler, dann die Verzeichnung. Ab Werk 16 Bit Ganzzahl mit dem Kopfraum
+    ''' aus den Daten (<see cref="LinearDngWriterService.Write(String, LinearDngImage, CancellationToken)"/>):
+    ''' ohne Objektivkorrektur meist 0, mit ihr so viel, wie die aufgehellten Ecken brauchen.
     '''
     ''' DER FARBQUERFEHLER verschiebt hier Rot und Blau des KAMERARAUMS. Die RAW-Stufe verschiebt Rot
     ''' und Blau nach der Kameramatrix (sRGB), daran sind Profile und Feinkorrektur geeicht; im
