@@ -2898,6 +2898,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>Vyp.</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>Pravidelně indexovat</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>V tomto intervalu znovu projde sledované složky a načte jen to, co je nové nebo změněné. Určeno pro síťová úložiště, kam ukládají fotky jiné počítače.</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>Každých 15 minut</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>Každou hodinu</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>Každých 6 hodin</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>Denně</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>Osoby</value>
   </data>

@@ -2898,6 +2898,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>Pois</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>Indeksoi säännöllisesti</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>Käy valvotut kansiot uudelleen läpi tällä välillä ja lukee vain uuden tai muuttuneen. Tarkoitettu verkkojaoille, joihin muut tietokoneet tallentavat kuvia.</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>15 minuutin välein</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>Tunnin välein</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>6 tunnin välein</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>Päivittäin</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>Henkilöt</value>
   </data>

@@ -2900,6 +2900,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>Aus</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>Regelmäßig indizieren</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>Geht die überwachten Ordner in diesem Abstand erneut durch und liest nur, was neu ist oder sich geändert hat. Gedacht für Netzfreigaben, auf denen andere Rechner Fotos ablegen.</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>Alle 15 Minuten</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>Jede Stunde</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>Alle 6 Stunden</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>Täglich</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>Personen</value>
   </data>

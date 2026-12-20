@@ -413,6 +413,25 @@
 
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                    <TextBlock Text="Regelmäßig indizieren" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Geht die überwachten Ordner in diesem Abstand erneut durch und liest nur, was neu ist oder sich geändert hat. Gedacht für Netzfreigaben, auf denen andere Rechner Fotos ablegen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ComboBox Grid.Column="1"
+                                          ItemsSource="{Binding CatalogIndexIntervalOptions}"
+                                          SelectedItem="{Binding SelectedCatalogIndexInterval, Mode=TwoWay}"
+                                          MinWidth="200"
+                                          VerticalAlignment="Center"
+                                          FontSize="{DynamicResource FP.Font.Body}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Classes="no-translate" Text="{Binding Name}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                     <TextBlock Text="Jetzt indizieren" FontSize="{DynamicResource FP.Font.Body}"/>
                                     <TextBlock Text="{Binding CatalogIndex.StatusText}"
                                                IsVisible="{Binding CatalogIndex.HasStatus}"

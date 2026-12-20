@@ -870,6 +870,12 @@ Namespace ViewModels
             ' Lauf soll dem Start nicht die Platte wegnehmen, waehrend Ordnerbaum und erste Kacheln
             ' entstehen. Ohne eingetragene Ordner oder mit abgeschaltetem Schalter tut er nichts.
             CatalogIndex.StartAfterStartupIfConfigured()
+            ' Der regelmaessige Lauf, falls eingestellt. Er wartet, solange hier ein Bild geoeffnet
+            ' wird, ein Stapel oder Export laeuft (dieselbe Anzeige, BeginBusyOverlay) oder die
+            ' Einstellungen aufraeumen.
+            CatalogIndex.IsForegroundBusy = Function() _documentOpenInFlight OrElse
+                                                       (Settings IsNot Nothing AndAlso Settings.Cleanup.IsRunning)
+            CatalogIndex.ApplyRepeatInterval()
             ' Vorschaubilder und Katalogzeilen aus versteckten Ordnern weg, solange sie nicht
             ' angezeigt werden. Sofort im Hintergrund: so kommt es vor dem verzoegerten Index dran.
             HiddenFolderCleanup.StartAfterStartupIfNeeded()

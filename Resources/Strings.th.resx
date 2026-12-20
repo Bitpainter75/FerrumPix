@@ -2898,6 +2898,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>ปิด</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>สร้างดัชนีเป็นประจำ</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>ตรวจโฟลเดอร์ที่เฝ้าดูซ้ำตามช่วงเวลานี้ และอ่านเฉพาะสิ่งที่ใหม่หรือเปลี่ยนแปลง เหมาะสำหรับการแชร์บนเครือข่ายที่คอมพิวเตอร์เครื่องอื่นเก็บรูปภาพไว้</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>ทุก 15 นาที</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>ทุกชั่วโมง</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>ทุก 6 ชั่วโมง</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>ทุกวัน</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>บุคคล</value>
   </data>

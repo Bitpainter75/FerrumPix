@@ -2898,6 +2898,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>끔</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>정기적으로 색인</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>감시 폴더를 이 간격으로 다시 확인하고 새로 생기거나 변경된 것만 읽습니다. 다른 컴퓨터가 사진을 저장하는 네트워크 공유용입니다.</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>15분마다</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>1시간마다</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>6시간마다</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>매일</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>인물</value>
   </data>

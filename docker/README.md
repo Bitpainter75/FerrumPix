@@ -228,6 +228,10 @@ below it without any further switch; `/photos` itself cannot be renamed or delet
 outside it, uncomment `FERRUMPIX_FOLDER_ROOTS` in the template, several separated by `:`, for
 example `/photos:/archive`. Set it to an empty value to see the whole container again.
 
+Photo folders on a network share (NFS or SMB) that other computers add to do not report new files
+on their own. Add the folders in Settings, Catalog, and choose an interval under *Index regularly*:
+each run reads only what is new or has changed, and it also runs while no browser is open.
+
 | Path | Content |
 |---|---|
 | `/photos/<name>` | your photo folders, one line per folder in the template |

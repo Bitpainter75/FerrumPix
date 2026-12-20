@@ -2898,6 +2898,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>बंद</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>नियमित रूप से अनुक्रमित करें</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>निगरानी वाले फ़ोल्डरों को इस अंतराल पर फिर से देखता है और केवल नया या बदला हुआ पढ़ता है। उन नेटवर्क शेयरों के लिए, जहाँ दूसरे कंप्यूटर फ़ोटो रखते हैं।</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>हर 15 मिनट</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>हर घंटे</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>हर 6 घंटे</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>रोज़</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>लोग</value>
   </data>

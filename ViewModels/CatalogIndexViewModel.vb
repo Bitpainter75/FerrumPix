@@ -53,6 +53,151 @@ Namespace ViewModels
                                    End Function)
         End Sub
 
+        ' --- Regelmaessiger Lauf ---
+        '
+        ' Ein Zeitgeber im Prozess, kein Dateiwaechter: ueber NFS und SMB meldet das System
+        ' Aenderungen anderer Rechner nicht, und ein Waechter ueber zehntausende Ordner kostete
+        ' selbst etwas. Der Lauf liest ohnehin nur Geaendertes (siehe CatalogIndexRunner), ein
+        ' Durchgang ohne Neues fragt je Datei nur die Aenderungszeit ab.
+        '
+        ' Der Zeitgeber haengt an diesem ViewModel und damit am Prozess, nicht an einem sichtbaren
+        ' Fenster. Im Browserbetrieb entsteht es beim Start der Anwendung ohne Fenstersystem
+        ' (Program.BuildBrowserApp, App.StartMainWindow) und lebt, solange der Behaelter laeuft,
+        ' auch ohne verbundenen Browser.
+        '
+        ' Abstand ab dem ENDE des letzten Versuchs, nicht starr nach der Uhr: dauert ein Lauf
+        ' laenger als der Abstand, folgt der naechste nicht sofort hinterher.
+
+        Private ReadOnly _repeatLock As New Object()
+        Private _repeatTimer As Threading.Timer
+        Private _repeatGeneration As Integer
+        Private _repeatMinutes As Integer
+
+        ''' <summary>Wie viele Millisekunden eine Minute des Abstands dauert. Nur der Pruefstand
+        ''' verkuerzt sie, statt Viertelstunden zu warten.</summary>
+        Friend Shared MinuteMilliseconds As Integer = 60000
+
+        ''' <summary>Wie lange ein zurueckgestellter Lauf wartet, bevor er es erneut versucht. Eine
+        ''' Minute: lang genug, dass ein Export nicht bei jedem Blick gestoert wird, kurz genug,
+        ''' dass der Lauf nach dem Ende nicht einen ganzen Abstand verliert.</summary>
+        Friend Shared BusyRetryMilliseconds As Integer = 60000
+
+        ''' <summary>Arbeitet der Nutzer gerade an etwas Schwerem (Bild oeffnen, Stapel, Export,
+        ''' Aufraeumen)? Setzt das Hauptfenster; Nothing heisst nein.</summary>
+        Public Property IsForegroundBusy As Func(Of Boolean)
+
+        ''' <summary>Der gerade gestellte Abstand in Minuten, 0 heisst aus.</summary>
+        Public ReadOnly Property RepeatIntervalMinutes As Integer
+            Get
+                SyncLock _repeatLock
+                    Return _repeatMinutes
+                End SyncLock
+            End Get
+        End Property
+
+        ''' <summary>Liest den Abstand aus den Einstellungen und stellt den Zeitgeber danach. Beim
+        ''' Start und nach jeder Aenderung in den Einstellungen gerufen. Ein unveraenderter Abstand
+        ''' laesst einen laufenden Zeitgeber stehen, sonst verschoebe jedes Speichern den Lauf.</summary>
+        Public Sub ApplyRepeatInterval()
+            Dim minutes = AppSettingsService.NormalizeCatalogIndexIntervalMinutes(
+                AppSettingsService.Load().CatalogIndexIntervalMinutes)
+            SyncLock _repeatLock
+                If minutes = _repeatMinutes AndAlso (minutes = 0 OrElse _repeatTimer IsNot Nothing) Then Return
+                _repeatMinutes = minutes
+                _repeatGeneration += 1
+                _repeatTimer?.Dispose()
+                _repeatTimer = Nothing
+                If minutes > 0 Then ScheduleRepeatLocked(CLng(minutes) * MinuteMilliseconds)
+            End SyncLock
+        End Sub
+
+        ''' <summary>Haelt den Zeitgeber an, etwa wenn das Hauptfenster schliesst.</summary>
+        Public Sub StopRepeat()
+            SyncLock _repeatLock
+                _repeatGeneration += 1
+                _repeatMinutes = 0
+                _repeatTimer?.Dispose()
+                _repeatTimer = Nothing
+            End SyncLock
+        End Sub
+
+        Private Sub ScheduleRepeatLocked(delayMilliseconds As Long)
+            Dim generation = _repeatGeneration
+            _repeatTimer?.Dispose()
+            _repeatTimer = New Threading.Timer(Sub(state) OnRepeatTimerFired(generation), Nothing,
+                                               Math.Max(1L, delayMilliseconds), Threading.Timeout.Infinite)
+        End Sub
+
+        ''' <summary>Ein Schlag des Zeitgebers. Gehoert er zu einem inzwischen umgestellten Abstand,
+        ''' geschieht nichts; sonst ein Versuch und danach der naechste Termin.</summary>
+        Private Sub OnRepeatTimerFired(generation As Integer)
+            SyncLock _repeatLock
+                If generation <> _repeatGeneration Then Return
+            End SyncLock
+            Dim ignored = Task.Run(Async Function()
+                                       Dim outcome = CatalogIndexRepeatOutcome.Off
+                                       Try
+                                           outcome = Await RunRepeatTickAsync().ConfigureAwait(False)
+                                       Catch ex As Exception
+                                           DiagnosticLogService.LogException("CatalogIndex.Repeat", ex)
+                                       End Try
+                                       SyncLock _repeatLock
+                                           If generation <> _repeatGeneration OrElse _repeatMinutes <= 0 Then Return
+                                           ' In den Einstellungen inzwischen aus, ohne dass dieser
+                                           ' Zeitgeber davon hoerte (ein zweites Hauptfenster, der
+                                           ' Pruefstand): dann endet er hier, statt leer zu schlagen.
+                                           If outcome = CatalogIndexRepeatOutcome.Off Then
+                                               _repeatMinutes = 0
+                                               _repeatTimer?.Dispose()
+                                               _repeatTimer = Nothing
+                                               Return
+                                           End If
+                                           ScheduleRepeatLocked(If(outcome = CatalogIndexRepeatOutcome.Postponed,
+                                                                   CLng(BusyRetryMilliseconds),
+                                                                   CLng(_repeatMinutes) * MinuteMilliseconds))
+                                       End SyncLock
+                                   End Function)
+        End Sub
+
+        ''' <summary>Ein regelmaessiger Versuch. Kein Lauf, wenn der Abstand inzwischen aus ist,
+        ''' wenn schon einer laeuft (vom Start, vom Knopf, von der Ordner-Nachanalyse) oder wenn
+        ''' der Nutzer gerade Schweres tut; im letzten Fall versucht es der Zeitgeber nach
+        ''' <see cref="BusyRetryMilliseconds"/> erneut.
+        '''
+        ''' Zwei Decodes gleichzeitig entstehen dabei nie: der Lauf selbst dekodiert nur hinter
+        ''' der Schleuse (DecodeGate), und wartet dort jemand, beginnt er gar nicht erst.</summary>
+        Friend Async Function RunRepeatTickAsync() As Task(Of CatalogIndexRepeatOutcome)
+            If AppSettingsService.NormalizeCatalogIndexIntervalMinutes(
+                   AppSettingsService.Load().CatalogIndexIntervalMinutes) <= 0 Then
+                Return CatalogIndexRepeatOutcome.Off
+            End If
+            If CatalogIndexRunner.IsRunning OrElse IsRunning Then Return CatalogIndexRepeatOutcome.AlreadyRunning
+            If CatalogIndexRunner.ConfiguredFolders().Count = 0 Then Return CatalogIndexRepeatOutcome.NoFolders
+            If IsHeavyWorkRunning() Then
+                DiagnosticLogService.LogAlways("CatalogIndex.Repeat", "postponed, other work is running")
+                Return CatalogIndexRepeatOutcome.Postponed
+            End If
+            DiagnosticLogService.LogAlways("CatalogIndex.Repeat", "started")
+            Await StartAsync().ConfigureAwait(False)
+            Return CatalogIndexRepeatOutcome.Started
+        End Function
+
+        ''' <summary>Laeuft gerade etwas, dem der Index Platte oder Kern wegnaehme? Die
+        ''' Gesichtssuche ueber dieselben Ordner, ein Decode (oder einer, der darauf wartet), und
+        ''' was das Hauptfenster als schwer meldet.</summary>
+        Private Function IsHeavyWorkRunning() As Boolean
+            If FaceScanRunner.IsRunning Then Return True
+            If DecodeGate.IsBusy OrElse DecodeGate.WaitingCount > 0 Then Return True
+            Dim busy = IsForegroundBusy
+            If busy Is Nothing Then Return False
+            Try
+                Return busy()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("CatalogIndex.Repeat.Busy", ex)
+                Return False
+            End Try
+        End Function
+
         ''' <summary>Startet einen Lauf und haelt die Anzeige nach. Laeuft schon einer, geschieht
         ''' nichts - der Dienst laesst ohnehin nur einen zu, und hier faengt es der Knopf ab.</summary>
         Public Overrides Async Function StartAsync() As Task
@@ -166,5 +311,42 @@ Namespace ViewModels
         End Function
 
     End Class
+
+    ''' <summary>Eine Stufe des regelmaessigen Index fuer die Auswahl in den Einstellungen. Der
+    ''' Name wird beim Lesen uebersetzt, damit er einen Sprachwechsel mitmacht.</summary>
+    Public NotInheritable Class CatalogIndexIntervalOption
+        Public Property Minutes As Integer
+
+        Public ReadOnly Property Name As String
+            Get
+                Select Case Minutes
+                    Case 15
+                        Return LocalizationService.T("Alle 15 Minuten")
+                    Case 60
+                        Return LocalizationService.T("Jede Stunde")
+                    Case 360
+                        Return LocalizationService.T("Alle 6 Stunden")
+                    Case 1440
+                        Return LocalizationService.T("Täglich")
+                    Case Else
+                        Return LocalizationService.T("Aus")
+                End Select
+            End Get
+        End Property
+    End Class
+
+    ''' <summary>Was ein Schlag des regelmaessigen Index getan hat.</summary>
+    Public Enum CatalogIndexRepeatOutcome
+        ''' <summary>Der Abstand ist aus.</summary>
+        Off
+        ''' <summary>Kein Ordner eingetragen.</summary>
+        NoFolders
+        ''' <summary>Es lief schon ein Lauf; er bleibt der einzige.</summary>
+        AlreadyRunning
+        ''' <summary>Anderes Schweres lief; der naechste Versuch kommt bald.</summary>
+        Postponed
+        ''' <summary>Ein Lauf ist gelaufen.</summary>
+        Started
+    End Enum
 
 End Namespace

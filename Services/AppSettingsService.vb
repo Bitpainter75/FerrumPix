@@ -698,6 +698,16 @@ Namespace Services
         ''' belegt. Wer ihn will, schaltet ihn ein; wer ihn einmalig will, nimmt "Jetzt indizieren".
         ''' Ohne eingetragene Ordner tut der Schalter ohnehin nichts.</summary>
         Public Property CatalogIndexOnStartup As Boolean = False
+
+        ''' <summary>Den Katalogindex in festem Abstand erneut laufen lassen, in Minuten; 0 heisst
+        ''' aus (ab Werk). Erlaubt sind die Stufen in <see cref="AppSettingsService.CatalogIndexIntervalChoices"/>.
+        '''
+        ''' Gedacht fuer Fotos auf einer Netzfreigabe, die ein anderer Rechner fuellt: einen
+        ''' Dateiwaechter gibt es nicht, und ueber NFS oder SMB saehe er fremde Aenderungen ohnehin
+        ''' nicht. Aus, weil jeder Lauf ueber den ganzen Bestand die Aenderungszeit jeder Datei
+        ''' abfragt; wer das will, waehlt es. Eine aeltere Datei ohne das Feld ergibt 0, also das
+        ''' Verhalten von davor, ohne eigene Migration.</summary>
+        Public Property CatalogIndexIntervalMinutes As Integer = 0
         ''' <summary>Bildinhalte beim Katalogindex lokal erkennen. Standard AUS: ein grosser Bestand
         ''' wird dadurch merklich laenger indiziert und niemand soll Bildanalyse ungefragt erhalten.</summary>
         Public Property AiTaggingEnabled As Boolean = False
@@ -1892,6 +1902,7 @@ Namespace Services
                 settings.ApplicationScaleFactors = NormalizeScreenScaleFactors(settings)
                 settings.SavedSearches = NormalizeSavedSearches(settings.SavedSearches)
                 settings.CatalogWatchFolders = NormalizeCatalogWatchFolders(settings.CatalogWatchFolders)
+                settings.CatalogIndexIntervalMinutes = NormalizeCatalogIndexIntervalMinutes(settings.CatalogIndexIntervalMinutes)
                 settings.TransparencyBackgroundMode = NormalizeTransparencyBackgroundMode(settings.TransparencyBackgroundMode)
                 settings.TransparencyBackgroundColor = NormalizeHexColor(settings.TransparencyBackgroundColor, "#FFFFFFFF")
                 settings.LastBatchRenamePattern = NormalizeBatchRenamePattern(settings.LastBatchRenamePattern)
@@ -2285,6 +2296,7 @@ Namespace Services
                 settings.ApplicationScaleFactors = NormalizeScreenScaleFactors(settings)
                 settings.SavedSearches = NormalizeSavedSearches(settings.SavedSearches)
                 settings.CatalogWatchFolders = NormalizeCatalogWatchFolders(settings.CatalogWatchFolders)
+                settings.CatalogIndexIntervalMinutes = NormalizeCatalogIndexIntervalMinutes(settings.CatalogIndexIntervalMinutes)
                 settings.TransparencyBackgroundMode = NormalizeTransparencyBackgroundMode(settings.TransparencyBackgroundMode)
                 settings.TransparencyBackgroundColor = NormalizeHexColor(settings.TransparencyBackgroundColor, "#FFFFFFFF")
                 settings.LastBatchRenamePattern = NormalizeBatchRenamePattern(settings.LastBatchRenamePattern)
@@ -3250,6 +3262,21 @@ Namespace Services
 
         Public Shared Function NormalizeFolderPath(value As String) As String
             Return If(value, "").Trim()
+        End Function
+
+        ''' <summary>Die Stufen des regelmaessigen Katalogindex in Minuten: aus, 15 Minuten, eine
+        ''' Stunde, sechs Stunden, einmal am Tag. Kuerzer als 15 Minuten nicht: ueber einer
+        ''' Netzfreigabe kostet schon das Nachsehen bei einem grossen Bestand merklich.</summary>
+        Public Shared ReadOnly CatalogIndexIntervalChoices As Integer() = {0, 15, 60, 360, 1440}
+
+        ''' <summary>Ein Wert, der keine Stufe ist (von Hand in die Datei geschrieben), wird zur
+        ''' naechstgelegenen Stufe; null und weniger heisst aus. Ein eingetragener Abstand schaltet
+        ''' damit nie still ab.</summary>
+        Public Shared Function NormalizeCatalogIndexIntervalMinutes(value As Integer) As Integer
+            If value <= 0 Then Return 0
+            If CatalogIndexIntervalChoices.Contains(value) Then Return value
+            Return CatalogIndexIntervalChoices.Where(Function(c) c > 0).
+                OrderBy(Function(c) Math.Abs(CLng(c) - value)).First()
         End Function
 
         ''' <summary>Die Ordner des Katalogindex aufraeumen: leere raus, Doppelte raus, und ein

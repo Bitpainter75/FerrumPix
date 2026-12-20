@@ -2900,6 +2900,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>Desactivado</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>Indexar periódicamente</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>Recorre de nuevo las carpetas vigiladas con este intervalo y solo lee lo que es nuevo o ha cambiado. Pensado para recursos de red en los que otros equipos guardan fotos.</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>Cada 15 minutos</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>Cada hora</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>Cada 6 horas</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>Diariamente</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>Personas</value>
   </data>

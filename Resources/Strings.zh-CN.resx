@@ -2898,6 +2898,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>关闭</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>定期索引</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>按此间隔重新检查监视的文件夹，只读取新增或更改的内容。适用于其他计算机存放照片的网络共享。</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>每 15 分钟</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>每小时</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>每 6 小时</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>每天</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>人物</value>
   </data>

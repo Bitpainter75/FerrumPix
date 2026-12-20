@@ -29,3 +29,8 @@
 
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.
+
+- **Index the catalog regularly.** In Settings, Catalog, the watched folders can be read again every
+  15 minutes, every hour, every 6 hours or daily, so photos that other computers put on a network
+  share show up in search without pressing a button. Only new and changed files are read; it is off
+  by default.

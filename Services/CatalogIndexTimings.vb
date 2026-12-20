@@ -239,7 +239,8 @@ Namespace Services
                 $"read .pp3/.arp/.rrdata {OnOff(Pp3SidecarService.IsEnabled)}",
                 $"develop RAW thumbnails {OnOff(s.DevelopRawThumbnails)}",
                 $"LibRaw {If(RawDecodeService.IsAvailable, "available", "missing")}",
-                $"index on startup {OnOff(s.CatalogIndexOnStartup)}"
+                $"index on startup {OnOff(s.CatalogIndexOnStartup)}",
+                $"repeat {If(s.CatalogIndexIntervalMinutes > 0, "every " & s.CatalogIndexIntervalMinutes & " min", "off")}"
             })
         End Function
 

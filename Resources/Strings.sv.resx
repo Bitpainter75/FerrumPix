@@ -2898,6 +2898,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>Av</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>Indexera regelbundet</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>Går igenom de bevakade mapparna igen med detta intervall och läser bara det som är nytt eller har ändrats. Avsett för nätverksresurser där andra datorer lägger foton.</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>Var 15:e minut</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>Varje timme</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>Var 6:e timme</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>Dagligen</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>Personer</value>
   </data>

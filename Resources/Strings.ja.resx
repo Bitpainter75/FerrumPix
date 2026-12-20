@@ -2898,6 +2898,24 @@
   <data name="Aus_6997e3eb" xml:space="preserve">
     <value>オフ</value>
   </data>
+  <data name="Regelm_ig_indizieren_17ed2b73" xml:space="preserve">
+    <value>定期的にインデックス</value>
+  </data>
+  <data name="Geht_die_berwachten_Ordner_in_diesem_Abstand_ern_44d978b0" xml:space="preserve">
+    <value>監視フォルダーをこの間隔で再確認し、新規または変更されたものだけを読み込みます。他のコンピューターが写真を保存するネットワーク共有向けです。</value>
+  </data>
+  <data name="Alle_15_Minuten_d26e47d4" xml:space="preserve">
+    <value>15 分ごと</value>
+  </data>
+  <data name="Jede_Stunde_7d86f54e" xml:space="preserve">
+    <value>1 時間ごと</value>
+  </data>
+  <data name="Alle_6_Stunden_423acc92" xml:space="preserve">
+    <value>6 時間ごと</value>
+  </data>
+  <data name="T_glich_3e286c33" xml:space="preserve">
+    <value>毎日</value>
+  </data>
   <data name="Personen_78f8fa61" xml:space="preserve">
     <value>人物</value>
   </data>

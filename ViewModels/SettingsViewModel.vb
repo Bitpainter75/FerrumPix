@@ -5539,6 +5539,29 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Die Stufen des regelmaessigen Index fuer die Auswahl.</summary>
+        Public ReadOnly Property CatalogIndexIntervalOptions As IReadOnlyList(Of CatalogIndexIntervalOption) =
+            AppSettingsService.CatalogIndexIntervalChoices.Select(Function(m) New CatalogIndexIntervalOption With {.Minutes = m}).ToList()
+
+        ''' <summary>Den Index in festem Abstand erneut laufen lassen. Wie der Schalter darueber
+        ''' sofort gespeichert und deshalb weder im Schnappschuss fuers Abbrechen noch in "Auf
+        ''' Standard zuruecksetzen": ein Zuruecksetzen schriebe ihn sofort, ein Abbrechen danach
+        ''' holte ihn nicht zurueck.</summary>
+        Public Property SelectedCatalogIndexInterval As CatalogIndexIntervalOption
+            Get
+                Return CatalogIndexIntervalOptions.FirstOrDefault(Function(o) o.Minutes = _catalogIndexIntervalMinutes)
+            End Get
+            Set(value As CatalogIndexIntervalOption)
+                If value Is Nothing OrElse value.Minutes = _catalogIndexIntervalMinutes Then Return
+                _catalogIndexIntervalMinutes = value.Minutes
+                Me.RaisePropertyChanged(NameOf(SelectedCatalogIndexInterval))
+                SaveCatalogIndexSettings()
+                CatalogIndex?.ApplyRepeatInterval()
+            End Set
+        End Property
+
+        Private _catalogIndexIntervalMinutes As Integer
+
         ''' <summary>Schaltet die lokale Bildanalyse für den Katalog ein. Das Modell allein reicht
         ''' nicht: der Bestand wird erst auf diese ausdrückliche Entscheidung hin analysiert.</summary>
         Public Property AiTaggingEnabled As Boolean
@@ -5818,6 +5841,7 @@ Namespace ViewModels
             UpdateChangedSettings(Sub(s)
                                           s.CatalogWatchFolders = CatalogWatchFolders.ToList()
                                           s.CatalogIndexOnStartup = _catalogIndexOnStartup
+                                          s.CatalogIndexIntervalMinutes = _catalogIndexIntervalMinutes
                                           s.AiTaggingEnabled = _aiTaggingEnabled
                                           s.AiTaggingMaximumTags = _aiTaggingMaximumTags
                                           s.AiTaggingMinimumConfidence = _aiTaggingMinimumConfidence
@@ -5851,6 +5875,7 @@ Namespace ViewModels
             CatalogWatchFolders = New ObservableCollection(Of String)(
                 AppSettingsService.NormalizeCatalogWatchFolders(_appSettings.CatalogWatchFolders))
             _catalogIndexOnStartup = _appSettings.CatalogIndexOnStartup
+            _catalogIndexIntervalMinutes = AppSettingsService.NormalizeCatalogIndexIntervalMinutes(_appSettings.CatalogIndexIntervalMinutes)
             _aiTaggingEnabled = _appSettings.AiTaggingEnabled
             _aiTaggingMaximumTags = Math.Max(1, Math.Min(50, _appSettings.AiTaggingMaximumTags))
             _aiTaggingMinimumConfidence = Math.Max(0, Math.Min(100, _appSettings.AiTaggingMinimumConfidence))
