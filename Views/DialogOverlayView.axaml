@@ -742,6 +742,13 @@
                                       IsVisible="{Binding IsDialogConvertLosslessJpegVisible}"
                                       FontSize="{DynamicResource FP.Font.Small}"
                                       ToolTip.Tip="JPEG-Dateien werden ohne jeden Verlust umgepackt statt neu kodiert: rund ein Fünftel kleiner, und das Original lässt sich Byte für Byte zurückholen. Die Qualität oben gilt dann nur für die übrigen Bilder. Ist ein Urheberhinweis gesetzt oder EXIF unter Übernehmen abgewählt, wird neu kodiert."/>
+                            <!-- Nur beim Ziel "DNG linear" (LinearDngConversionService): die Korrektur
+                                 steckt danach in den Bildpunkten, die Datei vermerkt es. -->
+                            <CheckBox Content="Objektivkorrektur einrechnen"
+                                      IsChecked="{Binding DialogConvertLensCorrection, Mode=TwoWay}"
+                                      IsVisible="{Binding IsDialogConvertLensCorrectionVisible}"
+                                      FontSize="{DynamicResource FP.Font.Small}"
+                                      ToolTip.Tip="Verzeichnung, Vignettierung und Farbsäume werden in die DNG gerechnet. Die Datei vermerkt das, damit beim Öffnen kein Profil ein zweites Mal greift. Nur RAW-Dateien werden umgewandelt."/>
                         </StackPanel>
 
                         <!-- MODELL HERUNTERLADEN: Frage, Grafikkarte, Fortschritt und Ergebnis in einem

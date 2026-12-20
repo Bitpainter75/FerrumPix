@@ -14563,4 +14563,13 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
     <value>You can change this at any time under Settings, Editor.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Apply lens correction</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>Distortion, vignetting and colour fringes are written into the DNG. The file notes this so that no profile is applied a second time when it is opened. Only RAW files are converted.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>Model denoising is already applied in this file.</value>
+  </data>
 </root>

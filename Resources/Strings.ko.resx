@@ -14588,4 +14588,13 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
     <value>설정의 편집기에서 언제든지 변경할 수 있습니다.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>렌즈 보정 적용</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>왜곡, 비네팅, 색수차가 DNG에 반영됩니다. 파일에 이를 기록하므로 열 때 프로필이 두 번 적용되지 않습니다. RAW 파일만 변환됩니다.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>이 파일에는 모델 노이즈 제거가 이미 적용되어 있습니다.</value>
+  </data>
 </root>

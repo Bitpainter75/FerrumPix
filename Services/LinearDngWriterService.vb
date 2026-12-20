@@ -44,6 +44,20 @@ Namespace Services
         ''' <summary>Was noetig ist, um das Bild aus seinen Quellen neu zu rechnen, als Text; der
         ''' Schreiber legt es nur ab.</summary>
         Public Property Recipe As String = ""
+        ''' <summary>Steckt die Objektivkorrektur schon in den Bildpunkten? Dann vermerkt das
+        ''' Herkunftsfeld es, die Angaben zum Objektiv bleiben aus den Aufnahmedaten draussen, und
+        ''' beim Oeffnen greift kein Profil ein zweites Mal.</summary>
+        Public Property LensCorrected As Boolean
+        ''' <summary>Das Objektiv, dessen Korrektur eingerechnet ist, fuer das Herkunftsfeld.</summary>
+        Public Property LensName As String = ""
+        ''' <summary>Das eingerechnete Entrauschen mit Modell (Verfahren und Staerke) als Text, leer
+        ''' ohne. Mit Inhalt bietet die Anwendung das Entrauschen fuer die Datei nicht noch einmal an.</summary>
+        Public Property Denoise As String = ""
+        ''' <summary>Um wie viel die Grundbelichtung der Bezugsaufnahme nach der Kameratabelle vom
+        ''' festen Wert abweicht, in Blendenstufen; NaN, wenn unbekannt (Tabelle beim Schreiben aus).
+        ''' Die DNG bekaeme sonst den Wert einer Kamera-DNG ohne Eintrag und kaeme anders hell heraus
+        ''' als ihre Quelle (RawDecodeService.CameraBaseExposureForDevelopment).</summary>
+        Public Property CameraBaseOffset As Double = Double.NaN
     End Class
 
     ''' <summary>
@@ -132,6 +146,10 @@ Namespace Services
         Private Const TagAsShotNeutral As Integer = 50728
         Private Const TagBaselineExposure As Integer = 50730
         Private Const TagCalibrationIlluminant1 As Integer = 50778
+
+        ''' <summary>Die Angaben zum Objektiv im Aufnahmeverzeichnis: LensSpecification, LensMake,
+        ''' LensModel, LensSerialNumber.</summary>
+        Private Shared ReadOnly LensExifTags As New HashSet(Of Integer) From {&HA432, &HA433, &HA434, &HA435}
 
         ''' <summary>PhotometricInterpretation LinearRaw.</summary>
         Friend Const LinearRawInterpretation As Integer = 34892
@@ -231,7 +249,10 @@ Namespace Services
 
             Dim metadata = If(String.IsNullOrWhiteSpace(image.MetadataSourcePath), Nothing,
                               ExifBuilderService.CollectFields(image.MetadataSourcePath))
+            ' Mit eingerechneter Objektivkorrektur ohne die Angaben zum Objektiv: sonst faende jede
+            ' Entwicklung (auch eine fremde) ein Profil und korrigierte ein zweites Mal.
             Dim exifFields = If(metadata?.Exif, New List(Of GeotagService.TiffField)()).
+                             Where(Function(f) Not image.LensCorrected OrElse Not LensExifTags.Contains(f.Tag)).
                              OrderBy(Function(f) f.Tag).ToList()
             Dim hasGps = metadata IsNot Nothing AndAlso metadata.HasGps
 
@@ -346,6 +367,12 @@ Namespace Services
             text.Append(" fplin:Origin=""").Append(Escape(image.Origin)).Append("""")
             text.Append(" fplin:HeadroomStops=""").Append(headroomStops.ToString(inv)).Append("""")
             text.Append(" fplin:SampleFormat=""").Append(sampleFormat.ToString()).Append("""")
+            text.Append(" fplin:LensCorrected=""").Append(If(image.LensCorrected, "True", "False")).Append("""")
+            If image.LensCorrected Then text.Append(" fplin:LensName=""").Append(Escape(image.LensName)).Append("""")
+            If Not String.IsNullOrEmpty(image.Denoise) Then text.Append(" fplin:Denoise=""").Append(Escape(image.Denoise)).Append("""")
+            If Double.IsFinite(image.CameraBaseOffset) Then
+                text.Append(" fplin:CameraBaseOffset=""").Append(image.CameraBaseOffset.ToString("R", inv)).Append("""")
+            End If
             text.Append(" fplin:Recipe=""").Append(Escape(image.Recipe)).Append("""/>")
             text.Append("</rdf:RDF></x:xmpmeta><?xpacket end=""w""?>")
             Return text.ToString()
@@ -368,6 +395,43 @@ Namespace Services
                 Return False
             End Try
             Return False
+        End Function
+
+        ''' <summary>Was das Herkunftsfeld einer eigenen linearen DNG ueber die Bildpunkte sagt:
+        ''' Objektivkorrektur und Entrauschen schon eingerechnet? Bei jeder anderen Datei beides False.</summary>
+        Friend Shared Function BakedStepsOf(directories As IEnumerable(Of MetadataExtractor.Directory)) As (LensCorrected As Boolean, Denoised As Boolean)
+            If directories Is Nothing Then Return (False, False)
+            Try
+                For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim meta = xmp.XmpMeta
+                    If String.IsNullOrEmpty(meta?.GetProperty(OwnNamespace, "Version")?.Value) Then Continue For
+                    Dim lens = String.Equals(meta.GetProperty(OwnNamespace, "LensCorrected")?.Value, "True", StringComparison.OrdinalIgnoreCase)
+                    Dim denoised = Not String.IsNullOrEmpty(meta.GetProperty(OwnNamespace, "Denoise")?.Value)
+                    Return (lens, denoised)
+                Next
+            Catch
+                Return (False, False)
+            End Try
+            Return (False, False)
+        End Function
+
+        ''' <summary>Die Abweichung der Grundbelichtung der Bezugsaufnahme vom festen Wert, wie das
+        ''' Herkunftsfeld sie nennt (<see cref="LinearDngImage.CameraBaseOffset"/>); NaN ohne.</summary>
+        Friend Shared Function CameraBaseOffsetOf(directories As IEnumerable(Of MetadataExtractor.Directory)) As Double
+            If directories Is Nothing Then Return Double.NaN
+            Try
+                For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim meta = xmp.XmpMeta
+                    If String.IsNullOrEmpty(meta?.GetProperty(OwnNamespace, "Version")?.Value) Then Continue For
+                    Dim value As Double
+                    If Double.TryParse(meta.GetProperty(OwnNamespace, "CameraBaseOffset")?.Value, Globalization.NumberStyles.Float,
+                                       Globalization.CultureInfo.InvariantCulture, value) AndAlso Math.Abs(value) <= 5.0 Then Return value
+                    Return Double.NaN
+                Next
+            Catch
+                Return Double.NaN
+            End Try
+            Return Double.NaN
         End Function
 
         ''' <summary>Der Kopfraum in Blendenstufen, den eine eigene lineare DNG im Herkunftsfeld nennt;

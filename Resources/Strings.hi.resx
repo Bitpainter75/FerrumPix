@@ -14588,4 +14588,13 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
     <value>आप इसे कभी भी सेटिंग्स में संपादक के अंतर्गत बदल सकते हैं।</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>लेंस सुधार शामिल करें</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>विरूपण, विग्नेटिंग और रंगीन किनारे DNG में शामिल किए जाते हैं। फ़ाइल यह दर्ज करती है ताकि खोलते समय कोई प्रोफ़ाइल दोबारा लागू न हो। केवल RAW फ़ाइलें बदली जाती हैं।</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>इस फ़ाइल में मॉडल से शोर कम करना पहले ही शामिल है।</value>
+  </data>
 </root>

@@ -14584,4 +14584,13 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
     <value>Du kan altid ændre det under Indstillinger, Redigering.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Indregn objektivkorrektion</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>Forvrængning, vignettering og farvekanter regnes ind i DNG-filen. Filen noterer det, så ingen profil anvendes en gang til ved åbning. Kun RAW-filer konverteres.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>Støjreduktion med model er allerede indregnet i denne fil.</value>
+  </data>
 </root>

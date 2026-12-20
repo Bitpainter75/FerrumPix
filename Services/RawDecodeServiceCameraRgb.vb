@@ -57,6 +57,10 @@ Namespace Services
                 Next
             End If
             result.BaselineExposure = BaselineExposureStops(path)
+            ' Die Grundbelichtung der Kamera reist mit, sofern die Tabelle gilt (LinearDngImage.CameraBaseOffset).
+            If AppSettingsService.Load().UseCameraBaselineTable Then
+                result.CameraBaseOffset = CameraBaseExposureForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion) - BaseExposureEv
+            End If
             result.MetadataSourcePath = path
             Return result
         End Function
@@ -166,6 +170,100 @@ Namespace Services
             Return {(e * k - f * h) / det, (c * h - b * k) / det, (b * f - c * e) / det,
                     (f * g - d * k) / det, (a * k - c * g) / det, (c * d - a * f) / det,
                     (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det}
+        End Function
+
+        ''' <summary>Die Objektivkorrektur, die fuer diese Datei mit dieser Wahl gilt (Profil oder
+        ''' Korrektur der Kamera, samt Verzeichnung), oder Nothing.</summary>
+        Friend Shared Function LensCorrectionForCameraRgb(path As String, choice As LensDataService.Wahl) As LensDataService.Korrektur
+            Return LensCorrectionForFile(path, choice)
+        End Function
+
+        ''' <summary>Entrauscht ein lineares Kamera-RGB dieser Datei mit dem Modell, das die RAW-Stufe
+        ''' nimmt, nach dem Auftrag des Stapels (Staerke fest oder je Bild gemessen). Zurueck kommt das
+        ''' Verfahren mit der Staerke als Text, leer, wenn nicht entrauscht wurde (kein Modell, die
+        ''' Datei passt nicht, die Automatik haelt es fuer unnoetig, der Lauf fiel aus).
+        '''
+        ''' WIE: das Modell rechnet wie im Editor auf den linearen Daten des Zwischenspeichers
+        ''' (PrepareModelDenoise, Mischung nach der Staerke in ModelDenoisedSource). Diese liegen im
+        ''' Kameraraum mit Weissabgleich und LibRaws Skalierung; in das Kamera-RGB geht nur der
+        ''' Unterschied entrauscht minus verrauscht, je Kanal mit dem Faktor zwischen beiden
+        ''' Datensaetzen, der aus dem Bild selbst bestimmt wird (kleinste Quadrate ueber die Mitten).
+        ''' Ohne Daten im Kameraraum (Tonstufe in ProPhoto aus) wird nicht entrauscht.</summary>
+        Friend Shared Function ApplyModelDenoiseToCameraRgb(path As String, image As LinearDngImage,
+                                                            request As DenoiseModelService.DenoiseRequest,
+                                                            cancel As Threading.CancellationToken) As String
+            If request Is Nothing OrElse image Is Nothing OrElse Not DenoiseModelService.SupportsFile(path) Then Return ""
+            Dim name = IO.Path.GetFileName(path)
+            Dim method = ImageAdjustments.ModelDenoiseMethodForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
+            If Not DenoiseModelService.AvailableFor(method) Then Return ""
+            Dim strength As Double?
+            Using developed = TryDecode(path)
+                If developed Is Nothing Then Return ""
+                strength = DenoiseModelService.StrengthForRequest(developed, request, name, rawStage:=True, method:=method)
+            End Using
+            If Not strength.HasValue OrElse cancel.IsCancellationRequested Then Return ""
+            If Not PrepareModelDenoise(path, cancel, method) Then Return ""
+            Dim noisy As Byte() = Nothing
+            Dim width = 0, height = 0
+            Dim toneMatrix As Single() = Nothing
+            SyncLock _cacheLock
+                If Cache.RawBytes Is Nothing OrElse Cache.RawHalf OrElse
+                   Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return ""
+                noisy = Cache.RawBytes
+                width = Cache.RawWidth
+                height = Cache.RawHeight
+                toneMatrix = Cache.RawToneMatrix
+            End SyncLock
+            If toneMatrix Is Nothing OrElse width <> image.Width OrElse height <> image.Height Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{name}: lineare DNG - Daten nicht im Kameraraum oder andere Groesse, ohne Entrauschen")
+                Return ""
+            End If
+            Dim blended As Byte()
+            Dim pin = GCHandle.Alloc(noisy, GCHandleType.Pinned)
+            Try
+                blended = ModelDenoisedSource(path, pin.AddrOfPinnedObject(), width, height, strength.Value, toneMatrix, method)
+            Finally
+                pin.Free()
+            End Try
+            If blended Is Nothing OrElse Not TransferDenoise(image.Pixels, noisy, blended) Then Return ""
+            Return method.KeyText & " " & strength.Value.ToString("0", Globalization.CultureInfo.InvariantCulture)
+        End Function
+
+        ''' <summary>Traegt den Unterschied entrauscht minus verrauscht (16 Bit, drei Kanaele je Punkt)
+        ''' in das Kamera-RGB <paramref name="pixels"/> ueber. Der Faktor zwischen den 16-Bit-Daten und
+        ''' dem Kamera-RGB wird je Kanal aus den Punkten zwischen 1 und 50 Prozent bestimmt; ohne genug
+        ''' solche Punkte False.</summary>
+        Private Shared Function TransferDenoise(pixels As Single(), noisy As Byte(), denoised As Byte()) As Boolean
+            Dim count = pixels.Length \ 3
+            If noisy.Length < count * 6 OrElse denoised.Length < count * 6 Then Return False
+            Dim scale(2) As Double
+            For c = 0 To 2
+                Dim cross = 0.0, square = 0.0
+                Dim used = 0L
+                For i = 0 To count - 1 Step 7
+                    Dim camera = CDbl(pixels(i * 3 + c))
+                    If camera < 0.01 OrElse camera > 0.5 Then Continue For
+                    Dim value = CInt(noisy(i * 6 + c * 2)) Or (CInt(noisy(i * 6 + c * 2 + 1)) << 8)
+                    If value >= 64000 Then Continue For
+                    cross += value * camera
+                    square += camera * camera
+                    used += 1
+                Next
+                If used < 1000 OrElse square <= 0 Then Return False
+                scale(c) = cross / square
+                If Not (scale(c) > 0) Then Return False
+            Next
+            Threading.Tasks.Parallel.For(0, count,
+                Sub(i)
+                    For c = 0 To 2
+                        Dim o = i * 6 + c * 2
+                        Dim before = CInt(noisy(o)) Or (CInt(noisy(o + 1)) << 8)
+                        Dim after = CInt(denoised(o)) Or (CInt(denoised(o + 1)) << 8)
+                        Dim v = pixels(i * 3 + c) + CSng((after - before) / scale(c))
+                        pixels(i * 3 + c) = If(v > 0.0F, v, 0.0F)
+                    Next
+                End Sub)
+            Return True
         End Function
 
     End Class

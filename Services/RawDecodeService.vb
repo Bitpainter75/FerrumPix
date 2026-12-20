@@ -1391,6 +1391,8 @@ Namespace Services
                                                            wahl As LensDataService.Wahl) As LensDataService.Korrektur
             ' Lineares Licht kommt ohne Kamera und Objektiv; ein Profil gehoerte zu keinen Daten.
             If IsLinearLightSource(path) Then Return Nothing
+            ' Eine eigene lineare DNG mit eingerechneter Korrektur: ein Profil korrigierte doppelt.
+            If OwnLinearDngLensCorrected(path) Then Return Nothing
             Try
                 Dim vorgabe = AppSettingsService.Load().LensCorrectionEnabled
                 Dim modell = If(wahl IsNot Nothing, wahl.LensModel, "")
@@ -6054,6 +6056,13 @@ Namespace Services
             ' Lineares Licht: keine Grundbelichtung, weder die feste noch eine je Kamera (siehe
             ' LinearBaseExposureEv).
             If IsLinearLightSource(path) Then Return LinearBaseExposureEv
+            ' Eine eigene lineare DNG: die Grundbelichtung ihrer Bezugsaufnahme, wie diese sie aus der
+            ' Kameratabelle bekam. Ueber Marke und Modell allein bekaeme sie bei einer Kamera ohne
+            ' Eintrag den Wert einer Kamera-DNG, gemessen an einer 500D 0,26 EV daneben.
+            Dim own = OwnLinearDngInfoOf(path)
+            If own.HasCameraBaseOffset Then
+                Return If(AppSettingsService.Load().UseCameraBaselineTable, BaseExposureEv + own.CameraBaseOffset, BaseExposureEv)
+            End If
             ' Telefon-DNG in der Fassung 1: auch keine. Wie hell sie gemeint ist, steht ganz in ihrem
             ' BaselineExposure, und das liegt im Regler; mit der festen Grundbelichtung dazu lagen die
             ' sieben Dateien des Bestands 0,4 bis 0,6 EV ueber dem Referenzprogramm. Haengt nicht an der

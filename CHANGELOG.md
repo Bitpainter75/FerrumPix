@@ -21,3 +21,8 @@
 
 - **Switching the design reacts right away.** Choosing a design in the setup assistant or in the
   settings no longer makes FerrumPix stall for a moment.
+
+- **Convert raw photos to a linear DNG.** The convert dialog offers "DNG linear" next to "DNG". It
+  needs no extra program, and lens correction and denoising can be built into the file. FerrumPix
+  remembers that when it opens the DNG, so nothing is applied twice, and the photo opens as bright as
+  the original raw file.
