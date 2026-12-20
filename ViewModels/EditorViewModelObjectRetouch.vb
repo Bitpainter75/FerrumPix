@@ -118,7 +118,7 @@ Namespace ViewModels
             ' Erst der erste Punkt, der die Ebene wirklich trifft, schreibt in die Historie - ein Zug
             ' NEBEN der Ebene tut nichts und soll dort auch nichts hinterlassen.
             If _objectRetouchSpots.Count = 0 Then
-                NameHistoryStep(If(IsCloneMode, "Stempeln", If(IsRepairMode, "Reparatur", "Verwischen")))
+                NameHistoryStep(RetouchHistoryLabel())
             End If
             _objectRetouchSpots.Add(spot)
             ' Der Zwilling im Anzeigeraster trägt ALLES mit, was das Ergebnis ausmacht - Stärke,
@@ -497,7 +497,7 @@ Namespace ViewModels
             ' sähe man dazwischen den alten Stand.
             Dim lockTransparent = target.LockTransparentPixels
             EnqueueObjectImageEdit(target, targetPath,
-                                   LocalizationService.T(If(IsCloneMode, "Stempeln", If(IsRepairMode, "Reparatur", "Verwischen"))),
+                                   RetouchHistoryLabel(),
                                    LocalizationService.T("Retusche fehlgeschlagen"),
                                    Function() RetouchObjectImageToFile(sourcePath, targetPath, spots, imageWidth, imageHeight, lockTransparent),
                                    Nothing,

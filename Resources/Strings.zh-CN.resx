@@ -14713,4 +14713,10 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
     <value>拍摄之间移动的内容在结果中与参考照片中一致</value>
   </data>
+  <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
+    <value>对象已向左旋转</value>
+  </data>
+  <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
+    <value>对象已向右旋转</value>
+  </data>
 </root>

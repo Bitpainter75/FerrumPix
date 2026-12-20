@@ -205,12 +205,22 @@ Namespace ViewModels
             _hasChanges = True
 
             ' Nur der Zugbeginn schreibt in die Historie - die Zwischenpunkte eines Zuges würden sonst
-            ' die 30 Einträge fluten. Beim Ziehen rendert der Stempel/Retusche live gedrosselt:
+            ' die Historie fluten. Beim Ziehen rendert der Stempel/Retusche live gedrosselt:
             ' schnell genug für sichtbares Zeichnen, aber ohne für jeden Pointer-Punkt einen kompletten
             ' Pipeline-Render zu starten.
-            If captureUndo Then NameHistoryStep(If(IsCloneMode, "Stempeln", If(IsRepairMode, "Reparatur", "Verwischen")))
+            If captureUndo Then NameHistoryStep(RetouchHistoryLabel())
             UpdateRetouchLivePreview(spot, captureUndo)
         End Sub
+
+        ''' <summary>Der Name eines Retuschezugs in der Historie: derselbe Werkzeugname wie im
+        ''' Panelkopf (<see cref="CurrentToolLabel"/>), jeder Fall als eigenes T("..."). Ein fester
+        ''' deutscher Text an NameHistoryStep lief an der Uebersetzung vorbei und stand in jeder
+        ''' Sprache deutsch in der Historie ("Stempeln" in der englischen Oberflaeche).</summary>
+        Private Function RetouchHistoryLabel() As String
+            If IsCloneMode Then Return LocalizationService.T("Stempel")
+            If IsRepairMode Then Return LocalizationService.T("Reparaturpinsel")
+            Return LocalizationService.T("Verwischen")
+        End Function
 
         ''' <summary>Fuegt die Strecke zwischen zwei Display-Punkten mit einem vom Pinselradius
         ''' abgeleiteten Abstand ein. Pointer-Ereignisse koennen auf grossen Bildern dutzende

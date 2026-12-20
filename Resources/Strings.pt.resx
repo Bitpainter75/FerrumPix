@@ -14714,4 +14714,10 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
     <value>O que se moveu entre as fotografias aparece no resultado tal como na fotografia de referência</value>
   </data>
+  <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
+    <value>Objeto girado à esquerda</value>
+  </data>
+  <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
+    <value>Objeto girado à direita</value>
+  </data>
 </root>

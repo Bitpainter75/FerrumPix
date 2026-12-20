@@ -62,3 +62,6 @@
 - **Calmer deep blues with color noise reduction.** In strongly saturated blue areas such as a
   night sky, color noise reduction no longer makes the blue grainier than in the original photo,
   while the brightness stays the same. This applies to new edits; saved edits look as before.
+
+- **Fixes.** The history panel names clone stamp, repair brush, smudge and gradient mask steps in
+  the chosen language instead of in German.

@@ -14759,4 +14759,10 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
     <value>Apa yang bergerak di antara foto muncul di hasil seperti pada foto acuan</value>
   </data>
+  <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
+    <value>Objek diputar ke kiri</value>
+  </data>
+  <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
+    <value>Objek diputar ke kanan</value>
+  </data>
 </root>

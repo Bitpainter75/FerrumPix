@@ -14734,4 +14734,10 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
     <value>Whatever moved between the shots appears in the result as it is in the reference shot</value>
   </data>
+  <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
+    <value>Object rotated left</value>
+  </data>
+  <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
+    <value>Object rotated right</value>
+  </data>
 </root>

@@ -14759,4 +14759,10 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
     <value>शॉट्स के बीच जो हिला, वह परिणाम में संदर्भ शॉट जैसा ही दिखता है</value>
   </data>
+  <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
+    <value>वस्तु बाएँ घुमाई गई</value>
+  </data>
+  <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
+    <value>वस्तु दाएँ घुमाई गई</value>
+  </data>
 </root>

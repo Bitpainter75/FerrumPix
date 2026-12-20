@@ -2185,7 +2185,8 @@ Namespace ViewModels
                 Return
             End If
             RebuildLayerRows()
-            NameHistoryStep(If(mask.IsRadialGradient, "Radialer Verlauf", "Linearer Verlauf"))
+            NameHistoryStep(If(mask.IsRadialGradient, LocalizationService.T("Radialer Verlauf"),
+                                                      LocalizationService.T("Linearer Verlauf")))
             SchedulePreviewUpdate()
             RaiseGradientPropertiesChanged()
         End Sub

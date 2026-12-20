@@ -29783,7 +29783,10 @@ Namespace ViewModels
                 ' Objektdrehung läuft in [-180, 180]; nach 180 kippt sie auf -180 (identische Lage).
                 Dim rotated = ((_annotationRotation + degrees + 180.0) Mod 360.0 + 360.0) Mod 360.0 - 180.0
                 AnnotationRotation = rotated
-                NameHistoryStep(LocalizationService.T(If(degrees < 0, "Objekt links gedreht", "Objekt rechts gedreht")))
+                ' Jeder Text als eigenes T("..."): ein T(If(...)) sieht der Sammler der Sprachpruefung
+                ' nicht, beide Texte hatten deshalb nie einen Schluessel und standen ueberall deutsch da.
+                NameHistoryStep(If(degrees < 0, LocalizationService.T("Objekt links gedreht"),
+                                                LocalizationService.T("Objekt rechts gedreht")))
                 Return
             End If
             CaptureUndoState("Drehen")
