@@ -14630,4 +14630,82 @@
   <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
     <value>공유를 읽을 수 없어 빈 상태로 시작합니다. 이전 파일은 {0}에 그대로 보관되어 있습니다</value>
   </data>
+  <data name="Zu_HDR_zusammenf_gen_10377555" xml:space="preserve">
+    <value>HDR로 병합</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_90e28b99" xml:space="preserve">
+    <value>사진을 선형 DNG로 병합합니다. 이후 일반 RAW 파일처럼 현상할 수 있습니다.</value>
+  </data>
+  <data name="Bezugsaufnahme_b2266d01" xml:space="preserve">
+    <value>기준 사진</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_und_ihr_Rezept_gelten_f_r_das_Er_489822ef" xml:space="preserve">
+    <value>기준 사진의 중간 톤과 편집이 결과에 적용되며, 기준보다 최대 5스톱 밝은 빛까지 유지됩니다</value>
+  </data>
+  <data name="Geister_entfernen_e72f0f4a" xml:space="preserve">
+    <value>고스트 제거</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_d8092c2d" xml:space="preserve">
+    <value>사진 사이에 움직인 부분은 기준 사진에서만 가져옵니다</value>
+  </data>
+  <data name="Zusammenf_gen_e6fad6c3" xml:space="preserve">
+    <value>병합</value>
+  </data>
+  <data name="Ziel_0_85926175" xml:space="preserve">
+    <value>대상: {0}</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
+    <value>HDR을 만들려면 RAW 사진을 두 장 이상 선택해야 합니다.</value>
+  </data>
+  <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
+    <value>RAW로 읽을 수 없음: {0}</value>
+  </data>
+  <data name="Die_Aufnahmen_stammen_nicht_von_derselben_Kamera_6b526c5a" xml:space="preserve">
+    <value>사진이 같은 카메라로 촬영되지 않았습니다.</value>
+  </data>
+  <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
+    <value>사진의 크기가 같지 않습니다.</value>
+  </data>
+  <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
+    <value>서버의 이미지는 로컬 폴더를 연 상태에서 병합하세요. 결과가 그 폴더에 만들어집니다.</value>
+  </data>
+  <data name="0_Aufnahmen_1_je_2_x_3_Punkte_955dac21" xml:space="preserve">
+    <value>사진 {0}장, {1}, 각 {2} x {3} 픽셀</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_frei_1_GB_3189d85d" xml:space="preserve">
+    <value>필요한 메모리 약 {0}GB, 여유 {1}GB</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
+    <value>필요한 메모리 약 {0}GB</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
+    <value>여유 메모리가 부족할 수 있습니다. 다른 프로그램을 닫거나 사진 수를 줄이세요.</value>
+  </data>
+  <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
+    <value>기준 사진보다 5스톱 넘게 밝은 빛은 잘립니다. 더 어두운 기준 사진을 선택하세요.</value>
+  </data>
+  <data name="HDR_konnte_nicht_erstellt_werden_a44e2530" xml:space="preserve">
+    <value>HDR을 만들 수 없습니다</value>
+  </data>
+  <data name="HDR_wartet_auf_den_laufenden_Auftrag_6e7e442f" xml:space="preserve">
+    <value>HDR이 실행 중인 작업을 기다리는 중</value>
+  </data>
+  <data name="HDR_abgebrochen_be3c5255" xml:space="preserve">
+    <value>HDR 취소됨</value>
+  </data>
+  <data name="HDR_gespeichert_0_408ea841" xml:space="preserve">
+    <value>HDR 저장됨: {0}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_lesen_b4a2dda9" xml:space="preserve">
+    <value>HDR: 사진 {0}/{1} 읽는 중</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_ausrichten_b9cb151f" xml:space="preserve">
+    <value>HDR: 사진 {0}/{1} 정렬 중</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_mischen_1ff6acf2" xml:space="preserve">
+    <value>HDR: 사진 {0}/{1} 병합 중</value>
+  </data>
+  <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
+    <value>HDR: 쓰는 중</value>
+  </data>
 </root>

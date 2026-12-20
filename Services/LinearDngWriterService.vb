@@ -422,6 +422,25 @@ Namespace Services
             Return False
         End Function
 
+        Private Shared ReadOnly MergedOrigins As New HashSet(Of String)({"hdr", "pano", "stack"}, StringComparer.OrdinalIgnoreCase)
+
+        ''' <summary>Ist diese Datei eine eigene lineare DNG aus einem Zusammenfuegen mehrerer Aufnahmen
+        ''' (Art im Herkunftsfeld "hdr", "pano" oder "stack")?</summary>
+        Friend Shared Function IsMergedResult(directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
+            If directories Is Nothing Then Return False
+            Try
+                For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim meta = xmp.XmpMeta
+                    If String.IsNullOrEmpty(meta?.GetProperty(OwnNamespace, "Version")?.Value) Then Continue For
+                    Dim origin = If(meta.GetProperty(OwnNamespace, "Origin")?.Value, "")
+                    Return MergedOrigins.Contains(origin)
+                Next
+            Catch
+                Return False
+            End Try
+            Return False
+        End Function
+
         ''' <summary>Was das Herkunftsfeld einer eigenen linearen DNG ueber die Bildpunkte sagt:
         ''' Objektivkorrektur und Entrauschen schon eingerechnet? Bei jeder anderen Datei beides False.</summary>
         Friend Shared Function BakedStepsOf(directories As IEnumerable(Of MetadataExtractor.Directory)) As (LensCorrected As Boolean, Denoised As Boolean)

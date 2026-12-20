@@ -14626,4 +14626,82 @@
   <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
     <value>Не удалось прочитать ссылки, они начинаются с пустого списка. Старый файл сохранён без изменений: {0}</value>
   </data>
+  <data name="Zu_HDR_zusammenf_gen_10377555" xml:space="preserve">
+    <value>Объединить в HDR</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_90e28b99" xml:space="preserve">
+    <value>Снимки объединяются в линейный DNG, который затем можно проявить как любой raw-файл.</value>
+  </data>
+  <data name="Bezugsaufnahme_b2266d01" xml:space="preserve">
+    <value>Опорный снимок</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_und_ihr_Rezept_gelten_f_r_das_Er_489822ef" xml:space="preserve">
+    <value>Его средние тона и обработка применяются к результату; свет до пяти ступеней выше него сохраняется</value>
+  </data>
+  <data name="Geister_entfernen_e72f0f4a" xml:space="preserve">
+    <value>Убрать призраки</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_d8092c2d" xml:space="preserve">
+    <value>То, что двигалось между снимками, берётся только из опорного снимка</value>
+  </data>
+  <data name="Zusammenf_gen_e6fad6c3" xml:space="preserve">
+    <value>Объединить</value>
+  </data>
+  <data name="Ziel_0_85926175" xml:space="preserve">
+    <value>Цель: {0}</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
+    <value>Для HDR нужно выбрать не менее двух raw-снимков.</value>
+  </data>
+  <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
+    <value>Не читается как raw: {0}</value>
+  </data>
+  <data name="Die_Aufnahmen_stammen_nicht_von_derselben_Kamera_6b526c5a" xml:space="preserve">
+    <value>Снимки сделаны разными камерами.</value>
+  </data>
+  <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
+    <value>У снимков разные размеры.</value>
+  </data>
+  <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
+    <value>Для изображений с сервера откройте локальную папку; результат будет создан там.</value>
+  </data>
+  <data name="0_Aufnahmen_1_je_2_x_3_Punkte_955dac21" xml:space="preserve">
+    <value>Снимков: {0}, {1}, каждый {2} x {3} пикселей</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_frei_1_GB_3189d85d" xml:space="preserve">
+    <value>Нужно памяти около {0} ГБ, свободно {1} ГБ</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
+    <value>Нужно памяти около {0} ГБ</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
+    <value>Свободной памяти, вероятно, не хватит. Закройте другие программы или выберите меньше снимков.</value>
+  </data>
+  <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
+    <value>Свет более чем на пять ступеней выше опорного снимка будет обрезан. Выберите более тёмный опорный снимок.</value>
+  </data>
+  <data name="HDR_konnte_nicht_erstellt_werden_a44e2530" xml:space="preserve">
+    <value>Не удалось создать HDR</value>
+  </data>
+  <data name="HDR_wartet_auf_den_laufenden_Auftrag_6e7e442f" xml:space="preserve">
+    <value>HDR ждёт завершения текущего задания</value>
+  </data>
+  <data name="HDR_abgebrochen_be3c5255" xml:space="preserve">
+    <value>HDR отменён</value>
+  </data>
+  <data name="HDR_gespeichert_0_408ea841" xml:space="preserve">
+    <value>HDR сохранён: {0}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_lesen_b4a2dda9" xml:space="preserve">
+    <value>HDR: чтение снимка {0} из {1}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_ausrichten_b9cb151f" xml:space="preserve">
+    <value>HDR: выравнивание снимка {0} из {1}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_mischen_1ff6acf2" xml:space="preserve">
+    <value>HDR: смешивание снимка {0} из {1}</value>
+  </data>
+  <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
+    <value>HDR: запись</value>
+  </data>
 </root>

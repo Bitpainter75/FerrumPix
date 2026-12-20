@@ -90,6 +90,8 @@ Namespace ViewModels
         Public Property ExportTo As ICommand
         Public Property RemoveMetadata As ICommand
         Public Property CreateCollage As ICommand
+        ''' <summary>Zu HDR zusammenfuegen (HdrMergeService); nur die Galerie setzt es.</summary>
+        Public Property MergeToHdr As ICommand
         Public Property Print As ICommand
 
         ''' <summary>Ersetzt die automatisch ermittelten Stichwörter der betroffenen lokalen

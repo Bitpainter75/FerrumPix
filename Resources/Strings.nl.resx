@@ -14626,4 +14626,82 @@
   <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
     <value>De deellinks konden niet worden gelezen en beginnen leeg. Het oude bestand staat ongewijzigd in {0}</value>
   </data>
+  <data name="Zu_HDR_zusammenf_gen_10377555" xml:space="preserve">
+    <value>Samenvoegen tot HDR</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_90e28b99" xml:space="preserve">
+    <value>De opnamen worden samengevoegd tot een lineaire DNG die je daarna als elke raw-opname kunt ontwikkelen.</value>
+  </data>
+  <data name="Bezugsaufnahme_b2266d01" xml:space="preserve">
+    <value>Referentieopname</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_und_ihr_Rezept_gelten_f_r_das_Er_489822ef" xml:space="preserve">
+    <value>De middentonen en bewerking ervan gelden voor het resultaat; licht tot vijf stops erboven blijft behouden</value>
+  </data>
+  <data name="Geister_entfernen_e72f0f4a" xml:space="preserve">
+    <value>Spookbeelden verwijderen</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_d8092c2d" xml:space="preserve">
+    <value>Wat tussen de opnamen bewoog, komt in het resultaat alleen uit de referentieopname</value>
+  </data>
+  <data name="Zusammenf_gen_e6fad6c3" xml:space="preserve">
+    <value>Samenvoegen</value>
+  </data>
+  <data name="Ziel_0_85926175" xml:space="preserve">
+    <value>Doel: {0}</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
+    <value>Voor HDR moeten minstens twee raw-opnamen geselecteerd zijn.</value>
+  </data>
+  <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
+    <value>Niet leesbaar als raw: {0}</value>
+  </data>
+  <data name="Die_Aufnahmen_stammen_nicht_von_derselben_Kamera_6b526c5a" xml:space="preserve">
+    <value>De opnamen komen niet van dezelfde camera.</value>
+  </data>
+  <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
+    <value>De opnamen hebben niet dezelfde afmetingen.</value>
+  </data>
+  <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
+    <value>Open voor afbeeldingen van de server een lokale map; daar ontstaat het resultaat.</value>
+  </data>
+  <data name="0_Aufnahmen_1_je_2_x_3_Punkte_955dac21" xml:space="preserve">
+    <value>{0} opnamen, {1}, elk {2} x {3} pixels</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_frei_1_GB_3189d85d" xml:space="preserve">
+    <value>Geheugen nodig ongeveer {0} GB, vrij {1} GB</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
+    <value>Geheugen nodig ongeveer {0} GB</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
+    <value>Het vrije werkgeheugen is waarschijnlijk niet genoeg. Sluit andere programma's of kies minder opnamen.</value>
+  </data>
+  <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
+    <value>Licht meer dan vijf stops boven de referentieopname wordt afgekapt. Kies een donkerdere referentieopname.</value>
+  </data>
+  <data name="HDR_konnte_nicht_erstellt_werden_a44e2530" xml:space="preserve">
+    <value>HDR kon niet worden gemaakt</value>
+  </data>
+  <data name="HDR_wartet_auf_den_laufenden_Auftrag_6e7e442f" xml:space="preserve">
+    <value>HDR wacht op de lopende taak</value>
+  </data>
+  <data name="HDR_abgebrochen_be3c5255" xml:space="preserve">
+    <value>HDR afgebroken</value>
+  </data>
+  <data name="HDR_gespeichert_0_408ea841" xml:space="preserve">
+    <value>HDR opgeslagen: {0}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_lesen_b4a2dda9" xml:space="preserve">
+    <value>HDR: opname {0} van {1} lezen</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_ausrichten_b9cb151f" xml:space="preserve">
+    <value>HDR: opname {0} van {1} uitlijnen</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_mischen_1ff6acf2" xml:space="preserve">
+    <value>HDR: opname {0} van {1} mengen</value>
+  </data>
+  <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
+    <value>HDR: schrijven</value>
+  </data>
 </root>

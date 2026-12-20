@@ -105,6 +105,10 @@ Namespace ViewModels
             Return Build("Collage erstellen", "grid-four", c)
         End Function
 
+        Public Shared Function MergeToHdr(c As ICommand) As AppAction
+            Return Build("Zu HDR zusammenfügen", "circle-half", c)
+        End Function
+
         Public Shared Function Rename(c As ICommand) As AppAction
             Return Build("Umbenennen", "cursor-text", c)
         End Function

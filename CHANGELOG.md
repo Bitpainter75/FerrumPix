@@ -31,6 +31,13 @@
   remembers that when it opens the DNG, so nothing is applied twice, and the photo opens as bright as
   the original raw file.
 
+- **Merge to HDR.** Select an exposure bracket shot from a tripod, or right-click a series the
+  gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix merges the shots in the
+  background into a linear DNG next to the first shot, which keeps the shadows of the brightest and
+  the highlights of the darkest shot and opens with the edits of the chosen reference shot. Moving
+  people or branches can be taken from the reference shot only, and keywords and people of all shots
+  come along.
+
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.
 

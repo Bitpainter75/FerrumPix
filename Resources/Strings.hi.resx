@@ -14630,4 +14630,82 @@
   <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
     <value>साझाकरण पढ़े नहीं जा सके और खाली से शुरू होते हैं। पुरानी फ़ाइल बिना बदलाव के {0} पर रखी है</value>
   </data>
+  <data name="Zu_HDR_zusammenf_gen_10377555" xml:space="preserve">
+    <value>HDR में मिलाएँ</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_90e28b99" xml:space="preserve">
+    <value>शॉट्स को एक लीनियर DNG में मिलाया जाता है, जिसे बाद में किसी भी RAW फ़ाइल की तरह डेवलप किया जा सकता है।</value>
+  </data>
+  <data name="Bezugsaufnahme_b2266d01" xml:space="preserve">
+    <value>संदर्भ शॉट</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_und_ihr_Rezept_gelten_f_r_das_Er_489822ef" xml:space="preserve">
+    <value>इसके मिडटोन और संपादन परिणाम पर लागू होते हैं; इससे पाँच स्टॉप तक अधिक रोशनी बनी रहती है</value>
+  </data>
+  <data name="Geister_entfernen_e72f0f4a" xml:space="preserve">
+    <value>घोस्ट हटाएँ</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_d8092c2d" xml:space="preserve">
+    <value>शॉट्स के बीच जो हिला, वह केवल संदर्भ शॉट से लिया जाता है</value>
+  </data>
+  <data name="Zusammenf_gen_e6fad6c3" xml:space="preserve">
+    <value>मिलाएँ</value>
+  </data>
+  <data name="Ziel_0_85926175" xml:space="preserve">
+    <value>लक्ष्य: {0}</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
+    <value>HDR के लिए कम से कम दो RAW शॉट चुने होने चाहिए।</value>
+  </data>
+  <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
+    <value>RAW के रूप में पढ़ा नहीं जा सकता: {0}</value>
+  </data>
+  <data name="Die_Aufnahmen_stammen_nicht_von_derselben_Kamera_6b526c5a" xml:space="preserve">
+    <value>शॉट एक ही कैमरे के नहीं हैं।</value>
+  </data>
+  <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
+    <value>शॉट्स का आकार एक जैसा नहीं है।</value>
+  </data>
+  <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
+    <value>सर्वर की छवियों के लिए एक स्थानीय फ़ोल्डर खोलें; परिणाम वहीं बनेगा।</value>
+  </data>
+  <data name="0_Aufnahmen_1_je_2_x_3_Punkte_955dac21" xml:space="preserve">
+    <value>{0} शॉट, {1}, हर एक {2} x {3} पिक्सेल</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_frei_1_GB_3189d85d" xml:space="preserve">
+    <value>आवश्यक मेमोरी लगभग {0} GB, खाली {1} GB</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
+    <value>आवश्यक मेमोरी लगभग {0} GB</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
+    <value>खाली मेमोरी शायद पर्याप्त नहीं है। दूसरे प्रोग्राम बंद करें या कम शॉट चुनें।</value>
+  </data>
+  <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
+    <value>संदर्भ शॉट से पाँच स्टॉप से अधिक की रोशनी कट जाएगी। कोई गहरा संदर्भ शॉट चुनें।</value>
+  </data>
+  <data name="HDR_konnte_nicht_erstellt_werden_a44e2530" xml:space="preserve">
+    <value>HDR नहीं बनाया जा सका</value>
+  </data>
+  <data name="HDR_wartet_auf_den_laufenden_Auftrag_6e7e442f" xml:space="preserve">
+    <value>HDR चल रहे कार्य की प्रतीक्षा कर रहा है</value>
+  </data>
+  <data name="HDR_abgebrochen_be3c5255" xml:space="preserve">
+    <value>HDR रद्द किया गया</value>
+  </data>
+  <data name="HDR_gespeichert_0_408ea841" xml:space="preserve">
+    <value>HDR सहेजा गया: {0}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_lesen_b4a2dda9" xml:space="preserve">
+    <value>HDR: शॉट {0}/{1} पढ़ा जा रहा है</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_ausrichten_b9cb151f" xml:space="preserve">
+    <value>HDR: शॉट {0}/{1} संरेखित किया जा रहा है</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_mischen_1ff6acf2" xml:space="preserve">
+    <value>HDR: शॉट {0}/{1} मिलाया जा रहा है</value>
+  </data>
+  <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
+    <value>HDR: लिखा जा रहा है</value>
+  </data>
 </root>

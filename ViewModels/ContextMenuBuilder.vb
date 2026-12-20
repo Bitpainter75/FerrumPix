@@ -59,6 +59,13 @@ Namespace ViewModels
             ' Immich ist hier erlaubt: die Collage holt sich die Originale vorher in den
             ' Temp-Ordner, genau wie das Drucken. Vorher war der Eintrag sichtbar und tat nichts.
             Dim showCollage = entries.Count >= 2 AndAlso images.Count >= 2
+            ' Zu HDR zusammenfuegen: ab zwei markierten RAWs (Serverbilder holt der Dialog vorher wie
+            ' die Collage), oder EINE Kachel einer Serie mit erkannter Belichtungsreihe; dann sind
+            ' deren Aufnahmen vorbelegt (GalleryViewModel.HdrMergeSources).
+            Dim showMergeHdr = Not isParentEntry AndAlso
+                               (images.Where(Function(i) Not i.IsVideoFile AndAlso
+                                                         (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).Take(2).Count() = 2 OrElse
+                                (isSingle AndAlso first?.Stack IsNot Nothing AndAlso first.Stack.HasExposureBracket))
             ' Vergleichen geht ueber den lokalen Weg des Betrachters, und der bekommt DATEIPFADE.
             ' Ein Pseudo-Pfad scheitert dort - geprueft wird deshalb auf JEDE Serverquelle und
             ' nicht nur auf Immich. Vorher boten zwei markierte Nextcloud-Bilder den Eintrag an,
@@ -237,6 +244,7 @@ Namespace ViewModels
                 AddIfOffered(list, commands.Print, FooterMenuCatalog.Print(commands.Print))
             End If
             If showCollage Then AddIfOffered(list, commands.CreateCollage, FooterMenuCatalog.CreateCollage(commands.CreateCollage))
+            If showMergeHdr Then AddIfOffered(list, commands.MergeToHdr, FooterMenuCatalog.MergeToHdr(commands.MergeToHdr))
             If imageBatch AndAlso Not videoOnly Then
                 AddIfOffered(list, commands.RotateLeft, FooterMenuCatalog.RotateLeft(commands.RotateLeft))
                 AddIfOffered(list, commands.RotateRight, FooterMenuCatalog.RotateRight(commands.RotateRight))
