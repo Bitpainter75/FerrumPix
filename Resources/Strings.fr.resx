@@ -14664,4 +14664,10 @@
   <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
     <value>HDR : écriture</value>
   </data>
+  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
+    <value>L'alignement de {0} prise(s) est resté incertain ; les contours peuvent apparaître doublés.</value>
+  </data>
+  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
+    <value>Seuls {0} % de la surface figurent dans toutes les prises ; recadrer le bord vaut la peine.</value>
+  </data>
 </root>

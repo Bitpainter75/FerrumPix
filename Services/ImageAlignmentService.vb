@@ -1,0 +1,550 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.Linq
+Imports System.Threading.Tasks
+
+Namespace Services
+
+    ''' <summary>Wie eine Aufnahme auf die Bezugsaufnahme abgebildet wird, vom einfachsten zum
+    ''' allgemeinsten Modell. Die Werte stehen im Bericht; nicht umnummerieren.</summary>
+    Public Enum AlignmentModel
+        ''' <summary>Keine Bewegung.</summary>
+        Identity = 0
+        ''' <summary>Verschiebung.</summary>
+        Translation = 1
+        ''' <summary>Verschiebung, Drehung und gleicher Massstab in beiden Richtungen.</summary>
+        Similarity = 2
+        ''' <summary>Dazu Scherung und verschiedener Massstab.</summary>
+        Affine = 3
+        ''' <summary>Perspektive (acht Freiheitsgrade).</summary>
+        Homography = 4
+    End Enum
+
+    ''' <summary>Ein einkanaliges Bild fuer die Ausrichtung: logarithmische Helligkeit, NaN wo nicht
+    ''' nutzbar (gesaettigt, zu dunkel, ausserhalb), mit seiner Pyramide.</summary>
+    Public NotInheritable Class AlignmentImage
+        Public ReadOnly Property Levels As New List(Of (Width As Integer, Height As Integer, Values As Single()))()
+
+        Public ReadOnly Property Width As Integer
+            Get
+                Return Levels(0).Width
+            End Get
+        End Property
+
+        Public ReadOnly Property Height As Integer
+            Get
+                Return Levels(0).Height
+            End Get
+        End Property
+    End Class
+
+    ''' <summary>Das Ergebnis von <see cref="ImageAlignmentService.Align"/>.</summary>
+    Public NotInheritable Class AlignmentResult
+        ''' <summary>Das gewaehlte Modell.</summary>
+        Public Property Model As AlignmentModel
+        ''' <summary>3 x 3 zeilenweise, bildet einen Punkt (x, y) der Bezugsaufnahme in vollen Punkten
+        ''' auf den Punkt der Aufnahme ab, der dasselbe zeigt.</summary>
+        Public Property Transform As Double() = ImageAlignmentService.IdentityTransform()
+        ''' <summary>Ist die Rechnung aufgegangen? Sonst gilt <see cref="Transform"/> nicht.</summary>
+        Public Property Converged As Boolean
+        ''' <summary>Je Modell die groesste Verschiebung einer Bildecke gegen das allgemeinste
+        ''' aufgegangene Modell, in Punkten; NaN ohne Ergebnis.</summary>
+        Public Property CornerDifference As New Dictionary(Of AlignmentModel, Double)()
+        ''' <summary>Groesste Verschiebung einer Bildecke durch <see cref="Transform"/>, in Punkten.</summary>
+        Public Property CornerShift As Double
+        ''' <summary>Robuste Streuung des Rests (logarithmische Helligkeit) am Ende.</summary>
+        Public Property ResidualSigma As Double = Double.NaN
+    End Class
+
+    ''' <summary>
+    ''' Ausrichtung zweier Aufnahmen derselben Szene (Plan ZUSAMMENFUEGEN.md, Stufe 3), als Baustein fuer
+    ''' HDR aus der Hand und spaeter Fokusstapel und Panorama.
+    '''
+    ''' BELICHTUNGSUNABHAENGIG: gerechnet wird auf der logarithmischen Helligkeit (Gruen). Eine andere
+    ''' Belichtung ist dort ein fester Summand, und den schaetzt die Rechnung als eigenen Wert mit.
+    ''' Gesaettigte und zu dunkle Punkte sind NaN und zaehlen nicht.
+    '''
+    ''' VERFAHREN: Lucas-Kanade (Gauss-Newton, vorwaerts additiv) auf einer Pyramide aus 2 x 2
+    ''' gemittelten Stufen, von grob nach fein, je Stufe hoechstens 400.000 Stichproben auf festem Raster.
+    ''' Gerechnet wird in normierten Koordinaten (Bildmitte 0, halbe laengere Seite 1), damit dieselben
+    ''' Werte auf jeder Stufe gelten. Ausreisser (Bewegung, Kanten mit Parallaxe) daempft ein Gewicht
+    ''' nach Huber mit der Schwelle 2,5 mal der robusten Streuung des vorigen Durchgangs.
+    '''
+    ''' MODELLWAHL: Verschiebung, Aehnlichkeit, Affinitaet und Homographie werden je fuer sich gerechnet,
+    ''' jedes vom vorigen aus gestartet. Es gilt das einfachste, dessen Bildecken weniger als
+    ''' <see cref="ModelTolerance"/> Punkte von denen des allgemeinsten aufgegangenen Modells abweichen;
+    ''' bewegt es keine Ecke um mehr als <see cref="IdentityTolerance"/>, gilt keine Bewegung. So bleibt
+    ''' eine Reihe vom Stativ, wie sie war.
+    '''
+    ''' BITGLEICH ueber Laeufe und Fadenzahl: jede Summe entsteht je Zeile und wird in Zeilenfolge
+    ''' addiert; der Median der Reste kommt aus einer sortierten Liste in Zeilenfolge.
+    ''' </summary>
+    Public NotInheritable Class ImageAlignmentService
+
+        Private Sub New()
+        End Sub
+
+        ''' <summary>So weit duerfen die Bildecken eines einfacheren Modells von denen des allgemeinsten
+        ''' abweichen, damit das einfachere gilt (Punkte).</summary>
+        Public Const ModelTolerance As Double = 0.5
+        ''' <summary>Bewegt ein Modell keine Ecke weiter, gilt keine Bewegung (Punkte).</summary>
+        Public Const IdentityTolerance As Double = 0.3
+        ''' <summary>Weiter als dieser Anteil der laengeren Seite darf keine Ecke wandern; sonst gilt die
+        ''' Rechnung als gescheitert.</summary>
+        Public Const MaxCornerTravel As Double = 0.08
+        Private Const MaxSamplesPerLevel As Integer = 400000
+        Private Const CoarsestSide As Integer = 48
+        Private Const MaxIterations As Integer = 12
+
+        Public Shared Function IdentityTransform() As Double()
+            Return {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0}
+        End Function
+
+        ''' <summary>Logarithmische Helligkeit des Gruens eines Kamera-RGB (drei Werte je Punkt) mal
+        ''' <paramref name="factor"/>, NaN wo ein Kanal <paramref name="saturation"/> erreicht oder das
+        ''' Gruen unter <paramref name="floor"/> liegt, samt Pyramide.</summary>
+        Public Shared Function BuildImage(pixels As Single(), width As Integer, height As Integer,
+                                          Optional factor As Double = 1.0,
+                                          Optional saturation As Single = 0.95F,
+                                          Optional floor As Single = 0.003F,
+                                          Optional parallel As ParallelOptions = Nothing) As AlignmentImage
+            If parallel Is Nothing Then parallel = New ParallelOptions()
+            Dim values(CInt(CLng(width) * height) - 1) As Single
+            Dim logFactor = Math.Log(factor)
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For x = 0 To width - 1
+                        Dim p = y * width + x
+                        Dim o = p * 3
+                        Dim g = pixels(o + 1)
+                        If pixels(o) >= saturation OrElse g >= saturation OrElse pixels(o + 2) >= saturation OrElse g < floor Then
+                            values(p) = Single.NaN
+                        Else
+                            values(p) = CSng(Math.Log(g) + logFactor)
+                        End If
+                    Next
+                End Sub)
+            Return FromValues(values, width, height, parallel)
+        End Function
+
+        ''' <summary>Pyramide ueber fertige Werte (NaN = nicht nutzbar).</summary>
+        Public Shared Function FromValues(values As Single(), width As Integer, height As Integer,
+                                          Optional parallel As ParallelOptions = Nothing) As AlignmentImage
+            If parallel Is Nothing Then parallel = New ParallelOptions()
+            Dim image As New AlignmentImage()
+            image.Levels.Add((width, height, values))
+            Dim w = width, h = height
+            Dim current = values
+            While Math.Min(w, h) \ 2 >= CoarsestSide
+                Dim nw = w \ 2, nh = h \ 2
+                Dim next1(nw * nh - 1) As Single
+                Dim source = current
+                Dim sw = w
+                System.Threading.Tasks.Parallel.For(0, nh, parallel,
+                    Sub(y)
+                        For x = 0 To nw - 1
+                            Dim sum = 0.0
+                            Dim n = 0
+                            For dy = 0 To 1
+                                For dx = 0 To 1
+                                    Dim v = source((y * 2 + dy) * sw + x * 2 + dx)
+                                    If Not Single.IsNaN(v) Then sum += v : n += 1
+                                Next
+                            Next
+                            next1(y * nw + x) = If(n >= 3, CSng(sum / n), Single.NaN)
+                        Next
+                    End Sub)
+                image.Levels.Add((nw, nh, next1))
+                current = next1
+                w = nw : h = nh
+            End While
+            Return image
+        End Function
+
+        ''' <summary>Richtet <paramref name="frame"/> auf <paramref name="reference"/> aus, gestartet
+        ''' bei einer Verschiebung in ganzen Punkten (etwa aus einer groben Suche).</summary>
+        ''' <param name="mostGeneral">Das allgemeinste Modell, das versucht wird.</param>
+        Public Shared Function Align(reference As AlignmentImage, frame As AlignmentImage,
+                                     initialShiftX As Double, initialShiftY As Double,
+                                     Optional mostGeneral As AlignmentModel = AlignmentModel.Homography,
+                                     Optional parallel As ParallelOptions = Nothing) As AlignmentResult
+            If parallel Is Nothing Then parallel = New ParallelOptions()
+            Dim result As New AlignmentResult()
+            If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then Return result
+            Dim norm = Math.Max(reference.Width, reference.Height) / 2.0
+            Dim start = IdentityParameters()
+            start(2) = initialShiftX / norm
+            start(5) = initialShiftY / norm
+            Dim fits As New Dictionary(Of AlignmentModel, (Parameters As Double(), Sigma As Double))()
+            Dim previous = start
+            For Each model In {AlignmentModel.Translation, AlignmentModel.Similarity, AlignmentModel.Affine, AlignmentModel.Homography}
+                If model > mostGeneral Then Exit For
+                Dim fit = FitModel(reference, frame, model, previous, parallel)
+                If fit.Parameters Is Nothing Then Exit For
+                ' Eine Rechnung, deren Ecken zu weit wandern, ist keine Ausrichtung mehr.
+                If MaxCornerDistance(IdentityParameters(), fit.Parameters, reference.Width, reference.Height) > MaxCornerTravel * norm * 2 Then Exit For
+                fits(model) = fit
+                previous = fit.Parameters
+            Next
+            If fits.Count = 0 Then Return result
+            Dim best = fits.Keys.Max()
+            Dim chosen = best
+            For Each model In fits.Keys.OrderBy(Function(m) m)
+                Dim difference = MaxCornerDistance(fits(model).Parameters, fits(best).Parameters, reference.Width, reference.Height)
+                result.CornerDifference(model) = difference
+            Next
+            For Each model In fits.Keys.OrderBy(Function(m) m)
+                If result.CornerDifference(model) < ModelTolerance Then
+                    chosen = model
+                    Exit For
+                End If
+            Next
+            Dim parameters = fits(chosen).Parameters
+            result.CornerShift = MaxCornerDistance(IdentityParameters(), parameters, reference.Width, reference.Height)
+            result.Converged = True
+            result.ResidualSigma = fits(chosen).Sigma
+            If result.CornerShift < IdentityTolerance Then
+                result.Model = AlignmentModel.Identity
+                result.Transform = IdentityTransform()
+            Else
+                result.Model = chosen
+                result.Transform = ToPixelTransform(parameters, reference.Width, reference.Height)
+            End If
+            Return result
+        End Function
+
+        ''' <summary>Die acht Werte der Homographie in normierten Koordinaten: a, b, c, d, e, f, g, h mit
+        ''' x' = ((1+a)u + b v + c) / w, y' = (d u + (1+e) v + f) / w, w = g u + h v + 1.</summary>
+        Private Shared Function IdentityParameters() As Double()
+            Return New Double(7) {}
+        End Function
+
+        ''' <summary>Je Modell die Basis: welche Richtungen der acht Werte es bewegt (Spalten).</summary>
+        Private Shared Function ModelBasis(model As AlignmentModel) As Double(,)
+            Select Case model
+                Case AlignmentModel.Translation
+                    Dim m(7, 1) As Double
+                    m(2, 0) = 1 : m(5, 1) = 1
+                    Return m
+                Case AlignmentModel.Similarity
+                    ' (1+s)u - r v + c, r u + (1+s) v + f
+                    Dim m(7, 3) As Double
+                    m(0, 0) = 1 : m(4, 0) = 1
+                    m(1, 1) = -1 : m(3, 1) = 1
+                    m(2, 2) = 1 : m(5, 3) = 1
+                    Return m
+                Case AlignmentModel.Affine
+                    Dim m(7, 5) As Double
+                    For i = 0 To 5
+                        m(i, i) = 1
+                    Next
+                    Return m
+                Case Else
+                    Dim m(7, 7) As Double
+                    For i = 0 To 7
+                        m(i, i) = 1
+                    Next
+                    Return m
+            End Select
+        End Function
+
+        ''' <summary>Rechnet ein Modell ueber alle Stufen, von grob nach fein. Nothing, wenn es nicht
+        ''' aufgeht (zu wenig Punkte, singulaere Gleichung).</summary>
+        Private Shared Function FitModel(reference As AlignmentImage, frame As AlignmentImage, model As AlignmentModel,
+                                         start As Double(), parallel As ParallelOptions) As (Parameters As Double(), Sigma As Double)
+            Dim basis = ModelBasis(model)
+            Dim k = basis.GetLength(1)
+            ' Startwerte auf das Modell bringen: was es nicht bewegen kann, faellt auf null.
+            Dim p = ProjectToModel(start, model)
+            Dim offset = 0.0
+            Dim fullWidth = reference.Width, fullHeight = reference.Height
+            Dim norm = Math.Max(fullWidth, fullHeight) / 2.0
+            Dim sigma = Double.NaN
+            For level = reference.Levels.Count - 1 To 0 Step -1
+                Dim refLevel = reference.Levels(level)
+                Dim frameLevel = frame.Levels(level)
+                Dim scale = (1 << level) / norm
+                Dim offsetX = (0.5 * (1 << level) - 0.5 - (fullWidth - 1) / 2.0) / norm
+                Dim offsetY = (0.5 * (1 << level) - 0.5 - (fullHeight - 1) / 2.0) / norm
+                Dim stride = CInt(Math.Max(1.0, Math.Ceiling(Math.Sqrt(CDbl(refLevel.Width) * refLevel.Height / MaxSamplesPerLevel))))
+                Dim threshold = Double.PositiveInfinity
+                For iteration = 1 To MaxIterations
+                    Dim pass = Accumulate(refLevel, frameLevel, p, offset, basis, scale, offsetX, offsetY, stride, threshold, parallel)
+                    If pass.Count < 200 Then Return (Nothing, Double.NaN)
+                    sigma = pass.Sigma
+                    threshold = 2.5 * Math.Max(pass.Sigma, 0.001)
+                    Dim delta = Solve(pass.Matrix, pass.Vector, k + 1)
+                    If delta Is Nothing Then Return (Nothing, Double.NaN)
+                    Dim before = CType(p.Clone(), Double())
+                    For i = 0 To 7
+                        For j = 0 To k - 1
+                            p(i) += basis(i, j) * delta(j)
+                        Next
+                    Next
+                    offset += delta(k)
+                    For Each v In p
+                        If Double.IsNaN(v) OrElse Double.IsInfinity(v) Then Return (Nothing, Double.NaN)
+                    Next
+                    ' Fertig, wenn sich keine Ecke mehr um 0,05 Punkte dieser Stufe bewegt.
+                    If MaxCornerDistance(before, p, fullWidth, fullHeight) < 0.05 * (1 << level) Then Exit For
+                Next
+            Next
+            Return (p, sigma)
+        End Function
+
+        Private Shared Function ProjectToModel(source As Double(), model As AlignmentModel) As Double()
+            Dim p = New Double(7) {}
+            p(2) = source(2) : p(5) = source(5)
+            If model >= AlignmentModel.Similarity Then
+                Dim s = (source(0) + source(4)) / 2.0, r = (source(3) - source(1)) / 2.0
+                p(0) = s : p(4) = s : p(1) = -r : p(3) = r
+            End If
+            If model >= AlignmentModel.Affine Then
+                p(0) = source(0) : p(1) = source(1) : p(3) = source(3) : p(4) = source(4)
+            End If
+            If model = AlignmentModel.Homography Then
+                p(6) = source(6) : p(7) = source(7)
+            End If
+            Return p
+        End Function
+
+        ''' <summary>Ein Durchgang ueber die Stichproben einer Stufe: Normalgleichung (Matrix und Vektor
+        ''' fuer die Werte des Modells und den Helligkeitsversatz) und die robuste Streuung des Rests.</summary>
+        Private Shared Function Accumulate(refLevel As (Width As Integer, Height As Integer, Values As Single()),
+                                           frameLevel As (Width As Integer, Height As Integer, Values As Single()),
+                                           p As Double(), offset As Double, basis As Double(,),
+                                           scale As Double, offsetX As Double, offsetY As Double, stride As Integer,
+                                           threshold As Double, parallel As ParallelOptions) As (Matrix As Double(), Vector As Double(), Count As Long, Sigma As Double)
+            Dim k = basis.GetLength(1)
+            Dim n = k + 1
+            Dim rows = (refLevel.Height + stride - 1) \ stride
+            Dim matrices = New Double(rows - 1)() {}
+            Dim vectors = New Double(rows - 1)() {}
+            Dim counts(rows - 1) As Long
+            Dim residuals(rows - 1) As List(Of Single)
+            Dim w = refLevel.Width, h = refLevel.Height
+            Dim fw = frameLevel.Width, fh = frameLevel.Height
+            Dim fv = frameLevel.Values, rv = refLevel.Values
+            System.Threading.Tasks.Parallel.For(0, rows, parallel,
+                Sub(row)
+                    Dim y = row * stride
+                    Dim a(n * n - 1) As Double
+                    Dim g(n - 1) As Double
+                    Dim jh(7) As Double
+                    Dim jq(n - 1) As Double
+                    Dim list As New List(Of Single)()
+                    Dim count = 0L
+                    For x = 0 To w - 1 Step stride
+                        Dim r0 = rv(y * w + x)
+                        If Single.IsNaN(r0) Then Continue For
+                        Dim u = x * scale + offsetX, v = y * scale + offsetY
+                        Dim den = p(6) * u + p(7) * v + 1.0
+                        If Math.Abs(den) < 0.000001 Then Continue For
+                        Dim uu = ((1 + p(0)) * u + p(1) * v + p(2)) / den
+                        Dim vv = (p(3) * u + (1 + p(4)) * v + p(5)) / den
+                        Dim fx = (uu - offsetX) / scale, fy = (vv - offsetY) / scale
+                        If fx < 1 OrElse fy < 1 OrElse fx >= fw - 3 OrElse fy >= fh - 3 Then Continue For
+                        Dim f0 = Bilinear(fv, fw, fx, fy)
+                        Dim fl = Bilinear(fv, fw, fx - 1, fy), fr = Bilinear(fv, fw, fx + 1, fy)
+                        Dim fu = Bilinear(fv, fw, fx, fy - 1), fd = Bilinear(fv, fw, fx, fy + 1)
+                        If Double.IsNaN(f0) OrElse Double.IsNaN(fl) OrElse Double.IsNaN(fr) OrElse Double.IsNaN(fu) OrElse Double.IsNaN(fd) Then Continue For
+                        ' Gradient in normierten Koordinaten.
+                        Dim gx = (fr - fl) / 2.0 / scale, gy = (fd - fu) / 2.0 / scale
+                        Dim residual = f0 - r0 - offset
+                        list.Add(CSng(Math.Abs(residual)))
+                        jh(0) = gx * u / den : jh(1) = gx * v / den : jh(2) = gx / den
+                        jh(3) = gy * u / den : jh(4) = gy * v / den : jh(5) = gy / den
+                        jh(6) = -(gx * uu + gy * vv) * u / den
+                        jh(7) = -(gx * uu + gy * vv) * v / den
+                        For j = 0 To k - 1
+                            Dim sum = 0.0
+                            For i = 0 To 7
+                                sum += jh(i) * basis(i, j)
+                            Next
+                            jq(j) = sum
+                        Next
+                        jq(k) = -1.0
+                        Dim weight = If(Math.Abs(residual) <= threshold, 1.0, threshold / Math.Abs(residual))
+                        For i = 0 To n - 1
+                            g(i) += weight * jq(i) * residual
+                            For j = 0 To n - 1
+                                a(i * n + j) += weight * jq(i) * jq(j)
+                            Next
+                        Next
+                        count += 1
+                    Next
+                    matrices(row) = a : vectors(row) = g : counts(row) = count : residuals(row) = list
+                End Sub)
+            Dim matrix(n * n - 1) As Double
+            Dim vector(n - 1) As Double
+            Dim total = 0L
+            Dim all As New List(Of Single)()
+            For row = 0 To rows - 1
+                For i = 0 To matrix.Length - 1
+                    matrix(i) += matrices(row)(i)
+                Next
+                For i = 0 To n - 1
+                    vector(i) += vectors(row)(i)
+                Next
+                total += counts(row)
+                all.AddRange(residuals(row))
+            Next
+            Dim sigma = Double.NaN
+            If all.Count > 0 Then
+                all.Sort()
+                sigma = 1.4826 * all(all.Count \ 2)
+            End If
+            For i = 0 To n - 1
+                vector(i) = -vector(i)
+            Next
+            Return (matrix, vector, total, sigma)
+        End Function
+
+        Private Shared Function Bilinear(values As Single(), width As Integer, x As Double, y As Double) As Double
+            Dim x0 = CInt(Math.Floor(x)), y0 = CInt(Math.Floor(y))
+            Dim tx = x - x0, ty = y - y0
+            Dim o = y0 * width + x0
+            Dim a = values(o), b = values(o + 1), c = values(o + width), d = values(o + width + 1)
+            If Single.IsNaN(a) OrElse Single.IsNaN(b) OrElse Single.IsNaN(c) OrElse Single.IsNaN(d) Then Return Double.NaN
+            Return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
+        End Function
+
+        ''' <summary>Loest das lineare System n x n (Gauss mit Spaltenpivot); Nothing, wenn es singulaer ist.</summary>
+        Private Shared Function Solve(matrix As Double(), vector As Double(), n As Integer) As Double()
+            Dim a = CType(matrix.Clone(), Double())
+            Dim b = CType(vector.Clone(), Double())
+            Dim largest = 0.0
+            For i = 0 To n - 1
+                largest = Math.Max(largest, Math.Abs(a(i * n + i)))
+            Next
+            If Not (largest > 0) Then Return Nothing
+            For col = 0 To n - 1
+                Dim pivot = col
+                For r = col + 1 To n - 1
+                    If Math.Abs(a(r * n + col)) > Math.Abs(a(pivot * n + col)) Then pivot = r
+                Next
+                If Math.Abs(a(pivot * n + col)) < largest * 0.000000000001 Then Return Nothing
+                If pivot <> col Then
+                    For c = 0 To n - 1
+                        Dim t = a(col * n + c) : a(col * n + c) = a(pivot * n + c) : a(pivot * n + c) = t
+                    Next
+                    Dim tb = b(col) : b(col) = b(pivot) : b(pivot) = tb
+                End If
+                For r = col + 1 To n - 1
+                    Dim factor = a(r * n + col) / a(col * n + col)
+                    If factor = 0 Then Continue For
+                    For c = col To n - 1
+                        a(r * n + c) -= factor * a(col * n + c)
+                    Next
+                    b(r) -= factor * b(col)
+                Next
+            Next
+            Dim x(n - 1) As Double
+            For r = n - 1 To 0 Step -1
+                Dim sum = b(r)
+                For c = r + 1 To n - 1
+                    sum -= a(r * n + c) * x(c)
+                Next
+                x(r) = sum / a(r * n + r)
+            Next
+            Return x
+        End Function
+
+        ''' <summary>Groesste Entfernung der vier Bildecken zwischen zwei Abbildungen, in vollen Punkten.</summary>
+        Private Shared Function MaxCornerDistance(first As Double(), second As Double(), width As Integer, height As Integer) As Double
+            Dim a = ToPixelTransform(first, width, height)
+            Dim b = ToPixelTransform(second, width, height)
+            Dim largest = 0.0
+            For Each corner In {(0.0, 0.0), (width - 1.0, 0.0), (0.0, height - 1.0), (width - 1.0, height - 1.0)}
+                Dim pa = MapPoint(a, corner.Item1, corner.Item2)
+                Dim pb = MapPoint(b, corner.Item1, corner.Item2)
+                Dim d = Math.Sqrt((pa.X - pb.X) ^ 2 + (pa.Y - pb.Y) ^ 2)
+                If Double.IsNaN(d) Then Return Double.PositiveInfinity
+                largest = Math.Max(largest, d)
+            Next
+            Return largest
+        End Function
+
+        ''' <summary>Die Abbildung in vollen Punkten aus den Werten in normierten Koordinaten:
+        ''' T = N^-1 * H * N mit N(x) = (x - Mitte) / halbe laengere Seite.</summary>
+        Friend Shared Function ToPixelTransform(p As Double(), width As Integer, height As Integer) As Double()
+            Dim s = Math.Max(width, height) / 2.0
+            Dim cx = (width - 1) / 2.0, cy = (height - 1) / 2.0
+            Dim h = {1 + p(0), p(1), p(2), p(3), 1 + p(4), p(5), p(6), p(7), 1.0}
+            Dim n = {1 / s, 0.0, -cx / s, 0.0, 1 / s, -cy / s, 0.0, 0.0, 1.0}
+            Dim inverseN = {s, 0.0, cx, 0.0, s, cy, 0.0, 0.0, 1.0}
+            Return Multiply(inverseN, Multiply(h, n))
+        End Function
+
+        Private Shared Function Multiply(a As Double(), b As Double()) As Double()
+            Dim r(8) As Double
+            For i = 0 To 2
+                For j = 0 To 2
+                    r(i * 3 + j) = a(i * 3) * b(j) + a(i * 3 + 1) * b(3 + j) + a(i * 3 + 2) * b(6 + j)
+                Next
+            Next
+            Return r
+        End Function
+
+        Public Shared Function MapPoint(transform As Double(), x As Double, y As Double) As (X As Double, Y As Double)
+            Dim w = transform(6) * x + transform(7) * y + transform(8)
+            Return ((transform(0) * x + transform(1) * y + transform(2)) / w, (transform(3) * x + transform(4) * y + transform(5)) / w)
+        End Function
+
+        ''' <summary>Rechnet eine Aufnahme (drei Werte je Punkt) auf das Raster der Bezugsaufnahme um:
+        ''' je Zielpunkt die Stelle <see cref="MapPoint"/> in der Aufnahme, Lanczos-3 mit wiederholtem
+        ''' Rand, nie unter 0. Ein Zielpunkt, dessen Stelle ausserhalb der Aufnahme liegt, bleibt 0 und
+        ''' in <paramref name="covered"/> 0.</summary>
+        Public Shared Function Warp(pixels As Single(), width As Integer, height As Integer, transform As Double(),
+                                    ByRef covered As Byte(), Optional parallel As ParallelOptions = Nothing) As Single()
+            If parallel Is Nothing Then parallel = New ParallelOptions()
+            Dim result(pixels.Length - 1) As Single
+            Dim mask(CInt(CLng(width) * height) - 1) As Byte
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    Dim wx(5) As Double, wy(5) As Double
+                    For x = 0 To width - 1
+                        Dim w = transform(6) * x + transform(7) * y + transform(8)
+                        Dim sx = (transform(0) * x + transform(1) * y + transform(2)) / w
+                        Dim sy = (transform(3) * x + transform(4) * y + transform(5)) / w
+                        If Not (sx >= 0 AndAlso sy >= 0 AndAlso sx <= width - 1 AndAlso sy <= height - 1) Then Continue For
+                        Dim x0 = CInt(Math.Floor(sx)), y0 = CInt(Math.Floor(sy))
+                        Dim sumX = 0.0, sumY = 0.0
+                        For i = 0 To 5
+                            wx(i) = Lanczos3(sx - (x0 - 2 + i)) : sumX += wx(i)
+                            wy(i) = Lanczos3(sy - (y0 - 2 + i)) : sumY += wy(i)
+                        Next
+                        Dim r = 0.0, g = 0.0, b = 0.0
+                        For j = 0 To 5
+                            Dim yy = Math.Min(height - 1, Math.Max(0, y0 - 2 + j))
+                            Dim rowR = 0.0, rowG = 0.0, rowB = 0.0
+                            For i = 0 To 5
+                                Dim xx = Math.Min(width - 1, Math.Max(0, x0 - 2 + i))
+                                Dim o = (yy * width + xx) * 3
+                                rowR += pixels(o) * wx(i) : rowG += pixels(o + 1) * wx(i) : rowB += pixels(o + 2) * wx(i)
+                            Next
+                            r += rowR * wy(j) : g += rowG * wy(j) : b += rowB * wy(j)
+                        Next
+                        Dim normal = sumX * sumY
+                        If Math.Abs(normal) < 0.000001 Then normal = 1.0
+                        Dim t = (y * width + x) * 3
+                        result(t) = CSng(Math.Max(0.0, r / normal))
+                        result(t + 1) = CSng(Math.Max(0.0, g / normal))
+                        result(t + 2) = CSng(Math.Max(0.0, b / normal))
+                        mask(y * width + x) = 1
+                    Next
+                End Sub)
+            covered = mask
+            Return result
+        End Function
+
+        Private Shared Function Lanczos3(t As Double) As Double
+            If t = 0.0 Then Return 1.0
+            If t <= -3.0 OrElse t >= 3.0 Then Return 0.0
+            Dim p = Math.PI * t
+            Return 3.0 * Math.Sin(p) * Math.Sin(p / 3.0) / (p * p)
+        End Function
+
+    End Class
+
+End Namespace

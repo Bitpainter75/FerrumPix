@@ -14704,4 +14704,10 @@
   <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
     <value>HDR: запись</value>
   </data>
+  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
+    <value>Выравнивание снимков ({0}) осталось неуверенным; края могут двоиться.</value>
+  </data>
+  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
+    <value>Только {0} % площади есть на всех снимках; край стоит обрезать.</value>
+  </data>
 </root>

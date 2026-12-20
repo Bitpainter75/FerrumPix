@@ -362,7 +362,7 @@ Namespace ViewModels
                         End Sub
                     Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, target))
                     If outcome.Success Then
-                        StatusText = String.Format(LocalizationService.T("HDR gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
+                        StatusText = HdrResultText(outcome)
                         If Not _isVirtualFolder AndAlso PathIdentity.Comparer.Equals(If(CurrentFolder, ""), folder) Then SyncFolderItems()
                     ElseIf outcome.Cancelled Then
                         StatusText = LocalizationService.T("HDR abgebrochen")
@@ -375,6 +375,34 @@ Namespace ViewModels
                     EndGalleryRun(row)
                 End Try
             End Using
+        End Function
+
+        ''' <summary>Unter diesem Anteil gemeinsamer Flaeche sagt die Meldung, dass der Rand schmaler belegt ist.</summary>
+        Friend Const HdrCommonAreaNotice As Double = 0.95
+
+        ''' <summary>Die Meldung nach einem gelungenen Lauf: der Name, und falls noetig, dass eine
+        ''' Ausrichtung unsicher blieb oder die Aufnahmen am Rand nicht alle ueberdecken (aus der Hand).
+        ''' Je ein ganzer Satz mit eigenem Schluessel.</summary>
+        Friend Shared Function HdrResultText(outcome As HdrMergeOutcome) As String
+            Dim text = String.Format(LocalizationService.T("HDR gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
+            Dim result = outcome.Result
+            If result Is Nothing Then Return text
+            If result.FailedAlignments > 0 Then
+                text = WithSentence(text, String.Format(LocalizationService.T("Bei {0} Aufnahme(n) blieb die Ausrichtung unsicher; Kanten können doppelt erscheinen."),
+                                                        result.FailedAlignments))
+            End If
+            If result.CommonAreaFraction < HdrCommonAreaNotice Then
+                text = WithSentence(text, String.Format(LocalizationService.T("Nur {0} % der Fläche liegen in allen Aufnahmen; am Rand lohnt ein Zuschnitt."),
+                                                        Math.Floor(result.CommonAreaFraction * 100).ToString(CultureInfo.CurrentCulture)))
+            End If
+            Return text
+        End Function
+
+        ''' <summary>Haengt einen Satz an; endet der Text ohne Satzzeichen, kommt ein Punkt dazwischen.</summary>
+        Private Shared Function WithSentence(text As String, sentence As String) As String
+            Dim trimmed = text.TrimEnd()
+            If trimmed.Length > 0 AndAlso Not ".!?。".Contains(trimmed(trimmed.Length - 1)) Then trimmed &= "."
+            Return trimmed & " " & sentence
         End Function
 
         ''' <summary>Die Zeile der Anzeige je Abschnitt: "Aufnahme k von n lesen / ausrichten /

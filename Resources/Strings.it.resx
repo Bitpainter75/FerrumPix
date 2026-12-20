@@ -14664,4 +14664,10 @@
   <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
     <value>HDR: scrittura</value>
   </data>
+  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
+    <value>L'allineamento di {0} scatto/i è rimasto incerto; i bordi possono apparire doppi.</value>
+  </data>
+  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
+    <value>Solo il {0} % della superficie è presente in tutti gli scatti; conviene ritagliare il bordo.</value>
+  </data>
 </root>

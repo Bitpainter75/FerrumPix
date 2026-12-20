@@ -14708,4 +14708,10 @@
   <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
     <value>HDR: yazılıyor</value>
   </data>
+  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
+    <value>{0} çekimin hizalaması belirsiz kaldı; kenarlar çift görünebilir.</value>
+  </data>
+  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
+    <value>Alanın yalnızca %{0} kadarı tüm çekimlerde var; kenarı kırpmak faydalı olur.</value>
+  </data>
 </root>

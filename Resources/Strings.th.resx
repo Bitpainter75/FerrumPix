@@ -14708,4 +14708,10 @@
   <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
     <value>HDR: กำลังเขียน</value>
   </data>
+  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
+    <value>การจัดแนวของ {0} ภาพยังไม่แน่นอน ขอบอาจดูซ้อนกัน</value>
+  </data>
+  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
+    <value>มีเพียง {0} % ของพื้นที่ที่อยู่ในทุกภาพ ควรครอบตัดขอบออก</value>
+  </data>
 </root>

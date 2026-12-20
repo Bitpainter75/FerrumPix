@@ -28,7 +28,18 @@ Namespace Services
         Public Property RemoveGhosts As Boolean
         ''' <summary>Eine Verschiebung je Aufnahme suchen und, wenn sie sicher ist, ausgleichen.</summary>
         Public Property AlignShift As Boolean = True
+        ''' <summary>Wie weit ausgerichtet wird (nur mit <see cref="AlignShift"/>).</summary>
+        Public Property Alignment As HdrAlignment = HdrAlignment.Full
     End Class
+
+    ''' <summary>Wie weit eine Aufnahme ausgerichtet wird.</summary>
+    Public Enum HdrAlignment
+        ''' <summary>Nur eine Verschiebung in ganzen Punkten (Stativ, Stufe 2).</summary>
+        ShiftOnly = 0
+        ''' <summary>Dazu die Ausrichtung mit Modellwahl bis zur Homographie (ImageAlignmentService),
+        ''' umgerechnet mit Lanczos-3, wo eine ganze Verschiebung nicht reicht (aus der Hand, Stufe 5).</summary>
+        Full = 1
+    End Enum
 
     ''' <summary>Die Abschnitte eines Laufs, fuer die Fortschrittsanzeige.</summary>
     Public Enum HdrMergeStage
@@ -61,6 +72,18 @@ Namespace Services
         Public Property ResidualY As Double = Double.NaN
         ''' <summary>Anteil der Bildflaeche, der als bewegt aus dieser Aufnahme fiel (0 bis 1).</summary>
         Public Property GhostFraction As Double
+        ''' <summary>Das Modell der Ausrichtung (Identity auch bei einer ganzen Verschiebung ohne
+        ''' Umrechnen, siehe <see cref="Warped"/>).</summary>
+        Public Property Model As AlignmentModel
+        ''' <summary>Wurde die Aufnahme umgerechnet (Lanczos-3)?</summary>
+        Public Property Warped As Boolean
+        ''' <summary>Die Abbildung Bezug auf Aufnahme in vollen Punkten (3 x 3), Nothing ohne.</summary>
+        Public Property Transform As Double()
+        ''' <summary>Ist die Ausrichtung gescheitert (die feine Rechnung ging nicht auf, und die grobe
+        ''' Suche fand keine sichere Verschiebung)? Dann gilt keine Bewegung.</summary>
+        Public Property AlignmentFailed As Boolean
+        ''' <summary>Groesste Verschiebung einer Bildecke durch die Ausrichtung (Punkte).</summary>
+        Public Property CornerShift As Double
     End Class
 
     ''' <summary>Das Ergebnis von <see cref="HdrMergeService.Merge"/>.</summary>
@@ -74,6 +97,11 @@ Namespace Services
         Public Property AllSaturatedPixels As Long
         ''' <summary>Der Faktor, der die Mitten des Ergebnisses zuletzt auf die Bezugsaufnahme gelegt hat.</summary>
         Public Property ReferenceScale As Double = 1.0
+        ''' <summary>Anteil der Flaeche der Bezugsaufnahme, den jede Aufnahme deckt (0 bis 1). Am Rand
+        ''' ausserhalb tragen nur die Aufnahmen bei, die ihn zeigen, mindestens die Bezugsaufnahme.</summary>
+        Public Property CommonAreaFraction As Double = 1.0
+        ''' <summary>Aufnahmen, deren Ausrichtung gescheitert ist.</summary>
+        Public Property FailedAlignments As Integer
     End Class
 
     ''' <summary>
@@ -116,6 +144,15 @@ Namespace Services
     ''' des Unterschieds der logarithmischen Helligkeit, erst auf einem Viertel der Groesse (bis 32
     ''' Punkte), dann auf der Haelfte und voll. Geglaubt wird sie nur, wenn das Minimum in BEIDEN
     ''' Richtungen deutlich ist; sonst gilt keine.
+    '''
+    ''' AUS DER HAND (HdrAlignment.Full, ab Werk): von dieser Verschiebung aus richtet
+    ''' ImageAlignmentService mit Modellwahl aus (Verschiebung bis Homographie). Reicht keine Bewegung
+    ''' oder eine um ganze Punkte, bleibt es beim Weg oben, ohne Umrechnen: eine Reihe vom Stativ kommt
+    ''' unveraendert heraus. Sonst wird die Aufnahme mit Lanczos-3 auf das Raster der Bezugsaufnahme
+    ''' umgerechnet. DER RAND: das Ergebnis behaelt die Flaeche der Bezugsaufnahme (Maße, Aufnahmedaten,
+    ''' Gesichter und Zuschnitt des Rezepts bleiben gueltig); wo eine Aufnahme nicht hinreicht, tragen
+    ''' die uebrigen, mindestens die Bezugsaufnahme. Nichts wird erfunden, und zuschneiden kann man im
+    ''' Editor; wie viel Flaeche alle Aufnahmen decken, steht in HdrMergeResult.CommonAreaFraction.
     '''
     ''' GEISTER (Schalter): die Bezugsaufnahme gilt als Wahrheit. In Feldern von 16 x 16 Punkten wird
     ''' der Mittelwert jeder Aufnahme mit dem der Bezugsaufnahme verglichen; weicht er um mehr als vier
@@ -163,8 +200,9 @@ Namespace Services
         Public Const GhostFloor As Double = 0.01
         ''' <summary>Bedarf an Arbeitsspeicher je Bildpunkt (Byte) fuer die Vorpruefung: Bezugsaufnahme,
         ''' laufende Aufnahme, Summen und Masken, dazu der Decode der laufenden Aufnahme. Gemessen als
-        ''' Spitze des ganzen Prozesses 98 bis 125 Byte (M1, 24 MP, drei bis sieben Aufnahmen).</summary>
-        Public Const BytesPerPixel As Long = 128
+        ''' Spitze des ganzen Prozesses mit der Ausrichtung aus der Hand 120 bis 159 Byte (M1, 24 MP, drei
+        ''' bis sieben Aufnahmen; Pyramiden und die umgerechnete Aufnahme neben der gelesenen).</summary>
+        Public Const BytesPerPixel As Long = 168
 
         ''' <summary>Fuegt die Aufnahmen zusammen. <paramref name="referenceIndex"/> zeigt auf die
         ''' Bezugsaufnahme. Nothing, wenn eine Aufnahme sich nicht lesen laesst oder andere Masse hat;
@@ -201,6 +239,11 @@ Namespace Services
             If pixelCount <= 0 OrElse reference.Pixels.LongLength <> pixelCount * 3 Then Return Nothing
             Dim refPixels = reference.Pixels
             Dim refSaturated = SaturationMask(refPixels, width, height, parallel)
+            Dim fullAlignment = options.AlignShift AndAlso options.Alignment = HdrAlignment.Full
+            Dim refAlignment = If(fullAlignment, ImageAlignmentService.BuildImage(refPixels, width, height, parallel:=parallel), Nothing)
+            ' 1, wo jede Aufnahme die Bezugsaufnahme deckt.
+            Dim common(CInt(pixelCount) - 1) As Byte
+            Array.Fill(common, CByte(1))
 
             Dim sums(CInt(pixelCount * 3) - 1) As Single
             Dim weights(CInt(pixelCount) - 1) As Single
@@ -209,7 +252,7 @@ Namespace Services
             reports(referenceIndex).MeasuredFactor = 1.0
             reports(referenceIndex).ShiftTrusted = True
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
-            Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing,
+            Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
                        sums, weights, valid, parallel)
 
             Dim stepNumber = 1
@@ -226,6 +269,7 @@ Namespace Services
                 Dim startFactor = If(Double.IsNaN(report.ExifFactor), 1.0, report.ExifFactor)
 
                 progress?.Invoke(HdrMergeStage.Aligning, stepNumber, count)
+                Dim covered As Byte() = Nothing
                 If options.AlignShift Then
                     Dim shift = EstimateShift(refPixels, pixels, width, height, startFactor, parallel)
                     report.ShiftTrusted = shift.Trusted
@@ -235,7 +279,19 @@ Namespace Services
                         report.ResidualX = shift.ResidualX
                         report.ResidualY = shift.ResidualY
                     End If
+                    If fullAlignment Then
+                        Dim aligned = AlignFrame(refAlignment, refPixels, pixels, width, height, startFactor, report, parallel)
+                        If aligned IsNot Nothing Then
+                            pixels = aligned.Value.Pixels
+                            covered = aligned.Value.Covered
+                            saturated = SaturationMask(pixels, width, height, parallel)
+                            For i = 0 To covered.Length - 1
+                                If covered(i) = 0 Then saturated(i) = 1 : common(i) = 0
+                            Next
+                        End If
+                    End If
                 End If
+                If covered Is Nothing Then MarkShiftCoverage(common, width, height, report.ShiftX, report.ShiftY)
                 Dim measured = MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, report.ShiftX, report.ShiftY)
                 report.FactorSamples = measured.Samples
                 If measured.Samples >= MinimumFactorSamples Then report.MeasuredFactor = measured.Factor
@@ -253,10 +309,11 @@ Namespace Services
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
                 Accumulate(pixels, width, height, report.Factor, largestFactor, report.ShiftX, report.ShiftY,
-                           saturated, ghosts, refSaturated, sums, weights, valid, parallel)
+                           saturated, ghosts, refSaturated, covered, sums, weights, valid, parallel)
                 pixels = Nothing
                 saturated = Nothing
                 ghosts = Nothing
+                covered = Nothing
                 ' Die grossen Felder dieser Aufnahme liegen im Haufen fuer grosse Objekte, den die
                 ' Laufzeit nur selten aufraeumt; ohne das stuende die naechste Aufnahme neben der
                 ' alten, und der Spitzenbedarf wuechse um eine ganze Aufnahme.
@@ -314,10 +371,79 @@ Namespace Services
                 .CameraBaseOffset = reference.CameraBaseOffset,
                 .MetadataSourcePath = reference.MetadataSourcePath,
                 .Origin = "hdr"}
-            Dim result As New HdrMergeResult With {.Image = image, .AllSaturatedPixels = allSaturated.Sum(), .ReferenceScale = referenceScale}
+            Dim commonCount = 0L
+            For Each c In common
+                commonCount += c
+            Next
+            Dim result As New HdrMergeResult With {.Image = image, .AllSaturatedPixels = allSaturated.Sum(), .ReferenceScale = referenceScale,
+                                                   .CommonAreaFraction = commonCount / CDbl(pixelCount),
+                                                   .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count()}
             result.Frames.AddRange(reports)
             Return result
         End Function
+
+        ''' <summary>Richtet eine Aufnahme mit Modellwahl aus (ImageAlignmentService), gestartet bei der
+        ''' Verschiebung der groben Suche, die schon in <paramref name="report"/> steht. Reicht keine
+        ''' Bewegung oder eine Verschiebung um ganze Punkte (Rest unter
+        ''' <see cref="ImageAlignmentService.IdentityTolerance"/>), bleibt es beim alten Weg ohne Umrechnen
+        ''' und Nothing kommt zurueck; so aendert sich an einer Reihe vom Stativ nichts. Sonst die
+        ''' umgerechnete Aufnahme auf dem Raster der Bezugsaufnahme und welche Punkte sie deckt.</summary>
+        Private Shared Function AlignFrame(refAlignment As AlignmentImage, refPixels As Single(), pixels As Single(),
+                                           width As Integer, height As Integer, startFactor As Double,
+                                           report As HdrFrameReport, parallel As ParallelOptions) As (Pixels As Single(), Covered As Byte())?
+            Dim searchX = report.ShiftX + If(Double.IsNaN(report.ResidualX), 0.0, report.ResidualX)
+            Dim searchY = report.ShiftY + If(Double.IsNaN(report.ResidualY), 0.0, report.ResidualY)
+            Dim frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
+            Dim aligned = ImageAlignmentService.Align(refAlignment, frameAlignment, report.ShiftX, report.ShiftY, parallel:=parallel)
+            frameAlignment = Nothing
+            If Not aligned.Converged Then
+                ' Gescheitert heisst: auch die grobe Suche fand nichts Sicheres. Eine sehr dunkle
+                ' Aufnahme hat oft zu wenig nutzbare Punkte fuer die feine Rechnung; dort gilt die
+                ' Verschiebung der Suche wie vom Stativ, und das ist kein Fehlschlag.
+                report.AlignmentFailed = Not report.ShiftTrusted
+                Return Nothing
+            End If
+            report.Model = aligned.Model
+            report.Transform = aligned.Transform
+            report.CornerShift = aligned.CornerShift
+            Dim t = aligned.Transform
+            If aligned.Model = AlignmentModel.Identity OrElse
+               (aligned.Model = AlignmentModel.Translation AndAlso
+                Math.Abs(t(2) - Math.Round(t(2))) < ImageAlignmentService.IdentityTolerance AndAlso
+                Math.Abs(t(5) - Math.Round(t(5))) < ImageAlignmentService.IdentityTolerance) Then
+                Dim shiftX = If(aligned.Model = AlignmentModel.Identity, 0, CInt(Math.Round(t(2))))
+                Dim shiftY = If(aligned.Model = AlignmentModel.Identity, 0, CInt(Math.Round(t(5))))
+                report.ShiftX = shiftX
+                report.ShiftY = shiftY
+                report.ShiftTrusted = True
+                report.ResidualX = If(aligned.Model = AlignmentModel.Identity, -shiftX, t(2) - shiftX)
+                report.ResidualY = If(aligned.Model = AlignmentModel.Identity, -shiftY, t(5) - shiftY)
+                Return Nothing
+            End If
+            Dim covered As Byte() = Nothing
+            Dim warped = ImageAlignmentService.Warp(pixels, width, height, t, covered, parallel)
+            report.Warped = True
+            report.ShiftX = 0
+            report.ShiftY = 0
+            report.ShiftTrusted = True
+            ' Der Rest nach dem Umrechnen, gemessen wie vom Stativ.
+            Dim rest = EstimateShift(refPixels, warped, width, height, startFactor, parallel)
+            report.ResidualX = If(rest.Trusted, rest.X + rest.ResidualX, Double.NaN)
+            report.ResidualY = If(rest.Trusted, rest.Y + rest.ResidualY, Double.NaN)
+            Return (warped, covered)
+        End Function
+
+        ''' <summary>Setzt in <paramref name="common"/> die Punkte auf 0, die eine um ganze Punkte
+        ''' verschobene Aufnahme nicht deckt.</summary>
+        Private Shared Sub MarkShiftCoverage(common As Byte(), width As Integer, height As Integer, shiftX As Integer, shiftY As Integer)
+            If shiftX = 0 AndAlso shiftY = 0 Then Return
+            For y = 0 To height - 1
+                Dim rowOutside = y + shiftY < 0 OrElse y + shiftY >= height
+                For x = 0 To width - 1
+                    If rowOutside OrElse x + shiftX < 0 OrElse x + shiftX >= width Then common(y * width + x) = 0
+                Next
+            Next
+        End Sub
 
         ''' <summary>Licht auf dem Sensor je Wert einer Aufnahme, relativ: Zeit mal ISO durch Blende zum
         ''' Quadrat. Blende und ISO zaehlen nur, wenn ALLE Aufnahmen sie nennen (wie in
@@ -377,7 +503,7 @@ Namespace Services
         ''' ist dort gesaettigt.</summary>
         Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
                                       factor As Double, largestFactor As Double, shiftX As Integer, shiftY As Integer,
-                                      saturated As Byte(), ghosts As Byte(), refSaturated As Byte(),
+                                      saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),
                                       sums As Single(), weights As Single(), valid As Byte(),
                                       parallel As ParallelOptions)
             Dim k = CSng(factor)
@@ -397,6 +523,7 @@ Namespace Services
                         Dim sx = x + shiftX
                         If sx < 0 OrElse sx >= width Then Continue For
                         Dim p = y * width + x
+                        If covered IsNot Nothing AndAlso covered(p) = 0 Then Continue For
                         Dim sp = sy * width + sx
                         Dim so = sp * 3
                         Dim r = pixels(so), g = pixels(so + 1), b = pixels(so + 2)

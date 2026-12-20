@@ -14708,4 +14708,10 @@
   <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
     <value>HDR: 쓰는 중</value>
   </data>
+  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
+    <value>사진 {0}장의 정렬이 불확실합니다. 가장자리가 이중으로 보일 수 있습니다.</value>
+  </data>
+  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
+    <value>모든 사진에 포함된 영역은 {0}%뿐입니다. 가장자리를 자르는 것이 좋습니다.</value>
+  </data>
 </root>
