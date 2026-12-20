@@ -533,8 +533,11 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="Opacity" Value="1"/>
     </Style>
+    <!-- Ein Eintrag, der breiter waere als die Liste, endet mit Auslassungspunkten statt stumm
+         abgeschnitten zu werden (die Liste rollt nicht seitwaerts, siehe FlyoutPresenter). -->
     <Style Selector="Button.dropdown-item TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource FP.Text.Primary}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
     <Style Selector="Button.dropdown-item:pressed TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource FP.Text.Primary}"/>
@@ -1694,12 +1697,21 @@
     <Style Selector="MenuFlyoutPresenter">
         <Setter Property="Width" Value="220"/>
     </Style>
+    <!-- KEINE WAAGERECHTE LEISTE IN EINEM AUFKLAPPFENSTER. Fluent stellt den ScrollViewer im
+         Rahmen eines Flyouts waagerecht auf Auto; schon ein Inhalt, der den Rahmen um einen
+         Bruchteil eines Punktes ueberragt, zeigt dann eine Leiste. So stand sie in der Formatliste
+         von "Konvertieren nach", obwohl dort nur kurze Woerter stehen (der Inhalt hatte
+         Knopfbreite, der Rahmen ist ab Werk hoechstens 456 breit; siehe FlyoutHelpers). Abgeschaltet
+         misst der Inhalt in der Breite des Rahmens: umbrechende Texte brechen um, Eintraege der
+         Auswahllisten kuerzen (unten), statt seitwaerts zu rollen. Ein Flyout, das mehr Platz
+         braucht, hebt seinen Deckel selbst an (scope-flyout, filter-flyout). -->
     <Style Selector="FlyoutPresenter">
         <Setter Property="Background" Value="{DynamicResource FP.Bg.Elevated}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FP.Border.Normal}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="6"/>
         <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
     </Style>
     <Style Selector="MenuFlyoutPresenter, ContextMenu">
         <Setter Property="Background" Value="{DynamicResource FP.Bg.Elevated}"/>

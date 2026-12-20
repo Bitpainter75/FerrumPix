@@ -95,8 +95,9 @@
 
         <!-- Der 36px hohe Regler trägt seine Klickfläche als Leerraum um die 4px-Spur; unten zieht der
              negative Rand die Zeile wieder an den Expander-Rahmen heran. -->
-        <Grid ColumnDefinitions="60,*,44" VerticalAlignment="Center" Margin="0,0,0,-6">
-            <TextBlock Text="Deckkraft" Foreground="{DynamicResource FP.Text.Secondary}"
+        <!-- Beschriftung mindestens 60, mit dem Wort wachsend (wie im Farbeditor). -->
+        <Grid ColumnDefinitions="Auto,*,44" VerticalAlignment="Center" Margin="0,0,0,-6">
+            <TextBlock Text="Deckkraft" Foreground="{DynamicResource FP.Text.Secondary}" MinWidth="60"
                        VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
             <icons:RoundSlider Grid.Column="1" Name="AlphaSlider"
                                Minimum="0" Maximum="100"

@@ -65,3 +65,6 @@
 
 - **Fixes.** The history panel names clone stamp, repair brush, smudge and gradient mask steps in
   the chosen language instead of in German.
+  The format list in the convert and Save As dialogs and the rating list in the search no longer
+  show a horizontal scroll bar, and the opacity label of the color picker is no longer cut off in
+  Russian.

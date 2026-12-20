@@ -37,15 +37,32 @@ Namespace Views
         ''' schmaler ist als der Knopf selbst (wie bei echten ComboBoxen
         ''' ueber den Theme-Stil). Eine $parent-Bindung traegt hier nicht zuverlaessig ueber die
         ''' Flyout-Grenze - deshalb wird die Breite beim OEFFNEN gesetzt, wenn der Knopf fertig
-        ''' vermessen ist.</summary>
+        ''' vermessen ist.
+        '''
+        ''' <para>Der Rahmen des Flyouts ist ab Werk hoechstens 456 breit. In den breiten Dialogen
+        ''' (Konvertieren nach, Speichern unter, Suche) ist der Knopf deutlich breiter; die Liste
+        ''' bekam dann einen Inhalt von Knopfbreite in einem Rahmen von 456 und zeigte eine
+        ''' waagerechte Leiste, obwohl jeder Eintrag nur ein kurzes Wort ist. Deshalb wird der
+        ''' Deckel des Rahmens beim Oeffnen so weit angehoben, dass der Inhalt hineinpasst. Der
+        ''' Rahmen steht zu diesem Zeitpunkt schon (Avalonia baut ihn vor Opening).</para></summary>
         Friend Sub MatchFlyoutWidthToButton(button As Button)
             Dim flyout = TryCast(button?.Flyout, Flyout)
             If flyout Is Nothing Then Return
             AddHandler flyout.Opening, Sub()
                                            Dim content = TryCast(flyout.Content, Control)
-                                           If content IsNot Nothing AndAlso button.Bounds.Width > 0 Then
-                                               content.MinWidth = button.Bounds.Width
-                                           End If
+                                           If content Is Nothing OrElse button.Bounds.Width <= 0 Then Return
+                                           content.MinWidth = button.Bounds.Width
+                                           Dim presenter = TryCast(flyout.Popup.Child, FlyoutPresenter)
+                                           If presenter Is Nothing Then Return
+                                           ' Erst den Wert aus dem Stil lesen, dann nur anheben, nie senken.
+                                           presenter.ClearValue(Avalonia.Layout.Layoutable.MaxWidthProperty)
+                                           ' Plus 2: bei gebrochener Skalierung rundet das Layout den
+                                           ' Rahmen auf ganze Bildpunkte auf (1 wird bei 150 % zu 1,33).
+                                           ' Der Deckel begrenzt nur, breiter wird die Liste dadurch nicht.
+                                           Dim frame = presenter.Padding.Left + presenter.Padding.Right +
+                                                       presenter.BorderThickness.Left + presenter.BorderThickness.Right + 2
+                                           Dim needed = content.MinWidth + frame
+                                           If needed > presenter.MaxWidth Then presenter.MaxWidth = needed
                                        End Sub
         End Sub
 

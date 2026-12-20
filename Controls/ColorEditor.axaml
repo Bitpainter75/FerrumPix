@@ -10,8 +10,10 @@
 
         <!-- Dieselbe Deckkraft-Zeile wie im Farbmischer: das Rad laesst den Alphawert in Ruhe.
              Wo die Farbe keine Deckung kennt (ShowAlpha aus), faellt die ganze Zeile weg. -->
-        <Grid Name="AlphaRow" ColumnDefinitions="60,*,44" VerticalAlignment="Center">
-            <TextBlock Text="Deckkraft" Foreground="{DynamicResource FP.Text.Secondary}"
+        <!-- Die Beschriftung hat mindestens 60, waechst aber mit ihrem Wort: auf Russisch braucht
+             es gut 84, in einer festen Spalte von 60 war es abgeschnitten. -->
+        <Grid Name="AlphaRow" ColumnDefinitions="Auto,*,44" VerticalAlignment="Center">
+            <TextBlock Text="Deckkraft" Foreground="{DynamicResource FP.Text.Secondary}" MinWidth="60"
                        VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
             <icons:RoundSlider Grid.Column="1" Name="AlphaSlider"
                                Minimum="0" Maximum="100"
