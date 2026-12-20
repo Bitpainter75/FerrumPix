@@ -11699,9 +11699,14 @@ Namespace ViewModels
         ''' Nummernblock, Bewertung, Favorit, Kamera und Typ je Wert einen Abschnitt, ISO, Blende,
         ''' Bildbreite, Bildhoehe und Groesse Baender (<see cref="TimelineMarkFor"/>). Ein Durchlauf
         ''' über die Liste (O(n), auch bei 30k Immich-Assets unkritisch); Ordner-Einträge am
-        ''' Listenanfang zählen für die Positionen mit, bekommen aber kein Segment.</summary>
+        ''' Listenanfang zählen für die Positionen mit, bekommen aber kein Segment.
+        '''
+        ''' In der Ansicht ähnlicher Bilder keine Leiste: dort stehen die Bilder nach Gruppen und
+        ''' darin nach Zeit (<see cref="SimilarOrder"/>), nicht nach der gewählten Sortierung.
+        ''' Derselbe Wert käme in vielen verstreuten Abschnitten vor.</summary>
         Public Function BuildTimelineSegments() As List(Of Controls.GalleryTimelineSegment)
             If Items Is Nothing OrElse Items.Count = 0 Then Return Nothing
+            If IsSimilarView Then Return Nothing
 
             Dim dateSelector As Func(Of ImageItem, DateTime?) = Nothing
             Select Case _sortMode

@@ -2279,14 +2279,21 @@ half4 main(float2 p) {
                                                    Dim pu = New SKRuntimeEffectUniforms(pairEffect)
                                                    pu("wideHeight") = CSng(coarseUp.Height)
                                                    pu("tPow") = CSng(thresholdPow(0))
-                                                   Using pairs = DrawFloatImage(gr, w, h, pairEffect, pu, ("src", image), ("roots", roots),
-                                                                                ("wide", coarseUp), ("detail", details(0)))
-                                                       If pairs Is Nothing Then Return Nothing
-                                                       Using across = DrawFloatImage(gr, w, h, sumEffect, ChromaAxisUniforms(sumEffect, True, w), ("pairs", pairs))
-                                                           If across Is Nothing Then Return Nothing
-                                                           sums = DrawFloatImage(gr, w, h, sumEffect, ChromaAxisUniforms(sumEffect, False, h), ("pairs", across))
+                                                   ' Die Paare braucht nach der waagrechten Summe
+                                                   ' niemand mehr: sie gehen vor der senkrechten,
+                                                   ' sonst lebten drei volle Bilder zugleich.
+                                                   Dim across As SKImage = Nothing
+                                                   Try
+                                                       Using pairs = DrawFloatImage(gr, w, h, pairEffect, pu, ("src", image), ("roots", roots),
+                                                                                    ("wide", coarseUp), ("detail", details(0)))
+                                                           If pairs Is Nothing Then Return Nothing
+                                                           across = DrawFloatImage(gr, w, h, sumEffect, ChromaAxisUniforms(sumEffect, True, w), ("pairs", pairs))
                                                        End Using
-                                                   End Using
+                                                       If across Is Nothing Then Return Nothing
+                                                       sums = DrawFloatImage(gr, w, h, sumEffect, ChromaAxisUniforms(sumEffect, False, h), ("pairs", across))
+                                                   Finally
+                                                       across?.Dispose()
+                                                   End Try
                                                    If sums Is Nothing Then Return Nothing
                                                End If
                                                Dim fu = New SKRuntimeEffectUniforms(final)

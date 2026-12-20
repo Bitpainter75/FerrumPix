@@ -40,7 +40,8 @@
 
 - **Calmer deep blues with color noise reduction.** In strongly saturated blue areas such as a
   night sky, color noise reduction no longer makes the blue grainier than in the original photo,
-  while the brightness stays the same. This applies to new edits; saved edits look as before.
+  while the brightness stays the same. Raw photos you have not edited yet and new edits get this;
+  photos you already edited look as before.
 
 - **Newest step on top in the history.** The history panel now lists the latest step first and the
   original at the bottom, so the step you just made is always in view.
@@ -49,4 +50,5 @@
   the chosen language instead of in German.
   The format list in the convert and Save As dialogs and the rating list in the search no longer
   show a horizontal scroll bar, and the opacity label of the color picker is no longer cut off in
-  Russian.
+  Russian. Cancel in the settings after Restore defaults now also brings back your choice for colors
+  matched to the camera model.

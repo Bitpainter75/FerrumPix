@@ -604,6 +604,9 @@ Namespace Views
                     vm?.Editor?.ShutdownSceneWork()
                     ' Der regelmaessige Index startet nach dem Schliessen keinen Lauf mehr.
                     vm?.CatalogIndex?.StopRepeat()
+                    ' Das schliessende Fenster nimmt keine Hinweise mehr an: legt das Schreiben
+                    ' unten eine Sicherung an, bliebe ihr Vermerk sonst nicht fuer den naechsten Start.
+                    SetAsideFileNotices.SetListener(Nothing)
                     If WindowState = WindowState.Normal Then
                         AppSettingsService.SaveMainWindowPlacement(Position.X, Position.Y, Width, Height)
                     End If
@@ -656,6 +659,7 @@ Namespace Views
                 vm?.Viewer?.ShutdownVideo()
                 vm?.Editor?.ShutdownSceneWork()
                 vm?.CatalogIndex?.StopRepeat()
+                SetAsideFileNotices.SetListener(Nothing)
                 If WindowState = WindowState.Normal Then
                     AppSettingsService.SaveMainWindowPlacement(Position.X, Position.Y, Width, Height)
                 End If
