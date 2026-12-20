@@ -14670,4 +14670,40 @@
   <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
     <value>Solo el {0} % de la superficie está en todas las tomas; conviene recortar el borde.</value>
   </data>
+  <data name="Zu_Fokusstapel_zusammenf_gen_4f59a61a" xml:space="preserve">
+    <value>Combinar en apilado de enfoque</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_2a22b4c2" xml:space="preserve">
+    <value>Las tomas se combinan en un DNG lineal que lleva en cada zona la parte más nítida y que después se puede revelar como cualquier archivo raw.</value>
+  </data>
+  <data name="Ihr_Ausschnitt_ihre_Helligkeit_und_ihr_Rezept_ge_13b38982" xml:space="preserve">
+    <value>Su encuadre, su brillo y su edición se aplican al resultado</value>
+  </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_RAW_ec1de84d" xml:space="preserve">
+    <value>Para un apilado de enfoque deben estar seleccionadas al menos dos tomas raw.</value>
+  </data>
+  <data name="Fokusstapel_konnte_nicht_erstellt_werden_03dfb648" xml:space="preserve">
+    <value>No se pudo crear el apilado de enfoque</value>
+  </data>
+  <data name="Fokusstapel_wartet_auf_den_laufenden_Auftrag_f7ce2909" xml:space="preserve">
+    <value>El apilado de enfoque espera al trabajo en curso</value>
+  </data>
+  <data name="Fokusstapel_abgebrochen_c2f32d6f" xml:space="preserve">
+    <value>Apilado de enfoque cancelado</value>
+  </data>
+  <data name="Fokusstapel_gespeichert_0_7c736f37" xml:space="preserve">
+    <value>Apilado de enfoque guardado: {0}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_lesen_a7000ff0" xml:space="preserve">
+    <value>Apilado de enfoque: leyendo toma {0} de {1}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_ausrichten_e476c0f9" xml:space="preserve">
+    <value>Apilado de enfoque: alineando toma {0} de {1}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_mischen_a7c779c3" xml:space="preserve">
+    <value>Apilado de enfoque: mezclando toma {0} de {1}</value>
+  </data>
+  <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
+    <value>Apilado de enfoque: escribiendo</value>
+  </data>
 </root>

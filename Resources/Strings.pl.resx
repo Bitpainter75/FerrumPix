@@ -14710,4 +14710,40 @@
   <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
     <value>Tylko {0} % powierzchni jest na wszystkich zdjęciach; warto przyciąć brzeg.</value>
   </data>
+  <data name="Zu_Fokusstapel_zusammenf_gen_4f59a61a" xml:space="preserve">
+    <value>Połącz w stos ostrości</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_2a22b4c2" xml:space="preserve">
+    <value>Zdjęcia zostaną połączone w liniowy plik DNG, który wszędzie zawiera najostrzejsze miejsce i który potem można wywołać jak każdy plik raw.</value>
+  </data>
+  <data name="Ihr_Ausschnitt_ihre_Helligkeit_und_ihr_Rezept_ge_13b38982" xml:space="preserve">
+    <value>Jego kadr, jasność i edycja obowiązują dla wyniku</value>
+  </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_RAW_ec1de84d" xml:space="preserve">
+    <value>Do stosu ostrości trzeba zaznaczyć co najmniej dwa zdjęcia raw.</value>
+  </data>
+  <data name="Fokusstapel_konnte_nicht_erstellt_werden_03dfb648" xml:space="preserve">
+    <value>Nie udało się utworzyć stosu ostrości</value>
+  </data>
+  <data name="Fokusstapel_wartet_auf_den_laufenden_Auftrag_f7ce2909" xml:space="preserve">
+    <value>Stos ostrości czeka na bieżące zadanie</value>
+  </data>
+  <data name="Fokusstapel_abgebrochen_c2f32d6f" xml:space="preserve">
+    <value>Stos ostrości przerwany</value>
+  </data>
+  <data name="Fokusstapel_gespeichert_0_7c736f37" xml:space="preserve">
+    <value>Stos ostrości zapisany: {0}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_lesen_a7000ff0" xml:space="preserve">
+    <value>Stos ostrości: odczyt zdjęcia {0} z {1}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_ausrichten_e476c0f9" xml:space="preserve">
+    <value>Stos ostrości: wyrównywanie zdjęcia {0} z {1}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_mischen_a7c779c3" xml:space="preserve">
+    <value>Stos ostrości: mieszanie zdjęcia {0} z {1}</value>
+  </data>
+  <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
+    <value>Stos ostrości: zapis</value>
+  </data>
 </root>

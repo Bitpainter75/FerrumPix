@@ -206,6 +206,76 @@ Namespace ViewModels
                 OrderBy(Function(i) i.FileName, StringComparer.OrdinalIgnoreCase).ToList()
         End Function
 
+        ''' <summary>Zeigt der Dialog gerade einen Fokusstapel statt HDR? Derselbe schmale Dialog: Aufnahmen,
+        ''' Bezugsaufnahme, Ziel, Vorpruefung; ohne Geister und ohne Abstand in Blenden.</summary>
+        Private _isFocusStackDialog As Boolean
+
+        Public ReadOnly Property IsFocusStackDialog As Boolean
+            Get
+                Return _isFocusStackDialog
+            End Get
+        End Property
+
+        Public ReadOnly Property HdrShowGhosts As Boolean
+            Get
+                Return Not _isFocusStackDialog
+            End Get
+        End Property
+
+        Public ReadOnly Property HdrDialogTitle As String
+            Get
+                Return If(_isFocusStackDialog, LocalizationService.T("Zu Fokusstapel zusammenfügen"), LocalizationService.T("Zu HDR zusammenfügen"))
+            End Get
+        End Property
+
+        Public ReadOnly Property HdrDialogDescription As String
+            Get
+                Return If(_isFocusStackDialog,
+                          LocalizationService.T("Die Aufnahmen werden zu einer linearen DNG zusammengefügt, die überall die schärfste Stelle trägt und sich danach wie jede RAW entwickeln lässt."),
+                          LocalizationService.T("Die Aufnahmen werden zu einer linearen DNG zusammengefügt, die sich danach wie jede RAW entwickeln lässt."))
+            End Get
+        End Property
+
+        ''' <summary>Gebunden statt im XAML: der Hinweis daran wechselt je Art (siehe
+        ''' <see cref="HdrReferenceHint"/>), und der Baumdurchlauf der Uebersetzung ersetzte sonst die Bindung.</summary>
+        Public ReadOnly Property HdrReferenceLabel As String
+            Get
+                Return LocalizationService.T("Bezugsaufnahme")
+            End Get
+        End Property
+
+        Public ReadOnly Property HdrReferenceHint As String
+            Get
+                Return If(_isFocusStackDialog,
+                          LocalizationService.T("Ihr Ausschnitt, ihre Helligkeit und ihr Rezept gelten für das Ergebnis"),
+                          LocalizationService.T("Ihre Mitteltöne und ihr Rezept gelten für das Ergebnis; Licht bis fünf Blenden über ihr bleibt erhalten"))
+            End Get
+        End Property
+
+        ''' <summary>Die Aufnahmen eines Fokusstapels: die markierten RAWs in der Reihenfolge der Aufnahme
+        ''' (Zeit, dann der Name mit Zahlen nach ihrem Wert, also burst_2 vor burst_10); die Kette der
+        ''' Ausrichtung geht von Nachbar zu Nachbar.</summary>
+        Friend Shared Function FocusStackSources(selected As IEnumerable(Of ImageItem)) As List(Of ImageItem)
+            Return If(selected, Enumerable.Empty(Of ImageItem)()).
+                Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile AndAlso
+                                  (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).
+                OrderBy(Function(i) If(i.ExifDateTaken, DateTime.MinValue)).
+                ThenBy(Function(i) NaturalFileKey(i.FileName), StringComparer.OrdinalIgnoreCase).ToList()
+        End Function
+
+        ''' <summary>Der Dateiname mit jeder Zahl auf zehn Stellen aufgefuellt, zum Ordnen nach dem Wert.</summary>
+        Friend Shared Function NaturalFileKey(name As String) As String
+            Return Text.RegularExpressions.Regex.Replace(If(name, ""), "\d+", Function(m) m.Value.PadLeft(10, "0"c))
+        End Function
+
+        Public Async Sub OpenFocusStackDialog()
+            Try
+                Await OpenHdrMergeDialogAsync(SelectedItems, focusStack:=True)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.OpenFocusStackDialog", ex)
+            End Try
+        End Sub
+
         Public Async Sub OpenHdrMergeDialog()
             Try
                 Await OpenHdrMergeDialogAsync(SelectedItems)
@@ -216,30 +286,41 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Holt Serverbilder (wie die Collage), prueft die Quellen und oeffnet den Dialog.</summary>
-        Friend Async Function OpenHdrMergeDialogAsync(selected As IEnumerable(Of ImageItem)) As Task
-            Dim items = HdrMergeSources(selected)
+        Friend Async Function OpenHdrMergeDialogAsync(selected As IEnumerable(Of ImageItem), Optional focusStack As Boolean = False) As Task
+            Dim items = If(focusStack, FocusStackSources(selected), HdrMergeSources(selected))
+            Dim tooFew = If(focusStack,
+                            LocalizationService.T("Für einen Fokusstapel müssen mindestens zwei RAW-Aufnahmen ausgewählt sein."),
+                            LocalizationService.T("Für HDR müssen mindestens zwei RAW-Aufnahmen ausgewählt sein."))
             If items.Count < 2 Then
-                StatusText = LocalizationService.T("Für HDR müssen mindestens zwei RAW-Aufnahmen ausgewählt sein.")
+                StatusText = tooFew
                 Return
             End If
             Dim resolved = Await ResolveLocalPathsAsync(items)
             Dim paths = resolved.Paths
             If paths.Count < 2 Then
-                StatusText = LocalizationService.T("Für HDR müssen mindestens zwei RAW-Aufnahmen ausgewählt sein.")
+                StatusText = tooFew
                 Return
             End If
+            _isFocusStackDialog = focusStack
+            Me.RaisePropertyChanged(NameOf(IsFocusStackDialog))
+            Me.RaisePropertyChanged(NameOf(HdrShowGhosts))
+            Me.RaisePropertyChanged(NameOf(HdrDialogTitle))
+            Me.RaisePropertyChanged(NameOf(HdrDialogDescription))
+            Me.RaisePropertyChanged(NameOf(HdrReferenceHint))
             ' Das Ergebnis kommt neben die erste LOKALE Quelle; ein geholtes Serverbild liegt nur im
             ' Zwischenordner, dann gilt der offene Ordner.
             Dim firstLocal = items.FirstOrDefault(Function(i) Not i.IsRemoteAsset)
             Dim folder = If(firstLocal IsNot Nothing, Path.GetDirectoryName(firstLocal.FilePath),
                             If(Not _isVirtualFolder AndAlso Directory.Exists(If(CurrentFolder, "")), CurrentFolder, ""))
             Dim firstName = If(firstLocal IsNot Nothing, firstLocal.FileName, items(0).FileName)
-            Dim check = Await Task.Run(Function() HdrMergeService.CheckSources(paths))
+            Dim check = Await Task.Run(Function() HdrMergeService.CheckSources(paths, keepOrder:=focusStack,
+                                                                                pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel)))
 
             _hdrMergeCheck = check
             _hdrMergePaths = paths
             _hdrMergeFirstSource = If(String.IsNullOrEmpty(folder), "", Path.Combine(folder, firstName))
-            _hdrMergeTarget = If(_hdrMergeFirstSource.Length = 0, "", HdrMergeService.TargetPathFor(_hdrMergeFirstSource))
+            _hdrMergeTarget = If(_hdrMergeFirstSource.Length = 0, "",
+                                 HdrMergeService.TargetPathFor(_hdrMergeFirstSource, If(focusStack, FocusStackService.FileSuffix, HdrMergeService.FileSuffix)))
             HdrMergeRows.Clear()
             For Each source In check.Sources
                 HdrMergeRows.Add(New HdrMergeRow(source, AddressOf OnHdrReferenceChosen))
@@ -289,7 +370,7 @@ Namespace ViewModels
             For i = 0 To HdrMergeRows.Count - 1
                 ' Blenden, die die Aufnahme HELLER ist als die Bezugsaufnahme.
                 Dim stops = check.StopsAboveReference(i) - check.StopsAboveReference(reference)
-                HdrMergeRows(i).OffsetText = If(Double.IsNaN(stops) OrElse reference < 0, "",
+                HdrMergeRows(i).OffsetText = If(Double.IsNaN(stops) OrElse reference < 0 OrElse _isFocusStackDialog, "",
                     stops.ToString("+0.0;-0.0;0.0", CultureInfo.CurrentCulture) & " EV")
             Next
             Dim warnings As New List(Of String)()
@@ -297,7 +378,7 @@ Namespace ViewModels
                 warnings.Add(LocalizationService.T("Der freie Arbeitsspeicher reicht vermutlich nicht. Andere Programme schließen oder weniger Aufnahmen wählen."))
             End If
             Dim span = check.StopsAboveReference(reference)
-            If Not Double.IsNaN(span) AndAlso span > LinearDngWriterService.MaxHeadroomStops + 0.05 Then
+            If Not _isFocusStackDialog AndAlso Not Double.IsNaN(span) AndAlso span > LinearDngWriterService.MaxHeadroomStops + 0.05 Then
                 warnings.Add(LocalizationService.T("Licht mehr als fünf Blenden über der Bezugsaufnahme wird abgeschnitten. Eine dunklere Bezugsaufnahme wählen."))
             End If
             HdrWarningText = String.Join(Environment.NewLine, warnings)
@@ -315,8 +396,97 @@ Namespace ViewModels
             Dim paths = _hdrMergePaths.ToList()
             Dim firstSource = _hdrMergeFirstSource
             IsHdrMergeDialogOpen = False
-            RunHdrMerge(paths, reference, options, firstSource)
+            If _isFocusStackDialog Then
+                RunFocusStack(paths, reference, firstSource)
+            Else
+                RunHdrMerge(paths, reference, options, firstSource)
+            End If
         End Sub
+
+        Private Async Sub RunFocusStack(paths As List(Of String), reference As String, firstSource As String)
+            Try
+                Await RunFocusStackAsync(paths, reference, firstSource)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.RunFocusStack", ex)
+                StatusText = LocalizationService.T("Fokusstapel konnte nicht erstellt werden")
+            End Try
+        End Sub
+
+        ''' <summary>Der Auftrag eines Fokusstapels, wie <see cref="RunHdrMergeAsync"/> an derselben
+        ''' Schleuse: einer zur Zeit, Fortschritt und Abbruch in der Anzeige der laufenden Vorgaenge.</summary>
+        Friend Async Function RunFocusStackAsync(paths As List(Of String), reference As String, firstSource As String) As Task(Of FocusStackOutcome)
+            Using cancel As New CancellationTokenSource()
+                Dim row = BeginGalleryRun(Sub() cancel.Cancel())
+                row.Text = LocalizationService.T("Fokusstapel wartet auf den laufenden Auftrag")
+                Dim entered = False
+                Try
+                    Try
+                        Await _hdrMergeQueue.WaitAsync(cancel.Token)
+                        entered = True
+                    Catch ex As OperationCanceledException
+                        StatusText = LocalizationService.T("Fokusstapel abgebrochen")
+                        Return New FocusStackOutcome With {.Cancelled = True}
+                    End Try
+                    Dim folder = If(Path.GetDirectoryName(firstSource), "")
+                    Dim target = HdrMergeService.TargetPathFor(firstSource, FocusStackService.FileSuffix)
+                    Dim progress As Action(Of HdrMergeStage, Integer, Integer) =
+                        Sub(stage, k, n)
+                            Dim text = FocusStackProgressText(stage, k, n)
+                            Dim percent = If(stage = HdrMergeStage.Writing, 100.0 * (3 * n) / (3 * n + 1),
+                                             100.0 * ((k - 1) * 3 + CInt(stage)) / (3 * n + 1))
+                            Dispatcher.UIThread.Post(
+                                Sub()
+                                    If cancel.IsCancellationRequested Then Return
+                                    row.Text = text
+                                    row.Percent = percent
+                                    row.HasProgress = True
+                                End Sub)
+                        End Sub
+                    Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, target))
+                    If outcome.Success Then
+                        StatusText = FocusStackResultText(outcome)
+                        If Not _isVirtualFolder AndAlso PathIdentity.Comparer.Equals(If(CurrentFolder, ""), folder) Then SyncFolderItems()
+                    ElseIf outcome.Cancelled Then
+                        StatusText = LocalizationService.T("Fokusstapel abgebrochen")
+                    Else
+                        StatusText = LocalizationService.T("Fokusstapel konnte nicht erstellt werden")
+                    End If
+                    Return outcome
+                Finally
+                    If entered Then _hdrMergeQueue.Release()
+                    EndGalleryRun(row)
+                End Try
+            End Using
+        End Function
+
+        ''' <summary>Die Meldung nach einem gelungenen Fokusstapel, mit denselben Hinweisen wie bei HDR.</summary>
+        Friend Shared Function FocusStackResultText(outcome As FocusStackOutcome) As String
+            Dim text = String.Format(LocalizationService.T("Fokusstapel gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
+            Dim result = outcome.Result
+            If result Is Nothing Then Return text
+            If result.FailedAlignments > 0 Then
+                text = WithSentence(text, String.Format(LocalizationService.T("Bei {0} Aufnahme(n) blieb die Ausrichtung unsicher; Kanten können doppelt erscheinen."),
+                                                        result.FailedAlignments))
+            End If
+            If result.CommonAreaFraction < HdrCommonAreaNotice Then
+                text = WithSentence(text, String.Format(LocalizationService.T("Nur {0} % der Fläche liegen in allen Aufnahmen; am Rand lohnt ein Zuschnitt."),
+                                                        Math.Floor(result.CommonAreaFraction * 100).ToString(CultureInfo.CurrentCulture)))
+            End If
+            Return text
+        End Function
+
+        Friend Shared Function FocusStackProgressText(stage As HdrMergeStage, k As Integer, n As Integer) As String
+            Select Case stage
+                Case HdrMergeStage.Reading
+                    Return String.Format(LocalizationService.T("Fokusstapel: Aufnahme {0} von {1} lesen"), k, n)
+                Case HdrMergeStage.Aligning
+                    Return String.Format(LocalizationService.T("Fokusstapel: Aufnahme {0} von {1} ausrichten"), k, n)
+                Case HdrMergeStage.Merging
+                    Return String.Format(LocalizationService.T("Fokusstapel: Aufnahme {0} von {1} mischen"), k, n)
+                Case Else
+                    Return LocalizationService.T("Fokusstapel: schreiben")
+            End Select
+        End Function
 
         Private Async Sub RunHdrMerge(paths As List(Of String), reference As String, options As HdrMergeOptions, firstSource As String)
             Try

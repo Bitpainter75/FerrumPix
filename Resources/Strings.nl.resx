@@ -14710,4 +14710,40 @@
   <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
     <value>Slechts {0} % van het vlak staat in alle opnamen; bijsnijden aan de rand loont.</value>
   </data>
+  <data name="Zu_Fokusstapel_zusammenf_gen_4f59a61a" xml:space="preserve">
+    <value>Samenvoegen tot focusstapel</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_2a22b4c2" xml:space="preserve">
+    <value>De opnamen worden samengevoegd tot een lineaire DNG die overal de scherpste plek draagt en daarna als elke raw-opname kan worden ontwikkeld.</value>
+  </data>
+  <data name="Ihr_Ausschnitt_ihre_Helligkeit_und_ihr_Rezept_ge_13b38982" xml:space="preserve">
+    <value>De uitsnede, helderheid en bewerking ervan gelden voor het resultaat</value>
+  </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_RAW_ec1de84d" xml:space="preserve">
+    <value>Voor een focusstapel moeten minstens twee raw-opnamen geselecteerd zijn.</value>
+  </data>
+  <data name="Fokusstapel_konnte_nicht_erstellt_werden_03dfb648" xml:space="preserve">
+    <value>Focusstapel kon niet worden gemaakt</value>
+  </data>
+  <data name="Fokusstapel_wartet_auf_den_laufenden_Auftrag_f7ce2909" xml:space="preserve">
+    <value>Focusstapel wacht op de lopende taak</value>
+  </data>
+  <data name="Fokusstapel_abgebrochen_c2f32d6f" xml:space="preserve">
+    <value>Focusstapel afgebroken</value>
+  </data>
+  <data name="Fokusstapel_gespeichert_0_7c736f37" xml:space="preserve">
+    <value>Focusstapel opgeslagen: {0}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_lesen_a7000ff0" xml:space="preserve">
+    <value>Focusstapel: opname {0} van {1} lezen</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_ausrichten_e476c0f9" xml:space="preserve">
+    <value>Focusstapel: opname {0} van {1} uitlijnen</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_mischen_a7c779c3" xml:space="preserve">
+    <value>Focusstapel: opname {0} van {1} mengen</value>
+  </data>
+  <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
+    <value>Focusstapel: schrijven</value>
+  </data>
 </root>

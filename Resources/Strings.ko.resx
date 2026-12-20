@@ -14714,4 +14714,40 @@
   <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
     <value>모든 사진에 포함된 영역은 {0}%뿐입니다. 가장자리를 자르는 것이 좋습니다.</value>
   </data>
+  <data name="Zu_Fokusstapel_zusammenf_gen_4f59a61a" xml:space="preserve">
+    <value>초점 스태킹으로 병합</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_2a22b4c2" xml:space="preserve">
+    <value>사진을 선형 DNG로 병합하며, 모든 부분에서 가장 선명한 곳을 사용합니다. 이후 일반 RAW 파일처럼 현상할 수 있습니다.</value>
+  </data>
+  <data name="Ihr_Ausschnitt_ihre_Helligkeit_und_ihr_Rezept_ge_13b38982" xml:space="preserve">
+    <value>기준 사진의 구도, 밝기와 편집이 결과에 적용됩니다</value>
+  </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_RAW_ec1de84d" xml:space="preserve">
+    <value>초점 스태킹을 하려면 RAW 사진을 두 장 이상 선택해야 합니다.</value>
+  </data>
+  <data name="Fokusstapel_konnte_nicht_erstellt_werden_03dfb648" xml:space="preserve">
+    <value>초점 스태킹을 만들 수 없습니다</value>
+  </data>
+  <data name="Fokusstapel_wartet_auf_den_laufenden_Auftrag_f7ce2909" xml:space="preserve">
+    <value>초점 스태킹이 실행 중인 작업을 기다리는 중</value>
+  </data>
+  <data name="Fokusstapel_abgebrochen_c2f32d6f" xml:space="preserve">
+    <value>초점 스태킹 취소됨</value>
+  </data>
+  <data name="Fokusstapel_gespeichert_0_7c736f37" xml:space="preserve">
+    <value>초점 스태킹 저장됨: {0}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_lesen_a7000ff0" xml:space="preserve">
+    <value>초점 스태킹: 사진 {0}/{1} 읽는 중</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_ausrichten_e476c0f9" xml:space="preserve">
+    <value>초점 스태킹: 사진 {0}/{1} 정렬 중</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_mischen_a7c779c3" xml:space="preserve">
+    <value>초점 스태킹: 사진 {0}/{1} 병합 중</value>
+  </data>
+  <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
+    <value>초점 스태킹: 쓰는 중</value>
+  </data>
 </root>

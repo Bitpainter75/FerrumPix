@@ -62,6 +62,11 @@ Namespace ViewModels
             ' Zu HDR zusammenfuegen: ab zwei markierten RAWs (Serverbilder holt der Dialog vorher wie
             ' die Collage), oder EINE Kachel einer Serie mit erkannter Belichtungsreihe; dann sind
             ' deren Aufnahmen vorbelegt (GalleryViewModel.HdrMergeSources).
+            ' Zu Fokusstapel zusammenfuegen: ab zwei markierten RAWs. Fokusreihen erkennt die Galerie
+            ' nicht als Serie, deshalb kein Eintrag an einer einzelnen Kachel.
+            Dim showMergeFocus = Not isParentEntry AndAlso
+                                 images.Where(Function(i) Not i.IsVideoFile AndAlso
+                                                          (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).Take(2).Count() = 2
             Dim showMergeHdr = Not isParentEntry AndAlso
                                (images.Where(Function(i) Not i.IsVideoFile AndAlso
                                                          (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).Take(2).Count() = 2 OrElse
@@ -245,6 +250,7 @@ Namespace ViewModels
             End If
             If showCollage Then AddIfOffered(list, commands.CreateCollage, FooterMenuCatalog.CreateCollage(commands.CreateCollage))
             If showMergeHdr Then AddIfOffered(list, commands.MergeToHdr, FooterMenuCatalog.MergeToHdr(commands.MergeToHdr))
+            If showMergeFocus Then AddIfOffered(list, commands.MergeToFocusStack, FooterMenuCatalog.MergeToFocusStack(commands.MergeToFocusStack))
             If imageBatch AndAlso Not videoOnly Then
                 AddIfOffered(list, commands.RotateLeft, FooterMenuCatalog.RotateLeft(commands.RotateLeft))
                 AddIfOffered(list, commands.RotateRight, FooterMenuCatalog.RotateRight(commands.RotateRight))

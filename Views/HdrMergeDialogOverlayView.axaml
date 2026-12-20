@@ -22,14 +22,19 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-half.svg"
                                        Width="22" Height="22"
+                                       IsVisible="{Binding HdrShowGhosts}"
                                        VerticalAlignment="Center"/>
-                        <TextBlock Text="Zu HDR zusammenfügen"
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/stack.svg"
+                                       Width="22" Height="22"
+                                       IsVisible="{Binding IsFocusStackDialog}"
+                                       VerticalAlignment="Center"/>
+                        <TextBlock Classes="no-translate" Text="{Binding HdrDialogTitle}"
                                    FontSize="{DynamicResource FP.Font.Heading}"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource FP.Text.Primary}"
                                    VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock Text="Die Aufnahmen werden zu einer linearen DNG zusammengefügt, die sich danach wie jede RAW entwickeln lässt."
+                    <TextBlock Classes="no-translate" Text="{Binding HdrDialogDescription}"
                                Foreground="{DynamicResource FP.Text.Secondary}"
                                TextWrapping="Wrap"/>
                 </StackPanel>
@@ -50,9 +55,10 @@
                         CornerRadius="6"
                         Padding="10,6">
                     <Grid RowDefinitions="Auto,*" RowSpacing="6">
-                        <TextBlock Text="Bezugsaufnahme"
+                        <TextBlock Classes="no-translate"
+                                   Text="{Binding HdrReferenceLabel}"
                                    Foreground="{DynamicResource FP.Text.Secondary}"
-                                   ToolTip.Tip="Ihre Mitteltöne und ihr Rezept gelten für das Ergebnis; Licht bis fünf Blenden über ihr bleibt erhalten"/>
+                                   ToolTip.Tip="{Binding HdrReferenceHint}"/>
                         <ScrollViewer Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding HdrMergeRows}">
                                 <ItemsControl.ItemTemplate>
@@ -86,6 +92,7 @@
 
                 <StackPanel Grid.Row="3" Spacing="8">
                     <CheckBox IsChecked="{Binding HdrRemoveGhosts, Mode=TwoWay}"
+                              IsVisible="{Binding HdrShowGhosts}"
                               ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, nimmt das Ergebnis nur aus der Bezugsaufnahme">
                         <TextBlock Text="Geister entfernen"/>
                     </CheckBox>

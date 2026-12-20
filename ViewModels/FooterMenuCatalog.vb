@@ -109,6 +109,10 @@ Namespace ViewModels
             Return Build("Zu HDR zusammenfügen", "circle-half", c)
         End Function
 
+        Public Shared Function MergeToFocusStack(c As ICommand) As AppAction
+            Return Build("Zu Fokusstapel zusammenfügen", "stack", c)
+        End Function
+
         Public Shared Function Rename(c As ICommand) As AppAction
             Return Build("Umbenennen", "cursor-text", c)
         End Function

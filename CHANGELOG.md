@@ -39,6 +39,12 @@
   people or branches can be taken from the reference shot only, and keywords and people of all shots
   come along.
 
+- **Merge to focus stack.** Select a series of raw shots in which the focus moves through the
+  subject, such as a macro series, and choose "Merge to focus stack". FerrumPix lines the shots up,
+  including the slight change in framing many lenses show while focusing, and blends them in the
+  background into a linear DNG next to the first shot that is sharp throughout. Long series of 30 to
+  50 shots work as well.
+
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.
 

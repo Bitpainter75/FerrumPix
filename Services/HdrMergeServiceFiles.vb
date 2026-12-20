@@ -83,7 +83,11 @@ Namespace Services
         ''' <summary>Prueft die Quellen, ohne sie zu entwickeln: Kamera, Masse, Belichtung, Bedarf an
         ''' Speicher. Die Quellen kommen nach der Belichtung geordnet zurueck (dunkelste zuerst), die
         ''' Vorgabe der Bezugsaufnahme ist die mittlere Stufe.</summary>
-        Public Shared Function CheckSources(paths As IEnumerable(Of String)) As HdrMergeCheck
+        ''' <param name="keepOrder">Die Reihenfolge der Eingabe behalten (Fokusstapel: die Reihenfolge der
+        ''' Schaerfeebenen), statt nach der Belichtung zu ordnen.</param>
+        ''' <param name="pixelBytes">Bedarf je Punkt fuer die Schaetzung, ab Werk der des HDR.</param>
+        Public Shared Function CheckSources(paths As IEnumerable(Of String), Optional keepOrder As Boolean = False,
+                                            Optional pixelBytes As Long = BytesPerPixel) As HdrMergeCheck
             Dim result As New HdrMergeCheck()
             For Each path In If(paths, Enumerable.Empty(Of String)()).Where(Function(p) Not String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.Ordinal)
                 Dim info As New HdrSourceInfo With {.Path = path}
@@ -107,7 +111,7 @@ Namespace Services
             ' Dunkelste zuerst; ohne Zeiten bleibt die Reihenfolge der Auswahl.
             Dim frames = result.Sources.Select(Function(s) New HdrMergeFrame With {.ExposureSeconds = s.ExposureSeconds, .Aperture = s.Aperture, .Iso = s.Iso}).ToList()
             Dim exposures = frames.Select(Function(f) RelativeExposure(f, frames)).ToList()
-            If exposures.All(Function(e) e > 0) Then
+            If Not keepOrder AndAlso exposures.All(Function(e) e > 0) Then
                 Dim ordered = result.Sources.Select(Function(s, i) (Source:=s, Exposure:=exposures(i), Index:=i)).
                     OrderBy(Function(t) t.Exposure).ThenBy(Function(t) t.Index).Select(Function(t) t.Source).ToList()
                 result.Sources.Clear()
@@ -119,7 +123,7 @@ Namespace Services
                                        String.Equals(s.Model, usable(0).Model, StringComparison.OrdinalIgnoreCase))
             result.SameSize = usable.Count > 0 AndAlso usable.All(Function(s) s.Width = usable(0).Width AndAlso s.Height = usable(0).Height)
             result.DefaultReference = Math.Max(0, (result.Sources.Count - 1) \ 2)
-            If usable.Count > 0 Then result.RequiredBytes = CLng(usable(0).Width) * usable(0).Height * BytesPerPixel
+            If usable.Count > 0 Then result.RequiredBytes = CLng(usable(0).Width) * usable(0).Height * pixelBytes
             result.AvailableBytes = AvailableMemoryService.AvailableBytes()
             Return result
         End Function
@@ -135,9 +139,9 @@ Namespace Services
 
         ''' <summary>Der Name des Ergebnisses neben der ersten Quelle: Stamm mit <see cref="FileSuffix"/>
         ''' und ".dng"; liegt dort schon eine Datei, mit "_2", "_3" und so weiter.</summary>
-        Public Shared Function TargetPathFor(firstSource As String) As String
+        Public Shared Function TargetPathFor(firstSource As String, Optional suffix As String = FileSuffix) As String
             Dim folder = If(Path.GetDirectoryName(firstSource), "")
-            Dim stem = Path.GetFileNameWithoutExtension(firstSource) & FileSuffix
+            Dim stem = Path.GetFileNameWithoutExtension(firstSource) & suffix
             Dim candidate = Path.Combine(folder, stem & ".dng")
             Dim index = 2
             While File.Exists(candidate)
@@ -243,7 +247,7 @@ Namespace Services
         ''' (die Mischung ist schon rauscharm, und das Modell rechnet auf dem Muster des Sensors, das die
         ''' lineare DNG nicht mehr hat). Die Objektivkorrektur im Rezept darf stehen bleiben: ist sie
         ''' eingerechnet, greift beim Oeffnen ohnehin kein Profil (OwnLinearDngLensCorrected).</summary>
-        Private Shared Sub AdoptSourceData(target As String, paths As IReadOnlyList(Of String),
+        Friend Shared Sub AdoptSourceData(target As String, paths As IReadOnlyList(Of String),
                                            start As ImageAdjustments, width As Integer, height As Integer)
             Try
                 Dim keywords = SourceKeywords(paths)

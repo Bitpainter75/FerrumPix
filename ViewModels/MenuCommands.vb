@@ -92,6 +92,8 @@ Namespace ViewModels
         Public Property CreateCollage As ICommand
         ''' <summary>Zu HDR zusammenfuegen (HdrMergeService); nur die Galerie setzt es.</summary>
         Public Property MergeToHdr As ICommand
+        ''' <summary>Zu Fokusstapel zusammenfuegen (FocusStackService); nur die Galerie setzt es.</summary>
+        Public Property MergeToFocusStack As ICommand
         Public Property Print As ICommand
 
         ''' <summary>Ersetzt die automatisch ermittelten Stichwörter der betroffenen lokalen

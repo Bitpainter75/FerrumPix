@@ -3051,6 +3051,17 @@ Namespace Views
             vm?.OpenHdrMergeDialog()
         End Sub
 
+        Public Sub OnContextMergeToFocusStack(sender As Object, e As RoutedEventArgs)
+            Dim item = GetItemFromSender(sender)
+            Dim vm = GetVm()
+            If item IsNot Nothing AndAlso vm IsNot Nothing AndAlso
+               (vm.SelectedItems Is Nothing OrElse Not vm.SelectedItems.Contains(item)) Then
+                vm.SelectOnly(item)
+                _selectionAnchor = item
+            End If
+            vm?.OpenFocusStackDialog()
+        End Sub
+
         Public Sub OnGalleryAreaCreateFolder(sender As Object, e As RoutedEventArgs)
             Dim vm = GetVm()
             If vm Is Nothing Then Return
@@ -3246,6 +3257,7 @@ Namespace Views
                 .RemoveMetadata = vm.RemoveMetadataSelectedCommand,
                 .CreateCollage = New DelegateCommand(Sub() OnContextCreateCollage(Nothing, Nothing)),
                 .MergeToHdr = New DelegateCommand(Sub() OnContextMergeToHdr(Nothing, Nothing)),
+                .MergeToFocusStack = New DelegateCommand(Sub() OnContextMergeToFocusStack(Nothing, Nothing)),
                 .Print = vm.PrintSelectedCommand,
                 .ReanalyzeAiTags = vm.ReanalyzeAiTagsCommand,
                 .RemoveAiTags = vm.RemoveAiTagsCommand,

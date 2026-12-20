@@ -167,11 +167,18 @@ Namespace Services
         Public Shared Function Align(reference As AlignmentImage, frame As AlignmentImage,
                                      initialShiftX As Double, initialShiftY As Double,
                                      Optional mostGeneral As AlignmentModel = AlignmentModel.Homography,
-                                     Optional parallel As ParallelOptions = Nothing) As AlignmentResult
+                                     Optional parallel As ParallelOptions = Nothing,
+                                     Optional coarseSearch As Integer = 0) As AlignmentResult
             If parallel Is Nothing Then parallel = New ParallelOptions()
             Dim result As New AlignmentResult()
             If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then Return result
             Dim norm = Math.Max(reference.Width, reference.Height) / 2.0
+            ' Groessere Versaetze: erst eine Suche auf der groebsten Stufe um den Startwert.
+            If coarseSearch > 0 Then
+                Dim found = CoarseShift(reference, frame, initialShiftX, initialShiftY, coarseSearch, parallel)
+                initialShiftX = found.X
+                initialShiftY = found.Y
+            End If
             Dim start = IdentityParameters()
             start(2) = initialShiftX / norm
             start(5) = initialShiftY / norm
@@ -211,6 +218,61 @@ Namespace Services
                 result.Transform = ToPixelTransform(parameters, reference.Width, reference.Height)
             End If
             Return result
+        End Function
+
+        ''' <summary>Sucht auf der groebsten Stufe der Pyramide die Verschiebung mit der kleinsten Streuung
+        ''' des Unterschieds (blind fuer den Helligkeitsversatz), in einem Quadrat von
+        ''' +-<paramref name="radius"/> Punkten dieser Stufe um den Startwert; zurueck in vollen Punkten.
+        ''' Lucas-Kanade allein faengt nur Versaetze von wenigen Punkten der groebsten Stufe; so reicht
+        ''' die Ausrichtung bei 5000 Punkten Breite und sechs Stufen +-radius mal 64 Punkte weit.</summary>
+        Friend Shared Function CoarseShift(reference As AlignmentImage, frame As AlignmentImage, startX As Double, startY As Double,
+                                           radius As Integer, parallel As ParallelOptions) As (X As Double, Y As Double)
+            Dim level = reference.Levels.Count - 1
+            Dim r = reference.Levels(level), f = frame.Levels(level)
+            Dim factor = 1 << level
+            Dim cx = CInt(Math.Round(startX / factor)), cy = CInt(Math.Round(startY / factor))
+            Dim bestCost = Double.MaxValue
+            Dim best = (cx, cy)
+            Dim mostOverlap = 0L
+            Dim results As New List(Of (Dx As Integer, Dy As Integer, Cost As Double, Count As Long))()
+            For dy = cy - radius To cy + radius
+                For dx = cx - radius To cx + radius
+                    Dim sum = 0.0, square = 0.0
+                    Dim n = 0L
+                    For y = 0 To r.Height - 1
+                        Dim sy = y + dy
+                        If sy < 0 OrElse sy >= f.Height Then Continue For
+                        For x = 0 To r.Width - 1
+                            Dim sx = x + dx
+                            If sx < 0 OrElse sx >= f.Width Then Continue For
+                            Dim a = r.Values(y * r.Width + x), b = f.Values(sy * f.Width + sx)
+                            If Single.IsNaN(a) OrElse Single.IsNaN(b) Then Continue For
+                            Dim d = CDbl(b) - a
+                            sum += d : square += d * d : n += 1
+                        Next
+                    Next
+                    If n = 0 Then Continue For
+                    Dim mean = sum / n
+                    results.Add((dx, dy, square / n - mean * mean, n))
+                    mostOverlap = Math.Max(mostOverlap, n)
+                Next
+            Next
+            ' Wenig Ueberdeckung zaehlt nicht: unter der Haelfte der groessten.
+            For Each candidate In results
+                If candidate.Count * 2 < mostOverlap Then Continue For
+                If candidate.Cost < bestCost Then
+                    bestCost = candidate.Cost
+                    best = (candidate.Dx, candidate.Dy)
+                End If
+            Next
+            If bestCost = Double.MaxValue Then Return (startX, startY)
+            Return (best.Item1 * CDbl(factor), best.Item2 * CDbl(factor))
+        End Function
+
+        ''' <summary>Verknuepft zwei Abbildungen: erst <paramref name="first"/>, dann
+        ''' <paramref name="second"/> (beide 3 x 3 in Punkten).</summary>
+        Public Shared Function Compose(first As Double(), second As Double()) As Double()
+            Return Multiply(second, first)
         End Function
 
         ''' <summary>Die acht Werte der Homographie in normierten Koordinaten: a, b, c, d, e, f, g, h mit
