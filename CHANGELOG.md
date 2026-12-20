@@ -4,8 +4,7 @@
 
 - **The setup assistant has a page for the editor.** There you choose how the toolbar is shown, the
   side of the toolbar and of the adjustments panel, colored sliders, the tool switcher and the compact
-  adjustments mode, while a small sketch of the editor shows the result. The appearance page also
-  sets whether the favorite heart and the metadata icons always show on gallery tiles. The page with
+  adjustments mode, while a small sketch of the editor shows the result. The page with
   additional features shows all of them again instead of running into the buttons at the bottom.
 
 - **New defaults.** The toolbar sits next to the adjustments panel on the right and shows icons only,

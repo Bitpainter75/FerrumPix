@@ -9,6 +9,11 @@
          Ueberblendung mit einem kleinen Gleiten laeuft statt hart umzuspringen. Jede Seite bindet
          direkt an die Einstellungen; was hier gewaehlt wird, wirkt sofort und ist gespeichert. -->
     <UserControl.Styles>
+        <!-- Die Designkarten im Assistenten mit weniger Rand als in den Einstellungen, damit die
+             Vorschaubilder groesser werden; der Stil dort bleibt unveraendert. -->
+        <Style Selector="Button.theme-choice">
+            <Setter Property="Padding" Value="5"/>
+        </Style>
         <Style Selector="Panel.setup-page">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="IsHitTestVisible" Value="False"/>
@@ -268,8 +273,8 @@
                                 <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
                                     <Button Grid.Column="0" Classes="theme-choice" Classes.active="{Binding IsDarkThemeMode}"
                                             Command="{Binding SetThemeModeCommand}" CommandParameter="Dark">
-                                        <StackPanel Spacing="10">
-                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#11161B">
+                                        <StackPanel Spacing="6">
+                                            <Border Height="100" CornerRadius="5" ClipToBounds="True" Background="#11161B">
                                                 <Image Source="avares://FerrumPix/Assets/Gallery.png" Stretch="UniformToFill" Opacity="0.85"/>
                                             </Border>
                                             <TextBlock Text="Dunkel" HorizontalAlignment="Center"/>
@@ -277,8 +282,8 @@
                                     </Button>
                                     <Button Grid.Column="1" Classes="theme-choice" Classes.active="{Binding IsGrayDarkThemeMode}"
                                             Command="{Binding SetThemeModeCommand}" CommandParameter="GrayDark">
-                                        <StackPanel Spacing="10">
-                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#232628">
+                                        <StackPanel Spacing="6">
+                                            <Border Height="100" CornerRadius="5" ClipToBounds="True" Background="#232628">
                                                 <Image Source="avares://FerrumPix/Assets/Gallery_GrayDark.png" Stretch="UniformToFill" Opacity="0.85"/>
                                             </Border>
                                             <TextBlock Text="Grau Dunkel" HorizontalAlignment="Center"/>
@@ -286,8 +291,8 @@
                                     </Button>
                                     <Button Grid.Column="2" Classes="theme-choice" Classes.active="{Binding IsGrayLightThemeMode}"
                                             Command="{Binding SetThemeModeCommand}" CommandParameter="GrayLight">
-                                        <StackPanel Spacing="10">
-                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#4A5057">
+                                        <StackPanel Spacing="6">
+                                            <Border Height="100" CornerRadius="5" ClipToBounds="True" Background="#4A5057">
                                                 <Image Source="avares://FerrumPix/Assets/Gallery_GrayLight.png" Stretch="UniformToFill" Opacity="0.85"/>
                                             </Border>
                                             <TextBlock Text="Grau Hell" HorizontalAlignment="Center"/>
@@ -295,8 +300,8 @@
                                     </Button>
                                     <Button Grid.Column="3" Classes="theme-choice" Classes.active="{Binding IsBlueGrayThemeMode}"
                                             Command="{Binding SetThemeModeCommand}" CommandParameter="BlueGray">
-                                        <StackPanel Spacing="10">
-                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#1E222A">
+                                        <StackPanel Spacing="6">
+                                            <Border Height="100" CornerRadius="5" ClipToBounds="True" Background="#1E222A">
                                                 <Image Source="avares://FerrumPix/Assets/Gallery_BlueGray.png" Stretch="UniformToFill" Opacity="0.85"/>
                                             </Border>
                                             <TextBlock Text="Blaugrau" HorizontalAlignment="Center"/>
@@ -304,8 +309,8 @@
                                     </Button>
                                     <Button Grid.Column="4" Classes="theme-choice" Classes.active="{Binding IsLightThemeMode}"
                                             Command="{Binding SetThemeModeCommand}" CommandParameter="Light">
-                                        <StackPanel Spacing="10">
-                                            <Border Height="84" CornerRadius="6" ClipToBounds="True" Background="#E9EDF2">
+                                        <StackPanel Spacing="6">
+                                            <Border Height="100" CornerRadius="5" ClipToBounds="True" Background="#E9EDF2">
                                                 <Image Source="avares://FerrumPix/Assets/Gallery_Light.png" Stretch="UniformToFill" Opacity="0.85"/>
                                             </Border>
                                             <TextBlock Text="Hell" HorizontalAlignment="Center"/>
@@ -316,7 +321,7 @@
                                      links, die Auswahl rechts daneben. Die Zeilen sind gleich hoch und der
                                      Inhalt darin mittig: Farbpunkte, Prozentknoepfe und Schriftstufen sind
                                      verschieden hoch, mit Auto-Zeilen wirkten die Luecken ungleich. -->
-                                <Grid ColumnSpacing="20" RowDefinitions="40,40,40,40,40" RowSpacing="10" Margin="0,14,0,0">
+                                <Grid ColumnSpacing="20" RowDefinitions="40,40,40" RowSpacing="10" Margin="0,14,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="SetupAppearanceLabel"/>
                                         <ColumnDefinition Width="*"/>
@@ -366,14 +371,6 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     </Panel>
-                                    <!-- Die Zeichen auf den Galeriekacheln, dieselben Schalter wie auf der Seite
-                                         Galerie der Einstellungen; ab Werk erst beim Ueberfahren. -->
-                                    <TextBlock Grid.Row="3" Classes="setup-label" Text="Favoriten-Herz immer anzeigen" VerticalAlignment="Center"/>
-                                    <ToggleSwitch Grid.Row="3" Grid.Column="1" IsChecked="{Binding GalleryFavoriteBadgeAlwaysVisible}"
-                                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Row="4" Classes="setup-label" Text="Metadaten-Symbole immer anzeigen" VerticalAlignment="Center"/>
-                                    <ToggleSwitch Grid.Row="4" Grid.Column="1" IsChecked="{Binding GalleryMetadataBadgesAlwaysVisible}"
-                                                  OnContent="" OffContent="" VerticalAlignment="Center"/>
                                 </Grid>
                             </StackPanel>
                         </ScrollViewer>
