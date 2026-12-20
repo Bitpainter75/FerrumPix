@@ -144,14 +144,17 @@ libraries are part of this package.
 
   Corresponding source for the bundled LibRaw build is the LibRaw source named
   in licenses/libraw/, a fixed commit of https://github.com/LibRaw/LibRaw, with
-  three modifications: licenses/libraw/fbdd-parallel.patch spreads the FBDD noise
+  four modifications: licenses/libraw/fbdd-parallel.patch spreads the FBDD noise
   reduction in src/demosaic/dcb_demosaic.cpp over several processor cores. It
   changes neither the calculation nor the result. licenses/libraw/arw6-guard.patch
   makes the Sony ARW6 decoder in src/decoders/sony_arw6.cpp reject damaged
   files instead of crashing. licenses/libraw/nikon-he-off.patch builds LibRaw
   without the Nikon HE decoder (src/decoders/nikonhe.cpp) while the patent
   situation of the format is unclear; LibRaw reports Nikon HE and HE* raw files
-  as unsupported. The library is built from
+  as unsupported. licenses/libraw/xtrans-halfsize-race.patch copies X-Trans
+  sensor data on a single thread in src/preprocessing/raw2image.cpp when an
+  image is decoded at half size, so that the result is the same on every run.
+  The library is built from
   that source by us rather than taken as a prebuilt binary; the exact compiler,
   options and checksums are recorded in licenses/libraw/.
 

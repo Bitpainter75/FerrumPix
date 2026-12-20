@@ -26,3 +26,6 @@
   needs no extra program, and lens correction and denoising can be built into the file. FerrumPix
   remembers that when it opens the DNG, so nothing is applied twice, and the photo opens as bright as
   the original raw file.
+
+- **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
+  of Fujifilm X-Trans photos now comes out the same every time.

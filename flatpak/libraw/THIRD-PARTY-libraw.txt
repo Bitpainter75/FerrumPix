@@ -7,13 +7,13 @@ redistributes it. LibRaw provides true RAW development in the editor without it 
 Bundled version:
 
   LibRaw snapshot 202611 (reports itself as 0.23.0-Snapshot202611)
-    Source URL (fixed commit 81b02b2d1a20fccdf6cc957fe4a689671be37554):
-      https://github.com/LibRaw/LibRaw/archive/81b02b2d1a20fccdf6cc957fe4a689671be37554.tar.gz
+    Source URL (fixed commit 5c2033c0284a39072cb5d918955309c04c9db301):
+      https://github.com/LibRaw/LibRaw/archive/5c2033c0284a39072cb5d918955309c04c9db301.tar.gz
     SHA-256:
-      83626bd442484611d6c1e525858e3e3dc8e61b844e65b6498ec11b9a99963636
+      460e78bf44ad5c457b3be473576ccc4255505465a2690dae44f072cf1214245e
     Build steps:
       autoreconf -fi (the snapshot ships no configure script)
-    Modifications (all three installed next to this file):
+    Modifications (all four installed next to this file):
       fbdd-parallel.patch spreads the FBDD noise reduction in
       src/demosaic/dcb_demosaic.cpp over several processor cores.
       The calculation and the result stay the same.
@@ -23,6 +23,10 @@ Bundled version:
       (src/decoders/nikonhe.cpp) while the patent situation of the format is
       unclear. LibRaw reports Nikon HE and HE* raw files as unsupported, and
       FerrumPix shows their embedded preview.
+      xtrans-halfsize-race.patch copies X-Trans sensor data on a single
+      thread in src/preprocessing/raw2image.cpp when an image is decoded at
+      half size, so that the result is the same on every run. Bayer sensors
+      are unchanged.
     Build options:
       --disable-examples --disable-static --enable-zlib --enable-jpeg
       --enable-lcms --enable-openmp
@@ -39,7 +43,7 @@ License notes:
   if a newer version ... has appeared, that version instead", which covers
   GPLv3. The combination is therefore permitted.
 
-  LibRaw is changed only by the three patches named above and is NOT statically
+  LibRaw is changed only by the four patches named above and is NOT statically
   linked, it is loaded dynamically at runtime, so recipients can replace it
   with their own build.
 

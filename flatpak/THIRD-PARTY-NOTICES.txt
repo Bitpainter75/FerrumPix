@@ -146,14 +146,17 @@ manifest names the exact source archives, commits and checksums of each. flatpak
   Built as a module of this Flatpak from a fixed commit of
   https://github.com/LibRaw/LibRaw, with zlib, JPEG, Little CMS and OpenMP
   support. Those four come from the org.freedesktop.Platform runtime and are
-  linked dynamically, not built into LibRaw here. Three modifications are
+  linked dynamically, not built into LibRaw here. Four modifications are
   applied to the source: fbdd-parallel.patch spreads the FBDD noise reduction in
   src/demosaic/dcb_demosaic.cpp over several processor cores without changing
   the calculation or the result, arw6-guard.patch makes the Sony ARW6 decoder
-  in src/decoders/sony_arw6.cpp reject damaged files instead of crashing, and
+  in src/decoders/sony_arw6.cpp reject damaged files instead of crashing,
   nikon-he-off.patch builds LibRaw without the Nikon HE decoder
   (src/decoders/nikonhe.cpp) while the patent situation of the format is
-  unclear, so Nikon HE and HE* raw files are reported as unsupported. License text, version, source reference and the patches:
+  unclear, so Nikon HE and HE* raw files are reported as unsupported, and
+  xtrans-halfsize-race.patch copies X-Trans sensor data on a single thread in
+  src/preprocessing/raw2image.cpp when an image is decoded at half size, so
+  that the result is the same on every run. License text, version, source reference and the patches:
   /app/share/licenses/io.github.bitpainter75.ferrumpix/libraw/.
 
   X3F library (x3f_tools)
