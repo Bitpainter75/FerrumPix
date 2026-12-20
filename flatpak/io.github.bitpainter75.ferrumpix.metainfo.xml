@@ -114,13 +114,9 @@
 
     <release version="1.0.2-1" date="2026-12-20">
       <description>
-        <p>This update merges exposure brackets to HDR and focus series to one sharp photo, and brings new defaults with a setup page for the editor:</p>
-        <p xml:lang="de">Dieses Update fügt Belichtungsreihen zu HDR und Fokusreihen zu einem durchgehend scharfen Foto zusammen und bringt neue Voreinstellungen mit einer Einrichtungsseite für den Editor:</p>
+        <p>This update brings new defaults with a setup page for the editor, regular catalog indexing and calmer deep blues:</p>
+        <p xml:lang="de">Dieses Update bringt neue Voreinstellungen mit einer Einrichtungsseite für den Editor, regelmäßiges Indizieren des Katalogs und ruhigeres tiefes Blau:</p>
         <ul>
-          <li>Merge to HDR and Merge to focus stack line the shots up, even handheld, and write a linear DNG next to the first shot. Things that moved between the shots can be taken from the reference shot only.</li>
-          <li xml:lang="de">Zu HDR zusammenfügen und Zu Fokusstapel zusammenfügen richten die Aufnahmen aus, auch aus der Hand, und schreiben eine lineare DNG neben die erste Aufnahme. Was sich zwischen den Aufnahmen bewegt hat, kann allein aus der Bezugsaufnahme kommen.</li>
-          <li>The convert dialog can turn raw photos into a linear DNG without an extra program, with lens correction and denoising built in.</li>
-          <li xml:lang="de">Der Dialog Konvertieren wandelt RAW-Fotos ohne Zusatzprogramm in eine lineare DNG, mit eingerechneter Objektivkorrektur und Entrauschung.</li>
           <li>The setup assistant has a page for the editor with a small sketch of the layout. New defaults are set once for everyone, and the assistant appears again so you can change them.</li>
           <li xml:lang="de">Der Einrichtungsassistent hat eine Seite für den Editor mit einer kleinen Skizze der Anordnung. Neue Voreinstellungen werden einmal für alle gesetzt, und der Assistent erscheint erneut, damit du sie gleich ändern kannst.</li>
           <li>The catalog can be indexed regularly, the gallery timeline works with every sort order, and FerrumPix tells you once if settings could not be read and had to be set aside.</li>
