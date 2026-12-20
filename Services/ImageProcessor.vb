@@ -4098,6 +4098,9 @@ Namespace Services
                 ' Ab Fassung 1 bekommt jeder Bildpunkt die Leuchtdichte seines Eingangs zurueck
                 ' (ImageAdjustments.ColorNoiseModel, ChromaKeepLuminance); Fassung 0 rechnet wie zuvor.
                 Dim keepLuminance = adj.ColorNoiseModel >= 1
+                ' Ab Fassung 2 kommt der Ausgleich dort, wo er das Rauschen der schwachen Kanaele auf
+                ' den starken truege (sattes Blau), aus der geglaetteten Leuchtdichte (ChromaKeepLuminance).
+                Dim smoothSaturated = adj.ColorNoiseModel >= 2
                 ' MESSSCHALTER ColorNoiseShadowLiftExponent, ab Werk aus: dann gibt es keinen Hub und
                 ' alles rechnet wie ohne ihn. Mit Hub nur auf dem Prozessor (der Shader kennt ihn
                 ' nicht), und der Zwischenspeicher nach dem Farbrauschen kennt ihn auch nicht: nur fuer
@@ -4107,17 +4110,17 @@ Namespace Services
                 _colorNoiseShadowLift = lift
                 Try
                     ' Mit tiefem Bild (Ausgabe in 16 Bit) die tiefe Fassung, das 8-Bit-Bild folgt ihr.
-                    Dim fromDeep = RunDeepStage(input, "Pixel: Farbrauschen", Function(d) ApplyColorNoiseReductionDeep(d, amount, keepLuminance))
+                    Dim fromDeep = RunDeepStage(input, "Pixel: Farbrauschen", Function(d) ApplyColorNoiseReductionDeep(d, amount, keepLuminance, smoothSaturated))
                     If fromDeep IsNot Nothing Then Return ReplaceBitmapOwned(processed, fromDeep, owned)
                     Dim onGpu = If(lift Is Nothing, TryColorNoiseReductionOnGpu(input, amount, keepLuminance,
-                                                                               If(deferredGeometry, adj, Nothing)), Nothing)
+                                                                               If(deferredGeometry, adj, Nothing), smoothSaturated), Nothing)
                     If onGpu Is Nothing AndAlso deferredGeometry Then
                         ' Die Karte hat nicht gerechnet: die Geometrie jetzt wie sonst auf dem Prozessor.
                         processed = ApplyGeometryWithBackgroundOwned(processed, adj, owned)
                         input = processed
                     End If
                     processed = ReplaceBitmapOwned(processed, If(onGpu, PerformanceTraceService.Measure(
-                        "Pixel: Farbrauschen", Function() ApplyColorNoiseReduction(input, amount, keepLuminance))), owned)
+                        "Pixel: Farbrauschen", Function() ApplyColorNoiseReduction(input, amount, keepLuminance, smoothSaturated))), owned)
                 Finally
                     _colorNoiseShadowLift = Nothing
                 End Try

@@ -371,11 +371,13 @@ Namespace Services
         ''' Wurzel des Linearlichts sind dort schon Gleitkomma). Anders ist nur der Eingang und der
         ''' Ausgang: die Wurzel kommt aus dem 16-Bit-Wert statt aus dem Byte, und zurueck geht es
         ''' auf 16 Bit statt ueber die Bytetabelle. <paramref name="keepLuminance"/> wie dort
-        ''' (ChromaKeepLuminance, Fassung 1), der Hub der Tiefen ebenso (MESSSCHALTER
-        ''' ColorNoiseShadowLiftExponent, _colorNoiseShadowLift).</summary>
+        ''' (ChromaKeepLuminance, Fassung 1), <paramref name="smoothSaturated"/> ebenso (Fassung 2),
+        ''' der Hub der Tiefen ebenso (MESSSCHALTER ColorNoiseShadowLiftExponent, _colorNoiseShadowLift).</summary>
         Private Shared Function ApplyColorNoiseReductionDeep(deep As SKBitmap, amount As Single,
-                                                             Optional keepLuminance As Boolean = False) As SKBitmap
+                                                             Optional keepLuminance As Boolean = False,
+                                                             Optional smoothSaturated As Boolean = False) As SKBitmap
             amount = Clamp(amount, 0, 1)
+            Dim lumaIn As Single() = Nothing, lumaOut As Single() = Nothing
             Dim w = deep.Width, h = deep.Height
             Dim sourcePixels = deep.GetPixels()
             If sourcePixels = IntPtr.Zero OrElse w <= 0 OrElse h <= 0 Then Return Nothing
@@ -415,6 +417,46 @@ Namespace Services
                 Dim targetPixels = result.GetPixels()
                 Dim finest = plane
                 Dim level0 = prepared
+                ' Fassung 2 wie im 8-Bit-Weg: erst filtern und die Leuchtdichten merken, dann im
+                ' Fenster summieren.
+                If keepLuminance AndAlso smoothSaturated Then
+                    lumaIn = PlanePool(Of Single).Rent(w * h)
+                    lumaOut = PlanePool(Of Single).Rent(w * h)
+                    Dim targets = lumaIn, currents = lumaOut
+                    Parallel.For(0, h,
+                        Sub(y)
+                            Dim rowStart = y * w
+                            If level0 IsNot Nothing Then
+                                Dim filtered(2 * w - 1) As Single
+                                ChromaCombineRow(finest, level0, y, filtered, 0, filtered, w)
+                                Array.Copy(filtered, 0, finest.Red, rowStart, w)
+                                Array.Copy(filtered, w, finest.Blue, rowStart, w)
+                            End If
+                            Dim row(w * 4 - 1) As Short
+                            ReadDeepRow(deep, sourcePixels, y, row)
+                            For x = 0 To w - 1
+                                Dim cr As Single, cg As Single, cb As Single, a As Integer
+                                ReadDeepUnpremultiplied(row, x * 4, premul, cr, cg, cb, a)
+                                Dim sourceRed = rootOf(cr), sourceGreen = rootOf(cg), sourceBlue = rootOf(cb)
+                                Dim luma = (sourceRed + 2.0F * sourceGreen + sourceBlue) * 0.25F
+                                Dim fr = finest.Red(rowStart + x), fb = finest.Blue(rowStart + x)
+                                Dim g = luma - (fr + fb) * 0.25F
+                                Dim r = Math.Max(0.0F, g + fr)
+                                Dim b = Math.Max(0.0F, g + fb)
+                                g = Math.Max(0.0F, g)
+                                ChromaLuminancePair(sourceRed, sourceGreen, sourceBlue, r, g, b, targets(rowStart + x), currents(rowStart + x))
+                            Next
+                        End Sub)
+                    level0 = Nothing
+                    Dim scratch = PlanePool(Of Single).Rent(w * h)
+                    Try
+                        ChromaWindowSum(lumaIn, scratch, w, h, ChromaSmoothRadius)
+                        ChromaWindowSum(lumaOut, scratch, w, h, ChromaSmoothRadius)
+                    Finally
+                        PlanePool(Of Single).Return(scratch)
+                    End Try
+                End If
+                Dim sumIn = lumaIn, sumOut = lumaOut
                 Parallel.For(0, h,
                     Sub(y)
                         Dim filtered(2 * w - 1) As Single
@@ -439,7 +481,12 @@ Namespace Services
                                 ' Wie im 8-Bit-Weg nicht negativ in die Rechnung; DeepValueOfRoot
                                 ' setzt ohnehin alles unter 0 auf 0.
                                 r = Math.Max(0.0F, r) : g = Math.Max(0.0F, g) : b = Math.Max(0.0F, b)
-                                ChromaKeepLuminance(sourceRed, sourceGreen, sourceBlue, r, g, b)
+                                If sumIn IsNot Nothing Then
+                                    Dim i = y * w + x
+                                    ChromaKeepLuminance(sourceRed, sourceGreen, sourceBlue, r, g, b, ChromaSmoothedFactor(sumIn(i), sumOut(i)))
+                                Else
+                                    ChromaKeepLuminance(sourceRed, sourceGreen, sourceBlue, r, g, b)
+                                End If
                             End If
                             WriteDeepPremultiplied(row, x * 4, premul,
                                                    DeepValueOfRoot(toValue, r) * 255.0F,
@@ -452,6 +499,8 @@ Namespace Services
             Finally
                 prepared?.Dispose()
                 plane?.Dispose()
+                If lumaIn IsNot Nothing Then PlanePool(Of Single).Return(lumaIn)
+                If lumaOut IsNot Nothing Then PlanePool(Of Single).Return(lumaOut)
             End Try
         End Function
 

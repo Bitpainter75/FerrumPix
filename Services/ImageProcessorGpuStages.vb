@@ -2133,14 +2133,15 @@ half4 main(float2 p) {
         ''' Sitzung vor dem Farbrauschen (ImageProcessorGpuGeometry.vb); scheitert sie, kommt Nothing.</param>
         Private Shared Function TryColorNoiseReductionOnGpu(source As SKBitmap, amount As Single,
                                                             Optional keepLuminance As Boolean = False,
-                                                            Optional geometry As ImageAdjustments = Nothing) As SKBitmap
+                                                            Optional geometry As ImageAdjustments = Nothing,
+                                                            Optional smoothSaturated As Boolean = False) As SKBitmap
             If source Is Nothing OrElse source.Width < 4 OrElse source.Height < 4 Then Return Nothing
             Dim session = GpuDetailSession.TryCreate(source)
             If session Is Nothing Then Return Nothing
             Using session
                 ' Erst nach TryCreate: dort laeuft eine ausstehende Selbstpruefung, die festlegt,
                 ' ob das Farbrauschen auf dieser Karte rechnet.
-                Dim colorNoiseStage = ColorNoiseReductionOnGpu(amount, keepLuminance)
+                Dim colorNoiseStage = ColorNoiseReductionOnGpu(amount, keepLuminance, smoothSaturated)
                 If colorNoiseStage Is Nothing Then Return Nothing
                 If geometry IsNot Nothing Then
                     Dim outW As Integer, outH As Integer
@@ -2174,9 +2175,13 @@ half4 main(float2 p) {
         End Function
 
         ''' <summary>ApplyColorNoiseReduction als Folge von Shadern; siehe Kopf des Abschnitts.
-        ''' <paramref name="keepLuminance"/>: Fassung 1 (ChromaKeepLuminance) im letzten Shader.</summary>
+        ''' <paramref name="keepLuminance"/>: Fassung 1 (ChromaKeepLuminance) im letzten Shader;
+        ''' <paramref name="smoothSaturated"/> dazu Fassung 2: vor dem letzten Shader die
+        ''' Leuchtdichten je Bildpunkt (ChromaLuminancePairShader) und ihre Fenstersummen
+        ''' (ChromaWindowSumShader, waagerecht und senkrecht), die der letzte Shader liest.</summary>
         Private Shared Function ColorNoiseReductionOnGpu(amount As Single,
-                                                         Optional keepLuminance As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
+                                                         Optional keepLuminance As Boolean = False,
+                                                         Optional smoothSaturated As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
             If Not GpuStageAllowed(GpuStageColorNoise) Then Return Nothing
             amount = Clamp(amount, 0, 1)
             Return Function(gr, image)
@@ -2264,12 +2269,36 @@ half4 main(float2 p) {
                                                                    ChromaAxisUniforms(upWide, True, result.Width), ("plane", result))
                                        If coarseUp Is Nothing Then Return Nothing
                                        If l = 0 Then
-                                           Dim fu = New SKRuntimeEffectUniforms(final)
-                                           fu("wideHeight") = CSng(coarseUp.Height)
-                                           fu("tPow") = CSng(thresholdPow(0))
-                                           fu("keepLuminance") = If(keepLuminance, 1.0F, 0.0F)
-                                           Return DrawStage(gr, w, h, final, fu, ("src", image), ("roots", roots), ("bytes", bytes),
-                                                            ("wide", coarseUp), ("detail", details(0)))
+                                           ' Fassung 2: die Fenstersummen der Leuchtdichten; ohne
+                                           ' sie liest der letzte Shader sein Kind smooth nicht.
+                                           Dim sums As SKImage = Nothing
+                                           Try
+                                               If keepLuminance AndAlso smoothSaturated Then
+                                                   Dim pairEffect = StageEffect("Farbrauschen Leuchtdichte", FloatShaderCommon & ChromaPyramidCommon & ChromaUpRowsCommon & ChromaLuminancePairShader)
+                                                   Dim sumEffect = StageEffect("Farbrauschen Fenster", FloatShaderCommon & ChromaPyramidCommon & ChromaWindowSumShader)
+                                                   Dim pu = New SKRuntimeEffectUniforms(pairEffect)
+                                                   pu("wideHeight") = CSng(coarseUp.Height)
+                                                   pu("tPow") = CSng(thresholdPow(0))
+                                                   Using pairs = DrawFloatImage(gr, w, h, pairEffect, pu, ("src", image), ("roots", roots),
+                                                                                ("wide", coarseUp), ("detail", details(0)))
+                                                       If pairs Is Nothing Then Return Nothing
+                                                       Using across = DrawFloatImage(gr, w, h, sumEffect, ChromaAxisUniforms(sumEffect, True, w), ("pairs", pairs))
+                                                           If across Is Nothing Then Return Nothing
+                                                           sums = DrawFloatImage(gr, w, h, sumEffect, ChromaAxisUniforms(sumEffect, False, h), ("pairs", across))
+                                                       End Using
+                                                   End Using
+                                                   If sums Is Nothing Then Return Nothing
+                                               End If
+                                               Dim fu = New SKRuntimeEffectUniforms(final)
+                                               fu("wideHeight") = CSng(coarseUp.Height)
+                                               fu("tPow") = CSng(thresholdPow(0))
+                                               fu("keepLuminance") = If(keepLuminance, 1.0F, 0.0F)
+                                               fu("smoothSaturated") = If(sums IsNot Nothing, 1.0F, 0.0F)
+                                               Return DrawStage(gr, w, h, final, fu, ("src", image), ("roots", roots), ("bytes", bytes),
+                                                                ("wide", coarseUp), ("detail", details(0)), ("smoothSums", If(sums, details(0))))
+                                           Finally
+                                               sums?.Dispose()
+                                           End Try
                                        End If
                                        Dim cu = New SKRuntimeEffectUniforms(combine)
                                        cu("wideHeight") = CSng(coarseUp.Height)
@@ -2587,22 +2616,97 @@ half4 main(float2 p) {
     float bl = max(0.0, g + f.y);
     g = max(0.0, g);
     if (keepLuminance > 0.5) {
-        float3 res = keepLuminanceOf(float3(sr, sg, sb), float3(r, g, bl));
+        float smoothed = -1.0;
+        if (smoothSaturated > 0.5) {
+            float2 s = unpackPair(smoothSums.eval(p));
+            smoothed = s.y > 0.000000001 * 1024.0 ? s.x / s.y : 1.0;
+        }
+        float3 res = keepLuminanceOf(float3(sr, sg, sb), float3(r, g, bl), smoothed);
         r = res.r; g = res.g; bl = res.b;
     }
     return writePremul(float3(byteOf(r), byteOf(g), byteOf(bl)), b.a);
 }
 "
-        ' ChromaKeepLuminance als Shader: dieselbe Rechnung auf den Wurzeln des Linearlichts.
-        Private Const ChromaKeepLuminanceShader As String = "
+        ''' <summary>Fassung 2: Eingangs- und Ergebnisleuchtdichte je Bildpunkt (ChromaLuminancePair),
+        ''' mit 1024 malgenommen, damit dunkle Werte in halber Gleitkomma nicht unter den
+        ''' Normalbereich fallen; die Summe von 25 Werten bleibt so unter dem Hoechstwert der halben
+        ''' Gleitkomma (25 * 1024 gegen 65504). Der letzte Shader braucht nur ihr Verhaeltnis. Die Zeilen bis zum
+        ''' Ergebnis wie in ChromaFinalShader.</summary>
+        Private Const ChromaLuminancePairShader As String = ChromaKeepCommon & "
+uniform shader src;
+uniform shader roots;
+uniform shader detail;
+float rootOf(float v) {
+    half4 t = roots.eval(float2(v + 0.5, 0.5));
+    return joinValue(t.xy);
+}
+half4 main(float2 p) {
+    float3 c = unpremulBytes(toBytes(src.eval(p)));
+    float sr = rootOf(c.r);
+    float sg = rootOf(c.g);
+    float sb = rootOf(c.b);
+    float luma = (sr + 2.0 * sg + sb) * 0.25;
+    half4 t = detail.eval(p);
+    float2 d = unpackPair(t);
+    float2 f = upVertical(p) + d * keepOf(d);
+    float g = luma - (f.x + f.y) * 0.25;
+    float r = max(0.0, g + f.x);
+    float bl = max(0.0, g + f.y);
+    g = max(0.0, g);
+    float3 w = float3(0.2126, 0.7152, 0.0722);
+    float3 s = float3(sr, sg, sb);
+    float3 o = float3(r, g, bl);
+    return packPair(float2(dot(w, s * s), dot(w, o * o)) * 1024.0);
+}
+"
+        ''' <summary>Fassung 2: Summe eines Wertepaars ueber 2r+1 Punkte entlang einer Achse, am Rand
+        ''' ueber die vorhandenen (ChromaWindowSum); r ist ChromaSmoothRadius.</summary>
+        Private Shared ReadOnly ChromaWindowSumShader As String = "
+uniform shader pairs;
+uniform float2 direction;
+uniform float inLength;
+half4 main(float2 p) {
+    float2 at = floor(p);
+    float pos = dot(at, direction);
+    float2 sum = float2(0.0);
+    for (int k = -" & ChromaSmoothRadius & "; k <= " & ChromaSmoothRadius & "; k++) {
+        float q = pos + float(k);
+        if (q >= 0.0 && q < inLength) {
+            sum += unpackPair(pairs.eval(at + 0.5 + direction * float(k)));
+        }
+    }
+    return packPair(sum);
+}
+"
+        ''' <summary>Eine Zahl als Gleitkomma-Literal fuer einen Shader (immer mit Punkt und Nachkommastelle).</summary>
+        Private Shared Function ShaderFloat(value As Single) As String
+            Return value.ToString("0.0#######", Globalization.CultureInfo.InvariantCulture)
+        End Function
+
+        ' ChromaKeepLuminance als Shader: dieselbe Rechnung auf den Wurzeln des Linearlichts, mit
+        ' smoothed ab 0 auch die der satten Farben (Fassung 2, ChromaForeignShare).
+        Private Shared ReadOnly ChromaKeepLuminanceShader As String = "
 uniform float keepLuminance;
-float3 keepLuminanceOf(float3 src, float3 roots) {
+uniform float smoothSaturated;
+uniform shader smoothSums;
+float3 keepLuminanceOf(float3 src, float3 roots, float smoothed) {
     float3 w = float3(0.2126, 0.7152, 0.0722);
     float target = dot(w, src * src);
     float3 lin = roots * roots;
     float current = dot(w, lin);
     if (current > 0.000000001) {
-        lin *= target / current;
+        float factor = target / current;
+        if (smoothed >= 0.0) {
+            float weighted = dot(w, roots);
+            float3 each = roots * (float3(weighted) - w * roots);
+            float share = max(each.r, max(each.g, each.b)) / current;
+            if (share > " & ShaderFloat(ChromaForeignShareFull) & ") {
+                float own = max(0.0, (" & ShaderFloat(ChromaForeignShareNone) & " - share) / (" &
+                ShaderFloat(ChromaForeignShareNone) & " - " & ShaderFloat(ChromaForeignShareFull) & "));
+                factor = own * factor + (1.0 - own) * smoothed;
+            }
+        }
+        lin *= factor;
     } else {
         lin = float3(target);
     }

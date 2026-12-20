@@ -39,7 +39,9 @@ Namespace Services
         ' verschiebt sich sein L* (gemessen bei ISO 8000 bis 12800 um 0,9 bis 1,3 je Bildpunkt, im
         ' Mittel dunkler). Ab Fassung 1 des Rezepts (ImageAdjustments.ColorNoiseModel) bekommt jeder
         ' Bildpunkt danach die Leuchtdichte seines Eingangs zurueck, soweit kein Kanal ueber 1 kommt
-        ' (ChromaKeepLuminance); Fassung 0 rechnet bitgleich wie zuvor.
+        ' (ChromaKeepLuminance); Fassung 0 rechnet bitgleich wie zuvor. Ab Fassung 2 kommt dieser
+        ' Ausgleich in satten blauen Flaechen aus der Leuchtdichte im Fenster 5x5 statt aus der des
+        ' Bildpunkts (ChromaForeignShare); Fassung 1 rechnet bitgleich wie zuvor.
         '
         ' Die Vorgaengerin zeichnete die Farbe weich und schonte gesaettigte Bildpunkte. Gegen die
         ' Referenz gemessen (Konzert-RAW, ISO 200, Wert 25) liess sie auf 2 bis 8 Bildpunkten nur
@@ -632,6 +634,79 @@ Namespace Services
         ''' <summary>Darunter gilt ein zusammengesetzter Bildpunkt als schwarz; er bekommt die
         ''' Leuchtdichte seines Eingangs als Grau.</summary>
         Private Const ChromaLuminanceFloor As Single = 0.000000001F
+        ''' <summary>Fassung 2: bis zu diesem Fremdanteil (ChromaForeignShare) gleicht der Bildpunkt
+        ''' wie in Fassung 1 nach seiner eigenen Leuchtdichte aus. Grau liegt hoechstens bei 0,93,
+        ''' sattes Rot, Orange, Magenta und Gelbgruen darunter.</summary>
+        Private Const ChromaForeignShareFull As Single = 1.0F
+        ''' <summary>Fassung 2: ab diesem Fremdanteil ganz nach der geglaetteten Leuchtdichte;
+        ''' dazwischen linear gemischt. Sattes Blau liegt bei 1,3 bis 2.</summary>
+        Private Const ChromaForeignShareNone As Single = 1.3F
+        ''' <summary>Fassung 2: Radius des Fensters (5x5), ueber das Eingang und Ergebnis ihre
+        ''' Leuchtdichte summieren.</summary>
+        Friend Const ChromaSmoothRadius As Integer = 2
+
+        ''' <summary>Wie stark der Ausgleich der Leuchtdichte das Rauschen der anderen Kanaele auf einen
+        ''' Kanal k traegt (Fassung 2), der groesste Wert ueber die drei Kanaele. Die Wurzel von k
+        ''' aendert sich mit dem Faktor um s_k * dY / (2 Y), und dY = 2 * Summe(w_j s_j n_j); der
+        ''' Anteil der anderen Kanaele ist also s_k * Summe(w_j s_j, j ungleich k) / Y. Ueber 1
+        ''' bekaeme k mehr fremdes Rauschen, als die anderen Kanaele selbst tragen. Der groesste
+        ''' Wert gehoert fast immer zum staerksten Kanal; als Hoechstwert ueber alle drei springt er
+        ''' nicht, wo zwei Kanaele gleich stark sind (Cyan, Violett). Wurzeln des Linearlichts,
+        ''' <paramref name="luminance"/> ist ihre Leuchtdichte (ueber ChromaLuminanceFloor).</summary>
+        Private Shared Function ChromaForeignShare(red As Single, green As Single, blue As Single, luminance As Single) As Single
+            Dim weighted = ChromaLumaRed * red + ChromaLumaGreen * green + ChromaLumaBlue * blue
+            Dim share = red * (weighted - ChromaLumaRed * red)
+            share = Math.Max(share, green * (weighted - ChromaLumaGreen * green))
+            share = Math.Max(share, blue * (weighted - ChromaLumaBlue * blue))
+            Return share / luminance
+        End Function
+
+        ''' <summary>Fassung 2: die Summe ueber das Fenster (2r+1)^2 je Bildpunkt, am Rand ueber die
+        ''' vorhandenen Punkte. Nur das Verhaeltnis zweier solcher Summen wird gebraucht, deshalb
+        ''' keine Teilung durch die Anzahl. Erst waagerecht nach <paramref name="scratch"/>, dann
+        ''' senkrecht zurueck in <paramref name="values"/>; jede Summe direkt, ohne wanderndes
+        ''' Fenster, damit kein Rundungsfehler von Zeile zu Zeile waechst.</summary>
+        Friend Shared Sub ChromaWindowSum(values As Single(), scratch As Single(), width As Integer, height As Integer, radius As Integer)
+            ForEachRow(width, height,
+                Sub(y)
+                    Dim row = y * width
+                    For x = 0 To width - 1
+                        Dim sum = 0.0F
+                        For k = Math.Max(0, x - radius) To Math.Min(width - 1, x + radius)
+                            sum += values(row + k)
+                        Next
+                        scratch(row + x) = sum
+                    Next
+                End Sub)
+            ForEachRow(width, height,
+                Sub(y)
+                    Dim row = y * width
+                    Dim y0 = Math.Max(0, y - radius), y1 = Math.Min(height - 1, y + radius)
+                    For x = 0 To width - 1
+                        Dim sum = 0.0F
+                        For k = y0 To y1
+                            sum += scratch(k * width + x)
+                        Next
+                        values(row + x) = sum
+                    Next
+                End Sub)
+        End Sub
+
+        ''' <summary>Fassung 2: Eingangs- und Ergebnisleuchtdichte eines Bildpunkts, dieselbe Rechnung
+        ''' wie am Anfang von ChromaKeepLuminance (Wurzeln des Linearlichts, Ergebnis nicht negativ).</summary>
+        Friend Shared Sub ChromaLuminancePair(sourceRed As Single, sourceGreen As Single, sourceBlue As Single,
+                                              red As Single, green As Single, blue As Single,
+                                              ByRef target As Single, ByRef current As Single)
+            target = ChromaLumaRed * sourceRed * sourceRed + ChromaLumaGreen * sourceGreen * sourceGreen +
+                     ChromaLumaBlue * sourceBlue * sourceBlue
+            current = ChromaLumaRed * red * red + ChromaLumaGreen * green * green + ChromaLumaBlue * blue * blue
+        End Sub
+
+        ''' <summary>Fassung 2: der geglaettete Faktor aus den Fenstersummen; ohne Leuchtdichte im
+        ''' Fenster 1.</summary>
+        Friend Shared Function ChromaSmoothedFactor(sumIn As Single, sumOut As Single) As Single
+            Return If(sumOut > ChromaLuminanceFloor, sumIn / sumOut, 1.0F)
+        End Function
 
         ''' <summary>Fassung 1 der Farbrauschminderung (ImageAdjustments.ColorNoiseModel): gibt dem
         ''' zusammengesetzten Bildpunkt (<paramref name="red"/>, <paramref name="green"/>,
@@ -651,15 +726,34 @@ Namespace Services
         '''
         ''' Hat das Zusammensetzen einen Bildpunkt ganz auf Schwarz gebracht (alle drei Kanaele unten
         ''' abgeschnitten), traegt er keine Farbe mehr: er wird Grau mit der Leuchtdichte des
-        ''' Eingangs.</summary>
+        ''' Eingangs.
+        '''
+        ''' SATTE FARBEN (Fassung 2, <paramref name="smoothedFactor"/> ab 0): in einem satten Blau
+        ''' traegt der Blaukanal wenig zur Leuchtdichte bei, ihr Schwanken kommt vor allem aus dem
+        ''' Rauschen in Gruen (dort in der Wurzel am staerksten). Der Faktor als Verhaeltnis legte
+        ''' dieses Rauschen auf den Blaukanal, der dadurch rauschiger wurde als im Eingang (gemessen
+        ''' an echten RAWs bis 1,7-fach). Je nach Fremdanteil (ChromaForeignShare) gilt deshalb statt
+        ''' des Faktors des Bildpunkts der geglaettete <paramref name="smoothedFactor"/>: Summe der
+        ''' Eingangsleuchtdichte durch Summe der Ergebnisleuchtdichte im Fenster 5x5. Er haelt die
+        ''' mittlere Helligkeit der Flaeche wie Fassung 1, traegt aber kein Rauschen hinein. Grau,
+        ''' Rot, Orange, Magenta und Gelbgruen liegen unter ChromaForeignShareFull und rechnen wie
+        ''' Fassung 1.</summary>
         Friend Shared Sub ChromaKeepLuminance(sourceRed As Single, sourceGreen As Single, sourceBlue As Single,
-                                              ByRef red As Single, ByRef green As Single, ByRef blue As Single)
+                                              ByRef red As Single, ByRef green As Single, ByRef blue As Single,
+                                              Optional smoothedFactor As Single = -1.0F)
             Dim target = ChromaLumaRed * sourceRed * sourceRed + ChromaLumaGreen * sourceGreen * sourceGreen +
                          ChromaLumaBlue * sourceBlue * sourceBlue
             Dim linearRed = red * red, linearGreen = green * green, linearBlue = blue * blue
             Dim current = ChromaLumaRed * linearRed + ChromaLumaGreen * linearGreen + ChromaLumaBlue * linearBlue
             If current > ChromaLuminanceFloor Then
                 Dim factor = target / current
+                If smoothedFactor >= 0.0F Then
+                    Dim share = ChromaForeignShare(red, green, blue, current)
+                    If share > ChromaForeignShareFull Then
+                        Dim own = Math.Max(0.0F, (ChromaForeignShareNone - share) / (ChromaForeignShareNone - ChromaForeignShareFull))
+                        factor = own * factor + (1.0F - own) * smoothedFactor
+                    End If
+                End If
                 linearRed *= factor : linearGreen *= factor : linearBlue *= factor
             Else
                 linearRed = target : linearGreen = target : linearBlue = target
@@ -695,11 +789,13 @@ Namespace Services
             End Function)
 
         Private Shared Function ApplyColorNoiseReduction(source As SKBitmap, amount As Single,
-                                                         Optional keepLuminance As Boolean = False) As SKBitmap
+                                                         Optional keepLuminance As Boolean = False,
+                                                         Optional smoothSaturated As Boolean = False) As SKBitmap
             amount = Clamp(amount, 0, 1)
             Dim result = New SKBitmap(source.Width, source.Height, source.ColorType, source.AlphaType)
             Dim srcBuf As Byte() = Nothing
             Dim dstBuf As Byte() = Nothing
+            Dim lumaIn As Single() = Nothing, lumaOut As Single() = Nothing
             Dim stride, ri, gi, bi, ai As Integer
             Dim sLen = 0
             Dim plane As ChromaPlane = Nothing
@@ -739,6 +835,49 @@ Namespace Services
                 ' gleich geschrieben.
                 Dim finest = plane
                 Dim level0 = prepared
+                ' Fassung 2 braucht die Leuchtdichte der Nachbarn: ein Durchgang vorweg filtert die
+                ' feinste Ebene an Ort und Stelle (jede Zeile liest dabei nur sich selbst) und merkt
+                ' Eingangs- und Ergebnisleuchtdichte, die dann im Fenster summiert werden.
+                If keepLuminance AndAlso smoothSaturated Then
+                    lumaIn = PlanePool(Of Single).Rent(w * h)
+                    lumaOut = PlanePool(Of Single).Rent(w * h)
+                    Dim targets = lumaIn, currents = lumaOut
+                    ForEachRow(w, h,
+                        Sub(y)
+                            Dim row = y * w
+                            If level0 IsNot Nothing Then
+                                Dim filtered = PlanePool(Of Single).Rent(2 * w)
+                                Try
+                                    ChromaCombineRow(finest, level0, y, filtered, 0, filtered, w)
+                                    Array.Copy(filtered, 0, finest.Red, row, w)
+                                    Array.Copy(filtered, w, finest.Blue, row, w)
+                                Finally
+                                    PlanePool(Of Single).Return(filtered)
+                                End Try
+                            End If
+                            For x = 0 To w - 1
+                                Dim cr As Integer, cg As Integer, cb As Integer, a As Integer
+                                ReadUnpremultiplied(srcBuf, y * stride + x * 4, ri, gi, bi, ai, cr, cg, cb, a)
+                                Dim sourceRed = toRoot(cr), sourceGreen = toRoot(cg), sourceBlue = toRoot(cb)
+                                Dim luma = (sourceRed + 2.0F * sourceGreen + sourceBlue) * 0.25F
+                                Dim fr = finest.Red(row + x), fb = finest.Blue(row + x)
+                                Dim g = luma - (fr + fb) * 0.25F
+                                Dim r = Math.Max(0.0F, g + fr)
+                                Dim b = Math.Max(0.0F, g + fb)
+                                g = Math.Max(0.0F, g)
+                                ChromaLuminancePair(sourceRed, sourceGreen, sourceBlue, r, g, b, targets(row + x), currents(row + x))
+                            Next
+                        End Sub)
+                    level0 = Nothing
+                    Dim scratch = PlanePool(Of Single).Rent(w * h)
+                    Try
+                        ChromaWindowSum(lumaIn, scratch, w, h, ChromaSmoothRadius)
+                        ChromaWindowSum(lumaOut, scratch, w, h, ChromaSmoothRadius)
+                    Finally
+                        PlanePool(Of Single).Return(scratch)
+                    End Try
+                End If
+                Dim sumIn = lumaIn, sumOut = lumaOut
                 ForEachRow(w, h,
                     Sub(y)
                         Dim filtered = PlanePool(Of Single).Rent(2 * w)
@@ -759,7 +898,12 @@ Namespace Services
                                 Dim r = Math.Max(0.0F, g + fr)
                                 Dim b = Math.Max(0.0F, g + fb)
                                 g = Math.Max(0.0F, g)
-                                If keepLuminance Then ChromaKeepLuminance(sourceRed, sourceGreen, sourceBlue, r, g, b)
+                                If sumIn IsNot Nothing Then
+                                    Dim i = y * w + x
+                                    ChromaKeepLuminance(sourceRed, sourceGreen, sourceBlue, r, g, b, ChromaSmoothedFactor(sumIn(i), sumOut(i)))
+                                ElseIf keepLuminance Then
+                                    ChromaKeepLuminance(sourceRed, sourceGreen, sourceBlue, r, g, b)
+                                End If
                                 WritePremultiplied(dstBuf, y * stride + x * 4, ri, gi, bi, ai,
                                                    toByte(Math.Min(backSize, CInt(r * backSize))),
                                                    toByte(Math.Min(backSize, CInt(g * backSize))),
@@ -774,6 +918,8 @@ Namespace Services
             Finally
                 prepared?.Dispose()
                 plane?.Dispose()
+                If lumaIn IsNot Nothing Then PlanePool(Of Single).Return(lumaIn)
+                If lumaOut IsNot Nothing Then PlanePool(Of Single).Return(lumaOut)
                 ReturnPooledBuffer(srcBuf)
                 ReturnPooledBuffer(dstBuf)
             End Try

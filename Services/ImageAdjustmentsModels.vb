@@ -1635,9 +1635,14 @@ Namespace Services
         ''' der Weg bis 0.9.95 und gilt fuer jedes Rezept ohne das Feld: festgehalten wird
         ''' (sR + 2 sG + sB) / 4 auf der Wurzel des Linearlichts, nicht die Leuchtdichte, und mit dem
         ''' Farbkorn verschiebt sich die Helligkeit je Bildpunkt (bei ISO 8000 bis 12800 gemessen um
-        ''' 0,9 bis 1,3 L*, im Mittel dunkler). 1 (<see cref="CurrentColorNoiseModel"/>): nach dem
-        ''' Zusammensetzen bekommt jeder Bildpunkt die Leuchtdichte seines Eingangs zurueck, soweit
-        ''' dabei kein Kanal ueber 1 kommt (ImageProcessor.ChromaKeepLuminance).
+        ''' 0,9 bis 1,3 L*, im Mittel dunkler). 1: nach dem Zusammensetzen bekommt jeder Bildpunkt
+        ''' die Leuchtdichte seines Eingangs zurueck, soweit dabei kein Kanal ueber 1 kommt
+        ''' (ImageProcessor.ChromaKeepLuminance); in satten blauen Flaechen traegt das Verhaeltnis
+        ''' das Rauschen in Gruen auf den Blaukanal (gemessen bis 1,7-fach des Eingangs).
+        ''' 2 (<see cref="CurrentColorNoiseModel"/>): wie 1, aber wo der Ausgleich mehr fremdes
+        ''' Rauschen auf einen Kanal truege, als die anderen Kanaele selbst tragen (sattes Blau,
+        ''' Cyan), kommt er aus der Leuchtdichte im Fenster 5x5; Grau, Rot, Orange, Magenta und
+        ''' Gelbgruen rechnen wie 1.
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie beim Dunst (<see cref="HazeModel"/>), sobald
         ''' Farbrauschminderung NEU entsteht, das Rezept vorher also keine hatte
@@ -1652,7 +1657,7 @@ Namespace Services
         Public Property ColorNoiseModel As Integer = 0
         ''' <summary>Die Fassung, die neu hinzugefuegte Farbrauschminderung bekommt (siehe
         ''' <see cref="ColorNoiseModel"/>).</summary>
-        Public Const CurrentColorNoiseModel As Integer = 1
+        Public Const CurrentColorNoiseModel As Integer = 2
 
         ''' <summary>Die Fassung nach einem neuen Wert der Farbrauschminderung: ohne 0; hatte das
         ''' Rezept schon welche, bleibt seine Fassung; sonst die aktuelle. Die eine Regel fuer Editor,

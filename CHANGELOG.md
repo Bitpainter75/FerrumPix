@@ -57,3 +57,7 @@
 - **The gallery timeline works with every sort order.** Sorted by rating it shows the stars, by
   camera, type or favorite one mark per value, and ISO, aperture, width, height and size in ranges.
   In camera folders, sorting by name shows number blocks like IMG_1000-1999 instead of one letter.
+
+- **Calmer deep blues with color noise reduction.** In strongly saturated blue areas such as a
+  night sky, color noise reduction no longer makes the blue grainier than in the original photo,
+  while the brightness stays the same. This applies to new edits; saved edits look as before.

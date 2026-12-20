@@ -436,8 +436,8 @@ Namespace Services
                                         Function(s) ApplySharpness(s, 0.6F, 0.5F, 0.3F, 0.0F, SharpenMethod.UnsharpMask)),
                     (GpuStageNoiseReduction, GuidedNoiseReductionOnGpu(0.6F, 0.3F, adaptive:=True, multiScale:=True),
                                              Function(s) ApplyMultiScaleGuidedNoiseReduction(s, 0.6F, 0.3F)),
-                    (GpuStageColorNoise, ColorNoiseReductionOnGpu(0.5F, keepLuminance:=True),
-                                         Function(s) ApplyColorNoiseReduction(s, 0.5F, keepLuminance:=True))}
+                    (GpuStageColorNoise, ColorNoiseReductionOnGpu(0.5F, keepLuminance:=True, smoothSaturated:=True),
+                                         Function(s) ApplyColorNoiseReduction(s, 0.5F, keepLuminance:=True, smoothSaturated:=True))}
             Finally
                 _stageCheckBuildingOnThisThread = False
             End Try
