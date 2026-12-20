@@ -173,26 +173,37 @@ Namespace Services
             Dim result As New AlignmentResult()
             If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then Return result
             Dim norm = Math.Max(reference.Width, reference.Height) / 2.0
-            ' Groessere Versaetze: erst eine Suche auf der groebsten Stufe um den Startwert.
-            If coarseSearch > 0 Then
-                Dim found = CoarseShift(reference, frame, initialShiftX, initialShiftY, coarseSearch, parallel)
-                initialShiftX = found.X
-                initialShiftY = found.Y
-            End If
-            Dim start = IdentityParameters()
-            start(2) = initialShiftX / norm
-            start(5) = initialShiftY / norm
+            ' Ein Startwert ohne Zahl (NaN, unendlich) traegt nichts; dann ab der Mitte.
+            If Not Double.IsFinite(initialShiftX) Then initialShiftX = 0.0
+            If Not Double.IsFinite(initialShiftY) Then initialShiftY = 0.0
             Dim fits As New Dictionary(Of AlignmentModel, (Parameters As Double(), Sigma As Double))()
-            Dim previous = start
-            For Each model In {AlignmentModel.Translation, AlignmentModel.Similarity, AlignmentModel.Affine, AlignmentModel.Homography}
-                If model > mostGeneral Then Exit For
-                Dim fit = FitModel(reference, frame, model, previous, parallel)
-                If fit.Parameters Is Nothing Then Exit For
-                ' Eine Rechnung, deren Ecken zu weit wandern, ist keine Ausrichtung mehr.
-                If MaxCornerDistance(IdentityParameters(), fit.Parameters, reference.Width, reference.Height) > MaxCornerTravel * norm * 2 Then Exit For
-                fits(model) = fit
-                previous = fit.Parameters
-            Next
+            Try
+                ' Groessere Versaetze: erst eine Suche auf der groebsten Stufe um den Startwert.
+                If coarseSearch > 0 Then
+                    Dim found = CoarseShift(reference, frame, initialShiftX, initialShiftY, coarseSearch, parallel)
+                    initialShiftX = found.X
+                    initialShiftY = found.Y
+                End If
+                Dim start = IdentityParameters()
+                start(2) = initialShiftX / norm
+                start(5) = initialShiftY / norm
+                Dim previous = start
+                For Each model In {AlignmentModel.Translation, AlignmentModel.Similarity, AlignmentModel.Affine, AlignmentModel.Homography}
+                    If model > mostGeneral Then Exit For
+                    Dim fit = FitModel(reference, frame, model, previous, parallel)
+                    If fit.Parameters Is Nothing Then Exit For
+                    ' Eine Rechnung, deren Ecken zu weit wandern, ist keine Ausrichtung mehr.
+                    If MaxCornerDistance(IdentityParameters(), fit.Parameters, reference.Width, reference.Height) > MaxCornerTravel * norm * 2 Then Exit For
+                    fits(model) = fit
+                    previous = fit.Parameters
+                Next
+            Catch ex As Exception When IsArithmeticFailure(ex)
+                ' Eine Rechnung, die aus dem Zahlenbereich laeuft, ist ein Fehlschlag wie eine, die nicht
+                ' aufgeht: nicht ausgerichtet zurueck, der Aufrufer bleibt bei der Verschiebung (HDR)
+                ' oder der vorigen Abbildung (Fokusstapel), statt den ganzen Lauf abzubrechen.
+                DiagnosticLogService.LogException("ImageAlignment.Align", ex)
+                Return result
+            End Try
             If fits.Count = 0 Then Return result
             Dim best = fits.Keys.Max()
             Dim chosen = best
@@ -218,6 +229,14 @@ Namespace Services
                 result.Transform = ToPixelTransform(parameters, reference.Width, reference.Height)
             End If
             Return result
+        End Function
+
+        ''' <summary>Ist die Ausnahme ein Rechenfehler (Ueberlauf, Division), auch eingewickelt aus
+        ''' einem Parallel.For?</summary>
+        Private Shared Function IsArithmeticFailure(ex As Exception) As Boolean
+            Dim aggregate = TryCast(ex, AggregateException)
+            If aggregate IsNot Nothing Then Return aggregate.Flatten().InnerExceptions.All(Function(inner) TypeOf inner Is ArithmeticException)
+            Return TypeOf ex Is ArithmeticException
         End Function
 
         ''' <summary>Sucht auf der groebsten Stufe der Pyramide die Verschiebung mit der kleinsten Streuung
@@ -405,7 +424,9 @@ Namespace Services
                         Dim uu = ((1 + p(0)) * u + p(1) * v + p(2)) / den
                         Dim vv = (p(3) * u + (1 + p(4)) * v + p(5)) / den
                         Dim fx = (uu - offsetX) / scale, fy = (vv - offsetY) / scale
-                        If fx < 1 OrElse fy < 1 OrElse fx >= fw - 3 OrElse fy >= fh - 3 Then Continue For
+                        ' Als Bejahung geschrieben, damit NaN herausfaellt: jeder Vergleich mit NaN ist
+                        ' falsch, und CInt(NaN) in Bilinear wirft eine OverflowException.
+                        If Not (fx >= 1 AndAlso fy >= 1 AndAlso fx < fw - 3 AndAlso fy < fh - 3) Then Continue For
                         Dim f0 = Bilinear(fv, fw, fx, fy)
                         Dim fl = Bilinear(fv, fw, fx - 1, fy), fr = Bilinear(fv, fw, fx + 1, fy)
                         Dim fu = Bilinear(fv, fw, fx, fy - 1), fd = Bilinear(fv, fw, fx, fy + 1)
@@ -463,6 +484,7 @@ Namespace Services
         End Function
 
         Private Shared Function Bilinear(values As Single(), width As Integer, x As Double, y As Double) As Double
+            If Not (Double.IsFinite(x) AndAlso Double.IsFinite(y)) Then Return Double.NaN
             Dim x0 = CInt(Math.Floor(x)), y0 = CInt(Math.Floor(y))
             Dim tx = x - x0, ty = y - y0
             Dim o = y0 * width + x0

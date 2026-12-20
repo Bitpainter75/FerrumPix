@@ -54,9 +54,11 @@ Namespace Services
         ''' ohne. Mit Inhalt bietet die Anwendung das Entrauschen fuer die Datei nicht noch einmal an.</summary>
         Public Property Denoise As String = ""
         ''' <summary>Um wie viel die Grundbelichtung der Bezugsaufnahme nach der Kameratabelle vom
-        ''' festen Wert abweicht, in Blendenstufen; NaN, wenn unbekannt (Tabelle beim Schreiben aus).
-        ''' Die DNG bekaeme sonst den Wert einer Kamera-DNG ohne Eintrag und kaeme anders hell heraus
-        ''' als ihre Quelle (RawDecodeService.CameraBaseExposureForDevelopment).</summary>
+        ''' festen Wert abweicht, in Blendenstufen, gerechnet wie mit eingeschalteter Tabelle gleich wie
+        ''' die Einstellung beim Schreiben stand; NaN, wenn unbekannt. Ob er gilt, entscheidet der Leser
+        ''' nach der Einstellung beim Oeffnen. Die DNG bekaeme sonst den Wert einer Kamera-DNG ohne
+        ''' Eintrag und kaeme anders hell heraus als ihre Quelle
+        ''' (RawDecodeService.CameraBaseExposureForDevelopment).</summary>
         Public Property CameraBaseOffset As Double = Double.NaN
         ''' <summary>Stichwoerter fuer dc:subject im XMP der Datei; leer ohne.</summary>
         Public Property Keywords As New List(Of String)()

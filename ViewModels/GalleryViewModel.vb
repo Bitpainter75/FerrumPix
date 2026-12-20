@@ -11861,8 +11861,8 @@ Namespace ViewModels
                     mark.Key = "rating:" & stars.ToString(invariant)
                     mark.Label = stars.ToString(culture)
                     mark.Detail = If(stars = 0, LocalizationService.T("Ohne Bewertung"),
-                                     If(stars = 1, "1 " & LocalizationService.T("Stern"),
-                                        stars.ToString(culture) & " " & LocalizationService.T("Sterne")))
+                                     If(stars = 1, LocalizationService.T("1 Stern"),
+                                        String.Format(culture, LocalizationService.T("{0} Sterne"), stars)))
                 Case "Favorite"
                     mark.Key = If(item.IsFavorite, "fav:1", "fav:0")
                     mark.Label = If(item.IsFavorite, LocalizationService.T("Favoriten"), LocalizationService.T("Kein Favorit"))
@@ -13291,8 +13291,9 @@ Namespace ViewModels
                     Return "ISO " & item.ExifIso.Value.ToString(Globalization.CultureInfo.CurrentUICulture)
                 Case "Rating"
                     If item.Rating <= 0 Then Return LocalizationService.T("Ohne Bewertung")
-                    If item.Rating = 1 Then Return "1 " & LocalizationService.T("Stern")
-                    Return item.Rating.ToString(Globalization.CultureInfo.CurrentUICulture) & " " & LocalizationService.T("Sterne")
+                    ' Ganze Texte mit Platzhalter: Wortstellung und Mehrzahl sind je Sprache anders.
+                    If item.Rating = 1 Then Return LocalizationService.T("1 Stern")
+                    Return String.Format(Globalization.CultureInfo.CurrentUICulture, LocalizationService.T("{0} Sterne"), item.Rating)
                 Case "Favorite"
                     Return If(item.IsFavorite, LocalizationService.T("Favoriten"), LocalizationService.T("Kein Favorit"))
                 Case Else

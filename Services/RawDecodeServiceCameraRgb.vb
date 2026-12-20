@@ -7,7 +7,9 @@ Namespace Services
     ' Eine RAW als lineares Kamera-RGB, so wie eine lineare DNG es traegt (LinearDngWriterService):
     ' demosaikiert, ohne Weissabgleich, 0 ist Schwarz, 1,0 das Weiss des Sensors. Der Baustein fuer
     ' das Zusammenfuegen mehrerer Aufnahmen (Plan ZUSAMMENFUEGEN.md, Form B) und fuer die Pruefung des
-    ' Schreibers; die Anwendung ruft ihn sonst nirgends auf, an keinem bestehenden Weg aendert er etwas.
+    ' Schreibers. Gerufen von der Umwandlung in eine lineare DNG (LinearDngConversionService), vom
+    ' Zusammenfuegen zu HDR (HdrMergeServiceFiles) und vom Fokusstapel (FocusStackService); die
+    ' Entwicklung zur Anzeige nimmt ihn nicht.
     '
     ' WIE DIE WERTE ENTSTEHEN: LibRaw entwickelt mit dem Weissabgleich der Aufnahme (das Demosaic
     ' rechnet auf abgeglichenen Daten besser), im Kameraraum (output_color 0), linear, ohne
@@ -57,10 +59,11 @@ Namespace Services
                 Next
             End If
             result.BaselineExposure = BaselineExposureStops(path)
-            ' Die Grundbelichtung der Kamera reist mit, sofern die Tabelle gilt (LinearDngImage.CameraBaseOffset).
-            If AppSettingsService.Load().UseCameraBaselineTable Then
-                result.CameraBaseOffset = CameraBaseExposureForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion) - BaseExposureEv
-            End If
+            ' Die Grundbelichtung der Kamera reist IMMER mit, gerechnet wie mit eingeschalteter Tabelle
+            ' (LinearDngImage.CameraBaseOffset). Ob sie gilt, entscheidet der Leser nach der Einstellung
+            ' beim Oeffnen; fehlte das Feld, bekaeme die DNG nach spaeterem Einschalten den Wert einer
+            ' Kamera-DNG ohne Eintrag und kaeme bis 0,26 EV anders heraus als ihre Quelle.
+            result.CameraBaseOffset = CameraBaseExposureForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion, assumeTable:=True) - BaseExposureEv
             result.MetadataSourcePath = path
             Return result
         End Function

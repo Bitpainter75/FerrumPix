@@ -35,7 +35,8 @@
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even
   when they are shifted, turned or tilted, and merges them in the background into a linear DNG next
   to the first shot, which keeps the shadows of the brightest and
-  the highlights of the darkest shot and opens with the edits of the chosen reference shot. Moving
+  the highlights of the darkest shot and opens with the edits of the chosen reference shot, apart
+  from exposure and model denoising. Moving
   people or branches can be taken from the reference shot only, and keywords and people of all shots
   come along.
 

@@ -183,10 +183,12 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Laeuft gerade etwas, dem der Index Platte oder Kern wegnaehme? Die
-        ''' Gesichtssuche ueber dieselben Ordner, ein Decode (oder einer, der darauf wartet), und
-        ''' was das Hauptfenster als schwer meldet.</summary>
+        ''' Gesichtssuche ueber dieselben Ordner, ein Decode (oder einer, der darauf wartet), ein
+        ''' Zusammenfuegen zu HDR oder Fokusstapel (es rechnet zwischen den Decodes lange ohne die
+        ''' Schleuse und haelt mehrere Gigabyte), und was das Hauptfenster als schwer meldet.</summary>
         Private Function IsHeavyWorkRunning() As Boolean
             If FaceScanRunner.IsRunning Then Return True
+            If GalleryViewModel.IsMergeRunning Then Return True
             If DecodeGate.IsBusy OrElse DecodeGate.WaitingCount > 0 Then Return True
             Dim busy = IsForegroundBusy
             If busy Is Nothing Then Return False

@@ -3735,7 +3735,8 @@ Namespace ViewModels
                 If _dialogSearchRatings.Count = 0 Then Return LocalizationService.T("Alle")
                 Return String.Join(", ", _dialogSearchRatings.OrderBy(Function(r) r).Select(Function(r)
                     If r = 0 Then Return LocalizationService.T("Nicht bewertet")
-                    Return If(r = 1, LocalizationService.T("1 Stern"), $"{r} {LocalizationService.T("Sterne")}")
+                    Return If(r = 1, LocalizationService.T("1 Stern"),
+                              String.Format(Globalization.CultureInfo.CurrentUICulture, LocalizationService.T("{0} Sterne"), r))
                 End Function))
             End Get
         End Property

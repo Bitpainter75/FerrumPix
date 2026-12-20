@@ -89,6 +89,15 @@ Namespace ViewModels
         ''' Entwicklung der Aufnahmen geht ohnehin einzeln durch die Schleuse.</summary>
         Private Shared ReadOnly _hdrMergeQueue As New SemaphoreSlim(1, 1)
 
+        ''' <summary>Laeuft gerade ein Zusammenfuegen (HDR oder Fokusstapel)? Zwischen zwei Decodes
+        ''' rechnet es lange ohne die Schleuse; der regelmaessige Index wartet trotzdem
+        ''' (CatalogIndexViewModel.IsHeavyWorkRunning).</summary>
+        Friend Shared ReadOnly Property IsMergeRunning As Boolean
+            Get
+                Return _hdrMergeQueue.CurrentCount = 0
+            End Get
+        End Property
+
         Private _isHdrMergeDialogOpen As Boolean
         Private _hdrRemoveGhosts As Boolean
         Private _hdrMergeCheck As HdrMergeCheck
@@ -189,21 +198,28 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Die Aufnahmen, die der Eintrag meint: bei EINER Kachel einer Serie mit
-        ''' Belichtungsreihe die Reihe, in der sie steht (sonst die erste der Serie); sonst die
-        ''' markierten RAWs. Nach dem Namen geordnet, damit "neben der ersten Quelle" die erste
-        ''' Aufnahme der Reihe meint.</summary>
+        ''' Belichtungsreihe die RAWs der Reihe, in der sie steht (sonst der ersten der Serie); sonst
+        ''' die markierten RAWs. Nach dem Namen geordnet, damit "neben der ersten Quelle" die erste
+        ''' Aufnahme der Reihe meint. Eine Reihe nur aus JPEGs ergibt keine Quelle; das Kontextmenue
+        ''' bietet den Eintrag erst ab zwei RAWs an.</summary>
         Friend Shared Function HdrMergeSources(selected As IEnumerable(Of ImageItem)) As List(Of ImageItem)
             Dim items = If(selected, Enumerable.Empty(Of ImageItem)()).Where(Function(i) i IsNot Nothing).ToList()
             If items.Count = 1 AndAlso items(0).Stack IsNot Nothing AndAlso items(0).Stack.HasExposureBracket Then
                 Dim stack = items(0).Stack
                 Dim shot = stack.ShotOf(items(0))
                 Dim bracket = If(stack.Brackets.FirstOrDefault(Function(b) b.Contains(shot)), stack.Brackets(0))
-                Return bracket.Select(Function(s) s.Primary).
+                ' Beim Paar fuehrt das RAW (StackShot.Primary); ein JPEG allein bleibt draussen.
+                Return bracket.Select(Function(s) s.Primary).Where(AddressOf IsMergeableRaw).
                     OrderBy(Function(i) i.FileName, StringComparer.OrdinalIgnoreCase).ToList()
             End If
-            Return items.Where(Function(i) i.IsImage AndAlso Not i.IsVideoFile AndAlso
-                                           (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).
+            Return items.Where(AddressOf IsMergeableRaw).
                 OrderBy(Function(i) i.FileName, StringComparer.OrdinalIgnoreCase).ToList()
+        End Function
+
+        ''' <summary>Taugt diese Datei als Aufnahme fuer HDR: ein Bild, kein Video, eine RAW.</summary>
+        Private Shared Function IsMergeableRaw(item As ImageItem) As Boolean
+            Return item IsNot Nothing AndAlso item.IsImage AndAlso Not item.IsVideoFile AndAlso
+                   (item.IsRawFile OrElse RawPreviewService.IsCameraRaw(item.FileName))
         End Function
 
         ''' <summary>Zeigt der Dialog gerade einen Fokusstapel statt HDR? Derselbe schmale Dialog: Aufnahmen,

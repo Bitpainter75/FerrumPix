@@ -6051,8 +6051,12 @@ Namespace Services
             Return CameraBaseExposureForDevelopment(path, chdkVersion) + levelEv
         End Function
 
-        ''' <summary>Der Anteil von <see cref="BaseExposureForDevelopment"/>, der an der Kamera haengt.</summary>
-        Private Shared Function CameraBaseExposureForDevelopment(path As String, chdkVersion As Integer) As Double
+        ''' <summary>Der Anteil von <see cref="BaseExposureForDevelopment"/>, der an der Kamera haengt.
+        ''' Mit <paramref name="assumeTable"/> gerechnet, als waere die Kameratabelle eingeschaltet,
+        ''' gleich wie die Einstellung steht: fuer das Herkunftsfeld einer linearen DNG, das unabhaengig
+        ''' von der Einstellung beim Schreiben stimmen muss.</summary>
+        Private Shared Function CameraBaseExposureForDevelopment(path As String, chdkVersion As Integer,
+                                                                 Optional assumeTable As Boolean = False) As Double
             ' Lineares Licht: keine Grundbelichtung, weder die feste noch eine je Kamera (siehe
             ' LinearBaseExposureEv).
             If IsLinearLightSource(path) Then Return LinearBaseExposureEv
@@ -6061,7 +6065,7 @@ Namespace Services
             ' Eintrag den Wert einer Kamera-DNG, gemessen an einer 500D 0,26 EV daneben.
             Dim own = OwnLinearDngInfoOf(path)
             If own.HasCameraBaseOffset Then
-                Return If(AppSettingsService.Load().UseCameraBaselineTable, BaseExposureEv + own.CameraBaseOffset, BaseExposureEv)
+                Return If(assumeTable OrElse AppSettingsService.Load().UseCameraBaselineTable, BaseExposureEv + own.CameraBaseOffset, BaseExposureEv)
             End If
             ' Telefon-DNG in der Fassung 1: auch keine. Wie hell sie gemeint ist, steht ganz in ihrem
             ' BaselineExposure, und das liegt im Regler; mit der festen Grundbelichtung dazu lagen die
@@ -6071,7 +6075,7 @@ Namespace Services
                 Return PhoneDngBaseExposureEv
             End If
             Try
-                If Not AppSettingsService.Load().UseCameraBaselineTable Then Return BaseExposureEv
+                If Not assumeTable AndAlso Not AppSettingsService.Load().UseCameraBaselineTable Then Return BaseExposureEv
                 ' CHDK IN DER FASSUNG 1: ein Wert fuer alle Modelle, vor der Tabelle (siehe
                 ' ChdkBaseExposureShiftEv). Ohne Tabelle bleibt es wie bei jeder Kamera beim festen
                 ' Wert; der Schalter gilt der ganzen Grundbelichtung.

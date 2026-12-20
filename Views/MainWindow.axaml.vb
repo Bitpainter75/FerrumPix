@@ -602,6 +602,8 @@ Namespace Views
                     ' Szene-/Zoom-Worker stilllegen: eine ausstehende Fortsetzung griff sonst waehrend
                     ' des Fenster-Teardowns auf die bereits disposte Anzeige zu (Absturz beim Beenden).
                     vm?.Editor?.ShutdownSceneWork()
+                    ' Der regelmaessige Index startet nach dem Schliessen keinen Lauf mehr.
+                    vm?.CatalogIndex?.StopRepeat()
                     If WindowState = WindowState.Normal Then
                         AppSettingsService.SaveMainWindowPlacement(Position.X, Position.Y, Width, Height)
                     End If
@@ -653,6 +655,7 @@ Namespace Views
 
                 vm?.Viewer?.ShutdownVideo()
                 vm?.Editor?.ShutdownSceneWork()
+                vm?.CatalogIndex?.StopRepeat()
                 If WindowState = WindowState.Normal Then
                     AppSettingsService.SaveMainWindowPlacement(Position.X, Position.Y, Width, Height)
                 End If

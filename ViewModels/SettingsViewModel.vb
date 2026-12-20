@@ -5539,9 +5539,20 @@ Namespace ViewModels
             End Set
         End Property
 
-        ''' <summary>Die Stufen des regelmaessigen Index fuer die Auswahl.</summary>
-        Public ReadOnly Property CatalogIndexIntervalOptions As IReadOnlyList(Of CatalogIndexIntervalOption) =
-            AppSettingsService.CatalogIndexIntervalChoices.Select(Function(m) New CatalogIndexIntervalOption With {.Minutes = m}).ToList()
+        Private _catalogIndexIntervalOptions As IReadOnlyList(Of CatalogIndexIntervalOption)
+
+        ''' <summary>Die Stufen des regelmaessigen Index fuer die Auswahl. Ihr Name wird beim Lesen
+        ''' uebersetzt; nach einem Sprachwechsel entsteht die Liste neu (RefreshLocalization), sonst
+        ''' behielte die offene Auswahl die alte Sprache.</summary>
+        Public ReadOnly Property CatalogIndexIntervalOptions As IReadOnlyList(Of CatalogIndexIntervalOption)
+            Get
+                If _catalogIndexIntervalOptions Is Nothing Then
+                    _catalogIndexIntervalOptions = AppSettingsService.CatalogIndexIntervalChoices.
+                        Select(Function(m) New CatalogIndexIntervalOption With {.Minutes = m}).ToList()
+                End If
+                Return _catalogIndexIntervalOptions
+            End Get
+        End Property
 
         ''' <summary>Den Index in festem Abstand erneut laufen lassen. Wie der Schalter darueber
         ''' sofort gespeichert und deshalb weder im Schnappschuss fuers Abbrechen noch in "Auf
@@ -7810,6 +7821,11 @@ Namespace ViewModels
             ' uebersetztes Wort, und die Liste entsteht nur einmal.
             _fontSizeOffsetOptions = Nothing
             Me.RaisePropertyChanged(NameOf(FontSizeOffsetOptions))
+            ' Ebenso die Stufen des regelmaessigen Index: neue Eintraege, damit die Auswahl ihren
+            ' Namen neu liest, und die Wahl zeigt danach auf den neuen Eintrag derselben Stufe.
+            _catalogIndexIntervalOptions = Nothing
+            Me.RaisePropertyChanged(NameOf(CatalogIndexIntervalOptions))
+            Me.RaisePropertyChanged(NameOf(SelectedCatalogIndexInterval))
         End Sub
 
         Private Shared Sub ApplyTheme(themeMode As String, accentColor As String, accentStrength As Integer)

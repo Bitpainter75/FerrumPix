@@ -60,8 +60,9 @@ Namespace ViewModels
             ' Temp-Ordner, genau wie das Drucken. Vorher war der Eintrag sichtbar und tat nichts.
             Dim showCollage = entries.Count >= 2 AndAlso images.Count >= 2
             ' Zu HDR zusammenfuegen: ab zwei markierten RAWs (Serverbilder holt der Dialog vorher wie
-            ' die Collage), oder EINE Kachel einer Serie mit erkannter Belichtungsreihe; dann sind
-            ' deren Aufnahmen vorbelegt (GalleryViewModel.HdrMergeSources).
+            ' die Collage), oder EINE Kachel einer Serie mit erkannter Belichtungsreihe, in der
+            ' mindestens zwei RAW-Aufnahmen stehen; dann sind diese vorbelegt
+            ' (GalleryViewModel.HdrMergeSources). Eine Reihe nur aus JPEGs bekommt den Eintrag nicht.
             ' Zu Fokusstapel zusammenfuegen: ab zwei markierten RAWs. Fokusreihen erkennt die Galerie
             ' nicht als Serie, deshalb kein Eintrag an einer einzelnen Kachel.
             Dim showMergeFocus = Not isParentEntry AndAlso
@@ -70,7 +71,8 @@ Namespace ViewModels
             Dim showMergeHdr = Not isParentEntry AndAlso
                                (images.Where(Function(i) Not i.IsVideoFile AndAlso
                                                          (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).Take(2).Count() = 2 OrElse
-                                (isSingle AndAlso first?.Stack IsNot Nothing AndAlso first.Stack.HasExposureBracket))
+                                (isSingle AndAlso first?.Stack IsNot Nothing AndAlso first.Stack.HasExposureBracket AndAlso
+                                 GalleryViewModel.HdrMergeSources({first}).Count >= 2))
             ' Vergleichen geht ueber den lokalen Weg des Betrachters, und der bekommt DATEIPFADE.
             ' Ein Pseudo-Pfad scheitert dort - geprueft wird deshalb auf JEDE Serverquelle und
             ' nicht nur auf Immich. Vorher boten zwei markierte Nextcloud-Bilder den Eintrag an,
