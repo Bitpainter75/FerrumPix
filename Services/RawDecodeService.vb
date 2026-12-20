@@ -4337,6 +4337,14 @@ Namespace Services
                 ' Die motivabhaengige Weisspunkt-Nachfuehrung aus, siehe AdjustMaximumThreshold.
                 If _setAdjustMaximumThr IsNot Nothing Then _setAdjustMaximumThr.Invoke(handle, AdjustMaximumThreshold)
 
+                ' EIGENE LINEARE DNG (LinearDngWriterService): das Weiss der Bezugsaufnahme liegt um den
+                ' Kopfraum unter dem Weiss der Datei. Er geht wie das Entklemmen in die Normierung, die
+                ' Rampe hebt dann Belichtung UND Schwarzabzug passend an; ueber den Regler Belichtung
+                ' schrumpfte der Schwarzabzug nur mit der halben Rate, und die Tiefen kamen dunkler. Erst
+                ' hier, nach der Wahl des Lichtermodus; bei jeder anderen Datei ist der Kopfraum 0.
+                Dim ownHeadroom = If(linearMoeglich, OwnLinearDngHeadroomStops(path), 0)
+                If ownHeadroom > 0 Then normalization *= 2.0 ^ ownHeadroom
+
                 ' IM KAMERARAUM ENTWICKELN, wenn die Lichter rekonstruiert werden sollen: nur dort ist
                 ' noch zu erkennen, welcher Sensorkanal geklemmt hat (RawDecodeServiceHighlights.vb).
                 ' Die Matrix nach sRGB wenden wir danach selbst an - dieselbe, die LibRaw sonst nahm
@@ -5863,6 +5871,16 @@ Namespace Services
                 ' Sensormuster heisst roh; alles andere behaelt LibRaws Gammaausgabe.
                 If decisive = ColorFilterArrayInterpretation Then Return False
 
+                ' AUSNAHME FUER DIE EIGENEN LINEAREN DNGs (LinearDngWriterService): lineares Kamera-RGB
+                ' mit Matrix und Aufnahmeweiss, erkannt am eigenen Herkunftsfeld, das fremde Dateien nicht
+                ' tragen. Bis zu diesem Schreiber gab es keine solche Datei, ein bestehendes Aussehen
+                ' aendert sich also nicht.
+                If decisive = LinearRawInterpretation AndAlso LinearDngWriterService.IsOwnLinearDng(directories) Then
+                    DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
+                        $"{IO.Path.GetFileName(path)}: eigene lineare DNG, laeuft durch die Basisstufe")
+                    Return False
+                End If
+
                 ' AUSNAHME FUER TELEFON-DNGS: LinearRaw mit der Helligkeitskarte des Telefons ist
                 ' lineares Kameralicht und kein fertiges Bild. An der Gammaausgabe kamen die sechs
                 ' Samsung-DNGs des Bestands im Mittel 2,0 EV unter dem Referenzprogramm heraus, die vom
@@ -6353,7 +6371,10 @@ Namespace Services
                     End SyncLock
                     Return stops
                 End If
-                stops = DeclaredBaselineExposure(ifd0)
+                ' EINE EIGENE LINEARE DNG (LinearDngWriterService) traegt im Feld auch ihren Kopfraum.
+                ' Den rechnet der Decode ueber die Normierung (OwnLinearDngHeadroomStops); in den Regler
+                ' gehoert nur die Stufe der Bezugsaufnahme.
+                stops = DeclaredBaselineExposure(ifd0, LinearDngWriterService.HeadroomStopsOf(verzeichnisse))
             Catch
                 ' Eine unlesbare Datei sagt nichts - dann sagt sie eben nichts. Nie raten.
                 stops = 0.0
@@ -6372,13 +6393,17 @@ Namespace Services
         ''' Bestand fuenf Dateien: zwei mit 1,00, die das Referenzprogramm genau eine Stufe ueber die
         ''' uebrigen setzt, drei mit 0. Die 3FR und FFF aelterer Gehaeuse (20 im Bestand) tragen das Feld
         ''' nicht. Bei ISO 50 sagt die Datei 0, das Referenzprogramm setzt -0,25; eine Aufnahme, nicht
-        ''' ausgeglichen.</para></summary>
-        Private Shared Function DeclaredBaselineExposure(ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory) As Double
+        ''' ausgeglichen.</para>
+        '''
+        ''' <para><paramref name="headroomStops"/>: der Kopfraum einer eigenen linearen DNG, abgezogen vor
+        ''' der Begrenzung; bei jeder anderen Datei 0.</para></summary>
+        Private Shared Function DeclaredBaselineExposure(ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
+                                                         Optional headroomStops As Integer = 0) As Double
             Dim value As Single
             If ifd0 Is Nothing OrElse
                Not MetadataExtractor.DirectoryExtensions.TryGetSingle(ifd0, BaselineExposureTag, value) OrElse
                Single.IsNaN(value) OrElse Single.IsInfinity(value) Then Return 0.0
-            Return Math.Max(-BaselineExposureLimit, Math.Min(BaselineExposureLimit, CDbl(value)))
+            Return Math.Max(-BaselineExposureLimit, Math.Min(BaselineExposureLimit, CDbl(value) - Math.Max(0, headroomStops)))
         End Function
 
         ''' RawExposureBias im Verzeichnis des RAF-Kopfes: zwei vorzeichenbehaftete ushort, Zaehler und

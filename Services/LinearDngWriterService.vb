@@ -1,0 +1,485 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.IO
+Imports System.Linq
+Imports System.Threading
+Imports System.Threading.Tasks
+
+Namespace Services
+
+    ''' <summary>Wie die Werte einer linearen DNG in der Datei stehen (<see cref="LinearDngWriterService"/>).</summary>
+    Public Enum LinearDngSampleFormat
+        ''' <summary>16 Bit Ganzzahl, unkomprimiert. LibRaw liest sie ohne Umrechnung mit vollen 16 Bit;
+        ''' gepackt liest LibRaw nur Gleitkomma (deflate_dng_load_raw), deshalb ohne Deflate.</summary>
+        UInt16 = 0
+        ''' <summary>Halbe Gleitkommazahl mit Deflate und Gleitkomma-Vorhersage (DNG 1.4).</summary>
+        Float16 = 1
+        ''' <summary>Gleitkommazahl mit 32 Bit, Deflate und Gleitkomma-Vorhersage (DNG 1.4).</summary>
+        Float32 = 2
+    End Enum
+
+    ''' <summary>Ein lineares Bild in Kamera-RGB mit allem, was eine lineare DNG zu seiner Entwicklung
+    ''' braucht. Die Werte sind schon demosaikiert, ohne Weissabgleich, mit 0 als Schwarz und 1,0 als
+    ''' Weiss (Saettigung) der Bezugsaufnahme; Werte darueber sind Licht ueber deren Weiss und finden im
+    ''' Kopfraum der Datei Platz (<see cref="LinearDngWriterService.Write"/>).</summary>
+    Public NotInheritable Class LinearDngImage
+        Public Property Width As Integer
+        Public Property Height As Integer
+        ''' <summary>Je Bildpunkt Rot, Gruen, Blau im Kameraraum, zeilenweise.</summary>
+        Public Property Pixels As Single()
+        ''' <summary>Die Matrix von XYZ (D65) in den Kameraraum, 3x3 zeilenweise, wie ColorMatrix1
+        ''' einer DNG mit CalibrationIlluminant1 D65.</summary>
+        Public Property ColorMatrix As Double()
+        ''' <summary>Das Weiss der Aufnahme im Kameraraum (AsShotNeutral), drei Werte.</summary>
+        Public Property AsShotNeutral As Double()
+        Public Property Make As String = ""
+        Public Property Model As String = ""
+        ''' <summary>Die Grundhelligkeit, die die Bezugsaufnahme selbst nennt, in Blendenstufen
+        ''' (RawDecodeService.BaselineExposureStops). Der Kopfraum kommt beim Schreiben dazu.</summary>
+        Public Property BaselineExposure As Double
+        ''' <summary>Die Datei, aus der Aufnahmedaten und Ort uebernommen werden, oder leer.</summary>
+        Public Property MetadataSourcePath As String = ""
+        ''' <summary>Wie das Bild entstand (etwa "hdr", "pano", "stack"), fuer das Herkunftsfeld.</summary>
+        Public Property Origin As String = ""
+        ''' <summary>Was noetig ist, um das Bild aus seinen Quellen neu zu rechnen, als Text; der
+        ''' Schreiber legt es nur ab.</summary>
+        Public Property Recipe As String = ""
+    End Class
+
+    ''' <summary>
+    ''' Schreibt ein lineares Bild als DNG mit PhotometricInterpretation LinearRaw (34892): Kamera-RGB,
+    ''' schon demosaikiert, mit ColorMatrix1, AsShotNeutral und BaselineExposure, so dass jede
+    ''' DNG-Entwicklung Weissabgleich und Farbe wie bei der Bezugsaufnahme anwendet. Gedacht fuer das
+    ''' Ergebnis eines Zusammenfuegens (Plan ZUSAMMENFUEGEN.md, Form B).
+    '''
+    ''' DER KOPFRAUM: Licht ueber dem Weiss der Bezugsaufnahme braucht Platz in der Datei. Mit
+    ''' <c>headroomStops</c> = H steht das Weiss der Bezugsaufnahme bei WhiteLevel / 2^H, und
+    ''' BaselineExposure traegt H zusaetzlich, damit die Mitteltoene wie bei der Bezugsaufnahme
+    ''' herauskommen. Werte ueber 2^H werden abgeschnitten.
+    '''
+    ''' DIE WERTE IN DER DATEI, gemessen an LibRaws Lesern (M0 im Plan): 16 Bit Ganzzahl bleibt
+    ''' unveraendert; Gleitkomma wandelt LibRaw beim Lesen in Ganzzahl (convertFloatToInt) und schneidet
+    ''' dabei ab. Liegt das Weiss zwischen 4096 und 32767, bleibt der Faktor 1, sonst wird auf 16383
+    ''' skaliert; Gleitkomma steht deshalb mit dem Weiss 32767 in der Datei, das ist ein Bit mehr als
+    ''' 16383.
+    '''
+    ''' DER AUFBAU ist eine TIFF-Datei mit einem einzigen Verzeichnis (das Vollbild, NewSubFileType 0,
+    ''' ohne Vorschau), dem Aufnahmeverzeichnis und dem Ort. Gebaut wird sie hier selbst mit
+    ''' <see cref="GeotagService.BuildIfd"/>, nicht ueber LibTiff.NET: dessen DNG-Felder muessten ueber
+    ''' einen Tag-Erweiterer angemeldet werden, und der gilt fuer den ganzen Prozess, also auch fuer
+    ''' jeden TIFF-Leser der Anwendung. Geschrieben wird atomar (<see cref="ImageProcessor.WriteFileAtomic"/>);
+    ''' ein Abbruch oder Fehler hinterlaesst keine Datei.
+    '''
+    ''' DAS KENNZEICHEN: ein eigenes XMP-Feld (<see cref="OwnNamespace"/>) mit Fassung, Art, Kopfraum
+    ''' und Rezept. Daran erkennt die Anwendung ihre eigenen Dateien (<see cref="IsOwnLinearDng"/>);
+    ''' fremde LinearRaw-DNGs tragen es nicht.
+    ''' </summary>
+    Public NotInheritable Class LinearDngWriterService
+
+        Private Sub New()
+        End Sub
+
+        ''' <summary>Der Namensraum des Herkunftsfelds. Eine Adresse unter dem Projekt, damit sie
+        ''' sicher niemand anderem gehoert; aufgerufen wird sie nie.</summary>
+        Public Const OwnNamespace As String = "https://github.com/Bitpainter75/FerrumPix/ns/lineardng/1.0/"
+
+        ''' <summary>Die Fassung des Aufbaus, wie sie im Herkunftsfeld steht.</summary>
+        Public Const FormatVersion As Integer = 1
+
+        ''' <summary>Der groesste Kopfraum in Blendenstufen. Der Regler Belichtung reicht fuenf Stufen
+        ''' weit (RawDecodeService.BaselineExposureLimit), und BaselineExposure traegt den Kopfraum.</summary>
+        Public Const MaxHeadroomStops As Integer = 5
+
+        ''' <summary>Das Weiss der Gleitkommawerte, siehe Kopf der Klasse.</summary>
+        Public Const FloatWhiteLevel As Integer = 32767
+
+        Private Const TagNewSubFileType As Integer = 254
+        Private Const TagImageWidth As Integer = 256
+        Private Const TagImageLength As Integer = 257
+        Private Const TagBitsPerSample As Integer = 258
+        Private Const TagCompression As Integer = 259
+        Private Const TagPhotometric As Integer = 262
+        Private Const TagMake As Integer = 271
+        Private Const TagModel As Integer = 272
+        Private Const TagStripOffsets As Integer = 273
+        Private Const TagOrientation As Integer = 274
+        Private Const TagSamplesPerPixel As Integer = 277
+        Private Const TagRowsPerStrip As Integer = 278
+        Private Const TagStripByteCounts As Integer = 279
+        Private Const TagPlanarConfig As Integer = 284
+        Private Const TagSoftware As Integer = 305
+        Private Const TagPredictor As Integer = 317
+        Private Const TagSampleFormat As Integer = 339
+        Private Const TagXmp As Integer = 700
+        Private Const TagExifIfd As Integer = 34665
+        Private Const TagGpsIfd As Integer = 34853
+        Private Const TagDngVersion As Integer = 50706
+        Private Const TagDngBackwardVersion As Integer = 50707
+        Private Const TagUniqueCameraModel As Integer = 50708
+        Private Const TagWhiteLevel As Integer = 50717
+        Private Const TagColorMatrix1 As Integer = 50721
+        Private Const TagAsShotNeutral As Integer = 50728
+        Private Const TagBaselineExposure As Integer = 50730
+        Private Const TagCalibrationIlluminant1 As Integer = 50778
+
+        ''' <summary>PhotometricInterpretation LinearRaw.</summary>
+        Friend Const LinearRawInterpretation As Integer = 34892
+        ''' <summary>CalibrationIlluminant D65 nach der EXIF-Lichtquelle.</summary>
+        Private Const IlluminantD65 As Integer = 21
+        ''' <summary>TIFF-Vorhersage fuer Gleitkomma (Technical Note 3).</summary>
+        Private Const FloatingPointPredictor As Integer = 3
+        Private Const TiffTypeFloat As Integer = 3
+
+        ''' <summary>Ungefaehre Rohgroesse eines Streifens: gross genug fuer eine kurze Tabelle, klein
+        ''' genug, dass ein Leser nicht das ganze Bild auf einmal entpackt.</summary>
+        Private Const StripBytesTarget As Integer = 1 << 20
+
+        ''' <summary>Schreibt <paramref name="image"/> als lineare DNG nach <paramref name="targetPath"/>.
+        ''' False bei ungueltigem Bild, Fehler oder Abbruch; dann liegt am Ziel, was vorher dort lag, und
+        ''' keine halbe Datei.</summary>
+        Public Shared Function Write(targetPath As String, image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
+                                     headroomStops As Integer,
+                                     Optional cancellation As CancellationToken = Nothing) As Boolean
+            If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
+            If headroomStops < 0 OrElse headroomStops > MaxHeadroomStops Then Return False
+            Try
+                Return ImageProcessor.WriteFileAtomic(targetPath,
+                    Sub(stream) WriteTo(stream, image, sampleFormat, headroomStops, cancellation))
+            Catch ex As OperationCanceledException
+                Return False
+            Catch ex As Exception
+                DiagnosticLogService.LogException("LinearDngWriter", ex)
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Traegt das Bild alles, was die Datei braucht?</summary>
+        Private Shared Function IsValid(image As LinearDngImage) As Boolean
+            If image Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return False
+            Dim samples = CLng(image.Width) * image.Height * 3L
+            If image.Pixels Is Nothing OrElse image.Pixels.LongLength <> samples Then Return False
+            If image.ColorMatrix Is Nothing OrElse image.ColorMatrix.Length <> 9 OrElse
+               image.ColorMatrix.Any(Function(v) Double.IsNaN(v) OrElse Double.IsInfinity(v)) Then Return False
+            If image.AsShotNeutral Is Nothing OrElse image.AsShotNeutral.Length <> 3 OrElse
+               image.AsShotNeutral.Any(Function(v) Not (v > 0 AndAlso v < 1000)) Then Return False
+            Return Not (Double.IsNaN(image.BaselineExposure) OrElse Double.IsInfinity(image.BaselineExposure))
+        End Function
+
+        ''' <summary>Die ganze Datei in <paramref name="stream"/>: Kopf, Streifen, dann die
+        ''' Verzeichnisse, zuletzt der Verweis im Kopf.</summary>
+        Private Shared Sub WriteTo(stream As Stream, image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
+                                   headroomStops As Integer, cancellation As CancellationToken)
+            Const littleEndian As Boolean = True
+            Dim width = image.Width
+            Dim height = image.Height
+            Dim bytesPerSample = If(sampleFormat = LinearDngSampleFormat.Float32, 4, 2)
+            Dim rowBytes = CLng(width) * 3L * bytesPerSample
+            Dim rowsPerStrip = CInt(Math.Max(1L, Math.Min(height, StripBytesTarget \ rowBytes)))
+            Dim stripCount = (height + rowsPerStrip - 1) \ rowsPerStrip
+
+            ' Kopf "II", 42, Verweis auf IFD0 (wird am Ende eingetragen).
+            stream.Write(New Byte() {&H49, &H49, 42, 0, 0, 0, 0, 0}, 0, 8)
+
+            ' DIE STREIFEN, mehrere gleichzeitig gerechnet und in Reihenfolge geschrieben. In Gruppen
+            ' so gross wie die Zahl der Kerne, damit nicht das ganze gepackte Bild im Speicher steht.
+            Dim scale = Math.Pow(2.0, -headroomStops)
+            Dim offsets(stripCount - 1) As Long
+            Dim counts(stripCount - 1) As Long
+            Dim batch = Math.Max(1, Environment.ProcessorCount)
+            For first = 0 To stripCount - 1 Step batch
+                cancellation.ThrowIfCancellationRequested()
+                Dim size = Math.Min(batch, stripCount - first)
+                Dim packed = New Byte(size - 1)() {}
+                Dim start = first
+                Parallel.For(0, size, New ParallelOptions With {.CancellationToken = cancellation},
+                    Sub(i)
+                        Dim strip = start + i
+                        Dim firstRow = strip * rowsPerStrip
+                        Dim rows = Math.Min(rowsPerStrip, height - firstRow)
+                        packed(i) = EncodeStrip(image.Pixels, width, firstRow, rows, sampleFormat, scale)
+                    End Sub)
+                For i = 0 To size - 1
+                    offsets(first + i) = stream.Position
+                    counts(first + i) = packed(i).Length
+                    stream.Write(packed(i), 0, packed(i).Length)
+                    If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
+                Next
+            Next
+            cancellation.ThrowIfCancellationRequested()
+            ' Klassisches TIFF adressiert mit 32 Bit; die Verzeichnisse rechnen ihre Lage mit Integer.
+            If stream.Position > Integer.MaxValue - 16L * 1024 * 1024 Then
+                Throw New IOException("Lineare DNG groesser als 2 GB")
+            End If
+
+            Dim metadata = If(String.IsNullOrWhiteSpace(image.MetadataSourcePath), Nothing,
+                              ExifBuilderService.CollectFields(image.MetadataSourcePath))
+            Dim exifFields = If(metadata?.Exif, New List(Of GeotagService.TiffField)()).
+                             OrderBy(Function(f) f.Tag).ToList()
+            Dim hasGps = metadata IsNot Nothing AndAlso metadata.HasGps
+
+            ' IFD0 zweimal bauen: erst mit Platzhaltern fuer die Verweise auf Aufnahme- und
+            ' Ortsverzeichnis, um ihre Lage zu kennen; die Laenge haengt an den Verweisen nicht.
+            Dim ifd0Offset = stream.Position
+            Dim placeholder = BuildMainFields(image, sampleFormat, headroomStops, rowsPerStrip, offsets, counts,
+                                              metadata, exifFields.Count > 0, hasGps, 0, 0, littleEndian)
+            Dim ifd0Length = GeotagService.BuildIfd(placeholder, CInt(ifd0Offset), littleEndian).Length
+            Dim position = Even(ifd0Offset + ifd0Length)
+            Dim exifBlock As Byte() = Nothing
+            Dim exifOffset = 0L
+            If exifFields.Count > 0 Then
+                exifOffset = position
+                exifBlock = GeotagService.BuildIfd(exifFields, CInt(exifOffset), littleEndian)
+                position = Even(exifOffset + exifBlock.Length)
+            End If
+            Dim gpsBlock As Byte() = Nothing
+            Dim gpsOffset = 0L
+            If hasGps Then
+                gpsOffset = position
+                Dim gpsFields = GeotagService.BuildGpsFields(metadata.Latitude, metadata.Longitude, metadata.Altitude, littleEndian)
+                gpsBlock = GeotagService.BuildIfd(gpsFields, CInt(gpsOffset), littleEndian)
+            End If
+            Dim mainFields = BuildMainFields(image, sampleFormat, headroomStops, rowsPerStrip, offsets, counts,
+                                             metadata, exifBlock IsNot Nothing, gpsBlock IsNot Nothing,
+                                             exifOffset, gpsOffset, littleEndian)
+            Dim ifd0 = GeotagService.BuildIfd(mainFields, CInt(ifd0Offset), littleEndian)
+            stream.Write(ifd0, 0, ifd0.Length)
+            If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
+            If exifBlock IsNot Nothing Then
+                stream.Write(exifBlock, 0, exifBlock.Length)
+                If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
+            End If
+            If gpsBlock IsNot Nothing Then stream.Write(gpsBlock, 0, gpsBlock.Length)
+
+            Dim header(3) As Byte
+            GeotagService.WriteUInt32(header, 0, CUInt(ifd0Offset), littleEndian)
+            stream.Position = 4
+            stream.Write(header, 0, 4)
+            stream.Position = stream.Length
+        End Sub
+
+        Private Shared Function Even(value As Long) As Long
+            Return If(value Mod 2 = 0, value, value + 1)
+        End Function
+
+        ''' <summary>Die Felder des Vollbilds, nach Nummer aufsteigend (manche Leser hoeren nach dem
+        ''' ersten Rueckschritt auf).</summary>
+        Private Shared Function BuildMainFields(image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
+                                                headroomStops As Integer, rowsPerStrip As Integer,
+                                                offsets As Long(), counts As Long(),
+                                                metadata As ExifBuilderService.ExifFieldSet,
+                                                withExif As Boolean, withGps As Boolean,
+                                                exifOffset As Long, gpsOffset As Long,
+                                                littleEndian As Boolean) As List(Of GeotagService.TiffField)
+            Dim isFloat = sampleFormat <> LinearDngSampleFormat.UInt16
+            Dim bits = If(sampleFormat = LinearDngSampleFormat.Float32, 32, 16)
+            Dim make = If(image.Make, "").Trim()
+            Dim model = If(image.Model, "").Trim()
+            Dim fields As New List(Of GeotagService.TiffField) From {
+                LongField(TagNewSubFileType, {0L}, littleEndian),
+                LongField(TagImageWidth, {CLng(image.Width)}, littleEndian),
+                LongField(TagImageLength, {CLng(image.Height)}, littleEndian),
+                ShortField(TagBitsPerSample, {bits, bits, bits}, littleEndian),
+                ShortField(TagCompression, {If(isFloat, 8, 1)}, littleEndian),
+                ShortField(TagPhotometric, {LinearRawInterpretation}, littleEndian),
+                LongField(TagStripOffsets, offsets, littleEndian),
+                ShortField(TagOrientation, {1}, littleEndian),
+                ShortField(TagSamplesPerPixel, {3}, littleEndian),
+                LongField(TagRowsPerStrip, {CLng(rowsPerStrip)}, littleEndian),
+                LongField(TagStripByteCounts, counts, littleEndian),
+                ShortField(TagPlanarConfig, {1}, littleEndian),
+                AsciiField(TagSoftware, "FerrumPix"),
+                ShortField(TagSampleFormat, If(isFloat, {TiffTypeFloat, TiffTypeFloat, TiffTypeFloat}, {1, 1, 1}), littleEndian),
+                ByteField(TagXmp, System.Text.Encoding.UTF8.GetBytes(BuildXmp(image, sampleFormat, headroomStops))),
+                ByteField(TagDngVersion, {1, 4, 0, 0}),
+                ByteField(TagDngBackwardVersion, If(isFloat, New Byte() {1, 4, 0, 0}, New Byte() {1, 1, 0, 0})),
+                AsciiField(TagUniqueCameraModel, If((make & " " & model).Trim().Length = 0, "FerrumPix", (make & " " & model).Trim())),
+                LongField(TagWhiteLevel, {If(isFloat, CLng(FloatWhiteLevel), 65535L)}, littleEndian),
+                SignedRationalField(TagColorMatrix1, image.ColorMatrix, littleEndian),
+                RationalField(TagAsShotNeutral, image.AsShotNeutral, littleEndian),
+                SignedRationalField(TagBaselineExposure, {image.BaselineExposure + headroomStops}, littleEndian),
+                ShortField(TagCalibrationIlluminant1, {IlluminantD65}, littleEndian)
+            }
+            If isFloat Then fields.Add(ShortField(TagPredictor, {FloatingPointPredictor}, littleEndian))
+            If make.Length > 0 Then fields.Add(AsciiField(TagMake, make))
+            If model.Length > 0 Then fields.Add(AsciiField(TagModel, model))
+            ' Die uebrigen Textfelder der Bezugsaufnahme (Zeit, Urheber, Rechte); Kamera und Programm
+            ' stehen schon oben.
+            If metadata?.Ifd0 IsNot Nothing Then
+                For Each field In metadata.Ifd0
+                    If field.FieldType <> GeotagService.TiffTypeAscii Then Continue For
+                    If fields.Any(Function(f) f.Tag = field.Tag) Then Continue For
+                    fields.Add(field)
+                Next
+            End If
+            If withExif Then fields.Add(LongField(TagExifIfd, {exifOffset}, littleEndian))
+            If withGps Then fields.Add(LongField(TagGpsIfd, {gpsOffset}, littleEndian))
+            Return fields.OrderBy(Function(f) f.Tag).ToList()
+        End Function
+
+        ''' <summary>Das Herkunftsfeld als XMP-Paket.</summary>
+        Private Shared Function BuildXmp(image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
+                                         headroomStops As Integer) As String
+            Dim inv = Globalization.CultureInfo.InvariantCulture
+            Dim text As New System.Text.StringBuilder()
+            text.Append("<?xpacket begin=""").Append(ChrW(&HFEFF)).Append(""" id=""W5M0MpCehiHzreSzNTczkc9d""?>")
+            text.Append("<x:xmpmeta xmlns:x=""adobe:ns:meta/""><rdf:RDF xmlns:rdf=""http://www.w3.org/1999/02/22-rdf-syntax-ns#"">")
+            text.Append("<rdf:Description rdf:about="""" xmlns:fplin=""").Append(OwnNamespace).Append("""")
+            text.Append(" fplin:Version=""").Append(FormatVersion.ToString(inv)).Append("""")
+            text.Append(" fplin:Origin=""").Append(Escape(image.Origin)).Append("""")
+            text.Append(" fplin:HeadroomStops=""").Append(headroomStops.ToString(inv)).Append("""")
+            text.Append(" fplin:SampleFormat=""").Append(sampleFormat.ToString()).Append("""")
+            text.Append(" fplin:Recipe=""").Append(Escape(image.Recipe)).Append("""/>")
+            text.Append("</rdf:RDF></x:xmpmeta><?xpacket end=""w""?>")
+            Return text.ToString()
+        End Function
+
+        Private Shared Function Escape(value As String) As String
+            Return If(Security.SecurityElement.Escape(If(value, "")), "")
+        End Function
+
+        ''' <summary>Ist diese Datei eine lineare DNG aus diesem Schreiber? Gefragt wird nur das
+        ''' Herkunftsfeld; fremde LinearRaw-DNGs tragen es nicht.</summary>
+        Friend Shared Function IsOwnLinearDng(directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
+            If directories Is Nothing Then Return False
+            Try
+                For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim version = xmp.XmpMeta?.GetProperty(OwnNamespace, "Version")?.Value
+                    If Not String.IsNullOrEmpty(version) Then Return True
+                Next
+            Catch
+                Return False
+            End Try
+            Return False
+        End Function
+
+        ''' <summary>Der Kopfraum in Blendenstufen, den eine eigene lineare DNG im Herkunftsfeld nennt;
+        ''' 0 bei jeder anderen Datei und bei einem Wert ausserhalb des Erlaubten.</summary>
+        Friend Shared Function HeadroomStopsOf(directories As IEnumerable(Of MetadataExtractor.Directory)) As Integer
+            If directories Is Nothing Then Return 0
+            Try
+                For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim meta = xmp.XmpMeta
+                    If String.IsNullOrEmpty(meta?.GetProperty(OwnNamespace, "Version")?.Value) Then Continue For
+                    Dim stops As Integer
+                    If Integer.TryParse(meta.GetProperty(OwnNamespace, "HeadroomStops")?.Value, Globalization.NumberStyles.Integer,
+                                        Globalization.CultureInfo.InvariantCulture, stops) AndAlso
+                       stops >= 0 AndAlso stops <= MaxHeadroomStops Then Return stops
+                    Return 0
+                Next
+            Catch
+                Return 0
+            End Try
+            Return 0
+        End Function
+
+        ''' <summary>Ein Streifen als Bytes, wie er in der Datei steht.</summary>
+        Private Shared Function EncodeStrip(pixels As Single(), width As Integer, firstRow As Integer, rows As Integer,
+                                           sampleFormat As LinearDngSampleFormat, scale As Double) As Byte()
+            Dim values = width * 3
+            Select Case sampleFormat
+                Case LinearDngSampleFormat.UInt16
+                    Dim raw(rows * values * 2 - 1) As Byte
+                    Dim target = 0
+                    For row = firstRow To firstRow + rows - 1
+                        Dim source = CLng(row) * values
+                        For i = 0 To values - 1
+                            Dim v = CDbl(pixels(CInt(source + i))) * scale
+                            Dim stored = If(Double.IsNaN(v) OrElse v <= 0, 0, If(v >= 1.0, 65535, CInt(Math.Round(v * 65535.0))))
+                            raw(target) = CByte(stored And &HFF)
+                            raw(target + 1) = CByte(stored >> 8)
+                            target += 2
+                        Next
+                    Next
+                    Return raw
+                Case Else
+                    Dim bytesPerSample = If(sampleFormat = LinearDngSampleFormat.Float32, 4, 2)
+                    Dim rowBytes = values * bytesPerSample
+                    Dim planes(rows * rowBytes - 1) As Byte
+                    Dim rowBuffer(rowBytes - 1) As Byte
+                    For r = 0 To rows - 1
+                        Dim source = CLng(firstRow + r) * values
+                        ' Gleitkomma-Vorhersage (TIFF Technical Note 3): die Bytes jedes Werts nach
+                        ' Wertigkeit in Ebenen, die hoechste zuerst, dann jedes Byte als Abstand zum Byte
+                        ' desselben Kanals davor (Abstand drei Bytes bei drei Werten je Punkt).
+                        For i = 0 To values - 1
+                            Dim v = CDbl(pixels(CInt(source + i))) * scale
+                            Dim clamped = If(Double.IsNaN(v) OrElse v <= 0, 0.0, Math.Min(1.0, v)) * FloatWhiteLevel
+                            If bytesPerSample = 4 Then
+                                Dim bitsValue = BitConverter.SingleToUInt32Bits(CSng(clamped))
+                                rowBuffer(i) = CByte(bitsValue >> 24)
+                                rowBuffer(values + i) = CByte((bitsValue >> 16) And &HFFUI)
+                                rowBuffer(2 * values + i) = CByte((bitsValue >> 8) And &HFFUI)
+                                rowBuffer(3 * values + i) = CByte(bitsValue And &HFFUI)
+                            Else
+                                Dim bitsValue = BitConverter.HalfToUInt16Bits(CType(CSng(clamped), Half))
+                                rowBuffer(i) = CByte(bitsValue >> 8)
+                                rowBuffer(values + i) = CByte(bitsValue And &HFFUS)
+                            End If
+                        Next
+                        For i = rowBytes - 1 To 3 Step -1
+                            rowBuffer(i) = CByte((CInt(rowBuffer(i)) - CInt(rowBuffer(i - 3))) And &HFF)
+                        Next
+                        Buffer.BlockCopy(rowBuffer, 0, planes, r * rowBytes, rowBytes)
+                    Next
+                    Using packed As New MemoryStream()
+                        Using zlib As New System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionLevel.Fastest,
+                                                                           leaveOpen:=True)
+                            zlib.Write(planes, 0, planes.Length)
+                        End Using
+                        Return packed.ToArray()
+                    End Using
+            End Select
+        End Function
+
+        Private Shared Function ByteField(tag As Integer, data As Byte()) As GeotagService.TiffField
+            Return New GeotagService.TiffField With {.Tag = tag, .FieldType = GeotagService.TiffTypeByte, .Count = data.Length, .Data = data}
+        End Function
+
+        Private Shared Function AsciiField(tag As Integer, text As String) As GeotagService.TiffField
+            Dim data = GeotagService.ExifTextBytes(text).Concat({CByte(0)}).ToArray()
+            Return New GeotagService.TiffField With {.Tag = tag, .FieldType = GeotagService.TiffTypeAscii, .Count = data.Length, .Data = data}
+        End Function
+
+        Private Shared Function ShortField(tag As Integer, values As Integer(), littleEndian As Boolean) As GeotagService.TiffField
+            Dim data(values.Length * 2 - 1) As Byte
+            For i = 0 To values.Length - 1
+                GeotagService.WriteUInt16(data, i * 2, values(i), littleEndian)
+            Next
+            Return New GeotagService.TiffField With {.Tag = tag, .FieldType = GeotagService.TiffTypeShort, .Count = values.Length, .Data = data}
+        End Function
+
+        Private Shared Function LongField(tag As Integer, values As Long(), littleEndian As Boolean) As GeotagService.TiffField
+            Dim data(values.Length * 4 - 1) As Byte
+            For i = 0 To values.Length - 1
+                GeotagService.WriteUInt32(data, i * 4, CUInt(values(i)), littleEndian)
+            Next
+            Return New GeotagService.TiffField With {.Tag = tag, .FieldType = GeotagService.TiffTypeLong, .Count = values.Length, .Data = data}
+        End Function
+
+        ''' <summary>Brueche mit festem Nenner 1.000.000; genug fuer Matrix und Weiss, ohne dass ein
+        ''' Zaehler aus 32 Bit faellt.</summary>
+        Private Shared Function SignedRationalField(tag As Integer, values As Double(), littleEndian As Boolean) As GeotagService.TiffField
+            Const denominator As Integer = 1000000
+            Dim data(values.Length * 8 - 1) As Byte
+            For i = 0 To values.Length - 1
+                Dim numerator = CInt(Math.Max(Integer.MinValue, Math.Min(Integer.MaxValue, Math.Round(values(i) * denominator))))
+                GeotagService.WriteUInt32(data, i * 8, CUInt(CLng(numerator) And &HFFFFFFFFL), littleEndian)
+                GeotagService.WriteUInt32(data, i * 8 + 4, CUInt(denominator), littleEndian)
+            Next
+            Return New GeotagService.TiffField With {.Tag = tag, .FieldType = GeotagService.TiffTypeSignedRational, .Count = values.Length, .Data = data}
+        End Function
+
+        Private Shared Function RationalField(tag As Integer, values As Double(), littleEndian As Boolean) As GeotagService.TiffField
+            Const denominator As UInteger = 1000000UI
+            Dim data(values.Length * 8 - 1) As Byte
+            For i = 0 To values.Length - 1
+                Dim numerator = CUInt(Math.Max(0.0, Math.Min(UInteger.MaxValue, Math.Round(values(i) * denominator))))
+                GeotagService.WriteUInt32(data, i * 8, numerator, littleEndian)
+                GeotagService.WriteUInt32(data, i * 8 + 4, denominator, littleEndian)
+            Next
+            Return New GeotagService.TiffField With {.Tag = tag, .FieldType = GeotagService.TiffTypeRational, .Count = values.Length, .Data = data}
+        End Function
+
+    End Class
+
+End Namespace
