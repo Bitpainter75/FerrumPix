@@ -1790,7 +1790,7 @@ Namespace Services
                     ' Die uebrigen Felder gelten; die verworfenen stehen nur noch in der Datei, und
                     ' das naechste Speichern ersetzt sie. Vorher wird sie deshalb gesichert (Flush).
                     ' Hier wird NICHT protokolliert: das Protokoll laedt die Einstellungen.
-                    RequestPreserveBeforeWrite("unreadable fields: " & String.Join(", ", droppedFields))
+                    RequestPreserveBeforeWrite(UnreadableFieldsReason & String.Join(", ", droppedFields))
                 End If
 
                 ' STARTWERTE EINER UNBEARBEITETEN RAW, Fassung 3: Farbrauschen startet bei 25. Die
@@ -2063,6 +2063,11 @@ Namespace Services
         ''' oder einzelne Felder waren unlesbar. Eingeloest in <see cref="Flush"/>.</summary>
         Private Shared _preserveBeforeWriteReason As String
 
+        ''' <summary>Der Anfang des Grunds, wenn nur einzelne Felder unlesbar waren. Danach richtet
+        ''' sich der Hinweis an den Nutzer (<see cref="SetAsideFileNotices"/>): einige Einstellungen
+        ''' auf der Vorgabe, nicht alle.</summary>
+        Private Const UnreadableFieldsReason As String = "unreadable fields: "
+
         ''' <summary>Merkt vor, dass die Datei vor dem naechsten Schreiben als Kopie gesichert wird.
         ''' Protokolliert nicht: es wird aus Load heraus gerufen, und das Protokoll laedt die
         ''' Einstellungen. Ein schon gemerkter Grund bleibt.</summary>
@@ -2230,6 +2235,8 @@ Namespace Services
                 Dim backup = JsonStoreService.FreeBackupPath(SettingsPath)
                 File.Move(SettingsPath, backup, overwrite:=False)
                 PrivateFiles.TightenFile(backup)
+                ' Der Hinweis mit dem Ort der Sicherung; protokolliert nicht.
+                SetAsideFileNotices.Record(SetAsideFileKind.SettingsWhole, backup)
             Catch
                 If File.Exists(SettingsPath) Then RequestPreserveBeforeWrite("an unreadable file could not be moved aside")
             End Try
@@ -2391,7 +2398,13 @@ Namespace Services
                             ' traegt eine weitere Kopie nichts Neues.
                             Dim stamp = SettingsFileStamp()
                             If stamp Is Nothing OrElse stamp <> _lastWrittenStamp Then
-                                JsonStoreService.PreserveCopy(SettingsPath, "Settings", privateFile:=True)
+                                Dim backup = JsonStoreService.PreserveCopy(SettingsPath, "Settings", privateFile:=True)
+                                ' Sichtbar beim naechsten Blick ins Fenster, auch wenn das hier
+                                ' erst beim Beenden geschieht (SetAsideFileNotices).
+                                SetAsideFileNotices.Record(
+                                    If(preserveReason.StartsWith(UnreadableFieldsReason, StringComparison.Ordinal),
+                                       SetAsideFileKind.SettingsPartial, SetAsideFileKind.SettingsWhole),
+                                    backup)
                             End If
                         Catch
                             RequestPreserveBeforeWrite(preserveReason)

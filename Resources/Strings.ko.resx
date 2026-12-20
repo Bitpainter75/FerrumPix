@@ -14615,4 +14615,19 @@
   <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
     <value>이 파일에는 모델 노이즈 제거가 이미 적용되어 있습니다.</value>
   </data>
+  <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
+    <value>설정을 읽을 수 없어 기본값이 적용됩니다. 이전 파일은 {0}에 그대로 보관되어 있습니다</value>
+  </data>
+  <data name="Einige_Einstellungen_lie_en_sich_nicht_lesen_und_86b373ec" xml:space="preserve">
+    <value>일부 설정을 읽을 수 없어 기본값으로 돌아갔습니다. 이전 파일은 {0}에 그대로 보관되어 있습니다</value>
+  </data>
+  <data name="Die_Favoriten_lie_en_sich_nicht_lesen_und_beginn_0a0682b7" xml:space="preserve">
+    <value>즐겨찾기를 읽을 수 없어 빈 상태로 시작합니다. 이전 파일은 {0}에 그대로 보관되어 있습니다</value>
+  </data>
+  <data name="Die_Suchlisten_lie_en_sich_nicht_lesen_und_begin_e81fcb12" xml:space="preserve">
+    <value>검색 목록을 읽을 수 없어 빈 상태로 시작합니다. 이전 파일은 {0}에 그대로 보관되어 있습니다</value>
+  </data>
+  <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
+    <value>공유를 읽을 수 없어 빈 상태로 시작합니다. 이전 파일은 {0}에 그대로 보관되어 있습니다</value>
+  </data>
 </root>

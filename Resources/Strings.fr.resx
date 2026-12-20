@@ -14571,4 +14571,19 @@
   <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
     <value>La réduction du bruit par modèle est déjà appliquée dans ce fichier.</value>
   </data>
+  <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
+    <value>Les paramètres n'ont pas pu être lus, les valeurs par défaut s'appliquent. L'ancien fichier est conservé tel quel dans {0}</value>
+  </data>
+  <data name="Einige_Einstellungen_lie_en_sich_nicht_lesen_und_86b373ec" xml:space="preserve">
+    <value>Certains paramètres n'ont pas pu être lus et reviennent à leur valeur par défaut. L'ancien fichier est conservé tel quel dans {0}</value>
+  </data>
+  <data name="Die_Favoriten_lie_en_sich_nicht_lesen_und_beginn_0a0682b7" xml:space="preserve">
+    <value>Les favoris n'ont pas pu être lus et repartent de zéro. L'ancien fichier est conservé tel quel dans {0}</value>
+  </data>
+  <data name="Die_Suchlisten_lie_en_sich_nicht_lesen_und_begin_e81fcb12" xml:space="preserve">
+    <value>Les listes de recherche n'ont pas pu être lues et repartent de zéro. L'ancien fichier est conservé tel quel dans {0}</value>
+  </data>
+  <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
+    <value>Les partages n'ont pas pu être lus et repartent de zéro. L'ancien fichier est conservé tel quel dans {0}</value>
+  </data>
 </root>

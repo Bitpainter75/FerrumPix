@@ -14615,4 +14615,19 @@
   <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
     <value>ไฟล์นี้ลดสัญญาณรบกวนด้วยโมเดลแล้ว</value>
   </data>
+  <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
+    <value>อ่านการตั้งค่าไม่ได้ จึงใช้ค่าเริ่มต้น ไฟล์เดิมเก็บไว้โดยไม่เปลี่ยนแปลงที่ {0}</value>
+  </data>
+  <data name="Einige_Einstellungen_lie_en_sich_nicht_lesen_und_86b373ec" xml:space="preserve">
+    <value>อ่านการตั้งค่าบางรายการไม่ได้ จึงกลับเป็นค่าเริ่มต้น ไฟล์เดิมเก็บไว้โดยไม่เปลี่ยนแปลงที่ {0}</value>
+  </data>
+  <data name="Die_Favoriten_lie_en_sich_nicht_lesen_und_beginn_0a0682b7" xml:space="preserve">
+    <value>อ่านรายการโปรดไม่ได้ จึงเริ่มจากว่างเปล่า ไฟล์เดิมเก็บไว้โดยไม่เปลี่ยนแปลงที่ {0}</value>
+  </data>
+  <data name="Die_Suchlisten_lie_en_sich_nicht_lesen_und_begin_e81fcb12" xml:space="preserve">
+    <value>อ่านรายการค้นหาไม่ได้ จึงเริ่มจากว่างเปล่า ไฟล์เดิมเก็บไว้โดยไม่เปลี่ยนแปลงที่ {0}</value>
+  </data>
+  <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
+    <value>อ่านการแชร์ไม่ได้ จึงเริ่มจากว่างเปล่า ไฟล์เดิมเก็บไว้โดยไม่เปลี่ยนแปลงที่ {0}</value>
+  </data>
 </root>

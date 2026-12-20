@@ -151,9 +151,11 @@
                     Background="{DynamicResource FP.Bg.Elevated}" BorderBrush="{DynamicResource FP.Border.Strong}"
                     BorderThickness="1" CornerRadius="8" Padding="12,8">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <!-- Markierbar: die Meldungen nennen Pfade (beiseitegelegte Einstellungen,
+                         Reste eines Vorgangs), und die sollen sich kopieren lassen. -->
                     <ScrollViewer MaxHeight="200" MaxWidth="700" VerticalScrollBarVisibility="Auto">
-                        <TextBlock Classes="no-translate" Text="{Binding FileWarning}" TextWrapping="Wrap"
-                                   VerticalAlignment="Center"/>
+                        <SelectableTextBlock Classes="no-translate" Text="{Binding FileWarning}" TextWrapping="Wrap"
+                                             VerticalAlignment="Center"/>
                     </ScrollViewer>
                     <Button Grid.Column="1" Classes="icon-btn" Width="26" Height="26" Padding="0"
                             Command="{Binding DismissFileWarningCommand}" ToolTip.Tip="Schließen">

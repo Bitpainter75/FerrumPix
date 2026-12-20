@@ -114,7 +114,7 @@ Namespace Services
                 Return True
             Catch ex As JsonException
                 ' Angebrochene Datei zur Seite legen, bevor irgendetwas sie ueberschreibt.
-                JsonStoreService.BackupUnreadable(FavoritesPath, "Favorites")
+                SetAsideFileNotices.Record(SetAsideFileKind.Favorites, JsonStoreService.BackupUnreadable(FavoritesPath, "Favorites"))
                 entries = New List(Of FavoriteEntry)()
                 Return False
             Catch ex As Exception

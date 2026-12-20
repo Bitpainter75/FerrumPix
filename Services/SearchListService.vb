@@ -172,7 +172,7 @@ Namespace Services
                 entries = Normalize(JsonSerializer.Deserialize(Of List(Of SearchListEntry))(File.ReadAllText(SearchListsPath)))
                 Return True
             Catch ex As JsonException
-                JsonStoreService.BackupUnreadable(SearchListsPath, "SearchLists")
+                SetAsideFileNotices.Record(SetAsideFileKind.SearchLists, JsonStoreService.BackupUnreadable(SearchListsPath, "SearchLists"))
                 entries = New List(Of SearchListEntry)()
                 Return False
             Catch ex As Exception

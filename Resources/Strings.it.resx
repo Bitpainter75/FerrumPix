@@ -14571,4 +14571,19 @@
   <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
     <value>La riduzione del rumore con modello è già applicata in questo file.</value>
   </data>
+  <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
+    <value>Impossibile leggere le impostazioni, valgono i valori predefiniti. Il vecchio file è conservato invariato in {0}</value>
+  </data>
+  <data name="Einige_Einstellungen_lie_en_sich_nicht_lesen_und_86b373ec" xml:space="preserve">
+    <value>Alcune impostazioni non sono state lette e tornano al valore predefinito. Il vecchio file è conservato invariato in {0}</value>
+  </data>
+  <data name="Die_Favoriten_lie_en_sich_nicht_lesen_und_beginn_0a0682b7" xml:space="preserve">
+    <value>Impossibile leggere i preferiti, che ripartono vuoti. Il vecchio file è conservato invariato in {0}</value>
+  </data>
+  <data name="Die_Suchlisten_lie_en_sich_nicht_lesen_und_begin_e81fcb12" xml:space="preserve">
+    <value>Impossibile leggere gli elenchi di ricerca, che ripartono vuoti. Il vecchio file è conservato invariato in {0}</value>
+  </data>
+  <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
+    <value>Impossibile leggere le condivisioni, che ripartono vuote. Il vecchio file è conservato invariato in {0}</value>
+  </data>
 </root>

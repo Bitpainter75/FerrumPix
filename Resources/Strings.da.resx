@@ -14611,4 +14611,19 @@
   <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
     <value>Støjreduktion med model er allerede indregnet i denne fil.</value>
   </data>
+  <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
+    <value>Indstillingerne kunne ikke læses, standardværdierne gælder. Den gamle fil ligger uændret i {0}</value>
+  </data>
+  <data name="Einige_Einstellungen_lie_en_sich_nicht_lesen_und_86b373ec" xml:space="preserve">
+    <value>Nogle indstillinger kunne ikke læses og står igen på standardværdien. Den gamle fil ligger uændret i {0}</value>
+  </data>
+  <data name="Die_Favoriten_lie_en_sich_nicht_lesen_und_beginn_0a0682b7" xml:space="preserve">
+    <value>Favoritterne kunne ikke læses og starter tomme. Den gamle fil ligger uændret i {0}</value>
+  </data>
+  <data name="Die_Suchlisten_lie_en_sich_nicht_lesen_und_begin_e81fcb12" xml:space="preserve">
+    <value>Søgelisterne kunne ikke læses og starter tomme. Den gamle fil ligger uændret i {0}</value>
+  </data>
+  <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
+    <value>Delingerne kunne ikke læses og starter tomme. Den gamle fil ligger uændret i {0}</value>
+  </data>
 </root>

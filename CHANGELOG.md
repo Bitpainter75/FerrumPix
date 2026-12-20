@@ -22,6 +22,10 @@
 - **Switching the design reacts right away.** Choosing a design in the setup assistant or in the
   settings no longer makes FerrumPix stall for a moment.
 
+- **A notice when settings could not be read.** If the settings, favorites, search lists or shares
+  were damaged and had to be set aside, FerrumPix now says so once at the top of the window, with
+  the path of the old file to copy. The old file stays as it was; the defaults apply instead.
+
 - **Convert raw photos to a linear DNG.** The convert dialog offers "DNG linear" next to "DNG". It
   needs no extra program, and lens correction and denoising can be built into the file. FerrumPix
   remembers that when it opens the DNG, so nothing is applied twice, and the photo opens as bright as

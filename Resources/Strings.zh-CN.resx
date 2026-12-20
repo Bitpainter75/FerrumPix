@@ -14569,4 +14569,19 @@
   <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
     <value>此文件已包含模型降噪。</value>
   </data>
+  <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
+    <value>无法读取设置，现使用默认值。旧文件原样保留在 {0}</value>
+  </data>
+  <data name="Einige_Einstellungen_lie_en_sich_nicht_lesen_und_86b373ec" xml:space="preserve">
+    <value>部分设置无法读取，已恢复为默认值。旧文件原样保留在 {0}</value>
+  </data>
+  <data name="Die_Favoriten_lie_en_sich_nicht_lesen_und_beginn_0a0682b7" xml:space="preserve">
+    <value>无法读取收藏，收藏列表从空开始。旧文件原样保留在 {0}</value>
+  </data>
+  <data name="Die_Suchlisten_lie_en_sich_nicht_lesen_und_begin_e81fcb12" xml:space="preserve">
+    <value>无法读取搜索列表，搜索列表从空开始。旧文件原样保留在 {0}</value>
+  </data>
+  <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
+    <value>无法读取分享，分享列表从空开始。旧文件原样保留在 {0}</value>
+  </data>
 </root>

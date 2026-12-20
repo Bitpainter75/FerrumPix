@@ -91,6 +91,18 @@ Namespace ViewModels
             End If
         End Sub
 
+        ''' <summary>Die Hinweise auf beiseitegelegte Ablagen in die Warnung des Fensters, jeder genau
+        ''' einmal (<see cref="SetAsideFileNotices.TakePending"/>). Nur auf dem Anzeigefaden.</summary>
+        Friend Sub ReportSetAsideFiles()
+            Try
+                For Each notice In SetAsideFileNotices.TakePending()
+                    ReportFileWarning(SetAsideFileNotices.Message(notice))
+                Next
+            Catch ex As Exception
+                DiagnosticLogService.LogException("MainWindow.SetAsideFiles", ex)
+            End Try
+        End Sub
+
         ''' <summary>Steht <paramref name="block"/> als zusammenhaengende Folge GANZER Zeilen in
         ''' <paramref name="text"/>? Die Meldungen der Stapel sind mehrzeilig (Kopfzeile und Pfade);
         ''' ein Vergleich Zeile gegen ganze Meldung faende sie nie und haengte sie bei jedem Lauf
@@ -846,6 +858,13 @@ Namespace ViewModels
                             ReportFileWarning(LocalizationService.T("Die Einstellungen ließen sich nicht speichern"))
                         End Sub)
                 End Sub
+
+            ' Eine unlesbare Ablage, die beiseitegelegt wurde: einmal sichtbar, mit dem Ort der
+            ' Sicherung (zum Kopieren in der Warnung) und dem Hinweis auf die Vorgaben. Was vor dem
+            ' Fenster oder in einem frueheren Lauf entstand, liegt vermerkt bereit und kommt mit
+            ' dem ersten Durchgang; was spaeter entsteht, meldet SetAsideFileNotices hierher.
+            SetAsideFileNotices.SetListener(Sub() Dispatcher.UIThread.Post(AddressOf ReportSetAsideFiles))
+            Dispatcher.UIThread.Post(AddressOf ReportSetAsideFiles)
 
             DialogConfirmCommand = ReactiveCommand.Create(Sub() ConfirmDialog())
             DismissFileWarningCommand = ReactiveCommand.Create(Sub() FileWarning = "")

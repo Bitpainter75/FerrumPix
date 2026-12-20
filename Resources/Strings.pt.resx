@@ -14570,4 +14570,19 @@
   <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
     <value>A redução de ruído com modelo já está aplicada neste ficheiro.</value>
   </data>
+  <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
+    <value>Não foi possível ler as configurações; valem os valores padrão. O arquivo antigo foi mantido sem alterações em {0}</value>
+  </data>
+  <data name="Einige_Einstellungen_lie_en_sich_nicht_lesen_und_86b373ec" xml:space="preserve">
+    <value>Algumas configurações não puderam ser lidas e voltaram ao valor padrão. O arquivo antigo foi mantido sem alterações em {0}</value>
+  </data>
+  <data name="Die_Favoriten_lie_en_sich_nicht_lesen_und_beginn_0a0682b7" xml:space="preserve">
+    <value>Não foi possível ler os favoritos, que começam vazios. O arquivo antigo foi mantido sem alterações em {0}</value>
+  </data>
+  <data name="Die_Suchlisten_lie_en_sich_nicht_lesen_und_begin_e81fcb12" xml:space="preserve">
+    <value>Não foi possível ler as listas de busca, que começam vazias. O arquivo antigo foi mantido sem alterações em {0}</value>
+  </data>
+  <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
+    <value>Não foi possível ler as partilhas, que começam vazias. O arquivo antigo foi mantido sem alterações em {0}</value>
+  </data>
 </root>

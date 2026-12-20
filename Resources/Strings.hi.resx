@@ -14615,4 +14615,19 @@
   <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
     <value>इस फ़ाइल में मॉडल से शोर कम करना पहले ही शामिल है।</value>
   </data>
+  <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
+    <value>सेटिंग्स पढ़ी नहीं जा सकीं, इसलिए डिफ़ॉल्ट मान लागू हैं। पुरानी फ़ाइल बिना बदलाव के {0} पर रखी है</value>
+  </data>
+  <data name="Einige_Einstellungen_lie_en_sich_nicht_lesen_und_86b373ec" xml:space="preserve">
+    <value>कुछ सेटिंग्स पढ़ी नहीं जा सकीं और फिर से डिफ़ॉल्ट पर हैं। पुरानी फ़ाइल बिना बदलाव के {0} पर रखी है</value>
+  </data>
+  <data name="Die_Favoriten_lie_en_sich_nicht_lesen_und_beginn_0a0682b7" xml:space="preserve">
+    <value>पसंदीदा पढ़े नहीं जा सके और खाली से शुरू होते हैं। पुरानी फ़ाइल बिना बदलाव के {0} पर रखी है</value>
+  </data>
+  <data name="Die_Suchlisten_lie_en_sich_nicht_lesen_und_begin_e81fcb12" xml:space="preserve">
+    <value>खोज सूचियाँ पढ़ी नहीं जा सकीं और खाली से शुरू होती हैं। पुरानी फ़ाइल बिना बदलाव के {0} पर रखी है</value>
+  </data>
+  <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
+    <value>साझाकरण पढ़े नहीं जा सके और खाली से शुरू होते हैं। पुरानी फ़ाइल बिना बदलाव के {0} पर रखी है</value>
+  </data>
 </root>
