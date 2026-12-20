@@ -6800,6 +6800,8 @@ Namespace ViewModels
             ThemeMode = "Dark"
             WindowButtonsSide = WindowButtonSideService.SideSystem
             AccentColor = "#F08A1A"
+            AccentStrength = New AppSettings().AccentStrength
+            UseCameraColorTable = New AppSettings().UseCameraColorTable
             ViewerOpenFitToWindow = True
             ViewerDoubleClickTarget = "Editor"
             EditorHomeTarget = "Back"
