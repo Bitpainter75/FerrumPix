@@ -14706,4 +14706,10 @@
   <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
     <value>Apilado de enfoque: escribiendo</value>
   </data>
+  <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
+    <value>Sin valor de diafragma</value>
+  </data>
+  <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
+    <value>Sin dimensiones</value>
+  </data>
 </root>

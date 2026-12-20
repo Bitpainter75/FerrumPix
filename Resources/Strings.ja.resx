@@ -14746,4 +14746,10 @@
   <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
     <value>深度合成: 書き込み中</value>
   </data>
+  <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
+    <value>絞り情報なし</value>
+  </data>
+  <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
+    <value>サイズ情報なし</value>
+  </data>
 </root>

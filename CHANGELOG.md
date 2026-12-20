@@ -52,3 +52,7 @@
   15 minutes, every hour, every 6 hours or daily, so photos that other computers put on a network
   share show up in search without pressing a button. Only new and changed files are read; it is off
   by default.
+
+- **The gallery timeline works with every sort order.** Sorted by rating it shows the stars, by
+  camera, type or favorite one mark per value, and ISO, aperture, width, height and size in ranges.
+  In camera folders, sorting by name shows number blocks like IMG_1000-1999 instead of one letter.

@@ -14750,4 +14750,10 @@
   <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
     <value>초점 스태킹: 쓰는 중</value>
   </data>
+  <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
+    <value>조리개 정보 없음</value>
+  </data>
+  <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
+    <value>크기 정보 없음</value>
+  </data>
 </root>

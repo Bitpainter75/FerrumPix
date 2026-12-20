@@ -14725,4 +14725,10 @@
   <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
     <value>Focus stack: writing</value>
   </data>
+  <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
+    <value>No aperture value</value>
+  </data>
+  <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
+    <value>No dimensions</value>
+  </data>
 </root>

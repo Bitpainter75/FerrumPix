@@ -14746,4 +14746,10 @@
   <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
     <value>Tarkennuspino: kirjoitetaan</value>
   </data>
+  <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
+    <value>Ei aukkoarvoa</value>
+  </data>
+  <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
+    <value>Ei kuvan mittoja</value>
+  </data>
 </root>

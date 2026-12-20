@@ -14746,4 +14746,10 @@
   <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
     <value>Stos ostrości: zapis</value>
   </data>
+  <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
+    <value>Bez wartości przysłony</value>
+  </data>
+  <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
+    <value>Bez wymiarów</value>
+  </data>
 </root>

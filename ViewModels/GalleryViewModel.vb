@@ -11695,65 +11695,254 @@ Namespace ViewModels
 
         ''' <summary>Baut die Segmente der Zeitleiste am rechten Galerierand passend zur AKTUELLEN
         ''' Sortierung aus Items: Datums-Sortierungen liefern Monats-Segmente (Grob-Marker nur beim
-        ''' Jahreswechsel), Namens-Sortierung Anfangsbuchstaben. Nothing bei Sortierungen ohne
-        ''' sinnvolle Achse (Größe, ISO, ...) - die View blendet die Leiste dann aus. Ein Durchlauf
+        ''' Jahreswechsel), Namens-Sortierung Anfangsbuchstaben und fuer Kameradateien Vorsilbe mit
+        ''' Nummernblock, Bewertung, Favorit, Kamera und Typ je Wert einen Abschnitt, ISO, Blende,
+        ''' Bildbreite, Bildhoehe und Groesse Baender (<see cref="TimelineMarkFor"/>). Ein Durchlauf
         ''' über die Liste (O(n), auch bei 30k Immich-Assets unkritisch); Ordner-Einträge am
         ''' Listenanfang zählen für die Positionen mit, bekommen aber kein Segment.</summary>
         Public Function BuildTimelineSegments() As List(Of Controls.GalleryTimelineSegment)
             If Items Is Nothing OrElse Items.Count = 0 Then Return Nothing
 
             Dim dateSelector As Func(Of ImageItem, DateTime?) = Nothing
-            Dim byName = False
             Select Case _sortMode
                 Case "FileModifiedAt" : dateSelector = Function(i) i.DateModified
                 Case "FileCreatedAt" : dateSelector = Function(i) i.FileCreatedAt
                 Case "ExifDateTaken" : dateSelector = Function(i) i.ExifDateTaken
                 Case "ExifDateModified" : dateSelector = Function(i) i.ExifDateModified
-                Case "Name" : byName = True
                 Case Else
-                    Return Nothing
+                    Return BuildKeyedTimelineSegments()
             End Select
 
             Dim segments As New List(Of Controls.GalleryTimelineSegment)()
             Dim lastMonthKey As Integer = Integer.MinValue
             Dim lastYear As Integer = Integer.MinValue
-            Dim lastLetter As String = Nothing
             For i = 0 To Items.Count - 1
                 Dim item = Items(i)
                 If item Is Nothing OrElse item.IsFolder OrElse item.IsParentFolderEntry Then Continue For
 
-                If byName Then
-                    Dim name = If(item.FileName, "")
-                    Dim letter = If(name.Length > 0 AndAlso Char.IsLetter(name(0)),
-                                    name.Substring(0, 1).ToUpperInvariant(), "#")
-                    If Not String.Equals(letter, lastLetter, StringComparison.Ordinal) Then
-                        lastLetter = letter
+                Dim value = dateSelector(item)
+                If Not value.HasValue OrElse value.Value = DateTime.MinValue Then
+                    If lastMonthKey <> -1 Then
+                        lastMonthKey = -1
                         segments.Add(New Controls.GalleryTimelineSegment With {
-                            .Label = letter, .DetailLabel = letter, .StartIndex = i})
+                            .Label = "", .DetailLabel = LocalizationService.T("Ohne Datum"), .StartIndex = i})
                     End If
-                Else
-                    Dim value = dateSelector(item)
-                    If Not value.HasValue OrElse value.Value = DateTime.MinValue Then
-                        If lastMonthKey <> -1 Then
-                            lastMonthKey = -1
-                            segments.Add(New Controls.GalleryTimelineSegment With {
-                                .Label = "", .DetailLabel = LocalizationService.T("Ohne Datum"), .StartIndex = i})
-                        End If
-                        Continue For
-                    End If
-                    Dim monthKey = value.Value.Year * 12 + value.Value.Month
-                    If monthKey <> lastMonthKey Then
-                        lastMonthKey = monthKey
-                        Dim label = If(value.Value.Year <> lastYear, value.Value.Year.ToString(Globalization.CultureInfo.CurrentUICulture), "")
-                        lastYear = value.Value.Year
-                        segments.Add(New Controls.GalleryTimelineSegment With {
-                            .Label = label,
-                            .DetailLabel = value.Value.ToString("MMMM yyyy", Globalization.CultureInfo.CurrentUICulture),
-                            .StartIndex = i})
-                    End If
+                    Continue For
+                End If
+                Dim monthKey = value.Value.Year * 12 + value.Value.Month
+                If monthKey <> lastMonthKey Then
+                    lastMonthKey = monthKey
+                    Dim label = If(value.Value.Year <> lastYear, value.Value.Year.ToString(Globalization.CultureInfo.CurrentUICulture), "")
+                    lastYear = value.Value.Year
+                    segments.Add(New Controls.GalleryTimelineSegment With {
+                        .Label = label,
+                        .DetailLabel = value.Value.ToString("MMMM yyyy", Globalization.CultureInfo.CurrentUICulture),
+                        .StartIndex = i})
                 End If
             Next
             Return If(segments.Count > 0, segments, Nothing)
+        End Function
+
+        ''' <summary>Was die Zeitleiste fuer einen Eintrag ausserhalb der Datumssortierungen zeigt.
+        ''' Gleicher <see cref="Key"/> heisst derselbe Abschnitt; ein neuer beginnt, wo der Schluessel
+        ''' wechselt (die Liste ist nach demselben Merkmal sortiert, gleiche Schluessel stehen also
+        ''' zusammen). <see cref="Label"/> ist die Marke an der Leiste, <see cref="Detail"/> der Text
+        ''' der Sprechblase. Bei Baendern (ISO, Blende, Masse, Groesse) traegt <see cref="Value"/> den
+        ''' Wert des Eintrags, und die Sprechblase nennt den kleinsten und den groessten Wert des
+        ''' Abschnitts (<see cref="FormatValue"/>); sonst ist Value NaN.</summary>
+        Private Structure TimelineMark
+            Public Key As String
+            Public Label As String
+            Public Detail As String
+            Public Value As Double
+            Public FormatValue As Func(Of Double, String)
+        End Structure
+
+        ''' <summary>Die Zeitleiste fuer alle Sortierungen ausser dem Datum: ein Abschnitt je
+        ''' Schluessel aus <see cref="TimelineMarkFor"/>.</summary>
+        Private Function BuildKeyedTimelineSegments() As List(Of Controls.GalleryTimelineSegment)
+            Dim numbering = If(_sortMode = "Name", CameraNumberingSteps(), Nothing)
+            Dim segments As New List(Of Controls.GalleryTimelineSegment)()
+            Dim lastKey As String = Nothing
+            Dim current As TimelineMark = Nothing
+            Dim low = Double.NaN, high = Double.NaN
+            Dim closeBand = Sub()
+                                If segments.Count = 0 OrElse current.FormatValue Is Nothing OrElse Double.IsNaN(low) Then Return
+                                segments(segments.Count - 1).DetailLabel =
+                                    If(low = high, current.FormatValue(low),
+                                       String.Format(Globalization.CultureInfo.CurrentUICulture, LocalizationService.T("{0} bis {1}"),
+                                                     current.FormatValue(low), current.FormatValue(high)))
+                            End Sub
+            For i = 0 To Items.Count - 1
+                Dim item = Items(i)
+                If item Is Nothing OrElse item.IsFolder OrElse item.IsParentFolderEntry Then Continue For
+                Dim mark = TimelineMarkFor(item, numbering)
+                If Not String.Equals(mark.Key, lastKey, StringComparison.Ordinal) Then
+                    closeBand()
+                    lastKey = mark.Key
+                    current = mark
+                    low = Double.NaN : high = Double.NaN
+                    segments.Add(New Controls.GalleryTimelineSegment With {
+                        .Label = If(mark.Label, ""), .DetailLabel = If(mark.Detail, ""), .StartIndex = i})
+                End If
+                If Not Double.IsNaN(mark.Value) Then
+                    low = If(Double.IsNaN(low), mark.Value, Math.Min(low, mark.Value))
+                    high = If(Double.IsNaN(high), mark.Value, Math.Max(high, mark.Value))
+                End If
+            Next
+            closeBand()
+            Return If(segments.Count > 0, segments, Nothing)
+        End Function
+
+        ''' <summary>Vorsilbe und Nummer eines Kameradateinamens: ein bis fuenf Buchstaben oder
+        ''' Unterstriche, dann mindestens drei Ziffern (IMG_0001, DSC_1234, _DSC1234, DSCF0042,
+        ''' P1010001).</summary>
+        Private Shared ReadOnly CameraFileNamePattern As New Regex("^([A-Za-z_]{1,5})([0-9]{3,9})", RegexOptions.Compiled Or RegexOptions.CultureInvariant)
+
+        ''' <summary>So viele Dateien muessen eine Vorsilbe tragen, damit die Leiste sie in
+        ''' Nummernbloecke teilt; einzelne Namen wie "Bild001" bleiben beim Anfangsbuchstaben.</summary>
+        Private Const CameraNumberingMinimumFiles As Integer = 20
+
+        ''' <summary>Je Vorsilbe (gross geschrieben) die Breite der Nummernbloecke: 100, bei weiter
+        ''' Spanne 1000 oder mehr, so dass eine Vorsilbe hoechstens rund dreissig Bloecke bekommt.
+        ''' Nur Vorsilben mit mindestens <see cref="CameraNumberingMinimumFiles"/> Dateien.</summary>
+        Private Function CameraNumberingSteps() As Dictionary(Of String, Long)
+            Dim ranges As New Dictionary(Of String, (Count As Integer, Low As Long, High As Long))(StringComparer.Ordinal)
+            For Each item In Items
+                If item Is Nothing OrElse item.IsFolder OrElse item.IsParentFolderEntry Then Continue For
+                Dim match = CameraFileNamePattern.Match(If(item.FileName, ""))
+                If Not match.Success Then Continue For
+                Dim prefix = match.Groups(1).Value.ToUpperInvariant()
+                Dim number = Long.Parse(match.Groups(2).Value, Globalization.CultureInfo.InvariantCulture)
+                Dim range As (Count As Integer, Low As Long, High As Long) = Nothing
+                If ranges.TryGetValue(prefix, range) Then
+                    ranges(prefix) = (range.Count + 1, Math.Min(range.Low, number), Math.Max(range.High, number))
+                Else
+                    ranges(prefix) = (1, number, number)
+                End If
+            Next
+            Dim steps As New Dictionary(Of String, Long)(StringComparer.Ordinal)
+            For Each pair In ranges
+                If pair.Value.Count < CameraNumberingMinimumFiles Then Continue For
+                Dim [step] = 100L
+                While (pair.Value.High - pair.Value.Low) \ [step] > 30
+                    [step] *= 10
+                End While
+                steps(pair.Key) = [step]
+            Next
+            Return steps
+        End Function
+
+        ''' <summary>Blendenzahlen der vollen Stufen ab f/0.5 (Stufe -2) fuer die Marken.</summary>
+        Private Shared ReadOnly FullStopApertures As String() = {"0.5", "0.7", "1", "1.4", "2", "2.8", "4", "5.6", "8", "11", "16", "22", "32", "45", "64", "90"}
+
+        ''' <summary>Grenzen der Baender nach Dateigroesse in Bytes: 1, 2, 5 je Zehnerpotenz, von
+        ''' 10 KB bis 500 KB, dann von 1 MB bis 5 GB (so stehen an der Leiste runde Zahlen).</summary>
+        Private Shared ReadOnly FileSizeBands As Long() = BuildFileSizeBands()
+
+        Private Shared Function BuildFileSizeBands() As Long()
+            Dim bands As New List(Of Long)()
+            For Each unit In {10L * 1024, 100L * 1024, 1024L * 1024, 10L * 1024 * 1024, 100L * 1024 * 1024, 1024L * 1024 * 1024}
+                bands.Add(unit) : bands.Add(unit * 2) : bands.Add(unit * 5)
+            Next
+            Return bands.ToArray()
+        End Function
+
+        ''' <summary>Der Abschnitt eines Eintrags fuer die aktuelle Sortierung (ausser Datum).
+        ''' <paramref name="numbering"/>: bei Name die Vorsilben mit Nummernbloecken
+        ''' (<see cref="CameraNumberingSteps"/>).</summary>
+        Private Function TimelineMarkFor(item As ImageItem, numbering As Dictionary(Of String, Long)) As TimelineMark
+            Dim culture = Globalization.CultureInfo.CurrentUICulture
+            Dim invariant = Globalization.CultureInfo.InvariantCulture
+            Dim mark As New TimelineMark With {.Value = Double.NaN}
+            Select Case _sortMode
+                Case "Rating"
+                    Dim stars = Math.Max(0, item.Rating)
+                    mark.Key = "rating:" & stars.ToString(invariant)
+                    mark.Label = stars.ToString(culture)
+                    mark.Detail = If(stars = 0, LocalizationService.T("Ohne Bewertung"),
+                                     If(stars = 1, "1 " & LocalizationService.T("Stern"),
+                                        stars.ToString(culture) & " " & LocalizationService.T("Sterne")))
+                Case "Favorite"
+                    mark.Key = If(item.IsFavorite, "fav:1", "fav:0")
+                    mark.Label = If(item.IsFavorite, LocalizationService.T("Favoriten"), LocalizationService.T("Kein Favorit"))
+                    mark.Detail = mark.Label
+                Case "Camera"
+                    Dim camera = If(item.ExifCamera, "").Trim()
+                    mark.Key = "cam:" & camera.ToUpperInvariant()
+                    mark.Detail = If(camera.Length > 0, camera, LocalizationService.T("Ohne Kameraangabe"))
+                    mark.Label = If(camera.Length > 14, camera.Substring(0, 12) & "..", camera)
+                Case "Type"
+                    Dim ext = If(item.ExtensionLower, "").TrimStart("."c).ToUpperInvariant()
+                    mark.Key = "type:" & ext
+                    mark.Label = ext
+                    mark.Detail = If(ext.Length > 0, ext, LocalizationService.T("Ohne Dateiendung"))
+                Case "Iso"
+                    If Not item.ExifIso.HasValue OrElse item.ExifIso.Value <= 0 Then
+                        mark.Key = "iso:none" : mark.Label = "" : mark.Detail = LocalizationService.T("Ohne ISO-Angabe")
+                    Else
+                        ' Volle Stufen ab ISO 100: 100, 200, 400 ...
+                        Dim band = CInt(Math.Floor(Math.Log(item.ExifIso.Value / 100.0, 2.0) + 0.000001))
+                        mark.Key = "iso:" & band.ToString(invariant)
+                        mark.Label = CLng(Math.Round(100.0 * Math.Pow(2.0, band))).ToString(culture)
+                        mark.Value = item.ExifIso.Value
+                        mark.FormatValue = Function(v) "ISO " & CLng(v).ToString(culture)
+                    End If
+                Case "Aperture"
+                    If Not item.ExifAperture.HasValue OrElse item.ExifAperture.Value <= 0 Then
+                        mark.Key = "f:none" : mark.Label = "" : mark.Detail = LocalizationService.T("Ohne Blendenangabe")
+                    Else
+                        ' Volle Stufen: Blendenzahl Wurzel 2 hoch Stufe, zur naechsten gerundet.
+                        Dim stopIndex = CInt(Math.Round(2.0 * Math.Log(item.ExifAperture.Value, 2.0)))
+                        stopIndex = Math.Max(-2, Math.Min(FullStopApertures.Length - 3, stopIndex))
+                        mark.Key = "f:" & stopIndex.ToString(invariant)
+                        mark.Label = "f/" & FullStopApertures(stopIndex + 2)
+                        mark.Value = item.ExifAperture.Value
+                        mark.FormatValue = Function(v) "f/" & v.ToString("0.#", invariant)
+                    End If
+                Case "Width", "Height"
+                    Dim pixels = If(_sortMode = "Width", item.ImageWidth, item.ImageHeight)
+                    If pixels <= 0 Then
+                        mark.Key = "px:none" : mark.Label = "" : mark.Detail = LocalizationService.T("Ohne Bildmaße")
+                    Else
+                        Dim band = pixels \ 1000
+                        mark.Key = "px:" & band.ToString(invariant)
+                        mark.Label = (band * 1000).ToString(culture)
+                        mark.Value = pixels
+                        mark.FormatValue = Function(v) CLng(v).ToString(culture) & " px"
+                    End If
+                Case "Size"
+                    Dim band = 0
+                    While band < FileSizeBands.Length AndAlso item.FileSize >= FileSizeBands(band)
+                        band += 1
+                    End While
+                    mark.Key = "size:" & band.ToString(invariant)
+                    mark.Label = If(band = 0, "0", CardImportService.FormatBytes(FileSizeBands(band - 1)))
+                    mark.Value = item.FileSize
+                    mark.FormatValue = Function(v) CardImportService.FormatBytes(CLng(v))
+                Case Else
+                    ' Name: Anfangsbuchstabe; Kameradateien mit haeufiger Vorsilbe in Nummernbloecken.
+                    Dim name = If(item.FileName, "")
+                    Dim match = CameraFileNamePattern.Match(name)
+                    Dim [step] As Long
+                    If match.Success AndAlso numbering IsNot Nothing AndAlso
+                       numbering.TryGetValue(match.Groups(1).Value.ToUpperInvariant(), [step]) Then
+                        Dim digits = match.Groups(2).Value
+                        ' Klammern noetig: in VB bindet * staerker als \.
+                        Dim first = (Long.Parse(digits, invariant) \ [step]) * [step]
+                        Dim width = digits.Length
+                        Dim prefix = match.Groups(1).Value
+                        mark.Key = "num:" & prefix.ToUpperInvariant() & ":" & first.ToString(invariant)
+                        mark.Label = first.ToString(invariant).PadLeft(width, "0"c)
+                        mark.Detail = prefix & mark.Label & "-" & (first + [step] - 1).ToString(invariant).PadLeft(width, "0"c)
+                    Else
+                        Dim letter = If(name.Length > 0 AndAlso Char.IsLetter(name(0)), name.Substring(0, 1).ToUpperInvariant(), "#")
+                        mark.Key = "name:" & letter
+                        mark.Label = letter
+                        mark.Detail = letter
+                    End If
+            End Select
+            Return mark
         End Function
 
         Public Sub SetDisplayWindow(firstIndex As Integer, lastIndex As Integer, itemSlotHeight As Double, columns As Integer)

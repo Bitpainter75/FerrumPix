@@ -14750,4 +14750,10 @@
   <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
     <value>फ़ोकस स्टैकिंग: लिखी जा रही है</value>
   </data>
+  <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
+    <value>एपर्चर मान नहीं</value>
+  </data>
+  <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
+    <value>आयाम नहीं</value>
+  </data>
 </root>

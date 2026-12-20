@@ -14724,4 +14724,10 @@
   <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
     <value>Fokusstapel: schreiben</value>
   </data>
+  <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
+    <value>Ohne Blendenangabe</value>
+  </data>
+  <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
+    <value>Ohne Bildmaße</value>
+  </data>
 </root>
