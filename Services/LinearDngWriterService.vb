@@ -63,6 +63,10 @@ Namespace Services
     ''' skaliert; Gleitkomma steht deshalb mit dem Weiss 32767 in der Datei, das ist ein Bit mehr als
     ''' 16383.
     '''
+    ''' AB WERK 16 Bit Ganzzahl (<see cref="DefaultSampleFormat"/>) mit 4 Blenden Kopfraum
+    ''' (<see cref="DefaultHeadroomStops"/>): in unserer Kette am genauesten, gemessen in M0. Die
+    ''' Gleitkommaformen bleiben als Wahl fuer kleinere Dateien.
+    '''
     ''' DER AUFBAU ist eine TIFF-Datei mit einem einzigen Verzeichnis (das Vollbild, NewSubFileType 0,
     ''' ohne Vorschau), dem Aufnahmeverzeichnis und dem Ort. Gebaut wird sie hier selbst mit
     ''' <see cref="GeotagService.BuildIfd"/>, nicht ueber LibTiff.NET: dessen DNG-Felder muessten ueber
@@ -92,6 +96,13 @@ Namespace Services
 
         ''' <summary>Das Weiss der Gleitkommawerte, siehe Kopf der Klasse.</summary>
         Public Const FloatWhiteLevel As Integer = 32767
+
+        ''' <summary>Die Form ab Werk: 16 Bit Ganzzahl, unkomprimiert.</summary>
+        Public Const DefaultSampleFormat As LinearDngSampleFormat = LinearDngSampleFormat.UInt16
+
+        ''' <summary>Der Kopfraum ab Werk in Blendenstufen; er fasst jede Reihe im Bestand mit der
+        ''' mittleren Stufe als Bezug (M0).</summary>
+        Public Const DefaultHeadroomStops As Integer = 4
 
         Private Const TagNewSubFileType As Integer = 254
         Private Const TagImageWidth As Integer = 256
@@ -133,6 +144,13 @@ Namespace Services
         ''' <summary>Ungefaehre Rohgroesse eines Streifens: gross genug fuer eine kurze Tabelle, klein
         ''' genug, dass ein Leser nicht das ganze Bild auf einmal entpackt.</summary>
         Private Const StripBytesTarget As Integer = 1 << 20
+
+        ''' <summary>Schreibt <paramref name="image"/> in der Form und mit dem Kopfraum ab Werk
+        ''' (<see cref="DefaultSampleFormat"/>, <see cref="DefaultHeadroomStops"/>).</summary>
+        Public Shared Function Write(targetPath As String, image As LinearDngImage,
+                                     Optional cancellation As CancellationToken = Nothing) As Boolean
+            Return Write(targetPath, image, DefaultSampleFormat, DefaultHeadroomStops, cancellation)
+        End Function
 
         ''' <summary>Schreibt <paramref name="image"/> als lineare DNG nach <paramref name="targetPath"/>.
         ''' False bei ungueltigem Bild, Fehler oder Abbruch; dann liegt am Ziel, was vorher dort lag, und
