@@ -14606,15 +14606,6 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
     <value>Bunu istediğiniz zaman Ayarlar, Düzenleyici altında değiştirebilirsiniz.</value>
   </data>
-  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
-    <value>Objektif düzeltmesini uygula</value>
-  </data>
-  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
-    <value>Bozulma, vinyet ve renk saçakları DNG'ye işlenir. Dosya bunu kaydeder; böylece açılırken hiçbir profil ikinci kez uygulanmaz. Yalnızca RAW dosyaları dönüştürülür.</value>
-  </data>
-  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
-    <value>Bu dosyada model ile gürültü azaltma zaten uygulanmış.</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>Ayarlar okunamadı, varsayılan değerler geçerli. Eski dosya değiştirilmeden {0} konumunda duruyor</value>
   </data>
@@ -14630,134 +14621,11 @@
   <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
     <value>Paylaşımlar okunamadı ve boş başlıyor. Eski dosya değiştirilmeden {0} konumunda duruyor</value>
   </data>
-  <data name="Zu_HDR_zusammenf_gen_10377555" xml:space="preserve">
-    <value>HDR olarak birleştir</value>
-  </data>
-  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_90e28b99" xml:space="preserve">
-    <value>Çekimler, ardından her raw dosyası gibi banyo edilebilen doğrusal bir DNG olarak birleştirilir.</value>
-  </data>
-  <data name="Bezugsaufnahme_b2266d01" xml:space="preserve">
-    <value>Referans çekim</value>
-  </data>
-  <data name="Ihre_Mittelt_ne_und_ihr_Rezept_gelten_f_r_das_Er_489822ef" xml:space="preserve">
-    <value>Orta tonları ve düzenlemesi sonuca uygulanır; onun beş stop üstüne kadar ışık korunur</value>
-  </data>
-  <data name="Geister_entfernen_e72f0f4a" xml:space="preserve">
-    <value>Hayaletleri kaldır</value>
-  </data>
-  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_d8092c2d" xml:space="preserve">
-    <value>Çekimler arasında hareket eden kısım yalnızca referans çekimden alınır</value>
-  </data>
-  <data name="Zusammenf_gen_e6fad6c3" xml:space="preserve">
-    <value>Birleştir</value>
-  </data>
-  <data name="Ziel_0_85926175" xml:space="preserve">
-    <value>Hedef: {0}</value>
-  </data>
-  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
-    <value>HDR için en az iki raw çekim seçilmelidir.</value>
-  </data>
-  <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
-    <value>Raw olarak okunamıyor: {0}</value>
-  </data>
-  <data name="Die_Aufnahmen_stammen_nicht_von_derselben_Kamera_6b526c5a" xml:space="preserve">
-    <value>Çekimler aynı fotoğraf makinesinden değil.</value>
-  </data>
-  <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
-    <value>Çekimlerin boyutları aynı değil.</value>
-  </data>
-  <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
-    <value>Sunucudaki görüntüler için yerel bir klasör açın; sonuç orada oluşturulur.</value>
-  </data>
-  <data name="0_Aufnahmen_1_je_2_x_3_Punkte_955dac21" xml:space="preserve">
-    <value>{0} çekim, {1}, her biri {2} x {3} piksel</value>
-  </data>
-  <data name="Speicherbedarf_rund_0_GB_frei_1_GB_3189d85d" xml:space="preserve">
-    <value>Gereken bellek yaklaşık {0} GB, boş {1} GB</value>
-  </data>
-  <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
-    <value>Gereken bellek yaklaşık {0} GB</value>
-  </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
-    <value>Boş bellek muhtemelen yetmeyecek. Diğer programları kapatın veya daha az çekim seçin.</value>
-  </data>
-  <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
-    <value>Referans çekimden beş stoptan fazla parlak ışık kırpılır. Daha koyu bir referans çekim seçin.</value>
-  </data>
-  <data name="HDR_konnte_nicht_erstellt_werden_a44e2530" xml:space="preserve">
-    <value>HDR oluşturulamadı</value>
-  </data>
-  <data name="HDR_wartet_auf_den_laufenden_Auftrag_6e7e442f" xml:space="preserve">
-    <value>HDR çalışan işi bekliyor</value>
-  </data>
-  <data name="HDR_abgebrochen_be3c5255" xml:space="preserve">
-    <value>HDR iptal edildi</value>
-  </data>
-  <data name="HDR_gespeichert_0_408ea841" xml:space="preserve">
-    <value>HDR kaydedildi: {0}</value>
-  </data>
-  <data name="HDR_Aufnahme_0_von_1_lesen_b4a2dda9" xml:space="preserve">
-    <value>HDR: çekim {0}/{1} okunuyor</value>
-  </data>
-  <data name="HDR_Aufnahme_0_von_1_ausrichten_b9cb151f" xml:space="preserve">
-    <value>HDR: çekim {0}/{1} hizalanıyor</value>
-  </data>
-  <data name="HDR_Aufnahme_0_von_1_mischen_1ff6acf2" xml:space="preserve">
-    <value>HDR: çekim {0}/{1} karıştırılıyor</value>
-  </data>
-  <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
-    <value>HDR: yazılıyor</value>
-  </data>
-  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
-    <value>{0} çekimin hizalaması belirsiz kaldı; kenarlar çift görünebilir.</value>
-  </data>
-  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
-    <value>Alanın yalnızca %{0} kadarı tüm çekimlerde var; kenarı kırpmak faydalı olur.</value>
-  </data>
-  <data name="Zu_Fokusstapel_zusammenf_gen_4f59a61a" xml:space="preserve">
-    <value>Odak istifleme olarak birleştir</value>
-  </data>
-  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_2a22b4c2" xml:space="preserve">
-    <value>Çekimler, her yerde en net noktayı taşıyan ve ardından her raw dosyası gibi banyo edilebilen doğrusal bir DNG olarak birleştirilir.</value>
-  </data>
-  <data name="Ihr_Ausschnitt_ihre_Helligkeit_und_ihr_Rezept_ge_13b38982" xml:space="preserve">
-    <value>Kadrajı, parlaklığı ve düzenlemesi sonuca uygulanır</value>
-  </data>
-  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_RAW_ec1de84d" xml:space="preserve">
-    <value>Odak istifleme için en az iki raw çekim seçilmelidir.</value>
-  </data>
-  <data name="Fokusstapel_konnte_nicht_erstellt_werden_03dfb648" xml:space="preserve">
-    <value>Odak istifleme oluşturulamadı</value>
-  </data>
-  <data name="Fokusstapel_wartet_auf_den_laufenden_Auftrag_f7ce2909" xml:space="preserve">
-    <value>Odak istifleme çalışan işi bekliyor</value>
-  </data>
-  <data name="Fokusstapel_abgebrochen_c2f32d6f" xml:space="preserve">
-    <value>Odak istifleme iptal edildi</value>
-  </data>
-  <data name="Fokusstapel_gespeichert_0_7c736f37" xml:space="preserve">
-    <value>Odak istifleme kaydedildi: {0}</value>
-  </data>
-  <data name="Fokusstapel_Aufnahme_0_von_1_lesen_a7000ff0" xml:space="preserve">
-    <value>Odak istifleme: çekim {0}/{1} okunuyor</value>
-  </data>
-  <data name="Fokusstapel_Aufnahme_0_von_1_ausrichten_e476c0f9" xml:space="preserve">
-    <value>Odak istifleme: çekim {0}/{1} hizalanıyor</value>
-  </data>
-  <data name="Fokusstapel_Aufnahme_0_von_1_mischen_a7c779c3" xml:space="preserve">
-    <value>Odak istifleme: çekim {0}/{1} karıştırılıyor</value>
-  </data>
-  <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
-    <value>Odak istifleme: yazılıyor</value>
-  </data>
   <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
     <value>Diyafram değeri yok</value>
   </data>
   <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
     <value>Boyut bilgisi yok</value>
-  </data>
-  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
-    <value>Çekimler arasında hareket eden şey, sonuçta referans çekimdeki gibi görünür</value>
   </data>
   <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
     <value>Nesne sola döndürüldü</value>

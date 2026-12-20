@@ -14560,15 +14560,6 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
     <value>可以随时在“设置”的“编辑器”中更改。</value>
   </data>
-  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
-    <value>写入镜头校正</value>
-  </data>
-  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
-    <value>畸变、暗角和色边会写入 DNG。文件会记录这一点，打开时不会再次应用配置文件。仅转换 RAW 文件。</value>
-  </data>
-  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
-    <value>此文件已包含模型降噪。</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>无法读取设置，现使用默认值。旧文件原样保留在 {0}</value>
   </data>
@@ -14584,134 +14575,11 @@
   <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
     <value>无法读取分享，分享列表从空开始。旧文件原样保留在 {0}</value>
   </data>
-  <data name="Zu_HDR_zusammenf_gen_10377555" xml:space="preserve">
-    <value>合并为 HDR</value>
-  </data>
-  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_90e28b99" xml:space="preserve">
-    <value>这些照片将合并为一个线性 DNG，之后可以像任何 RAW 文件一样冲印。</value>
-  </data>
-  <data name="Bezugsaufnahme_b2266d01" xml:space="preserve">
-    <value>参考照片</value>
-  </data>
-  <data name="Ihre_Mittelt_ne_und_ihr_Rezept_gelten_f_r_das_Er_489822ef" xml:space="preserve">
-    <value>其中间调和编辑应用于结果；保留比它亮最多五档的光线</value>
-  </data>
-  <data name="Geister_entfernen_e72f0f4a" xml:space="preserve">
-    <value>去除鬼影</value>
-  </data>
-  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_d8092c2d" xml:space="preserve">
-    <value>照片之间移动的部分只取自参考照片</value>
-  </data>
-  <data name="Zusammenf_gen_e6fad6c3" xml:space="preserve">
-    <value>合并</value>
-  </data>
-  <data name="Ziel_0_85926175" xml:space="preserve">
-    <value>目标：{0}</value>
-  </data>
-  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
-    <value>HDR 至少需要选择两张 RAW 照片。</value>
-  </data>
-  <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
-    <value>无法作为 RAW 读取：{0}</value>
-  </data>
-  <data name="Die_Aufnahmen_stammen_nicht_von_derselben_Kamera_6b526c5a" xml:space="preserve">
-    <value>这些照片不是同一台相机拍摄的。</value>
-  </data>
-  <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
-    <value>这些照片的尺寸不同。</value>
-  </data>
-  <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
-    <value>对于服务器上的图片，请打开一个本地文件夹；结果将在那里创建。</value>
-  </data>
-  <data name="0_Aufnahmen_1_je_2_x_3_Punkte_955dac21" xml:space="preserve">
-    <value>{0} 张照片，{1}，每张 {2} x {3} 像素</value>
-  </data>
-  <data name="Speicherbedarf_rund_0_GB_frei_1_GB_3189d85d" xml:space="preserve">
-    <value>所需内存约 {0} GB，可用 {1} GB</value>
-  </data>
-  <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
-    <value>所需内存约 {0} GB</value>
-  </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
-    <value>可用内存可能不足。请关闭其他程序或选择更少的照片。</value>
-  </data>
-  <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
-    <value>比参考照片亮五档以上的光线将被截断。请选择更暗的参考照片。</value>
-  </data>
-  <data name="HDR_konnte_nicht_erstellt_werden_a44e2530" xml:space="preserve">
-    <value>无法创建 HDR</value>
-  </data>
-  <data name="HDR_wartet_auf_den_laufenden_Auftrag_6e7e442f" xml:space="preserve">
-    <value>HDR 正在等待当前任务</value>
-  </data>
-  <data name="HDR_abgebrochen_be3c5255" xml:space="preserve">
-    <value>HDR 已取消</value>
-  </data>
-  <data name="HDR_gespeichert_0_408ea841" xml:space="preserve">
-    <value>HDR 已保存：{0}</value>
-  </data>
-  <data name="HDR_Aufnahme_0_von_1_lesen_b4a2dda9" xml:space="preserve">
-    <value>HDR：正在读取第 {0} 张，共 {1} 张</value>
-  </data>
-  <data name="HDR_Aufnahme_0_von_1_ausrichten_b9cb151f" xml:space="preserve">
-    <value>HDR：正在对齐第 {0} 张，共 {1} 张</value>
-  </data>
-  <data name="HDR_Aufnahme_0_von_1_mischen_1ff6acf2" xml:space="preserve">
-    <value>HDR：正在混合第 {0} 张，共 {1} 张</value>
-  </data>
-  <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
-    <value>HDR：正在写入</value>
-  </data>
-  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
-    <value>{0} 张照片的对齐不确定；边缘可能出现重影。</value>
-  </data>
-  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
-    <value>只有 {0}% 的区域出现在所有照片中；建议裁掉边缘。</value>
-  </data>
-  <data name="Zu_Fokusstapel_zusammenf_gen_4f59a61a" xml:space="preserve">
-    <value>合并为景深合成</value>
-  </data>
-  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_2a22b4c2" xml:space="preserve">
-    <value>这些照片将合并为一个线性 DNG，每处都取最清晰的部分，之后可以像任何 RAW 文件一样冲印。</value>
-  </data>
-  <data name="Ihr_Ausschnitt_ihre_Helligkeit_und_ihr_Rezept_ge_13b38982" xml:space="preserve">
-    <value>其取景、亮度和编辑应用于结果</value>
-  </data>
-  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_RAW_ec1de84d" xml:space="preserve">
-    <value>景深合成至少需要选择两张 RAW 照片。</value>
-  </data>
-  <data name="Fokusstapel_konnte_nicht_erstellt_werden_03dfb648" xml:space="preserve">
-    <value>无法创建景深合成</value>
-  </data>
-  <data name="Fokusstapel_wartet_auf_den_laufenden_Auftrag_f7ce2909" xml:space="preserve">
-    <value>景深合成正在等待当前任务</value>
-  </data>
-  <data name="Fokusstapel_abgebrochen_c2f32d6f" xml:space="preserve">
-    <value>景深合成已取消</value>
-  </data>
-  <data name="Fokusstapel_gespeichert_0_7c736f37" xml:space="preserve">
-    <value>景深合成已保存：{0}</value>
-  </data>
-  <data name="Fokusstapel_Aufnahme_0_von_1_lesen_a7000ff0" xml:space="preserve">
-    <value>景深合成：正在读取第 {0} 张，共 {1} 张</value>
-  </data>
-  <data name="Fokusstapel_Aufnahme_0_von_1_ausrichten_e476c0f9" xml:space="preserve">
-    <value>景深合成：正在对齐第 {0} 张，共 {1} 张</value>
-  </data>
-  <data name="Fokusstapel_Aufnahme_0_von_1_mischen_a7c779c3" xml:space="preserve">
-    <value>景深合成：正在混合第 {0} 张，共 {1} 张</value>
-  </data>
-  <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
-    <value>景深合成：正在写入</value>
-  </data>
   <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
     <value>无光圈信息</value>
   </data>
   <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
     <value>无尺寸信息</value>
-  </data>
-  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
-    <value>拍摄之间移动的内容在结果中与参考照片中一致</value>
   </data>
   <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
     <value>对象已向左旋转</value>

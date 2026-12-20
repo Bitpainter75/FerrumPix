@@ -1391,8 +1391,6 @@ Namespace Services
                                                            wahl As LensDataService.Wahl) As LensDataService.Korrektur
             ' Lineares Licht kommt ohne Kamera und Objektiv; ein Profil gehoerte zu keinen Daten.
             If IsLinearLightSource(path) Then Return Nothing
-            ' Eine eigene lineare DNG mit eingerechneter Korrektur: ein Profil korrigierte doppelt.
-            If OwnLinearDngLensCorrected(path) Then Return Nothing
             Try
                 Dim vorgabe = AppSettingsService.Load().LensCorrectionEnabled
                 Dim modell = If(wahl IsNot Nothing, wahl.LensModel, "")
@@ -4339,14 +4337,6 @@ Namespace Services
                 ' Die motivabhaengige Weisspunkt-Nachfuehrung aus, siehe AdjustMaximumThreshold.
                 If _setAdjustMaximumThr IsNot Nothing Then _setAdjustMaximumThr.Invoke(handle, AdjustMaximumThreshold)
 
-                ' EIGENE LINEARE DNG (LinearDngWriterService): das Weiss der Bezugsaufnahme liegt um den
-                ' Kopfraum unter dem Weiss der Datei. Er geht wie das Entklemmen in die Normierung, die
-                ' Rampe hebt dann Belichtung UND Schwarzabzug passend an; ueber den Regler Belichtung
-                ' schrumpfte der Schwarzabzug nur mit der halben Rate, und die Tiefen kamen dunkler. Erst
-                ' hier, nach der Wahl des Lichtermodus; bei jeder anderen Datei ist der Kopfraum 0.
-                Dim ownHeadroom = If(linearMoeglich, OwnLinearDngHeadroomStops(path), 0)
-                If ownHeadroom > 0 Then normalization *= 2.0 ^ ownHeadroom
-
                 ' IM KAMERARAUM ENTWICKELN, wenn die Lichter rekonstruiert werden sollen: nur dort ist
                 ' noch zu erkennen, welcher Sensorkanal geklemmt hat (RawDecodeServiceHighlights.vb).
                 ' Die Matrix nach sRGB wenden wir danach selbst an - dieselbe, die LibRaw sonst nahm
@@ -5873,16 +5863,6 @@ Namespace Services
                 ' Sensormuster heisst roh; alles andere behaelt LibRaws Gammaausgabe.
                 If decisive = ColorFilterArrayInterpretation Then Return False
 
-                ' AUSNAHME FUER DIE EIGENEN LINEAREN DNGs (LinearDngWriterService): lineares Kamera-RGB
-                ' mit Matrix und Aufnahmeweiss, erkannt am eigenen Herkunftsfeld, das fremde Dateien nicht
-                ' tragen. Bis zu diesem Schreiber gab es keine solche Datei, ein bestehendes Aussehen
-                ' aendert sich also nicht.
-                If decisive = LinearRawInterpretation AndAlso LinearDngWriterService.IsOwnLinearDng(directories) Then
-                    DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
-                        $"{IO.Path.GetFileName(path)}: eigene lineare DNG, laeuft durch die Basisstufe")
-                    Return False
-                End If
-
                 ' AUSNAHME FUER TELEFON-DNGS: LinearRaw mit der Helligkeitskarte des Telefons ist
                 ' lineares Kameralicht und kein fertiges Bild. An der Gammaausgabe kamen die sechs
                 ' Samsung-DNGs des Bestands im Mittel 2,0 EV unter dem Referenzprogramm heraus, die vom
@@ -6051,22 +6031,11 @@ Namespace Services
             Return CameraBaseExposureForDevelopment(path, chdkVersion) + levelEv
         End Function
 
-        ''' <summary>Der Anteil von <see cref="BaseExposureForDevelopment"/>, der an der Kamera haengt.
-        ''' Mit <paramref name="assumeTable"/> gerechnet, als waere die Kameratabelle eingeschaltet,
-        ''' gleich wie die Einstellung steht: fuer das Herkunftsfeld einer linearen DNG, das unabhaengig
-        ''' von der Einstellung beim Schreiben stimmen muss.</summary>
-        Private Shared Function CameraBaseExposureForDevelopment(path As String, chdkVersion As Integer,
-                                                                 Optional assumeTable As Boolean = False) As Double
+        ''' <summary>Der Anteil von <see cref="BaseExposureForDevelopment"/>, der an der Kamera haengt.</summary>
+        Private Shared Function CameraBaseExposureForDevelopment(path As String, chdkVersion As Integer) As Double
             ' Lineares Licht: keine Grundbelichtung, weder die feste noch eine je Kamera (siehe
             ' LinearBaseExposureEv).
             If IsLinearLightSource(path) Then Return LinearBaseExposureEv
-            ' Eine eigene lineare DNG: die Grundbelichtung ihrer Bezugsaufnahme, wie diese sie aus der
-            ' Kameratabelle bekam. Ueber Marke und Modell allein bekaeme sie bei einer Kamera ohne
-            ' Eintrag den Wert einer Kamera-DNG, gemessen an einer 500D 0,26 EV daneben.
-            Dim own = OwnLinearDngInfoOf(path)
-            If own.HasCameraBaseOffset Then
-                Return If(assumeTable OrElse AppSettingsService.Load().UseCameraBaselineTable, BaseExposureEv + own.CameraBaseOffset, BaseExposureEv)
-            End If
             ' Telefon-DNG in der Fassung 1: auch keine. Wie hell sie gemeint ist, steht ganz in ihrem
             ' BaselineExposure, und das liegt im Regler; mit der festen Grundbelichtung dazu lagen die
             ' sieben Dateien des Bestands 0,4 bis 0,6 EV ueber dem Referenzprogramm. Haengt nicht an der
@@ -6075,7 +6044,7 @@ Namespace Services
                 Return PhoneDngBaseExposureEv
             End If
             Try
-                If Not assumeTable AndAlso Not AppSettingsService.Load().UseCameraBaselineTable Then Return BaseExposureEv
+                If Not AppSettingsService.Load().UseCameraBaselineTable Then Return BaseExposureEv
                 ' CHDK IN DER FASSUNG 1: ein Wert fuer alle Modelle, vor der Tabelle (siehe
                 ' ChdkBaseExposureShiftEv). Ohne Tabelle bleibt es wie bei jeder Kamera beim festen
                 ' Wert; der Schalter gilt der ganzen Grundbelichtung.
@@ -6384,10 +6353,7 @@ Namespace Services
                     End SyncLock
                     Return stops
                 End If
-                ' EINE EIGENE LINEARE DNG (LinearDngWriterService) traegt im Feld auch ihren Kopfraum.
-                ' Den rechnet der Decode ueber die Normierung (OwnLinearDngHeadroomStops); in den Regler
-                ' gehoert nur die Stufe der Bezugsaufnahme.
-                stops = DeclaredBaselineExposure(ifd0, LinearDngWriterService.HeadroomStopsOf(verzeichnisse))
+                stops = DeclaredBaselineExposure(ifd0)
             Catch
                 ' Eine unlesbare Datei sagt nichts - dann sagt sie eben nichts. Nie raten.
                 stops = 0.0
@@ -6406,17 +6372,13 @@ Namespace Services
         ''' Bestand fuenf Dateien: zwei mit 1,00, die das Referenzprogramm genau eine Stufe ueber die
         ''' uebrigen setzt, drei mit 0. Die 3FR und FFF aelterer Gehaeuse (20 im Bestand) tragen das Feld
         ''' nicht. Bei ISO 50 sagt die Datei 0, das Referenzprogramm setzt -0,25; eine Aufnahme, nicht
-        ''' ausgeglichen.</para>
-        '''
-        ''' <para><paramref name="headroomStops"/>: der Kopfraum einer eigenen linearen DNG, abgezogen vor
-        ''' der Begrenzung; bei jeder anderen Datei 0.</para></summary>
-        Private Shared Function DeclaredBaselineExposure(ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
-                                                         Optional headroomStops As Integer = 0) As Double
+        ''' ausgeglichen.</para></summary>
+        Private Shared Function DeclaredBaselineExposure(ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory) As Double
             Dim value As Single
             If ifd0 Is Nothing OrElse
                Not MetadataExtractor.DirectoryExtensions.TryGetSingle(ifd0, BaselineExposureTag, value) OrElse
                Single.IsNaN(value) OrElse Single.IsInfinity(value) Then Return 0.0
-            Return Math.Max(-BaselineExposureLimit, Math.Min(BaselineExposureLimit, CDbl(value) - Math.Max(0, headroomStops)))
+            Return Math.Max(-BaselineExposureLimit, Math.Min(BaselineExposureLimit, CDbl(value)))
         End Function
 
         ''' RawExposureBias im Verzeichnis des RAF-Kopfes: zwei vorzeichenbehaftete ushort, Zaehler und

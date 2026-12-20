@@ -118,18 +118,6 @@ Namespace Views
             LocalizationService.ApplyTo(_collageDialogOverlay)
         End Sub
 
-        Private _hdrMergeDialogOverlay As HdrMergeDialogOverlayView
-
-        ''' <summary>"Zu HDR zusammenfügen" wird wie die Collage erst beim ersten Öffnen gebaut.</summary>
-        Private Sub EnsureHdrMergeDialogOverlay()
-            If _hdrMergeDialogOverlay IsNot Nothing Then Return
-            Dim vm = GetVm()
-            If vm Is Nothing OrElse Not vm.IsHdrMergeDialogOpen Then Return
-            _hdrMergeDialogOverlay = New HdrMergeDialogOverlayView With {.DataContext = vm}
-            Me.FindControl(Of ContentControl)("HdrMergeDialogHost").Content = _hdrMergeDialogOverlay
-            LocalizationService.ApplyTo(_hdrMergeDialogOverlay)
-        End Sub
-
         Private _keywordManagerOverlay As KeywordManagerOverlayView
 
         ''' <summary>Der Dialog zum Ordnen der Stichwoerter entsteht wie die Collage erst beim
@@ -941,7 +929,6 @@ Namespace Views
                 ApplySidebarColumns()
             End If
             If e.PropertyName = NameOf(GalleryViewModel.IsCollageDialogOpen) Then EnsureCollageDialogOverlay()
-            If e.PropertyName = NameOf(GalleryViewModel.IsHdrMergeDialogOpen) Then EnsureHdrMergeDialogOverlay()
             If e.PropertyName = NameOf(GalleryViewModel.IsKeywordManagerOpen) Then EnsureKeywordManagerOverlay()
             ' Der Streifen unter der Karte folgt der Auswahl wie der Filmstreifen dem aktuellen
             ' Bild. Ein neues Haeufchen beginnt mit neuem Sichtfenster.
@@ -3040,28 +3027,6 @@ Namespace Views
             vm?.OpenCollageDialog()
         End Sub
 
-        Public Sub OnContextMergeToHdr(sender As Object, e As RoutedEventArgs)
-            Dim item = GetItemFromSender(sender)
-            Dim vm = GetVm()
-            If item IsNot Nothing AndAlso vm IsNot Nothing AndAlso
-               (vm.SelectedItems Is Nothing OrElse Not vm.SelectedItems.Contains(item)) Then
-                vm.SelectOnly(item)
-                _selectionAnchor = item
-            End If
-            vm?.OpenHdrMergeDialog()
-        End Sub
-
-        Public Sub OnContextMergeToFocusStack(sender As Object, e As RoutedEventArgs)
-            Dim item = GetItemFromSender(sender)
-            Dim vm = GetVm()
-            If item IsNot Nothing AndAlso vm IsNot Nothing AndAlso
-               (vm.SelectedItems Is Nothing OrElse Not vm.SelectedItems.Contains(item)) Then
-                vm.SelectOnly(item)
-                _selectionAnchor = item
-            End If
-            vm?.OpenFocusStackDialog()
-        End Sub
-
         Public Sub OnGalleryAreaCreateFolder(sender As Object, e As RoutedEventArgs)
             Dim vm = GetVm()
             If vm Is Nothing Then Return
@@ -3256,8 +3221,6 @@ Namespace Views
                 .ExportTo = vm.ExportSelectedCommand,
                 .RemoveMetadata = vm.RemoveMetadataSelectedCommand,
                 .CreateCollage = New DelegateCommand(Sub() OnContextCreateCollage(Nothing, Nothing)),
-                .MergeToHdr = New DelegateCommand(Sub() OnContextMergeToHdr(Nothing, Nothing)),
-                .MergeToFocusStack = New DelegateCommand(Sub() OnContextMergeToFocusStack(Nothing, Nothing)),
                 .Print = vm.PrintSelectedCommand,
                 .ReanalyzeAiTags = vm.ReanalyzeAiTagsCommand,
                 .RemoveAiTags = vm.RemoveAiTagsCommand,

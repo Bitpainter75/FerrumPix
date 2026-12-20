@@ -1406,45 +1406,6 @@ Namespace Services
             End Try
         End Sub
 
-        ''' <summary>Uebernimmt die benannten Gesichter mehrerer Aufnahmen derselben Szene auf ein neues
-        ''' Bild (Zusammenfuegen, HdrMergeService): die Lage relativ zur Groesse jeder Quelle, so wie der
-        ''' Sidecar-Import sie liest (<see cref="XmpFaceRegionService.ReadOrientedPixelSize"/>), auf die
-        ''' Groesse des Ziels gebracht. Dasselbe Gesicht in mehreren Aufnahmen ergibt eine Zeile
-        ''' (<see cref="ImportRegionsAsFaces"/>), die Personen aller Quellen kommen vereinigt an. Liefert
-        ''' die Zahl der neuen Gesichter.</summary>
-        ''' <param name="fallbackWidth">Masse des Ziels, wenn sich dort keine Groesse lesen laesst: eine
-        ''' lineare DNG traegt keine eingebettete Vorschau, nach der die Gesichtssuche sonst misst.</param>
-        Public Function CopyNamedFaces(sourcePaths As IEnumerable(Of String), targetPath As String,
-                                       Optional fallbackWidth As Integer = 0, Optional fallbackHeight As Integer = 0) As Integer
-            If sourcePaths Is Nothing OrElse String.IsNullOrWhiteSpace(targetPath) Then Return 0
-            SyncLock _faceRegionImportLock
-                Try
-                    Dim size = XmpFaceRegionService.ReadOrientedPixelSize(targetPath)
-                    If size.Width <= 0 OrElse size.Height <= 0 Then size = (fallbackWidth, fallbackHeight)
-                    If size.Width <= 0 OrElse size.Height <= 0 Then Return 0
-                    Dim regions As New List(Of FaceRegion)()
-                    For Each source In sourcePaths
-                        Dim sourceSize = XmpFaceRegionService.ReadOrientedPixelSize(source)
-                        If sourceSize.Width <= 0 OrElse sourceSize.Height <= 0 Then Continue For
-                        For Each face In GetFacesForImage(source)
-                            If String.IsNullOrWhiteSpace(face.Name) OrElse face.Width <= 0 OrElse face.Height <= 0 Then Continue For
-                            regions.Add(New FaceRegion With {
-                                .Name = face.Name,
-                                .CenterX = (face.X + face.Width / 2) / sourceSize.Width,
-                                .CenterY = (face.Y + face.Height / 2) / sourceSize.Height,
-                                .Width = face.Width / sourceSize.Width,
-                                .Height = face.Height / sourceSize.Height})
-                        Next
-                    Next
-                    If regions.Count = 0 Then Return 0
-                    Return ImportRegionsAsFaces(targetPath, regions, size.Width, size.Height)
-                Catch ex As Exception
-                    DiagnosticLogService.LogException("Library.CopyNamedFaces", ex)
-                    Return 0
-                End Try
-            End SyncLock
-        End Function
-
         ''' <summary>Legt die Regionen als Gesichter des Bildes an, wie der Sidecar-Import: Person
         ''' ueber den Namen (<see cref="FindOrCreatePersonByName"/>), als Handarbeit, und nicht dort,
         ''' wo schon ein Gesicht liegt, gleich welcher Person (<see cref="RectsMeanSameFace"/>). Zwei

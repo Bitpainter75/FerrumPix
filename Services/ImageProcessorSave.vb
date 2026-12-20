@@ -886,8 +886,6 @@ Namespace Services
                         End If
                     ElseIf adj IsNot Nothing AndAlso adj.RawModelDenoise Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Rezept traegt schon ein Entrauschen - es gilt")
-                    ElseIf RawDecodeService.OwnLinearDngDenoised(sourcePath) Then
-                        DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: lineare DNG mit eingerechnetem Entrauschen - ausgelassen")
                     ElseIf bakedDenoiseInPixels Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon am fertigen Bild entrauscht - ausgelassen")
                     Else

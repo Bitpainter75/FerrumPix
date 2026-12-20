@@ -22,20 +22,6 @@
         ''' <summary>Nur beim Konvertieren, nicht beim Ziel DNG: Entrauschen mit Modell wie in
         ''' "Exportieren nach". Nothing heisst ohne.</summary>
         Public Property Denoise As Services.DenoiseModelService.DenoiseRequest
-        ''' <summary>Nur beim Konvertieren nach "DNG linear": die Objektivkorrektur in die Datei
-        ''' rechnen (LinearDngConversionService).</summary>
-        Public Property LensCorrection As Boolean
-
-        ''' <summary>Das Format "DNG linear" im Konvertieren-Dialog: eine RAW als lineare DNG
-        ''' (LinearDngConversionService), ohne dnglab.</summary>
-        Public Const LinearDngFormat As String = "DNG linear"
-
-        ''' <summary>Ist das Ziel "DNG linear"?</summary>
-        Public ReadOnly Property IsLinearDng As Boolean
-            Get
-                Return String.Equals(Format, LinearDngFormat, StringComparison.OrdinalIgnoreCase)
-            End Get
-        End Property
         ''' Zielort: "Local" (Ordner) oder "Immich" (Upload als neues Asset).
         Public Property Target As String = "Local"
         Public Property TargetFolder As String = ""
@@ -79,7 +65,7 @@
                         Return ".pdf"
                     Case "PSD"
                         Return ".psd"
-                    Case "DNG", "DNG LINEAR"
+                    Case "DNG"
                         Return ".dng"
                     Case Else
                         Return ".jpg"
