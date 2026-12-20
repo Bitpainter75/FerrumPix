@@ -19,6 +19,9 @@
   fetches the model the picture needs. In the convert dialog the denoising option now sits at the top,
   as it does in Export To.
 
+- **Switching the design reacts right away.** Choosing a design in the setup assistant or in the
+  settings no longer makes FerrumPix stall for a moment.
+
 ## 1.0.1
 
 ### Changes

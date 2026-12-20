@@ -7808,6 +7808,40 @@ Namespace ViewModels
 
             Dim isDark = themeMode <> "Light"
 
+            ' ALLE PINSEL IN EINEM ZUG. Jede einzelne Zuweisung an app.Resources meldet "Ressourcen
+            ' geaendert", und jede Meldung laeuft durch den ganzen Baum jedes Fensters; mit gut
+            ' neunzig Pinseln je Wechsel dauerte ein Klick auf ein Design im Einrichtungsassistenten
+            ' so lange, dass die Anwendung abgestuerzt schien (Nutzerbefund). Gesammelt und mit
+            ' SetItems gesetzt ist es eine Meldung; die Werte sind dieselben.
+            Dim pending As New Dictionary(Of Object, Object)()
+            _pendingThemeResources = pending
+            Try
+                ApplyThemeBrushes(themeMode, accentColor, isDark)
+                SetAccentBrushes(accentColor, isDark)
+                MirrorAppearanceBrushes()
+                ' "Pix" im Logo der Fensterleiste folgt dem Akzent, samt Staerke (siehe oben).
+                pending("FP.Logo.Dark") = AccentLogoService.GetTintedLogo(AccentLogoService.DarkLogoUri, accentColor)
+                pending("FP.Logo.Light") = AccentLogoService.GetTintedLogo(AccentLogoService.LightLogoUri, accentColor)
+            Finally
+                _pendingThemeResources = Nothing
+            End Try
+            Dim resources = TryCast(app.Resources, Avalonia.Controls.ResourceDictionary)
+            If resources IsNot Nothing Then
+                resources.SetItems(pending)
+            Else
+                For Each entry In pending
+                    app.Resources(entry.Key) = entry.Value
+                Next
+            End If
+            ApplyFluentAccentPalette(accentColor)
+        End Sub
+
+        ''' <summary>Pinsel, die ApplyTheme sammelt, bevor es sie in einem Zug setzt; ausserhalb
+        ''' von ApplyTheme Nothing. Nur auf dem Anzeigefaden benutzt.</summary>
+        Private Shared _pendingThemeResources As Dictionary(Of Object, Object)
+
+        ''' <summary>Die Flaechen-, Schrift-, Rahmen- und Auswahlfarben des Designs.</summary>
+        Private Shared Sub ApplyThemeBrushes(themeMode As String, accentColor As String, isDark As Boolean)
             If themeMode = "GrayDark" Then
                 SetBrush("FP.Bg.Root", "#1B1F20")
                 SetBrush("FP.Bg.Dark", "#1E2021")
@@ -7905,13 +7939,6 @@ Namespace ViewModels
                 SetBrush("FP.Sel.Bg", "#E8EDF2")
                 SetBrush("FP.Sel.Hover", "#DCE4EC")
             End If
-
-            SetAccentBrushes(accentColor, isDark)
-            ApplyFluentAccentPalette(accentColor)
-            MirrorAppearanceBrushes()
-            ' "Pix" im Logo der Fensterleiste folgt dem Akzent, samt Staerke (siehe oben).
-            app.Resources("FP.Logo.Dark") = AccentLogoService.GetTintedLogo(AccentLogoService.DarkLogoUri, accentColor)
-            app.Resources("FP.Logo.Light") = AccentLogoService.GetTintedLogo(AccentLogoService.LightLogoUri, accentColor)
         End Sub
 
         ''' <summary>Checkboxen und Standard-ToggleSwitches kommen aus Fluent und lesen ihre
@@ -8021,18 +8048,24 @@ Namespace ViewModels
             Dim app = Application.Current
             If app Is Nothing Then Return
 
+            ' Waehrend ApplyTheme stehen die neuen Quellpinsel erst in der Sammlung, nicht in
+            ' app.Resources: von dort lesen, sonst kaemen die Farben des vorigen Designs.
+            Dim pending = _pendingThemeResources
             For Each pair In MirroredBrushKeys
                 Dim value As Object = Nothing
-                If app.TryGetResource(pair.Source, app.ActualThemeVariant, value) AndAlso value IsNot Nothing Then
-                    app.Resources(pair.Target) = value
+                If pending Is Nothing OrElse Not pending.TryGetValue(pair.Source, value) Then
+                    If Not app.TryGetResource(pair.Source, app.ActualThemeVariant, value) Then value = Nothing
                 End If
+                If value Is Nothing Then Continue For
+                If pending IsNot Nothing Then pending(pair.Target) = value Else app.Resources(pair.Target) = value
             Next
         End Sub
 
         Private Shared Sub SetBrush(key As String, hexColor As String)
             Dim app = Application.Current
             If app Is Nothing Then Return
-            app.Resources(key) = New SolidColorBrush(Color.Parse(hexColor))
+            Dim brush As New SolidColorBrush(Color.Parse(hexColor))
+            If _pendingThemeResources IsNot Nothing Then _pendingThemeResources(key) = brush Else app.Resources(key) = brush
         End Sub
 
         Private Shared Sub SetAccentBrushes(accentColor As String, isDark As Boolean)
