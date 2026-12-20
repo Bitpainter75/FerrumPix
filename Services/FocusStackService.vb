@@ -80,9 +80,10 @@ Namespace Services
 
         ''' <summary>Der Zusatz am Dateinamen, in jeder Sprache gleich.</summary>
         Public Const FileSuffix As String = "-stack"
-        ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses (M3),
-        ''' unabhaengig von der Zahl der Aufnahmen.</summary>
-        Public Const BytesPerPixel As Long = 280
+        ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses 235 bis
+        ''' 280 Byte (M3: 6 bis 41 Aufnahmen, 2,6 bis 24 MP; je kleiner das Bild, desto mehr zaehlt der
+        ''' feste Anteil), unabhaengig von der Zahl der Aufnahmen.</summary>
+        Public Const BytesPerPixel As Long = 300
         ''' <summary>Exponent des Wurzelbereichs, in dem gemischt wird.</summary>
         Private Const FusionGamma As Double = 2.2
         ''' <summary>Die kleinste Stufe der Pyramide hat mindestens so viele Punkte an der kuerzeren Seite.</summary>
