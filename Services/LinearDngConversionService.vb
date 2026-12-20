@@ -13,7 +13,7 @@ Namespace Services
     '''
     ''' DIE REIHENFOLGE folgt der RAW-Stufe: erst das Entrauschen (auf den Daten des Sensors), dann
     ''' Vignettierung und Farbquerfehler, dann die Verzeichnung. Ab Werk 16 Bit Ganzzahl mit dem Kopfraum
-    ''' aus den Daten (<see cref="LinearDngWriterService.Write(String, LinearDngImage, CancellationToken)"/>):
+    ''' aus den Daten (<see cref="LinearDngWriterService.WriteWithPreview"/>):
     ''' ohne Objektivkorrektur meist 0, mit ihr so viel, wie die aufgehellten Ecken brauchen.
     '''
     ''' DER FARBQUERFEHLER verschiebt hier Rot und Blau des KAMERARAUMS. Die RAW-Stufe verschiebt Rot
@@ -74,7 +74,8 @@ Namespace Services
                     End If
                 End If
                 If cancellation.IsCancellationRequested Then Return False
-                Dim written = LinearDngWriterService.Write(target, image, cancellation)
+                ' Die Vorschau mit den Startwerten einer RAW: die Bearbeitung der Quelle geht nicht mit.
+                Dim written = LinearDngWriterService.WriteWithPreview(target, image, Nothing, cancellation)
                 DiagnosticLogService.LogAlways("LinearDng",
                     $"{name}: {If(written, "geschrieben", "nicht geschrieben")}; Objektiv {image.LensCorrected}; Entrauschen '{image.Denoise}'")
                 Return written

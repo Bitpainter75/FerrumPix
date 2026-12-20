@@ -201,13 +201,14 @@ Namespace Services
                 Dim limit = CSng(Math.Pow(2.0, outcome.HeadroomStops))
                 outcome.ClippedSamples = image.Pixels.LongCount(Function(v) v > limit)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), TargetPathFor(paths(0)), targetPath)
-                If Not LinearDngWriterService.Write(target, image, cancellation) Then
+                Dim start = StartRecipeFrom(recipe)
+                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
                     cancellation.ThrowIfCancellationRequested()
                     Return outcome
                 End If
                 outcome.Success = True
                 outcome.TargetPath = target
-                AdoptSourceData(target, paths, referencePath, recipe, image.Width, image.Height)
+                AdoptSourceData(target, paths, start, image.Width, image.Height)
                 DiagnosticLogService.LogAlways("HdrMerge",
                     $"{Path.GetFileName(target)}: {paths.Count} Aufnahmen, Bezug {Path.GetFileName(referencePath)}, " &
                     $"Kopfraum {outcome.HeadroomStops}, geschnitten {outcome.ClippedSamples}, alle gesaettigt {result.AllSaturatedPixels}, " &
@@ -242,24 +243,30 @@ Namespace Services
         ''' (die Mischung ist schon rauscharm, und das Modell rechnet auf dem Muster des Sensors, das die
         ''' lineare DNG nicht mehr hat). Die Objektivkorrektur im Rezept darf stehen bleiben: ist sie
         ''' eingerechnet, greift beim Oeffnen ohnehin kein Profil (OwnLinearDngLensCorrected).</summary>
-        Private Shared Sub AdoptSourceData(target As String, paths As IReadOnlyList(Of String), referencePath As String,
-                                           recipe As ImageAdjustments, width As Integer, height As Integer)
+        Private Shared Sub AdoptSourceData(target As String, paths As IReadOnlyList(Of String),
+                                           start As ImageAdjustments, width As Integer, height As Integer)
             Try
                 Dim keywords = SourceKeywords(paths)
                 If keywords.Count > 0 Then KeywordImportService.Import(target, keywords)
                 LibraryService.Instance.CopyNamedFaces(paths, target, width, height)
-                If recipe IsNot Nothing Then
-                    Dim start = recipe.Clone()
-                    start.Exposure = 0
-                    start.RawModelDenoise = False
-                    start.BakedOperations.Clear()
-                    start.BakedOperationsApplied = False
-                    RawSidecarService.TryWrite(target, start, requireAbsent:=True)
-                End If
+                If start IsNot Nothing Then RawSidecarService.TryWrite(target, start, requireAbsent:=True)
             Catch ex As Exception
                 DiagnosticLogService.LogException("HdrMerge.AdoptSourceData", ex)
             End Try
         End Sub
+
+        ''' <summary>Das Rezept, mit dem das Ergebnis beginnt: das der Bezugsaufnahme ohne Belichtung,
+        ''' ohne Entrauschen mit Modell und ohne gebackene Vorgaenge; Nothing ohne Rezept. Dasselbe
+        ''' rechnet die eingebettete Vorschau, damit Kachel und Editor zusammenpassen.</summary>
+        Friend Shared Function StartRecipeFrom(recipe As ImageAdjustments) As ImageAdjustments
+            If recipe Is Nothing Then Return Nothing
+            Dim start = recipe.Clone()
+            start.Exposure = 0
+            start.RawModelDenoise = False
+            start.BakedOperations.Clear()
+            start.BakedOperationsApplied = False
+            Return start
+        End Function
 
         ''' <summary>Das Herkunftsfeld: Art, Fassung, Bezugsaufnahme, Optionen und je Quelle Name,
         ''' Groesse, Schnellsumme, Faktor und Verschiebung, als JSON. Damit laesst sich das Bild spaeter

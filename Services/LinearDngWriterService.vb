@@ -62,6 +62,13 @@ Namespace Services
         Public Property Keywords As New List(Of String)()
     End Class
 
+    ''' <summary>Die eingebettete Vorschau einer linearen DNG: ein JPEG in sRGB und seine Masse.</summary>
+    Public NotInheritable Class LinearDngPreview
+        Public Property Jpeg As Byte()
+        Public Property Width As Integer
+        Public Property Height As Integer
+    End Class
+
     ''' <summary>
     ''' Schreibt ein lineares Bild als DNG mit PhotometricInterpretation LinearRaw (34892): Kamera-RGB,
     ''' schon demosaikiert, mit ColorMatrix1, AsShotNeutral und BaselineExposure, so dass jede
@@ -85,8 +92,10 @@ Namespace Services
     ''' abgeschnitten wird. Gemessen statt fest 4 Blenden: Tiefen der RAW-Wandlung genauer, nichts
     ''' abgeschnitten (Plan ZUSAMMENFUEGEN.md). Gleitkomma und ein fester Kopfraum bleiben waehlbar.
     '''
-    ''' DER AUFBAU ist eine TIFF-Datei mit einem einzigen Verzeichnis (das Vollbild, NewSubFileType 0,
-    ''' ohne Vorschau), dem Aufnahmeverzeichnis und dem Ort. Gebaut wird sie hier selbst mit
+    ''' DER AUFBAU ist eine TIFF-Datei wie die DNG einer Kamera: IFD0 traegt die eingebettete Vorschau
+    ''' (JPEG in sRGB, NewSubFileType 1, <see cref="WriteWithPreview"/>) und die Angaben der ganzen
+    ''' Datei, das Vollbild (NewSubFileType 0) steht als Unterverzeichnis dahinter; ohne Vorschau ist
+    ''' das Vollbild IFD0. Dazu das Aufnahmeverzeichnis und der Ort. Gebaut wird sie hier selbst mit
     ''' <see cref="GeotagService.BuildIfd"/>, nicht ueber LibTiff.NET: dessen DNG-Felder muessten ueber
     ''' einen Tag-Erweiterer angemeldet werden, und der gilt fuer den ganzen Prozess, also auch fuer
     ''' jeden TIFF-Leser der Anwendung. Geschrieben wird atomar (<see cref="ImageProcessor.WriteFileAtomic"/>);
@@ -176,24 +185,78 @@ Namespace Services
         ''' genug, dass ein Leser nicht das ganze Bild auf einmal entpackt.</summary>
         Private Const StripBytesTarget As Integer = 1 << 20
 
+        ''' <summary>Laengere Seite der eingebetteten Vorschau. 1024 wie die mittlere Vorschau, die die
+        ''' DNG-Wandler ueblicherweise schreiben: genug fuer die Kachel (entwickelte Kacheln sind 960
+        ''' breit), die Gesichtssuche (rechnet auf 640) und die Schwelle, ab der FerrumPix eine
+        ''' eingebettete Vorschau als anzeigetauglich findet (RawPreviewService.MinDisplayEdge); der
+        ''' Betrachter und der Editor entwickeln die linearen Daten ohnehin selbst. Kostet als JPEG
+        ''' rund 0,1 bis 0,4 MB neben 70 bis 150 MB Bilddaten.</summary>
+        Public Const PreviewLongSide As Integer = 1024
+
+        Private Const PreviewJpegQuality As Integer = 90
+
+        ''' <summary>Schreibt <paramref name="image"/> wie <see cref="Write(String, LinearDngImage, CancellationToken, LinearDngPreview)"/>
+        ''' mit einer eingebetteten Vorschau, die so aussieht, wie FerrumPix die Datei beim Oeffnen
+        ''' entwickelt: mit <paramref name="startRecipe"/>, ohne eines mit den Startwerten einer RAW.
+        '''
+        ''' WIE: die DNG wird zuerst ohne Vorschau in den Zwischenordner geschrieben und von dort ueber
+        ''' denselben Weg wie die Kachel einer entwickelten RAW gerechnet (ImageProcessor.RenderPreviewBitmap
+        ''' mit halbem Decode, durch DecodeGate); erst dann entsteht das Ziel mit Vorschau. So gibt es
+        ''' keinen zweiten Entwicklungsweg, der von dem des Editors abweichen koennte. Gelingt die Vorschau
+        ''' nicht, entsteht die Datei ohne sie, wie bisher.</summary>
+        Public Shared Function WriteWithPreview(targetPath As String, image As LinearDngImage, startRecipe As ImageAdjustments,
+                                                Optional cancellation As CancellationToken = Nothing) As Boolean
+            If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
+            Dim preview As LinearDngPreview = Nothing
+            Dim probe = Path.Combine(Path.GetTempPath(), "ferrumpix-lineardng-" & Guid.NewGuid().ToString("N") & ".dng")
+            Try
+                If Write(probe, image, cancellation) Then preview = RenderPreview(probe, startRecipe)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("LinearDngWriter.Preview", ex)
+            Finally
+                Try
+                    If File.Exists(probe) Then File.Delete(probe)
+                Catch
+                End Try
+            End Try
+            If cancellation.IsCancellationRequested Then Return False
+            If preview Is Nothing Then DiagnosticLogService.LogAlways("LinearDngWriter", "Vorschau nicht gerechnet, DNG ohne Vorschau: " & Path.GetFileName(targetPath))
+            Return Write(targetPath, image, cancellation, preview)
+        End Function
+
+        ''' <summary>Die Vorschau einer schon geschriebenen linearen DNG, gerechnet wie ihre Kachel.</summary>
+        Friend Shared Function RenderPreview(dngPath As String, startRecipe As ImageAdjustments) As LinearDngPreview
+            Dim adjustments = If(startRecipe?.Clone(), ImageAdjustments.ForUneditedRaw(dngPath))
+            Using bitmap = ImageProcessor.RenderPreviewBitmap(dngPath, adjustments, PreviewLongSide, preferReducedRawDecode:=True)
+                If bitmap Is Nothing OrElse bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return Nothing
+                Using data = JpegEncoder.Encode(bitmap, PreviewJpegQuality)
+                    If data Is Nothing Then Return Nothing
+                    Return New LinearDngPreview With {.Jpeg = data.ToArray(), .Width = bitmap.Width, .Height = bitmap.Height}
+                End Using
+            End Using
+        End Function
+
         ''' <summary>Schreibt <paramref name="image"/> in der Form und mit dem Kopfraum ab Werk
         ''' (<see cref="DefaultSampleFormat"/>, Kopfraum aus den Daten nach <see cref="HeadroomStopsFor"/>).</summary>
         Public Shared Function Write(targetPath As String, image As LinearDngImage,
-                                     Optional cancellation As CancellationToken = Nothing) As Boolean
-            Return Write(targetPath, image, DefaultSampleFormat, HeadroomStopsFor(image), cancellation)
+                                     Optional cancellation As CancellationToken = Nothing,
+                                     Optional preview As LinearDngPreview = Nothing) As Boolean
+            Return Write(targetPath, image, DefaultSampleFormat, HeadroomStopsFor(image), cancellation, preview)
         End Function
 
         ''' <summary>Schreibt <paramref name="image"/> als lineare DNG nach <paramref name="targetPath"/>.
         ''' False bei ungueltigem Bild, Fehler oder Abbruch; dann liegt am Ziel, was vorher dort lag, und
-        ''' keine halbe Datei.</summary>
+        ''' keine halbe Datei. Mit <paramref name="preview"/> ist IFD0 die Vorschau und das Vollbild
+        ''' ein Unterverzeichnis (siehe <see cref="WriteWithPreview"/>); ohne steht das Vollbild in IFD0.</summary>
         Public Shared Function Write(targetPath As String, image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
                                      headroomStops As Integer,
-                                     Optional cancellation As CancellationToken = Nothing) As Boolean
+                                     Optional cancellation As CancellationToken = Nothing,
+                                     Optional preview As LinearDngPreview = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
             If headroomStops < 0 OrElse headroomStops > MaxHeadroomStops Then Return False
             Try
                 Return ImageProcessor.WriteFileAtomic(targetPath,
-                    Sub(stream) WriteTo(stream, image, sampleFormat, headroomStops, cancellation))
+                    Sub(stream) WriteTo(stream, image, sampleFormat, headroomStops, cancellation, preview))
             Catch ex As OperationCanceledException
                 Return False
             Catch ex As Exception
@@ -214,10 +277,12 @@ Namespace Services
             Return Not (Double.IsNaN(image.BaselineExposure) OrElse Double.IsInfinity(image.BaselineExposure))
         End Function
 
-        ''' <summary>Die ganze Datei in <paramref name="stream"/>: Kopf, Streifen, dann die
-        ''' Verzeichnisse, zuletzt der Verweis im Kopf.</summary>
+        ''' <summary>Die ganze Datei in <paramref name="stream"/>: Kopf, Vorschau, Streifen, dann die
+        ''' Verzeichnisse, zuletzt der Verweis im Kopf. Die Vorschau steht vorn, damit auch ein Leser,
+        ''' der nur den Anfang der Datei nach einem JPEG absucht, sie findet.</summary>
         Private Shared Sub WriteTo(stream As Stream, image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
-                                   headroomStops As Integer, cancellation As CancellationToken)
+                                   headroomStops As Integer, cancellation As CancellationToken,
+                                   preview As LinearDngPreview)
             Const littleEndian As Boolean = True
             Dim width = image.Width
             Dim height = image.Height
@@ -228,6 +293,14 @@ Namespace Services
 
             ' Kopf "II", 42, Verweis auf IFD0 (wird am Ende eingetragen).
             stream.Write(New Byte() {&H49, &H49, 42, 0, 0, 0, 0, 0}, 0, 8)
+            Dim hasPreview = preview IsNot Nothing AndAlso preview.Jpeg IsNot Nothing AndAlso preview.Jpeg.Length > 0 AndAlso
+                             preview.Width > 0 AndAlso preview.Height > 0
+            Dim previewOffset = 0L
+            If hasPreview Then
+                previewOffset = stream.Position
+                stream.Write(preview.Jpeg, 0, preview.Jpeg.Length)
+                If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
+            End If
 
             ' DIE STREIFEN, mehrere gleichzeitig gerechnet und in Reihenfolge geschrieben. In Gruppen
             ' so gross wie die Zahl der Kerne, damit nicht das ganze gepackte Bild im Speicher steht.
@@ -271,9 +344,13 @@ Namespace Services
 
             ' IFD0 zweimal bauen: erst mit Platzhaltern fuer die Verweise auf Aufnahme- und
             ' Ortsverzeichnis, um ihre Lage zu kennen; die Laenge haengt an den Verweisen nicht.
+            ' MIT VORSCHAU wie eine DNG der Kamera: IFD0 ist die Vorschau (NewSubFileType 1, JPEG) und
+            ' traegt alles, was fuer die ganze Datei gilt (Kamera, Farbe, XMP, Aufnahmedaten), das
+            ' Vollbild steht als Unterverzeichnis (SubIFDs) mit nur seinen eigenen Feldern dahinter.
             Dim ifd0Offset = stream.Position
             Dim placeholder = BuildMainFields(image, sampleFormat, headroomStops, rowsPerStrip, offsets, counts,
                                               metadata, exifFields.Count > 0, hasGps, 0, 0, littleEndian)
+            If hasPreview Then placeholder = SplitForPreview(placeholder, preview, previewOffset, 0, littleEndian).Root
             Dim ifd0Length = GeotagService.BuildIfd(placeholder, CInt(ifd0Offset), littleEndian).Length
             Dim position = Even(ifd0Offset + ifd0Length)
             Dim exifBlock As Byte() = Nothing
@@ -289,10 +366,18 @@ Namespace Services
                 gpsOffset = position
                 Dim gpsFields = GeotagService.BuildGpsFields(metadata.Latitude, metadata.Longitude, metadata.Altitude, littleEndian)
                 gpsBlock = GeotagService.BuildIfd(gpsFields, CInt(gpsOffset), littleEndian)
+                position = Even(gpsOffset + gpsBlock.Length)
             End If
             Dim mainFields = BuildMainFields(image, sampleFormat, headroomStops, rowsPerStrip, offsets, counts,
                                              metadata, exifBlock IsNot Nothing, gpsBlock IsNot Nothing,
                                              exifOffset, gpsOffset, littleEndian)
+            Dim rawBlock As Byte() = Nothing
+            If hasPreview Then
+                Dim rawOffset = position
+                Dim split = SplitForPreview(mainFields, preview, previewOffset, rawOffset, littleEndian)
+                mainFields = split.Root
+                rawBlock = GeotagService.BuildIfd(split.Raw, CInt(rawOffset), littleEndian)
+            End If
             Dim ifd0 = GeotagService.BuildIfd(mainFields, CInt(ifd0Offset), littleEndian)
             stream.Write(ifd0, 0, ifd0.Length)
             If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
@@ -300,7 +385,11 @@ Namespace Services
                 stream.Write(exifBlock, 0, exifBlock.Length)
                 If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
             End If
-            If gpsBlock IsNot Nothing Then stream.Write(gpsBlock, 0, gpsBlock.Length)
+            If gpsBlock IsNot Nothing Then
+                stream.Write(gpsBlock, 0, gpsBlock.Length)
+                If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
+            End If
+            If rawBlock IsNot Nothing Then stream.Write(rawBlock, 0, rawBlock.Length)
 
             Dim header(3) As Byte
             GeotagService.WriteUInt32(header, 0, CUInt(ifd0Offset), littleEndian)
@@ -311,6 +400,47 @@ Namespace Services
 
         Private Shared Function Even(value As Long) As Long
             Return If(value Mod 2 = 0, value, value + 1)
+        End Function
+
+        ''' <summary>Die Felder, die nur das Vollbild beschreiben; mit Vorschau stehen sie im
+        ''' Unterverzeichnis, alles andere in IFD0.</summary>
+        Private Shared ReadOnly RawImageTags As New HashSet(Of Integer) From {
+            TagNewSubFileType, TagImageWidth, TagImageLength, TagBitsPerSample, TagCompression, TagPhotometric,
+            TagStripOffsets, TagSamplesPerPixel, TagRowsPerStrip, TagStripByteCounts, TagPlanarConfig,
+            TagSampleFormat, TagPredictor, TagWhiteLevel}
+
+        Private Const TagSubIfds As Integer = 330
+        Private Const TagPreviewColorSpace As Integer = 50970
+        ''' <summary>Compression 7 (JPEG) und PhotometricInterpretation 6 (YCbCr), wie die Vorschau
+        ''' einer Kamera-DNG.</summary>
+        Private Const JpegCompression As Integer = 7
+        Private Const YCbCrInterpretation As Integer = 6
+        ''' <summary>PreviewColorSpace sRGB.</summary>
+        Private Const PreviewColorSpaceSrgb As Integer = 2
+
+        ''' <summary>Teilt die Felder der Datei: IFD0 bekommt alles ausser den Feldern des Vollbilds und
+        ''' dazu die der Vorschau samt Verweis auf das Unterverzeichnis; das Unterverzeichnis bekommt die
+        ''' Felder des Vollbilds. Beide nach Nummer aufsteigend.</summary>
+        Private Shared Function SplitForPreview(fields As List(Of GeotagService.TiffField), preview As LinearDngPreview,
+                                                previewOffset As Long, rawIfdOffset As Long,
+                                                littleEndian As Boolean) As (Root As List(Of GeotagService.TiffField), Raw As List(Of GeotagService.TiffField))
+            Dim raw = fields.Where(Function(f) RawImageTags.Contains(f.Tag)).OrderBy(Function(f) f.Tag).ToList()
+            Dim root = fields.Where(Function(f) Not RawImageTags.Contains(f.Tag)).ToList()
+            root.AddRange({
+                LongField(TagNewSubFileType, {1L}, littleEndian),
+                LongField(TagImageWidth, {CLng(preview.Width)}, littleEndian),
+                LongField(TagImageLength, {CLng(preview.Height)}, littleEndian),
+                ShortField(TagBitsPerSample, {8, 8, 8}, littleEndian),
+                ShortField(TagCompression, {JpegCompression}, littleEndian),
+                ShortField(TagPhotometric, {YCbCrInterpretation}, littleEndian),
+                LongField(TagStripOffsets, {previewOffset}, littleEndian),
+                ShortField(TagSamplesPerPixel, {3}, littleEndian),
+                LongField(TagRowsPerStrip, {CLng(preview.Height)}, littleEndian),
+                LongField(TagStripByteCounts, {CLng(preview.Jpeg.Length)}, littleEndian),
+                ShortField(TagPlanarConfig, {1}, littleEndian),
+                LongField(TagSubIfds, {rawIfdOffset}, littleEndian),
+                LongField(TagPreviewColorSpace, {CLng(PreviewColorSpaceSrgb)}, littleEndian)})
+            Return (root.OrderBy(Function(f) f.Tag).ToList(), raw)
         End Function
 
         ''' <summary>Die Felder des Vollbilds, nach Nummer aufsteigend (manche Leser hoeren nach dem
