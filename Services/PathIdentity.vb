@@ -111,6 +111,53 @@ Namespace Services
             Return String.Equals(Normalize(a), Normalize(b), StringComparison.Ordinal)
         End Function
 
+        ''' <summary>Meinen die beiden Pfade denselben Eintrag AUF DER PLATTE? Anders als
+        ''' <see cref="AreSame"/> fragt das Dateisystem (Geraet und Inode, unter Windows die
+        ''' Datei-ID, siehe FileSystemIdentity): so ist dieselbe Datei auch ueber einen Verweis auf
+        ''' ihren Ordner, einen Bind-Pfad, einen harten Link oder eine andere Schreibweise auf einem
+        ''' Laufwerk ohne Unterscheidung der Gross- und Kleinschreibung erkannt. Gebraucht vor jedem
+        ''' Schritt, der ein vorhandenes Ziel ersetzt: ist das Ziel die Quelle, loeschte das Ersetzen
+        ''' die Quelle oder ihre Begleitdateien.
+        '''
+        ''' Laesst sich die Kennung eines der beiden nicht lesen, entscheidet der Pfad mit
+        ''' aufgeloesten Verweisen. Ein Pfad, der nicht existiert, ist nie dieselbe Datei wie ein
+        ''' anderer.</summary>
+        Public Shared Function IsSameFileOnDisk(a As String, b As String) As Boolean
+            If String.IsNullOrEmpty(a) OrElse String.IsNullOrEmpty(b) Then Return False
+            Dim aExists = File.Exists(a) OrElse Directory.Exists(a)
+            Dim bExists = File.Exists(b) OrElse Directory.Exists(b)
+            If Not aExists OrElse Not bExists Then Return False
+            If AreSame(a, b) Then Return True
+            Dim aId = FileSystemIdentity.TryGet(a)
+            Dim bId = FileSystemIdentity.TryGet(b)
+            If aId.HasValue AndAlso bId.HasValue Then Return aId.Value.Equals(bId.Value)
+            Return String.Equals(Normalize(FileOperationPolicy.ResolveLinks(a)), Normalize(FileOperationPolicy.ResolveLinks(b)),
+                                 StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Liegt <paramref name="candidate"/> in <paramref name="folder"/> oder ist er es,
+        ''' nach Pfad samt aufgeloesten Verweisen ODER nach der Kennung im Dateisystem? Fuer den
+        ''' zweiten Weg wird von <paramref name="candidate"/> aufwaerts jeder vorhandene Ordner mit
+        ''' <paramref name="folder"/> verglichen; ein noch nicht angelegter Abschnitt am Ende
+        ''' aendert daran nichts, er entsteht im vorhandenen darueber.</summary>
+        Public Shared Function IsWithinOnDisk(candidate As String, folder As String) As Boolean
+            If String.IsNullOrWhiteSpace(candidate) OrElse String.IsNullOrWhiteSpace(folder) Then Return False
+            If IsAncestorOrSelf(folder, candidate) Then Return True
+            If IsAncestorOrSelf(FileOperationPolicy.ResolveLinks(folder), FileOperationPolicy.ResolveLinks(candidate)) Then Return True
+            If Not Directory.Exists(folder) Then Return False
+            Dim current As String
+            Try
+                current = IO.Path.GetFullPath(candidate)
+            Catch
+                Return False
+            End Try
+            While Not String.IsNullOrEmpty(current)
+                If Directory.Exists(current) AndAlso IsSameFileOnDisk(current, folder) Then Return True
+                current = IO.Path.GetDirectoryName(current)
+            End While
+            Return False
+        End Function
+
         ''' <summary>Liegt <paramref name="path"/> in <paramref name="folder"/> oder IST es der
         ''' Ordner? Vergleicht auf Trennzeichen-Grenze, damit "/a/bc" nicht als Kind von "/a/b"
         ''' gilt.</summary>

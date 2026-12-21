@@ -14608,4 +14608,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Object rotated right</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>The backup is the destination itself, lies inside it or contains it. That would not make a second copy, please choose another folder for the backup.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>The backup lies in a watched catalog folder. Every photo would then be in the catalog twice, please choose another folder for the backup.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} is the source itself and was not replaced</value>
+  </data>
 </root>

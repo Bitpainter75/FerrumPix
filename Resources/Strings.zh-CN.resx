@@ -14587,4 +14587,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>对象已向右旋转</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>备份就是目标本身、位于目标之中或包含目标。这样不会产生第二份副本，请为备份选择其他文件夹。</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>备份位于目录的受监视文件夹中。这样每张照片都会在目录中出现两次，请为备份选择其他文件夹。</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} 就是源文件本身，未被替换</value>
+  </data>
 </root>

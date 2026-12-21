@@ -14607,4 +14607,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Objekt rechts gedreht</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Die Sicherung ist das Ziel selbst, liegt darin oder enthält es. So entstünde keine zweite Kopie, bitte einen anderen Ordner für die Sicherung wählen.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Die Sicherung liegt in einem überwachten Ordner des Katalogs. Jedes Bild stünde dann doppelt im Katalog, bitte einen anderen Ordner für die Sicherung wählen.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} ist die Quelle selbst und wurde nicht ersetzt</value>
+  </data>
 </root>

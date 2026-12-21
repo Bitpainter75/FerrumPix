@@ -14633,4 +14633,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>개체를 오른쪽으로 회전함</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>백업이 대상 자체이거나 대상 안에 있거나 대상을 포함합니다. 이렇게 하면 두 번째 사본이 생기지 않으니 백업용으로 다른 폴더를 선택하세요.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>백업이 카탈로그의 감시 폴더 안에 있습니다. 모든 사진이 카탈로그에 두 번 들어가게 되니 백업용으로 다른 폴더를 선택하세요.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0}은(는) 원본 자체이므로 바꾸지 않았습니다</value>
+  </data>
 </root>

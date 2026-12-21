@@ -14588,4 +14588,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Objeto girado à direita</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>A cópia de segurança é o próprio destino, está dentro dele ou contém-no. Assim não haveria uma segunda cópia, escolha outra pasta para a cópia de segurança.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>A cópia de segurança está numa pasta vigiada do catálogo. Cada foto ficaria duas vezes no catálogo, escolha outra pasta para a cópia de segurança.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} é a própria origem e não foi substituído</value>
+  </data>
 </root>

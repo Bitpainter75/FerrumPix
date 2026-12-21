@@ -14629,4 +14629,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Obiekt obrócony w prawo</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Kopia zapasowa jest samym celem, leży w nim lub go zawiera. Nie powstałaby więc druga kopia, wybierz inny folder na kopię zapasową.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Kopia zapasowa leży w obserwowanym folderze katalogu. Każde zdjęcie byłoby wtedy w katalogu dwa razy, wybierz inny folder na kopię zapasową.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} jest samym źródłem i nie zostało zastąpione</value>
+  </data>
 </root>

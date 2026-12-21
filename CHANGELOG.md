@@ -55,3 +55,8 @@
   Duplicates you made in darktable now stay with their photo: moving, copying, renaming or deleting
   a raw file in FerrumPix takes their sidecar files along, and an existing file at the target is
   never overwritten.
+  Copying or moving a photo into its own folder through a link or another spelling of the path no
+  longer offers to overwrite it, which could delete its edits and XMP: copying makes a copy with a
+  new name, moving leaves it where it is.
+  The import no longer accepts a backup folder that is the destination itself, lies inside it or
+  contains it, or lies in a watched catalog folder; the dialog says why.

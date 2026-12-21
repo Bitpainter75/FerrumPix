@@ -14589,4 +14589,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Oggetto ruotato a destra</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Il backup è la destinazione stessa, si trova al suo interno o la contiene. Così non ci sarebbe una seconda copia, scegli un'altra cartella per il backup.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Il backup si trova in una cartella monitorata del catalogo. Ogni foto comparirebbe due volte nel catalogo, scegli un'altra cartella per il backup.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} è la sorgente stessa e non è stato sostituito</value>
+  </data>
 </root>

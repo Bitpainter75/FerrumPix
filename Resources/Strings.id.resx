@@ -14633,4 +14633,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Objek diputar ke kanan</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Cadangan adalah target itu sendiri, berada di dalamnya, atau memuatnya. Dengan begitu tidak ada salinan kedua, pilih folder lain untuk cadangan.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Cadangan berada di folder katalog yang dipantau. Setiap foto akan muncul dua kali di katalog, pilih folder lain untuk cadangan.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} adalah sumbernya sendiri dan tidak diganti</value>
+  </data>
 </root>

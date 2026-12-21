@@ -14629,4 +14629,13 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Objekt otočen doprava</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Záloha je samotný cíl, leží v něm nebo ho obsahuje. Nevznikla by tak druhá kopie, vyberte pro zálohu jinou složku.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Záloha leží ve sledované složce katalogu. Každá fotka by pak byla v katalogu dvakrát, vyberte pro zálohu jinou složku.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} je samotný zdroj a nebyl nahrazen</value>
+  </data>
 </root>

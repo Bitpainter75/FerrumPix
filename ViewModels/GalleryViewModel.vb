@@ -19103,7 +19103,13 @@ Namespace ViewModels
             Dim normalizedSource = NormalizePath(source)
             Dim normalizedTarget = NormalizePath(target)
 
-            If String.Equals(normalizedSource, normalizedTarget, PathIdentity.Comparison) Then
+            ' Dieselbe Datei, auch ueber einen anderen Pfad erreicht (Verweis auf den eigenen Ordner,
+            ' Bind-Pfad, andere Schreibweise): der Textvergleich saehe zwei Dateien, der Dialog fragte,
+            ' und "Ueberschreiben" legte Quelle samt .fpxmp und XMP beiseite und loeschte sie danach.
+            ' Verschieben ist dann nichts zu tun, eine Kopie bekommt wie im selben Ordner einen
+            ' freien Namen.
+            If String.Equals(normalizedSource, normalizedTarget, PathIdentity.Comparison) OrElse
+               PathIdentity.IsSameFileOnDisk(source, target) Then
                 If movePath Then Return (Nothing, False)
                 Return (CreateUniquePath(target), False)
             End If
@@ -19349,6 +19355,14 @@ Namespace ViewModels
         ''' (StagedFileTransfer.RemoveStaleParts).</summary>
         Private Shared Function TransferPath(source As String, target As String, movePath As Boolean, replaceConfirmed As Boolean) As TransferOutcome
             Dim isFile = File.Exists(source)
+            ' Letzte Absicherung: ein Ziel, das die Quelle selbst ist (ueber einen anderen Pfad
+            ' erreicht), wird nie ersetzt. Das Ersetzen legte sonst Quelle und Begleitdateien
+            ' beiseite und loeschte sie nach dem "Erfolg". ResolveSingleCopyTargetAsync faengt den
+            ' Fall vorher ab; hier landet er nur, wenn ein Ziel auf anderem Weg feststand.
+            If PathIdentity.IsSameFileOnDisk(source, target) Then
+                Throw New IOException(String.Format(LocalizationService.T("{0} ist die Quelle selbst und wurde nicht ersetzt"),
+                                                    IO.Path.GetFileName(target)))
+            End If
             If isFile Then ThrowIfTargetSidecarConflict(source, target, replaceConfirmed)
             Dim staging As String = Nothing
             ' Verschieben über eine Dateisystemgrenze: am Ziel eine Kopie, die Quelle bleibt bis
