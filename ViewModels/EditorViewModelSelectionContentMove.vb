@@ -16,10 +16,9 @@ Namespace ViewModels
     ''' das Ergebnis wird eine neue Bild-Ebene an genau der Stelle, und an der alten Stelle bleibt ein
     ''' Loch. Mit ALT beim Ansetzen bleibt das Original stehen, und es wandert eine Kopie.
     '''
-    ''' Das Loch: im Bild einer Ebene immer durchsichtig. Im Basisbild in der Hintergrundfarbe der
-    ''' Zeichenwerkzeuge (<see cref="EraserFillColor"/>, dieselbe Farbe, die der Radiergummi dort
-    ''' malt); ist sie durchsichtig, was ab Werk gilt, wird es auch dort ein echtes Loch, wie beim
-    ''' Ausschneiden.
+    ''' Das Loch ist immer durchsichtig, im Basisbild wie im Bild einer Ebene, genau wie beim
+    ''' Ausschneiden mit STRG+X (derselbe Weg, <see cref="EraseSelectionCore"/>). Die
+    ''' Hintergrundfarbe des Radiergummis füllt es nicht.
     '''
     ''' Die Auswahl wandert mit dem Inhalt und bleibt danach stehen. Ein weiterer Zug in ihr
     ''' verschiebt dieselbe Ebene weiter, solange Auswahl und Ebene noch so zueinander liegen wie beim
@@ -104,24 +103,16 @@ Namespace ViewModels
             ' Arbeitsbilds mit, das Loch trifft sie nicht (wie bei STRG+X).
             Dim job = PrepareSelectionCrop()
             If job Is Nothing Then Return False
-            Dim holeFill = If(SelectionPixelSourceAnnotation() Is Nothing, BaseHoleFillColor(), SKColors.Transparent)
             move.Entry = entry
             move.Lifts = True
             _contentMove = move
             CommitPreparedUndo(entry)
             _historyStepNamed = True
-            If Not copies Then EraseSelectionCore(entry, holeFill)
+            If Not copies Then EraseSelectionCore(entry)
             _hasChanges = True
             RaiseResetButtonStateChanged()
             Dim ignored = FinishSelectionContentLiftAsync(job, move, _currentImagePath)
             Return True
-        End Function
-
-        ''' <summary>Die Farbe, mit der ein Loch im Basisbild gefüllt wird: die Hintergrundfarbe der
-        ''' Zeichenwerkzeuge. Durchsichtig heißt echtes Loch.</summary>
-        Private Function BaseHoleFillColor() As SKColor
-            Dim c = EraserFillColorValue
-            Return New SKColor(c.R, c.G, c.B, c.A)
         End Function
 
         ''' <summary>Rechnet den Ausschnitt im Hintergrund und setzt ihn als Ebene dorthin, wo die

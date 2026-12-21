@@ -14174,7 +14174,7 @@ Namespace ViewModels
         ''' wie ein Pinselstrich in ihr Bild geht (<see cref="AddBrushStroke"/>). Vorher löschte die
         ''' Entf-Taste in diesem Fall die ganze Ebene (Nutzerbefund).</summary>
         Public Sub EraseSelection()
-            EraseSelectionCore(Nothing, SKColors.Transparent)
+            EraseSelectionCore(Nothing)
         End Sub
 
         ''' <summary>Der Weg hinter <see cref="EraseSelection"/>, auch für das Herausheben beim
@@ -14184,10 +14184,9 @@ Namespace ViewModels
         ''' entsteht hier KEIN eigener Schritt, der Pixel-Patch des Arbeitsbilds hängt an diesem, und
         ''' ein Rückgängig nimmt Ebene und Loch zusammen zurück.
         '''
-        ''' <paramref name="holeFill"/> gilt nur im Arbeitsbild: durchsichtig stanzt ein Loch,
-        ''' eine Farbe füllt es mit der Deckung der Auswahl. Im Bild einer Ebene bleibt das Loch immer
-        ''' durchsichtig. False heißt: es wurde nichts eingereiht.</summary>
-        Private Function EraseSelectionCore(liftEntry As UndoEntry, holeFill As SKColor) As Boolean
+        ''' Das Loch ist immer durchsichtig, im Arbeitsbild wie im Bild einer Ebene. False heißt: es
+        ''' wurde nichts eingereiht.</summary>
+        Private Function EraseSelectionCore(liftEntry As UndoEntry) As Boolean
             If Not CanUsePixelTools Then Return False
             If Not HasPixelSelectionScope Then Return False
             If TryEraseSelectionFromImageAnnotation(captureUndo:=liftEntry Is Nothing) Then Return True
@@ -14213,9 +14212,6 @@ Namespace ViewModels
                 undoEntry = _lastPushedUndoEntry
             End If
             Dim eraseRect = rect
-            ' Eine deckende Füllfarbe stanzt kein Loch, sie malt: das Arbeitsbild behält dann seine
-            ' Deckung.
-            Dim punches = holeFill.Alpha = 0
             _hasChanges = True
             RaiseResetButtonStateChanged()
 
@@ -14228,16 +14224,13 @@ Namespace ViewModels
                                     canvas.ClipRect(SKRect.Create(eraseRect.Left, eraseRect.Top, eraseRect.Width, eraseRect.Height))
                                     ' DstOut stanzt echte Alpha-Löcher: das Ziel behält nur, was die
                                     ' Deckung NICHT abdeckt. Die weiche Kante der Auswahl steckt im
-                                    ' Alpha der Deckung und kommt damit von selbst mit. Eine Füllfarbe
-                                    ' zeichnet die Alpha8-Deckung in dieser Farbe darüber: am Rand der
-                                    ' weichen Kante mischt sie sich mit dem, was dort stand.
-                                    Using paint As New SKPaint With {.BlendMode = If(punches, SKBlendMode.DstOut, SKBlendMode.SrcOver),
-                                                                     .Color = If(punches, SKColors.Black, holeFill)}
+                                    ' Alpha der Deckung und kommt damit von selbst mit.
+                                    Using paint As New SKPaint With {.BlendMode = SKBlendMode.DstOut}
                                         canvas.DrawBitmap(coverage, eraseRect.Left, eraseRect.Top, paint)
                                     End Using
                                 End Using
                             End Sub,
-                            punchesAlpha:=punches)
+                            punchesAlpha:=True)
                     Finally
                         coverage.Dispose()
                     End Try
