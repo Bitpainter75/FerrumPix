@@ -511,10 +511,12 @@ Namespace ViewModels
             Return kind = MergeKind.Hdr
         End Function
 
-        ''' <summary>Die Stufe ab Werk (Fahrplan Punkt 2): bei HDR mittel, das Verhalten von vor den
-        ''' Stufen; beim Fokusstapel aus.</summary>
-        Public Shared Function DefaultGhostLevelFor(kind As MergeKind) As MergeGhostLevel
-            Return If(DefaultRemoveGhostsFor(kind), MergeGhostLevel.Medium, MergeGhostLevel.Off)
+        ''' <summary>Die Stufe ab Werk (Fahrplan Punkt 2 und 9): bei HDR aus RAW mittel, das Verhalten von
+        ''' vor den Stufen; bei HDR aus fertigen Bildern schwach, weil mittel dort auch an ruhigen Reihen auf
+        ''' bis 11 Prozent der Flaeche greift (Tonkurve der Dateien); beim Fokusstapel aus.</summary>
+        Public Shared Function DefaultGhostLevelFor(kind As MergeKind, Optional imageSeries As Boolean = False) As MergeGhostLevel
+            If Not DefaultRemoveGhostsFor(kind) Then Return MergeGhostLevel.Off
+            Return If(imageSeries, MergeGhostLevel.Low, MergeGhostLevel.Medium)
         End Function
 
         Private _ghostLevel As MergeGhostLevel
@@ -1895,7 +1897,7 @@ Namespace ViewModels
             ' im Plan ZUSAMMENFUEGEN.md: am Saemling griff die Maske auf zwei Dritteln der Flaeche, weil sich
             ' die Unschaerfe von Aufnahme zu Aufnahme aendert, und das Ergebnis verlor ein Viertel der
             ' Schaerfe). Zurueckgeholte Zwischenstaende behalten ihren Wert.
-            GhostLevel = DefaultGhostLevelFor(kind)
+            GhostLevel = DefaultGhostLevelFor(kind, check.IsImageSeries)
             GhostBasePath = ""
             Me.RaisePropertyChanged(NameOf(GhostBaseOptions))
             Me.RaisePropertyChanged(NameOf(GhostBaseIndex))

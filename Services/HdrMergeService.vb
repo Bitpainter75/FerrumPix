@@ -428,7 +428,10 @@ Namespace Services
                         report.ResidualY = shift.ResidualY
                     End If
                     If fullAlignment Then
-                        Dim aligned = AlignFrame(refAlignment, refPixels, pixels, width, height, startFactor, report, parallel, region)
+                        ' Fertige Bilder: als Gegenprobe auch mit der Tonkurve der Aufnahme auf die der Bezugsaufnahme gebracht.
+                        Dim toneMatched = If(fusion Is Nothing, Nothing,
+                            ToneMatchedAlignmentImage(refPixels, refSaturated, pixels, saturated, width, height, report.ShiftX, report.ShiftY, parallel))
+                        Dim aligned = AlignFrame(refAlignment, refPixels, pixels, width, height, startFactor, report, parallel, region, toneMatched)
                         If aligned IsNot Nothing Then
                             pixels = aligned.Value.Pixels
                             covered = aligned.Value.Covered
@@ -629,16 +632,27 @@ Namespace Services
         ''' Bewegung oder eine Verschiebung um ganze Punkte (Rest unter
         ''' <see cref="ImageAlignmentService.IdentityTolerance"/>), bleibt es beim alten Weg ohne Umrechnen
         ''' und Nothing kommt zurueck; so aendert sich an einer Reihe vom Stativ nichts. Sonst die
-        ''' umgerechnete Aufnahme auf dem Raster der Bezugsaufnahme und welche Punkte sie deckt.</summary>
+        ''' umgerechnete Aufnahme auf dem Raster der Bezugsaufnahme und welche Punkte sie deckt.
+        ''' <paramref name="toneMatched"/>: bei fertigen Bildern das Ausrichtungsbild nach der Kennlinie
+        ''' (<see cref="ToneMatchedAlignmentImage"/>). Es wird zusaetzlich ausgerichtet und gilt, wenn es aufgeht
+        ''' und den kleineren Rest hat (oder die Rechnung auf den Punkten scheitert).</summary>
         Private Shared Function AlignFrame(refAlignment As AlignmentImage, refPixels As Single(), pixels As Single(),
                                            width As Integer, height As Integer, startFactor As Double,
                                            report As HdrFrameReport, parallel As ParallelOptions,
-                                           region As MergeAlignmentRegion) As (Pixels As Single(), Covered As Byte())?
+                                           region As MergeAlignmentRegion,
+                                           Optional toneMatched As AlignmentImage = Nothing) As (Pixels As Single(), Covered As Byte())?
             Dim searchX = report.ShiftX + If(Double.IsNaN(report.ResidualX), 0.0, report.ResidualX)
             Dim searchY = report.ShiftY + If(Double.IsNaN(report.ResidualY), 0.0, report.ResidualY)
             Dim frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
             Dim aligned = ImageAlignmentService.AlignChecked(refAlignment, frameAlignment, report.ShiftX, report.ShiftY, parallel:=parallel)
             frameAlignment = Nothing
+            If toneMatched IsNot Nothing Then
+                ' Eine Tonkurve aendert auch die Steigung der logarithmischen Helligkeit; bei einem Verlauf
+                ' durchs Bild nimmt dann der Massstab den Unterschied auf (synthetisch: Ecken 8,4 Punkte ohne
+                ' Bewegung). Die angeglichene Fassung hat dort den kleineren Rest.
+                Dim matched = ImageAlignmentService.AlignChecked(refAlignment, toneMatched, report.ShiftX, report.ShiftY, parallel:=parallel)
+                If matched.Converged AndAlso (Not aligned.Converged OrElse matched.ResidualSigma < aligned.ResidualSigma) Then aligned = matched
+            End If
             If Not aligned.Converged Then
                 ' Gescheitert heisst: auch die grobe Suche fand nichts Sicheres. Eine sehr dunkle
                 ' Aufnahme hat oft zu wenig nutzbare Punkte fuer die feine Rechnung; dort gilt die
@@ -1085,6 +1099,40 @@ Namespace Services
                                          width As Integer, height As Integer,
                                          factor As Double, shiftX As Integer, shiftY As Integer) As (Mask As Byte(), Fraction As Double)
             Return GhostMaskAt(refPixels, refSaturated, pixels, saturated, width, height, factor, shiftX, shiftY, MergeGhostLevel.Medium, 1.0)
+        End Function
+
+        ''' <summary>Belichtungsverschmelzung: das Ausrichtungsbild einer Aufnahme, deren Gruen vorher ueber
+        ''' die Kennlinie (<see cref="BrightnessMapping"/>, gemessen bei der Verschiebung der groben Suche) in
+        ''' die Helligkeit der Bezugsaufnahme gebracht ist. Die Ausrichtung rechnet auf der logarithmischen
+        ''' Helligkeit und schaetzt einen festen Summand fuer die Belichtung; eine Tonkurve aendert aber auch
+        ''' die Steigung (die Tiefen einer dunklen Aufnahme liegen nach einer S-Kurve doppelt so steil), und
+        ''' bei einem Verlauf durchs Bild nimmt dann der Massstab den Unterschied auf (gemessen an einer
+        ''' synthetischen Reihe: Ecken bis 8,4 Punkte ohne Bewegung). Wo die Kennlinie nichts weiss, ist der
+        ''' Punkt nicht nutzbar (NaN). Nothing ohne Kennlinie; dann gilt das Bild aus den Punkten.</summary>
+        Friend Shared Function ToneMatchedAlignmentImage(refPixels As Single(), refSaturated As Byte(),
+                                                         pixels As Single(), saturated As Byte(),
+                                                         width As Integer, height As Integer,
+                                                         shiftX As Integer, shiftY As Integer,
+                                                         parallel As ParallelOptions) As AlignmentImage
+            Dim mapping = BrightnessMapping(refPixels, refSaturated, pixels, saturated, width, height, shiftX, shiftY)
+            If mapping Is Nothing Then Return Nothing
+            ' Dieselben Grenzen wie ImageAlignmentService.BuildImage, die Untergrenze nach dem Angleichen.
+            Const saturation As Single = 0.95F
+            Const floor As Double = 0.003
+            Dim values(CInt(CLng(width) * height) - 1) As Single
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For x = 0 To width - 1
+                        Dim p = y * width + x
+                        Dim o = p * 3
+                        values(p) = Single.NaN
+                        If pixels(o) >= saturation OrElse pixels(o + 1) >= saturation OrElse pixels(o + 2) >= saturation Then Continue For
+                        Dim mapped = mapping(pixels(o + 1))
+                        If Double.IsNaN(mapped) OrElse mapped < floor Then Continue For
+                        values(p) = CSng(Math.Log(mapped))
+                    Next
+                End Sub)
+            Return ImageAlignmentService.FromValues(values, width, height, parallel)
         End Function
 
         ''' <summary>Belichtungsverschmelzung: die Kennlinie, die das Gruen der Aufnahme auf das des

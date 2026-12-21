@@ -43,7 +43,10 @@ Namespace ViewModels
             ' zurueck; haelt die Arbeitsflaeche gerade eine Reihe derselben Art, gelten ihre Werte.
             Dim sameKind = _kind = kind AndAlso _check IsNot Nothing
             Dim focusStack = kind = MergeKind.FocusStack
-            Dim ghostLevel = If(sameKind, _ghostLevel, DefaultGhostLevelFor(kind))
+            ' Die Stufe ab Werk haengt davon ab, ob eine Reihe aus fertigen Bildern besteht; das zeigt erst
+            ' die Pruefung je Reihe. Die Stufe der Arbeitsflaeche gilt nur fuer Reihen derselben Sorte.
+            Dim ghostLevel As MergeGhostLevel? = If(sameKind, _ghostLevel, CType(Nothing, MergeGhostLevel?))
+            Dim workspaceImages = IsImageSeries
             Dim blend = If(sameKind, _blendMethod, FocusBlendMethod.Pyramid)
             Dim autoStart = _autoStartRecipe
             Dim cropToCommon = _cropToCommon
@@ -67,7 +70,7 @@ Namespace ViewModels
                             progress?.Invoke(String.Format(LocalizationService.T("Reihe {0} von {1}: {2} ({3} % insgesamt)"),
                                                            number, series.Count, text, Math.Floor(overall).ToString(CultureInfo.CurrentCulture)))
                         End Sub
-                    Dim outcome = Await Task.Run(Function() RunOneSeries(kind, paths, ghostLevel, blend, autoStart, cropToCommon, finish, denoise, report, cancel))
+                    Dim outcome = Await Task.Run(Function() RunOneSeries(kind, paths, ghostLevel, workspaceImages, blend, autoStart, cropToCommon, finish, denoise, report, cancel))
                     outcome.Number = number
                     outcomes.Add(outcome)
                     If outcome.Cancelled Then Exit For
@@ -79,8 +82,8 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Eine Reihe von der Vorpruefung bis zur Uebernahme der Quelldaten, im Hintergrund.</summary>
-        Private Shared Function RunOneSeries(kind As MergeKind, paths As List(Of String), ghostLevel As MergeGhostLevel,
-                                             blend As FocusBlendMethod, autoStart As Boolean, cropToCommon As Boolean,
+        Private Shared Function RunOneSeries(kind As MergeKind, paths As List(Of String), workspaceGhostLevel As MergeGhostLevel?,
+                                             workspaceImages As Boolean, blend As FocusBlendMethod, autoStart As Boolean, cropToCommon As Boolean,
                                              finish As FocusStackFinish, denoise As DenoiseModelService.DenoiseRequest,
                                              report As Action(Of String, Double), cancel As CancellationToken) As MergeSeriesOutcome
             Dim focusStack = kind = MergeKind.FocusStack
@@ -110,6 +113,8 @@ Namespace ViewModels
                     Return outcome
                 End If
                 Dim images = check.IsImageSeries
+                Dim ghostLevel = If(workspaceGhostLevel.HasValue AndAlso workspaceImages = images,
+                                    workspaceGhostLevel.Value, DefaultGhostLevelFor(kind, images))
                 ' Entrauschen mit Modell wie im vollen Lauf: eine Staerke je Reihe, an der Bezugsaufnahme gemessen.
                 Dim strength As Double? = Nothing
                 Dim denoiseNote = ""
