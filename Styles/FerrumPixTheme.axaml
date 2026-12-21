@@ -743,24 +743,27 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent.Light}"/>
         <Setter Property="TextElement.Foreground" Value="{DynamicResource FP.Accent.Light}"/>
     </Style>
-    <!-- Tabs der Galerie-Seitenleiste (Ordner/Immich/Favoriten): flache Textknoepfe, der aktive
-         traegt die Akzentfarbe und eine Unterstreichung. -->
-    <Style Selector="Button.sidebar-tab">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0,0,0,2"/>
-        <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="Padding" Value="2,4"/>
-        <Setter Property="Foreground" Value="{DynamicResource FP.Text.Secondary}"/>
+    <!-- Symbole in segmented-Knoepfen folgen der Schrift: aktiv in Akzentfarbe. -->
+    <Style Selector="Button.segmented.active icons|SvgIcon">
+        <Setter Property="IconBrush" Value="{DynamicResource FP.Accent}"/>
+    </Style>
+    <Style Selector="Button.segmented.active:pointerover icons|SvgIcon">
+        <Setter Property="IconBrush" Value="{DynamicResource FP.Accent.Light}"/>
+    </Style>
+    <!-- Reiter der Galerie-Seitenleiste (Favoriten, Ordner, Immich, Nextcloud): segmented-Knoepfe,
+         die ihre Zelle der Reiterzeile ganz fuellen, Hoehe wie die Knoepfe der Leisten. Die
+         seitliche Polsterung ist knapp, damit auch vier Reiter in der schmalsten Leiste (220)
+         noch Platz fuer die Symbole haben. -->
+    <Style Selector="Button.segmented.sidebar-tab">
+        <Setter Property="Height" Value="{DynamicResource FP.Bar.Control}"/>
+        <Setter Property="Padding" Value="6,0"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
-    <Style Selector="Button.sidebar-tab:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource FP.Text.Primary}"/>
-    </Style>
-    <Style Selector="Button.sidebar-tab.active">
-        <Setter Property="Foreground" Value="{DynamicResource FP.Accent}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent}"/>
+    <Style Selector="Button.segmented.sidebar-tab TextBlock.sidebar-tab-label">
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <Style Selector="Button.icon-btn">

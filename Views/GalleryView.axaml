@@ -1498,7 +1498,12 @@
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-down.svg"
                                    Width="20" Height="20"
                                    IsVisible="{Binding IsSortDescending}"/>
-                            <TextBlock Text="{Binding SortLabel}"/>
+                            <!-- Der Name der Sortierart weicht zusammen mit den Namen der
+                                 Filterknoepfe; der Pfeil davor und der Tooltip bleiben. Stand er
+                                 allein weiter da, liefen die Knoepfe im schmalen Fenster ueber das
+                                 Suchfeld. -->
+                            <TextBlock Text="{Binding SortLabel}"
+                                       IsVisible="{Binding AreFilterLabelsVisible}"/>
                         </StackPanel>
                     </Button>
 
@@ -1579,34 +1584,57 @@
                      wenn Immich hinterlegt ist (HasImmich); faellt die Konfiguration weg, springt die
                      Auswahl im ViewModel auf Ordner zurueck (SyncSidebarTabWithImmich). Jeder Tab traegt
                      seine EIGENEN Suchlisten - eine Dateisystem-Suche gehoert nicht neben Immich-Alben. -->
-                <!-- Reiter LINKSBUENDIG in einer Reihe statt in gleich breiten Spalten. Mit Spalten
-                     hielt eine ausgeblendete Quelle ihren Platz: fehlte Immich oder Nextcloud, klaffte
-                     eine Luecke und "Favoriten" stand weit rechts. Die Reihe schiebt zusammen. -->
-                <StackPanel x:Name="GallerySidebarTabs" Grid.Row="0" Orientation="Horizontal" Spacing="14"
-                            HorizontalAlignment="Left" Margin="0,10,0,4">
-                    <Button Classes="sidebar-tab"
+                <!-- Reiter als Knopfgruppe ueber die ganze Breite zwischen den Raendern der Leiste,
+                     je Reiter Symbol und Name. Das UniformGrid mit einer Zeile zaehlt nur sichtbare
+                     Kinder: fehlen Immich oder Nextcloud, teilen sich die uebrigen die Breite, es
+                     bleibt keine Luecke. Passen die Namen nicht in ihre Zellen (schmale Leiste, lange
+                     Uebersetzung), blendet GalleryView.UpdateSidebarTabLabelsFit sie alle aus; dann
+                     bleiben Symbol und Tooltip, abgeschnitten wird nie. -->
+                <UniformGrid x:Name="GallerySidebarTabs" Grid.Row="0" Rows="1" ColumnSpacing="4"
+                             Margin="0,10,0,4">
+                    <Button x:Name="GallerySidebarTabFavorites" Classes="segmented sidebar-tab"
+                            ToolTip.Tip="Favoriten"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Favorites"
                             Classes.active="{Binding IsFavoritesTab}">
-                        <TextBlock Text="Favoriten" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/star.svg"
+                                           Width="16" Height="16"/>
+                            <TextBlock Classes="sidebar-tab-label" Text="Favoriten"/>
+                        </StackPanel>
                     </Button>
-                    <Button Classes="sidebar-tab"
+                    <Button x:Name="GallerySidebarTabFolders" Classes="segmented sidebar-tab"
+                            ToolTip.Tip="Ordner"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Folders"
                             Classes.active="{Binding IsFoldersTab}">
-                        <TextBlock Text="Ordner" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
+                                           Width="16" Height="16"/>
+                            <TextBlock Classes="sidebar-tab-label" Text="Ordner"/>
+                        </StackPanel>
                     </Button>
-                    <Button Classes="sidebar-tab"
+                    <Button x:Name="GallerySidebarTabImmich" Classes="segmented sidebar-tab"
+                            ToolTip.Tip="Immich"
                             IsVisible="{Binding HasImmich}"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Immich"
                             Classes.active="{Binding IsImmichTab}">
-                        <TextBlock Text="Immich" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/images-square.svg"
+                                           Width="16" Height="16"/>
+                            <TextBlock Classes="sidebar-tab-label" Text="Immich"/>
+                        </StackPanel>
                     </Button>
-                    <Button Classes="sidebar-tab"
+                    <Button x:Name="GallerySidebarTabNextcloud" Classes="segmented sidebar-tab"
+                            ToolTip.Tip="Nextcloud"
                             IsVisible="{Binding HasNextcloud}"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Nextcloud"
                             Classes.active="{Binding IsNextcloudTab}">
-                        <TextBlock Text="Nextcloud" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg"
+                                           Width="16" Height="16"/>
+                            <TextBlock Classes="sidebar-tab-label" Text="Nextcloud"/>
+                        </StackPanel>
                     </Button>
-                </StackPanel>
+                </UniformGrid>
 
                 <!-- ORDNER-TAB: eigene Suchlisten oben, Ordnerbaum darunter. Die Suchliste waechst
                      mit ihren Eintraegen, aber nur bis 260 px und scrollt danach intern - der Baum

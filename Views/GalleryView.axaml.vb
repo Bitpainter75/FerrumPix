@@ -158,6 +158,7 @@ Namespace Views
             AddHandler DataContextChanged, AddressOf OnViewDataContextChanged
             ContextMenuAttachment.Attach(Me.FindControl(Of Grid)("GalleryRootGrid"), AddressOf OnContextRequested)
             HookFooterZoomFit()
+            HookSidebarTabLabelsFit()
             AddHandler AttachedToVisualTree, AddressOf OnGalleryAttachedToVisualTree
             AddHandler DetachedFromVisualTree, AddressOf OnGalleryDetachedFromVisualTree
             Me.AddHandler(InputElement.GotFocusEvent, AddressOf OnDescendantGotFocus, RoutingStrategies.Bubble)
@@ -869,6 +870,103 @@ Namespace Views
             For Each controlName In {"GalleryFooterGrid", "GalleryFooterLeft", "GalleryFooterRight", "GalleryFooterZoom"}
                 Dim control = Me.FindControl(Of Control)(controlName)
                 If control IsNot Nothing Then AddHandler control.SizeChanged, Sub(sender, e) QueueFooterZoomFit()
+            Next
+        End Sub
+
+        ' Die Reiter der Seitenleiste teilen sich die Breite zu gleichen Teilen. Passt ein Name
+        ' nicht in seine Zelle, verlieren ALLE Reiter ihre Namen und zeigen nur Symbol und Tooltip:
+        ' ein Name allein ohne die anderen saehe nach einem Fehler aus, und abgeschnitten wird nie.
+
+        Private _sidebarTabLabelsFitQueued As Boolean
+
+        ''' <summary>Passen die Reiter mit Namen in die Zeile? Jeder Reiter bekommt dieselbe Zelle,
+        ''' die Breite der Zeile abzueglich der Abstaende geteilt durch die Zahl der sichtbaren
+        ''' Reiter; der breiteste entscheidet. <paramref name="requiredWidths"/> sind die Breiten
+        ''' der sichtbaren Reiter MIT Namen.</summary>
+        Public Shared Function SidebarTabLabelsFit(rowWidth As Double, columnSpacing As Double,
+                                                   requiredWidths As IList(Of Double)) As Boolean
+            If rowWidth <= 0 OrElse requiredWidths Is Nothing OrElse requiredWidths.Count = 0 Then Return True
+            Dim cell = (rowWidth - columnSpacing * (requiredWidths.Count - 1)) / requiredWidths.Count
+            Return requiredWidths.All(Function(required) required <= cell)
+        End Function
+
+        ''' <summary>Breite eines Reiters mit Namen: Rahmen, Polsterung, Symbol, Abstand und der Name.
+        ''' Der Name wird an seinem Text gemessen, nicht an seinem Platz: ausgeblendet misst er null,
+        ''' und daraus allein schaltete es hin und her. Gemessen wird halbfett, wie der aktive Reiter
+        ''' ihn zeigt, damit das Umschalten des Reiters die Entscheidung nicht kippt.</summary>
+        Public Shared Function SidebarTabRequiredWidth(tabButton As Button) As Double
+            Dim content = TryCast(tabButton?.Content, StackPanel)
+            If content Is Nothing Then Return 0
+            Dim width = tabButton.Padding.Left + tabButton.Padding.Right +
+                        tabButton.BorderThickness.Left + tabButton.BorderThickness.Right
+            Dim parts = 0
+            For Each child In content.Children
+                Dim label = TryCast(child, TextBlock)
+                Dim childWidth As Double
+                If label IsNot Nothing Then
+                    Dim typeface As New Avalonia.Media.Typeface(label.FontFamily, label.FontStyle, Avalonia.Media.FontWeight.SemiBold)
+                    Dim layout As New Avalonia.Media.FormattedText(If(label.Text, ""), System.Globalization.CultureInfo.CurrentUICulture,
+                                                                   Avalonia.Media.FlowDirection.LeftToRight, typeface, label.FontSize, Nothing)
+                    childWidth = Math.Ceiling(layout.WidthIncludingTrailingWhitespace)
+                ElseIf Not Double.IsNaN(child.Width) Then
+                    childWidth = child.Width
+                Else
+                    childWidth = child.DesiredSize.Width
+                End If
+                width += childWidth + child.Margin.Left + child.Margin.Right
+                parts += 1
+            Next
+            Return width + content.Spacing * Math.Max(0, parts - 1)
+        End Function
+
+        ''' <summary>Anstoesse: Breite der Zeile (Leiste gezogen), ein Reiter kommt oder geht (Immich
+        ''' oder Nextcloud eingerichtet oder entfernt) und ein neuer Name (Sprachwechsel).</summary>
+        Private Sub HookSidebarTabLabelsFit()
+            Dim tabs = Me.FindControl(Of Avalonia.Controls.Primitives.UniformGrid)("GallerySidebarTabs")
+            If tabs Is Nothing Then Return
+            AddHandler tabs.SizeChanged, Sub(sender, e) QueueSidebarTabLabelsFit()
+            For Each tabButton In tabs.Children.OfType(Of Button)()
+                AddHandler tabButton.PropertyChanged,
+                    Sub(sender, e)
+                        If e.Property Is Visual.IsVisibleProperty Then QueueSidebarTabLabelsFit()
+                    End Sub
+                Dim label = SidebarTabLabel(tabButton)
+                If label IsNot Nothing Then
+                    AddHandler label.PropertyChanged,
+                        Sub(sender, e)
+                            If e.Property Is TextBlock.TextProperty Then QueueSidebarTabLabelsFit()
+                        End Sub
+                End If
+            Next
+        End Sub
+
+        Private Shared Function SidebarTabLabel(tabButton As Button) As TextBlock
+            Return TryCast(tabButton?.Content, StackPanel)?.Children.OfType(Of TextBlock)().
+                FirstOrDefault(Function(t) t.Classes.Contains("sidebar-tab-label"))
+        End Function
+
+        ''' <summary>Gesammelt nach dem Layoutdurchgang: die Groessenmeldung kommt mitten aus ihm.</summary>
+        Private Sub QueueSidebarTabLabelsFit()
+            If _sidebarTabLabelsFitQueued Then Return
+            _sidebarTabLabelsFitQueued = True
+            Dispatcher.UIThread.Post(Sub()
+                                         _sidebarTabLabelsFitQueued = False
+                                         UpdateSidebarTabLabelsFit()
+                                     End Sub, DispatcherPriority.Loaded)
+        End Sub
+
+        ''' <summary>Blendet die Namen aller Reiter ein oder aus. Die Entscheidung haengt nur an der
+        ''' Breite der Zeile und an den gemessenen Namen, nicht an dem, was gerade gezeigt wird; das
+        ''' Ausblenden aendert die Breite der Zeile nicht und kann sich deshalb nicht umstossen.</summary>
+        Private Sub UpdateSidebarTabLabelsFit()
+            Dim tabs = Me.FindControl(Of Avalonia.Controls.Primitives.UniformGrid)("GallerySidebarTabs")
+            If tabs Is Nothing OrElse tabs.Bounds.Width <= 0 Then Return
+            Dim buttons = tabs.Children.OfType(Of Button)().ToList()
+            Dim required = buttons.Where(Function(b) b.IsVisible).Select(Function(b) SidebarTabRequiredWidth(b)).ToList()
+            Dim fits = SidebarTabLabelsFit(tabs.Bounds.Width, tabs.ColumnSpacing, required)
+            For Each tabButton In buttons
+                Dim label = SidebarTabLabel(tabButton)
+                If label IsNot Nothing AndAlso label.IsVisible <> fits Then label.IsVisible = fits
             Next
         End Sub
 

@@ -66,7 +66,9 @@
   little smaller and sit centered with some room around them, so the photo gets more space.
 
 - **A tidier gallery sidebar.** Tabs, searches, the folder tree, the buttons at the bottom and the
-  free space bar now line up along the same edges, with less empty room at the sides.
+  free space bar now line up along the same edges, with less empty room at the sides. The tabs are
+  now buttons with icons across the full width; when the sidebar is too narrow for their names,
+  they show only their icons.
 
 - **Settings and Manage people have a button bar at the top.** Like the other views, both now start
   with a bar and no longer have a footer. In the settings it holds a home button, the search field
@@ -77,6 +79,10 @@
   window the buttons show only their icons.
 
 ### Fixes
+
+- **Sort button in a narrow gallery.** In a narrow window the sort button now hides its name
+  together with the filter buttons and keeps only its direction arrow, so the buttons no longer
+  run over the search field.
 
 - **Footer buttons sit centered.** Stars, icons, texts and the zoom group in the footers of the
   gallery, viewer and editor now share the same vertical middle, and so does the text in the
