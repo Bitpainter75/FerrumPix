@@ -48,7 +48,7 @@
              mit Logo und Fensterknoepfen haengt NICHT daran (TopWindowDragArea). -->
         <x:Double x:Key="FP.Bar.Height">40</x:Double>
         <x:Double x:Key="FP.Bar.Control">30</x:Double>
-        <x:Double x:Key="FP.Footer.Height">32</x:Double>
+        <x:Double x:Key="FP.Footer.Height">34</x:Double>
         <x:Double x:Key="FP.Footer.Control">26</x:Double>
 
         <SolidColorBrush x:Key="FP.Bg.Root" Color="#0B0E11"/>

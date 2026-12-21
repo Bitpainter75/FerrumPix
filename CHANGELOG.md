@@ -63,7 +63,7 @@
 
 - **Slimmer, uniform toolbars and footers.** The button bars at the top of the gallery, viewer and
   editor are now 40 points high, and every footer, including those of the settings and of people,
-  is 32 points high. The buttons inside are a little smaller and sit centered with some room
+  is 34 points high. The buttons inside are a little smaller and sit centered with some room
   around them, so the photo gets more space.
 
 ### Fixes
