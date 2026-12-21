@@ -26,8 +26,6 @@ Namespace Views
         ''' im Editor.</summary>
         Private Const ToolHoverDelayMs As Integer = 200
 
-        ''' <summary>Faktor je Rastung des Mausrads.</summary>
-        Private Const WheelZoomStep As Double = 1.25
 
         Private ReadOnly _hoverTimer As New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(ToolHoverDelayMs)}
         Private _hoverTarget As Boolean
@@ -51,7 +49,7 @@ Namespace Views
                     _hoverTimer.Stop()
                     _model?.SetToolSidebarHovered(_hoverTarget)
                 End Sub
-            For Each viewportName In {"MergeShotViewport", "MergeResultViewport"}
+            For Each viewportName In {"MergeStageViewport"}
                 Dim viewport = Me.FindControl(Of Control)(viewportName)
                 If viewport Is Nothing Then Continue For
                 AddHandler viewport.PointerWheelChanged, AddressOf OnViewportWheel
@@ -66,6 +64,14 @@ Namespace Views
             ' Staerke der Maske: neu gerechnet wird erst beim Loslassen des Reglers.
             Dim strength = Me.FindControl(Of Control)("MergeMaskStrength")
             If strength IsNot Nothing Then AddHandler strength.PointerCaptureLost, Sub(s, e) _model?.CommitMaskStrength()
+            ' Der Regler der Zoom-Gruppe (Controls/StageZoomBar) wie im Editor.
+            Dim zoomSlider = Me.FindControl(Of StageZoomBar)("MergeZoomBar")?.Slider
+            If zoomSlider IsNot Nothing Then
+                AddHandler zoomSlider.PropertyChanged,
+                    Sub(s, e)
+                        If e.Property Is RoundSlider.ValueProperty AndAlso Not _syncingZoomBar Then SetZoomPercent(StageZoomBar.SliderToZoom(zoomSlider.Value))
+                    End Sub
+            End If
         End Sub
 
         ''' <summary>Zeilen der Liste entstehen aus einer Vorlage erst nach dem Sprachdurchlauf ueber das
@@ -90,7 +96,8 @@ Namespace Views
         Private Sub OnModelPropertyChanged(sender As Object, e As PropertyChangedEventArgs)
             Select Case e.PropertyName
                 Case NameOf(MergeViewModel.ZoomFactor), NameOf(MergeViewModel.ViewCenterX), NameOf(MergeViewModel.ViewCenterY),
-                     NameOf(MergeViewModel.ShotBitmap), NameOf(MergeViewModel.ResultBitmap), NameOf(MergeViewModel.Layout)
+                     NameOf(MergeViewModel.ShotBitmap), NameOf(MergeViewModel.ResultBitmap),
+                     NameOf(MergeViewModel.ShowCompare), NameOf(MergeViewModel.ComparePosition)
                     Dispatcher.UIThread.Post(AddressOf ApplyView, DispatcherPriority.Render)
                 Case NameOf(MergeViewModel.GradientGeometry)
                     PositionGradientOverlays()
@@ -115,7 +122,7 @@ Namespace Views
         ''' <summary>Legt Achse und Griffe des bedienten Verlaufs ueber beide Flaechen (die Geometrie in
         ''' Prozent des Bildes kommt aus dem Modell), wie PositionGradientOverlay im Editor.</summary>
         Private Sub PositionGradientOverlays()
-            For Each pair In {("MergeShotViewport", "MergeShotGradientOverlay"), ("MergeResultViewport", "MergeResultGradientOverlay")}
+            For Each pair In {("MergeStageViewport", "MergeGradientOverlay")}
                 Dim viewport = Me.FindControl(Of Control)(pair.Item1)
                 Dim overlay = Me.FindControl(Of GradientMaskOverlayControl)(pair.Item2)
                 If viewport Is Nothing OrElse overlay Is Nothing Then Continue For
@@ -172,14 +179,15 @@ Namespace Views
 
         Private Function BitmapOf(viewport As Control) As Avalonia.Media.Imaging.Bitmap
             If _model Is Nothing Then Return Nothing
-            Return If(viewport?.Name = "MergeShotViewport", _model.ShotBitmap, _model.ResultBitmap)
+            ' Eine Buehne: das Ergebnis, ohne Ergebnis die Aufnahme. Beide zeigen dieselben Bildstellen.
+            Return If(_model.ResultBitmap, _model.ShotBitmap)
         End Function
 
         ''' <summary>Setzt die Verschiebung und Vergroesserung beider Flaechen aus dem Modell: die
         ''' Bildstelle (ViewCenterX, ViewCenterY) liegt in der Mitte der Flaeche.</summary>
         Private Sub ApplyView()
             If _model Is Nothing Then Return
-            For Each pair In {("MergeShotViewport", "MergeShotCanvas"), ("MergeResultViewport", "MergeResultCanvas")}
+            For Each pair In {("MergeStageViewport", "MergeStageCanvas")}
                 Dim viewport = Me.FindControl(Of Control)(pair.Item1)
                 Dim canvas = Me.FindControl(Of Control)(pair.Item2)
                 If viewport Is Nothing OrElse canvas Is Nothing Then Continue For
@@ -192,8 +200,103 @@ Namespace Views
                 End If
                 canvas.RenderTransformOrigin = RelativePoint.Center
                 canvas.RenderTransform = New MatrixTransform(Matrix.CreateScale(z, z) * Matrix.CreateTranslation(tx, ty))
+                ' 100 % heisst ein Punkt der Vorschau je Punkt des Bildschirms, wie im Editor.
+                Dim bitmap = BitmapOf(viewport)
+                If fitted.HasValue AndAlso bitmap IsNot Nothing AndAlso fitted.Value.Width > 0 Then
+                    _model.ActualZoomFactor = bitmap.PixelSize.Width / fitted.Value.Width
+                End If
+                PlaceComparison(viewport, fitted)
             Next
+            SyncZoomBar()
             PositionGradientOverlays()
+        End Sub
+
+        ' ── Vergleich (Controls/CompareSplitter, wie im Editor) ──────────────
+
+        ''' <summary>Beschneidet die Aufnahme (Vorher) links des Teilers und setzt den Teiler; ohne
+        ''' Vergleich steht die Aufnahme allein (kein Ergebnis) oder gar nicht (Vergleich aus).</summary>
+        Private Sub PlaceComparison(viewport As Control, fitted As Rect?)
+            Dim before = Me.FindControl(Of Control)("MergeBeforeLayer")
+            Dim splitter = Me.FindControl(Of CompareSplitter)("MergeCompareSplitter")
+            Dim rect = DisplayedRect(viewport)
+            Dim comparing = _model.IsComparing AndAlso fitted.HasValue AndAlso rect.HasValue
+            If comparing Then
+                Dim position = CompareSplitter.ClampPosition(_model.ComparePosition, viewport.Bounds.Width, rect.Value.Left, rect.Value.Width)
+                If Math.Abs(position - _model.ComparePosition) > 0.000001 Then _model.ComparePosition = position
+                ' Der Ausschnitt in den Punkten der Ebene (vor Zoom und Verschiebung); die Ebene liegt
+                ' deckungsgleich mit dem Ergebnis.
+                If before IsNot Nothing Then before.Clip = New RectangleGeometry(New Rect(fitted.Value.Left, fitted.Value.Top, fitted.Value.Width * position, fitted.Value.Height))
+                splitter?.Place(rect.Value.Left, rect.Value.Top, rect.Value.Width, rect.Value.Height, viewport.Bounds.Height, position, True)
+            Else
+                If before IsNot Nothing Then before.Clip = Nothing
+                splitter?.Place(0, 0, 0, 0, viewport.Bounds.Height, 0.5, False)
+            End If
+        End Sub
+
+        ''' <summary>Die Flaeche, auf der gerade der Teiler gezogen wird.</summary>
+        Private _splitterViewport As Control
+
+        Private Sub MoveSplitter(viewport As Control, pointX As Double)
+            Dim rect = DisplayedRect(viewport)
+            If Not rect.HasValue OrElse rect.Value.Width <= 0 Then Return
+            _model.ComparePosition = CompareSplitter.ClampPosition((pointX - rect.Value.Left) / rect.Value.Width,
+                                                                   viewport.Bounds.Width, rect.Value.Left, rect.Value.Width)
+        End Sub
+
+        ''' <summary>MITTLERE MAUSTASTE auf den Knopf Vergleich: der Teiler in die Mitte des sichtbaren
+        ''' Ausschnitts, wie im Editor.</summary>
+        Private Sub OnCompareButtonPointerPressed(sender As Object, e As PointerPressedEventArgs)
+            If Not e.GetCurrentPoint(Nothing).Properties.IsMiddleButtonPressed OrElse _model Is Nothing OrElse Not _model.IsComparing Then Return
+            Dim viewport = Me.FindControl(Of Control)("MergeStageViewport")
+            If viewport Is Nothing Then Return
+            Dim rect = DisplayedRect(viewport)
+            If rect.HasValue Then
+                Dim visibleLeft = Math.Max(rect.Value.Left, 0.0)
+                Dim visibleRight = Math.Min(rect.Value.Right, viewport.Bounds.Width)
+                If visibleRight > visibleLeft Then MoveSplitter(viewport, (visibleLeft + visibleRight) / 2.0)
+            End If
+            e.Handled = True
+        End Sub
+
+        ' ── Zoom-Gruppe (Controls/StageZoomBar, wie im Editor) ────────────────
+
+        Private _syncingZoomBar As Boolean
+
+        ''' <summary>Der Zoom in Prozent der Vorschau (100 = ein Punkt je Punkt).</summary>
+        Private Function ZoomPercent() As Double
+            If _model Is Nothing OrElse _model.ActualZoomFactor <= 0 Then Return 100.0
+            Return _model.ZoomFactor / _model.ActualZoomFactor * 100.0
+        End Function
+
+        Private Sub SetZoomPercent(percent As Double)
+            If _model Is Nothing Then Return
+            _model.SetView(percent / 100.0 * _model.ActualZoomFactor, _model.ViewCenterX, _model.ViewCenterY)
+        End Sub
+
+        Private Sub SyncZoomBar()
+            Dim bar = Me.FindControl(Of StageZoomBar)("MergeZoomBar")
+            If bar Is Nothing OrElse _model Is Nothing Then Return
+            Dim percent = ZoomPercent()
+            _syncingZoomBar = True
+            If bar.Slider IsNot Nothing Then bar.Slider.Value = StageZoomBar.ZoomToSlider(percent)
+            _syncingZoomBar = False
+            If bar.PercentText IsNot Nothing Then bar.PercentText.Text = $"{CInt(Math.Round(percent))}%"
+        End Sub
+
+        Private Sub OnZoomOutClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
+            SetZoomPercent(StageZoomBar.SliderToZoom(StageZoomBar.ZoomToSlider(ZoomPercent()) - StageZoomBar.ButtonStep))
+        End Sub
+
+        Private Sub OnZoomInClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
+            SetZoomPercent(StageZoomBar.SliderToZoom(StageZoomBar.ZoomToSlider(ZoomPercent()) + StageZoomBar.ButtonStep))
+        End Sub
+
+        Private Sub OnZoomActualClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
+            SetZoomPercent(100.0)
+        End Sub
+
+        Private Sub OnZoomFitClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
+            _model?.ResetView()
         End Sub
 
         ''' <summary>Die Bildstelle unter einem Punkt der Flaeche, in Anteilen 0 bis 1; Nothing ohne Bild.</summary>
@@ -222,7 +325,9 @@ Namespace Views
             Dim imagePoint = ImagePointAt(viewport, position)
             If Not fitted.HasValue OrElse Not imagePoint.HasValue Then Return
             ' Delta kann unter X riesig sein (OBERFLAECHE_UND_AVALONIA.md, Mausrad): nur die Richtung zaehlt.
-            Dim factor = If(e.Delta.Y > 0, WheelZoomStep, 1.0 / WheelZoomStep)
+            ' Ein Schritt des Rads wie im Editor (StageZoomBar.WheelStep Reglerpunkte).
+            Dim current = ZoomPercent()
+            Dim factor = StageZoomBar.SliderToZoom(StageZoomBar.ZoomToSlider(current) + If(e.Delta.Y > 0, StageZoomBar.WheelStep, -StageZoomBar.WheelStep)) / current
             Dim offsetX = (position.X - viewport.Bounds.Width / 2) / fitted.Value.Width
             Dim offsetY = (position.Y - viewport.Bounds.Height / 2) / fitted.Value.Height
             _model.ZoomAt(factor, imagePoint.Value.X, imagePoint.Value.Y, offsetX, offsetY)
@@ -239,7 +344,21 @@ Namespace Views
                 StartPan(viewport, e)
                 Return
             End If
-            ' Maskenwerkzeug: Ziehen malt in die Maske der gewaehlten Aufnahme (beide Flaechen zeigen
+            ' Der Teiler des Vergleichs geht allem vor, wie im Editor.
+            If _model.IsComparing AndAlso pressedProps.IsLeftButtonPressed Then
+                Dim rect = DisplayedRect(viewport)
+                Dim p = e.GetPosition(viewport)
+                If CompareSplitter.IsWithin(e.Source) OrElse
+                   (rect.HasValue AndAlso CompareSplitter.Hits(p.X, p.Y, rect.Value.Left, rect.Value.Top, rect.Value.Width, rect.Value.Height,
+                                                               viewport.Bounds.Height, _model.ComparePosition)) Then
+                    _splitterViewport = viewport
+                    MoveSplitter(viewport, p.X)
+                    e.Pointer.Capture(viewport)
+                    e.Handled = True
+                    Return
+                End If
+            End If
+            ' Maskenwerkzeug: Ziehen malt in die Maske der gewaehlten Aufnahme (Vorher und Nachher zeigen
             ' dieselben Bildstellen). Verschieben dann mit der mittleren Taste.
             Dim pointProps = e.GetCurrentPoint(viewport).Properties
             ' Erst die Griffe des bedienten Verlaufs (Treffertest wie im Editor), dann eine neue Form.
@@ -291,7 +410,7 @@ Namespace Views
                 Return
             End If
             ' Pipette oder ALT und Klick auf das Ergebnis waehlen die Aufnahme unter dem Zeiger.
-            If viewport.Name = "MergeResultViewport" AndAlso (_model.IsPipetteActive OrElse e.KeyModifiers.HasFlag(KeyModifiers.Alt)) Then
+            If _model.HasResult AndAlso (_model.IsPipetteActive OrElse e.KeyModifiers.HasFlag(KeyModifiers.Alt)) Then
                 Dim imagePoint = ImagePointAt(viewport, e.GetPosition(viewport))
                 If imagePoint.HasValue Then _model.PickShotAt(imagePoint.Value.X, imagePoint.Value.Y)
                 e.Handled = True
@@ -313,6 +432,10 @@ Namespace Views
         Private Sub OnViewportPointerMoved(sender As Object, e As PointerEventArgs)
             Dim viewport = TryCast(sender, Control)
             If _model Is Nothing OrElse viewport Is Nothing Then Return
+            If _splitterViewport Is viewport Then
+                MoveSplitter(viewport, e.GetPosition(viewport).X)
+                Return
+            End If
             If _paintViewport Is viewport Then
                 Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
                 If point.HasValue Then _model.PaintMaskAt(point.Value.X, point.Value.Y)
@@ -340,6 +463,11 @@ Namespace Views
         End Sub
 
         Private Sub OnViewportPointerReleased(sender As Object, e As PointerReleasedEventArgs)
+            If _splitterViewport IsNot Nothing Then
+                _splitterViewport = Nothing
+                e.Pointer.Capture(Nothing)
+                Return
+            End If
             If _paintViewport IsNot Nothing Then
                 _paintViewport = Nothing
                 e.Pointer.Capture(Nothing)
@@ -375,8 +503,7 @@ Namespace Views
                 Dim fitted = FittedRect(viewport, bitmap)
                 Dim imagePoint = ImagePointAt(viewport, e.GetPosition(viewport))
                 If fitted.HasValue AndAlso imagePoint.HasValue Then
-                    Dim oneToOne = Math.Max(2.0, bitmap.PixelSize.Width / fitted.Value.Width)
-                    _model.SetView(oneToOne, imagePoint.Value.X, imagePoint.Value.Y)
+                    _model.SetView(_model.ActualZoomFactor, imagePoint.Value.X, imagePoint.Value.Y)
                 End If
             End If
             e.Handled = True
@@ -387,7 +514,7 @@ Namespace Views
         Private Sub UpdateCursorMark(viewport As Control, e As PointerEventArgs)
             Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeCursorMark")
             If mark Is Nothing OrElse _model Is Nothing Then Return
-            If viewport.Name <> "MergeResultViewport" OrElse Not (_model.IsPipetteActive OrElse _model.IsOriginOverlayVisible) Then
+            If Not _model.HasResult OrElse Not (_model.IsPipetteActive OrElse _model.IsOriginOverlayVisible) Then
                 mark.IsVisible = False
                 Return
             End If
@@ -405,7 +532,7 @@ Namespace Views
         End Sub
 
         Private Sub HideCursorMark()
-            For Each markName In {"MergeCursorMark", "MergeShotBrushMark", "MergeResultBrushMark"}
+            For Each markName In {"MergeCursorMark", "MergeBrushMark"}
                 Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)(markName)
                 If mark IsNot Nothing Then mark.IsVisible = False
             Next
@@ -413,7 +540,7 @@ Namespace Views
 
         ''' <summary>Der Ring in der Groesse des Pinsels am Zeiger, solange ein Maskenwerkzeug aktiv ist.</summary>
         Private Sub UpdateBrushMark(viewport As Control, e As PointerEventArgs)
-            Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)(If(viewport.Name = "MergeShotViewport", "MergeShotBrushMark", "MergeResultBrushMark"))
+            Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeBrushMark")
             If mark Is Nothing OrElse _model Is Nothing Then Return
             Dim fitted = FittedRect(viewport, BitmapOf(viewport))
             If Not _model.IsMaskPaintActive OrElse Not fitted.HasValue Then
@@ -469,20 +596,25 @@ Namespace Views
                         model.SetMaskEraserCommand.Execute(Nothing)
                         e.Handled = True
                     End If
-                Case Key.Z
-                    If PlatformShortcutService.HasPrimaryModifier(e.KeyModifiers) Then
-                        model.UndoMask()
-                        e.Handled = True
-                    End If
                 Case Key.OemOpenBrackets
                     model.BrushSize /= 1.25
                     e.Handled = True
                 Case Key.OemCloseBrackets
                     model.BrushSize *= 1.25
                     e.Handled = True
-                Case Key.D0, Key.NumPad0
+                Case Key.D0, Key.NumPad0, Key.F
+                    ' F wie im Editor: einpassen.
                     If e.KeyModifiers = KeyModifiers.None Then
                         model.ResetView()
+                        e.Handled = True
+                    End If
+                Case Key.Z
+                    If PlatformShortcutService.HasPrimaryModifier(e.KeyModifiers) Then
+                        model.UndoMask()
+                        e.Handled = True
+                    ElseIf e.KeyModifiers = KeyModifiers.None Then
+                        ' Z wie im Editor: zwischen 100 % und Einpassen.
+                        If model.IsZoomActualActive Then model.ResetView() Else SetZoomPercent(100.0)
                         e.Handled = True
                     End If
             End Select

@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Controls.StageZoomBar">
+    <!-- Die Zoom-Gruppe unter der Buehne: Verkleinern, Regler (logarithmisch 5 bis 2000 Prozent,
+         StageZoomBar.SliderToZoom), Vergroessern, 100 Prozent mit Anzeige, Einpassen. Gemeinsam fuer
+         den Editor und die Arbeitsflaeche zum Zusammenfuegen; die Knoepfe melden sich ueber die
+         Ereignisse ZoomOutRequested, ZoomInRequested, ActualRequested und FitRequested, der Regler
+         ist Slider. Gebunden an IsZoomActualActive, IsZoomFitActive und AreToolbarLabelsVisible. -->
+    <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center"
+                Focusable="False"
+                Click="OnZoomOut" ToolTip.Tip="Verkleinern">
+            <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" />
+        </Button>
+        <icons:RoundSlider Name="EditorZoomSlider" Width="110" Height="26" MinHeight="0" Minimum="0" Maximum="100"
+                           VerticalAlignment="Center" />
+        <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center"
+                Focusable="False"
+                Click="OnZoomIn" ToolTip.Tip="Vergrößern">
+            <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" />
+        </Button>
+        <Button Classes="ghost" Height="26" Padding="8,2" Margin="12,0,0,0" Focusable="False"
+                Classes.active="{Binding IsZoomActualActive}"
+                Click="OnZoomActual" ToolTip.Tip="Auf 100 Prozent springen">
+            <TextBlock Name="ZoomPercentText" Text="100%" Foreground="{DynamicResource FP.Text.Primary}"
+                       VerticalAlignment="Center" />
+        </Button>
+        <Button Classes="ghost" Height="26" Padding="8,2" Margin="8,0,0,0" Focusable="False"
+                Classes.active="{Binding IsZoomFitActive}"
+                Click="OnZoomFit"
+                ToolTip.Tip="Bild vollständig in die Vorschau einpassen">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/frame-corners.svg"
+                               Width="20" Height="20" />
+                <TextBlock Text="Einpassen" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}" />
+            </StackPanel>
+        </Button>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Controls.CompareSplitter">
+    <!-- Der Vorher/Nachher-Teiler: Linie, breite Griffzone, runder Griff und die beiden Schilder.
+         Gemeinsam fuer die Buehne des Editors und die Arbeitsflaeche zum Zusammenfuegen; gesetzt in
+         Buehnenpunkten ueber Place. Ohne Hintergrund faengt das Steuerelement selbst keine Zeiger,
+         nur seine Teile. Die Namen bleiben die des Editors (seine Treffertests fragen nach ihnen). -->
+    <Canvas>
+        <Border x:Name="SliderDivider"
+                Width="2"
+                Background="{DynamicResource FP.Accent}"
+                Opacity="0.9" />
+        <!-- Unsichtbare, breite Griffzone über der 2-px-Trennlinie: die Linie selbst
+             ist praktisch nicht greifbar (Linie ziehen +
+             Größenänderungs-Cursor wie bei den Hilfslinien). -->
+        <Border x:Name="SliderDividerHit"
+                Width="14"
+                Background="Transparent"
+                Cursor="SizeWestEast" />
+        <Border x:Name="SliderHandleCircle"
+                Width="36" Height="36"
+                Background="#F2F2F2"
+                CornerRadius="18"
+                BorderBrush="{DynamicResource FP.Border.Normal}"
+                BorderThickness="1"
+                Cursor="SizeWestEast">
+            <!-- Der vertikale Teiler mit zwei seitlichen Pfeilen beschreibt den
+                 horizontal beweglichen Vorher/Nachher-Schieber eindeutig. -->
+            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/line-vertical.svg"
+                           Width="24" Height="24"
+                           IconBrush="#1A1A1A"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+        </Border>
+        <Border x:Name="BeforeLabel" Background="#262933" CornerRadius="6" Padding="10,5">
+            <TextBlock Text="Vorher" FontSize="{DynamicResource FP.Font.Small}" Foreground="White" />
+        </Border>
+        <Border x:Name="AfterLabel" Background="#262933" CornerRadius="6" Padding="10,5">
+            <TextBlock Text="Nachher" FontSize="{DynamicResource FP.Font.Small}" Foreground="White" />
+        </Border>
+    </Canvas>
+</UserControl>

@@ -21,14 +21,6 @@ Namespace ViewModels
         FocusStack = 1
     End Enum
 
-    ''' <summary>Was die Buehne der Arbeitsflaeche zeigt: Aufnahme und Ergebnis nebeneinander oder
-    ''' eines von beiden allein.</summary>
-    Public Enum MergeStageLayout
-        SideBySide = 0
-        ShotOnly = 1
-        ResultOnly = 2
-    End Enum
-
     ''' <summary>Eine Aufnahme in der Liste der Arbeitsflaeche: Nummer, Name, Belichtung, Abstand zur
     ''' Bezugsaufnahme und ein kleines Bild. Die Wahl der Bezugsaufnahme meldet die Zeile an die
     ''' Arbeitsflaeche zurueck.</summary>
@@ -378,10 +370,12 @@ Namespace ViewModels
         ''' <summary>Die Quelle, neben der das Ergebnis entsteht (bei Serverbildern im offenen Ordner).</summary>
         Private _firstSource As String = ""
         Private _selectedRow As MergeShotRow
-        ''' <summary>Geister entfernen ist ab Werk an, bei HDR und beim Fokusstapel.</summary>
-        Public Const DefaultRemoveGhosts As Boolean = True
+        ''' <summary>Geister entfernen ab Werk: bei HDR an, beim Fokusstapel aus.</summary>
+        Public Shared Function DefaultRemoveGhostsFor(kind As MergeKind) As Boolean
+            Return kind = MergeKind.Hdr
+        End Function
 
-        Private _removeGhosts As Boolean = DefaultRemoveGhosts
+        Private _removeGhosts As Boolean
         Private _summaryText As String = ""
         Private _problemText As String = ""
         Private _memoryText As String = ""
@@ -401,7 +395,6 @@ Namespace ViewModels
         Private _resultNoteText As String = ""
         Private _hasUnsavedResult As Boolean
         Private _savedPath As String = ""
-        Private _layout As MergeStageLayout = MergeStageLayout.SideBySide
         ''' <summary>Der Zwischenordner des letzten Laufs; geloescht bei neuem Lauf, Speichern und Verlassen.</summary>
         Private _workFolder As String = ""
         ''' <summary>Die gerechnete Datei im Zwischenordner, leer ohne Ergebnis.</summary>
@@ -417,7 +410,7 @@ Namespace ViewModels
             MergeCommand = ReactiveCommand.Create(Sub() StartMerge())
             CancelCommand = ReactiveCommand.Create(Sub() CancelRun())
             SaveCommand = ReactiveCommand.Create(Sub() StartSave())
-            SetLayoutCommand = ReactiveCommand.Create(Of String)(Sub(name) SetLayout(name))
+            ToggleCompareCommand = ReactiveCommand.Create(Sub() ShowCompare = Not ShowCompare)
             ToggleOriginOverlayCommand = ReactiveCommand.Create(Sub() ShowOriginOverlay = Not ShowOriginOverlay)
             ToggleSecondOverlayCommand = ReactiveCommand.Create(Sub() ShowSecondOverlay = Not ShowSecondOverlay)
             PreviewCommand = ReactiveCommand.Create(Sub() StartPreview())
@@ -449,7 +442,6 @@ Namespace ViewModels
         Public ReadOnly Property MergeCommand As ICommand
         Public ReadOnly Property CancelCommand As ICommand
         Public ReadOnly Property SaveCommand As ICommand
-        Public ReadOnly Property SetLayoutCommand As ICommand
 
         Public ReadOnly Property Rows As New ObservableCollection(Of MergeShotRow)()
 
@@ -683,6 +675,7 @@ Namespace ViewModels
                 If _selectedRow Is value Then Return
                 Me.RaiseAndSetIfChanged(_selectedRow, value)
                 Me.RaisePropertyChanged(NameOf(ShotCaption))
+                Me.RaisePropertyChanged(NameOf(StageCaption))
                 RaiseSelectedMaskChanged()
                 RefreshMaskComponentRows()
                 RaiseGradientSettingsChanged()
@@ -698,6 +691,7 @@ Namespace ViewModels
             End Get
             Private Set(value As Bitmap)
                 Me.RaiseAndSetIfChanged(_shotBitmap, value)
+                RaiseStageChanged()
             End Set
         End Property
 
@@ -707,6 +701,7 @@ Namespace ViewModels
             End Get
             Private Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_isShotLoading, value)
+                RaiseStageChanged()
             End Set
         End Property
 
@@ -729,6 +724,7 @@ Namespace ViewModels
             End Get
             Private Set(value As Bitmap)
                 Me.RaiseAndSetIfChanged(_resultBitmap, value)
+                RaiseStageChanged()
                 Me.RaisePropertyChanged(NameOf(HasResult))
                 Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
             End Set
@@ -743,7 +739,7 @@ Namespace ViewModels
         ''' <summary>Der Hinweis auf der leeren Ergebnisseite, solange nichts gerechnet wird.</summary>
         Public ReadOnly Property IsResultPlaceholderVisible As Boolean
             Get
-                Return _resultBitmap Is Nothing AndAlso Not _isRunning
+                Return _resultBitmap Is Nothing AndAlso _shotBitmap Is Nothing AndAlso Not _isRunning AndAlso Not _isShotLoading
             End Get
         End Property
 
@@ -755,6 +751,7 @@ Namespace ViewModels
             Private Set(value As Integer)
                 Me.RaiseAndSetIfChanged(_resultPixelWidth, value)
                 Me.RaisePropertyChanged(NameOf(ResultCaption))
+                Me.RaisePropertyChanged(NameOf(StageCaption))
             End Set
         End Property
 
@@ -765,6 +762,7 @@ Namespace ViewModels
             Private Set(value As Integer)
                 Me.RaiseAndSetIfChanged(_resultPixelHeight, value)
                 Me.RaisePropertyChanged(NameOf(ResultCaption))
+                Me.RaisePropertyChanged(NameOf(StageCaption))
             End Set
         End Property
 
@@ -822,54 +820,64 @@ Namespace ViewModels
 
         ' ── Werkzeuge und Aufteilung ──────────────────────────────────────────
 
-        Public Property Layout As MergeStageLayout
+        ' ── Vergleich (wie im Editor) ─────────────────────────────────────────
+        ' Eine Buehne: Nachher das Ergebnis, Vorher die gewaehlte, ausgerichtete Aufnahme links des
+        ' Teilers (Controls/CompareSplitter). Der Wechsel der Ansicht ist weg (Entscheidung 2026-12-21).
+
+        Private _showCompare As Boolean = True
+        Private _comparePosition As Double = 0.5
+
+        Public ReadOnly Property ToggleCompareCommand As ICommand
+
+        ''' <summary>Vergleich an (ab Werk): mit Ergebnis steht links des Teilers die Aufnahme.</summary>
+        Public Property ShowCompare As Boolean
             Get
-                Return _layout
+                Return _showCompare
             End Get
-            Private Set(value As MergeStageLayout)
-                If _layout = value Then Return
-                Me.RaiseAndSetIfChanged(_layout, value)
-                Me.RaisePropertyChanged(NameOf(IsSideBySide))
-                Me.RaisePropertyChanged(NameOf(IsShotOnly))
-                Me.RaisePropertyChanged(NameOf(IsResultOnly))
-                Me.RaisePropertyChanged(NameOf(IsShotPaneVisible))
-                Me.RaisePropertyChanged(NameOf(IsResultPaneVisible))
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_showCompare, value)
+                RaiseStageChanged()
             End Set
         End Property
 
-        Public ReadOnly Property IsSideBySide As Boolean
+        ''' <summary>Lage des Teilers als Anteil der Bildbreite, 0 bis 1; geklemmt setzt sie die Ansicht.</summary>
+        Public Property ComparePosition As Double
             Get
-                Return _layout = MergeStageLayout.SideBySide
+                Return _comparePosition
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_comparePosition, Math.Max(0.0, Math.Min(1.0, If(Double.IsNaN(value), 0.5, value))))
+            End Set
+        End Property
+
+        ''' <summary>Steht gerade ein Vergleich (Ergebnis und Aufnahme da, Vergleich an)?</summary>
+        Public ReadOnly Property IsComparing As Boolean
+            Get
+                Return _showCompare AndAlso _resultBitmap IsNot Nothing AndAlso _shotBitmap IsNot Nothing
             End Get
         End Property
 
-        Public ReadOnly Property IsShotOnly As Boolean
+        ''' <summary>Die Aufnahme ist zu sehen: allein ohne Ergebnis, sonst links des Teilers.</summary>
+        Public ReadOnly Property IsBeforeLayerVisible As Boolean
             Get
-                Return _layout = MergeStageLayout.ShotOnly
+                Return _shotBitmap IsNot Nothing AndAlso (_resultBitmap Is Nothing OrElse _showCompare)
             End Get
         End Property
 
-        Public ReadOnly Property IsResultOnly As Boolean
+        ''' <summary>Die Zeile ueber der Buehne: mit Vergleich beide Namen, sonst der des Gezeigten.</summary>
+        Public ReadOnly Property StageCaption As String
             Get
-                Return _layout = MergeStageLayout.ResultOnly
+                If _resultBitmap Is Nothing Then Return ShotCaption
+                If IsComparing Then Return ShotCaption & "  |  " & ResultCaption
+                Return ResultCaption
             End Get
         End Property
 
-        Public ReadOnly Property IsShotPaneVisible As Boolean
-            Get
-                Return _layout <> MergeStageLayout.ResultOnly
-            End Get
-        End Property
-
-        Public ReadOnly Property IsResultPaneVisible As Boolean
-            Get
-                Return _layout <> MergeStageLayout.ShotOnly
-            End Get
-        End Property
-
-        Friend Sub SetLayout(name As String)
-            Dim parsed As MergeStageLayout
-            If [Enum].TryParse(If(name, ""), True, parsed) Then Layout = parsed
+        Friend Sub RaiseStageChanged()
+            Me.RaisePropertyChanged(NameOf(IsComparing))
+            Me.RaisePropertyChanged(NameOf(IsBeforeLayerVisible))
+            Me.RaisePropertyChanged(NameOf(StageCaption))
+            Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
         End Sub
 
         Private _toolSidebarHovered As Boolean
@@ -925,6 +933,7 @@ Namespace ViewModels
             If _toolSidebarHovered = value Then Return
             _toolSidebarHovered = value
             Me.RaisePropertyChanged(NameOf(AreToolLabelsVisible))
+            Me.RaisePropertyChanged(NameOf(AreToolbarLabelsVisible))
             Me.RaisePropertyChanged(NameOf(ToolSidebarWidth))
         End Sub
 
@@ -936,6 +945,46 @@ Namespace ViewModels
 
         ''' <summary>Hoechste Vergroesserung gegenueber dem Einpassen.</summary>
         Public Const MaxZoom As Double = 32.0
+
+        ''' <summary>Kleinste Vergroesserung gegenueber dem Einpassen (die Zoom-Gruppe darf wie im Editor
+        ''' unter das Einpassen gehen).</summary>
+        Public Const MinZoom As Double = 0.1
+
+        Private _actualZoomFactor As Double = 1.0
+
+        ''' <summary>Die Vergroesserung, bei der ein Punkt der Vorschau ein Punkt des Bildschirms ist
+        ''' (100 %); setzt die Ansicht, die die Groessen kennt.</summary>
+        Public Property ActualZoomFactor As Double
+            Get
+                Return _actualZoomFactor
+            End Get
+            Set(value As Double)
+                If Not (value > 0) OrElse Math.Abs(value - _actualZoomFactor) < 0.000001 Then Return
+                _actualZoomFactor = value
+                Me.RaisePropertyChanged(NameOf(ActualZoomFactor))
+                Me.RaisePropertyChanged(NameOf(IsZoomActualActive))
+            End Set
+        End Property
+
+        ''' <summary>Fuer die Zoom-Gruppe (wie im Editor): steht der Zoom auf 100 % bzw. eingepasst?</summary>
+        Public ReadOnly Property IsZoomActualActive As Boolean
+            Get
+                Return Math.Abs(_zoomFactor - _actualZoomFactor) < 0.001
+            End Get
+        End Property
+
+        Public ReadOnly Property IsZoomFitActive As Boolean
+            Get
+                Return Math.Abs(_zoomFactor - 1.0) < 0.001
+            End Get
+        End Property
+
+        ''' <summary>Fuer die Zoom-Gruppe: die Beschriftung "Einpassen" wie die der Werkzeugleiste.</summary>
+        Public ReadOnly Property AreToolbarLabelsVisible As Boolean
+            Get
+                Return AreToolLabelsVisible
+            End Get
+        End Property
 
         ''' <summary>Vergroesserung gegenueber dem Einpassen, 1 = ganzes Bild. Beide Flaechen teilen sie,
         ''' damit Aufnahme und Ergebnis dieselbe Stelle zeigen.</summary>
@@ -963,15 +1012,18 @@ Namespace ViewModels
         ''' <summary>Setzt Vergroesserung und Mitte. Die Mitte bleibt so, dass der Rand des Bildes nicht
         ''' in die Flaeche hinein gezogen wird; bei 1 ist sie immer die Bildmitte.</summary>
         Public Sub SetView(zoom As Double, centerX As Double, centerY As Double)
-            Dim z = Math.Max(1.0, Math.Min(MaxZoom, If(Double.IsFinite(zoom), zoom, 1.0)))
-            Dim half = 0.5 / z
-            Dim cx = If(Double.IsFinite(centerX), Math.Max(half, Math.Min(1.0 - half, centerX)), 0.5)
-            Dim cy = If(Double.IsFinite(centerY), Math.Max(half, Math.Min(1.0 - half, centerY)), 0.5)
+            Dim z = Math.Max(MinZoom, Math.Min(MaxZoom, If(Double.IsFinite(zoom), zoom, 1.0)))
+            ' Bis zum Einpassen steht das Bild in der Mitte; darueber bleibt sein Rand an der Flaeche.
+            Dim half = 0.5 / Math.Max(1.0, z)
+            Dim cx = If(z <= 1.0 OrElse Not Double.IsFinite(centerX), 0.5, Math.Max(half, Math.Min(1.0 - half, centerX)))
+            Dim cy = If(z <= 1.0 OrElse Not Double.IsFinite(centerY), 0.5, Math.Max(half, Math.Min(1.0 - half, centerY)))
             If z = _zoomFactor AndAlso cx = _viewCenterX AndAlso cy = _viewCenterY Then Return
             _zoomFactor = z
             _viewCenterX = cx
             _viewCenterY = cy
             Me.RaisePropertyChanged(NameOf(ZoomFactor))
+            Me.RaisePropertyChanged(NameOf(IsZoomActualActive))
+            Me.RaisePropertyChanged(NameOf(IsZoomFitActive))
             Me.RaisePropertyChanged(NameOf(ViewCenterX))
             Me.RaisePropertyChanged(NameOf(ViewCenterY))
         End Sub
@@ -981,7 +1033,7 @@ Namespace ViewModels
         ''' <paramref name="offsetX"/>, <paramref name="offsetY"/> Anteile des sichtbaren Bildes von der
         ''' Mitte der Flaeche entfernt steht.</summary>
         Public Sub ZoomAt(factor As Double, imageX As Double, imageY As Double, offsetX As Double, offsetY As Double)
-            Dim z = Math.Max(1.0, Math.Min(MaxZoom, _zoomFactor * factor))
+            Dim z = Math.Max(MinZoom, Math.Min(MaxZoom, _zoomFactor * factor))
             SetView(z, imageX - offsetX / z, imageY - offsetY / z)
         End Sub
 
@@ -1036,11 +1088,13 @@ Namespace ViewModels
                 Rows(i).MarkColor = MarkColorFor(i, Rows.Count)
             Next
             If Rows.Count > 0 Then Rows(Math.Min(check.DefaultReference, Rows.Count - 1)).SetReferenceQuietly(True)
-            ' Ab Werk an (Entscheidung 2026-12-21): an ruhigen Reihen vom Stativ gemessen bitgleich bzw.
-            ' kaum verschieden (Plan ZUSAMMENFUEGEN.md), bei Bewegung erspart es die Doppelkanten.
-            ' Zurueckgeholte Zwischenstaende behalten ihren Wert.
-            RemoveGhosts = DefaultRemoveGhosts
-            Layout = MergeStageLayout.SideBySide
+            ' Ab Werk: bei HDR an, beim Fokusstapel aus (Entscheidung Patrick 2026-12-21 nach der Messung
+            ' im Plan ZUSAMMENFUEGEN.md: am Saemling griff die Maske auf zwei Dritteln der Flaeche, weil sich
+            ' die Unschaerfe von Aufnahme zu Aufnahme aendert, und das Ergebnis verlor ein Viertel der
+            ' Schaerfe). Zurueckgeholte Zwischenstaende behalten ihren Wert.
+            RemoveGhosts = DefaultRemoveGhostsFor(kind)
+            ShowCompare = True
+            ComparePosition = 0.5
             ResetView()
             StatusText = ""
             SavedPath = ""
@@ -1128,6 +1182,7 @@ Namespace ViewModels
             SchedulePreviewRefresh()
             Me.RaisePropertyChanged(NameOf(CanMerge))
             Me.RaisePropertyChanged(NameOf(ShotCaption))
+            Me.RaisePropertyChanged(NameOf(StageCaption))
             ' Bei HDR haengt die Helligkeit links an der Bezugsaufnahme.
             If IsHdr AndAlso _selectedRow IsNot Nothing Then
                 Dim ignored = LoadShotPreviewAsync(_selectedRow)
@@ -3231,6 +3286,7 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_isPreviewResult, value)
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(ResultCaption))
+                Me.RaisePropertyChanged(NameOf(StageCaption))
             End Set
         End Property
 
@@ -4021,7 +4077,9 @@ Namespace ViewModels
             RaiseKindChanged()
             Me.RaisePropertyChanged(NameOf(ReferenceLabel))
             Me.RaisePropertyChanged(NameOf(ShotCaption))
+            Me.RaisePropertyChanged(NameOf(StageCaption))
             Me.RaisePropertyChanged(NameOf(ResultCaption))
+            Me.RaisePropertyChanged(NameOf(StageCaption))
         End Sub
 
     End Class

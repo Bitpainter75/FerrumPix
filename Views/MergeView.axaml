@@ -95,39 +95,18 @@
                     <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource FP.Border.Strong}"
                             IsVisible="{Binding !AreToolLabelsVisible}" />
                 </Panel>
-                <Button x:Name="MergeToolSideBySide" Classes="tool-btn-row"
+                <!-- Vergleich wie im Editor: Teiler zwischen Aufnahme (Vorher) und Ergebnis (Nachher). -->
+                <Button x:Name="MergeToolCompare" Classes="tool-btn-row"
                         HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Aufnahme und Ergebnis nebeneinander"
-                        Command="{Binding SetLayoutCommand}" CommandParameter="SideBySide"
-                        Classes.active="{Binding IsSideBySide}">
+                        ToolTip.Tip="Vergleich ein- oder ausblenden. Mittlere Maustaste zentriert den Teiler im sichtbaren Ausschnitt"
+                        PointerPressed="OnCompareButtonPointerPressed"
+                        Command="{Binding ToggleCompareCommand}"
+                        IsEnabled="{Binding HasResult}"
+                        Classes.active="{Binding ShowCompare}">
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/columns.svg"
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eye.svg"
                                        Width="18" Height="18" />
-                        <TextBlock Text="Nebeneinander" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="MergeToolShotOnly" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Nur Aufnahme"
-                        Command="{Binding SetLayoutCommand}" CommandParameter="ShotOnly"
-                        Classes.active="{Binding IsShotOnly}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Nur Aufnahme" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="MergeToolResultOnly" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Nur Ergebnis"
-                        Command="{Binding SetLayoutCommand}" CommandParameter="ResultOnly"
-                        Classes.active="{Binding IsResultOnly}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/images.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Nur Ergebnis" FontSize="{DynamicResource FP.Font.Body}"
+                        <TextBlock Text="Vergleich" FontSize="{DynamicResource FP.Font.Body}"
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
@@ -342,103 +321,89 @@
             </ScrollViewer>
         </Border>
 
-        <!-- BUEHNE: zwei Flaechen, jede passt ihr Bild selbst ein und folgt demselben Zoom und
-             Ausschnitt (MergeViewModel.ZoomFactor, ViewCenterX/Y, in Anteilen des Bildes). Mausrad
-             zoomt am Zeiger, Ziehen verschiebt, Doppelklick wechselt zwischen Einpassen und 100 %,
-             STRG und Mausrad blaettern durch die Aufnahmen (MergeView.axaml.vb). -->
-        <Grid x:Name="MergeStage" Grid.Row="1" Grid.Column="1" Margin="12"
-              ColumnDefinitions="*,Auto,*" Background="Transparent">
-            <Border x:Name="MergeShotPane" Grid.Column="0"
-                    Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6"
-                    IsVisible="{Binding IsShotPaneVisible}">
-                <Grid RowDefinitions="Auto,*">
-                    <TextBlock Classes="no-translate" Text="{Binding ShotCaption}" Margin="12,8"
-                               Foreground="{DynamicResource FP.Text.Secondary}"
-                               TextTrimming="CharacterEllipsis" />
-                    <Panel x:Name="MergeShotViewport" Grid.Row="1" Margin="8" ClipToBounds="True" Background="Transparent">
-                        <Panel x:Name="MergeShotCanvas">
+        <!-- BUEHNE: EINE Flaeche wie im Editor (Entscheidung 2026-12-21, der Wechsel der Ansicht ist
+             weg). Nachher ist das Ergebnis mit seinen Ebenen, Vorher die gewaehlte, ausgerichtete
+             Aufnahme links des Teilers (Controls/CompareSplitter, derselbe wie im Editor); ohne
+             Ergebnis steht die Aufnahme allein. Zoom und Ausschnitt liegen im Modell
+             (MergeViewModel.ZoomFactor, ViewCenterX/Y, in Anteilen des Bildes); bedient wie im Editor
+             ueber die Zoom-Gruppe darunter (Controls/StageZoomBar), Mausrad am Zeiger, Ziehen,
+             Doppelklick zwischen Einpassen und 100 % (MergeView.axaml.vb). -->
+        <Border x:Name="MergeStagePane" Grid.Row="1" Grid.Column="1" Margin="12"
+                Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <TextBlock Classes="no-translate" Text="{Binding StageCaption}" Margin="12,8"
+                           Foreground="{DynamicResource FP.Text.Secondary}"
+                           TextTrimming="CharacterEllipsis" />
+                <Panel x:Name="MergeStageViewport" Grid.Row="1" Margin="8" ClipToBounds="True" Background="Transparent">
+                    <Panel x:Name="MergeStageCanvas">
+                        <!-- Nachher: das Ergebnis und die Ebenen der Pruefung; die Karte hat Zellgroesse
+                             und wird ohne Glaettung gross gezogen, damit Grenzen scharf bleiben. -->
+                        <Image x:Name="MergeResultImage" Source="{Binding ResultBitmap}" Stretch="Uniform" />
+                        <Image x:Name="MergeOriginOverlay"
+                               Source="{Binding OriginOverlayBitmap}" Stretch="Uniform"
+                               RenderOptions.BitmapInterpolationMode="None"
+                               Opacity="{Binding OverlayOpacity}"
+                               IsVisible="{Binding IsOriginOverlayVisible}"
+                               IsHitTestVisible="False" />
+                        <Image x:Name="MergeSecondOverlay"
+                               Source="{Binding SecondOverlayBitmap}" Stretch="Uniform"
+                               IsVisible="{Binding IsSecondOverlayVisible}"
+                               IsHitTestVisible="False" />
+                        <Image x:Name="MergeGhostOverlay"
+                               Source="{Binding GhostOverlayBitmap}" Stretch="Uniform"
+                               RenderOptions.BitmapInterpolationMode="None"
+                               Opacity="{Binding OverlayOpacity}"
+                               IsVisible="{Binding IsGhostOverlayVisible}"
+                               IsHitTestVisible="False" />
+                        <!-- Vorher: die gewaehlte Aufnahme samt gesaettigten Stellen; mit Ergebnis links
+                             des Teilers beschnitten (MergeView.ApplyView), ohne Ergebnis ganz. -->
+                        <Panel x:Name="MergeBeforeLayer" IsVisible="{Binding IsBeforeLayerVisible}" IsHitTestVisible="False">
                             <Image x:Name="MergeShotImage" Source="{Binding ShotBitmap}" Stretch="Uniform" />
                             <Image x:Name="MergeSaturationOverlay" Source="{Binding ShotSaturationBitmap}" Stretch="Uniform"
-                                   IsVisible="{Binding IsSaturationVisible}" IsHitTestVisible="False" />
-                            <Image x:Name="MergeShotMaskOverlay" Source="{Binding MaskOverlayBitmap}" Stretch="Uniform"
-                                   IsVisible="{Binding IsMaskOverlayVisible}" IsHitTestVisible="False" />
+                                   IsVisible="{Binding IsSaturationVisible}" />
                         </Panel>
-                        <Canvas IsHitTestVisible="False">
-                            <!-- Achse und Griffe des bedienten Verlaufs, dasselbe Steuerelement wie im Editor;
-                                 gesetzt in MergeView.PositionGradientOverlays, ausserhalb des Zooms, damit die
-                                 Griffe ihre Groesse behalten. -->
-                            <icons:GradientMaskOverlayControl x:Name="MergeShotGradientOverlay" IsVisible="False" />
-                            <Ellipse x:Name="MergeShotBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />
-                        </Canvas>
+                        <!-- Die Maske der gewaehlten Aufnahme liegt ueber beiden Seiten: Vorher und
+                             Nachher zeigen dieselben Bildstellen. -->
+                        <Image x:Name="MergeMaskOverlay" Source="{Binding MaskOverlayBitmap}" Stretch="Uniform"
+                               IsVisible="{Binding IsMaskOverlayVisible}" IsHitTestVisible="False" />
                     </Panel>
-                    <ProgressBar Grid.Row="1" IsIndeterminate="True" Width="160"
-                                 VerticalAlignment="Center" HorizontalAlignment="Center"
-                                 IsVisible="{Binding IsShotLoading}" />
-                </Grid>
-            </Border>
-            <Border Grid.Column="1" Width="12" IsVisible="{Binding IsSideBySide}" />
-            <Border x:Name="MergeResultPane" Grid.Column="2"
-                    Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6"
-                    IsVisible="{Binding IsResultPaneVisible}">
-                <Grid RowDefinitions="Auto,*">
-                    <TextBlock Classes="no-translate" Text="{Binding ResultCaption}" Margin="12,8"
-                               Foreground="{DynamicResource FP.Text.Secondary}"
-                               TextTrimming="CharacterEllipsis" />
-                    <Panel x:Name="MergeResultViewport" Grid.Row="1" Margin="8" ClipToBounds="True" Background="Transparent">
-                        <Panel x:Name="MergeResultCanvas">
-                            <Image x:Name="MergeResultImage" Source="{Binding ResultBitmap}" Stretch="Uniform" />
-                            <!-- Die Ebenen liegen mit derselben Einpassung ueber dem Ergebnis; die Karte hat
-                                 Zellgroesse und wird ohne Glaettung gross gezogen, damit Grenzen scharf bleiben. -->
-                            <Image x:Name="MergeOriginOverlay"
-                                   Source="{Binding OriginOverlayBitmap}" Stretch="Uniform"
-                                   RenderOptions.BitmapInterpolationMode="None"
-                                   Opacity="{Binding OverlayOpacity}"
-                                   IsVisible="{Binding IsOriginOverlayVisible}"
-                                   IsHitTestVisible="False" />
-                            <Image x:Name="MergeSecondOverlay"
-                                   Source="{Binding SecondOverlayBitmap}" Stretch="Uniform"
-                                   IsVisible="{Binding IsSecondOverlayVisible}"
-                                   IsHitTestVisible="False" />
-                            <Image x:Name="MergeResultMaskOverlay" Source="{Binding MaskOverlayBitmap}" Stretch="Uniform"
-                                   IsVisible="{Binding IsMaskOverlayVisible}" IsHitTestVisible="False" />
-                            <Image x:Name="MergeGhostOverlay"
-                                   Source="{Binding GhostOverlayBitmap}" Stretch="Uniform"
-                                   RenderOptions.BitmapInterpolationMode="None"
-                                   Opacity="{Binding OverlayOpacity}"
-                                   IsVisible="{Binding IsGhostOverlayVisible}"
-                                   IsHitTestVisible="False" />
-                        </Panel>
-                        <!-- Der Zeiger zeigt die Farbe der Aufnahme unter ihm, solange die Karte oder die
-                             Pipette an ist (OnViewportPointerMoved). -->
-                        <Canvas IsHitTestVisible="False">
-                            <icons:GradientMaskOverlayControl x:Name="MergeResultGradientOverlay" IsVisible="False" />
-                            <Ellipse x:Name="MergeCursorMark" Width="18" Height="18"
-                                     StrokeThickness="2" Stroke="White" IsVisible="False" />
-                            <Ellipse x:Name="MergeResultBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />
-                        </Canvas>
-                    </Panel>
-                    <!-- Fortschritt in der Ansicht, nicht in der Kopfzeile der Galerie: die zuletzt
-                         ausgerichtete Aufnahme als Bild (so gelegt und so hell wie im Ergebnis), darunter
-                         Zeile und Balken. -->
-                    <Image x:Name="MergeProgressImage" Grid.Row="1" Margin="8"
-                           Source="{Binding ProgressBitmap}" Stretch="Uniform"
-                           IsVisible="{Binding IsRunning}" IsHitTestVisible="False" />
-                    <StackPanel x:Name="MergeProgressPanel" Grid.Row="1" Spacing="10" Width="360" Margin="0,0,0,20" Background="#B0151B21"
-                                VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                                IsVisible="{Binding IsRunning}">
-                        <TextBlock Classes="no-translate" Text="{Binding ProgressText}"
-                                   TextAlignment="Center" TextWrapping="Wrap" />
-                        <ProgressBar Minimum="0" Maximum="100" Height="6"
-                                     Value="{Binding ProgressPercent}" />
-                    </StackPanel>
-                    <TextBlock Grid.Row="1" Text="Noch kein Ergebnis. Zusammenfügen rechnet es aus den Aufnahmen."
-                               Margin="24" TextWrapping="Wrap" TextAlignment="Center"
-                               VerticalAlignment="Center" HorizontalAlignment="Center"
-                               Foreground="{DynamicResource FP.Text.Secondary}"
-                               IsVisible="{Binding IsResultPlaceholderVisible}" />
-                </Grid>
-            </Border>
-        </Grid>
+                    <!-- Ausserhalb des Zooms, damit Griffe und Ringe ihre Groesse behalten. -->
+                    <Canvas IsHitTestVisible="False">
+                        <icons:GradientMaskOverlayControl x:Name="MergeGradientOverlay" IsVisible="False" />
+                        <Ellipse x:Name="MergeCursorMark" Width="18" Height="18"
+                                 StrokeThickness="2" Stroke="White" IsVisible="False" />
+                        <Ellipse x:Name="MergeBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />
+                    </Canvas>
+                    <icons:CompareSplitter x:Name="MergeCompareSplitter" />
+                </Panel>
+                <ProgressBar Grid.Row="1" IsIndeterminate="True" Width="160"
+                             VerticalAlignment="Center" HorizontalAlignment="Center"
+                             IsVisible="{Binding IsShotLoading}" />
+                <!-- Fortschritt in der Ansicht: die zuletzt ausgerichtete Aufnahme als Bild (so gelegt
+                     und so hell wie im Ergebnis), darunter Zeile und Balken. -->
+                <Image x:Name="MergeProgressImage" Grid.Row="1" Margin="8"
+                       Source="{Binding ProgressBitmap}" Stretch="Uniform"
+                       IsVisible="{Binding IsRunning}" IsHitTestVisible="False" />
+                <StackPanel x:Name="MergeProgressPanel" Grid.Row="1" Spacing="10" Width="360" Margin="0,0,0,20" Background="#B0151B21"
+                            VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                            IsVisible="{Binding IsRunning}">
+                    <TextBlock Classes="no-translate" Text="{Binding ProgressText}"
+                               TextAlignment="Center" TextWrapping="Wrap" />
+                    <ProgressBar Minimum="0" Maximum="100" Height="6"
+                                 Value="{Binding ProgressPercent}" />
+                </StackPanel>
+                <TextBlock Grid.Row="1" Text="Noch kein Ergebnis. Zusammenfügen rechnet es aus den Aufnahmen."
+                           Margin="24" TextWrapping="Wrap" TextAlignment="Center"
+                           VerticalAlignment="Center" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource FP.Text.Secondary}"
+                           IsVisible="{Binding IsResultPlaceholderVisible}" />
+                <!-- Zoom wie im Editor: dieselbe Gruppe (Controls/StageZoomBar). -->
+                <icons:StageZoomBar x:Name="MergeZoomBar" Grid.Row="2" Height="28" Margin="0,0,0,6"
+                                    HorizontalAlignment="Center"
+                                    ZoomOutRequested="OnZoomOutClick" ZoomInRequested="OnZoomInClick"
+                                    ActualRequested="OnZoomActualClick" FitRequested="OnZoomFitClick" />
+            </Grid>
+        </Border>
 
         <!-- PANEL rechts: Aufnahmen mit Bezugsaufnahme, Optionen, Vorpruefung, Ziel und Meldungen. -->
         <Border Grid.Row="1" Grid.Column="2" Classes="panel-right" Padding="14,12">

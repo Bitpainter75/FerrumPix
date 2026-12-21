@@ -1087,38 +1087,10 @@
                              setzt UpdateLightOverlay; Klicks behandelt das Steuerelement selbst. -->
                         <icons:LightSourceOverlay x:Name="LightOverlay"
                                                   IsVisible="{Binding ShowLightControls}" />
-                        <Border x:Name="SliderDivider"
-                                Width="2"
-                                Background="{DynamicResource FP.Accent}"
-                                Opacity="0.9" />
-                        <!-- Unsichtbare, breite Griffzone über der 2-px-Trennlinie: die Linie selbst
-                             ist praktisch nicht greifbar (Linie ziehen +
-                             Größenänderungs-Cursor wie bei den Hilfslinien). -->
-                        <Border x:Name="SliderDividerHit"
-                                Width="14"
-                                Background="Transparent"
-                                Cursor="SizeWestEast" />
-                        <Border x:Name="SliderHandleCircle"
-                                Width="36" Height="36"
-                                Background="#F2F2F2"
-                                CornerRadius="18"
-                                BorderBrush="{DynamicResource FP.Border.Normal}"
-                                BorderThickness="1"
-                                Cursor="SizeWestEast">
-                            <!-- Der vertikale Teiler mit zwei seitlichen Pfeilen beschreibt den
-                                 horizontal beweglichen Vorher/Nachher-Schieber eindeutig. -->
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/line-vertical.svg"
-                                           Width="24" Height="24"
-                                           IconBrush="#1A1A1A"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" />
-                        </Border>
-                        <Border x:Name="BeforeLabel" Background="#262933" CornerRadius="6" Padding="10,5">
-                            <TextBlock Text="Vorher" FontSize="{DynamicResource FP.Font.Small}" Foreground="White" />
-                        </Border>
-                        <Border x:Name="AfterLabel" Background="#262933" CornerRadius="6" Padding="10,5">
-                            <TextBlock Text="Nachher" FontSize="{DynamicResource FP.Font.Small}" Foreground="White" />
-                        </Border>
+                        <!-- Vorher/Nachher-Teiler: Linie, Griffzone, Griff und Schilder stehen in
+                             Controls/CompareSplitter.axaml (auch die Arbeitsflaeche zum Zusammenfuegen
+                             nimmt ihn); gesetzt in UpdateSliderLayout ueber Place. -->
+                        <icons:CompareSplitter x:Name="ComparisonSplitter" />
                         <!-- Der Bereich ausserhalb des Crop-Rahmens fällt beim Anwenden weg. Vier
                              getrennte, klickdurchlässige Flächen lassen die Mitte frei und funktionieren
                              auch bei gezoomtem bzw. verschobenem Bild ohne eine komplexe Clip-Geometrie. -->
@@ -2891,34 +2863,11 @@
                     VerticalAlignment="Bottom" HorizontalAlignment="Center"
                     IsVisible="{Binding ShowFooter}"
                     IsEnabled="{Binding IsInteractionAllowed}">
-            <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center"
-                    Focusable="False"
-                    Click="OnZoomOutClick" ToolTip.Tip="Verkleinern">
-                <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" />
-            </Button>
-            <icons:RoundSlider Name="EditorZoomSlider" Width="110" Height="26" MinHeight="0" Minimum="0" Maximum="100"
-                               VerticalAlignment="Center" />
-            <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center"
-                    Focusable="False"
-                    Click="OnZoomInClick" ToolTip.Tip="Vergrößern">
-                <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" />
-            </Button>
-            <Button Classes="ghost" Height="26" Padding="8,2" Margin="12,0,0,0" Focusable="False"
-                    Classes.active="{Binding IsZoomActualActive}"
-                    Click="OnZoomActualClick" ToolTip.Tip="Auf 100 Prozent springen">
-                <TextBlock Name="ZoomPercentText" Text="100%" Foreground="{DynamicResource FP.Text.Primary}"
-                           VerticalAlignment="Center" />
-            </Button>
-            <Button Classes="ghost" Height="26" Padding="8,2" Margin="8,0,0,0" Focusable="False"
-                    Classes.active="{Binding IsZoomFitActive}"
-                    Click="OnZoomFitClick"
-                    ToolTip.Tip="Bild vollständig in die Vorschau einpassen">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/frame-corners.svg"
-                                   Width="20" Height="20" />
-                    <TextBlock Text="Einpassen" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}" />
-                </StackPanel>
-            </Button>
+            <!-- Die Knoepfe und der Regler stehen in Controls/StageZoomBar.axaml; dieselbe Gruppe
+                 zeigt die Arbeitsflaeche zum Zusammenfuegen. -->
+            <icons:StageZoomBar x:Name="EditorZoomBar"
+                                ZoomOutRequested="OnZoomOutClick" ZoomInRequested="OnZoomInClick"
+                                ActualRequested="OnZoomActualClick" FitRequested="OnZoomFitClick" />
         </StackPanel>
 
         <!-- Schnellvorschau-Overlay (Mausrad-Klick auf Filmstrip) -->

@@ -249,17 +249,14 @@ Namespace Views
         ''' <summary>Der Regler läuft von 0-100 und bildet logarithmisch auf den Zoombereich ab -
         ''' derselbe Bereich wie im Betrachter, damit dasselbe Bild in
         ''' beiden Ansichten gleich weit auf- und zugezogen werden kann.</summary>
-        Private Const ZoomSliderMinPercent As Double = 5.0
-        Private Const ZoomSliderMaxPercent As Double = 2000.0
-
+        ' Die Abbildung selbst steht in der gemeinsamen Zoom-Gruppe (Controls/StageZoomBar), die auch
+        ' die Arbeitsflaeche zum Zusammenfuegen nimmt.
         Private Function SliderToZoom(s As Double) As Double
-            Return ZoomSliderMinPercent * Math.Pow(ZoomSliderMaxPercent / ZoomSliderMinPercent, s / 100.0)
+            Return StageZoomBar.SliderToZoom(s)
         End Function
 
         Private Function ZoomToSlider(zoomPct As Double) As Double
-            Dim clamped = Math.Max(ZoomSliderMinPercent, Math.Min(ZoomSliderMaxPercent, zoomPct))
-            Return Math.Max(0, Math.Min(100, Math.Log(clamped / ZoomSliderMinPercent) /
-                                             Math.Log(ZoomSliderMaxPercent / ZoomSliderMinPercent) * 100.0))
+            Return StageZoomBar.ZoomToSlider(zoomPct)
         End Function
 
         ''' <summary>Pfad in die Zwischenablage. Muss in der VIEW liegen: die Zwischenablage
@@ -412,7 +409,7 @@ Namespace Views
         Private Sub SetZoom(sliderValue As Double)
             _zoomSliderValue = Math.Max(0, Math.Min(100, sliderValue))
             _ignoreSliderChange = True
-            Dim zs = Me.FindControl(Of RoundSlider)("EditorZoomSlider")
+            Dim zs = Me.FindControl(Of StageZoomBar)("EditorZoomBar")?.Slider
             If zs IsNot Nothing Then zs.Value = _zoomSliderValue
             _ignoreSliderChange = False
             UpdateSliderLayout()
@@ -456,7 +453,7 @@ Namespace Views
             _panY = anchor.Y - (ch - newH) / 2.0 - imageY * newScale
 
             _ignoreSliderChange = True
-            Dim zs = Me.FindControl(Of RoundSlider)("EditorZoomSlider")
+            Dim zs = Me.FindControl(Of StageZoomBar)("EditorZoomBar")?.Slider
             If zs IsNot Nothing Then zs.Value = _zoomSliderValue
             _ignoreSliderChange = False
             UpdateSliderLayout()
@@ -465,7 +462,7 @@ Namespace Views
 
         Private Sub UpdateZoomDisplay()
             Dim pct = CInt(Math.Round(SliderToZoom(_zoomSliderValue)))
-            Dim txt = Me.FindControl(Of TextBlock)("ZoomPercentText")
+            Dim txt = Me.FindControl(Of StageZoomBar)("EditorZoomBar")?.PercentText
             If txt IsNot Nothing Then txt.Text = $"{pct}%"
         End Sub
 
@@ -1486,7 +1483,7 @@ Namespace Views
                 End If
                 _filmstripController.QueueThumbnailRefresh()
                 Dispatcher.UIThread.Post(Sub() _filmstripController.RefreshThumbnails(), DispatcherPriority.Background)
-                Dim zs = Me.FindControl(Of RoundSlider)("EditorZoomSlider")
+                Dim zs = Me.FindControl(Of StageZoomBar)("EditorZoomBar")?.Slider
                 If zs IsNot Nothing Then
                     AddHandler zs.PropertyChanged, Sub(sender As Object, args As Avalonia.AvaloniaPropertyChangedEventArgs)
                                                        If _ignoreSliderChange Then Return
@@ -2423,7 +2420,7 @@ Namespace Views
                 Dim fitPct = EditorViewModel.EinpassenProzent(cw, ch, imgW, imgH, IsOnlyWhenLargerFitBehavior(), FitMarginPoints())
                 _zoomSliderValue = ZoomToSlider(fitPct)
                 _ignoreSliderChange = True
-                Dim zs = Me.FindControl(Of RoundSlider)("EditorZoomSlider")
+                Dim zs = Me.FindControl(Of StageZoomBar)("EditorZoomBar")?.Slider
                 If zs IsNot Nothing Then zs.Value = _zoomSliderValue
                 _ignoreSliderChange = False
                 UpdateZoomDisplay()
@@ -2508,42 +2505,15 @@ Namespace Views
                 frame.Height = ih
             End If
 
-            Dim divider = Me.FindControl(Of Border)("SliderDivider")
-            If divider IsNot Nothing Then
-                divider.IsVisible = showBefore
-                Avalonia.Controls.Canvas.SetLeft(divider, sliderX - 1)
-                Avalonia.Controls.Canvas.SetTop(divider, iy)
-                divider.Height = ih
-            End If
-
-            ' Breite Griffzone deckungsgleich über der Trennlinie (Linie ziehen + Cursor).
-            Dim dividerHit = Me.FindControl(Of Border)("SliderDividerHit")
-            If dividerHit IsNot Nothing Then
-                dividerHit.IsVisible = showBefore
-                Avalonia.Controls.Canvas.SetLeft(dividerHit, sliderX - 7)
-                Avalonia.Controls.Canvas.SetTop(dividerHit, iy)
-                dividerHit.Height = ih
-            End If
-
-            Dim handle = Me.FindControl(Of Border)("SliderHandleCircle")
-            If handle IsNot Nothing Then
-                handle.IsVisible = showBefore
-                Avalonia.Controls.Canvas.SetLeft(handle, sliderX - 18)
-                Avalonia.Controls.Canvas.SetTop(handle, ComparisonHandleCenterY(ch, iy, ih) - 18)
-            End If
-
-            Dim beforeLabel = Me.FindControl(Of Border)("BeforeLabel")
-            If beforeLabel IsNot Nothing Then
-                beforeLabel.IsVisible = showBefore
-                Avalonia.Controls.Canvas.SetLeft(beforeLabel, ix + 12)
-                Avalonia.Controls.Canvas.SetTop(beforeLabel, iy + 8)
-            End If
-
-            Dim afterLabel = Me.FindControl(Of Border)("AfterLabel")
-            If afterLabel IsNot Nothing Then
-                afterLabel.IsVisible = showBefore
-                Avalonia.Controls.Canvas.SetLeft(afterLabel, ix + iw - 90)
-                Avalonia.Controls.Canvas.SetTop(afterLabel, iy + 8)
+            ' Teiler, Griffzone, Griff und Schilder: das gemeinsame Steuerelement (auch die Arbeitsflaeche
+            ' zum Zusammenfuegen setzt es so). Es liegt ueber der ganzen Buehne.
+            Dim splitter = Me.FindControl(Of CompareSplitter)("ComparisonSplitter")
+            If splitter IsNot Nothing Then
+                Avalonia.Controls.Canvas.SetLeft(splitter, 0)
+                Avalonia.Controls.Canvas.SetTop(splitter, 0)
+                splitter.Width = cw
+                splitter.Height = ch
+                splitter.Place(ix, iy, iw, ih, ch, _sliderPosition, showBefore)
             End If
 
             If Not _isCropDragging Then
@@ -8565,16 +8535,7 @@ Namespace Views
         ''' True, wenn der Zeiger auf dem Griff oder der Trennlinie des Vergleichsreglers steht. Geprüft
         ''' wird der Vorfahrenpfad, weil der Druck auf dem Pfeil-Path im Griff ankommt, nicht auf dem Border.
         Private Shared Function IsWithinComparisonSlider(source As Object) As Boolean
-            Dim current = TryCast(source, Control)
-            While current IsNot Nothing
-                If String.Equals(current.Name, "SliderHandleCircle", StringComparison.Ordinal) OrElse
-                   String.Equals(current.Name, "SliderDivider", StringComparison.Ordinal) OrElse
-                   String.Equals(current.Name, "SliderDividerHit", StringComparison.Ordinal) Then
-                    Return True
-                End If
-                current = TryCast(current.Parent, Control)
-            End While
-            Return False
+            Return CompareSplitter.IsWithin(source)
         End Function
 
         ''' <summary>True, wenn ein Canvas-Punkt die Greifzone des Vergleichsreglers trifft (breite
@@ -8596,14 +8557,7 @@ Namespace Views
 
             Dim ix = Math.Round((cw - iw) / 2.0 + _panX, MidpointRounding.AwayFromZero)
             Dim iy = Math.Round((ch - ih) / 2.0 + _panY, MidpointRounding.AwayFromZero)
-            Dim sliderX = ix + iw * _sliderPosition
-
-            ' Trennlinien-Griffzone (14 px breit) über die volle Bildhöhe.
-            If Math.Abs(point.X - sliderX) <= 7.0 AndAlso point.Y >= iy AndAlso point.Y <= iy + ih Then Return True
-
-            ' Runder Griff, zentriert auf der Mitte des sichtbaren Bildstreifens (36 px Kasten, ±18).
-            Dim handleCenterY = ComparisonHandleCenterY(ch, iy, ih)
-            Return Math.Abs(point.X - sliderX) <= 18.0 AndAlso Math.Abs(point.Y - handleCenterY) <= 18.0
+            Return CompareSplitter.Hits(point.X, point.Y, ix, iy, iw, ih, ch, _sliderPosition)
         End Function
 
         ''' <summary>MITTLERE MAUSTASTE auf den Knopf "Vergleich": holt den Teiler in die Mitte des
@@ -8667,7 +8621,7 @@ Namespace Views
         ''' <summary>Abstand in Punkten, den der Vergleichsteiler zu einem BUEHNENrand haelt, der das
         ''' Bild abschneidet: der halbe Griff (18) und etwas Luft, damit er dort ganz zu sehen und
         ''' zu greifen bleibt.</summary>
-        Public Const ComparisonSliderEdgeMargin As Double = 24.0
+        Public Const ComparisonSliderEdgeMargin As Double = CompareSplitter.EdgeMargin
 
         ''' <summary>Klemmt die Lage des Vergleichsteilers (Anteil der Bildbreite, 0 bis 1) in den
         ''' sichtbaren Bildstreifen, also den Schnitt aus Bild (<paramref name="imageLeft"/>,
@@ -8682,25 +8636,7 @@ Namespace Views
         ''' Ist der Streifen schmaler als beide Abstaende zusammen, steht er in seiner Mitte.</summary>
         Public Shared Function ClampComparisonSliderPosition(position As Double, stageWidth As Double,
                                                              imageLeft As Double, imageWidth As Double) As Double
-            Dim p = If(Double.IsNaN(position), 0.5, Math.Max(0.0, Math.Min(1.0, position)))
-            If imageWidth <= 0 OrElse stageWidth <= 0 Then Return p
-
-            Dim imageRight = imageLeft + imageWidth
-            Dim visibleLeft = Math.Max(imageLeft, 0.0)
-            Dim visibleRight = Math.Min(imageRight, stageWidth)
-            If visibleRight <= visibleLeft Then Return p
-
-            Dim low = If(imageLeft < 0.0, ComparisonSliderEdgeMargin, imageLeft)
-            Dim high = If(imageRight > stageWidth, stageWidth - ComparisonSliderEdgeMargin, imageRight)
-            If high < low Then
-                low = (visibleLeft + visibleRight) / 2.0
-                high = low
-            End If
-
-            Dim x = imageLeft + imageWidth * p
-            If x >= low AndAlso x <= high Then Return p
-            x = If(x < low, low, high)
-            Return Math.Max(0.0, Math.Min(1.0, (x - imageLeft) / imageWidth))
+            Return CompareSplitter.ClampPosition(position, stageWidth, imageLeft, imageWidth)
         End Function
 
         ''' <summary>Senkrechte Mitte des sichtbaren Bildstreifens (Schnitt aus Bild und Buehne), dort
@@ -8708,10 +8644,7 @@ Namespace Views
         ''' Zeichnung (UpdateSliderLayout) und Treffertest (PointHitsComparisonSlider) nehmen beide
         ''' diese Funktion, damit sie deckungsgleich bleiben.</summary>
         Public Shared Function ComparisonHandleCenterY(stageHeight As Double, imageTop As Double, imageHeight As Double) As Double
-            Dim visibleTop = Math.Max(imageTop, 0.0)
-            Dim visibleBottom = Math.Min(imageTop + imageHeight, stageHeight)
-            If visibleBottom <= visibleTop Then Return imageTop + imageHeight / 2.0
-            Return (visibleTop + visibleBottom) / 2.0
+            Return CompareSplitter.HandleCenterY(stageHeight, imageTop, imageHeight)
         End Function
 
         Private Sub MoveSlider(mouseX As Double, canvas As Canvas)
