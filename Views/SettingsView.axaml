@@ -37,132 +37,132 @@
                                Margin="{DynamicResource FP.Bar.Line}"/>
                 </Panel>
                 <ScrollViewer Margin="0,12,0,16" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="SettingsNavPanel" Spacing="10">
+            <StackPanel x:Name="SettingsNavPanel" Spacing="9">
 
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="GeneralSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg" Width="20" Height="20"/>
                         <TextBlock Text="Allgemein"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="AppearanceSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/palette.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/palette.svg" Width="20" Height="20"/>
                         <TextBlock Text="Darstellung"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="GallerySection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg" Width="20" Height="20"/>
                         <TextBlock Text="Galerie"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="ViewerSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/play.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/play.svg" Width="20" Height="20"/>
                         <TextBlock Text="Viewer"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="InfoPanelSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg" Width="20" Height="20"/>
                         <TextBlock Text="Info-Leiste"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="FilmstripSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/film-strip.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/film-strip.svg" Width="20" Height="20"/>
                         <TextBlock Text="Filmstreifen"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="EditorSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus-minus.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus-minus.svg" Width="20" Height="20"/>
                         <TextBlock Text="Editor"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="RawSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/aperture.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/aperture.svg" Width="20" Height="20"/>
                         <TextBlock Text="RAW-Entwicklung"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="ImmichSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="20" Height="20"/>
                         <TextBlock Text="Immich"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="NextcloudSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="20" Height="20"/>
                         <TextBlock Text="Nextcloud"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="ExternalProgramsSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="20" Height="20"/>
                         <TextBlock Text="Externe Programme"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         IsVisible="{Binding ModelRuntimeAvailable}"
                         Tag="ModelsSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/brain.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/brain.svg" Width="20" Height="20"/>
                         <TextBlock Text="Modelle"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="ExtensionsSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/puzzle-piece.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/puzzle-piece.svg" Width="20" Height="20"/>
                         <TextBlock Text="Erweiterungen"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="MapSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg" Width="20" Height="20"/>
                         <TextBlock Text="Kartenansicht"/>
                     </StackPanel>
                 </Button>
@@ -172,57 +172,57 @@
                      sich dort nichts einschalten, und ein Abschnitt ohne bedienbaren Inhalt ist
                      ein leeres Versprechen. -->
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         IsVisible="{Binding ModelRuntimeAvailable}"
                         Tag="PeopleSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users.svg" Width="20" Height="20"/>
                         <TextBlock Text="Personen"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="CatalogSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/database.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/database.svg" Width="20" Height="20"/>
                         <TextBlock Text="Katalog"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="PerformanceSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear-six.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear-six.svg" Width="20" Height="20"/>
                         <TextBlock Text="Leistung"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="UsersSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users-three.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users-three.svg" Width="20" Height="20"/>
                         <TextBlock Text="Benutzerverwaltung"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="ShortcutsSection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/keyboard.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/keyboard.svg" Width="20" Height="20"/>
                         <TextBlock Text="Tastenkürzel"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
+                        Padding="8,7"
                         Tag="TechnologySection"
                         Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/certificate.svg" Width="18" Height="18"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/certificate.svg" Width="20" Height="20"/>
                         <TextBlock Text="Technologie"/>
                     </StackPanel>
                 </Button>
