@@ -143,7 +143,16 @@ Namespace Services
                 If Not r.HasMeasurement OrElse r.IsNeutral() Then Return
                 ' Die Messung rechnet in Double, die Regler sind Single. Das Verengen stand
                 ' vorher unsichtbar im Compiler; ausgeschrieben ist es nachvollziehbar.
+                Dim exposureMatteredBefore = adj.ExposureShapeMatters()
                 adj.Exposure = CSng(r.Exposure)
+                ' Belichtung neu gesetzt: eine neue Einstellung, also mit der aktuellen Fassung
+                ' (ImageAdjustments.ExposureShapeVersion). Die Automatik waehlt den Wert weiter mit dem
+                ' Faktor im Linearlicht; an fertigen Bildern hebt die Fassung 1 die Mitten etwas mehr.
+                If Not adj.ExposureShapeMatters() Then
+                    adj.ExposureShapeVersion = 0
+                ElseIf Not exposureMatteredBefore Then
+                    adj.ExposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
+                End If
                 adj.Contrast = CSng(r.Contrast)
                 adj.Highlights = CSng(r.Highlights)
                 adj.ShadowsLevel = CSng(r.ShadowsLevel)

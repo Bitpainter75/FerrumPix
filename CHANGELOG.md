@@ -46,6 +46,11 @@
 - **Newest step on top in the history.** The history panel now lists the latest step first and the
   original at the bottom, so the step you just made is always in view.
 
+- **Exposure on JPEG and other finished pictures.** Raising the exposure now brightens the mid tones
+  more naturally, keeps white white and never makes bright areas darker; lowering it keeps the
+  highlights bright instead of turning them grey. Colors keep their hue. New edits get this; pictures
+  you already edited look as before.
+
 ### Fixes
 
 - **History names in your language.** The history panel names clone stamp, repair brush, smudge and
@@ -68,3 +73,8 @@
 
 - **Safer import backup.** The import no longer accepts a backup folder that is the destination
   itself, lies inside it or contains it, or lies in a watched catalog folder; the dialog says why.
+
+- **Selections and crops down to a single pixel.** Rectangle and ellipse selections and the crop
+  frame in the editor can now be as small as one pixel; before, depending on the zoom, they stopped
+  at a dozen pixels or more. On a very small crop frame the handles move outward so each one can still be
+  grabbed, and the frame itself can still be moved; a click without dragging still changes nothing.

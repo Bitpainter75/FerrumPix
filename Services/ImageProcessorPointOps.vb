@@ -61,6 +61,11 @@ Namespace Services
             ''' neutral), ToneZones ueber die Helligkeit des Pixels, danach ScalarR/G/B mit den
             ''' Kurven. Ohne die vier Regler bleibt alles in ScalarR/G/B verschmolzen.</summary>
             Public ToneBefore As Single()
+            ''' <summary>ToneBefore farbtonerhaltend statt je Kanal: hellster und dunkelster Kanal durch
+            ''' die Tabelle, der mittlere im Linearlicht anteilig (ApplyRawStageToneCore). Gesetzt fuer
+            ''' die Belichtung an fertigen Bildern in der Fassung 1 (ImageAdjustments.
+            ''' UsesExposureShapeVersion1); dann steht ToneBefore auch ohne Tonregler und Kurven.</summary>
+            Public ToneBeforeByExtremes As Boolean
             Public ToneZones As Single()
             ''' <summary>Nur bei Weiss oder Schwarz gesetzt: Faktor auf den Abstand der Kanaele vom
             ''' Grau nach den Tonzonen, ueber die Helligkeit VOR ihnen (BuildToneChromaTable).</summary>
@@ -523,8 +528,15 @@ Namespace Services
                 ' sRGB-Gammakurve (CurvesInMelissa). Die Tonwertkurve davor bleibt im sRGB-Gamma, die
                 ' Kette wird dafuer auch ohne Tonregler aufgetrennt.
                 Dim curvesInMelissa = wantsRgbCurve OrElse wantsChannelCurves
-                If wantsTonal OrElse curvesInMelissa Then
+                ' Die Belichtung an fertigen Bildern in der Fassung 1 rechnet farbtonerhaltend und
+                ' braucht dafuer die eigene Stufe ToneBefore, auch ohne Tonregler und Kurven.
+                Dim exposureShift = wantsTone AndAlso adj.UsesExposureShapeVersion1()
+                If wantsTonal OrElse curvesInMelissa OrElse exposureShift Then
                     If wantsTone Then chain.ToneBefore = BuildPointOpScalarTable(adj, True, False)
+                    If exposureShift Then
+                        chain.ToneBeforeByExtremes = True
+                        EnsureGammaTables()
+                    End If
                     If wantsTonal Then
                         ' Lichter und Tiefen haengen an der Helligkeit des ganzen Bildes, Weiss an
                         ' seiner Spitze (ToneReference). Gemessen VOR der Kette, dann durch die
@@ -589,7 +601,7 @@ Namespace Services
                     chain.CurvesInMelissa = True
                     EnsureGammaTables()
                 End If
-                Dim common = BuildPointOpScalarTable(adj, wantsTone AndAlso Not wantsTonal AndAlso Not curvesInMelissa, wantsRgbCurve)
+                Dim common = BuildPointOpScalarTable(adj, wantsTone AndAlso Not wantsTonal AndAlso Not curvesInMelissa AndAlso Not exposureShift, wantsRgbCurve)
                 If curvesInMelissa AndAlso wantsRgbCurve Then
                     ' Die Hauptkurve (Punktkurve samt gefalteter parametrischer) laeuft nach der
                     ' RGBTone-Regel (MelissaMaster), die Kanalkurven danach je Kanal auf dem Ergebnis.
@@ -3361,11 +3373,18 @@ Namespace Services
             Dim peakSoft = SoftShoulder(high, toe, shoulder)
             Dim peakAfterShoulder = Clamp(peakHard + (peakSoft - peakHard) * rolloff, 0.0F, 1.0F)
 
+            ' Fassung 1 der Belichtung an fertigen Bildern (ImageAdjustments.ExposureShapeVersion): eine
+            ' Verschiebung entlang der gemessenen Kurve statt Faktor und Schulter; nur mit Helligkeit 0.
+            Dim shiftStops = If(includeTone AndAlso adj.UsesExposureShapeVersion1(),
+                                CDbl(adj.ChainExposure()) / ImageAdjustments.ExposurePointsPerStop, Double.NaN)
+
             Dim table = New Single(PointOpTableSize - 1) {}
             For i = 0 To PointOpTableSize - 1
                 Dim v = i / CSng(PointOpTableSize - 1)
 
-                If includeTone Then
+                If includeTone AndAlso Not Double.IsNaN(shiftStops) Then
+                    v = CSng(ExposureShapeVersion1.Shift(v, shiftStops))
+                ElseIf includeTone Then
                     Dim y = ToneTransfer(v, exposureGain, brightness)
                     Dim hard = Clamp(y, 0.0F, 1.0F)
                     Dim soft = SoftShoulder(y, toe, shoulder)
@@ -4805,9 +4824,14 @@ Namespace Services
             ApplyToneBefore(rr, gg, bb, chain)
         End Sub
 
-        ''' <summary>Die Tonwertkurve vor den Tonzonen (PointOpChain.ToneBefore), je Kanal.</summary>
+        ''' <summary>Die Tonwertkurve vor den Tonzonen (PointOpChain.ToneBefore), je Kanal oder mit
+        ''' PointOpChain.ToneBeforeByExtremes farbtonerhaltend.</summary>
         Private Shared Sub ApplyToneBefore(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, chain As PointOpChain)
             If chain.ToneBefore Is Nothing Then Return
+            If chain.ToneBeforeByExtremes Then
+                ApplyRawStageToneCore(rr, gg, bb, chain.ToneBefore, _srgbToLinearTable, _linearToSrgbTable)
+                Return
+            End If
             rr = SampleTable(chain.ToneBefore, rr)
             gg = SampleTable(chain.ToneBefore, gg)
             bb = SampleTable(chain.ToneBefore, bb)
@@ -4988,7 +5012,7 @@ Namespace Services
             Private ReadOnly m, wbm, toLinear, toGamma, sr, sg, sb, toneBefore, toneZones, rawStageTone,
                              negR, negG, negB, localZones, localDetail, localColor, rawShadow, toneChroma,
                              wbRampIn, wbRampOut, master, localHighlight, shadowGain, shadowGainWeight As Single()
-            Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto As Boolean
+            Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto, toneBeforeByExtremes As Boolean
             Private ReadOnly localBase As LocalToneBase
             Private ReadOnly shadowGainParameters As ShadowsGainParameters
             Private ReadOnly rawJoint As RawStageJoint
@@ -5013,6 +5037,7 @@ Namespace Services
                 sb = chain.ScalarB
                 master = chain.MelissaMaster
                 toneBefore = chain.ToneBefore
+                toneBeforeByExtremes = chain.ToneBefore IsNot Nothing AndAlso chain.ToneBeforeByExtremes
                 toneZones = chain.ToneZones
                 toneChroma = chain.ToneChroma
                 rawStageTone = chain.RawStageTone
@@ -5193,8 +5218,12 @@ Namespace Services
                                             satVorTon As Double, ByRef midGainAt As Single) As Double
                 ' --- 3. Verschmolzene Skalarkette (Ton + Tonwerte + RGB-/Kanalkurven) ---
                 Dim rVor = rr, gVor = gg, bVor = bb
-                If toneZones IsNot Nothing OrElse localZones IsNot Nothing OrElse curvesMelissa Then
-                    If toneBefore IsNot Nothing Then
+                ' ToneBefore steht sonst nur mit Tonzonen oder Kurven; allein nur mit der Belichtung an
+                ' fertigen Bildern in der Fassung 1, und dann farbtonerhaltend.
+                If toneZones IsNot Nothing OrElse localZones IsNot Nothing OrElse curvesMelissa OrElse toneBeforeByExtremes Then
+                    If toneBeforeByExtremes Then
+                        ApplyRawStageToneCore(rr, gg, bb, toneBefore, toLinear, toGamma)
+                    ElseIf toneBefore IsNot Nothing Then
                         rr = SampleTable(toneBefore, rr)
                         gg = SampleTable(toneBefore, gg)
                         bb = SampleTable(toneBefore, bb)

@@ -308,6 +308,9 @@ Namespace ViewModels
         ''' Fassung von Schwarz der Sitzung (ImageAdjustments.BlacksShapeVersion), nach derselben
         ''' Regel; ins Rezept nur mit Schwarz unter 0.
         Private _blacksShapeVersion As Integer = ImageAdjustments.CurrentBlacksShapeVersion
+        ''' Fassung der Belichtung der Sitzung (ImageAdjustments.ExposureShapeVersion), nach derselben
+        ''' Regel; ins Rezept nur mit Belichtung ungleich 0.
+        Private _exposureShapeVersion As Integer = ImageAdjustments.CurrentExposureShapeVersion
         ''' Fassung des Restores der Tonstufe der Sitzung (ImageAdjustments.ToneRestoreVersion), nach
         ''' derselben Regel; ins Rezept nur mit einem Tonregler oder einer Kurve.
         Private _toneRestoreVersion As Integer = ImageAdjustments.CurrentToneRestoreVersion
@@ -27658,6 +27661,7 @@ Namespace ViewModels
                 .WhitesShapeVersion = If(CSng(_whites) <> 0.0F, _whitesShapeVersion, 0),
                 .Blacks = CSng(_blacks),
                 .BlacksShapeVersion = If(CSng(_blacks) < 0.0F, _blacksShapeVersion, 0),
+                .ExposureShapeVersion = If(CSng(_exposure) <> 0.0F, _exposureShapeVersion, 0),
                 .Temperature = CSng(_temperature),
                 .Tint = CSng(_tint),
                 .WhiteBalanceModel = _whiteBalanceModel,
@@ -29341,6 +29345,9 @@ Namespace ViewModels
             ' Ebenso die Fassung von Schwarz.
             Dim loadedBlacksShape = ImageAdjustments.BlacksShapeVersionOfImage(adj)
             If loadedBlacksShape.HasValue Then _blacksShapeVersion = loadedBlacksShape.Value
+            ' Ebenso die Fassung der Belichtung.
+            Dim loadedExposureShape = ImageAdjustments.ExposureShapeVersionOfImage(adj)
+            If loadedExposureShape.HasValue Then _exposureShapeVersion = loadedExposureShape.Value
             ' Ebenso die Fassung des Restores der Tonstufe.
             Dim loadedToneRestore = ImageAdjustments.ToneRestoreVersionOfImage(adj)
             If loadedToneRestore.HasValue Then _toneRestoreVersion = loadedToneRestore.Value
@@ -30122,6 +30129,7 @@ Namespace ViewModels
             _midtonesVersion = ImageAdjustments.CurrentMidtonesVersion
             _whitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
             _blacksShapeVersion = ImageAdjustments.CurrentBlacksShapeVersion
+            _exposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
             _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
             _mixerVersion = ImageAdjustments.CurrentMixerVersion
             _addNoise = 0
@@ -36001,6 +36009,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                 ' Und die Fassung von Schwarz, unten nach Schwarz.
                 If p.Name = NameOf(ImageAdjustments.BlacksShapeVersion) Then Continue For
+                ' Und die Fassung der Belichtung, unten nach der Belichtung.
+                If p.Name = NameOf(ImageAdjustments.ExposureShapeVersion) Then Continue For
                 ' Und die Fassung des Restores der Tonstufe, unten nach den Tonreglern und Kurven.
                 If p.Name = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                 ' Und die Fassung des Farbmischers, unten nach seinen Baendern.
@@ -36100,6 +36110,14 @@ Namespace ViewModels
                 result.BlacksShapeVersion = after.BlacksShapeVersion
             Else
                 result.BlacksShapeVersion = ImageAdjustments.BlacksShapeVersionOnOpen(before)
+            End If
+            ' Die Fassung der Belichtung nach derselben Regel.
+            If Not result.ExposureShapeMatters() Then
+                result.ExposureShapeVersion = 0
+            ElseIf after.ExposureShapeMatters() AndAlso k > 0.005 Then
+                result.ExposureShapeVersion = after.ExposureShapeVersion
+            Else
+                result.ExposureShapeVersion = ImageAdjustments.ExposureShapeVersionOnOpen(before)
             End If
             ' Die Fassung des Restores der Tonstufe nach derselben Regel.
             If Not result.ToneRestoreMatters() Then
@@ -36336,6 +36354,8 @@ Namespace ViewModels
             If look.Whites <> 0 Then _whitesShapeVersion = ImageAdjustments.WhitesShapeVersionOnOpen(look)
             ' Ebenso die Fassung von Schwarz, wenn der Look Schwarz setzt.
             If look.Blacks <> 0 Then _blacksShapeVersion = ImageAdjustments.BlacksShapeVersionOnOpen(look)
+            ' Ebenso die Fassung der Belichtung, wenn der Look die Belichtung setzt.
+            If look.Exposure <> 0 Then _exposureShapeVersion = ImageAdjustments.ExposureShapeVersionOnOpen(look)
             ' Ebenso die Fassung des Restores der Tonstufe, wenn der Look einen Tonregler oder eine
             ' Kurve setzt.
             If ImageAdjustments.SetsToneRestoreSlider(look, New ImageAdjustments()) Then

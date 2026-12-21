@@ -751,6 +751,8 @@ Namespace Services
             look.WhitesShapeVersion = If(look.WhitesShapeMatters(), CurrentWhitesShapeVersion, 0)
             ' Ebenso die Fassung von Schwarz.
             look.BlacksShapeVersion = If(look.BlacksShapeMatters(), CurrentBlacksShapeVersion, 0)
+            ' Ebenso die Fassung der Belichtung.
+            look.ExposureShapeVersion = If(look.ExposureShapeMatters(), CurrentExposureShapeVersion, 0)
             ' Ebenso die Fassung des Restores der Tonstufe.
             look.ToneRestoreVersion = If(look.ToneRestoreMatters(), CurrentToneRestoreVersion, 0)
             ' Ebenso die Fassung des Farbmischers.
@@ -1082,6 +1084,50 @@ Namespace Services
         ''' umgerechneter Betrag, eigene Verstaerkungen)?</summary>
         Public Function UsesBlacksShapeVersion1() As Boolean
             Return BlacksShapeVersion >= 1 AndAlso BlacksShapeMatters()
+        End Function
+
+        ''' <summary>Fassung der Belichtung an fertigen Bildern (JPEG, PNG, TIFF mit ganzen Zahlen,
+        ''' HEIC, DNG-Huelle eines JPEG: alles, was nicht durch die RAW-Stufe kommt, siehe
+        ''' <see cref="SourceFromRawStage"/>). Dort rechnet die Kette die Belichtung selbst
+        ''' (ImageProcessor.BuildPointOpScalarTable). 0 ist der Weg bis 1.0.1 und gilt fuer jedes Rezept
+        ''' ohne das Feld: ein Faktor im Linearlicht mit einer weichen Schulter, die Weiss nie erreicht
+        ''' und sich bei kleinen Stellungen ueber 0 umkehrt (mehr Belichtung, dunkleres Weiss). 1
+        ''' (<see cref="CurrentExposureShapeVersion"/>): die Belichtung als Verschiebung entlang einer
+        ''' festen, an der Referenz gemessenen Kurve T, Ausgabe = T(2^Blenden * T^-1(Eingabe))
+        ''' (<see cref="ExposureShapeVersion1"/>), farbtonerhaltend nach der RGBTone-Regel (hellster und
+        ''' dunkelster Kanal durch die Kurve, der mittlere im Linearlicht anteilig). Monoton in Eingabe
+        ''' und Belichtung, Weiss bleibt bei jeder positiven Stellung Weiss. Nur mit Helligkeit 0;
+        ''' mit Helligkeit ueber oder unter 0, an RAW und linearem Licht und in Korrekturebenen
+        ''' rechnet die Belichtung in beiden Fassungen gleich (nicht gemessen).
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
+        ''' Fassung wirkt nur mit Belichtung ungleich 0 (<see cref="ExposureShapeMatters"/>) und wird nur
+        ''' dann gespeichert, auch bei einer RAW, wo sie nichts aendert: das Rezept kennt seine Quelle
+        ''' nicht. EIN PIXELREGLER, wandert also mit der Belichtung (Eintrag Belichtung,
+        ''' AdjustmentEntries); allein zaehlt das Feld nie als Bearbeitung.</summary>
+        Public Property ExposureShapeVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="ExposureShapeVersion"/>).</summary>
+        Public Const CurrentExposureShapeVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung der Belichtung in diesem Rezept? Nur mit Belichtung ungleich 0.</summary>
+        Public Function ExposureShapeMatters() As Boolean
+            Return Exposure <> 0.0F
+        End Function
+
+        ''' <summary>Die Fassung der Belichtung fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
+        ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="HighlightsShapeVersionOnOpen"/>.</summary>
+        Public Shared Function ExposureShapeVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.ExposureShapeMatters() Then Return loaded.ExposureShapeVersion
+            Return CurrentExposureShapeVersion
+        End Function
+
+        ''' <summary>Rechnet die Kette die Belichtung dieses Rezepts in der Fassung 1, als Verschiebung
+        ''' entlang der Kurve (ExposureShapeVersion1)? Nur an einem fertigen Bild (nicht aus der
+        ''' RAW-Stufe), mit Belichtung in der Kette und Helligkeit 0. Korrekturebenen setzen die Fassung
+        ''' vor dem Rechnen auf 0 (ImageProcessor.PrepareLayerPixelAdjustments).</summary>
+        Public Function UsesExposureShapeVersion1() As Boolean
+            Return ExposureShapeVersion >= 1 AndAlso ChainExposure() <> 0.0F AndAlso
+                   Not ChainExposureInRawStage() AndAlso Not SourceFromRawStage AndAlso Brightness = 0.0F
         End Function
 
         ''' <summary>Fassung des Farbmischers (HSL-Baender). 0 ist der Weg bis 0.9.97 und gilt fuer jedes
@@ -2920,6 +2966,7 @@ Namespace Services
                 If p.Name = NameOf(MidtonesVersion) Then Continue For
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 If p.Name = NameOf(BlacksShapeVersion) Then Continue For
+                If p.Name = NameOf(ExposureShapeVersion) Then Continue For
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 If p.Name = NameOf(MixerVersion) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
@@ -2952,6 +2999,9 @@ Namespace Services
             ' Ebenso Schwarz mit seiner Fassung.
             If look.Blacks <> neutral.Blacks Then BlacksShapeVersion = BlacksShapeVersionOnOpen(look)
             If Not BlacksShapeMatters() Then BlacksShapeVersion = 0
+            ' Ebenso die Belichtung mit ihrer Fassung.
+            If look.Exposure <> neutral.Exposure Then ExposureShapeVersion = ExposureShapeVersionOnOpen(look)
+            If Not ExposureShapeMatters() Then ExposureShapeVersion = 0
             ' Ebenso die Fassung des Restores, mit jedem Tonregler und jeder Kurve.
             If SetsToneRestoreSlider(look, neutral) Then ToneRestoreVersion = ToneRestoreVersionOnOpen(look)
             If Not ToneRestoreMatters() Then ToneRestoreVersion = 0
@@ -3039,6 +3089,9 @@ Namespace Services
             MidtonesVersion = If(MidtonesMatters(), If(MidtonesVersionOfImage(image), CurrentMidtonesVersion), 0)
             WhitesShapeVersion = If(WhitesShapeMatters(), If(WhitesShapeVersionOfImage(image), CurrentWhitesShapeVersion), 0)
             BlacksShapeVersion = If(BlacksShapeMatters(), If(BlacksShapeVersionOfImage(image), CurrentBlacksShapeVersion), 0)
+            ' Die Fassung der Belichtung folgt dem Bild wie die anderen; gerechnet wird sie in einer
+            ' Ebene trotzdem in Fassung 0 (ImageProcessor.PrepareLayerPixelAdjustments).
+            ExposureShapeVersion = If(ExposureShapeMatters(), If(ExposureShapeVersionOfImage(image), CurrentExposureShapeVersion), 0)
             ToneRestoreVersion =If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
             MixerVersion = If(MixerMatters(), If(MixerVersionOfImage(image), CurrentMixerVersion), 0)
             ColorNoiseModel =If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
@@ -3111,6 +3164,11 @@ Namespace Services
         ''' <summary>Fassung von Schwarz von Bild und Maskenebenen.</summary>
         Public Shared Function BlacksShapeVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.BlacksShapeMatters(), Function(a) a.BlacksShapeVersion)
+        End Function
+
+        ''' <summary>Fassung der Belichtung von Bild und Maskenebenen.</summary>
+        Public Shared Function ExposureShapeVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.ExposureShapeMatters(), Function(a) a.ExposureShapeVersion)
         End Function
 
         ''' <summary>Fassung des Restores der Tonstufe von Bild und Maskenebenen.</summary>
@@ -3481,6 +3539,8 @@ Namespace Services
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 ' Ebenso die Fassung von Schwarz; mit ihr zaehlt Schwarz.
                 If p.Name = NameOf(BlacksShapeVersion) Then Continue For
+                ' Ebenso die Fassung der Belichtung; mit ihr zaehlt die Belichtung.
+                If p.Name = NameOf(ExposureShapeVersion) Then Continue For
                 ' Ebenso die Fassung des Restores der Tonstufe; mit ihr zaehlen die Tonregler.
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 ' Ebenso die Fassung des Farbmischers; mit ihr zaehlen seine Baender.
@@ -3576,6 +3636,9 @@ Namespace Services
             ' Die Fassung von Schwarz wirkt nur mit Schwarz unter 0.
             If Not own.BlacksShapeMatters() Then own.BlacksShapeVersion = 0
             If Not reference.BlacksShapeMatters() Then reference.BlacksShapeVersion = 0
+            ' Die Fassung der Belichtung wirkt nur mit Belichtung.
+            If Not own.ExposureShapeMatters() Then own.ExposureShapeVersion = 0
+            If Not reference.ExposureShapeMatters() Then reference.ExposureShapeVersion = 0
             ' Die Fassung des Restores der Tonstufe wirkt nur mit einem Tonregler oder einer Kurve.
             If Not own.ToneRestoreMatters() Then own.ToneRestoreVersion = 0
             If Not reference.ToneRestoreMatters() Then reference.ToneRestoreVersion = 0
@@ -3727,6 +3790,7 @@ Namespace Services
                 .MidtonesVersion = MidtonesVersion,
                 .WhitesShapeVersion = WhitesShapeVersion,
                 .BlacksShapeVersion = BlacksShapeVersion,
+                .ExposureShapeVersion = ExposureShapeVersion,
                 .ToneRestoreVersion = ToneRestoreVersion,
                 .MixerVersion = MixerVersion,
                 .AddNoise = AddNoise,

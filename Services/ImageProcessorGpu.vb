@@ -1600,6 +1600,7 @@ half4 main(float2 p) {
             u("useCm") = If(chain.ColorMatrix IsNot Nothing, 1.0F, 0.0F)
             u("useScalar") = If(chain.ScalarR IsNot Nothing, 1.0F, 0.0F)
             u("useToneBefore") = If(chain.ToneBefore IsNot Nothing, 1.0F, 0.0F)
+            u("toneBeforeExtremes") = If(chain.ToneBefore IsNot Nothing AndAlso chain.ToneBeforeByExtremes, 1.0F, 0.0F)
             u("useToneZones") = If(chain.ToneZones IsNot Nothing, 1.0F, 0.0F)
             u("useToneChroma") = If(chain.ToneChroma IsNot Nothing, 1.0F, 0.0F)
             u("useLum") = If(chain.LuminanceCurve IsNot Nothing, 1.0F, 0.0F)
@@ -1927,7 +1928,7 @@ uniform float useNeg; uniform float negMono;
 uniform float useWb; uniform float3 wb0; uniform float3 wb1; uniform float3 wb2;
 uniform float wbRamp; uniform float wbRampPro;
 uniform float useCm; uniform float3 cm0; uniform float3 cm1; uniform float3 cm2; uniform float3 cmOff;
-uniform float useScalar; uniform float useToneBefore; uniform float useToneZones; uniform float useToneChroma;
+uniform float useScalar; uniform float useToneBefore; uniform float toneBeforeExtremes; uniform float useToneZones; uniform float useToneChroma;
 uniform float hslActive; uniform float useLum; uniform float useHsl;
 uniform float mixVersion; uniform float mixGateFull; uniform float mixGateLumExp;
 uniform float mixerProPhoto; uniform float ppGate; uniform float ppChromaGate;
@@ -2334,11 +2335,13 @@ float3 decodePixel(half4 pix, float a255) {
     return c;
 }
 
-// ApplyRawStageTone: die Tabelle auf hellstem und dunkelstem Kanal, der mittlere linear dazwischen.
-float3 rawToneSrgb(float3 c) {
+// ApplyRawStageToneCore: die Tabelle der Zeile row auf hellstem und dunkelstem Kanal, der mittlere
+// linear dazwischen. Zeile 18 ist der Vorgriff auf die RAW-Stufe, Zeile 8 die Tonwertkurve davor
+// (ToneBeforeByExtremes, Belichtung an fertigen Bildern in der Fassung 1).
+float3 extremesTone(float3 c, float row) {
     float rr = c.r; float gg = c.g; float bb = c.b;
     float hi = max(rr, max(gg, bb)); float lo = min(rr, min(gg, bb));
-    float hiOut = tab(18.0, hi);
+    float hiOut = tab(row, hi);
     float hiLin = tab(0.0, hi); float loLin = tab(0.0, lo);
     float span = hiLin - loLin;
     if (hi - lo < 0.000001 || span < 0.0000001) {
@@ -2346,7 +2349,7 @@ float3 rawToneSrgb(float3 c) {
     } else {
         // Jeder Tabellenzugriff fuer sich, nie tab im Argument von tab: verschachtelt lieferte
         // Skia auf dem Raster-Weg der Pruefung falsche Werte (gemessen, Ergebnis fast schwarz).
-        float loOut = tab(18.0, lo);
+        float loOut = tab(row, lo);
         float loOutLin = tab(0.0, loOut);
         float hiOutLin = tab(0.0, hiOut);
         float s = (hiOutLin - loOutLin) / span;
@@ -2492,7 +2495,7 @@ float3 preTone(float3 c) {
     }
     if (useRawStage > 0.5) {
         float3 c0 = float3(rr, gg, bb);
-        float3 t = rawToneSrgb(c0);
+        float3 t = extremesTone(c0, 18.0);
         if (rawPro > 0.5) {
             // RawStageProPhotoWeight: am unteren Anschlag von sRGB der sRGB-Weg, weich ueber 12 Tonwerte.
             float w = clamp((min(c0.r, min(c0.g, c0.b)) - 2.0 / 255.0) / (12.0 / 255.0), 0.0, 1.0);
@@ -2557,7 +2560,11 @@ float4 toneStage(float3 c, float2 p, float surround) {
                 satVorTon *= torC * tFade;
             }
         }
-        if (useToneZones > 0.5 || useLocal > 0.5 || useMelissa > 0.5) {
+        if (toneBeforeExtremes > 0.5) {
+            // ToneBefore farbtonerhaltend (ToneBeforeByExtremes), auch ohne Tonzonen und Kurven.
+            float3 tb = extremesTone(float3(rr, gg, bb), 8.0);
+            rr = tb.r; gg = tb.g; bb = tb.b;
+        } else if (useToneZones > 0.5 || useLocal > 0.5 || useMelissa > 0.5) {
             if (useToneBefore > 0.5) { rr = tab(8.0, rr); gg = tab(8.0, gg); bb = tab(8.0, bb); }
         }
         // Helligkeit vor den Tonzonen, fuer die Buntheit von Weiss und Schwarz (ApplyToneChroma).

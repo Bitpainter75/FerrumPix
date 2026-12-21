@@ -74,7 +74,7 @@ Namespace Services
         Private Shared Function BuildTable() As AdjustmentEntry()
             Dim list As New List(Of AdjustmentEntry)()
 
-            list.Add(E("exposure", "light", "Belichtung", "Exposure"))
+            list.Add(E("exposure", "light", "Belichtung", "Exposure", "ExposureShapeVersion"))
             list.Add(E("brightness", "light", "Helligkeit", "Brightness"))
             list.Add(E("contrast", "light", "Kontrast", "Contrast", "ContrastPivotVersion"))
             list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion"))
@@ -379,6 +379,9 @@ Namespace Services
             Dim blacksChosen = False
             Dim blacksMatteredBefore = target.BlacksShapeMatters()
             Dim blacksVersionBefore = target.BlacksShapeVersion
+            Dim exposureChosen = False
+            Dim exposureMatteredBefore = target.ExposureShapeMatters()
+            Dim exposureVersionBefore = target.ExposureShapeVersion
             Dim restoreChosen = False
             Dim restoreMatteredBefore = target.ToneRestoreMatters()
             Dim restoreVersionBefore = target.ToneRestoreVersion
@@ -404,6 +407,7 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.Midtones) Then midtonesChosen = True
                     If field = NameOf(ImageAdjustments.Whites) Then whitesChosen = True
                     If field = NameOf(ImageAdjustments.Blacks) Then blacksChosen = True
+                    If field = NameOf(ImageAdjustments.Exposure) Then exposureChosen = True
                 Next
             Next
             ' Die Tonfassung (ImageAdjustments.ToneRuleVersion) steht nur dort, wo sie wirkt. Wirkt sie
@@ -484,6 +488,17 @@ Namespace Services
             Else
                 target.BlacksShapeVersion = blacksVersionBefore
             End If
+            ' Die Fassung der Belichtung (ImageAdjustments.ExposureShapeVersion) ebenso, mit der
+            ' Belichtung der Quelle.
+            If Not target.ExposureShapeMatters() Then
+                target.ExposureShapeVersion = 0
+            ElseIf exposureChosen AndAlso source.ExposureShapeMatters() Then
+                target.ExposureShapeVersion = source.ExposureShapeVersion
+            ElseIf Not exposureMatteredBefore Then
+                target.ExposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
+            Else
+                target.ExposureShapeVersion = exposureVersionBefore
+            End If
             ' Die Fassung des Restores der Tonstufe (ImageAdjustments.ToneRestoreVersion) ebenso, mit
             ' jedem Tonregler und jeder Kurve der Quelle.
             If Not target.ToneRestoreMatters() Then
@@ -547,6 +562,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                     ' Und die Fassung von Schwarz beim Eintrag Schwarz.
                     If field = NameOf(ImageAdjustments.BlacksShapeVersion) Then Continue For
+                    ' Und die Fassung der Belichtung beim Eintrag Belichtung.
+                    If field = NameOf(ImageAdjustments.ExposureShapeVersion) Then Continue For
                     ' Und die Fassung des Restores der Tonstufe beim Eintrag Schwarz.
                     If field = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                     ' Und die Fassung des Farbmischers beim Eintrag Rot.
