@@ -130,7 +130,9 @@ Namespace Services
             If AreSame(a, b) Then Return True
             Dim aId = FileSystemIdentity.TryGet(a)
             Dim bId = FileSystemIdentity.TryGet(b)
-            If aId.HasValue AndAlso bId.HasValue Then Return aId.Value.Equals(bId.Value)
+            ' Nur Kennungen derselben Herkunft vergleichen (unter Windows 128 oder 64 Bit, siehe
+            ' FileSystemIdentity.TryGet); sonst entscheidet der Pfad.
+            If aId.HasValue AndAlso bId.HasValue AndAlso aId.Value.Wide = bId.Value.Wide Then Return aId.Value.Equals(bId.Value)
             Return String.Equals(Normalize(FileOperationPolicy.ResolveLinks(a)), Normalize(FileOperationPolicy.ResolveLinks(b)),
                                  StringComparison.Ordinal)
         End Function
