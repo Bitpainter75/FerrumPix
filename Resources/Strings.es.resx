@@ -14964,4 +14964,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>Objeto</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>Un apilado de enfoque necesita al menos dos tomas seleccionadas, RAW o TIFF, JPEG y PNG.</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>Las imágenes se combinan en un TIFF de 16 bits que muestra en todas partes la zona más nítida, en el espacio de color de las imágenes.</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>Las tomas RAW y las imágenes terminadas no se pueden apilar juntas. Elija solo RAW o solo TIFF, JPEG y PNG.</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>Resultado listo. Guardar lo coloca como TIFF junto a la primera imagen.</value>
+  </data>
 </root>

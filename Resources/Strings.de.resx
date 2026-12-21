@@ -14982,4 +14982,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>Objekt</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>Für einen Fokusstapel müssen mindestens zwei Aufnahmen ausgewählt sein, RAW oder TIFF, JPEG und PNG.</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>Die Bilder werden zu einem TIFF mit 16 Bit zusammengefügt, das überall die schärfste Stelle trägt, im Farbraum der Bilder.</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>RAW und fertige Bilder lassen sich nicht zusammen stapeln. Entweder nur RAW oder nur TIFF, JPEG und PNG wählen.</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>Ergebnis bereit. Speichern legt es als TIFF neben das erste Bild.</value>
+  </data>
 </root>

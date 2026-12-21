@@ -15004,4 +15004,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>Объект</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>Для фокус-стекинга нужно выбрать не менее двух снимков: RAW либо TIFF, JPEG и PNG.</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>Изображения объединяются в 16-битный TIFF, в котором везде самое резкое место, в цветовом пространстве изображений.</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>Снимки RAW и готовые изображения нельзя объединять в один стек. Выберите только RAW или только TIFF, JPEG и PNG.</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>Результат готов. Сохранение положит его как TIFF рядом с первым изображением.</value>
+  </data>
 </root>

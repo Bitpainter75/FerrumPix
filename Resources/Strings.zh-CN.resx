@@ -14962,4 +14962,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>对象</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>焦点堆栈至少需要选中两张照片，RAW 或 TIFF、JPEG 和 PNG。</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>图像会在其色彩空间中合并为一张 16 位 TIFF，每处都取最清晰的部分。</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>RAW 照片和成品图像不能一起堆栈。请只选择 RAW，或只选择 TIFF、JPEG 和 PNG。</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>结果已就绪。保存会将其作为 TIFF 放在第一张图像旁边。</value>
+  </data>
 </root>

@@ -15008,4 +15008,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>Objek</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>Tumpukan fokus memerlukan setidaknya dua bidikan yang dipilih, RAW atau TIFF, JPEG dan PNG.</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>Gambar digabung menjadi TIFF 16-bit yang memuat bagian paling tajam di mana saja, dalam ruang warna gambar.</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>Bidikan RAW dan gambar jadi tidak bisa ditumpuk bersama. Pilih hanya RAW atau hanya TIFF, JPEG dan PNG.</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>Hasil siap. Simpan menaruhnya sebagai TIFF di samping gambar pertama.</value>
+  </data>
 </root>

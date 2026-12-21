@@ -59,7 +59,8 @@
   including the slight change in framing many lenses show while focusing, and blends them into a
   linear DNG that is sharp throughout. Long series of 30 to 50 shots work as well. With "Remove
   ghosts", leaves moving in the wind or other things that moved between the shots appear once, as in
-  the reference shot, instead of twice.
+  the reference shot, instead of twice; it is on by default, for HDR as well. Finished pictures can
+  be stacked too: TIFF, JPEG and PNG become a 16-bit TIFF in their own color space.
 
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.

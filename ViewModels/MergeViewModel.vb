@@ -378,7 +378,10 @@ Namespace ViewModels
         ''' <summary>Die Quelle, neben der das Ergebnis entsteht (bei Serverbildern im offenen Ordner).</summary>
         Private _firstSource As String = ""
         Private _selectedRow As MergeShotRow
-        Private _removeGhosts As Boolean
+        ''' <summary>Geister entfernen ist ab Werk an, bei HDR und beim Fokusstapel.</summary>
+        Public Const DefaultRemoveGhosts As Boolean = True
+
+        Private _removeGhosts As Boolean = DefaultRemoveGhosts
         Private _summaryText As String = ""
         Private _problemText As String = ""
         Private _memoryText As String = ""
@@ -478,6 +481,7 @@ Namespace ViewModels
 
         Public ReadOnly Property Description As String
             Get
+                If IsImageSeries Then Return LocalizationService.T("Die Bilder werden zu einem TIFF mit 16 Bit zusammengefügt, das überall die schärfste Stelle trägt, im Farbraum der Bilder.")
                 Return If(IsFocusStack,
                           LocalizationService.T("Die Aufnahmen werden zu einer linearen DNG zusammengefügt, die überall die schärfste Stelle trägt und sich danach wie jede RAW entwickeln lässt."),
                           LocalizationService.T("Die Aufnahmen werden zu einer linearen DNG zusammengefügt, die sich danach wie jede RAW entwickeln lässt."))
@@ -570,9 +574,31 @@ Namespace ViewModels
         Public ReadOnly Property TargetText As String
             Get
                 If _firstSource.Length = 0 Then Return ""
-                Return String.Format(LocalizationService.T("Ziel: {0}"), Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, FileSuffix)))
+                Return String.Format(LocalizationService.T("Ziel: {0}"), Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, FileSuffix, ResultExtension)))
             End Get
         End Property
+
+        ''' <summary>Ein Fokusstapel aus fertigen Bildern (TIFF, JPEG, PNG): das Ergebnis wird ein TIFF
+        ''' (FocusStackImageInput).</summary>
+        Public ReadOnly Property IsImageSeries As Boolean
+            Get
+                Return IsFocusStack AndAlso _check IsNot Nothing AndAlso _check.IsImageSeries
+            End Get
+        End Property
+
+        ''' <summary>Die Endung des Ergebnisses: ".tif" aus fertigen Bildern, sonst ".dng".</summary>
+        Private ReadOnly Property ResultExtension As String
+            Get
+                Return If(IsImageSeries, FocusStackImageInput.ResultExtension, ".dng")
+            End Get
+        End Property
+
+        ''' <summary>Laedt eine Aufnahme voll fuer den Kern: eine RAW als Kamera-RGB, ein fertiges Bild in
+        ''' den Werten seiner Datei (FocusStackImageInput).</summary>
+        Private Function DecodeFrame(path As String) As LinearDngImage
+            If IsImageSeries Then Return FocusStackImageInput.Load(path)
+            Return RawDecodeService.TryDecodeCameraRgb(path)
+        End Function
 
         Private ReadOnly Property FileSuffix As String
             Get
@@ -980,7 +1006,8 @@ Namespace ViewModels
             _firstSource = If(firstSource, "")
             Dim focusStack = kind = MergeKind.FocusStack
             Dim check = Await Task.Run(Function() HdrMergeService.CheckSources(_paths, keepOrder:=focusStack,
-                                                                                pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel)))
+                                                                                pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel),
+                                                                                allowImages:=focusStack))
             If generation <> _loadGeneration Then Return
             _check = check
             For Each oldRow In Rows
@@ -1009,7 +1036,10 @@ Namespace ViewModels
                 Rows(i).MarkColor = MarkColorFor(i, Rows.Count)
             Next
             If Rows.Count > 0 Then Rows(Math.Min(check.DefaultReference, Rows.Count - 1)).SetReferenceQuietly(True)
-            RemoveGhosts = False
+            ' Ab Werk an (Entscheidung 2026-12-21): an ruhigen Reihen vom Stativ gemessen bitgleich bzw.
+            ' kaum verschieden (Plan ZUSAMMENFUEGEN.md), bei Bewegung erspart es die Doppelkanten.
+            ' Zurueckgeholte Zwischenstaende behalten ihren Wert.
+            RemoveGhosts = DefaultRemoveGhosts
             Layout = MergeStageLayout.SideBySide
             ResetView()
             StatusText = ""
@@ -1019,9 +1049,13 @@ Namespace ViewModels
 
             Dim problems As New List(Of String)()
             For Each unreadable In check.Unsupported
-                problems.Add(String.Format(LocalizationService.T("Nicht als RAW lesbar: {0}"), Path.GetFileName(unreadable)))
+                problems.Add(String.Format(If(focusStack, LocalizationService.T("Nicht lesbar: {0}"), LocalizationService.T("Nicht als RAW lesbar: {0}")), Path.GetFileName(unreadable)))
             Next
-            If Not check.SameCamera Then problems.Add(LocalizationService.T("Die Aufnahmen stammen nicht von derselben Kamera."))
+            If check.MixedKinds Then
+                problems.Add(LocalizationService.T("RAW und fertige Bilder lassen sich nicht zusammen stapeln. Entweder nur RAW oder nur TIFF, JPEG und PNG wählen."))
+            ElseIf Not check.SameCamera Then
+                problems.Add(LocalizationService.T("Die Aufnahmen stammen nicht von derselben Kamera."))
+            End If
             If Not check.SameSize Then problems.Add(LocalizationService.T("Die Aufnahmen haben nicht dieselben Maße."))
             If _firstSource.Length = 0 Then problems.Add(LocalizationService.T("Für Bilder vom Server einen lokalen Ordner öffnen; dort entsteht das Ergebnis."))
             ProblemText = String.Join(Environment.NewLine, problems)
@@ -1051,6 +1085,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsFocusStack))
             Me.RaisePropertyChanged(NameOf(Title))
             Me.RaisePropertyChanged(NameOf(Description))
+            Me.RaisePropertyChanged(NameOf(IsImageSeries))
             Me.RaisePropertyChanged(NameOf(ReferenceHint))
             Me.RaisePropertyChanged(NameOf(TargetText))
             Me.RaisePropertyChanged(NameOf(CanMerge))
@@ -1226,7 +1261,8 @@ Namespace ViewModels
         End Function
 
         Private Shared Function RenderShotBitmap(path As String, exposureOffset As Double, fullSensor As Boolean) As SkiaSharp.SKBitmap
-            Dim adjustments = ImageAdjustments.ForUneditedRaw(path)
+            ' Ein fertiges Bild (Fokusstapel aus TIFF, JPEG, PNG) ohne die Vorgaben einer RAW.
+            Dim adjustments = If(RawPreviewService.IsCameraRaw(path), ImageAdjustments.ForUneditedRaw(path), New ImageAdjustments())
             adjustments.Exposure = CSng(Math.Max(-5.0, Math.Min(5.0, adjustments.Exposure + exposureOffset)))
             If fullSensor Then
                 adjustments.RawSensorEdgeCrop = False
@@ -1372,7 +1408,7 @@ Namespace ViewModels
                     Dim runFolder = Path.Combine(_workFolder, "run-" & _runNumber.ToString(CultureInfo.InvariantCulture))
                     Directory.CreateDirectory(runFolder)
                     ' Der Name des spaeteren Ziels, damit eine Meldung, die ihn nennt, schon passt.
-                    Dim workTarget = Path.Combine(runFolder, Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, suffix)))
+                    Dim workTarget = Path.Combine(runFolder, Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, suffix, ResultExtension)))
                     Dim progress As Action(Of HdrMergeStage, Integer, Integer) =
                         Sub(stage, k, n)
                             Dim text = If(focusStack, FocusStackProgressText(stage, k, n), HdrProgressText(stage, k, n))
@@ -1457,7 +1493,8 @@ Namespace ViewModels
                     If preview Then
                         StatusText = LocalizationService.T("Vorschau in kleiner Größe. Für die Datei Zusammenfügen.")
                     Else
-                        StatusText = LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme.")
+                        StatusText = If(IsImageSeries, LocalizationService.T("Ergebnis bereit. Speichern legt es als TIFF neben das erste Bild."),
+                                        LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme."))
                         RememberFullAlignments(reference, width, height)
                     End If
                     AddCheckpoint(runFolder, reference)
@@ -3216,7 +3253,7 @@ Namespace ViewModels
         ''' <summary>Laedt eine Aufnahme voll fuer den Rechenkern und behaelt nebenbei ihre verkleinerte
         ''' Fassung fuer spaetere Vorschauen.</summary>
         Private Function LoadFullFrameAndKeep(path As String) As LinearDngImage
-            Dim image = RawDecodeService.TryDecodeCameraRgb(path)
+            Dim image = DecodeFrame(path)
             If image Is Nothing Then Return Nothing
             _runRasterWidth = image.Width
             _runRasterHeight = image.Height
@@ -3236,7 +3273,7 @@ Namespace ViewModels
                 _previewFrames.TryGetValue(path, small)
             End SyncLock
             If small Is Nothing Then
-                Dim image = RawDecodeService.TryDecodeCameraRgb(path)
+                Dim image = DecodeFrame(path)
                 If image Is Nothing Then Return Nothing
                 small = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
                 If small Is Nothing Then Return Nothing
@@ -3694,7 +3731,7 @@ Namespace ViewModels
         ''' Rot. Auf einem Hintergrundfaden.</summary>
         Friend Shared Function RenderResultLayers(dngPath As String, startRecipe As ImageAdjustments, map As MergeOriginMap,
                                                   colors As SkiaSharp.SKColor(), focusStack As Boolean) As (Result As Bitmap, Origin As Bitmap, Second As Bitmap, Ghost As Bitmap)
-            Dim adjustments = If(startRecipe?.Clone(), ImageAdjustments.ForUneditedRaw(dngPath))
+            Dim adjustments = If(startRecipe?.Clone(), If(RawPreviewService.IsCameraRaw(dngPath), ImageAdjustments.ForUneditedRaw(dngPath), New ImageAdjustments()))
             Using rendered = ImageProcessor.RenderPreviewBitmap(dngPath, adjustments, ResultPreviewLongSide, preferReducedRawDecode:=True)
                 If rendered Is Nothing Then Return (Nothing, Nothing, Nothing, Nothing)
                 Dim result = ImageProcessor.ToAvaloniaBitmap(rendered)
@@ -3848,7 +3885,7 @@ Namespace ViewModels
             If Not CanSave Then Return ""
             Dim source = _workResultPath
             Dim focusStack = IsFocusStack
-            Dim target = HdrMergeService.TargetPathFor(_firstSource, FileSuffix)
+            Dim target = HdrMergeService.TargetPathFor(_firstSource, FileSuffix, ResultExtension)
             Dim paths = _paths.ToList()
             Dim start = If(focusStack, _lastStack?.StartRecipe, _lastHdr?.StartRecipe)
             Dim width = _resultPixelWidth

@@ -19,6 +19,9 @@ Namespace Services
         ''' <summary>Eine RAW, die sich als lineares Kamera-RGB lesen laesst (keine eigene lineare DNG,
         ''' kein lineares Licht, LibRaw kennt sie).</summary>
         Public Property Supported As Boolean
+        ''' <summary>Ein fertiges Bild (TIFF, JPEG, PNG) statt einer RAW; nur beim Fokusstapel
+        ''' (<see cref="FocusStackImageInput"/>).</summary>
+        Public Property IsImage As Boolean
     End Class
 
     ''' <summary>Das Ergebnis der Vorpruefung (<see cref="HdrMergeService.CheckSources"/>).</summary>
@@ -39,7 +42,18 @@ Namespace Services
         ''' <summary>Laesst sich zusammenfuegen (Speicher ist nur ein Hinweis).</summary>
         Public ReadOnly Property CanMerge As Boolean
             Get
-                Return Sources.Count >= 2 AndAlso Unsupported.Count = 0 AndAlso SameCamera AndAlso SameSize
+                Return Sources.Count >= 2 AndAlso Unsupported.Count = 0 AndAlso SameCamera AndAlso SameSize AndAlso Not MixedKinds
+            End Get
+        End Property
+
+        ''' <summary>RAW und fertige Bilder gemischt: das laesst sich nicht stapeln, es gibt keinen
+        ''' gemeinsamen Arbeitsraum.</summary>
+        Public Property MixedKinds As Boolean
+
+        ''' <summary>Alle Aufnahmen sind fertige Bilder (TIFF, JPEG, PNG): das Ergebnis wird ein TIFF.</summary>
+        Public ReadOnly Property IsImageSeries As Boolean
+            Get
+                Return Sources.Count > 0 AndAlso Sources.All(Function(s) s.IsImage)
             End Get
         End Property
 
@@ -94,11 +108,25 @@ Namespace Services
         ''' <param name="keepOrder">Die Reihenfolge der Eingabe behalten (Fokusstapel: die Reihenfolge der
         ''' Schaerfeebenen), statt nach der Belichtung zu ordnen.</param>
         ''' <param name="pixelBytes">Bedarf je Punkt fuer die Schaetzung, ab Werk der des HDR.</param>
+        ''' <param name="allowImages">Auch fertige Bilder (TIFF mit Ganzzahlen, JPEG, PNG) annehmen; nur
+        ''' der Fokusstapel. HDR bleibt streng bei RAW.</param>
         Public Shared Function CheckSources(paths As IEnumerable(Of String), Optional keepOrder As Boolean = False,
-                                            Optional pixelBytes As Long = BytesPerPixel) As HdrMergeCheck
+                                            Optional pixelBytes As Long = BytesPerPixel,
+                                            Optional allowImages As Boolean = False) As HdrMergeCheck
             Dim result As New HdrMergeCheck()
             For Each path In If(paths, Enumerable.Empty(Of String)()).Where(Function(p) Not String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.Ordinal)
                 Dim info As New HdrSourceInfo With {.Path = path}
+                If allowImages AndAlso FocusStackImageInput.IsStackImage(path) Then
+                    ' Fertiges Bild: keine Kamera- und Belichtungsangaben noetig, nur die Groesse.
+                    Dim size = FocusStackImageInput.ReadSize(path)
+                    info.IsImage = True
+                    info.Width = size.Width
+                    info.Height = size.Height
+                    info.Supported = size.Width > 0 AndAlso size.Height > 0
+                    If Not info.Supported Then result.Unsupported.Add(path)
+                    result.Sources.Add(info)
+                    Continue For
+                End If
                 Dim supported = File.Exists(path) AndAlso RawPreviewService.IsCameraRaw(path) AndAlso
                                 Not RawDecodeService.IsLinearLightSource(path) AndAlso
                                 Not IsOwnLinearDng(path)
@@ -130,6 +158,7 @@ Namespace Services
                 usable.All(Function(s) String.Equals(s.Make, usable(0).Make, StringComparison.OrdinalIgnoreCase) AndAlso
                                        String.Equals(s.Model, usable(0).Model, StringComparison.OrdinalIgnoreCase))
             result.SameSize = usable.Count > 0 AndAlso usable.All(Function(s) s.Width = usable(0).Width AndAlso s.Height = usable(0).Height)
+            result.MixedKinds = result.Sources.Any(Function(s) s.IsImage) AndAlso result.Sources.Any(Function(s) Not s.IsImage)
             result.DefaultReference = Math.Max(0, (result.Sources.Count - 1) \ 2)
             If usable.Count > 0 Then result.RequiredBytes = CLng(usable(0).Width) * usable(0).Height * pixelBytes
             result.AvailableBytes = AvailableMemoryService.AvailableBytes()
@@ -147,13 +176,14 @@ Namespace Services
 
         ''' <summary>Der Name des Ergebnisses neben der ersten Quelle: Stamm mit <see cref="FileSuffix"/>
         ''' und ".dng"; liegt dort schon eine Datei, mit "_2", "_3" und so weiter.</summary>
-        Public Shared Function TargetPathFor(firstSource As String, Optional suffix As String = FileSuffix) As String
+        Public Shared Function TargetPathFor(firstSource As String, Optional suffix As String = FileSuffix,
+                                             Optional extension As String = ".dng") As String
             Dim folder = If(Path.GetDirectoryName(firstSource), "")
             Dim stem = Path.GetFileNameWithoutExtension(firstSource) & suffix
-            Dim candidate = Path.Combine(folder, stem & ".dng")
+            Dim candidate = Path.Combine(folder, stem & extension)
             Dim index = 2
             While File.Exists(candidate)
-                candidate = Path.Combine(folder, $"{stem}_{index}.dng")
+                candidate = Path.Combine(folder, $"{stem}_{index}{extension}")
                 index += 1
             End While
             Return candidate

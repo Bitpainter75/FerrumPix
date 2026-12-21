@@ -14964,4 +14964,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>Oggetto</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>Un focus stacking richiede almeno due scatti selezionati, RAW oppure TIFF, JPEG e PNG.</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>Le immagini vengono unite in un TIFF a 16 bit che porta ovunque il punto più nitido, nello spazio colore delle immagini.</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>Scatti RAW e immagini finite non si possono impilare insieme. Scegliere solo RAW oppure solo TIFF, JPEG e PNG.</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>Risultato pronto. Salva lo mette come TIFF accanto alla prima immagine.</value>
+  </data>
 </root>

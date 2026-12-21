@@ -84,6 +84,14 @@ Namespace Services
         ''' <summary>Erste Seite als Bgra8888 (Besitz beim Aufrufer) oder Nothing. Die Orientierung
         ''' aus dem TIFF-Tag ist bereits angewandt - KEINE zweite Korrektur nachschalten.</summary>
         Public Shared Function TryDecode(path As String) As SKBitmap
+            Return TryDecodeValues(path, keepProfile:=False)
+        End Function
+
+        ''' <summary>Wie <see cref="TryDecode"/>, mit der Wahl, das Profil nicht umzurechnen.</summary>
+        ''' <param name="keepProfile">True laesst die Bildpunkte in den Werten der Datei (keine
+        ''' Umrechnung des eingebetteten Profils nach sRGB); fuer den Fokusstapel aus TIFF, der im
+        ''' Farbraum der Quellen rechnet und ihr Profil wieder einbettet.</param>
+        Friend Shared Function TryDecodeValues(path As String, keepProfile As Boolean) As SKBitmap
             If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return Nothing
             ' Gleitkomma lehnt libtiffs RGBA-Schnittstelle ab; die Datei traegt lineares Licht und
             ' geht wie ein entwickeltes RAW durch die RAW-Grundstufe, hier mit deren Vorgaben.
@@ -91,7 +99,7 @@ Namespace Services
             EnsureSilentHandler()
             ' Eine Datei mit 16 Bit, die der tiefe Leser kann, kommt AUS dem tiefen Bild (siehe
             ' ShallowFromDeep). Alle anderen gehen den Weg darunter.
-            Dim fromDeep = ShallowFromDeep(path)
+            Dim fromDeep = If(keepProfile, Nothing, ShallowFromDeep(path))
             If fromDeep IsNot Nothing Then Return fromDeep
             Try
                 Using tif = Tiff.Open(path, "r")
@@ -140,6 +148,7 @@ Namespace Services
                         ' Das Profil wird FREIGEGEBEN: es ist ein eigens erzeugtes natives Objekt,
                         ' und ueber einen Kachellauf mit tausend Bildern summiert sich das, bis der
                         ' Aufraeumer von selbst vorbeikommt.
+                        If keepProfile Then Return bitmap
                         Using profile = ReadIccProfile(tif)
                             Dim managed = ColorManagementService.ToSrgb(bitmap, profile)
                             If Not Object.ReferenceEquals(managed, bitmap) Then bitmap.Dispose()
@@ -248,6 +257,12 @@ Namespace Services
         ''' Gelesen wird zeilenweise bzw. kachelweise in der Tiefe der Datei; libtiff gibt die
         ''' Werte in der Byte-Reihenfolge des Rechners zurück.</summary>
         Friend Shared Function TryDecodeDeep(path As String) As SKBitmap
+            Return TryDecodeDeepValues(path, keepProfile:=False)
+        End Function
+
+        ''' <summary>Wie <see cref="TryDecodeDeep"/>; mit <paramref name="keepProfile"/> bleiben die
+        ''' Werte der Datei (keine Umrechnung des Profils nach sRGB), fuer den Fokusstapel aus TIFF.</summary>
+        Friend Shared Function TryDecodeDeepValues(path As String, keepProfile As Boolean) As SKBitmap
             If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return Nothing
             EnsureSilentHandler()
             Try
@@ -339,6 +354,7 @@ Namespace Services
                             Marshal.Copy(row, 0, target + y * targetStride, width * 4)
                         Next
 
+                        If keepProfile Then Return bitmap
                         Using profile = ReadIccProfile(tif)
                             Dim managed = ColorManagementService.ToSrgb(bitmap, profile)
                             If Not Object.ReferenceEquals(managed, bitmap) Then bitmap.Dispose()
@@ -407,6 +423,24 @@ Namespace Services
                     Return Nothing
                 End Try
             End Using
+        End Function
+
+        ''' <summary>Die Bytes des eingebetteten ICC-Profils der ersten Seite, oder Nothing.</summary>
+        Friend Shared Function ReadIccBytes(path As String) As Byte()
+            If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return Nothing
+            EnsureSilentHandler()
+            Try
+                Using tif = Tiff.Open(path, "r")
+                    If tif Is Nothing Then Return Nothing
+                    Dim field = tif.GetField(TiffTag.ICCPROFILE)
+                    If field Is Nothing OrElse field.Length < 2 Then Return Nothing
+                    Dim bytes = field(1).ToByteArray()
+                    Return If(bytes Is Nothing OrElse bytes.Length = 0, Nothing, bytes)
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Tiff.ReadIccBytes", ex)
+                Return Nothing
+            End Try
         End Function
 
         ''' <summary>Das eingebettete ICC-Profil (TIFF-Tag 34675), oder Nothing.

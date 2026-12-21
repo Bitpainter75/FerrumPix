@@ -44,10 +44,21 @@ Namespace ViewModels
         ''' Ausrichtung geht von Nachbar zu Nachbar.</summary>
         Friend Shared Function FocusStackSources(selected As IEnumerable(Of ImageItem)) As List(Of ImageItem)
             Return If(selected, Enumerable.Empty(Of ImageItem)()).
-                Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile AndAlso
-                                  (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).
+                Where(AddressOf IsFocusStackCandidate).
                 OrderBy(Function(i) If(i.ExifDateTaken, DateTime.MinValue)).
                 ThenBy(Function(i) NaturalFileKey(i.FileName), StringComparer.OrdinalIgnoreCase).ToList()
+        End Function
+
+        ''' <summary>Taugt die Datei als Aufnahme eines Fokusstapels: eine RAW oder ein fertiges Bild
+        ''' (TIFF, JPEG, PNG). Gemischt wird nicht; das sagt erst die Vorpruefung
+        ''' (HdrMergeService.CheckSources), damit die Ansicht es deutlich melden kann.</summary>
+        Friend Shared Function IsFocusStackCandidate(item As ImageItem) As Boolean
+            If item Is Nothing OrElse Not item.IsImage OrElse item.IsVideoFile Then Return False
+            If item.IsRawFile OrElse RawPreviewService.IsCameraRaw(item.FileName) Then Return True
+            Select Case IO.Path.GetExtension(If(item.FileName, "")).ToLowerInvariant()
+                Case ".tif", ".tiff", ".jpg", ".jpeg", ".png" : Return True
+            End Select
+            Return False
         End Function
 
         ''' <summary>Der Dateiname mit jeder Zahl auf zehn Stellen aufgefuellt, zum Ordnen nach dem Wert.</summary>
@@ -79,7 +90,7 @@ Namespace ViewModels
             Dim focusStack = kind = MergeKind.FocusStack
             Dim items = If(focusStack, FocusStackSources(selected), HdrMergeSources(selected))
             Dim tooFew = If(focusStack,
-                            LocalizationService.T("Für einen Fokusstapel müssen mindestens zwei RAW-Aufnahmen ausgewählt sein."),
+                            LocalizationService.T("Für einen Fokusstapel müssen mindestens zwei Aufnahmen ausgewählt sein, RAW oder TIFF, JPEG und PNG."),
                             LocalizationService.T("Für HDR müssen mindestens zwei RAW-Aufnahmen ausgewählt sein."))
             If items.Count < 2 Then
                 StatusText = tooFew

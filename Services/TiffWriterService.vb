@@ -102,13 +102,23 @@ Namespace Services
         Friend Shared Function Write(targetPath As String, bitmap As SKBitmap,
                                      metadata As ExifBuilderService.ExifFieldSet,
                                      copyrightText As String) As Boolean
+            Return WriteWithProfile(targetPath, bitmap, metadata, copyrightText, Nothing)
+        End Function
+
+        ''' <summary>Wie <see cref="Write"/>, dazu ein Farbprofil, das in die Datei kommt (Tag 34675);
+        ''' Nothing laesst es weg. Nur fuer Bildpunkte, die wirklich in diesem Profil stehen (der
+        ''' Fokusstapel aus TIFF, JPEG und PNG rechnet im Farbraum seiner Quellen).</summary>
+        Friend Shared Function WriteWithProfile(targetPath As String, bitmap As SKBitmap,
+                                                metadata As ExifBuilderService.ExifFieldSet,
+                                                copyrightText As String,
+                                                iccProfile As Byte()) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse bitmap Is Nothing Then Return False
             If bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return False
 
             ' Erst in den Speicher: die Verzeichnisse werden hinten angehaengt und der Kopf danach
             ' umgebogen, und die Datei selbst entsteht wie alle anderen ueber die Nachbardatei.
             Using encoded As New MemoryStream()
-                If Not EncodePixels(encoded, bitmap, metadata, copyrightText) Then Return False
+                If Not EncodePixelsWithProfile(encoded, bitmap, metadata, copyrightText, iccProfile) Then Return False
                 If metadata IsNot Nothing Then AppendDirectories(encoded, metadata)
                 Return ImageProcessor.WriteFileAtomic(targetPath, Sub(fs) encoded.WriteTo(fs))
             End Using
@@ -117,6 +127,13 @@ Namespace Services
         Private Shared Function EncodePixels(output As MemoryStream, bitmap As SKBitmap,
                                              metadata As ExifBuilderService.ExifFieldSet,
                                              copyrightText As String) As Boolean
+            Return EncodePixelsWithProfile(output, bitmap, metadata, copyrightText, Nothing)
+        End Function
+
+        Private Shared Function EncodePixelsWithProfile(output As MemoryStream, bitmap As SKBitmap,
+                                                        metadata As ExifBuilderService.ExifFieldSet,
+                                                        copyrightText As String,
+                                                        iccProfile As Byte()) As Boolean
             Dim width = bitmap.Width
             Dim height = bitmap.Height
 
@@ -155,6 +172,7 @@ Namespace Services
                     tif.SetField(TiffTag.XRESOLUTION, 72.0)
                     tif.SetField(TiffTag.YRESOLUTION, 72.0)
                     tif.SetField(TiffTag.RESOLUTIONUNIT, ResUnit.INCH)
+                    If iccProfile IsNot Nothing AndAlso iccProfile.Length > 0 Then tif.SetField(TiffTag.ICCPROFILE, iccProfile.Length, iccProfile)
                     If hasAlpha Then
                         tif.SetField(TiffTag.EXTRASAMPLES, 1, New Short() {CShort(ExtraSample.UNASSALPHA)})
                     End If

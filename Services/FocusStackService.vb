@@ -63,6 +63,8 @@ Namespace Services
         ''' <summary>Breite und Hoehe des Ergebnisses, eigene Werte wie bei HDR.</summary>
         Public Property ResultWidth As Integer
         Public Property ResultHeight As Integer
+        ''' <summary>Aus fertigen Bildern gestapelt: das Ergebnis ist ein TIFF, kein DNG.</summary>
+        Public Property IsImageSeries As Boolean
     End Class
 
     ''' <summary>
@@ -793,13 +795,17 @@ Namespace Services
                 If String.Equals(paths(i), referencePath, StringComparison.Ordinal) Then referenceIndex = i
             Next
             If referenceIndex < 0 Then Return outcome
-            Dim check = HdrMergeService.CheckSources(paths, keepOrder:=True, pixelBytes:=BytesPerPixel)
+            Dim check = HdrMergeService.CheckSources(paths, keepOrder:=True, pixelBytes:=BytesPerPixel, allowImages:=True)
             If Not check.CanMerge Then
-                DiagnosticLogService.LogAlways("FocusStack", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, nicht lesbar {check.Unsupported.Count}")
+                DiagnosticLogService.LogAlways("FocusStack", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
             End If
+            ' Fertige Bilder (TIFF, JPEG, PNG) rechnen im Farbraum ihrer Datei (FocusStackImageInput).
+            Dim images = check.IsImageSeries
+            outcome.IsImageSeries = images
             Dim frames = paths.Select(Function(p) New HdrMergeFrame With {.Path = p,
-                .Load = If(loadFrame Is Nothing, Function() RawDecodeService.TryDecodeCameraRgb(p), Function() loadFrame(p))}).ToList()
+                .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
+                           If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
                 Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod)
@@ -808,6 +814,25 @@ Namespace Services
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
                 Dim image = result.Image
+                If images Then
+                    ' Ergebnis als TIFF mit 16 Bit, Profil und Aufnahmedaten der Bezugsaufnahme; ohne
+                    ' Objektivkorrektur (die gibt es nur fuer das Kamera-RGB einer RAW) und ohne Rezept.
+                    Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
+                                         HdrMergeService.TargetPathFor(paths(0), FileSuffix, FocusStackImageInput.ResultExtension), targetPath)
+                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath) Then
+                        cancellation.ThrowIfCancellationRequested()
+                        Return outcome
+                    End If
+                    outcome.Success = True
+                    outcome.TargetPath = imageTarget
+                    outcome.ResultWidth = image.Width
+                    outcome.ResultHeight = image.Height
+                    If adoptSources Then HdrMergeService.AdoptSourceData(imageTarget, paths, Nothing, image.Width, image.Height)
+                    DiagnosticLogService.LogAlways("FocusStack",
+                        $"{Path.GetFileName(imageTarget)}: {paths.Count} Bilder, Bezug {Path.GetFileName(referencePath)}, " &
+                        $"gemeinsam {result.CommonAreaFraction * 100:0.0} %, gescheitert {result.FailedAlignments}, {started.Elapsed.TotalSeconds:0.0} s")
+                    Return outcome
+                End If
                 Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
                 If AppSettingsService.Load().LensCorrectionEnabled Then
                     Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))

@@ -2102,7 +2102,7 @@ Namespace Services
         ''' <summary>Die ICC-Segmente (APP2 mit der Kennung „ICC_PROFILE") eines fertig kodierten JPEG,
         ''' in ihrer Reihenfolge. Ein grosses Profil steht in mehreren Teilen, die zusammen bleiben
         ''' muessen.</summary>
-        Private Shared Function ReadJpegIccSegments(bytes As Byte()) As List(Of Byte())
+        Friend Shared Function ReadJpegIccSegments(bytes As Byte()) As List(Of Byte())
             Dim result As New List(Of Byte())()
             If bytes Is Nothing OrElse bytes.Length < 4 OrElse bytes(0) <> &HFF OrElse bytes(1) <> &HD8 Then Return result
             Dim offset = 2

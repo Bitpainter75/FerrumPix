@@ -15004,4 +15004,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>オブジェクト</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>フォーカススタックには、RAW または TIFF、JPEG、PNG の画像を少なくとも 2 枚選択してください。</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>画像は、どこでも最もシャープな部分を持つ 16 ビット TIFF に、画像の色空間のまま合成されます。</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>RAW と完成画像は一緒にスタックできません。RAW のみ、または TIFF、JPEG、PNG のみを選択してください。</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>結果の準備ができました。保存すると、最初の画像の隣に TIFF として置かれます。</value>
+  </data>
 </root>

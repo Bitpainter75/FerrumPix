@@ -15008,4 +15008,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>Nesne</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>Odak yığını için en az iki çekim seçilmelidir, RAW ya da TIFF, JPEG ve PNG.</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>Resimler, her yerde en keskin noktayı taşıyan 16 bit bir TIFF dosyasında, resimlerin renk uzayında birleştirilir.</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>RAW çekimler ile hazır resimler birlikte yığınlanamaz. Ya yalnızca RAW ya da yalnızca TIFF, JPEG ve PNG seçin.</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>Sonuç hazır. Kaydet, onu ilk resmin yanına TIFF olarak koyar.</value>
+  </data>
 </root>

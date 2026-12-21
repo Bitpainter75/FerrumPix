@@ -63,11 +63,11 @@ Namespace ViewModels
             ' die Collage), oder EINE Kachel einer Serie mit erkannter Belichtungsreihe, in der
             ' mindestens zwei RAW-Aufnahmen stehen; dann sind diese vorbelegt
             ' (GalleryViewModel.HdrMergeSources). Eine Reihe nur aus JPEGs bekommt den Eintrag nicht.
-            ' Zu Fokusstapel zusammenfuegen: ab zwei markierten RAWs. Fokusreihen erkennt die Galerie
-            ' nicht als Serie, deshalb kein Eintrag an einer einzelnen Kachel.
+            ' Zu Fokusstapel zusammenfuegen: ab zwei markierten RAWs oder fertigen Bildern (TIFF, JPEG,
+            ' PNG; GalleryViewModel.IsFocusStackCandidate). Fokusreihen erkennt die Galerie nicht als
+            ' Serie, deshalb kein Eintrag an einer einzelnen Kachel.
             Dim showMergeFocus = Not isParentEntry AndAlso
-                                 images.Where(Function(i) Not i.IsVideoFile AndAlso
-                                                          (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).Take(2).Count() = 2
+                                 images.Where(AddressOf GalleryViewModel.IsFocusStackCandidate).Take(2).Count() = 2
             Dim showMergeHdr = Not isParentEntry AndAlso
                                (images.Where(Function(i) Not i.IsVideoFile AndAlso
                                                          (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).Take(2).Count() = 2 OrElse

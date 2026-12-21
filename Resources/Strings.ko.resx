@@ -15008,4 +15008,16 @@
   <data name="Objekt_41b05720" xml:space="preserve">
     <value>개체</value>
   </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_Auf_3d83bdf5" xml:space="preserve">
+    <value>포커스 스태킹에는 RAW 또는 TIFF, JPEG, PNG 사진을 두 장 이상 선택해야 합니다.</value>
+  </data>
+  <data name="Die_Bilder_werden_zu_einem_TIFF_mit_16_Bit_zusam_b45667bc" xml:space="preserve">
+    <value>사진이 어디서나 가장 선명한 부분을 담은 16비트 TIFF로 사진의 색 공간 그대로 합쳐집니다.</value>
+  </data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zusamme_219d9b17" xml:space="preserve">
+    <value>RAW 사진과 완성된 사진은 함께 스태킹할 수 없습니다. RAW만 또는 TIFF, JPEG, PNG만 선택하세요.</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
+    <value>결과가 준비되었습니다. 저장하면 첫 번째 사진 옆에 TIFF로 놓입니다.</value>
+  </data>
 </root>
