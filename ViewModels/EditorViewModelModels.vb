@@ -984,9 +984,13 @@ Namespace ViewModels
 
         Private _depthMap As SKBitmap
         Private _depthKey As String = ""
-        Private _depthFrom As Double = 60.0
-        Private _depthTo As Double = 100.0
-        Private _depthFeather As Double = 8.0
+        ''' <summary>Werkseinstellungen der Maske nach Tiefe, ebenso fuer die Arbeitsflaeche.</summary>
+        Friend Const DefaultDepthFrom As Double = 60.0
+        Friend Const DefaultDepthTo As Double = 100.0
+        Friend Const DefaultDepthFeather As Double = 8.0
+        Private _depthFrom As Double = DefaultDepthFrom
+        Private _depthTo As Double = DefaultDepthTo
+        Private _depthFeather As Double = DefaultDepthFeather
         Private _depthRunning As Boolean = False
         Private ReadOnly _depthGate As New SemaphoreSlim(1, 1)
 
@@ -2270,12 +2274,17 @@ Namespace ViewModels
         ' Der gespeicherte Raster ist bereits die verbindliche Form und darf nicht durch einen
         ' nebenlaeufig gestarteten Neuaufbau ersetzt werden.
         Private _suppressMaskModeRangeBuildDepth As Integer
-        Private _colorRangeTolerance As Double = 18.0
-        Private _colorRangeFeather As Double = 14.0
+        ''' <summary>Werkseinstellungen der Bereichsmasken; auch die Arbeitsflaeche zum Zusammenfuegen
+        ''' nimmt sie, damit dieselbe Geste dasselbe ergibt.</summary>
+        Friend Const DefaultColorRangeTolerance As Double = 18.0
+        Friend Const DefaultColorRangeFeather As Double = 14.0
+        Friend Const DefaultLuminanceRangeFeather As Double = 12.0
+        Private _colorRangeTolerance As Double = DefaultColorRangeTolerance
+        Private _colorRangeFeather As Double = DefaultColorRangeFeather
         Private _colorRangeContiguous As Boolean = False
         Private _luminanceRangeFrom As Double = 0.0
         Private _luminanceRangeTo As Double = 100.0
-        Private _luminanceRangeFeather As Double = 12.0
+        Private _luminanceRangeFeather As Double = DefaultLuminanceRangeFeather
         Private _pendingRangeKind As String = ""
         Private _pendingRangeSampleX As Double
         Private _pendingRangeSampleY As Double

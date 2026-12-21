@@ -89,7 +89,7 @@ Namespace Services
         ''' HINZUFÜGEN nimmt je Pixel das MAXIMUM und nicht die Summe: zweimal über dieselbe Stelle
         ''' soll dasselbe ergeben wie einmal, sonst gäbe es an Überlappungen Stufen. Dieselbe
         ''' Entscheidung wie beim Zusammenführen der Pinselkorrektur eines Verlaufs.</summary>
-        Private Shared Sub CombineMaskInto(target As SKBitmap, source As SKBitmap, mode As String)
+        Friend Shared Sub CombineMaskInto(target As SKBitmap, source As SKBitmap, mode As String)
             If target Is Nothing OrElse source Is Nothing Then Return
             If target.Width <> source.Width OrElse target.Height <> source.Height Then Return
             If target.GetPixels() = IntPtr.Zero OrElse source.GetPixels() = IntPtr.Zero Then Return
@@ -2095,7 +2095,7 @@ Namespace Services
         ''' <summary>Dasselbe in einer beliebigen ZIELGROESSE - der Rasterisierer nimmt sie ohnehin
         ''' entgegen. Fuer eine Miniatur ist das der Unterschied zwischen einem Raster von dreissig
         ''' Punkten und einem von fuenfundvierzig Megapixeln.</summary>
-        Private Shared Function BuildCombinedMaskRaster(mask As ImageMask,
+        Friend Shared Function BuildCombinedMaskRaster(mask As ImageMask,
                                                         targetWidth As Integer, targetHeight As Integer) As SKBitmap
             If mask Is Nothing OrElse mask.SourceWidthPixels <= 0 OrElse mask.SourceHeightPixels <= 0 Then Return Nothing
             If targetWidth <= 0 OrElse targetHeight <= 0 Then Return Nothing

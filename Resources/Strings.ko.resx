@@ -14939,4 +14939,43 @@
   <data name="Weiche_berg_nge_d4f99c77" xml:space="preserve">
     <value>부드러운 경계</value>
   </data>
+  <data name="Abziehen_df1f19c2" xml:space="preserve">
+    <value>빼기</value>
+  </data>
+  <data name="Alles_in_diesem_Helligkeitsbereich_zur_Maske_244c34ca" xml:space="preserve">
+    <value>이 밝기 범위의 모든 것을 마스크로</value>
+  </data>
+  <data name="Alles_in_diesem_Tiefenbereich_zur_Maske_von_fern_5a432aa4" xml:space="preserve">
+    <value>이 깊이 범위의 모든 것을 마스크로, 먼 곳(0)부터 가까운 곳(100)까지</value>
+  </data>
+  <data name="Die_Maske_lie_sich_nicht_rechnen_c5ca246b" xml:space="preserve">
+    <value>마스크를 계산할 수 없습니다.</value>
+  </data>
+  <data name="Farbe_ein_Klick_nimmt_alles_in_dieser_Farbe_cf8e05aa" xml:space="preserve">
+    <value>색: 클릭하면 이 색의 모든 것을 고릅니다</value>
+  </data>
+  <data name="F_r_diese_Maske_fehlt_das_Modell_In_den_Einstell_6643a80a" xml:space="preserve">
+    <value>이 마스크에는 모델이 필요합니다. 설정의 모델에서 받으세요.</value>
+  </data>
+  <data name="F_r_diese_Maske_zuerst_ein_Ergebnis_oder_eine_Au_5efab8db" xml:space="preserve">
+    <value>이 마스크를 쓰려면 먼저 결과나 사진을 표시하세요.</value>
+  </data>
+  <data name="Lasso_3d51cd3d" xml:space="preserve">
+    <value>올가미</value>
+  </data>
+  <data name="Lasso_frei_umfahren_67bb556d" xml:space="preserve">
+    <value>올가미: 자유롭게 둘러 그리기</value>
+  </data>
+  <data name="Linearer_Verlauf_ziehen_von_voll_zu_leer_830d6ebd" xml:space="preserve">
+    <value>선형 그라데이션: 가득에서 빈 쪽으로 끌기</value>
+  </data>
+  <data name="Radialer_Verlauf_von_der_Mitte_zum_Rand_ziehen_1782d1ad" xml:space="preserve">
+    <value>원형 그라데이션: 가운데에서 가장자리로 끌기</value>
+  </data>
+  <data name="Rechteck_aufziehen_3142f623" xml:space="preserve">
+    <value>사각형: 끌어서 그리기</value>
+  </data>
+  <data name="Schneiden_be7e1c04" xml:space="preserve">
+    <value>교차</value>
+  </data>
 </root>

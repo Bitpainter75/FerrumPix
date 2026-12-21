@@ -37,6 +37,8 @@ Namespace Views
         Private _dragMoved As Boolean
         ''' <summary>Die Flaeche, auf der gerade ein Strich in die Maske laeuft, Nothing ohne.</summary>
         Private _paintViewport As Control
+        ''' <summary>Die Flaeche, auf der gerade eine Form (Verlauf, Rechteck, Lasso) gezogen wird.</summary>
+        Private _shapeViewport As Control
 
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
@@ -192,7 +194,22 @@ Namespace Views
             ' Maskenwerkzeug: Ziehen malt in die Maske der gewaehlten Aufnahme (beide Flaechen zeigen
             ' dieselben Bildstellen). Verschieben dann mit der mittleren Taste.
             Dim pointProps = e.GetCurrentPoint(viewport).Properties
-            If _model.IsMaskToolActive AndAlso pointProps.IsLeftButtonPressed AndAlso Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
+            If _model.IsMaskShapeActive AndAlso pointProps.IsLeftButtonPressed AndAlso Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
+                Dim origin = ImagePointAt(viewport, e.GetPosition(viewport))
+                If origin.HasValue AndAlso _model.BeginMaskShape(origin.Value.X, origin.Value.Y) Then
+                    _shapeViewport = viewport
+                    e.Pointer.Capture(viewport)
+                End If
+                e.Handled = True
+                Return
+            End If
+            If _model.IsMaskColorActive AndAlso pointProps.IsLeftButtonPressed Then
+                Dim seed = ImagePointAt(viewport, e.GetPosition(viewport))
+                If seed.HasValue Then _model.ApplyColorAt(seed.Value.X, seed.Value.Y)
+                e.Handled = True
+                Return
+            End If
+            If _model.IsMaskPaintActive AndAlso pointProps.IsLeftButtonPressed AndAlso Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
                 Dim start = ImagePointAt(viewport, e.GetPosition(viewport))
                 If start.HasValue AndAlso _model.BeginMaskStroke() Then
                     _paintViewport = viewport
@@ -229,6 +246,10 @@ Namespace Views
                 Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
                 If point.HasValue Then _model.PaintMaskAt(point.Value.X, point.Value.Y)
             End If
+            If _shapeViewport Is viewport Then
+                Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
+                If point.HasValue Then _model.UpdateMaskShape(point.Value.X, point.Value.Y)
+            End If
             UpdateBrushMark(viewport, e)
             If _dragViewport Is viewport Then
                 Dim fitted = FittedRect(viewport, BitmapOf(viewport))
@@ -248,6 +269,12 @@ Namespace Views
                 _paintViewport = Nothing
                 e.Pointer.Capture(Nothing)
                 _model?.EndMaskStroke()
+                Return
+            End If
+            If _shapeViewport IsNot Nothing Then
+                _shapeViewport = Nothing
+                e.Pointer.Capture(Nothing)
+                _model?.EndMaskShape()
                 Return
             End If
             If _dragViewport Is Nothing Then Return
@@ -308,7 +335,7 @@ Namespace Views
             Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)(If(viewport.Name = "MergeShotViewport", "MergeShotBrushMark", "MergeResultBrushMark"))
             If mark Is Nothing OrElse _model Is Nothing Then Return
             Dim fitted = FittedRect(viewport, BitmapOf(viewport))
-            If Not _model.IsMaskToolActive OrElse Not fitted.HasValue Then
+            If Not _model.IsMaskPaintActive OrElse Not fitted.HasValue Then
                 mark.IsVisible = False
                 Return
             End If

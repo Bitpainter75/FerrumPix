@@ -345,6 +345,12 @@ Namespace ViewModels
             ClearMaskCommand = ReactiveCommand.Create(Sub() ClearSelectedMask())
             UndoMaskCommand = ReactiveCommand.Create(Sub() UndoMask())
             SetMaskEffectCommand = ReactiveCommand.Create(Of String)(Sub(name) SetMaskEffect(name))
+            SetMaskToolCommand = ReactiveCommand.Create(Of String)(Sub(name) ToggleMaskTool(name))
+            SetMaskCombineModeCommand = ReactiveCommand.Create(Of String)(Sub(name) MaskCombineMode = name)
+            ApplySubjectCommand = ReactiveCommand.Create(Sub() StartContentMask("Subject"))
+            ApplyBackgroundCommand = ReactiveCommand.Create(Sub() StartContentMask("Background"))
+            ApplyLuminanceCommand = ReactiveCommand.Create(Sub() StartContentMask("Luminance"))
+            ApplyDepthCommand = ReactiveCommand.Create(Sub() StartContentMask("Depth"))
         End Sub
 
         Public ReadOnly Property BackCommand As ICommand
@@ -1375,6 +1381,13 @@ Namespace ViewModels
             Pipette = 1
             MaskBrush = 2
             MaskEraser = 3
+            ''' <summary>Verlauf, Radialverlauf, Rechteck und Lasso: ziehen; Farbe: klicken. Gerechnet mit
+            ''' den Bausteinen des Editors (MergeMaskSources).</summary>
+            MaskLinear = 4
+            MaskRadial = 5
+            MaskRectangle = 6
+            MaskLasso = 7
+            MaskColor = 8
         End Enum
 
         ''' <summary>Die laengere Seite des Maskenrasters: genug fuer einen Pinsel, klein genug, dass ein
@@ -1402,6 +1415,13 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsMaskBrushActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskEraserActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskToolActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskPaintActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskShapeActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskLinearActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskRadialActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskRectangleActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskLassoActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskColorActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskOverlayVisible))
             End Set
         End Property
@@ -1420,7 +1440,51 @@ Namespace ViewModels
 
         Public ReadOnly Property IsMaskToolActive As Boolean
             Get
+                Return _stageTool >= MergeStageTool.MaskBrush
+            End Get
+        End Property
+
+        ''' <summary>Pinsel oder Radierer: Ziehen malt Tupfer, der Ring zeigt die Pinselgroesse.</summary>
+        Public ReadOnly Property IsMaskPaintActive As Boolean
+            Get
                 Return _stageTool = MergeStageTool.MaskBrush OrElse _stageTool = MergeStageTool.MaskEraser
+            End Get
+        End Property
+
+        ''' <summary>Verlauf, Radialverlauf, Rechteck oder Lasso: Ziehen zeichnet eine Form.</summary>
+        Public ReadOnly Property IsMaskShapeActive As Boolean
+            Get
+                Return _stageTool >= MergeStageTool.MaskLinear AndAlso _stageTool <= MergeStageTool.MaskLasso
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskLinearActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskLinear
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskRadialActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskRadial
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskRectangleActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskRectangle
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskLassoActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskLasso
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskColorActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskColor
             End Get
         End Property
 
@@ -1542,7 +1606,7 @@ Namespace ViewModels
         ''' Rueckgaengig. False ohne gewaehlte Aufnahme oder Maskenwerkzeug.</summary>
         Public Function BeginMaskStroke() As Boolean
             Dim row = _selectedRow
-            If row Is Nothing OrElse Not IsMaskToolActive OrElse _isRunning Then Return False
+            If row Is Nothing OrElse Not IsMaskPaintActive OrElse _isRunning Then Return False
             If row.Mask Is Nothing Then
                 If _stageTool = MergeStageTool.MaskEraser Then Return False
                 row.Mask = NewMask()
@@ -1560,7 +1624,7 @@ Namespace ViewModels
         Public Sub PaintMaskAt(u As Double, v As Double)
             Dim row = _selectedRow
             Dim mask = row?.Mask
-            If mask Is Nothing OrElse Not IsMaskToolActive Then Return
+            If mask Is Nothing OrElse Not IsMaskPaintActive Then Return
             Dim removing = _stageTool = MergeStageTool.MaskEraser
             Dim radiusCells = Math.Max(0.5, _brushSize * Math.Max(mask.Width, mask.Height) / 2.0)
             Dim x = u * mask.Width, y = v * mask.Height
@@ -1692,6 +1756,282 @@ Namespace ViewModels
         ''' <summary>Nach dem Loslassen des Staerkereglers: neu rechnen, wenn es ohne Decode geht.</summary>
         Public Sub CommitMaskStrength()
             If _selectedRow IsNot Nothing AndAlso _selectedRow.HasMask Then SchedulePreviewRefresh()
+        End Sub
+
+        ' ── Die Maskenwerkzeuge des Editors (ueber MergeMaskSources) ───────────
+
+        Public ReadOnly Property SetMaskToolCommand As ICommand
+        Public ReadOnly Property SetMaskCombineModeCommand As ICommand
+        Public ReadOnly Property ApplySubjectCommand As ICommand
+        Public ReadOnly Property ApplyBackgroundCommand As ICommand
+        Public ReadOnly Property ApplyLuminanceCommand As ICommand
+        Public ReadOnly Property ApplyDepthCommand As ICommand
+
+        Private _maskCombineMode As String = "Add"
+        Private _luminanceFrom As Double = 0.0
+        Private _luminanceTo As Double = 50.0
+        Private _depthFrom As Double = EditorViewModel.DefaultDepthFrom
+        Private _depthTo As Double = EditorViewModel.DefaultDepthTo
+        Private _shapeStart As (X As Double, Y As Double)?
+        Private _shapeEnd As (X As Double, Y As Double)
+        Private ReadOnly _shapePoints As New List(Of (X As Double, Y As Double))()
+        Private _shapeBase As Single()
+        Private _isMaskBusy As Boolean
+
+        ''' <summary>Wie ein neuer Bestandteil mit der Maske verrechnet wird, wie im Editor: "Add",
+        ''' "Subtract" oder "Intersect". Der Pinsel malt immer hinzu, der Radierer zieht ab.</summary>
+        Public Property MaskCombineMode As String
+            Get
+                Return _maskCombineMode
+            End Get
+            Set(value As String)
+                Dim mode = If(String.Equals(value, "Subtract", StringComparison.OrdinalIgnoreCase), "Subtract",
+                           If(String.Equals(value, "Intersect", StringComparison.OrdinalIgnoreCase), "Intersect", "Add"))
+                Me.RaiseAndSetIfChanged(_maskCombineMode, mode)
+                Me.RaisePropertyChanged(NameOf(IsCombineAdd))
+                Me.RaisePropertyChanged(NameOf(IsCombineSubtract))
+                Me.RaisePropertyChanged(NameOf(IsCombineIntersect))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsCombineAdd As Boolean
+            Get
+                Return _maskCombineMode = "Add"
+            End Get
+        End Property
+
+        Public ReadOnly Property IsCombineSubtract As Boolean
+            Get
+                Return _maskCombineMode = "Subtract"
+            End Get
+        End Property
+
+        Public ReadOnly Property IsCombineIntersect As Boolean
+            Get
+                Return _maskCombineMode = "Intersect"
+            End Get
+        End Property
+
+        ''' <summary>Bereich nach Helligkeit, 0 bis 100.</summary>
+        Public Property LuminanceFrom As Double
+            Get
+                Return _luminanceFrom
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_luminanceFrom, Math.Max(0.0, Math.Min(100.0, value)))
+            End Set
+        End Property
+
+        Public Property LuminanceTo As Double
+            Get
+                Return _luminanceTo
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_luminanceTo, Math.Max(0.0, Math.Min(100.0, value)))
+            End Set
+        End Property
+
+        ''' <summary>Bereich nach Tiefe, 0 fern bis 100 nah, ab Werk wie im Editor.</summary>
+        Public Property DepthFrom As Double
+            Get
+                Return _depthFrom
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_depthFrom, Math.Max(0.0, Math.Min(100.0, value)))
+            End Set
+        End Property
+
+        Public Property DepthTo As Double
+            Get
+                Return _depthTo
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_depthTo, Math.Max(0.0, Math.Min(100.0, value)))
+            End Set
+        End Property
+
+        ''' <summary>Rechnet gerade ein Modell (Motiv, Tiefe)?</summary>
+        Public Property IsMaskBusy As Boolean
+            Get
+                Return _isMaskBusy
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isMaskBusy, value)
+            End Set
+        End Property
+
+        Private Sub ToggleMaskTool(name As String)
+            Dim parsed As MergeStageTool
+            If Not [Enum].TryParse(If(name, ""), True, parsed) OrElse parsed < MergeStageTool.MaskBrush Then Return
+            StageTool = If(_stageTool = parsed, MergeStageTool.None, parsed)
+        End Sub
+
+        ''' <summary>Legt einen Bestandteil auf die Maske der gewaehlten Aufnahme: mit Rueckgaengig, im
+        ''' Modus der Verknuepfung, danach Anzeige und Vorschau. False ohne gewaehlte Aufnahme.</summary>
+        Public Function ApplyMaskPart(part As Single(), Optional mode As String = Nothing) As Boolean
+            Dim row = _selectedRow
+            If row Is Nothing OrElse part Is Nothing OrElse _isRunning Then Return False
+            If row.Mask Is Nothing Then row.Mask = NewMask()
+            Dim mask = row.Mask
+            If part.Length <> mask.Values.Length Then Return False
+            _maskUndo.Add(New KeyValuePair(Of MergeShotRow, Single())(row, CType(mask.Values.Clone(), Single())))
+            While _maskUndo.Count > MaskUndoDepth
+                _maskUndo.RemoveAt(0)
+            End While
+            ' Eine bisher leere Maske nimmt den Bestandteil selbst (der erste setzt das Ergebnis).
+            Dim current = If(mask.IsEmpty(), Nothing, mask.Values)
+            mask.Values = MergeMaskSources.Combine(current, part, If(mode, _maskCombineMode), mask.Width, mask.Height)
+            row.RaiseMaskChanged()
+            RaiseSelectedMaskChanged()
+            UpdateMaskOverlay()
+            Me.RaisePropertyChanged(NameOf(HasAnyMask))
+            SchedulePreviewRefresh()
+            Return True
+        End Function
+
+        ''' <summary>Das Raster der Maske der gewaehlten Aufnahme (oder einer neuen): Breite und Hoehe.</summary>
+        Private Function MaskGrid() As (Width As Integer, Height As Integer)
+            Dim mask = If(_selectedRow?.Mask, NewMask())
+            Return (mask.Width, mask.Height)
+        End Function
+
+        ''' <summary>Beginn einer Form (Verlauf, Radialverlauf, Rechteck, Lasso) an der Bildstelle.</summary>
+        Public Function BeginMaskShape(u As Double, v As Double) As Boolean
+            If Not IsMaskShapeActive OrElse _selectedRow Is Nothing OrElse _isRunning Then Return False
+            _shapeStart = (u, v)
+            _shapeEnd = (u, v)
+            _shapePoints.Clear()
+            _shapePoints.Add((u, v))
+            _shapeBase = If(_selectedRow.Mask Is Nothing OrElse _selectedRow.Mask.IsEmpty(), Nothing, CType(_selectedRow.Mask.Values.Clone(), Single()))
+            Return True
+        End Function
+
+        ''' <summary>Die Form folgt dem Zeiger; Verlaeufe zeigen ihr Ergebnis schon waehrend des Ziehens.</summary>
+        Public Sub UpdateMaskShape(u As Double, v As Double)
+            If Not _shapeStart.HasValue Then Return
+            _shapeEnd = (u, v)
+            If _stageTool = MergeStageTool.MaskLasso Then
+                _shapePoints.Add((u, v))
+                Return
+            End If
+            Dim grid = MaskGrid()
+            Dim part = ShapePart(grid.Width, grid.Height)
+            If part Is Nothing Then Return
+            Dim shown = MergeMaskSources.Combine(_shapeBase, part, _maskCombineMode, grid.Width, grid.Height)
+            ShowMaskValues(shown, grid.Width, grid.Height)
+        End Sub
+
+        ''' <summary>Ende des Ziehens: der Bestandteil kommt auf die Maske.</summary>
+        Public Sub EndMaskShape()
+            If Not _shapeStart.HasValue Then Return
+            Dim grid = MaskGrid()
+            Dim part = ShapePart(grid.Width, grid.Height)
+            _shapeStart = Nothing
+            _shapeBase = Nothing
+            If part Is Nothing Then
+                UpdateMaskOverlay()
+                Return
+            End If
+            ApplyMaskPart(part)
+        End Sub
+
+        Private Function ShapePart(width As Integer, height As Integer) As Single()
+            Dim a = _shapeStart.Value, b = _shapeEnd
+            Select Case _stageTool
+                Case MergeStageTool.MaskLinear
+                    If Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
+                    Return MergeMaskSources.Linear(a.X, a.Y, b.X, b.Y, width, height)
+                Case MergeStageTool.MaskRadial
+                    If Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
+                    Return MergeMaskSources.Radial(a.X, a.Y, b.X, b.Y, width, height)
+                Case MergeStageTool.MaskRectangle
+                    If Math.Abs(a.X - b.X) < 0.002 OrElse Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
+                    Return MergeMaskSources.Rectangle(a.X, a.Y, b.X, b.Y, width, height)
+                Case MergeStageTool.MaskLasso
+                    Return MergeMaskSources.Polygon(_shapePoints.ToList(), width, height)
+            End Select
+            Return Nothing
+        End Function
+
+        ''' <summary>Farbe: ein Klick nimmt alles in der Farbe dieser Stelle am gezeigten Bild.</summary>
+        Public Function ApplyColorAt(u As Double, v As Double) As Boolean
+            If _stageTool <> MergeStageTool.MaskColor OrElse _selectedRow Is Nothing OrElse _isRunning Then Return False
+            Using source = MaskSourceImage()
+                If source Is Nothing Then
+                    StatusText = LocalizationService.T("Für diese Maske zuerst ein Ergebnis oder eine Aufnahme zeigen.")
+                    Return False
+                End If
+                Dim grid = MaskGrid()
+                Return ApplyMaskPart(MergeMaskSources.ColorRange(source, u, v, EditorViewModel.DefaultColorRangeTolerance,
+                                                                 EditorViewModel.DefaultColorRangeFeather, grid.Width, grid.Height))
+            End Using
+        End Function
+
+        Private Async Sub StartContentMask(kind As String)
+            Try
+                Await ApplyContentMaskAsync(kind)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.ContentMask", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Motiv, Hintergrund, Helligkeit oder Tiefe am gezeigten Bild (Ergebnis, sonst die
+        ''' Aufnahme links), auf einem Hintergrundfaden. Ohne Modell sagt die Statuszeile, was fehlt.</summary>
+        Public Async Function ApplyContentMaskAsync(kind As String) As Task(Of Boolean)
+            If _selectedRow Is Nothing OrElse _isRunning OrElse _isMaskBusy Then Return False
+            Dim source = MaskSourceImage()
+            If source Is Nothing Then
+                StatusText = LocalizationService.T("Für diese Maske zuerst ein Ergebnis oder eine Aufnahme zeigen.")
+                Return False
+            End If
+            Dim grid = MaskGrid()
+            Dim lumFrom = _luminanceFrom, lumTo = _luminanceTo, depthFrom = _depthFrom, depthTo = _depthTo
+            IsMaskBusy = True
+            Dim part As Single() = Nothing
+            Try
+                part = Await Task.Run(Function()
+                                          Select Case kind
+                                              Case "Subject" : Return MergeMaskSources.Subject(source, False, grid.Width, grid.Height)
+                                              Case "Background" : Return MergeMaskSources.Subject(source, True, grid.Width, grid.Height)
+                                              Case "Luminance" : Return MergeMaskSources.LuminanceRange(source, lumFrom, lumTo, EditorViewModel.DefaultLuminanceRangeFeather, grid.Width, grid.Height)
+                                              Case "Depth" : Return MergeMaskSources.DepthRange(source, depthFrom, depthTo, EditorViewModel.DefaultDepthFeather, grid.Width, grid.Height)
+                                          End Select
+                                          Return CType(Nothing, Single())
+                                      End Function)
+            Finally
+                source.Dispose()
+                IsMaskBusy = False
+            End Try
+            If part Is Nothing Then
+                StatusText = If(kind = "Luminance", LocalizationService.T("Die Maske ließ sich nicht rechnen."),
+                                LocalizationService.T("Für diese Maske fehlt das Modell. In den Einstellungen unter Modelle laden."))
+                Return False
+            End If
+            Return ApplyMaskPart(part)
+        End Function
+
+        ''' <summary>Das Bild, an dem Farbe, Helligkeit, Motiv und Tiefe gemessen werden: das Ergebnis,
+        ''' sonst die Aufnahme links. Eine eigene Kopie, die der Aufrufer freigibt.</summary>
+        Private Function MaskSourceImage() As SkiaSharp.SKBitmap
+            Return ToSkBitmap(If(_resultBitmap, _shotBitmap))
+        End Function
+
+        Friend Shared Function ToSkBitmap(bitmap As Bitmap) As SkiaSharp.SKBitmap
+            If bitmap Is Nothing Then Return Nothing
+            Dim w = bitmap.PixelSize.Width, h = bitmap.PixelSize.Height
+            If w <= 0 OrElse h <= 0 Then Return Nothing
+            Dim result As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(w, h, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+            bitmap.CopyPixels(New Avalonia.PixelRect(0, 0, w, h), result.GetPixels(), result.RowBytes * h, result.RowBytes)
+            Return result
+        End Function
+
+        ''' <summary>Zeigt Werte (etwa waehrend des Ziehens eines Verlaufs) als Maskenebene.</summary>
+        Private Sub ShowMaskValues(values As Single(), width As Integer, height As Integer)
+            Dim row = _selectedRow
+            If row Is Nothing OrElse values Is Nothing Then Return
+            Using sk = BuildMaskLayer(New MergeShotMask With {.Width = width, .Height = height, .Values = values}, row.MarkColor)
+                MaskOverlayBitmap = ImageProcessor.ToAvaloniaBitmap(sk)
+            End Using
         End Sub
 
         ''' <summary>Die Maske der gewaehlten Aufnahme als Bild in ihrer Farbe, halb deckend.</summary>

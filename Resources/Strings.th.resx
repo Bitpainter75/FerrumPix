@@ -14939,4 +14939,43 @@
   <data name="Weiche_berg_nge_d4f99c77" xml:space="preserve">
     <value>รอยต่อนุ่มนวล</value>
   </data>
+  <data name="Abziehen_df1f19c2" xml:space="preserve">
+    <value>ลบออก</value>
+  </data>
+  <data name="Alles_in_diesem_Helligkeitsbereich_zur_Maske_244c34ca" xml:space="preserve">
+    <value>ทุกอย่างในช่วงความสว่างนี้ลงมาสก์</value>
+  </data>
+  <data name="Alles_in_diesem_Tiefenbereich_zur_Maske_von_fern_5a432aa4" xml:space="preserve">
+    <value>ทุกอย่างในช่วงความลึกนี้ลงมาสก์ จากไกล (0) ถึงใกล้ (100)</value>
+  </data>
+  <data name="Die_Maske_lie_sich_nicht_rechnen_c5ca246b" xml:space="preserve">
+    <value>คำนวณมาสก์ไม่ได้</value>
+  </data>
+  <data name="Farbe_ein_Klick_nimmt_alles_in_dieser_Farbe_cf8e05aa" xml:space="preserve">
+    <value>สี: คลิกครั้งเดียวเลือกทุกอย่างที่เป็นสีนี้</value>
+  </data>
+  <data name="F_r_diese_Maske_fehlt_das_Modell_In_den_Einstell_6643a80a" xml:space="preserve">
+    <value>มาสก์นี้ต้องใช้โมเดล ให้ดาวน์โหลดในการตั้งค่าที่หัวข้อโมเดล</value>
+  </data>
+  <data name="F_r_diese_Maske_zuerst_ein_Ergebnis_oder_eine_Au_5efab8db" xml:space="preserve">
+    <value>สำหรับมาสก์นี้ ให้แสดงผลลัพธ์หรือภาพก่อน</value>
+  </data>
+  <data name="Lasso_3d51cd3d" xml:space="preserve">
+    <value>บ่วงบาศ</value>
+  </data>
+  <data name="Lasso_frei_umfahren_67bb556d" xml:space="preserve">
+    <value>บ่วงบาศ: วาดล้อมอย่างอิสระ</value>
+  </data>
+  <data name="Linearer_Verlauf_ziehen_von_voll_zu_leer_830d6ebd" xml:space="preserve">
+    <value>ไล่ระดับเชิงเส้น: ลากจากเต็มไปว่าง</value>
+  </data>
+  <data name="Radialer_Verlauf_von_der_Mitte_zum_Rand_ziehen_1782d1ad" xml:space="preserve">
+    <value>ไล่ระดับแบบวงกลม: ลากจากกลางไปขอบ</value>
+  </data>
+  <data name="Rechteck_aufziehen_3142f623" xml:space="preserve">
+    <value>สี่เหลี่ยม: ลากเปิด</value>
+  </data>
+  <data name="Schneiden_be7e1c04" xml:space="preserve">
+    <value>ตัดกัน</value>
+  </data>
 </root>

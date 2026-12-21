@@ -85,6 +85,7 @@
                 Width="{Binding ToolSidebarWidth}"
                 PointerEntered="OnToolSidebarPointerEntered"
                 PointerExited="OnToolSidebarPointerExited">
+            <ScrollViewer VerticalScrollBarVisibility="Hidden" Background="Transparent">
             <StackPanel Spacing="2" UseLayoutRounding="False">
                 <Panel Margin="10,10,10,4">
                     <TextBlock Text="ANSICHT" Foreground="{DynamicResource FP.Text.Muted}"
@@ -256,7 +257,73 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+                <Button x:Name="MergeToolMaskLinear" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Linearer Verlauf: ziehen von voll zu leer"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskLinear"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskLinearActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gradient.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Linearer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolMaskRadial" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Radialer Verlauf: von der Mitte zum Rand ziehen"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRadial"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskRadialActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-dashed.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Radialer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolMaskRectangle" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Rechteck: aufziehen"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRectangle"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskRectangleActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/rectangle-dashed.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Rechteck" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolMaskLasso" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Lasso: frei umfahren"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskLasso"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskLassoActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/lasso.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Lasso" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolMaskColor" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Farbe: ein Klick nimmt alles in dieser Farbe"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskColor"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskColorActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper-sample.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Farbe" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- BUEHNE: zwei Flaechen, jede passt ihr Bild selbst ein und folgt demselben Zoom und
@@ -457,6 +524,52 @@
                             IsVisible="{Binding IsMaskToolActive}" IsEnabled="{Binding IsIdle}">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Maske der gewählten Aufnahme" FontWeight="SemiBold" />
+                            <!-- Verknuepfung des naechsten Bestandteils wie im Editor; der Pinsel malt immer
+                                 hinzu, der Radierer zieht ab. -->
+                            <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding !IsMaskPaintActive}">
+                                <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Add"
+                                             IsChecked="{Binding IsCombineAdd, Mode=OneWay}">
+                                    <TextBlock Text="Hinzufügen" />
+                                </RadioButton>
+                                <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Subtract"
+                                             IsChecked="{Binding IsCombineSubtract, Mode=OneWay}">
+                                    <TextBlock Text="Abziehen" />
+                                </RadioButton>
+                                <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Intersect"
+                                             IsChecked="{Binding IsCombineIntersect, Mode=OneWay}">
+                                    <TextBlock Text="Schneiden" />
+                                </RadioButton>
+                            </StackPanel>
+                            <!-- Masken aus dem Bild, gerechnet wie im Editor (MergeMaskSources). -->
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="MergeMaskSubject" Classes="ghost framed" Padding="10,5" Command="{Binding ApplySubjectCommand}"
+                                        IsEnabled="{Binding !IsMaskBusy}">
+                                    <TextBlock Text="Motiv" />
+                                </Button>
+                                <Button x:Name="MergeMaskBackground" Classes="ghost framed" Padding="10,5" Command="{Binding ApplyBackgroundCommand}"
+                                        IsEnabled="{Binding !IsMaskBusy}">
+                                    <TextBlock Text="Hintergrund" />
+                                </Button>
+                            </StackPanel>
+                            <Grid ColumnDefinitions="92,*,*,Auto" ColumnSpacing="6">
+                                <TextBlock Text="Helligkeit" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding LuminanceFrom, Mode=TwoWay}" ToolTip.Tip="von" />
+                                <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding LuminanceTo, Mode=TwoWay}" ToolTip.Tip="bis" />
+                                <Button x:Name="MergeMaskLuminance" Grid.Column="3" Classes="ghost framed" Padding="8,4" Command="{Binding ApplyLuminanceCommand}"
+                                        ToolTip.Tip="Alles in diesem Helligkeitsbereich zur Maske">
+                                    <TextBlock Text="Übernehmen" />
+                                </Button>
+                            </Grid>
+                            <Grid ColumnDefinitions="92,*,*,Auto" ColumnSpacing="6">
+                                <TextBlock Text="Tiefe" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding DepthFrom, Mode=TwoWay}" ToolTip.Tip="von" />
+                                <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding DepthTo, Mode=TwoWay}" ToolTip.Tip="bis" />
+                                <Button x:Name="MergeMaskDepth" Grid.Column="3" Classes="ghost framed" Padding="8,4" Command="{Binding ApplyDepthCommand}"
+                                        IsEnabled="{Binding !IsMaskBusy}"
+                                        ToolTip.Tip="Alles in diesem Tiefenbereich zur Maske, von fern (0) bis nah (100)">
+                                    <TextBlock Text="Übernehmen" />
+                                </Button>
+                            </Grid>
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Prefer"
                                              IsChecked="{Binding SelectedMaskPrefer, Mode=OneWay}"
