@@ -150,7 +150,7 @@
             <ColumnDefinition Width="320"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3" Classes="toolbar" Padding="16,0">
+        <Border Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3" Classes="toolbar" Padding="16,0,16,-1">
             <Grid ColumnDefinitions="Auto,Auto,*" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
@@ -262,7 +262,7 @@
                                          BorderThickness="0"
                                          Padding="0"
                                          Height="20"
-                                         Margin="10,0,0,2"
+                                         Margin="10,0,0,0"
                                          Text="{Binding SearchText}"
                                          VerticalContentAlignment="Center"
                                          ToolTip.Tip="Mehrere Wörter: eines davon genügt. +Wort muss vorkommen, -Wort darf nicht vorkommen."
@@ -3919,14 +3919,17 @@
                      lang (Auswahl, Status, Hintergrundlauf), laege die mittlere sonst auf ihren
                      Nachbarn. Dann geht sie ganz: die Groesse der Kacheln bleibt ueber STRG und
                      Mausrad erreichbar, die Knoepfe links und die Sterne rechts haben keinen
-                     zweiten Weg. Gemessen in GalleryView.UpdateFooterZoomFit. -->
+                     zweiten Weg. Gemessen in GalleryView.UpdateFooterZoomFit.
+                     MINUS UND PLUS sind dieselben Knoepfe wie am Zoomregler des Betrachters und
+                     Editors, Mass fuer Mass (Hoehe 20, Polsterung 4,0,4,2: die 2 unten setzen das
+                     Zeichen optisch auf die Mitte). Wer sie hier aendert, aendert sie dort mit. -->
                 <Panel x:Name="GalleryFooterZoom" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <!-- In der Kartenansicht steht hier die Zoomstufe der Karte statt der Vorschaugröße:
                      derselbe Platz, dieselbe Bedienung, und die Vorschaugröße hat dort keine
                      Wirkung. -->
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center"
                             IsVisible="{Binding IsMapView}">
-                    <Button Classes="ghost zoom-step"
+                    <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
                             Command="{Binding MapZoomOutCommand}" ToolTip.Tip="Verkleinern">
                         <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                     </Button>
@@ -3936,7 +3939,7 @@
                                        DefaultValue="2"
                                        Value="{Binding MapZoom}"
                                        VerticalAlignment="Center"/>
-                    <Button Classes="ghost zoom-step"
+                    <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
                             Command="{Binding MapZoomInCommand}" ToolTip.Tip="Vergrößern">
                         <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                     </Button>
@@ -3944,7 +3947,7 @@
 
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center"
                             IsVisible="{Binding !IsMapView}">
-                    <Button Classes="ghost zoom-step"
+                    <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
                             Command="{Binding DecreaseThumbnailSizeCommand}" ToolTip.Tip="Verkleinern">
                         <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                     </Button>
@@ -3955,7 +3958,7 @@
                                        Value="{Binding ThumbnailSize}"
                                        DragIncrement="2"
                                        VerticalAlignment="Center"/>
-                    <Button Classes="ghost zoom-step"
+                    <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
                             Command="{Binding IncreaseThumbnailSizeCommand}" ToolTip.Tip="Vergrößern">
                         <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                     </Button>

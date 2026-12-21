@@ -79,7 +79,7 @@
              gerade hier stehen die Knoepfe, die am meisten anrichten: Rueckgaengig und
              Speichern greifen auf ein Bild zu, das in diesem Augenblick Kachel fuer Kachel
              neu geschrieben wird. -->
-        <Border Grid.Row="0" Grid.ColumnSpan="4" Classes="toolbar" Padding="16,0"
+        <Border Grid.Row="0" Grid.ColumnSpan="4" Classes="toolbar" Padding="16,0,16,-1"
                 IsEnabled="{Binding IsInteractionAllowed}">
             <!-- EINE SPALTE, drei Ausrichtungen. Mit "*,Auto,*" sass die Mitte NICHT in der Mitte:
                  eine Sternspalte wird nie schmaler als ihr Inhalt, und die breitere Seite schob die
@@ -2899,13 +2899,15 @@
                     VerticalAlignment="Bottom" HorizontalAlignment="Center"
                     IsVisible="{Binding ShowFooter}"
                     IsEnabled="{Binding IsInteractionAllowed}">
-            <Button Classes="ghost zoom-step"
+            <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center"
+                    Focusable="False"
                     Click="OnZoomOutClick" ToolTip.Tip="Verkleinern">
                 <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" />
             </Button>
             <icons:RoundSlider Name="EditorZoomSlider" Width="110" Height="{DynamicResource FP.Footer.Control}" MinHeight="0" Minimum="0" Maximum="100"
                                VerticalAlignment="Center" />
-            <Button Classes="ghost zoom-step"
+            <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center"
+                    Focusable="False"
                     Click="OnZoomInClick" ToolTip.Tip="Vergrößern">
                 <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" />
             </Button>
