@@ -35,8 +35,8 @@
         <x:Double x:Key="FP.Glyph.XLarge">16</x:Double>
 
         <!-- KNOPF- UND FUSSLEISTEN. Eine Zahl je Leistenart: die Knopfleisten oben (Galerie,
-             Betrachter, Editor) und die Fusszeilen (Galerie, Betrachter, Editor, Einstellungen,
-             Personen). Die Hoehe schliesst die Trennlinie ein; Border.toolbar und Border.statusbar
+             Betrachter, Editor, Einstellungen, Personen) und die Fusszeilen (Galerie, Betrachter,
+             Editor). Die Hoehe schliesst die Trennlinie ein; Border.toolbar und Border.statusbar
              tragen sie, die Wurzelraster der Ansichten haben dafuer eine Auto-Zeile. Die
              Bedienelemente darin haben ihre eigene Hoehe (.Control) und stehen mittig: eine hoehere
              Leiste bekommt mehr Luft, eine niedrigere passt, solange sie mindestens Control plus

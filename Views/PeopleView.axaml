@@ -72,19 +72,119 @@
          wie beim Ordnen und Bewerten. In den Einstellungen legt man fest, WIE das Programm
          arbeitet - das ist etwas anderes. Die zwei Schalter der Erkennung bleiben deshalb dort,
          und ein Knopf oben rechts führt hin. -->
-    <!-- Die Fusszeile in einer Auto-Zeile: ihre Hoehe bringt sie als Border.statusbar selbst
-         mit (FP.Footer.Height), wie die Fusszeilen der Modusansichten. -->
-    <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Oben die Knopfleiste in einer Auto-Zeile (Border.toolbar, FP.Bar.Height), darunter der
+         Kopf mit Titel und die Wand. Eine Fusszeile gibt es nicht mehr: "Fertig" stand dort und
+         wurde uebersehen. -->
+    <Grid RowDefinitions="Auto,Auto,*">
 
-        <Border Grid.Row="0" Classes="section" Margin="24,20,24,0">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="14">
-                <Button Classes="ghost" Padding="10,7" VerticalAlignment="Center"
+        <!-- KNOPFLEISTE OBEN, gebaut wie die der Einstellungen und der Galerie: Innenrand 16, unten
+             -1 (Mitte der ganzen Leiste samt Trennlinie), Knoepfe FP.Bar.Control, Abstand 8.
+             Links das Haus, in der Mitte das Blaettern, rechts Fertig als Hauptaktion.
+
+             Der Weg hinaus steht immer an derselben Stelle, gleich beschriftet und gleich platziert.
+             Haus und Fertig tun dasselbe (CloseSecondaryMode, zurueck dorthin, woher man kam).
+             KEIN "Abbrechen" daneben: hier wird nichts gesammelt und am Ende uebernommen - jeder
+             Handgriff steht sofort in der Bibliothek. Ein Knopf, der ein Zuruecknehmen verspricht,
+             das es nicht gibt, waere schlimmer als keiner. Der Satz dazu steht im Tooltip von
+             Fertig und unter dem Titel.
+
+             BLAETTERN steht in der Leiste und nicht am Ende der Wand: dort sah man es bei kleinem
+             Fenster erst nach dem Scrollen bis ganz unten und hielt die erste Seite fuer alles
+             (Nutzerbefund). Geblaettert wird wegen der BILDER: jede Kachel braucht ein Gesicht aus
+             einer anderen Datei, und dreihundert Dateien fuer eine Wand, von der man zwanzig
+             ansieht, waere Arbeit fuer nichts. Je Ansicht steht nur ihre Gruppe da (Wand der
+             Gruppen oder Gesichter einer Gruppe), und nur, wenn es mehr als eine Seite gibt. Die
+             Mitte ist eine Sternspalte, keine Ueberlagerung: im schmalen Fenster rueckt sie
+             zwischen Haus und Fertig zusammen, statt darueber zu liegen. Die Knoepfe geben im
+             schmalen Fenster ihre Beschriftung ab (AreToolbarLabelsVisible). -->
+        <Border x:Name="PeopleToolbar" Grid.Row="0" Classes="toolbar" Padding="16,0,16,-1">
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <Button x:Name="PeopleHomeButton" Grid.Column="0"
+                        Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                         Click="OnBackClick"
-                        ToolTip.Tip="Zurück zur Galerie">
-                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-left.svg"
-                                   Width="18" Height="18"/>
+                        ToolTip.Tip="Zurück">
+                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/house.svg"
+                                   Width="20" Height="20"/>
                 </Button>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <StackPanel x:Name="PeoplePagingBar" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{StaticResource AllTrueConverter}">
+                            <Binding Path="IsPeopleOverview"/>
+                            <Binding Path="HasPeoplePaging"/>
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <Button Classes="ghost" Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            IsEnabled="{Binding CanPeoplePageBack}"
+                            ToolTip.Tip="Zurück"
+                            Tag="PeopleBack" Click="OnPeoplePageClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-left.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Zurück" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="{Binding PeoplePageText}" Classes="no-translate"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               FontSize="{DynamicResource FP.Font.Small}"/>
+                    <Button Classes="ghost" Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            IsEnabled="{Binding CanPeoplePageForward}"
+                            ToolTip.Tip="Weiter"
+                            Tag="PeopleForward" Click="OnPeoplePageClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Weiter" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-right.svg" Width="20" Height="20"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel x:Name="FacePagingBar" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{StaticResource AllTrueConverter}">
+                            <Binding Path="IsPersonOpen"/>
+                            <Binding Path="HasFacePaging"/>
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <Button Classes="ghost" Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            IsEnabled="{Binding CanFacePageBack}"
+                            ToolTip.Tip="Zurück"
+                            Tag="FaceBack" Click="OnPeoplePageClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-left.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Zurück" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="{Binding FacePageText}" Classes="no-translate"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               FontSize="{DynamicResource FP.Font.Small}"/>
+                    <Button Classes="ghost" Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            IsEnabled="{Binding CanFacePageForward}"
+                            ToolTip.Tip="Weiter"
+                            Tag="FaceForward" Click="OnPeoplePageClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Weiter" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-right.svg" Width="20" Height="20"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Button x:Name="PeopleDoneButton" Grid.Column="2" Classes="accent"
+                        Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                        Click="OnBackClick"
+                        ToolTip.Tip="Jede Änderung steht sofort in der Bibliothek.">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/check.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Fertig" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Der Kopf mit Titel. Der Pfeil zurueck stand hier links; das Haus in der Leiste
+             darueber tut dasselbe. -->
+        <Border Grid.Row="1" Classes="section" Margin="24,20,24,0">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="14">
+                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                     <!-- Vor der Ueberschrift das Symbol des Knopfes, der die Ansicht oeffnet. -->
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users.svg"
@@ -96,16 +196,19 @@
                     <TextBlock Text="{Binding PeopleSummaryText}" Classes="no-translate"
                                Foreground="{DynamicResource FP.Text.Secondary}"
                                FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                    <TextBlock Text="Jede Änderung steht sofort in der Bibliothek."
+                               Foreground="{DynamicResource FP.Text.Muted}"
+                               FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap"/>
                 </StackPanel>
-                <Button Grid.Column="2" Classes="ghost" Padding="12,7" VerticalAlignment="Center"
+                <Button Grid.Column="1" Classes="ghost" Padding="12,7" VerticalAlignment="Center"
                         Command="{Binding RefreshPeopleCommand}">Aktualisieren</Button>
-                <Button Grid.Column="3" Classes="ghost" Padding="12,7" VerticalAlignment="Center"
+                <Button Grid.Column="2" Classes="ghost" Padding="12,7" VerticalAlignment="Center"
                         Command="{Binding OpenSettingsCommand}"
                         ToolTip.Tip="Erkennung ein- oder ausschalten und die kleinste erkannte Person festlegen">Einstellungen</Button>
             </Grid>
         </Border>
 
-        <ScrollViewer Grid.Row="1" Name="PeopleScrollViewer" Padding="24,16,24,24">
+        <ScrollViewer Grid.Row="2" Name="PeopleScrollViewer" Padding="24,16,24,24">
             <StackPanel Spacing="16" x:Name="PeopleContent">
 
                 <!-- Ohne eingeschaltete Erkennung gibt es nichts aufzuräumen. Der Hinweis sagt, wo
@@ -356,70 +459,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Fußzeile wie in den Einstellungen: der Weg hinaus steht immer an derselben Stelle,
-             gleich beschriftet und gleich platziert. Ein Bereich, den man nur über einen Pfeil oben
-             links oder über Escape verlässt, ist eine Frage des Wissens.
-
-             KEIN „Abbrechen" daneben: hier wird nichts gesammelt und am Ende übernommen - jeder
-             Handgriff steht sofort in der Bibliothek. Ein Knopf, der ein Zurücknehmen verspricht,
-             das es nicht gibt, wäre schlimmer als keiner. -->
-        <Border Grid.Row="2" Classes="statusbar">
-            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                <TextBlock Text="Jede Änderung steht sofort in der Bibliothek."
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource FP.Text.Muted}"
-                           FontSize="{DynamicResource FP.Font.Small}"/>
-                <!-- BLÄTTERN steht hier in der Fußzeile und nicht am Ende der Wand: dort sah man
-                     es bei kleinem Fenster erst nach dem Scrollen bis ganz unten und hielt die
-                     erste Seite für alles (Nutzerbefund). Geblättert wird wegen der BILDER: jede
-                     Kachel braucht ein Gesicht aus einer anderen Datei, und dreihundert Dateien für
-                     eine Wand, von der man zwanzig ansieht, wäre Arbeit für nichts. Je Ansicht
-                     steht nur ihre Leiste da (Wand der Gruppen oder Gesichter einer Gruppe), und
-                     nur, wenn es überhaupt mehr als eine Seite gibt. -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
-                            HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <StackPanel.IsVisible>
-                        <MultiBinding Converter="{StaticResource AllTrueConverter}">
-                            <Binding Path="IsPeopleOverview"/>
-                            <Binding Path="HasPeoplePaging"/>
-                        </MultiBinding>
-                    </StackPanel.IsVisible>
-                    <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="12,0"
-                            IsEnabled="{Binding CanPeoplePageBack}"
-                            Tag="PeopleBack" Click="OnPeoplePageClick">Zurück</Button>
-                    <TextBlock Text="{Binding PeoplePageText}" Classes="no-translate"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource FP.Text.Secondary}"
-                               FontSize="{DynamicResource FP.Font.Small}"/>
-                    <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="12,0"
-                            IsEnabled="{Binding CanPeoplePageForward}"
-                            Tag="PeopleForward" Click="OnPeoplePageClick">Weiter</Button>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
-                            HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <StackPanel.IsVisible>
-                        <MultiBinding Converter="{StaticResource AllTrueConverter}">
-                            <Binding Path="IsPersonOpen"/>
-                            <Binding Path="HasFacePaging"/>
-                        </MultiBinding>
-                    </StackPanel.IsVisible>
-                    <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="12,0"
-                            IsEnabled="{Binding CanFacePageBack}"
-                            Tag="FaceBack" Click="OnPeoplePageClick">Zurück</Button>
-                    <TextBlock Text="{Binding FacePageText}" Classes="no-translate"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource FP.Text.Secondary}"
-                               FontSize="{DynamicResource FP.Font.Small}"/>
-                    <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="12,0"
-                            IsEnabled="{Binding CanFacePageForward}"
-                            Tag="FaceForward" Click="OnPeoplePageClick">Weiter</Button>
-                </StackPanel>
-                <Button Grid.Column="2" Classes="accent" Height="{DynamicResource FP.Footer.Control}" Padding="18,0"
-                        Click="OnBackClick">Fertig</Button>
-            </Grid>
-        </Border>
-
-        <!-- Die Vorschau liegt ÜBER allem, auch über der Fußzeile, und schließt bei jedem Klick.
+        <!-- Die Vorschau liegt ÜBER allem, auch über der Knopfleiste, und schließt bei jedem Klick.
              Sie ist ein Blick und kein Arbeitsplatz: wer das Bild wirklich bearbeiten will, geht
              in den Betrachter. Deshalb kein Rahmen mit Knöpfen, sondern ein dunkler Grund, das
              Bild und der Dateiname. -->
