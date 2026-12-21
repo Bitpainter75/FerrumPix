@@ -79,7 +79,8 @@
 
         <!-- KNOPFLEISTE OBEN, gebaut wie die der Einstellungen und der Galerie: Innenrand 16, unten
              -1 (Mitte der ganzen Leiste samt Trennlinie), Knoepfe FP.Bar.Control, Abstand 8.
-             Links das Haus, in der Mitte das Blaettern, rechts Fertig als Hauptaktion.
+             Links das Haus, in der Mitte das Blaettern, rechts Aktualisieren, Einstellungen und
+             Fertig als Hauptaktion ganz aussen.
 
              Der Weg hinaus steht immer an derselben Stelle, gleich beschriftet und gleich platziert.
              Haus und Fertig tun dasselbe (CloseSecondaryMode, zurueck dorthin, woher man kam).
@@ -168,23 +169,47 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <Button x:Name="PeopleDoneButton" Grid.Column="2" Classes="accent"
-                        Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="14,0"
-                        Click="OnBackClick"
-                        ToolTip.Tip="Jede Änderung steht sofort in der Bibliothek.">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/check.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Fertig" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
-                    </StackPanel>
-                </Button>
+                <!-- Rechts wie in den Einstellungen: erst die Nebenaktionen, die Hauptaktion
+                     Fertig ganz aussen. Aktualisieren und Einstellungen standen im Kopf mit dem
+                     Titel und wanderten mit in die Leiste, damit alle Knoepfe an einer Stelle
+                     stehen; links beim Haus bleibt nur der Rueckweg wie in Betrachter und Editor. -->
+                <StackPanel x:Name="PeopleToolbarActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="PeopleRefreshButton" Classes="ghost"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            Command="{Binding RefreshPeopleCommand}"
+                            ToolTip.Tip="Aktualisieren">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-clockwise.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Aktualisieren" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="PeopleSettingsButton" Classes="ghost"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            Command="{Binding OpenSettingsCommand}"
+                            ToolTip.Tip="Erkennung ein- oder ausschalten und die kleinste erkannte Person festlegen">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Einstellungen" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="PeopleDoneButton" Classes="accent"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                            Click="OnBackClick"
+                            ToolTip.Tip="Jede Änderung steht sofort in der Bibliothek.">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/check.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Fertig" VerticalAlignment="Center" IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Der Kopf mit Titel. Der Pfeil zurueck stand hier links; das Haus in der Leiste
-             darueber tut dasselbe. -->
+        <!-- Der Kopf mit Titel. Der Pfeil zurueck stand hier links, Aktualisieren und
+             Einstellungen rechts; alle drei stehen jetzt in der Leiste darueber. -->
         <Border Grid.Row="1" Classes="section" Margin="24,20,24,0">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="14">
-                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+            <Grid>
+                <StackPanel Spacing="2" VerticalAlignment="Center">
                     <!-- Vor der Ueberschrift das Symbol des Knopfes, der die Ansicht oeffnet. -->
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users.svg"
@@ -200,11 +225,6 @@
                                Foreground="{DynamicResource FP.Text.Muted}"
                                FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap"/>
                 </StackPanel>
-                <Button Grid.Column="1" Classes="ghost" Padding="12,7" VerticalAlignment="Center"
-                        Command="{Binding RefreshPeopleCommand}">Aktualisieren</Button>
-                <Button Grid.Column="2" Classes="ghost" Padding="12,7" VerticalAlignment="Center"
-                        Command="{Binding OpenSettingsCommand}"
-                        ToolTip.Tip="Erkennung ein- oder ausschalten und die kleinste erkannte Person festlegen">Einstellungen</Button>
             </Grid>
         </Border>
 

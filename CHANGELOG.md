@@ -69,7 +69,8 @@
   with a bar and no longer have a footer. In the settings it holds a home button, the search field
   across the free space, and Reset to defaults, Cancel and Save, with Save on the right; the home
   button leaves like Cancel or ESC, so only Save keeps your changes. In Manage people it holds a
-  home button, the page buttons and Done on the right, which is much easier to find. In a narrow
+  home button, the page buttons, Refresh, Settings and Done on the right, which is much easier to
+  find. In a narrow
   window the buttons show only their icons.
 
 ### Fixes
