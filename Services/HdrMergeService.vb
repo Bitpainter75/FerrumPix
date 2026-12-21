@@ -131,6 +131,8 @@ Namespace Services
         Public Property AlignmentFailed As Boolean
         ''' <summary>Groesste Verschiebung einer Bildecke durch die Ausrichtung (Punkte).</summary>
         Public Property CornerShift As Double
+        ''' <summary>Kam die Abbildung ueber die Startschaetzung aus den Merkmalen zustande?</summary>
+        Public Property ByFeatures As Boolean
     End Class
 
     ''' <summary>Das Ergebnis von <see cref="HdrMergeService.Merge"/>.</summary>
@@ -536,7 +538,7 @@ Namespace Services
             Dim searchX = report.ShiftX + If(Double.IsNaN(report.ResidualX), 0.0, report.ResidualX)
             Dim searchY = report.ShiftY + If(Double.IsNaN(report.ResidualY), 0.0, report.ResidualY)
             Dim frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
-            Dim aligned = ImageAlignmentService.Align(refAlignment, frameAlignment, report.ShiftX, report.ShiftY, parallel:=parallel)
+            Dim aligned = ImageAlignmentService.AlignChecked(refAlignment, frameAlignment, report.ShiftX, report.ShiftY, parallel:=parallel)
             frameAlignment = Nothing
             If Not aligned.Converged Then
                 ' Gescheitert heisst: auch die grobe Suche fand nichts Sicheres. Eine sehr dunkle
@@ -548,6 +550,7 @@ Namespace Services
             report.Model = aligned.Model
             report.Transform = aligned.Transform
             report.CornerShift = aligned.CornerShift
+            report.ByFeatures = aligned.ByFeatures
             Dim t = aligned.Transform
             If aligned.Model = AlignmentModel.Identity OrElse
                (aligned.Model = AlignmentModel.Translation AndAlso

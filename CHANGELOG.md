@@ -61,7 +61,7 @@
 
 - **Merge to HDR.** Select an exposure bracket, from a tripod or handheld, or right-click a series
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even
-  when they are shifted, turned or tilted, and merges them into a linear DNG, which keeps the
+  when they are shifted far apart, turned or tilted, and merges them into a linear DNG, which keeps the
   shadows of the brightest and the highlights of the darkest shot and opens with the edits of the
   chosen reference shot, apart from exposure and model denoising, or with automatic settings
   measured on the result, which the merge workspace picks by default. These pull the highlights down
@@ -79,7 +79,8 @@
   be stacked too: TIFF, JPEG and PNG become a 16-bit TIFF in their own color space. Featureless areas
   such as sky or a blurred background are averaged across the shots, so they show less noise, and an
   option keeps dark rings and bright fringes at hard edges within the brightness the shots have there.
-  If a single shot cannot be lined up, for example after a knock against the tripod, FerrumPix names
+  A shot knocked out of place, for example by a bump against the tripod, is still found, even when it
+  moved by up to almost a third of the picture. If a shot cannot be lined up at all, FerrumPix names
   it and lines up the next shot against the last good one, so the rest of the series stays in place.
 
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview

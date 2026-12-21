@@ -28,6 +28,8 @@ Namespace Services
         Public Property PairTransform As Double()
         ''' <summary>Kam die Ausrichtung gegen die Nachbarin aus einem frueheren Lauf?</summary>
         Public Property AlignmentReused As Boolean
+        ''' <summary>Kam die Abbildung ueber die Startschaetzung aus den Merkmalen zustande?</summary>
+        Public Property ByFeatures As Boolean
     End Class
 
     ''' <summary>Eine gemerkte Ausrichtung zweier Nachbarn der Kette: die Abbildung Nachbarin auf
@@ -467,10 +469,11 @@ Namespace Services
                         End If
                         again = Nothing
                     End If
-                    Dim aligned = ImageAlignmentService.Align(previousAlignment, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
+                    Dim aligned = ImageAlignmentService.AlignChecked(previousAlignment, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
                     If aligned.Converged Then
                         report.Model = aligned.Model
                         report.PairTransform = aligned.Transform
+                        report.ByFeatures = aligned.ByFeatures
                         transform = ImageAlignmentService.Compose(previousTransform, aligned.Transform)
                     Else
                         report.AlignmentFailed = True

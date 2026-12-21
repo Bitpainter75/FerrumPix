@@ -36,6 +36,9 @@ Namespace Services
                 Return Levels(0).Height
             End Get
         End Property
+
+        ''' <summary>Merkmale je Stufe und Verfahren (FeatureAlignment), einmal je Bild gerechnet.</summary>
+        Friend ReadOnly Property FeatureCache As New Dictionary(Of Integer, FeatureAlignment.FeatureSet)()
     End Class
 
     ''' <summary>Das Ergebnis von <see cref="ImageAlignmentService.Align"/>.</summary>
@@ -54,6 +57,12 @@ Namespace Services
         Public Property CornerShift As Double
         ''' <summary>Robuste Streuung des Rests (logarithmische Helligkeit) am Ende.</summary>
         Public Property ResidualSigma As Double = Double.NaN
+        ''' <summary>Kam die Abbildung ueber die Startschaetzung aus den Merkmalen zustande, weil die
+        ''' Rechnung ohne sie scheiterte oder den Merkmalen widersprach?</summary>
+        Public Property ByFeatures As Boolean
+        ''' <summary>Die Merkmalsschaetzung der Gegenprobe (<see cref="ImageAlignmentService.AlignChecked"/>);
+        ''' Nothing ohne.</summary>
+        Public Property Features As FeatureEstimate
     End Class
 
     ''' <summary>
@@ -164,11 +173,15 @@ Namespace Services
         ''' <summary>Richtet <paramref name="frame"/> auf <paramref name="reference"/> aus, gestartet
         ''' bei einer Verschiebung in ganzen Punkten (etwa aus einer groben Suche).</summary>
         ''' <param name="mostGeneral">Das allgemeinste Modell, das versucht wird.</param>
+        ''' <param name="startTransform">Eine ganze Abbildung als Start (in vollen Punkten, etwa aus den
+        ''' Merkmalen); dann ohne grobe Suche, jedes Modell von ihr aus, und die Ecken duerfen sich bis
+        ''' <see cref="MaxCornerTravel"/> von ihr entfernen statt vom Bild.</param>
         Public Shared Function Align(reference As AlignmentImage, frame As AlignmentImage,
                                      initialShiftX As Double, initialShiftY As Double,
                                      Optional mostGeneral As AlignmentModel = AlignmentModel.Homography,
                                      Optional parallel As ParallelOptions = Nothing,
-                                     Optional coarseSearch As Integer = 0) As AlignmentResult
+                                     Optional coarseSearch As Integer = 0,
+                                     Optional startTransform As Double() = Nothing) As AlignmentResult
             If parallel Is Nothing Then parallel = New ParallelOptions()
             Dim result As New AlignmentResult()
             If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then Return result
@@ -178,22 +191,37 @@ Namespace Services
             If Not Double.IsFinite(initialShiftY) Then initialShiftY = 0.0
             Dim fits As New Dictionary(Of AlignmentModel, (Parameters As Double(), Sigma As Double))()
             Try
+                Dim hasStart = startTransform IsNot Nothing
                 ' Groessere Versaetze: erst eine Suche auf der groebsten Stufe um den Startwert.
-                If coarseSearch > 0 Then
+                If coarseSearch > 0 AndAlso Not hasStart Then
                     Dim found = CoarseShift(reference, frame, initialShiftX, initialShiftY, coarseSearch, parallel)
                     initialShiftX = found.X
                     initialShiftY = found.Y
                 End If
                 Dim start = IdentityParameters()
-                start(2) = initialShiftX / norm
-                start(5) = initialShiftY / norm
+                If hasStart Then
+                    start = FromPixelTransform(startTransform, reference.Width, reference.Height)
+                    If start Is Nothing Then Return result
+                Else
+                    start(2) = initialShiftX / norm
+                    start(5) = initialShiftY / norm
+                End If
+                Dim travelOrigin = If(hasStart, start, IdentityParameters())
                 Dim previous = start
                 For Each model In {AlignmentModel.Translation, AlignmentModel.Similarity, AlignmentModel.Affine, AlignmentModel.Homography}
                     If model > mostGeneral Then Exit For
-                    Dim fit = FitModel(reference, frame, model, previous, parallel)
-                    If fit.Parameters Is Nothing Then Exit For
+                    ' Mit ganzer Startabbildung beginnt jedes Modell bei ihr; ein einfacheres, das sie nicht
+                    ' abbilden kann (etwa die Verschiebung bei einer Drehung), faellt nur aus.
+                    Dim fit = FitModel(reference, frame, model, If(hasStart, start, previous), parallel)
+                    If fit.Parameters Is Nothing Then
+                        If hasStart Then Continue For
+                        Exit For
+                    End If
                     ' Eine Rechnung, deren Ecken zu weit wandern, ist keine Ausrichtung mehr.
-                    If MaxCornerDistance(IdentityParameters(), fit.Parameters, reference.Width, reference.Height) > MaxCornerTravel * norm * 2 Then Exit For
+                    If MaxCornerDistance(travelOrigin, fit.Parameters, reference.Width, reference.Height) > MaxCornerTravel * norm * 2 Then
+                        If hasStart Then Continue For
+                        Exit For
+                    End If
                     fits(model) = fit
                     previous = fit.Parameters
                 Next
@@ -229,6 +257,40 @@ Namespace Services
                 result.Transform = ToPixelTransform(parameters, reference.Width, reference.Height)
             End If
             Return result
+        End Function
+
+        ''' <summary><see cref="Align"/> mit Gegenprobe ueber Merkmale (<see cref="FeatureAlignment"/>):
+        ''' Erklaert das Ergebnis die tragenden Paare einer sicheren Merkmalsschaetzung, bleibt es
+        ''' unveraendert (bitgleich zu <see cref="Align"/>). Scheitert die Rechnung oder widerspricht sie
+        ''' den Merkmalen (ein Versatz jenseits der groben Suche laesst sie auf einer falschen Stelle
+        ''' aufgehen), wird von der Merkmalsschaetzung aus neu verfeinert. Das gilt, wenn es aufgeht, den
+        ''' Merkmalen entspricht und, falls die erste Rechnung aufgegangen war, einen kleineren Rest hat;
+        ''' sonst bleibt es bei <see cref="Align"/>, ebenso ohne sichere Schaetzung.</summary>
+        Public Shared Function AlignChecked(reference As AlignmentImage, frame As AlignmentImage,
+                                            initialShiftX As Double, initialShiftY As Double,
+                                            Optional mostGeneral As AlignmentModel = AlignmentModel.Homography,
+                                            Optional parallel As ParallelOptions = Nothing,
+                                            Optional coarseSearch As Integer = 0) As AlignmentResult
+            Dim aligned = Align(reference, frame, initialShiftX, initialShiftY, mostGeneral, parallel, coarseSearch)
+            If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then Return aligned
+            Dim estimate As FeatureEstimate = Nothing
+            Try
+                estimate = FeatureAlignment.Estimate(reference, frame, mostGeneral, parallel)
+            Catch ex As Exception When IsArithmeticFailure(ex)
+                DiagnosticLogService.LogException("ImageAlignment.Features", ex)
+            End Try
+            aligned.Features = estimate
+            If estimate Is Nothing OrElse Not estimate.Confident Then Return aligned
+            If aligned.Converged AndAlso FeatureAlignment.Agrees(estimate, aligned.Transform) Then Return aligned
+            Dim refined = Align(reference, frame, 0, 0, mostGeneral, parallel, startTransform:=estimate.Transform)
+            refined.Features = estimate
+            refined.ByFeatures = True
+            If Not refined.Converged OrElse Not FeatureAlignment.Agrees(estimate, refined.Transform) Then Return aligned
+            ' War die erste Rechnung aufgegangen, entscheidet der Rest der Bildpunkte: nur ein kleinerer
+            ' ersetzt sie (gemessen: eine Belichtungsreihe vom Stativ bekam sonst aus falschen Paaren eine
+            ' Homographie mit 188 Punkten Eckenweg).
+            If aligned.Converged AndAlso Not (refined.ResidualSigma < aligned.ResidualSigma) Then Return aligned
+            Return refined
         End Function
 
         ''' <summary>Ist die Ausnahme ein Rechenfehler (Ueberlauf, Division), auch eingewickelt aus
@@ -558,6 +620,22 @@ Namespace Services
             Dim n = {1 / s, 0.0, -cx / s, 0.0, 1 / s, -cy / s, 0.0, 0.0, 1.0}
             Dim inverseN = {s, 0.0, cx, 0.0, s, cy, 0.0, 0.0, 1.0}
             Return Multiply(inverseN, Multiply(h, n))
+        End Function
+
+        ''' <summary>Umkehrung von <see cref="ToPixelTransform"/>: die acht Werte in normierten
+        ''' Koordinaten, H = N * T * N^-1, auf h33 = 1 gebracht; Nothing, wenn das nicht geht.</summary>
+        Friend Shared Function FromPixelTransform(t As Double(), width As Integer, height As Integer) As Double()
+            Dim s = Math.Max(width, height) / 2.0
+            Dim cx = (width - 1) / 2.0, cy = (height - 1) / 2.0
+            Dim n = {1 / s, 0.0, -cx / s, 0.0, 1 / s, -cy / s, 0.0, 0.0, 1.0}
+            Dim inverseN = {s, 0.0, cx, 0.0, s, cy, 0.0, 0.0, 1.0}
+            Dim h = Multiply(n, Multiply(t, inverseN))
+            If Math.Abs(h(8)) < 1.0E-12 Then Return Nothing
+            Dim p = {h(0) / h(8) - 1, h(1) / h(8), h(2) / h(8), h(3) / h(8), h(4) / h(8) - 1, h(5) / h(8), h(6) / h(8), h(7) / h(8)}
+            For Each v In p
+                If Not Double.IsFinite(v) Then Return Nothing
+            Next
+            Return p
         End Function
 
         Private Shared Function Multiply(a As Double(), b As Double()) As Double()
