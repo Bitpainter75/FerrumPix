@@ -15002,4 +15002,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>O resultado abre no editor com os valores da melhoria automática, medidos no resultado. Desligado: com a edição da foto de referência sem exposição</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Baixo</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Médio</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Imagem base</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>O que se moveu entre as fotos é tirado apenas da imagem base. Baixo só reage a movimento claro, alto já a movimento leve e mais à volta dele</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>De que foto vêm as áreas em movimento. A exposição e os valores iniciais continuam os da foto de referência</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>O que se moveu entre as fotos aparece no resultado como na foto de referência. Baixo só reage a movimento claro, alto já a movimento leve</value>
+  </data>
 </root>

@@ -15043,4 +15043,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Resultatet öppnas i redigeraren med värdena från den automatiska förbättringen, mätta på resultatet. Av: med redigeringen av referensbilden utan exponering</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Låg</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Medel</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Hög</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Basbild</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Det som har rört sig mellan bilderna tas bara från basbilden. Låg ingriper först vid tydlig rörelse, hög redan vid lätt rörelse och längre runt den</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Vilken bild rörliga områden kommer från. Exponering och startvärden följer referensbilden</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Det som har rört sig mellan bilderna står i resultatet som i referensbilden. Låg ingriper först vid tydlig rörelse, hög redan vid lätt rörelse</value>
+  </data>
 </root>

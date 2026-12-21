@@ -15001,4 +15001,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>结果在编辑器中以在结果上测得的自动增强值打开。关闭：使用参考照片的编辑，不含曝光</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>弱</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>强</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>基础图像</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>拍摄之间移动过的部分只取自基础图像。弱仅在明显移动时起作用，强在轻微移动时也起作用，并覆盖其周围更大范围</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>移动区域取自哪一张。曝光和初始值仍以参考照片为准</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>拍摄之间移动过的部分在结果中与参考照片相同。弱仅在明显移动时起作用，强在轻微移动时也起作用</value>
+  </data>
 </root>

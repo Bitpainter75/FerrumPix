@@ -15043,4 +15043,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>結果は、結果で測定した自動補正の値でエディターに開きます。オフ: 露出を除いた基準画像の編集で開きます</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>弱</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>中</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>強</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>ベース画像</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>ショット間で動いた部分は、ベース画像からのみ取ります。弱ははっきりした動きにだけ、強はわずかな動きにも反応し、その周囲も広く含めます</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>動いた部分をどのショットから取るか。露出と初期値は基準ショットのままです</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>ショット間で動いた部分は、結果では基準ショットと同じになります。弱ははっきりした動きにだけ、強はわずかな動きにも反応します</value>
+  </data>
 </root>

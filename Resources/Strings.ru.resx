@@ -15043,4 +15043,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Результат открывается в редакторе со значениями автоулучшения, измеренными на результате. Выкл.: с обработкой опорного снимка без экспозиции</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Слабо</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Средне</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Сильно</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Базовый снимок</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>То, что сдвинулось между снимками, берётся только из базового снимка. Слабо срабатывает лишь при заметном движении, сильно уже при лёгком и шире вокруг него</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Из какого снимка берутся движущиеся области. Экспозиция и начальные значения остаются от опорного снимка</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>То, что сдвинулось между снимками, в результате выглядит как на опорном снимке. Слабо срабатывает лишь при заметном движении, сильно уже при лёгком</value>
+  </data>
 </root>

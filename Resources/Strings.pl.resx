@@ -15043,4 +15043,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Wynik otwiera się w edytorze z wartościami automatycznej poprawy zmierzonymi na wyniku. Wył.: z edycją zdjęcia odniesienia bez ekspozycji</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Słabe</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Średnie</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Silne</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Obraz bazowy</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>To, co poruszyło się między zdjęciami, wynik bierze tylko z obrazu bazowego. Słabe działa dopiero przy wyraźnym ruchu, silne już przy lekkim i szerzej wokół niego</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Z którego zdjęcia pochodzą poruszone obszary. Ekspozycja i wartości początkowe pozostają ze zdjęcia odniesienia</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>To, co poruszyło się między zdjęciami, wygląda w wyniku jak na zdjęciu odniesienia. Słabe działa dopiero przy wyraźnym ruchu, silne już przy lekkim</value>
+  </data>
 </root>

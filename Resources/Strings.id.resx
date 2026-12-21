@@ -15047,4 +15047,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Hasil terbuka di editor dengan nilai peningkatan otomatis, diukur pada hasil. Mati: dengan suntingan bidikan acuan tanpa eksposur</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Rendah</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Sedang</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Tinggi</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Gambar dasar</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Yang bergerak di antara jepretan hanya diambil dari gambar dasar. Rendah baru bereaksi pada gerakan yang jelas, tinggi sudah pada gerakan ringan dan lebih luas di sekitarnya</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Dari jepretan mana area yang bergerak diambil. Eksposur dan nilai awal tetap mengikuti jepretan acuan</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Yang bergerak di antara jepretan tampil di hasil seperti di jepretan acuan. Rendah baru bereaksi pada gerakan yang jelas, tinggi sudah pada gerakan ringan</value>
+  </data>
 </root>

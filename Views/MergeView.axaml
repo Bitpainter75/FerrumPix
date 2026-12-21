@@ -514,20 +514,48 @@
                               ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
                         <TextBlock Text="Automatische Einstellungen als Startwerte" />
                     </CheckBox>
-                    <!-- Zwei Schalter mit festem Hinweis statt einem gebundenen: der Baumdurchlauf der
-                         Uebersetzung setzte einen gebundenen Hinweis fest. -->
-                    <CheckBox IsChecked="{Binding RemoveGhosts, Mode=TwoWay}"
-                              IsEnabled="{Binding IsIdle}"
-                              IsVisible="{Binding IsHdr}"
-                              ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, nimmt das Ergebnis nur aus der Bezugsaufnahme">
-                        <TextBlock Text="Geister entfernen" />
-                    </CheckBox>
-                    <CheckBox IsChecked="{Binding RemoveGhosts, Mode=TwoWay}"
-                              IsEnabled="{Binding IsIdle}"
-                              IsVisible="{Binding IsFocusStack}"
-                              ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme">
-                        <TextBlock Text="Geister entfernen" />
-                    </CheckBox>
+                    <!-- Geister entfernen in Stufen (Fahrplan Punkt 2). Zwei Zeilen mit festem Hinweis statt
+                         einer mit gebundenem: der Baumdurchlauf der Uebersetzung setzte einen gebundenen
+                         Hinweis fest. -->
+                    <Grid x:Name="MergeGhostLevelHdr" ColumnDefinitions="*,Auto" IsVisible="{Binding IsHdr}" IsEnabled="{Binding IsIdle}"
+                          ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, nimmt das Ergebnis nur aus dem Basisbild. Schwach greift erst bei deutlicher Bewegung, stark schon bei leichter und weiter um sie herum">
+                        <TextBlock Text="Geister entfernen" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" MinWidth="110"
+                                  ItemsSource="{Binding GhostLevelOptions}"
+                                  SelectedIndex="{Binding GhostLevelIndex, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Classes="no-translate" Text="{Binding}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <Grid x:Name="MergeGhostBase" ColumnDefinitions="*,Auto" IsVisible="{Binding IsGhostBaseVisible}" IsEnabled="{Binding IsIdle}"
+                          ToolTip.Tip="Aus welcher Aufnahme bewegte Bereiche kommen. Belichtung und Startwerte bleiben bei der Bezugsaufnahme">
+                        <TextBlock Text="Basisbild" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" MinWidth="110" MaxWidth="220"
+                                  ItemsSource="{Binding GhostBaseOptions}"
+                                  SelectedIndex="{Binding GhostBaseIndex, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Classes="no-translate" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <Grid x:Name="MergeGhostLevelFocus" ColumnDefinitions="*,Auto" IsVisible="{Binding IsFocusStack}" IsEnabled="{Binding IsIdle}"
+                          ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme. Schwach greift erst bei deutlicher Bewegung, stark schon bei leichter">
+                        <TextBlock Text="Geister entfernen" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" MinWidth="110"
+                                  ItemsSource="{Binding GhostLevelOptions}"
+                                  SelectedIndex="{Binding GhostLevelIndex, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Classes="no-translate" Text="{Binding}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
                     <!-- Mischverfahren des Fokusstapels (Stufe V4). -->
                     <StackPanel Spacing="4" IsVisible="{Binding IsFocusStack}" IsEnabled="{Binding IsIdle}">
                         <RadioButton x:Name="MergeBlendPyramid" GroupName="MergeBlend" IsChecked="{Binding IsPyramidBlend, Mode=TwoWay}"

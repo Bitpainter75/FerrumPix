@@ -346,6 +346,14 @@ Namespace Services
                     json.WriteNumber("version", 1)
                     json.WriteNumber("reference", referenceIndex)
                     json.WriteBoolean("removeGhosts", options IsNot Nothing AndAlso options.RemoveGhosts)
+                    If options IsNot Nothing AndAlso options.RemoveGhosts Then
+                        json.WriteString("ghostLevel", options.GhostLevel.ToString().ToLowerInvariant())
+                        Dim baseIndex = -1
+                        For i = 0 To paths.Count - 1
+                            If String.Equals(paths(i), options.GhostBasePath, StringComparison.Ordinal) Then baseIndex = i
+                        Next
+                        json.WriteNumber("ghostBase", If(baseIndex >= 0, baseIndex, referenceIndex))
+                    End If
                     json.WriteBoolean("alignShift", options Is Nothing OrElse options.AlignShift)
                     json.WriteBoolean("lensCorrected", lensCorrected)
                     json.WriteStartArray("sources")

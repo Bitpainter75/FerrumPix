@@ -15043,4 +15043,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Resultatet åbner i editoren med værdierne fra den automatiske forbedring, målt på resultatet. Fra: med redigeringen af referenceoptagelsen uden eksponering</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Lav</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Middel</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Høj</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Basisbillede</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Det, der har flyttet sig mellem billederne, tages kun fra basisbilledet. Lav griber først ved tydelig bevægelse, høj allerede ved let bevægelse og længere omkring den</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Hvilket billede bevægelige områder kommer fra. Eksponering og startværdier følger referencebilledet</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Det, der har flyttet sig mellem billederne, står i resultatet som i referencebilledet. Lav griber først ved tydelig bevægelse, høj allerede ved let bevægelse</value>
+  </data>
 </root>

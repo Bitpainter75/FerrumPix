@@ -15003,4 +15003,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>El resultado se abre en el editor con los valores de la mejora automática, medidos en el resultado. Desactivado: con la edición de la toma de referencia sin exposición</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Bajo</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Medio</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Imagen base</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Lo que se movió entre las tomas se toma solo de la imagen base. Bajo actúa solo con movimiento claro, alto ya con movimiento leve y más alrededor</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>De qué toma vienen las zonas en movimiento. La exposición y los valores iniciales siguen siendo los de la toma de referencia</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Lo que se movió entre las tomas aparece en el resultado como en la toma de referencia. Bajo actúa solo con movimiento claro, alto ya con movimiento leve</value>
+  </data>
 </root>

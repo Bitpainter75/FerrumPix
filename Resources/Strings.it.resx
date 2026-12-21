@@ -15003,4 +15003,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Il risultato si apre nell’editor con i valori del miglioramento automatico, misurati sul risultato. Disattivato: con le modifiche dello scatto di riferimento senza esposizione</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Basso</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Medio</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Immagine di base</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Ciò che si è mosso tra gli scatti viene preso solo dall'immagine di base. Basso interviene solo con movimenti evidenti, alto già con movimenti lievi e più ampiamente intorno</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Da quale scatto provengono le aree in movimento. Esposizione e valori iniziali restano quelli dello scatto di riferimento</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Ciò che si è mosso tra gli scatti appare nel risultato come nello scatto di riferimento. Basso interviene solo con movimenti evidenti, alto già con movimenti lievi</value>
+  </data>
 </root>

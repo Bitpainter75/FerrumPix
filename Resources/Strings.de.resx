@@ -15021,4 +15021,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Schwach</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Mittelstark</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Stark</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Basisbild</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Was sich zwischen den Aufnahmen bewegt hat, nimmt das Ergebnis nur aus dem Basisbild. Schwach greift erst bei deutlicher Bewegung, stark schon bei leichter und weiter um sie herum</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Aus welcher Aufnahme bewegte Bereiche kommen. Belichtung und Startwerte bleiben bei der Bezugsaufnahme</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme. Schwach greift erst bei deutlicher Bewegung, stark schon bei leichter</value>
+  </data>
 </root>

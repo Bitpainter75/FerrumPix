@@ -15047,4 +15047,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>परिणाम संपादक में स्वचालित सुधार के मानों के साथ खुलता है, जो परिणाम पर मापे गए हैं। बंद: संदर्भ शॉट के संपादन के साथ, एक्सपोज़र के बिना</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>कम</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>मध्यम</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>अधिक</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>आधार चित्र</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>शॉट्स के बीच जो हिला है, परिणाम उसे केवल आधार चित्र से लेता है। कम केवल स्पष्ट हलचल पर काम करता है, अधिक हल्की हलचल पर भी और उसके आसपास अधिक दूर तक</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>हिलने वाले हिस्से किस शॉट से आते हैं। एक्सपोज़र और शुरुआती मान संदर्भ शॉट के ही रहते हैं</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>शॉट्स के बीच जो हिला है, वह परिणाम में संदर्भ शॉट जैसा ही दिखता है। कम केवल स्पष्ट हलचल पर काम करता है, अधिक हल्की हलचल पर भी</value>
+  </data>
 </root>

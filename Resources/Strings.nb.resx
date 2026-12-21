@@ -15043,4 +15043,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Resultatet åpnes i editoren med verdiene fra den automatiske forbedringen, målt på resultatet. Av: med redigeringen av referanseopptaket uten eksponering</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Lav</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Middels</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Høy</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Basisbilde</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Det som har flyttet seg mellom bildene, hentes bare fra basisbildet. Lav slår først inn ved tydelig bevegelse, høy allerede ved lett bevegelse og lenger rundt den</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Hvilket bilde bevegelige områder kommer fra. Eksponering og startverdier følger referansebildet</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Det som har flyttet seg mellom bildene, står i resultatet som i referansebildet. Lav slår først inn ved tydelig bevegelse, høy allerede ved lett bevegelse</value>
+  </data>
 </root>

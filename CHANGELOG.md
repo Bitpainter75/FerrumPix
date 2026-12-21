@@ -58,7 +58,8 @@
   measured on the result, which the merge workspace picks by default. These pull the highlights down
   until the detail the merge recovered in the bright parts is visible, while the mid tones stay close
   to where the usual automatic would put them. Moving people or branches can be
-  taken from the reference shot only, and keywords and people of all shots come along.
+  taken from a single shot only, the reference shot or another one you pick, with four levels from off
+  to high depending on how slight a movement should still count, and keywords and people of all shots come along.
 
 - **Merge to focus stack.** Select a series of raw shots in which the focus moves through the
   subject, such as a macro series, and choose "Merge to focus stack". FerrumPix lines the shots up,

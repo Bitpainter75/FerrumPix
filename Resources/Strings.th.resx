@@ -15047,4 +15047,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>ผลลัพธ์จะเปิดในตัวแก้ไขด้วยค่าการปรับอัตโนมัติที่วัดจากผลลัพธ์ ปิด: ใช้การแก้ไขของภาพอ้างอิงโดยไม่มีการรับแสง</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>ต่ำ</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>ปานกลาง</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>สูง</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>ภาพฐาน</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>สิ่งที่ขยับระหว่างภาพจะนำมาจากภาพฐานเท่านั้น ต่ำจะทำงานเมื่อมีการเคลื่อนไหวชัดเจน สูงจะทำงานแม้เคลื่อนไหวเล็กน้อยและกว้างออกไปรอบ ๆ</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>พื้นที่ที่เคลื่อนไหวมาจากภาพใด ค่าแสงและค่าเริ่มต้นยังคงตามภาพอ้างอิง</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>สิ่งที่ขยับระหว่างภาพจะปรากฏในผลลัพธ์เหมือนในภาพอ้างอิง ต่ำจะทำงานเมื่อมีการเคลื่อนไหวชัดเจน สูงจะทำงานแม้เคลื่อนไหวเล็กน้อย</value>
+  </data>
 </root>

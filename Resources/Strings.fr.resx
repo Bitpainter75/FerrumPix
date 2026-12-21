@@ -15003,4 +15003,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Le résultat s’ouvre dans l’éditeur avec les valeurs de l’amélioration automatique, mesurées sur le résultat. Désactivé : avec les réglages de la prise de référence sans exposition</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Faible</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Moyen</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Fort</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Image de base</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Ce qui a bougé entre les prises est repris uniquement de l'image de base. Faible n'agit que sur un mouvement net, fort dès un léger mouvement et plus largement autour</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>De quelle prise viennent les zones en mouvement. L'exposition et les valeurs de départ restent celles de la prise de référence</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Ce qui a bougé entre les prises apparaît dans le résultat comme dans la prise de référence. Faible n'agit que sur un mouvement net, fort dès un léger mouvement</value>
+  </data>
 </root>

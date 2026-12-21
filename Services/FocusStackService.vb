@@ -192,7 +192,8 @@ Namespace Services
                                      Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing,
                                      Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing,
                                      Optional shotMasks As IReadOnlyDictionary(Of String, MergeShotMask) = Nothing,
-                                     Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid) As FocusStackResult
+                                     Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid,
+                                     Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -440,7 +441,7 @@ Namespace Services
                 pixels = Nothing
                 If removeGhosts Then
                     Dim coarse = GreenCoarse(fusion, covered, width, height, ghostLevel, parallel)
-                    ghostMask = GrowGhostMask(ghostMask, previousCoarse, coarse)
+                    ghostMask = GrowGhostMaskAt(ghostMask, previousCoarse, coarse, GhostThresholdFor(ghostStrength))
                     previousCoarse = coarse
                     Dim marked = 0
                     For i = 0 To ghostMask.Length - 1
@@ -655,6 +656,21 @@ Namespace Services
         ''' hinzugenommen: was sich einmal bewegt hat, zeigt ab dort einen anderen Stand als die
         ''' Bezugsaufnahme.</summary>
         Private Shared Function GrowGhostMask(mask As Byte(), previous As PyramidLevel, current As PyramidLevel) As Byte()
+            Return GrowGhostMaskAt(mask, previous, current, GhostThreshold)
+        End Function
+
+        ''' <summary>Die Schwelle einer Stufe von Geister entfernen (Fahrplan Punkt 2): mittel ist
+        ''' <see cref="GhostThreshold"/>, schwach das Doppelte, stark die Haelfte.</summary>
+        Public Shared Function GhostThresholdFor(level As MergeGhostLevel) As Single
+            Select Case level
+                Case MergeGhostLevel.Low : Return GhostThreshold * 2.0F
+                Case MergeGhostLevel.High : Return GhostThreshold * 0.5F
+                Case Else : Return GhostThreshold
+            End Select
+        End Function
+
+        ''' <summary>Wie <see cref="GrowGhostMask"/> mit eigener Schwelle.</summary>
+        Private Shared Function GrowGhostMaskAt(mask As Byte(), previous As PyramidLevel, current As PyramidLevel, threshold As Single) As Byte()
             Dim w = current.Width, h = current.Height
             Dim result(w * h - 1) As Byte
             If mask IsNot Nothing Then Array.Copy(mask, result, result.Length)
@@ -662,7 +678,7 @@ Namespace Services
             Dim exceeds(w * h - 1) As Boolean
             For p = 0 To w * h - 1
                 If a(p * 2 + 1) < 0.999F OrElse b(p * 2 + 1) < 0.999F Then Continue For
-                exceeds(p) = Math.Abs(a(p * 2) - b(p * 2)) > GhostThreshold * Math.Max(a(p * 2), b(p * 2)) + GhostFloor
+                exceeds(p) = Math.Abs(a(p * 2) - b(p * 2)) > threshold * Math.Max(a(p * 2), b(p * 2)) + GhostFloor
             Next
             For y = 0 To h - 1
                 For x = 0 To w - 1
@@ -788,7 +804,8 @@ Namespace Services
                                    Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing,
                                    Optional shotMasks As IReadOnlyDictionary(Of String, MergeShotMask) = Nothing,
                                    Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid,
-                                   Optional denoiseNote As String = "") As FocusStackOutcome
+                                   Optional denoiseNote As String = "",
+                                   Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -809,7 +826,7 @@ Namespace Services
                            If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()
@@ -847,7 +864,7 @@ Namespace Services
                 image.Keywords = HdrMergeService.SourceKeywords(paths)
                 ' Vermerk des Entrauschens beim Lesen (wie bei "DNG linear"), damit der Editor nicht noch einmal entrauscht.
                 image.Denoise = If(denoiseNote, "")
-                image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts)
+                image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts, ghostStrength)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), HdrMergeService.TargetPathFor(paths(0), FileSuffix), targetPath)
                 Dim start = StartRecipeFrom(recipe)
                 If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
@@ -885,7 +902,8 @@ Namespace Services
         End Function
 
         Private Shared Function ProvenanceText(paths As IReadOnlyList(Of String), referenceIndex As Integer,
-                                               result As FocusStackResult, lensCorrected As Boolean, removeGhosts As Boolean) As String
+                                               result As FocusStackResult, lensCorrected As Boolean, removeGhosts As Boolean,
+                                               ghostStrength As MergeGhostLevel) As String
             Dim inv = Globalization.CultureInfo.InvariantCulture
             Using buffer As New MemoryStream()
                 Using json As New Text.Json.Utf8JsonWriter(buffer)
@@ -895,6 +913,7 @@ Namespace Services
                     json.WriteNumber("reference", referenceIndex)
                     json.WriteBoolean("lensCorrected", lensCorrected)
                     json.WriteBoolean("removeGhosts", removeGhosts)
+                    If removeGhosts Then json.WriteString("ghostLevel", ghostStrength.ToString().ToLowerInvariant())
                     json.WriteStartArray("sources")
                     For i = 0 To paths.Count - 1
                         Dim report = result.Frames(i)

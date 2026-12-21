@@ -286,7 +286,9 @@ Namespace ViewModels
         ''' behalten.</summary>
         Friend Property Shapes As New Dictionary(Of String, ImageMask)(StringComparer.Ordinal)
         Friend Property Blend As FocusBlendMethod
-        Friend Property RemoveGhosts As Boolean
+        Friend Property GhostLevel As MergeGhostLevel
+        ''' <summary>Basisbild fuer bewegte Bereiche (HDR), leer: die Bezugsaufnahme.</summary>
+        Friend Property GhostBasePath As String = ""
 
         ''' <summary>Steht dieser Zwischenstand gerade rechts?</summary>
         Public Property IsCurrent As Boolean
@@ -376,7 +378,14 @@ Namespace ViewModels
             Return kind = MergeKind.Hdr
         End Function
 
-        Private _removeGhosts As Boolean
+        ''' <summary>Die Stufe ab Werk (Fahrplan Punkt 2): bei HDR mittel, das Verhalten von vor den
+        ''' Stufen; beim Fokusstapel aus.</summary>
+        Public Shared Function DefaultGhostLevelFor(kind As MergeKind) As MergeGhostLevel
+            Return If(DefaultRemoveGhostsFor(kind), MergeGhostLevel.Medium, MergeGhostLevel.Off)
+        End Function
+
+        Private _ghostLevel As MergeGhostLevel
+        Private _ghostBasePath As String = ""
         Private _summaryText As String = ""
         Private _problemText As String = ""
         Private _memoryText As String = ""
@@ -691,14 +700,104 @@ Namespace ViewModels
 
         ' ── Vorpruefung ───────────────────────────────────────────────────────
 
+        ''' <summary>Geister entfernen an oder aus; an heisst die Stufe mittel.</summary>
         Public Property RemoveGhosts As Boolean
             Get
-                Return _removeGhosts
+                Return _ghostLevel <> MergeGhostLevel.Off
             End Get
             Set(value As Boolean)
-                Me.RaiseAndSetIfChanged(_removeGhosts, value)
+                If value = RemoveGhosts Then Return
+                GhostLevel = If(value, MergeGhostLevel.Medium, MergeGhostLevel.Off)
             End Set
         End Property
+
+        ''' <summary>Wie streng bewegte Bereiche erkannt werden (Fahrplan Punkt 2).</summary>
+        Public Property GhostLevel As MergeGhostLevel
+            Get
+                Return _ghostLevel
+            End Get
+            Set(value As MergeGhostLevel)
+                If value = _ghostLevel Then Return
+                Me.RaiseAndSetIfChanged(_ghostLevel, value)
+                Me.RaisePropertyChanged(NameOf(RemoveGhosts))
+                Me.RaisePropertyChanged(NameOf(GhostLevelIndex))
+                Me.RaisePropertyChanged(NameOf(IsGhostBaseVisible))
+                MarkResultOutdated()
+            End Set
+        End Property
+
+        ''' <summary>Die Stufen in der Auswahl, in der Reihenfolge von <see cref="MergeGhostLevel"/>.</summary>
+        Public ReadOnly Property GhostLevelOptions As IReadOnlyList(Of String)
+            Get
+                Return New String() {LocalizationService.T("Aus"), LocalizationService.T("Schwach"), LocalizationService.T("Mittelstark"), LocalizationService.T("Stark")}
+            End Get
+        End Property
+
+        Public Property GhostLevelIndex As Integer
+            Get
+                Return CInt(_ghostLevel)
+            End Get
+            Set(value As Integer)
+                If value < 0 OrElse value > CInt(MergeGhostLevel.High) Then Return
+                GhostLevel = CType(value, MergeGhostLevel)
+            End Set
+        End Property
+
+        ''' <summary>Das Basisbild fuer bewegte Bereiche (nur HDR): dort zeigt das Ergebnis diese Aufnahme;
+        ''' leer heisst die Bezugsaufnahme. Belichtung und Rezept bleiben bei der Bezugsaufnahme.</summary>
+        Public Property GhostBasePath As String
+            Get
+                Return _ghostBasePath
+            End Get
+            Set(value As String)
+                value = If(value, "")
+                If String.Equals(value, _ghostBasePath, StringComparison.Ordinal) Then Return
+                _ghostBasePath = value
+                Me.RaisePropertyChanged(NameOf(GhostBasePath))
+                Me.RaisePropertyChanged(NameOf(GhostBaseIndex))
+                MarkResultOutdated()
+            End Set
+        End Property
+
+        ''' <summary>Die Auswahl des Basisbilds: zuerst "Bezugsaufnahme", dann jede Aufnahme mit Nummer.</summary>
+        Public ReadOnly Property GhostBaseOptions As IReadOnlyList(Of String)
+            Get
+                Dim list As New List(Of String) From {LocalizationService.T("Bezugsaufnahme")}
+                For Each row In Rows
+                    list.Add(row.NumberText & "  " & row.FileName)
+                Next
+                Return list
+            End Get
+        End Property
+
+        Public Property GhostBaseIndex As Integer
+            Get
+                If _ghostBasePath.Length = 0 Then Return 0
+                Dim index = Rows.ToList().FindIndex(Function(r) String.Equals(r.Source.Path, _ghostBasePath, StringComparison.Ordinal))
+                Return If(index < 0, 0, index + 1)
+            End Get
+            Set(value As Integer)
+                If value <= 0 OrElse value > Rows.Count Then
+                    GhostBasePath = ""
+                Else
+                    GhostBasePath = Rows(value - 1).Source.Path
+                End If
+            End Set
+        End Property
+
+        ''' <summary>Die Auswahl des Basisbilds zeigt sich bei HDR mit Geister entfernen.</summary>
+        Public ReadOnly Property IsGhostBaseVisible As Boolean
+            Get
+                Return IsHdr AndAlso _ghostLevel <> MergeGhostLevel.Off
+            End Get
+        End Property
+
+        ''' <summary>Der Pfad des Basisbilds fuer einen Lauf: nur, wenn es mitrechnet und nicht die
+        ''' Bezugsaufnahme ist; sonst leer.</summary>
+        Private Function GhostBaseForRun(paths As IReadOnlyList(Of String), reference As String) As String
+            If _ghostBasePath.Length = 0 OrElse String.Equals(_ghostBasePath, reference, StringComparison.Ordinal) Then Return ""
+            Return If(paths.Contains(_ghostBasePath), _ghostBasePath, "")
+        End Function
 
         ''' <summary>Was zusammengefuegt wird: Zahl, Kamera, Masse.</summary>
         Public Property SummaryText As String
@@ -1285,7 +1384,11 @@ Namespace ViewModels
             ' im Plan ZUSAMMENFUEGEN.md: am Saemling griff die Maske auf zwei Dritteln der Flaeche, weil sich
             ' die Unschaerfe von Aufnahme zu Aufnahme aendert, und das Ergebnis verlor ein Viertel der
             ' Schaerfe). Zurueckgeholte Zwischenstaende behalten ihren Wert.
-            RemoveGhosts = DefaultRemoveGhostsFor(kind)
+            GhostLevel = DefaultGhostLevelFor(kind)
+            GhostBasePath = ""
+            Me.RaisePropertyChanged(NameOf(GhostBaseOptions))
+            Me.RaisePropertyChanged(NameOf(GhostBaseIndex))
+            Me.RaisePropertyChanged(NameOf(IsGhostBaseVisible))
             ShowCompare = True
             ComparePosition = 0.5
             ResetView()
@@ -1625,7 +1728,9 @@ Namespace ViewModels
             Dim reference = Rows.First(Function(r) r.IsReference).Source.Path
             Dim paths = IncludedPaths()
             Dim focusStack = IsFocusStack
-            Dim removeGhosts = _removeGhosts
+            Dim ghostLevel = _ghostLevel
+            Dim removeGhosts = ghostLevel <> MergeGhostLevel.Off
+            Dim ghostBase = GhostBaseForRun(paths, reference)
             Dim suffix = FileSuffix
             Dim loader = If(preview, New Func(Of String, LinearDngImage)(AddressOf LoadPreviewFrame), New Func(Of String, LinearDngImage)(AddressOf LoadFullFrameAndKeep))
             Dim knownHdr = KnownHdrAlignments(reference, paths, preview)
@@ -1705,7 +1810,7 @@ Namespace ViewModels
                         Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
                                                                                      adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
                                                                                      frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend,
-                                                                                     denoiseNote:=denoiseNote))
+                                                                                     denoiseNote:=denoiseNote, ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium)))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -1719,7 +1824,7 @@ Namespace ViewModels
                             MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
                         End If
                     Else
-                        Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts, .KnownAlignments = knownHdr, .ShotMasks = masks,
+                        Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
                             .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
@@ -3295,7 +3400,7 @@ Namespace ViewModels
                 .OriginBitmap = _originOverlayBitmap, .SecondBitmap = _secondOverlayBitmap, .GhostBitmap = _ghostOverlayBitmap,
                 .Width = _resultPixelWidth, .Height = _resultPixelHeight, .Note = _resultNoteText,
                 .LastHdr = _lastHdr, .LastStack = _lastStack, .MapPaths = _mapPaths.ToList(),
-                .Reference = reference, .Blend = _blendMethod, .RemoveGhosts = _removeGhosts}
+                .Reference = reference, .Blend = _blendMethod, .GhostLevel = _ghostLevel, .GhostBasePath = _ghostBasePath}
             For Each row In Rows
                 If row.IsIncluded Then checkpoint.Included.Add(row.Source.Path)
                 If row.Mask IsNot Nothing Then
@@ -3363,7 +3468,15 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(BlendMethod))
             Me.RaisePropertyChanged(NameOf(IsPyramidBlend))
             Me.RaisePropertyChanged(NameOf(IsOneShotBlend))
-            RemoveGhosts = checkpoint.RemoveGhosts
+            ' Ohne MarkResultOutdated: rechts steht genau das Ergebnis dieser Einstellung.
+            _ghostLevel = checkpoint.GhostLevel
+            _ghostBasePath = If(checkpoint.GhostBasePath, "")
+            Me.RaisePropertyChanged(NameOf(GhostLevel))
+            Me.RaisePropertyChanged(NameOf(RemoveGhosts))
+            Me.RaisePropertyChanged(NameOf(GhostLevelIndex))
+            Me.RaisePropertyChanged(NameOf(GhostBasePath))
+            Me.RaisePropertyChanged(NameOf(GhostBaseIndex))
+            Me.RaisePropertyChanged(NameOf(IsGhostBaseVisible))
             For Each other In Checkpoints
                 other.IsCurrent = other Is checkpoint
             Next

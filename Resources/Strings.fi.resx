@@ -15043,4 +15043,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Tulos avautuu editorissa automaattisen parannuksen arvoilla, mitattuna tuloksesta. Pois: viitekuvan muokkauksilla ilman valotusta</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Heikko</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Keskitaso</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Voimakas</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Pohjakuva</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Kuvien välillä liikkunut otetaan tulokseen vain pohjakuvasta. Heikko tarttuu vasta selvään liikkeeseen, voimakas jo vähäiseen ja laajemmin sen ympäriltä</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Mistä kuvasta liikkuneet alueet tulevat. Valotus ja alkuarvot pysyvät viitekuvan mukaisina</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Kuvien välillä liikkunut näkyy tuloksessa kuten viitekuvassa. Heikko tarttuu vasta selvään liikkeeseen, voimakas jo vähäiseen</value>
+  </data>
 </root>

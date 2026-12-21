@@ -15047,4 +15047,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>결과는 결과에서 측정한 자동 보정 값으로 편집기에서 열립니다. 끔: 노출을 뺀 기준 사진의 편집으로 열립니다</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>약하게</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>보통</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>강하게</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>기준 이미지</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>촬영 사이에 움직인 부분은 기준 이미지에서만 가져옵니다. 약하게는 뚜렷한 움직임에만, 강하게는 약한 움직임에도 반응하고 그 주변까지 넓게 잡습니다</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>움직인 영역을 어느 촬영에서 가져올지 정합니다. 노출과 시작 값은 기준 촬영을 따릅니다</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>촬영 사이에 움직인 부분은 결과에서 기준 촬영과 같게 나타납니다. 약하게는 뚜렷한 움직임에만, 강하게는 약한 움직임에도 반응합니다</value>
+  </data>
 </root>

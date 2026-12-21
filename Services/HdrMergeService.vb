@@ -31,8 +31,22 @@ Namespace Services
         ''' <summary>Das Startrezept bekommt die automatischen Einstellungen des Editors, gemessen am
         ''' Ergebnis (Fahrplan Punkt 1); sonst das Rezept der Bezugsaufnahme ohne Belichtung.</summary>
         Public Property AutoStartRecipe As Boolean
-        ''' <summary>Bewegte Bereiche gegen die Bezugsaufnahme erkennen und dort nur sie nehmen.</summary>
+        ''' <summary>Wie streng bewegte Bereiche erkannt werden (Fahrplan Punkt 2); dort zaehlt nur das
+        ''' Basisbild (<see cref="GhostBasePath"/>, ab Werk die Bezugsaufnahme).</summary>
+        Public Property GhostLevel As MergeGhostLevel = MergeGhostLevel.Off
+        ''' <summary>Kurzform: an heisst die Stufe <see cref="MergeGhostLevel.Medium"/>, das Verhalten von
+        ''' vor den Stufen.</summary>
         Public Property RemoveGhosts As Boolean
+            Get
+                Return GhostLevel <> MergeGhostLevel.Off
+            End Get
+            Set(value As Boolean)
+                GhostLevel = If(value, MergeGhostLevel.Medium, MergeGhostLevel.Off)
+            End Set
+        End Property
+        ''' <summary>Die Aufnahme (Pfad), aus der bewegte Bereiche kommen; leer oder unbekannt: die
+        ''' Bezugsaufnahme. Die Bezugsaufnahme bestimmt weiter Belichtung und Rezept.</summary>
+        Public Property GhostBasePath As String = ""
         ''' <summary>Eine Verschiebung je Aufnahme suchen und, wenn sie sicher ist, ausgleichen.</summary>
         Public Property AlignShift As Boolean = True
         ''' <summary>Wie weit ausgerichtet wird (nur mit <see cref="AlignShift"/>).</summary>
@@ -48,6 +62,16 @@ Namespace Services
         ''' bevorzugen hebt das Gewicht der Aufnahme dort, meiden senkt es fast auf null.</summary>
         Public Property ShotMasks As IReadOnlyDictionary(Of String, MergeShotMask)
     End Class
+
+    ''' <summary>Stufen von Geister entfernen (Fahrplan Punkt 2). Mittel ist das Verhalten von vor den
+    ''' Stufen; schwach greift erst bei deutlicher Bewegung, stark schon bei leichter und weiter um sie
+    ''' herum.</summary>
+    Public Enum MergeGhostLevel
+        Off = 0
+        Low = 1
+        Medium = 2
+        High = 3
+    End Enum
 
     ''' <summary>Wie weit eine Aufnahme ausgerichtet wird.</summary>
     Public Enum HdrAlignment
@@ -213,7 +237,8 @@ Namespace Services
         Public Const QuarterSearch As Integer = 8
         ''' <summary>Kantenlaenge der Felder der Geistermaske.</summary>
         Public Const GhostBlock As Integer = 16
-        ''' <summary>So weit muss eine Abweichung mindestens gehen, damit ein Feld als bewegt gilt.</summary>
+        ''' <summary>So weit muss eine Abweichung mindestens gehen, damit ein Feld als bewegt gilt (Stufe
+        ''' mittel; die anderen Stufen in <see cref="GhostParameters"/>).</summary>
         Public Const GhostRelative As Double = 0.1
         ''' <summary>Felder, deren Mittel in einer der beiden Aufnahmen darunter liegt (Anteil der
         ''' Saettigung), werden nicht verglichen.</summary>
@@ -236,8 +261,20 @@ Namespace Services
             If options Is Nothing Then options = New HdrMergeOptions()
             Dim count = frames.Count
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
+            ' Basisbild fuer bewegte Bereiche (Fahrplan Punkt 2): ist es nicht die Bezugsaufnahme, kommt es
+            ' gleich nach ihr, und die Bezugsaufnahme wird erst danach gemischt, mit einer Maske gegen das
+            ' Basisbild wie jede andere Aufnahme.
+            Dim ghostLevel = options.GhostLevel
+            Dim baseIndex = referenceIndex
+            If ghostLevel <> MergeGhostLevel.Off AndAlso Not String.IsNullOrEmpty(options.GhostBasePath) Then
+                For i = 0 To count - 1
+                    If String.Equals(frames(i).Path, options.GhostBasePath, StringComparison.Ordinal) Then baseIndex = i : Exit For
+                Next
+            End If
+            Dim separateBase = baseIndex <> referenceIndex
             Dim order = New List(Of Integer) From {referenceIndex}
-            order.AddRange(Enumerable.Range(0, count).Where(Function(i) i <> referenceIndex))
+            If separateBase Then order.Add(baseIndex)
+            order.AddRange(Enumerable.Range(0, count).Where(Function(i) i <> referenceIndex AndAlso i <> baseIndex))
             Dim reports = Enumerable.Range(0, count).Select(Function(i) New HdrFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
 
             ' Faktoren nach den Aufnahmedaten; ohne Zeit bei einer Aufnahme gilt fuer keine einer.
@@ -272,12 +309,19 @@ Namespace Services
             reports(referenceIndex).MeasuredFactor = 1.0
             reports(referenceIndex).ShiftTrusted = True
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
-            Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
-                       sums, weights, valid, parallel, MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0))
+            If Not separateBase Then
+                Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
+                           sums, weights, valid, parallel, MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0))
+            End If
             ' Die Gewichtskarte liest nur mit (MergeOriginMap), die Mischung bleibt unberuehrt.
             Dim originMap = MergeOriginMap.Create(width, height, count)
-            originMap?.Observe(referenceIndex, weights, cumulative:=True)
+            If Not separateBase Then originMap?.Observe(referenceIndex, weights, cumulative:=True)
             options.FrameAligned?.Invoke(reports(referenceIndex))
+            ' Das Basisbild in den Punkten der Bezugsaufnahme (unverschoben, nicht mit seinem Faktor
+            ' multipliziert) und wo es gesaettigt ist oder nicht deckt; nur mit eigenem Basisbild.
+            Dim basePixels As Single() = Nothing
+            Dim baseSaturated As Byte() = Nothing
+            Dim baseFactor = 1.0
 
             Dim stepNumber = 1
             For Each index In order.Skip(1)
@@ -345,9 +389,14 @@ Namespace Services
                 options.FrameAligned?.Invoke(report)
 
                 Dim ghosts As Byte() = Nothing
-                If options.RemoveGhosts Then
-                    Dim moving = GhostMask(refPixels, refSaturated, pixels, saturated, width, height,
-                                           report.Factor, report.ShiftX, report.ShiftY)
+                If ghostLevel <> MergeGhostLevel.Off AndAlso Not separateBase Then
+                    Dim moving = GhostMaskAt(refPixels, refSaturated, pixels, saturated, width, height,
+                                             report.Factor, report.ShiftX, report.ShiftY, ghostLevel, 1.0)
+                    ghosts = moving.Mask
+                    report.GhostFraction = moving.Fraction
+                ElseIf separateBase AndAlso index <> baseIndex Then
+                    Dim moving = GhostMaskAt(basePixels, baseSaturated, pixels, saturated, width, height,
+                                             report.Factor, report.ShiftX, report.ShiftY, ghostLevel, baseFactor)
                     ghosts = moving.Mask
                     report.GhostFraction = moving.Fraction
                 End If
@@ -355,10 +404,43 @@ Namespace Services
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
                 Accumulate(pixels, width, height, report.Factor, largestFactor, report.ShiftX, report.ShiftY,
-                           saturated, ghosts, refSaturated, covered, sums, weights, valid, parallel,
+                           saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
                            MergeShotMask.ForFrame(MaskFor(options, frames(index)), pixels, refPixels, width, height, report.Factor, report.ShiftX, report.ShiftY))
                 originMap?.Observe(index, weights, cumulative:=True)
                 If ghosts IsNot Nothing Then originMap?.MarkGhosts(ghosts, GhostBlock)
+                If separateBase AndAlso index = baseIndex Then
+                    ' Die Bezugsaufnahme kommt jetzt dazu, mit der Maske gegen das Basisbild.
+                    baseFactor = report.Factor
+                    basePixels = New Single(refPixels.Length - 1) {}
+                    baseSaturated = New Byte(refSaturated.Length - 1) {}
+                    Dim bp = basePixels, bs = baseSaturated, src = pixels, srcSaturated = saturated, srcCovered = covered
+                    Dim sx0 = report.ShiftX, sy0 = report.ShiftY
+                    System.Threading.Tasks.Parallel.For(0, height, parallel,
+                        Sub(y)
+                            Dim sy = y + sy0
+                            For x = 0 To width - 1
+                                Dim p = y * width + x
+                                Dim sx = x + sx0
+                                If sy < 0 OrElse sy >= height OrElse sx < 0 OrElse sx >= width OrElse
+                                   (srcCovered IsNot Nothing AndAlso srcCovered(p) = 0) Then
+                                    bs(p) = 1
+                                    Continue For
+                                End If
+                                Dim sp = sy * width + sx
+                                bs(p) = srcSaturated(sp)
+                                bp(p * 3) = src(sp * 3)
+                                bp(p * 3 + 1) = src(sp * 3 + 1)
+                                bp(p * 3 + 2) = src(sp * 3 + 2)
+                            Next
+                        End Sub)
+                    Dim refMoving = GhostMaskAt(basePixels, baseSaturated, refPixels, refSaturated, width, height,
+                                                1.0, 0, 0, ghostLevel, baseFactor)
+                    reports(referenceIndex).GhostFraction = refMoving.Fraction
+                    Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, refMoving.Mask, baseSaturated, Nothing,
+                               sums, weights, valid, parallel, MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0))
+                    originMap?.Observe(referenceIndex, weights, cumulative:=True)
+                    originMap?.MarkGhosts(refMoving.Mask, GhostBlock)
+                End If
                 pixels = Nothing
                 saturated = Nothing
                 ghosts = Nothing
@@ -838,12 +920,34 @@ Namespace Services
             Return (totalSquare / totalCount - mean * mean, totalCount)
         End Function
 
+        ''' <summary>Die Werte einer Stufe: Mindestabweichung (Anteil des groesseren Mittels), wie viele
+        ''' Standardabweichungen des Rauschens, und um wie viele Felder erweitert wird.</summary>
+        Public Shared Function GhostParameters(level As MergeGhostLevel) As (Relative As Double, Sigmas As Double, Grow As Integer)
+            Select Case level
+                Case MergeGhostLevel.Low : Return (0.2, 6.0, 1)
+                Case MergeGhostLevel.High : Return (0.05, 3.0, 2)
+                Case Else : Return (GhostRelative, 4.0, 1)
+            End Select
+        End Function
+
         ''' <summary>Die Felder, in denen sich die Aufnahme gegen die Bezugsaufnahme bewegt hat, um ein
-        ''' Feld erweitert, samt ihrem Anteil an der Flaeche.</summary>
+        ''' Feld erweitert, samt ihrem Anteil an der Flaeche (Stufe mittel).</summary>
         Friend Shared Function GhostMask(refPixels As Single(), refSaturated As Byte(),
                                          pixels As Single(), saturated As Byte(),
                                          width As Integer, height As Integer,
                                          factor As Double, shiftX As Integer, shiftY As Integer) As (Mask As Byte(), Fraction As Double)
+            Return GhostMaskAt(refPixels, refSaturated, pixels, saturated, width, height, factor, shiftX, shiftY, MergeGhostLevel.Medium, 1.0)
+        End Function
+
+        ''' <summary>Wie <see cref="GhostMask"/> mit Stufe und einem Faktor fuer das Vergleichsbild
+        ''' (<paramref name="refPixels"/> mal <paramref name="refFactor"/> liegt in der Helligkeit der
+        ''' Bezugsaufnahme; 1 fuer die Bezugsaufnahme selbst, sonst das Basisbild).</summary>
+        Friend Shared Function GhostMaskAt(refPixels As Single(), refSaturated As Byte(),
+                                           pixels As Single(), saturated As Byte(),
+                                           width As Integer, height As Integer,
+                                           factor As Double, shiftX As Integer, shiftY As Integer,
+                                           level As MergeGhostLevel, refFactor As Double) As (Mask As Byte(), Fraction As Double)
+            Dim parameters = GhostParameters(level)
             Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
             Dim blocksY = (height + GhostBlock - 1) \ GhostBlock
             Dim moving(blocksX * blocksY - 1) As Byte
@@ -866,9 +970,9 @@ Namespace Services
                                 Dim v = CDbl(pixels(sp * 3 + 1))
                                 If a < 0 Then a = 0
                                 If v < 0 Then v = 0
-                                sumRef += a
+                                sumRef += a * refFactor
                                 sumImg += v * factor
-                                variance += a / ShotNoiseGain + readVariance + factor * factor * (v / ShotNoiseGain + readVariance)
+                                variance += refFactor * refFactor * (a / ShotNoiseGain + readVariance) + factor * factor * (v / ShotNoiseGain + readVariance)
                                 n += 1
                             Next
                         Next
@@ -876,10 +980,10 @@ Namespace Services
                         ' Zu dunkle Felder sagen nichts: LibRaw schneidet das Rauschen unter Schwarz ab,
                         ' der Mittelwert liegt dort zu hoch, bei einer dunklen Aufnahme mal ihrem Faktor
                         ' weit ueber der Bezugsaufnahme.
-                        If sumRef / n < GhostFloor OrElse sumImg / (factor * n) < GhostFloor Then Continue For
+                        If sumRef / (refFactor * n) < GhostFloor OrElse sumImg / (factor * n) < GhostFloor Then Continue For
                         Dim difference = Math.Abs(sumRef - sumImg)
                         Dim larger = Math.Max(sumRef, sumImg)
-                        If difference > 4.0 * Math.Sqrt(variance) AndAlso difference > GhostRelative * larger Then
+                        If difference > parameters.Sigmas * Math.Sqrt(variance) AndAlso difference > parameters.Relative * larger Then
                             moving(by * blocksX + bx) = 1
                         End If
                     Next
@@ -890,8 +994,8 @@ Namespace Services
             For by = 0 To blocksY - 1
                 For bx = 0 To blocksX - 1
                     Dim hit = False
-                    For ny = Math.Max(0, by - 1) To Math.Min(blocksY - 1, by + 1)
-                        For nx = Math.Max(0, bx - 1) To Math.Min(blocksX - 1, bx + 1)
+                    For ny = Math.Max(0, by - parameters.Grow) To Math.Min(blocksY - 1, by + parameters.Grow)
+                        For nx = Math.Max(0, bx - parameters.Grow) To Math.Min(blocksX - 1, bx + parameters.Grow)
                             If moving(ny * blocksX + nx) <> 0 Then hit = True
                         Next
                     Next

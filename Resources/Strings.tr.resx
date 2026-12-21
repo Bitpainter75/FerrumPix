@@ -15047,4 +15047,25 @@
   <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
     <value>Sonuç, düzenleyicide sonuç üzerinde ölçülen otomatik iyileştirme değerleriyle açılır. Kapalı: referans çekimin düzenlemesiyle, pozlama olmadan</value>
   </data>
+  <data name="Schwach_b8570747" xml:space="preserve">
+    <value>Düşük</value>
+  </data>
+  <data name="Mittelstark_2bde3a45" xml:space="preserve">
+    <value>Orta</value>
+  </data>
+  <data name="Stark_a5a48a13" xml:space="preserve">
+    <value>Yüksek</value>
+  </data>
+  <data name="Basisbild_8b58ea59" xml:space="preserve">
+    <value>Temel görüntü</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_ebe5c6a8" xml:space="preserve">
+    <value>Çekimler arasında hareket eden yerler yalnızca temel görüntüden alınır. Düşük yalnızca belirgin harekette, yüksek hafif harekette de ve çevresinde daha geniş devreye girer</value>
+  </data>
+  <data name="Aus_welcher_Aufnahme_bewegte_Bereiche_kommen_Bel_24014669" xml:space="preserve">
+    <value>Hareketli alanların hangi çekimden geleceği. Pozlama ve başlangıç değerleri referans çekimde kalır</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
+    <value>Çekimler arasında hareket eden yerler sonuçta referans çekimdeki gibi görünür. Düşük yalnızca belirgin harekette, yüksek hafif harekette de devreye girer</value>
+  </data>
 </root>
