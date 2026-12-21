@@ -14617,4 +14617,13 @@
   <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
     <value>{0} is the source itself and was not replaced</value>
   </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Selection content moved</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Selection content copied and moved</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Move: dragging inside the selection lifts its content onto a layer of its own, with ALT as a copy; SHIFT keeps the direction, the arrow keys nudge</value>
+  </data>
 </root>

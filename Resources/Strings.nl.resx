@@ -14638,4 +14638,13 @@
   <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
     <value>{0} is de bron zelf en is niet vervangen</value>
   </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Inhoud van selectie verplaatst</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Inhoud van selectie gekopieerd en verplaatst</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Verplaatsen: slepen binnen de selectie tilt de inhoud naar een eigen laag, met ALT als kopie; SHIFT houdt de richting vast, de pijltoetsen schuiven</value>
+  </data>
 </root>

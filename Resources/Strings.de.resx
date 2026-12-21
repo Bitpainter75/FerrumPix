@@ -14616,4 +14616,13 @@
   <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
     <value>{0} ist die Quelle selbst und wurde nicht ersetzt</value>
   </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Ausschnitt verschoben</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Ausschnitt kopiert und verschoben</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Verschieben: ein Zug in der Auswahl hebt ihren Inhalt als eigene Ebene heraus, mit ALT als Kopie; SHIFT hält die Richtung, die Pfeiltasten schieben</value>
+  </data>
 </root>

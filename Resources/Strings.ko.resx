@@ -14642,4 +14642,13 @@
   <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
     <value>{0}은(는) 원본 자체이므로 바꾸지 않았습니다</value>
   </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>선택 영역의 내용을 옮겼습니다</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>선택 영역의 내용을 복사해 옮겼습니다</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>이동: 선택 영역 안에서 끌면 내용이 별도 레이어로 분리됩니다. ALT는 복사, SHIFT는 방향 고정, 화살표 키로 조금씩 이동</value>
+  </data>
 </root>

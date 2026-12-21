@@ -14597,4 +14597,13 @@
   <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
     <value>{0} é a própria origem e não foi substituído</value>
   </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Conteúdo da seleção movido</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Conteúdo da seleção copiado e movido</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Mover: arrastar dentro da seleção leva o conteúdo para uma camada própria, com ALT como cópia; SHIFT mantém a direção, as setas deslocam</value>
+  </data>
 </root>

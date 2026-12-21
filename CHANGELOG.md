@@ -55,6 +55,13 @@
   fields now stand in a column beside the color wheel, so the mixer takes less height. All fields
   have the same size and show their numbers right-aligned, also in the color pop-up.
 
+- **Move the content of a selection.** In the Move mode of the selection tool, dragging inside a
+  selection lifts its content onto a layer of its own and moves it, the selection travels along.
+  The old place becomes transparent, on the photo it takes the background color of the drawing
+  tools if one is set. With ALT a copy moves and the original stays, SHIFT keeps the drag straight
+  or at 45 degrees, and the arrow keys nudge by one pixel, with SHIFT by ten. One undo puts
+  everything back. A mask still moves itself.
+
 ### Fixes
 
 - **History names in your language.** The history panel names clone stamp, repair brush, smudge and

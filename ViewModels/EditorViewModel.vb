@@ -14174,13 +14174,27 @@ Namespace ViewModels
         ''' wie ein Pinselstrich in ihr Bild geht (<see cref="AddBrushStroke"/>). Vorher löschte die
         ''' Entf-Taste in diesem Fall die ganze Ebene (Nutzerbefund).</summary>
         Public Sub EraseSelection()
-            If Not CanUsePixelTools Then Return
-            If Not HasPixelSelectionScope Then Return
-            If TryEraseSelectionFromImageAnnotation() Then Return
-            If Not _workingImage.IsInitialized Then Return
+            EraseSelectionCore(Nothing, SKColors.Transparent)
+        End Sub
+
+        ''' <summary>Der Weg hinter <see cref="EraseSelection"/>, auch für das Herausheben beim
+        ''' Verschieben (<see cref="BeginSelectionContentMove"/>).
+        '''
+        ''' <paramref name="liftEntry"/>: der Schritt, den das Herausheben schon abgelegt hat. Dann
+        ''' entsteht hier KEIN eigener Schritt, der Pixel-Patch des Arbeitsbilds hängt an diesem, und
+        ''' ein Rückgängig nimmt Ebene und Loch zusammen zurück.
+        '''
+        ''' <paramref name="holeFill"/> gilt nur im Arbeitsbild: durchsichtig stanzt ein Loch,
+        ''' eine Farbe füllt es mit der Deckung der Auswahl. Im Bild einer Ebene bleibt das Loch immer
+        ''' durchsichtig. False heißt: es wurde nichts eingereiht.</summary>
+        Private Function EraseSelectionCore(liftEntry As UndoEntry, holeFill As SKColor) As Boolean
+            If Not CanUsePixelTools Then Return False
+            If Not HasPixelSelectionScope Then Return False
+            If TryEraseSelectionFromImageAnnotation(captureUndo:=liftEntry Is Nothing) Then Return True
+            If Not _workingImage.IsInitialized Then Return False
             Dim baseW = GetBaseWidth()
             Dim baseH = GetBaseHeight()
-            If baseW <= 0 OrElse baseH <= 0 Then Return
+            If baseW <= 0 OrElse baseH <= 0 Then Return False
 
             ' Die Deckung entsteht HIER, auf dem UI-Faden: der Commit unten läuft im Hintergrund und
             ' darf den Auswahlzustand nicht anfassen. Das Rechteck kommt beschnitten zurück, also
@@ -14190,12 +14204,18 @@ Namespace ViewModels
             Dim coverage = BuildSelectionCoverageForWorkingRect(rect, anyCoverage)
             If coverage Is Nothing OrElse Not anyCoverage OrElse rect.Width <= 0 OrElse rect.Height <= 0 Then
                 coverage?.Dispose()
-                Return
+                Return False
             End If
 
-            PushUndo()
-            Dim undoEntry = _lastPushedUndoEntry
+            Dim undoEntry = liftEntry
+            If undoEntry Is Nothing Then
+                PushUndo()
+                undoEntry = _lastPushedUndoEntry
+            End If
             Dim eraseRect = rect
+            ' Eine deckende Füllfarbe stanzt kein Loch, sie malt: das Arbeitsbild behält dann seine
+            ' Deckung.
+            Dim punches = holeFill.Alpha = 0
             _hasChanges = True
             RaiseResetButtonStateChanged()
 
@@ -14208,13 +14228,16 @@ Namespace ViewModels
                                     canvas.ClipRect(SKRect.Create(eraseRect.Left, eraseRect.Top, eraseRect.Width, eraseRect.Height))
                                     ' DstOut stanzt echte Alpha-Löcher: das Ziel behält nur, was die
                                     ' Deckung NICHT abdeckt. Die weiche Kante der Auswahl steckt im
-                                    ' Alpha der Deckung und kommt damit von selbst mit.
-                                    Using paint As New SKPaint With {.BlendMode = SKBlendMode.DstOut}
+                                    ' Alpha der Deckung und kommt damit von selbst mit. Eine Füllfarbe
+                                    ' zeichnet die Alpha8-Deckung in dieser Farbe darüber: am Rand der
+                                    ' weichen Kante mischt sie sich mit dem, was dort stand.
+                                    Using paint As New SKPaint With {.BlendMode = If(punches, SKBlendMode.DstOut, SKBlendMode.SrcOver),
+                                                                     .Color = If(punches, SKColors.Black, holeFill)}
                                         canvas.DrawBitmap(coverage, eraseRect.Left, eraseRect.Top, paint)
                                     End Using
                                 End Using
                             End Sub,
-                            punchesAlpha:=True)
+                            punchesAlpha:=punches)
                     Finally
                         coverage.Dispose()
                     End Try
@@ -14228,10 +14251,11 @@ Namespace ViewModels
                     If undoEntry IsNot Nothing Then undoEntry.Patch = patch
                     ' Unter den gelöschten Pixeln liegt jetzt der Transparenz-Hintergrund.
                     Me.RaisePropertyChanged(NameOf(TransparencyBackgroundBrush))
-                    NameHistoryStep(LocalizationService.T("Auswahl gelöscht"))
+                    If liftEntry Is Nothing Then NameHistoryStep(LocalizationService.T("Auswahl gelöscht"))
                     SchedulePreviewUpdate()
                 End Sub)
-        End Sub
+            Return True
+        End Function
 
         ''' <summary>Verwirft die aktive Auswahl beim Anwenden von Geometrie (Crop/Resize/Canvas/Transform):
         ''' die Auswahlmaske liegt im Basisbild-Raum und würde danach nicht mehr zum Bild passen - der
@@ -14924,11 +14948,18 @@ Namespace ViewModels
         ''' aber aus der Quelldatei ermittelt (siehe AddImageAnnotationAt).
         ''' <param name="label">Name in der Ebenenliste; ohne Angabe "Auswahl N". Der G'MIC-Rundweg
         ''' legt sein Ergebnis auf demselben Weg ab und nennt es nach dem Programm.</param>
+        ''' <param name="liftsSelection">Der Inhalt einer Auswahl wird beim Verschieben zur Ebene
+        ''' (<see cref="BeginSelectionContentMove"/>): dann gehört die Ebene zu einem Schritt, den der
+        ''' Aufrufer schon abgelegt hat, die Auswahl wandert mit ihr weiter, und das Werkzeug bleibt
+        ''' stehen.</param>
         Private Sub AddSelectionImageAnnotationAt(imagePath As String, xPercent As Double, yPercent As Double, widthPercent As Double, heightPercent As Double,
-                                                  Optional label As String = Nothing)
+                                                  Optional label As String = Nothing,
+                                                  Optional liftsSelection As Boolean = False)
             If String.IsNullOrWhiteSpace(imagePath) Then Return
-            PushUndo()
-            ClearSelectionForNewLayer()
+            If Not liftsSelection Then
+                PushUndo()
+                ClearSelectionForNewLayer()
+            End If
             ' Eine Auswahl-Kopie ist ein reiner Pixelausschnitt: sie entsteht nie ueber ein scharfgestelltes
             ' Werkzeug, darf also keine Kontur/keinen Mischmodus aus den Puffern eines anderen Objekts erben.
             ResetAnnotationBuffersToImageDefaults()
@@ -14959,7 +14990,7 @@ Namespace ViewModels
             }
             HardenAnnotationBuffersForNewObject()
             _annotations.Add(annotation)
-            CurrentTool = EditorTool.Move
+            If Not liftsSelection Then CurrentTool = EditorTool.Move
             SelectedAnnotationIndex = _annotations.Count - 1
             RaiseResetButtonStateChanged()
             RefreshPreviewImmediately()

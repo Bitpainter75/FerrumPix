@@ -163,6 +163,14 @@ Namespace Views
         Private _selectionEnd As Avalonia.Point
         Private _isSelectionMoveDragging As Boolean = False
         Private _selectionMoveLastPoint As Avalonia.Point
+        ' Der Zug in der Auswahl bewegt ihren INHALT (Untermodus Verschieben, freie Pixelauswahl).
+        ' Herausgehoben wird erst ab der Gestenschwelle, ein Klick ohne Zug laesst alles stehen.
+        Private _selectionMoveCarriesContent As Boolean = False
+        Private _selectionContentMoveStarted As Boolean = False
+        ' Nur wenn DIESER Zug im ViewModel begonnen hat, gehoeren ihm Loslassen und Abbruch.
+        Private _selectionContentMoveOwned As Boolean = False
+        Private _selectionContentMoveCopies As Boolean = False
+        Private _selectionContentMoveStart As Avalonia.Point
         Private _selectionDragReplacesExisting As Boolean = False
         Private _selectionClickOutsideActiveSelection As Boolean = False
         Private _selectionGestureStart As Avalonia.Point
@@ -537,6 +545,23 @@ Namespace Views
             _panY -= direction.Y * canvas.Bounds.Height * KeyPanStepFraction
             UpdateSliderLayout()
         End Sub
+
+        ''' <summary>Eine Pfeiltaste im Untermodus Verschieben bei freier Pixelauswahl: bewegt ihren
+        ''' Inhalt (<see cref="EditorViewModel.NudgeSelectionContent"/>). False heisst: die Taste ist
+        ''' hier nicht gemeint und geht ihren bisherigen Weg.</summary>
+        Private Shared Function TryNudgeSelectionContent(vm As EditorViewModel, key As Key, coarse As Boolean) As Boolean
+            If vm Is Nothing OrElse vm.CurrentTool <> EditorTool.Selection OrElse
+               Not String.Equals(vm.SelectionMode, "Move", StringComparison.Ordinal) OrElse
+               Not vm.CanMoveSelectionContent Then Return False
+            Dim stepPixels = If(coarse, 10, 1)
+            Select Case key
+                Case Key.Left : Return vm.NudgeSelectionContent(-stepPixels, 0)
+                Case Key.Right : Return vm.NudgeSelectionContent(stepPixels, 0)
+                Case Key.Up : Return vm.NudgeSelectionContent(0, -stepPixels)
+                Case Key.Down : Return vm.NudgeSelectionContent(0, stepPixels)
+                Case Else : Return False
+            End Select
+        End Function
 
         ''' <summary>Ob SHIFT+Pfeil den Ausschnitt verschieben darf. Nicht, sobald die Pfeile einem
         ''' Objekt oder einem laufenden Vorgang gehören.</summary>
@@ -3307,6 +3332,24 @@ Namespace Views
                     ' derselbe erste Druck dagegen einen neuen Auswahlrahmen anfangen; dort wird
                     ' erst ein Klick ohne Zug beim Loslassen als Abwählen gewertet.
                     TraceStagePress($"Auswahlwerkzeug, Objekttreffer {hitIndex} bei {xPct:0.0} %, {yPct:0.0} % (in Auswahl {pressInsideSelection})", e, canvas, vm)
+                    ' IM UNTERMODUS VERSCHIEBEN BEWEGT EIN ZUG IN EINER FREIEN PIXELAUSWAHL IHREN
+                    ' INHALT: er wird beim ersten Zug zur Ebene herausgehoben, mit ALT als Kopie
+                    ' (EditorViewModel.BeginSelectionContentMove). Die Laufameisen allein verschiebt
+                    ' ein Zug in der Auswahl bei Rechteck, Ellipse und Lasso. Eine Maske verschiebt
+                    ' sich weiter selbst, darunter im Zweig clickedInsideSelection.
+                    If pressInsideSelection AndAlso vm.CurrentTool = EditorTool.Selection AndAlso vm.CanMoveSelectionContent Then
+                        TraceStagePress($"in der Auswahl: Inhalt verschieben (ALT {e.KeyModifiers.HasFlag(KeyModifiers.Alt)})", e, canvas, vm)
+                        _isSelectionMoveDragging = True
+                        _selectionMoveCarriesContent = True
+                        _selectionContentMoveStarted = False
+                        _selectionContentMoveOwned = False
+                        _selectionContentMoveCopies = e.KeyModifiers.HasFlag(KeyModifiers.Alt)
+                        _selectionContentMoveStart = rawPos
+                        _selectionMoveLastPoint = pos
+                        e.Pointer.Capture(canvas)
+                        e.Handled = True
+                        Return
+                    End If
                     If hitIndex >= 0 AndAlso vm.HasActiveSelection Then
                         vm.ClearSelection()
                         _selectionClickOutsideActiveSelection = False
@@ -3928,6 +3971,27 @@ Namespace Views
                 If canvas Is Nothing OrElse vm Is Nothing Then Return
                 Dim imageRect = GetDisplayedImageRect(canvas, vm)
                 If imageRect.Width <= 0 OrElse imageRect.Height <= 0 Then Return
+                If _selectionMoveCarriesContent Then
+                    ' Der Versatz zaehlt vom Ansetzen, nicht vom letzten Punkt: SHIFT rastet die
+                    ' Richtung des GANZEN Zuges ein, und ein Zug darf ueber den Bildrand hinaus.
+                    Dim raw = e.GetPosition(canvas)
+                    Dim totalDx = raw.X - _selectionContentMoveStart.X
+                    Dim totalDy = raw.Y - _selectionContentMoveStart.Y
+                    If Not _selectionContentMoveStarted Then
+                        If totalDx * totalDx + totalDy * totalDy < 16.0 Then
+                            e.Handled = True
+                            Return
+                        End If
+                        _selectionContentMoveStarted = True
+                        _selectionContentMoveOwned = vm.BeginSelectionContentMove(_selectionContentMoveCopies)
+                    End If
+                    If _selectionContentMoveOwned Then
+                        vm.MoveSelectionContentTo(totalDx / imageRect.Width * 100.0, totalDy / imageRect.Height * 100.0,
+                                                  e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                    End If
+                    e.Handled = True
+                    Return
+                End If
                 Dim pos = ClampPointToRect(e.GetPosition(canvas), imageRect)
                 Dim dxPercent = (pos.X - _selectionMoveLastPoint.X) / imageRect.Width * 100.0
                 Dim dyPercent = (pos.Y - _selectionMoveLastPoint.Y) / imageRect.Height * 100.0
@@ -4366,13 +4430,19 @@ Namespace Views
                 UpdateSliderLayout()
             End If
             If _isSelectionMoveDragging Then
-                TryCast(DataContext, EditorViewModel)?.CommitSelectionMoveTransaction()
+                If _selectionMoveCarriesContent Then
+                    If _selectionContentMoveOwned Then TryCast(DataContext, EditorViewModel)?.EndSelectionContentMove()
+                Else
+                    TryCast(DataContext, EditorViewModel)?.CommitSelectionMoveTransaction()
+                End If
             End If
             _isDraggingSlider = False
             _isPanDragging = False
             _isCropDragging = False
             _isSelectionDragging = False
             _isSelectionMoveDragging = False
+            _selectionMoveCarriesContent = False
+            _selectionContentMoveOwned = False
             _selectionDragReplacesExisting = False
             _selectionClickOutsideActiveSelection = False
             _selectionGestureMoved = False
@@ -6553,11 +6623,17 @@ Namespace Views
         ''' Verschieben ist zu diesem Zeitpunkt schon im ViewModel angekommen - dafür ist Rückgängig da.</summary>
         Private Sub CancelSelectionDrag()
             If _isSelectionMoveDragging Then
-                TryCast(DataContext, EditorViewModel)?.CancelSelectionMoveTransaction()
+                If _selectionMoveCarriesContent Then
+                    If _selectionContentMoveOwned Then TryCast(DataContext, EditorViewModel)?.CancelSelectionContentMove()
+                Else
+                    TryCast(DataContext, EditorViewModel)?.CancelSelectionMoveTransaction()
+                End If
             End If
             _isSelectionDragging = False
             _isLassoDrawing = False
             _isSelectionMoveDragging = False
+            _selectionMoveCarriesContent = False
+            _selectionContentMoveOwned = False
             _selectionDragReplacesExisting = False
             _selectionClickOutsideActiveSelection = False
             _selectionGestureMoved = False
@@ -9687,6 +9763,17 @@ Namespace Views
                         End If
                 End Select
                 If e.Handled Then Return
+            End If
+
+            ' PFEILTASTEN MIT LAUFENDER PIXELAUSWAHL im Untermodus Verschieben: sie bewegen den
+            ' INHALT der Auswahl, 1 Bildpunkt, mit SHIFT 10 - derselbe Weg wie ein Zug in der
+            ' Auswahl. Vor dem Verschieben des Ausschnitts mit SHIFT+Pfeil, das sonst greifen wuerde,
+            ' weil noch keine Ebene markiert ist.
+            If (e.KeyModifiers = KeyModifiers.None OrElse e.KeyModifiers = KeyModifiers.Shift) AndAlso
+               Not isInputControlFocused AndAlso
+               TryNudgeSelectionContent(vm, e.Key, e.KeyModifiers.HasFlag(KeyModifiers.Shift)) Then
+                e.Handled = True
+                Return
             End If
 
             ' SHIFT+PFEIL verschiebt den Ausschnitt, wie im Betrachter - aber nur, wenn nichts

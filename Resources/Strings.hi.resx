@@ -14642,4 +14642,13 @@
   <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
     <value>{0} स्वयं स्रोत है और बदला नहीं गया</value>
   </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>चयन की सामग्री हिलाई गई</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>चयन की सामग्री कॉपी करके हिलाई गई</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>हिलाएँ: चयन के भीतर खींचने से उसकी सामग्री अलग लेयर में आ जाती है, ALT के साथ कॉपी के रूप में; SHIFT दिशा बनाए रखता है, तीर कुंजियाँ खिसकाती हैं</value>
+  </data>
 </root>

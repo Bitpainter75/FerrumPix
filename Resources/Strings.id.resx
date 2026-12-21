@@ -14642,4 +14642,13 @@
   <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
     <value>{0} adalah sumbernya sendiri dan tidak diganti</value>
   </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Isi seleksi dipindahkan</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Isi seleksi disalin dan dipindahkan</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Pindahkan: seret di dalam seleksi untuk mengangkat isinya ke lapisan tersendiri, dengan ALT sebagai salinan; SHIFT menjaga arah, tombol panah menggeser</value>
+  </data>
 </root>
