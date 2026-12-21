@@ -2053,7 +2053,7 @@
         <Setter Property="Background" Value="#8C0F1318"/>
         <Setter Property="BorderBrush" Value="#66384450"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="CornerRadius" Value="15"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>

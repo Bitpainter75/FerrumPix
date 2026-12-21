@@ -3521,7 +3521,7 @@
                                                     Margin="0,0,12,0"
                                                     Spacing="5">
                                             <Button Classes="gallery-overlay-btn"
-                                                    Width="26" Height="26" Padding="0"
+                                                    Width="26" Height="26" Padding="0" CornerRadius="13"
                                                     IsVisible="{Binding ShowViewerTileAction}"
                                                     Click="OnHoverOpenViewerClick"
                                                     ToolTip.Tip="Anzeigen">
@@ -3529,7 +3529,7 @@
                                                                Width="18" Height="18" IconBrush="White"/>
                                             </Button>
                                             <Button Classes="gallery-overlay-btn"
-                                                    Width="26" Height="26" Padding="0"
+                                                    Width="26" Height="26" Padding="0" CornerRadius="13"
                                                     IsVisible="{Binding ShowEditorTileAction}"
                                                     Click="OnHoverOpenEditorClick"
                                                     ToolTip.Tip="Anpassen">
@@ -3537,7 +3537,7 @@
                                                                Width="18" Height="18" IconBrush="White"/>
                                             </Button>
                                             <Button Classes="gallery-overlay-btn danger"
-                                                    Width="26" Height="26" Padding="0"
+                                                    Width="26" Height="26" Padding="0" CornerRadius="13"
                                                     IsVisible="{Binding CanDeleteFromTile}"
                                                     Click="OnHoverDeleteClick"
                                                     ToolTip.Tip="Löschen">
