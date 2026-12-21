@@ -15161,4 +15161,25 @@
   <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
     <value>शॉट {0}: संदर्भ शॉट से अंतर</value>
   </data>
+  <data name="Ausrichtungsbereich_3b92e03b" xml:space="preserve">
+    <value>संरेखण क्षेत्र</value>
+  </data>
+  <data name="Ausrichtungsbereich_nur_dieser_Teil_der_Bezugsau_fa73bd03" xml:space="preserve">
+    <value>संरेखण क्षेत्र: संदर्भ शॉट का केवल यही भाग शॉट्स की स्थिति तय करता है, जैसे किसी हिलती चीज़ को बाहर रखने के लिए। किनारे और कोने खींचें (A)</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_Punkte_2_Prozent_der_F_6c46c2a5" xml:space="preserve">
+    <value>संरेखण क्षेत्र {0} x {1} पिक्सेल, क्षेत्र का {2} प्रतिशत</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_px_52d71b73" xml:space="preserve">
+    <value>संरेखण क्षेत्र {0} x {1} px</value>
+  </data>
+  <data name="Ausrichtungsbereich_ganzes_Bild_b9e2bcaa" xml:space="preserve">
+    <value>संरेखण क्षेत्र: पूरी तस्वीर</value>
+  </data>
+  <data name="Die_ganze_Bezugsaufnahme_bestimmt_wieder_die_Aus_21e2f1a6" xml:space="preserve">
+    <value>पूरा संदर्भ शॉट फिर से संरेखण तय करता है</value>
+  </data>
+  <data name="Ganzes_Bild_d986a831" xml:space="preserve">
+    <value>पूरी तस्वीर</value>
+  </data>
 </root>

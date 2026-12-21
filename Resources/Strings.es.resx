@@ -15117,4 +15117,25 @@
   <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
     <value>Toma {0}: diferencia con la toma de referencia</value>
   </data>
+  <data name="Ausrichtungsbereich_3b92e03b" xml:space="preserve">
+    <value>Zona de alineación</value>
+  </data>
+  <data name="Ausrichtungsbereich_nur_dieser_Teil_der_Bezugsau_fa73bd03" xml:space="preserve">
+    <value>Zona de alineación: solo esta parte de la toma de referencia decide dónde quedan las tomas, por ejemplo para dejar fuera algo que se mueve. Arrastra bordes y esquinas (A)</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_Punkte_2_Prozent_der_F_6c46c2a5" xml:space="preserve">
+    <value>Zona de alineación {0} x {1} píxeles, {2} por ciento de la superficie</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_px_52d71b73" xml:space="preserve">
+    <value>Zona de alineación {0} x {1} px</value>
+  </data>
+  <data name="Ausrichtungsbereich_ganzes_Bild_b9e2bcaa" xml:space="preserve">
+    <value>Zona de alineación: imagen completa</value>
+  </data>
+  <data name="Die_ganze_Bezugsaufnahme_bestimmt_wieder_die_Aus_21e2f1a6" xml:space="preserve">
+    <value>Toda la toma de referencia vuelve a decidir la alineación</value>
+  </data>
+  <data name="Ganzes_Bild_d986a831" xml:space="preserve">
+    <value>Imagen completa</value>
+  </data>
 </root>

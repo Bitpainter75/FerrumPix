@@ -15157,4 +15157,25 @@
   <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
     <value>Bild {0}: differens mot referensbilden</value>
   </data>
+  <data name="Ausrichtungsbereich_3b92e03b" xml:space="preserve">
+    <value>Justeringsområde</value>
+  </data>
+  <data name="Ausrichtungsbereich_nur_dieser_Teil_der_Bezugsau_fa73bd03" xml:space="preserve">
+    <value>Justeringsområde: bara den här delen av referensbilden avgör var bilderna hamnar, till exempel för att utesluta något som rör sig. Dra i kanter och hörn (A)</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_Punkte_2_Prozent_der_F_6c46c2a5" xml:space="preserve">
+    <value>Justeringsområde {0} x {1} pixlar, {2} procent av ytan</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_px_52d71b73" xml:space="preserve">
+    <value>Justeringsområde {0} x {1} px</value>
+  </data>
+  <data name="Ausrichtungsbereich_ganzes_Bild_b9e2bcaa" xml:space="preserve">
+    <value>Justeringsområde: hela bilden</value>
+  </data>
+  <data name="Die_ganze_Bezugsaufnahme_bestimmt_wieder_die_Aus_21e2f1a6" xml:space="preserve">
+    <value>Hela referensbilden avgör justeringen igen</value>
+  </data>
+  <data name="Ganzes_Bild_d986a831" xml:space="preserve">
+    <value>Hela bilden</value>
+  </data>
 </root>

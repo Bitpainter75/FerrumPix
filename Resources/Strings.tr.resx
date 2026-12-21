@@ -15161,4 +15161,25 @@
   <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
     <value>Çekim {0}: referans çekimden fark</value>
   </data>
+  <data name="Ausrichtungsbereich_3b92e03b" xml:space="preserve">
+    <value>Hizalama alanı</value>
+  </data>
+  <data name="Ausrichtungsbereich_nur_dieser_Teil_der_Bezugsau_fa73bd03" xml:space="preserve">
+    <value>Hizalama alanı: çekimlerin konumunu yalnızca referans çekimin bu bölümü belirler, örneğin hareket eden bir şeyi dışarıda bırakmak için. Kenarları ve köşeleri sürükleyin (A)</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_Punkte_2_Prozent_der_F_6c46c2a5" xml:space="preserve">
+    <value>Hizalama alanı {0} x {1} piksel, alanın yüzde {2}'si</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_px_52d71b73" xml:space="preserve">
+    <value>Hizalama alanı {0} x {1} px</value>
+  </data>
+  <data name="Ausrichtungsbereich_ganzes_Bild_b9e2bcaa" xml:space="preserve">
+    <value>Hizalama alanı: tüm resim</value>
+  </data>
+  <data name="Die_ganze_Bezugsaufnahme_bestimmt_wieder_die_Aus_21e2f1a6" xml:space="preserve">
+    <value>Hizalamayı yeniden referans çekimin tamamı belirler</value>
+  </data>
+  <data name="Ganzes_Bild_d986a831" xml:space="preserve">
+    <value>Tüm resim</value>
+  </data>
 </root>

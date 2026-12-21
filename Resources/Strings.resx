@@ -15136,4 +15136,25 @@
   <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
     <value>Shot {0}: difference to the reference shot</value>
   </data>
+  <data name="Ausrichtungsbereich_3b92e03b" xml:space="preserve">
+    <value>Alignment area</value>
+  </data>
+  <data name="Ausrichtungsbereich_nur_dieser_Teil_der_Bezugsau_fa73bd03" xml:space="preserve">
+    <value>Alignment area: only this part of the reference shot decides where the shots lie, for example to leave out something that moves. Drag edges and corners (A)</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_Punkte_2_Prozent_der_F_6c46c2a5" xml:space="preserve">
+    <value>Alignment area {0} x {1} pixels, {2} percent of the area</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_px_52d71b73" xml:space="preserve">
+    <value>Alignment area {0} x {1} px</value>
+  </data>
+  <data name="Ausrichtungsbereich_ganzes_Bild_b9e2bcaa" xml:space="preserve">
+    <value>Alignment area: whole picture</value>
+  </data>
+  <data name="Die_ganze_Bezugsaufnahme_bestimmt_wieder_die_Aus_21e2f1a6" xml:space="preserve">
+    <value>The whole reference shot decides the alignment again</value>
+  </data>
+  <data name="Ganzes_Bild_d986a831" xml:space="preserve">
+    <value>Whole picture</value>
+  </data>
 </root>

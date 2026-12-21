@@ -70,6 +70,10 @@ Namespace Services
         ''' <summary>Von Hand nachgestellte Lage je Aufnahme (Pfad), in Punkten dieses Laufs (Fahrplan
         ''' Punkt 8): wirkt nach der gefundenen oder gemerkten Ausrichtung, auch ohne Ausrichten.</summary>
         Public Property AlignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset)
+        ''' <summary>Wahlweiser Bereich fuer die Ausrichtung in Anteilen der Bezugsaufnahme (Fahrplan Punkt
+        ''' 8): nur er traegt zur Suche der Verschiebung und zur Ausrichtung bei; ohne Bereich bitgleich.
+        ''' Gemerkte Ausrichtungen gelten nur fuer denselben Bereich, das prueft der Aufrufer.</summary>
+        Public Property AlignmentRegion As MergeAlignmentRegion
     End Class
 
     ''' <summary>Stufen von Geister entfernen (Fahrplan Punkt 2). Mittel ist das Verhalten von vor den
@@ -330,7 +334,8 @@ Namespace Services
             Dim refPixels = reference.Pixels
             Dim refSaturated = SaturationMask(refPixels, width, height, parallel)
             Dim fullAlignment = options.AlignShift AndAlso options.Alignment = HdrAlignment.Full
-            Dim refAlignment = If(fullAlignment, ImageAlignmentService.BuildImage(refPixels, width, height, parallel:=parallel), Nothing)
+            Dim region = options.AlignmentRegion
+            Dim refAlignment = If(fullAlignment, region.MaskAlignment(ImageAlignmentService.BuildImage(refPixels, width, height, parallel:=parallel), parallel:=parallel), Nothing)
             ' 1, wo jede Aufnahme die Bezugsaufnahme deckt.
             Dim common(CInt(pixelCount) - 1) As Byte
             Array.Fill(common, CByte(1))
@@ -393,7 +398,7 @@ Namespace Services
                         pixels = ImageAlignmentService.Warp(pixels, width, height, known.Transform, covered, parallel)
                     End If
                 ElseIf options.AlignShift Then
-                    Dim shift = EstimateShift(refPixels, pixels, width, height, startFactor, parallel)
+                    Dim shift = EstimateShift(refPixels, pixels, width, height, startFactor, parallel, region)
                     report.ShiftTrusted = shift.Trusted
                     If shift.Trusted Then
                         report.ShiftX = shift.X
@@ -402,7 +407,7 @@ Namespace Services
                         report.ResidualY = shift.ResidualY
                     End If
                     If fullAlignment Then
-                        Dim aligned = AlignFrame(refAlignment, refPixels, pixels, width, height, startFactor, report, parallel)
+                        Dim aligned = AlignFrame(refAlignment, refPixels, pixels, width, height, startFactor, report, parallel, region)
                         If aligned IsNot Nothing Then
                             pixels = aligned.Value.Pixels
                             covered = aligned.Value.Covered
@@ -569,7 +574,8 @@ Namespace Services
         ''' umgerechnete Aufnahme auf dem Raster der Bezugsaufnahme und welche Punkte sie deckt.</summary>
         Private Shared Function AlignFrame(refAlignment As AlignmentImage, refPixels As Single(), pixels As Single(),
                                            width As Integer, height As Integer, startFactor As Double,
-                                           report As HdrFrameReport, parallel As ParallelOptions) As (Pixels As Single(), Covered As Byte())?
+                                           report As HdrFrameReport, parallel As ParallelOptions,
+                                           region As MergeAlignmentRegion) As (Pixels As Single(), Covered As Byte())?
             Dim searchX = report.ShiftX + If(Double.IsNaN(report.ResidualX), 0.0, report.ResidualX)
             Dim searchY = report.ShiftY + If(Double.IsNaN(report.ResidualY), 0.0, report.ResidualY)
             Dim frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
@@ -607,7 +613,7 @@ Namespace Services
             report.ShiftY = 0
             report.ShiftTrusted = True
             ' Der Rest nach dem Umrechnen, gemessen wie vom Stativ.
-            Dim rest = EstimateShift(refPixels, warped, width, height, startFactor, parallel)
+            Dim rest = EstimateShift(refPixels, warped, width, height, startFactor, parallel, region)
             report.ResidualX = If(rest.Trusted, rest.X + rest.ResidualX, Double.NaN)
             report.ResidualY = If(rest.Trusted, rest.Y + rest.ResidualY, Double.NaN)
             Return (warped, covered)
@@ -825,12 +831,15 @@ Namespace Services
         ''' regelmaessiges Muster (Zaun, Fliesen) kann im Viertel ein falsches Minimum weit weg
         ''' vortaeuschen; vom Stativ liegt die richtige Lage nahe null.</summary>
         Friend Shared Function EstimateShift(refPixels As Single(), pixels As Single(), width As Integer, height As Integer,
-                                             factor As Double, parallel As ParallelOptions) As (X As Integer, Y As Integer, Trusted As Boolean, ResidualX As Double, ResidualY As Double)
+                                             factor As Double, parallel As ParallelOptions,
+                                             Optional region As MergeAlignmentRegion = Nothing) As (X As Integer, Y As Integer, Trusted As Boolean, ResidualX As Double, ResidualY As Double)
             Dim none = (0, 0, False, Double.NaN, Double.NaN)
-            ' Viertel und Haelfte: Mittel des Gruens je Block, logarithmisch, NaN wo nicht nutzbar.
+            ' Viertel und Haelfte: Mittel des Gruens je Block, logarithmisch, NaN wo nicht nutzbar. Mit
+            ' einem Bereich fuer die Ausrichtung zaehlen nur die Bloecke der Bezugsaufnahme darin.
             Dim quarterRef = BlockLog(refPixels, width, height, 4, 1.0, parallel)
             Dim quarterImg = BlockLog(pixels, width, height, 4, factor, parallel)
             Dim qw = width \ 4, qh = height \ 4
+            region.MaskBlocks(quarterRef, qw, qh, 4, width, height)
             If qw < 4 * QuarterSearch OrElse qh < 4 * QuarterSearch Then Return none
             Dim best = SearchShift(quarterRef, quarterImg, qw, qh, 0, 0, QuarterSearch, 1, parallel)
             If best.Costs Is Nothing Then Return none
@@ -841,6 +850,8 @@ Namespace Services
             Dim halfImg = BlockLog(pixels, width, height, 2, factor, parallel)
             Dim fullRef = BlockLog(refPixels, width, height, 1, 1.0, parallel)
             Dim fullImg = BlockLog(pixels, width, height, 1, factor, parallel)
+            region.MaskBlocks(halfRef, width \ 2, height \ 2, 2, width, height)
+            region.MaskBlocks(fullRef, width, height, 1, width, height)
             Dim candidates As New List(Of (X As Integer, Y As Integer))()
             If coarseUsable Then candidates.Add((best.X, best.Y))
             If Not coarseUsable OrElse best.X <> 0 OrElse best.Y <> 0 Then candidates.Add((0, 0))

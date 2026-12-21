@@ -126,6 +126,20 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+                <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8): derselbe Rahmen wie der Zuschnitt. -->
+                <Button x:Name="MergeToolAlignmentRegion" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Ausrichtungsbereich: nur dieser Teil der Bezugsaufnahme bestimmt die Lage der Aufnahmen, etwa um Bewegtes auszunehmen. Kanten und Ecken ziehen (A)"
+                        Command="{Binding ToggleAlignmentRegionToolCommand}"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsAlignmentRegionToolActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/frame-corners.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Ausrichtungsbereich" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
 
                 <!-- PRUEFEN: die Ebenen ueber dem Ergebnis (Stufe V2). Je Art eigene Knoepfe mit festem
                      Text statt eines gebundenen, damit der Baumdurchlauf der Uebersetzung sie trifft. -->
@@ -418,6 +432,9 @@
                         <Border x:Name="MergeCropShadeLeft" Background="#990B1018" IsVisible="False" />
                         <Border x:Name="MergeCropShadeRight" Background="#990B1018" IsVisible="False" />
                         <icons:CropFrame x:Name="MergeCropFrame" IsVisible="False" />
+                        <!-- Bereich fuer die Ausrichtung: derselbe Rahmen, ohne Abdunkeln
+                             (MergeView.PositionRegionFrame). -->
+                        <icons:CropFrame x:Name="MergeRegionFrame" IsVisible="False" />
                         <icons:GradientMaskOverlayControl x:Name="MergeGradientOverlay" IsVisible="False" />
                         <Ellipse x:Name="MergeCursorMark" Width="18" Height="18"
                                  StrokeThickness="2" Stroke="White" IsVisible="False" />
@@ -620,6 +637,16 @@
                                 Command="{Binding ResetCropCommand}"
                                 ToolTip.Tip="Setzt den Rahmen zurück auf das größte Rechteck, das alle Aufnahmen decken">
                             <TextBlock Text="Gemeinsamer Bereich" />
+                        </Button>
+                    </Grid>
+                    <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8), gesetzt im Werkzeug auf der Buehne. -->
+                    <Grid x:Name="MergeAlignmentRegionRow" ColumnDefinitions="*,Auto" IsVisible="{Binding HasAlignmentRegion}">
+                        <TextBlock Classes="no-translate" Text="{Binding AlignmentRegionText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
+                        <Button x:Name="MergeAlignmentRegionReset" Grid.Column="1" Classes="ghost framed" Padding="8,4" Margin="8,0,0,0"
+                                Command="{Binding ResetAlignmentRegionCommand}" IsEnabled="{Binding IsIdle}"
+                                ToolTip.Tip="Die ganze Bezugsaufnahme bestimmt wieder die Ausrichtung">
+                            <TextBlock Text="Ganzes Bild" />
                         </Button>
                     </Grid>
                     <!-- Geister entfernen in Stufen (Fahrplan Punkt 2). Zwei Zeilen mit festem Hinweis statt

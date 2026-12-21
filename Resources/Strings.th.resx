@@ -15161,4 +15161,25 @@
   <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
     <value>ภาพ {0}: ความต่างจากภาพอ้างอิง</value>
   </data>
+  <data name="Ausrichtungsbereich_3b92e03b" xml:space="preserve">
+    <value>พื้นที่จัดแนว</value>
+  </data>
+  <data name="Ausrichtungsbereich_nur_dieser_Teil_der_Bezugsau_fa73bd03" xml:space="preserve">
+    <value>พื้นที่จัดแนว: เฉพาะส่วนนี้ของภาพอ้างอิงที่กำหนดตำแหน่งของภาพ เช่น เพื่อตัดสิ่งที่เคลื่อนไหวออก ลากขอบและมุม (A)</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_Punkte_2_Prozent_der_F_6c46c2a5" xml:space="preserve">
+    <value>พื้นที่จัดแนว {0} x {1} พิกเซล คิดเป็น {2} เปอร์เซ็นต์ของพื้นที่</value>
+  </data>
+  <data name="Ausrichtungsbereich_0_x_1_px_52d71b73" xml:space="preserve">
+    <value>พื้นที่จัดแนว {0} x {1} px</value>
+  </data>
+  <data name="Ausrichtungsbereich_ganzes_Bild_b9e2bcaa" xml:space="preserve">
+    <value>พื้นที่จัดแนว: ทั้งภาพ</value>
+  </data>
+  <data name="Die_ganze_Bezugsaufnahme_bestimmt_wieder_die_Aus_21e2f1a6" xml:space="preserve">
+    <value>ภาพอ้างอิงทั้งภาพกลับมากำหนดการจัดแนวอีกครั้ง</value>
+  </data>
+  <data name="Ganzes_Bild_d986a831" xml:space="preserve">
+    <value>ทั้งภาพ</value>
+  </data>
 </root>

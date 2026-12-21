@@ -60,6 +60,8 @@
   is not lined up well stands out with bright double edges; it can then be moved by hand in whole
   or tenths of a pixel, with the arrow keys or two sliders. The correction stays with the shot for
   every further run, the quick preview and the intermediate states, and can be reset per shot.
+  An optional alignment area (A) limits the alignment to one part of the picture, for example to
+  leave out a moving subject so that the still background decides how the shots line up.
   The result opens cropped to the area all shots cover, shown as a frame you can adjust; the crop is
   only part of the edits, so the file keeps its full area and the crop can be widened in the editor.
 

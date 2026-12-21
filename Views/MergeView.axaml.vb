@@ -114,6 +114,8 @@ Namespace Views
                     PositionGradientOverlays()
                 Case NameOf(MergeViewModel.CropFrame)
                     PositionCropFrame()
+                Case NameOf(MergeViewModel.AlignmentRegionFrame)
+                    PositionRegionFrame()
                 Case NameOf(MergeViewModel.Title)
                     ' Neue Sprache: die Schilder am Teiler neu setzen.
                     ApplySplitterLabels()
@@ -226,6 +228,7 @@ Namespace Views
             SyncZoomBar()
             PositionGradientOverlays()
             PositionCropFrame()
+            PositionRegionFrame()
         End Sub
 
         ' ── Zuschnitt (Controls/CropFrame und CropFrameDrag, wie im Editor) ───
@@ -283,11 +286,53 @@ Namespace Views
             Next
         End Sub
 
-        ''' <summary>Faengt einen Zug am Rahmen an, wenn das Werkzeug offen ist und der Druck Kante, Ecke
-        ''' oder Inneres trifft.</summary>
+        ''' <summary>Der Bereich fuer die Ausrichtung auf dem Bildschirm, Nothing ohne Bereich und ausserhalb
+        ''' des Werkzeugs.</summary>
+        Private Function RegionScreenRect(viewport As Control) As Rect?
+            Dim frame = _model?.AlignmentRegionFrame
+            Dim rect = DisplayedRect(viewport)
+            If Not frame.HasValue OrElse Not rect.HasValue OrElse rect.Value.Width <= 0 OrElse rect.Value.Height <= 0 Then Return Nothing
+            Dim r = rect.Value, f = frame.Value
+            Return New Rect(r.Left + f.X * r.Width, r.Top + f.Y * r.Height, f.Width * r.Width, f.Height * r.Height)
+        End Function
+
+        ''' <summary>Legt den Rahmen des Bereichs fuer die Ausrichtung ueber die Buehne (Fahrplan Punkt 8):
+        ''' derselbe Rahmen wie der Zuschnitt, ohne Abdunkeln (gemischt wird das ganze Bild); Griffe und
+        ''' Plakette nur im Werkzeug.</summary>
+        Private Sub PositionRegionFrame()
+            Dim viewport = Me.FindControl(Of Control)("MergeStageViewport")
+            Dim frame = Me.FindControl(Of CropFrame)("MergeRegionFrame")
+            If viewport Is Nothing OrElse frame Is Nothing Then Return
+            Dim region = RegionScreenRect(viewport)
+            If Not region.HasValue Then
+                frame.IsVisible = False
+                Return
+            End If
+            Dim c = region.Value
+            Canvas.SetLeft(frame, c.Left)
+            Canvas.SetTop(frame, c.Top)
+            frame.Width = Math.Max(1, c.Width)
+            frame.Height = Math.Max(1, c.Height)
+            frame.ShowsHandles = _model.IsAlignmentRegionToolActive
+            Dim pixel = _model.AlignmentRegionPixels()
+            frame.BadgeText = If(_model.IsAlignmentRegionToolActive,
+                                 If(pixel.HasValue, String.Format(LocalizationService.T("Ausrichtungsbereich {0} x {1} px"), pixel.Value.Width, pixel.Value.Height),
+                                    LocalizationService.T("Ausrichtungsbereich: ganzes Bild")), "")
+            frame.IsVisible = True
+        End Sub
+
+        ''' <summary>Der Rahmen des offenen Werkzeugs (Zuschnitt oder Bereich fuer die Ausrichtung) auf dem
+        ''' Bildschirm; Nothing ohne.</summary>
+        Private Function ActiveFrameScreenRect(viewport As Control) As Rect?
+            If _model.IsCropToolActive Then Return CropScreenRect(viewport)
+            If _model.IsAlignmentRegionToolActive Then Return RegionScreenRect(viewport)
+            Return Nothing
+        End Function
+
+        ''' <summary>Faengt einen Zug am Rahmen an, wenn das Werkzeug (Zuschnitt oder Bereich fuer die
+        ''' Ausrichtung) offen ist und der Druck Kante, Ecke oder Inneres trifft.</summary>
         Private Function TryStartCropDrag(viewport As Control, e As PointerPressedEventArgs) As Boolean
-            If Not _model.IsCropToolActive Then Return False
-            Dim crop = CropScreenRect(viewport)
+            Dim crop = ActiveFrameScreenRect(viewport)
             If Not crop.HasValue Then Return False
             Dim p = e.GetPosition(viewport)
             Dim mode = CropFrameDrag.HitTest(crop.Value, p)
@@ -310,8 +355,13 @@ Namespace Views
             Dim dragged = CropFrameDrag.DragRect(_cropDragMode, _cropDragInitial, p.X - _cropDragPointerStart.X, p.Y - _cropDragPointerStart.Y,
                                                  image.Value, keep)
             Dim r = image.Value
-            _model.SetCropFrame(New Rect((dragged.Left - r.Left) / r.Width, (dragged.Top - r.Top) / r.Height,
-                                         dragged.Width / r.Width, dragged.Height / r.Height))
+            Dim share As New Rect((dragged.Left - r.Left) / r.Width, (dragged.Top - r.Top) / r.Height,
+                                  dragged.Width / r.Width, dragged.Height / r.Height)
+            If _model.IsAlignmentRegionToolActive Then
+                _model.SetAlignmentRegion(share)
+            Else
+                _model.SetCropFrame(share)
+            End If
         End Sub
 
         ' ── Vergleich (Controls/CompareSplitter, wie im Editor) ──────────────
@@ -546,8 +596,8 @@ Namespace Views
                 UpdateCropDrag(viewport, e)
                 Return
             End If
-            If _model.IsCropToolActive Then
-                Dim crop = CropScreenRect(viewport)
+            If _model.IsCropToolActive OrElse _model.IsAlignmentRegionToolActive Then
+                Dim crop = ActiveFrameScreenRect(viewport)
                 Dim mode = If(crop.HasValue, CropFrameDrag.HitTest(crop.Value, e.GetPosition(viewport)), CropDragMode.None)
                 viewport.Cursor = If(mode = CropDragMode.None, Nothing, New Cursor(StandardCursorType.SizeAll))
             ElseIf viewport.Cursor IsNot Nothing Then
@@ -703,7 +753,7 @@ Namespace Views
         ''' <summary>ESC fuehrt zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
         ''' Ergebnis); BILD HOCH und BILD RUNTER waehlen die vorige oder naechste Aufnahme; O schaltet die
         ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); P die Pinselvorschau; D die
-        ''' Differenz; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.</summary>
+        ''' Differenz; C den Zuschnitt; A den Bereich fuer die Ausrichtung; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.</summary>
         Private Sub OnMergeKeyDown(sender As Object, e As KeyEventArgs)
             Dim model = _model
             If model Is Nothing Then Return
@@ -749,6 +799,12 @@ Namespace Views
                     ' C schaltet das Werkzeug Zuschnitt (die Taste ist hier sonst frei).
                     If e.KeyModifiers = KeyModifiers.None AndAlso model.HasResult Then
                         model.ToggleCropToolCommand.Execute(Nothing)
+                        e.Handled = True
+                    End If
+                Case Key.A
+                    ' A schaltet das Werkzeug Ausrichtungsbereich (die Taste ist hier sonst frei).
+                    If e.KeyModifiers = KeyModifiers.None Then
+                        model.ToggleAlignmentRegionToolCommand.Execute(Nothing)
                         e.Handled = True
                     End If
                 Case Key.OemOpenBrackets

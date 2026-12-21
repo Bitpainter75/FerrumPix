@@ -374,6 +374,8 @@ Namespace ViewModels
         Friend Property GhostBasePath As String = ""
         ''' <summary>Der nachgestellte Zuschnitt in Anteilen des Ergebnisses, Nothing: der gemeinsame Bereich.</summary>
         Friend Property CropRect As Avalonia.Rect?
+        ''' <summary>Der Bereich fuer die Ausrichtung, mit dem gerechnet wurde (Fahrplan Punkt 8).</summary>
+        Friend Property AlignmentRegion As MergeAlignmentRegion
         ''' <summary>Die Nachstufen des Fokusstapels, mit denen gerechnet wurde.</summary>
         Friend Property HaloProtection As Boolean
         Friend Property HaloRadius As Double
@@ -562,6 +564,8 @@ Namespace ViewModels
             TogglePipetteCommand = ReactiveCommand.Create(Sub() IsPipetteActive = Not IsPipetteActive)
             ToggleCropToolCommand = ReactiveCommand.Create(Sub() ToggleCropTool())
             ResetCropCommand = ReactiveCommand.Create(Sub() ResetCropFrame())
+            ToggleAlignmentRegionToolCommand = ReactiveCommand.Create(Sub() ToggleAlignmentRegionTool())
+            ResetAlignmentRegionCommand = ReactiveCommand.Create(Sub() ResetAlignmentRegion())
             SetMaskBrushCommand = ReactiveCommand.Create(Sub() StageTool = If(IsMaskBrushActive, MergeStageTool.None, MergeStageTool.MaskBrush))
             SetMaskEraserCommand = ReactiveCommand.Create(Sub() StageTool = If(IsMaskEraserActive, MergeStageTool.None, MergeStageTool.MaskEraser))
             ClearMaskCommand = ReactiveCommand.Create(Sub() ClearSelectedMask())
@@ -1039,6 +1043,120 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CropFrame))
             Me.RaisePropertyChanged(NameOf(CropText))
             Me.RaisePropertyChanged(NameOf(HasCropText))
+        End Sub
+
+        ' ── Bereich fuer die Ausrichtung (Fahrplan Punkt 8, Teilschritt 3b) ────
+
+        ''' <summary>Der Bereich in Anteilen der Bezugsaufnahme; der Wert ohne Angaben heisst das ganze Bild.</summary>
+        Private _alignmentRegion As MergeAlignmentRegion
+
+        ''' <summary>Der Bereich, der fuer den naechsten Lauf gilt.</summary>
+        Public ReadOnly Property AlignmentRegion As MergeAlignmentRegion
+            Get
+                Return _alignmentRegion
+            End Get
+        End Property
+
+        ''' <summary>Ist ein Bereich gesetzt (nicht das ganze Bild)?</summary>
+        Public ReadOnly Property HasAlignmentRegion As Boolean
+            Get
+                Return Not _alignmentRegion.IsWhole
+            End Get
+        End Property
+
+        ''' <summary>Das Werkzeug Ausrichtungsbereich: der Rahmen des Zuschnitts mit Griffen.</summary>
+        Public ReadOnly Property IsAlignmentRegionToolActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.AlignmentRegion
+            End Get
+        End Property
+
+        ''' <summary>Der Rahmen auf der Buehne in Anteilen des Bildes: im Werkzeug der Bereich oder das
+        ''' ganze Bild, ausserhalb nur ein gesetzter Bereich (als Kante); sonst Nothing.</summary>
+        Public ReadOnly Property AlignmentRegionFrame As Avalonia.Rect?
+            Get
+                Dim r = _alignmentRegion
+                If Not r.IsWhole Then Return New Avalonia.Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top)
+                If _stageTool = MergeStageTool.AlignmentRegion Then Return New Avalonia.Rect(0, 0, 1, 1)
+                Return Nothing
+            End Get
+        End Property
+
+        Public ReadOnly Property ToggleAlignmentRegionToolCommand As ICommand
+        Public ReadOnly Property ResetAlignmentRegionCommand As ICommand
+
+        ''' <summary>Schaltet das Werkzeug; es braucht ein Bild auf der Buehne (Aufnahme oder Ergebnis).</summary>
+        Private Sub ToggleAlignmentRegionTool()
+            If _stageTool = MergeStageTool.AlignmentRegion Then
+                StageTool = MergeStageTool.None
+                Return
+            End If
+            If ShotBitmap Is Nothing AndAlso ResultBitmap Is Nothing Then Return
+            StageTool = MergeStageTool.AlignmentRegion
+        End Sub
+
+        ''' <summary>Setzt den Bereich aus der Buehne (Anteile des Bildes), begrenzt auf das Bild. Ein
+        ''' anderer Bereich macht das Ergebnis veraltet; gemerkte Ausrichtungen gelten nur fuer den
+        ''' Bereich, mit dem sie gefunden wurden (KnownHdrAlignments, KnownStackPairs).</summary>
+        Public Sub SetAlignmentRegion(rect As Avalonia.Rect)
+            Dim region As New MergeAlignmentRegion(rect.X, rect.Y, rect.Right, rect.Bottom)
+            If region.Right - region.Left <= 0 OrElse region.Bottom - region.Top <= 0 Then Return
+            ApplyAlignmentRegion(region)
+        End Sub
+
+        ''' <summary>Zurueck auf das ganze Bild.</summary>
+        Public Sub ResetAlignmentRegion()
+            ApplyAlignmentRegion(New MergeAlignmentRegion())
+        End Sub
+
+        Private Sub ApplyAlignmentRegion(region As MergeAlignmentRegion)
+            If region.SameAs(_alignmentRegion) Then
+                ' Gleich fuer die Ausrichtung; im Werkzeug trotzdem dem Zug folgen.
+                _alignmentRegion = region
+                RaiseAlignmentRegionChanged()
+                Return
+            End If
+            _alignmentRegion = region
+            RaiseAlignmentRegionChanged()
+            MarkResultOutdated()
+            SchedulePreviewRefresh()
+        End Sub
+
+        ''' <summary>Groesse des Bereichs in Punkten der Bezugsaufnahme und sein Anteil an der Flaeche;
+        ''' leer ohne Bereich.</summary>
+        Public ReadOnly Property AlignmentRegionText As String
+            Get
+                Dim pixel = AlignmentRegionPixels()
+                If Not pixel.HasValue Then Return ""
+                Dim size = ReferencePixelSize()
+                Dim share = 100.0 * pixel.Value.Width * pixel.Value.Height / (CDbl(size.Width) * size.Height)
+                Return String.Format(LocalizationService.T("Ausrichtungsbereich {0} x {1} Punkte, {2} Prozent der Fläche"),
+                                     pixel.Value.Width, pixel.Value.Height, Math.Floor(share).ToString(CultureInfo.CurrentCulture))
+            End Get
+        End Property
+
+        ''' <summary>Der Bereich in Punkten der Bezugsaufnahme (Breite und Hoehe), Nothing ohne Bereich
+        ''' oder ohne bekannte Groesse.</summary>
+        Friend Function AlignmentRegionPixels() As (Width As Integer, Height As Integer)?
+            If _alignmentRegion.IsWhole Then Return Nothing
+            Dim size = ReferencePixelSize()
+            If size.Width <= 0 OrElse size.Height <= 0 Then Return Nothing
+            Dim rect = _alignmentRegion.PixelRect(size.Width, size.Height)
+            Return (rect.X1 - rect.X0, rect.Y1 - rect.Y0)
+        End Function
+
+        ''' <summary>Breite und Hoehe der Bezugsaufnahme in vollen Punkten (aus den Quellen).</summary>
+        Private Function ReferencePixelSize() As (Width As Integer, Height As Integer)
+            Dim source = Rows.FirstOrDefault(Function(r) r.IsReference)?.Source
+            If source Is Nothing Then Return (0, 0)
+            Return (source.Width, source.Height)
+        End Function
+
+        Private Sub RaiseAlignmentRegionChanged()
+            Me.RaisePropertyChanged(NameOf(AlignmentRegion))
+            Me.RaisePropertyChanged(NameOf(HasAlignmentRegion))
+            Me.RaisePropertyChanged(NameOf(AlignmentRegionFrame))
+            Me.RaisePropertyChanged(NameOf(AlignmentRegionText))
         End Sub
 
         ' ── Vorpruefung ───────────────────────────────────────────────────────
@@ -1742,8 +1860,11 @@ Namespace ViewModels
             _fullHdr.Clear()
             _fullStack.Clear()
             _fullReference = ""
+            _fullRegion = New MergeAlignmentRegion()
+            _alignmentRegion = New MergeAlignmentRegion()
             _maskUndo.Clear()
             StageTool = MergeStageTool.None
+            RaiseAlignmentRegionChanged()
             BlendMethod = FocusBlendMethod.Pyramid
             MaskOverlayBitmap = Nothing
             ShotBitmap = Nothing
@@ -2148,8 +2269,9 @@ Namespace ViewModels
             Dim ghostBase = GhostBaseForRun(paths, reference)
             Dim suffix = FileSuffix
             Dim loader = If(preview, New Func(Of String, LinearDngImage)(AddressOf LoadPreviewFrame), New Func(Of String, LinearDngImage)(AddressOf LoadFullFrameAndKeep))
-            Dim knownHdr = KnownHdrAlignments(reference, paths, preview)
-            Dim knownStack = KnownStackPairs(reference, preview)
+            Dim region = _alignmentRegion
+            Dim knownHdr = KnownHdrAlignments(reference, paths, preview, region)
+            Dim knownStack = KnownStackPairs(reference, preview, region)
             Dim offsets = AlignmentOffsetsForRun(preview)
             Dim masks = MasksForRun()
             Dim resultLayers = ResultLayersForRun(reference)
@@ -2230,7 +2352,8 @@ Namespace ViewModels
                                                                                      adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
                                                                                      frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend,
                                                                                      denoiseNote:=denoiseNote, ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium),
-                                                                                     finish:=finish, resultLayers:=resultLayers, alignmentOffsets:=offsets))
+                                                                                     finish:=finish, resultLayers:=resultLayers, alignmentOffsets:=offsets,
+                                                                                     alignmentRegion:=region))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -2246,7 +2369,7 @@ Namespace ViewModels
                         End If
                     Else
                         Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
-                            .ResultLayers = resultLayers, .AlignmentOffsets = offsets,
+                            .ResultLayers = resultLayers, .AlignmentOffsets = offsets, .AlignmentRegion = region,
                             .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe, .CropToCommon = cropToCommon,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
@@ -2304,9 +2427,9 @@ Namespace ViewModels
                     Else
                         StatusText = If(IsImageSeries, LocalizationService.T("Ergebnis bereit. Speichern legt es als TIFF neben das erste Bild."),
                                         LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme."))
-                        RememberFullAlignments(reference, width, height)
+                        RememberFullAlignments(reference, width, height, region)
                     End If
-                    AddCheckpoint(runFolder, reference)
+                    AddCheckpoint(runFolder, reference, region)
                     ' Nach einem vollen Lauf kann sich die Ausrichtung geaendert haben: die Fuehrung der
                     ' Kante folgt (gilt fuer den naechsten Lauf).
                     If Not preview Then
@@ -2350,6 +2473,9 @@ Namespace ViewModels
             MaskObject = 9
             ''' <summary>Zuschnitt: der Rahmen des gemeinsamen Bereichs mit Griffen zum Nachstellen.</summary>
             Crop = 10
+            ''' <summary>Bereich fuer die Ausrichtung (Fahrplan Punkt 8): derselbe Rahmen wie der Zuschnitt,
+            ''' ab Werk das ganze Bild.</summary>
+            AlignmentRegion = 11
         End Enum
 
         ''' <summary>Die laengere Seite des Maskenrasters: genug fuer einen Pinsel, klein genug, dass ein
@@ -2389,8 +2515,10 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsMaskObjectActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskOverlayVisible))
                 Me.RaisePropertyChanged(NameOf(IsCropToolActive))
+                Me.RaisePropertyChanged(NameOf(IsAlignmentRegionToolActive))
                 RaiseGradientSettingsChanged()
                 RaiseCropChanged()
+                RaiseAlignmentRegionChanged()
             End Set
         End Property
 
@@ -3993,8 +4121,9 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Haelt das eben gerechnete Ergebnis als Zwischenstand oben in der Liste fest.</summary>
-        Private Sub AddCheckpoint(runFolder As String, reference As String)
+        Private Sub AddCheckpoint(runFolder As String, reference As String, region As MergeAlignmentRegion)
             Dim checkpoint As New MergeCheckpoint With {
+                .AlignmentRegion = region,
                 .Number = _runNumber, .IsPreview = _isPreviewResult,
                 .RunFolder = runFolder, .WorkResultPath = _workResultPath,
                 .ResultBitmap = _resultBitmap, .Thumbnail = _resultBitmap,
@@ -4146,6 +4275,9 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsGhostBaseVisible))
             _cropRect = checkpoint.CropRect
             RaiseCropChanged()
+            ' Der Bereich, mit dem dieser Stand ausgerichtet wurde; ohne MarkResultOutdated wie oben.
+            _alignmentRegion = checkpoint.AlignmentRegion
+            RaiseAlignmentRegionChanged()
             _haloProtection = checkpoint.HaloProtection
             _haloRadius = checkpoint.HaloRadius
             _smoothFeaturelessPercent = checkpoint.SmoothFeaturelessPercent
@@ -4277,6 +4409,8 @@ Namespace ViewModels
         ''' und fuer die Vorschau. Gilt nur fuer dieselbe Art und Bezugsaufnahme.</summary>
         Private _fullReference As String = ""
         Private _fullKind As MergeKind
+        ''' <summary>Der Bereich fuer die Ausrichtung, mit dem die gemerkten Ausrichtungen gefunden wurden.</summary>
+        Private _fullRegion As MergeAlignmentRegion
         Private _fullWidth, _fullHeight As Integer
         ''' <summary>Der Faktor, mit dem zuletzt eine Aufnahme verkleinert wurde; gilt, solange es noch
         ''' keinen vollen Lauf gibt.</summary>
@@ -4382,9 +4516,12 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Die HDR-Ausrichtungen des letzten vollen Laufs fuer diese Aufnahmen, bei der
-        ''' Vorschau ins kleine Raster umgerechnet; Nothing, wenn keine passen.</summary>
-        Private Function KnownHdrAlignments(reference As String, paths As IEnumerable(Of String), preview As Boolean) As IReadOnlyDictionary(Of String, HdrFrameReport)
+        ''' Vorschau ins kleine Raster umgerechnet; Nothing, wenn keine passen (auch bei einem anderen
+        ''' Bereich fuer die Ausrichtung: dann wird neu ausgerichtet).</summary>
+        Private Function KnownHdrAlignments(reference As String, paths As IEnumerable(Of String), preview As Boolean,
+                                            region As MergeAlignmentRegion) As IReadOnlyDictionary(Of String, HdrFrameReport)
             If _fullKind <> MergeKind.Hdr OrElse Not String.Equals(_fullReference, reference, StringComparison.Ordinal) OrElse _fullHdr.Count = 0 Then Return Nothing
+            If Not _fullRegion.SameAs(region) Then Return Nothing
             Dim result As New Dictionary(Of String, HdrFrameReport)(StringComparer.Ordinal)
             For Each p In paths
                 Dim report As HdrFrameReport = Nothing
@@ -4398,8 +4535,9 @@ Namespace ViewModels
         ''' ihrer Abbildung), bei der Vorschau ins kleine Raster umgerechnet. Der Kern sucht nur Paare
         ''' neu, die es so noch nicht gab, etwa ueber eine ausgeschlossene Aufnahme hinweg; das Ergebnis
         ''' stimmt dann mit einem frischen Lauf ohne sie ueberein.</summary>
-        Private Function KnownStackPairs(reference As String, preview As Boolean) As IReadOnlyDictionary(Of String, FocusStackPair)
+        Private Function KnownStackPairs(reference As String, preview As Boolean, region As MergeAlignmentRegion) As IReadOnlyDictionary(Of String, FocusStackPair)
             If _fullKind <> MergeKind.FocusStack OrElse Not String.Equals(_fullReference, reference, StringComparison.Ordinal) OrElse _fullStack.Count = 0 Then Return Nothing
+            If Not _fullRegion.SameAs(region) Then Return Nothing
             If Not preview Then Return New Dictionary(Of String, FocusStackPair)(_fullStack, StringComparer.Ordinal)
             Dim result As New Dictionary(Of String, FocusStackPair)(StringComparer.Ordinal)
             For Each entry In _fullStack
@@ -4411,15 +4549,17 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Merkt die Ausrichtungen eines vollen Laufs. Was schon bekannt ist, bleibt; neu
-        ''' gerechnete kommen dazu, damit spaeter auch eine wieder aufgenommene Aufnahme passt.</summary>
-        Private Sub RememberFullAlignments(reference As String, width As Integer, height As Integer)
+        ''' gerechnete kommen dazu, damit spaeter auch eine wieder aufgenommene Aufnahme passt. Ein
+        ''' anderer Bereich fuer die Ausrichtung verwirft die alten.</summary>
+        Private Sub RememberFullAlignments(reference As String, width As Integer, height As Integer, region As MergeAlignmentRegion)
             Dim kind = _kind
-            If kind <> _fullKind OrElse Not String.Equals(reference, _fullReference, StringComparison.Ordinal) Then
+            If kind <> _fullKind OrElse Not String.Equals(reference, _fullReference, StringComparison.Ordinal) OrElse Not _fullRegion.SameAs(region) Then
                 _fullHdr.Clear()
                 _fullStack.Clear()
             End If
             _fullKind = kind
             _fullReference = reference
+            _fullRegion = region
             _fullWidth = width
             _fullHeight = height
             If kind = MergeKind.Hdr Then

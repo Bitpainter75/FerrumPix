@@ -223,7 +223,8 @@ Namespace Services
                                      Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid,
                                      Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium,
                                      Optional finish As FocusStackFinish = Nothing,
-                                     Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing) As FocusStackResult
+                                     Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing,
+                                     Optional alignmentRegion As MergeAlignmentRegion = Nothing) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -480,7 +481,11 @@ Namespace Services
                         End If
                         again = Nothing
                     End If
-                    Dim aligned = ImageAlignmentService.AlignChecked(previousAlignment, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
+                    ' Ein Bereich fuer die Ausrichtung (Fahrplan Punkt 8) liegt in der Bezugsaufnahme; in der
+                    ' Nachbarin dort, wohin ihre Abbildung ihn bringt. Ohne Bereich dieselbe Nachbarin.
+                    Dim neighbor = alignmentRegion.MaskAlignment(previousAlignment, previousTransform, parallel)
+                    Dim aligned = ImageAlignmentService.AlignChecked(neighbor, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
+                    neighbor = Nothing
                     If aligned.Converged Then
                         report.Model = aligned.Model
                         report.PairTransform = aligned.Transform
@@ -920,7 +925,8 @@ Namespace Services
                                    Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium,
                                    Optional finish As FocusStackFinish = Nothing,
                                    Optional resultLayers As IReadOnlyList(Of MergeResultLayer) = Nothing,
-                                   Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing) As FocusStackOutcome
+                                   Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing,
+                                   Optional alignmentRegion As MergeAlignmentRegion = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -941,7 +947,7 @@ Namespace Services
                            If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()
