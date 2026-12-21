@@ -1252,8 +1252,9 @@ Namespace Services
         ' nimmt die Begleitdateien mit, und zwar ALLE drei: die eigene .fpxmp, die fremde XMP in der
         ' angehaengten Form ("foto.cr2.xmp") und in der ersetzten Form ("foto.xmp"). Frueher ging
         ' nur die .fpxmp mit; Bewertung, Stichwoerter und eine fremde Entwicklung blieben am alten
-        ' Ort liegen und wurden am neuen nicht mehr gefunden. Dazu kommen die .fpdnz und die
-        ' .rrdata eines anderen Entwicklers samt ihren virtuellen Kopien (CarryRrdataFiles).
+        ' Ort liegen und wurden am neuen nicht mehr gefunden. Dazu kommen die .fpdnz, die
+        ' .rrdata eines anderen Entwicklers samt ihren virtuellen Kopien (CarryRrdataFiles) und die
+        ' Duplikate aus darktable samt .dtdata (CarryDarktableFiles).
         '
         ' Die fremde XMP zaehlt in jeder Schreibweise der Endung ("foto.cr2.XMP", "foto.Xmp"), nur
         ' der Name davor muss gleich sein (XmpSidecarService.ExistingXmpPath). Sie wandert unter der
@@ -1284,6 +1285,7 @@ Namespace Services
             CarryModelDenoiseFile(sourcePath, targetPath, moveFile:=True, failed:=failed)
             CarryXmpCompanions(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             CarryRrdataFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
+            CarryDarktableFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             CarryStemFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             Return failed
         End Function
@@ -1302,6 +1304,7 @@ Namespace Services
             CarryModelDenoiseFile(sourcePath, targetPath, moveFile:=False, failed:=failed)
             CarryXmpCompanions(sourcePath, targetPath, moveFiles:=False, failed:=failed)
             CarryRrdataFiles(sourcePath, targetPath, moveFiles:=False, failed:=failed)
+            CarryDarktableFiles(sourcePath, targetPath, moveFiles:=False, failed:=failed)
             CarryStemFiles(sourcePath, targetPath, moveFiles:=False, failed:=failed)
             Return failed
         End Function
@@ -1459,6 +1462,100 @@ Namespace Services
             End SyncLock
         End Function
 
+        ''' <summary>Die Duplikate aus darktable gehen mit wie die virtuellen Kopien der .rrdata: jede
+        ''' nummerierte XMP und .dtdata des Bildes und seine .dtdata der Version 0
+        ''' (<see cref="DarktableDuplicateService"/>), am neuen Bild unter neuem Stamm mit derselben
+        ''' Nummer. Nichts wird ueberschrieben: eine nummerierte XMP am Ziel in jeder Schreibweise
+        ''' (<see cref="CarryOne"/>) oder eine .dtdata am Ziel laesst die Quelle stehen und wird
+        ''' gemeldet, ausser sie ist bytegleich. Ebenso, wenn am Ziel ein echtes Bild dieses Namens
+        ''' liegt ("neu_01.cr2"): die Datei hiesse dort wie seine eigene XMP. Bewegt wird nur die
+        ''' Datei, gelesen wird sie nicht.</summary>
+        Private Shared Sub CarryDarktableFiles(sourcePath As String, targetPath As String, moveFiles As Boolean,
+                                               failed As List(Of String))
+            Dim companions As List(Of String)
+            Try
+                companions = ExistingDarktableFiles(sourcePath)
+            Catch ex As Exception
+                ' Ordner nicht lesbar: ob eines daliegt, laesst sich nicht sagen, also gemeldet.
+                DiagnosticLogService.LogException("Sidecar.CarryDarktable", ex)
+                failed.Add(Path.Combine(If(Path.GetDirectoryName(sourcePath), ""),
+                                        Path.GetFileNameWithoutExtension(sourcePath) & "_NN" & Path.GetExtension(sourcePath) & ".xmp"))
+                Return
+            End Try
+            For Each companion In companions
+                Try
+                    Dim target = DarktableDuplicateService.RenamedFor(companion, sourcePath, targetPath)
+                    If target Is Nothing Then
+                        DiagnosticLogService.LogAlways("Sidecar.Accompany",
+                            $"Duplikat nicht mitgenommen, das Ziel hat keine Endung: {Path.GetFileName(companion)}")
+                        failed.Add(companion)
+                        Continue For
+                    End If
+                    If String.Equals(companion, target, PathIdentity.Comparison) Then Continue For
+                    Dim realTarget = DarktableDuplicateService.RealImageFor(target, targetPath)
+                    If realTarget IsNot Nothing AndAlso DarktableDuplicateService.ImageExists(realTarget) Then
+                        DiagnosticLogService.LogAlways("Sidecar.Accompany",
+                            $"Duplikat nicht mitgenommen, am Ziel liegt das Bild {Path.GetFileName(realTarget)}")
+                        failed.Add(companion)
+                        Continue For
+                    End If
+                    If companion.EndsWith(".xmp", StringComparison.OrdinalIgnoreCase) Then
+                        ' Meldet selbst, was nicht mitkam.
+                        CarryOne(companion, target, moveFiles, removeSourceIfSame:=moveFiles, failed:=failed)
+                    Else
+                        CarryDataFile(companion, target, moveFiles, failed)
+                    End If
+                    If moveFiles AndAlso Not File.Exists(companion) Then NoteInBatch(companion, added:=False)
+                    If File.Exists(target) Then NoteInBatch(target, added:=True)
+                Catch ex As FileNotFoundException
+                    ' Inzwischen von aussen entfernt: dann gibt es nichts mitzunehmen.
+                    NoteInBatch(companion, added:=False)
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Sidecar.CarryDarktable", ex)
+                    failed.Add(companion)
+                End Try
+            Next
+        End Sub
+
+        ''' <summary>Eine .dtdata ans Ziel. Liegt dort schon eine, bleibt sie: ist sie bytegleich,
+        ''' ist nichts zu tun (beim Verschieben geht die Quelle), sonst wird die Quelle gemeldet.
+        ''' Andere Fehler fliegen weiter.</summary>
+        Private Shared Sub CarryDataFile(source As String, target As String, moveFile As Boolean, failed As List(Of String))
+            If CompanionExists(target) Then
+                If Not File.ReadAllBytes(source).AsSpan().SequenceEqual(File.ReadAllBytes(target)) Then
+                    DiagnosticLogService.LogAlways("Sidecar.Accompany",
+                        $"Begleitdatei am Ziel vorhanden, nicht ueberschrieben: {Path.GetFileName(target)}")
+                    failed.Add(source)
+                    Return
+                End If
+                If moveFile Then File.Delete(source)
+                Return
+            End If
+            StagedFileTransfer.CarryFile(source, target, moveFile)
+        End Sub
+
+        ''' <summary>Die Beistelldateien der Duplikate aus darktable zu diesem Bild, wie sie daliegen
+        ''' (<see cref="DarktableDuplicateService.ExistingFor"/>). Im Stapel aus der Liste des Ordners,
+        ''' sonst aus einer Aufzaehlung der Dateien, die mit dem Stamm beginnen. Ist der Ordner nicht
+        ''' lesbar, fliegt die Ausnahme weiter; die Aufrufer melden die Datei dann.</summary>
+        Friend Shared Function ExistingDarktableFiles(imagePath As String) As List(Of String)
+            Dim folder = Path.GetDirectoryName(imagePath)
+            Dim stem = Path.GetFileNameWithoutExtension(imagePath)
+            If String.IsNullOrEmpty(folder) OrElse String.IsNullOrEmpty(stem) Then Return New List(Of String)()
+            Dim scope = _currentStemScope.Value
+            If scope Is Nothing Then
+                Return DarktableDuplicateService.ExistingFor(imagePath, Directory.EnumerateFiles(folder, stem & "*"))
+            End If
+            SyncLock scope.TargetListings
+                Dim listing As StemListing = Nothing
+                If Not scope.TargetListings.TryGetValue(folder, listing) OrElse listing.IsStale Then
+                    listing = StemListing.Read(folder)
+                    scope.TargetListings(folder) = listing
+                End If
+                Return DarktableDuplicateService.ExistingFor(imagePath, listing.Files)
+            End SyncLock
+        End Function
+
         ''' <summary>Die aufgehobenen fremden Fassungen der .fpxmp (".fpxmp.other" bis ".other4",
         ''' <see cref="PreserveOtherVersion"/>) gehen mit wie die .fpxmp, jede unter ihrem Namen
         ''' am neuen Bild. Eine vorhandene am Ziel wird nie ueberschrieben, sie wird gemeldet.</summary>
@@ -1546,6 +1643,15 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("Sidecar.AccompanyDelete", ex)
                 failed.Add(RrdataSidecarService.PathFor(rawPath))
+            End Try
+            ' Die Duplikate aus darktable samt .dtdata: ohne das Bild nutzlos, darktable selbst raeumt
+            ' sie beim Loeschen des Bildes ebenso mit weg. Wie die .xmp in den Papierkorb oder weg.
+            Try
+                companions.AddRange(ExistingDarktableFiles(rawPath))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Sidecar.AccompanyDelete", ex)
+                failed.Add(Path.Combine(If(Path.GetDirectoryName(rawPath), ""),
+                                        Path.GetFileNameWithoutExtension(rawPath) & "_NN" & Path.GetExtension(rawPath) & ".xmp"))
             End Try
             ' Die Bearbeitungsliste eines Telefons und die ausgelagerten Masken, nach der Regel der
             ' Stamm-XMP: sie gehen erst mit der letzten Datei ihres Stamms (beim Live Photo mit Bild
@@ -1734,6 +1840,19 @@ Namespace Services
             If Not File.Exists(targetPath) AndAlso Not String.Equals(sourcePath, targetPath, PathIdentity.Comparison) Then
                 Dim targetAppended = XmpSidecarService.ExistingXmpPath(targetPath & ".xmp", strict:=False)
                 If targetAppended IsNot Nothing Then Return targetAppended
+                ' Ebenso ein verwaistes Duplikat aus darktable ("neu_01.cr2.xmp" ohne "neu.cr2"):
+                ' darktable hielte es danach fuer ein Duplikat des neuen Bildes. Was der Quelle selbst
+                ' gehoert (ein Umbenennen nur der Schreibweise), geht ohnehin mit und zaehlt nicht.
+                Try
+                    Dim targetFolder = Path.GetDirectoryName(targetPath)
+                    Dim orphan = If(String.IsNullOrEmpty(targetFolder) OrElse Not Directory.Exists(targetFolder), Nothing,
+                                    ExistingDarktableFiles(targetPath).
+                                        FirstOrDefault(Function(f) DarktableDuplicateService.VersionPart(f, sourcePath) Is Nothing))
+                    If orphan IsNot Nothing Then Return orphan
+                Catch ex As Exception
+                    ' Zielordner nicht lesbar: dann scheitert der Vorgang ohnehin am Ziel selbst.
+                    DiagnosticLogService.LogException("Sidecar.UnrelatedTargetSidecar", ex)
+                End Try
             End If
             Dim sourceStem = StemXmpPathFor(sourcePath)
             Dim targetStem = StemXmpPathFor(targetPath)

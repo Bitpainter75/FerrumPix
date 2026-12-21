@@ -19246,6 +19246,12 @@ Namespace ViewModels
                 For Each rrdata In RawSidecarService.ExistingRrdataFiles(target)
                     companions.Add((rrdata, RrdataSidecarService.RenamedFor(rrdata, target, aside)))
                 Next
+                ' Ebenso die Duplikate aus darktable samt .dtdata: blieben sie, hielte darktable sie
+                ' fuer Duplikate des neuen Bildes.
+                For Each duplicate In RawSidecarService.ExistingDarktableFiles(target)
+                    Dim duplicateAside = DarktableDuplicateService.RenamedFor(duplicate, target, aside)
+                    If duplicateAside IsNot Nothing Then companions.Add((duplicate, duplicateAside))
+                Next
                 ownedStems = RawSidecarService.OwnedStemFiles(target)
                 For Each stemFile In ownedStems
                     companions.Add((stemFile, aside & ".stem" & IO.Path.GetExtension(stemFile).ToLowerInvariant()))

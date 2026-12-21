@@ -52,3 +52,6 @@
   show a horizontal scroll bar, and the opacity label of the color picker is no longer cut off in
   Russian. Cancel in the settings after Restore defaults now also brings back your choice for colors
   matched to the camera model.
+  Duplicates you made in darktable now stay with their photo: moving, copying, renaming or deleting
+  a raw file in FerrumPix takes their sidecar files along, and an existing file at the target is
+  never overwritten.
