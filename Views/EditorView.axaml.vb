@@ -2209,7 +2209,8 @@ Namespace Views
                 Case NameOf(EditorViewModel.IsMaskColorRangeMode)
                     HideColorRangeReadoutIfInactive()
                 Case NameOf(EditorViewModel.IsSelectionOverlayHidden),
-                     NameOf(EditorViewModel.IsMaskGrayscaleView)
+                     NameOf(EditorViewModel.IsMaskGrayscaleView),
+                     NameOf(EditorViewModel.IsLiftedSelectionTransforming)
                     ' Derselbe Weg wie beim Werkzeugwechsel; er legt danach das Layout neu an und
                     ' nimmt damit auch Achse und Griffe eines Verlaufs mit.
                     UpdateSelectionOverlayVisibility()
@@ -6107,7 +6108,9 @@ Namespace Views
             If overlay IsNot Nothing Then
                 ' Ausgeblendet (STRG+H) wird nur die Sichtbarkeit; Lage und Form laufen weiter mit,
                 ' damit die Ameisen beim Einblenden dort stehen, wo die Auswahl inzwischen liegt.
-                overlay.IsVisible = Not vm.IsSelectionOverlayHidden
+                ' Waehrend eines Rahmenzugs an der herausgehobenen Ebene zeigt allein der Rahmen die
+                ' neue Lage; die Auswahl folgt erst beim Loslassen (IsLiftedSelectionTransforming).
+                overlay.IsVisible = Not vm.IsSelectionOverlayHidden AndAlso Not vm.IsLiftedSelectionTransforming
                 overlay.ShapeMode = vm.SelectionShapeMode
                 overlay.CombineMode = "New"
                 overlay.EdgePoints = maskEdgePoints
@@ -6588,7 +6591,8 @@ Namespace Views
                                                                          Not HidesMaskOverlay(vm)
             ElseIf showSelection Then
                 If maskOverlay IsNot Nothing Then maskOverlay.IsVisible = False
-                If overlay IsNot Nothing Then overlay.IsVisible = Not vm.IsSelectionOverlayHidden
+                If overlay IsNot Nothing Then overlay.IsVisible = Not vm.IsSelectionOverlayHidden AndAlso
+                                                                 Not vm.IsLiftedSelectionTransforming
             Else
                 HideCurrentSelectionOverlay()
             End If

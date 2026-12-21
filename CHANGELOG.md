@@ -122,9 +122,15 @@
   percent of the picture. On a very small frame the handles move outward so each one can still be
   grabbed, and the handles of a layer win over a selection lying underneath.
 
-- **No old outline after resizing moved content.** Resizing or rotating content you moved out of a
-  selection no longer leaves the marching ants of the selection behind in their old size; only the
-  frame of the layer remains. Undo brings the selection back together with the old size.
+- **The selection follows moved content.** When you move, resize, rotate or flip content you moved
+  out of a selection, at its frame or with the number fields, the selection now transforms with it
+  instead of staying behind in its old size. The next drag inside it still moves the same content,
+  and undo brings layer and selection back together.
+
+- **Undo right after cutting from a layer.** Undo and redo now wait the moment it takes to cut a hole
+  into a picture layer, when moving selection content out of it or cutting it out. Before, an undo
+  in that moment could lose the hole, and redo brought the content back with the original still
+  whole underneath.
 
 - **Faster batch moves in big folders.** Moving, copying or deleting many photos in a folder with
   thousands of files no longer takes up to a minute while FerrumPix looks for their sidecar files.

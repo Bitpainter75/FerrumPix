@@ -18973,14 +18973,15 @@ Namespace ViewModels
                 ' Solange ein Region-Commit in der Hintergrund-Queue läuft, ist Undo gesperrt:
                 ' der Undo-Eintrag des laufenden Zugs hat seinen Pixel-Patch noch nicht - ein
                 ' Undo JETZT stellte nur die Regler zurück, die Pixel kämen danach trotzdem an
-                ' (keine Aktionen, solange das Bild nicht final ist).
-                Return _undoStack.Count > 0 AndAlso _pendingWorkingCommits = 0
+                ' (keine Aktionen, solange das Bild nicht final ist). Dasselbe fuer ein Loch in
+                ' einer Bildebene und den Ausschnitt beim Herausheben (HistoryWaitsForPendingWork).
+                Return _undoStack.Count > 0 AndAlso Not HistoryWaitsForPendingWork()
             End Get
         End Property
 
         Public ReadOnly Property CanRedo As Boolean
             Get
-                Return _redoStack.Count > 0 AndAlso _pendingWorkingCommits = 0
+                Return _redoStack.Count > 0 AndAlso Not HistoryWaitsForPendingWork()
             End Get
         End Property
 
@@ -24359,10 +24360,9 @@ Namespace ViewModels
             ' entsteht VOR der ersten Änderung, danach ist das Aufzeichnen bis zum Loslassen still.
             PushUndo(SelectedObjectKindLabel() & ": " & LocalizationService.T(handle))
             _suppressUndoCapture = True
-            ' Nach dem Schnappschuss und bei stillem Aufzeichnen: eine Auswahl, die noch auf der eben
-            ' herausgehobenen Ebene liegt, passt nach Groesse, Drehung oder Lage nicht mehr zu ihr und
-            ' geht im selben Schritt weg.
-            DropSelectionOfLiftedLayerForFrameEdit()
+            ' Nach dem Schnappschuss: liegt die Auswahl noch auf der eben herausgehobenen Ebene,
+            ' wandert sie mit dem Zug mit. Umgerechnet wird beim Loslassen, im selben Schritt.
+            ArmLiftedSelectionFollowForFrameEdit()
             _groupDragRotationTotal = 0
             ' Startbox merken, sobald IRGENDEINE Maske mitwandern muss - die einer mitmarkierten
             ' Korrektur wie die Ebenenmaske eines einzelnen Objekts.
@@ -24524,6 +24524,9 @@ Namespace ViewModels
             For Each a In _annotations
                 If a IsNot Nothing Then a.MaskAnchor = Nothing
             Next
+            ' Die Auswahl der herausgehobenen Ebene folgt ihr, solange das Aufzeichnen noch still
+            ' ist: sie gehoert zum Schritt des Zuges.
+            FinishLiftedSelectionFollowForFrameEdit()
             LogMaskFollowState("dragEnde")
             ' Das beim Zug aufgeschobene volle Laden des Objektpanels (AfterGroupTransform).
             If _annotationPanelReloadPending Then
@@ -28312,7 +28315,7 @@ Namespace ViewModels
         Public Sub JumpToHistoryStep(target As Integer)
             If target < 0 Then Return
             ' Waehrend ein Region-Commit laeuft, sind beide Richtungen gesperrt (siehe CanUndo).
-            If _pendingWorkingCommits > 0 Then Return
+            If HistoryWaitsForPendingWork() Then Return
             ' JEDER SCHRITT BAUT DIE LISTE NEU AUF und meldet dabei den neuen Stand. Die Liste in der
             ' Ansicht schreibt ihre Auswahl zurueck, und das landete mitten im laufenden Sprung
             ' wieder hier - ein Sprung ueber drei Schritte rief sich selbst dreimal. Das Ergebnis
@@ -28912,7 +28915,7 @@ Namespace ViewModels
             EndSliderUndoGesture()
             EndPresetAmount()
             ' Auch Tastatur-Pfade (Strg+Z) respektieren die Commit-Sperre - siehe CanUndo.
-            If _undoStack.Count = 0 OrElse _pendingWorkingCommits > 0 Then Return
+            If _undoStack.Count = 0 OrElse HistoryWaitsForPendingWork() Then Return
             CommitSelectionAdjustModeToModel()
             ResetUndoCapture()
             _lastPushedUndoEntry = Nothing
@@ -29172,7 +29175,7 @@ Namespace ViewModels
         Private Sub RedoAction()
             EndSliderUndoGesture()
             EndPresetAmount()
-            If _redoStack.Count = 0 OrElse _pendingWorkingCommits > 0 Then Return
+            If _redoStack.Count = 0 OrElse HistoryWaitsForPendingWork() Then Return
             CommitSelectionAdjustModeToModel()
             ResetUndoCapture()
             _lastPushedUndoEntry = Nothing
@@ -34217,6 +34220,10 @@ Namespace ViewModels
             Dim maskOldW = CDbl(a.WidthPixels), maskOldH = CDbl(a.HeightPixels)
             Dim maskOldRot = CDbl(a.RotationDegrees)
             Dim maskOldFlipH = a.FlipHorizontal, maskOldFlipV = a.FlipVertical
+            ' Ebenso fuer die Auswahl einer herausgehobenen Ebene: liegt sie VOR dieser Aenderung
+            ' noch auf ihr, folgt sie der neuen Lage (Zahlenfelder des Panels, Ausrichten).
+            Dim liftFollowFrom As LiftedLayerFrame? = Nothing
+            If geometrieFrei Then liftFollowFrom = LiftedSelectionFollowStart(a)
             ' Der Anker, der GLEICH gilt - nicht der, der noch am Objekt steht. Er entscheidet mit,
             ' ob die Bilddrehung aus dem Anzeigewinkel herausgerechnet wird, und wird zwei Zeilen
             ' weiter unten ohnehin geschrieben.
@@ -34246,6 +34253,7 @@ Namespace ViewModels
                 ApplyObjectMaskGeometryDelta(a, maskOldX, maskOldY, maskOldW, maskOldH,
                                              maskOldRot, maskOldFlipH, maskOldFlipV)
             End If
+            If liftFollowFrom.HasValue Then FollowLiftedSelectionAfterPanelEdit(liftFollowFrom.Value)
             a.FillKind = _annotationFillKind
             a.TextPathKind = _annotationTextPathKind
             a.TextPathInverted = _annotationTextPathInverted
