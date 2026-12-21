@@ -15277,4 +15277,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Показать или скрыть сравнение. Средняя кнопка мыши центрирует разделитель в видимой области. Удерживайте X, чтобы вместо результата показать выбранный снимок</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Не удалось сохранить рабочее состояние в файле; его нельзя будет снова открыть в режиме "Объединить".</value>
+  </data>
 </root>

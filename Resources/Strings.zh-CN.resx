@@ -15235,4 +15235,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>显示或隐藏比较视图。鼠标中键将分隔线置于可见画面的中央。按住 X 显示所选照片而非结果</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>无法将工作状态记录到文件中；无法在合并中再次打开。</value>
+  </data>
 </root>

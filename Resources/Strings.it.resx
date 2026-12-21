@@ -15237,4 +15237,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Mostra o nascondi il confronto. Il pulsante centrale del mouse centra il divisore nella parte visibile dell'immagine. Tieni premuto X per vedere lo scatto scelto invece del risultato</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Lo stato di lavoro non è stato salvato nel file; non potrà essere riaperto in Unisci.</value>
+  </data>
 </root>

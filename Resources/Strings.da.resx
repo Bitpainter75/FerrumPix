@@ -15277,4 +15277,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Vis eller skjul sammenligningen. Den midterste museknap centrerer deleren i det synlige udsnit. Hold X nede for at vise det valgte billede i stedet for resultatet</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Arbejdstilstanden kunne ikke gemmes i filen; den kan ikke åbnes igen i Flet.</value>
+  </data>
 </root>

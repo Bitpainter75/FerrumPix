@@ -15277,4 +15277,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Näytä tai piilota vertailu. Hiiren keskipainike keskittää jakajan näkyvälle alueelle. Pidä X painettuna, niin valittu kuva näkyy tuloksen sijaan</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Työn tilaa ei voitu tallentaa tiedostoon; sitä ei voi avata uudelleen Yhdistä-näkymässä.</value>
+  </data>
 </root>

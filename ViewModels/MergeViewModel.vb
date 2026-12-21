@@ -400,6 +400,13 @@ Namespace ViewModels
         Friend Property HaloProtection As Boolean
         Friend Property HaloRadius As Double
         Friend Property SmoothFeaturelessPercent As Double
+        ''' <summary>Entrauschen, Startrezept und Zuschnitt auf den gemeinsamen Bereich, wie sie beim Lauf
+        ''' galten; fuer den Arbeitsstand im gespeicherten Ergebnis (Stufe V5).</summary>
+        Friend Property DenoiseMode As String = ""
+        Friend Property DenoiseStrength As Integer
+        Friend Property DenoiseGrain As Integer
+        Friend Property AutoStartRecipe As Boolean
+        Friend Property CropToCommon As Boolean
 
         Private _isBrushSource As Boolean
         Private _canServeAsSource As Boolean
@@ -4200,7 +4207,9 @@ Namespace ViewModels
                 .LastHdr = _lastHdr, .LastStack = _lastStack, .MapPaths = _mapPaths.ToList(),
                 .Reference = reference, .Blend = _blendMethod, .GhostLevel = _ghostLevel, .GhostBasePath = _ghostBasePath,
                 .CropRect = _cropRect, .HaloProtection = _haloProtection, .HaloRadius = _haloRadius,
-                .SmoothFeaturelessPercent = _smoothFeaturelessPercent}
+                .SmoothFeaturelessPercent = _smoothFeaturelessPercent,
+                .DenoiseMode = _denoiseMode, .DenoiseStrength = _denoiseStrength, .DenoiseGrain = _denoiseGrain,
+                .AutoStartRecipe = _autoStartRecipe, .CropToCommon = _cropToCommon}
             ' Mit den Masken der frueheren Ergebnisse als Pinselquelle (Schluessel ist ihre Datei).
             For Each row In Rows.Concat(Checkpoints.Where(Function(c) c.SourceRow IsNot Nothing).Select(Function(c) c.SourceRow))
                 If row.IsIncluded AndAlso Not row.IsResultSource Then checkpoint.Included.Add(row.Source.Path)
@@ -5467,8 +5476,13 @@ Namespace ViewModels
             Dim width = _resultPixelWidth
             Dim height = _resultPixelHeight
             Dim crop = CropPixelRect()
+            ' Der Arbeitsstand (Stufe V5) kommt im selben atomaren Schreiben in die Datei.
+            Dim session = BuildSession(_currentCheckpoint, target)
+            Dim withSession = False
             Dim written = Await Task.Run(Function()
-                                             If Not CopyResult(source, target) Then Return False
+                                             Dim patch = If(session Is Nothing, Nothing, MergeSessionFile.PreparePatch(source, session))
+                                             withSession = patch IsNot Nothing
+                                             If Not CopyResult(source, target, patch) Then Return False
                                              ' Der Zuschnitt geht nur ins Rezept; die Datei behaelt die volle Flaeche.
                                              If crop.HasValue Then start = StartRecipeWithCrop(start, target, crop.Value, width, height)
                                              HdrMergeService.AdoptSourceData(target, paths, start, width, height)
@@ -5490,6 +5504,9 @@ Namespace ViewModels
                 Dim outcome = If(_lastHdr, New HdrMergeOutcome())
                 outcome.TargetPath = target
                 message = HdrResultText(outcome)
+            End If
+            If Not withSession Then
+                message &= Environment.NewLine & LocalizationService.T("Der Arbeitsstand konnte nicht in der Datei vermerkt werden; sie lässt sich nicht wieder im Zusammenfügen öffnen.")
             End If
             StatusText = message
             Me.RaisePropertyChanged(NameOf(TargetText))
@@ -5549,15 +5566,14 @@ Namespace ViewModels
             Return target
         End Function
 
-        ''' <summary>Kopiert die gerechnete Datei atomar ans Ziel; ein Fehler hinterlaesst dort nichts.</summary>
-        Friend Shared Function CopyResult(source As String, target As String) As Boolean
+        ''' <summary>Kopiert die gerechnete Datei atomar ans Ziel, mit dem vorbereiteten Arbeitsstand
+        ''' (<see cref="MergeSessionFile.PreparePatch"/>, Nothing: reine Kopie); ein Fehler hinterlaesst
+        ''' dort nichts.</summary>
+        Friend Shared Function CopyResult(source As String, target As String,
+                                          Optional patch As MergeSessionFile.SessionPatch = Nothing) As Boolean
             If String.IsNullOrEmpty(source) OrElse Not File.Exists(source) Then Return False
             Return ImageProcessor.WriteFileAtomic(target,
-                Sub(stream)
-                    Using input = File.OpenRead(source)
-                        input.CopyTo(stream)
-                    End Using
-                End Sub)
+                Sub(stream) MergeSessionFile.CopyWithSession(source, stream, patch))
         End Function
 
         ' ── Verlassen ─────────────────────────────────────────────────────────

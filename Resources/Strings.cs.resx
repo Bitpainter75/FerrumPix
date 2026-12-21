@@ -15277,4 +15277,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Zobrazit nebo skrýt porovnání. Prostřední tlačítko myši vystředí dělicí čáru ve viditelném výřezu. Podržením X se místo výsledku zobrazí vybraný snímek</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Stav práce se nepodařilo uložit do souboru; nelze jej znovu otevřít v nástroji Sloučit.</value>
+  </data>
 </root>

@@ -15277,4 +15277,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Vergelijking tonen of verbergen. De middelste muisknop centreert de scheiding in het zichtbare deel van de afbeelding. Houd X ingedrukt om de gekozen opname te tonen in plaats van het resultaat</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>De werkstatus kon niet in het bestand worden vastgelegd; het kan niet opnieuw worden geopend in Samenvoegen.</value>
+  </data>
 </root>

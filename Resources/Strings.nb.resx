@@ -15277,4 +15277,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Vis eller skjul sammenligningen. Midtre museknapp sentrerer deleren i det synlige utsnittet. Hold X nede for å vise det valgte bildet i stedet for resultatet</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Arbeidstilstanden kunne ikke lagres i filen; den kan ikke åpnes igjen i Slå sammen.</value>
+  </data>
 </root>

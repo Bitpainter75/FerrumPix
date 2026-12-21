@@ -15277,4 +15277,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Visa eller dölj jämförelsen. Mittenknappen centrerar delaren i det synliga utsnittet. Håll ned X för att visa den valda bilden i stället för resultatet</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Arbetsläget kunde inte sparas i filen; den kan inte öppnas igen i Slå ihop.</value>
+  </data>
 </root>

@@ -15281,4 +15281,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Tampilkan atau sembunyikan perbandingan. Tombol tengah tetikus menengahkan pemisahnya pada bagian gambar yang terlihat. Tahan X untuk menampilkan bidikan terpilih alih-alih hasilnya</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Status kerja tidak dapat disimpan di dalam file; file ini tidak dapat dibuka lagi di Gabungkan.</value>
+  </data>
 </root>

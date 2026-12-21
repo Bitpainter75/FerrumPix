@@ -15237,4 +15237,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Mostrar u ocultar la comparación. El botón central del ratón centra el divisor en la parte visible de la imagen. Mantén pulsada X para ver la toma elegida en lugar del resultado</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>No se pudo guardar el estado de trabajo en el archivo; no se podrá volver a abrir en Combinar.</value>
+  </data>
 </root>

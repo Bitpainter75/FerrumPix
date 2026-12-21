@@ -15281,4 +15281,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>Karşılaştırmayı gösterir ya da gizler. Orta fare düğmesi ayırıcıyı fotoğrafın görünen bölümünde ortalar. X basılı tutulduğunda sonuç yerine seçili çekim gösterilir</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>Çalışma durumu dosyaya kaydedilemedi; Birleştir içinde yeniden açılamaz.</value>
+  </data>
 </root>

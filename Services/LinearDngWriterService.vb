@@ -586,12 +586,15 @@ Namespace Services
         Private Shared ReadOnly MergedOrigins As New HashSet(Of String)({"hdr", "pano", "stack"}, StringComparer.OrdinalIgnoreCase)
 
         ''' <summary>Ist diese Datei eine eigene lineare DNG aus einem Zusammenfuegen mehrerer Aufnahmen
-        ''' (Art im Herkunftsfeld "hdr", "pano" oder "stack")?</summary>
+        ''' (Art im Herkunftsfeld "hdr", "pano" oder "stack")? Ebenso jedes gespeicherte Ergebnis der
+        ''' Arbeitsflaeche mit Arbeitsstand (<see cref="MergeSessionFile"/>), also auch das TIFF aus
+        ''' fertigen Bildern.</summary>
         Friend Shared Function IsMergedResult(directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
             If directories Is Nothing Then Return False
             Try
                 For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
                     Dim meta = xmp.XmpMeta
+                    If MergeSessionFile.HasMarker(meta) Then Return True
                     If String.IsNullOrEmpty(meta?.GetProperty(OwnNamespace, "Version")?.Value) Then Continue For
                     Dim origin = If(meta.GetProperty(OwnNamespace, "Origin")?.Value, "")
                     Return MergedOrigins.Contains(origin)

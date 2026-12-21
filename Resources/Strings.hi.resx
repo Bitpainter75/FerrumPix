@@ -15281,4 +15281,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>तुलना दिखाता या छिपाता है। माउस का बीच वाला बटन विभाजक को तस्वीर के दिखने वाले हिस्से के बीच में ले आता है। X दबाए रखने पर परिणाम की जगह चुनी गई तस्वीर दिखती है</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>कार्य की स्थिति फ़ाइल में दर्ज नहीं की जा सकी; इसे मिलाएँ में दोबारा नहीं खोला जा सकता।</value>
+  </data>
 </root>

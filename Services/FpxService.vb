@@ -73,6 +73,20 @@ Namespace Services
             }
         End Function
 
+        ''' <summary>Eine einzelne Maske des Editors samt Bestandteilen als JSON, mit denselben Regeln
+        ''' wie im Rezept (Raster als PNG). Fuer den Arbeitsstand der Arbeitsflaeche in ihrem Ergebnis.</summary>
+        Friend Shared Function SerializeMask(mask As ImageMask) As String
+            If mask Is Nothing Then Return ""
+            Return JsonSerializer.Serialize(mask, JsonOptions)
+        End Function
+
+        ''' <summary>Gegenstueck zu <see cref="SerializeMask"/>; Nothing bei leerem Text. Ungueltiges
+        ''' JSON wirft eine JsonException, der Aufrufer meldet sie.</summary>
+        Friend Shared Function DeserializeMask(json As String) As ImageMask
+            If String.IsNullOrWhiteSpace(json) Then Return Nothing
+            Return JsonSerializer.Deserialize(Of ImageMask)(json, JsonOptions)
+        End Function
+
         ''' <summary>Rezept-JSON fuer den RAW-Sidecar (RawSidecarService): exakt dieselben
         ''' Serialisierungsregeln wie im .fpx-Buendel, damit beide Formate nie auseinanderdriften.</summary>
         Friend Shared Function SerializeAdjustments(adjustments As ImageAdjustments) As String

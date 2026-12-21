@@ -15277,4 +15277,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>比較を表示または非表示にします。マウスの中ボタンで仕切りを表示範囲の中央に合わせます。X を押している間は結果の代わりに選択したショットを表示します</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>作業状態をファイルに記録できませんでした。合成で再び開くことはできません。</value>
+  </data>
 </root>

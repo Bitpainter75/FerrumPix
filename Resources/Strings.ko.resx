@@ -15281,4 +15281,7 @@
   <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
     <value>비교를 보이거나 숨깁니다. 가운데 마우스 단추는 사진의 보이는 부분에서 분할선을 가운데로 옮깁니다. X를 누르고 있으면 결과 대신 선택한 사진이 보입니다</value>
   </data>
+  <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
+    <value>작업 상태를 파일에 기록하지 못했습니다. 병합에서 다시 열 수 없습니다.</value>
+  </data>
 </root>
