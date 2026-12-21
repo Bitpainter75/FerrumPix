@@ -276,6 +276,26 @@ Namespace ViewModels
             End Get
         End Property
 
+        Private _trendText As String = ""
+
+        ''' <summary>Nach einem Lauf (Fahrplan Punkt 11a): Massstab und Versatz der Mitte gegen die
+        ''' Bezugsaufnahme (MergeAlignmentTrend); leer ohne Lauf.</summary>
+        Public Property TrendText As String
+            Get
+                Return _trendText
+            End Get
+            Set(value As String)
+                Me.RaiseAndSetIfChanged(_trendText, If(value, ""))
+                Me.RaisePropertyChanged(NameOf(HasTrend))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasTrend As Boolean
+            Get
+                Return _trendText.Length > 0
+            End Get
+        End Property
+
         Private _alignmentOffset As MergeAlignmentOffset
 
         ''' <summary>Von Hand nachgestellte Lage (Fahrplan Punkt 8) in Punkten des vollen Bildes, nach
@@ -1668,6 +1688,21 @@ Namespace ViewModels
             End Set
         End Property
 
+        Private _holdShot As Boolean
+
+        ''' <summary>Solange X gehalten wird (Fahrplan Punkt 11a): die gewaehlte Aufnahme allein statt
+        ''' des Ergebnisses, ohne Teiler; beim Loslassen wieder wie vorher.</summary>
+        Public Property HoldShot As Boolean
+            Get
+                Return _holdShot
+            End Get
+            Set(value As Boolean)
+                If _holdShot = value Then Return
+                Me.RaiseAndSetIfChanged(_holdShot, value)
+                RaiseStageChanged()
+            End Set
+        End Property
+
         ''' <summary>Lage des Teilers als Anteil der Bildbreite, 0 bis 1; geklemmt setzt sie die Ansicht.</summary>
         Public Property ComparePosition As Double
             Get
@@ -1681,21 +1716,22 @@ Namespace ViewModels
         ''' <summary>Steht gerade ein Vergleich (Ergebnis und Aufnahme da, Vergleich an)?</summary>
         Public ReadOnly Property IsComparing As Boolean
             Get
-                Return _showCompare AndAlso _resultBitmap IsNot Nothing AndAlso _shotBitmap IsNot Nothing
+                Return _showCompare AndAlso Not _holdShot AndAlso _resultBitmap IsNot Nothing AndAlso _shotBitmap IsNot Nothing
             End Get
         End Property
 
-        ''' <summary>Die Aufnahme ist zu sehen: allein ohne Ergebnis, sonst links des Teilers.</summary>
+        ''' <summary>Die Aufnahme ist zu sehen: allein ohne Ergebnis oder solange X gehalten wird, sonst
+        ''' links des Teilers.</summary>
         Public ReadOnly Property IsBeforeLayerVisible As Boolean
             Get
-                Return _shotBitmap IsNot Nothing AndAlso (_resultBitmap Is Nothing OrElse _showCompare)
+                Return _shotBitmap IsNot Nothing AndAlso (_resultBitmap Is Nothing OrElse _showCompare OrElse _holdShot)
             End Get
         End Property
 
         ''' <summary>Die Zeile ueber der Buehne: mit Vergleich beide Namen, sonst der des Gezeigten.</summary>
         Public ReadOnly Property StageCaption As String
             Get
-                If _resultBitmap Is Nothing Then Return ShotCaption
+                If _resultBitmap Is Nothing OrElse (_holdShot AndAlso _shotBitmap IsNot Nothing) Then Return ShotCaption
                 If IsComparing Then Return ShotCaption & "  |  " & ResultCaption
                 Return ResultCaption
             End Get
@@ -2397,7 +2433,7 @@ Namespace ViewModels
                         If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
                                                             SkippedSourcesNote(outcome.SkippedResultLayers))
                         If success AndAlso outcome.Result IsNot Nothing Then
-                            MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
+                            MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
                         End If
                     Else
                         Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
@@ -2416,7 +2452,7 @@ Namespace ViewModels
                         If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
                                                             SkippedSourcesNote(outcome.SkippedResultLayers))
                         If success AndAlso outcome.Result IsNot Nothing Then
-                            MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
+                            MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
                         End If
                     End If
                     If cancel.IsCancellationRequested OrElse cancelled Then
@@ -4698,12 +4734,33 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(HasShotsWithoutSharpness))
         End Sub
 
-        ''' <summary>Setzt in der Liste den Hinweis an den Aufnahmen, deren Ausrichtung unsicher blieb,
-        ''' und nimmt ihn an allen anderen weg.</summary>
-        Private Sub MarkAlignment(failedPaths As IEnumerable(Of String))
-            Dim failed = New HashSet(Of String)(If(failedPaths, Enumerable.Empty(Of String)()), StringComparer.Ordinal)
+        ''' <summary>Setzt in der Liste den Hinweis an den Aufnahmen, deren Ausrichtung unsicher blieb oder
+        ''' deren Lage gegen die vorige springt, und den Verlauf von Massstab und Versatz
+        ''' (MergeAlignmentTrend, Fahrplan Punkt 11a); nimmt beides an allen anderen weg.
+        ''' <paramref name="frames"/>: Pfad, Abbildung samt Lage von Hand, gescheitert; in der
+        ''' Reihenfolge des Laufs.</summary>
+        Private Sub MarkAlignment(frames As IReadOnlyList(Of (Path As String, Transform As Double(), Failed As Boolean)))
+            Dim byPath As New Dictionary(Of String, (Entry As MergeAlignmentTrend.Entry, Failed As Boolean))(StringComparer.Ordinal)
+            Dim size = Rows.Select(Function(r) r.Source).FirstOrDefault(Function(s) s IsNot Nothing AndAlso s.Width > 0)
+            If frames IsNot Nothing AndAlso size IsNot Nothing Then
+                Dim trend = MergeAlignmentTrend.Compute(frames.Select(Function(f) f.Transform).ToList(), size.Width, size.Height)
+                For i = 0 To frames.Count - 1
+                    byPath(frames(i).Path) = (trend(i), frames(i).Failed)
+                Next
+            End If
             For Each row In Rows
-                row.AlignmentText = If(failed.Contains(row.Source.Path), LocalizationService.T("Ausrichtung unsicher"), "")
+                Dim found As (Entry As MergeAlignmentTrend.Entry, Failed As Boolean) = Nothing
+                If Not byPath.TryGetValue(row.Source.Path, found) Then
+                    row.AlignmentText = ""
+                    row.TrendText = ""
+                    Continue For
+                End If
+                row.AlignmentText = If(found.Failed, LocalizationService.T("Ausrichtung unsicher"),
+                                       If(found.Entry.IsJump, LocalizationService.T("Sprung in der Lage zur vorigen Aufnahme"), ""))
+                row.TrendText = String.Format(LocalizationService.T("Maßstab {0} %, Mitte X {1}, Y {2}"),
+                                              ((found.Entry.Scale - 1.0) * 100.0).ToString("+0.00;-0.00;0.00", CultureInfo.CurrentCulture),
+                                              found.Entry.OffsetX.ToString("0.0", CultureInfo.CurrentCulture),
+                                              found.Entry.OffsetY.ToString("0.0", CultureInfo.CurrentCulture))
             Next
         End Sub
 
@@ -5317,6 +5374,7 @@ Namespace ViewModels
             RaiseCropChanged()
             For Each row In Rows
                 row.AlignmentText = ""
+                row.TrendText = ""
             Next
             _currentCheckpoint = Nothing
             For Each checkpoint In Checkpoints

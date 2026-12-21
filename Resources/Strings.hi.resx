@@ -15272,4 +15272,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>लेयर्स निर्यात हुईं: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>पिछली तस्वीर से स्थिति में उछाल</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>पैमाना {0} %, केंद्र X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>तुलना दिखाता या छिपाता है। माउस का बीच वाला बटन विभाजक को तस्वीर के दिखने वाले हिस्से के बीच में ले आता है। X दबाए रखने पर परिणाम की जगह चुनी गई तस्वीर दिखती है</value>
+  </data>
 </root>

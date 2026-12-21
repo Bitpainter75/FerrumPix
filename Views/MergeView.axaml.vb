@@ -117,7 +117,7 @@ Namespace Views
             Select Case e.PropertyName
                 Case NameOf(MergeViewModel.ZoomFactor), NameOf(MergeViewModel.ViewCenterX), NameOf(MergeViewModel.ViewCenterY),
                      NameOf(MergeViewModel.ShotBitmap), NameOf(MergeViewModel.ResultBitmap),
-                     NameOf(MergeViewModel.ShowCompare), NameOf(MergeViewModel.ComparePosition)
+                     NameOf(MergeViewModel.ShowCompare), NameOf(MergeViewModel.ComparePosition), NameOf(MergeViewModel.HoldShot)
                     Dispatcher.UIThread.Post(AddressOf ApplyView, DispatcherPriority.Render)
                 Case NameOf(MergeViewModel.GradientGeometry)
                     PositionGradientOverlays()
@@ -762,7 +762,7 @@ Namespace Views
         ''' <summary>ESC fuehrt zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
         ''' Ergebnis); BILD HOCH und BILD RUNTER waehlen die vorige oder naechste Aufnahme; O schaltet die
         ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); P die Pinselvorschau; D die
-        ''' Differenz; C den Zuschnitt; A den Bereich fuer die Ausrichtung; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.</summary>
+        ''' Differenz; C den Zuschnitt; A den Bereich fuer die Ausrichtung; X gehalten zeigt die Aufnahme statt des Ergebnisses; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.</summary>
         Private Sub OnMergeKeyDown(sender As Object, e As KeyEventArgs)
             Dim model = _model
             If model Is Nothing Then Return
@@ -838,6 +838,12 @@ Namespace Views
                         model.NudgeSelectedShot(dx, dy)
                         e.Handled = True
                     End If
+                Case Key.X
+                    ' X gehalten zeigt die Aufnahme statt des Ergebnisses (Fahrplan Punkt 11a).
+                    If e.KeyModifiers = KeyModifiers.None Then
+                        model.HoldShot = True
+                        e.Handled = True
+                    End If
                 Case Key.D0, Key.NumPad0, Key.F
                     ' F wie im Editor: einpassen.
                     If e.KeyModifiers = KeyModifiers.None Then
@@ -854,6 +860,15 @@ Namespace Views
                         e.Handled = True
                     End If
             End Select
+        End Sub
+
+        ''' <summary>Loslassen von X (oder Fokus weg) zeigt wieder das Ergebnis.</summary>
+        Private Sub OnMergeKeyUp(sender As Object, e As KeyEventArgs)
+            If e.Key = Key.X AndAlso _model IsNot Nothing Then _model.HoldShot = False
+        End Sub
+
+        Private Sub OnMergeLostFocus(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
+            If _model IsNot Nothing AndAlso Not IsKeyboardFocusWithin Then _model.HoldShot = False
         End Sub
 
     End Class

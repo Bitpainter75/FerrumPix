@@ -55,7 +55,10 @@
   pointer shows above the stage, and the brush can stop at edges like in the editor, comparing
   colors in the shot the mask belongs to. After merging, each shot in the list shows its share of
   the result; in a focus stack the list also points out gaps in sharpness between neighbouring shots
-  and shots at the start or end that are nowhere sharp, which one click leaves out.
+  and shots at the start or end that are nowhere sharp, which one click leaves out. Each shot also
+  shows its scale and how far its centre moved, and a shot whose position jumps against the
+  previous one, for example after a knock against the tripod, is marked. Holding X shows the chosen
+  shot on its own instead of the result.
   A difference view (D) shows how the chosen shot differs from the reference shot, so a shot that
   is not lined up well stands out with bright double edges; it can then be moved by hand in whole
   or tenths of a pixel, with the arrow keys or two sliders. The correction stays with the shot for

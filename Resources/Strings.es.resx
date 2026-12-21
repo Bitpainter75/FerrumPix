@@ -15228,4 +15228,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>Capas exportadas: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>Salto de posición respecto a la toma anterior</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>Escala {0} %, centro X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>Mostrar u ocultar la comparación. El botón central del ratón centra el divisor en la parte visible de la imagen. Mantén pulsada X para ver la toma elegida en lugar del resultado</value>
+  </data>
 </root>

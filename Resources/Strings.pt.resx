@@ -15227,4 +15227,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>Camadas exportadas: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>Salto de posição em relação à fotografia anterior</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>Escala {0} %, centro X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>Mostrar ou ocultar a comparação. O botão do meio do rato centra o divisor na parte visível da imagem. Mantenha X premida para ver a fotografia escolhida em vez do resultado</value>
+  </data>
 </root>

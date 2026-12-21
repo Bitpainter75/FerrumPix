@@ -15226,4 +15226,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>已导出图层：{0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>相对上一张照片位置跳变</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>缩放 {0} %，中心 X {1}，Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>显示或隐藏比较视图。鼠标中键将分隔线置于可见画面的中央。按住 X 显示所选照片而非结果</value>
+  </data>
 </root>

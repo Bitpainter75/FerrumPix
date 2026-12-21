@@ -15272,4 +15272,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>ส่งออกเลเยอร์แล้ว: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>ตำแหน่งกระโดดจากภาพก่อนหน้า</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>มาตราส่วน {0} %, กึ่งกลาง X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>แสดงหรือซ่อนการเปรียบเทียบ ปุ่มกลางของเมาส์จะจัดเส้นแบ่งให้อยู่กึ่งกลางของส่วนภาพที่มองเห็น กด X ค้างไว้เพื่อแสดงภาพที่เลือกแทนผลลัพธ์</value>
+  </data>
 </root>

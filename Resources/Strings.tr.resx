@@ -15272,4 +15272,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>Katmanlar dışa aktarıldı: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>Önceki çekime göre konumda sıçrama</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>Ölçek {0} %, merkez X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>Karşılaştırmayı gösterir ya da gizler. Orta fare düğmesi ayırıcıyı fotoğrafın görünen bölümünde ortalar. X basılı tutulduğunda sonuç yerine seçili çekim gösterilir</value>
+  </data>
 </root>

@@ -15268,4 +15268,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>Warstwy wyeksportowane: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>Skok położenia względem poprzedniego ujęcia</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>Skala {0} %, środek X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>Pokaż lub ukryj porównanie. Środkowy przycisk myszy centruje podział w widocznym obszarze. Przytrzymaj X, aby zamiast wyniku pokazać wybrane ujęcie</value>
+  </data>
 </root>

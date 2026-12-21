@@ -15268,4 +15268,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>レイヤーを書き出しました: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>前のショットから位置が飛んでいます</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>倍率 {0} %、中心 X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>比較を表示または非表示にします。マウスの中ボタンで仕切りを表示範囲の中央に合わせます。X を押している間は結果の代わりに選択したショットを表示します</value>
+  </data>
 </root>

@@ -8,7 +8,9 @@
              Background="{DynamicResource FP.Bg.Root}"
              Focusable="True"
              FocusAdorner="{x:Null}"
-             KeyDown="OnMergeKeyDown">
+             KeyDown="OnMergeKeyDown"
+             KeyUp="OnMergeKeyUp"
+             LostFocus="OnMergeLostFocus">
 
     <!-- Die Arbeitsflaeche zum Zusammenfuegen (MergeViewModel), aufgebaut wie der Editor: oben die
          Leiste, links die Werkzeugleiste, in der Mitte die Buehne mit Aufnahme links und Ergebnis
@@ -129,7 +131,7 @@
                 <!-- Vergleich wie im Editor: Teiler zwischen Aufnahme (Vorher) und Ergebnis (Nachher). -->
                 <Button x:Name="MergeToolCompare" Classes="tool-btn-row"
                         HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Vergleich ein- oder ausblenden. Mittlere Maustaste zentriert den Teiler im sichtbaren Ausschnitt"
+                        ToolTip.Tip="Vergleich ein- oder ausblenden. Mittlere Maustaste zentriert den Teiler im sichtbaren Ausschnitt. X gehalten zeigt die gewählte Aufnahme statt des Ergebnisses"
                         PointerPressed="OnCompareButtonPointerPressed"
                         Command="{Binding ToggleCompareCommand}"
                         IsEnabled="{Binding HasResult}"
@@ -572,6 +574,11 @@
                                                FontSize="{DynamicResource FP.Font.Small}"
                                                Foreground="{DynamicResource FP.Text.Secondary}"
                                                IsVisible="{Binding HasAnalysis}" />
+                                    <!-- Verlauf von Massstab und Versatz (Fahrplan Punkt 11a); ein Sprung steht oben als Hinweis. -->
+                                    <TextBlock Classes="no-translate" Text="{Binding TrendText}"
+                                               FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Secondary}"
+                                               IsVisible="{Binding HasTrend}" />
                                     <TextBlock Classes="no-translate" Text="{Binding MaskText}"
                                                FontSize="{DynamicResource FP.Font.Small}"
                                                Foreground="{DynamicResource FP.Text.Secondary}"

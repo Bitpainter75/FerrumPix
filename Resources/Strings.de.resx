@@ -15246,4 +15246,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>Ebenen ausgegeben: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>Sprung in der Lage zur vorigen Aufnahme</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>Maßstab {0} %, Mitte X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>Vergleich ein- oder ausblenden. Mittlere Maustaste zentriert den Teiler im sichtbaren Ausschnitt. X gehalten zeigt die gewählte Aufnahme statt des Ergebnisses</value>
+  </data>
 </root>

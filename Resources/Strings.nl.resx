@@ -15268,4 +15268,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>Lagen geëxporteerd: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>Sprong in de positie ten opzichte van de vorige opname</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>Schaal {0} %, midden X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>Vergelijking tonen of verbergen. De middelste muisknop centreert de scheiding in het zichtbare deel van de afbeelding. Houd X ingedrukt om de gekozen opname te tonen in plaats van het resultaat</value>
+  </data>
 </root>

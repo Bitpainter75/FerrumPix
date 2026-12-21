@@ -15272,4 +15272,13 @@
   <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
     <value>레이어를 내보냄: {0}</value>
   </data>
+  <data name="Sprung_in_der_Lage_zur_vorigen_Aufnahme_2da7fe46" xml:space="preserve">
+    <value>이전 사진과 비교해 위치가 튑니다</value>
+  </data>
+  <data name="Ma_stab_0_Mitte_X_1_Y_2_62ba7b47" xml:space="preserve">
+    <value>배율 {0} %, 중심 X {1}, Y {2}</value>
+  </data>
+  <data name="Vergleich_ein_oder_ausblenden_Mittlere_Maustaste_cd12d005" xml:space="preserve">
+    <value>비교를 보이거나 숨깁니다. 가운데 마우스 단추는 사진의 보이는 부분에서 분할선을 가운데로 옮깁니다. X를 누르고 있으면 결과 대신 선택한 사진이 보입니다</value>
+  </data>
 </root>
