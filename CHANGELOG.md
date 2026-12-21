@@ -51,7 +51,9 @@
   states for the session, and one click brings it back with the masks and settings it was made with.
   An earlier result can also serve as a brush source, so a mask paints it into the next one, for
   example soft transitions at one edge and the sharp blend everywhere else; with the brush preview
-  (P) the source shows inside the brush circle before you paint.
+  (P) the source shows inside the brush circle before you paint. The name of the shot under the
+  pointer shows above the stage, and the brush can stop at edges like in the editor, comparing
+  colors in the shot the mask belongs to.
   The result opens cropped to the area all shots cover, shown as a frame you can adjust; the crop is
   only part of the edits, so the file keeps its full area and the crop can be widened in the editor.
 

@@ -347,9 +347,14 @@
         <Border x:Name="MergeStagePane" Grid.Row="1" Grid.Column="1" Margin="12"
                 Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6">
             <Grid RowDefinitions="Auto,*,Auto">
-                <TextBlock Classes="no-translate" Text="{Binding StageCaption}" Margin="12,8"
-                           Foreground="{DynamicResource FP.Text.Secondary}"
-                           TextTrimming="CharacterEllipsis" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="no-translate" Text="{Binding StageCaption}" Margin="12,8"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               TextTrimming="CharacterEllipsis" />
+                    <!-- Die Aufnahme unter dem Zeiger (aus der Karte), rechts in derselben Zeile. -->
+                    <TextBlock x:Name="MergeHoverShotText" Grid.Column="1" Classes="no-translate" Text="{Binding HoverShotText}" Margin="12,8"
+                               Foreground="{DynamicResource FP.Text.Primary}" />
+                </Grid>
                 <Panel x:Name="MergeStageViewport" Grid.Row="1" Margin="8" ClipToBounds="True" Background="Transparent">
                     <Panel x:Name="MergeStageCanvas">
                         <!-- Nachher: das Ergebnis und die Ebenen der Pruefung; die Karte hat Zellgroesse
@@ -768,6 +773,26 @@
                                 <icons:RoundSlider Grid.Column="1" Minimum="1" Maximum="100" DefaultValue="100" Value="{Binding BrushOpacityPercent}" Margin="0,0" />
                                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding BrushOpacityPercent, Mode=TwoWay}"
                                                          Minimum="1" Maximum="100" Increment="1" FormatString="F0" />
+                            </Grid>
+                            <!-- Der Pinsel orientiert sich am Bildinhalt wie im Editor (MaskPanel,
+                                 MaskBrushFollowsContent), verglichen an der Aufnahme der Maske; die
+                                 Toleranz erscheint nur mit dem Haken. -->
+                            <CheckBox x:Name="MergeBrushFollowsContent" Content="An Kanten halten"
+                                      IsChecked="{Binding MaskBrushFollowsContent}"
+                                      FontSize="{DynamicResource FP.Font.Small}"
+                                      ToolTip.Tip="Der Strich deckt nur, was der Farbe unter der Pinselmitte ähnelt und mit ihr zusammenhängt. Das Ergebnis erscheint beim Loslassen" />
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                  IsVisible="{Binding MaskBrushFollowsContent}">
+                                <TextBlock Text="Toleranz" Foreground="{DynamicResource FP.Text.Secondary}"
+                                           VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                                           ToolTip.Tip="Wie weit eine Farbe von der unter der Pinselmitte abweichen darf. Höher deckt mehr, niedriger hält früher an" />
+                                <icons:RoundSlider Grid.Column="1" Minimum="1" Maximum="100"
+                                                   DefaultValue="20"
+                                                   Value="{Binding MaskBrushContentTolerance}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                                         Value="{Binding MaskBrushContentTolerance, Mode=TwoWay}"
+                                                         Minimum="1" Maximum="100" Increment="1"
+                                                         FormatString="F0" />
                             </Grid>
                             <CheckBox x:Name="MergePaintPreview" IsChecked="{Binding IsPaintPreviewOn, Mode=TwoWay}"
                                       ToolTip.Tip="Zeigt im Kreis am Zeiger die Quelle über dem Ergebnis, bevor man malt (P)">

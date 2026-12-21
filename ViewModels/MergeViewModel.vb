@@ -1246,6 +1246,7 @@ Namespace ViewModels
                 RaiseGradientSettingsChanged()
                 UpdateMaskOverlay()
                 Dim ignored = LoadShotPreviewAsync(value)
+                PrefetchShotGuide()
             End Set
         End Property
 
@@ -2204,6 +2205,7 @@ Namespace ViewModels
                     If _selectedRow IsNot Nothing Then
                         Dim ignored = LoadShotPreviewAsync(_selectedRow)
                     End If
+                    PrefetchShotGuide()
                     Return True
                 Finally
                     If entered Then _mergeQueue.Release()
@@ -2697,6 +2699,62 @@ Namespace ViewModels
         Private _strokeLower As Single()
         Private _strokeOnGradient As Boolean
         Private _strokeRaiseIsAdd As Boolean
+        ' Fuer "An Kanten halten": der Stand vor dem Strich und seine Punkte auf dem Raster.
+        Private _strokeStartRaise As Single()
+        Private _strokeStartLower As Single()
+        Private ReadOnly _strokePoints As New List(Of SkiaSharp.SKPoint)()
+        Private _strokeRadiusCells As Double
+
+        Private _maskBrushFollowsContent As Boolean
+        Private _maskBrushContentTolerance As Double = 20
+
+        ''' <summary>Der Pinsel haelt an Kanten wie im Editor (EditorViewModel.MaskBrushFollowsContent): er
+        ''' deckt nur, was der Farbe unter der Pinselmitte aehnelt und mit ihr zusammenhaengt, verglichen
+        ''' an der eigenen, ausgerichteten Aufnahme der Maske (bei einem frueheren Ergebnis an dessen Bild).
+        ''' Gerechnet mit ImageProcessor.BuildContentMatchWeights beim Loslassen. Eine Einstellung des
+        ''' Werkzeugs, nicht je Aufnahme gespeichert.</summary>
+        Public Property MaskBrushFollowsContent As Boolean
+            Get
+                Return _maskBrushFollowsContent
+            End Get
+            Set(value As Boolean)
+                If _maskBrushFollowsContent = value Then Return
+                Me.RaiseAndSetIfChanged(_maskBrushFollowsContent, value)
+                If value Then PrefetchShotGuide()
+            End Set
+        End Property
+
+        ''' <summary>Wie weit eine Farbe von der unter der Pinselmitte abweichen darf, 1 bis 100, wie im Editor.</summary>
+        Public Property MaskBrushContentTolerance As Double
+            Get
+                Return _maskBrushContentTolerance
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_maskBrushContentTolerance, Math.Max(1, Math.Min(100, value)))
+            End Set
+        End Property
+
+        ''' <summary>Rechnet die Fuehrung der gewaehlten Zeile im Hintergrund vor, damit der erste Strich
+        ''' mit "An Kanten halten" nicht warten muss.</summary>
+        Private Async Sub PrefetchShotGuide()
+            ' Eine Rechnung zur Zeit: jeder Versuch zu malen, solange sie laeuft, ruft wieder hierher.
+            If _prefetchingGuide OrElse Not _maskBrushFollowsContent OrElse _selectedRow Is Nothing Then Return
+            _prefetchingGuide = True
+            Try
+                Await EnsureShotGuideAsync(_selectedRow)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.BrushGuide", ex)
+            Finally
+                _prefetchingGuide = False
+            End Try
+        End Sub
+
+        Private _prefetchingGuide As Boolean
+
+        ''' <summary>Passt die gemerkte Fuehrung noch zur Zeile?</summary>
+        Private Function HasCurrentShotGuide(row As MergeShotRow) As Boolean
+            Return row?.EdgeGuide IsNot Nothing AndAlso String.Equals(row.EdgeGuideKey, EdgeGuideKey(row), StringComparison.Ordinal)
+        End Function
 
         ''' <summary>Beginnt einen Strich auf der Maske der gewaehlten Aufnahme; merkt den alten Stand fuer
         ''' Rueckgaengig. Der Pinsel malt in den bedienten Bestandteil (ein Verlauf bekommt eine
@@ -2708,6 +2766,12 @@ Namespace ViewModels
             Dim erasing = _stageTool = MergeStageTool.MaskEraser
             Dim index = ActiveComponentIndexOf(row)
             If index < 0 AndAlso erasing AndAlso (row.Mask Is Nothing OrElse row.Mask.IsEmpty()) Then Return False
+            ' An Kanten halten braucht das Bild, an dem verglichen wird; ohne es kein blinder Strich.
+            If _maskBrushFollowsContent AndAlso Not HasCurrentShotGuide(row) Then
+                StatusText = LocalizationService.T("Bild wird für den Pinsel gelesen…")
+                PrefetchShotGuide()
+                Return False
+            End If
             PushMaskUndo(row)
             Dim shape = EnsureShape(row)
             index = ActiveComponentIndexOf(row)
@@ -2737,6 +2801,9 @@ Namespace ViewModels
                 _strokeLower = If(erasing, raster, Nothing)
             End If
             _strokeLast = Nothing
+            _strokePoints.Clear()
+            _strokeStartRaise = CType(_strokeRaise?.Clone(), Single())
+            _strokeStartLower = CType(_strokeLower?.Clone(), Single())
             RefreshMaskComponentRows()
             Return True
         End Function
@@ -2769,6 +2836,8 @@ Namespace ViewModels
             Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
             Dim radiusCells = Math.Max(0.5, _brushSize * Math.Max(w, h) / 2.0)
             Dim x = u * w, y = v * h
+            _strokePoints.Add(New SkiaSharp.SKPoint(CSng(x), CSng(y)))
+            _strokeRadiusCells = radiusCells
             If _strokeLast.HasValue Then
                 Dim dx = x - _strokeLast.Value.X, dy = y - _strokeLast.Value.Y
                 Dim distance = Math.Sqrt(dx * dx + dy * dy)
@@ -2810,12 +2879,39 @@ Namespace ViewModels
         ''' <summary>Ende des Strichs: Liste und Anzeige nachziehen; die Vorschau rechnet neu, wenn sie das
         ''' ohne Decode kann.</summary>
         Public Sub EndMaskStroke()
+            Dim row = _selectedRow
+            If _maskBrushFollowsContent AndAlso _strokeIndex >= 0 AndAlso _strokePoints.Count > 0 AndAlso HasCurrentShotGuide(row) Then
+                KeepStrokeToContent(row)
+            End If
             _strokeLast = Nothing
             _strokeIndex = -1
             _strokeRaise = Nothing
             _strokeLower = Nothing
-            Dim row = _selectedRow
+            _strokeStartRaise = Nothing
+            _strokeStartLower = Nothing
+            _strokePoints.Clear()
             If row IsNot Nothing Then AfterShapeChange(row) Else SchedulePreviewRefresh()
+        End Sub
+
+        ''' <summary>An Kanten halten beim Loslassen, wie im Editor: der Strich wirkt je Rasterpunkt nur so
+        ''' weit, wie ImageProcessor.BuildContentMatchWeights ihm an der Fuehrung der Zeile Gewicht gibt;
+        ''' der Rest geht auf den Stand vor dem Strich zurueck.</summary>
+        Private Sub KeepStrokeToContent(row As MergeShotRow)
+            Dim guide = row.EdgeGuide
+            Dim w = guide.Width, h = guide.Height
+            Dim weights = ImageProcessor.BuildContentMatchWeights(guide, New SkiaSharp.SKRectI(0, 0, w, h), _strokePoints,
+                                                                  CSng(_strokeRadiusCells), CSng(_maskBrushContentTolerance / 100.0),
+                                                                  contiguous:=True)
+            If weights Is Nothing Then Return
+            For Each pair In {(Stroked:=_strokeRaise, Start:=_strokeStartRaise), (Stroked:=_strokeLower, Start:=_strokeStartLower)}
+                If pair.Stroked Is Nothing OrElse pair.Start Is Nothing OrElse pair.Stroked.Length <> weights.Length Then Continue For
+                For p = 0 To weights.Length - 1
+                    pair.Stroked(p) = pair.Start(p) + (pair.Stroked(p) - pair.Start(p)) * (weights(p) / 255.0F)
+                Next
+            Next
+            CommitStroke(row)
+            RebuildMask(row)
+            UpdateMaskOverlay()
         End Sub
 
         ''' <summary>Nimmt den letzten Schritt an den Masken zurueck (Strich, Bestandteil, Griff, Liste,
@@ -3014,12 +3110,25 @@ Namespace ViewModels
         Public Async Function EnsureEdgeGuideAsync(row As MergeShotRow) As Task
             Dim shape = row?.Shape
             If shape Is Nothing OrElse shape.EdgeRefineRadius <= 0 Then Return
+            If Not Await EnsureShotGuideAsync(row) OrElse row.Shape Is Nothing Then Return
+            RebuildMask(row)
+            If row Is _selectedRow Then UpdateMaskOverlay()
+            SchedulePreviewRefresh()
+        End Function
+
+        ''' <summary>Die eigene, ausgerichtete Aufnahme der Zeile auf dem Maskenraster (<see cref="MergeShotRow.EdgeGuide"/>),
+        ''' an der Kante verfeinern und der Pinsel mit Farbtoleranz fuehren; gerechnet, wenn sie fehlt oder
+        ''' nicht mehr passt. True, wenn danach eine passende da ist.</summary>
+        Private Async Function EnsureShotGuideAsync(row As MergeShotRow) As Task(Of Boolean)
+            If row Is Nothing Then Return False
             Dim key = EdgeGuideKey(row)
-            If row.EdgeGuide IsNot Nothing AndAlso String.Equals(row.EdgeGuideKey, key, StringComparison.Ordinal) Then Return
+            If row.EdgeGuide IsNot Nothing AndAlso String.Equals(row.EdgeGuideKey, key, StringComparison.Ordinal) Then Return True
             Dim offset = If(IsHdr, row.PreviewExposureOffset, 0.0)
             Dim alignment = AlignmentFor(row.Source.Path)
             Dim width = _resultPixelWidth, height = _resultPixelHeight
-            Dim gw = shape.SourceWidthPixels, gh = shape.SourceHeightPixels
+            Dim grid = If(row.Shape IsNot Nothing, (Width:=row.Shape.SourceWidthPixels, Height:=row.Shape.SourceHeightPixels),
+                          (Width:=If(row.Mask, NewMask()).Width, Height:=If(row.Mask, NewMask()).Height))
+            Dim gw = grid.Width, gh = grid.Height
             Dim path = row.Source.Path
             ' Bei einem frueheren Ergebnis fuehrt dessen eigenes Bild.
             Dim resultShown = row.ResultSource?.ResultBitmap
@@ -3032,18 +3141,16 @@ Namespace ViewModels
                                                Return scaled
                                            End Using
                                        End Function)
-            If guide Is Nothing Then Return
-            ' Inzwischen geaendert (anderer Lauf, andere Maske)? Dann gilt diese Fuehrung nicht.
-            If row.Shape Is Nothing OrElse Not String.Equals(EdgeGuideKey(row), key, StringComparison.Ordinal) Then
+            If guide Is Nothing Then Return False
+            ' Inzwischen geaendert (anderer Lauf)? Dann gilt diese Fuehrung nicht.
+            If Not String.Equals(EdgeGuideKey(row), key, StringComparison.Ordinal) Then
                 guide.Dispose()
-                Return
+                Return False
             End If
             row.EdgeGuide?.Dispose()
             row.EdgeGuide = guide
             row.EdgeGuideKey = key
-            RebuildMask(row)
-            If row Is _selectedRow Then UpdateMaskOverlay()
-            SchedulePreviewRefresh()
+            Return True
         End Function
 
         ''' <summary>Der Radius in Punkten des Maskenrasters: der Regler meint Punkte der Quelle.</summary>
@@ -4526,6 +4633,25 @@ Namespace ViewModels
 
         ''' <summary>Pipette: waehlt die Aufnahme unter der Bildstelle in der Liste. True, wenn eine
         ''' gewaehlt wurde.</summary>
+        Private _hoverShotText As String = ""
+
+        ''' <summary>Welche Aufnahme an der Stelle unter dem Zeiger am meisten traegt, als "Aufnahme N:
+        ''' Name" ueber der Buehne; leer ohne Ergebnis, ohne Karte oder ausserhalb des Bildes.</summary>
+        Public Property HoverShotText As String
+            Get
+                Return _hoverShotText
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_hoverShotText, If(value, ""))
+            End Set
+        End Property
+
+        ''' <summary>Vom Zeiger gerufen (Anteile 0 bis 1 des Ergebnisses); NaN loescht die Anzeige.</summary>
+        Public Sub UpdateHoverShot(imageX As Double, imageY As Double)
+            Dim row = If(HasResult, ShotAt(imageX, imageY), Nothing)
+            HoverShotText = If(row Is Nothing, "", String.Format(LocalizationService.T("Aufnahme {0}: {1}"), row.NumberText, row.FileName))
+        End Sub
+
         Public Function PickShotAt(imageX As Double, imageY As Double) As Boolean
             If _isRunning Then Return False
             Dim row = ShotAt(imageX, imageY)

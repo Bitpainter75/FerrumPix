@@ -637,12 +637,14 @@ Namespace Views
         Private Sub UpdateCursorMark(viewport As Control, e As PointerEventArgs)
             Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeCursorMark")
             If mark Is Nothing OrElse _model Is Nothing Then Return
+            Dim p = e.GetPosition(viewport)
+            Dim imagePoint = ImagePointAt(viewport, p)
+            ' Der Name der Aufnahme unter dem Zeiger steht immer ueber der Buehne, der Ring nur mit Karte oder Pipette.
+            If imagePoint.HasValue Then _model.UpdateHoverShot(imagePoint.Value.X, imagePoint.Value.Y) Else _model.UpdateHoverShot(Double.NaN, Double.NaN)
             If Not _model.HasResult OrElse Not (_model.IsPipetteActive OrElse _model.IsOriginOverlayVisible) Then
                 mark.IsVisible = False
                 Return
             End If
-            Dim p = e.GetPosition(viewport)
-            Dim imagePoint = ImagePointAt(viewport, p)
             Dim row = If(imagePoint.HasValue, _model.ShotAt(imagePoint.Value.X, imagePoint.Value.Y), Nothing)
             If row Is Nothing Then
                 mark.IsVisible = False
@@ -661,6 +663,7 @@ Namespace Views
             Next
             Dim preview = Me.FindControl(Of Image)("MergePaintPreviewImage")
             If preview IsNot Nothing Then preview.IsVisible = False
+            _model?.UpdateHoverShot(Double.NaN, Double.NaN)
         End Sub
 
         ''' <summary>Der Ring in der Groesse des Pinsels am Zeiger, solange ein Maskenwerkzeug aktiv ist;
