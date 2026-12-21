@@ -49,6 +49,8 @@
   be refined and an object can be picked with a click. A
   focus stack can also take exactly one shot per area. Every result stays in a list of intermediate
   states for the session, and one click brings it back with the masks and settings it was made with.
+  The result opens cropped to the area all shots cover, shown as a frame you can adjust; the crop is
+  only part of the edits, so the file keeps its full area and the crop can be widened in the editor.
 
 - **Merge to HDR.** Select an exposure bracket, from a tripod or handheld, or right-click a series
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even

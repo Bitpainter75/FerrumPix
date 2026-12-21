@@ -15024,4 +15024,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>Lo que se movió entre las tomas aparece en el resultado como en la toma de referencia. Bajo actúa solo con movimiento claro, alto ya con movimiento leve</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>Recorte: el marco está sobre la zona que cubren todas las tomas; arrastra bordes y esquinas, SHIFT mantiene la proporción (C)</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>El resultado se abre en el editor recortado a la zona que cubren todas las tomas. El archivo conserva toda la superficie; el recorte se puede volver a ampliar en el editor</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>Recortar a la zona común</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>Devuelve el marco al mayor rectángulo que cubren todas las tomas</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>Zona común</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>Recorte {0} x {1} píxeles, {2} por ciento de la superficie</value>
+  </data>
 </root>

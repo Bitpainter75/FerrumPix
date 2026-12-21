@@ -1115,82 +1115,11 @@
                                  StrokeDashArray="4,3"
                                  IsHitTestVisible="False"
                                  IsVisible="False" />
-                        <Border x:Name="CropOverlay"
-                                BorderThickness="0"
-                                Background="Transparent"
-                                Cursor="SizeAll"
-                                IsVisible="False">
-                            <Grid RowDefinitions="*,*,*" ColumnDefinitions="*,*,*">
-                                <Rectangle Grid.RowSpan="3"
-                                           Grid.ColumnSpan="3"
-                                           Fill="#12008CFF"
-                                           Stroke="{DynamicResource FP.Accent}"
-                                           StrokeThickness="1.5"
-                                           StrokeDashArray="5,3" />
-                                <Border Grid.RowSpan="3" Grid.Column="1" Width="1" Background="#CCFFFFFF"
-                                        HorizontalAlignment="Left" />
-                                <Border Grid.RowSpan="3" Grid.Column="1" Width="1" Background="#CCFFFFFF"
-                                        HorizontalAlignment="Right" />
-                                <Border Grid.Row="1" Grid.ColumnSpan="3" Height="1" Background="#CCFFFFFF"
-                                        VerticalAlignment="Top" />
-                                <Border Grid.Row="1" Grid.ColumnSpan="3" Height="1" Background="#CCFFFFFF"
-                                        VerticalAlignment="Bottom" />
-                                <Border Grid.RowSpan="3" Grid.Column="1" Width="1" Background="#66000000"
-                                        HorizontalAlignment="Left" Margin="1,0,0,0" />
-                                <Border Grid.RowSpan="3" Grid.Column="1" Width="1" Background="#66000000"
-                                        HorizontalAlignment="Right" Margin="0,0,1,0" />
-                                <Border Grid.Row="1" Grid.ColumnSpan="3" Height="1" Background="#66000000"
-                                        VerticalAlignment="Top" Margin="0,1,0,0" />
-                                <Border Grid.Row="1" Grid.ColumnSpan="3" Height="1" Background="#66000000"
-                                        VerticalAlignment="Bottom" Margin="0,0,0,1" />
-                                <Border Grid.RowSpan="3"
-                                        Grid.ColumnSpan="3"
-                                        Background="#CC1A1D24"
-                                        CornerRadius="4"
-                                        Padding="6,3"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Top"
-                                        Margin="6,6,0,0">
-                                    <TextBlock x:Name="CropSizeBadgeText"
-                                               Text=""
-                                               Foreground="White"
-                                               FontSize="{DynamicResource FP.Font.Small}"
-                                               FontWeight="SemiBold" />
-                                </Border>
-                                <Border Width="16" Height="16" CornerRadius="8"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                        Margin="-9,-9,0,0" />
-                                <Border Grid.Column="1" Width="14" Height="14" CornerRadius="7"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top"
-                                        Margin="0,-8,0,0" />
-                                <Border Grid.Column="2" Width="16" Height="16" CornerRadius="8"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Margin="0,-9,-9,0" />
-                                <Border Grid.Row="1" Width="14" Height="14" CornerRadius="7"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                        Margin="-8,0,0,0" />
-                                <Border Grid.Row="1" Grid.Column="2" Width="14" Height="14" CornerRadius="7"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Margin="0,0,-8,0" />
-                                <Border Grid.Row="2" Width="16" Height="16" CornerRadius="8"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                                        Margin="-9,0,0,-9" />
-                                <Border Grid.Row="2" Grid.Column="1" Width="14" Height="14" CornerRadius="7"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                                        Margin="0,0,0,-8" />
-                                <Border Grid.Row="2" Grid.Column="2" Width="16" Height="16" CornerRadius="8"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                        Margin="0,0,-9,-9" />
-                            </Grid>
-                        </Border>
+                        <!-- Der Zuschnitt-Rahmen (Controls/CropFrame, auch in der Arbeitsflaeche zum
+                             Zusammenfuegen); Zug und Treffer rechnet Controls/CropFrameDrag. -->
+                        <icons:CropFrame x:Name="CropOverlay"
+                                         Cursor="SizeAll"
+                                         IsVisible="False" />
                         <Image x:Name="SelectionMaskOverlay"
                                Source="{Binding SelectionMaskPreviewImage}"
                                Stretch="Fill"

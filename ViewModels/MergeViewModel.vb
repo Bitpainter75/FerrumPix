@@ -289,6 +289,8 @@ Namespace ViewModels
         Friend Property GhostLevel As MergeGhostLevel
         ''' <summary>Basisbild fuer bewegte Bereiche (HDR), leer: die Bezugsaufnahme.</summary>
         Friend Property GhostBasePath As String = ""
+        ''' <summary>Der nachgestellte Zuschnitt in Anteilen des Ergebnisses, Nothing: der gemeinsame Bereich.</summary>
+        Friend Property CropRect As Avalonia.Rect?
 
         ''' <summary>Steht dieser Zwischenstand gerade rechts?</summary>
         Public Property IsCurrent As Boolean
@@ -427,6 +429,8 @@ Namespace ViewModels
             ToggleGhostOverlayCommand = ReactiveCommand.Create(Sub() ShowGhostOverlay = Not ShowGhostOverlay)
             ToggleSaturationCommand = ReactiveCommand.Create(Sub() ShowSaturation = Not ShowSaturation)
             TogglePipetteCommand = ReactiveCommand.Create(Sub() IsPipetteActive = Not IsPipetteActive)
+            ToggleCropToolCommand = ReactiveCommand.Create(Sub() ToggleCropTool())
+            ResetCropCommand = ReactiveCommand.Create(Sub() ResetCropFrame())
             SetMaskBrushCommand = ReactiveCommand.Create(Sub() StageTool = If(IsMaskBrushActive, MergeStageTool.None, MergeStageTool.MaskBrush))
             SetMaskEraserCommand = ReactiveCommand.Create(Sub() StageTool = If(IsMaskEraserActive, MergeStageTool.None, MergeStageTool.MaskEraser))
             ClearMaskCommand = ReactiveCommand.Create(Sub() ClearSelectedMask())
@@ -697,6 +701,153 @@ Namespace ViewModels
                 MarkResultOutdated()
             End Set
         End Property
+
+        ' ── Zuschnitt auf den gemeinsamen Bereich (Fahrplan Punkt 3) ───────────
+
+        Private _cropToCommon As Boolean = True
+        ''' <summary>Der nachgestellte Rahmen in Anteilen des Ergebnisses (0 bis 1); Nothing: der
+        ''' gemeinsame Bereich des gezeigten Laufs.</summary>
+        Private _cropRect As Avalonia.Rect?
+
+        ''' <summary>Das Ergebnis oeffnet im Editor zugeschnitten auf den Rahmen (ab Werk der groesste
+        ''' Bereich, den alle Aufnahmen decken). Nur im Rezept: die Datei behaelt die volle Flaeche, und
+        ''' der Zuschnitt laesst sich im Editor wieder aufziehen. Ab Werk an, bei HDR und Fokusstapel;
+        ''' ein Wechsel rechnet nichts neu.</summary>
+        Public Property CropToCommon As Boolean
+            Get
+                Return _cropToCommon
+            End Get
+            Set(value As Boolean)
+                If _cropToCommon = value Then Return
+                Me.RaiseAndSetIfChanged(_cropToCommon, value)
+                If Not value AndAlso _stageTool = MergeStageTool.Crop Then StageTool = MergeStageTool.None
+                RaiseCropChanged()
+            End Set
+        End Property
+
+        ''' <summary>Das groesste Rechteck, das alle Aufnahmen des gezeigten Laufs decken, in Anteilen des
+        ''' Ergebnisses; Nothing ohne Ergebnis oder wenn keine Stelle alle hat.</summary>
+        Public ReadOnly Property CommonCropRect As Avalonia.Rect?
+            Get
+                Dim rect As SkiaSharp.SKRectI? = If(IsFocusStack, _lastStack?.Result?.CommonRect, _lastHdr?.Result?.CommonRect)
+                Dim width = If(IsFocusStack, If(_lastStack?.ResultWidth, 0), If(_lastHdr?.ResultWidth, 0))
+                Dim height = If(IsFocusStack, If(_lastStack?.ResultHeight, 0), If(_lastHdr?.ResultHeight, 0))
+                If Not rect.HasValue OrElse width <= 0 OrElse height <= 0 Then Return Nothing
+                Dim r = rect.Value
+                Return New Avalonia.Rect(r.Left / CDbl(width), r.Top / CDbl(height), r.Width / CDbl(width), r.Height / CDbl(height))
+            End Get
+        End Property
+
+        ''' <summary>Der Rahmen, der gilt (nachgestellt oder der gemeinsame Bereich), in Anteilen des
+        ''' Ergebnisses; Nothing ohne Ergebnis, ohne Zuschnitt oder wenn er das ganze Bild deckt und das
+        ''' Werkzeug nicht offen ist.</summary>
+        Public ReadOnly Property CropFrame As Avalonia.Rect?
+            Get
+                If Not _cropToCommon OrElse Not HasResult Then Return Nothing
+                Dim rect = If(_cropRect, CommonCropRect)
+                If Not rect.HasValue Then Return Nothing
+                If _stageTool <> MergeStageTool.Crop AndAlso IsFullFrame(rect.Value) Then Return Nothing
+                Return rect
+            End Get
+        End Property
+
+        Private Shared Function IsFullFrame(rect As Avalonia.Rect) As Boolean
+            Return rect.X <= 0.0001 AndAlso rect.Y <= 0.0001 AndAlso rect.Right >= 0.9999 AndAlso rect.Bottom >= 0.9999
+        End Function
+
+        ''' <summary>Das Werkzeug Zuschnitt: Griffe an Kanten und Ecken, Ziehen im Rahmen verschiebt ihn.</summary>
+        Public ReadOnly Property IsCropToolActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.Crop
+            End Get
+        End Property
+
+        Public ReadOnly Property ToggleCropToolCommand As ICommand
+        Public ReadOnly Property ResetCropCommand As ICommand
+
+        ''' <summary>Schaltet das Werkzeug; Einschalten schaltet den Zuschnitt mit ein.</summary>
+        Private Sub ToggleCropTool()
+            If _stageTool = MergeStageTool.Crop Then
+                StageTool = MergeStageTool.None
+                Return
+            End If
+            If Not HasResult Then Return
+            CropToCommon = True
+            StageTool = MergeStageTool.Crop
+        End Sub
+
+        ''' <summary>Setzt den Rahmen aus der Buehne (Anteile des Ergebnisses), begrenzt auf das Bild.</summary>
+        Public Sub SetCropFrame(rect As Avalonia.Rect)
+            Dim left = Math.Max(0.0, Math.Min(1.0, rect.X))
+            Dim top = Math.Max(0.0, Math.Min(1.0, rect.Y))
+            Dim right = Math.Max(left, Math.Min(1.0, rect.Right))
+            Dim bottom = Math.Max(top, Math.Min(1.0, rect.Bottom))
+            If right - left <= 0 OrElse bottom - top <= 0 Then Return
+            _cropRect = New Avalonia.Rect(left, top, right - left, bottom - top)
+            If _currentCheckpoint IsNot Nothing Then _currentCheckpoint.CropRect = _cropRect
+            RaiseCropChanged()
+        End Sub
+
+        ''' <summary>Zurueck auf den gemeinsamen Bereich des gezeigten Laufs.</summary>
+        Public Sub ResetCropFrame()
+            _cropRect = Nothing
+            If _currentCheckpoint IsNot Nothing Then _currentCheckpoint.CropRect = Nothing
+            RaiseCropChanged()
+        End Sub
+
+        ''' <summary>Groesse des Rahmens und sein Anteil an der Flaeche, leer ohne Zuschnitt.</summary>
+        Public ReadOnly Property CropText As String
+            Get
+                Dim pixel = CropPixelRect()
+                If Not pixel.HasValue OrElse _resultPixelWidth <= 0 OrElse _resultPixelHeight <= 0 Then Return ""
+                Dim share = 100.0 * pixel.Value.Width * pixel.Value.Height / (CDbl(_resultPixelWidth) * _resultPixelHeight)
+                Return String.Format(LocalizationService.T("Zuschnitt {0} x {1} Punkte, {2} Prozent der Fläche"),
+                                     pixel.Value.Width, pixel.Value.Height, Math.Floor(share).ToString(CultureInfo.CurrentCulture))
+            End Get
+        End Property
+
+        Public ReadOnly Property HasCropText As Boolean
+            Get
+                Return CropText.Length > 0
+            End Get
+        End Property
+
+        ''' <summary>Der Rahmen in Punkten des Ergebnisses, Nothing ohne Zuschnitt oder wenn er alles deckt.</summary>
+        Friend Function CropPixelRect() As SkiaSharp.SKRectI?
+            If Not _cropToCommon OrElse Not HasResult OrElse _resultPixelWidth <= 0 OrElse _resultPixelHeight <= 0 Then Return Nothing
+            Dim rect = If(_cropRect, CommonCropRect)
+            If Not rect.HasValue Then Return Nothing
+            Dim r = rect.Value
+            Dim left = CInt(Math.Round(r.X * _resultPixelWidth))
+            Dim top = CInt(Math.Round(r.Y * _resultPixelHeight))
+            Dim right = Math.Max(left + 1, Math.Min(_resultPixelWidth, CInt(Math.Round(r.Right * _resultPixelWidth))))
+            Dim bottom = Math.Max(top + 1, Math.Min(_resultPixelHeight, CInt(Math.Round(r.Bottom * _resultPixelHeight))))
+            Dim pixel As New SkiaSharp.SKRectI(left, top, right, bottom)
+            If MergeCommonCrop.IsFull(pixel, _resultPixelWidth, _resultPixelHeight) Then Return Nothing
+            Return pixel
+        End Function
+
+        ''' <summary>Das Startrezept fuers Speichern mit dem Zuschnitt (MergeCommonCrop.WithCrop), am
+        ''' Rand der Entwicklung (Sensorrand, Format der Kamera) des Ergebnisses gemessen. Ein fertiges
+        ''' Bild (TIFF aus einer Bildreihe) bekommt ein neutrales Rezept nur mit dem Zuschnitt.</summary>
+        Friend Shared Function StartRecipeWithCrop(start As ImageAdjustments, resultPath As String, crop As SkiaSharp.SKRectI,
+                                                   width As Integer, height As Integer) As ImageAdjustments
+            Dim isRaw = RawPreviewService.IsCameraRaw(resultPath)
+            Dim edge As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)? = Nothing
+            If isRaw Then
+                Dim effective = If(start, ImageAdjustments.ForUneditedRaw(resultPath))
+                edge = RawDecodeService.SensorEdgeCropFor(resultPath, ImageProcessor.LensChoiceFrom(effective))
+            End If
+            Return MergeCommonCrop.WithCrop(start, Function() If(isRaw, ImageAdjustments.ForUneditedRaw(resultPath), New ImageAdjustments()),
+                                            crop, width, height, edge)
+        End Function
+
+        Private Sub RaiseCropChanged()
+            Me.RaisePropertyChanged(NameOf(CommonCropRect))
+            Me.RaisePropertyChanged(NameOf(CropFrame))
+            Me.RaisePropertyChanged(NameOf(CropText))
+            Me.RaisePropertyChanged(NameOf(HasCropText))
+        End Sub
 
         ' ── Vorpruefung ───────────────────────────────────────────────────────
 
@@ -1272,7 +1423,7 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Fuer die Zoom-Gruppe: die Beschriftung "Einpassen" wie die der Werkzeugleiste.</summary>
-        Public ReadOnly Property AreToolbarLabelsVisible As Boolean
+        Public Shadows ReadOnly Property AreToolbarLabelsVisible As Boolean
             Get
                 Return AreToolLabelsVisible
             End Get
@@ -1869,6 +2020,9 @@ Namespace ViewModels
                     Me.RaisePropertyChanged(NameOf(HasOriginMap))
                     ResultPixelWidth = width
                     ResultPixelHeight = height
+                    ' Ein neuer Lauf hat einen neuen gemeinsamen Bereich; der Rahmen beginnt wieder dort.
+                    _cropRect = Nothing
+                    RaiseCropChanged()
                     ResultNoteText = note
                     IsPreviewResult = preview
                     HasUnsavedResult = True
@@ -1920,6 +2074,8 @@ Namespace ViewModels
             MaskColor = 8
             ''' <summary>Objekt per Klick wie die Objektauswahl des Editors; ALT nimmt das Objekt weg.</summary>
             MaskObject = 9
+            ''' <summary>Zuschnitt: der Rahmen des gemeinsamen Bereichs mit Griffen zum Nachstellen.</summary>
+            Crop = 10
         End Enum
 
         ''' <summary>Die laengere Seite des Maskenrasters: genug fuer einen Pinsel, klein genug, dass ein
@@ -1958,7 +2114,9 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsMaskColorActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskObjectActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskOverlayVisible))
+                Me.RaisePropertyChanged(NameOf(IsCropToolActive))
                 RaiseGradientSettingsChanged()
+                RaiseCropChanged()
             End Set
         End Property
 
@@ -1976,7 +2134,7 @@ Namespace ViewModels
 
         Public ReadOnly Property IsMaskToolActive As Boolean
             Get
-                Return _stageTool >= MergeStageTool.MaskBrush
+                Return _stageTool >= MergeStageTool.MaskBrush AndAlso _stageTool <= MergeStageTool.MaskObject
             End Get
         End Property
 
@@ -3104,7 +3262,7 @@ Namespace ViewModels
 
         Private Sub ToggleMaskTool(name As String)
             Dim parsed As MergeStageTool
-            If Not [Enum].TryParse(If(name, ""), True, parsed) OrElse parsed < MergeStageTool.MaskBrush Then Return
+            If Not [Enum].TryParse(If(name, ""), True, parsed) OrElse parsed < MergeStageTool.MaskBrush OrElse parsed > MergeStageTool.MaskObject Then Return
             StageTool = If(_stageTool = parsed, MergeStageTool.None, parsed)
         End Sub
 
@@ -3205,7 +3363,6 @@ Namespace ViewModels
             Return Nothing
         End Function
 
-        ''' <summary>Farbe: ein Klick nimmt alles in der Farbe dieser Stelle am gezeigten Bild.</summary>
         ''' <summary>Der Klick der Ansicht: startet <see cref="ApplyObjectAtAsync"/> und protokolliert Fehler.</summary>
         Public Async Sub StartObjectAt(u As Double, v As Double, subtract As Boolean)
             Try
@@ -3267,6 +3424,7 @@ Namespace ViewModels
             Return ApplyMaskPart(part, mode, MaskComponentKinds.Object)
         End Function
 
+        ''' <summary>Farbe: ein Klick nimmt alles in der Farbe dieser Stelle am gezeigten Bild.</summary>
         Public Function ApplyColorAt(u As Double, v As Double) As Boolean
             If _stageTool <> MergeStageTool.MaskColor OrElse _selectedRow Is Nothing OrElse _isRunning Then Return False
             Using source = MaskSourceImage()
@@ -3400,7 +3558,8 @@ Namespace ViewModels
                 .OriginBitmap = _originOverlayBitmap, .SecondBitmap = _secondOverlayBitmap, .GhostBitmap = _ghostOverlayBitmap,
                 .Width = _resultPixelWidth, .Height = _resultPixelHeight, .Note = _resultNoteText,
                 .LastHdr = _lastHdr, .LastStack = _lastStack, .MapPaths = _mapPaths.ToList(),
-                .Reference = reference, .Blend = _blendMethod, .GhostLevel = _ghostLevel, .GhostBasePath = _ghostBasePath}
+                .Reference = reference, .Blend = _blendMethod, .GhostLevel = _ghostLevel, .GhostBasePath = _ghostBasePath,
+                .CropRect = _cropRect}
             For Each row In Rows
                 If row.IsIncluded Then checkpoint.Included.Add(row.Source.Path)
                 If row.Mask IsNot Nothing Then
@@ -3477,6 +3636,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GhostBasePath))
             Me.RaisePropertyChanged(NameOf(GhostBaseIndex))
             Me.RaisePropertyChanged(NameOf(IsGhostBaseVisible))
+            _cropRect = checkpoint.CropRect
+            RaiseCropChanged()
             For Each other In Checkpoints
                 other.IsCurrent = other Is checkpoint
             Next
@@ -4190,6 +4351,8 @@ Namespace ViewModels
             IsPreviewResult = False
             _lastHdr = Nothing
             _lastStack = Nothing
+            _cropRect = Nothing
+            RaiseCropChanged()
             For Each row In Rows
                 row.AlignmentText = ""
             Next
@@ -4283,8 +4446,11 @@ Namespace ViewModels
             Dim start = If(focusStack, _lastStack?.StartRecipe, _lastHdr?.StartRecipe)
             Dim width = _resultPixelWidth
             Dim height = _resultPixelHeight
+            Dim crop = CropPixelRect()
             Dim written = Await Task.Run(Function()
                                              If Not CopyResult(source, target) Then Return False
+                                             ' Der Zuschnitt geht nur ins Rezept; die Datei behaelt die volle Flaeche.
+                                             If crop.HasValue Then start = StartRecipeWithCrop(start, target, crop.Value, width, height)
                                              HdrMergeService.AdoptSourceData(target, paths, start, width, height)
                                              Return True
                                          End Function)

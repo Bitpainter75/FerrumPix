@@ -1306,6 +1306,20 @@ Namespace Services
             Return (cols.First, rows.First, cols.Last, rows.Last)
         End Function
 
+        ''' <summary>Der Rand, den die Entwicklung nach <paramref name="wahl"/> vor jeder Geometrie
+        ''' abschneidet (Sensorrand oder Format der Kamera), in Punkten des vollen Bildes; Nothing ohne.
+        ''' Dieselbe Wahl wie <see cref="WithSensorEdgeCrop"/>, fuer Rechnungen, die Punkte des vollen
+        ''' Bildes in Prozente des beschnittenen umrechnen (Zuschnitt auf den gemeinsamen Bereich beim
+        ''' Zusammenfuegen).</summary>
+        Friend Shared Function SensorEdgeCropFor(path As String, wahl As LensDataService.Wahl) As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)?
+            If wahl Is Nothing OrElse Not (wahl.CropSensorEdge OrElse wahl.CropCameraAspect) Then Return Nothing
+            ' Das Format der Kamera schliesst den Sensorrand ein und geht ihm deshalb vor; ohne
+            ' gewaehltes Format bleibt es beim Rand der Tabelle.
+            Dim edges = EdgesFor(path)
+            Return If(wahl.CropCameraAspect AndAlso edges.CameraAspect.HasValue, edges.CameraAspect,
+                      If(wahl.CropSensorEdge, edges.Sensor, Nothing))
+        End Function
+
         ''' <summary>Schneidet den Sensorrand ab, wenn die Wahl es verlangt und die Kamera bekannt
         ''' ist, oder das in der Kamera gewaehlte Seitenverhaeltnis (CropCameraAspect). Laeuft HINTER dem Zwischenspeicher und VOR der Verzeichnung: der Zwischenspeicher
         ''' haelt das volle Bild, das Umschalten kostet also keinen neuen Decode, und die
@@ -1322,11 +1336,7 @@ Namespace Services
                                                    wahl As LensDataService.Wahl,
                                                    Optional halfSize As Boolean = False) As SKBitmap
             If image Is Nothing OrElse wahl Is Nothing OrElse Not (wahl.CropSensorEdge OrElse wahl.CropCameraAspect) Then Return image
-            ' Das Format der Kamera schliesst den Sensorrand ein und geht ihm deshalb vor; ohne
-            ' gewaehltes Format bleibt es beim Rand der Tabelle.
-            Dim edges = EdgesFor(path)
-            Dim edge = If(wahl.CropCameraAspect AndAlso edges.CameraAspect.HasValue, edges.CameraAspect,
-                          If(wahl.CropSensorEdge, edges.Sensor, Nothing))
+            Dim edge = SensorEdgeCropFor(path, wahl)
             If Not edge.HasValue Then Return image
             Dim e = edge.Value
             Dim scale = Function(v As Integer) If(halfSize, (v + 1) \ 2, v)

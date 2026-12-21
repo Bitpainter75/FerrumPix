@@ -15064,4 +15064,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>ショット間で動いた部分は、結果では基準ショットと同じになります。弱ははっきりした動きにだけ、強はわずかな動きにも反応します</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>切り抜き：枠はすべてのショットが覆う範囲にあります。辺と角をドラッグ、SHIFT で縦横比を保持（C）</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>結果は、すべてのショットが覆う範囲に切り抜かれた状態でエディターに開きます。ファイルは全体を保持し、切り抜きはエディターで再び広げられます</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>共通範囲に切り抜く</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>枠を、すべてのショットが覆う最大の長方形に戻します</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>共通範囲</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>切り抜き {0} x {1} ピクセル、面積の {2} パーセント</value>
+  </data>
 </root>

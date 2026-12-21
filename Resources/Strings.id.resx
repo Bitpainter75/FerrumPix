@@ -15068,4 +15068,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>Yang bergerak di antara jepretan tampil di hasil seperti di jepretan acuan. Rendah baru bereaksi pada gerakan yang jelas, tinggi sudah pada gerakan ringan</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>Pangkas: bingkai berada pada area yang tercakup semua jepretan; seret tepi dan sudut, SHIFT menjaga rasio aspek (C)</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>Hasil terbuka di editor dipangkas ke area yang tercakup semua jepretan. Berkas menyimpan seluruh area; pangkasan dapat diperlebar lagi di editor</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>Pangkas ke area bersama</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>Mengembalikan bingkai ke persegi panjang terbesar yang tercakup semua jepretan</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>Area bersama</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>Pangkasan {0} x {1} piksel, {2} persen dari area</value>
+  </data>
 </root>

@@ -1247,9 +1247,6 @@ Namespace ViewModels
             CurrentMode = _previousModeBeforeSettings
         End Sub
 
-        ''' <summary>Zurueck aus Einstellungen oder Personenverwaltung an die Stelle, von der aus
-        ''' geoeffnet wurde. Beide teilen sich denselben Merker: man ist immer nur in einem von
-        ''' beiden, und von einem zum anderen zu wechseln soll den Rueckweg nicht verlieren.</summary>
         ''' <summary>Oeffnet die Arbeitsflaeche zum Zusammenfuegen mit den Aufnahmen. Steht sie schon
         ''' offen und haelt ein Ergebnis oder einen Lauf, fragt sie vorher nach.</summary>
         Friend Async Function OpenMergeAsync(kind As MergeKind, paths As List(Of String), firstSource As String) As Task
@@ -1268,6 +1265,9 @@ Namespace ViewModels
             CurrentMode = If(_previousModeBeforeMerge = AppMode.Merge, AppMode.Gallery, _previousModeBeforeMerge)
         End Sub
 
+        ''' <summary>Zurueck aus Einstellungen oder Personenverwaltung an die Stelle, von der aus
+        ''' geoeffnet wurde. Beide teilen sich denselben Merker: man ist immer nur in einem von
+        ''' beiden, und von einem zum anderen zu wechseln soll den Rueckweg nicht verlieren.</summary>
         Public Sub CloseSecondaryMode()
             Gallery?.SyncExtraFolderRoots()
             CurrentMode = _previousModeBeforeSettings

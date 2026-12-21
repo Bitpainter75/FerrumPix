@@ -15064,4 +15064,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>Det som har flyttet seg mellom bildene, står i resultatet som i referansebildet. Lav slår først inn ved tydelig bevegelse, høy allerede ved lett bevegelse</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>Beskjæring: rammen ligger på området som alle bildene dekker; dra i kanter og hjørner, SHIFT beholder sideforholdet (C)</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>Resultatet åpnes i redigeringen beskåret til området som alle bildene dekker. Filen beholder hele flaten; beskjæringen kan utvides igjen i redigeringen</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>Beskjær til det felles området</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>Tilbakestiller rammen til det største rektangelet som alle bildene dekker</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>Felles område</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>Beskjæring {0} x {1} piksler, {2} prosent av flaten</value>
+  </data>
 </root>

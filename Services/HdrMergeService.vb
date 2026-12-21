@@ -141,6 +141,9 @@ Namespace Services
         ''' <summary>Anteil der Flaeche der Bezugsaufnahme, den jede Aufnahme deckt (0 bis 1). Am Rand
         ''' ausserhalb tragen nur die Aufnahmen bei, die ihn zeigen, mindestens die Bezugsaufnahme.</summary>
         Public Property CommonAreaFraction As Double = 1.0
+        ''' <summary>Das groesste Rechteck, das jede Aufnahme deckt (MergeCommonCrop), in Punkten des
+        ''' Ergebnisses; Nothing, wenn keine Stelle alle Aufnahmen hat.</summary>
+        Public Property CommonRect As SkiaSharp.SKRectI?
         ''' <summary>Aufnahmen, deren Ausrichtung gescheitert ist.</summary>
         Public Property FailedAlignments As Integer
         ''' <summary>Gewichtskarte und Geistermaske in Vorschaugroesse, Nummern in der Reihenfolge der
@@ -508,6 +511,7 @@ Namespace Services
             Next
             Dim result As New HdrMergeResult With {.Image = image, .AllSaturatedPixels = allSaturated.Sum(), .ReferenceScale = referenceScale,
                                                    .CommonAreaFraction = commonCount / CDbl(pixelCount),
+                                                   .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),
                                                    .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
                                                    .OriginMap = originMap}
             result.Frames.AddRange(reports)
@@ -630,9 +634,6 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Mischt eine Aufnahme in die Summen. <paramref name="ghosts"/> (Felder von
-        ''' <see cref="GhostBlock"/>) nimmt sie in bewegten Feldern heraus, ausser die Bezugsaufnahme
-        ''' ist dort gesaettigt.</summary>
         ''' <summary>Die Maske einer Aufnahme aus den Optionen, Nothing ohne oder wenn sie leer ist.</summary>
         Private Shared Function MaskFor(options As HdrMergeOptions, frame As HdrMergeFrame) As MergeShotMask
             Dim mask As MergeShotMask = Nothing
@@ -640,6 +641,9 @@ Namespace Services
             Return If(mask Is Nothing OrElse mask.IsEmpty(), Nothing, mask)
         End Function
 
+        ''' <summary>Mischt eine Aufnahme in die Summen. <paramref name="ghosts"/> (Felder von
+        ''' <see cref="GhostBlock"/>) nimmt sie in bewegten Feldern heraus, ausser die Bezugsaufnahme
+        ''' ist dort gesaettigt.</summary>
         Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
                                       factor As Double, largestFactor As Double, shiftX As Integer, shiftY As Integer,
                                       saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),

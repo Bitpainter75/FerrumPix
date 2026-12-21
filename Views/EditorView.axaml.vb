@@ -218,20 +218,6 @@ Namespace Views
         Private _filmstripDragArgs As PointerPressedEventArgs
         Private _filmstripDragActive As Boolean = False
 
-        Private Enum CropDragMode
-            None
-            NewSelection
-            Move
-            Left
-            Top
-            Right
-            Bottom
-            TopLeft
-            TopRight
-            BottomLeft
-            BottomRight
-        End Enum
-
         Private Enum TextDragMode
             None
             Move
@@ -5008,7 +4994,7 @@ Namespace Views
         End Sub
 
         Private Sub UpdateCropOverlayVisibility()
-            Dim overlay = Me.FindControl(Of Border)("CropOverlay")
+            Dim overlay = Me.FindControl(Of CropFrame)("CropOverlay")
             Dim vm = TryCast(DataContext, EditorViewModel)
             If overlay IsNot Nothing Then overlay.IsVisible = vm IsNot Nothing AndAlso vm.CurrentTool = EditorTool.Transform
             If vm Is Nothing OrElse vm.CurrentTool <> EditorTool.Transform Then
@@ -6713,7 +6699,7 @@ Namespace Views
         End Sub
 
         Private Sub UpdateCropOverlayFromDrag()
-            Dim overlay = Me.FindControl(Of Border)("CropOverlay")
+            Dim overlay = Me.FindControl(Of CropFrame)("CropOverlay")
             If overlay Is Nothing Then Return
             Dim left = Math.Min(_cropStart.X, _cropEnd.X)
             Dim top = Math.Min(_cropStart.Y, _cropEnd.Y)
@@ -6735,7 +6721,7 @@ Namespace Views
         End Sub
 
         Private Sub PositionCropOverlayFromViewModel(ix As Double, iy As Double, iw As Double, ih As Double)
-            Dim overlay = Me.FindControl(Of Border)("CropOverlay")
+            Dim overlay = Me.FindControl(Of CropFrame)("CropOverlay")
             Dim vm = TryCast(DataContext, EditorViewModel)
             If overlay Is Nothing OrElse vm Is Nothing OrElse vm.CurrentTool <> EditorTool.Transform Then Return
             ' Der Rahmen liegt in Prozent des ANGEZEIGTEN Bildes - genau so wird er auch gehalten.
@@ -6820,15 +6806,7 @@ Namespace Views
                 Return
             End If
 
-            Dim left = Math.Max(imageRect.Left, Math.Min(imageRect.Right, cropRect.Left))
-            Dim top = Math.Max(imageRect.Top, Math.Min(imageRect.Bottom, cropRect.Top))
-            Dim right = Math.Max(left, Math.Min(imageRect.Right, cropRect.Right))
-            Dim bottom = Math.Max(top, Math.Min(imageRect.Bottom, cropRect.Bottom))
-            Dim rectangles = {
-                New Avalonia.Rect(imageRect.Left, imageRect.Top, imageRect.Width, Math.Max(0, top - imageRect.Top)),
-                New Avalonia.Rect(imageRect.Left, bottom, imageRect.Width, Math.Max(0, imageRect.Bottom - bottom)),
-                New Avalonia.Rect(imageRect.Left, top, Math.Max(0, left - imageRect.Left), Math.Max(0, bottom - top)),
-                New Avalonia.Rect(right, top, Math.Max(0, imageRect.Right - right), Math.Max(0, bottom - top))}
+            Dim rectangles = CropFrameDrag.ShadeRects(imageRect, cropRect)
             For index = 0 To shades.Length - 1
                 Dim shade = shades(index)
                 If shade Is Nothing Then Continue For
@@ -6842,10 +6820,10 @@ Namespace Views
         End Sub
 
         Private Sub UpdateCropSizeBadge(cropRect As Avalonia.Rect, imageRect As Avalonia.Rect, vm As EditorViewModel)
-            Dim badge = Me.FindControl(Of TextBlock)("CropSizeBadgeText")
+            Dim badge = Me.FindControl(Of CropFrame)("CropOverlay")
             If badge Is Nothing OrElse vm Is Nothing OrElse vm.CurrentImage Is Nothing Then Return
             If imageRect.Width <= 0 OrElse imageRect.Height <= 0 Then
-                badge.Text = ""
+                badge.BadgeText = ""
                 Return
             End If
 
@@ -6854,11 +6832,11 @@ Namespace Views
             ' Achsen (bei 90°/270° getauscht), weil das Rechteck am Bildschirm gemessen wird.
             Dim width = CInt(Math.Round(Math.Max(1, cropRect.Width / imageRect.Width * vm.EffectiveDisplayImageWidthPixels)))
             Dim height = CInt(Math.Round(Math.Max(1, cropRect.Height / imageRect.Height * vm.EffectiveDisplayImageHeightPixels)))
-            badge.Text = $"{width} × {height} px"
+            badge.BadgeText = $"{width} × {height} px"
         End Sub
 
         Private Function GetCropOverlayRect() As Avalonia.Rect
-            Dim overlay = Me.FindControl(Of Border)("CropOverlay")
+            Dim overlay = Me.FindControl(Of CropFrame)("CropOverlay")
             If overlay Is Nothing OrElse Not overlay.IsVisible Then Return New Avalonia.Rect()
             Dim left = Avalonia.Controls.Canvas.GetLeft(overlay)
             Dim top = Avalonia.Controls.Canvas.GetTop(overlay)
@@ -6873,205 +6851,44 @@ Namespace Views
         End Sub
 
         Private Function GetCropDragMode(point As Avalonia.Point) As CropDragMode
-            Dim rect = GetCropOverlayRect()
-            If rect.Width < 8 OrElse rect.Height < 8 Then Return CropDragMode.None
-
-            ' Fangbreite eines Griffs, gemessen ab der Rahmenkante nach BEIDEN Seiten.
-            Const handleSize As Double = 20
-            ' Das Vorab-Tor muss mindestens so weit reichen wie die Griffzone selbst, sonst schneidet
-            ' es sie an: mit 18 gegen 20 war ein Punkt 19 px ausserhalb einer Ecke bereits draussen,
-            ' obwohl die Eckpruefung darunter ihn angenommen haette.
-            Dim hitRect = rect.Inflate(handleSize)
-            If Not hitRect.Contains(point) Then Return CropDragMode.None
-
-            Dim nearLeft = Math.Abs(point.X - rect.Left) <= handleSize
-            Dim nearRight = Math.Abs(point.X - rect.Right) <= handleSize
-            Dim nearTop = Math.Abs(point.Y - rect.Top) <= handleSize
-            Dim nearBottom = Math.Abs(point.Y - rect.Bottom) <= handleSize
-
-            If nearLeft AndAlso nearTop Then Return CropDragMode.TopLeft
-            If nearRight AndAlso nearTop Then Return CropDragMode.TopRight
-            If nearLeft AndAlso nearBottom Then Return CropDragMode.BottomLeft
-            If nearRight AndAlso nearBottom Then Return CropDragMode.BottomRight
-            If nearLeft Then Return CropDragMode.Left
-            If nearRight Then Return CropDragMode.Right
-            If nearTop Then Return CropDragMode.Top
-            If nearBottom Then Return CropDragMode.Bottom
-            If Not rect.Contains(point) Then Return CropDragMode.None
-            Return CropDragMode.Move
+            Return CropFrameDrag.HitTest(GetCropOverlayRect(), point)
         End Function
 
-        ''' <summary>Zieht ein Zuschnitt-Rechteck auf das Seitenverhaeltnis des Ausgangsrechtecks
-        ''' zurueck - fuer das Ziehen mit gedrueckter Umschalt- oder Strg-Taste.
-        '''
-        ''' Fest bleibt die Stelle, an der man NICHT zieht: bei einer Ecke die gegenueberliegende,
-        ''' bei einer Kante die gegenueberliegende Kante samt Mitte der anderen Achse. Nur so folgt
-        ''' das Rechteck dem Zeiger, statt unter ihm wegzuwandern.
-        '''
-        ''' Passt das Ergebnis nicht mehr ins Bild, wird es um den festen Punkt herum verkleinert,
-        ''' bis es passt - abschneiden wuerde das Seitenverhaeltnis wieder zerstoeren, und genau das
-        ''' sollte die Taste ja verhindern.</summary>
-        ''' <param name="target">Das Verhaeltnis Breite zu Hoehe, das gelten soll. 0 heisst: das des
-        ''' Ausgangsrechtecks (SHIFT oder STRG ohne eingerastete Vorgabe).</param>
-        Private Shared Sub HalteSeitenverhaeltnis(modus As CropDragMode, ausgang As Avalonia.Rect,
-                                                  imageRect As Avalonia.Rect, target As Double,
-                                                  ByRef left As Double, ByRef top As Double,
-                                                  ByRef right As Double, ByRef bottom As Double)
-            If target <= 0 Then
-                If ausgang.Width <= 0 OrElse ausgang.Height <= 0 Then Return
-                target = ausgang.Width / ausgang.Height
-            End If
-            If target <= 0 Then Return
-
-            Dim width = right - left, height = bottom - top
-            If width <= 0 OrElse height <= 0 Then Return
-
-            ' Welche Achse fuehrt? Bei einer Kante die, an der gezogen wird; bei einer Ecke die mit
-            ' der groesseren Aenderung - sonst sprang das Rechteck, sobald man schraeg zieht.
-            Dim widthLeads As Boolean
-            Select Case modus
-                Case CropDragMode.Left, CropDragMode.Right
-                    widthLeads = True
-                Case CropDragMode.Top, CropDragMode.Bottom
-                    widthLeads = False
-                Case Else
-                    widthLeads = Math.Abs(width - ausgang.Width) >= Math.Abs(height - ausgang.Height)
-            End Select
-
-            If widthLeads Then
-                height = width / target
-            Else
-                width = height * target
-            End If
-
-            ' Der feste Punkt.
-            Dim ankerX As Double, ankerY As Double
-            Select Case modus
-                Case CropDragMode.Left, CropDragMode.TopLeft, CropDragMode.BottomLeft
-                    ankerX = ausgang.Right
-                Case CropDragMode.Right, CropDragMode.TopRight, CropDragMode.BottomRight
-                    ankerX = ausgang.Left
-                Case Else
-                    ankerX = ausgang.Left + ausgang.Width / 2.0
-            End Select
-            Select Case modus
-                Case CropDragMode.Top, CropDragMode.TopLeft, CropDragMode.TopRight
-                    ankerY = ausgang.Bottom
-                Case CropDragMode.Bottom, CropDragMode.BottomLeft, CropDragMode.BottomRight
-                    ankerY = ausgang.Top
-                Case Else
-                    ankerY = ausgang.Top + ausgang.Height / 2.0
-            End Select
-
-            Dim toLeft = (modus = CropDragMode.Left OrElse modus = CropDragMode.TopLeft OrElse
-                             modus = CropDragMode.BottomLeft)
-            Dim toRight = (modus = CropDragMode.Right OrElse modus = CropDragMode.TopRight OrElse
-                              modus = CropDragMode.BottomRight)
-            Dim toTop = (modus = CropDragMode.Top OrElse modus = CropDragMode.TopLeft OrElse
-                            modus = CropDragMode.TopRight)
-            Dim toBottom = (modus = CropDragMode.Bottom OrElse modus = CropDragMode.BottomLeft OrElse
-                             modus = CropDragMode.BottomRight)
-
-            ' Wie weit reicht das Rechteck vom festen Punkt aus hoechstens ins Bild?
-            Dim platzX = If(toLeft, ankerX - imageRect.Left,
-                         If(toRight, imageRect.Right - ankerX,
-                            Math.Min(ankerX - imageRect.Left, imageRect.Right - ankerX) * 2.0))
-            Dim platzY = If(toTop, ankerY - imageRect.Top,
-                         If(toBottom, imageRect.Bottom - ankerY,
-                            Math.Min(ankerY - imageRect.Top, imageRect.Bottom - ankerY) * 2.0))
-            If platzX > 0 AndAlso width > platzX Then
-                width = platzX
-                height = width / target
-            End If
-            If platzY > 0 AndAlso height > platzY Then
-                height = platzY
-                width = height * target
-            End If
-            If width < 12 OrElse height < 12 Then Return
-
-            If toLeft Then
-                right = ankerX : left = ankerX - width
-            ElseIf toRight Then
-                left = ankerX : right = ankerX + width
-            Else
-                left = ankerX - width / 2.0 : right = ankerX + width / 2.0
-            End If
-            If toTop Then
-                bottom = ankerY : top = ankerY - height
-            ElseIf toBottom Then
-                top = ankerY : bottom = ankerY + height
-            Else
-                top = ankerY - height / 2.0 : bottom = ankerY + height / 2.0
-            End If
-        End Sub
-
-        ''' <param name="eingerastet">Das Verhaeltnis der gewaehlten Vorgabe im Panel
+        ''' <param name="lockedRatio">Das Verhaeltnis der gewaehlten Vorgabe im Panel
         ''' (EditorViewModel.CropAspectRatio), 0 fuer frei. Es gilt fuer JEDEN Zug, auch ohne Taste
         ''' und auch fuer einen neu aufgezogenen Rahmen.</param>
         Private Sub UpdateCropDrag(pointerPosition As Avalonia.Point, imageRect As Avalonia.Rect,
-                                   Optional seitenverhaeltnisHalten As Boolean = False,
-                                   Optional eingerastet As Double = 0)
+                                   Optional keepAspect As Boolean = False,
+                                   Optional lockedRatio As Double = 0)
             If _cropDragMode = CropDragMode.NewSelection Then
                 _cropEnd = ClampPointToRect(pointerPosition, imageRect)
-                If eingerastet > 0 Then
+                If lockedRatio > 0 Then
                     ' Der Startpunkt ist die feste Ecke; welche Ecke gezogen wird, sagt die Richtung.
-                    Dim nachRechts = _cropEnd.X >= _cropStart.X
-                    Dim nachUnten = _cropEnd.Y >= _cropStart.Y
-                    Dim modus = If(nachUnten,
-                                   If(nachRechts, CropDragMode.BottomRight, CropDragMode.BottomLeft),
-                                   If(nachRechts, CropDragMode.TopRight, CropDragMode.TopLeft))
+                    Dim towardsRight = _cropEnd.X >= _cropStart.X
+                    Dim towardsBottom = _cropEnd.Y >= _cropStart.Y
+                    Dim mode = If(towardsBottom,
+                                  If(towardsRight, CropDragMode.BottomRight, CropDragMode.BottomLeft),
+                                  If(towardsRight, CropDragMode.TopRight, CropDragMode.TopLeft))
                     Dim newLeft = Math.Min(_cropStart.X, _cropEnd.X)
                     Dim newTop = Math.Min(_cropStart.Y, _cropEnd.Y)
                     Dim newRight = Math.Max(_cropStart.X, _cropEnd.X)
                     Dim newBottom = Math.Max(_cropStart.Y, _cropEnd.Y)
-                    HalteSeitenverhaeltnis(modus, New Avalonia.Rect(_cropStart, _cropStart), imageRect, eingerastet,
-                                           newLeft, newTop, newRight, newBottom)
-                    _cropEnd = New Avalonia.Point(If(nachRechts, newRight, newLeft),
-                                                  If(nachUnten, newBottom, newTop))
+                    CropFrameDrag.KeepAspectRatio(mode, New Avalonia.Rect(_cropStart, _cropStart), imageRect, lockedRatio,
+                                                  newLeft, newTop, newRight, newBottom)
+                    _cropEnd = New Avalonia.Point(If(towardsRight, newRight, newLeft),
+                                                  If(towardsBottom, newBottom, newTop))
                 End If
                 Return
             End If
 
-            Dim dx = pointerPosition.X - _cropDragPointerStart.X
-            Dim dy = pointerPosition.Y - _cropDragPointerStart.Y
-            Dim left = _cropDragInitialRect.Left
-            Dim top = _cropDragInitialRect.Top
-            Dim right = _cropDragInitialRect.Right
-            Dim bottom = _cropDragInitialRect.Bottom
-            Const minSize As Double = 12
-
-            Select Case _cropDragMode
-                Case CropDragMode.Move
-                    Dim width = _cropDragInitialRect.Width
-                    Dim height = _cropDragInitialRect.Height
-                    left = Math.Max(imageRect.Left, Math.Min(imageRect.Right - width, left + dx))
-                    top = Math.Max(imageRect.Top, Math.Min(imageRect.Bottom - height, top + dy))
-                    right = left + width
-                    bottom = top + height
-                Case CropDragMode.Left, CropDragMode.TopLeft, CropDragMode.BottomLeft
-                    left = Math.Max(imageRect.Left, Math.Min(right - minSize, left + dx))
-                Case CropDragMode.Right, CropDragMode.TopRight, CropDragMode.BottomRight
-                    right = Math.Min(imageRect.Right, Math.Max(left + minSize, right + dx))
-            End Select
-
-            Select Case _cropDragMode
-                Case CropDragMode.Top, CropDragMode.TopLeft, CropDragMode.TopRight
-                    top = Math.Max(imageRect.Top, Math.Min(bottom - minSize, top + dy))
-                Case CropDragMode.Bottom, CropDragMode.BottomLeft, CropDragMode.BottomRight
-                    bottom = Math.Min(imageRect.Bottom, Math.Max(top + minSize, bottom + dy))
-            End Select
-
-            ' Umschalt oder Strg: das Seitenverhaeltnis des Ausgangsrechtecks halten. Erst hier,
-            ' nach dem gewoehnlichen Klemmen - so gilt die Bildkante weiter, nur eben ohne das
-            ' Verhaeltnis zu verziehen. Eine eingerastete Vorgabe gilt auch ohne Taste und geht
-            ' vor dem Verhaeltnis des Ausgangsrechtecks.
-            If _cropDragMode <> CropDragMode.Move AndAlso (seitenverhaeltnisHalten OrElse eingerastet > 0) Then
-                HalteSeitenverhaeltnis(_cropDragMode, _cropDragInitialRect, imageRect, eingerastet,
-                                       left, top, right, bottom)
-            End If
-
-            _cropStart = New Avalonia.Point(left, top)
-            _cropEnd = New Avalonia.Point(right, bottom)
+            ' Kante, Ecke oder ganzer Rahmen samt gehaltenem Verhaeltnis: dieselbe Rechnung wie der
+            ' Zuschnitt der Arbeitsflaeche zum Zusammenfuegen (Controls/CropFrameDrag).
+            Dim dragged = CropFrameDrag.DragRect(_cropDragMode, _cropDragInitialRect,
+                                                 pointerPosition.X - _cropDragPointerStart.X,
+                                                 pointerPosition.Y - _cropDragPointerStart.Y,
+                                                 imageRect, keepAspect, lockedRatio)
+            _cropStart = New Avalonia.Point(dragged.Left, dragged.Top)
+            _cropEnd = New Avalonia.Point(dragged.Right, dragged.Bottom)
         End Sub
 
         Private Sub CommitCropDrag()

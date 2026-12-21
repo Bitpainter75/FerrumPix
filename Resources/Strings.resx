@@ -15043,4 +15043,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>What moved between the shots appears in the result as in the reference shot. Low reacts only to clear movement, high already to slight movement</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>Crop: the frame sits on the area that all shots cover; drag edges and corners, SHIFT keeps the aspect ratio (C)</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>The result opens in the editor cropped to the area that all shots cover. The file keeps the full area; the crop can be widened again in the editor</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>Crop to the common area</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>Resets the frame to the largest rectangle that all shots cover</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>Common area</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>Crop {0} x {1} pixels, {2} percent of the area</value>
+  </data>
 </root>

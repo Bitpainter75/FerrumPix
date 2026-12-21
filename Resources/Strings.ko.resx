@@ -15068,4 +15068,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>촬영 사이에 움직인 부분은 결과에서 기준 촬영과 같게 나타납니다. 약하게는 뚜렷한 움직임에만, 강하게는 약한 움직임에도 반응합니다</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>자르기: 프레임은 모든 촬영본이 덮는 영역에 있습니다. 가장자리와 모서리를 끌고, SHIFT는 종횡비를 유지합니다 (C)</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>결과는 모든 촬영본이 덮는 영역으로 잘린 상태로 편집기에서 열립니다. 파일은 전체 영역을 유지하며, 편집기에서 자르기를 다시 넓힐 수 있습니다</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>공통 영역으로 자르기</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>프레임을 모든 촬영본이 덮는 가장 큰 사각형으로 되돌립니다</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>공통 영역</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>자르기 {0} x {1} 픽셀, 면적의 {2}퍼센트</value>
+  </data>
 </root>

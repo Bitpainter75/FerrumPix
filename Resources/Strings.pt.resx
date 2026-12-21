@@ -15023,4 +15023,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>O que se moveu entre as fotos aparece no resultado como na foto de referência. Baixo só reage a movimento claro, alto já a movimento leve</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>Recorte: a moldura fica na área que todas as fotos cobrem; arraste bordas e cantos, SHIFT mantém a proporção (C)</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>O resultado abre no editor recortado na área que todas as fotos cobrem. O ficheiro mantém a área completa; o recorte pode ser alargado de novo no editor</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>Recortar à área comum</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>Repõe a moldura no maior retângulo que todas as fotos cobrem</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>Área comum</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>Recorte {0} x {1} píxeis, {2} por cento da área</value>
+  </data>
 </root>

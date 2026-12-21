@@ -15068,4 +15068,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>สิ่งที่ขยับระหว่างภาพจะปรากฏในผลลัพธ์เหมือนในภาพอ้างอิง ต่ำจะทำงานเมื่อมีการเคลื่อนไหวชัดเจน สูงจะทำงานแม้เคลื่อนไหวเล็กน้อย</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>ครอบตัด: กรอบอยู่บนพื้นที่ที่ทุกภาพครอบคลุม ลากขอบและมุม SHIFT คงอัตราส่วนภาพ (C)</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>ผลลัพธ์จะเปิดในตัวแก้ไขโดยครอบตัดไว้ที่พื้นที่ที่ทุกภาพครอบคลุม ไฟล์ยังคงพื้นที่เต็ม และขยายการครอบตัดได้อีกในตัวแก้ไข</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>ครอบตัดเป็นพื้นที่ร่วม</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>รีเซ็ตกรอบกลับเป็นสี่เหลี่ยมที่ใหญ่ที่สุดที่ทุกภาพครอบคลุม</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>พื้นที่ร่วม</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>ครอบตัด {0} x {1} พิกเซล คิดเป็น {2} เปอร์เซ็นต์ของพื้นที่</value>
+  </data>
 </root>

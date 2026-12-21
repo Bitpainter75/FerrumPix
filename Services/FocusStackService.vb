@@ -44,6 +44,9 @@ Namespace Services
         Public Property Frames As New List(Of FocusStackFrameReport)()
         ''' <summary>Anteil der Flaeche der Bezugsaufnahme, den jede Aufnahme deckt.</summary>
         Public Property CommonAreaFraction As Double = 1.0
+        ''' <summary>Das groesste Rechteck, das jede Aufnahme deckt (MergeCommonCrop), in Punkten des
+        ''' Ergebnisses; Nothing, wenn keine Stelle alle Aufnahmen hat.</summary>
+        Public Property CommonRect As SkiaSharp.SKRectI?
         Public Property FailedAlignments As Integer
         ''' <summary>Anteil der Flaeche, an dem mindestens eine Aufnahme als bewegt herausfiel.</summary>
         Public Property GhostFraction As Double
@@ -522,6 +525,7 @@ Namespace Services
             Dim result As New FocusStackResult With {
                 .GhostFraction = If(anyGhost Is Nothing, 0.0, ghostCount / CDbl(anyGhost.Length)),
                 .Image = image, .CommonAreaFraction = commonCount / CDbl(pixelCount),
+                .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),
                 .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
                 .OriginMap = originMap}
             result.Frames.AddRange(reports)

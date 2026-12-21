@@ -15068,4 +15068,22 @@
   <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_bd126605" xml:space="preserve">
     <value>शॉट्स के बीच जो हिला है, वह परिणाम में संदर्भ शॉट जैसा ही दिखता है। कम केवल स्पष्ट हलचल पर काम करता है, अधिक हल्की हलचल पर भी</value>
   </data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_Bereich_den_a_7fd31253" xml:space="preserve">
+    <value>क्रॉप: फ़्रेम उस क्षेत्र पर है जिसे सभी शॉट ढकते हैं; किनारे और कोने खींचें, SHIFT पक्षानुपात बनाए रखता है (C)</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_zugeschnitten_auf_d_e287f788" xml:space="preserve">
+    <value>परिणाम संपादक में उस क्षेत्र पर क्रॉप होकर खुलता है जिसे सभी शॉट ढकते हैं। फ़ाइल पूरा क्षेत्र रखती है; क्रॉप को संपादक में फिर से बड़ा किया जा सकता है</value>
+  </data>
+  <data name="Auf_gemeinsamen_Bereich_zuschneiden_5d4cda0b" xml:space="preserve">
+    <value>साझा क्षेत्र पर क्रॉप करें</value>
+  </data>
+  <data name="Setzt_den_Rahmen_zur_ck_auf_das_gr_te_Rechteck_d_f2384832" xml:space="preserve">
+    <value>फ़्रेम को उस सबसे बड़े आयत पर लौटाता है जिसे सभी शॉट ढकते हैं</value>
+  </data>
+  <data name="Gemeinsamer_Bereich_755a4695" xml:space="preserve">
+    <value>साझा क्षेत्र</value>
+  </data>
+  <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
+    <value>क्रॉप {0} x {1} पिक्सेल, क्षेत्र का {2} प्रतिशत</value>
+  </data>
 </root>

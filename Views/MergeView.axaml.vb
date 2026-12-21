@@ -1,5 +1,6 @@
 Imports System
 Imports System.ComponentModel
+Imports System.Linq
 Imports Avalonia
 Imports Avalonia.Controls
 Imports Avalonia.Input
@@ -111,6 +112,8 @@ Namespace Views
                     Dispatcher.UIThread.Post(AddressOf ApplyView, DispatcherPriority.Render)
                 Case NameOf(MergeViewModel.GradientGeometry)
                     PositionGradientOverlays()
+                Case NameOf(MergeViewModel.CropFrame)
+                    PositionCropFrame()
                 Case NameOf(MergeViewModel.Title)
                     ' Neue Sprache: die Schilder am Teiler neu setzen.
                     ApplySplitterLabels()
@@ -222,6 +225,93 @@ Namespace Views
             Next
             SyncZoomBar()
             PositionGradientOverlays()
+            PositionCropFrame()
+        End Sub
+
+        ' ── Zuschnitt (Controls/CropFrame und CropFrameDrag, wie im Editor) ───
+
+        Private _cropViewport As Control
+        Private _cropDragMode As CropDragMode = CropDragMode.None
+        Private _cropDragInitial As Rect
+        Private _cropDragPointerStart As Point
+
+        ''' <summary>Der Rahmen auf dem Bildschirm, Nothing ohne Zuschnitt.</summary>
+        Private Function CropScreenRect(viewport As Control) As Rect?
+            Dim frame = _model?.CropFrame
+            Dim rect = DisplayedRect(viewport)
+            If Not frame.HasValue OrElse Not rect.HasValue OrElse rect.Value.Width <= 0 OrElse rect.Value.Height <= 0 Then Return Nothing
+            Dim r = rect.Value, f = frame.Value
+            Return New Rect(r.Left + f.X * r.Width, r.Top + f.Y * r.Height, f.Width * r.Width, f.Height * r.Height)
+        End Function
+
+        ''' <summary>Legt Rahmen und abgedunkelte Flaechen ueber das Ergebnis; Griffe und Plakette nur im
+        ''' Werkzeug.</summary>
+        Private Sub PositionCropFrame()
+            Dim viewport = Me.FindControl(Of Control)("MergeStageViewport")
+            Dim frame = Me.FindControl(Of CropFrame)("MergeCropFrame")
+            Dim shades = {"MergeCropShadeTop", "MergeCropShadeBottom", "MergeCropShadeLeft", "MergeCropShadeRight"}.
+                Select(Function(name) Me.FindControl(Of Border)(name)).ToArray()
+            If viewport Is Nothing OrElse frame Is Nothing Then Return
+            Dim crop = CropScreenRect(viewport)
+            Dim image = DisplayedRect(viewport)
+            If Not crop.HasValue OrElse Not image.HasValue Then
+                frame.IsVisible = False
+                For Each shade In shades
+                    If shade IsNot Nothing Then shade.IsVisible = False
+                Next
+                Return
+            End If
+            Dim c = crop.Value
+            Canvas.SetLeft(frame, c.Left)
+            Canvas.SetTop(frame, c.Top)
+            frame.Width = Math.Max(1, c.Width)
+            frame.Height = Math.Max(1, c.Height)
+            frame.ShowsHandles = _model.IsCropToolActive
+            Dim pixel = _model.CropPixelRect()
+            frame.BadgeText = If(_model.IsCropToolActive AndAlso pixel.HasValue, $"{pixel.Value.Width} × {pixel.Value.Height} px", "")
+            frame.IsVisible = True
+            Dim rectangles = CropFrameDrag.ShadeRects(image.Value, c)
+            For index = 0 To shades.Length - 1
+                Dim shade = shades(index)
+                If shade Is Nothing Then Continue For
+                Dim rectangle = rectangles(index)
+                shade.IsVisible = rectangle.Width > 0.5 AndAlso rectangle.Height > 0.5
+                Canvas.SetLeft(shade, rectangle.Left)
+                Canvas.SetTop(shade, rectangle.Top)
+                shade.Width = rectangle.Width
+                shade.Height = rectangle.Height
+            Next
+        End Sub
+
+        ''' <summary>Faengt einen Zug am Rahmen an, wenn das Werkzeug offen ist und der Druck Kante, Ecke
+        ''' oder Inneres trifft.</summary>
+        Private Function TryStartCropDrag(viewport As Control, e As PointerPressedEventArgs) As Boolean
+            If Not _model.IsCropToolActive Then Return False
+            Dim crop = CropScreenRect(viewport)
+            If Not crop.HasValue Then Return False
+            Dim p = e.GetPosition(viewport)
+            Dim mode = CropFrameDrag.HitTest(crop.Value, p)
+            If mode = CropDragMode.None Then Return False
+            _cropViewport = viewport
+            _cropDragMode = mode
+            _cropDragInitial = crop.Value
+            _cropDragPointerStart = p
+            e.Pointer.Capture(viewport)
+            e.Handled = True
+            Return True
+        End Function
+
+        Private Sub UpdateCropDrag(viewport As Control, e As PointerEventArgs)
+            Dim image = DisplayedRect(viewport)
+            If Not image.HasValue OrElse image.Value.Width <= 0 OrElse image.Value.Height <= 0 Then Return
+            Dim p = e.GetPosition(viewport)
+            ' SHIFT oder STRG halten das Seitenverhaeltnis, wie im Editor.
+            Dim keep = e.KeyModifiers.HasFlag(KeyModifiers.Shift) OrElse e.KeyModifiers.HasFlag(KeyModifiers.Control)
+            Dim dragged = CropFrameDrag.DragRect(_cropDragMode, _cropDragInitial, p.X - _cropDragPointerStart.X, p.Y - _cropDragPointerStart.Y,
+                                                 image.Value, keep)
+            Dim r = image.Value
+            _model.SetCropFrame(New Rect((dragged.Left - r.Left) / r.Width, (dragged.Top - r.Top) / r.Height,
+                                         dragged.Width / r.Width, dragged.Height / r.Height))
         End Sub
 
         ' ── Vergleich (Controls/CompareSplitter, wie im Editor) ──────────────
@@ -357,7 +447,10 @@ Namespace Views
                 StartPan(viewport, e)
                 Return
             End If
-            ' Der Teiler des Vergleichs geht allem vor, wie im Editor.
+            ' Im Werkzeug Zuschnitt gehen Kanten, Ecken und Inneres des Rahmens vor; daneben verschiebt
+            ' Ziehen das Bild.
+            If pressedProps.IsLeftButtonPressed AndAlso TryStartCropDrag(viewport, e) Then Return
+            ' Der Teiler des Vergleichs geht allem anderen vor, wie im Editor.
             If _model.IsComparing AndAlso pressedProps.IsLeftButtonPressed Then
                 Dim rect = DisplayedRect(viewport)
                 Dim p = e.GetPosition(viewport)
@@ -449,6 +542,17 @@ Namespace Views
                 MoveSplitter(viewport, e.GetPosition(viewport).X)
                 Return
             End If
+            If _cropViewport Is viewport Then
+                UpdateCropDrag(viewport, e)
+                Return
+            End If
+            If _model.IsCropToolActive Then
+                Dim crop = CropScreenRect(viewport)
+                Dim mode = If(crop.HasValue, CropFrameDrag.HitTest(crop.Value, e.GetPosition(viewport)), CropDragMode.None)
+                viewport.Cursor = If(mode = CropDragMode.None, Nothing, New Cursor(StandardCursorType.SizeAll))
+            ElseIf viewport.Cursor IsNot Nothing Then
+                viewport.Cursor = Nothing
+            End If
             If _paintViewport Is viewport Then
                 Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
                 If point.HasValue Then _model.PaintMaskAt(point.Value.X, point.Value.Y)
@@ -478,6 +582,12 @@ Namespace Views
         Private Sub OnViewportPointerReleased(sender As Object, e As PointerReleasedEventArgs)
             If _splitterViewport IsNot Nothing Then
                 _splitterViewport = Nothing
+                e.Pointer.Capture(Nothing)
+                Return
+            End If
+            If _cropViewport IsNot Nothing Then
+                _cropViewport = Nothing
+                _cropDragMode = CropDragMode.None
                 e.Pointer.Capture(Nothing)
                 Return
             End If
@@ -607,6 +717,12 @@ Namespace Views
                 Case Key.E
                     If e.KeyModifiers = KeyModifiers.None AndAlso model.IsIdle Then
                         model.SetMaskEraserCommand.Execute(Nothing)
+                        e.Handled = True
+                    End If
+                Case Key.C
+                    ' C schaltet das Werkzeug Zuschnitt (die Taste ist hier sonst frei).
+                    If e.KeyModifiers = KeyModifiers.None AndAlso model.HasResult Then
+                        model.ToggleCropToolCommand.Execute(Nothing)
                         e.Handled = True
                     End If
                 Case Key.OemOpenBrackets
