@@ -41,7 +41,7 @@
                     <Button Grid.Column="0"
                             Classes="selection-badge"
                             Classes.active="{Binding IsSelected}"
-                            Width="22" Height="22"
+                            Width="22" Height="22" CornerRadius="11"
                             Margin="0,0,8,2"
                             VerticalAlignment="Bottom"
                             Click="OnGroupSelectionBadgeClick"
