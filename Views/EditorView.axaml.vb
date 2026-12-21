@@ -6582,15 +6582,26 @@ Namespace Views
             Dim topPx = Math.Min(_selectionStart.Y, _selectionEnd.Y)
             Dim rightPx = Math.Max(_selectionStart.X, _selectionEnd.X)
             Dim bottomPx = Math.Max(_selectionStart.Y, _selectionEnd.Y)
-            If Math.Abs(rightPx - leftPx) < 8 OrElse Math.Abs(bottomPx - topPx) < 8 Then
+            ' Klick oder Zug entscheidet allein die Gestenschwelle (TrackSelectionGestureMovement),
+            ' nicht die Groesse des Rahmens. Hier stand eine Mindestkante von acht Anzeigepunkten:
+            ' bei 50 Prozent Zoom waren das 16 Bildpunkte, und kleinere Auswahlen verschwanden
+            ' beim Loslassen. Untergrenze ist jetzt ein Bildpunkt je Seite, auch fuer einen Zug
+            ' genau senkrecht oder waagerecht (1xN) und fuer einen Zug unter einem Bildpunkt bei
+            ' kleinem Zoom.
+            If Not _selectionGestureMoved Then
+                HideSelectionDragOverlay()
+                Return
+            End If
+            Dim imageSize = GetEffectiveDisplaySize(vm)
+            If imageSize.Width <= 0 OrElse imageSize.Height <= 0 Then
                 HideSelectionDragOverlay()
                 Return
             End If
 
             Dim xPercent = (leftPx - rect.Left) / rect.Width * 100.0
             Dim yPercent = (topPx - rect.Top) / rect.Height * 100.0
-            Dim widthPercent = (rightPx - leftPx) / rect.Width * 100.0
-            Dim heightPercent = (bottomPx - topPx) / rect.Height * 100.0
+            Dim widthPercent = Math.Max((rightPx - leftPx) / rect.Width * 100.0, 100.0 / imageSize.Width)
+            Dim heightPercent = Math.Max((bottomPx - topPx) / rect.Height * 100.0, 100.0 / imageSize.Height)
             If vm.SelectionMode = "Ellipse" Then
                 vm.SetSelectionEllipse(xPercent, yPercent, widthPercent, heightPercent)
             Else
@@ -6894,7 +6905,29 @@ Namespace Views
             Dim top = Avalonia.Controls.Canvas.GetTop(overlay)
             If Double.IsNaN(left) Then left = 0
             If Double.IsNaN(top) Then top = 0
-            Return New Avalonia.Rect(left, top, Math.Max(0, overlay.Bounds.Width), Math.Max(0, overlay.Bounds.Height))
+            ' Ausserhalb eines Zuges liegt der Rahmen GENAU dort, wo das ViewModel ihn hat - dieselbe
+            ' Rechnung wie PositionCropOverlayFromViewModel, aber ohne dessen Mindestgroesse von
+            ' einem Anzeigepunkt fuers Zeichnen. Bounds taugte dafuer nicht: das Layout rundet Lage
+            ' und Groesse auf ganze Geraetepunkte, bei einer Lage wie 80,9999 stand Bounds einen Punkt
+            ' breiter da, und jeder Griff begann an einem groesseren Rahmen als dem gezeigten - bei
+            ' einem Rahmen von einem Bildpunkt um ein Mehrfaches.
+            Dim canvas = Me.FindControl(Of Canvas)("PreviewCanvas")
+            Dim vm = TryCast(DataContext, EditorViewModel)
+            If Not _isCropDragging AndAlso canvas IsNot Nothing AndAlso vm IsNot Nothing Then
+                Dim imageRect = GetDisplayedImageRect(canvas, vm)
+                If imageRect.Width > 0 AndAlso imageRect.Height > 0 Then
+                    Dim margins = vm.GetPendingCropDisplayMargins()
+                    Dim frameLeft = imageRect.Left + imageRect.Width * margins.Left / 100.0
+                    Dim frameTop = imageRect.Top + imageRect.Height * margins.Top / 100.0
+                    Dim frameRight = imageRect.Left + imageRect.Width * (1.0 - margins.Right / 100.0)
+                    Dim frameBottom = imageRect.Top + imageRect.Height * (1.0 - margins.Bottom / 100.0)
+                    Return New Avalonia.Rect(frameLeft, frameTop,
+                                             Math.Max(0, frameRight - frameLeft), Math.Max(0, frameBottom - frameTop))
+                End If
+            End If
+            Dim width = If(Double.IsNaN(overlay.Width), overlay.Bounds.Width, overlay.Width)
+            Dim height = If(Double.IsNaN(overlay.Height), overlay.Bounds.Height, overlay.Height)
+            Return New Avalonia.Rect(left, top, Math.Max(0, width), Math.Max(0, height))
         End Function
 
         Private Sub RectToCropPoints(rect As Avalonia.Rect, ByRef startPoint As Avalonia.Point, ByRef endPoint As Avalonia.Point)
@@ -6902,22 +6935,41 @@ Namespace Views
             endPoint = New Avalonia.Point(rect.Right, rect.Bottom)
         End Sub
 
-        Private Function GetCropDragMode(point As Avalonia.Point) As CropDragMode
-            Dim rect = GetCropOverlayRect()
-            If rect.Width < 8 OrElse rect.Height < 8 Then Return CropDragMode.None
+        ''' <summary>Fangbreite eines Zuschneidegriffs in Anzeigepunkten, gemessen ab der Kante, an der
+        ''' er sitzt, nach BEIDEN Seiten. Fest am Bildschirm, unabhaengig von Zoom und Rahmengroesse.</summary>
+        Private Const CropHandleSize As Double = 20
 
-            ' Fangbreite eines Griffs, gemessen ab der Rahmenkante nach BEIDEN Seiten.
-            Const handleSize As Double = 20
+        ''' <summary>Das Rechteck, an dessen Kanten die Griffe des Zuschneiderahmens sitzen. Bei einem
+        ''' normalen Rahmen ist es der Rahmen selbst. Ist eine Seite am Bildschirm kuerzer als drei
+        ''' Griffbreiten, ruecken die beiden Griffe dieser Achse um den fehlenden Rest symmetrisch nach
+        ''' aussen: der Rahmen bleibt genau (auch bei einem Bildpunkt), die Griffe ueberlappen weder
+        ''' einander noch den Rahmen, und dazwischen bleibt eine Griffbreite als Verschiebezone, die
+        ''' den Rahmen umschliesst. Die Griffe sind unsichtbare Fangzonen; wer ihre Lage braucht
+        ''' (Trefferpruefung, kuenftig eine Zeichnung), nimmt diese eine Funktion.</summary>
+        Private Shared Function CropHandleFrame(rect As Avalonia.Rect) As Avalonia.Rect
+            Dim minimum = CropHandleSize * 3.0
+            Dim extraX = Math.Max(0, minimum - rect.Width) / 2.0
+            Dim extraY = Math.Max(0, minimum - rect.Height) / 2.0
+            Return New Avalonia.Rect(rect.Left - extraX, rect.Top - extraY,
+                                     rect.Width + extraX * 2.0, rect.Height + extraY * 2.0)
+        End Function
+
+        ''' <summary>Welcher Griff des Zuschneiderahmens liegt unter dem Punkt? Reine Rechnung auf
+        ''' <see cref="CropHandleFrame"/>; gezogen wird danach immer an der ECHTEN Kante, um den Weg
+        ''' des Zeigers (UpdateCropDrag), so dass ein nach aussen gerueckter Griff dieselbe Kante bewegt.</summary>
+        Private Shared Function CropDragModeAt(rect As Avalonia.Rect, point As Avalonia.Point) As CropDragMode
+            If rect.Width <= 0 OrElse rect.Height <= 0 Then Return CropDragMode.None
+            Dim frame = CropHandleFrame(rect)
             ' Das Vorab-Tor muss mindestens so weit reichen wie die Griffzone selbst, sonst schneidet
             ' es sie an: mit 18 gegen 20 war ein Punkt 19 px ausserhalb einer Ecke bereits draussen,
             ' obwohl die Eckpruefung darunter ihn angenommen haette.
-            Dim hitRect = rect.Inflate(handleSize)
+            Dim hitRect = frame.Inflate(CropHandleSize)
             If Not hitRect.Contains(point) Then Return CropDragMode.None
 
-            Dim nearLeft = Math.Abs(point.X - rect.Left) <= handleSize
-            Dim nearRight = Math.Abs(point.X - rect.Right) <= handleSize
-            Dim nearTop = Math.Abs(point.Y - rect.Top) <= handleSize
-            Dim nearBottom = Math.Abs(point.Y - rect.Bottom) <= handleSize
+            Dim nearLeft = Math.Abs(point.X - frame.Left) <= CropHandleSize
+            Dim nearRight = Math.Abs(point.X - frame.Right) <= CropHandleSize
+            Dim nearTop = Math.Abs(point.Y - frame.Top) <= CropHandleSize
+            Dim nearBottom = Math.Abs(point.Y - frame.Bottom) <= CropHandleSize
 
             If nearLeft AndAlso nearTop Then Return CropDragMode.TopLeft
             If nearRight AndAlso nearTop Then Return CropDragMode.TopRight
@@ -6927,8 +6979,12 @@ Namespace Views
             If nearRight Then Return CropDragMode.Right
             If nearTop Then Return CropDragMode.Top
             If nearBottom Then Return CropDragMode.Bottom
-            If Not rect.Contains(point) Then Return CropDragMode.None
+            If Not frame.Contains(point) Then Return CropDragMode.None
             Return CropDragMode.Move
+        End Function
+
+        Private Function GetCropDragMode(point As Avalonia.Point) As CropDragMode
+            Return CropDragModeAt(GetCropOverlayRect(), point)
         End Function
 
         ''' <summary>Zieht ein Zuschnitt-Rechteck auf das Seitenverhaeltnis des Ausgangsrechtecks
@@ -7017,7 +7073,9 @@ Namespace Views
                 height = platzY
                 width = height * target
             End If
-            If width < 12 OrElse height < 12 Then Return
+            ' Keine feste Mindestgroesse in Anzeigepunkten: die Untergrenze von einem Bildpunkt
+            ' ziehen PushCropDragToViewModel und das ViewModel.
+            If width <= 0 OrElse height <= 0 Then Return
 
             If toLeft Then
                 right = ankerX : left = ankerX - width
@@ -7068,7 +7126,12 @@ Namespace Views
             Dim top = _cropDragInitialRect.Top
             Dim right = _cropDragInitialRect.Right
             Dim bottom = _cropDragInitialRect.Bottom
-            Const minSize As Double = 12
+            ' Ein Griff laesst mindestens einen Bildpunkt stehen, in Anzeigepunkten umgerechnet.
+            ' Hier stand eine feste Untergrenze von zwoelf Anzeigepunkten, je nach Zoom ein gutes
+            ' Dutzend Bildpunkte und mehr.
+            Dim onePixel = CropOneImagePixel(imageRect)
+            Dim minWidth = onePixel.Width
+            Dim minHeight = onePixel.Height
 
             Select Case _cropDragMode
                 Case CropDragMode.Move
@@ -7079,16 +7142,16 @@ Namespace Views
                     right = left + width
                     bottom = top + height
                 Case CropDragMode.Left, CropDragMode.TopLeft, CropDragMode.BottomLeft
-                    left = Math.Max(imageRect.Left, Math.Min(right - minSize, left + dx))
+                    left = Math.Max(imageRect.Left, Math.Min(right - minWidth, left + dx))
                 Case CropDragMode.Right, CropDragMode.TopRight, CropDragMode.BottomRight
-                    right = Math.Min(imageRect.Right, Math.Max(left + minSize, right + dx))
+                    right = Math.Min(imageRect.Right, Math.Max(left + minWidth, right + dx))
             End Select
 
             Select Case _cropDragMode
                 Case CropDragMode.Top, CropDragMode.TopLeft, CropDragMode.TopRight
-                    top = Math.Max(imageRect.Top, Math.Min(bottom - minSize, top + dy))
+                    top = Math.Max(imageRect.Top, Math.Min(bottom - minHeight, top + dy))
                 Case CropDragMode.Bottom, CropDragMode.BottomLeft, CropDragMode.BottomRight
-                    bottom = Math.Min(imageRect.Bottom, Math.Max(top + minSize, bottom + dy))
+                    bottom = Math.Min(imageRect.Bottom, Math.Max(top + minHeight, bottom + dy))
             End Select
 
             ' Umschalt oder Strg: das Seitenverhaeltnis des Ausgangsrechtecks halten. Erst hier,
@@ -7119,6 +7182,16 @@ Namespace Views
             _cropDragStartMargins = Nothing
         End Sub
 
+        ''' <summary>Ein Bildpunkt des angezeigten Bildes in Anzeigepunkten, je Achse. Bezug ist
+        ''' dieselbe Groesse wie bei der Plakette (EffectiveDisplayImage*Pixels).</summary>
+        Private Function CropOneImagePixel(imageRect As Avalonia.Rect) As Avalonia.Size
+            Dim vm = TryCast(DataContext, EditorViewModel)
+            Dim pixelsX = If(vm Is Nothing, 0, vm.EffectiveDisplayImageWidthPixels)
+            Dim pixelsY = If(vm Is Nothing, 0, vm.EffectiveDisplayImageHeightPixels)
+            Return New Avalonia.Size(If(pixelsX > 0, imageRect.Width / pixelsX, 1.0),
+                                     If(pixelsY > 0, imageRect.Height / pixelsY, 1.0))
+        End Function
+
         ''' <summary>Den gezogenen Rahmen ins ViewModel geben - bei jeder Bewegung, nicht erst beim
         ''' Loslassen. Sonst liefen Links, Oben, Breite und Hoehe im Panel dem Rahmen hinterher und
         ''' sprangen erst am Ende (Nutzerbefund). Den Rahmen selbst zeichnet waehrend des Zuges
@@ -7136,7 +7209,23 @@ Namespace Views
             Dim topPx = Math.Min(_cropStart.Y, _cropEnd.Y)
             Dim rightPx = Math.Max(_cropStart.X, _cropEnd.X)
             Dim bottomPx = Math.Max(_cropStart.Y, _cropEnd.Y)
-            If Math.Abs(rightPx - leftPx) < 8 OrElse Math.Abs(bottomPx - topPx) < 8 Then Return False
+            ' Ein NEU aufgezogener Rahmen gilt erst ab derselben Gestenschwelle wie bei der Auswahl
+            ' (vier Anzeigepunkte Weg): ein Klick ohne Zug laesst den Rahmen, wie er war. Danach ist
+            ' die Untergrenze ein Bildpunkt je Seite, nicht mehr acht Anzeigepunkte.
+            If _cropDragMode = CropDragMode.NewSelection Then
+                Dim moveX = _cropEnd.X - _cropStart.X
+                Dim moveY = _cropEnd.Y - _cropStart.Y
+                If moveX * moveX + moveY * moveY < 16.0 Then Return False
+            End If
+            Dim onePixel = CropOneImagePixel(rect)
+            If rightPx - leftPx < onePixel.Width Then
+                rightPx = Math.Min(rect.Right, leftPx + onePixel.Width)
+                leftPx = rightPx - onePixel.Width
+            End If
+            If bottomPx - topPx < onePixel.Height Then
+                bottomPx = Math.Min(rect.Bottom, topPx + onePixel.Height)
+                topPx = bottomPx - onePixel.Height
+            End If
 
             Dim left = (leftPx - rect.Left) / rect.Width * 100.0
             Dim top = (topPx - rect.Top) / rect.Height * 100.0

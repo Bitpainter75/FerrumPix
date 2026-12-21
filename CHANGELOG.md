@@ -76,5 +76,6 @@
 
 - **Selections and crops down to a single pixel.** Rectangle and ellipse selections and the crop
   frame in the editor can now be as small as one pixel; before, depending on the zoom, they stopped
-  at a dozen pixels or more. On a very small crop frame the handles move outward so each one can still be
-  grabbed, and the frame itself can still be moved; a click without dragging still changes nothing.
+  at a dozen pixels or more. On a very small crop frame the handles move outward so each one can
+  still be grabbed, and the frame itself can still be moved; a click without dragging still changes
+  nothing.
