@@ -1954,14 +1954,21 @@ Namespace Views
             End If
 
             ' Kopf- und Fussgruppe stehen mittig zum Bild, nicht zum Fenster, und ruecken mit.
+            ' Senkrecht stehen beide wie der Inhalt ihrer Leiste auf der Mitte der Flaeche NEBEN der
+            ' Trennlinie: die Gruppe oben laesst unten den Platz der Linie frei (FP.Bar.Line).
+            Dim barLine = ThemeThickness("FP.Bar.Line")
             Dim headerButtons = Me.FindControl(Of StackPanel)("StageHeaderButtons")
-            If headerButtons IsNot Nothing Then headerButtons.Margin = sideInset
+            If headerButtons IsNot Nothing Then headerButtons.Margin = New Thickness(sideInset.Left, 0, sideInset.Right, barLine.Bottom)
             Dim footerButtons = Me.FindControl(Of StackPanel)("StageFooterButtons")
             If footerButtons IsNot Nothing Then
-                ' Senkrecht ohne Rand: die Gruppe ist so hoch wie die Bedienzeile der Fusszeile
-                ' (FP.Footer.Height) und steht wie sie am unteren Rand, ihre Knoepfe also auf
-                ' derselben Mitte. Ein Rand unten hob die Gruppe aus der Mitte und machte die
-                ' Auto-Zeile hoeher als die Fusszeile.
+                ' Unten: die Gruppe ist so hoch wie die Flaeche der Fusszeile unter ihrer Linie
+                ' (FP.Footer.Height ohne FP.Footer.Line) und steht am unteren Rand, ihre Knoepfe
+                ' also auf derselben Mitte wie die der Bedienzeile. Ein Rand unten hob die Gruppe
+                ' aus der Mitte und machte die Auto-Zeile hoeher als die Fusszeile.
+                Dim footerHeight As Object = Nothing
+                If Me.TryFindResource("FP.Footer.Height", ActualThemeVariant, footerHeight) AndAlso TypeOf footerHeight Is Double Then
+                    footerButtons.Height = CDbl(footerHeight) - ThemeThickness("FP.Footer.Line").Top
+                End If
                 footerButtons.Margin = If(onLeft, New Thickness(stageInset, 0, 0, 0), New Thickness(0, 0, stageInset, 0))
             End If
 
@@ -1969,6 +1976,14 @@ Namespace Views
                              New Thickness(film.Left + stageInset, film.Top, film.Right, film.Bottom),
                              New Thickness(film.Left, film.Top, film.Right + stageInset, film.Bottom))
         End Sub
+
+        ''' <summary>Eine Dicke aus dem Thema (Trennlinien der Leisten, FP.Bar.Line und
+        ''' FP.Footer.Line); fehlt sie, null.</summary>
+        Private Function ThemeThickness(key As String) As Thickness
+            Dim value As Object = Nothing
+            If Me.TryFindResource(key, ActualThemeVariant, value) AndAlso TypeOf value Is Thickness Then Return CType(value, Thickness)
+            Return New Thickness(0)
+        End Function
 
         ' Der Zeiger allein, kein Klick und kein Fokus: die Leiste darf keinem Werkzeug die Tastatur
         ' wegnehmen. PointerEntered und PointerExited sind Direct und laufen nicht zu den Knopfchen

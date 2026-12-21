@@ -150,7 +150,7 @@
             <ColumnDefinition Width="320"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3" Classes="toolbar" Padding="16,0,16,-1">
+        <Border Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3" Classes="toolbar">
             <Grid ColumnDefinitions="Auto,Auto,*" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
@@ -1584,8 +1584,9 @@
                      Auswahl im ViewModel auf Ordner zurueck (SyncSidebarTabWithImmich). Jeder Tab traegt
                      seine EIGENEN Suchlisten - eine Dateisystem-Suche gehoert nicht neben Immich-Alben. -->
                 <!-- Der Kopf der Leiste ist so hoch wie die Knopfleiste daneben (FP.Bar.Height), die
-                     Reiter stehen darin mittig und damit auf derselben Linie wie die Knoepfe der
-                     Knopfleiste (deren Inhalt steht mit -1 unten auf der Mitte der GANZEN Leiste). -->
+                     Reiter stehen darin mittig ueber dem Platz ihrer Trennlinie (Rand FP.Bar.Line)
+                     und damit auf derselben Linie wie die Knoepfe der Knopfleiste, deren Inhalt auf
+                     der Mitte der Flaeche ueber der Linie steht. -->
                 <Panel x:Name="GallerySidebarTop" Grid.Row="0" Height="{DynamicResource FP.Bar.Height}">
                 <!-- Reiter als Knopfgruppe ueber die ganze Breite zwischen den Raendern der Leiste,
                      je Reiter Symbol und Name. Das UniformGrid mit einer Zeile zaehlt nur sichtbare
@@ -1594,7 +1595,7 @@
                      Uebersetzung), blendet GalleryView.UpdateSidebarTabLabelsFit sie alle aus; dann
                      bleiben Symbol und Tooltip, abgeschnitten wird nie. -->
                 <UniformGrid x:Name="GallerySidebarTabs" Rows="1" ColumnSpacing="4"
-                             VerticalAlignment="Center">
+                             VerticalAlignment="Center" Margin="{DynamicResource FP.Bar.Line}">
                     <Button x:Name="GallerySidebarTabFavorites" Classes="segmented sidebar-tab"
                             ToolTip.Tip="Favoriten"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Favorites"
@@ -3844,8 +3845,9 @@
 
         <!-- Höhe wie die Fußzeilen von Editor und Betrachter: FP.Footer.Height aus dem Thema
              (Border.statusbar), Trennlinie eingeschlossen. Eine Fußzeile, die je nach Ansicht
-             anders hoch ist, springt beim Umschalten. -->
-        <Border Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Classes="statusbar window-drag" Padding="20,-1,20,0"
+             anders hoch ist, springt beim Umschalten. Senkrecht polstert das Thema nichts: der
+             Inhalt steht auf der Mitte unter der Trennlinie; hier nur der seitliche Rand. -->
+        <Border Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Classes="statusbar window-drag" Padding="20,0"
                 IsVisible="{Binding ShowFooter}">
             <!-- EINE SPALTE, drei Ausrichtungen. Mit "*,Auto,*" sass die Mitte NICHT in der Mitte:
                  eine Sternspalte wird nie schmaler als ihr Inhalt, und die breitere Seite schob die

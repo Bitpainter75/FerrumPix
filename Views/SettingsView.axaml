@@ -25,14 +25,16 @@
              Hintergrund laeuft unter der Ueberschrift durch, die Trennlinie der Knopfleiste endet
              an ihr. Seitlich derselbe Rand wie dort (FP.Sidebar.Inset), die Knoepfe tragen keinen
              eigenen und gehen von Rand zu Rand. Die Ueberschrift steht in einem Kopf so hoch wie
-             die Knopfleiste (FP.Bar.Height), mittig und damit auf derselben Linie wie deren
-             Knoepfe; die Liste haelt 12 Abstand darunter wie der Inhalt der Galerie-Reiter. -->
+             die Knopfleiste (FP.Bar.Height), mittig ueber dem Platz ihrer Trennlinie (Rand
+             FP.Bar.Line) und damit auf derselben Linie wie deren Knoepfe; die Liste haelt 12
+             Abstand darunter wie der Inhalt der Galerie-Reiter. -->
         <Border x:Name="SettingsSidebar" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Classes="sidebar"
                 Padding="{DynamicResource FP.Sidebar.Inset}">
             <DockPanel LastChildFill="True">
                 <Panel x:Name="SettingsSidebarTop" DockPanel.Dock="Top" Height="{DynamicResource FP.Bar.Height}">
                     <TextBlock x:Name="SettingsSidebarTitle" Text="Einstellungen" FontSize="{DynamicResource FP.Font.Title}"
-                               FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                               FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Margin="{DynamicResource FP.Bar.Line}"/>
                 </Panel>
                 <ScrollViewer Margin="0,12,0,16" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="SettingsNavPanel" Spacing="10">
@@ -229,15 +231,15 @@
             </DockPanel>
         </Border>
 
-        <!-- KNOPFLEISTE OBEN, gebaut wie die der Galerie: Innenrand 16, unten -1 (der Inhalt
-             steht auf der Mitte der ganzen Leiste samt Trennlinie), Knoepfe FP.Bar.Control hoch,
+        <!-- KNOPFLEISTE OBEN, gebaut wie die der Galerie: Innenrand 16 aus dem Thema (der Inhalt
+             steht auf der Mitte der Flaeche ueber der Trennlinie), Knoepfe FP.Bar.Control hoch,
              Abstand 8. Links Haus und Suche, rechts Zuruecksetzen, Abbrechen und Speichern; die
              Hauptaktion steht ganz rechts wie Speichern im Editor. Das Suchfeld ist die einzige
              Flaeche, die mitwaechst: sie fuellt den Platz zwischen Haus und Knoepfen und wird nie
              schmaler als 140. Vorher geben die Knoepfe rechts im schmalen Fenster ihre
              Beschriftung ab (AreToolbarLabelsVisible, Schwelle 1200) und bleiben als Symbol mit
              Tooltip stehen; ab der Mindestbreite des Fensters (800) bleibt so genug Platz. -->
-        <Border x:Name="SettingsToolbar" Grid.Row="0" Grid.Column="1" Classes="toolbar" Padding="16,0,16,-1">
+        <Border x:Name="SettingsToolbar" Grid.Row="0" Grid.Column="1" Classes="toolbar">
             <!-- Die Suche fuellt den ganzen Platz zwischen Haus und Knoepfen (Spalte "*"). -->
             <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                 <!-- Das Haus verlaesst die Einstellungen wie ESC: ohne Speichern, der Stand vom

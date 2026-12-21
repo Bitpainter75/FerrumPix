@@ -60,7 +60,7 @@
         </Grid.ContextMenu>
 
 
-        <Border Grid.Row="0" Grid.ColumnSpan="2" Classes="toolbar" Padding="16,0,16,-1">
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Classes="toolbar">
             <!-- EINE SPALTE, drei Ausrichtungen. Mit "*,Auto,*" sass die Mitte NICHT in der Mitte:
                  eine Sternspalte wird nie schmaler als ihr Inhalt, und die breitere Seite schob die
                  mittlere Gruppe weg. Der Ausgleich stand als negativer Rand daneben und stimmte nur
@@ -492,7 +492,7 @@
                 IsVisible="{Binding IsBottomBarVisible}"
                 Background="{DynamicResource FP.Bg.Dark}"
                 BorderBrush="{DynamicResource FP.Border.Subtle}"
-                BorderThickness="0,1,0,0"
+                BorderThickness="{DynamicResource FP.Footer.Line}"
                 Padding="24,0"
                 >
             <!-- Senkrecht ohne Polsterung: die Fusszeile bringt ihre Hoehe mit, und den Abstand
@@ -653,10 +653,9 @@
                 <!-- Nur DIESE Zeile haengt am Fusszeilen-Schalter, nicht der Filmstreifen darueber:
                      beides laesst sich einzeln abschalten. Die Hoehe steht hier statt in der
                      Zeilenangabe des Gitters, damit die Zeile beim Ausblenden verschwindet.
-                     FP.Footer.Height schliesst die Trennlinie ein wie in der Galerie: der Rand
-                     von -1 legt die Zeile auf die Linie des Rahmens, ohne Filmstreifen ist die
-                     Leiste damit genau FP.Footer.Height hoch. -->
-                <Grid Grid.Row="1" Height="{DynamicResource FP.Footer.Height}" Margin="0,-1,0,0" VerticalAlignment="Center"
+                     Hoehe, Lage auf der Linie des Rahmens und die Mitte unter der Linie kommen
+                     aus dem Thema (Grid.footer-row), wie in der Galerie (Border.statusbar). -->
+                <Grid Grid.Row="1" Classes="footer-row" VerticalAlignment="Center"
                       IsVisible="{Binding ShowFooter}">
                     <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" HorizontalAlignment="Left">
                         <!-- Farbetikett steht jetzt als Fenstertitel oben in der Mitte, neben dem

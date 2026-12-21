@@ -61,9 +61,10 @@
   stays, SHIFT keeps the drag straight or at 45 degrees, and the arrow keys nudge by one pixel,
   with SHIFT by ten. One undo puts everything back. A mask still moves itself.
 
-- **Slimmer, uniform toolbars and footers.** The button bars at the top of the gallery, viewer and
-  editor are now 40 points high, and every footer is 34 points high. The buttons inside are a
-  little smaller and sit centered with some room around them, so the photo gets more space.
+- **Slimmer, uniform toolbars and footers.** The button bars at the top and the footers of the
+  gallery, viewer and editor now have one height each. The buttons inside are a little smaller and
+  sit centered with the same room above and below, up to the separator line, so the photo gets
+  more space.
 
 - **A tidier gallery sidebar.** Tabs, searches, the folder tree, the buttons at the bottom and the
   free space bar now line up along the same edges, with less empty room at the sides. The tabs are

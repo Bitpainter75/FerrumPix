@@ -79,7 +79,7 @@
              gerade hier stehen die Knoepfe, die am meisten anrichten: Rueckgaengig und
              Speichern greifen auf ein Bild zu, das in diesem Augenblick Kachel fuer Kachel
              neu geschrieben wird. -->
-        <Border Grid.Row="0" Grid.ColumnSpan="4" Classes="toolbar" Padding="16,0,16,-1"
+        <Border Grid.Row="0" Grid.ColumnSpan="4" Classes="toolbar"
                 IsEnabled="{Binding IsInteractionAllowed}">
             <!-- EINE SPALTE, drei Ausrichtungen. Mit "*,Auto,*" sass die Mitte NICHT in der Mitte:
                  eine Sternspalte wird nie schmaler als ihr Inhalt, und die breitere Seite schob die
@@ -324,7 +324,9 @@
              (UpdateInfoSidebarLayoutState, UpdateLayersPanelLayout) - die Gruppe wandert dadurch von
              selbst mit, ohne dass hier etwas gerechnet wird. Der seitliche Rand gegen die
              Werkzeugleiste kommt aus ApplyToolSelectorLayout: ohne sie waere die Gruppe mittig ueber
-             der ganzen Spalte statt mittig ueber dem Bild.
+             der ganzen Spalte statt mittig ueber dem Bild. Unten haelt sie wie der Inhalt der
+             Leiste den Platz der Trennlinie frei (FP.Bar.Line, ebenfalls dort gesetzt) und steht
+             so auf der Mitte der Flaeche ueber der Linie, auf derselben Hoehe wie die Knoepfe.
 
              NACH der Leiste im Baum, liegt also darueber. Das IsEnabled der Leiste muss sie selbst
              mitbringen, sonst bliebe sie bedienbar, waehrend der Rest gesperrt ist.
@@ -334,6 +336,7 @@
         <StackPanel x:Name="StageHeaderButtons"
                     Grid.Row="0" Grid.Column="0"
                     Orientation="Horizontal" Spacing="8"
+                    Margin="{DynamicResource FP.Bar.Line}"
                     VerticalAlignment="Center" HorizontalAlignment="Center"
                     IsEnabled="{Binding IsInteractionAllowed}">
             <Button Name="PanModeButton" Classes="ghost" Height="{DynamicResource FP.Bar.Control}" Padding="6,0"
@@ -2539,7 +2542,7 @@
                 IsVisible="{Binding IsBottomBarVisible}"
                 Background="{DynamicResource FP.Bg.Dark}"
                 BorderBrush="{DynamicResource FP.Border.Subtle}"
-                BorderThickness="0,1,0,0"
+                BorderThickness="{DynamicResource FP.Footer.Line}"
                 Padding="24,0"
                 IsEnabled="{Binding IsInteractionAllowed}">
             <!-- Senkrecht ohne Polsterung: die Fusszeile bringt ihre Hoehe mit, und den Abstand
@@ -2717,10 +2720,9 @@
                 <!-- Nur DIESE Zeile haengt am Fusszeilen-Schalter, nicht der Filmstreifen darueber.
                      Die Zoom-Gruppe steht als eigenes Kind des Wurzelrasters daneben und traegt
                      denselben Schalter - sonst bliebe sie allein ueber dem Filmstreifen stehen.
-                     FP.Footer.Height schliesst die Trennlinie ein wie in der Galerie: der Rand
-                     von -1 legt die Zeile auf die Linie des Rahmens, ohne Filmstreifen ist die
-                     Leiste damit genau FP.Footer.Height hoch. -->
-                <Grid Grid.Row="1" Height="{DynamicResource FP.Footer.Height}" Margin="0,-1,0,0" VerticalAlignment="Center"
+                     Hoehe, Lage auf der Linie des Rahmens und die Mitte unter der Linie kommen
+                     aus dem Thema (Grid.footer-row), wie in der Galerie (Border.statusbar). -->
+                <Grid Grid.Row="1" Classes="footer-row" VerticalAlignment="Center"
                       IsVisible="{Binding ShowFooter}">
                     <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" HorizontalAlignment="Left">
                         <!-- Fussmenue wie in Galerie und Betrachter, hier bewusst KURZ: die
@@ -2881,10 +2883,11 @@
         </Border>
 
         <!-- MITTIG ZUR BUEHNE wie die Gruppe in der Kopfleiste, deshalb ebenfalls in der Spalte der
-             Buehne. Die senkrechte Lage kommt von unten: die Bedienzeile der Fussleiste ist
-             FP.Footer.Height hoch und reicht bis an den unteren Rand, diese Gruppe ebenso, ihre
-             Knoepfe stehen darin mittig wie die der Zeile. Der seitliche Rand kommt aus ApplyToolSelectorLayout und
-             ersetzt diesen Wert vollstaendig: ohne ihn waere die Gruppe mittig ueber der ganzen
+             Buehne. Die senkrechte Lage kommt von unten: die Gruppe ist so hoch wie die Flaeche
+             der Fussleiste UNTER ihrer Trennlinie (FP.Footer.Height ohne FP.Footer.Line, gesetzt
+             in ApplyToolSelectorLayout) und reicht bis an den unteren Rand, ihre Knoepfe stehen
+             darin mittig wie die der Zeile. Der seitliche Rand kommt ebenfalls aus
+             ApplyToolSelectorLayout: ohne ihn waere die Gruppe mittig ueber der ganzen
              Spalte statt mittig ueber dem Bild.
 
              Die Spalte wandert mit der Buehne, genau wie bei der Gruppe in der Kopfleiste.

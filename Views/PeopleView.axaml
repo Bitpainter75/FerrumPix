@@ -77,8 +77,8 @@
          wurde uebersehen. -->
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <!-- KNOPFLEISTE OBEN, gebaut wie die der Einstellungen und der Galerie: Innenrand 16, unten
-             -1 (Mitte der ganzen Leiste samt Trennlinie), Knoepfe FP.Bar.Control, Abstand 8.
+        <!-- KNOPFLEISTE OBEN, gebaut wie die der Einstellungen und der Galerie: Innenrand 16 aus
+             dem Thema (Mitte der Flaeche ueber der Trennlinie), Knoepfe FP.Bar.Control, Abstand 8.
              Links das Haus, in der Mitte das Blaettern, rechts Aktualisieren, Einstellungen und
              Fertig als Hauptaktion ganz aussen.
 
@@ -98,7 +98,7 @@
              Mitte ist eine Sternspalte, keine Ueberlagerung: im schmalen Fenster rueckt sie
              zwischen Haus und Fertig zusammen, statt darueber zu liegen. Die Knoepfe geben im
              schmalen Fenster ihre Beschriftung ab (AreToolbarLabelsVisible). -->
-        <Border x:Name="PeopleToolbar" Grid.Row="0" Classes="toolbar" Padding="16,0,16,-1">
+        <Border x:Name="PeopleToolbar" Grid.Row="0" Classes="toolbar">
             <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                 <Button x:Name="PeopleHomeButton" Grid.Column="0"
                         Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
