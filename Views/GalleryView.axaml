@@ -15,17 +15,6 @@
              PointerReleased="OnGlobalPointerReleased">
 
     <UserControl.Resources>
-        <!-- Der seitliche Rand der linken Seitenleiste, für alle ihre Teile derselbe: Reiter,
-             Suchlisten, Bäume, die Knöpfe unten und der Balken des freien Speichers stehen an
-             denselben Kanten. Er sitzt einmal als Polsterung am Rahmen der Leiste; die Teile
-             darin tragen seitlich keinen eigenen Rand. -->
-        <Thickness x:Key="GallerySidebarInset">10,0</Thickness>
-        <!-- Polsterung der Reiterleiste ueber der Seitenleiste (GallerySidebarBar). Die Leiste
-             reicht ueber Leiste UND Griff (6), damit die Knopfleiste ohne Luecke durchlaeuft;
-             rechts kommen deshalb zum Rand (10) die Trennlinie der Leiste (1) und der Griff
-             dazu, so enden die Reiter an derselben Kante wie der Inhalt darunter. Unten -1 wie
-             bei allen Kopfleisten: die Reiter stehen auf der Mitte der GANZEN Leiste. -->
-        <Thickness x:Key="GallerySidebarBarPadding">10,0,17,-1</Thickness>
         <!-- Die Kopfzeile einer Gruppe. Sie steht HIER und nicht in der Kachelvorlage, weil sie im
              Raster nie vorkommt: als Teil der Kachel entstand sie in jedem Element, nur um
              unsichtbar zu bleiben. Gebaut wird sie nur fuer ein Element, das wirklich eine
@@ -1583,18 +1572,21 @@
             </Grid>
         </Border>
 
-        <!-- Die Reiter der linken Seitenleiste stehen in der Knopfleiste: eine zweite
-             Border.toolbar in Zeile 0 ueber Leiste und Griff, links an die Knopfleiste der Galerie
-             anschliessend. Hintergrund, Hoehe und Trennlinie kommen aus demselben Stil, die Linie
-             laeuft also ohne Absatz ueber die ganze Breite. Wie die Knopfleiste daneben ist sie
-             kein Ziehbereich fuer das Fenster (keine Klasse window-drag). Sichtbarkeit setzt
-             GalleryView.ApplySidebarColumns, zusammen mit der Leiste darunter. -->
-        <!-- Navigations-Tabs: Ordner / Immich / Favoriten. Der Immich-Tab existiert nur,
-             wenn Immich hinterlegt ist (HasImmich); faellt die Konfiguration weg, springt die
-             Auswahl im ViewModel auf Ordner zurueck (SyncSidebarTabWithImmich). Jeder Tab traegt
-             seine EIGENEN Suchlisten - eine Dateisystem-Suche gehoert nicht neben Immich-Alben. -->
-        <Border x:Name="GallerySidebarBar" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Classes="toolbar"
-                Padding="{StaticResource GallerySidebarBarPadding}">
+        <!-- Die Seitenleiste geht als EIN Stueck von oben bis zur Fusszeile: ihr Hintergrund
+             laeuft unter den Reitern durch, die Trennlinie der Knopfleiste endet an der Leiste.
+             Sichtbarkeit setzt GalleryView.ApplySidebarColumns, zusammen mit der Breite der
+             Spalte. -->
+        <Border x:Name="FolderSidebarBorder" Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" Classes="sidebar"
+                Padding="{DynamicResource FP.Sidebar.Inset}">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <!-- Navigations-Tabs: Ordner / Immich / Favoriten. Der Immich-Tab existiert nur,
+                     wenn Immich hinterlegt ist (HasImmich); faellt die Konfiguration weg, springt die
+                     Auswahl im ViewModel auf Ordner zurueck (SyncSidebarTabWithImmich). Jeder Tab traegt
+                     seine EIGENEN Suchlisten - eine Dateisystem-Suche gehoert nicht neben Immich-Alben. -->
+                <!-- Der Kopf der Leiste ist so hoch wie die Knopfleiste daneben (FP.Bar.Height), die
+                     Reiter stehen darin mittig und damit auf derselben Linie wie die Knoepfe der
+                     Knopfleiste (deren Inhalt steht mit -1 unten auf der Mitte der GANZEN Leiste). -->
+                <Panel x:Name="GallerySidebarTop" Grid.Row="0" Height="{DynamicResource FP.Bar.Height}">
                 <!-- Reiter als Knopfgruppe ueber die ganze Breite zwischen den Raendern der Leiste,
                      je Reiter Symbol und Name. Das UniformGrid mit einer Zeile zaehlt nur sichtbare
                      Kinder: fehlen Immich oder Nextcloud, teilen sich die uebrigen die Breite, es
@@ -1646,18 +1638,13 @@
                         </StackPanel>
                     </Button>
                 </UniformGrid>
-        </Border>
+                </Panel>
 
-        <!-- Die Seitenleiste beginnt unter der Reiterleiste. Sichtbarkeit setzt
-             GalleryView.ApplySidebarColumns, zusammen mit der Breite der Spalte. Der Inhalt der
-             Reiter haelt oben 12 Abstand zur Trennlinie der Leiste. -->
-        <Border x:Name="FolderSidebarBorder" Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Classes="sidebar"
-                Padding="{StaticResource GallerySidebarInset}">
-            <Grid RowDefinitions="*,Auto">
+                <!-- Der Inhalt der Reiter haelt oben 12 Abstand zum Kopf der Leiste. -->
                 <!-- ORDNER-TAB: eigene Suchlisten oben, Ordnerbaum darunter. Die Suchliste waechst
                      mit ihren Eintraegen, aber nur bis 260 px und scrollt danach intern - der Baum
                      darunter darf nie aus dem sichtbaren Bereich gedraengt werden. -->
-                <Grid Grid.Row="0" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsFoldersTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -1828,7 +1815,7 @@
                 </Grid>
 
                 <!-- IMMICH-TAB: Immich-Suchlisten oben, Immich-Baum (Alle Fotos/Alben/Personen/Orte) darunter. -->
-                <Grid Grid.Row="0" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsImmichTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -1975,7 +1962,7 @@
                      Stichwörter und Papierkorb. Aufbau wie im Immich-Tab. Eine Suchliste fragt NICHT
                      Memories (das kennt keine Textsuche), sondern die gemeinsame Suche von Nextcloud
                      selbst - siehe NextcloudService. -->
-                <Grid Grid.Row="0" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsNextcloudTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -2097,7 +2084,7 @@
                 </Grid>
 
                 <!-- FAVORITEN-TAB: gemischte Liste aus Ordnern, Immich-Zielen und Suchlisten. -->
-                <Grid Grid.Row="0" Margin="0,12,0,0" RowDefinitions="Auto,*"
+                <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsFavoritesTab}">
                     <TextBlock Grid.Row="0" Text="Favoriten" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -2191,7 +2178,7 @@
                     </Panel>
                 </Grid>
 
-                <StackPanel x:Name="GallerySidebarActions" Grid.Row="1" Margin="0,18,0,21" Spacing="9">
+                <StackPanel x:Name="GallerySidebarActions" Grid.Row="2" Margin="0,18,0,21" Spacing="9">
                     <!-- Personen verwalten steht ÜBER den Einstellungen, weil es keine Einstellung
                          ist: hier arbeitet man am Bestand, so wie beim Ordnen und Bewerten. Der
                          Knopf erscheint nur mit eingeschalteter Erkennung - ohne sie führte er in

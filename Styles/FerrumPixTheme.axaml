@@ -50,6 +50,12 @@
         <x:Double x:Key="FP.Bar.Control">30</x:Double>
         <x:Double x:Key="FP.Footer.Height">34</x:Double>
         <x:Double x:Key="FP.Footer.Control">26</x:Double>
+        <!-- SEITLICHER RAND DER SEITENLEISTEN (Galerie links, Bereichsliste der Einstellungen):
+             ein Wert fuer alle Teile einer Leiste und fuer beide Ansichten. Er sitzt als
+             Polsterung am Rahmen der Leiste; die Teile darin (oben Reiter der Galerie oder
+             Ueberschrift der Einstellungen) tragen seitlich keinen eigenen Rand und stehen so
+             links und rechts gleich weit vom Rand. -->
+        <Thickness x:Key="FP.Sidebar.Inset">10,0</Thickness>
 
         <SolidColorBrush x:Key="FP.Bg.Root" Color="#0B0E11"/>
         <SolidColorBrush x:Key="FP.Bg.Dark" Color="#0E1216"/>

@@ -981,10 +981,6 @@ Namespace Views
             Dim infoVisible = vm IsNot Nothing AndAlso vm.IsInfoSidebarVisible
             Dim folderPanel = Me.FindControl(Of Border)("FolderSidebarBorder")
             If folderPanel IsNot Nothing Then folderPanel.IsVisible = folderVisible
-            ' Die Reiterleiste oben gehoert zur Leiste: eingeklappt gehen beide weg, und die
-            ' Knopfleiste der Galerie beginnt dann am linken Rand.
-            Dim folderBar = Me.FindControl(Of Border)("GallerySidebarBar")
-            If folderBar IsNot Nothing Then folderBar.IsVisible = folderVisible
             Dim infoPanel = Me.FindControl(Of Control)("GalleryInfoSidebar")
             If infoPanel IsNot Nothing Then infoPanel.IsVisible = infoVisible
             Dim folder = root.ColumnDefinitions(FolderSidebarColumn)

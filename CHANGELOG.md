@@ -67,9 +67,8 @@
 
 - **A tidier gallery sidebar.** Tabs, searches, the folder tree, the buttons at the bottom and the
   free space bar now line up along the same edges, with less empty room at the sides. The tabs are
-  now buttons with icons across the full width and sit in the top button bar, which now runs
-  across the sidebar as well; when the sidebar is too narrow for their names, they show only their
-  icons.
+  now buttons with icons across the full width, level with the buttons of the top bar; when the
+  sidebar is too narrow for their names, they show only their icons.
 
 - **Settings and Manage people have a button bar at the top.** Like the other views, both now start
   with a bar and no longer have a footer. In the settings it holds a home button, the search field
@@ -77,7 +76,8 @@
   button leaves like Cancel or ESC, so only Save keeps your changes. In Manage people it holds a
   home button, the page buttons, Refresh, Settings and Done on the right, which is much easier to
   find. In a narrow
-  window the buttons show only their icons.
+  window the buttons show only their icons. The section list in the settings has the same even
+  margins as the gallery sidebar, with its title level with the bar.
 
 ### Fixes
 

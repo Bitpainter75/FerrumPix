@@ -20,12 +20,21 @@
              gut 700 Punkte, und auf einem kleinen Bildschirm oder in einem verkleinerten Fenster
              fielen die untersten heraus - ohne jeden Hinweis, dass da noch etwas ist. Der
              Rollbereich zeigt seine Leiste nur, wenn er gebraucht wird; die Ueberschrift bleibt
-             ausserhalb stehen, damit sie beim Rollen nicht verschwindet. -->
-        <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Classes="sidebar" Padding="12,16,10,16">
+             ausserhalb stehen, damit sie beim Rollen nicht verschwindet.
+             Wie die Seitenleiste der Galerie ist die Liste EIN Stueck von oben bis unten, ihr
+             Hintergrund laeuft unter der Ueberschrift durch, die Trennlinie der Knopfleiste endet
+             an ihr. Seitlich derselbe Rand wie dort (FP.Sidebar.Inset), die Knoepfe tragen keinen
+             eigenen und gehen von Rand zu Rand. Die Ueberschrift steht in einem Kopf so hoch wie
+             die Knopfleiste (FP.Bar.Height), mittig und damit auf derselben Linie wie deren
+             Knoepfe; die Liste haelt 12 Abstand darunter wie der Inhalt der Galerie-Reiter. -->
+        <Border x:Name="SettingsSidebar" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Classes="sidebar"
+                Padding="{DynamicResource FP.Sidebar.Inset}">
             <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Top" Text="Einstellungen" FontSize="{DynamicResource FP.Font.Title}"
-                           FontWeight="SemiBold" Margin="6,0,0,8"/>
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <Panel x:Name="SettingsSidebarTop" DockPanel.Dock="Top" Height="{DynamicResource FP.Bar.Height}">
+                    <TextBlock x:Name="SettingsSidebarTitle" Text="Einstellungen" FontSize="{DynamicResource FP.Font.Title}"
+                               FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </Panel>
+                <ScrollViewer Margin="0,12,0,16" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="SettingsNavPanel" Spacing="10">
 
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
