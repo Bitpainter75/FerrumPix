@@ -10,63 +10,21 @@
              Focusable="True"
              KeyDown="OnKeyDown">
 
-    <Grid ColumnDefinitions="250,*">
+    <!-- Aufbau wie die Galerie: die Bereichsliste links geht ueber die ganze Hoehe, rechts
+         steht oben die Knopfleiste (Border.toolbar, FP.Bar.Height) in einer Auto-Zeile und
+         darunter die Seite. Eine Fusszeile gibt es nicht mehr: Speichern, Abbrechen und
+         Zuruecksetzen stehen oben, wie Speichern im Editor. -->
+    <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,*">
 
         <!-- Die Bereichsliste kann laenger sein als das Fenster hoch: sechzehn Eintraege brauchen
              gut 700 Punkte, und auf einem kleinen Bildschirm oder in einem verkleinerten Fenster
              fielen die untersten heraus - ohne jeden Hinweis, dass da noch etwas ist. Der
              Rollbereich zeigt seine Leiste nur, wenn er gebraucht wird; die Ueberschrift bleibt
              ausserhalb stehen, damit sie beim Rollen nicht verschwindet. -->
-        <Border Grid.Column="0" Classes="sidebar" Padding="12,16,10,16">
+        <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Classes="sidebar" Padding="12,16,10,16">
             <DockPanel LastChildFill="True">
                 <TextBlock DockPanel.Dock="Top" Text="Einstellungen" FontSize="{DynamicResource FP.Font.Title}"
                            FontWeight="SemiBold" Margin="6,0,0,8"/>
-                <!-- SUCHE UEBER DEN ANGEZEIGTEN TEXT, also in jeder Sprache ohne eigene
-                     Stichwortliste: Bezeichnung, Erklaerung, Knopf- und Hakentexte und Tooltips
-                     einer Zeile. Was nicht trifft, klappt weg, auch Abschnitte und ihre Eintraege
-                     hier links. Die Mechanik steht in SettingsSearch. -->
-                <!-- Gebaut wie die Suchleiste der Galerie: Lupe, Feld, und ein X zum Leeren, das
-                     nur bei Text erscheint. -->
-                <!-- Mit Akzentrahmen: als schlichtes Feld wurde die Suche uebersehen, ein Nutzer
-                     wuenschte sich eine, die schon da war (Forum). STRG+F holt sie (OnKeyDown). -->
-                <Border DockPanel.Dock="Top"
-                        Background="{DynamicResource FP.Bg.Input}"
-                        BorderBrush="{DynamicResource FP.Accent}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="12,8"
-                        Height="34"
-                        Margin="0,0,0,12">
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/magnifying-glass.svg"
-                                       Width="18" Height="18" VerticalAlignment="Center" Opacity="0.65"/>
-                        <TextBox x:Name="SettingsSearchBox" Grid.Column="1"
-                                 Classes="search-input"
-                                 BorderThickness="0"
-                                 Padding="0"
-                                 Height="20"
-                                 Margin="10,0,0,2"
-                                 PlaceholderText="Suchen"
-                                 ToolTip.Tip="Einstellungen durchsuchen (STRG+F)"
-                                 VerticalContentAlignment="Center"
-                                 TextChanged="OnSettingsSearchChanged"/>
-                        <Button Grid.Column="2"
-                                Classes="ghost"
-                                Width="22"
-                                Height="22"
-                                Padding="0"
-                                Margin="4,0,0,0"
-                                VerticalAlignment="Center"
-                                Click="OnSettingsSearchClearClick"
-                                IsVisible="{Binding #SettingsSearchBox.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                ToolTip.Tip="Suche zurücksetzen">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/x.svg"
-                                           Width="12" Height="12"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Opacity="0.75"/>
-                        </Button>
-                    </Grid>
-                </Border>
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="SettingsNavPanel" Spacing="10">
 
@@ -262,13 +220,112 @@
             </DockPanel>
         </Border>
 
-        <!-- Die Fusszeile in einer Auto-Zeile: ihre Hoehe bringt sie als Border.statusbar selbst
-             mit (FP.Footer.Height), wie die Fusszeilen von Galerie, Betrachter und Editor. -->
-        <Grid Grid.Column="1" RowDefinitions="*,Auto">
+        <!-- KNOPFLEISTE OBEN, gebaut wie die der Galerie: Innenrand 16, unten -1 (der Inhalt
+             steht auf der Mitte der ganzen Leiste samt Trennlinie), Knoepfe FP.Bar.Control hoch,
+             Abstand 8. Links Haus und Suche, rechts Zuruecksetzen, Abbrechen und Speichern; die
+             Hauptaktion steht ganz rechts wie Speichern im Editor. Das Suchfeld ist die einzige
+             Flaeche, die mitwaechst: sie fuellt den Platz zwischen Haus und Knoepfen und wird nie
+             schmaler als 140. Vorher geben die Knoepfe rechts im schmalen Fenster ihre
+             Beschriftung ab (AreToolbarLabelsVisible, Schwelle 1200) und bleiben als Symbol mit
+             Tooltip stehen; ab der Mindestbreite des Fensters (800) bleibt so genug Platz. -->
+        <Border x:Name="SettingsToolbar" Grid.Row="0" Grid.Column="1" Classes="toolbar" Padding="16,0,16,-1">
+            <!-- Die Suche fuellt den ganzen Platz zwischen Haus und Knoepfen (Spalte "*"). -->
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <!-- Das Haus verlaesst die Einstellungen wie ESC: ohne Speichern, der Stand vom
+                     Oeffnen kommt zurueck (CancelCommand, mit der Rueckfrage bei laufendem
+                     Download). Gespeichert wird nur ueber Speichern. -->
+                <Button x:Name="SettingsHomeButton" Grid.Column="0"
+                        Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                        Command="{Binding CancelCommand}"
+                        ToolTip.Tip="Zurück">
+                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/house.svg"
+                                   Width="20" Height="20"/>
+                </Button>
+                <!-- SUCHE UEBER DEN ANGEZEIGTEN TEXT, also in jeder Sprache ohne eigene
+                     Stichwortliste: Bezeichnung, Erklaerung, Knopf- und Hakentexte und Tooltips
+                     einer Zeile. Was nicht trifft, klappt weg, auch Abschnitte und ihre Eintraege
+                     links. Die Mechanik steht in SettingsSearch. Gebaut wie die Suchleiste der
+                     Galerie: Lupe, Feld, und ein X zum Leeren, das nur bei Text erscheint. -->
+                <!-- Mit Akzentrahmen: als schlichtes Feld wurde die Suche uebersehen, ein Nutzer
+                     wuenschte sich eine, die schon da war (Forum). STRG+F holt sie (OnKeyDown). -->
+                <Border x:Name="SettingsSearchField" Grid.Column="1"
+                        Background="{DynamicResource FP.Bg.Input}"
+                        BorderBrush="{DynamicResource FP.Accent}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,0"
+                        MinWidth="140"
+                        Height="{DynamicResource FP.Bar.Control}"
+                        Margin="8,0,16,0">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/magnifying-glass.svg"
+                                       Width="18" Height="18" VerticalAlignment="Center" Opacity="0.65"/>
+                        <TextBox x:Name="SettingsSearchBox" Grid.Column="1"
+                                 Classes="search-input"
+                                 BorderThickness="0"
+                                 Padding="0"
+                                 Height="20"
+                                 Margin="10,0,0,0"
+                                 PlaceholderText="Suchen"
+                                 ToolTip.Tip="Einstellungen durchsuchen (STRG+F)"
+                                 VerticalContentAlignment="Center"
+                                 TextChanged="OnSettingsSearchChanged"/>
+                        <Button Grid.Column="2"
+                                Classes="ghost"
+                                Width="22"
+                                Height="22"
+                                Padding="0"
+                                Margin="4,0,0,0"
+                                VerticalAlignment="Center"
+                                Click="OnSettingsSearchClearClick"
+                                IsVisible="{Binding #SettingsSearchBox.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                ToolTip.Tip="Suche zurücksetzen">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/x.svg"
+                                           Width="12" Height="12"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Opacity="0.75"/>
+                        </Button>
+                    </Grid>
+                </Border>
+                <StackPanel x:Name="SettingsToolbarActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="SettingsResetButton" Classes="ghost"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            Command="{Binding ResetCommand}"
+                            ToolTip.Tip="Auf Standardeinstellungen zurücksetzen">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/clock-counter-clockwise.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Auf Standardeinstellungen zurücksetzen" VerticalAlignment="Center"
+                                       IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SettingsCancelButton" Classes="ghost"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            Command="{Binding CancelCommand}"
+                            ToolTip.Tip="Abbrechen">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/x.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Abbrechen" VerticalAlignment="Center"
+                                       IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SettingsSaveButton" Classes="accent"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                            Command="{Binding ApplyCommand}"
+                            ToolTip.Tip="Speichern">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/floppy-disk.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Speichern" VerticalAlignment="Center"
+                                       IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- Die Leiste steht DAUERHAFT in voller Breite: die Seite ist lang, und man soll ohne
              Zeigerbewegung sehen, wo man in ihr steht. Automatisch zog sie sich zur schmalen Linie
              zusammen. -->
-        <ScrollViewer x:Name="SettingsScrollViewer" Grid.Row="0" Padding="28,26,24,32"
+        <ScrollViewer x:Name="SettingsScrollViewer" Grid.Row="1" Grid.Column="1" Padding="28,26,24,32"
                       Margin="0,0,8,0"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Visible"
@@ -409,21 +466,5 @@
                 <Border Height="150" Background="Transparent"/>
             </StackPanel>
         </ScrollViewer>
-
-        <Border Grid.Row="1" Classes="statusbar">
-            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="12,0" Command="{Binding ResetCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/clock-counter-clockwise.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Auf Standardeinstellungen zurücksetzen"/>
-                    </StackPanel>
-                </Button>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="18,0" Command="{Binding CancelCommand}">Abbrechen</Button>
-                    <Button Classes="accent" Height="{DynamicResource FP.Footer.Control}" Padding="18,0" Command="{Binding ApplyCommand}">Speichern</Button>
-                </StackPanel>
-            </Grid>
-        </Border>
-        </Grid>
     </Grid>
 </UserControl>

@@ -62,9 +62,15 @@
   with SHIFT by ten. One undo puts everything back. A mask still moves itself.
 
 - **Slimmer, uniform toolbars and footers.** The button bars at the top of the gallery, viewer and
-  editor are now 40 points high, and every footer, including those of the settings and of people,
-  is 34 points high. The buttons inside are a little smaller and sit centered with some room
-  around them, so the photo gets more space.
+  editor are now 40 points high, and every footer, including the one of people, is 34 points
+  high. The buttons inside are a little smaller and sit centered with some room around them, so
+  the photo gets more space.
+
+- **Settings have a button bar at the top.** Like the other views, the settings now start with a
+  bar holding a home button, the search field across the free space, and Reset to defaults, Cancel
+  and Save, with Save on the right. The footer at the bottom is gone. In a narrow window the
+  buttons show only their icons. The home button leaves the settings like Cancel or ESC, so only
+  Save keeps your changes.
 
 ### Fixes
 
