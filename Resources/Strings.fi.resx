@@ -14761,4 +14761,73 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Objekti käännetty oikealle</value>
   </data>
+  <data name="Abbrechen_und_verlassen_e7cb989f" xml:space="preserve">
+    <value>Keskeytä ja poistu</value>
+  </data>
+  <data name="ANSICHT_02a7046e" xml:space="preserve">
+    <value>NÄKYMÄ</value>
+  </data>
+  <data name="Aufnahme_0_1_cf9627e8" xml:space="preserve">
+    <value>Kuva {0}: {1}</value>
+  </data>
+  <data name="Aufnahme_0_1_auf_die_Bezugsaufnahme_belichtet_6b073e10" xml:space="preserve">
+    <value>Kuva {0}: {1}, valotettu vertailukuvan mukaan</value>
+  </data>
+  <data name="Aufnahmen_203f93fe" xml:space="preserve">
+    <value>Kuvat</value>
+  </data>
+  <data name="Aufnahme_und_Ergebnis_nebeneinander_5d372c55" xml:space="preserve">
+    <value>Kuva ja tulos rinnakkain</value>
+  </data>
+  <data name="Ausrichtung_unsicher_e1a901fc" xml:space="preserve">
+    <value>Kohdistus epävarma</value>
+  </data>
+  <data name="Das_Ergebnis_ist_noch_nicht_gespeichert_Verwerfe_acac6241" xml:space="preserve">
+    <value>Tulosta ei ole vielä tallennettu. Hylätäänkö?</value>
+  </data>
+  <data name="Das_Ergebnis_konnte_nicht_gespeichert_werden_d4027b64" xml:space="preserve">
+    <value>Tulosta ei voitu tallentaa.</value>
+  </data>
+  <data name="Das_Zusammenf_gen_l_uft_noch_Abbrechen_und_die_A_99db740b" xml:space="preserve">
+    <value>Yhdistäminen on vielä käynnissä. Keskeytetäänkö ja poistutaanko näkymästä?</value>
+  </data>
+  <data name="Ergebnis_5fe090cd" xml:space="preserve">
+    <value>Tulos</value>
+  </data>
+  <data name="Ergebnis_0_x_1_Punkte_40f668ce" xml:space="preserve">
+    <value>Tulos, {0} x {1} pikseliä</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_DNG_neben__c33fe5c2" xml:space="preserve">
+    <value>Tulos valmis. Tallenna sijoittaa sen DNG-tiedostona ensimmäisen kuvan viereen.</value>
+  </data>
+  <data name="F_r_das_Ergebnis_sind_rund_0_MB_Platz_n_tig_auf__d84ba1cc" xml:space="preserve">
+    <value>Tulos tarvitsee noin {0} Mt tilaa, ja asemalla on vähemmän vapaana.</value>
+  </data>
+  <data name="Legt_das_Ergebnis_als_lineare_DNG_neben_die_erst_a4dcdd1b" xml:space="preserve">
+    <value>Sijoittaa tuloksen lineaarisena DNG-tiedostona ensimmäisen kuvan viereen</value>
+  </data>
+  <data name="Nebeneinander_4aa3a6e2" xml:space="preserve">
+    <value>Rinnakkain</value>
+  </data>
+  <data name="Noch_kein_Ergebnis_Zusammenf_gen_rechnet_es_aus__6273d084" xml:space="preserve">
+    <value>Ei vielä tulosta. Yhdistä laskee sen kuvista.</value>
+  </data>
+  <data name="Nur_Aufnahme_fda79f46" xml:space="preserve">
+    <value>Vain kuva</value>
+  </data>
+  <data name="Nur_Ergebnis_09e558cc" xml:space="preserve">
+    <value>Vain tulos</value>
+  </data>
+  <data name="Optionen_3789b702" xml:space="preserve">
+    <value>Asetukset</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_aus_den_Aufnahmen_Gespeiche_4bb07c43" xml:space="preserve">
+    <value>Laskee tuloksen kuvista. Mitään ei kirjoiteta ennen tallennusta.</value>
+  </data>
+  <data name="Vorschau_des_Ergebnisses_wird_gerechnet_237374a8" xml:space="preserve">
+    <value>Tuloksen esikatselua lasketaan</value>
+  </data>
+  <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
+    <value>Jatka</value>
+  </data>
 </root>

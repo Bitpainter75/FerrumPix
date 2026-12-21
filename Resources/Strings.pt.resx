@@ -14720,4 +14720,73 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Objeto girado à direita</value>
   </data>
+  <data name="Abbrechen_und_verlassen_e7cb989f" xml:space="preserve">
+    <value>Cancelar e sair</value>
+  </data>
+  <data name="ANSICHT_02a7046e" xml:space="preserve">
+    <value>VISTA</value>
+  </data>
+  <data name="Aufnahme_0_1_cf9627e8" xml:space="preserve">
+    <value>Fotografia {0}: {1}</value>
+  </data>
+  <data name="Aufnahme_0_1_auf_die_Bezugsaufnahme_belichtet_6b073e10" xml:space="preserve">
+    <value>Fotografia {0}: {1}, exposta como a fotografia de referência</value>
+  </data>
+  <data name="Aufnahmen_203f93fe" xml:space="preserve">
+    <value>Fotografias</value>
+  </data>
+  <data name="Aufnahme_und_Ergebnis_nebeneinander_5d372c55" xml:space="preserve">
+    <value>Fotografia e resultado lado a lado</value>
+  </data>
+  <data name="Ausrichtung_unsicher_e1a901fc" xml:space="preserve">
+    <value>Alinhamento incerto</value>
+  </data>
+  <data name="Das_Ergebnis_ist_noch_nicht_gespeichert_Verwerfe_acac6241" xml:space="preserve">
+    <value>O resultado ainda não foi guardado. Descartar?</value>
+  </data>
+  <data name="Das_Ergebnis_konnte_nicht_gespeichert_werden_d4027b64" xml:space="preserve">
+    <value>Não foi possível guardar o resultado.</value>
+  </data>
+  <data name="Das_Zusammenf_gen_l_uft_noch_Abbrechen_und_die_A_99db740b" xml:space="preserve">
+    <value>A junção ainda está a decorrer. Cancelar e sair desta vista?</value>
+  </data>
+  <data name="Ergebnis_5fe090cd" xml:space="preserve">
+    <value>Resultado</value>
+  </data>
+  <data name="Ergebnis_0_x_1_Punkte_40f668ce" xml:space="preserve">
+    <value>Resultado, {0} x {1} píxeis</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_DNG_neben__c33fe5c2" xml:space="preserve">
+    <value>Resultado pronto. Guardar coloca-o como DNG ao lado da primeira fotografia.</value>
+  </data>
+  <data name="F_r_das_Ergebnis_sind_rund_0_MB_Platz_n_tig_auf__d84ba1cc" xml:space="preserve">
+    <value>O resultado precisa de cerca de {0} MB de espaço e há menos livre na unidade.</value>
+  </data>
+  <data name="Legt_das_Ergebnis_als_lineare_DNG_neben_die_erst_a4dcdd1b" xml:space="preserve">
+    <value>Coloca o resultado como DNG linear ao lado da primeira fotografia</value>
+  </data>
+  <data name="Nebeneinander_4aa3a6e2" xml:space="preserve">
+    <value>Lado a lado</value>
+  </data>
+  <data name="Noch_kein_Ergebnis_Zusammenf_gen_rechnet_es_aus__6273d084" xml:space="preserve">
+    <value>Ainda não há resultado. Juntar calcula-o a partir das fotografias.</value>
+  </data>
+  <data name="Nur_Aufnahme_fda79f46" xml:space="preserve">
+    <value>Só fotografia</value>
+  </data>
+  <data name="Nur_Ergebnis_09e558cc" xml:space="preserve">
+    <value>Só resultado</value>
+  </data>
+  <data name="Optionen_3789b702" xml:space="preserve">
+    <value>Opções</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_aus_den_Aufnahmen_Gespeiche_4bb07c43" xml:space="preserve">
+    <value>Calcula o resultado a partir das fotografias. Nada é escrito até guardar.</value>
+  </data>
+  <data name="Vorschau_des_Ergebnisses_wird_gerechnet_237374a8" xml:space="preserve">
+    <value>A calcular a pré-visualização do resultado</value>
+  </data>
+  <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
+    <value>Continuar</value>
+  </data>
 </root>

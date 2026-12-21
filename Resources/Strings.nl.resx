@@ -14761,4 +14761,73 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Object naar rechts gedraaid</value>
   </data>
+  <data name="Abbrechen_und_verlassen_e7cb989f" xml:space="preserve">
+    <value>Afbreken en verlaten</value>
+  </data>
+  <data name="ANSICHT_02a7046e" xml:space="preserve">
+    <value>WEERGAVE</value>
+  </data>
+  <data name="Aufnahme_0_1_cf9627e8" xml:space="preserve">
+    <value>Opname {0}: {1}</value>
+  </data>
+  <data name="Aufnahme_0_1_auf_die_Bezugsaufnahme_belichtet_6b073e10" xml:space="preserve">
+    <value>Opname {0}: {1}, belicht als de referentieopname</value>
+  </data>
+  <data name="Aufnahmen_203f93fe" xml:space="preserve">
+    <value>Opnamen</value>
+  </data>
+  <data name="Aufnahme_und_Ergebnis_nebeneinander_5d372c55" xml:space="preserve">
+    <value>Opname en resultaat naast elkaar</value>
+  </data>
+  <data name="Ausrichtung_unsicher_e1a901fc" xml:space="preserve">
+    <value>Uitlijning onzeker</value>
+  </data>
+  <data name="Das_Ergebnis_ist_noch_nicht_gespeichert_Verwerfe_acac6241" xml:space="preserve">
+    <value>Het resultaat is nog niet opgeslagen. Verwerpen?</value>
+  </data>
+  <data name="Das_Ergebnis_konnte_nicht_gespeichert_werden_d4027b64" xml:space="preserve">
+    <value>Het resultaat kon niet worden opgeslagen.</value>
+  </data>
+  <data name="Das_Zusammenf_gen_l_uft_noch_Abbrechen_und_die_A_99db740b" xml:space="preserve">
+    <value>Het samenvoegen loopt nog. Afbreken en deze weergave verlaten?</value>
+  </data>
+  <data name="Ergebnis_5fe090cd" xml:space="preserve">
+    <value>Resultaat</value>
+  </data>
+  <data name="Ergebnis_0_x_1_Punkte_40f668ce" xml:space="preserve">
+    <value>Resultaat, {0} x {1} pixels</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_DNG_neben__c33fe5c2" xml:space="preserve">
+    <value>Resultaat klaar. Opslaan zet het als DNG naast de eerste opname.</value>
+  </data>
+  <data name="F_r_das_Ergebnis_sind_rund_0_MB_Platz_n_tig_auf__d84ba1cc" xml:space="preserve">
+    <value>Het resultaat heeft ongeveer {0} MB ruimte nodig, op de schijf is minder vrij.</value>
+  </data>
+  <data name="Legt_das_Ergebnis_als_lineare_DNG_neben_die_erst_a4dcdd1b" xml:space="preserve">
+    <value>Zet het resultaat als lineaire DNG naast de eerste opname</value>
+  </data>
+  <data name="Nebeneinander_4aa3a6e2" xml:space="preserve">
+    <value>Naast elkaar</value>
+  </data>
+  <data name="Noch_kein_Ergebnis_Zusammenf_gen_rechnet_es_aus__6273d084" xml:space="preserve">
+    <value>Nog geen resultaat. Samenvoegen berekent het uit de opnamen.</value>
+  </data>
+  <data name="Nur_Aufnahme_fda79f46" xml:space="preserve">
+    <value>Alleen opname</value>
+  </data>
+  <data name="Nur_Ergebnis_09e558cc" xml:space="preserve">
+    <value>Alleen resultaat</value>
+  </data>
+  <data name="Optionen_3789b702" xml:space="preserve">
+    <value>Opties</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_aus_den_Aufnahmen_Gespeiche_4bb07c43" xml:space="preserve">
+    <value>Berekent het resultaat uit de opnamen. Er wordt pas met Opslaan iets weggeschreven.</value>
+  </data>
+  <data name="Vorschau_des_Ergebnisses_wird_gerechnet_237374a8" xml:space="preserve">
+    <value>Voorbeeld van het resultaat wordt berekend</value>
+  </data>
+  <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
+    <value>Doorgaan</value>
+  </data>
 </root>

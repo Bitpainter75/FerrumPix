@@ -1,0 +1,1237 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.Collections.ObjectModel
+Imports System.Globalization
+Imports System.IO
+Imports System.Linq
+Imports System.Threading
+Imports System.Threading.Tasks
+Imports System.Windows.Input
+Imports Avalonia.Media.Imaging
+Imports Avalonia.Threading
+Imports FerrumPix.Services
+Imports ReactiveUI
+
+Namespace ViewModels
+
+    ''' <summary>Die Arten der Arbeitsflaeche zum Zusammenfuegen. Panorama folgt spaeter als dritte
+    ''' Art in derselben Ansicht (Plan ZUSAMMENFUEGEN.md, "Visuelle Arbeitsflaeche").</summary>
+    Public Enum MergeKind
+        Hdr = 0
+        FocusStack = 1
+    End Enum
+
+    ''' <summary>Was die Buehne der Arbeitsflaeche zeigt: Aufnahme und Ergebnis nebeneinander oder
+    ''' eines von beiden allein.</summary>
+    Public Enum MergeStageLayout
+        SideBySide = 0
+        ShotOnly = 1
+        ResultOnly = 2
+    End Enum
+
+    ''' <summary>Eine Aufnahme in der Liste der Arbeitsflaeche: Nummer, Name, Belichtung, Abstand zur
+    ''' Bezugsaufnahme und ein kleines Bild. Die Wahl der Bezugsaufnahme meldet die Zeile an die
+    ''' Arbeitsflaeche zurueck.</summary>
+    Public NotInheritable Class MergeShotRow
+        Inherits ViewModelBase
+
+        Private _isReference As Boolean
+        Private _offsetText As String = ""
+        Private _thumbnail As Bitmap
+        Private ReadOnly _onChosen As Action(Of MergeShotRow)
+
+        Public Sub New(source As HdrSourceInfo, number As Integer, onChosen As Action(Of MergeShotRow))
+            Me.Source = source
+            Me.Number = number
+            _onChosen = onChosen
+        End Sub
+
+        Public ReadOnly Property Source As HdrSourceInfo
+
+        ''' <summary>Die Stelle in der Reihe, ab 1.</summary>
+        Public ReadOnly Property Number As Integer
+
+        Public ReadOnly Property NumberText As String
+            Get
+                Return Number.ToString(CultureInfo.CurrentCulture)
+            End Get
+        End Property
+
+        Public ReadOnly Property FileName As String
+            Get
+                Return Path.GetFileName(Source.Path)
+            End Get
+        End Property
+
+        ''' <summary>Zeit, Blende und ISO, wie die Kamera sie nennt.</summary>
+        Public ReadOnly Property ExposureText As String
+            Get
+                Dim parts As New List(Of String)()
+                If Source.ExposureSeconds > 0 Then
+                    parts.Add(If(Source.ExposureSeconds < 1.0,
+                                 "1/" & Math.Round(1.0 / Source.ExposureSeconds).ToString(CultureInfo.CurrentCulture),
+                                 Source.ExposureSeconds.ToString("0.#", CultureInfo.CurrentCulture)) & " s")
+                End If
+                If Source.Aperture > 0 Then parts.Add("f/" & Source.Aperture.ToString("0.#", CultureInfo.CurrentCulture))
+                If Source.Iso > 0 Then parts.Add("ISO " & Math.Round(Source.Iso).ToString(CultureInfo.CurrentCulture))
+                Return String.Join(", ", parts)
+            End Get
+        End Property
+
+        ''' <summary>Abstand zur Bezugsaufnahme in Blenden (nur HDR), leer ohne Belichtungsangaben.</summary>
+        Public Property OffsetText As String
+            Get
+                Return _offsetText
+            End Get
+            Set(value As String)
+                Me.RaiseAndSetIfChanged(_offsetText, If(value, ""))
+            End Set
+        End Property
+
+        ''' <summary>Um wie viele Blenden die Aufnahme fuer die linke Seite verschoben wird, damit sie so
+        ''' hell wie die Bezugsaufnahme erscheint (nur HDR, sonst 0).</summary>
+        Public Property PreviewExposureOffset As Double
+
+        Public Property IsReference As Boolean
+            Get
+                Return _isReference
+            End Get
+            Set(value As Boolean)
+                If _isReference = value Then Return
+                Me.RaiseAndSetIfChanged(_isReference, value)
+                If value Then _onChosen?.Invoke(Me)
+            End Set
+        End Property
+
+        ''' <summary>Setzt die Wahl ohne Rueckmeldung (fuer die Arbeitsflaeche selbst).</summary>
+        Friend Sub SetReferenceQuietly(value As Boolean)
+            If _isReference = value Then Return
+            _isReference = value
+            Me.RaisePropertyChanged(NameOf(IsReference))
+        End Sub
+
+        Private _alignmentText As String = ""
+
+        ''' <summary>Nach einem Lauf: ob die Ausrichtung dieser Aufnahme unsicher blieb; leer, wenn sie
+        ''' sicher ist oder noch nicht gerechnet wurde.</summary>
+        Public Property AlignmentText As String
+            Get
+                Return _alignmentText
+            End Get
+            Set(value As String)
+                Me.RaiseAndSetIfChanged(_alignmentText, If(value, ""))
+                Me.RaisePropertyChanged(NameOf(HasAlignmentWarning))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasAlignmentWarning As Boolean
+            Get
+                Return _alignmentText.Length > 0
+            End Get
+        End Property
+
+        ''' <summary>Das kleine Bild aus dem Kachelspeicher, Nothing bis es geladen ist.</summary>
+        Public Property Thumbnail As Bitmap
+            Get
+                Return _thumbnail
+            End Get
+            Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_thumbnail, value)
+            End Set
+        End Property
+    End Class
+
+    ''' <summary>Die Arbeitsflaeche zum Zusammenfuegen, eine eigene Ansicht neben Galerie, Betrachter
+    ''' und Editor (Plan ZUSAMMENFUEGEN.md, Stufe V1). Eine Ansicht mit zwei Arten, HDR und
+    ''' Fokusstapel: links die in der Liste gewaehlte Aufnahme, rechts das Ergebnis, rechts im Panel
+    ''' die Liste der Aufnahmen mit Bezugsaufnahme und Optionen, oben die Leiste im Stil des Editors,
+    ''' links die Werkzeugleiste.
+    '''
+    ''' Der Rechenkern ist der gebaute (HdrMergeService, FocusStackService). "Zusammenfuegen" rechnet
+    ''' in einen Zwischenordner, erst "Speichern" legt die lineare DNG neben die erste Aufnahme und
+    ''' uebernimmt Stichwoerter, Personen und Rezept. So entsteht im Fotobestand nur durch bewusstes
+    ''' Speichern eine Datei.
+    '''
+    ''' Die Ergebnisflaeche hat ihre eigenen Masse (ResultPixelWidth, ResultPixelHeight) und ist nicht an
+    ''' die Groesse der Bezugsaufnahme gebunden; ein Panorama bekommt spaeter eine breitere Flaeche in
+    ''' derselben Ansicht.</summary>
+    Public Class MergeViewModel
+        Inherits ViewModelBase
+
+        ''' <summary>Immer nur ein Zusammenfuegen zur Zeit: jedes haelt mehrere Gigabyte, und die
+        ''' Entwicklung der Aufnahmen geht ohnehin einzeln durch die Schleuse (DecodeGate).</summary>
+        Private Shared ReadOnly _mergeQueue As New SemaphoreSlim(1, 1)
+
+        ''' <summary>Laeuft gerade ein Zusammenfuegen (HDR oder Fokusstapel)? Zwischen zwei Decodes
+        ''' rechnet es lange ohne die Schleuse; der regelmaessige Index wartet trotzdem
+        ''' (CatalogIndexViewModel.IsHeavyWorkRunning).</summary>
+        Public Shared ReadOnly Property IsMergeRunning As Boolean
+            Get
+                Return _mergeQueue.CurrentCount = 0
+            End Get
+        End Property
+
+        ''' <summary>Laengere Seite der Aufnahme links. Halber Decode, damit ein Wechsel in der Liste
+        ''' rund eine Sekunde dauert und nicht mehrere.</summary>
+        Public Const ShotPreviewLongSide As Integer = 1600
+
+        ''' <summary>Laengere Seite des Ergebnisses rechts.</summary>
+        Public Const ResultPreviewLongSide As Integer = 2048
+
+        ''' <summary>Wartezeit nach einem Wechsel in der Liste, bevor die Aufnahme entwickelt wird: wer
+        ''' mit den Pfeiltasten durch die Liste laeuft, startet sonst einen Decode je Zeile.</summary>
+        Friend Const ShotPreviewDelayMs As Integer = 150
+
+        ''' <summary>So viele Aufnahmen links bleiben im Speicher, damit ein Zurueckspringen sofort steht.</summary>
+        Private Const ShotCacheSize As Integer = 6
+
+        ''' <summary>Unter diesem Anteil gemeinsamer Flaeche sagt die Meldung, dass der Rand schmaler belegt ist.</summary>
+        Friend Const CommonAreaNotice As Double = 0.95
+
+        Private ReadOnly _mainVm As MainWindowViewModel
+        Private _kind As MergeKind = MergeKind.Hdr
+        Private _check As HdrMergeCheck
+        Private _paths As New List(Of String)()
+        ''' <summary>Die Quelle, neben der das Ergebnis entsteht (bei Serverbildern im offenen Ordner).</summary>
+        Private _firstSource As String = ""
+        Private _selectedRow As MergeShotRow
+        Private _removeGhosts As Boolean
+        Private _summaryText As String = ""
+        Private _problemText As String = ""
+        Private _memoryText As String = ""
+        Private _warningText As String = ""
+        Private _statusText As String = ""
+        Private _isRunning As Boolean
+        Private _progressText As String = ""
+        Private _progressPercent As Double
+        Private _cancel As CancellationTokenSource
+        Private _shotBitmap As Bitmap
+        Private _isShotLoading As Boolean
+        Private _shotGeneration As Integer
+        Private ReadOnly _shotCache As New List(Of KeyValuePair(Of String, Bitmap))()
+        Private _resultBitmap As Bitmap
+        Private _resultPixelWidth As Integer
+        Private _resultPixelHeight As Integer
+        Private _resultNoteText As String = ""
+        Private _hasUnsavedResult As Boolean
+        Private _savedPath As String = ""
+        Private _layout As MergeStageLayout = MergeStageLayout.SideBySide
+        ''' <summary>Der Zwischenordner des letzten Laufs; geloescht bei neuem Lauf, Speichern und Verlassen.</summary>
+        Private _workFolder As String = ""
+        ''' <summary>Die gerechnete Datei im Zwischenordner, leer ohne Ergebnis.</summary>
+        Private _workResultPath As String = ""
+        ''' <summary>Was der letzte Lauf ergab (ohne das Bild selbst, das wird nach dem Schreiben freigegeben).</summary>
+        Private _lastHdr As HdrMergeOutcome
+        Private _lastStack As FocusStackOutcome
+        Private _loadGeneration As Integer
+
+        Public Sub New(mainVm As MainWindowViewModel)
+            _mainVm = mainVm
+            BackCommand = ReactiveCommand.Create(Sub() RequestBack())
+            MergeCommand = ReactiveCommand.Create(Sub() StartMerge())
+            CancelCommand = ReactiveCommand.Create(Sub() CancelRun())
+            SaveCommand = ReactiveCommand.Create(Sub() StartSave())
+            SetLayoutCommand = ReactiveCommand.Create(Of String)(Sub(name) SetLayout(name))
+        End Sub
+
+        Public ReadOnly Property BackCommand As ICommand
+        Public ReadOnly Property MergeCommand As ICommand
+        Public ReadOnly Property CancelCommand As ICommand
+        Public ReadOnly Property SaveCommand As ICommand
+        Public ReadOnly Property SetLayoutCommand As ICommand
+
+        Public ReadOnly Property Rows As New ObservableCollection(Of MergeShotRow)()
+
+        ' ── Art ───────────────────────────────────────────────────────────────
+
+        Public ReadOnly Property Kind As MergeKind
+            Get
+                Return _kind
+            End Get
+        End Property
+
+        Public ReadOnly Property IsHdr As Boolean
+            Get
+                Return _kind = MergeKind.Hdr
+            End Get
+        End Property
+
+        Public ReadOnly Property IsFocusStack As Boolean
+            Get
+                Return _kind = MergeKind.FocusStack
+            End Get
+        End Property
+
+        Public ReadOnly Property Title As String
+            Get
+                Return If(IsFocusStack, LocalizationService.T("Zu Fokusstapel zusammenfügen"), LocalizationService.T("Zu HDR zusammenfügen"))
+            End Get
+        End Property
+
+        Public ReadOnly Property Description As String
+            Get
+                Return If(IsFocusStack,
+                          LocalizationService.T("Die Aufnahmen werden zu einer linearen DNG zusammengefügt, die überall die schärfste Stelle trägt und sich danach wie jede RAW entwickeln lässt."),
+                          LocalizationService.T("Die Aufnahmen werden zu einer linearen DNG zusammengefügt, die sich danach wie jede RAW entwickeln lässt."))
+            End Get
+        End Property
+
+        ''' <summary>Gebunden statt im XAML: der Hinweis daran wechselt je Art, und der Baumdurchlauf
+        ''' der Uebersetzung ersetzte sonst die Bindung.</summary>
+        Public ReadOnly Property ReferenceLabel As String
+            Get
+                Return LocalizationService.T("Bezugsaufnahme")
+            End Get
+        End Property
+
+        Public ReadOnly Property ReferenceHint As String
+            Get
+                Return If(IsFocusStack,
+                          LocalizationService.T("Ihr Ausschnitt, ihre Helligkeit und ihr Rezept gelten für das Ergebnis"),
+                          LocalizationService.T("Ihre Mitteltöne und ihr Rezept gelten für das Ergebnis; Licht bis fünf Blenden über ihr bleibt erhalten"))
+            End Get
+        End Property
+
+        ' ── Vorpruefung ───────────────────────────────────────────────────────
+
+        Public Property RemoveGhosts As Boolean
+            Get
+                Return _removeGhosts
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_removeGhosts, value)
+            End Set
+        End Property
+
+        ''' <summary>Was zusammengefuegt wird: Zahl, Kamera, Masse.</summary>
+        Public Property SummaryText As String
+            Get
+                Return _summaryText
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_summaryText, If(value, ""))
+            End Set
+        End Property
+
+        ''' <summary>Warum es nicht geht (andere Kamera, andere Masse, nicht lesbar); leer, wenn es geht.</summary>
+        Public Property ProblemText As String
+            Get
+                Return _problemText
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_problemText, If(value, ""))
+                Me.RaisePropertyChanged(NameOf(HasProblem))
+                Me.RaisePropertyChanged(NameOf(CanMerge))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasProblem As Boolean
+            Get
+                Return _problemText.Length > 0
+            End Get
+        End Property
+
+        Public Property MemoryText As String
+            Get
+                Return _memoryText
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_memoryText, If(value, ""))
+            End Set
+        End Property
+
+        ''' <summary>Hinweise, die den Lauf nicht verhindern: knapper Speicher, abgeschnittenes Licht.</summary>
+        Public Property WarningText As String
+            Get
+                Return _warningText
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_warningText, If(value, ""))
+                Me.RaisePropertyChanged(NameOf(HasWarning))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasWarning As Boolean
+            Get
+                Return _warningText.Length > 0
+            End Get
+        End Property
+
+        ''' <summary>Der Name, unter dem "Speichern" das Ergebnis ablegen wird. Gerechnet beim Lesen,
+        ''' damit ein inzwischen belegter Name schon nummeriert erscheint.</summary>
+        Public ReadOnly Property TargetText As String
+            Get
+                If _firstSource.Length = 0 Then Return ""
+                Return String.Format(LocalizationService.T("Ziel: {0}"), Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, FileSuffix)))
+            End Get
+        End Property
+
+        Private ReadOnly Property FileSuffix As String
+            Get
+                Return If(IsFocusStack, FocusStackService.FileSuffix, HdrMergeService.FileSuffix)
+            End Get
+        End Property
+
+        Public ReadOnly Property CanMerge As Boolean
+            Get
+                Return Not _isRunning AndAlso _check IsNot Nothing AndAlso _check.CanMerge AndAlso
+                       Rows.Any(Function(r) r.IsReference) AndAlso _firstSource.Length > 0
+            End Get
+        End Property
+
+        ' ── Lauf ──────────────────────────────────────────────────────────────
+
+        Public Property IsRunning As Boolean
+            Get
+                Return _isRunning
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isRunning, value)
+                Me.RaisePropertyChanged(NameOf(CanMerge))
+                Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(IsIdle))
+                Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
+            End Set
+        End Property
+
+        ''' <summary>Gegenteil von <see cref="IsRunning"/>, fuer Liste und Optionen, die waehrend des
+        ''' Laufs gesperrt sind.</summary>
+        Public ReadOnly Property IsIdle As Boolean
+            Get
+                Return Not _isRunning
+            End Get
+        End Property
+
+        ''' <summary>Die Zeile des Fortschritts in der Ansicht: "Aufnahme k von n lesen" und so weiter.</summary>
+        Public Property ProgressText As String
+            Get
+                Return _progressText
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_progressText, If(value, ""))
+            End Set
+        End Property
+
+        Public Property ProgressPercent As Double
+            Get
+                Return _progressPercent
+            End Get
+            Private Set(value As Double)
+                Me.RaiseAndSetIfChanged(_progressPercent, value)
+            End Set
+        End Property
+
+        ''' <summary>Was zuletzt geschah: gespeichert, abgebrochen, gescheitert.</summary>
+        Public Property StatusText As String
+            Get
+                Return _statusText
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_statusText, If(value, ""))
+                Me.RaisePropertyChanged(NameOf(HasStatus))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasStatus As Boolean
+            Get
+                Return _statusText.Length > 0
+            End Get
+        End Property
+
+        ' ── Buehne ────────────────────────────────────────────────────────────
+
+        Public Property SelectedRow As MergeShotRow
+            Get
+                Return _selectedRow
+            End Get
+            Set(value As MergeShotRow)
+                If _selectedRow Is value Then Return
+                Me.RaiseAndSetIfChanged(_selectedRow, value)
+                Me.RaisePropertyChanged(NameOf(ShotCaption))
+                Dim ignored = LoadShotPreviewAsync(value)
+            End Set
+        End Property
+
+        ''' <summary>Die gewaehlte Aufnahme links, bei HDR auf die Helligkeit der Bezugsaufnahme gebracht.</summary>
+        Public Property ShotBitmap As Bitmap
+            Get
+                Return _shotBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_shotBitmap, value)
+            End Set
+        End Property
+
+        Public Property IsShotLoading As Boolean
+            Get
+                Return _isShotLoading
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isShotLoading, value)
+            End Set
+        End Property
+
+        Public ReadOnly Property ShotCaption As String
+            Get
+                Dim row = _selectedRow
+                If row Is Nothing Then Return ""
+                If IsHdr AndAlso Math.Abs(row.PreviewExposureOffset) > 0.05 Then
+                    Return String.Format(LocalizationService.T("Aufnahme {0}: {1}, auf die Bezugsaufnahme belichtet"), row.NumberText, row.FileName)
+                End If
+                Return String.Format(LocalizationService.T("Aufnahme {0}: {1}"), row.NumberText, row.FileName)
+            End Get
+        End Property
+
+        ''' <summary>Das Ergebnis rechts, gerechnet aus der Datei im Zwischenordner mit dem Startrezept,
+        ''' also so, wie es nach dem Speichern als Kachel und im Editor erscheint.</summary>
+        Public Property ResultBitmap As Bitmap
+            Get
+                Return _resultBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_resultBitmap, value)
+                Me.RaisePropertyChanged(NameOf(HasResult))
+                Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasResult As Boolean
+            Get
+                Return _resultBitmap IsNot Nothing
+            End Get
+        End Property
+
+        ''' <summary>Der Hinweis auf der leeren Ergebnisseite, solange nichts gerechnet wird.</summary>
+        Public ReadOnly Property IsResultPlaceholderVisible As Boolean
+            Get
+                Return _resultBitmap Is Nothing AndAlso Not _isRunning
+            End Get
+        End Property
+
+        ''' <summary>Masse der Ergebnisflaeche in Punkten. Eigene Werte, nicht die der Bezugsaufnahme.</summary>
+        Public Property ResultPixelWidth As Integer
+            Get
+                Return _resultPixelWidth
+            End Get
+            Private Set(value As Integer)
+                Me.RaiseAndSetIfChanged(_resultPixelWidth, value)
+                Me.RaisePropertyChanged(NameOf(ResultCaption))
+            End Set
+        End Property
+
+        Public Property ResultPixelHeight As Integer
+            Get
+                Return _resultPixelHeight
+            End Get
+            Private Set(value As Integer)
+                Me.RaiseAndSetIfChanged(_resultPixelHeight, value)
+                Me.RaisePropertyChanged(NameOf(ResultCaption))
+            End Set
+        End Property
+
+        Public ReadOnly Property ResultCaption As String
+            Get
+                If _resultPixelWidth <= 0 OrElse _resultPixelHeight <= 0 Then Return LocalizationService.T("Ergebnis")
+                Return String.Format(LocalizationService.T("Ergebnis, {0} x {1} Punkte"), _resultPixelWidth, _resultPixelHeight)
+            End Get
+        End Property
+
+        ''' <summary>Was der Lauf zu sagen hat: unsichere Ausrichtung, schmaler gemeinsamer Bereich.</summary>
+        Public Property ResultNoteText As String
+            Get
+                Return _resultNoteText
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_resultNoteText, If(value, ""))
+                Me.RaisePropertyChanged(NameOf(HasResultNote))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasResultNote As Boolean
+            Get
+                Return _resultNoteText.Length > 0
+            End Get
+        End Property
+
+        ''' <summary>Ein gerechnetes Ergebnis, das noch nicht gespeichert ist.</summary>
+        Public Property HasUnsavedResult As Boolean
+            Get
+                Return _hasUnsavedResult
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_hasUnsavedResult, value)
+                Me.RaisePropertyChanged(NameOf(CanSave))
+            End Set
+        End Property
+
+        Public ReadOnly Property CanSave As Boolean
+            Get
+                Return _hasUnsavedResult AndAlso Not _isRunning AndAlso _workResultPath.Length > 0
+            End Get
+        End Property
+
+        ''' <summary>Die zuletzt gespeicherte Datei, leer ohne.</summary>
+        Public Property SavedPath As String
+            Get
+                Return _savedPath
+            End Get
+            Private Set(value As String)
+                Me.RaiseAndSetIfChanged(_savedPath, If(value, ""))
+            End Set
+        End Property
+
+        ' ── Werkzeuge und Aufteilung ──────────────────────────────────────────
+
+        Public Property Layout As MergeStageLayout
+            Get
+                Return _layout
+            End Get
+            Private Set(value As MergeStageLayout)
+                If _layout = value Then Return
+                Me.RaiseAndSetIfChanged(_layout, value)
+                Me.RaisePropertyChanged(NameOf(IsSideBySide))
+                Me.RaisePropertyChanged(NameOf(IsShotOnly))
+                Me.RaisePropertyChanged(NameOf(IsResultOnly))
+                Me.RaisePropertyChanged(NameOf(IsShotPaneVisible))
+                Me.RaisePropertyChanged(NameOf(IsResultPaneVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsSideBySide As Boolean
+            Get
+                Return _layout = MergeStageLayout.SideBySide
+            End Get
+        End Property
+
+        Public ReadOnly Property IsShotOnly As Boolean
+            Get
+                Return _layout = MergeStageLayout.ShotOnly
+            End Get
+        End Property
+
+        Public ReadOnly Property IsResultOnly As Boolean
+            Get
+                Return _layout = MergeStageLayout.ResultOnly
+            End Get
+        End Property
+
+        Public ReadOnly Property IsShotPaneVisible As Boolean
+            Get
+                Return _layout <> MergeStageLayout.ResultOnly
+            End Get
+        End Property
+
+        Public ReadOnly Property IsResultPaneVisible As Boolean
+            Get
+                Return _layout <> MergeStageLayout.ShotOnly
+            End Get
+        End Property
+
+        Friend Sub SetLayout(name As String)
+            Dim parsed As MergeStageLayout
+            If [Enum].TryParse(If(name, ""), True, parsed) Then Layout = parsed
+        End Sub
+
+        ''' <summary>Beschriftungen in der Werkzeugleiste nach der Einstellung des Editors: mit Text nur
+        ''' im Modus "Mit Text", sonst Symbole mit Hinweis. Die Automatik des Editors (Aufklappen unter
+        ''' dem Zeiger) gibt es hier noch nicht.</summary>
+        Public ReadOnly Property AreToolLabelsVisible As Boolean
+            Get
+                Dim mode = If(_mainVm?.Settings?.EditorToolSelectorMode, AppSettingsService.ToolSelectorModeExpanded)
+                Return String.Equals(mode, AppSettingsService.ToolSelectorModeExpanded, StringComparison.Ordinal)
+            End Get
+        End Property
+
+        ''' <summary>Dieselben Breiten wie die Werkzeugleiste des Editors.</summary>
+        Public ReadOnly Property ToolSidebarWidth As Double
+            Get
+                Return If(AreToolLabelsVisible, 190.0 + Math.Max(0, FontScaleService.CurrentOffset) * 10.0, 54.0)
+            End Get
+        End Property
+
+        ' ── Oeffnen ───────────────────────────────────────────────────────────
+
+        ''' <summary>Belegt die Arbeitsflaeche mit den Aufnahmen: Vorpruefung (Kamera, Masse, Speicher),
+        ''' Liste mit Bezugsaufnahme (Vorgabe die mittlere Stufe bzw. Aufnahme), Ziel. Ein voriges
+        ''' Ergebnis wird verworfen; die Rueckfrage dazu stellt der Aufrufer.</summary>
+        ''' <param name="paths">Die lokalen Pfade der Aufnahmen, HDR nach Namen, Fokusstapel in der
+        ''' Reihenfolge der Aufnahme.</param>
+        ''' <param name="firstSource">Die Quelle, neben der das Ergebnis entsteht, leer, wenn es keinen
+        ''' lokalen Ort gibt.</param>
+        Friend Async Function LoadAsync(kind As MergeKind, paths As List(Of String), firstSource As String) As Task
+            Dim generation = Interlocked.Increment(_loadGeneration)
+            DiscardResult()
+            _kind = kind
+            _paths = If(paths, New List(Of String)()).ToList()
+            _firstSource = If(firstSource, "")
+            Dim focusStack = kind = MergeKind.FocusStack
+            Dim check = Await Task.Run(Function() HdrMergeService.CheckSources(_paths, keepOrder:=focusStack,
+                                                                                pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel)))
+            If generation <> _loadGeneration Then Return
+            _check = check
+            Rows.Clear()
+            ClearShotCache()
+            ShotBitmap = Nothing
+            Dim number = 1
+            For Each source In check.Sources
+                Rows.Add(New MergeShotRow(source, number, AddressOf OnReferenceChosen))
+                number += 1
+            Next
+            If Rows.Count > 0 Then Rows(Math.Min(check.DefaultReference, Rows.Count - 1)).SetReferenceQuietly(True)
+            RemoveGhosts = False
+            Layout = MergeStageLayout.SideBySide
+            StatusText = ""
+            SavedPath = ""
+            ProgressText = ""
+            ProgressPercent = 0
+
+            Dim problems As New List(Of String)()
+            For Each unreadable In check.Unsupported
+                problems.Add(String.Format(LocalizationService.T("Nicht als RAW lesbar: {0}"), Path.GetFileName(unreadable)))
+            Next
+            If Not check.SameCamera Then problems.Add(LocalizationService.T("Die Aufnahmen stammen nicht von derselben Kamera."))
+            If Not check.SameSize Then problems.Add(LocalizationService.T("Die Aufnahmen haben nicht dieselben Maße."))
+            If _firstSource.Length = 0 Then problems.Add(LocalizationService.T("Für Bilder vom Server einen lokalen Ordner öffnen; dort entsteht das Ergebnis."))
+            ProblemText = String.Join(Environment.NewLine, problems)
+            Dim usable = check.Sources.FirstOrDefault(Function(s) s.Supported)
+            SummaryText = If(usable Is Nothing, "",
+                String.Format(LocalizationService.T("{0} Aufnahmen, {1}, je {2} x {3} Punkte"),
+                              check.Sources.Count, ImageInfoService.DisplayCameraName((usable.Make & " " & usable.Model).Trim()),
+                              usable.Width, usable.Height))
+            Dim gigabyte = 1024.0 * 1024.0 * 1024.0
+            MemoryText = If(check.AvailableBytes > 0,
+                String.Format(LocalizationService.T("Speicherbedarf rund {0} GB, frei {1} GB"),
+                              (check.RequiredBytes / gigabyte).ToString("0.0", CultureInfo.CurrentCulture),
+                              (check.AvailableBytes / gigabyte).ToString("0.0", CultureInfo.CurrentCulture)),
+                String.Format(LocalizationService.T("Speicherbedarf rund {0} GB"),
+                              (check.RequiredBytes / gigabyte).ToString("0.0", CultureInfo.CurrentCulture)))
+            UpdateReferenceTexts()
+            RaiseKindChanged()
+            ' Links steht zuerst die Bezugsaufnahme.
+            _selectedRow = Nothing
+            SelectedRow = Rows.FirstOrDefault(Function(r) r.IsReference)
+            Dim ignored = LoadThumbnailsAsync(generation)
+        End Function
+
+        Private Sub RaiseKindChanged()
+            Me.RaisePropertyChanged(NameOf(Kind))
+            Me.RaisePropertyChanged(NameOf(IsHdr))
+            Me.RaisePropertyChanged(NameOf(IsFocusStack))
+            Me.RaisePropertyChanged(NameOf(Title))
+            Me.RaisePropertyChanged(NameOf(Description))
+            Me.RaisePropertyChanged(NameOf(ReferenceHint))
+            Me.RaisePropertyChanged(NameOf(TargetText))
+            Me.RaisePropertyChanged(NameOf(CanMerge))
+            Me.RaisePropertyChanged(NameOf(AreToolLabelsVisible))
+            Me.RaisePropertyChanged(NameOf(ToolSidebarWidth))
+        End Sub
+
+        ''' <summary>Die kleinen Bilder der Liste aus dem Kachelspeicher, eins nach dem anderen im
+        ''' Hintergrund. Eigene Bilder und nicht die der Galerie: die gibt ihre Kacheln frei, wenn sie
+        ''' aus dem Blick rollen.</summary>
+        Private Async Function LoadThumbnailsAsync(generation As Integer) As Task
+            For Each row In Rows.ToList()
+                If generation <> _loadGeneration Then Return
+                Dim source = row.Source.Path
+                Dim thumb As Bitmap = Nothing
+                Try
+                    thumb = Await Task.Run(Function()
+                                               Dim info As New FileInfo(source)
+                                               If Not info.Exists Then Return CType(Nothing, Bitmap)
+                                               Return ThumbnailCacheService.LoadOrCreate(source, info.LastWriteTimeUtc, info.Length)
+                                           End Function)
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Merge.Thumbnail", ex)
+                End Try
+                If generation <> _loadGeneration Then Return
+                row.Thumbnail = thumb
+            Next
+        End Function
+
+        Private Sub OnReferenceChosen(chosen As MergeShotRow)
+            For Each row In Rows
+                If row IsNot chosen Then row.SetReferenceQuietly(False)
+            Next
+            UpdateReferenceTexts()
+            Me.RaisePropertyChanged(NameOf(CanMerge))
+            Me.RaisePropertyChanged(NameOf(ShotCaption))
+            ' Bei HDR haengt die Helligkeit links an der Bezugsaufnahme.
+            If IsHdr AndAlso _selectedRow IsNot Nothing Then
+                Dim ignored = LoadShotPreviewAsync(_selectedRow)
+            End If
+        End Sub
+
+        ''' <summary>Abstand jeder Aufnahme zur Bezugsaufnahme und die Hinweise, die an ihr haengen.</summary>
+        Private Sub UpdateReferenceTexts()
+            Dim check = _check
+            If check Is Nothing Then Return
+            Dim reference = Rows.ToList().FindIndex(Function(r) r.IsReference)
+            For i = 0 To Rows.Count - 1
+                ' Blenden, die die Aufnahme HELLER ist als die Bezugsaufnahme.
+                Dim stops = If(reference < 0, Double.NaN, check.StopsAboveReference(i) - check.StopsAboveReference(reference))
+                Dim known = Not Double.IsNaN(stops) AndAlso IsHdr
+                Rows(i).OffsetText = If(known, stops.ToString("+0.0;-0.0;0.0", CultureInfo.CurrentCulture) & " EV", "")
+                Rows(i).PreviewExposureOffset = If(known, -stops, 0.0)
+            Next
+            Dim warnings As New List(Of String)()
+            If check.MemoryTight Then
+                warnings.Add(LocalizationService.T("Der freie Arbeitsspeicher reicht vermutlich nicht. Andere Programme schließen oder weniger Aufnahmen wählen."))
+            End If
+            Dim span = If(reference < 0, Double.NaN, check.StopsAboveReference(reference))
+            If IsHdr AndAlso Not Double.IsNaN(span) AndAlso span > LinearDngWriterService.MaxHeadroomStops + 0.05 Then
+                warnings.Add(LocalizationService.T("Licht mehr als fünf Blenden über der Bezugsaufnahme wird abgeschnitten. Eine dunklere Bezugsaufnahme wählen."))
+            End If
+            ' Platz fuer die DNG: einmal im Zwischenordner, einmal am Ziel.
+            Dim usable = check.Sources.FirstOrDefault(Function(s) s.Supported)
+            If usable IsNot Nothing Then
+                Dim needed = EstimatedResultBytes(usable.Width, usable.Height)
+                Dim tempFree = FreeBytesAt(Path.GetTempPath())
+                Dim targetFree = FreeBytesAt(If(Path.GetDirectoryName(_firstSource), ""))
+                If (tempFree >= 0 AndAlso tempFree < needed) OrElse (targetFree >= 0 AndAlso targetFree < needed) Then
+                    warnings.Add(String.Format(LocalizationService.T("Für das Ergebnis sind rund {0} MB Platz nötig, auf dem Laufwerk ist weniger frei."),
+                                               (needed \ (1024L * 1024L)).ToString(CultureInfo.CurrentCulture)))
+                End If
+            End If
+            WarningText = String.Join(Environment.NewLine, warnings)
+        End Sub
+
+        ' ── Aufnahme links ────────────────────────────────────────────────────
+
+        ''' <summary>Entwickelt die gewaehlte Aufnahme fuer die linke Seite: erst nach einer kurzen
+        ''' Wartezeit und danach das Aktualitaetsmerkmal pruefen, damit ein schnelles Durchlaufen der
+        ''' Liste keine Decodes stapelt. Der Decode geht durch die Schleuse wie jeder andere.</summary>
+        Friend Async Function LoadShotPreviewAsync(row As MergeShotRow) As Task
+            Dim generation = Interlocked.Increment(_shotGeneration)
+            If row Is Nothing Then
+                ShotBitmap = Nothing
+                IsShotLoading = False
+                Return
+            End If
+            Dim offset = If(IsHdr, row.PreviewExposureOffset, 0.0)
+            Dim key = row.Source.Path & "|" & offset.ToString("0.00", CultureInfo.InvariantCulture)
+            Dim cached = _shotCache.FirstOrDefault(Function(e) e.Key = key)
+            If cached.Value IsNot Nothing Then
+                ShotBitmap = cached.Value
+                IsShotLoading = False
+                Return
+            End If
+            IsShotLoading = True
+            Await Task.Delay(ShotPreviewDelayMs)
+            If generation <> _shotGeneration Then Return
+            Dim source = row.Source.Path
+            Dim bitmap As Bitmap = Nothing
+            Try
+                bitmap = Await Task.Run(Function() RenderShotPreview(source, offset))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.ShotPreview", ex)
+            End Try
+            If generation <> _shotGeneration Then Return
+            If bitmap IsNot Nothing Then
+                _shotCache.Add(New KeyValuePair(Of String, Bitmap)(key, bitmap))
+                ' Nicht freigeben, was rausfaellt: es kann noch angezeigt werden; der Speicher geht
+                ' mit dem letzten Verweis.
+                While _shotCache.Count > ShotCacheSize
+                    _shotCache.RemoveAt(0)
+                End While
+            End If
+            ShotBitmap = bitmap
+            IsShotLoading = False
+        End Function
+
+        ''' <summary>Die Aufnahme mit den Startwerten einer RAW, bei HDR um <paramref name="exposureOffset"/>
+        ''' Blenden verschoben, damit sie so hell wie die Bezugsaufnahme erscheint.</summary>
+        Friend Shared Function RenderShotPreview(path As String, exposureOffset As Double) As Bitmap
+            Dim adjustments = ImageAdjustments.ForUneditedRaw(path)
+            adjustments.Exposure = CSng(Math.Max(-5.0, Math.Min(5.0, adjustments.Exposure + exposureOffset)))
+            Using rendered = ImageProcessor.RenderPreviewBitmap(path, adjustments, ShotPreviewLongSide, preferReducedRawDecode:=True)
+                If rendered Is Nothing Then Return Nothing
+                Return ImageProcessor.ToAvaloniaBitmap(rendered)
+            End Using
+        End Function
+
+        Private Sub ClearShotCache()
+            _shotCache.Clear()
+        End Sub
+
+        ' ── Zusammenfuegen ────────────────────────────────────────────────────
+
+        Private Async Sub StartMerge()
+            Try
+                Await RunAsync()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.Run", ex)
+                StatusText = If(IsFocusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
+            End Try
+        End Sub
+
+        ''' <summary>Rechnet das Ergebnis in den Zwischenordner, mit Fortschritt und Abbruch in der
+        ''' Ansicht, und zeigt es danach rechts. True, wenn ein Ergebnis bereitsteht.</summary>
+        Public Async Function RunAsync() As Task(Of Boolean)
+            If Not CanMerge Then Return False
+            Dim reference = Rows.First(Function(r) r.IsReference).Source.Path
+            Dim paths = _paths.ToList()
+            Dim focusStack = IsFocusStack
+            Dim removeGhosts = _removeGhosts
+            Dim suffix = FileSuffix
+            DiscardResult()
+            StatusText = ""
+            Using cancel As New CancellationTokenSource()
+                _cancel = cancel
+                IsRunning = True
+                ProgressPercent = 0
+                ProgressText = If(focusStack, LocalizationService.T("Fokusstapel wartet auf den laufenden Auftrag"), LocalizationService.T("HDR wartet auf den laufenden Auftrag"))
+                Dim entered = False
+                Try
+                    Try
+                        Await _mergeQueue.WaitAsync(cancel.Token)
+                        entered = True
+                    Catch ex As OperationCanceledException
+                        StatusText = CancelledText(focusStack)
+                        Return False
+                    End Try
+                    Dim folder = Path.Combine(Path.GetTempPath(), "ferrumpix-merge-" & Guid.NewGuid().ToString("N"))
+                    Directory.CreateDirectory(folder)
+                    _workFolder = folder
+                    ' Der Name des spaeteren Ziels, damit eine Meldung, die ihn nennt, schon passt.
+                    Dim workTarget = Path.Combine(folder, Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, suffix)))
+                    Dim progress As Action(Of HdrMergeStage, Integer, Integer) =
+                        Sub(stage, k, n)
+                            Dim text = If(focusStack, FocusStackProgressText(stage, k, n), HdrProgressText(stage, k, n))
+                            Dim percent = If(stage = HdrMergeStage.Writing, 100.0 * (3 * n) / (3 * n + 1),
+                                             100.0 * ((k - 1) * 3 + CInt(stage)) / (3 * n + 1))
+                            Dispatcher.UIThread.Post(
+                                Sub()
+                                    If cancel.IsCancellationRequested Then Return
+                                    ProgressText = text
+                                    ProgressPercent = percent
+                                End Sub)
+                        End Sub
+                    Dim success As Boolean
+                    Dim start As ImageAdjustments = Nothing
+                    Dim width, height As Integer
+                    Dim note = ""
+                    Dim cancelled As Boolean
+                    If focusStack Then
+                        Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts, adoptSources:=False))
+                        ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
+                        If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
+                        _lastStack = outcome
+                        success = outcome.Success
+                        cancelled = outcome.Cancelled
+                        start = outcome.StartRecipe
+                        width = outcome.ResultWidth
+                        height = outcome.ResultHeight
+                        If success Then note = ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction)
+                        If success AndAlso outcome.Result IsNot Nothing Then
+                            MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
+                        End If
+                    Else
+                        Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts}
+                        Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget, adoptSources:=False))
+                        If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
+                        _lastHdr = outcome
+                        success = outcome.Success
+                        cancelled = outcome.Cancelled
+                        start = outcome.StartRecipe
+                        width = outcome.ResultWidth
+                        height = outcome.ResultHeight
+                        If success Then note = ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction)
+                        If success AndAlso outcome.Result IsNot Nothing Then
+                            MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
+                        End If
+                    End If
+                    If cancel.IsCancellationRequested OrElse cancelled Then
+                        DiscardResult()
+                        StatusText = CancelledText(focusStack)
+                        Return False
+                    End If
+                    If Not success Then
+                        DiscardResult()
+                        StatusText = If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
+                        Return False
+                    End If
+                    _workResultPath = workTarget
+                    ProgressText = LocalizationService.T("Vorschau des Ergebnisses wird gerechnet")
+                    ProgressPercent = 100
+                    Dim preview = Await Task.Run(Function() RenderResultPreview(workTarget, start))
+                    ResultBitmap = preview
+                    ResultPixelWidth = width
+                    ResultPixelHeight = height
+                    ResultNoteText = note
+                    HasUnsavedResult = True
+                    StatusText = LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme.")
+                    Return True
+                Finally
+                    If entered Then _mergeQueue.Release()
+                    _cancel = Nothing
+                    ProgressText = ""
+                    IsRunning = False
+                End Try
+            End Using
+        End Function
+
+        ''' <summary>Setzt in der Liste den Hinweis an den Aufnahmen, deren Ausrichtung unsicher blieb,
+        ''' und nimmt ihn an allen anderen weg.</summary>
+        Private Sub MarkAlignment(failedPaths As IEnumerable(Of String))
+            Dim failed = New HashSet(Of String)(If(failedPaths, Enumerable.Empty(Of String)()), StringComparer.Ordinal)
+            For Each row In Rows
+                row.AlignmentText = If(failed.Contains(row.Source.Path), LocalizationService.T("Ausrichtung unsicher"), "")
+            Next
+        End Sub
+
+        ''' <summary>Waehlt die naechste (+1) oder vorige (-1) Aufnahme der Liste, ohne ueber das Ende
+        ''' hinauszugehen; STRG und Mausrad ueber der Buehne.</summary>
+        Public Sub SelectNeighborShot(direction As Integer)
+            If Rows.Count = 0 OrElse direction = 0 Then Return
+            Dim index = If(_selectedRow Is Nothing, -1, Rows.IndexOf(_selectedRow))
+            Dim target = Math.Max(0, Math.Min(Rows.Count - 1, index + Math.Sign(direction)))
+            If index < 0 Then target = 0
+            SelectedRow = Rows(target)
+        End Sub
+
+        ''' <summary>Bytes, die das Ergebnis auf der Platte ungefaehr braucht: 16 Bit je Kanal wie ab
+        ''' Werk geschrieben (LinearDngWriterService.DefaultSampleFormat), dazu ein Zuschlag fuer Vorschau
+        ''' und Kopf.</summary>
+        Friend Shared Function EstimatedResultBytes(width As Integer, height As Integer) As Long
+            Return CLng(width) * height * 6L + 4L * 1024L * 1024L
+        End Function
+
+        ''' <summary>Freier Platz auf dem Laufwerk des Ordners, -1 wenn er sich nicht lesen laesst.</summary>
+        Friend Shared Function FreeBytesAt(folder As String) As Long
+            Try
+                If String.IsNullOrEmpty(folder) Then Return -1
+                ' Der tiefste Einhaengepunkt, unter dem der Ordner liegt, nicht nur die Wurzel.
+                Dim best = DriveInfo.GetDrives().Where(Function(d) d.IsReady AndAlso
+                                                                  Path.GetFullPath(folder).StartsWith(d.RootDirectory.FullName, StringComparison.Ordinal)).
+                                                     OrderByDescending(Function(d) d.RootDirectory.FullName.Length).FirstOrDefault()
+                Return If(best Is Nothing, -1L, best.AvailableFreeSpace)
+            Catch ex As Exception
+                Return -1
+            End Try
+        End Function
+
+        Private Shared Function CancelledText(focusStack As Boolean) As String
+            Return If(focusStack, LocalizationService.T("Fokusstapel abgebrochen"), LocalizationService.T("HDR abgebrochen"))
+        End Function
+
+        ''' <summary>Das Ergebnis, wie es nach dem Speichern als Kachel und im Editor beginnt: die
+        ''' Datei mit ihrem Startrezept (ohne Rezept der Bezugsaufnahme die Startwerte einer RAW).</summary>
+        Friend Shared Function RenderResultPreview(dngPath As String, startRecipe As ImageAdjustments) As Bitmap
+            Dim adjustments = If(startRecipe?.Clone(), ImageAdjustments.ForUneditedRaw(dngPath))
+            Using rendered = ImageProcessor.RenderPreviewBitmap(dngPath, adjustments, ResultPreviewLongSide, preferReducedRawDecode:=True)
+                If rendered Is Nothing Then Return Nothing
+                Return ImageProcessor.ToAvaloniaBitmap(rendered)
+            End Using
+        End Function
+
+        ''' <summary>Die Hinweise eines Laufs: unsichere Ausrichtung, schmaler gemeinsamer Bereich. Je
+        ''' ein ganzer Satz mit eigenem Schluessel; leer, wenn es nichts zu sagen gibt.</summary>
+        Friend Shared Function ResultNotes(failedAlignments As Integer?, commonAreaFraction As Double?) As String
+            Dim sentences As New List(Of String)()
+            If failedAlignments.HasValue AndAlso failedAlignments.Value > 0 Then
+                sentences.Add(String.Format(LocalizationService.T("Bei {0} Aufnahme(n) blieb die Ausrichtung unsicher; Kanten können doppelt erscheinen."),
+                                            failedAlignments.Value))
+            End If
+            If commonAreaFraction.HasValue AndAlso commonAreaFraction.Value < CommonAreaNotice Then
+                sentences.Add(String.Format(LocalizationService.T("Nur {0} % der Fläche liegen in allen Aufnahmen; am Rand lohnt ein Zuschnitt."),
+                                            Math.Floor(commonAreaFraction.Value * 100).ToString(CultureInfo.CurrentCulture)))
+            End If
+            Return String.Join(" ", sentences)
+        End Function
+
+        ''' <summary>Bricht einen laufenden Auftrag ab; es bleibt keine Datei zurueck.</summary>
+        Public Sub CancelRun()
+            Try
+                _cancel?.Cancel()
+            Catch ex As ObjectDisposedException
+            End Try
+        End Sub
+
+        ''' <summary>Verwirft das gerechnete Ergebnis samt Zwischenordner.</summary>
+        Private Sub DiscardResult()
+            ResultBitmap = Nothing
+            ResultPixelWidth = 0
+            ResultPixelHeight = 0
+            ResultNoteText = ""
+            _workResultPath = ""
+            HasUnsavedResult = False
+            _lastHdr = Nothing
+            _lastStack = Nothing
+            For Each row In Rows
+                row.AlignmentText = ""
+            Next
+            DeleteWorkFolder()
+        End Sub
+
+        Private Sub DeleteWorkFolder()
+            Dim folder = _workFolder
+            _workFolder = ""
+            If String.IsNullOrEmpty(folder) Then Return
+            Try
+                If Directory.Exists(folder) Then Directory.Delete(folder, recursive:=True)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.WorkFolder", ex)
+            End Try
+        End Sub
+
+        ' ── Speichern ─────────────────────────────────────────────────────────
+
+        Private Async Sub StartSave()
+            Try
+                Await SaveAsync()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.Save", ex)
+                StatusText = LocalizationService.T("Das Ergebnis konnte nicht gespeichert werden.")
+            End Try
+        End Sub
+
+        ''' <summary>Legt das gerechnete Ergebnis atomar neben die erste Aufnahme (Name erst jetzt
+        ''' gewaehlt, ein belegter wird nummeriert), uebernimmt Stichwoerter, Personen und Rezept der
+        ''' Quellen und laesst die Galerie den Ordner neu lesen. Gibt den Pfad zurueck, leer bei Fehler.</summary>
+        Public Async Function SaveAsync() As Task(Of String)
+            If Not CanSave Then Return ""
+            Dim source = _workResultPath
+            Dim focusStack = IsFocusStack
+            Dim target = HdrMergeService.TargetPathFor(_firstSource, FileSuffix)
+            Dim paths = _paths.ToList()
+            Dim start = If(focusStack, _lastStack?.StartRecipe, _lastHdr?.StartRecipe)
+            Dim width = _resultPixelWidth
+            Dim height = _resultPixelHeight
+            Dim written = Await Task.Run(Function()
+                                             If Not CopyResult(source, target) Then Return False
+                                             HdrMergeService.AdoptSourceData(target, paths, start, width, height)
+                                             Return True
+                                         End Function)
+            If Not written Then
+                StatusText = LocalizationService.T("Das Ergebnis konnte nicht gespeichert werden.")
+                Return ""
+            End If
+            SavedPath = target
+            HasUnsavedResult = False
+            _workResultPath = ""
+            DeleteWorkFolder()
+            Dim message As String
+            If focusStack Then
+                Dim outcome = If(_lastStack, New FocusStackOutcome())
+                outcome.TargetPath = target
+                message = FocusStackResultText(outcome)
+            Else
+                Dim outcome = If(_lastHdr, New HdrMergeOutcome())
+                outcome.TargetPath = target
+                message = HdrResultText(outcome)
+            End If
+            StatusText = message
+            Me.RaisePropertyChanged(NameOf(TargetText))
+            _mainVm?.Gallery?.SyncFolderAfterMerge(If(Path.GetDirectoryName(target), ""), message)
+            Return target
+        End Function
+
+        ''' <summary>Kopiert die gerechnete Datei atomar ans Ziel; ein Fehler hinterlaesst dort nichts.</summary>
+        Friend Shared Function CopyResult(source As String, target As String) As Boolean
+            If String.IsNullOrEmpty(source) OrElse Not File.Exists(source) Then Return False
+            Return ImageProcessor.WriteFileAtomic(target,
+                Sub(stream)
+                    Using input = File.OpenRead(source)
+                        input.CopyTo(stream)
+                    End Using
+                End Sub)
+        End Function
+
+        ' ── Verlassen ─────────────────────────────────────────────────────────
+
+        Private Async Sub RequestBack()
+            Try
+                If Await ConfirmLeaveAsync() Then _mainVm?.CloseMerge()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.Back", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Fragt vor dem Verlassen nach, wenn ein Lauf noch rechnet oder ein Ergebnis nicht
+        ''' gespeichert ist; bricht den Lauf dann ab und verwirft das Ergebnis. True, wenn verlassen
+        ''' werden darf.</summary>
+        Public Async Function ConfirmLeaveAsync() As Task(Of Boolean)
+            If _isRunning Then
+                If _mainVm IsNot Nothing AndAlso
+                   Not Await _mainVm.ShowConfirmAsync(Title, LocalizationService.T("Das Zusammenfügen läuft noch. Abbrechen und die Ansicht verlassen?"),
+                                                      "Abbrechen und verlassen", "Weiterrechnen") Then
+                    Return False
+                End If
+                CancelRun()
+            ElseIf _hasUnsavedResult Then
+                If _mainVm IsNot Nothing AndAlso
+                   Not Await _mainVm.ShowConfirmAsync(Title, LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
+                                                      "Verwerfen", "Abbrechen") Then
+                    Return False
+                End If
+            End If
+            DiscardResult()
+            Return True
+        End Function
+
+        ' ── Texte, die auch die Pruefungen lesen ──────────────────────────────
+
+        ''' <summary>Die Meldung nach dem Speichern eines HDR: der Name, und falls noetig, dass eine
+        ''' Ausrichtung unsicher blieb oder die Aufnahmen am Rand nicht alle ueberdecken.</summary>
+        Friend Shared Function HdrResultText(outcome As HdrMergeOutcome) As String
+            Dim text = String.Format(LocalizationService.T("HDR gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
+            Dim result = outcome.Result
+            If result Is Nothing Then Return text
+            Return WithSentence(text, ResultNotes(result.FailedAlignments, result.CommonAreaFraction))
+        End Function
+
+        ''' <summary>Die Meldung nach dem Speichern eines Fokusstapels, mit denselben Hinweisen wie bei HDR.</summary>
+        Friend Shared Function FocusStackResultText(outcome As FocusStackOutcome) As String
+            Dim text = String.Format(LocalizationService.T("Fokusstapel gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
+            Dim result = outcome.Result
+            If result Is Nothing Then Return text
+            Return WithSentence(text, ResultNotes(result.FailedAlignments, result.CommonAreaFraction))
+        End Function
+
+        ''' <summary>Haengt einen Satz an; endet der Text ohne Satzzeichen, kommt ein Punkt dazwischen.</summary>
+        Private Shared Function WithSentence(text As String, sentence As String) As String
+            If String.IsNullOrEmpty(sentence) Then Return text
+            Dim trimmed = text.TrimEnd()
+            If trimmed.Length > 0 AndAlso Not ".!?。".Contains(trimmed(trimmed.Length - 1)) Then trimmed &= "."
+            Return trimmed & " " & sentence
+        End Function
+
+        ''' <summary>Die Zeile des Fortschritts je Abschnitt: "Aufnahme k von n lesen / ausrichten /
+        ''' mischen", zuletzt "schreiben".</summary>
+        Public Shared Function HdrProgressText(stage As HdrMergeStage, k As Integer, n As Integer) As String
+            Select Case stage
+                Case HdrMergeStage.Reading
+                    Return String.Format(LocalizationService.T("HDR: Aufnahme {0} von {1} lesen"), k, n)
+                Case HdrMergeStage.Aligning
+                    Return String.Format(LocalizationService.T("HDR: Aufnahme {0} von {1} ausrichten"), k, n)
+                Case HdrMergeStage.Merging
+                    Return String.Format(LocalizationService.T("HDR: Aufnahme {0} von {1} mischen"), k, n)
+                Case Else
+                    Return LocalizationService.T("HDR: schreiben")
+            End Select
+        End Function
+
+        Public Shared Function FocusStackProgressText(stage As HdrMergeStage, k As Integer, n As Integer) As String
+            Select Case stage
+                Case HdrMergeStage.Reading
+                    Return String.Format(LocalizationService.T("Fokusstapel: Aufnahme {0} von {1} lesen"), k, n)
+                Case HdrMergeStage.Aligning
+                    Return String.Format(LocalizationService.T("Fokusstapel: Aufnahme {0} von {1} ausrichten"), k, n)
+                Case HdrMergeStage.Merging
+                    Return String.Format(LocalizationService.T("Fokusstapel: Aufnahme {0} von {1} mischen"), k, n)
+                Case Else
+                    Return LocalizationService.T("Fokusstapel: schreiben")
+            End Select
+        End Function
+
+        ''' <summary>Nach einem Sprachwechsel die gerechneten Texte neu melden.</summary>
+        Friend Sub RefreshLocalization()
+            RaiseKindChanged()
+            Me.RaisePropertyChanged(NameOf(ReferenceLabel))
+            Me.RaisePropertyChanged(NameOf(ShotCaption))
+            Me.RaisePropertyChanged(NameOf(ResultCaption))
+        End Sub
+
+    End Class
+
+End Namespace

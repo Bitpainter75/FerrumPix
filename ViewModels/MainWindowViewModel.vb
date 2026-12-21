@@ -234,6 +234,12 @@ Namespace ViewModels
         ''' dort legt man fest, WIE das Programm arbeitet, hier arbeitet man am Bestand.</summary>
         Public Property People As PeopleViewModel
 
+        ''' <summary>Die Arbeitsflaeche zum Zusammenfuegen. Eigene Ansicht wie der Editor, mit eigenem
+        ''' Rueckweg dorthin, woher man kam.</summary>
+        Public Property Merge As MergeViewModel
+
+        Private _previousModeBeforeMerge As AppMode = AppMode.Gallery
+
         ' ── Ein Bild wird geoeffnet ─────────────────────────────────────────────
         '
         ' Der Editor wechselt den Modus ERST, wenn das Bild offen ist - vorher weiss niemand, ob es
@@ -682,6 +688,7 @@ Namespace ViewModels
                     Case AppMode.Viewer : Return " Viewer"
                     Case AppMode.Settings : Return " - " & LocalizationService.T("Einstellungen")
                     Case AppMode.People : Return " - " & LocalizationService.T("Personen verwalten")
+                    Case AppMode.Merge : Return " - " & If(Merge?.Title, "")
                     Case Else : Return ""
                 End Select
             End Get
@@ -730,6 +737,7 @@ Namespace ViewModels
                     Case AppMode.Editor : Return Editor
                     Case AppMode.Settings : Return Settings
                     Case AppMode.People : Return People
+                    Case AppMode.Merge : Return Merge
                     Case Else : Return Gallery
                 End Select
             End Get
@@ -807,6 +815,7 @@ Namespace ViewModels
                     End If
                 End Sub
             People = New PeopleViewModel(Me)
+            Merge = New MergeViewModel(Me)
             Gallery = New GalleryViewModel(Me)
             Viewer = New ViewerViewModel(Me)
             Editor = New EditorViewModel(Me)
@@ -1237,6 +1246,24 @@ Namespace ViewModels
         ''' <summary>Zurueck aus Einstellungen oder Personenverwaltung an die Stelle, von der aus
         ''' geoeffnet wurde. Beide teilen sich denselben Merker: man ist immer nur in einem von
         ''' beiden, und von einem zum anderen zu wechseln soll den Rueckweg nicht verlieren.</summary>
+        ''' <summary>Oeffnet die Arbeitsflaeche zum Zusammenfuegen mit den Aufnahmen. Steht sie schon
+        ''' offen und haelt ein Ergebnis oder einen Lauf, fragt sie vorher nach.</summary>
+        Friend Async Function OpenMergeAsync(kind As MergeKind, paths As List(Of String), firstSource As String) As Task
+            If Merge Is Nothing Then Return
+            If CurrentMode = AppMode.Merge Then
+                If Not Await Merge.ConfirmLeaveAsync() Then Return
+            ElseIf CurrentMode <> AppMode.Settings AndAlso CurrentMode <> AppMode.People Then
+                _previousModeBeforeMerge = CurrentMode
+            End If
+            Await Merge.LoadAsync(kind, paths, firstSource)
+            CurrentMode = AppMode.Merge
+        End Function
+
+        ''' <summary>Zurueck aus der Arbeitsflaeche dorthin, woher man kam (die Galerie).</summary>
+        Friend Sub CloseMerge()
+            CurrentMode = If(_previousModeBeforeMerge = AppMode.Merge, AppMode.Gallery, _previousModeBeforeMerge)
+        End Sub
+
         Public Sub CloseSecondaryMode()
             Gallery?.SyncExtraFolderRoots()
             CurrentMode = _previousModeBeforeSettings
@@ -1641,6 +1668,7 @@ Namespace ViewModels
             Gallery?.RefreshLocalization()
             Viewer?.RefreshLocalization()
             Editor?.RefreshLocalization()
+            Merge?.RefreshLocalization()
             Settings?.RefreshLocalization()
             _setupAssistant?.RefreshTexts()
         End Sub

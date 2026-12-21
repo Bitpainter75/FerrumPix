@@ -71,6 +71,14 @@ Namespace Services
         ''' <summary>Werte ueber dem groessten Kopfraum, die abgeschnitten wurden.</summary>
         Public Property ClippedSamples As Long
         Public Property HeadroomStops As Integer
+        ''' <summary>Das Rezept, mit dem das Ergebnis beginnt (<see cref="HdrMergeService.StartRecipeFrom"/>),
+        ''' Nothing ohne Rezept der Bezugsaufnahme. Die Arbeitsflaeche braucht es fuer ihre Vorschau und
+        ''' beim spaeteren Speichern.</summary>
+        Public Property StartRecipe As ImageAdjustments
+        ''' <summary>Breite und Hoehe des Ergebnisses. Eigene Werte und nicht die der Bezugsaufnahme:
+        ''' ein spaeteres Panorama hat eine eigene Flaeche.</summary>
+        Public Property ResultWidth As Integer
+        Public Property ResultHeight As Integer
     End Class
 
     ' Der Weg ueber Dateien: Vorpruefung, Zielname, Lauf samt Objektivkorrektur, Herkunftsfeld und
@@ -157,10 +165,14 @@ Namespace Services
         ''' <param name="paths">Die Quellen; die erste bestimmt den Ort des Ergebnisses.</param>
         ''' <param name="referencePath">Die Bezugsaufnahme, eine der Quellen.</param>
         ''' <param name="targetPath">Fester Zielname, sonst <see cref="TargetPathFor"/> der ersten Quelle.</param>
+        ''' <param name="adoptSources">False schreibt nur die Datei: Stichwoerter, Personen und Rezept
+        ''' der Quellen uebernimmt dann erst <see cref="AdoptSourceData"/> beim Speichern. So rechnet die
+        ''' Arbeitsflaeche in einen Zwischenordner und legt erst auf "Speichern" etwas in den Bestand.</param>
         Public Shared Function Run(paths As IReadOnlyList(Of String), referencePath As String, options As HdrMergeOptions,
                                    Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
                                    Optional cancellation As CancellationToken = Nothing,
-                                   Optional targetPath As String = Nothing) As HdrMergeOutcome
+                                   Optional targetPath As String = Nothing,
+                                   Optional adoptSources As Boolean = True) As HdrMergeOutcome
             Dim outcome As New HdrMergeOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -212,7 +224,10 @@ Namespace Services
                 End If
                 outcome.Success = True
                 outcome.TargetPath = target
-                AdoptSourceData(target, paths, start, image.Width, image.Height)
+                outcome.StartRecipe = start
+                outcome.ResultWidth = image.Width
+                outcome.ResultHeight = image.Height
+                If adoptSources Then AdoptSourceData(target, paths, start, image.Width, image.Height)
                 DiagnosticLogService.LogAlways("HdrMerge",
                     $"{Path.GetFileName(target)}: {paths.Count} Aufnahmen, Bezug {Path.GetFileName(referencePath)}, " &
                     $"Kopfraum {outcome.HeadroomStops}, geschnitten {outcome.ClippedSamples}, alle gesaettigt {result.AllSaturatedPixels}, " &

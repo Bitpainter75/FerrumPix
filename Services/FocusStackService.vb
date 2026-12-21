@@ -41,6 +41,11 @@ Namespace Services
         Public Property Cancelled As Boolean
         Public Property TargetPath As String = ""
         Public Property Result As FocusStackResult
+        ''' <summary>Das Startrezept des Ergebnisses (<see cref="FocusStackService.StartRecipeFrom"/>).</summary>
+        Public Property StartRecipe As ImageAdjustments
+        ''' <summary>Breite und Hoehe des Ergebnisses, eigene Werte wie bei HDR.</summary>
+        Public Property ResultWidth As Integer
+        Public Property ResultHeight As Integer
     End Class
 
     ''' <summary>
@@ -639,7 +644,8 @@ Namespace Services
                                    Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
                                    Optional cancellation As CancellationToken = Nothing,
                                    Optional targetPath As String = Nothing,
-                                   Optional removeGhosts As Boolean = False) As FocusStackOutcome
+                                   Optional removeGhosts As Boolean = False,
+                                   Optional adoptSources As Boolean = True) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -681,7 +687,10 @@ Namespace Services
                 End If
                 outcome.Success = True
                 outcome.TargetPath = target
-                HdrMergeService.AdoptSourceData(target, paths, start, image.Width, image.Height)
+                outcome.StartRecipe = start
+                outcome.ResultWidth = image.Width
+                outcome.ResultHeight = image.Height
+                If adoptSources Then HdrMergeService.AdoptSourceData(target, paths, start, image.Width, image.Height)
                 DiagnosticLogService.LogAlways("FocusStack",
                     $"{Path.GetFileName(target)}: {paths.Count} Aufnahmen, Bezug {Path.GetFileName(referencePath)}, " &
                     $"gemeinsam {result.CommonAreaFraction * 100:0.0} %, gescheitert {result.FailedAlignments}, {started.Elapsed.TotalSeconds:0.0} s")

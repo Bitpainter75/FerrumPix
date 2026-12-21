@@ -14765,4 +14765,73 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>개체를 오른쪽으로 회전함</value>
   </data>
+  <data name="Abbrechen_und_verlassen_e7cb989f" xml:space="preserve">
+    <value>취소하고 나가기</value>
+  </data>
+  <data name="ANSICHT_02a7046e" xml:space="preserve">
+    <value>보기</value>
+  </data>
+  <data name="Aufnahme_0_1_cf9627e8" xml:space="preserve">
+    <value>사진 {0}: {1}</value>
+  </data>
+  <data name="Aufnahme_0_1_auf_die_Bezugsaufnahme_belichtet_6b073e10" xml:space="preserve">
+    <value>사진 {0}: {1}, 기준 사진에 맞춘 노출</value>
+  </data>
+  <data name="Aufnahmen_203f93fe" xml:space="preserve">
+    <value>사진</value>
+  </data>
+  <data name="Aufnahme_und_Ergebnis_nebeneinander_5d372c55" xml:space="preserve">
+    <value>사진과 결과를 나란히</value>
+  </data>
+  <data name="Ausrichtung_unsicher_e1a901fc" xml:space="preserve">
+    <value>정렬 불확실</value>
+  </data>
+  <data name="Das_Ergebnis_ist_noch_nicht_gespeichert_Verwerfe_acac6241" xml:space="preserve">
+    <value>결과가 아직 저장되지 않았습니다. 버릴까요?</value>
+  </data>
+  <data name="Das_Ergebnis_konnte_nicht_gespeichert_werden_d4027b64" xml:space="preserve">
+    <value>결과를 저장할 수 없습니다.</value>
+  </data>
+  <data name="Das_Zusammenf_gen_l_uft_noch_Abbrechen_und_die_A_99db740b" xml:space="preserve">
+    <value>병합이 아직 진행 중입니다. 취소하고 이 화면을 나갈까요?</value>
+  </data>
+  <data name="Ergebnis_5fe090cd" xml:space="preserve">
+    <value>결과</value>
+  </data>
+  <data name="Ergebnis_0_x_1_Punkte_40f668ce" xml:space="preserve">
+    <value>결과, {0} x {1} 픽셀</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_DNG_neben__c33fe5c2" xml:space="preserve">
+    <value>결과가 준비되었습니다. 저장하면 첫 번째 사진 옆에 DNG로 저장됩니다.</value>
+  </data>
+  <data name="F_r_das_Ergebnis_sind_rund_0_MB_Platz_n_tig_auf__d84ba1cc" xml:space="preserve">
+    <value>결과에 약 {0} MB의 공간이 필요하지만 드라이브의 여유 공간이 부족합니다.</value>
+  </data>
+  <data name="Legt_das_Ergebnis_als_lineare_DNG_neben_die_erst_a4dcdd1b" xml:space="preserve">
+    <value>결과를 선형 DNG로 첫 번째 사진 옆에 저장합니다</value>
+  </data>
+  <data name="Nebeneinander_4aa3a6e2" xml:space="preserve">
+    <value>나란히</value>
+  </data>
+  <data name="Noch_kein_Ergebnis_Zusammenf_gen_rechnet_es_aus__6273d084" xml:space="preserve">
+    <value>아직 결과가 없습니다. 병합을 누르면 사진들로 계산합니다.</value>
+  </data>
+  <data name="Nur_Aufnahme_fda79f46" xml:space="preserve">
+    <value>사진만</value>
+  </data>
+  <data name="Nur_Ergebnis_09e558cc" xml:space="preserve">
+    <value>결과만</value>
+  </data>
+  <data name="Optionen_3789b702" xml:space="preserve">
+    <value>옵션</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_aus_den_Aufnahmen_Gespeiche_4bb07c43" xml:space="preserve">
+    <value>사진들로 결과를 계산합니다. 저장하기 전에는 아무것도 기록되지 않습니다.</value>
+  </data>
+  <data name="Vorschau_des_Ergebnisses_wird_gerechnet_237374a8" xml:space="preserve">
+    <value>결과 미리보기를 계산하는 중</value>
+  </data>
+  <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
+    <value>계속</value>
+  </data>
 </root>

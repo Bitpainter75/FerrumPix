@@ -14761,4 +14761,73 @@
   <data name="Objekt_rechts_gedreht_47124265" xml:space="preserve">
     <value>Obiekt obrócony w prawo</value>
   </data>
+  <data name="Abbrechen_und_verlassen_e7cb989f" xml:space="preserve">
+    <value>Przerwij i wyjdź</value>
+  </data>
+  <data name="ANSICHT_02a7046e" xml:space="preserve">
+    <value>WIDOK</value>
+  </data>
+  <data name="Aufnahme_0_1_cf9627e8" xml:space="preserve">
+    <value>Zdjęcie {0}: {1}</value>
+  </data>
+  <data name="Aufnahme_0_1_auf_die_Bezugsaufnahme_belichtet_6b073e10" xml:space="preserve">
+    <value>Zdjęcie {0}: {1}, naświetlone jak zdjęcie odniesienia</value>
+  </data>
+  <data name="Aufnahmen_203f93fe" xml:space="preserve">
+    <value>Zdjęcia</value>
+  </data>
+  <data name="Aufnahme_und_Ergebnis_nebeneinander_5d372c55" xml:space="preserve">
+    <value>Zdjęcie i wynik obok siebie</value>
+  </data>
+  <data name="Ausrichtung_unsicher_e1a901fc" xml:space="preserve">
+    <value>Wyrównanie niepewne</value>
+  </data>
+  <data name="Das_Ergebnis_ist_noch_nicht_gespeichert_Verwerfe_acac6241" xml:space="preserve">
+    <value>Wynik nie został jeszcze zapisany. Odrzucić?</value>
+  </data>
+  <data name="Das_Ergebnis_konnte_nicht_gespeichert_werden_d4027b64" xml:space="preserve">
+    <value>Nie udało się zapisać wyniku.</value>
+  </data>
+  <data name="Das_Zusammenf_gen_l_uft_noch_Abbrechen_und_die_A_99db740b" xml:space="preserve">
+    <value>Łączenie nadal trwa. Przerwać i opuścić ten widok?</value>
+  </data>
+  <data name="Ergebnis_5fe090cd" xml:space="preserve">
+    <value>Wynik</value>
+  </data>
+  <data name="Ergebnis_0_x_1_Punkte_40f668ce" xml:space="preserve">
+    <value>Wynik, {0} x {1} pikseli</value>
+  </data>
+  <data name="Ergebnis_bereit_Speichern_legt_es_als_DNG_neben__c33fe5c2" xml:space="preserve">
+    <value>Wynik gotowy. Zapisz umieści go jako DNG obok pierwszego zdjęcia.</value>
+  </data>
+  <data name="F_r_das_Ergebnis_sind_rund_0_MB_Platz_n_tig_auf__d84ba1cc" xml:space="preserve">
+    <value>Wynik potrzebuje około {0} MB miejsca, a na dysku jest mniej wolnego.</value>
+  </data>
+  <data name="Legt_das_Ergebnis_als_lineare_DNG_neben_die_erst_a4dcdd1b" xml:space="preserve">
+    <value>Umieszcza wynik jako liniowy DNG obok pierwszego zdjęcia</value>
+  </data>
+  <data name="Nebeneinander_4aa3a6e2" xml:space="preserve">
+    <value>Obok siebie</value>
+  </data>
+  <data name="Noch_kein_Ergebnis_Zusammenf_gen_rechnet_es_aus__6273d084" xml:space="preserve">
+    <value>Brak wyniku. Połącz oblicza go ze zdjęć.</value>
+  </data>
+  <data name="Nur_Aufnahme_fda79f46" xml:space="preserve">
+    <value>Tylko zdjęcie</value>
+  </data>
+  <data name="Nur_Ergebnis_09e558cc" xml:space="preserve">
+    <value>Tylko wynik</value>
+  </data>
+  <data name="Optionen_3789b702" xml:space="preserve">
+    <value>Opcje</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_aus_den_Aufnahmen_Gespeiche_4bb07c43" xml:space="preserve">
+    <value>Oblicza wynik ze zdjęć. Nic nie zostanie zapisane przed użyciem Zapisz.</value>
+  </data>
+  <data name="Vorschau_des_Ergebnisses_wird_gerechnet_237374a8" xml:space="preserve">
+    <value>Obliczanie podglądu wyniku</value>
+  </data>
+  <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
+    <value>Kontynuuj</value>
+  </data>
 </root>

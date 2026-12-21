@@ -188,7 +188,7 @@ Namespace ViewModels
         ''' Schleuse und haelt mehrere Gigabyte), und was das Hauptfenster als schwer meldet.</summary>
         Private Function IsHeavyWorkRunning() As Boolean
             If FaceScanRunner.IsRunning Then Return True
-            If GalleryViewModel.IsMergeRunning Then Return True
+            If MergeViewModel.IsMergeRunning Then Return True
             If DecodeGate.IsBusy OrElse DecodeGate.WaitingCount > 0 Then Return True
             Dim busy = IsForegroundBusy
             If busy Is Nothing Then Return False

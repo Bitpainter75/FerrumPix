@@ -31,21 +31,24 @@
   remembers that when it opens the DNG, so nothing is applied twice, and the photo opens as bright as
   the original raw file.
 
+- **A workspace for merging.** "Merge to HDR" and "Merge to focus stack" open their own view with a
+  toolbar like the editor: the shots are listed on the right, the chosen shot is shown on the left
+  and the result next to it, with progress right there and a cancel button. Nothing is written until
+  you press Save, which puts the linear DNG next to the first shot.
+
 - **Merge to HDR.** Select an exposure bracket, from a tripod or handheld, or right-click a series
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even
-  when they are shifted, turned or tilted, and merges them in the background into a linear DNG next
-  to the first shot, which keeps the shadows of the brightest and
-  the highlights of the darkest shot and opens with the edits of the chosen reference shot, apart
-  from exposure and model denoising. Moving
-  people or branches can be taken from the reference shot only, and keywords and people of all shots
-  come along.
+  when they are shifted, turned or tilted, and merges them into a linear DNG, which keeps the
+  shadows of the brightest and the highlights of the darkest shot and opens with the edits of the
+  chosen reference shot, apart from exposure and model denoising. Moving people or branches can be
+  taken from the reference shot only, and keywords and people of all shots come along.
 
 - **Merge to focus stack.** Select a series of raw shots in which the focus moves through the
   subject, such as a macro series, and choose "Merge to focus stack". FerrumPix lines the shots up,
-  including the slight change in framing many lenses show while focusing, and blends them in the
-  background into a linear DNG next to the first shot that is sharp throughout. Long series of 30 to
-  50 shots work as well. With "Remove ghosts", leaves moving in the wind or other things that moved
-  between the shots appear once, as in the reference shot, instead of twice.
+  including the slight change in framing many lenses show while focusing, and blends them into a
+  linear DNG that is sharp throughout. Long series of 30 to 50 shots work as well. With "Remove
+  ghosts", leaves moving in the wind or other things that moved between the shots appear once, as in
+  the reference shot, instead of twice.
 
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.

@@ -1,0 +1,259 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Views.MergeView"
+             Classes="merge-view"
+             Background="{DynamicResource FP.Bg.Root}"
+             Focusable="True"
+             FocusAdorner="{x:Null}"
+             KeyDown="OnMergeKeyDown">
+
+    <!-- Die Arbeitsflaeche zum Zusammenfuegen (MergeViewModel), aufgebaut wie der Editor: oben die
+         Leiste, links die Werkzeugleiste, in der Mitte die Buehne mit Aufnahme links und Ergebnis
+         rechts, rechts das Panel mit der Liste der Aufnahmen und den Optionen. Beide Flaechen der
+         Buehne passen ihr Bild je fuer sich ein; das Ergebnis hat eigene Masse und ist nicht an die
+         Groesse der Bezugsaufnahme gebunden (ein Panorama spaeter breiter). -->
+    <Grid x:Name="MergeRootGrid" RowDefinitions="52,*" ColumnDefinitions="Auto,*,360">
+
+        <!-- OBERE LEISTE: zurueck, Art und Zusammenfassung, rechts Zusammenfuegen, Abbrechen und
+             Speichern. Wie im Editor gesperrte Teile ueber die Bindung, nicht ueber die ganze Leiste:
+             Abbrechen muss waehrend des Laufs bedienbar bleiben. -->
+        <Border Grid.Row="0" Grid.ColumnSpan="3" Classes="toolbar" Height="52" Padding="16,0">
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button x:Name="MergeBackButton" Classes="icon-btn" Width="34" Height="34"
+                            Command="{Binding BackCommand}"
+                            ToolTip.Tip="Zurück zur Galerie">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-left.svg"
+                                       Width="20" Height="20" />
+                    </Button>
+                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-half.svg"
+                                   Width="22" Height="22" VerticalAlignment="Center"
+                                   IsVisible="{Binding IsHdr}" />
+                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/stack.svg"
+                                   Width="22" Height="22" VerticalAlignment="Center"
+                                   IsVisible="{Binding IsFocusStack}" />
+                    <TextBlock Classes="no-translate" Text="{Binding Title}"
+                               FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding SummaryText}"
+                           Margin="18,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource FP.Text.Secondary}"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="MergeRunButton" Classes="accent" Padding="16,7"
+                            Command="{Binding MergeCommand}"
+                            IsEnabled="{Binding CanMerge}"
+                            IsVisible="{Binding IsIdle}"
+                            ToolTip.Tip="Rechnet das Ergebnis aus den Aufnahmen. Gespeichert wird erst mit Speichern.">
+                        <TextBlock Text="Zusammenfügen" />
+                    </Button>
+                    <Button x:Name="MergeCancelButton" Classes="ghost framed" Padding="14,7"
+                            Command="{Binding CancelCommand}"
+                            IsVisible="{Binding IsRunning}">
+                        <TextBlock Text="Abbrechen" />
+                    </Button>
+                    <Button x:Name="MergeSaveButton" Classes="ghost framed" Padding="14,7"
+                            Command="{Binding SaveCommand}"
+                            IsEnabled="{Binding CanSave}"
+                            ToolTip.Tip="Legt das Ergebnis als lineare DNG neben die erste Aufnahme">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/floppy-disk.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Speichern" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- WERKZEUGLEISTE im Stil des Editors (tool-btn-row, Gruppenueberschrift, Breite und
+             Beschriftung nach der Einstellung der Werkzeugleiste). In V1 die Ansicht der Buehne;
+             Overlays, Pipette und Masken kommen als weitere Gruppen dazu. -->
+        <Border x:Name="MergeToolSidebar" Grid.Row="1" Grid.Column="0" Classes="sidebar" Padding="8,8"
+                Width="{Binding ToolSidebarWidth}">
+            <StackPanel Spacing="2" UseLayoutRounding="False">
+                <Panel Margin="10,10,10,4">
+                    <TextBlock Text="ANSICHT" Foreground="{DynamicResource FP.Text.Muted}"
+                               FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
+                               IsVisible="{Binding AreToolLabelsVisible}" />
+                    <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource FP.Border.Strong}"
+                            IsVisible="{Binding !AreToolLabelsVisible}" />
+                </Panel>
+                <Button x:Name="MergeToolSideBySide" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Aufnahme und Ergebnis nebeneinander"
+                        Command="{Binding SetLayoutCommand}" CommandParameter="SideBySide"
+                        Classes.active="{Binding IsSideBySide}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/columns.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Nebeneinander" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolShotOnly" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Nur Aufnahme"
+                        Command="{Binding SetLayoutCommand}" CommandParameter="ShotOnly"
+                        Classes.active="{Binding IsShotOnly}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Nur Aufnahme" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolResultOnly" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Nur Ergebnis"
+                        Command="{Binding SetLayoutCommand}" CommandParameter="ResultOnly"
+                        Classes.active="{Binding IsResultOnly}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/images.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Nur Ergebnis" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- BUEHNE: zwei Flaechen, jede passt ihr Bild selbst ein. STRG und Mausrad blaettern durch
+             die Aufnahmen (OnStageWheel). -->
+        <Grid x:Name="MergeStage" Grid.Row="1" Grid.Column="1" Margin="12"
+              ColumnDefinitions="*,Auto,*" Background="Transparent"
+              PointerWheelChanged="OnStageWheel">
+            <Border x:Name="MergeShotPane" Grid.Column="0"
+                    Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6"
+                    IsVisible="{Binding IsShotPaneVisible}">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Classes="no-translate" Text="{Binding ShotCaption}" Margin="12,8"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               TextTrimming="CharacterEllipsis" />
+                    <Image x:Name="MergeShotImage" Grid.Row="1" Margin="8"
+                           Source="{Binding ShotBitmap}" Stretch="Uniform" />
+                    <ProgressBar Grid.Row="1" IsIndeterminate="True" Width="160"
+                                 VerticalAlignment="Center" HorizontalAlignment="Center"
+                                 IsVisible="{Binding IsShotLoading}" />
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Width="12" IsVisible="{Binding IsSideBySide}" />
+            <Border x:Name="MergeResultPane" Grid.Column="2"
+                    Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6"
+                    IsVisible="{Binding IsResultPaneVisible}">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Classes="no-translate" Text="{Binding ResultCaption}" Margin="12,8"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               TextTrimming="CharacterEllipsis" />
+                    <Image x:Name="MergeResultImage" Grid.Row="1" Margin="8"
+                           Source="{Binding ResultBitmap}" Stretch="Uniform" />
+                    <!-- Fortschritt in der Ansicht, nicht in der Kopfzeile der Galerie. -->
+                    <StackPanel Grid.Row="1" Spacing="10" Width="320"
+                                VerticalAlignment="Center" HorizontalAlignment="Center"
+                                IsVisible="{Binding IsRunning}">
+                        <TextBlock Classes="no-translate" Text="{Binding ProgressText}"
+                                   TextAlignment="Center" TextWrapping="Wrap" />
+                        <ProgressBar Minimum="0" Maximum="100" Height="6"
+                                     Value="{Binding ProgressPercent}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="Noch kein Ergebnis. Zusammenfügen rechnet es aus den Aufnahmen."
+                               Margin="24" TextWrapping="Wrap" TextAlignment="Center"
+                               VerticalAlignment="Center" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               IsVisible="{Binding IsResultPlaceholderVisible}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- PANEL rechts: Aufnahmen mit Bezugsaufnahme, Optionen, Vorpruefung, Ziel und Meldungen. -->
+        <Border Grid.Row="1" Grid.Column="2" Classes="panel-right" Padding="14,12">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="no-translate" Text="{Binding Description}"
+                               Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
+                    <TextBlock Classes="no-translate" Text="{Binding MemoryText}"
+                               Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                        <TextBlock Text="Aufnahmen" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding ReferenceLabel}"
+                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                   ToolTip.Tip="{Binding ReferenceHint}" />
+                    </Grid>
+                </StackPanel>
+
+                <ListBox x:Name="MergeShotList" Grid.Row="1" Margin="0,6"
+                         ItemsSource="{Binding Rows}"
+                         SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                         IsEnabled="{Binding IsIdle}"
+                         Background="Transparent">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,2">
+                                <TextBlock Classes="no-translate" Text="{Binding NumberText}" MinWidth="18"
+                                           Foreground="{DynamicResource FP.Text.Muted}"
+                                           VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Width="64" Height="44" CornerRadius="3" ClipToBounds="True"
+                                        Background="{DynamicResource FP.Bg.Input}">
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Classes="no-translate" Text="{Binding FileName}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="no-translate" Text="{Binding ExposureText}"
+                                               FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Secondary}" />
+                                    <TextBlock Classes="no-translate" Text="{Binding AlignmentText}"
+                                               FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Accent}"
+                                               IsVisible="{Binding HasAlignmentWarning}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="3" Spacing="2" VerticalAlignment="Center">
+                                    <RadioButton GroupName="MergeReference" HorizontalAlignment="Right"
+                                                 IsChecked="{Binding IsReference, Mode=TwoWay}" />
+                                    <TextBlock Classes="no-translate" Text="{Binding OffsetText}"
+                                               FontSize="{DynamicResource FP.Font.Small}" TextAlignment="Right"
+                                               Foreground="{DynamicResource FP.Text.Secondary}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="2" Spacing="8">
+                    <TextBlock Text="Optionen" FontWeight="SemiBold" />
+                    <!-- Zwei Schalter mit festem Hinweis statt einem gebundenen: der Baumdurchlauf der
+                         Uebersetzung setzte einen gebundenen Hinweis fest. -->
+                    <CheckBox IsChecked="{Binding RemoveGhosts, Mode=TwoWay}"
+                              IsEnabled="{Binding IsIdle}"
+                              IsVisible="{Binding IsHdr}"
+                              ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, nimmt das Ergebnis nur aus der Bezugsaufnahme">
+                        <TextBlock Text="Geister entfernen" />
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding RemoveGhosts, Mode=TwoWay}"
+                              IsEnabled="{Binding IsIdle}"
+                              IsVisible="{Binding IsFocusStack}"
+                              ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme">
+                        <TextBlock Text="Geister entfernen" />
+                    </CheckBox>
+                    <TextBlock Classes="no-translate" Text="{Binding TargetText}"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="no-translate" Text="{Binding ProblemText}"
+                               IsVisible="{Binding HasProblem}"
+                               Foreground="{DynamicResource FP.Text.Danger}" TextWrapping="Wrap" />
+                    <TextBlock Classes="no-translate" Text="{Binding WarningText}"
+                               IsVisible="{Binding HasWarning}"
+                               Foreground="{DynamicResource FP.Text.Accent}" TextWrapping="Wrap" />
+                    <TextBlock Classes="no-translate" Text="{Binding ResultNoteText}"
+                               IsVisible="{Binding HasResultNote}"
+                               Foreground="{DynamicResource FP.Text.Accent}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="MergeStatusText" Classes="no-translate" Text="{Binding StatusText}"
+                               IsVisible="{Binding HasStatus}"
+                               Foreground="{DynamicResource FP.Text.Primary}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

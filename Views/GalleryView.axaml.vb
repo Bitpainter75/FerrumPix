@@ -118,18 +118,6 @@ Namespace Views
             LocalizationService.ApplyTo(_collageDialogOverlay)
         End Sub
 
-        Private _hdrMergeDialogOverlay As HdrMergeDialogOverlayView
-
-        ''' <summary>"Zu HDR zusammenfügen" wird wie die Collage erst beim ersten Öffnen gebaut.</summary>
-        Private Sub EnsureHdrMergeDialogOverlay()
-            If _hdrMergeDialogOverlay IsNot Nothing Then Return
-            Dim vm = GetVm()
-            If vm Is Nothing OrElse Not vm.IsHdrMergeDialogOpen Then Return
-            _hdrMergeDialogOverlay = New HdrMergeDialogOverlayView With {.DataContext = vm}
-            Me.FindControl(Of ContentControl)("HdrMergeDialogHost").Content = _hdrMergeDialogOverlay
-            LocalizationService.ApplyTo(_hdrMergeDialogOverlay)
-        End Sub
-
         Private _keywordManagerOverlay As KeywordManagerOverlayView
 
         ''' <summary>Der Dialog zum Ordnen der Stichwoerter entsteht wie die Collage erst beim
@@ -941,7 +929,6 @@ Namespace Views
                 ApplySidebarColumns()
             End If
             If e.PropertyName = NameOf(GalleryViewModel.IsCollageDialogOpen) Then EnsureCollageDialogOverlay()
-            If e.PropertyName = NameOf(GalleryViewModel.IsHdrMergeDialogOpen) Then EnsureHdrMergeDialogOverlay()
             If e.PropertyName = NameOf(GalleryViewModel.IsKeywordManagerOpen) Then EnsureKeywordManagerOverlay()
             ' Der Streifen unter der Karte folgt der Auswahl wie der Filmstreifen dem aktuellen
             ' Bild. Ein neues Haeufchen beginnt mit neuem Sichtfenster.
@@ -3048,7 +3035,7 @@ Namespace Views
                 vm.SelectOnly(item)
                 _selectionAnchor = item
             End If
-            vm?.OpenHdrMergeDialog()
+            vm?.OpenHdrMergeView()
         End Sub
 
         Public Sub OnContextMergeToFocusStack(sender As Object, e As RoutedEventArgs)
@@ -3059,7 +3046,7 @@ Namespace Views
                 vm.SelectOnly(item)
                 _selectionAnchor = item
             End If
-            vm?.OpenFocusStackDialog()
+            vm?.OpenFocusStackView()
         End Sub
 
         Public Sub OnGalleryAreaCreateFolder(sender As Object, e As RoutedEventArgs)

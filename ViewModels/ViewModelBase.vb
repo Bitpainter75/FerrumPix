@@ -88,6 +88,9 @@ Namespace ViewModels
         ''' <summary>Die Personenverwaltung. Ein eigener Bereich neben den Einstellungen - dort
         ''' legt man fest, wie das Programm arbeitet, hier arbeitet man am Bestand.</summary>
         People = 4
+        ''' <summary>Die Arbeitsflaeche zum Zusammenfuegen (HDR, Fokusstapel), geoeffnet aus dem
+        ''' Kontextmenue der Galerie.</summary>
+        Merge = 5
     End Enum
 
 End Namespace
