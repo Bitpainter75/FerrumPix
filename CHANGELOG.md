@@ -46,17 +46,25 @@
 - **Newest step on top in the history.** The history panel now lists the latest step first and the
   original at the bottom, so the step you just made is always in view.
 
-- **Fixes.** The history panel names clone stamp, repair brush, smudge and gradient mask steps in
-  the chosen language instead of in German.
-  The format list in the convert and Save As dialogs and the rating list in the search no longer
-  show a horizontal scroll bar, and the opacity label of the color picker is no longer cut off in
-  Russian. Cancel in the settings after Restore defaults now also brings back your choice for colors
-  matched to the camera model.
-  Duplicates you made in darktable now stay with their photo: moving, copying, renaming or deleting
-  a raw file in FerrumPix takes their sidecar files along, and an existing file at the target is
-  never overwritten.
-  Copying or moving a photo into its own folder through a link or another spelling of the path no
-  longer offers to overwrite it, which could delete its edits and XMP: copying makes a copy with a
-  new name, moving leaves it where it is.
-  The import no longer accepts a backup folder that is the destination itself, lies inside it or
-  contains it, or lies in a watched catalog folder; the dialog says why.
+### Fixes
+
+- **History names in your language.** The history panel names clone stamp, repair brush, smudge and
+  gradient mask steps in the chosen language instead of in German.
+
+- **No horizontal scroll bar in short lists.** The format list in the convert and Save As dialogs
+  and the rating list in the search no longer show a horizontal scroll bar, and the opacity label of
+  the color picker is no longer cut off in Russian.
+
+- **Cancel after Restore defaults.** Cancel in the settings after Restore defaults now also brings
+  back your choice for colors matched to the camera model.
+
+- **darktable duplicates stay with their photo.** Moving, copying, renaming or deleting a raw file
+  in FerrumPix takes the sidecar files of duplicates you made in darktable along, and an existing
+  file at the target is never overwritten.
+
+- **A photo copied into its own folder keeps its edits.** Copying or moving a photo into its own
+  folder through a link or another spelling of the path no longer offers to overwrite it, which could
+  delete its edits and XMP: copying makes a copy with a new name, moving leaves it where it is.
+
+- **Safer import backup.** The import no longer accepts a backup folder that is the destination
+  itself, lies inside it or contains it, or lies in a watched catalog folder; the dialog says why.
