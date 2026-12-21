@@ -110,14 +110,15 @@ Namespace Services
         ''' <summary>Wie <see cref="Write"/>, dazu ein Farbprofil, das in die Datei kommt (Tag 34675);
         ''' Nothing laesst es weg. Nur fuer Bildpunkte, die wirklich in diesem Profil stehen (der
         ''' Fokusstapel aus TIFF, JPEG und PNG rechnet im Farbraum seiner Quellen).
-        ''' <paramref name="imageSourceData"/>: der Ebenenblock fuer Tag 37724
-        ''' (<see cref="PsdWriterService.BuildTiffImageSourceData"/>), Nothing ohne Ebenen. Passt er nicht
-        ''' in ein klassisches TIFF, entsteht keine Datei (False), statt still ohne Ebenen.</summary>
+        ''' <paramref name="layers"/>: der Ebenenblock fuer Tag 37724
+        ''' (<see cref="PsdWriterService.LayerBlock.WriteTiffImageSourceData"/>), Nothing ohne Ebenen. Er
+        ''' steht als letztes in der Datei und wird aus dem Block in sie kopiert, nie ganz im Speicher.
+        ''' Passt er nicht in ein klassisches TIFF, entsteht keine Datei (False), statt still ohne Ebenen.</summary>
         Friend Shared Function WriteWithProfile(targetPath As String, bitmap As SKBitmap,
                                                 metadata As ExifBuilderService.ExifFieldSet,
                                                 copyrightText As String,
                                                 iccProfile As Byte(),
-                                                Optional imageSourceData As Byte() = Nothing) As Boolean
+                                                Optional layers As PsdWriterService.LayerBlock = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse bitmap Is Nothing Then Return False
             If bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return False
 
@@ -125,10 +126,14 @@ Namespace Services
             ' umgebogen, und die Datei selbst entsteht wie alle anderen ueber die Nachbardatei.
             Using encoded As New MemoryStream()
                 If Not EncodePixelsWithProfile(encoded, bitmap, metadata, copyrightText, iccProfile) Then Return False
-                If metadata IsNot Nothing OrElse imageSourceData IsNot Nothing Then
-                    If Not AppendDirectories(encoded, metadata, imageSourceData) AndAlso imageSourceData IsNot Nothing Then Return False
+                If metadata IsNot Nothing OrElse layers IsNot Nothing Then
+                    If Not AppendDirectories(encoded, metadata, layers) AndAlso layers IsNot Nothing Then Return False
                 End If
-                Return ImageProcessor.WriteFileAtomic(targetPath, Sub(fs) encoded.WriteTo(fs))
+                Return ImageProcessor.WriteFileAtomic(targetPath,
+                    Sub(fs)
+                        encoded.WriteTo(fs)
+                        layers?.WriteTiffImageSourceData(fs)
+                    End Sub)
             End Using
         End Function
 
@@ -303,17 +308,20 @@ Namespace Services
         ''' Reihenfolge). LibTiff schreibt in der Reihenfolge des Rechners, und das ist auf allen
         ''' Plattformen der Anwendung "II". Kaeme doch einmal "MM" heraus, bleibt die Datei ohne
         ''' Anhang - falsch gelesene Zahlen waeren schlechter als fehlende.
-        ''' Mit <paramref name="imageSourceData"/> dazu der Ebenenblock als Tag 37724 (Art UNDEFINED).
-        ''' Liefert, ob etwas angehaengt wurde.</summary>
+        ''' Mit <paramref name="layers"/> dazu der Eintrag fuer den Ebenenblock als Tag 37724 (Art
+        ''' UNDEFINED); der Block selbst gehoert direkt hinter das neue Verzeichnis, also ans Ende der
+        ''' Datei, und wird vom Aufrufer dorthin geschrieben. Liefert, ob etwas angehaengt wurde.</summary>
         Private Shared Function AppendDirectories(encoded As MemoryStream, metadata As ExifBuilderService.ExifFieldSet,
-                                                  Optional imageSourceData As Byte() = Nothing) As Boolean
+                                                  Optional layers As PsdWriterService.LayerBlock = Nothing) As Boolean
             Dim exifFields = If(metadata?.Exif, New List(Of GeotagService.TiffField)()).
                              OrderBy(Function(f) f.Tag).ToList()
             Dim hasGps = metadata IsNot Nothing AndAlso metadata.HasGps
-            If exifFields.Count = 0 AndAlso Not hasGps AndAlso imageSourceData Is Nothing Then Return False
-            ' Klassisches TIFF adressiert mit 32 Bit. Ein Speicherstrom reicht ohnehin nicht weiter.
-            Dim extra = If(imageSourceData Is Nothing, 0L, imageSourceData.LongLength)
-            If encoded.Length < 8 OrElse encoded.Length + extra > Integer.MaxValue - 65536 Then Return False
+            If exifFields.Count = 0 AndAlso Not hasGps AndAlso layers Is Nothing Then Return False
+            ' Klassisches TIFF adressiert mit 32 Bit; der Speicherstrom selbst reicht nicht weiter als
+            ' bis 2 GB, der Ebenenblock dahinter bis an die Grenze der Adressen.
+            Dim extra = If(layers Is Nothing, 0L, layers.TiffImageSourceDataLength)
+            If encoded.Length < 8 OrElse encoded.Length > Integer.MaxValue - 65536 OrElse
+               encoded.Length + 65536 + extra > UInteger.MaxValue Then Return False
 
             Dim bytes = encoded.GetBuffer()
             Dim length = CInt(encoded.Length)
@@ -352,16 +360,14 @@ Namespace Services
                 WriteBlock(encoded, GeotagService.BuildIfd(exifFields, exifOffset, littleEndian))
                 entries.Add(PointerEntry(TagExifIfdPointer, exifOffset, littleEndian))
             End If
-            If imageSourceData IsNot Nothing Then
-                Dim layersOffset = CInt(encoded.Length)
-                WriteBlock(encoded, imageSourceData)
-                PadToEven(encoded)
-                Dim entry(11) As Byte
-                GeotagService.WriteUInt16(entry, 0, TagPhotoshopLayers, littleEndian)
-                GeotagService.WriteUInt16(entry, 2, TiffTypeUndefined, littleEndian)
-                GeotagService.WriteUInt32(entry, 4, CUInt(imageSourceData.Length), littleEndian)
-                GeotagService.WriteUInt32(entry, 8, CUInt(layersOffset), littleEndian)
-                entries.Add(entry)
+            ' Der Eintrag des Ebenenblocks; seine Lage steht erst fest, wenn das Verzeichnis steht.
+            Dim layersEntry As Byte() = Nothing
+            If layers IsNot Nothing Then
+                layersEntry = New Byte(11) {}
+                GeotagService.WriteUInt16(layersEntry, 0, TagPhotoshopLayers, littleEndian)
+                GeotagService.WriteUInt16(layersEntry, 2, TiffTypeUndefined, littleEndian)
+                GeotagService.WriteUInt32(layersEntry, 4, CUInt(layers.TiffImageSourceDataLength), littleEndian)
+                entries.Add(layersEntry)
             End If
             If hasGps Then
                 Dim gpsOffset = CInt(encoded.Length)
@@ -376,6 +382,10 @@ Namespace Services
             entries = entries.OrderBy(Function(e) GeotagService.ReadUInt16(e, 0, littleEndian)).ToList()
 
             Dim newIfd0Offset = CInt(encoded.Length)
+            ' Der Ebenenblock folgt direkt auf das Verzeichnis (gerade Lage: beide Teile sind gerade lang).
+            If layersEntry IsNot Nothing Then
+                GeotagService.WriteUInt32(layersEntry, 8, CUInt(newIfd0Offset + 2 + entries.Count * 12 + 4), littleEndian)
+            End If
             Dim directory As New List(Of Byte)(2 + entries.Count * 12 + 4)
             GeotagService.AppendUInt16(directory, entries.Count, littleEndian)
             For Each entry In entries

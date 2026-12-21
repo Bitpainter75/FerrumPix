@@ -16,8 +16,7 @@ Namespace Views
         ''' Inhalt in der Ausgangssprache stehen, waehrend die uebrige Oberflaeche umgeschaltet
         ''' hat.</summary>
         Private Sub OnLocalizedFlyoutOpened(sender As Object, e As EventArgs)
-            Dim content = TryCast(TryCast(sender, Flyout)?.Content, Avalonia.LogicalTree.ILogical)
-            If content IsNot Nothing Then LocalizationService.ApplyTo(content)
+            LocalizeFlyoutContent(sender)
         End Sub
 
         Public Sub New()

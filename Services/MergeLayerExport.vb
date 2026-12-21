@@ -43,14 +43,22 @@ Namespace Services
     ''' nicht ausdruecken und bleiben weg. Ein Zuschnitt schneidet Ebenen und Ergebnis gleich zu.
     '''
     ''' Reihenfolge im Ebenenstapel von oben: das Ergebnis, dann die Aufnahmen in der Reihenfolge der Liste.
-    ''' Alles mit 16 Bit; die PSD traegt dabei wie jede PSD dieses Schreibers das sRGB-Profil.
+    ''' Alles mit 16 Bit; PSD und TIFF tragen das Farbprofil des Ergebnisses (ohne eins sRGB).
     '''
-    ''' SPEICHER: jede Ebene steht bis zum Schreiben mit 8 Byte je Punkt im Speicher, dazu gepackt.
+    ''' SPEICHER: die Ebenen entstehen nacheinander, jede wird gleich gepackt und in eine
+    ''' Zwischendatei geschrieben (<see cref="PsdWriterService.LayerBlock"/>); im Speicher stehen nur
+    ''' das Ergebnis und die eine Ebene in Arbeit, unabhaengig von der Zahl der Aufnahmen
+    ''' (<see cref="BytesPerPixel"/>).
     ''' </summary>
     Public NotInheritable Class MergeLayerExport
 
         Private Sub New()
         End Sub
+
+        ''' <summary>Speicher der Ausgabe je Punkt des Ergebnisses, unabhaengig von der Zahl der Ebenen.
+        ''' Gemessen (Plan ZUSAMMENFUEGEN.md, Punkt 11): Zuwachs der Spitze waehrend der Ausgabe hoechstens
+        ''' 233 Byte je Punkt (GH3, TIFF), bei 21 Aufnahmen nicht hoeher als bei 3; aufgerundet.</summary>
+        Public Const BytesPerPixel As Long = 240
 
         ''' <summary>Schreibt die Ebenen atomar nach <paramref name="target"/>. RAW werden nacheinander
         ''' entwickelt (je ein Decode durch die Schleuse). False bei Fehler, Abbruch oder wenn eine Aufnahme
@@ -68,49 +76,47 @@ Namespace Services
             area.Intersect(New SKRectI(0, 0, width, height))
             If area.Width <= 0 OrElse area.Height <= 0 Then Return False
             Dim parallel As New ParallelOptions With {.CancellationToken = cancel}
-            Dim layers As New List(Of PsdWriterService.PsdLayerInput)()
             Dim composite As SKBitmap = Nothing
             Try
-                Dim icc As Byte() = Nothing
-                Dim result = LoadKernel(resultPath, If(imageSeries, Nothing, RecipeForResult(resultRecipe)), width, height, icc)
-                If result Is Nothing Then Return False
-                composite = ToDeepBitmap(result, Nothing, width, area, opaque:=True)
-                If includeResult Then
-                    layers.Add(New PsdWriterService.PsdLayerInput With {
-                        .Name = resultName, .Pixels = composite, .DeepPixels = composite,
-                        .Left = 0, .Top = 0})
-                End If
-                result = Nothing
-                For Each shot In shots
+                Using block As New PsdWriterService.LayerBlock(deep:=True, spoolToDisk:=True)
+                    Dim icc As Byte() = Nothing
+                    Dim result = LoadKernel(resultPath, If(imageSeries, Nothing, RecipeForResult(resultRecipe)), width, height, icc)
+                    If result Is Nothing Then Return False
+                    composite = ToDeepBitmap(result, Nothing, width, area, opaque:=True)
+                    result = Nothing
+                    ' Die Datei nennt ihre Ebenen von unten nach oben: die Aufnahmen rueckwaerts, zuletzt
+                    ' das Ergebnis. Jede Ebene wird gleich gepackt und ihr Bild freigegeben.
+                    For index = shots.Count - 1 To 0 Step -1
+                        cancel.ThrowIfCancellationRequested()
+                        Dim shot = shots(index)
+                        Dim ignored As Byte() = Nothing
+                        Dim pixels = LoadKernel(shot.Path, If(imageSeries, Nothing, ShotRecipe(shot)), width, height, ignored)
+                        If pixels Is Nothing Then Return False
+                        Dim covered As Byte() = Nothing
+                        If shot.Transform IsNot Nothing Then pixels = ImageAlignmentService.Warp(pixels, width, height, shot.Transform, covered, parallel)
+                        Using bitmap = ToDeepBitmap(pixels, covered, width, area, opaque:=False),
+                              mask = LayerMask(shot.Mask, width, height, area)
+                            pixels = Nothing
+                            block.Add(New PsdWriterService.PsdLayerInput With {
+                                .Name = IO.Path.GetFileName(shot.Path), .Pixels = bitmap, .DeepPixels = bitmap,
+                                .MaskPixels = mask, .Left = 0, .Top = 0})
+                        End Using
+                    Next
+                    If includeResult Then
+                        block.Add(New PsdWriterService.PsdLayerInput With {
+                            .Name = resultName, .Pixels = composite, .DeepPixels = composite, .Left = 0, .Top = 0})
+                    End If
                     cancel.ThrowIfCancellationRequested()
-                    Dim ignored As Byte() = Nothing
-                    Dim pixels = LoadKernel(shot.Path, If(imageSeries, Nothing, ShotRecipe(shot)), width, height, ignored)
-                    If pixels Is Nothing Then Return False
-                    Dim covered As Byte() = Nothing
-                    If shot.Transform IsNot Nothing Then pixels = ImageAlignmentService.Warp(pixels, width, height, shot.Transform, covered, parallel)
-                    Dim bitmap = ToDeepBitmap(pixels, covered, width, area, opaque:=False)
-                    pixels = Nothing
-                    Dim layer As New PsdWriterService.PsdLayerInput With {
-                        .Name = IO.Path.GetFileName(shot.Path), .Pixels = bitmap, .DeepPixels = bitmap, .Left = 0, .Top = 0}
-                    layer.MaskPixels = LayerMask(shot.Mask, width, height, area)
-                    layers.Add(layer)
-                Next
-                cancel.ThrowIfCancellationRequested()
-                ' Die Datei nennt ihre Ebenen von unten nach oben.
-                layers.Reverse()
-                If format = MergeLayerFormat.Psd Then
-                    Return PsdWriterService.Save(target, composite, layers, deepComposite:=composite)
-                End If
-                Dim block = PsdWriterService.BuildTiffImageSourceData(layers, deep:=True)
-                Return block IsNot Nothing AndAlso
-                       TiffWriterService.WriteWithProfile(target, composite, Nothing, "", If(icc, SrgbIccProfile.Bytes()), block)
+                    ' PSD und TIFF tragen dasselbe Profil: das des Ergebnisses, ohne eins sRGB.
+                    Dim profile = If(icc, SrgbIccProfile.Bytes())
+                    If format = MergeLayerFormat.Psd Then
+                        Return PsdWriterService.Save(target, composite, Nothing, deepComposite:=composite, iccProfile:=profile, layerBlock:=block)
+                    End If
+                    Return TiffWriterService.WriteWithProfile(target, composite, Nothing, "", profile, block)
+                End Using
             Catch ex As OperationCanceledException
                 Return False
             Finally
-                For Each layer In layers
-                    If Not ReferenceEquals(layer.Pixels, composite) Then layer.Pixels?.Dispose()
-                    layer.MaskPixels?.Dispose()
-                Next
                 composite?.Dispose()
             End Try
         End Function
@@ -137,9 +143,51 @@ Namespace Services
 
         ''' <summary>Die Werte einer Datei im Kern (Wert der Datei hoch <see cref="FocusStackImageInput.EncodingGamma"/>).
         ''' Mit <paramref name="develop"/> wird eine RAW erst mit diesen Werten als TIFF mit 16 Bit entwickelt
-        ''' (der Weg des Exports) und dann gelesen. Nothing, wenn die Masse nicht stimmen.</summary>
+        ''' (der Weg des Exports) und dann gelesen. Hat die Entwicklung einer RAW andere Masse als das
+        ''' Ergebnis, kommt die Ebene aus dem Kamera-RGB, in dem der Rechenkern die Aufnahme gelegt hat
+        ''' (<see cref="LoadCameraRgbKernel"/>). Nothing, wenn die Masse auch dann nicht stimmen.</summary>
         Private Shared Function LoadKernel(path As String, develop As ImageAdjustments, width As Integer, height As Integer,
                                            ByRef icc As Byte()) As Single()
+            Dim image = LoadDeveloped(path, develop, icc)
+            If image IsNot Nothing AndAlso image.Width = width AndAlso image.Height = height Then Return image.Pixels
+            Dim found = $"{If(image?.Width, 0)} x {If(image?.Height, 0)}"
+            image = Nothing
+            If develop IsNot Nothing AndAlso RawPreviewService.IsCameraRaw(path) Then
+                Dim pixels = LoadCameraRgbKernel(path, develop, width, height, icc)
+                If pixels IsNot Nothing Then
+                    DiagnosticLogService.LogAlways("MergeLayerExport",
+                        $"{IO.Path.GetFileName(path)}: Entwicklung {found} gegen {width} x {height}, Ebene aus dem Kamera-RGB")
+                    Return pixels
+                End If
+            End If
+            DiagnosticLogService.LogAlways("MergeLayerExport", $"Masse passen nicht: {IO.Path.GetFileName(path)} {found} gegen {width} x {height}")
+            Return Nothing
+        End Function
+
+        ''' <summary>Die Ebene einer RAW in der Flaeche des Rechenkerns: ihr Kamera-RGB
+        ''' (<see cref="RawDecodeService.TryDecodeCameraRgb"/>, dasselbe, das der Kern liest) als lineare DNG
+        ''' in eine Nachbardatei geschrieben und diese mit <paramref name="develop"/> entwickelt, so wie das
+        ''' Ergebnis selbst. Nothing, wenn das nicht geht oder die Masse nicht <paramref name="width"/> mal
+        ''' <paramref name="height"/> sind.</summary>
+        Friend Shared Function LoadCameraRgbKernel(path As String, develop As ImageAdjustments, width As Integer, height As Integer,
+                                                   ByRef icc As Byte()) As Single()
+            Dim dng = IO.Path.Combine(IO.Path.GetTempPath(), "ferrumpix-layer-" & Guid.NewGuid().ToString("N") & ".dng")
+            Try
+                Dim camera = RawDecodeService.TryDecodeCameraRgb(path)
+                If camera Is Nothing OrElse camera.Width <> width OrElse camera.Height <> height Then Return Nothing
+                Dim written = LinearDngWriterService.Write(dng, camera)
+                camera = Nothing
+                If Not written Then Return Nothing
+                Dim image = LoadDeveloped(dng, develop, icc)
+                If image Is Nothing OrElse image.Width <> width OrElse image.Height <> height Then Return Nothing
+                Return image.Pixels
+            Finally
+                DeleteQuietly(dng)
+            End Try
+        End Function
+
+        ''' <summary>Die Datei gelesen, mit <paramref name="develop"/> vorher als TIFF mit 16 Bit entwickelt.</summary>
+        Private Shared Function LoadDeveloped(path As String, develop As ImageAdjustments, ByRef icc As Byte()) As LinearDngImage
             Dim readPath = path
             Dim temporary = ""
             Try
@@ -149,22 +197,19 @@ Namespace Services
                     readPath = temporary
                 End If
                 Dim image = FocusStackImageInput.Load(readPath)
-                If image Is Nothing OrElse image.Width <> width OrElse image.Height <> height Then
-                    DiagnosticLogService.LogAlways("MergeLayerExport",
-                        $"Masse passen nicht: {IO.Path.GetFileName(path)} {If(image?.Width, 0)} x {If(image?.Height, 0)} gegen {width} x {height}")
-                    Return Nothing
-                End If
-                icc = FocusStackImageInput.ReadIcc(readPath)
-                Return image.Pixels
+                If image IsNot Nothing Then icc = FocusStackImageInput.ReadIcc(readPath)
+                Return image
             Finally
-                If temporary.Length > 0 Then
-                    Try
-                        File.Delete(temporary)
-                    Catch
-                    End Try
-                End If
+                If temporary.Length > 0 Then DeleteQuietly(temporary)
             End Try
         End Function
+
+        Private Shared Sub DeleteQuietly(path As String)
+            Try
+                File.Delete(path)
+            Catch
+            End Try
+        End Sub
 
         ''' <summary>Kernwerte zurueck in die Werte der Datei, als Bild mit 16 Bit im Ausschnitt
         ''' <paramref name="area"/>; durchsichtig, wo <paramref name="covered"/> 0 ist.</summary>

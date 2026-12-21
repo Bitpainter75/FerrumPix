@@ -4729,6 +4729,11 @@ Namespace ViewModels
             If Not focusStack AndAlso check.IsImageSeries AndAlso usable IsNot Nothing Then
                 check.RequiredBytes = CLng(usable.Width) * usable.Height * ExposureFusion.BytesPerPixel
             End If
+            ' Die Ebenenausgabe nach dem Lauf braucht je Punkt eigenen Speicher, unabhaengig von der Zahl
+            ' der Aufnahmen; die Schaetzung deckt den groesseren der beiden Bedarfe.
+            If usable IsNot Nothing Then
+                check.RequiredBytes = Math.Max(check.RequiredBytes, CLng(usable.Width) * usable.Height * MergeLayerExport.BytesPerPixel)
+            End If
             Return check
         End Function
 

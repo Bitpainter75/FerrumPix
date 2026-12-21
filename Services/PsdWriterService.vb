@@ -14,7 +14,7 @@ Namespace Services
     ''' Aufbau der Datei, in dieser Reihenfolge:
     '''   Kopf (8BPS, Version 1, Kanaele, Hoehe, Breite, 8 Bit, Farbmodus RGB)
     '''   Farbmodus-Daten   - leer, RGB braucht keine Tabelle
-    '''   Bildressourcen    - Aufloesung (1005), sRGB-Profil (1039), XMP (1060), eigener Rezeptblock
+    '''   Bildressourcen    - Aufloesung (1005), Farbprofil (1039, ab Werk sRGB), XMP (1060), eigener Rezeptblock
     '''   Ebenen-Sektion    - Ebenenverzeichnis und danach die Kanaldaten je Ebene
     '''   Bilddaten         - das fertige Gesamtbild, planar je Kanal
     '''
@@ -257,19 +257,25 @@ Namespace Services
         ''' <paramref name="composite"/>). Damit entsteht eine Datei mit 16 Bit: Kopf, Gesamtbild
         ''' und jede Ebene tragen dann 16 Bit, die Ebenen stehen im Zusatzblock "Lr16" und sind mit
         ''' ZIP und Vorhersage gepackt, so wie Photoshop solche Dateien selbst schreibt.</param>
+        ''' <param name="iccProfile">Das Farbprofil, in dem die Punkte stehen (Ressource 1039);
+        ''' Nothing: sRGB.</param>
+        ''' <param name="layerBlock">Die Ebenen schon gepackt (<see cref="LayerBlock"/>); dann bleibt
+        ''' <paramref name="layers"/> unbeachtet.</param>
         Public Shared Function Save(filePath As String, composite As SKBitmap,
                                     layers As IList(Of PsdLayerInput),
                                     Optional recipe As Byte() = Nothing,
                                     Optional resolutionDpi As Double = 0,
                                     Optional xmp As Byte() = Nothing,
-                                    Optional deepComposite As SKBitmap = Nothing) As Boolean
+                                    Optional deepComposite As SKBitmap = Nothing,
+                                    Optional iccProfile As Byte() = Nothing,
+                                    Optional layerBlock As LayerBlock = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(filePath) OrElse composite Is Nothing Then Return False
             If composite.Width < 1 OrElse composite.Height < 1 Then Return False
             If composite.Width > MaxSide OrElse composite.Height > MaxSide Then Return False
             If deepComposite IsNot Nothing Then
                 If deepComposite.ColorType <> SKColorType.Rgba16161616 OrElse
                    deepComposite.Width <> composite.Width OrElse deepComposite.Height <> composite.Height Then Return False
-                Return SaveDeep(filePath, deepComposite, layers, recipe, resolutionDpi, xmp)
+                Return SaveDeep(filePath, deepComposite, layers, recipe, resolutionDpi, xmp, iccProfile, layerBlock)
             End If
 
             Dim usable As New List(Of PsdLayerInput)()
@@ -304,8 +310,12 @@ Namespace Services
                     Sub(fs)
                         WriteHeader(fs, composite.Width, composite.Height, 8)
                         WriteU32(fs, 0)  ' Farbmodus-Daten: keine
-                        WriteImageResources(fs, recipe, resolutionDpi, xmp)
-                        WriteLayerSection(fs, usable, HasTransparentPixels(compositePlanes))
+                        WriteImageResources(fs, recipe, resolutionDpi, xmp, iccProfile)
+                        If layerBlock IsNot Nothing Then
+                            WriteLayerSection(fs, layerBlock, HasTransparentPixels(compositePlanes))
+                        Else
+                            WriteLayerSection(fs, usable, HasTransparentPixels(compositePlanes))
+                        End If
                         WriteMergedImage(fs, composite.Width, composite.Height, compositePlanes)
                     End Sub)
                 Return True
@@ -356,18 +366,23 @@ Namespace Services
             End Using
         End Function
 
-        ''' <summary>Die Bildressourcen: IMMER das sRGB-Profil (1039), dazu der eigene Block, wenn es
+        ''' <summary>Die Bildressourcen: IMMER ein Farbprofil (1039), dazu der eigene Block, wenn es
         ''' einen gibt.
         '''
-        ''' DAS PROFIL, WEIL DIE PUNKTE sRGB SIND: alles, was hier geschrieben wird, ist vorher nach
-        ''' sRGB gebracht. Ohne Profil nimmt Photoshop den eingestellten Arbeitsfarbraum an, und wer
-        ''' dort Adobe RGB eingestellt hat, sah jede exportierte Datei zu kraeftig. Das Profil baut
-        ''' SrgbIccProfile; FerrumPix erkennt es beim Wiederoeffnen als sRGB und rechnet nichts um.</summary>
-        Private Shared Sub WriteImageResources(fs As Stream, recipe As Byte(), resolutionDpi As Double, xmp As Byte())
+        ''' DAS PROFIL, WEIL DIE PUNKTE IN IHM STEHEN: ohne <paramref name="iccProfile"/> ist alles, was
+        ''' hier geschrieben wird, vorher nach sRGB gebracht. Ohne Profil nimmt Photoshop den
+        ''' eingestellten Arbeitsfarbraum an, und wer dort Adobe RGB eingestellt hat, sah jede
+        ''' exportierte Datei zu kraeftig. Das sRGB-Profil baut SrgbIccProfile; FerrumPix erkennt es beim
+        ''' Wiederoeffnen als sRGB und rechnet nichts um. Mit <paramref name="iccProfile"/> (Punkte in
+        ''' einem anderen Farbraum, etwa die Ebenenausgabe der Arbeitsflaeche) kommt dieses Profil in die
+        ''' Ressource; laut Spezifikation (Adobe Photoshop File Formats, Image Resource IDs) enthaelt
+        ''' 1039 "the raw bytes of an ICC format profile".</summary>
+        Private Shared Sub WriteImageResources(fs As Stream, recipe As Byte(), resolutionDpi As Double, xmp As Byte(),
+                                               Optional iccProfile As Byte() = Nothing)
             ' Aufsteigend nach Nummer, wie Photoshop selbst sie ablegt.
             Dim blocks As New List(Of (Id As Integer, Data As Byte()))()
             If resolutionDpi > 0 Then blocks.Add((ResolutionResourceId, BuildResolutionInfo(resolutionDpi)))
-            blocks.Add((IccProfileResourceId, SrgbIccProfile.Bytes()))
+            blocks.Add((IccProfileResourceId, If(iccProfile, SrgbIccProfile.Bytes())))
             blocks.Add((VersionInfoResourceId, BuildVersionInfo()))
             If xmp IsNot Nothing AndAlso xmp.Length > 0 Then blocks.Add((XmpResourceId, xmp))
             If recipe IsNot Nothing AndAlso recipe.Length > 0 Then blocks.Add((PsdRecipeService.ResourceId, recipe))
@@ -417,9 +432,17 @@ Namespace Services
                 WriteU32(fs, 0)
                 Return
             End If
-            Dim info = BuildLayerInfo(layers, mergedImageHasTransparency, deep)
-            Dim padded = info.Length
-            If deep Then
+            Using block = BuildLayerBlock(layers, deep)
+                WriteLayerSection(fs, block, mergedImageHasTransparency)
+            End Using
+        End Sub
+
+        ''' <summary>Wie oben mit einem fertigen Block; die Tiefe gibt der Block vor. Was nicht in die
+        ''' Laengenfelder einer PSD (32 Bit) passt, wirft (das waere eine PSB).</summary>
+        Private Shared Sub WriteLayerSection(fs As Stream, block As LayerBlock, mergedImageHasTransparency As Boolean)
+            Dim padded = block.InfoLength
+            If padded + 4 + 4 + 12 > UInteger.MaxValue Then Throw New InvalidDataException("Ebenen zu gross fuer eine PSD")
+            If block.Deep Then
                 ' Bei 16 Bit bleibt die Ebenen-Info am Standardplatz LEER, und die Ebenen
                 ' stehen mit demselben Aufbau im Zusatzblock "Lr16" hinter der globalen
                 ' Maske. So schreibt Photoshop es selbst, und so sucht der eigene Leser
@@ -430,132 +453,193 @@ Namespace Services
                 fs.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
                 fs.Write(Encoding.ASCII.GetBytes("Lr16"), 0, 4)
                 WriteU32(fs, padded)
-                fs.Write(info, 0, padded)
+                block.WriteInfo(fs, mergedImageHasTransparency)
                 Return
             End If
             WriteU32(fs, padded + 4 + 4)
             WriteU32(fs, padded)
-            fs.Write(info, 0, padded)
+            block.WriteInfo(fs, mergedImageHasTransparency)
             WriteU32(fs, 0)  ' globale Ebenenmaske: keine
         End Sub
 
-        ''' <summary>Der Ebenenblock einer TIFF-Datei (Tag 37724, ImageSourceData; Adobe Photoshop TIFF
-        ''' Technical Notes, 2002): die Kennung "Adobe Photoshop Document Data Block" mit Nullbyte, danach
-        ''' ein Block "8BIM", Art, Laenge (auf vier Bytes aufgefuellt) mit demselben Ebenenverzeichnis wie in
-        ''' der PSD. Die Art ist "Layr" bei 8 Bit und "Lr16" bei 16 Bit; so unterscheiden Leser die Tiefe
-        ''' der Ebenen (der PSD-Leser von GIMP nimmt fuer "Layr" 8 Bit, fuer "Lr16" 16 Bit). Das sichtbare
-        ''' Bild des TIFF ist davon unabhaengig.</summary>
+        ''' <summary>Der Ebenenblock einer TIFF-Datei (Tag 37724) im Speicher, siehe
+        ''' <see cref="LayerBlock.WriteTiffImageSourceData"/>.</summary>
         Friend Shared Function BuildTiffImageSourceData(layers As IList(Of PsdLayerInput), deep As Boolean) As Byte()
             If layers Is Nothing OrElse layers.Count = 0 Then Return Nothing
-            Dim info = BuildLayerInfo(layers, False, deep)
-            Using ms As New MemoryStream()
-                Dim signature = Encoding.ASCII.GetBytes("Adobe Photoshop Document Data Block")
-                ms.Write(signature, 0, signature.Length)
-                ms.WriteByte(0)
-                ms.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
-                ms.Write(Encoding.ASCII.GetBytes(If(deep, "Lr16", "Layr")), 0, 4)
-                WriteU32(ms, info.Length)
-                ms.Write(info, 0, info.Length)
+            Using block = BuildLayerBlock(layers, deep), ms As New MemoryStream()
+                block.WriteTiffImageSourceData(ms)
                 Return ms.ToArray()
             End Using
         End Function
 
-        ''' <summary>Das Ebenenverzeichnis samt Kanaldaten, der Inhalt der Ebenen-Info (bei 16 Bit des
-        ''' Blocks "Lr16"), auf ein Vielfaches von vier aufgefuellt.</summary>
-        Private Shared Function BuildLayerInfo(layers As IList(Of PsdLayerInput), mergedImageHasTransparency As Boolean,
-                                               deep As Boolean) As Byte()
-            ' Die Kanaldaten zuerst packen: ihre Laengen gehoeren in das Verzeichnis, das VOR ihnen
-            ' steht. Je Ebene vier Bloecke in der Reihenfolge Transparenz, Rot, Gruen, Blau - und
-            ' einen fuenften, wenn eine Maske dabei ist.
-            Dim packed As New List(Of Byte()())()
+        ''' <summary>Das Ebenenverzeichnis samt Kanaldaten im Speicher.</summary>
+        Private Shared Function BuildLayerBlock(layers As IList(Of PsdLayerInput), deep As Boolean) As LayerBlock
+            Dim block As New LayerBlock(deep)
             For Each layer In layers
-                packed.Add(If(deep, PackLayerChannelsDeep(layer), PackLayerChannels(layer)))
+                block.Add(layer)
             Next
+            Return block
+        End Function
 
-            Using info As New MemoryStream()
+        ''' <summary>
+        ''' Das Ebenenverzeichnis, Ebene fuer Ebene aufgebaut: <see cref="Add"/> packt die Kanaele einer
+        ''' Ebene sofort und haelt danach nur noch ihren Verzeichniseintrag und die gepackten Daten; die
+        ''' Bildpunkte der Ebene darf der Aufrufer gleich danach freigeben. Mit
+        ''' <c>spoolToDisk</c> liegen die gepackten Daten in einer Zwischendatei, die mit dem Block
+        ''' verschwindet; dann haengt der Speicher nicht an der Zahl der Ebenen (Ebenenausgabe der
+        ''' Arbeitsflaeche, Plan ZUSAMMENFUEGEN.md Punkt 11).
+        '''
+        ''' Geschrieben wird genau, was frueher in einem Stueck entstand: Ebenenzahl, alle
+        ''' Verzeichniseintraege, alle Kanaldaten in derselben Reihenfolge, auf vier Bytes aufgefuellt.
+        ''' </summary>
+        Public NotInheritable Class LayerBlock
+            Implements IDisposable
+
+            Private ReadOnly _records As New MemoryStream()
+            Private ReadOnly _channels As Stream
+
+            Public Sub New(deep As Boolean, Optional spoolToDisk As Boolean = False)
+                Me.Deep = deep
+                If spoolToDisk Then
+                    _channels = New FileStream(IO.Path.Combine(IO.Path.GetTempPath(), "ferrumpix-layers-" & Guid.NewGuid().ToString("N") & ".tmp"),
+                                               FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 20, FileOptions.DeleteOnClose)
+                Else
+                    _channels = New MemoryStream()
+                End If
+            End Sub
+
+            ''' <summary>Ob die Ebenen 16 Bit je Kanal tragen.</summary>
+            Public ReadOnly Property Deep As Boolean
+
+            Public Property Count As Integer
+
+            ''' <summary>Packt die Kanaele der Ebene und haengt Eintrag und Daten an. Je Ebene vier
+            ''' Bloecke in der Reihenfolge Transparenz, Rot, Gruen, Blau, und ein fuenfter mit Maske.</summary>
+            Public Sub Add(layer As PsdLayerInput)
+                Dim packed = If(Deep, PackLayerChannelsDeep(layer), PackLayerChannels(layer))
+                WriteLayerRecord(_records, layer, packed)
+                For Each channel In packed
+                    _channels.Write(channel, 0, channel.Length)
+                Next
+                Count += 1
+            End Sub
+
+            ''' <summary>Laenge des Verzeichnisses samt Ebenenzahl, auf ein Vielfaches von vier
+            ''' aufgefuellt (die Fuellbytes zaehlen mit).</summary>
+            Public ReadOnly Property InfoLength As Long
+                Get
+                    Return (2L + _records.Length + _channels.Length + 3L) And Not 3L
+                End Get
+            End Property
+
+            ''' <summary>Schreibt das Verzeichnis nach <paramref name="target"/>.</summary>
+            Public Sub WriteInfo(target As Stream, mergedImageHasTransparency As Boolean)
                 ' Das Vorzeichen gehoert NICHT in den Dateikopf: dort ist die Kanalzahl immer
                 ' positiv. Im Ebenen-Info-Block bedeutet eine negative Ebenenzahl dagegen, dass
                 ' der erste Alpha-Kanal des Gesamtbilds dessen Transparenz enthaelt (PSD-Spez.).
                 ' Ohne die Kennzeichnung deuten Programme, die nur das Composite lesen, ihn als
                 ' gewoehnlichen Zusatzkanal statt als Transparenz.
-                WriteU16(info, If(mergedImageHasTransparency, -layers.Count, layers.Count))
-
-                For i = 0 To layers.Count - 1
-                    Dim layer = layers(i)
-                    Dim bmp = layer.Pixels
-                    ' Eine Gruppenmarke bekommt ein leeres Rechteck. Genau daran erkennt jedes
-                    ' lesende Programm, dass hier keine Bildpunkte zu erwarten sind.
-                    Dim top = If(layer.HasNoPixels, 0, layer.Top)
-                    Dim left = If(layer.HasNoPixels, 0, layer.Left)
-                    WriteU32(info, top)
-                    WriteU32(info, left)
-                    WriteU32(info, If(layer.HasNoPixels, 0, top + bmp.Height))
-                    WriteU32(info, If(layer.HasNoPixels, 0, left + bmp.Width))
-
-                    ' Kanalkennungen: -1 ist die Transparenz, danach Rot, Gruen, Blau, und -2 waere
-                    ' die Ebenenmaske. Zu jeder Laenge zaehlen die zwei Bytes der Kompressionsmarke,
-                    ' die im Datenblock selbst stehen.
-                    Dim ids = If(packed(i).Length = 5,
-                                 New Integer() {-1, 0, 1, 2, -2},
-                                 New Integer() {-1, 0, 1, 2})
-                    WriteU16(info, ids.Length)
-                    For c = 0 To ids.Length - 1
-                        WriteU16(info, ids(c))
-                        WriteU32(info, packed(i)(c).Length)
-                    Next
-
-                    info.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
-                    info.Write(Encoding.ASCII.GetBytes(ResolveBlendKey(layer.BlendMode)), 0, 4)
-
-                    Dim opacity = CInt(Math.Round(Math.Max(0.0F, Math.Min(100.0F, layer.OpacityPercent)) * 255.0F / 100.0F))
-                    info.WriteByte(CByte(Math.Max(0, Math.Min(255, opacity))))
-                    info.WriteByte(If(layer.ClipToLayerBelow, CByte(1), CByte(0)))
-                    ' Kennzeichen: Bit 1 bedeutet AUSGEBLENDET, nicht sichtbar. Andersherum gelesen
-                    ' waere jede sichtbare Ebene in Photoshop unsichtbar.
-                    ' Bit 0 schützt die transparenten Bildpunkte.
-                    info.WriteByte(CByte(If(layer.IsVisible, 0, 2) Or If(layer.LockTransparency, 1, 0)))
-                    info.WriteByte(0)  ' Fuellbyte
-
-                    ' Zusatzdaten: Maske, Mischbereiche, Name, bei einer Gruppe die Abschnittsmarke.
-                    ' Die Laenge davor.
-                    Using extra As New MemoryStream()
-                        WriteMaskBlock(extra, layer, packed(i).Length = 5)
-                        WriteU32(extra, 0)   ' keine Mischbereiche
-                        WritePascalName(extra, layer.Name)
-                        WriteUnicodeName(extra, layer.Name)
-                        If layer.IsGroupMarker Then WriteSectionBlock(extra, layer)
-                        If Not layer.IsGroupMarker AndAlso layer.TextBlock IsNot Nothing Then WriteTaggedBlock(extra, "TySh", layer.TextBlock)
-                        If layer.LockPosition OrElse layer.LockTransparency Then
-                            ' Sperren: Bit 0 Transparenz, Bit 2 Position.
-                            Dim protection = If(layer.LockTransparency, 1, 0) Or If(layer.LockPosition, 4, 0)
-                            WriteTaggedBlock(extra, "lspf", New Byte() {0, 0, 0, CByte(protection)})
-                        End If
-                        WriteU32(info, CInt(extra.Length))
-                        extra.Position = 0
-                        extra.CopyTo(info)
-                    End Using
-                Next
-
-                For i = 0 To layers.Count - 1
-                    For c = 0 To packed(i).Length - 1
-                        info.Write(packed(i)(c), 0, packed(i)(c).Length)
-                    Next
-                Next
-
+                WriteU16(target, If(mergedImageHasTransparency, -Count, Count))
+                _records.Position = 0
+                _records.CopyTo(target)
+                _channels.Position = 0
+                _channels.CopyTo(target)
+                _channels.Position = _channels.Length
                 ' Das Verzeichnis wird auf ein Vielfaches von vier aufgefuellt, die Fuellbytes
                 ' zaehlen zur Laenge. Die Spezifikation verlangt nur eine gerade Laenge, Photoshop
                 ' haelt in seinen eigenen Dateien aber die Viererteilung, und manche Leser gehen in
-                ' Viererschritten weiter. Die Sektion darum enthaelt zusaetzlich die vier Bytes der
-                ' globalen Maskenlaenge.
-                Dim infoLen = CInt(info.Length)
-                Dim padded = (infoLen + 3) And Not 3
-                info.Position = infoLen
-                For i = infoLen + 1 To padded
-                    info.WriteByte(0)
+                ' Viererschritten weiter.
+                For i = 2L + _records.Length + _channels.Length + 1L To InfoLength
+                    target.WriteByte(0)
                 Next
-                Return info.ToArray()
+            End Sub
+
+            ''' <summary>Laenge des Ebenenblocks fuer Tag 37724 (<see cref="WriteTiffImageSourceData"/>).</summary>
+            Public ReadOnly Property TiffImageSourceDataLength As Long
+                Get
+                    Return TiffSignature.Length + 1 + 4 + 4 + 4 + InfoLength
+                End Get
+            End Property
+
+            ''' <summary>Der Ebenenblock einer TIFF-Datei (Tag 37724, ImageSourceData; Adobe Photoshop TIFF
+            ''' Technical Notes, 2002): die Kennung "Adobe Photoshop Document Data Block" mit Nullbyte,
+            ''' danach ein Block "8BIM", Art, Laenge (auf vier Bytes aufgefuellt) mit demselben
+            ''' Ebenenverzeichnis wie in der PSD. Die Art ist "Layr" bei 8 Bit und "Lr16" bei 16 Bit; so
+            ''' unterscheiden Leser die Tiefe der Ebenen (der PSD-Leser von GIMP nimmt fuer "Layr" 8 Bit,
+            ''' fuer "Lr16" 16 Bit). Das sichtbare Bild des TIFF ist davon unabhaengig.</summary>
+            Public Sub WriteTiffImageSourceData(target As Stream)
+                Dim signature = Encoding.ASCII.GetBytes(TiffSignature)
+                target.Write(signature, 0, signature.Length)
+                target.WriteByte(0)
+                target.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
+                target.Write(Encoding.ASCII.GetBytes(If(Deep, "Lr16", "Layr")), 0, 4)
+                WriteU32(target, InfoLength)
+                WriteInfo(target, False)
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                _records.Dispose()
+                _channels.Dispose()
+            End Sub
+        End Class
+
+        Private Const TiffSignature As String = "Adobe Photoshop Document Data Block"
+
+        ''' <summary>Der Verzeichniseintrag einer Ebene zu ihren gepackten Kanaelen.</summary>
+        Private Shared Sub WriteLayerRecord(info As Stream, layer As PsdLayerInput, packed As Byte()())
+            Dim bmp = layer.Pixels
+            ' Eine Gruppenmarke bekommt ein leeres Rechteck. Genau daran erkennt jedes
+            ' lesende Programm, dass hier keine Bildpunkte zu erwarten sind.
+            Dim top = If(layer.HasNoPixels, 0, layer.Top)
+            Dim left = If(layer.HasNoPixels, 0, layer.Left)
+            WriteU32(info, top)
+            WriteU32(info, left)
+            WriteU32(info, If(layer.HasNoPixels, 0, top + bmp.Height))
+            WriteU32(info, If(layer.HasNoPixels, 0, left + bmp.Width))
+
+            ' Kanalkennungen: -1 ist die Transparenz, danach Rot, Gruen, Blau, und -2 waere
+            ' die Ebenenmaske. Zu jeder Laenge zaehlen die zwei Bytes der Kompressionsmarke,
+            ' die im Datenblock selbst stehen.
+            Dim ids = If(packed.Length = 5,
+                         New Integer() {-1, 0, 1, 2, -2},
+                         New Integer() {-1, 0, 1, 2})
+            WriteU16(info, ids.Length)
+            For c = 0 To ids.Length - 1
+                WriteU16(info, ids(c))
+                WriteU32(info, packed(c).Length)
+            Next
+
+            info.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
+            info.Write(Encoding.ASCII.GetBytes(ResolveBlendKey(layer.BlendMode)), 0, 4)
+
+            Dim opacity = CInt(Math.Round(Math.Max(0.0F, Math.Min(100.0F, layer.OpacityPercent)) * 255.0F / 100.0F))
+            info.WriteByte(CByte(Math.Max(0, Math.Min(255, opacity))))
+            info.WriteByte(If(layer.ClipToLayerBelow, CByte(1), CByte(0)))
+            ' Kennzeichen: Bit 1 bedeutet AUSGEBLENDET, nicht sichtbar. Andersherum gelesen
+            ' waere jede sichtbare Ebene in Photoshop unsichtbar.
+            ' Bit 0 schützt die transparenten Bildpunkte.
+            info.WriteByte(CByte(If(layer.IsVisible, 0, 2) Or If(layer.LockTransparency, 1, 0)))
+            info.WriteByte(0)  ' Fuellbyte
+
+            ' Zusatzdaten: Maske, Mischbereiche, Name, bei einer Gruppe die Abschnittsmarke.
+            ' Die Laenge davor.
+            Using extra As New MemoryStream()
+                WriteMaskBlock(extra, layer, packed.Length = 5)
+                WriteU32(extra, 0)   ' keine Mischbereiche
+                WritePascalName(extra, layer.Name)
+                WriteUnicodeName(extra, layer.Name)
+                If layer.IsGroupMarker Then WriteSectionBlock(extra, layer)
+                If Not layer.IsGroupMarker AndAlso layer.TextBlock IsNot Nothing Then WriteTaggedBlock(extra, "TySh", layer.TextBlock)
+                If layer.LockPosition OrElse layer.LockTransparency Then
+                    ' Sperren: Bit 0 Transparenz, Bit 2 Position.
+                    Dim protection = If(layer.LockTransparency, 1, 0) Or If(layer.LockPosition, 4, 0)
+                    WriteTaggedBlock(extra, "lspf", New Byte() {0, 0, 0, CByte(protection)})
+                End If
+                WriteU32(info, CInt(extra.Length))
+                extra.Position = 0
+                extra.CopyTo(info)
             End Using
-        End Function
+        End Sub
 
         ' ── 16 Bit je Kanal ──────────────────────────────────────────────────────
         '
@@ -566,7 +650,8 @@ Namespace Services
         ''' <summary>Die Fassung von <see cref="Save"/> fuer 16 Bit je Kanal.</summary>
         Private Shared Function SaveDeep(filePath As String, deepComposite As SKBitmap,
                                          layers As IList(Of PsdLayerInput), recipe As Byte(),
-                                         resolutionDpi As Double, xmp As Byte()) As Boolean
+                                         resolutionDpi As Double, xmp As Byte(), iccProfile As Byte(),
+                                         layerBlock As LayerBlock) As Boolean
             Dim usable As New List(Of PsdLayerInput)()
             If layers IsNot Nothing Then
                 For Each layer In layers
@@ -594,8 +679,12 @@ Namespace Services
                     Sub(fs)
                         WriteHeader(fs, deepComposite.Width, deepComposite.Height, 16)
                         WriteU32(fs, 0)  ' Farbmodus-Daten: keine
-                        WriteImageResources(fs, recipe, resolutionDpi, xmp)
-                        WriteLayerSection(fs, usable, transparent, deep:=True)
+                        WriteImageResources(fs, recipe, resolutionDpi, xmp, iccProfile)
+                        If layerBlock IsNot Nothing Then
+                            WriteLayerSection(fs, layerBlock, transparent)
+                        Else
+                            WriteLayerSection(fs, usable, transparent, deep:=True)
+                        End If
                         WriteMergedImageDeep(fs, deepComposite.Width, deepComposite.Height, compositePlanes)
                     End Sub)
                 Return True
