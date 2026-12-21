@@ -69,10 +69,15 @@
         </Border>
 
         <!-- WERKZEUGLEISTE im Stil des Editors (tool-btn-row, Gruppenueberschrift, Breite und
-             Beschriftung nach der Einstellung der Werkzeugleiste). In V1 die Ansicht der Buehne;
-             Overlays, Pipette und Masken kommen als weitere Gruppen dazu. -->
-        <Border x:Name="MergeToolSidebar" Grid.Row="1" Grid.Column="0" Classes="sidebar" Padding="8,8"
-                Width="{Binding ToolSidebarWidth}">
+             Beschriftung nach der Einstellung der Werkzeugleiste). Die Spalte haelt nur die
+             reservierte Breite; in der Automatik klappt die Leiste unter dem Zeiger UEBER die Buehne
+             auf (ZIndex, ueber zwei Spalten), und das Bild springt nicht. -->
+        <Border Grid.Row="1" Grid.Column="0" Width="{Binding ToolSidebarReservedWidth}" />
+        <Border x:Name="MergeToolSidebar" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Classes="sidebar" Padding="8,8"
+                HorizontalAlignment="Left" ZIndex="20"
+                Width="{Binding ToolSidebarWidth}"
+                PointerEntered="OnToolSidebarPointerEntered"
+                PointerExited="OnToolSidebarPointerExited">
             <StackPanel Spacing="2" UseLayoutRounding="False">
                 <Panel Margin="10,10,10,4">
                     <TextBlock Text="ANSICHT" Foreground="{DynamicResource FP.Text.Muted}"
@@ -127,6 +132,19 @@
                     <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource FP.Border.Strong}"
                             IsVisible="{Binding !AreToolLabelsVisible}" />
                 </Panel>
+                <Button x:Name="MergeToolPipette" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Pipette: ein Klick auf das Ergebnis wählt die Aufnahme, die dort am meisten trägt (auch ALT und Klick)"
+                        Command="{Binding TogglePipetteCommand}"
+                        IsEnabled="{Binding HasOriginMap}"
+                        Classes.active="{Binding IsPipetteActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Pipette" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
                 <Button x:Name="MergeToolOriginMap" Classes="tool-btn-row"
                         HorizontalContentAlignment="Left"
                         ToolTip.Tip="Herkunft: welche Aufnahme an jeder Stelle die schärfste ist, in den Farben der Liste"
@@ -172,10 +190,9 @@
                 <Button x:Name="MergeToolGhostMask" Classes="tool-btn-row"
                         HorizontalContentAlignment="Left"
                         ToolTip.Tip="Geistermaske: wo Bewegung erkannt ist und das Ergebnis die Bezugsaufnahme nimmt, rot markiert"
-                        Command="{Binding ToggleSecondOverlayCommand}"
-                        IsEnabled="{Binding HasSecondOverlay}"
-                        IsVisible="{Binding IsHdr}"
-                        Classes.active="{Binding IsSecondOverlayVisible}">
+                        Command="{Binding ToggleGhostOverlayCommand}"
+                        IsEnabled="{Binding HasGhostOverlay}"
+                        Classes.active="{Binding IsGhostOverlayVisible}">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/warning.svg"
                                        Width="18" Height="18" />
@@ -183,14 +200,28 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+                <Button x:Name="MergeToolSaturation" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Gesättigt: ausgefressene Stellen der links gezeigten Aufnahme rot markiert"
+                        Command="{Binding ToggleSaturationCommand}"
+                        IsVisible="{Binding IsHdr}"
+                        Classes.active="{Binding ShowSaturation}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/sun.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Gesättigt" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Border>
 
-        <!-- BUEHNE: zwei Flaechen, jede passt ihr Bild selbst ein. STRG und Mausrad blaettern durch
-             die Aufnahmen (OnStageWheel). -->
+        <!-- BUEHNE: zwei Flaechen, jede passt ihr Bild selbst ein und folgt demselben Zoom und
+             Ausschnitt (MergeViewModel.ZoomFactor, ViewCenterX/Y, in Anteilen des Bildes). Mausrad
+             zoomt am Zeiger, Ziehen verschiebt, Doppelklick wechselt zwischen Einpassen und 100 %,
+             STRG und Mausrad blaettern durch die Aufnahmen (MergeView.axaml.vb). -->
         <Grid x:Name="MergeStage" Grid.Row="1" Grid.Column="1" Margin="12"
-              ColumnDefinitions="*,Auto,*" Background="Transparent"
-              PointerWheelChanged="OnStageWheel">
+              ColumnDefinitions="*,Auto,*" Background="Transparent">
             <Border x:Name="MergeShotPane" Grid.Column="0"
                     Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6"
                     IsVisible="{Binding IsShotPaneVisible}">
@@ -198,8 +229,13 @@
                     <TextBlock Classes="no-translate" Text="{Binding ShotCaption}" Margin="12,8"
                                Foreground="{DynamicResource FP.Text.Secondary}"
                                TextTrimming="CharacterEllipsis" />
-                    <Image x:Name="MergeShotImage" Grid.Row="1" Margin="8"
-                           Source="{Binding ShotBitmap}" Stretch="Uniform" />
+                    <Panel x:Name="MergeShotViewport" Grid.Row="1" Margin="8" ClipToBounds="True" Background="Transparent">
+                        <Panel x:Name="MergeShotCanvas">
+                            <Image x:Name="MergeShotImage" Source="{Binding ShotBitmap}" Stretch="Uniform" />
+                            <Image x:Name="MergeSaturationOverlay" Source="{Binding ShotSaturationBitmap}" Stretch="Uniform"
+                                   IsVisible="{Binding IsSaturationVisible}" IsHitTestVisible="False" />
+                        </Panel>
+                    </Panel>
                     <ProgressBar Grid.Row="1" IsIndeterminate="True" Width="160"
                                  VerticalAlignment="Center" HorizontalAlignment="Center"
                                  IsVisible="{Binding IsShotLoading}" />
@@ -213,20 +249,35 @@
                     <TextBlock Classes="no-translate" Text="{Binding ResultCaption}" Margin="12,8"
                                Foreground="{DynamicResource FP.Text.Secondary}"
                                TextTrimming="CharacterEllipsis" />
-                    <Image x:Name="MergeResultImage" Grid.Row="1" Margin="8"
-                           Source="{Binding ResultBitmap}" Stretch="Uniform" />
-                    <!-- Die Ebenen liegen mit derselben Einpassung ueber dem Ergebnis; die Karte hat
-                         Zellgroesse und wird ohne Glaettung gross gezogen, damit Grenzen scharf bleiben. -->
-                    <Image x:Name="MergeOriginOverlay" Grid.Row="1" Margin="8"
-                           Source="{Binding OriginOverlayBitmap}" Stretch="Uniform"
-                           RenderOptions.BitmapInterpolationMode="None"
-                           Opacity="{Binding OverlayOpacity}"
-                           IsVisible="{Binding IsOriginOverlayVisible}"
-                           IsHitTestVisible="False" />
-                    <Image x:Name="MergeSecondOverlay" Grid.Row="1" Margin="8"
-                           Source="{Binding SecondOverlayBitmap}" Stretch="Uniform"
-                           IsVisible="{Binding IsSecondOverlayVisible}"
-                           IsHitTestVisible="False" />
+                    <Panel x:Name="MergeResultViewport" Grid.Row="1" Margin="8" ClipToBounds="True" Background="Transparent">
+                        <Panel x:Name="MergeResultCanvas">
+                            <Image x:Name="MergeResultImage" Source="{Binding ResultBitmap}" Stretch="Uniform" />
+                            <!-- Die Ebenen liegen mit derselben Einpassung ueber dem Ergebnis; die Karte hat
+                                 Zellgroesse und wird ohne Glaettung gross gezogen, damit Grenzen scharf bleiben. -->
+                            <Image x:Name="MergeOriginOverlay"
+                                   Source="{Binding OriginOverlayBitmap}" Stretch="Uniform"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   Opacity="{Binding OverlayOpacity}"
+                                   IsVisible="{Binding IsOriginOverlayVisible}"
+                                   IsHitTestVisible="False" />
+                            <Image x:Name="MergeSecondOverlay"
+                                   Source="{Binding SecondOverlayBitmap}" Stretch="Uniform"
+                                   IsVisible="{Binding IsSecondOverlayVisible}"
+                                   IsHitTestVisible="False" />
+                            <Image x:Name="MergeGhostOverlay"
+                                   Source="{Binding GhostOverlayBitmap}" Stretch="Uniform"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   Opacity="{Binding OverlayOpacity}"
+                                   IsVisible="{Binding IsGhostOverlayVisible}"
+                                   IsHitTestVisible="False" />
+                        </Panel>
+                        <!-- Der Zeiger zeigt die Farbe der Aufnahme unter ihm, solange die Karte oder die
+                             Pipette an ist (OnViewportPointerMoved). -->
+                        <Canvas IsHitTestVisible="False">
+                            <Ellipse x:Name="MergeCursorMark" Width="18" Height="18"
+                                     StrokeThickness="2" Stroke="White" IsVisible="False" />
+                        </Canvas>
+                    </Panel>
                     <!-- Fortschritt in der Ansicht, nicht in der Kopfzeile der Galerie. -->
                     <StackPanel Grid.Row="1" Spacing="10" Width="320"
                                 VerticalAlignment="Center" HorizontalAlignment="Center"

@@ -36,7 +36,8 @@
   and the result next to it, with progress right there and a cancel button. Nothing is written until
   you press Save, which puts the linear DNG next to the first shot. Maps over the result show which
   shot each spot comes from, where the stack is sharp and where movement was taken from the
-  reference shot.
+  reference shot; an eyedropper picks the shot behind a spot. Zoom and pan keep the shot and the
+  result on the same spot, and after merging the shot sits exactly as it was lined up.
 
 - **Merge to HDR.** Select an exposure bracket, from a tripod or handheld, or right-click a series
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even

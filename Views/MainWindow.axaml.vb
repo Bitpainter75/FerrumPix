@@ -95,6 +95,9 @@ Namespace Views
             ' abgebrochen hat, und auf jedem Weg (eigenes X, CMD+Q, ALT+F4, Systemknopf, Beenden aus
             ' Menue, Dock oder Taskleiste). Das Skript wartet danach auf das Ende dieses Prozesses.
             AddHandler Closed, Sub(s, e) SelfUpdateService.LaunchPendingSwap()
+            ' Der Zwischenordner der Arbeitsflaeche zum Zusammenfuegen geht still mit, auch mit
+            ' ungespeichertem Ergebnis (MergeViewModel.ReleaseWorkFolder).
+            AddHandler Closed, Sub(s, e) TryCast(DataContext, MainWindowViewModel)?.Merge?.ReleaseWorkFolder()
             AddHandler PositionChanged, Sub(s, e) OnWindowPlacementChanged()
             AddHandler SizeChanged, Sub(s, e) OnWindowPlacementChanged()
             ' Eigener Handler statt Anhängen an OnWindowPlacementChanged: das dort steigt bei

@@ -390,6 +390,9 @@ Namespace Services
                 For Each g In anyGhost
                     ghostCount += g
                 Next
+                ' Die Maske fuer Bewegung liegt auf der Gauss-Stufe ghostLevel: ein Feld deckt 2^Stufe
+                ' Punkte, die Felder je Zeile stehen in refCoarse.Width.
+                originMap?.MarkGhosts(anyGhost, 1 << ghostLevel, refCoarse.Width)
             End If
             Dim result As New FocusStackResult With {
                 .GhostFraction = If(anyGhost Is Nothing, 0.0, ghostCount / CDbl(anyGhost.Length)),

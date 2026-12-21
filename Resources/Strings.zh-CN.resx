@@ -14815,4 +14815,13 @@
   <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
     <value>锐度：结果中清晰的边缘以红色标出</value>
   </data>
+  <data name="Ges_ttigt_da90423c" xml:space="preserve">
+    <value>过曝</value>
+  </data>
+  <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
+    <value>过曝：左侧照片中过曝的地方以红色标出</value>
+  </data>
+  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
+    <value>吸管：在结果上单击会选中该处贡献最大的照片（也可用 ALT 加单击）</value>
+  </data>
 </root>

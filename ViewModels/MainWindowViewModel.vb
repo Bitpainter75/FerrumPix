@@ -816,6 +816,9 @@ Namespace ViewModels
                 End Sub
             People = New PeopleViewModel(Me)
             Merge = New MergeViewModel(Me)
+            ' Zwischenordner abgestuerzter Sitzungen still wegraeumen; juengere als ein Tag bleiben, sie
+            ' koennen einer zweiten laufenden Anwendung gehoeren.
+            Task.Run(Function() MergeViewModel.DeleteStaleWorkFolders(TimeSpan.FromDays(1)))
             Gallery = New GalleryViewModel(Me)
             Viewer = New ViewerViewModel(Me)
             Editor = New EditorViewModel(Me)

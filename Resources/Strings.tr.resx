@@ -14861,4 +14861,13 @@
   <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
     <value>Keskinlik: sonucun keskin kenarları kırmızıyla işaretli</value>
   </data>
+  <data name="Ges_ttigt_da90423c" xml:space="preserve">
+    <value>Doymuş</value>
+  </data>
+  <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
+    <value>Doymuş: soldaki çekimin patlamış yerleri kırmızıyla işaretli</value>
+  </data>
+  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
+    <value>Damlalık: sonuca tıklamak orada en çok katkı veren çekimi seçer (ALT ve tıklama da olur)</value>
+  </data>
 </root>

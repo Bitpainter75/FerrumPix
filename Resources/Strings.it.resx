@@ -14817,4 +14817,13 @@
   <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
     <value>Nitidezza: bordi nitidi del risultato segnati in rosso</value>
   </data>
+  <data name="Ges_ttigt_da90423c" xml:space="preserve">
+    <value>Saturato</value>
+  </data>
+  <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
+    <value>Saturato: zone bruciate dello scatto a sinistra segnate in rosso</value>
+  </data>
+  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
+    <value>Contagocce: un clic sul risultato sceglie lo scatto che lì contribuisce di più (anche ALT e clic)</value>
+  </data>
 </root>

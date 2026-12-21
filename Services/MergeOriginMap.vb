@@ -87,9 +87,9 @@ Namespace Services
 
         ''' <summary>Uebernimmt eine Maske fuer Bewegung aus Feldern von <paramref name="blockSize"/>
         ''' Punkten (1 = bewegt) in die Zellen.</summary>
-        Public Sub MarkGhosts(mask As Byte(), blockSize As Integer)
+        Public Sub MarkGhosts(mask As Byte(), blockSize As Integer, Optional blocksPerRow As Integer = 0)
             If mask Is Nothing OrElse blockSize <= 0 Then Return
-            Dim blocksX = (SourceWidth + blockSize - 1) \ blockSize
+            Dim blocksX = If(blocksPerRow > 0, blocksPerRow, (SourceWidth + blockSize - 1) \ blockSize)
             For cy = 0 To Height - 1
                 Dim y = Math.Min(SourceHeight - 1, cy * CellSize + CellSize \ 2)
                 For cx = 0 To Width - 1

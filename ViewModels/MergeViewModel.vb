@@ -218,7 +218,7 @@ Namespace ViewModels
         Private _shotBitmap As Bitmap
         Private _isShotLoading As Boolean
         Private _shotGeneration As Integer
-        Private ReadOnly _shotCache As New List(Of KeyValuePair(Of String, Bitmap))()
+        Private ReadOnly _shotCache As New List(Of KeyValuePair(Of String, ShotLayers))()
         Private _resultBitmap As Bitmap
         Private _resultPixelWidth As Integer
         Private _resultPixelHeight As Integer
@@ -244,6 +244,9 @@ Namespace ViewModels
             SetLayoutCommand = ReactiveCommand.Create(Of String)(Sub(name) SetLayout(name))
             ToggleOriginOverlayCommand = ReactiveCommand.Create(Sub() ShowOriginOverlay = Not ShowOriginOverlay)
             ToggleSecondOverlayCommand = ReactiveCommand.Create(Sub() ShowSecondOverlay = Not ShowSecondOverlay)
+            ToggleGhostOverlayCommand = ReactiveCommand.Create(Sub() ShowGhostOverlay = Not ShowGhostOverlay)
+            ToggleSaturationCommand = ReactiveCommand.Create(Sub() ShowSaturation = Not ShowSaturation)
+            TogglePipetteCommand = ReactiveCommand.Create(Sub() IsPipetteActive = Not IsPipetteActive)
         End Sub
 
         Public ReadOnly Property BackCommand As ICommand
@@ -644,22 +647,122 @@ Namespace ViewModels
             If [Enum].TryParse(If(name, ""), True, parsed) Then Layout = parsed
         End Sub
 
-        ''' <summary>Beschriftungen in der Werkzeugleiste nach der Einstellung des Editors: mit Text nur
-        ''' im Modus "Mit Text", sonst Symbole mit Hinweis. Die Automatik des Editors (Aufklappen unter
-        ''' dem Zeiger) gibt es hier noch nicht.</summary>
-        Public ReadOnly Property AreToolLabelsVisible As Boolean
+        Private _toolSidebarHovered As Boolean
+
+        ''' <summary>Der Modus der Werkzeugleiste aus den Einstellungen des Editors (Automatisch, Nur
+        ''' Symbole, Mit Text).</summary>
+        Private ReadOnly Property ToolSelectorMode As String
             Get
-                Dim mode = If(_mainVm?.Settings?.EditorToolSelectorMode, AppSettingsService.ToolSelectorModeExpanded)
-                Return String.Equals(mode, AppSettingsService.ToolSelectorModeExpanded, StringComparison.Ordinal)
+                Return If(_mainVm?.Settings?.EditorToolSelectorMode, AppSettingsService.ToolSelectorModeExpanded)
             End Get
         End Property
+
+        ''' <summary>Beschriftungen in der Werkzeugleiste nach der Einstellung des Editors: mit Text im
+        ''' Modus "Mit Text", nur Symbole im Modus "Nur Symbole", in der Automatik mit Text, solange der
+        ''' Zeiger ueber der Leiste steht (wie im Editor, siehe <see cref="SetToolSidebarHovered"/>).</summary>
+        Public ReadOnly Property AreToolLabelsVisible As Boolean
+            Get
+                Select Case ToolSelectorMode
+                    Case AppSettingsService.ToolSelectorModeCompact : Return False
+                    Case AppSettingsService.ToolSelectorModeExpanded : Return True
+                    Case Else : Return _toolSidebarHovered
+                End Select
+            End Get
+        End Property
+
+        Private Shared ReadOnly Property ExpandedToolWidth As Double
+            Get
+                Return 190.0 + Math.Max(0, FontScaleService.CurrentOffset) * 10.0
+            End Get
+        End Property
+
+        Private Const CompactToolWidth As Double = 54.0
 
         ''' <summary>Dieselben Breiten wie die Werkzeugleiste des Editors.</summary>
         Public ReadOnly Property ToolSidebarWidth As Double
             Get
-                Return If(AreToolLabelsVisible, 190.0 + Math.Max(0, FontScaleService.CurrentOffset) * 10.0, 54.0)
+                Return If(AreToolLabelsVisible, ExpandedToolWidth, CompactToolWidth)
             End Get
         End Property
+
+        ''' <summary>Was die Leiste der Buehne dauernd wegnimmt: in der Automatik nur die schmale
+        ''' Breite, die aufgeklappte Leiste liegt dann UEBER der Buehne, und das Bild springt nicht.</summary>
+        Public ReadOnly Property ToolSidebarReservedWidth As Double
+            Get
+                Return If(String.Equals(ToolSelectorMode, AppSettingsService.ToolSelectorModeExpanded, StringComparison.Ordinal),
+                          ExpandedToolWidth, CompactToolWidth)
+            End Get
+        End Property
+
+        ''' <summary>Der Zeiger steht ueber der Werkzeugleiste (die Ansicht ruft das nach 200 ms
+        ''' Verweilen bzw. Verlassen, wie der Editor). Wirkt nur in der Automatik.</summary>
+        Public Sub SetToolSidebarHovered(value As Boolean)
+            If _toolSidebarHovered = value Then Return
+            _toolSidebarHovered = value
+            Me.RaisePropertyChanged(NameOf(AreToolLabelsVisible))
+            Me.RaisePropertyChanged(NameOf(ToolSidebarWidth))
+        End Sub
+
+        ' ── Zoom und Verschieben ──────────────────────────────────────────────
+
+        Private _zoomFactor As Double = 1.0
+        Private _viewCenterX As Double = 0.5
+        Private _viewCenterY As Double = 0.5
+
+        ''' <summary>Hoechste Vergroesserung gegenueber dem Einpassen.</summary>
+        Public Const MaxZoom As Double = 32.0
+
+        ''' <summary>Vergroesserung gegenueber dem Einpassen, 1 = ganzes Bild. Beide Flaechen teilen sie,
+        ''' damit Aufnahme und Ergebnis dieselbe Stelle zeigen.</summary>
+        Public ReadOnly Property ZoomFactor As Double
+            Get
+                Return _zoomFactor
+            End Get
+        End Property
+
+        ''' <summary>Die Stelle des Bildes in der Mitte der Flaeche, 0 bis 1 je Achse. In Anteilen und
+        ''' nicht in Punkten, damit sie fuer Aufnahme und Ergebnis gleich gilt, auch wenn deren Masse
+        ''' verschieden sind.</summary>
+        Public ReadOnly Property ViewCenterX As Double
+            Get
+                Return _viewCenterX
+            End Get
+        End Property
+
+        Public ReadOnly Property ViewCenterY As Double
+            Get
+                Return _viewCenterY
+            End Get
+        End Property
+
+        ''' <summary>Setzt Vergroesserung und Mitte. Die Mitte bleibt so, dass der Rand des Bildes nicht
+        ''' in die Flaeche hinein gezogen wird; bei 1 ist sie immer die Bildmitte.</summary>
+        Public Sub SetView(zoom As Double, centerX As Double, centerY As Double)
+            Dim z = Math.Max(1.0, Math.Min(MaxZoom, If(Double.IsFinite(zoom), zoom, 1.0)))
+            Dim half = 0.5 / z
+            Dim cx = If(Double.IsFinite(centerX), Math.Max(half, Math.Min(1.0 - half, centerX)), 0.5)
+            Dim cy = If(Double.IsFinite(centerY), Math.Max(half, Math.Min(1.0 - half, centerY)), 0.5)
+            If z = _zoomFactor AndAlso cx = _viewCenterX AndAlso cy = _viewCenterY Then Return
+            _zoomFactor = z
+            _viewCenterX = cx
+            _viewCenterY = cy
+            Me.RaisePropertyChanged(NameOf(ZoomFactor))
+            Me.RaisePropertyChanged(NameOf(ViewCenterX))
+            Me.RaisePropertyChanged(NameOf(ViewCenterY))
+        End Sub
+
+        ''' <summary>Vergroessert um <paramref name="factor"/> und haelt dabei die Bildstelle
+        ''' (<paramref name="imageX"/>, <paramref name="imageY"/>, Anteile) unter dem Zeiger fest, der
+        ''' <paramref name="offsetX"/>, <paramref name="offsetY"/> Anteile des sichtbaren Bildes von der
+        ''' Mitte der Flaeche entfernt steht.</summary>
+        Public Sub ZoomAt(factor As Double, imageX As Double, imageY As Double, offsetX As Double, offsetY As Double)
+            Dim z = Math.Max(1.0, Math.Min(MaxZoom, _zoomFactor * factor))
+            SetView(z, imageX - offsetX / z, imageY - offsetY / z)
+        End Sub
+
+        Public Sub ResetView()
+            SetView(1.0, 0.5, 0.5)
+        End Sub
 
         ' ── Oeffnen ───────────────────────────────────────────────────────────
 
@@ -695,6 +798,7 @@ Namespace ViewModels
             If Rows.Count > 0 Then Rows(Math.Min(check.DefaultReference, Rows.Count - 1)).SetReferenceQuietly(True)
             RemoveGhosts = False
             Layout = MergeStageLayout.SideBySide
+            ResetView()
             StatusText = ""
             SavedPath = ""
             ProgressText = ""
@@ -739,6 +843,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanMerge))
             Me.RaisePropertyChanged(NameOf(AreToolLabelsVisible))
             Me.RaisePropertyChanged(NameOf(ToolSidebarWidth))
+            Me.RaisePropertyChanged(NameOf(ToolSidebarReservedWidth))
         End Sub
 
         ''' <summary>Die kleinen Bilder der Liste aus dem Kachelspeicher, eins nach dem anderen im
@@ -823,45 +928,167 @@ Namespace ViewModels
                 Return
             End If
             Dim offset = If(IsHdr, row.PreviewExposureOffset, 0.0)
-            Dim key = row.Source.Path & "|" & offset.ToString("0.00", CultureInfo.InvariantCulture)
+            Dim source = row.Source.Path
+            Dim alignment = AlignmentFor(source)
+            Dim withSaturation = IsHdr AndAlso _showSaturation
+            Dim key = source & "|" & offset.ToString("0.00", CultureInfo.InvariantCulture) & "|" &
+                      If(alignment Is Nothing, "-", String.Join(",", alignment.Select(Function(v) v.ToString("R", CultureInfo.InvariantCulture)))) &
+                      "|" & withSaturation.ToString()
             Dim cached = _shotCache.FirstOrDefault(Function(e) e.Key = key)
             If cached.Value IsNot Nothing Then
-                ShotBitmap = cached.Value
+                ShotBitmap = cached.Value.Shot
+                ShotSaturationBitmap = cached.Value.Saturation
                 IsShotLoading = False
                 Return
             End If
             IsShotLoading = True
             Await Task.Delay(ShotPreviewDelayMs)
             If generation <> _shotGeneration Then Return
-            Dim source = row.Source.Path
-            Dim bitmap As Bitmap = Nothing
+            Dim width = _resultPixelWidth, height = _resultPixelHeight
+            Dim layers As ShotLayers = Nothing
             Try
-                bitmap = Await Task.Run(Function() RenderShotPreview(source, offset))
+                layers = Await Task.Run(Function() RenderShotLayers(source, offset, alignment, width, height, withSaturation))
             Catch ex As Exception
                 DiagnosticLogService.LogException("Merge.ShotPreview", ex)
             End Try
             If generation <> _shotGeneration Then Return
-            If bitmap IsNot Nothing Then
-                _shotCache.Add(New KeyValuePair(Of String, Bitmap)(key, bitmap))
+            If layers?.Shot IsNot Nothing Then
+                _shotCache.Add(New KeyValuePair(Of String, ShotLayers)(key, layers))
                 ' Nicht freigeben, was rausfaellt: es kann noch angezeigt werden; der Speicher geht
                 ' mit dem letzten Verweis.
                 While _shotCache.Count > ShotCacheSize
                     _shotCache.RemoveAt(0)
                 End While
             End If
-            ShotBitmap = bitmap
+            ShotBitmap = layers?.Shot
+            ShotSaturationBitmap = layers?.Saturation
             IsShotLoading = False
         End Function
 
+        ''' <summary>Eine Aufnahme links: das Bild und, bei HDR auf Wunsch, ihre gesaettigten Stellen.</summary>
+        Friend NotInheritable Class ShotLayers
+            Public Property Shot As Bitmap
+            Public Property Saturation As Bitmap
+        End Class
+
+        ''' <summary>Ab diesem Wert (8 Bit, hellster Kanal) gilt eine Stelle der unverschobenen Aufnahme
+        ''' als ausgefressen. Gemessen an der Darstellung, nicht am Sensor: die Lichterbehandlung der
+        ''' Kette kann einen knapp gesaettigten Wert noch darunter bringen.</summary>
+        Friend Const SaturationLevel As Byte = 250
+
         ''' <summary>Die Aufnahme mit den Startwerten einer RAW, bei HDR um <paramref name="exposureOffset"/>
-        ''' Blenden verschoben, damit sie so hell wie die Bezugsaufnahme erscheint.</summary>
-        Friend Shared Function RenderShotPreview(path As String, exposureOffset As Double) As Bitmap
+        ''' Blenden verschoben, damit sie so hell wie die Bezugsaufnahme erscheint. Mit
+        ''' <paramref name="alignment"/> (Abbildung Bezug auf Aufnahme in Punkten des Ergebnisses,
+        ''' <paramref name="resultWidth"/> mal <paramref name="resultHeight"/>) so umgerechnet, wie der
+        ''' Rechenkern sie gelegt hat; dann ohne Sensorrand und Seitenverhaeltnis, damit das Bild die
+        ''' Flaeche des Kamera-RGB traegt, in der die Abbildung gilt.</summary>
+        Friend Shared Function RenderShotLayers(path As String, exposureOffset As Double, alignment As Double(),
+                                                resultWidth As Integer, resultHeight As Integer, withSaturation As Boolean) As ShotLayers
+            Dim layers As New ShotLayers()
+            Dim aligned = alignment IsNot Nothing AndAlso resultWidth > 0 AndAlso resultHeight > 0
+            Using rendered = RenderShotBitmap(path, exposureOffset, aligned)
+                If rendered Is Nothing Then Return layers
+                Using shown = If(aligned, WarpToReference(rendered, alignment, resultWidth, resultHeight), Nothing)
+                    layers.Shot = ImageProcessor.ToAvaloniaBitmap(If(shown, rendered))
+                End Using
+            End Using
+            If withSaturation Then
+                ' Die gesaettigten Stellen an der Aufnahme selbst, ohne Verschiebung.
+                Using plain = RenderShotBitmap(path, 0.0, aligned)
+                    If plain IsNot Nothing Then
+                        Using mask = BuildSaturationLayer(plain)
+                            Using shown = If(aligned, WarpToReference(mask, alignment, resultWidth, resultHeight), Nothing)
+                                layers.Saturation = ImageProcessor.ToAvaloniaBitmap(If(shown, mask))
+                            End Using
+                        End Using
+                    End If
+                End Using
+            End If
+            Return layers
+        End Function
+
+        Private Shared Function RenderShotBitmap(path As String, exposureOffset As Double, fullSensor As Boolean) As SkiaSharp.SKBitmap
             Dim adjustments = ImageAdjustments.ForUneditedRaw(path)
             adjustments.Exposure = CSng(Math.Max(-5.0, Math.Min(5.0, adjustments.Exposure + exposureOffset)))
-            Using rendered = ImageProcessor.RenderPreviewBitmap(path, adjustments, ShotPreviewLongSide, preferReducedRawDecode:=True)
-                If rendered Is Nothing Then Return Nothing
-                Return ImageProcessor.ToAvaloniaBitmap(rendered)
+            If fullSensor Then
+                adjustments.RawSensorEdgeCrop = False
+                adjustments.RawCameraAspectCrop = False
+            End If
+            Return ImageProcessor.RenderPreviewBitmap(path, adjustments, ShotPreviewLongSide, preferReducedRawDecode:=True)
+        End Function
+
+        ''' <summary>Rechnet eine Aufnahme in die Lage der Bezugsaufnahme: jede Stelle q des Ziels zeigt
+        ''' die Aufnahme an T(q). Gezeichnet mit der Umkehrung, umgerechnet von den Punkten des
+        ''' Ergebnisses auf die Groesse der Vorschau.</summary>
+        Friend Shared Function WarpToReference(source As SkiaSharp.SKBitmap, transform As Double(), resultWidth As Integer, resultHeight As Integer) As SkiaSharp.SKBitmap
+            Dim inverse = Invert3(transform)
+            If inverse Is Nothing Then Return Nothing
+            Dim sx = source.Width / CDbl(resultWidth), sy = source.Height / CDbl(resultHeight)
+            Dim scale = {sx, sy, 1.0}
+            Dim m(8) As Single
+            For i = 0 To 2
+                For j = 0 To 2
+                    m(i * 3 + j) = CSng(scale(i) * inverse(i * 3 + j) / scale(j))
+                Next
+            Next
+            Dim matrix As New SkiaSharp.SKMatrix(m(0), m(1), m(2), m(3), m(4), m(5), m(6), m(7), m(8))
+            Dim target As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(source.Width, source.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+            Using canvas As New SkiaSharp.SKCanvas(target)
+                canvas.Clear(SkiaSharp.SKColors.Transparent)
+                canvas.SetMatrix(matrix)
+                Using image = SkiaSharp.SKImage.FromBitmap(source)
+                    canvas.DrawImage(image, 0, 0, New SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.None))
+                End Using
             End Using
+            Return target
+        End Function
+
+        ''' <summary>Umkehrung einer 3x3-Abbildung, Nothing wenn sie nicht umkehrbar ist.</summary>
+        Friend Shared Function Invert3(m As Double()) As Double()
+            If m Is Nothing OrElse m.Length < 9 Then Return Nothing
+            Dim a = m(0), b = m(1), c = m(2), d = m(3), e = m(4), f = m(5), g = m(6), h = m(7), k = m(8)
+            Dim det = a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g)
+            If Math.Abs(det) < 0.000000000001 OrElse Not Double.IsFinite(det) Then Return Nothing
+            Return {(e * k - f * h) / det, (c * h - b * k) / det, (b * f - c * e) / det,
+                    (f * g - d * k) / det, (a * k - c * g) / det, (c * d - a * f) / det,
+                    (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det}
+        End Function
+
+        ''' <summary>Die gesaettigten Stellen in Rot, sonst durchsichtig.</summary>
+        Friend Shared Function BuildSaturationLayer(source As SkiaSharp.SKBitmap) As SkiaSharp.SKBitmap
+            Dim mask As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(source.Width, source.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+            Dim input = source.Pixels
+            Dim output(input.Length - 1) As SkiaSharp.SKColor
+            For i = 0 To input.Length - 1
+                Dim c = input(i)
+                output(i) = If(Math.Max(c.Red, Math.Max(c.Green, c.Blue)) >= SaturationLevel, FocusPeakingService.MarkColor, SkiaSharp.SKColors.Transparent)
+            Next
+            mask.Pixels = output
+            Return mask
+        End Function
+
+        ''' <summary>Die Abbildung Bezug auf Aufnahme aus dem letzten Lauf, Nothing ohne Lauf, fuer die
+        ''' Bezugsaufnahme und wo keine Bewegung gefunden wurde. Bei HDR vom Stativ die Verschiebung in
+        ''' ganzen Punkten.</summary>
+        Public Function AlignmentFor(path As String) As Double()
+            If IsFocusStack Then
+                Dim report = _lastStack?.Result?.Frames.FirstOrDefault(Function(f) String.Equals(f.Path, path, StringComparison.Ordinal))
+                If report Is Nothing OrElse report.Transform Is Nothing Then Return Nothing
+                Return If(IsIdentity(report.Transform), Nothing, report.Transform)
+            End If
+            Dim hdr = _lastHdr?.Result?.Frames.FirstOrDefault(Function(f) String.Equals(f.Path, path, StringComparison.Ordinal))
+            If hdr Is Nothing Then Return Nothing
+            If hdr.Warped AndAlso hdr.Transform IsNot Nothing Then Return hdr.Transform
+            If hdr.ShiftX = 0 AndAlso hdr.ShiftY = 0 Then Return Nothing
+            Return {1.0, 0.0, CDbl(hdr.ShiftX), 0.0, 1.0, CDbl(hdr.ShiftY), 0.0, 0.0, 1.0}
+        End Function
+
+        Private Shared Function IsIdentity(m As Double()) As Boolean
+            Dim identity = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0}
+            For i = 0 To 8
+                If Math.Abs(m(i) - identity(i)) > 0.000001 Then Return False
+            Next
+            Return True
         End Function
 
         Private Sub ClearShotCache()
@@ -904,7 +1131,7 @@ Namespace ViewModels
                         StatusText = CancelledText(focusStack)
                         Return False
                     End Try
-                    Dim folder = Path.Combine(Path.GetTempPath(), "ferrumpix-merge-" & Guid.NewGuid().ToString("N"))
+                    Dim folder = Path.Combine(Path.GetTempPath(), WorkFolderPrefix & Guid.NewGuid().ToString("N"))
                     Directory.CreateDirectory(folder)
                     _workFolder = folder
                     ' Der Name des spaeteren Ziels, damit eine Meldung, die ihn nennt, schon passt.
@@ -974,11 +1201,18 @@ Namespace ViewModels
                     ResultBitmap = rendered.Result
                     OriginOverlayBitmap = rendered.Origin
                     SecondOverlayBitmap = rendered.Second
+                    GhostOverlayBitmap = rendered.Ghost
+                    _mapPaths = paths.ToList()
+                    Me.RaisePropertyChanged(NameOf(HasOriginMap))
                     ResultPixelWidth = width
                     ResultPixelHeight = height
                     ResultNoteText = note
                     HasUnsavedResult = True
                     StatusText = LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme.")
+                    ' Links jetzt so ausgerichtet, wie der Rechenkern die Aufnahme gelegt hat.
+                    If _selectedRow IsNot Nothing Then
+                        Dim ignored = LoadShotPreviewAsync(_selectedRow)
+                    End If
                     Return True
                 Finally
                     If entered Then _mergeQueue.Release()
@@ -1076,8 +1310,8 @@ Namespace ViewModels
             End Set
         End Property
 
-        ''' <summary>Die zweite Ebene: beim Fokusstapel die scharfen Kanten des Ergebnisses
-        ''' (Fokus-Peaking), bei HDR die Stellen, an denen die Maske fuer Bewegung gegriffen hat.</summary>
+        ''' <summary>Die Schaerfe des Fokusstapels: die scharfen Kanten des Ergebnisses (Fokus-Peaking).
+        ''' Bei HDR leer.</summary>
         Public Property SecondOverlayBitmap As Bitmap
             Get
                 Return _secondOverlayBitmap
@@ -1145,6 +1379,134 @@ Namespace ViewModels
 
         Public ReadOnly Property ToggleOriginOverlayCommand As ICommand
         Public ReadOnly Property ToggleSecondOverlayCommand As ICommand
+        Public ReadOnly Property ToggleGhostOverlayCommand As ICommand
+        Public ReadOnly Property ToggleSaturationCommand As ICommand
+        Public ReadOnly Property TogglePipetteCommand As ICommand
+
+        Private _ghostOverlayBitmap As Bitmap
+        Private _showGhostOverlay As Boolean
+
+        ''' <summary>Wo die Maske fuer Bewegung gegriffen hat, in Rot, bei HDR wie beim Fokusstapel.</summary>
+        Public Property GhostOverlayBitmap As Bitmap
+            Get
+                Return _ghostOverlayBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_ghostOverlayBitmap, value)
+                Me.RaisePropertyChanged(NameOf(HasGhostOverlay))
+                Me.RaisePropertyChanged(NameOf(IsGhostOverlayVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasGhostOverlay As Boolean
+            Get
+                Return _ghostOverlayBitmap IsNot Nothing
+            End Get
+        End Property
+
+        Public Property ShowGhostOverlay As Boolean
+            Get
+                Return _showGhostOverlay
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_showGhostOverlay, value)
+                Me.RaisePropertyChanged(NameOf(IsGhostOverlayVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsGhostOverlayVisible As Boolean
+            Get
+                Return _showGhostOverlay AndAlso _ghostOverlayBitmap IsNot Nothing
+            End Get
+        End Property
+
+        Private _showSaturation As Boolean
+        Private _shotSaturationBitmap As Bitmap
+
+        ''' <summary>Bei HDR: die gesaettigten Stellen der links gezeigten Aufnahme in Rot. Kostet einen
+        ''' zweiten Decode je Aufnahme, deshalb erst auf Wunsch.</summary>
+        Public Property ShowSaturation As Boolean
+            Get
+                Return _showSaturation
+            End Get
+            Set(value As Boolean)
+                If _showSaturation = value Then Return
+                Me.RaiseAndSetIfChanged(_showSaturation, value)
+                Me.RaisePropertyChanged(NameOf(IsSaturationVisible))
+                If value AndAlso _selectedRow IsNot Nothing Then
+                    Dim ignored = LoadShotPreviewAsync(_selectedRow)
+                End If
+            End Set
+        End Property
+
+        Public Property ShotSaturationBitmap As Bitmap
+            Get
+                Return _shotSaturationBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_shotSaturationBitmap, value)
+                Me.RaisePropertyChanged(NameOf(IsSaturationVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsSaturationVisible As Boolean
+            Get
+                Return _showSaturation AndAlso IsHdr AndAlso _shotSaturationBitmap IsNot Nothing
+            End Get
+        End Property
+
+        ' ── Pipette und Farbe unter dem Zeiger ────────────────────────────────
+
+        Private _isPipetteActive As Boolean
+        ''' <summary>Die Nummerierung der Karte: die Quellen in der Reihenfolge des letzten Laufs.</summary>
+        Private _mapPaths As New List(Of String)()
+
+        ''' <summary>Das Werkzeug Pipette: ein Klick auf das Ergebnis waehlt die Aufnahme, die dort am
+        ''' meisten traegt. ALT und Klick tut dasselbe ohne das Werkzeug.</summary>
+        Public Property IsPipetteActive As Boolean
+            Get
+                Return _isPipetteActive
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isPipetteActive, value)
+            End Set
+        End Property
+
+        ''' <summary>Gibt es eine Karte, an der Pipette und Zeigerfarbe ablesen koennen?</summary>
+        Public ReadOnly Property HasOriginMap As Boolean
+            Get
+                Return CurrentOriginMap() IsNot Nothing
+            End Get
+        End Property
+
+        Private Function CurrentOriginMap() As MergeOriginMap
+            Return If(IsFocusStack, _lastStack?.Result?.OriginMap, _lastHdr?.Result?.OriginMap)
+        End Function
+
+        ''' <summary>Die Zeile der Aufnahme, die an der Bildstelle (<paramref name="imageX"/>,
+        ''' <paramref name="imageY"/>, Anteile 0 bis 1 des Ergebnisses) am meisten traegt; Nothing ausserhalb
+        ''' oder ohne Karte.</summary>
+        Public Function ShotAt(imageX As Double, imageY As Double) As MergeShotRow
+            Dim map = CurrentOriginMap()
+            If map Is Nothing OrElse Not Double.IsFinite(imageX) OrElse Not Double.IsFinite(imageY) Then Return Nothing
+            If imageX < 0 OrElse imageX >= 1 OrElse imageY < 0 OrElse imageY >= 1 Then Return Nothing
+            Dim cx = Math.Min(map.Width - 1, CInt(Math.Floor(imageX * map.SourceWidth / map.CellSize)))
+            Dim cy = Math.Min(map.Height - 1, CInt(Math.Floor(imageY * map.SourceHeight / map.CellSize)))
+            Dim origin = map.Origin(cy * map.Width + cx)
+            If origin = MergeOriginMap.NoSource OrElse origin >= _mapPaths.Count Then Return Nothing
+            Dim path = _mapPaths(origin)
+            Return Rows.FirstOrDefault(Function(r) String.Equals(r.Source.Path, path, StringComparison.Ordinal))
+        End Function
+
+        ''' <summary>Pipette: waehlt die Aufnahme unter der Bildstelle in der Liste. True, wenn eine
+        ''' gewaehlt wurde.</summary>
+        Public Function PickShotAt(imageX As Double, imageY As Double) As Boolean
+            If _isRunning Then Return False
+            Dim row = ShotAt(imageX, imageY)
+            If row Is Nothing Then Return False
+            SelectedRow = row
+            Return True
+        End Function
 
         ''' <summary>Die Farbe der Aufnahme Nummer <paramref name="index"/> von <paramref name="count"/>:
         ''' ein Farbkreis in der Reihenfolge der Liste, gleiche Saettigung und Helligkeit.</summary>
@@ -1183,24 +1545,25 @@ Namespace ViewModels
             Return colors
         End Function
 
-        ''' <summary>Das Ergebnis und seine beiden Ebenen: Karte in den Farben der Liste (ohne Aufnahme
-        ''' grau), bei HDR die bewegten Stellen in Rot, beim Fokusstapel das Fokus-Peaking des
-        ''' Ergebnisses. Auf einem Hintergrundfaden.</summary>
+        ''' <summary>Das Ergebnis und seine Ebenen: Karte in den Farben der Liste (ohne Aufnahme grau),
+        ''' beim Fokusstapel das Fokus-Peaking des Ergebnisses, bei beiden Arten die bewegten Stellen in
+        ''' Rot. Auf einem Hintergrundfaden.</summary>
         Friend Shared Function RenderResultLayers(dngPath As String, startRecipe As ImageAdjustments, map As MergeOriginMap,
-                                                  colors As SkiaSharp.SKColor(), focusStack As Boolean) As (Result As Bitmap, Origin As Bitmap, Second As Bitmap)
+                                                  colors As SkiaSharp.SKColor(), focusStack As Boolean) As (Result As Bitmap, Origin As Bitmap, Second As Bitmap, Ghost As Bitmap)
             Dim adjustments = If(startRecipe?.Clone(), ImageAdjustments.ForUneditedRaw(dngPath))
             Using rendered = ImageProcessor.RenderPreviewBitmap(dngPath, adjustments, ResultPreviewLongSide, preferReducedRawDecode:=True)
-                If rendered Is Nothing Then Return (Nothing, Nothing, Nothing)
+                If rendered Is Nothing Then Return (Nothing, Nothing, Nothing, Nothing)
                 Dim result = ImageProcessor.ToAvaloniaBitmap(rendered)
                 Dim origin As Bitmap = Nothing
                 Dim second As Bitmap = Nothing
+                Dim ghost As Bitmap = Nothing
                 If map IsNot Nothing Then
                     Using originSk = BuildOriginLayer(map, colors)
                         origin = ImageProcessor.ToAvaloniaBitmap(originSk)
                     End Using
-                    If Not focusStack AndAlso map.HasGhosts Then
+                    If map.HasGhosts Then
                         Using ghostSk = BuildGhostLayer(map)
-                            second = ImageProcessor.ToAvaloniaBitmap(ghostSk)
+                            ghost = ImageProcessor.ToAvaloniaBitmap(ghostSk)
                         End Using
                     End If
                 End If
@@ -1209,7 +1572,7 @@ Namespace ViewModels
                         If peaking IsNot Nothing Then second = ImageProcessor.ToAvaloniaBitmap(peaking)
                     End Using
                 End If
-                Return (result, origin, second)
+                Return (result, origin, second, ghost)
             End Using
         End Function
 
@@ -1241,6 +1604,9 @@ Namespace ViewModels
         Private Sub DiscardResult()
             OriginOverlayBitmap = Nothing
             SecondOverlayBitmap = Nothing
+            GhostOverlayBitmap = Nothing
+            _mapPaths = New List(Of String)()
+            Me.RaisePropertyChanged(NameOf(HasOriginMap))
             ResultBitmap = Nothing
             ResultPixelWidth = 0
             ResultPixelHeight = 0
@@ -1254,6 +1620,38 @@ Namespace ViewModels
             Next
             DeleteWorkFolder()
         End Sub
+
+        ''' <summary>Der Anfang des Namens jedes Zwischenordners im Temp-Ordner.</summary>
+        Friend Const WorkFolderPrefix As String = "ferrumpix-merge-"
+
+        ''' <summary>Beim Schliessen des Fensters: einen Lauf abbrechen und den Zwischenordner still
+        ''' loeschen, auch mit ungespeichertem Ergebnis (das Fenster hat dann schon gefragt oder es gab
+        ''' nichts zu fragen).</summary>
+        Public Sub ReleaseWorkFolder()
+            CancelRun()
+            DeleteWorkFolder()
+        End Sub
+
+        ''' <summary>Zwischenordner frueherer Sitzungen, die abstuerzten, bevor sie aufraeumen konnten:
+        ''' alles mit <see cref="WorkFolderPrefix"/>, das aelter ist als <paramref name="minimumAge"/>.
+        ''' Juengere bleiben, weil sie zu einer zweiten laufenden Anwendung gehoeren koennen.</summary>
+        Public Shared Function DeleteStaleWorkFolders(minimumAge As TimeSpan) As Integer
+            Dim removed = 0
+            Try
+                For Each folder In Directory.EnumerateDirectories(Path.GetTempPath(), WorkFolderPrefix & "*")
+                    Try
+                        If DateTime.UtcNow - Directory.GetLastWriteTimeUtc(folder) < minimumAge Then Continue For
+                        Directory.Delete(folder, recursive:=True)
+                        removed += 1
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("Merge.StaleWorkFolder", ex)
+                    End Try
+                Next
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.StaleWorkFolders", ex)
+            End Try
+            Return removed
+        End Function
 
         Private Sub DeleteWorkFolder()
             Dim folder = _workFolder

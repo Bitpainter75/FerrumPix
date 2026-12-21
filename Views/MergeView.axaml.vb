@@ -1,35 +1,266 @@
+Imports System
+Imports System.ComponentModel
+Imports Avalonia
 Imports Avalonia.Controls
 Imports Avalonia.Input
 Imports Avalonia.Markup.Xaml
+Imports Avalonia.Media
+Imports Avalonia.Threading
 Imports FerrumPix.ViewModels
 
 Namespace Views
 
     ''' <summary>Die Arbeitsflaeche zum Zusammenfuegen (<see cref="MergeViewModel"/>). Behalten wie
-    ''' jede Modusansicht; der Fokus kommt beim Betreten, damit ESC und die Pfeiltasten wirken.</summary>
+    ''' jede Modusansicht; der Fokus kommt beim Betreten, damit ESC und die Tasten wirken.
+    '''
+    ''' Hier steht, was an Zeiger und Layout haengt: die Automatik der Werkzeugleiste, Zoom und
+    ''' Verschieben beider Flaechen (der Zustand liegt im Modell, in Anteilen des Bildes), Pipette,
+    ''' ALT und Klick, und der Zeiger in der Farbe der Aufnahme.</summary>
     Public Class MergeView
         Inherits UserControl
         Implements IModeView
 
+        ''' <summary>Verweilen bzw. Verlassen, bevor die Leiste in der Automatik auf- oder zuklappt, wie
+        ''' im Editor.</summary>
+        Private Const ToolHoverDelayMs As Integer = 200
+
+        ''' <summary>Faktor je Rastung des Mausrads.</summary>
+        Private Const WheelZoomStep As Double = 1.25
+
+        Private ReadOnly _hoverTimer As New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(ToolHoverDelayMs)}
+        Private _hoverTarget As Boolean
+        Private _model As MergeViewModel
+        Private _dragViewport As Control
+        Private _dragStart As Point
+        Private _dragCenterX, _dragCenterY As Double
+        Private _dragMoved As Boolean
+
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
-            AddHandler Me.AttachedToVisualTree, Sub(s, e) Avalonia.Threading.Dispatcher.UIThread.Post(Sub() Me.Focus())
+            AddHandler Me.AttachedToVisualTree, Sub(s, e) Dispatcher.UIThread.Post(Sub() Me.Focus())
+            AddHandler _hoverTimer.Tick,
+                Sub(s, e)
+                    _hoverTimer.Stop()
+                    _model?.SetToolSidebarHovered(_hoverTarget)
+                End Sub
+            For Each viewportName In {"MergeShotViewport", "MergeResultViewport"}
+                Dim viewport = Me.FindControl(Of Control)(viewportName)
+                If viewport Is Nothing Then Continue For
+                AddHandler viewport.PointerWheelChanged, AddressOf OnViewportWheel
+                AddHandler viewport.PointerPressed, AddressOf OnViewportPointerPressed
+                AddHandler viewport.PointerMoved, AddressOf OnViewportPointerMoved
+                AddHandler viewport.PointerReleased, AddressOf OnViewportPointerReleased
+                AddHandler viewport.PointerExited, Sub(s, e) HideCursorMark()
+                AddHandler viewport.DoubleTapped, AddressOf OnViewportDoubleTapped
+                AddHandler viewport.SizeChanged, Sub(s, e) ApplyView()
+            Next
+            AddHandler Me.DataContextChanged, AddressOf OnMergeDataContextChanged
         End Sub
 
         Public Sub OnModeEntered() Implements IModeView.OnModeEntered
-            Avalonia.Threading.Dispatcher.UIThread.Post(Sub() Me.Focus())
+            Dispatcher.UIThread.Post(Sub() Me.Focus())
         End Sub
 
-        Private ReadOnly Property Vm As MergeViewModel
-            Get
-                Return TryCast(DataContext, MergeViewModel)
-            End Get
-        End Property
+        Private Sub OnMergeDataContextChanged(sender As Object, e As EventArgs)
+            If _model IsNot Nothing Then RemoveHandler _model.PropertyChanged, AddressOf OnModelPropertyChanged
+            _model = TryCast(DataContext, MergeViewModel)
+            If _model IsNot Nothing Then AddHandler _model.PropertyChanged, AddressOf OnModelPropertyChanged
+            ApplyView()
+        End Sub
+
+        Private Sub OnModelPropertyChanged(sender As Object, e As PropertyChangedEventArgs)
+            Select Case e.PropertyName
+                Case NameOf(MergeViewModel.ZoomFactor), NameOf(MergeViewModel.ViewCenterX), NameOf(MergeViewModel.ViewCenterY),
+                     NameOf(MergeViewModel.ShotBitmap), NameOf(MergeViewModel.ResultBitmap), NameOf(MergeViewModel.Layout)
+                    Dispatcher.UIThread.Post(AddressOf ApplyView, DispatcherPriority.Render)
+            End Select
+        End Sub
+
+        ' ── Werkzeugleiste ────────────────────────────────────────────────────
+
+        Private Sub OnToolSidebarPointerEntered(sender As Object, e As PointerEventArgs)
+            ScheduleHover(True)
+        End Sub
+
+        Private Sub OnToolSidebarPointerExited(sender As Object, e As PointerEventArgs)
+            ScheduleHover(False)
+        End Sub
+
+        ''' <summary>Kehrt der Zeiger vor Ablauf zurueck, haelt das ein ausstehendes Zuklappen an.</summary>
+        Private Sub ScheduleHover(value As Boolean)
+            _hoverTimer.Stop()
+            _hoverTarget = value
+            _hoverTimer.Start()
+        End Sub
+
+        ' ── Zoom und Verschieben ──────────────────────────────────────────────
+
+        ''' <summary>Das eingepasste Bild einer Flaeche: Groesse und linke obere Ecke in der Flaeche, bei
+        ''' Zoom 1. Nothing ohne Bild oder Flaeche.</summary>
+        Private Shared Function FittedRect(viewport As Control, bitmap As Avalonia.Media.Imaging.Bitmap) As Rect?
+            If viewport Is Nothing OrElse bitmap Is Nothing Then Return Nothing
+            Dim pw = viewport.Bounds.Width, ph = viewport.Bounds.Height
+            Dim bw = CDbl(bitmap.PixelSize.Width), bh = CDbl(bitmap.PixelSize.Height)
+            If pw <= 0 OrElse ph <= 0 OrElse bw <= 0 OrElse bh <= 0 Then Return Nothing
+            Dim scale = Math.Min(pw / bw, ph / bh)
+            Dim dw = bw * scale, dh = bh * scale
+            Return New Rect((pw - dw) / 2, (ph - dh) / 2, dw, dh)
+        End Function
+
+        Private Function BitmapOf(viewport As Control) As Avalonia.Media.Imaging.Bitmap
+            If _model Is Nothing Then Return Nothing
+            Return If(viewport?.Name = "MergeShotViewport", _model.ShotBitmap, _model.ResultBitmap)
+        End Function
+
+        ''' <summary>Setzt die Verschiebung und Vergroesserung beider Flaechen aus dem Modell: die
+        ''' Bildstelle (ViewCenterX, ViewCenterY) liegt in der Mitte der Flaeche.</summary>
+        Private Sub ApplyView()
+            If _model Is Nothing Then Return
+            For Each pair In {("MergeShotViewport", "MergeShotCanvas"), ("MergeResultViewport", "MergeResultCanvas")}
+                Dim viewport = Me.FindControl(Of Control)(pair.Item1)
+                Dim canvas = Me.FindControl(Of Control)(pair.Item2)
+                If viewport Is Nothing OrElse canvas Is Nothing Then Continue For
+                Dim fitted = FittedRect(viewport, BitmapOf(viewport))
+                Dim z = _model.ZoomFactor
+                Dim tx = 0.0, ty = 0.0
+                If fitted.HasValue Then
+                    tx = -z * (_model.ViewCenterX - 0.5) * fitted.Value.Width
+                    ty = -z * (_model.ViewCenterY - 0.5) * fitted.Value.Height
+                End If
+                canvas.RenderTransformOrigin = RelativePoint.Center
+                canvas.RenderTransform = New MatrixTransform(Matrix.CreateScale(z, z) * Matrix.CreateTranslation(tx, ty))
+            Next
+        End Sub
+
+        ''' <summary>Die Bildstelle unter einem Punkt der Flaeche, in Anteilen 0 bis 1; Nothing ohne Bild.</summary>
+        Private Function ImagePointAt(viewport As Control, position As Point) As Point?
+            Dim fitted = FittedRect(viewport, BitmapOf(viewport))
+            If Not fitted.HasValue OrElse _model Is Nothing Then Return Nothing
+            Dim r = fitted.Value
+            Dim z = _model.ZoomFactor
+            Dim pw = viewport.Bounds.Width, ph = viewport.Bounds.Height
+            Dim x = _model.ViewCenterX + (position.X - pw / 2) / (z * r.Width)
+            Dim y = _model.ViewCenterY + (position.Y - ph / 2) / (z * r.Height)
+            Return New Point(x, y)
+        End Function
+
+        ''' <summary>Mausrad zoomt am Zeiger; mit STRG blaettert es durch die Aufnahmen.</summary>
+        Private Sub OnViewportWheel(sender As Object, e As PointerWheelEventArgs)
+            Dim viewport = TryCast(sender, Control)
+            If _model Is Nothing OrElse viewport Is Nothing OrElse e.Delta.Y = 0 Then Return
+            If e.KeyModifiers.HasFlag(KeyModifiers.Control) Then
+                If _model.IsIdle Then _model.SelectNeighborShot(If(e.Delta.Y < 0, 1, -1))
+                e.Handled = True
+                Return
+            End If
+            Dim position = e.GetPosition(viewport)
+            Dim fitted = FittedRect(viewport, BitmapOf(viewport))
+            Dim imagePoint = ImagePointAt(viewport, position)
+            If Not fitted.HasValue OrElse Not imagePoint.HasValue Then Return
+            ' Delta kann unter X riesig sein (OBERFLAECHE_UND_AVALONIA.md, Mausrad): nur die Richtung zaehlt.
+            Dim factor = If(e.Delta.Y > 0, WheelZoomStep, 1.0 / WheelZoomStep)
+            Dim offsetX = (position.X - viewport.Bounds.Width / 2) / fitted.Value.Width
+            Dim offsetY = (position.Y - viewport.Bounds.Height / 2) / fitted.Value.Height
+            _model.ZoomAt(factor, imagePoint.Value.X, imagePoint.Value.Y, offsetX, offsetY)
+            e.Handled = True
+        End Sub
+
+        Private Sub OnViewportPointerPressed(sender As Object, e As PointerPressedEventArgs)
+            Dim viewport = TryCast(sender, Control)
+            If _model Is Nothing OrElse viewport Is Nothing Then Return
+            If Not e.GetCurrentPoint(viewport).Properties.IsLeftButtonPressed Then Return
+            Me.Focus()
+            ' Pipette oder ALT und Klick auf das Ergebnis waehlen die Aufnahme unter dem Zeiger.
+            If viewport.Name = "MergeResultViewport" AndAlso (_model.IsPipetteActive OrElse e.KeyModifiers.HasFlag(KeyModifiers.Alt)) Then
+                Dim imagePoint = ImagePointAt(viewport, e.GetPosition(viewport))
+                If imagePoint.HasValue Then _model.PickShotAt(imagePoint.Value.X, imagePoint.Value.Y)
+                e.Handled = True
+                Return
+            End If
+            _dragViewport = viewport
+            _dragStart = e.GetPosition(viewport)
+            _dragCenterX = _model.ViewCenterX
+            _dragCenterY = _model.ViewCenterY
+            _dragMoved = False
+            e.Pointer.Capture(viewport)
+            e.Handled = True
+        End Sub
+
+        Private Sub OnViewportPointerMoved(sender As Object, e As PointerEventArgs)
+            Dim viewport = TryCast(sender, Control)
+            If _model Is Nothing OrElse viewport Is Nothing Then Return
+            If _dragViewport Is viewport Then
+                Dim fitted = FittedRect(viewport, BitmapOf(viewport))
+                If fitted.HasValue Then
+                    Dim p = e.GetPosition(viewport)
+                    Dim z = _model.ZoomFactor
+                    _dragMoved = _dragMoved OrElse Math.Abs(p.X - _dragStart.X) + Math.Abs(p.Y - _dragStart.Y) > 2
+                    _model.SetView(z, _dragCenterX - (p.X - _dragStart.X) / (z * fitted.Value.Width),
+                                   _dragCenterY - (p.Y - _dragStart.Y) / (z * fitted.Value.Height))
+                End If
+            End If
+            UpdateCursorMark(viewport, e)
+        End Sub
+
+        Private Sub OnViewportPointerReleased(sender As Object, e As PointerReleasedEventArgs)
+            If _dragViewport Is Nothing Then Return
+            _dragViewport = Nothing
+            e.Pointer.Capture(Nothing)
+        End Sub
+
+        ''' <summary>Doppelklick: vom Einpassen auf 100 % der Vorschau und zurueck, an der Stelle unter
+        ''' dem Zeiger.</summary>
+        Private Sub OnViewportDoubleTapped(sender As Object, e As TappedEventArgs)
+            Dim viewport = TryCast(sender, Control)
+            If _model Is Nothing OrElse viewport Is Nothing Then Return
+            If _model.ZoomFactor > 1.0 Then
+                _model.ResetView()
+            Else
+                Dim bitmap = BitmapOf(viewport)
+                Dim fitted = FittedRect(viewport, bitmap)
+                Dim imagePoint = ImagePointAt(viewport, e.GetPosition(viewport))
+                If fitted.HasValue AndAlso imagePoint.HasValue Then
+                    Dim oneToOne = Math.Max(2.0, bitmap.PixelSize.Width / fitted.Value.Width)
+                    _model.SetView(oneToOne, imagePoint.Value.X, imagePoint.Value.Y)
+                End If
+            End If
+            e.Handled = True
+        End Sub
+
+        ''' <summary>Der Ring am Zeiger in der Farbe der Aufnahme unter ihm, solange Karte oder Pipette an
+        ''' sind; sonst verborgen.</summary>
+        Private Sub UpdateCursorMark(viewport As Control, e As PointerEventArgs)
+            Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeCursorMark")
+            If mark Is Nothing OrElse _model Is Nothing Then Return
+            If viewport.Name <> "MergeResultViewport" OrElse Not (_model.IsPipetteActive OrElse _model.IsOriginOverlayVisible) Then
+                mark.IsVisible = False
+                Return
+            End If
+            Dim p = e.GetPosition(viewport)
+            Dim imagePoint = ImagePointAt(viewport, p)
+            Dim row = If(imagePoint.HasValue, _model.ShotAt(imagePoint.Value.X, imagePoint.Value.Y), Nothing)
+            If row Is Nothing Then
+                mark.IsVisible = False
+                Return
+            End If
+            mark.Fill = row.MarkBrush
+            Canvas.SetLeft(mark, p.X + 12)
+            Canvas.SetTop(mark, p.Y + 12)
+            mark.IsVisible = True
+        End Sub
+
+        Private Sub HideCursorMark()
+            Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeCursorMark")
+            If mark IsNot Nothing Then mark.IsVisible = False
+        End Sub
+
+        ' ── Tasten ────────────────────────────────────────────────────────────
 
         ''' <summary>ESC fuehrt zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
-        ''' Ergebnis); BILD HOCH und BILD RUNTER waehlen die vorige oder naechste Aufnahme.</summary>
+        ''' Ergebnis); BILD HOCH und BILD RUNTER waehlen die vorige oder naechste Aufnahme; O schaltet die
+        ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); 0 passt ein.</summary>
         Private Sub OnMergeKeyDown(sender As Object, e As KeyEventArgs)
-            Dim model = Vm
+            Dim model = _model
             If model Is Nothing Then Return
             Select Case e.Key
                 Case Key.Escape
@@ -42,26 +273,23 @@ Namespace Views
                     If model.IsIdle Then model.SelectNeighborShot(-1)
                     e.Handled = True
                 Case Key.O
-                    ' O schaltet die Karte, SHIFT+O die zweite Ebene (Schaerfe bzw. Geistermaske).
                     If e.KeyModifiers = KeyModifiers.Shift Then
-                        model.ToggleSecondOverlayCommand.Execute(Nothing)
+                        If model.IsFocusStack Then
+                            model.ToggleSecondOverlayCommand.Execute(Nothing)
+                        Else
+                            model.ToggleGhostOverlayCommand.Execute(Nothing)
+                        End If
                         e.Handled = True
                     ElseIf e.KeyModifiers = KeyModifiers.None Then
                         model.ToggleOriginOverlayCommand.Execute(Nothing)
                         e.Handled = True
                     End If
+                Case Key.D0, Key.NumPad0
+                    If e.KeyModifiers = KeyModifiers.None Then
+                        model.ResetView()
+                        e.Handled = True
+                    End If
             End Select
-        End Sub
-
-        ''' <summary>STRG und Mausrad ueber der Buehne blaettern durch die Aufnahmen, ohne die Hand vom
-        ''' Bild zu nehmen. Ohne STRG bleibt das Rad frei fuer einen spaeteren Zoom.</summary>
-        Private Sub OnStageWheel(sender As Object, e As PointerWheelEventArgs)
-            Dim model = Vm
-            If model Is Nothing OrElse Not model.IsIdle Then Return
-            If Not e.KeyModifiers.HasFlag(KeyModifiers.Control) Then Return
-            If e.Delta.Y = 0 Then Return
-            model.SelectNeighborShot(If(e.Delta.Y < 0, 1, -1))
-            e.Handled = True
         End Sub
 
     End Class
