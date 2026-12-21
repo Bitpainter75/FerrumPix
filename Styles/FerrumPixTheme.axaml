@@ -2121,7 +2121,7 @@
     </Style>
     <!-- Ein Knopf (Klick hebt das Verwerfen auf): Polster weg wie beim Bearbeitet-Zeichen. -->
     <Style Selector="Button.reject-badge">
-        <Setter Property="Width" Value="26"/>
+        <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
@@ -2143,7 +2143,7 @@
     </Style>
     <!-- BEHALTEN: dieselbe Pille in Gruen (der Ton des Behalten-Knopfs), das Bild bleibt hell. -->
     <Style Selector="Button.keep-badge">
-        <Setter Property="Width" Value="26"/>
+        <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
@@ -2168,7 +2168,7 @@
     <!-- Es ist ein Knopf (Klick öffnet den Editor): Polster weg, damit das Zeichen mittig in der
          Pille sitzt, und beim Ueberfahren das hellere Akzent statt des grauen Knopfgrunds. -->
     <Style Selector="Button.edited-badge">
-        <Setter Property="Width" Value="26"/>
+        <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
