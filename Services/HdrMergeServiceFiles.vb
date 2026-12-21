@@ -249,7 +249,7 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
                 Dim image = result.Image
                 If images Then
-                    If options.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation)
+                    If options.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation, result.OriginMap)
                     ' TIFF mit 16 Bit, Profil und Aufnahmedaten der Bezugsaufnahme, wie der Fokusstapel aus
                     ' fertigen Bildern; ohne Objektivkorrektur, Kopfraum und Startrezept.
                     Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
@@ -280,7 +280,7 @@ Namespace Services
                 End If
                 cancellation.ThrowIfCancellationRequested()
                 ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
-                If options?.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation)
+                If options?.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation, result.OriginMap)
                 image.Keywords = SourceKeywords(paths)
                 image.Denoise = If(options?.DenoiseNote, "")
                 image.Recipe = ProvenanceText(paths, referenceIndex, options, result, image.LensCorrected)

@@ -15306,4 +15306,10 @@
   <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
     <value>Diese Datei trägt keinen Arbeitsstand des Zusammenfügens.</value>
   </data>
+  <data name="Aus_einem_fr_heren_Ergebnis_gemalt_e18baf50" xml:space="preserve">
+    <value>Aus einem früheren Ergebnis gemalt</value>
+  </data>
+  <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
+    <value>Die gespeicherte Ausrichtung gilt nicht mehr, weil Aufnahmen fehlen oder geändert sind. Vorschau, Ebenen und Differenz brauchen erst einen neuen Lauf.</value>
+  </data>
 </root>

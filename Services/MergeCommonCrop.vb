@@ -142,6 +142,19 @@ Namespace Services
             Return recipe
         End Function
 
+        ''' <summary>Das Rezept ohne Zuschnitte (Gegenstueck zu <see cref="WithCrop"/>): beim Wiederoeffnen
+        ''' eines gespeicherten Ergebnisses steht der Zuschnitt schon im Rezept der Datei, die Arbeitsflaeche
+        ''' zeigt die volle Flaeche und legt ihren Rahmen selbst darueber. Nothing bleibt Nothing.</summary>
+        Public Shared Function WithoutCrop(recipe As ImageAdjustments) As ImageAdjustments
+            If recipe Is Nothing Then Return Nothing
+            Dim copy = recipe.Clone()
+            If copy.GeometryOperations IsNot Nothing Then
+                copy.GeometryOperations = copy.GeometryOperations.Where(
+                    Function(s) s Is Nothing OrElse Not String.Equals(s.Kind, "crop", StringComparison.OrdinalIgnoreCase)).ToList()
+            End If
+            Return copy
+        End Function
+
         Private Shared Function Clamp01(value As Double) As Double
             Return Math.Max(0.0, Math.Min(1.0, value))
         End Function

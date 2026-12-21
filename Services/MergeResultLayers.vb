@@ -42,9 +42,12 @@ Namespace Services
         End Sub
 
         ''' <summary>Wendet die Quellen der Reihe nach an (eine spaetere ueber einer frueheren) und gibt die
-        ''' Namen derer zurueck, die nicht passten und deshalb ausgelassen wurden.</summary>
+        ''' Namen derer zurueck, die nicht passten und deshalb ausgelassen wurden. Mit
+        ''' <paramref name="originMap"/> (gleiche Masse wie das Bild) vermerkt die Karte vor dem Malen, wo
+        ''' eine Quelle mindestens zur Haelfte wirkt (<see cref="MergeOriginMap.MarkPainted"/>).</summary>
         Public Shared Function Apply(image As LinearDngImage, layers As IReadOnlyList(Of MergeResultLayer),
-                                     Optional cancellation As CancellationToken = Nothing) As List(Of String)
+                                     Optional cancellation As CancellationToken = Nothing,
+                                     Optional originMap As MergeOriginMap = Nothing) As List(Of String)
             Dim skipped As New List(Of String)()
             If image Is Nothing OrElse image.Pixels Is Nothing OrElse layers Is Nothing Then Return skipped
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
@@ -58,6 +61,10 @@ Namespace Services
                     skipped.Add(layer.Label)
                     Continue For
                 End If
+                If originMap IsNot Nothing AndAlso originMap.SourceWidth = image.Width AndAlso originMap.SourceHeight = image.Height Then
+                    Dim result = image.Pixels, pixels = source.Pixels, w = image.Width, h = image.Height
+                    originMap.MarkPainted(Function(x, y) AmountAt(result, pixels, w, h, x, y, mask))
+                End If
                 Paint(image.Pixels, source.Pixels, image.Width, image.Height, mask, parallel)
             Next
             Return skipped
@@ -68,28 +75,34 @@ Namespace Services
         Friend Shared Sub Paint(result As Single(), source As Single(), width As Integer, height As Integer,
                                 mask As MergeShotMask, parallel As ParallelOptions)
             Dim target = If(mask.Effect = MergeMaskEffect.Detail, DetailTarget(result, source, width, height, parallel), source)
-            Dim lighten = mask.Effect = MergeMaskEffect.Lighten
-            Dim darken = mask.Effect = MergeMaskEffect.Darken
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     For x = 0 To width - 1
-                        Dim amount = mask.AmountAt((x + 0.5) / width, (y + 0.5) / height)
+                        Dim amount = AmountAt(result, source, width, height, x, y, mask)
                         If amount <= 0 Then Continue For
                         Dim o = (y * width + x) * 3
-                        If lighten OrElse darken Then
-                            Dim own = CDbl(result(o)) + result(o + 1) + result(o + 2)
-                            Dim other = CDbl(source(o)) + source(o + 1) + source(o + 2)
-                            Dim ratio = If(lighten, other / Math.Max(own, 0.000000001), own / Math.Max(other, 0.000000001))
-                            Dim t = Math.Max(0.0, Math.Min(1.0, (ratio - 1.0) / (MergeShotMask.LightenRatioFull - 1.0)))
-                            amount *= t * t * (3.0 - 2.0 * t)
-                            If amount <= 0 Then Continue For
-                        End If
                         For c = 0 To 2
                             result(o + c) = CSng(result(o + c) + amount * (target(o + c) - result(o + c)))
                         Next
                     Next
                 End Sub)
         End Sub
+
+        ''' <summary>Der Anteil der Quelle am Punkt (x, y): die Maske, bei Aufhellen und Abdunkeln weich nach
+        ''' dem Verhaeltnis der Summen der Kanaele von Quelle und Ergebnis (vor dem Malen).</summary>
+        Friend Shared Function AmountAt(result As Single(), source As Single(), width As Integer, height As Integer,
+                                        x As Integer, y As Integer, mask As MergeShotMask) As Double
+            Dim amount = mask.AmountAt((x + 0.5) / width, (y + 0.5) / height)
+            If amount <= 0 Then Return 0.0
+            Dim lighten = mask.Effect = MergeMaskEffect.Lighten
+            If Not lighten AndAlso mask.Effect <> MergeMaskEffect.Darken Then Return amount
+            Dim o = (y * width + x) * 3
+            Dim own = CDbl(result(o)) + result(o + 1) + result(o + 2)
+            Dim other = CDbl(source(o)) + source(o + 1) + source(o + 2)
+            Dim ratio = If(lighten, other / Math.Max(own, 0.000000001), own / Math.Max(other, 0.000000001))
+            Dim t = Math.Max(0.0, Math.Min(1.0, (ratio - 1.0) / (MergeShotMask.LightenRatioFull - 1.0)))
+            Return amount * (t * t * (3.0 - 2.0 * t))
+        End Function
 
         ''' <summary>Tiefpass(Ergebnis) + Quelle - Tiefpass(Quelle): die feinen Anteile der Quelle auf den
         ''' groben des Ergebnisses. Werte unter null werden null (lineares Licht).</summary>

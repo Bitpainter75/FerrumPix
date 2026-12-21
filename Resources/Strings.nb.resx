@@ -15328,4 +15328,10 @@
   <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
     <value>Denne filen har ingen arbeidstilstand fra Slå sammen.</value>
   </data>
+  <data name="Aus_einem_fr_heren_Ergebnis_gemalt_e18baf50" xml:space="preserve">
+    <value>Malt fra et tidligere resultat</value>
+  </data>
+  <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
+    <value>Den lagrede justeringen gjelder ikke lenger fordi bilder mangler eller er endret. Forhåndsvisning, lag og differanse trenger først en ny kjøring.</value>
+  </data>
 </root>

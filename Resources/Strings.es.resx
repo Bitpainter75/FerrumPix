@@ -15288,4 +15288,10 @@
   <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
     <value>Este archivo no contiene un estado de trabajo de Combinar.</value>
   </data>
+  <data name="Aus_einem_fr_heren_Ergebnis_gemalt_e18baf50" xml:space="preserve">
+    <value>Pintado desde un resultado anterior</value>
+  </data>
+  <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
+    <value>La alineación guardada ya no es válida porque faltan tomas o han cambiado. La vista previa, las capas y la diferencia necesitan primero una nueva ejecución.</value>
+  </data>
 </root>

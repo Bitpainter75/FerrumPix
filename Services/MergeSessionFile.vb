@@ -53,6 +53,11 @@ Namespace Services
         Public Property AlignmentRegion As MergeSessionRect
         ''' <summary>Fruehere Ergebnisse, aus denen ins gespeicherte gemalt wurde, mit ihrer Maske.</summary>
         Public Property BrushSources As New List(Of MergeSessionBrushSource)()
+        ''' <summary>Die Herkunfts- bzw. Gewichtskarte des Laufs samt gemalten Flaechen (ab Fassung 2),
+        ''' Nothing ohne.</summary>
+        Public Property OriginMap As MergeSessionOriginMap
+        ''' <summary>Die gefundenen Abbildungen des Laufs (ab Fassung 2), Nothing ohne.</summary>
+        Public Property Alignments As MergeSessionAlignments
     End Class
 
     ''' <summary>Eine Quelle des Arbeitsstands: wo sie lag, woran sie wiederzuerkennen ist, ob sie
@@ -90,6 +95,69 @@ Namespace Services
     Public NotInheritable Class MergeSessionBrushSource
         Public Property Title As String = ""
         Public Property Mask As MergeSessionMask
+    End Class
+
+    ''' <summary>Die Karte eines Laufs (<see cref="MergeOriginMap"/>): je Zelle die Nummer der Aufnahme,
+    ''' Bewegung und gemalte Flaeche, je ein Byte gepackt und als Base64. Die Nummern zaehlen in
+    ''' <see cref="MapSources"/>, das die Stelle jeder Nummer in <see cref="MergeSession.Sources"/> nennt.</summary>
+    Public NotInheritable Class MergeSessionOriginMap
+        Public Property SourceWidth As Integer
+        Public Property SourceHeight As Integer
+        Public Property CellSize As Integer
+        Public Property MapSources As New List(Of Integer)()
+        Public Property Origin As String = ""
+        Public Property Ghost As String = ""
+        Public Property Painted As String = ""
+    End Class
+
+    ''' <summary>Die gefundenen Abbildungen eines vollen Laufs, damit nach dem Wiederoeffnen Vorschau,
+    ''' Ausschliessen, Ebenen und Differenz ohne neuen Lauf gehen. Gelten nur fuer unveraenderte Quellen,
+    ''' dieselbe Bezugsaufnahme und den Bereich, mit dem sie gefunden wurden.</summary>
+    Public NotInheritable Class MergeSessionAlignments
+        ''' <summary>Stelle der Bezugsaufnahme des Laufs in <see cref="MergeSession.Sources"/>.</summary>
+        Public Property Reference As Integer = -1
+        ''' <summary>Breite und Hoehe des Ergebnisses dieses Laufs.</summary>
+        Public Property Width As Integer
+        Public Property Height As Integer
+        ''' <summary>Der Bereich fuer die Ausrichtung, mit dem sie gefunden wurden; Nothing: das ganze Bild.</summary>
+        Public Property Region As MergeSessionRect
+        ''' <summary>Das groesste Rechteck, das jede Aufnahme deckt, in Punkten; Nothing ohne.</summary>
+        Public Property CommonRect As MergeSessionRect
+        Public Property CommonAreaFraction As Double = 1.0
+        Public Property FailedAlignments As Integer
+        Public Property Frames As New List(Of MergeSessionFrameAlignment)()
+    End Class
+
+    ''' <summary>Die Abbildung einer Aufnahme. Felder, die nur eine Art kennt, fehlen bei der anderen;
+    ''' Werte ohne Angabe (NaN) fehlen ebenfalls.</summary>
+    Public NotInheritable Class MergeSessionFrameAlignment
+        ''' <summary>Stelle in <see cref="MergeSession.Sources"/>.</summary>
+        Public Property Source As Integer = -1
+        ''' <summary>Name aus <see cref="AlignmentModel"/>.</summary>
+        Public Property Model As String = ""
+        Public Property Transform As Double()
+        Public Property AlignmentFailed As Boolean
+        Public Property ByFeatures As Boolean
+        Public Property GhostFraction As Double
+        ' HDR
+        Public Property Factor As Double?
+        Public Property ExifFactor As Double?
+        Public Property MeasuredFactor As Double?
+        Public Property FactorSamples As Integer?
+        Public Property ShiftX As Integer?
+        Public Property ShiftY As Integer?
+        Public Property ShiftTrusted As Boolean?
+        Public Property ResidualX As Double?
+        Public Property ResidualY As Double?
+        Public Property Warped As Boolean?
+        Public Property CornerShift As Double?
+        ' Fokusstapel
+        ''' <summary>Stelle der Nachbarin, gegen die ausgerichtet wurde, -1 ohne.</summary>
+        Public Property Previous As Integer = -1
+        Public Property PairTransform As Double()
+        Public Property Scale As Double?
+        Public Property Brightness As Double?
+        Public Property AlignmentReused As Boolean?
     End Class
 
     ''' <summary>Ein Rechteck in Anteilen (0 bis 1).</summary>
@@ -163,8 +231,9 @@ Namespace Services
         ''' <summary>Der Namensraum der Marke; aufgerufen wird die Adresse nie.</summary>
         Public Const OwnNamespace As String = "https://github.com/Bitpainter75/FerrumPix/ns/merge/1.0/"
 
-        ''' <summary>Die Fassung, die diese Anwendung schreibt.</summary>
-        Public Const FormatVersion As Integer = 1
+        ''' <summary>Die Fassung, die diese Anwendung schreibt. 2: dazu Karte und gefundene Abbildungen;
+        ''' Fassung 1 ohne beides oeffnet weiter (dann ohne Karte, Ausrichtung erst nach neuem Lauf).</summary>
+        Public Const FormatVersion As Integer = 2
 
         Private Const Prefix As String = "fpmerge"
         Private Const RdfNamespace As String = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
@@ -220,13 +289,7 @@ Namespace Services
                 Dim v = mask.Values(i)
                 bytes(i) = If(Single.IsFinite(v), CByte(Math.Round(Math.Max(0.0F, Math.Min(1.0F, v)) * 255.0F)), CByte(0))
             Next
-            Dim raster As String
-            Using buffer As New MemoryStream()
-                Using zip As New GZipStream(buffer, CompressionLevel.Optimal, leaveOpen:=True)
-                    zip.Write(bytes, 0, bytes.Length)
-                End Using
-                raster = Convert.ToBase64String(buffer.GetBuffer(), 0, CInt(buffer.Length))
-            End Using
+            Dim raster = PackBytes(bytes)
             Return New MergeSessionMask With {
                 .Effect = effect.ToString(), .Strength = If(Double.IsFinite(strength), Math.Max(0.0, Math.Min(1.0, strength)), 1.0),
                 .Width = mask.Width, .Height = mask.Height, .Raster = raster,
@@ -241,22 +304,7 @@ Namespace Services
                 Throw New InvalidDataException("mask size")
             End If
             Dim count = data.Width * data.Height
-            Dim bytes(count - 1) As Byte
-            Try
-                Using input As New MemoryStream(Convert.FromBase64String(If(data.Raster, "").Trim()))
-                    Using zip As New GZipStream(input, CompressionMode.Decompress)
-                        Dim read = 0
-                        While read < count
-                            Dim n = zip.Read(bytes, read, count - read)
-                            If n <= 0 Then Exit While
-                            read += n
-                        End While
-                        If read <> count OrElse zip.ReadByte() <> -1 Then Throw New InvalidDataException("mask length")
-                    End Using
-                End Using
-            Catch ex As FormatException
-                Throw New InvalidDataException("mask base64", ex)
-            End Try
+            Dim bytes = UnpackBytes(data.Raster, count)
             Dim values(count - 1) As Single
             For i = 0 To count - 1
                 values(i) = bytes(i) / 255.0F
@@ -272,6 +320,127 @@ Namespace Services
         Public Shared Function MaskShapeFromData(data As MergeSessionMask) As ImageMask
             If data Is Nothing OrElse String.IsNullOrWhiteSpace(data.Shape) Then Return Nothing
             Return FpxService.DeserializeMask(data.Shape)
+        End Function
+
+        ''' <summary>Bytes gepackt (gzip) und als Base64, fuer Masken und Karte.</summary>
+        Friend Shared Function PackBytes(bytes As Byte()) As String
+            Using buffer As New MemoryStream()
+                Using zip As New GZipStream(buffer, CompressionLevel.Optimal, leaveOpen:=True)
+                    zip.Write(bytes, 0, bytes.Length)
+                End Using
+                Return Convert.ToBase64String(buffer.GetBuffer(), 0, CInt(buffer.Length))
+            End Using
+        End Function
+
+        ''' <summary>Gegenstueck zu <see cref="PackBytes"/> fuer genau <paramref name="count"/> Bytes. Wirft
+        ''' InvalidDataException bei anderer Laenge oder unlesbarem Inhalt.</summary>
+        Friend Shared Function UnpackBytes(text As String, count As Integer) As Byte()
+            Dim bytes(count - 1) As Byte
+            Try
+                Using input As New MemoryStream(Convert.FromBase64String(If(text, "").Trim()))
+                    Using zip As New GZipStream(input, CompressionMode.Decompress)
+                        Dim read = 0
+                        While read < count
+                            Dim n = zip.Read(bytes, read, count - read)
+                            If n <= 0 Then Exit While
+                            read += n
+                        End While
+                        If read <> count OrElse zip.ReadByte() <> -1 Then Throw New InvalidDataException("raster length")
+                    End Using
+                End Using
+            Catch ex As FormatException
+                Throw New InvalidDataException("raster base64", ex)
+            End Try
+            Return bytes
+        End Function
+
+        ' ── Karte und gefundene Abbildungen (Fassung 2) ───────────────────────
+
+        ''' <summary>Die Karte fuer den Arbeitsstand; <paramref name="mapSources"/> nennt je Nummer der
+        ''' Karte die Stelle der Quelle. Nothing ohne Karte.</summary>
+        Public Shared Function OriginMapToData(map As MergeOriginMap, mapSources As IEnumerable(Of Integer)) As MergeSessionOriginMap
+            If map Is Nothing OrElse mapSources Is Nothing Then Return Nothing
+            Return New MergeSessionOriginMap With {
+                .SourceWidth = map.SourceWidth, .SourceHeight = map.SourceHeight, .CellSize = map.CellSize,
+                .MapSources = mapSources.ToList(), .Origin = PackBytes(map.Origin),
+                .Ghost = If(map.HasGhosts, PackBytes(map.Ghost), ""), .Painted = If(map.HasPainted, PackBytes(map.Painted), "")}
+        End Function
+
+        ''' <summary>Die gespeicherte Karte; Nothing ohne oder wenn sie nicht lesbar ist oder nicht zu ihren
+        ''' Massen passt.</summary>
+        Public Shared Function OriginMapFromData(data As MergeSessionOriginMap) As MergeOriginMap
+            If data Is Nothing OrElse data.SourceWidth <= 0 OrElse data.SourceHeight <= 0 OrElse data.CellSize <= 0 Then Return Nothing
+            Dim cells = CLng((data.SourceWidth + data.CellSize - 1) \ data.CellSize) * ((data.SourceHeight + data.CellSize - 1) \ data.CellSize)
+            If cells > CLng(MergeOriginMap.MaxLongSide) * MergeOriginMap.MaxLongSide Then Return Nothing
+            Try
+                Dim count = CInt(cells)
+                Dim origin = UnpackBytes(data.Origin, count)
+                Dim ghost = If(String.IsNullOrWhiteSpace(data.Ghost), Nothing, UnpackBytes(data.Ghost, count))
+                Dim painted = If(String.IsNullOrWhiteSpace(data.Painted), Nothing, UnpackBytes(data.Painted, count))
+                Return MergeOriginMap.Restore(data.SourceWidth, data.SourceHeight, data.CellSize, origin, ghost, painted)
+            Catch ex As InvalidDataException
+                Return Nothing
+            End Try
+        End Function
+
+        Private Shared Function Finite(value As Double) As Double?
+            Return If(Double.IsFinite(value), value, CType(Nothing, Double?))
+        End Function
+
+        ''' <summary>Eine HDR-Abbildung fuer den Arbeitsstand.</summary>
+        Public Shared Function HdrFrameToData(report As HdrFrameReport, source As Integer) As MergeSessionFrameAlignment
+            Return New MergeSessionFrameAlignment With {
+                .Source = source, .Model = report.Model.ToString(), .Transform = report.Transform?.ToArray(),
+                .AlignmentFailed = report.AlignmentFailed, .ByFeatures = report.ByFeatures, .GhostFraction = report.GhostFraction,
+                .Factor = Finite(report.Factor), .ExifFactor = Finite(report.ExifFactor), .MeasuredFactor = Finite(report.MeasuredFactor),
+                .FactorSamples = report.FactorSamples, .ShiftX = report.ShiftX, .ShiftY = report.ShiftY, .ShiftTrusted = report.ShiftTrusted,
+                .ResidualX = Finite(report.ResidualX), .ResidualY = Finite(report.ResidualY), .Warped = report.Warped,
+                .CornerShift = Finite(report.CornerShift)}
+        End Function
+
+        ''' <summary>Gegenstueck zu <see cref="HdrFrameToData"/>; Nothing bei einer Abbildung, die nicht
+        ''' 3 x 3 endliche Werte hat.</summary>
+        Public Shared Function HdrFrameFromData(data As MergeSessionFrameAlignment, path As String, offset As MergeAlignmentOffset) As HdrFrameReport
+            If data Is Nothing OrElse Not ValidTransform(data.Transform, allowNothing:=True) Then Return Nothing
+            Return New HdrFrameReport With {
+                .Path = path, .Model = ParseModel(data.Model), .Transform = data.Transform?.ToArray(),
+                .AlignmentFailed = data.AlignmentFailed, .ByFeatures = data.ByFeatures, .GhostFraction = data.GhostFraction,
+                .Factor = If(data.Factor, 1.0), .ExifFactor = If(data.ExifFactor, Double.NaN), .MeasuredFactor = If(data.MeasuredFactor, Double.NaN),
+                .FactorSamples = If(data.FactorSamples, 0), .ShiftX = If(data.ShiftX, 0), .ShiftY = If(data.ShiftY, 0),
+                .ShiftTrusted = If(data.ShiftTrusted, False), .ResidualX = If(data.ResidualX, Double.NaN), .ResidualY = If(data.ResidualY, Double.NaN),
+                .Warped = If(data.Warped, False), .CornerShift = If(data.CornerShift, 0.0), .AlignmentOffset = offset}
+        End Function
+
+        ''' <summary>Eine Abbildung des Fokusstapels fuer den Arbeitsstand.</summary>
+        Public Shared Function StackFrameToData(report As FocusStackFrameReport, source As Integer, previous As Integer) As MergeSessionFrameAlignment
+            Return New MergeSessionFrameAlignment With {
+                .Source = source, .Previous = previous, .Model = report.Model.ToString(), .Transform = report.Transform?.ToArray(),
+                .PairTransform = report.PairTransform?.ToArray(), .AlignmentFailed = report.AlignmentFailed, .ByFeatures = report.ByFeatures,
+                .GhostFraction = report.GhostFraction, .Scale = Finite(report.Scale), .Brightness = Finite(report.Brightness),
+                .AlignmentReused = report.AlignmentReused}
+        End Function
+
+        ''' <summary>Gegenstueck zu <see cref="StackFrameToData"/>; Nothing bei unbrauchbarer Abbildung.</summary>
+        Public Shared Function StackFrameFromData(data As MergeSessionFrameAlignment, path As String, previousPath As String,
+                                                  offset As MergeAlignmentOffset) As FocusStackFrameReport
+            If data Is Nothing OrElse Not ValidTransform(data.Transform, allowNothing:=False) OrElse
+               Not ValidTransform(data.PairTransform, allowNothing:=True) Then Return Nothing
+            Return New FocusStackFrameReport With {
+                .Path = path, .PreviousPath = If(previousPath, ""), .Model = ParseModel(data.Model), .Transform = data.Transform.ToArray(),
+                .PairTransform = data.PairTransform?.ToArray(), .AlignmentFailed = data.AlignmentFailed, .ByFeatures = data.ByFeatures,
+                .GhostFraction = data.GhostFraction, .Scale = If(data.Scale, 1.0), .Brightness = If(data.Brightness, 1.0),
+                .AlignmentReused = If(data.AlignmentReused, False), .AlignmentOffset = offset}
+        End Function
+
+        Private Shared Function ValidTransform(values As Double(), allowNothing As Boolean) As Boolean
+            If values Is Nothing Then Return allowNothing
+            Return values.Length = 9 AndAlso values.All(Function(v) Double.IsFinite(v))
+        End Function
+
+        Private Shared Function ParseModel(text As String) As AlignmentModel
+            Dim model As AlignmentModel
+            If [Enum].TryParse(If(text, ""), model) AndAlso [Enum].IsDefined(model) Then Return model
+            Return AlignmentModel.Identity
         End Function
 
         ' ── Quellen ────────────────────────────────────────────────────────────

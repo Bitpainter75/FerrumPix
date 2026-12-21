@@ -67,6 +67,7 @@ Namespace Services
             Origin = New Byte(Width * Height - 1) {}
             Array.Fill(Origin, NoSource)
             Ghost = New Byte(Width * Height - 1) {}
+            Painted = New Byte(Width * Height - 1) {}
             _best = New Single(Width * Height - 1) {}
             _previous = New Single(Width * Height - 1) {}
         End Sub
@@ -77,6 +78,23 @@ Namespace Services
             If sourceWidth <= 0 OrElse sourceHeight <= 0 OrElse frameCount <= 0 OrElse frameCount >= NoSource Then Return Nothing
             Dim cell = Math.Max(1, CInt(Math.Ceiling(Math.Max(sourceWidth, sourceHeight) / CDbl(MaxLongSide))))
             Return New MergeOriginMap(sourceWidth, sourceHeight, cell)
+        End Function
+
+        ''' <summary>Baut eine gespeicherte Karte wieder auf (Arbeitsstand, Fahrplan Punkt 12): Herkunft,
+        ''' Bewegung und gemalte Flaechen je Zelle. Nothing, wenn Masse und Laengen nicht zusammenpassen;
+        ''' ohne Bewegung oder gemalte Flaechen bleiben diese leer. Die Auswertung je Feld
+        ''' (<see cref="FocusAnalysis"/>) gibt es danach nicht, sie braucht die Gewichte des Laufs.</summary>
+        Public Shared Function Restore(sourceWidth As Integer, sourceHeight As Integer, cellSize As Integer,
+                                       origin As Byte(), ghost As Byte(), painted As Byte()) As MergeOriginMap
+            If sourceWidth <= 0 OrElse sourceHeight <= 0 OrElse cellSize <= 0 OrElse origin Is Nothing Then Return Nothing
+            Dim cells = CLng((sourceWidth + cellSize - 1) \ cellSize) * ((sourceHeight + cellSize - 1) \ cellSize)
+            If cells > CLng(MaxLongSide) * MaxLongSide OrElse origin.LongLength <> cells Then Return Nothing
+            If (ghost IsNot Nothing AndAlso ghost.LongLength <> cells) OrElse (painted IsNot Nothing AndAlso painted.LongLength <> cells) Then Return Nothing
+            Dim map As New MergeOriginMap(sourceWidth, sourceHeight, cellSize)
+            Array.Copy(origin, map.Origin, origin.Length)
+            If ghost IsNot Nothing Then Array.Copy(ghost, map.Ghost, ghost.Length)
+            If painted IsNot Nothing Then Array.Copy(painted, map.Painted, painted.Length)
+            Return map
         End Function
 
         Public ReadOnly Property SourceWidth As Integer
@@ -91,6 +109,42 @@ Namespace Services
 
         ''' <summary>Je Zelle 1, wo die Maske fuer Bewegung mindestens eine Aufnahme herausgenommen hat.</summary>
         Public ReadOnly Property Ghost As Byte()
+
+        ''' <summary>Je Zelle 1, wo ein frueheres Ergebnis als Pinselquelle mindestens zur Haelfte
+        ''' (<see cref="PaintedThreshold"/>) ins Ergebnis gemalt hat (Fahrplan Punkt 12, Teil C).</summary>
+        Public ReadOnly Property Painted As Byte()
+
+        ''' <summary>Ab diesem Anteil der Pinselquelle an einer Stelle gilt sie als gemalt.</summary>
+        Public Const PaintedThreshold As Double = 0.5
+
+        ''' <summary>Hat ueberhaupt eine Zelle eine gemalte Flaeche?</summary>
+        Public ReadOnly Property HasPainted As Boolean
+            Get
+                Return Array.IndexOf(Painted, CByte(1)) >= 0
+            End Get
+        End Property
+
+        ''' <summary>Vermerkt die gemalten Flaechen einer Pinselquelle: <paramref name="amountAt"/> liefert
+        ''' den Anteil der Quelle an einem Punkt (x, y) des Ergebnisses, gelesen an den Mitten der Zellen.
+        ''' Liest nur, die Mischung bleibt unberuehrt.</summary>
+        Public Sub MarkPainted(amountAt As Func(Of Integer, Integer, Double))
+            If amountAt Is Nothing Then Return
+            For cy = 0 To Height - 1
+                Dim y = Math.Min(SourceHeight - 1, cy * CellSize + CellSize \ 2)
+                For cx = 0 To Width - 1
+                    Dim x = Math.Min(SourceWidth - 1, cx * CellSize + CellSize \ 2)
+                    If amountAt(x, y) >= PaintedThreshold Then Painted(cy * Width + cx) = 1
+                Next
+            Next
+        End Sub
+
+        ''' <summary>Ist die Zelle an der Bildstelle (Anteile 0 bis 1) gemalt?</summary>
+        Public Function IsPaintedAt(imageX As Double, imageY As Double) As Boolean
+            If Not Double.IsFinite(imageX) OrElse Not Double.IsFinite(imageY) OrElse imageX < 0 OrElse imageX >= 1 OrElse imageY < 0 OrElse imageY >= 1 Then Return False
+            Dim cx = Math.Min(Width - 1, CInt(Math.Floor(imageX * SourceWidth / CellSize)))
+            Dim cy = Math.Min(Height - 1, CInt(Math.Floor(imageY * SourceHeight / CellSize)))
+            Return Painted(cy * Width + cx) <> 0
+        End Function
 
         ''' <summary>Hat ueberhaupt eine Zelle eine Bewegung?</summary>
         Public ReadOnly Property HasGhosts As Boolean

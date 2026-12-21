@@ -73,6 +73,13 @@
   the result are found again; shots that are missing or have changed since are named, and their
   masks stay in the file. Saving after a new run always creates a new file next to the old one.
 
+- **Reopened merges keep their alignment and origin map.** When the shots are unchanged, the quick
+  preview, leaving shots out, exporting layers and the difference view work right away without a new
+  run. If shots have changed, the workspace says that a new run is needed first.
+
+- **Painted areas on the origin map.** Areas painted in from an earlier result show in their own
+  color on the origin map, with an entry beneath it that explains the color.
+
 - **Merge to HDR.** Select an exposure bracket, from a tripod or handheld, or right-click a series
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even
   when they are shifted far apart, turned or tilted, and merges them into a linear DNG, which keeps the

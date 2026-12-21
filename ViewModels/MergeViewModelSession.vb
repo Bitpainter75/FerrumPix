@@ -56,7 +56,57 @@ Namespace ViewModels
                 Dim origin = Checkpoints.FirstOrDefault(Function(c) String.Equals(c.WorkResultPath, key, StringComparison.Ordinal))
                 session.BrushSources.Add(New MergeSessionBrushSource With {.Title = If(origin?.Title, ""), .Mask = mask})
             Next
+            ' Karte und gefundene Abbildungen (Fassung 2), Nummern als Stellen in den Quellen.
+            Dim indexOf As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            For i = 0 To _paths.Count - 1
+                indexOf(_paths(i)) = i
+            Next
+            Dim lookup = Function(p As String) As Integer
+                             Dim index As Integer
+                             Return If(p IsNot Nothing AndAlso indexOf.TryGetValue(p, index), index, -1)
+                         End Function
+            Dim map = If(checkpoint.LastStack?.Result?.OriginMap, checkpoint.LastHdr?.Result?.OriginMap)
+            session.OriginMap = MergeSessionFile.OriginMapToData(map, checkpoint.MapPaths.Select(lookup))
+            If Not checkpoint.IsPreview Then session.Alignments = SessionAlignments(checkpoint, lookup)
             Return session
+        End Function
+
+        ''' <summary>Die gefundenen Abbildungen des Zwischenstands fuer den Arbeitsstand; Nothing bei einer
+        ''' Vorschau oder ohne Lauf.</summary>
+        Private Shared Function SessionAlignments(checkpoint As MergeCheckpoint, lookup As Func(Of String, Integer)) As MergeSessionAlignments
+            Dim result As New MergeSessionAlignments With {
+                .Reference = lookup(checkpoint.Reference), .Width = checkpoint.Width, .Height = checkpoint.Height}
+            If Not checkpoint.AlignmentRegion.IsWhole Then
+                Dim r = checkpoint.AlignmentRegion
+                result.Region = New MergeSessionRect With {.Left = r.Left, .Top = r.Top, .Right = r.Right, .Bottom = r.Bottom}
+            End If
+            Dim common As SkiaSharp.SKRectI?
+            If checkpoint.LastStack?.Result IsNot Nothing Then
+                Dim stack = checkpoint.LastStack.Result
+                common = stack.CommonRect
+                result.CommonAreaFraction = stack.CommonAreaFraction
+                result.FailedAlignments = stack.FailedAlignments
+                For Each report In stack.Frames
+                    Dim index = lookup(report.Path)
+                    If index >= 0 Then result.Frames.Add(MergeSessionFile.StackFrameToData(report, index, lookup(report.PreviousPath)))
+                Next
+            ElseIf checkpoint.LastHdr?.Result IsNot Nothing Then
+                Dim hdr = checkpoint.LastHdr.Result
+                common = hdr.CommonRect
+                result.CommonAreaFraction = hdr.CommonAreaFraction
+                result.FailedAlignments = hdr.FailedAlignments
+                For Each report In hdr.Frames
+                    Dim index = lookup(report.Path)
+                    If index >= 0 Then result.Frames.Add(MergeSessionFile.HdrFrameToData(report, index))
+                Next
+            Else
+                Return Nothing
+            End If
+            If common.HasValue Then
+                Dim c = common.Value
+                result.CommonRect = New MergeSessionRect With {.Left = c.Left, .Top = c.Top, .Right = c.Right, .Bottom = c.Bottom}
+            End If
+            Return If(result.Reference < 0 OrElse result.Frames.Count = 0, Nothing, result)
         End Function
 
         ''' <summary>Oeffnet die Arbeitsflaeche aus einem gespeicherten Ergebnis mit Arbeitsstand: die
@@ -158,23 +208,108 @@ Namespace ViewModels
                     LocalizationService.T("Für einen neuen Lauf sind zu wenige Aufnahmen da. Das gespeicherte Ergebnis und seine Einstellungen lassen sich ansehen.")))
             End If
 
-            ' Das Ergebnis rechts; ohne Startrezept mit den Startwerten.
-            Dim colors = MarkColorsByFrame(found)
+            ' Das Ergebnis rechts in voller Flaeche (der Zuschnitt liegt als Rahmen darueber); ohne
+            ' Startrezept mit den Startwerten.
             Dim focusStack = kind = MergeKind.FocusStack
-            Dim start = Await Task.Run(Function() RawSidecarService.TryRead(resultPath))
-            Dim rendered = Await Task.Run(Function() RenderResultLayers(resultPath, start, Nothing, colors, focusStack))
+            Dim start = MergeCommonCrop.WithoutCrop(Await Task.Run(Function() RawSidecarService.TryRead(resultPath)))
+            Dim restored = RestoreRun(session, statuses, checkpoint, kind, start, resultPath, notes)
+            Dim map = restored.Map
+            Dim colors = MarkColorsByFrame(checkpoint.MapPaths)
+            For i = 0 To checkpoint.MapPaths.Count - 1
+                If checkpoint.MapPaths(i).Length = 0 Then colors(i) = NoSourceColor
+            Next
+            Dim rendered = Await Task.Run(Function() RenderResultLayers(resultPath, start, map, colors, focusStack))
             checkpoint.ResultBitmap = rendered.Result
             checkpoint.Thumbnail = rendered.Result
+            checkpoint.OriginBitmap = rendered.Origin
+            checkpoint.GhostBitmap = rendered.Ghost
+            checkpoint.SecondBitmap = rendered.Second
             checkpoint.Detail = String.Format(LocalizationService.T("{0} Aufnahmen, {1} mit Maske"), checkpoint.Included.Count, checkpoint.Masks.Count)
             Checkpoints.Insert(0, checkpoint)
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
             RestoreCheckpoint(checkpoint)
+            ' Die gespeicherten Abbildungen gelten wie die eines vollen Laufs: Vorschau, Ausschliessen,
+            ' Ebenen und Differenz brauchen keinen neuen Lauf.
+            If restored.Aligned Then
+                RememberFullAlignments(checkpoint.Reference, checkpoint.Width, checkpoint.Height, restored.Region)
+                If focusStack Then
+                    MarkAlignment(checkpoint.LastStack.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
+                Else
+                    MarkAlignment(checkpoint.LastHdr.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
+                End If
+            End If
             IsResultOutdated = False
             If notes.Count > 0 Then
                 ProblemText = String.Join(Environment.NewLine, {ProblemText}.Concat(notes).Where(Function(t) Not String.IsNullOrEmpty(t)))
             End If
             SavedPath = resultPath
             StatusText = String.Format(LocalizationService.T("Gespeichertes Ergebnis geöffnet: {0}"), IO.Path.GetFileName(resultPath))
+        End Function
+
+        ''' <summary>Holt Karte und gefundene Abbildungen des gespeicherten Laufs in den Zwischenstand
+        ''' (<see cref="MergeCheckpoint.LastHdr"/> bzw. <see cref="MergeCheckpoint.LastStack"/>, dazu
+        ''' <see cref="MergeCheckpoint.MapPaths"/>, fehlende Quellen leer). Die Abbildungen gelten nur, wenn
+        ''' keine Quelle seit dem Speichern geaendert ist und die Bezugsaufnahme des Laufs da ist; sonst
+        ''' sagt ein Hinweis, dass erst ein neuer Lauf sie wieder liefert.</summary>
+        Private Shared Function RestoreRun(session As MergeSession, statuses As List(Of MergeSourceStatus), checkpoint As MergeCheckpoint,
+                                           kind As MergeKind, start As ImageAdjustments, resultPath As String,
+                                           notes As List(Of String)) As (Map As MergeOriginMap, Aligned As Boolean, Region As MergeAlignmentRegion)
+            Dim pathAt = Function(index As Integer) As String
+                             Return If(index >= 0 AndAlso index < statuses.Count, If(statuses(index).FoundPath, ""), "")
+                         End Function
+            Dim map = MergeSessionFile.OriginMapFromData(session.OriginMap)
+            If map IsNot Nothing Then checkpoint.MapPaths = session.OriginMap.MapSources.Select(pathAt).ToList()
+            Dim data = session.Alignments
+            Dim region As New MergeAlignmentRegion()
+            Dim frames As New List(Of MergeSessionFrameAlignment)()
+            If data IsNot Nothing Then
+                Dim usable = Not statuses.Any(Function(s) s.State = MergeSourceState.Changed) AndAlso
+                             pathAt(data.Reference).Length > 0 AndAlso
+                             String.Equals(pathAt(data.Reference), checkpoint.Reference, StringComparison.Ordinal)
+                If usable Then
+                    frames = If(data.Frames, New List(Of MergeSessionFrameAlignment)()).Where(Function(f) f IsNot Nothing AndAlso pathAt(f.Source).Length > 0).ToList()
+                    If data.Region IsNot Nothing Then region = New MergeAlignmentRegion(data.Region.Left, data.Region.Top, data.Region.Right, data.Region.Bottom)
+                Else
+                    notes.Add(LocalizationService.T("Die gespeicherte Ausrichtung gilt nicht mehr, weil Aufnahmen fehlen oder geändert sind. Vorschau, Ebenen und Differenz brauchen erst einen neuen Lauf."))
+                End If
+            End If
+            If map Is Nothing AndAlso frames.Count = 0 Then Return (Nothing, False, region)
+            Dim common As SkiaSharp.SKRectI? = Nothing
+            If frames.Count > 0 AndAlso data.CommonRect IsNot Nothing Then
+                Dim c = data.CommonRect
+                common = New SkiaSharp.SKRectI(CInt(c.Left), CInt(c.Top), CInt(c.Right), CInt(c.Bottom))
+            End If
+            Dim offsetOf = Function(p As String) MergeAlignmentOffset.Lookup(checkpoint.Offsets, p)
+            If kind = MergeKind.FocusStack Then
+                Dim result As New FocusStackResult With {.OriginMap = map}
+                For Each f In frames
+                    Dim report = MergeSessionFile.StackFrameFromData(f, pathAt(f.Source), pathAt(f.Previous), offsetOf(pathAt(f.Source)))
+                    If report IsNot Nothing Then result.Frames.Add(report)
+                Next
+                If result.Frames.Count > 0 Then
+                    result.CommonRect = common
+                    result.CommonAreaFraction = data.CommonAreaFraction
+                    result.FailedAlignments = data.FailedAlignments
+                End If
+                checkpoint.LastStack = New FocusStackOutcome With {
+                    .Success = True, .TargetPath = resultPath, .Result = result, .StartRecipe = start,
+                    .ResultWidth = checkpoint.Width, .ResultHeight = checkpoint.Height, .IsImageSeries = session.ImageSeries}
+                Return (map, result.Frames.Count > 0, region)
+            End If
+            Dim hdr As New HdrMergeResult With {.OriginMap = map}
+            For Each f In frames
+                Dim report = MergeSessionFile.HdrFrameFromData(f, pathAt(f.Source), offsetOf(pathAt(f.Source)))
+                If report IsNot Nothing Then hdr.Frames.Add(report)
+            Next
+            If hdr.Frames.Count > 0 Then
+                hdr.CommonRect = common
+                hdr.CommonAreaFraction = data.CommonAreaFraction
+                hdr.FailedAlignments = data.FailedAlignments
+            End If
+            checkpoint.LastHdr = New HdrMergeOutcome With {
+                .Success = True, .TargetPath = resultPath, .Result = hdr, .StartRecipe = start,
+                .ResultWidth = checkpoint.Width, .ResultHeight = checkpoint.Height}
+            Return (map, hdr.Frames.Count > 0, region)
         End Function
 
         Private Shared Function ParseEnum(Of T As Structure)(text As String, fallback As T) As T

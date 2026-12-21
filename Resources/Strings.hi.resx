@@ -15332,4 +15332,10 @@
   <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
     <value>इस फ़ाइल में मिलाएँ की कोई कार्य स्थिति नहीं है।</value>
   </data>
+  <data name="Aus_einem_fr_heren_Ergebnis_gemalt_e18baf50" xml:space="preserve">
+    <value>पिछले परिणाम से पेंट किया गया</value>
+  </data>
+  <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
+    <value>सहेजा गया संरेखण अब लागू नहीं होता, क्योंकि शॉट गायब हैं या बदल गए हैं। पूर्वावलोकन, परतों और अंतर के लिए पहले नया रन चाहिए।</value>
+  </data>
 </root>

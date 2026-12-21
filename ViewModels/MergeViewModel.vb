@@ -1644,10 +1644,13 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Ebenen ausgeben geht mit einem vollen Ergebnis, auch nach dem Speichern.</summary>
+        ''' <summary>Ebenen ausgeben geht mit einem vollen Ergebnis, auch nach dem Speichern, und braucht die
+        ''' gefundenen Abbildungen (nach dem Wiederoeffnen aus dem Arbeitsstand, sonst erst nach neuem Lauf).</summary>
         Public ReadOnly Property CanExportLayers As Boolean
             Get
-                Return Not _isRunning AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0 AndAlso File.Exists(_workResultPath)
+                Dim frames = If(IsFocusStack, _lastStack?.Result?.Frames?.Count, _lastHdr?.Result?.Frames?.Count)
+                Return Not _isRunning AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0 AndAlso File.Exists(_workResultPath) AndAlso
+                       If(frames, 0) > 0
             End Get
         End Property
 
@@ -2489,6 +2492,7 @@ Namespace ViewModels
                     _mapPaths = paths.ToList()
                     UpdateAnalysis()
                     Me.RaisePropertyChanged(NameOf(HasOriginMap))
+                    Me.RaisePropertyChanged(NameOf(HasPaintedOrigin))
                     ResultPixelWidth = width
                     ResultPixelHeight = height
                     ' Ein neuer Lauf hat einen neuen gemeinsamen Bereich; der Rahmen beginnt wieder dort.
@@ -4302,6 +4306,7 @@ Namespace ViewModels
             IsPreviewResult = checkpoint.IsPreview
             HasUnsavedResult = Not checkpoint.IsSaved
             Me.RaisePropertyChanged(NameOf(HasOriginMap))
+            Me.RaisePropertyChanged(NameOf(HasPaintedOrigin))
             For Each row In Rows
                 row.SetIncludedQuietly(checkpoint.Included.Contains(row.Source.Path))
                 Dim mask As MergeShotMask = Nothing
@@ -5222,6 +5227,21 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Traegt die Karte aus einem frueheren Ergebnis gemalte Flaechen? Dann zeigt das Panel
+        ''' ihre Farbe als Legende.</summary>
+        Public ReadOnly Property HasPaintedOrigin As Boolean
+            Get
+                Return If(CurrentOriginMap()?.HasPainted, False)
+            End Get
+        End Property
+
+        ''' <summary>Die Farbe der gemalten Flaechen fuer die Legende.</summary>
+        Public ReadOnly Property PaintedOriginBrush As Avalonia.Media.IBrush
+            Get
+                Return New Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(ResultSourceColor.Red, ResultSourceColor.Green, ResultSourceColor.Blue))
+            End Get
+        End Property
+
         Private Function CurrentOriginMap() As MergeOriginMap
             Return If(IsFocusStack, _lastStack?.Result?.OriginMap, _lastHdr?.Result?.OriginMap)
         End Function
@@ -5258,6 +5278,10 @@ Namespace ViewModels
 
         ''' <summary>Vom Zeiger gerufen (Anteile 0 bis 1 des Ergebnisses); NaN loescht die Anzeige.</summary>
         Public Sub UpdateHoverShot(imageX As Double, imageY As Double)
+            If HasResult AndAlso CurrentOriginMap()?.IsPaintedAt(imageX, imageY) Then
+                HoverShotText = LocalizationService.T("Aus einem früheren Ergebnis gemalt")
+                Return
+            End If
             Dim row = If(HasResult, ShotAt(imageX, imageY), Nothing)
             HoverShotText = If(row Is Nothing, "", String.Format(LocalizationService.T("Aufnahme {0}: {1}"), row.NumberText, row.FileName))
         End Sub
@@ -5338,14 +5362,17 @@ Namespace ViewModels
             End Using
         End Function
 
-        ''' <summary>Die Karte als Bild in Zellgroesse, deckend; die Deckkraft setzt die Ansicht.</summary>
+        ''' <summary>Die Farbe der Karte, wo keine Aufnahme traegt oder ihre Quelle fehlt.</summary>
+        Private Shared ReadOnly NoSourceColor As New SkiaSharp.SKColor(128, 128, 128, 255)
+
+        ''' <summary>Die Karte als Bild in Zellgroesse, deckend; die Deckkraft setzt die Ansicht. Aus einem
+        ''' frueheren Ergebnis gemalte Flaechen tragen dessen Farbe in der Liste (Fahrplan Punkt 12, Teil C).</summary>
         Friend Shared Function BuildOriginLayer(map As MergeOriginMap, colors As SkiaSharp.SKColor()) As SkiaSharp.SKBitmap
             Dim bitmap As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(map.Width, map.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
-            Dim none As New SkiaSharp.SKColor(128, 128, 128, 255)
             Dim pixels(map.Width * map.Height - 1) As SkiaSharp.SKColor
             For i = 0 To pixels.Length - 1
                 Dim o = map.Origin(i)
-                pixels(i) = If(o < colors.Length, colors(o), none)
+                pixels(i) = If(map.Painted(i) <> 0, ResultSourceColor, If(o < colors.Length, colors(o), NoSourceColor))
             Next
             bitmap.Pixels = pixels
             Return bitmap
@@ -5370,6 +5397,7 @@ Namespace ViewModels
             _mapPaths = New List(Of String)()
             UpdateAnalysis()
             Me.RaisePropertyChanged(NameOf(HasOriginMap))
+            Me.RaisePropertyChanged(NameOf(HasPaintedOrigin))
             ResultBitmap = Nothing
             ResultPixelWidth = 0
             ResultPixelHeight = 0

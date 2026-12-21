@@ -15328,4 +15328,10 @@
   <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
     <value>Denne fil indeholder ingen arbejdstilstand fra Flet.</value>
   </data>
+  <data name="Aus_einem_fr_heren_Ergebnis_gemalt_e18baf50" xml:space="preserve">
+    <value>Malet fra et tidligere resultat</value>
+  </data>
+  <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
+    <value>Den gemte justering gælder ikke længere, fordi optagelser mangler eller er ændret. Forhåndsvisning, lag og forskel kræver først en ny kørsel.</value>
+  </data>
 </root>

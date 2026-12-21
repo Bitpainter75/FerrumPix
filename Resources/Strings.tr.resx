@@ -15332,4 +15332,10 @@
   <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
     <value>Bu dosya Birleştir çalışma durumu içermiyor.</value>
   </data>
+  <data name="Aus_einem_fr_heren_Ergebnis_gemalt_e18baf50" xml:space="preserve">
+    <value>Önceki bir sonuçtan boyandı</value>
+  </data>
+  <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
+    <value>Kaydedilen hizalama artık geçerli değil, çünkü çekimler eksik ya da değişmiş. Önizleme, katmanlar ve fark için önce yeni bir çalıştırma gerekir.</value>
+  </data>
 </root>

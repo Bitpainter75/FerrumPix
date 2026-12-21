@@ -15332,4 +15332,10 @@
   <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
     <value>ไฟล์นี้ไม่มีสถานะงานของรวม</value>
   </data>
+  <data name="Aus_einem_fr_heren_Ergebnis_gemalt_e18baf50" xml:space="preserve">
+    <value>ระบายจากผลลัพธ์ก่อนหน้า</value>
+  </data>
+  <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
+    <value>การจัดแนวที่บันทึกไว้ใช้ไม่ได้แล้ว เพราะภาพบางภาพหายไปหรือถูกเปลี่ยน ตัวอย่าง เลเยอร์ และความต่างต้องประมวลผลใหม่ก่อน</value>
+  </data>
 </root>

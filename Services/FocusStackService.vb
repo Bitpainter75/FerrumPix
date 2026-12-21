@@ -926,7 +926,7 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
                 Dim image = result.Image
                 If images Then
-                    If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation)
+                    If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation, result.OriginMap)
                     ' Ergebnis als TIFF mit 16 Bit, Profil und Aufnahmedaten der Bezugsaufnahme; ohne
                     ' Objektivkorrektur (die gibt es nur fuer das Kamera-RGB einer RAW) und ohne Rezept.
                     Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
@@ -956,7 +956,7 @@ Namespace Services
                 End If
                 cancellation.ThrowIfCancellationRequested()
                 ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
-                If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation)
+                If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation, result.OriginMap)
                 image.Keywords = HdrMergeService.SourceKeywords(paths)
                 ' Vermerk des Entrauschens beim Lesen (wie bei "DNG linear"), damit der Editor nicht noch einmal entrauscht.
                 image.Denoise = If(denoiseNote, "")

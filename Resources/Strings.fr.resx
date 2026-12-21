@@ -15288,4 +15288,10 @@
   <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
     <value>Ce fichier ne contient aucun état de travail de Fusionner.</value>
   </data>
+  <data name="Aus_einem_fr_heren_Ergebnis_gemalt_e18baf50" xml:space="preserve">
+    <value>Peint depuis un résultat précédent</value>
+  </data>
+  <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
+    <value>L'alignement enregistré ne s'applique plus, car des prises manquent ou ont changé. L'aperçu, les calques et la différence nécessitent d'abord un nouveau calcul.</value>
+  </data>
 </root>
