@@ -15313,4 +15313,7 @@
   <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
     <value>The saved alignment no longer applies because shots are missing or have changed. Preview, layers and difference need a new run first.</value>
   </data>
+  <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
+    <value>Error: the brush source could not be read and is missing from the result: {0}.</value>
+  </data>
 </root>

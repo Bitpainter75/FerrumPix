@@ -95,6 +95,8 @@ Namespace Services
         Public Property ResultHeight As Integer
         ''' <summary>Fruehere Ergebnisse als Pinselquelle, die nicht passten (MergeResultLayers).</summary>
         Public Property SkippedResultLayers As New List(Of String)()
+        ''' <summary>Fruehere Ergebnisse als Pinselquelle, deren Datei fehlte oder nicht lesbar war (ein Fehler).</summary>
+        Public Property UnreadableResultLayers As New List(Of String)()
     End Class
 
     ' Der Weg ueber Dateien: Vorpruefung, Zielname, Lauf samt Objektivkorrektur, Herkunftsfeld und
@@ -249,7 +251,7 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
                 Dim image = result.Image
                 If images Then
-                    If options.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation, result.OriginMap)
+                    If options.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation, result.OriginMap, outcome.UnreadableResultLayers)
                     ' TIFF mit 16 Bit, Profil und Aufnahmedaten der Bezugsaufnahme, wie der Fokusstapel aus
                     ' fertigen Bildern; ohne Objektivkorrektur, Kopfraum und Startrezept.
                     Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
@@ -280,7 +282,7 @@ Namespace Services
                 End If
                 cancellation.ThrowIfCancellationRequested()
                 ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
-                If options?.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation, result.OriginMap)
+                If options?.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation, result.OriginMap, outcome.UnreadableResultLayers)
                 image.Keywords = SourceKeywords(paths)
                 image.Denoise = If(options?.DenoiseNote, "")
                 image.Recipe = ProvenanceText(paths, referenceIndex, options, result, image.LensCorrected)

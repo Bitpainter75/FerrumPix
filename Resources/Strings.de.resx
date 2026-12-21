@@ -15312,4 +15312,7 @@
   <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
     <value>Die gespeicherte Ausrichtung gilt nicht mehr, weil Aufnahmen fehlen oder geändert sind. Vorschau, Ebenen und Differenz brauchen erst einen neuen Lauf.</value>
   </data>
+  <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
+    <value>Fehler: Die Pinselquelle ließ sich nicht lesen und fehlt im Ergebnis: {0}.</value>
+  </data>
 </root>

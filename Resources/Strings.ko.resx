@@ -15338,4 +15338,7 @@
   <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
     <value>촬영이 없거나 변경되어 저장된 정렬은 더 이상 유효하지 않습니다. 미리 보기, 레이어, 차이는 먼저 새 실행이 필요합니다.</value>
   </data>
+  <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
+    <value>오류: 브러시 소스를 읽을 수 없어 결과에 빠졌습니다: {0}.</value>
+  </data>
 </root>

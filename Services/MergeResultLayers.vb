@@ -13,7 +13,8 @@ Namespace Services
         ''' <summary>Die Maske in Anteilen der Flaeche, mit Wirkung und Staerke.</summary>
         Public Property Mask As MergeShotMask
         ''' <summary>Liefert das fruehere Ergebnis in den Einheiten des Laufs und genau in dessen Groesse
-        ''' (Breite, Hoehe); Nothing, wenn es nicht passt. Gerufen auf dem Faden des Laufs.</summary>
+        ''' (Breite, Hoehe); Nothing, wenn es nicht passt; wirft, wenn die Datei fehlt oder nicht lesbar ist.
+        ''' Gerufen auf dem Faden des Laufs.</summary>
         Public Property Load As Func(Of Integer, Integer, LinearDngImage)
     End Class
 
@@ -44,10 +45,13 @@ Namespace Services
         ''' <summary>Wendet die Quellen der Reihe nach an (eine spaetere ueber einer frueheren) und gibt die
         ''' Namen derer zurueck, die nicht passten und deshalb ausgelassen wurden. Mit
         ''' <paramref name="originMap"/> (gleiche Masse wie das Bild) vermerkt die Karte vor dem Malen, wo
-        ''' eine Quelle mindestens zur Haelfte wirkt (<see cref="MergeOriginMap.MarkPainted"/>).</summary>
+        ''' eine Quelle mindestens zur Haelfte wirkt (<see cref="MergeOriginMap.MarkPainted"/>). Wirft
+        ''' <see cref="MergeResultLayer.Load"/>, ist die Quelle nicht lesbar: sie kommt in
+        ''' <paramref name="unreadable"/> (ohne diese Liste zu den ausgelassenen) und ins Protokoll.</summary>
         Public Shared Function Apply(image As LinearDngImage, layers As IReadOnlyList(Of MergeResultLayer),
                                      Optional cancellation As CancellationToken = Nothing,
-                                     Optional originMap As MergeOriginMap = Nothing) As List(Of String)
+                                     Optional originMap As MergeOriginMap = Nothing,
+                                     Optional unreadable As List(Of String) = Nothing) As List(Of String)
             Dim skipped As New List(Of String)()
             If image Is Nothing OrElse image.Pixels Is Nothing OrElse layers Is Nothing Then Return skipped
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
@@ -55,7 +59,15 @@ Namespace Services
                 cancellation.ThrowIfCancellationRequested()
                 Dim mask = layer?.Mask
                 If mask Is Nothing OrElse mask.IsEmpty() OrElse mask.Effect = MergeMaskEffect.Avoid Then Continue For
-                Dim source = If(layer.Load Is Nothing, Nothing, layer.Load(image.Width, image.Height))
+                Dim source As LinearDngImage = Nothing
+                Try
+                    source = If(layer.Load Is Nothing, Nothing, layer.Load(image.Width, image.Height))
+                Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                    ' Nicht lesbar ist ein Fehler, kein Nichtpassen: eigens gemeldet und protokolliert.
+                    DiagnosticLogService.LogAlways("MergeResultLayers", $"{layer.Label}: Pinselquelle nicht lesbar ({ex.GetType().Name}: {ex.Message})")
+                    If unreadable IsNot Nothing Then unreadable.Add(layer.Label) Else skipped.Add(layer.Label)
+                    Continue For
+                End Try
                 If source Is Nothing OrElse source.Pixels Is Nothing OrElse source.Width <> image.Width OrElse
                    source.Height <> image.Height OrElse source.LensCorrected <> image.LensCorrected Then
                     skipped.Add(layer.Label)

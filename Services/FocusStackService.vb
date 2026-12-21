@@ -92,6 +92,8 @@ Namespace Services
         Public Property IsImageSeries As Boolean
         ''' <summary>Fruehere Ergebnisse als Pinselquelle, die nicht passten (MergeResultLayers).</summary>
         Public Property SkippedResultLayers As New List(Of String)()
+        ''' <summary>Fruehere Ergebnisse als Pinselquelle, deren Datei fehlte oder nicht lesbar war (ein Fehler).</summary>
+        Public Property UnreadableResultLayers As New List(Of String)()
     End Class
 
     ''' <summary>
@@ -926,7 +928,7 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
                 Dim image = result.Image
                 If images Then
-                    If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation, result.OriginMap)
+                    If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation, result.OriginMap, outcome.UnreadableResultLayers)
                     ' Ergebnis als TIFF mit 16 Bit, Profil und Aufnahmedaten der Bezugsaufnahme; ohne
                     ' Objektivkorrektur (die gibt es nur fuer das Kamera-RGB einer RAW) und ohne Rezept.
                     Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
@@ -956,7 +958,7 @@ Namespace Services
                 End If
                 cancellation.ThrowIfCancellationRequested()
                 ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
-                If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation, result.OriginMap)
+                If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation, result.OriginMap, outcome.UnreadableResultLayers)
                 image.Keywords = HdrMergeService.SourceKeywords(paths)
                 ' Vermerk des Entrauschens beim Lesen (wie bei "DNG linear"), damit der Editor nicht noch einmal entrauscht.
                 image.Denoise = If(denoiseNote, "")

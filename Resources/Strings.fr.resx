@@ -15294,4 +15294,7 @@
   <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
     <value>L'alignement enregistré ne s'applique plus, car des prises manquent ou ont changé. L'aperçu, les calques et la différence nécessitent d'abord un nouveau calcul.</value>
   </data>
+  <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
+    <value>Erreur : la source du pinceau n'a pas pu être lue et manque dans le résultat : {0}.</value>
+  </data>
 </root>

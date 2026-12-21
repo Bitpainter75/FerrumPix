@@ -15293,4 +15293,7 @@
   <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
     <value>O alinhamento guardado já não se aplica porque faltam fotos ou foram alteradas. A pré-visualização, as camadas e a diferença precisam primeiro de uma nova execução.</value>
   </data>
+  <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
+    <value>Erro: não foi possível ler a fonte do pincel e ela falta no resultado: {0}.</value>
+  </data>
 </root>

@@ -15294,4 +15294,7 @@
   <data name="Die_gespeicherte_Ausrichtung_gilt_nicht_mehr_wei_8c828121" xml:space="preserve">
     <value>L'allineamento salvato non vale più perché alcuni scatti mancano o sono cambiati. Anteprima, livelli e differenza richiedono prima una nuova elaborazione.</value>
   </data>
+  <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
+    <value>Errore: la sorgente del pennello non è leggibile e manca nel risultato: {0}.</value>
+  </data>
 </root>

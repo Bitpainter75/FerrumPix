@@ -2441,7 +2441,7 @@ Namespace ViewModels
                         width = outcome.ResultWidth
                         height = outcome.ResultHeight
                         If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
-                                                            SkippedSourcesNote(outcome.SkippedResultLayers))
+                                                            SkippedSourcesNote(outcome.SkippedResultLayers, outcome.UnreadableResultLayers))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
                         End If
@@ -2460,7 +2460,7 @@ Namespace ViewModels
                         width = outcome.ResultWidth
                         height = outcome.ResultHeight
                         If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
-                                                            SkippedSourcesNote(outcome.SkippedResultLayers))
+                                                            SkippedSourcesNote(outcome.SkippedResultLayers, outcome.UnreadableResultLayers))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
                         End If
@@ -2826,7 +2826,7 @@ Namespace ViewModels
             If small Is Nothing Then
                 small = MergePreviewFrames.Downscale(ReadCheckpointImage(checkpoint),
                                                      MergePreviewFrames.FactorFor(checkpoint.Width, checkpoint.Height))
-                If small Is Nothing Then Return Nothing
+                If small Is Nothing Then Throw New IO.InvalidDataException("result of checkpoint not downscaled")
                 small.LensCorrected = RawDecodeService.OwnLinearDngLensCorrected(checkpoint.WorkResultPath)
                 checkpoint.PreviewImage = small
             End If
@@ -2835,12 +2835,16 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Die Datei eines Zwischenstands in den Einheiten des Kerns: die lineare DNG ueber ihren
-        ''' Kopfraum, das TIFF einer Bildreihe ueber den Leser der Bildreihe.</summary>
+        ''' Kopfraum, das TIFF einer Bildreihe ueber den Leser der Bildreihe. Wirft, wenn die Datei fehlt oder
+        ''' nicht lesbar ist (MergeResultLayers meldet das als Fehler, nicht als Nichtpassen).</summary>
         Private Shared Function ReadCheckpointImage(checkpoint As MergeCheckpoint) As LinearDngImage
             Dim resultFile = checkpoint.WorkResultPath
-            If String.IsNullOrEmpty(resultFile) OrElse Not IO.File.Exists(resultFile) Then Return Nothing
-            If FocusStackImageInput.IsStackImage(resultFile) Then Return FocusStackImageInput.Load(resultFile)
-            Return LinearDngWriterService.ReadOwn(resultFile)
+            If String.IsNullOrEmpty(resultFile) OrElse Not IO.File.Exists(resultFile) Then
+                Throw New IO.FileNotFoundException("result of checkpoint missing", If(resultFile, ""))
+            End If
+            Dim image = If(FocusStackImageInput.IsStackImage(resultFile), FocusStackImageInput.Load(resultFile), LinearDngWriterService.ReadOwn(resultFile))
+            If image Is Nothing Then Throw New IO.InvalidDataException("result of checkpoint not readable: " & IO.Path.GetFileName(resultFile))
+            Return image
         End Function
 
         ''' <summary>Die Masken fuer einen Lauf, je Pfad eine Kopie; Nothing ohne.</summary>
@@ -5664,11 +5668,20 @@ Namespace ViewModels
             Return trimmed & " " & sentence
         End Function
 
-        ''' <summary>Der Satz fuer fruehere Ergebnisse, die als Pinselquelle nicht passten; leer ohne.</summary>
-        Friend Shared Function SkippedSourcesNote(skipped As IReadOnlyCollection(Of String)) As String
-            If skipped Is Nothing OrElse skipped.Count = 0 Then Return ""
-            Return String.Format(LocalizationService.T("Als Pinselquelle übergangen, weil es nicht zum neuen Ergebnis passt: {0}."),
-                                 String.Join(", ", skipped))
+        ''' <summary>Die Saetze fuer fruehere Ergebnisse, die als Pinselquelle nicht lesbar waren (Fehler, zuerst)
+        ''' oder nicht passten; leer ohne.</summary>
+        Friend Shared Function SkippedSourcesNote(skipped As IReadOnlyCollection(Of String),
+                                                  Optional unreadable As IReadOnlyCollection(Of String) = Nothing) As String
+            Dim parts As New List(Of String)()
+            If unreadable IsNot Nothing AndAlso unreadable.Count > 0 Then
+                parts.Add(String.Format(LocalizationService.T("Fehler: Die Pinselquelle ließ sich nicht lesen und fehlt im Ergebnis: {0}."),
+                                        String.Join(", ", unreadable)))
+            End If
+            If skipped IsNot Nothing AndAlso skipped.Count > 0 Then
+                parts.Add(String.Format(LocalizationService.T("Als Pinselquelle übergangen, weil es nicht zum neuen Ergebnis passt: {0}."),
+                                        String.Join(", ", skipped)))
+            End If
+            Return String.Join(" ", parts)
         End Function
 
         ''' <summary>Die Zeile des Fortschritts je Abschnitt: "Aufnahme k von n lesen / ausrichten /
