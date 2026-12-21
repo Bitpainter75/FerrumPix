@@ -267,6 +267,13 @@ Namespace Views
                 e.Handled = True
                 Return
             End If
+            If _model.IsMaskObjectActive AndAlso pointProps.IsLeftButtonPressed Then
+                ' Wie im Editor: Klick nimmt das Objekt dazu, ALT und Klick nimmt es weg.
+                Dim seed = ImagePointAt(viewport, e.GetPosition(viewport))
+                If seed.HasValue Then _model.StartObjectAt(seed.Value.X, seed.Value.Y, e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+                e.Handled = True
+                Return
+            End If
             If _model.IsMaskColorActive AndAlso pointProps.IsLeftButtonPressed Then
                 Dim seed = ImagePointAt(viewport, e.GetPosition(viewport))
                 If seed.HasValue Then _model.ApplyColorAt(seed.Value.X, seed.Value.Y)

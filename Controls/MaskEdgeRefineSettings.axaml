@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Controls.MaskEdgeRefineSettings"
+             IsVisible="{Binding ShowMaskEdgeRefine}">
+    <!-- Der Regler "Kante verfeinern" einer Maske (ImageMask.EdgeRefineRadius), gemeinsam fuer das
+         Maskenpanel des Editors und die Masken je Aufnahme der Arbeitsflaeche zum Zusammenfuegen;
+         gebunden an ShowMaskEdgeRefine und MaskEdgeRefine des DataContext. -->
+    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+        <TextBlock Text="Kante verfeinern" Foreground="{DynamicResource FP.Text.Secondary}"
+                   VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                   TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="Legt die Kante der Maske an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen" />
+        <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="128"
+                           DefaultValue="0"
+                           Value="{Binding MaskEdgeRefine}" Margin="0,0" />
+        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                 Value="{Binding MaskEdgeRefine, Mode=TwoWay}"
+                                 Minimum="0" Maximum="128" Increment="1"
+                                 FormatString="F0" />
+    </Grid>
+</UserControl>

@@ -62,6 +62,9 @@ Namespace ViewModels
             ElseIf component.Kind = MaskComponentKinds.Color Then
                 KindLabel = LocalizationService.T("Farbe")
                 IconSource = base & "eyedropper-sample.svg"
+            ElseIf component.Kind = MaskComponentKinds.Object Then
+                KindLabel = LocalizationService.T("Objekt")
+                IconSource = base & "cursor-click.svg"
             ElseIf component.Kind = MaskComponentKinds.Subject Then
                 KindLabel = LocalizationService.T("Motiv")
                 IconSource = base & "user-focus.svg"
@@ -120,6 +123,7 @@ Namespace ViewModels
         Public Const Lasso As String = "Lasso"
         Public Const Color As String = "Color"
         Public Const Subject As String = "Subject"
+        Public Const [Object] As String = "Object"
         Public Const Background As String = "Background"
         Public Const Luminance As String = "Luminance"
         Public Const Depth As String = "Depth"

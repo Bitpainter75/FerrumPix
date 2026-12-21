@@ -563,20 +563,9 @@
                      der Ebene als Fuehrung, und bleibt nachstellbar. An der Maske einer
                      Korrekturebene ersetzt er den einmaligen Knopf mit Saum, der das Ergebnis ins
                      Raster backte (ShowMaskEdgeRefine); wo es ihn nicht gibt, bleibt der Knopf. -->
-                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                      IsVisible="{Binding ShowMaskEdgeRefine}">
-                    <TextBlock Text="Kante verfeinern" Foreground="{DynamicResource FP.Text.Secondary}"
-                               VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
-                               TextTrimming="CharacterEllipsis"
-                               ToolTip.Tip="Legt die Kante der Maske an das Bild an, für Haare, Fell und feine Zweige. Der Wert ist die Reichweite in Bildpunkten, 0 schaltet es aus. Bei wenig Kontrast zwischen Motiv und Hintergrund lieber kleiner wählen" />
-                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="128"
-                                       DefaultValue="0"
-                                       Value="{Binding MaskEdgeRefine}" Margin="0,0" />
-                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
-                                             Value="{Binding MaskEdgeRefine, Mode=TwoWay}"
-                                             Minimum="0" Maximum="128" Increment="1"
-                                             FormatString="F0" />
-                </Grid>
+                <!-- Der Regler steht in Controls/MaskEdgeRefineSettings.axaml (sichtbar ueber
+                     ShowMaskEdgeRefine); denselben zeigt die Arbeitsflaeche zum Zusammenfuegen. -->
+                <icons:MaskEdgeRefineSettings />
                 <!-- Derselbe Regler an einer laufenden Auswahl, die noch keine Ebene ist (etwa nach
                      einem Klick der Objektauswahl). Beim Anlegen der Ebene geht der Wert an deren
                      Maske ueber (SelectionEdgeRefine, TakeSelectionEdgeRefineForLayer). -->
@@ -654,52 +643,9 @@
 
             <!-- Verlaufs-Zweig -->
             <StackPanel Spacing="8" IsVisible="{Binding ShowGradientControls}">
-                <TextBlock Text="Im Bild ziehen, um den Verlauf aufzuspannen. Die Griffe bleiben danach greifbar."
-                           Foreground="{DynamicResource FP.Text.Secondary}"
-                           FontSize="{DynamicResource FP.Font.Small}"
-                           TextWrapping="Wrap"
-                           IsVisible="{Binding !HasSelectedGradientMask}" />
-                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
-                    <TextBlock Text="Übergang" Foreground="{DynamicResource FP.Text.Secondary}"
-                               VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
-                               ToolTip.Tip="Wie weit der Verlauf zwischen voller und keiner Wirkung ausläuft. Klein = harte Kante, gross = sanft über die ganze Strecke" />
-                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100"
-                                       DefaultValue="50"
-                                       Value="{Binding GradientFeatherPercent}" Margin="0,0" />
-                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
-                                             Value="{Binding GradientFeatherPercent, Mode=TwoWay}"
-                                             Minimum="0" Maximum="100" Increment="1"
-                                             FormatString="F0" />
-                </Grid>
-                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                      IsVisible="{Binding ShowRadialRatioControl}">
-                    <TextBlock Text="Stauchung" Foreground="{DynamicResource FP.Text.Secondary}"
-                               VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
-                               ToolTip.Tip="Verhältnis der beiden Halbachsen: 1,00 ist ein Kreis, darunter wird die Ellipse flach" />
-                    <icons:RoundSlider Grid.Column="1" Minimum="0.05" Maximum="4"
-                                       DefaultValue="1"
-                                       Value="{Binding GradientRadiusRatio}" Margin="0,0" />
-                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
-                                             Value="{Binding GradientRadiusRatio, Mode=TwoWay}"
-                                             Minimum="0.05" Maximum="4" Increment="0.05"
-                                             FormatString="F2" />
-                </Grid>
-                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                      IsVisible="{Binding HasSelectedGradientMask}">
-                    <TextBlock Text="Winkel" Foreground="{DynamicResource FP.Text.Secondary}"
-                               VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="360"
-                                       DefaultValue="0"
-                                       Value="{Binding GradientAngleDegrees}" Margin="0,0" />
-                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
-                                             Value="{Binding GradientAngleDegrees, Mode=TwoWay}"
-                                             Minimum="0" Maximum="360" Increment="1"
-                                             FormatString="F0" />
-                </Grid>
-                <CheckBox Content="Wirkung umkehren"
-                          IsChecked="{Binding GradientInverted}"
-                          FontSize="{DynamicResource FP.Font.Small}"
-                          ToolTip.Tip="Tauscht gedeckte und freie Seite - beim radialen Verlauf wirkt die Maske dann aussen statt innen" />
+                <!-- Die Regler stehen in Controls/GradientMaskSettings.axaml; dieselben zeigt die
+                     Arbeitsflaeche zum Zusammenfuegen fuer die Verlaeufe der Masken je Aufnahme. -->
+                <icons:GradientMaskSettings />
             </StackPanel>
 
     

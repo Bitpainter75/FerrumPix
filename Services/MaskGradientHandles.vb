@@ -187,6 +187,37 @@ Namespace Services
             Return Math.Max(2.0, Math.Min(100.0, Math.Abs(t) * 200.0))
         End Function
 
+        ''' <summary>Grenzen der Regler eines Verlaufs, wie sie Griffe und Regler gemeinsam einhalten.</summary>
+        Public Const MinRadiusRatio As Double = 0.05
+        Public Const MaxRadiusRatio As Double = 4.0
+
+        ''' <summary>Winkel der Verlaufsachse in Grad (0 bis unter 360, gerundet), gerechnet in PIXELN
+        ''' der Quelle (nicht in Prozent, sonst verzerrt das Seitenverhaeltnis die Anzeige). 0 ohne
+        ''' Verlauf.</summary>
+        Public Shared Function AxisAngleDegrees(component As MaskComponent, sourceWidth As Integer, sourceHeight As Integer) As Double
+            If component Is Nothing OrElse Not component.IsGradient Then Return 0
+            Dim dx = (component.GradientEndXPercent - component.GradientStartXPercent) / 100.0 * sourceWidth
+            Dim dy = (component.GradientEndYPercent - component.GradientStartYPercent) / 100.0 * sourceHeight
+            Dim degrees = Math.Atan2(dy, dx) * 180.0 / Math.PI
+            If degrees < 0 Then degrees += 360.0
+            Return Math.Round(degrees)
+        End Function
+
+        ''' <summary>Dreht die Verlaufsachse um ihren Startpunkt auf den Winkel (Grad, in Pixeln der
+        ''' Quelle); die Laenge bleibt. False ohne Verlauf oder Achse.</summary>
+        Public Shared Function RotateAxis(component As MaskComponent, degrees As Double, sourceWidth As Integer, sourceHeight As Integer) As Boolean
+            If component Is Nothing OrElse Not component.IsGradient Then Return False
+            If sourceWidth <= 0 OrElse sourceHeight <= 0 Then Return False
+            Dim dx = (component.GradientEndXPercent - component.GradientStartXPercent) / 100.0 * sourceWidth
+            Dim dy = (component.GradientEndYPercent - component.GradientStartYPercent) / 100.0 * sourceHeight
+            Dim axisLength = Math.Sqrt(dx * dx + dy * dy)
+            If axisLength < 0.0001 Then Return False
+            Dim radians = degrees * Math.PI / 180.0
+            component.GradientEndXPercent = component.GradientStartXPercent + Math.Cos(radians) * axisLength / sourceWidth * 100.0
+            component.GradientEndYPercent = component.GradientStartYPercent + Math.Sin(radians) * axisLength / sourceHeight * 100.0
+            Return True
+        End Function
+
         ''' <summary>Liegt der Punkt auf der INNEREN Ellipse des radialen Verlaufs - der Grenze, ab
         ''' der die Deckung abfaellt? Sie sitzt beim normierten Radius (1 - Uebergang/100), genau
         ''' dort, wo das Overlay sie zeichnet. Unter 0,02 zeichnet das Overlay sie nicht mehr, dann

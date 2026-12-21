@@ -2844,7 +2844,7 @@ Namespace ViewModels
                 Return If(c IsNot Nothing, c.GradientRadiusRatio, _gradientRadiusRatio)
             End Get
             Set(value As Double)
-                Dim v = Math.Max(0.05, Math.Min(4.0, value))
+                Dim v = Math.Max(MaskGradientHandles.MinRadiusRatio, Math.Min(MaskGradientHandles.MaxRadiusRatio, value))
                 _gradientRadiusRatio = v
                 Dim c = ActiveMaskComponent()
                 If c IsNot Nothing AndAlso Math.Abs(c.GradientRadiusRatio - v) > 0.0001 Then
@@ -2888,24 +2888,14 @@ Namespace ViewModels
                 Dim m = CurrentMaskForComponents()
                 Dim c = ActiveMaskComponent()
                 If m Is Nothing OrElse c Is Nothing OrElse Not c.IsGradient Then Return 0
-                Dim dx = (c.GradientEndXPercent - c.GradientStartXPercent) / 100.0 * m.SourceWidthPixels
-                Dim dy = (c.GradientEndYPercent - c.GradientStartYPercent) / 100.0 * m.SourceHeightPixels
-                Dim grad = Math.Atan2(dy, dx) * 180.0 / Math.PI
-                If grad < 0 Then grad += 360.0
-                Return Math.Round(grad)
+                Return MaskGradientHandles.AxisAngleDegrees(c, m.SourceWidthPixels, m.SourceHeightPixels)
             End Get
             Set(value As Double)
                 Dim m = CurrentMaskForComponents()
                 Dim c = ActiveMaskComponent()
                 If m Is Nothing OrElse c Is Nothing OrElse Not c.IsGradient Then Return
-                If m.SourceWidthPixels <= 0 OrElse m.SourceHeightPixels <= 0 Then Return
-                Dim dx = (c.GradientEndXPercent - c.GradientStartXPercent) / 100.0 * m.SourceWidthPixels
-                Dim dy = (c.GradientEndYPercent - c.GradientStartYPercent) / 100.0 * m.SourceHeightPixels
-                Dim laenge = Math.Sqrt(dx * dx + dy * dy)
-                If laenge < 0.0001 Then Return
-                Dim rad = value * Math.PI / 180.0
-                c.GradientEndXPercent = c.GradientStartXPercent + Math.Cos(rad) * laenge / m.SourceWidthPixels * 100.0
-                c.GradientEndYPercent = c.GradientStartYPercent + Math.Sin(rad) * laenge / m.SourceHeightPixels * 100.0
+                ' Gerechnet in der gemeinsamen Geometrie (auch die Arbeitsflaeche dreht so).
+                If Not MaskGradientHandles.RotateAxis(c, value, m.SourceWidthPixels, m.SourceHeightPixels) Then Return
                 CommitActiveMaskComponent(c)
                 PublishGradientOverlay(m)
                 SchedulePreviewUpdate()

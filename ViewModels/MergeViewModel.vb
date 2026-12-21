@@ -156,6 +156,10 @@ Namespace ViewModels
         ''' wie im Editor.</summary>
         Public Property ActiveComponentIndex As Integer = -1
 
+        ''' <summary>Das Bild, an dem "Kante verfeinern" die Maske fuehrt, auf dem Maskenraster;
+        ''' Nothing, solange der Regler nicht gezogen wurde.</summary>
+        Public Property EdgeGuide As SkiaSharp.SKBitmap
+
         ''' <summary>Die Maske dieser Aufnahme (Stufe V4) als Raster, Nothing ohne. Sie entsteht aus
         ''' <see cref="Shape"/>; ein Lauf bekommt eine Kopie.</summary>
         Public Property Mask As MergeShotMask
@@ -652,7 +656,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(ShotCaption))
                 RaiseSelectedMaskChanged()
                 RefreshMaskComponentRows()
-                Me.RaisePropertyChanged(NameOf(GradientGeometry))
+                RaiseGradientSettingsChanged()
                 UpdateMaskOverlay()
                 Dim ignored = LoadShotPreviewAsync(value)
             End Set
@@ -976,6 +980,10 @@ Namespace ViewModels
                                                                                 pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel)))
             If generation <> _loadGeneration Then Return
             _check = check
+            For Each oldRow In Rows
+                oldRow.EdgeGuide?.Dispose()
+                oldRow.EdgeGuide = Nothing
+            Next
             Rows.Clear()
             ClearShotCache()
             SyncLock _previewFramesLock
@@ -1481,6 +1489,8 @@ Namespace ViewModels
             MaskRectangle = 6
             MaskLasso = 7
             MaskColor = 8
+            ''' <summary>Objekt per Klick wie die Objektauswahl des Editors; ALT nimmt das Objekt weg.</summary>
+            MaskObject = 9
         End Enum
 
         ''' <summary>Die laengere Seite des Maskenrasters: genug fuer einen Pinsel, klein genug, dass ein
@@ -1517,8 +1527,9 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsMaskRectangleActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskLassoActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskColorActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskObjectActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskOverlayVisible))
-                Me.RaisePropertyChanged(NameOf(GradientGeometry))
+                RaiseGradientSettingsChanged()
             End Set
         End Property
 
@@ -1581,6 +1592,12 @@ Namespace ViewModels
         Public ReadOnly Property IsMaskColorActive As Boolean
             Get
                 Return _stageTool = MergeStageTool.MaskColor
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskObjectActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskObject
             End Get
         End Property
 
@@ -1806,7 +1823,17 @@ Namespace ViewModels
             Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
             Dim values As Single()
             Using raster = ImageProcessor.BuildCombinedMaskRaster(shape, w, h)
-                values = If(MergeMaskSources.ToValues(raster, w, h), New Single(w * h - 1) {})
+                ' Kante verfeinern wie im Editor: derselbe Filter auf der fertigen Maske, gefuehrt am
+                ' gemerkten Bild; ohne Fuehrung oder bei 0 bleibt die Maske, wie sie ist.
+                Dim cells = EdgeRefineCells(shape)
+                Dim refined As SkiaSharp.SKBitmap = Nothing
+                If raster IsNot Nothing AndAlso cells > 0 AndAlso row.EdgeGuide IsNot Nothing AndAlso
+                   row.EdgeGuide.Width = w AndAlso row.EdgeGuide.Height = h Then
+                    refined = ImageProcessor.RefineMaskWithGuide(raster, row.EdgeGuide, cells, protectInterior:=True)
+                End If
+                Using refined
+                    values = If(MergeMaskSources.ToValues(If(refined, raster), w, h), New Single(w * h - 1) {})
+                End Using
             End Using
             If row.Mask Is Nothing OrElse row.Mask.Width <> w OrElse row.Mask.Height <> h Then
                 row.Mask = New MergeShotMask With {.Width = w, .Height = h, .Values = values}
@@ -1818,6 +1845,7 @@ Namespace ViewModels
 
         ''' <summary>Merkt den Stand der Maske der Aufnahme fuer Rueckgaengig.</summary>
         Private Sub PushMaskUndo(row As MergeShotRow)
+            _sliderUndoKey = ""
             _maskUndo.Add((row, row.Shape?.Clone(), row.ActiveComponentIndex))
             While _maskUndo.Count > MaskUndoDepth
                 _maskUndo.RemoveAt(0)
@@ -1828,7 +1856,7 @@ Namespace ViewModels
         Private Sub AfterShapeChange(row As MergeShotRow, Optional refreshPreview As Boolean = True)
             RebuildMask(row)
             RefreshMaskComponentRows()
-            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+            RaiseGradientSettingsChanged()
             RaiseSelectedMaskChanged()
             UpdateMaskOverlay()
             Me.RaisePropertyChanged(NameOf(HasAnyMask))
@@ -1968,6 +1996,7 @@ Namespace ViewModels
         ''' Loeschen).</summary>
         Public Sub UndoMask()
             If _maskUndo.Count = 0 OrElse _isRunning Then Return
+            _sliderUndoKey = ""
             Dim last = _maskUndo(_maskUndo.Count - 1)
             _maskUndo.RemoveAt(_maskUndo.Count - 1)
             last.Row.Shape = last.Shape?.Clone()
@@ -2030,7 +2059,7 @@ Namespace ViewModels
                 StageTool = If(component.IsRadialGradient, MergeStageTool.MaskRadial, MergeStageTool.MaskLinear)
             End If
             RefreshMaskComponentRows()
-            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+            RaiseGradientSettingsChanged()
         End Sub
 
         Public Sub RemoveMaskComponent(index As Integer)
@@ -2091,6 +2120,71 @@ Namespace ViewModels
         Private _gradientMoveStart, _gradientMoveEnd As (X As Double, Y As Double)
         Private _gradientMoveBrush As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)
 
+        ' ── Kante verfeinern (gemeinsames Steuerelement MaskEdgeRefineSettings) ─────
+        ' Wie im Editor ein Wert der Maske (ImageMask.EdgeRefineRadius, Bildpunkte der Quelle, 0 bis
+        ' 128) und derselbe Fuehrungsfilter (ImageProcessor.RefineMaskWithGuide, Inneres geschuetzt).
+        ' Gefuehrt wird am gezeigten Bild wie bei Farbe, Helligkeit, Motiv und Tiefe: beim Ziehen des
+        ' Reglers wird es auf das Maskenraster gebracht und an der Aufnahme gemerkt (EdgeGuide).
+
+        ''' <summary>Wie im Editor: nur, wenn die Maske etwas anderes als Verlaeufe traegt (ein reiner
+        ''' Verlauf hat keine Kante, der etwas folgen koennte).</summary>
+        Public ReadOnly Property ShowMaskEdgeRefine As Boolean
+            Get
+                Dim shape = _selectedRow?.Shape
+                Return IsMaskToolActive AndAlso shape IsNot Nothing AndAlso shape.GetComponents().Any(Function(c) Not c.IsGradient)
+            End Get
+        End Property
+
+        Public Property MaskEdgeRefine As Double
+            Get
+                Return If(_selectedRow?.Shape?.EdgeRefineRadius, 0.0)
+            End Get
+            Set(value As Double)
+                Dim row = _selectedRow
+                Dim shape = row?.Shape
+                If shape Is Nothing OrElse _isRunning Then Return
+                Dim clamped = Math.Round(Math.Max(0, Math.Min(ImageProcessor.MaskEdgeRefineMaxPixels, value)))
+                If Math.Abs(shape.EdgeRefineRadius - clamped) < 0.0001 Then Return
+                Dim key = row.Source.Path & "|edge"
+                If key <> _sliderUndoKey Then
+                    PushMaskUndo(row)
+                    ' Die Fuehrung kommt beim ersten Zug am Regler vom gezeigten Bild.
+                    CaptureEdgeGuide(row)
+                End If
+                _sliderUndoKey = key
+                shape.EdgeRefineRadius = clamped
+                RebuildMask(row)
+                UpdateMaskOverlay()
+                Me.RaisePropertyChanged(NameOf(MaskEdgeRefine))
+                Me.RaisePropertyChanged(NameOf(HasAnyMask))
+                SchedulePreviewRefresh()
+            End Set
+        End Property
+
+        ''' <summary>Das gezeigte Bild (Ergebnis, sonst die Aufnahme links) auf dem Maskenraster als
+        ''' Fuehrung der Kante.</summary>
+        Private Sub CaptureEdgeGuide(row As MergeShotRow)
+            Dim shape = row?.Shape
+            If shape Is Nothing Then Return
+            Using source = MaskSourceImage()
+                If source Is Nothing Then Return
+                Dim guide As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(shape.SourceWidthPixels, shape.SourceHeightPixels,
+                                                                              SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+                source.ScalePixels(guide, New SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.Linear))
+                row.EdgeGuide?.Dispose()
+                row.EdgeGuide = guide
+            End Using
+        End Sub
+
+        ''' <summary>Der Radius in Punkten des Maskenrasters: der Regler meint Punkte der Quelle.</summary>
+        Private Function EdgeRefineCells(shape As ImageMask) As Integer
+            Dim usable = _check?.Sources.FirstOrDefault(Function(s) s.Supported)
+            Dim sourceLong = If(usable Is Nothing, 0, Math.Max(usable.Width, usable.Height))
+            Dim gridLong = Math.Max(shape.SourceWidthPixels, shape.SourceHeightPixels)
+            If sourceLong <= 0 OrElse shape.EdgeRefineRadius <= 0 Then Return 0
+            Return Math.Max(1, CInt(Math.Round(Math.Min(ImageProcessor.MaskEdgeRefineMaxPixels, shape.EdgeRefineRadius) * gridLong / sourceLong)))
+        End Function
+
         ''' <summary>Der bediente Bestandteil der gewaehlten Aufnahme, wenn er ein Verlauf ist und ein
         ''' Maskenwerkzeug aktiv ist: Start X/Y, Ende X/Y in Prozent des Bildes, Stauchung, Uebergang,
         ''' 1 = radial, 1 = umgekehrt; der Aufbau von EditorViewModel.GradientGeometry (die Arbeitsflaeche
@@ -2108,6 +2202,136 @@ Namespace ViewModels
                                      If(c.IsRadialGradient, 1.0, 0.0), If(c.Inverted, 1.0, 0.0)}
             End Get
         End Property
+
+        ' ── Regler des bedienten Verlaufs (gemeinsames Steuerelement GradientMaskSettings) ──
+        ' Dieselben Eigenschaften wie im Editor; geaendert wird der bediente Bestandteil der gewaehlten
+        ' Aufnahme. Ein Zug am Regler ist EIN Schritt fuer Rueckgaengig.
+
+        Private _sliderUndoKey As String = ""
+
+        ''' <summary>Die Regler gelten mit den beiden Verlaufswerkzeugen.</summary>
+        Public ReadOnly Property ShowGradientControls As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskLinear OrElse _stageTool = MergeStageTool.MaskRadial
+            End Get
+        End Property
+
+        Private Function ActiveGradient() As MaskComponent
+            Dim row = _selectedRow
+            Dim c = ComponentCopyAt(row?.Shape, ActiveComponentIndexOf(row))
+            Return If(c IsNot Nothing AndAlso c.IsGradient, c, Nothing)
+        End Function
+
+        Public ReadOnly Property HasSelectedGradientMask As Boolean
+            Get
+                Return ActiveGradient() IsNot Nothing
+            End Get
+        End Property
+
+        Public ReadOnly Property ShowRadialRatioControl As Boolean
+            Get
+                Dim c = ActiveGradient()
+                If c IsNot Nothing Then Return c.IsRadialGradient
+                Return _stageTool = MergeStageTool.MaskRadial
+            End Get
+        End Property
+
+        Public Property GradientFeatherPercent As Double
+            Get
+                Return If(ActiveGradient()?.GradientFeatherPercent, MergeMaskSources.DefaultGradientFeatherPercent)
+            End Get
+            Set(value As Double)
+                Dim v = Math.Max(0.0, Math.Min(100.0, value))
+                ChangeActiveGradient(NameOf(GradientFeatherPercent), Function(c)
+                                                                        If Math.Abs(c.GradientFeatherPercent - v) <= 0.0001 Then Return False
+                                                                        c.GradientFeatherPercent = v
+                                                                        Return True
+                                                                    End Function)
+            End Set
+        End Property
+
+        Public Property GradientRadiusRatio As Double
+            Get
+                Return If(ActiveGradient()?.GradientRadiusRatio, 1.0)
+            End Get
+            Set(value As Double)
+                Dim v = Math.Max(MaskGradientHandles.MinRadiusRatio, Math.Min(MaskGradientHandles.MaxRadiusRatio, value))
+                ChangeActiveGradient(NameOf(GradientRadiusRatio), Function(c)
+                                                                     If Math.Abs(c.GradientRadiusRatio - v) <= 0.0001 Then Return False
+                                                                     c.GradientRadiusRatio = v
+                                                                     Return True
+                                                                 End Function)
+            End Set
+        End Property
+
+        Public Property GradientInverted As Boolean
+            Get
+                Dim c = ActiveGradient()
+                Return c IsNot Nothing AndAlso c.Inverted
+            End Get
+            Set(value As Boolean)
+                ChangeActiveGradient(NameOf(GradientInverted), Function(c)
+                                                                  If c.Inverted = value Then Return False
+                                                                  c.Inverted = value
+                                                                  Return True
+                                                              End Function)
+            End Set
+        End Property
+
+        Public Property GradientAngleDegrees As Double
+            Get
+                Dim shape = _selectedRow?.Shape
+                Dim c = ActiveGradient()
+                If shape Is Nothing OrElse c Is Nothing Then Return 0
+                Return MaskGradientHandles.AxisAngleDegrees(c, shape.SourceWidthPixels, shape.SourceHeightPixels)
+            End Get
+            Set(value As Double)
+                Dim shape = _selectedRow?.Shape
+                If shape Is Nothing Then Return
+                ChangeActiveGradient(NameOf(GradientAngleDegrees), Function(c)
+                                                                      If Math.Abs(MaskGradientHandles.AxisAngleDegrees(c, shape.SourceWidthPixels, shape.SourceHeightPixels) - value) < 0.5 Then Return False
+                                                                      Return MaskGradientHandles.RotateAxis(c, value, shape.SourceWidthPixels, shape.SourceHeightPixels)
+                                                                  End Function)
+            End Set
+        End Property
+
+        ''' <summary>Aendert den bedienten Verlauf ueber <paramref name="change"/> (True = geaendert):
+        ''' Rueckgaengig einmal je Regler und Bestandteil, dann Raster, Griffe und Vorschau.</summary>
+        Private Sub ChangeActiveGradient(propertyName As String, change As Func(Of MaskComponent, Boolean))
+            Dim row = _selectedRow
+            If row?.Shape Is Nothing OrElse _isRunning Then Return
+            Dim index = ActiveComponentIndexOf(row)
+            Dim c = ComponentCopyAt(row.Shape, index)
+            If c Is Nothing OrElse Not c.IsGradient Then Return
+            Dim key = row.Source.Path & "|" & index.ToString(CultureInfo.InvariantCulture) & "|" & propertyName
+            Dim undoBefore = _maskUndo.Count
+            If key <> _sliderUndoKey Then PushMaskUndo(row)
+            If Not change(c) Then
+                If _maskUndo.Count > undoBefore Then _maskUndo.RemoveAt(_maskUndo.Count - 1)
+                Return
+            End If
+            _sliderUndoKey = key
+            CommitComponent(row.Shape, index, c)
+            RebuildMask(row)
+            UpdateMaskOverlay()
+            Me.RaisePropertyChanged(propertyName)
+            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+            Me.RaisePropertyChanged(NameOf(HasAnyMask))
+            SchedulePreviewRefresh()
+        End Sub
+
+        Private Sub RaiseGradientSettingsChanged()
+            Me.RaisePropertyChanged(NameOf(ShowGradientControls))
+            Me.RaisePropertyChanged(NameOf(HasSelectedGradientMask))
+            Me.RaisePropertyChanged(NameOf(ShowRadialRatioControl))
+            Me.RaisePropertyChanged(NameOf(GradientFeatherPercent))
+            Me.RaisePropertyChanged(NameOf(GradientRadiusRatio))
+            Me.RaisePropertyChanged(NameOf(GradientInverted))
+            Me.RaisePropertyChanged(NameOf(GradientAngleDegrees))
+            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+            Me.RaisePropertyChanged(NameOf(ShowMaskEdgeRefine))
+            Me.RaisePropertyChanged(NameOf(MaskEdgeRefine))
+        End Sub
 
         ''' <summary>Trifft der Druckpunkt (Prozent des Bildes) einen Griff des bedienten Verlaufs, beginnt
         ''' dessen Zug (Treffertest wie im Editor). False = kein Griff.</summary>
@@ -2181,7 +2405,7 @@ Namespace ViewModels
             CommitComponent(row.Shape, index, component)
             RebuildMask(row)
             UpdateMaskOverlay()
-            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+            RaiseGradientSettingsChanged()
         End Sub
 
         ''' <summary>Ende des Griff-Zugs: Liste und Vorschau nachziehen.</summary>
@@ -2471,6 +2695,67 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Farbe: ein Klick nimmt alles in der Farbe dieser Stelle am gezeigten Bild.</summary>
+        ''' <summary>Der Klick der Ansicht: startet <see cref="ApplyObjectAtAsync"/> und protokolliert Fehler.</summary>
+        Public Async Sub StartObjectAt(u As Double, v As Double, subtract As Boolean)
+            Try
+                Await ApplyObjectAtAsync(u, v, subtract)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.ObjectMask", ex)
+            End Try
+        End Sub
+
+        ' Objekt per Klick: die Einbettung des gezeigten Bildes, gemerkt solange dasselbe Bild gezeigt wird.
+        Private _objectEmbedding As SubjectMaskService.Einbettung
+        Private _objectEmbeddingSource As Bitmap
+
+        ''' <summary>Objekt per Klick wie die Objektauswahl des Editors: das Objekt unter der Stelle am
+        ''' gezeigten Bild (Ergebnis, sonst die Aufnahme links) kommt als Bestandteil auf die Maske, in
+        ''' der Verknuepfung, mit <paramref name="subtract"/> (ALT) abgezogen. Das Bild wird einmal
+        ''' kodiert und gemerkt. Ohne Modell sagt die Statuszeile, was fehlt.</summary>
+        Public Async Function ApplyObjectAtAsync(u As Double, v As Double, Optional subtract As Boolean = False) As Task(Of Boolean)
+            If _selectedRow Is Nothing OrElse _isRunning OrElse _isMaskBusy Then Return False
+            If Not SubjectMaskService.Available Then
+                StatusText = LocalizationService.T("Für diese Maske fehlt das Modell. In den Einstellungen unter Modelle laden.")
+                Return False
+            End If
+            Dim shown = If(_resultBitmap, _shotBitmap)
+            If shown Is Nothing Then
+                StatusText = LocalizationService.T("Für diese Maske zuerst ein Ergebnis oder eine Aufnahme zeigen.")
+                Return False
+            End If
+            Dim grid = MaskGrid()
+            Dim mode = If(subtract, "Subtract", _maskCombineMode)
+            IsMaskBusy = True
+            Dim part As Single() = Nothing
+            Try
+                Dim embedding = If(_objectEmbeddingSource Is shown, _objectEmbedding, Nothing)
+                If embedding Is Nothing Then
+                    StatusText = LocalizationService.T("Bild wird für die Objektauswahl gelesen…")
+                    Dim source = ToSkBitmap(shown)
+                    embedding = Await Task.Run(Function()
+                                                   Using source
+                                                       Return MergeMaskSources.EncodeForObjects(source)
+                                                   End Using
+                                               End Function)
+                    If embedding Is Nothing Then
+                        StatusText = LocalizationService.T("Objektauswahl nicht möglich")
+                        Return False
+                    End If
+                    _objectEmbedding = embedding
+                    _objectEmbeddingSource = shown
+                End If
+                part = Await Task.Run(Function() MergeMaskSources.ObjectAt(embedding, u, v, grid.Width, grid.Height))
+            Finally
+                IsMaskBusy = False
+            End Try
+            If part Is Nothing OrElse Not part.Any(Function(value) value > 0.0F) Then
+                StatusText = LocalizationService.T("An dieser Stelle wurde kein Objekt gefunden")
+                Return False
+            End If
+            StatusText = ""
+            Return ApplyMaskPart(part, mode, MaskComponentKinds.Object)
+        End Function
+
         Public Function ApplyColorAt(u As Double, v As Double) As Boolean
             If _stageTool <> MergeStageTool.MaskColor OrElse _selectedRow Is Nothing OrElse _isRunning Then Return False
             Using source = MaskSourceImage()
@@ -2682,7 +2967,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanMerge))
             RaiseSelectedMaskChanged()
             RefreshMaskComponentRows()
-            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+            RaiseGradientSettingsChanged()
             UpdateMaskOverlay()
             StatusText = String.Format(LocalizationService.T("{0} zurückgeholt."), checkpoint.Title)
             If _selectedRow IsNot Nothing Then

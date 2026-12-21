@@ -42,7 +42,8 @@
   lining up the others again. Masks painted per shot decide where a shot is preferred, avoided or
   only gives its fine detail, made with the editor's mask tools: brush, gradients, rectangle, lasso,
   color, subject, background, brightness and depth, and a mask can also lighten or darken only. As in
-  the editor, the parts of a mask are listed and gradients keep their handles. A
+  the editor, the parts of a mask are listed, gradients keep their handles and sliders, the edge can
+  be refined and an object can be picked with a click. A
   focus stack can also take exactly one shot per area. Every result stays in a list of intermediate
   states for the session, and one click brings it back with the masks and settings it was made with.
 

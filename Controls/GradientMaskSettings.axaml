@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Controls.GradientMaskSettings">
+    <!-- Die Regler des bedienten Verlaufs (Uebergang, Stauchung, Winkel, Umkehren), gemeinsam fuer das
+         Maskenpanel des Editors und die Masken je Aufnahme der Arbeitsflaeche zum Zusammenfuegen. Beide
+         ViewModels bieten dieselben Eigenschaften an: HasSelectedGradientMask, GradientFeatherPercent,
+         ShowRadialRatioControl, GradientRadiusRatio, GradientAngleDegrees, GradientInverted. -->
+    <StackPanel Spacing="8">
+        <TextBlock Text="Im Bild ziehen, um den Verlauf aufzuspannen. Die Griffe bleiben danach greifbar."
+                   Foreground="{DynamicResource FP.Text.Secondary}"
+                   FontSize="{DynamicResource FP.Font.Small}"
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding !HasSelectedGradientMask}" />
+        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+            <TextBlock Text="Übergang" Foreground="{DynamicResource FP.Text.Secondary}"
+                       VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                       ToolTip.Tip="Wie weit der Verlauf zwischen voller und keiner Wirkung ausläuft. Klein = harte Kante, gross = sanft über die ganze Strecke" />
+            <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100"
+                               DefaultValue="50"
+                               Value="{Binding GradientFeatherPercent}" Margin="0,0" />
+            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                     Value="{Binding GradientFeatherPercent, Mode=TwoWay}"
+                                     Minimum="0" Maximum="100" Increment="1"
+                                     FormatString="F0" />
+        </Grid>
+        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+              IsVisible="{Binding ShowRadialRatioControl}">
+            <TextBlock Text="Stauchung" Foreground="{DynamicResource FP.Text.Secondary}"
+                       VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                       ToolTip.Tip="Verhältnis der beiden Halbachsen: 1,00 ist ein Kreis, darunter wird die Ellipse flach" />
+            <icons:RoundSlider Grid.Column="1" Minimum="0.05" Maximum="4"
+                               DefaultValue="1"
+                               Value="{Binding GradientRadiusRatio}" Margin="0,0" />
+            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                     Value="{Binding GradientRadiusRatio, Mode=TwoWay}"
+                                     Minimum="0.05" Maximum="4" Increment="0.05"
+                                     FormatString="F2" />
+        </Grid>
+        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+              IsVisible="{Binding HasSelectedGradientMask}">
+            <TextBlock Text="Winkel" Foreground="{DynamicResource FP.Text.Secondary}"
+                       VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+            <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="360"
+                               DefaultValue="0"
+                               Value="{Binding GradientAngleDegrees}" Margin="0,0" />
+            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                     Value="{Binding GradientAngleDegrees, Mode=TwoWay}"
+                                     Minimum="0" Maximum="360" Increment="1"
+                                     FormatString="F0" />
+        </Grid>
+        <CheckBox Content="Wirkung umkehren"
+                  IsChecked="{Binding GradientInverted}"
+                  FontSize="{DynamicResource FP.Font.Small}"
+                  ToolTip.Tip="Tauscht gedeckte und freie Seite - beim radialen Verlauf wirkt die Maske dann aussen statt innen" />
+    </StackPanel>
+</UserControl>

@@ -323,6 +323,21 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+                <!-- Objekt per Klick, die Objektauswahl des Editors (MergeMaskSources.ObjectAt); ALT und
+                     Klick nimmt das Objekt weg, wie dort. -->
+                <Button x:Name="MergeToolMaskObject" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Objekt im Bild anklicken, die Maske entsteht von selbst."
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskObject"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskObjectActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cursor-click.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Objekt" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
             </ScrollViewer>
         </Border>
@@ -540,6 +555,11 @@
                                            FontSize="{DynamicResource FP.Font.Small}" />
                                 <icons:MaskComponentList Rows="{Binding MaskComponentRows}" />
                             </StackPanel>
+                            <!-- Die Regler des bedienten Verlaufs, dasselbe Steuerelement wie im Editor. -->
+                            <icons:GradientMaskSettings x:Name="MergeGradientSettings" IsVisible="{Binding ShowGradientControls}" />
+                            <!-- Kante verfeinern, dasselbe Steuerelement wie im Editor (sichtbar ueber
+                                 ShowMaskEdgeRefine, also wenn die Maske mehr als Verlaeufe traegt). -->
+                            <icons:MaskEdgeRefineSettings x:Name="MergeEdgeRefine" />
                             <!-- Verknuepfung des naechsten Bestandteils wie im Editor; der Pinsel malt in den
                                  bedienten Bestandteil, der Radierer nimmt aus ihm. -->
                             <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding !IsMaskPaintActive}">

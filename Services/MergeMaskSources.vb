@@ -118,6 +118,27 @@ Namespace Services
             End Using
         End Function
 
+        ''' <summary>Das gezeigte Bild einmal durch den Kodierer der Objektauswahl des Editors
+        ''' (<see cref="SubjectMaskService.Kodiere"/>); Nothing ohne Modell. Teuer, gehoert gemerkt.</summary>
+        Public Shared Function EncodeForObjects(image As SKBitmap) As SubjectMaskService.Einbettung
+            If image Is Nothing OrElse Not SubjectMaskService.Available Then Return Nothing
+            Return SubjectMaskService.Kodiere(image)
+        End Function
+
+        ''' <summary>Das Objekt unter einer Stelle (Anteile des Bildes), wie ein Klick der Objektauswahl
+        ''' im Editor: ein Punkt, der dazugehoert, Kante, Umfang und Koernung wie dort ab Werk
+        ''' (<see cref="SubjectMaskService.MaskFor"/>). Nothing ohne Modell oder ohne Objekt.</summary>
+        Public Shared Function ObjectAt(embedding As SubjectMaskService.Einbettung, u As Double, v As Double,
+                                        width As Integer, height As Integer) As Single()
+            If embedding Is Nothing OrElse embedding.SourceWidth <= 0 OrElse embedding.SourceHeight <= 0 Then Return Nothing
+            Dim points As New List(Of SubjectMaskService.Point) From {
+                New SubjectMaskService.Point(u * embedding.SourceWidth, v * embedding.SourceHeight, True)}
+            Using mask = SubjectMaskService.MaskFor(embedding, points)
+                If mask Is Nothing Then Return Nothing
+                Return Scaled(mask, width, height)
+            End Using
+        End Function
+
         ''' <summary>Alles zwischen zwei Tiefen (0 fern bis 100 nah) am gezeigten Bild; Nothing ohne Modell.</summary>
         Public Shared Function DepthRange(image As SKBitmap, fromPercent As Double, toPercent As Double, featherPercent As Double,
                                           width As Integer, height As Integer) As Single()
@@ -160,7 +181,7 @@ Namespace Services
             Return values
         End Function
 
-        Friend Shared Function FromValues(values As Single(), width As Integer, height As Integer) As SKBitmap
+        Public Shared Function FromValues(values As Single(), width As Integer, height As Integer) As SKBitmap
             Dim raster As New SKBitmap(New SKImageInfo(width, height, SKColorType.Alpha8, SKAlphaType.Premul))
             Dim stride = raster.RowBytes
             Dim bytes(stride * height - 1) As Byte
