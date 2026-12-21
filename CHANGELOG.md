@@ -65,6 +65,9 @@
   editor are now 40 points high, and every footer is 34 points high. The buttons inside are a
   little smaller and sit centered with some room around them, so the photo gets more space.
 
+- **A tidier gallery sidebar.** Tabs, searches, the folder tree, the buttons at the bottom and the
+  free space bar now line up along the same edges, with less empty room at the sides.
+
 - **Settings and Manage people have a button bar at the top.** Like the other views, both now start
   with a bar and no longer have a footer. In the settings it holds a home button, the search field
   across the free space, and Reset to defaults, Cancel and Save, with Save on the right; the home

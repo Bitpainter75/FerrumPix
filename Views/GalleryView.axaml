@@ -15,6 +15,11 @@
              PointerReleased="OnGlobalPointerReleased">
 
     <UserControl.Resources>
+        <!-- Der seitliche Rand der linken Seitenleiste, für alle ihre Teile derselbe: Reiter,
+             Suchlisten, Bäume, die Knöpfe unten und der Balken des freien Speichers stehen an
+             denselben Kanten. Er sitzt einmal als Polsterung am Rahmen der Leiste; die Teile
+             darin tragen seitlich keinen eigenen Rand. -->
+        <Thickness x:Key="GallerySidebarInset">10,0</Thickness>
         <!-- Die Kopfzeile einer Gruppe. Sie steht HIER und nicht in der Kachelvorlage, weil sie im
              Raster nie vorkommt: als Teil der Kachel entstand sie in jedem Element, nur um
              unsichtbar zu bleiben. Gebaut wird sie nur fuer ein Element, das wirklich eine
@@ -1567,7 +1572,8 @@
         </Border>
 
         <!-- Sichtbarkeit setzt GalleryView.ApplySidebarColumns, zusammen mit der Breite der Spalte. -->
-        <Border x:Name="FolderSidebarBorder" Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" Classes="sidebar">
+        <Border x:Name="FolderSidebarBorder" Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" Classes="sidebar"
+                Padding="{StaticResource GallerySidebarInset}">
             <Grid RowDefinitions="Auto,*,Auto">
                 <!-- Navigations-Tabs: Ordner / Immich / Favoriten. Der Immich-Tab existiert nur,
                      wenn Immich hinterlegt ist (HasImmich); faellt die Konfiguration weg, springt die
@@ -1576,8 +1582,8 @@
                 <!-- Reiter LINKSBUENDIG in einer Reihe statt in gleich breiten Spalten. Mit Spalten
                      hielt eine ausgeblendete Quelle ihren Platz: fehlte Immich oder Nextcloud, klaffte
                      eine Luecke und "Favoriten" stand weit rechts. Die Reihe schiebt zusammen. -->
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14"
-                            HorizontalAlignment="Left" Margin="24,22,24,4">
+                <StackPanel x:Name="GallerySidebarTabs" Grid.Row="0" Orientation="Horizontal" Spacing="14"
+                            HorizontalAlignment="Left" Margin="0,22,0,4">
                     <Button Classes="sidebar-tab"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Favorites"
                             Classes.active="{Binding IsFavoritesTab}">
@@ -1605,7 +1611,7 @@
                 <!-- ORDNER-TAB: eigene Suchlisten oben, Ordnerbaum darunter. Die Suchliste waechst
                      mit ihren Eintraegen, aber nur bis 260 px und scrollt danach intern - der Baum
                      darunter darf nie aus dem sichtbaren Bereich gedraengt werden. -->
-                <Grid Grid.Row="1" Margin="24,8,12,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,8,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsFoldersTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -1776,7 +1782,7 @@
                 </Grid>
 
                 <!-- IMMICH-TAB: Immich-Suchlisten oben, Immich-Baum (Alle Fotos/Alben/Personen/Orte) darunter. -->
-                <Grid Grid.Row="1" Margin="24,8,12,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,8,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsImmichTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -1923,7 +1929,7 @@
                      Stichwörter und Papierkorb. Aufbau wie im Immich-Tab. Eine Suchliste fragt NICHT
                      Memories (das kennt keine Textsuche), sondern die gemeinsame Suche von Nextcloud
                      selbst - siehe NextcloudService. -->
-                <Grid Grid.Row="1" Margin="24,8,12,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,8,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsNextcloudTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -2045,7 +2051,7 @@
                 </Grid>
 
                 <!-- FAVORITEN-TAB: gemischte Liste aus Ordnern, Immich-Zielen und Suchlisten. -->
-                <Grid Grid.Row="1" Margin="24,8,12,0" RowDefinitions="Auto,*"
+                <Grid Grid.Row="1" Margin="0,8,0,0" RowDefinitions="Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsFavoritesTab}">
                     <TextBlock Grid.Row="0" Text="Favoriten" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -2139,7 +2145,7 @@
                     </Panel>
                 </Grid>
 
-                <StackPanel Grid.Row="2" Margin="24,18,24,21" Spacing="9">
+                <StackPanel x:Name="GallerySidebarActions" Grid.Row="2" Margin="0,18,0,21" Spacing="9">
                     <!-- Personen verwalten steht ÜBER den Einstellungen, weil es keine Einstellung
                          ist: hier arbeitet man am Bestand, so wie beim Ordnen und Bewerten. Der
                          Knopf erscheint nur mit eingeschalteter Erkennung - ohne sie führte er in
@@ -2277,8 +2283,13 @@
                     <TextBlock Text="{Binding StorageFreeText}"
                                Foreground="{DynamicResource FP.Text.Muted}"
                                FontSize="{DynamicResource FP.Font.Small}"/>
-                    <ProgressBar Value="{Binding StorageFillPercent}"
+                    <!-- MinWidth 0: das Thema gibt dem Balken 200 als Mindestbreite. In der
+                         schmalen Leiste ragte er damit beidseitig über die Knöpfe hinaus; so
+                         steht er immer an denselben Kanten wie sie. -->
+                    <ProgressBar x:Name="GallerySidebarStorageBar"
+                                 Value="{Binding StorageFillPercent}"
                                  Minimum="0" Maximum="100"
+                                 MinWidth="0"
                                  Height="4"
                                  CornerRadius="2"
                                  Foreground="{DynamicResource FP.Accent}"
