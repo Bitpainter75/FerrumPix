@@ -1641,7 +1641,9 @@ Namespace ViewModels
                     Dim denoiseRequest = If(preview, Nothing, DenoiseRequestForRun())
                     If denoiseRequest IsNot Nothing Then
                         ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
-                        Dim plan = Await Task.Run(Function() MergeDenoise.PlanFor(reference, denoiseRequest))
+                        ' HDR misst die Automatik am ohne Modell gemischten Ausschnitt, der Fokusstapel an der Bezugsaufnahme.
+                        Dim plan = Await Task.Run(Function() If(focusStack, MergeDenoise.PlanFor(reference, denoiseRequest),
+                                                                MergeDenoise.PlanForHdr(paths, reference, denoiseRequest, cancel.Token)))
                         _runDenoiseStrength = plan.Strength
                         If plan.Strength.HasValue Then
                             denoiseNote = plan.Method.KeyText & " " & plan.Strength.Value.ToString("0", CultureInfo.InvariantCulture)
