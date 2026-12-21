@@ -15239,4 +15239,52 @@
   <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
     <value>Não foi possível guardar o estado de trabalho no ficheiro; não poderá ser reaberto em Juntar.</value>
   </data>
+  <data name="Im_Zusammenf_gen_ffnen_55598228" xml:space="preserve">
+    <value>Abrir em Juntar</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_64fca564" xml:space="preserve">
+    <value>Resultado guardado</value>
+  </data>
+  <data name="Diese_Datei_stammt_aus_einer_neueren_Fassung_was_3a3b77c5" xml:space="preserve">
+    <value>Este ficheiro vem de uma versão mais recente; falta o que esta versão não conhece.</value>
+  </data>
+  <data name="Fehlende_Aufnahme_0_2725f37e" xml:space="preserve">
+    <value>Disparo em falta: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_bleibt_in_der_Datei_wirkt_aber_e_18a719b2" xml:space="preserve">
+    <value>A máscara de {0} fica no ficheiro, mas só volta a atuar quando o disparo estiver disponível.</value>
+  </data>
+  <data name="Seit_dem_Speichern_ge_ndert_0_795424ec" xml:space="preserve">
+    <value>Alterado desde que foi guardado: {0}</value>
+  </data>
+  <data name="An_anderem_Ort_gefunden_0_ba6d9c1a" xml:space="preserve">
+    <value>Encontrado noutro local: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_ist_besch_digt_und_fehlt_1743dddd" xml:space="preserve">
+    <value>A máscara de {0} está danificada e em falta.</value>
+  </data>
+  <data name="Die_Maske_von_0_steht_als_festes_Raster_da_ihre__e34e1127" xml:space="preserve">
+    <value>A máscara de {0} aparece como raster fixo; as suas partes já não podem ser editadas.</value>
+  </data>
+  <data name="Die_Bezugsaufnahme_fehlt_als_Bezugsaufnahme_gilt_c36af0a3" xml:space="preserve">
+    <value>Falta o disparo de referência; {0} é agora o disparo de referência.</value>
+  </data>
+  <data name="Pinselquellen_aus_fr_heren_Zwischenst_nden_0_Sie_73e9514a" xml:space="preserve">
+    <value>Fontes de pincel de estados intermédios anteriores: {0}. Estão registadas, mas já não podem ser escolhidas como fonte.</value>
+  </data>
+  <data name="0_von_1_Aufnahmen_gefunden_Das_gespeicherte_Erge_e1923fc1" xml:space="preserve">
+    <value>{0} de {1} disparos encontrados. O resultado guardado está à direita; uma nova execução usa só os disparos encontrados.</value>
+  </data>
+  <data name="F_r_einen_neuen_Lauf_sind_zu_wenige_Aufnahmen_da_da060d26" xml:space="preserve">
+    <value>Há poucos disparos para uma nova execução. O resultado guardado e as suas definições podem ser vistos.</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_ge_ffnet_0_c8be0f01" xml:space="preserve">
+    <value>Resultado guardado aberto: {0}</value>
+  </data>
+  <data name="Der_Arbeitsstand_in_dieser_Datei_ist_besch_digt__636679fc" xml:space="preserve">
+    <value>O estado de trabalho neste ficheiro está danificado e não pode ser lido.</value>
+  </data>
+  <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
+    <value>Este ficheiro não contém um estado de trabalho de Juntar.</value>
+  </data>
 </root>

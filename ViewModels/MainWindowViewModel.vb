@@ -1260,6 +1260,29 @@ Namespace ViewModels
             CurrentMode = AppMode.Merge
         End Function
 
+        ''' <summary>Oeffnet die Arbeitsflaeche aus einem gespeicherten Ergebnis mit Arbeitsstand (Stufe V5).
+        ''' Traegt die Datei keinen oder einen kaputten Arbeitsstand, bleibt alles, wie es ist, und die
+        ''' Statuszeile der Galerie sagt es.</summary>
+        Friend Async Function OpenMergeSessionAsync(resultPath As String) As Task
+            If Merge Is Nothing OrElse String.IsNullOrEmpty(resultPath) Then Return
+            Dim read = Await Task.Run(Function() MergeSessionFile.Read(resultPath))
+            If read.Status <> MergeSessionReadStatus.Ok OrElse read.Session Is Nothing Then
+                If Gallery IsNot Nothing Then
+                    Gallery.StatusText = If(read.Status = MergeSessionReadStatus.Corrupt,
+                        LocalizationService.T("Der Arbeitsstand in dieser Datei ist beschädigt und lässt sich nicht lesen."),
+                        LocalizationService.T("Diese Datei trägt keinen Arbeitsstand des Zusammenfügens."))
+                End If
+                Return
+            End If
+            If CurrentMode = AppMode.Merge Then
+                If Not Await Merge.ConfirmLeaveAsync() Then Return
+            ElseIf CurrentMode <> AppMode.Settings AndAlso CurrentMode <> AppMode.People Then
+                _previousModeBeforeMerge = CurrentMode
+            End If
+            Await Merge.LoadSessionAsync(resultPath, read)
+            CurrentMode = AppMode.Merge
+        End Function
+
         ''' <summary>Zurueck aus der Arbeitsflaeche dorthin, woher man kam (die Galerie).</summary>
         Friend Sub CloseMerge()
             CurrentMode = If(_previousModeBeforeMerge = AppMode.Merge, AppMode.Gallery, _previousModeBeforeMerge)

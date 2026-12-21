@@ -94,6 +94,8 @@ Namespace ViewModels
         Public Property MergeToHdr As ICommand
         ''' <summary>Zu Fokusstapel zusammenfuegen (FocusStackService); nur die Galerie setzt es.</summary>
         Public Property MergeToFocusStack As ICommand
+        ''' <summary>Ein gespeichertes Ergebnis wieder in der Arbeitsflaeche oeffnen (MergeSessionFile); nur die Galerie setzt es.</summary>
+        Public Property OpenInMerge As ICommand
         ''' <summary>Mehrere Reihen zusammenfuegen (MergeSeriesSplitter); nur die Galerie setzt es.</summary>
         Public Property MergeSeries As ICommand
         Public Property Print As ICommand

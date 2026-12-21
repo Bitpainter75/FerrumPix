@@ -255,6 +255,12 @@ Namespace ViewModels
                 AddIfOffered(list, commands.Print, FooterMenuCatalog.Print(commands.Print))
             End If
             If showCollage Then AddIfOffered(list, commands.CreateCollage, FooterMenuCatalog.CreateCollage(commands.CreateCollage))
+            ' Im Zusammenfuegen oeffnen: eine einzelne lokale DNG oder ein TIFF mit Arbeitsstand
+            ' (MergeSessionFile.HasSession liest nur den Kopf und den Anfang des XMP).
+            If isSingle AndAlso first IsNot Nothing AndAlso Not first.IsRemoteAsset AndAlso Not isParentEntry AndAlso
+               MergeSessionFile.HasSession(first.FilePath) Then
+                AddIfOffered(list, commands.OpenInMerge, FooterMenuCatalog.OpenInMerge(commands.OpenInMerge))
+            End If
             If showMergeHdr Then AddIfOffered(list, commands.MergeToHdr, FooterMenuCatalog.MergeToHdr(commands.MergeToHdr))
             If showMergeFocus Then AddIfOffered(list, commands.MergeToFocusStack, FooterMenuCatalog.MergeToFocusStack(commands.MergeToFocusStack))
             If showMergeSeries Then AddIfOffered(list, commands.MergeSeries, FooterMenuCatalog.MergeSeries(commands.MergeSeries))

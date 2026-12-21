@@ -401,10 +401,11 @@ Namespace Services
             For Each old In rdf.ChildNodes.OfType(Of XmlElement)().Where(AddressOf IsOwnDescription).ToList()
                 rdf.RemoveChild(old)
             Next
-            ' Die neue Beschreibung als Text hinter die uebrigen, damit ihr Praefix bleibt, wie es ist.
+            ' Die neue Beschreibung als Text, damit ihr Praefix bleibt, wie es ist; VOR die uebrigen, damit
+            ' die Marke in den ersten Bytes des Pakets steht (HasSession liest nur diese).
             Dim wrapper = document.CreateElement("w")
             wrapper.InnerXml = "<rdf:Description xmlns:rdf=""" & RdfNamespace & """" & description.Substring("<rdf:Description".Length)
-            rdf.AppendChild(wrapper.FirstChild)
+            rdf.PrependChild(wrapper.FirstChild)
             Using writer As New StringWriter(Globalization.CultureInfo.InvariantCulture)
                 Using xml = XmlWriter.Create(writer, New XmlWriterSettings With {.OmitXmlDeclaration = True, .Indent = False})
                     document.Save(xml)
@@ -510,12 +511,17 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Traegt die Datei die Marke? Nur das Feld 700 wird gelesen, nicht der Arbeitsstand.</summary>
+        ''' <summary>Traegt die Datei die Marke? Billig genug fuers Kontextmenue: nur DNG und TIFF, nur das
+        ''' erste Verzeichnis und die ersten <see cref="MarkerProbeBytes"/> des XMP, wo die Marke steht
+        ''' (<see cref="BuildPacket"/> setzt sie nach vorn).</summary>
         Public Shared Function HasSession(path As String) As Boolean
             Try
-                If String.IsNullOrEmpty(path) OrElse Not File.Exists(path) Then Return False
+                If String.IsNullOrEmpty(path) Then Return False
+                Dim extension = IO.Path.GetExtension(path).ToLowerInvariant()
+                If extension <> ".dng" AndAlso extension <> ".tif" AndAlso extension <> ".tiff" Then Return False
+                If Not File.Exists(path) Then Return False
                 Using input = File.OpenRead(path)
-                    Dim layout = ReadLayout(input)
+                    Dim layout = ReadLayout(input, MarkerProbeBytes)
                     If layout?.XmpBytes Is Nothing Then Return False
                     Return Encoding.UTF8.GetString(layout.XmpBytes).Contains(OwnNamespace, StringComparison.Ordinal)
                 End Using
@@ -537,7 +543,12 @@ Namespace Services
             Public XmpBytes As Byte()
         End Class
 
-        Private Shared Function ReadLayout(input As Stream) As TiffLayout
+        ''' <summary>So viele Bytes des XMP liest <see cref="HasSession"/>.</summary>
+        Private Const MarkerProbeBytes As Integer = 4096
+
+        ''' <summary>Liest das erste Verzeichnis; vom XMP hoechstens <paramref name="maxXmpRead"/> Bytes
+        ''' (0: ganz).</summary>
+        Private Shared Function ReadLayout(input As Stream, Optional maxXmpRead As Integer = 0) As TiffLayout
             Dim header(7) As Byte
             If input.Length < 8 OrElse ReadFully(input, header, 8) <> 8 Then Return Nothing
             Dim layout As New TiffLayout With {.FileLength = input.Length}
@@ -572,7 +583,7 @@ Namespace Services
             If ReadFully(input, nextBytes, 4) <> 4 Then Return Nothing
             layout.NextIfd = ToUInt32(nextBytes, 0, layout.LittleEndian)
             If xmpOffset >= 0 AndAlso xmpLength > 0 AndAlso xmpLength <= MaxXmpBytes AndAlso xmpOffset + xmpLength <= input.Length Then
-                Dim xmp(CInt(xmpLength) - 1) As Byte
+                Dim xmp(CInt(If(maxXmpRead > 0, Math.Min(xmpLength, maxXmpRead), xmpLength)) - 1) As Byte
                 input.Position = xmpOffset
                 If ReadFully(input, xmp, xmp.Length) = xmp.Length Then layout.XmpBytes = xmp
             End If

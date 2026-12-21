@@ -15280,4 +15280,52 @@
   <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
     <value>作業状態をファイルに記録できませんでした。合成で再び開くことはできません。</value>
   </data>
+  <data name="Im_Zusammenf_gen_ffnen_55598228" xml:space="preserve">
+    <value>合成で開く</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_64fca564" xml:space="preserve">
+    <value>保存した結果</value>
+  </data>
+  <data name="Diese_Datei_stammt_aus_einer_neueren_Fassung_was_3a3b77c5" xml:space="preserve">
+    <value>このファイルは新しいバージョンで作成されました。このバージョンが知らない内容は含まれません。</value>
+  </data>
+  <data name="Fehlende_Aufnahme_0_2725f37e" xml:space="preserve">
+    <value>見つからないショット: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_bleibt_in_der_Datei_wirkt_aber_e_18a719b2" xml:space="preserve">
+    <value>{0} のマスクはファイルに残りますが、ショットが戻るまで効果はありません。</value>
+  </data>
+  <data name="Seit_dem_Speichern_ge_ndert_0_795424ec" xml:space="preserve">
+    <value>保存後に変更: {0}</value>
+  </data>
+  <data name="An_anderem_Ort_gefunden_0_ba6d9c1a" xml:space="preserve">
+    <value>別の場所で見つかりました: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_ist_besch_digt_und_fehlt_1743dddd" xml:space="preserve">
+    <value>{0} のマスクは破損しているため使用できません。</value>
+  </data>
+  <data name="Die_Maske_von_0_steht_als_festes_Raster_da_ihre__e34e1127" xml:space="preserve">
+    <value>{0} のマスクは固定ラスターとして表示されます。構成要素は編集できません。</value>
+  </data>
+  <data name="Die_Bezugsaufnahme_fehlt_als_Bezugsaufnahme_gilt_c36af0a3" xml:space="preserve">
+    <value>基準ショットが見つかりません。{0} を基準ショットにしました。</value>
+  </data>
+  <data name="Pinselquellen_aus_fr_heren_Zwischenst_nden_0_Sie_73e9514a" xml:space="preserve">
+    <value>以前の途中経過のブラシソース: {0}。記録されていますが、ソースとしては選択できません。</value>
+  </data>
+  <data name="0_von_1_Aufnahmen_gefunden_Das_gespeicherte_Erge_e1923fc1" xml:space="preserve">
+    <value>{1} 枚中 {0} 枚のショットが見つかりました。保存した結果は右側です。新しい処理では見つかったショットだけを使います。</value>
+  </data>
+  <data name="F_r_einen_neuen_Lauf_sind_zu_wenige_Aufnahmen_da_da060d26" xml:space="preserve">
+    <value>新しい処理にはショットが足りません。保存した結果とその設定は表示できます。</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_ge_ffnet_0_c8be0f01" xml:space="preserve">
+    <value>保存した結果を開きました: {0}</value>
+  </data>
+  <data name="Der_Arbeitsstand_in_dieser_Datei_ist_besch_digt__636679fc" xml:space="preserve">
+    <value>このファイルの作業状態は破損しているため読み込めません。</value>
+  </data>
+  <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
+    <value>このファイルには合成の作業状態が含まれていません。</value>
+  </data>
 </root>

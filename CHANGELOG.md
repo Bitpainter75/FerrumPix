@@ -67,6 +67,11 @@
   leave out a moving subject so that the still background decides how the shots line up.
   The result opens cropped to the area all shots cover, shown as a frame you can adjust; the crop is
   only part of the edits, so the file keeps its full area and the crop can be widened in the editor.
+- **Reopen a merge.** A saved merge result keeps its work state: the shots, the reference shot, the
+  shots left out, the masks, the manual corrections and the settings. Right-click the result in the
+  gallery and choose "Open in Merge" to continue where you left off. Shots that were moved next to
+  the result are found again; shots that are missing or have changed since are named, and their
+  masks stay in the file. Saving after a new run always creates a new file next to the old one.
 
 - **Merge to HDR.** Select an exposure bracket, from a tripod or handheld, or right-click a series
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even

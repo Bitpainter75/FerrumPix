@@ -15284,4 +15284,52 @@
   <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
     <value>작업 상태를 파일에 기록하지 못했습니다. 병합에서 다시 열 수 없습니다.</value>
   </data>
+  <data name="Im_Zusammenf_gen_ffnen_55598228" xml:space="preserve">
+    <value>병합에서 열기</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_64fca564" xml:space="preserve">
+    <value>저장된 결과</value>
+  </data>
+  <data name="Diese_Datei_stammt_aus_einer_neueren_Fassung_was_3a3b77c5" xml:space="preserve">
+    <value>이 파일은 최신 버전에서 만들어졌습니다. 이 버전이 모르는 내용은 빠집니다.</value>
+  </data>
+  <data name="Fehlende_Aufnahme_0_2725f37e" xml:space="preserve">
+    <value>없는 촬영: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_bleibt_in_der_Datei_wirkt_aber_e_18a719b2" xml:space="preserve">
+    <value>{0}의 마스크는 파일에 남아 있지만 촬영 파일이 다시 있어야 적용됩니다.</value>
+  </data>
+  <data name="Seit_dem_Speichern_ge_ndert_0_795424ec" xml:space="preserve">
+    <value>저장 후 변경됨: {0}</value>
+  </data>
+  <data name="An_anderem_Ort_gefunden_0_ba6d9c1a" xml:space="preserve">
+    <value>다른 위치에서 찾음: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_ist_besch_digt_und_fehlt_1743dddd" xml:space="preserve">
+    <value>{0}의 마스크가 손상되어 없습니다.</value>
+  </data>
+  <data name="Die_Maske_von_0_steht_als_festes_Raster_da_ihre__e34e1127" xml:space="preserve">
+    <value>{0}의 마스크는 고정 래스터로 표시되며 구성 요소는 더 이상 편집할 수 없습니다.</value>
+  </data>
+  <data name="Die_Bezugsaufnahme_fehlt_als_Bezugsaufnahme_gilt_c36af0a3" xml:space="preserve">
+    <value>기준 촬영이 없습니다. 이제 {0}이(가) 기준 촬영입니다.</value>
+  </data>
+  <data name="Pinselquellen_aus_fr_heren_Zwischenst_nden_0_Sie_73e9514a" xml:space="preserve">
+    <value>이전 중간 상태의 브러시 소스: {0}. 기록되어 있지만 더 이상 소스로 선택할 수 없습니다.</value>
+  </data>
+  <data name="0_von_1_Aufnahmen_gefunden_Das_gespeicherte_Erge_e1923fc1" xml:space="preserve">
+    <value>{1}개 중 {0}개 촬영을 찾았습니다. 저장된 결과는 오른쪽에 있으며 새 실행은 찾은 촬영만 사용합니다.</value>
+  </data>
+  <data name="F_r_einen_neuen_Lauf_sind_zu_wenige_Aufnahmen_da_da060d26" xml:space="preserve">
+    <value>새 실행에 필요한 촬영이 부족합니다. 저장된 결과와 설정은 볼 수 있습니다.</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_ge_ffnet_0_c8be0f01" xml:space="preserve">
+    <value>저장된 결과를 열었습니다: {0}</value>
+  </data>
+  <data name="Der_Arbeitsstand_in_dieser_Datei_ist_besch_digt__636679fc" xml:space="preserve">
+    <value>이 파일의 작업 상태가 손상되어 읽을 수 없습니다.</value>
+  </data>
+  <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
+    <value>이 파일에는 병합 작업 상태가 없습니다.</value>
+  </data>
 </root>

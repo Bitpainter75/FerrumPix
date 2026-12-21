@@ -3049,6 +3049,17 @@ Namespace Views
             vm?.OpenFocusStackView()
         End Sub
 
+        Public Sub OnContextOpenInMerge(sender As Object, e As RoutedEventArgs)
+            Dim item = GetItemFromSender(sender)
+            Dim vm = GetVm()
+            If item IsNot Nothing AndAlso vm IsNot Nothing AndAlso
+               (vm.SelectedItems Is Nothing OrElse Not vm.SelectedItems.Contains(item)) Then
+                vm.SelectOnly(item)
+                _selectionAnchor = item
+            End If
+            vm?.OpenInMergeView()
+        End Sub
+
         Public Sub OnContextMergeSeries(sender As Object, e As RoutedEventArgs)
             Dim item = GetItemFromSender(sender)
             Dim vm = GetVm()
@@ -3257,6 +3268,7 @@ Namespace Views
                 .MergeToHdr = New DelegateCommand(Sub() OnContextMergeToHdr(Nothing, Nothing)),
                 .MergeToFocusStack = New DelegateCommand(Sub() OnContextMergeToFocusStack(Nothing, Nothing)),
                 .MergeSeries = New DelegateCommand(Sub() OnContextMergeSeries(Nothing, Nothing)),
+                .OpenInMerge = New DelegateCommand(Sub() OnContextOpenInMerge(Nothing, Nothing)),
                 .Print = vm.PrintSelectedCommand,
                 .ReanalyzeAiTags = vm.ReanalyzeAiTagsCommand,
                 .RemoveAiTags = vm.RemoveAiTagsCommand,

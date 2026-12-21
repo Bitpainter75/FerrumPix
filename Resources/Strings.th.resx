@@ -15284,4 +15284,52 @@
   <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
     <value>ไม่สามารถบันทึกสถานะงานลงในไฟล์ได้ จึงเปิดในรวมอีกครั้งไม่ได้</value>
   </data>
+  <data name="Im_Zusammenf_gen_ffnen_55598228" xml:space="preserve">
+    <value>เปิดในรวม</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_64fca564" xml:space="preserve">
+    <value>ผลลัพธ์ที่บันทึกไว้</value>
+  </data>
+  <data name="Diese_Datei_stammt_aus_einer_neueren_Fassung_was_3a3b77c5" xml:space="preserve">
+    <value>ไฟล์นี้มาจากเวอร์ชันที่ใหม่กว่า สิ่งที่เวอร์ชันนี้ไม่รู้จักจะขาดหายไป</value>
+  </data>
+  <data name="Fehlende_Aufnahme_0_2725f37e" xml:space="preserve">
+    <value>ภาพที่ขาดหายไป: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_bleibt_in_der_Datei_wirkt_aber_e_18a719b2" xml:space="preserve">
+    <value>มาสก์ของ {0} ยังอยู่ในไฟล์ แต่จะมีผลอีกครั้งเมื่อมีภาพนั้น</value>
+  </data>
+  <data name="Seit_dem_Speichern_ge_ndert_0_795424ec" xml:space="preserve">
+    <value>เปลี่ยนแปลงตั้งแต่บันทึก: {0}</value>
+  </data>
+  <data name="An_anderem_Ort_gefunden_0_ba6d9c1a" xml:space="preserve">
+    <value>พบในตำแหน่งอื่น: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_ist_besch_digt_und_fehlt_1743dddd" xml:space="preserve">
+    <value>มาสก์ของ {0} เสียหายและขาดหายไป</value>
+  </data>
+  <data name="Die_Maske_von_0_steht_als_festes_Raster_da_ihre__e34e1127" xml:space="preserve">
+    <value>มาสก์ของ {0} แสดงเป็นแรสเตอร์คงที่ แก้ไขส่วนประกอบไม่ได้อีก</value>
+  </data>
+  <data name="Die_Bezugsaufnahme_fehlt_als_Bezugsaufnahme_gilt_c36af0a3" xml:space="preserve">
+    <value>ไม่มีภาพอ้างอิง ตอนนี้ใช้ {0} เป็นภาพอ้างอิง</value>
+  </data>
+  <data name="Pinselquellen_aus_fr_heren_Zwischenst_nden_0_Sie_73e9514a" xml:space="preserve">
+    <value>แหล่งแปรงจากสถานะระหว่างทางก่อนหน้า: {0} มีบันทึกไว้ แต่เลือกเป็นแหล่งไม่ได้อีก</value>
+  </data>
+  <data name="0_von_1_Aufnahmen_gefunden_Das_gespeicherte_Erge_e1923fc1" xml:space="preserve">
+    <value>พบ {0} จาก {1} ภาพ ผลลัพธ์ที่บันทึกไว้อยู่ทางขวา การประมวลผลใหม่จะใช้เฉพาะภาพที่พบ</value>
+  </data>
+  <data name="F_r_einen_neuen_Lauf_sind_zu_wenige_Aufnahmen_da_da060d26" xml:space="preserve">
+    <value>มีภาพไม่พอสำหรับการประมวลผลใหม่ ยังดูผลลัพธ์ที่บันทึกไว้และการตั้งค่าได้</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_ge_ffnet_0_c8be0f01" xml:space="preserve">
+    <value>เปิดผลลัพธ์ที่บันทึกไว้แล้ว: {0}</value>
+  </data>
+  <data name="Der_Arbeitsstand_in_dieser_Datei_ist_besch_digt__636679fc" xml:space="preserve">
+    <value>สถานะงานในไฟล์นี้เสียหายและอ่านไม่ได้</value>
+  </data>
+  <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
+    <value>ไฟล์นี้ไม่มีสถานะงานของรวม</value>
+  </data>
 </root>

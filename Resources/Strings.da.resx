@@ -15280,4 +15280,52 @@
   <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
     <value>Arbejdstilstanden kunne ikke gemmes i filen; den kan ikke åbnes igen i Flet.</value>
   </data>
+  <data name="Im_Zusammenf_gen_ffnen_55598228" xml:space="preserve">
+    <value>Åbn i Flet</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_64fca564" xml:space="preserve">
+    <value>Gemt resultat</value>
+  </data>
+  <data name="Diese_Datei_stammt_aus_einer_neueren_Fassung_was_3a3b77c5" xml:space="preserve">
+    <value>Denne fil stammer fra en nyere version; det, som denne version ikke kender, mangler.</value>
+  </data>
+  <data name="Fehlende_Aufnahme_0_2725f37e" xml:space="preserve">
+    <value>Manglende optagelse: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_bleibt_in_der_Datei_wirkt_aber_e_18a719b2" xml:space="preserve">
+    <value>Masken for {0} bliver i filen, men virker først igen, når optagelsen er der.</value>
+  </data>
+  <data name="Seit_dem_Speichern_ge_ndert_0_795424ec" xml:space="preserve">
+    <value>Ændret siden gemning: {0}</value>
+  </data>
+  <data name="An_anderem_Ort_gefunden_0_ba6d9c1a" xml:space="preserve">
+    <value>Fundet et andet sted: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_ist_besch_digt_und_fehlt_1743dddd" xml:space="preserve">
+    <value>Masken for {0} er beskadiget og mangler.</value>
+  </data>
+  <data name="Die_Maske_von_0_steht_als_festes_Raster_da_ihre__e34e1127" xml:space="preserve">
+    <value>Masken for {0} vises som et fast raster; dens dele kan ikke længere redigeres.</value>
+  </data>
+  <data name="Die_Bezugsaufnahme_fehlt_als_Bezugsaufnahme_gilt_c36af0a3" xml:space="preserve">
+    <value>Referenceoptagelsen mangler; {0} er nu referenceoptagelse.</value>
+  </data>
+  <data name="Pinselquellen_aus_fr_heren_Zwischenst_nden_0_Sie_73e9514a" xml:space="preserve">
+    <value>Penselkilder fra tidligere mellemtrin: {0}. De er noteret, men kan ikke længere vælges som kilde.</value>
+  </data>
+  <data name="0_von_1_Aufnahmen_gefunden_Das_gespeicherte_Erge_e1923fc1" xml:space="preserve">
+    <value>{0} af {1} optagelser fundet. Det gemte resultat står til højre; en ny kørsel bruger kun de fundne optagelser.</value>
+  </data>
+  <data name="F_r_einen_neuen_Lauf_sind_zu_wenige_Aufnahmen_da_da060d26" xml:space="preserve">
+    <value>Der er for få optagelser til en ny kørsel. Det gemte resultat og dets indstillinger kan ses.</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_ge_ffnet_0_c8be0f01" xml:space="preserve">
+    <value>Gemt resultat åbnet: {0}</value>
+  </data>
+  <data name="Der_Arbeitsstand_in_dieser_Datei_ist_besch_digt__636679fc" xml:space="preserve">
+    <value>Arbejdstilstanden i denne fil er beskadiget og kan ikke læses.</value>
+  </data>
+  <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
+    <value>Denne fil indeholder ingen arbejdstilstand fra Flet.</value>
+  </data>
 </root>

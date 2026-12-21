@@ -15280,4 +15280,52 @@
   <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
     <value>Työn tilaa ei voitu tallentaa tiedostoon; sitä ei voi avata uudelleen Yhdistä-näkymässä.</value>
   </data>
+  <data name="Im_Zusammenf_gen_ffnen_55598228" xml:space="preserve">
+    <value>Avaa Yhdistä-näkymässä</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_64fca564" xml:space="preserve">
+    <value>Tallennettu tulos</value>
+  </data>
+  <data name="Diese_Datei_stammt_aus_einer_neueren_Fassung_was_3a3b77c5" xml:space="preserve">
+    <value>Tämä tiedosto on peräisin uudemmasta versiosta; se, mitä tämä versio ei tunne, puuttuu.</value>
+  </data>
+  <data name="Fehlende_Aufnahme_0_2725f37e" xml:space="preserve">
+    <value>Puuttuva kuva: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_bleibt_in_der_Datei_wirkt_aber_e_18a719b2" xml:space="preserve">
+    <value>Kuvan {0} maski säilyy tiedostossa, mutta vaikuttaa vasta, kun kuva on taas saatavilla.</value>
+  </data>
+  <data name="Seit_dem_Speichern_ge_ndert_0_795424ec" xml:space="preserve">
+    <value>Muutettu tallennuksen jälkeen: {0}</value>
+  </data>
+  <data name="An_anderem_Ort_gefunden_0_ba6d9c1a" xml:space="preserve">
+    <value>Löytyi toisesta paikasta: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_ist_besch_digt_und_fehlt_1743dddd" xml:space="preserve">
+    <value>Kuvan {0} maski on vioittunut ja puuttuu.</value>
+  </data>
+  <data name="Die_Maske_von_0_steht_als_festes_Raster_da_ihre__e34e1127" xml:space="preserve">
+    <value>Kuvan {0} maski näkyy kiinteänä rasterina; sen osia ei voi enää muokata.</value>
+  </data>
+  <data name="Die_Bezugsaufnahme_fehlt_als_Bezugsaufnahme_gilt_c36af0a3" xml:space="preserve">
+    <value>Viitekuva puuttuu; viitekuvana on nyt {0}.</value>
+  </data>
+  <data name="Pinselquellen_aus_fr_heren_Zwischenst_nden_0_Sie_73e9514a" xml:space="preserve">
+    <value>Siveltimen lähteet aiemmista välivaiheista: {0}. Ne on merkitty, mutta niitä ei voi enää valita lähteeksi.</value>
+  </data>
+  <data name="0_von_1_Aufnahmen_gefunden_Das_gespeicherte_Erge_e1923fc1" xml:space="preserve">
+    <value>{0}/{1} kuvaa löytyi. Tallennettu tulos on oikealla; uusi ajo käyttää vain löydettyjä kuvia.</value>
+  </data>
+  <data name="F_r_einen_neuen_Lauf_sind_zu_wenige_Aufnahmen_da_da060d26" xml:space="preserve">
+    <value>Uuteen ajoon ei ole tarpeeksi kuvia. Tallennettua tulosta ja sen asetuksia voi katsella.</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_ge_ffnet_0_c8be0f01" xml:space="preserve">
+    <value>Tallennettu tulos avattu: {0}</value>
+  </data>
+  <data name="Der_Arbeitsstand_in_dieser_Datei_ist_besch_digt__636679fc" xml:space="preserve">
+    <value>Tämän tiedoston työn tila on vioittunut, eikä sitä voi lukea.</value>
+  </data>
+  <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
+    <value>Tässä tiedostossa ei ole Yhdistä-näkymän työn tilaa.</value>
+  </data>
 </root>

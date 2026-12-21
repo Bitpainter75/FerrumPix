@@ -15284,4 +15284,52 @@
   <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
     <value>Status kerja tidak dapat disimpan di dalam file; file ini tidak dapat dibuka lagi di Gabungkan.</value>
   </data>
+  <data name="Im_Zusammenf_gen_ffnen_55598228" xml:space="preserve">
+    <value>Buka di Gabungkan</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_64fca564" xml:space="preserve">
+    <value>Hasil tersimpan</value>
+  </data>
+  <data name="Diese_Datei_stammt_aus_einer_neueren_Fassung_was_3a3b77c5" xml:space="preserve">
+    <value>File ini berasal dari versi yang lebih baru; apa yang tidak dikenal versi ini tidak tersedia.</value>
+  </data>
+  <data name="Fehlende_Aufnahme_0_2725f37e" xml:space="preserve">
+    <value>Bidikan hilang: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_bleibt_in_der_Datei_wirkt_aber_e_18a719b2" xml:space="preserve">
+    <value>Masker {0} tetap ada di file, tetapi baru berlaku lagi setelah bidikannya tersedia.</value>
+  </data>
+  <data name="Seit_dem_Speichern_ge_ndert_0_795424ec" xml:space="preserve">
+    <value>Diubah sejak disimpan: {0}</value>
+  </data>
+  <data name="An_anderem_Ort_gefunden_0_ba6d9c1a" xml:space="preserve">
+    <value>Ditemukan di lokasi lain: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_ist_besch_digt_und_fehlt_1743dddd" xml:space="preserve">
+    <value>Masker {0} rusak dan tidak tersedia.</value>
+  </data>
+  <data name="Die_Maske_von_0_steht_als_festes_Raster_da_ihre__e34e1127" xml:space="preserve">
+    <value>Masker {0} ditampilkan sebagai raster tetap; bagian-bagiannya tidak dapat diedit lagi.</value>
+  </data>
+  <data name="Die_Bezugsaufnahme_fehlt_als_Bezugsaufnahme_gilt_c36af0a3" xml:space="preserve">
+    <value>Bidikan acuan hilang; {0} sekarang menjadi bidikan acuan.</value>
+  </data>
+  <data name="Pinselquellen_aus_fr_heren_Zwischenst_nden_0_Sie_73e9514a" xml:space="preserve">
+    <value>Sumber kuas dari status antara sebelumnya: {0}. Sumber ini dicatat, tetapi tidak dapat dipilih lagi sebagai sumber.</value>
+  </data>
+  <data name="0_von_1_Aufnahmen_gefunden_Das_gespeicherte_Erge_e1923fc1" xml:space="preserve">
+    <value>{0} dari {1} bidikan ditemukan. Hasil tersimpan ada di kanan; proses baru hanya memakai bidikan yang ditemukan.</value>
+  </data>
+  <data name="F_r_einen_neuen_Lauf_sind_zu_wenige_Aufnahmen_da_da060d26" xml:space="preserve">
+    <value>Bidikan terlalu sedikit untuk proses baru. Hasil tersimpan dan pengaturannya dapat dilihat.</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_ge_ffnet_0_c8be0f01" xml:space="preserve">
+    <value>Hasil tersimpan dibuka: {0}</value>
+  </data>
+  <data name="Der_Arbeitsstand_in_dieser_Datei_ist_besch_digt__636679fc" xml:space="preserve">
+    <value>Status kerja di file ini rusak dan tidak dapat dibaca.</value>
+  </data>
+  <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
+    <value>File ini tidak memuat status kerja Gabungkan.</value>
+  </data>
 </root>

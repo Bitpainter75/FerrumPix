@@ -113,6 +113,10 @@ Namespace ViewModels
             Return Build("Zu Fokusstapel zusammenfügen", "stack", c)
         End Function
 
+        Public Shared Function OpenInMerge(c As ICommand) As AppAction
+            Return Build("Im Zusammenfügen öffnen", "stack", c)
+        End Function
+
         Public Shared Function MergeSeries(c As ICommand) As AppAction
             Return Build("Mehrere Reihen zusammenfügen", "files", c)
         End Function

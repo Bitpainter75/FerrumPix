@@ -83,6 +83,18 @@ Namespace ViewModels
             End Try
         End Sub
 
+        ''' <summary>Oeffnet ein gespeichertes Ergebnis mit Arbeitsstand wieder in der Arbeitsflaeche
+        ''' (Stufe V5); der Eintrag steht nur an einer einzelnen lokalen Datei mit Marke.</summary>
+        Public Async Sub OpenInMergeView()
+            Try
+                Dim item = SelectedItems?.FirstOrDefault()
+                If item Is Nothing OrElse item.IsRemoteAsset OrElse _mainVm Is Nothing Then Return
+                Await _mainVm.OpenMergeSessionAsync(item.FilePath)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.OpenInMergeView", ex)
+            End Try
+        End Sub
+
         ''' <summary>Mehrere Reihen in einem Auftrag (Plan ZUSAMMENFUEGEN.md, Fahrplan Punkt 10): der Dialog
         ''' teilt die lokalen Aufnahmen der Auswahl in Reihen, danach rechnet die Arbeitsflaeche sie
         ''' nacheinander (MergeViewModel.RunSeriesAsync) hinter der abbrechbaren Warteanzeige der Stapel.

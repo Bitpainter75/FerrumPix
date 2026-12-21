@@ -15284,4 +15284,52 @@
   <data name="Der_Arbeitsstand_konnte_nicht_in_der_Datei_verme_d78d94f2" xml:space="preserve">
     <value>कार्य की स्थिति फ़ाइल में दर्ज नहीं की जा सकी; इसे मिलाएँ में दोबारा नहीं खोला जा सकता।</value>
   </data>
+  <data name="Im_Zusammenf_gen_ffnen_55598228" xml:space="preserve">
+    <value>मिलाएँ में खोलें</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_64fca564" xml:space="preserve">
+    <value>सहेजा गया परिणाम</value>
+  </data>
+  <data name="Diese_Datei_stammt_aus_einer_neueren_Fassung_was_3a3b77c5" xml:space="preserve">
+    <value>यह फ़ाइल नए संस्करण से है; जो यह संस्करण नहीं जानता, वह छूट गया है।</value>
+  </data>
+  <data name="Fehlende_Aufnahme_0_2725f37e" xml:space="preserve">
+    <value>अनुपलब्ध शॉट: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_bleibt_in_der_Datei_wirkt_aber_e_18a719b2" xml:space="preserve">
+    <value>{0} का मास्क फ़ाइल में रहता है, पर शॉट वापस मिलने पर ही फिर से काम करेगा।</value>
+  </data>
+  <data name="Seit_dem_Speichern_ge_ndert_0_795424ec" xml:space="preserve">
+    <value>सहेजने के बाद बदला गया: {0}</value>
+  </data>
+  <data name="An_anderem_Ort_gefunden_0_ba6d9c1a" xml:space="preserve">
+    <value>दूसरी जगह मिला: {0}</value>
+  </data>
+  <data name="Die_Maske_von_0_ist_besch_digt_und_fehlt_1743dddd" xml:space="preserve">
+    <value>{0} का मास्क क्षतिग्रस्त है और उपलब्ध नहीं है।</value>
+  </data>
+  <data name="Die_Maske_von_0_steht_als_festes_Raster_da_ihre__e34e1127" xml:space="preserve">
+    <value>{0} का मास्क स्थिर रास्टर के रूप में दिखता है; उसके हिस्से अब संपादित नहीं किए जा सकते।</value>
+  </data>
+  <data name="Die_Bezugsaufnahme_fehlt_als_Bezugsaufnahme_gilt_c36af0a3" xml:space="preserve">
+    <value>संदर्भ शॉट उपलब्ध नहीं है; अब {0} संदर्भ शॉट है।</value>
+  </data>
+  <data name="Pinselquellen_aus_fr_heren_Zwischenst_nden_0_Sie_73e9514a" xml:space="preserve">
+    <value>पिछली मध्यवर्ती अवस्थाओं के ब्रश स्रोत: {0}। ये दर्ज हैं, पर अब स्रोत के रूप में नहीं चुने जा सकते।</value>
+  </data>
+  <data name="0_von_1_Aufnahmen_gefunden_Das_gespeicherte_Erge_e1923fc1" xml:space="preserve">
+    <value>{1} में से {0} शॉट मिले। सहेजा गया परिणाम दाईं ओर है; नया रन केवल मिले शॉट लेता है।</value>
+  </data>
+  <data name="F_r_einen_neuen_Lauf_sind_zu_wenige_Aufnahmen_da_da060d26" xml:space="preserve">
+    <value>नए रन के लिए बहुत कम शॉट हैं। सहेजा गया परिणाम और उसकी सेटिंग्स देखी जा सकती हैं।</value>
+  </data>
+  <data name="Gespeichertes_Ergebnis_ge_ffnet_0_c8be0f01" xml:space="preserve">
+    <value>सहेजा गया परिणाम खोला गया: {0}</value>
+  </data>
+  <data name="Der_Arbeitsstand_in_dieser_Datei_ist_besch_digt__636679fc" xml:space="preserve">
+    <value>इस फ़ाइल में कार्य की स्थिति क्षतिग्रस्त है और पढ़ी नहीं जा सकती।</value>
+  </data>
+  <data name="Diese_Datei_tr_gt_keinen_Arbeitsstand_des_Zusamm_4b185046" xml:space="preserve">
+    <value>इस फ़ाइल में मिलाएँ की कोई कार्य स्थिति नहीं है।</value>
+  </data>
 </root>
