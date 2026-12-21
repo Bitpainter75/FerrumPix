@@ -254,14 +254,14 @@ Namespace Services
                     cancellation.ThrowIfCancellationRequested()
                     Return outcome
                 End If
-                ' Automatische Einstellungen als Startrezept (Fahrplan Punkt 1): dieselbe Messung wie der
-                ' Knopf im Editor und der Export (ImageProcessor.ApplyAutoAdjustmentsTo), an der eben
+                ' Automatische Einstellungen als Startrezept (Fahrplan Punkt 1): die Automatik des Editors
+                ' und danach Belichtung, Lichter und Weiss nach dem Kopfraum der DNG (HdrAutoStart), an der eben
                 ' geschriebenen DNG. Danach noch einmal geschrieben, damit die eingebettete Vorschau das
                 ' Rezept zeigt, mit dem das Bild oeffnet.
                 If options IsNot Nothing AndAlso options.AutoStartRecipe Then
                     cancellation.ThrowIfCancellationRequested()
                     Dim auto = If(start?.Clone(), ImageAdjustments.ForUneditedRaw(target))
-                    ImageProcessor.ApplyAutoAdjustmentsTo(auto, target)
+                    HdrAutoStart.ApplyTo(auto, target, image)
                     start = auto
                     If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
                         cancellation.ThrowIfCancellationRequested()

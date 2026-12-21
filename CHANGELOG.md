@@ -54,8 +54,10 @@
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even
   when they are shifted, turned or tilted, and merges them into a linear DNG, which keeps the
   shadows of the brightest and the highlights of the darkest shot and opens with the edits of the
-  chosen reference shot, apart from exposure and model denoising, or with the automatic settings
-  measured on the result, which the merge workspace picks by default. Moving people or branches can be
+  chosen reference shot, apart from exposure and model denoising, or with automatic settings
+  measured on the result, which the merge workspace picks by default. These pull the highlights down
+  until the detail the merge recovered in the bright parts is visible, while the mid tones stay close
+  to where the usual automatic would put them. Moving people or branches can be
   taken from the reference shot only, and keywords and people of all shots come along.
 
 - **Merge to focus stack.** Select a series of raw shots in which the focus moves through the
