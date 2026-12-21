@@ -14562,6 +14562,15 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
     <value>Puedes cambiarlo en cualquier momento en Ajustes, Editor.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Aplicar corrección de objetivo</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>La distorsión, el viñeteado y los halos de color se incorporan al DNG. El archivo lo anota para que al abrirlo no se aplique ningún perfil por segunda vez. Solo se convierten archivos RAW.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>La reducción de ruido con modelo ya está aplicada en este archivo.</value>
+  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>No se pudieron leer los ajustes; se aplican los valores predeterminados. El archivo anterior se conserva sin cambios en {0}</value>
   </data>
@@ -14577,11 +14586,134 @@
   <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
     <value>No se pudieron leer los enlaces compartidos y empiezan vacíos. El archivo anterior se conserva sin cambios en {0}</value>
   </data>
+  <data name="Zu_HDR_zusammenf_gen_10377555" xml:space="preserve">
+    <value>Combinar en HDR</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_90e28b99" xml:space="preserve">
+    <value>Las tomas se combinan en un DNG lineal que después se puede revelar como cualquier archivo raw.</value>
+  </data>
+  <data name="Bezugsaufnahme_b2266d01" xml:space="preserve">
+    <value>Toma de referencia</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_und_ihr_Rezept_gelten_f_r_das_Er_489822ef" xml:space="preserve">
+    <value>Sus medios tonos y su edición se aplican al resultado; se conserva la luz hasta cinco pasos por encima</value>
+  </data>
+  <data name="Geister_entfernen_e72f0f4a" xml:space="preserve">
+    <value>Eliminar fantasmas</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_d8092c2d" xml:space="preserve">
+    <value>Lo que se movió entre las tomas se toma solo de la toma de referencia</value>
+  </data>
+  <data name="Zusammenf_gen_e6fad6c3" xml:space="preserve">
+    <value>Combinar</value>
+  </data>
+  <data name="Ziel_0_85926175" xml:space="preserve">
+    <value>Destino: {0}</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
+    <value>Para HDR deben estar seleccionadas al menos dos tomas raw.</value>
+  </data>
+  <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
+    <value>No se puede leer como raw: {0}</value>
+  </data>
+  <data name="Die_Aufnahmen_stammen_nicht_von_derselben_Kamera_6b526c5a" xml:space="preserve">
+    <value>Las tomas no son de la misma cámara.</value>
+  </data>
+  <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
+    <value>Las tomas no tienen las mismas dimensiones.</value>
+  </data>
+  <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
+    <value>Para imágenes del servidor, abre una carpeta local; allí se crea el resultado.</value>
+  </data>
+  <data name="0_Aufnahmen_1_je_2_x_3_Punkte_955dac21" xml:space="preserve">
+    <value>{0} tomas, {1}, de {2} x {3} píxeles cada una</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_frei_1_GB_3189d85d" xml:space="preserve">
+    <value>Memoria necesaria unos {0} GB, libre {1} GB</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
+    <value>Memoria necesaria unos {0} GB</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
+    <value>Probablemente la memoria libre no basta. Cierra otros programas o elige menos tomas.</value>
+  </data>
+  <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
+    <value>La luz a más de cinco pasos por encima de la toma de referencia se recorta. Elige una toma de referencia más oscura.</value>
+  </data>
+  <data name="HDR_konnte_nicht_erstellt_werden_a44e2530" xml:space="preserve">
+    <value>No se pudo crear el HDR</value>
+  </data>
+  <data name="HDR_wartet_auf_den_laufenden_Auftrag_6e7e442f" xml:space="preserve">
+    <value>El HDR espera al trabajo en curso</value>
+  </data>
+  <data name="HDR_abgebrochen_be3c5255" xml:space="preserve">
+    <value>HDR cancelado</value>
+  </data>
+  <data name="HDR_gespeichert_0_408ea841" xml:space="preserve">
+    <value>HDR guardado: {0}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_lesen_b4a2dda9" xml:space="preserve">
+    <value>HDR: leyendo toma {0} de {1}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_ausrichten_b9cb151f" xml:space="preserve">
+    <value>HDR: alineando toma {0} de {1}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_mischen_1ff6acf2" xml:space="preserve">
+    <value>HDR: mezclando toma {0} de {1}</value>
+  </data>
+  <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
+    <value>HDR: escribiendo</value>
+  </data>
+  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
+    <value>La alineación de {0} toma(s) quedó insegura; los bordes pueden verse dobles.</value>
+  </data>
+  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
+    <value>Solo el {0} % de la superficie está en todas las tomas; conviene recortar el borde.</value>
+  </data>
+  <data name="Zu_Fokusstapel_zusammenf_gen_4f59a61a" xml:space="preserve">
+    <value>Combinar en apilado de enfoque</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_2a22b4c2" xml:space="preserve">
+    <value>Las tomas se combinan en un DNG lineal que lleva en cada zona la parte más nítida y que después se puede revelar como cualquier archivo raw.</value>
+  </data>
+  <data name="Ihr_Ausschnitt_ihre_Helligkeit_und_ihr_Rezept_ge_13b38982" xml:space="preserve">
+    <value>Su encuadre, su brillo y su edición se aplican al resultado</value>
+  </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_RAW_ec1de84d" xml:space="preserve">
+    <value>Para un apilado de enfoque deben estar seleccionadas al menos dos tomas raw.</value>
+  </data>
+  <data name="Fokusstapel_konnte_nicht_erstellt_werden_03dfb648" xml:space="preserve">
+    <value>No se pudo crear el apilado de enfoque</value>
+  </data>
+  <data name="Fokusstapel_wartet_auf_den_laufenden_Auftrag_f7ce2909" xml:space="preserve">
+    <value>El apilado de enfoque espera al trabajo en curso</value>
+  </data>
+  <data name="Fokusstapel_abgebrochen_c2f32d6f" xml:space="preserve">
+    <value>Apilado de enfoque cancelado</value>
+  </data>
+  <data name="Fokusstapel_gespeichert_0_7c736f37" xml:space="preserve">
+    <value>Apilado de enfoque guardado: {0}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_lesen_a7000ff0" xml:space="preserve">
+    <value>Apilado de enfoque: leyendo toma {0} de {1}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_ausrichten_e476c0f9" xml:space="preserve">
+    <value>Apilado de enfoque: alineando toma {0} de {1}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_mischen_a7c779c3" xml:space="preserve">
+    <value>Apilado de enfoque: mezclando toma {0} de {1}</value>
+  </data>
+  <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
+    <value>Apilado de enfoque: escribiendo</value>
+  </data>
   <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
     <value>Sin valor de diafragma</value>
   </data>
   <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
     <value>Sin dimensiones</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
+    <value>Lo que se movió entre las tomas aparece en el resultado como en la toma de referencia</value>
   </data>
   <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
     <value>Objeto girado a la izquierda</value>

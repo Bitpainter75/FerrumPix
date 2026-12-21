@@ -14602,6 +14602,15 @@
   <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
     <value>Du kan når som helst endre dette under Innstillinger, Redigering.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Bak inn objektivkorrigering</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>Forvrengning, vignettering og fargekanter regnes inn i DNG-filen. Filen noterer dette, slik at ingen profil brukes en gang til når den åpnes. Bare RAW-filer konverteres.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>Støyreduksjon med modell er allerede regnet inn i denne filen.</value>
+  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>Innstillingene kunne ikke leses, standardverdiene gjelder. Den gamle filen ligger uendret i {0}</value>
   </data>
@@ -14617,11 +14626,134 @@
   <data name="Die_Freigaben_lie_en_sich_nicht_lesen_und_beginn_28dc81a5" xml:space="preserve">
     <value>Delingene kunne ikke leses og starter tomme. Den gamle filen ligger uendret i {0}</value>
   </data>
+  <data name="Zu_HDR_zusammenf_gen_10377555" xml:space="preserve">
+    <value>Slå sammen til HDR</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_90e28b99" xml:space="preserve">
+    <value>Bildene slås sammen til en lineær DNG som deretter kan fremkalles som hvilken som helst raw-fil.</value>
+  </data>
+  <data name="Bezugsaufnahme_b2266d01" xml:space="preserve">
+    <value>Referansebilde</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_und_ihr_Rezept_gelten_f_r_das_Er_489822ef" xml:space="preserve">
+    <value>Mellomtonene og redigeringen gjelder for resultatet; lys opptil fem trinn over det beholdes</value>
+  </data>
+  <data name="Geister_entfernen_e72f0f4a" xml:space="preserve">
+    <value>Fjern spøkelser</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_nimmt_d8092c2d" xml:space="preserve">
+    <value>Det som beveget seg mellom bildene, tas bare fra referansebildet</value>
+  </data>
+  <data name="Zusammenf_gen_e6fad6c3" xml:space="preserve">
+    <value>Slå sammen</value>
+  </data>
+  <data name="Ziel_0_85926175" xml:space="preserve">
+    <value>Mål: {0}</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
+    <value>HDR krever minst to valgte raw-bilder.</value>
+  </data>
+  <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
+    <value>Kan ikke leses som raw: {0}</value>
+  </data>
+  <data name="Die_Aufnahmen_stammen_nicht_von_derselben_Kamera_6b526c5a" xml:space="preserve">
+    <value>Bildene er ikke fra samme kamera.</value>
+  </data>
+  <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
+    <value>Bildene har ikke samme mål.</value>
+  </data>
+  <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
+    <value>For bilder fra serveren må du åpne en lokal mappe; resultatet lages der.</value>
+  </data>
+  <data name="0_Aufnahmen_1_je_2_x_3_Punkte_955dac21" xml:space="preserve">
+    <value>{0} bilder, {1}, hver {2} x {3} piksler</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_frei_1_GB_3189d85d" xml:space="preserve">
+    <value>Minnebehov omtrent {0} GB, ledig {1} GB</value>
+  </data>
+  <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
+    <value>Minnebehov omtrent {0} GB</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
+    <value>Det ledige minnet holder sannsynligvis ikke. Lukk andre programmer eller velg færre bilder.</value>
+  </data>
+  <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
+    <value>Lys mer enn fem trinn over referansebildet blir klippet. Velg et mørkere referansebilde.</value>
+  </data>
+  <data name="HDR_konnte_nicht_erstellt_werden_a44e2530" xml:space="preserve">
+    <value>HDR kunne ikke lages</value>
+  </data>
+  <data name="HDR_wartet_auf_den_laufenden_Auftrag_6e7e442f" xml:space="preserve">
+    <value>HDR venter på den pågående jobben</value>
+  </data>
+  <data name="HDR_abgebrochen_be3c5255" xml:space="preserve">
+    <value>HDR avbrutt</value>
+  </data>
+  <data name="HDR_gespeichert_0_408ea841" xml:space="preserve">
+    <value>HDR lagret: {0}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_lesen_b4a2dda9" xml:space="preserve">
+    <value>HDR: leser bilde {0} av {1}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_ausrichten_b9cb151f" xml:space="preserve">
+    <value>HDR: justerer bilde {0} av {1}</value>
+  </data>
+  <data name="HDR_Aufnahme_0_von_1_mischen_1ff6acf2" xml:space="preserve">
+    <value>HDR: blander bilde {0} av {1}</value>
+  </data>
+  <data name="HDR_schreiben_8c8b721b" xml:space="preserve">
+    <value>HDR: skriver</value>
+  </data>
+  <data name="Bei_0_Aufnahme_n_blieb_die_Ausrichtung_unsicher__e6c71b34" xml:space="preserve">
+    <value>Justeringen av {0} bilde(r) forble usikker; kanter kan se doble ut.</value>
+  </data>
+  <data name="Nur_0_der_Fl_che_liegen_in_allen_Aufnahmen_am_Ra_1f38e91a" xml:space="preserve">
+    <value>Bare {0} % av flaten finnes i alle bildene; det lønner seg å beskjære kanten.</value>
+  </data>
+  <data name="Zu_Fokusstapel_zusammenf_gen_4f59a61a" xml:space="preserve">
+    <value>Slå sammen til fokusstabel</value>
+  </data>
+  <data name="Die_Aufnahmen_werden_zu_einer_linearen_DNG_zusam_2a22b4c2" xml:space="preserve">
+    <value>Bildene slås sammen til en lineær DNG som overalt bærer det skarpeste stedet og deretter kan fremkalles som hvilken som helst raw-fil.</value>
+  </data>
+  <data name="Ihr_Ausschnitt_ihre_Helligkeit_und_ihr_Rezept_ge_13b38982" xml:space="preserve">
+    <value>Utsnittet, lysstyrken og redigeringen gjelder for resultatet</value>
+  </data>
+  <data name="F_r_einen_Fokusstapel_m_ssen_mindestens_zwei_RAW_ec1de84d" xml:space="preserve">
+    <value>En fokusstabel krever minst to valgte raw-bilder.</value>
+  </data>
+  <data name="Fokusstapel_konnte_nicht_erstellt_werden_03dfb648" xml:space="preserve">
+    <value>Fokusstabelen kunne ikke lages</value>
+  </data>
+  <data name="Fokusstapel_wartet_auf_den_laufenden_Auftrag_f7ce2909" xml:space="preserve">
+    <value>Fokusstabelen venter på den pågående jobben</value>
+  </data>
+  <data name="Fokusstapel_abgebrochen_c2f32d6f" xml:space="preserve">
+    <value>Fokusstabel avbrutt</value>
+  </data>
+  <data name="Fokusstapel_gespeichert_0_7c736f37" xml:space="preserve">
+    <value>Fokusstabel lagret: {0}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_lesen_a7000ff0" xml:space="preserve">
+    <value>Fokusstabel: leser bilde {0} av {1}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_ausrichten_e476c0f9" xml:space="preserve">
+    <value>Fokusstabel: justerer bilde {0} av {1}</value>
+  </data>
+  <data name="Fokusstapel_Aufnahme_0_von_1_mischen_a7c779c3" xml:space="preserve">
+    <value>Fokusstabel: blander bilde {0} av {1}</value>
+  </data>
+  <data name="Fokusstapel_schreiben_17240ae1" xml:space="preserve">
+    <value>Fokusstabel: skriver</value>
+  </data>
   <data name="Ohne_Blendenangabe_9486391d" xml:space="preserve">
     <value>Uten blenderverdi</value>
   </data>
   <data name="Ohne_Bildma_e_70288124" xml:space="preserve">
     <value>Uten bildemål</value>
+  </data>
+  <data name="Was_sich_zwischen_den_Aufnahmen_bewegt_hat_steht_5f4ab214" xml:space="preserve">
+    <value>Det som har beveget seg mellom bildene, står i resultatet slik det er i referansebildet</value>
   </data>
   <data name="Objekt_links_gedreht_c8cee8c8" xml:space="preserve">
     <value>Objekt rotert mot venstre</value>

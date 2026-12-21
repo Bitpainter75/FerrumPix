@@ -181,7 +181,11 @@ Namespace Services
             ' Auch keine Serie aus einer uebrigen Begleitdatei (RAW+JPG+HEIC): sie traegt denselben
             ' Namen und dieselbe Zeit wie das Paar, ist aber keine zweite Ausloesung. Sie steht
             ' einzeln im Raster.
+            ' Ebenso ein zusammengefuegtes Ergebnis (CaptureMode.Merged): es traegt Zeit, Kamera und
+            ' Belichtung seiner Bezugsaufnahme, fiele mitten in deren Reihe und zerteilte sie, weil eine
+            ' wiederholte Belichtung dort eine Reihe beendet (ExposureBracketService).
             Dim timed = shots.Where(Function(s) s.TakenAt.HasValue AndAlso Not standalone.Contains(s) AndAlso
+                                                s.Primary.CaptureMode <> CaptureMode.Merged AndAlso
                                                 Not String.IsNullOrWhiteSpace(s.Primary.ExifCamera)).
                 GroupBy(Function(s) If(acrossFolders, If(s.Primary.ExifCamera, ""), SeriesKey(s.Primary)), StringComparer.OrdinalIgnoreCase)
             Dim inBurst As New HashSet(Of StackShot)()

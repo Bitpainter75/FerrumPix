@@ -1,0 +1,850 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.Linq
+Imports System.Threading
+Imports System.Threading.Tasks
+
+Namespace Services
+
+    ''' <summary>Eine Aufnahme einer Belichtungsreihe fuer <see cref="HdrMergeService.Merge"/>: woher
+    ''' ihr lineares Kamera-RGB kommt und wie sie belichtet war.</summary>
+    Public NotInheritable Class HdrMergeFrame
+        ''' <summary>Die Datei, fuer Bericht und Herkunftsfeld; leer bei gerechneten Aufnahmen.</summary>
+        Public Property Path As String = ""
+        ''' <summary>Belichtungszeit in Sekunden, 0 wenn unbekannt.</summary>
+        Public Property ExposureSeconds As Double
+        ''' <summary>Blendenzahl, 0 wenn unbekannt.</summary>
+        Public Property Aperture As Double
+        ''' <summary>ISO, 0 wenn unbekannt.</summary>
+        Public Property Iso As Double
+        ''' <summary>Liefert das lineare Kamera-RGB (0 Schwarz, 1,0 Weiss des Sensors), oder Nothing.
+        ''' Wird genau einmal gerufen; die Aufnahmen werden nacheinander gelesen, nie alle gehalten.</summary>
+        Public Property Load As Func(Of LinearDngImage)
+    End Class
+
+    ''' <summary>Die Schalter eines Laufs.</summary>
+    Public NotInheritable Class HdrMergeOptions
+        ''' <summary>Bewegte Bereiche gegen die Bezugsaufnahme erkennen und dort nur sie nehmen.</summary>
+        Public Property RemoveGhosts As Boolean
+        ''' <summary>Eine Verschiebung je Aufnahme suchen und, wenn sie sicher ist, ausgleichen.</summary>
+        Public Property AlignShift As Boolean = True
+        ''' <summary>Wie weit ausgerichtet wird (nur mit <see cref="AlignShift"/>).</summary>
+        Public Property Alignment As HdrAlignment = HdrAlignment.Full
+    End Class
+
+    ''' <summary>Wie weit eine Aufnahme ausgerichtet wird.</summary>
+    Public Enum HdrAlignment
+        ''' <summary>Nur eine Verschiebung in ganzen Punkten (Stativ, Stufe 2).</summary>
+        ShiftOnly = 0
+        ''' <summary>Dazu die Ausrichtung mit Modellwahl bis zur Homographie (ImageAlignmentService),
+        ''' umgerechnet mit Lanczos-3, wo eine ganze Verschiebung nicht reicht (aus der Hand, Stufe 5).</summary>
+        Full = 1
+    End Enum
+
+    ''' <summary>Die Abschnitte eines Laufs, fuer die Fortschrittsanzeige.</summary>
+    Public Enum HdrMergeStage
+        Reading = 0
+        Aligning = 1
+        Merging = 2
+        Writing = 3
+    End Enum
+
+    ''' <summary>Was der Lauf an einer Aufnahme gefunden hat.</summary>
+    Public NotInheritable Class HdrFrameReport
+        Public Property Path As String = ""
+        ''' <summary>Faktor auf die Bezugsaufnahme nach den Aufnahmedaten (Zeit, Blende, ISO); NaN ohne.</summary>
+        Public Property ExifFactor As Double = Double.NaN
+        ''' <summary>Faktor aus den Bildpunkten (Median des Verhaeltnisses), NaN ohne genug Punkte.</summary>
+        Public Property MeasuredFactor As Double = Double.NaN
+        ''' <summary>Der genommene Faktor.</summary>
+        Public Property Factor As Double = 1.0
+        ''' <summary>Punkte, aus denen der Faktor gemessen wurde.</summary>
+        Public Property FactorSamples As Integer
+        ''' <summary>Ausgeglichene Verschiebung in ganzen Punkten: die Aufnahme zeigt bei (x+ShiftX,
+        ''' y+ShiftY), was die Bezugsaufnahme bei (x, y) zeigt.</summary>
+        Public Property ShiftX As Integer
+        Public Property ShiftY As Integer
+        ''' <summary>Hatte die Suche Struktur in beiden Richtungen? Sonst gilt keine Verschiebung.</summary>
+        Public Property ShiftTrusted As Boolean
+        ''' <summary>Restversatz nach dem Ausgleich in Bruchteilen eines Punkts (Parabel durch die
+        ''' Nachbarn des Minimums), NaN ohne sichere Suche.</summary>
+        Public Property ResidualX As Double = Double.NaN
+        Public Property ResidualY As Double = Double.NaN
+        ''' <summary>Anteil der Bildflaeche, der als bewegt aus dieser Aufnahme fiel (0 bis 1).</summary>
+        Public Property GhostFraction As Double
+        ''' <summary>Das Modell der Ausrichtung (Identity auch bei einer ganzen Verschiebung ohne
+        ''' Umrechnen, siehe <see cref="Warped"/>).</summary>
+        Public Property Model As AlignmentModel
+        ''' <summary>Wurde die Aufnahme umgerechnet (Lanczos-3)?</summary>
+        Public Property Warped As Boolean
+        ''' <summary>Die Abbildung Bezug auf Aufnahme in vollen Punkten (3 x 3), Nothing ohne.</summary>
+        Public Property Transform As Double()
+        ''' <summary>Ist die Ausrichtung gescheitert (die feine Rechnung ging nicht auf, und die grobe
+        ''' Suche fand keine sichere Verschiebung)? Dann gilt keine Bewegung.</summary>
+        Public Property AlignmentFailed As Boolean
+        ''' <summary>Groesste Verschiebung einer Bildecke durch die Ausrichtung (Punkte).</summary>
+        Public Property CornerShift As Double
+    End Class
+
+    ''' <summary>Das Ergebnis von <see cref="HdrMergeService.Merge"/>.</summary>
+    Public NotInheritable Class HdrMergeResult
+        ''' <summary>Das zusammengefuegte Bild in den Einheiten der Bezugsaufnahme (1,0 = ihr Weiss),
+        ''' mit Matrix, Aufnahmeweiss und Aufnahmedaten der Bezugsaufnahme.</summary>
+        Public Property Image As LinearDngImage
+        ''' <summary>Je Aufnahme in der Reihenfolge der Eingabe.</summary>
+        Public Property Frames As New List(Of HdrFrameReport)()
+        ''' <summary>Bildpunkte, die in jeder Aufnahme gesaettigt waren (dunkelste Aufnahme, neutral).</summary>
+        Public Property AllSaturatedPixels As Long
+        ''' <summary>Der Faktor, der die Mitten des Ergebnisses zuletzt auf die Bezugsaufnahme gelegt hat.</summary>
+        Public Property ReferenceScale As Double = 1.0
+        ''' <summary>Anteil der Flaeche der Bezugsaufnahme, den jede Aufnahme deckt (0 bis 1). Am Rand
+        ''' ausserhalb tragen nur die Aufnahmen bei, die ihn zeigen, mindestens die Bezugsaufnahme.</summary>
+        Public Property CommonAreaFraction As Double = 1.0
+        ''' <summary>Aufnahmen, deren Ausrichtung gescheitert ist.</summary>
+        Public Property FailedAlignments As Integer
+    End Class
+
+    ''' <summary>
+    ''' HDR vom Stativ: eine Belichtungsreihe in linearem Kamera-RGB zu einem Bild mit dem Umfang der
+    ''' ganzen Reihe, in den Einheiten der Bezugsaufnahme (Plan ZUSAMMENFUEGEN.md, Stufe 2). Kein
+    ''' Tonemapping: das Ergebnis geht als lineare DNG (LinearDngWriterService) in die Entwicklung.
+    '''
+    ''' ABLAUF: zuerst die Bezugsaufnahme, dann jede weitere einzeln (gelesen, ausgerichtet, gemessen,
+    ''' eingemischt, freigegeben). Gehalten werden die Bezugsaufnahme, die laufende Aufnahme, die
+    ''' gewichteten Summen und zwei Masken; der Bedarf haengt nicht an der Zahl der Aufnahmen.
+    '''
+    ''' SKALA: der Faktor einer Aufnahme auf die Bezugsaufnahme kommt zuerst aus Zeit, Blende und ISO,
+    ''' dann aus den Bildpunkten: Verhaeltnis der Gruensummen ueber die Punkte, die in beiden Aufnahmen
+    ''' zwischen 1 und 70 Prozent der Saettigung liegen (<see cref="MeasureFactor"/>). Die Angaben
+    ''' weichen bis 0,18 Blenden vom gemessenen Faktor ab (M1 im Plan), und ein falscher Faktor zeigt
+    ''' sich als Band an den Uebergaengen der Gewichte. Ohne genug Punkte gilt der Faktor der
+    ''' Aufnahmedaten.
+    '''
+    ''' MITTEN: zuletzt wird das Ergebnis als Ganzes so skaliert, dass es die Bezugsaufnahme dort trifft,
+    ''' wo sie gut belichtet ist (5 bis 70 Prozent der Saettigung, gleiche Rechnung wie der Faktor). Die
+    ''' Kennlinien der Kameras sind nicht ganz proportional; ohne den Abgleich lagen die Mitten bis 0,07
+    ''' Blenden neben der Bezugsaufnahme, weil sie vor allem aus der naechsthelleren Aufnahme kommen.
+    '''
+    ''' GEWICHTE: inverse Varianz nach einem Rauschmodell aus Schuss- und Lesrauschen,
+    ''' var(v) = v / <see cref="ShotNoiseGain"/> + <see cref="ReadNoise"/>^2 je Wert v der Aufnahme,
+    ''' auf die Bezugsaufnahme hochgerechnet mit dem Faktor k: w = s(v) / (k^2 var(v)). Die beiden
+    ''' Groessen sind angenommen, nicht je Kamera gemessen; fuer die Verteilung zwischen den Aufnahmen
+    ''' zaehlt bei Schussrauschen nur k (laengere Belichtung, mehr Gewicht), das Lesrauschen nur in
+    ''' den tiefsten Tiefen. s(v) blendet zwischen 80 und 95 Prozent der Saettigung weich aus, damit
+    ''' an der Uebergabe keine Stufe entsteht.
+    '''
+    ''' LICHTER: ein Punkt, dessen hellster Kanal 95 Prozent der Saettigung erreicht, faellt samt zwei
+    ''' Punkten Umgebung aus seiner Aufnahme (das Demosaik verschmiert gesaettigte Kanaele in die
+    ''' Nachbarn). Er behaelt ein verschwindend kleines Gewicht, das mit dem Faktor waechst: wo jede
+    ''' Aufnahme gesaettigt ist, bleibt so die dunkelste. Dort wird das Ergebnis neutral gesetzt (Weiss
+    ''' der Aufnahme in der Helligkeit des hellsten Kanals); die ungleich abgeschnittenen Kanaele gaeben
+    ''' sonst nach dem Weissabgleich eine rosa Sonne.
+    '''
+    ''' BEWEGUNG nur als Verschiebung in ganzen Punkten (Stufe 2, Stativ): gesucht ueber die Streuung
+    ''' des Unterschieds der logarithmischen Helligkeit, erst auf einem Viertel der Groesse (bis 32
+    ''' Punkte), dann auf der Haelfte und voll. Geglaubt wird sie nur, wenn das Minimum in BEIDEN
+    ''' Richtungen deutlich ist; sonst gilt keine.
+    '''
+    ''' AUS DER HAND (HdrAlignment.Full, ab Werk): von dieser Verschiebung aus richtet
+    ''' ImageAlignmentService mit Modellwahl aus (Verschiebung bis Homographie). Reicht keine Bewegung
+    ''' oder eine um ganze Punkte, bleibt es beim Weg oben, ohne Umrechnen: eine Reihe vom Stativ kommt
+    ''' unveraendert heraus. Sonst wird die Aufnahme mit Lanczos-3 auf das Raster der Bezugsaufnahme
+    ''' umgerechnet. DER RAND: das Ergebnis behaelt die Flaeche der Bezugsaufnahme (Maße, Aufnahmedaten,
+    ''' Gesichter und Zuschnitt des Rezepts bleiben gueltig); wo eine Aufnahme nicht hinreicht, tragen
+    ''' die uebrigen, mindestens die Bezugsaufnahme. Nichts wird erfunden, und zuschneiden kann man im
+    ''' Editor; wie viel Flaeche alle Aufnahmen decken, steht in HdrMergeResult.CommonAreaFraction.
+    '''
+    ''' GEISTER (Schalter): die Bezugsaufnahme gilt als Wahrheit. In Feldern von 16 x 16 Punkten wird
+    ''' der Mittelwert jeder Aufnahme mit dem der Bezugsaufnahme verglichen; weicht er um mehr als vier
+    ''' Standardabweichungen nach dem Rauschmodell UND um mehr als 10 Prozent ab, ist das Feld bewegt.
+    ''' Felder unter 1 Prozent der Saettigung in einer der beiden bleiben ungeprueft (abgeschnittenes
+    ''' Rauschen hebt dort den Mittelwert). Die Maske wird um ein Feld erweitert, und in ihr zaehlt die
+    ''' Aufnahme nicht, ausser dort, wo die Bezugsaufnahme selbst gesaettigt ist.
+    '''
+    ''' BITGLEICH ueber Laeufe und Fadenzahl: jeder Bildpunkt wird von genau einem Faden gerechnet, die
+    ''' Aufnahmen gehen in fester Reihenfolge ein, und jede Summe ueber das Bild (Kosten der
+    ''' Verschiebung, Felder der Geister) entsteht je Zeile und wird danach in Zeilenfolge addiert.
+    ''' </summary>
+    Partial Public NotInheritable Class HdrMergeService
+
+        Private Sub New()
+        End Sub
+
+        ''' <summary>Ab diesem Anteil der Saettigung (hellster Kanal) gilt ein Punkt als gesaettigt.</summary>
+        Public Const SaturationLevel As Single = 0.95F
+        ''' <summary>Ab hier beginnt das Gewicht weich abzufallen.</summary>
+        Public Const RolloffStart As Single = 0.8F
+        ''' <summary>So weit reicht ein gesaettigter Punkt in die Nachbarn (Punkte).</summary>
+        Public Const SaturationGrow As Integer = 2
+        ''' <summary>Schussrauschen: Werte je Einheit der Saettigung (Elektronen bei vollem Topf).</summary>
+        Public Const ShotNoiseGain As Double = 20000.0
+        ''' <summary>Lesrauschen in Einheiten der Saettigung.</summary>
+        Public Const ReadNoise As Double = 0.0005
+        ''' <summary>Fuer den Faktor zaehlen Punkte zwischen diesen Anteilen der Saettigung.</summary>
+        Public Const FactorLow As Single = 0.01F
+        Public Const FactorHigh As Single = 0.7F
+        ''' <summary>Fuer den Abgleich der Mitten mit der Bezugsaufnahme zaehlen ihre Punkte in diesem
+        ''' Bereich der Saettigung.</summary>
+        Public Const AnchorLow As Single = 0.05F
+        Public Const AnchorHigh As Single = 0.7F
+        ''' <summary>So viele Punkte braucht ein gemessener Faktor.</summary>
+        Public Const MinimumFactorSamples As Integer = 1000
+        ''' <summary>Suchweite der Verschiebung auf dem Viertel der Groesse (mal 4 in Punkten).</summary>
+        Public Const QuarterSearch As Integer = 8
+        ''' <summary>Kantenlaenge der Felder der Geistermaske.</summary>
+        Public Const GhostBlock As Integer = 16
+        ''' <summary>So weit muss eine Abweichung mindestens gehen, damit ein Feld als bewegt gilt.</summary>
+        Public Const GhostRelative As Double = 0.1
+        ''' <summary>Felder, deren Mittel in einer der beiden Aufnahmen darunter liegt (Anteil der
+        ''' Saettigung), werden nicht verglichen.</summary>
+        Public Const GhostFloor As Double = 0.01
+        ''' <summary>Bedarf an Arbeitsspeicher je Bildpunkt (Byte) fuer die Vorpruefung: Bezugsaufnahme,
+        ''' laufende Aufnahme, Summen und Masken, dazu der Decode der laufenden Aufnahme. Gemessen als
+        ''' Spitze des ganzen Prozesses mit der Ausrichtung aus der Hand 120 bis 159 Byte (M1, 24 MP, drei
+        ''' bis sieben Aufnahmen; Pyramiden und die umgerechnete Aufnahme neben der gelesenen).</summary>
+        Public Const BytesPerPixel As Long = 168
+
+        ''' <summary>Fuegt die Aufnahmen zusammen. <paramref name="referenceIndex"/> zeigt auf die
+        ''' Bezugsaufnahme. Nothing, wenn eine Aufnahme sich nicht lesen laesst oder andere Masse hat;
+        ''' ein Abbruch wirft <see cref="OperationCanceledException"/>.</summary>
+        ''' <param name="progress">Abschnitt, laufende Nummer ab 1, Zahl der Aufnahmen.</param>
+        Public Shared Function Merge(frames As IReadOnlyList(Of HdrMergeFrame), referenceIndex As Integer,
+                                     options As HdrMergeOptions,
+                                     Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
+                                     Optional cancellation As CancellationToken = Nothing) As HdrMergeResult
+            If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
+            If options Is Nothing Then options = New HdrMergeOptions()
+            Dim count = frames.Count
+            Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
+            Dim order = New List(Of Integer) From {referenceIndex}
+            order.AddRange(Enumerable.Range(0, count).Where(Function(i) i <> referenceIndex))
+            Dim reports = Enumerable.Range(0, count).Select(Function(i) New HdrFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
+
+            ' Faktoren nach den Aufnahmedaten; ohne Zeit bei einer Aufnahme gilt fuer keine einer.
+            Dim exifExposure = frames.Select(Function(f) RelativeExposure(f, frames)).ToArray()
+            Dim exifKnown = exifExposure.All(Function(e) e > 0)
+            For i = 0 To count - 1
+                If exifKnown Then reports(i).ExifFactor = exifExposure(referenceIndex) / exifExposure(i)
+            Next
+            ' Die dunkelste Aufnahme nach den Aufnahmedaten bekommt beim Saettigen das groesste Gewicht;
+            ' ohne Aufnahmedaten wird der Rang nach dem gemessenen Faktor gebildet (siehe unten).
+            Dim largestFactor = If(exifKnown, reports.Max(Function(r) r.ExifFactor), 1.0)
+
+            progress?.Invoke(HdrMergeStage.Reading, 1, count)
+            cancellation.ThrowIfCancellationRequested()
+            Dim reference = frames(referenceIndex).Load?.Invoke()
+            If reference Is Nothing OrElse reference.Pixels Is Nothing Then Return Nothing
+            Dim width = reference.Width, height = reference.Height
+            Dim pixelCount = CLng(width) * height
+            If pixelCount <= 0 OrElse reference.Pixels.LongLength <> pixelCount * 3 Then Return Nothing
+            Dim refPixels = reference.Pixels
+            Dim refSaturated = SaturationMask(refPixels, width, height, parallel)
+            Dim fullAlignment = options.AlignShift AndAlso options.Alignment = HdrAlignment.Full
+            Dim refAlignment = If(fullAlignment, ImageAlignmentService.BuildImage(refPixels, width, height, parallel:=parallel), Nothing)
+            ' 1, wo jede Aufnahme die Bezugsaufnahme deckt.
+            Dim common(CInt(pixelCount) - 1) As Byte
+            Array.Fill(common, CByte(1))
+
+            Dim sums(CInt(pixelCount * 3) - 1) As Single
+            Dim weights(CInt(pixelCount) - 1) As Single
+            Dim valid(CInt(pixelCount) - 1) As Byte
+            reports(referenceIndex).Factor = 1.0
+            reports(referenceIndex).MeasuredFactor = 1.0
+            reports(referenceIndex).ShiftTrusted = True
+            progress?.Invoke(HdrMergeStage.Merging, 1, count)
+            Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
+                       sums, weights, valid, parallel)
+
+            Dim stepNumber = 1
+            For Each index In order.Skip(1)
+                stepNumber += 1
+                cancellation.ThrowIfCancellationRequested()
+                progress?.Invoke(HdrMergeStage.Reading, stepNumber, count)
+                Dim frame = frames(index).Load?.Invoke()
+                If frame Is Nothing OrElse frame.Pixels Is Nothing OrElse frame.Width <> width OrElse frame.Height <> height Then Return Nothing
+                Dim pixels = frame.Pixels
+                frame = Nothing
+                Dim saturated = SaturationMask(pixels, width, height, parallel)
+                Dim report = reports(index)
+                Dim startFactor = If(Double.IsNaN(report.ExifFactor), 1.0, report.ExifFactor)
+
+                progress?.Invoke(HdrMergeStage.Aligning, stepNumber, count)
+                Dim covered As Byte() = Nothing
+                If options.AlignShift Then
+                    Dim shift = EstimateShift(refPixels, pixels, width, height, startFactor, parallel)
+                    report.ShiftTrusted = shift.Trusted
+                    If shift.Trusted Then
+                        report.ShiftX = shift.X
+                        report.ShiftY = shift.Y
+                        report.ResidualX = shift.ResidualX
+                        report.ResidualY = shift.ResidualY
+                    End If
+                    If fullAlignment Then
+                        Dim aligned = AlignFrame(refAlignment, refPixels, pixels, width, height, startFactor, report, parallel)
+                        If aligned IsNot Nothing Then
+                            pixels = aligned.Value.Pixels
+                            covered = aligned.Value.Covered
+                            saturated = SaturationMask(pixels, width, height, parallel)
+                            For i = 0 To covered.Length - 1
+                                If covered(i) = 0 Then saturated(i) = 1 : common(i) = 0
+                            Next
+                        End If
+                    End If
+                End If
+                If covered Is Nothing Then MarkShiftCoverage(common, width, height, report.ShiftX, report.ShiftY)
+                Dim measured = MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, report.ShiftX, report.ShiftY)
+                report.FactorSamples = measured.Samples
+                If measured.Samples >= MinimumFactorSamples Then report.MeasuredFactor = measured.Factor
+                report.Factor = If(Double.IsNaN(report.MeasuredFactor), startFactor, report.MeasuredFactor)
+                If Not exifKnown Then largestFactor = Math.Max(largestFactor, report.Factor)
+
+                Dim ghosts As Byte() = Nothing
+                If options.RemoveGhosts Then
+                    Dim moving = GhostMask(refPixels, refSaturated, pixels, saturated, width, height,
+                                           report.Factor, report.ShiftX, report.ShiftY)
+                    ghosts = moving.Mask
+                    report.GhostFraction = moving.Fraction
+                End If
+
+                cancellation.ThrowIfCancellationRequested()
+                progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
+                Accumulate(pixels, width, height, report.Factor, largestFactor, report.ShiftX, report.ShiftY,
+                           saturated, ghosts, refSaturated, covered, sums, weights, valid, parallel)
+                pixels = Nothing
+                saturated = Nothing
+                ghosts = Nothing
+                covered = Nothing
+                ' Die grossen Felder dieser Aufnahme liegen im Haufen fuer grosse Objekte, den die
+                ' Laufzeit nur selten aufraeumt; ohne das stuende die naechste Aufnahme neben der
+                ' alten, und der Spitzenbedarf wuechse um eine ganze Aufnahme.
+                GC.Collect()
+            Next
+
+            ' Die Summen werden zum Ergebnis; die Bezugsaufnahme wird dafuer nicht mehr gebraucht.
+            cancellation.ThrowIfCancellationRequested()
+            Dim neutral = If(reference.AsShotNeutral, New Double() {1.0, 1.0, 1.0})
+            Dim neutralMax = Math.Max(neutral(0), Math.Max(neutral(1), neutral(2)))
+            Dim white = neutral.Select(Function(v) CSng(v / neutralMax)).ToArray()
+            Dim allSaturated(height - 1) As Long
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    Dim rowCount = 0L
+                    For x = 0 To width - 1
+                        Dim p = y * width + x
+                        Dim o = p * 3
+                        Dim w = weights(p)
+                        Dim r = 0.0F, g = 0.0F, b = 0.0F
+                        If w > 0.0F Then
+                            r = sums(o) / w : g = sums(o + 1) / w : b = sums(o + 2) / w
+                        End If
+                        If valid(p) = 0 Then
+                            Dim level = Math.Max(r, Math.Max(g, b))
+                            r = level * white(0) : g = level * white(1) : b = level * white(2)
+                            rowCount += 1
+                        End If
+                        sums(o) = r : sums(o + 1) = g : sums(o + 2) = b
+                    Next
+                    allSaturated(y) = rowCount
+                End Sub)
+
+            ' Die Mitten auf die Bezugsaufnahme legen (siehe Kopf der Klasse, MITTEN).
+            cancellation.ThrowIfCancellationRequested()
+            Dim anchor = MeasureFactor(refPixels, refSaturated, sums, New Byte(CInt(pixelCount) - 1) {}, width, height, 0, 0,
+                                       AnchorLow, AnchorHigh)
+            Dim referenceScale = If(anchor.Samples >= MinimumFactorSamples AndAlso anchor.Factor > 0.5 AndAlso anchor.Factor < 2.0,
+                                    anchor.Factor, 1.0)
+            If referenceScale <> 1.0 Then
+                Dim scaleSingle = CSng(referenceScale)
+                System.Threading.Tasks.Parallel.For(0, height, parallel,
+                    Sub(y)
+                        For i = y * width * 3 To (y + 1) * width * 3 - 1
+                            sums(i) *= scaleSingle
+                        Next
+                    End Sub)
+            End If
+
+            Dim image As New LinearDngImage With {
+                .Width = width, .Height = height, .Pixels = sums,
+                .ColorMatrix = reference.ColorMatrix, .AsShotNeutral = reference.AsShotNeutral,
+                .Make = reference.Make, .Model = reference.Model,
+                .BaselineExposure = reference.BaselineExposure,
+                .CameraBaseOffset = reference.CameraBaseOffset,
+                .MetadataSourcePath = reference.MetadataSourcePath,
+                .Origin = "hdr"}
+            Dim commonCount = 0L
+            For Each c In common
+                commonCount += c
+            Next
+            Dim result As New HdrMergeResult With {.Image = image, .AllSaturatedPixels = allSaturated.Sum(), .ReferenceScale = referenceScale,
+                                                   .CommonAreaFraction = commonCount / CDbl(pixelCount),
+                                                   .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count()}
+            result.Frames.AddRange(reports)
+            Return result
+        End Function
+
+        ''' <summary>Richtet eine Aufnahme mit Modellwahl aus (ImageAlignmentService), gestartet bei der
+        ''' Verschiebung der groben Suche, die schon in <paramref name="report"/> steht. Reicht keine
+        ''' Bewegung oder eine Verschiebung um ganze Punkte (Rest unter
+        ''' <see cref="ImageAlignmentService.IdentityTolerance"/>), bleibt es beim alten Weg ohne Umrechnen
+        ''' und Nothing kommt zurueck; so aendert sich an einer Reihe vom Stativ nichts. Sonst die
+        ''' umgerechnete Aufnahme auf dem Raster der Bezugsaufnahme und welche Punkte sie deckt.</summary>
+        Private Shared Function AlignFrame(refAlignment As AlignmentImage, refPixels As Single(), pixels As Single(),
+                                           width As Integer, height As Integer, startFactor As Double,
+                                           report As HdrFrameReport, parallel As ParallelOptions) As (Pixels As Single(), Covered As Byte())?
+            Dim searchX = report.ShiftX + If(Double.IsNaN(report.ResidualX), 0.0, report.ResidualX)
+            Dim searchY = report.ShiftY + If(Double.IsNaN(report.ResidualY), 0.0, report.ResidualY)
+            Dim frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
+            Dim aligned = ImageAlignmentService.Align(refAlignment, frameAlignment, report.ShiftX, report.ShiftY, parallel:=parallel)
+            frameAlignment = Nothing
+            If Not aligned.Converged Then
+                ' Gescheitert heisst: auch die grobe Suche fand nichts Sicheres. Eine sehr dunkle
+                ' Aufnahme hat oft zu wenig nutzbare Punkte fuer die feine Rechnung; dort gilt die
+                ' Verschiebung der Suche wie vom Stativ, und das ist kein Fehlschlag.
+                report.AlignmentFailed = Not report.ShiftTrusted
+                Return Nothing
+            End If
+            report.Model = aligned.Model
+            report.Transform = aligned.Transform
+            report.CornerShift = aligned.CornerShift
+            Dim t = aligned.Transform
+            If aligned.Model = AlignmentModel.Identity OrElse
+               (aligned.Model = AlignmentModel.Translation AndAlso
+                Math.Abs(t(2) - Math.Round(t(2))) < ImageAlignmentService.IdentityTolerance AndAlso
+                Math.Abs(t(5) - Math.Round(t(5))) < ImageAlignmentService.IdentityTolerance) Then
+                Dim shiftX = If(aligned.Model = AlignmentModel.Identity, 0, CInt(Math.Round(t(2))))
+                Dim shiftY = If(aligned.Model = AlignmentModel.Identity, 0, CInt(Math.Round(t(5))))
+                report.ShiftX = shiftX
+                report.ShiftY = shiftY
+                report.ShiftTrusted = True
+                report.ResidualX = If(aligned.Model = AlignmentModel.Identity, -shiftX, t(2) - shiftX)
+                report.ResidualY = If(aligned.Model = AlignmentModel.Identity, -shiftY, t(5) - shiftY)
+                Return Nothing
+            End If
+            Dim covered As Byte() = Nothing
+            Dim warped = ImageAlignmentService.Warp(pixels, width, height, t, covered, parallel)
+            report.Warped = True
+            report.ShiftX = 0
+            report.ShiftY = 0
+            report.ShiftTrusted = True
+            ' Der Rest nach dem Umrechnen, gemessen wie vom Stativ.
+            Dim rest = EstimateShift(refPixels, warped, width, height, startFactor, parallel)
+            report.ResidualX = If(rest.Trusted, rest.X + rest.ResidualX, Double.NaN)
+            report.ResidualY = If(rest.Trusted, rest.Y + rest.ResidualY, Double.NaN)
+            Return (warped, covered)
+        End Function
+
+        ''' <summary>Setzt in <paramref name="common"/> die Punkte auf 0, die eine um ganze Punkte
+        ''' verschobene Aufnahme nicht deckt.</summary>
+        Private Shared Sub MarkShiftCoverage(common As Byte(), width As Integer, height As Integer, shiftX As Integer, shiftY As Integer)
+            If shiftX = 0 AndAlso shiftY = 0 Then Return
+            For y = 0 To height - 1
+                Dim rowOutside = y + shiftY < 0 OrElse y + shiftY >= height
+                For x = 0 To width - 1
+                    If rowOutside OrElse x + shiftX < 0 OrElse x + shiftX >= width Then common(y * width + x) = 0
+                Next
+            Next
+        End Sub
+
+        ''' <summary>Licht auf dem Sensor je Wert einer Aufnahme, relativ: Zeit mal ISO durch Blende zum
+        ''' Quadrat. Blende und ISO zaehlen nur, wenn ALLE Aufnahmen sie nennen (wie in
+        ''' ExposureBracketService). 0 ohne Zeit.</summary>
+        Friend Shared Function RelativeExposure(frame As HdrMergeFrame, all As IReadOnlyList(Of HdrMergeFrame)) As Double
+            If frame Is Nothing OrElse Not (frame.ExposureSeconds > 0) Then Return 0
+            Dim value = frame.ExposureSeconds
+            If all.All(Function(f) f.Iso > 0) Then value *= frame.Iso / 100.0
+            If all.All(Function(f) f.Aperture > 0) Then value /= frame.Aperture * frame.Aperture
+            Return value
+        End Function
+
+        ''' <summary>1 an jedem Punkt, dessen hellster Kanal <see cref="SaturationLevel"/> erreicht,
+        ''' erweitert um <see cref="SaturationGrow"/> Punkte in jede Richtung (Quadrat).</summary>
+        Friend Shared Function SaturationMask(pixels As Single(), width As Integer, height As Integer,
+                                              parallel As ParallelOptions) As Byte()
+            Dim count = CInt(CLng(width) * height)
+            Dim raw(count - 1) As Byte
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For x = 0 To width - 1
+                        Dim o = (y * width + x) * 3
+                        If pixels(o) >= SaturationLevel OrElse pixels(o + 1) >= SaturationLevel OrElse pixels(o + 2) >= SaturationLevel Then
+                            raw(y * width + x) = 1
+                        End If
+                    Next
+                End Sub)
+            ' Erweitern in zwei Durchgaengen: erst waagerecht, dann senkrecht.
+            Dim horizontal(count - 1) As Byte
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    Dim row = y * width
+                    For x = 0 To width - 1
+                        If raw(row + x) = 0 Then Continue For
+                        For d = Math.Max(0, x - SaturationGrow) To Math.Min(width - 1, x + SaturationGrow)
+                            horizontal(row + d) = 1
+                        Next
+                    Next
+                End Sub)
+            Dim result(count - 1) As Byte
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For x = 0 To width - 1
+                        For d = Math.Max(0, y - SaturationGrow) To Math.Min(height - 1, y + SaturationGrow)
+                            If horizontal(d * width + x) <> 0 Then
+                                result(y * width + x) = 1
+                                Exit For
+                            End If
+                        Next
+                    Next
+                End Sub)
+            Return result
+        End Function
+
+        ''' <summary>Mischt eine Aufnahme in die Summen. <paramref name="ghosts"/> (Felder von
+        ''' <see cref="GhostBlock"/>) nimmt sie in bewegten Feldern heraus, ausser die Bezugsaufnahme
+        ''' ist dort gesaettigt.</summary>
+        Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
+                                      factor As Double, largestFactor As Double, shiftX As Integer, shiftY As Integer,
+                                      saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),
+                                      sums As Single(), weights As Single(), valid As Byte(),
+                                      parallel As ParallelOptions)
+            Dim k = CSng(factor)
+            Dim scale = 1.0 / (factor * factor)
+            ' Gewicht gesaettigter Punkte: verschwindend klein gegen jedes echte Gewicht (das kleinste
+            ' echte liegt bei Faktor 128 ueber 1), und mit dem Faktor so steil steigend, dass die
+            ' dunkelste Aufnahme dort bleibt.
+            Dim fallback = CSng(0.000000000001 * Math.Pow(Math.Max(0.0, factor / Math.Max(largestFactor, factor)), 8.0))
+            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
+            Dim readVariance = ReadNoise * ReadNoise
+            Const rolloffSpan As Single = SaturationLevel - RolloffStart
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    Dim sy = y + shiftY
+                    If sy < 0 OrElse sy >= height Then Return
+                    For x = 0 To width - 1
+                        Dim sx = x + shiftX
+                        If sx < 0 OrElse sx >= width Then Continue For
+                        Dim p = y * width + x
+                        If covered IsNot Nothing AndAlso covered(p) = 0 Then Continue For
+                        Dim sp = sy * width + sx
+                        Dim so = sp * 3
+                        Dim r = pixels(so), g = pixels(so + 1), b = pixels(so + 2)
+                        Dim highest = Math.Max(r, Math.Max(g, b))
+                        Dim w As Single
+                        Dim real = False
+                        If saturated(sp) <> 0 OrElse highest >= SaturationLevel Then
+                            w = fallback
+                        Else
+                            Dim s = 1.0F
+                            If highest > RolloffStart Then
+                                Dim t = (highest - RolloffStart) / rolloffSpan
+                                s = 1.0F - t * t * (3.0F - 2.0F * t)
+                            End If
+                            Dim mean = Math.Max(0.0, (CDbl(r) + g + b) / 3.0)
+                            w = CSng(s * scale / (mean / ShotNoiseGain + readVariance))
+                            real = s > 0.0F
+                            If Not real Then w = fallback
+                        End If
+                        If ghosts IsNot Nothing AndAlso ghosts((y \ GhostBlock) * blocksX + (x \ GhostBlock)) <> 0 AndAlso
+                           refSaturated(p) = 0 Then
+                            Continue For
+                        End If
+                        If w <= 0.0F Then Continue For
+                        Dim o = p * 3
+                        sums(o) += w * k * Math.Max(0.0F, r)
+                        sums(o + 1) += w * k * Math.Max(0.0F, g)
+                        sums(o + 2) += w * k * Math.Max(0.0F, b)
+                        weights(p) += w
+                        If real Then valid(p) = 1
+                    Next
+                End Sub)
+        End Sub
+
+        ''' <summary>Der Faktor, der die Aufnahme auf die Bezugsaufnahme bringt, aus den Punkten (jeder
+        ''' vierte beider Achsen), wo beide ungesaettigt zwischen <see cref="FactorLow"/> und
+        ''' <see cref="FactorHigh"/> liegen: Gruen der Bezugsaufnahme durch Gruen der Aufnahme als
+        ''' Verhaeltnis der SUMMEN, nach Abzug der Punkte, deren eigenes Verhaeltnis unter dem 10. oder
+        ''' ueber dem 90. Perzentil liegt (Bewegung, Kanten).
+        '''
+        ''' Summen statt Median der einzelnen Verhaeltnisse: die Kennlinie der Kameras ist nicht ganz
+        ''' proportional (M1: das Verhaeltnis zweier Aufnahmen wandert ueber die Helligkeit um einige
+        ''' Hundertstel Blenden), und der Median gab den vielen dunklen Punkten dasselbe Gewicht wie den
+        ''' hellen. Die Summe gewichtet nach dem Wert, also dort, wo die Aufnahme in der Mischung
+        ''' zaehlt; die Mitten trafen die Bezugsaufnahme damit besser (Plan, M1).</summary>
+        Friend Shared Function MeasureFactor(refPixels As Single(), refSaturated As Byte(),
+                                             pixels As Single(), saturated As Byte(),
+                                             width As Integer, height As Integer,
+                                             shiftX As Integer, shiftY As Integer,
+                                             Optional low As Single = FactorLow,
+                                             Optional high As Single = FactorHigh) As (Factor As Double, Samples As Integer)
+            Const stride As Integer = 4
+            Dim rows = (height + stride - 1) \ stride
+            Dim perRow(rows - 1) As List(Of (Ratio As Double, A As Double, B As Double))
+            System.Threading.Tasks.Parallel.For(0, rows,
+                Sub(row)
+                    Dim y = row * stride
+                    Dim list As New List(Of (Ratio As Double, A As Double, B As Double))()
+                    perRow(row) = list
+                    Dim sy = y + shiftY
+                    If sy < 0 OrElse sy >= height Then Return
+                    For x = 0 To width - 1 Step stride
+                        Dim sx = x + shiftX
+                        If sx < 0 OrElse sx >= width Then Continue For
+                        Dim p = y * width + x
+                        Dim sp = sy * width + sx
+                        If refSaturated(p) <> 0 OrElse saturated(sp) <> 0 Then Continue For
+                        If Not InFactorRange(refPixels, p * 3, low, high) OrElse Not InFactorRange(pixels, sp * 3, low, high) Then Continue For
+                        Dim a = refPixels(p * 3 + 1), b = pixels(sp * 3 + 1)
+                        If a <= 0.0F OrElse b <= 0.0F Then Continue For
+                        list.Add((CDbl(a) / b, CDbl(a), CDbl(b)))
+                    Next
+                End Sub)
+            Dim all As New List(Of (Ratio As Double, A As Double, B As Double))()
+            For Each list In perRow
+                all.AddRange(list)
+            Next
+            If all.Count = 0 Then Return (Double.NaN, 0)
+            Dim ratios = all.Select(Function(t) t.Ratio).ToArray()
+            Array.Sort(ratios)
+            Dim lowRatio = ratios(CInt(Math.Floor((ratios.Length - 1) * 0.1)))
+            Dim highRatio = ratios(CInt(Math.Ceiling((ratios.Length - 1) * 0.9)))
+            ' In der Reihenfolge der Zeilen summiert: dasselbe Ergebnis bei jeder Fadenzahl.
+            Dim sumA = 0.0, sumB = 0.0
+            Dim used = 0
+            For Each t In all
+                If t.Ratio < lowRatio OrElse t.Ratio > highRatio Then Continue For
+                sumA += t.A
+                sumB += t.B
+                used += 1
+            Next
+            If used = 0 OrElse sumB <= 0 Then Return (Double.NaN, 0)
+            Return (sumA / sumB, all.Count)
+        End Function
+
+        Private Shared Function InFactorRange(pixels As Single(), o As Integer, low As Single, high As Single) As Boolean
+            Dim highest = Math.Max(pixels(o), Math.Max(pixels(o + 1), pixels(o + 2)))
+            Return highest >= low AndAlso highest <= high
+        End Function
+
+        ''' <summary>Die Verschiebung einer Aufnahme gegen die Bezugsaufnahme in ganzen Punkten, ueber
+        ''' drei Stufen (Viertel, Haelfte, voll). Kosten je Lage: Streuung des Unterschieds der
+        ''' logarithmischen Gruenwerte ueber die Punkte, die in beiden Aufnahmen gut belichtet sind
+        ''' (die Streuung, nicht das Quadrat: ein falscher Faktor verschiebt den Unterschied nur).
+        ''' Trusted, wenn das Minimum der vollen Stufe in beiden Richtungen deutlich ist und nicht am
+        ''' Rand der groben Suche liegt.
+        '''
+        ''' ZWEI KANDIDATEN: das Minimum der groben Suche und die Lage ohne Verschiebung, beide auf der
+        ''' Haelfte und voll verfeinert; es gilt der mit den kleineren vollen Kosten. Ein feines,
+        ''' regelmaessiges Muster (Zaun, Fliesen) kann im Viertel ein falsches Minimum weit weg
+        ''' vortaeuschen; vom Stativ liegt die richtige Lage nahe null.</summary>
+        Friend Shared Function EstimateShift(refPixels As Single(), pixels As Single(), width As Integer, height As Integer,
+                                             factor As Double, parallel As ParallelOptions) As (X As Integer, Y As Integer, Trusted As Boolean, ResidualX As Double, ResidualY As Double)
+            Dim none = (0, 0, False, Double.NaN, Double.NaN)
+            ' Viertel und Haelfte: Mittel des Gruens je Block, logarithmisch, NaN wo nicht nutzbar.
+            Dim quarterRef = BlockLog(refPixels, width, height, 4, 1.0, parallel)
+            Dim quarterImg = BlockLog(pixels, width, height, 4, factor, parallel)
+            Dim qw = width \ 4, qh = height \ 4
+            If qw < 4 * QuarterSearch OrElse qh < 4 * QuarterSearch Then Return none
+            Dim best = SearchShift(quarterRef, quarterImg, qw, qh, 0, 0, QuarterSearch, 1, parallel)
+            If best.Costs Is Nothing Then Return none
+            Dim coarseUsable = Math.Abs(best.X) < QuarterSearch AndAlso Math.Abs(best.Y) < QuarterSearch
+            quarterRef = Nothing : quarterImg = Nothing
+
+            Dim halfRef = BlockLog(refPixels, width, height, 2, 1.0, parallel)
+            Dim halfImg = BlockLog(pixels, width, height, 2, factor, parallel)
+            Dim fullRef = BlockLog(refPixels, width, height, 1, 1.0, parallel)
+            Dim fullImg = BlockLog(pixels, width, height, 1, factor, parallel)
+            Dim candidates As New List(Of (X As Integer, Y As Integer))()
+            If coarseUsable Then candidates.Add((best.X, best.Y))
+            If Not coarseUsable OrElse best.X <> 0 OrElse best.Y <> 0 Then candidates.Add((0, 0))
+            Dim chosen As (HalfX As Integer, HalfY As Integer, X As Integer, Y As Integer, Costs As Double())? = Nothing
+            Dim chosenCost = Double.MaxValue
+            For Each candidate In candidates
+                Dim half = SearchShift(halfRef, halfImg, width \ 2, height \ 2, candidate.X * 2, candidate.Y * 2, 2, 1, parallel)
+                If half.Costs Is Nothing Then Continue For
+                Dim fullTry = SearchShift(fullRef, fullImg, width, height, half.X * 2, half.Y * 2, 2, 2, parallel)
+                If fullTry.Costs Is Nothing Then Continue For
+                Dim index = (fullTry.Y - half.Y * 2 + 2) * 5 + (fullTry.X - half.X * 2 + 2)
+                Dim cost = fullTry.Costs(index)
+                If cost < chosenCost Then
+                    chosenCost = cost
+                    chosen = (half.X, half.Y, fullTry.X, fullTry.Y, fullTry.Costs)
+                End If
+            Next
+            If Not chosen.HasValue Then Return none
+            Dim full = (X:=chosen.Value.X, Y:=chosen.Value.Y, Costs:=chosen.Value.Costs)
+            ' Die Kosten um das Minimum: (dx, dy) relativ zur Mitte der Suche, Feld 5 x 5.
+            Dim cx = full.X - chosen.Value.HalfX * 2 + 2, cy = full.Y - chosen.Value.HalfY * 2 + 2
+            If cx < 1 OrElse cx > 3 OrElse cy < 1 OrElse cy > 3 Then Return none
+            Dim c0 = full.Costs(cy * 5 + cx)
+            Dim left = full.Costs(cy * 5 + cx - 1), right = full.Costs(cy * 5 + cx + 1)
+            Dim up = full.Costs((cy - 1) * 5 + cx), down = full.Costs((cy + 1) * 5 + cx)
+            If Double.IsNaN(c0) OrElse Double.IsNaN(left) OrElse Double.IsNaN(right) OrElse Double.IsNaN(up) OrElse Double.IsNaN(down) Then Return none
+            ' Struktur in beiden Richtungen: jeder Nachbar mindestens 2 Prozent teurer.
+            Dim margin = c0 * 0.02 + 0.000000001
+            If left - c0 < margin OrElse right - c0 < margin OrElse up - c0 < margin OrElse down - c0 < margin Then Return none
+            Dim residualX = (left - right) / (2.0 * (left - 2.0 * c0 + right))
+            Dim residualY = (up - down) / (2.0 * (up - 2.0 * c0 + down))
+            Return (full.X, full.Y, True, residualX, residualY)
+        End Function
+
+        ''' <summary>Log des mittleren Gruens je Block von <paramref name="size"/> Punkten, mal
+        ''' <paramref name="factor"/>; NaN, wo ein Kanal gesaettigt ist oder das Gruen unter 0,5 Prozent
+        ''' liegt.</summary>
+        Private Shared Function BlockLog(pixels As Single(), width As Integer, height As Integer, size As Integer,
+                                         factor As Double, parallel As ParallelOptions) As Single()
+            Dim bw = width \ size, bh = height \ size
+            Dim result(bw * bh - 1) As Single
+            Dim area = size * size
+            System.Threading.Tasks.Parallel.For(0, bh, parallel,
+                Sub(by)
+                    For bx = 0 To bw - 1
+                        Dim sum = 0.0
+                        Dim bad = False
+                        For dy = 0 To size - 1
+                            Dim row = (by * size + dy) * width
+                            For dx = 0 To size - 1
+                                Dim o = (row + bx * size + dx) * 3
+                                Dim gv = pixels(o + 1)
+                                If pixels(o) >= SaturationLevel OrElse gv >= SaturationLevel OrElse pixels(o + 2) >= SaturationLevel Then bad = True
+                                sum += gv
+                            Next
+                        Next
+                        Dim mean = sum / area
+                        result(by * bw + bx) = If(bad OrElse mean < 0.005, Single.NaN, CSng(Math.Log(mean * factor)))
+                    Next
+                End Sub)
+            Return result
+        End Function
+
+        ''' <summary>Sucht in einem Quadrat von +-<paramref name="radius"/> um (centerX, centerY) die
+        ''' Lage mit der kleinsten Streuung des Unterschieds; <paramref name="stride"/> duennt die
+        ''' Punkte aus. Costs traegt die Kosten aller Lagen zeilenweise, NaN bei zu wenig Ueberdeckung.</summary>
+        Private Shared Function SearchShift(a As Single(), b As Single(), width As Integer, height As Integer,
+                                            centerX As Integer, centerY As Integer, radius As Integer, stride As Integer,
+                                            parallel As ParallelOptions) As (X As Integer, Y As Integer, Costs As Double())
+            Dim side = radius * 2 + 1
+            Dim costs(side * side - 1) As Double
+            Dim counts(side * side - 1) As Long
+            For i = 0 To costs.Length - 1
+                Dim dx = centerX - radius + (i Mod side)
+                Dim dy = centerY - radius + (i \ side)
+                Dim c = ShiftCost(a, b, width, height, dx, dy, stride, parallel)
+                costs(i) = c.Cost
+                counts(i) = c.Count
+            Next
+            ' Zu wenig Ueberdeckung zaehlt nicht: unter einem Viertel der besten.
+            Dim most = counts.Max()
+            If most < 100 Then Return (0, 0, Nothing)
+            Dim bestIndex = -1
+            For i = 0 To costs.Length - 1
+                If counts(i) * 4 < most Then costs(i) = Double.NaN : Continue For
+                If bestIndex < 0 OrElse costs(i) < costs(bestIndex) Then bestIndex = i
+            Next
+            If bestIndex < 0 Then Return (0, 0, Nothing)
+            Return (centerX - radius + (bestIndex Mod side), centerY - radius + (bestIndex \ side), costs)
+        End Function
+
+        ''' <summary>Streuung von a(x, y) minus b(x+dx, y+dy) ueber die Punkte, die in beiden gelten.
+        ''' Summen je Zeile, danach in Zeilenfolge addiert.</summary>
+        Private Shared Function ShiftCost(a As Single(), b As Single(), width As Integer, height As Integer,
+                                          dx As Integer, dy As Integer, stride As Integer,
+                                          parallel As ParallelOptions) As (Cost As Double, Count As Long)
+            Dim rows = (height + stride - 1) \ stride
+            Dim sum(rows - 1) As Double
+            Dim square(rows - 1) As Double
+            Dim count(rows - 1) As Long
+            System.Threading.Tasks.Parallel.For(0, rows, parallel,
+                Sub(row)
+                    Dim y = row * stride
+                    Dim sy = y + dy
+                    If sy < 0 OrElse sy >= height Then Return
+                    Dim s = 0.0, q = 0.0
+                    Dim n = 0L
+                    For x = 0 To width - 1 Step stride
+                        Dim sx = x + dx
+                        If sx < 0 OrElse sx >= width Then Continue For
+                        Dim va = a(y * width + x), vb = b(sy * width + sx)
+                        If Single.IsNaN(va) OrElse Single.IsNaN(vb) Then Continue For
+                        Dim d = CDbl(va) - vb
+                        s += d : q += d * d : n += 1
+                    Next
+                    sum(row) = s : square(row) = q : count(row) = n
+                End Sub)
+            Dim total = 0.0, totalSquare = 0.0
+            Dim totalCount = 0L
+            For row = 0 To rows - 1
+                total += sum(row) : totalSquare += square(row) : totalCount += count(row)
+            Next
+            If totalCount = 0 Then Return (Double.NaN, 0)
+            Dim mean = total / totalCount
+            Return (totalSquare / totalCount - mean * mean, totalCount)
+        End Function
+
+        ''' <summary>Die Felder, in denen sich die Aufnahme gegen die Bezugsaufnahme bewegt hat, um ein
+        ''' Feld erweitert, samt ihrem Anteil an der Flaeche.</summary>
+        Friend Shared Function GhostMask(refPixels As Single(), refSaturated As Byte(),
+                                         pixels As Single(), saturated As Byte(),
+                                         width As Integer, height As Integer,
+                                         factor As Double, shiftX As Integer, shiftY As Integer) As (Mask As Byte(), Fraction As Double)
+            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
+            Dim blocksY = (height + GhostBlock - 1) \ GhostBlock
+            Dim moving(blocksX * blocksY - 1) As Byte
+            Dim readVariance = ReadNoise * ReadNoise
+            System.Threading.Tasks.Parallel.For(0, blocksY,
+                Sub(by)
+                    For bx = 0 To blocksX - 1
+                        Dim sumRef = 0.0, sumImg = 0.0, variance = 0.0
+                        Dim n = 0
+                        For y = by * GhostBlock To Math.Min(height, (by + 1) * GhostBlock) - 1
+                            Dim sy = y + shiftY
+                            If sy < 0 OrElse sy >= height Then Continue For
+                            For x = bx * GhostBlock To Math.Min(width, (bx + 1) * GhostBlock) - 1
+                                Dim sx = x + shiftX
+                                If sx < 0 OrElse sx >= width Then Continue For
+                                Dim p = y * width + x
+                                Dim sp = sy * width + sx
+                                If refSaturated(p) <> 0 OrElse saturated(sp) <> 0 Then Continue For
+                                Dim a = CDbl(refPixels(p * 3 + 1))
+                                Dim v = CDbl(pixels(sp * 3 + 1))
+                                If a < 0 Then a = 0
+                                If v < 0 Then v = 0
+                                sumRef += a
+                                sumImg += v * factor
+                                variance += a / ShotNoiseGain + readVariance + factor * factor * (v / ShotNoiseGain + readVariance)
+                                n += 1
+                            Next
+                        Next
+                        If n < 32 Then Continue For
+                        ' Zu dunkle Felder sagen nichts: LibRaw schneidet das Rauschen unter Schwarz ab,
+                        ' der Mittelwert liegt dort zu hoch, bei einer dunklen Aufnahme mal ihrem Faktor
+                        ' weit ueber der Bezugsaufnahme.
+                        If sumRef / n < GhostFloor OrElse sumImg / (factor * n) < GhostFloor Then Continue For
+                        Dim difference = Math.Abs(sumRef - sumImg)
+                        Dim larger = Math.Max(sumRef, sumImg)
+                        If difference > 4.0 * Math.Sqrt(variance) AndAlso difference > GhostRelative * larger Then
+                            moving(by * blocksX + bx) = 1
+                        End If
+                    Next
+                End Sub)
+            ' Um ein Feld erweitern: der Rand einer Bewegung liegt oft knapp unter der Schwelle.
+            Dim grown(moving.Length - 1) As Byte
+            Dim marked = 0L
+            For by = 0 To blocksY - 1
+                For bx = 0 To blocksX - 1
+                    Dim hit = False
+                    For ny = Math.Max(0, by - 1) To Math.Min(blocksY - 1, by + 1)
+                        For nx = Math.Max(0, bx - 1) To Math.Min(blocksX - 1, bx + 1)
+                            If moving(ny * blocksX + nx) <> 0 Then hit = True
+                        Next
+                    Next
+                    If hit Then
+                        grown(by * blocksX + bx) = 1
+                        marked += 1
+                    End If
+                Next
+            Next
+            Return (grown, marked / CDbl(grown.Length))
+        End Function
+
+    End Class
+
+End Namespace

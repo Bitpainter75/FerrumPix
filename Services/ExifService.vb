@@ -26,6 +26,9 @@ Namespace Services
         SingleShot = 1
         ''' Serienbild oder Belichtungsreihe.
         Series = 2
+        ''' Aus mehreren Aufnahmen zusammengefuegt (HdrMergeService), kein Glied einer Serie: es traegt
+        ''' Zeit und Kamera seiner Bezugsaufnahme und fiele sonst mitten in deren Reihe.
+        Merged = 3
     End Enum
 
     ' Typisierte, für die Datenbank/Suche geeignete Teilmenge der EXIF-Daten - abgeleitet aus den
@@ -702,7 +705,8 @@ Namespace Services
                 End If
                 data.ColorSpace = GetTagDescAcross(Of ExifSubIfdDirectory)(metaDirectories, ExifSubIfdDirectory.TagColorSpace)
                 data.Lens = GetLensDescription(captureDirectories)
-                data.CaptureMode = GetCaptureMode(captureDirectories)
+                data.CaptureMode = If(LinearDngWriterService.IsMergedResult(metaDirectories), CaptureMode.Merged,
+                                      GetCaptureMode(captureDirectories))
                 ' Bewegtbild: Motion Photo, Bild oder Film eines Live Photos. Aus denselben
                 ' Verzeichnissen; nur bei einem JPEG, dessen XMP einen Film behauptet, kommen ein
                 ' Sprung und zwoelf Bytes dazu. Ein Projektbuendel ist keins von beiden.

@@ -4037,6 +4037,14 @@
                         Grid.ColumnSpan="5"
                         ZIndex="180"/>
 
+        <!-- "Zu HDR zusammenfügen", wie die Collage erst beim ersten Öffnen gebaut. -->
+        <ContentControl x:Name="HdrMergeDialogHost"
+                        Grid.Row="0"
+                        Grid.RowSpan="3"
+                        Grid.Column="0"
+                        Grid.ColumnSpan="5"
+                        ZIndex="180"/>
+
         <!-- Der Dialog zum Ordnen der Stichwörter, ebenfalls erst beim ersten Öffnen gebaut. -->
         <ContentControl x:Name="KeywordManagerHost"
                         Grid.Row="0"

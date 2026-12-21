@@ -18608,6 +18608,17 @@ Namespace ViewModels
                                                              denoiseSources:=targetItems.Select(Function(i) i.FilePath).ToList())
             If result Is Nothing Then Return
             Dim isDngConversion = String.Equals(result.Format, "DNG", StringComparison.OrdinalIgnoreCase)
+            ' "DNG linear" aus eigenem Schreiber: dieselbe Auswahl (RAW, keine DNG), aber ohne dnglab.
+            ' Was der Schreiber ablehnt (Kamera ohne Matrix u. a.), zaehlt wie jede gescheiterte Datei.
+            Dim isLinearDng = result.IsLinearDng
+            If isLinearDng Then
+                targetItems = targetItems.Where(Function(i) LinearDngConversionService.CanConvert(i.FilePath)).ToList()
+                If targetItems.Count = 0 Then
+                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Konvertierung fehlgeschlagen"),
+                                                   LocalizationService.T("DNG kann nur aus unterstützten RAW-Dateien erzeugt werden."))
+                    Return
+                End If
+            End If
             If isDngConversion Then
                 targetItems = targetItems.Where(Function(i) RawPreviewService.IsCameraRaw(i.FilePath) AndAlso
                                                         Not String.Equals(Path.GetExtension(i.FilePath), ".dng", StringComparison.OrdinalIgnoreCase)).
@@ -18649,6 +18660,14 @@ Namespace ViewModels
             Dim losslessJpegToJxl = result.LosslessJpegToJxl
             Dim writer = Function(source As String, target As String)
                              If isDngConversion Then Return DngConverterService.ConvertRawToDng(source, target, cancel)
+                             If isLinearDng Then
+                                 ' Die Objektivwahl aus dem Rezept der Quelle (Teile, Staerken, Objektiv).
+                                 Dim options As New LinearDngConversionService.Options With {
+                                     .LensCorrection = result.LensCorrection,
+                                     .LensChoice = ImageProcessor.LensChoiceFrom(BatchBaseAdjustments(source)),
+                                     .Denoise = result.Denoise}
+                                 Return LinearDngConversionService.Convert(source, target, options, cancel)
+                             End If
                              ' Unbearbeitete JPEG nach JPEG XL werden umgepackt statt neu kodiert.
                              ' Geht das nicht (siehe TryTranscodeJpegToJxl), faellt der Weg auf das
                              ' gewoehnliche Rendern darunter zurueck.

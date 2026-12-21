@@ -1,0 +1,340 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.IO
+Imports System.Linq
+Imports System.Threading
+
+Namespace Services
+
+    ''' <summary>Was die Vorpruefung ueber eine Quelle weiss, ohne sie zu entwickeln.</summary>
+    Public NotInheritable Class HdrSourceInfo
+        Public Property Path As String = ""
+        Public Property Make As String = ""
+        Public Property Model As String = ""
+        Public Property Width As Integer
+        Public Property Height As Integer
+        Public Property ExposureSeconds As Double
+        Public Property Aperture As Double
+        Public Property Iso As Double
+        ''' <summary>Eine RAW, die sich als lineares Kamera-RGB lesen laesst (keine eigene lineare DNG,
+        ''' kein lineares Licht, LibRaw kennt sie).</summary>
+        Public Property Supported As Boolean
+    End Class
+
+    ''' <summary>Das Ergebnis der Vorpruefung (<see cref="HdrMergeService.CheckSources"/>).</summary>
+    Public NotInheritable Class HdrMergeCheck
+        ''' <summary>Die Quellen in der Reihenfolge der Belichtung, die dunkelste zuerst.</summary>
+        Public Property Sources As New List(Of HdrSourceInfo)()
+        Public Property SameCamera As Boolean
+        Public Property SameSize As Boolean
+        ''' <summary>Die Quellen, die sich nicht zusammenfuegen lassen.</summary>
+        Public Property Unsupported As New List(Of String)()
+        ''' <summary>Geschaetzter Bedarf an Arbeitsspeicher in Byte.</summary>
+        Public Property RequiredBytes As Long
+        ''' <summary>Freier Arbeitsspeicher jetzt, 0 wenn unbekannt.</summary>
+        Public Property AvailableBytes As Long
+        ''' <summary>Index der mittleren Stufe in <see cref="Sources"/>.</summary>
+        Public Property DefaultReference As Integer
+
+        ''' <summary>Laesst sich zusammenfuegen (Speicher ist nur ein Hinweis).</summary>
+        Public ReadOnly Property CanMerge As Boolean
+            Get
+                Return Sources.Count >= 2 AndAlso Unsupported.Count = 0 AndAlso SameCamera AndAlso SameSize
+            End Get
+        End Property
+
+        ''' <summary>Reicht der freie Speicher nach der Schaetzung nicht?</summary>
+        Public ReadOnly Property MemoryTight As Boolean
+            Get
+                Return AvailableBytes > 0 AndAlso RequiredBytes > AvailableBytes
+            End Get
+        End Property
+
+        ''' <summary>Blenden zwischen der Aufnahme <paramref name="reference"/> und der dunkelsten
+        ''' (wie viel Licht ueber dem Weiss der Bezugsaufnahme die Reihe traegt); NaN ohne Zeiten.</summary>
+        Public Function StopsAboveReference(reference As Integer) As Double
+            If reference < 0 OrElse reference >= Sources.Count Then Return Double.NaN
+            Dim frames = Sources.Select(Function(s) New HdrMergeFrame With {.ExposureSeconds = s.ExposureSeconds, .Aperture = s.Aperture, .Iso = s.Iso}).ToList()
+            Dim values = frames.Select(Function(f) HdrMergeService.RelativeExposure(f, frames)).ToList()
+            If values.Any(Function(v) Not (v > 0)) Then Return Double.NaN
+            Return Math.Log(values(reference) / values.Min(), 2.0)
+        End Function
+    End Class
+
+    ''' <summary>Wie ein Lauf ausging.</summary>
+    Public NotInheritable Class HdrMergeOutcome
+        Public Property Success As Boolean
+        Public Property Cancelled As Boolean
+        ''' <summary>Die geschriebene Datei, leer ohne.</summary>
+        Public Property TargetPath As String = ""
+        Public Property Result As HdrMergeResult
+        ''' <summary>Werte ueber dem groessten Kopfraum, die abgeschnitten wurden.</summary>
+        Public Property ClippedSamples As Long
+        Public Property HeadroomStops As Integer
+    End Class
+
+    ' Der Weg ueber Dateien: Vorpruefung, Zielname, Lauf samt Objektivkorrektur, Herkunftsfeld und
+    ' Schreiben, danach Stichwoerter, Personen und Rezept fuer das neue Bild.
+    Partial Public NotInheritable Class HdrMergeService
+
+        ''' <summary>Der Zusatz am Dateinamen, in jeder Sprache gleich.</summary>
+        Public Const FileSuffix As String = "-HDR"
+
+        ''' <summary>Prueft die Quellen, ohne sie zu entwickeln: Kamera, Masse, Belichtung, Bedarf an
+        ''' Speicher. Die Quellen kommen nach der Belichtung geordnet zurueck (dunkelste zuerst), die
+        ''' Vorgabe der Bezugsaufnahme ist die mittlere Stufe.</summary>
+        ''' <param name="keepOrder">Die Reihenfolge der Eingabe behalten (Fokusstapel: die Reihenfolge der
+        ''' Schaerfeebenen), statt nach der Belichtung zu ordnen.</param>
+        ''' <param name="pixelBytes">Bedarf je Punkt fuer die Schaetzung, ab Werk der des HDR.</param>
+        Public Shared Function CheckSources(paths As IEnumerable(Of String), Optional keepOrder As Boolean = False,
+                                            Optional pixelBytes As Long = BytesPerPixel) As HdrMergeCheck
+            Dim result As New HdrMergeCheck()
+            For Each path In If(paths, Enumerable.Empty(Of String)()).Where(Function(p) Not String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.Ordinal)
+                Dim info As New HdrSourceInfo With {.Path = path}
+                Dim supported = File.Exists(path) AndAlso RawPreviewService.IsCameraRaw(path) AndAlso
+                                Not RawDecodeService.IsLinearLightSource(path) AndAlso
+                                Not IsOwnLinearDng(path)
+                Dim meta = If(supported, RawDecodeService.ReadFileMetadata(path), Nothing)
+                If meta IsNot Nothing Then
+                    info.Make = If(meta.Make, "").Trim()
+                    info.Model = If(meta.Model, "").Trim()
+                    info.Width = meta.Width
+                    info.Height = meta.Height
+                    info.ExposureSeconds = meta.ShutterSeconds
+                    info.Aperture = meta.Aperture
+                    info.Iso = meta.Iso
+                End If
+                info.Supported = meta IsNot Nothing AndAlso info.Width > 0 AndAlso info.Height > 0
+                If Not info.Supported Then result.Unsupported.Add(path)
+                result.Sources.Add(info)
+            Next
+            ' Dunkelste zuerst; ohne Zeiten bleibt die Reihenfolge der Auswahl.
+            Dim frames = result.Sources.Select(Function(s) New HdrMergeFrame With {.ExposureSeconds = s.ExposureSeconds, .Aperture = s.Aperture, .Iso = s.Iso}).ToList()
+            Dim exposures = frames.Select(Function(f) RelativeExposure(f, frames)).ToList()
+            If Not keepOrder AndAlso exposures.All(Function(e) e > 0) Then
+                Dim ordered = result.Sources.Select(Function(s, i) (Source:=s, Exposure:=exposures(i), Index:=i)).
+                    OrderBy(Function(t) t.Exposure).ThenBy(Function(t) t.Index).Select(Function(t) t.Source).ToList()
+                result.Sources.Clear()
+                result.Sources.AddRange(ordered)
+            End If
+            Dim usable = result.Sources.Where(Function(s) s.Supported).ToList()
+            result.SameCamera = usable.Count > 0 AndAlso
+                usable.All(Function(s) String.Equals(s.Make, usable(0).Make, StringComparison.OrdinalIgnoreCase) AndAlso
+                                       String.Equals(s.Model, usable(0).Model, StringComparison.OrdinalIgnoreCase))
+            result.SameSize = usable.Count > 0 AndAlso usable.All(Function(s) s.Width = usable(0).Width AndAlso s.Height = usable(0).Height)
+            result.DefaultReference = Math.Max(0, (result.Sources.Count - 1) \ 2)
+            If usable.Count > 0 Then result.RequiredBytes = CLng(usable(0).Width) * usable(0).Height * pixelBytes
+            result.AvailableBytes = AvailableMemoryService.AvailableBytes()
+            Return result
+        End Function
+
+        Private Shared Function IsOwnLinearDng(path As String) As Boolean
+            If Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return False
+            Try
+                Return LinearDngWriterService.IsOwnLinearDng(ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False))
+            Catch
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Der Name des Ergebnisses neben der ersten Quelle: Stamm mit <see cref="FileSuffix"/>
+        ''' und ".dng"; liegt dort schon eine Datei, mit "_2", "_3" und so weiter.</summary>
+        Public Shared Function TargetPathFor(firstSource As String, Optional suffix As String = FileSuffix) As String
+            Dim folder = If(Path.GetDirectoryName(firstSource), "")
+            Dim stem = Path.GetFileNameWithoutExtension(firstSource) & suffix
+            Dim candidate = Path.Combine(folder, stem & ".dng")
+            Dim index = 2
+            While File.Exists(candidate)
+                candidate = Path.Combine(folder, $"{stem}_{index}.dng")
+                index += 1
+            End While
+            Return candidate
+        End Function
+
+        ''' <summary>Fuegt die Dateien zusammen und schreibt das Ergebnis neben die erste Quelle.
+        ''' Die Quellen werden nacheinander durch die Schleuse entwickelt (DecodeGate); ein Abbruch oder
+        ''' Fehler hinterlaesst keine Datei.</summary>
+        ''' <param name="paths">Die Quellen; die erste bestimmt den Ort des Ergebnisses.</param>
+        ''' <param name="referencePath">Die Bezugsaufnahme, eine der Quellen.</param>
+        ''' <param name="targetPath">Fester Zielname, sonst <see cref="TargetPathFor"/> der ersten Quelle.</param>
+        Public Shared Function Run(paths As IReadOnlyList(Of String), referencePath As String, options As HdrMergeOptions,
+                                   Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
+                                   Optional cancellation As CancellationToken = Nothing,
+                                   Optional targetPath As String = Nothing) As HdrMergeOutcome
+            Dim outcome As New HdrMergeOutcome()
+            If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
+            Dim referenceIndex = -1
+            For i = 0 To paths.Count - 1
+                If String.Equals(paths(i), referencePath, StringComparison.Ordinal) Then referenceIndex = i
+            Next
+            If referenceIndex < 0 Then Return outcome
+            Dim check = CheckSources(paths)
+            If Not check.CanMerge Then
+                DiagnosticLogService.LogAlways("HdrMerge", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, nicht lesbar {check.Unsupported.Count}")
+                Return outcome
+            End If
+            Dim infoByPath = check.Sources.ToDictionary(Function(s) s.Path, StringComparer.Ordinal)
+            Dim frames = paths.Select(Function(p) New HdrMergeFrame With {
+                .Path = p, .ExposureSeconds = infoByPath(p).ExposureSeconds,
+                .Aperture = infoByPath(p).Aperture, .Iso = infoByPath(p).Iso,
+                .Load = Function() RawDecodeService.TryDecodeCameraRgb(p)}).ToList()
+            Dim started = Diagnostics.Stopwatch.StartNew()
+            Try
+                Dim result = Merge(frames, referenceIndex, options, progress, cancellation)
+                If result Is Nothing Then
+                    DiagnosticLogService.LogAlways("HdrMerge", "Zusammenfuegen fehlgeschlagen (Aufnahme nicht lesbar oder andere Masse)")
+                    Return outcome
+                End If
+                outcome.Result = result
+                cancellation.ThrowIfCancellationRequested()
+                progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
+                Dim image = result.Image
+                Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
+                If AppSettingsService.Load().LensCorrectionEnabled Then
+                    Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
+                    If lens IsNot Nothing AndAlso (lens.HasVignetting OrElse lens.HasChromaticAberration OrElse lens.HasDistortion) Then
+                        LinearDngConversionService.ApplyLensCorrection(image, lens)
+                        image.LensCorrected = True
+                        image.LensName = If(lens.LensName, "")
+                    End If
+                End If
+                cancellation.ThrowIfCancellationRequested()
+                image.Keywords = SourceKeywords(paths)
+                image.Recipe = ProvenanceText(paths, referenceIndex, options, result, image.LensCorrected)
+                outcome.HeadroomStops = LinearDngWriterService.HeadroomStopsFor(image)
+                Dim limit = CSng(Math.Pow(2.0, outcome.HeadroomStops))
+                outcome.ClippedSamples = image.Pixels.LongCount(Function(v) v > limit)
+                Dim target = If(String.IsNullOrWhiteSpace(targetPath), TargetPathFor(paths(0)), targetPath)
+                Dim start = StartRecipeFrom(recipe)
+                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
+                    cancellation.ThrowIfCancellationRequested()
+                    Return outcome
+                End If
+                outcome.Success = True
+                outcome.TargetPath = target
+                AdoptSourceData(target, paths, start, image.Width, image.Height)
+                DiagnosticLogService.LogAlways("HdrMerge",
+                    $"{Path.GetFileName(target)}: {paths.Count} Aufnahmen, Bezug {Path.GetFileName(referencePath)}, " &
+                    $"Kopfraum {outcome.HeadroomStops}, geschnitten {outcome.ClippedSamples}, alle gesaettigt {result.AllSaturatedPixels}, " &
+                    $"Objektiv {image.LensCorrected}, {started.Elapsed.TotalSeconds:0.0} s")
+                Return outcome
+            Catch ex As OperationCanceledException
+                outcome.Cancelled = True
+                outcome.Success = False
+                Return outcome
+            Catch ex As Exception
+                DiagnosticLogService.LogException("HdrMerge", ex)
+                Return outcome
+            End Try
+        End Function
+
+        ''' <summary>Die Stichwoerter aller Quellen vereinigt: Katalog und Datei samt Beistelldatei.</summary>
+        Friend Shared Function SourceKeywords(paths As IEnumerable(Of String)) As List(Of String)
+            Dim lists As New List(Of IEnumerable(Of String))()
+            For Each source In paths
+                Try
+                    lists.Add(CatalogMetadataService.ReadCatalog(source).Keywords)
+                    lists.Add(CatalogMetadataService.ReadFile(source).Effective.Keywords)
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("HdrMerge.Keywords", ex)
+                End Try
+            Next
+            Return CatalogMetadataService.MergeKeywords(lists.ToArray())
+        End Function
+
+        ''' <summary>Nach dem Schreiben: Stichwoerter und Personen aller Quellen in den Katalog, und das
+        ''' Rezept der Bezugsaufnahme als Startpunkt, ohne Belichtung und ohne Entrauschen mit Modell
+        ''' (die Mischung ist schon rauscharm, und das Modell rechnet auf dem Muster des Sensors, das die
+        ''' lineare DNG nicht mehr hat). Die Objektivkorrektur im Rezept darf stehen bleiben: ist sie
+        ''' eingerechnet, greift beim Oeffnen ohnehin kein Profil (OwnLinearDngLensCorrected).</summary>
+        Friend Shared Sub AdoptSourceData(target As String, paths As IReadOnlyList(Of String),
+                                           start As ImageAdjustments, width As Integer, height As Integer)
+            Try
+                Dim keywords = SourceKeywords(paths)
+                If keywords.Count > 0 Then KeywordImportService.Import(target, keywords)
+                LibraryService.Instance.CopyNamedFaces(paths, target, width, height)
+                If start IsNot Nothing Then RawSidecarService.TryWrite(target, start, requireAbsent:=True)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("HdrMerge.AdoptSourceData", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Das Rezept, mit dem das Ergebnis beginnt: das der Bezugsaufnahme ohne Belichtung,
+        ''' ohne Entrauschen mit Modell und ohne gebackene Vorgaenge; Nothing ohne Rezept. Dasselbe
+        ''' rechnet die eingebettete Vorschau, damit Kachel und Editor zusammenpassen.</summary>
+        Friend Shared Function StartRecipeFrom(recipe As ImageAdjustments) As ImageAdjustments
+            If recipe Is Nothing Then Return Nothing
+            Dim start = recipe.Clone()
+            start.Exposure = 0
+            start.RawModelDenoise = False
+            start.BakedOperations.Clear()
+            start.BakedOperationsApplied = False
+            Return start
+        End Function
+
+        ''' <summary>Das Herkunftsfeld: Art, Fassung, Bezugsaufnahme, Optionen und je Quelle Name,
+        ''' Groesse, Schnellsumme, Faktor und Verschiebung, als JSON. Damit laesst sich das Bild spaeter
+        ''' aus den Quellen neu rechnen.</summary>
+        Private Shared Function ProvenanceText(paths As IReadOnlyList(Of String), referenceIndex As Integer,
+                                               options As HdrMergeOptions, result As HdrMergeResult,
+                                               lensCorrected As Boolean) As String
+            Using buffer As New MemoryStream()
+                Using json As New Text.Json.Utf8JsonWriter(buffer)
+                    json.WriteStartObject()
+                    json.WriteString("kind", "hdr")
+                    json.WriteNumber("version", 1)
+                    json.WriteNumber("reference", referenceIndex)
+                    json.WriteBoolean("removeGhosts", options IsNot Nothing AndAlso options.RemoveGhosts)
+                    json.WriteBoolean("alignShift", options Is Nothing OrElse options.AlignShift)
+                    json.WriteBoolean("lensCorrected", lensCorrected)
+                    json.WriteStartArray("sources")
+                    For i = 0 To paths.Count - 1
+                        Dim report = result.Frames(i)
+                        json.WriteStartObject()
+                        json.WriteString("name", Path.GetFileName(paths(i)))
+                        Dim length = 0L
+                        Try
+                            length = New FileInfo(paths(i)).Length
+                        Catch
+                        End Try
+                        json.WriteNumber("size", length)
+                        json.WriteString("quickSum", QuickSum(paths(i)))
+                        json.WriteNumber("factor", Math.Round(report.Factor, 6))
+                        json.WriteNumber("shiftX", report.ShiftX)
+                        json.WriteNumber("shiftY", report.ShiftY)
+                        json.WriteEndObject()
+                    Next
+                    json.WriteEndArray()
+                    json.WriteEndObject()
+                End Using
+                Return Text.Encoding.UTF8.GetString(buffer.ToArray())
+            End Using
+        End Function
+
+        ''' <summary>Schnellsumme einer Datei: SHA-256 ueber Laenge, das erste und das letzte MiB, die
+        ''' ersten 16 Hexzeichen. Erkennt eine andere Datei gleichen Namens, ohne grosse RAWs ganz zu
+        ''' lesen; leer, wenn die Datei nicht lesbar ist.</summary>
+        Friend Shared Function QuickSum(path As String) As String
+            Const part As Integer = 1 << 20
+            Try
+                Using stream = File.OpenRead(path), sha = Security.Cryptography.SHA256.Create()
+                    Dim length = stream.Length
+                    Dim head(CInt(Math.Min(part, length)) - 1) As Byte
+                    stream.ReadExactly(head, 0, head.Length)
+                    Dim tail(CInt(Math.Min(part, length)) - 1) As Byte
+                    stream.Seek(length - tail.Length, SeekOrigin.Begin)
+                    stream.ReadExactly(tail, 0, tail.Length)
+                    Dim lengthBytes = BitConverter.GetBytes(length)
+                    sha.TransformBlock(lengthBytes, 0, lengthBytes.Length, Nothing, 0)
+                    sha.TransformBlock(head, 0, head.Length, Nothing, 0)
+                    sha.TransformFinalBlock(tail, 0, tail.Length)
+                    Return Convert.ToHexString(sha.Hash).Substring(0, 16).ToLowerInvariant()
+                End Using
+            Catch
+                Return ""
+            End Try
+        End Function
+
+    End Class
+
+End Namespace

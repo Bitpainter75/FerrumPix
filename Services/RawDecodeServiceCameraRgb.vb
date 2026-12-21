@@ -1,0 +1,274 @@
+Imports System
+Imports System.Linq
+Imports System.Runtime.InteropServices
+
+Namespace Services
+
+    ' Eine RAW als lineares Kamera-RGB, so wie eine lineare DNG es traegt (LinearDngWriterService):
+    ' demosaikiert, ohne Weissabgleich, 0 ist Schwarz, 1,0 das Weiss des Sensors. Der Baustein fuer
+    ' das Zusammenfuegen mehrerer Aufnahmen (Plan ZUSAMMENFUEGEN.md, Form B) und fuer die Pruefung des
+    ' Schreibers. Gerufen von der Umwandlung in eine lineare DNG (LinearDngConversionService), vom
+    ' Zusammenfuegen zu HDR (HdrMergeServiceFiles) und vom Fokusstapel (FocusStackService); die
+    ' Entwicklung zur Anzeige nimmt ihn nicht.
+    '
+    ' WIE DIE WERTE ENTSTEHEN: LibRaw entwickelt mit dem Weissabgleich der Aufnahme (das Demosaic
+    ' rechnet auf abgeglichenen Daten besser), im Kameraraum (output_color 0), linear, ohne
+    ' Aufhellung und ohne Klemmen (Lichtermodus 1). Dann teilt LibRaw durch den GROESSTEN
+    ' Multiplikator statt durch den kleinsten, und kein Kanal laeuft an die Grenze. Danach wird der
+    ' Weissabgleich wieder herausgerechnet: Kanal c durch seinen Anteil m_c / max(m).
+    '
+    ' DIE FARBMATRIX kommt aus LibRaws rgb_cam und pre_mul. LibRaw bildet aus ColorMatrix (XYZ in den
+    ' Kameraraum) cam_rgb = ColorMatrix * xyz_rgb, normiert die Zeilen auf die Summe 1 (pre_mul = 1 /
+    ' Zeilensumme) und nimmt die Umkehrung als rgb_cam. Rueckwaerts: ColorMatrix = diag(1 / pre_mul) *
+    ' inv(rgb_cam) * inv(xyz_rgb). Eine DNG mit dieser Matrix ergibt in LibRaw wieder dieselben rgb_cam
+    ' und pre_mul.
+    '
+    ' NICHT ABGEDECKT (dann Nothing): Kameras ohne LibRaw-Matrix (eigene Tabelle), Daten mit schon
+    ' angewandtem Weissabgleich, einkanalige und vierfarbige Sensoren.
+    Partial Public NotInheritable Class RawDecodeService
+
+        ''' <summary>sRGB (D65) nach XYZ, wie LibRaw sie fuehrt (xyz_rgb in dcraw).</summary>
+        Private Shared ReadOnly XyzFromSrgb As Double() = {
+            0.412453, 0.35758, 0.180423,
+            0.212671, 0.71516, 0.072169,
+            0.019334, 0.119193, 0.950227}
+
+        ''' <summary>Die RAW als lineares Kamera-RGB mit Matrix, Aufnahmeweiss und Aufnahmedaten fuer
+        ''' eine lineare DNG, oder Nothing. Laeuft durch <see cref="DecodeGate"/>.</summary>
+        Friend Shared Function TryDecodeCameraRgb(path As String) As LinearDngImage
+            If String.IsNullOrWhiteSpace(path) OrElse IsLinearLightSource(path) OrElse Not IsAvailable Then Return Nothing
+            If _setOutputColor Is Nothing OrElse _setUserMul Is Nothing OrElse _setGamma Is Nothing OrElse
+               _setNoAutoBright Is Nothing OrElse _setHighlight Is Nothing OrElse _getRgbCam Is Nothing OrElse
+               _getPreMul Is Nothing Then Return Nothing
+            Dim result = DecodeGate.Run(
+                Function()
+                    If _reentrant Then Return DecodeCameraRgbCore(path)
+                    SyncLock _nativeLock
+                        Return DecodeCameraRgbCore(path)
+                    End SyncLock
+                End Function)
+            If result Is Nothing Then Return Nothing
+            ' Aufnahmedaten und eigene Grundhelligkeit ausserhalb der Schleuse: sie lesen nur Metadaten.
+            Dim fields = ExifBuilderService.CollectFields(path)
+            If fields?.Ifd0 IsNot Nothing Then
+                For Each field In fields.Ifd0
+                    If field.FieldType <> GeotagService.TiffTypeAscii Then Continue For
+                    Dim text = System.Text.Encoding.UTF8.GetString(field.Data).TrimEnd(ChrW(0)).Trim()
+                    If field.Tag = &H10F Then result.Make = text
+                    If field.Tag = &H110 Then result.Model = text
+                Next
+            End If
+            result.BaselineExposure = BaselineExposureStops(path)
+            ' Die Grundbelichtung der Kamera reist IMMER mit, gerechnet wie mit eingeschalteter Tabelle
+            ' (LinearDngImage.CameraBaseOffset). Ob sie gilt, entscheidet der Leser nach der Einstellung
+            ' beim Oeffnen; fehlte das Feld, bekaeme die DNG nach spaeterem Einschalten den Wert einer
+            ' Kamera-DNG ohne Eintrag und kaeme bis 0,26 EV anders heraus als ihre Quelle.
+            result.CameraBaseOffset = CameraBaseExposureForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion, assumeTable:=True) - BaseExposureEv
+            result.MetadataSourcePath = path
+            Return result
+        End Function
+
+        Private Shared Function DecodeCameraRgbCore(path As String) As LinearDngImage
+            Dim handle = InitHandle(path)
+            If handle = IntPtr.Zero Then Return Nothing
+            Dim pathPtr As IntPtr = IntPtr.Zero
+            Dim image As IntPtr = IntPtr.Zero
+            Try
+                pathPtr = StringToUtf8(path)
+                If _openFile(handle, pathPtr) <> 0 Then Return Nothing
+                If UnpackChecked(handle, path) <> 0 Then Return Nothing
+                ApplyDngBadPixels(handle, path)
+                TryApplyLevelOverride(handle, path)
+                If OwnCameraMatrix(handle) IsNot Nothing OrElse HasBakedWhiteBalance(handle) Then Return Nothing
+                Dim camMul = AsShotMultipliers(handle, path)
+                If Not AreUsableMultipliers(camMul) Then Return Nothing
+                Dim rgbCam = ReadRgbCamMatrix(handle)
+                Dim preMul = ReadFourMultipliers(_getPreMul, handle)
+                If Not IsUsableCameraMatrix(rgbCam) OrElse Not preMul.Take(3).All(Function(v) v > 0 AndAlso Single.IsFinite(v)) Then Return Nothing
+                Dim colorMatrix = ColorMatrixFrom(rgbCam, preMul)
+                If colorMatrix Is Nothing Then Return Nothing
+
+                _setOutputBps.Invoke(handle, 16)
+                _setOutputColor.Invoke(handle, 0) ' Kameraraum
+                _setNoAutoBright.Invoke(handle, 1)
+                _setGamma.Invoke(handle, 0, 1.0F)
+                _setGamma.Invoke(handle, 1, 1.0F)
+                _setHighlight.Invoke(handle, 1) ' nicht klemmen, durch den groessten Multiplikator teilen
+                If _setAdjustMaximumThr IsNot Nothing Then _setAdjustMaximumThr.Invoke(handle, AdjustMaximumThreshold)
+                If _setFbdd IsNot Nothing Then _setFbdd.Invoke(handle, FbddRauschminderung)
+                If _setDemosaic IsNot Nothing Then _setDemosaic.Invoke(handle, DemosaicForHandle(handle))
+                For i = 0 To 3
+                    _setUserMul.Invoke(handle, i, camMul(i))
+                Next
+                If NoteIfCancelled(NativeProcess(handle), path, "Entwickeln") <> 0 Then Return Nothing
+                Dim errc = 0
+                image = NativeMakeMemImage(handle, errc)
+                If image = IntPtr.Zero OrElse errc <> 0 Then Return Nothing
+                Dim imageType = Marshal.ReadInt32(image, 0)
+                Dim height = CInt(CUShort(Marshal.ReadInt16(image, 4)))
+                Dim width = CInt(CUShort(Marshal.ReadInt16(image, 6)))
+                Dim colors = CInt(CUShort(Marshal.ReadInt16(image, 8)))
+                Dim bits = CInt(CUShort(Marshal.ReadInt16(image, 10)))
+                If imageType <> 2 OrElse colors <> 3 OrElse bits <> 16 OrElse width <= 0 OrElse height <= 0 Then Return Nothing
+                Dim count = CLng(width) * height * 3L
+                If count > Integer.MaxValue Then Return Nothing
+
+                ' Der Anteil jedes Kanals am Weissabgleich, wie LibRaw ihn mit Lichtermodus 1 nahm:
+                ' Multiplikator durch den groessten (das zweite Gruen zaehlt mit, wenn es einen hat).
+                Dim greatest = camMul.Take(3).Max()
+                If camMul(3) > greatest Then greatest = camMul(3)
+                Dim gains(2) As Double
+                For c = 0 To 2
+                    gains(c) = camMul(c) / greatest * 65535.0
+                Next
+                Dim buffer(CInt(count) - 1) As Short
+                Marshal.Copy(image + 16, buffer, 0, buffer.Length)
+                Dim pixels(CInt(count) - 1) As Single
+                For i = 0 To pixels.Length - 1
+                    pixels(i) = CSng(CUShort(buffer(i) And &HFFFF) / gains(i Mod 3))
+                Next
+                ' Aufnahmeweiss im Kameraraum: das Licht, das nach dem Abgleich neutral ist.
+                Dim neutral = Enumerable.Range(0, 3).Select(Function(c) CDbl(camMul(1)) / camMul(c)).ToArray()
+                Return New LinearDngImage With {
+                    .Width = width, .Height = height, .Pixels = pixels,
+                    .ColorMatrix = colorMatrix, .AsShotNeutral = neutral}
+            Catch
+                Return Nothing
+            Finally
+                If image <> IntPtr.Zero Then _clearMem.Invoke(image)
+                CloseHandle(handle)
+                NativeHeap.TrimSoon()
+                If pathPtr <> IntPtr.Zero Then Marshal.FreeCoTaskMem(pathPtr)
+            End Try
+        End Function
+
+        ''' <summary>ColorMatrix (XYZ D65 in den Kameraraum) aus rgb_cam und pre_mul, siehe Kopf der
+        ''' Datei. Nothing, wenn eine Matrix nicht umkehrbar ist.</summary>
+        Friend Shared Function ColorMatrixFrom(rgbCam As Single(), preMul As Single()) As Double()
+            Dim rgb = rgbCam.Take(9).Select(Function(v) CDbl(v)).ToArray()
+            Dim camFromRgb = Invert3(rgb)
+            Dim srgbFromXyz = Invert3(XyzFromSrgb)
+            If camFromRgb Is Nothing OrElse srgbFromXyz Is Nothing Then Return Nothing
+            Dim result(8) As Double
+            For row = 0 To 2
+                For column = 0 To 2
+                    Dim sum = 0.0
+                    For k = 0 To 2
+                        sum += camFromRgb(row * 3 + k) * srgbFromXyz(k * 3 + column)
+                    Next
+                    result(row * 3 + column) = sum / preMul(row)
+                Next
+            Next
+            ' Die Groesse ist frei (LibRaw normiert die Zeilen); die groesste Zeile auf 1 haelt die
+            ' Zahlen in einem Bereich, den jeder Leser kennt.
+            Dim largest = Enumerable.Range(0, 3).Max(Function(r) result(r * 3) + result(r * 3 + 1) + result(r * 3 + 2))
+            If Not (largest > 0) Then Return Nothing
+            Return result.Select(Function(v) v / largest).ToArray()
+        End Function
+
+        Private Shared Function Invert3(m As Double()) As Double()
+            Dim a = m(0), b = m(1), c = m(2), d = m(3), e = m(4), f = m(5), g = m(6), h = m(7), k = m(8)
+            Dim det = a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g)
+            If Math.Abs(det) < 0.000000000001 Then Return Nothing
+            Return {(e * k - f * h) / det, (c * h - b * k) / det, (b * f - c * e) / det,
+                    (f * g - d * k) / det, (a * k - c * g) / det, (c * d - a * f) / det,
+                    (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det}
+        End Function
+
+        ''' <summary>Die Objektivkorrektur, die fuer diese Datei mit dieser Wahl gilt (Profil oder
+        ''' Korrektur der Kamera, samt Verzeichnung), oder Nothing.</summary>
+        Friend Shared Function LensCorrectionForCameraRgb(path As String, choice As LensDataService.Wahl) As LensDataService.Korrektur
+            Return LensCorrectionForFile(path, choice)
+        End Function
+
+        ''' <summary>Entrauscht ein lineares Kamera-RGB dieser Datei mit dem Modell, das die RAW-Stufe
+        ''' nimmt, nach dem Auftrag des Stapels (Staerke fest oder je Bild gemessen). Zurueck kommt das
+        ''' Verfahren mit der Staerke als Text, leer, wenn nicht entrauscht wurde (kein Modell, die
+        ''' Datei passt nicht, die Automatik haelt es fuer unnoetig, der Lauf fiel aus).
+        '''
+        ''' WIE: das Modell rechnet wie im Editor auf den linearen Daten des Zwischenspeichers
+        ''' (PrepareModelDenoise, Mischung nach der Staerke in ModelDenoisedSource). Diese liegen im
+        ''' Kameraraum mit Weissabgleich und LibRaws Skalierung; in das Kamera-RGB geht nur der
+        ''' Unterschied entrauscht minus verrauscht, je Kanal mit dem Faktor zwischen beiden
+        ''' Datensaetzen, der aus dem Bild selbst bestimmt wird (kleinste Quadrate ueber die Mitten).
+        ''' Ohne Daten im Kameraraum (Tonstufe in ProPhoto aus) wird nicht entrauscht.</summary>
+        Friend Shared Function ApplyModelDenoiseToCameraRgb(path As String, image As LinearDngImage,
+                                                            request As DenoiseModelService.DenoiseRequest,
+                                                            cancel As Threading.CancellationToken) As String
+            If request Is Nothing OrElse image Is Nothing OrElse Not DenoiseModelService.SupportsFile(path) Then Return ""
+            Dim name = IO.Path.GetFileName(path)
+            Dim method = ImageAdjustments.ModelDenoiseMethodForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
+            If Not DenoiseModelService.AvailableFor(method) Then Return ""
+            Dim strength As Double?
+            Using developed = TryDecode(path)
+                If developed Is Nothing Then Return ""
+                strength = DenoiseModelService.StrengthForRequest(developed, request, name, rawStage:=True, method:=method)
+            End Using
+            If Not strength.HasValue OrElse cancel.IsCancellationRequested Then Return ""
+            If Not PrepareModelDenoise(path, cancel, method) Then Return ""
+            Dim noisy As Byte() = Nothing
+            Dim width = 0, height = 0
+            Dim toneMatrix As Single() = Nothing
+            SyncLock _cacheLock
+                If Cache.RawBytes Is Nothing OrElse Cache.RawHalf OrElse
+                   Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return ""
+                noisy = Cache.RawBytes
+                width = Cache.RawWidth
+                height = Cache.RawHeight
+                toneMatrix = Cache.RawToneMatrix
+            End SyncLock
+            If toneMatrix Is Nothing OrElse width <> image.Width OrElse height <> image.Height Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{name}: lineare DNG - Daten nicht im Kameraraum oder andere Groesse, ohne Entrauschen")
+                Return ""
+            End If
+            Dim blended As Byte()
+            Dim pin = GCHandle.Alloc(noisy, GCHandleType.Pinned)
+            Try
+                blended = ModelDenoisedSource(path, pin.AddrOfPinnedObject(), width, height, strength.Value, toneMatrix, method)
+            Finally
+                pin.Free()
+            End Try
+            If blended Is Nothing OrElse Not TransferDenoise(image.Pixels, noisy, blended) Then Return ""
+            Return method.KeyText & " " & strength.Value.ToString("0", Globalization.CultureInfo.InvariantCulture)
+        End Function
+
+        ''' <summary>Traegt den Unterschied entrauscht minus verrauscht (16 Bit, drei Kanaele je Punkt)
+        ''' in das Kamera-RGB <paramref name="pixels"/> ueber. Der Faktor zwischen den 16-Bit-Daten und
+        ''' dem Kamera-RGB wird je Kanal aus den Punkten zwischen 1 und 50 Prozent bestimmt; ohne genug
+        ''' solche Punkte False.</summary>
+        Private Shared Function TransferDenoise(pixels As Single(), noisy As Byte(), denoised As Byte()) As Boolean
+            Dim count = pixels.Length \ 3
+            If noisy.Length < count * 6 OrElse denoised.Length < count * 6 Then Return False
+            Dim scale(2) As Double
+            For c = 0 To 2
+                Dim cross = 0.0, square = 0.0
+                Dim used = 0L
+                For i = 0 To count - 1 Step 7
+                    Dim camera = CDbl(pixels(i * 3 + c))
+                    If camera < 0.01 OrElse camera > 0.5 Then Continue For
+                    Dim value = CInt(noisy(i * 6 + c * 2)) Or (CInt(noisy(i * 6 + c * 2 + 1)) << 8)
+                    If value >= 64000 Then Continue For
+                    cross += value * camera
+                    square += camera * camera
+                    used += 1
+                Next
+                If used < 1000 OrElse square <= 0 Then Return False
+                scale(c) = cross / square
+                If Not (scale(c) > 0) Then Return False
+            Next
+            Threading.Tasks.Parallel.For(0, count,
+                Sub(i)
+                    For c = 0 To 2
+                        Dim o = i * 6 + c * 2
+                        Dim before = CInt(noisy(o)) Or (CInt(noisy(o + 1)) << 8)
+                        Dim after = CInt(denoised(o)) Or (CInt(denoised(o + 1)) << 8)
+                        Dim v = pixels(i * 3 + c) + CSng((after - before) / scale(c))
+                        pixels(i * 3 + c) = If(v > 0.0F, v, 0.0F)
+                    Next
+                End Sub)
+            Return True
+        End Function
+
+    End Class
+
+End Namespace
