@@ -14947,9 +14947,14 @@ Namespace ViewModels
         ''' (<see cref="BeginSelectionContentMove"/>): dann gehört die Ebene zu einem Schritt, den der
         ''' Aufrufer schon abgelegt hat, die Auswahl wandert mit ihr weiter, und das Werkzeug bleibt
         ''' stehen.</param>
+        ''' <param name="storedPlacement">Lage der neuen Ebene im Quellraum samt Drehung und
+        ''' Spiegelung; ersetzt das Rechteck aus den Prozentwerten. Für einen Schnitt im Raster einer
+        ''' skalierten oder gedrehten Ebene (<see cref="PrepareLayerContentCut"/>): die neue Ebene
+        ''' trägt deren Bildpunkte unverändert und dieselbe Abbildung.</param>
         Private Sub AddSelectionImageAnnotationAt(imagePath As String, xPercent As Double, yPercent As Double, widthPercent As Double, heightPercent As Double,
                                                   Optional label As String = Nothing,
-                                                  Optional liftsSelection As Boolean = False)
+                                                  Optional liftsSelection As Boolean = False,
+                                                  Optional storedPlacement As AnnotationPlacement = Nothing)
             If String.IsNullOrWhiteSpace(imagePath) Then Return
             If Not liftsSelection Then
                 PushUndo()
@@ -14983,6 +14988,7 @@ Namespace ViewModels
                 .FlipVertical = DisplayAnnotationFlipVerticalToStored("SelectionImage", "", False),
                 .IsVisible = _annotationIsVisible
             }
+            storedPlacement?.ApplyTo(annotation)
             HardenAnnotationBuffersForNewObject()
             _annotations.Add(annotation)
             If Not liftsSelection Then CurrentTool = EditorTool.Move

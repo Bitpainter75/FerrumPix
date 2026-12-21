@@ -152,14 +152,22 @@ Namespace ViewModels
             Dim entry = PrepareUndo(If(copies, LocalizationService.T("Ausschnitt kopiert und verschoben"),
                                        LocalizationService.T("Ausschnitt verschoben")))
             ' Festgehalten wird VOR dem Löschen: der Auftrag nimmt seine eigene Kopie des
-            ' Arbeitsbilds mit, das Loch trifft sie nicht (wie bei STRG+X).
-            Dim job = PrepareSelectionCrop()
-            If job Is Nothing Then Return False
+            ' Arbeitsbilds mit, das Loch trifft sie nicht (wie bei STRG+X). Kommt der Inhalt aus
+            ' einer skalierten oder gedrehten Bildebene, wird in IHREM Raster geschnitten.
+            Dim layerCut = PrepareLayerContentCut()
+            Dim job As SelectionCropJob = Nothing
+            If layerCut Is Nothing Then
+                job = PrepareSelectionCrop()
+                If job Is Nothing Then Return False
+            End If
             move.Entry = entry
             move.Lifts = True
             _contentMove = move
             CommitPreparedUndo(entry)
             _historyStepNamed = True
+            ' Der Schnitt reiht sich VOR dem Loch in die Warteschlange der Ebene: beide lesen
+            ' denselben Stand, und das Loch schreibt eine neue Datei, statt ihn zu ändern.
+            Dim cutTask = If(layerCut Is Nothing, Nothing, EnqueueLayerContentCut(layerCut))
             If Not copies Then EraseSelectionCore(entry)
             _hasChanges = True
             RaiseResetButtonStateChanged()
@@ -167,7 +175,7 @@ Namespace ViewModels
             ' ohne Ebene zurück, das Ergebnis verfiele, und Wiederherstellen brächte das Loch ohne
             ' den Inhalt zurück.
             ChangePendingHistoryBoundEdits(1)
-            Dim ignored = FinishSelectionContentLiftAsync(job, move, _currentImagePath)
+            Dim ignored = FinishSelectionContentLiftAsync(job, layerCut, cutTask, move, _currentImagePath)
             Return True
         End Function
 
@@ -175,21 +183,31 @@ Namespace ViewModels
         ''' Auswahl inzwischen steht. Ist der Schritt inzwischen zurückgenommen oder das Bild
         ''' gewechselt, gehört das Ergebnis nirgendwohin. Gibt den Verlauf in jedem Fall wieder
         ''' frei (<see cref="ChangePendingHistoryBoundEdits"/>).</summary>
-        Private Async Function FinishSelectionContentLiftAsync(job As SelectionCropJob, move As SelectionContentMove,
+        Private Async Function FinishSelectionContentLiftAsync(job As SelectionCropJob, layerCut As LayerContentCut,
+                                                               cutTask As Task(Of Boolean), move As SelectionContentMove,
                                                                document As String) As Task
             Try
-                Await PlaceLiftedSelectionContentAsync(job, move, document)
+                Await PlaceLiftedSelectionContentAsync(job, layerCut, cutTask, move, document)
             Finally
                 ChangePendingHistoryBoundEdits(-1)
             End Try
         End Function
 
-        Private Async Function PlaceLiftedSelectionContentAsync(job As SelectionCropJob, move As SelectionContentMove,
+        ''' <summary>Genau einer der beiden Wege ist gesetzt: <paramref name="job"/> rechnet den
+        ''' Ausschnitt aus dem fertigen Bild, <paramref name="layerCut"/> schneidet im Raster einer
+        ''' Bildebene (<see cref="PrepareLayerContentCut"/>).</summary>
+        Private Async Function PlaceLiftedSelectionContentAsync(job As SelectionCropJob, layerCut As LayerContentCut,
+                                                                cutTask As Task(Of Boolean), move As SelectionContentMove,
                                                                 document As String) As Task
-            Dim placement = job.Placement
-            Dim targetPath = job.TargetPath
+            Dim placement = If(job Is Nothing, SKRectI.Empty, job.Placement)
+            Dim targetPath = If(layerCut Is Nothing, job.TargetPath, layerCut.TargetPath)
             StatusText = LocalizationService.T("Auswahl wird kopiert...")
-            Dim ok = Await Task.Run(Function() RenderSelectionCrop(job))
+            Dim ok As Boolean
+            If cutTask IsNot Nothing Then
+                ok = Await cutTask
+            Else
+                ok = Await Task.Run(Function() RenderSelectionCrop(job))
+            End If
             If Not Object.ReferenceEquals(_contentMove, move) OrElse
                Not String.Equals(document, _currentImagePath, StringComparison.Ordinal) OrElse
                Not _undoStack.Contains(move.Entry) Then
@@ -209,7 +227,8 @@ Namespace ViewModels
             Dim suppressedBefore = _suppressUndoCapture
             _suppressUndoCapture = True
             Try
-                AddSelectionImageAnnotationAt(targetPath, p.X, p.Y, p.W, p.H, liftsSelection:=True)
+                AddSelectionImageAnnotationAt(targetPath, p.X, p.Y, p.W, p.H, liftsSelection:=True,
+                                              storedPlacement:=layerCut?.Placement)
             Finally
                 _suppressUndoCapture = suppressedBefore
             End Try
@@ -220,6 +239,150 @@ Namespace ViewModels
             ApplyContentMoveOffsetToLayer(move)
             StatusText = move.Entry.Label
             If move.Released Then FinishSelectionContentMove(move)
+        End Function
+
+        ''' <summary>Ein Herausheben aus dem eigenen Raster einer Bildebene: welche Datei, welcher
+        ''' Ausschnitt des Rasters, die Deckung der Auswahl darin und die Lage der neuen Ebene.</summary>
+        Private NotInheritable Class LayerContentCut
+            Public SourcePath As String = ""
+            Public TargetPath As String = ""
+            ''' <summary>Ausschnitt in Punkten des Rasters der Quellebene.</summary>
+            Public Region As SKRectI
+            ''' <summary>Alpha8 in der Größe von <see cref="Region"/>; gehört dem Schnitt.</summary>
+            Public Coverage As SKBitmap
+            ''' <summary>Lage der neuen Ebene im Quellraum: der Ausschnitt mit derselben Skalierung,
+            ''' Drehung und Spiegelung wie die Quellebene.</summary>
+            Public Placement As AnnotationPlacement
+        End Class
+
+        ''' <summary>DER INHALT EINER SKALIERTEN ODER GEDREHTEN EBENE BEHÄLT SEINE BILDPUNKTE.
+        '''
+        ''' BEFUND: das Herausheben rechnete den Ausschnitt immer aus dem fertigen Bild
+        ''' (<see cref="PrepareSelectionCrop"/>), also aus der Ebene in ihrer jetzigen Lage. War die
+        ''' Ebene verkleinert, trug die neue Ebene nur noch so viele Punkte, wie sie gerade zeigte, und
+        ''' wurde beim Vergrößern unscharf; die alte Ebene verlor zugleich ihren Inhalt ans Loch. So
+        ''' geht es etwa, wenn nach dem Verkleinern eine neue Auswahl über die Ebene gelegt und darin
+        ''' gezogen wird, oder bei einer Kopie mit ALT.
+        '''
+        ''' Hier wird stattdessen im Raster der Ebene geschnitten, mit derselben Deckung, mit der das
+        ''' Loch gestanzt wird (<see cref="TryEraseSelectionFromImageAnnotation"/>): die Punkte bleiben
+        ''' unverändert, und die neue Ebene bekommt dieselbe Skalierung, Drehung und Spiegelung wie die
+        ''' alte (<see cref="ComputeTrimmedPlacement"/>, wie beim Trimmen). Gerendert wird jede
+        ''' Lage weiter aus dieser Datei.
+        '''
+        ''' Nothing heißt: der bisherige Weg. So bei einer Ebene, deren Bild nicht allein ihre Punkte
+        ''' sind (eigene Anpassungen, Ebenenmaske, Verzerrung, Kontur, Schatten oder Schein,
+        ''' Korrekturebenen im Objektstapel); der Ausschnitt aus dem fertigen Bild nimmt das mit, ein
+        ''' Schnitt im Raster nicht. Und bei einer Ebene, die Punkt für Punkt auf dem Bild liegt: dort
+        ''' sind beide Wege gleich, und es bleibt beim bisherigen.</summary>
+        Private Function PrepareLayerContentCut() As LayerContentCut
+            Dim target = SelectionPixelSourceAnnotation()
+            If target Is Nothing Then Return Nothing
+            Select Case NormalizeAnnotationKind(target.Kind)
+                Case "Image", "SelectionImage"
+                Case Else
+                    Return Nothing
+            End Select
+            If Not String.IsNullOrEmpty(target.MaskId) Then Return Nothing
+            If target.Adjustments IsNot Nothing AndAlso Not target.AdjustmentsHidden AndAlso
+               target.Adjustments.HasPixelAdjustments() Then Return Nothing
+            If (target.Warp IsNot Nothing AndAlso Not target.Warp.IsEmpty) OrElse
+               (target.OwnWarp IsNot Nothing AndAlso Not target.OwnWarp.IsEmpty) Then Return Nothing
+            If target.StrokeWidth > 0 OrElse target.ShadowEnabled OrElse target.GlowEnabled Then Return Nothing
+            If _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso
+                                                       Not String.IsNullOrEmpty(l.StackAboveAnnotationId)) Then Return Nothing
+
+            Dim sourcePath = ""
+            If Not BeginObjectImageEdit(target, sourcePath) Then Return Nothing
+            Dim width = _objectPaintSize.Width
+            Dim height = _objectPaintSize.Height
+            Dim placement = BuildAnnotationImagePlacement(target, width, height)
+            If placement Is Nothing OrElse IsWholePixelPlacement(placement) Then Return Nothing
+
+            Dim region = New SKRectI(0, 0, width, height)
+            Dim anyCoverage = False
+            Dim coverage = BuildSelectionCoverage(region,
+                                                  Function(px, py) CType(placement.ImageToDisplay(px, py), SKPoint?),
+                                                  Function(dx, dy) CType(placement.DisplayToImage(dx, dy), SKPoint?),
+                                                  anyCoverage)
+            If coverage Is Nothing OrElse Not anyCoverage OrElse region.Width <= 0 OrElse region.Height <= 0 OrElse
+               coverage.Width <> region.Width OrElse coverage.Height <> region.Height Then
+                coverage?.Dispose()
+                Return Nothing
+            End If
+
+            Dim rect = ComputeTrimmedPlacement(target, width, height, region)
+            If rect.Width <= 0 OrElse rect.Height <= 0 Then
+                coverage.Dispose()
+                Return Nothing
+            End If
+            Return New LayerContentCut With {
+                .SourcePath = sourcePath,
+                .TargetPath = CreateSelectionAssetTempPath("selection"),
+                .Region = region,
+                .Coverage = coverage,
+                .Placement = New AnnotationPlacement With {
+                    .XPixels = rect.X, .YPixels = rect.Y, .WidthPixels = rect.Width, .HeightPixels = rect.Height,
+                    .RotationDegrees = target.RotationDegrees,
+                    .FlipHorizontal = target.FlipHorizontal, .FlipVertical = target.FlipVertical}
+            }
+        End Function
+
+        ''' <summary>Liegt jeder Punkt des Rasters genau auf einem Bildpunkt der Anzeige (gleiche
+        ''' Größe, ganzzahlige Lage, nicht gedreht, nicht gespiegelt)? Dieselbe Regel wie
+        ''' ImageProcessor.ImageSamplingFor.</summary>
+        Private Shared Function IsWholePixelPlacement(placement As AnnotationImagePlacement) As Boolean
+            Const tolerance As Double = 0.001
+            If Math.Abs(placement.RotationDegrees) > tolerance OrElse placement.FlipHorizontal OrElse placement.FlipVertical Then Return False
+            If Math.Abs(placement.FitRect.Width - placement.ImageWidth) > tolerance OrElse
+               Math.Abs(placement.FitRect.Height - placement.ImageHeight) > tolerance Then Return False
+            Return Math.Abs(placement.FitRect.Left - Math.Round(placement.FitRect.Left)) <= tolerance AndAlso
+                   Math.Abs(placement.FitRect.Top - Math.Round(placement.FitRect.Top)) <= tolerance
+        End Function
+
+        ''' <summary>Reiht den Schnitt in die Warteschlange der Ebene ein (<c>_objectPaintChain</c>):
+        ''' ein noch laufender Pinselzug schreibt erst die Datei, aus der hier gelesen wird, und das
+        ''' Loch kommt danach.</summary>
+        Private Function EnqueueLayerContentCut(cut As LayerContentCut) As Task(Of Boolean)
+            Dim work = _objectPaintChain.ContinueWith(Function(previous) RenderLayerContentCut(cut),
+                                                      TaskScheduler.Default)
+            _objectPaintChain = work
+            Return work
+        End Function
+
+        ''' <summary>Der schwere Teil, im Hintergrund: Raster lesen, den Ausschnitt Punkt für Punkt
+        ''' übernehmen, mit der Deckung der Auswahl malnehmen und schreiben. Verbraucht die Deckung.</summary>
+        Private Shared Function RenderLayerContentCut(cut As LayerContentCut) As Boolean
+            Try
+                Using decoded = ObjectImageMemory.DecodeOrCopy(cut.SourcePath)
+                    If decoded Is Nothing OrElse decoded.Width <= 0 OrElse decoded.Height <= 0 Then Return False
+                    Dim region = cut.Region
+                    If region.Left < 0 OrElse region.Top < 0 OrElse
+                       region.Right > decoded.Width OrElse region.Bottom > decoded.Height Then Return False
+                    Using result = New SKBitmap(region.Width, region.Height, SKColorType.Bgra8888, SKAlphaType.Premul)
+                        Using canvas = New SKCanvas(result)
+                            canvas.Clear(SKColors.Transparent)
+                            ' Quelle verbatim, ohne Skalierung und ohne Mischen, wie beim Trimmen.
+                            Using paint = New SKPaint With {.BlendMode = SKBlendMode.Src}
+                                canvas.DrawBitmap(decoded, SKRect.Create(region.Left, region.Top, region.Width, region.Height),
+                                                  SKRect.Create(0, 0, region.Width, region.Height), paint)
+                            End Using
+                            ' DstIn behält nur, was die Deckung abdeckt; ihre weiche Kante kommt mit.
+                            Using paint = New SKPaint With {.BlendMode = SKBlendMode.DstIn}
+                                canvas.DrawBitmap(cut.Coverage, 0, 0, paint)
+                            End Using
+                        End Using
+                        Return WriteObjectPaintFile(result, cut.TargetPath)
+                    End Using
+                End Using
+            Catch ex As Exception
+                ' Etwa ein Dokumentwechsel mittendrin: der Zwischenordner ist dann schon weg.
+                DiagnosticLogService.LogException("Editor.SelectionLayerCut", ex)
+                Return False
+            Finally
+                cut.Coverage?.Dispose()
+                cut.Coverage = Nothing
+            End Try
         End Function
 
         ''' <summary>Stellt den Versatz seit Zugbeginn ein, in Prozent der Anzeige.

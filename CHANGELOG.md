@@ -128,6 +128,10 @@
   instead of staying behind in its old size. The next drag inside it still moves the same content,
   and undo brings layer and selection back together.
 
+- **Moved content stays sharp at any size.** Moving content out of a picture layer that you made
+  smaller or turned now keeps all of the layer's pixels. Before, the new layer only kept what the
+  smaller layer showed and turned blurry when you made it larger again.
+
 - **Undo right after cutting from a layer.** Undo and redo now wait the moment it takes to cut a hole
   into a picture layer, when moving selection content out of it or cutting it out. Before, an undo
   in that moment could lose the hole, and redo brought the content back with the original still
