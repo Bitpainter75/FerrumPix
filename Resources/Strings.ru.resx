@@ -15082,4 +15082,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Кадр {0} x {1} пикселей, {2} процентов площади</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Избегать ореолов</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Возвращает тёмные кольца и светлые каймы на резких краях к яркости, которую там имеют снимки</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Какой ширины должна быть кайма, чтобы её вернуть; меньшие пятна остаются</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Ширина ореолов</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Усредняет снимки на областях без деталей, например небе или размытом фоне, вместо выбора одного; шум снижается. 0 выключает</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Сглаживать плоскости</value>
+  </data>
 </root>

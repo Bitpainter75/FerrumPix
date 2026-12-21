@@ -15040,4 +15040,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>裁剪 {0} x {1} 像素，占面积的百分之 {2}</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>避免光晕</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>将硬边缘处的暗环和亮边恢复到各拍摄在该处的亮度</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>边缘至少多宽才会被恢复；更小的斑点保留</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>光晕宽度</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>在没有细节的区域（如天空或模糊背景）对各拍摄取平均，而不是选其中一张；噪点会降低。0 为关闭</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>平滑平坦区域</value>
+  </data>
 </root>

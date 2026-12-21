@@ -15082,4 +15082,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Ořez {0} x {1} pixelů, {2} procent plochy</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Zabránit halům</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Vrací tmavé kroužky a světlé lemy na ostrých hranách zpět na jas, který tam mají snímky</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Jak široký musí lem nejméně být, aby se vrátil; menší skvrny zůstanou</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Šířka hal</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Průměruje snímky na plochách bez kresby, třeba na obloze nebo neostrém pozadí, místo aby vybíral jeden; šum se sníží. 0 je vypnuto</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Vyhladit plochy</value>
+  </data>
 </root>

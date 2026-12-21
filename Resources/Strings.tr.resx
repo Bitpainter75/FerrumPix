@@ -15086,4 +15086,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Kırpma {0} x {1} piksel, alanın yüzde {2}'si</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Haleleri önle</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Sert kenarlardaki koyu halkaları ve açık saçakları çekimlerin orada sahip olduğu parlaklığa geri getirir</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Bir saçağın geri getirilmesi için en az ne kadar geniş olması gerektiği; daha küçük lekeler kalır</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Hale genişliği</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Gökyüzü veya bulanık arka plan gibi ayrıntısız alanlarda birini seçmek yerine çekimlerin ortalamasını alır; gürültü azalır. 0 kapalı</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Düz alanları yumuşat</value>
+  </data>
 </root>

@@ -291,6 +291,10 @@ Namespace ViewModels
         Friend Property GhostBasePath As String = ""
         ''' <summary>Der nachgestellte Zuschnitt in Anteilen des Ergebnisses, Nothing: der gemeinsame Bereich.</summary>
         Friend Property CropRect As Avalonia.Rect?
+        ''' <summary>Die Nachstufen des Fokusstapels, mit denen gerechnet wurde.</summary>
+        Friend Property HaloProtection As Boolean
+        Friend Property HaloRadius As Double
+        Friend Property SmoothFeaturelessPercent As Double
 
         ''' <summary>Steht dieser Zwischenstand gerade rechts?</summary>
         Public Property IsCurrent As Boolean
@@ -702,6 +706,61 @@ Namespace ViewModels
             End Set
         End Property
 
+        ' ── Nachstufen des Fokusstapels (Fahrplan Punkt 4) ──────────────────────
+
+        Private _haloProtection As Boolean = DefaultHaloProtection
+        Private _haloRadius As Double = DefaultHaloRadius
+        Private _smoothFeaturelessPercent As Double = DefaultSmoothFeaturelessPercent
+
+        ''' <summary>Ab Werk aus der Messung (Plan, Fahrplan Punkt 4).</summary>
+        Public Const DefaultHaloProtection As Boolean = False
+        Public Const DefaultHaloRadius As Double = 1
+        Public Const DefaultSmoothFeaturelessPercent As Double = 30
+
+        ''' <summary>Fokusstapel: Helligkeiten ausserhalb der Spanne der Aufnahmen (dunkle Ringe, helle
+        ''' Saeume an harten Kanten) zurueckholen (FocusStackFinish). Wechsel macht das Ergebnis veraltet.</summary>
+        Public Property HaloProtection As Boolean
+            Get
+                Return _haloProtection
+            End Get
+            Set(value As Boolean)
+                If _haloProtection = value Then Return
+                Me.RaiseAndSetIfChanged(_haloProtection, value)
+                MarkResultOutdated()
+            End Set
+        End Property
+
+        ''' <summary>Kleinste Breite (Radius in Punkten) einer Flaeche, die als Halo zurueckgeholt wird.</summary>
+        Public Property HaloRadius As Double
+            Get
+                Return _haloRadius
+            End Get
+            Set(value As Double)
+                Dim clamped = Math.Max(1.0, Math.Min(8.0, Math.Round(value)))
+                If _haloRadius = clamped Then Return
+                Me.RaiseAndSetIfChanged(_haloRadius, clamped)
+                MarkResultOutdated()
+            End Set
+        End Property
+
+        ''' <summary>Strukturlose Flaechen glaetten, 0 bis 100 (t = Wert / 100); 0 ist aus.</summary>
+        Public Property SmoothFeaturelessPercent As Double
+            Get
+                Return _smoothFeaturelessPercent
+            End Get
+            Set(value As Double)
+                Dim clamped = Math.Max(0.0, Math.Min(100.0, Math.Round(value)))
+                If _smoothFeaturelessPercent = clamped Then Return
+                Me.RaiseAndSetIfChanged(_smoothFeaturelessPercent, clamped)
+                MarkResultOutdated()
+            End Set
+        End Property
+
+        Friend Function FinishForRun() As FocusStackFinish
+            Return New FocusStackFinish With {.HaloRadius = If(_haloProtection, CInt(_haloRadius), 0),
+                                              .SmoothFeatureless = _smoothFeaturelessPercent / 100.0}
+        End Function
+
         ' ── Zuschnitt auf den gemeinsamen Bereich (Fahrplan Punkt 3) ───────────
 
         Private _cropToCommon As Boolean = True
@@ -721,6 +780,8 @@ Namespace ViewModels
                 If _cropToCommon = value Then Return
                 Me.RaiseAndSetIfChanged(_cropToCommon, value)
                 If Not value AndAlso _stageTool = MergeStageTool.Crop Then StageTool = MergeStageTool.None
+                ' Bei HDR messen Automatik und Entrauschen dann nur im gemeinsamen Bereich: neu rechnen.
+                If IsHdr Then MarkResultOutdated()
                 RaiseCropChanged()
             End Set
         End Property
@@ -1888,6 +1949,8 @@ Namespace ViewModels
             Dim knownStack = KnownStackPairs(reference, preview)
             Dim masks = MasksForRun()
             Dim blend = _blendMethod
+            Dim cropToCommon = _cropToCommon
+            Dim finish = FinishForRun()
             DiscardResult()
             _progressScale = Double.NaN
             StatusText = ""
@@ -1917,7 +1980,7 @@ Namespace ViewModels
                         ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
                         ' HDR misst die Automatik am ohne Modell gemischten Ausschnitt, der Fokusstapel an der Bezugsaufnahme.
                         Dim plan = Await Task.Run(Function() If(focusStack, MergeDenoise.PlanFor(reference, denoiseRequest),
-                                                                MergeDenoise.PlanForHdr(paths, reference, denoiseRequest, cancel.Token)))
+                                                                MergeDenoise.PlanForHdr(paths, reference, denoiseRequest, cancel.Token, cropToCommon)))
                         _runDenoiseStrength = plan.Strength
                         If plan.Strength.HasValue Then
                             denoiseNote = plan.Method.KeyText & " " & plan.Strength.Value.ToString("0", CultureInfo.InvariantCulture)
@@ -1961,7 +2024,8 @@ Namespace ViewModels
                         Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
                                                                                      adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
                                                                                      frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend,
-                                                                                     denoiseNote:=denoiseNote, ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium)))
+                                                                                     denoiseNote:=denoiseNote, ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium),
+                                                                                     finish:=finish))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -1976,7 +2040,7 @@ Namespace ViewModels
                         End If
                     Else
                         Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
-                            .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe,
+                            .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe, .CropToCommon = cropToCommon,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
                                                                                    adoptSources:=False, loadFrame:=loader))
@@ -3559,7 +3623,8 @@ Namespace ViewModels
                 .Width = _resultPixelWidth, .Height = _resultPixelHeight, .Note = _resultNoteText,
                 .LastHdr = _lastHdr, .LastStack = _lastStack, .MapPaths = _mapPaths.ToList(),
                 .Reference = reference, .Blend = _blendMethod, .GhostLevel = _ghostLevel, .GhostBasePath = _ghostBasePath,
-                .CropRect = _cropRect}
+                .CropRect = _cropRect, .HaloProtection = _haloProtection, .HaloRadius = _haloRadius,
+                .SmoothFeaturelessPercent = _smoothFeaturelessPercent}
             For Each row In Rows
                 If row.IsIncluded Then checkpoint.Included.Add(row.Source.Path)
                 If row.Mask IsNot Nothing Then
@@ -3638,6 +3703,12 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsGhostBaseVisible))
             _cropRect = checkpoint.CropRect
             RaiseCropChanged()
+            _haloProtection = checkpoint.HaloProtection
+            _haloRadius = checkpoint.HaloRadius
+            _smoothFeaturelessPercent = checkpoint.SmoothFeaturelessPercent
+            Me.RaisePropertyChanged(NameOf(HaloProtection))
+            Me.RaisePropertyChanged(NameOf(HaloRadius))
+            Me.RaisePropertyChanged(NameOf(SmoothFeaturelessPercent))
             For Each other In Checkpoints
                 other.IsCurrent = other Is checkpoint
             Next

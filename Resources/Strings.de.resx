@@ -15060,4 +15060,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Zuschnitt {0} x {1} Punkte, {2} Prozent der Fläche</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Halos vermeiden</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Holt dunkle Ringe und helle Säume an harten Kanten zurück in die Helligkeit, die die Aufnahmen dort haben</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Wie breit ein Saum mindestens sein muss, damit er zurückgeholt wird; kleinere Flecken bleiben</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Breite der Halos</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Mittelt die Aufnahmen auf Flächen ohne Zeichnung, etwa Himmel oder unscharfem Hintergrund, statt eine zu wählen; das Rauschen wird geringer. 0 ist aus</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Flächen glätten</value>
+  </data>
 </root>

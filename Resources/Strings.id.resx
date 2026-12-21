@@ -15086,4 +15086,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Pangkasan {0} x {1} piksel, {2} persen dari area</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Hindari halo</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Mengembalikan cincin gelap dan tepian terang di tepi tajam ke kecerahan yang dimiliki jepretan di sana</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Seberapa lebar tepian minimal agar dikembalikan; bintik yang lebih kecil tetap</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Lebar halo</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Merata-ratakan jepretan pada area tanpa detail, seperti langit atau latar buram, alih-alih memilih satu; derau berkurang. 0 berarti mati</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Haluskan bidang</value>
+  </data>
 </root>

@@ -15086,4 +15086,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>क्रॉप {0} x {1} पिक्सेल, क्षेत्र का {2} प्रतिशत</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>हेलो से बचें</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>कठोर किनारों पर गहरे छल्लों और चमकीली किनारियों को उस चमक पर लौटाता है जो वहाँ शॉट्स में है</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>किसी किनारी को लौटाने के लिए उसे कम से कम कितना चौड़ा होना चाहिए; छोटे धब्बे रहते हैं</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>हेलो की चौड़ाई</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>विवरण रहित क्षेत्रों, जैसे आसमान या धुँधली पृष्ठभूमि, पर एक चुनने के बजाय शॉट्स का औसत लेता है; नॉइज़ कम होता है। 0 बंद है</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>सपाट क्षेत्र चिकने करें</value>
+  </data>
 </root>

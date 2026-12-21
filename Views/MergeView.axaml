@@ -603,6 +603,27 @@
                                      ToolTip.Tip="Nimmt je Fläche genau eine Aufnahme, die schärfste; saubere Herkunft, harte Grenzen">
                             <TextBlock Text="Eine Aufnahme je Fläche" />
                         </RadioButton>
+                        <!-- Nachstufen der weichen Uebergaenge (Fahrplan Punkt 4, Services/FocusStackFinish.vb). -->
+                        <StackPanel x:Name="MergeFinishOptions" Spacing="4" IsVisible="{Binding IsPyramidBlend}">
+                            <CheckBox x:Name="MergeHaloProtection" IsChecked="{Binding HaloProtection, Mode=TwoWay}"
+                                      ToolTip.Tip="Holt dunkle Ringe und helle Säume an harten Kanten zurück in die Helligkeit, die die Aufnahmen dort haben">
+                                <TextBlock Text="Halos vermeiden" />
+                            </CheckBox>
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding HaloProtection}"
+                                  ToolTip.Tip="Wie breit ein Saum mindestens sein muss, damit er zurückgeholt wird; kleinere Flecken bleiben">
+                                <TextBlock Text="Breite der Halos" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider x:Name="MergeHaloRadius" Grid.Column="1" Minimum="1" Maximum="8" DefaultValue="1" Value="{Binding HaloRadius}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding HaloRadius, Mode=TwoWay}"
+                                                         Minimum="1" Maximum="8" Increment="1" FormatString="F0" />
+                            </Grid>
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                  ToolTip.Tip="Mittelt die Aufnahmen auf Flächen ohne Zeichnung, etwa Himmel oder unscharfem Hintergrund, statt eine zu wählen; das Rauschen wird geringer. 0 ist aus">
+                                <TextBlock Text="Flächen glätten" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider x:Name="MergeSmoothFeatureless" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="30" Value="{Binding SmoothFeaturelessPercent}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SmoothFeaturelessPercent, Mode=TwoWay}"
+                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
                     <!-- Maske der gewaehlten Aufnahme (Stufe V4): Wirkung, Staerke, Pinsel. -->
                     <Border x:Name="MergeMaskSection" Classes="section" Padding="10,8"

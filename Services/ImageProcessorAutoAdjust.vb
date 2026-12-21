@@ -107,12 +107,34 @@ Namespace Services
             End Function
         End Class
 
+        ''' <summary>Eine Kopie des Ausschnitts (Anteile 0 bis 1); Nothing, wenn er das ganze Bild ist
+        ''' oder leer waere.</summary>
+        Friend Shared Function RegionSubset(bmp As SKBitmap, region As SKRect) As SKBitmap
+            If bmp Is Nothing Then Return Nothing
+            Dim left = Math.Max(0, CInt(Math.Floor(region.Left * bmp.Width)))
+            Dim top = Math.Max(0, CInt(Math.Floor(region.Top * bmp.Height)))
+            Dim right = Math.Min(bmp.Width, CInt(Math.Ceiling(region.Right * bmp.Width)))
+            Dim bottom = Math.Min(bmp.Height, CInt(Math.Ceiling(region.Bottom * bmp.Height)))
+            If right - left < 16 OrElse bottom - top < 16 Then Return Nothing
+            If left = 0 AndAlso top = 0 AndAlso right = bmp.Width AndAlso bottom = bmp.Height Then Return Nothing
+            Dim subset As New SKBitmap()
+            If Not bmp.ExtractSubset(subset, New SKRectI(left, top, right, bottom)) Then
+                subset.Dispose()
+                Return Nothing
+            End If
+            Dim copy = CopyBitmap(subset)
+            subset.Dispose()
+            Return copy
+        End Function
+
         ''' <summary>Die Brücke fuer Stapelverarbeitung und Export: dekodiert die Datei, misst sie
         ''' wie der Editor-Knopf "Automatische Bildverbesserung" und schreibt die gemessenen Werte
         ''' als ABSOLUTE Reglerwerte in die uebergebenen Anpassungen. Bewusst pro Bild aufzurufen -
         ''' die Messung des einen Bildes taugt nicht als Vorlage fuer ein anderes. Ohne Messung
-        ''' (Datei nicht lesbar, neutrales Bild) bleiben die Anpassungen unveraendert.</summary>
-        Public Shared Sub ApplyAutoAdjustmentsTo(adj As ImageAdjustments, sourcePath As String)
+        ''' (Datei nicht lesbar, neutrales Bild) bleiben die Anpassungen unveraendert.
+        ''' <paramref name="region"/> (Anteile 0 bis 1 des Bildes) misst nur diesen Ausschnitt, etwa den
+        ''' gemeinsamen Bereich eines zusammengefuegten Ergebnisses; ohne das ganze Bild.</summary>
+        Public Shared Sub ApplyAutoAdjustmentsTo(adj As ImageAdjustments, sourcePath As String, Optional region As SKRect? = Nothing)
             If adj Is Nothing OrElse String.IsNullOrWhiteSpace(sourcePath) Then Return
             ' DecodeForOutput statt DecodeOriented: .fpx-Projekte muessen aus Basisbild + Rezept
             ' gerendert werden - DecodeOriented reicht das ZIP an den Codec weiter und liefert
@@ -139,7 +161,11 @@ Namespace Services
                 ' zweites Umkehren gaebe wieder das Negativ.
                 Dim rawStage = throughRawStage AndAlso adj.ExposureBelongsToRawStage()
                 Dim iso = If(isFpx, 0.0, AutoIsoOf(sourcePath))
-                Dim r = If(isFpx, AnalyzeAutoAdjustments(bmp), AnalyzeAutoAdjustments(bmp, adj, rawStage, iso))
+                Dim measured = bmp
+                Dim part = If(region.HasValue, RegionSubset(bmp, region.Value), Nothing)
+                If part IsNot Nothing Then measured = part
+                Dim r = If(isFpx, AnalyzeAutoAdjustments(measured), AnalyzeAutoAdjustments(measured, adj, rawStage, iso))
+                part?.Dispose()
                 If Not r.HasMeasurement OrElse r.IsNeutral() Then Return
                 ' Die Messung rechnet in Double, die Regler sind Single. Das Verengen stand
                 ' vorher unsichtbar im Compiler; ausgeschrieben ist es nachvollziehbar.

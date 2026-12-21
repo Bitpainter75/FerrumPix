@@ -69,7 +69,9 @@
   linear DNG that is sharp throughout. Long series of 30 to 50 shots work as well. With "Remove
   ghosts", leaves moving in the wind or other things that moved between the shots appear once, as in
   the reference shot, instead of twice; for HDR it is on by default. Finished pictures can
-  be stacked too: TIFF, JPEG and PNG become a 16-bit TIFF in their own color space.
+  be stacked too: TIFF, JPEG and PNG become a 16-bit TIFF in their own color space. Featureless areas
+  such as sky or a blurred background are averaged across the shots, so they show less noise, and an
+  option keeps dark rings and bright fringes at hard edges within the brightness the shots have there.
 
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.

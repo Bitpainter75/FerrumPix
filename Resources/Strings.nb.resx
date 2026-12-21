@@ -15082,4 +15082,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Beskjæring {0} x {1} piksler, {2} prosent av flaten</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Unngå glorier</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Fører mørke ringer og lyse kanter ved harde konturer tilbake til lysstyrken bildene har der</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Hvor bred en kant minst må være for å bli ført tilbake; mindre flekker blir værende</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Gloriebredde</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Midler bildene på flater uten tegning, som himmel eller uskarp bakgrunn, i stedet for å velge ett; støyen blir mindre. 0 er av</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Glatt ut flater</value>
+  </data>
 </root>

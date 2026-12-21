@@ -15042,4 +15042,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Recadrage {0} x {1} pixels, {2} pour cent de la surface</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Éviter les halos</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Ramène les anneaux sombres et les liserés clairs des bords nets à la luminosité qu'ont les prises à cet endroit</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Largeur minimale d'un liseré pour qu'il soit corrigé ; les taches plus petites restent</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Largeur des halos</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Fait la moyenne des prises sur les zones sans détail, comme le ciel ou un arrière-plan flou, au lieu d'en choisir une ; le bruit diminue. 0 désactive</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Lisser les aplats</value>
+  </data>
 </root>

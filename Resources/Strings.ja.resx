@@ -15082,4 +15082,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>切り抜き {0} x {1} ピクセル、面積の {2} パーセント</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>ハローを防ぐ</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>硬いエッジの暗いリングや明るい縁取りを、その場所でのショットの明るさに戻します</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>縁取りがどれだけの幅以上なら戻すか。小さな点はそのままです</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>ハローの幅</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>空やぼけた背景など細部のない領域では、1枚を選ぶ代わりにショットを平均します。ノイズが減ります。0 でオフ</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>平坦部を滑らかに</value>
+  </data>
 </root>

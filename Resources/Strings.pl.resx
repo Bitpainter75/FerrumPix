@@ -15082,4 +15082,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Kadr {0} x {1} pikseli, {2} procent powierzchni</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Unikaj halo</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Przywraca ciemne pierścienie i jasne obwódki na ostrych krawędziach do jasności, jaką mają tam ujęcia</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Jak szeroka musi być co najmniej obwódka, aby ją przywrócić; mniejsze plamki zostają</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Szerokość halo</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Uśrednia ujęcia na obszarach bez rysunku, np. niebie lub nieostrym tle, zamiast wybierać jedno; szum maleje. 0 wyłącza</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Wygładź płaszczyzny</value>
+  </data>
 </root>

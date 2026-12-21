@@ -15086,4 +15086,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>ครอบตัด {0} x {1} พิกเซล คิดเป็น {2} เปอร์เซ็นต์ของพื้นที่</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>หลีกเลี่ยงฮาโล</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>ดึงวงมืดและขอบสว่างที่ขอบคมกลับไปสู่ความสว่างที่ภาพถ่ายมีอยู่ ณ ตำแหน่งนั้น</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>ขอบต้องกว้างอย่างน้อยเท่าใดจึงจะถูกดึงกลับ จุดที่เล็กกว่าจะคงอยู่</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>ความกว้างของฮาโล</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>เฉลี่ยภาพถ่ายบนพื้นที่ที่ไม่มีรายละเอียด เช่น ท้องฟ้าหรือฉากหลังที่เบลอ แทนการเลือกภาพเดียว สัญญาณรบกวนจะลดลง 0 คือปิด</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>ทำพื้นที่เรียบให้นุ่ม</value>
+  </data>
 </root>

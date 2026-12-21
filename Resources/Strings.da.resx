@@ -15082,4 +15082,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Beskæring {0} x {1} pixels, {2} procent af fladen</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Undgå glorier</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Fører mørke ringe og lyse bræmmer ved hårde kanter tilbage til den lysstyrke, optagelserne har der</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Hvor bred en bræmme mindst skal være for at blive ført tilbage; mindre pletter bliver</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Gloriernes bredde</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Midler optagelserne på flader uden tegning, fx himmel eller uskarp baggrund, i stedet for at vælge én; støjen bliver mindre. 0 er fra</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Udglat flader</value>
+  </data>
 </root>

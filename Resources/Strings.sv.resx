@@ -15082,4 +15082,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Beskärning {0} x {1} pixlar, {2} procent av ytan</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Undvik halor</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>För tillbaka mörka ringar och ljusa kanter vid skarpa konturer till den ljusstyrka bilderna har där</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Hur bred en kant minst måste vara för att föras tillbaka; mindre fläckar blir kvar</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Halornas bredd</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Medelvärdesbildar bilderna på ytor utan teckning, som himmel eller oskarp bakgrund, i stället för att välja en; bruset minskar. 0 är av</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Jämna ut ytor</value>
+  </data>
 </root>

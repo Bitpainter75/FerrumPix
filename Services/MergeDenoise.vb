@@ -68,7 +68,8 @@ Namespace Services
         ''' feste Staerke gilt wie bei <see cref="PlanFor"/>.</summary>
         Public Shared Function PlanForHdr(paths As IReadOnlyList(Of String), referencePath As String,
                                           request As DenoiseModelService.DenoiseRequest,
-                                          Optional cancel As CancellationToken = Nothing) As SeriesPlan
+                                          Optional cancel As CancellationToken = Nothing,
+                                          Optional cropToCommon As Boolean = False) As SeriesPlan
             If request Is Nothing OrElse Not request.Automatic Then Return PlanFor(referencePath, request)
             Dim plan As New SeriesPlan()
             If String.IsNullOrWhiteSpace(referencePath) OrElse Not DenoiseModelService.SupportsFile(referencePath) Then Return plan
@@ -78,7 +79,7 @@ Namespace Services
                 DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(referencePath)}: Reihe ohne Entrauschen, das Modell fehlt")
                 Return plan
             End If
-            Dim noise = HdrCropNoise(paths, referencePath, cancel)
+            Dim noise = HdrCropNoise(paths, referencePath, cancel, cropToCommon)
             Dim name = IO.Path.GetFileName(referencePath) & " (HDR-Ausschnitt)"
             If Single.IsNaN(noise) OrElse noise <= 0.0F Then
                 DiagnosticLogService.LogAlways("Entrauschen", $"{name}: Rauschen nicht belastbar messbar ({noise:F2}) - ausgelassen")
@@ -99,7 +100,8 @@ Namespace Services
         ''' <summary>Das Rauschen des ohne Modell gemischten Ausschnitts aus der Mitte, entwickelt mit den
         ''' Startwerten einer RAW und mit dem Mass der Automatik geschaetzt; NaN, wenn es nicht ging.</summary>
         Public Shared Function HdrCropNoise(paths As IReadOnlyList(Of String), referencePath As String,
-                                            Optional cancel As CancellationToken = Nothing) As Single
+                                            Optional cancel As CancellationToken = Nothing,
+                                            Optional cropToCommon As Boolean = False) As Single
             Dim check = HdrMergeService.CheckSources(paths)
             Dim ordered = check.Sources
             Dim referenceIndex = ordered.FindIndex(Function(s) String.Equals(s.Path, referencePath, StringComparison.Ordinal))
@@ -109,6 +111,12 @@ Namespace Services
                 .Load = Function() CenterCrop(RawDecodeService.TryDecodeCameraRgb(src.Path), HdrCropWidth, HdrCropHeight)}).ToList()
             Dim result = HdrMergeService.Merge(frames, referenceIndex, New HdrMergeOptions(), cancellation:=cancel)
             If result?.Image Is Nothing OrElse cancel.IsCancellationRequested Then Return Single.NaN
+            ' Zugeschnitten oeffnet das Ergebnis nur mit dem gemeinsamen Bereich: der Rand des Ausschnitts,
+            ' den nicht alle Aufnahmen decken, zaehlt dann nicht mit (Fahrplan Punkt 3).
+            If cropToCommon AndAlso result.CommonRect.HasValue AndAlso
+               Not MergeCommonCrop.IsFull(result.CommonRect.Value, result.Image.Width, result.Image.Height) Then
+                result.Image = Subset(result.Image, result.CommonRect.Value)
+            End If
             Dim folder = IO.Path.Combine(IO.Path.GetTempPath(), "ferrumpix-hdrcrop-" & Guid.NewGuid().ToString("N"))
             IO.Directory.CreateDirectory(folder)
             Try
@@ -124,6 +132,20 @@ Namespace Services
                 Catch
                 End Try
             End Try
+        End Function
+
+        ''' <summary>Ein Rechteck eines Kamera-RGB samt seinen Angaben.</summary>
+        Friend Shared Function Subset(image As LinearDngImage, rect As SkiaSharp.SKRectI) As LinearDngImage
+            Dim w = rect.Width, h = rect.Height
+            Dim pixels(w * h * 3 - 1) As Single
+            For y = 0 To h - 1
+                Array.Copy(image.Pixels, ((rect.Top + y) * image.Width + rect.Left) * 3, pixels, y * w * 3, w * 3)
+            Next
+            Return New LinearDngImage With {
+                .Width = w, .Height = h, .Pixels = pixels,
+                .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
+                .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
+                .MetadataSourcePath = image.MetadataSourcePath, .CameraBaseOffset = image.CameraBaseOffset}
         End Function
 
         ''' <summary>Ein Ausschnitt aus der Mitte eines Kamera-RGB samt seinen Angaben; das ganze Bild, wenn

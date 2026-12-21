@@ -261,7 +261,7 @@ Namespace Services
                 If options IsNot Nothing AndAlso options.AutoStartRecipe Then
                     cancellation.ThrowIfCancellationRequested()
                     Dim auto = If(start?.Clone(), ImageAdjustments.ForUneditedRaw(target))
-                    HdrAutoStart.ApplyTo(auto, target, image)
+                    HdrAutoStart.ApplyTo(auto, target, image, If(options.CropToCommon, MergeCommonCrop.RegionOf(result.CommonRect, image.Width, image.Height), Nothing))
                     start = auto
                     If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
                         cancellation.ThrowIfCancellationRequested()

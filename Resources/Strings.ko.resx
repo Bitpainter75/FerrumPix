@@ -15086,4 +15086,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>자르기 {0} x {1} 픽셀, 면적의 {2}퍼센트</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>헤일로 방지</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>뚜렷한 가장자리의 어두운 고리와 밝은 테두리를 그 자리에서 촬영본들이 가진 밝기로 되돌립니다</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>테두리가 최소 얼마나 넓어야 되돌리는지; 더 작은 점은 그대로 둡니다</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>헤일로 폭</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>하늘이나 흐린 배경처럼 디테일이 없는 영역에서는 하나를 고르는 대신 촬영본을 평균합니다. 노이즈가 줄어듭니다. 0은 끔</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>평탄한 영역 다듬기</value>
+  </data>
 </root>

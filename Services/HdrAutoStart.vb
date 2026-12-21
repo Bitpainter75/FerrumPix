@@ -58,12 +58,15 @@ Namespace Services
         End Structure
 
         ''' <summary>Das Startrezept: die Automatik des Editors, dann Belichtung, Lichter und Weiss nach dem
-        ''' Kopfraum der DNG (<paramref name="image"/>, die geschriebenen Werte).</summary>
-        Public Shared Sub ApplyTo(adj As ImageAdjustments, dngPath As String, image As LinearDngImage)
+        ''' Kopfraum der DNG (<paramref name="image"/>, die geschriebenen Werte). Mit
+        ''' <paramref name="region"/> (Anteile 0 bis 1) misst alles nur in diesem Ausschnitt, dem
+        ''' gemeinsamen Bereich, wenn das Ergebnis darauf zugeschnitten oeffnet: der Rand, den nicht
+        ''' alle Aufnahmen decken, gehoert dann nicht zum Bild.</summary>
+        Public Shared Sub ApplyTo(adj As ImageAdjustments, dngPath As String, image As LinearDngImage, Optional region As SKRect? = Nothing)
             If adj Is Nothing OrElse String.IsNullOrWhiteSpace(dngPath) Then Return
-            ImageProcessor.ApplyAutoAdjustmentsTo(adj, dngPath)
+            ImageProcessor.ApplyAutoAdjustmentsTo(adj, dngPath, region)
             If image?.Pixels Is Nothing Then Return
-            Dim baseline = Measure(adj, dngPath, image)
+            Dim baseline = Measure(adj, dngPath, image, region)
             If Double.IsNaN(baseline.ClippedHeadroomShare) OrElse baseline.ClippedHeadroomShare <= MaxClippedHeadroomShare Then Return
             Dim autoExposure = adj.Exposure
             Dim found = False
@@ -75,7 +78,7 @@ Namespace Services
                     adj.Exposure = autoExposure + offset
                     adj.Highlights = tone.Highlights
                     adj.Whites = tone.Whites
-                    Dim m = Measure(adj, dngPath, image)
+                    Dim m = Measure(adj, dngPath, image, region)
                     If Double.IsNaN(m.ClippedHeadroomShare) Then Continue For
                     If m.ClippedHeadroomShare <= MaxClippedHeadroomShare Then
                         Dim deviation = Math.Abs(m.Midtone - baseline.Midtone)
@@ -101,25 +104,32 @@ Namespace Services
 
         ''' <summary>Rendert die DNG mit der Einstellung klein und misst Beschnitt, Beschnitt im Kopfraum
         ''' und Mitteltoene.</summary>
-        Public Shared Function Measure(adj As ImageAdjustments, dngPath As String, image As LinearDngImage) As Measurement
+        Public Shared Function Measure(adj As ImageAdjustments, dngPath As String, image As LinearDngImage, Optional region As SKRect? = Nothing) As Measurement
             Dim result As New Measurement With {.ClippedShare = Double.NaN, .ClippedHeadroomShare = Double.NaN, .Midtone = Double.NaN}
             Using rendered = ImageProcessor.RenderPreviewBitmap(dngPath, adj, MeasureLongSide, preferReducedRawDecode:=True)
                 If rendered Is Nothing Then Return result
-                Return MeasureRendered(rendered, image)
+                Return MeasureRendered(rendered, image, region)
             End Using
         End Function
 
         ''' <summary>Dieselbe Messung an einem gerenderten Bild; der Kopfraum aus <paramref name="image"/>
         ''' (Nothing: ohne Kopfraum), auf die Groesse des Bildes umgerechnet.</summary>
-        Public Shared Function MeasureRendered(rendered As SKBitmap, image As LinearDngImage) As Measurement
+        Public Shared Function MeasureRendered(rendered As SKBitmap, image As LinearDngImage, Optional region As SKRect? = Nothing) As Measurement
             Dim result As New Measurement With {.ClippedShare = Double.NaN, .ClippedHeadroomShare = Double.NaN, .Midtone = Double.NaN}
             Dim w = rendered.Width, h = rendered.Height
             If w <= 0 OrElse h <= 0 Then Return result
             Dim pixels = rendered.Pixels
             Dim histogram(255) As Long
             Dim clipped = 0L, headroom = 0L, headroomClipped = 0L
-            For y = 0 To h - 1
-                For x = 0 To w - 1
+            ' Ohne Ausschnitt das ganze Bild, genau wie vorher.
+            Dim x0 = 0, y0 = 0, x1 = w, y1 = h
+            If region.HasValue Then
+                x0 = Math.Max(0, CInt(Math.Floor(region.Value.Left * w))) : y0 = Math.Max(0, CInt(Math.Floor(region.Value.Top * h)))
+                x1 = Math.Min(w, CInt(Math.Ceiling(region.Value.Right * w))) : y1 = Math.Min(h, CInt(Math.Ceiling(region.Value.Bottom * h)))
+                If x1 - x0 < 1 OrElse y1 - y0 < 1 Then x0 = 0 : y0 = 0 : x1 = w : y1 = h
+            End If
+            For y = y0 To y1 - 1
+                For x = x0 To x1 - 1
                     Dim c = pixels(y * w + x)
                     Dim top = Math.Max(c.Red, Math.Max(c.Green, c.Blue))
                     Dim isClipped = top >= 254
@@ -132,7 +142,7 @@ Namespace Services
                     End If
                 Next
             Next
-            Dim total = CLng(w) * h
+            Dim total = CLng(x1 - x0) * (y1 - y0)
             result.ClippedShare = clipped / CDbl(total)
             result.ClippedHeadroomShare = If(headroom = 0, Double.NaN, headroomClipped / CDbl(headroom))
             Dim half = total \ 2, seen = 0L

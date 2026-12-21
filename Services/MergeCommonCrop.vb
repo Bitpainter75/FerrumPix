@@ -62,6 +62,14 @@ Namespace Services
             Return best
         End Function
 
+        ''' <summary>Das Rechteck in Anteilen 0 bis 1 der Flaeche fuer Messungen nur darin; Nothing, wenn es
+        ''' fehlt oder die ganze Flaeche deckt (dann misst alles wie ohne Zuschnitt).</summary>
+        Public Shared Function RegionOf(rect As SKRectI?, width As Integer, height As Integer) As SKRect?
+            If Not rect.HasValue OrElse width <= 0 OrElse height <= 0 OrElse IsFull(rect.Value, width, height) Then Return Nothing
+            Dim r = rect.Value
+            Return New SKRect(r.Left / CSng(width), r.Top / CSng(height), r.Right / CSng(width), r.Bottom / CSng(height))
+        End Function
+
         ''' <summary>Deckt das Rechteck die ganze Flaeche (dann gibt es nichts zuzuschneiden)?</summary>
         Public Shared Function IsFull(rect As SKRectI, width As Integer, height As Integer) As Boolean
             Return rect.Left <= 0 AndAlso rect.Top <= 0 AndAlso rect.Right >= width AndAlso rect.Bottom >= height

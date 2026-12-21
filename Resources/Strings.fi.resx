@@ -15082,4 +15082,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Rajaus {0} x {1} pikseliä, {2} prosenttia alasta</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Vältä haloja</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Palauttaa tummat renkaat ja vaaleat reunat terävillä reunoilla siihen kirkkauteen, joka kuvilla siinä kohdassa on</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Kuinka leveä reunan on vähintään oltava, jotta se palautetaan; pienemmät täplät jäävät</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Halojen leveys</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Keskiarvoistaa kuvat yksityiskohdattomilla alueilla, kuten taivaalla tai epätarkalla taustalla, sen sijaan että valitsisi yhden; kohina vähenee. 0 on pois</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Tasoita pinnat</value>
+  </data>
 </root>

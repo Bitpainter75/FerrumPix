@@ -15042,4 +15042,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Ritaglio {0} x {1} pixel, {2} per cento della superficie</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Evita gli aloni</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Riporta gli anelli scuri e i bordi chiari sui contorni netti alla luminosità che lì hanno gli scatti</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Quanto deve essere largo almeno un bordo per essere corretto; le macchie più piccole restano</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Larghezza degli aloni</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Fa la media degli scatti sulle aree senza dettagli, come cielo o sfondo sfocato, invece di sceglierne uno; il rumore cala. 0 è spento</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Leviga le superfici</value>
+  </data>
 </root>

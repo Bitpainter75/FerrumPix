@@ -31,6 +31,9 @@ Namespace Services
         ''' <summary>Das Startrezept bekommt die automatischen Einstellungen des Editors, gemessen am
         ''' Ergebnis (Fahrplan Punkt 1); sonst das Rezept der Bezugsaufnahme ohne Belichtung.</summary>
         Public Property AutoStartRecipe As Boolean
+        ''' <summary>Das Ergebnis oeffnet auf den gemeinsamen Bereich zugeschnitten (Fahrplan Punkt 3): die
+        ''' Automatik des Startrezepts misst dann nur darin.</summary>
+        Public Property CropToCommon As Boolean
         ''' <summary>Wie streng bewegte Bereiche erkannt werden (Fahrplan Punkt 2); dort zaehlt nur das
         ''' Basisbild (<see cref="GhostBasePath"/>, ab Werk die Bezugsaufnahme).</summary>
         Public Property GhostLevel As MergeGhostLevel = MergeGhostLevel.Off

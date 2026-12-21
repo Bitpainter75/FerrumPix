@@ -15042,4 +15042,22 @@
   <data name="Zuschnitt_0_x_1_Punkte_2_Prozent_der_Fl_che_93a799b5" xml:space="preserve">
     <value>Recorte {0} x {1} píxeles, {2} por ciento de la superficie</value>
   </data>
+  <data name="Halos_vermeiden_fed56f57" xml:space="preserve">
+    <value>Evitar halos</value>
+  </data>
+  <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
+    <value>Devuelve los anillos oscuros y los bordes claros en aristas duras al brillo que tienen allí las tomas</value>
+  </data>
+  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
+    <value>Qué anchura mínima debe tener un borde para devolverlo; las manchas más pequeñas se quedan</value>
+  </data>
+  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
+    <value>Anchura de los halos</value>
+  </data>
+  <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
+    <value>Promedia las tomas en zonas sin detalle, como el cielo o un fondo desenfocado, en lugar de elegir una; el ruido baja. 0 es desactivado</value>
+  </data>
+  <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
+    <value>Suavizar superficies</value>
+  </data>
 </root>

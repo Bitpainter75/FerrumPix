@@ -53,6 +53,16 @@ Namespace Services
         ''' <summary>Herkunftskarte in Vorschaugroesse (welche Aufnahme auf der feinsten Stufe das hoechste
         ''' Gewicht hat), Nummern in der Reihenfolge der Eingabe; Nothing bei zu vielen Aufnahmen.</summary>
         Public Property OriginMap As MergeOriginMap
+        ''' <summary>Was die Nachstufen getan haben (FocusStackFinish).</summary>
+        Public Property Finish As New FocusStackFinishReport()
+    End Class
+
+    ''' <summary>Was die Nachstufen des Fokusstapels getan haben: Anteil der Punkte ausserhalb der Spanne
+    ''' der Aufnahmen vor und nach dem Schutz vor Halos, Anteil der ganz gemittelten Punkte.</summary>
+    Public NotInheritable Class FocusStackFinishReport
+        Public Property HaloBefore As Double
+        Public Property HaloAfter As Double
+        Public Property SmoothedFraction As Double
     End Class
 
     ''' <summary>Wie ein Fokusstapel ueber Dateien ausging.</summary>
@@ -130,8 +140,9 @@ Namespace Services
         End Function
         ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses 235 bis
         ''' 280 Byte (M3: 6 bis 41 Aufnahmen, 2,6 bis 24 MP; je kleiner das Bild, desto mehr zaehlt der
-        ''' feste Anteil), unabhaengig von der Zahl der Aufnahmen.</summary>
-        Public Const BytesPerPixel As Long = 300
+        ''' feste Anteil), unabhaengig von der Zahl der Aufnahmen; mit den Nachstufen (FocusStackFinish:
+        ''' Spanne 8, Glaetten 24 Byte je Punkt mehr) bis 298 gemessen.</summary>
+        Public Const BytesPerPixel As Long = 320
         ''' <summary>Exponent des Wurzelbereichs, in dem gemischt wird.</summary>
         Private Const FusionGamma As Double = 2.2
 
@@ -196,7 +207,8 @@ Namespace Services
                                      Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing,
                                      Optional shotMasks As IReadOnlyDictionary(Of String, MergeShotMask) = Nothing,
                                      Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid,
-                                     Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium) As FocusStackResult
+                                     Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium,
+                                     Optional finish As FocusStackFinish = Nothing) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -227,6 +239,25 @@ Namespace Services
             Dim common(CInt(pixelCount) - 1) As Byte
             Array.Fill(common, CByte(1))
 
+            ' Nachstufen (FocusStackFinish): Spanne der Helligkeit je Punkt gegen Halos, Schaerfe und
+            ' ungewichtete feinste Stufe fuer das Glaetten strukturloser Flaechen. Nur bei der Pyramide.
+            Dim useRange = finish IsNot Nothing AndAlso finish.UsesRange AndAlso blendMethod = FocusBlendMethod.Pyramid
+            Dim useSmooth = finish IsNot Nothing AndAlso finish.UsesSmoothing AndAlso blendMethod = FocusBlendMethod.Pyramid
+            Dim rangeMin As Single() = Nothing, rangeMax As Single() = Nothing
+            If useRange Then
+                rangeMin = New Single(CInt(pixelCount) - 1) {}
+                rangeMax = New Single(CInt(pixelCount) - 1) {}
+                Array.Fill(rangeMin, Single.MaxValue)
+                Array.Fill(rangeMax, Single.MinValue)
+            End If
+            Dim energySum As Single() = Nothing, energyMax As Single() = Nothing, contributors As Single() = Nothing, plainSum As Single() = Nothing
+            If useSmooth Then
+                energySum = New Single(CInt(pixelCount) - 1) {}
+                energyMax = New Single(CInt(pixelCount) - 1) {}
+                contributors = New Single(CInt(pixelCount) - 1) {}
+                plainSum = New Single(CInt(pixelCount * 3) - 1) {}
+            End If
+
             ' Maske fuer Bewegung (nur mit removeGhosts): verglichen wird auf der Gauss-Stufe ghostLevel
             ' (rund 1/150 der laengeren Seite, mindestens Felder von 16 Punkten), je Aufnahme gegen die
             ' vorige der Kette.
@@ -254,6 +285,7 @@ Namespace Services
                     ' schwarze Flaeche gaebe in den Baendern eine harte Kante, und die groben Stufen der
                     ' Gewichte reichen ueber den Rand hinaus; das ergab helle und dunkle Saeume am Rand.
                     If covered IsNot Nothing Then FillUncovered(fusion, refFusion, covered, width, height, parallel)
+                    If useRange Then FocusStackFinish.ObserveRange(fusion, covered, width, height, rangeMin, rangeMax, parallel)
                     Dim wide = WideEnergy(energy, width, height, parallel)
                     Dim weight = PyramidLevel.Create(width, height, 1)
                     Dim w = weight.Values
@@ -277,7 +309,7 @@ Namespace Services
                                 w(p) = CSng(Math.Exp(Math.Max(-MaxLogWeight, Math.Min(MaxLogWeight, logWeight))))
                             Next
                         End Sub)
-                    energy = Nothing
+                    If Not useSmooth Then energy = Nothing
                     wide = Nothing
                     ' Gewichte je Stufe normiert: sonst unterliefe ein sehr kleines Gewicht die Genauigkeit.
                     Dim weights = ImagePyramid.Gaussian(weight, levels, parallel)
@@ -310,6 +342,11 @@ Namespace Services
                         Return
                     End If
                     Dim bands = ImagePyramid.Laplacian(New PyramidLevel With {.Width = width, .Height = height, .Channels = 3, .Values = fusion}, levels, parallel)
+                    If useSmooth Then
+                        FocusStackFinish.ObserveFlat(energy, bands(0).Values, weights(0).Values, covered, width, height,
+                                                     energySum, energyMax, contributors, plainSum, parallel)
+                        energy = Nothing
+                    End If
                     If bandSums Is Nothing Then
                         bandSums = bands.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 3)).ToList()
                         weightSums = weights.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 1)).ToList()
@@ -466,6 +503,7 @@ Namespace Services
             refFusion = Nothing
             refWide = Nothing
 
+            Dim finishReport As New FocusStackFinishReport()
             ' Zusammensetzen: Baender durch Gewichte, Pyramide falten, zurueck ins Lineare. Bei einer
             ' Aufnahme je Stelle liegt das Ergebnis schon in bestFusion.
             cancellation.ThrowIfCancellationRequested()
@@ -490,8 +528,21 @@ Namespace Services
                     End Sub)
             Next
             weightSums = Nothing
+            Dim smoothedFraction = 0.0
+            If useSmooth Then
+                smoothedFraction = FocusStackFinish.SmoothFinestLevel(bandSums(0).Values, width, height, finish.SmoothFeatureless,
+                                                                      energySum, energyMax, contributors, plainSum, parallel)
+                energySum = Nothing : energyMax = Nothing : contributors = Nothing : plainSum = Nothing
+            End If
             fused = ImagePyramid.Collapse(bandSums, parallel).Values
             bandSums = Nothing
+            finishReport.SmoothedFraction = smoothedFraction
+            If useRange Then
+                Dim halo = FocusStackFinish.ProjectRange(fused, width, height, finish.HaloRadius, rangeMin, rangeMax, parallel)
+                finishReport.HaloBefore = halo.Before
+                finishReport.HaloAfter = halo.After
+                rangeMin = Nothing : rangeMax = Nothing
+            End If
             End If
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
@@ -527,7 +578,7 @@ Namespace Services
                 .Image = image, .CommonAreaFraction = commonCount / CDbl(pixelCount),
                 .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),
                 .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
-                .OriginMap = originMap}
+                .OriginMap = originMap, .Finish = finishReport}
             result.Frames.AddRange(reports)
             Return result
         End Function
@@ -809,7 +860,8 @@ Namespace Services
                                    Optional shotMasks As IReadOnlyDictionary(Of String, MergeShotMask) = Nothing,
                                    Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid,
                                    Optional denoiseNote As String = "",
-                                   Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium) As FocusStackOutcome
+                                   Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium,
+                                   Optional finish As FocusStackFinish = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -830,7 +882,7 @@ Namespace Services
                            If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()
@@ -868,7 +920,7 @@ Namespace Services
                 image.Keywords = HdrMergeService.SourceKeywords(paths)
                 ' Vermerk des Entrauschens beim Lesen (wie bei "DNG linear"), damit der Editor nicht noch einmal entrauscht.
                 image.Denoise = If(denoiseNote, "")
-                image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts, ghostStrength)
+                image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts, ghostStrength, finish)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), HdrMergeService.TargetPathFor(paths(0), FileSuffix), targetPath)
                 Dim start = StartRecipeFrom(recipe)
                 If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
@@ -907,7 +959,7 @@ Namespace Services
 
         Private Shared Function ProvenanceText(paths As IReadOnlyList(Of String), referenceIndex As Integer,
                                                result As FocusStackResult, lensCorrected As Boolean, removeGhosts As Boolean,
-                                               ghostStrength As MergeGhostLevel) As String
+                                               ghostStrength As MergeGhostLevel, Optional finish As FocusStackFinish = Nothing) As String
             Dim inv = Globalization.CultureInfo.InvariantCulture
             Using buffer As New MemoryStream()
                 Using json As New Text.Json.Utf8JsonWriter(buffer)
@@ -918,6 +970,8 @@ Namespace Services
                     json.WriteBoolean("lensCorrected", lensCorrected)
                     json.WriteBoolean("removeGhosts", removeGhosts)
                     If removeGhosts Then json.WriteString("ghostLevel", ghostStrength.ToString().ToLowerInvariant())
+                    If finish IsNot Nothing AndAlso finish.UsesRange Then json.WriteNumber("haloRadius", finish.HaloRadius)
+                    If finish IsNot Nothing AndAlso finish.UsesSmoothing Then json.WriteNumber("smoothFeatureless", Math.Round(finish.SmoothFeatureless, 3))
                     json.WriteStartArray("sources")
                     For i = 0 To paths.Count - 1
                         Dim report = result.Frames(i)
