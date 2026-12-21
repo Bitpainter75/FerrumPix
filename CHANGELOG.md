@@ -128,3 +128,7 @@
 
 - **Faster batch moves in big folders.** Moving, copying or deleting many photos in a folder with
   thousands of files no longer takes up to a minute while FerrumPix looks for their sidecar files.
+
+- **Import dialog stays responsive with an unreachable backup folder.** The import dialog now checks
+  the backup folder in the background, so a network folder that does not answer no longer freezes
+  it. Until the check is done, the dialog says so and the import cannot be started yet.

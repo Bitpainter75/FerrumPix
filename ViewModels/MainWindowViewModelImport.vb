@@ -62,6 +62,16 @@ Namespace ViewModels
         Private _dialogImportCheckBackupDenial As String = ""
         ' Fuer welches Ziel (mit Sicherung, Auftrag und Dateiname) das letzte Ergebnis galt.
         Private _dialogImportCheckKey As String = ""
+        ' Die Pruefung der Sicherung am festen Anfang (ScheduleDialogImportBackupCheck): fuer welche
+        ' Wahl das letzte Ergebnis gilt, das Ergebnis, fuer welche Wahl eine laeuft und ihr Abbruch.
+        ' Sie fragt fuer jeden Elternordner das Dateisystem; auf einer nicht erreichbaren Freigabe
+        ' haengt das, und auf dem UI-Faden stand damit der ganze Dialog.
+        Private _dialogImportBackupRootKey As String = ""
+        Private _dialogImportBackupRootDenial As String = ""
+        Private _dialogImportBackupRootPendingKey As String = ""
+        Private _dialogImportBackupRootCancel As CancellationTokenSource
+        ' Die Pruefung selbst (BackupRootDenial); der Pruefstand setzt hier eine haengende ein.
+        Private Shared _backupRootDenialProbe As Func(Of String, String, List(Of String), String) = AddressOf BackupRootDenial
 
         Public ReadOnly Property DialogImportSources As New ObservableCollection(Of ImportSource)()
         Public ReadOnly Property DialogImportDays As New ObservableCollection(Of ImportDay)()
@@ -314,6 +324,8 @@ Namespace ViewModels
                         End If
                     End If
                 End If
+                ' Bis die Pruefung der Sicherung da ist, bleibt der Knopf gesperrt; das steht hier.
+                If DialogImportBackupChecking() Then text &= ". " & LocalizationService.T("Sicherung wird geprüft…")
                 If _dialogImportResolving Then
                     text &= ". " & String.Format(LocalizationService.T("Aufnahmedaten werden gelesen: {0} von {1}"),
                                                  _dialogImportResolved, _dialogImportToResolve)
@@ -360,29 +372,105 @@ Namespace ViewModels
             Return ""
         End Function
 
-        ''' <summary>Der Grund aus <see cref="BackupDenialFor"/> fuer die Wahl im Dialog. Sofort
-        ''' entschieden wird, was der feste Anfang schon sagt: ein schlichtes Ziel, in dem der Anfang
-        ''' der Sicherung liegt, eine schlichte Sicherung, in der der Anfang des Ziels liegt, ein
-        ''' Anfang der Sicherung in einem ueberwachten Ordner. Was erst die Ordner je Aufnahme einer
-        ''' Vorlage zeigen, sagt die Pruefung im Hintergrund (ScheduleDialogImportCheck).</summary>
+        ''' <summary>Der Grund aus <see cref="BackupDenialFor"/> fuer die Wahl im Dialog, ohne selbst
+        ''' das Dateisystem zu fragen: was der feste Anfang sagt, kommt aus der Pruefung im
+        ''' Hintergrund (<see cref="ScheduleDialogImportBackupCheck"/>), was erst die Ordner je
+        ''' Aufnahme einer Vorlage zeigen, aus <see cref="ScheduleDialogImportCheck"/>. Solange die
+        ''' erste fuer diese Wahl fehlt, ist das Ergebnis leer und
+        ''' <see cref="DialogImportBackupChecking"/> sperrt den Knopf.</summary>
         Private Function DialogImportBackupDenial() As String
-            If Not _dialogImportUseBackup Then Return ""
-            Dim backup = If(_dialogImportBackupFolder, "").Trim()
-            Dim target = If(_dialogImportTargetFolder, "").Trim()
-            If backup.Length = 0 OrElse target.Length = 0 Then Return ""
-            Dim backupRoot = CardImportService.FixedRootOf(backup)
-            Dim targetRoot = CardImportService.FixedRootOf(target)
-            Dim watched = If(AppSettingsService.Load().CatalogWatchFolders, New List(Of String)())
-            If (Not CardImportService.HasPlaceholders(target) AndAlso PathIdentity.IsWithinOnDisk(backupRoot, targetRoot)) OrElse
-               (Not CardImportService.HasPlaceholders(backup) AndAlso PathIdentity.IsWithinOnDisk(targetRoot, backupRoot)) Then
-                Return BackupDenialFor(backupRoot, targetRoot, watched)
-            End If
-            Dim denial = BackupDenialFor(backupRoot, "", watched)
-            If denial.Length > 0 Then Return denial
+            Dim key = DialogImportBackupRootKey()
+            If key.Length = 0 OrElse key <> _dialogImportBackupRootKey Then Return ""
+            If _dialogImportBackupRootDenial.Length > 0 Then Return _dialogImportBackupRootDenial
             ' Das Ergebnis der Pruefung im Hintergrund nur, wenn es dieser Wahl gilt.
             If _dialogImportCheckKey <> DialogImportCheckKey() Then Return ""
             Return _dialogImportCheckBackupDenial
         End Function
+
+        ''' <summary>Die Wahl, fuer die die Pruefung am festen Anfang gilt; leer, wenn es nichts zu
+        ''' pruefen gibt (keine Sicherung, eines der beiden Felder leer).</summary>
+        Private Function DialogImportBackupRootKey() As String
+            If Not _dialogImportUseBackup Then Return ""
+            Dim backup = If(_dialogImportBackupFolder, "").Trim()
+            Dim target = If(_dialogImportTargetFolder, "").Trim()
+            If backup.Length = 0 OrElse target.Length = 0 Then Return ""
+            ' Das Nullzeichen kommt in keinem Pfad vor, anders als ein Trennstrich.
+            Return backup & ControlChars.NullChar & target
+        End Function
+
+        ''' <summary>Fehlt fuer die aktuelle Wahl noch das Ergebnis der Pruefung am festen Anfang?
+        ''' Dann ist der Knopf gesperrt, und die Zusammenfassung sagt "Sicherung wird geprüft".</summary>
+        Private Function DialogImportBackupChecking() As Boolean
+            Dim key = DialogImportBackupRootKey()
+            Return key.Length > 0 AndAlso key <> _dialogImportBackupRootKey
+        End Function
+
+        ''' <summary>Was der feste Anfang schon sagt: ein schlichtes Ziel, in dem der Anfang der
+        ''' Sicherung liegt, eine schlichte Sicherung, in der der Anfang des Ziels liegt, ein Anfang
+        ''' der Sicherung in einem ueberwachten Ordner. Fragt fuer jeden Elternordner das
+        ''' Dateisystem (PathIdentity.IsWithinOnDisk): nie auf dem UI-Faden rufen.</summary>
+        Private Shared Function BackupRootDenial(backup As String, target As String, watched As List(Of String)) As String
+            Dim backupRoot = CardImportService.FixedRootOf(backup)
+            Dim targetRoot = CardImportService.FixedRootOf(target)
+            If (Not CardImportService.HasPlaceholders(target) AndAlso PathIdentity.IsWithinOnDisk(backupRoot, targetRoot)) OrElse
+               (Not CardImportService.HasPlaceholders(backup) AndAlso PathIdentity.IsWithinOnDisk(targetRoot, backupRoot)) Then
+                Return BackupDenialFor(backupRoot, targetRoot, watched)
+            End If
+            Return BackupDenialFor(backupRoot, "", watched)
+        End Function
+
+        ''' <summary>Startet die Pruefung am festen Anfang fuer die aktuelle Wahl, 300 ms nach der
+        ''' letzten Aenderung im Hintergrund; jede neue Wahl bricht die vorige ab. Liegt das Ergebnis
+        ''' fuer diese Wahl schon vor oder laeuft sie schon, geschieht nichts. Die Abfrage am
+        ''' Dateisystem selbst laesst sich nicht unterbrechen: haengt sie an einer Freigabe, laeuft
+        ''' sie im Hintergrund zu Ende, und ihr Ergebnis wird verworfen, wenn die Wahl inzwischen eine
+        ''' andere ist. Der Lauf prueft vor dem Start ohnehin selbst (RunImportAsync).</summary>
+        Private Sub ScheduleDialogImportBackupCheck()
+            Dim key = DialogImportBackupRootKey()
+            If key.Length = 0 OrElse key = _dialogImportBackupRootKey Then
+                CancelDialogImportBackupCheck()
+                Return
+            End If
+            If key = _dialogImportBackupRootPendingKey AndAlso _dialogImportBackupRootCancel IsNot Nothing Then Return
+            CancelDialogImportBackupCheck()
+            Dim cancel As New CancellationTokenSource()
+            _dialogImportBackupRootCancel = cancel
+            _dialogImportBackupRootPendingKey = key
+            Dim backup = _dialogImportBackupFolder.Trim()
+            Dim target = _dialogImportTargetFolder.Trim()
+            Dim watched = If(AppSettingsService.Load().CatalogWatchFolders, New List(Of String)()).ToList()
+            Dim probe = _backupRootDenialProbe
+            Dim ignored = Task.Run(
+                Async Function()
+                    Try
+                        Await Task.Delay(300, cancel.Token)
+                    Catch ex As OperationCanceledException
+                        Return
+                    End Try
+                    Dim denial = ""
+                    Try
+                        denial = If(probe(backup, target, watched), "")
+                    Catch ex As Exception
+                        ' Die Pruefung selbst scheiterte: der Lauf prueft vor dem Start noch einmal.
+                        DiagnosticLogService.LogException("Import.CheckBackup", ex)
+                    End Try
+                    Dispatcher.UIThread.Post(
+                        Sub()
+                            If cancel.IsCancellationRequested OrElse Not ReferenceEquals(_dialogImportBackupRootCancel, cancel) Then Return
+                            _dialogImportBackupRootCancel = Nothing
+                            _dialogImportBackupRootPendingKey = ""
+                            _dialogImportBackupRootKey = key
+                            _dialogImportBackupRootDenial = denial
+                            RaiseDialogImportSummaryProperties()
+                        End Sub)
+                End Function)
+        End Sub
+
+        Private Sub CancelDialogImportBackupCheck()
+            _dialogImportBackupRootCancel?.Cancel()
+            _dialogImportBackupRootCancel = Nothing
+            _dialogImportBackupRootPendingKey = ""
+        End Sub
 
         Private Function IsDialogImportPrimaryEnabled() As Boolean
             If _dialogImportScanning OrElse String.IsNullOrWhiteSpace(_dialogImportTargetFolder) Then Return False
@@ -392,7 +480,7 @@ Namespace ViewModels
             ' Die Sicherung ist ein Ziel wie das erste und unterliegt derselben Regel.
             If _dialogImportUseBackup AndAlso
                Not FileOperationPolicy.IsInAllowedArea(CardImportService.FixedRootOf(_dialogImportBackupFolder)) Then Return False
-            If DialogImportBackupDenial().Length > 0 Then Return False
+            If DialogImportBackupChecking() OrElse DialogImportBackupDenial().Length > 0 Then Return False
             If DialogImportSandboxDenial().Length > 0 Then Return False
             If DialogImportSelectionWaitsForCaptureData() Then Return False
             Return DialogImportChosen().Count > 0
@@ -428,6 +516,8 @@ Namespace ViewModels
         End Sub
 
         Private Sub RaiseDialogImportSummaryProperties()
+            ' Vor dem Melden: so steht "Sicherung wird geprüft" schon in der ersten Anzeige.
+            ScheduleDialogImportBackupCheck()
             Me.RaisePropertyChanged(NameOf(DialogImportSummary))
             Me.RaisePropertyChanged(NameOf(DialogImportNameExample))
             Me.RaisePropertyChanged(NameOf(HasDialogImportNameExample))
@@ -779,6 +869,12 @@ Namespace ViewModels
             _dialogImportSelectedBackupChoice = DialogImportTargetChoices.FirstOrDefault(Function(c) c.Pattern = _dialogImportBackupFolder.Trim())
             Me.RaisePropertyChanged(NameOf(DialogImportSelectedBackupChoice))
             Me.RaisePropertyChanged(NameOf(DialogImportSourceFolder))
+            ' Ein Ergebnis vom letzten Oeffnen gilt nicht mehr, die Ordner koennen sich seitdem
+            ' geaendert haben; die Pruefung beginnt gleich fuer die gemerkte Wahl.
+            _dialogImportBackupRootKey = ""
+            _dialogImportBackupRootDenial = ""
+            CancelDialogImportBackupCheck()
+            ScheduleDialogImportBackupCheck()
             RefreshDialogImportSources()
 
             Dim answer = Await ShowDialogAsync(AppDialogKind.Import,
@@ -788,6 +884,7 @@ Namespace ViewModels
                                                "Importieren",
                                                "Abbrechen")
             _dialogImportScanCancel?.Cancel()
+            CancelDialogImportBackupCheck()
             If answer Is Nothing Then Return Nothing
 
             Dim chosen = DialogImportChosen()
