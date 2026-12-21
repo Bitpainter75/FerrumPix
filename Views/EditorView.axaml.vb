@@ -1958,7 +1958,11 @@ Namespace Views
             If headerButtons IsNot Nothing Then headerButtons.Margin = sideInset
             Dim footerButtons = Me.FindControl(Of StackPanel)("StageFooterButtons")
             If footerButtons IsNot Nothing Then
-                footerButtons.Margin = If(onLeft, New Thickness(stageInset, 0, 0, 6), New Thickness(0, 0, stageInset, 6))
+                ' Senkrecht ohne Rand: die Gruppe ist so hoch wie die Bedienzeile der Fusszeile
+                ' (FP.Footer.Height) und steht wie sie am unteren Rand, ihre Knoepfe also auf
+                ' derselben Mitte. Ein Rand unten hob die Gruppe aus der Mitte und machte die
+                ' Auto-Zeile hoeher als die Fusszeile.
+                footerButtons.Margin = If(onLeft, New Thickness(stageInset, 0, 0, 0), New Thickness(0, 0, stageInset, 0))
             End If
 
             stage.Margin = If(onLeft,

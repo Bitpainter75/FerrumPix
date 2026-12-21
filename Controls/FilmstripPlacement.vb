@@ -34,6 +34,9 @@ Namespace Controls
         ''' <summary>Breite des Streifens links oder rechts: Kachel 148, der groesste Kachelabstand
         ''' (24), Platz fuer die Rollleiste und die Polsterung.</summary>
         Public Const SideExtent As Double = 196
+        ''' <summary>Abstand der Liste zur Trennlinie, wenn sie unten in der Leiste ueber der
+        ''' Fusszeile steht (dieselben 6 wie die Polsterung des Rahmens oben).</summary>
+        Public ReadOnly BottomMargin As New Thickness(0, 6, 0, 0)
 
         Public Function IsVertical(position As String) As Boolean
             Return position = PositionLeft OrElse position = PositionRight
@@ -70,6 +73,10 @@ Namespace Controls
                 sideSlot.Child = listBox
             End If
             sideSlot.IsVisible = Not atBottom AndAlso filmstripVisible
+            ' Unten traegt die Liste den Abstand zur Trennlinie selbst: die untere Leiste hat
+            ' senkrecht keine Polsterung, damit die Fusszeile allein genau FP.Footer.Height hoch
+            ' ist. An den anderen Plaetzen polstert der Rahmen.
+            listBox.Margin = If(atBottom, BottomMargin, New Thickness(0))
 
             ' Die Seite des Rahmens: eine Kante, die Trennlinie zur Bildflaeche hin.
             Select Case position
@@ -101,6 +108,7 @@ Namespace Controls
                 Detach(listBox)
                 overlay.Child = listBox
             End If
+            listBox.Margin = New Thickness(0)
             Dim vertical = IsVertical(position)
             If vertical Then
                 overlay.HorizontalAlignment = If(position = PositionLeft, HorizontalAlignment.Left, HorizontalAlignment.Right)

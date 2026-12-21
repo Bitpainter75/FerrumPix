@@ -61,7 +61,16 @@
   stays, SHIFT keeps the drag straight or at 45 degrees, and the arrow keys nudge by one pixel,
   with SHIFT by ten. One undo puts everything back. A mask still moves itself.
 
+- **Slimmer, uniform toolbars and footers.** The button bars at the top of the gallery, viewer and
+  editor are now 36 points high, and every footer, including those of the settings and of people,
+  is 32 points high. The buttons inside are a little smaller, so the photo gets more room.
+
 ### Fixes
+
+- **Footer buttons sit centered.** Stars, icons, texts and the zoom buttons in the footers of the
+  gallery, viewer and editor now share the same vertical middle. The minus and plus buttons next to
+  the size slider in the gallery look the same as those next to the zoom slider in the viewer and
+  editor.
 
 - **History names in your language.** The history panel names clone stamp, repair brush, smudge and
   gradient mask steps in the chosen language instead of in German.

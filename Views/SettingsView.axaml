@@ -262,7 +262,9 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Column="1" RowDefinitions="*,66">
+        <!-- Die Fusszeile in einer Auto-Zeile: ihre Hoehe bringt sie als Border.statusbar selbst
+             mit (FP.Footer.Height), wie die Fusszeilen von Galerie, Betrachter und Editor. -->
+        <Grid Grid.Column="1" RowDefinitions="*,Auto">
         <!-- Die Leiste steht DAUERHAFT in voller Breite: die Seite ist lang, und man soll ohne
              Zeigerbewegung sehen, wo man in ihr steht. Automatisch zog sie sich zur schmalen Linie
              zusammen. -->
@@ -408,17 +410,17 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="1" Background="{DynamicResource FP.Bg.Dark}" BorderBrush="{DynamicResource FP.Border.Subtle}" BorderThickness="0,1,0,0" Padding="16,0">
+        <Border Grid.Row="1" Classes="statusbar">
             <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                <Button Classes="ghost" Padding="12,8" Command="{Binding ResetCommand}">
+                <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="12,0" Command="{Binding ResetCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/clock-counter-clockwise.svg" Width="18" Height="18"/>
                         <TextBlock Text="Auf Standardeinstellungen zurücksetzen"/>
                     </StackPanel>
                 </Button>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <Button Classes="ghost" Padding="18,8" Command="{Binding CancelCommand}">Abbrechen</Button>
-                    <Button Classes="accent" Padding="18,8" Command="{Binding ApplyCommand}">Speichern</Button>
+                    <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="18,0" Command="{Binding CancelCommand}">Abbrechen</Button>
+                    <Button Classes="accent" Height="{DynamicResource FP.Footer.Control}" Padding="18,0" Command="{Binding ApplyCommand}">Speichern</Button>
                 </StackPanel>
             </Grid>
         </Border>

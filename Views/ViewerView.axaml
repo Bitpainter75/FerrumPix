@@ -13,7 +13,9 @@
              KeyDown="OnKeyDown"
              PointerReleased="OnGlobalPointerReleased">
 
-    <Grid x:Name="ViewerRootGrid" RowDefinitions="52,*,Auto" ColumnDefinitions="*,320">
+    <!-- Kopf- und Fusszeile in Auto-Zeilen: die Hoehe bringt die Leiste selbst mit
+         (FP.Bar.Height, FP.Footer.Height im Thema), sie steht also an einer Stelle. -->
+    <Grid x:Name="ViewerRootGrid" RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,320">
 
         <!-- EIN Kontextmenue fuer Buehne, Filmstreifen und Fusszeile. Welcher Ort gemeint ist
              und welche Elemente, entscheidet OnContextRequested. -->
@@ -58,7 +60,7 @@
         </Grid.ContextMenu>
 
 
-        <Border Grid.Row="0" Grid.ColumnSpan="2" Classes="toolbar" Height="52" Padding="16,0">
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Classes="toolbar" Padding="16,0">
             <!-- EINE SPALTE, drei Ausrichtungen. Mit "*,Auto,*" sass die Mitte NICHT in der Mitte:
                  eine Sternspalte wird nie schmaler als ihr Inhalt, und die breitere Seite schob die
                  mittlere Gruppe weg. Der Ausgleich stand als negativer Rand daneben und stimmte nur
@@ -67,25 +69,25 @@
                  Fenster. -->
             <Grid VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding BackToGalleryCommand}"
                             ToolTip.Tip="Zurück zur Galerie">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/house.svg"
                                        Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding PreviousCommand}"
                             ToolTip.Tip="Vorheriges Bild">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-left.svg"
                                Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding NextCommand}"
                             ToolTip.Tip="Nächstes Bild">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-right.svg"
                                Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding PrintCommand}"
                             ToolTip.Tip="Drucken (STRG+P)">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/printer.svg"
@@ -94,7 +96,7 @@
 
                     <!-- Anheften: das aktuelle Bild festhalten, das naechste kommt daneben. Der
                          bequeme Weg in den Vergleich, ohne den Umweg ueber die Galerie. -->
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Classes.active="{Binding IsImagePinned}"
                             IsEnabled="{Binding CanPinForCompare}"
                             Click="OnTogglePinClick"
@@ -116,7 +118,7 @@
                          Anheften: das Anheften beantwortet "welches Bild halte ich fest", dieser
                          "wie bewegen sich die Flaechen". Nur im Vergleich sichtbar, weil er sonst
                          nichts bedeutet. -->
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             IsVisible="{Binding IsCompareMode}"
                             Classes.active="{Binding IsCompareViewportLinked}"
                             Click="OnToggleCompareViewportLinkClick"
@@ -129,7 +131,7 @@
                          Vergleich sichtbar: die Stecknadel bleibt Ein und Aus. Das Symbol zeigt,
                          was gerade gilt (zwei Spalten oder vier Quadrate); die Wahl wird gemerkt.
                          Im Ordnervergleich fehlt er: dort bestimmt die Zahl der Ordner die Felder. -->
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             IsVisible="{Binding ShowsCompareFieldCountToggle}"
                             Command="{Binding ToggleCompareFieldCountCommand}"
                             ToolTip.Tip="Vergleich mit zwei oder vier Feldern">
@@ -144,14 +146,14 @@
                     </Button>
 
 
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding RotateLeftCommand}"
                             IsEnabled="{Binding IsSingleImageMode}"
                             ToolTip.Tip="Bild nach links drehen (STRG+PFEIL LINKS)">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-counter-clockwise.svg"
                                Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding RotateRightCommand}"
                             IsEnabled="{Binding IsSingleImageMode}"
                             ToolTip.Tip="Bild nach rechts drehen (STRG+PFEIL RECHTS)">
@@ -161,7 +163,7 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <Button Classes="ghost framed" Height="34"
+                    <Button Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="11,0"
                             Command="{Binding ToggleSlideshowCommand}"
                             ToolTip.Tip="Diashow starten">
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -169,7 +171,7 @@
                             <TextBlock Text="Diashow starten" IsVisible="{Binding AreToolbarLabelsVisible}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="ghost framed" Height="34" Command="{Binding EditCommand}" ToolTip.Tip="Anpassen"
+                    <Button Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="11,0" Command="{Binding EditCommand}" ToolTip.Tip="Anpassen"
                             IsEnabled="{Binding CanEdit}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus-minus.svg" Width="20" Height="20" HorizontalAlignment="Center"/>
@@ -179,28 +181,28 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Right" >
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding DeleteCurrentCommand}"
                             IsEnabled="{Binding CanDeleteCurrent}"
                             ToolTip.Tip="Löschen">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/trash.svg"
                                        Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Click="OnToggleFilmstripClick"
                             Classes.active="{Binding ShowFilmstrip}"
                             ToolTip.Tip="Filmstreifen ein- oder ausblenden">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/film-strip.svg"
                                        Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Classes.active="{Binding IsInfoSidebarVisible}"
                             Command="{Binding ToggleInfoSidebarCommand}"
                             ToolTip.Tip="Info">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg"
                                        Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Click="OnSettingsClick"
                             ToolTip.Tip="Einstellungen">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg"
@@ -211,7 +213,7 @@
                          Punkt Groesse sind das 2,5 gegen 1,67 Punkt - die Luecke links davon fiele
                          sonst um knapp einen Punkt breiter aus als alle anderen in der Reihe.
                          Gleicher Abstand ist eben nicht gleich AUSSEHENDER Abstand. -->
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Margin="-1,0,0,0"
                             Click="OnToggleFullscreenClick"
                             ToolTip.Tip="Vollbild">
@@ -491,8 +493,11 @@
                 Background="{DynamicResource FP.Bg.Dark}"
                 BorderBrush="{DynamicResource FP.Border.Subtle}"
                 BorderThickness="0,1,0,0"
-                Padding="24,6,24,6"
+                Padding="24,0"
                 >
+            <!-- Senkrecht ohne Polsterung: die Fusszeile bringt ihre Hoehe mit, und den Abstand
+                 ueber dem Filmstreifen setzt FilmstripPlacement als Rand der Liste, nur solange
+                 sie hier unten steht. -->
             <!-- Dasselbe Menue wie hinter der Schaltflaeche, hier als Rechtsklick auf die
                  Fussleiste. Bewusst NICHT auf der Bildflaeche: dort ist die rechte Taste
                  bereits belegt (im Betrachter zoomt sie, im Editor hebt sie die Auswahl auf). -->
@@ -505,6 +510,7 @@
                 <ListBox Name="FilmstripListBox"
                          Classes="filmstrip-list"
                          Height="110"
+                         Margin="0,6,0,0"
                          IsVisible="{Binding ShowFilmstrip}"
                          ItemsSource="{Binding FilmstripItems}"
                          SelectedIndex="{Binding CurrentFilmstripIndex, Mode=OneWay}"
@@ -645,9 +651,12 @@
 
                 <!-- Eine Spalte, drei Ausrichtungen - Begruendung an der Kopfleiste oben. -->
                 <!-- Nur DIESE Zeile haengt am Fusszeilen-Schalter, nicht der Filmstreifen darueber:
-                     beides laesst sich einzeln abschalten. Die 28 stehen jetzt hier statt in der
-                     Zeilenangabe des Gitters, damit die Zeile beim Ausblenden verschwindet. -->
-                <Grid Grid.Row="1" Height="28" VerticalAlignment="Center"
+                     beides laesst sich einzeln abschalten. Die Hoehe steht hier statt in der
+                     Zeilenangabe des Gitters, damit die Zeile beim Ausblenden verschwindet.
+                     FP.Footer.Height schliesst die Trennlinie ein wie in der Galerie: der Rand
+                     von -1 legt die Zeile auf die Linie des Rahmens, ohne Filmstreifen ist die
+                     Leiste damit genau FP.Footer.Height hoch. -->
+                <Grid Grid.Row="1" Height="{DynamicResource FP.Footer.Height}" Margin="0,-1,0,0" VerticalAlignment="Center"
                       IsVisible="{Binding ShowFooter}">
                     <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" HorizontalAlignment="Left">
                         <!-- Farbetikett steht jetzt als Fenstertitel oben in der Mitte, neben dem
@@ -655,7 +664,7 @@
                         <!-- Dasselbe Fussmenue wie in der Galerie, aber nur mit dem, was fuer EIN
                              angezeigtes Bild sinnvoll ist. Alles haengt an vorhandenen Kommandos des
                              Betrachters, es gibt also keinen zweiten Satz Behandler. -->
-                        <Button Classes="icon-btn" Width="28" Height="28"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                 Margin="-11,0,0,0"
                                 ToolTip.Tip="Menü für dieses Bild"
                                 Click="OnFooterMenuButtonClick">
@@ -666,7 +675,7 @@
                              Rad. Gedrueckt (Akzent) heisst abgeschaltet, wie die Schalter in der
                              Fusszeile der Galerie. Betrachter und Editor haben je einen eigenen
                              Stand, gemerkt in den Einstellungen (ImageWheelLock). -->
-                        <ToggleButton Classes="icon-btn" Width="28" Height="28"
+                        <ToggleButton Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                       Margin="-5,0,0,0"
                                       IsChecked="{Binding IsImageWheelDisabled, Mode=TwoWay}"
                                       ToolTip.Tip="Mausrad über dem Bild abschalten">
@@ -675,7 +684,7 @@
                         </ToggleButton>
                         <!-- FOKUS-PEAKING: derselbe Schalter wie die Taste K, gemerkt in den
                              Einstellungen (ViewerFocusPeaking). Gedrueckt (Akzent) heisst an. -->
-                        <ToggleButton Classes="icon-btn" Width="28" Height="28"
+                        <ToggleButton Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                       Margin="-5,0,0,0"
                                       IsChecked="{Binding IsFocusPeakingEnabled, Mode=TwoWay}"
                                       ToolTip.Tip="Fokus-Peaking ein/aus">
@@ -685,7 +694,7 @@
                         <!-- GESICHTSRAHMEN mit Namen ueber dem Bild, gemerkt in den Einstellungen
                              (ViewerFaceFrames). Nur da, wo es den Personen-Reiter gibt, also bei
                              eingeschalteter Gesichtserkennung. -->
-                        <ToggleButton Classes="icon-btn" Width="28" Height="28"
+                        <ToggleButton Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                       Margin="-5,0,0,0"
                                       IsVisible="{Binding InfoPanel.HasPeopleTab}"
                                       IsChecked="{Binding ShowFaceFrames, Mode=TwoWay}"
@@ -697,7 +706,7 @@
                              Einstellungen (ViewerFocusPoints). IMMER da, auch bei Bildern ohne
                              Angabe: der Hinweistext nennt dann den Grund (FocusPointHint), sonst
                              saehe ein Knopf, der mal da ist und mal nicht, wie ein Fehler aus. -->
-                        <ToggleButton Classes="icon-btn" Width="28" Height="28"
+                        <ToggleButton Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                       Margin="-5,0,0,0"
                                       IsChecked="{Binding ShowFocusPoints, Mode=TwoWay}"
                                       ToolTip.Tip="{Binding FocusPointHint}">
@@ -708,7 +717,7 @@
                              einmal ab, ein zweiter Druck haelt ihn an. Nur da, wenn zum gezeigten Bild
                              ein Film gehoert (HasMotionClip), nicht in der Diashow und nicht im
                              Vergleich. Der Hinweis kommt uebersetzt aus dem ViewModel. -->
-                        <Button Classes="icon-btn" Width="28" Height="28"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                 Margin="-5,0,0,0"
                                 IsVisible="{Binding HasMotionClip}"
                                 Classes.active="{Binding IsMotionPlaying}"
@@ -726,7 +735,7 @@
                         <TextBlock Text="{Binding PositionText}" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
+                        <Button Classes="ghost zoom-step"
                                 Command="{Binding ZoomOutCommand}" ToolTip.Tip="Verkleinern">
                             <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                         </Button>
@@ -734,18 +743,18 @@
                                      und 2000 Prozent, und 100 liegt genau in der Mitte dieser Skala
                                      (5 * 2000 = 100²). Ein Doppelklick fuehrt damit auf die
                                      Originalgroesse zurueck statt auf die kleinste Stufe. -->
-                        <icons:RoundSlider Width="110" Height="26" MinHeight="0" Minimum="0" Maximum="100" DefaultValue="50"
+                        <icons:RoundSlider Width="110" Height="{DynamicResource FP.Footer.Control}" MinHeight="0" Minimum="0" Maximum="100" DefaultValue="50"
                                             Value="{Binding ZoomSliderValue, Mode=TwoWay}" VerticalAlignment="Center"/>
-                        <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
+                        <Button Classes="ghost zoom-step"
                                 Command="{Binding ZoomInCommand}" ToolTip.Tip="Vergrößern">
                             <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                         </Button>
-                        <Button Classes="ghost" Height="26" Padding="8,2" Margin="12,0,0,0" Focusable="False"
+                        <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="8,0" Margin="12,0,0,0" Focusable="False"
                                 Classes.active="{Binding IsZoomActualActive}"
                                 Command="{Binding ZoomActualCommand}" ToolTip.Tip="Auf 100 Prozent springen">
                             <TextBlock Text="{Binding ZoomText}" Foreground="{DynamicResource FP.Text.Primary}" VerticalAlignment="Center"/>
                         </Button>
-                        <Button Classes="ghost" Height="26" Padding="8,2" Margin="8,0,0,0" Focusable="False"
+                        <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="8,0" Margin="8,0,0,0" Focusable="False"
                                 Classes.active="{Binding IsZoomFitActive}"
                                 Command="{Binding ZoomFitCommand}" ToolTip.Tip="Bild vollständig in die Vorschau einpassen">
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -765,7 +774,7 @@
                             <TextBlock Text="{Binding MousePositionText}" Margin="0,0,20,0"
                                        IsVisible="{Binding MousePositionText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
                                        Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>
-                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0,2,2" VerticalAlignment="Center" 
+                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0" VerticalAlignment="Center" 
                                     Classes.active="{Binding InfoPanel.Rating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=1}"
                                     Command="{Binding SetRatingCommand}" CommandParameter="1">
                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
@@ -773,7 +782,7 @@
                                                Width="18" Height="18"
                                                VerticalAlignment="Center" />
                             </Button>
-                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0,2,2" VerticalAlignment="Center"
+                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0" VerticalAlignment="Center"
                                     Classes.active="{Binding InfoPanel.Rating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=2}"
                                     Command="{Binding SetRatingCommand}" CommandParameter="2">
                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
@@ -781,7 +790,7 @@
                                                Width="18" Height="18"
                                                VerticalAlignment="Center" />
                             </Button>
-                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0,2,2" VerticalAlignment="Center"
+                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0" VerticalAlignment="Center"
                                     Classes.active="{Binding InfoPanel.Rating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=3}"
                                     Command="{Binding SetRatingCommand}" CommandParameter="3">
                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
@@ -789,7 +798,7 @@
                                                Width="18" Height="18"
                                                VerticalAlignment="Center" />
                             </Button>
-                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0,2,2" VerticalAlignment="Center"
+                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0" VerticalAlignment="Center"
                                     Classes.active="{Binding InfoPanel.Rating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=4}"
                                     Command="{Binding SetRatingCommand}" CommandParameter="4">
                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
@@ -797,7 +806,7 @@
                                                Width="18" Height="18"
                                                VerticalAlignment="Center" />
                             </Button>
-                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0,2,2" VerticalAlignment="Center"
+                            <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="2,0" VerticalAlignment="Center"
                                     Classes.active="{Binding InfoPanel.Rating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=5}"
                                     Command="{Binding SetRatingCommand}" CommandParameter="5">
                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
