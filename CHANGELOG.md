@@ -56,6 +56,10 @@
   colors in the shot the mask belongs to. After merging, each shot in the list shows its share of
   the result; in a focus stack the list also points out gaps in sharpness between neighbouring shots
   and shots at the start or end that are nowhere sharp, which one click leaves out.
+  A difference view (D) shows how the chosen shot differs from the reference shot, so a shot that
+  is not lined up well stands out with bright double edges; it can then be moved by hand in whole
+  or tenths of a pixel, with the arrow keys or two sliders. The correction stays with the shot for
+  every further run, the quick preview and the intermediate states, and can be reset per shot.
   The result opens cropped to the area all shots cover, shown as a frame you can adjust; the crop is
   only part of the edits, so the file keeps its full area and the crop can be widened in the editor.
 

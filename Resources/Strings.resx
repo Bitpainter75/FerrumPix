@@ -15112,4 +15112,28 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Leave out shots without sharpness</value>
   </data>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
+    <value>Difference: on the left, how the selected shot differs from the reference shot. Where it lines up exactly it stays dark, an offset shows bright double edges (D)</value>
+  </data>
+  <data name="Lage_von_Hand_162f722f" xml:space="preserve">
+    <value>Manual position</value>
+  </data>
+  <data name="Setzt_die_Aufnahme_zur_ck_auf_die_gefundene_Ausr_21fb3ed7" xml:space="preserve">
+    <value>Resets the shot to the alignment that was found</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_rechts_in__de8c3145" xml:space="preserve">
+    <value>Moves the selected shot to the right, in pixels of the full image</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_unten_in_P_d8f7fe03" xml:space="preserve">
+    <value>Moves the selected shot down, in pixels of the full image</value>
+  </data>
+  <data name="Pfeiltasten_verschieben_um_einen_Punkt_mit_SHIFT_8aa7b9be" xml:space="preserve">
+    <value>Arrow keys move by one pixel, with SHIFT by a tenth. The difference shows whether it fits.</value>
+  </data>
+  <data name="Von_Hand_verschoben_X_0_Y_1_4817e5c4" xml:space="preserve">
+    <value>Moved by hand: X {0}, Y {1}</value>
+  </data>
+  <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
+    <value>Shot {0}: difference to the reference shot</value>
+  </data>
 </root>

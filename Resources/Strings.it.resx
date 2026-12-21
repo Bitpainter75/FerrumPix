@@ -15093,4 +15093,28 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Escludi gli scatti senza nitidezza</value>
   </data>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
+    <value>Differenza: a sinistra lo scarto tra lo scatto scelto e lo scatto di riferimento. Dove è allineato con precisione resta scuro, uno spostamento mostra doppi bordi chiari (D)</value>
+  </data>
+  <data name="Lage_von_Hand_162f722f" xml:space="preserve">
+    <value>Posizione a mano</value>
+  </data>
+  <data name="Setzt_die_Aufnahme_zur_ck_auf_die_gefundene_Ausr_21fb3ed7" xml:space="preserve">
+    <value>Riporta lo scatto all'allineamento trovato</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_rechts_in__de8c3145" xml:space="preserve">
+    <value>Sposta lo scatto scelto a destra, in pixel dell'immagine intera</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_unten_in_P_d8f7fe03" xml:space="preserve">
+    <value>Sposta lo scatto scelto in basso, in pixel dell'immagine intera</value>
+  </data>
+  <data name="Pfeiltasten_verschieben_um_einen_Punkt_mit_SHIFT_8aa7b9be" xml:space="preserve">
+    <value>I tasti freccia spostano di un pixel, con SHIFT di un decimo. La differenza mostra se combacia.</value>
+  </data>
+  <data name="Von_Hand_verschoben_X_0_Y_1_4817e5c4" xml:space="preserve">
+    <value>Spostato a mano: X {0}, Y {1}</value>
+  </data>
+  <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
+    <value>Scatto {0}: differenza dallo scatto di riferimento</value>
+  </data>
 </root>

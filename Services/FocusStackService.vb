@@ -30,6 +30,16 @@ Namespace Services
         Public Property AlignmentReused As Boolean
         ''' <summary>Kam die Abbildung ueber die Startschaetzung aus den Merkmalen zustande?</summary>
         Public Property ByFeatures As Boolean
+        ''' <summary>Die von Hand nachgestellte Verschiebung, die dieser Lauf nach der verketteten
+        ''' Abbildung angewandt hat (Fahrplan Punkt 8). Sie gilt nur fuer diese Aufnahme; die Kette und
+        ''' <see cref="Transform"/> bleiben die gefundenen.</summary>
+        Public Property AlignmentOffset As MergeAlignmentOffset
+
+        ''' <summary>Wie die Aufnahme im Ergebnis liegt: die verkettete Abbildung samt Verschiebung von
+        ''' Hand.</summary>
+        Public Function PlacedTransform() As Double()
+            Return AlignmentOffset.Apply(Transform)
+        End Function
     End Class
 
     ''' <summary>Eine gemerkte Ausrichtung zweier Nachbarn der Kette: die Abbildung Nachbarin auf
@@ -212,7 +222,8 @@ Namespace Services
                                      Optional shotMasks As IReadOnlyDictionary(Of String, MergeShotMask) = Nothing,
                                      Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid,
                                      Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium,
-                                     Optional finish As FocusStackFinish = Nothing) As FocusStackResult
+                                     Optional finish As FocusStackFinish = Nothing,
+                                     Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -497,8 +508,12 @@ Namespace Services
                 End If
 
                 Dim covered As Byte() = Nothing
-                If Not IsIdentity(transform) Then
-                    pixels = ImageAlignmentService.Warp(pixels, width, height, transform, covered, parallel)
+                ' Von Hand nachgestellt (Fahrplan Punkt 8): nur die Lage dieser Aufnahme, die Kette
+                ' rechnet mit der gefundenen Abbildung weiter.
+                report.AlignmentOffset = MergeAlignmentOffset.Lookup(alignmentOffsets, pathOf(index))
+                Dim placed = report.PlacedTransform()
+                If Not IsIdentity(placed) Then
+                    pixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel)
                     For i = 0 To covered.Length - 1
                         If covered(i) = 0 Then common(i) = 0
                     Next
@@ -904,7 +919,8 @@ Namespace Services
                                    Optional denoiseNote As String = "",
                                    Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium,
                                    Optional finish As FocusStackFinish = Nothing,
-                                   Optional resultLayers As IReadOnlyList(Of MergeResultLayer) = Nothing) As FocusStackOutcome
+                                   Optional resultLayers As IReadOnlyList(Of MergeResultLayer) = Nothing,
+                                   Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -925,7 +941,7 @@ Namespace Services
                            If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()

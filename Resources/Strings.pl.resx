@@ -15133,4 +15133,28 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Wyklucz zdjęcia bez ostrości</value>
   </data>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
+    <value>Różnica: po lewej różnica między wybranym zdjęciem a zdjęciem odniesienia. Tam, gdzie leży dokładnie, jest ciemno, przesunięcie pokazuje jasne podwójne krawędzie (D)</value>
+  </data>
+  <data name="Lage_von_Hand_162f722f" xml:space="preserve">
+    <value>Położenie ręcznie</value>
+  </data>
+  <data name="Setzt_die_Aufnahme_zur_ck_auf_die_gefundene_Ausr_21fb3ed7" xml:space="preserve">
+    <value>Przywraca zdjęciu znalezione wyrównanie</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_rechts_in__de8c3145" xml:space="preserve">
+    <value>Przesuwa wybrane zdjęcie w prawo, w pikselach pełnego obrazu</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_unten_in_P_d8f7fe03" xml:space="preserve">
+    <value>Przesuwa wybrane zdjęcie w dół, w pikselach pełnego obrazu</value>
+  </data>
+  <data name="Pfeiltasten_verschieben_um_einen_Punkt_mit_SHIFT_8aa7b9be" xml:space="preserve">
+    <value>Klawisze strzałek przesuwają o jeden piksel, z SHIFT o jedną dziesiątą. Różnica pokazuje, czy pasuje.</value>
+  </data>
+  <data name="Von_Hand_verschoben_X_0_Y_1_4817e5c4" xml:space="preserve">
+    <value>Przesunięto ręcznie: X {0}, Y {1}</value>
+  </data>
+  <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
+    <value>Zdjęcie {0}: różnica względem zdjęcia odniesienia</value>
+  </data>
 </root>

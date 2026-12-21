@@ -217,6 +217,20 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+                <!-- Differenz (Fahrplan Punkt 8): links statt der Aufnahme ihr Unterschied zur
+                     Bezugsaufnahme; wo die Ausrichtung stimmt, bleibt es dunkel. -->
+                <Button x:Name="MergeToolDifference" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D)"
+                        Command="{Binding ToggleDifferenceCommand}"
+                        Classes.active="{Binding ShowDifference}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/exclude.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Differenz" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
 
                 <!-- MASKEN (Stufe V4): in die Maske der gewaehlten Aufnahme malen; Wirkung und Staerke
                      stehen im Panel. Ziehen malt, die mittlere Taste verschiebt dann das Bild. -->
@@ -382,6 +396,9 @@
                             <Image x:Name="MergeShotImage" Source="{Binding ShotBitmap}" Stretch="Uniform" />
                             <Image x:Name="MergeSaturationOverlay" Source="{Binding ShotSaturationBitmap}" Stretch="Uniform"
                                    IsVisible="{Binding IsSaturationVisible}" />
+                            <!-- Differenz zur Bezugsaufnahme deckt die Aufnahme ganz (Fahrplan Punkt 8). -->
+                            <Image x:Name="MergeDifferenceImage" Source="{Binding ShotDifferenceBitmap}" Stretch="Uniform"
+                                   IsVisible="{Binding IsDifferenceVisible}" />
                         </Panel>
                         <!-- Die Maske der gewaehlten Aufnahme liegt ueber beiden Seiten: Vorher und
                              Nachher zeigen dieselben Bildstellen. -->
@@ -512,6 +529,10 @@
                                                FontSize="{DynamicResource FP.Font.Small}"
                                                Foreground="{DynamicResource FP.Text.Secondary}"
                                                IsVisible="{Binding HasMask}" />
+                                    <TextBlock Classes="no-translate" Text="{Binding AlignmentOffsetText}"
+                                               FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Secondary}"
+                                               IsVisible="{Binding HasAlignmentOffset}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="4" Spacing="2" VerticalAlignment="Center">
                                     <RadioButton GroupName="MergeReference" HorizontalAlignment="Right"
@@ -526,6 +547,36 @@
                 </ListBox>
 
                 <StackPanel Grid.Row="2" Spacing="8">
+                    <!-- Lage von Hand (Fahrplan Punkt 8): Verschiebung der gewaehlten Aufnahme nach der
+                         gefundenen Ausrichtung, in Punkten des vollen Bildes; Pfeiltasten wie die Regler. -->
+                    <StackPanel x:Name="MergeNudgeSection" Spacing="4" IsVisible="{Binding CanNudgeSelectedShot}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Lage von Hand" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Button x:Name="MergeNudgeReset" Grid.Column="1" Classes="ghost framed" Padding="8,4"
+                                    Command="{Binding ResetAlignmentOffsetCommand}"
+                                    IsEnabled="{Binding HasSelectedOffset}"
+                                    ToolTip.Tip="Setzt die Aufnahme zurück auf die gefundene Ausrichtung">
+                                <TextBlock Text="Zurücksetzen" />
+                            </Button>
+                        </Grid>
+                        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                              ToolTip.Tip="Verschiebt die gewählte Aufnahme nach rechts, in Punkten des vollen Bildes">
+                            <TextBlock Text="Waagerecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                            <icons:RoundSlider x:Name="MergeNudgeX" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetX}" Margin="0,0" />
+                            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetX, Mode=TwoWay}"
+                                                     Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
+                        </Grid>
+                        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                              ToolTip.Tip="Verschiebt die gewählte Aufnahme nach unten, in Punkten des vollen Bildes">
+                            <TextBlock Text="Senkrecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                            <icons:RoundSlider x:Name="MergeNudgeY" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetY}" Margin="0,0" />
+                            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetY, Mode=TwoWay}"
+                                                     Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
+                        </Grid>
+                        <TextBlock Text="Pfeiltasten verschieben um einen Punkt, mit SHIFT um ein Zehntel. Die Differenz zeigt, ob es passt."
+                                   TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                                   Foreground="{DynamicResource FP.Text.Secondary}" />
+                    </StackPanel>
                     <!-- Auswertung (Fahrplan Punkt 7): Aufnahmen ohne scharfe Stelle mit einem Klick heraus. -->
                     <Button x:Name="MergeExcludeWithoutSharpness" Classes="ghost framed" Padding="10,5" HorizontalAlignment="Left"
                             Command="{Binding ExcludeWithoutSharpnessCommand}"

@@ -15091,4 +15091,28 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>排除没有清晰区域的照片</value>
   </data>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
+    <value>差异：左侧显示所选照片与参考照片的差别。对齐准确的地方保持暗色，偏移会显示明亮的双边缘 (D)</value>
+  </data>
+  <data name="Lage_von_Hand_162f722f" xml:space="preserve">
+    <value>手动位置</value>
+  </data>
+  <data name="Setzt_die_Aufnahme_zur_ck_auf_die_gefundene_Ausr_21fb3ed7" xml:space="preserve">
+    <value>将照片恢复为找到的对齐</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_rechts_in__de8c3145" xml:space="preserve">
+    <value>将所选照片向右移动，单位为完整图像的像素</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_unten_in_P_d8f7fe03" xml:space="preserve">
+    <value>将所选照片向下移动，单位为完整图像的像素</value>
+  </data>
+  <data name="Pfeiltasten_verschieben_um_einen_Punkt_mit_SHIFT_8aa7b9be" xml:space="preserve">
+    <value>方向键移动一个像素，按住 SHIFT 移动十分之一。差异显示是否吻合。</value>
+  </data>
+  <data name="Von_Hand_verschoben_X_0_Y_1_4817e5c4" xml:space="preserve">
+    <value>手动移动：X {0}，Y {1}</value>
+  </data>
+  <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
+    <value>照片 {0}：与参考照片的差异</value>
+  </data>
 </root>

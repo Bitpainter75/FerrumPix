@@ -15137,4 +15137,28 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Keskinliği olmayan çekimleri çıkar</value>
   </data>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
+    <value>Fark: solda seçilen çekimin referans çekimden farkı. Tam oturduğu yerde karanlık kalır, bir kayma parlak çift kenarlar gösterir (D)</value>
+  </data>
+  <data name="Lage_von_Hand_162f722f" xml:space="preserve">
+    <value>Elle konum</value>
+  </data>
+  <data name="Setzt_die_Aufnahme_zur_ck_auf_die_gefundene_Ausr_21fb3ed7" xml:space="preserve">
+    <value>Çekimi bulunan hizalamaya geri döndürür</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_rechts_in__de8c3145" xml:space="preserve">
+    <value>Seçilen çekimi tam görüntünün pikselleri cinsinden sağa kaydırır</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_unten_in_P_d8f7fe03" xml:space="preserve">
+    <value>Seçilen çekimi tam görüntünün pikselleri cinsinden aşağı kaydırır</value>
+  </data>
+  <data name="Pfeiltasten_verschieben_um_einen_Punkt_mit_SHIFT_8aa7b9be" xml:space="preserve">
+    <value>Ok tuşları bir piksel, SHIFT ile onda bir piksel kaydırır. Fark, oturup oturmadığını gösterir.</value>
+  </data>
+  <data name="Von_Hand_verschoben_X_0_Y_1_4817e5c4" xml:space="preserve">
+    <value>Elle kaydırıldı: X {0}, Y {1}</value>
+  </data>
+  <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
+    <value>Çekim {0}: referans çekimden fark</value>
+  </data>
 </root>

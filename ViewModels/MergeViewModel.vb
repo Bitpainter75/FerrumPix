@@ -276,6 +276,53 @@ Namespace ViewModels
             End Get
         End Property
 
+        Private _alignmentOffset As MergeAlignmentOffset
+
+        ''' <summary>Von Hand nachgestellte Lage (Fahrplan Punkt 8) in Punkten des vollen Bildes, nach
+        ''' der gefundenen Ausrichtung; geht an jeden Lauf, die Vorschau teilt sie durch ihren Faktor.</summary>
+        Public Property AlignmentOffset As MergeAlignmentOffset
+            Get
+                Return _alignmentOffset
+            End Get
+            Set(value As MergeAlignmentOffset)
+                If value.X = _alignmentOffset.X AndAlso value.Y = _alignmentOffset.Y Then Return
+                _alignmentOffset = value
+                Me.RaisePropertyChanged(NameOf(AlignmentOffset))
+                Me.RaisePropertyChanged(NameOf(AlignmentOffsetX))
+                Me.RaisePropertyChanged(NameOf(AlignmentOffsetY))
+                Me.RaisePropertyChanged(NameOf(HasAlignmentOffset))
+                Me.RaisePropertyChanged(NameOf(AlignmentOffsetText))
+            End Set
+        End Property
+
+        Public ReadOnly Property AlignmentOffsetX As Double
+            Get
+                Return _alignmentOffset.X
+            End Get
+        End Property
+
+        Public ReadOnly Property AlignmentOffsetY As Double
+            Get
+                Return _alignmentOffset.Y
+            End Get
+        End Property
+
+        Public ReadOnly Property HasAlignmentOffset As Boolean
+            Get
+                Return Not _alignmentOffset.IsZero
+            End Get
+        End Property
+
+        ''' <summary>Die Verschiebung von Hand fuer die Liste, leer ohne.</summary>
+        Public ReadOnly Property AlignmentOffsetText As String
+            Get
+                If _alignmentOffset.IsZero Then Return ""
+                Return String.Format(LocalizationService.T("Von Hand verschoben: X {0}, Y {1}"),
+                                     _alignmentOffset.X.ToString("0.0#", CultureInfo.CurrentCulture),
+                                     _alignmentOffset.Y.ToString("0.0#", CultureInfo.CurrentCulture))
+            End Get
+        End Property
+
         ''' <summary>Das kleine Bild aus dem Kachelspeicher, Nothing bis es geladen ist.</summary>
         Public Property Thumbnail As Bitmap
             Get
@@ -319,6 +366,8 @@ Namespace ViewModels
         ''' <summary>Die Bestandteile der Masken je Pfad, damit Verlaeufe nach dem Zurueckholen ihre Griffe
         ''' behalten.</summary>
         Friend Property Shapes As New Dictionary(Of String, ImageMask)(StringComparer.Ordinal)
+        ''' <summary>Die von Hand nachgestellten Lagen je Pfad (Fahrplan Punkt 8).</summary>
+        Friend Property Offsets As New Dictionary(Of String, MergeAlignmentOffset)(StringComparer.Ordinal)
         Friend Property Blend As FocusBlendMethod
         Friend Property GhostLevel As MergeGhostLevel
         ''' <summary>Basisbild fuer bewegte Bereiche (HDR), leer: die Bezugsaufnahme.</summary>
@@ -508,6 +557,8 @@ Namespace ViewModels
             PreviewCommand = ReactiveCommand.Create(Sub() StartPreview())
             ToggleGhostOverlayCommand = ReactiveCommand.Create(Sub() ShowGhostOverlay = Not ShowGhostOverlay)
             ToggleSaturationCommand = ReactiveCommand.Create(Sub() ShowSaturation = Not ShowSaturation)
+            ToggleDifferenceCommand = ReactiveCommand.Create(Sub() ShowDifference = Not ShowDifference)
+            ResetAlignmentOffsetCommand = ReactiveCommand.Create(Sub() ResetSelectedOffset())
             TogglePipetteCommand = ReactiveCommand.Create(Sub() IsPipetteActive = Not IsPipetteActive)
             ToggleCropToolCommand = ReactiveCommand.Create(Sub() ToggleCropTool())
             ResetCropCommand = ReactiveCommand.Create(Sub() ResetCropFrame())
@@ -1202,6 +1253,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(IsIdle))
                 Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
+                RaiseNudgeChanged()
             End Set
         End Property
 
@@ -1269,6 +1321,7 @@ Namespace ViewModels
                 RefreshMaskComponentRows()
                 RaiseGradientSettingsChanged()
                 UpdateMaskOverlay()
+                RaiseNudgeChanged()
                 Dim ignored = LoadShotPreviewAsync(value)
                 PrefetchShotGuide()
             End Set
@@ -1320,6 +1373,9 @@ Namespace ViewModels
                 Dim row = _selectedRow
                 If row Is Nothing Then Return ""
                 If row.IsResultSource Then Return String.Format(LocalizationService.T("{0} als Pinselquelle"), row.ResultSource.Title)
+                If _showDifference Then
+                    Return String.Format(LocalizationService.T("Aufnahme {0}: Differenz zur Bezugsaufnahme"), row.NumberText)
+                End If
                 If IsHdr AndAlso Math.Abs(row.PreviewExposureOffset) > 0.05 Then
                     Return String.Format(LocalizationService.T("Aufnahme {0}: {1}, auf die Bezugsaufnahme belichtet"), row.NumberText, row.FileName)
                 End If
@@ -1338,6 +1394,7 @@ Namespace ViewModels
                 RaiseStageChanged()
                 Me.RaisePropertyChanged(NameOf(HasResult))
                 Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
+                RaiseNudgeChanged()
             End Set
         End Property
 
@@ -1801,8 +1858,9 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanMerge))
             Me.RaisePropertyChanged(NameOf(ShotCaption))
             Me.RaisePropertyChanged(NameOf(StageCaption))
-            ' Bei HDR haengt die Helligkeit links an der Bezugsaufnahme.
-            If IsHdr AndAlso _selectedRow IsNot Nothing Then
+            RaiseNudgeChanged()
+            ' Bei HDR haengt die Helligkeit links an der Bezugsaufnahme, die Differenz immer.
+            If (IsHdr OrElse _showDifference) AndAlso _selectedRow IsNot Nothing Then
                 Dim ignored = LoadShotPreviewAsync(_selectedRow)
             End If
         End Sub
@@ -1852,6 +1910,7 @@ Namespace ViewModels
             Dim generation = Interlocked.Increment(_shotGeneration)
             If row Is Nothing Then
                 ShotBitmap = Nothing
+                ShotDifferenceBitmap = Nothing
                 IsShotLoading = False
                 Return
             End If
@@ -1859,6 +1918,7 @@ Namespace ViewModels
             If row.IsResultSource Then
                 ShotBitmap = row.ResultSource.ResultBitmap
                 ShotSaturationBitmap = Nothing
+                ShotDifferenceBitmap = Nothing
                 IsShotLoading = False
                 Return
             End If
@@ -1866,13 +1926,18 @@ Namespace ViewModels
             Dim source = row.Source.Path
             Dim alignment = AlignmentFor(source)
             Dim withSaturation = IsHdr AndAlso _showSaturation
+            ' Die Differenz braucht die Bezugsaufnahme so hell, wie sie im Ergebnis steht.
+            Dim referenceRow = If(_showDifference, Rows.FirstOrDefault(Function(r) r.IsReference), Nothing)
+            Dim referencePath = If(referenceRow?.Source.Path, "")
+            Dim referenceOffset = If(IsHdr AndAlso referenceRow IsNot Nothing, referenceRow.PreviewExposureOffset, 0.0)
             Dim key = source & "|" & offset.ToString("0.00", CultureInfo.InvariantCulture) & "|" &
                       If(alignment Is Nothing, "-", String.Join(",", alignment.Select(Function(v) v.ToString("R", CultureInfo.InvariantCulture)))) &
-                      "|" & withSaturation.ToString()
+                      "|" & withSaturation.ToString() & "|" & referencePath & "|" & referenceOffset.ToString("0.00", CultureInfo.InvariantCulture)
             Dim cached = _shotCache.FirstOrDefault(Function(e) e.Key = key)
             If cached.Value IsNot Nothing Then
                 ShotBitmap = cached.Value.Shot
                 ShotSaturationBitmap = cached.Value.Saturation
+                ShotDifferenceBitmap = cached.Value.Difference
                 IsShotLoading = False
                 Return
             End If
@@ -1882,7 +1947,7 @@ Namespace ViewModels
             Dim width = _resultPixelWidth, height = _resultPixelHeight
             Dim layers As ShotLayers = Nothing
             Try
-                layers = Await Task.Run(Function() RenderShotLayers(source, offset, alignment, width, height, withSaturation))
+                layers = Await Task.Run(Function() RenderShotLayers(source, offset, alignment, width, height, withSaturation, referencePath, referenceOffset))
             Catch ex As Exception
                 DiagnosticLogService.LogException("Merge.ShotPreview", ex)
             End Try
@@ -1897,13 +1962,16 @@ Namespace ViewModels
             End If
             ShotBitmap = layers?.Shot
             ShotSaturationBitmap = layers?.Saturation
+            ShotDifferenceBitmap = layers?.Difference
             IsShotLoading = False
         End Function
 
-        ''' <summary>Eine Aufnahme links: das Bild und, bei HDR auf Wunsch, ihre gesaettigten Stellen.</summary>
+        ''' <summary>Eine Aufnahme links: das Bild und, bei HDR auf Wunsch, ihre gesaettigten Stellen;
+        ''' auf Wunsch ihre Differenz zur Bezugsaufnahme.</summary>
         Friend NotInheritable Class ShotLayers
             Public Property Shot As Bitmap
             Public Property Saturation As Bitmap
+            Public Property Difference As Bitmap
         End Class
 
         ''' <summary>Ab diesem Wert (8 Bit, hellster Kanal) gilt eine Stelle der unverschobenen Aufnahme
@@ -1916,15 +1984,25 @@ Namespace ViewModels
         ''' <paramref name="alignment"/> (Abbildung Bezug auf Aufnahme in Punkten des Ergebnisses,
         ''' <paramref name="resultWidth"/> mal <paramref name="resultHeight"/>) so umgerechnet, wie der
         ''' Rechenkern sie gelegt hat; dann ohne Sensorrand und Seitenverhaeltnis, damit das Bild die
-        ''' Flaeche des Kamera-RGB traegt, in der die Abbildung gilt.</summary>
+        ''' Flaeche des Kamera-RGB traegt, in der die Abbildung gilt. Mit <paramref name="referencePath"/>
+        ''' dazu die Differenz zur Bezugsaufnahme (Fahrplan Punkt 8), die nacheinander im selben Faden
+        ''' entwickelt wird, nie neben der Aufnahme.</summary>
         Friend Shared Function RenderShotLayers(path As String, exposureOffset As Double, alignment As Double(),
-                                                resultWidth As Integer, resultHeight As Integer, withSaturation As Boolean) As ShotLayers
+                                                resultWidth As Integer, resultHeight As Integer, withSaturation As Boolean,
+                                                Optional referencePath As String = "", Optional referenceExposureOffset As Double = 0.0) As ShotLayers
             Dim layers As New ShotLayers()
             Dim aligned = alignment IsNot Nothing AndAlso resultWidth > 0 AndAlso resultHeight > 0
             Using rendered = RenderShotBitmap(path, exposureOffset, aligned)
                 If rendered Is Nothing Then Return layers
                 Using shown = If(aligned, WarpToReference(rendered, alignment, resultWidth, resultHeight), Nothing)
                     layers.Shot = ImageProcessor.ToAvaloniaBitmap(If(shown, rendered))
+                    If Not String.IsNullOrEmpty(referencePath) Then
+                        Using reference = RenderShotBitmap(referencePath, referenceExposureOffset, aligned)
+                            Using difference = BuildDifferenceLayer(If(shown, rendered), reference)
+                                If difference IsNot Nothing Then layers.Difference = ImageProcessor.ToAvaloniaBitmap(difference)
+                            End Using
+                        End Using
+                    End If
                 End Using
             End Using
             If withSaturation Then
@@ -2005,18 +2083,27 @@ Namespace ViewModels
 
         ''' <summary>Die Abbildung Bezug auf Aufnahme aus dem letzten Lauf, Nothing ohne Lauf, fuer die
         ''' Bezugsaufnahme und wo keine Bewegung gefunden wurde. Bei HDR vom Stativ die Verschiebung in
-        ''' ganzen Punkten.</summary>
+        ''' ganzen Punkten. Dazu die JETZT eingestellte Verschiebung von Hand (Fahrplan Punkt 8), im
+        ''' Raster dieses Laufs: so zeigt die Aufnahme links ein Nachstellen sofort, vor dem neuen Lauf.</summary>
         Public Function AlignmentFor(path As String) As Double()
+            Dim found As Double() = Nothing
+            Dim known As Boolean
             If IsFocusStack Then
                 Dim report = _lastStack?.Result?.Frames.FirstOrDefault(Function(f) String.Equals(f.Path, path, StringComparison.Ordinal))
-                If report Is Nothing OrElse report.Transform Is Nothing Then Return Nothing
-                Return If(IsIdentity(report.Transform), Nothing, report.Transform)
+                known = report IsNot Nothing
+                found = report?.Transform
+            Else
+                Dim hdr = _lastHdr?.Result?.Frames.FirstOrDefault(Function(f) String.Equals(f.Path, path, StringComparison.Ordinal))
+                known = hdr IsNot Nothing
+                found = hdr?.FoundTransform()
             End If
-            Dim hdr = _lastHdr?.Result?.Frames.FirstOrDefault(Function(f) String.Equals(f.Path, path, StringComparison.Ordinal))
-            If hdr Is Nothing Then Return Nothing
-            If hdr.Warped AndAlso hdr.Transform IsNot Nothing Then Return hdr.Transform
-            If hdr.ShiftX = 0 AndAlso hdr.ShiftY = 0 Then Return Nothing
-            Return {1.0, 0.0, CDbl(hdr.ShiftX), 0.0, 1.0, CDbl(hdr.ShiftY), 0.0, 0.0, 1.0}
+            If Not known Then Return Nothing
+            Dim row = Rows.FirstOrDefault(Function(r) String.Equals(r.Source.Path, path, StringComparison.Ordinal))
+            If row IsNot Nothing AndAlso row.HasAlignmentOffset AndAlso Not row.IsReference Then
+                found = If(_isPreviewResult, row.AlignmentOffset.Scaled(PreviewFactor()), row.AlignmentOffset).Apply(found)
+            End If
+            If found Is Nothing OrElse IsIdentity(found) Then Return Nothing
+            Return found
         End Function
 
         Private Shared Function IsIdentity(m As Double()) As Boolean
@@ -2063,6 +2150,7 @@ Namespace ViewModels
             Dim loader = If(preview, New Func(Of String, LinearDngImage)(AddressOf LoadPreviewFrame), New Func(Of String, LinearDngImage)(AddressOf LoadFullFrameAndKeep))
             Dim knownHdr = KnownHdrAlignments(reference, paths, preview)
             Dim knownStack = KnownStackPairs(reference, preview)
+            Dim offsets = AlignmentOffsetsForRun(preview)
             Dim masks = MasksForRun()
             Dim resultLayers = ResultLayersForRun(reference)
             Dim blend = _blendMethod
@@ -2137,12 +2225,12 @@ Namespace ViewModels
                     Dim cancelled As Boolean
                     If focusStack Then
                         Dim aligned As Action(Of FocusStackFrameReport) =
-                            Sub(report) ShowProgressFrame(report.Path, report.Transform, report.Brightness, cancel.Token)
+                            Sub(report) ShowProgressFrame(report.Path, report.PlacedTransform(), report.Brightness, cancel.Token)
                         Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
                                                                                      adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
                                                                                      frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend,
                                                                                      denoiseNote:=denoiseNote, ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium),
-                                                                                     finish:=finish, resultLayers:=resultLayers))
+                                                                                     finish:=finish, resultLayers:=resultLayers, alignmentOffsets:=offsets))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -2158,7 +2246,7 @@ Namespace ViewModels
                         End If
                     Else
                         Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
-                            .ResultLayers = resultLayers,
+                            .ResultLayers = resultLayers, .AlignmentOffsets = offsets,
                             .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe, .CropToCommon = cropToCommon,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
@@ -3926,6 +4014,7 @@ Namespace ViewModels
                     checkpoint.Masks(row.Source.Path) = copy
                 End If
                 If row.Shape IsNot Nothing Then checkpoint.Shapes(row.Source.Path) = row.Shape.Clone()
+                If row.HasAlignmentOffset Then checkpoint.Offsets(row.Source.Path) = row.AlignmentOffset
             Next
             Dim included = checkpoint.Included.Count
             checkpoint.Title = String.Format(If(checkpoint.IsPreview, LocalizationService.T("Vorschau {0}"), LocalizationService.T("Zwischenstand {0}")), _runNumber)
@@ -4021,6 +4110,7 @@ Namespace ViewModels
                 Dim shape As ImageMask = Nothing
                 row.Shape = If(checkpoint.Shapes.TryGetValue(row.Source.Path, shape), shape.Clone(), Nothing)
                 row.ActiveComponentIndex = -1
+                row.AlignmentOffset = MergeAlignmentOffset.Lookup(checkpoint.Offsets, row.Source.Path)
                 If String.Equals(row.Source.Path, checkpoint.Reference, StringComparison.Ordinal) Then row.SetReferenceQuietly(True) Else row.SetReferenceQuietly(False)
             Next
             ' Die Masken der frueheren Ergebnisse, die damals als Pinselquelle dienten.
@@ -4073,6 +4163,7 @@ Namespace ViewModels
             RefreshMaskComponentRows()
             RaiseGradientSettingsChanged()
             UpdateMaskOverlay()
+            RaiseNudgeChanged()
             StatusText = String.Format(LocalizationService.T("{0} zurückgeholt."), checkpoint.Title)
             If _selectedRow IsNot Nothing Then
                 Dim ignored = LoadShotPreviewAsync(_selectedRow)
@@ -4100,13 +4191,10 @@ Namespace ViewModels
             End Set
         End Property
 
-        ''' <summary>Die Abbildung einer HDR-Aufnahme: umgerechnet, sonst die Verschiebung in ganzen
-        ''' Punkten, Nothing ohne Bewegung.</summary>
+        ''' <summary>Wie eine HDR-Aufnahme im Ergebnis liegt (HdrFrameReport.PlacedTransform), Nothing
+        ''' ohne Bewegung.</summary>
         Private Shared Function HdrTransformOf(report As HdrFrameReport) As Double()
-            If report Is Nothing Then Return Nothing
-            If report.Warped AndAlso report.Transform IsNot Nothing Then Return report.Transform
-            If report.ShiftX = 0 AndAlso report.ShiftY = 0 Then Return Nothing
-            Return {1.0, 0.0, CDbl(report.ShiftX), 0.0, 1.0, CDbl(report.ShiftY), 0.0, 0.0, 1.0}
+            Return report?.PlacedTransform()
         End Function
 
         ''' <summary>Vom Faden des Laufs gerufen: rechnet das Bild der ausgerichteten Aufnahme dort und
@@ -4190,6 +4278,9 @@ Namespace ViewModels
         Private _fullReference As String = ""
         Private _fullKind As MergeKind
         Private _fullWidth, _fullHeight As Integer
+        ''' <summary>Der Faktor, mit dem zuletzt eine Aufnahme verkleinert wurde; gilt, solange es noch
+        ''' keinen vollen Lauf gibt.</summary>
+        Private _previewFactorSeen As Integer
         Private ReadOnly _fullHdr As New Dictionary(Of String, HdrFrameReport)(StringComparer.Ordinal)
         Private ReadOnly _fullStack As New Dictionary(Of String, FocusStackPair)(StringComparer.Ordinal)
 
@@ -4233,6 +4324,7 @@ Namespace ViewModels
             If image Is Nothing Then Return Nothing
             _runRasterWidth = image.Width
             _runRasterHeight = image.Height
+            _previewFactorSeen = MergePreviewFrames.FactorFor(image.Width, image.Height)
             SyncLock _previewFramesLock
                 If Not _previewFrames.ContainsKey(path) Then
                     _previewFrames(path) = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
@@ -4253,7 +4345,8 @@ Namespace ViewModels
             If small Is Nothing Then
                 Dim image = DecodeFrame(path)
                 If image Is Nothing Then Return Nothing
-                small = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
+                _previewFactorSeen = MergePreviewFrames.FactorFor(image.Width, image.Height)
+                small = MergePreviewFrames.Downscale(image, _previewFactorSeen)
                 If small Is Nothing Then Return Nothing
                 SyncLock _previewFramesLock
                     _previewFrames(path) = small
@@ -4274,7 +4367,18 @@ Namespace ViewModels
         End Function
 
         Private Function PreviewFactor() As Integer
+            If _fullWidth <= 0 AndAlso _previewFactorSeen > 0 Then Return _previewFactorSeen
             Return MergePreviewFrames.FactorFor(_fullWidth, _fullHeight)
+        End Function
+
+        ''' <summary>Die Verschiebungen von Hand (Fahrplan Punkt 8) fuer einen Lauf, je Pfad in Punkten
+        ''' seines Rasters (bei der Vorschau durch ihren Faktor geteilt); Nothing ohne.</summary>
+        Private Function AlignmentOffsetsForRun(preview As Boolean) As IReadOnlyDictionary(Of String, MergeAlignmentOffset)
+            Dim result As New Dictionary(Of String, MergeAlignmentOffset)(StringComparer.Ordinal)
+            For Each row In Rows.Where(Function(r) r.HasAlignmentOffset AndAlso Not r.IsReference)
+                result(row.Source.Path) = If(preview, row.AlignmentOffset.Scaled(PreviewFactor()), row.AlignmentOffset)
+            Next
+            Return If(result.Count = 0, Nothing, result)
         End Function
 
         ''' <summary>Die HDR-Ausrichtungen des letzten vollen Laufs fuer diese Aufnahmen, bei der
@@ -4663,6 +4767,158 @@ Namespace ViewModels
                 Return _showSaturation AndAlso IsHdr AndAlso _shotSaturationBitmap IsNot Nothing
             End Get
         End Property
+
+        ' ── Differenz und Nachstellen der Ausrichtung (Fahrplan Punkt 8) ──────
+
+        Private _showDifference As Boolean
+        Private _shotDifferenceBitmap As Bitmap
+
+        ''' <summary>Differenz: statt der Aufnahme links ihr Unterschied zur Bezugsaufnahme, beide so
+        ''' gelegt und so hell wie im Ergebnis (<see cref="BuildDifferenceLayer"/>). Wo die Ausrichtung
+        ''' stimmt, bleibt es dunkel; ein Versatz zeigt helle Doppelkanten. Kostet einen zweiten Decode
+        ''' je Aufnahme (die Bezugsaufnahme), deshalb erst auf Wunsch.</summary>
+        Public Property ShowDifference As Boolean
+            Get
+                Return _showDifference
+            End Get
+            Set(value As Boolean)
+                If _showDifference = value Then Return
+                Me.RaiseAndSetIfChanged(_showDifference, value)
+                Me.RaisePropertyChanged(NameOf(IsDifferenceVisible))
+                Me.RaisePropertyChanged(NameOf(ShotCaption))
+                Me.RaisePropertyChanged(NameOf(StageCaption))
+                If value AndAlso _selectedRow IsNot Nothing Then
+                    Dim ignored = LoadShotPreviewAsync(_selectedRow)
+                End If
+            End Set
+        End Property
+
+        Public ReadOnly Property ToggleDifferenceCommand As ICommand
+
+        Public Property ShotDifferenceBitmap As Bitmap
+            Get
+                Return _shotDifferenceBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_shotDifferenceBitmap, value)
+                Me.RaisePropertyChanged(NameOf(IsDifferenceVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsDifferenceVisible As Boolean
+            Get
+                Return _showDifference AndAlso _shotDifferenceBitmap IsNot Nothing
+            End Get
+        End Property
+
+        ''' <summary>Laesst sich die gewaehlte Aufnahme von Hand nachstellen? Nur nach einem Lauf (vorher
+        ''' gibt es keine Lage, an der man sie pruefen koennte), nicht die Bezugsaufnahme und kein
+        ''' frueheres Ergebnis, nicht waehrend eines Laufs.</summary>
+        Public ReadOnly Property CanNudgeSelectedShot As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso Not _selectedRow.IsResultSource AndAlso Not _selectedRow.IsReference AndAlso
+                       HasResult AndAlso Not _isRunning
+            End Get
+        End Property
+
+        ''' <summary>Die Verschiebung von Hand der gewaehlten Aufnahme nach rechts, in Punkten des vollen
+        ''' Bildes.</summary>
+        Public Property SelectedOffsetX As Double
+            Get
+                Return If(_selectedRow?.AlignmentOffsetX, 0.0)
+            End Get
+            Set(value As Double)
+                SetSelectedOffset(value, SelectedOffsetY)
+            End Set
+        End Property
+
+        ''' <summary>Die Verschiebung von Hand der gewaehlten Aufnahme nach unten, in Punkten des vollen
+        ''' Bildes.</summary>
+        Public Property SelectedOffsetY As Double
+            Get
+                Return If(_selectedRow?.AlignmentOffsetY, 0.0)
+            End Get
+            Set(value As Double)
+                SetSelectedOffset(SelectedOffsetX, value)
+            End Set
+        End Property
+
+        Public ReadOnly Property HasSelectedOffset As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso _selectedRow.HasAlignmentOffset
+            End Get
+        End Property
+
+        Public ReadOnly Property ResetAlignmentOffsetCommand As ICommand
+
+        ''' <summary>Groesste Verschiebung von Hand je Richtung (Punkte): weiter weg ist es keine
+        ''' Feinarbeit mehr, sondern eine gescheiterte Ausrichtung.</summary>
+        Public Const MaxAlignmentOffset As Double = 50.0
+
+        ''' <summary>Verschiebt die gewaehlte Aufnahme um (<paramref name="dx"/>, <paramref name="dy"/>)
+        ''' Punkte; Pfeiltasten 1, mit SHIFT 0,1.</summary>
+        Public Sub NudgeSelectedShot(dx As Double, dy As Double)
+            If Not CanNudgeSelectedShot Then Return
+            SetSelectedOffset(_selectedRow.AlignmentOffsetX + dx, _selectedRow.AlignmentOffsetY + dy)
+        End Sub
+
+        ''' <summary>Setzt die gewaehlte Aufnahme zurueck auf die gefundene Ausrichtung.</summary>
+        Public Sub ResetSelectedOffset()
+            SetSelectedOffset(0.0, 0.0)
+        End Sub
+
+        ''' <summary>Setzt die Verschiebung von Hand der gewaehlten Aufnahme, auf Hundertstel gerundet
+        ''' (sonst sammeln Schritte von 0,1 Rundungsreste) und auf
+        ''' <see cref="MaxAlignmentOffset"/> begrenzt. Links zeigt die Aufnahme die neue Lage sofort; das
+        ''' Ergebnis ist danach veraltet, eine Vorschau rechnet von selbst neu.</summary>
+        Private Sub SetSelectedOffset(x As Double, y As Double)
+            Dim row = _selectedRow
+            If row Is Nothing OrElse Not CanNudgeSelectedShot Then Return
+            Dim clampX = Math.Round(Math.Max(-MaxAlignmentOffset, Math.Min(MaxAlignmentOffset, If(Double.IsFinite(x), x, 0.0))), 2)
+            Dim clampY = Math.Round(Math.Max(-MaxAlignmentOffset, Math.Min(MaxAlignmentOffset, If(Double.IsFinite(y), y, 0.0))), 2)
+            If clampX = row.AlignmentOffsetX AndAlso clampY = row.AlignmentOffsetY Then Return
+            row.AlignmentOffset = New MergeAlignmentOffset(clampX, clampY)
+            RaiseNudgeChanged()
+            MarkResultOutdated()
+            Dim ignored = LoadShotPreviewAsync(row)
+            SchedulePreviewRefresh()
+        End Sub
+
+        Private Sub RaiseNudgeChanged()
+            Me.RaisePropertyChanged(NameOf(CanNudgeSelectedShot))
+            Me.RaisePropertyChanged(NameOf(SelectedOffsetX))
+            Me.RaisePropertyChanged(NameOf(SelectedOffsetY))
+            Me.RaisePropertyChanged(NameOf(HasSelectedOffset))
+        End Sub
+
+        ''' <summary>Der Unterschied einer Aufnahme zur Bezugsaufnahme, je Kanal der Betrag mal
+        ''' <see cref="DifferenceGain"/>; durchsichtig, wo die Aufnahme nicht ganz deckt (ausserhalb und am
+        ''' Rand nach dem Umrechnen). Beide Bilder gleich gross, sonst Nothing.</summary>
+        Friend Shared Function BuildDifferenceLayer(shot As SkiaSharp.SKBitmap, reference As SkiaSharp.SKBitmap) As SkiaSharp.SKBitmap
+            If shot Is Nothing OrElse reference Is Nothing OrElse shot.Width <> reference.Width OrElse shot.Height <> reference.Height Then Return Nothing
+            Dim a = shot.Pixels
+            Dim b = reference.Pixels
+            Dim output(a.Length - 1) As SkiaSharp.SKColor
+            For i = 0 To a.Length - 1
+                Dim c = a(i)
+                If c.Alpha < 255 Then
+                    output(i) = SkiaSharp.SKColors.Transparent
+                    Continue For
+                End If
+                Dim r = b(i)
+                output(i) = New SkiaSharp.SKColor(DifferenceByte(c.Red, r.Red), DifferenceByte(c.Green, r.Green), DifferenceByte(c.Blue, r.Blue))
+            Next
+            Dim layer As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(shot.Width, shot.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+            layer.Pixels = output
+            Return layer
+        End Function
+
+        ''' <summary>Verstaerkung der Differenz: kleine Versaetze an weichen Kanten sollen sichtbar werden.</summary>
+        Friend Const DifferenceGain As Integer = 4
+
+        Private Shared Function DifferenceByte(a As Byte, b As Byte) As Byte
+            Return CByte(Math.Min(255, Math.Abs(CInt(a) - CInt(b)) * DifferenceGain))
+        End Function
 
         ' ── Pipette und Farbe unter dem Zeiger ────────────────────────────────
 

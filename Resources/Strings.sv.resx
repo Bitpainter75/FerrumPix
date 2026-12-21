@@ -15133,4 +15133,28 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Utelämna bilder utan skärpa</value>
   </data>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
+    <value>Differens: till vänster skillnaden mellan den valda bilden och referensbilden. Där den ligger exakt förblir det mörkt, en förskjutning visar ljusa dubbla kanter (D)</value>
+  </data>
+  <data name="Lage_von_Hand_162f722f" xml:space="preserve">
+    <value>Läge för hand</value>
+  </data>
+  <data name="Setzt_die_Aufnahme_zur_ck_auf_die_gefundene_Ausr_21fb3ed7" xml:space="preserve">
+    <value>Återställer bilden till den hittade justeringen</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_rechts_in__de8c3145" xml:space="preserve">
+    <value>Flyttar den valda bilden åt höger, i pixlar av hela bilden</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_unten_in_P_d8f7fe03" xml:space="preserve">
+    <value>Flyttar den valda bilden nedåt, i pixlar av hela bilden</value>
+  </data>
+  <data name="Pfeiltasten_verschieben_um_einen_Punkt_mit_SHIFT_8aa7b9be" xml:space="preserve">
+    <value>Piltangenterna flyttar en pixel, med SHIFT en tiondel. Differensen visar om det passar.</value>
+  </data>
+  <data name="Von_Hand_verschoben_X_0_Y_1_4817e5c4" xml:space="preserve">
+    <value>Flyttad för hand: X {0}, Y {1}</value>
+  </data>
+  <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
+    <value>Bild {0}: differens mot referensbilden</value>
+  </data>
 </root>

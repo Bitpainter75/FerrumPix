@@ -15137,4 +15137,28 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>선명한 부분 없는 사진 제외</value>
   </data>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
+    <value>차이: 왼쪽에 선택한 사진과 기준 사진의 차이를 보여 줍니다. 정확히 맞는 곳은 어둡게 남고, 어긋나면 밝은 이중 가장자리가 보입니다 (D)</value>
+  </data>
+  <data name="Lage_von_Hand_162f722f" xml:space="preserve">
+    <value>수동 위치</value>
+  </data>
+  <data name="Setzt_die_Aufnahme_zur_ck_auf_die_gefundene_Ausr_21fb3ed7" xml:space="preserve">
+    <value>사진을 찾은 정렬로 되돌립니다</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_rechts_in__de8c3145" xml:space="preserve">
+    <value>선택한 사진을 오른쪽으로 옮깁니다(전체 이미지의 픽셀 단위)</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_unten_in_P_d8f7fe03" xml:space="preserve">
+    <value>선택한 사진을 아래로 옮깁니다(전체 이미지의 픽셀 단위)</value>
+  </data>
+  <data name="Pfeiltasten_verschieben_um_einen_Punkt_mit_SHIFT_8aa7b9be" xml:space="preserve">
+    <value>화살표 키는 1픽셀, SHIFT와 함께 0.1픽셀씩 옮깁니다. 차이로 맞는지 확인할 수 있습니다.</value>
+  </data>
+  <data name="Von_Hand_verschoben_X_0_Y_1_4817e5c4" xml:space="preserve">
+    <value>수동으로 옮김: X {0}, Y {1}</value>
+  </data>
+  <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
+    <value>사진 {0}: 기준 사진과의 차이</value>
+  </data>
 </root>

@@ -15133,4 +15133,28 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Jätä pois kuvat ilman terävyyttä</value>
   </data>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
+    <value>Erotus: vasemmalla valitun kuvan ero vertailukuvaan. Missä se on tarkalleen kohdallaan, kuva pysyy tummana, siirtymä näkyy kirkkaina kaksoisreunoina (D)</value>
+  </data>
+  <data name="Lage_von_Hand_162f722f" xml:space="preserve">
+    <value>Sijainti käsin</value>
+  </data>
+  <data name="Setzt_die_Aufnahme_zur_ck_auf_die_gefundene_Ausr_21fb3ed7" xml:space="preserve">
+    <value>Palauttaa kuvan löydettyyn kohdistukseen</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_rechts_in__de8c3145" xml:space="preserve">
+    <value>Siirtää valittua kuvaa oikealle, koko kuvan pikseleinä</value>
+  </data>
+  <data name="Verschiebt_die_gew_hlte_Aufnahme_nach_unten_in_P_d8f7fe03" xml:space="preserve">
+    <value>Siirtää valittua kuvaa alas, koko kuvan pikseleinä</value>
+  </data>
+  <data name="Pfeiltasten_verschieben_um_einen_Punkt_mit_SHIFT_8aa7b9be" xml:space="preserve">
+    <value>Nuolinäppäimet siirtävät yhden pikselin, SHIFT-näppäimen kanssa kymmenyksen. Erotus näyttää, sopiiko se.</value>
+  </data>
+  <data name="Von_Hand_verschoben_X_0_Y_1_4817e5c4" xml:space="preserve">
+    <value>Siirretty käsin: X {0}, Y {1}</value>
+  </data>
+  <data name="Aufnahme_0_Differenz_zur_Bezugsaufnahme_584a6382" xml:space="preserve">
+    <value>Kuva {0}: erotus vertailukuvaan</value>
+  </data>
 </root>

@@ -67,6 +67,9 @@ Namespace Services
         ''' <summary>Fruehere Ergebnisse mit derselben Bezugsaufnahme als Pinselquelle (Fahrplan Punkt 5),
         ''' ins Ergebnis gemalt, bevor es geschrieben wird (MergeResultLayers).</summary>
         Public Property ResultLayers As IReadOnlyList(Of MergeResultLayer)
+        ''' <summary>Von Hand nachgestellte Lage je Aufnahme (Pfad), in Punkten dieses Laufs (Fahrplan
+        ''' Punkt 8): wirkt nach der gefundenen oder gemerkten Ausrichtung, auch ohne Ausrichten.</summary>
+        Public Property AlignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset)
     End Class
 
     ''' <summary>Stufen von Geister entfernen (Fahrplan Punkt 2). Mittel ist das Verhalten von vor den
@@ -133,6 +136,25 @@ Namespace Services
         Public Property CornerShift As Double
         ''' <summary>Kam die Abbildung ueber die Startschaetzung aus den Merkmalen zustande?</summary>
         Public Property ByFeatures As Boolean
+        ''' <summary>Die von Hand nachgestellte Verschiebung, die dieser Lauf nach der gefundenen
+        ''' Abbildung angewandt hat (Fahrplan Punkt 8); die Felder oben bleiben die gefundenen, damit ein
+        ''' neuer Lauf mit gemerkter Ausrichtung sie nicht doppelt nimmt.</summary>
+        Public Property AlignmentOffset As MergeAlignmentOffset
+
+        ''' <summary>Die gefundene Abbildung Bezug auf Aufnahme: umgerechnet die Abbildung, sonst die
+        ''' Verschiebung in ganzen Punkten; Nothing ohne Bewegung.</summary>
+        Public Function FoundTransform() As Double()
+            If Warped AndAlso Transform IsNot Nothing Then Return Transform
+            If ShiftX = 0 AndAlso ShiftY = 0 Then Return Nothing
+            Return {1.0, 0.0, CDbl(ShiftX), 0.0, 1.0, CDbl(ShiftY), 0.0, 0.0, 1.0}
+        End Function
+
+        ''' <summary>Wie die Aufnahme im Ergebnis liegt: die gefundene Abbildung samt Verschiebung von
+        ''' Hand; Nothing ohne beides.</summary>
+        Public Function PlacedTransform() As Double()
+            If AlignmentOffset.IsZero Then Return FoundTransform()
+            Return AlignmentOffset.Apply(FoundTransform())
+        End Function
     End Class
 
     ''' <summary>Das Ergebnis von <see cref="HdrMergeService.Merge"/>.</summary>
@@ -350,6 +372,10 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Aligning, stepNumber, count)
                 Dim covered As Byte() = Nothing
                 Dim known As HdrFrameReport = Nothing
+                ' Von Hand nachgestellt (Fahrplan Punkt 8): umgerechnet wird dann einmal aus der gelesenen
+                ' Aufnahme mit gefundener Abbildung und Verschiebung zusammen.
+                Dim offset = MergeAlignmentOffset.Lookup(options.AlignmentOffsets, frames(index).Path)
+                Dim original = pixels
                 If options.KnownAlignments IsNot Nothing AndAlso options.KnownAlignments.TryGetValue(If(frames(index).Path, ""), known) AndAlso known IsNot Nothing Then
                     ' Ausrichtung aus einem frueheren Lauf: dieselben Werte, kein neues Suchen. Die
                     ' Umrechnung und die Deckung folgen demselben Weg wie in AlignFrame.
@@ -363,12 +389,8 @@ Namespace Services
                     report.CornerShift = known.CornerShift
                     report.AlignmentFailed = known.AlignmentFailed
                     report.Warped = known.Warped AndAlso known.Transform IsNot Nothing
-                    If report.Warped Then
+                    If report.Warped AndAlso offset.IsZero Then
                         pixels = ImageAlignmentService.Warp(pixels, width, height, known.Transform, covered, parallel)
-                        saturated = SaturationMask(pixels, width, height, parallel)
-                        For i = 0 To covered.Length - 1
-                            If covered(i) = 0 Then saturated(i) = 1 : common(i) = 0
-                        Next
                     End If
                 ElseIf options.AlignShift Then
                     Dim shift = EstimateShift(refPixels, pixels, width, height, startFactor, parallel)
@@ -384,15 +406,28 @@ Namespace Services
                         If aligned IsNot Nothing Then
                             pixels = aligned.Value.Pixels
                             covered = aligned.Value.Covered
-                            saturated = SaturationMask(pixels, width, height, parallel)
-                            For i = 0 To covered.Length - 1
-                                If covered(i) = 0 Then saturated(i) = 1 : common(i) = 0
-                            Next
                         End If
                     End If
                 End If
-                If covered Is Nothing Then MarkShiftCoverage(common, width, height, report.ShiftX, report.ShiftY)
-                Dim measured = MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, report.ShiftX, report.ShiftY)
+                ' Die Verschiebung, mit der die Punkte unten genommen werden: die gefundene, oder keine,
+                ' wenn die Aufnahme von Hand nachgestellt und dafuer umgerechnet ist.
+                Dim shiftX = report.ShiftX, shiftY = report.ShiftY
+                If Not offset.IsZero Then
+                    report.AlignmentOffset = offset
+                    pixels = ImageAlignmentService.Warp(original, width, height, report.PlacedTransform(), covered, parallel)
+                    shiftX = 0
+                    shiftY = 0
+                End If
+                original = Nothing
+                If covered IsNot Nothing Then
+                    saturated = SaturationMask(pixels, width, height, parallel)
+                    For i = 0 To covered.Length - 1
+                        If covered(i) = 0 Then saturated(i) = 1 : common(i) = 0
+                    Next
+                Else
+                    MarkShiftCoverage(common, width, height, shiftX, shiftY)
+                End If
+                Dim measured = MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, shiftX, shiftY)
                 report.FactorSamples = measured.Samples
                 If measured.Samples >= MinimumFactorSamples Then report.MeasuredFactor = measured.Factor
                 report.Factor = If(Double.IsNaN(report.MeasuredFactor), startFactor, report.MeasuredFactor)
@@ -402,21 +437,21 @@ Namespace Services
                 Dim ghosts As Byte() = Nothing
                 If ghostLevel <> MergeGhostLevel.Off AndAlso Not separateBase Then
                     Dim moving = GhostMaskAt(refPixels, refSaturated, pixels, saturated, width, height,
-                                             report.Factor, report.ShiftX, report.ShiftY, ghostLevel, 1.0)
+                                             report.Factor, shiftX, shiftY, ghostLevel, 1.0)
                     ghosts = moving.Mask
                     report.GhostFraction = moving.Fraction
                 ElseIf separateBase AndAlso index <> baseIndex Then
                     Dim moving = GhostMaskAt(basePixels, baseSaturated, pixels, saturated, width, height,
-                                             report.Factor, report.ShiftX, report.ShiftY, ghostLevel, baseFactor)
+                                             report.Factor, shiftX, shiftY, ghostLevel, baseFactor)
                     ghosts = moving.Mask
                     report.GhostFraction = moving.Fraction
                 End If
 
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
-                Accumulate(pixels, width, height, report.Factor, largestFactor, report.ShiftX, report.ShiftY,
+                Accumulate(pixels, width, height, report.Factor, largestFactor, shiftX, shiftY,
                            saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
-                           MergeShotMask.ForFrame(MaskFor(options, frames(index)), pixels, refPixels, width, height, report.Factor, report.ShiftX, report.ShiftY))
+                           MergeShotMask.ForFrame(MaskFor(options, frames(index)), pixels, refPixels, width, height, report.Factor, shiftX, shiftY))
                 originMap?.Observe(index, weights, cumulative:=True)
                 If ghosts IsNot Nothing Then originMap?.MarkGhosts(ghosts, GhostBlock)
                 If separateBase AndAlso index = baseIndex Then
@@ -425,7 +460,7 @@ Namespace Services
                     basePixels = New Single(refPixels.Length - 1) {}
                     baseSaturated = New Byte(refSaturated.Length - 1) {}
                     Dim bp = basePixels, bs = baseSaturated, src = pixels, srcSaturated = saturated, srcCovered = covered
-                    Dim sx0 = report.ShiftX, sy0 = report.ShiftY
+                    Dim sx0 = shiftX, sy0 = shiftY
                     System.Threading.Tasks.Parallel.For(0, height, parallel,
                         Sub(y)
                             Dim sy = y + sy0

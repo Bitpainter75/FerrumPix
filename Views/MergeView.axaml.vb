@@ -702,7 +702,8 @@ Namespace Views
 
         ''' <summary>ESC fuehrt zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
         ''' Ergebnis); BILD HOCH und BILD RUNTER waehlen die vorige oder naechste Aufnahme; O schaltet die
-        ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); P die Pinselvorschau; 0 passt ein.</summary>
+        ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); P die Pinselvorschau; D die
+        ''' Differenz; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.</summary>
         Private Sub OnMergeKeyDown(sender As Object, e As KeyEventArgs)
             Dim model = _model
             If model Is Nothing Then Return
@@ -756,6 +757,22 @@ Namespace Views
                 Case Key.OemCloseBrackets
                     model.BrushSize *= 1.25
                     e.Handled = True
+                Case Key.D
+                    ' D schaltet die Differenz zur Bezugsaufnahme (die Taste ist hier sonst frei).
+                    If e.KeyModifiers = KeyModifiers.None Then
+                        model.ToggleDifferenceCommand.Execute(Nothing)
+                        e.Handled = True
+                    End If
+                Case Key.Left, Key.Right, Key.Up, Key.Down
+                    ' Pfeiltasten verschieben die gewaehlte Aufnahme von Hand (Fahrplan Punkt 8), mit SHIFT
+                    ' um ein Zehntel. Hat die Liste oder ein Regler den Fokus, nehmen sie die Taste vorher.
+                    If model.CanNudgeSelectedShot AndAlso (e.KeyModifiers = KeyModifiers.None OrElse e.KeyModifiers = KeyModifiers.Shift) Then
+                        Dim stepSize = If(e.KeyModifiers = KeyModifiers.Shift, 0.1, 1.0)
+                        Dim dx = If(e.Key = Key.Left, -stepSize, If(e.Key = Key.Right, stepSize, 0.0))
+                        Dim dy = If(e.Key = Key.Up, -stepSize, If(e.Key = Key.Down, stepSize, 0.0))
+                        model.NudgeSelectedShot(dx, dy)
+                        e.Handled = True
+                    End If
                 Case Key.D0, Key.NumPad0, Key.F
                     ' F wie im Editor: einpassen.
                     If e.KeyModifiers = KeyModifiers.None Then
