@@ -555,6 +555,7 @@ Namespace ViewModels
             MergeCommand = ReactiveCommand.Create(Sub() StartMerge())
             CancelCommand = ReactiveCommand.Create(Sub() CancelRun())
             SaveCommand = ReactiveCommand.Create(Sub() StartSave())
+            ExportLayersCommand = ReactiveCommand.Create(Of String)(Sub(name) StartExportLayers(name))
             ToggleCompareCommand = ReactiveCommand.Create(Sub() ShowCompare = Not ShowCompare)
             ToggleOriginOverlayCommand = ReactiveCommand.Create(Sub() ShowOriginOverlay = Not ShowOriginOverlay)
             ToggleSecondOverlayCommand = ReactiveCommand.Create(Sub() ShowSecondOverlay = Not ShowSecondOverlay)
@@ -597,6 +598,8 @@ Namespace ViewModels
         Public ReadOnly Property MergeCommand As ICommand
         Public ReadOnly Property CancelCommand As ICommand
         Public ReadOnly Property SaveCommand As ICommand
+        ''' <summary>Gibt die ausgerichteten Aufnahmen als Ebenen aus, Parameter "Psd" oder "Tiff" (Fahrplan Punkt 11).</summary>
+        Public ReadOnly Property ExportLayersCommand As ICommand
 
         Public ReadOnly Property Rows As New ObservableCollection(Of MergeShotRow)()
 
@@ -1387,6 +1390,7 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_isRunning, value)
                 Me.RaisePropertyChanged(NameOf(CanMerge))
                 Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(CanExportLayers))
                 Me.RaisePropertyChanged(NameOf(IsIdle))
                 Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
                 RaiseNudgeChanged()
@@ -1603,6 +1607,7 @@ Namespace ViewModels
             Private Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_hasUnsavedResult, value)
                 Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(CanExportLayers))
             End Set
         End Property
 
@@ -1610,6 +1615,25 @@ Namespace ViewModels
             Get
                 Return _hasUnsavedResult AndAlso Not _isRunning AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0
             End Get
+        End Property
+
+        ''' <summary>Ebenen ausgeben geht mit einem vollen Ergebnis, auch nach dem Speichern.</summary>
+        Public ReadOnly Property CanExportLayers As Boolean
+            Get
+                Return Not _isRunning AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0 AndAlso File.Exists(_workResultPath)
+            End Get
+        End Property
+
+        Private _exportResultLayer As Boolean = True
+
+        ''' <summary>Das Ergebnis als oberste Ebene mitgeben (ab Werk an).</summary>
+        Public Property ExportResultLayer As Boolean
+            Get
+                Return _exportResultLayer
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_exportResultLayer, value)
+            End Set
         End Property
 
         ''' <summary>Die zuletzt gespeicherte Datei, leer ohne.</summary>
@@ -4438,6 +4462,7 @@ Namespace ViewModels
             Private Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_isPreviewResult, value)
                 Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(CanExportLayers))
                 Me.RaisePropertyChanged(NameOf(ResultCaption))
                 Me.RaisePropertyChanged(NameOf(StageCaption))
             End Set
@@ -5406,6 +5431,58 @@ Namespace ViewModels
             StatusText = message
             Me.RaisePropertyChanged(NameOf(TargetText))
             _mainVm?.Gallery?.SyncFolderAfterMerge(If(Path.GetDirectoryName(target), ""), message)
+            Return target
+        End Function
+
+        Private Async Sub StartExportLayers(name As String)
+            Try
+                Await ExportLayersAsync(If(String.Equals(name, "Tiff", StringComparison.OrdinalIgnoreCase), MergeLayerFormat.Tiff, MergeLayerFormat.Psd))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.ExportLayers", ex)
+                StatusText = LocalizationService.T("Die Ebenen konnten nicht ausgegeben werden.")
+            End Try
+        End Sub
+
+        ''' <summary>Gibt die eingeschlossenen Aufnahmen so gelegt wie im letzten vollen Lauf als Ebenen aus
+        ''' (<see cref="MergeLayerExport"/>), mit dem Zuschnitt, neben die erste Aufnahme mit dem Zusatz
+        ''' "-layers". Laeuft in der Warteschlange der Arbeitsflaeche; RAW gehen einzeln durch die Schleuse.
+        ''' Gibt den Pfad zurueck, leer bei Fehler.</summary>
+        Public Async Function ExportLayersAsync(format As MergeLayerFormat) As Task(Of String)
+            If Not CanExportLayers Then Return ""
+            Dim images = IsImageSeries
+            Dim hdr = IsHdr
+            Dim shots As New List(Of MergeLayerShot)()
+            For Each row In Rows
+                If Not row.IsIncluded OrElse row.IsResultSource Then Continue For
+                Dim path = row.Source.Path
+                shots.Add(New MergeLayerShot With {
+                    .Path = path, .Transform = AlignmentFor(path),
+                    .ExposureOffset = If(hdr AndAlso Not images, row.PreviewExposureOffset, 0.0),
+                    .Mask = row.MaskForRun()})
+            Next
+            If shots.Count = 0 Then Return ""
+            Dim target = HdrMergeService.TargetPathFor(_firstSource, FileSuffix & "-layers", If(format = MergeLayerFormat.Tiff, ".tif", ".psd"))
+            Dim source = _workResultPath
+            Dim start = If(IsFocusStack, _lastStack?.StartRecipe, _lastHdr?.StartRecipe)
+            Dim width = _resultPixelWidth, height = _resultPixelHeight
+            Dim crop = CropPixelRect()
+            Dim withResult = _exportResultLayer
+            Dim resultName = IO.Path.GetFileNameWithoutExtension(HdrMergeService.TargetPathFor(_firstSource, FileSuffix, ResultExtension))
+            StatusText = LocalizationService.T("Ebenen werden ausgegeben")
+            Await _mergeQueue.WaitAsync()
+            Dim written As Boolean
+            Try
+                written = Await Task.Run(Function() MergeLayerExport.Export(target, format, shots, source, start, images, width, height,
+                                                                            crop, withResult, resultName, CancellationToken.None))
+            Finally
+                _mergeQueue.Release()
+            End Try
+            If Not written Then
+                StatusText = LocalizationService.T("Die Ebenen konnten nicht ausgegeben werden.")
+                Return ""
+            End If
+            StatusText = String.Format(LocalizationService.T("Ebenen ausgegeben: {0}"), IO.Path.GetFileName(target))
+            _mainVm?.Gallery?.SyncFolderAfterMerge(If(IO.Path.GetDirectoryName(target), ""), StatusText)
             Return target
         End Function
 

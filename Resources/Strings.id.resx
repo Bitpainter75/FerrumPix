@@ -15251,4 +15251,25 @@
   <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
     <value>HDR memerlukan setidaknya dua bidikan yang dipilih, RAW atau TIFF, JPEG dan PNG.</value>
   </data>
+  <data name="Gibt_die_ausgerichteten_Aufnahmen_als_Ebenen_aus_2ca8cb87" xml:space="preserve">
+    <value>Mengekspor bidikan yang sudah diselaraskan sebagai lapisan, untuk diolah lagi di editor gambar lain</value>
+  </data>
+  <data name="Als_PSD_mit_Ebenen_fb04b48d" xml:space="preserve">
+    <value>Sebagai PSD dengan lapisan</value>
+  </data>
+  <data name="Als_TIFF_mit_Ebenen_575eb0bf" xml:space="preserve">
+    <value>Sebagai TIFF dengan lapisan</value>
+  </data>
+  <data name="Ergebnis_als_oberste_Ebene_ce826ef4" xml:space="preserve">
+    <value>Hasil sebagai lapisan teratas</value>
+  </data>
+  <data name="Die_Ebenen_konnten_nicht_ausgegeben_werden_f3b75ecd" xml:space="preserve">
+    <value>Lapisan tidak dapat diekspor.</value>
+  </data>
+  <data name="Ebenen_werden_ausgegeben_e601f619" xml:space="preserve">
+    <value>Mengekspor lapisan</value>
+  </data>
+  <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
+    <value>Lapisan diekspor: {0}</value>
+  </data>
 </root>

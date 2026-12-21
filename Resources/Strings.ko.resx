@@ -15251,4 +15251,25 @@
   <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
     <value>HDR에는 RAW 또는 TIFF, JPEG, PNG 사진을 두 장 이상 선택해야 합니다.</value>
   </data>
+  <data name="Gibt_die_ausgerichteten_Aufnahmen_als_Ebenen_aus_2ca8cb87" xml:space="preserve">
+    <value>정렬된 촬영본을 레이어로 내보내 다른 이미지 편집기에서 이어서 작업할 수 있게 합니다</value>
+  </data>
+  <data name="Als_PSD_mit_Ebenen_fb04b48d" xml:space="preserve">
+    <value>레이어가 있는 PSD로</value>
+  </data>
+  <data name="Als_TIFF_mit_Ebenen_575eb0bf" xml:space="preserve">
+    <value>레이어가 있는 TIFF로</value>
+  </data>
+  <data name="Ergebnis_als_oberste_Ebene_ce826ef4" xml:space="preserve">
+    <value>결과를 맨 위 레이어로</value>
+  </data>
+  <data name="Die_Ebenen_konnten_nicht_ausgegeben_werden_f3b75ecd" xml:space="preserve">
+    <value>레이어를 내보낼 수 없습니다.</value>
+  </data>
+  <data name="Ebenen_werden_ausgegeben_e601f619" xml:space="preserve">
+    <value>레이어를 내보내는 중</value>
+  </data>
+  <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
+    <value>레이어를 내보냄: {0}</value>
+  </data>
 </root>

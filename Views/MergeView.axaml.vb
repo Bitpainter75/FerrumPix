@@ -84,6 +84,15 @@ Namespace Views
             If itemRoot IsNot Nothing Then FerrumPix.Services.LocalizationService.ApplyToMaterialized(itemRoot)
         End Sub
 
+        Private Sub OnLocalizedFlyoutOpened(sender As Object, e As EventArgs)
+            LocalizeFlyoutContent(sender)
+        End Sub
+
+        ''' <summary>Ein Eintrag im Flyout der Ebenenausgabe schliesst es (der Befehl laeuft ueber die Bindung).</summary>
+        Private Sub OnExportLayersClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
+            CloseContainingFlyout(sender)
+        End Sub
+
         Public Sub OnModeEntered() Implements IModeView.OnModeEntered
             Dispatcher.UIThread.Post(Sub() Me.Focus())
             ApplySplitterLabels()

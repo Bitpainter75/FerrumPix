@@ -98,6 +98,10 @@
   result lands next to its shots. A series that does not fit is reported and the next one starts;
   cancelling stops the current series without leaving anything behind and keeps the finished results.
 
+- **Aligned shots as layers.** After merging, "Layers" saves the lined up shots as a 16-bit PSD or
+  TIFF with one layer per shot, named after its file, optionally with the result on top, the shot
+  masks as layer masks and the crop applied, ready for retouching in another image editor.
+
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.
 
@@ -118,9 +122,14 @@
 - **Newest step on top in the history.** The history panel now lists the latest step first and the
   original at the bottom, so the step you just made is always in view.
 
-- **Fixes.** The history panel names clone stamp, repair brush, smudge and gradient mask steps in
-  the chosen language instead of in German.
-  The format list in the convert and Save As dialogs and the rating list in the search no longer
-  show a horizontal scroll bar, and the opacity label of the color picker is no longer cut off in
-  Russian. Cancel in the settings after Restore defaults now also brings back your choice for colors
-  matched to the camera model.
+### Fixes
+
+- **History names in your language.** The history panel names clone stamp, repair brush, smudge and
+  gradient mask steps in the chosen language instead of in German.
+
+- **No horizontal scroll bar in short lists.** The format list in the convert and Save As dialogs
+  and the rating list in the search no longer show a horizontal scroll bar, and the opacity label of
+  the color picker is no longer cut off in Russian.
+
+- **Cancel after Restore defaults.** Cancel in the settings after Restore defaults now also brings
+  back your choice for colors matched to the camera model.

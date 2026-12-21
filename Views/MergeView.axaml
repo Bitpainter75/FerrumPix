@@ -73,6 +73,36 @@
                             <TextBlock Text="Speichern" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <!-- Ebenen ausgeben (Fahrplan Punkt 11): die ausgerichteten Aufnahmen als PSD oder TIFF
+                         mit Ebenen. Der Inhalt des Flyouts entsteht erst beim Oeffnen und wird dann uebersetzt. -->
+                    <Button x:Name="MergeExportLayersButton" Classes="ghost framed" Padding="14,7"
+                            IsEnabled="{Binding CanExportLayers}"
+                            ToolTip.Tip="Gibt die ausgerichteten Aufnahmen als Ebenen aus, zum Nacharbeiten in einem anderen Bildprogramm">
+                        <Button.Flyout>
+                            <Flyout Opened="OnLocalizedFlyoutOpened" Placement="BottomEdgeAlignedRight" VerticalOffset="2">
+                                <StackPanel Spacing="2" MinWidth="220">
+                                    <Button Classes="dropdown-item" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Command="{Binding ExportLayersCommand}" CommandParameter="Psd"
+                                            Click="OnExportLayersClick">
+                                        <TextBlock Text="Als PSD mit Ebenen" />
+                                    </Button>
+                                    <Button Classes="dropdown-item" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Command="{Binding ExportLayersCommand}" CommandParameter="Tiff"
+                                            Click="OnExportLayersClick">
+                                        <TextBlock Text="Als TIFF mit Ebenen" />
+                                    </Button>
+                                    <CheckBox Margin="8,4" IsChecked="{Binding ExportResultLayer}">
+                                        <TextBlock Text="Ergebnis als oberste Ebene" />
+                                    </CheckBox>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/stack.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Ebenen" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

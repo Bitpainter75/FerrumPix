@@ -15247,4 +15247,25 @@
   <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
     <value>HDR には、RAW または TIFF、JPEG、PNG の画像を少なくとも 2 枚選択してください。</value>
   </data>
+  <data name="Gibt_die_ausgerichteten_Aufnahmen_als_Ebenen_aus_2ca8cb87" xml:space="preserve">
+    <value>位置合わせしたショットをレイヤーとして書き出し、別の画像編集ソフトで仕上げられるようにします</value>
+  </data>
+  <data name="Als_PSD_mit_Ebenen_fb04b48d" xml:space="preserve">
+    <value>レイヤー付き PSD として</value>
+  </data>
+  <data name="Als_TIFF_mit_Ebenen_575eb0bf" xml:space="preserve">
+    <value>レイヤー付き TIFF として</value>
+  </data>
+  <data name="Ergebnis_als_oberste_Ebene_ce826ef4" xml:space="preserve">
+    <value>結果を最上位レイヤーにする</value>
+  </data>
+  <data name="Die_Ebenen_konnten_nicht_ausgegeben_werden_f3b75ecd" xml:space="preserve">
+    <value>レイヤーを書き出せませんでした。</value>
+  </data>
+  <data name="Ebenen_werden_ausgegeben_e601f619" xml:space="preserve">
+    <value>レイヤーを書き出しています</value>
+  </data>
+  <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
+    <value>レイヤーを書き出しました: {0}</value>
+  </data>
 </root>

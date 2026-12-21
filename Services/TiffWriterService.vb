@@ -77,6 +77,8 @@ Namespace Services
 
         ''' Photoshop legt die Ebenen eines TIFF in diesem Tag ab (ImageSourceData).
         Private Const TagPhotoshopLayers As Integer = 37724
+        ''' <summary>TIFF-Feldart UNDEFINED (Bytes ohne Deutung), die Art von Tag 37724.</summary>
+        Private Const TiffTypeUndefined As Integer = 7
 
         Private Const TagCopyright As Integer = &H8298
         Private Const TagExifIfdPointer As Integer = &H8769
@@ -107,11 +109,15 @@ Namespace Services
 
         ''' <summary>Wie <see cref="Write"/>, dazu ein Farbprofil, das in die Datei kommt (Tag 34675);
         ''' Nothing laesst es weg. Nur fuer Bildpunkte, die wirklich in diesem Profil stehen (der
-        ''' Fokusstapel aus TIFF, JPEG und PNG rechnet im Farbraum seiner Quellen).</summary>
+        ''' Fokusstapel aus TIFF, JPEG und PNG rechnet im Farbraum seiner Quellen).
+        ''' <paramref name="imageSourceData"/>: der Ebenenblock fuer Tag 37724
+        ''' (<see cref="PsdWriterService.BuildTiffImageSourceData"/>), Nothing ohne Ebenen. Passt er nicht
+        ''' in ein klassisches TIFF, entsteht keine Datei (False), statt still ohne Ebenen.</summary>
         Friend Shared Function WriteWithProfile(targetPath As String, bitmap As SKBitmap,
                                                 metadata As ExifBuilderService.ExifFieldSet,
                                                 copyrightText As String,
-                                                iccProfile As Byte()) As Boolean
+                                                iccProfile As Byte(),
+                                                Optional imageSourceData As Byte() = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse bitmap Is Nothing Then Return False
             If bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return False
 
@@ -119,7 +125,9 @@ Namespace Services
             ' umgebogen, und die Datei selbst entsteht wie alle anderen ueber die Nachbardatei.
             Using encoded As New MemoryStream()
                 If Not EncodePixelsWithProfile(encoded, bitmap, metadata, copyrightText, iccProfile) Then Return False
-                If metadata IsNot Nothing Then AppendDirectories(encoded, metadata)
+                If metadata IsNot Nothing OrElse imageSourceData IsNot Nothing Then
+                    If Not AppendDirectories(encoded, metadata, imageSourceData) AndAlso imageSourceData IsNot Nothing Then Return False
+                End If
                 Return ImageProcessor.WriteFileAtomic(targetPath, Sub(fs) encoded.WriteTo(fs))
             End Using
         End Function
@@ -294,29 +302,34 @@ Namespace Services
         ''' Die Werte der Felder sind in "II" kodiert (ExifBuilderService schreibt fest in dieser
         ''' Reihenfolge). LibTiff schreibt in der Reihenfolge des Rechners, und das ist auf allen
         ''' Plattformen der Anwendung "II". Kaeme doch einmal "MM" heraus, bleibt die Datei ohne
-        ''' Anhang - falsch gelesene Zahlen waeren schlechter als fehlende.</summary>
-        Private Shared Sub AppendDirectories(encoded As MemoryStream, metadata As ExifBuilderService.ExifFieldSet)
-            Dim exifFields = If(metadata.Exif, New List(Of GeotagService.TiffField)()).
+        ''' Anhang - falsch gelesene Zahlen waeren schlechter als fehlende.
+        ''' Mit <paramref name="imageSourceData"/> dazu der Ebenenblock als Tag 37724 (Art UNDEFINED).
+        ''' Liefert, ob etwas angehaengt wurde.</summary>
+        Private Shared Function AppendDirectories(encoded As MemoryStream, metadata As ExifBuilderService.ExifFieldSet,
+                                                  Optional imageSourceData As Byte() = Nothing) As Boolean
+            Dim exifFields = If(metadata?.Exif, New List(Of GeotagService.TiffField)()).
                              OrderBy(Function(f) f.Tag).ToList()
-            If exifFields.Count = 0 AndAlso Not metadata.HasGps Then Return
+            Dim hasGps = metadata IsNot Nothing AndAlso metadata.HasGps
+            If exifFields.Count = 0 AndAlso Not hasGps AndAlso imageSourceData Is Nothing Then Return False
             ' Klassisches TIFF adressiert mit 32 Bit. Ein Speicherstrom reicht ohnehin nicht weiter.
-            If encoded.Length < 8 OrElse encoded.Length > Integer.MaxValue - 65536 Then Return
+            Dim extra = If(imageSourceData Is Nothing, 0L, imageSourceData.LongLength)
+            If encoded.Length < 8 OrElse encoded.Length + extra > Integer.MaxValue - 65536 Then Return False
 
             Dim bytes = encoded.GetBuffer()
             Dim length = CInt(encoded.Length)
             Dim littleEndian = bytes(0) = AscW("I"c) AndAlso bytes(1) = AscW("I"c)
             If Not littleEndian Then
                 DiagnosticLogService.LogAlways("TiffWriter", "Byte-Reihenfolge MM - Aufnahmedaten nicht angehaengt")
-                Return
+                Return False
             End If
-            If GeotagService.ReadUInt16(bytes, 2, littleEndian) <> 42 Then Return
+            If GeotagService.ReadUInt16(bytes, 2, littleEndian) <> 42 Then Return False
 
             Dim ifd0 = CLng(GeotagService.ReadUInt32(bytes, 4, littleEndian))
-            If ifd0 < 8 OrElse ifd0 + 2 > length Then Return
+            If ifd0 < 8 OrElse ifd0 + 2 > length Then Return False
             Dim entryCount = GeotagService.ReadUInt16(bytes, CInt(ifd0), littleEndian)
-            If entryCount > GeotagService.MaxIfdEntries Then Return
+            If entryCount > GeotagService.MaxIfdEntries Then Return False
             Dim entriesEnd = CInt(ifd0) + 2 + entryCount * 12
-            If entriesEnd + 4 > length Then Return
+            If entriesEnd + 4 > length Then Return False
 
             ' Eintraege und Folgeverweis von IFD0 VOR dem Anhaengen kopieren: GetBuffer liefert den
             ' inneren Puffer, und der wird ausgetauscht, sobald der Strom waechst.
@@ -325,7 +338,7 @@ Namespace Services
                 Dim entry(11) As Byte
                 Array.Copy(bytes, CInt(ifd0) + 2 + i * 12, entry, 0, 12)
                 Dim tag = GeotagService.ReadUInt16(entry, 0, littleEndian)
-                If tag = TagExifIfdPointer OrElse tag = TagGpsIfdPointer Then Continue For
+                If tag = TagExifIfdPointer OrElse tag = TagGpsIfdPointer OrElse tag = TagPhotoshopLayers Then Continue For
                 entries.Add(entry)
             Next
             Dim nextIfd(3) As Byte
@@ -339,7 +352,18 @@ Namespace Services
                 WriteBlock(encoded, GeotagService.BuildIfd(exifFields, exifOffset, littleEndian))
                 entries.Add(PointerEntry(TagExifIfdPointer, exifOffset, littleEndian))
             End If
-            If metadata.HasGps Then
+            If imageSourceData IsNot Nothing Then
+                Dim layersOffset = CInt(encoded.Length)
+                WriteBlock(encoded, imageSourceData)
+                PadToEven(encoded)
+                Dim entry(11) As Byte
+                GeotagService.WriteUInt16(entry, 0, TagPhotoshopLayers, littleEndian)
+                GeotagService.WriteUInt16(entry, 2, TiffTypeUndefined, littleEndian)
+                GeotagService.WriteUInt32(entry, 4, CUInt(imageSourceData.Length), littleEndian)
+                GeotagService.WriteUInt32(entry, 8, CUInt(layersOffset), littleEndian)
+                entries.Add(entry)
+            End If
+            If hasGps Then
                 Dim gpsOffset = CInt(encoded.Length)
                 Dim gpsFields = GeotagService.BuildGpsFields(metadata.Latitude, metadata.Longitude,
                                                              metadata.Altitude, littleEndian)
@@ -366,7 +390,8 @@ Namespace Services
             encoded.Position = 4
             encoded.Write(header, 0, 4)
             encoded.Position = encoded.Length
-        End Sub
+            Return True
+        End Function
 
         Private Shared Function PointerEntry(tag As Integer, offset As Integer, littleEndian As Boolean) As Byte()
             Dim entry(11) As Byte

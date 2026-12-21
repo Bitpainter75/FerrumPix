@@ -13,6 +13,13 @@ Namespace Views
     ''' Deshalb ein gemeinsamer Helfer statt drei Einzellösungen.</summary>
     Friend Module FlyoutHelpers
 
+        ''' <summary>Uebersetzt den Inhalt eines Flyouts beim Oeffnen: er entsteht erst dann und war beim
+        ''' einmaligen Durchlauf ueber das Fenster noch nicht da. Fuer das Ereignis Opened.</summary>
+        Friend Sub LocalizeFlyoutContent(sender As Object)
+            Dim content = TryCast(TryCast(sender, Flyout)?.Content, ILogical)
+            If content IsNot Nothing Then FerrumPix.Services.LocalizationService.ApplyTo(content)
+        End Sub
+
         ''' <summary>Schließt das Flyout, in dem das geklickte Bedienelement liegt. Tut nichts, wenn
         ''' der Aufrufer gar nicht in einem Flyout sitzt - dann ist auch nichts zu schließen.</summary>
         Friend Sub CloseContainingFlyout(source As Object)

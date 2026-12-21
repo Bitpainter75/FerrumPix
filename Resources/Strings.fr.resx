@@ -15207,4 +15207,25 @@
   <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
     <value>Le HDR demande au moins deux prises sélectionnées, RAW ou TIFF, JPEG et PNG.</value>
   </data>
+  <data name="Gibt_die_ausgerichteten_Aufnahmen_als_Ebenen_aus_2ca8cb87" xml:space="preserve">
+    <value>Exporte les prises alignées en calques, pour les retravailler dans un autre logiciel d'image</value>
+  </data>
+  <data name="Als_PSD_mit_Ebenen_fb04b48d" xml:space="preserve">
+    <value>En PSD avec calques</value>
+  </data>
+  <data name="Als_TIFF_mit_Ebenen_575eb0bf" xml:space="preserve">
+    <value>En TIFF avec calques</value>
+  </data>
+  <data name="Ergebnis_als_oberste_Ebene_ce826ef4" xml:space="preserve">
+    <value>Résultat comme calque supérieur</value>
+  </data>
+  <data name="Die_Ebenen_konnten_nicht_ausgegeben_werden_f3b75ecd" xml:space="preserve">
+    <value>Impossible d'exporter les calques.</value>
+  </data>
+  <data name="Ebenen_werden_ausgegeben_e601f619" xml:space="preserve">
+    <value>Export des calques</value>
+  </data>
+  <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
+    <value>Calques exportés : {0}</value>
+  </data>
 </root>

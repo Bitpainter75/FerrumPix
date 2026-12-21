@@ -417,7 +417,53 @@ Namespace Services
                 WriteU32(fs, 0)
                 Return
             End If
+            Dim info = BuildLayerInfo(layers, mergedImageHasTransparency, deep)
+            Dim padded = info.Length
+            If deep Then
+                ' Bei 16 Bit bleibt die Ebenen-Info am Standardplatz LEER, und die Ebenen
+                ' stehen mit demselben Aufbau im Zusatzblock "Lr16" hinter der globalen
+                ' Maske. So schreibt Photoshop es selbst, und so sucht der eigene Leser
+                ' (PsdLayerReader.SeekLayerCount).
+                WriteU32(fs, 4 + 4 + 12 + padded)
+                WriteU32(fs, 0)  ' Ebenen-Info: leer
+                WriteU32(fs, 0)  ' globale Ebenenmaske: keine
+                fs.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
+                fs.Write(Encoding.ASCII.GetBytes("Lr16"), 0, 4)
+                WriteU32(fs, padded)
+                fs.Write(info, 0, padded)
+                Return
+            End If
+            WriteU32(fs, padded + 4 + 4)
+            WriteU32(fs, padded)
+            fs.Write(info, 0, padded)
+            WriteU32(fs, 0)  ' globale Ebenenmaske: keine
+        End Sub
 
+        ''' <summary>Der Ebenenblock einer TIFF-Datei (Tag 37724, ImageSourceData; Adobe Photoshop TIFF
+        ''' Technical Notes, 2002): die Kennung "Adobe Photoshop Document Data Block" mit Nullbyte, danach
+        ''' ein Block "8BIM", Art, Laenge (auf vier Bytes aufgefuellt) mit demselben Ebenenverzeichnis wie in
+        ''' der PSD. Die Art ist "Layr" bei 8 Bit und "Lr16" bei 16 Bit; so unterscheiden Leser die Tiefe
+        ''' der Ebenen (der PSD-Leser von GIMP nimmt fuer "Layr" 8 Bit, fuer "Lr16" 16 Bit). Das sichtbare
+        ''' Bild des TIFF ist davon unabhaengig.</summary>
+        Friend Shared Function BuildTiffImageSourceData(layers As IList(Of PsdLayerInput), deep As Boolean) As Byte()
+            If layers Is Nothing OrElse layers.Count = 0 Then Return Nothing
+            Dim info = BuildLayerInfo(layers, False, deep)
+            Using ms As New MemoryStream()
+                Dim signature = Encoding.ASCII.GetBytes("Adobe Photoshop Document Data Block")
+                ms.Write(signature, 0, signature.Length)
+                ms.WriteByte(0)
+                ms.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
+                ms.Write(Encoding.ASCII.GetBytes(If(deep, "Lr16", "Layr")), 0, 4)
+                WriteU32(ms, info.Length)
+                ms.Write(info, 0, info.Length)
+                Return ms.ToArray()
+            End Using
+        End Function
+
+        ''' <summary>Das Ebenenverzeichnis samt Kanaldaten, der Inhalt der Ebenen-Info (bei 16 Bit des
+        ''' Blocks "Lr16"), auf ein Vielfaches von vier aufgefuellt.</summary>
+        Private Shared Function BuildLayerInfo(layers As IList(Of PsdLayerInput), mergedImageHasTransparency As Boolean,
+                                               deep As Boolean) As Byte()
             ' Die Kanaldaten zuerst packen: ihre Laengen gehoeren in das Verzeichnis, das VOR ihnen
             ' steht. Je Ebene vier Bloecke in der Reihenfolge Transparenz, Rot, Gruen, Blau - und
             ' einen fuenften, wenn eine Maske dabei ist.
@@ -503,34 +549,13 @@ Namespace Services
                 ' globalen Maskenlaenge.
                 Dim infoLen = CInt(info.Length)
                 Dim padded = (infoLen + 3) And Not 3
-                If deep Then
-                    ' Bei 16 Bit bleibt die Ebenen-Info am Standardplatz LEER, und die Ebenen
-                    ' stehen mit demselben Aufbau im Zusatzblock "Lr16" hinter der globalen
-                    ' Maske. So schreibt Photoshop es selbst, und so sucht der eigene Leser
-                    ' (PsdLayerReader.SeekLayerCount).
-                    WriteU32(fs, 4 + 4 + 12 + padded)
-                    WriteU32(fs, 0)  ' Ebenen-Info: leer
-                    WriteU32(fs, 0)  ' globale Ebenenmaske: keine
-                    fs.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
-                    fs.Write(Encoding.ASCII.GetBytes("Lr16"), 0, 4)
-                    WriteU32(fs, padded)
-                    info.Position = 0
-                    info.CopyTo(fs)
-                    For i = infoLen + 1 To padded
-                        fs.WriteByte(0)
-                    Next
-                    Return
-                End If
-                WriteU32(fs, padded + 4 + 4)
-                WriteU32(fs, padded)
-                info.Position = 0
-                info.CopyTo(fs)
+                info.Position = infoLen
                 For i = infoLen + 1 To padded
-                    fs.WriteByte(0)
+                    info.WriteByte(0)
                 Next
-                WriteU32(fs, 0)  ' globale Ebenenmaske: keine
+                Return info.ToArray()
             End Using
-        End Sub
+        End Function
 
         ' ── 16 Bit je Kanal ──────────────────────────────────────────────────────
         '

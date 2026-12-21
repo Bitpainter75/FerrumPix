@@ -15205,4 +15205,25 @@
   <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
     <value>HDR 至少需要选中两张照片，RAW 或 TIFF、JPEG 和 PNG。</value>
   </data>
+  <data name="Gibt_die_ausgerichteten_Aufnahmen_als_Ebenen_aus_2ca8cb87" xml:space="preserve">
+    <value>将对齐后的照片导出为图层，便于在其他图像编辑软件中继续处理</value>
+  </data>
+  <data name="Als_PSD_mit_Ebenen_fb04b48d" xml:space="preserve">
+    <value>导出为带图层的 PSD</value>
+  </data>
+  <data name="Als_TIFF_mit_Ebenen_575eb0bf" xml:space="preserve">
+    <value>导出为带图层的 TIFF</value>
+  </data>
+  <data name="Ergebnis_als_oberste_Ebene_ce826ef4" xml:space="preserve">
+    <value>将结果作为最上层图层</value>
+  </data>
+  <data name="Die_Ebenen_konnten_nicht_ausgegeben_werden_f3b75ecd" xml:space="preserve">
+    <value>无法导出图层。</value>
+  </data>
+  <data name="Ebenen_werden_ausgegeben_e601f619" xml:space="preserve">
+    <value>正在导出图层</value>
+  </data>
+  <data name="Ebenen_ausgegeben_0_d9790186" xml:space="preserve">
+    <value>已导出图层：{0}</value>
+  </data>
 </root>
