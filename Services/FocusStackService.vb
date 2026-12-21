@@ -385,22 +385,39 @@ Namespace Services
                 order.Add(i)
             Next
             ' Gemerkte Paare (Plan Stufe V3): je Aufnahme die Nachbarin, gegen die sie ausgerichtet wird,
-            ' und ob ihre eigene Nachbarin danach ein Ausrichtungsbild von ihr braucht (dann muss es
-            ' gebaut werden, auch wenn ihr eigenes Paar bekannt ist).
+            ' und welche Nachbarin danach ein Ausrichtungsbild braucht (dann muss es gebaut werden, auch
+            ' wenn ihr eigenes Paar bekannt ist). Die Kette wird dafuer vorab nachgespielt, mit derselben
+            ' Luecke nach einer gescheiterten Aufnahme wie unten; fuer ein unbekanntes Paar wird ein
+            ' Gelingen angenommen. Liegt das daneben, laedt die Ausrichtung die Nachbarin einmal neu.
             Dim pathOf = Function(i As Integer) If(frames(i).Path, "")
             Dim needsImage As New HashSet(Of Integer)()
+            Dim plannedBase = referenceIndex
+            Dim plannedGap = False
             For position = 0 To order.Count - 1
                 Dim current = order(position)
-                Dim hasNext = position + 1 < order.Count AndAlso Math.Sign(order(position + 1) - referenceIndex) = Math.Sign(current - referenceIndex)
-                If hasNext AndAlso (knownPairs Is Nothing OrElse Not knownPairs.ContainsKey(PairKey(pathOf(current), pathOf(order(position + 1))))) Then
-                    needsImage.Add(current)
+                If position = 0 OrElse Math.Sign(order(position - 1) - referenceIndex) <> Math.Sign(current - referenceIndex) Then
+                    plannedBase = referenceIndex
+                    plannedGap = False
                 End If
+                Dim knownPair As FocusStackPair = Nothing
+                If knownPairs IsNot Nothing AndAlso knownPairs.TryGetValue(PairKey(pathOf(plannedBase), pathOf(current)), knownPair) AndAlso knownPair IsNot Nothing Then
+                    If knownPair.Transform Is Nothing AndAlso Not plannedGap Then
+                        plannedGap = True
+                        Continue For
+                    End If
+                Else
+                    needsImage.Add(plannedBase)
+                End If
+                plannedBase = current
+                plannedGap = False
             Next
             Dim stepNumber = 1
             Dim previousAlignment = refAlignment
             Dim previousTransform = ImageAlignmentService.IdentityTransform()
             Dim previousIndex = referenceIndex
             Dim chainPrevious = referenceIndex
+            ' Ist die vorige Aufnahme gescheitert, bleibt die letzte gelungene die Nachbarin (eine Luecke).
+            Dim chainGap = False
             Dim previousCoarse = refCoarse
             Dim ghostMask As Byte() = Nothing
             For Each index In order
@@ -412,6 +429,7 @@ Namespace Services
                     previousTransform = ImageAlignmentService.IdentityTransform()
                     previousCoarse = refCoarse
                     chainPrevious = referenceIndex
+                    chainGap = False
                     ghostMask = Nothing
                 End If
                 progress?.Invoke(HdrMergeStage.Reading, stepNumber, count)
@@ -440,6 +458,15 @@ Namespace Services
                     If needsImage.Contains(index) Then frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
                 Else
                     frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
+                    If previousAlignment Is Nothing Then
+                        ' Die Nachbarin kam aus einem gemerkten Paar ohne Ausrichtungsbild (die Kette lief
+                        ' anders als vorab nachgespielt): einmal neu laden.
+                        Dim again = frames(chainPrevious).Load?.Invoke()
+                        If again IsNot Nothing AndAlso again.Pixels IsNot Nothing AndAlso again.Width = width AndAlso again.Height = height Then
+                            previousAlignment = ImageAlignmentService.BuildImage(again.Pixels, width, height, parallel:=parallel)
+                        End If
+                        again = Nothing
+                    End If
                     Dim aligned = ImageAlignmentService.Align(previousAlignment, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
                     If aligned.Converged Then
                         report.Model = aligned.Model
@@ -451,10 +478,20 @@ Namespace Services
                 End If
                 report.Transform = transform
                 report.Scale = Math.Sqrt(Math.Abs(transform(0) * transform(4) - transform(1) * transform(3)))
-                previousAlignment = frameAlignment
-                previousTransform = transform
                 previousIndex = index
-                chainPrevious = index
+                If report.AlignmentFailed AndAlso Not chainGap Then
+                    ' Gescheitert: die naechste Aufnahme richtet sich gegen die letzte gelungene aus statt
+                    ' gegen diese, sonst erbt der Rest der Kette ihren Fehler (gemessen: eine um 160
+                    ' Punkte verschobene Aufnahme liess auch die folgende scheitern, Lagefehler 6 statt
+                    ' 0,1 Punkte bis zum Ende der Kette). Hoechstens eine Luecke; scheitert auch die
+                    ' naechste, wird sie wie bisher zur Nachbarin.
+                    chainGap = True
+                Else
+                    previousAlignment = frameAlignment
+                    previousTransform = transform
+                    chainPrevious = index
+                    chainGap = False
+                End If
 
                 Dim covered As Byte() = Nothing
                 If Not IsIdentity(transform) Then

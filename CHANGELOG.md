@@ -79,6 +79,8 @@
   be stacked too: TIFF, JPEG and PNG become a 16-bit TIFF in their own color space. Featureless areas
   such as sky or a blurred background are averaged across the shots, so they show less noise, and an
   option keeps dark rings and bright fringes at hard edges within the brightness the shots have there.
+  If a single shot cannot be lined up, for example after a knock against the tripod, FerrumPix names
+  it and lines up the next shot against the last good one, so the rest of the series stays in place.
 
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.
