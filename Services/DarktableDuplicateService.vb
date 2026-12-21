@@ -69,17 +69,71 @@ Namespace Services
         Public Shared Function ExistingFor(imagePath As String, folderFiles As IEnumerable(Of String)) As List(Of String)
             If folderFiles Is Nothing Then Return New List(Of String)()
             Dim files = folderFiles.ToList()
+            Return ExistingAmong(imagePath, files,
+                                 Function(realImage) files.Any(Function(f) IsSameImageName(Path.GetFileName(f), realImage)))
+        End Function
+
+        ''' <summary>Wie <see cref="ExistingFor"/>, aber aus einer Vorauswahl: <paramref name="candidates"/>
+        ''' muss jede Datei des Ordners enthalten, die nach dem Namen dazugehoeren kann (etwa alle unter
+        ''' <see cref="ImageStemsFor"/> mit dem Stamm des Bildes), darf aber mehr enthalten; geprueft
+        ''' wird jede wie dort. <paramref name="hasImageNamed"/> sagt, ob im Ordner ein Bild dieses
+        ''' Dateinamens liegt (Stamm nach PathIdentity, Endung in beliebiger Schreibweise). So schlaegt
+        ''' ein Stapel ueber einen grossen Ordner je Bild nur nach, statt den ganzen Bestand
+        ''' durchzugehen.</summary>
+        Public Shared Function ExistingAmong(imagePath As String, candidates As IEnumerable(Of String),
+                                             hasImageNamed As Func(Of String, Boolean)) As List(Of String)
             Dim result As New List(Of String)()
-            For Each candidate In files
+            If candidates Is Nothing Then Return result
+            For Each candidate In candidates
                 Dim middle = VersionPart(candidate, imagePath)
                 If middle Is Nothing Then Continue For
                 If middle.Length > 0 Then
                     Dim realImage = Path.GetFileNameWithoutExtension(imagePath) & middle & Path.GetExtension(imagePath)
-                    If files.Any(Function(f) IsSameImageName(Path.GetFileName(f), realImage)) Then Continue For
+                    If hasImageNamed(realImage) Then Continue For
                 End If
                 result.Add(candidate)
             Next
             Return result.OrderBy(Function(f) f.Length).ThenBy(Function(f) f, StringComparer.Ordinal).ToList()
+        End Function
+
+        ''' <summary>Die Staemme der Bilder, zu denen eine Datei dieses Namens nach
+        ''' <see cref="VersionPart"/> gehoeren kann, als Schluessel fuer eine Ordnerliste: leer fuer
+        ''' alles, was nicht auf ".xmp" oder ".dtdata" endet. Aus "foto_01.cr2.xmp" werden "foto_01"
+        ''' (falls es ein Bild "foto_01.cr2" mit eigener .dtdata ist) und "foto"; aus
+        ''' "IMG_1234.cr2.dtdata" werden "IMG_1234" und "IMG". Die Nummer steht immer hinter dem
+        ''' LETZTEN Unterstrich, weil sie selbst keinen enthaelt; ein Stamm mit eigenen Unterstrichen
+        ''' oder Ziffern am Ende ist damit eindeutig. Lieber ein Schluessel zu viel als einer zu wenig:
+        ''' entschieden wird danach mit VersionPart.</summary>
+        Public Shared Function ImageStemsFor(fileName As String) As List(Of String)
+            Dim stems As New List(Of String)(2)
+            If String.IsNullOrEmpty(fileName) Then Return stems
+            Dim suffixLength As Integer
+            If fileName.EndsWith(DataExtension, StringComparison.OrdinalIgnoreCase) Then
+                suffixLength = DataExtension.Length
+            ElseIf fileName.EndsWith(XmpExtension, StringComparison.OrdinalIgnoreCase) Then
+                suffixLength = XmpExtension.Length
+            Else
+                Return stems
+            End If
+            Dim body = fileName.Substring(0, fileName.Length - suffixLength)
+            ' Die Endung des Bildes ist der Teil ab dem letzten Punkt, mindestens ein Zeichen danach.
+            Dim lastDot = body.LastIndexOf("."c)
+            If lastDot <= 0 OrElse lastDot >= body.Length - 1 Then Return stems
+            Dim stemAndVersion = body.Substring(0, lastDot)
+            stems.Add(stemAndVersion)
+            Dim underscore = stemAndVersion.LastIndexOf("_"c)
+            If underscore > 0 AndAlso stemAndVersion.Length - underscore - 1 >= 2 Then
+                Dim allDigits = True
+                For index = underscore + 1 To stemAndVersion.Length - 1
+                    Dim c = stemAndVersion(index)
+                    If c < "0"c OrElse c > "9"c Then
+                        allDigits = False
+                        Exit For
+                    End If
+                Next
+                If allDigits Then stems.Add(stemAndVersion.Substring(0, underscore))
+            End If
+            Return stems
         End Function
 
         ''' <summary>Der Name, den die Datei neben dem Bild unter seinem neuen Pfad traegt: neuer

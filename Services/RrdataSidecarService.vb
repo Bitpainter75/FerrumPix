@@ -114,6 +114,24 @@ Namespace Services
                 OrderBy(Function(f) f.Length).ThenBy(Function(f) f, StringComparer.Ordinal).ToList()
         End Function
 
+        ''' <summary>Die Bildnamen, zu denen eine Datei dieses Namens nach <see cref="BelongsTo"/>
+        ''' gehoeren kann, als Schluessel fuer eine Ordnerliste: leer fuer alles ohne ".rrdata" oder
+        ''' ".rrhistory" am Ende. Aus "foto.cr3.a1b2c3.rrdata" werden "foto.cr3.a1b2c3" und "foto.cr3".
+        ''' Lieber ein Schluessel zu viel als einer zu wenig: entschieden wird danach mit BelongsTo.</summary>
+        Public Shared Function ImageNamesFor(fileName As String) As List(Of String)
+            Dim names As New List(Of String)(2)
+            If String.IsNullOrEmpty(fileName) Then Return names
+            Dim suffix = If(fileName.EndsWith(HistoryExtension, StringComparison.Ordinal), HistoryExtension, Extension)
+            If Not fileName.EndsWith(suffix, StringComparison.Ordinal) OrElse fileName.Length <= suffix.Length Then Return names
+            Dim body = fileName.Substring(0, fileName.Length - suffix.Length)
+            names.Add(body)
+            If body.Length > 7 AndAlso body(body.Length - 7) = "."c AndAlso
+               body.Skip(body.Length - 6).All(AddressOf Uri.IsHexDigit) Then
+                names.Add(body.Substring(0, body.Length - 7))
+            End If
+            Return names
+        End Function
+
         ''' <summary>Der Name, den die Datei neben dem Bild unter seinem neuen Pfad traegt: der Teil
         ''' hinter dem alten Bildnamen (".rrdata" oder ".a1b2c3.rrdata") bleibt, wie er war.</summary>
         Public Shared Function RenamedFor(companionPath As String, imagePath As String, newImagePath As String) As String

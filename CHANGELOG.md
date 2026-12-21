@@ -125,3 +125,6 @@
 - **No old outline after resizing moved content.** Resizing or rotating content you moved out of a
   selection no longer leaves the marching ants of the selection behind in their old size; only the
   frame of the layer remains. Undo brings the selection back together with the old size.
+
+- **Faster batch moves in big folders.** Moving, copying or deleting many photos in a folder with
+  thousands of files no longer takes up to a minute while FerrumPix looks for their sidecar files.

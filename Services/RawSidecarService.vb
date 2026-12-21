@@ -1462,7 +1462,7 @@ Namespace Services
                     listing = StemListing.Read(folder)
                     scope.TargetListings(folder) = listing
                 End If
-                Return RrdataSidecarService.ExistingFor(imagePath, listing.Files)
+                Return RrdataSidecarService.ExistingFor(imagePath, listing.RrdataCandidates(Path.GetFileName(imagePath)))
             End SyncLock
         End Function
 
@@ -1556,7 +1556,11 @@ Namespace Services
                     listing = StemListing.Read(folder)
                     scope.TargetListings(folder) = listing
                 End If
-                Return DarktableDuplicateService.ExistingFor(imagePath, listing.Files)
+                ' Nachgeschlagen statt durchgegangen: je Bild nur die Dateien, die nach dem Namen in
+                ' Frage kommen, und die Frage nach dem echten Bild ueber den Stamm.
+                Dim folderListing = listing
+                Return DarktableDuplicateService.ExistingAmong(imagePath, folderListing.DarktableCandidates(stem),
+                                                               Function(realImage) folderListing.HasImageNamed(realImage))
             End SyncLock
         End Function
 
@@ -2045,6 +2049,13 @@ Namespace Services
             Private ReadOnly _byStem As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
             ''' Alle Dateien des Ordners, fuer die Frage, ob eine bestimmte da ist.
             Private ReadOnly _all As New HashSet(Of String)(PathIdentity.Comparer)
+            ''' Stamm eines Bildes -> nummerierte XMP und .dtdata, die nach dem Namen zu ihm gehoeren
+            ''' koennen (DarktableDuplicateService.ImageStemsFor). Ohne diese Ordnung ging ein Stapel
+            ''' fuer jedes Bild den ganzen Ordner durch; bei Tausenden Dateien dauerte er Minuten.
+            Private ReadOnly _darktableByStem As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
+            ''' Bildname -> .rrdata und .rrhistory, die nach dem Namen zu ihm gehoeren koennen
+            ''' (RrdataSidecarService.ImageNamesFor), aus demselben Grund.
+            Private ReadOnly _rrdataByImageName As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
             ''' Beginn des Lesens: was danach von AUSSEN entstand, kennt die Liste nicht. Was der
             ''' eigene Stapel anlegt oder wegnimmt, traegt er nach (Add, Remove).
             Friend ReadUtc As DateTime
@@ -2054,34 +2065,72 @@ Namespace Services
                 Return _all.Contains(filePath)
             End Function
 
-            ''' <summary>Alle Dateien des Ordners; nur unter der Sperre des Stapels lesen.</summary>
-            Friend ReadOnly Property Files As IEnumerable(Of String)
-                Get
-                    Return _all
-                End Get
-            End Property
-
             ''' <summary>Die Pfade mit diesem Stamm, als Kopie.</summary>
             Friend Function WithStem(stem As String) As List(Of String)
                 Dim paths As List(Of String) = Nothing
                 Return If(_byStem.TryGetValue(stem, paths), paths.ToList(), New List(Of String)())
             End Function
 
+            ''' <summary>Die Dateien, die nach dem Namen Duplikate aus darktable oder .dtdata des Bildes
+            ''' mit diesem Stamm sein koennen, als Kopie; entschieden wird mit
+            ''' DarktableDuplicateService.ExistingAmong.</summary>
+            Friend Function DarktableCandidates(imageStem As String) As List(Of String)
+                Dim paths As List(Of String) = Nothing
+                Return If(_darktableByStem.TryGetValue(imageStem, paths), paths.ToList(), New List(Of String)())
+            End Function
+
+            ''' <summary>Die Dateien, die nach dem Namen .rrdata oder .rrhistory des Bildes mit diesem
+            ''' Dateinamen sein koennen, als Kopie; entschieden wird mit RrdataSidecarService.ExistingFor.</summary>
+            Friend Function RrdataCandidates(imageName As String) As List(Of String)
+                Dim paths As List(Of String) = Nothing
+                Return If(_rrdataByImageName.TryGetValue(imageName, paths), paths.ToList(), New List(Of String)())
+            End Function
+
+            ''' <summary>Liegt ein Bild dieses Dateinamens im Ordner? Stamm nach PathIdentity, Endung in
+            ''' beliebiger Schreibweise, wie DarktableDuplicateService es fuer das echte Bild verlangt.</summary>
+            Friend Function HasImageNamed(fileName As String) As Boolean
+                Dim paths As List(Of String) = Nothing
+                If Not _byStem.TryGetValue(Path.GetFileNameWithoutExtension(fileName), paths) Then Return False
+                Dim extension = Path.GetExtension(fileName)
+                Return paths.Any(Function(p) String.Equals(Path.GetExtension(p), extension, StringComparison.OrdinalIgnoreCase))
+            End Function
+
             Friend Sub Add(filePath As String)
                 If Not _all.Add(filePath) Then Return
-                Dim stem = Path.GetFileNameWithoutExtension(filePath)
-                Dim paths As List(Of String) = Nothing
-                If Not _byStem.TryGetValue(stem, paths) Then
-                    paths = New List(Of String)()
-                    _byStem(stem) = paths
-                End If
-                paths.Add(filePath)
+                AddTo(_byStem, Path.GetFileNameWithoutExtension(filePath), filePath)
+                Dim name = Path.GetFileName(filePath)
+                For Each imageStem In DarktableDuplicateService.ImageStemsFor(name)
+                    AddTo(_darktableByStem, imageStem, filePath)
+                Next
+                For Each imageName In RrdataSidecarService.ImageNamesFor(name)
+                    AddTo(_rrdataByImageName, imageName, filePath)
+                Next
             End Sub
 
             Friend Sub Remove(filePath As String)
                 If Not _all.Remove(filePath) Then Return
+                RemoveFrom(_byStem, Path.GetFileNameWithoutExtension(filePath), filePath)
+                Dim name = Path.GetFileName(filePath)
+                For Each imageStem In DarktableDuplicateService.ImageStemsFor(name)
+                    RemoveFrom(_darktableByStem, imageStem, filePath)
+                Next
+                For Each imageName In RrdataSidecarService.ImageNamesFor(name)
+                    RemoveFrom(_rrdataByImageName, imageName, filePath)
+                Next
+            End Sub
+
+            Private Shared Sub AddTo(index As Dictionary(Of String, List(Of String)), key As String, filePath As String)
                 Dim paths As List(Of String) = Nothing
-                If _byStem.TryGetValue(Path.GetFileNameWithoutExtension(filePath), paths) Then
+                If Not index.TryGetValue(key, paths) Then
+                    paths = New List(Of String)()
+                    index(key) = paths
+                End If
+                paths.Add(filePath)
+            End Sub
+
+            Private Shared Sub RemoveFrom(index As Dictionary(Of String, List(Of String)), key As String, filePath As String)
+                Dim paths As List(Of String) = Nothing
+                If index.TryGetValue(key, paths) Then
                     paths.RemoveAll(Function(p) String.Equals(p, filePath, PathIdentity.Comparison))
                 End If
             End Sub
