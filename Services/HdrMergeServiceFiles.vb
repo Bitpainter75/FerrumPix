@@ -172,7 +172,8 @@ Namespace Services
                                    Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
                                    Optional cancellation As CancellationToken = Nothing,
                                    Optional targetPath As String = Nothing,
-                                   Optional adoptSources As Boolean = True) As HdrMergeOutcome
+                                   Optional adoptSources As Boolean = True,
+                                   Optional loadFrame As Func(Of String, LinearDngImage) = Nothing) As HdrMergeOutcome
             Dim outcome As New HdrMergeOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -189,7 +190,7 @@ Namespace Services
             Dim frames = paths.Select(Function(p) New HdrMergeFrame With {
                 .Path = p, .ExposureSeconds = infoByPath(p).ExposureSeconds,
                 .Aperture = infoByPath(p).Aperture, .Iso = infoByPath(p).Iso,
-                .Load = Function() RawDecodeService.TryDecodeCameraRgb(p)}).ToList()
+                .Load = If(loadFrame Is Nothing, Function() RawDecodeService.TryDecodeCameraRgb(p), Function() loadFrame(p))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
                 Dim result = Merge(frames, referenceIndex, options, progress, cancellation)

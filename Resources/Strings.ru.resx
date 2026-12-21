@@ -14866,4 +14866,19 @@
   <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
     <value>Пипетка: щелчок по результату выбирает снимок, который вносит там больше всего (также ALT и щелчок)</value>
   </data>
+  <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
+    <value>Объединяются {0} из {1} снимков</value>
+  </data>
+  <data name="Aufnahme_mitrechnen_ohne_Haken_bleibt_sie_drau_e_88a8459e" xml:space="preserve">
+    <value>Учитывать снимок; без отметки он не участвует, остальные заново не выравниваются</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_schnell_in_kleiner_Gr_e_zum_a6116f69" xml:space="preserve">
+    <value>Быстро рассчитывает результат в малом размере для проверки. Сохранить можно только полный расчёт.</value>
+  </data>
+  <data name="Vorschau_0_x_1_Punkte_21fceb55" xml:space="preserve">
+    <value>Превью, {0} x {1} пикселей</value>
+  </data>
+  <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
+    <value>Превью в малом размере. Для файла: Объединить.</value>
+  </data>
 </root>

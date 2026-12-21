@@ -14866,4 +14866,19 @@
   <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
     <value>Kapátko: klepnutí na výsledek vybere snímek, který tam přispívá nejvíc (také ALT a klepnutí)</value>
   </data>
+  <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
+    <value>Slučuje se {0} z {1} snímků</value>
+  </data>
+  <data name="Aufnahme_mitrechnen_ohne_Haken_bleibt_sie_drau_e_88a8459e" xml:space="preserve">
+    <value>Zahrnout snímek; bez zaškrtnutí zůstane mimo a ostatní se znovu nezarovnávají</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_schnell_in_kleiner_Gr_e_zum_a6116f69" xml:space="preserve">
+    <value>Rychle vypočítá výsledek v malé velikosti pro kontrolu. Uložit lze jen úplný výpočet.</value>
+  </data>
+  <data name="Vorschau_0_x_1_Punkte_21fceb55" xml:space="preserve">
+    <value>Náhled, {0} x {1} pixelů</value>
+  </data>
+  <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
+    <value>Náhled v malé velikosti. Pro soubor: Sloučit.</value>
+  </data>
 </root>

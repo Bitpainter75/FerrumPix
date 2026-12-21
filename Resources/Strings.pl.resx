@@ -14866,4 +14866,19 @@
   <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
     <value>Pipeta: kliknięcie w wynik wybiera zdjęcie, które wnosi tam najwięcej (także ALT i kliknięcie)</value>
   </data>
+  <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
+    <value>Łączonych jest {0} z {1} zdjęć</value>
+  </data>
+  <data name="Aufnahme_mitrechnen_ohne_Haken_bleibt_sie_drau_e_88a8459e" xml:space="preserve">
+    <value>Uwzględnij zdjęcie; bez zaznaczenia zostaje pominięte, a pozostałe nie są ponownie wyrównywane</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_schnell_in_kleiner_Gr_e_zum_a6116f69" xml:space="preserve">
+    <value>Szybko oblicza wynik w małym rozmiarze do sprawdzenia. Zapisać można tylko pełne przeliczenie.</value>
+  </data>
+  <data name="Vorschau_0_x_1_Punkte_21fceb55" xml:space="preserve">
+    <value>Podgląd, {0} x {1} pikseli</value>
+  </data>
+  <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
+    <value>Podgląd w małym rozmiarze. Dla pliku: Połącz.</value>
+  </data>
 </root>

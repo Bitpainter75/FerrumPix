@@ -14870,4 +14870,19 @@
   <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
     <value>스포이트: 결과를 클릭하면 그 위치에서 가장 많이 기여하는 사진을 선택합니다(ALT와 클릭도 가능)</value>
   </data>
+  <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
+    <value>{1}장 중 {0}장의 사진을 병합합니다</value>
+  </data>
+  <data name="Aufnahme_mitrechnen_ohne_Haken_bleibt_sie_drau_e_88a8459e" xml:space="preserve">
+    <value>이 사진 포함; 체크하지 않으면 제외되며 나머지는 다시 정렬되지 않습니다</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_schnell_in_kleiner_Gr_e_zum_a6116f69" xml:space="preserve">
+    <value>확인용으로 작은 크기로 결과를 빠르게 계산합니다. 전체 계산만 저장할 수 있습니다.</value>
+  </data>
+  <data name="Vorschau_0_x_1_Punkte_21fceb55" xml:space="preserve">
+    <value>미리보기, {0} x {1} 픽셀</value>
+  </data>
+  <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
+    <value>작은 크기의 미리보기입니다. 파일은 병합으로 만듭니다.</value>
+  </data>
 </root>

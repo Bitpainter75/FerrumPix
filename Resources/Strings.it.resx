@@ -14826,4 +14826,19 @@
   <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
     <value>Contagocce: un clic sul risultato sceglie lo scatto che lì contribuisce di più (anche ALT e clic)</value>
   </data>
+  <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
+    <value>Si uniscono {0} scatti su {1}</value>
+  </data>
+  <data name="Aufnahme_mitrechnen_ohne_Haken_bleibt_sie_drau_e_88a8459e" xml:space="preserve">
+    <value>Includi lo scatto; senza segno di spunta resta fuori e gli altri non vengono riallineati</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_schnell_in_kleiner_Gr_e_zum_a6116f69" xml:space="preserve">
+    <value>Calcola il risultato rapidamente in piccolo, per controllare. Si può salvare solo un calcolo completo.</value>
+  </data>
+  <data name="Vorschau_0_x_1_Punkte_21fceb55" xml:space="preserve">
+    <value>Anteprima, {0} x {1} pixel</value>
+  </data>
+  <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
+    <value>Anteprima in piccolo. Per il file, Unisci.</value>
+  </data>
 </root>

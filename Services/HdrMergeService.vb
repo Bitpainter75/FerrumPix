@@ -30,6 +30,10 @@ Namespace Services
         Public Property AlignShift As Boolean = True
         ''' <summary>Wie weit ausgerichtet wird (nur mit <see cref="AlignShift"/>).</summary>
         Public Property Alignment As HdrAlignment = HdrAlignment.Full
+        ''' <summary>Ausrichtungen aus einem frueheren Lauf je Pfad (Verschiebung, Abbildung, umgerechnet
+        ''' ja oder nein), in Punkten dieses Laufs. Eine Aufnahme mit Eintrag wird nicht neu gesucht; so
+        ''' geht Ausschliessen ohne neues Ausrichten der uebrigen (Plan ZUSAMMENFUEGEN.md, Stufe V3).</summary>
+        Public Property KnownAlignments As IReadOnlyDictionary(Of String, HdrFrameReport)
     End Class
 
     ''' <summary>Wie weit eine Aufnahme ausgerichtet wird.</summary>
@@ -276,7 +280,28 @@ Namespace Services
 
                 progress?.Invoke(HdrMergeStage.Aligning, stepNumber, count)
                 Dim covered As Byte() = Nothing
-                If options.AlignShift Then
+                Dim known As HdrFrameReport = Nothing
+                If options.KnownAlignments IsNot Nothing AndAlso options.KnownAlignments.TryGetValue(If(frames(index).Path, ""), known) AndAlso known IsNot Nothing Then
+                    ' Ausrichtung aus einem frueheren Lauf: dieselben Werte, kein neues Suchen. Die
+                    ' Umrechnung und die Deckung folgen demselben Weg wie in AlignFrame.
+                    report.ShiftX = known.ShiftX
+                    report.ShiftY = known.ShiftY
+                    report.ShiftTrusted = known.ShiftTrusted
+                    report.ResidualX = known.ResidualX
+                    report.ResidualY = known.ResidualY
+                    report.Model = known.Model
+                    report.Transform = known.Transform
+                    report.CornerShift = known.CornerShift
+                    report.AlignmentFailed = known.AlignmentFailed
+                    report.Warped = known.Warped AndAlso known.Transform IsNot Nothing
+                    If report.Warped Then
+                        pixels = ImageAlignmentService.Warp(pixels, width, height, known.Transform, covered, parallel)
+                        saturated = SaturationMask(pixels, width, height, parallel)
+                        For i = 0 To covered.Length - 1
+                            If covered(i) = 0 Then saturated(i) = 1 : common(i) = 0
+                        Next
+                    End If
+                ElseIf options.AlignShift Then
                     Dim shift = EstimateShift(refPixels, pixels, width, height, startFactor, parallel)
                     report.ShiftTrusted = shift.Trusted
                     If shift.Trusted Then

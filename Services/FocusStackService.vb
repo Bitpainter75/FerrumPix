@@ -138,8 +138,20 @@ Namespace Services
         Public Shared Function Stack(frames As IReadOnlyList(Of HdrMergeFrame), referenceIndex As Integer,
                                      Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
                                      Optional cancellation As CancellationToken = Nothing,
-                                     Optional removeGhosts As Boolean = False) As FocusStackResult
+                                     Optional removeGhosts As Boolean = False,
+                                     Optional knownTransforms As IReadOnlyDictionary(Of String, Double()) = Nothing) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
+            ' Bekannte Abbildungen (Ausschliessen ohne neues Ausrichten, Plan Stufe V3) nur, wenn es sie
+            ' fuer JEDE Aufnahme ausser der Bezugsaufnahme gibt: die Kette richtet sonst eine Aufnahme
+            ' gegen eine Nachbarin aus, deren Ausrichtungsbild nie gebaut wurde.
+            If knownTransforms IsNot Nothing Then
+                For i = 0 To frames.Count - 1
+                    If i <> referenceIndex AndAlso Not knownTransforms.ContainsKey(If(frames(i).Path, "")) Then
+                        knownTransforms = Nothing
+                        Exit For
+                    End If
+                Next
+            End If
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
             Dim reports = Enumerable.Range(0, count).Select(Function(i) New FocusStackFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
@@ -283,14 +295,21 @@ Namespace Services
                 Dim report = reports(index)
 
                 progress?.Invoke(HdrMergeStage.Aligning, stepNumber, count)
-                Dim frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
-                Dim aligned = ImageAlignmentService.Align(previousAlignment, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
+                Dim frameAlignment As AlignmentImage = Nothing
                 Dim transform = previousTransform
-                If aligned.Converged Then
-                    report.Model = aligned.Model
-                    transform = ImageAlignmentService.Compose(previousTransform, aligned.Transform)
+                Dim knownTransform As Double() = Nothing
+                If knownTransforms IsNot Nothing AndAlso knownTransforms.TryGetValue(If(frames(index).Path, ""), knownTransform) AndAlso knownTransform IsNot Nothing Then
+                    ' Abbildung aus einem frueheren Lauf, schon ueber die Kette verkettet.
+                    transform = knownTransform
                 Else
-                    report.AlignmentFailed = True
+                    frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
+                    Dim aligned = ImageAlignmentService.Align(previousAlignment, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
+                    If aligned.Converged Then
+                        report.Model = aligned.Model
+                        transform = ImageAlignmentService.Compose(previousTransform, aligned.Transform)
+                    Else
+                        report.AlignmentFailed = True
+                    End If
                 End If
                 report.Transform = transform
                 report.Scale = Math.Sqrt(Math.Abs(transform(0) * transform(4) - transform(1) * transform(3)))
@@ -658,7 +677,9 @@ Namespace Services
                                    Optional cancellation As CancellationToken = Nothing,
                                    Optional targetPath As String = Nothing,
                                    Optional removeGhosts As Boolean = False,
-                                   Optional adoptSources As Boolean = True) As FocusStackOutcome
+                                   Optional adoptSources As Boolean = True,
+                                   Optional loadFrame As Func(Of String, LinearDngImage) = Nothing,
+                                   Optional knownTransforms As IReadOnlyDictionary(Of String, Double()) = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -671,10 +692,11 @@ Namespace Services
                 DiagnosticLogService.LogAlways("FocusStack", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
             End If
-            Dim frames = paths.Select(Function(p) New HdrMergeFrame With {.Path = p, .Load = Function() RawDecodeService.TryDecodeCameraRgb(p)}).ToList()
+            Dim frames = paths.Select(Function(p) New HdrMergeFrame With {.Path = p,
+                .Load = If(loadFrame Is Nothing, Function() RawDecodeService.TryDecodeCameraRgb(p), Function() loadFrame(p))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownTransforms)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()

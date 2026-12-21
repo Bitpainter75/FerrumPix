@@ -14866,4 +14866,19 @@
   <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
     <value>Pipetti: napsautus tulokseen valitsee kuvan, joka vaikuttaa siinä eniten (myös ALT ja napsautus)</value>
   </data>
+  <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
+    <value>{0}/{1} kuvaa yhdistetään</value>
+  </data>
+  <data name="Aufnahme_mitrechnen_ohne_Haken_bleibt_sie_drau_e_88a8459e" xml:space="preserve">
+    <value>Ota kuva mukaan; ilman valintaa se jää pois, eikä muita kohdisteta uudelleen</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_schnell_in_kleiner_Gr_e_zum_a6116f69" xml:space="preserve">
+    <value>Laskee tuloksen nopeasti pienessä koossa tarkistusta varten. Vain täyden laskennan voi tallentaa.</value>
+  </data>
+  <data name="Vorschau_0_x_1_Punkte_21fceb55" xml:space="preserve">
+    <value>Esikatselu, {0} x {1} pikseliä</value>
+  </data>
+  <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
+    <value>Esikatselu pienessä koossa. Tiedostoa varten: Yhdistä.</value>
+  </data>
 </root>

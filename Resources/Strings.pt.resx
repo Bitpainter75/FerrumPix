@@ -14825,4 +14825,19 @@
   <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
     <value>Conta-gotas: um clique no resultado escolhe a fotografia que mais contribui aí (também ALT e clique)</value>
   </data>
+  <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
+    <value>São juntadas {0} de {1} fotografias</value>
+  </data>
+  <data name="Aufnahme_mitrechnen_ohne_Haken_bleibt_sie_drau_e_88a8459e" xml:space="preserve">
+    <value>Incluir a fotografia; sem o visto fica de fora e as outras não são alinhadas de novo</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_schnell_in_kleiner_Gr_e_zum_a6116f69" xml:space="preserve">
+    <value>Calcula o resultado rapidamente em tamanho pequeno, para verificar. Só um cálculo completo pode ser guardado.</value>
+  </data>
+  <data name="Vorschau_0_x_1_Punkte_21fceb55" xml:space="preserve">
+    <value>Pré-visualização, {0} x {1} píxeis</value>
+  </data>
+  <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
+    <value>Pré-visualização em tamanho pequeno. Para o ficheiro, Juntar.</value>
+  </data>
 </root>

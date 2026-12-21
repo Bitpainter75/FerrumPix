@@ -39,11 +39,34 @@ Namespace ViewModels
         Private _offsetText As String = ""
         Private _thumbnail As Bitmap
         Private ReadOnly _onChosen As Action(Of MergeShotRow)
+        Private ReadOnly _onIncludedChanged As Action(Of MergeShotRow)
+        Private _isIncluded As Boolean = True
 
-        Public Sub New(source As HdrSourceInfo, number As Integer, onChosen As Action(Of MergeShotRow))
+        Public Sub New(source As HdrSourceInfo, number As Integer, onChosen As Action(Of MergeShotRow),
+                       Optional onIncludedChanged As Action(Of MergeShotRow) = Nothing)
             Me.Source = source
             Me.Number = number
             _onChosen = onChosen
+            _onIncludedChanged = onIncludedChanged
+        End Sub
+
+        ''' <summary>Rechnet diese Aufnahme mit? Ausschliessen geht ohne Rueckfrage und ohne neues
+        ''' Ausrichten der uebrigen (Stufe V3); die Bezugsaufnahme rechnet immer mit.</summary>
+        Public Property IsIncluded As Boolean
+            Get
+                Return _isIncluded
+            End Get
+            Set(value As Boolean)
+                If _isIncluded = value Then Return
+                Me.RaiseAndSetIfChanged(_isIncluded, value)
+                _onIncludedChanged?.Invoke(Me)
+            End Set
+        End Property
+
+        Friend Sub SetIncludedQuietly(value As Boolean)
+            If _isIncluded = value Then Return
+            _isIncluded = value
+            Me.RaisePropertyChanged(NameOf(IsIncluded))
         End Sub
 
         Public ReadOnly Property Source As HdrSourceInfo
@@ -244,6 +267,7 @@ Namespace ViewModels
             SetLayoutCommand = ReactiveCommand.Create(Of String)(Sub(name) SetLayout(name))
             ToggleOriginOverlayCommand = ReactiveCommand.Create(Sub() ShowOriginOverlay = Not ShowOriginOverlay)
             ToggleSecondOverlayCommand = ReactiveCommand.Create(Sub() ShowSecondOverlay = Not ShowSecondOverlay)
+            PreviewCommand = ReactiveCommand.Create(Sub() StartPreview())
             ToggleGhostOverlayCommand = ReactiveCommand.Create(Sub() ShowGhostOverlay = Not ShowGhostOverlay)
             ToggleSaturationCommand = ReactiveCommand.Create(Sub() ShowSaturation = Not ShowSaturation)
             TogglePipetteCommand = ReactiveCommand.Create(Sub() IsPipetteActive = Not IsPipetteActive)
@@ -390,7 +414,8 @@ Namespace ViewModels
         Public ReadOnly Property CanMerge As Boolean
             Get
                 Return Not _isRunning AndAlso _check IsNot Nothing AndAlso _check.CanMerge AndAlso
-                       Rows.Any(Function(r) r.IsReference) AndAlso _firstSource.Length > 0
+                       Rows.Any(Function(r) r.IsReference) AndAlso _firstSource.Length > 0 AndAlso
+                       Rows.Where(Function(r) r.IsIncluded).Count() >= 2
             End Get
         End Property
 
@@ -547,6 +572,7 @@ Namespace ViewModels
         Public ReadOnly Property ResultCaption As String
             Get
                 If _resultPixelWidth <= 0 OrElse _resultPixelHeight <= 0 Then Return LocalizationService.T("Ergebnis")
+                If _isPreviewResult Then Return String.Format(LocalizationService.T("Vorschau, {0} x {1} Punkte"), _resultPixelWidth, _resultPixelHeight)
                 Return String.Format(LocalizationService.T("Ergebnis, {0} x {1} Punkte"), _resultPixelWidth, _resultPixelHeight)
             End Get
         End Property
@@ -581,7 +607,7 @@ Namespace ViewModels
 
         Public ReadOnly Property CanSave As Boolean
             Get
-                Return _hasUnsavedResult AndAlso Not _isRunning AndAlso _workResultPath.Length > 0
+                Return _hasUnsavedResult AndAlso Not _isRunning AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0
             End Get
         End Property
 
@@ -786,10 +812,16 @@ Namespace ViewModels
             _check = check
             Rows.Clear()
             ClearShotCache()
+            SyncLock _previewFramesLock
+                _previewFrames.Clear()
+            End SyncLock
+            _fullHdr.Clear()
+            _fullStack.Clear()
+            _fullReference = ""
             ShotBitmap = Nothing
             Dim number = 1
             For Each source In check.Sources
-                Rows.Add(New MergeShotRow(source, number, AddressOf OnReferenceChosen))
+                Rows.Add(New MergeShotRow(source, number, AddressOf OnReferenceChosen, AddressOf OnIncludedChanged))
                 number += 1
             Next
             For i = 0 To Rows.Count - 1
@@ -844,6 +876,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(AreToolLabelsVisible))
             Me.RaisePropertyChanged(NameOf(ToolSidebarWidth))
             Me.RaisePropertyChanged(NameOf(ToolSidebarReservedWidth))
+            Me.RaisePropertyChanged(NameOf(IncludedCountText))
         End Sub
 
         ''' <summary>Die kleinen Bilder der Liste aus dem Kachelspeicher, eins nach dem anderen im
@@ -872,7 +905,11 @@ Namespace ViewModels
             For Each row In Rows
                 If row IsNot chosen Then row.SetReferenceQuietly(False)
             Next
+            ' Die Bezugsaufnahme rechnet immer mit.
+            chosen.SetIncludedQuietly(True)
+            Me.RaisePropertyChanged(NameOf(IncludedCountText))
             UpdateReferenceTexts()
+            SchedulePreviewRefresh()
             Me.RaisePropertyChanged(NameOf(CanMerge))
             Me.RaisePropertyChanged(NameOf(ShotCaption))
             ' Bei HDR haengt die Helligkeit links an der Bezugsaufnahme.
@@ -1107,14 +1144,24 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Rechnet das Ergebnis in den Zwischenordner, mit Fortschritt und Abbruch in der
-        ''' Ansicht, und zeigt es danach rechts. True, wenn ein Ergebnis bereitsteht.</summary>
-        Public Async Function RunAsync() As Task(Of Boolean)
+        ''' Ansicht, und zeigt es danach rechts. True, wenn ein Ergebnis bereitsteht.
+        '''
+        ''' Mit <paramref name="preview"/> die schnelle Vorschau (Stufe V3): dieselbe Rechnung an den
+        ''' verkleinerten Aufnahmen (<see cref="MergePreviewFrames"/>), die ein voller Lauf schon
+        ''' mitgenommen hat oder die einmal entwickelt und dann gehalten werden. Eine Vorschau laesst sich
+        ''' nicht speichern. Gerechnet werden nur die Aufnahmen, die nicht ausgeschlossen sind; liegen die
+        ''' Ausrichtungen eines vollen Laufs mit derselben Bezugsaufnahme vor, werden sie uebernommen
+        ''' statt neu gesucht.</summary>
+        Public Async Function RunAsync(Optional preview As Boolean = False) As Task(Of Boolean)
             If Not CanMerge Then Return False
             Dim reference = Rows.First(Function(r) r.IsReference).Source.Path
-            Dim paths = _paths.ToList()
+            Dim paths = IncludedPaths()
             Dim focusStack = IsFocusStack
             Dim removeGhosts = _removeGhosts
             Dim suffix = FileSuffix
+            Dim loader = If(preview, New Func(Of String, LinearDngImage)(AddressOf LoadPreviewFrame), New Func(Of String, LinearDngImage)(AddressOf LoadFullFrameAndKeep))
+            Dim knownHdr = KnownHdrAlignments(reference, paths, preview)
+            Dim knownStack = KnownStackTransforms(reference, paths, preview)
             DiscardResult()
             StatusText = ""
             Using cancel As New CancellationTokenSource()
@@ -1154,7 +1201,8 @@ Namespace ViewModels
                     Dim note = ""
                     Dim cancelled As Boolean
                     If focusStack Then
-                        Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts, adoptSources:=False))
+                        Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
+                                                                                     adoptSources:=False, loadFrame:=loader, knownTransforms:=knownStack))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -1168,8 +1216,9 @@ Namespace ViewModels
                             MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
                         End If
                     Else
-                        Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts}
-                        Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget, adoptSources:=False))
+                        Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts, .KnownAlignments = knownHdr}
+                        Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
+                                                                                   adoptSources:=False, loadFrame:=loader))
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastHdr = outcome
                         success = outcome.Success
@@ -1207,8 +1256,14 @@ Namespace ViewModels
                     ResultPixelWidth = width
                     ResultPixelHeight = height
                     ResultNoteText = note
+                    IsPreviewResult = preview
                     HasUnsavedResult = True
-                    StatusText = LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme.")
+                    If preview Then
+                        StatusText = LocalizationService.T("Vorschau in kleiner Größe. Für die Datei Zusammenfügen.")
+                    Else
+                        StatusText = LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme.")
+                        RememberFullAlignments(reference, width, height)
+                    End If
                     ' Links jetzt so ausgerichtet, wie der Rechenkern die Aufnahme gelegt hat.
                     If _selectedRow IsNot Nothing Then
                         Dim ignored = LoadShotPreviewAsync(_selectedRow)
@@ -1222,6 +1277,185 @@ Namespace ViewModels
                 End Try
             End Using
         End Function
+
+        ' ── Schnelle Vorschau und Ausschliessen (Stufe V3) ──────────────────────
+
+        ''' <summary>Die verkleinerten Aufnahmen je Pfad, einmal entwickelt und fuer weitere Vorschauen
+        ''' gehalten (bei 50 Aufnahmen in 1024 Punkten rund 400 MB). Der Rechenkern laeuft auf einem
+        ''' Hintergrundfaden, deshalb unter Sperre.</summary>
+        Private ReadOnly _previewFrames As New Dictionary(Of String, LinearDngImage)(StringComparer.Ordinal)
+        Private ReadOnly _previewFramesLock As New Object()
+
+        ''' <summary>Die Ausrichtungen des letzten vollen Laufs, zum Wiederverwenden beim Ausschliessen
+        ''' und fuer die Vorschau. Gilt nur fuer dieselbe Art und Bezugsaufnahme.</summary>
+        Private _fullReference As String = ""
+        Private _fullKind As MergeKind
+        Private _fullWidth, _fullHeight As Integer
+        Private ReadOnly _fullHdr As New Dictionary(Of String, HdrFrameReport)(StringComparer.Ordinal)
+        Private ReadOnly _fullStack As New Dictionary(Of String, Double())(StringComparer.Ordinal)
+
+        Private _isPreviewResult As Boolean
+        Private _previewRefresh As CancellationTokenSource
+
+        ''' <summary>Das Ergebnis rechts ist eine Vorschau in kleiner Groesse; Speichern braucht den
+        ''' vollen Lauf.</summary>
+        Public Property IsPreviewResult As Boolean
+            Get
+                Return _isPreviewResult
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isPreviewResult, value)
+                Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(ResultCaption))
+            End Set
+        End Property
+
+        Public ReadOnly Property PreviewCommand As ICommand
+
+        Private Async Sub StartPreview()
+            Try
+                Await RunAsync(preview:=True)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.Preview", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Die Pfade der Aufnahmen, die mitgerechnet werden, in der Reihenfolge der Quellen.</summary>
+        Public Function IncludedPaths() As List(Of String)
+            Dim excluded = New HashSet(Of String)(Rows.Where(Function(r) Not r.IsIncluded).Select(Function(r) r.Source.Path), StringComparer.Ordinal)
+            Return _paths.Where(Function(p) Not excluded.Contains(p)).ToList()
+        End Function
+
+        ''' <summary>Laedt eine Aufnahme voll fuer den Rechenkern und behaelt nebenbei ihre verkleinerte
+        ''' Fassung fuer spaetere Vorschauen.</summary>
+        Private Function LoadFullFrameAndKeep(path As String) As LinearDngImage
+            Dim image = RawDecodeService.TryDecodeCameraRgb(path)
+            If image Is Nothing Then Return Nothing
+            SyncLock _previewFramesLock
+                If Not _previewFrames.ContainsKey(path) Then
+                    _previewFrames(path) = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
+                End If
+            End SyncLock
+            Return image
+        End Function
+
+        ''' <summary>Die verkleinerte Aufnahme fuer die Vorschau: aus dem Speicher oder einmal entwickelt.
+        ''' Immer eine eigene Kopie, der Rechenkern verbraucht die Punkte.</summary>
+        Private Function LoadPreviewFrame(path As String) As LinearDngImage
+            Dim small As LinearDngImage = Nothing
+            SyncLock _previewFramesLock
+                _previewFrames.TryGetValue(path, small)
+            End SyncLock
+            If small Is Nothing Then
+                Dim image = RawDecodeService.TryDecodeCameraRgb(path)
+                If image Is Nothing Then Return Nothing
+                small = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
+                If small Is Nothing Then Return Nothing
+                SyncLock _previewFramesLock
+                    _previewFrames(path) = small
+                End SyncLock
+            End If
+            Return MergePreviewFrames.Copy(small)
+        End Function
+
+        ''' <summary>Liegen die verkleinerten Fassungen aller mitgerechneten Aufnahmen schon vor? Dann
+        ''' kostet eine Vorschau keinen Decode.</summary>
+        Public Function HasAllPreviewFrames() As Boolean
+            Dim paths = IncludedPaths()
+            SyncLock _previewFramesLock
+                Return paths.Count > 0 AndAlso paths.All(Function(p) _previewFrames.ContainsKey(p))
+            End SyncLock
+        End Function
+
+        Private Function PreviewFactor() As Integer
+            Return MergePreviewFrames.FactorFor(_fullWidth, _fullHeight)
+        End Function
+
+        ''' <summary>Die HDR-Ausrichtungen des letzten vollen Laufs fuer diese Aufnahmen, bei der
+        ''' Vorschau ins kleine Raster umgerechnet; Nothing, wenn keine passen.</summary>
+        Private Function KnownHdrAlignments(reference As String, paths As IEnumerable(Of String), preview As Boolean) As IReadOnlyDictionary(Of String, HdrFrameReport)
+            If _fullKind <> MergeKind.Hdr OrElse Not String.Equals(_fullReference, reference, StringComparison.Ordinal) OrElse _fullHdr.Count = 0 Then Return Nothing
+            Dim result As New Dictionary(Of String, HdrFrameReport)(StringComparer.Ordinal)
+            For Each p In paths
+                Dim report As HdrFrameReport = Nothing
+                If p = reference OrElse Not _fullHdr.TryGetValue(p, report) Then Continue For
+                result(p) = If(preview, MergePreviewFrames.HdrToPreview(report, PreviewFactor()), report)
+            Next
+            Return If(result.Count = 0, Nothing, result)
+        End Function
+
+        ''' <summary>Die Abbildungen des letzten vollen Fokusstapels fuer diese Aufnahmen (der Kern nimmt
+        ''' sie nur, wenn es sie fuer alle gibt), bei der Vorschau ins kleine Raster umgerechnet.</summary>
+        Private Function KnownStackTransforms(reference As String, paths As IEnumerable(Of String), preview As Boolean) As IReadOnlyDictionary(Of String, Double())
+            If _fullKind <> MergeKind.FocusStack OrElse Not String.Equals(_fullReference, reference, StringComparison.Ordinal) OrElse _fullStack.Count = 0 Then Return Nothing
+            Dim result As New Dictionary(Of String, Double())(StringComparer.Ordinal)
+            For Each p In paths
+                Dim transform As Double() = Nothing
+                If p = reference OrElse Not _fullStack.TryGetValue(p, transform) Then Continue For
+                result(p) = If(preview, MergePreviewFrames.ToPreview(transform, PreviewFactor()), transform)
+            Next
+            Return If(result.Count = 0, Nothing, result)
+        End Function
+
+        ''' <summary>Merkt die Ausrichtungen eines vollen Laufs. Was schon bekannt ist, bleibt; neu
+        ''' gerechnete kommen dazu, damit spaeter auch eine wieder aufgenommene Aufnahme passt.</summary>
+        Private Sub RememberFullAlignments(reference As String, width As Integer, height As Integer)
+            Dim kind = _kind
+            If kind <> _fullKind OrElse Not String.Equals(reference, _fullReference, StringComparison.Ordinal) Then
+                _fullHdr.Clear()
+                _fullStack.Clear()
+            End If
+            _fullKind = kind
+            _fullReference = reference
+            _fullWidth = width
+            _fullHeight = height
+            If kind = MergeKind.Hdr Then
+                For Each report In If(_lastHdr?.Result?.Frames, New List(Of HdrFrameReport)())
+                    If Not String.Equals(report.Path, reference, StringComparison.Ordinal) Then _fullHdr(report.Path) = report
+                Next
+            Else
+                For Each report In If(_lastStack?.Result?.Frames, New List(Of FocusStackFrameReport)())
+                    If Not String.Equals(report.Path, reference, StringComparison.Ordinal) AndAlso report.Transform IsNot Nothing Then _fullStack(report.Path) = report.Transform
+                Next
+            End If
+        End Sub
+
+        ''' <summary>Nach Ausschliessen oder neuer Bezugsaufnahme: liegt schon ein Ergebnis vor und sind
+        ''' alle verkleinerten Aufnahmen da, rechnet die Vorschau kurz danach von selbst neu (ohne Decode,
+        ''' Ausrichtungen aus dem vollen Lauf). Sonst bleibt es beim Knopf.</summary>
+        Private Async Sub SchedulePreviewRefresh()
+            Try
+                _previewRefresh?.Cancel()
+                If Not HasResult OrElse _isRunning OrElse Not CanMerge OrElse Not HasAllPreviewFrames() Then Return
+                Dim token As New CancellationTokenSource()
+                _previewRefresh = token
+                Await Task.Delay(300)
+                If token.IsCancellationRequested OrElse _isRunning OrElse Not CanMerge Then Return
+                Await RunAsync(preview:=True)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.PreviewRefresh", ex)
+            End Try
+        End Sub
+
+        Private Sub OnIncludedChanged(row As MergeShotRow)
+            ' Die Bezugsaufnahme rechnet immer mit.
+            If row.IsReference AndAlso Not row.IsIncluded Then
+                row.SetIncludedQuietly(True)
+                Return
+            End If
+            Me.RaisePropertyChanged(NameOf(CanMerge))
+            Me.RaisePropertyChanged(NameOf(IncludedCountText))
+            SchedulePreviewRefresh()
+        End Sub
+
+        ''' <summary>"n von m Aufnahmen", sobald eine ausgeschlossen ist; sonst leer.</summary>
+        Public ReadOnly Property IncludedCountText As String
+            Get
+                Dim included = Rows.Where(Function(r) r.IsIncluded).Count()
+                If included = Rows.Count Then Return ""
+                Return String.Format(LocalizationService.T("{0} von {1} Aufnahmen werden zusammengefügt"), included, Rows.Count)
+            End Get
+        End Property
 
         ''' <summary>Setzt in der Liste den Hinweis an den Aufnahmen, deren Ausrichtung unsicher blieb,
         ''' und nimmt ihn an allen anderen weg.</summary>
@@ -1613,6 +1847,7 @@ Namespace ViewModels
             ResultNoteText = ""
             _workResultPath = ""
             HasUnsavedResult = False
+            IsPreviewResult = False
             _lastHdr = Nothing
             _lastStack = Nothing
             For Each row In Rows

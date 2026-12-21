@@ -14870,4 +14870,19 @@
   <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
     <value>ड्रॉपर: परिणाम पर क्लिक करने से वह शॉट चुना जाता है जो वहाँ सबसे अधिक योगदान देता है (ALT और क्लिक से भी)</value>
   </data>
+  <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
+    <value>{1} में से {0} शॉट मिलाए जाते हैं</value>
+  </data>
+  <data name="Aufnahme_mitrechnen_ohne_Haken_bleibt_sie_drau_e_88a8459e" xml:space="preserve">
+    <value>शॉट शामिल करें; बिना निशान के वह बाहर रहता है, बाकी फिर से संरेखित नहीं होते</value>
+  </data>
+  <data name="Rechnet_das_Ergebnis_schnell_in_kleiner_Gr_e_zum_a6116f69" xml:space="preserve">
+    <value>जाँच के लिए परिणाम को छोटे आकार में जल्दी बनाता है। केवल पूरी गणना सहेजी जा सकती है।</value>
+  </data>
+  <data name="Vorschau_0_x_1_Punkte_21fceb55" xml:space="preserve">
+    <value>पूर्वावलोकन, {0} x {1} पिक्सेल</value>
+  </data>
+  <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
+    <value>छोटे आकार में पूर्वावलोकन। फ़ाइल के लिए मिलाएँ।</value>
+  </data>
 </root>

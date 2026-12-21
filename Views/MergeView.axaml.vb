@@ -57,6 +57,14 @@ Namespace Views
             AddHandler Me.DataContextChanged, AddressOf OnMergeDataContextChanged
         End Sub
 
+        ''' <summary>Zeilen der Liste entstehen aus einer Vorlage erst nach dem Sprachdurchlauf ueber das
+        ''' Fenster; jede uebersetzt ihren Teilbaum selbst (der Hinweis am Haken), wie in der
+        ''' Personenverwaltung.</summary>
+        Private Sub OnLocalizedItemAttachedToVisualTree(sender As Object, e As VisualTreeAttachmentEventArgs)
+            Dim itemRoot = TryCast(sender, Visual)
+            If itemRoot IsNot Nothing Then FerrumPix.Services.LocalizationService.ApplyToMaterialized(itemRoot)
+        End Sub
+
         Public Sub OnModeEntered() Implements IModeView.OnModeEntered
             Dispatcher.UIThread.Post(Sub() Me.Focus())
         End Sub
