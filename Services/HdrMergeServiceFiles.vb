@@ -254,6 +254,20 @@ Namespace Services
                     cancellation.ThrowIfCancellationRequested()
                     Return outcome
                 End If
+                ' Automatische Einstellungen als Startrezept (Fahrplan Punkt 1): dieselbe Messung wie der
+                ' Knopf im Editor und der Export (ImageProcessor.ApplyAutoAdjustmentsTo), an der eben
+                ' geschriebenen DNG. Danach noch einmal geschrieben, damit die eingebettete Vorschau das
+                ' Rezept zeigt, mit dem das Bild oeffnet.
+                If options IsNot Nothing AndAlso options.AutoStartRecipe Then
+                    cancellation.ThrowIfCancellationRequested()
+                    Dim auto = If(start?.Clone(), ImageAdjustments.ForUneditedRaw(target))
+                    ImageProcessor.ApplyAutoAdjustmentsTo(auto, target)
+                    start = auto
+                    If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
+                        cancellation.ThrowIfCancellationRequested()
+                        Return outcome
+                    End If
+                End If
                 outcome.Success = True
                 outcome.TargetPath = target
                 outcome.StartRecipe = start

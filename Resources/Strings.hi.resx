@@ -15041,4 +15041,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>शोर हटाना छोड़ा गया: संदर्भ शॉट पर्याप्त साफ़ है।</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>स्वचालित सेटिंग्स प्रारंभिक मान के रूप में</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>परिणाम संपादक में स्वचालित सुधार के मानों के साथ खुलता है, जो परिणाम पर मापे गए हैं। बंद: संदर्भ शॉट के संपादन के साथ, एक्सपोज़र के बिना</value>
+  </data>
 </root>

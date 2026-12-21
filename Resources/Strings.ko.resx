@@ -15041,4 +15041,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>노이즈 제거를 건너뛰었습니다: 기준 사진이 충분히 깨끗합니다.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>자동 설정을 시작값으로</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>결과는 결과에서 측정한 자동 보정 값으로 편집기에서 열립니다. 끔: 노출을 뺀 기준 사진의 편집으로 열립니다</value>
+  </data>
 </root>

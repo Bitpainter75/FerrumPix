@@ -15037,4 +15037,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>Odszumianie pominięte: zdjęcie odniesienia jest wystarczająco czyste.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>Ustawienia automatyczne jako wartości początkowe</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>Wynik otwiera się w edytorze z wartościami automatycznej poprawy zmierzonymi na wyniku. Wył.: z edycją zdjęcia odniesienia bez ekspozycji</value>
+  </data>
 </root>

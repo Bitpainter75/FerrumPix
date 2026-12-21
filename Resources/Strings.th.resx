@@ -15041,4 +15041,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>ข้ามการลดสัญญาณรบกวน: ภาพอ้างอิงสะอาดเพียงพอ</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>ใช้การตั้งค่าอัตโนมัติเป็นค่าเริ่มต้น</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>ผลลัพธ์จะเปิดในตัวแก้ไขด้วยค่าการปรับอัตโนมัติที่วัดจากผลลัพธ์ ปิด: ใช้การแก้ไขของภาพอ้างอิงโดยไม่มีการรับแสง</value>
+  </data>
 </root>

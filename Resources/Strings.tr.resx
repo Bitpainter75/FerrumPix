@@ -15041,4 +15041,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>Gürültü giderme atlandı: referans çekim yeterince temiz.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>Otomatik ayarlar başlangıç değerleri olarak</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>Sonuç, düzenleyicide sonuç üzerinde ölçülen otomatik iyileştirme değerleriyle açılır. Kapalı: referans çekimin düzenlemesiyle, pozlama olmadan</value>
+  </data>
 </root>

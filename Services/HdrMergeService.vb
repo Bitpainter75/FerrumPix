@@ -28,6 +28,9 @@ Namespace Services
         ''' (Verfahren und Staerke wie bei "DNG linear"); er kommt in die DNG, damit der Editor nicht noch
         ''' einmal entrauscht. Leer ohne.</summary>
         Public Property DenoiseNote As String = ""
+        ''' <summary>Das Startrezept bekommt die automatischen Einstellungen des Editors, gemessen am
+        ''' Ergebnis (Fahrplan Punkt 1); sonst das Rezept der Bezugsaufnahme ohne Belichtung.</summary>
+        Public Property AutoStartRecipe As Boolean
         ''' <summary>Bewegte Bereiche gegen die Bezugsaufnahme erkennen und dort nur sie nehmen.</summary>
         Public Property RemoveGhosts As Boolean
         ''' <summary>Eine Verschiebung je Aufnahme suchen und, wenn sie sicher ist, ausgleichen.</summary>

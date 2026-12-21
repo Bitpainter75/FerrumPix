@@ -14997,4 +14997,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>Riduzione rumore saltata: lo scatto di riferimento è abbastanza pulito.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>Impostazioni automatiche come valori iniziali</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>Il risultato si apre nell’editor con i valori del miglioramento automatico, misurati sul risultato. Disattivato: con le modifiche dello scatto di riferimento senza esposizione</value>
+  </data>
 </root>

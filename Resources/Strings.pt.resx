@@ -14996,4 +14996,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>Redução de ruído ignorada: a foto de referência está suficientemente limpa.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>Definições automáticas como valores iniciais</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>O resultado abre no editor com os valores da melhoria automática, medidos no resultado. Desligado: com a edição da foto de referência sem exposição</value>
+  </data>
 </root>

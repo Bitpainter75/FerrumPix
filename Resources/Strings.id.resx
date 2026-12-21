@@ -15041,4 +15041,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>Pengurangan derau dilewati: bidikan acuan sudah cukup bersih.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>Pengaturan otomatis sebagai nilai awal</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>Hasil terbuka di editor dengan nilai peningkatan otomatis, diukur pada hasil. Mati: dengan suntingan bidikan acuan tanpa eksposur</value>
+  </data>
 </root>

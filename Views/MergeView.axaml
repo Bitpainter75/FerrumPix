@@ -506,6 +506,14 @@
                                    IsVisible="{Binding IsResultOutdated}" />
                     </StackPanel>
                     <TextBlock Text="Optionen" FontWeight="SemiBold" />
+                    <!-- HDR: Startwerte per Automatik des Editors (Fahrplan Punkt 1), ab Werk an. -->
+                    <CheckBox x:Name="MergeAutoStartRecipe"
+                              IsChecked="{Binding AutoStartRecipe, Mode=TwoWay}"
+                              IsEnabled="{Binding IsIdle}"
+                              IsVisible="{Binding IsHdr}"
+                              ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
+                        <TextBlock Text="Automatische Einstellungen als Startwerte" />
+                    </CheckBox>
                     <!-- Zwei Schalter mit festem Hinweis statt einem gebundenen: der Baumdurchlauf der
                          Uebersetzung setzte einen gebundenen Hinweis fest. -->
                     <CheckBox IsChecked="{Binding RemoveGhosts, Mode=TwoWay}"

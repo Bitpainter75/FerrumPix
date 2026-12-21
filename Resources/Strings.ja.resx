@@ -15037,4 +15037,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>ノイズ除去を省略しました: 基準画像は十分にきれいです。</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>自動設定を初期値にする</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>結果は、結果で測定した自動補正の値でエディターに開きます。オフ: 露出を除いた基準画像の編集で開きます</value>
+  </data>
 </root>

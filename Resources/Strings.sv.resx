@@ -15037,4 +15037,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>Brusreducering hoppades över: referensbilden är tillräckligt ren.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>Automatiska inställningar som startvärden</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>Resultatet öppnas i redigeraren med värdena från den automatiska förbättringen, mätta på resultatet. Av: med redigeringen av referensbilden utan exponering</value>
+  </data>
 </root>

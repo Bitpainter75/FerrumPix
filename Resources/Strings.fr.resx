@@ -14997,4 +14997,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>Débruitage ignoré : la prise de référence est assez propre.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>Réglages automatiques comme valeurs de départ</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>Le résultat s’ouvre dans l’éditeur avec les valeurs de l’amélioration automatique, mesurées sur le résultat. Désactivé : avec les réglages de la prise de référence sans exposition</value>
+  </data>
 </root>

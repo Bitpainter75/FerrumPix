@@ -14995,4 +14995,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>已跳过降噪：参考照片已足够干净。</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>将自动设置作为初始值</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>结果在编辑器中以在结果上测得的自动增强值打开。关闭：使用参考照片的编辑，不含曝光</value>
+  </data>
 </root>

@@ -672,6 +672,23 @@ Namespace ViewModels
             If note.Length > 0 AndAlso _runDenoiseNote.Length = 0 Then _runDenoiseNote = note
         End Sub
 
+        ' ── Automatische Einstellungen als Startrezept (Fahrplan Punkt 1) ──────
+
+        Private _autoStartRecipe As Boolean = True
+
+        ''' <summary>HDR: das Ergebnis oeffnet mit den automatischen Einstellungen des Editors, gemessen
+        ''' am Ergebnis; ab Werk an. Der Fokusstapel behaelt das Rezept der Bezugsaufnahme.</summary>
+        Public Property AutoStartRecipe As Boolean
+            Get
+                Return _autoStartRecipe
+            End Get
+            Set(value As Boolean)
+                If _autoStartRecipe = value Then Return
+                Me.RaiseAndSetIfChanged(_autoStartRecipe, value)
+                MarkResultOutdated()
+            End Set
+        End Property
+
         ' ── Vorpruefung ───────────────────────────────────────────────────────
 
         Public Property RemoveGhosts As Boolean
@@ -1318,6 +1335,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsImageSeries))
             RaiseDenoiseApplicability()
             IsResultOutdated = False
+            AutoStartRecipe = True
             Me.RaisePropertyChanged(NameOf(ReferenceHint))
             Me.RaisePropertyChanged(NameOf(TargetText))
             Me.RaisePropertyChanged(NameOf(CanMerge))
@@ -1702,7 +1720,7 @@ Namespace ViewModels
                         End If
                     Else
                         Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts, .KnownAlignments = knownHdr, .ShotMasks = masks,
-                            .DenoiseNote = denoiseNote,
+                            .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
                                                                                    adoptSources:=False, loadFrame:=loader))

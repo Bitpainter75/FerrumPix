@@ -15016,4 +15016,10 @@
   <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
     <value>Denoising skipped: the reference shot is clean enough.</value>
   </data>
+  <data name="Automatische_Einstellungen_als_Startwerte_aa032a5e" xml:space="preserve">
+    <value>Automatic settings as starting values</value>
+  </data>
+  <data name="Das_Ergebnis_ffnet_im_Editor_mit_den_Werten_der__373d52e2" xml:space="preserve">
+    <value>The result opens in the editor with the values of the automatic enhancement, measured on the result. Off: with the edits of the reference shot without exposure</value>
+  </data>
 </root>
