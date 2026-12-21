@@ -14860,4 +14860,58 @@
   <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
     <value>Preview at a small size. For the file, use Merge.</value>
   </data>
+  <data name="Bevorzugen_c765654f" xml:space="preserve">
+    <value>Prefer</value>
+  </data>
+  <data name="Den_letzten_Strich_zur_cknehmen_STRG_Z_318ef5c5" xml:space="preserve">
+    <value>Undo the last stroke (CTRL+Z)</value>
+  </data>
+  <data name="Die_Aufnahme_bleibt_in_der_Maske_drau_en_45a0751f" xml:space="preserve">
+    <value>The shot stays out inside the mask</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_durch_f23fbebf" xml:space="preserve">
+    <value>The shot wins inside the mask</value>
+  </data>
+  <data name="Eine_Aufnahme_je_Fl_che_81d4ce88" xml:space="preserve">
+    <value>One shot per area</value>
+  </data>
+  <data name="Maske_bevorzugen_6103c5cf" xml:space="preserve">
+    <value>Mask: prefer</value>
+  </data>
+  <data name="Maske_der_gew_hlten_Aufnahme_862420e4" xml:space="preserve">
+    <value>Mask of the selected shot</value>
+  </data>
+  <data name="Maske_Detail_4ddeab50" xml:space="preserve">
+    <value>Mask: detail</value>
+  </data>
+  <data name="Maske_l_schen_8928358b" xml:space="preserve">
+    <value>Delete mask</value>
+  </data>
+  <data name="Maske_meiden_d941c7db" xml:space="preserve">
+    <value>Mask: avoid</value>
+  </data>
+  <data name="MASKEN_a330b6c9" xml:space="preserve">
+    <value>MASKS</value>
+  </data>
+  <data name="Meiden_5877e7ae" xml:space="preserve">
+    <value>Avoid</value>
+  </data>
+  <data name="Mischt_die_sch_rfsten_Stellen_mit_weichen_berg_n_0e973295" xml:space="preserve">
+    <value>Blends the sharpest spots with soft transitions</value>
+  </data>
+  <data name="Nimmt_je_Fl_che_genau_eine_Aufnahme_die_sch_rfst_a115e955" xml:space="preserve">
+    <value>Takes exactly one shot per area, the sharpest; clean origin, hard borders</value>
+  </data>
+  <data name="Nur_die_feinen_Einzelheiten_der_Aufnahme_Helligk_0089e394" xml:space="preserve">
+    <value>Only the fine detail of the shot, brightness and color from the blend</value>
+  </data>
+  <data name="Pinsel_malt_die_Maske_der_gew_hlten_Aufnahme_B_6361d552" xml:space="preserve">
+    <value>Brush: paints the mask of the selected shot (B)</value>
+  </data>
+  <data name="Radierer_nimmt_die_Maske_der_gew_hlten_Aufnahme__91144870" xml:space="preserve">
+    <value>Eraser: takes back the mask of the selected shot (E)</value>
+  </data>
+  <data name="Weiche_berg_nge_d4f99c77" xml:space="preserve">
+    <value>Soft transitions</value>
+  </data>
 </root>

@@ -220,6 +220,42 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+
+                <!-- MASKEN (Stufe V4): in die Maske der gewaehlten Aufnahme malen; Wirkung und Staerke
+                     stehen im Panel. Ziehen malt, die mittlere Taste verschiebt dann das Bild. -->
+                <Panel Margin="10,14,10,4">
+                    <TextBlock Text="MASKEN" Foreground="{DynamicResource FP.Text.Muted}"
+                               FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
+                               IsVisible="{Binding AreToolLabelsVisible}" />
+                    <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource FP.Border.Strong}"
+                            IsVisible="{Binding !AreToolLabelsVisible}" />
+                </Panel>
+                <Button x:Name="MergeToolMaskBrush" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Pinsel: malt die Maske der gewählten Aufnahme (B)"
+                        Command="{Binding SetMaskBrushCommand}"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskBrushActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/paint-brush.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Pinsel" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolMaskEraser" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Radierer: nimmt die Maske der gewählten Aufnahme zurück (E)"
+                        Command="{Binding SetMaskEraserCommand}"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskEraserActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eraser.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Radierer" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Border>
 
@@ -241,7 +277,12 @@
                             <Image x:Name="MergeShotImage" Source="{Binding ShotBitmap}" Stretch="Uniform" />
                             <Image x:Name="MergeSaturationOverlay" Source="{Binding ShotSaturationBitmap}" Stretch="Uniform"
                                    IsVisible="{Binding IsSaturationVisible}" IsHitTestVisible="False" />
+                            <Image x:Name="MergeShotMaskOverlay" Source="{Binding MaskOverlayBitmap}" Stretch="Uniform"
+                                   IsVisible="{Binding IsMaskOverlayVisible}" IsHitTestVisible="False" />
                         </Panel>
+                        <Canvas IsHitTestVisible="False">
+                            <Ellipse x:Name="MergeShotBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />
+                        </Canvas>
                     </Panel>
                     <ProgressBar Grid.Row="1" IsIndeterminate="True" Width="160"
                                  VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -271,6 +312,8 @@
                                    Source="{Binding SecondOverlayBitmap}" Stretch="Uniform"
                                    IsVisible="{Binding IsSecondOverlayVisible}"
                                    IsHitTestVisible="False" />
+                            <Image x:Name="MergeResultMaskOverlay" Source="{Binding MaskOverlayBitmap}" Stretch="Uniform"
+                                   IsVisible="{Binding IsMaskOverlayVisible}" IsHitTestVisible="False" />
                             <Image x:Name="MergeGhostOverlay"
                                    Source="{Binding GhostOverlayBitmap}" Stretch="Uniform"
                                    RenderOptions.BitmapInterpolationMode="None"
@@ -283,6 +326,7 @@
                         <Canvas IsHitTestVisible="False">
                             <Ellipse x:Name="MergeCursorMark" Width="18" Height="18"
                                      StrokeThickness="2" Stroke="White" IsVisible="False" />
+                            <Ellipse x:Name="MergeResultBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />
                         </Canvas>
                     </Panel>
                     <!-- Fortschritt in der Ansicht, nicht in der Kopfzeile der Galerie: die zuletzt
@@ -364,6 +408,10 @@
                                                FontSize="{DynamicResource FP.Font.Small}"
                                                Foreground="{DynamicResource FP.Text.Accent}"
                                                IsVisible="{Binding HasAlignmentWarning}" />
+                                    <TextBlock Classes="no-translate" Text="{Binding MaskText}"
+                                               FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Secondary}"
+                                               IsVisible="{Binding HasMask}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="4" Spacing="2" VerticalAlignment="Center">
                                     <RadioButton GroupName="MergeReference" HorizontalAlignment="Right"
@@ -393,6 +441,69 @@
                               ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme">
                         <TextBlock Text="Geister entfernen" />
                     </CheckBox>
+                    <!-- Mischverfahren des Fokusstapels (Stufe V4). -->
+                    <StackPanel Spacing="4" IsVisible="{Binding IsFocusStack}" IsEnabled="{Binding IsIdle}">
+                        <RadioButton x:Name="MergeBlendPyramid" GroupName="MergeBlend" IsChecked="{Binding IsPyramidBlend, Mode=TwoWay}"
+                                     ToolTip.Tip="Mischt die schärfsten Stellen mit weichen Übergängen">
+                            <TextBlock Text="Weiche Übergänge" />
+                        </RadioButton>
+                        <RadioButton x:Name="MergeBlendOneShot" GroupName="MergeBlend" IsChecked="{Binding IsOneShotBlend, Mode=TwoWay}"
+                                     ToolTip.Tip="Nimmt je Fläche genau eine Aufnahme, die schärfste; saubere Herkunft, harte Grenzen">
+                            <TextBlock Text="Eine Aufnahme je Fläche" />
+                        </RadioButton>
+                    </StackPanel>
+                    <!-- Maske der gewaehlten Aufnahme (Stufe V4): Wirkung, Staerke, Pinsel. -->
+                    <Border x:Name="MergeMaskSection" Classes="section" Padding="10,8"
+                            IsVisible="{Binding IsMaskToolActive}" IsEnabled="{Binding IsIdle}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Maske der gewählten Aufnahme" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Prefer"
+                                             IsChecked="{Binding SelectedMaskPrefer, Mode=OneWay}"
+                                             ToolTip.Tip="Die Aufnahme setzt sich in der Maske durch">
+                                    <TextBlock Text="Bevorzugen" />
+                                </RadioButton>
+                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Avoid"
+                                             IsChecked="{Binding SelectedMaskAvoid, Mode=OneWay}"
+                                             ToolTip.Tip="Die Aufnahme bleibt in der Maske draußen">
+                                    <TextBlock Text="Meiden" />
+                                </RadioButton>
+                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Detail"
+                                             IsChecked="{Binding SelectedMaskDetail, Mode=OneWay}"
+                                             IsVisible="{Binding IsFocusStack}"
+                                             ToolTip.Tip="Nur die feinen Einzelheiten der Aufnahme, Helligkeit und Farbe aus der Mischung">
+                                    <TextBlock Text="Detail" />
+                                </RadioButton>
+                            </StackPanel>
+                            <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
+                                <TextBlock Text="Stärke" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Slider x:Name="MergeMaskStrength" Grid.Column="1" Minimum="0" Maximum="100"
+                                        Value="{Binding SelectedMaskStrength, Mode=TwoWay}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
+                                <TextBlock Text="Größe" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Slider Grid.Column="1" Minimum="0.005" Maximum="0.5" Value="{Binding BrushSize, Mode=TwoWay}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
+                                <TextBlock Text="Härte" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding BrushHardness, Mode=TwoWay}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
+                                <TextBlock Text="Deckkraft" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Slider Grid.Column="1" Minimum="0.01" Maximum="1" Value="{Binding BrushOpacity, Mode=TwoWay}" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Classes="ghost framed" Padding="10,5" Command="{Binding UndoMaskCommand}"
+                                        ToolTip.Tip="Den letzten Strich zurücknehmen (STRG+Z)">
+                                    <TextBlock Text="Rückgängig" />
+                                </Button>
+                                <Button Classes="ghost framed" Padding="10,5" Command="{Binding ClearMaskCommand}"
+                                        IsEnabled="{Binding SelectedHasMask}">
+                                    <TextBlock Text="Maske löschen" />
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding HasOriginOverlay}">
                         <TextBlock Text="Deckkraft der Karte" VerticalAlignment="Center"
                                    Foreground="{DynamicResource FP.Text.Secondary}" />

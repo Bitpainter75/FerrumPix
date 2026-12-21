@@ -14885,4 +14885,58 @@
   <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
     <value>작은 크기의 미리보기입니다. 파일은 병합으로 만듭니다.</value>
   </data>
+  <data name="Bevorzugen_c765654f" xml:space="preserve">
+    <value>우선</value>
+  </data>
+  <data name="Den_letzten_Strich_zur_cknehmen_STRG_Z_318ef5c5" xml:space="preserve">
+    <value>마지막 획 취소(CTRL+Z)</value>
+  </data>
+  <data name="Die_Aufnahme_bleibt_in_der_Maske_drau_en_45a0751f" xml:space="preserve">
+    <value>마스크 안에서는 이 사진을 쓰지 않습니다</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_durch_f23fbebf" xml:space="preserve">
+    <value>마스크 안에서는 이 사진이 우선합니다</value>
+  </data>
+  <data name="Eine_Aufnahme_je_Fl_che_81d4ce88" xml:space="preserve">
+    <value>영역마다 사진 한 장</value>
+  </data>
+  <data name="Maske_bevorzugen_6103c5cf" xml:space="preserve">
+    <value>마스크: 우선</value>
+  </data>
+  <data name="Maske_der_gew_hlten_Aufnahme_862420e4" xml:space="preserve">
+    <value>선택한 사진의 마스크</value>
+  </data>
+  <data name="Maske_Detail_4ddeab50" xml:space="preserve">
+    <value>마스크: 디테일</value>
+  </data>
+  <data name="Maske_l_schen_8928358b" xml:space="preserve">
+    <value>마스크 삭제</value>
+  </data>
+  <data name="Maske_meiden_d941c7db" xml:space="preserve">
+    <value>마스크: 제외</value>
+  </data>
+  <data name="MASKEN_a330b6c9" xml:space="preserve">
+    <value>마스크</value>
+  </data>
+  <data name="Meiden_5877e7ae" xml:space="preserve">
+    <value>제외</value>
+  </data>
+  <data name="Mischt_die_sch_rfsten_Stellen_mit_weichen_berg_n_0e973295" xml:space="preserve">
+    <value>가장 선명한 부분을 부드러운 경계로 섞습니다</value>
+  </data>
+  <data name="Nimmt_je_Fl_che_genau_eine_Aufnahme_die_sch_rfst_a115e955" xml:space="preserve">
+    <value>영역마다 가장 선명한 사진 한 장만 씁니다. 출처는 깔끔하고 경계는 뚜렷합니다</value>
+  </data>
+  <data name="Nur_die_feinen_Einzelheiten_der_Aufnahme_Helligk_0089e394" xml:space="preserve">
+    <value>사진의 세밀한 디테일만 쓰고 밝기와 색은 혼합 결과에서 가져옵니다</value>
+  </data>
+  <data name="Pinsel_malt_die_Maske_der_gew_hlten_Aufnahme_B_6361d552" xml:space="preserve">
+    <value>브러시: 선택한 사진의 마스크를 칠합니다(B)</value>
+  </data>
+  <data name="Radierer_nimmt_die_Maske_der_gew_hlten_Aufnahme__91144870" xml:space="preserve">
+    <value>지우개: 선택한 사진의 마스크를 지웁니다(E)</value>
+  </data>
+  <data name="Weiche_berg_nge_d4f99c77" xml:space="preserve">
+    <value>부드러운 경계</value>
+  </data>
 </root>

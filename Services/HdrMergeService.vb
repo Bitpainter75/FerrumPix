@@ -37,6 +37,9 @@ Namespace Services
         ''' <summary>Gerufen, sobald eine Aufnahme ausgerichtet und ihr Faktor gemessen ist (auf dem Faden
         ''' des Laufs); die Arbeitsflaeche zeigt sie damit als Fortschritt. Liest nur, aendert nichts.</summary>
         Public Property FrameAligned As Action(Of HdrFrameReport)
+        ''' <summary>Masken je Aufnahme (Pfad), in Anteilen der Flaeche der Bezugsaufnahme (Stufe V4):
+        ''' bevorzugen hebt das Gewicht der Aufnahme dort, meiden senkt es fast auf null.</summary>
+        Public Property ShotMasks As IReadOnlyDictionary(Of String, MergeShotMask)
     End Class
 
     ''' <summary>Wie weit eine Aufnahme ausgerichtet wird.</summary>
@@ -263,7 +266,7 @@ Namespace Services
             reports(referenceIndex).ShiftTrusted = True
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
             Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
-                       sums, weights, valid, parallel)
+                       sums, weights, valid, parallel, MaskFor(options, frames(referenceIndex)))
             ' Die Gewichtskarte liest nur mit (MergeOriginMap), die Mischung bleibt unberuehrt.
             Dim originMap = MergeOriginMap.Create(width, height, count)
             originMap?.Observe(referenceIndex, weights, cumulative:=True)
@@ -345,7 +348,7 @@ Namespace Services
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
                 Accumulate(pixels, width, height, report.Factor, largestFactor, report.ShiftX, report.ShiftY,
-                           saturated, ghosts, refSaturated, covered, sums, weights, valid, parallel)
+                           saturated, ghosts, refSaturated, covered, sums, weights, valid, parallel, MaskFor(options, frames(index)))
                 originMap?.Observe(index, weights, cumulative:=True)
                 If ghosts IsNot Nothing Then originMap?.MarkGhosts(ghosts, GhostBlock)
                 pixels = Nothing
@@ -540,11 +543,18 @@ Namespace Services
         ''' <summary>Mischt eine Aufnahme in die Summen. <paramref name="ghosts"/> (Felder von
         ''' <see cref="GhostBlock"/>) nimmt sie in bewegten Feldern heraus, ausser die Bezugsaufnahme
         ''' ist dort gesaettigt.</summary>
+        ''' <summary>Die Maske einer Aufnahme aus den Optionen, Nothing ohne oder wenn sie leer ist.</summary>
+        Private Shared Function MaskFor(options As HdrMergeOptions, frame As HdrMergeFrame) As MergeShotMask
+            Dim mask As MergeShotMask = Nothing
+            If options?.ShotMasks Is Nothing OrElse Not options.ShotMasks.TryGetValue(If(frame?.Path, ""), mask) Then Return Nothing
+            Return If(mask Is Nothing OrElse mask.IsEmpty(), Nothing, mask)
+        End Function
+
         Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
                                       factor As Double, largestFactor As Double, shiftX As Integer, shiftY As Integer,
                                       saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),
                                       sums As Single(), weights As Single(), valid As Byte(),
-                                      parallel As ParallelOptions)
+                                      parallel As ParallelOptions, Optional mask As MergeShotMask = Nothing)
             Dim k = CSng(factor)
             Dim scale = 1.0 / (factor * factor)
             ' Gewicht gesaettigter Punkte: verschwindend klein gegen jedes echte Gewicht (das kleinste
@@ -586,6 +596,8 @@ Namespace Services
                            refSaturated(p) = 0 Then
                             Continue For
                         End If
+                        ' Maske je Aufnahme: nur auf echte Gewichte, ein gesaettigter Punkt bleibt draussen.
+                        If mask IsNot Nothing AndAlso real Then w *= mask.HdrGainAt(x, y, width, height)
                         If w <= 0.0F Then Continue For
                         Dim o = p * 3
                         sums(o) += w * k * Math.Max(0.0F, r)

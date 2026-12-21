@@ -129,6 +129,35 @@ Namespace Services
         Public Const BytesPerPixel As Long = 300
         ''' <summary>Exponent des Wurzelbereichs, in dem gemischt wird.</summary>
         Private Const FusionGamma As Double = 2.2
+
+        ''' <summary>Die Gauss-Stufe der Gewichte, an der "eine Aufnahme je Stelle" die schaerfste
+        ''' Aufnahme abliest: geglaettet ueber rund 2^3 = 8 Punkte, damit nicht jedes Rauschkorn die
+        ''' Herkunft wechselt.</summary>
+        Friend Const SmoothLevel As Integer = 3
+
+        ''' <summary>Uebernimmt fuer jeden Punkt die Werte dieser Aufnahme, wenn ihr geglaettetes Gewicht
+        ''' (die Gauss-Stufe <paramref name="smoothed"/>, am naechsten Punkt abgelesen) hoeher ist als das
+        ''' bisher beste. Bei Gleichstand bleibt die fruehere (zuerst die Bezugsaufnahme).</summary>
+        Private Shared Sub KeepBest(fusion As Single(), smoothed As PyramidLevel, width As Integer, height As Integer,
+                                    bestScore As Single(), bestFusion As Single(), parallel As ParallelOptions)
+            Dim lw = smoothed.Width, lh = smoothed.Height
+            Dim values = smoothed.Values
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    Dim ly = Math.Min(lh - 1, CInt(CLng(y) * lh \ height))
+                    For x = 0 To width - 1
+                        Dim lx = Math.Min(lw - 1, CInt(CLng(x) * lw \ width))
+                        Dim score = values(ly * lw + lx)
+                        Dim p = y * width + x
+                        If score > bestScore(p) Then
+                            bestScore(p) = score
+                            bestFusion(p * 3) = fusion(p * 3)
+                            bestFusion(p * 3 + 1) = fusion(p * 3 + 1)
+                            bestFusion(p * 3 + 2) = fusion(p * 3 + 2)
+                        End If
+                    Next
+                End Sub)
+        End Sub
         ''' <summary>Die kleinste Stufe der Pyramide hat mindestens so viele Punkte an der kuerzeren Seite.</summary>
         Private Const SmallestLevel As Integer = 16
         ''' <summary>Suchweite der groben Suche in Punkten der groebsten Ausrichtungsstufe.</summary>
@@ -159,7 +188,9 @@ Namespace Services
                                      Optional cancellation As CancellationToken = Nothing,
                                      Optional removeGhosts As Boolean = False,
                                      Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing,
-                                     Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing) As FocusStackResult
+                                     Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing,
+                                     Optional shotMasks As IReadOnlyDictionary(Of String, MergeShotMask) = Nothing,
+                                     Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -200,6 +231,15 @@ Namespace Services
             ' Die Herkunftskarte liest nur mit (MergeOriginMap): die Gewichte der feinsten Stufe der
             ' gerade eingemischten Aufnahme, nach der Maske fuer Bewegung. currentFrame nennt sie.
             Dim originMap = MergeOriginMap.Create(width, height, count)
+            ' Fuer das Verfahren "eine Aufnahme je Stelle": das bisher hoechste geglaettete Gewicht je
+            ' Punkt und die Punkte der Aufnahme, die es hatte (in der Kodierung der Mischung).
+            Dim bestScore As Single() = Nothing
+            Dim bestFusion As Single() = Nothing
+            If blendMethod = FocusBlendMethod.OneShotPerArea Then
+                bestScore = New Single(CInt(pixelCount) - 1) {}
+                Array.Fill(bestScore, -1.0F)
+                bestFusion = New Single(CInt(pixelCount * 3) - 1) {}
+            End If
             Dim currentFrame = referenceIndex
             Dim addFrame As Action(Of Single(), Byte(), Byte()) =
                 Sub(fusion, covered, ghost)
@@ -234,7 +274,6 @@ Namespace Services
                     energy = Nothing
                     wide = Nothing
                     ' Gewichte je Stufe normiert: sonst unterliefe ein sehr kleines Gewicht die Genauigkeit.
-                    Dim bands = ImagePyramid.Laplacian(New PyramidLevel With {.Width = width, .Height = height, .Channels = 3, .Values = fusion}, levels, parallel)
                     Dim weights = ImagePyramid.Gaussian(weight, levels, parallel)
                     ' Bewegte Felder auf JEDER Stufe heraus: sonst truegen die groben Stufen die Aufnahme
                     ' ueber die Maske hinein (ein weicher Schatten des bewegten Gegenstands). Ausserhalb der
@@ -245,7 +284,23 @@ Namespace Services
                             ApplyGhostMask(weights(l), ghost, refCoarse.Width, refCoarse.Height, parallel)
                         Next
                     End If
+                    ' Maske je Aufnahme (Stufe V4): auf jeder Stufe, bei Detail nur auf den feinen.
+                    Dim shotMask As MergeShotMask = Nothing
+                    If shotMasks IsNot Nothing AndAlso shotMasks.TryGetValue(If(frames(currentFrame).Path, ""), shotMask) AndAlso
+                       shotMask IsNot Nothing AndAlso Not shotMask.IsEmpty() Then
+                        For l = 0 To levels - 1
+                            If shotMask.Effect = MergeMaskEffect.Detail AndAlso l >= MergeShotMask.DetailLevels Then Continue For
+                            shotMask.ApplyToLevel(weights(l).Values, weights(l).Width, weights(l).Height, MaxLogWeight, parallel)
+                        Next
+                    End If
                     originMap?.Observe(currentFrame, weights(0).Values, cumulative:=False)
+                    If blendMethod = FocusBlendMethod.OneShotPerArea Then
+                        ' Eine Aufnahme je Stelle: die mit dem hoechsten geglaetteten Gewicht (Gauss-Stufe
+                        ' SmoothLevel, an der Stelle abgelesen) gibt ihre Punkte; kein Mischen.
+                        KeepBest(fusion, weights(Math.Min(SmoothLevel, levels - 1)), width, height, bestScore, bestFusion, parallel)
+                        Return
+                    End If
+                    Dim bands = ImagePyramid.Laplacian(New PyramidLevel With {.Width = width, .Height = height, .Channels = 3, .Values = fusion}, levels, parallel)
                     If bandSums Is Nothing Then
                         bandSums = bands.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 3)).ToList()
                         weightSums = weights.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 1)).ToList()
@@ -402,8 +457,15 @@ Namespace Services
             refFusion = Nothing
             refWide = Nothing
 
-            ' Zusammensetzen: Baender durch Gewichte, Pyramide falten, zurueck ins Lineare.
+            ' Zusammensetzen: Baender durch Gewichte, Pyramide falten, zurueck ins Lineare. Bei einer
+            ' Aufnahme je Stelle liegt das Ergebnis schon in bestFusion.
             cancellation.ThrowIfCancellationRequested()
+            Dim fused As Single()
+            If blendMethod = FocusBlendMethod.OneShotPerArea Then
+                fused = bestFusion
+                bestFusion = Nothing
+                bestScore = Nothing
+            Else
             For l = 0 To levels - 1
                 Dim sumValues = bandSums(l).Values, sumWeights = weightSums(l).Values
                 Dim lw = bandSums(l).Width
@@ -419,8 +481,9 @@ Namespace Services
                     End Sub)
             Next
             weightSums = Nothing
-            Dim fused = ImagePyramid.Collapse(bandSums, parallel).Values
+            fused = ImagePyramid.Collapse(bandSums, parallel).Values
             bandSums = Nothing
+            End If
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     For i = y * width * 3 To (y + 1) * width * 3 - 1
@@ -717,7 +780,9 @@ Namespace Services
                                    Optional adoptSources As Boolean = True,
                                    Optional loadFrame As Func(Of String, LinearDngImage) = Nothing,
                                    Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing,
-                                   Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing) As FocusStackOutcome
+                                   Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing,
+                                   Optional shotMasks As IReadOnlyDictionary(Of String, MergeShotMask) = Nothing,
+                                   Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -734,7 +799,7 @@ Namespace Services
                 .Load = If(loadFrame Is Nothing, Function() RawDecodeService.TryDecodeCameraRgb(p), Function() loadFrame(p))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()

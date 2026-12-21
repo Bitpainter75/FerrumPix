@@ -14859,4 +14859,58 @@
   <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
     <value>Vorschau in kleiner Größe. Für die Datei Zusammenfügen.</value>
   </data>
+  <data name="Bevorzugen_c765654f" xml:space="preserve">
+    <value>Bevorzugen</value>
+  </data>
+  <data name="Den_letzten_Strich_zur_cknehmen_STRG_Z_318ef5c5" xml:space="preserve">
+    <value>Den letzten Strich zurücknehmen (STRG+Z)</value>
+  </data>
+  <data name="Die_Aufnahme_bleibt_in_der_Maske_drau_en_45a0751f" xml:space="preserve">
+    <value>Die Aufnahme bleibt in der Maske draußen</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_durch_f23fbebf" xml:space="preserve">
+    <value>Die Aufnahme setzt sich in der Maske durch</value>
+  </data>
+  <data name="Eine_Aufnahme_je_Fl_che_81d4ce88" xml:space="preserve">
+    <value>Eine Aufnahme je Fläche</value>
+  </data>
+  <data name="Maske_bevorzugen_6103c5cf" xml:space="preserve">
+    <value>Maske: bevorzugen</value>
+  </data>
+  <data name="Maske_der_gew_hlten_Aufnahme_862420e4" xml:space="preserve">
+    <value>Maske der gewählten Aufnahme</value>
+  </data>
+  <data name="Maske_Detail_4ddeab50" xml:space="preserve">
+    <value>Maske: Detail</value>
+  </data>
+  <data name="Maske_l_schen_8928358b" xml:space="preserve">
+    <value>Maske löschen</value>
+  </data>
+  <data name="Maske_meiden_d941c7db" xml:space="preserve">
+    <value>Maske: meiden</value>
+  </data>
+  <data name="MASKEN_a330b6c9" xml:space="preserve">
+    <value>MASKEN</value>
+  </data>
+  <data name="Meiden_5877e7ae" xml:space="preserve">
+    <value>Meiden</value>
+  </data>
+  <data name="Mischt_die_sch_rfsten_Stellen_mit_weichen_berg_n_0e973295" xml:space="preserve">
+    <value>Mischt die schärfsten Stellen mit weichen Übergängen</value>
+  </data>
+  <data name="Nimmt_je_Fl_che_genau_eine_Aufnahme_die_sch_rfst_a115e955" xml:space="preserve">
+    <value>Nimmt je Fläche genau eine Aufnahme, die schärfste; saubere Herkunft, harte Grenzen</value>
+  </data>
+  <data name="Nur_die_feinen_Einzelheiten_der_Aufnahme_Helligk_0089e394" xml:space="preserve">
+    <value>Nur die feinen Einzelheiten der Aufnahme, Helligkeit und Farbe aus der Mischung</value>
+  </data>
+  <data name="Pinsel_malt_die_Maske_der_gew_hlten_Aufnahme_B_6361d552" xml:space="preserve">
+    <value>Pinsel: malt die Maske der gewählten Aufnahme (B)</value>
+  </data>
+  <data name="Radierer_nimmt_die_Maske_der_gew_hlten_Aufnahme__91144870" xml:space="preserve">
+    <value>Radierer: nimmt die Maske der gewählten Aufnahme zurück (E)</value>
+  </data>
+  <data name="Weiche_berg_nge_d4f99c77" xml:space="preserve">
+    <value>Weiche Übergänge</value>
+  </data>
 </root>

@@ -14885,4 +14885,58 @@
   <data name="Vorschau_in_kleiner_Gr_e_F_r_die_Datei_Zusammenf_714bafbb" xml:space="preserve">
     <value>छोटे आकार में पूर्वावलोकन। फ़ाइल के लिए मिलाएँ।</value>
   </data>
+  <data name="Bevorzugen_c765654f" xml:space="preserve">
+    <value>प्राथमिकता दें</value>
+  </data>
+  <data name="Den_letzten_Strich_zur_cknehmen_STRG_Z_318ef5c5" xml:space="preserve">
+    <value>अंतिम स्ट्रोक पूर्ववत करें (CTRL+Z)</value>
+  </data>
+  <data name="Die_Aufnahme_bleibt_in_der_Maske_drau_en_45a0751f" xml:space="preserve">
+    <value>मास्क के भीतर यह शॉट बाहर रहता है</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_durch_f23fbebf" xml:space="preserve">
+    <value>मास्क के भीतर यह शॉट प्राथमिक रहता है</value>
+  </data>
+  <data name="Eine_Aufnahme_je_Fl_che_81d4ce88" xml:space="preserve">
+    <value>हर क्षेत्र के लिए एक शॉट</value>
+  </data>
+  <data name="Maske_bevorzugen_6103c5cf" xml:space="preserve">
+    <value>मास्क: प्राथमिकता</value>
+  </data>
+  <data name="Maske_der_gew_hlten_Aufnahme_862420e4" xml:space="preserve">
+    <value>चुने गए शॉट का मास्क</value>
+  </data>
+  <data name="Maske_Detail_4ddeab50" xml:space="preserve">
+    <value>मास्क: विवरण</value>
+  </data>
+  <data name="Maske_l_schen_8928358b" xml:space="preserve">
+    <value>मास्क हटाएँ</value>
+  </data>
+  <data name="Maske_meiden_d941c7db" xml:space="preserve">
+    <value>मास्क: टालें</value>
+  </data>
+  <data name="MASKEN_a330b6c9" xml:space="preserve">
+    <value>मास्क</value>
+  </data>
+  <data name="Meiden_5877e7ae" xml:space="preserve">
+    <value>टालें</value>
+  </data>
+  <data name="Mischt_die_sch_rfsten_Stellen_mit_weichen_berg_n_0e973295" xml:space="preserve">
+    <value>सबसे तीखी जगहों को नरम बदलाव के साथ मिलाता है</value>
+  </data>
+  <data name="Nimmt_je_Fl_che_genau_eine_Aufnahme_die_sch_rfst_a115e955" xml:space="preserve">
+    <value>हर क्षेत्र के लिए ठीक एक, सबसे तीखा शॉट लेता है; साफ स्रोत, सख़्त सीमाएँ</value>
+  </data>
+  <data name="Nur_die_feinen_Einzelheiten_der_Aufnahme_Helligk_0089e394" xml:space="preserve">
+    <value>शॉट का केवल बारीक विवरण, चमक और रंग मिश्रण से</value>
+  </data>
+  <data name="Pinsel_malt_die_Maske_der_gew_hlten_Aufnahme_B_6361d552" xml:space="preserve">
+    <value>ब्रश: चुने गए शॉट का मास्क रंगता है (B)</value>
+  </data>
+  <data name="Radierer_nimmt_die_Maske_der_gew_hlten_Aufnahme__91144870" xml:space="preserve">
+    <value>इरेज़र: चुने गए शॉट का मास्क हटाता है (E)</value>
+  </data>
+  <data name="Weiche_berg_nge_d4f99c77" xml:space="preserve">
+    <value>नरम बदलाव</value>
+  </data>
 </root>

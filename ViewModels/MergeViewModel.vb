@@ -143,6 +143,75 @@ Namespace ViewModels
             End Get
         End Property
 
+        Private _mask As MergeShotMask
+        Private _maskEffect As MergeMaskEffect = MergeMaskEffect.Prefer
+        Private _maskStrength As Double = 1.0
+
+        ''' <summary>Die Maske dieser Aufnahme (Stufe V4), Nothing ohne. Die Ansicht malt hinein; ein Lauf
+        ''' bekommt eine Kopie.</summary>
+        Public Property Mask As MergeShotMask
+            Get
+                Return _mask
+            End Get
+            Set(value As MergeShotMask)
+                _mask = value
+                Me.RaisePropertyChanged(NameOf(Mask))
+                RaiseMaskChanged()
+            End Set
+        End Property
+
+        Friend Sub RaiseMaskChanged()
+            Me.RaisePropertyChanged(NameOf(HasMask))
+            Me.RaisePropertyChanged(NameOf(MaskText))
+        End Sub
+
+        Public ReadOnly Property HasMask As Boolean
+            Get
+                Return _mask IsNot Nothing AndAlso Not _mask.IsEmpty()
+            End Get
+        End Property
+
+        ''' <summary>Die Wirkung der Maske in der Zeile, leer ohne Maske.</summary>
+        Public ReadOnly Property MaskText As String
+            Get
+                If Not HasMask Then Return ""
+                Select Case _maskEffect
+                    Case MergeMaskEffect.Avoid : Return LocalizationService.T("Maske: meiden")
+                    Case MergeMaskEffect.Detail : Return LocalizationService.T("Maske: Detail")
+                    Case Else : Return LocalizationService.T("Maske: bevorzugen")
+                End Select
+            End Get
+        End Property
+
+        Public Property MaskEffect As MergeMaskEffect
+            Get
+                Return _maskEffect
+            End Get
+            Set(value As MergeMaskEffect)
+                Me.RaiseAndSetIfChanged(_maskEffect, value)
+                Me.RaisePropertyChanged(NameOf(MaskText))
+            End Set
+        End Property
+
+        ''' <summary>0 bis 1, ab Werk voll.</summary>
+        Public Property MaskStrength As Double
+            Get
+                Return _maskStrength
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_maskStrength, Math.Max(0.0, Math.Min(1.0, value)))
+            End Set
+        End Property
+
+        ''' <summary>Was ein Lauf von dieser Maske bekommt: eine Kopie mit Wirkung und Staerke, Nothing ohne.</summary>
+        Friend Function MaskForRun() As MergeShotMask
+            If Not HasMask Then Return Nothing
+            Dim copy = _mask.Snapshot()
+            copy.Effect = _maskEffect
+            copy.Strength = _maskStrength
+            Return copy
+        End Function
+
         Private _alignmentText As String = ""
 
         ''' <summary>Nach einem Lauf: ob die Ausrichtung dieser Aufnahme unsicher blieb; leer, wenn sie
@@ -271,6 +340,11 @@ Namespace ViewModels
             ToggleGhostOverlayCommand = ReactiveCommand.Create(Sub() ShowGhostOverlay = Not ShowGhostOverlay)
             ToggleSaturationCommand = ReactiveCommand.Create(Sub() ShowSaturation = Not ShowSaturation)
             TogglePipetteCommand = ReactiveCommand.Create(Sub() IsPipetteActive = Not IsPipetteActive)
+            SetMaskBrushCommand = ReactiveCommand.Create(Sub() StageTool = If(IsMaskBrushActive, MergeStageTool.None, MergeStageTool.MaskBrush))
+            SetMaskEraserCommand = ReactiveCommand.Create(Sub() StageTool = If(IsMaskEraserActive, MergeStageTool.None, MergeStageTool.MaskEraser))
+            ClearMaskCommand = ReactiveCommand.Create(Sub() ClearSelectedMask())
+            UndoMaskCommand = ReactiveCommand.Create(Sub() UndoMask())
+            SetMaskEffectCommand = ReactiveCommand.Create(Of String)(Sub(name) SetMaskEffect(name))
         End Sub
 
         Public ReadOnly Property BackCommand As ICommand
@@ -488,6 +562,8 @@ Namespace ViewModels
                 If _selectedRow Is value Then Return
                 Me.RaiseAndSetIfChanged(_selectedRow, value)
                 Me.RaisePropertyChanged(NameOf(ShotCaption))
+                RaiseSelectedMaskChanged()
+                UpdateMaskOverlay()
                 Dim ignored = LoadShotPreviewAsync(value)
             End Set
         End Property
@@ -818,6 +894,10 @@ Namespace ViewModels
             _fullHdr.Clear()
             _fullStack.Clear()
             _fullReference = ""
+            _maskUndo.Clear()
+            StageTool = MergeStageTool.None
+            BlendMethod = FocusBlendMethod.Pyramid
+            MaskOverlayBitmap = Nothing
             ShotBitmap = Nothing
             Dim number = 1
             For Each source In check.Sources
@@ -1162,6 +1242,8 @@ Namespace ViewModels
             Dim loader = If(preview, New Func(Of String, LinearDngImage)(AddressOf LoadPreviewFrame), New Func(Of String, LinearDngImage)(AddressOf LoadFullFrameAndKeep))
             Dim knownHdr = KnownHdrAlignments(reference, paths, preview)
             Dim knownStack = KnownStackPairs(reference, preview)
+            Dim masks = MasksForRun()
+            Dim blend = _blendMethod
             DiscardResult()
             _progressScale = Double.NaN
             StatusText = ""
@@ -1206,7 +1288,7 @@ Namespace ViewModels
                             Sub(report) ShowProgressFrame(report.Path, report.Transform, report.Brightness, cancel.Token)
                         Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
                                                                                      adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
-                                                                                     frameAligned:=aligned))
+                                                                                     frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -1220,7 +1302,7 @@ Namespace ViewModels
                             MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
                         End If
                     Else
-                        Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts, .KnownAlignments = knownHdr,
+                        Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts, .KnownAlignments = knownHdr, .ShotMasks = masks,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
                                                                                    adoptSources:=False, loadFrame:=loader))
@@ -1282,6 +1364,358 @@ Namespace ViewModels
                     IsRunning = False
                 End Try
             End Using
+        End Function
+
+        ' ── Masken je Aufnahme und Mischverfahren (Stufe V4) ───────────────────
+
+        ''' <summary>Das Werkzeug auf der Buehne: nichts (Zoom und Verschieben), Pipette, Pinsel oder
+        ''' Radierer fuer die Maske der gewaehlten Aufnahme.</summary>
+        Public Enum MergeStageTool
+            None = 0
+            Pipette = 1
+            MaskBrush = 2
+            MaskEraser = 3
+        End Enum
+
+        ''' <summary>Die laengere Seite des Maskenrasters: genug fuer einen Pinsel, klein genug, dass ein
+        ''' Strich sofort steht.</summary>
+        Public Const MaskLongSide As Integer = 512
+
+        Private _stageTool As MergeStageTool = MergeStageTool.None
+        Private _brushSize As Double = 0.05
+        Private _brushHardness As Double = 0.5
+        Private _brushOpacity As Double = 1.0
+        Private _maskOverlayBitmap As Bitmap
+        Private _blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid
+        Private ReadOnly _maskUndo As New List(Of KeyValuePair(Of MergeShotRow, Single()))()
+        Private _strokeLast As (X As Double, Y As Double)?
+        Private Const MaskUndoDepth As Integer = 30
+
+        Public Property StageTool As MergeStageTool
+            Get
+                Return _stageTool
+            End Get
+            Set(value As MergeStageTool)
+                If _stageTool = value Then Return
+                Me.RaiseAndSetIfChanged(_stageTool, value)
+                Me.RaisePropertyChanged(NameOf(IsPipetteActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskBrushActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskEraserActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskToolActive))
+                Me.RaisePropertyChanged(NameOf(IsMaskOverlayVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsMaskBrushActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskBrush
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskEraserActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskEraser
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskToolActive As Boolean
+            Get
+                Return _stageTool = MergeStageTool.MaskBrush OrElse _stageTool = MergeStageTool.MaskEraser
+            End Get
+        End Property
+
+        Public ReadOnly Property SetMaskBrushCommand As ICommand
+        Public ReadOnly Property SetMaskEraserCommand As ICommand
+        Public ReadOnly Property ClearMaskCommand As ICommand
+        Public ReadOnly Property UndoMaskCommand As ICommand
+        Public ReadOnly Property SetMaskEffectCommand As ICommand
+
+        ''' <summary>Durchmesser des Pinsels als Anteil der laengeren Bildseite.</summary>
+        Public Property BrushSize As Double
+            Get
+                Return _brushSize
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_brushSize, Math.Max(0.005, Math.Min(0.5, value)))
+            End Set
+        End Property
+
+        ''' <summary>0 weich bis 1 hart.</summary>
+        Public Property BrushHardness As Double
+            Get
+                Return _brushHardness
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_brushHardness, Math.Max(0.0, Math.Min(1.0, value)))
+            End Set
+        End Property
+
+        ''' <summary>Deckkraft je Tupfer, 0 bis 1.</summary>
+        Public Property BrushOpacity As Double
+            Get
+                Return _brushOpacity
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_brushOpacity, Math.Max(0.01, Math.Min(1.0, value)))
+            End Set
+        End Property
+
+        ''' <summary>Beim Fokusstapel: weiche Mischung ueber die Pyramide (ab Werk) oder eine Aufnahme je
+        ''' Flaeche.</summary>
+        Public Property BlendMethod As FocusBlendMethod
+            Get
+                Return _blendMethod
+            End Get
+            Set(value As FocusBlendMethod)
+                If _blendMethod = value Then Return
+                Me.RaiseAndSetIfChanged(_blendMethod, value)
+                Me.RaisePropertyChanged(NameOf(IsPyramidBlend))
+                Me.RaisePropertyChanged(NameOf(IsOneShotBlend))
+                SchedulePreviewRefresh()
+            End Set
+        End Property
+
+        Public Property IsPyramidBlend As Boolean
+            Get
+                Return _blendMethod = FocusBlendMethod.Pyramid
+            End Get
+            Set(value As Boolean)
+                If value Then BlendMethod = FocusBlendMethod.Pyramid
+            End Set
+        End Property
+
+        Public Property IsOneShotBlend As Boolean
+            Get
+                Return _blendMethod = FocusBlendMethod.OneShotPerArea
+            End Get
+            Set(value As Boolean)
+                If value Then BlendMethod = FocusBlendMethod.OneShotPerArea
+            End Set
+        End Property
+
+        ''' <summary>Die Maske der gewaehlten Aufnahme in ihrer Farbe ueber dem Bild, solange ein
+        ''' Maskenwerkzeug aktiv ist.</summary>
+        Public Property MaskOverlayBitmap As Bitmap
+            Get
+                Return _maskOverlayBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_maskOverlayBitmap, value)
+                Me.RaisePropertyChanged(NameOf(IsMaskOverlayVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsMaskOverlayVisible As Boolean
+            Get
+                Return IsMaskToolActive AndAlso _maskOverlayBitmap IsNot Nothing
+            End Get
+        End Property
+
+        ''' <summary>Hat irgendeine Aufnahme eine Maske?</summary>
+        Public ReadOnly Property HasAnyMask As Boolean
+            Get
+                Return Rows.Any(Function(r) r.HasMask)
+            End Get
+        End Property
+
+        ''' <summary>Die Masken fuer einen Lauf, je Pfad eine Kopie; Nothing ohne.</summary>
+        Private Function MasksForRun() As IReadOnlyDictionary(Of String, MergeShotMask)
+            Dim result As New Dictionary(Of String, MergeShotMask)(StringComparer.Ordinal)
+            For Each row In Rows
+                If Not row.IsIncluded Then Continue For
+                Dim mask = row.MaskForRun()
+                If mask IsNot Nothing Then result(row.Source.Path) = mask
+            Next
+            Return If(result.Count = 0, Nothing, result)
+        End Function
+
+        ''' <summary>Das Raster einer neuen Maske im Seitenverhaeltnis der Aufnahmen.</summary>
+        Private Function NewMask() As MergeShotMask
+            Dim usable = _check?.Sources.FirstOrDefault(Function(s) s.Supported)
+            Dim w = If(usable Is Nothing, 3, usable.Width), h = If(usable Is Nothing, 2, usable.Height)
+            Dim scale = MaskLongSide / CDbl(Math.Max(1, Math.Max(w, h)))
+            Dim mw = Math.Max(1, CInt(Math.Round(w * scale))), mh = Math.Max(1, CInt(Math.Round(h * scale)))
+            Return New MergeShotMask With {.Width = mw, .Height = mh, .Values = New Single(mw * mh - 1) {}}
+        End Function
+
+        ''' <summary>Beginnt einen Strich auf der Maske der gewaehlten Aufnahme; merkt den alten Stand fuer
+        ''' Rueckgaengig. False ohne gewaehlte Aufnahme oder Maskenwerkzeug.</summary>
+        Public Function BeginMaskStroke() As Boolean
+            Dim row = _selectedRow
+            If row Is Nothing OrElse Not IsMaskToolActive OrElse _isRunning Then Return False
+            If row.Mask Is Nothing Then
+                If _stageTool = MergeStageTool.MaskEraser Then Return False
+                row.Mask = NewMask()
+            End If
+            _maskUndo.Add(New KeyValuePair(Of MergeShotRow, Single())(row, CType(row.Mask.Values.Clone(), Single())))
+            While _maskUndo.Count > MaskUndoDepth
+                _maskUndo.RemoveAt(0)
+            End While
+            _strokeLast = Nothing
+            Return True
+        End Function
+
+        ''' <summary>Ein Punkt des Strichs (Anteile 0 bis 1 des Bildes): Tupfer im Abstand eines Viertels
+        ''' des Durchmessers zwischen dem letzten und diesem Punkt.</summary>
+        Public Sub PaintMaskAt(u As Double, v As Double)
+            Dim row = _selectedRow
+            Dim mask = row?.Mask
+            If mask Is Nothing OrElse Not IsMaskToolActive Then Return
+            Dim removing = _stageTool = MergeStageTool.MaskEraser
+            Dim radiusCells = Math.Max(0.5, _brushSize * Math.Max(mask.Width, mask.Height) / 2.0)
+            Dim x = u * mask.Width, y = v * mask.Height
+            If _strokeLast.HasValue Then
+                Dim dx = x - _strokeLast.Value.X, dy = y - _strokeLast.Value.Y
+                Dim distance = Math.Sqrt(dx * dx + dy * dy)
+                Dim stepLength = Math.Max(0.5, radiusCells / 4.0)
+                Dim steps = CInt(Math.Floor(distance / stepLength))
+                For i = 1 To steps
+                    Dim t = i * stepLength / distance
+                    Dab(mask, _strokeLast.Value.X + dx * t, _strokeLast.Value.Y + dy * t, radiusCells, removing)
+                Next
+                If steps > 0 Then _strokeLast = (_strokeLast.Value.X + dx * steps * stepLength / distance, _strokeLast.Value.Y + dy * steps * stepLength / distance)
+            Else
+                Dab(mask, x, y, radiusCells, removing)
+                _strokeLast = (x, y)
+            End If
+            row.RaiseMaskChanged()
+            UpdateMaskOverlay()
+        End Sub
+
+        ''' <summary>Ein Tupfer: innen voll, nach aussen ueber den weichen Rand abfallend (Haerte 1 hart).
+        ''' Malen hebt auf das Maximum, Radieren senkt.</summary>
+        Private Sub Dab(mask As MergeShotMask, cx As Double, cy As Double, radius As Double, removing As Boolean)
+            Dim inner = radius * _brushHardness
+            Dim x0 = Math.Max(0, CInt(Math.Floor(cx - radius))), x1 = Math.Min(mask.Width - 1, CInt(Math.Ceiling(cx + radius)))
+            Dim y0 = Math.Max(0, CInt(Math.Floor(cy - radius))), y1 = Math.Min(mask.Height - 1, CInt(Math.Ceiling(cy + radius)))
+            For y = y0 To y1
+                For x = x0 To x1
+                    Dim d = Math.Sqrt((x + 0.5 - cx) ^ 2 + (y + 0.5 - cy) ^ 2)
+                    If d > radius Then Continue For
+                    Dim falloff = If(d <= inner OrElse radius <= inner, 1.0, 1.0 - (d - inner) / (radius - inner))
+                    Dim amount = CSng(falloff * _brushOpacity)
+                    Dim p = y * mask.Width + x
+                    If removing Then
+                        mask.Values(p) = Math.Max(0.0F, mask.Values(p) * (1.0F - amount))
+                    Else
+                        mask.Values(p) = Math.Max(mask.Values(p), amount)
+                    End If
+                Next
+            Next
+        End Sub
+
+        ''' <summary>Ende des Strichs: die Vorschau rechnet neu, wenn sie das ohne Decode kann.</summary>
+        Public Sub EndMaskStroke()
+            _strokeLast = Nothing
+            Me.RaisePropertyChanged(NameOf(HasAnyMask))
+            SchedulePreviewRefresh()
+        End Sub
+
+        Public Sub UndoMask()
+            If _maskUndo.Count = 0 OrElse _isRunning Then Return
+            Dim last = _maskUndo(_maskUndo.Count - 1)
+            _maskUndo.RemoveAt(_maskUndo.Count - 1)
+            If last.Key.Mask IsNot Nothing Then
+                last.Key.Mask.Values = last.Value
+                last.Key.RaiseMaskChanged()
+            End If
+            UpdateMaskOverlay()
+            Me.RaisePropertyChanged(NameOf(HasAnyMask))
+            SchedulePreviewRefresh()
+        End Sub
+
+        Public Sub ClearSelectedMask()
+            Dim row = _selectedRow
+            If row?.Mask Is Nothing OrElse _isRunning Then Return
+            _maskUndo.Add(New KeyValuePair(Of MergeShotRow, Single())(row, CType(row.Mask.Values.Clone(), Single())))
+            row.Mask = Nothing
+            UpdateMaskOverlay()
+            Me.RaisePropertyChanged(NameOf(HasAnyMask))
+            SchedulePreviewRefresh()
+        End Sub
+
+        ''' <summary>Setzt die Wirkung der Maske der gewaehlten Aufnahme ("Prefer", "Avoid", "Detail").</summary>
+        Private Sub SetMaskEffect(name As String)
+            Dim row = _selectedRow
+            Dim parsed As MergeMaskEffect
+            If row Is Nothing OrElse Not [Enum].TryParse(If(name, ""), True, parsed) Then Return
+            If parsed = MergeMaskEffect.Detail AndAlso Not IsFocusStack Then parsed = MergeMaskEffect.Prefer
+            row.MaskEffect = parsed
+            RaiseSelectedMaskChanged()
+            If row.HasMask Then SchedulePreviewRefresh()
+        End Sub
+
+        Private Sub RaiseSelectedMaskChanged()
+            Me.RaisePropertyChanged(NameOf(SelectedMaskPrefer))
+            Me.RaisePropertyChanged(NameOf(SelectedMaskAvoid))
+            Me.RaisePropertyChanged(NameOf(SelectedMaskDetail))
+            Me.RaisePropertyChanged(NameOf(SelectedMaskStrength))
+            Me.RaisePropertyChanged(NameOf(SelectedHasMask))
+        End Sub
+
+        Public ReadOnly Property SelectedMaskPrefer As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso _selectedRow.MaskEffect = MergeMaskEffect.Prefer
+            End Get
+        End Property
+
+        Public ReadOnly Property SelectedMaskAvoid As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso _selectedRow.MaskEffect = MergeMaskEffect.Avoid
+            End Get
+        End Property
+
+        Public ReadOnly Property SelectedMaskDetail As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso _selectedRow.MaskEffect = MergeMaskEffect.Detail
+            End Get
+        End Property
+
+        Public ReadOnly Property SelectedHasMask As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso _selectedRow.HasMask
+            End Get
+        End Property
+
+        ''' <summary>Staerke der Maske der gewaehlten Aufnahme, 0 bis 100 Prozent fuer den Regler.</summary>
+        Public Property SelectedMaskStrength As Double
+            Get
+                Return If(_selectedRow Is Nothing, 100.0, _selectedRow.MaskStrength * 100.0)
+            End Get
+            Set(value As Double)
+                If _selectedRow Is Nothing Then Return
+                _selectedRow.MaskStrength = value / 100.0
+                Me.RaisePropertyChanged(NameOf(SelectedMaskStrength))
+            End Set
+        End Property
+
+        ''' <summary>Nach dem Loslassen des Staerkereglers: neu rechnen, wenn es ohne Decode geht.</summary>
+        Public Sub CommitMaskStrength()
+            If _selectedRow IsNot Nothing AndAlso _selectedRow.HasMask Then SchedulePreviewRefresh()
+        End Sub
+
+        ''' <summary>Die Maske der gewaehlten Aufnahme als Bild in ihrer Farbe, halb deckend.</summary>
+        Private Sub UpdateMaskOverlay()
+            Dim row = _selectedRow
+            Dim mask = row?.Mask
+            If mask Is Nothing Then
+                MaskOverlayBitmap = Nothing
+                Return
+            End If
+            Using sk = BuildMaskLayer(mask, row.MarkColor)
+                MaskOverlayBitmap = ImageProcessor.ToAvaloniaBitmap(sk)
+            End Using
+        End Sub
+
+        Friend Shared Function BuildMaskLayer(mask As MergeShotMask, color As SkiaSharp.SKColor) As SkiaSharp.SKBitmap
+            Dim bitmap As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(mask.Width, mask.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+            Dim pixels(mask.Width * mask.Height - 1) As SkiaSharp.SKColor
+            For i = 0 To pixels.Length - 1
+                Dim a = CByte(Math.Round(Math.Max(0.0F, Math.Min(1.0F, mask.Values(i))) * 160))
+                pixels(i) = color.WithAlpha(a)
+            Next
+            bitmap.Pixels = pixels
+            Return bitmap
         End Function
 
         ' ── Fortschritt als Bild ──────────────────────────────────────────────
@@ -1804,7 +2238,6 @@ Namespace ViewModels
 
         ' ── Pipette und Farbe unter dem Zeiger ────────────────────────────────
 
-        Private _isPipetteActive As Boolean
         ''' <summary>Die Nummerierung der Karte: die Quellen in der Reihenfolge des letzten Laufs.</summary>
         Private _mapPaths As New List(Of String)()
 
@@ -1812,10 +2245,14 @@ Namespace ViewModels
         ''' meisten traegt. ALT und Klick tut dasselbe ohne das Werkzeug.</summary>
         Public Property IsPipetteActive As Boolean
             Get
-                Return _isPipetteActive
+                Return _stageTool = MergeStageTool.Pipette
             End Get
             Set(value As Boolean)
-                Me.RaiseAndSetIfChanged(_isPipetteActive, value)
+                If value Then
+                    StageTool = MergeStageTool.Pipette
+                ElseIf _stageTool = MergeStageTool.Pipette Then
+                    StageTool = MergeStageTool.None
+                End If
             End Set
         End Property
 

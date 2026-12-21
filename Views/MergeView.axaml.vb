@@ -6,6 +6,7 @@ Imports Avalonia.Input
 Imports Avalonia.Markup.Xaml
 Imports Avalonia.Media
 Imports Avalonia.Threading
+Imports FerrumPix.Services
 Imports FerrumPix.ViewModels
 
 Namespace Views
@@ -34,6 +35,8 @@ Namespace Views
         Private _dragStart As Point
         Private _dragCenterX, _dragCenterY As Double
         Private _dragMoved As Boolean
+        ''' <summary>Die Flaeche, auf der gerade ein Strich in die Maske laeuft, Nothing ohne.</summary>
+        Private _paintViewport As Control
 
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
@@ -55,6 +58,9 @@ Namespace Views
                 AddHandler viewport.SizeChanged, Sub(s, e) ApplyView()
             Next
             AddHandler Me.DataContextChanged, AddressOf OnMergeDataContextChanged
+            ' Staerke der Maske: neu gerechnet wird erst beim Loslassen des Reglers.
+            Dim strength = Me.FindControl(Of Slider)("MergeMaskStrength")
+            If strength IsNot Nothing Then AddHandler strength.PointerCaptureLost, Sub(s, e) _model?.CommitMaskStrength()
         End Sub
 
         ''' <summary>Zeilen der Liste entstehen aus einer Vorlage erst nach dem Sprachdurchlauf ueber das
@@ -176,8 +182,26 @@ Namespace Views
         Private Sub OnViewportPointerPressed(sender As Object, e As PointerPressedEventArgs)
             Dim viewport = TryCast(sender, Control)
             If _model Is Nothing OrElse viewport Is Nothing Then Return
-            If Not e.GetCurrentPoint(viewport).Properties.IsLeftButtonPressed Then Return
+            Dim pressedProps = e.GetCurrentPoint(viewport).Properties
+            If Not pressedProps.IsLeftButtonPressed AndAlso Not pressedProps.IsMiddleButtonPressed Then Return
             Me.Focus()
+            If pressedProps.IsMiddleButtonPressed Then
+                StartPan(viewport, e)
+                Return
+            End If
+            ' Maskenwerkzeug: Ziehen malt in die Maske der gewaehlten Aufnahme (beide Flaechen zeigen
+            ' dieselben Bildstellen). Verschieben dann mit der mittleren Taste.
+            Dim pointProps = e.GetCurrentPoint(viewport).Properties
+            If _model.IsMaskToolActive AndAlso pointProps.IsLeftButtonPressed AndAlso Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
+                Dim start = ImagePointAt(viewport, e.GetPosition(viewport))
+                If start.HasValue AndAlso _model.BeginMaskStroke() Then
+                    _paintViewport = viewport
+                    _model.PaintMaskAt(start.Value.X, start.Value.Y)
+                    e.Pointer.Capture(viewport)
+                End If
+                e.Handled = True
+                Return
+            End If
             ' Pipette oder ALT und Klick auf das Ergebnis waehlen die Aufnahme unter dem Zeiger.
             If viewport.Name = "MergeResultViewport" AndAlso (_model.IsPipetteActive OrElse e.KeyModifiers.HasFlag(KeyModifiers.Alt)) Then
                 Dim imagePoint = ImagePointAt(viewport, e.GetPosition(viewport))
@@ -185,6 +209,10 @@ Namespace Views
                 e.Handled = True
                 Return
             End If
+            StartPan(viewport, e)
+        End Sub
+
+        Private Sub StartPan(viewport As Control, e As PointerPressedEventArgs)
             _dragViewport = viewport
             _dragStart = e.GetPosition(viewport)
             _dragCenterX = _model.ViewCenterX
@@ -197,6 +225,11 @@ Namespace Views
         Private Sub OnViewportPointerMoved(sender As Object, e As PointerEventArgs)
             Dim viewport = TryCast(sender, Control)
             If _model Is Nothing OrElse viewport Is Nothing Then Return
+            If _paintViewport Is viewport Then
+                Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
+                If point.HasValue Then _model.PaintMaskAt(point.Value.X, point.Value.Y)
+            End If
+            UpdateBrushMark(viewport, e)
             If _dragViewport Is viewport Then
                 Dim fitted = FittedRect(viewport, BitmapOf(viewport))
                 If fitted.HasValue Then
@@ -211,6 +244,12 @@ Namespace Views
         End Sub
 
         Private Sub OnViewportPointerReleased(sender As Object, e As PointerReleasedEventArgs)
+            If _paintViewport IsNot Nothing Then
+                _paintViewport = Nothing
+                e.Pointer.Capture(Nothing)
+                _model?.EndMaskStroke()
+                Return
+            End If
             If _dragViewport Is Nothing Then Return
             _dragViewport = Nothing
             e.Pointer.Capture(Nothing)
@@ -258,8 +297,28 @@ Namespace Views
         End Sub
 
         Private Sub HideCursorMark()
-            Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeCursorMark")
-            If mark IsNot Nothing Then mark.IsVisible = False
+            For Each markName In {"MergeCursorMark", "MergeShotBrushMark", "MergeResultBrushMark"}
+                Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)(markName)
+                If mark IsNot Nothing Then mark.IsVisible = False
+            Next
+        End Sub
+
+        ''' <summary>Der Ring in der Groesse des Pinsels am Zeiger, solange ein Maskenwerkzeug aktiv ist.</summary>
+        Private Sub UpdateBrushMark(viewport As Control, e As PointerEventArgs)
+            Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)(If(viewport.Name = "MergeShotViewport", "MergeShotBrushMark", "MergeResultBrushMark"))
+            If mark Is Nothing OrElse _model Is Nothing Then Return
+            Dim fitted = FittedRect(viewport, BitmapOf(viewport))
+            If Not _model.IsMaskToolActive OrElse Not fitted.HasValue Then
+                mark.IsVisible = False
+                Return
+            End If
+            Dim diameter = _model.BrushSize * Math.Max(fitted.Value.Width, fitted.Value.Height) * _model.ZoomFactor
+            Dim p = e.GetPosition(viewport)
+            mark.Width = diameter
+            mark.Height = diameter
+            Canvas.SetLeft(mark, p.X - diameter / 2)
+            Canvas.SetTop(mark, p.Y - diameter / 2)
+            mark.IsVisible = True
         End Sub
 
         ' ── Tasten ────────────────────────────────────────────────────────────
@@ -292,6 +351,27 @@ Namespace Views
                         model.ToggleOriginOverlayCommand.Execute(Nothing)
                         e.Handled = True
                     End If
+                Case Key.B
+                    If e.KeyModifiers = KeyModifiers.None AndAlso model.IsIdle Then
+                        model.SetMaskBrushCommand.Execute(Nothing)
+                        e.Handled = True
+                    End If
+                Case Key.E
+                    If e.KeyModifiers = KeyModifiers.None AndAlso model.IsIdle Then
+                        model.SetMaskEraserCommand.Execute(Nothing)
+                        e.Handled = True
+                    End If
+                Case Key.Z
+                    If PlatformShortcutService.HasPrimaryModifier(e.KeyModifiers) Then
+                        model.UndoMask()
+                        e.Handled = True
+                    End If
+                Case Key.OemOpenBrackets
+                    model.BrushSize /= 1.25
+                    e.Handled = True
+                Case Key.OemCloseBrackets
+                    model.BrushSize *= 1.25
+                    e.Handled = True
                 Case Key.D0, Key.NumPad0
                     If e.KeyModifiers = KeyModifiers.None Then
                         model.ResetView()
