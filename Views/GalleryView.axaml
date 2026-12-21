@@ -269,6 +269,7 @@
                                          Height="20"
                                          Margin="10,0,0,0"
                                          Text="{Binding SearchText}"
+                                         PlaceholderText="Suchen"
                                          VerticalContentAlignment="Center"
                                          ToolTip.Tip="Mehrere Wörter: eines davon genügt. +Wort muss vorkommen, -Wort darf nicht vorkommen."
                                          KeyDown="OnSearchBoxKeyDown"/>
