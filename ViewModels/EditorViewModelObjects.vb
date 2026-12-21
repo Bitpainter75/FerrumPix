@@ -101,13 +101,13 @@ Namespace ViewModels
         Private Function MinAnnotationWidthPercentValue() As Double
             If EffectiveAnnotationKind = "QR" Then Return PercentOfAxis(MinQrSidePixels(), DisplayImageWidthPixels)
             Dim isTextual = IsTextualAnnotationKind(EffectiveAnnotationKind) AndAlso Not IsWatermarkImageSource
-            Return If(isTextual, MinTextAnnotationWidthPercent, MinShapeAnnotationWidthPercent)
+            Return If(isTextual, MinTextAnnotationWidthPercent, PercentOfAxis(MinShapeAnnotationSidePixels, DisplayImageWidthPixels))
         End Function
 
         Private Function MinAnnotationHeightPercentValue() As Double
             If EffectiveAnnotationKind = "QR" Then Return PercentOfAxis(MinQrSidePixels(), DisplayImageHeightPixels)
             Dim isTextual = IsTextualAnnotationKind(EffectiveAnnotationKind) AndAlso Not IsWatermarkImageSource
-            Return If(isTextual, MinTextAnnotationHeightPercent, MinShapeAnnotationHeightPercent)
+            Return If(isTextual, MinTextAnnotationHeightPercent, PercentOfAxis(MinShapeAnnotationSidePixels, DisplayImageHeightPixels))
         End Function
 
         ''' <summary>Die kleinste KANTE eines QR-Codes in Bildpunkten. Er ist quadratisch, also hat
@@ -118,7 +118,8 @@ Namespace ViewModels
         ''' beziehen sich auf eine ANDERE Kante, und auf einem nicht quadratischen Bild ergab die
         ''' Untergrenze damit ein Rechteck: auf 2480x1403 waeren es 124 zu 56 Bildpunkte gewesen.
         '''
-        ''' Ein Prozent, wie bei allem anderen auch, gemessen an der KUERZEREN Bildkante - damit ist
+        ''' Ein Prozent, gemessen an der KUERZEREN Bildkante (andere Formen gehen bis auf einen
+        ''' Bildpunkt) - damit ist
         ''' die Grenze auf einem hochkanten und einem querformatigen Bild dieselbe. Ob ein so kleiner
         ''' Code noch zu lesen ist, entscheidet nicht die Anwendung: das haengt an der Ausgabegroesse
         ''' und am Drucker, und wer ihn klein haben will, hat dafuer seinen Grund.</summary>
@@ -126,7 +127,7 @@ Namespace ViewModels
             Dim size = GetAnnotationDisplayPixelSize()
             Dim shorter = Math.Min(size.Width, size.Height)
             If shorter <= 0 Then Return 1.0
-            Return Math.Max(1.0, shorter * MinShapeAnnotationWidthPercent / 100.0)
+            Return Math.Max(1.0, shorter * MinQrSidePercent / 100.0)
         End Function
 
         ''' <summary>Eine Laenge in Bildpunkten als Anteil einer Bildkante. Ohne bekannte Kante

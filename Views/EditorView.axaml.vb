@@ -3058,7 +3058,12 @@ Namespace Views
                 If overlayForHandles IsNot Nothing AndAlso overlayForHandles.IsVisible Then
                     Dim handleRect = GetTextOverlayRect()
                     Dim handleMode = NoHandlesWhileWarping(vm, If(SelectionAcceptsDrag(vm), GetTextDragMode(e.GetPosition(canvas), handleRect, OverlayHitRotation(vm)), TextDragMode.None))
-                    If handleMode <> TextDragMode.None AndAlso handleMode <> TextDragMode.Move Then
+                    ' Bei einem kleinen Rahmen liegt die Verschiebezone zum Teil AUSSERHALB des Rahmens
+                    ' (zwischen den nach aussen gerueckten Griffen, ObjectHandleFrame) und kommt
+                    ' deshalb ebenfalls hier an statt am Rahmen.
+                    Dim movesOutsideFrame = handleMode = TextDragMode.Move AndAlso
+                                            Not handleRect.Contains(RotatePoint(e.GetPosition(canvas), handleRect.Center, -OverlayHitRotation(vm)))
+                    If handleMode <> TextDragMode.None AndAlso (handleMode <> TextDragMode.Move OrElse movesOutsideFrame) Then
                         TraceStagePress($"Griff des markierten Objekts ({handleMode})", e, canvas, vm)
                         OnTextOverlayPointerPressed(overlayForHandles, e)
                         Return
@@ -7027,9 +7032,17 @@ Namespace Views
         ''' den Rahmen umschliesst. Die Griffe sind unsichtbare Fangzonen; wer ihre Lage braucht
         ''' (Trefferpruefung, kuenftig eine Zeichnung), nimmt diese eine Funktion.</summary>
         Private Shared Function CropHandleFrame(rect As Avalonia.Rect) As Avalonia.Rect
-            Dim minimum = CropHandleSize * 3.0
-            Dim extraX = Math.Max(0, minimum - rect.Width) / 2.0
-            Dim extraY = Math.Max(0, minimum - rect.Height) / 2.0
+            Return HandleFrameAround(rect, CropHandleSize * 3.0)
+        End Function
+
+        ''' <summary>Die gemeinsame Rechnung hinter <see cref="CropHandleFrame"/> und
+        ''' <see cref="ObjectHandleFrame"/>: ist eine Seite kuerzer als <paramref name="minimumSide"/>,
+        ''' wird das Rechteck auf dieser Achse symmetrisch um den Mittelpunkt auf genau diese Laenge
+        ''' erweitert, sonst bleibt es, wie es ist. Der Rahmen selbst bleibt dabei genau; nur die
+        ''' Griffe, die an den Kanten des Ergebnisses sitzen, ruecken nach aussen.</summary>
+        Private Shared Function HandleFrameAround(rect As Avalonia.Rect, minimumSide As Double) As Avalonia.Rect
+            Dim extraX = Math.Max(0, minimumSide - rect.Width) / 2.0
+            Dim extraY = Math.Max(0, minimumSide - rect.Height) / 2.0
             Return New Avalonia.Rect(rect.Left - extraX, rect.Top - extraY,
                                      rect.Width + extraX * 2.0, rect.Height + extraY * 2.0)
         End Function
@@ -7209,7 +7222,7 @@ Namespace Views
             ' Ein Griff laesst mindestens einen Bildpunkt stehen, in Anzeigepunkten umgerechnet.
             ' Hier stand eine feste Untergrenze von zwoelf Anzeigepunkten, je nach Zoom ein gutes
             ' Dutzend Bildpunkte und mehr.
-            Dim onePixel = CropOneImagePixel(imageRect)
+            Dim onePixel = OneImagePixelOnScreen(imageRect)
             Dim minWidth = onePixel.Width
             Dim minHeight = onePixel.Height
 
@@ -7263,8 +7276,9 @@ Namespace Views
         End Sub
 
         ''' <summary>Ein Bildpunkt des angezeigten Bildes in Anzeigepunkten, je Achse. Bezug ist
-        ''' dieselbe Groesse wie bei der Plakette (EffectiveDisplayImage*Pixels).</summary>
-        Private Function CropOneImagePixel(imageRect As Avalonia.Rect) As Avalonia.Size
+        ''' dieselbe Groesse wie bei der Plakette (EffectiveDisplayImage*Pixels). Die Untergrenze von
+        ''' Zuschneiderahmen und Ebenenrahmen an den Griffen.</summary>
+        Private Function OneImagePixelOnScreen(imageRect As Avalonia.Rect) As Avalonia.Size
             Dim vm = TryCast(DataContext, EditorViewModel)
             Dim pixelsX = If(vm Is Nothing, 0, vm.EffectiveDisplayImageWidthPixels)
             Dim pixelsY = If(vm Is Nothing, 0, vm.EffectiveDisplayImageHeightPixels)
@@ -7297,7 +7311,7 @@ Namespace Views
                 Dim moveY = _cropEnd.Y - _cropStart.Y
                 If moveX * moveX + moveY * moveY < 16.0 Then Return False
             End If
-            Dim onePixel = CropOneImagePixel(rect)
+            Dim onePixel = OneImagePixelOnScreen(rect)
             If rightPx - leftPx < onePixel.Width Then
                 rightPx = Math.Min(rect.Right, leftPx + onePixel.Width)
                 leftPx = rightPx - onePixel.Width
@@ -7478,6 +7492,7 @@ Namespace Views
             Avalonia.Controls.Canvas.SetTop(overlay, top)
             overlay.Width = width
             overlay.Height = height
+            PlaceObjectFrameHandles(width, height)
             overlay.RenderTransformOrigin = New RelativePoint(0.5, 0.5, RelativeUnit.Relative)
             overlay.RenderTransform = BuildSelectionFrameTransform(If(vm.HasMultiAnnotationSelection, 0.0, vm.AnnotationRotation))
             overlay.IsVisible = True
@@ -7738,18 +7753,21 @@ Namespace Views
             ' Dritter Fall derselben Falle: die Stuetzpunkte eines Pfades liegen IM Objektrechteck,
             ' und der Border liegt darueber. Ohne das Durchlassen kaeme kein Druck je bei ihnen an.
             If HitsPathPoint(vm, canvas, pos) Then Return
+            Dim rect = GetTextOverlayRect()
+            Dim mode = NoHandlesWhileWarping(vm, If(SelectionAcceptsDrag(vm), GetTextDragMode(pos, rect, OverlayHitRotation(vm)), TextDragMode.None))
             ' Vierter Fall, seit der Rahmen auch im AUSWAHL-Werkzeug steht: liegt der Druck INNERHALB
             ' einer laufenden Pixelauswahl, ist sie gemeint und nicht die Ebene darunter - dafuer ist
             ' der Untermodus Verschieben da (siehe MASKEN_EBENEN_AUSWAHL.md). Durchlassen statt
             ' behandeln: der Canvas-Zweig startet dann die Verschiebe-Transaktion.
-            If vm.CurrentTool = EditorTool.Selection AndAlso vm.HasActiveSelection Then
+            ' Das gilt nur fuer die VERSCHIEBEZONE. Ein Griff gehoert dem Rahmen, auch wenn er in der
+            ' Auswahl liegt: nach dem Herausheben deckt sich die Ebene mit der Auswahl, die innere
+            ' Haelfte jedes Griffs lag darin, und ein Zug dort schob den Inhalt, statt die Ebene
+            ' schmaler zu machen.
+            If mode = TextDragMode.Move AndAlso vm.CurrentTool = EditorTool.Selection AndAlso vm.HasActiveSelection Then
                 Dim selectionRect = GetDisplayedImageRect(canvas, vm)
                 If selectionRect.Width > 0 AndAlso selectionRect.Height > 0 AndAlso
                    IsPointInsideSelection(pos, selectionRect, vm) Then Return
             End If
-
-            Dim rect = GetTextOverlayRect()
-            Dim mode = NoHandlesWhileWarping(vm, If(SelectionAcceptsDrag(vm), GetTextDragMode(pos, rect, OverlayHitRotation(vm)), TextDragMode.None))
             If mode = TextDragMode.None Then Return
             ' Fuenfter Fall: STRG oder SHIFT auf einer Ebene INNERHALB des Rahmens meint die Auswahl,
             ' nicht das Verschieben. Sonst liesse sich eine Ebene, die im Rahmen der bisherigen
@@ -7908,18 +7926,22 @@ Namespace Views
         ''' achsenparallel und die Prüfung stimmt mit dem überein, was auf dem Bild zu sehen ist.
         ''' </summary>
         Private Function GetTextDragMode(point As Avalonia.Point, rect As Avalonia.Rect, rotationDegrees As Double) As TextDragMode
-            If rect.Width < 4 OrElse rect.Height < 4 Then Return TextDragMode.None
+            ' Keine Mindestgroesse am Schirm: ein Rahmen von einem Bildpunkt behaelt seine Griffe,
+            ' sie sitzen dann an ObjectHandleFrame statt am Rahmen (siehe dort).
+            If rect.Width <= 0 OrElse rect.Height <= 0 Then Return TextDragMode.None
 
             Dim center = rect.Center
             Dim local = RotatePoint(point, center, -rotationDegrees)
+            ' Alle Zonen sitzen am Griffrahmen. Er ist bei einem gewoehnlichen Rahmen der Rahmen
+            ' selbst und hat denselben Mittelpunkt, die Rueckdrehung bleibt also dieselbe.
+            Dim frame = ObjectHandleFrame(rect)
 
-            Dim rotateHandle = New Avalonia.Point(center.X, rect.Top - RotateHandleDistance)
+            Dim rotateHandle = New Avalonia.Point(center.X, frame.Top - RotateHandleDistance)
             Dim rdx = local.X - rotateHandle.X
             Dim rdy = local.Y - rotateHandle.Y
             If Math.Sqrt(rdx * rdx + rdy * rdy) <= RotateHandleHitRadius Then Return TextDragMode.Rotate
 
-            Const hitSlop As Double = 14
-            Dim hitRect = rect.Inflate(hitSlop)
+            Dim hitRect = frame.Inflate(ObjectHandleHitSlop)
             If Not hitRect.Contains(local) Then Return TextDragMode.None
 
             ' Die Zone ist ABSICHTLICH unsymmetrisch: nach aussen bleibt sie gross (bis hitSlop - dort
@@ -7928,13 +7950,15 @@ Namespace Views
             ' also gut 6 px ins Objekt). Frueher waren es 16 px nach innen: beim Greifen zum Verschieben
             ' landete man dadurch staendig im Skalieren. Zusaetzlich auf einen
             ' Anteil der Kantenlaenge gedeckelt, damit kleine Objekte eine greifbare Mitte behalten.
+            ' Bei einem kleinen Rahmen rechnet das alles am Griffrahmen: die Griffe liegen dann
+            ' ausserhalb des Rahmens, und der Rahmen selbst liegt ganz in der Verschiebezone.
             Const handleInward As Double = 8
-            Dim inwardX = Math.Min(handleInward, rect.Width * 0.25)
-            Dim inwardY = Math.Min(handleInward, rect.Height * 0.25)
-            Dim nearLeft = local.X <= rect.Left + inwardX
-            Dim nearRight = local.X >= rect.Right - inwardX
-            Dim nearTop = local.Y <= rect.Top + inwardY
-            Dim nearBottom = local.Y >= rect.Bottom - inwardY
+            Dim inwardX = Math.Min(handleInward, frame.Width * 0.25)
+            Dim inwardY = Math.Min(handleInward, frame.Height * 0.25)
+            Dim nearLeft = local.X <= frame.Left + inwardX
+            Dim nearRight = local.X >= frame.Right - inwardX
+            Dim nearTop = local.Y <= frame.Top + inwardY
+            Dim nearBottom = local.Y >= frame.Bottom - inwardY
 
             If nearLeft AndAlso nearTop Then Return TextDragMode.TopLeft
             If nearRight AndAlso nearTop Then Return TextDragMode.TopRight
@@ -7944,8 +7968,67 @@ Namespace Views
             If nearRight Then Return TextDragMode.Right
             If nearTop Then Return TextDragMode.Top
             If nearBottom Then Return TextDragMode.Bottom
-            If Not rect.Contains(local) Then Return TextDragMode.None
+            If Not frame.Contains(local) Then Return TextDragMode.None
             Return TextDragMode.Move
+        End Function
+
+        ''' <summary>Fangweite der Ebenengriffe nach aussen, ab der Kante des Griffrahmens. Dort liegen
+        ''' die gezeichneten Kreise, die per Margin ueber den Rahmen hinausragen.</summary>
+        Private Const ObjectHandleHitSlop As Double = 14
+
+        ''' <summary>Kuerzeste Seite, bei der die Ebenengriffe noch an den Kanten des Rahmens sitzen:
+        ''' drei Griffbreiten. Darunter liegen Eck-, Kanten- und Mittelgriffe sonst uebereinander
+        ''' (ein schmaler Rahmen zeigte beide Kantengriffe Seite an Seite), und zwischen ihnen
+        ''' bliebe keine Verschiebezone.</summary>
+        Private Const ObjectHandleMinimumSide As Double = ObjectHandleHitSlop * 3.0
+
+        ''' <summary>Das Rechteck, an dessen Kanten die Griffe des Ebenenrahmens sitzen, getroffen wie
+        ''' gezeichnet. Dieselbe Rechnung wie beim Zuschneiderahmen (<see cref="HandleFrameAround"/>):
+        ''' ist eine Seite am Schirm kuerzer als <see cref="ObjectHandleMinimumSide"/>, ruecken die
+        ''' Griffe dieser Achse symmetrisch nach aussen; der Rahmen selbst bleibt genau, auch bei einem
+        ''' Bildpunkt. Rechteck im ungedrehten Raum des Rahmens.</summary>
+        Private Shared Function ObjectHandleFrame(rect As Avalonia.Rect) As Avalonia.Rect
+            Return HandleFrameAround(rect, ObjectHandleMinimumSide)
+        End Function
+
+        ''' <summary>Legt die gezeichneten Griffe auf <see cref="ObjectHandleFrame"/>: die Flaeche der
+        ''' Griffe bekommt einen negativen Rand um genau das, was der Griffrahmen ueber den Rahmen
+        ''' hinausreicht. Bei einem gewoehnlichen Rahmen ist der Rand null. Muss bei JEDER Groesse
+        ''' laufen, die der Rahmen bekommt: im Layout aus dem Modell und waehrend eines Griffzugs.</summary>
+        Private Sub PlaceObjectFrameHandles(width As Double, height As Double)
+            Dim handlePanel = Me.FindControl(Of Panel)("TextOverlayHandles")
+            If handlePanel Is Nothing Then Return
+            Dim frame = ObjectHandleFrame(New Avalonia.Rect(0, 0, Math.Max(0, width), Math.Max(0, height)))
+            Dim extraX = -frame.Left
+            Dim extraY = -frame.Top
+            handlePanel.Margin = New Thickness(-extraX, -extraY, -extraX, -extraY)
+        End Sub
+
+        ''' <summary>Der Rahmen nach einem Zug an einem Griff, im ungedrehten Raum des Rahmens: die
+        ''' angefasste Kante oder Ecke folgt dem Zeigerweg <paramref name="localDelta"/>, die
+        ''' gegenueberliegende bleibt. Je Achse bleibt mindestens <paramref name="minWidth"/> bzw.
+        ''' <paramref name="minHeight"/> stehen (ein Bildpunkt in Anzeigepunkten). Reine Rechnung;
+        ''' Einrasten und Seitenverhaeltnis kommen danach.</summary>
+        Private Shared Function ResizeFrameAtHandle(mode As TextDragMode, initialRect As Avalonia.Rect,
+                                                    localDelta As Avalonia.Point,
+                                                    minWidth As Double, minHeight As Double) As Avalonia.Rect
+            Dim left = initialRect.Left
+            Dim top = initialRect.Top
+            Dim right = initialRect.Right
+            Dim bottom = initialRect.Bottom
+            Select Case mode
+                Case TextDragMode.Left, TextDragMode.TopLeft, TextDragMode.BottomLeft
+                    left = Math.Min(right - minWidth, left + localDelta.X)
+                Case TextDragMode.Right, TextDragMode.TopRight, TextDragMode.BottomRight
+                    right = Math.Max(left + minWidth, right + localDelta.X)
+            End Select
+            Select Case mode
+                Case TextDragMode.Top, TextDragMode.TopLeft, TextDragMode.TopRight
+                    top = Math.Min(bottom - minHeight, top + localDelta.Y)
+                Case TextDragMode.Bottom, TextDragMode.BottomLeft, TextDragMode.BottomRight
+                    bottom = Math.Max(top + minHeight, bottom + localDelta.Y)
+            End Select
+            Return New Avalonia.Rect(left, top, right - left, bottom - top)
         End Function
 
         Private Shared Function IsTextCornerMode(mode As TextDragMode) As Boolean
@@ -8091,13 +8174,13 @@ Namespace Views
             Dim top = _textDragInitialRect.Top
             Dim right = _textDragInitialRect.Right
             Dim bottom = _textDragInitialRect.Bottom
-            ' In BILDSCHIRM-Einheiten, nicht in Bildpunkten: die Grenze haengt also am Zoom, und
-            ' herausgezoomt war sie die eigentliche Bremse - bei stark verkleinerter Anzeige stehen
-            ' hinter 24 Punkten am Schirm schnell ueber hundert im Bild. Sie soll nur verhindern,
-            ' dass die Anfasser uebereinanderrutschen und keiner mehr zu treffen ist; dafuer genuegt
-            ' ein Wert in der Groesse eines Anfassers. Wer es genauer braucht, gibt die Zahl im
-            ' Panel ein - dort geht es bis auf einen Bildpunkt herunter.
-            Const minSize As Double = 8
+            ' Ein Griff laesst je Achse mindestens einen Bildpunkt stehen, in Anzeigepunkten
+            ' umgerechnet, wie beim Zuschneiderahmen. Eine feste Grenze am Schirm hing am Zoom und
+            ' war herausgezoomt die eigentliche Bremse. Dass die Griffe bei einem so kleinen Rahmen
+            ' nicht uebereinanderrutschen, regelt ObjectHandleFrame, nicht die Groesse des Rahmens.
+            Dim onePixel = OneImagePixelOnScreen(imageRect)
+            Dim minWidth = onePixel.Width
+            Dim minHeight = onePixel.Height
 
             If _textDragMode = TextDragMode.Move Then
                 Dim width = _textDragInitialRect.Width
@@ -8134,24 +8217,17 @@ Namespace Views
                 ' Canvas. Ohne Rückdrehung schöbe das Ziehen am rechten Rand eines gekippten Objekts
                 ' dessen Kante schräg - siehe GetTextDragMode.
                 Dim localDelta = RotatePoint(New Avalonia.Point(dx, dy), New Avalonia.Point(0, 0), -rotation)
-                Select Case _textDragMode
-                    Case TextDragMode.Left, TextDragMode.TopLeft, TextDragMode.BottomLeft
-                        left = Math.Min(right - minSize, left + localDelta.X)
-                    Case TextDragMode.Right, TextDragMode.TopRight, TextDragMode.BottomRight
-                        right = Math.Max(left + minSize, right + localDelta.X)
-                End Select
-                Select Case _textDragMode
-                    Case TextDragMode.Top, TextDragMode.TopLeft, TextDragMode.TopRight
-                        top = Math.Min(bottom - minSize, top + localDelta.Y)
-                    Case TextDragMode.Bottom, TextDragMode.BottomLeft, TextDragMode.BottomRight
-                        bottom = Math.Max(top + minSize, bottom + localDelta.Y)
-                End Select
+                Dim resized = ResizeFrameAtHandle(_textDragMode, _textDragInitialRect, localDelta, minWidth, minHeight)
+                left = resized.Left
+                top = resized.Top
+                right = resized.Right
+                bottom = resized.Bottom
 
                 If e.KeyModifiers.HasFlag(KeyModifiers.Control) OrElse e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
                     ' STRG oder ALT = frei skalieren ohne Einrasten (wie beim Verschieben).
                     HideTextSnapGuides()
                 Else
-                    ApplyTextResizeSnap(left, top, right, bottom, imageRect, minSize)
+                    ApplyTextResizeSnap(left, top, right, bottom, imageRect, minWidth, minHeight)
                 End If
 
                 Dim isQr = Not multi AndAlso String.Equals(vm.EffectiveAnnotationKind, "QR", StringComparison.OrdinalIgnoreCase)
@@ -8173,7 +8249,7 @@ Namespace Views
                                  _textDragAspect > 0 AndAlso IsTextCornerMode(_textDragMode)
                 If keepAspect Then
                     Dim aspect = If(isQr OrElse isCircleText, 1.0, _textDragAspect)
-                    Dim targetHeight = Math.Max(minSize, (right - left) / aspect)
+                    Dim targetHeight = Math.Max(minHeight, (right - left) / aspect)
                     Select Case _textDragMode
                         Case TextDragMode.TopLeft, TextDragMode.TopRight
                             top = bottom - targetHeight
@@ -8186,12 +8262,12 @@ Namespace Views
                     ' der Gegenachse) - sonst bliebe das Verzerren durch die Hintertuer moeglich.
                     Select Case _textDragMode
                         Case TextDragMode.Left, TextDragMode.Right
-                            Dim targetHeight = Math.Max(minSize, (right - left) / _textDragAspect)
+                            Dim targetHeight = Math.Max(minHeight, (right - left) / _textDragAspect)
                             Dim centerY = (top + bottom) / 2.0
                             top = centerY - targetHeight / 2.0
                             bottom = centerY + targetHeight / 2.0
                         Case TextDragMode.Top, TextDragMode.Bottom
-                            Dim targetWidth = Math.Max(minSize, (bottom - top) * _textDragAspect)
+                            Dim targetWidth = Math.Max(minWidth, (bottom - top) * _textDragAspect)
                             Dim centerX = (left + right) / 2.0
                             left = centerX - targetWidth / 2.0
                             right = centerX + targetWidth / 2.0
@@ -8200,12 +8276,12 @@ Namespace Views
                 If isQr AndAlso Not IsTextCornerMode(_textDragMode) Then
                     Select Case _textDragMode
                         Case TextDragMode.Left, TextDragMode.Right
-                            Dim targetHeight = Math.Max(minSize, right - left)
+                            Dim targetHeight = Math.Max(minHeight, right - left)
                             Dim centerY = (top + bottom) / 2.0
                             top = centerY - targetHeight / 2.0
                             bottom = centerY + targetHeight / 2.0
                         Case TextDragMode.Top, TextDragMode.Bottom
-                            Dim targetWidth = Math.Max(minSize, bottom - top)
+                            Dim targetWidth = Math.Max(minWidth, bottom - top)
                             Dim centerX = (left + right) / 2.0
                             left = centerX - targetWidth / 2.0
                             right = centerX + targetWidth / 2.0
@@ -8233,6 +8309,7 @@ Namespace Views
             Avalonia.Controls.Canvas.SetTop(overlay, finalRect.Top)
             overlay.Width = finalRect.Width
             overlay.Height = finalRect.Height
+            PlaceObjectFrameHandles(finalRect.Width, finalRect.Height)
             UpdateTextPixels(finalRect, imageRect, vm)
             UpdateTextOverlayEditorDuringDrag(vm, imageRect)
             UpdateTextSizeBadge(finalRect, imageRect, vm)
@@ -8286,25 +8363,25 @@ Namespace Views
         ''' bleibt dabei der Anker des jeweiligen Anfassers.
         Private Sub ApplyTextResizeSnap(ByRef left As Double, ByRef top As Double,
                                         ByRef right As Double, ByRef bottom As Double,
-                                        imageRect As Avalonia.Rect, minSize As Double)
+                                        imageRect As Avalonia.Rect, minWidth As Double, minHeight As Double)
             Dim snappedX = False
             Dim snappedY = False
 
             Select Case _textDragMode
                 Case TextDragMode.Left, TextDragMode.TopLeft, TextDragMode.BottomLeft
-                    snappedX = ApplyTextResizeSnapAxis(left, right, True, imageRect.Left, imageRect.Width, True, minSize,
+                    snappedX = ApplyTextResizeSnapAxis(left, right, True, imageRect.Left, imageRect.Width, True, minWidth,
                                                        _textDragInkLeft, _textDragInkRight)
                 Case TextDragMode.Right, TextDragMode.TopRight, TextDragMode.BottomRight
-                    snappedX = ApplyTextResizeSnapAxis(right, left, False, imageRect.Left, imageRect.Width, True, minSize,
+                    snappedX = ApplyTextResizeSnapAxis(right, left, False, imageRect.Left, imageRect.Width, True, minWidth,
                                                        _textDragInkLeft, _textDragInkRight)
             End Select
 
             Select Case _textDragMode
                 Case TextDragMode.Top, TextDragMode.TopLeft, TextDragMode.TopRight
-                    snappedY = ApplyTextResizeSnapAxis(top, bottom, True, imageRect.Top, imageRect.Height, False, minSize,
+                    snappedY = ApplyTextResizeSnapAxis(top, bottom, True, imageRect.Top, imageRect.Height, False, minHeight,
                                                        _textDragInkTop, _textDragInkBottom)
                 Case TextDragMode.Bottom, TextDragMode.BottomLeft, TextDragMode.BottomRight
-                    snappedY = ApplyTextResizeSnapAxis(bottom, top, False, imageRect.Top, imageRect.Height, False, minSize,
+                    snappedY = ApplyTextResizeSnapAxis(bottom, top, False, imageRect.Top, imageRect.Height, False, minHeight,
                                                        _textDragInkTop, _textDragInkBottom)
             End Select
 

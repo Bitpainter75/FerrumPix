@@ -1640,22 +1640,21 @@ Namespace ViewModels
         ' Text und Wasserzeichen: ihr Rechteck wird aus dem Text berechnet und soll ihn eng umschließen.
         Private Const MinTextAnnotationWidthPercent As Double = 1.0
         Private Const MinTextAnnotationHeightPercent As Double = 1.0
-        ' Alles Übrige - Formen, Bilder, Pfeile. Die Untergrenze ist ein ANTEIL des Bildes, und genau
-        ' das war das Problem: bei 5%/4% liess sich auf einem 2480x1403-Dokument nichts unter
-        ' 124x56 Bildpunkten anlegen, ein kleines Zeichen oder ein Logo also gar nicht. Sie liegt
-        ' jetzt bei denselben 1% wie beim Text; ein Grund, warum ausgerechnet eine Form nicht so
-        ' klein werden darf wie ein Wort, war nicht zu finden.
+        ' Alles Übrige - Formen, Bilder, Pfeile: EIN BILDPUNKT je Achse, wie bei Auswahl und
+        ' Zuschneiderahmen. Ein ANTEIL des Bildes taugte als Untergrenze nicht: mit 1% blieb der
+        ' Rahmen einer herausgehobenen Auswahl auf einem 2700 Punkte breiten Foto bei 27 Bildpunkten
+        ' stehen, so schmal man ihn auch zog, und ein feiner Strich oder ein Logo von wenigen Punkten
+        ' war nicht zu machen. Damit die Griffe eines so kleinen Rahmens greifbar bleiben, ruecken
+        ' sie in der Ansicht nach aussen (ObjectHandleFrame in EditorView.axaml.vb).
         '
         ' NICHT bei null: ein Objekt ohne Ausdehnung ist auf der Bühne weder zu sehen noch zu
         ' greifen und liesse sich nur über das Ebenenpanel zurückholen.
-        '
-        ' Der QR-Code hat eine eigene Untergrenze, aber keine grössere: er ist QUADRATISCH, und
-        ' deshalb gehört sie an die Kante statt an zwei Prozentwerte, die sich auf verschieden
-        ' lange Bildkanten beziehen. Sie rechnet mit denselben 1% - siehe MinQrSidePixels in
-        ' EditorViewModelObjects.vb, dort steht auch, warum die Lesbarkeit nicht die Anwendung
-        ' entscheidet.
-        Private Const MinShapeAnnotationWidthPercent As Double = 1.0
-        Private Const MinShapeAnnotationHeightPercent As Double = 1.0
+        Private Const MinShapeAnnotationSidePixels As Double = 1.0
+        ' Der QR-Code hat eine eigene Untergrenze: er ist QUADRATISCH, und deshalb gehört sie an die
+        ' Kante statt an zwei Prozentwerte, die sich auf verschieden lange Bildkanten beziehen. Ein
+        ' Prozent der kürzeren Bildkante - siehe MinQrSidePixels in EditorViewModelObjects.vb, dort
+        ' steht auch, warum die Lesbarkeit nicht die Anwendung entscheidet.
+        Private Const MinQrSidePercent As Double = 1.0
         ''' <summary>Die dickste Kontur, in Bildpunkten. Muss zu den beiden Bedienelementen im
         ''' Objektpanel passen - laufen sie auseinander, klemmt das eine bei einem Wert, den das
         ''' andere noch hergibt.</summary>
@@ -24360,6 +24359,10 @@ Namespace ViewModels
             ' entsteht VOR der ersten Änderung, danach ist das Aufzeichnen bis zum Loslassen still.
             PushUndo(SelectedObjectKindLabel() & ": " & LocalizationService.T(handle))
             _suppressUndoCapture = True
+            ' Nach dem Schnappschuss und bei stillem Aufzeichnen: eine Auswahl, die noch auf der eben
+            ' herausgehobenen Ebene liegt, passt nach Groesse, Drehung oder Lage nicht mehr zu ihr und
+            ' geht im selben Schritt weg.
+            DropSelectionOfLiftedLayerForFrameEdit()
             _groupDragRotationTotal = 0
             ' Startbox merken, sobald IRGENDEINE Maske mitwandern muss - die einer mitmarkierten
             ' Korrektur wie die Ebenenmaske eines einzelnen Objekts.

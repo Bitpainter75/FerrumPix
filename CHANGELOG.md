@@ -116,3 +116,12 @@
   at a dozen pixels or more. On a very small crop frame the handles move outward so each one can
   still be grabbed, and the frame itself can still be moved; a click without dragging still changes
   nothing.
+
+- **Layers down to a single pixel.** Shapes, pictures and moved selection content can now be made as
+  narrow or as low as one pixel with the handles of their frame; before, they stopped at about one
+  percent of the picture. On a very small frame the handles move outward so each one can still be
+  grabbed, and the handles of a layer win over a selection lying underneath.
+
+- **No old outline after resizing moved content.** Resizing or rotating content you moved out of a
+  selection no longer leaves the marching ants of the selection behind in their old size; only the
+  frame of the layer remains. Undo brings the selection back together with the old size.

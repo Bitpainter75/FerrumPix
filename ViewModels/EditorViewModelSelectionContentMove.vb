@@ -285,6 +285,26 @@ Namespace ViewModels
             Return selected
         End Function
 
+        ''' <summary>Ein Zug am RAHMEN der herausgehobenen Ebene (Griff, Drehgriff oder Verschieben
+        ''' am Rahmen) beginnt: die Auswahl, die noch auf ihr liegt, wird aufgehoben.
+        '''
+        ''' Sie beschreibt die Form des Inhalts beim Herausheben. Wird die Ebene groesser, schmaler
+        ''' oder gedreht, passt sie nicht mehr dazu; stehen blieben dann zwei Umrisse, die
+        ''' Laufameisen in alter Groesse neben dem Rahmen der Ebene. Danach zeigt allein der Rahmen
+        ''' die Ebene, und ein Zug darin bewegt sie als Ebene.
+        '''
+        ''' Ohne eigenen Schritt: der Aufrufer hat den Schritt des Zuges gerade abgelegt, und sein
+        ''' Rezept traegt die Auswahl. Ein Rueckgaengig holt Groesse und Auswahl zusammen zurueck,
+        ''' und weil die Auswahl dann wieder so zur Ebene liegt wie nach dem Herausheben, schiebt der
+        ''' naechste Zug darin dieselbe Ebene weiter (<see cref="LiftedLayerForNextMove"/>).
+        ''' Wiederherstellen setzt den Stand ohne Auswahl.</summary>
+        Private Sub DropSelectionOfLiftedLayerForFrameEdit()
+            If _contentMove IsNot Nothing Then Return
+            If Not _hasActiveSelection OrElse Not HasPixelSelectionScope Then Return
+            If LiftedLayerForNextMove() Is Nothing Then Return
+            ClearSelection(captureUndo:=False)
+        End Sub
+
         ''' <summary>Wie die Auswahl zur markierten Ebene liegt, in ganzen Bildpunkten der Anzeige:
         ''' Abstand der linken oberen Ecken, Größe der Auswahl und ihrer Maske.</summary>
         Private Function CurrentLiftRelation() As String
