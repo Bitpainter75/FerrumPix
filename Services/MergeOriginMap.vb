@@ -15,6 +15,27 @@ Namespace Services
         Public Property WithoutSharpness As Boolean()
         ''' <summary>Zahl der Felder mit Unterschied.</summary>
         Public Property ContrastBlocks As Integer
+        ''' <summary>Je Aufnahme die Zahl ihrer scharfen Felder (fuer Messungen).</summary>
+        Public Property SharpBlocks As Integer()
+        ''' <summary>Je Aufnahme die scharfen Felder, die sie mit der naechsten teilt (fuer Messungen).</summary>
+        Public Property CommonBlocks As Integer()
+    End Class
+
+    ''' <summary>Die Schwellen der Luecke in der Schaerfe (MergeOriginMap.FocusAnalysis); die Werkswerte
+    ''' kommen aus der Messung (Plan ZUSAMMENFUEGEN.md, Fahrplan Punkt 7).</summary>
+    Public NotInheritable Class MergeGapRules
+        ''' <summary>Scharf ist eine Aufnahme in einem Feld ab diesem Anteil des hoechsten Gewichts dort.</summary>
+        Public Property SharpFraction As Double = 0.5
+        ''' <summary>Weniger gemeinsame scharfe Felder als dieser Anteil der kleineren Menge: Luecke.</summary>
+        Public Property GapOverlap As Double = 0.02
+        ''' <summary>In Feldern ohne Unterschied teilen zwei Nachbarn die Schaerfe, wenn beide wenigstens diesen
+        ''' Anteil des hoechsten Gewichts dort haben.</summary>
+        Public Property EqualBand As Double = 0.8
+        ''' <summary>Felder zaehlen fuer die Luecke erst mit diesem Unterschied zwischen schaerfster und
+        ''' unschaerfster Aufnahme (darunter Rauschen strukturloser Flaechen).</summary>
+        Public Property GapContrast As Double = 2.0
+        ''' <summary>Ein Paar zaehlt nur, wenn wenigstens eine Aufnahme diesen Anteil traegt.</summary>
+        Public Property MinShare As Double = 0.02
     End Class
 
     ''' <summary>Welche Aufnahme an welcher Stelle des Ergebnisses am meisten traegt, in Vorschaugroesse
@@ -148,21 +169,33 @@ Namespace Services
 
         ''' <summary>Felder mit Unterschied: das hoechste Gewicht mindestens so oft wie das kleinste.</summary>
         Public Const ContrastRatio As Double = 2.0
-        ''' <summary>Scharf ist eine Aufnahme in einem Feld ab diesem Anteil des hoechsten Gewichts dort.</summary>
-        Public Const SharpFraction As Double = 0.5
-        ''' <summary>Zwei Nachbarn mit weniger gemeinsamen scharfen Feldern als diesem Anteil (der kleineren
-        ''' Menge) lassen eine Luecke in der Schaerfe.</summary>
-        Public Const GapOverlap As Double = 0.05
         ''' <summary>Eine Aufnahme am Anfang oder Ende gilt als ohne scharfe Stelle, wenn sie in weniger als
         ''' diesem Anteil der Felder mit Unterschied die schaerfste ist.</summary>
         Public Const EmptyShare As Double = 0.005
 
+        ''' <summary>Das mittlere Gewicht je Feld der Aufnahme Nummer <paramref name="frameIndex"/>, Nothing
+        ''' ohne (fuer Messungen).</summary>
+        Public Function BlockSharpness(frameIndex As Integer) As Single()
+            Dim values As Single() = Nothing
+            Return If(_blockSharpness.TryGetValue(frameIndex, values), values, Nothing)
+        End Function
+
         ''' <summary>Die Auswertung des Fokusstapels (Fahrplan Punkt 7) fuer <paramref name="frameCount"/>
         ''' Aufnahmen in Reihenfolge der Quellen: je Aufnahme, in wie vielen Feldern mit Unterschied sie die
         ''' schaerfste ist (Anteil), je Nachbarpaar, ob eine Luecke in der Schaerfe liegt, und welche
-        ''' Aufnahmen am Anfang und Ende keine scharfe Stelle tragen. Nothing ohne Schaerfe je Feld.</summary>
-        Public Function FocusAnalysis(frameCount As Integer) As MergeFocusAnalysis
+        ''' Aufnahmen am Anfang und Ende keine scharfe Stelle tragen. Nothing ohne Schaerfe je Feld.
+        '''
+        ''' DIE LUECKE (Regeln in <see cref="MergeGapRules"/>): scharf ist eine Aufnahme in einem Feld mit
+        ''' Unterschied ab <see cref="MergeGapRules.SharpFraction"/> des hoechsten Gewichts dort. Zwei Nachbarn
+        ''' teilen diese Felder und dazu die Felder ohne Unterschied, in denen beide im Band
+        ''' <see cref="MergeGapRules.EqualBand"/> der schaerfsten liegen (dort sind alle gleich scharf). Eine
+        ''' Luecke ist, wenn sie weniger als <see cref="MergeGapRules.GapOverlap"/> der kleineren Menge teilen
+        ''' und wenigstens eine von beiden <see cref="MergeGapRules.MinShare"/> Anteil traegt. Eine untere
+        ''' Grenze der Schaerfe je Feld gibt es bewusst nicht: die Felder einer echten Luecke sind selbst
+        ''' wenig scharf (gemessen, Plan Fahrplan Punkt 7).</summary>
+        Public Function FocusAnalysis(frameCount As Integer, Optional rules As MergeGapRules = Nothing) As MergeFocusAnalysis
             If frameCount <= 0 OrElse _blockSharpness.Count = 0 Then Return Nothing
+            If rules Is Nothing Then rules = New MergeGapRules()
             Dim blocks = AnalysisWidth * AnalysisHeight
             Dim result As New MergeFocusAnalysis With {.WinShares = New Double(frameCount - 1) {}, .GapAfter = New Boolean(frameCount - 1) {},
                                                        .WithoutSharpness = New Boolean(frameCount - 1) {}}
@@ -170,6 +203,9 @@ Namespace Services
             For i = 0 To frameCount - 1
                 sharp(i) = New HashSet(Of Integer)()
             Next
+            ' Je Feld das hoechste und kleinste Gewicht und wer am schaerfsten ist.
+            Dim bests(blocks - 1) As Single
+            Dim leasts(blocks - 1) As Single
             Dim contrasted = 0
             For b = 0 To blocks - 1
                 Dim best = 0.0F, least = Single.MaxValue, winner = -1
@@ -179,25 +215,44 @@ Namespace Services
                     If values(b) > best Then best = values(b) : winner = i
                     least = Math.Min(least, values(b))
                 Next
+                bests(b) = best
+                leasts(b) = If(least = Single.MaxValue, 0.0F, least)
                 If winner < 0 OrElse best <= 0 OrElse best < ContrastRatio * least Then Continue For
                 contrasted += 1
                 result.WinShares(winner) += 1
-                For i = 0 To frameCount - 1
-                    Dim values As Single() = Nothing
-                    If _blockSharpness.TryGetValue(i, values) AndAlso values(b) >= SharpFraction * best Then sharp(i).Add(b)
-                Next
             Next
             result.ContrastBlocks = contrasted
             If contrasted = 0 Then Return result
             For i = 0 To frameCount - 1
                 result.WinShares(i) /= contrasted
             Next
+            ' Scharfe Felder nur, wo es einen Unterschied gibt (strukturlose Flaechen sind ueberall gleich
+            ' unscharf und sagen nichts).
+            For b = 0 To blocks - 1
+                If bests(b) <= 0 OrElse bests(b) < rules.GapContrast * leasts(b) Then Continue For
+                For i = 0 To frameCount - 1
+                    Dim values As Single() = Nothing
+                    If _blockSharpness.TryGetValue(i, values) AndAlso values(b) >= rules.SharpFraction * bests(b) Then sharp(i).Add(b)
+                Next
+            Next
+            result.SharpBlocks = sharp.Select(Function(s) s.Count).ToArray()
+            result.CommonBlocks = New Integer(frameCount - 1) {}
             For i = 0 To frameCount - 2
-                Dim smaller = Math.Min(sharp(i).Count, sharp(i + 1).Count)
-                If smaller = 0 Then Continue For
                 Dim nextSharp = sharp(i + 1)
                 Dim common = Enumerable.Count(sharp(i), Function(b) nextSharp.Contains(b))
-                result.GapAfter(i) = common < GapOverlap * smaller
+                ' Felder ohne Unterschied, in denen beide Nachbarn im Band der schaerfsten liegen, teilen
+                ' die beiden auch: dort sind alle gleich scharf, das ist keine Luecke.
+                Dim own As Single() = Nothing, other As Single() = Nothing
+                If Not _blockSharpness.TryGetValue(i, own) OrElse Not _blockSharpness.TryGetValue(i + 1, other) Then Continue For
+                For b = 0 To blocks - 1
+                    If bests(b) <= 0 OrElse bests(b) >= rules.GapContrast * leasts(b) Then Continue For
+                    If own(b) >= rules.EqualBand * bests(b) AndAlso other(b) >= rules.EqualBand * bests(b) Then common += 1
+                Next
+                result.CommonBlocks(i) = common
+                Dim smaller = Math.Min(sharp(i).Count, sharp(i + 1).Count)
+                If smaller = 0 Then Continue For
+                If result.WinShares(i) < rules.MinShare AndAlso result.WinShares(i + 1) < rules.MinShare Then Continue For
+                result.GapAfter(i) = common < rules.GapOverlap * smaller
             Next
             ' Vom Anfang und vom Ende, solange keine scharfe Stelle; nie alle.
             Dim first = 0
