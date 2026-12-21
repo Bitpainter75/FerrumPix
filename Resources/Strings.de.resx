@@ -14625,4 +14625,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>Verschieben: ein Zug in der Auswahl hebt ihren Inhalt als eigene Ebene heraus, mit ALT als Kopie; SHIFT hält die Richtung, die Pfeiltasten schieben</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Am Ziel liegt schon dieselbe Datei (harter Link), es wurde nichts verschoben: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} Dateien liegen am Ziel schon als dieselbe Datei (harter Link), davon wurde nichts verschoben.</value>
+  </data>
 </root>

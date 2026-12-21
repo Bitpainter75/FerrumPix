@@ -14647,4 +14647,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>Flyt: et træk i markeringen løfter dens indhold op i et eget lag, med ALT som kopi; SHIFT holder retningen, piletasterne skubber</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Den samme fil findes allerede ved målet (hårdt link), intet blev flyttet: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} filer findes allerede ved målet som den samme fil (hårdt link), ingen af dem blev flyttet.</value>
+  </data>
 </root>

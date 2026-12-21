@@ -14647,4 +14647,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>Přesunout: tažení uvnitř výběru vyjme jeho obsah do samostatné vrstvy, s ALT jako kopii; SHIFT drží směr, šipky posouvají</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>V cíli už je tentýž soubor (pevný odkaz), nic nebylo přesunuto: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} souborů už je v cíli jako tentýž soubor (pevný odkaz), žádný z nich nebyl přesunut.</value>
+  </data>
 </root>

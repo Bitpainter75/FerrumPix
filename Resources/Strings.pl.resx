@@ -14647,4 +14647,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>Przesuń: przeciągnięcie wewnątrz zaznaczenia przenosi jego zawartość na osobną warstwę, z ALT jako kopię; SHIFT trzyma kierunek, klawisze strzałek przesuwają</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>W miejscu docelowym jest już ten sam plik (dowiązanie twarde), nic nie zostało przeniesione: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} plików jest już w miejscu docelowym jako ten sam plik (dowiązanie twarde), żaden nie został przeniesiony.</value>
+  </data>
 </root>

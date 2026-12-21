@@ -132,3 +132,6 @@
 - **Import dialog stays responsive with an unreachable backup folder.** The import dialog now checks
   the backup folder in the background, so a network folder that does not answer no longer freezes
   it. Until the check is done, the dialog says so and the import cannot be started yet.
+
+- **A notice when moving onto a hard link.** Moving a photo into a folder where the very same file
+  already lies as a hard link now says so at the top of the window instead of silently doing nothing.

@@ -14605,4 +14605,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>移动：在选区内拖动会把内容提取到单独的图层，按 ALT 为副本；SHIFT 锁定方向，方向键微移</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>目标位置已有同一个文件（硬链接），未移动任何内容：{0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} 个文件在目标位置已是同一个文件（硬链接），均未移动。</value>
+  </data>
 </root>

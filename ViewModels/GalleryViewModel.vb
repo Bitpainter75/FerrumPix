@@ -15253,6 +15253,7 @@ Namespace ViewModels
                     SyncFolderItems()
                 End If
                 RefreshTree()
+                ReportAlreadySameFiles(run.AlreadySameFile)
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try
@@ -18823,6 +18824,7 @@ Namespace ViewModels
                     SyncFolderItems()
                 End If
                 RefreshTree()
+                ReportAlreadySameFiles(run.AlreadySameFile)
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try
@@ -19110,7 +19112,21 @@ Namespace ViewModels
             ' freien Namen.
             If String.Equals(normalizedSource, normalizedTarget, PathIdentity.Comparison) OrElse
                PathIdentity.IsSameFileOnDisk(source, target) Then
-                If movePath Then Return (Nothing, False)
+                If movePath Then
+                    ' Ein harter Link: am Ziel liegt unter eigenem Eintrag in einem anderen Ordner
+                    ' schon dieselbe Datei. Verschoben wird nichts, das soll der Nutzer erfahren;
+                    ' sonst sieht es aus, als sei das Verschieben einfach ausgeblieben. Ein Verweis
+                    ' auf den eigenen Ordner ist dagegen derselbe Ordner, dort gibt es nichts zu sagen.
+                    If Not String.Equals(normalizedSource, normalizedTarget, PathIdentity.Comparison) AndAlso
+                       Not PathIdentity.IsSameFileOnDisk(IO.Path.GetDirectoryName(source), targetFolder) Then
+                        If run IsNot Nothing Then
+                            run.AlreadySameFile.Add(target)
+                        Else
+                            ReportAlreadySameFiles({target})
+                        End If
+                    End If
+                    Return (Nothing, False)
+                End If
                 Return (CreateUniquePath(target), False)
             End If
 
@@ -19131,6 +19147,19 @@ Namespace ViewModels
             End If
             Return (chosen, chosen IsNot Nothing AndAlso String.Equals(chosen, target, PathIdentity.Comparison))
         End Function
+
+        ''' <summary>Meldet in der Warnung des Fensters, dass am Ziel schon dieselbe Datei liegt (ein
+        ''' harter Link) und deshalb nichts verschoben wurde: eine Datei mit Pfad, mehrere als Zahl.
+        ''' Nur auf dem Anzeigefaden.</summary>
+        Private Sub ReportAlreadySameFiles(targets As IEnumerable(Of String))
+            Dim list = If(targets, Enumerable.Empty(Of String)()).Where(Function(t) Not String.IsNullOrEmpty(t)).ToList()
+            If list.Count = 0 Then Return
+            If list.Count = 1 Then
+                _mainVm.ReportFileWarning(String.Format(LocalizationService.T("Am Ziel liegt schon dieselbe Datei (harter Link), es wurde nichts verschoben: {0}"), list(0)))
+            Else
+                _mainVm.ReportFileWarning(String.Format(LocalizationService.T("{0} Dateien liegen am Ziel schon als dieselbe Datei (harter Link), davon wurde nichts verschoben."), list.Count))
+            End If
+        End Sub
 
         ' "Alle überschreiben"/"Alle überspringen" gilt für den Rest des laufenden Stapels. Wird zu Beginn
         ' jedes konfliktbehafteten Stapels (Einfügen/Verschieben) zurückgesetzt.
@@ -19486,6 +19515,9 @@ Namespace ViewModels
             Private ReadOnly _forcedLiveReplace As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
             ' Quellen, die schon uebertragen sind.
             Private ReadOnly _done As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            ' Ziele beim Verschieben, an denen schon dieselbe Datei als harter Link lag; nach dem
+            ' Lauf in einer Meldung gesammelt (ReportAlreadySameFiles).
+            Friend ReadOnly AlreadySameFile As New List(Of String)()
 
             Public Sub New(sources As IEnumerable(Of String))
                 _sourcePaths = sources.ToList()

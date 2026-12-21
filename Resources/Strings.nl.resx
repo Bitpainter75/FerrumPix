@@ -14647,4 +14647,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>Verplaatsen: slepen binnen de selectie tilt de inhoud naar een eigen laag, met ALT als kopie; SHIFT houdt de richting vast, de pijltoetsen schuiven</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Op de bestemming staat al hetzelfde bestand (harde koppeling), er is niets verplaatst: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} bestanden staan al als hetzelfde bestand op de bestemming (harde koppeling), daarvan is niets verplaatst.</value>
+  </data>
 </root>

@@ -14651,4 +14651,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>हिलाएँ: चयन के भीतर खींचने से उसकी सामग्री अलग लेयर में आ जाती है, ALT के साथ कॉपी के रूप में; SHIFT दिशा बनाए रखता है, तीर कुंजियाँ खिसकाती हैं</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>गंतव्य पर वही फ़ाइल पहले से है (हार्ड लिंक), कुछ भी स्थानांतरित नहीं किया गया: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} फ़ाइलें गंतव्य पर पहले से वही फ़ाइल हैं (हार्ड लिंक), उनमें से कुछ भी स्थानांतरित नहीं किया गया।</value>
+  </data>
 </root>

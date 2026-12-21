@@ -14651,4 +14651,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>Taşı: seçimin içinde sürüklemek içeriği ayrı bir katmana çıkarır, ALT ile kopya olarak; SHIFT yönü korur, ok tuşları kaydırır</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Hedefte aynı dosya zaten var (sabit bağlantı), hiçbir şey taşınmadı: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} dosya hedefte zaten aynı dosya olarak var (sabit bağlantı), hiçbiri taşınmadı.</value>
+  </data>
 </root>

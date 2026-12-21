@@ -14647,4 +14647,10 @@
   <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
     <value>Flytt: et drag i utvalget løfter innholdet over i et eget lag, med ALT som kopi; SHIFT holder retningen, piltastene dytter</value>
   </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Den samme filen finnes allerede ved målet (hard lenke), ingenting ble flyttet: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} filer finnes allerede ved målet som den samme filen (hard lenke), ingen av dem ble flyttet.</value>
+  </data>
 </root>
