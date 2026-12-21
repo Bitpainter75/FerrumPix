@@ -367,22 +367,7 @@ Namespace Services
                         bandSums = bands.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 3)).ToList()
                         weightSums = weights.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 1)).ToList()
                     End If
-                    For l = 0 To levels - 1
-                        Dim bandValues = bands(l).Values, weightValues = weights(l).Values
-                        Dim sumValues = bandSums(l).Values, sumWeights = weightSums(l).Values
-                        Dim lw = bands(l).Width
-                        System.Threading.Tasks.Parallel.For(0, bands(l).Height, parallel,
-                            Sub(y)
-                                For x = 0 To lw - 1
-                                    Dim p = y * lw + x
-                                    Dim wv = weightValues(p)
-                                    sumWeights(p) += wv
-                                    sumValues(p * 3) += wv * bandValues(p * 3)
-                                    sumValues(p * 3 + 1) += wv * bandValues(p * 3 + 1)
-                                    sumValues(p * 3 + 2) += wv * bandValues(p * 3 + 2)
-                                Next
-                            End Sub)
-                    Next
+                    ImagePyramid.AccumulateWeighted(bandSums, weightSums, bands, weights, parallel)
                 End Sub
 
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
@@ -575,20 +560,7 @@ Namespace Services
                 bestFusion = Nothing
                 bestScore = Nothing
             Else
-            For l = 0 To levels - 1
-                Dim sumValues = bandSums(l).Values, sumWeights = weightSums(l).Values
-                Dim lw = bandSums(l).Width
-                System.Threading.Tasks.Parallel.For(0, bandSums(l).Height, parallel,
-                    Sub(y)
-                        For x = 0 To lw - 1
-                            Dim p = y * lw + x
-                            Dim wv = sumWeights(p)
-                            If wv > 0 Then
-                                sumValues(p * 3) /= wv : sumValues(p * 3 + 1) /= wv : sumValues(p * 3 + 2) /= wv
-                            End If
-                        Next
-                    End Sub)
-            Next
+            ImagePyramid.NormalizeWeighted(bandSums, weightSums, parallel)
             weightSums = Nothing
             Dim smoothedFraction = 0.0
             If useSmooth Then

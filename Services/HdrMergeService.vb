@@ -74,6 +74,13 @@ Namespace Services
         ''' 8): nur er traegt zur Suche der Verschiebung und zur Ausrichtung bei; ohne Bereich bitgleich.
         ''' Gemerkte Ausrichtungen gelten nur fuer denselben Bereich, das prueft der Aufrufer.</summary>
         Public Property AlignmentRegion As MergeAlignmentRegion
+        ''' <summary>Fertige Bilder (Fahrplan Punkt 9): Belichtungsverschmelzung (ExposureFusion) statt
+        ''' der Mischung im Licht. Ausrichtung, Faktor und Geistermaske bleiben dieselben.</summary>
+        Public Property ExposureFusion As Boolean
+        ''' <summary>Exponenten der Gewichte der Belichtungsverschmelzung; ab Werk die der Klasse.</summary>
+        Public Property FusionContrastExponent As Double = Services.ExposureFusion.ContrastExponent
+        Public Property FusionSaturationExponent As Double = Services.ExposureFusion.SaturationExponent
+        Public Property FusionExposureExponent As Double = Services.ExposureFusion.ExposureExponent
     End Class
 
     ''' <summary>Stufen von Geister entfernen (Fahrplan Punkt 2). Mittel ist das Verhalten von vor den
@@ -183,6 +190,9 @@ Namespace Services
         ''' <summary>Gewichtskarte und Geistermaske in Vorschaugroesse, Nummern in der Reihenfolge der
         ''' Eingabe; Nothing bei zu vielen Aufnahmen.</summary>
         Public Property OriginMap As MergeOriginMap
+        ''' <summary>Belichtungsverschmelzung: Werte (je Kanal), die vor dem Schreiben auf 0 bis 1
+        ''' geklemmt wurden.</summary>
+        Public Property ClampedSamples As Long
     End Class
 
     ''' <summary>
@@ -280,6 +290,10 @@ Namespace Services
         ''' <summary>Felder, deren Mittel in einer der beiden Aufnahmen darunter liegt (Anteil der
         ''' Saettigung), werden nicht verglichen.</summary>
         Public Const GhostFloor As Double = 0.01
+        ''' <summary>Stufen und Mindestzahl Punkte je Stufe der Kennlinie fuer die Geistermaske der
+        ''' Belichtungsverschmelzung (<see cref="BrightnessMapping"/>).</summary>
+        Public Const MappingBins As Integer = 48
+        Public Const MappingMinimumSamples As Integer = 64
         ''' <summary>Bedarf an Arbeitsspeicher je Bildpunkt (Byte) fuer die Vorpruefung: Bezugsaufnahme,
         ''' laufende Aufnahme, Summen und Masken, dazu der Decode der laufenden Aufnahme. Gemessen als
         ''' Spitze des ganzen Prozesses mit der Ausrichtung aus der Hand 120 bis 159 Byte (M1, 24 MP, drei
@@ -340,20 +354,27 @@ Namespace Services
             Dim common(CInt(pixelCount) - 1) As Byte
             Array.Fill(common, CByte(1))
 
-            Dim sums(CInt(pixelCount * 3) - 1) As Single
-            Dim weights(CInt(pixelCount) - 1) As Single
-            Dim valid(CInt(pixelCount) - 1) As Byte
+            ' Fertige Bilder: Belichtungsverschmelzung statt der Summen im Licht (Fahrplan Punkt 9).
+            Dim fusion = If(options.ExposureFusion, New ExposureFusion(width, height, parallel), Nothing)
+            Dim sums = If(fusion Is Nothing, New Single(CInt(pixelCount * 3) - 1) {}, Nothing)
+            Dim weights = If(fusion Is Nothing, New Single(CInt(pixelCount) - 1) {}, Nothing)
+            Dim valid = If(fusion Is Nothing, New Byte(CInt(pixelCount) - 1) {}, Nothing)
             reports(referenceIndex).Factor = 1.0
             reports(referenceIndex).MeasuredFactor = 1.0
             reports(referenceIndex).ShiftTrusted = True
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
-            If Not separateBase Then
-                Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
-                           sums, weights, valid, parallel, MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0))
-            End If
             ' Die Gewichtskarte liest nur mit (MergeOriginMap), die Mischung bleibt unberuehrt.
             Dim originMap = MergeOriginMap.Create(width, height, count)
-            If Not separateBase Then originMap?.Observe(referenceIndex, weights, cumulative:=True)
+            If Not separateBase Then
+                Dim refMask = MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0)
+                If fusion IsNot Nothing Then
+                    FuseFrame(fusion, options, refPixels, refPixels, width, height, 0, 0, Nothing, Nothing, Nothing, refMask, originMap, referenceIndex, parallel)
+                Else
+                    Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
+                               sums, weights, valid, parallel, refMask)
+                    originMap?.Observe(referenceIndex, weights, cumulative:=True)
+                End If
+            End If
             options.FrameAligned?.Invoke(reports(referenceIndex))
             ' Das Basisbild in den Punkten der Bezugsaufnahme (unverschoben, nicht mit seinem Faktor
             ' multipliziert) und wo es gesaettigt ist oder nicht deckt; nur mit eigenem Basisbild.
@@ -440,24 +461,36 @@ Namespace Services
                 options.FrameAligned?.Invoke(report)
 
                 Dim ghosts As Byte() = Nothing
+                ' Belichtungsverschmelzung: statt des Faktors die Kennlinie zum Vergleichsbild.
                 If ghostLevel <> MergeGhostLevel.Off AndAlso Not separateBase Then
+                    Dim mapping = If(fusion Is Nothing, Nothing, BrightnessMapping(refPixels, refSaturated, pixels, saturated, width, height, shiftX, shiftY))
                     Dim moving = GhostMaskAt(refPixels, refSaturated, pixels, saturated, width, height,
-                                             report.Factor, shiftX, shiftY, ghostLevel, 1.0)
+                                             If(mapping Is Nothing, report.Factor, 1.0), shiftX, shiftY, ghostLevel, 1.0, mapping)
                     ghosts = moving.Mask
                     report.GhostFraction = moving.Fraction
                 ElseIf separateBase AndAlso index <> baseIndex Then
+                    Dim mapping = If(fusion Is Nothing, Nothing, BrightnessMapping(basePixels, baseSaturated, pixels, saturated, width, height, shiftX, shiftY))
                     Dim moving = GhostMaskAt(basePixels, baseSaturated, pixels, saturated, width, height,
-                                             report.Factor, shiftX, shiftY, ghostLevel, baseFactor)
+                                             If(mapping Is Nothing, report.Factor, 1.0), shiftX, shiftY, ghostLevel,
+                                             If(mapping Is Nothing, baseFactor, 1.0), mapping)
                     ghosts = moving.Mask
                     report.GhostFraction = moving.Fraction
                 End If
 
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
-                Accumulate(pixels, width, height, report.Factor, largestFactor, shiftX, shiftY,
-                           saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
-                           MergeShotMask.ForFrame(MaskFor(options, frames(index)), pixels, refPixels, width, height, report.Factor, shiftX, shiftY))
-                originMap?.Observe(index, weights, cumulative:=True)
+                ' Aufhellen und Abdunkeln vergleichen bei der Verschmelzung die Werte, wie sie zu sehen sind.
+                Dim frameMask = MergeShotMask.ForFrame(MaskFor(options, frames(index)), pixels, refPixels, width, height,
+                                                       If(fusion IsNot Nothing, 1.0, report.Factor), shiftX, shiftY)
+                If fusion IsNot Nothing Then
+                    FuseFrame(fusion, options, pixels, refPixels, width, height, shiftX, shiftY, ghosts,
+                              If(separateBase, baseSaturated, refSaturated), covered, frameMask, originMap, index, parallel)
+                Else
+                    Accumulate(pixels, width, height, report.Factor, largestFactor, shiftX, shiftY,
+                               saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
+                               frameMask)
+                    originMap?.Observe(index, weights, cumulative:=True)
+                End If
                 If ghosts IsNot Nothing Then originMap?.MarkGhosts(ghosts, GhostBlock)
                 If separateBase AndAlso index = baseIndex Then
                     ' Die Bezugsaufnahme kommt jetzt dazu, mit der Maske gegen das Basisbild.
@@ -484,12 +517,19 @@ Namespace Services
                                 bp(p * 3 + 2) = src(sp * 3 + 2)
                             Next
                         End Sub)
+                    Dim refMapping = If(fusion Is Nothing, Nothing, BrightnessMapping(basePixels, baseSaturated, refPixels, refSaturated, width, height, 0, 0))
                     Dim refMoving = GhostMaskAt(basePixels, baseSaturated, refPixels, refSaturated, width, height,
-                                                1.0, 0, 0, ghostLevel, baseFactor)
+                                                1.0, 0, 0, ghostLevel, If(refMapping Is Nothing, baseFactor, 1.0), refMapping)
                     reports(referenceIndex).GhostFraction = refMoving.Fraction
-                    Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, refMoving.Mask, baseSaturated, Nothing,
-                               sums, weights, valid, parallel, MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0))
-                    originMap?.Observe(referenceIndex, weights, cumulative:=True)
+                    Dim refMask = MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0)
+                    If fusion IsNot Nothing Then
+                        FuseFrame(fusion, options, refPixels, refPixels, width, height, 0, 0, refMoving.Mask, baseSaturated, Nothing,
+                                  refMask, originMap, referenceIndex, parallel)
+                    Else
+                        Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, refMoving.Mask, baseSaturated, Nothing,
+                                   sums, weights, valid, parallel, refMask)
+                        originMap?.Observe(referenceIndex, weights, cumulative:=True)
+                    End If
                     originMap?.MarkGhosts(refMoving.Mask, GhostBlock)
                 End If
                 pixels = Nothing
@@ -501,6 +541,28 @@ Namespace Services
                 ' alten, und der Spitzenbedarf wuechse um eine ganze Aufnahme.
                 GC.Collect()
             Next
+
+            Dim commonCount = 0L
+            For Each c In common
+                commonCount += c
+            Next
+            If fusion IsNot Nothing Then
+                ' Belichtungsverschmelzung: das Ergebnis ist schon ein fertiges Bild, ohne Kopfraum,
+                ' Neutralsetzen und Abgleich der Mitten.
+                cancellation.ThrowIfCancellationRequested()
+                Dim clamped = 0L
+                Dim fused = fusion.Result(clamped)
+                Dim fusedResult As New HdrMergeResult With {
+                    .Image = New LinearDngImage With {.Width = width, .Height = height, .Pixels = fused,
+                                                      .MetadataSourcePath = reference.MetadataSourcePath, .Origin = "hdr"},
+                    .ClampedSamples = clamped,
+                    .CommonAreaFraction = commonCount / CDbl(pixelCount),
+                    .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),
+                    .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
+                    .OriginMap = originMap}
+                fusedResult.Frames.AddRange(reports)
+                Return fusedResult
+            End If
 
             ' Die Summen werden zum Ergebnis; die Bezugsaufnahme wird dafuer nicht mehr gebraucht.
             cancellation.ThrowIfCancellationRequested()
@@ -553,10 +615,6 @@ Namespace Services
                 .CameraBaseOffset = reference.CameraBaseOffset,
                 .MetadataSourcePath = reference.MetadataSourcePath,
                 .Origin = "hdr"}
-            Dim commonCount = 0L
-            For Each c In common
-                commonCount += c
-            Next
             Dim result As New HdrMergeResult With {.Image = image, .AllSaturatedPixels = allSaturated.Sum(), .ReferenceScale = referenceScale,
                                                    .CommonAreaFraction = commonCount / CDbl(pixelCount),
                                                    .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),
@@ -751,6 +809,37 @@ Namespace Services
                         If real Then valid(p) = 1
                     Next
                 End Sub)
+        End Sub
+
+        ''' <summary>Die Belichtungsverschmelzung statt <see cref="Accumulate"/> (fertige Bilder): die
+        ''' Aufnahme in den Werten der Datei auf dem Raster der Bezugsaufnahme, ihre Gewichte nach Mertens,
+        ''' null wo sie nicht deckt und in bewegten Feldern (ausser die Bezugsaufnahme ist dort gesaettigt,
+        ''' dieselbe Regel wie im Licht), die Maske je Aufnahme als Faktor wie bei HDR.</summary>
+        Private Shared Sub FuseFrame(fusion As ExposureFusion, options As HdrMergeOptions, pixels As Single(), refPixels As Single(),
+                                     width As Integer, height As Integer, shiftX As Integer, shiftY As Integer,
+                                     ghosts As Byte(), refSaturated As Byte(), covered As Byte(), mask As MergeShotMask,
+                                     originMap As MergeOriginMap, frameIndex As Integer, parallel As ParallelOptions)
+            Dim encoded = ExposureFusion.Encode(pixels, width, height, shiftX, shiftY, covered, refPixels, parallel)
+            Dim weights = ExposureFusion.Weights(encoded, width, height, options.FusionContrastExponent,
+                                                 options.FusionSaturationExponent, options.FusionExposureExponent, parallel)
+            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    Dim sy = y + shiftY
+                    For x = 0 To width - 1
+                        Dim p = y * width + x
+                        Dim sx = x + shiftX
+                        If sy < 0 OrElse sy >= height OrElse sx < 0 OrElse sx >= width OrElse
+                           (covered IsNot Nothing AndAlso covered(p) = 0) OrElse
+                           (ghosts IsNot Nothing AndAlso ghosts((y \ GhostBlock) * blocksX + (x \ GhostBlock)) <> 0 AndAlso refSaturated(p) = 0) Then
+                            weights(p) = 0.0F
+                        ElseIf mask IsNot Nothing Then
+                            weights(p) *= mask.HdrGainAt(x, y, width, height)
+                        End If
+                    Next
+                End Sub)
+            originMap?.Observe(frameIndex, weights, cumulative:=False)
+            fusion.Add(encoded, weights)
         End Sub
 
         ''' <summary>Der Faktor, der die Aufnahme auf die Bezugsaufnahme bringt, aus den Punkten (jeder
@@ -998,14 +1087,98 @@ Namespace Services
             Return GhostMaskAt(refPixels, refSaturated, pixels, saturated, width, height, factor, shiftX, shiftY, MergeGhostLevel.Medium, 1.0)
         End Function
 
+        ''' <summary>Belichtungsverschmelzung: die Kennlinie, die das Gruen der Aufnahme auf das des
+        ''' Vergleichsbilds bringt, als Funktion. Fertige Bilder tragen eine Tonkurve; ein einzelner Faktor
+        ''' trifft sie nicht (gemessen bis zwei Blenden neben den Aufnahmedaten, und die Geistermaske griff
+        ''' dann an ruhigen Reihen auf bis 69 Prozent der Flaeche). Je Stufe des Logarithmus der Aufnahme
+        ''' (<see cref="MappingBins"/> Stufen von 2^-12 bis 1) der Median des Verhaeltnisses ueber jeden
+        ''' vierten Punkt beider Achsen, wo beide ungesaettigt sind; leere Stufen zwischen besetzten nehmen die
+        ''' naechste besetzte, dazwischen linear im Logarithmus. Unter der ersten und ueber der letzten
+        ''' besetzten Stufe gibt die Funktion NaN: dort ist die Kurve unbekannt, und ein Fortschreiben gab an
+        ''' den tiefen Stellen einer dunklen Aufnahme falsche Bewegung. Nothing ohne eine besetzte Stufe.</summary>
+        Friend Shared Function BrightnessMapping(target As Single(), targetSaturated As Byte(),
+                                                 pixels As Single(), saturated As Byte(),
+                                                 width As Integer, height As Integer,
+                                                 shiftX As Integer, shiftY As Integer) As Func(Of Double, Double)
+            Const stride As Integer = 4
+            Const lowest As Double = -12.0
+            Dim binWidth = -lowest / MappingBins
+            Dim rows = (height + stride - 1) \ stride
+            Dim perRow(rows - 1) As List(Of (Bin As Integer, Ratio As Double))
+            System.Threading.Tasks.Parallel.For(0, rows,
+                Sub(row)
+                    Dim y = row * stride
+                    Dim list As New List(Of (Bin As Integer, Ratio As Double))()
+                    perRow(row) = list
+                    Dim sy = y + shiftY
+                    If sy < 0 OrElse sy >= height Then Return
+                    For x = 0 To width - 1 Step stride
+                        Dim sx = x + shiftX
+                        If sx < 0 OrElse sx >= width Then Continue For
+                        Dim p = y * width + x
+                        Dim sp = sy * width + sx
+                        If targetSaturated(p) <> 0 OrElse saturated(sp) <> 0 Then Continue For
+                        Dim a = CDbl(target(p * 3 + 1)), v = CDbl(pixels(sp * 3 + 1))
+                        If a <= 0 OrElse v <= 0 Then Continue For
+                        Dim position = Math.Log(v, 2.0)
+                        If position < lowest Then Continue For
+                        list.Add((Math.Min(MappingBins - 1, CInt(Math.Floor((position - lowest) / binWidth))), Math.Log(a / v, 2.0)))
+                    Next
+                End Sub)
+            Dim byBin(MappingBins - 1) As List(Of Double)
+            For b = 0 To MappingBins - 1
+                byBin(b) = New List(Of Double)()
+            Next
+            For Each list In perRow
+                For Each entry In list
+                    byBin(entry.Bin).Add(entry.Ratio)
+                Next
+            Next
+            Dim logRatio(MappingBins - 1) As Double
+            Dim known(MappingBins - 1) As Boolean
+            For b = 0 To MappingBins - 1
+                If byBin(b).Count < MappingMinimumSamples Then Continue For
+                byBin(b).Sort()
+                logRatio(b) = byBin(b)(byBin(b).Count \ 2)
+                known(b) = True
+            Next
+            If Not known.Contains(True) Then Return Nothing
+            Dim firstKnown = Array.IndexOf(known, True), lastKnown = Array.LastIndexOf(known, True)
+            Dim lowValid = lowest + firstKnown * binWidth, highValid = lowest + (lastKnown + 1) * binWidth
+            ' Leere Stufen: die naechste besetzte (nach unten, sonst nach oben).
+            For b = 0 To MappingBins - 1
+                If known(b) Then Continue For
+                Dim nearest = -1
+                For d = 1 To MappingBins
+                    If b - d >= 0 AndAlso known(b - d) Then nearest = b - d : Exit For
+                    If b + d < MappingBins AndAlso known(b + d) Then nearest = b + d : Exit For
+                Next
+                logRatio(b) = logRatio(nearest)
+            Next
+            Return Function(v As Double) As Double
+                       If v <= 0 Then Return Double.NaN
+                       Dim position = Math.Log(v, 2.0)
+                       If position < lowValid OrElse position > highValid Then Return Double.NaN
+                       Dim t = (position - lowest) / binWidth - 0.5
+                       Dim i0 = CInt(Math.Max(0.0, Math.Min(MappingBins - 1, Math.Floor(t))))
+                       Dim i1 = Math.Min(MappingBins - 1, i0 + 1)
+                       Dim f = Math.Max(0.0, Math.Min(1.0, t - i0))
+                       Return v * Math.Pow(2.0, logRatio(i0) + f * (logRatio(i1) - logRatio(i0)))
+                   End Function
+        End Function
+
         ''' <summary>Wie <see cref="GhostMask"/> mit Stufe und einem Faktor fuer das Vergleichsbild
         ''' (<paramref name="refPixels"/> mal <paramref name="refFactor"/> liegt in der Helligkeit der
-        ''' Bezugsaufnahme; 1 fuer die Bezugsaufnahme selbst, sonst das Basisbild).</summary>
+        ''' Bezugsaufnahme; 1 fuer die Bezugsaufnahme selbst, sonst das Basisbild).
+        ''' <paramref name="mapping"/> (Belichtungsverschmelzung) bringt das Gruen der Aufnahme vor dem
+        ''' Faktor auf das Vergleichsbild (<see cref="BrightnessMapping"/>); wo sie keinen Wert kennt, zaehlt
+        ''' die Stelle nicht.</summary>
         Friend Shared Function GhostMaskAt(refPixels As Single(), refSaturated As Byte(),
                                            pixels As Single(), saturated As Byte(),
                                            width As Integer, height As Integer,
                                            factor As Double, shiftX As Integer, shiftY As Integer,
-                                           level As MergeGhostLevel, refFactor As Double) As (Mask As Byte(), Fraction As Double)
+                                           level As MergeGhostLevel, refFactor As Double,
+                                           Optional mapping As Func(Of Double, Double) = Nothing) As (Mask As Byte(), Fraction As Double)
             Dim parameters = GhostParameters(level)
             Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
             Dim blocksY = (height + GhostBlock - 1) \ GhostBlock
@@ -1029,6 +1202,11 @@ Namespace Services
                                 Dim v = CDbl(pixels(sp * 3 + 1))
                                 If a < 0 Then a = 0
                                 If v < 0 Then v = 0
+                                If mapping IsNot Nothing Then
+                                    ' Ausserhalb der bekannten Kennlinie sagt die Stelle nichts.
+                                    v = mapping(v)
+                                    If Double.IsNaN(v) Then Continue For
+                                End If
                                 sumRef += a * refFactor
                                 sumImg += v * factor
                                 variance += refFactor * refFactor * (a / ShotNoiseGain + readVariance) + factor * factor * (v / ShotNoiseGain + readVariance)

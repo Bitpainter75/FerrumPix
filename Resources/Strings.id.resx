@@ -14654,9 +14654,6 @@
   <data name="Ziel_0_85926175" xml:space="preserve">
     <value>Tujuan: {0}</value>
   </data>
-  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
-    <value>Untuk HDR, minimal dua foto raw harus dipilih.</value>
-  </data>
   <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
     <value>Tidak dapat dibaca sebagai raw: {0}</value>
   </data>
@@ -15244,5 +15241,14 @@
   </data>
   <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
     <value>Dibatalkan: seri yang berjalan tidak meninggalkan apa pun, hasil yang selesai tetap ada.</value>
+  </data>
+  <data name="Die_Bilder_werden_durch_Belichtungsverschmelzung_9fe081b1" xml:space="preserve">
+    <value>Gambar digabungkan dengan fusi eksposur menjadi TIFF 16 bit: tiap gambar berperan di bagian yang terekspos baik, dalam ruang warna gambar.</value>
+  </data>
+  <data name="Auf_sie_wird_ausgerichtet_ihr_Farbprofil_und_ihr_c2ad9329" xml:space="preserve">
+    <value>Yang lain diselaraskan ke sini; profil warna dan data pemotretannya berlaku untuk hasil</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
+    <value>HDR memerlukan setidaknya dua bidikan yang dipilih, RAW atau TIFF, JPEG dan PNG.</value>
   </data>
 </root>

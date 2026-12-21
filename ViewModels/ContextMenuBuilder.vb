@@ -59,10 +59,10 @@ Namespace ViewModels
             ' Immich ist hier erlaubt: die Collage holt sich die Originale vorher in den
             ' Temp-Ordner, genau wie das Drucken. Vorher war der Eintrag sichtbar und tat nichts.
             Dim showCollage = entries.Count >= 2 AndAlso images.Count >= 2
-            ' Zu HDR zusammenfuegen: ab zwei markierten RAWs (Serverbilder holt der Dialog vorher wie
-            ' die Collage), oder EINE Kachel einer Serie mit erkannter Belichtungsreihe, in der
-            ' mindestens zwei RAW-Aufnahmen stehen; dann sind diese vorbelegt
-            ' (GalleryViewModel.HdrMergeSources). Eine Reihe nur aus JPEGs bekommt den Eintrag nicht.
+            ' Zu HDR zusammenfuegen: ab zwei markierten RAWs oder, ohne RAW, zwei fertigen Bildern
+            ' (Belichtungsverschmelzung; Serverbilder holt der Dialog vorher wie die Collage), oder EINE
+            ' Kachel einer Serie mit erkannter Belichtungsreihe mit mindestens zwei solchen Aufnahmen;
+            ' dann sind diese vorbelegt (GalleryViewModel.HdrMergeSources).
             ' Zu Fokusstapel zusammenfuegen: ab zwei markierten RAWs oder fertigen Bildern (TIFF, JPEG,
             ' PNG; GalleryViewModel.IsFocusStackCandidate). Fokusreihen erkennt die Galerie nicht als
             ' Serie, deshalb kein Eintrag an einer einzelnen Kachel.
@@ -74,8 +74,7 @@ Namespace ViewModels
             Dim showMergeSeries = Not isParentEntry AndAlso
                                   images.Where(Function(i) Not i.IsRemoteAsset AndAlso GalleryViewModel.IsFocusStackCandidate(i)).Take(4).Count() = 4
             Dim showMergeHdr = Not isParentEntry AndAlso
-                               (images.Where(Function(i) Not i.IsVideoFile AndAlso
-                                                         (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).Take(2).Count() = 2 OrElse
+                               (GalleryViewModel.HdrMergeSources(images).Take(2).Count() = 2 OrElse
                                 (isSingle AndAlso first?.Stack IsNot Nothing AndAlso first.Stack.HasExposureBracket AndAlso
                                  GalleryViewModel.HdrMergeSources({first}).Count >= 2))
             ' Vergleichen geht ueber den lokalen Weg des Betrachters, und der bekommt DATEIPFADE.

@@ -172,8 +172,8 @@ Namespace ViewModels
         Friend Async Function ShowMergeSeriesDialogAsync(paths As IReadOnlyList(Of String)) As Task(Of (Kind As MergeKind, Series As List(Of IReadOnlyList(Of String)))?)
             Dim shots = Await Task.Run(Function() paths.Select(Function(p) MergeSeriesShot.Read(p)).ToList())
             _dialogMergeSeriesShots = MergeSeriesSplitter.InShootingOrder(shots)
-            ' Ab Werk HDR, wenn mindestens vier RAWs verschieden belichtet sind; sonst Fokusstapel.
-            Dim raws = _dialogMergeSeriesShots.Where(Function(s) RawPreviewService.IsCameraRaw(s.Path)).ToList()
+            ' Ab Werk HDR, wenn mindestens vier Aufnahmen fuer HDR verschieden belichtet sind; sonst Fokusstapel.
+            Dim raws = HdrSeriesShots(_dialogMergeSeriesShots)
             Dim exposures = raws.Select(Function(s) ExposureBracketService.ExposureValue(s.ExposureSeconds, s.Aperture, s.Iso, s.Aperture > 0, s.Iso > 0)).
                 Where(Function(v) v.HasValue).Select(Function(v) Math.Round(v.Value / ExposureBracketService.SameExposure)).Distinct().Count()
             _dialogMergeSeriesFocusStack = Not (raws.Count >= 4 AndAlso exposures >= 2)
@@ -206,11 +206,19 @@ Namespace ViewModels
             RaiseMergeSeriesDialog()
         End Sub
 
-        ''' <summary>Die Zeilen fuer die Art neu: HDR nimmt nur RAWs, der Fokusstapel auch fertige Bilder
-        ''' (dieselbe Auswahl wie die Eintraege der Galerie).</summary>
+        ''' <summary>Die Aufnahmen fuer HDR: die RAWs, ohne RAW die fertigen Bilder (Belichtungsverschmelzung);
+        ''' dieselbe Regel wie der Eintrag der Galerie (GalleryViewModel.HdrMergeSources).</summary>
+        Private Shared Function HdrSeriesShots(shots As IEnumerable(Of MergeSeriesShot)) As List(Of MergeSeriesShot)
+            Dim all = shots.ToList()
+            Dim raws = all.Where(Function(s) RawPreviewService.IsCameraRaw(s.Path)).ToList()
+            Return If(raws.Count > 0, raws, all)
+        End Function
+
+        ''' <summary>Die Zeilen fuer die Art neu: HDR nimmt die RAWs oder ohne RAW die fertigen Bilder, der
+        ''' Fokusstapel alles (dieselbe Auswahl wie die Eintraege der Galerie).</summary>
         Private Sub RebuildMergeSeriesRows()
             DialogMergeSeriesRows.Clear()
-            Dim shots = _dialogMergeSeriesShots.Where(Function(s) _dialogMergeSeriesFocusStack OrElse RawPreviewService.IsCameraRaw(s.Path)).ToList()
+            Dim shots = If(_dialogMergeSeriesFocusStack, _dialogMergeSeriesShots.ToList(), HdrSeriesShots(_dialogMergeSeriesShots))
             For i = 0 To shots.Count - 1
                 DialogMergeSeriesRows.Add(New MergeSeriesRow(shots(i), i = 0, AddressOf UpdateMergeSeriesHeaders))
             Next

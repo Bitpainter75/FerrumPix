@@ -75,6 +75,9 @@
   to where the usual automatic would put them. Moving people or branches can be
   taken from a single shot only, the reference shot or another one you pick, with four levels from off
   to high depending on how slight a movement should still count, and keywords and people of all shots come along.
+  Brackets of finished pictures, such as JPEG, TIFF or PNG from a phone or camera, merge as well: each
+  picture contributes where it is well exposed, and the result is a 16-bit TIFF in the color space of
+  the pictures, with the same alignment and removal of moving parts.
 
 - **Merge to focus stack.** Select a series of raw shots in which the focus moves through the
   subject, such as a macro series, and choose "Merge to focus stack". FerrumPix lines the shots up,

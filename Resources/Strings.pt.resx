@@ -14609,9 +14609,6 @@
   <data name="Ziel_0_85926175" xml:space="preserve">
     <value>Destino: {0}</value>
   </data>
-  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
-    <value>Para HDR é preciso selecionar pelo menos duas fotografias raw.</value>
-  </data>
   <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
     <value>Não legível como raw: {0}</value>
   </data>
@@ -15199,5 +15196,14 @@
   </data>
   <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
     <value>Cancelado: a série em curso não deixou nada, os resultados concluídos ficam.</value>
+  </data>
+  <data name="Die_Bilder_werden_durch_Belichtungsverschmelzung_9fe081b1" xml:space="preserve">
+    <value>As imagens são unidas por fusão de exposição num TIFF de 16 bits: cada uma contribui onde está bem exposta, no espaço de cor das imagens.</value>
+  </data>
+  <data name="Auf_sie_wird_ausgerichtet_ihr_Farbprofil_und_ihr_c2ad9329" xml:space="preserve">
+    <value>As outras são alinhadas a ela; o seu perfil de cor e os dados de captura aplicam-se ao resultado</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
+    <value>O HDR precisa de pelo menos duas fotos selecionadas, RAW ou TIFF, JPEG e PNG.</value>
   </data>
 </root>

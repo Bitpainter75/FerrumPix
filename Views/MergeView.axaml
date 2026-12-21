@@ -616,11 +616,11 @@
                                    IsVisible="{Binding IsResultOutdated}" />
                     </StackPanel>
                     <TextBlock Text="Optionen" FontWeight="SemiBold" />
-                    <!-- HDR: Startwerte per Automatik des Editors (Fahrplan Punkt 1), ab Werk an. -->
+                    <!-- HDR aus RAW: Startwerte per Automatik des Editors (Fahrplan Punkt 1), ab Werk an. -->
                     <CheckBox x:Name="MergeAutoStartRecipe"
                               IsChecked="{Binding AutoStartRecipe, Mode=TwoWay}"
                               IsEnabled="{Binding IsIdle}"
-                              IsVisible="{Binding IsHdr}"
+                              IsVisible="{Binding IsRawHdr}"
                               ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
                         <TextBlock Text="Automatische Einstellungen als Startwerte" />
                     </CheckBox>

@@ -15,22 +15,22 @@ Namespace ViewModels
     Partial Public Class GalleryViewModel
 
         ''' <summary>Die Aufnahmen, die der Eintrag meint: bei EINER Kachel einer Serie mit
-        ''' Belichtungsreihe die RAWs der Reihe, in der sie steht (sonst der ersten der Serie); sonst
-        ''' die markierten RAWs. Nach dem Namen geordnet, damit "neben der ersten Quelle" die erste
-        ''' Aufnahme der Reihe meint. Eine Reihe nur aus JPEGs ergibt keine Quelle; das Kontextmenue
-        ''' bietet den Eintrag erst ab zwei RAWs an.</summary>
+        ''' Belichtungsreihe die Aufnahmen der Reihe, in der sie steht (sonst der ersten der Serie); sonst
+        ''' die markierten. Darunter die RAWs; ohne RAW die fertigen Bilder (TIFF, JPEG, PNG), die zur
+        ''' Belichtungsverschmelzung gehen. Nach dem Namen geordnet, damit "neben der ersten Quelle" die
+        ''' erste Aufnahme der Reihe meint. Das Kontextmenue bietet den Eintrag ab zwei solchen an.</summary>
         Friend Shared Function HdrMergeSources(selected As IEnumerable(Of ImageItem)) As List(Of ImageItem)
             Dim items = If(selected, Enumerable.Empty(Of ImageItem)()).Where(Function(i) i IsNot Nothing).ToList()
             If items.Count = 1 AndAlso items(0).Stack IsNot Nothing AndAlso items(0).Stack.HasExposureBracket Then
                 Dim stack = items(0).Stack
                 Dim shot = stack.ShotOf(items(0))
                 Dim bracket = If(stack.Brackets.FirstOrDefault(Function(b) b.Contains(shot)), stack.Brackets(0))
-                ' Beim Paar fuehrt das RAW (StackShot.Primary); ein JPEG allein bleibt draussen.
-                Return bracket.Select(Function(s) s.Primary).Where(AddressOf IsMergeableRaw).
-                    OrderBy(Function(i) i.FileName, StringComparer.OrdinalIgnoreCase).ToList()
+                ' Beim Paar fuehrt das RAW (StackShot.Primary).
+                items = bracket.Select(Function(s) s.Primary).ToList()
             End If
-            Return items.Where(AddressOf IsMergeableRaw).
-                OrderBy(Function(i) i.FileName, StringComparer.OrdinalIgnoreCase).ToList()
+            Dim raws = items.Where(AddressOf IsMergeableRaw).ToList()
+            Dim sources = If(raws.Count > 0, raws, items.Where(AddressOf IsFocusStackCandidate).ToList())
+            Return sources.OrderBy(Function(i) i.FileName, StringComparer.OrdinalIgnoreCase).ToList()
         End Function
 
         ''' <summary>Taugt diese Datei als Aufnahme zum Zusammenfuegen: ein Bild, kein Video, eine RAW.</summary>
@@ -139,7 +139,7 @@ Namespace ViewModels
             Dim items = If(focusStack, FocusStackSources(selected), HdrMergeSources(selected))
             Dim tooFew = If(focusStack,
                             LocalizationService.T("Für einen Fokusstapel müssen mindestens zwei Aufnahmen ausgewählt sein, RAW oder TIFF, JPEG und PNG."),
-                            LocalizationService.T("Für HDR müssen mindestens zwei RAW-Aufnahmen ausgewählt sein."))
+                            LocalizationService.T("Für HDR müssen mindestens zwei Aufnahmen ausgewählt sein, RAW oder TIFF, JPEG und PNG."))
             If items.Count < 2 Then
                 StatusText = tooFew
                 Return

@@ -14650,9 +14650,6 @@
   <data name="Ziel_0_85926175" xml:space="preserve">
     <value>保存先: {0}</value>
   </data>
-  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
-    <value>HDR には RAW ショットを 2 枚以上選択する必要があります。</value>
-  </data>
   <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
     <value>RAW として読み取れません: {0}</value>
   </data>
@@ -15240,5 +15237,14 @@
   </data>
   <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
     <value>中止しました: 実行中のシリーズは何も残さず、完成した結果は残ります。</value>
+  </data>
+  <data name="Die_Bilder_werden_durch_Belichtungsverschmelzung_9fe081b1" xml:space="preserve">
+    <value>画像は露出融合で 16 ビット TIFF に合成されます。各画像は適正露出の部分で寄与し、画像の色空間のままです。</value>
+  </data>
+  <data name="Auf_sie_wird_ausgerichtet_ihr_Farbprofil_und_ihr_c2ad9329" xml:space="preserve">
+    <value>他の画像はこれに合わせて位置合わせされ、その色プロファイルと撮影データが結果に使われます</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
+    <value>HDR には、RAW または TIFF、JPEG、PNG の画像を少なくとも 2 枚選択してください。</value>
   </data>
 </root>

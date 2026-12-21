@@ -626,6 +626,7 @@ Namespace ViewModels
 
         Public ReadOnly Property Description As String
             Get
+                If IsImageSeries AndAlso IsHdr Then Return LocalizationService.T("Die Bilder werden durch Belichtungsverschmelzung zu einem TIFF mit 16 Bit zusammengefügt: jede trägt dort, wo sie gut belichtet ist, im Farbraum der Bilder.")
                 If IsImageSeries Then Return LocalizationService.T("Die Bilder werden zu einem TIFF mit 16 Bit zusammengefügt, das überall die schärfste Stelle trägt, im Farbraum der Bilder.")
                 Return If(IsFocusStack,
                           LocalizationService.T("Die Aufnahmen werden zu einer linearen DNG zusammengefügt, die überall die schärfste Stelle trägt und sich danach wie jede RAW entwickeln lässt."),
@@ -643,6 +644,7 @@ Namespace ViewModels
 
         Public ReadOnly Property ReferenceHint As String
             Get
+                If IsHdr AndAlso IsImageSeries Then Return LocalizationService.T("Auf sie wird ausgerichtet; ihr Farbprofil und ihre Aufnahmedaten gelten für das Ergebnis")
                 Return If(IsFocusStack,
                           LocalizationService.T("Ihr Ausschnitt, ihre Helligkeit und ihr Rezept gelten für das Ergebnis"),
                           LocalizationService.T("Ihre Mitteltöne und ihr Rezept gelten für das Ergebnis; Licht bis fünf Blenden über ihr bleibt erhalten"))
@@ -1330,11 +1332,18 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Ein Fokusstapel aus fertigen Bildern (TIFF, JPEG, PNG): das Ergebnis wird ein TIFF
-        ''' (FocusStackImageInput).</summary>
+        ''' <summary>Eine Reihe aus fertigen Bildern (TIFF, JPEG, PNG): das Ergebnis wird ein TIFF
+        ''' (FocusStackImageInput); bei HDR ist es die Belichtungsverschmelzung (ExposureFusion).</summary>
         Public ReadOnly Property IsImageSeries As Boolean
             Get
-                Return IsFocusStack AndAlso _check IsNot Nothing AndAlso _check.IsImageSeries
+                Return _check IsNot Nothing AndAlso _check.IsImageSeries
+            End Get
+        End Property
+
+        ''' <summary>HDR aus RAW: nur dort gibt es Kopfraum und das Startrezept der Automatik.</summary>
+        Public ReadOnly Property IsRawHdr As Boolean
+            Get
+                Return IsHdr AndAlso Not IsImageSeries
             End Get
         End Property
 
@@ -1901,7 +1910,7 @@ Namespace ViewModels
 
             Dim problems As New List(Of String)()
             For Each unreadable In check.Unsupported
-                problems.Add(String.Format(If(focusStack, LocalizationService.T("Nicht lesbar: {0}"), LocalizationService.T("Nicht als RAW lesbar: {0}")), Path.GetFileName(unreadable)))
+                problems.Add(String.Format(If(focusStack OrElse Not RawPreviewService.IsCameraRaw(unreadable), LocalizationService.T("Nicht lesbar: {0}"), LocalizationService.T("Nicht als RAW lesbar: {0}")), Path.GetFileName(unreadable)))
             Next
             If check.MixedKinds Then
                 problems.Add(LocalizationService.T("RAW und fertige Bilder lassen sich nicht zusammen stapeln. Entweder nur RAW oder nur TIFF, JPEG und PNG wählen."))
@@ -1938,6 +1947,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(Title))
             Me.RaisePropertyChanged(NameOf(Description))
             Me.RaisePropertyChanged(NameOf(IsImageSeries))
+            Me.RaisePropertyChanged(NameOf(IsRawHdr))
             RaiseDenoiseApplicability()
             IsResultOutdated = False
             AutoStartRecipe = True
@@ -2010,7 +2020,7 @@ Namespace ViewModels
                 warnings.Add(LocalizationService.T("Der freie Arbeitsspeicher reicht vermutlich nicht. Andere Programme schließen oder weniger Aufnahmen wählen."))
             End If
             Dim span = If(reference < 0, Double.NaN, check.StopsAboveReference(reference))
-            If IsHdr AndAlso Not Double.IsNaN(span) AndAlso span > LinearDngWriterService.MaxHeadroomStops + 0.05 Then
+            If IsRawHdr AndAlso Not Double.IsNaN(span) AndAlso span > LinearDngWriterService.MaxHeadroomStops + 0.05 Then
                 warnings.Add(LocalizationService.T("Licht mehr als fünf Blenden über der Bezugsaufnahme wird abgeschnitten. Eine dunklere Bezugsaufnahme wählen."))
             End If
             ' Platz fuer die DNG: einmal im Zwischenordner, einmal am Ziel.
@@ -4684,9 +4694,15 @@ Namespace ViewModels
         ''' mehrere Reihen rufen beide diese eine Stelle, damit sie dieselbe Schaetzung lesen.</summary>
         Friend Shared Function CheckSeries(kind As MergeKind, paths As IEnumerable(Of String)) As HdrMergeCheck
             Dim focusStack = kind = MergeKind.FocusStack
-            Return HdrMergeService.CheckSources(paths, keepOrder:=focusStack,
-                                                pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel),
-                                                allowImages:=focusStack)
+            Dim check = HdrMergeService.CheckSources(paths, keepOrder:=focusStack,
+                                                     pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel),
+                                                     allowImages:=True)
+            ' HDR aus fertigen Bildern ist die Belichtungsverschmelzung mit eigenem Bedarf.
+            Dim usable = check.Sources.FirstOrDefault(Function(s) s.Supported)
+            If Not focusStack AndAlso check.IsImageSeries AndAlso usable IsNot Nothing Then
+                check.RequiredBytes = CLng(usable.Width) * usable.Height * ExposureFusion.BytesPerPixel
+            End If
+            Return check
         End Function
 
         ''' <summary>Die Warnung, wenn das Ergebnis im Zwischenordner oder am Ziel neben

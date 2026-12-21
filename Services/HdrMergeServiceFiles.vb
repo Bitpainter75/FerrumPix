@@ -110,8 +110,8 @@ Namespace Services
         ''' <param name="keepOrder">Die Reihenfolge der Eingabe behalten (Fokusstapel: die Reihenfolge der
         ''' Schaerfeebenen), statt nach der Belichtung zu ordnen.</param>
         ''' <param name="pixelBytes">Bedarf je Punkt fuer die Schaetzung, ab Werk der des HDR.</param>
-        ''' <param name="allowImages">Auch fertige Bilder (TIFF mit Ganzzahlen, JPEG, PNG) annehmen; nur
-        ''' der Fokusstapel. HDR bleibt streng bei RAW.</param>
+        ''' <param name="allowImages">Auch fertige Bilder (TIFF mit Ganzzahlen, JPEG, PNG) annehmen: der
+        ''' Fokusstapel im Farbraum der Bilder, HDR als Belichtungsverschmelzung. Gemischt mit RAW nie.</param>
         Public Shared Function CheckSources(paths As IEnumerable(Of String), Optional keepOrder As Boolean = False,
                                             Optional pixelBytes As Long = BytesPerPixel,
                                             Optional allowImages As Boolean = False) As HdrMergeCheck
@@ -119,11 +119,18 @@ Namespace Services
             For Each path In If(paths, Enumerable.Empty(Of String)()).Where(Function(p) Not String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.Ordinal)
                 Dim info As New HdrSourceInfo With {.Path = path}
                 If allowImages AndAlso FocusStackImageInput.IsStackImage(path) Then
-                    ' Fertiges Bild: keine Kamera- und Belichtungsangaben noetig, nur die Groesse.
+                    ' Fertiges Bild: die Groesse und, fuer Reihenfolge und Faktor der Belichtungsverschmelzung,
+                    ' Zeit, Blende und ISO aus dem EXIF (fehlen sie, bleibt die Reihenfolge der Auswahl).
                     Dim size = FocusStackImageInput.ReadSize(path)
                     info.IsImage = True
                     info.Width = size.Width
                     info.Height = size.Height
+                    If Not keepOrder Then
+                        Dim shot = MergeSeriesShot.Read(path)
+                        info.ExposureSeconds = shot.ExposureSeconds
+                        info.Aperture = shot.Aperture
+                        info.Iso = shot.Iso
+                    End If
                     info.Supported = size.Width > 0 AndAlso size.Height > 0
                     If Not info.Supported Then result.Unsupported.Add(path)
                     result.Sources.Add(info)
@@ -213,16 +220,23 @@ Namespace Services
                 If String.Equals(paths(i), referencePath, StringComparison.Ordinal) Then referenceIndex = i
             Next
             If referenceIndex < 0 Then Return outcome
-            Dim check = CheckSources(paths)
+            Dim check = CheckSources(paths, allowImages:=True)
             If Not check.CanMerge Then
-                DiagnosticLogService.LogAlways("HdrMerge", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, nicht lesbar {check.Unsupported.Count}")
+                DiagnosticLogService.LogAlways("HdrMerge", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
+            End If
+            ' Fertige Bilder (TIFF, JPEG, PNG): Belichtungsverschmelzung, Ergebnis ein TIFF (Fahrplan Punkt 9).
+            Dim images = check.IsImageSeries
+            If images Then
+                If options Is Nothing Then options = New HdrMergeOptions()
+                options.ExposureFusion = True
             End If
             Dim infoByPath = check.Sources.ToDictionary(Function(s) s.Path, StringComparer.Ordinal)
             Dim frames = paths.Select(Function(p) New HdrMergeFrame With {
                 .Path = p, .ExposureSeconds = infoByPath(p).ExposureSeconds,
                 .Aperture = infoByPath(p).Aperture, .Iso = infoByPath(p).Iso,
-                .Load = If(loadFrame Is Nothing, Function() RawDecodeService.TryDecodeCameraRgb(p), Function() loadFrame(p))}).ToList()
+                .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
+                           If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
                 Dim result = Merge(frames, referenceIndex, options, progress, cancellation)
@@ -234,6 +248,27 @@ Namespace Services
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
                 Dim image = result.Image
+                If images Then
+                    If options.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation)
+                    ' TIFF mit 16 Bit, Profil und Aufnahmedaten der Bezugsaufnahme, wie der Fokusstapel aus
+                    ' fertigen Bildern; ohne Objektivkorrektur, Kopfraum und Startrezept.
+                    Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
+                                         TargetPathFor(paths(0), FileSuffix, FocusStackImageInput.ResultExtension), targetPath)
+                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath) Then
+                        cancellation.ThrowIfCancellationRequested()
+                        Return outcome
+                    End If
+                    outcome.Success = True
+                    outcome.TargetPath = imageTarget
+                    outcome.ClippedSamples = result.ClampedSamples
+                    outcome.ResultWidth = image.Width
+                    outcome.ResultHeight = image.Height
+                    If adoptSources Then AdoptSourceData(imageTarget, paths, Nothing, image.Width, image.Height)
+                    DiagnosticLogService.LogAlways("HdrMerge",
+                        $"{Path.GetFileName(imageTarget)}: {paths.Count} Bilder verschmolzen, Bezug {Path.GetFileName(referencePath)}, " &
+                        $"geklemmt {result.ClampedSamples}, gescheitert {result.FailedAlignments}, {started.Elapsed.TotalSeconds:0.0} s")
+                    Return outcome
+                End If
                 Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
                 If AppSettingsService.Load().LensCorrectionEnabled Then
                     Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))

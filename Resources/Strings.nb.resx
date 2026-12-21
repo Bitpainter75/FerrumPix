@@ -14650,9 +14650,6 @@
   <data name="Ziel_0_85926175" xml:space="preserve">
     <value>Mål: {0}</value>
   </data>
-  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
-    <value>HDR krever minst to valgte raw-bilder.</value>
-  </data>
   <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
     <value>Kan ikke leses som raw: {0}</value>
   </data>
@@ -15240,5 +15237,14 @@
   </data>
   <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
     <value>Avbrutt: den pågående serien etterlot ingenting, ferdige resultater blir.</value>
+  </data>
+  <data name="Die_Bilder_werden_durch_Belichtungsverschmelzung_9fe081b1" xml:space="preserve">
+    <value>Bildene slås sammen med eksponeringsfusjon til en 16-biters TIFF: hvert bilde bidrar der det er godt eksponert, i bildenes fargerom.</value>
+  </data>
+  <data name="Auf_sie_wird_ausgerichtet_ihr_Farbprofil_und_ihr_c2ad9329" xml:space="preserve">
+    <value>De andre justeres etter det; fargeprofilen og opptaksdataene gjelder for resultatet</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
+    <value>HDR trenger minst to valgte opptak, RAW eller TIFF, JPEG og PNG.</value>
   </data>
 </root>

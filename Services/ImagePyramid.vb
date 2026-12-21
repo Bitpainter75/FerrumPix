@@ -163,6 +163,50 @@ Namespace Services
             Return current
         End Function
 
+        ''' <summary>Mischt eine Aufnahme in die Summen je Stufe: je Punkt das Gewicht der Gauss-Stufe in
+        ''' <paramref name="weightSums"/> und Gewicht mal Band (drei Kanaele) in <paramref name="bandSums"/>.
+        ''' Fokusstapel und Belichtungsverschmelzung mischen so in einem Durchgang mit festem Speicher.</summary>
+        Public Shared Sub AccumulateWeighted(bandSums As List(Of PyramidLevel), weightSums As List(Of PyramidLevel),
+                                             bands As List(Of PyramidLevel), weights As List(Of PyramidLevel),
+                                             parallel As ParallelOptions)
+            For l = 0 To bands.Count - 1
+                Dim bandValues = bands(l).Values, weightValues = weights(l).Values
+                Dim sumValues = bandSums(l).Values, sumWeights = weightSums(l).Values
+                Dim lw = bands(l).Width
+                System.Threading.Tasks.Parallel.For(0, bands(l).Height, parallel,
+                    Sub(y)
+                        For x = 0 To lw - 1
+                            Dim p = y * lw + x
+                            Dim wv = weightValues(p)
+                            sumWeights(p) += wv
+                            sumValues(p * 3) += wv * bandValues(p * 3)
+                            sumValues(p * 3 + 1) += wv * bandValues(p * 3 + 1)
+                            sumValues(p * 3 + 2) += wv * bandValues(p * 3 + 2)
+                        Next
+                    End Sub)
+            Next
+        End Sub
+
+        ''' <summary>Teilt die Summen je Stufe durch ihr Gewicht (Punkte ohne Gewicht bleiben 0); danach
+        ''' ist <paramref name="bandSums"/> die gemischte Laplace-Pyramide.</summary>
+        Public Shared Sub NormalizeWeighted(bandSums As List(Of PyramidLevel), weightSums As List(Of PyramidLevel),
+                                            parallel As ParallelOptions)
+            For l = 0 To bandSums.Count - 1
+                Dim sumValues = bandSums(l).Values, sumWeights = weightSums(l).Values
+                Dim lw = bandSums(l).Width
+                System.Threading.Tasks.Parallel.For(0, bandSums(l).Height, parallel,
+                    Sub(y)
+                        For x = 0 To lw - 1
+                            Dim p = y * lw + x
+                            Dim wv = sumWeights(p)
+                            If wv > 0 Then
+                                sumValues(p * 3) /= wv : sumValues(p * 3 + 1) /= wv : sumValues(p * 3 + 2) /= wv
+                            End If
+                        Next
+                    End Sub)
+            Next
+        End Sub
+
     End Class
 
 End Namespace

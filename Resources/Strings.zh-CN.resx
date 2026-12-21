@@ -14608,9 +14608,6 @@
   <data name="Ziel_0_85926175" xml:space="preserve">
     <value>目标：{0}</value>
   </data>
-  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
-    <value>HDR 至少需要选择两张 RAW 照片。</value>
-  </data>
   <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
     <value>无法作为 RAW 读取：{0}</value>
   </data>
@@ -15198,5 +15195,14 @@
   </data>
   <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
     <value>已取消：正在处理的系列未留下任何内容，已完成的结果保留。</value>
+  </data>
+  <data name="Die_Bilder_werden_durch_Belichtungsverschmelzung_9fe081b1" xml:space="preserve">
+    <value>图片通过曝光融合合成为 16 位 TIFF：每张图片在其曝光良好的地方发挥作用，保持图片的色彩空间。</value>
+  </data>
+  <data name="Auf_sie_wird_ausgerichtet_ihr_Farbprofil_und_ihr_c2ad9329" xml:space="preserve">
+    <value>其他照片与它对齐；它的色彩配置文件和拍摄数据用于结果</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
+    <value>HDR 至少需要选中两张照片，RAW 或 TIFF、JPEG 和 PNG。</value>
   </data>
 </root>

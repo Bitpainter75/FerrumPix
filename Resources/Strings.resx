@@ -14629,9 +14629,6 @@
   <data name="Ziel_0_85926175" xml:space="preserve">
     <value>Target: {0}</value>
   </data>
-  <data name="F_r_HDR_m_ssen_mindestens_zwei_RAW_Aufnahmen_aus_921cb39c" xml:space="preserve">
-    <value>HDR needs at least two raw shots to be selected.</value>
-  </data>
   <data name="Nicht_als_RAW_lesbar_0_1111ffbe" xml:space="preserve">
     <value>Not readable as raw: {0}</value>
   </data>
@@ -15219,5 +15216,14 @@
   </data>
   <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
     <value>Cancelled: the running series left nothing behind, finished results remain.</value>
+  </data>
+  <data name="Die_Bilder_werden_durch_Belichtungsverschmelzung_9fe081b1" xml:space="preserve">
+    <value>The pictures are merged by exposure fusion into a 16-bit TIFF: each one contributes where it is well exposed, in the color space of the pictures.</value>
+  </data>
+  <data name="Auf_sie_wird_ausgerichtet_ihr_Farbprofil_und_ihr_c2ad9329" xml:space="preserve">
+    <value>The others are aligned to it; its color profile and capture data apply to the result</value>
+  </data>
+  <data name="F_r_HDR_m_ssen_mindestens_zwei_Aufnahmen_ausgew__c0b300a5" xml:space="preserve">
+    <value>HDR needs at least two selected shots, either RAW or TIFF, JPEG and PNG.</value>
   </data>
 </root>
