@@ -101,8 +101,9 @@
   ghosts", leaves moving in the wind or other things that moved between the shots appear once, as in
   the reference shot, instead of twice; for HDR it is on by default. Finished pictures can
   be stacked too: TIFF, JPEG and PNG become a 16-bit TIFF in their own color space. Featureless areas
-  such as sky or a blurred background are averaged across the shots, so they show less noise, and an
-  option keeps dark rings and bright fringes at hard edges within the brightness the shots have there.
+  such as sky or a blurred background are averaged across the shots, so they show less noise, and
+  dark rings and bright fringes at hard edges are kept within the brightness the shots have there; this
+  is on by default and can be switched off.
   A shot knocked out of place, for example by a bump against the tripod, is still found, even when it
   moved by up to almost a third of the picture. If a shot cannot be lined up at all, FerrumPix names
   it and lines up the next shot against the last good one, so the rest of the series stays in place.

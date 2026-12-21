@@ -888,10 +888,15 @@ Namespace ViewModels
         Private _haloRadius As Double = DefaultHaloRadius
         Private _smoothFeaturelessPercent As Double = DefaultSmoothFeaturelessPercent
 
-        ''' <summary>Ab Werk aus der Messung (Plan, Fahrplan Punkt 4).</summary>
-        Public Const DefaultHaloProtection As Boolean = False
+        ''' <summary>Ab Werk aus der Messung (Plan, Fahrplan Punkt 4 und 13): der Halo-Schutz mit Radius 1
+        ''' senkte am Saemling den Anteil ausserhalb der Spanne der Aufnahmen von 13,9 auf 6,25 Prozent bei
+        ''' gleicher Schaerfe und aenderte an den uebrigen Reihen wenig.</summary>
+        Public Const DefaultHaloProtection As Boolean = True
         Public Const DefaultHaloRadius As Double = 1
         Public Const DefaultSmoothFeaturelessPercent As Double = 30
+        ''' <summary>Halo-Schutz eines gespeicherten Arbeitsstands ohne diesen Wert: der Stand entstand, als
+        ''' der Schutz ab Werk aus war.</summary>
+        Public Const SessionHaloProtectionIfMissing As Boolean = False
 
         ''' <summary>Fokusstapel: Helligkeiten ausserhalb der Spanne der Aufnahmen (dunkle Ringe, helle
         ''' Saeume an harten Kanten) zurueckholen (FocusStackFinish). Wechsel macht das Ergebnis veraltet.</summary>

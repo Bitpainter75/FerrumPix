@@ -137,7 +137,7 @@ Namespace ViewModels
                 .Width = session.ResultWidth, .Height = session.ResultHeight,
                 .Blend = ParseEnum(session.Blend, FocusBlendMethod.Pyramid),
                 .GhostLevel = ParseEnum(session.GhostLevel, DefaultGhostLevelFor(kind, session.ImageSeries)),
-                .HaloProtection = If(session.HaloProtection, DefaultHaloProtection),
+                .HaloProtection = If(session.HaloProtection, SessionHaloProtectionIfMissing),
                 .HaloRadius = If(session.HaloRadius, DefaultHaloRadius),
                 .SmoothFeaturelessPercent = If(session.SmoothFeaturelessPercent, DefaultSmoothFeaturelessPercent)}
             checkpoint.SavedPath = resultPath
