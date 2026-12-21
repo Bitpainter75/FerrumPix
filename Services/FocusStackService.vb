@@ -22,6 +22,20 @@ Namespace Services
         Public Property Brightness As Double = 1.0
         ''' <summary>Anteil der Flaeche, den die Maske fuer Bewegung dieser Aufnahme nimmt (0 ohne Maske).</summary>
         Public Property GhostFraction As Double
+        ''' <summary>Die Nachbarin, gegen die ausgerichtet wurde (zur Bezugsaufnahme hin).</summary>
+        Public Property PreviousPath As String = ""
+        ''' <summary>Die Abbildung gegen diese Nachbarin allein, Nothing, wenn die Ausrichtung scheiterte.</summary>
+        Public Property PairTransform As Double()
+        ''' <summary>Kam die Ausrichtung gegen die Nachbarin aus einem frueheren Lauf?</summary>
+        Public Property AlignmentReused As Boolean
+    End Class
+
+    ''' <summary>Eine gemerkte Ausrichtung zweier Nachbarn der Kette: die Abbildung Nachbarin auf
+    ''' Aufnahme (Nothing, wenn sie scheiterte) und ihr Modell. Sie haengt nur an den beiden Aufnahmen,
+    ''' deshalb gilt sie in jedem Lauf, in dem dieselben zwei Nachbarn sind.</summary>
+    Public NotInheritable Class FocusStackPair
+        Public Property Transform As Double()
+        Public Property Model As AlignmentModel
     End Class
 
     ''' <summary>Das Ergebnis von <see cref="FocusStackService.Stack"/>.</summary>
@@ -104,6 +118,11 @@ Namespace Services
 
         ''' <summary>Der Zusatz am Dateinamen, in jeder Sprache gleich.</summary>
         Public Const FileSuffix As String = "-stack"
+
+        ''' <summary>Der Schluessel eines gemerkten Paars: Nachbarin und Aufnahme.</summary>
+        Public Shared Function PairKey(previousPath As String, path As String) As String
+            Return If(previousPath, "") & ChrW(10) & If(path, "")
+        End Function
         ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses 235 bis
         ''' 280 Byte (M3: 6 bis 41 Aufnahmen, 2,6 bis 24 MP; je kleiner das Bild, desto mehr zaehlt der
         ''' feste Anteil), unabhaengig von der Zahl der Aufnahmen.</summary>
@@ -139,19 +158,8 @@ Namespace Services
                                      Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
                                      Optional cancellation As CancellationToken = Nothing,
                                      Optional removeGhosts As Boolean = False,
-                                     Optional knownTransforms As IReadOnlyDictionary(Of String, Double()) = Nothing) As FocusStackResult
+                                     Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
-            ' Bekannte Abbildungen (Ausschliessen ohne neues Ausrichten, Plan Stufe V3) nur, wenn es sie
-            ' fuer JEDE Aufnahme ausser der Bezugsaufnahme gibt: die Kette richtet sonst eine Aufnahme
-            ' gegen eine Nachbarin aus, deren Ausrichtungsbild nie gebaut wurde.
-            If knownTransforms IsNot Nothing Then
-                For i = 0 To frames.Count - 1
-                    If i <> referenceIndex AndAlso Not knownTransforms.ContainsKey(If(frames(i).Path, "")) Then
-                        knownTransforms = Nothing
-                        Exit For
-                    End If
-                Next
-            End If
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
             Dim reports = Enumerable.Range(0, count).Select(Function(i) New FocusStackFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
@@ -271,10 +279,23 @@ Namespace Services
             For i = referenceIndex - 1 To 0 Step -1
                 order.Add(i)
             Next
+            ' Gemerkte Paare (Plan Stufe V3): je Aufnahme die Nachbarin, gegen die sie ausgerichtet wird,
+            ' und ob ihre eigene Nachbarin danach ein Ausrichtungsbild von ihr braucht (dann muss es
+            ' gebaut werden, auch wenn ihr eigenes Paar bekannt ist).
+            Dim pathOf = Function(i As Integer) If(frames(i).Path, "")
+            Dim needsImage As New HashSet(Of Integer)()
+            For position = 0 To order.Count - 1
+                Dim current = order(position)
+                Dim hasNext = position + 1 < order.Count AndAlso Math.Sign(order(position + 1) - referenceIndex) = Math.Sign(current - referenceIndex)
+                If hasNext AndAlso (knownPairs Is Nothing OrElse Not knownPairs.ContainsKey(PairKey(pathOf(current), pathOf(order(position + 1))))) Then
+                    needsImage.Add(current)
+                End If
+            Next
             Dim stepNumber = 1
             Dim previousAlignment = refAlignment
             Dim previousTransform = ImageAlignmentService.IdentityTransform()
             Dim previousIndex = referenceIndex
+            Dim chainPrevious = referenceIndex
             Dim previousCoarse = refCoarse
             Dim ghostMask As Byte() = Nothing
             For Each index In order
@@ -285,6 +306,7 @@ Namespace Services
                     previousAlignment = refAlignment
                     previousTransform = ImageAlignmentService.IdentityTransform()
                     previousCoarse = refCoarse
+                    chainPrevious = referenceIndex
                     ghostMask = Nothing
                 End If
                 progress?.Invoke(HdrMergeStage.Reading, stepNumber, count)
@@ -297,15 +319,26 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Aligning, stepNumber, count)
                 Dim frameAlignment As AlignmentImage = Nothing
                 Dim transform = previousTransform
-                Dim knownTransform As Double() = Nothing
-                If knownTransforms IsNot Nothing AndAlso knownTransforms.TryGetValue(If(frames(index).Path, ""), knownTransform) AndAlso knownTransform IsNot Nothing Then
-                    ' Abbildung aus einem frueheren Lauf, schon ueber die Kette verkettet.
-                    transform = knownTransform
+                Dim pair As FocusStackPair = Nothing
+                report.PreviousPath = pathOf(chainPrevious)
+                If knownPairs IsNot Nothing AndAlso knownPairs.TryGetValue(PairKey(pathOf(chainPrevious), pathOf(index)), pair) AndAlso pair IsNot Nothing Then
+                    ' Dieses Paar ist aus einem frueheren Lauf bekannt: dieselbe Abbildung, kein Suchen.
+                    ' Verkettet wird wie sonst, also stimmt das Ergebnis mit einem frischen Lauf ueberein.
+                    report.AlignmentReused = True
+                    report.Model = pair.Model
+                    report.PairTransform = pair.Transform
+                    If pair.Transform IsNot Nothing Then
+                        transform = ImageAlignmentService.Compose(previousTransform, pair.Transform)
+                    Else
+                        report.AlignmentFailed = True
+                    End If
+                    If needsImage.Contains(index) Then frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
                 Else
                     frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
                     Dim aligned = ImageAlignmentService.Align(previousAlignment, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
                     If aligned.Converged Then
                         report.Model = aligned.Model
+                        report.PairTransform = aligned.Transform
                         transform = ImageAlignmentService.Compose(previousTransform, aligned.Transform)
                     Else
                         report.AlignmentFailed = True
@@ -316,6 +349,7 @@ Namespace Services
                 previousAlignment = frameAlignment
                 previousTransform = transform
                 previousIndex = index
+                chainPrevious = index
 
                 Dim covered As Byte() = Nothing
                 If Not IsIdentity(transform) Then
@@ -679,7 +713,7 @@ Namespace Services
                                    Optional removeGhosts As Boolean = False,
                                    Optional adoptSources As Boolean = True,
                                    Optional loadFrame As Func(Of String, LinearDngImage) = Nothing,
-                                   Optional knownTransforms As IReadOnlyDictionary(Of String, Double()) = Nothing) As FocusStackOutcome
+                                   Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -696,7 +730,7 @@ Namespace Services
                 .Load = If(loadFrame Is Nothing, Function() RawDecodeService.TryDecodeCameraRgb(p), Function() loadFrame(p))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownTransforms)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()

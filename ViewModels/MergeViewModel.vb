@@ -1161,7 +1161,7 @@ Namespace ViewModels
             Dim suffix = FileSuffix
             Dim loader = If(preview, New Func(Of String, LinearDngImage)(AddressOf LoadPreviewFrame), New Func(Of String, LinearDngImage)(AddressOf LoadFullFrameAndKeep))
             Dim knownHdr = KnownHdrAlignments(reference, paths, preview)
-            Dim knownStack = KnownStackTransforms(reference, paths, preview)
+            Dim knownStack = KnownStackPairs(reference, preview)
             DiscardResult()
             StatusText = ""
             Using cancel As New CancellationTokenSource()
@@ -1202,7 +1202,7 @@ Namespace ViewModels
                     Dim cancelled As Boolean
                     If focusStack Then
                         Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
-                                                                                     adoptSources:=False, loadFrame:=loader, knownTransforms:=knownStack))
+                                                                                     adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -1292,7 +1292,7 @@ Namespace ViewModels
         Private _fullKind As MergeKind
         Private _fullWidth, _fullHeight As Integer
         Private ReadOnly _fullHdr As New Dictionary(Of String, HdrFrameReport)(StringComparer.Ordinal)
-        Private ReadOnly _fullStack As New Dictionary(Of String, Double())(StringComparer.Ordinal)
+        Private ReadOnly _fullStack As New Dictionary(Of String, FocusStackPair)(StringComparer.Ordinal)
 
         Private _isPreviewResult As Boolean
         Private _previewRefresh As CancellationTokenSource
@@ -1384,17 +1384,20 @@ Namespace ViewModels
             Return If(result.Count = 0, Nothing, result)
         End Function
 
-        ''' <summary>Die Abbildungen des letzten vollen Fokusstapels fuer diese Aufnahmen (der Kern nimmt
-        ''' sie nur, wenn es sie fuer alle gibt), bei der Vorschau ins kleine Raster umgerechnet.</summary>
-        Private Function KnownStackTransforms(reference As String, paths As IEnumerable(Of String), preview As Boolean) As IReadOnlyDictionary(Of String, Double())
+        ''' <summary>Die gemerkten Paare des letzten vollen Fokusstapels (Nachbarin und Aufnahme mit
+        ''' ihrer Abbildung), bei der Vorschau ins kleine Raster umgerechnet. Der Kern sucht nur Paare
+        ''' neu, die es so noch nicht gab, etwa ueber eine ausgeschlossene Aufnahme hinweg; das Ergebnis
+        ''' stimmt dann mit einem frischen Lauf ohne sie ueberein.</summary>
+        Private Function KnownStackPairs(reference As String, preview As Boolean) As IReadOnlyDictionary(Of String, FocusStackPair)
             If _fullKind <> MergeKind.FocusStack OrElse Not String.Equals(_fullReference, reference, StringComparison.Ordinal) OrElse _fullStack.Count = 0 Then Return Nothing
-            Dim result As New Dictionary(Of String, Double())(StringComparer.Ordinal)
-            For Each p In paths
-                Dim transform As Double() = Nothing
-                If p = reference OrElse Not _fullStack.TryGetValue(p, transform) Then Continue For
-                result(p) = If(preview, MergePreviewFrames.ToPreview(transform, PreviewFactor()), transform)
+            If Not preview Then Return New Dictionary(Of String, FocusStackPair)(_fullStack, StringComparer.Ordinal)
+            Dim result As New Dictionary(Of String, FocusStackPair)(StringComparer.Ordinal)
+            For Each entry In _fullStack
+                result(entry.Key) = New FocusStackPair With {
+                    .Model = entry.Value.Model,
+                    .Transform = MergePreviewFrames.ToPreview(entry.Value.Transform, PreviewFactor())}
             Next
-            Return If(result.Count = 0, Nothing, result)
+            Return result
         End Function
 
         ''' <summary>Merkt die Ausrichtungen eines vollen Laufs. Was schon bekannt ist, bleibt; neu
@@ -1415,7 +1418,9 @@ Namespace ViewModels
                 Next
             Else
                 For Each report In If(_lastStack?.Result?.Frames, New List(Of FocusStackFrameReport)())
-                    If Not String.Equals(report.Path, reference, StringComparison.Ordinal) AndAlso report.Transform IsNot Nothing Then _fullStack(report.Path) = report.Transform
+                    If String.Equals(report.Path, reference, StringComparison.Ordinal) Then Continue For
+                    _fullStack(FocusStackService.PairKey(report.PreviousPath, report.Path)) =
+                        New FocusStackPair With {.Transform = report.PairTransform, .Model = report.Model}
                 Next
             End If
         End Sub
