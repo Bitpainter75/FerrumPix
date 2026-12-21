@@ -15209,12 +15209,6 @@
   <data name="Aufnahmen_je_Reihe_756ac67e" xml:space="preserve">
     <value>시리즈당 사진 수</value>
   </data>
-  <data name="Nach_Belichtungsmuster_96b94e8e" xml:space="preserve">
-    <value>노출 패턴으로</value>
-  </data>
-  <data name="Eine_neue_Reihe_beginnt_sobald_sich_eine_Belicht_b34e0f26" xml:space="preserve">
-    <value>노출이 반복되면 새 시리즈가 시작됩니다.</value>
-  </data>
   <data name="Neue_Reihe_86bc79e8" xml:space="preserve">
     <value>새 시리즈</value>
   </data>

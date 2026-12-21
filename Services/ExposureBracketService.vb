@@ -105,7 +105,7 @@ Namespace Services
         End Function
 
         ''' <summary>Der Lichtwert aus Zeit, Blende und ISO (auf ISO 100 bezogen), oder Nothing ohne
-        ''' Belichtungszeit. Auch fuer das Teilen nach dem Belichtungsmuster (MergeSeriesSplitter).</summary>
+        ''' Belichtungszeit. Auch fuer die Vorgabe der Art im Dialog Mehrere Reihen.</summary>
         Friend Shared Function ExposureValue(seconds As Double, aperture As Double, iso As Double,
                                              useAperture As Boolean, useIso As Boolean) As Double?
             If seconds <= 0 Then Return Nothing

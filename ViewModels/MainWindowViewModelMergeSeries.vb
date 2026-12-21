@@ -134,22 +134,6 @@ Namespace ViewModels
             End Set
         End Property
 
-        Public Property DialogMergeSeriesByExposure As Boolean
-            Get
-                Return _dialogMergeSeriesMode = MergeSeriesSplitMode.ExposurePattern
-            End Get
-            Set(value As Boolean)
-                If value Then SetMergeSeriesMode(MergeSeriesSplitMode.ExposurePattern)
-            End Set
-        End Property
-
-        ''' <summary>Das Belichtungsmuster gibt es nur bei HDR; ein Fokusstapel ist gleich belichtet.</summary>
-        Public ReadOnly Property IsDialogMergeSeriesExposureAvailable As Boolean
-            Get
-                Return Not _dialogMergeSeriesFocusStack
-            End Get
-        End Property
-
         Public Property DialogMergeSeriesGapSeconds As Double
             Get
                 Return _dialogMergeSeriesGap
@@ -211,7 +195,6 @@ Namespace ViewModels
         Private Sub SetMergeSeriesKind(focusStack As Boolean)
             If _dialogMergeSeriesFocusStack = focusStack Then Return
             _dialogMergeSeriesFocusStack = focusStack
-            If focusStack AndAlso _dialogMergeSeriesMode = MergeSeriesSplitMode.ExposurePattern Then _dialogMergeSeriesMode = MergeSeriesSplitMode.TimeGap
             RebuildMergeSeriesRows()
             RaiseMergeSeriesDialog()
         End Sub
@@ -267,7 +250,7 @@ Namespace ViewModels
 
         Private Sub RaiseMergeSeriesDialog()
             For Each name In {NameOf(DialogMergeSeriesIsHdr), NameOf(DialogMergeSeriesIsFocusStack), NameOf(DialogMergeSeriesByTime),
-                              NameOf(DialogMergeSeriesByCount), NameOf(DialogMergeSeriesByExposure), NameOf(IsDialogMergeSeriesExposureAvailable),
+                              NameOf(DialogMergeSeriesByCount),
                               NameOf(DialogMergeSeriesGapSeconds), NameOf(DialogMergeSeriesCount), NameOf(DialogMergeSeriesSummary)}
                 Me.RaisePropertyChanged(name)
             Next

@@ -15163,12 +15163,6 @@
   <data name="Aufnahmen_je_Reihe_756ac67e" xml:space="preserve">
     <value>每个系列的照片数</value>
   </data>
-  <data name="Nach_Belichtungsmuster_96b94e8e" xml:space="preserve">
-    <value>按曝光模式</value>
-  </data>
-  <data name="Eine_neue_Reihe_beginnt_sobald_sich_eine_Belicht_b34e0f26" xml:space="preserve">
-    <value>一旦曝光重复就开始新的系列。</value>
-  </data>
   <data name="Neue_Reihe_86bc79e8" xml:space="preserve">
     <value>新系列</value>
   </data>

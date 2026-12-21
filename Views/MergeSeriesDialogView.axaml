@@ -14,7 +14,7 @@
                          IsChecked="{Binding DialogMergeSeriesIsFocusStack, Mode=TwoWay}"/>
         </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
             <RadioButton GroupName="MergeSeriesMode" Content="Nach Zeitabstand"
                          IsChecked="{Binding DialogMergeSeriesByTime, Mode=TwoWay}"
                          ToolTip.Tip="Eine neue Reihe beginnt nach einer Pause, die länger ist als der Abstand."/>
@@ -34,11 +34,6 @@
                                      IsEnabled="{Binding DialogMergeSeriesByCount}"/>
             <TextBlock Grid.Row="1" Grid.Column="2" Text="Aufnahmen je Reihe" VerticalAlignment="Center"
                        Foreground="{DynamicResource FP.Text.Secondary}"/>
-
-            <RadioButton Grid.Row="2" Grid.ColumnSpan="4" GroupName="MergeSeriesMode" Content="Nach Belichtungsmuster"
-                         IsChecked="{Binding DialogMergeSeriesByExposure, Mode=TwoWay}"
-                         IsVisible="{Binding IsDialogMergeSeriesExposureAvailable}"
-                         ToolTip.Tip="Eine neue Reihe beginnt, sobald sich eine Belichtung wiederholt."/>
         </Grid>
 
         <TextBlock Grid.Row="2" Classes="no-translate"

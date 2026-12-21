@@ -90,9 +90,8 @@
   it and lines up the next shot against the last good one, so the rest of the series stays in place.
 
 - **Several series in one go.** Select a whole outing of exposure brackets or focus series and choose
-  "Merge several series". FerrumPix splits the selection by the pause between shots, by a fixed count
-  or, for HDR, where an exposure repeats, and shows the series it found, which you can split or join
-  shot by shot before starting. Each series is merged with the settings of the workspace and its
+  "Merge several series". FerrumPix splits the selection by the pause between shots or by a fixed
+  count and shows the series it found, which you can split or join shot by shot before starting. Each series is merged with the settings of the workspace and its
   result lands next to its shots. A series that does not fit is reported and the next one starts;
   cancelling stops the current series without leaving anything behind and keeps the finished results.
 

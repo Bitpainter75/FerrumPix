@@ -88,9 +88,7 @@ Namespace ViewModels
             Dim failedText = If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
             Dim target = ""
             Try
-                Dim check = HdrMergeService.CheckSources(paths, keepOrder:=focusStack,
-                                                         pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel),
-                                                         allowImages:=focusStack)
+                Dim check = CheckSeries(kind, paths)
                 If Not check.CanMerge Then
                     outcome.Message = SeriesProblemText(check, focusStack)
                     Return outcome
@@ -106,12 +104,9 @@ Namespace ViewModels
                 Dim ordered = check.Sources.Select(Function(s) s.Path).ToList()
                 Dim reference = ordered(Math.Min(check.DefaultReference, ordered.Count - 1))
                 Dim firstSource = If(focusStack, paths(0), paths.OrderBy(Function(p) Path.GetFileName(p), StringComparer.OrdinalIgnoreCase).First())
-                Dim usable = check.Sources.First(Function(s) s.Supported)
-                Dim needed = EstimatedResultBytes(usable.Width, usable.Height)
-                Dim targetFree = FreeBytesAt(If(Path.GetDirectoryName(firstSource), ""))
-                If targetFree >= 0 AndAlso targetFree < needed Then
-                    outcome.Message = String.Format(LocalizationService.T("Für das Ergebnis sind rund {0} MB Platz nötig, auf dem Laufwerk ist weniger frei."),
-                                                    (needed \ (1024L * 1024L)).ToString(CultureInfo.CurrentCulture))
+                Dim space = DiskSpaceWarning(check, firstSource)
+                If space.Length > 0 Then
+                    outcome.Message = space
                     Return outcome
                 End If
                 Dim images = check.IsImageSeries

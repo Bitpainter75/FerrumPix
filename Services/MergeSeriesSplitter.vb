@@ -13,8 +13,6 @@ Namespace Services
         TimeGap
         ''' <summary>Je eine feste Anzahl Aufnahmen.</summary>
         Count
-        ''' <summary>Eine neue Reihe beginnt, sobald sich eine Belichtung wiederholt (HDR).</summary>
-        ExposurePattern
     End Enum
 
     ''' <summary>Eine Aufnahme mit dem, was das Teilen braucht: Aufnahmezeit samt Bruchteilen der Sekunde
@@ -74,7 +72,7 @@ Namespace Services
 
     ''' <summary>
     ''' Teilt eine Auswahl in Reihen zum Zusammenfuegen (Plan ZUSAMMENFUEGEN.md, Fahrplan Punkt 10): nach
-    ''' dem Zeitabstand, nach einer festen Anzahl oder nach dem Belichtungsmuster. Das Ergebnis ist je
+    ''' dem Zeitabstand oder nach einer festen Anzahl. Das Ergebnis ist je
     ''' Aufnahme ein Merker "beginnt eine Reihe"; so laesst sich die Teilung in der Vorschau Aufnahme fuer
     ''' Aufnahme nachstellen (Merker aus heisst mit der vorigen Reihe zusammenlegen, an heisst teilen).
     '''
@@ -83,10 +81,10 @@ Namespace Services
     ''' zwischen zwei Reihen derselben Kamera mindestens 21 Sekunden (52 Fokusreihen eines Datensatzes;
     ''' Belichtungsreihen 117 Sekunden). Der Wert liegt dazwischen, mit Luft nach beiden Seiten.
     '''
-    ''' DAS BELICHTUNGSMUSTER IST NICHT DIE VORGABE: es trennt nur Reihen, die ohne Pause mit denselben
+    ''' KEIN TEILEN NACH DEM BELICHTUNGSMUSTER: es trennt nur Reihen, die ohne Pause mit denselben
     ''' Stufen aufeinander folgen. Aendert sich das Licht zwischen zwei Reihen, liegt die neue Reihe um
     ''' Bruchteile einer Blende anders, und die erste Wiederholung faellt mitten in sie (gemessen: X-T2,
-    ''' sieben Reihen zu sieben Aufnahmen, keine genau getroffen).
+    ''' sieben Reihen zu sieben Aufnahmen, keine genau getroffen); im Bestand traf es keine echte Reihe.
     ''' </summary>
     Public NotInheritable Class MergeSeriesSplitter
 
@@ -109,9 +107,7 @@ Namespace Services
 
         ''' <summary>Je Aufnahme (in der gegebenen Reihenfolge), ob mit ihr eine neue Reihe beginnt; die
         ''' erste beginnt immer eine. Nach dem Zeitabstand bleibt eine Aufnahme ohne Zeit bei ihrer
-        ''' Vorgaengerin. Nach dem Belichtungsmuster endet eine Reihe, sobald sich eine Belichtung
-        ''' wiederholt (dieselbe Regel wie die Erkennung der Belichtungsreihen in der Galerie); eine
-        ''' Aufnahme ohne Belichtungszeit beginnt eine neue.</summary>
+        ''' Vorgaengerin.</summary>
         Public Shared Function SeriesStarts(shots As IReadOnlyList(Of MergeSeriesShot), mode As MergeSeriesSplitMode,
                                             Optional gapSeconds As Double = DefaultGapSeconds,
                                             Optional count As Integer = DefaultCount) As Boolean()
@@ -124,23 +120,6 @@ Namespace Services
                     Dim size = Math.Max(1, count)
                     For i = 1 To n - 1
                         starts(i) = i Mod size = 0
-                    Next
-                Case MergeSeriesSplitMode.ExposurePattern
-                    Dim useAperture = shots.All(Function(s) s.Aperture > 0)
-                    Dim useIso = shots.All(Function(s) s.Iso > 0)
-                    Dim current As New List(Of Double)()
-                    For i = 0 To n - 1
-                        Dim value = ExposureBracketService.ExposureValue(shots(i).ExposureSeconds, shots(i).Aperture, shots(i).Iso, useAperture, useIso)
-                        If Not value.HasValue Then
-                            starts(i) = True
-                            current.Clear()
-                            Continue For
-                        End If
-                        If i > 0 AndAlso current.Any(Function(c) Math.Abs(c - value.Value) < ExposureBracketService.SameExposure) Then
-                            starts(i) = True
-                            current.Clear()
-                        End If
-                        current.Add(value.Value)
                     Next
                 Case Else
                     For i = 1 To n - 1

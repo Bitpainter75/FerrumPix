@@ -15205,12 +15205,6 @@
   <data name="Aufnahmen_je_Reihe_756ac67e" xml:space="preserve">
     <value>zdjęć na serię</value>
   </data>
-  <data name="Nach_Belichtungsmuster_96b94e8e" xml:space="preserve">
-    <value>Według wzoru ekspozycji</value>
-  </data>
-  <data name="Eine_neue_Reihe_beginnt_sobald_sich_eine_Belicht_b34e0f26" xml:space="preserve">
-    <value>Nowa seria zaczyna się, gdy tylko ekspozycja się powtórzy.</value>
-  </data>
   <data name="Neue_Reihe_86bc79e8" xml:space="preserve">
     <value>Nowa seria</value>
   </data>

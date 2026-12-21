@@ -1850,9 +1850,7 @@ Namespace ViewModels
             _paths = If(paths, New List(Of String)()).ToList()
             _firstSource = If(firstSource, "")
             Dim focusStack = kind = MergeKind.FocusStack
-            Dim check = Await Task.Run(Function() HdrMergeService.CheckSources(_paths, keepOrder:=focusStack,
-                                                                                pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel),
-                                                                                allowImages:=focusStack))
+            Dim check = Await Task.Run(Function() CheckSeries(kind, _paths))
             If generation <> _loadGeneration Then Return
             _check = check
             For Each oldRow In Rows
@@ -2016,16 +2014,8 @@ Namespace ViewModels
                 warnings.Add(LocalizationService.T("Licht mehr als fünf Blenden über der Bezugsaufnahme wird abgeschnitten. Eine dunklere Bezugsaufnahme wählen."))
             End If
             ' Platz fuer die DNG: einmal im Zwischenordner, einmal am Ziel.
-            Dim usable = check.Sources.FirstOrDefault(Function(s) s.Supported)
-            If usable IsNot Nothing Then
-                Dim needed = EstimatedResultBytes(usable.Width, usable.Height)
-                Dim tempFree = FreeBytesAt(Path.GetTempPath())
-                Dim targetFree = FreeBytesAt(If(Path.GetDirectoryName(_firstSource), ""))
-                If (tempFree >= 0 AndAlso tempFree < needed) OrElse (targetFree >= 0 AndAlso targetFree < needed) Then
-                    warnings.Add(String.Format(LocalizationService.T("Für das Ergebnis sind rund {0} MB Platz nötig, auf dem Laufwerk ist weniger frei."),
-                                               (needed \ (1024L * 1024L)).ToString(CultureInfo.CurrentCulture)))
-                End If
-            End If
+            Dim space = DiskSpaceWarning(check, _firstSource)
+            If space.Length > 0 Then warnings.Add(space)
             WarningText = String.Join(Environment.NewLine, warnings)
         End Sub
 
@@ -4689,6 +4679,31 @@ Namespace ViewModels
             If index < 0 Then target = 0
             SelectedRow = Rows(target)
         End Sub
+
+        ''' <summary>Die Vorpruefung einer Reihe samt Schaetzung des Arbeitsspeichers. Arbeitsflaeche und
+        ''' mehrere Reihen rufen beide diese eine Stelle, damit sie dieselbe Schaetzung lesen.</summary>
+        Friend Shared Function CheckSeries(kind As MergeKind, paths As IEnumerable(Of String)) As HdrMergeCheck
+            Dim focusStack = kind = MergeKind.FocusStack
+            Return HdrMergeService.CheckSources(paths, keepOrder:=focusStack,
+                                                pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel),
+                                                allowImages:=focusStack)
+        End Function
+
+        ''' <summary>Die Warnung, wenn das Ergebnis im Zwischenordner oder am Ziel neben
+        ''' <paramref name="firstSource"/> keinen Platz findet; leer, wenn es passt oder sich nichts lesen
+        ''' laesst. Arbeitsflaeche und mehrere Reihen nutzen dieselbe Rechnung.</summary>
+        Friend Shared Function DiskSpaceWarning(check As HdrMergeCheck, firstSource As String) As String
+            Dim usable = check?.Sources.FirstOrDefault(Function(s) s.Supported)
+            If usable Is Nothing Then Return ""
+            Dim needed = EstimatedResultBytes(usable.Width, usable.Height)
+            Dim tempFree = FreeBytesAt(Path.GetTempPath())
+            Dim targetFree = FreeBytesAt(If(Path.GetDirectoryName(If(firstSource, "")), ""))
+            If (tempFree >= 0 AndAlso tempFree < needed) OrElse (targetFree >= 0 AndAlso targetFree < needed) Then
+                Return String.Format(LocalizationService.T("Für das Ergebnis sind rund {0} MB Platz nötig, auf dem Laufwerk ist weniger frei."),
+                                     (needed \ (1024L * 1024L)).ToString(CultureInfo.CurrentCulture))
+            End If
+            Return ""
+        End Function
 
         ''' <summary>Bytes, die das Ergebnis auf der Platte ungefaehr braucht: 16 Bit je Kanal wie ab
         ''' Werk geschrieben (LinearDngWriterService.DefaultSampleFormat), dazu ein Zuschlag fuer Vorschau
