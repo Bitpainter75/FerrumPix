@@ -13,6 +13,12 @@ Namespace Services
         ''' Mischung (Schaerfe holen ohne Flecken anderer Helligkeit). Nur beim Fokusstapel; bei HDR
         ''' wirkt sie wie <see cref="Prefer"/>.</summary>
         Detail = 2
+        ''' <summary>Wie bevorzugen, aber nur, wo die Aufnahme heller ist als die Bezugsaufnahme (Summe
+        ''' der Kanaele); gegen dunkle Saeume und Geister, die nur dunkel stoeren.</summary>
+        Lighten = 3
+        ''' <summary>Wie bevorzugen, aber nur, wo die Aufnahme dunkler ist als die Bezugsaufnahme; gegen
+        ''' helle Saeume.</summary>
+        Darken = 4
     End Enum
 
     ''' <summary>Das zweite Mischverfahren des Fokusstapels neben der Pyramide.</summary>
@@ -103,6 +109,54 @@ Namespace Services
                     Next
                 End Sub)
         End Sub
+
+        ''' <summary>Ab diesem Verhaeltnis heller bzw. dunkler wirkt Aufhellen bzw. Abdunkeln voll; darunter
+        ''' laeuft es weich aus, damit Rauschen an gleich hellen Stellen nicht flackert.</summary>
+        Public Const LightenRatioFull As Double = 1.05
+
+        ''' <summary>Die Maske fuer genau diese Aufnahme: bei Aufhellen und Abdunkeln eine Abschrift mit der
+        ''' Wirkung bevorzugen, deren Werte nur bleiben, wo die Aufnahme (mal <paramref name="frameScale"/>,
+        ''' an der Stelle x+<paramref name="shiftX"/>, y+<paramref name="shiftY"/> abgelesen) heller bzw.
+        ''' dunkler ist als die Bezugsaufnahme, gemittelt ueber die Flaeche jeder Zelle; sonst die Maske
+        ''' selbst. Beide Bilder als RGB in derselben Einheit.</summary>
+        Public Shared Function ForFrame(mask As MergeShotMask, framePixels As Single(), referencePixels As Single(),
+                                        width As Integer, height As Integer, frameScale As Double,
+                                        Optional shiftX As Integer = 0, Optional shiftY As Integer = 0) As MergeShotMask
+            If mask Is Nothing Then Return Nothing
+            If mask.Effect <> MergeMaskEffect.Lighten AndAlso mask.Effect <> MergeMaskEffect.Darken Then Return mask
+            Dim result = mask.Snapshot()
+            result.Effect = MergeMaskEffect.Prefer
+            If framePixels Is Nothing OrElse referencePixels Is Nothing Then
+                Array.Clear(result.Values, 0, result.Values.Length)
+                Return result
+            End If
+            Dim lighten = mask.Effect = MergeMaskEffect.Lighten
+            Dim mw = mask.Width, mh = mask.Height
+            System.Threading.Tasks.Parallel.For(0, mh,
+                Sub(cy)
+                    Dim y0 = CInt(CLng(cy) * height \ mh), y1 = Math.Max(y0 + 1, CInt(CLng(cy + 1) * height \ mh))
+                    For cx = 0 To mw - 1
+                        Dim c = cy * mw + cx
+                        If result.Values(c) <= 0 Then Continue For
+                        Dim x0 = CInt(CLng(cx) * width \ mw), x1 = Math.Max(x0 + 1, CInt(CLng(cx + 1) * width \ mw))
+                        Dim frameSum = 0.0, refSum = 0.0
+                        For y = y0 To Math.Min(height, y1) - 1
+                            Dim sy = Math.Max(0, Math.Min(height - 1, y + shiftY))
+                            For x = x0 To Math.Min(width, x1) - 1
+                                Dim sx = Math.Max(0, Math.Min(width - 1, x + shiftX))
+                                Dim fo = (sy * width + sx) * 3, ro = (y * width + x) * 3
+                                frameSum += framePixels(fo) + framePixels(fo + 1) + framePixels(fo + 2)
+                                refSum += referencePixels(ro) + referencePixels(ro + 1) + referencePixels(ro + 2)
+                            Next
+                        Next
+                        frameSum *= frameScale
+                        Dim ratio = If(lighten, frameSum / Math.Max(refSum, 0.000000001), refSum / Math.Max(frameSum, 0.000000001))
+                        Dim t = Math.Max(0.0, Math.Min(1.0, (ratio - 1.0) / (LightenRatioFull - 1.0)))
+                        result.Values(c) = CSng(result.Values(c) * t * t * (3.0 - 2.0 * t))
+                    Next
+                End Sub)
+            Return result
+        End Function
 
         ''' <summary>Eine eigene Kopie der Werte (die Ansicht malt weiter, waehrend ein Lauf rechnet).</summary>
         Public Function Snapshot() As MergeShotMask

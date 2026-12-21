@@ -288,6 +288,9 @@ Namespace Services
                     Dim shotMask As MergeShotMask = Nothing
                     If shotMasks IsNot Nothing AndAlso shotMasks.TryGetValue(If(frames(currentFrame).Path, ""), shotMask) AndAlso
                        shotMask IsNot Nothing AndAlso Not shotMask.IsEmpty() Then
+                        ' Aufhellen und Abdunkeln: nur, wo diese Aufnahme heller bzw. dunkler ist als die
+                        ' Bezugsaufnahme (beide in der Kodierung der Mischung, also vergleichbar).
+                        shotMask = MergeShotMask.ForFrame(shotMask, fusion, refFusion, width, height, 1.0)
                         For l = 0 To levels - 1
                             If shotMask.Effect = MergeMaskEffect.Detail AndAlso l >= MergeShotMask.DetailLevels Then Continue For
                             shotMask.ApplyToLevel(weights(l).Values, weights(l).Width, weights(l).Height, MaxLogWeight, parallel)

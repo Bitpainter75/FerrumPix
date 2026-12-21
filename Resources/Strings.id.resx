@@ -14978,4 +14978,31 @@
   <data name="Schneiden_be7e1c04" xml:space="preserve">
     <value>Irisan</value>
   </data>
+  <data name="0_Aufnahmen_1_mit_Maske_8f4a80c6" xml:space="preserve">
+    <value>{0} foto, {1} dengan masker</value>
+  </data>
+  <data name="0_zur_ckgeholt_51c8e12b" xml:space="preserve">
+    <value>{0} dikembalikan.</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_40f258cc" xml:space="preserve">
+    <value>Di dalam masker foto hanya diutamakan di bagian yang lebih gelap dari foto acuan</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_cb2ca184" xml:space="preserve">
+    <value>Di dalam masker foto hanya diutamakan di bagian yang lebih terang dari foto acuan</value>
+  </data>
+  <data name="Maske_abdunkeln_a900b100" xml:space="preserve">
+    <value>Masker: gelapkan</value>
+  </data>
+  <data name="Maske_aufhellen_28189e85" xml:space="preserve">
+    <value>Masker: terangkan</value>
+  </data>
+  <data name="Vorschau_0_7c5cf66a" xml:space="preserve">
+    <value>Pratinjau {0}</value>
+  </data>
+  <data name="Zwischenstand_0_1e40bf91" xml:space="preserve">
+    <value>Tahap antara {0}</value>
+  </data>
+  <data name="Zwischenst_nde_4f549367" xml:space="preserve">
+    <value>Tahap antara</value>
+  </data>
 </root>

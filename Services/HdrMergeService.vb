@@ -266,7 +266,7 @@ Namespace Services
             reports(referenceIndex).ShiftTrusted = True
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
             Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
-                       sums, weights, valid, parallel, MaskFor(options, frames(referenceIndex)))
+                       sums, weights, valid, parallel, MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0))
             ' Die Gewichtskarte liest nur mit (MergeOriginMap), die Mischung bleibt unberuehrt.
             Dim originMap = MergeOriginMap.Create(width, height, count)
             originMap?.Observe(referenceIndex, weights, cumulative:=True)
@@ -348,7 +348,8 @@ Namespace Services
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
                 Accumulate(pixels, width, height, report.Factor, largestFactor, report.ShiftX, report.ShiftY,
-                           saturated, ghosts, refSaturated, covered, sums, weights, valid, parallel, MaskFor(options, frames(index)))
+                           saturated, ghosts, refSaturated, covered, sums, weights, valid, parallel,
+                           MergeShotMask.ForFrame(MaskFor(options, frames(index)), pixels, refPixels, width, height, report.Factor, report.ShiftX, report.ShiftY))
                 originMap?.Observe(index, weights, cumulative:=True)
                 If ghosts IsNot Nothing Then originMap?.MarkGhosts(ghosts, GhostBlock)
                 pixels = Nothing

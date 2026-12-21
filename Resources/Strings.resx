@@ -14953,4 +14953,31 @@
   <data name="Schneiden_be7e1c04" xml:space="preserve">
     <value>Intersect</value>
   </data>
+  <data name="0_Aufnahmen_1_mit_Maske_8f4a80c6" xml:space="preserve">
+    <value>{0} shots, {1} with a mask</value>
+  </data>
+  <data name="0_zur_ckgeholt_51c8e12b" xml:space="preserve">
+    <value>{0} brought back.</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_40f258cc" xml:space="preserve">
+    <value>Inside the mask the shot wins only where it is darker than the reference shot</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_cb2ca184" xml:space="preserve">
+    <value>Inside the mask the shot wins only where it is brighter than the reference shot</value>
+  </data>
+  <data name="Maske_abdunkeln_a900b100" xml:space="preserve">
+    <value>Mask: darken</value>
+  </data>
+  <data name="Maske_aufhellen_28189e85" xml:space="preserve">
+    <value>Mask: lighten</value>
+  </data>
+  <data name="Vorschau_0_7c5cf66a" xml:space="preserve">
+    <value>Preview {0}</value>
+  </data>
+  <data name="Zwischenstand_0_1e40bf91" xml:space="preserve">
+    <value>Intermediate state {0}</value>
+  </data>
+  <data name="Zwischenst_nde_4f549367" xml:space="preserve">
+    <value>Intermediate states</value>
+  </data>
 </root>

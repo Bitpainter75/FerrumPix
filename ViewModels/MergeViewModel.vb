@@ -178,6 +178,8 @@ Namespace ViewModels
                 Select Case _maskEffect
                     Case MergeMaskEffect.Avoid : Return LocalizationService.T("Maske: meiden")
                     Case MergeMaskEffect.Detail : Return LocalizationService.T("Maske: Detail")
+                    Case MergeMaskEffect.Lighten : Return LocalizationService.T("Maske: aufhellen")
+                    Case MergeMaskEffect.Darken : Return LocalizationService.T("Maske: abdunkeln")
                     Case Else : Return LocalizationService.T("Maske: bevorzugen")
                 End Select
             End Get
@@ -240,6 +242,66 @@ Namespace ViewModels
             Set(value As Bitmap)
                 Me.RaiseAndSetIfChanged(_thumbnail, value)
             End Set
+        End Property
+    End Class
+
+    ''' <summary>Ein Zwischenstand der Arbeitsflaeche (Stufe V4): das Ergebnis eines Laufs samt seiner
+    ''' Datei im Zwischenordner, seinen Ebenen und den Einstellungen, mit denen es entstand (Masken,
+    ''' ausgeschlossene Aufnahmen, Bezugsaufnahme, Verfahren). Nur in der Sitzung.</summary>
+    Public NotInheritable Class MergeCheckpoint
+        Inherits ViewModelBase
+
+        Private _isCurrent As Boolean
+        Private _savedPath As String = ""
+
+        Public Property Number As Integer
+        Public Property IsPreview As Boolean
+        Public Property Title As String = ""
+        Public Property Detail As String = ""
+        Public Property Thumbnail As Bitmap
+        Friend Property RunFolder As String = ""
+        Friend Property WorkResultPath As String = ""
+        Friend Property ResultBitmap As Bitmap
+        Friend Property OriginBitmap As Bitmap
+        Friend Property SecondBitmap As Bitmap
+        Friend Property GhostBitmap As Bitmap
+        Friend Property Width As Integer
+        Friend Property Height As Integer
+        Friend Property Note As String = ""
+        Friend Property LastHdr As HdrMergeOutcome
+        Friend Property LastStack As FocusStackOutcome
+        Friend Property MapPaths As New List(Of String)()
+        Friend Property Reference As String = ""
+        Friend Property Included As New HashSet(Of String)(StringComparer.Ordinal)
+        Friend Property Masks As New Dictionary(Of String, MergeShotMask)(StringComparer.Ordinal)
+        Friend Property Blend As FocusBlendMethod
+        Friend Property RemoveGhosts As Boolean
+
+        ''' <summary>Steht dieser Zwischenstand gerade rechts?</summary>
+        Public Property IsCurrent As Boolean
+            Get
+                Return _isCurrent
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isCurrent, value)
+            End Set
+        End Property
+
+        ''' <summary>Wohin er gespeichert wurde, leer solange nicht.</summary>
+        Public Property SavedPath As String
+            Get
+                Return _savedPath
+            End Get
+            Set(value As String)
+                Me.RaiseAndSetIfChanged(_savedPath, If(value, ""))
+                Me.RaisePropertyChanged(NameOf(IsSaved))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsSaved As Boolean
+            Get
+                Return _savedPath.Length > 0
+            End Get
         End Property
     End Class
 
@@ -346,6 +408,7 @@ Namespace ViewModels
             UndoMaskCommand = ReactiveCommand.Create(Sub() UndoMask())
             SetMaskEffectCommand = ReactiveCommand.Create(Of String)(Sub(name) SetMaskEffect(name))
             SetMaskToolCommand = ReactiveCommand.Create(Of String)(Sub(name) ToggleMaskTool(name))
+            RestoreCheckpointCommand = ReactiveCommand.Create(Of MergeCheckpoint)(Sub(checkpoint) RestoreCheckpoint(checkpoint))
             SetMaskCombineModeCommand = ReactiveCommand.Create(Of String)(Sub(name) MaskCombineMode = name)
             ApplySubjectCommand = ReactiveCommand.Create(Sub() StartContentMask("Subject"))
             ApplyBackgroundCommand = ReactiveCommand.Create(Sub() StartContentMask("Background"))
@@ -883,7 +946,7 @@ Namespace ViewModels
         ''' lokalen Ort gibt.</param>
         Friend Async Function LoadAsync(kind As MergeKind, paths As List(Of String), firstSource As String) As Task
             Dim generation = Interlocked.Increment(_loadGeneration)
-            DiscardResult()
+            DiscardAll()
             _kind = kind
             _paths = If(paths, New List(Of String)()).ToList()
             _firstSource = If(firstSource, "")
@@ -1267,11 +1330,17 @@ Namespace ViewModels
                         StatusText = CancelledText(focusStack)
                         Return False
                     End Try
-                    Dim folder = Path.Combine(Path.GetTempPath(), WorkFolderPrefix & Guid.NewGuid().ToString("N"))
-                    Directory.CreateDirectory(folder)
-                    _workFolder = folder
+                    ' Ein Zwischenordner je Sitzung, darin ein Unterordner je Lauf: so behaelt jeder
+                    ' Zwischenstand seine Datei, bis er aus der Liste faellt oder die Ansicht schliesst.
+                    If String.IsNullOrEmpty(_workFolder) OrElse Not Directory.Exists(_workFolder) Then
+                        _workFolder = Path.Combine(Path.GetTempPath(), WorkFolderPrefix & Guid.NewGuid().ToString("N"))
+                        Directory.CreateDirectory(_workFolder)
+                    End If
+                    _runNumber += 1
+                    Dim runFolder = Path.Combine(_workFolder, "run-" & _runNumber.ToString(CultureInfo.InvariantCulture))
+                    Directory.CreateDirectory(runFolder)
                     ' Der Name des spaeteren Ziels, damit eine Meldung, die ihn nennt, schon passt.
-                    Dim workTarget = Path.Combine(folder, Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, suffix)))
+                    Dim workTarget = Path.Combine(runFolder, Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, suffix)))
                     Dim progress As Action(Of HdrMergeStage, Integer, Integer) =
                         Sub(stage, k, n)
                             Dim text = If(focusStack, FocusStackProgressText(stage, k, n), HdrProgressText(stage, k, n))
@@ -1325,11 +1394,13 @@ Namespace ViewModels
                         End If
                     End If
                     If cancel.IsCancellationRequested OrElse cancelled Then
+                        DeleteFolderQuietly(runFolder)
                         DiscardResult()
                         StatusText = CancelledText(focusStack)
                         Return False
                     End If
                     If Not success Then
+                        DeleteFolderQuietly(runFolder)
                         DiscardResult()
                         StatusText = If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
                         Return False
@@ -1357,6 +1428,7 @@ Namespace ViewModels
                         StatusText = LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme.")
                         RememberFullAlignments(reference, width, height)
                     End If
+                    AddCheckpoint(runFolder, reference)
                     ' Links jetzt so ausgerichtet, wie der Rechenkern die Aufnahme gelegt hat.
                     If _selectedRow IsNot Nothing Then
                         Dim ignored = LoadShotPreviewAsync(_selectedRow)
@@ -1713,6 +1785,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(SelectedMaskPrefer))
             Me.RaisePropertyChanged(NameOf(SelectedMaskAvoid))
             Me.RaisePropertyChanged(NameOf(SelectedMaskDetail))
+            Me.RaisePropertyChanged(NameOf(SelectedMaskLighten))
+            Me.RaisePropertyChanged(NameOf(SelectedMaskDarken))
             Me.RaisePropertyChanged(NameOf(SelectedMaskStrength))
             Me.RaisePropertyChanged(NameOf(SelectedHasMask))
         End Sub
@@ -1732,6 +1806,18 @@ Namespace ViewModels
         Public ReadOnly Property SelectedMaskDetail As Boolean
             Get
                 Return _selectedRow IsNot Nothing AndAlso _selectedRow.MaskEffect = MergeMaskEffect.Detail
+            End Get
+        End Property
+
+        Public ReadOnly Property SelectedMaskLighten As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso _selectedRow.MaskEffect = MergeMaskEffect.Lighten
+            End Get
+        End Property
+
+        Public ReadOnly Property SelectedMaskDarken As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso _selectedRow.MaskEffect = MergeMaskEffect.Darken
             End Get
         End Property
 
@@ -2057,6 +2143,111 @@ Namespace ViewModels
             bitmap.Pixels = pixels
             Return bitmap
         End Function
+
+        ' ── Zwischenstaende (Stufe V4) ─────────────────────────────────────────
+
+        ''' <summary>So viele Zwischenstaende bleiben; der aelteste faellt samt Datei heraus.</summary>
+        Public Const CheckpointLimit As Integer = 10
+
+        Public ReadOnly Property Checkpoints As New ObservableCollection(Of MergeCheckpoint)()
+        Public ReadOnly Property RestoreCheckpointCommand As ICommand
+        Private _currentCheckpoint As MergeCheckpoint
+        Private _runNumber As Integer
+
+        Public ReadOnly Property HasCheckpoints As Boolean
+            Get
+                Return Checkpoints.Count > 0
+            End Get
+        End Property
+
+        ''' <summary>Haelt das eben gerechnete Ergebnis als Zwischenstand oben in der Liste fest.</summary>
+        Private Sub AddCheckpoint(runFolder As String, reference As String)
+            Dim checkpoint As New MergeCheckpoint With {
+                .Number = _runNumber, .IsPreview = _isPreviewResult,
+                .RunFolder = runFolder, .WorkResultPath = _workResultPath,
+                .ResultBitmap = _resultBitmap, .Thumbnail = _resultBitmap,
+                .OriginBitmap = _originOverlayBitmap, .SecondBitmap = _secondOverlayBitmap, .GhostBitmap = _ghostOverlayBitmap,
+                .Width = _resultPixelWidth, .Height = _resultPixelHeight, .Note = _resultNoteText,
+                .LastHdr = _lastHdr, .LastStack = _lastStack, .MapPaths = _mapPaths.ToList(),
+                .Reference = reference, .Blend = _blendMethod, .RemoveGhosts = _removeGhosts}
+            For Each row In Rows
+                If row.IsIncluded Then checkpoint.Included.Add(row.Source.Path)
+                If row.Mask IsNot Nothing Then
+                    Dim copy = row.Mask.Snapshot()
+                    copy.Effect = row.MaskEffect
+                    copy.Strength = row.MaskStrength
+                    checkpoint.Masks(row.Source.Path) = copy
+                End If
+            Next
+            Dim included = checkpoint.Included.Count
+            checkpoint.Title = String.Format(If(checkpoint.IsPreview, LocalizationService.T("Vorschau {0}"), LocalizationService.T("Zwischenstand {0}")), _runNumber)
+            checkpoint.Detail = String.Format(LocalizationService.T("{0} Aufnahmen, {1} mit Maske"), included, checkpoint.Masks.Count)
+            For Each other In Checkpoints
+                other.IsCurrent = False
+            Next
+            checkpoint.IsCurrent = True
+            _currentCheckpoint = checkpoint
+            Checkpoints.Insert(0, checkpoint)
+            While Checkpoints.Count > CheckpointLimit
+                Dim oldest = Checkpoints(Checkpoints.Count - 1)
+                Checkpoints.RemoveAt(Checkpoints.Count - 1)
+                DeleteFolderQuietly(oldest.RunFolder)
+            End While
+            Me.RaisePropertyChanged(NameOf(HasCheckpoints))
+        End Sub
+
+        ''' <summary>Holt einen Zwischenstand zurueck: sein Ergebnis steht wieder rechts (Speichern legt
+        ''' dann genau dieses ab), dazu die Masken, ausgeschlossenen Aufnahmen, Bezugsaufnahme und das
+        ''' Verfahren, mit denen er entstand, so dass ein neuer Lauf dort weitermacht.</summary>
+        Public Sub RestoreCheckpoint(checkpoint As MergeCheckpoint)
+            If checkpoint Is Nothing OrElse _isRunning OrElse Not Checkpoints.Contains(checkpoint) Then Return
+            _lastHdr = checkpoint.LastHdr
+            _lastStack = checkpoint.LastStack
+            _workResultPath = checkpoint.WorkResultPath
+            _mapPaths = checkpoint.MapPaths.ToList()
+            ResultBitmap = checkpoint.ResultBitmap
+            OriginOverlayBitmap = checkpoint.OriginBitmap
+            SecondOverlayBitmap = checkpoint.SecondBitmap
+            GhostOverlayBitmap = checkpoint.GhostBitmap
+            ResultPixelWidth = checkpoint.Width
+            ResultPixelHeight = checkpoint.Height
+            ResultNoteText = checkpoint.Note
+            IsPreviewResult = checkpoint.IsPreview
+            HasUnsavedResult = Not checkpoint.IsSaved
+            Me.RaisePropertyChanged(NameOf(HasOriginMap))
+            For Each row In Rows
+                row.SetIncludedQuietly(checkpoint.Included.Contains(row.Source.Path))
+                Dim mask As MergeShotMask = Nothing
+                If checkpoint.Masks.TryGetValue(row.Source.Path, mask) Then
+                    Dim copy = mask.Snapshot()
+                    row.Mask = copy
+                    row.MaskEffect = mask.Effect
+                    row.MaskStrength = mask.Strength
+                Else
+                    row.Mask = Nothing
+                End If
+                If String.Equals(row.Source.Path, checkpoint.Reference, StringComparison.Ordinal) Then row.SetReferenceQuietly(True) Else row.SetReferenceQuietly(False)
+            Next
+            UpdateReferenceTexts()
+            _blendMethod = checkpoint.Blend
+            Me.RaisePropertyChanged(NameOf(BlendMethod))
+            Me.RaisePropertyChanged(NameOf(IsPyramidBlend))
+            Me.RaisePropertyChanged(NameOf(IsOneShotBlend))
+            RemoveGhosts = checkpoint.RemoveGhosts
+            For Each other In Checkpoints
+                other.IsCurrent = other Is checkpoint
+            Next
+            _currentCheckpoint = checkpoint
+            Me.RaisePropertyChanged(NameOf(IncludedCountText))
+            Me.RaisePropertyChanged(NameOf(HasAnyMask))
+            Me.RaisePropertyChanged(NameOf(CanMerge))
+            RaiseSelectedMaskChanged()
+            UpdateMaskOverlay()
+            StatusText = String.Format(LocalizationService.T("{0} zurückgeholt."), checkpoint.Title)
+            If _selectedRow IsNot Nothing Then
+                Dim ignored = LoadShotPreviewAsync(_selectedRow)
+            End If
+        End Sub
 
         ' ── Fortschritt als Bild ──────────────────────────────────────────────
 
@@ -2743,7 +2934,27 @@ Namespace ViewModels
             For Each row In Rows
                 row.AlignmentText = ""
             Next
+            _currentCheckpoint = Nothing
+            For Each checkpoint In Checkpoints
+                checkpoint.IsCurrent = False
+            Next
+        End Sub
+
+        ''' <summary>Verwirft alles der Sitzung: das gezeigte Ergebnis, alle Zwischenstaende samt ihren
+        ''' Dateien und den Zwischenordner (beim Laden neuer Aufnahmen und beim Verlassen).</summary>
+        Private Sub DiscardAll()
+            DiscardResult()
+            Checkpoints.Clear()
+            Me.RaisePropertyChanged(NameOf(HasCheckpoints))
             DeleteWorkFolder()
+        End Sub
+
+        Private Shared Sub DeleteFolderQuietly(folder As String)
+            Try
+                If Not String.IsNullOrEmpty(folder) AndAlso Directory.Exists(folder) Then Directory.Delete(folder, recursive:=True)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.RunFolder", ex)
+            End Try
         End Sub
 
         ''' <summary>Der Anfang des Namens jedes Zwischenordners im Temp-Ordner.</summary>
@@ -2754,6 +2965,7 @@ Namespace ViewModels
         ''' nichts zu fragen).</summary>
         Public Sub ReleaseWorkFolder()
             CancelRun()
+            Checkpoints.Clear()
             DeleteWorkFolder()
         End Sub
 
@@ -2823,8 +3035,7 @@ Namespace ViewModels
             End If
             SavedPath = target
             HasUnsavedResult = False
-            _workResultPath = ""
-            DeleteWorkFolder()
+            If _currentCheckpoint IsNot Nothing Then _currentCheckpoint.SavedPath = target
             Dim message As String
             If focusStack Then
                 Dim outcome = If(_lastStack, New FocusStackOutcome())
@@ -2880,7 +3091,7 @@ Namespace ViewModels
                     Return False
                 End If
             End If
-            DiscardResult()
+            DiscardAll()
             Return True
         End Function
 

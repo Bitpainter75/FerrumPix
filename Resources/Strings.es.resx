@@ -14934,4 +14934,31 @@
   <data name="Schneiden_be7e1c04" xml:space="preserve">
     <value>Intersecar</value>
   </data>
+  <data name="0_Aufnahmen_1_mit_Maske_8f4a80c6" xml:space="preserve">
+    <value>{0} tomas, {1} con máscara</value>
+  </data>
+  <data name="0_zur_ckgeholt_51c8e12b" xml:space="preserve">
+    <value>{0} recuperado.</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_40f258cc" xml:space="preserve">
+    <value>Dentro de la máscara la toma solo se impone donde es más oscura que la toma de referencia</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_cb2ca184" xml:space="preserve">
+    <value>Dentro de la máscara la toma solo se impone donde es más clara que la toma de referencia</value>
+  </data>
+  <data name="Maske_abdunkeln_a900b100" xml:space="preserve">
+    <value>Máscara: oscurecer</value>
+  </data>
+  <data name="Maske_aufhellen_28189e85" xml:space="preserve">
+    <value>Máscara: aclarar</value>
+  </data>
+  <data name="Vorschau_0_7c5cf66a" xml:space="preserve">
+    <value>Vista previa {0}</value>
+  </data>
+  <data name="Zwischenstand_0_1e40bf91" xml:space="preserve">
+    <value>Estado intermedio {0}</value>
+  </data>
+  <data name="Zwischenst_nde_4f549367" xml:space="preserve">
+    <value>Estados intermedios</value>
+  </data>
 </root>

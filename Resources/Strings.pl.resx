@@ -14974,4 +14974,31 @@
   <data name="Schneiden_be7e1c04" xml:space="preserve">
     <value>Przetnij</value>
   </data>
+  <data name="0_Aufnahmen_1_mit_Maske_8f4a80c6" xml:space="preserve">
+    <value>{0} zdjęć, {1} z maską</value>
+  </data>
+  <data name="0_zur_ckgeholt_51c8e12b" xml:space="preserve">
+    <value>Przywrócono: {0}.</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_40f258cc" xml:space="preserve">
+    <value>W obrębie maski zdjęcie przeważa tylko tam, gdzie jest ciemniejsze od zdjęcia odniesienia</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_cb2ca184" xml:space="preserve">
+    <value>W obrębie maski zdjęcie przeważa tylko tam, gdzie jest jaśniejsze od zdjęcia odniesienia</value>
+  </data>
+  <data name="Maske_abdunkeln_a900b100" xml:space="preserve">
+    <value>Maska: przyciemnij</value>
+  </data>
+  <data name="Maske_aufhellen_28189e85" xml:space="preserve">
+    <value>Maska: rozjaśnij</value>
+  </data>
+  <data name="Vorschau_0_7c5cf66a" xml:space="preserve">
+    <value>Podgląd {0}</value>
+  </data>
+  <data name="Zwischenstand_0_1e40bf91" xml:space="preserve">
+    <value>Stan pośredni {0}</value>
+  </data>
+  <data name="Zwischenst_nde_4f549367" xml:space="preserve">
+    <value>Stany pośrednie</value>
+  </data>
 </root>

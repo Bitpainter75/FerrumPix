@@ -14974,4 +14974,31 @@
   <data name="Schneiden_be7e1c04" xml:space="preserve">
     <value>Skär</value>
   </data>
+  <data name="0_Aufnahmen_1_mit_Maske_8f4a80c6" xml:space="preserve">
+    <value>{0} bilder, {1} med mask</value>
+  </data>
+  <data name="0_zur_ckgeholt_51c8e12b" xml:space="preserve">
+    <value>{0} återhämtad.</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_40f258cc" xml:space="preserve">
+    <value>Inom masken tar bilden över bara där den är mörkare än referensbilden</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_cb2ca184" xml:space="preserve">
+    <value>Inom masken tar bilden över bara där den är ljusare än referensbilden</value>
+  </data>
+  <data name="Maske_abdunkeln_a900b100" xml:space="preserve">
+    <value>Mask: mörka</value>
+  </data>
+  <data name="Maske_aufhellen_28189e85" xml:space="preserve">
+    <value>Mask: ljusa</value>
+  </data>
+  <data name="Vorschau_0_7c5cf66a" xml:space="preserve">
+    <value>Förhandsvisning {0}</value>
+  </data>
+  <data name="Zwischenstand_0_1e40bf91" xml:space="preserve">
+    <value>Mellanläge {0}</value>
+  </data>
+  <data name="Zwischenst_nde_4f549367" xml:space="preserve">
+    <value>Mellanlägen</value>
+  </data>
 </root>

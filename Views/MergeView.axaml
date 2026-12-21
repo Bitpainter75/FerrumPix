@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:FerrumPix.Controls"
+             xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              x:Class="FerrumPix.Views.MergeView"
              Classes="merge-view"
              Background="{DynamicResource FP.Bg.Root}"
@@ -588,6 +589,18 @@
                                     <TextBlock Text="Detail" />
                                 </RadioButton>
                             </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Lighten"
+                                             IsChecked="{Binding SelectedMaskLighten, Mode=OneWay}"
+                                             ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie heller ist als die Bezugsaufnahme">
+                                    <TextBlock Text="Aufhellen" />
+                                </RadioButton>
+                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Darken"
+                                             IsChecked="{Binding SelectedMaskDarken, Mode=OneWay}"
+                                             ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie dunkler ist als die Bezugsaufnahme">
+                                    <TextBlock Text="Abdunkeln" />
+                                </RadioButton>
+                            </StackPanel>
                             <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
                                 <TextBlock Text="Stärke" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
                                 <Slider x:Name="MergeMaskStrength" Grid.Column="1" Minimum="0" Maximum="100"
@@ -623,6 +636,31 @@
                         <Slider x:Name="MergeOverlayOpacity" Grid.Column="1" Minimum="0" Maximum="1"
                                 Value="{Binding OverlayOpacity, Mode=TwoWay}" />
                     </Grid>
+                    <!-- Zwischenstaende der Sitzung (Stufe V4): ein Klick holt einen zurueck. -->
+                    <StackPanel x:Name="MergeCheckpointSection" Spacing="4" IsVisible="{Binding HasCheckpoints}">
+                        <TextBlock Text="Zwischenstände" FontWeight="SemiBold" />
+                        <ItemsControl x:Name="MergeCheckpointList" ItemsSource="{Binding Checkpoints}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Classes="ghost" Padding="4,2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Classes.active="{Binding IsCurrent}"
+                                            Command="{Binding $parent[ItemsControl].DataContext.RestoreCheckpointCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                            <Border Width="48" Height="32" CornerRadius="3" ClipToBounds="True" Background="{DynamicResource FP.Bg.Input}">
+                                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Classes="no-translate" Text="{Binding Title}" FontWeight="SemiBold" />
+                                                <TextBlock Classes="no-translate" Text="{Binding Detail}" FontSize="{DynamicResource FP.Font.Small}"
+                                                           Foreground="{DynamicResource FP.Text.Secondary}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <TextBlock Classes="no-translate" Text="{Binding TargetText}"
                                Foreground="{DynamicResource FP.Text.Secondary}"
                                TextTrimming="CharacterEllipsis" />

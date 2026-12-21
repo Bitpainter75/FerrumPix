@@ -14978,4 +14978,31 @@
   <data name="Schneiden_be7e1c04" xml:space="preserve">
     <value>प्रतिच्छेद</value>
   </data>
+  <data name="0_Aufnahmen_1_mit_Maske_8f4a80c6" xml:space="preserve">
+    <value>{0} शॉट, {1} मास्क के साथ</value>
+  </data>
+  <data name="0_zur_ckgeholt_51c8e12b" xml:space="preserve">
+    <value>{0} वापस लाया गया।</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_40f258cc" xml:space="preserve">
+    <value>मास्क के भीतर शॉट केवल वहीं प्राथमिक है जहाँ वह संदर्भ शॉट से गहरा है</value>
+  </data>
+  <data name="Die_Aufnahme_setzt_sich_in_der_Maske_nur_dort_du_cb2ca184" xml:space="preserve">
+    <value>मास्क के भीतर शॉट केवल वहीं प्राथमिक है जहाँ वह संदर्भ शॉट से हल्का है</value>
+  </data>
+  <data name="Maske_abdunkeln_a900b100" xml:space="preserve">
+    <value>मास्क: गहरा करें</value>
+  </data>
+  <data name="Maske_aufhellen_28189e85" xml:space="preserve">
+    <value>मास्क: हल्का करें</value>
+  </data>
+  <data name="Vorschau_0_7c5cf66a" xml:space="preserve">
+    <value>पूर्वावलोकन {0}</value>
+  </data>
+  <data name="Zwischenstand_0_1e40bf91" xml:space="preserve">
+    <value>मध्यवर्ती स्थिति {0}</value>
+  </data>
+  <data name="Zwischenst_nde_4f549367" xml:space="preserve">
+    <value>मध्यवर्ती स्थितियाँ</value>
+  </data>
 </root>

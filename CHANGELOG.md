@@ -41,8 +41,9 @@
   preview at a small size shows the result in moments, and single shots can be left out without
   lining up the others again. Masks painted per shot decide where a shot is preferred, avoided or
   only gives its fine detail, made with the editor's mask tools: brush, gradients, rectangle, lasso,
-  color, subject, background, brightness and depth. A focus stack can also take exactly one shot per
-  area.
+  color, subject, background, brightness and depth, and a mask can also lighten or darken only. A
+  focus stack can also take exactly one shot per area. Every result stays in a list of intermediate
+  states for the session, and one click brings it back with the masks and settings it was made with.
 
 - **Merge to HDR.** Select an exposure bracket, from a tripod or handheld, or right-click a series
   the gallery recognised as a bracket, and choose "Merge to HDR". FerrumPix lines the shots up, even
