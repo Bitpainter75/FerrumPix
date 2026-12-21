@@ -1,6 +1,7 @@
 Imports Avalonia
 Imports Avalonia.Controls
 Imports Avalonia.Markup.Xaml
+Imports FerrumPix.Services
 
 Namespace Controls
 
@@ -21,6 +22,20 @@ Namespace Controls
 
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
+        End Sub
+
+        ''' <summary>Setzt die Schilder (fertig uebersetzt); ohne Aufruf bleiben "Vorher" und "Nachher"
+        ''' wie im Editor. Die Arbeitsflaeche zum Zusammenfuegen nennt sie "Aufnahme" und "Ergebnis".
+        ''' Die Texte tragen danach die Klasse no-translate, damit der Baumdurchlauf der Sprache sie
+        ''' nicht wieder ueberschreibt.</summary>
+        Public Sub SetLabels(beforeText As String, afterText As String)
+            For Each pair In {("BeforeLabel", beforeText), ("AfterLabel", afterText)}
+                Dim label = Me.FindControl(Of Border)(pair.Item1)
+                Dim text = TryCast(label?.Child, TextBlock)
+                If text Is Nothing Then Continue For
+                If Not text.Classes.Contains(FerrumPix.Services.LocalizationService.KeineUebersetzung) Then text.Classes.Add(FerrumPix.Services.LocalizationService.KeineUebersetzung)
+                text.Text = If(pair.Item2, "")
+            Next
         End Sub
 
         ''' <summary>Setzt Linie, Griffzone, Griff und Schilder fuer ein Bild an

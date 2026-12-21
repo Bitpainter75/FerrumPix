@@ -24,6 +24,10 @@ Namespace Services
 
     ''' <summary>Die Schalter eines Laufs.</summary>
     Public NotInheritable Class HdrMergeOptions
+        ''' <summary>Vermerk eines Entrauschens mit Modell, das die Aufnahmen beim Lesen bekommen haben
+        ''' (Verfahren und Staerke wie bei "DNG linear"); er kommt in die DNG, damit der Editor nicht noch
+        ''' einmal entrauscht. Leer ohne.</summary>
+        Public Property DenoiseNote As String = ""
         ''' <summary>Bewegte Bereiche gegen die Bezugsaufnahme erkennen und dort nur sie nehmen.</summary>
         Public Property RemoveGhosts As Boolean
         ''' <summary>Eine Verschiebung je Aufnahme suchen und, wenn sie sicher ist, ausgleichen.</summary>

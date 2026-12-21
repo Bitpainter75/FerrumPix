@@ -200,10 +200,19 @@ Namespace Services
             Dim method = ImageAdjustments.ModelDenoiseMethodForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
             If Not DenoiseModelService.AvailableFor(method) Then Return ""
             Dim strength As Double?
-            Using developed = TryDecode(path)
-                If developed Is Nothing Then Return ""
-                strength = DenoiseModelService.StrengthForRequest(developed, request, name, rawStage:=True, method:=method)
-            End Using
+            If request.Automatic Then
+                Using developed = TryDecode(path)
+                    If developed Is Nothing Then Return ""
+                    strength = DenoiseModelService.StrengthForRequest(developed, request, name, rawStage:=True, method:=method)
+                End Using
+            Else
+                ' Eine feste Staerke braucht kein entwickeltes Bild zum Messen (die Arbeitsflaeche zum
+                ' Zusammenfuegen gibt jeder Aufnahme die an der Bezugsaufnahme gemessene Staerke).
+                strength = DenoiseModelService.StrengthForRequest(Nothing, request, name, rawStage:=True, method:=method)
+                ' Die linearen Daten dieser Datei muessen im Zwischenspeicher liegen (das Messen am
+                ' entwickelten Bild legte sie sonst dorthin); unten werden sie gelesen.
+                If Not HasRawCacheFor(path) AndAlso Not WarmRawCache(path) Then Return ""
+            End If
             If Not strength.HasValue OrElse cancel.IsCancellationRequested Then Return ""
             If Not PrepareModelDenoise(path, cancel, method) Then Return ""
             Dim noisy As Byte() = Nothing

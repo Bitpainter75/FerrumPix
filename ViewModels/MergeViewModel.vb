@@ -332,6 +332,7 @@ Namespace ViewModels
     ''' derselben Ansicht.</summary>
     Public Class MergeViewModel
         Inherits ViewModelBase
+        Implements IDenoiseFormHost
 
         ''' <summary>Immer nur ein Zusammenfuegen zur Zeit: jedes haelt mehrere Gigabyte, und die
         ''' Entwicklung der Aufnahmen geht ohnehin einzeln durch die Schleuse (DecodeGate).</summary>
@@ -495,6 +496,181 @@ Namespace ViewModels
                           LocalizationService.T("Ihre Mitteltöne und ihr Rezept gelten für das Ergebnis; Licht bis fünf Blenden über ihr bleibt erhalten"))
             End Get
         End Property
+
+        ' ── Entrauschen mit Modell (Plan ZUSAMMENFUEGEN.md, Entscheidung 7 vor V5) ───
+        ' Ab Werk Automatisch. Das Formular ist das der Stapeldialoge (Views/DenoiseFormView, gleiche
+        ' Eigenschaften DialogBatchDenoise*), der Schalter "Entrauschen" oben im Panel schaltet zwischen
+        ' aus und der zuletzt gewaehlten Art. Nur RAW, nur im vollen Lauf (MergeDenoise).
+
+        Private _denoiseMode As String = MainWindowViewModel.BatchDenoiseAuto
+        Private _denoiseOnMode As String = MainWindowViewModel.BatchDenoiseAuto
+        Private _denoiseStrength As Integer = CInt(Math.Round(EditorViewModel.ClampDenoiseStrength(AppSettingsService.Load().BatchDenoiseStrength)))
+        Private _denoiseGrain As Integer = 50
+        Private _isResultOutdated As Boolean
+        ''' <summary>Staerke fuer den laufenden vollen Lauf (an der Bezugsaufnahme gemessen), Nothing ohne.</summary>
+        Private _runDenoiseStrength As Double?
+        Private _runDenoiseNote As String = ""
+        Private _runDenoiseCancel As CancellationToken
+
+        Public Sub SetDialogBatchDenoiseMode(mode As String) Implements IDenoiseFormHost.SetDialogBatchDenoiseMode
+            Dim parsed = If(mode = MainWindowViewModel.BatchDenoiseOff OrElse mode = MainWindowViewModel.BatchDenoiseFixed, mode, MainWindowViewModel.BatchDenoiseAuto)
+            If parsed = _denoiseMode Then Return
+            _denoiseMode = parsed
+            If parsed <> MainWindowViewModel.BatchDenoiseOff Then _denoiseOnMode = parsed
+            OnDenoiseChanged()
+        End Sub
+
+        ''' <summary>Der Schalter oben im Panel: an heisst Automatisch (oder die zuletzt gewaehlte feste Staerke).</summary>
+        Public Property IsDenoiseEnabled As Boolean
+            Get
+                Return _denoiseMode <> MainWindowViewModel.BatchDenoiseOff
+            End Get
+            Set(value As Boolean)
+                SetDialogBatchDenoiseMode(If(value, _denoiseOnMode, MainWindowViewModel.BatchDenoiseOff))
+            End Set
+        End Property
+
+        ''' <summary>Entrauschen gibt es nur fuer RAW-Reihen; aus TIFF, JPEG und PNG ist es verborgen.</summary>
+        Public ReadOnly Property IsDenoiseApplicable As Boolean
+            Get
+                Return Not IsImageSeries
+            End Get
+        End Property
+
+        Public ReadOnly Property IsDialogBatchDenoiseAvailable As Boolean
+            Get
+                Return AiModelService.RuntimeAvailable AndAlso IsDenoiseApplicable
+            End Get
+        End Property
+
+        Public ReadOnly Property DialogBatchDenoiseMissingHint As String
+            Get
+                Return EditorViewModel.MissingModelHint
+            End Get
+        End Property
+
+        Public ReadOnly Property IsDialogBatchDenoiseOffVisible As Boolean
+            Get
+                Return True
+            End Get
+        End Property
+
+        Public ReadOnly Property IsDialogBatchDenoiseOff As Boolean
+            Get
+                Return _denoiseMode = MainWindowViewModel.BatchDenoiseOff
+            End Get
+        End Property
+
+        Public ReadOnly Property IsDialogBatchDenoiseFixed As Boolean
+            Get
+                Return _denoiseMode = MainWindowViewModel.BatchDenoiseFixed
+            End Get
+        End Property
+
+        Public ReadOnly Property IsDialogBatchDenoiseAuto As Boolean
+            Get
+                Return _denoiseMode = MainWindowViewModel.BatchDenoiseAuto
+            End Get
+        End Property
+
+        Public ReadOnly Property IsDialogBatchDenoiseModelVisible As Boolean
+            Get
+                Return _denoiseMode <> MainWindowViewModel.BatchDenoiseOff AndAlso IsDialogBatchDenoiseAvailable
+            End Get
+        End Property
+
+        Public ReadOnly Property DialogBatchDenoiseStrengthDefault As Double
+            Get
+                Return Math.Round(EditorViewModel.ClampDenoiseStrength(AppSettingsService.Load().BatchDenoiseStrength))
+            End Get
+        End Property
+
+        Public Property DialogBatchDenoiseStrength As Integer
+            Get
+                Return _denoiseStrength
+            End Get
+            Set(value As Integer)
+                Dim v = Math.Max(0, Math.Min(100, value))
+                If v = _denoiseStrength Then Return
+                _denoiseStrength = v
+                Me.RaisePropertyChanged(NameOf(DialogBatchDenoiseStrength))
+                If IsDialogBatchDenoiseFixed Then MarkResultOutdated()
+            End Set
+        End Property
+
+        Public Property DialogBatchDenoiseGrain As Integer
+            Get
+                Return _denoiseGrain
+            End Get
+            Set(value As Integer)
+                Dim v = Math.Max(0, Math.Min(100, value))
+                If v = _denoiseGrain Then Return
+                _denoiseGrain = v
+                Me.RaisePropertyChanged(NameOf(DialogBatchDenoiseGrain))
+                If IsDialogBatchDenoiseAuto Then MarkResultOutdated()
+            End Set
+        End Property
+
+        ''' <summary>Die Teile des Formulars, die nur die Stapeldialoge betreffen, bleiben hier verborgen.</summary>
+        Public ReadOnly Property IsDialogFilterNoneHintVisible As Boolean
+            Get
+                Return False
+            End Get
+        End Property
+
+        Public ReadOnly Property IsDialogBatchDenoiseNoteVisible As Boolean
+            Get
+                Return False
+            End Get
+        End Property
+
+        Public Property DialogBatchDenoiseNoteInRecipe As Boolean
+
+        ''' <summary>Der Auftrag fuer einen vollen Lauf, Nothing bei aus oder ohne RAW.</summary>
+        Friend Function DenoiseRequestForRun() As DenoiseModelService.DenoiseRequest
+            If _denoiseMode = MainWindowViewModel.BatchDenoiseOff OrElse Not IsDialogBatchDenoiseAvailable Then Return Nothing
+            Return New DenoiseModelService.DenoiseRequest With {
+                .Automatic = _denoiseMode = MainWindowViewModel.BatchDenoiseAuto,
+                .Strength = _denoiseStrength, .Grain = _denoiseGrain}
+        End Function
+
+        ''' <summary>Das gezeigte Ergebnis passt nicht mehr zur Einstellung des Entrauschens: erst ein
+        ''' voller Lauf rechnet es neu (die Vorschau entrauscht nie).</summary>
+        Public Property IsResultOutdated As Boolean
+            Get
+                Return _isResultOutdated
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isResultOutdated, value)
+            End Set
+        End Property
+
+        Private Sub MarkResultOutdated()
+            If HasResult AndAlso Not IsPreviewResult Then IsResultOutdated = True
+        End Sub
+
+        Private Sub OnDenoiseChanged()
+            Me.RaisePropertyChanged(NameOf(IsDenoiseEnabled))
+            Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseOff))
+            Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseFixed))
+            Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseAuto))
+            Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseModelVisible))
+            MarkResultOutdated()
+        End Sub
+
+        Private Sub RaiseDenoiseApplicability()
+            Me.RaisePropertyChanged(NameOf(IsDenoiseApplicable))
+            Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseAvailable))
+            Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseModelVisible))
+        End Sub
+
+        ''' <summary>Laedt eine Aufnahme voll und entrauscht sie mit der Staerke der Reihe (nur im vollen
+        ''' Lauf mit Entrauschen). Der erste Vermerk gilt fuer das Ergebnis.</summary>
+        Private Sub ApplyRunDenoise(path As String, image As LinearDngImage)
+            If Not _runDenoiseStrength.HasValue OrElse image Is Nothing Then Return
+            Dim note = MergeDenoise.Apply(path, image, _runDenoiseStrength.Value, _runDenoiseCancel)
+            If note.Length > 0 AndAlso _runDenoiseNote.Length = 0 Then _runDenoiseNote = note
+        End Sub
 
         ' ── Vorpruefung ───────────────────────────────────────────────────────
 
@@ -1140,6 +1316,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(Title))
             Me.RaisePropertyChanged(NameOf(Description))
             Me.RaisePropertyChanged(NameOf(IsImageSeries))
+            RaiseDenoiseApplicability()
+            IsResultOutdated = False
             Me.RaisePropertyChanged(NameOf(ReferenceHint))
             Me.RaisePropertyChanged(NameOf(TargetText))
             Me.RaisePropertyChanged(NameOf(CanMerge))
@@ -1453,6 +1631,26 @@ Namespace ViewModels
                         StatusText = CancelledText(focusStack)
                         Return False
                     End Try
+                    ' Entrauschen mit Modell nur im vollen Lauf: EINE Staerke fuer die Reihe, an der
+                    ' Bezugsaufnahme gemessen (MergeDenoise); jede Aufnahme bekommt sie beim Lesen.
+                    _runDenoiseStrength = Nothing
+                    _runDenoiseNote = ""
+                    _runDenoiseCancel = cancel.Token
+                    Dim denoiseHint = ""
+                    Dim denoiseNote = ""
+                    Dim denoiseRequest = If(preview, Nothing, DenoiseRequestForRun())
+                    If denoiseRequest IsNot Nothing Then
+                        ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
+                        Dim plan = Await Task.Run(Function() MergeDenoise.PlanFor(reference, denoiseRequest))
+                        _runDenoiseStrength = plan.Strength
+                        If plan.Strength.HasValue Then
+                            denoiseNote = plan.Method.KeyText & " " & plan.Strength.Value.ToString("0", CultureInfo.InvariantCulture)
+                        ElseIf plan.ModelMissing Then
+                            denoiseHint = EditorViewModel.MissingModelHint
+                        ElseIf plan.Skipped Then
+                            denoiseHint = LocalizationService.T("Entrauschen ausgelassen: die Bezugsaufnahme ist sauber genug.")
+                        End If
+                    End If
                     ' Ein Zwischenordner je Sitzung, darin ein Unterordner je Lauf: so behaelt jeder
                     ' Zwischenstand seine Datei, bis er aus der Liste faellt oder die Ansicht schliesst.
                     If String.IsNullOrEmpty(_workFolder) OrElse Not Directory.Exists(_workFolder) Then
@@ -1486,7 +1684,8 @@ Namespace ViewModels
                             Sub(report) ShowProgressFrame(report.Path, report.Transform, report.Brightness, cancel.Token)
                         Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
                                                                                      adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
-                                                                                     frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend))
+                                                                                     frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend,
+                                                                                     denoiseNote:=denoiseNote))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -1501,6 +1700,7 @@ Namespace ViewModels
                         End If
                     Else
                         Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts, .KnownAlignments = knownHdr, .ShotMasks = masks,
+                            .DenoiseNote = denoiseNote,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
                                                                                    adoptSources:=False, loadFrame:=loader))
@@ -1529,6 +1729,8 @@ Namespace ViewModels
                         Return False
                     End If
                     _workResultPath = workTarget
+                    If Not preview Then IsResultOutdated = False
+                    If denoiseHint.Length > 0 Then note = WithSentence(note, denoiseHint)
                     ProgressText = LocalizationService.T("Vorschau des Ergebnisses wird gerechnet")
                     ProgressPercent = 100
                     Dim map = If(focusStack, _lastStack?.Result?.OriginMap, _lastHdr?.Result?.OriginMap)
@@ -3318,6 +3520,8 @@ Namespace ViewModels
                     _previewFrames(path) = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
                 End If
             End SyncLock
+            ' Entrauschen erst nach der verkleinerten Fassung: die Vorschau rechnet ohne Modell.
+            ApplyRunDenoise(path, image)
             Return image
         End Function
 

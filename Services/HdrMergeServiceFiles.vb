@@ -243,6 +243,7 @@ Namespace Services
                 End If
                 cancellation.ThrowIfCancellationRequested()
                 image.Keywords = SourceKeywords(paths)
+                image.Denoise = If(options?.DenoiseNote, "")
                 image.Recipe = ProvenanceText(paths, referenceIndex, options, result, image.LensCorrected)
                 outcome.HeadroomStops = LinearDngWriterService.HeadroomStopsFor(image)
                 Dim limit = CSng(Math.Pow(2.0, outcome.HeadroomStops))

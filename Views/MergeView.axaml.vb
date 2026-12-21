@@ -61,6 +61,7 @@ Namespace Views
                 AddHandler viewport.SizeChanged, Sub(s, e) ApplyView()
             Next
             AddHandler Me.DataContextChanged, AddressOf OnMergeDataContextChanged
+            ApplySplitterLabels()
             ' Staerke der Maske: neu gerechnet wird erst beim Loslassen des Reglers.
             Dim strength = Me.FindControl(Of Control)("MergeMaskStrength")
             If strength IsNot Nothing Then AddHandler strength.PointerCaptureLost, Sub(s, e) _model?.CommitMaskStrength()
@@ -84,6 +85,15 @@ Namespace Views
 
         Public Sub OnModeEntered() Implements IModeView.OnModeEntered
             Dispatcher.UIThread.Post(Sub() Me.Focus())
+            ApplySplitterLabels()
+        End Sub
+
+        ''' <summary>Die Schilder am Teiler heissen hier "Aufnahme" und "Ergebnis" (im Editor "Vorher"
+        ''' und "Nachher"). "Aufnahme" allein ist schon als Aufnahmedatum uebersetzt ("Taken"), deshalb
+        ''' ein eigener Text, der im Deutschen ebenfalls "Aufnahme" lautet.</summary>
+        Private Sub ApplySplitterLabels()
+            Me.FindControl(Of CompareSplitter)("MergeCompareSplitter")?.SetLabels(
+                LocalizationService.T("Aufnahme am Teiler"), LocalizationService.T("Ergebnis"))
         End Sub
 
         Private Sub OnMergeDataContextChanged(sender As Object, e As EventArgs)
@@ -101,6 +111,9 @@ Namespace Views
                     Dispatcher.UIThread.Post(AddressOf ApplyView, DispatcherPriority.Render)
                 Case NameOf(MergeViewModel.GradientGeometry)
                     PositionGradientOverlays()
+                Case NameOf(MergeViewModel.Title)
+                    ' Neue Sprache: die Schilder am Teiler neu setzen.
+                    ApplySplitterLabels()
             End Select
         End Sub
 

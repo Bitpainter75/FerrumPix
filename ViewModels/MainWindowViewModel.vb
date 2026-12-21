@@ -51,6 +51,7 @@ Namespace ViewModels
 
     Public Class MainWindowViewModel
         Inherits ViewModelBase
+        Implements IDenoiseFormHost
         ' Betrachter und Editor kennen nur noch je eine schmale Sicht auf den Rahmen (siehe
         ' IViewerHost und IEditorHost) - nicht mehr die ganze Klasse. Die Implements-Klauseln unten
         ' sind die Liste dessen, was sie anfassen duerfen.
@@ -3206,7 +3207,7 @@ Namespace ViewModels
             End Set
         End Property
 
-        Public Sub SetDialogBatchDenoiseMode(mode As String)
+        Public Sub SetDialogBatchDenoiseMode(mode As String) Implements IDenoiseFormHost.SetDialogBatchDenoiseMode
             DialogBatchDenoiseMode = mode
         End Sub
 

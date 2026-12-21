@@ -15,7 +15,8 @@ Namespace Views
 
         Private Sub OnDenoiseModeClick(sender As Object, e As RoutedEventArgs)
             Dim button = TryCast(sender, Button)
-            Dim vm = TryCast(DataContext, MainWindowViewModel)
+            ' Die Stapeldialoge und die Arbeitsflaeche zum Zusammenfuegen tragen dasselbe Formular.
+            Dim vm = TryCast(DataContext, IDenoiseFormHost)
             If button Is Nothing OrElse vm Is Nothing Then Return
             vm.SetDialogBatchDenoiseMode(TryCast(button.Tag, String))
             e.Handled = True

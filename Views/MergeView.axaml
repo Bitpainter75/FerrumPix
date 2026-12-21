@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:FerrumPix.Controls"
              xmlns:vm="clr-namespace:FerrumPix.ViewModels"
+             xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.MergeView"
              Classes="merge-view"
              Background="{DynamicResource FP.Bg.Root}"
@@ -409,6 +410,17 @@
         <Border Grid.Row="1" Grid.Column="2" Classes="panel-right" Padding="14,12">
             <Grid RowDefinitions="Auto,*,Auto">
                 <StackPanel Spacing="4">
+                    <!-- Direkter Schalter wie die Schalter im Editor (Tonkurve des Profils): Entrauschen
+                         mit Modell, ab Werk an = Automatisch. Art und Staerke unter "Vorbereiten". -->
+                    <Grid x:Name="MergeDenoiseSwitch" ColumnDefinitions="*,Auto" VerticalAlignment="Center" Margin="0,0,0,4"
+                          IsVisible="{Binding IsDenoiseApplicable}">
+                        <TextBlock Text="Entrauschen" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   ToolTip.Tip="Entrauscht jede RAW-Aufnahme beim Zusammenfügen mit dem Modell, ab Werk automatisch. Die Vorschau rechnet ohne Modell." />
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsDenoiseEnabled, Mode=TwoWay}"
+                                      IsEnabled="{Binding IsIdle}"
+                                      OnContent="" OffContent="" VerticalAlignment="Center"
+                                      ToolTip.Tip="Entrauscht jede RAW-Aufnahme beim Zusammenfügen mit dem Modell, ab Werk automatisch. Die Vorschau rechnet ohne Modell." />
+                    </Grid>
                     <TextBlock Classes="no-translate" Text="{Binding Description}"
                                Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
                     <TextBlock Classes="no-translate" Text="{Binding MemoryText}"
@@ -479,6 +491,20 @@
                 </ListBox>
 
                 <StackPanel Grid.Row="2" Spacing="8">
+                    <!-- VORBEREITEN: was beim Lesen jeder Aufnahme geschieht. Das Formular ist das der
+                         Stapeldialoge (Views/DenoiseFormView); nur RAW. -->
+                    <StackPanel x:Name="MergePrepareSection" Spacing="6" IsVisible="{Binding IsDenoiseApplicable}" IsEnabled="{Binding IsIdle}">
+                        <TextBlock Text="Vorbereiten" FontWeight="SemiBold" />
+                        <views:DenoiseFormView x:Name="MergeDenoiseForm" />
+                        <TextBlock Text="Die Vorschau rechnet ohne Modell, nur Zusammenfügen entrauscht."
+                                   TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                   IsVisible="{Binding IsDenoiseEnabled}" />
+                        <TextBlock Text="Das Ergebnis ist noch mit der vorigen Einstellung gerechnet. Zusammenfügen rechnet es neu."
+                                   TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                                   Foreground="{DynamicResource FP.Accent}"
+                                   IsVisible="{Binding IsResultOutdated}" />
+                    </StackPanel>
                     <TextBlock Text="Optionen" FontWeight="SemiBold" />
                     <!-- Zwei Schalter mit festem Hinweis statt einem gebundenen: der Baumdurchlauf der
                          Uebersetzung setzte einen gebundenen Hinweis fest. -->

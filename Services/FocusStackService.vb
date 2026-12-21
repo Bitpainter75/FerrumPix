@@ -787,7 +787,8 @@ Namespace Services
                                    Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing,
                                    Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing,
                                    Optional shotMasks As IReadOnlyDictionary(Of String, MergeShotMask) = Nothing,
-                                   Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid) As FocusStackOutcome
+                                   Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid,
+                                   Optional denoiseNote As String = "") As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -844,6 +845,8 @@ Namespace Services
                 End If
                 cancellation.ThrowIfCancellationRequested()
                 image.Keywords = HdrMergeService.SourceKeywords(paths)
+                ' Vermerk des Entrauschens beim Lesen (wie bei "DNG linear"), damit der Editor nicht noch einmal entrauscht.
+                image.Denoise = If(denoiseNote, "")
                 image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), HdrMergeService.TargetPathFor(paths(0), FileSuffix), targetPath)
                 Dim start = StartRecipeFrom(recipe)

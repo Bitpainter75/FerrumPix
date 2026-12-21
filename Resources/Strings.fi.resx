@@ -15016,4 +15016,25 @@
   <data name="Ergebnis_bereit_Speichern_legt_es_als_TIFF_neben_22bbe949" xml:space="preserve">
     <value>Tulos valmis. Tallenna sijoittaa sen TIFF-tiedostona ensimmäisen kuvan viereen.</value>
   </data>
+  <data name="Aufnahme_am_Teiler_c002149a" xml:space="preserve">
+    <value>Kuva</value>
+  </data>
+  <data name="Vorbereiten_aa11755e" xml:space="preserve">
+    <value>Valmistelu</value>
+  </data>
+  <data name="Entrauscht_jede_RAW_Aufnahme_beim_Zusammenf_gen__2f8e9f2c" xml:space="preserve">
+    <value>Poistaa kohinan jokaisesta RAW-kuvasta mallilla yhdistettäessä, oletuksena automaattisesti. Esikatselu laskee ilman mallia.</value>
+  </data>
+  <data name="Die_Vorschau_rechnet_ohne_Modell_nur_Zusammenf_g_af2f3dd8" xml:space="preserve">
+    <value>Esikatselu laskee ilman mallia, vain Yhdistä poistaa kohinan.</value>
+  </data>
+  <data name="Das_Ergebnis_ist_noch_mit_der_vorigen_Einstellun_ae7bb457" xml:space="preserve">
+    <value>Tulos on laskettu edellisellä asetuksella. Yhdistä laskee sen uudelleen.</value>
+  </data>
+  <data name="Entrauschen_St_rke_an_der_Bezugsaufnahme_messen_b5646058" xml:space="preserve">
+    <value>Kohinanpoisto: voimakkuus mitataan viitekuvasta</value>
+  </data>
+  <data name="Entrauschen_ausgelassen_die_Bezugsaufnahme_ist_s_e7bba036" xml:space="preserve">
+    <value>Kohinanpoisto ohitettu: viitekuva on tarpeeksi puhdas.</value>
+  </data>
 </root>
