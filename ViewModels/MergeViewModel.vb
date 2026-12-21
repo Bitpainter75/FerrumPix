@@ -1163,6 +1163,7 @@ Namespace ViewModels
             Dim knownHdr = KnownHdrAlignments(reference, paths, preview)
             Dim knownStack = KnownStackPairs(reference, preview)
             DiscardResult()
+            _progressScale = Double.NaN
             StatusText = ""
             Using cancel As New CancellationTokenSource()
                 _cancel = cancel
@@ -1201,8 +1202,11 @@ Namespace ViewModels
                     Dim note = ""
                     Dim cancelled As Boolean
                     If focusStack Then
+                        Dim aligned As Action(Of FocusStackFrameReport) =
+                            Sub(report) ShowProgressFrame(report.Path, report.Transform, report.Brightness, cancel.Token)
                         Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
-                                                                                     adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack))
+                                                                                     adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
+                                                                                     frameAligned:=aligned))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -1216,7 +1220,8 @@ Namespace ViewModels
                             MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
                         End If
                     Else
-                        Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts, .KnownAlignments = knownHdr}
+                        Dim options As New HdrMergeOptions With {.RemoveGhosts = removeGhosts, .KnownAlignments = knownHdr,
+                            .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
                                                                                    adoptSources:=False, loadFrame:=loader))
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
@@ -1272,10 +1277,109 @@ Namespace ViewModels
                 Finally
                     If entered Then _mergeQueue.Release()
                     _cancel = Nothing
+                    ProgressBitmap = Nothing
                     ProgressText = ""
                     IsRunning = False
                 End Try
             End Using
+        End Function
+
+        ' ── Fortschritt als Bild ──────────────────────────────────────────────
+
+        Private _progressBitmap As Bitmap
+        ''' <summary>Der Massstab der Anzeige im Fortschritt, aus der Bezugsaufnahme (sie kommt zuerst);
+        ''' NaN bis dahin. Alle Aufnahmen erscheinen damit gleich hell wie im Ergebnis.</summary>
+        Private _progressScale As Double = Double.NaN
+        ''' <summary>Breite und Hoehe des Rasters, in dem der laufende Kern rechnet (voll oder klein);
+        ''' darin gelten die gemeldeten Abbildungen.</summary>
+        Private _runRasterWidth, _runRasterHeight As Integer
+
+        ''' <summary>Waehrend des Laufs: die zuletzt ausgerichtete Aufnahme, so gelegt und so hell, wie sie
+        ''' ins Ergebnis eingeht. Nothing ausserhalb eines Laufs.</summary>
+        Public Property ProgressBitmap As Bitmap
+            Get
+                Return _progressBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_progressBitmap, value)
+            End Set
+        End Property
+
+        ''' <summary>Die Abbildung einer HDR-Aufnahme: umgerechnet, sonst die Verschiebung in ganzen
+        ''' Punkten, Nothing ohne Bewegung.</summary>
+        Private Shared Function HdrTransformOf(report As HdrFrameReport) As Double()
+            If report Is Nothing Then Return Nothing
+            If report.Warped AndAlso report.Transform IsNot Nothing Then Return report.Transform
+            If report.ShiftX = 0 AndAlso report.ShiftY = 0 Then Return Nothing
+            Return {1.0, 0.0, CDbl(report.ShiftX), 0.0, 1.0, CDbl(report.ShiftY), 0.0, 0.0, 1.0}
+        End Function
+
+        ''' <summary>Vom Faden des Laufs gerufen: rechnet das Bild der ausgerichteten Aufnahme dort und
+        ''' reicht es an die Anzeige weiter. Liest nur die verkleinerte Fassung, keinen Decode.</summary>
+        Private Sub ShowProgressFrame(path As String, transform As Double(), brightness As Double, token As CancellationToken)
+            Try
+                If token.IsCancellationRequested Then Return
+                Dim small As LinearDngImage = Nothing
+                SyncLock _previewFramesLock
+                    _previewFrames.TryGetValue(If(path, ""), small)
+                End SyncLock
+                If small Is Nothing Then Return
+                If Double.IsNaN(_progressScale) Then _progressScale = ProgressScaleFor(small, brightness)
+                Using rendered = RenderProgressFrame(small, brightness, _progressScale)
+                    If rendered Is Nothing Then Return
+                    Dim unmoved = transform Is Nothing OrElse IsIdentity(transform)
+                    Using placed = If(unmoved OrElse _runRasterWidth <= 0, Nothing, WarpToReference(rendered, transform, _runRasterWidth, _runRasterHeight))
+                        Dim bitmap = ImageProcessor.ToAvaloniaBitmap(If(placed, rendered))
+                        Dispatcher.UIThread.Post(
+                            Sub()
+                                If token.IsCancellationRequested OrElse Not _isRunning Then Return
+                                ProgressBitmap = bitmap
+                            End Sub)
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.ProgressFrame", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Der Massstab, der das Gruen der Aufnahme im Mittel auf 0,18 legt (Mittelgrau), nach
+        ''' dem Faktor zur Bezugsaufnahme.</summary>
+        Friend Shared Function ProgressScaleFor(image As LinearDngImage, brightness As Double) As Double
+            Dim sum = 0.0
+            Dim n = 0
+            Dim p = image.Pixels
+            For i = 1 To p.Length - 1 Step 3 * 7
+                sum += p(i) * brightness
+                n += 1
+            Next
+            Dim mean = If(n = 0, 0.0, sum / n)
+            Return If(mean > 0.000001, 0.18 / mean, 1.0)
+        End Function
+
+        ''' <summary>Das Kamera-RGB als schnelles Anzeigebild: Weiss der Aufnahme auf neutral, Faktor zur
+        ''' Bezugsaufnahme, gemeinsamer Massstab, sRGB-Kennlinie. Keine Farbmatrix und keine Entwicklung:
+        ''' es zeigt Lage und Helligkeit, nicht den Look des Ergebnisses.</summary>
+        Friend Shared Function RenderProgressFrame(image As LinearDngImage, brightness As Double, scale As Double) As SkiaSharp.SKBitmap
+            If image Is Nothing OrElse image.Pixels Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return Nothing
+            Dim neutral = If(image.AsShotNeutral, New Double() {1.0, 1.0, 1.0})
+            Dim gains(2) As Double
+            For c = 0 To 2
+                gains(c) = If(neutral(c) > 0, neutral(1) / neutral(c), 1.0) * brightness * scale
+            Next
+            Dim bitmap As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(image.Width, image.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+            Dim pixels(image.Width * image.Height - 1) As SkiaSharp.SKColor
+            Dim src = image.Pixels
+            For i = 0 To pixels.Length - 1
+                pixels(i) = New SkiaSharp.SKColor(ToDisplay(src(i * 3) * gains(0)), ToDisplay(src(i * 3 + 1) * gains(1)), ToDisplay(src(i * 3 + 2) * gains(2)))
+            Next
+            bitmap.Pixels = pixels
+            Return bitmap
+        End Function
+
+        Private Shared Function ToDisplay(value As Double) As Byte
+            Dim v = Math.Max(0.0, Math.Min(1.0, value))
+            Dim encoded = If(v <= 0.0031308, 12.92 * v, 1.055 * Math.Pow(v, 1.0 / 2.4) - 0.055)
+            Return CByte(Math.Round(encoded * 255.0))
         End Function
 
         ' ── Schnelle Vorschau und Ausschliessen (Stufe V3) ──────────────────────
@@ -1331,6 +1435,8 @@ Namespace ViewModels
         Private Function LoadFullFrameAndKeep(path As String) As LinearDngImage
             Dim image = RawDecodeService.TryDecodeCameraRgb(path)
             If image Is Nothing Then Return Nothing
+            _runRasterWidth = image.Width
+            _runRasterHeight = image.Height
             SyncLock _previewFramesLock
                 If Not _previewFrames.ContainsKey(path) Then
                     _previewFrames(path) = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
@@ -1355,6 +1461,8 @@ Namespace ViewModels
                     _previewFrames(path) = small
                 End SyncLock
             End If
+            _runRasterWidth = small.Width
+            _runRasterHeight = small.Height
             Return MergePreviewFrames.Copy(small)
         End Function
 

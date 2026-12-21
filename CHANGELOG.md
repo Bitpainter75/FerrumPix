@@ -34,7 +34,7 @@
 - **A workspace for merging.** "Merge to HDR" and "Merge to focus stack" open their own view with a
   toolbar like the editor: the shots are listed on the right, the chosen shot is shown on the left
   and the result next to it, with progress right there and a cancel button. Nothing is written until
-  you press Save, which puts the linear DNG next to the first shot. Maps over the result show which
+  you press Save, which puts the linear DNG next to the first shot. While it works, each shot appears in the result field as soon as it is lined up. Maps over the result show which
   shot each spot comes from, where the stack is sharp and where movement was taken from the
   reference shot; an eyedropper picks the shot behind a spot. Zoom and pan keep the shot and the
   result on the same spot, and after merging the shot sits exactly as it was lined up. A quick

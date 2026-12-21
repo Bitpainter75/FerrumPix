@@ -158,7 +158,8 @@ Namespace Services
                                      Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
                                      Optional cancellation As CancellationToken = Nothing,
                                      Optional removeGhosts As Boolean = False,
-                                     Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing) As FocusStackResult
+                                     Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing,
+                                     Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -269,6 +270,7 @@ Namespace Services
 
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
             addFrame(refFusion, Nothing, Nothing)
+            frameAligned?.Invoke(reports(referenceIndex))
             GC.Collect()
 
             ' Ab der Bezugsaufnahme nach hinten, dann nach vorn; je Richtung startet die Kette neu.
@@ -370,6 +372,7 @@ Namespace Services
                 If measured.Samples >= HdrMergeService.MinimumFactorSamples AndAlso measured.Factor > 0.5 AndAlso measured.Factor < 2.0 Then
                     report.Brightness = measured.Factor
                 End If
+                frameAligned?.Invoke(report)
 
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
@@ -713,7 +716,8 @@ Namespace Services
                                    Optional removeGhosts As Boolean = False,
                                    Optional adoptSources As Boolean = True,
                                    Optional loadFrame As Func(Of String, LinearDngImage) = Nothing,
-                                   Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing) As FocusStackOutcome
+                                   Optional knownPairs As IReadOnlyDictionary(Of String, FocusStackPair) = Nothing,
+                                   Optional frameAligned As Action(Of FocusStackFrameReport) = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -730,7 +734,7 @@ Namespace Services
                 .Load = If(loadFrame Is Nothing, Function() RawDecodeService.TryDecodeCameraRgb(p), Function() loadFrame(p))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()

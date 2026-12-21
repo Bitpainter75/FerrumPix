@@ -34,6 +34,9 @@ Namespace Services
         ''' ja oder nein), in Punkten dieses Laufs. Eine Aufnahme mit Eintrag wird nicht neu gesucht; so
         ''' geht Ausschliessen ohne neues Ausrichten der uebrigen (Plan ZUSAMMENFUEGEN.md, Stufe V3).</summary>
         Public Property KnownAlignments As IReadOnlyDictionary(Of String, HdrFrameReport)
+        ''' <summary>Gerufen, sobald eine Aufnahme ausgerichtet und ihr Faktor gemessen ist (auf dem Faden
+        ''' des Laufs); die Arbeitsflaeche zeigt sie damit als Fortschritt. Liest nur, aendert nichts.</summary>
+        Public Property FrameAligned As Action(Of HdrFrameReport)
     End Class
 
     ''' <summary>Wie weit eine Aufnahme ausgerichtet wird.</summary>
@@ -264,6 +267,7 @@ Namespace Services
             ' Die Gewichtskarte liest nur mit (MergeOriginMap), die Mischung bleibt unberuehrt.
             Dim originMap = MergeOriginMap.Create(width, height, count)
             originMap?.Observe(referenceIndex, weights, cumulative:=True)
+            options.FrameAligned?.Invoke(reports(referenceIndex))
 
             Dim stepNumber = 1
             For Each index In order.Skip(1)
@@ -328,6 +332,7 @@ Namespace Services
                 If measured.Samples >= MinimumFactorSamples Then report.MeasuredFactor = measured.Factor
                 report.Factor = If(Double.IsNaN(report.MeasuredFactor), startFactor, report.MeasuredFactor)
                 If Not exifKnown Then largestFactor = Math.Max(largestFactor, report.Factor)
+                options.FrameAligned?.Invoke(report)
 
                 Dim ghosts As Byte() = Nothing
                 If options.RemoveGhosts Then

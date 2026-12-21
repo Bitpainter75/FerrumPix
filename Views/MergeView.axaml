@@ -285,9 +285,14 @@
                                      StrokeThickness="2" Stroke="White" IsVisible="False" />
                         </Canvas>
                     </Panel>
-                    <!-- Fortschritt in der Ansicht, nicht in der Kopfzeile der Galerie. -->
-                    <StackPanel Grid.Row="1" Spacing="10" Width="320"
-                                VerticalAlignment="Center" HorizontalAlignment="Center"
+                    <!-- Fortschritt in der Ansicht, nicht in der Kopfzeile der Galerie: die zuletzt
+                         ausgerichtete Aufnahme als Bild (so gelegt und so hell wie im Ergebnis), darunter
+                         Zeile und Balken. -->
+                    <Image x:Name="MergeProgressImage" Grid.Row="1" Margin="8"
+                           Source="{Binding ProgressBitmap}" Stretch="Uniform"
+                           IsVisible="{Binding IsRunning}" IsHitTestVisible="False" />
+                    <StackPanel x:Name="MergeProgressPanel" Grid.Row="1" Spacing="10" Width="360" Margin="0,0,0,20" Background="#B0151B21"
+                                VerticalAlignment="Bottom" HorizontalAlignment="Center"
                                 IsVisible="{Binding IsRunning}">
                         <TextBlock Classes="no-translate" Text="{Binding ProgressText}"
                                    TextAlignment="Center" TextWrapping="Wrap" />
