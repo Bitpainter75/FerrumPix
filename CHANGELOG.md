@@ -75,7 +75,8 @@
 
 - **Reopened merges keep their alignment and origin map.** When the shots are unchanged, the quick
   preview, leaving shots out, exporting layers and the difference view work right away without a new
-  run. If shots have changed, the workspace says that a new run is needed first.
+  run, and a focus stack shows each shot's share again together with gaps in sharpness and shots
+  that are nowhere sharp. If shots have changed, the workspace says that a new run is needed first.
 
 - **Painted areas on the origin map.** Areas painted in from an earlier result show in their own
   color on the origin map, with an entry beneath it that explains the color.

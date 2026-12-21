@@ -250,14 +250,18 @@ Namespace ViewModels
         ''' (<see cref="MergeCheckpoint.LastHdr"/> bzw. <see cref="MergeCheckpoint.LastStack"/>, dazu
         ''' <see cref="MergeCheckpoint.MapPaths"/>, fehlende Quellen leer). Die Abbildungen gelten nur, wenn
         ''' keine Quelle seit dem Speichern geaendert ist und die Bezugsaufnahme des Laufs da ist; sonst
-        ''' sagt ein Hinweis, dass erst ein neuer Lauf sie wieder liefert.</summary>
+        ''' sagt ein Hinweis, dass erst ein neuer Lauf sie wieder liefert. Die Schaerfe je Feld der Karte
+        ''' (Auswertung des Fokusstapels) kommt nur mit, wenn keine Quelle geaendert ist.</summary>
         Private Shared Function RestoreRun(session As MergeSession, statuses As List(Of MergeSourceStatus), checkpoint As MergeCheckpoint,
                                            kind As MergeKind, start As ImageAdjustments, resultPath As String,
                                            notes As List(Of String)) As (Map As MergeOriginMap, Aligned As Boolean, Region As MergeAlignmentRegion)
             Dim pathAt = Function(index As Integer) As String
                              Return If(index >= 0 AndAlso index < statuses.Count, If(statuses(index).FoundPath, ""), "")
                          End Function
-            Dim map = MergeSessionFile.OriginMapFromData(session.OriginMap)
+            ' Die Auswertung je Feld (Anteile, Luecken) nur, solange keine Quelle seit dem Speichern
+            ' geaendert ist; sonst sagt der Hinweis unten, dass erst ein neuer Lauf gilt.
+            Dim map = MergeSessionFile.OriginMapFromData(session.OriginMap,
+                                                         withSharpness:=Not statuses.Any(Function(s) s.State = MergeSourceState.Changed))
             If map IsNot Nothing Then checkpoint.MapPaths = session.OriginMap.MapSources.Select(pathAt).ToList()
             Dim data = session.Alignments
             Dim region As New MergeAlignmentRegion()

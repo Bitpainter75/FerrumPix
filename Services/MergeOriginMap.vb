@@ -83,7 +83,7 @@ Namespace Services
         ''' <summary>Baut eine gespeicherte Karte wieder auf (Arbeitsstand, Fahrplan Punkt 12): Herkunft,
         ''' Bewegung und gemalte Flaechen je Zelle. Nothing, wenn Masse und Laengen nicht zusammenpassen;
         ''' ohne Bewegung oder gemalte Flaechen bleiben diese leer. Die Auswertung je Feld
-        ''' (<see cref="FocusAnalysis"/>) gibt es danach nicht, sie braucht die Gewichte des Laufs.</summary>
+        ''' (<see cref="FocusAnalysis"/>) braucht dazu die Gewichte je Feld (<see cref="RestoreBlockSharpness"/>).</summary>
         Public Shared Function Restore(sourceWidth As Integer, sourceHeight As Integer, cellSize As Integer,
                                        origin As Byte(), ghost As Byte(), painted As Byte()) As MergeOriginMap
             If sourceWidth <= 0 OrElse sourceHeight <= 0 OrElse cellSize <= 0 OrElse origin Is Nothing Then Return Nothing
@@ -232,6 +232,15 @@ Namespace Services
         Public Function BlockSharpness(frameIndex As Integer) As Single()
             Dim values As Single() = Nothing
             Return If(_blockSharpness.TryGetValue(frameIndex, values), values, Nothing)
+        End Function
+
+        ''' <summary>Setzt das mittlere Gewicht je Feld der Aufnahme Nummer <paramref name="frameIndex"/>
+        ''' aus einem gespeicherten Arbeitsstand, damit <see cref="FocusAnalysis"/> nach dem Wiederoeffnen
+        ''' wieder geht. False bei falscher Laenge oder Nummer.</summary>
+        Public Function RestoreBlockSharpness(frameIndex As Integer, values As Single()) As Boolean
+            If values Is Nothing OrElse values.Length <> AnalysisWidth * AnalysisHeight OrElse frameIndex < 0 OrElse frameIndex >= NoSource Then Return False
+            _blockSharpness(frameIndex) = CType(values.Clone(), Single())
+            Return True
         End Function
 
         ''' <summary>Die Auswertung des Fokusstapels (Fahrplan Punkt 7) fuer <paramref name="frameCount"/>

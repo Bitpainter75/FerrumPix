@@ -1,4 +1,5 @@
 Imports System
+Imports System.Buffers.Binary
 Imports System.Collections.Generic
 Imports System.IO
 Imports System.IO.Compression
@@ -108,6 +109,10 @@ Namespace Services
         Public Property Origin As String = ""
         Public Property Ghost As String = ""
         Public Property Painted As String = ""
+        ''' <summary>Fokusstapel (Fassung 3): je Nummer der Karte das mittlere Gewicht je Feld der
+        ''' Auswertung als Logarithmus zur Basis 2 mal 256 in Int16 (kleinster Wert: kein Gewicht), gepackt;
+        ''' leer ohne.</summary>
+        Public Property Sharpness As String = ""
     End Class
 
     ''' <summary>Die gefundenen Abbildungen eines vollen Laufs, damit nach dem Wiederoeffnen Vorschau,
@@ -232,8 +237,9 @@ Namespace Services
         Public Const OwnNamespace As String = "https://github.com/Bitpainter75/FerrumPix/ns/merge/1.0/"
 
         ''' <summary>Die Fassung, die diese Anwendung schreibt. 2: dazu Karte und gefundene Abbildungen;
-        ''' Fassung 1 ohne beides oeffnet weiter (dann ohne Karte, Ausrichtung erst nach neuem Lauf).</summary>
-        Public Const FormatVersion As Integer = 2
+        ''' Fassung 1 ohne beides oeffnet weiter (dann ohne Karte, Ausrichtung erst nach neuem Lauf).
+        ''' 3: dazu beim Fokusstapel die Schaerfe je Feld der Auswertung; ohne sie keine Luecken.</summary>
+        Public Const FormatVersion As Integer = 3
 
         Private Const Prefix As String = "fpmerge"
         Private Const RdfNamespace As String = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
@@ -360,15 +366,39 @@ Namespace Services
         ''' Karte die Stelle der Quelle. Nothing ohne Karte.</summary>
         Public Shared Function OriginMapToData(map As MergeOriginMap, mapSources As IEnumerable(Of Integer)) As MergeSessionOriginMap
             If map Is Nothing OrElse mapSources Is Nothing Then Return Nothing
+            Dim sources = mapSources.ToList()
             Return New MergeSessionOriginMap With {
                 .SourceWidth = map.SourceWidth, .SourceHeight = map.SourceHeight, .CellSize = map.CellSize,
-                .MapSources = mapSources.ToList(), .Origin = PackBytes(map.Origin),
-                .Ghost = If(map.HasGhosts, PackBytes(map.Ghost), ""), .Painted = If(map.HasPainted, PackBytes(map.Painted), "")}
+                .MapSources = sources, .Origin = PackBytes(map.Origin),
+                .Ghost = If(map.HasGhosts, PackBytes(map.Ghost), ""), .Painted = If(map.HasPainted, PackBytes(map.Painted), ""),
+                .Sharpness = If(map.HasSharpness, PackBytes(SharpnessBytes(map, sources.Count)), "")}
+        End Function
+
+        ''' <summary>Kleinster Wert der gespeicherten Schaerfe: kein Gewicht (0).</summary>
+        Private Const NoSharpness As Short = Short.MinValue
+
+        ''' <summary>Die Schaerfe je Feld aller <paramref name="count"/> Nummern der Karte als Bytes
+        ''' (<see cref="MergeSessionOriginMap.Sharpness"/>, Int16 in Little Endian).</summary>
+        Private Shared Function SharpnessBytes(map As MergeOriginMap, count As Integer) As Byte()
+            Dim blocks = map.AnalysisWidth * map.AnalysisHeight
+            Dim bytes(count * blocks * 2 - 1) As Byte
+            For k = 0 To count - 1
+                Dim values = map.BlockSharpness(k)
+                For b = 0 To blocks - 1
+                    Dim v = If(values Is Nothing, 0.0F, values(b))
+                    Dim code = If(v > 0.0F AndAlso Single.IsFinite(v),
+                                  CShort(Math.Max(NoSharpness + 1, Math.Min(Short.MaxValue, Math.Round(Math.Log2(v) * 256.0)))),
+                                  NoSharpness)
+                    BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan((k * blocks + b) * 2, 2), code)
+                Next
+            Next
+            Return bytes
         End Function
 
         ''' <summary>Die gespeicherte Karte; Nothing ohne oder wenn sie nicht lesbar ist oder nicht zu ihren
-        ''' Massen passt.</summary>
-        Public Shared Function OriginMapFromData(data As MergeSessionOriginMap) As MergeOriginMap
+        ''' Massen passt. Mit <paramref name="withSharpness"/> dazu die Schaerfe je Feld (Fassung 3), wenn sie
+        ''' lesbar ist und passt; sonst bleibt die Karte ohne (keine Auswertung je Feld).</summary>
+        Public Shared Function OriginMapFromData(data As MergeSessionOriginMap, Optional withSharpness As Boolean = True) As MergeOriginMap
             If data Is Nothing OrElse data.SourceWidth <= 0 OrElse data.SourceHeight <= 0 OrElse data.CellSize <= 0 Then Return Nothing
             Dim cells = CLng((data.SourceWidth + data.CellSize - 1) \ data.CellSize) * ((data.SourceHeight + data.CellSize - 1) \ data.CellSize)
             If cells > CLng(MergeOriginMap.MaxLongSide) * MergeOriginMap.MaxLongSide Then Return Nothing
@@ -377,11 +407,35 @@ Namespace Services
                 Dim origin = UnpackBytes(data.Origin, count)
                 Dim ghost = If(String.IsNullOrWhiteSpace(data.Ghost), Nothing, UnpackBytes(data.Ghost, count))
                 Dim painted = If(String.IsNullOrWhiteSpace(data.Painted), Nothing, UnpackBytes(data.Painted, count))
-                Return MergeOriginMap.Restore(data.SourceWidth, data.SourceHeight, data.CellSize, origin, ghost, painted)
+                Dim map = MergeOriginMap.Restore(data.SourceWidth, data.SourceHeight, data.CellSize, origin, ghost, painted)
+                If map IsNot Nothing AndAlso withSharpness Then RestoreSharpness(map, data)
+                Return map
             Catch ex As InvalidDataException
                 Return Nothing
             End Try
         End Function
+
+        ''' <summary>Setzt die gespeicherte Schaerfe je Feld in die Karte; eine unlesbare oder unpassende
+        ''' laesst die Karte ohne.</summary>
+        Private Shared Sub RestoreSharpness(map As MergeOriginMap, data As MergeSessionOriginMap)
+            Dim count = If(data.MapSources?.Count, 0)
+            If String.IsNullOrWhiteSpace(data.Sharpness) OrElse count <= 0 OrElse count >= MergeOriginMap.NoSource Then Return
+            Dim blocks = map.AnalysisWidth * map.AnalysisHeight
+            Dim bytes As Byte()
+            Try
+                bytes = UnpackBytes(data.Sharpness, count * blocks * 2)
+            Catch ex As InvalidDataException
+                Return
+            End Try
+            For k = 0 To count - 1
+                Dim values(blocks - 1) As Single
+                For b = 0 To blocks - 1
+                    Dim code = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan((k * blocks + b) * 2, 2))
+                    values(b) = If(code = NoSharpness, 0.0F, CSng(Math.Pow(2.0, code / 256.0)))
+                Next
+                map.RestoreBlockSharpness(k, values)
+            Next
+        End Sub
 
         Private Shared Function Finite(value As Double) As Double?
             Return If(Double.IsFinite(value), value, CType(Nothing, Double?))
