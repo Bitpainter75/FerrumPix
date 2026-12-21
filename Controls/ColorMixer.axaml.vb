@@ -13,6 +13,8 @@ Namespace Controls
     ''' Farbmischer für die Objektwerkzeuge: ein Farbrad (siehe ColorWheel) und darüber die Farben,
     ''' die ein Objekt trägt - Füllung, Kontur und, bei Verläufen, die zweite Füllfarbe. Angeklickt
     ''' wird die Farbe, die das Rad gerade bearbeitet; Füllung und Kontur lassen sich tauschen.
+    ''' Rechts neben dem Rad stehen Hex-Wert und R, G, B, A der aktiven Farbe untereinander, darunter
+    ''' die Deckkraft.
     '''
     ''' Die Beschriftungen kommen von außen, weil dieselben Eigenschaften je nach Objekttyp anders
     ''' heißen: beim QR-Code ist die Füllfarbe der Hintergrund und die Konturfarbe der Vordergrund
@@ -77,7 +79,13 @@ Namespace Controls
             If hexBox IsNot Nothing Then AddHandler hexBox.LostFocus, AddressOf OnHexLostFocus
 
             Dim channelFields = Me.FindControl(Of ColorChannelFields)("ChannelFields")
-            If channelFields IsNot Nothing Then AddHandler channelFields.PropertyChanged, AddressOf OnChannelFieldsPropertyChanged
+            If channelFields IsNot Nothing Then
+                AddHandler channelFields.PropertyChanged, AddressOf OnChannelFieldsPropertyChanged
+                AddHandler channelFields.SizeChanged, AddressOf OnWheelAreaSizeChanged
+            End If
+
+            Dim wheelArea = Me.FindControl(Of Control)("WheelArea")
+            If wheelArea IsNot Nothing Then AddHandler wheelArea.SizeChanged, AddressOf OnWheelAreaSizeChanged
 
             AddHandler Me.DataContextChanged, AddressOf OnOwnDataContextChanged
             UpdateVisuals()
@@ -297,6 +305,37 @@ Namespace Controls
         Private Shared Function FormatHex(c As Color) As String
             Return $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}"
         End Function
+
+        ' ---- Lage des Rads ----
+
+        ' Mindestabstand zwischen dem Rad und der Spalte R, G, B, A rechts daneben.
+        Friend Const WheelToValuesGap As Double = 6
+
+        Private Sub OnWheelAreaSizeChanged(sender As Object, e As SizeChangedEventArgs)
+            UpdateWheelPosition()
+        End Sub
+
+        ''' Das Rad steht mittig im ganzen Mischer, so weit links wie nötig: in einem breiten Panel
+        ''' also genau unter der Mitte, in einem schmalen rückt es nach links, bis es mit
+        ''' WheelToValuesGap Abstand vor den Kanalfeldern endet. Gemessen wird an den Kanalfeldern,
+        ''' nicht am breiteren Hex-Feld darüber: das steht oben, wo der Kreis noch schmal ist.
+        ''' Ein Raster allein kann das nicht ausdrücken, die Mitte des Ganzen hängt an der Breite
+        ''' der Spalte daneben.
+        Private Sub UpdateWheelPosition()
+            Dim wheelArea = Me.FindControl(Of Control)("WheelArea")
+            Dim wheel = Me.FindControl(Of ColorWheel)("Wheel")
+            Dim channelFields = Me.FindControl(Of ColorChannelFields)("ChannelFields")
+            If wheelArea Is Nothing OrElse wheel Is Nothing OrElse channelFields Is Nothing Then Return
+
+            Dim areaWidth = wheelArea.Bounds.Width
+            If areaWidth <= 0 Then Return
+            Dim wheelSize = wheel.Width
+            Dim centered = (areaWidth - wheelSize) / 2.0
+            Dim besideValues = areaWidth - channelFields.Bounds.Width - WheelToValuesGap - wheelSize
+            Dim left = Math.Max(0.0, Math.Min(centered, besideValues))
+            If Math.Abs(wheel.Margin.Left - left) < 0.5 Then Return
+            wheel.Margin = New Thickness(left, wheel.Margin.Top, 0, 0)
+        End Sub
 
         ' ---- Ereignisse ----
 

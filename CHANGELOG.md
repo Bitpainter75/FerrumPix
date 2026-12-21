@@ -51,6 +51,10 @@
   highlights bright instead of turning them grey. Colors keep their hue. New edits get this; pictures
   you already edited look as before.
 
+- **More compact color mixer.** In the draw and object tools the hex value and the R, G, B and A
+  fields now stand in a column beside the color wheel, so the mixer takes less height. All fields
+  have the same size and show their numbers right-aligned, also in the color pop-up.
+
 ### Fixes
 
 - **History names in your language.** The history panel names clone stamp, repair brush, smudge and

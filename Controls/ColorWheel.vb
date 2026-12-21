@@ -53,8 +53,11 @@ Namespace Controls
             End Set
         End Property
 
+        ''' Getroffen wird nur der Kreis samt der Zugabe, die OnPointerPressed dem Ring laesst. Die
+        ''' Ecken des Quadrats gehoeren dem, was darunter liegt: im Farbmischer ragt das Rad neben die
+        ''' Farbfelder des Kopfs, deren Klick sonst in der leeren Ecke haengen bliebe.
         Public Function HitTest(point As Point) As Boolean Implements ICustomHitTest.HitTest
-            Return New Rect(Bounds.Size).Contains(point)
+            Return New Rect(Bounds.Size).Contains(point) AndAlso DistanceBetween(point, Center) <= OuterRadius + 2
         End Function
 
         ' Avalonia gibt seit 12.2 fuer die Pruefung mit einer Flaeche einen vorgegebenen Rumpf mit
