@@ -12,7 +12,8 @@ Namespace Services
     ''' es ist dieselbe Bearbeitung wie von Hand, nur schon einmal grob eingestellt.
     '''
     ''' Die Zahlenwerte sind an der ECHTEN Kennlinie der Engine ausgerechnet, nicht geraten:
-    ''' Belichtung wirkt als Faktor im Linearlicht (ToneTransfer), Schwarz/Weiss verschieben den
+    ''' Belichtung wirkt als Faktor im Linearlicht (ToneTransfer), an fertigen Bildern in der Fassung 1
+    ''' als Verschiebung entlang der Kurve (ExposureShapeVersion1), Schwarz/Weiss verschieben den
     ''' Tonwert um höchstens 0,28 mal ihrem Zonengewicht (BuildPointOpScalarTable). Ändert sich dort
     ''' die Mathematik, gehören die Konstanten hier mit angefasst.
     '''
@@ -139,15 +140,19 @@ Namespace Services
                 ' zweites Umkehren gaebe wieder das Negativ.
                 Dim rawStage = throughRawStage AndAlso adj.ExposureBelongsToRawStage()
                 Dim iso = If(isFpx, 0.0, AutoIsoOf(sourcePath))
-                Dim r = If(isFpx, AnalyzeAutoAdjustments(bmp), AnalyzeAutoAdjustments(bmp, adj, rawStage, iso))
+                ' Die Fassung der Belichtung, mit der das Rezept danach rechnet, leitet die Messung
+                ' aus dem Rezept ab (AutoExposureShapeVersionFor); ob das Bild durch die RAW-Stufe kam,
+                ' weiss nur der Decode hier.
+                Dim r = If(isFpx, AnalyzeAutoAdjustments(bmp),
+                           AnalyzeAutoAdjustments(bmp, adj, rawStage, iso, sourceFromRawStage:=throughRawStage))
                 If Not r.HasMeasurement OrElse r.IsNeutral() Then Return
                 ' Die Messung rechnet in Double, die Regler sind Single. Das Verengen stand
                 ' vorher unsichtbar im Compiler; ausgeschrieben ist es nachvollziehbar.
                 Dim exposureMatteredBefore = adj.ExposureShapeMatters()
                 adj.Exposure = CSng(r.Exposure)
                 ' Belichtung neu gesetzt: eine neue Einstellung, also mit der aktuellen Fassung
-                ' (ImageAdjustments.ExposureShapeVersion). Die Automatik waehlt den Wert weiter mit dem
-                ' Faktor im Linearlicht; an fertigen Bildern hebt die Fassung 1 die Mitten etwas mehr.
+                ' (ImageAdjustments.ExposureShapeVersion). Die Automatik hat den Wert mit genau dieser
+                ' Fassung gewaehlt (AutoExposureShapeVersionFor).
                 If Not adj.ExposureShapeMatters() Then
                     adj.ExposureShapeVersion = 0
                 ElseIf Not exposureMatteredBefore Then
@@ -195,13 +200,25 @@ Namespace Services
         ''' <paramref name="exposureInRawStage"/>: wirkt eine neue Belichtung in der RAW-Stufe, weil
         ''' das Bild mit ihr neu entwickelt wird? Siehe die Kernfunktion.
         ''' <paramref name="iso"/>: die ISO der Aufnahme, 0 wenn unbekannt; ein Filmnegativ hat keine
-        ''' sinnvolle und wird ohne gemessen.</summary>
+        ''' sinnvolle und wird ohne gemessen.
+        ''' <paramref name="exposureShapeVersion"/>: die Fassung der Belichtung
+        ''' (ImageAdjustments.ExposureShapeVersion), mit der das Rezept die gewaehlte Belichtung rechnen
+        ''' wird; -1 leitet sie aus <paramref name="adj"/> ab (<see cref="AutoExposureShapeVersionFor"/>).
+        ''' Der Editor gibt die Fassung seiner Sitzung mit.
+        ''' <paramref name="sourceFromRawStage"/>: kam <paramref name="source"/> durch die RAW-Stufe,
+        ''' auch wenn <paramref name="adj"/> es nicht vermerkt (ImageAdjustments.SourceFromRawStage)?
+        ''' Beides zusammen entscheidet, ob die Kette die Belichtung als Verschiebung entlang der Kurve
+        ''' rechnet (<see cref="AutoExposureFollowsShapeVersion1"/>).</summary>
         Public Shared Function AnalyzeAutoAdjustments(source As SKBitmap, adj As ImageAdjustments,
                                                       Optional exposureInRawStage As Boolean = False,
-                                                      Optional iso As Double = 0.0) As AutoAdjustResult
+                                                      Optional iso As Double = 0.0,
+                                                      Optional exposureShapeVersion As Integer = -1,
+                                                      Optional sourceFromRawStage As Boolean = False) As AutoAdjustResult
+            Dim version = If(exposureShapeVersion >= 0, exposureShapeVersion, AutoExposureShapeVersionFor(adj))
+            Dim exposureShift = AutoExposureFollowsShapeVersion1(adj, version, exposureInRawStage, sourceFromRawStage)
             If source Is Nothing OrElse adj Is Nothing OrElse Not adj.NegativeEnabled Then
                 Return AnalyzeAutoAdjustments(source, exposureInRawStage,
-                                              If(adj Is Nothing, 0.0, CDbl(adj.ExposureInSource)), iso)
+                                              If(adj Is Nothing, 0.0, CDbl(adj.ExposureInSource)), iso, exposureShift)
             End If
             Dim measure As New ImageAdjustments With {
                 .NegativeEnabled = True,
@@ -234,9 +251,39 @@ Namespace Services
                 Next
             End If
             Using inverted = ProcessBitmap(source, measure)
-                If inverted Is Nothing Then Return AnalyzeAutoAdjustments(source)
-                Return AnalyzeAutoAdjustments(inverted)
+                If inverted Is Nothing Then Return AnalyzeAutoAdjustments(source, exposureShift:=exposureShift)
+                Return AnalyzeAutoAdjustments(inverted, exposureShift:=exposureShift)
             End Using
+        End Function
+
+        ''' <summary>Die Fassung der Belichtung, mit der ein Rezept eine von der Automatik gesetzte
+        ''' Belichtung rechnet: wirkt sie darin schon (Belichtung ungleich 0), seine, sonst die aktuelle.
+        ''' Dieselbe Regel, nach der <see cref="ApplyAutoAdjustmentsTo"/> das Feld danach setzt.</summary>
+        Friend Shared Function AutoExposureShapeVersionFor(adj As ImageAdjustments) As Integer
+            If adj IsNot Nothing AndAlso adj.ExposureShapeMatters() Then Return adj.ExposureShapeVersion
+            Return ImageAdjustments.CurrentExposureShapeVersion
+        End Function
+
+        ''' <summary>Rechnet die Kette eine Belichtung, die die Automatik fuer <paramref name="adj"/>
+        ''' waehlt, in der Fassung 1 (ImageAdjustments.UsesExposureShapeVersion1)? Gefragt wird die
+        ''' Rezeptfunktion selbst, an einem Probe-Rezept mit der Fassung <paramref name="version"/>, einer
+        ''' Belichtung in der Kette und allem, was sonst darueber entscheidet (Helligkeit, Herkunft des
+        ''' Quellbilds, Vorgriff auf die RAW-Stufe). Ohne Rezept, mit Belichtung in der RAW-Stufe oder an
+        ''' einem Quellbild aus der RAW-Stufe nie: dort rechnet die Automatik wie bisher.</summary>
+        Friend Shared Function AutoExposureFollowsShapeVersion1(adj As ImageAdjustments, version As Integer,
+                                                                exposureInRawStage As Boolean,
+                                                                sourceFromRawStage As Boolean) As Boolean
+            If adj Is Nothing OrElse exposureInRawStage OrElse version < 1 Then Return False
+            Dim probe As New ImageAdjustments With {
+                .ExposureShapeVersion = version,
+                .Brightness = adj.Brightness,
+                .NegativeEnabled = adj.NegativeEnabled,
+                .ExposureInSource = adj.ExposureInSource,
+                .SourceFollowsRawExposure = adj.SourceFollowsRawExposure,
+                .KneeInSource = adj.KneeInSource,
+                .SourceFromRawStage = adj.SourceFromRawStage OrElse sourceFromRawStage}
+            probe.Exposure = probe.ExposureInSource + 1.0F
+            Return probe.UsesExposureShapeVersion1()
         End Function
 
         ''' <summary>Misst ein Bild und liefert die Reglerwerte der automatischen Bildverbesserung.
@@ -257,12 +304,21 @@ Namespace Services
         ''' die Automatik waehlt den Unterschied, den die Kette darauf rechnet.
         '''
         ''' <paramref name="iso"/> daempft bei hoher ISO Aufhellung, Weiss, Tiefen und Weissabgleich
-        ''' (<see cref="AutoNoiseFactor"/>); 0 heisst unbekannt und laesst alles wie ohne.</summary>
+        ''' (<see cref="AutoNoiseFactor"/>); 0 heisst unbekannt und laesst alles wie ohne.
+        '''
+        ''' <paramref name="exposureShift"/>: rechnet die Kette die Belichtung an diesem fertigen Bild in
+        ''' der Fassung 1 (ImageAdjustments.UsesExposureShapeVersion1), als Verschiebung entlang der Kurve
+        ''' T (<see cref="ExposureShapeVersion1"/>)? Dann waehlt die Automatik die Blenden als Abstand in
+        ''' u = log2 T^-1 und schiebt alle Tonwerte fuer die folgenden Regler durch dieselbe Kurve; der
+        ''' Zielmittelton wird so getroffen, wie die Kette ihn rechnet. Ohne (Vorgabe) alles wie bisher,
+        ''' bitgleich; mit <paramref name="exposureInRawStage"/> gilt es nie.</summary>
         Public Shared Function AnalyzeAutoAdjustments(source As SKBitmap,
                                                       Optional exposureInRawStage As Boolean = False,
                                                       Optional sourceExposure As Double = 0.0,
-                                                      Optional iso As Double = 0.0) As AutoAdjustResult
+                                                      Optional iso As Double = 0.0,
+                                                      Optional exposureShift As Boolean = False) As AutoAdjustResult
             Dim rawStage = exposureInRawStage
+            Dim alongCurve = exposureShift AndAlso Not rawStage
             Dim noise = AutoNoiseFactor(iso)
             Dim liftKeep = 1.0 - (1.0 - AutoNoiseLiftKeep) * noise
             Dim whiteBalanceKeep = 1.0 - (1.0 - AutoNoiseWhiteBalanceKeep) * noise
@@ -352,10 +408,13 @@ Namespace Services
             ' ── 1) Belichtung ────────────────────────────────────────────────────────────────
             ' Den Median auf den Zielmittelton ziehen, gerechnet in LINEARLICHT - genau so wendet
             ' ToneTransfer die Belichtung an, deshalb trifft die Umrechnung in Blendenstufen. In der
-            ' RAW-Stufe ist es derselbe Quotient, nur auf der Rampe vor der ACR3-Kurve.
+            ' RAW-Stufe ist es derselbe Quotient, nur auf der Rampe vor der ACR3-Kurve. In der Fassung 1
+            ' an fertigen Bildern der Abstand in u = log2 T^-1, die Verschiebung, die die Kette rechnet.
             Dim gain As Double
             If median > 0.004 AndAlso rawStage Then
                 gain = AutoRampOf(AutoTargetMidtone) / Math.Max(0.000001, AutoRampOf(median))
+            ElseIf median > 0.004 AndAlso alongCurve Then
+                gain = Math.Pow(2.0, ExposureShapeVersion1.UAt(AutoTargetMidtone) - ExposureShapeVersion1.UAt(median))
             ElseIf median > 0.004 Then
                 gain = SrgbToLinear(CSng(AutoTargetMidtone)) / Math.Max(0.000001, CDbl(SrgbToLinear(CSng(median))))
             Else
@@ -407,7 +466,7 @@ Namespace Services
             ' Umfang wuchs gemessen nur von 67 auf 83 Tonwerte.)
             '
             ' Gemessen wird der Quartilsabstand, also die Spreizung der MITTE.
-            Dim iqrAfter = AutoMapExposure(p75, usedGain, rawStage) - AutoMapExposure(p25, usedGain, rawStage)
+            Dim iqrAfter = AutoMapExposure(p75, usedGain, rawStage, alongCurve) - AutoMapExposure(p25, usedGain, rawStage, alongCurve)
             Dim k = AutoTargetIqr / Math.Max(0.02, iqrAfter)
             ' Totband als VERHÄLTNIS, bewusst BREIT und UNSYMMETRISCH: flau ist ein Mangel, knackig
             ' ist eine Gestaltung. Fotos streuen im Quartilsabstand stark (0,20 bis 0,61 gemessen),
@@ -417,7 +476,7 @@ Namespace Services
             ' der Belichtung, aus demselben Grund.
             ' Der Kontrast ist eine gemessene Kennlinie, kein Faktor. Gesucht wird der Reglerwert,
             ' der den Quartilsabstand um den gedaempften Faktor spreizt (halb so weit wie gerechnet).
-            Dim spread = Function(c As Double) AutoMapToneMeasured(p75, usedGain, c, rawStage) - AutoMapToneMeasured(p25, usedGain, c, rawStage)
+            Dim spread = Function(c As Double) AutoMapToneMeasured(p75, usedGain, c, rawStage, alongCurve) - AutoMapToneMeasured(p25, usedGain, c, rawStage, alongCurve)
             If k > 1.25 Then
                 Dim wanted = iqrAfter * (1.0 + (AutoClamp(k, 1.0, 2.5) - 1.0) * 0.5)
                 result.Contrast = AutoDeadband(AutoSolveRising(spread, wanted, 0.0, 50.0))
@@ -427,8 +486,8 @@ Namespace Services
             End If
             Dim contrastValue = result.Contrast
 
-            Dim lowAfter = AutoMapToneMeasured(pLow, usedGain, contrastValue, rawStage)
-            Dim highAfter = AutoMapToneMeasured(pHigh, usedGain, contrastValue, rawStage)
+            Dim lowAfter = AutoMapToneMeasured(pLow, usedGain, contrastValue, rawStage, alongCurve)
+            Dim highAfter = AutoMapToneMeasured(pHigh, usedGain, contrastValue, rawStage, alongCurve)
 
             ' ── 3) Schwarz- und Weisspunkt ───────────────────────────────────────────────────
             ' Flaue Bilder (Dunst, Scan, Screenshot mit Grauschleier) nutzen den Tonwertumfang nicht
@@ -436,8 +495,8 @@ Namespace Services
             ' (ImageProcessor.ToneZoneLift). Gesucht wird der Reglerwert, der den Bildrand auf sein
             ' Ziel setzt. Die gemessenen Regler wirken in den Mitten schwach, die Grenzen sind
             ' deshalb weit: ein flaues Bild kam mit +-45 nur von 67 auf 93 Tonwerte.
-            Dim lowIn = AutoMapExposure(pLow, usedGain, rawStage)
-            Dim highIn = AutoMapExposure(pHigh, usedGain, rawStage)
+            Dim lowIn = AutoMapExposure(pLow, usedGain, rawStage, alongCurve)
+            Dim highIn = AutoMapExposure(pHigh, usedGain, rawStage, alongCurve)
             Dim wantsBlack = clippedBlack <= 0.005 AndAlso lowAfter > AutoTargetBlackPoint
             Dim wantsWhite = clippedWhite <= 0.005 AndAlso highAfter < AutoTargetWhitePoint
             ' Weiss waehlt seine Kurve nach der Spitze des Bildes, gemessen wie in der Kette und wie
@@ -452,7 +511,7 @@ Namespace Services
                 If undo IsNot Nothing Then
                     topV = AutoMapExposure(topV, Math.Pow(2.0, -sourceExposure / ImageAdjustments.ExposurePointsPerStop), True)
                 End If
-                topL = GrayVToLightness(AutoMapExposure(topV, usedGain, rawStage))
+                topL = GrayVToLightness(AutoMapExposure(topV, usedGain, rawStage, alongCurve))
             End If
             ' SCHWARZ UND WEISS GEMEINSAM, WEISS NACH DEM GEWINN AN UMFANG. Bei einem flauen Bild
             ' liegt die Spitze unter allen Eichbildern, und die Kurve dieser Gruppe hebt die Mitten
@@ -509,9 +568,9 @@ Namespace Services
             ' ein paar helle Spitzlichter sind normal, ein weiss zugelaufenes Fünftel des Bildes
             ' nicht. Die Schwellen sind auf das Ausgangsbild zurückgerechnet.
             Dim hiMass = AutoFractionAbove(histL, total,
-                AutoSolveRising(Function(v) AutoMapToneMeasured(v, usedGain, contrastValue, rawStage), 0.86, 0.0, 1.0))
+                AutoSolveRising(Function(v) AutoMapToneMeasured(v, usedGain, contrastValue, rawStage, alongCurve), 0.86, 0.0, 1.0))
             Dim loMass = AutoFractionBelow(histL, total,
-                AutoSolveRising(Function(v) AutoMapToneMeasured(v, usedGain, contrastValue, rawStage), 0.14, 0.0, 1.0))
+                AutoSolveRising(Function(v) AutoMapToneMeasured(v, usedGain, contrastValue, rawStage, alongCurve), 0.14, 0.0, 1.0))
             ' Die Schwelle von 8% ist gemessen, nicht geraten: Fotos haben regelmässig 10-40% ihrer
             ' Fläche in einer Endzone (Gegenlicht, dunkles Vordergrund-Ufer, heller Himmel) - das ist
             ' Bildaufbau, kein Fehler. Erst darüber wird geöffnet bzw. zurückgeholt, und höchstens
@@ -608,10 +667,15 @@ Namespace Services
         ''' <summary>Tonwert durch die Belichtungskennlinie schieben: Linearlicht mal Faktor, oder mit
         ''' <paramref name="rawStage"/> die Rampe der RAW-Stufe mal Faktor, danach die ACR3-Kurve,
         ''' mit derselben Rechnung, die die Kette bis zum Neuaufbau nimmt
-        ''' (<see cref="RawStageExposureAt"/>).</summary>
-        Private Shared Function AutoMapExposure(value01 As Double, gain As Double, Optional rawStage As Boolean = False) As Double
+        ''' (<see cref="RawStageExposureAt"/>). Mit <paramref name="alongCurve"/> (und ohne RAW-Stufe)
+        ''' die Verschiebung um log2 <paramref name="gain"/> Blenden entlang der Kurve der Fassung 1
+        ''' (ExposureShapeVersion1.Shift), wie die Kette sie an einem fertigen Bild rechnet; an Grau ist
+        ''' das dieselbe Rechnung wie ihre farbtonerhaltende Regel.</summary>
+        Private Shared Function AutoMapExposure(value01 As Double, gain As Double, Optional rawStage As Boolean = False,
+                                                Optional alongCurve As Boolean = False) As Double
             If gain = 1.0 Then Return value01
             If rawStage Then Return RawStageExposureAt(CSng(AutoClamp(value01, 0.0, 1.0)), CSng(gain))
+            If alongCurve Then Return ExposureShapeVersion1.Shift(value01, Math.Log(gain, 2.0))
             Return AutoClamp(LinearToSrgb(CSng(SrgbToLinear(CSng(value01)) * gain)), 0.0, 1.0)
         End Function
 
@@ -633,8 +697,9 @@ Namespace Services
         ''' <summary>Tonwert durch Belichtung UND Kontrast schieben: der Kontrast ist die gemessene
         ''' Kennlinie (ToneSliderCurves) auf dem Ton nach der Belichtung.</summary>
         Private Shared Function AutoMapToneMeasured(value01 As Double, gain As Double, contrast As Double,
-                                                    Optional rawStage As Boolean = False) As Double
-            Dim v = AutoMapExposure(value01, gain, rawStage)
+                                                    Optional rawStage As Boolean = False,
+                                                    Optional alongCurve As Boolean = False) As Double
+            Dim v = AutoMapExposure(value01, gain, rawStage, alongCurve)
             Return AutoClamp(v + ToneSliderCurves.Lift("Contrast", contrast, v), 0.0, 1.0)
         End Function
 

@@ -2731,10 +2731,13 @@ Namespace ViewModels
             ' auf das ihre Regler wirken, nicht das Negativ.
             Dim current = GetCurrentAdjustments()
             ' Mit der ISO der Aufnahme: bei hoher ISO hellt die Automatik weniger auf und laesst
-            ' die Lichtfarbe eher stehen (ImageProcessor.AutoNoiseFactor).
+            ' die Lichtfarbe eher stehen (ImageProcessor.AutoNoiseFactor). Mit der Fassung der
+            ' Belichtung der Sitzung: mit ihr rechnet das Rezept die gesetzte Belichtung, auch wenn sie
+            ' gerade auf 0 steht und das Rezept die Fassung deshalb nicht traegt.
             Dim measured = If(source Is Nothing, Nothing,
                               ImageProcessor.AnalyzeAutoAdjustments(source, current, current.ChainExposureInRawStage(),
-                                                                    ImageProcessor.AutoIsoOf(_currentImagePath)))
+                                                                    ImageProcessor.AutoIsoOf(_currentImagePath),
+                                                                    _exposureShapeVersion))
             If measured Is Nothing OrElse Not measured.HasMeasurement Then
                 StatusText = LocalizationService.T("Das Bild konnte nicht analysiert werden")
                 Return

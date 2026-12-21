@@ -48,8 +48,8 @@
 
 - **Exposure on JPEG and other finished pictures.** Raising the exposure now brightens the mid tones
   more naturally, keeps white white and never makes bright areas darker; lowering it keeps the
-  highlights bright instead of turning them grey. Colors keep their hue. New edits get this; pictures
-  you already edited look as before.
+  highlights bright instead of turning them grey. Colors keep their hue, and auto enhance now sets the
+  exposure to match. New edits get this; pictures you already edited look as before.
 
 - **More compact color mixer.** In the draw and object tools the hex value and the R, G, B and A
   fields now stand in a column beside the color wheel, so the mixer takes less height. All fields

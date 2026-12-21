@@ -78,6 +78,16 @@ Namespace Services
             End While
             Return (lo + (target - u(lo)) / (u(hi) - u(lo))) / 255.0
         End Function
+
+        ''' <summary>u = log2 T^-1 zur Eingabe <paramref name="x"/> (Gammawert 0..1), zwischen den Stufen
+        ''' linear wie in <see cref="Shift"/>. Der Abstand zweier Werte ist die Zahl der Blenden, die den
+        ''' einen auf den anderen schiebt (die Automatik waehlt so ihre Belichtung).</summary>
+        Friend Shared Function UAt(x As Double) As Double
+            Dim u = LevelU
+            Dim p = Math.Max(0.0, Math.Min(1.0, x)) * 255.0
+            Dim i = Math.Min(254, CInt(Math.Floor(p)))
+            Return u(i) + (u(i + 1) - u(i)) * (p - i)
+        End Function
     End Class
 
 End Namespace
