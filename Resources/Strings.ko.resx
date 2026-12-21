@@ -14834,4 +14834,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>계속</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>맵 불투명도</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>고스트 마스크</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>고스트 마스크: 움직임이 감지되어 결과가 기준 사진을 쓰는 곳을 빨간색으로 표시</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>가중치</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>가중치: 각 위치에서 가장 많이 기여하는 사진을 목록의 색으로 표시</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>출처</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>출처: 각 위치에서 가장 선명한 사진을 목록의 색으로 표시</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>확인</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>선명도: 결과의 선명한 가장자리를 빨간색으로 표시</value>
+  </data>
 </root>

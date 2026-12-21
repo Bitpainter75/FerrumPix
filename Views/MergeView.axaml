@@ -117,6 +117,72 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+
+                <!-- PRUEFEN: die Ebenen ueber dem Ergebnis (Stufe V2). Je Art eigene Knoepfe mit festem
+                     Text statt eines gebundenen, damit der Baumdurchlauf der Uebersetzung sie trifft. -->
+                <Panel Margin="10,14,10,4">
+                    <TextBlock Text="PRÜFEN" Foreground="{DynamicResource FP.Text.Muted}"
+                               FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
+                               IsVisible="{Binding AreToolLabelsVisible}" />
+                    <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource FP.Border.Strong}"
+                            IsVisible="{Binding !AreToolLabelsVisible}" />
+                </Panel>
+                <Button x:Name="MergeToolOriginMap" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Herkunft: welche Aufnahme an jeder Stelle die schärfste ist, in den Farben der Liste"
+                        Command="{Binding ToggleOriginOverlayCommand}"
+                        IsEnabled="{Binding HasOriginOverlay}"
+                        IsVisible="{Binding IsFocusStack}"
+                        Classes.active="{Binding IsOriginOverlayVisible}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/stack.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Herkunft" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolWeightMap" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Gewichte: welche Aufnahme an jeder Stelle am meisten trägt, in den Farben der Liste"
+                        Command="{Binding ToggleOriginOverlayCommand}"
+                        IsEnabled="{Binding HasOriginOverlay}"
+                        IsVisible="{Binding IsHdr}"
+                        Classes.active="{Binding IsOriginOverlayVisible}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-half.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Gewichte" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolSharpness" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Schärfe: scharfe Kanten des Ergebnisses rot markiert"
+                        Command="{Binding ToggleSecondOverlayCommand}"
+                        IsEnabled="{Binding HasSecondOverlay}"
+                        IsVisible="{Binding IsFocusStack}"
+                        Classes.active="{Binding IsSecondOverlayVisible}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/selection-background.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Schärfe" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolGhostMask" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Geistermaske: wo Bewegung erkannt ist und das Ergebnis die Bezugsaufnahme nimmt, rot markiert"
+                        Command="{Binding ToggleSecondOverlayCommand}"
+                        IsEnabled="{Binding HasSecondOverlay}"
+                        IsVisible="{Binding IsHdr}"
+                        Classes.active="{Binding IsSecondOverlayVisible}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/warning.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Geistermaske" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Border>
 
@@ -149,6 +215,18 @@
                                TextTrimming="CharacterEllipsis" />
                     <Image x:Name="MergeResultImage" Grid.Row="1" Margin="8"
                            Source="{Binding ResultBitmap}" Stretch="Uniform" />
+                    <!-- Die Ebenen liegen mit derselben Einpassung ueber dem Ergebnis; die Karte hat
+                         Zellgroesse und wird ohne Glaettung gross gezogen, damit Grenzen scharf bleiben. -->
+                    <Image x:Name="MergeOriginOverlay" Grid.Row="1" Margin="8"
+                           Source="{Binding OriginOverlayBitmap}" Stretch="Uniform"
+                           RenderOptions.BitmapInterpolationMode="None"
+                           Opacity="{Binding OverlayOpacity}"
+                           IsVisible="{Binding IsOriginOverlayVisible}"
+                           IsHitTestVisible="False" />
+                    <Image x:Name="MergeSecondOverlay" Grid.Row="1" Margin="8"
+                           Source="{Binding SecondOverlayBitmap}" Stretch="Uniform"
+                           IsVisible="{Binding IsSecondOverlayVisible}"
+                           IsHitTestVisible="False" />
                     <!-- Fortschritt in der Ansicht, nicht in der Kopfzeile der Galerie. -->
                     <StackPanel Grid.Row="1" Spacing="10" Width="320"
                                 VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -191,9 +269,13 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,2">
-                                <TextBlock Classes="no-translate" Text="{Binding NumberText}" MinWidth="18"
-                                           Foreground="{DynamicResource FP.Text.Muted}"
-                                           VerticalAlignment="Center" />
+                                <!-- Nummer und Farbpunkt: der Punkt ist die Legende der Karte. -->
+                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Classes="no-translate" Text="{Binding NumberText}" MinWidth="18"
+                                               Foreground="{DynamicResource FP.Text.Muted}" TextAlignment="Center" />
+                                    <Border Width="10" Height="10" CornerRadius="5" HorizontalAlignment="Center"
+                                            Background="{Binding MarkBrush}" />
+                                </StackPanel>
                                 <Border Grid.Column="1" Width="64" Height="44" CornerRadius="3" ClipToBounds="True"
                                         Background="{DynamicResource FP.Bg.Input}">
                                     <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
@@ -237,6 +319,12 @@
                               ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme">
                         <TextBlock Text="Geister entfernen" />
                     </CheckBox>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding HasOriginOverlay}">
+                        <TextBlock Text="Deckkraft der Karte" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource FP.Text.Secondary}" />
+                        <Slider x:Name="MergeOverlayOpacity" Grid.Column="1" Minimum="0" Maximum="1"
+                                Value="{Binding OverlayOpacity, Mode=TwoWay}" />
+                    </Grid>
                     <TextBlock Classes="no-translate" Text="{Binding TargetText}"
                                Foreground="{DynamicResource FP.Text.Secondary}"
                                TextTrimming="CharacterEllipsis" />

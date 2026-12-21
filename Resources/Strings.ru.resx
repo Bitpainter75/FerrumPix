@@ -14830,4 +14830,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Продолжить</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Непрозрачность карты</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Маска призраков</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Маска призраков: где найдено движение и результат берёт опорный снимок, отмечено красным</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Веса</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Веса: какой снимок вносит больше всего в каждой точке, в цветах списка</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Источник: какой снимок самый резкий в каждой точке, в цветах списка</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>ПРОВЕРКА</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Резкость: резкие края результата отмечены красным</value>
+  </data>
 </root>

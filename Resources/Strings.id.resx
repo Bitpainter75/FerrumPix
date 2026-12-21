@@ -14834,4 +14834,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Lanjutkan</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Opasitas peta</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Masker bayangan</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Masker bayangan: tempat gerakan terdeteksi dan hasil memakai foto acuan, ditandai merah</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Bobot</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Bobot: foto mana yang paling berkontribusi di tiap titik, dengan warna daftar</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Asal</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Asal: foto mana yang paling tajam di tiap titik, dengan warna daftar</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>PERIKSA</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Ketajaman: tepi tajam pada hasil ditandai merah</value>
+  </data>
 </root>

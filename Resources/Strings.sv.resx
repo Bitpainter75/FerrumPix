@@ -14830,4 +14830,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Fortsätt</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Kartans täckning</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Spökmask</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Spökmask: där rörelse upptäcktes och resultatet använder referensbilden, markerat i rött</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Vikter</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Vikter: vilken bild som bidrar mest på varje ställe, i listans färger</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Ursprung</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Ursprung: vilken bild som är skarpast på varje ställe, i listans färger</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>KONTROLLERA</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Skärpa: skarpa kanter i resultatet markerade i rött</value>
+  </data>
 </root>

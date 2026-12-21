@@ -14790,4 +14790,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Continua</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Opacità della mappa</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Maschera fantasmi</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Maschera fantasmi: dove è stato rilevato movimento e il risultato usa lo scatto di riferimento, segnato in rosso</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Pesi</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Pesi: quale scatto contribuisce di più in ogni punto, nei colori dell'elenco</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Origine</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Origine: quale scatto è il più nitido in ogni punto, nei colori dell'elenco</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>VERIFICA</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Nitidezza: bordi nitidi del risultato segnati in rosso</value>
+  </data>
 </root>

@@ -14830,4 +14830,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Doorgaan</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Dekking van de kaart</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Spookmasker</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Spookmasker: waar beweging is gevonden en het resultaat de referentieopname gebruikt, rood gemarkeerd</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Gewichten</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Gewichten: welke opname op elke plek het meest bijdraagt, in de kleuren van de lijst</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Herkomst</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Herkomst: welke opname op elke plek het scherpst is, in de kleuren van de lijst</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>CONTROLEREN</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Scherpte: scherpe randen van het resultaat rood gemarkeerd</value>
+  </data>
 </root>

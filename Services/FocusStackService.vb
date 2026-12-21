@@ -33,6 +33,9 @@ Namespace Services
         Public Property FailedAlignments As Integer
         ''' <summary>Anteil der Flaeche, an dem mindestens eine Aufnahme als bewegt herausfiel.</summary>
         Public Property GhostFraction As Double
+        ''' <summary>Herkunftskarte in Vorschaugroesse (welche Aufnahme auf der feinsten Stufe das hoechste
+        ''' Gewicht hat), Nummern in der Reihenfolge der Eingabe; Nothing bei zu vielen Aufnahmen.</summary>
+        Public Property OriginMap As MergeOriginMap
     End Class
 
     ''' <summary>Wie ein Fokusstapel ueber Dateien ausging.</summary>
@@ -173,6 +176,10 @@ Namespace Services
             Dim refCoarse As PyramidLevel = If(removeGhosts, GreenCoarse(refFusion, Nothing, width, height, ghostLevel, parallel), Nothing)
             Dim anyGhost As Byte() = If(removeGhosts, New Byte(refCoarse.Values.Length - 1) {}, Nothing)
 
+            ' Die Herkunftskarte liest nur mit (MergeOriginMap): die Gewichte der feinsten Stufe der
+            ' gerade eingemischten Aufnahme, nach der Maske fuer Bewegung. currentFrame nennt sie.
+            Dim originMap = MergeOriginMap.Create(width, height, count)
+            Dim currentFrame = referenceIndex
             Dim addFrame As Action(Of Single(), Byte(), Byte()) =
                 Sub(fusion, covered, ghost)
                     Dim energy = FocusEnergy(fusion, width, height, parallel)
@@ -217,6 +224,7 @@ Namespace Services
                             ApplyGhostMask(weights(l), ghost, refCoarse.Width, refCoarse.Height, parallel)
                         Next
                     End If
+                    originMap?.Observe(currentFrame, weights(0).Values, cumulative:=False)
                     If bandSums Is Nothing Then
                         bandSums = bands.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 3)).ToList()
                         weightSums = weights.Select(Function(b) PyramidLevel.Create(b.Width, b.Height, 1)).ToList()
@@ -327,6 +335,7 @@ Namespace Services
                     Next
                     report.GhostFraction = marked / CDbl(ghostMask.Length)
                 End If
+                currentFrame = index
                 addFrame(fusion, covered, If(removeGhosts AndAlso report.GhostFraction > 0, ghostMask, Nothing))
                 fusion = Nothing
                 covered = Nothing
@@ -385,7 +394,8 @@ Namespace Services
             Dim result As New FocusStackResult With {
                 .GhostFraction = If(anyGhost Is Nothing, 0.0, ghostCount / CDbl(anyGhost.Length)),
                 .Image = image, .CommonAreaFraction = commonCount / CDbl(pixelCount),
-                .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count()}
+                .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
+                .OriginMap = originMap}
             result.Frames.AddRange(reports)
             Return result
         End Function

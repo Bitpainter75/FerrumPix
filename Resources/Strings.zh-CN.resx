@@ -14788,4 +14788,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>继续计算</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>图层不透明度</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>重影蒙版</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>重影蒙版：检测到移动、结果改用参考照片的位置，以红色标出</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>权重</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>权重：每处贡献最大的照片，以列表中的颜色显示</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>来源</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>来源：每处最清晰的照片，以列表中的颜色显示</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>检查</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>锐度：结果中清晰的边缘以红色标出</value>
+  </data>
 </root>

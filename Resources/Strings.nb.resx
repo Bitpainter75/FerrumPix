@@ -14830,4 +14830,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Fortsett</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Kartets dekkevne</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Spøkelsesmaske</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Spøkelsesmaske: der bevegelse er funnet og resultatet bruker referansebildet, markert i rødt</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Vekter</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Vekter: hvilket bilde som bidrar mest på hvert sted, i listens farger</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Opprinnelse</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Opprinnelse: hvilket bilde som er skarpest på hvert sted, i listens farger</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>KONTROLLER</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Skarphet: skarpe kanter i resultatet markert i rødt</value>
+  </data>
 </root>

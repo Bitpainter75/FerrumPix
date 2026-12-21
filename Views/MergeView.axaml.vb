@@ -41,6 +41,15 @@ Namespace Views
                 Case Key.PageUp
                     If model.IsIdle Then model.SelectNeighborShot(-1)
                     e.Handled = True
+                Case Key.O
+                    ' O schaltet die Karte, SHIFT+O die zweite Ebene (Schaerfe bzw. Geistermaske).
+                    If e.KeyModifiers = KeyModifiers.Shift Then
+                        model.ToggleSecondOverlayCommand.Execute(Nothing)
+                        e.Handled = True
+                    ElseIf e.KeyModifiers = KeyModifiers.None Then
+                        model.ToggleOriginOverlayCommand.Execute(Nothing)
+                        e.Handled = True
+                    End If
             End Select
         End Sub
 

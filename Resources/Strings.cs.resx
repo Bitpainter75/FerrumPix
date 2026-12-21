@@ -14830,4 +14830,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Pokračovat</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Krytí mapy</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Maska duchů</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Maska duchů: kde byl zjištěn pohyb a výsledek bere referenční snímek, označeno červeně</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Váhy</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Váhy: který snímek v každém místě přispívá nejvíc, v barvách seznamu</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Původ</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Původ: který snímek je v každém místě nejostřejší, v barvách seznamu</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>KONTROLA</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Ostrost: ostré hrany výsledku označené červeně</value>
+  </data>
 </root>

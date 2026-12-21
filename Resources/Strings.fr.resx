@@ -14790,4 +14790,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Continuer</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Opacité de la carte</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Masque des fantômes</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Masque des fantômes : là où un mouvement a été détecté et où le résultat reprend la prise de référence, marqué en rouge</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Poids</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Poids : quelle prise contribue le plus à chaque endroit, dans les couleurs de la liste</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Origine</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Origine : quelle prise est la plus nette à chaque endroit, dans les couleurs de la liste</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>VÉRIFIER</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Netteté : bords nets du résultat marqués en rouge</value>
+  </data>
 </root>

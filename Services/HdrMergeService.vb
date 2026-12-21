@@ -102,6 +102,9 @@ Namespace Services
         Public Property CommonAreaFraction As Double = 1.0
         ''' <summary>Aufnahmen, deren Ausrichtung gescheitert ist.</summary>
         Public Property FailedAlignments As Integer
+        ''' <summary>Gewichtskarte und Geistermaske in Vorschaugroesse, Nummern in der Reihenfolge der
+        ''' Eingabe; Nothing bei zu vielen Aufnahmen.</summary>
+        Public Property OriginMap As MergeOriginMap
     End Class
 
     ''' <summary>
@@ -254,6 +257,9 @@ Namespace Services
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
             Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
                        sums, weights, valid, parallel)
+            ' Die Gewichtskarte liest nur mit (MergeOriginMap), die Mischung bleibt unberuehrt.
+            Dim originMap = MergeOriginMap.Create(width, height, count)
+            originMap?.Observe(referenceIndex, weights, cumulative:=True)
 
             Dim stepNumber = 1
             For Each index In order.Skip(1)
@@ -310,6 +316,8 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
                 Accumulate(pixels, width, height, report.Factor, largestFactor, report.ShiftX, report.ShiftY,
                            saturated, ghosts, refSaturated, covered, sums, weights, valid, parallel)
+                originMap?.Observe(index, weights, cumulative:=True)
+                If ghosts IsNot Nothing Then originMap?.MarkGhosts(ghosts, GhostBlock)
                 pixels = Nothing
                 saturated = Nothing
                 ghosts = Nothing
@@ -377,7 +385,8 @@ Namespace Services
             Next
             Dim result As New HdrMergeResult With {.Image = image, .AllSaturatedPixels = allSaturated.Sum(), .ReferenceScale = referenceScale,
                                                    .CommonAreaFraction = commonCount / CDbl(pixelCount),
-                                                   .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count()}
+                                                   .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
+                                                   .OriginMap = originMap}
             result.Frames.AddRange(reports)
             Return result
         End Function

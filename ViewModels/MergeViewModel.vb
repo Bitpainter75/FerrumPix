@@ -110,6 +110,16 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsReference))
         End Sub
 
+        ''' <summary>Die Farbe der Aufnahme in der Herkunfts- bzw. Gewichtskarte; der Punkt in der
+        ''' Liste ist deren Legende.</summary>
+        Public Property MarkColor As SkiaSharp.SKColor
+
+        Public ReadOnly Property MarkBrush As Avalonia.Media.IBrush
+            Get
+                Return New Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(MarkColor.Red, MarkColor.Green, MarkColor.Blue))
+            End Get
+        End Property
+
         Private _alignmentText As String = ""
 
         ''' <summary>Nach einem Lauf: ob die Ausrichtung dieser Aufnahme unsicher blieb; leer, wenn sie
@@ -232,6 +242,8 @@ Namespace ViewModels
             CancelCommand = ReactiveCommand.Create(Sub() CancelRun())
             SaveCommand = ReactiveCommand.Create(Sub() StartSave())
             SetLayoutCommand = ReactiveCommand.Create(Of String)(Sub(name) SetLayout(name))
+            ToggleOriginOverlayCommand = ReactiveCommand.Create(Sub() ShowOriginOverlay = Not ShowOriginOverlay)
+            ToggleSecondOverlayCommand = ReactiveCommand.Create(Sub() ShowSecondOverlay = Not ShowSecondOverlay)
         End Sub
 
         Public ReadOnly Property BackCommand As ICommand
@@ -677,6 +689,9 @@ Namespace ViewModels
                 Rows.Add(New MergeShotRow(source, number, AddressOf OnReferenceChosen))
                 number += 1
             Next
+            For i = 0 To Rows.Count - 1
+                Rows(i).MarkColor = MarkColorFor(i, Rows.Count)
+            Next
             If Rows.Count > 0 Then Rows(Math.Min(check.DefaultReference, Rows.Count - 1)).SetReferenceQuietly(True)
             RemoveGhosts = False
             Layout = MergeStageLayout.SideBySide
@@ -953,8 +968,12 @@ Namespace ViewModels
                     _workResultPath = workTarget
                     ProgressText = LocalizationService.T("Vorschau des Ergebnisses wird gerechnet")
                     ProgressPercent = 100
-                    Dim preview = Await Task.Run(Function() RenderResultPreview(workTarget, start))
-                    ResultBitmap = preview
+                    Dim map = If(focusStack, _lastStack?.Result?.OriginMap, _lastHdr?.Result?.OriginMap)
+                    Dim colors = MarkColorsByFrame(paths)
+                    Dim rendered = Await Task.Run(Function() RenderResultLayers(workTarget, start, map, colors, focusStack))
+                    ResultBitmap = rendered.Result
+                    OriginOverlayBitmap = rendered.Origin
+                    SecondOverlayBitmap = rendered.Second
                     ResultPixelWidth = width
                     ResultPixelHeight = height
                     ResultNoteText = note
@@ -1014,16 +1033,6 @@ Namespace ViewModels
             Return If(focusStack, LocalizationService.T("Fokusstapel abgebrochen"), LocalizationService.T("HDR abgebrochen"))
         End Function
 
-        ''' <summary>Das Ergebnis, wie es nach dem Speichern als Kachel und im Editor beginnt: die
-        ''' Datei mit ihrem Startrezept (ohne Rezept der Bezugsaufnahme die Startwerte einer RAW).</summary>
-        Friend Shared Function RenderResultPreview(dngPath As String, startRecipe As ImageAdjustments) As Bitmap
-            Dim adjustments = If(startRecipe?.Clone(), ImageAdjustments.ForUneditedRaw(dngPath))
-            Using rendered = ImageProcessor.RenderPreviewBitmap(dngPath, adjustments, ResultPreviewLongSide, preferReducedRawDecode:=True)
-                If rendered Is Nothing Then Return Nothing
-                Return ImageProcessor.ToAvaloniaBitmap(rendered)
-            End Using
-        End Function
-
         ''' <summary>Die Hinweise eines Laufs: unsichere Ausrichtung, schmaler gemeinsamer Bereich. Je
         ''' ein ganzer Satz mit eigenem Schluessel; leer, wenn es nichts zu sagen gibt.</summary>
         Friend Shared Function ResultNotes(failedAlignments As Integer?, commonAreaFraction As Double?) As String
@@ -1047,8 +1056,191 @@ Namespace ViewModels
             End Try
         End Sub
 
+        ' ── Overlays (Stufe V2) ───────────────────────────────────────────────
+
+        Private _originOverlayBitmap As Bitmap
+        Private _secondOverlayBitmap As Bitmap
+        Private _showOriginOverlay As Boolean
+        Private _showSecondOverlay As Boolean
+        Private _overlayOpacity As Double = 0.65
+
+        ''' <summary>Die Herkunfts- (Fokusstapel) bzw. Gewichtskarte (HDR) in den Farben der Liste.</summary>
+        Public Property OriginOverlayBitmap As Bitmap
+            Get
+                Return _originOverlayBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_originOverlayBitmap, value)
+                Me.RaisePropertyChanged(NameOf(HasOriginOverlay))
+                Me.RaisePropertyChanged(NameOf(IsOriginOverlayVisible))
+            End Set
+        End Property
+
+        ''' <summary>Die zweite Ebene: beim Fokusstapel die scharfen Kanten des Ergebnisses
+        ''' (Fokus-Peaking), bei HDR die Stellen, an denen die Maske fuer Bewegung gegriffen hat.</summary>
+        Public Property SecondOverlayBitmap As Bitmap
+            Get
+                Return _secondOverlayBitmap
+            End Get
+            Private Set(value As Bitmap)
+                Me.RaiseAndSetIfChanged(_secondOverlayBitmap, value)
+                Me.RaisePropertyChanged(NameOf(HasSecondOverlay))
+                Me.RaisePropertyChanged(NameOf(IsSecondOverlayVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasOriginOverlay As Boolean
+            Get
+                Return _originOverlayBitmap IsNot Nothing
+            End Get
+        End Property
+
+        Public ReadOnly Property HasSecondOverlay As Boolean
+            Get
+                Return _secondOverlayBitmap IsNot Nothing
+            End Get
+        End Property
+
+        Public Property ShowOriginOverlay As Boolean
+            Get
+                Return _showOriginOverlay
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_showOriginOverlay, value)
+                Me.RaisePropertyChanged(NameOf(IsOriginOverlayVisible))
+            End Set
+        End Property
+
+        Public Property ShowSecondOverlay As Boolean
+            Get
+                Return _showSecondOverlay
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_showSecondOverlay, value)
+                Me.RaisePropertyChanged(NameOf(IsSecondOverlayVisible))
+            End Set
+        End Property
+
+        Public ReadOnly Property IsOriginOverlayVisible As Boolean
+            Get
+                Return _showOriginOverlay AndAlso _originOverlayBitmap IsNot Nothing
+            End Get
+        End Property
+
+        Public ReadOnly Property IsSecondOverlayVisible As Boolean
+            Get
+                Return _showSecondOverlay AndAlso _secondOverlayBitmap IsNot Nothing
+            End Get
+        End Property
+
+        ''' <summary>Deckkraft der Herkunfts- bzw. Gewichtskarte, ab Werk 65 Prozent.</summary>
+        Public Property OverlayOpacity As Double
+            Get
+                Return _overlayOpacity
+            End Get
+            Set(value As Double)
+                Me.RaiseAndSetIfChanged(_overlayOpacity, Math.Max(0.0, Math.Min(1.0, value)))
+            End Set
+        End Property
+
+        Public ReadOnly Property ToggleOriginOverlayCommand As ICommand
+        Public ReadOnly Property ToggleSecondOverlayCommand As ICommand
+
+        ''' <summary>Die Farbe der Aufnahme Nummer <paramref name="index"/> von <paramref name="count"/>:
+        ''' ein Farbkreis in der Reihenfolge der Liste, gleiche Saettigung und Helligkeit.</summary>
+        Public Shared Function MarkColorFor(index As Integer, count As Integer) As SkiaSharp.SKColor
+            Dim hue = If(count <= 0, 0.0, 360.0 * index / count)
+            Return HslToColor(hue, 0.75, 0.55)
+        End Function
+
+        ''' <summary>Farbton in Grad, Saettigung und Helligkeit 0 bis 1, nach der ueblichen Formel.</summary>
+        Private Shared Function HslToColor(hue As Double, saturation As Double, lightness As Double) As SkiaSharp.SKColor
+            Dim c = (1.0 - Math.Abs(2.0 * lightness - 1.0)) * saturation
+            Dim h = (hue Mod 360.0) / 60.0
+            Dim x = c * (1.0 - Math.Abs(h Mod 2.0 - 1.0))
+            Dim r, g, b As Double
+            Select Case CInt(Math.Floor(h))
+                Case 0 : r = c : g = x : b = 0
+                Case 1 : r = x : g = c : b = 0
+                Case 2 : r = 0 : g = c : b = x
+                Case 3 : r = 0 : g = x : b = c
+                Case 4 : r = x : g = 0 : b = c
+                Case Else : r = c : g = 0 : b = x
+            End Select
+            Dim m = lightness - c / 2.0
+            Return New SkiaSharp.SKColor(CByte(Math.Round((r + m) * 255)), CByte(Math.Round((g + m) * 255)), CByte(Math.Round((b + m) * 255)))
+        End Function
+
+        ''' <summary>Die Farben je Aufnahme in der Reihenfolge der Quellen (so nummeriert der Rechenkern
+        ''' die Karte), gefunden ueber den Pfad der Zeile.</summary>
+        Private Function MarkColorsByFrame(paths As IReadOnlyList(Of String)) As SkiaSharp.SKColor()
+            Dim colors(paths.Count - 1) As SkiaSharp.SKColor
+            For i = 0 To paths.Count - 1
+                Dim path = paths(i)
+                Dim row = Rows.FirstOrDefault(Function(r) String.Equals(r.Source.Path, path, StringComparison.Ordinal))
+                colors(i) = If(row Is Nothing, MarkColorFor(i, paths.Count), row.MarkColor)
+            Next
+            Return colors
+        End Function
+
+        ''' <summary>Das Ergebnis und seine beiden Ebenen: Karte in den Farben der Liste (ohne Aufnahme
+        ''' grau), bei HDR die bewegten Stellen in Rot, beim Fokusstapel das Fokus-Peaking des
+        ''' Ergebnisses. Auf einem Hintergrundfaden.</summary>
+        Friend Shared Function RenderResultLayers(dngPath As String, startRecipe As ImageAdjustments, map As MergeOriginMap,
+                                                  colors As SkiaSharp.SKColor(), focusStack As Boolean) As (Result As Bitmap, Origin As Bitmap, Second As Bitmap)
+            Dim adjustments = If(startRecipe?.Clone(), ImageAdjustments.ForUneditedRaw(dngPath))
+            Using rendered = ImageProcessor.RenderPreviewBitmap(dngPath, adjustments, ResultPreviewLongSide, preferReducedRawDecode:=True)
+                If rendered Is Nothing Then Return (Nothing, Nothing, Nothing)
+                Dim result = ImageProcessor.ToAvaloniaBitmap(rendered)
+                Dim origin As Bitmap = Nothing
+                Dim second As Bitmap = Nothing
+                If map IsNot Nothing Then
+                    Using originSk = BuildOriginLayer(map, colors)
+                        origin = ImageProcessor.ToAvaloniaBitmap(originSk)
+                    End Using
+                    If Not focusStack AndAlso map.HasGhosts Then
+                        Using ghostSk = BuildGhostLayer(map)
+                            second = ImageProcessor.ToAvaloniaBitmap(ghostSk)
+                        End Using
+                    End If
+                End If
+                If focusStack Then
+                    Using peaking = FocusPeakingService.Build(rendered)
+                        If peaking IsNot Nothing Then second = ImageProcessor.ToAvaloniaBitmap(peaking)
+                    End Using
+                End If
+                Return (result, origin, second)
+            End Using
+        End Function
+
+        ''' <summary>Die Karte als Bild in Zellgroesse, deckend; die Deckkraft setzt die Ansicht.</summary>
+        Friend Shared Function BuildOriginLayer(map As MergeOriginMap, colors As SkiaSharp.SKColor()) As SkiaSharp.SKBitmap
+            Dim bitmap As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(map.Width, map.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+            Dim none As New SkiaSharp.SKColor(128, 128, 128, 255)
+            Dim pixels(map.Width * map.Height - 1) As SkiaSharp.SKColor
+            For i = 0 To pixels.Length - 1
+                Dim o = map.Origin(i)
+                pixels(i) = If(o < colors.Length, colors(o), none)
+            Next
+            bitmap.Pixels = pixels
+            Return bitmap
+        End Function
+
+        ''' <summary>Die bewegten Stellen in Rot, sonst durchsichtig.</summary>
+        Friend Shared Function BuildGhostLayer(map As MergeOriginMap) As SkiaSharp.SKBitmap
+            Dim bitmap As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(map.Width, map.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+            Dim pixels(map.Width * map.Height - 1) As SkiaSharp.SKColor
+            For i = 0 To pixels.Length - 1
+                pixels(i) = If(map.Ghost(i) <> 0, FocusPeakingService.MarkColor, SkiaSharp.SKColors.Transparent)
+            Next
+            bitmap.Pixels = pixels
+            Return bitmap
+        End Function
+
         ''' <summary>Verwirft das gerechnete Ergebnis samt Zwischenordner.</summary>
         Private Sub DiscardResult()
+            OriginOverlayBitmap = Nothing
+            SecondOverlayBitmap = Nothing
             ResultBitmap = Nothing
             ResultPixelWidth = 0
             ResultPixelHeight = 0

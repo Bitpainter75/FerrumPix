@@ -14809,4 +14809,31 @@
   <data name="Weiterrechnen_ea53cae3" xml:space="preserve">
     <value>Keep going</value>
   </data>
+  <data name="Deckkraft_der_Karte_82f42943" xml:space="preserve">
+    <value>Map opacity</value>
+  </data>
+  <data name="Geistermaske_2dbbce8b" xml:space="preserve">
+    <value>Ghost mask</value>
+  </data>
+  <data name="Geistermaske_wo_Bewegung_erkannt_ist_und_das_Erg_9fe8723d" xml:space="preserve">
+    <value>Ghost mask: where movement was found and the result uses the reference shot, marked in red</value>
+  </data>
+  <data name="Gewichte_106d482c" xml:space="preserve">
+    <value>Weights</value>
+  </data>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
+    <value>Weights: which shot contributes most at each spot, in the colors of the list</value>
+  </data>
+  <data name="Herkunft_33644860" xml:space="preserve">
+    <value>Origin</value>
+  </data>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
+    <value>Origin: which shot is the sharpest at each spot, in the colors of the list</value>
+  </data>
+  <data name="PR_FEN_4949908e" xml:space="preserve">
+    <value>CHECK</value>
+  </data>
+  <data name="Sch_rfe_scharfe_Kanten_des_Ergebnisses_rot_marki_bbaedd54" xml:space="preserve">
+    <value>Sharpness: sharp edges of the result marked in red</value>
+  </data>
 </root>
