@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Controls.MaskComponentList">
+    <!-- Die Liste der Bestandteile einer Maske, gemeinsam fuer das Maskenpanel des Editors und die
+         Masken je Aufnahme der Arbeitsflaeche zum Zusammenfuegen. Die Befehle holt jede Zeile vom
+         DataContext dieses Steuerelements (er erbt den des Panels bzw. der Ansicht): beide
+         ViewModels bieten dieselben Befehle mit dem Index der Zeile an. -->
+    <ItemsControl x:Name="ComponentItems">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate>
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" Margin="0,1"
+                      AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
+                    <!-- Das Auge, wie an einer Ebenenzeile: ausgeschaltet bleibt der
+                         Bestandteil erhalten und zaehlt nur nicht mehr mit. Bis dahin
+                         gab es nur das Kreuz - wer wissen wollte, was ein Bestandteil
+                         beitraegt, musste ihn entfernen und neu anlegen. -->
+                    <ToggleButton Grid.Column="0"
+                                  Classes="ghost layer-eye"
+                                  Width="22" Height="22" Padding="0"
+                                  Margin="0,0,4,0"
+                                  IsChecked="{Binding IsComponentVisible, Mode=OneWay}"
+                                  Command="{Binding DataContext.ToggleMaskComponentVisibleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  CommandParameter="{Binding Index}"
+                                  ToolTip.Tip="Diesen Bestandteil ein- oder ausschalten">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eye.svg"
+                                       Width="18" Height="18" />
+                    </ToggleButton>
+                    <!-- Das Zeichen ist zugleich der Umschalter: hinzufuegen, abziehen,
+                         schneiden, und wieder von vorn. Der ERSTE Bestandteil hat
+                         keines - er setzt das Ergebnis, und ein Modus staende dort
+                         ohne Gegenueber. -->
+                    <Button Grid.Column="1"
+                            Classes="ghost"
+                            Width="22" Height="22" Padding="0"
+                            Margin="0,0,2,0"
+                            IsVisible="{Binding HasMode}"
+                            Command="{Binding DataContext.CycleMaskComponentModeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Index}"
+                            ToolTip.Tip="{Binding ModeHint}">
+                        <icons:SvgIcon Source="{Binding ModeIconSource}"
+                                       Width="18" Height="18"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                    <Button Grid.Column="2" Classes="ghost"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Padding="6,3"
+                            Classes.active="{Binding IsActive}"
+                            Command="{Binding DataContext.SelectMaskComponentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Index}"
+                            ToolTip.Tip="Diesen Bestandteil bedienen">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="{Binding IconSource}" Width="18" Height="18" />
+                            <TextBlock Text="{Binding KindLabel}"
+                                       FontSize="{DynamicResource FP.Font.Small}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <!-- Die Reihenfolge ist keine Anzeigefrage: der erste Bestandteil
+                         setzt das Ergebnis, jeder weitere wird darauf verrechnet. Wer
+                         einen abgezogenen nach oben holt, aendert damit das Bild. -->
+                    <Button Grid.Column="3"
+                            Classes="ghost"
+                            Width="22" Height="22" Padding="0"
+                            IsEnabled="{Binding CanMoveUp}"
+                            Command="{Binding DataContext.MoveMaskComponentUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Index}"
+                            ToolTip.Tip="Diesen Bestandteil nach oben">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-up.svg"
+                                       Width="18" Height="18"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Opacity="0.75" />
+                    </Button>
+                    <Button Grid.Column="4"
+                            Classes="ghost"
+                            Width="22" Height="22" Padding="0"
+                            IsEnabled="{Binding CanMoveDown}"
+                            Command="{Binding DataContext.MoveMaskComponentDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Index}"
+                            ToolTip.Tip="Diesen Bestandteil nach unten">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-down.svg"
+                                       Width="18" Height="18"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Opacity="0.75" />
+                    </Button>
+                    <!-- Dieselbe Darstellung wie die Suchlisten im Galeriebaum: ein
+                         kleines, zurueckhaltendes Kreuz statt eines Muelleimers. Der
+                         Muelleimer wog schwerer als die Zeile selbst. -->
+                    <Button Grid.Column="5"
+                            Classes="ghost"
+                            Width="22"
+                            Height="22"
+                            Padding="0"
+                            Margin="4,0,4,0"
+                            Command="{Binding DataContext.RemoveMaskComponentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Index}"
+                            ToolTip.Tip="Diesen Bestandteil entfernen">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/x.svg"
+                                       Width="12" Height="12"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Opacity="0.75" />
+                    </Button>
+                </Grid>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

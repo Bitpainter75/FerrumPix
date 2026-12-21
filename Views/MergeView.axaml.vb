@@ -6,6 +6,7 @@ Imports Avalonia.Input
 Imports Avalonia.Markup.Xaml
 Imports Avalonia.Media
 Imports Avalonia.Threading
+Imports FerrumPix.Controls
 Imports FerrumPix.Services
 Imports FerrumPix.ViewModels
 
@@ -39,6 +40,8 @@ Namespace Views
         Private _paintViewport As Control
         ''' <summary>Die Flaeche, auf der gerade eine Form (Verlauf, Rechteck, Lasso) gezogen wird.</summary>
         Private _shapeViewport As Control
+        ''' <summary>Die Flaeche, auf der gerade ein Griff eines Verlaufs gezogen wird.</summary>
+        Private _handleViewport As Control
 
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
@@ -89,7 +92,51 @@ Namespace Views
                 Case NameOf(MergeViewModel.ZoomFactor), NameOf(MergeViewModel.ViewCenterX), NameOf(MergeViewModel.ViewCenterY),
                      NameOf(MergeViewModel.ShotBitmap), NameOf(MergeViewModel.ResultBitmap), NameOf(MergeViewModel.Layout)
                     Dispatcher.UIThread.Post(AddressOf ApplyView, DispatcherPriority.Render)
+                Case NameOf(MergeViewModel.GradientGeometry)
+                    PositionGradientOverlays()
             End Select
+        End Sub
+
+        ''' <summary>Greifradius der Verlaufs-Griffe in Bildschirmpunkten, wie im Editor.</summary>
+        Private Const GradientSlopPixels As Double = 18.0
+
+        ''' <summary>Das Bild einer Flaeche, wie es nach Zoom und Verschieben auf dem Bildschirm liegt.</summary>
+        Private Function DisplayedRect(viewport As Control) As Rect?
+            Dim fitted = FittedRect(viewport, BitmapOf(viewport))
+            If Not fitted.HasValue OrElse _model Is Nothing Then Return Nothing
+            Dim r = fitted.Value
+            Dim z = _model.ZoomFactor
+            Dim cx = viewport.Bounds.Width / 2, cy = viewport.Bounds.Height / 2
+            Dim tx = -z * (_model.ViewCenterX - 0.5) * r.Width
+            Dim ty = -z * (_model.ViewCenterY - 0.5) * r.Height
+            Return New Rect(cx + z * (r.Left - cx) + tx, cy + z * (r.Top - cy) + ty, z * r.Width, z * r.Height)
+        End Function
+
+        ''' <summary>Legt Achse und Griffe des bedienten Verlaufs ueber beide Flaechen (die Geometrie in
+        ''' Prozent des Bildes kommt aus dem Modell), wie PositionGradientOverlay im Editor.</summary>
+        Private Sub PositionGradientOverlays()
+            For Each pair In {("MergeShotViewport", "MergeShotGradientOverlay"), ("MergeResultViewport", "MergeResultGradientOverlay")}
+                Dim viewport = Me.FindControl(Of Control)(pair.Item1)
+                Dim overlay = Me.FindControl(Of GradientMaskOverlayControl)(pair.Item2)
+                If viewport Is Nothing OrElse overlay Is Nothing Then Continue For
+                Dim geo = _model?.GradientGeometry
+                Dim rect = DisplayedRect(viewport)
+                If geo Is Nothing OrElse Not rect.HasValue OrElse rect.Value.Width <= 0 OrElse rect.Value.Height <= 0 Then
+                    overlay.IsVisible = False
+                    overlay.GeometryValues = Nothing
+                    Continue For
+                End If
+                Dim r = rect.Value
+                overlay.GeometryValues = New Double() {geo(0) / 100.0 * r.Width, geo(1) / 100.0 * r.Height,
+                                                       geo(2) / 100.0 * r.Width, geo(3) / 100.0 * r.Height,
+                                                       geo(4), geo(5), geo(6), geo(7)}
+                Canvas.SetLeft(overlay, r.Left)
+                Canvas.SetTop(overlay, r.Top)
+                overlay.Width = r.Width
+                overlay.Height = r.Height
+                overlay.IsVisible = True
+                overlay.InvalidateVisual()
+            Next
         End Sub
 
         ' ── Werkzeugleiste ────────────────────────────────────────────────────
@@ -146,6 +193,7 @@ Namespace Views
                 canvas.RenderTransformOrigin = RelativePoint.Center
                 canvas.RenderTransform = New MatrixTransform(Matrix.CreateScale(z, z) * Matrix.CreateTranslation(tx, ty))
             Next
+            PositionGradientOverlays()
         End Sub
 
         ''' <summary>Die Bildstelle unter einem Punkt der Flaeche, in Anteilen 0 bis 1; Nothing ohne Bild.</summary>
@@ -194,6 +242,22 @@ Namespace Views
             ' Maskenwerkzeug: Ziehen malt in die Maske der gewaehlten Aufnahme (beide Flaechen zeigen
             ' dieselben Bildstellen). Verschieben dann mit der mittleren Taste.
             Dim pointProps = e.GetCurrentPoint(viewport).Properties
+            ' Erst die Griffe des bedienten Verlaufs (Treffertest wie im Editor), dann eine neue Form.
+            If _model.GradientGeometry IsNot Nothing AndAlso pointProps.IsLeftButtonPressed AndAlso Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
+                Dim rect = DisplayedRect(viewport)
+                If rect.HasValue AndAlso rect.Value.Width > 0 AndAlso rect.Value.Height > 0 Then
+                    Dim p = e.GetPosition(viewport)
+                    Dim xPercent = (p.X - rect.Value.Left) / rect.Value.Width * 100.0
+                    Dim yPercent = (p.Y - rect.Value.Top) / rect.Value.Height * 100.0
+                    If _model.TryBeginGradientHandleDrag(xPercent, yPercent, GradientSlopPixels / rect.Value.Width * 100.0,
+                                                         GradientSlopPixels / rect.Value.Height * 100.0) Then
+                        _handleViewport = viewport
+                        e.Pointer.Capture(viewport)
+                        e.Handled = True
+                        Return
+                    End If
+                End If
+            End If
             If _model.IsMaskShapeActive AndAlso pointProps.IsLeftButtonPressed AndAlso Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
                 Dim origin = ImagePointAt(viewport, e.GetPosition(viewport))
                 If origin.HasValue AndAlso _model.BeginMaskShape(origin.Value.X, origin.Value.Y) Then
@@ -250,6 +314,10 @@ Namespace Views
                 Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
                 If point.HasValue Then _model.UpdateMaskShape(point.Value.X, point.Value.Y)
             End If
+            If _handleViewport Is viewport Then
+                Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
+                If point.HasValue Then _model.UpdateGradientHandleDrag(point.Value.X * 100.0, point.Value.Y * 100.0)
+            End If
             UpdateBrushMark(viewport, e)
             If _dragViewport Is viewport Then
                 Dim fitted = FittedRect(viewport, BitmapOf(viewport))
@@ -275,6 +343,12 @@ Namespace Views
                 _shapeViewport = Nothing
                 e.Pointer.Capture(Nothing)
                 _model?.EndMaskShape()
+                Return
+            End If
+            If _handleViewport IsNot Nothing Then
+                _handleViewport = Nothing
+                e.Pointer.Capture(Nothing)
+                _model?.EndGradientHandleDrag()
                 Return
             End If
             If _dragViewport Is Nothing Then Return

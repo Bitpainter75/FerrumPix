@@ -44,15 +44,24 @@ Namespace Services
 
         Private Shared Function Gradient(kind As String, startX As Double, startY As Double, endX As Double, endY As Double,
                                          radiusRatio As Double, featherPercent As Double, width As Integer, height As Integer) As Single()
-            Dim mask As New ImageMask With {
-                .SourceWidthPixels = width, .SourceHeightPixels = height,
-                .Kind = kind,
-                .GradientStartXPercent = startX * 100.0, .GradientStartYPercent = startY * 100.0,
-                .GradientEndXPercent = endX * 100.0, .GradientEndYPercent = endY * 100.0,
-                .GradientRadiusRatio = radiusRatio, .GradientFeatherPercent = featherPercent}
+            Dim mask As New ImageMask With {.SourceWidthPixels = width, .SourceHeightPixels = height}
+            mask.AddComponent(GradientComponent(kind, startX, startY, endX, endY, "Add", radiusRatio, featherPercent))
             Using raster = ImageProcessor.BuildCombinedMaskRaster(mask, width, height)
                 Return ToValues(raster, width, height)
             End Using
+        End Function
+
+        ''' <summary>Ein Verlauf als Bestandteil einer Maske des Editors ("Linear" oder "Radial", Punkte in
+        ''' Anteilen des Bildes): er bleibt Geometrie und laesst sich ueber seine Griffe nachstellen.</summary>
+        Public Shared Function GradientComponent(kind As String, startX As Double, startY As Double, endX As Double, endY As Double,
+                                                 mode As String,
+                                                 Optional radiusRatio As Double = 1.0,
+                                                 Optional featherPercent As Double = DefaultGradientFeatherPercent) As MaskComponent
+            Return New MaskComponent With {
+                .Kind = kind, .Mode = If(mode, "Add"),
+                .GradientStartXPercent = startX * 100.0, .GradientStartYPercent = startY * 100.0,
+                .GradientEndXPercent = endX * 100.0, .GradientEndYPercent = endY * 100.0,
+                .GradientRadiusRatio = radiusRatio, .GradientFeatherPercent = featherPercent}
         End Function
 
         ''' <summary>Gefuelltes Vieleck (Lasso) aus Punkten in Anteilen des Bildes.</summary>

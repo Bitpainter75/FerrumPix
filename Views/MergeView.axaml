@@ -349,6 +349,10 @@
                                    IsVisible="{Binding IsMaskOverlayVisible}" IsHitTestVisible="False" />
                         </Panel>
                         <Canvas IsHitTestVisible="False">
+                            <!-- Achse und Griffe des bedienten Verlaufs, dasselbe Steuerelement wie im Editor;
+                                 gesetzt in MergeView.PositionGradientOverlays, ausserhalb des Zooms, damit die
+                                 Griffe ihre Groesse behalten. -->
+                            <icons:GradientMaskOverlayControl x:Name="MergeShotGradientOverlay" IsVisible="False" />
                             <Ellipse x:Name="MergeShotBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />
                         </Canvas>
                     </Panel>
@@ -392,6 +396,7 @@
                         <!-- Der Zeiger zeigt die Farbe der Aufnahme unter ihm, solange die Karte oder die
                              Pipette an ist (OnViewportPointerMoved). -->
                         <Canvas IsHitTestVisible="False">
+                            <icons:GradientMaskOverlayControl x:Name="MergeResultGradientOverlay" IsVisible="False" />
                             <Ellipse x:Name="MergeCursorMark" Width="18" Height="18"
                                      StrokeThickness="2" Stroke="White" IsVisible="False" />
                             <Ellipse x:Name="MergeResultBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />
@@ -525,8 +530,18 @@
                             IsVisible="{Binding IsMaskToolActive}" IsEnabled="{Binding IsIdle}">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Maske der gewählten Aufnahme" FontWeight="SemiBold" />
-                            <!-- Verknuepfung des naechsten Bestandteils wie im Editor; der Pinsel malt immer
-                                 hinzu, der Radierer zieht ab. -->
+                            <!-- Die Bestandteile der Maske, dieselbe Liste wie im Maskenpanel des Editors
+                                 (Controls/MaskComponentList): Auge, Verknuepfung, Reihenfolge, entfernen; die
+                                 angeklickte Zeile ist die bediente (Pinsel malt hinein, ein Verlauf zeigt seine
+                                 Griffe). -->
+                            <StackPanel x:Name="MergeMaskComponents" Spacing="4" IsVisible="{Binding HasMaskComponents}">
+                                <TextBlock Text="Bestandteile"
+                                           Foreground="{DynamicResource FP.Text.Secondary}"
+                                           FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:MaskComponentList Rows="{Binding MaskComponentRows}" />
+                            </StackPanel>
+                            <!-- Verknuepfung des naechsten Bestandteils wie im Editor; der Pinsel malt in den
+                                 bedienten Bestandteil, der Radierer nimmt aus ihm. -->
                             <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding !IsMaskPaintActive}">
                                 <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Add"
                                              IsChecked="{Binding IsCombineAdd, Mode=OneWay}">

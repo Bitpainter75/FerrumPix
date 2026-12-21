@@ -446,6 +446,64 @@ Namespace Services
             ExtraComponents = list.Skip(1).ToList()
         End Sub
 
+        ''' <summary>Der Bestandteil an dieser Stelle der ANGEZEIGTEN Liste.
+        '''
+        ''' Gezaehlt wird wie in <see cref="GetComponents"/> und nicht mit <c>index - 1</c> auf die
+        ''' Zusatzliste: der erste Platz gehoert dem primaeren Bestandteil nur, wenn er ueberhaupt
+        ''' etwas traegt, und leere Eintraege der Zusatzliste zaehlen gar nicht mit.
+        '''
+        ''' NOTHING mit <paramref name="isPrimary"/>=True heisst "der erste Bestandteil" - der hat
+        ''' keine eigene Instanz, seine Felder liegen an der Maske selbst.</summary>
+        Public Function ComponentAt(index As Integer, ByRef isPrimary As Boolean) As MaskComponent
+            isPrimary = False
+            If index < 0 Then Return Nothing
+            Dim position = 0
+            If HasPrimaryComponent Then
+                If index = 0 Then
+                    isPrimary = True
+                    Return Nothing
+                End If
+                position = 1
+            End If
+            If ExtraComponents Is Nothing Then Return Nothing
+            For Each c In ExtraComponents
+                If c Is Nothing Then Continue For
+                If position = index Then Return c
+                position += 1
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Schaltet einen Bestandteil aus oder wieder ein; er bleibt erhalten. False, wenn
+        ''' es an der Stelle keinen gibt.</summary>
+        Public Function ToggleComponentVisible(index As Integer) As Boolean
+            Dim isPrimary = False
+            Dim target = ComponentAt(index, isPrimary)
+            If isPrimary Then
+                PrimaryVisible = Not PrimaryVisible
+                Return True
+            End If
+            If target Is Nothing Then Return False
+            target.IsVisible = Not target.IsVisible
+            Return True
+        End Function
+
+        ''' <summary>Verschiebt einen Bestandteil von <paramref name="index"/> nach
+        ''' <paramref name="target"/>. Wer auf Platz eins landet, verliert seinen Modus (dort gibt es
+        ''' nichts, worauf man rechnen koennte); der bisher erste bekommt beim Abrutschen
+        ''' "Hinzufuegen". False, wenn eine der Stellen nicht existiert.</summary>
+        Public Function MoveComponent(index As Integer, target As Integer) As Boolean
+            Dim components = GetComponents()
+            If index < 0 OrElse index >= components.Count Then Return False
+            If target < 0 OrElse target >= components.Count Then Return False
+            Dim moved = components(index)
+            components.RemoveAt(index)
+            components.Insert(target, moved)
+            SetPrimaryFromComponent(components(0))
+            ExtraComponents = components.Skip(1).ToList()
+            Return True
+        End Function
+
         Public Function Clone() As ImageMask
             Dim copy = New ImageMask With {
                 .Id = Id, .Name = Name,
@@ -692,6 +750,16 @@ Namespace Services
                 Return BrushRight > BrushLeft AndAlso BrushBottom > BrushTop AndAlso HasBrushCorrectionData
             End Get
         End Property
+
+        ''' <summary>Der naechste Verknuepfungsmodus im Umlauf: hinzufuegen, abziehen, schneiden, und
+        ''' wieder von vorn.</summary>
+        Public Shared Function NextMode(mode As String) As String
+            Select Case If(mode, "").Trim().ToLowerInvariant()
+                Case "subtract" : Return "Intersect"
+                Case "intersect" : Return "Add"
+                Case Else : Return "Subtract"
+            End Select
+        End Function
 
         Public Function Clone() As MaskComponent
             Dim copy = New MaskComponent With {

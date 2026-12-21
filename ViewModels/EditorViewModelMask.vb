@@ -2699,41 +2699,18 @@ Namespace ViewModels
             Dim target = MaskComponentAt(m, index, isPrimary)
             If Not isPrimary AndAlso target Is Nothing Then Return
             PushUndo(CombineHistoryLabel("Maskenteil", "Sichtbarkeit"))
-            If isPrimary Then
-                m.PrimaryVisible = Not m.PrimaryVisible
-            Else
-                target.IsVisible = Not target.IsVisible
-            End If
+            m.ToggleComponentVisible(index)
             AfterMaskComponentChange(m)
         End Sub
 
-        ''' <summary>Der Bestandteil an dieser Stelle der ANGEZEIGTEN Liste.
-        '''
-        ''' Gezaehlt wird wie in <see cref="ImageMask.GetComponents"/> und nicht mit
-        ''' <c>index - 1</c> auf die Zusatzliste: der erste Platz gehoert dem primaeren Bestandteil
-        ''' nur, wenn er ueberhaupt etwas traegt, und leere Eintraege der Zusatzliste zaehlen gar
-        ''' nicht mit. Die alte Rechnung stimmte nur, solange beides zutraf.
-        '''
-        ''' NOTHING mit <paramref name="isPrimary"/>=True heisst "der erste Bestandteil" - der hat
-        ''' keine eigene Instanz, seine Felder liegen an der Maske selbst.</summary>
+        ''' <summary>Der Bestandteil an dieser Stelle der ANGEZEIGTEN Liste; gezaehlt wird in
+        ''' <see cref="ImageMask.ComponentAt"/> (dieselbe Zaehlung nutzt die Arbeitsflaeche zum
+        ''' Zusammenfuegen). NOTHING mit <paramref name="isPrimary"/>=True heisst "der erste
+        ''' Bestandteil".</summary>
         Private Shared Function MaskComponentAt(m As ImageMask, index As Integer, ByRef isPrimary As Boolean) As MaskComponent
             isPrimary = False
-            If m Is Nothing OrElse index < 0 Then Return Nothing
-            Dim position = 0
-            If m.HasPrimaryComponent Then
-                If index = 0 Then
-                    isPrimary = True
-                    Return Nothing
-                End If
-                position = 1
-            End If
-            If m.ExtraComponents Is Nothing Then Return Nothing
-            For Each c In m.ExtraComponents
-                If c Is Nothing Then Continue For
-                If position = index Then Return c
-                position += 1
-            Next
-            Return Nothing
+            If m Is Nothing Then Return Nothing
+            Return m.ComponentAt(index, isPrimary)
         End Function
 
         ''' <summary>Der gemeinsame Abschluss jeder Änderung an der Bestandteilliste: Liste neu
@@ -2772,11 +2749,7 @@ Namespace ViewModels
             If index < 0 OrElse index >= components.Count Then Return
             If target < 0 OrElse target >= components.Count Then Return
             PushUndo(LocalizationService.T("Maskenteil verschoben"))
-            Dim moved = components(index)
-            components.RemoveAt(index)
-            components.Insert(target, moved)
-            m.SetPrimaryFromComponent(components(0))
-            m.ExtraComponents = components.Skip(1).ToList()
+            m.MoveComponent(index, target)
             If _activeMaskComponentIndex = index Then
                 _activeMaskComponentIndex = target
             ElseIf _activeMaskComponentIndex = target Then
@@ -2798,11 +2771,7 @@ Namespace ViewModels
             Dim c = MaskComponentAt(m, index, isPrimary)
             If c Is Nothing Then Return
             PushUndo(LocalizationService.T("Maskenteil geändert"))
-            Select Case If(c.Mode, "").Trim().ToLowerInvariant()
-                Case "subtract" : c.Mode = "Intersect"
-                Case "intersect" : c.Mode = "Add"
-                Case Else : c.Mode = "Subtract"
-            End Select
+            c.Mode = MaskComponent.NextMode(c.Mode)
             TraceMask(Function() $"Bestandteil {index} steht jetzt auf {c.Mode}: {MaskTrace(m.Id)}")
             AfterMaskComponentChange(m)
         End Sub
@@ -3442,31 +3411,9 @@ Namespace ViewModels
             If component Is Nothing OrElse Not component.IsGradient Then Return False
             Dim geo = GradientGeometry
             If geo Is Nothing Then Return False
-            Dim handle = -1
-            If Math.Abs(xPercent - geo(2)) <= slopXPercent AndAlso Math.Abs(yPercent - geo(3)) <= slopYPercent Then
-                handle = 1
-            ElseIf Math.Abs(xPercent - geo(0)) <= slopXPercent AndAlso Math.Abs(yPercent - geo(1)) <= slopYPercent Then
-                ' Der Startpunkt gewinnt NICHT gegen den Endpunkt: bei einem ganz kurzen Verlauf
-                ' liegen beide fast aufeinander, und der Endpunkt ist der, den man dann meint.
-                handle = 0
-            ElseIf IsOnSqueezeHandle(geo, xPercent, yPercent, slopXPercent, slopYPercent) Then
-                ' VOR der inneren Ellipse pruefen: der Griff liegt auf der aeusseren, und bei
-                ' schmalem Uebergang liegen beide dicht beieinander - dann meint man den Griff.
-                handle = 4
-            ElseIf IsOnInnerEllipse(geo, xPercent, yPercent, slopXPercent, slopYPercent) Then
-                handle = 3
-            ElseIf IsOnTransitionLine(geo, xPercent, yPercent, slopXPercent, slopYPercent) Then
-                ' VOR der Achse pruefen: die Striche liegen auf ihr, sonst gewaenne immer das
-                ' Verschieben des ganzen Verlaufs und der Uebergang waere nie greifbar.
-                handle = 3
-            ElseIf IsOnGradientAxis(geo, xPercent, yPercent, slopXPercent, slopYPercent) Then
-                handle = 2
-            ElseIf IsInGradientArea(geo, xPercent, yPercent, slopXPercent, slopYPercent) Then
-                ' Innerhalb der Maske ziehen VERSCHIEBT sie. Vorher legte jeder Zug daneben einen
-                ' neuen Verlauf an - der bestehende war dann nur noch ueber die Achse zu fassen,
-                ' einen Strich von wenigen Pixeln Breite.
-                handle = 2
-            End If
+            ' Welcher Griff getroffen ist, entscheidet die gemeinsame Geometrie (auch die
+            ' Arbeitsflaeche zum Zusammenfuegen fasst ihre Verlaeufe damit an).
+            Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent)
             If handle < 0 Then Return False
             RevealSelectionOverlay()
             PushUndo(LocalizationService.T("Verlauf geändert"))
@@ -3488,157 +3435,6 @@ Namespace ViewModels
             Return True
         End Function
 
-
-
-
-        ''' <summary>Liegt der Punkt INNERHALB der Maske? Beim radialen Verlauf heisst das: in der
-        ''' aeusseren Ellipse. Beim linearen gibt es keine geschlossene Flaeche - er reicht ueber
-        ''' das ganze Bild -, deshalb gilt dort das BAND zwischen den beiden Uebergangsstrichen:
-        ''' das ist der Bereich, den das Overlay als "der Verlauf" zeigt. Wer weiter draussen zieht,
-        ''' meint einen neuen Verlauf, nicht diesen.</summary>
-        Private Shared Function IsInGradientArea(geo As Double(), xPercent As Double, yPercent As Double,
-                                                     slopXPercent As Double, slopYPercent As Double) As Boolean
-            If geo Is Nothing OrElse geo.Length < 7 Then Return False
-            If geo(6) > 0.5 Then
-                Dim laenge As Double
-                Dim r = EllipsenRadiusNormiert(geo, xPercent, yPercent, slopXPercent, slopYPercent, laenge)
-                Return r >= 0.0 AndAlso r <= 1.0
-            End If
-            Dim ax = geo(0), ay = geo(1), bx = geo(2), by = geo(3)
-            Dim dx = bx - ax, dy = by - ay
-            Dim len2 = dx * dx + dy * dy
-            If len2 < 0.000001 Then Return False
-            Dim mx = (ax + bx) / 2.0, my = (ay + by) / 2.0
-            Dim t = ((xPercent - mx) * dx + (yPercent - my) * dy) / len2
-            Return Math.Abs(t) <= Math.Max(0.02, Math.Min(100.0, geo(5)) / 200.0)
-        End Function
-        ''' <summary>Normierter Ellipsenradius des Punktes: 1 = auf der Aussenkante, 0 = im
-        ''' Mittelpunkt. Gerechnet wird in SLOP-EINHEITEN (beide Achsen durch ihre eigene Toleranz
-        ''' geteilt) - Prozent auf einer 3:2-Kante sind in X und Y verschieden lang, und eine
-        ''' Ellipsenrechnung in solchen Koordinaten waere schief. Eine Laengeneinheit entspricht
-        ''' danach genau der Greiftoleranz.</summary>
-        Private Shared Function EllipsenRadiusNormiert(geo As Double(), xPercent As Double, yPercent As Double,
-                                                       slopXPercent As Double, slopYPercent As Double,
-                                                       ByRef laengeSkaliert As Double) As Double
-            laengeSkaliert = 0.0
-            If slopXPercent <= 0.0 OrElse slopYPercent <= 0.0 Then Return -1.0
-            Dim ax = geo(0) / slopXPercent, ay = geo(1) / slopYPercent
-            Dim bx = geo(2) / slopXPercent, by = geo(3) / slopYPercent
-            Dim px = xPercent / slopXPercent, py = yPercent / slopYPercent
-            Dim dx = bx - ax, dy = by - ay
-            Dim laenge = Math.Sqrt(dx * dx + dy * dy)
-            If laenge < 0.0001 Then Return -1.0
-            laengeSkaliert = laenge
-            Dim ex = dx / laenge, ey = dy / laenge
-            Dim vx = px - ax, vy = py - ay
-            Dim u = vx * ex + vy * ey
-            Dim v = -vx * ey + vy * ex
-            Dim halbNeben = Math.Max(0.05, geo(4)) * laenge
-            Return Math.Sqrt((u / laenge) * (u / laenge) + (v / halbNeben) * (v / halbNeben))
-        End Function
-
-        ''' <summary>Der Griff fuer die STAUCHUNG: er sitzt auf der Ellipse quer zur Achse, dort wo
-        ''' die zweite Halbachse endet. Rueckgabe in Prozentkoordinaten, Nothing wenn es ihn nicht
-        ''' gibt (kein radialer Verlauf oder Achse zu kurz).
-        '''
-        ''' Gerechnet wird im NORMIERTEN Raum: Prozent-x und Prozent-y beziehen sich auf
-        ''' verschiedene Pixelmasse, ein "senkrecht" in Prozent waere im Bild schief. Denselben
-        ''' Massstab benutzen Trefferpruefung und Zeichnung, sonst springt der Griff beim
-        ''' Anfassen.</summary>
-        Friend Shared Function SqueezeHandle(geo As Double(), slopXPercent As Double, slopYPercent As Double) _
-                                               As Double()
-            If geo Is Nothing OrElse geo.Length < 7 OrElse geo(6) <= 0.5 Then Return Nothing
-            If slopXPercent <= 0.0 OrElse slopYPercent <= 0.0 Then Return Nothing
-            Dim ax = geo(0) / slopXPercent, ay = geo(1) / slopYPercent
-            Dim bx = geo(2) / slopXPercent, by = geo(3) / slopYPercent
-            Dim dx = bx - ax, dy = by - ay
-            Dim laenge = Math.Sqrt(dx * dx + dy * dy)
-            If laenge < 0.0001 Then Return Nothing
-            Dim ex = dx / laenge, ey = dy / laenge
-            ' Senkrecht zur Achse, Laenge gleich der zweiten Halbachse.
-            Dim halbNeben = Math.Max(0.05, geo(4)) * laenge
-            Dim px = ax - ey * halbNeben
-            Dim py = ay + ex * halbNeben
-            Return New Double() {px * slopXPercent, py * slopYPercent}
-        End Function
-
-        Private Shared Function IsOnSqueezeHandle(geo As Double(), xPercent As Double, yPercent As Double,
-                                                      slopXPercent As Double, slopYPercent As Double) As Boolean
-            Dim g = SqueezeHandle(geo, slopXPercent, slopYPercent)
-            If g Is Nothing Then Return False
-            Return Math.Abs(xPercent - g(0)) <= slopXPercent AndAlso Math.Abs(yPercent - g(1)) <= slopYPercent
-        End Function
-
-        ''' <summary>Die Stauchung, die sich aus einer Zeigerposition ergibt: der Abstand QUER zur
-        ''' Achse, gemessen in Vielfachen der Achsenlaenge. Geklemmt auf denselben Bereich wie der
-        ''' Regler - sonst liesse sich mit der Maus etwas einstellen, das der Regler nicht anzeigen
-        ''' kann.</summary>
-        Friend Shared Function SqueezeFromPointer(geo As Double(), xPercent As Double, yPercent As Double,
-                                                  slopXPercent As Double, slopYPercent As Double) As Double
-            If geo Is Nothing OrElse geo.Length < 7 Then Return -1.0
-            If slopXPercent <= 0.0 OrElse slopYPercent <= 0.0 Then Return -1.0
-            Dim ax = geo(0) / slopXPercent, ay = geo(1) / slopYPercent
-            Dim bx = geo(2) / slopXPercent, by = geo(3) / slopYPercent
-            Dim dx = bx - ax, dy = by - ay
-            Dim laenge = Math.Sqrt(dx * dx + dy * dy)
-            If laenge < 0.0001 Then Return -1.0
-            Dim ex = dx / laenge, ey = dy / laenge
-            Dim vx = xPercent / slopXPercent - ax, vy = yPercent / slopYPercent - ay
-            Dim quer = Math.Abs(-vx * ey + vy * ex)
-            Return Math.Max(0.05, Math.Min(4.0, quer / laenge))
-        End Function
-
-        ''' <summary>Liegt der Punkt auf der INNEREN Ellipse des radialen Verlaufs - der Grenze, ab
-        ''' der die Deckung abfaellt? Sie sitzt beim normierten Radius (1 - Uebergang/100), genau
-        ''' dort, wo das Overlay sie zeichnet. Unter 0,02 zeichnet das Overlay sie nicht mehr, dann
-        ''' gibt es auch nichts zu greifen.</summary>
-        Private Shared Function IsOnInnerEllipse(geo As Double(), xPercent As Double, yPercent As Double,
-                                                     slopXPercent As Double, slopYPercent As Double) As Boolean
-            If geo Is Nothing OrElse geo.Length < 7 OrElse geo(6) <= 0.5 Then Return False
-            Dim inner = 1.0 - Math.Max(0.0, Math.Min(100.0, geo(5))) / 100.0
-            If inner <= 0.02 Then Return False
-            Dim laenge As Double
-            Dim r = EllipsenRadiusNormiert(geo, xPercent, yPercent, slopXPercent, slopYPercent, laenge)
-            If r < 0.0 Then Return False
-            Return Math.Abs(r - inner) * laenge <= 1.0
-        End Function
-        ''' <summary>Liegt der Punkt auf einem der beiden Uebergangsstriche? Die sitzen auf der Achse
-        ''' bei plusminus (Achsenlaenge mal Uebergang/200) um die Mitte - genau dort, wo sie das
-        ''' Overlay zeichnet. NUR beim linearen Verlauf: der radiale zeigt statt der Striche eine
-        ''' innere Ellipse, die eine eigene Trefferpruefung braeuchte.</summary>
-        Private Shared Function IsOnTransitionLine(geo As Double(), xPercent As Double, yPercent As Double,
-                                                       slopXPercent As Double, slopYPercent As Double) As Boolean
-            If geo Is Nothing OrElse geo.Length < 7 OrElse geo(6) > 0.5 Then Return False
-            Dim ax = geo(0), ay = geo(1), bx = geo(2), by = geo(3)
-            Dim dx = bx - ax, dy = by - ay
-            If dx * dx + dy * dy < 0.000001 Then Return False
-            Dim mx = (ax + bx) / 2.0, my = (ay + by) / 2.0
-            Dim share = Math.Max(0.0, Math.Min(1.0, geo(5) / 100.0)) / 2.0
-            For Each vorzeichen In New Double() {-1.0, 1.0}
-                Dim px = mx + dx * share * vorzeichen
-                Dim py = my + dy * share * vorzeichen
-                If Math.Abs(xPercent - px) <= slopXPercent AndAlso Math.Abs(yPercent - py) <= slopYPercent Then Return True
-            Next
-            Return False
-        End Function
-        ''' <summary>Liegt der Punkt auf der Verbindungslinie der beiden Griffe? Dann fasst man den
-        ''' Verlauf als Ganzes an.</summary>
-        Private Shared Function IsOnGradientAxis(geo As Double(), xPercent As Double, yPercent As Double,
-                                                    slopXPercent As Double, slopYPercent As Double) As Boolean
-            Dim ax = geo(0), ay = geo(1), bx = geo(2), by = geo(3)
-            Dim dx = bx - ax, dy = by - ay
-            Dim len2 = dx * dx + dy * dy
-            If len2 < 0.000001 Then Return False
-            Dim t = ((xPercent - ax) * dx + (yPercent - ay) * dy) / len2
-            If t < 0.0 OrElse t > 1.0 Then Return False
-            Dim px = ax + dx * t, py = ay + dy * t
-            ' Die Toleranz ist in X und Y verschieden gross (Prozent auf verschiedenen Kanten),
-            ' deshalb wird der Abstand vor dem Vergleich auf sie normiert.
-            Dim nx = (xPercent - px) / Math.Max(0.0001, slopXPercent)
-            Dim ny = (yPercent - py) / Math.Max(0.0001, slopYPercent)
-            Return nx * nx + ny * ny <= 1.0
-        End Function
-
         ''' <summary>Zieht den angefassten Griff. Ohne Griff (frisch aufgezogener Verlauf) wandert der
         ''' Endpunkt - das ist derselbe Weg wie beim Aufziehen.</summary>
         Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double, rasten As Boolean)
@@ -3657,38 +3453,30 @@ Namespace ViewModels
                 ' Stauchung: der Abstand des Zeigers QUER zur Achse ist die zweite Halbachse.
                 Dim geoS = GradientGeometry
                 If geoS Is Nothing Then Return
-                Dim neu = SqueezeFromPointer(geoS, xPercent, yPercent, _gradientSlopX, _gradientSlopY)
-                If neu < 0.0 Then Return
-                If rasten Then neu = Math.Round(neu * 20.0) / 20.0
-                component.GradientRadiusRatio = neu
-                _gradientRadiusRatio = neu
+                Dim squeeze = MaskGradientHandles.SqueezeFromPointer(geoS, xPercent, yPercent, _gradientSlopX, _gradientSlopY)
+                If squeeze < 0.0 Then Return
+                If rasten Then squeeze = Math.Round(squeeze * 20.0) / 20.0
+                component.GradientRadiusRatio = squeeze
+                _gradientRadiusRatio = squeeze
                 Me.RaisePropertyChanged(NameOf(GradientRadiusRatio))
             ElseIf _gradientHandle = 3 AndAlso component.IsRadialGradient Then
-                ' Innere Ellipse: der normierte Radius des Zeigers IST die innere Grenze. Umkehrung
-                ' der Zeichnung (innen = 1 - Uebergang/100).
+                ' Innere Ellipse: der normierte Radius des Zeigers IST die innere Grenze
+                ' (MaskGradientHandles.RadialTransitionFromPointer).
                 Dim geoR = GradientGeometry
                 If geoR Is Nothing Then Return
-                Dim laengeR As Double
-                Dim rR = EllipsenRadiusNormiert(geoR, xPercent, yPercent, _gradientSlopX, _gradientSlopY, laengeR)
-                If rR < 0.0 Then Return
-                component.GradientFeatherPercent = Math.Max(2.0, Math.Min(100.0, (1.0 - Math.Max(0.02, Math.Min(0.98, rR))) * 100.0))
+                Dim transition = MaskGradientHandles.RadialTransitionFromPointer(geoR, xPercent, yPercent, _gradientSlopX, _gradientSlopY)
+                If transition < 0.0 Then Return
+                component.GradientFeatherPercent = transition
                 _gradientFeatherPercent = component.GradientFeatherPercent
                 Me.RaisePropertyChanged(NameOf(GradientFeatherPercent))
             ElseIf _gradientHandle = 3 Then
                 ' Uebergangsstrich: der Abstand des Zeigers von der Achsenmitte ENTLANG der Achse
-                ' bestimmt die Breite. Umkehrung der Zeichnung (Strich bei Anteil Uebergang/200):
-                ' Uebergang = Anteil mal 200. Verhaeltnisse entlang einer Geraden bleiben bei
-                ' Drehung/Zuschnitt erhalten, deshalb darf das im ANZEIGERAUM gerechnet werden.
+                ' bestimmt die Breite (MaskGradientHandles.LinearTransitionFromPointer).
                 Dim geo = GradientGeometry
                 If geo Is Nothing Then Return
-                Dim dx = geo(2) - geo(0), dy = geo(3) - geo(1)
-                Dim len2 = dx * dx + dy * dy
-                If len2 < 0.000001 Then Return
-                Dim mx = (geo(0) + geo(2)) / 2.0, my = (geo(1) + geo(3)) / 2.0
-                Dim t = ((xPercent - mx) * dx + (yPercent - my) * dy) / len2
-                ' Untergrenze 2 statt 0: bei 0 faellt die Rampe auf eine harte Kante zusammen, und
-                ' die beiden Striche lägen aufeinander - der Uebergang waere nicht mehr zu fassen.
-                component.GradientFeatherPercent = Math.Max(2.0, Math.Min(100.0, Math.Abs(t) * 200.0))
+                Dim transition = MaskGradientHandles.LinearTransitionFromPointer(geo, xPercent, yPercent)
+                If transition < 0.0 Then Return
+                component.GradientFeatherPercent = transition
                 _gradientFeatherPercent = component.GradientFeatherPercent
                 Me.RaisePropertyChanged(NameOf(GradientFeatherPercent))
             ElseIf _gradientHandle = 2 Then

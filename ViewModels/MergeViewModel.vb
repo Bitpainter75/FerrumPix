@@ -147,8 +147,17 @@ Namespace ViewModels
         Private _maskEffect As MergeMaskEffect = MergeMaskEffect.Prefer
         Private _maskStrength As Double = 1.0
 
-        ''' <summary>Die Maske dieser Aufnahme (Stufe V4), Nothing ohne. Die Ansicht malt hinein; ein Lauf
-        ''' bekommt eine Kopie.</summary>
+        ''' <summary>Woraus die Maske besteht: eine Maske des Editors mit ihren Bestandteilen (Verlaeufe
+        ''' mit Griffen, gemalte und gerechnete Raster) auf dem Raster der Maske; Nothing ohne. Gerastert
+        ''' ergibt sie <see cref="Mask"/>.</summary>
+        Public Property Shape As ImageMask
+
+        ''' <summary>Der bediente Bestandteil von <see cref="Shape"/>; ausserhalb der Liste gilt der letzte,
+        ''' wie im Editor.</summary>
+        Public Property ActiveComponentIndex As Integer = -1
+
+        ''' <summary>Die Maske dieser Aufnahme (Stufe V4) als Raster, Nothing ohne. Sie entsteht aus
+        ''' <see cref="Shape"/>; ein Lauf bekommt eine Kopie.</summary>
         Public Property Mask As MergeShotMask
             Get
                 Return _mask
@@ -274,6 +283,9 @@ Namespace ViewModels
         Friend Property Reference As String = ""
         Friend Property Included As New HashSet(Of String)(StringComparer.Ordinal)
         Friend Property Masks As New Dictionary(Of String, MergeShotMask)(StringComparer.Ordinal)
+        ''' <summary>Die Bestandteile der Masken je Pfad, damit Verlaeufe nach dem Zurueckholen ihre Griffe
+        ''' behalten.</summary>
+        Friend Property Shapes As New Dictionary(Of String, ImageMask)(StringComparer.Ordinal)
         Friend Property Blend As FocusBlendMethod
         Friend Property RemoveGhosts As Boolean
 
@@ -408,6 +420,13 @@ Namespace ViewModels
             UndoMaskCommand = ReactiveCommand.Create(Sub() UndoMask())
             SetMaskEffectCommand = ReactiveCommand.Create(Of String)(Sub(name) SetMaskEffect(name))
             SetMaskToolCommand = ReactiveCommand.Create(Of String)(Sub(name) ToggleMaskTool(name))
+            ' Dieselben Befehle wie im Editor: die gemeinsame Liste (Controls/MaskComponentList) ruft sie.
+            SelectMaskComponentCommand = ReactiveCommand.Create(Of Integer)(Sub(index) SelectMaskComponent(index))
+            RemoveMaskComponentCommand = ReactiveCommand.Create(Of Integer)(Sub(index) RemoveMaskComponent(index))
+            ToggleMaskComponentVisibleCommand = ReactiveCommand.Create(Of Integer)(Sub(index) ToggleMaskComponentVisible(index))
+            MoveMaskComponentUpCommand = ReactiveCommand.Create(Of Integer)(Sub(index) MoveMaskComponent(index, -1))
+            MoveMaskComponentDownCommand = ReactiveCommand.Create(Of Integer)(Sub(index) MoveMaskComponent(index, 1))
+            CycleMaskComponentModeCommand = ReactiveCommand.Create(Of Integer)(Sub(index) CycleMaskComponentMode(index))
             RestoreCheckpointCommand = ReactiveCommand.Create(Of MergeCheckpoint)(Sub(checkpoint) RestoreCheckpoint(checkpoint))
             SetMaskCombineModeCommand = ReactiveCommand.Create(Of String)(Sub(name) MaskCombineMode = name)
             ApplySubjectCommand = ReactiveCommand.Create(Sub() StartContentMask("Subject"))
@@ -632,6 +651,8 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_selectedRow, value)
                 Me.RaisePropertyChanged(NameOf(ShotCaption))
                 RaiseSelectedMaskChanged()
+                RefreshMaskComponentRows()
+                Me.RaisePropertyChanged(NameOf(GradientGeometry))
                 UpdateMaskOverlay()
                 Dim ignored = LoadShotPreviewAsync(value)
             End Set
@@ -1472,7 +1493,9 @@ Namespace ViewModels
         Private _brushOpacity As Double = 1.0
         Private _maskOverlayBitmap As Bitmap
         Private _blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid
-        Private ReadOnly _maskUndo As New List(Of KeyValuePair(Of MergeShotRow, Single()))()
+        ''' <summary>Rueckgaengig je Schritt: die Aufnahme und eine Abschrift ihrer Maske samt bedientem
+        ''' Bestandteil davor (Nothing = keine Maske).</summary>
+        Private ReadOnly _maskUndo As New List(Of (Row As MergeShotRow, Shape As ImageMask, Active As Integer))()
         Private _strokeLast As (X As Double, Y As Double)?
         Private Const MaskUndoDepth As Integer = 30
 
@@ -1495,6 +1518,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsMaskLassoActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskColorActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskOverlayVisible))
+                Me.RaisePropertyChanged(NameOf(GradientGeometry))
             End Set
         End Property
 
@@ -1674,32 +1698,223 @@ Namespace ViewModels
             Return New MergeShotMask With {.Width = mw, .Height = mh, .Values = New Single(mw * mh - 1) {}}
         End Function
 
-        ''' <summary>Beginnt einen Strich auf der Maske der gewaehlten Aufnahme; merkt den alten Stand fuer
-        ''' Rueckgaengig. False ohne gewaehlte Aufnahme oder Maskenwerkzeug.</summary>
-        Public Function BeginMaskStroke() As Boolean
-            Dim row = _selectedRow
-            If row Is Nothing OrElse Not IsMaskPaintActive OrElse _isRunning Then Return False
-            If row.Mask Is Nothing Then
-                If _stageTool = MergeStageTool.MaskEraser Then Return False
-                row.Mask = NewMask()
+        ' ── Bestandteile der Maske je Aufnahme ─────────────────────────────────
+        ' Die Maske einer Aufnahme ist eine Maske des Editors (ImageMask) auf dem Raster der Maske:
+        ' Quellbild = Raster, ohne Drehung und Zuschnitt, Anteile des Bildes = Prozent der Maske.
+        ' Verlaeufe bleiben Verlaeufe mit Griffen; Pinsel, Rechteck, Lasso, Farbe, Motiv, Hintergrund,
+        ' Helligkeit und Tiefe sind Raster-Bestandteile. Gerastert wird ueber
+        ' ImageProcessor.BuildCombinedMaskRaster, wie im Editor.
+
+        ''' <summary>Die Maske einer Aufnahme fuer die Bestandteile; legt sie an, wenn es keine gibt. Eine
+        ''' Maske, die nur als Raster vorliegt (etwa aus einer Pruefung), wird zu einem gemalten
+        ''' Bestandteil.</summary>
+        Private Function EnsureShape(row As MergeShotRow) As ImageMask
+            If row.Shape IsNot Nothing Then Return row.Shape
+            Dim grid = If(row.Mask, NewMask())
+            Dim shape As New ImageMask With {.SourceWidthPixels = grid.Width, .SourceHeightPixels = grid.Height}
+            If row.Mask IsNot Nothing AndAlso Not row.Mask.IsEmpty() Then
+                shape.AddComponent(RasterComponent(row.Mask.Values, grid.Width, grid.Height, "", "Add"))
             End If
-            _maskUndo.Add(New KeyValuePair(Of MergeShotRow, Single())(row, CType(row.Mask.Values.Clone(), Single())))
+            row.Shape = shape
+            Return shape
+        End Function
+
+        ''' <summary>Ein Raster-Bestandteil ueber das ganze Maskenraster.</summary>
+        Private Shared Function RasterComponent(values As Single(), width As Integer, height As Integer,
+                                                kind As String, mode As String) As MaskComponent
+            Return New MaskComponent With {
+                .Kind = If(kind, ""), .Mode = If(mode, "Add"),
+                .Left = 0, .Top = 0, .Right = width, .Bottom = height,
+                .Raster = ToAlphaRaster(values, width, height)}
+        End Function
+
+        Private Shared Function ToAlphaRaster(values As Single(), width As Integer, height As Integer) As AlphaRaster
+            Dim bytes(width * height - 1) As Byte
+            For i = 0 To bytes.Length - 1
+                bytes(i) = CByte(Math.Round(Math.Max(0.0F, Math.Min(1.0F, values(i))) * 255.0F))
+            Next
+            Return New AlphaRaster(width, height, bytes)
+        End Function
+
+        Private Shared Function FromAlphaRaster(raster As AlphaRaster, width As Integer, height As Integer) As Single()
+            Dim values(width * height - 1) As Single
+            If raster Is Nothing OrElse raster.Width <> width OrElse raster.Height <> height Then Return values
+            Dim pixels = raster.Pixels
+            For i = 0 To values.Length - 1
+                values(i) = pixels(i) / 255.0F
+            Next
+            Return values
+        End Function
+
+        ''' <summary>Eine Pinselkorrektur eines Verlaufs auf dem ganzen Maskenraster: das Raster liegt an
+        ''' seinem Rechteck (nach dem Verschieben eines Verlaufs auch teils daneben); ohne Korrektur leer.</summary>
+        Private Shared Function CorrectionOnGrid(component As MaskComponent, raster As AlphaRaster, width As Integer, height As Integer) As Single()
+            Dim values(width * height - 1) As Single
+            If raster Is Nothing OrElse Not component.HasBrushCorrection Then Return values
+            Dim rw = component.BrushRight - component.BrushLeft, rh = component.BrushBottom - component.BrushTop
+            If raster.Width <> rw OrElse raster.Height <> rh Then Return values
+            Dim pixels = raster.Pixels
+            For y = 0 To rh - 1
+                Dim gy = y + component.BrushTop
+                If gy < 0 OrElse gy >= height Then Continue For
+                For x = 0 To rw - 1
+                    Dim gx = x + component.BrushLeft
+                    If gx < 0 OrElse gx >= width Then Continue For
+                    values(gy * width + gx) = pixels(y * rw + x) / 255.0F
+                Next
+            Next
+            Return values
+        End Function
+
+        ''' <summary>Der bediente Bestandteil der gewaehlten Aufnahme (ausserhalb der Liste der letzte),
+        ''' -1 ohne Bestandteile.</summary>
+        Private Function ActiveComponentIndexOf(row As MergeShotRow) As Integer
+            Dim count = If(row?.Shape Is Nothing, 0, row.Shape.ComponentCount)
+            If count = 0 Then Return -1
+            If row.ActiveComponentIndex < 0 OrElse row.ActiveComponentIndex >= count Then Return count - 1
+            Return row.ActiveComponentIndex
+        End Function
+
+        ''' <summary>Eine Abschrift des Bestandteils an der Stelle; Aenderungen kommen ueber
+        ''' <see cref="CommitComponent"/> zurueck (der erste liegt in den Feldern der Maske).</summary>
+        Private Shared Function ComponentCopyAt(shape As ImageMask, index As Integer) As MaskComponent
+            If shape Is Nothing Then Return Nothing
+            Dim components = shape.GetComponents()
+            If index < 0 OrElse index >= components.Count Then Return Nothing
+            Return components(index)
+        End Function
+
+        Private Shared Sub CommitComponent(shape As ImageMask, index As Integer, component As MaskComponent)
+            If shape Is Nothing OrElse component Is Nothing Then Return
+            If index = 0 Then
+                shape.SetPrimaryFromComponent(component)
+            ElseIf shape.ExtraComponents IsNot Nothing AndAlso index - 1 < shape.ExtraComponents.Count Then
+                shape.ExtraComponents(index - 1) = component
+            End If
+        End Sub
+
+        ''' <summary>Rastert die Bestandteile der Aufnahme neu auf ihre Maske. Die Maske bleibt dasselbe
+        ''' Objekt (die Werte werden ersetzt); ohne Bestandteile faellt sie weg.</summary>
+        Private Sub RebuildMask(row As MergeShotRow)
+            If row Is Nothing Then Return
+            Dim shape = row.Shape
+            If shape Is Nothing OrElse shape.ComponentCount = 0 Then
+                row.Shape = Nothing
+                row.Mask = Nothing
+                Return
+            End If
+            Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
+            Dim values As Single()
+            Using raster = ImageProcessor.BuildCombinedMaskRaster(shape, w, h)
+                values = If(MergeMaskSources.ToValues(raster, w, h), New Single(w * h - 1) {})
+            End Using
+            If row.Mask Is Nothing OrElse row.Mask.Width <> w OrElse row.Mask.Height <> h Then
+                row.Mask = New MergeShotMask With {.Width = w, .Height = h, .Values = values}
+            Else
+                row.Mask.Values = values
+                row.RaiseMaskChanged()
+            End If
+        End Sub
+
+        ''' <summary>Merkt den Stand der Maske der Aufnahme fuer Rueckgaengig.</summary>
+        Private Sub PushMaskUndo(row As MergeShotRow)
+            _maskUndo.Add((row, row.Shape?.Clone(), row.ActiveComponentIndex))
             While _maskUndo.Count > MaskUndoDepth
                 _maskUndo.RemoveAt(0)
             End While
+        End Sub
+
+        ''' <summary>Nach jeder Aenderung an den Bestandteilen: Raster, Liste, Griffe, Anzeige, Vorschau.</summary>
+        Private Sub AfterShapeChange(row As MergeShotRow, Optional refreshPreview As Boolean = True)
+            RebuildMask(row)
+            RefreshMaskComponentRows()
+            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+            RaiseSelectedMaskChanged()
+            UpdateMaskOverlay()
+            Me.RaisePropertyChanged(NameOf(HasAnyMask))
+            If refreshPreview Then SchedulePreviewRefresh()
+        End Sub
+
+        ' Der laufende Strich: welcher Bestandteil, und die beiden Raster, die er hebt bzw. senkt (bei
+        ' einem gemalten Bestandteil sein Raster; bei einem Verlauf dessen Pinselkorrektur hinzu und
+        ' weg, wie im Editor).
+        Private _strokeIndex As Integer = -1
+        Private _strokeRaise As Single()
+        Private _strokeLower As Single()
+        Private _strokeOnGradient As Boolean
+        Private _strokeRaiseIsAdd As Boolean
+
+        ''' <summary>Beginnt einen Strich auf der Maske der gewaehlten Aufnahme; merkt den alten Stand fuer
+        ''' Rueckgaengig. Der Pinsel malt in den bedienten Bestandteil (ein Verlauf bekommt eine
+        ''' Pinselkorrektur wie im Editor); ohne Bestandteil legt er einen gemalten an. Der Radierer
+        ''' nimmt aus dem bedienten Bestandteil. False ohne gewaehlte Aufnahme oder Maskenwerkzeug.</summary>
+        Public Function BeginMaskStroke() As Boolean
+            Dim row = _selectedRow
+            If row Is Nothing OrElse Not IsMaskPaintActive OrElse _isRunning Then Return False
+            Dim erasing = _stageTool = MergeStageTool.MaskEraser
+            Dim index = ActiveComponentIndexOf(row)
+            If index < 0 AndAlso erasing AndAlso (row.Mask Is Nothing OrElse row.Mask.IsEmpty()) Then Return False
+            PushMaskUndo(row)
+            Dim shape = EnsureShape(row)
+            index = ActiveComponentIndexOf(row)
+            If index < 0 Then
+                If erasing Then
+                    _maskUndo.RemoveAt(_maskUndo.Count - 1)
+                    Return False
+                End If
+                shape.AddComponent(RasterComponent(New Single(shape.SourceWidthPixels * shape.SourceHeightPixels - 1) {},
+                                                   shape.SourceWidthPixels, shape.SourceHeightPixels, "", "Add"))
+                index = shape.ComponentCount - 1
+                row.ActiveComponentIndex = index
+            End If
+            Dim component = ComponentCopyAt(shape, index)
+            Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
+            _strokeIndex = index
+            _strokeOnGradient = component.IsGradient
+            If _strokeOnGradient Then
+                Dim add = CorrectionOnGrid(component, component.BrushAddRaster, w, h)
+                Dim subtract = CorrectionOnGrid(component, component.BrushSubtractRaster, w, h)
+                _strokeRaiseIsAdd = Not erasing
+                _strokeRaise = If(erasing, subtract, add)
+                _strokeLower = If(erasing, add, subtract)
+            Else
+                Dim raster = FromAlphaRaster(component.Raster, w, h)
+                _strokeRaise = If(erasing, Nothing, raster)
+                _strokeLower = If(erasing, raster, Nothing)
+            End If
             _strokeLast = Nothing
+            RefreshMaskComponentRows()
             Return True
         End Function
+
+        ''' <summary>Schreibt die Raster des laufenden Strichs in seinen Bestandteil.</summary>
+        Private Sub CommitStroke(row As MergeShotRow)
+            Dim shape = row?.Shape
+            Dim component = ComponentCopyAt(shape, _strokeIndex)
+            If component Is Nothing Then Return
+            Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
+            If _strokeOnGradient Then
+                Dim add = If(_strokeRaiseIsAdd, _strokeRaise, _strokeLower)
+                Dim subtract = If(_strokeRaiseIsAdd, _strokeLower, _strokeRaise)
+                component.BrushAddRaster = ToAlphaRaster(add, w, h)
+                component.BrushSubtractRaster = ToAlphaRaster(subtract, w, h)
+                component.BrushLeft = 0 : component.BrushTop = 0 : component.BrushRight = w : component.BrushBottom = h
+            Else
+                component.Raster = ToAlphaRaster(If(_strokeRaise, _strokeLower), w, h)
+                component.Left = 0 : component.Top = 0 : component.Right = w : component.Bottom = h
+            End If
+            CommitComponent(shape, _strokeIndex, component)
+        End Sub
 
         ''' <summary>Ein Punkt des Strichs (Anteile 0 bis 1 des Bildes): Tupfer im Abstand eines Viertels
         ''' des Durchmessers zwischen dem letzten und diesem Punkt.</summary>
         Public Sub PaintMaskAt(u As Double, v As Double)
             Dim row = _selectedRow
-            Dim mask = row?.Mask
-            If mask Is Nothing OrElse Not IsMaskPaintActive Then Return
-            Dim removing = _stageTool = MergeStageTool.MaskEraser
-            Dim radiusCells = Math.Max(0.5, _brushSize * Math.Max(mask.Width, mask.Height) / 2.0)
-            Dim x = u * mask.Width, y = v * mask.Height
+            Dim shape = row?.Shape
+            If shape Is Nothing OrElse _strokeIndex < 0 OrElse Not IsMaskPaintActive Then Return
+            Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
+            Dim radiusCells = Math.Max(0.5, _brushSize * Math.Max(w, h) / 2.0)
+            Dim x = u * w, y = v * h
             If _strokeLast.HasValue Then
                 Dim dx = x - _strokeLast.Value.X, dy = y - _strokeLast.Value.Y
                 Dim distance = Math.Sqrt(dx * dx + dy * dy)
@@ -1707,67 +1922,274 @@ Namespace ViewModels
                 Dim steps = CInt(Math.Floor(distance / stepLength))
                 For i = 1 To steps
                     Dim t = i * stepLength / distance
-                    Dab(mask, _strokeLast.Value.X + dx * t, _strokeLast.Value.Y + dy * t, radiusCells, removing)
+                    Dab(w, h, _strokeLast.Value.X + dx * t, _strokeLast.Value.Y + dy * t, radiusCells)
                 Next
                 If steps > 0 Then _strokeLast = (_strokeLast.Value.X + dx * steps * stepLength / distance, _strokeLast.Value.Y + dy * steps * stepLength / distance)
             Else
-                Dab(mask, x, y, radiusCells, removing)
+                Dab(w, h, x, y, radiusCells)
                 _strokeLast = (x, y)
             End If
-            row.RaiseMaskChanged()
+            CommitStroke(row)
+            RebuildMask(row)
             UpdateMaskOverlay()
         End Sub
 
         ''' <summary>Ein Tupfer: innen voll, nach aussen ueber den weichen Rand abfallend (Haerte 1 hart).
-        ''' Malen hebt auf das Maximum, Radieren senkt.</summary>
-        Private Sub Dab(mask As MergeShotMask, cx As Double, cy As Double, radius As Double, removing As Boolean)
+        ''' Hebt das eine Raster des Strichs auf das Maximum und senkt das andere.</summary>
+        Private Sub Dab(width As Integer, height As Integer, cx As Double, cy As Double, radius As Double)
             Dim inner = radius * _brushHardness
-            Dim x0 = Math.Max(0, CInt(Math.Floor(cx - radius))), x1 = Math.Min(mask.Width - 1, CInt(Math.Ceiling(cx + radius)))
-            Dim y0 = Math.Max(0, CInt(Math.Floor(cy - radius))), y1 = Math.Min(mask.Height - 1, CInt(Math.Ceiling(cy + radius)))
+            Dim x0 = Math.Max(0, CInt(Math.Floor(cx - radius))), x1 = Math.Min(width - 1, CInt(Math.Ceiling(cx + radius)))
+            Dim y0 = Math.Max(0, CInt(Math.Floor(cy - radius))), y1 = Math.Min(height - 1, CInt(Math.Ceiling(cy + radius)))
             For y = y0 To y1
                 For x = x0 To x1
                     Dim d = Math.Sqrt((x + 0.5 - cx) ^ 2 + (y + 0.5 - cy) ^ 2)
                     If d > radius Then Continue For
                     Dim falloff = If(d <= inner OrElse radius <= inner, 1.0, 1.0 - (d - inner) / (radius - inner))
                     Dim amount = CSng(falloff * _brushOpacity)
-                    Dim p = y * mask.Width + x
-                    If removing Then
-                        mask.Values(p) = Math.Max(0.0F, mask.Values(p) * (1.0F - amount))
-                    Else
-                        mask.Values(p) = Math.Max(mask.Values(p), amount)
-                    End If
+                    Dim p = y * width + x
+                    If _strokeRaise IsNot Nothing Then _strokeRaise(p) = Math.Max(_strokeRaise(p), amount)
+                    If _strokeLower IsNot Nothing Then _strokeLower(p) = Math.Max(0.0F, _strokeLower(p) * (1.0F - amount))
                 Next
             Next
         End Sub
 
-        ''' <summary>Ende des Strichs: die Vorschau rechnet neu, wenn sie das ohne Decode kann.</summary>
+        ''' <summary>Ende des Strichs: Liste und Anzeige nachziehen; die Vorschau rechnet neu, wenn sie das
+        ''' ohne Decode kann.</summary>
         Public Sub EndMaskStroke()
             _strokeLast = Nothing
-            Me.RaisePropertyChanged(NameOf(HasAnyMask))
-            SchedulePreviewRefresh()
+            _strokeIndex = -1
+            _strokeRaise = Nothing
+            _strokeLower = Nothing
+            Dim row = _selectedRow
+            If row IsNot Nothing Then AfterShapeChange(row) Else SchedulePreviewRefresh()
         End Sub
 
+        ''' <summary>Nimmt den letzten Schritt an den Masken zurueck (Strich, Bestandteil, Griff, Liste,
+        ''' Loeschen).</summary>
         Public Sub UndoMask()
             If _maskUndo.Count = 0 OrElse _isRunning Then Return
             Dim last = _maskUndo(_maskUndo.Count - 1)
             _maskUndo.RemoveAt(_maskUndo.Count - 1)
-            If last.Key.Mask IsNot Nothing Then
-                last.Key.Mask.Values = last.Value
-                last.Key.RaiseMaskChanged()
-            End If
-            UpdateMaskOverlay()
-            Me.RaisePropertyChanged(NameOf(HasAnyMask))
-            SchedulePreviewRefresh()
+            last.Row.Shape = last.Shape?.Clone()
+            last.Row.ActiveComponentIndex = last.Active
+            AfterShapeChange(last.Row)
         End Sub
 
         Public Sub ClearSelectedMask()
             Dim row = _selectedRow
-            If row?.Mask Is Nothing OrElse _isRunning Then Return
-            _maskUndo.Add(New KeyValuePair(Of MergeShotRow, Single())(row, CType(row.Mask.Values.Clone(), Single())))
-            row.Mask = Nothing
+            If row Is Nothing OrElse (row.Mask Is Nothing AndAlso row.Shape Is Nothing) OrElse _isRunning Then Return
+            EnsureShape(row)
+            PushMaskUndo(row)
+            row.Shape = Nothing
+            row.ActiveComponentIndex = -1
+            AfterShapeChange(row)
+        End Sub
+
+        ' ── Liste der Bestandteile (gemeinsam mit dem Editor) ──────────────────
+
+        Public ReadOnly Property SelectMaskComponentCommand As ICommand
+        Public ReadOnly Property RemoveMaskComponentCommand As ICommand
+        Public ReadOnly Property ToggleMaskComponentVisibleCommand As ICommand
+        Public ReadOnly Property MoveMaskComponentUpCommand As ICommand
+        Public ReadOnly Property MoveMaskComponentDownCommand As ICommand
+        Public ReadOnly Property CycleMaskComponentModeCommand As ICommand
+
+        ''' <summary>Die Bestandteile der Maske der gewaehlten Aufnahme als Zeilen, wie im Editor.</summary>
+        Public ReadOnly Property MaskComponentRows As New ObservableCollection(Of MaskComponentRow)()
+
+        ''' <summary>Gibt es Bestandteile? Anders als im Editor schon ab einem: hier ist die Liste der
+        ''' einzige Ort, der sagt, woraus die Maske besteht, und an ihr waehlt man den Verlauf, dessen
+        ''' Griffe man fassen will.</summary>
+        Public ReadOnly Property HasMaskComponents As Boolean
+            Get
+                Return MaskComponentRows.Count > 0
+            End Get
+        End Property
+
+        Private Sub RefreshMaskComponentRows()
+            MaskComponentRows.Clear()
+            Dim row = _selectedRow
+            If row?.Shape IsNot Nothing Then
+                Dim components = row.Shape.GetComponents()
+                Dim active = ActiveComponentIndexOf(row)
+                For i = 0 To components.Count - 1
+                    MaskComponentRows.Add(New MaskComponentRow(i, components(i), i = active, components.Count))
+                Next
+            End If
+            Me.RaisePropertyChanged(NameOf(HasMaskComponents))
+        End Sub
+
+        ''' <summary>Einen Bestandteil zum bedienten machen (Pinsel malt hinein, Griffe gehoeren ihm).</summary>
+        Public Sub SelectMaskComponent(index As Integer)
+            Dim row = _selectedRow
+            If row?.Shape Is Nothing OrElse index < 0 OrElse index >= row.Shape.ComponentCount Then Return
+            row.ActiveComponentIndex = index
+            ' Ein Verlauf zeigt seine Griffe mit seinem Werkzeug; ausser beim Malen wechselt es dorthin.
+            Dim component = ComponentCopyAt(row.Shape, index)
+            If component IsNot Nothing AndAlso component.IsGradient AndAlso Not IsMaskPaintActive Then
+                StageTool = If(component.IsRadialGradient, MergeStageTool.MaskRadial, MergeStageTool.MaskLinear)
+            End If
+            RefreshMaskComponentRows()
+            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+        End Sub
+
+        Public Sub RemoveMaskComponent(index As Integer)
+            Dim row = _selectedRow
+            If row?.Shape Is Nothing OrElse _isRunning OrElse index < 0 OrElse index >= row.Shape.ComponentCount Then Return
+            PushMaskUndo(row)
+            row.Shape.RemoveComponentAt(index)
+            row.ActiveComponentIndex = -1
+            AfterShapeChange(row)
+        End Sub
+
+        Public Sub ToggleMaskComponentVisible(index As Integer)
+            Dim row = _selectedRow
+            If row?.Shape Is Nothing OrElse _isRunning OrElse index < 0 OrElse index >= row.Shape.ComponentCount Then Return
+            PushMaskUndo(row)
+            If Not row.Shape.ToggleComponentVisible(index) Then
+                _maskUndo.RemoveAt(_maskUndo.Count - 1)
+                Return
+            End If
+            AfterShapeChange(row)
+        End Sub
+
+        ''' <summary>Verschiebt einen Bestandteil (-1 nach oben, +1 nach unten); der bediente wandert mit.</summary>
+        Public Sub MoveMaskComponent(index As Integer, delta As Integer)
+            Dim row = _selectedRow
+            If row?.Shape Is Nothing OrElse _isRunning Then Return
+            Dim target = index + delta
+            Dim count = row.Shape.ComponentCount
+            If index < 0 OrElse index >= count OrElse target < 0 OrElse target >= count Then Return
+            PushMaskUndo(row)
+            Dim active = ActiveComponentIndexOf(row)
+            row.Shape.MoveComponent(index, target)
+            If active = index Then
+                row.ActiveComponentIndex = target
+            ElseIf active = target Then
+                row.ActiveComponentIndex = index
+            End If
+            AfterShapeChange(row)
+        End Sub
+
+        ''' <summary>Hinzufuegen, abziehen, schneiden, und wieder von vorn; der erste hat keinen Modus.</summary>
+        Public Sub CycleMaskComponentMode(index As Integer)
+            Dim row = _selectedRow
+            If row?.Shape Is Nothing OrElse _isRunning OrElse index <= 0 Then Return
+            Dim isPrimary = False
+            Dim component = row.Shape.ComponentAt(index, isPrimary)
+            If component Is Nothing Then Return
+            PushMaskUndo(row)
+            component.Mode = MaskComponent.NextMode(component.Mode)
+            AfterShapeChange(row)
+        End Sub
+
+        ' ── Griffe eines Verlaufs (gemeinsame Geometrie: MaskGradientHandles) ──
+
+        Private _gradientHandle As Integer = MaskGradientHandles.NoHandle
+        Private _gradientRefX, _gradientRefY As Double
+        Private _gradientSlopX, _gradientSlopY As Double
+        Private _gradientMoveStart, _gradientMoveEnd As (X As Double, Y As Double)
+        Private _gradientMoveBrush As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)
+
+        ''' <summary>Der bediente Bestandteil der gewaehlten Aufnahme, wenn er ein Verlauf ist und ein
+        ''' Maskenwerkzeug aktiv ist: Start X/Y, Ende X/Y in Prozent des Bildes, Stauchung, Uebergang,
+        ''' 1 = radial, 1 = umgekehrt; der Aufbau von EditorViewModel.GradientGeometry (die Arbeitsflaeche
+        ''' hat weder Drehung noch Zuschnitt, Anzeige und Quelle sind dasselbe). Nothing sonst.</summary>
+        Public ReadOnly Property GradientGeometry As Double()
+            Get
+                ' Griffe gibt es mit den beiden Verlaufswerkzeugen; mit Pinsel, Rechteck oder Lasso
+                ' meint ein Zug auf dem Verlauf etwas anderes.
+                If _stageTool <> MergeStageTool.MaskLinear AndAlso _stageTool <> MergeStageTool.MaskRadial Then Return Nothing
+                Dim row = _selectedRow
+                Dim c = ComponentCopyAt(row?.Shape, ActiveComponentIndexOf(row))
+                If c Is Nothing OrElse Not c.IsGradient Then Return Nothing
+                Return New Double() {c.GradientStartXPercent, c.GradientStartYPercent, c.GradientEndXPercent, c.GradientEndYPercent,
+                                     c.GradientRadiusRatio, c.GradientFeatherPercent,
+                                     If(c.IsRadialGradient, 1.0, 0.0), If(c.Inverted, 1.0, 0.0)}
+            End Get
+        End Property
+
+        ''' <summary>Trifft der Druckpunkt (Prozent des Bildes) einen Griff des bedienten Verlaufs, beginnt
+        ''' dessen Zug (Treffertest wie im Editor). False = kein Griff.</summary>
+        Public Function TryBeginGradientHandleDrag(xPercent As Double, yPercent As Double,
+                                                   slopXPercent As Double, slopYPercent As Double) As Boolean
+            If _isRunning Then Return False
+            Dim geo = GradientGeometry
+            If geo Is Nothing Then Return False
+            Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent)
+            If handle < 0 Then Return False
+            PushMaskUndo(_selectedRow)
+            _gradientHandle = handle
+            _gradientRefX = xPercent
+            _gradientRefY = yPercent
+            _gradientSlopX = slopXPercent
+            _gradientSlopY = slopYPercent
+            _gradientMoveStart = (geo(0), geo(1))
+            _gradientMoveEnd = (geo(2), geo(3))
+            Dim c = ComponentCopyAt(_selectedRow.Shape, ActiveComponentIndexOf(_selectedRow))
+            _gradientMoveBrush = (c.BrushLeft, c.BrushTop, c.BrushRight, c.BrushBottom)
+            Return True
+        End Function
+
+        Public ReadOnly Property IsGradientHandleDragActive As Boolean
+            Get
+                Return _gradientHandle >= 0
+            End Get
+        End Property
+
+        ''' <summary>Zieht den angefassten Griff; die Maske zeigt das Ergebnis sofort.</summary>
+        Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double)
+            If _gradientHandle < 0 Then Return
+            Dim row = _selectedRow
+            Dim index = ActiveComponentIndexOf(row)
+            Dim component = ComponentCopyAt(row?.Shape, index)
+            Dim geo = GradientGeometry
+            If component Is Nothing OrElse geo Is Nothing Then Return
+            Select Case _gradientHandle
+                Case MaskGradientHandles.SqueezeHandleIndex
+                    Dim squeeze = MaskGradientHandles.SqueezeFromPointer(geo, xPercent, yPercent, _gradientSlopX, _gradientSlopY)
+                    If squeeze < 0.0 Then Return
+                    component.GradientRadiusRatio = squeeze
+                Case MaskGradientHandles.TransitionHandle
+                    Dim transition = If(component.IsRadialGradient,
+                                        MaskGradientHandles.RadialTransitionFromPointer(geo, xPercent, yPercent, _gradientSlopX, _gradientSlopY),
+                                        MaskGradientHandles.LinearTransitionFromPointer(geo, xPercent, yPercent))
+                    If transition < 0.0 Then Return
+                    component.GradientFeatherPercent = transition
+                Case MaskGradientHandles.MoveHandle
+                    Dim dx = xPercent - _gradientRefX, dy = yPercent - _gradientRefY
+                    component.GradientStartXPercent = _gradientMoveStart.X + dx
+                    component.GradientStartYPercent = _gradientMoveStart.Y + dy
+                    component.GradientEndXPercent = _gradientMoveEnd.X + dx
+                    component.GradientEndYPercent = _gradientMoveEnd.Y + dy
+                    ' Die Pinselkorrektur wandert mit, um denselben Versatz in Punkten des Rasters (wie im Editor).
+                    If component.HasBrushCorrection Then
+                        Dim dxCells = CInt(Math.Round(dx / 100.0 * row.Shape.SourceWidthPixels))
+                        Dim dyCells = CInt(Math.Round(dy / 100.0 * row.Shape.SourceHeightPixels))
+                        component.BrushLeft = _gradientMoveBrush.Left + dxCells
+                        component.BrushTop = _gradientMoveBrush.Top + dyCells
+                        component.BrushRight = _gradientMoveBrush.Right + dxCells
+                        component.BrushBottom = _gradientMoveBrush.Bottom + dyCells
+                    End If
+                Case MaskGradientHandles.StartHandle
+                    component.GradientStartXPercent = xPercent
+                    component.GradientStartYPercent = yPercent
+                Case Else
+                    component.GradientEndXPercent = xPercent
+                    component.GradientEndYPercent = yPercent
+            End Select
+            CommitComponent(row.Shape, index, component)
+            RebuildMask(row)
             UpdateMaskOverlay()
-            Me.RaisePropertyChanged(NameOf(HasAnyMask))
-            SchedulePreviewRefresh()
+            Me.RaisePropertyChanged(NameOf(GradientGeometry))
+        End Sub
+
+        ''' <summary>Ende des Griff-Zugs: Liste und Vorschau nachziehen.</summary>
+        Public Sub EndGradientHandleDrag()
+            If _gradientHandle < 0 Then Return
+            _gradientHandle = MaskGradientHandles.NoHandle
+            Dim row = _selectedRow
+            If row IsNot Nothing Then AfterShapeChange(row)
         End Sub
 
         ''' <summary>Setzt die Wirkung der Maske der gewaehlten Aufnahme ("Prefer", "Avoid", "Detail").</summary>
@@ -1861,7 +2283,6 @@ Namespace ViewModels
         Private _shapeStart As (X As Double, Y As Double)?
         Private _shapeEnd As (X As Double, Y As Double)
         Private ReadOnly _shapePoints As New List(Of (X As Double, Y As Double))()
-        Private _shapeBase As Single()
         Private _isMaskBusy As Boolean
 
         ''' <summary>Wie ein neuer Bestandteil mit der Maske verrechnet wird, wie im Editor: "Add",
@@ -1952,31 +2373,34 @@ Namespace ViewModels
             StageTool = If(_stageTool = parsed, MergeStageTool.None, parsed)
         End Sub
 
-        ''' <summary>Legt einen Bestandteil auf die Maske der gewaehlten Aufnahme: mit Rueckgaengig, im
-        ''' Modus der Verknuepfung, danach Anzeige und Vorschau. False ohne gewaehlte Aufnahme.</summary>
-        Public Function ApplyMaskPart(part As Single(), Optional mode As String = Nothing) As Boolean
+        ''' <summary>Legt einen gerechneten Raster-Bestandteil (Werte 0 bis 1 auf dem Maskenraster) auf die
+        ''' Maske der gewaehlten Aufnahme, mit seiner Art fuer die Liste (MaskComponentKinds).</summary>
+        Public Function ApplyMaskPart(part As Single(), Optional mode As String = Nothing, Optional kind As String = "") As Boolean
             Dim row = _selectedRow
             If row Is Nothing OrElse part Is Nothing OrElse _isRunning Then Return False
-            If row.Mask Is Nothing Then row.Mask = NewMask()
-            Dim mask = row.Mask
-            If part.Length <> mask.Values.Length Then Return False
-            _maskUndo.Add(New KeyValuePair(Of MergeShotRow, Single())(row, CType(mask.Values.Clone(), Single())))
-            While _maskUndo.Count > MaskUndoDepth
-                _maskUndo.RemoveAt(0)
-            End While
-            ' Eine bisher leere Maske nimmt den Bestandteil selbst (der erste setzt das Ergebnis).
-            Dim current = If(mask.IsEmpty(), Nothing, mask.Values)
-            mask.Values = MergeMaskSources.Combine(current, part, If(mode, _maskCombineMode), mask.Width, mask.Height)
-            row.RaiseMaskChanged()
-            RaiseSelectedMaskChanged()
-            UpdateMaskOverlay()
-            Me.RaisePropertyChanged(NameOf(HasAnyMask))
-            SchedulePreviewRefresh()
+            Dim grid = MaskGrid()
+            If part.Length <> grid.Width * grid.Height Then Return False
+            Return AddMaskComponent(RasterComponent(part, grid.Width, grid.Height, kind, If(mode, _maskCombineMode)))
+        End Function
+
+        ''' <summary>Haengt einen Bestandteil an die Maske der gewaehlten Aufnahme und macht ihn zum
+        ''' bedienten: mit Rueckgaengig, im Modus der Verknuepfung (der erste setzt das Ergebnis),
+        ''' danach Raster, Liste, Anzeige und Vorschau. False ohne gewaehlte Aufnahme.</summary>
+        Public Function AddMaskComponent(component As MaskComponent) As Boolean
+            Dim row = _selectedRow
+            If row Is Nothing OrElse component Is Nothing OrElse _isRunning Then Return False
+            PushMaskUndo(row)
+            Dim shape = EnsureShape(row)
+            shape.AddComponent(component)
+            row.ActiveComponentIndex = shape.ComponentCount - 1
+            AfterShapeChange(row)
             Return True
         End Function
 
         ''' <summary>Das Raster der Maske der gewaehlten Aufnahme (oder einer neuen): Breite und Hoehe.</summary>
         Private Function MaskGrid() As (Width As Integer, Height As Integer)
+            Dim shape = _selectedRow?.Shape
+            If shape IsNot Nothing Then Return (shape.SourceWidthPixels, shape.SourceHeightPixels)
             Dim mask = If(_selectedRow?.Mask, NewMask())
             Return (mask.Width, mask.Height)
         End Function
@@ -1988,7 +2412,6 @@ Namespace ViewModels
             _shapeEnd = (u, v)
             _shapePoints.Clear()
             _shapePoints.Add((u, v))
-            _shapeBase = If(_selectedRow.Mask Is Nothing OrElse _selectedRow.Mask.IsEmpty(), Nothing, CType(_selectedRow.Mask.Values.Clone(), Single()))
             Return True
         End Function
 
@@ -2001,40 +2424,48 @@ Namespace ViewModels
                 Return
             End If
             Dim grid = MaskGrid()
-            Dim part = ShapePart(grid.Width, grid.Height)
-            If part Is Nothing Then Return
-            Dim shown = MergeMaskSources.Combine(_shapeBase, part, _maskCombineMode, grid.Width, grid.Height)
-            ShowMaskValues(shown, grid.Width, grid.Height)
+            Dim component = ShapeComponent(grid.Width, grid.Height)
+            If component Is Nothing Then Return
+            ' Vorschau auf einer Abschrift: die Maske selbst aendert sich erst beim Loslassen.
+            Dim preview = If(_selectedRow.Shape?.Clone(), New ImageMask With {.SourceWidthPixels = grid.Width, .SourceHeightPixels = grid.Height})
+            preview.AddComponent(component)
+            Using raster = ImageProcessor.BuildCombinedMaskRaster(preview, grid.Width, grid.Height)
+                Dim shown = MergeMaskSources.ToValues(raster, grid.Width, grid.Height)
+                If shown IsNot Nothing Then ShowMaskValues(shown, grid.Width, grid.Height)
+            End Using
         End Sub
 
         ''' <summary>Ende des Ziehens: der Bestandteil kommt auf die Maske.</summary>
         Public Sub EndMaskShape()
             If Not _shapeStart.HasValue Then Return
             Dim grid = MaskGrid()
-            Dim part = ShapePart(grid.Width, grid.Height)
+            Dim component = ShapeComponent(grid.Width, grid.Height)
             _shapeStart = Nothing
-            _shapeBase = Nothing
-            If part Is Nothing Then
+            If component Is Nothing Then
                 UpdateMaskOverlay()
                 Return
             End If
-            ApplyMaskPart(part)
+            AddMaskComponent(component)
         End Sub
 
-        Private Function ShapePart(width As Integer, height As Integer) As Single()
+        ''' <summary>Der Bestandteil der gezogenen Form: Verlaeufe als Verlauf mit Griffen, Rechteck und
+        ''' Lasso als Raster. Nothing, solange die Form zu klein ist.</summary>
+        Private Function ShapeComponent(width As Integer, height As Integer) As MaskComponent
             Dim a = _shapeStart.Value, b = _shapeEnd
             Select Case _stageTool
                 Case MergeStageTool.MaskLinear
                     If Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
-                    Return MergeMaskSources.Linear(a.X, a.Y, b.X, b.Y, width, height)
+                    Return MergeMaskSources.GradientComponent("Linear", a.X, a.Y, b.X, b.Y, _maskCombineMode)
                 Case MergeStageTool.MaskRadial
                     If Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
-                    Return MergeMaskSources.Radial(a.X, a.Y, b.X, b.Y, width, height)
+                    Return MergeMaskSources.GradientComponent("Radial", a.X, a.Y, b.X, b.Y, _maskCombineMode)
                 Case MergeStageTool.MaskRectangle
                     If Math.Abs(a.X - b.X) < 0.002 OrElse Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
-                    Return MergeMaskSources.Rectangle(a.X, a.Y, b.X, b.Y, width, height)
+                    Dim rectangle = MergeMaskSources.Rectangle(a.X, a.Y, b.X, b.Y, width, height)
+                    Return If(rectangle Is Nothing, Nothing, RasterComponent(rectangle, width, height, MaskComponentKinds.Rectangle, _maskCombineMode))
                 Case MergeStageTool.MaskLasso
-                    Return MergeMaskSources.Polygon(_shapePoints.ToList(), width, height)
+                    Dim polygon = MergeMaskSources.Polygon(_shapePoints.ToList(), width, height)
+                    Return If(polygon Is Nothing, Nothing, RasterComponent(polygon, width, height, MaskComponentKinds.Lasso, _maskCombineMode))
             End Select
             Return Nothing
         End Function
@@ -2049,7 +2480,8 @@ Namespace ViewModels
                 End If
                 Dim grid = MaskGrid()
                 Return ApplyMaskPart(MergeMaskSources.ColorRange(source, u, v, EditorViewModel.DefaultColorRangeTolerance,
-                                                                 EditorViewModel.DefaultColorRangeFeather, grid.Width, grid.Height))
+                                                                 EditorViewModel.DefaultColorRangeFeather, grid.Width, grid.Height),
+                                     kind:=MaskComponentKinds.Color)
             End Using
         End Function
 
@@ -2093,7 +2525,10 @@ Namespace ViewModels
                                 LocalizationService.T("Für diese Maske fehlt das Modell. In den Einstellungen unter Modelle laden."))
                 Return False
             End If
-            Return ApplyMaskPart(part)
+            Dim componentKind = If(kind = "Subject", MaskComponentKinds.Subject,
+                                If(kind = "Background", MaskComponentKinds.Background,
+                                If(kind = "Luminance", MaskComponentKinds.Luminance, MaskComponentKinds.Depth)))
+            Return ApplyMaskPart(part, kind:=componentKind)
         End Function
 
         ''' <summary>Das Bild, an dem Farbe, Helligkeit, Motiv und Tiefe gemessen werden: das Ergebnis,
@@ -2178,6 +2613,7 @@ Namespace ViewModels
                     copy.Strength = row.MaskStrength
                     checkpoint.Masks(row.Source.Path) = copy
                 End If
+                If row.Shape IsNot Nothing Then checkpoint.Shapes(row.Source.Path) = row.Shape.Clone()
             Next
             Dim included = checkpoint.Included.Count
             checkpoint.Title = String.Format(If(checkpoint.IsPreview, LocalizationService.T("Vorschau {0}"), LocalizationService.T("Zwischenstand {0}")), _runNumber)
@@ -2226,6 +2662,9 @@ Namespace ViewModels
                 Else
                     row.Mask = Nothing
                 End If
+                Dim shape As ImageMask = Nothing
+                row.Shape = If(checkpoint.Shapes.TryGetValue(row.Source.Path, shape), shape.Clone(), Nothing)
+                row.ActiveComponentIndex = -1
                 If String.Equals(row.Source.Path, checkpoint.Reference, StringComparison.Ordinal) Then row.SetReferenceQuietly(True) Else row.SetReferenceQuietly(False)
             Next
             UpdateReferenceTexts()
@@ -2242,6 +2681,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(HasAnyMask))
             Me.RaisePropertyChanged(NameOf(CanMerge))
             RaiseSelectedMaskChanged()
+            RefreshMaskComponentRows()
+            Me.RaisePropertyChanged(NameOf(GradientGeometry))
             UpdateMaskOverlay()
             StatusText = String.Format(LocalizationService.T("{0} zurückgeholt."), checkpoint.Title)
             If _selectedRow IsNot Nothing Then

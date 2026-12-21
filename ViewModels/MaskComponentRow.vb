@@ -51,6 +51,29 @@ Namespace ViewModels
             ElseIf component.IsLinearGradient Then
                 KindLabel = LocalizationService.T("Linearer Verlauf")
                 IconSource = base & "line-segment.svg"
+            ElseIf component.Kind = MaskComponentKinds.Rectangle Then
+                ' Die folgenden Arten legt nur die Arbeitsflaeche zum Zusammenfuegen an: gerechnete
+                ' Raster, die wie Gemaltes verrechnet werden, aber sagen sollen, woher sie stammen.
+                KindLabel = LocalizationService.T("Rechteck")
+                IconSource = base & "rectangle-dashed.svg"
+            ElseIf component.Kind = MaskComponentKinds.Lasso Then
+                KindLabel = LocalizationService.T("Lasso")
+                IconSource = base & "lasso.svg"
+            ElseIf component.Kind = MaskComponentKinds.Color Then
+                KindLabel = LocalizationService.T("Farbe")
+                IconSource = base & "eyedropper-sample.svg"
+            ElseIf component.Kind = MaskComponentKinds.Subject Then
+                KindLabel = LocalizationService.T("Motiv")
+                IconSource = base & "user-focus.svg"
+            ElseIf component.Kind = MaskComponentKinds.Background Then
+                KindLabel = LocalizationService.T("Hintergrund")
+                IconSource = base & "mountains.svg"
+            ElseIf component.Kind = MaskComponentKinds.Luminance Then
+                KindLabel = LocalizationService.T("Helligkeit")
+                IconSource = base & "sun.svg"
+            ElseIf component.Kind = MaskComponentKinds.Depth Then
+                KindLabel = LocalizationService.T("Tiefe")
+                IconSource = base & "stack.svg"
             Else
                 KindLabel = LocalizationService.T("Gemalt")
                 IconSource = base & "paint-brush.svg"
@@ -84,6 +107,22 @@ Namespace ViewModels
                 End Select
             End If
         End Sub
+    End Class
+
+    ''' <summary>Die Arten gerechneter Raster-Bestandteile, die die Arbeitsflaeche zum Zusammenfuegen
+    ''' anlegt. Der Rasterweg (<c>ImageProcessor.BuildCombinedMaskRaster</c>) behandelt jede Art, die
+    ''' kein Verlauf ist, als Raster; die Art steht nur fuer die Liste der Bestandteile.</summary>
+    Public NotInheritable Class MaskComponentKinds
+        Private Sub New()
+        End Sub
+
+        Public Const Rectangle As String = "Rectangle"
+        Public Const Lasso As String = "Lasso"
+        Public Const Color As String = "Color"
+        Public Const Subject As String = "Subject"
+        Public Const Background As String = "Background"
+        Public Const Luminance As String = "Luminance"
+        Public Const Depth As String = "Depth"
     End Class
 
 End Namespace
