@@ -659,31 +659,47 @@ Namespace Views
                 Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)(markName)
                 If mark IsNot Nothing Then mark.IsVisible = False
             Next
+            Dim preview = Me.FindControl(Of Image)("MergePaintPreviewImage")
+            If preview IsNot Nothing Then preview.IsVisible = False
         End Sub
 
-        ''' <summary>Der Ring in der Groesse des Pinsels am Zeiger, solange ein Maskenwerkzeug aktiv ist.</summary>
+        ''' <summary>Der Ring in der Groesse des Pinsels am Zeiger, solange ein Maskenwerkzeug aktiv ist;
+        ''' mit Pinselvorschau (P) beim Pinsel dazu die Quelle im Kreis ueber dem Ergebnis.</summary>
         Private Sub UpdateBrushMark(viewport As Control, e As PointerEventArgs)
             Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeBrushMark")
+            Dim preview = Me.FindControl(Of Image)("MergePaintPreviewImage")
             If mark Is Nothing OrElse _model Is Nothing Then Return
             Dim fitted = FittedRect(viewport, BitmapOf(viewport))
             If Not _model.IsMaskPaintActive OrElse Not fitted.HasValue Then
                 mark.IsVisible = False
+                If preview IsNot Nothing Then preview.IsVisible = False
                 Return
             End If
-            Dim diameter = _model.BrushSize * Math.Max(fitted.Value.Width, fitted.Value.Height) * _model.ZoomFactor
+            Dim imageDiameter = _model.BrushSize * Math.Max(fitted.Value.Width, fitted.Value.Height)
+            Dim diameter = imageDiameter * _model.ZoomFactor
             Dim p = e.GetPosition(viewport)
             mark.Width = diameter
             mark.Height = diameter
             Canvas.SetLeft(mark, p.X - diameter / 2)
             Canvas.SetTop(mark, p.Y - diameter / 2)
             mark.IsVisible = True
+            ' Die Vorschau liegt in der gezoomten Ebene; der Kreis also in deren Punkten.
+            Dim stageCanvas = Me.FindControl(Of Control)("MergeStageCanvas")
+            Dim showPreview = preview IsNot Nothing AndAlso stageCanvas IsNot Nothing AndAlso _model.IsPaintPreviewOn AndAlso
+                              _model.IsMaskBrushActive AndAlso _model.ResultBitmap IsNot Nothing AndAlso _model.ShotBitmap IsNot Nothing
+            If showPreview Then
+                Dim local = e.GetPosition(stageCanvas)
+                Dim radius = imageDiameter / 2
+                preview.Clip = New EllipseGeometry(New Rect(local.X - radius, local.Y - radius, 2 * radius, 2 * radius))
+            End If
+            If preview IsNot Nothing Then preview.IsVisible = showPreview
         End Sub
 
         ' ── Tasten ────────────────────────────────────────────────────────────
 
         ''' <summary>ESC fuehrt zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
         ''' Ergebnis); BILD HOCH und BILD RUNTER waehlen die vorige oder naechste Aufnahme; O schaltet die
-        ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); 0 passt ein.</summary>
+        ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); P die Pinselvorschau; 0 passt ein.</summary>
         Private Sub OnMergeKeyDown(sender As Object, e As KeyEventArgs)
             Dim model = _model
             If model Is Nothing Then Return
@@ -712,6 +728,12 @@ Namespace Views
                 Case Key.B
                     If e.KeyModifiers = KeyModifiers.None AndAlso model.IsIdle Then
                         model.SetMaskBrushCommand.Execute(Nothing)
+                        e.Handled = True
+                    End If
+                Case Key.P
+                    ' P schaltet die Pinselvorschau (die Taste ist hier sonst frei).
+                    If e.KeyModifiers = KeyModifiers.None Then
+                        model.TogglePaintPreviewCommand.Execute(Nothing)
                         e.Handled = True
                     End If
                 Case Key.E

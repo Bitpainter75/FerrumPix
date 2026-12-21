@@ -15100,4 +15100,22 @@
   <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
     <value>Tasoita pinnat</value>
   </data>
+  <data name="0_als_Pinselquelle_5e86d01f" xml:space="preserve">
+    <value>{0} siveltimen lähteenä</value>
+  </data>
+  <data name="Als_Pinselquelle_passt_nur_ein_Zwischenstand_mit_b6201ec0" xml:space="preserve">
+    <value>Siveltimen lähteeksi sopii vain välivaihe, jolla on sama vertailukuva.</value>
+  </data>
+  <data name="Zeigt_im_Kreis_am_Zeiger_die_Quelle_ber_dem_Erge_7cec28e0" xml:space="preserve">
+    <value>Näyttää lähteen tuloksen päällä osoittimen ympyrässä ennen maalaamista (P)</value>
+  </data>
+  <data name="Pinselvorschau_4656b3c5" xml:space="preserve">
+    <value>Siveltimen esikatselu</value>
+  </data>
+  <data name="Als_Pinselquelle_mit_einer_Maske_Teile_dieses_Er_3fff0961" xml:space="preserve">
+    <value>Siveltimen lähteenä: siirrä maskilla osia tästä tuloksesta seuraavaan</value>
+  </data>
+  <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
+    <value>Ohitettiin siveltimen lähteenä, koska se ei sovi uuteen tulokseen: {0}.</value>
+  </data>
 </root>

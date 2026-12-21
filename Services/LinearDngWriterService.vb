@@ -539,6 +539,35 @@ Namespace Services
             Return If(Security.SecurityElement.Escape(If(value, "")), "")
         End Function
 
+        ''' <summary>Liest das Vollbild einer eigenen linearen DNG in 16 Bit Ganzzahl (die Form ab Werk)
+        ''' in die Einheiten zurueck, in denen es geschrieben wurde: das Weiss der Bezugsaufnahme ist 1,
+        ''' der Kopfraum liegt darueber. Bis auf die Stufung von 16 Bit genau das Bild vor dem Schreiben.
+        ''' Dazu, ob die Objektivkorrektur eingerechnet ist. Gebraucht fuer ein frueheres Ergebnis als
+        ''' Pinselquelle (MergeResultLayers). Nothing bei fremden Dateien und bei Gleitkomma.</summary>
+        Public Shared Function ReadOwn(path As String) As LinearDngImage
+            Try
+                Dim directories = ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False)
+                If Not IsOwnLinearDng(directories) Then Return Nothing
+                Dim width, height As Integer
+                Dim stored = TiffPreviewService.TryReadRgb16(path, width, height)
+                If stored Is Nothing Then Return Nothing
+                Dim scale = CSng(Math.Pow(2.0, HeadroomStopsOf(directories)) / 65535.0)
+                Dim pixels(stored.Length - 1) As Single
+                Parallel.For(0, height,
+                    Sub(y)
+                        Dim start = y * width * 3
+                        For i = start To start + width * 3 - 1
+                            pixels(i) = stored(i) * scale
+                        Next
+                    End Sub)
+                Return New LinearDngImage With {.Width = width, .Height = height, .Pixels = pixels,
+                                                .LensCorrected = BakedStepsOf(directories).LensCorrected}
+            Catch ex As Exception
+                DiagnosticLogService.LogException("LinearDng.ReadOwn", ex)
+                Return Nothing
+            End Try
+        End Function
+
         ''' <summary>Ist diese Datei eine lineare DNG aus diesem Schreiber? Gefragt wird nur das
         ''' Herkunftsfeld; fremde LinearRaw-DNGs tragen es nicht.</summary>
         Friend Shared Function IsOwnLinearDng(directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean

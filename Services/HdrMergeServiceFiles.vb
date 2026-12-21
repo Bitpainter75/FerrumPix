@@ -93,6 +93,8 @@ Namespace Services
         ''' ein spaeteres Panorama hat eine eigene Flaeche.</summary>
         Public Property ResultWidth As Integer
         Public Property ResultHeight As Integer
+        ''' <summary>Fruehere Ergebnisse als Pinselquelle, die nicht passten (MergeResultLayers).</summary>
+        Public Property SkippedResultLayers As New List(Of String)()
     End Class
 
     ' Der Weg ueber Dateien: Vorpruefung, Zielname, Lauf samt Objektivkorrektur, Herkunftsfeld und
@@ -242,6 +244,8 @@ Namespace Services
                     End If
                 End If
                 cancellation.ThrowIfCancellationRequested()
+                ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
+                If options?.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation)
                 image.Keywords = SourceKeywords(paths)
                 image.Denoise = If(options?.DenoiseNote, "")
                 image.Recipe = ProvenanceText(paths, referenceIndex, options, result, image.LensCorrected)

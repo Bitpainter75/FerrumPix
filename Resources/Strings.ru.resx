@@ -15100,4 +15100,22 @@
   <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
     <value>Сглаживать плоскости</value>
   </data>
+  <data name="0_als_Pinselquelle_5e86d01f" xml:space="preserve">
+    <value>{0} как источник кисти</value>
+  </data>
+  <data name="Als_Pinselquelle_passt_nur_ein_Zwischenstand_mit_b6201ec0" xml:space="preserve">
+    <value>Источником кисти может быть только промежуточный этап с тем же опорным снимком.</value>
+  </data>
+  <data name="Zeigt_im_Kreis_am_Zeiger_die_Quelle_ber_dem_Erge_7cec28e0" xml:space="preserve">
+    <value>Показывает источник поверх результата в круге у указателя, прежде чем рисовать (P)</value>
+  </data>
+  <data name="Pinselvorschau_4656b3c5" xml:space="preserve">
+    <value>Предпросмотр кисти</value>
+  </data>
+  <data name="Als_Pinselquelle_mit_einer_Maske_Teile_dieses_Er_3fff0961" xml:space="preserve">
+    <value>Как источник кисти: перенести маской части этого результата в следующий</value>
+  </data>
+  <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
+    <value>Пропущено как источник кисти: не подходит к новому результату: {0}.</value>
+  </data>
 </root>

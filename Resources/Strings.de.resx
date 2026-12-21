@@ -15078,4 +15078,22 @@
   <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
     <value>Flächen glätten</value>
   </data>
+  <data name="0_als_Pinselquelle_5e86d01f" xml:space="preserve">
+    <value>{0} als Pinselquelle</value>
+  </data>
+  <data name="Als_Pinselquelle_passt_nur_ein_Zwischenstand_mit_b6201ec0" xml:space="preserve">
+    <value>Als Pinselquelle passt nur ein Zwischenstand mit derselben Bezugsaufnahme.</value>
+  </data>
+  <data name="Zeigt_im_Kreis_am_Zeiger_die_Quelle_ber_dem_Erge_7cec28e0" xml:space="preserve">
+    <value>Zeigt im Kreis am Zeiger die Quelle über dem Ergebnis, bevor man malt (P)</value>
+  </data>
+  <data name="Pinselvorschau_4656b3c5" xml:space="preserve">
+    <value>Pinselvorschau</value>
+  </data>
+  <data name="Als_Pinselquelle_mit_einer_Maske_Teile_dieses_Er_3fff0961" xml:space="preserve">
+    <value>Als Pinselquelle: mit einer Maske Teile dieses Ergebnisses ins nächste übernehmen</value>
+  </data>
+  <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
+    <value>Als Pinselquelle übergangen, weil es nicht zum neuen Ergebnis passt: {0}.</value>
+  </data>
 </root>

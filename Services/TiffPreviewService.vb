@@ -231,6 +231,59 @@ Namespace Services
             Return True
         End Function
 
+        ''' <summary>Das Vollbild einer TIFF bzw. DNG mit drei Kanaelen zu 16 Bit Ganzzahl, zeilenweise
+        ''' nebeneinander, so wie es in der Datei steht (ohne Profil, ohne Ausrichtung). Traegt IFD0 nur
+        ''' eine verkleinerte Vorschau (NewSubFileType 1, wie die DNG einer Kamera), gilt das erste
+        ''' Unterverzeichnis. Nothing bei jedem anderen Aufbau. Fuer die eigene lineare DNG
+        ''' (LinearDngWriterService.ReadOwn).</summary>
+        Friend Shared Function TryReadRgb16(path As String, ByRef width As Integer, ByRef height As Integer) As UShort()
+            width = 0
+            height = 0
+            If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return Nothing
+            EnsureSilentHandler()
+            Try
+                Using tif = Tiff.Open(path, "r")
+                    If tif Is Nothing Then Return Nothing
+                    Dim subFileType = tif.GetField(TiffTag.SUBFILETYPE)
+                    If subFileType IsNot Nothing AndAlso (subFileType(0).ToInt() And 1) <> 0 Then
+                        Dim subIfds = tif.GetField(TiffTag.SUBIFD)
+                        If subIfds Is Nothing OrElse subIfds.Length < 2 Then Return Nothing
+                        Dim offsets = subIfds(1).TolongArray()
+                        If offsets Is Nothing OrElse offsets.Length = 0 OrElse Not tif.SetSubDirectory(offsets(0)) Then Return Nothing
+                    End If
+                    Dim w = FirstInt(tif.GetField(TiffTag.IMAGEWIDTH), 0)
+                    Dim h = FirstInt(tif.GetField(TiffTag.IMAGELENGTH), 0)
+                    Dim bits = FirstInt(tif.GetFieldDefaulted(TiffTag.BITSPERSAMPLE), 0)
+                    Dim samples = FirstInt(tif.GetFieldDefaulted(TiffTag.SAMPLESPERPIXEL), 0)
+                    Dim planar = FirstInt(tif.GetFieldDefaulted(TiffTag.PLANARCONFIG), CInt(PlanarConfig.CONTIG))
+                    Dim format = FirstInt(tif.GetFieldDefaulted(TiffTag.SAMPLEFORMAT), CInt(SampleFormat.UINT))
+                    If w <= 0 OrElse h <= 0 Then Return Nothing
+                    If bits <> 16 OrElse samples <> 3 OrElse planar <> CInt(PlanarConfig.CONTIG) OrElse format <> CInt(SampleFormat.UINT) Then Return Nothing
+                    Dim rowValues = CLng(w) * 3L
+                    If rowValues * h > Integer.MaxValue Then Return Nothing
+                    Dim values(CInt(rowValues * h) - 1) As UShort
+                    Dim line(Math.Max(tif.ScanlineSize(), CInt(rowValues * 2L)) - 1) As Byte
+                    For y = 0 To h - 1
+                        If Not tif.ReadScanline(line, y) Then Return Nothing
+                        ' libtiff liefert die Werte in der Byte-Reihenfolge des Rechners.
+                        Buffer.BlockCopy(line, 0, values, CInt(y * rowValues * 2L), CInt(rowValues * 2L))
+                    Next
+                    width = w
+                    height = h
+                    Return values
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Tiff.ReadRgb16", ex)
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Der erste Wert eines Felds als Ganzzahl, <paramref name="fallback"/> ohne Feld.</summary>
+        Private Shared Function FirstInt(field As FieldValue(), fallback As Integer) As Integer
+            If field Is Nothing OrElse field.Length = 0 Then Return fallback
+            Return field(0).ToInt()
+        End Function
+
         ''' <summary>Trägt diese Datei 16 Bit je Kanal in einer Form, die sich tief lesen lässt?
         ''' Liest nur die Tags der ersten Seite. Danach richtet sich, ob die Dialoge 16 Bit
         ''' anbieten und ob die Kette ein tiefes Bild bekommt.</summary>

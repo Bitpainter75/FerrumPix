@@ -15104,4 +15104,22 @@
   <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
     <value>Düz alanları yumuşat</value>
   </data>
+  <data name="0_als_Pinselquelle_5e86d01f" xml:space="preserve">
+    <value>Fırça kaynağı olarak {0}</value>
+  </data>
+  <data name="Als_Pinselquelle_passt_nur_ein_Zwischenstand_mit_b6201ec0" xml:space="preserve">
+    <value>Fırça kaynağı olarak yalnızca aynı referans çekime sahip bir ara durum kullanılabilir.</value>
+  </data>
+  <data name="Zeigt_im_Kreis_am_Zeiger_die_Quelle_ber_dem_Erge_7cec28e0" xml:space="preserve">
+    <value>Boyamadan önce imleçteki çemberde kaynağı sonucun üzerinde gösterir (P)</value>
+  </data>
+  <data name="Pinselvorschau_4656b3c5" xml:space="preserve">
+    <value>Fırça önizlemesi</value>
+  </data>
+  <data name="Als_Pinselquelle_mit_einer_Maske_Teile_dieses_Er_3fff0961" xml:space="preserve">
+    <value>Fırça kaynağı olarak: bu sonucun parçalarını bir maskeyle sonrakine aktar</value>
+  </data>
+  <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
+    <value>Yeni sonuçla uyuşmadığı için fırça kaynağı olarak atlandı: {0}.</value>
+  </data>
 </root>

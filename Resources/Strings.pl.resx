@@ -15100,4 +15100,22 @@
   <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
     <value>Wygładź płaszczyzny</value>
   </data>
+  <data name="0_als_Pinselquelle_5e86d01f" xml:space="preserve">
+    <value>{0} jako źródło pędzla</value>
+  </data>
+  <data name="Als_Pinselquelle_passt_nur_ein_Zwischenstand_mit_b6201ec0" xml:space="preserve">
+    <value>Jako źródło pędzla nadaje się tylko stan pośredni z tym samym zdjęciem odniesienia.</value>
+  </data>
+  <data name="Zeigt_im_Kreis_am_Zeiger_die_Quelle_ber_dem_Erge_7cec28e0" xml:space="preserve">
+    <value>Pokazuje źródło na wyniku w kółku przy wskaźniku, zanim zaczniesz malować (P)</value>
+  </data>
+  <data name="Pinselvorschau_4656b3c5" xml:space="preserve">
+    <value>Podgląd pędzla</value>
+  </data>
+  <data name="Als_Pinselquelle_mit_einer_Maske_Teile_dieses_Er_3fff0961" xml:space="preserve">
+    <value>Jako źródło pędzla: przenieś maską części tego wyniku do następnego</value>
+  </data>
+  <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
+    <value>Pominięto jako źródło pędzla, bo nie pasuje do nowego wyniku: {0}.</value>
+  </data>
 </root>

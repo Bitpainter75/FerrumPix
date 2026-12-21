@@ -15104,4 +15104,22 @@
   <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
     <value>ทำพื้นที่เรียบให้นุ่ม</value>
   </data>
+  <data name="0_als_Pinselquelle_5e86d01f" xml:space="preserve">
+    <value>{0} เป็นแหล่งของพู่กัน</value>
+  </data>
+  <data name="Als_Pinselquelle_passt_nur_ein_Zwischenstand_mit_b6201ec0" xml:space="preserve">
+    <value>ใช้เป็นแหล่งของพู่กันได้เฉพาะสถานะระหว่างทางที่มีภาพอ้างอิงเดียวกัน</value>
+  </data>
+  <data name="Zeigt_im_Kreis_am_Zeiger_die_Quelle_ber_dem_Erge_7cec28e0" xml:space="preserve">
+    <value>แสดงแหล่งทับผลลัพธ์ในวงกลมที่ตัวชี้ก่อนระบาย (P)</value>
+  </data>
+  <data name="Pinselvorschau_4656b3c5" xml:space="preserve">
+    <value>ตัวอย่างพู่กัน</value>
+  </data>
+  <data name="Als_Pinselquelle_mit_einer_Maske_Teile_dieses_Er_3fff0961" xml:space="preserve">
+    <value>เป็นแหล่งของพู่กัน: นำบางส่วนของผลลัพธ์นี้ไปยังผลลัพธ์ถัดไปด้วยมาสก์</value>
+  </data>
+  <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
+    <value>ข้ามการใช้เป็นแหล่งของพู่กัน เพราะไม่ตรงกับผลลัพธ์ใหม่: {0}</value>
+  </data>
 </root>

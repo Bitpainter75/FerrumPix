@@ -63,6 +63,17 @@ Namespace ViewModels
 
         Public ReadOnly Property Source As HdrSourceInfo
 
+        ''' <summary>Steht die Zeile fuer ein frueheres Ergebnis als Pinselquelle (Fahrplan Punkt 5), ist
+        ''' das dessen Zwischenstand; Nothing bei einer Aufnahme. Solche Zeilen stehen nicht in der Liste
+        ''' der Aufnahmen, sie tragen nur die Maske, mit der das Ergebnis ins naechste gemalt wird.</summary>
+        Public Property ResultSource As MergeCheckpoint
+
+        Public ReadOnly Property IsResultSource As Boolean
+            Get
+                Return ResultSource IsNot Nothing
+            End Get
+        End Property
+
         ''' <summary>Die Stelle in der Reihe, ab 1.</summary>
         Public ReadOnly Property Number As Integer
 
@@ -296,6 +307,48 @@ Namespace ViewModels
         Friend Property HaloRadius As Double
         Friend Property SmoothFeaturelessPercent As Double
 
+        Private _isBrushSource As Boolean
+        Private _canServeAsSource As Boolean
+
+        ''' <summary>Die Zeile, die die Maske traegt, mit der dieses Ergebnis ins naechste gemalt wird;
+        ''' entsteht beim ersten Waehlen als Quelle.</summary>
+        Friend Property SourceRow As MergeShotRow
+
+        ''' <summary>Das Ergebnis verkleinert fuer die Vorschau, einmal gelesen und gehalten.</summary>
+        Friend Property PreviewImage As LinearDngImage
+
+        ''' <summary>Ist dieser Zwischenstand gerade die gewaehlte Pinselquelle?</summary>
+        Public Property IsBrushSource As Boolean
+            Get
+                Return _isBrushSource
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isBrushSource, value)
+            End Set
+        End Property
+
+        ''' <summary>Passt dieser Zwischenstand Punkt fuer Punkt zum naechsten Lauf (dieselbe
+        ''' Bezugsaufnahme)? Nur dann laesst er sich als Pinselquelle waehlen.</summary>
+        Public Property CanServeAsSource As Boolean
+            Get
+                Return _canServeAsSource
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_canServeAsSource, value)
+            End Set
+        End Property
+
+        ''' <summary>Hat die Maske dieser Quelle Inhalt?</summary>
+        Public ReadOnly Property HasSourceMask As Boolean
+            Get
+                Return SourceRow IsNot Nothing AndAlso SourceRow.HasMask
+            End Get
+        End Property
+
+        Friend Sub RaiseSourceMaskChanged()
+            Me.RaisePropertyChanged(NameOf(HasSourceMask))
+        End Sub
+
         ''' <summary>Steht dieser Zwischenstand gerade rechts?</summary>
         Public Property IsCurrent As Boolean
             Get
@@ -449,6 +502,9 @@ Namespace ViewModels
             MoveMaskComponentDownCommand = ReactiveCommand.Create(Of Integer)(Sub(index) MoveMaskComponent(index, 1))
             CycleMaskComponentModeCommand = ReactiveCommand.Create(Of Integer)(Sub(index) CycleMaskComponentMode(index))
             RestoreCheckpointCommand = ReactiveCommand.Create(Of MergeCheckpoint)(Sub(checkpoint) RestoreCheckpoint(checkpoint))
+            UseCheckpointAsSourceCommand = ReactiveCommand.Create(Of MergeCheckpoint)(Sub(checkpoint) UseCheckpointAsSource(checkpoint))
+            AddHandler Checkpoints.CollectionChanged, Sub(s, e) RefreshCheckpointSources()
+            TogglePaintPreviewCommand = ReactiveCommand.Create(Sub() IsPaintPreviewOn = Not IsPaintPreviewOn)
             SetMaskCombineModeCommand = ReactiveCommand.Create(Of String)(Sub(name) MaskCombineMode = name)
             ApplySubjectCommand = ReactiveCommand.Create(Sub() StartContentMask("Subject"))
             ApplyBackgroundCommand = ReactiveCommand.Create(Sub() StartContentMask("Background"))
@@ -1178,6 +1234,11 @@ Namespace ViewModels
             Set(value As MergeShotRow)
                 If _selectedRow Is value Then Return
                 Me.RaiseAndSetIfChanged(_selectedRow, value)
+                Me.RaisePropertyChanged(NameOf(SelectedShotRow))
+                Me.RaisePropertyChanged(NameOf(IsResultSourceSelected))
+                For Each checkpoint In Checkpoints
+                    checkpoint.IsBrushSource = value IsNot Nothing AndAlso checkpoint.SourceRow Is value
+                Next
                 Me.RaisePropertyChanged(NameOf(ShotCaption))
                 Me.RaisePropertyChanged(NameOf(StageCaption))
                 RaiseSelectedMaskChanged()
@@ -1186,6 +1247,26 @@ Namespace ViewModels
                 UpdateMaskOverlay()
                 Dim ignored = LoadShotPreviewAsync(value)
             End Set
+        End Property
+
+        ''' <summary>Die Wahl in der Liste der Aufnahmen: wie <see cref="SelectedRow"/>, aber ohne die
+        ''' Zeile eines frueheren Ergebnisses (sie steht nicht in der Liste). Waehrend eine solche Quelle
+        ''' gewaehlt ist, zeigt die Liste keine Wahl, und das Leeren durch die Liste aendert nichts.</summary>
+        Public Property SelectedShotRow As MergeShotRow
+            Get
+                Return If(_selectedRow IsNot Nothing AndAlso _selectedRow.IsResultSource, Nothing, _selectedRow)
+            End Get
+            Set(value As MergeShotRow)
+                If value Is Nothing AndAlso _selectedRow IsNot Nothing AndAlso _selectedRow.IsResultSource Then Return
+                SelectedRow = value
+            End Set
+        End Property
+
+        ''' <summary>Ist ein frueheres Ergebnis als Pinselquelle gewaehlt statt einer Aufnahme?</summary>
+        Public ReadOnly Property IsResultSourceSelected As Boolean
+            Get
+                Return _selectedRow IsNot Nothing AndAlso _selectedRow.IsResultSource
+            End Get
         End Property
 
         ''' <summary>Die gewaehlte Aufnahme links, bei HDR auf die Helligkeit der Bezugsaufnahme gebracht.</summary>
@@ -1213,6 +1294,7 @@ Namespace ViewModels
             Get
                 Dim row = _selectedRow
                 If row Is Nothing Then Return ""
+                If row.IsResultSource Then Return String.Format(LocalizationService.T("{0} als Pinselquelle"), row.ResultSource.Title)
                 If IsHdr AndAlso Math.Abs(row.PreviewExposureOffset) > 0.05 Then
                     Return String.Format(LocalizationService.T("Aufnahme {0}: {1}, auf die Bezugsaufnahme belichtet"), row.NumberText, row.FileName)
                 End If
@@ -1702,6 +1784,8 @@ Namespace ViewModels
 
         ''' <summary>Abstand jeder Aufnahme zur Bezugsaufnahme und die Hinweise, die an ihr haengen.</summary>
         Private Sub UpdateReferenceTexts()
+            ' Welche Zwischenstaende als Pinselquelle passen, haengt an der Bezugsaufnahme.
+            RefreshCheckpointSources()
             Dim check = _check
             If check Is Nothing Then Return
             Dim reference = Rows.ToList().FindIndex(Function(r) r.IsReference)
@@ -1743,6 +1827,13 @@ Namespace ViewModels
             Dim generation = Interlocked.Increment(_shotGeneration)
             If row Is Nothing Then
                 ShotBitmap = Nothing
+                IsShotLoading = False
+                Return
+            End If
+            ' Ein frueheres Ergebnis zeigt sich so, wie es in seinem Zwischenstand gerechnet wurde.
+            If row.IsResultSource Then
+                ShotBitmap = row.ResultSource.ResultBitmap
+                ShotSaturationBitmap = Nothing
                 IsShotLoading = False
                 Return
             End If
@@ -1948,6 +2039,7 @@ Namespace ViewModels
             Dim knownHdr = KnownHdrAlignments(reference, paths, preview)
             Dim knownStack = KnownStackPairs(reference, preview)
             Dim masks = MasksForRun()
+            Dim resultLayers = ResultLayersForRun(reference)
             Dim blend = _blendMethod
             Dim cropToCommon = _cropToCommon
             Dim finish = FinishForRun()
@@ -2025,7 +2117,7 @@ Namespace ViewModels
                                                                                      adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
                                                                                      frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend,
                                                                                      denoiseNote:=denoiseNote, ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium),
-                                                                                     finish:=finish))
+                                                                                     finish:=finish, resultLayers:=resultLayers))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -2034,12 +2126,14 @@ Namespace ViewModels
                         start = outcome.StartRecipe
                         width = outcome.ResultWidth
                         height = outcome.ResultHeight
-                        If success Then note = ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction)
+                        If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
+                                                            SkippedSourcesNote(outcome.SkippedResultLayers))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
                         End If
                     Else
                         Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
+                            .ResultLayers = resultLayers,
                             .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe, .CropToCommon = cropToCommon,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
@@ -2051,7 +2145,8 @@ Namespace ViewModels
                         start = outcome.StartRecipe
                         width = outcome.ResultWidth
                         height = outcome.ResultHeight
-                        If success Then note = ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction)
+                        If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
+                                                            SkippedSourcesNote(outcome.SkippedResultLayers))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Where(Function(f) f.AlignmentFailed).Select(Function(f) f.Path))
                         End If
@@ -2378,9 +2473,53 @@ Namespace ViewModels
         ''' <summary>Hat irgendeine Aufnahme eine Maske?</summary>
         Public ReadOnly Property HasAnyMask As Boolean
             Get
-                Return Rows.Any(Function(r) r.HasMask)
+                Return Rows.Any(Function(r) r.HasMask) OrElse Checkpoints.Any(Function(c) c.HasSourceMask)
             End Get
         End Property
+
+        ''' <summary>Die frueheren Ergebnisse mit Maske fuer einen Lauf, in der Reihenfolge der Liste von
+        ''' unten (aeltestes) nach oben; Nothing ohne. Nur Zwischenstaende mit der Bezugsaufnahme des
+        ''' Laufs; ein voller Zwischenstand dient auch der Vorschau (verkleinert wie die Aufnahmen), eine
+        ''' Vorschau nur der Vorschau.</summary>
+        Private Function ResultLayersForRun(reference As String) As IReadOnlyList(Of MergeResultLayer)
+            Dim result As New List(Of MergeResultLayer)()
+            For Each checkpoint In Checkpoints.Reverse()
+                Dim mask = checkpoint.SourceRow?.MaskForRun()
+                If mask Is Nothing OrElse Not String.Equals(checkpoint.Reference, reference, StringComparison.Ordinal) Then Continue For
+                Dim source = checkpoint
+                result.Add(New MergeResultLayer With {.Label = checkpoint.Title, .Mask = mask,
+                                                      .Load = Function(w, h) LoadResultLayerImage(source, w, h)})
+            Next
+            Return If(result.Count = 0, Nothing, result)
+        End Function
+
+        ''' <summary>Liest einen Zwischenstand fuer einen Lauf mit Ergebnis <paramref name="width"/> mal
+        ''' <paramref name="height"/>: in voller Groesse aus seiner Datei, fuer eine Vorschau aus einem vollen
+        ''' Zwischenstand verkleinert wie die Aufnahmen (MergePreviewFrames, gehalten). Nothing, wenn die
+        ''' Groesse nicht passt. Auf dem Faden des Laufs.</summary>
+        Private Function LoadResultLayerImage(checkpoint As MergeCheckpoint, width As Integer, height As Integer) As LinearDngImage
+            If checkpoint.Width = width AndAlso checkpoint.Height = height Then Return ReadCheckpointImage(checkpoint)
+            If checkpoint.IsPreview Then Return Nothing
+            Dim small = checkpoint.PreviewImage
+            If small Is Nothing Then
+                small = MergePreviewFrames.Downscale(ReadCheckpointImage(checkpoint),
+                                                     MergePreviewFrames.FactorFor(checkpoint.Width, checkpoint.Height))
+                If small Is Nothing Then Return Nothing
+                small.LensCorrected = RawDecodeService.OwnLinearDngLensCorrected(checkpoint.WorkResultPath)
+                checkpoint.PreviewImage = small
+            End If
+            If small.Width <> width OrElse small.Height <> height Then Return Nothing
+            Return small
+        End Function
+
+        ''' <summary>Die Datei eines Zwischenstands in den Einheiten des Kerns: die lineare DNG ueber ihren
+        ''' Kopfraum, das TIFF einer Bildreihe ueber den Leser der Bildreihe.</summary>
+        Private Shared Function ReadCheckpointImage(checkpoint As MergeCheckpoint) As LinearDngImage
+            Dim resultFile = checkpoint.WorkResultPath
+            If String.IsNullOrEmpty(resultFile) OrElse Not IO.File.Exists(resultFile) Then Return Nothing
+            If FocusStackImageInput.IsStackImage(resultFile) Then Return FocusStackImageInput.Load(resultFile)
+            Return LinearDngWriterService.ReadOwn(resultFile)
+        End Function
 
         ''' <summary>Die Masken fuer einen Lauf, je Pfad eine Kopie; Nothing ohne.</summary>
         Private Function MasksForRun() As IReadOnlyDictionary(Of String, MergeShotMask)
@@ -2882,9 +3021,11 @@ Namespace ViewModels
             Dim width = _resultPixelWidth, height = _resultPixelHeight
             Dim gw = shape.SourceWidthPixels, gh = shape.SourceHeightPixels
             Dim path = row.Source.Path
+            ' Bei einem frueheren Ergebnis fuehrt dessen eigenes Bild.
+            Dim resultShown = row.ResultSource?.ResultBitmap
             Dim guide = Await Task.Run(Function()
-                                           Dim layers = RenderShotLayers(path, offset, alignment, width, height, False)
-                                           Using shot = ToSkBitmap(layers?.Shot)
+                                           Dim shown = If(resultShown, RenderShotLayers(path, offset, alignment, width, height, False)?.Shot)
+                                           Using shot = ToSkBitmap(shown)
                                                If shot Is Nothing Then Return CType(Nothing, SkiaSharp.SKBitmap)
                                                Dim scaled As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(gw, gh, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
                                                shot.ScalePixels(scaled, New SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.Linear))
@@ -3604,7 +3745,25 @@ Namespace ViewModels
 
         Public ReadOnly Property Checkpoints As New ObservableCollection(Of MergeCheckpoint)()
         Public ReadOnly Property RestoreCheckpointCommand As ICommand
+        ''' <summary>Macht einen Zwischenstand zur Pinselquelle (Fahrplan Punkt 5).</summary>
+        Public ReadOnly Property UseCheckpointAsSourceCommand As ICommand
+        Public ReadOnly Property TogglePaintPreviewCommand As ICommand
         Private _currentCheckpoint As MergeCheckpoint
+        Private _isPaintPreviewOn As Boolean
+
+        ''' <summary>Pinselvorschau (Taste P): beim Malen zeigt der Kreis am Zeiger die Quelle zu
+        ''' <see cref="PaintPreviewOpacity"/> ueber dem Ergebnis, bevor man malt.</summary>
+        Public Property IsPaintPreviewOn As Boolean
+            Get
+                Return _isPaintPreviewOn
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isPaintPreviewOn, value)
+            End Set
+        End Property
+
+        ''' <summary>Die Deckkraft der Quelle in der Pinselvorschau.</summary>
+        Public Const PaintPreviewOpacity As Double = 0.8
         Private _runNumber As Integer
 
         Public ReadOnly Property HasCheckpoints As Boolean
@@ -3625,8 +3784,9 @@ Namespace ViewModels
                 .Reference = reference, .Blend = _blendMethod, .GhostLevel = _ghostLevel, .GhostBasePath = _ghostBasePath,
                 .CropRect = _cropRect, .HaloProtection = _haloProtection, .HaloRadius = _haloRadius,
                 .SmoothFeaturelessPercent = _smoothFeaturelessPercent}
-            For Each row In Rows
-                If row.IsIncluded Then checkpoint.Included.Add(row.Source.Path)
+            ' Mit den Masken der frueheren Ergebnisse als Pinselquelle (Schluessel ist ihre Datei).
+            For Each row In Rows.Concat(Checkpoints.Where(Function(c) c.SourceRow IsNot Nothing).Select(Function(c) c.SourceRow))
+                If row.IsIncluded AndAlso Not row.IsResultSource Then checkpoint.Included.Add(row.Source.Path)
                 If row.Mask IsNot Nothing Then
                     Dim copy = row.Mask.Snapshot()
                     copy.Effect = row.MaskEffect
@@ -3650,6 +3810,49 @@ Namespace ViewModels
                 DeleteFolderQuietly(oldest.RunFolder)
             End While
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
+            RefreshCheckpointSources()
+        End Sub
+
+        ''' <summary>Waehlt einen Zwischenstand als Pinselquelle: seine Maske wird bedient wie die einer
+        ''' Aufnahme, links steht sein Ergebnis. Nur mit derselben Bezugsaufnahme wie der naechste Lauf.</summary>
+        Public Sub UseCheckpointAsSource(checkpoint As MergeCheckpoint)
+            If checkpoint Is Nothing OrElse _isRunning OrElse Not Checkpoints.Contains(checkpoint) Then Return
+            If Not checkpoint.CanServeAsSource Then
+                StatusText = LocalizationService.T("Als Pinselquelle passt nur ein Zwischenstand mit derselben Bezugsaufnahme.")
+                Return
+            End If
+            SelectedRow = EnsureSourceRow(checkpoint)
+            ' Eine Quelle waehlt man zum Malen: ohne Maskenwerkzeug gleich den Pinsel.
+            If Not IsMaskToolActive Then StageTool = MergeStageTool.MaskBrush
+        End Sub
+
+        ''' <summary>Die Zeile, die die Maske eines Zwischenstands als Pinselquelle traegt; entsteht beim
+        ''' ersten Gebrauch.</summary>
+        Private Shared Function EnsureSourceRow(checkpoint As MergeCheckpoint) As MergeShotRow
+            If checkpoint.SourceRow IsNot Nothing Then Return checkpoint.SourceRow
+            Dim info As New HdrSourceInfo With {.Path = checkpoint.WorkResultPath, .Width = checkpoint.Width, .Height = checkpoint.Height}
+            Dim row As New MergeShotRow(info, 0, Nothing) With {.ResultSource = checkpoint, .MarkColor = ResultSourceColor}
+            AddHandler row.PropertyChanged, Sub(s, e) checkpoint.RaiseSourceMaskChanged()
+            checkpoint.SourceRow = row
+            Return row
+        End Function
+
+        ''' <summary>Die Farbe der Maske eines frueheren Ergebnisses (die Aufnahmen tragen den Farbkreis).</summary>
+        Private Shared ReadOnly ResultSourceColor As SkiaSharp.SKColor = New SkiaSharp.SKColor(235, 235, 235)
+
+        ''' <summary>Welche Zwischenstaende als Pinselquelle passen: dieselbe Bezugsaufnahme wie jetzt
+        ''' gewaehlt. Ist die gewaehlte Quelle nicht mehr da oder passt nicht mehr, gilt wieder die
+        ''' Bezugsaufnahme.</summary>
+        Private Sub RefreshCheckpointSources()
+            Dim reference = Rows.FirstOrDefault(Function(r) r.IsReference)?.Source.Path
+            For Each checkpoint In Checkpoints
+                checkpoint.CanServeAsSource = reference IsNot Nothing AndAlso String.Equals(checkpoint.Reference, reference, StringComparison.Ordinal)
+            Next
+            Dim selected = _selectedRow?.ResultSource
+            If selected IsNot Nothing AndAlso (Not Checkpoints.Contains(selected) OrElse Not selected.CanServeAsSource) Then
+                SelectedRow = Rows.FirstOrDefault(Function(r) r.IsReference)
+            End If
+            Me.RaisePropertyChanged(NameOf(HasAnyMask))
         End Sub
 
         ''' <summary>Holt einen Zwischenstand zurueck: sein Ergebnis steht wieder rechts (Speichern legt
@@ -3686,6 +3889,23 @@ Namespace ViewModels
                 row.Shape = If(checkpoint.Shapes.TryGetValue(row.Source.Path, shape), shape.Clone(), Nothing)
                 row.ActiveComponentIndex = -1
                 If String.Equals(row.Source.Path, checkpoint.Reference, StringComparison.Ordinal) Then row.SetReferenceQuietly(True) Else row.SetReferenceQuietly(False)
+            Next
+            ' Die Masken der frueheren Ergebnisse, die damals als Pinselquelle dienten.
+            For Each other In Checkpoints
+                Dim sourceMask As MergeShotMask = Nothing
+                Dim hasSourceMask = checkpoint.Masks.TryGetValue(other.WorkResultPath, sourceMask)
+                If other.SourceRow Is Nothing AndAlso Not hasSourceMask Then Continue For
+                Dim sourceRow = EnsureSourceRow(other)
+                If hasSourceMask Then
+                    sourceRow.Mask = sourceMask.Snapshot()
+                    sourceRow.MaskEffect = sourceMask.Effect
+                    sourceRow.MaskStrength = sourceMask.Strength
+                Else
+                    sourceRow.Mask = Nothing
+                End If
+                Dim sourceShape As ImageMask = Nothing
+                sourceRow.Shape = If(checkpoint.Shapes.TryGetValue(other.WorkResultPath, sourceShape), sourceShape.Clone(), Nothing)
+                sourceRow.ActiveComponentIndex = -1
             Next
             UpdateReferenceTexts()
             _blendMethod = checkpoint.Blend
@@ -4613,9 +4833,17 @@ Namespace ViewModels
         ''' <summary>Haengt einen Satz an; endet der Text ohne Satzzeichen, kommt ein Punkt dazwischen.</summary>
         Private Shared Function WithSentence(text As String, sentence As String) As String
             If String.IsNullOrEmpty(sentence) Then Return text
-            Dim trimmed = text.TrimEnd()
-            If trimmed.Length > 0 AndAlso Not ".!?。".Contains(trimmed(trimmed.Length - 1)) Then trimmed &= "."
+            Dim trimmed = If(text, "").TrimEnd()
+            If trimmed.Length = 0 Then Return sentence
+            If Not ".!?。".Contains(trimmed(trimmed.Length - 1)) Then trimmed &= "."
             Return trimmed & " " & sentence
+        End Function
+
+        ''' <summary>Der Satz fuer fruehere Ergebnisse, die als Pinselquelle nicht passten; leer ohne.</summary>
+        Friend Shared Function SkippedSourcesNote(skipped As IReadOnlyCollection(Of String)) As String
+            If skipped Is Nothing OrElse skipped.Count = 0 Then Return ""
+            Return String.Format(LocalizationService.T("Als Pinselquelle übergangen, weil es nicht zum neuen Ergebnis passt: {0}."),
+                                 String.Join(", ", skipped))
         End Function
 
         ''' <summary>Die Zeile des Fortschritts je Abschnitt: "Aufnahme k von n lesen / ausrichten /

@@ -15104,4 +15104,22 @@
   <data name="Fl_chen_gl_tten_a7e44a25" xml:space="preserve">
     <value>평탄한 영역 다듬기</value>
   </data>
+  <data name="0_als_Pinselquelle_5e86d01f" xml:space="preserve">
+    <value>{0}을(를) 브러시 원본으로</value>
+  </data>
+  <data name="Als_Pinselquelle_passt_nur_ein_Zwischenstand_mit_b6201ec0" xml:space="preserve">
+    <value>기준 사진이 같은 중간 단계만 브러시 원본으로 쓸 수 있습니다.</value>
+  </data>
+  <data name="Zeigt_im_Kreis_am_Zeiger_die_Quelle_ber_dem_Erge_7cec28e0" xml:space="preserve">
+    <value>칠하기 전에 포인터의 원 안에서 결과 위에 원본을 보여 줍니다(P)</value>
+  </data>
+  <data name="Pinselvorschau_4656b3c5" xml:space="preserve">
+    <value>브러시 미리 보기</value>
+  </data>
+  <data name="Als_Pinselquelle_mit_einer_Maske_Teile_dieses_Er_3fff0961" xml:space="preserve">
+    <value>브러시 원본으로: 마스크로 이 결과의 일부를 다음 결과에 가져옵니다</value>
+  </data>
+  <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
+    <value>새 결과와 맞지 않아 브러시 원본에서 제외했습니다: {0}.</value>
+  </data>
 </root>

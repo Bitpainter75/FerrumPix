@@ -64,6 +64,9 @@ Namespace Services
         ''' <summary>Masken je Aufnahme (Pfad), in Anteilen der Flaeche der Bezugsaufnahme (Stufe V4):
         ''' bevorzugen hebt das Gewicht der Aufnahme dort, meiden senkt es fast auf null.</summary>
         Public Property ShotMasks As IReadOnlyDictionary(Of String, MergeShotMask)
+        ''' <summary>Fruehere Ergebnisse mit derselben Bezugsaufnahme als Pinselquelle (Fahrplan Punkt 5),
+        ''' ins Ergebnis gemalt, bevor es geschrieben wird (MergeResultLayers).</summary>
+        Public Property ResultLayers As IReadOnlyList(Of MergeResultLayer)
     End Class
 
     ''' <summary>Stufen von Geister entfernen (Fahrplan Punkt 2). Mittel ist das Verhalten von vor den

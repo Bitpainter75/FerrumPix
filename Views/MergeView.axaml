@@ -382,6 +382,10 @@
                              Nachher zeigen dieselben Bildstellen. -->
                         <Image x:Name="MergeMaskOverlay" Source="{Binding MaskOverlayBitmap}" Stretch="Uniform"
                                IsVisible="{Binding IsMaskOverlayVisible}" IsHitTestVisible="False" />
+                        <!-- Pinselvorschau (P): die Quelle im Kreis am Zeiger ueber dem Ergebnis, bevor man
+                             malt; Kreis und Sichtbarkeit setzt MergeView.UpdateBrushMark. -->
+                        <Image x:Name="MergePaintPreviewImage" Source="{Binding ShotBitmap}" Stretch="Uniform"
+                               Opacity="0.8" IsVisible="False" IsHitTestVisible="False" />
                     </Panel>
                     <!-- Ausserhalb des Zooms, damit Griffe und Ringe ihre Groesse behalten. -->
                     <Canvas IsHitTestVisible="False">
@@ -463,7 +467,7 @@
 
                 <ListBox x:Name="MergeShotList" Grid.Row="1" Margin="0,6"
                          ItemsSource="{Binding Rows}"
-                         SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                         SelectedItem="{Binding SelectedShotRow, Mode=TwoWay}"
                          IsEnabled="{Binding IsIdle}"
                          Background="Transparent">
                     <ListBox.ItemTemplate>
@@ -718,6 +722,7 @@
                                 </RadioButton>
                                 <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Avoid"
                                              IsChecked="{Binding SelectedMaskAvoid, Mode=OneWay}"
+                                             IsVisible="{Binding !IsResultSourceSelected}"
                                              ToolTip.Tip="Die Aufnahme bleibt in der Maske draußen">
                                     <TextBlock Text="Meiden" />
                                 </RadioButton>
@@ -764,6 +769,10 @@
                                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding BrushOpacityPercent, Mode=TwoWay}"
                                                          Minimum="1" Maximum="100" Increment="1" FormatString="F0" />
                             </Grid>
+                            <CheckBox x:Name="MergePaintPreview" IsChecked="{Binding IsPaintPreviewOn, Mode=TwoWay}"
+                                      ToolTip.Tip="Zeigt im Kreis am Zeiger die Quelle über dem Ergebnis, bevor man malt (P)">
+                                <TextBlock Text="Pinselvorschau" />
+                            </CheckBox>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Classes="ghost framed" Padding="10,5" Command="{Binding UndoMaskCommand}"
                                         ToolTip.Tip="Den letzten Strich zurücknehmen (STRG+Z)">
@@ -788,21 +797,34 @@
                         <ItemsControl x:Name="MergeCheckpointList" ItemsSource="{Binding Checkpoints}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Classes="ghost" Padding="4,2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                                            Classes.active="{Binding IsCurrent}"
-                                            Command="{Binding $parent[ItemsControl].DataContext.RestoreCheckpointCommand}"
-                                            CommandParameter="{Binding}">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                            <Border Width="48" Height="32" CornerRadius="3" ClipToBounds="True" Background="{DynamicResource FP.Bg.Input}">
-                                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                                <TextBlock Classes="no-translate" Text="{Binding Title}" FontWeight="SemiBold" />
-                                                <TextBlock Classes="no-translate" Text="{Binding Detail}" FontSize="{DynamicResource FP.Font.Small}"
-                                                           Foreground="{DynamicResource FP.Text.Secondary}" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Button>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"
+                                          AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
+                                        <Button Classes="ghost" Padding="4,2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                Classes.active="{Binding IsCurrent}"
+                                                Command="{Binding $parent[ItemsControl].DataContext.RestoreCheckpointCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                <Border Width="48" Height="32" CornerRadius="3" ClipToBounds="True" Background="{DynamicResource FP.Bg.Input}">
+                                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="no-translate" Text="{Binding Title}" FontWeight="SemiBold" />
+                                                    <TextBlock Classes="no-translate" Text="{Binding Detail}" FontSize="{DynamicResource FP.Font.Small}"
+                                                               Foreground="{DynamicResource FP.Text.Secondary}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                        <!-- Als Pinselquelle waehlen (Fahrplan Punkt 5): nur mit derselben Bezugsaufnahme. -->
+                                        <Button x:Name="MergeCheckpointAsSource" Grid.Column="1" Classes="ghost" Padding="6,4" VerticalAlignment="Center"
+                                                Classes.active="{Binding IsBrushSource}"
+                                                IsEnabled="{Binding CanServeAsSource}"
+                                                Command="{Binding $parent[ItemsControl].DataContext.UseCheckpointAsSourceCommand}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip.Tip="Als Pinselquelle: mit einer Maske Teile dieses Ergebnisses ins nächste übernehmen">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/paint-brush.svg"
+                                                           Width="16" Height="16" />
+                                        </Button>
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

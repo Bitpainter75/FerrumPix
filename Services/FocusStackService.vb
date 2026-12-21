@@ -78,6 +78,8 @@ Namespace Services
         Public Property ResultHeight As Integer
         ''' <summary>Aus fertigen Bildern gestapelt: das Ergebnis ist ein TIFF, kein DNG.</summary>
         Public Property IsImageSeries As Boolean
+        ''' <summary>Fruehere Ergebnisse als Pinselquelle, die nicht passten (MergeResultLayers).</summary>
+        Public Property SkippedResultLayers As New List(Of String)()
     End Class
 
     ''' <summary>
@@ -861,7 +863,8 @@ Namespace Services
                                    Optional blendMethod As FocusBlendMethod = FocusBlendMethod.Pyramid,
                                    Optional denoiseNote As String = "",
                                    Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium,
-                                   Optional finish As FocusStackFinish = Nothing) As FocusStackOutcome
+                                   Optional finish As FocusStackFinish = Nothing,
+                                   Optional resultLayers As IReadOnlyList(Of MergeResultLayer) = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -889,6 +892,7 @@ Namespace Services
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
                 Dim image = result.Image
                 If images Then
+                    If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation)
                     ' Ergebnis als TIFF mit 16 Bit, Profil und Aufnahmedaten der Bezugsaufnahme; ohne
                     ' Objektivkorrektur (die gibt es nur fuer das Kamera-RGB einer RAW) und ohne Rezept.
                     Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
@@ -917,6 +921,8 @@ Namespace Services
                     End If
                 End If
                 cancellation.ThrowIfCancellationRequested()
+                ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
+                If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation)
                 image.Keywords = HdrMergeService.SourceKeywords(paths)
                 ' Vermerk des Entrauschens beim Lesen (wie bei "DNG linear"), damit der Editor nicht noch einmal entrauscht.
                 image.Denoise = If(denoiseNote, "")
