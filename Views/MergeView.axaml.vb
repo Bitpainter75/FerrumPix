@@ -64,7 +64,7 @@ Namespace Views
             Next
             AddHandler Me.DataContextChanged, AddressOf OnMergeDataContextChanged
             ' Staerke der Maske: neu gerechnet wird erst beim Loslassen des Reglers.
-            Dim strength = Me.FindControl(Of Slider)("MergeMaskStrength")
+            Dim strength = Me.FindControl(Of Control)("MergeMaskStrength")
             If strength IsNot Nothing Then AddHandler strength.PointerCaptureLost, Sub(s, e) _model?.CommitMaskStrength()
         End Sub
 

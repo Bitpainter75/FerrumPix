@@ -156,9 +156,12 @@ Namespace ViewModels
         ''' wie im Editor.</summary>
         Public Property ActiveComponentIndex As Integer = -1
 
-        ''' <summary>Das Bild, an dem "Kante verfeinern" die Maske fuehrt, auf dem Maskenraster;
-        ''' Nothing, solange der Regler nicht gezogen wurde.</summary>
+        ''' <summary>Die eigene, ausgerichtete Aufnahme auf dem Maskenraster, an der "Kante verfeinern"
+        ''' die Maske fuehrt; Nothing, solange der Regler nicht gezogen wurde.</summary>
         Public Property EdgeGuide As SkiaSharp.SKBitmap
+
+        ''' <summary>Wozu die Fuehrung gehoert (Pfad, Helligkeit, Ausrichtung, Ergebnisgroesse).</summary>
+        Public Property EdgeGuideKey As String = ""
 
         ''' <summary>Die Maske dieser Aufnahme (Stufe V4) als Raster, Nothing ohne. Sie entsteht aus
         ''' <see cref="Shape"/>; ein Lauf bekommt eine Kopie.</summary>
@@ -1458,6 +1461,13 @@ Namespace ViewModels
                         RememberFullAlignments(reference, width, height)
                     End If
                     AddCheckpoint(runFolder, reference)
+                    ' Nach einem vollen Lauf kann sich die Ausrichtung geaendert haben: die Fuehrung der
+                    ' Kante folgt (gilt fuer den naechsten Lauf).
+                    If Not preview Then
+                        For Each edgeRow In Rows.Where(Function(r) r.Shape IsNot Nothing AndAlso r.Shape.EdgeRefineRadius > 0).ToList()
+                            StartEdgeGuide(edgeRow)
+                        Next
+                    End If
                     ' Links jetzt so ausgerichtet, wie der Rechenkern die Aufnahme gelegt hat.
                     If _selectedRow IsNot Nothing Then
                         Dim ignored = LoadShotPreviewAsync(_selectedRow)
@@ -1614,6 +1624,40 @@ Namespace ViewModels
             End Get
             Set(value As Double)
                 Me.RaiseAndSetIfChanged(_brushSize, Math.Max(0.005, Math.Min(0.5, value)))
+                Me.RaisePropertyChanged(NameOf(BrushSizePercent))
+            End Set
+        End Property
+
+        ' Die Regler der Ansicht zeigen Prozent wie die Regler im Editor (RoundSlider mit Zahlenfeld);
+        ' gerechnet wird weiter in Anteilen.
+
+        ''' <summary>Pinselgroesse in Prozent der laengeren Bildseite (0,5 bis 50).</summary>
+        Public Property BrushSizePercent As Double
+            Get
+                Return _brushSize * 100.0
+            End Get
+            Set(value As Double)
+                BrushSize = value / 100.0
+            End Set
+        End Property
+
+        ''' <summary>Haerte in Prozent (0 bis 100).</summary>
+        Public Property BrushHardnessPercent As Double
+            Get
+                Return _brushHardness * 100.0
+            End Get
+            Set(value As Double)
+                BrushHardness = value / 100.0
+            End Set
+        End Property
+
+        ''' <summary>Deckkraft je Tupfer in Prozent (1 bis 100).</summary>
+        Public Property BrushOpacityPercent As Double
+            Get
+                Return _brushOpacity * 100.0
+            End Get
+            Set(value As Double)
+                BrushOpacity = value / 100.0
             End Set
         End Property
 
@@ -1624,6 +1668,7 @@ Namespace ViewModels
             End Get
             Set(value As Double)
                 Me.RaiseAndSetIfChanged(_brushHardness, Math.Max(0.0, Math.Min(1.0, value)))
+                Me.RaisePropertyChanged(NameOf(BrushHardnessPercent))
             End Set
         End Property
 
@@ -1634,6 +1679,7 @@ Namespace ViewModels
             End Get
             Set(value As Double)
                 Me.RaiseAndSetIfChanged(_brushOpacity, Math.Max(0.01, Math.Min(1.0, value)))
+                Me.RaisePropertyChanged(NameOf(BrushOpacityPercent))
             End Set
         End Property
 
@@ -2123,8 +2169,12 @@ Namespace ViewModels
         ' ── Kante verfeinern (gemeinsames Steuerelement MaskEdgeRefineSettings) ─────
         ' Wie im Editor ein Wert der Maske (ImageMask.EdgeRefineRadius, Bildpunkte der Quelle, 0 bis
         ' 128) und derselbe Fuehrungsfilter (ImageProcessor.RefineMaskWithGuide, Inneres geschuetzt).
-        ' Gefuehrt wird am gezeigten Bild wie bei Farbe, Helligkeit, Motiv und Tiefe: beim Ziehen des
-        ' Reglers wird es auf das Maskenraster gebracht und an der Aufnahme gemerkt (EdgeGuide).
+        ' Gefuehrt wird an der EIGENEN Aufnahme der Maske, so ausgerichtet, wie der Kern sie gelegt hat
+        ' (Entscheidung 2026-12-21): unabhaengig davon, was die Ansicht gerade zeigt, und beim Wieder-
+        ' oeffnen (V5) gleich wieder herzustellen. Sie wird wie die Aufnahme links entwickelt
+        ' (RenderShotLayers), aufs Maskenraster gebracht und mit ihrem Schluessel (Pfad, Helligkeit,
+        ' Ausrichtung, Ergebnisgroesse) an der Aufnahme gemerkt; aendert sich die Ausrichtung nach
+        ' einem Lauf, wird sie neu geholt.
 
         ''' <summary>Wie im Editor: nur, wenn die Maske etwas anderes als Verlaeufe traegt (ein reiner
         ''' Verlauf hat keine Kante, der etwas folgen koennte).</summary>
@@ -2146,11 +2196,7 @@ Namespace ViewModels
                 Dim clamped = Math.Round(Math.Max(0, Math.Min(ImageProcessor.MaskEdgeRefineMaxPixels, value)))
                 If Math.Abs(shape.EdgeRefineRadius - clamped) < 0.0001 Then Return
                 Dim key = row.Source.Path & "|edge"
-                If key <> _sliderUndoKey Then
-                    PushMaskUndo(row)
-                    ' Die Fuehrung kommt beim ersten Zug am Regler vom gezeigten Bild.
-                    CaptureEdgeGuide(row)
-                End If
+                If key <> _sliderUndoKey Then PushMaskUndo(row)
                 _sliderUndoKey = key
                 shape.EdgeRefineRadius = clamped
                 RebuildMask(row)
@@ -2158,23 +2204,65 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(MaskEdgeRefine))
                 Me.RaisePropertyChanged(NameOf(HasAnyMask))
                 SchedulePreviewRefresh()
+                ' Fehlt die Fuehrung noch oder passt sie nicht mehr, wird sie geholt und die Maske danach
+                ' neu gerastert (bis dahin unverfeinert).
+                StartEdgeGuide(row)
             End Set
         End Property
 
-        ''' <summary>Das gezeigte Bild (Ergebnis, sonst die Aufnahme links) auf dem Maskenraster als
-        ''' Fuehrung der Kante.</summary>
-        Private Sub CaptureEdgeGuide(row As MergeShotRow)
-            Dim shape = row?.Shape
-            If shape Is Nothing Then Return
-            Using source = MaskSourceImage()
-                If source Is Nothing Then Return
-                Dim guide As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(shape.SourceWidthPixels, shape.SourceHeightPixels,
-                                                                              SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
-                source.ScalePixels(guide, New SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.Linear))
-                row.EdgeGuide?.Dispose()
-                row.EdgeGuide = guide
-            End Using
+        Private Async Sub StartEdgeGuide(row As MergeShotRow)
+            Try
+                Await EnsureEdgeGuideAsync(row)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.EdgeGuide", ex)
+            End Try
         End Sub
+
+        ''' <summary>Der Schluessel der Fuehrung einer Aufnahme: Pfad, Helligkeit (HDR), Ausrichtung und
+        ''' Ergebnisgroesse.</summary>
+        Private Function EdgeGuideKey(row As MergeShotRow) As String
+            Dim offset = If(IsHdr, row.PreviewExposureOffset, 0.0)
+            Dim alignment = AlignmentFor(row.Source.Path)
+            Return row.Source.Path & "|" & offset.ToString("0.00", CultureInfo.InvariantCulture) & "|" &
+                   If(alignment Is Nothing, "-", String.Join(",", alignment.Select(Function(v) v.ToString("R", CultureInfo.InvariantCulture)))) &
+                   "|" & _resultPixelWidth.ToString(CultureInfo.InvariantCulture) & "x" & _resultPixelHeight.ToString(CultureInfo.InvariantCulture)
+        End Function
+
+        ''' <summary>Holt die Fuehrung der Kante fuer die Aufnahme, wenn sie fehlt oder nicht mehr passt:
+        ''' ihre eigene, ausgerichtete Aufnahme auf dem Maskenraster. Danach wird die Maske neu gerastert.
+        ''' Ohne Verfeinerung geschieht nichts.</summary>
+        Public Async Function EnsureEdgeGuideAsync(row As MergeShotRow) As Task
+            Dim shape = row?.Shape
+            If shape Is Nothing OrElse shape.EdgeRefineRadius <= 0 Then Return
+            Dim key = EdgeGuideKey(row)
+            If row.EdgeGuide IsNot Nothing AndAlso String.Equals(row.EdgeGuideKey, key, StringComparison.Ordinal) Then Return
+            Dim offset = If(IsHdr, row.PreviewExposureOffset, 0.0)
+            Dim alignment = AlignmentFor(row.Source.Path)
+            Dim width = _resultPixelWidth, height = _resultPixelHeight
+            Dim gw = shape.SourceWidthPixels, gh = shape.SourceHeightPixels
+            Dim path = row.Source.Path
+            Dim guide = Await Task.Run(Function()
+                                           Dim layers = RenderShotLayers(path, offset, alignment, width, height, False)
+                                           Using shot = ToSkBitmap(layers?.Shot)
+                                               If shot Is Nothing Then Return CType(Nothing, SkiaSharp.SKBitmap)
+                                               Dim scaled As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(gw, gh, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
+                                               shot.ScalePixels(scaled, New SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.Linear))
+                                               Return scaled
+                                           End Using
+                                       End Function)
+            If guide Is Nothing Then Return
+            ' Inzwischen geaendert (anderer Lauf, andere Maske)? Dann gilt diese Fuehrung nicht.
+            If row.Shape Is Nothing OrElse Not String.Equals(EdgeGuideKey(row), key, StringComparison.Ordinal) Then
+                guide.Dispose()
+                Return
+            End If
+            row.EdgeGuide?.Dispose()
+            row.EdgeGuide = guide
+            row.EdgeGuideKey = key
+            RebuildMask(row)
+            If row Is _selectedRow Then UpdateMaskOverlay()
+            SchedulePreviewRefresh()
+        End Function
 
         ''' <summary>Der Radius in Punkten des Maskenrasters: der Regler meint Punkte der Quelle.</summary>
         Private Function EdgeRefineCells(shape As ImageMask) As Integer
@@ -2480,8 +2568,12 @@ Namespace ViewModels
             End Get
             Set(value As Double)
                 If _selectedRow Is Nothing Then Return
+                If Math.Abs(_selectedRow.MaskStrength - value / 100.0) < 0.000001 Then Return
                 _selectedRow.MaskStrength = value / 100.0
                 Me.RaisePropertyChanged(NameOf(SelectedMaskStrength))
+                ' Die Vorschau wartet ohnehin kurz (SchedulePreviewRefresh); so rechnet auch eine Eingabe
+                ' im Zahlenfeld neu, nicht nur das Loslassen des Reglers.
+                If _selectedRow.HasMask Then SchedulePreviewRefresh()
             End Set
         End Property
 
@@ -3412,6 +3504,17 @@ Namespace ViewModels
             End Get
             Set(value As Double)
                 Me.RaiseAndSetIfChanged(_overlayOpacity, Math.Max(0.0, Math.Min(1.0, value)))
+                Me.RaisePropertyChanged(NameOf(OverlayOpacityPercent))
+            End Set
+        End Property
+
+        ''' <summary>Deckkraft der Karten in Prozent, fuer den Regler wie im Editor.</summary>
+        Public Property OverlayOpacityPercent As Double
+            Get
+                Return _overlayOpacity * 100.0
+            End Get
+            Set(value As Double)
+                OverlayOpacity = value / 100.0
             End Set
         End Property
 

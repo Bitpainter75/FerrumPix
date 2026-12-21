@@ -587,25 +587,44 @@
                                     <TextBlock Text="Hintergrund" />
                                 </Button>
                             </StackPanel>
-                            <Grid ColumnDefinitions="92,*,*,Auto" ColumnSpacing="6">
-                                <TextBlock Text="Helligkeit" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
-                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding LuminanceFrom, Mode=TwoWay}" ToolTip.Tip="von" />
-                                <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding LuminanceTo, Mode=TwoWay}" ToolTip.Tip="bis" />
-                                <Button x:Name="MergeMaskLuminance" Grid.Column="3" Classes="ghost framed" Padding="8,4" Command="{Binding ApplyLuminanceCommand}"
-                                        ToolTip.Tip="Alles in diesem Helligkeitsbereich zur Maske">
-                                    <TextBlock Text="Übernehmen" />
-                                </Button>
+                            <!-- Regler wie im Editor: Zeile mit Beschriftung, RoundSlider und Zahlenfeld (92,*,44). -->
+                            <TextBlock Text="Helligkeit" FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                                <TextBlock Text="Von" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="0" Value="{Binding LuminanceFrom}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding LuminanceFrom, Mode=TwoWay}"
+                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
                             </Grid>
-                            <Grid ColumnDefinitions="92,*,*,Auto" ColumnSpacing="6">
-                                <TextBlock Text="Tiefe" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
-                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding DepthFrom, Mode=TwoWay}" ToolTip.Tip="von" />
-                                <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding DepthTo, Mode=TwoWay}" ToolTip.Tip="bis" />
-                                <Button x:Name="MergeMaskDepth" Grid.Column="3" Classes="ghost framed" Padding="8,4" Command="{Binding ApplyDepthCommand}"
-                                        IsEnabled="{Binding !IsMaskBusy}"
-                                        ToolTip.Tip="Alles in diesem Tiefenbereich zur Maske, von fern (0) bis nah (100)">
-                                    <TextBlock Text="Übernehmen" />
-                                </Button>
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                                <TextBlock Text="Bis" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="50" Value="{Binding LuminanceTo}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding LuminanceTo, Mode=TwoWay}"
+                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
                             </Grid>
+                            <Button x:Name="MergeMaskLuminance" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6" Command="{Binding ApplyLuminanceCommand}"
+                                    ToolTip.Tip="Alles in diesem Helligkeitsbereich zur Maske">
+                                <TextBlock Text="Übernehmen" HorizontalAlignment="Center" />
+                            </Button>
+                            <TextBlock Text="Tiefe" FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                  ToolTip.Tip="Der ferne Rand des gewählten Bereichs">
+                                <TextBlock Text="Von" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="60" Value="{Binding DepthFrom}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding DepthFrom, Mode=TwoWay}"
+                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                            </Grid>
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                  ToolTip.Tip="Der nahe Rand des gewählten Bereichs">
+                                <TextBlock Text="Bis" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="100" Value="{Binding DepthTo}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding DepthTo, Mode=TwoWay}"
+                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                            </Grid>
+                            <Button x:Name="MergeMaskDepth" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6" Command="{Binding ApplyDepthCommand}"
+                                    IsEnabled="{Binding !IsMaskBusy}"
+                                    ToolTip.Tip="Alles in diesem Tiefenbereich zur Maske, von fern (0) bis nah (100)">
+                                <TextBlock Text="Übernehmen" HorizontalAlignment="Center" />
+                            </Button>
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Prefer"
                                              IsChecked="{Binding SelectedMaskPrefer, Mode=OneWay}"
@@ -636,22 +655,29 @@
                                     <TextBlock Text="Abdunkeln" />
                                 </RadioButton>
                             </StackPanel>
-                            <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
-                                <TextBlock Text="Stärke" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
-                                <Slider x:Name="MergeMaskStrength" Grid.Column="1" Minimum="0" Maximum="100"
-                                        Value="{Binding SelectedMaskStrength, Mode=TwoWay}" />
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                                <TextBlock Text="Stärke" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider x:Name="MergeMaskStrength" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="100" Value="{Binding SelectedMaskStrength}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedMaskStrength, Mode=TwoWay}"
+                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
                             </Grid>
-                            <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
-                                <TextBlock Text="Größe" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
-                                <Slider Grid.Column="1" Minimum="0.005" Maximum="0.5" Value="{Binding BrushSize, Mode=TwoWay}" />
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                                <TextBlock Text="Pinselgröße" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider Grid.Column="1" Minimum="0.5" Maximum="50" DefaultValue="5" Value="{Binding BrushSizePercent}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding BrushSizePercent, Mode=TwoWay}"
+                                                         Minimum="0.5" Maximum="50" Increment="0.5" FormatString="F1" />
                             </Grid>
-                            <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
-                                <TextBlock Text="Härte" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
-                                <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding BrushHardness, Mode=TwoWay}" />
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                                <TextBlock Text="Härte" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="50" Value="{Binding BrushHardnessPercent}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding BrushHardnessPercent, Mode=TwoWay}"
+                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
                             </Grid>
-                            <Grid ColumnDefinitions="92,*" ColumnSpacing="8">
-                                <TextBlock Text="Deckkraft" VerticalAlignment="Center" Foreground="{DynamicResource FP.Text.Secondary}" />
-                                <Slider Grid.Column="1" Minimum="0.01" Maximum="1" Value="{Binding BrushOpacity, Mode=TwoWay}" />
+                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                                <TextBlock Text="Deckkraft" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                <icons:RoundSlider Grid.Column="1" Minimum="1" Maximum="100" DefaultValue="100" Value="{Binding BrushOpacityPercent}" Margin="0,0" />
+                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding BrushOpacityPercent, Mode=TwoWay}"
+                                                         Minimum="1" Maximum="100" Increment="1" FormatString="F0" />
                             </Grid>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Classes="ghost framed" Padding="10,5" Command="{Binding UndoMaskCommand}"
@@ -665,11 +691,11 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding HasOriginOverlay}">
-                        <TextBlock Text="Deckkraft der Karte" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource FP.Text.Secondary}" />
-                        <Slider x:Name="MergeOverlayOpacity" Grid.Column="1" Minimum="0" Maximum="1"
-                                Value="{Binding OverlayOpacity, Mode=TwoWay}" />
+                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding HasOriginOverlay}">
+                        <TextBlock Text="Deckkraft der Karte" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" TextTrimming="CharacterEllipsis" />
+                        <icons:RoundSlider x:Name="MergeOverlayOpacity" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="65" Value="{Binding OverlayOpacityPercent}" Margin="0,0" />
+                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}"
+                                                 Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
                     </Grid>
                     <!-- Zwischenstaende der Sitzung (Stufe V4): ein Klick holt einen zurueck. -->
                     <StackPanel x:Name="MergeCheckpointSection" Spacing="4" IsVisible="{Binding HasCheckpoints}">
