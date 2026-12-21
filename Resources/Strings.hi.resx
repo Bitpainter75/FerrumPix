@@ -15122,4 +15122,19 @@
   <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
     <value>ब्रश स्रोत के रूप में छोड़ा गया, क्योंकि यह नए परिणाम से मेल नहीं खाता: {0}।</value>
   </data>
+  <data name="Anteil_0_acb1e808" xml:space="preserve">
+    <value>हिस्सा {0} %</value>
+  </data>
+  <data name="Anteil_0_keine_scharfe_Stelle_6ca5c1cc" xml:space="preserve">
+    <value>हिस्सा {0} %, कोई तीक्ष्ण जगह नहीं</value>
+  </data>
+  <data name="Anteil_0_L_cke_zur_n_chsten_Aufnahme_0690fbad" xml:space="preserve">
+    <value>हिस्सा {0} %, अगले शॉट तक अंतराल</value>
+  </data>
+  <data name="Nimmt_die_Aufnahmen_am_Anfang_und_Ende_der_Reihe_580fbc91" xml:space="preserve">
+    <value>शृंखला के शुरू और अंत के वे शॉट हटाता है जो कहीं भी सबसे तीक्ष्ण नहीं हैं</value>
+  </data>
+  <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
+    <value>बिना तीक्ष्णता वाले शॉट हटाएँ</value>
+  </data>
 </root>

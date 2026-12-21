@@ -233,6 +233,29 @@ Namespace ViewModels
             Return copy
         End Function
 
+        Private _analysisText As String = ""
+
+        ''' <summary>Nach einem Lauf (Fahrplan Punkt 7): Anteil der Aufnahme am Ergebnis, beim Fokusstapel
+        ''' dazu eine Luecke in der Schaerfe zur naechsten oder "keine scharfe Stelle"; leer ohne Lauf.</summary>
+        Public Property AnalysisText As String
+            Get
+                Return _analysisText
+            End Get
+            Set(value As String)
+                Me.RaiseAndSetIfChanged(_analysisText, If(value, ""))
+                Me.RaisePropertyChanged(NameOf(HasAnalysis))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasAnalysis As Boolean
+            Get
+                Return _analysisText.Length > 0
+            End Get
+        End Property
+
+        ''' <summary>Am Anfang oder Ende der Reihe ohne scharfe Stelle (nur Fokusstapel).</summary>
+        Public Property IsWithoutSharpness As Boolean
+
         Private _alignmentText As String = ""
 
         ''' <summary>Nach einem Lauf: ob die Ausrichtung dieser Aufnahme unsicher blieb; leer, wenn sie
@@ -503,6 +526,7 @@ Namespace ViewModels
             CycleMaskComponentModeCommand = ReactiveCommand.Create(Of Integer)(Sub(index) CycleMaskComponentMode(index))
             RestoreCheckpointCommand = ReactiveCommand.Create(Of MergeCheckpoint)(Sub(checkpoint) RestoreCheckpoint(checkpoint))
             UseCheckpointAsSourceCommand = ReactiveCommand.Create(Of MergeCheckpoint)(Sub(checkpoint) UseCheckpointAsSource(checkpoint))
+            ExcludeWithoutSharpnessCommand = ReactiveCommand.Create(Sub() ExcludeShotsWithoutSharpness())
             AddHandler Checkpoints.CollectionChanged, Sub(s, e) RefreshCheckpointSources()
             TogglePaintPreviewCommand = ReactiveCommand.Create(Sub() IsPaintPreviewOn = Not IsPaintPreviewOn)
             SetMaskCombineModeCommand = ReactiveCommand.Create(Of String)(Sub(name) MaskCombineMode = name)
@@ -2177,6 +2201,7 @@ Namespace ViewModels
                     SecondOverlayBitmap = rendered.Second
                     GhostOverlayBitmap = rendered.Ghost
                     _mapPaths = paths.ToList()
+                    UpdateAnalysis()
                     Me.RaisePropertyChanged(NameOf(HasOriginMap))
                     ResultPixelWidth = width
                     ResultPixelHeight = height
@@ -3971,6 +3996,7 @@ Namespace ViewModels
             _lastStack = checkpoint.LastStack
             _workResultPath = checkpoint.WorkResultPath
             _mapPaths = checkpoint.MapPaths.ToList()
+            UpdateAnalysis()
             ResultBitmap = checkpoint.ResultBitmap
             OriginOverlayBitmap = checkpoint.OriginBitmap
             SecondOverlayBitmap = checkpoint.SecondBitmap
@@ -4329,6 +4355,7 @@ Namespace ViewModels
                 Return
             End If
             Me.RaisePropertyChanged(NameOf(CanMerge))
+            Me.RaisePropertyChanged(NameOf(HasShotsWithoutSharpness))
             Me.RaisePropertyChanged(NameOf(IncludedCountText))
             SchedulePreviewRefresh()
         End Sub
@@ -4341,6 +4368,58 @@ Namespace ViewModels
                 Return String.Format(LocalizationService.T("{0} von {1} Aufnahmen werden zusammengefügt"), included, Rows.Count)
             End Get
         End Property
+
+        ''' <summary>Die Auswertung des gezeigten Ergebnisses in die Zeilen (Fahrplan Punkt 7): Anteil je
+        ''' Aufnahme aus der Karte (Fokusstapel: Felder mit Unterschied, in denen sie die schaerfste ist; HDR:
+        ''' Zellen, in denen sie am meisten traegt), beim Fokusstapel dazu Luecken zwischen Nachbarn und
+        ''' Aufnahmen ohne scharfe Stelle am Anfang und Ende.</summary>
+        Private Sub UpdateAnalysis()
+            For Each row In Rows
+                row.AnalysisText = ""
+                row.IsWithoutSharpness = False
+            Next
+            Dim map = CurrentOriginMap()
+            Dim paths = _mapPaths
+            If map Is Nothing OrElse paths Is Nothing OrElse paths.Count = 0 Then
+                Me.RaisePropertyChanged(NameOf(HasShotsWithoutSharpness))
+                Return
+            End If
+            Dim byPath = Rows.ToDictionary(Function(r) r.Source.Path, StringComparer.Ordinal)
+            Dim focus = If(IsFocusStack, map.FocusAnalysis(paths.Count), Nothing)
+            Dim shares = If(focus?.WinShares, map.Shares(paths.Count))
+            For i = 0 To paths.Count - 1
+                Dim row As MergeShotRow = Nothing
+                If Not byPath.TryGetValue(paths(i), row) Then Continue For
+                Dim percent = Math.Round(shares(i) * 100).ToString("0", CultureInfo.CurrentCulture)
+                If focus IsNot Nothing AndAlso focus.WithoutSharpness(i) AndAlso Not row.IsReference Then
+                    row.IsWithoutSharpness = True
+                    row.AnalysisText = String.Format(LocalizationService.T("Anteil {0} %, keine scharfe Stelle"), percent)
+                ElseIf focus IsNot Nothing AndAlso focus.GapAfter(i) Then
+                    row.AnalysisText = String.Format(LocalizationService.T("Anteil {0} %, Lücke zur nächsten Aufnahme"), percent)
+                Else
+                    row.AnalysisText = String.Format(LocalizationService.T("Anteil {0} %"), percent)
+                End If
+            Next
+            Me.RaisePropertyChanged(NameOf(HasShotsWithoutSharpness))
+        End Sub
+
+        Public ReadOnly Property ExcludeWithoutSharpnessCommand As ICommand
+
+        ''' <summary>Gibt es Aufnahmen ohne scharfe Stelle, die mitrechnen?</summary>
+        Public ReadOnly Property HasShotsWithoutSharpness As Boolean
+            Get
+                Return Rows.Any(Function(r) r.IsWithoutSharpness AndAlso r.IsIncluded)
+            End Get
+        End Property
+
+        ''' <summary>Schliesst die Aufnahmen ohne scharfe Stelle aus (ein Klick, ohne Rueckfrage, wie der Haken).</summary>
+        Public Sub ExcludeShotsWithoutSharpness()
+            If _isRunning Then Return
+            For Each row In Rows.Where(Function(r) r.IsWithoutSharpness AndAlso Not r.IsReference).ToList()
+                row.IsIncluded = False
+            Next
+            Me.RaisePropertyChanged(NameOf(HasShotsWithoutSharpness))
+        End Sub
 
         ''' <summary>Setzt in der Liste den Hinweis an den Aufnahmen, deren Ausrichtung unsicher blieb,
         ''' und nimmt ihn an allen anderen weg.</summary>
@@ -4758,6 +4837,7 @@ Namespace ViewModels
             SecondOverlayBitmap = Nothing
             GhostOverlayBitmap = Nothing
             _mapPaths = New List(Of String)()
+            UpdateAnalysis()
             Me.RaisePropertyChanged(NameOf(HasOriginMap))
             ResultBitmap = Nothing
             ResultPixelWidth = 0

@@ -15122,4 +15122,19 @@
   <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
     <value>Dilewati sebagai sumber kuas karena tidak cocok dengan hasil baru: {0}.</value>
   </data>
+  <data name="Anteil_0_acb1e808" xml:space="preserve">
+    <value>Porsi {0} %</value>
+  </data>
+  <data name="Anteil_0_keine_scharfe_Stelle_6ca5c1cc" xml:space="preserve">
+    <value>Porsi {0} %, tidak ada bagian tajam</value>
+  </data>
+  <data name="Anteil_0_L_cke_zur_n_chsten_Aufnahme_0690fbad" xml:space="preserve">
+    <value>Porsi {0} %, ada celah ke foto berikutnya</value>
+  </data>
+  <data name="Nimmt_die_Aufnahmen_am_Anfang_und_Ende_der_Reihe_580fbc91" xml:space="preserve">
+    <value>Mengeluarkan foto di awal dan akhir seri yang tidak pernah menjadi yang paling tajam</value>
+  </data>
+  <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
+    <value>Keluarkan foto tanpa ketajaman</value>
+  </data>
 </root>

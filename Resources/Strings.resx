@@ -15097,4 +15097,19 @@
   <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
     <value>Skipped as brush source because it does not match the new result: {0}.</value>
   </data>
+  <data name="Anteil_0_acb1e808" xml:space="preserve">
+    <value>Share {0} %</value>
+  </data>
+  <data name="Anteil_0_keine_scharfe_Stelle_6ca5c1cc" xml:space="preserve">
+    <value>Share {0} %, no sharp area</value>
+  </data>
+  <data name="Anteil_0_L_cke_zur_n_chsten_Aufnahme_0690fbad" xml:space="preserve">
+    <value>Share {0} %, gap to the next shot</value>
+  </data>
+  <data name="Nimmt_die_Aufnahmen_am_Anfang_und_Ende_der_Reihe_580fbc91" xml:space="preserve">
+    <value>Leaves out the shots at the start and end of the series that are nowhere the sharpest</value>
+  </data>
+  <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
+    <value>Leave out shots without sharpness</value>
+  </data>
 </root>

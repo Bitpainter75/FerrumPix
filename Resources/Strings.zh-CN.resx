@@ -15076,4 +15076,19 @@
   <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
     <value>与新结果不符，未用作画笔来源：{0}。</value>
   </data>
+  <data name="Anteil_0_acb1e808" xml:space="preserve">
+    <value>占比 {0}%</value>
+  </data>
+  <data name="Anteil_0_keine_scharfe_Stelle_6ca5c1cc" xml:space="preserve">
+    <value>占比 {0}%，没有清晰区域</value>
+  </data>
+  <data name="Anteil_0_L_cke_zur_n_chsten_Aufnahme_0690fbad" xml:space="preserve">
+    <value>占比 {0}%，与下一张之间有空缺</value>
+  </data>
+  <data name="Nimmt_die_Aufnahmen_am_Anfang_und_Ende_der_Reihe_580fbc91" xml:space="preserve">
+    <value>排除序列开头和结尾在任何地方都不是最清晰的照片</value>
+  </data>
+  <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
+    <value>排除没有清晰区域的照片</value>
+  </data>
 </root>

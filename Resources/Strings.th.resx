@@ -15122,4 +15122,19 @@
   <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
     <value>ข้ามการใช้เป็นแหล่งของพู่กัน เพราะไม่ตรงกับผลลัพธ์ใหม่: {0}</value>
   </data>
+  <data name="Anteil_0_acb1e808" xml:space="preserve">
+    <value>สัดส่วน {0} %</value>
+  </data>
+  <data name="Anteil_0_keine_scharfe_Stelle_6ca5c1cc" xml:space="preserve">
+    <value>สัดส่วน {0} % ไม่มีจุดที่คมชัด</value>
+  </data>
+  <data name="Anteil_0_L_cke_zur_n_chsten_Aufnahme_0690fbad" xml:space="preserve">
+    <value>สัดส่วน {0} % มีช่องว่างถึงภาพถัดไป</value>
+  </data>
+  <data name="Nimmt_die_Aufnahmen_am_Anfang_und_Ende_der_Reihe_580fbc91" xml:space="preserve">
+    <value>นำภาพช่วงต้นและท้ายชุดที่ไม่คมชัดที่สุดในจุดใดเลยออก</value>
+  </data>
+  <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
+    <value>นำภาพที่ไม่มีความคมชัดออก</value>
+  </data>
 </root>

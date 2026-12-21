@@ -15118,4 +15118,19 @@
   <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
     <value>Hoppet over som penselkilde fordi det ikke passer til det nye resultatet: {0}.</value>
   </data>
+  <data name="Anteil_0_acb1e808" xml:space="preserve">
+    <value>Andel {0} %</value>
+  </data>
+  <data name="Anteil_0_keine_scharfe_Stelle_6ca5c1cc" xml:space="preserve">
+    <value>Andel {0} %, ikke noe skarpt område</value>
+  </data>
+  <data name="Anteil_0_L_cke_zur_n_chsten_Aufnahme_0690fbad" xml:space="preserve">
+    <value>Andel {0} %, hull til neste bilde</value>
+  </data>
+  <data name="Nimmt_die_Aufnahmen_am_Anfang_und_Ende_der_Reihe_580fbc91" xml:space="preserve">
+    <value>Tar ut bildene i starten og slutten av serien som ikke er skarpest noe sted</value>
+  </data>
+  <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
+    <value>Utelat bilder uten skarphet</value>
+  </data>
 </root>

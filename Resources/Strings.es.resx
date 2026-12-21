@@ -15078,4 +15078,19 @@
   <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
     <value>Omitido como origen del pincel porque no encaja con el nuevo resultado: {0}.</value>
   </data>
+  <data name="Anteil_0_acb1e808" xml:space="preserve">
+    <value>Proporción {0} %</value>
+  </data>
+  <data name="Anteil_0_keine_scharfe_Stelle_6ca5c1cc" xml:space="preserve">
+    <value>Proporción {0} %, ninguna zona nítida</value>
+  </data>
+  <data name="Anteil_0_L_cke_zur_n_chsten_Aufnahme_0690fbad" xml:space="preserve">
+    <value>Proporción {0} %, hueco hasta la siguiente toma</value>
+  </data>
+  <data name="Nimmt_die_Aufnahmen_am_Anfang_und_Ende_der_Reihe_580fbc91" xml:space="preserve">
+    <value>Excluye las tomas del principio y del final de la serie que no son las más nítidas en ningún lugar</value>
+  </data>
+  <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
+    <value>Excluir tomas sin nitidez</value>
+  </data>
 </root>

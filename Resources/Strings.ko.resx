@@ -15122,4 +15122,19 @@
   <data name="Als_Pinselquelle_bergangen_weil_es_nicht_zum_neu_dc716c62" xml:space="preserve">
     <value>새 결과와 맞지 않아 브러시 원본에서 제외했습니다: {0}.</value>
   </data>
+  <data name="Anteil_0_acb1e808" xml:space="preserve">
+    <value>비율 {0}%</value>
+  </data>
+  <data name="Anteil_0_keine_scharfe_Stelle_6ca5c1cc" xml:space="preserve">
+    <value>비율 {0}%, 선명한 부분 없음</value>
+  </data>
+  <data name="Anteil_0_L_cke_zur_n_chsten_Aufnahme_0690fbad" xml:space="preserve">
+    <value>비율 {0}%, 다음 사진과의 틈</value>
+  </data>
+  <data name="Nimmt_die_Aufnahmen_am_Anfang_und_Ende_der_Reihe_580fbc91" xml:space="preserve">
+    <value>시리즈 처음과 끝에서 어디에서도 가장 선명하지 않은 사진을 뺍니다</value>
+  </data>
+  <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
+    <value>선명한 부분 없는 사진 제외</value>
+  </data>
 </root>

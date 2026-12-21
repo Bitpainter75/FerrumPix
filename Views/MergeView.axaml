@@ -504,6 +504,10 @@
                                                FontSize="{DynamicResource FP.Font.Small}"
                                                Foreground="{DynamicResource FP.Text.Accent}"
                                                IsVisible="{Binding HasAlignmentWarning}" />
+                                    <TextBlock Classes="no-translate" Text="{Binding AnalysisText}"
+                                               FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Secondary}"
+                                               IsVisible="{Binding HasAnalysis}" />
                                     <TextBlock Classes="no-translate" Text="{Binding MaskText}"
                                                FontSize="{DynamicResource FP.Font.Small}"
                                                Foreground="{DynamicResource FP.Text.Secondary}"
@@ -522,6 +526,13 @@
                 </ListBox>
 
                 <StackPanel Grid.Row="2" Spacing="8">
+                    <!-- Auswertung (Fahrplan Punkt 7): Aufnahmen ohne scharfe Stelle mit einem Klick heraus. -->
+                    <Button x:Name="MergeExcludeWithoutSharpness" Classes="ghost framed" Padding="10,5" HorizontalAlignment="Left"
+                            Command="{Binding ExcludeWithoutSharpnessCommand}"
+                            IsVisible="{Binding HasShotsWithoutSharpness}" IsEnabled="{Binding IsIdle}"
+                            ToolTip.Tip="Nimmt die Aufnahmen am Anfang und Ende der Reihe heraus, die nirgends die schärfste sind">
+                        <TextBlock Text="Aufnahmen ohne Schärfe ausschließen" />
+                    </Button>
                     <!-- VORBEREITEN: was beim Lesen jeder Aufnahme geschieht. Das Formular ist das der
                          Stapeldialoge (Views/DenoiseFormView); nur RAW. -->
                     <StackPanel x:Name="MergePrepareSection" Spacing="6" IsVisible="{Binding IsDenoiseApplicable}" IsEnabled="{Binding IsIdle}">
