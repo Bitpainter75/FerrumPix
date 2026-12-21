@@ -15182,4 +15182,73 @@
   <data name="Ganzes_Bild_d986a831" xml:space="preserve">
     <value>पूरी तस्वीर</value>
   </data>
+  <data name="HDR_0ce92088" xml:space="preserve">
+    <value>HDR</value>
+  </data>
+  <data name="Fokusstapel_46e44535" xml:space="preserve">
+    <value>फ़ोकस स्टैक</value>
+  </data>
+  <data name="Mehrere_Reihen_zusammenf_gen_9a4ac2ca" xml:space="preserve">
+    <value>कई शृंखलाएँ मिलाएँ</value>
+  </data>
+  <data name="Die_Auswahl_wird_in_Reihen_geteilt_jede_Reihe_er_9fc5ac23" xml:space="preserve">
+    <value>चयन को शृंखलाओं में बाँटा जाता है; हर शृंखला अपनी तस्वीरों के पास अपना अलग परिणाम देती है। नई शृंखला चेकबॉक्स से शृंखलाएँ बाँटी और जोड़ी जा सकती हैं। कार्यक्षेत्र की सेटिंग्स लागू होती हैं, संदर्भ शॉट बीच वाला है।</value>
+  </data>
+  <data name="Nach_Zeitabstand_7c7b45d4" xml:space="preserve">
+    <value>समय अंतराल से</value>
+  </data>
+  <data name="Eine_neue_Reihe_beginnt_nach_einer_Pause_die_l_n_3755a2fc" xml:space="preserve">
+    <value>अंतराल से लंबे विराम के बाद नई शृंखला शुरू होती है।</value>
+  </data>
+  <data name="Nach_Anzahl_0fea8d6a" xml:space="preserve">
+    <value>संख्या से</value>
+  </data>
+  <data name="Je_so_viele_Aufnahmen_in_der_Reihenfolge_der_Auf_128d1340" xml:space="preserve">
+    <value>शूटिंग क्रम में इतनी तस्वीरें मिलकर एक शृंखला बनाती हैं।</value>
+  </data>
+  <data name="Aufnahmen_je_Reihe_756ac67e" xml:space="preserve">
+    <value>प्रति शृंखला तस्वीरें</value>
+  </data>
+  <data name="Nach_Belichtungsmuster_96b94e8e" xml:space="preserve">
+    <value>एक्सपोज़र पैटर्न से</value>
+  </data>
+  <data name="Eine_neue_Reihe_beginnt_sobald_sich_eine_Belicht_b34e0f26" xml:space="preserve">
+    <value>जैसे ही कोई एक्सपोज़र दोहराया जाता है, नई शृंखला शुरू होती है।</value>
+  </data>
+  <data name="Neue_Reihe_86bc79e8" xml:space="preserve">
+    <value>नई शृंखला</value>
+  </data>
+  <data name="Mit_dieser_Aufnahme_beginnt_eine_neue_Reihe_Ohne_3aa87cd5" xml:space="preserve">
+    <value>इस तस्वीर से नई शृंखला शुरू होती है। बिना चेक के यह पिछली शृंखला की है।</value>
+  </data>
+  <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
+    <value>शृंखला {0} / {1}: {2} (कुल {3} %)</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
+    <value>इस शृंखला के लिए खाली मेमोरी शायद पर्याप्त नहीं है।</value>
+  </data>
+  <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
+    <value>शृंखला {0}: {1} तस्वीरें</value>
+  </data>
+  <data name="Reihe_0_nur_eine_Aufnahme_wird_bersprungen_ad9ecf45" xml:space="preserve">
+    <value>शृंखला {0}: केवल एक तस्वीर, छोड़ी जाएगी</value>
+  </data>
+  <data name="0_Reihen_mit_zusammen_1_Aufnahmen_werden_zusamme_2fc0893d" xml:space="preserve">
+    <value>{0} शृंखलाएँ, कुल {1} तस्वीरों के साथ, मिलाई जाएँगी।</value>
+  </data>
+  <data name="F_r_mehrere_Reihen_m_ssen_mindestens_vier_lokale_b3109346" xml:space="preserve">
+    <value>कई शृंखलाओं के लिए कम से कम चार स्थानीय तस्वीरें चुनी होनी चाहिए।</value>
+  </data>
+  <data name="Reihen_werden_zusammengef_gt_226caea9" xml:space="preserve">
+    <value>शृंखलाएँ मिलाई जा रही हैं…</value>
+  </data>
+  <data name="0_von_1_Reihen_zusammengef_gt_50064182" xml:space="preserve">
+    <value>{1} में से {0} शृंखलाएँ मिलाई गईं।</value>
+  </data>
+  <data name="Reihe_0_1_2_f1a603aa" xml:space="preserve">
+    <value>शृंखला {0} ({1}): {2}</value>
+  </data>
+  <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
+    <value>रद्द किया गया: चल रही शृंखला ने कुछ नहीं छोड़ा, पूरे परिणाम बने रहते हैं।</value>
+  </data>
 </root>

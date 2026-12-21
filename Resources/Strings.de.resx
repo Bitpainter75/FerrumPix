@@ -15156,4 +15156,73 @@
   <data name="Ganzes_Bild_d986a831" xml:space="preserve">
     <value>Ganzes Bild</value>
   </data>
+  <data name="HDR_0ce92088" xml:space="preserve">
+    <value>HDR</value>
+  </data>
+  <data name="Fokusstapel_46e44535" xml:space="preserve">
+    <value>Fokusstapel</value>
+  </data>
+  <data name="Mehrere_Reihen_zusammenf_gen_9a4ac2ca" xml:space="preserve">
+    <value>Mehrere Reihen zusammenfügen</value>
+  </data>
+  <data name="Die_Auswahl_wird_in_Reihen_geteilt_jede_Reihe_er_9fc5ac23" xml:space="preserve">
+    <value>Die Auswahl wird in Reihen geteilt; jede Reihe ergibt ein eigenes Ergebnis neben ihren Aufnahmen. Mit dem Haken Neue Reihe lassen sich Reihen teilen und zusammenlegen. Es gelten die Einstellungen der Arbeitsfläche, Bezugsaufnahme ist die mittlere.</value>
+  </data>
+  <data name="Nach_Zeitabstand_7c7b45d4" xml:space="preserve">
+    <value>Nach Zeitabstand</value>
+  </data>
+  <data name="Eine_neue_Reihe_beginnt_nach_einer_Pause_die_l_n_3755a2fc" xml:space="preserve">
+    <value>Eine neue Reihe beginnt nach einer Pause, die länger ist als der Abstand.</value>
+  </data>
+  <data name="Nach_Anzahl_0fea8d6a" xml:space="preserve">
+    <value>Nach Anzahl</value>
+  </data>
+  <data name="Je_so_viele_Aufnahmen_in_der_Reihenfolge_der_Auf_128d1340" xml:space="preserve">
+    <value>Je so viele Aufnahmen in der Reihenfolge der Aufnahme ergeben eine Reihe.</value>
+  </data>
+  <data name="Aufnahmen_je_Reihe_756ac67e" xml:space="preserve">
+    <value>Aufnahmen je Reihe</value>
+  </data>
+  <data name="Nach_Belichtungsmuster_96b94e8e" xml:space="preserve">
+    <value>Nach Belichtungsmuster</value>
+  </data>
+  <data name="Eine_neue_Reihe_beginnt_sobald_sich_eine_Belicht_b34e0f26" xml:space="preserve">
+    <value>Eine neue Reihe beginnt, sobald sich eine Belichtung wiederholt.</value>
+  </data>
+  <data name="Neue_Reihe_86bc79e8" xml:space="preserve">
+    <value>Neue Reihe</value>
+  </data>
+  <data name="Mit_dieser_Aufnahme_beginnt_eine_neue_Reihe_Ohne_3aa87cd5" xml:space="preserve">
+    <value>Mit dieser Aufnahme beginnt eine neue Reihe. Ohne Haken gehört sie zur Reihe davor.</value>
+  </data>
+  <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
+    <value>Reihe {0} von {1}: {2} ({3} % insgesamt)</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
+    <value>Der freie Arbeitsspeicher reicht für diese Reihe vermutlich nicht.</value>
+  </data>
+  <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
+    <value>Reihe {0}: {1} Aufnahmen</value>
+  </data>
+  <data name="Reihe_0_nur_eine_Aufnahme_wird_bersprungen_ad9ecf45" xml:space="preserve">
+    <value>Reihe {0}: nur eine Aufnahme, wird übersprungen</value>
+  </data>
+  <data name="0_Reihen_mit_zusammen_1_Aufnahmen_werden_zusamme_2fc0893d" xml:space="preserve">
+    <value>{0} Reihen mit zusammen {1} Aufnahmen werden zusammengefügt.</value>
+  </data>
+  <data name="F_r_mehrere_Reihen_m_ssen_mindestens_vier_lokale_b3109346" xml:space="preserve">
+    <value>Für mehrere Reihen müssen mindestens vier lokale Aufnahmen ausgewählt sein.</value>
+  </data>
+  <data name="Reihen_werden_zusammengef_gt_226caea9" xml:space="preserve">
+    <value>Reihen werden zusammengefügt…</value>
+  </data>
+  <data name="0_von_1_Reihen_zusammengef_gt_50064182" xml:space="preserve">
+    <value>{0} von {1} Reihen zusammengefügt.</value>
+  </data>
+  <data name="Reihe_0_1_2_f1a603aa" xml:space="preserve">
+    <value>Reihe {0} ({1}): {2}</value>
+  </data>
+  <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
+    <value>Abgebrochen: die laufende Reihe hat nichts hinterlassen, fertige Ergebnisse bleiben.</value>
+  </data>
 </root>

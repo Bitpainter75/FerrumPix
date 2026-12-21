@@ -68,6 +68,11 @@ Namespace ViewModels
             ' Serie, deshalb kein Eintrag an einer einzelnen Kachel.
             Dim showMergeFocus = Not isParentEntry AndAlso
                                  images.Where(AddressOf GalleryViewModel.IsFocusStackCandidate).Take(2).Count() = 2
+            ' Mehrere Reihen zusammenfuegen: ab vier lokalen Aufnahmen, die als Fokusstapel taugen (also
+            ' mindestens zwei Reihen zu zwei); RAWs fuer HDR sind darunter. Serverbilder nicht: das
+            ' Ergebnis entsteht neben jeder Reihe, und dort liegt bei ihnen nichts.
+            Dim showMergeSeries = Not isParentEntry AndAlso
+                                  images.Where(Function(i) Not i.IsRemoteAsset AndAlso GalleryViewModel.IsFocusStackCandidate(i)).Take(4).Count() = 4
             Dim showMergeHdr = Not isParentEntry AndAlso
                                (images.Where(Function(i) Not i.IsVideoFile AndAlso
                                                          (i.IsRawFile OrElse RawPreviewService.IsCameraRaw(i.FileName))).Take(2).Count() = 2 OrElse
@@ -253,6 +258,7 @@ Namespace ViewModels
             If showCollage Then AddIfOffered(list, commands.CreateCollage, FooterMenuCatalog.CreateCollage(commands.CreateCollage))
             If showMergeHdr Then AddIfOffered(list, commands.MergeToHdr, FooterMenuCatalog.MergeToHdr(commands.MergeToHdr))
             If showMergeFocus Then AddIfOffered(list, commands.MergeToFocusStack, FooterMenuCatalog.MergeToFocusStack(commands.MergeToFocusStack))
+            If showMergeSeries Then AddIfOffered(list, commands.MergeSeries, FooterMenuCatalog.MergeSeries(commands.MergeSeries))
             If imageBatch AndAlso Not videoOnly Then
                 AddIfOffered(list, commands.RotateLeft, FooterMenuCatalog.RotateLeft(commands.RotateLeft))
                 AddIfOffered(list, commands.RotateRight, FooterMenuCatalog.RotateRight(commands.RotateRight))

@@ -34,7 +34,7 @@ Namespace Services
         Private Const FineStepTolerance As Double = 0.2
 
         ''' <summary>Naeher beieinander gelten zwei Aufnahmen als gleich belichtet.</summary>
-        Private Const SameExposure As Double = 0.25
+        Friend Const SameExposure As Double = 0.25
 
         Private Sub New()
         End Sub
@@ -101,11 +101,17 @@ Namespace Services
         ''' <summary>Der Lichtwert einer Aufnahme auf ISO 100 bezogen, oder Nothing ohne
         ''' Belichtungszeit.</summary>
         Private Shared Function ExposureValue(item As ImageItem, useAperture As Boolean, useIso As Boolean) As Double?
-            Dim seconds = ParseShutter(item.ExifShutterSpeed)
+            Return ExposureValue(ParseShutter(item.ExifShutterSpeed), If(item.ExifAperture, 0.0), If(item.ExifIso, 0), useAperture, useIso)
+        End Function
+
+        ''' <summary>Der Lichtwert aus Zeit, Blende und ISO (auf ISO 100 bezogen), oder Nothing ohne
+        ''' Belichtungszeit. Auch fuer das Teilen nach dem Belichtungsmuster (MergeSeriesSplitter).</summary>
+        Friend Shared Function ExposureValue(seconds As Double, aperture As Double, iso As Double,
+                                             useAperture As Boolean, useIso As Boolean) As Double?
             If seconds <= 0 Then Return Nothing
             Dim value = -Math.Log2(seconds)
-            If useAperture Then value += 2 * Math.Log2(item.ExifAperture.Value)
-            If useIso Then value -= Math.Log2(item.ExifIso.Value / 100.0)
+            If useAperture Then value += 2 * Math.Log2(aperture)
+            If useIso Then value -= Math.Log2(iso / 100.0)
             Return value
         End Function
 

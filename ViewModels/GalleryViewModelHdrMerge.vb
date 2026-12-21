@@ -83,6 +83,54 @@ Namespace ViewModels
             End Try
         End Sub
 
+        ''' <summary>Mehrere Reihen in einem Auftrag (Plan ZUSAMMENFUEGEN.md, Fahrplan Punkt 10): der Dialog
+        ''' teilt die lokalen Aufnahmen der Auswahl in Reihen, danach rechnet die Arbeitsflaeche sie
+        ''' nacheinander (MergeViewModel.RunSeriesAsync) hinter der abbrechbaren Warteanzeige der Stapel.
+        ''' Zum Schluss eine Meldung je Reihe, die nicht gelang, und die Ordner neu gelesen.</summary>
+        Public Async Sub OpenMergeSeriesDialog()
+            Try
+                If _mainVm Is Nothing OrElse _mainVm.Merge Is Nothing Then Return
+                Dim paths = FocusStackSources(SelectedItems).Where(Function(i) Not i.IsRemoteAsset).Select(Function(i) i.FilePath).ToList()
+                If paths.Count < 4 Then
+                    StatusText = LocalizationService.T("Für mehrere Reihen müssen mindestens vier lokale Aufnahmen ausgewählt sein.")
+                    Return
+                End If
+                Dim plan = Await _mainVm.ShowMergeSeriesDialogAsync(paths)
+                If Not plan.HasValue Then Return
+                Dim cancel = _mainVm.BeginBusyOverlayCancellation()
+                Dim outcomes As List(Of MergeSeriesOutcome)
+                Try
+                    _mainVm.BeginBusyOverlay(LocalizationService.T("Reihen werden zusammengefügt…"))
+                    outcomes = Await _mainVm.Merge.RunSeriesAsync(plan.Value.Kind, plan.Value.Series,
+                        Sub(text) Avalonia.Threading.Dispatcher.UIThread.Post(
+                            Sub()
+                                ' Nach dem X steht dort "Wird abgebrochen…"; das bleibt stehen.
+                                If Not cancel.IsCancellationRequested Then _mainVm.UpdateBusyOverlay(text)
+                            End Sub), cancel)
+                Finally
+                    _mainVm.EndBusyOverlay()
+                    _mainVm.EndBusyOverlayCancellation()
+                End Try
+                For Each folder In outcomes.Where(Function(o) o.Success).Select(Function(o) Path.GetDirectoryName(o.TargetPath)).Distinct(PathIdentity.Comparer)
+                    SyncFolderAfterMerge(folder, "")
+                Next
+                Dim done = outcomes.Where(Function(o) o.Success).ToList()
+                Dim lines As New List(Of String) From {
+                    String.Format(LocalizationService.T("{0} von {1} Reihen zusammengefügt."), done.Count, plan.Value.Series.Count)}
+                For Each outcome In outcomes
+                    lines.Add(String.Format(LocalizationService.T("Reihe {0} ({1}): {2}"), outcome.Number,
+                                            Path.GetFileName(If(outcome.Paths.FirstOrDefault(), "")), outcome.Message))
+                Next
+                If outcomes.Any(Function(o) o.Cancelled) Then
+                    lines.Add(LocalizationService.T("Abgebrochen: die laufende Reihe hat nichts hinterlassen, fertige Ergebnisse bleiben."))
+                End If
+                StatusText = lines(0)
+                Await _mainVm.ShowMessageAsync(LocalizationService.T("Mehrere Reihen zusammenfügen"), String.Join(Environment.NewLine, lines))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.OpenMergeSeriesDialog", ex)
+            End Try
+        End Sub
+
         ''' <summary>Holt Serverbilder (wie die Collage) und oeffnet die Arbeitsflaeche mit den
         ''' Aufnahmen. Das Ergebnis kommt spaeter neben die erste LOKALE Quelle; ein geholtes
         ''' Serverbild liegt nur im Zwischenordner, dann gilt der offene Ordner.</summary>

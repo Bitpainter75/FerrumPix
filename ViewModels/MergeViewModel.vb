@@ -465,7 +465,7 @@ Namespace ViewModels
     ''' Die Ergebnisflaeche hat ihre eigenen Masse (ResultPixelWidth, ResultPixelHeight) und ist nicht an
     ''' die Groesse der Bezugsaufnahme gebunden; ein Panorama bekommt spaeter eine breitere Flaeche in
     ''' derselben Ansicht.</summary>
-    Public Class MergeViewModel
+    Partial Public Class MergeViewModel
         Inherits ViewModelBase
         Implements IDenoiseFormHost
 
@@ -780,7 +780,14 @@ Namespace ViewModels
 
         ''' <summary>Der Auftrag fuer einen vollen Lauf, Nothing bei aus oder ohne RAW.</summary>
         Friend Function DenoiseRequestForRun() As DenoiseModelService.DenoiseRequest
-            If _denoiseMode = MainWindowViewModel.BatchDenoiseOff OrElse Not IsDialogBatchDenoiseAvailable Then Return Nothing
+            If Not IsDialogBatchDenoiseAvailable Then Return Nothing
+            Return DenoiseRequestFromSettings()
+        End Function
+
+        ''' <summary>Der Auftrag nach der Einstellung allein, ohne zu fragen, ob die geladenen Aufnahmen
+        ''' RAWs sind; Nothing bei aus. Fuer mehrere Reihen, die selbst wissen, was sie sind.</summary>
+        Friend Function DenoiseRequestFromSettings() As DenoiseModelService.DenoiseRequest
+            If _denoiseMode = MainWindowViewModel.BatchDenoiseOff Then Return Nothing
             Return New DenoiseModelService.DenoiseRequest With {
                 .Automatic = _denoiseMode = MainWindowViewModel.BatchDenoiseAuto,
                 .Strength = _denoiseStrength, .Grain = _denoiseGrain}
@@ -2331,8 +2338,7 @@ Namespace ViewModels
                     Dim progress As Action(Of HdrMergeStage, Integer, Integer) =
                         Sub(stage, k, n)
                             Dim text = If(focusStack, FocusStackProgressText(stage, k, n), HdrProgressText(stage, k, n))
-                            Dim percent = If(stage = HdrMergeStage.Writing, 100.0 * (3 * n) / (3 * n + 1),
-                                             100.0 * ((k - 1) * 3 + CInt(stage)) / (3 * n + 1))
+                            Dim percent = StagePercent(stage, k, n)
                             Dispatcher.UIThread.Post(
                                 Sub()
                                     If cancel.IsCancellationRequested Then Return

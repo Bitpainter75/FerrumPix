@@ -89,6 +89,13 @@
   moved by up to almost a third of the picture. If a shot cannot be lined up at all, FerrumPix names
   it and lines up the next shot against the last good one, so the rest of the series stays in place.
 
+- **Several series in one go.** Select a whole outing of exposure brackets or focus series and choose
+  "Merge several series". FerrumPix splits the selection by the pause between shots, by a fixed count
+  or, for HDR, where an exposure repeats, and shows the series it found, which you can split or join
+  shot by shot before starting. Each series is merged with the settings of the workspace and its
+  result lands next to its shots. A series that does not fit is reported and the next one starts;
+  cancelling stops the current series without leaving anything behind and keeps the finished results.
+
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.
 

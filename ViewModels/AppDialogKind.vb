@@ -53,6 +53,9 @@ Namespace ViewModels
         ''' Umbenennen, Verschieben, Loeschen, Import und Export
         ''' (AdjustmentPresetManagerViewModel).</summary>
         AdjustmentPresetManager
+        ''' <summary>"Mehrere Reihen zusammenfügen" der Galerie: Art, Teilung und Vorschau der Reihen
+        ''' (MainWindowViewModelMergeSeries.vb).</summary>
+        MergeSeries
     End Enum
 
     ''' <summary>Wo "Metadaten entfernen" wirkt. Jede Stelle fuer sich waehlbar.</summary>

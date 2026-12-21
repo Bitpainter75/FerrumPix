@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Views.MergeSeriesDialogView">
+
+    <!-- Mehrere Reihen zusammenfuegen (MainWindowViewModelMergeSeries.vb): Art, Regel der Teilung
+         und die Vorschau, in der der Haken je Aufnahme die Teilung selbst ist. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,*"
+          RowSpacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="16">
+            <RadioButton GroupName="MergeSeriesKind" Content="HDR"
+                         IsChecked="{Binding DialogMergeSeriesIsHdr, Mode=TwoWay}"/>
+            <RadioButton GroupName="MergeSeriesKind" Content="Fokusstapel"
+                         IsChecked="{Binding DialogMergeSeriesIsFocusStack, Mode=TwoWay}"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+            <RadioButton GroupName="MergeSeriesMode" Content="Nach Zeitabstand"
+                         IsChecked="{Binding DialogMergeSeriesByTime, Mode=TwoWay}"
+                         ToolTip.Tip="Eine neue Reihe beginnt nach einer Pause, die länger ist als der Abstand."/>
+            <icons:SliderValueUpDown Grid.Column="1" Classes="combo-like" Width="110"
+                                     Value="{Binding DialogMergeSeriesGapSeconds, Mode=TwoWay}"
+                                     Minimum="0.5" Maximum="3600" Increment="1"
+                                     IsEnabled="{Binding DialogMergeSeriesByTime}"/>
+            <TextBlock Grid.Column="2" Text="Sekunden" VerticalAlignment="Center"
+                       Foreground="{DynamicResource FP.Text.Secondary}"/>
+
+            <RadioButton Grid.Row="1" GroupName="MergeSeriesMode" Content="Nach Anzahl"
+                         IsChecked="{Binding DialogMergeSeriesByCount, Mode=TwoWay}"
+                         ToolTip.Tip="Je so viele Aufnahmen in der Reihenfolge der Aufnahme ergeben eine Reihe."/>
+            <icons:SliderValueUpDown Grid.Row="1" Grid.Column="1" Classes="combo-like" Width="110"
+                                     Value="{Binding DialogMergeSeriesCount, Mode=TwoWay}"
+                                     Minimum="2" Maximum="999" Increment="1"
+                                     IsEnabled="{Binding DialogMergeSeriesByCount}"/>
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="Aufnahmen je Reihe" VerticalAlignment="Center"
+                       Foreground="{DynamicResource FP.Text.Secondary}"/>
+
+            <RadioButton Grid.Row="2" Grid.ColumnSpan="4" GroupName="MergeSeriesMode" Content="Nach Belichtungsmuster"
+                         IsChecked="{Binding DialogMergeSeriesByExposure, Mode=TwoWay}"
+                         IsVisible="{Binding IsDialogMergeSeriesExposureAvailable}"
+                         ToolTip.Tip="Eine neue Reihe beginnt, sobald sich eine Belichtung wiederholt."/>
+        </Grid>
+
+        <TextBlock Grid.Row="2" Classes="no-translate"
+                   Text="{Binding DialogMergeSeriesSummary}"
+                   TextWrapping="Wrap"/>
+
+        <Border Grid.Row="3"
+                Background="{DynamicResource FP.Bg.Content}"
+                BorderBrush="{DynamicResource FP.Border.Normal}"
+                BorderThickness="1"
+                CornerRadius="7"
+                MinHeight="260"
+                MaxHeight="380">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding DialogMergeSeriesRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
+                                <TextBlock Classes="no-translate" Text="{Binding HeaderText}" IsVisible="{Binding HasHeader}"
+                                           FontWeight="SemiBold" Margin="12,10,12,2"/>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="12,2">
+                                    <CheckBox Content="Neue Reihe"
+                                              IsChecked="{Binding StartsSeries, Mode=TwoWay}"
+                                              IsEnabled="{Binding CanToggle}"
+                                              ToolTip.Tip="Mit dieser Aufnahme beginnt eine neue Reihe. Ohne Haken gehört sie zur Reihe davor."/>
+                                    <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding FileName}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2" Classes="no-translate" Text="{Binding DetailText}"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource FP.Text.Secondary}"
+                                               FontSize="{DynamicResource FP.Font.Small}"/>
+                                </Grid>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

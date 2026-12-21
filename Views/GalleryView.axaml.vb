@@ -3049,6 +3049,17 @@ Namespace Views
             vm?.OpenFocusStackView()
         End Sub
 
+        Public Sub OnContextMergeSeries(sender As Object, e As RoutedEventArgs)
+            Dim item = GetItemFromSender(sender)
+            Dim vm = GetVm()
+            If item IsNot Nothing AndAlso vm IsNot Nothing AndAlso
+               (vm.SelectedItems Is Nothing OrElse Not vm.SelectedItems.Contains(item)) Then
+                vm.SelectOnly(item)
+                _selectionAnchor = item
+            End If
+            vm?.OpenMergeSeriesDialog()
+        End Sub
+
         Public Sub OnGalleryAreaCreateFolder(sender As Object, e As RoutedEventArgs)
             Dim vm = GetVm()
             If vm Is Nothing Then Return
@@ -3245,6 +3256,7 @@ Namespace Views
                 .CreateCollage = New DelegateCommand(Sub() OnContextCreateCollage(Nothing, Nothing)),
                 .MergeToHdr = New DelegateCommand(Sub() OnContextMergeToHdr(Nothing, Nothing)),
                 .MergeToFocusStack = New DelegateCommand(Sub() OnContextMergeToFocusStack(Nothing, Nothing)),
+                .MergeSeries = New DelegateCommand(Sub() OnContextMergeSeries(Nothing, Nothing)),
                 .Print = vm.PrintSelectedCommand,
                 .ReanalyzeAiTags = vm.ReanalyzeAiTagsCommand,
                 .RemoveAiTags = vm.RemoveAiTagsCommand,

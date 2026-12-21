@@ -15182,4 +15182,73 @@
   <data name="Ganzes_Bild_d986a831" xml:space="preserve">
     <value>ทั้งภาพ</value>
   </data>
+  <data name="HDR_0ce92088" xml:space="preserve">
+    <value>HDR</value>
+  </data>
+  <data name="Fokusstapel_46e44535" xml:space="preserve">
+    <value>การซ้อนโฟกัส</value>
+  </data>
+  <data name="Mehrere_Reihen_zusammenf_gen_9a4ac2ca" xml:space="preserve">
+    <value>รวมหลายชุด</value>
+  </data>
+  <data name="Die_Auswahl_wird_in_Reihen_geteilt_jede_Reihe_er_9fc5ac23" xml:space="preserve">
+    <value>รายการที่เลือกจะถูกแบ่งเป็นชุด แต่ละชุดให้ผลลัพธ์ของตัวเองข้างภาพของชุดนั้น ใช้ช่องทำเครื่องหมายชุดใหม่เพื่อแยกและรวมชุด ใช้การตั้งค่าของพื้นที่ทำงาน ภาพอ้างอิงคือภาพตรงกลาง</value>
+  </data>
+  <data name="Nach_Zeitabstand_7c7b45d4" xml:space="preserve">
+    <value>ตามช่วงเวลา</value>
+  </data>
+  <data name="Eine_neue_Reihe_beginnt_nach_einer_Pause_die_l_n_3755a2fc" xml:space="preserve">
+    <value>ชุดใหม่เริ่มหลังการหยุดที่นานกว่าช่วงห่าง</value>
+  </data>
+  <data name="Nach_Anzahl_0fea8d6a" xml:space="preserve">
+    <value>ตามจำนวน</value>
+  </data>
+  <data name="Je_so_viele_Aufnahmen_in_der_Reihenfolge_der_Auf_128d1340" xml:space="preserve">
+    <value>ภาพตามจำนวนนี้ตามลำดับการถ่ายรวมเป็นหนึ่งชุด</value>
+  </data>
+  <data name="Aufnahmen_je_Reihe_756ac67e" xml:space="preserve">
+    <value>ภาพต่อชุด</value>
+  </data>
+  <data name="Nach_Belichtungsmuster_96b94e8e" xml:space="preserve">
+    <value>ตามรูปแบบการรับแสง</value>
+  </data>
+  <data name="Eine_neue_Reihe_beginnt_sobald_sich_eine_Belicht_b34e0f26" xml:space="preserve">
+    <value>ชุดใหม่เริ่มทันทีที่การรับแสงซ้ำ</value>
+  </data>
+  <data name="Neue_Reihe_86bc79e8" xml:space="preserve">
+    <value>ชุดใหม่</value>
+  </data>
+  <data name="Mit_dieser_Aufnahme_beginnt_eine_neue_Reihe_Ohne_3aa87cd5" xml:space="preserve">
+    <value>ชุดใหม่เริ่มที่ภาพนี้ หากไม่ทำเครื่องหมายจะเป็นของชุดก่อนหน้า</value>
+  </data>
+  <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
+    <value>ชุด {0} จาก {1}: {2} (รวม {3} %)</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
+    <value>หน่วยความจำว่างอาจไม่พอสำหรับชุดนี้</value>
+  </data>
+  <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
+    <value>ชุด {0}: {1} ภาพ</value>
+  </data>
+  <data name="Reihe_0_nur_eine_Aufnahme_wird_bersprungen_ad9ecf45" xml:space="preserve">
+    <value>ชุด {0}: มีเพียงภาพเดียว จะข้าม</value>
+  </data>
+  <data name="0_Reihen_mit_zusammen_1_Aufnahmen_werden_zusamme_2fc0893d" xml:space="preserve">
+    <value>จะรวม {0} ชุด รวม {1} ภาพ</value>
+  </data>
+  <data name="F_r_mehrere_Reihen_m_ssen_mindestens_vier_lokale_b3109346" xml:space="preserve">
+    <value>หากต้องการหลายชุด ต้องเลือกภาพในเครื่องอย่างน้อยสี่ภาพ</value>
+  </data>
+  <data name="Reihen_werden_zusammengef_gt_226caea9" xml:space="preserve">
+    <value>กำลังรวมชุด…</value>
+  </data>
+  <data name="0_von_1_Reihen_zusammengef_gt_50064182" xml:space="preserve">
+    <value>รวมแล้ว {0} จาก {1} ชุด</value>
+  </data>
+  <data name="Reihe_0_1_2_f1a603aa" xml:space="preserve">
+    <value>ชุด {0} ({1}): {2}</value>
+  </data>
+  <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
+    <value>ยกเลิกแล้ว: ชุดที่กำลังทำงานไม่ทิ้งสิ่งใดไว้ ผลลัพธ์ที่เสร็จแล้วยังอยู่</value>
+  </data>
 </root>

@@ -15138,4 +15138,73 @@
   <data name="Ganzes_Bild_d986a831" xml:space="preserve">
     <value>Imagen completa</value>
   </data>
+  <data name="HDR_0ce92088" xml:space="preserve">
+    <value>HDR</value>
+  </data>
+  <data name="Fokusstapel_46e44535" xml:space="preserve">
+    <value>Apilado de enfoque</value>
+  </data>
+  <data name="Mehrere_Reihen_zusammenf_gen_9a4ac2ca" xml:space="preserve">
+    <value>Combinar varias series</value>
+  </data>
+  <data name="Die_Auswahl_wird_in_Reihen_geteilt_jede_Reihe_er_9fc5ac23" xml:space="preserve">
+    <value>La selección se divide en series; cada serie da su propio resultado junto a sus tomas. Con la casilla Nueva serie se pueden dividir y unir series. Se aplican los ajustes del área de trabajo, la toma de referencia es la central.</value>
+  </data>
+  <data name="Nach_Zeitabstand_7c7b45d4" xml:space="preserve">
+    <value>Por intervalo de tiempo</value>
+  </data>
+  <data name="Eine_neue_Reihe_beginnt_nach_einer_Pause_die_l_n_3755a2fc" xml:space="preserve">
+    <value>Una nueva serie empieza tras una pausa más larga que el intervalo.</value>
+  </data>
+  <data name="Nach_Anzahl_0fea8d6a" xml:space="preserve">
+    <value>Por número</value>
+  </data>
+  <data name="Je_so_viele_Aufnahmen_in_der_Reihenfolge_der_Auf_128d1340" xml:space="preserve">
+    <value>Cada tantas tomas, en el orden de captura, forman una serie.</value>
+  </data>
+  <data name="Aufnahmen_je_Reihe_756ac67e" xml:space="preserve">
+    <value>tomas por serie</value>
+  </data>
+  <data name="Nach_Belichtungsmuster_96b94e8e" xml:space="preserve">
+    <value>Por patrón de exposición</value>
+  </data>
+  <data name="Eine_neue_Reihe_beginnt_sobald_sich_eine_Belicht_b34e0f26" xml:space="preserve">
+    <value>Una nueva serie empieza en cuanto se repite una exposición.</value>
+  </data>
+  <data name="Neue_Reihe_86bc79e8" xml:space="preserve">
+    <value>Nueva serie</value>
+  </data>
+  <data name="Mit_dieser_Aufnahme_beginnt_eine_neue_Reihe_Ohne_3aa87cd5" xml:space="preserve">
+    <value>Con esta toma empieza una nueva serie. Sin la marca pertenece a la serie anterior.</value>
+  </data>
+  <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
+    <value>Serie {0} de {1}: {2} ({3} % en total)</value>
+  </data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
+    <value>La memoria libre probablemente no basta para esta serie.</value>
+  </data>
+  <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
+    <value>Serie {0}: {1} tomas</value>
+  </data>
+  <data name="Reihe_0_nur_eine_Aufnahme_wird_bersprungen_ad9ecf45" xml:space="preserve">
+    <value>Serie {0}: solo una toma, se omite</value>
+  </data>
+  <data name="0_Reihen_mit_zusammen_1_Aufnahmen_werden_zusamme_2fc0893d" xml:space="preserve">
+    <value>Se combinarán {0} series con {1} tomas en total.</value>
+  </data>
+  <data name="F_r_mehrere_Reihen_m_ssen_mindestens_vier_lokale_b3109346" xml:space="preserve">
+    <value>Para varias series deben estar seleccionadas al menos cuatro tomas locales.</value>
+  </data>
+  <data name="Reihen_werden_zusammengef_gt_226caea9" xml:space="preserve">
+    <value>Combinando series…</value>
+  </data>
+  <data name="0_von_1_Reihen_zusammengef_gt_50064182" xml:space="preserve">
+    <value>{0} de {1} series combinadas.</value>
+  </data>
+  <data name="Reihe_0_1_2_f1a603aa" xml:space="preserve">
+    <value>Serie {0} ({1}): {2}</value>
+  </data>
+  <data name="Abgebrochen_die_laufende_Reihe_hat_nichts_hinter_c9118883" xml:space="preserve">
+    <value>Cancelado: la serie en curso no dejó nada, los resultados terminados se conservan.</value>
+  </data>
 </root>

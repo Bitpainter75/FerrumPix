@@ -808,6 +808,10 @@
                                                      Margin="0,16,0,0"
                                                      IsVisible="{Binding DialogShowsBatchRename}"/>
 
+                        <views:MergeSeriesDialogView Grid.Row="3"
+                                                     Margin="0,16,0,0"
+                                                     IsVisible="{Binding DialogShowsMergeSeries}"/>
+
                     </Grid>
                 </ScrollViewer>
 

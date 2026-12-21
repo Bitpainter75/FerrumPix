@@ -3845,6 +3845,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(DialogShowsFileConflict))
                 Me.RaisePropertyChanged(NameOf(DialogShowsStandardActions))
                 Me.RaisePropertyChanged(NameOf(DialogShowsBatchRename))
+                Me.RaisePropertyChanged(NameOf(DialogShowsMergeSeries))
                 Me.RaisePropertyChanged(NameOf(DialogShowsShortcuts))
                 Me.RaisePropertyChanged(NameOf(DialogShowsSearch))
                 Me.RaisePropertyChanged(NameOf(DialogShowsBatchResize))
@@ -3906,6 +3907,7 @@ Namespace ViewModels
                 Return _dialogKind <> AppDialogKind.Message AndAlso
                        _dialogKind <> AppDialogKind.FileConflict AndAlso
                        _dialogKind <> AppDialogKind.BatchRename AndAlso
+                       _dialogKind <> AppDialogKind.MergeSeries AndAlso
                        _dialogKind <> AppDialogKind.Search AndAlso
                        _dialogKind <> AppDialogKind.BatchConvert AndAlso
                        _dialogKind <> AppDialogKind.BatchResize AndAlso
@@ -4377,6 +4379,8 @@ Namespace ViewModels
         Public ReadOnly Property IsDialogPrimaryEnabled As Boolean
             Get
                 If _dialogKind = AppDialogKind.SetPlace Then Return HasDialogPlace
+                ' Ohne eine Reihe aus mindestens zwei Aufnahmen gaebe es nichts zu rechnen.
+                If _dialogKind = AppDialogKind.MergeSeries Then Return DialogMergeSeriesPlan().Count > 0
                 ' Kein Treffer, nichts zu setzen: der Knopf bliebe sonst offen und taete nichts.
                 If _dialogKind = AppDialogKind.GpxTrack Then Return HasDialogGpxMatch
                 If _dialogKind = AppDialogKind.CaptureDate Then Return HasDialogCaptureDate
@@ -4949,7 +4953,7 @@ Namespace ViewModels
         '''.
         Public ReadOnly Property DialogUsesWideLayout As Boolean
             Get
-                Return DialogShowsFileConflict OrElse DialogShowsBatchRename OrElse DialogShowsSearch OrElse
+                Return DialogShowsFileConflict OrElse DialogShowsBatchRename OrElse DialogShowsMergeSeries OrElse DialogShowsSearch OrElse
                        DialogShowsBatchResize OrElse DialogShowsSaveAsMetaOptions OrElse DialogShowsShortcuts
             End Get
         End Property
@@ -4966,7 +4970,7 @@ Namespace ViewModels
                 ' Das Protokoll: lange Zeilen, die nicht umbrechen sollen.
                 If DialogShowsDiagnosticLog Then Return 960
                 ' Die Tastenkuerzel brauchen die Breite fuer ihre zwei Spalten (Taste 230, Wirkung).
-                If DialogShowsFileConflict OrElse DialogShowsBatchRename OrElse
+                If DialogShowsFileConflict OrElse DialogShowsBatchRename OrElse DialogShowsMergeSeries OrElse
                    DialogShowsShortcuts Then Return 820
                 ' Die Stapel-Dialoge teilen sich mit „Exportieren nach“ umfangreiche Formulare
                 ' und den Speichern-unter-Block; Einlesen zeigt Quelle und Ziel als Pfade. Alle
