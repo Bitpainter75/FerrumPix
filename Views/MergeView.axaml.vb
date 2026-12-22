@@ -725,6 +725,8 @@ Namespace Views
             Next
             Dim preview = Me.FindControl(Of Image)("MergePaintPreviewImage")
             If preview IsNot Nothing Then preview.IsVisible = False
+            Dim effectMark = Me.FindControl(Of Border)("MergeBrushEffectMark")
+            If effectMark IsNot Nothing Then effectMark.IsVisible = False
             _model?.UpdateHoverShot(Double.NaN, Double.NaN)
         End Sub
 
@@ -733,11 +735,13 @@ Namespace Views
         Private Sub UpdateBrushMark(viewport As Control, e As PointerEventArgs)
             Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeBrushMark")
             Dim preview = Me.FindControl(Of Image)("MergePaintPreviewImage")
+            Dim effectMark = Me.FindControl(Of Border)("MergeBrushEffectMark")
             If mark Is Nothing OrElse _model Is Nothing Then Return
             Dim fitted = FittedRect(viewport, BitmapOf(viewport))
             If Not _model.IsMaskPaintActive OrElse Not fitted.HasValue Then
                 mark.IsVisible = False
                 If preview IsNot Nothing Then preview.IsVisible = False
+                If effectMark IsNot Nothing Then effectMark.IsVisible = False
                 Return
             End If
             Dim imageDiameter = _model.BrushSize * Math.Max(fitted.Value.Width, fitted.Value.Height)
@@ -748,6 +752,22 @@ Namespace Views
             Canvas.SetLeft(mark, p.X - diameter / 2)
             Canvas.SetTop(mark, p.Y - diameter / 2)
             mark.IsVisible = True
+            ' Der Buchstabe der Wirkung unten rechts am Ring (beim Radierer nicht: er nimmt nur weg),
+            ' bei kleinem Pinsel mit Abstand zum Zeiger.
+            If effectMark IsNot Nothing Then
+                Dim letter = If(_model.IsMaskBrushActive, _model.BrushEffectLetter, "")
+                Dim letterBlock = Me.FindControl(Of TextBlock)("MergeBrushEffectLetter")
+                If letter.Length > 0 AndAlso letterBlock IsNot Nothing Then
+                    letterBlock.Text = letter
+                    effectMark.BorderBrush = _model.SelectedRow?.MarkBrush
+                    Dim offset = Math.Max(10.0, diameter / 2 * 0.7071)
+                    Canvas.SetLeft(effectMark, p.X + offset)
+                    Canvas.SetTop(effectMark, p.Y + offset)
+                    effectMark.IsVisible = True
+                Else
+                    effectMark.IsVisible = False
+                End If
+            End If
             ' Die Vorschau liegt in der gezoomten Ebene; der Kreis also in deren Punkten.
             Dim stageCanvas = Me.FindControl(Of Control)("MergeStageCanvas")
             Dim showPreview = preview IsNot Nothing AndAlso stageCanvas IsNot Nothing AndAlso _model.IsPaintPreviewOn AndAlso

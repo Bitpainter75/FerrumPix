@@ -28,7 +28,8 @@
   states for the session, and one click brings it back with the masks and settings it was made with.
   An earlier result can also serve as a brush source, so a mask paints it into the next one, for
   example soft transitions at one edge and the sharp blend everywhere else; with the brush preview
-  (P) the source shows inside the brush circle before you paint. The name of the shot under the
+  (P) the source shows inside the brush circle before you paint, and a letter next to the brush
+  circle tells which effect it paints with. The name of the shot under the
   pointer shows above the stage, and the brush can stop at edges like in the editor, comparing
   colors in the shot the mask belongs to. After merging, each shot in the list shows its share of
   the result; in a focus stack the list also points out gaps in sharpness between neighbouring shots

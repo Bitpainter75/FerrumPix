@@ -3799,6 +3799,38 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Der Buchstabe der Wirkung am Zeiger des Pinsels (Fahrplan Nr. 10), leer ohne gewaehlte
+        ''' Aufnahme. Die Ansicht liest ihn bei jeder Bewegung, also gilt eine neue Wirkung sofort.</summary>
+        Public ReadOnly Property BrushEffectLetter As String
+            Get
+                Return If(_selectedRow Is Nothing, "", EffectLetterFor(_selectedRow.MaskEffect))
+            End Get
+        End Property
+
+        ''' <summary>Der kuerzeste Anfang des uebersetzten Namens der Wirkung (wie an ihrem Optionsknopf),
+        ''' der unter allen fuenf Wirkungen eindeutig ist; meist ein Buchstabe, sonst zwei (deutsch
+        ''' Aufhellen "Au", Abdunkeln "Ab"). Gezaehlt in Schriftzeichen, nicht in UTF-16-Einheiten.</summary>
+        Friend Shared Function EffectLetterFor(effect As MergeMaskEffect) As String
+            Dim effects = {MergeMaskEffect.Prefer, MergeMaskEffect.Avoid, MergeMaskEffect.Detail, MergeMaskEffect.Lighten, MergeMaskEffect.Darken}
+            Dim names = {LocalizationService.T("Bevorzugen"), LocalizationService.T("Meiden"), LocalizationService.T("Detail"),
+                         LocalizationService.T("Aufhellen"), LocalizationService.T("Abdunkeln")}.Select(Function(n) n.Trim()).ToArray()
+            Dim index = Array.IndexOf(effects, effect)
+            If index < 0 Then Return ""
+            Dim own As New StringInfo(names(index))
+            For length = 1 To own.LengthInTextElements
+                Dim prefix = own.SubstringByTextElements(0, length)
+                Dim taken = False
+                For i = 0 To names.Length - 1
+                    If i <> index AndAlso names(i).StartsWith(prefix, StringComparison.CurrentCultureIgnoreCase) Then taken = True
+                Next
+                If Not taken Then
+                    Dim head = New StringInfo(prefix).SubstringByTextElements(0, 1)
+                    Return head.ToUpper(CultureInfo.CurrentCulture) & prefix.Substring(head.Length)
+                End If
+            Next
+            Return names(index)
+        End Function
+
         ''' <summary>Staerke der Maske der gewaehlten Aufnahme, 0 bis 100 Prozent fuer den Regler.</summary>
         Public Property SelectedMaskStrength As Double
             Get

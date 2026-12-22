@@ -473,6 +473,13 @@
                         <Ellipse x:Name="MergeCursorMark" Width="18" Height="18"
                                  StrokeThickness="2" Stroke="White" IsVisible="False" />
                         <Ellipse x:Name="MergeBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />
+                        <!-- Buchstabe der Wirkung am Pinsel (Fahrplan Nr. 10), Rand in der Farbe der
+                             Aufnahme; Text und Lage setzt MergeView.UpdateBrushMark. -->
+                        <Border x:Name="MergeBrushEffectMark" Background="#B0151B21" BorderThickness="1.5"
+                                CornerRadius="4" Padding="5,1" IsVisible="False">
+                            <TextBlock x:Name="MergeBrushEffectLetter" Classes="no-translate" Foreground="White"
+                                       FontWeight="SemiBold" FontSize="{DynamicResource FP.Font.Small}" />
+                        </Border>
                     </Canvas>
                     <icons:CompareSplitter x:Name="MergeCompareSplitter" />
                 </Panel>
