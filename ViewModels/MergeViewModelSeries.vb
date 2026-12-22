@@ -24,9 +24,10 @@ Namespace ViewModels
     ' Mehrere Reihen in einem Auftrag (Plan ZUSAMMENFUEGEN.md, Fahrplan Punkt 10). Die Galerie teilt die
     ' Auswahl (MergeSeriesSplitter) und zeigt die Reihen zum Nachstellen; gerechnet wird hier, weil die
     ' Einstellungen der Arbeitsflaeche gelten (Geister, Mischung, Startrezept, Zuschnitt, Halo-Schutz,
-    ' Entrauschen). Jede Reihe geht ohne Ansicht und ohne Zwischenordner direkt an ihr Ziel neben der
+    ' Entrauschen). Jede Reihe rechnet ohne Ansicht in einen Zwischenordner und geht dann neben die
     ' Reihe, mit denselben Regeln wie "Speichern": Name mit Zusatz, eine belegte Datei wird nicht
-    ' ueberschrieben, sondern nummeriert. Bezugsaufnahme ist die Vorgabe der Arbeitsflaeche (die mittlere).
+    ' ueberschrieben, sondern nummeriert, der Arbeitsstand steckt in der Datei (sie laesst sich wieder
+    ' in der Arbeitsflaeche oeffnen). Bezugsaufnahme ist die Vorgabe der Arbeitsflaeche (die mittlere).
     Partial Public Class MergeViewModel
 
         ''' <summary>Rechnet die Reihen nacheinander. Laeuft schon ein Auftrag der Arbeitsflaeche, wartet
@@ -51,6 +52,10 @@ Namespace ViewModels
             Dim autoStart = _autoStartRecipe
             Dim cropToCommon = _cropToCommon
             Dim finish = FinishForRun()
+            Dim settings As New MergeCheckpoint With {
+                .Blend = blend, .HaloProtection = _haloProtection, .HaloRadius = _haloRadius, .SmoothFeaturelessPercent = _smoothFeaturelessPercent,
+                .DenoiseMode = _denoiseMode, .DenoiseStrength = _denoiseStrength, .DenoiseGrain = _denoiseGrain,
+                .AutoStartRecipe = autoStart, .CropToCommon = cropToCommon}
             Dim denoise = If(AiModelService.RuntimeAvailable, DenoiseRequestFromSettings(), Nothing)
             progress?.Invoke(If(focusStack, LocalizationService.T("Fokusstapel wartet auf den laufenden Auftrag"), LocalizationService.T("HDR wartet auf den laufenden Auftrag")))
             Try
@@ -70,7 +75,7 @@ Namespace ViewModels
                             progress?.Invoke(String.Format(LocalizationService.T("Reihe {0} von {1}: {2} ({3} % insgesamt)"),
                                                            number, series.Count, text, Math.Floor(overall).ToString(CultureInfo.CurrentCulture)))
                         End Sub
-                    Dim outcome = Await Task.Run(Function() RunOneSeries(kind, paths, ghostLevel, workspaceImages, blend, autoStart, cropToCommon, finish, denoise, report, cancel))
+                    Dim outcome = Await Task.Run(Function() RunOneSeries(kind, paths, ghostLevel, workspaceImages, settings, finish, denoise, report, cancel))
                     outcome.Number = number
                     outcomes.Add(outcome)
                     If outcome.Cancelled Then Exit For
@@ -82,10 +87,16 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Eine Reihe von der Vorpruefung bis zur Uebernahme der Quelldaten, im Hintergrund.</summary>
+        ''' <param name="settings">Mischung, Nachstufen, Entrauschen, Startrezept und Zuschnitt der
+        ''' Arbeitsflaeche, wie sie im Arbeitsstand stehen.</param>
         Private Shared Function RunOneSeries(kind As MergeKind, paths As List(Of String), workspaceGhostLevel As MergeGhostLevel?,
-                                             workspaceImages As Boolean, blend As FocusBlendMethod, autoStart As Boolean, cropToCommon As Boolean,
+                                             workspaceImages As Boolean, settings As MergeCheckpoint,
                                              finish As FocusStackFinish, denoise As DenoiseModelService.DenoiseRequest,
                                              report As Action(Of String, Double), cancel As CancellationToken) As MergeSeriesOutcome
+            Dim blend = settings.Blend
+            Dim autoStart = settings.AutoStartRecipe
+            Dim cropToCommon = settings.CropToCommon
+            Dim workFolder = ""
             Dim focusStack = kind = MergeKind.FocusStack
             Dim outcome As New MergeSeriesOutcome With {.Paths = paths}
             Dim failedText = If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
@@ -141,18 +152,26 @@ Namespace ViewModels
                 End If
                 Dim stageProgress As Action(Of HdrMergeStage, Integer, Integer) =
                     Sub(stage, k, n) report(If(focusStack, FocusStackProgressText(stage, k, n), HdrProgressText(stage, k, n)), StagePercent(stage, k, n))
-                ' Der Name erst jetzt: eine vorige Reihe im selben Ordner kann einen belegt haben.
-                target = HdrMergeService.TargetPathFor(firstSource, If(focusStack, FocusStackService.FileSuffix, HdrMergeService.FileSuffix),
-                                                       If(images, FocusStackImageInput.ResultExtension, ".dng"))
+                Dim suffix = If(focusStack, FocusStackService.FileSuffix, HdrMergeService.FileSuffix)
+                Dim extension = If(images, FocusStackImageInput.ResultExtension, ".dng")
+                workFolder = Path.Combine(Path.GetTempPath(), WorkFolderPrefix & Guid.NewGuid().ToString("N"))
+                Directory.CreateDirectory(workFolder)
+                Dim workTarget = Path.Combine(workFolder, Path.GetFileName(HdrMergeService.TargetPathFor(firstSource, suffix, extension)))
+                Dim checkpoint As New MergeCheckpoint With {
+                    .Reference = reference, .Included = New HashSet(Of String)(ordered, StringComparer.Ordinal), .MapPaths = ordered,
+                    .GhostLevel = ghostLevel, .WorkResultPath = workTarget, .Blend = blend,
+                    .HaloProtection = settings.HaloProtection, .HaloRadius = settings.HaloRadius,
+                    .SmoothFeaturelessPercent = settings.SmoothFeaturelessPercent, .DenoiseMode = settings.DenoiseMode,
+                    .DenoiseStrength = settings.DenoiseStrength, .DenoiseGrain = settings.DenoiseGrain,
+                    .AutoStartRecipe = autoStart, .CropToCommon = cropToCommon}
                 Dim success As Boolean
                 Dim cancelled As Boolean
                 Dim start As ImageAdjustments = Nothing
                 Dim width, height As Integer
                 Dim common As SkiaSharp.SKRectI? = Nothing
-                Dim message = ""
                 If focusStack Then
                     Dim removeGhosts = ghostLevel <> MergeGhostLevel.Off
-                    Dim run = FocusStackService.Run(ordered, reference, stageProgress, cancel, target, removeGhosts,
+                    Dim run = FocusStackService.Run(ordered, reference, stageProgress, cancel, workTarget, removeGhosts,
                                                     adoptSources:=False, loadFrame:=loader, blendMethod:=blend, denoiseNote:=denoiseNote,
                                                     ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium), finish:=finish)
                     success = run.Success
@@ -161,11 +180,12 @@ Namespace ViewModels
                     width = run.ResultWidth
                     height = run.ResultHeight
                     common = run.Result?.CommonRect
-                    If success Then message = FocusStackResultText(run)
+                    If run.Result IsNot Nothing Then run.Result.Image = Nothing
+                    checkpoint.LastStack = run
                 Else
                     Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .DenoiseNote = denoiseNote,
                                                              .AutoStartRecipe = autoStart, .CropToCommon = cropToCommon}
-                    Dim run = HdrMergeService.Run(ordered, reference, options, stageProgress, cancel, target,
+                    Dim run = HdrMergeService.Run(ordered, reference, options, stageProgress, cancel, workTarget,
                                                   adoptSources:=False, loadFrame:=loader)
                     success = run.Success
                     cancelled = run.Cancelled
@@ -173,18 +193,37 @@ Namespace ViewModels
                     width = run.ResultWidth
                     height = run.ResultHeight
                     common = run.Result?.CommonRect
-                    If success Then message = HdrResultText(run)
+                    If run.Result IsNot Nothing Then run.Result.Image = Nothing
+                    checkpoint.LastHdr = run
                 End If
                 If cancelled OrElse cancel.IsCancellationRequested Then
-                    DeleteQuietly(target)
                     outcome.Cancelled = True
                     outcome.Message = CancelledText(focusStack)
                     Return outcome
                 End If
                 If Not success Then
-                    DeleteQuietly(target)
                     outcome.Message = failedText
                     Return outcome
+                End If
+                checkpoint.Width = width
+                checkpoint.Height = height
+                ' Der Name erst jetzt: eine vorige Reihe im selben Ordner kann einen belegt haben. Der
+                ' Arbeitsstand kommt wie beim Speichern im selben atomaren Schreiben dazu; seine erste
+                ' Aufnahme ist die, die dem Ergebnis den Namen gibt.
+                target = HdrMergeService.TargetPathFor(firstSource, suffix, extension)
+                Dim named = If(focusStack, paths, paths.OrderBy(Function(p) Path.GetFileName(p), StringComparer.OrdinalIgnoreCase).ToList())
+                Dim patch = MergeSessionFile.PreparePatch(workTarget, BuildSessionFor(checkpoint, target, kind, images, named, {checkpoint}))
+                If Not CopyResult(workTarget, target, patch) Then
+                    outcome.Message = failedText
+                    Return outcome
+                End If
+                Dim message As String
+                If focusStack Then
+                    checkpoint.LastStack.TargetPath = target
+                    message = FocusStackResultText(checkpoint.LastStack)
+                Else
+                    checkpoint.LastHdr.TargetPath = target
+                    message = HdrResultText(checkpoint.LastHdr)
                 End If
                 ' Wie beim Speichern: der Zuschnitt auf den gemeinsamen Bereich nur ins Rezept.
                 If cropToCommon AndAlso common.HasValue AndAlso Not MergeCommonCrop.IsFull(common.Value, width, height) Then
@@ -194,6 +233,9 @@ Namespace ViewModels
                 outcome.Success = True
                 outcome.TargetPath = target
                 outcome.Message = WithSentence(message, denoiseHint)
+                If patch Is Nothing Then
+                    outcome.Message = WithSentence(outcome.Message, LocalizationService.T("Der Arbeitsstand konnte nicht in der Datei vermerkt werden; sie lässt sich nicht wieder im Zusammenfügen öffnen."))
+                End If
                 Return outcome
             Catch ex As OperationCanceledException
                 DeleteQuietly(target)
@@ -205,6 +247,8 @@ Namespace ViewModels
                 DeleteQuietly(target)
                 outcome.Message = failedText
                 Return outcome
+            Finally
+                DeleteFolderQuietly(workFolder)
             End Try
         End Function
 
