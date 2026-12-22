@@ -654,31 +654,11 @@
                                    Foreground="{DynamicResource FP.Accent}"
                                    IsVisible="{Binding IsResultOutdated}" />
                     </StackPanel>
-                    <TextBlock Text="Optionen" FontWeight="SemiBold" />
-                    <!-- HDR aus RAW: Startwerte per Automatik des Editors (Fahrplan Punkt 1), ab Werk an. -->
-                    <CheckBox x:Name="MergeAutoStartRecipe"
-                              IsChecked="{Binding AutoStartRecipe, Mode=TwoWay}"
-                              IsEnabled="{Binding IsIdle}"
-                              IsVisible="{Binding IsRawHdr}"
-                              ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
-                        <TextBlock Text="Automatische Einstellungen als Startwerte" />
-                    </CheckBox>
-                    <!-- Zuschnitt auf den gemeinsamen Bereich (Fahrplan Punkt 3), nur im Rezept. -->
-                    <CheckBox x:Name="MergeCropToCommon"
-                              IsChecked="{Binding CropToCommon, Mode=TwoWay}"
-                              ToolTip.Tip="Das Ergebnis öffnet im Editor zugeschnitten auf den Bereich, den alle Aufnahmen decken. Die Datei behält die volle Fläche; der Zuschnitt lässt sich im Editor wieder aufziehen">
-                        <TextBlock Text="Auf gemeinsamen Bereich zuschneiden" />
-                    </CheckBox>
-                    <Grid x:Name="MergeCropRow" ColumnDefinitions="*,Auto" IsVisible="{Binding HasCropText}" Margin="26,0,0,0">
-                        <TextBlock Classes="no-translate" Text="{Binding CropText}" TextWrapping="Wrap" VerticalAlignment="Center"
-                                   FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
-                        <Button x:Name="MergeCropReset" Grid.Column="1" Classes="ghost framed" Padding="8,4" Margin="8,0,0,0"
-                                Command="{Binding ResetCropCommand}"
-                                ToolTip.Tip="Setzt den Rahmen zurück auf das größte Rechteck, das alle Aufnahmen decken">
-                            <TextBlock Text="Gemeinsamer Bereich" />
-                        </Button>
-                    </Grid>
-                    <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8), gesetzt im Werkzeug auf der Buehne. -->
+                    <!-- Die Optionen in Abschnitten nach der Reihenfolge des Laufs: Vorbereiten (oben), Ausrichtung,
+                         Mischung, Ergebnis im Editor. -->
+                    <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8), gesetzt im Werkzeug auf der Buehne; der
+                         Abschnitt steht nur mit Bereich da, ohne ihn gibt es hier nichts einzustellen. -->
+                    <TextBlock Text="Ausrichtung der Aufnahmen" FontWeight="SemiBold" IsVisible="{Binding HasAlignmentRegion}" />
                     <Grid x:Name="MergeAlignmentRegionRow" ColumnDefinitions="*,Auto" IsVisible="{Binding HasAlignmentRegion}">
                         <TextBlock Classes="no-translate" Text="{Binding AlignmentRegionText}" TextWrapping="Wrap" VerticalAlignment="Center"
                                    FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
@@ -688,6 +668,7 @@
                             <TextBlock Text="Ganzes Bild" />
                         </Button>
                     </Grid>
+                    <TextBlock Text="Mischung" FontWeight="SemiBold" />
                     <!-- Geister entfernen in Stufen (Fahrplan Punkt 2). Zwei Zeilen mit festem Hinweis statt
                          einer mit gebundenem: der Baumdurchlauf der Uebersetzung setzte einen gebundenen
                          Hinweis fest. -->
@@ -762,6 +743,30 @@
                             </Grid>
                         </StackPanel>
                     </StackPanel>
+                    <TextBlock Text="Ergebnis im Editor" FontWeight="SemiBold" />
+                    <!-- HDR aus RAW: Startwerte per Automatik des Editors (Fahrplan Punkt 1), ab Werk an. -->
+                    <CheckBox x:Name="MergeAutoStartRecipe"
+                              IsChecked="{Binding AutoStartRecipe, Mode=TwoWay}"
+                              IsEnabled="{Binding IsIdle}"
+                              IsVisible="{Binding IsRawHdr}"
+                              ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
+                        <TextBlock Text="Automatische Einstellungen als Startwerte" />
+                    </CheckBox>
+                    <!-- Zuschnitt auf den gemeinsamen Bereich (Fahrplan Punkt 3), nur im Rezept. -->
+                    <CheckBox x:Name="MergeCropToCommon"
+                              IsChecked="{Binding CropToCommon, Mode=TwoWay}"
+                              ToolTip.Tip="Das Ergebnis öffnet im Editor zugeschnitten auf den Bereich, den alle Aufnahmen decken. Die Datei behält die volle Fläche; der Zuschnitt lässt sich im Editor wieder aufziehen">
+                        <TextBlock Text="Auf gemeinsamen Bereich zuschneiden" />
+                    </CheckBox>
+                    <Grid x:Name="MergeCropRow" ColumnDefinitions="*,Auto" IsVisible="{Binding HasCropText}" Margin="26,0,0,0">
+                        <TextBlock Classes="no-translate" Text="{Binding CropText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
+                        <Button x:Name="MergeCropReset" Grid.Column="1" Classes="ghost framed" Padding="8,4" Margin="8,0,0,0"
+                                Command="{Binding ResetCropCommand}"
+                                ToolTip.Tip="Setzt den Rahmen zurück auf das größte Rechteck, das alle Aufnahmen decken">
+                            <TextBlock Text="Gemeinsamer Bereich" />
+                        </Button>
+                    </Grid>
                     <!-- Maske der gewaehlten Aufnahme (Stufe V4): Wirkung, Staerke, Pinsel. -->
                     <Border x:Name="MergeMaskSection" Classes="section" Padding="10,8"
                             IsVisible="{Binding IsMaskToolActive}" IsEnabled="{Binding IsIdle}">

@@ -15340,4 +15340,13 @@
   <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
     <value>上次运行后编辑的蒙版不在任何结果中，将会丢失。要放弃吗？</value>
   </data>
+  <data name="Ausrichtung_der_Aufnahmen_627d14b0" xml:space="preserve">
+    <value>照片对齐</value>
+  </data>
+  <data name="Mischung_b3f2f6b2" xml:space="preserve">
+    <value>混合</value>
+  </data>
+  <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
+    <value>编辑器中的结果</value>
+  </data>
 </root>

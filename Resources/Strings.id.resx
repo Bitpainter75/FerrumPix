@@ -15386,4 +15386,13 @@
   <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
     <value>Masker yang Anda ubah sejak proses terakhir tidak ada di hasil mana pun dan akan hilang. Buang?</value>
   </data>
+  <data name="Ausrichtung_der_Aufnahmen_627d14b0" xml:space="preserve">
+    <value>Penjajaran bidikan</value>
+  </data>
+  <data name="Mischung_b3f2f6b2" xml:space="preserve">
+    <value>Pencampuran</value>
+  </data>
+  <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
+    <value>Hasil di editor</value>
+  </data>
 </root>

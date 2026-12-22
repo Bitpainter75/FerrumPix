@@ -15342,4 +15342,13 @@
   <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
     <value>Le maschere modificate dall'ultima elaborazione non sono in alcun risultato e andranno perse. Scartare?</value>
   </data>
+  <data name="Ausrichtung_der_Aufnahmen_627d14b0" xml:space="preserve">
+    <value>Allineamento degli scatti</value>
+  </data>
+  <data name="Mischung_b3f2f6b2" xml:space="preserve">
+    <value>Miscelazione</value>
+  </data>
+  <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
+    <value>Risultato nell'editor</value>
+  </data>
 </root>

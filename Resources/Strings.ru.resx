@@ -15382,4 +15382,13 @@
   <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
     <value>Маски, изменённые после последнего расчёта, не входят ни в один результат и будут потеряны. Отбросить?</value>
   </data>
+  <data name="Ausrichtung_der_Aufnahmen_627d14b0" xml:space="preserve">
+    <value>Выравнивание снимков</value>
+  </data>
+  <data name="Mischung_b3f2f6b2" xml:space="preserve">
+    <value>Смешивание</value>
+  </data>
+  <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
+    <value>Результат в редакторе</value>
+  </data>
 </root>

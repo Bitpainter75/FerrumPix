@@ -15382,4 +15382,13 @@
   <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
     <value>前回の実行以降に編集したマスクはどの結果にも含まれておらず、失われます。破棄しますか？</value>
   </data>
+  <data name="Ausrichtung_der_Aufnahmen_627d14b0" xml:space="preserve">
+    <value>ショットの位置合わせ</value>
+  </data>
+  <data name="Mischung_b3f2f6b2" xml:space="preserve">
+    <value>合成方法</value>
+  </data>
+  <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
+    <value>エディターでの結果</value>
+  </data>
 </root>

@@ -15342,4 +15342,13 @@
   <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
     <value>Les masques modifiés depuis le dernier calcul ne figurent dans aucun résultat et seront perdus. Abandonner ?</value>
   </data>
+  <data name="Ausrichtung_der_Aufnahmen_627d14b0" xml:space="preserve">
+    <value>Alignement des prises</value>
+  </data>
+  <data name="Mischung_b3f2f6b2" xml:space="preserve">
+    <value>Mélange</value>
+  </data>
+  <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
+    <value>Résultat dans l'éditeur</value>
+  </data>
 </root>
