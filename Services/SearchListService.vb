@@ -157,9 +157,12 @@ Namespace Services
                 Dim stamp = CurrentFileStamp()
                 Dim entries As List(Of SearchListEntry) = Nothing
                 Dim text As String = Nothing
-                _baseText = If(TryLoad(entries, text), text, Nothing)
+                Dim wasRead = TryLoad(entries, text)
+                _baseText = If(wasRead, text, Nothing)
                 _baseStamp = stamp
-                _diskDiffers = False
+                ' Nicht gelesen heisst: die Ansicht kennt den Bestand nicht. Das naechste Speichern
+                ' muss die Datei dann erst lesen, sonst ersetzt die fast leere Liste alle Suchlisten.
+                _diskDiffers = Not wasRead
                 Return entries
             End SyncLock
         End Function

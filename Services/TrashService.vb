@@ -118,6 +118,9 @@ Namespace Services
         Private Const FlagNoConnectedElements As UShort = &H2000US     ' FOF_NO_CONNECTED_ELEMENTS
         Private Const FlagWarnBeforePermanentDelete As UShort = &H4000US ' FOF_WANTNUKEWARNING
 
+        ''' <summary>ERROR_CANCELLED: jemand hat in der Rückfrage der Shell abgebrochen.</summary>
+        Private Const ErrorCancelled As Integer = 1223
+
         ''' <summary>Die Schalter für den Papierkorb unter Windows. FOF_ALLOWUNDO heißt nur "wenn
         ''' möglich": auf einem Laufwerk ohne Papierkorb (Netzlaufwerk, viele Wechselmedien) oder
         ''' bei einer zu großen Datei löscht Windows endgültig, und FOF_NOCONFIRMATION beantwortet
@@ -162,6 +165,7 @@ Namespace Services
                 .Flags = RecycleFlags
             }
             Dim result = SHFileOperation(operation)
+            If result = ErrorCancelled Then Return False
             If result <> 0 Then
                 reason = ShellErrorText(result)
                 Return False

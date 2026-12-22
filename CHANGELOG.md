@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.3
 
 ### Changes
 
@@ -30,6 +30,21 @@
 - **Renaming Live Photos on the phone page.** Photo and video now get the new name together, so they
   stay a Live Photo. If the name is already taken for one of them, nothing is renamed, and the page
   tells you if a file could not be renamed along with the photo.
+
+- **Saved searches survive an unreadable file.** If the file with your saved searches could not be
+  read at startup, the next saved search replaced all the others. They are now kept.
+
+- **Places you set yourself stay.** Some cameras store an empty position when they have no GPS
+  signal. FerrumPix took it for a real place, which could hide the one you had set by hand.
+
+- **Time zone kept when exporting.** Photos saved from RAW, HEIC, TIFF and PSD files now keep the time
+  zone and fractions of a second of the capture time, so the original and the export show the same time.
+
+- **Duplicating several layers.** The copies now sit directly above their originals, in the same order,
+  and groups stay together. Before, they all ended up on top, sometimes in the wrong order.
+
+- **Panning with SPACE in the editor.** Holding SPACE now also pans right after you clicked a button.
+  Before, it pressed that button again.
 
 - **Rotating and batch changes keep the original safe.** When a changed photo replaces its original,
   the file is now swapped in one step. If that fails, for example because the drive is full, the

@@ -1436,6 +1436,7 @@ Namespace Views
             AddHandler DataContextChanged, AddressOf HandleDataContextChanged
             ContextMenuAttachment.Attach(Me.FindControl(Of Grid)("EditorRootGrid"), AddressOf OnContextRequested)
             Me.AddHandler(InputElement.KeyDownEvent, AddressOf OnEditorKeyDownTunnel, RoutingStrategies.Tunnel)
+            Me.AddHandler(InputElement.KeyUpEvent, AddressOf OnKeyUp, RoutingStrategies.Tunnel)
             ' Kompaktmodus: die Gruppen der Anpassungen klappen einzeln auf (OnCompactGroupExpanding).
             Me.AddHandler(Expander.ExpandingEvent, AddressOf OnCompactGroupExpanding, RoutingStrategies.Bubble)
             Me.AddHandler(Expander.CollapsingEvent, AddressOf OnCompactGroupCollapsing, RoutingStrategies.Bubble)
@@ -1716,6 +1717,16 @@ Namespace Views
         Private Sub OnEditorKeyDownTunnel(sender As Object, e As KeyEventArgs)
             If e.Handled Then Return
             Dim tunnelVm = TryCast(DataContext, EditorViewModel)
+
+            ' LEERTASTE schwenkt auch, wenn der letzte Klick einem Knopf galt: der Knopf bekaeme sie
+            ' sonst und loeste noch einmal aus. Auch die Wiederholungen der gehaltenen Taste gehoeren
+            ' nicht ihm, das Loslassen nimmt OnKeyUp im Tunnel.
+            If tunnelVm IsNot Nothing AndAlso e.Key = Key.Space AndAlso
+               (_spacePanActive OrElse IsButtonFocusedByPointer(e.Source)) Then
+                BeginSpacePan()
+                e.Handled = True
+                Return
+            End If
 
             ' STRG+TAB und STRG+SHIFT+TAB: zum naechsten und vorigen Werkzeug im Kreis der
             ' Wechselleiste (EditorViewModel.SwitcherTools), auch wenn die Leiste selbst aus ist.
@@ -9969,11 +9980,7 @@ Namespace Views
                         e.Handled = True
                     Case Key.Space
                         If Not isTextInputFocused AndAlso Not _isPanMode Then
-                            _isPanMode = True
-                            _spacePanActive = True
-                            Dim btn = Me.FindControl(Of Button)("PanModeButton")
-                            If btn IsNot Nothing Then btn.Classes.Add("active")
-                            UpdatePanModeCursor()
+                            BeginSpacePan()
                             e.Handled = True
                         End If
                     Case Key.OemOpenBrackets
@@ -10002,6 +10009,25 @@ Namespace Views
                 e.Handled = True
             End If
         End Sub
+
+        Private Sub BeginSpacePan()
+            If _isPanMode Then Return
+            _isPanMode = True
+            _spacePanActive = True
+            Dim btn = Me.FindControl(Of Button)("PanModeButton")
+            If btn IsNot Nothing Then btn.Classes.Add("active")
+            UpdatePanModeCursor()
+        End Sub
+
+        ''' <summary>Ein Knopf der Editoransicht, der den Fokus nur vom Anklicken hat. Mit TAB oder
+        ''' den Pfeiltasten erreicht (Avalonia setzt dann :focus-visible) behaelt er die LEERTASTE,
+        ''' ebenso in Aufklappern und im Dialog fuer ein neues Bild.</summary>
+        Private Function IsButtonFocusedByPointer(source As Object) As Boolean
+            Dim button = TryCast(source, Button)
+            If button Is Nothing OrElse button.Classes.Contains(":focus-visible") Then Return False
+            If TopLevel.GetTopLevel(button) IsNot TopLevel.GetTopLevel(Me) Then Return False
+            Return button.FindAncestorOfType(Of NewDocumentDialogOverlayView)() Is Nothing
+        End Function
 
         Private Sub EndSpacePan()
             If Not _spacePanActive Then Return

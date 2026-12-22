@@ -5781,6 +5781,15 @@ Namespace ViewModels
             Return SaveChangesDialogResult.Save
         End Function
 
+        Public Async Function ShowApplyOrDiscardAsync(titleText As String, messageText As String) As Task(Of SaveChangesDialogResult) Implements IEditorHost.ShowApplyOrDiscardAsync
+            Dim result = Await ShowDialogAsync(AppDialogKind.Message, titleText, messageText, "",
+                                               LocalizationService.T("Anwenden"), LocalizationService.T("Abbrechen"),
+                                               LocalizationService.T("Verwerfen"))
+            If result Is Nothing Then Return SaveChangesDialogResult.Cancelled
+            If String.Equals(result, "Secondary", StringComparison.Ordinal) Then Return SaveChangesDialogResult.Discard
+            Return SaveChangesDialogResult.Save
+        End Function
+
         ''' <summary>Die Frage, wenn die Bearbeitung nicht in die Begleitdatei passt. Das Projekt steht
         ''' vorn: es macht nichts kaputt, haelt alles bearbeitbar und liegt neben dem Bild, wo man es
         ''' wiederfindet. "Doch in die Datei schreiben" gibt es hier bewusst nicht: wer das will,

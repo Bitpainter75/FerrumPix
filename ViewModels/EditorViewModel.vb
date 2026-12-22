@@ -4012,9 +4012,13 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Dupliziert ALLE markierten Objekte in einem Undo-Schritt; die Kopien sind danach
-        ''' markiert (und bleiben in derselben Gruppe wie ihre Vorlage).</summary>
+        ''' markiert (und bleiben in derselben Gruppe wie ihre Vorlage). Die Kopien liegen in der
+        ''' Reihenfolge des Stapels direkt ueber ihren Vorlagen: oben angehaengt hing die Reihenfolge
+        ''' am Markieren, und ein fremdes Objekt dazwischen zerriss die Gruppe. Was im Stapel
+        ''' zusammenhaengt, bleibt als Block beisammen, samt den darauf beschraenkten Ebenen
+        ''' (ClipToLayerBelow): eine Kopie dazwischen waere sonst deren neue Basis.</summary>
         Public Sub DuplicateSelectedAnnotations()
-            Dim originals = SelectedAnnotations.ToList()
+            Dim originals = SelectedAnnotationIndices().Select(Function(i) _annotations(i)).ToList()
             If originals.Count = 0 Then Return
             If originals.Count = 1 Then
                 DuplicateSelectedAnnotation()
@@ -4023,20 +4027,43 @@ Namespace ViewModels
             originals = originals.Where(Function(a) a IsNot Nothing AndAlso
                 Not String.Equals(a.Kind, "Frame", StringComparison.OrdinalIgnoreCase)).ToList()
             If originals.Count = 0 Then Return
+            ' Das Einfuegen verschiebt die Indizes: die Reglerwerte muessen vorher in ihre Ebene.
+            CommitObjectAdjustModeToModel()
+            originals = originals.Select(Function(o) _annotations.FirstOrDefault(Function(a) a.Id = o.Id)).
+                Where(Function(a) a IsNot Nothing).ToList()
             PushUndo(LocalizationService.T("Objekte dupliziert"))
             Dim copies As New List(Of ImageAnnotation)()
             Dim displaySize = GetAnnotationDisplayPixelSize()
             Dim offsetX = CSng(Math.Max(1.0, displaySize.Width * 0.02))
             Dim offsetY = CSng(Math.Max(1.0, displaySize.Height * 0.02))
-            For Each a In originals
-                Dim copy = a.Clone()
-                copy.Id = Guid.NewGuid().ToString("N")
-                GiveCopyItsOwnMask(copy)
-                copy.XPixels += offsetX
-                copy.YPixels += offsetY
-                _annotations.Add(copy)
-                copies.Add(copy)
-            Next
+            Dim position = 0
+            While position < _annotations.Count
+                If Not originals.Contains(_annotations(position)) Then
+                    position += 1
+                    Continue While
+                End If
+                Dim block As New List(Of ImageAnnotation) From {_annotations(position)}
+                Dim insertAt = position + 1
+                While insertAt < _annotations.Count AndAlso
+                      String.Equals(If(_annotations(insertAt).GroupId, ""), If(block(0).GroupId, ""), StringComparison.Ordinal) AndAlso
+                      (originals.Contains(_annotations(insertAt)) OrElse _annotations(insertAt).ClipToLayerBelow)
+                    If originals.Contains(_annotations(insertAt)) Then block.Add(_annotations(insertAt))
+                    insertAt += 1
+                End While
+                For Each a In block
+                    Dim copy = a.Clone()
+                    copy.Id = Guid.NewGuid().ToString("N")
+                    GiveCopyItsOwnMask(copy)
+                    copy.XPixels += offsetX
+                    copy.YPixels += offsetY
+                    _annotations.Insert(insertAt, copy)
+                    ' Der Anker bleibt bis zur neuen Markierung an seinem Objekt.
+                    If _selectedAnnotationIndex >= insertAt Then _selectedAnnotationIndex += 1
+                    insertAt += 1
+                    copies.Add(copy)
+                Next
+                position = insertAt
+            End While
             Dim copyIndices = IndicesOfAnnotations(copies)
             SelectedAnnotationIndex = copyIndices(copyIndices.Count - 1)
             AddExtraSelectedAnnotationsByIndex(copyIndices)
@@ -27583,27 +27610,28 @@ Namespace ViewModels
         ''' Speichern und das automatische Speichern danach sehen sie also schon.
         '''
         ''' Gemeint ist nur die sichtbare Art (<see cref="HasOpenWarpTransaction"/>).</summary>
-        Private Async Function ConfirmPendingWarpAsync() As Task
-            If Not HasOpenWarpTransaction Then Return
-            If _mainVm Is Nothing Then Return
+        ''' <returns>False heisst: der Nutzer will bleiben, die Verzerrung bleibt offen.</returns>
+        Private Async Function ConfirmPendingWarpAsync() As Task(Of Boolean)
+            If Not HasOpenWarpTransaction Then Return True
+            If _mainVm Is Nothing Then Return True
 
-            Dim apply = Await _mainVm.ShowConfirmAsync(
+            Dim choice = Await _mainVm.ShowApplyOrDiscardAsync(
                 LocalizationService.T("Verzerren"),
-                LocalizationService.T("Anwenden übernimmt die Verzerrung ins Rezept: Masken und eingefügte Objekte gehen mit, und beim nächsten Öffnen steht sie wieder da."),
-                LocalizationService.T("Anwenden"),
-                LocalizationService.T("Verwerfen"))
-            If apply Then
+                LocalizationService.T("Anwenden übernimmt die Verzerrung ins Rezept: Masken und eingefügte Objekte gehen mit, und beim nächsten Öffnen steht sie wieder da."))
+            If choice = SaveChangesDialogResult.Cancelled Then Return False
+            If choice = SaveChangesDialogResult.Save Then
                 ApplyOpenWarpTransaction()
             Else
                 DiscardOpenWarpTransaction()
             End If
+            Return True
         End Function
 
         Public Async Function ConfirmSaveBeforeLeavingAsync(actionDescription As String) As Task(Of Boolean)
             RestoreAllCurveCompares()
             RestoreAllAdjustmentGroupCompares()
             RaiseEvent LeavingDocument(Me, EventArgs.Empty)
-            Await ConfirmPendingWarpAsync()
+            If Not Await ConfirmPendingWarpAsync() Then Return False
             If Not HasUnsavedChanges Then Return True
             If _mainVm Is Nothing Then Return True
 
