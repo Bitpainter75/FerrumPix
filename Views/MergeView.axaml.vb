@@ -57,6 +57,7 @@ Namespace Views
                 AddHandler viewport.PointerPressed, AddressOf OnViewportPointerPressed
                 AddHandler viewport.PointerMoved, AddressOf OnViewportPointerMoved
                 AddHandler viewport.PointerReleased, AddressOf OnViewportPointerReleased
+                AddHandler viewport.PointerCaptureLost, AddressOf OnViewportPointerCaptureLost
                 AddHandler viewport.PointerExited, Sub(s, e) HideCursorMark()
                 AddHandler viewport.DoubleTapped, AddressOf OnViewportDoubleTapped
                 AddHandler viewport.SizeChanged, Sub(s, e) ApplyView()
@@ -642,39 +643,38 @@ Namespace Views
         End Sub
 
         Private Sub OnViewportPointerReleased(sender As Object, e As PointerReleasedEventArgs)
-            If _splitterViewport IsNot Nothing Then
-                _splitterViewport = Nothing
-                e.Pointer.Capture(Nothing)
-                Return
-            End If
-            If _cropViewport IsNot Nothing Then
-                _cropViewport = Nothing
-                _cropDragMode = CropDragMode.None
-                e.Pointer.Capture(Nothing)
-                Return
-            End If
-            If _paintViewport IsNot Nothing Then
-                _paintViewport = Nothing
-                e.Pointer.Capture(Nothing)
-                _model?.EndMaskStroke()
-                Return
-            End If
-            If _shapeViewport IsNot Nothing Then
-                _shapeViewport = Nothing
-                e.Pointer.Capture(Nothing)
-                _model?.EndMaskShape()
-                Return
-            End If
-            If _handleViewport IsNot Nothing Then
-                _handleViewport = Nothing
-                e.Pointer.Capture(Nothing)
-                _model?.EndGradientHandleDrag()
-                Return
-            End If
-            If _dragViewport Is Nothing Then Return
-            _dragViewport = Nothing
-            e.Pointer.Capture(Nothing)
+            If FinishDrag() Then e.Pointer.Capture(Nothing)
         End Sub
+
+        ''' <summary>Der Zeiger kann ohne Loslassen weggenommen werden: ein modaler Dialog sperrt das
+        ''' Fenster, das System bricht den Fang ab, die Ansicht verschwindet. Dann endet der Zug wie beim
+        ''' Loslassen, sonst malte die naechste Bewegung ohne gedrueckte Taste weiter und keine Vorschau
+        ''' begaenne mehr.</summary>
+        Private Sub OnViewportPointerCaptureLost(sender As Object, e As PointerCaptureLostEventArgs)
+            FinishDrag()
+        End Sub
+
+        ''' <summary>Schliesst den laufenden Zug ab (Teiler, Rahmen, Strich, Form, Griff, Verschieben).
+        ''' True, wenn es einen gab. Die Merker fallen zuerst: das Freigeben des Zeigers meldet sich
+        ''' selbst noch einmal hier.</summary>
+        Private Function FinishDrag() As Boolean
+            Dim painted = _paintViewport IsNot Nothing
+            Dim shaped = _shapeViewport IsNot Nothing
+            Dim handled = _handleViewport IsNot Nothing
+            Dim active = painted OrElse shaped OrElse handled OrElse _splitterViewport IsNot Nothing OrElse
+                         _cropViewport IsNot Nothing OrElse _dragViewport IsNot Nothing
+            _splitterViewport = Nothing
+            _cropViewport = Nothing
+            _cropDragMode = CropDragMode.None
+            _paintViewport = Nothing
+            _shapeViewport = Nothing
+            _handleViewport = Nothing
+            _dragViewport = Nothing
+            If painted Then _model?.EndMaskStroke()
+            If shaped Then _model?.EndMaskShape()
+            If handled Then _model?.EndGradientHandleDrag()
+            Return active
+        End Function
 
         ''' <summary>Doppelklick: vom Einpassen auf 100 % der Vorschau und zurueck, an der Stelle unter
         ''' dem Zeiger.</summary>
@@ -785,10 +785,14 @@ Namespace Views
         ''' <summary>ESC fuehrt zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
         ''' Ergebnis); BILD HOCH und BILD RUNTER waehlen die vorige oder naechste Aufnahme; O schaltet die
         ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); P die Pinselvorschau; D die
-        ''' Differenz; C den Zuschnitt; A den Bereich fuer die Ausrichtung; X gehalten zeigt die Aufnahme statt des Ergebnisses; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.</summary>
+        ''' Differenz; C den Zuschnitt; A den Bereich fuer die Ausrichtung; X gehalten zeigt die Aufnahme statt des Ergebnisses; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.
+        '''
+        ''' In einem Zahlenfeld, einer Auswahlliste oder einem Regler gehoeren die Tasten dem Element, bis
+        ''' auf ESC: eine hier verbrauchte Taste kommt dort nicht mehr als Zeichen an.</summary>
         Private Sub OnMergeKeyDown(sender As Object, e As KeyEventArgs)
             Dim model = _model
             If model Is Nothing Then Return
+            If e.Key <> Key.Escape AndAlso PlatformShortcutService.IsInputFieldSource(e.Source) Then Return
             Select Case e.Key
                 Case Key.Escape
                     model.BackCommand.Execute(Nothing)
@@ -829,13 +833,13 @@ Namespace Views
                     End If
                 Case Key.C
                     ' C schaltet das Werkzeug Zuschnitt (die Taste ist hier sonst frei).
-                    If e.KeyModifiers = KeyModifiers.None AndAlso model.HasResult Then
+                    If e.KeyModifiers = KeyModifiers.None AndAlso model.HasResult AndAlso model.IsIdle Then
                         model.ToggleCropToolCommand.Execute(Nothing)
                         e.Handled = True
                     End If
                 Case Key.A
                     ' A schaltet das Werkzeug Ausrichtungsbereich (die Taste ist hier sonst frei).
-                    If e.KeyModifiers = KeyModifiers.None Then
+                    If e.KeyModifiers = KeyModifiers.None AndAlso model.IsIdle Then
                         model.ToggleAlignmentRegionToolCommand.Execute(Nothing)
                         e.Handled = True
                     End If
@@ -847,7 +851,7 @@ Namespace Views
                     e.Handled = True
                 Case Key.D
                     ' D schaltet die Differenz zur Bezugsaufnahme (die Taste ist hier sonst frei).
-                    If e.KeyModifiers = KeyModifiers.None Then
+                    If e.KeyModifiers = KeyModifiers.None AndAlso model.IsIdle Then
                         model.ToggleDifferenceCommand.Execute(Nothing)
                         e.Handled = True
                     End If
