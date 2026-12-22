@@ -3874,6 +3874,24 @@ Namespace Views
             e.Handled = True
         End Sub
 
+        ''' <summary>Ein Eintrag im Menue "Mehr" der schmalen Knopfleiste: das Menue geht zu, der
+        ''' Befehl des Eintrags laeuft ueber seine Bindung.</summary>
+        Public Sub OnToolbarMoreItemClick(sender As Object, e As RoutedEventArgs)
+            Me.FindControl(Of Button)("GalleryToolbarMoreButton")?.Flyout?.Hide()
+        End Sub
+
+        ''' <summary>Einstellungen aus dem Menue "Mehr".</summary>
+        Public Sub OnToolbarMoreSettingsClick(sender As Object, e As RoutedEventArgs)
+            OnToolbarMoreItemClick(sender, e)
+            OnSettingsClick(sender, e)
+        End Sub
+
+        ''' <summary>Vollbild aus dem Menue "Mehr".</summary>
+        Public Sub OnToolbarMoreFullscreenClick(sender As Object, e As RoutedEventArgs)
+            OnToolbarMoreItemClick(sender, e)
+            OnFullscreenClick(sender, e)
+        End Sub
+
         Public Sub OnSettingsClick(sender As Object, e As RoutedEventArgs)
             Dim mainVm = TryCast(TopLevel.GetTopLevel(Me)?.DataContext, MainWindowViewModel)
             mainVm?.OpenSettings()

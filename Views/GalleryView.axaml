@@ -176,7 +176,11 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="8,0,18,0">
+                <!-- Unter der Schwelle der Beschriftungen (AreToolbarLabelsVisible) weicht die ganze
+                     Gruppe: der Haus-Knopf steht dann im Menue "Mehr" rechts aussen. Sonst bekaeme
+                     das Suchfeld am kleinsten Fenster keinen Platz mehr. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="8,0,18,0"
+                            IsVisible="{Binding AreToolbarLabelsVisible}">
                     <Button Classes="icon-btn"
                             Width="{DynamicResource FP.Bar.Control}"
                             Height="{DynamicResource FP.Bar.Control}"
@@ -1503,7 +1507,131 @@
                         </StackPanel>
                     </Button>
 
-                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="8" Margin="0,0,0,0">
+                    <!-- SCHMALES FENSTER. Unter der Schwelle der Beschriftungen (AreToolbarLabelsVisible)
+                         reichte die Leiste am kleinsten Fenster nicht mehr: das Suchfeld schrumpfte
+                         auf null, und die Knoepfe rechts liefen aus der Leiste. Dann weichen die
+                         Ansichten, Info, Einstellungen und Vollbild samt dem Haus-Knopf in das Menue
+                         "Mehr"; Suchfeld und Filterknoepfe bleiben stehen. -->
+                    <Button x:Name="GalleryToolbarMoreButton" Grid.Column="7"
+                            Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                            IsVisible="{Binding !AreToolbarLabelsVisible}"
+                            ToolTip.Tip="Mehr">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight"
+                                    VerticalOffset="2"
+                                    Opened="OnLocalizedFlyoutOpened">
+                                <StackPanel Spacing="1" MinWidth="220">
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="List"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/list.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Listenansicht" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsListView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="Grid"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/squares-four.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Rasteransicht" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsGridView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="Group"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/rows.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Gruppenansicht" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsGroupView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="Wall"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/custom/photo-wall.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Fotowand" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsWallView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            IsVisible="{Binding IsMapViewAvailable}"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="Map"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Kartenansicht" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsMapView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Separator Margin="4,6"/>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding ToggleInfoSidebarCommand}"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Info" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsInfoSidebarVisible}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding NavigatePicturesCommand}"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/house.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Zum Bilder-Ordner" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Click="OnToolbarMoreSettingsClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Einstellungen" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Click="OnToolbarMoreFullscreenClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/corners-out.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Vollbild" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/dots-three.svg"
+                                       Width="20" Height="20"/>
+                    </Button>
+
+                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="8" Margin="0,0,0,0"
+                                IsVisible="{Binding AreToolbarLabelsVisible}">
                         <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 Classes.active="{Binding IsListView}"
                                 Command="{Binding SetViewModeCommand}" CommandParameter="List"
