@@ -6044,6 +6044,19 @@ Namespace ViewModels
             ' Im Umfang "ganzer Katalog" sucht auch das Suchfeld im Katalog und gehoert damit in
             ' denselben Knoten; im Ordner filtert es weiter nur die sichtbare Liste.
             Dim text = If(UsesCatalogTextSearch(), If(_searchText, "").Trim(), "")
+            ' Favoriten sind keine eigene Datenquelle: dort wird nur die bereits sichtbare
+            ' Favoritenliste gefiltert. Alle anderen Bereiche suchen ihren vollständigen Katalog.
+            ' Die drei Listen werden dafuer zu einer Pfadmenge, die ComputeFilteredList anwendet;
+            ' FilterAndSort allein kannte sie nicht, und die Auswahl blieb hier ohne Wirkung.
+            ' VOR der Pruefung auf "nichts gewaehlt": auch das Abwaehlen muss die Liste neu sieben.
+            If SelectedFavoriteNode IsNot Nothing AndAlso IsFavoritesTab Then
+                _catalogTextQuery = ""
+                _favoriteButtonFilterPaths = BuildFavoriteButtonFilterPaths(tags, people, places)
+                If _favoriteButtonFilterPaths Is Nothing Then ReturnToFilterOrigin(navigate:=False)
+                FilterAndSort()
+                Return
+            End If
+            _favoriteButtonFilterPaths = Nothing
             If tags.Count = 0 AndAlso places.Count = 0 AndAlso people.Count = 0 AndAlso text.Length = 0 Then
                 _catalogTextQuery = ""
                 ReturnToFilterOrigin()
@@ -6055,12 +6068,6 @@ Namespace ViewModels
             ' und so bleibt es auch dort, wo es keinen Ordner gibt.
             Dim scopeFolder = If(IsFolderFilterScope(), FilterScopeFolder(), "")
             _catalogTextQuery = text
-            ' Favoriten sind keine eigene Datenquelle: dort wird nur die bereits sichtbare
-            ' Favoritenliste gefiltert. Alle anderen Bereiche suchen ihren vollständigen Katalog.
-            If SelectedFavoriteNode IsNot Nothing AndAlso IsFavoritesTab Then
-                FilterAndSort()
-                Return
-            End If
             Dim source = ActiveFilterSource()
             Dim nameParts = people.Concat(places).Concat(tags).ToList()
             If text.Length > 0 Then nameParts.Add(text)
@@ -6133,6 +6140,7 @@ Namespace ViewModels
             ' Katalogsuche daraus zuerst vergessen: sonst sieht das Leeren des Felds sie noch und
             ' startet mitten in der Navigation den Rueckweg.
             _catalogTextQuery = ""
+            _favoriteButtonFilterPaths = Nothing
             If Not String.IsNullOrEmpty(_searchText) Then SearchText = ""
             _activeTagFilters = New List(Of String)()
             _activeNextcloudTagIds = New List(Of String)()
@@ -12281,6 +12289,13 @@ Namespace ViewModels
                                                                               i.SearchText & " " & SearchVocabulary.CatalogWordsFor(i.FilePath, allowSingleLookups:=False)))
             End If
 
+            ' Stichwort, Person und Ort im Favoriten-Tab (siehe _favoriteButtonFilterPaths). Einmal
+            ' gelesen: ein Lauf im Hintergrund soll mit genau einer Menge sieben.
+            Dim favoriteButtonPaths = _favoriteButtonFilterPaths
+            If favoriteButtonPaths IsNot Nothing Then
+                filtered = filtered.Where(Function(i) PassesFavoriteButtonFilter(i, favoriteButtonPaths))
+            End If
+
             If _filterFavorite = "Only" Then
                 filtered = filtered.Where(Function(i) i.IsFolder OrElse i.IsFavorite)
             ElseIf _filterFavorite = "None" Then
@@ -15253,6 +15268,7 @@ Namespace ViewModels
                     SyncFolderItems()
                 End If
                 RefreshTree()
+                ReportAlreadySameFiles(run.AlreadySameFile)
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try
@@ -18842,6 +18858,7 @@ Namespace ViewModels
                     SyncFolderItems()
                 End If
                 RefreshTree()
+                ReportAlreadySameFiles(run.AlreadySameFile)
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try
@@ -19122,8 +19139,28 @@ Namespace ViewModels
             Dim normalizedSource = NormalizePath(source)
             Dim normalizedTarget = NormalizePath(target)
 
-            If String.Equals(normalizedSource, normalizedTarget, PathIdentity.Comparison) Then
-                If movePath Then Return (Nothing, False)
+            ' Dieselbe Datei, auch ueber einen anderen Pfad erreicht (Verweis auf den eigenen Ordner,
+            ' Bind-Pfad, andere Schreibweise): der Textvergleich saehe zwei Dateien, der Dialog fragte,
+            ' und "Ueberschreiben" legte Quelle samt .fpxmp und XMP beiseite und loeschte sie danach.
+            ' Verschieben ist dann nichts zu tun, eine Kopie bekommt wie im selben Ordner einen
+            ' freien Namen.
+            If String.Equals(normalizedSource, normalizedTarget, PathIdentity.Comparison) OrElse
+               PathIdentity.IsSameFileOnDisk(source, target) Then
+                If movePath Then
+                    ' Ein harter Link: am Ziel liegt unter eigenem Eintrag in einem anderen Ordner
+                    ' schon dieselbe Datei. Verschoben wird nichts, das soll der Nutzer erfahren;
+                    ' sonst sieht es aus, als sei das Verschieben einfach ausgeblieben. Ein Verweis
+                    ' auf den eigenen Ordner ist dagegen derselbe Ordner, dort gibt es nichts zu sagen.
+                    If Not String.Equals(normalizedSource, normalizedTarget, PathIdentity.Comparison) AndAlso
+                       Not PathIdentity.IsSameFileOnDisk(IO.Path.GetDirectoryName(source), targetFolder) Then
+                        If run IsNot Nothing Then
+                            run.AlreadySameFile.Add(target)
+                        Else
+                            ReportAlreadySameFiles({target})
+                        End If
+                    End If
+                    Return (Nothing, False)
+                End If
                 Return (CreateUniquePath(target), False)
             End If
 
@@ -19144,6 +19181,19 @@ Namespace ViewModels
             End If
             Return (chosen, chosen IsNot Nothing AndAlso String.Equals(chosen, target, PathIdentity.Comparison))
         End Function
+
+        ''' <summary>Meldet in der Warnung des Fensters, dass am Ziel schon dieselbe Datei liegt (ein
+        ''' harter Link) und deshalb nichts verschoben wurde: eine Datei mit Pfad, mehrere als Zahl.
+        ''' Nur auf dem Anzeigefaden.</summary>
+        Private Sub ReportAlreadySameFiles(targets As IEnumerable(Of String))
+            Dim list = If(targets, Enumerable.Empty(Of String)()).Where(Function(t) Not String.IsNullOrEmpty(t)).ToList()
+            If list.Count = 0 Then Return
+            If list.Count = 1 Then
+                _mainVm.ReportFileWarning(String.Format(LocalizationService.T("Am Ziel liegt schon dieselbe Datei (harter Link), es wurde nichts verschoben: {0}"), list(0)))
+            Else
+                _mainVm.ReportFileWarning(String.Format(LocalizationService.T("{0} Dateien liegen am Ziel schon als dieselbe Datei (harter Link), davon wurde nichts verschoben."), list.Count))
+            End If
+        End Sub
 
         ' "Alle überschreiben"/"Alle überspringen" gilt für den Rest des laufenden Stapels. Wird zu Beginn
         ' jedes konfliktbehafteten Stapels (Einfügen/Verschieben) zurückgesetzt.
@@ -19265,6 +19315,12 @@ Namespace ViewModels
                 For Each rrdata In RawSidecarService.ExistingRrdataFiles(target)
                     companions.Add((rrdata, RrdataSidecarService.RenamedFor(rrdata, target, aside)))
                 Next
+                ' Ebenso die Duplikate aus darktable samt .dtdata: blieben sie, hielte darktable sie
+                ' fuer Duplikate des neuen Bildes.
+                For Each duplicate In RawSidecarService.ExistingDarktableFiles(target)
+                    Dim duplicateAside = DarktableDuplicateService.RenamedFor(duplicate, target, aside)
+                    If duplicateAside IsNot Nothing Then companions.Add((duplicate, duplicateAside))
+                Next
                 ownedStems = RawSidecarService.OwnedStemFiles(target)
                 For Each stemFile In ownedStems
                     companions.Add((stemFile, aside & ".stem" & IO.Path.GetExtension(stemFile).ToLowerInvariant()))
@@ -19362,6 +19418,14 @@ Namespace ViewModels
         ''' (StagedFileTransfer.RemoveStaleParts).</summary>
         Private Shared Function TransferPath(source As String, target As String, movePath As Boolean, replaceConfirmed As Boolean) As TransferOutcome
             Dim isFile = File.Exists(source)
+            ' Letzte Absicherung: ein Ziel, das die Quelle selbst ist (ueber einen anderen Pfad
+            ' erreicht), wird nie ersetzt. Das Ersetzen legte sonst Quelle und Begleitdateien
+            ' beiseite und loeschte sie nach dem "Erfolg". ResolveSingleCopyTargetAsync faengt den
+            ' Fall vorher ab; hier landet er nur, wenn ein Ziel auf anderem Weg feststand.
+            If PathIdentity.IsSameFileOnDisk(source, target) Then
+                Throw New IOException(String.Format(LocalizationService.T("{0} ist die Quelle selbst und wurde nicht ersetzt"),
+                                                    IO.Path.GetFileName(target)))
+            End If
             If isFile Then ThrowIfTargetSidecarConflict(source, target, replaceConfirmed)
             Dim staging As String = Nothing
             ' Verschieben über eine Dateisystemgrenze: am Ziel eine Kopie, die Quelle bleibt bis
@@ -19485,6 +19549,9 @@ Namespace ViewModels
             Private ReadOnly _forcedLiveReplace As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
             ' Quellen, die schon uebertragen sind.
             Private ReadOnly _done As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            ' Ziele beim Verschieben, an denen schon dieselbe Datei als harter Link lag; nach dem
+            ' Lauf in einer Meldung gesammelt (ReportAlreadySameFiles).
+            Friend ReadOnly AlreadySameFile As New List(Of String)()
 
             Public Sub New(sources As IEnumerable(Of String))
                 _sourcePaths = sources.ToList()

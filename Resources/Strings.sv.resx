@@ -15337,4 +15337,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Fel: Penselkällan kunde inte läsas och saknas i resultatet: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Säkerhetskopian är själva målet, ligger i det eller innehåller det. Då blir det ingen andra kopia, välj en annan mapp för säkerhetskopian.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Säkerhetskopian ligger i en bevakad mapp i katalogen. Varje bild skulle då finnas två gånger i katalogen, välj en annan mapp för säkerhetskopian.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} är själva källan och ersattes inte</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Markeringens innehåll flyttat</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Markeringens innehåll kopierat och flyttat</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Flytta: ett drag i markeringen lyfter innehållet till ett eget lager, med ALT som kopia; SHIFT håller riktningen, piltangenterna knuffar</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Samma fil finns redan vid målet (hård länk), inget flyttades: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} filer finns redan vid målet som samma fil (hård länk), inga av dem flyttades.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Full accentfärg</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Accentfärg något dämpad</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Accentfärg halvt dämpad</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Accentfärg kraftigt dämpad</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Utan färg, markeringen finns kvar som ljusstyrka</value>
+  </data>
 </root>

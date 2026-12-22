@@ -2,47 +2,43 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:FerrumPix.Controls"
              x:Class="FerrumPix.Controls.ColorChannelFields">
-    <!-- Rot, Gruen, Blau und Alpha als Zahlen von 0 bis 255, in vier gleich breiten Spalten. Die
-         Felder sind mit 38 schmaler als die Zahlenfelder neben den Reglern (Klasse slider-value,
-         dort 44) und stehen direkt hinter ihrem Buchstaben, links in ihrer Spalte: der freie
-         Raum liegt so nach der Zahl, vor dem naechsten Buchstaben, und jede Zahl liest sich als
-         Teil ihres eigenen Kanals. Die Zahl selbst steht im Feld linksbuendig (Klasse
-         channel-value im Erscheinungsbild), sonst laege sie am Feldende. Vier passen auch in den 220 breiten Aufklapper, ohne
-         umzubrechen. Ohne Deckung (ShowAlpha aus) faellt das Feld A weg, und der
-         Code setzt seine Spalte auf Auto, damit R, G und B die Breite teilen. -->
-    <Grid Name="ChannelGrid" ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="2">
+    <!-- Rot, Gruen, Blau und Alpha als Zahlen von 0 bis 255. Wie die Zellen stehen, legt der Code
+         nach Orientation fest (UpdateArrangement): waagrecht vier gleich breite Spalten, jedes
+         Feld direkt hinter seinem Buchstaben (so im 220 breiten Aufklapper), senkrecht vier Zeilen
+         untereinander, Buchstabe links und Feld rechts, alle Felder an derselben rechten Kante
+         (so im Farbmischer neben dem Rad). Die Zahlen stehen in beiden Faellen rechtsbuendig wie
+         in jedem Zahlenfeld der Klasse slider-value. Die Zeilen und Spalten sind fest vier; der
+         Code aendert nur ihre Breiten, eine neue, kuerzere Liste wirft im Grid beim naechsten
+         Messen einen Indexfehler. -->
+    <Grid Name="ChannelGrid" ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto,Auto,Auto">
+        <Grid Name="RedCell" ColumnDefinitions="Auto,Auto">
             <TextBlock Text="R" Classes="no-translate" VerticalAlignment="Center"
                        Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}" />
-            <icons:SliderValueUpDown Grid.Column="1" Name="RedValue" Classes="slider-value channel-value"
-                                     Width="38" MinWidth="38" HorizontalAlignment="Left"
+            <icons:SliderValueUpDown Grid.Column="1" Name="RedValue" Classes="slider-value"
                                      Minimum="0" Maximum="255" Increment="1" CoarseIncrement="16"
                                      ClipValueToMinMax="True" DeferTextCommit="True"
                                      FormatString="F0" ToolTip.Tip="Rot" />
         </Grid>
-        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="2">
+        <Grid Grid.Column="1" Name="GreenCell" ColumnDefinitions="Auto,Auto">
             <TextBlock Text="G" Classes="no-translate" VerticalAlignment="Center"
                        Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}" />
-            <icons:SliderValueUpDown Grid.Column="1" Name="GreenValue" Classes="slider-value channel-value"
-                                     Width="38" MinWidth="38" HorizontalAlignment="Left"
+            <icons:SliderValueUpDown Grid.Column="1" Name="GreenValue" Classes="slider-value"
                                      Minimum="0" Maximum="255" Increment="1" CoarseIncrement="16"
                                      ClipValueToMinMax="True" DeferTextCommit="True"
                                      FormatString="F0" ToolTip.Tip="Grün" />
         </Grid>
-        <Grid Grid.Column="2" ColumnDefinitions="Auto,*" ColumnSpacing="2">
+        <Grid Grid.Column="2" Name="BlueCell" ColumnDefinitions="Auto,Auto">
             <TextBlock Text="B" Classes="no-translate" VerticalAlignment="Center"
                        Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}" />
-            <icons:SliderValueUpDown Grid.Column="1" Name="BlueValue" Classes="slider-value channel-value"
-                                     Width="38" MinWidth="38" HorizontalAlignment="Left"
+            <icons:SliderValueUpDown Grid.Column="1" Name="BlueValue" Classes="slider-value"
                                      Minimum="0" Maximum="255" Increment="1" CoarseIncrement="16"
                                      ClipValueToMinMax="True" DeferTextCommit="True"
                                      FormatString="F0" ToolTip.Tip="Blau" />
         </Grid>
-        <Grid Grid.Column="3" Name="AlphaColumn" ColumnDefinitions="Auto,*" ColumnSpacing="2">
+        <Grid Grid.Column="3" Name="AlphaCell" ColumnDefinitions="Auto,Auto">
             <TextBlock Text="A" Classes="no-translate" VerticalAlignment="Center"
                        Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}" />
-            <icons:SliderValueUpDown Grid.Column="1" Name="AlphaChannelValue" Classes="slider-value channel-value"
-                                     Width="38" MinWidth="38" HorizontalAlignment="Left"
+            <icons:SliderValueUpDown Grid.Column="1" Name="AlphaChannelValue" Classes="slider-value"
                                      Minimum="0" Maximum="255" Increment="1" CoarseIncrement="16"
                                      ClipValueToMinMax="True" DeferTextCommit="True"
                                      FormatString="F0" ToolTip.Tip="Deckkraft" />

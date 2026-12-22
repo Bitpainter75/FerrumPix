@@ -361,8 +361,11 @@ Namespace Views
             Dim p = e.GetPosition(viewport)
             ' SHIFT oder STRG halten das Seitenverhaeltnis, wie im Editor.
             Dim keep = e.KeyModifiers.HasFlag(KeyModifiers.Shift) OrElse e.KeyModifiers.HasFlag(KeyModifiers.Control)
+            ' Ein Griff laesst mindestens einen Bildpunkt stehen, wie im Editor.
+            Dim pixels = _model.ActiveFramePixelSize()
+            Dim onePixel = CropFrameDrag.OnePixelOnScreen(image.Value, pixels.Width, pixels.Height)
             Dim dragged = CropFrameDrag.DragRect(_cropDragMode, _cropDragInitial, p.X - _cropDragPointerStart.X, p.Y - _cropDragPointerStart.Y,
-                                                 image.Value, keep)
+                                                 image.Value, onePixel, keep)
             Dim r = image.Value
             Dim share As New Rect((dragged.Left - r.Left) / r.Width, (dragged.Top - r.Top) / r.Height,
                                   dragged.Width / r.Width, dragged.Height / r.Height)

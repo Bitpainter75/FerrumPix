@@ -13,20 +13,20 @@
                 Click="OnZoomOut" ToolTip.Tip="Verkleinern">
             <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" />
         </Button>
-        <icons:RoundSlider Name="EditorZoomSlider" Width="110" Height="26" MinHeight="0" Minimum="0" Maximum="100"
+        <icons:RoundSlider Name="EditorZoomSlider" Width="110" Height="{DynamicResource FP.Footer.Control}" MinHeight="0" Minimum="0" Maximum="100"
                            VerticalAlignment="Center" />
         <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center"
                 Focusable="False"
                 Click="OnZoomIn" ToolTip.Tip="Vergrößern">
             <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" />
         </Button>
-        <Button Classes="ghost" Height="26" Padding="8,2" Margin="12,0,0,0" Focusable="False"
+        <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="8,0" Margin="12,0,0,0" Focusable="False"
                 Classes.active="{Binding IsZoomActualActive}"
                 Click="OnZoomActual" ToolTip.Tip="Auf 100 Prozent springen">
             <TextBlock Name="ZoomPercentText" Text="100%" Foreground="{DynamicResource FP.Text.Primary}"
                        VerticalAlignment="Center" />
         </Button>
-        <Button Classes="ghost" Height="26" Padding="8,2" Margin="8,0,0,0" Focusable="False"
+        <Button Classes="ghost" Height="{DynamicResource FP.Footer.Control}" Padding="8,0" Margin="8,0,0,0" Focusable="False"
                 Classes.active="{Binding IsZoomFitActive}"
                 Click="OnZoomFit"
                 ToolTip.Tip="Bild vollständig in die Vorschau einpassen">

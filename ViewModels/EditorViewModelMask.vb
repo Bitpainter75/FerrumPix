@@ -932,6 +932,29 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(SelectionHeightPercent))
         End Sub
 
+        ''' <summary>Rechteck oder Ellipse aus Prozent in Bildpunkte, noch ungeklemmt. Eine Seite mit
+        ''' positiver Ausdehnung behaelt mindestens einen Bildpunkt: beide Kanten werden einzeln
+        ''' gerundet, und bei einer Auswahl von einem Bildpunkt fielen sie sonst bei Gleichstand
+        ''' (Rundung auf gerade Zahl) auf denselben Wert, die Auswahl waere leer.</summary>
+        Private Shared Function SelectionPercentToRawPixels(xPercent As Double, yPercent As Double,
+                                                            widthPercent As Double, heightPercent As Double,
+                                                            bw As Integer, bh As Integer) As SKRectI
+            Dim left = CInt(Math.Round(bw * xPercent / 100.0))
+            Dim top = CInt(Math.Round(bh * yPercent / 100.0))
+            Dim right = CInt(Math.Round(bw * (xPercent + widthPercent) / 100.0))
+            Dim bottom = CInt(Math.Round(bh * (yPercent + heightPercent) / 100.0))
+            ' Genau auf der rechten oder unteren Bildkante gerundet: der Bildpunkt davor ist gemeint.
+            If widthPercent > 0 AndAlso right <= left Then
+                If left = bw Then left = bw - 1
+                right = left + 1
+            End If
+            If heightPercent > 0 AndAlso bottom <= top Then
+                If top = bh Then top = bh - 1
+                bottom = top + 1
+            End If
+            Return New SKRectI(left, top, right, bottom)
+        End Function
+
         ''' Wird von EditorView beim Loslassen der Maus nach dem Aufziehen eines Auswahlrechtecks aufgerufen.
         Public Sub SetSelectionRect(xPercent As Double, yPercent As Double, widthPercent As Double, heightPercent As Double,
                                     Optional captureUndo As Boolean = True)
@@ -939,11 +962,12 @@ Namespace ViewModels
             Dim selectionSize = GetAnnotationDisplayPixelSize()
             Dim bw = selectionSize.Width, bh = selectionSize.Height
             If bw <= 0 OrElse bh <= 0 Then Return
+            Dim rawRect = SelectionPercentToRawPixels(xPercent, yPercent, widthPercent, heightPercent, bw, bh)
             Dim rectPx = New SKRectI(
-                Math.Max(0, CInt(Math.Round(bw * xPercent / 100.0))),
-                Math.Max(0, CInt(Math.Round(bh * yPercent / 100.0))),
-                Math.Min(bw, CInt(Math.Round(bw * (xPercent + widthPercent) / 100.0))),
-                Math.Min(bh, CInt(Math.Round(bh * (yPercent + heightPercent) / 100.0))))
+                Math.Max(0, rawRect.Left),
+                Math.Max(0, rawRect.Top),
+                Math.Min(bw, rawRect.Right),
+                Math.Min(bh, rawRect.Bottom))
             If rectPx.Width <= 0 OrElse rectPx.Height <= 0 Then Return
             If captureUndo Then PushUndo(LocalizationService.T("Auswahl gesetzt"))
             RevealSelectionOverlay()
@@ -972,10 +996,11 @@ Namespace ViewModels
             Dim selectionSize = GetAnnotationDisplayPixelSize()
             Dim bw = selectionSize.Width, bh = selectionSize.Height
             If bw <= 0 OrElse bh <= 0 Then Return
-            Dim rawLeft = CInt(Math.Round(bw * xPercent / 100.0))
-            Dim rawTop = CInt(Math.Round(bh * yPercent / 100.0))
-            Dim rawRight = CInt(Math.Round(bw * (xPercent + widthPercent) / 100.0))
-            Dim rawBottom = CInt(Math.Round(bh * (yPercent + heightPercent) / 100.0))
+            Dim rawRect = SelectionPercentToRawPixels(xPercent, yPercent, widthPercent, heightPercent, bw, bh)
+            Dim rawLeft = rawRect.Left
+            Dim rawTop = rawRect.Top
+            Dim rawRight = rawRect.Right
+            Dim rawBottom = rawRect.Bottom
             Dim rectPx = New SKRectI(
                 Math.Max(0, rawLeft),
                 Math.Max(0, rawTop),

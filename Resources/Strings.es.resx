@@ -15297,4 +15297,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Error: no se pudo leer la fuente del pincel y falta en el resultado: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>La copia de seguridad es el propio destino, está dentro de él o lo contiene. Así no habría una segunda copia, elige otra carpeta para la copia de seguridad.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>La copia de seguridad está en una carpeta vigilada del catálogo. Cada foto aparecería dos veces en el catálogo, elige otra carpeta para la copia de seguridad.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} es el propio origen y no se ha reemplazado</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Contenido de la selección movido</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Contenido de la selección copiado y movido</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Mover: arrastrar dentro de la selección eleva su contenido a una capa propia, con ALT como copia; SHIFT mantiene la dirección, las teclas de flecha desplazan</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>El mismo archivo ya está en el destino (enlace duro), no se ha movido nada: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} archivos ya están en el destino como el mismo archivo (enlace duro), no se ha movido ninguno.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Color de acento completo</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Color de acento ligeramente atenuado</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Color de acento atenuado a la mitad</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Color de acento muy atenuado</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Sin color, el resaltado se mantiene como brillo</value>
+  </data>
 </root>

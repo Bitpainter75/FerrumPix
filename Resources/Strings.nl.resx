@@ -15337,4 +15337,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Fout: de penseelbron kon niet worden gelezen en ontbreekt in het resultaat: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>De back-up is het doel zelf, ligt erin of bevat het. Zo ontstaat geen tweede kopie, kies een andere map voor de back-up.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>De back-up ligt in een gevolgde map van de catalogus. Elke foto zou dan twee keer in de catalogus staan, kies een andere map voor de back-up.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} is de bron zelf en is niet vervangen</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Inhoud van selectie verplaatst</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Inhoud van selectie gekopieerd en verplaatst</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Verplaatsen: slepen binnen de selectie tilt de inhoud naar een eigen laag, met ALT als kopie; SHIFT houdt de richting vast, de pijltoetsen schuiven</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Op de bestemming staat al hetzelfde bestand (harde koppeling), er is niets verplaatst: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} bestanden staan al als hetzelfde bestand op de bestemming (harde koppeling), daarvan is niets verplaatst.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Volledige accentkleur</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Accentkleur iets gedempt</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Accentkleur half gedempt</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Accentkleur sterk gedempt</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Zonder kleur, de markering blijft als helderheid</value>
+  </data>
 </root>

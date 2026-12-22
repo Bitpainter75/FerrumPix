@@ -15337,4 +15337,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Błąd: nie udało się odczytać źródła pędzla i brakuje go w wyniku: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Kopia zapasowa jest samym celem, leży w nim lub go zawiera. Nie powstałaby więc druga kopia, wybierz inny folder na kopię zapasową.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Kopia zapasowa leży w obserwowanym folderze katalogu. Każde zdjęcie byłoby wtedy w katalogu dwa razy, wybierz inny folder na kopię zapasową.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} jest samym źródłem i nie zostało zastąpione</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Przesunięto zawartość zaznaczenia</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Skopiowano i przesunięto zawartość zaznaczenia</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Przesuń: przeciągnięcie wewnątrz zaznaczenia przenosi jego zawartość na osobną warstwę, z ALT jako kopię; SHIFT trzyma kierunek, klawisze strzałek przesuwają</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>W miejscu docelowym jest już ten sam plik (dowiązanie twarde), nic nie zostało przeniesione: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} plików jest już w miejscu docelowym jako ten sam plik (dowiązanie twarde), żaden nie został przeniesiony.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Pełny kolor akcentu</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Kolor akcentu lekko przygaszony</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Kolor akcentu przygaszony o połowę</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Kolor akcentu mocno przygaszony</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Bez koloru, wyróżnienie pozostaje jako jasność</value>
+  </data>
 </root>

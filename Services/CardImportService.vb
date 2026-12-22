@@ -666,6 +666,23 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Ist die Sicherung das Ziel selbst, liegt sie darin oder enthaelt sie es? Dann
+        ''' entstuende keine zweite Kopie: im ersten Fall findet die Sicherung die eben kopierte
+        ''' Datei vor, sonst liegt die eine Kopie im Baum der anderen. Verglichen nach Pfad samt
+        ''' Verweisen und nach der Kennung im Dateisystem (PathIdentity.IsWithinOnDisk), in beide
+        ''' Richtungen.</summary>
+        Public Shared Function BackupOverlapsTarget(backupFolder As String, targetFolder As String) As Boolean
+            If String.IsNullOrWhiteSpace(backupFolder) OrElse String.IsNullOrWhiteSpace(targetFolder) Then Return False
+            Return PathIdentity.IsWithinOnDisk(backupFolder, targetFolder) OrElse PathIdentity.IsWithinOnDisk(targetFolder, backupFolder)
+        End Function
+
+        ''' <summary>Der ueberwachte Ordner des Katalogs, in dem <paramref name="folder"/> liegt,
+        ''' oder Nothing. Eine Sicherung dort braechte jedes Bild ein zweites Mal in den Katalog.</summary>
+        Public Shared Function WatchedFolderHolding(folder As String, watchedFolders As IEnumerable(Of String)) As String
+            If String.IsNullOrWhiteSpace(folder) OrElse watchedFolders Is Nothing Then Return Nothing
+            Return watchedFolders.FirstOrDefault(Function(w) Not String.IsNullOrWhiteSpace(w) AndAlso PathIdentity.IsWithinOnDisk(folder, w))
+        End Function
+
         ''' <summary>Liest die Dateien ein, siehe Klassenbeschreibung. <paramref name="backupRoot"/>
         ''' leer heisst: kein zweites Ziel. Meldet nach jeder Datei den Stand.</summary>
         ''' <param name="sourceRoot">Die Quelle. Ein Zielordner darin wird nie beschrieben: die Datei
@@ -693,6 +710,11 @@ Namespace Services
                 Next
                 Return result
             End If
+            ' Die ueberwachten Ordner, gegen die eine Sicherung geprueft wird (BackupRefused).
+            Dim watched As List(Of String) = Nothing
+            If Not String.IsNullOrWhiteSpace(backupRoot) Then
+                watched = If(AppSettingsService.Load().CatalogWatchFolders, New List(Of String)())
+            End If
             Dim cleaned As New HashSet(Of String)(PathIdentity.Comparer)
             Dim mtp As MtpSession = Nothing
             Try
@@ -708,6 +730,20 @@ Namespace Services
                     ' Hat das schnelle Lesen der Quelle die EXIF-Daten offen gelassen, kommen sie
                     ' jetzt: Ordner und Name haengen an der Aufnahmezeit.
                     ResolveCaptureData(candidate)
+                    ' Eine Sicherung im Ziel, gleich ihm, um es herum oder in einem ueberwachten
+                    ' Ordner: weder Ziel noch Sicherung werden beschrieben, die Datei zaehlt als
+                    ' fehlgeschlagen. Der Dialog und RunImportAsync lassen das nicht zu; das hier ist
+                    ' die letzte Absicherung, je Aufnahme, weil Vorlagen je Datum andere Ordner ergeben.
+                    If watched IsNot Nothing Then
+                        Dim backupFolder = TargetFolderFor(backupRoot, pattern, candidate, job)
+                        If BackupOverlapsTarget(backupFolder, TargetFolderFor(targetRoot, pattern, candidate, job)) OrElse
+                           WatchedFolderHolding(backupFolder, watched) IsNot Nothing Then
+                            DiagnosticLogService.LogAlways("Import.BackupRefused", backupFolder)
+                            result.Failed.Add(fileName)
+                            progress?.Invoke(index + 1, candidates.Count)
+                            Continue For
+                        End If
+                    End If
                     ' Vom Geraet hinter kmtpd erst in eine Zwischendatei; sie ist dann die Quelle der
                     ' gewohnten geprueften Kopie.
                     Dim fetched = ""

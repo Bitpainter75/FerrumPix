@@ -15341,4 +15341,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>오류: 브러시 소스를 읽을 수 없어 결과에 빠졌습니다: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>백업이 대상 자체이거나 대상 안에 있거나 대상을 포함합니다. 이렇게 하면 두 번째 사본이 생기지 않으니 백업용으로 다른 폴더를 선택하세요.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>백업이 카탈로그의 감시 폴더 안에 있습니다. 모든 사진이 카탈로그에 두 번 들어가게 되니 백업용으로 다른 폴더를 선택하세요.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0}은(는) 원본 자체이므로 바꾸지 않았습니다</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>선택 영역의 내용을 옮겼습니다</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>선택 영역의 내용을 복사해 옮겼습니다</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>이동: 선택 영역 안에서 끌면 내용이 별도 레이어로 분리됩니다. ALT는 복사, SHIFT는 방향 고정, 화살표 키로 조금씩 이동</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>대상에 이미 같은 파일이 있습니다(하드 링크). 아무것도 이동하지 않았습니다: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0}개 파일이 대상에 이미 같은 파일로 있습니다(하드 링크). 아무것도 이동하지 않았습니다.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>강조 색 그대로</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>강조 색 약간 약하게</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>강조 색 절반으로 약하게</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>강조 색 크게 약하게</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>색 없음, 강조는 밝기로 남습니다</value>
+  </data>
 </root>

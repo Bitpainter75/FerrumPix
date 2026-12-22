@@ -318,10 +318,12 @@
                                     </Button>
                                 </Grid>
                                 <!-- Akzentfarbe, Farbstaerke und Schriftgrad untereinander, die Beschriftung
-                                     links, die Auswahl rechts daneben. Die Zeilen sind gleich hoch und der
-                                     Inhalt darin mittig: Farbpunkte, Prozentknoepfe und Schriftstufen sind
-                                     verschieden hoch, mit Auto-Zeilen wirkten die Luecken ungleich. -->
-                                <Grid ColumnSpacing="20" RowDefinitions="40,40,40" RowSpacing="10" Margin="0,14,0,0">
+                                     links, die Auswahl rechts daneben. Die Zeilen haben feste Hoehen und der
+                                     Inhalt darin steht mittig: Farbpunkte, Farbproben und Schriftstufen sind
+                                     verschieden hoch, mit Auto-Zeilen wirkten die Luecken ungleich. Nur die
+                                     Farbproben (Balken ueber der Zahl) bekommen eine Auto-Zeile: sie sind
+                                     hoeher als 40, und mit groesserem Schriftgrad waechst ihre Zahl mit. -->
+                                <Grid ColumnSpacing="20" RowDefinitions="40,Auto,40" RowSpacing="10" Margin="0,14,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="SetupAppearanceLabel"/>
                                         <ColumnDefinition Width="*"/>
@@ -341,15 +343,7 @@
                                         </StackPanel>
                                     </Panel>
                                     <TextBlock Grid.Row="1" Classes="setup-label" Text="Farbstärke" VerticalAlignment="Center"/>
-                                    <Panel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength100}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="100">100 %</Button>
-                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength75}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="75">75 %</Button>
-                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength50}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="50">50 %</Button>
-                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength25}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="25">25 %</Button>
-                                            <Button Classes="ghost" Classes.active="{Binding IsAccentStrength0}" Padding="10,6" Command="{Binding SetAccentStrengthCommand}" CommandParameter="0">0 %</Button>
-                                        </StackPanel>
-                                    </Panel>
+                                    <icons:AccentStrengthPicker Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Row="2" Classes="setup-label" Text="Schriftgrad" VerticalAlignment="Center"/>
                                     <Panel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
                                         <ItemsControl ItemsSource="{Binding FontSizeOffsetOptions}">

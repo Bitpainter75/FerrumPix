@@ -4,97 +4,118 @@
              x:Class="FerrumPix.Controls.ColorMixer">
     <StackPanel Spacing="6">
 
-        <!-- Füllung und Kontur überlappen wie in klassischen Malprogrammen; das angeklickte Feld
-             bestimmt, welche Farbe das Rad darunter bearbeitet. Beim QR-Code heißen die beiden
-             "Hintergrund" und "Vordergrund" - die Beschriftungen kommen von außen. -->
-        <Grid ColumnDefinitions="Auto,Auto,*,Auto" RowDefinitions="Auto,Auto">
-            <!-- 60x60: die beiden 34px-Felder überlappen diagonal und lassen unten links genau die
-                 26x26-Ecke für den Tauschen-Knopf frei - er kostet so keine eigene Zeile. -->
-            <Panel Grid.RowSpan="2" Width="60" Height="60">
-                <Border Name="StrokeSwatch"
+        <!-- Kopf und Rad liegen übereinander: das Rad beginnt schon neben dem unteren Teil der
+             60 hohen Farbfelder, rechts daneben steht die Wertespalte mit Hex-Feld und R, G, B, A.
+             Wo das Rad waagrecht steht, rechnet der Code (UpdateWheelPosition): mittig im ganzen
+             Mischer, solange es die Spalte nicht berührt. -->
+        <Panel>
+
+            <!-- Füllung und Kontur überlappen wie in klassischen Malprogrammen; das angeklickte Feld
+                 bestimmt, welche Farbe das Rad bearbeitet. Beim QR-Code heißen die beiden
+                 "Hintergrund" und "Vordergrund" - die Beschriftungen kommen von außen. -->
+            <Grid Name="HeaderGrid" ColumnDefinitions="Auto,Auto,*,Auto" Height="60" VerticalAlignment="Top">
+                <!-- 60x60: die beiden 34px-Felder überlappen diagonal und lassen unten links genau die
+                     26x26-Ecke für den Tauschen-Knopf frei - er kostet so keine eigene Zeile. -->
+                <Panel Width="60" Height="60">
+                    <Border Name="StrokeSwatch"
+                            Width="34" Height="34"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            CornerRadius="4"
+                            BorderThickness="2"
+                            BorderBrush="{DynamicResource FP.Border.Strong}"
+                            Cursor="Hand"
+                            PointerPressed="OnStrokeSwatchPressed" />
+                    <Border Name="FillSwatch"
+                            Width="34" Height="34"
+                            HorizontalAlignment="Left" VerticalAlignment="Top"
+                            CornerRadius="4"
+                            BorderThickness="2"
+                            BorderBrush="{DynamicResource FP.Border.Strong}"
+                            Cursor="Hand"
+                            PointerPressed="OnFillSwatchPressed" />
+                    <Button Name="SwapButton" Classes="icon-btn group-action"
+                            Width="24" Height="24" Padding="0"
+                            HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                            Click="OnSwapClick">
+                        <TextBlock Text="⇄" FontSize="{DynamicResource FP.Glyph.Large}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                </Panel>
+
+                <Border Grid.Column="1"
+                        Name="SecondarySwatch"
                         Width="34" Height="34"
-                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                        CornerRadius="4"
+                        Margin="10,0,0,0"
+                        VerticalAlignment="Center"
+                        CornerRadius="17"
                         BorderThickness="2"
                         BorderBrush="{DynamicResource FP.Border.Strong}"
                         Cursor="Hand"
-                        PointerPressed="OnStrokeSwatchPressed" />
-                <Border Name="FillSwatch"
-                        Width="34" Height="34"
-                        HorizontalAlignment="Left" VerticalAlignment="Top"
-                        CornerRadius="4"
-                        BorderThickness="2"
-                        BorderBrush="{DynamicResource FP.Border.Strong}"
-                        Cursor="Hand"
-                        PointerPressed="OnFillSwatchPressed" />
-                <Button Name="SwapButton" Classes="icon-btn group-action"
-                        Width="24" Height="24" Padding="0"
-                        HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                        Click="OnSwapClick">
-                    <TextBlock Text="⇄" FontSize="{DynamicResource FP.Glyph.Large}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Button>
-            </Panel>
+                        PointerPressed="OnSecondarySwatchPressed" />
 
-            <Border Grid.Column="1"
-                    Name="SecondarySwatch"
-                    Width="34" Height="34"
-                    Margin="10,0,0,0"
-                    VerticalAlignment="Center"
-                    CornerRadius="17"
-                    BorderThickness="2"
-                    BorderBrush="{DynamicResource FP.Border.Strong}"
-                    Cursor="Hand"
-                    PointerPressed="OnSecondarySwatchPressed" />
+                <!-- Oben in der Zeile statt mittig: darunter beginnen rechts das Hex-Feld und in der
+                     Mitte das Rad, ein langes Wort darf keines von beiden berühren. Es bricht um,
+                     statt abgeschnitten zu werden. -->
+                <TextBlock Grid.Column="2"
+                           Name="ActiveSlotLabel"
+                           Margin="12,10,6,0"
+                           VerticalAlignment="Top"
+                           TextWrapping="Wrap"
+                           FontSize="{DynamicResource FP.Font.Small}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource FP.Text.Secondary}" />
 
-            <TextBlock Grid.Column="2"
-                       Name="ActiveSlotLabel"
-                       Margin="12,0,0,0"
-                       VerticalAlignment="Center"
-                       FontSize="{DynamicResource FP.Font.Small}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource FP.Text.Secondary}" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                    <!-- Zeigt die aktive Farbe - und solange die Pipette über dem Bild steht, die Farbe
+                         unter ihrer Spitze (siehe EditorViewModel.ColorPickPreview). -->
+                    <Border Name="PreviewSwatch"
+                            Width="20" Height="20"
+                            CornerRadius="10"
+                            BorderThickness="1.5"
+                            BorderBrush="{DynamicResource FP.Border.Strong}"
+                            VerticalAlignment="Center" />
+                    <Button Name="EyedropperButton" Classes="icon-btn group-action" Width="30" Height="30" Padding="0"
+                            Click="OnEyedropperClick"
+                            ToolTip.Tip="Farbe aus dem Bild aufnehmen (Pipette)">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper.svg"
+                                       Width="18" Height="18"
+                                       IconBrush="{DynamicResource FP.Text.Primary}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
 
-            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
-                <!-- Zeigt die aktive Farbe - und solange die Pipette über dem Bild steht, die Farbe
-                     unter ihrer Spitze (siehe EditorViewModel.ColorPickPreview). -->
-                <Border Name="PreviewSwatch"
-                        Width="20" Height="20"
-                        CornerRadius="10"
-                        BorderThickness="1.5"
-                        BorderBrush="{DynamicResource FP.Border.Strong}"
-                        VerticalAlignment="Center" />
-                <Button Name="EyedropperButton" Classes="icon-btn group-action" Width="30" Height="30" Padding="0"
-                        Click="OnEyedropperClick"
-                        ToolTip.Tip="Farbe aus dem Bild aufnehmen (Pipette)">
-                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper.svg"
-                                   Width="18" Height="18"
-                                   IconBrush="{DynamicResource FP.Text.Primary}" />
-                </Button>
-            </StackPanel>
+            <!-- Das Rad und die Wertespalte, 33 unter der Oberkante des Kopfs: das Hex-Feld steht
+                 direkt unter der Pipette, das Rad 5 tiefer. Die Spalte endet rechts an derselben
+                 Kante wie das Wertefeld der Deckkraft. Das Rad trifft nur in seinem Kreis
+                 (ColorWheel.HitTest), seine Ecken neben den Farbfeldern bleiben klickbar. -->
+            <Grid Name="WheelArea" ColumnDefinitions="*,Auto" Margin="0,33,0,0">
+                <!-- Den linken Rand setzt UpdateWheelPosition. -->
+                <icons:ColorWheel Name="Wheel" Grid.ColumnSpan="2"
+                                  Width="167" Height="167"
+                                  Margin="0,5,0,0"
+                                  HorizontalAlignment="Left" VerticalAlignment="Top" />
 
-            <!-- Rechtsbündig direkt unter der Pipette: der Hex-Wert füllt die zweite Hälfte der
-                 60px hohen Farbfeld-Spalte und spart so seine eigene Zeile ganz ein. -->
-            <TextBox Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2"
-                     Name="HexTextBox" PlaceholderText="#AARRGGBB"
-                     Width="104" Height="26"
-                     Margin="0,-8,0,0"
-                     HorizontalAlignment="Right" VerticalAlignment="Top"
-                     TextAlignment="Right"
-                     Background="Transparent" BorderThickness="0"
-                     FontSize="{DynamicResource FP.Font.Small}" Padding="6,0" />
-        </Grid>
+                <StackPanel Grid.Column="1" Name="ValueColumn" HorizontalAlignment="Right">
+                    <!-- Feldstil wie die Zahlenfelder, der Wert rechtsbündig und in derselben Größe wie
+                         dort. Der breiteste Wert (#DDDDDDDD) braucht gut 63 der 65 innen; mit der
+                         Schrift der Beschriftungen (11) oder dem üblichen Rand von 2 liefe er über. -->
+                    <TextBox Name="HexTextBox" Classes="slider-value" PlaceholderText="#AARRGGBB"
+                             Width="69" MinWidth="69" Height="32" MinHeight="32"
+                             Padding="1,0"
+                             HorizontalAlignment="Right" />
 
-        <icons:ColorWheel Name="Wheel"
-                          Width="168" Height="168"
-                          HorizontalAlignment="Center" />
+                    <!-- Rot, Gruen, Blau und Alpha der aktiven Farbe als Zahlen, untereinander; A ist
+                         dieselbe Deckung wie die Zeile Deckkraft darunter, nur in 0 bis 255. -->
+                    <icons:ColorChannelFields Name="ChannelFields" Orientation="Vertical"
+                                              Margin="0,13,0,0" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
 
-        <!-- Rot, Gruen, Blau und Alpha der aktiven Farbe als Zahlen; A ist dieselbe Deckung wie
-             die Zeile Deckkraft darunter, nur in 0 bis 255. -->
-        <icons:ColorChannelFields Name="ChannelFields" />
+        </Panel>
 
         <!-- Der 36px hohe Regler trägt seine Klickfläche als Leerraum um die 4px-Spur; unten zieht der
-             negative Rand die Zeile wieder an den Expander-Rahmen heran. -->
+             negative Rand die Zeile wieder an den Expander-Rahmen heran. Das Wertefeld rechts steht
+             bündig unter den Kanalfeldern. -->
         <!-- Beschriftung mindestens 60, mit dem Wort wachsend (wie im Farbeditor). -->
         <Grid ColumnDefinitions="Auto,*,44" VerticalAlignment="Center" Margin="0,0,0,-6">
             <TextBlock Text="Deckkraft" Foreground="{DynamicResource FP.Text.Secondary}" MinWidth="60"

@@ -15315,4 +15315,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Fehler: Die Pinselquelle ließ sich nicht lesen und fehlt im Ergebnis: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Die Sicherung ist das Ziel selbst, liegt darin oder enthält es. So entstünde keine zweite Kopie, bitte einen anderen Ordner für die Sicherung wählen.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Die Sicherung liegt in einem überwachten Ordner des Katalogs. Jedes Bild stünde dann doppelt im Katalog, bitte einen anderen Ordner für die Sicherung wählen.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} ist die Quelle selbst und wurde nicht ersetzt</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Ausschnitt verschoben</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Ausschnitt kopiert und verschoben</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Verschieben: ein Zug in der Auswahl hebt ihren Inhalt als eigene Ebene heraus, mit ALT als Kopie; SHIFT hält die Richtung, die Pfeiltasten schieben</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Am Ziel liegt schon dieselbe Datei (harter Link), es wurde nichts verschoben: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} Dateien liegen am Ziel schon als dieselbe Datei (harter Link), davon wurde nichts verschoben.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Volle Akzentfarbe</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Akzentfarbe leicht gedämpft</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Akzentfarbe halb gedämpft</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Akzentfarbe stark gedämpft</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Ohne Farbe, die Hervorhebung bleibt als Helligkeit</value>
+  </data>
 </root>

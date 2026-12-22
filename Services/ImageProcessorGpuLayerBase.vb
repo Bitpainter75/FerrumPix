@@ -170,7 +170,9 @@ half4 main(float2 p) {
         return encodeValue(gridPart < 1.5 ? pre.r : (gridPart < 2.5 ? pre.g : pre.b));
     }
     float3 t = pre;
-    if (useToneBefore > 0.5) {
+    if (toneBeforeExtremes > 0.5) {
+        t = extremesTone(pre, 8.0);
+    } else if (useToneBefore > 0.5) {
         float tr = tab(8.0, pre.r);
         float tg = tab(8.0, pre.g);
         float tb = tab(8.0, pre.b);

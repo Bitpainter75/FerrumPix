@@ -15337,4 +15337,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>エラー: ブラシのソースを読み込めず、結果に含まれていません: {0}。</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>バックアップ先がインポート先そのもの、その中、またはそれを含む場所です。これでは2つ目のコピーになりません。バックアップ用に別のフォルダーを選んでください。</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>バックアップ先がカタログの監視フォルダー内にあります。すべての写真がカタログに二重に登録されるため、バックアップ用に別のフォルダーを選んでください。</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} はコピー元そのものなので置き換えませんでした</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>選択範囲の内容を移動しました</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>選択範囲の内容をコピーして移動しました</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>移動: 選択範囲内をドラッグすると内容が独立したレイヤーになります。ALT でコピー、SHIFT で方向を固定、矢印キーで少しずつ移動</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>移動先には同じファイルがすでにあります（ハードリンク）。何も移動していません: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} 個のファイルは移動先にすでに同じファイルとしてあります（ハードリンク）。いずれも移動していません。</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>アクセントカラーをそのまま</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>アクセントカラーを少し抑える</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>アクセントカラーを半分に抑える</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>アクセントカラーを強く抑える</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>色なし。強調は明るさとして残ります</value>
+  </data>
 </root>

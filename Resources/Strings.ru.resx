@@ -15337,4 +15337,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Ошибка: источник кисти не удалось прочитать, его нет в результате: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Резервная копия совпадает с местом назначения, находится в нём или содержит его. Второй копии так не получится, выберите для резервной копии другую папку.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Резервная копия находится в отслеживаемой папке каталога. Каждый снимок оказался бы в каталоге дважды, выберите для резервной копии другую папку.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} является самим источником и не был заменён</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Содержимое выделения перемещено</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Содержимое выделения скопировано и перемещено</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Перемещение: перетаскивание внутри выделения переносит его содержимое на отдельный слой, с ALT как копию; SHIFT удерживает направление, стрелки сдвигают</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>В месте назначения уже находится тот же файл (жёсткая ссылка), ничего не перемещено: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} файлов уже находятся в месте назначения как тот же файл (жёсткая ссылка), ни один не перемещён.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Акцентный цвет полностью</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Акцентный цвет слегка приглушён</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Акцентный цвет приглушён наполовину</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Акцентный цвет сильно приглушён</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Без цвета, выделение остаётся яркостью</value>
+  </data>
 </root>

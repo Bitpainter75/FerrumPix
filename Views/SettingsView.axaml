@@ -10,33 +10,264 @@
              Focusable="True"
              KeyDown="OnKeyDown">
 
-    <Grid ColumnDefinitions="250,*">
+    <!-- Aufbau wie die Galerie: die Bereichsliste links geht ueber die ganze Hoehe, rechts
+         steht oben die Knopfleiste (Border.toolbar, FP.Bar.Height) in einer Auto-Zeile und
+         darunter die Seite. Eine Fusszeile gibt es nicht mehr: Speichern, Abbrechen und
+         Zuruecksetzen stehen oben, wie Speichern im Editor. -->
+    <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,*">
 
         <!-- Die Bereichsliste kann laenger sein als das Fenster hoch: sechzehn Eintraege brauchen
              gut 700 Punkte, und auf einem kleinen Bildschirm oder in einem verkleinerten Fenster
              fielen die untersten heraus - ohne jeden Hinweis, dass da noch etwas ist. Der
              Rollbereich zeigt seine Leiste nur, wenn er gebraucht wird; die Ueberschrift bleibt
-             ausserhalb stehen, damit sie beim Rollen nicht verschwindet. -->
-        <Border Grid.Column="0" Classes="sidebar" Padding="12,16,10,16">
+             ausserhalb stehen, damit sie beim Rollen nicht verschwindet.
+             Wie die Seitenleiste der Galerie ist die Liste EIN Stueck von oben bis unten, ihr
+             Hintergrund laeuft unter der Ueberschrift durch, die Trennlinie der Knopfleiste endet
+             an ihr. Seitlich derselbe Rand wie dort (FP.Sidebar.Inset), die Knoepfe tragen keinen
+             eigenen und gehen von Rand zu Rand. Die Ueberschrift steht in einem Kopf so hoch wie
+             die Knopfleiste (FP.Bar.Height), mittig ueber dem Platz ihrer Trennlinie (Rand
+             FP.Bar.Line) und damit auf derselben Linie wie deren Knoepfe; die Liste haelt 12
+             Abstand darunter wie der Inhalt der Galerie-Reiter. -->
+        <Border x:Name="SettingsSidebar" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Classes="sidebar"
+                Padding="{DynamicResource FP.Sidebar.Inset}">
             <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Top" Text="Einstellungen" FontSize="{DynamicResource FP.Font.Title}"
-                           FontWeight="SemiBold" Margin="6,0,0,8"/>
+                <Panel x:Name="SettingsSidebarTop" DockPanel.Dock="Top" Height="{DynamicResource FP.Bar.Height}">
+                    <TextBlock x:Name="SettingsSidebarTitle" Text="Einstellungen" FontSize="{DynamicResource FP.Font.Title}"
+                               FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Margin="{DynamicResource FP.Bar.Line}"/>
+                </Panel>
+                <ScrollViewer Margin="0,12,0,16" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="SettingsNavPanel" Spacing="9">
+
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="GeneralSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Allgemein"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="AppearanceSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/palette.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Darstellung"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="GallerySection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Galerie"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="ViewerSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/play.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Viewer"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="InfoPanelSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Info-Leiste"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="FilmstripSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/film-strip.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Filmstreifen"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="EditorSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus-minus.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Editor"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="RawSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/aperture.svg" Width="20" Height="20"/>
+                        <TextBlock Text="RAW-Entwicklung"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="ImmichSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Immich"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="NextcloudSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Nextcloud"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="ExternalProgramsSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Externe Programme"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        IsVisible="{Binding ModelRuntimeAvailable}"
+                        Tag="ModelsSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/brain.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Modelle"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="ExtensionsSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/puzzle-piece.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Erweiterungen"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="MapSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Kartenansicht"/>
+                    </StackPanel>
+                </Button>
+                <!-- Nur mit vorhandener Laufzeit fuer die Modelle, NICHT mit eingeschalteter
+                     Erkennung: im Abschnitt steht der Schalter selbst, und der muss auch dann
+                     erreichbar sein, wenn die Erkennung aus ist. Ohne die Laufzeit dagegen laesst
+                     sich dort nichts einschalten, und ein Abschnitt ohne bedienbaren Inhalt ist
+                     ein leeres Versprechen. -->
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        IsVisible="{Binding ModelRuntimeAvailable}"
+                        Tag="PeopleSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Personen"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="CatalogSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/database.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Katalog"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="PerformanceSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear-six.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Leistung"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="UsersSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users-three.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Benutzerverwaltung"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="ShortcutsSection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/keyboard.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Tastenkürzel"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="TechnologySection"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/certificate.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Technologie"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- KNOPFLEISTE OBEN, gebaut wie die der Galerie: Innenrand 16 aus dem Thema (der Inhalt
+             steht auf der Mitte der Flaeche ueber der Trennlinie), Knoepfe FP.Bar.Control hoch,
+             Abstand 8. Links Haus und Suche, rechts Zuruecksetzen, Abbrechen und Speichern; die
+             Hauptaktion steht ganz rechts wie Speichern im Editor. Das Suchfeld ist die einzige
+             Flaeche, die mitwaechst: sie fuellt den Platz zwischen Haus und Knoepfen und wird nie
+             schmaler als 140. Vorher geben die Knoepfe rechts im schmalen Fenster ihre
+             Beschriftung ab (AreToolbarLabelsVisible, Schwelle 1200) und bleiben als Symbol mit
+             Tooltip stehen; ab der Mindestbreite des Fensters (800) bleibt so genug Platz. -->
+        <Border x:Name="SettingsToolbar" Grid.Row="0" Grid.Column="1" Classes="toolbar">
+            <!-- Die Suche fuellt den ganzen Platz zwischen Haus und Knoepfen (Spalte "*"). -->
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <!-- Das Haus verlaesst die Einstellungen wie ESC: ohne Speichern, der Stand vom
+                     Oeffnen kommt zurueck (CancelCommand, mit der Rueckfrage bei laufendem
+                     Download). Gespeichert wird nur ueber Speichern. -->
+                <Button x:Name="SettingsHomeButton" Grid.Column="0"
+                        Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                        Command="{Binding CancelCommand}"
+                        ToolTip.Tip="Zurück">
+                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/house.svg"
+                                   Width="20" Height="20"/>
+                </Button>
                 <!-- SUCHE UEBER DEN ANGEZEIGTEN TEXT, also in jeder Sprache ohne eigene
                      Stichwortliste: Bezeichnung, Erklaerung, Knopf- und Hakentexte und Tooltips
                      einer Zeile. Was nicht trifft, klappt weg, auch Abschnitte und ihre Eintraege
-                     hier links. Die Mechanik steht in SettingsSearch. -->
-                <!-- Gebaut wie die Suchleiste der Galerie: Lupe, Feld, und ein X zum Leeren, das
-                     nur bei Text erscheint. -->
+                     links. Die Mechanik steht in SettingsSearch. Gebaut wie die Suchleiste der
+                     Galerie: Lupe, Feld, und ein X zum Leeren, das nur bei Text erscheint. -->
                 <!-- Mit Akzentrahmen: als schlichtes Feld wurde die Suche uebersehen, ein Nutzer
                      wuenschte sich eine, die schon da war (Forum). STRG+F holt sie (OnKeyDown). -->
-                <Border DockPanel.Dock="Top"
+                <Border x:Name="SettingsSearchField" Grid.Column="1"
                         Background="{DynamicResource FP.Bg.Input}"
                         BorderBrush="{DynamicResource FP.Accent}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="12,8"
-                        Height="34"
-                        Margin="0,0,0,12">
+                        Padding="12,0"
+                        MinWidth="140"
+                        Height="{DynamicResource FP.Bar.Control}"
+                        Margin="8,0,16,0">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/magnifying-glass.svg"
                                        Width="18" Height="18" VerticalAlignment="Center" Opacity="0.65"/>
@@ -45,7 +276,7 @@
                                  BorderThickness="0"
                                  Padding="0"
                                  Height="20"
-                                 Margin="10,0,0,2"
+                                 Margin="10,0,0,0"
                                  PlaceholderText="Suchen"
                                  ToolTip.Tip="Einstellungen durchsuchen (STRG+F)"
                                  VerticalContentAlignment="Center"
@@ -67,206 +298,45 @@
                         </Button>
                     </Grid>
                 </Border>
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="SettingsNavPanel" Spacing="10">
-
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="GeneralSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Allgemein"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="AppearanceSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/palette.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Darstellung"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="GallerySection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Galerie"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="ViewerSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/play.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Viewer"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="InfoPanelSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Info-Leiste"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="FilmstripSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/film-strip.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Filmstreifen"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="EditorSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus-minus.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Editor"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="RawSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/aperture.svg" Width="18" Height="18"/>
-                        <TextBlock Text="RAW-Entwicklung"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="ImmichSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Immich"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="NextcloudSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Nextcloud"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="ExternalProgramsSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Externe Programme"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        IsVisible="{Binding ModelRuntimeAvailable}"
-                        Tag="ModelsSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/brain.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Modelle"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="ExtensionsSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/puzzle-piece.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Erweiterungen"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="MapSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Kartenansicht"/>
-                    </StackPanel>
-                </Button>
-                <!-- Nur mit vorhandener Laufzeit fuer die Modelle, NICHT mit eingeschalteter
-                     Erkennung: im Abschnitt steht der Schalter selbst, und der muss auch dann
-                     erreichbar sein, wenn die Erkennung aus ist. Ohne die Laufzeit dagegen laesst
-                     sich dort nichts einschalten, und ein Abschnitt ohne bedienbaren Inhalt ist
-                     ein leeres Versprechen. -->
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        IsVisible="{Binding ModelRuntimeAvailable}"
-                        Tag="PeopleSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Personen"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="CatalogSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/database.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Katalog"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="PerformanceSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear-six.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Leistung"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="UsersSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users-three.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Benutzerverwaltung"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="ShortcutsSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/keyboard.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Tastenkürzel"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="14,10"
-                        Tag="TechnologySection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/certificate.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Technologie"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
+                <StackPanel x:Name="SettingsToolbarActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="SettingsResetButton" Classes="ghost"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            Command="{Binding ResetCommand}"
+                            ToolTip.Tip="Auf Standardeinstellungen zurücksetzen">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/clock-counter-clockwise.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Auf Standardeinstellungen zurücksetzen" VerticalAlignment="Center"
+                                       IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SettingsCancelButton" Classes="ghost"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="10,0"
+                            Command="{Binding CancelCommand}"
+                            ToolTip.Tip="Abbrechen">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/x.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Abbrechen" VerticalAlignment="Center"
+                                       IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SettingsSaveButton" Classes="accent"
+                            Height="{DynamicResource FP.Bar.Control}" MinWidth="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                            Command="{Binding ApplyCommand}"
+                            ToolTip.Tip="Speichern">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/floppy-disk.svg" Width="20" Height="20"/>
+                            <TextBlock Text="Speichern" VerticalAlignment="Center"
+                                       IsVisible="{Binding AreToolbarLabelsVisible}"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
         </Border>
 
-        <Grid Grid.Column="1" RowDefinitions="*,66">
         <!-- Die Leiste steht DAUERHAFT in voller Breite: die Seite ist lang, und man soll ohne
              Zeigerbewegung sehen, wo man in ihr steht. Automatisch zog sie sich zur schmalen Linie
              zusammen. -->
-        <ScrollViewer x:Name="SettingsScrollViewer" Grid.Row="0" Padding="28,26,24,32"
+        <ScrollViewer x:Name="SettingsScrollViewer" Grid.Row="1" Grid.Column="1" Padding="28,26,24,32"
                       Margin="0,0,8,0"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Visible"
@@ -407,21 +477,5 @@
                 <Border Height="150" Background="Transparent"/>
             </StackPanel>
         </ScrollViewer>
-
-        <Border Grid.Row="1" Background="{DynamicResource FP.Bg.Dark}" BorderBrush="{DynamicResource FP.Border.Subtle}" BorderThickness="0,1,0,0" Padding="16,0">
-            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                <Button Classes="ghost" Padding="12,8" Command="{Binding ResetCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/clock-counter-clockwise.svg" Width="18" Height="18"/>
-                        <TextBlock Text="Auf Standardeinstellungen zurücksetzen"/>
-                    </StackPanel>
-                </Button>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <Button Classes="ghost" Padding="18,8" Command="{Binding CancelCommand}">Abbrechen</Button>
-                    <Button Classes="accent" Padding="18,8" Command="{Binding ApplyCommand}">Speichern</Button>
-                </StackPanel>
-            </Grid>
-        </Border>
-        </Grid>
     </Grid>
 </UserControl>

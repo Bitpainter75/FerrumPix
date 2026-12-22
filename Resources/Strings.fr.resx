@@ -15297,4 +15297,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Erreur : la source du pinceau n'a pas pu être lue et manque dans le résultat : {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>La sauvegarde est la cible elle-même, se trouve dedans ou la contient. Il n'y aurait donc pas de seconde copie, veuillez choisir un autre dossier pour la sauvegarde.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>La sauvegarde se trouve dans un dossier surveillé du catalogue. Chaque photo figurerait alors deux fois dans le catalogue, veuillez choisir un autre dossier pour la sauvegarde.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} est la source elle-même et n'a pas été remplacé</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Contenu de la sélection déplacé</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Contenu de la sélection copié et déplacé</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Déplacer : un glisser dans la sélection place son contenu sur un calque à part, avec ALT en copie ; SHIFT garde la direction, les flèches décalent</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Le même fichier se trouve déjà à la destination (lien physique), rien n'a été déplacé : {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} fichiers se trouvent déjà à la destination comme le même fichier (lien physique), aucun n'a été déplacé.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Couleur d'accent pleine</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Couleur d'accent légèrement atténuée</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Couleur d'accent atténuée de moitié</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Couleur d'accent fortement atténuée</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Sans couleur, la mise en évidence reste sous forme de luminosité</value>
+  </data>
 </root>

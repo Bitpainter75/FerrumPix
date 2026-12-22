@@ -15341,4 +15341,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Hata: Fırça kaynağı okunamadı ve sonuçta yok: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Yedek, hedefin kendisi, hedefin içinde ya da hedefi içeriyor. Böylece ikinci bir kopya oluşmaz, yedek için başka bir klasör seçin.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Yedek, kataloğun izlenen bir klasöründe. Her fotoğraf katalogda iki kez yer alır, yedek için başka bir klasör seçin.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} kaynağın kendisi ve değiştirilmedi</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Seçim içeriği taşındı</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Seçim içeriği kopyalandı ve taşındı</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Taşı: seçimin içinde sürüklemek içeriği ayrı bir katmana çıkarır, ALT ile kopya olarak; SHIFT yönü korur, ok tuşları kaydırır</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Hedefte aynı dosya zaten var (sabit bağlantı), hiçbir şey taşınmadı: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} dosya hedefte zaten aynı dosya olarak var (sabit bağlantı), hiçbiri taşınmadı.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Tam vurgu rengi</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Vurgu rengi biraz kısılmış</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Vurgu rengi yarı yarıya kısılmış</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Vurgu rengi çok kısılmış</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Renksiz, vurgu parlaklık olarak kalır</value>
+  </data>
 </root>

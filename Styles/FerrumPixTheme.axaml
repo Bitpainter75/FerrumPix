@@ -34,6 +34,36 @@
         <x:Double x:Key="FP.Glyph.Large">14</x:Double>
         <x:Double x:Key="FP.Glyph.XLarge">16</x:Double>
 
+        <!-- KNOPF- UND FUSSLEISTEN. Eine Zahl je Leistenart: die Knopfleisten oben (Galerie,
+             Betrachter, Editor, Einstellungen, Personen) und die Fusszeilen (Galerie, Betrachter,
+             Editor). Die Hoehe schliesst die Trennlinie ein; Border.toolbar und Border.statusbar
+             tragen sie, die Wurzelraster der Ansichten haben dafuer eine Auto-Zeile. Die
+             Bedienelemente darin haben ihre eigene Hoehe (.Control) und stehen mittig: eine hoehere
+             Leiste bekommt mehr Luft, eine niedrigere passt, solange sie mindestens Control plus
+             Trennlinie hoch ist. Der Inhalt steht auf der Mitte der Flaeche NEBEN der Trennlinie,
+             nicht auf der Mitte der ganzen Leiste: die Linie ist die Lage aus FP.Bar.Line (unten)
+             bzw. FP.Footer.Line (oben), und wer ausserhalb einer Leiste auf ihrer Mitte stehen
+             soll, haelt denselben Wert als Rand. Kopfleiste 41 mit Linie 1 laesst 40, die Knoepfe
+             30 haben oben und bis zur Linie je 5 Luft; Fusszeile 35 mit Linie 1 laesst 34, die
+             Knoepfe 26 haben ab der Linie und bis unten je 4. Auf der Linie der Kopfleiste stehen
+             ausserdem die Reiter der Galerie, die Ueberschrift der Einstellungen und die mittige
+             Gruppe oben im Editor; auf der der Fusszeile die Zoom-Gruppe des Editors. Der
+             Pruefstand misst jede Leiste gegen diese Werte, auch mit anderen Zahlen
+             (FERRUMPIX_BAR_HEIGHT, FERRUMPIX_FOOTER_HEIGHT). Die obere Fensterleiste
+             mit Logo und Fensterknoepfen haengt NICHT daran (TopWindowDragArea). -->
+        <x:Double x:Key="FP.Bar.Height">41</x:Double>
+        <Thickness x:Key="FP.Bar.Line">0,0,0,1</Thickness>
+        <x:Double x:Key="FP.Bar.Control">30</x:Double>
+        <x:Double x:Key="FP.Footer.Height">35</x:Double>
+        <Thickness x:Key="FP.Footer.Line">0,1,0,0</Thickness>
+        <x:Double x:Key="FP.Footer.Control">26</x:Double>
+        <!-- SEITLICHER RAND DER SEITENLEISTEN (Galerie links, Bereichsliste der Einstellungen):
+             ein Wert fuer alle Teile einer Leiste und fuer beide Ansichten. Er sitzt als
+             Polsterung am Rahmen der Leiste; die Teile darin (oben Reiter der Galerie oder
+             Ueberschrift der Einstellungen) tragen seitlich keinen eigenen Rand und stehen so
+             links und rechts gleich weit vom Rand. -->
+        <Thickness x:Key="FP.Sidebar.Inset">10,0</Thickness>
+
         <SolidColorBrush x:Key="FP.Bg.Root" Color="#0B0E11"/>
         <SolidColorBrush x:Key="FP.Bg.Dark" Color="#0E1216"/>
         <SolidColorBrush x:Key="FP.Bg.Panel" Color="#11161B"/>
@@ -726,24 +756,27 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent.Light}"/>
         <Setter Property="TextElement.Foreground" Value="{DynamicResource FP.Accent.Light}"/>
     </Style>
-    <!-- Tabs der Galerie-Seitenleiste (Ordner/Immich/Favoriten): flache Textknoepfe, der aktive
-         traegt die Akzentfarbe und eine Unterstreichung. -->
-    <Style Selector="Button.sidebar-tab">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0,0,0,2"/>
-        <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="Padding" Value="2,4"/>
-        <Setter Property="Foreground" Value="{DynamicResource FP.Text.Secondary}"/>
+    <!-- Symbole in segmented-Knoepfen folgen der Schrift: aktiv in Akzentfarbe. -->
+    <Style Selector="Button.segmented.active icons|SvgIcon">
+        <Setter Property="IconBrush" Value="{DynamicResource FP.Accent}"/>
+    </Style>
+    <Style Selector="Button.segmented.active:pointerover icons|SvgIcon">
+        <Setter Property="IconBrush" Value="{DynamicResource FP.Accent.Light}"/>
+    </Style>
+    <!-- Reiter der Galerie-Seitenleiste (Favoriten, Ordner, Immich, Nextcloud): segmented-Knoepfe,
+         die ihre Zelle der Reiterzeile ganz fuellen, Hoehe wie die Knoepfe der Leisten. Die
+         seitliche Polsterung ist knapp, damit auch vier Reiter in der schmalsten Leiste (220)
+         noch Platz fuer die Symbole haben. -->
+    <Style Selector="Button.segmented.sidebar-tab">
+        <Setter Property="Height" Value="{DynamicResource FP.Bar.Control}"/>
+        <Setter Property="Padding" Value="6,0"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
-    <Style Selector="Button.sidebar-tab:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource FP.Text.Primary}"/>
-    </Style>
-    <Style Selector="Button.sidebar-tab.active">
-        <Setter Property="Foreground" Value="{DynamicResource FP.Accent}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent}"/>
+    <Style Selector="Button.segmented.sidebar-tab TextBlock.sidebar-tab-label">
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <Style Selector="Button.icon-btn">
@@ -1374,14 +1407,6 @@
         <Setter Property="HorizontalContentAlignment" Value="Right"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
-    <!-- Die Kanalfelder R, G, B und A des Farbwaehlers (ColorChannelFields) tragen die Zahl
-         linksbuendig, direkt hinter ihrem Buchstaben. Rechtsbuendig wie neben den Reglern stand
-         eine kurze Zahl am Ende ihres Feldes und damit naeher am naechsten Buchstaben als am
-         eigenen. -->
-    <Style Selector=":is(NumericUpDown).channel-value /template/ TextBox#PART_TextBox">
-        <Setter Property="HorizontalContentAlignment" Value="Left"/>
-        <Setter Property="Padding" Value="3,0,2,0"/>
-    </Style>
     <Style Selector=":is(NumericUpDown).slider-value /template/ TextBox#PART_TextBox /template/ ScrollViewer#PART_ScrollViewer">
         <Setter Property="Background" Value="Transparent"/>
     </Style>
@@ -1859,16 +1884,35 @@
     <Style Selector="Border.toolbar">
         <Setter Property="Background" Value="{DynamicResource FP.Bg.Dark}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FP.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="0,0,0,1"/>
-        <Setter Property="Height" Value="56"/>
-        <Setter Property="Padding" Value="10,0"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource FP.Bar.Line}"/>
+        <Setter Property="Height" Value="{DynamicResource FP.Bar.Height}"/>
+        <!-- Innenrand 16, senkrecht null: der Inhalt steht auf der Mitte der Flaeche ueber der
+             Trennlinie, oben und bis zur Linie gleich viel Luft. Die Ansichten setzen keinen
+             eigenen. -->
+        <Setter Property="Padding" Value="16,0"/>
     </Style>
     <Style Selector="Border.statusbar">
         <Setter Property="Background" Value="{DynamicResource FP.Bg.Dark}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FP.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="0,1,0,0"/>
-        <Setter Property="Height" Value="34"/>
-        <Setter Property="Padding" Value="10,0"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource FP.Footer.Line}"/>
+        <Setter Property="Height" Value="{DynamicResource FP.Footer.Height}"/>
+        <!-- Senkrecht null: der Inhalt steht auf der Mitte der Flaeche UNTER der Trennlinie, ab
+             der Linie und bis unten gleich viel Luft, wie in der Bedienzeile von Betrachter und
+             Editor (Grid.footer-row). -->
+        <Setter Property="Padding" Value="16,0"/>
+    </Style>
+    <!-- DIE BEDIENZEILE DER FUSSZEILE in Betrachter und Editor. Ihr Rahmen traegt oben die
+         Trennlinie und darueber, wenn er unten steht, den Filmstreifen; ohne ihn ist der Rahmen
+         genau FP.Footer.Height hoch. Die Zeile ist deshalb FP.Footer.Height hoch und legt sich mit
+         -1 auf die Linie des Rahmens (sonst waere der Rahmen eine Linie hoeher als die Fusszeile
+         der Galerie). Ihre Gruppen ruecken um FP.Footer.Line unter die Linie und stehen damit
+         auf der Mitte der Flaeche darunter, wie der Inhalt von Border.statusbar. -->
+    <Style Selector="Grid.footer-row">
+        <Setter Property="Height" Value="{DynamicResource FP.Footer.Height}"/>
+        <Setter Property="Margin" Value="0,-1,0,0"/>
+    </Style>
+    <Style Selector="Grid.footer-row > StackPanel">
+        <Setter Property="Margin" Value="{DynamicResource FP.Footer.Line}"/>
     </Style>
     <Style Selector="Border.panel-right">
         <Setter Property="Background" Value="{DynamicResource FP.Bg.Panel}"/>
@@ -2009,7 +2053,7 @@
         <Setter Property="Background" Value="#8C0F1318"/>
         <Setter Property="BorderBrush" Value="#66384450"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="CornerRadius" Value="15"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -2077,7 +2121,7 @@
     </Style>
     <!-- Ein Knopf (Klick hebt das Verwerfen auf): Polster weg wie beim Bearbeitet-Zeichen. -->
     <Style Selector="Button.reject-badge">
-        <Setter Property="Width" Value="26"/>
+        <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
@@ -2099,7 +2143,7 @@
     </Style>
     <!-- BEHALTEN: dieselbe Pille in Gruen (der Ton des Behalten-Knopfs), das Bild bleibt hell. -->
     <Style Selector="Button.keep-badge">
-        <Setter Property="Width" Value="26"/>
+        <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
@@ -2124,7 +2168,7 @@
     <!-- Es ist ein Knopf (Klick öffnet den Editor): Polster weg, damit das Zeichen mittig in der
          Pille sitzt, und beim Ueberfahren das hellere Akzent statt des grauen Knopfgrunds. -->
     <Style Selector="Button.edited-badge">
-        <Setter Property="Width" Value="26"/>
+        <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>

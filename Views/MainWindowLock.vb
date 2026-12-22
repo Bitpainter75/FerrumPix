@@ -61,9 +61,15 @@ Namespace Views
             InstallWindowLockButtonPlacement()
         End Sub
 
-        ''' <summary>Abstand des Knopfs "Sperren" der Fensterleiste zu dem, was rechts aussen in der
-        ''' Leiste steht, in Punkten.</summary>
+        ''' <summary>Abstand des Knopfs "Sperren" zum Logo, wenn das rechts in der Leiste steht, in
+        ''' Punkten. Beide liegen im selben Gitter der Leiste, der Innenrand der Leiste wirkt auf
+        ''' beide gleich.</summary>
         Friend Const WindowLockButtonGap As Double = 8.0
+
+        ''' <summary>Sichtbarer Abstand des Knopfs "Sperren" zu den eigenen Fensterknoepfen bzw. zur
+        ''' rechten Fensterkante, in Punkten. Knoepfe und Kante liegen ausserhalb der Leiste; der
+        ''' Innenrand der Leiste (Border.toolbar) wird deshalb vom Rand des Knopfs abgezogen.</summary>
+        Friend Const WindowLockButtonEdgeGap As Double = 18.0
 
         ''' <summary>Der Knopf "Sperren" oben rechts in der Fensterleiste (WindowLockButton) steht
         ''' links neben dem, was die rechte Kante belegt: die eigenen Fensterknoepfe, wenn sie
@@ -81,8 +87,15 @@ Namespace Views
                                  PlaceWindowLockButton()
                              End If
                          End Sub
+            Dim bar = Me.FindControl(Of Border)("TopWindowDragArea")
             If host IsNot Nothing Then AddHandler host.PropertyChanged, follow
             If logo IsNot Nothing Then AddHandler logo.PropertyChanged, follow
+            If bar IsNot Nothing Then
+                AddHandler bar.PropertyChanged,
+                    Sub(s As Object, e As AvaloniaPropertyChangedEventArgs)
+                        If e.Property Is Border.PaddingProperty Then PlaceWindowLockButton()
+                    End Sub
+            End If
             PlaceWindowLockButton()
         End Sub
 
@@ -93,10 +106,14 @@ Namespace Views
             If button Is Nothing Then Return
             Dim host = Me.FindControl(Of Border)("CustomWindowControlsHost")
             Dim logo = Me.FindControl(Of StackPanel)("WindowLogoPanel")
-            Dim inset = WindowLockButtonGap
+            ' Der Knopf steht im Gitter der Leiste, also innerhalb ihres Innenrands; Fensterknoepfe
+            ' und Fensterkante messen von aussen. Der Innenrand kommt aus dem Stil der Leiste.
+            Dim bar = Me.FindControl(Of Border)("TopWindowDragArea")
+            Dim barPadding = If(bar IsNot Nothing, bar.Padding.Right, 0.0)
+            Dim inset = Math.Max(0.0, WindowLockButtonEdgeGap - barPadding)
             If host IsNot Nothing AndAlso host.IsVisible AndAlso
                host.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right Then
-                inset = host.Margin.Right + host.Bounds.Width + WindowLockButtonGap
+                inset = Math.Max(0.0, host.Margin.Right + host.Bounds.Width + WindowLockButtonEdgeGap - barPadding)
             ElseIf logo IsNot Nothing AndAlso Grid.GetColumn(logo) = 2 Then
                 inset = logo.Margin.Right + logo.Bounds.Width + WindowLockButtonGap
             End If

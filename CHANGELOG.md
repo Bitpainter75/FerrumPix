@@ -19,6 +19,9 @@
   fetches the model the picture needs. In the convert dialog the denoising option now sits at the top,
   as it does in Export To.
 
+- **Colour strength shown as colour samples.** In the setup assistant and in the settings, each
+  strength from 100 % to 0 % shows a bar in your accent color as it will look, so you can pick by eye.
+
 - **Switching the design reacts right away.** Choosing a design in the setup assistant or in the
   settings no longer makes FerrumPix stall for a moment.
 
@@ -67,6 +70,7 @@
   leave out a moving subject so that the still background decides how the shots line up.
   The result opens cropped to the area all shots cover, shown as a frame you can adjust; the crop is
   only part of the edits, so the file keeps its full area and the crop can be widened in the editor.
+
 - **Reopen a merge.** A saved merge result keeps its work state: the shots, the reference shot, the
   shots left out, the masks, the manual corrections and the settings. Right-click the result in the
   gallery and choose "Open in Merge" to continue where you left off. Shots that were moved next to
@@ -139,7 +143,55 @@
 - **Newest step on top in the history.** The history panel now lists the latest step first and the
   original at the bottom, so the step you just made is always in view.
 
+- **Exposure on JPEG and other finished pictures.** Raising the exposure now brightens the mid tones
+  more naturally, keeps white white and never makes bright areas darker; lowering it keeps the
+  highlights bright instead of turning them grey. Colors keep their hue, and auto enhance now sets the
+  exposure to match. New edits get this; pictures you already edited look as before.
+
+- **More compact color mixer.** In the draw and object tools the hex value and the R, G, B and A
+  fields now stand in a column beside the color wheel, so the mixer takes less height. All fields
+  have the same size and show their numbers right-aligned, also in the color pop-up.
+
+- **Move the content of a selection.** In the Move mode of the selection tool, dragging inside a
+  selection lifts its content onto a layer of its own and moves it, the selection travels along.
+  The old place becomes transparent, just as when cutting. With ALT a copy moves and the original
+  stays, SHIFT keeps the drag straight or at 45 degrees, and the arrow keys nudge by one pixel,
+  with SHIFT by ten. One undo puts everything back. A mask still moves itself.
+
+- **Slimmer, uniform toolbars and footers.** The button bars at the top and the footers of the
+  gallery, viewer and editor now have one height each. The buttons inside are a little smaller and
+  sit centered with the same room above and below, up to the separator line, so the photo gets
+  more space.
+
+- **A tidier gallery sidebar.** Tabs, searches, the folder tree, the buttons at the bottom and the
+  free space bar now line up along the same edges, with less empty room at the sides. The tabs are
+  now buttons with icons across the full width, level with the buttons of the top bar; when the
+  sidebar is too narrow for their names, they show only their icons.
+
+- **Settings and Manage people have a button bar at the top.** Like the other views, both now start
+  with a bar and no longer have a footer. In the settings it holds a home button, the search field
+  across the free space, and Reset to defaults, Cancel and Save, with Save on the right; the home
+  button leaves like Cancel or ESC, so only Save keeps your changes. In Manage people it holds a
+  home button, the page buttons, Refresh, Settings and Done on the right, which is much easier to
+  find. In a narrow
+  window the buttons show only their icons. The section list in the settings has the same even
+  margins as the gallery sidebar, with its title level with the bar.
+
 ### Fixes
+
+- **Keyword, person and place filters in Favorites.** A folder or saved search opened from the
+  Favorites tab now shows only the matching photos when you pick a keyword, person or place, just
+  like in the Folders tab.
+
+- **Gallery toolbar in a narrow window.** In a narrow window the sort button now hides its name
+  together with the filter buttons and keeps only its direction arrow, and the view buttons, Info,
+  Settings, Fullscreen and the home button move into a More menu, so the search
+  field keeps its room and no button runs out of the bar, down to the smallest window size.
+
+- **Footer buttons sit centered.** Stars, icons, texts and the zoom group in the footers of the
+  gallery, viewer and editor now share the same vertical middle, and so does the text in the
+  gallery search field. The minus and plus buttons next to the size slider in the gallery now look
+  the same as those next to the zoom slider in the viewer and editor.
 
 - **History names in your language.** The history panel names clone stamp, repair brush, smudge and
   gradient mask steps in the chosen language instead of in German.
@@ -150,3 +202,54 @@
 
 - **Cancel after Restore defaults.** Cancel in the settings after Restore defaults now also brings
   back your choice for colors matched to the camera model.
+
+- **darktable duplicates stay with their photo.** Moving, copying, renaming or deleting a raw file
+  in FerrumPix takes the sidecar files of duplicates you made in darktable along, and an existing
+  file at the target is never overwritten.
+
+- **A photo copied into its own folder keeps its edits.** Copying or moving a photo into its own
+  folder through a link or another spelling of the path no longer offers to overwrite it, which could
+  delete its edits and XMP: copying makes a copy with a new name, moving leaves it where it is.
+
+- **Safer import backup.** The import no longer accepts a backup folder that is the destination
+  itself, lies inside it or contains it, or lies in a watched catalog folder; the dialog says why.
+
+- **Selections and crops down to a single pixel.** Rectangle and ellipse selections and the crop
+  frame in the editor can now be as small as one pixel; before, depending on the zoom, they stopped
+  at a dozen pixels or more. On a very small crop frame the handles move outward so each one can
+  still be grabbed, and the frame itself can still be moved; a click without dragging still changes
+  nothing.
+
+- **Layers down to a single pixel.** Shapes, pictures and moved selection content can now be made as
+  narrow or as low as one pixel with the handles of their frame; before, they stopped at about one
+  percent of the picture. On a very small frame the handles move outward so each one can still be
+  grabbed, and the handles of a layer win over a selection lying underneath.
+
+- **The selection follows moved content.** When you move, resize, rotate or flip content you moved
+  out of a selection, at its frame or with the number fields, the selection now transforms with it
+  instead of staying behind in its old size. The next drag inside it still moves the same content,
+  and undo brings layer and selection back together.
+
+- **Moved content stays sharp at any size.** Moving content out of a picture layer that you made
+  smaller or turned now keeps all of the layer's pixels. Before, the new layer only kept what the
+  smaller layer showed and turned blurry when you made it larger again.
+
+- **Undo right after cutting from a layer.** Undo and redo now wait the moment it takes to cut a hole
+  into a picture layer, when moving selection content out of it or cutting it out. Before, an undo
+  in that moment could lose the hole, and redo brought the content back with the original still
+  whole underneath.
+
+- **Faster batch moves in big folders.** Moving, copying or deleting many photos in a folder with
+  thousands of files no longer takes up to a minute while FerrumPix looks for their sidecar files.
+
+- **Import dialog stays responsive with an unreachable backup folder.** The import dialog now checks
+  the backup folder in the background, so a network folder that does not answer no longer freezes
+  it. Until the check is done, the dialog says so and the import cannot be started yet.
+
+- **A notice when moving onto a hard link.** Moving a photo into a folder where the very same file
+  already lies as a hard link now says so at the top of the window instead of silently doing nothing.
+
+- **Small liquify brushes work everywhere.** On large photos a liquify brush of a few dozen pixels
+  could do nothing at all or only work in some places. Small brushes now push, twirl and bloat the
+  same wherever you paint, in the preview and in the saved picture. Edits you already made look as
+  before.

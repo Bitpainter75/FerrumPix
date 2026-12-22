@@ -15296,4 +15296,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Erro: não foi possível ler a fonte do pincel e ela falta no resultado: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>A cópia de segurança é o próprio destino, está dentro dele ou contém-no. Assim não haveria uma segunda cópia, escolha outra pasta para a cópia de segurança.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>A cópia de segurança está numa pasta vigiada do catálogo. Cada foto ficaria duas vezes no catálogo, escolha outra pasta para a cópia de segurança.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} é a própria origem e não foi substituído</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Conteúdo da seleção movido</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Conteúdo da seleção copiado e movido</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Mover: arrastar dentro da seleção leva o conteúdo para uma camada própria, com ALT como cópia; SHIFT mantém a direção, as setas deslocam</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>O mesmo ficheiro já está no destino (ligação física), nada foi movido: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} ficheiros já estão no destino como o mesmo ficheiro (ligação física), nenhum foi movido.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Cor de destaque total</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Cor de destaque ligeiramente atenuada</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Cor de destaque atenuada a metade</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Cor de destaque fortemente atenuada</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Sem cor, o realce mantém-se como luminosidade</value>
+  </data>
 </root>

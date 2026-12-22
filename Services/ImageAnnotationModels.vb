@@ -270,6 +270,29 @@ Namespace Services
         Public Property Rows As Integer = 0
         Public Property Nodes As Double() = New Double() {}
 
+        ''' <summary>Fassung der örtlichen Verfeinerung (siehe <see cref="RefinedWarpMesh"/>). 0 heißt:
+        ''' keine, das Gitter ist allein <see cref="Nodes"/> und rechnet wie in jeder früheren
+        ''' Fassung. 1: einzelne Maschen tragen ein feineres Raster, beschrieben durch
+        ''' <see cref="RefinedCells"/>, <see cref="RefinedSubdivisions"/> und <see cref="RefinedNodes"/>.
+        ''' Das Verflüssigen legt sie für kleine Pinsel an; ohne sie fiele ein Tupfer, der kleiner ist
+        ''' als eine Masche, zwischen die Knoten und wirkte je nach Lage gar nicht.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property RefinementVersion As Integer = 0
+
+        ''' <summary>Die verfeinerten Maschen, je Masche Zeile mal Spalten plus Spalte, aufsteigend.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingNull)>
+        Public Property RefinedCells As Integer() = Nothing
+
+        ''' <summary>Je verfeinerte Masche die Teilung je Richtung (2, 4, 8, 16 oder 32).</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingNull)>
+        Public Property RefinedSubdivisions As Integer() = Nothing
+
+        ''' <summary>Je verfeinerte Masche (Teilung + 1) zum Quadrat Knoten, zeilenweise, je Knoten x
+        ''' und y: der Versatz in Bildprozent GEGENÜBER der Masche ohne Verfeinerung (ihre zwei
+        ''' Dreiecke an dieser Stelle ausgewertet). Was nicht bewegt ist, steht also als 0.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingNull)>
+        Public Property RefinedNodes As Double() = Nothing
+
         ''' <summary>Die zwölf Kontrollpunkte einer mit dem Verformen-Werkzeug erstellten
         ''' Hüllkurve. Das Raster bleibt die maßgebliche Renderdarstellung; diese Werte bewahren
         ''' zusätzlich die editierbaren Ecken und Bézier-Anfasser.</summary>
@@ -299,6 +322,10 @@ Namespace Services
                 .Corners = If(Corners Is Nothing, New Double() {}, CType(Corners.Clone(), Double())),
                 .Columns = Columns, .Rows = Rows,
                 .Nodes = If(Nodes Is Nothing, New Double() {}, CType(Nodes.Clone(), Double())),
+                .RefinementVersion = RefinementVersion,
+                .RefinedCells = If(RefinedCells Is Nothing, Nothing, CType(RefinedCells.Clone(), Integer())),
+                .RefinedSubdivisions = If(RefinedSubdivisions Is Nothing, Nothing, CType(RefinedSubdivisions.Clone(), Integer())),
+                .RefinedNodes = If(RefinedNodes Is Nothing, Nothing, CType(RefinedNodes.Clone(), Double())),
                 .EnvelopePoints = If(EnvelopePoints Is Nothing, New Double() {}, CType(EnvelopePoints.Clone(), Double())),
                 .LineSource = If(LineSource Is Nothing, New Double() {}, CType(LineSource.Clone(), Double())),
                 .LineTarget = If(LineTarget Is Nothing, New Double() {}, CType(LineTarget.Clone(), Double())),

@@ -21,7 +21,7 @@
                 <Button Classes="ghost" Padding="8,6"
                         Command="{Binding SetSelectionModeCommand}" CommandParameter="Move"
                         Classes.active="{Binding SelectionMode, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Move}"
-                        ToolTip.Tip="Verschieben">
+                        ToolTip.Tip="Verschieben: ein Zug in der Auswahl hebt ihren Inhalt als eigene Ebene heraus, mit ALT als Kopie; SHIFT hält die Richtung, die Pfeiltasten schieben">
                     <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cursor.svg" Width="18" Height="18" />
                 </Button>
                 <!-- Derselbe Pinsel wie im Maskenwerkzeug, an derselben Stelle der Reihe: was ein

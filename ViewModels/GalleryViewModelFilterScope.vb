@@ -3,6 +3,7 @@ Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
 Imports System.Windows.Input
+Imports FerrumPix.Models
 Imports FerrumPix.Services
 Imports ReactiveUI
 
@@ -20,7 +21,8 @@ Namespace ViewModels
     ' Unterordner einbezogen sind (GalleryViewModelSubfolders), auch sie.
     ' Der Schalter wirkt nur im lokalen Bestand. Immich, Nextcloud, Favoriten und gespeicherte
     ' Suchen haben keinen Ordner; dort ist er ausgegraut, und die Filter laufen wie bisher ueber
-    ' die ganze Quelle.
+    ' die ganze Quelle. Ausnahme Favoriten: dort sieben Stichwort, Person und Ort die Liste, die
+    ' der Favorit zeigt (BuildFavoriteButtonFilterPaths).
 
     Partial Public Class GalleryViewModel
 
@@ -263,6 +265,84 @@ Namespace ViewModels
             _scopePathsFolder = folder
             _scopePaths = listed
             Return listed
+        End Function
+
+        ''' <summary>Die Bilder, die Stichwort, Person und Ort im Favoriten-Tab durchlassen, als
+        ''' Menge kanonischer Pfade (PathIdentity.Normalize). Nothing heisst: keine solche Auswahl.
+        '''
+        ''' Im Favoriten-Tab baut ApplyButtonFilters keinen Suchknoten, sondern siebt die Liste,
+        ''' die dort schon steht (Ordner-Favorit oder gespeicherte Suche). Das Sieben in
+        ''' ComputeFilteredList kannte die drei Listen aber nicht: die Auswahl blieb dort ohne jede
+        ''' Wirkung, waehrend derselbe Ordner im Ordner-Tab richtig gefiltert wurde (Nutzerbefund,
+        ''' Windows). Gelesen wird auch aus dem Hintergrund (FilterAndSortInteractive), deshalb
+        ''' wird die Menge nur ersetzt, nie veraendert.</summary>
+        Private _favoriteButtonFilterPaths As HashSet(Of String)
+
+        ''' <summary>Baut die Menge fuer <see cref="_favoriteButtonFilterPaths"/> mit denselben
+        ''' Regeln wie der Suchknoten im Ordner-Tab: Stichwoerter ODER (samt allem, was im
+        ''' Stichwortbaum darunter haengt, und den erkannten Begriffen), Personen UND (gemeinsam auf
+        ''' einem Bild, verglichen ueber den Namen ohne Ruecksicht auf die Schreibweise), Orte ODER
+        ''' (Ort oder Land); die drei untereinander UND.
+        '''
+        ''' Verglichen wird ueber die kanonische Pfadform: der Katalog und die Liste der Galerie
+        ''' koennen denselben Pfad unter Windows mit anderer Schreibweise oder anderem Trenner
+        ''' fuehren. Nur fuer den lokalen Bestand; Favoriten von Immich und Nextcloud bekommen
+        ''' Nothing und bleiben, wie sie sind.</summary>
+        Private Function BuildFavoriteButtonFilterPaths(tags As List(Of String),
+                                                        people As List(Of String),
+                                                        places As List(Of String)) As HashSet(Of String)
+            If tags.Count = 0 AndAlso people.Count = 0 AndAlso places.Count = 0 Then Return Nothing
+            If Not String.Equals(ActiveFilterSource(), "Local", StringComparison.Ordinal) Then Return Nothing
+            Dim result As HashSet(Of String) = Nothing
+            Dim narrow =
+                Sub(paths As IEnumerable(Of String))
+                    Dim normalized As New HashSet(Of String)(StringComparer.Ordinal)
+                    For Each candidate In paths
+                        If Not String.IsNullOrWhiteSpace(candidate) Then normalized.Add(PathIdentity.Normalize(candidate))
+                    Next
+                    If result Is Nothing Then
+                        result = normalized
+                    Else
+                        result.IntersectWith(normalized)
+                    End If
+                End Sub
+            Try
+                If people.Count > 0 Then
+                    Dim withPeople As New List(Of String)()
+                    For Each entry In LibraryService.Instance.GetPersonNamesByPath()
+                        Dim names = entry.Value
+                        If names Is Nothing Then Continue For
+                        If people.All(Function(wanted) names.Any(
+                            Function(n) String.Equals(n, wanted, StringComparison.OrdinalIgnoreCase))) Then
+                            withPeople.Add(entry.Key)
+                        End If
+                    Next
+                    narrow(withPeople)
+                End If
+                If places.Count > 0 Then narrow(LibraryService.Instance.GetPathsForPlaces(places))
+                If tags.Count > 0 Then
+                    Dim expanded = WithKeywordDescendants(tags, "Local")
+                    narrow(LibraryService.Instance.GetPathsForTags(expanded).
+                           Concat(LibraryService.Instance.GetPathsForAiTags(expanded)))
+                End If
+            Catch ex As Exception
+                ' Lieber keine Treffer als eine Auswahl, die still nichts tut: der Knopf traegt
+                ' die Akzentfarbe, die Liste muss dazu passen.
+                DiagnosticLogService.LogException("Gallery.FavoriteButtonFilterPaths", ex)
+                Return New HashSet(Of String)(StringComparer.Ordinal)
+            End Try
+            Return If(result, New HashSet(Of String)(StringComparer.Ordinal))
+        End Function
+
+        ''' <summary>Laesst die Knopfauswahl des Favoriten-Tabs dieses Element durch? Ordner fallen
+        ''' bei einer Auswahl heraus, wie in der Trefferliste des Ordner-Tabs, die nur Bilder
+        ''' zeigt.</summary>
+        Private Shared Function PassesFavoriteButtonFilter(item As ImageItem, allowed As HashSet(Of String)) As Boolean
+            If allowed Is Nothing Then Return True
+            If item Is Nothing OrElse item.IsFolder Then Return False
+            Dim filePath = If(item.FilePath, "")
+            If filePath.Length = 0 Then Return False
+            Return allowed.Contains(PathIdentity.Normalize(filePath))
         End Function
 
     End Class

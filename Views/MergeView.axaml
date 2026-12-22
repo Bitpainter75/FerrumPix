@@ -17,15 +17,15 @@
          rechts, rechts das Panel mit der Liste der Aufnahmen und den Optionen. Beide Flaechen der
          Buehne passen ihr Bild je fuer sich ein; das Ergebnis hat eigene Masse und ist nicht an die
          Groesse der Bezugsaufnahme gebunden (ein Panorama spaeter breiter). -->
-    <Grid x:Name="MergeRootGrid" RowDefinitions="52,*" ColumnDefinitions="Auto,*,360">
+    <Grid x:Name="MergeRootGrid" RowDefinitions="Auto,*" ColumnDefinitions="Auto,*,360">
 
         <!-- OBERE LEISTE: zurueck, Art und Zusammenfassung, rechts Zusammenfuegen, Abbrechen und
              Speichern. Wie im Editor gesperrte Teile ueber die Bindung, nicht ueber die ganze Leiste:
              Abbrechen muss waehrend des Laufs bedienbar bleiben. -->
-        <Border Grid.Row="0" Grid.ColumnSpan="3" Classes="toolbar" Height="52" Padding="16,0">
+        <Border Grid.Row="0" Grid.ColumnSpan="3" Classes="toolbar">
             <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Button x:Name="MergeBackButton" Classes="icon-btn" Width="34" Height="34"
+                    <Button x:Name="MergeBackButton" Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding BackCommand}"
                             ToolTip.Tip="Zurück zur Galerie">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-left.svg"
@@ -46,26 +46,26 @@
                            Foreground="{DynamicResource FP.Text.Secondary}"
                            TextTrimming="CharacterEllipsis" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                    <Button x:Name="MergePreviewButton" Classes="ghost framed" Padding="14,7"
+                    <Button x:Name="MergePreviewButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
                             Command="{Binding PreviewCommand}"
                             IsEnabled="{Binding CanMerge}"
                             IsVisible="{Binding IsIdle}"
                             ToolTip.Tip="Rechnet das Ergebnis schnell in kleiner Größe, zum Prüfen. Gespeichert wird nur ein voller Lauf.">
                         <TextBlock Text="Vorschau" />
                     </Button>
-                    <Button x:Name="MergeRunButton" Classes="accent" Padding="16,7"
+                    <Button x:Name="MergeRunButton" Classes="accent" Height="{DynamicResource FP.Bar.Control}" Padding="16,0"
                             Command="{Binding MergeCommand}"
                             IsEnabled="{Binding CanMerge}"
                             IsVisible="{Binding IsIdle}"
                             ToolTip.Tip="Rechnet das Ergebnis aus den Aufnahmen. Gespeichert wird erst mit Speichern.">
                         <TextBlock Text="Zusammenfügen" />
                     </Button>
-                    <Button x:Name="MergeCancelButton" Classes="ghost framed" Padding="14,7"
+                    <Button x:Name="MergeCancelButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
                             Command="{Binding CancelCommand}"
                             IsVisible="{Binding IsRunning}">
                         <TextBlock Text="Abbrechen" />
                     </Button>
-                    <Button x:Name="MergeSaveButton" Classes="ghost framed" Padding="14,7"
+                    <Button x:Name="MergeSaveButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
                             Command="{Binding SaveCommand}"
                             IsEnabled="{Binding CanSave}"
                             ToolTip.Tip="Legt das Ergebnis als lineare DNG neben die erste Aufnahme">
@@ -77,7 +77,7 @@
                     </Button>
                     <!-- Ebenen ausgeben (Fahrplan Punkt 11): die ausgerichteten Aufnahmen als PSD oder TIFF
                          mit Ebenen. Der Inhalt des Flyouts entsteht erst beim Oeffnen und wird dann uebersetzt. -->
-                    <Button x:Name="MergeExportLayersButton" Classes="ghost framed" Padding="14,7"
+                    <Button x:Name="MergeExportLayersButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
                             IsEnabled="{Binding CanExportLayers}"
                             ToolTip.Tip="Gibt die ausgerichteten Aufnahmen als Ebenen aus, zum Nacharbeiten in einem anderen Bildprogramm">
                         <Button.Flyout>
@@ -496,7 +496,7 @@
                            Foreground="{DynamicResource FP.Text.Secondary}"
                            IsVisible="{Binding IsResultPlaceholderVisible}" />
                 <!-- Zoom wie im Editor: dieselbe Gruppe (Controls/StageZoomBar). -->
-                <icons:StageZoomBar x:Name="MergeZoomBar" Grid.Row="2" Height="28" Margin="0,0,0,6"
+                <icons:StageZoomBar x:Name="MergeZoomBar" Grid.Row="2" Height="{DynamicResource FP.Footer.Control}" Margin="0,0,0,6"
                                     HorizontalAlignment="Center"
                                     ZoomOutRequested="OnZoomOutClick" ZoomInRequested="OnZoomInClick"
                                     ActualRequested="OnZoomActualClick" FitRequested="OnZoomFitClick" />

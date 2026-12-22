@@ -15341,4 +15341,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Kesalahan: sumber kuas tidak dapat dibaca dan tidak ada dalam hasil: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Cadangan adalah target itu sendiri, berada di dalamnya, atau memuatnya. Dengan begitu tidak ada salinan kedua, pilih folder lain untuk cadangan.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Cadangan berada di folder katalog yang dipantau. Setiap foto akan muncul dua kali di katalog, pilih folder lain untuk cadangan.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} adalah sumbernya sendiri dan tidak diganti</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Isi seleksi dipindahkan</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Isi seleksi disalin dan dipindahkan</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Pindahkan: seret di dalam seleksi untuk mengangkat isinya ke lapisan tersendiri, dengan ALT sebagai salinan; SHIFT menjaga arah, tombol panah menggeser</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>File yang sama sudah ada di tujuan (tautan keras), tidak ada yang dipindahkan: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} file sudah ada di tujuan sebagai file yang sama (tautan keras), tidak ada yang dipindahkan.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Warna aksen penuh</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Warna aksen sedikit diredam</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Warna aksen diredam separuh</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Warna aksen sangat diredam</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Tanpa warna, sorotan tetap sebagai kecerahan</value>
+  </data>
 </root>

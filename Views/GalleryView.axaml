@@ -36,7 +36,7 @@
                     <Button Grid.Column="0"
                             Classes="selection-badge"
                             Classes.active="{Binding IsSelected}"
-                            Width="22" Height="22"
+                            Width="22" Height="22" CornerRadius="11"
                             Margin="0,0,8,2"
                             VerticalAlignment="Bottom"
                             Click="OnGroupSelectionBadgeClick"
@@ -96,10 +96,10 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Die Fusszeile steht in einer Auto-Zeile statt in einer festen 40er: ausgeblendet faellt die
-         Zeile damit ganz weg, statt einen leeren Streifen zu hinterlassen. Ihre Hoehe bringt die
-         Leiste selbst mit. -->
-    <Grid x:Name="GalleryRootGrid" RowDefinitions="52,*,Auto">
+    <!-- Kopf- und Fusszeile stehen in Auto-Zeilen: ihre Hoehe bringen die Leisten selbst mit
+         (FP.Bar.Height, FP.Footer.Height im Thema), und eine ausgeblendete Fusszeile faellt ganz
+         weg, statt einen leeren Streifen zu hinterlassen. -->
+    <Grid x:Name="GalleryRootGrid" RowDefinitions="Auto,*,Auto">
 
         <!-- EIN Kontextmenue fuer Kachel, Zeile und Fusszeile. -->
         <Grid.ContextMenu>
@@ -150,24 +150,24 @@
             <ColumnDefinition Width="320"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3" Classes="toolbar" Height="52" Padding="16,0">
+        <Border Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3" Classes="toolbar">
             <Grid ColumnDefinitions="Auto,Auto,*" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding NavigateUpCommand}"
                             IsEnabled="{Binding CanNavigateBack}"
                             ToolTip.Tip="Zurück">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-left.svg"
                                Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding NavigateForwardCommand}"
                             IsEnabled="{Binding CanNavigateForward}"
                             ToolTip.Tip="Vorwärts">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-right.svg"
                                Width="20" Height="20"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="34" Height="34"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding NavigateParentCommand}"
                             IsEnabled="{Binding CanNavigateParent}"
                             ToolTip.Tip="Eine Ebene nach oben">
@@ -176,10 +176,14 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="8,0,18,0">
+                <!-- Unter der Schwelle der Beschriftungen (AreToolbarLabelsVisible) weicht die ganze
+                     Gruppe: der Haus-Knopf steht dann im Menue "Mehr" rechts aussen. Sonst bekaeme
+                     das Suchfeld am kleinsten Fenster keinen Platz mehr. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="8,0,18,0"
+                            IsVisible="{Binding AreToolbarLabelsVisible}">
                     <Button Classes="icon-btn"
-                            Width="34"
-                            Height="34"
+                            Width="{DynamicResource FP.Bar.Control}"
+                            Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding NavigatePicturesCommand}"
                             ToolTip.Tip="Zum Bilder-Ordner">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/house.svg"
@@ -200,7 +204,7 @@
                                 Background="Transparent"
                                 BorderThickness="0"
                                 Padding="6,0"
-                                Height="30"
+                                Height="{DynamicResource FP.Bar.Control}"
                                 VerticalContentAlignment="Center"
                                 IsVisible="{Binding HasBreadcrumbParent}">
                             <TextBlock Text="{Binding BreadcrumbParent}"
@@ -249,9 +253,9 @@
                                 BorderBrush="{DynamicResource FP.Border.Normal}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="12,8"
+                                Padding="12,0"
                                 MinWidth="120"
-                                Height="34"
+                                Height="{DynamicResource FP.Bar.Control}"
                                 Margin="0,0,8,0">
                             <Grid ColumnDefinitions="Auto,*,Auto">
                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/magnifying-glass.svg"
@@ -262,8 +266,9 @@
                                          BorderThickness="0"
                                          Padding="0"
                                          Height="20"
-                                         Margin="10,0,0,2"
+                                         Margin="10,0,0,0"
                                          Text="{Binding SearchText}"
+                                         PlaceholderText="Suchen"
                                          VerticalContentAlignment="Center"
                                          ToolTip.Tip="Mehrere Wörter: eines davon genügt. +Wort muss vorkommen, -Wort darf nicht vorkommen."
                                          KeyDown="OnSearchBoxKeyDown"/>
@@ -301,7 +306,7 @@
                                             BorderThickness="1"
                                             CornerRadius="8"
                                             Padding="12,0"
-                                            Height="34"
+                                            Height="{DynamicResource FP.Bar.Control}"
                                             Margin="0,0,6,0"
                                             AttachedToVisualTree="OnGalleryItemAttachedToVisualTree">
                                         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
@@ -342,7 +347,7 @@
                          ausgeschrieben der Tooltip; eine Beschriftung braucht der Knopf nicht.
                          Ausgegraut, wo es
                          keinen Ordner gibt (Immich, Nextcloud, Favoriten, gespeicherte Suche). -->
-                    <Button Grid.Column="1" Height="34" Padding="8,5" Margin="0,0,8,0"
+                    <Button Grid.Column="1" Height="{DynamicResource FP.Bar.Control}" Padding="8,0" Margin="0,0,8,0"
                             Classes="filter-btn"
                             Classes.active="{Binding IsCatalogScopeFiltering}"
                             Command="{Binding ToggleFilterScopeCommand}"
@@ -363,7 +368,7 @@
                          eingeschaltet ist oder die Modelle fehlen - nicht ausgegraut, so hält es die
                          Anwendung bei allen Modellfunktionen. Die Erkennung wird unten IM Menü
                          ausgelöst: ohne das wäre der Knopf beim ersten Öffnen leer und tot. -->
-                    <Button Grid.Column="2" Height="34" Padding="8,5" Margin="0,0,8,0"
+                    <Button Grid.Column="2" Height="{DynamicResource FP.Bar.Control}" Padding="8,0" Margin="0,0,8,0"
                             Classes="filter-btn"
                             Classes.active="{Binding HasPersonFilter}"
                             IsVisible="{Binding HasPersonFeature}"
@@ -479,7 +484,7 @@
                          fehlt oder nicht eingeschaltet ist - wie bei allen Modellfunktionen.
                          Mehrere Orte wirken als ODER: ein Bild hat genau einen Aufnahmeort, ein UND
                          ergäbe immer eine leere Liste. -->
-                    <Button Grid.Column="3" Height="34" Padding="8,5" Margin="0,0,8,0"
+                    <Button Grid.Column="3" Height="{DynamicResource FP.Bar.Control}" Padding="8,0" Margin="0,0,8,0"
                             Classes="filter-btn"
                             Classes.active="{Binding HasPlaceFilter}"
                             IsVisible="{Binding HasPlaceFeature}"
@@ -575,7 +580,7 @@
                     <!-- Stichwörter. Dieselbe Sorte Einschränkung wie Personen, nur über den
                          ganzen Bestand statt über den offenen Ordner. Die Liste entsteht beim
                          Öffnen neu, damit frisch vergebene Stichwörter dabei sind. -->
-                    <Button x:Name="TagFilterButton" Grid.Column="4" Height="34" Padding="8,5" Margin="0,0,8,0"
+                    <Button x:Name="TagFilterButton" Grid.Column="4" Height="{DynamicResource FP.Bar.Control}" Padding="8,0" Margin="0,0,8,0"
                             Classes="filter-btn"
                             Classes.active="{Binding HasTagFilter}"
                             Click="OnTagFilterButtonClick"
@@ -662,7 +667,7 @@
                         </StackPanel>
                     </Button>
 
-                    <Button Grid.Column="5" Height="34" Padding="8,5" Margin="0,0,8,0"
+                    <Button Grid.Column="5" Height="{DynamicResource FP.Bar.Control}" Padding="8,0" Margin="0,0,8,0"
                             Classes="filter-btn"
                             Classes.active="{Binding HasActiveFilter}"
                             Tag="Filter"
@@ -1257,7 +1262,7 @@
                     </Button>
 
                     <Button Grid.Column="6"
-                            Height="34" Padding="8,5" Margin="0,0,8,0"
+                            Height="{DynamicResource FP.Bar.Control}" Padding="8,0" Margin="0,0,8,0"
                             Tag="Sort"
                             PointerPressed="OnFilterButtonPointerPressed"
                             ToolTip.Tip="Sortieren">
@@ -1493,33 +1498,162 @@
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-down.svg"
                                    Width="20" Height="20"
                                    IsVisible="{Binding IsSortDescending}"/>
-                            <TextBlock Text="{Binding SortLabel}"/>
+                            <!-- Der Name der Sortierart weicht zusammen mit den Namen der
+                                 Filterknoepfe; der Pfeil davor und der Tooltip bleiben. Stand er
+                                 allein weiter da, liefen die Knoepfe im schmalen Fenster ueber das
+                                 Suchfeld. -->
+                            <TextBlock Text="{Binding SortLabel}"
+                                       IsVisible="{Binding AreFilterLabelsVisible}"/>
                         </StackPanel>
                     </Button>
 
-                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="8" Margin="0,0,0,0">
-                        <Button Classes="icon-btn" Width="34" Height="34"
+                    <!-- SCHMALES FENSTER. Unter der Schwelle der Beschriftungen (AreToolbarLabelsVisible)
+                         reichte die Leiste am kleinsten Fenster nicht mehr: das Suchfeld schrumpfte
+                         auf null, und die Knoepfe rechts liefen aus der Leiste. Dann weichen die
+                         Ansichten, Info, Einstellungen und Vollbild samt dem Haus-Knopf in das Menue
+                         "Mehr"; Suchfeld und Filterknoepfe bleiben stehen. -->
+                    <Button x:Name="GalleryToolbarMoreButton" Grid.Column="7"
+                            Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                            IsVisible="{Binding !AreToolbarLabelsVisible}"
+                            ToolTip.Tip="Mehr">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight"
+                                    VerticalOffset="2"
+                                    Opened="OnLocalizedFlyoutOpened">
+                                <StackPanel Spacing="1" MinWidth="220">
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="List"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/list.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Listenansicht" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsListView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="Grid"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/squares-four.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Rasteransicht" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsGridView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="Group"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/rows.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Gruppenansicht" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsGroupView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="Wall"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/custom/photo-wall.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Fotowand" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsWallView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            IsVisible="{Binding IsMapViewAvailable}"
+                                            Command="{Binding SetViewModeCommand}" CommandParameter="Map"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Kartenansicht" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsMapView}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Separator Margin="4,6"/>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding ToggleInfoSidebarCommand}"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Info" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="✓" IsVisible="{Binding IsInfoSidebarVisible}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding NavigatePicturesCommand}"
+                                            Click="OnToolbarMoreItemClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/house.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Zum Bilder-Ordner" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Click="OnToolbarMoreSettingsClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Einstellungen" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Click="OnToolbarMoreFullscreenClick">
+                                        <Grid ColumnDefinitions="Auto,*,20">
+                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/corners-out.svg"
+                                                           Width="18" Height="18" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Vollbild" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/dots-three.svg"
+                                       Width="20" Height="20"/>
+                    </Button>
+
+                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="8" Margin="0,0,0,0"
+                                IsVisible="{Binding AreToolbarLabelsVisible}">
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 Classes.active="{Binding IsListView}"
                                 Command="{Binding SetViewModeCommand}" CommandParameter="List"
                                 ToolTip.Tip="Listenansicht">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/list.svg"
                                    Width="20" Height="20" Opacity="0.78"/>
                         </Button>
-                        <Button Classes="icon-btn" Width="34" Height="34"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 Classes.active="{Binding IsGridView}"
                                 Command="{Binding SetViewModeCommand}" CommandParameter="Grid"
                                 ToolTip.Tip="Rasteransicht">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/squares-four.svg"
                                    Width="20" Height="20"/>
                         </Button>
-                        <Button Classes="icon-btn" Width="34" Height="34"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 Classes.active="{Binding IsGroupView}"
                                 Command="{Binding SetViewModeCommand}" CommandParameter="Group"
                                 ToolTip.Tip="Gruppenansicht">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/rows.svg"
                                    Width="20" Height="20"/>
                         </Button>
-                        <Button Classes="icon-btn" Width="34" Height="34"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 Classes.active="{Binding IsWallView}"
                                 Command="{Binding SetViewModeCommand}" CommandParameter="Wall"
                                 ToolTip.Tip="Fotowand">
@@ -1528,7 +1662,7 @@
                         </Button>
                         <!-- Die Karte gibt es nur, wenn sie in den Einstellungen freigegeben ist:
                              ihre Kacheln kommen aus dem Netz. -->
-                        <Button Classes="icon-btn" Width="34" Height="34"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 IsVisible="{Binding IsMapViewAvailable}"
                                 Classes.active="{Binding IsMapView}"
                                 Command="{Binding SetViewModeCommand}" CommandParameter="Map"
@@ -1536,7 +1670,7 @@
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg"
                                    Width="20" Height="20"/>
                         </Button>
-                        <Button Classes="icon-btn" Width="34" Height="34"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 Classes.active="{Binding IsInfoSidebarVisible}"
                                 Command="{Binding ToggleInfoSidebarCommand}"
                                 ToolTip.Tip="Info">
@@ -1545,7 +1679,7 @@
                         </Button>
                         <!-- Dieselbe Stelle wie im Betrachter: zwischen Info und Vollbild. Der
                              Eintrag unten in der Seitenleiste bleibt daneben bestehen. -->
-                        <Button Classes="icon-btn" Width="34" Height="34"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 Click="OnSettingsClick"
                                 ToolTip.Tip="Einstellungen">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg"
@@ -1554,7 +1688,7 @@
                         <!-- Ein Punkt näher - dieselbe gemessene Ursache wie in Betrachter und
                              Editor: das Vollbild-Zeichen lässt in seinem 24er-Raster 3 Einheiten
                              Luft je Seite, das Zahnrad davor nur 2. -->
-                        <Button Classes="icon-btn" Width="34" Height="34"
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                                 Margin="-1,0,0,0"
                                 Click="OnFullscreenClick"
                                 ToolTip.Tip="Vollbild">
@@ -1566,46 +1700,82 @@
             </Grid>
         </Border>
 
-        <!-- Sichtbarkeit setzt GalleryView.ApplySidebarColumns, zusammen mit der Breite der Spalte. -->
-        <Border x:Name="FolderSidebarBorder" Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" Classes="sidebar">
+        <!-- Die Seitenleiste geht als EIN Stueck von oben bis zur Fusszeile: ihr Hintergrund
+             laeuft unter den Reitern durch, die Trennlinie der Knopfleiste endet an der Leiste.
+             Sichtbarkeit setzt GalleryView.ApplySidebarColumns, zusammen mit der Breite der
+             Spalte. -->
+        <Border x:Name="FolderSidebarBorder" Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" Classes="sidebar"
+                Padding="{DynamicResource FP.Sidebar.Inset}">
             <Grid RowDefinitions="Auto,*,Auto">
                 <!-- Navigations-Tabs: Ordner / Immich / Favoriten. Der Immich-Tab existiert nur,
                      wenn Immich hinterlegt ist (HasImmich); faellt die Konfiguration weg, springt die
                      Auswahl im ViewModel auf Ordner zurueck (SyncSidebarTabWithImmich). Jeder Tab traegt
                      seine EIGENEN Suchlisten - eine Dateisystem-Suche gehoert nicht neben Immich-Alben. -->
-                <!-- Reiter LINKSBUENDIG in einer Reihe statt in gleich breiten Spalten. Mit Spalten
-                     hielt eine ausgeblendete Quelle ihren Platz: fehlte Immich oder Nextcloud, klaffte
-                     eine Luecke und "Favoriten" stand weit rechts. Die Reihe schiebt zusammen. -->
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14"
-                            HorizontalAlignment="Left" Margin="24,22,24,4">
-                    <Button Classes="sidebar-tab"
+                <!-- Der Kopf der Leiste ist so hoch wie die Knopfleiste daneben (FP.Bar.Height), die
+                     Reiter stehen darin mittig ueber dem Platz ihrer Trennlinie (Rand FP.Bar.Line)
+                     und damit auf derselben Linie wie die Knoepfe der Knopfleiste, deren Inhalt auf
+                     der Mitte der Flaeche ueber der Linie steht. -->
+                <Panel x:Name="GallerySidebarTop" Grid.Row="0" Height="{DynamicResource FP.Bar.Height}">
+                <!-- Reiter als Knopfgruppe ueber die ganze Breite zwischen den Raendern der Leiste,
+                     je Reiter Symbol und Name. EqualColumnsPanel zaehlt nur sichtbare Kinder:
+                     fehlen Immich oder Nextcloud, teilen sich die uebrigen die Breite, es bleibt
+                     keine Luecke, und der letzte Reiter endet genau am Rand. Passen die Namen nicht
+                     in ihre Zellen (schmale Leiste, lange Uebersetzung), blendet
+                     GalleryView.UpdateSidebarTabLabelsFit sie alle aus; dann bleiben Symbol und
+                     Tooltip, abgeschnitten wird nie. Die Symbole kommen alle aus dem fetten Satz:
+                     der Stern ist ein Statussymbol, die uebrigen stehen ihm gleich. -->
+                <icons:EqualColumnsPanel x:Name="GallerySidebarTabs" Spacing="4"
+                             VerticalAlignment="Center" Margin="{DynamicResource FP.Bar.Line}">
+                    <Button x:Name="GallerySidebarTabFavorites" Classes="segmented sidebar-tab"
+                            ToolTip.Tip="Favoriten"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Favorites"
                             Classes.active="{Binding IsFavoritesTab}">
-                        <TextBlock Text="Favoriten" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
+                                           Width="16" Height="16"/>
+                            <TextBlock Classes="sidebar-tab-label" Text="Favoriten"/>
+                        </StackPanel>
                     </Button>
-                    <Button Classes="sidebar-tab"
+                    <Button x:Name="GallerySidebarTabFolders" Classes="segmented sidebar-tab"
+                            ToolTip.Tip="Ordner"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Folders"
                             Classes.active="{Binding IsFoldersTab}">
-                        <TextBlock Text="Ordner" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/folder-bold.svg"
+                                           Width="16" Height="16"/>
+                            <TextBlock Classes="sidebar-tab-label" Text="Ordner"/>
+                        </StackPanel>
                     </Button>
-                    <Button Classes="sidebar-tab"
+                    <Button x:Name="GallerySidebarTabImmich" Classes="segmented sidebar-tab"
+                            ToolTip.Tip="Immich"
                             IsVisible="{Binding HasImmich}"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Immich"
                             Classes.active="{Binding IsImmichTab}">
-                        <TextBlock Text="Immich" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/images-square-bold.svg"
+                                           Width="16" Height="16"/>
+                            <TextBlock Classes="sidebar-tab-label" Text="Immich"/>
+                        </StackPanel>
                     </Button>
-                    <Button Classes="sidebar-tab"
+                    <Button x:Name="GallerySidebarTabNextcloud" Classes="segmented sidebar-tab"
+                            ToolTip.Tip="Nextcloud"
                             IsVisible="{Binding HasNextcloud}"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Nextcloud"
                             Classes.active="{Binding IsNextcloudTab}">
-                        <TextBlock Text="Nextcloud" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/cloud-bold.svg"
+                                           Width="16" Height="16"/>
+                            <TextBlock Classes="sidebar-tab-label" Text="Nextcloud"/>
+                        </StackPanel>
                     </Button>
-                </StackPanel>
+                </icons:EqualColumnsPanel>
+                </Panel>
 
+                <!-- Der Inhalt der Reiter haelt oben 12 Abstand zum Kopf der Leiste. -->
                 <!-- ORDNER-TAB: eigene Suchlisten oben, Ordnerbaum darunter. Die Suchliste waechst
                      mit ihren Eintraegen, aber nur bis 260 px und scrollt danach intern - der Baum
                      darunter darf nie aus dem sichtbaren Bereich gedraengt werden. -->
-                <Grid Grid.Row="1" Margin="24,8,12,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsFoldersTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -1776,7 +1946,7 @@
                 </Grid>
 
                 <!-- IMMICH-TAB: Immich-Suchlisten oben, Immich-Baum (Alle Fotos/Alben/Personen/Orte) darunter. -->
-                <Grid Grid.Row="1" Margin="24,8,12,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsImmichTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -1923,7 +2093,7 @@
                      Stichwörter und Papierkorb. Aufbau wie im Immich-Tab. Eine Suchliste fragt NICHT
                      Memories (das kennt keine Textsuche), sondern die gemeinsame Suche von Nextcloud
                      selbst - siehe NextcloudService. -->
-                <Grid Grid.Row="1" Margin="24,8,12,0" RowDefinitions="Auto,Auto,Auto,*"
+                <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="Auto,Auto,Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsNextcloudTab}">
                     <TextBlock Grid.Row="0" Text="Suchen" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -2045,7 +2215,7 @@
                 </Grid>
 
                 <!-- FAVORITEN-TAB: gemischte Liste aus Ordnern, Immich-Zielen und Suchlisten. -->
-                <Grid Grid.Row="1" Margin="24,8,12,0" RowDefinitions="Auto,*"
+                <Grid Grid.Row="1" Margin="0,12,0,0" RowDefinitions="Auto,*"
                       ClipToBounds="True" IsVisible="{Binding IsFavoritesTab}">
                     <TextBlock Grid.Row="0" Text="Favoriten" Margin="0,0,14,8"
                                FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
@@ -2139,7 +2309,7 @@
                     </Panel>
                 </Grid>
 
-                <StackPanel Grid.Row="2" Margin="24,18,24,21" Spacing="9">
+                <StackPanel x:Name="GallerySidebarActions" Grid.Row="2" Margin="0,18,0,21" Spacing="9">
                     <!-- Personen verwalten steht ÜBER den Einstellungen, weil es keine Einstellung
                          ist: hier arbeitet man am Bestand, so wie beim Ordnen und Bewerten. Der
                          Knopf erscheint nur mit eingeschalteter Erkennung - ohne sie führte er in
@@ -2277,8 +2447,13 @@
                     <TextBlock Text="{Binding StorageFreeText}"
                                Foreground="{DynamicResource FP.Text.Muted}"
                                FontSize="{DynamicResource FP.Font.Small}"/>
-                    <ProgressBar Value="{Binding StorageFillPercent}"
+                    <!-- MinWidth 0: das Thema gibt dem Balken 200 als Mindestbreite. In der
+                         schmalen Leiste ragte er damit beidseitig über die Knöpfe hinaus; so
+                         steht er immer an denselben Kanten wie sie. -->
+                    <ProgressBar x:Name="GallerySidebarStorageBar"
+                                 Value="{Binding StorageFillPercent}"
                                  Minimum="0" Maximum="100"
+                                 MinWidth="0"
                                  Height="4"
                                  CornerRadius="2"
                                  Foreground="{DynamicResource FP.Accent}"
@@ -3476,7 +3651,7 @@
                                                     Margin="0,0,12,0"
                                                     Spacing="5">
                                             <Button Classes="gallery-overlay-btn"
-                                                    Width="26" Height="26" Padding="0"
+                                                    Width="26" Height="26" Padding="0" CornerRadius="13"
                                                     IsVisible="{Binding ShowViewerTileAction}"
                                                     Click="OnHoverOpenViewerClick"
                                                     ToolTip.Tip="Anzeigen">
@@ -3484,7 +3659,7 @@
                                                                Width="18" Height="18" IconBrush="White"/>
                                             </Button>
                                             <Button Classes="gallery-overlay-btn"
-                                                    Width="26" Height="26" Padding="0"
+                                                    Width="26" Height="26" Padding="0" CornerRadius="13"
                                                     IsVisible="{Binding ShowEditorTileAction}"
                                                     Click="OnHoverOpenEditorClick"
                                                     ToolTip.Tip="Anpassen">
@@ -3492,7 +3667,7 @@
                                                                Width="18" Height="18" IconBrush="White"/>
                                             </Button>
                                             <Button Classes="gallery-overlay-btn danger"
-                                                    Width="26" Height="26" Padding="0"
+                                                    Width="26" Height="26" Padding="0" CornerRadius="13"
                                                     IsVisible="{Binding CanDeleteFromTile}"
                                                     Click="OnHoverDeleteClick"
                                                     ToolTip.Tip="Löschen">
@@ -3798,10 +3973,11 @@
             </Grid>
         </Border>
 
-        <!-- Höhe wie die Fußzeilen von Editor und Betrachter: dort ergibt sich 40 aus 6 Rand,
-             28 Knopfhöhe, 6 Rand. Eine Fußzeile, die je nach Ansicht anders hoch ist, springt beim
-             Umschalten. -->
-        <Border Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Classes="statusbar window-drag" Height="40" Padding="20,6"
+        <!-- Höhe wie die Fußzeilen von Editor und Betrachter: FP.Footer.Height aus dem Thema
+             (Border.statusbar), Trennlinie eingeschlossen. Eine Fußzeile, die je nach Ansicht
+             anders hoch ist, springt beim Umschalten. Senkrecht polstert das Thema nichts: der
+             Inhalt steht auf der Mitte unter der Trennlinie; hier nur der seitliche Rand. -->
+        <Border Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Classes="statusbar window-drag" Padding="20,0"
                 IsVisible="{Binding ShowFooter}">
             <!-- EINE SPALTE, drei Ausrichtungen. Mit "*,Auto,*" sass die Mitte NICHT in der Mitte:
                  eine Sternspalte wird nie schmaler als ihr Inhalt, und die breitere Seite schob die
@@ -3820,7 +3996,7 @@
                     <!-- Immer bedienbar, auch ohne Auswahl: es bleiben Aktionen, die kein Bild
                          brauchen - neuer Ordner, einfügen, neues Bild, Vollbild. Der Bauplan
                          entscheidet, was davon erscheint. -->
-                    <Button Classes="icon-btn" Width="28" Height="28"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                             Margin="-7,0,0,0"
                             Click="OnGalleryMenuButtonClick"
                             ToolTip.Tip="Menü">
@@ -3829,7 +4005,7 @@
                     </Button>
                     <!-- Wie die Werkzeugleiste im Editor: der Knopf sitzt in der Fusszeile, damit er
                          bei eingeklappter Leiste an derselben Stelle bleibt. -->
-                    <Button Classes="icon-btn" Width="28" Height="28"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                             Margin="11,0,0,0"
                             Command="{Binding ToggleFolderSidebarCommand}"
                             ToolTip.Tip="Seitenleiste ein- oder ausklappen">
@@ -3840,14 +4016,14 @@
                                            Width="18" Height="18" IsVisible="{Binding IsFolderSidebarCollapsed}" />
                         </Panel>
                     </Button>
-                    <Button Classes="icon-btn" Width="28" Height="28"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                             Margin="11,0,0,0"
                             Command="{Binding SelectAllCommand}"
                             ToolTip.Tip="Alle auswählen">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/check.svg"
                                        Width="18" Height="18"/>
                     </Button>
-                    <Button Classes="icon-btn" Width="28" Height="28"
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                             Margin="11,0,0,0"
                             Command="{Binding ClearSelectionCommand}"
                             IsEnabled="{Binding HasSelection}"
@@ -3858,7 +4034,7 @@
                     <!-- Derselbe Schalter wie "Serien und RAW+JPEG stapeln" in den Einstellungen,
                          mit dessen Text: StacksEnabled speichert und meldet den Stand dorthin
                          (SettingsViewModel.SyncGalleryStacks). -->
-                    <ToggleButton Classes="icon-btn" Width="28" Height="28"
+                    <ToggleButton Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                   Margin="11,0,0,0"
                                   IsChecked="{Binding StacksEnabled, Mode=TwoWay}"
                                   ToolTip.Tip="Serien und RAW+JPEG stapeln">
@@ -3871,7 +4047,7 @@
                          ausgeschrieben der Tooltip. Ausgegraut, wo es keinen Ordner gibt.
                          Derselbe Stand wie "Bilder aus Unterordnern zeigen" in den Einstellungen
                          (SettingsViewModel.SyncGalleryIncludeSubfolders). -->
-                    <ToggleButton Classes="icon-btn" Width="28" Height="28"
+                    <ToggleButton Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                   Margin="11,0,0,0"
                                   IsChecked="{Binding IncludeSubfolders, Mode=TwoWay}"
                                   IsEnabled="{Binding CanIncludeSubfolders}"
@@ -3884,7 +4060,7 @@
                          auch er stellt um, was die Ansicht zeigt. Derselbe Stand und derselbe Text
                          wie die Einstellung unter Galerie
                          (SettingsViewModel.GalleryShowCatalogOnlyFolders). -->
-                    <ToggleButton Classes="icon-btn" Width="28" Height="28"
+                    <ToggleButton Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
                                   Margin="11,0,0,0"
                                   IsChecked="{Binding ShowCatalogOnlyFolders, Mode=TwoWay}"
                                   ToolTip.Tip="Ordner auf nicht erreichbaren Laufwerken aus dem Katalog anzeigen">
@@ -3919,24 +4095,27 @@
                      lang (Auswahl, Status, Hintergrundlauf), laege die mittlere sonst auf ihren
                      Nachbarn. Dann geht sie ganz: die Groesse der Kacheln bleibt ueber STRG und
                      Mausrad erreichbar, die Knoepfe links und die Sterne rechts haben keinen
-                     zweiten Weg. Gemessen in GalleryView.UpdateFooterZoomFit. -->
+                     zweiten Weg. Gemessen in GalleryView.UpdateFooterZoomFit.
+                     MINUS UND PLUS sind dieselben Knoepfe wie am Zoomregler des Betrachters und
+                     Editors, Mass fuer Mass (Hoehe 20, Polsterung 4,0,4,2: die 2 unten setzen das
+                     Zeichen optisch auf die Mitte). Wer sie hier aendert, aendert sie dort mit. -->
                 <Panel x:Name="GalleryFooterZoom" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <!-- In der Kartenansicht steht hier die Zoomstufe der Karte statt der Vorschaugröße:
                      derselbe Platz, dieselbe Bedienung, und die Vorschaugröße hat dort keine
                      Wirkung. -->
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center"
                             IsVisible="{Binding IsMapView}">
-                    <Button Classes="ghost" Height="28" MinWidth="24" Padding="6,0,6,2" VerticalContentAlignment="Center" Focusable="False"
+                    <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
                             Command="{Binding MapZoomOutCommand}" ToolTip.Tip="Verkleinern">
                         <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                     </Button>
-                    <icons:RoundSlider Width="200"
+                    <icons:RoundSlider Width="200" Height="{DynamicResource FP.Footer.Control}" MinHeight="0"
                                        Minimum="1"
                                        Maximum="19"
                                        DefaultValue="2"
                                        Value="{Binding MapZoom}"
                                        VerticalAlignment="Center"/>
-                    <Button Classes="ghost" Height="28" MinWidth="24" Padding="6,0,6,2" VerticalContentAlignment="Center" Focusable="False"
+                    <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
                             Command="{Binding MapZoomInCommand}" ToolTip.Tip="Vergrößern">
                         <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                     </Button>
@@ -3944,18 +4123,18 @@
 
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center"
                             IsVisible="{Binding !IsMapView}">
-                    <Button Classes="ghost" Height="28" MinWidth="24" Padding="6,0,6,2" VerticalContentAlignment="Center" Focusable="False"
+                    <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
                             Command="{Binding DecreaseThumbnailSizeCommand}" ToolTip.Tip="Verkleinern">
                         <TextBlock Text="−" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                     </Button>
-                    <icons:RoundSlider Width="200"
+                    <icons:RoundSlider Width="200" Height="{DynamicResource FP.Footer.Control}" MinHeight="0"
                                        Minimum="{x:Static services:AppSettingsService.MinThumbnailSize}"
                                        Maximum="{x:Static services:AppSettingsService.MaxThumbnailSize}"
                                        DefaultValue="260"
                                        Value="{Binding ThumbnailSize}"
                                        DragIncrement="2"
                                        VerticalAlignment="Center"/>
-                    <Button Classes="ghost" Height="28" MinWidth="24" Padding="6,0,6,2" VerticalContentAlignment="Center" Focusable="False"
+                    <Button Classes="ghost" Height="20" Padding="4,0,4,2" VerticalContentAlignment="Center" Focusable="False"
                             Command="{Binding IncreaseThumbnailSizeCommand}" ToolTip.Tip="Vergrößern">
                         <TextBlock Text="+" FontSize="{DynamicResource FP.Glyph.Large}" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center"/>
                     </Button>
@@ -3973,35 +4152,35 @@
                            VerticalAlignment="Center"/>
                     <StackPanel  Orientation="Horizontal" Spacing="1" VerticalAlignment="Center"
                                  IsVisible="{Binding HasSelectedImage}">
-                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="28"
+                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="{DynamicResource FP.Footer.Control}"
                                 Classes.active="{Binding SelectedRating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=1}"
                                 Command="{Binding SetSelectedRatingCommand}" CommandParameter="1">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
                                            Classes="rating-star"
                                            Width="18" Height="18"/>
                         </Button>
-                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="28"
+                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="{DynamicResource FP.Footer.Control}"
                                 Classes.active="{Binding SelectedRating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=2}"
                                 Command="{Binding SetSelectedRatingCommand}" CommandParameter="2">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
                                            Classes="rating-star"
                                            Width="18" Height="18"/>
                         </Button>
-                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="28"
+                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="{DynamicResource FP.Footer.Control}"
                                 Classes.active="{Binding SelectedRating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=3}"
                                 Command="{Binding SetSelectedRatingCommand}" CommandParameter="3">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
                                            Classes="rating-star"
                                            Width="18" Height="18"/>
                         </Button>
-                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="28"
+                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="{DynamicResource FP.Footer.Control}"
                                 Classes.active="{Binding SelectedRating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=4}"
                                 Command="{Binding SetSelectedRatingCommand}" CommandParameter="4">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
                                            Classes="rating-star"
                                            Width="18" Height="18"/>
                         </Button>
-                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="28"
+                        <Button Classes="star-btn" Background="Transparent" BorderThickness="0" Padding="1" Width="22" Height="{DynamicResource FP.Footer.Control}"
                                 Classes.active="{Binding SelectedRating, Converter={StaticResource RatingThresholdConverter}, ConverterParameter=5}"
                                 Command="{Binding SetSelectedRatingCommand}" CommandParameter="5">
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
@@ -4009,7 +4188,7 @@
                                            Width="18" Height="18"/>
                         </Button>
                         <Button Classes="icon-btn beside-stars"
-                                Width="28" Height="28" VerticalAlignment="Center" Margin="4,0,0,0"
+                                Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}" VerticalAlignment="Center" Margin="4,0,0,0"
                                 Command="{Binding ToggleSelectedFavoriteCommand}"
                                 ToolTip.Tip="Favorit">
                             <Grid Width="20" Height="20">

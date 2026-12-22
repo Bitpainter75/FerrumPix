@@ -31,25 +31,50 @@ Namespace Controls
         Private Sub New()
         End Sub
 
-        ''' <summary>Fangbreite eines Griffs, gemessen ab der Rahmenkante nach BEIDEN Seiten.</summary>
+        ''' <summary>Fangbreite eines Zuschneidegriffs in Anzeigepunkten, gemessen ab der Kante, an der
+        ''' er sitzt, nach BEIDEN Seiten. Fest am Bildschirm, unabhaengig von Zoom und Rahmengroesse.</summary>
         Public Const HandleReach As Double = 20
 
-        ''' <summary>Kleinste Kante des Rahmens beim Ziehen.</summary>
-        Public Const MinimumSize As Double = 12
+        ''' <summary>Das Rechteck, an dessen Kanten die Griffe des Zuschneiderahmens sitzen. Bei einem
+        ''' normalen Rahmen ist es der Rahmen selbst. Ist eine Seite am Bildschirm kuerzer als drei
+        ''' Griffbreiten, ruecken die beiden Griffe dieser Achse um den fehlenden Rest symmetrisch nach
+        ''' aussen: der Rahmen bleibt genau (auch bei einem Bildpunkt), die Griffe ueberlappen weder
+        ''' einander noch den Rahmen, und dazwischen bleibt eine Griffbreite als Verschiebezone, die
+        ''' den Rahmen umschliesst. Die Griffe sind unsichtbare Fangzonen; wer ihre Lage braucht
+        ''' (Trefferpruefung, kuenftig eine Zeichnung), nimmt diese eine Funktion.</summary>
+        Public Shared Function HandleFrame(rect As Rect) As Rect
+            Return HandleFrameAround(rect, HandleReach * 3.0)
+        End Function
 
-        ''' <summary>Was ein Druck an <paramref name="point"/> am Rahmen <paramref name="rect"/> fasst.</summary>
+        ''' <summary>Die gemeinsame Rechnung hinter <see cref="HandleFrame"/> und dem Griffrahmen der
+        ''' Objekte im Editor: ist eine Seite kuerzer als <paramref name="minimumSide"/>, wird das
+        ''' Rechteck auf dieser Achse symmetrisch um den Mittelpunkt auf genau diese Laenge erweitert,
+        ''' sonst bleibt es, wie es ist. Der Rahmen selbst bleibt dabei genau; nur die Griffe, die an
+        ''' den Kanten des Ergebnisses sitzen, ruecken nach aussen.</summary>
+        Public Shared Function HandleFrameAround(rect As Rect, minimumSide As Double) As Rect
+            Dim extraX = Math.Max(0, minimumSide - rect.Width) / 2.0
+            Dim extraY = Math.Max(0, minimumSide - rect.Height) / 2.0
+            Return New Rect(rect.Left - extraX, rect.Top - extraY,
+                            rect.Width + extraX * 2.0, rect.Height + extraY * 2.0)
+        End Function
+
+        ''' <summary>Was ein Druck an <paramref name="point"/> am Rahmen <paramref name="rect"/> fasst.
+        ''' Reine Rechnung auf <see cref="HandleFrame"/>; gezogen wird danach immer an der ECHTEN Kante,
+        ''' um den Weg des Zeigers (<see cref="DragRect"/>), so dass ein nach aussen gerueckter Griff
+        ''' dieselbe Kante bewegt.</summary>
         Public Shared Function HitTest(rect As Rect, point As Point) As CropDragMode
-            If rect.Width < 8 OrElse rect.Height < 8 Then Return CropDragMode.None
+            If rect.Width <= 0 OrElse rect.Height <= 0 Then Return CropDragMode.None
+            Dim frame = HandleFrame(rect)
             ' Das Vorab-Tor muss mindestens so weit reichen wie die Griffzone selbst, sonst schneidet
             ' es sie an: mit 18 gegen 20 war ein Punkt 19 px ausserhalb einer Ecke bereits draussen,
             ' obwohl die Eckpruefung darunter ihn angenommen haette.
-            Dim hitRect = rect.Inflate(HandleReach)
+            Dim hitRect = frame.Inflate(HandleReach)
             If Not hitRect.Contains(point) Then Return CropDragMode.None
 
-            Dim nearLeft = Math.Abs(point.X - rect.Left) <= HandleReach
-            Dim nearRight = Math.Abs(point.X - rect.Right) <= HandleReach
-            Dim nearTop = Math.Abs(point.Y - rect.Top) <= HandleReach
-            Dim nearBottom = Math.Abs(point.Y - rect.Bottom) <= HandleReach
+            Dim nearLeft = Math.Abs(point.X - frame.Left) <= HandleReach
+            Dim nearRight = Math.Abs(point.X - frame.Right) <= HandleReach
+            Dim nearTop = Math.Abs(point.Y - frame.Top) <= HandleReach
+            Dim nearBottom = Math.Abs(point.Y - frame.Bottom) <= HandleReach
 
             If nearLeft AndAlso nearTop Then Return CropDragMode.TopLeft
             If nearRight AndAlso nearTop Then Return CropDragMode.TopRight
@@ -59,17 +84,31 @@ Namespace Controls
             If nearRight Then Return CropDragMode.Right
             If nearTop Then Return CropDragMode.Top
             If nearBottom Then Return CropDragMode.Bottom
-            If Not rect.Contains(point) Then Return CropDragMode.None
+            If Not frame.Contains(point) Then Return CropDragMode.None
             Return CropDragMode.Move
+        End Function
+
+        ''' <summary>Ein Bildpunkt des angezeigten Bildes in Punkten der Flaeche, je Achse:
+        ''' <paramref name="imageRect"/> zeigt ein Bild von <paramref name="pixelsX"/> mal
+        ''' <paramref name="pixelsY"/> Bildpunkten. Ohne bekannte Groesse ein Punkt. Die Untergrenze des
+        ''' Rahmens an den Griffen.</summary>
+        Public Shared Function OnePixelOnScreen(imageRect As Rect, pixelsX As Integer, pixelsY As Integer) As Size
+            Return New Size(If(pixelsX > 0, imageRect.Width / pixelsX, 1.0),
+                            If(pixelsY > 0, imageRect.Height / pixelsY, 1.0))
         End Function
 
         ''' <summary>Der Rahmen nach einem Zug um <paramref name="dx"/>, <paramref name="dy"/> an
         ''' <paramref name="mode"/>, ausgehend von <paramref name="initial"/> und begrenzt auf
-        ''' <paramref name="imageRect"/>. Mit <paramref name="keepAspect"/> (SHIFT oder STRG) bleibt das
+        ''' <paramref name="imageRect"/>. Ein Griff laesst mindestens <paramref name="onePixel"/> stehen,
+        ''' einen Bildpunkt in Punkten der Flaeche (<see cref="OnePixelOnScreen"/>), keine feste Zahl von
+        ''' Anzeigepunkten. Mit <paramref name="keepAspect"/> (SHIFT oder STRG) bleibt das
         ''' Seitenverhaeltnis des Ausgangsrechtecks, mit <paramref name="lockedRatio"/> &gt; 0 gilt dieses
         ''' Verhaeltnis fuer jeden Zug. Nicht fuer <see cref="CropDragMode.NewSelection"/>.</summary>
         Public Shared Function DragRect(mode As CropDragMode, initial As Rect, dx As Double, dy As Double, imageRect As Rect,
+                                        onePixel As Size,
                                         Optional keepAspect As Boolean = False, Optional lockedRatio As Double = 0) As Rect
+            Dim minWidth = onePixel.Width
+            Dim minHeight = onePixel.Height
             Dim left = initial.Left
             Dim top = initial.Top
             Dim right = initial.Right
@@ -84,16 +123,16 @@ Namespace Controls
                     right = left + width
                     bottom = top + height
                 Case CropDragMode.Left, CropDragMode.TopLeft, CropDragMode.BottomLeft
-                    left = Math.Max(imageRect.Left, Math.Min(right - MinimumSize, left + dx))
+                    left = Math.Max(imageRect.Left, Math.Min(right - minWidth, left + dx))
                 Case CropDragMode.Right, CropDragMode.TopRight, CropDragMode.BottomRight
-                    right = Math.Min(imageRect.Right, Math.Max(left + MinimumSize, right + dx))
+                    right = Math.Min(imageRect.Right, Math.Max(left + minWidth, right + dx))
             End Select
 
             Select Case mode
                 Case CropDragMode.Top, CropDragMode.TopLeft, CropDragMode.TopRight
-                    top = Math.Max(imageRect.Top, Math.Min(bottom - MinimumSize, top + dy))
+                    top = Math.Max(imageRect.Top, Math.Min(bottom - minHeight, top + dy))
                 Case CropDragMode.Bottom, CropDragMode.BottomLeft, CropDragMode.BottomRight
-                    bottom = Math.Min(imageRect.Bottom, Math.Max(top + MinimumSize, bottom + dy))
+                    bottom = Math.Min(imageRect.Bottom, Math.Max(top + minHeight, bottom + dy))
             End Select
 
             ' Umschalt oder Strg: das Seitenverhaeltnis des Ausgangsrechtecks halten. Erst hier,
@@ -192,7 +231,9 @@ Namespace Controls
                 height = roomY
                 width = height * target
             End If
-            If width < MinimumSize OrElse height < MinimumSize Then Return
+            ' Keine feste Mindestgroesse in Anzeigepunkten: die Untergrenze von einem Bildpunkt
+            ' ziehen DragRect, die Uebergabe ans ViewModel und das ViewModel.
+            If width <= 0 OrElse height <= 0 Then Return
 
             If toLeft Then
                 right = anchorX : left = anchorX - width

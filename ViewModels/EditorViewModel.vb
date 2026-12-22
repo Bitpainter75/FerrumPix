@@ -308,6 +308,9 @@ Namespace ViewModels
         ''' Fassung von Schwarz der Sitzung (ImageAdjustments.BlacksShapeVersion), nach derselben
         ''' Regel; ins Rezept nur mit Schwarz unter 0.
         Private _blacksShapeVersion As Integer = ImageAdjustments.CurrentBlacksShapeVersion
+        ''' Fassung der Belichtung der Sitzung (ImageAdjustments.ExposureShapeVersion), nach derselben
+        ''' Regel; ins Rezept nur mit Belichtung ungleich 0.
+        Private _exposureShapeVersion As Integer = ImageAdjustments.CurrentExposureShapeVersion
         ''' Fassung des Restores der Tonstufe der Sitzung (ImageAdjustments.ToneRestoreVersion), nach
         ''' derselben Regel; ins Rezept nur mit einem Tonregler oder einer Kurve.
         Private _toneRestoreVersion As Integer = ImageAdjustments.CurrentToneRestoreVersion
@@ -1637,22 +1640,21 @@ Namespace ViewModels
         ' Text und Wasserzeichen: ihr Rechteck wird aus dem Text berechnet und soll ihn eng umschließen.
         Private Const MinTextAnnotationWidthPercent As Double = 1.0
         Private Const MinTextAnnotationHeightPercent As Double = 1.0
-        ' Alles Übrige - Formen, Bilder, Pfeile. Die Untergrenze ist ein ANTEIL des Bildes, und genau
-        ' das war das Problem: bei 5%/4% liess sich auf einem 2480x1403-Dokument nichts unter
-        ' 124x56 Bildpunkten anlegen, ein kleines Zeichen oder ein Logo also gar nicht. Sie liegt
-        ' jetzt bei denselben 1% wie beim Text; ein Grund, warum ausgerechnet eine Form nicht so
-        ' klein werden darf wie ein Wort, war nicht zu finden.
+        ' Alles Übrige - Formen, Bilder, Pfeile: EIN BILDPUNKT je Achse, wie bei Auswahl und
+        ' Zuschneiderahmen. Ein ANTEIL des Bildes taugte als Untergrenze nicht: mit 1% blieb der
+        ' Rahmen einer herausgehobenen Auswahl auf einem 2700 Punkte breiten Foto bei 27 Bildpunkten
+        ' stehen, so schmal man ihn auch zog, und ein feiner Strich oder ein Logo von wenigen Punkten
+        ' war nicht zu machen. Damit die Griffe eines so kleinen Rahmens greifbar bleiben, ruecken
+        ' sie in der Ansicht nach aussen (ObjectHandleFrame in EditorView.axaml.vb).
         '
         ' NICHT bei null: ein Objekt ohne Ausdehnung ist auf der Bühne weder zu sehen noch zu
         ' greifen und liesse sich nur über das Ebenenpanel zurückholen.
-        '
-        ' Der QR-Code hat eine eigene Untergrenze, aber keine grössere: er ist QUADRATISCH, und
-        ' deshalb gehört sie an die Kante statt an zwei Prozentwerte, die sich auf verschieden
-        ' lange Bildkanten beziehen. Sie rechnet mit denselben 1% - siehe MinQrSidePixels in
-        ' EditorViewModelObjects.vb, dort steht auch, warum die Lesbarkeit nicht die Anwendung
-        ' entscheidet.
-        Private Const MinShapeAnnotationWidthPercent As Double = 1.0
-        Private Const MinShapeAnnotationHeightPercent As Double = 1.0
+        Private Const MinShapeAnnotationSidePixels As Double = 1.0
+        ' Der QR-Code hat eine eigene Untergrenze: er ist QUADRATISCH, und deshalb gehört sie an die
+        ' Kante statt an zwei Prozentwerte, die sich auf verschieden lange Bildkanten beziehen. Ein
+        ' Prozent der kürzeren Bildkante - siehe MinQrSidePixels in EditorViewModelObjects.vb, dort
+        ' steht auch, warum die Lesbarkeit nicht die Anwendung entscheidet.
+        Private Const MinQrSidePercent As Double = 1.0
         ''' <summary>Die dickste Kontur, in Bildpunkten. Muss zu den beiden Bedienelementen im
         ''' Objektpanel passen - laufen sie auseinander, klemmt das eine bei einem Wert, den das
         ''' andere noch hergibt.</summary>
@@ -2728,10 +2730,13 @@ Namespace ViewModels
             ' auf das ihre Regler wirken, nicht das Negativ.
             Dim current = GetCurrentAdjustments()
             ' Mit der ISO der Aufnahme: bei hoher ISO hellt die Automatik weniger auf und laesst
-            ' die Lichtfarbe eher stehen (ImageProcessor.AutoNoiseFactor).
+            ' die Lichtfarbe eher stehen (ImageProcessor.AutoNoiseFactor). Mit der Fassung der
+            ' Belichtung der Sitzung: mit ihr rechnet das Rezept die gesetzte Belichtung, auch wenn sie
+            ' gerade auf 0 steht und das Rezept die Fassung deshalb nicht traegt.
             Dim measured = If(source Is Nothing, Nothing,
                               ImageProcessor.AnalyzeAutoAdjustments(source, current, current.ChainExposureInRawStage(),
-                                                                    ImageProcessor.AutoIsoOf(_currentImagePath)))
+                                                                    ImageProcessor.AutoIsoOf(_currentImagePath),
+                                                                    _exposureShapeVersion))
             If measured Is Nothing OrElse Not measured.HasMeasurement Then
                 StatusText = LocalizationService.T("Das Bild konnte nicht analysiert werden")
                 Return
@@ -14176,13 +14181,26 @@ Namespace ViewModels
         ''' wie ein Pinselstrich in ihr Bild geht (<see cref="AddBrushStroke"/>). Vorher löschte die
         ''' Entf-Taste in diesem Fall die ganze Ebene (Nutzerbefund).</summary>
         Public Sub EraseSelection()
-            If Not CanUsePixelTools Then Return
-            If Not HasPixelSelectionScope Then Return
-            If TryEraseSelectionFromImageAnnotation() Then Return
-            If Not _workingImage.IsInitialized Then Return
+            EraseSelectionCore(Nothing)
+        End Sub
+
+        ''' <summary>Der Weg hinter <see cref="EraseSelection"/>, auch für das Herausheben beim
+        ''' Verschieben (<see cref="BeginSelectionContentMove"/>).
+        '''
+        ''' <paramref name="liftEntry"/>: der Schritt, den das Herausheben schon abgelegt hat. Dann
+        ''' entsteht hier KEIN eigener Schritt, der Pixel-Patch des Arbeitsbilds hängt an diesem, und
+        ''' ein Rückgängig nimmt Ebene und Loch zusammen zurück.
+        '''
+        ''' Das Loch ist immer durchsichtig, im Arbeitsbild wie im Bild einer Ebene. False heißt: es
+        ''' wurde nichts eingereiht.</summary>
+        Private Function EraseSelectionCore(liftEntry As UndoEntry) As Boolean
+            If Not CanUsePixelTools Then Return False
+            If Not HasPixelSelectionScope Then Return False
+            If TryEraseSelectionFromImageAnnotation(captureUndo:=liftEntry Is Nothing) Then Return True
+            If Not _workingImage.IsInitialized Then Return False
             Dim baseW = GetBaseWidth()
             Dim baseH = GetBaseHeight()
-            If baseW <= 0 OrElse baseH <= 0 Then Return
+            If baseW <= 0 OrElse baseH <= 0 Then Return False
 
             ' Die Deckung entsteht HIER, auf dem UI-Faden: der Commit unten läuft im Hintergrund und
             ' darf den Auswahlzustand nicht anfassen. Das Rechteck kommt beschnitten zurück, also
@@ -14192,11 +14210,14 @@ Namespace ViewModels
             Dim coverage = BuildSelectionCoverageForWorkingRect(rect, anyCoverage)
             If coverage Is Nothing OrElse Not anyCoverage OrElse rect.Width <= 0 OrElse rect.Height <= 0 Then
                 coverage?.Dispose()
-                Return
+                Return False
             End If
 
-            PushUndo()
-            Dim undoEntry = _lastPushedUndoEntry
+            Dim undoEntry = liftEntry
+            If undoEntry Is Nothing Then
+                PushUndo()
+                undoEntry = _lastPushedUndoEntry
+            End If
             Dim eraseRect = rect
             _hasChanges = True
             RaiseResetButtonStateChanged()
@@ -14230,10 +14251,11 @@ Namespace ViewModels
                     If undoEntry IsNot Nothing Then undoEntry.Patch = patch
                     ' Unter den gelöschten Pixeln liegt jetzt der Transparenz-Hintergrund.
                     Me.RaisePropertyChanged(NameOf(TransparencyBackgroundBrush))
-                    NameHistoryStep(LocalizationService.T("Auswahl gelöscht"))
+                    If liftEntry Is Nothing Then NameHistoryStep(LocalizationService.T("Auswahl gelöscht"))
                     SchedulePreviewUpdate()
                 End Sub)
-        End Sub
+            Return True
+        End Function
 
         ''' <summary>Verwirft die aktive Auswahl beim Anwenden von Geometrie (Crop/Resize/Canvas/Transform):
         ''' die Auswahlmaske liegt im Basisbild-Raum und würde danach nicht mehr zum Bild passen - der
@@ -14926,11 +14948,23 @@ Namespace ViewModels
         ''' aber aus der Quelldatei ermittelt (siehe AddImageAnnotationAt).
         ''' <param name="label">Name in der Ebenenliste; ohne Angabe "Auswahl N". Der G'MIC-Rundweg
         ''' legt sein Ergebnis auf demselben Weg ab und nennt es nach dem Programm.</param>
+        ''' <param name="liftsSelection">Der Inhalt einer Auswahl wird beim Verschieben zur Ebene
+        ''' (<see cref="BeginSelectionContentMove"/>): dann gehört die Ebene zu einem Schritt, den der
+        ''' Aufrufer schon abgelegt hat, die Auswahl wandert mit ihr weiter, und das Werkzeug bleibt
+        ''' stehen.</param>
+        ''' <param name="storedPlacement">Lage der neuen Ebene im Quellraum samt Drehung und
+        ''' Spiegelung; ersetzt das Rechteck aus den Prozentwerten. Für einen Schnitt im Raster einer
+        ''' skalierten oder gedrehten Ebene (<see cref="PrepareLayerContentCut"/>): die neue Ebene
+        ''' trägt deren Bildpunkte unverändert und dieselbe Abbildung.</param>
         Private Sub AddSelectionImageAnnotationAt(imagePath As String, xPercent As Double, yPercent As Double, widthPercent As Double, heightPercent As Double,
-                                                  Optional label As String = Nothing)
+                                                  Optional label As String = Nothing,
+                                                  Optional liftsSelection As Boolean = False,
+                                                  Optional storedPlacement As AnnotationPlacement = Nothing)
             If String.IsNullOrWhiteSpace(imagePath) Then Return
-            PushUndo()
-            ClearSelectionForNewLayer()
+            If Not liftsSelection Then
+                PushUndo()
+                ClearSelectionForNewLayer()
+            End If
             ' Eine Auswahl-Kopie ist ein reiner Pixelausschnitt: sie entsteht nie ueber ein scharfgestelltes
             ' Werkzeug, darf also keine Kontur/keinen Mischmodus aus den Puffern eines anderen Objekts erben.
             ResetAnnotationBuffersToImageDefaults()
@@ -14959,9 +14993,10 @@ Namespace ViewModels
                 .FlipVertical = DisplayAnnotationFlipVerticalToStored("SelectionImage", "", False),
                 .IsVisible = _annotationIsVisible
             }
+            storedPlacement?.ApplyTo(annotation)
             HardenAnnotationBuffersForNewObject()
             _annotations.Add(annotation)
-            CurrentTool = EditorTool.Move
+            If Not liftsSelection Then CurrentTool = EditorTool.Move
             SelectedAnnotationIndex = _annotations.Count - 1
             RaiseResetButtonStateChanged()
             RefreshPreviewImmediately()
@@ -18949,14 +18984,15 @@ Namespace ViewModels
                 ' Solange ein Region-Commit in der Hintergrund-Queue läuft, ist Undo gesperrt:
                 ' der Undo-Eintrag des laufenden Zugs hat seinen Pixel-Patch noch nicht - ein
                 ' Undo JETZT stellte nur die Regler zurück, die Pixel kämen danach trotzdem an
-                ' (keine Aktionen, solange das Bild nicht final ist).
-                Return _undoStack.Count > 0 AndAlso _pendingWorkingCommits = 0
+                ' (keine Aktionen, solange das Bild nicht final ist). Dasselbe fuer ein Loch in
+                ' einer Bildebene und den Ausschnitt beim Herausheben (HistoryWaitsForPendingWork).
+                Return _undoStack.Count > 0 AndAlso Not HistoryWaitsForPendingWork()
             End Get
         End Property
 
         Public ReadOnly Property CanRedo As Boolean
             Get
-                Return _redoStack.Count > 0 AndAlso _pendingWorkingCommits = 0
+                Return _redoStack.Count > 0 AndAlso Not HistoryWaitsForPendingWork()
             End Get
         End Property
 
@@ -24335,6 +24371,9 @@ Namespace ViewModels
             ' entsteht VOR der ersten Änderung, danach ist das Aufzeichnen bis zum Loslassen still.
             PushUndo(SelectedObjectKindLabel() & ": " & LocalizationService.T(handle))
             _suppressUndoCapture = True
+            ' Nach dem Schnappschuss: liegt die Auswahl noch auf der eben herausgehobenen Ebene,
+            ' wandert sie mit dem Zug mit. Umgerechnet wird beim Loslassen, im selben Schritt.
+            ArmLiftedSelectionFollowForFrameEdit()
             _groupDragRotationTotal = 0
             ' Startbox merken, sobald IRGENDEINE Maske mitwandern muss - die einer mitmarkierten
             ' Korrektur wie die Ebenenmaske eines einzelnen Objekts.
@@ -24496,6 +24535,9 @@ Namespace ViewModels
             For Each a In _annotations
                 If a IsNot Nothing Then a.MaskAnchor = Nothing
             Next
+            ' Die Auswahl der herausgehobenen Ebene folgt ihr, solange das Aufzeichnen noch still
+            ' ist: sie gehoert zum Schritt des Zuges.
+            FinishLiftedSelectionFollowForFrameEdit()
             LogMaskFollowState("dragEnde")
             ' Das beim Zug aufgeschobene volle Laden des Objektpanels (AfterGroupTransform).
             If _annotationPanelReloadPending Then
@@ -27663,6 +27705,7 @@ Namespace ViewModels
                 .WhitesShapeVersion = If(CSng(_whites) <> 0.0F, _whitesShapeVersion, 0),
                 .Blacks = CSng(_blacks),
                 .BlacksShapeVersion = If(CSng(_blacks) < 0.0F, _blacksShapeVersion, 0),
+                .ExposureShapeVersion = If(CSng(_exposure) <> 0.0F, _exposureShapeVersion, 0),
                 .Temperature = CSng(_temperature),
                 .Tint = CSng(_tint),
                 .WhiteBalanceModel = _whiteBalanceModel,
@@ -28283,7 +28326,7 @@ Namespace ViewModels
         Public Sub JumpToHistoryStep(target As Integer)
             If target < 0 Then Return
             ' Waehrend ein Region-Commit laeuft, sind beide Richtungen gesperrt (siehe CanUndo).
-            If _pendingWorkingCommits > 0 Then Return
+            If HistoryWaitsForPendingWork() Then Return
             ' JEDER SCHRITT BAUT DIE LISTE NEU AUF und meldet dabei den neuen Stand. Die Liste in der
             ' Ansicht schreibt ihre Auswahl zurueck, und das landete mitten im laufenden Sprung
             ' wieder hier - ein Sprung ueber drei Schritte rief sich selbst dreimal. Das Ergebnis
@@ -28883,7 +28926,7 @@ Namespace ViewModels
             EndSliderUndoGesture()
             EndPresetAmount()
             ' Auch Tastatur-Pfade (Strg+Z) respektieren die Commit-Sperre - siehe CanUndo.
-            If _undoStack.Count = 0 OrElse _pendingWorkingCommits > 0 Then Return
+            If _undoStack.Count = 0 OrElse HistoryWaitsForPendingWork() Then Return
             CommitSelectionAdjustModeToModel()
             ResetUndoCapture()
             _lastPushedUndoEntry = Nothing
@@ -29143,7 +29186,7 @@ Namespace ViewModels
         Private Sub RedoAction()
             EndSliderUndoGesture()
             EndPresetAmount()
-            If _redoStack.Count = 0 OrElse _pendingWorkingCommits > 0 Then Return
+            If _redoStack.Count = 0 OrElse HistoryWaitsForPendingWork() Then Return
             CommitSelectionAdjustModeToModel()
             ResetUndoCapture()
             _lastPushedUndoEntry = Nothing
@@ -29346,6 +29389,9 @@ Namespace ViewModels
             ' Ebenso die Fassung von Schwarz.
             Dim loadedBlacksShape = ImageAdjustments.BlacksShapeVersionOfImage(adj)
             If loadedBlacksShape.HasValue Then _blacksShapeVersion = loadedBlacksShape.Value
+            ' Ebenso die Fassung der Belichtung.
+            Dim loadedExposureShape = ImageAdjustments.ExposureShapeVersionOfImage(adj)
+            If loadedExposureShape.HasValue Then _exposureShapeVersion = loadedExposureShape.Value
             ' Ebenso die Fassung des Restores der Tonstufe.
             Dim loadedToneRestore = ImageAdjustments.ToneRestoreVersionOfImage(adj)
             If loadedToneRestore.HasValue Then _toneRestoreVersion = loadedToneRestore.Value
@@ -30127,6 +30173,7 @@ Namespace ViewModels
             _midtonesVersion = ImageAdjustments.CurrentMidtonesVersion
             _whitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
             _blacksShapeVersion = ImageAdjustments.CurrentBlacksShapeVersion
+            _exposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
             _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
             _mixerVersion = ImageAdjustments.CurrentMixerVersion
             _addNoise = 0
@@ -34184,6 +34231,10 @@ Namespace ViewModels
             Dim maskOldW = CDbl(a.WidthPixels), maskOldH = CDbl(a.HeightPixels)
             Dim maskOldRot = CDbl(a.RotationDegrees)
             Dim maskOldFlipH = a.FlipHorizontal, maskOldFlipV = a.FlipVertical
+            ' Ebenso fuer die Auswahl einer herausgehobenen Ebene: liegt sie VOR dieser Aenderung
+            ' noch auf ihr, folgt sie der neuen Lage (Zahlenfelder des Panels, Ausrichten).
+            Dim liftFollowFrom As LiftedLayerFrame? = Nothing
+            If geometrieFrei Then liftFollowFrom = LiftedSelectionFollowStart(a)
             ' Der Anker, der GLEICH gilt - nicht der, der noch am Objekt steht. Er entscheidet mit,
             ' ob die Bilddrehung aus dem Anzeigewinkel herausgerechnet wird, und wird zwei Zeilen
             ' weiter unten ohnehin geschrieben.
@@ -34213,6 +34264,7 @@ Namespace ViewModels
                 ApplyObjectMaskGeometryDelta(a, maskOldX, maskOldY, maskOldW, maskOldH,
                                              maskOldRot, maskOldFlipH, maskOldFlipV)
             End If
+            If liftFollowFrom.HasValue Then FollowLiftedSelectionAfterPanelEdit(liftFollowFrom.Value)
             a.FillKind = _annotationFillKind
             a.TextPathKind = _annotationTextPathKind
             a.TextPathInverted = _annotationTextPathInverted
@@ -36006,6 +36058,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                 ' Und die Fassung von Schwarz, unten nach Schwarz.
                 If p.Name = NameOf(ImageAdjustments.BlacksShapeVersion) Then Continue For
+                ' Und die Fassung der Belichtung, unten nach der Belichtung.
+                If p.Name = NameOf(ImageAdjustments.ExposureShapeVersion) Then Continue For
                 ' Und die Fassung des Restores der Tonstufe, unten nach den Tonreglern und Kurven.
                 If p.Name = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                 ' Und die Fassung des Farbmischers, unten nach seinen Baendern.
@@ -36105,6 +36159,14 @@ Namespace ViewModels
                 result.BlacksShapeVersion = after.BlacksShapeVersion
             Else
                 result.BlacksShapeVersion = ImageAdjustments.BlacksShapeVersionOnOpen(before)
+            End If
+            ' Die Fassung der Belichtung nach derselben Regel.
+            If Not result.ExposureShapeMatters() Then
+                result.ExposureShapeVersion = 0
+            ElseIf after.ExposureShapeMatters() AndAlso k > 0.005 Then
+                result.ExposureShapeVersion = after.ExposureShapeVersion
+            Else
+                result.ExposureShapeVersion = ImageAdjustments.ExposureShapeVersionOnOpen(before)
             End If
             ' Die Fassung des Restores der Tonstufe nach derselben Regel.
             If Not result.ToneRestoreMatters() Then
@@ -36341,6 +36403,8 @@ Namespace ViewModels
             If look.Whites <> 0 Then _whitesShapeVersion = ImageAdjustments.WhitesShapeVersionOnOpen(look)
             ' Ebenso die Fassung von Schwarz, wenn der Look Schwarz setzt.
             If look.Blacks <> 0 Then _blacksShapeVersion = ImageAdjustments.BlacksShapeVersionOnOpen(look)
+            ' Ebenso die Fassung der Belichtung, wenn der Look die Belichtung setzt.
+            If look.Exposure <> 0 Then _exposureShapeVersion = ImageAdjustments.ExposureShapeVersionOnOpen(look)
             ' Ebenso die Fassung des Restores der Tonstufe, wenn der Look einen Tonregler oder eine
             ' Kurve setzt.
             If ImageAdjustments.SetsToneRestoreSlider(look, New ImageAdjustments()) Then

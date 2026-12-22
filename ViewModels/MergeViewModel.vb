@@ -1191,6 +1191,14 @@ Namespace ViewModels
             Return (rect.X1 - rect.X0, rect.Y1 - rect.Y0)
         End Function
 
+        ''' <summary>Breite und Hoehe des Bildes in vollen Punkten, auf dem der Rahmen des offenen Werkzeugs
+        ''' liegt: das Ergebnis beim Zuschnitt, die Bezugsaufnahme beim Bereich fuer die Ausrichtung.
+        ''' Daraus rechnet die Buehne einen Bildpunkt als Untergrenze des Rahmens.</summary>
+        Friend Function ActiveFramePixelSize() As (Width As Integer, Height As Integer)
+            If IsAlignmentRegionToolActive Then Return ReferencePixelSize()
+            Return (_resultPixelWidth, _resultPixelHeight)
+        End Function
+
         ''' <summary>Breite und Hoehe der Bezugsaufnahme in vollen Punkten (aus den Quellen).</summary>
         Private Function ReferencePixelSize() As (Width As Integer, Height As Integer)
             Dim source = Rows.FirstOrDefault(Function(r) r.IsReference)?.Source

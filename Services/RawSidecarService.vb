@@ -232,6 +232,10 @@ Namespace Services
         ''' und Schwarz nach unten saettigte danach wieder an der Mindeststeigung der Tontabelle.
         ''' Gespeichert wird es nur mit Schwarz unter 0.
         '''
+        ''' ExposureShapeVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
+        ''' und die Belichtung eines fertigen Bildes rechnete danach wieder mit der alten Schulter.
+        ''' Gespeichert wird es nur mit Belichtung ungleich 0.
+        '''
         ''' HighlightColorVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und die RAW entwickelte danach ohne Kanalzug und gemeinsame Schulter. Es steht mit 1
         ''' in jedem Rezept einer RAW, das von den Startwerten ab diesem Stand ausging; solche
@@ -269,7 +273,7 @@ Namespace Services
         ''' WhiteBalanceBakedGains: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und ein eigener Weissabgleich an Sonys Groessen M und S kaeme danach ohne die
         ''' Helligkeit von Weissabgleich Modell 5. Es steht nur in Rezepten solcher Dateien.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains"}
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -759,6 +763,7 @@ Namespace Services
             Dim asObject = TryCast(node, System.Text.Json.Nodes.JsonObject)
             If asObject IsNot Nothing Then
                 For Each pair In asObject
+                    If NestedOnlyFieldSinceFloor(pair.Key, pair.Value) Then Return True
                     Dim neutral As System.Text.Json.Nodes.JsonNode = Nothing
                     If RecipeFieldsSinceFloor.Contains(pair.Key, StringComparer.OrdinalIgnoreCase) AndAlso
                        known.TryGetValue(pair.Key, neutral) AndAlso
@@ -774,6 +779,24 @@ Namespace Services
                 Next
             End If
             Return False
+        End Function
+
+        ''' <summary>Felder nach der Schwelle, die es nur TIEFER im Rezept gibt, nicht auf der obersten
+        ''' Ebene, und die deshalb keinen Wert in einem neuen Rezept haben, mit dem sie sich vergleichen
+        ''' liessen. Gesetzt (ungleich 0) zaehlen sie.
+        '''
+        ''' RefinementVersion (ObjectWarp, eine Verzerrung des Bildes oder eines Objekts): oertlich
+        ''' verfeinerte Maschen des Verfluessigens fuer kleine Pinsel. Eine aeltere Fassung kennt sie
+        ''' nicht, zeichnete die Verzerrung ohne sie und verloere sie beim naechsten Stern.</summary>
+        Friend Shared ReadOnly NestedRecipeFieldsSinceFloor As String() = {"RefinementVersion"}
+
+        Private Shared Function NestedOnlyFieldSinceFloor(key As String, value As System.Text.Json.Nodes.JsonNode) As Boolean
+            If Not NestedRecipeFieldsSinceFloor.Contains(key, StringComparer.OrdinalIgnoreCase) Then Return False
+            Dim asValue = TryCast(value, System.Text.Json.Nodes.JsonValue)
+            If asValue Is Nothing Then Return value IsNot Nothing
+            Dim number As Double
+            If asValue.TryGetValue(number) Then Return number <> 0
+            Return True
         End Function
 
         ''' <summary>Die Felder, die diese Fassung schreibt, mit ihrem Wert in einem neuen Rezept.
@@ -1252,8 +1275,9 @@ Namespace Services
         ' nimmt die Begleitdateien mit, und zwar ALLE drei: die eigene .fpxmp, die fremde XMP in der
         ' angehaengten Form ("foto.cr2.xmp") und in der ersetzten Form ("foto.xmp"). Frueher ging
         ' nur die .fpxmp mit; Bewertung, Stichwoerter und eine fremde Entwicklung blieben am alten
-        ' Ort liegen und wurden am neuen nicht mehr gefunden. Dazu kommen die .fpdnz und die
-        ' .rrdata eines anderen Entwicklers samt ihren virtuellen Kopien (CarryRrdataFiles).
+        ' Ort liegen und wurden am neuen nicht mehr gefunden. Dazu kommen die .fpdnz, die
+        ' .rrdata eines anderen Entwicklers samt ihren virtuellen Kopien (CarryRrdataFiles) und die
+        ' Duplikate aus darktable samt .dtdata (CarryDarktableFiles).
         '
         ' Die fremde XMP zaehlt in jeder Schreibweise der Endung ("foto.cr2.XMP", "foto.Xmp"), nur
         ' der Name davor muss gleich sein (XmpSidecarService.ExistingXmpPath). Sie wandert unter der
@@ -1284,6 +1308,7 @@ Namespace Services
             CarryModelDenoiseFile(sourcePath, targetPath, moveFile:=True, failed:=failed)
             CarryXmpCompanions(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             CarryRrdataFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
+            CarryDarktableFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             CarryStemFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             Return failed
         End Function
@@ -1302,6 +1327,7 @@ Namespace Services
             CarryModelDenoiseFile(sourcePath, targetPath, moveFile:=False, failed:=failed)
             CarryXmpCompanions(sourcePath, targetPath, moveFiles:=False, failed:=failed)
             CarryRrdataFiles(sourcePath, targetPath, moveFiles:=False, failed:=failed)
+            CarryDarktableFiles(sourcePath, targetPath, moveFiles:=False, failed:=failed)
             CarryStemFiles(sourcePath, targetPath, moveFiles:=False, failed:=failed)
             Return failed
         End Function
@@ -1455,7 +1481,105 @@ Namespace Services
                     listing = StemListing.Read(folder)
                     scope.TargetListings(folder) = listing
                 End If
-                Return RrdataSidecarService.ExistingFor(imagePath, listing.Files)
+                Return RrdataSidecarService.ExistingFor(imagePath, listing.RrdataCandidates(Path.GetFileName(imagePath)))
+            End SyncLock
+        End Function
+
+        ''' <summary>Die Duplikate aus darktable gehen mit wie die virtuellen Kopien der .rrdata: jede
+        ''' nummerierte XMP und .dtdata des Bildes und seine .dtdata der Version 0
+        ''' (<see cref="DarktableDuplicateService"/>), am neuen Bild unter neuem Stamm mit derselben
+        ''' Nummer. Nichts wird ueberschrieben: eine nummerierte XMP am Ziel in jeder Schreibweise
+        ''' (<see cref="CarryOne"/>) oder eine .dtdata am Ziel laesst die Quelle stehen und wird
+        ''' gemeldet, ausser sie ist bytegleich. Ebenso, wenn am Ziel ein echtes Bild dieses Namens
+        ''' liegt ("neu_01.cr2"): die Datei hiesse dort wie seine eigene XMP. Bewegt wird nur die
+        ''' Datei, gelesen wird sie nicht.</summary>
+        Private Shared Sub CarryDarktableFiles(sourcePath As String, targetPath As String, moveFiles As Boolean,
+                                               failed As List(Of String))
+            Dim companions As List(Of String)
+            Try
+                companions = ExistingDarktableFiles(sourcePath)
+            Catch ex As Exception
+                ' Ordner nicht lesbar: ob eines daliegt, laesst sich nicht sagen, also gemeldet.
+                DiagnosticLogService.LogException("Sidecar.CarryDarktable", ex)
+                failed.Add(Path.Combine(If(Path.GetDirectoryName(sourcePath), ""),
+                                        Path.GetFileNameWithoutExtension(sourcePath) & "_NN" & Path.GetExtension(sourcePath) & ".xmp"))
+                Return
+            End Try
+            For Each companion In companions
+                Try
+                    Dim target = DarktableDuplicateService.RenamedFor(companion, sourcePath, targetPath)
+                    If target Is Nothing Then
+                        DiagnosticLogService.LogAlways("Sidecar.Accompany",
+                            $"Duplikat nicht mitgenommen, das Ziel hat keine Endung: {Path.GetFileName(companion)}")
+                        failed.Add(companion)
+                        Continue For
+                    End If
+                    If String.Equals(companion, target, PathIdentity.Comparison) Then Continue For
+                    Dim realTarget = DarktableDuplicateService.RealImageFor(target, targetPath)
+                    If realTarget IsNot Nothing AndAlso DarktableDuplicateService.ImageExists(realTarget) Then
+                        DiagnosticLogService.LogAlways("Sidecar.Accompany",
+                            $"Duplikat nicht mitgenommen, am Ziel liegt das Bild {Path.GetFileName(realTarget)}")
+                        failed.Add(companion)
+                        Continue For
+                    End If
+                    If companion.EndsWith(".xmp", StringComparison.OrdinalIgnoreCase) Then
+                        ' Meldet selbst, was nicht mitkam.
+                        CarryOne(companion, target, moveFiles, removeSourceIfSame:=moveFiles, failed:=failed)
+                    Else
+                        CarryDataFile(companion, target, moveFiles, failed)
+                    End If
+                    If moveFiles AndAlso Not File.Exists(companion) Then NoteInBatch(companion, added:=False)
+                    If File.Exists(target) Then NoteInBatch(target, added:=True)
+                Catch ex As FileNotFoundException
+                    ' Inzwischen von aussen entfernt: dann gibt es nichts mitzunehmen.
+                    NoteInBatch(companion, added:=False)
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Sidecar.CarryDarktable", ex)
+                    failed.Add(companion)
+                End Try
+            Next
+        End Sub
+
+        ''' <summary>Eine .dtdata ans Ziel. Liegt dort schon eine, bleibt sie: ist sie bytegleich,
+        ''' ist nichts zu tun (beim Verschieben geht die Quelle), sonst wird die Quelle gemeldet.
+        ''' Andere Fehler fliegen weiter.</summary>
+        Private Shared Sub CarryDataFile(source As String, target As String, moveFile As Boolean, failed As List(Of String))
+            If CompanionExists(target) Then
+                If Not File.ReadAllBytes(source).AsSpan().SequenceEqual(File.ReadAllBytes(target)) Then
+                    DiagnosticLogService.LogAlways("Sidecar.Accompany",
+                        $"Begleitdatei am Ziel vorhanden, nicht ueberschrieben: {Path.GetFileName(target)}")
+                    failed.Add(source)
+                    Return
+                End If
+                If moveFile Then File.Delete(source)
+                Return
+            End If
+            StagedFileTransfer.CarryFile(source, target, moveFile)
+        End Sub
+
+        ''' <summary>Die Beistelldateien der Duplikate aus darktable zu diesem Bild, wie sie daliegen
+        ''' (<see cref="DarktableDuplicateService.ExistingFor"/>). Im Stapel aus der Liste des Ordners,
+        ''' sonst aus einer Aufzaehlung der Dateien, die mit dem Stamm beginnen. Ist der Ordner nicht
+        ''' lesbar, fliegt die Ausnahme weiter; die Aufrufer melden die Datei dann.</summary>
+        Friend Shared Function ExistingDarktableFiles(imagePath As String) As List(Of String)
+            Dim folder = Path.GetDirectoryName(imagePath)
+            Dim stem = Path.GetFileNameWithoutExtension(imagePath)
+            If String.IsNullOrEmpty(folder) OrElse String.IsNullOrEmpty(stem) Then Return New List(Of String)()
+            Dim scope = _currentStemScope.Value
+            If scope Is Nothing Then
+                Return DarktableDuplicateService.ExistingFor(imagePath, Directory.EnumerateFiles(folder, stem & "*"))
+            End If
+            SyncLock scope.TargetListings
+                Dim listing As StemListing = Nothing
+                If Not scope.TargetListings.TryGetValue(folder, listing) OrElse listing.IsStale Then
+                    listing = StemListing.Read(folder)
+                    scope.TargetListings(folder) = listing
+                End If
+                ' Nachgeschlagen statt durchgegangen: je Bild nur die Dateien, die nach dem Namen in
+                ' Frage kommen, und die Frage nach dem echten Bild ueber den Stamm.
+                Dim folderListing = listing
+                Return DarktableDuplicateService.ExistingAmong(imagePath, folderListing.DarktableCandidates(stem),
+                                                               Function(realImage) folderListing.HasImageNamed(realImage))
             End SyncLock
         End Function
 
@@ -1546,6 +1670,15 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("Sidecar.AccompanyDelete", ex)
                 failed.Add(RrdataSidecarService.PathFor(rawPath))
+            End Try
+            ' Die Duplikate aus darktable samt .dtdata: ohne das Bild nutzlos, darktable selbst raeumt
+            ' sie beim Loeschen des Bildes ebenso mit weg. Wie die .xmp in den Papierkorb oder weg.
+            Try
+                companions.AddRange(ExistingDarktableFiles(rawPath))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Sidecar.AccompanyDelete", ex)
+                failed.Add(Path.Combine(If(Path.GetDirectoryName(rawPath), ""),
+                                        Path.GetFileNameWithoutExtension(rawPath) & "_NN" & Path.GetExtension(rawPath) & ".xmp"))
             End Try
             ' Die Bearbeitungsliste eines Telefons und die ausgelagerten Masken, nach der Regel der
             ' Stamm-XMP: sie gehen erst mit der letzten Datei ihres Stamms (beim Live Photo mit Bild
@@ -1734,6 +1867,19 @@ Namespace Services
             If Not File.Exists(targetPath) AndAlso Not String.Equals(sourcePath, targetPath, PathIdentity.Comparison) Then
                 Dim targetAppended = XmpSidecarService.ExistingXmpPath(targetPath & ".xmp", strict:=False)
                 If targetAppended IsNot Nothing Then Return targetAppended
+                ' Ebenso ein verwaistes Duplikat aus darktable ("neu_01.cr2.xmp" ohne "neu.cr2"):
+                ' darktable hielte es danach fuer ein Duplikat des neuen Bildes. Was der Quelle selbst
+                ' gehoert (ein Umbenennen nur der Schreibweise), geht ohnehin mit und zaehlt nicht.
+                Try
+                    Dim targetFolder = Path.GetDirectoryName(targetPath)
+                    Dim orphan = If(String.IsNullOrEmpty(targetFolder) OrElse Not Directory.Exists(targetFolder), Nothing,
+                                    ExistingDarktableFiles(targetPath).
+                                        FirstOrDefault(Function(f) DarktableDuplicateService.VersionPart(f, sourcePath) Is Nothing))
+                    If orphan IsNot Nothing Then Return orphan
+                Catch ex As Exception
+                    ' Zielordner nicht lesbar: dann scheitert der Vorgang ohnehin am Ziel selbst.
+                    DiagnosticLogService.LogException("Sidecar.UnrelatedTargetSidecar", ex)
+                End Try
             End If
             Dim sourceStem = StemXmpPathFor(sourcePath)
             Dim targetStem = StemXmpPathFor(targetPath)
@@ -1922,6 +2068,13 @@ Namespace Services
             Private ReadOnly _byStem As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
             ''' Alle Dateien des Ordners, fuer die Frage, ob eine bestimmte da ist.
             Private ReadOnly _all As New HashSet(Of String)(PathIdentity.Comparer)
+            ''' Stamm eines Bildes -> nummerierte XMP und .dtdata, die nach dem Namen zu ihm gehoeren
+            ''' koennen (DarktableDuplicateService.ImageStemsFor). Ohne diese Ordnung ging ein Stapel
+            ''' fuer jedes Bild den ganzen Ordner durch; bei Tausenden Dateien dauerte er Minuten.
+            Private ReadOnly _darktableByStem As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
+            ''' Bildname -> .rrdata und .rrhistory, die nach dem Namen zu ihm gehoeren koennen
+            ''' (RrdataSidecarService.ImageNamesFor), aus demselben Grund.
+            Private ReadOnly _rrdataByImageName As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
             ''' Beginn des Lesens: was danach von AUSSEN entstand, kennt die Liste nicht. Was der
             ''' eigene Stapel anlegt oder wegnimmt, traegt er nach (Add, Remove).
             Friend ReadUtc As DateTime
@@ -1931,34 +2084,72 @@ Namespace Services
                 Return _all.Contains(filePath)
             End Function
 
-            ''' <summary>Alle Dateien des Ordners; nur unter der Sperre des Stapels lesen.</summary>
-            Friend ReadOnly Property Files As IEnumerable(Of String)
-                Get
-                    Return _all
-                End Get
-            End Property
-
             ''' <summary>Die Pfade mit diesem Stamm, als Kopie.</summary>
             Friend Function WithStem(stem As String) As List(Of String)
                 Dim paths As List(Of String) = Nothing
                 Return If(_byStem.TryGetValue(stem, paths), paths.ToList(), New List(Of String)())
             End Function
 
+            ''' <summary>Die Dateien, die nach dem Namen Duplikate aus darktable oder .dtdata des Bildes
+            ''' mit diesem Stamm sein koennen, als Kopie; entschieden wird mit
+            ''' DarktableDuplicateService.ExistingAmong.</summary>
+            Friend Function DarktableCandidates(imageStem As String) As List(Of String)
+                Dim paths As List(Of String) = Nothing
+                Return If(_darktableByStem.TryGetValue(imageStem, paths), paths.ToList(), New List(Of String)())
+            End Function
+
+            ''' <summary>Die Dateien, die nach dem Namen .rrdata oder .rrhistory des Bildes mit diesem
+            ''' Dateinamen sein koennen, als Kopie; entschieden wird mit RrdataSidecarService.ExistingFor.</summary>
+            Friend Function RrdataCandidates(imageName As String) As List(Of String)
+                Dim paths As List(Of String) = Nothing
+                Return If(_rrdataByImageName.TryGetValue(imageName, paths), paths.ToList(), New List(Of String)())
+            End Function
+
+            ''' <summary>Liegt ein Bild dieses Dateinamens im Ordner? Stamm nach PathIdentity, Endung in
+            ''' beliebiger Schreibweise, wie DarktableDuplicateService es fuer das echte Bild verlangt.</summary>
+            Friend Function HasImageNamed(fileName As String) As Boolean
+                Dim paths As List(Of String) = Nothing
+                If Not _byStem.TryGetValue(Path.GetFileNameWithoutExtension(fileName), paths) Then Return False
+                Dim extension = Path.GetExtension(fileName)
+                Return paths.Any(Function(p) String.Equals(Path.GetExtension(p), extension, StringComparison.OrdinalIgnoreCase))
+            End Function
+
             Friend Sub Add(filePath As String)
                 If Not _all.Add(filePath) Then Return
-                Dim stem = Path.GetFileNameWithoutExtension(filePath)
-                Dim paths As List(Of String) = Nothing
-                If Not _byStem.TryGetValue(stem, paths) Then
-                    paths = New List(Of String)()
-                    _byStem(stem) = paths
-                End If
-                paths.Add(filePath)
+                AddTo(_byStem, Path.GetFileNameWithoutExtension(filePath), filePath)
+                Dim name = Path.GetFileName(filePath)
+                For Each imageStem In DarktableDuplicateService.ImageStemsFor(name)
+                    AddTo(_darktableByStem, imageStem, filePath)
+                Next
+                For Each imageName In RrdataSidecarService.ImageNamesFor(name)
+                    AddTo(_rrdataByImageName, imageName, filePath)
+                Next
             End Sub
 
             Friend Sub Remove(filePath As String)
                 If Not _all.Remove(filePath) Then Return
+                RemoveFrom(_byStem, Path.GetFileNameWithoutExtension(filePath), filePath)
+                Dim name = Path.GetFileName(filePath)
+                For Each imageStem In DarktableDuplicateService.ImageStemsFor(name)
+                    RemoveFrom(_darktableByStem, imageStem, filePath)
+                Next
+                For Each imageName In RrdataSidecarService.ImageNamesFor(name)
+                    RemoveFrom(_rrdataByImageName, imageName, filePath)
+                Next
+            End Sub
+
+            Private Shared Sub AddTo(index As Dictionary(Of String, List(Of String)), key As String, filePath As String)
                 Dim paths As List(Of String) = Nothing
-                If _byStem.TryGetValue(Path.GetFileNameWithoutExtension(filePath), paths) Then
+                If Not index.TryGetValue(key, paths) Then
+                    paths = New List(Of String)()
+                    index(key) = paths
+                End If
+                paths.Add(filePath)
+            End Sub
+
+            Private Shared Sub RemoveFrom(index As Dictionary(Of String, List(Of String)), key As String, filePath As String)
+                Dim paths As List(Of String) = Nothing
+                If index.TryGetValue(key, paths) Then
                     paths.RemoveAll(Function(p) String.Equals(p, filePath, PathIdentity.Comparison))
                 End If
             End Sub

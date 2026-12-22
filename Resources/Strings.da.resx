@@ -15337,4 +15337,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Fejl: Penselkilden kunne ikke læses og mangler i resultatet: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Sikkerhedskopien er selve målet, ligger i det eller indeholder det. Så opstår der ingen anden kopi, vælg en anden mappe til sikkerhedskopien.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Sikkerhedskopien ligger i en overvåget mappe i kataloget. Hvert billede ville så stå to gange i kataloget, vælg en anden mappe til sikkerhedskopien.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} er selve kilden og blev ikke erstattet</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Markeringens indhold flyttet</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Markeringens indhold kopieret og flyttet</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Flyt: et træk i markeringen løfter dens indhold op i et eget lag, med ALT som kopi; SHIFT holder retningen, piletasterne skubber</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Den samme fil findes allerede ved målet (hårdt link), intet blev flyttet: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} filer findes allerede ved målet som den samme fil (hårdt link), ingen af dem blev flyttet.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Fuld accentfarve</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Accentfarve let dæmpet</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Accentfarve halvt dæmpet</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Accentfarve kraftigt dæmpet</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Uden farve, fremhævningen forbliver som lysstyrke</value>
+  </data>
 </root>

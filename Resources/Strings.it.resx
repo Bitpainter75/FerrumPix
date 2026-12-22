@@ -15297,4 +15297,43 @@
   <data name="Fehler_Die_Pinselquelle_lie_sich_nicht_lesen_und_3ce6107e" xml:space="preserve">
     <value>Errore: la sorgente del pennello non è leggibile e manca nel risultato: {0}.</value>
   </data>
+  <data name="Die_Sicherung_ist_das_Ziel_selbst_liegt_darin_od_79df0b9c" xml:space="preserve">
+    <value>Il backup è la destinazione stessa, si trova al suo interno o la contiene. Così non ci sarebbe una seconda copia, scegli un'altra cartella per il backup.</value>
+  </data>
+  <data name="Die_Sicherung_liegt_in_einem_berwachten_Ordner_d_d08ab8fa" xml:space="preserve">
+    <value>Il backup si trova in una cartella monitorata del catalogo. Ogni foto comparirebbe due volte nel catalogo, scegli un'altra cartella per il backup.</value>
+  </data>
+  <data name="0_ist_die_Quelle_selbst_und_wurde_nicht_ersetzt_5cc35af0" xml:space="preserve">
+    <value>{0} è la sorgente stessa e non è stato sostituito</value>
+  </data>
+  <data name="Ausschnitt_verschoben_6a44e8be" xml:space="preserve">
+    <value>Contenuto della selezione spostato</value>
+  </data>
+  <data name="Ausschnitt_kopiert_und_verschoben_27d78205" xml:space="preserve">
+    <value>Contenuto della selezione copiato e spostato</value>
+  </data>
+  <data name="Verschieben_ein_Zug_in_der_Auswahl_hebt_ihren_In_0b2a3a7b" xml:space="preserve">
+    <value>Sposta: un trascinamento nella selezione solleva il contenuto su un livello a sé, con ALT come copia; SHIFT mantiene la direzione, i tasti freccia spostano</value>
+  </data>
+  <data name="Am_Ziel_liegt_schon_dieselbe_Datei_harter_Link_e_19f6c730" xml:space="preserve">
+    <value>Nella destinazione c'è già lo stesso file (collegamento fisico), non è stato spostato nulla: {0}</value>
+  </data>
+  <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
+    <value>{0} file sono già nella destinazione come lo stesso file (collegamento fisico), nessuno è stato spostato.</value>
+  </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Colore accento pieno</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Colore accento leggermente attenuato</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Colore accento attenuato a metà</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Colore accento fortemente attenuato</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Senza colore, l'evidenziazione resta come luminosità</value>
+  </data>
 </root>
