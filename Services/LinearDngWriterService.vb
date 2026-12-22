@@ -16,6 +16,10 @@ Namespace Services
         Float16 = 1
         ''' <summary>Gleitkommazahl mit 32 Bit, Deflate und Gleitkomma-Vorhersage (DNG 1.4).</summary>
         Float32 = 2
+        ''' <summary>16 Bit Ganzzahl, verlustfrei als JPEG in Kacheln gepackt
+        ''' (<see cref="LosslessJpegEncoder"/>). Dieselben Werte wie <see cref="UInt16"/>, rund ein
+        ''' Drittel bis die Haelfte kleiner. LibRaw liest sie, LibTiff.NET nicht.</summary>
+        UInt16Lossless = 3
     End Enum
 
     ''' <summary>Ein lineares Bild in Kamera-RGB mit allem, was eine lineare DNG zu seiner Entwicklung
@@ -158,6 +162,10 @@ Namespace Services
         Private Const TagPlanarConfig As Integer = 284
         Private Const TagSoftware As Integer = 305
         Private Const TagPredictor As Integer = 317
+        Private Const TagTileWidth As Integer = 322
+        Private Const TagTileLength As Integer = 323
+        Private Const TagTileOffsets As Integer = 324
+        Private Const TagTileByteCounts As Integer = 325
         Private Const TagSampleFormat As Integer = 339
         Private Const TagXmp As Integer = 700
         Private Const TagExifIfd As Integer = 34665
@@ -187,6 +195,11 @@ Namespace Services
         ''' genug, dass ein Leser nicht das ganze Bild auf einmal entpackt.</summary>
         Private Const StripBytesTarget As Integer = 1 << 20
 
+        ''' <summary>Kantenlaenge der Kacheln bei <see cref="LinearDngSampleFormat.UInt16Lossless"/>.
+        ''' Kacheln statt Streifen: LibRaw liest verlustfreies JPEG nur aus einem einzigen Streifen oder
+        ''' aus Kacheln. TIFF verlangt ein Vielfaches von 16.</summary>
+        Private Const TileSize As Integer = 512
+
         ''' <summary>Laengere Seite der eingebetteten Vorschau. 1024 wie die mittlere Vorschau, die die
         ''' DNG-Wandler ueblicherweise schreiben: genug fuer die Kachel (entwickelte Kacheln sind 960
         ''' breit), die Gesichtssuche (rechnet auf 640) und die Schwelle, ab der FerrumPix eine
@@ -207,7 +220,8 @@ Namespace Services
         ''' keinen zweiten Entwicklungsweg, der von dem des Editors abweichen koennte. Gelingt die Vorschau
         ''' nicht, entsteht die Datei ohne sie, wie bisher.</summary>
         Public Shared Function WriteWithPreview(targetPath As String, image As LinearDngImage, startRecipe As ImageAdjustments,
-                                                Optional cancellation As CancellationToken = Nothing) As Boolean
+                                                Optional cancellation As CancellationToken = Nothing,
+                                                Optional sampleFormat As LinearDngSampleFormat = DefaultSampleFormat) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
             Dim preview As LinearDngPreview = Nothing
             Dim probe = Path.Combine(Path.GetTempPath(), "ferrumpix-lineardng-" & Guid.NewGuid().ToString("N") & ".dng")
@@ -223,7 +237,7 @@ Namespace Services
             End Try
             If cancellation.IsCancellationRequested Then Return False
             If preview Is Nothing Then DiagnosticLogService.LogAlways("LinearDngWriter", "Vorschau nicht gerechnet, DNG ohne Vorschau: " & Path.GetFileName(targetPath))
-            Return Write(targetPath, image, cancellation, preview)
+            Return Write(targetPath, image, sampleFormat, HeadroomStopsFor(image), cancellation, preview)
         End Function
 
         ''' <summary>Die Vorschau einer schon geschriebenen linearen DNG, gerechnet wie ihre Kachel.</summary>
@@ -291,7 +305,10 @@ Namespace Services
             Dim bytesPerSample = If(sampleFormat = LinearDngSampleFormat.Float32, 4, 2)
             Dim rowBytes = CLng(width) * 3L * bytesPerSample
             Dim rowsPerStrip = CInt(Math.Max(1L, Math.Min(height, StripBytesTarget \ rowBytes)))
-            Dim stripCount = (height + rowsPerStrip - 1) \ rowsPerStrip
+            Dim tiled = sampleFormat = LinearDngSampleFormat.UInt16Lossless
+            Dim tilesAcross = (width + TileSize - 1) \ TileSize
+            Dim stripCount = If(tiled, tilesAcross * ((height + TileSize - 1) \ TileSize),
+                                (height + rowsPerStrip - 1) \ rowsPerStrip)
 
             ' Kopf "II", 42, Verweis auf IFD0 (wird am Ende eingetragen).
             stream.Write(New Byte() {&H49, &H49, 42, 0, 0, 0, 0, 0}, 0, 8)
@@ -318,6 +335,11 @@ Namespace Services
                 Parallel.For(0, size, New ParallelOptions With {.CancellationToken = cancellation},
                     Sub(i)
                         Dim strip = start + i
+                        If tiled Then
+                            packed(i) = EncodeTile(image.Pixels, width, height, (strip Mod tilesAcross) * TileSize,
+                                                   (strip \ tilesAcross) * TileSize, scale)
+                            Return
+                        End If
                         Dim firstRow = strip * rowsPerStrip
                         Dim rows = Math.Min(rowsPerStrip, height - firstRow)
                         packed(i) = EncodeStrip(image.Pixels, width, firstRow, rows, sampleFormat, scale)
@@ -409,7 +431,7 @@ Namespace Services
         Private Shared ReadOnly RawImageTags As New HashSet(Of Integer) From {
             TagNewSubFileType, TagImageWidth, TagImageLength, TagBitsPerSample, TagCompression, TagPhotometric,
             TagStripOffsets, TagSamplesPerPixel, TagRowsPerStrip, TagStripByteCounts, TagPlanarConfig,
-            TagSampleFormat, TagPredictor, TagWhiteLevel}
+            TagSampleFormat, TagPredictor, TagWhiteLevel, TagTileWidth, TagTileLength, TagTileOffsets, TagTileByteCounts}
 
         Private Const TagSubIfds As Integer = 330
         Private Const TagPreviewColorSpace As Integer = 50970
@@ -454,7 +476,8 @@ Namespace Services
                                                 withExif As Boolean, withGps As Boolean,
                                                 exifOffset As Long, gpsOffset As Long,
                                                 littleEndian As Boolean) As List(Of GeotagService.TiffField)
-            Dim isFloat = sampleFormat <> LinearDngSampleFormat.UInt16
+            Dim isFloat = sampleFormat = LinearDngSampleFormat.Float16 OrElse sampleFormat = LinearDngSampleFormat.Float32
+            Dim tiled = sampleFormat = LinearDngSampleFormat.UInt16Lossless
             Dim bits = If(sampleFormat = LinearDngSampleFormat.Float32, 32, 16)
             Dim make = If(image.Make, "").Trim()
             Dim model = If(image.Model, "").Trim()
@@ -463,13 +486,10 @@ Namespace Services
                 LongField(TagImageWidth, {CLng(image.Width)}, littleEndian),
                 LongField(TagImageLength, {CLng(image.Height)}, littleEndian),
                 ShortField(TagBitsPerSample, {bits, bits, bits}, littleEndian),
-                ShortField(TagCompression, {If(isFloat, 8, 1)}, littleEndian),
+                ShortField(TagCompression, {If(isFloat, 8, If(tiled, JpegCompression, 1))}, littleEndian),
                 ShortField(TagPhotometric, {LinearRawInterpretation}, littleEndian),
-                LongField(TagStripOffsets, offsets, littleEndian),
                 ShortField(TagOrientation, {1}, littleEndian),
                 ShortField(TagSamplesPerPixel, {3}, littleEndian),
-                LongField(TagRowsPerStrip, {CLng(rowsPerStrip)}, littleEndian),
-                LongField(TagStripByteCounts, counts, littleEndian),
                 ShortField(TagPlanarConfig, {1}, littleEndian),
                 AsciiField(TagSoftware, "FerrumPix"),
                 ShortField(TagSampleFormat, If(isFloat, {TiffTypeFloat, TiffTypeFloat, TiffTypeFloat}, {1, 1, 1}), littleEndian),
@@ -483,6 +503,16 @@ Namespace Services
                 SignedRationalField(TagBaselineExposure, {image.BaselineExposure + headroomStops}, littleEndian),
                 ShortField(TagCalibrationIlluminant1, {IlluminantD65}, littleEndian)
             }
+            If tiled Then
+                fields.Add(LongField(TagTileWidth, {CLng(TileSize)}, littleEndian))
+                fields.Add(LongField(TagTileLength, {CLng(TileSize)}, littleEndian))
+                fields.Add(LongField(TagTileOffsets, offsets, littleEndian))
+                fields.Add(LongField(TagTileByteCounts, counts, littleEndian))
+            Else
+                fields.Add(LongField(TagStripOffsets, offsets, littleEndian))
+                fields.Add(LongField(TagRowsPerStrip, {CLng(rowsPerStrip)}, littleEndian))
+                fields.Add(LongField(TagStripByteCounts, counts, littleEndian))
+            End If
             If isFloat Then fields.Add(ShortField(TagPredictor, {FloatingPointPredictor}, littleEndian))
             If make.Length > 0 Then fields.Add(AsciiField(TagMake, make))
             If model.Length > 0 Then fields.Add(AsciiField(TagModel, model))
@@ -662,6 +692,31 @@ Namespace Services
             Return 0
         End Function
 
+        ''' <summary>Ein Wert als 16 Bit Ganzzahl, wie ihn beide Ganzzahlformen ablegen.</summary>
+        Private Shared Function StoredValue(pixel As Single, scale As Double) As Integer
+            Dim v = CDbl(pixel) * scale
+            Return If(Double.IsNaN(v) OrElse v <= 0, 0, If(v >= 1.0, 65535, CInt(Math.Round(v * 65535.0))))
+        End Function
+
+        ''' <summary>Eine Kachel als verlustfreies JPEG. Ueber den Bildrand hinaus wiederholt sie die
+        ''' letzte Spalte und Zeile; das packt sich am kleinsten, und der Leser schneidet es ab.</summary>
+        Private Shared Function EncodeTile(pixels As Single(), width As Integer, height As Integer,
+                                           left As Integer, top As Integer, scale As Double) As Byte()
+            Dim samples(TileSize * TileSize * 3 - 1) As UShort
+            Dim target = 0
+            For y = top To top + TileSize - 1
+                Dim rowStart = Math.Min(y, height - 1) * width
+                For x = left To left + TileSize - 1
+                    Dim source = (rowStart + Math.Min(x, width - 1)) * 3
+                    samples(target) = CUShort(StoredValue(pixels(source), scale))
+                    samples(target + 1) = CUShort(StoredValue(pixels(source + 1), scale))
+                    samples(target + 2) = CUShort(StoredValue(pixels(source + 2), scale))
+                    target += 3
+                Next
+            Next
+            Return LosslessJpegEncoder.Encode(samples, TileSize, TileSize)
+        End Function
+
         ''' <summary>Ein Streifen als Bytes, wie er in der Datei steht.</summary>
         Private Shared Function EncodeStrip(pixels As Single(), width As Integer, firstRow As Integer, rows As Integer,
                                            sampleFormat As LinearDngSampleFormat, scale As Double) As Byte()
@@ -673,8 +728,7 @@ Namespace Services
                     For row = firstRow To firstRow + rows - 1
                         Dim source = CLng(row) * values
                         For i = 0 To values - 1
-                            Dim v = CDbl(pixels(CInt(source + i))) * scale
-                            Dim stored = If(Double.IsNaN(v) OrElse v <= 0, 0, If(v >= 1.0, 65535, CInt(Math.Round(v * 65535.0))))
+                            Dim stored = StoredValue(pixels(CInt(source + i)), scale)
                             raw(target) = CByte(stored And &HFF)
                             raw(target + 1) = CByte(stored >> 8)
                             target += 2

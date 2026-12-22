@@ -6,7 +6,13 @@
   needs no extra program, and lens correction and denoising can be built into the file, for a whole
   selection at once. White balance, exposure and highlights stay adjustable, in FerrumPix and in other
   raw editors. FerrumPix remembers what is built in, so nothing is applied twice, and the photo opens
-  as bright as the original raw file. The files are large, about 120 to 270 MB each.
+  as bright as the original raw file. The files are compressed without loss and take about 60 to
+  190 MB each.
+
+### Fixes
+
+- **File names with a dot.** "Save as" suggested a shortened name when the file name itself contained a
+  dot, for example "photo.linear_v2.jpg". The full name is kept.
 
 - **A workspace for merging.** "Merge to HDR" and "Merge to focus stack" open their own view with a
   toolbar like the editor: the shots are listed on the right, and one stage shows the result with the

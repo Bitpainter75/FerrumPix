@@ -7379,10 +7379,11 @@ Namespace ViewModels
             Dim extension = IO.Path.GetExtension(sourcePath)
             ' Bei externen Bildern kann sourcePath eine technische Arbeitskopie sein. Der Editor
             ' reicht dann den vom Benutzer gesehenen Namen ein, während Metadaten weiter aus der
-            ' Arbeitskopie gelesen werden.
+            ' Arbeitskopie gelesen werden. Der eingereichte Name kommt schon ohne Endung; weg faellt
+            ' hoechstens noch eine bekannte, nicht alles hinter einem Punkt im Namen.
             Dim baseName = If(String.IsNullOrWhiteSpace(baseNameOverride),
                               IO.Path.GetFileNameWithoutExtension(sourcePath),
-                              IO.Path.GetFileNameWithoutExtension(baseNameOverride))
+                              MediaFileTypes.WithoutKnownExtension(baseNameOverride))
             Dim modified = If(IO.File.Exists(sourcePath),
                               IO.File.GetLastWriteTime(sourcePath),
                               If(IO.Directory.Exists(sourcePath), IO.Directory.GetLastWriteTime(sourcePath), DateTime.Now))

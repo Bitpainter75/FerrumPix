@@ -76,7 +76,7 @@ Namespace Services
                 If cancellation.IsCancellationRequested Then Return False
                 ClampToWhite(image)
                 ' Die Vorschau mit den Startwerten einer RAW: die Bearbeitung der Quelle geht nicht mit.
-                Dim written = LinearDngWriterService.WriteWithPreview(target, image, Nothing, cancellation)
+                Dim written = LinearDngWriterService.WriteWithPreview(target, image, Nothing, cancellation, LinearDngSampleFormat.UInt16Lossless)
                 DiagnosticLogService.LogAlways("LinearDng",
                     $"{name}: {If(written, "geschrieben", "nicht geschrieben")}; Objektiv {image.LensCorrected}; Entrauschen '{image.Denoise}'")
                 Return written
