@@ -2,33 +2,6 @@
 
 ### Changes
 
-- **The setup assistant has a page for the editor.** There you choose how the toolbar is shown, the
-  side of the toolbar and of the adjustments panel, colored sliders, the tool switcher and the compact
-  adjustments mode, while a small sketch of the editor shows the result. The page with
-  additional features shows all of them again instead of running into the buttons at the bottom.
-
-- **New defaults.** The toolbar sits next to the adjustments panel on the right and shows icons only,
-  colored sliders and the tool switcher are on, the accent color is a little calmer at 75 %, the
-  favorite and metadata marks on gallery tiles appear when you point at them, and unedited raw photos
-  start with the colors matched to their camera model. After this update these defaults are set once
-  and the setup assistant appears again, so you can change them right away; whatever you choose
-  afterwards stays.
-
-- **Denoising is one choice again.** In the model settings and in the setup assistant there is a
-  single entry for denoising that brings all its models along. When you denoise, FerrumPix still only
-  fetches the model the picture needs. In the convert dialog the denoising option now sits at the top,
-  as it does in Export To.
-
-- **Colour strength shown as colour samples.** In the setup assistant and in the settings, each
-  strength from 100 % to 0 % shows a bar in your accent color as it will look, so you can pick by eye.
-
-- **Switching the design reacts right away.** Choosing a design in the setup assistant or in the
-  settings no longer makes FerrumPix stall for a moment.
-
-- **A notice when settings could not be read.** If the settings, favorites, search lists or shares
-  were damaged and had to be set aside, FerrumPix now says so once at the top of the window, with
-  the path of the old file to copy. The old file stays as it was; the defaults apply instead.
-
 - **Convert raw photos to a linear DNG.** The convert dialog offers "DNG linear" next to "DNG". It
   needs no extra program, and lens correction and denoising can be built into the file. FerrumPix
   remembers that when it opens the DNG, so nothing is applied twice, and the photo opens as bright as
@@ -122,6 +95,37 @@
 - **Aligned shots as layers.** After merging, "Layers" saves the lined up shots as a 16-bit PSD or
   TIFF with one layer per shot, named after its file, optionally with the result on top, the shot
   masks as layer masks and the crop applied, ready for retouching in another image editor.
+
+## 1.0.2
+
+### Changes
+
+- **The setup assistant has a page for the editor.** There you choose how the toolbar is shown, the
+  side of the toolbar and of the adjustments panel, colored sliders, the tool switcher and the compact
+  adjustments mode, while a small sketch of the editor shows the result. The page with
+  additional features shows all of them again instead of running into the buttons at the bottom.
+
+- **New defaults.** The toolbar sits next to the adjustments panel on the right and shows icons only,
+  colored sliders and the tool switcher are on, the accent color is a little calmer at 75 %, the
+  favorite and metadata marks on gallery tiles appear when you point at them, and unedited raw photos
+  start with the colors matched to their camera model. After this update these defaults are set once
+  and the setup assistant appears again, so you can change them right away; whatever you choose
+  afterwards stays.
+
+- **Denoising is one choice again.** In the model settings and in the setup assistant there is a
+  single entry for denoising that brings all its models along. When you denoise, FerrumPix still only
+  fetches the model the picture needs. In the convert dialog the denoising option now sits at the top,
+  as it does in Export To.
+
+- **Colour strength shown as colour samples.** In the setup assistant and in the settings, each
+  strength from 100 % to 0 % shows a bar in your accent color as it will look, so you can pick by eye.
+
+- **Switching the design reacts right away.** Choosing a design in the setup assistant or in the
+  settings no longer makes FerrumPix stall for a moment.
+
+- **A notice when settings could not be read.** If the settings, favorites, search lists or shares
+  were damaged and had to be set aside, FerrumPix now says so once at the top of the window, with
+  the path of the old file to copy. The old file stays as it was; the defaults apply instead.
 
 - **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
   of Fujifilm X-Trans photos now comes out the same every time.
