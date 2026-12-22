@@ -245,8 +245,10 @@ Namespace Services
 
             ' Rauschboden des Schaerfemasses aus der Bezugsaufnahme.
             Dim refFusion = ToFusion(refPixels, 1.0, parallel)
-            Dim refEnergy = FocusEnergy(refFusion, width, height, parallel)
-            Dim noiseFloor = Math.Max(LowerQuartile(refEnergy), 0.000000000001)
+            Dim refLaplace = LaplaceSquared(refFusion, width, height, parallel)
+            Dim noiseFloor = Math.Max(EstimateNoiseFloor(refLaplace), 0.000000000001)
+            Dim refEnergy = SmoothEnergy(refLaplace, width, height, parallel)
+            refLaplace = Nothing
             Dim refWide = WideEnergy(refEnergy, width, height, parallel)
             Dim wideFloor = Math.Max(LowerQuartile(refWide), 0.000000000001)
             refEnergy = Nothing
@@ -646,6 +648,31 @@ Namespace Services
         ''' <summary>Schaerfemass je Punkt: Quadrat des Laplace-Filters (Kreuz, Abstand 1) auf dem Gruen
         ''' des Wurzelbereichs, dreimal mit einem Kasten von 5 Punkten geglaettet (rund Gauss mit 2,5).</summary>
         Friend Shared Function FocusEnergy(fusion As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
+            Return SmoothEnergy(LaplaceSquared(fusion, width, height, parallel), width, height, parallel)
+        End Function
+
+        ''' <summary>Glaettet das Quadrat des Laplace (<see cref="LaplaceSquared"/>) zum Schaerfemass.</summary>
+        Private Shared Function SmoothEnergy(laplaceSquared As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
+            Dim energy = laplaceSquared
+            For pass = 1 To 3
+                energy = BoxBlur(energy, width, height, 2, parallel)
+            Next
+            Return energy
+        End Function
+
+        ''' <summary>Rauschboden des Schaerfemasses: das Quadrat der Streuung des Laplace, geschaetzt aus
+        ''' dem Median seines Betrags (Median / 0,6745 bei Gauss-Rauschen), an jedem 16. Punkt. Rauschen
+        ''' allein gibt im Mittel genau diese Energie. Gegen das fruehere untere Viertel des geglaetteten
+        ''' Masses gemessen: weniger Rauschen in flachen Feldern bei gleicher Schaerfe (Plan
+        ''' Zusammenfuegen, 13b, Z6).</summary>
+        Private Shared Function EstimateNoiseFloor(laplaceSquared As Single()) As Double
+            Dim median = Quantile(laplaceSquared, 0.5)
+            Return median / (0.6745 * 0.6745)
+        End Function
+
+        ''' <summary>Quadrat des Laplace-Filters (Kreuz, Abstand 1) auf dem mit 1 2 1 geglaetteten Gruen
+        ''' des Wurzelbereichs, ungeglaettet.</summary>
+        Private Shared Function LaplaceSquared(fusion As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
             ' Vorher mit 1 2 1 geglaettet (Laplace eines Gauss): der reine Laplace sieht vor allem das
             ' Rauschen, das in jeder Aufnahme gleich ist, und kaum die Unschaerfe.
             Dim green(CInt(CLng(width) * height) - 1) As Single
@@ -672,9 +699,6 @@ Namespace Services
                         energy(y * width + x) = CSng(lap * lap)
                     Next
                 End Sub)
-            For pass = 1 To 3
-                energy = BoxBlur(energy, width, height, 2, parallel)
-            Next
             Return energy
         End Function
 
@@ -873,12 +897,19 @@ Namespace Services
 
         ''' <summary>Das untere Viertel (25. Perzentil) der Werte, an jedem 16. Punkt gemessen.</summary>
         Private Shared Function LowerQuartile(values As Single()) As Double
+            Return Quantile(values, 0.25)
+        End Function
+
+        ''' <summary>Der Wert beim Anteil <paramref name="share"/> (0 bis 1) der sortierten Werte, an jedem
+        ''' 16. Punkt gemessen.</summary>
+        Private Shared Function Quantile(values As Single(), share As Double) As Double
             Dim sample As New List(Of Single)(values.Length \ 16 + 1)
             For i = 0 To values.Length - 1 Step 16
                 sample.Add(values(i))
             Next
             sample.Sort()
-            Return If(sample.Count = 0, 0.0, CDbl(sample(sample.Count \ 4)))
+            If sample.Count = 0 Then Return 0.0
+            Return CDbl(sample(Math.Min(sample.Count - 1, CInt(Math.Floor(sample.Count * share)))))
         End Function
 
         ''' <summary>Stapelt die Dateien und schreibt das Ergebnis neben die erste Quelle (Zusatz
