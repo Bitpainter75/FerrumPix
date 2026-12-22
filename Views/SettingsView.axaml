@@ -443,13 +443,7 @@
 
                 <StackPanel x:Name="ConnectionsCategory" Classes="settings-category" Spacing="32" IsVisible="False">
                     <TextBlock Classes="settings-category-title" Text="Verbindungen und Karten" IsVisible="False"/>
-                    <Border x:Name="ImmichSection" Classes="section">
-                    </Border>
-                    <!-- NEXTCLOUD. Bewusst ein eigener Abschnitt neben Immich: die beiden Quellen
-                         koennen Verschiedenes, eine gemeinsame Maske muesste den kleinsten
-                         gemeinsamen Nenner anbieten. -->
-                    <Border x:Name="NextcloudSection" Classes="section">
-                    </Border>
+                    <!-- Oben die beiden kurzen Abschnitte, darunter die Server. -->
                     <!-- Externe Programme: "Oeffnen mit" und G'MIC, wie die Server ein Weg aus
                          FerrumPix hinaus. -->
                     <Border x:Name="ExternalProgramsSection" Classes="section">
@@ -457,6 +451,13 @@
                     <!-- KARTENANSICHT und Ortsnamen. Die Karte braucht keine Modell-Laufzeit, die
                          Ortsnamen schon; ihre Zeile traegt die Bedingung selbst. -->
                     <Border x:Name="MapSection" Classes="section">
+                    </Border>
+                    <Border x:Name="ImmichSection" Classes="section">
+                    </Border>
+                    <!-- NEXTCLOUD. Bewusst ein eigener Abschnitt neben Immich: die beiden Quellen
+                         koennen Verschiedenes, eine gemeinsame Maske muesste den kleinsten
+                         gemeinsamen Nenner anbieten. -->
+                    <Border x:Name="NextcloudSection" Classes="section">
                     </Border>
                 </StackPanel>
 
