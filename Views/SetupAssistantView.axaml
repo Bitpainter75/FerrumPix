@@ -268,7 +268,7 @@
                             <StackPanel Spacing="18" DataContext="{Binding Settings}" Grid.IsSharedSizeScope="True">
                                 <StackPanel Spacing="8">
                                     <TextBlock Classes="setup-title" Text="Wie soll FerrumPix aussehen?"/>
-                                    <TextBlock Classes="setup-lead" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung und Arbeitsbereich."/>
+                                    <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung und Arbeitsbereich."/>
                                 </StackPanel>
                                 <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
                                     <Button Grid.Column="0" Classes="theme-choice" Classes.active="{Binding IsDarkThemeMode}"
