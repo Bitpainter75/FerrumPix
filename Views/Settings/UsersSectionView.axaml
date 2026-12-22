@@ -3,7 +3,7 @@
              xmlns:icons="clr-namespace:FerrumPix.Controls"
              xmlns:settings="clr-namespace:FerrumPix.Views.Settings"
              x:Class="FerrumPix.Views.Settings.UsersSectionView">
-                    <!-- BENUTZERVERWALTUNG, unter "Leistung": oben der Zugang (Kennwort des
+                    <!-- BENUTZERVERWALTUNG, Kategorie "Allgemein und Zugang": oben der Zugang (Kennwort des
                          Anmeldefensters, Sperrzeit; SettingsViewModelAccess.vb, nichts wirkt vor
                          "Anwenden"), darunter die weiteren Benutzer fuer den Browser, Rechte je
                          Ordner und der Mailversand fuer "Kennwort vergessen"
@@ -17,7 +17,7 @@
                         </Style>
                     </UserControl.Styles>
                     <StackPanel Spacing="14">
-                        <TextBlock Text="Benutzerverwaltung" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="PasswordHeading" Classes="settings-subcategory first" Text="Kennwort und Sperre"/>
 
                         <StackPanel Spacing="2">
                             <TextBlock Text="Zugang" FontSize="{DynamicResource FP.Font.Body}" FontWeight="SemiBold"/>
@@ -116,8 +116,7 @@
                         </Grid>
 
                         <!-- BROWSER UND MOBILE ANSICHT: alles, was nur im Browser wirkt. -->
-                        <Border Height="1" Background="{DynamicResource FP.Border.Normal}" Margin="0,8,0,0"/>
-                        <TextBlock Text="Browser und mobile Ansicht" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="BrowserAccessHeading" Classes="settings-subcategory" Text="Browser und mobile Ansicht"/>
 
                         <!-- Die Adresse von FerrumPix im Browser: gilt fuer die Verweise in den Mails
                              und in den Freigaben, deshalb nicht im Mailblock und mit eigenem Anwenden

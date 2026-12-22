@@ -5,11 +5,14 @@
              xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.EditorSectionView">
+                    <!-- Kategorie "Darstellung und Arbeitsbereich": Arbeitsflaeche, Werkzeuge,
+                         Panels und Gruppen des Editors. Was der Editor in Dateien schreibt
+                         (Format, Qualitaet, Ziele, Namen, Text aus Photoshop-Dateien), steht seit der
+                         Einteilung in Kategorien unter "Import, Speichern und Export"
+                         (OutputSectionView), der Ordner fuer Anpassungen unter "KI und Ressourcen"
+                         (ResourcesSectionView). -->
                     <StackPanel Spacing="14">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Editor" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
-                            <TextBlock Text="Einstellungen für Bearbeitung und Vorschau." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                        </StackPanel>
+                        <TextBlock x:Name="EditorCanvasHeading" Classes="settings-subcategory first" Text="Arbeitsfläche des Editors"/>
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
@@ -139,8 +142,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Separator Background="{DynamicResource FP.Border.Normal}" Height="1" Margin="0,6,0,0"/>
-                        <TextBlock Text="Werkzeuge" FontWeight="SemiBold" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}"/>
+                        <TextBlock x:Name="EditorToolsHeading" Classes="settings-subcategory" Text="Werkzeuge des Editors"/>
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
@@ -298,7 +300,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Separator Background="{DynamicResource FP.Border.Normal}" Height="1" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="EditorPanelsHeading" Classes="settings-subcategory" Text="Panels und Gruppen des Editors"/>
                         <TextBlock Text="Anpassungspanel" FontWeight="SemiBold" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}"/>
 
                         <Grid ColumnDefinitions="*,Auto">
@@ -485,255 +487,6 @@
                                           OnContent=""
                                           OffContent=""
                                           VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <Separator Background="{DynamicResource FP.Border.Normal}" Height="1" Margin="0,6,0,0"/>
-                        <TextBlock Text="Dateien" FontWeight="SemiBold" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}"/>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Standardformat" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Vorgewähltes Zielformat in Speichern unter, Exportieren nach und den übrigen Stapelfunktionen. FPX ist das weiterbearbeitbare Projektformat und steht in Speichern unter und Exportieren nach zur Wahl; wo es das nicht gibt, wird JPG genommen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsDefaultSaveFormatJpg}"
-                                        Padding="10,6"
-                                        Command="{Binding SetDefaultSaveFormatCommand}"
-                                        CommandParameter="JPG">JPG</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsDefaultSaveFormatPng}"
-                                        Padding="10,6"
-                                        Command="{Binding SetDefaultSaveFormatCommand}"
-                                        CommandParameter="PNG">PNG</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsDefaultSaveFormatWebp}"
-                                        Padding="10,6"
-                                        Command="{Binding SetDefaultSaveFormatCommand}"
-                                        CommandParameter="WEBP">WEBP</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsDefaultSaveFormatJxl}"
-                                        IsVisible="{Binding IsJxlEncodeAvailable}"
-                                        Padding="10,6"
-                                        Command="{Binding SetDefaultSaveFormatCommand}"
-                                        CommandParameter="JXL">JXL</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsDefaultSaveFormatTiff}"
-                                        Padding="10,6"
-                                        Command="{Binding SetDefaultSaveFormatCommand}"
-                                        CommandParameter="TIFF">TIFF</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsDefaultSaveFormatPdf}"
-                                        Padding="10,6"
-                                        Command="{Binding SetDefaultSaveFormatCommand}"
-                                        CommandParameter="PDF">PDF</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsDefaultSaveFormatFpx}"
-                                        Padding="10,6"
-                                        Command="{Binding SetDefaultSaveFormatCommand}"
-                                        CommandParameter="FPX">FPX</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Namensvorlage für Speichern unter" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Vorschlag für bearbeitete Kopien. Platzhalter wie beim Stapel-Umbenennen: {name}, ###, {date:FORMAT} Dateidatum, {datetaken:FORMAT} Aufnahmedatum, {camera}, {iso}, {aperture}, {focal}, {width}, {height}. Im Format: yyyy Jahr, MM Monat, MMMM Monatsname, dd Tag, dddd Wochentag, HH mm ss Uhrzeit, zum Beispiel {datetaken:dd MMMM yyyy}." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <!-- Eine Zeile wie die uebrigen Textfelder: ohne feste Breite und Mittelung
-                                 streckte sich das Feld auf die Hoehe des langen Erklaertexts daneben. -->
-                            <TextBox Grid.Column="1" Width="320"
-                                     VerticalAlignment="Center"
-                                     Text="{Binding EditorSaveAsNamePattern, Mode=TwoWay}"
-                                     PlaceholderText="{}{name}_fx"
-                                     ToolTip.Tip="{}{name}_fx erzeugt etwa Foto_fx; ### ist ein Zähler."/>
-                        </Grid>
-
-                        <!-- ZIELORDNER FUER SPEICHERN UNTER UND EXPORTIEREN (GitHub #102): wie die Ziele
-                             des Imports; die Dialoge bieten sie neben dem aktuellen und dem zuletzt
-                             benutzten Ordner an und loesen sie je Bild auf. -->
-                        <StackPanel Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                    <TextBlock Text="Zielordner für Speichern unter und Exportieren" FontSize="{DynamicResource FP.Font.Body}"/>
-                                    <TextBlock Text="Ordner, die Speichern unter, Exportieren und die übrigen Stapelfunktionen neben dem aktuellen und dem zuletzt benutzten Ordner anbieten. Platzhalter: {folder} Ordner des Bildes, {foldername} sein Name, {pictures} Bilder-Ordner, {home} persönlicher Ordner, dazu die des Dateinamens wie {datetaken:yyyy}. Beispiel: {folder}/export legt neben jedem Bild einen Unterordner an."
-                                               Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <Button Grid.Column="1" Classes="ghost" Padding="12,7"
-                                        VerticalAlignment="Center"
-                                        Command="{Binding AddSaveAsFolderCommand}">Ziel hinzufügen</Button>
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding SaveAsFolderRows}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Spacing="2" Margin="0,0,0,6"
-                                                    AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
-                                            <Grid ColumnDefinitions="170,*,Auto,Auto" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0"
-                                                         Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                         PlaceholderText="Name"/>
-                                                <TextBox Grid.Column="1"
-                                                         Classes="no-translate"
-                                                         Text="{Binding Template, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                         PlaceholderText="Zielordner"/>
-                                                <Button Grid.Column="2" Classes="ghost" Padding="10,6"
-                                                        Click="OnBrowseSaveAsFolderClick">Auswählen</Button>
-                                                <Button Grid.Column="3" Classes="ghost"
-                                                        Width="30" Height="30" Padding="0"
-                                                        VerticalAlignment="Center"
-                                                        Command="{Binding RemoveCommand}"
-                                                        ToolTip.Tip="Entfernen">
-                                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/trash.svg"
-                                                                   Width="18" Height="18"
-                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Button>
-                                            </Grid>
-                                            <TextBlock Text="{Binding PreviewText}"
-                                                       Classes="no-translate"
-                                                       Margin="176,0,0,0"
-                                                       Foreground="{DynamicResource FP.Text.Muted}"
-                                                       FontSize="{DynamicResource FP.Font.Small}"
-                                                       TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-
-                        <!-- DATEINAMEN FUER SPEICHERN UNTER UND EXPORTIEREN: wie die Zielordner. -->
-                        <StackPanel Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                    <TextBlock Text="Dateinamen für Speichern unter und Exportieren" FontSize="{DynamicResource FP.Font.Body}"/>
-                                    <TextBlock Text="Muster, die dieselben Dialoge zur Auswahl anbieten, mit den Platzhaltern der Namensvorlage darüber. Aufgelöst wird beim Speichern, für jedes Bild."
-                                               Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <Button Grid.Column="1" Classes="ghost" Padding="12,7"
-                                        VerticalAlignment="Center"
-                                        Command="{Binding AddSaveAsNameCommand}">Muster hinzufügen</Button>
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding SaveAsNameRows}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Spacing="2" Margin="0,0,0,6"
-                                                    AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
-                                            <Grid ColumnDefinitions="170,*,Auto" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0"
-                                                         Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                         PlaceholderText="Name"/>
-                                                <TextBox Grid.Column="1"
-                                                         Classes="no-translate"
-                                                         Text="{Binding Template, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                         PlaceholderText="Dateiname"/>
-                                                <Button Grid.Column="2" Classes="ghost"
-                                                        Width="30" Height="30" Padding="0"
-                                                        VerticalAlignment="Center"
-                                                        Command="{Binding RemoveCommand}"
-                                                        ToolTip.Tip="Entfernen">
-                                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/trash.svg"
-                                                                   Width="18" Height="18"
-                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Button>
-                                            </Grid>
-                                            <TextBlock Text="{Binding PreviewText}"
-                                                       Classes="no-translate"
-                                                       Margin="176,0,0,0"
-                                                       Foreground="{DynamicResource FP.Text.Muted}"
-                                                       FontSize="{DynamicResource FP.Font.Small}"
-                                                       TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-
-                        <!-- Der Ordner der gespeicherten Anpassungen (AdjustmentPresetStore). Er liegt
-                             im Datenordner und zieht mit ihm um; einen eigenen Ort gibt es nicht.
-                             Der Pfad ist ein Pfad des Nutzers, deshalb no-translate. -->
-                        <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                            <TextBlock Text="Ordner für Anpassungen" FontSize="{DynamicResource FP.Font.Body}"/>
-                            <TextBlock Text="Hier liegen die im Editor gespeicherten Anpassungen, jede als eigene Datei, jeder Ordner als echter Ordner. Der Ordner gehört zum Datenordner und zieht mit ihm um." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            <TextBlock Classes="no-translate" Text="{Binding AdjustmentPresetFolderText}" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap"/>
-                        </StackPanel>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="JPG-Qualität" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Wird für das Speichern und Exportieren als JPG verwendet." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <icons:RoundSlider Width="150"
-                                                   Minimum="1"
-                                                   Maximum="100"
-                                                   DefaultValue="90"
-                                                   Value="{Binding JpgSaveQuality}"/>
-                                <TextBlock Text="{Binding JpgSaveQuality, StringFormat={}{0}%}"
-                                           Foreground="{DynamicResource FP.Text.Secondary}"
-                                           FontSize="{DynamicResource FP.Font.Body}"
-                                           Width="34"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Bei JPEG, PNG und WebP neben dem Bild speichern" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Eingeschaltet legt Speichern die Bearbeitung in eine Begleitdatei neben das Bild, das Original bleibt unverändert. Andere Programme und Server zeigen dann nur das Original, ein fertiges Bild entsteht mit Speichern unter oder Exportieren nach. Ausgeschaltet schreibt Speichern die Bearbeitung in die Bilddatei. RAW, PSD, TIFF, HEIC, AVIF, JPEG XL, BMP und GIF behalten ihre Bearbeitung immer in der Begleitdatei." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding SaveEditsBesideOriginal}"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Beim Verlassen automatisch speichern" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Statt nachzufragen, speichert der Editor ungespeicherte Änderungen, wenn du ein anderes Bild öffnest oder den Editor verlässt, und zwar dorthin, wohin auch Speichern schreibt: in die Begleitdatei neben dem Bild oder, bei JPEG, PNG und WebP mit ausgeschalteter Einstellung darüber, in die Bilddatei. Wo das Bild nur unter neuem Namen gespeichert werden kann oder die Bearbeitung nicht in die Begleitdatei passt, wird weiter gefragt." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding EditorAutoSaveOnLeave}"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Nach „Speichern unter“ die neue Datei öffnen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Ausgeschaltet bleibt das bisherige Bild im Editor und die gespeicherte Datei liegt nur auf der Platte. Eingeschaltet wechselt der Editor auf die neue Datei und arbeitet dort weiter." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding EditorSaveAsOpensTarget}"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Textebenen aus Photoshop-Dateien" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Beim Öffnen einer Photoshop-Datei mit Textebenen: als Text übernehmen (der Wortlaut bleibt tippbar, das Aussehen kann abweichen), als Bild übernehmen (jeder Bildpunkt stimmt, der Text ist fest) oder jedes Mal nachfragen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsPsdTextImportAsk}"
-                                        Padding="10,6"
-                                        Command="{Binding SetPsdTextImportCommand}"
-                                        CommandParameter="Ask">Immer fragen</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsPsdTextImportText}"
-                                        Padding="10,6"
-                                        Command="{Binding SetPsdTextImportCommand}"
-                                        CommandParameter="Text">Als Text</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding IsPsdTextImportImage}"
-                                        Padding="10,6"
-                                        Command="{Binding SetPsdTextImportCommand}"
-                                        CommandParameter="Image">Als Bild</Button>
-                            </StackPanel>
                         </Grid>
 
                     </StackPanel>

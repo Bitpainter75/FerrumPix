@@ -5,9 +5,12 @@
              xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.PerformanceSectionView">
+                    <!-- Kategorie "Leistung und Speicher": Vorschaubilder, Grafikkarte und Modelle,
+                         Video und Prozessor, Speicherort der Daten, Diagnose. Der Datenordner stand
+                         bis zur Einteilung in Kategorien im Katalog. -->
                     <StackPanel Spacing="14">
+                        <TextBlock x:Name="ThumbnailCacheHeading" Classes="settings-subcategory first" Text="Zwischenspeicher der Vorschaubilder"/>
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Leistung" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
                             <TextBlock Text="Wie schnell FerrumPix arbeitet: Größe und Qualität der Zwischenspeicher." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         </StackPanel>
 
@@ -23,7 +26,7 @@
                                           VerticalAlignment="Center"/>
                         </Grid>
 
-                        <!-- Wo die Vorschaubilder liegen, bestimmt der Datenordner (Seite Katalog);
+                        <!-- Wo die Vorschaubilder liegen, bestimmt der Datenordner (weiter unten);
                              hier stehen nur die Hoechstgroesse und der belegte Platz. -->
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
@@ -102,6 +105,8 @@
                                            VerticalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
+
+                        <TextBlock x:Name="GraphicsHeading" Classes="settings-subcategory" Text="Grafikkarte und Modelle"/>
 
                         <!-- Beide Grafikkarten-Schalter stehen hier bei der Leistung, untereinander:
                              zwei getrennte Wege (Skia fuer die Bildbearbeitung, die Laufzeit der
@@ -220,6 +225,8 @@
                             </Grid>
                         </StackPanel>
 
+                        <TextBlock x:Name="VideoCpuHeading" Classes="settings-subcategory" Text="Video und Prozessor"/>
+
                         <!-- Der dritte Weg auf die Grafikhardware, deshalb hier bei den beiden
                              anderen und nicht beim Betrachter: das Dekodieren der Videos durch libmpv. -->
                         <Grid ColumnDefinitions="*,Auto">
@@ -256,6 +263,55 @@
                                            VerticalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
+
+                        <TextBlock x:Name="DataLocationHeading" Classes="settings-subcategory" Text="Speicherort der Daten"/>
+
+                        <!-- Der Datenordner (AppFolders). Ein Wechsel wird vorgemerkt und beim
+                             naechsten Start ausgefuehrt, bevor irgendetwas darin geoeffnet ist;
+                             Pfade und Saetze kommen fertig aus dem ViewModel, deshalb no-translate. -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Datenordner" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Katalog, Vorschaubilder, Modelle, Erweiterungen, gespeicherte Anpassungen, Favoriten und Suchlisten liegen hier. Ein anderer Ort, etwa eine zweite Platte oder eine Freigabe im Netz, nimmt beim nächsten Start alles mit." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding DataFolderText}"
+                                           Classes="no-translate"
+                                           Foreground="{DynamicResource FP.Text.Secondary}"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding DataFolderPendingText}"
+                                           Classes="no-translate"
+                                           IsVisible="{Binding HasPendingDataFolder}"
+                                           Foreground="{DynamicResource FP.Text.Accent}"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding DataFolderFallbackText}"
+                                           Classes="no-translate"
+                                           IsVisible="{Binding DataFolderFallbackText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           Foreground="{DynamicResource FP.Text.Accent}"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           TextWrapping="Wrap"/>
+                                <!-- Feste Fotoordner (FolderRoots, im Behaelter /photos): der
+                                     Datenordner bleibt, wo er ist (SettingsViewModel.CanChooseDataFolder). -->
+                                <TextBlock Text="Beim Start sind feste Fotoordner festgelegt. Der Datenordner bleibt deshalb an seinem Ort."
+                                           IsVisible="{Binding HasFolderRoots}"
+                                           Foreground="{DynamicResource FP.Text.Accent}"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button Classes="ghost" Padding="12,7"
+                                        IsVisible="{Binding HasPendingDataFolder}"
+                                        Command="{Binding CancelDataFolderChangeCommand}">Zurücknehmen</Button>
+                                <Button Classes="ghost" Padding="12,7"
+                                        IsVisible="{Binding HasCustomDataFolder}"
+                                        Command="{Binding ResetDataFolderCommand}">Standardort</Button>
+                                <Button Classes="ghost" Padding="12,7"
+                                        IsEnabled="{Binding CanChooseDataFolder}"
+                                        Click="OnChooseDataFolderClick">Ort wählen</Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="DiagnosticsHeading" Classes="settings-subcategory" Text="Diagnose"/>
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
