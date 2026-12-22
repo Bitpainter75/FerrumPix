@@ -26,3 +26,7 @@
 
 - **Thumbnails after renaming.** Renaming or moving a single photo no longer discards the stored
   thumbnails of the other photos in its folder.
+
+- **Renaming Live Photos on the phone page.** Photo and video now get the new name together, so they
+  stay a Live Photo. If the name is already taken for one of them, nothing is renamed, and the page
+  tells you if a file could not be renamed along with the photo.

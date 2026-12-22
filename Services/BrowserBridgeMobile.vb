@@ -1340,7 +1340,13 @@ Namespace Services
         ''' <summary>POST /api/m/rename mit {"id", "name"}: ein neuer Name ohne Endung; die Endung
         ''' bleibt (klein geschrieben, wie in der Galerie). Der Partner eines RAW-Paars bekommt
         ''' denselben neuen Namen, Begleitdateien und Katalog gehen mit. Verlangt "Verwalten". Ist
-        ''' ein Zielname schon vergeben, wird nichts umbenannt.</summary>
+        ''' ein Zielname schon vergeben, wird nichts umbenannt.
+        '''
+        ''' LIVE PHOTO: die andere Haelfte bekommt denselben Stamm, wie in der Galerie
+        ''' (MainWindowViewModel.RequestRenamePath); am Stamm haengt das Paar. Darf der Benutzer sie
+        ''' nicht umbenennen oder ist ihr Name vergeben, wird nichts umbenannt. Bleibt sie trotzdem
+        ''' liegen, nachdem das Bild schon umbenannt ist, ist die Antwort 200 mit dem Hinweis in
+        ''' "message", ebenso bei einer liegen gebliebenen Begleitdatei.</summary>
         Private Shared Async Function HandleMobileRenameAsync(context As HttpListenerContext, mobile As MobileContext) As Task
             Dim body = Await ReadMobileJsonAsync(context.Request)
             If Not body.HasValue Then
@@ -1354,22 +1360,50 @@ Namespace Services
                 Await WriteMobileJsonAsync(context, 400, MobileProblem(LocalizationService.T("Der Dateiname ist ungültig")))
                 Return
             End If
+            ' VOR dem Umbenennen gesucht, danach passt der Stamm nicht mehr. Ein RAW kann ein HEIC und
+            ' das HEIC einen Film haben: gesucht wird zu jeder Datei, und keine kommt doppelt vor.
+            Dim halves = Await Task.Run(Function() LivePhotoService.WithPartners(files).Except(files, PathIdentity.Comparer).ToList())
+            If halves.Any(Function(h) Not mobile.CanRename(h)) Then
+                Await WriteMobileJsonAsync(context, 403, MobileProblem(LocalizationService.T("Die Änderung konnte nicht gespeichert werden")))
+                Return
+            End If
             Dim moves = files.Select(Function(f) (Source:=f, Target:=IO.Path.Combine(IO.Path.GetDirectoryName(f), stem & IO.Path.GetExtension(f).ToLowerInvariant()))).ToList()
+            Dim halfMoves = halves.Select(Function(h) (Source:=h, Target:=LivePhotoService.PartnerTargetFor(h, moves(0).Target))).ToList()
             If moves.Any(Function(m) CaseOnlyRename.IsTaken(m.Source, m.Target)) Then
                 Await WriteMobileJsonAsync(context, 409, MobileProblem(LocalizationService.T("Ein Element mit diesem Namen existiert bereits.")))
                 Return
             End If
+            Dim takenHalf = halfMoves.FirstOrDefault(Function(m) CaseOnlyRename.IsTaken(m.Source, m.Target))
+            If takenHalf.Source IsNot Nothing Then
+                Await WriteMobileJsonAsync(context, 409, MobileProblem(String.Format(
+                    LocalizationService.T("Zu diesem Live Photo gehört {0}. Der Name {1} ist dafür schon vergeben."),
+                    IO.Path.GetFileName(takenHalf.Source), IO.Path.GetFileName(takenHalf.Target))))
+                Return
+            End If
+            Dim leftBehind As New List(Of String)()
             Dim problem = Await Task.Run(
                 Function() As String
                     Try
-                        For Each move In moves
+                        For Each move In moves.Concat(halfMoves)
                             ViewModels.GalleryViewModel.ThrowIfTargetSidecarConflict(move.Source, move.Target, replaceConfirmed:=False)
                         Next
                         For Each move In moves
                             If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
                             CaseOnlyRename.Rename(move.Source, move.Target)
-                            RawSidecarService.AccompanyMove(move.Source, move.Target)
+                            leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
                             LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
+                        Next
+                        For Each move In halfMoves
+                            If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
+                            Try
+                                CaseOnlyRename.Rename(move.Source, move.Target)
+                                leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
+                                LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
+                            Catch ex As Exception
+                                ' Das Bild IST umbenannt: kein Fehlschlag, sondern ein Hinweis.
+                                DiagnosticLogService.LogException("BrowserBridge.Mobile.Rename.LivePartner", ex)
+                                leftBehind.Add(move.Source)
+                            End Try
                         Next
                         Return Nothing
                     Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
@@ -1388,8 +1422,13 @@ Namespace Services
                 Return
             End If
             SecurityLog.FileRenamed(SecurityLog.UserNameOf(mobile.UserKey), LogAddress(context.Request), moves(0).Source, moves(0).Target, mobile.BrowseRoots())
-            Await WriteMobileJsonAsync(context, 200, New Dictionary(Of String, Object) From {
-                {"ok", True}, {"id", MobileIdFor(MobileFileKind, moves(0).Target)}, {"name", IO.Path.GetFileName(moves(0).Target)}})
+            Dim answer As New Dictionary(Of String, Object) From {
+                {"ok", True}, {"id", MobileIdFor(MobileFileKind, moves(0).Target)}, {"name", IO.Path.GetFileName(moves(0).Target)}}
+            If leftBehind.Count > 0 Then
+                answer("message") = LocalizationService.T("Begleitdatei konnte nicht geschrieben werden") & ": " &
+                                    String.Join(", ", leftBehind.Select(Function(p) IO.Path.GetFileName(p)))
+            End If
+            Await WriteMobileJsonAsync(context, 200, answer)
         End Function
 
         ''' <summary>Ein neuer Name ohne Endung: nicht leer, hoechstens 200 Zeichen, ohne Zeichen, die

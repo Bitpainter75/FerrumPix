@@ -1905,8 +1905,10 @@
         const wanted = window.prompt(T.newName, stem);
         if (wanted === null || wanted.trim() === '' || wanted.trim() === stem || !stillShown()) return;
         try {
-          await postJson('/api/m/rename', { id: item.i, name: wanted.trim() });
+          const answer = await postJson('/api/m/rename', { id: item.i, name: wanted.trim() });
           afterFileChange();
+          // Umbenannt, aber die andere Haelfte eines Live Photos oder eine Begleitdatei blieb liegen.
+          if (answer.message) toast(answer.message);
         } catch (error) { toast(error.message || T.saveFailed); }
       }));
       body.appendChild(sheetAction('trash', T.delete, async () => {
