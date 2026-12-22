@@ -17,7 +17,8 @@ Namespace Services
     ''' (HdrMergeService.Merge).
     '''
     ''' GEWICHT je Punkt: Kontrast (Betrag des Laplace der Helligkeit, vier Nachbarn) hoch
-    ''' <see cref="ContrastExponent"/>, Saettigung (Streuung von R, G, B um ihr Mittel) hoch
+    ''' <see cref="ContrastExponent"/>, Saettigung (Streuung von R, G, B um ihr Mittel, mindestens
+    ''' <see cref="SaturationFloor"/>) hoch
     ''' <see cref="SaturationExponent"/>, Belichtung (Produkt ueber die Kanaele von
     ''' exp(-(v - 0,5)^2 / (2 * 0,2^2))) hoch <see cref="ExposureExponent"/>, dazu
     ''' <see cref="MinimumWeight"/>, damit keine Stelle ohne Gewicht bleibt.
@@ -40,6 +41,10 @@ Namespace Services
         Public Const ContrastExponent As Double = 0.0
         ''' <summary>Exponent der Saettigung ab Werk (gemessen, siehe oben).</summary>
         Public Const SaturationExponent As Double = 0.2
+        ''' <summary>So gross ist die Saettigung im Gewicht mindestens: eine Stufe von 8 Bit, darunter ist
+        ''' sie Rundung. Ohne die Untergrenze wog ein grauer Punkt in jeder Aufnahme null, und eine
+        ''' Graustufenreihe wurde zum flachen Mittel; mit ihr entscheidet dort die Belichtung.</summary>
+        Public Const SaturationFloor As Double = 1.0 / 255.0
         ''' <summary>Exponent der guten Belichtung ab Werk.</summary>
         Public Const ExposureExponent As Double = 1.0
         ''' <summary>Mitte und Breite der guten Belichtung (Werte der Datei).</summary>
@@ -137,7 +142,7 @@ Namespace Services
                         If saturationExponent <> 0.0 Then
                             Dim mean = (r + g + b) / 3.0
                             Dim spread = Math.Sqrt(((r - mean) * (r - mean) + (g - mean) * (g - mean) + (b - mean) * (b - mean)) / 3.0)
-                            w *= Math.Pow(spread, saturationExponent)
+                            w *= Math.Pow(Math.Max(SaturationFloor, spread), saturationExponent)
                         End If
                         If exposureExponent <> 0.0 Then
                             Dim well = Math.Exp(-((r - ExposureOptimum) * (r - ExposureOptimum) +
