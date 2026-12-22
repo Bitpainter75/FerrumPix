@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>सेटिंग्स</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>संपादन और पूर्वावलोकन की सेटिंग्स।</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>बगल पट्टी में फ़ोल्डर और फ़ाइल दृश्य की सेटिंग्स।</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>वस्तु</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>जाल दृश्य</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>आरंभिक व्यवहार और भाषा की बुनियादी सेटिंग्स।</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>ऊँचाई</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>तय करता है कि जब FerrumPix किसी छवि पैरामीटर के साथ खुले तो कौन-सा मोड इस्तेमाल हो।</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>तय करता है कि खोलने पर छवियाँ कैसे दिखें।</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>तय करता है कि स्लाइड शो में एक छवि कितनी देर दिखती रहे।</value>
@@ -5088,9 +5076,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>तीन उपकरणों को एक मॉडल फ़ाइल चाहिए जो GitHub से डाउनलोड की जा सकती है।</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>इसके लिए एक मॉडल फ़ाइल चाहिए। उसे सेटिंग्स में मॉडल के नीचे डाउनलोड किया जा सकता है।</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>धुंधलापन हर बिंदु की दूरी से आता है।</value>
   </data>
@@ -5978,9 +5963,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>लोगों की पहचान बंद है।</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>इसे सेटिंग्स में लोग के नीचे चालू करें, फिर किसी फ़ोल्डर में खोज चलवाएँ। सब कुछ इसी उपकरण पर गणना होता है।</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>पहचान चालू या बंद करें और पहचानने योग्य सबसे छोटा व्यक्ति तय करें</value>
@@ -7079,9 +7061,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>ये फ़ाइलें सिस्टम के किसी फ़ोल्डर में हैं। FerrumPix वहाँ कभी कुछ नहीं मिटाता, निजी फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति होने पर भी नहीं।</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>ये फ़ाइलें आपके निजी फ़ोल्डर के बाहर हैं। FerrumPix वहाँ कुछ नहीं मिटाता। इसे सेटिंग्स, गैलरी, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>यह फ़ोल्डर सुरक्षित है, जैसे निजी फ़ोल्डर, चित्र फ़ोल्डर या स्वयं कोई ड्राइव या नेटवर्क शेयर। FerrumPix इसे नहीं मिटाता, केवल इसके अंदर की चीज़ें।</value>
@@ -10855,12 +10834,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} निर्माता डालता है, {model} मॉडल, {camera} दोनों बिना दोहराए निर्माता के। जानकारी न हो तो बिना कैमरा लिखा जाता है, वीडियो के लिए वीडियो।</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>लक्ष्य उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। इसे सेटिंग्स, गैलरी, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>दूसरा फ़ोल्डर उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। इसे सेटिंग्स, गैलरी, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>बैकअप के लिए दूसरा फ़ोल्डर अभी बाकी है।</value>
   </data>
@@ -11227,9 +11200,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>कुछ झटपट चुनाव, और FerrumPix आपका अपना लगेगा।</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>कुछ टूल ऐसे मॉडलों से काम करते हैं जो इसी कंप्यूटर पर चलते हैं। जो चाहिए वह अभी डाउनलोड करें या बाद में सेटिंग्स, मॉडल में।</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix भारी काम ग्राफ़िक्स कार्ड को सौंप सकता है।</value>
   </data>
@@ -11238,9 +11208,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>सभी चुने गए मॉडल तैयार हैं।</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>इसे कभी भी सेटिंग्स, रूप में बदला जा सकता है।</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>किसी वस्तु पर क्लिक करें, मास्क अपने आप बन जाता है।</value>
@@ -12356,9 +12323,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>मुख्य फ़ोल्डर</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>समायोजनों के फ़ोल्डर तक पहुँच नहीं है: {0}। इसे सेटिंग्स में संपादक के अंतर्गत तय किया जाता है।</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>कृपया एक नाम दर्ज करें।</value>
   </data>
@@ -12950,9 +12914,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>अनलॉक करें</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>लॉक करें और साइन-इन विंडो दिखाएँ (केवल पासवर्ड होने पर, सेटिंग्स, पहुँच देखें)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13484,14 +13445,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>मोबाइल पेज, सूचनाओं और इस उपयोगकर्ता को भेजे गए संदेशों के लिए। पूर्ण इंटरफ़ेस ऐप की भाषा में रहता है।</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>उपयोगकर्ता प्रबंधन</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>ब्राउज़र और मोबाइल दृश्य</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>लॉक करें और साइन-इन विंडो दिखाएँ (केवल पासवर्ड होने पर, सेटिंग्स, उपयोगकर्ता प्रबंधन देखें)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>यह साझाकरण पासवर्ड से सुरक्षित है।</value>
@@ -13585,9 +13540,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>यह फ़ोल्डर साझा नहीं किया जा सकता।</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>लिंक 30 दिन तक मान्य है, बिना पासवर्ड, डाउनलोड के साथ, बिना स्थान और लोगों के। आप इसे मोबाइल दृश्य में मेरे साझाकरण के अंतर्गत और सेटिंग में साझाकरण के अंतर्गत बदल या वापस ले सकते हैं।</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>हटाया गया उपयोगकर्ता</value>
@@ -14603,9 +14555,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>संपादक कैसा दिखना चाहिए?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>आप इसे कभी भी सेटिंग्स में संपादक के अंतर्गत बदल सकते हैं।</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>सेटिंग्स पढ़ी नहीं जा सकीं, इसलिए डिफ़ॉल्ट मान लागू हैं। पुरानी फ़ाइल बिना बदलाव के {0} पर रखी है</value>
   </data>
@@ -14908,5 +14857,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>पहुँच और उपयोगकर्ता</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>ये फ़ाइलें आपके निजी फ़ोल्डर के बाहर हैं। FerrumPix वहाँ कुछ नहीं मिटाता। इसे सेटिंग्स, सामान्य, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>लक्ष्य उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। इसे सेटिंग्स, सामान्य, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>दूसरा फ़ोल्डर उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। इसे सेटिंग्स, सामान्य, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>लॉक करें और साइन-इन विंडो दिखाएँ (केवल पासवर्ड होने पर, सेटिंग्स, पहुँच और उपयोगकर्ता देखें)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>इसे कभी भी सेटिंग्स, रूप और कार्यक्षेत्र में बदला जा सकता है।</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>कुछ टूल ऐसे मॉडलों से काम करते हैं जो इसी कंप्यूटर पर चलते हैं। जो चाहिए वह अभी डाउनलोड करें या बाद में सेटिंग्स, AI और संसाधन, मॉडल में।</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>इसे सेटिंग्स में AI और संसाधन, लोग के नीचे चालू करें, फिर किसी फ़ोल्डर में खोज चलवाएँ। सब कुछ इसी उपकरण पर गणना होता है।</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>लिंक 30 दिन तक मान्य है, बिना पासवर्ड, डाउनलोड के साथ, बिना स्थान और लोगों के। आप इसे मोबाइल दृश्य में मेरे साझाकरण के अंतर्गत और सेटिंग में पहुँच और उपयोगकर्ता, साझाकरण के अंतर्गत बदल या वापस ले सकते हैं।</value>
   </data>
 </root>

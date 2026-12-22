@@ -7510,7 +7510,7 @@ Namespace ViewModels
                     Case FileOperationDenial.SystemFolder
                         lines.Add(LocalizationService.T("Diese Dateien liegen in einem Ordner des Systems. Dort löscht FerrumPix nie etwas, auch nicht mit erlaubten Dateioperationen außerhalb des persönlichen Ordners."))
                     Case FileOperationDenial.OutsidePersonalFolder
-                        lines.Add(LocalizationService.T("Diese Dateien liegen außerhalb des persönlichen Ordners. FerrumPix löscht dort nichts. Erlauben lässt sich das unter Einstellungen, Galerie, Dateioperationen außerhalb des persönlichen Ordners erlauben."))
+                        lines.Add(LocalizationService.T("Diese Dateien liegen außerhalb des persönlichen Ordners. FerrumPix löscht dort nichts. Erlauben lässt sich das unter Einstellungen, Allgemein, Dateioperationen außerhalb des persönlichen Ordners erlauben."))
                     Case FileOperationDenial.OutsideFolderRoots
                         lines.Add(LocalizationService.T("Diese Dateien liegen außerhalb der freigegebenen Fotoordner. FerrumPix löscht dort nichts."))
                     Case FileOperationDenial.ProtectedFolder

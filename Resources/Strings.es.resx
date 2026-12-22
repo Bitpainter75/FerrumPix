@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Ajustes</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Ajustes de edicion y vista previa.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Ajustes para la vista de carpetas y archivos en la barra lateral.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>elemento</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Vista de cuadricula</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Ajustes basicos de comportamiento de inicio e idioma.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Altura</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Controla que modo se usa cuando FerrumPix se abre con una imagen como parametro.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Controla como se muestran las imagenes al abrirlas.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Controla cuanto tiempo permanece visible una imagen en la presentacion.</value>
@@ -5090,9 +5078,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Tres herramientas necesitan un archivo de modelo que se puede descargar desde GitHub.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Para esto falta un archivo de modelo. Se puede descargar en los ajustes, en Modelos.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>El desenfoque proviene de la distancia de cada punto.</value>
   </data>
@@ -5983,9 +5968,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>El reconocimiento de personas está desactivado.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Actívalo en los ajustes, en Personas, y luego haz buscar en una carpeta. Todo se calcula en este dispositivo.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Activar o desactivar el reconocimiento y definir la persona más pequeña que se detecta</value>
@@ -7042,9 +7024,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Estos archivos están en una carpeta del sistema. FerrumPix nunca borra nada ahí, ni siquiera con las operaciones de archivo fuera de la carpeta personal permitidas.</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Estos archivos están fuera de la carpeta personal. FerrumPix no borra nada ahí. Se puede permitir en Ajustes, Galeria, Permitir operaciones de archivo fuera de la carpeta personal.</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Esta carpeta está protegida, como la carpeta personal, la carpeta de imágenes o una unidad o un recurso de red en sí. FerrumPix no la borra, solo lo que contiene.</value>
@@ -10811,12 +10790,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} inserta el fabricante, {model} el modelo, {camera} ambos sin repetir el fabricante. Si falta el dato, aparece Sin cámara, en un vídeo Vídeo.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>El destino está fuera de las carpetas en las que FerrumPix puede escribir. Se puede permitir en Ajustes, Galeria, Permitir operaciones de archivo fuera de la carpeta personal.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>La segunda carpeta está fuera de las carpetas en las que FerrumPix puede escribir. Se puede permitir en Ajustes, Galeria, Permitir operaciones de archivo fuera de la carpeta personal.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>A la copia de seguridad todavía le falta la segunda carpeta.</value>
   </data>
@@ -11183,9 +11156,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Unas pocas elecciones rápidas y FerrumPix se sentirá tuyo.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Algunas herramientas trabajan con modelos que se ejecutan en este ordenador. Descarga ahora lo que necesites o más tarde en Ajustes, Modelos.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix puede pasar el trabajo exigente a la tarjeta gráfica.</value>
   </data>
@@ -11194,9 +11164,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Todos los modelos seleccionados están listos.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>Puedes cambiarlo cuando quieras en Ajustes, Apariencia.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Haz clic en un objeto y la máscara se crea sola.</value>
@@ -12312,9 +12279,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Carpeta principal</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>No se puede acceder a la carpeta de ajustes guardados: {0}. Se define en los ajustes del programa, en Editor.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Introduce un nombre.</value>
   </data>
@@ -12906,9 +12870,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Desbloquear</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Bloquear y mostrar la ventana de inicio de sesión (solo con contraseña, ver Ajustes, Acceso)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13440,14 +13401,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>Para la página móvil, los avisos y los mensajes a este usuario. La interfaz completa sigue en el idioma de la aplicación.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Gestión de usuarios</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Navegador y vista móvil</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Bloquear y mostrar la ventana de inicio de sesión (solo con contraseña, ver Ajustes, Gestión de usuarios)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>Este enlace compartido está protegido con una contraseña.</value>
@@ -13541,9 +13496,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Esta carpeta no se puede compartir.</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>El enlace vale 30 días, sin contraseña, con descarga, sin ubicación ni personas. Puede cambiarlo o revocarlo en la vista móvil en Mis enlaces compartidos y en los ajustes en Enlaces compartidos.</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Usuario eliminado</value>
@@ -14559,9 +14511,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>¿Cómo debe verse el editor?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Puedes cambiarlo en cualquier momento en Ajustes, Editor.</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>No se pudieron leer los ajustes; se aplican los valores predeterminados. El archivo anterior se conserva sin cambios en {0}</value>
   </data>
@@ -14864,5 +14813,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>Acceso y usuarios</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Estos archivos están fuera de la carpeta personal. FerrumPix no borra nada ahí. Se puede permitir en Ajustes, General, Permitir operaciones de archivo fuera de la carpeta personal.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>El destino está fuera de las carpetas en las que FerrumPix puede escribir. Se puede permitir en Ajustes, General, Permitir operaciones de archivo fuera de la carpeta personal.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>La segunda carpeta está fuera de las carpetas en las que FerrumPix puede escribir. Se puede permitir en Ajustes, General, Permitir operaciones de archivo fuera de la carpeta personal.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Bloquear y mostrar la ventana de inicio de sesión (solo con contraseña, ver Ajustes, Acceso y usuarios)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>Puedes cambiarlo cuando quieras en Ajustes, Apariencia y espacio de trabajo.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Algunas herramientas trabajan con modelos que se ejecutan en este ordenador. Descarga ahora lo que necesites o más tarde en Ajustes, IA y recursos, Modelos.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Actívalo en los ajustes, en IA y recursos, Personas, y luego haz buscar en una carpeta. Todo se calcula en este dispositivo.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>El enlace vale 30 días, sin contraseña, con descarga, sin ubicación ni personas. Puede cambiarlo o revocarlo en la vista móvil en Mis enlaces compartidos y en los ajustes en Acceso y usuarios, Enlaces compartidos.</value>
   </data>
 </root>

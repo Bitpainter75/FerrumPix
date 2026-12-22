@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Indstillinger</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Indstillinger for redigering og forhåndsvisning.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Indstillinger for mappe- og filvisningen i sidepanelet.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>element</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Gitter</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Grundlæggende indstillinger for opstart og sprog.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Højde</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Bestemmer, hvilken tilstand der bruges, når FerrumPix åbnes med et billede som parameter.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Bestemmer, hvordan billeder vises, når de åbnes.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Bestemmer, hvor længe et billede er synligt i diasshowet.</value>
@@ -5088,9 +5076,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Tre værktøjer har brug for en modelfil, som kan hentes fra GitHub.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Der mangler en modelfil til det. Den kan hentes i indstillingerne under Modeller.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>Uskarpheden kommer for hvert billedpunkt af dets afstand.</value>
   </data>
@@ -5981,9 +5966,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>Persongenkendelsen er slået fra.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Slå den til i indstillingerne under ”Personer”, og lad derefter en mappe blive gennemsøgt. Alt beregnes på denne enhed.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Slå genkendelsen til eller fra, og angiv den mindste genkendte person</value>
@@ -7082,9 +7064,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Disse filer ligger i en systemmappe. Der sletter FerrumPix aldrig noget, heller ikke med tilladte filhandlinger uden for den personlige mappe.</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Disse filer ligger uden for den personlige mappe. FerrumPix sletter intet der. Det kan tillades under Indstillinger, Galleri, Tillad filhandlinger uden for den personlige mappe.</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Denne mappe er beskyttet, for eksempel den personlige mappe, billedmappen eller selve et drev eller en netværksdeling. FerrumPix sletter den ikke, kun det, der ligger i den.</value>
@@ -10851,12 +10830,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} indsætter producenten, {model} modellen, {camera} begge uden gentaget producent. Mangler oplysningen, står der Uden kamera, for en video Video.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>Målet ligger uden for de mapper, FerrumPix må skrive i. Det kan tillades under Indstillinger, Galleri, Tillad filhandlinger uden for den personlige mappe.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>Den anden mappe ligger uden for de mapper, FerrumPix må skrive i. Det kan tillades under Indstillinger, Galleri, Tillad filhandlinger uden for den personlige mappe.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>Sikkerhedskopien mangler stadig den anden mappe.</value>
   </data>
@@ -11223,9 +11196,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Et par hurtige valg, og FerrumPix føles som dit.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Nogle værktøjer arbejder med modeller, der kører på denne computer. Hent det, du har brug for, nu eller senere under Indstillinger, Modeller.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix kan give krævende arbejde til grafikkortet.</value>
   </data>
@@ -11234,9 +11204,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Alle valgte modeller er klar.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>Det kan ændres når som helst under Indstillinger, Udseende.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Klik på et objekt, masken opstår af sig selv.</value>
@@ -12352,9 +12319,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Hovedmappe</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>Mappen til justeringer kan ikke nås: {0}. Den vælges i indstillingerne under Redigering.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Indtast et navn.</value>
   </data>
@@ -12945,9 +12909,6 @@
   </data>
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Lås op</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Lås og vis loginvinduet (kun med adgangskode, se Indstillinger, Adgang)</value>
   </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
@@ -13573,9 +13534,6 @@
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Denne mappe kan ikke deles.</value>
   </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>Linket gælder i 30 dage, uden adgangskode, med hentning, uden sted og personer. Du kan ændre eller tilbagekalde det i mobilvisningen under Mine delinger og i indstillingerne under Delinger.</value>
-  </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Slettet bruger</value>
   </data>
@@ -13594,14 +13552,8 @@
   <data name="Jeder_Link_antwortet_dann_wie_ein_unbekannter_bi_1c93e83b" xml:space="preserve">
     <value>Hvert link svarer så som et ukendt, indtil kontakten slås fra igen.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Brugeradministration</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Browser og mobilvisning</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Lås og vis loginvinduet (kun med adgangskode, se Indstillinger, Brugeradministration)</value>
   </data>
   <data name="Absender_E_Mail_Adresse_b8998ec0" xml:space="preserve">
     <value>Afsender (e-mailadresse)</value>
@@ -14599,9 +14551,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>Hvordan skal editoren se ud?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Du kan altid ændre det under Indstillinger, Redigering.</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>Indstillingerne kunne ikke læses, standardværdierne gælder. Den gamle fil ligger uændret i {0}</value>
   </data>
@@ -14904,5 +14853,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>Adgang og brugere</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Disse filer ligger uden for den personlige mappe. FerrumPix sletter intet der. Det kan tillades under Indstillinger, Generelt, Tillad filhandlinger uden for den personlige mappe.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>Målet ligger uden for de mapper, FerrumPix må skrive i. Det kan tillades under Indstillinger, Generelt, Tillad filhandlinger uden for den personlige mappe.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>Den anden mappe ligger uden for de mapper, FerrumPix må skrive i. Det kan tillades under Indstillinger, Generelt, Tillad filhandlinger uden for den personlige mappe.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Lås og vis loginvinduet (kun med adgangskode, se Indstillinger, Adgang og brugere)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>Det kan ændres når som helst under Indstillinger, Udseende og arbejdsområde.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Nogle værktøjer arbejder med modeller, der kører på denne computer. Hent det, du har brug for, nu eller senere under Indstillinger, AI og ressourcer, Modeller.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Slå den til i indstillingerne under ”AI og ressourcer, Personer”, og lad derefter en mappe blive gennemsøgt. Alt beregnes på denne enhed.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>Linket gælder i 30 dage, uden adgangskode, med hentning, uden sted og personer. Du kan ændre eller tilbagekalde det i mobilvisningen under Mine delinger og i indstillingerne under Adgang og brugere, Delinger.</value>
   </data>
 </root>

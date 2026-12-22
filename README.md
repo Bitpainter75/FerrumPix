@@ -209,9 +209,9 @@ Copy and paste reach the clipboard of the device you sit at, for text and pictur
 
 In the browser FerrumPix always asks for a user name and a password. The first time you open the page, you choose both, and an email address if you like; you become the administrator. The password needs at least 8 characters with an uppercase and a lowercase letter, a digit and a special character. From then on every browser sees FerrumPix's own sign-in window first and stays signed in until FerrumPix is locked again.
 
-Family and friends can get their own accounts. In Settings, User management you add them and decide per folder what each may do: only look and download, also rate and upload, or also rename and delete. They only get the page for phones, in their own language, and see nothing outside their folders; ratings stay shared. Only the administrator gets the full interface and the settings. Everyone can add a second factor to their sign-in, a code from an authenticator app, set up with a QR code and backed by recovery codes.
+Family and friends can get their own accounts. In Settings, Access & users, you add them and decide per folder what each may do: only look and download, also rate and upload, or also rename and delete. They only get the page for phones, in their own language, and see nothing outside their folders; ratings stay shared. Only the administrator gets the full interface and the settings. Everyone can add a second factor to their sign-in, a code from an authenticator app, set up with a QR code and backed by recovery codes.
 
-With a mail server and the address of FerrumPix in the browser set up in Settings, User management, Forgot your password on the sign-in page sends a link to set a new one. If the administrator is locked out and no mail arrives, starting FerrumPix once with `--browser-reset-admin-password` lets them choose a new password and removes their second factor, and everyone else keeps their account.
+With a mail server and the address of FerrumPix in the browser set up in Settings, Access & users, Forgot your password on the sign-in page sends a link to set a new one. If the administrator is locked out and no mail arrives, starting FerrumPix once with `--browser-reset-admin-password` lets them choose a new password and removes their second factor, and everyone else keeps their account.
 
 ### Sharing
 
@@ -325,7 +325,7 @@ Gallery and editor can be set up to match how you work: what a double-click open
 
 A drawing tablet setting makes buttons and menu entries act the moment the pen touches down instead of when it lifts, for pens that can drag a slider but press nothing. A trackpad mode adds gestures for laptops: pinch to zoom in the viewer, swipe to the next picture, and drag to move around an enlarged one.
 
-Under *User management* FerrumPix can be protected with a password. A sign-in window then covers it at start, after a time without use that you choose, and whenever you lock it yourself; in the browser it takes the place of the browser's own sign-in. The password protects the running app, not the photo files on the disk.
+Under *Access & users* FerrumPix can be protected with a password. A sign-in window then covers it at start, after a time without use that you choose, and whenever you lock it yourself; in the browser it takes the place of the browser's own sign-in. The password protects the running app, not the photo files on the disk.
 
 The catalogue with ratings, keywords, people and places, the settings, favourites and saved searches can be backed up into a ZIP file and restored, each part on its own; server passwords only go in if you want them to.
 

@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>设置</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>编辑与预览设置。</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>侧边栏文件夹和文件视图设置。</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>项</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>网格视图</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>启动行为和语言的基本设置。</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>高度</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>设置使用图像参数打开 FerrumPix 时采用的模式。</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>设置图像打开时的显示方式。</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>设置每张图像在幻灯片中显示的时间。</value>
@@ -5106,9 +5094,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>有三项工具需要模型文件，可从 GitHub 下载。</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>此功能缺少模型文件。可在设置的“模型”中下载。</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>模糊强度来自每个点的距离。</value>
   </data>
@@ -5981,9 +5966,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>人物识别已关闭。</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>在设置的“人物”中开启，然后搜索一个文件夹。全部在本设备上计算。</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>开启或关闭识别，并设定可识别的最小人物</value>
@@ -7040,9 +7022,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>这些文件位于系统文件夹中。即使允许在个人文件夹之外进行文件操作，FerrumPix 也绝不会在那里删除任何内容。</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>这些文件位于个人文件夹之外。FerrumPix 不会在那里删除任何内容。可在设置, 图库, 允许在个人文件夹之外进行文件操作中允许。</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>此文件夹受保护，例如个人文件夹、图片文件夹，或驱动器、网络共享本身。FerrumPix 不会删除它，只会删除其中的内容。</value>
@@ -10809,12 +10788,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} 插入制造商，{model} 插入型号，{camera} 插入两者且不重复制造商。缺少信息时显示无相机，视频显示视频。</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>目标位于 FerrumPix 可写入的文件夹之外。可在设置, 图库, 允许在个人文件夹之外进行文件操作中允许。</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>第二个文件夹位于 FerrumPix 可写入的文件夹之外。可在设置, 图库, 允许在个人文件夹之外进行文件操作中允许。</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>备份还缺少第二个文件夹。</value>
   </data>
@@ -11181,9 +11154,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>只需几个快速选择，FerrumPix 就会变成你的样子。</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>一些工具使用在本机运行的模型。现在下载需要的模型，或稍后在设置、模型中下载。</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix 可以把繁重的工作交给显卡。</value>
   </data>
@@ -11192,9 +11162,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>所有选定的模型都已就绪。</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>随时可在设置、外观中更改。</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>点击一个对象，蒙版自动生成。</value>
@@ -12310,9 +12277,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>主文件夹</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>无法访问调整文件夹：{0}。该文件夹在设置的编辑器部分指定。</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>请输入名称。</value>
   </data>
@@ -12904,9 +12868,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>解锁</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>锁定并显示登录窗口（仅在设置了密码时，见设置，访问）</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13438,14 +13399,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>用于移动页面、提示和发给此用户的邮件。完整界面保持应用程序的语言。</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>用户管理</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>浏览器和移动视图</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>锁定并显示登录窗口（仅在设置了密码时，见设置，用户管理）</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>此分享受密码保护。</value>
@@ -13539,9 +13494,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>无法分享此文件夹。</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>该链接有效 30 天，无密码，允许下载，不含地点和人物。可在移动视图的我的分享中以及设置的分享中更改或撤销。</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>已删除的用户</value>
@@ -14557,9 +14509,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>编辑器应该是什么样子？</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>可以随时在“设置”的“编辑器”中更改。</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>无法读取设置，现使用默认值。旧文件原样保留在 {0}</value>
   </data>
@@ -14862,5 +14811,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>访问与用户</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>这些文件位于个人文件夹之外。FerrumPix 不会在那里删除任何内容。可在设置, 常规, 允许在个人文件夹之外进行文件操作中允许。</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>目标位于 FerrumPix 可写入的文件夹之外。可在设置, 常规, 允许在个人文件夹之外进行文件操作中允许。</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>第二个文件夹位于 FerrumPix 可写入的文件夹之外。可在设置, 常规, 允许在个人文件夹之外进行文件操作中允许。</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>锁定并显示登录窗口（仅在设置了密码时，见设置，访问与用户）</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>随时可在设置、外观与工作区中更改。</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>一些工具使用在本机运行的模型。现在下载需要的模型，或稍后在设置、AI 与资源、模型中下载。</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>在设置的“AI 与资源、人物”中开启，然后搜索一个文件夹。全部在本设备上计算。</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>该链接有效 30 天，无密码，允许下载，不含地点和人物。可在移动视图的我的分享中以及设置的访问与用户、分享中更改或撤销。</value>
   </data>
 </root>

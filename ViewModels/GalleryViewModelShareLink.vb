@@ -51,7 +51,7 @@ Namespace ViewModels
                 Return Nothing
             End If
             If _mainVm IsNot Nothing Then
-                Dim message = LocalizationService.T("Der Link gilt 30 Tage, ohne Kennwort, mit Herunterladen, ohne Ort und Personen. Ändern und widerrufen lässt er sich in der mobilen Ansicht unter Meine Freigaben und in den Einstellungen unter Freigaben.") &
+                Dim message = LocalizationService.T("Der Link gilt 30 Tage, ohne Kennwort, mit Herunterladen, ohne Ort und Personen. Ändern und widerrufen lässt er sich in der mobilen Ansicht unter Meine Freigaben und in den Einstellungen unter Zugang und Benutzer, Freigaben.") &
                               vbLf & vbLf & result.Url
                 Dim copy = Await _mainVm.ShowConfirmAsync(heading, message, "Link kopieren", "Schließen")
                 If copy Then BrowserBridge.CopyTextInBrowser(result.Url)

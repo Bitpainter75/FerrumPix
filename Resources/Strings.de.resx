@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Einstellungen</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Einstellungen für Bearbeitung und Vorschau.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Einstellungen für die Ordner- und Dateiansicht im Seitenbereich.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>Element</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Rasteransicht</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Grundlegende Einstellungen für Startverhalten und Sprache.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Höhe</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Legt fest, welcher Modus verwendet wird, wenn FerrumPix mit einem Bild als Parameter geöffnet wird.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Legt fest, wie Bilder beim Öffnen dargestellt werden.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Legt fest, wie lange ein Bild in der Diashow sichtbar bleibt.</value>
@@ -5090,9 +5078,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Drei Werkzeuge brauchen eine Modelldatei, die sich von GitHub nachladen lässt.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Dafür fehlt eine Modelldatei. Sie lässt sich in den Einstellungen unter Modelle herunterladen.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>Die Unschärfe kommt je Bildpunkt aus seiner Entfernung.</value>
   </data>
@@ -5980,9 +5965,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>Die Personenerkennung ist ausgeschaltet.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>In den Einstellungen unter „Personen“ einschalten, danach einen Ordner durchsuchen lassen. Alles rechnet auf diesem Gerät.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Erkennung ein- oder ausschalten und die kleinste erkannte Person festlegen</value>
@@ -7039,9 +7021,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Diese Dateien liegen in einem Ordner des Systems. Dort löscht FerrumPix nie etwas, auch nicht mit erlaubten Dateioperationen außerhalb des persönlichen Ordners.</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Diese Dateien liegen außerhalb des persönlichen Ordners. FerrumPix löscht dort nichts. Erlauben lässt sich das unter Einstellungen, Galerie, Dateioperationen außerhalb des persönlichen Ordners erlauben.</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Dieser Ordner ist geschützt, etwa der persönliche Ordner, der Bilderordner oder ein Laufwerk oder eine Netzfreigabe selbst. FerrumPix löscht ihn nicht, nur was darin liegt.</value>
@@ -10829,12 +10808,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} setzt den Hersteller ein, {model} das Modell, {camera} beides ohne doppelten Hersteller. Fehlt die Angabe, steht dort Ohne Kamera, bei einem Video Video.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>Das Ziel liegt außerhalb der Ordner, in die FerrumPix schreiben darf. Erlauben lässt sich das unter Einstellungen, Galerie, Dateioperationen außerhalb des persönlichen Ordners erlauben.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>Der zweite Ordner liegt außerhalb der Ordner, in die FerrumPix schreiben darf. Erlauben lässt sich das unter Einstellungen, Galerie, Dateioperationen außerhalb des persönlichen Ordners erlauben.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>Für die Sicherung fehlt noch der zweite Ordner.</value>
   </data>
@@ -11201,9 +11174,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Ein paar Handgriffe, und FerrumPix fühlt sich an wie deins.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Einige Werkzeuge arbeiten mit Modellen, die auf diesem Rechner laufen. Lade jetzt, was du brauchst, oder später unter Einstellungen, Modelle.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix kann rechenintensive Arbeit an die Grafikkarte geben.</value>
   </data>
@@ -11212,9 +11182,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Alle ausgewählten Modelle sind bereit.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>Ändern lässt es sich jederzeit unter Einstellungen, Darstellung.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Ein Objekt anklicken, die Maske entsteht von selbst.</value>
@@ -12330,9 +12297,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Hauptordner</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>Der Ordner für Anpassungen ist nicht erreichbar: {0}. Er wird in den Einstellungen unter Editor festgelegt.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Bitte einen Namen eingeben.</value>
   </data>
@@ -12923,9 +12887,6 @@
   </data>
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Entsperren</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Sperren und das Anmeldefenster zeigen (nur mit Kennwort, siehe Einstellungen, Zugang)</value>
   </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>STRG+L</value>
@@ -13551,9 +13512,6 @@
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Dieser Ordner lässt sich nicht teilen.</value>
   </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>Der Link gilt 30 Tage, ohne Kennwort, mit Herunterladen, ohne Ort und Personen. Ändern und widerrufen lässt er sich in der mobilen Ansicht unter Meine Freigaben und in den Einstellungen unter Freigaben.</value>
-  </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Gelöschter Benutzer</value>
   </data>
@@ -13572,14 +13530,8 @@
   <data name="Jeder_Link_antwortet_dann_wie_ein_unbekannter_bi_1c93e83b" xml:space="preserve">
     <value>Jeder Link antwortet dann wie ein unbekannter, bis der Schalter wieder aus ist.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Benutzerverwaltung</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Browser und mobile Ansicht</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Sperren und das Anmeldefenster zeigen (nur mit Kennwort, siehe Einstellungen, Benutzerverwaltung)</value>
   </data>
   <data name="Absender_E_Mail_Adresse_b8998ec0" xml:space="preserve">
     <value>Absender (E-Mail-Adresse)</value>
@@ -14577,9 +14529,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>Wie soll der Editor aussehen?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Ändern lässt es sich jederzeit unter Einstellungen, Editor.</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>Die Einstellungen ließen sich nicht lesen, es gelten die Vorgaben. Die alte Datei liegt unverändert unter {0}</value>
   </data>
@@ -14882,5 +14831,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>Zugang und Benutzer</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Diese Dateien liegen außerhalb des persönlichen Ordners. FerrumPix löscht dort nichts. Erlauben lässt sich das unter Einstellungen, Allgemein, Dateioperationen außerhalb des persönlichen Ordners erlauben.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>Das Ziel liegt außerhalb der Ordner, in die FerrumPix schreiben darf. Erlauben lässt sich das unter Einstellungen, Allgemein, Dateioperationen außerhalb des persönlichen Ordners erlauben.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>Der zweite Ordner liegt außerhalb der Ordner, in die FerrumPix schreiben darf. Erlauben lässt sich das unter Einstellungen, Allgemein, Dateioperationen außerhalb des persönlichen Ordners erlauben.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Sperren und das Anmeldefenster zeigen (nur mit Kennwort, siehe Einstellungen, Zugang und Benutzer)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>Ändern lässt es sich jederzeit unter Einstellungen, Darstellung und Arbeitsbereich.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Einige Werkzeuge arbeiten mit Modellen, die auf diesem Rechner laufen. Lade jetzt, was du brauchst, oder später unter Einstellungen, KI und Ressourcen, Modelle.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>In den Einstellungen unter „KI und Ressourcen, Personen“ einschalten, danach einen Ordner durchsuchen lassen. Alles rechnet auf diesem Gerät.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>Der Link gilt 30 Tage, ohne Kennwort, mit Herunterladen, ohne Ort und Personen. Ändern und widerrufen lässt er sich in der mobilen Ansicht unter Meine Freigaben und in den Einstellungen unter Zugang und Benutzer, Freigaben.</value>
   </data>
 </root>

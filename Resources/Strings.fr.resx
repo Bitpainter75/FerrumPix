@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Paramètres</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Paramètres pour la retouche et l'aperçu.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Paramètres pour la vue des dossiers et fichiers dans la barre latérale.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>élément</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Vue en grille</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Paramètres de base pour le démarrage et la langue.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Hauteur</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Contrôle le mode utilisé lorsque FerrumPix est ouvert avec une image en paramètre.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Contrôle l'affichage des images à l'ouverture.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Contrôle la durée d'affichage d'une image dans le diaporama.</value>
@@ -5090,9 +5078,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Trois outils ont besoin d'un fichier de modèle qui peut être téléchargé depuis GitHub.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Il manque un fichier de modèle pour cela. Il peut être téléchargé dans les réglages, sous Modèles.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>Le flou vient de la distance de chaque point.</value>
   </data>
@@ -5983,9 +5968,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>La reconnaissance des personnes est désactivée.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Activez-la dans les réglages sous Personnes, puis lancez la recherche dans un dossier. Tout est calculé sur cet appareil.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Activer ou désactiver la reconnaissance et définir la plus petite personne détectée</value>
@@ -7042,9 +7024,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Ces fichiers sont dans un dossier du système. FerrumPix n'y supprime jamais rien, même avec les opérations sur les fichiers hors du dossier personnel autorisées.</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Ces fichiers sont hors du dossier personnel. FerrumPix n'y supprime rien. Vous pouvez l'autoriser dans Paramètres, Galerie, Autoriser les opérations sur les fichiers hors du dossier personnel.</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Ce dossier est protégé, comme le dossier personnel, le dossier des images ou un lecteur ou un partage réseau lui-même. FerrumPix ne le supprime pas, seulement ce qu'il contient.</value>
@@ -10811,12 +10790,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} insère le fabricant, {model} le modèle, {camera} les deux sans répéter le fabricant. Si l'information manque, on lit Sans appareil, pour une vidéo Vidéo.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>La destination se trouve hors des dossiers où FerrumPix peut écrire. Vous pouvez l'autoriser dans Paramètres, Galerie, Autoriser les opérations sur les fichiers hors du dossier personnel.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>Le second dossier se trouve hors des dossiers où FerrumPix peut écrire. Vous pouvez l'autoriser dans Paramètres, Galerie, Autoriser les opérations sur les fichiers hors du dossier personnel.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>Il manque encore le second dossier pour la sauvegarde.</value>
   </data>
@@ -11183,9 +11156,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Quelques choix rapides, et FerrumPix sera vraiment le vôtre.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Certains outils utilisent des modèles qui tournent sur cet ordinateur. Téléchargez maintenant ce dont vous avez besoin, ou plus tard dans Paramètres, Modèles.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix peut confier les travaux exigeants à la carte graphique.</value>
   </data>
@@ -11194,9 +11164,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Tous les modèles sélectionnés sont prêts.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>Vous pouvez le modifier à tout moment dans Paramètres, Apparence.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Cliquez sur un objet, le masque se crée tout seul.</value>
@@ -12312,9 +12279,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Dossier principal</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>Le dossier des réglages est inaccessible : {0}. Il se définit dans les paramètres, sous Éditeur.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Saisissez un nom.</value>
   </data>
@@ -12906,9 +12870,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Déverrouiller</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Verrouiller et afficher la fenêtre de connexion (uniquement avec mot de passe, voir Paramètres, Accès)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13440,14 +13401,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>Pour la page mobile, les messages et les e-mails adressés à cet utilisateur. L'interface complète reste dans la langue de l'application.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Gestion des utilisateurs</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Navigateur et vue mobile</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Verrouiller et afficher la fenêtre de connexion (uniquement avec mot de passe, voir Paramètres, Gestion des utilisateurs)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>Ce partage est protégé par un mot de passe.</value>
@@ -13541,9 +13496,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Ce dossier ne peut pas être partagé.</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>Le lien est valable 30 jours, sans mot de passe, avec téléchargement, sans lieu ni personnes. Vous pouvez le modifier ou le révoquer dans la vue mobile sous Mes partages et dans les paramètres sous Partages.</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Utilisateur supprimé</value>
@@ -14559,9 +14511,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>À quoi doit ressembler l'éditeur ?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Vous pouvez le modifier à tout moment dans Paramètres, Éditeur.</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>Les paramètres n'ont pas pu être lus, les valeurs par défaut s'appliquent. L'ancien fichier est conservé tel quel dans {0}</value>
   </data>
@@ -14864,5 +14813,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>Accès et utilisateurs</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Ces fichiers sont hors du dossier personnel. FerrumPix n'y supprime rien. Vous pouvez l'autoriser dans Paramètres, Général, Autoriser les opérations sur les fichiers hors du dossier personnel.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>La destination se trouve hors des dossiers où FerrumPix peut écrire. Vous pouvez l'autoriser dans Paramètres, Général, Autoriser les opérations sur les fichiers hors du dossier personnel.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>Le second dossier se trouve hors des dossiers où FerrumPix peut écrire. Vous pouvez l'autoriser dans Paramètres, Général, Autoriser les opérations sur les fichiers hors du dossier personnel.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Verrouiller et afficher la fenêtre de connexion (uniquement avec mot de passe, voir Paramètres, Accès et utilisateurs)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>Vous pouvez le modifier à tout moment dans Paramètres, Apparence et espace de travail.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Certains outils utilisent des modèles qui tournent sur cet ordinateur. Téléchargez maintenant ce dont vous avez besoin, ou plus tard dans Paramètres, IA et ressources, Modèles.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Activez-la dans les réglages sous IA et ressources, Personnes, puis lancez la recherche dans un dossier. Tout est calculé sur cet appareil.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>Le lien est valable 30 jours, sans mot de passe, avec téléchargement, sans lieu ni personnes. Vous pouvez le modifier ou le révoquer dans la vue mobile sous Mes partages et dans les paramètres sous Accès et utilisateurs, Partages.</value>
   </data>
 </root>

@@ -185,7 +185,7 @@ Namespace Services
             IsActive = True
             LimitImageSmoothing()
             For Each retired In RetiredSettings(args)
-                Dim line = $"{retired} is no longer read: the first browser that opens the page sets the password, and it changes only in Settings, User management."
+                Dim line = $"{retired} is no longer read: the first browser that opens the page sets the password, and it changes only in Settings, Access & users."
                 Console.Out.WriteLine("FerrumPix in the browser: " & line)
                 DiagnosticLogService.LogAlways("BrowserBridge", line)
             Next

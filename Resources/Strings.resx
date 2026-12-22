@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Settings for editing and preview.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Settings for the folder and file view in the sidebar.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>item</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Grid view</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Basic settings for startup behavior and language.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Height</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Controls which mode is used when FerrumPix is opened with an image parameter.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Controls how images are displayed when opened.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Controls how long an image remains visible in the slideshow.</value>
@@ -5091,9 +5079,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Three tools need a model file that can be downloaded from GitHub.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>A model file is missing for this. It can be downloaded in the settings under Models.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>The blur comes from each point's distance.</value>
   </data>
@@ -5981,9 +5966,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>People recognition is switched off.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Switch it on in the settings under People, then have a folder searched. Everything is computed on this device.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Switch the recognition on or off and set the smallest person to detect</value>
@@ -7040,9 +7022,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>These files are in a system folder. FerrumPix never deletes anything there, not even with file operations outside the home folder allowed.</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>These files are outside your personal folder. FerrumPix does not delete anything there. You can allow this under Settings, Gallery, Allow file operations outside the home folder.</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>This folder is protected, like your personal folder, the pictures folder, or a drive or network share itself. FerrumPix does not delete it, only what is inside.</value>
@@ -10830,12 +10809,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} inserts the make, {model} the model, {camera} both without a repeated make. If the information is missing, it says No camera, for a video Video.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>The target lies outside the folders FerrumPix may write to. You can allow this under Settings, Gallery, Allow file operations outside the home folder.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>The second folder lies outside the folders FerrumPix may write to. You can allow this under Settings, Gallery, Allow file operations outside the home folder.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>The backup still needs its second folder.</value>
   </data>
@@ -11202,9 +11175,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>A few quick choices, and FerrumPix will feel like yours.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Some tools work with models that run on this computer. Download what you need now, or later under Settings, Models.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix can hand demanding work to the graphics card.</value>
   </data>
@@ -11213,9 +11183,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>All selected models are ready.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>You can change it any time under Settings, Appearance.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Click an object, the mask appears by itself.</value>
@@ -12331,9 +12298,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Main folder</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>The folder for adjustments cannot be reached: {0}. It is set in the settings under Editor.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Please enter a name.</value>
   </data>
@@ -12924,9 +12888,6 @@
   </data>
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Unlock</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Lock and show the sign-in window (only with a password, see Settings, Access)</value>
   </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
@@ -13552,9 +13513,6 @@
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>This folder cannot be shared.</value>
   </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>The link is valid for 30 days, without a password, with downloads allowed, without location and people. You can change or revoke it in the mobile view under My shares and in the settings under Shares.</value>
-  </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Deleted user</value>
   </data>
@@ -13573,14 +13531,8 @@
   <data name="Jeder_Link_antwortet_dann_wie_ein_unbekannter_bi_1c93e83b" xml:space="preserve">
     <value>Every link then answers like an unknown one until the switch is turned off again.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>User management</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Browser and mobile view</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Lock and show the sign-in window (only with a password, see Settings, User management)</value>
   </data>
   <data name="Absender_E_Mail_Adresse_b8998ec0" xml:space="preserve">
     <value>Sender (email address)</value>
@@ -14578,9 +14530,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>How should the editor look?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>You can change this at any time under Settings, Editor.</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>The settings could not be read, so the defaults apply. The old file is kept unchanged at {0}</value>
   </data>
@@ -14883,5 +14832,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>Access &amp; users</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>These files are outside your personal folder. FerrumPix does not delete anything there. You can allow this under Settings, General, Allow file operations outside the home folder.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>The target lies outside the folders FerrumPix may write to. You can allow this under Settings, General, Allow file operations outside the home folder.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>The second folder lies outside the folders FerrumPix may write to. You can allow this under Settings, General, Allow file operations outside the home folder.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Lock and show the sign-in window (only with a password, see Settings, Access &amp; users)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>You can change it any time under Settings, Appearance &amp; workspace.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Some tools work with models that run on this computer. Download what you need now, or later under Settings, AI &amp; resources, Models.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Switch it on in the settings under AI &amp; resources, People, then have a folder searched. Everything is computed on this device.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>The link is valid for 30 days, without a password, with downloads allowed, without location and people. You can change or revoke it in the mobile view under My shares and in the settings under Access &amp; users, Shares.</value>
   </data>
 </root>

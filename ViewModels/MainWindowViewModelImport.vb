@@ -295,14 +295,14 @@ Namespace ViewModels
                 End If
                 If Not String.IsNullOrWhiteSpace(_dialogImportTargetFolder) AndAlso
                    Not FileOperationPolicy.IsInAllowedArea(CardImportService.FixedRootOf(_dialogImportTargetFolder)) Then
-                    Return LocalizationService.T("Das Ziel liegt außerhalb der Ordner, in die FerrumPix schreiben darf. Erlauben lässt sich das unter Einstellungen, Galerie, Dateioperationen außerhalb des persönlichen Ordners erlauben.")
+                    Return LocalizationService.T("Das Ziel liegt außerhalb der Ordner, in die FerrumPix schreiben darf. Erlauben lässt sich das unter Einstellungen, Allgemein, Dateioperationen außerhalb des persönlichen Ordners erlauben.")
                 End If
                 If _dialogImportUseBackup AndAlso String.IsNullOrWhiteSpace(_dialogImportBackupFolder) Then
                     Return LocalizationService.T("Für die Sicherung fehlt noch der zweite Ordner.")
                 End If
                 If _dialogImportUseBackup AndAlso
                    Not FileOperationPolicy.IsInAllowedArea(CardImportService.FixedRootOf(_dialogImportBackupFolder)) Then
-                    Return LocalizationService.T("Der zweite Ordner liegt außerhalb der Ordner, in die FerrumPix schreiben darf. Erlauben lässt sich das unter Einstellungen, Galerie, Dateioperationen außerhalb des persönlichen Ordners erlauben.")
+                    Return LocalizationService.T("Der zweite Ordner liegt außerhalb der Ordner, in die FerrumPix schreiben darf. Erlauben lässt sich das unter Einstellungen, Allgemein, Dateioperationen außerhalb des persönlichen Ordners erlauben.")
                 End If
                 Dim backupDenial = DialogImportBackupDenial()
                 If backupDenial.Length > 0 Then Return backupDenial

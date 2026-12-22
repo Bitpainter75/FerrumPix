@@ -499,12 +499,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Configurações</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Configurações de edição e pré-visualização.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Configurações da exibição de pastas e arquivos na barra lateral.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>item</value>
   </data>
@@ -715,9 +709,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Visualização em grade</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Configurações básicas de inicialização e idioma.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Altura</value>
   </data>
@@ -867,9 +858,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Controla qual modo é usado quando o FerrumPix é aberto com um parâmetro de imagem.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Controla como as imagens são exibidas ao serem abertas.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Controla por quanto tempo uma imagem permanece visível na apresentação.</value>
@@ -5089,9 +5077,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Três ferramentas precisam de um ficheiro de modelo que pode ser descarregado do GitHub.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Falta um ficheiro de modelo para isto. Pode ser descarregado nas definições, em Modelos.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>O desfoque vem da distância de cada ponto.</value>
   </data>
@@ -5982,9 +5967,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>O reconhecimento de pessoas está desligado.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Ligue nas definições em Pessoas e depois mande procurar numa pasta. Tudo é calculado neste dispositivo.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Ligar ou desligar o reconhecimento e definir a pessoa mais pequena a detetar</value>
@@ -7041,9 +7023,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Estes arquivos estão em uma pasta do sistema. O FerrumPix nunca apaga nada ali, nem mesmo com as operações de arquivo fora da pasta pessoal permitidas.</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Estes arquivos estão fora da pasta pessoal. O FerrumPix não apaga nada ali. Pode permitir isto em Configurações, Galeria, Permitir operações de arquivo fora da pasta pessoal.</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Esta pasta está protegida, como a pasta pessoal, a pasta de imagens ou uma unidade ou compartilhamento de rede em si. O FerrumPix não a apaga, apenas o que está dentro dela.</value>
@@ -10810,12 +10789,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} insere o fabricante, {model} o modelo, {camera} ambos sem repetir o fabricante. Se a informação faltar, aparece Sem câmara, num vídeo Vídeo.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>O destino está fora das pastas onde o FerrumPix pode escrever. Pode permitir isto em Configurações, Galeria, Permitir operações de arquivo fora da pasta pessoal.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>A segunda pasta está fora das pastas onde o FerrumPix pode escrever. Pode permitir isto em Configurações, Galeria, Permitir operações de arquivo fora da pasta pessoal.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>Falta ainda a segunda pasta para a cópia de segurança.</value>
   </data>
@@ -11182,9 +11155,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Algumas escolhas rápidas e o FerrumPix vai parecer seu.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Algumas ferramentas trabalham com modelos que correm neste computador. Transfira agora o que precisa, ou mais tarde em Definições, Modelos.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>O FerrumPix pode passar o trabalho mais pesado à placa gráfica.</value>
   </data>
@@ -11193,9 +11163,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Todos os modelos selecionados estão prontos.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>Pode alterá-lo a qualquer momento em Definições, Aparência.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Clique num objeto e a máscara surge sozinha.</value>
@@ -12311,9 +12278,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Pasta principal</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>A pasta dos ajustes está inacessível: {0}. Ela é definida nas Configurações, em Editor.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Introduza um nome.</value>
   </data>
@@ -12905,9 +12869,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Desbloquear</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Bloquear e mostrar a janela de início de sessão (apenas com palavra-passe, ver Definições, Acesso)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13439,14 +13400,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>Para a página móvel, avisos e mensagens a este utilizador. A interface completa mantém o idioma da aplicação.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Gestão de utilizadores</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Navegador e vista móvel</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Bloquear e mostrar a janela de início de sessão (apenas com palavra-passe, ver Definições, Gestão de utilizadores)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>Esta partilha está protegida por uma palavra-passe.</value>
@@ -13540,9 +13495,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Esta pasta não pode ser partilhada.</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>A ligação vale 30 dias, sem palavra-passe, com transferência, sem local nem pessoas. Pode alterá-la ou revogá-la na vista móvel em As minhas partilhas e nas definições em Partilhas.</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Utilizador eliminado</value>
@@ -14558,9 +14510,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>Como deve ser o editor?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Pode alterar isto a qualquer momento em Configurações, Editor.</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>Não foi possível ler as configurações; valem os valores padrão. O arquivo antigo foi mantido sem alterações em {0}</value>
   </data>
@@ -14863,5 +14812,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>Acesso e usuários</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Estes arquivos estão fora da pasta pessoal. O FerrumPix não apaga nada ali. Pode permitir isto em Configurações, Geral, Permitir operações de arquivo fora da pasta pessoal.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>O destino está fora das pastas onde o FerrumPix pode escrever. Pode permitir isto em Configurações, Geral, Permitir operações de arquivo fora da pasta pessoal.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>A segunda pasta está fora das pastas onde o FerrumPix pode escrever. Pode permitir isto em Configurações, Geral, Permitir operações de arquivo fora da pasta pessoal.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Bloquear e mostrar a janela de início de sessão (apenas com palavra-passe, ver Definições, Acesso e usuários)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>Pode alterá-lo a qualquer momento em Definições, Aparência e área de trabalho.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Algumas ferramentas trabalham com modelos que correm neste computador. Transfira agora o que precisa, ou mais tarde em Definições, IA e recursos, Modelos.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Ligue nas definições em IA e recursos, Pessoas e depois mande procurar numa pasta. Tudo é calculado neste dispositivo.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>A ligação vale 30 dias, sem palavra-passe, com transferência, sem local nem pessoas. Pode alterá-la ou revogá-la na vista móvel em As minhas partilhas e nas definições em Acesso e usuários, Partilhas.</value>
   </data>
 </root>

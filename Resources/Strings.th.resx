@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>การตั้งค่า</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>การตั้งค่าสำหรับการแก้ไขและภาพตัวอย่าง</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>การตั้งค่าสำหรับมุมมองโฟลเดอร์และไฟล์ในแถบด้านข้าง</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>รายการ</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>มุมมองตาราง</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>การตั้งค่าพื้นฐานสำหรับพฤติกรรมตอนเริ่มและภาษา</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>ความสูง</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>กำหนดว่าจะใช้โหมดใดเมื่อเปิด FerrumPix พร้อมพารามิเตอร์เป็นไฟล์ภาพ</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>กำหนดว่าภาพจะแสดงอย่างไรเมื่อเปิด</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>กำหนดว่าภาพหนึ่งจะปรากฏอยู่นานเท่าใดในสไลด์โชว์</value>
@@ -5088,9 +5076,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>เครื่องมือสามชิ้นต้องใช้ไฟล์โมเดลที่ดาวน์โหลดได้จาก GitHub</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>สิ่งนี้ต้องใช้ไฟล์โมเดล ดาวน์โหลดได้ในการตั้งค่าที่หัวข้อโมเดล</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>ความเบลอมาจากระยะของแต่ละจุด</value>
   </data>
@@ -5978,9 +5963,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>การรู้จำบุคคลถูกปิดอยู่</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>เปิดใช้ในการตั้งค่าที่หัวข้อบุคคล แล้วสั่งค้นหาในโฟลเดอร์ ทุกอย่างคำนวณบนอุปกรณ์นี้</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>เปิดหรือปิดการรู้จำ และกำหนดบุคคลที่เล็กที่สุดที่จะตรวจจับ</value>
@@ -7079,9 +7061,6 @@
   </data>
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>ไฟล์เหล่านี้อยู่ในโฟลเดอร์ของระบบ FerrumPix จะไม่ลบอะไรที่นั่นเลย แม้จะอนุญาตการจัดการไฟล์นอกโฟลเดอร์ส่วนตัวแล้วก็ตาม</value>
-  </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>ไฟล์เหล่านี้อยู่นอกโฟลเดอร์ส่วนตัวของคุณ FerrumPix จะไม่ลบอะไรที่นั่น อนุญาตได้ที่ การตั้งค่า, แกลเลอรี, อนุญาตการจัดการไฟล์นอกโฟลเดอร์ส่วนตัว</value>
   </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>โฟลเดอร์นี้ได้รับการป้องกัน เช่น โฟลเดอร์ส่วนตัว โฟลเดอร์รูปภาพ หรือตัวไดรฟ์หรือที่แชร์บนเครือข่ายเอง FerrumPix จะไม่ลบโฟลเดอร์นี้ ลบได้เฉพาะสิ่งที่อยู่ข้างใน</value>
@@ -10855,12 +10834,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} ใส่ผู้ผลิต {model} ใส่รุ่น {camera} ใส่ทั้งสองโดยไม่ซ้ำผู้ผลิต หากไม่มีข้อมูลจะเป็น ไม่มีกล้อง สำหรับวิดีโอจะเป็น วิดีโอ</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>ปลายทางอยู่นอกโฟลเดอร์ที่ FerrumPix เขียนได้ อนุญาตได้ที่ การตั้งค่า, แกลเลอรี, อนุญาตการจัดการไฟล์นอกโฟลเดอร์ส่วนตัว</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>โฟลเดอร์ที่สองอยู่นอกโฟลเดอร์ที่ FerrumPix เขียนได้ อนุญาตได้ที่ การตั้งค่า, แกลเลอรี, อนุญาตการจัดการไฟล์นอกโฟลเดอร์ส่วนตัว</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>การสำรองข้อมูลยังขาดโฟลเดอร์ที่สอง</value>
   </data>
@@ -11227,9 +11200,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>เลือกเพียงไม่กี่อย่าง แล้ว FerrumPix จะเป็นแบบที่คุณต้องการ</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>เครื่องมือบางอย่างทำงานกับโมเดลที่รันบนคอมพิวเตอร์เครื่องนี้ ดาวน์โหลดสิ่งที่ต้องการตอนนี้ หรือภายหลังที่ การตั้งค่า, โมเดล</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix สามารถส่งงานหนักให้การ์ดจอได้</value>
   </data>
@@ -11238,9 +11208,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>โมเดลที่เลือกทั้งหมดพร้อมแล้ว</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>เปลี่ยนได้ตลอดเวลาที่ การตั้งค่า, รูปลักษณ์</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>คลิกวัตถุ แล้วมาสก์จะเกิดขึ้นเอง</value>
@@ -12356,9 +12323,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>โฟลเดอร์หลัก</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>เข้าถึงโฟลเดอร์สำหรับการปรับแต่งไม่ได้: {0} กำหนดโฟลเดอร์นี้ได้ในการตั้งค่า ใต้หัวข้อตัวแก้ไข</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>โปรดกรอกชื่อ</value>
   </data>
@@ -12950,9 +12914,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>ปลดล็อก</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>ล็อกและแสดงหน้าต่างเข้าสู่ระบบ (เฉพาะเมื่อมีรหัสผ่าน ดูการตั้งค่า การเข้าถึง)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13484,14 +13445,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>สำหรับหน้ามือถือ การแจ้งเตือน และข้อความถึงผู้ใช้นี้ หน้าจอเต็มยังคงใช้ภาษาของแอป</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>การจัดการผู้ใช้</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>เบราว์เซอร์และมุมมองมือถือ</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>ล็อกและแสดงหน้าต่างเข้าสู่ระบบ (เฉพาะเมื่อมีรหัสผ่าน ดูการตั้งค่า การจัดการผู้ใช้)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>การแชร์นี้มีรหัสผ่านป้องกัน</value>
@@ -13585,9 +13540,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>ไม่สามารถแชร์โฟลเดอร์นี้ได้</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>ลิงก์ใช้ได้ 30 วัน ไม่มีรหัสผ่าน ดาวน์โหลดได้ ไม่รวมสถานที่และบุคคล แก้ไขหรือเพิกถอนได้ในมุมมองมือถือที่การแชร์ของฉัน และในการตั้งค่าที่การแชร์</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>ผู้ใช้ที่ถูกลบ</value>
@@ -14603,9 +14555,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>ตัวแก้ไขควรมีหน้าตาแบบไหน</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>คุณเปลี่ยนได้ทุกเมื่อในการตั้งค่า ส่วนตัวแก้ไข</value>
-  </data>
   <data name="Die_Einstellungen_lie_en_sich_nicht_lesen_es_gel_d8ad051d" xml:space="preserve">
     <value>อ่านการตั้งค่าไม่ได้ จึงใช้ค่าเริ่มต้น ไฟล์เดิมเก็บไว้โดยไม่เปลี่ยนแปลงที่ {0}</value>
   </data>
@@ -14908,5 +14857,29 @@
   </data>
   <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
     <value>การเข้าถึงและผู้ใช้</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>ไฟล์เหล่านี้อยู่นอกโฟลเดอร์ส่วนตัวของคุณ FerrumPix จะไม่ลบอะไรที่นั่น อนุญาตได้ที่ การตั้งค่า, ทั่วไป, อนุญาตการจัดการไฟล์นอกโฟลเดอร์ส่วนตัว</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>ปลายทางอยู่นอกโฟลเดอร์ที่ FerrumPix เขียนได้ อนุญาตได้ที่ การตั้งค่า, ทั่วไป, อนุญาตการจัดการไฟล์นอกโฟลเดอร์ส่วนตัว</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>โฟลเดอร์ที่สองอยู่นอกโฟลเดอร์ที่ FerrumPix เขียนได้ อนุญาตได้ที่ การตั้งค่า, ทั่วไป, อนุญาตการจัดการไฟล์นอกโฟลเดอร์ส่วนตัว</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>ล็อกและแสดงหน้าต่างเข้าสู่ระบบ (เฉพาะเมื่อมีรหัสผ่าน ดูการตั้งค่า การเข้าถึงและผู้ใช้)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>เปลี่ยนได้ตลอดเวลาที่ การตั้งค่า, รูปลักษณ์และพื้นที่ทำงาน</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>เครื่องมือบางอย่างทำงานกับโมเดลที่รันบนคอมพิวเตอร์เครื่องนี้ ดาวน์โหลดสิ่งที่ต้องการตอนนี้ หรือภายหลังที่ การตั้งค่า, AI และทรัพยากร, โมเดล</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>เปิดใช้ในการตั้งค่าที่หัวข้อ AI และทรัพยากร, บุคคล แล้วสั่งค้นหาในโฟลเดอร์ ทุกอย่างคำนวณบนอุปกรณ์นี้</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>ลิงก์ใช้ได้ 30 วัน ไม่มีรหัสผ่าน ดาวน์โหลดได้ ไม่รวมสถานที่และบุคคล แก้ไขหรือเพิกถอนได้ในมุมมองมือถือที่การแชร์ของฉัน และในการตั้งค่าที่การเข้าถึงและผู้ใช้, การแชร์</value>
   </data>
 </root>

@@ -237,7 +237,7 @@
                     <StackPanel Spacing="10">
                         <TextBlock Text="Die Personenerkennung ist ausgeschaltet."
                                    FontSize="{DynamicResource FP.Font.Body}"/>
-                        <TextBlock Text="In den Einstellungen unter „Personen“ einschalten, danach einen Ordner durchsuchen lassen. Alles rechnet auf diesem Gerät."
+                        <TextBlock Text="In den Einstellungen unter „KI und Ressourcen, Personen“ einschalten, danach einen Ordner durchsuchen lassen. Alles rechnet auf diesem Gerät."
                                    Foreground="{DynamicResource FP.Text.Secondary}"
                                    FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         <Button Classes="ghost" Padding="12,7" HorizontalAlignment="Left"

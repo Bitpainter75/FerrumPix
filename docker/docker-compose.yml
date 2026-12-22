@@ -22,7 +22,7 @@
 #
 # AFTERWARDS
 # - Further users, their rights per folder, the mail server for Forgot your password and the
-#   public address for links: Settings, User management, in the full desktop interface.
+#   public address for links: Settings, Access & users, in the full desktop interface.
 # - Photo folders: one line per folder under "volumes", each below /photos. FerrumPix shows only
 #   /photos; FERRUMPIX_FOLDER_ROOTS below changes that.
 # - Update: docker compose pull, then docker compose up -d. The image follows :latest; for a fixed
