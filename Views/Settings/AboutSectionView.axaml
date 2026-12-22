@@ -6,11 +6,10 @@
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.AboutSectionView">
                     <!-- FerrumPix und Hilfe: Logo, Version, Homepage, Dokumentation, Quelltext und die
-                         Bitte um Unterstuetzung. Stand bis zur Einteilung in Kategorien oben im
-                         Abschnitt "Allgemein". -->
+                         Bitte um Unterstuetzung, ganz oben in der Kategorie "Allgemein" wie auf der
+                         frueheren Einstellungsseite. Das Logo steht ueber der Ueberschrift; die
+                         Sprungmarke rollt den ganzen Rahmen nach oben (Klasse first). -->
                     <StackPanel Spacing="16">
-                        <TextBlock x:Name="AboutHeading" Classes="settings-subcategory first" Text="FerrumPix und Hilfe"/>
-
                         <Border Height="180" BorderThickness="0" Padding="0, 20" Margin="-22,0,0,0" >
                             <Grid HorizontalAlignment="Center">
                                 <Image Source="avares://FerrumPix/Assets/FerrumPix_Settings_Dark.png"
@@ -23,6 +22,8 @@
                                        IsVisible="{Binding IsLightOrGrayLightThemeMode}"/>
                             </Grid>
                         </Border>
+
+                        <TextBlock x:Name="AboutHeading" Classes="settings-subcategory first" Text="FerrumPix und Hilfe"/>
 
                         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="12" >
                             <TextBlock Text="Version" Foreground="{DynamicResource FP.Text.Muted}" VerticalAlignment="Center"/>

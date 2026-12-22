@@ -14668,9 +14668,6 @@
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>Bez koloru, wyróżnienie pozostaje jako jasność</value>
   </data>
-  <data name="Allgemein_und_Zugang_66e8a994" xml:space="preserve">
-    <value>Ogólne i dostęp</value>
-  </data>
   <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
     <value>Wygląd i obszar roboczy</value>
   </data>
@@ -14904,5 +14901,8 @@
   </data>
   <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
     <value>Kafelki map z internetu, nazwy miejsc na tym urządzeniu i co trafia do plików.</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>Dostęp i użytkownicy</value>
   </data>
 </root>

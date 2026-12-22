@@ -3,7 +3,7 @@
              xmlns:icons="clr-namespace:FerrumPix.Controls"
              xmlns:settings="clr-namespace:FerrumPix.Views.Settings"
              x:Class="FerrumPix.Views.Settings.UsersSectionView">
-                    <!-- BENUTZERVERWALTUNG, Kategorie "Allgemein und Zugang": oben der Zugang (Kennwort des
+                    <!-- BENUTZERVERWALTUNG, Kategorie "Zugang und Benutzer": oben der Zugang (Kennwort des
                          Anmeldefensters, Sperrzeit; SettingsViewModelAccess.vb, nichts wirkt vor
                          "Anwenden"), darunter die weiteren Benutzer fuer den Browser, Rechte je
                          Ordner und der Mailversand fuer "Kennwort vergessen"

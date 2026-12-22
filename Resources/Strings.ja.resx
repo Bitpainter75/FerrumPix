@@ -14668,9 +14668,6 @@
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>色なし。強調は明るさとして残ります</value>
   </data>
-  <data name="Allgemein_und_Zugang_66e8a994" xml:space="preserve">
-    <value>一般とアクセス</value>
-  </data>
   <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
     <value>外観とワークスペース</value>
   </data>
@@ -14904,5 +14901,8 @@
   </data>
   <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
     <value>インターネットの地図タイル、このデバイス上の地名、ファイルに書き込まれる内容。</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>アクセスとユーザー</value>
   </data>
 </root>

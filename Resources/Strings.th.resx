@@ -14672,9 +14672,6 @@
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>ไม่มีสี การเน้นยังคงอยู่เป็นความสว่าง</value>
   </data>
-  <data name="Allgemein_und_Zugang_66e8a994" xml:space="preserve">
-    <value>ทั่วไปและการเข้าถึง</value>
-  </data>
   <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
     <value>รูปลักษณ์และพื้นที่ทำงาน</value>
   </data>
@@ -14908,5 +14905,8 @@
   </data>
   <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
     <value>ไทล์แผนที่จากอินเทอร์เน็ต ชื่อสถานที่บนอุปกรณ์นี้ และสิ่งที่เขียนลงไฟล์</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>การเข้าถึงและผู้ใช้</value>
   </data>
 </root>

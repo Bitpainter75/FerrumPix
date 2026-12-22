@@ -2,7 +2,7 @@
 
 ### Changes
 
-- **Settings sorted into categories.** The list on the left now shows ten categories instead of one
+- **Settings sorted into categories.** The list on the left now shows eleven categories instead of one
   long page, and the right side shows only the chosen one. Its sections appear at the top as links,
   so you can jump straight to them. Every setting has one fixed place; the search still looks through
   all categories at once and shows each hit under its category.

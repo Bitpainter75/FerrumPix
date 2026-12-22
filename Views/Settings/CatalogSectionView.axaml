@@ -10,7 +10,7 @@
                          Kategorien stehen der Datenordner unter "Leistung und Speicher", die eigenen
                          Schriften und die KI-Stichwoerter unter "KI und Ressourcen", die Metadaten
                          beim Speichern unter "Import, Speichern und Export" und die Zeitzone der
-                         Aufnahmezeit unter "Allgemein und Zugang". -->
+                         Aufnahmezeit unter "Allgemein". -->
                     <StackPanel Spacing="14">
                         <TextBlock x:Name="WatchedFoldersHeading" Classes="settings-subcategory first" Text="Überwachte Ordner und Pflege"/>
                         <StackPanel Spacing="2">

@@ -14672,9 +14672,6 @@
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>색 없음, 강조는 밝기로 남습니다</value>
   </data>
-  <data name="Allgemein_und_Zugang_66e8a994" xml:space="preserve">
-    <value>일반 및 접근</value>
-  </data>
   <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
     <value>모양 및 작업 공간</value>
   </data>
@@ -14908,5 +14905,8 @@
   </data>
   <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
     <value>인터넷의 지도 타일, 이 기기의 지명 및 파일에 기록되는 내용.</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>접근 및 사용자</value>
   </data>
 </root>

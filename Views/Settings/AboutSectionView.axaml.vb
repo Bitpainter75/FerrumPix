@@ -3,7 +3,7 @@ Imports Avalonia.Markup.Xaml
 
 Namespace Views.Settings
 
-    ''' <summary>Abschnitt "FerrumPix und Hilfe" der Einstellungen (Kategorie "Hilfe und Info"),
+    ''' <summary>Abschnitt "FerrumPix und Hilfe" der Einstellungen (oben in der Kategorie "Allgemein"),
     ''' siehe <see cref="SettingsSectionView"/>.</summary>
     Public Class AboutSectionView
         Inherits SettingsSectionView

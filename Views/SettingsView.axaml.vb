@@ -91,8 +91,8 @@ Namespace Views
         ''' <summary>Name des Rahmens in SettingsView.axaml und wie sein Inhalt entsteht, in der
         ''' Reihenfolge der Seite (und damit des Aufbaus im Leerlauf).</summary>
         Private Shared ReadOnly SectionFactories As (Name As String, Create As Func(Of Control))() = {
+            ("AboutSection", Function() New Settings.AboutSectionView()),
             ("GeneralSection", Function() New Settings.GeneralSectionView()),
-            ("UsersSection", Function() New Settings.UsersSectionView()),
             ("AppearanceSection", Function() New Settings.AppearanceSectionView()),
             ("InputSection", Function() New Settings.InputSectionView()),
             ("EditorSection", Function() New Settings.EditorSectionView()),
@@ -114,7 +114,7 @@ Namespace Views
             ("ExternalProgramsSection", Function() New Settings.ExternalProgramsSectionView()),
             ("MapSection", Function() New Settings.MapSectionView()),
             ("PerformanceSection", Function() New Settings.PerformanceSectionView()),
-            ("AboutSection", Function() New Settings.AboutSectionView()),
+            ("UsersSection", Function() New Settings.UsersSectionView()),
             ("ShortcutsSection", Function() New Settings.ShortcutsSectionView()),
             ("TechnologySection", Function() New Settings.TechnologySectionView())
         }

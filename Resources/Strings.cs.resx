@@ -14668,9 +14668,6 @@
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>Bez barvy, zvýraznění zůstává jako jas</value>
   </data>
-  <data name="Allgemein_und_Zugang_66e8a994" xml:space="preserve">
-    <value>Obecné a přístup</value>
-  </data>
   <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
     <value>Vzhled a pracovní prostor</value>
   </data>
@@ -14904,5 +14901,8 @@
   </data>
   <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
     <value>Mapové dlaždice z internetu, názvy míst na tomto zařízení a co jde do souborů.</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>Přístup a uživatelé</value>
   </data>
 </root>

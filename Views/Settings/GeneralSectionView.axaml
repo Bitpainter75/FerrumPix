@@ -5,9 +5,9 @@
              xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.GeneralSectionView">
-                    <!-- Kategorie "Allgemein und Zugang": Start, Sprache und Datum, Loeschen und
-                         Dateizugriff. Version, Homepage und Unterstuetzung stehen seit der
-                         Einteilung in Kategorien unter "Hilfe und Info" (AboutSectionView), Maus,
+                    <!-- Kategorie "Allgemein": Start, Sprache und Datum, Loeschen und
+                         Dateizugriff. Version, Homepage und Unterstuetzung stehen im Abschnitt
+                         darueber (AboutSectionView), Maus,
                          Trackpad und Stift unter "Darstellung und Arbeitsbereich"
                          (InputSectionView), das Mausrad im Viewer bei dessen Navigation. -->
                     <StackPanel Spacing="16">
@@ -228,7 +228,7 @@
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding AllowFileOperationsOutsideHome}" IsEnabled="{Binding CanChangeFileOperationArea}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <!-- Der Zugang (Kennwort des Anmeldefensters, Sperrzeit) steht im
-                             Abschnitt darunter (UsersSectionView). -->
+                        <!-- Der Zugang (Kennwort des Anmeldefensters, Sperrzeit) steht in der
+                             Kategorie "Zugang und Benutzer" (UsersSectionView). -->
                     </StackPanel>
 </UserControl>

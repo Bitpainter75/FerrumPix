@@ -8,7 +8,7 @@
                     <!-- Kategorie "Durchsehen und Bewerten", erster Abschnitt: Ordner und Inhalte,
                          Anordnung und Beschriftung der Galerie. Was die Galerie sonst noch regelte,
                          steht seit der Einteilung in Kategorien an seinem festen Ort: Startordner
-                         und Dateizugriff unter "Allgemein und Zugang", Oeffnen mit und Stapeln beim
+                         und Dateizugriff unter "Allgemein", Oeffnen mit und Stapeln beim
                          Viewer, die Importziele unter "Import, Speichern und Export". -->
                     <StackPanel Spacing="14">
                         <TextBlock x:Name="FoldersHeading" Classes="settings-subcategory first" Text="Ordner und Inhalte"/>
