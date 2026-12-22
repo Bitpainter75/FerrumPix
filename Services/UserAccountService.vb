@@ -290,14 +290,118 @@ Namespace Services
             Return FolderAccessLevel.None
         End Function
 
-        ''' <summary>Die Regeln eines Benutzers, als Ordner und Stufe.</summary>
+        ''' <summary>Die Regeln eines Benutzers, als Ordner und Stufe. Waehrend ein Ordner verschoben
+        ''' wird (<see cref="GuardFolderMove"/>), gelten seine Regeln am alten und am neuen Ort.</summary>
         Public Shared Function RulesFor(userId As String) As List(Of (Folder As String, Level As FolderAccessLevel))
-            Dim settings = AppSettingsService.Load()
-            Return If(settings.BrowserFolderRules, New List(Of BrowserFolderRuleSettings)()).
+            Dim stored = If(AppSettingsService.Load().BrowserFolderRules, New List(Of BrowserFolderRuleSettings)())
+            For Each guard In Volatile.Read(_folderMoves)
+                stored = RulesAfterMove(stored, guard.OldPath, guard.NewPath, keepOld:=True, moved:=Nothing)
+            Next
+            Return stored.
                 Where(Function(r) r IsNot Nothing AndAlso String.Equals(r.UserId, userId, StringComparison.Ordinal) AndAlso
                                   Not String.IsNullOrWhiteSpace(r.Folder)).
                 Select(Function(r) (r.Folder, ParseLevel(r.Level))).
                 OrderBy(Function(r) r.Folder, StringComparer.CurrentCultureIgnoreCase).ToList()
+        End Function
+
+        ' --- Regeln beim Umbenennen und Verschieben ---------------------------------------------
+
+        ''' <summary>Die laufenden Ordnerverschiebungen; die Liste wird bei jeder Aenderung ersetzt,
+        ''' nie veraendert.</summary>
+        Private Shared _folderMoves As FolderMoveGuard() = Array.Empty(Of FolderMoveGuard)()
+
+        ''' <summary>Laesst die Regeln eines Ordners fuer die Dauer des Using auch am neuen Ort
+        ''' gelten. Gehoert um das Umbenennen auf der Platte SAMT dem folgenden
+        ''' LibraryService.MoveEverythingForPath: dazwischen liegt der Ordner schon unter dem neuen
+        ''' Namen, und ohne die Klammer gaelte dort so lange die weitere Regel des Ordners darueber.
+        ''' Scheitert das Verschieben, bleibt nichts zurueck.</summary>
+        Public Shared Function GuardFolderMove(oldPath As String, newPath As String) As IDisposable
+            Dim guard As New FolderMoveGuard(oldPath, newPath)
+            If Not HasRulesBelow(oldPath) Then Return guard
+            SyncLock ChangeGate
+                Volatile.Write(_folderMoves, _folderMoves.Append(guard).ToArray())
+            End SyncLock
+            NoteChange()
+            Return guard
+        End Function
+
+        Private NotInheritable Class FolderMoveGuard
+            Implements IDisposable
+
+            Public ReadOnly OldPath As String
+            Public ReadOnly NewPath As String
+
+            Public Sub New(oldPath As String, newPath As String)
+                Me.OldPath = oldPath
+                Me.NewPath = newPath
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                SyncLock ChangeGate
+                    If Not _folderMoves.Contains(Me) Then Return
+                    Volatile.Write(_folderMoves, _folderMoves.Where(Function(g) g IsNot Me).ToArray())
+                End SyncLock
+                NoteChange()
+            End Sub
+        End Class
+
+        ''' <summary>Haengt eine Regel an diesem Pfad oder darunter? Reine Zeichenkettenarbeit ohne
+        ''' Sperre: die Liste im gemerkten Stand der Einstellungen wird ersetzt, nie veraendert.</summary>
+        Private Shared Function HasRulesBelow(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) Then Return False
+            Dim stored = AppSettingsService.Load().BrowserFolderRules
+            Return stored IsNot Nothing AndAlso
+                   stored.Any(Function(r) r IsNot Nothing AndAlso ShareStore.MovedPath(r.Folder, path, path) IsNot Nothing)
+        End Function
+
+        ''' <summary>Nimmt die Regeln eines umbenannten oder verschobenen Ordners und aller Ordner
+        ''' darunter mit an den neuen Ort. Gerufen von LibraryService.MoveEverythingForPath, auch fuer
+        ''' jede einzelne Datei: haengt an dem Pfad keine Regel, wird nichts geschrieben.
+        '''
+        ''' Ohne diesen Schritt blieb eine Regel "kein Zugriff" am alten Namen haengen, und am neuen
+        ''' galt die weitere des Ordners darueber.</summary>
+        Public Shared Sub MoveFolderRules(oldPath As String, newPath As String)
+            If String.IsNullOrWhiteSpace(newPath) OrElse String.Equals(oldPath, newPath, StringComparison.Ordinal) Then Return
+            If Not HasRulesBelow(oldPath) Then Return
+            Dim moved As New List(Of BrowserFolderRuleSettings)()
+            SyncLock ChangeGate
+                AppSettingsService.Update(
+                    Sub(s) s.BrowserFolderRules = RulesAfterMove(s.BrowserFolderRules, oldPath, newPath, keepOld:=False, moved:=moved))
+                AppSettingsService.FlushNow()
+            End SyncLock
+            If moved.Count = 0 Then Return
+            NoteChange()
+            For Each rule In moved
+                SecurityLog.RuleChanged(rule.UserId, rule.Folder, ParseLevel(rule.Level).ToString().ToLowerInvariant())
+            Next
+        End Sub
+
+        ''' <summary>Die Regeln nach einer Verschiebung, als neue Liste; die uebergebene bleibt. Hat
+        ''' derselbe Benutzer am neuen Ort schon eine Regel fuer denselben Ordner, gilt die strengere
+        ''' von beiden. <paramref name="keepOld"/> laesst die Regeln am alten Ort zusaetzlich stehen.
+        ''' <paramref name="moved"/> bekommt die Regeln am neuen Ort.</summary>
+        Friend Shared Function RulesAfterMove(rules As IEnumerable(Of BrowserFolderRuleSettings), oldPath As String, newPath As String,
+                                              keepOld As Boolean, moved As List(Of BrowserFolderRuleSettings)) As List(Of BrowserFolderRuleSettings)
+            Dim result As New List(Of BrowserFolderRuleSettings)()
+            Dim arriving As New List(Of BrowserFolderRuleSettings)()
+            For Each rule In rules
+                If rule Is Nothing Then Continue For
+                Dim target = ShareStore.MovedPath(rule.Folder, oldPath, newPath)
+                If target Is Nothing OrElse keepOld Then result.Add(rule)
+                If target IsNot Nothing Then arriving.Add(New BrowserFolderRuleSettings With {.UserId = rule.UserId, .Folder = target, .Level = rule.Level})
+            Next
+            For Each rule In arriving
+                Dim index = result.FindIndex(Function(r) String.Equals(r.UserId, rule.UserId, StringComparison.Ordinal) AndAlso
+                                                         PathIdentity.AreSame(r.Folder, rule.Folder))
+                If index < 0 Then
+                    result.Add(rule)
+                Else
+                    If ParseLevel(result(index).Level) < ParseLevel(rule.Level) Then rule.Level = result(index).Level
+                    result(index) = rule
+                End If
+                moved?.Add(rule)
+            Next
+            Return result
         End Function
 
         ''' <summary>Was die Regeln fuer einen Pfad ergeben: die Stufe der naechstliegenden Regel

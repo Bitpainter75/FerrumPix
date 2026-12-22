@@ -30,3 +30,44 @@
 - **Renaming Live Photos on the phone page.** Photo and video now get the new name together, so they
   stay a Live Photo. If the name is already taken for one of them, nothing is renamed, and the page
   tells you if a file could not be renamed along with the photo.
+
+- **Rotating and batch changes keep the original safe.** When a changed photo replaces its original,
+  the file is now swapped in one step. If that fails, for example because the drive is full, the
+  original stays exactly as it was.
+
+- **Browsing photos on Nextcloud or Immich.** Editing, deleting and rotating now wait until the photo
+  you moved to has loaded. Before, a quick key press could open the previous photo and save it over
+  the new one, or delete a photo that was not yet on screen.
+
+- **Hidden photos are no longer part of the selection.** Photos that a filter hides are deselected, so
+  deleting or moving only affects what you can see. If a mark hides the photo you are working on, the
+  next one is selected.
+
+- **Folder access in the browser follows a rename.** Renaming or moving a folder in FerrumPix now takes
+  its access rules along. Before, a folder set to "No access" could become visible under its new name.
+
+- **Moving the content of a selection and saving right away.** Saving now waits until the moved part is
+  in place. Before, the photo could be saved with only the hole. Brush strokes on a layer that are
+  still being processed are saved as well.
+
+- **Unapplied warps stay with their photo.** Liquify, grid, lines and shape changes that were not
+  applied no longer carry over to the next photo.
+
+- **Large uploads to Immich.** Uploads no longer stop after 30 seconds; they run as long as data is
+  flowing.
+
+- **Two FerrumPix windows at once.** Settings and saved searches changed in one window are no longer
+  overwritten by the other. The other window shows them after its next start.
+
+- **WebP and JPEG XL photos taken in portrait.** Exported as JPEG or PNG, they no longer appear rotated
+  twice.
+
+- **Filter and LUT strength 0.** The value stays at 0 after undoing or reopening instead of jumping
+  to 100.
+
+- **Keywords and ratings written into photos.** Changes made just before closing FerrumPix now still
+  reach the files.
+
+- **PDF export.** If a PDF cannot be written, FerrumPix says so and keeps the existing file.
+
+- **Slideshow with videos.** The slideshow moves on when a video cannot be played or has already ended.

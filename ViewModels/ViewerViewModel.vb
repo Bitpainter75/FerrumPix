@@ -51,6 +51,30 @@ Namespace ViewModels
         ' Metadaten (Favorit/Rating/Stichwörter) je Album-Position - aus den Galerie-Items durchgereicht,
         ' da die reinen Pseudo-Pfade sie nicht tragen.
         Private _immichSessionItems As New List(Of ImageItem)()
+
+        ''' <summary>Das Element der Serversitzung, zu dem die Datei in _currentImagePath gehoert.
+        ''' Beim Blaettern wechseln Stelle, Name und Kennung sofort, die Datei erst nach dem
+        ''' Herunterladen, und nach einem gescheiterten Download gar nicht.</summary>
+        Private _shownServerItem As ImageItem
+
+        ''' <summary>Gehoert die gezeigte Datei zum aktuellen Element? Ausserhalb einer Serversitzung
+        ''' immer. In einer Serversitzung falsch, solange noch geladen wird und nach einem
+        ''' gescheiterten Download: das vorige Bild steht dann weiter da, und eine Handlung braechte
+        ''' dessen Datei mit dem Serverbild der neuen Stelle zusammen (der Editor ersetzte B durch A,
+        ''' ENTF loeschte B, waehrend A zu sehen ist).</summary>
+        Friend ReadOnly Property ShownFileBelongsToCurrentItem As Boolean
+            Get
+                If Not _isImmichSession Then Return True
+                If _shownServerItem Is Nothing OrElse _currentIndex < 0 OrElse _currentIndex >= _immichSessionItems.Count Then Return False
+                Return Object.ReferenceEquals(_shownServerItem, _immichSessionItems(_currentIndex))
+            End Get
+        End Property
+
+        ''' <summary>Zieht die Knoepfe nach, die an <see cref="ShownFileBelongsToCurrentItem"/> haengen.</summary>
+        Private Sub RaiseShownFileState()
+            Me.RaisePropertyChanged(NameOf(CanEdit))
+            Me.RaisePropertyChanged(NameOf(CanDeleteCurrent))
+        End Sub
         Private _currentImage As Bitmap
         Private _zoomLevel As Double = 1.0
         Private _zoomText As String = "100%"
@@ -810,6 +834,7 @@ Namespace ViewModels
         ''' Leiste den Knopf anbietet (eingeschaltete Erkennung, lokales Bild).</summary>
         Public Sub BeginFaceMarking()
             If _isMarkingFace OrElse _isSavingMarkedFace OrElse _isCompareMode OrElse _currentImage Is Nothing Then Return
+            If Not ShownFileBelongsToCurrentItem Then Return
             If Not InfoPanel.CanMarkFace Then Return
             _isMarkingFace = True
             _faceMarkingPath = _currentImagePath
@@ -1553,7 +1578,7 @@ Namespace ViewModels
         ''' Bildern aus Malprogrammen (.kra, .ora), die nur zum Ansehen da sind.</summary>
         Public ReadOnly Property CanEdit As Boolean
             Get
-                Return Not IsVideoFile AndAlso
+                Return Not IsVideoFile AndAlso ShownFileBelongsToCurrentItem AndAlso
                        Not SvgPreviewService.IsSupportedSvg(_currentImagePath) AndAlso
                        Not LayeredArchivePreviewService.IsSupportedLayeredArchive(_currentImagePath)
             End Get
@@ -1988,8 +2013,12 @@ Namespace ViewModels
                                                                End Sub)
             SetUpInfoPanel()
             OpenTagSearchCommand = ReactiveCommand.Create(Of String)(Sub(tag) _mainVm?.OpenTagSearchInGallery(tag))
-            RotateLeftCommand = ReactiveCommand.Create(Sub() RotationAngle = RotationAngle - 90)
-            RotateRightCommand = ReactiveCommand.Create(Sub() RotationAngle = RotationAngle + 90)
+            RotateLeftCommand = ReactiveCommand.Create(Sub()
+                                                           If ShownFileBelongsToCurrentItem Then RotationAngle = RotationAngle - 90
+                                                       End Sub)
+            RotateRightCommand = ReactiveCommand.Create(Sub()
+                                                            If ShownFileBelongsToCurrentItem Then RotationAngle = RotationAngle + 90
+                                                        End Sub)
             FlipHorizontalCommand = ReactiveCommand.Create(Sub() ScaleX = ScaleX * -1)
             BackToGalleryCommand = ReactiveCommand.Create(Sub() _mainVm.BackToGallery(CurrentItemPath))
             DeleteCurrentCommand = ReactiveCommand.Create(Sub() DeleteCurrent())
@@ -2406,13 +2435,20 @@ Namespace ViewModels
         ''' kommt. Ohne den Pfad im Dateibaum kennt der Editor keinen Rückweg und behandelt das Bild
         ''' wie ein Immich-Bild: kein Rezept neben dem Original, kein Ersetzen, nur „Speichern
         ''' unter". Der Etag kommt mit, damit das Ersetzen eine fremde Änderung bemerkt.</summary>
-        Private Async Function OpenCurrentInEditorAsync() As Task
-            If String.IsNullOrEmpty(_currentImagePath) OrElse _mainVm Is Nothing Then Return
+        ''' <returns>False, wenn nichts geöffnet wurde.</returns>
+        Private Async Function OpenCurrentInEditorAsync() As Task(Of Boolean)
+            If String.IsNullOrEmpty(_currentImagePath) OrElse _mainVm Is Nothing Then Return False
+            If Not ShownFileBelongsToCurrentItem Then Return False
+            Dim shownPath = _currentImagePath
+            Dim shownItem = _shownServerItem
             Dim nextcloudItem = CurrentNextcloudItem()
             If nextcloudItem IsNot Nothing AndAlso String.IsNullOrEmpty(nextcloudItem.NextcloudPath) Then
                 ' Der Pfad steht am Element erst mit den Einzelheiten; hier wird er gebraucht.
                 Dim info = Await NextcloudService.GetInfoAsync(nextcloudItem.NextcloudFileId)
                 If info IsNot Nothing Then nextcloudItem.ApplyNextcloudMetadata(info)
+                ' Waehrend der Anfrage weitergeblaettert: der Befehl galt dem vorigen Bild.
+                If Not ShownFileBelongsToCurrentItem OrElse Not Object.ReferenceEquals(shownItem, _shownServerItem) OrElse
+                   Not String.Equals(shownPath, _currentImagePath, PathIdentity.Comparison) Then Return False
             End If
             Dim origin = NextcloudOrigin.FromItem(nextcloudItem)
             ' Der Zwang zu "Speichern unter" gilt für Immich - und für Nextcloud nur so lange, wie
@@ -2426,6 +2462,7 @@ Namespace ViewModels
                                             immichAlbumId:=_immichSourceAlbumId,
                                             nextcloudSource:=origin,
                                             displayFileName:=If(_isImmichSession, CurrentFileName, Nothing))
+            Return True
         End Function
 
         ''' <summary>Öffnet eine Immich-Sitzung: der Filmstreifen zeigt das ganze Album (Pseudo-Pfade),
@@ -2477,6 +2514,9 @@ Namespace ViewModels
                 CurrentFileName = fileName
                 _currentImmichAssetId = assetId
                 StatusInfo = LocalizationService.T("Lade…")
+                ' Bis die Datei da ist, steht das vorige Bild: die Handlungen daran sind gesperrt.
+                ' Ist die Datei schon geholt, laeuft alles bis zur Freigabe unten ohne Pause durch.
+                RaiseShownFileState()
 
                 ' Infopanel SOFORT auf das neue Asset umschalten (Minimalstand): während des
                 ' Original-Downloads (Sekunden) stand sonst das komplette Panel des vorherigen
@@ -2507,6 +2547,7 @@ Namespace ViewModels
                 End If
 
                 _currentImagePath = localPath
+                _shownServerItem = sessionItem
                 CurrentImagePath = localPath
                 ResetViewerRotation()
                 ScaleX = 1.0
@@ -2526,7 +2567,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsVideoFile))
                 Me.RaisePropertyChanged(NameOf(ShowVideoUnavailableNotice))
                 Me.RaisePropertyChanged(NameOf(HasNoMedia))
-                Me.RaisePropertyChanged(NameOf(CanEdit))
+                RaiseShownFileState()
             Catch ex As Exception
                 ' Absicherung: eine Ausnahme in einem Async Sub landet sonst beim Dispatcher
                 ' und beendet den Prozess.
@@ -3795,7 +3836,9 @@ Namespace ViewModels
         ''' übergebene Pfadliste: eine mitgelieferte Liste kostet ohnehin keinen Ordnerzugriff.</summary>
         Public Sub OpenImage(imagePath As String, Optional allPaths As List(Of String) = Nothing, Optional cacheScopeId As String = Nothing, Optional cacheScopeName As String = Nothing, Optional deferFolderContext As Boolean = False)
             _isImmichSession = False
+            _shownServerItem = Nothing
             _immichSourceAlbumId = Nothing
+            RaiseShownFileState()
             ' Der Schluessel einer zusaetzlichen Variante (Services.VariantKey): die Datei wird
             ' geoeffnet, die Variante daneben gemerkt. In der Liste ist jede Variante ein eigener
             ' Eintrag.
@@ -3865,7 +3908,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsVideoFile))
             Me.RaisePropertyChanged(NameOf(ShowVideoUnavailableNotice))
             Me.RaisePropertyChanged(NameOf(HasNoMedia))
-            Me.RaisePropertyChanged(NameOf(CanEdit))
+            RaiseShownFileState()
 
             CurrentIndex = _currentIndex
         End Sub
@@ -3935,7 +3978,7 @@ Namespace ViewModels
         Public Async Sub OpenCropInEditor(cropLeft As Double, cropTop As Double, cropRight As Double, cropBottom As Double)
             Try
                 If String.IsNullOrEmpty(_currentImagePath) OrElse _mainVm Is Nothing Then Return
-                Await OpenCurrentInEditorAsync()
+                If Not Await OpenCurrentInEditorAsync() Then Return
                 If _mainVm.Editor Is Nothing OrElse Not String.Equals(_mainVm.Editor.CurrentImagePath, _currentImagePath, PathIdentity.Comparison) Then Return
                 _mainVm.Editor.CurrentTool = EditorTool.Transform
                 _mainVm.Editor.SetCropPercentages(cropLeft, cropTop, cropRight, cropBottom)
@@ -4702,6 +4745,13 @@ Namespace ViewModels
 
         Private _pendingVideoAutoplay As Boolean = False
 
+        ''' <summary>Der Film, der zu Ende ist oder sich nicht abspielen liess; die Diashow wartet auf
+        ''' ihn nicht mehr. Leer, sobald etwas anderes verlangt oder neu geladen wird. Der Pfad und
+        ''' nicht nur ein Merker: <see cref="_isVideoEnded"/> gilt bis zum Laden des naechsten Films
+        ''' weiter, und die Diashow uebersprang diesen sonst, waehrend er noch laedt.</summary>
+        Private _finishedVideoPath As String = ""
+        Private _requestedVideoPath As String = ""
+
         ''' <summary>Ein Video in den Spieler geben.
         '''
         ''' <paramref name="force"/> laedt auch dann neu, wenn genau dieser Film schon laeuft - das
@@ -4727,6 +4777,8 @@ Namespace ViewModels
         ''' zurueckgesetzt spraenge die Anzeige auf null, waehrend der Film weiterlaeuft, und die
         ''' Laufzeit bliebe dort stehen, weil mpv einen unveraenderten Wert nicht neu meldet.</summary>
         Private Sub LoadVideo(path As String, Optional force As Boolean = False)
+            If force OrElse Not String.Equals(path, _requestedVideoPath, PathIdentity.Comparison) Then _finishedVideoPath = ""
+            _requestedVideoPath = path
             EnsureMediaPlayer()
             If _mediaPlayer Is Nothing Then Return
             Try
@@ -4749,6 +4801,7 @@ Namespace ViewModels
                                          ' der Knopf "Abspielen", waehrend der Film lief.
                                          IsVideoPlaying = player.IsPlaying
                                          _isVideoEnded = False
+                                         _finishedVideoPath = ""
                                          _videoLoadedAtUtc = DateTime.UtcNow
                                          ' Zeitmeldungen des vorigen Films koennen noch unterwegs sein.
                                          _ignoreVideoTimeUpdatesUntilUtc = _videoLoadedAtUtc.AddMilliseconds(250)
@@ -4798,6 +4851,8 @@ Namespace ViewModels
             EndMotionPlayback(stopPlayer:=False)
             ' Der Film verlaesst die Flaeche; zeigt man ihn wieder, beginnt sein Standbild neu.
             ClearVideoPoster()
+            _finishedVideoPath = ""
+            _requestedVideoPath = ""
             If _mediaPlayer Is Nothing Then Return
             Try
                 _mediaPlayer.Stop()
@@ -4977,6 +5032,7 @@ Namespace ViewModels
                                           _pendingVideoAutoplay = False
                                           IsVideoPlaying = False
                                           _isVideoEnded = True
+                                          _finishedVideoPath = _currentImagePath
                                           EndVideoPoster()
                                           ShutdownVideo()
                                           Me.RaisePropertyChanged(NameOf(ShowVideoSurface))
@@ -5007,6 +5063,7 @@ Namespace ViewModels
                                               ' laeuft; deshalb der Stand des Spielers statt "steht".
                                               ' Nur ein STOP kann so ein Nachzuegler sein; ein Fehler oder
                                               ' das Beenden heisst wirklich, dass nichts mehr laeuft.
+                                              If reason = CInt(MpvInterop.MpvEndFileReason.Error) Then _finishedVideoPath = _currentImagePath
                                               IsVideoPlaying = reason = CInt(MpvInterop.MpvEndFileReason.Stop) AndAlso
                                                                player.IsPlaying AndAlso Not _isVideoEnded
                                               Return
@@ -5023,6 +5080,7 @@ Namespace ViewModels
                                           ' Bewegtbild: abgespielt wird EINMAL, danach steht wieder
                                           ' das Standbild.
                                           If HandleMotionEndFile(reason) Then Return
+                                          _finishedVideoPath = _currentImagePath
                                           If _isSlideshowPlaying Then
                                               IsVideoPlaying = False
                                               VideoPositionSeconds = VideoDurationSeconds
@@ -6011,7 +6069,8 @@ Namespace ViewModels
         ''' Vergleich; dann ist eindeutig, was gemeint ist.</summary>
         Public ReadOnly Property CanDeleteCurrent As Boolean
             Get
-                Return Not _isCompareMode AndAlso Not String.IsNullOrEmpty(_currentImagePath)
+                Return Not _isCompareMode AndAlso Not String.IsNullOrEmpty(_currentImagePath) AndAlso
+                       ShownFileBelongsToCurrentItem
             End Get
         End Property
 
@@ -6118,15 +6177,25 @@ Namespace ViewModels
                 Return
             End If
 
-            Dim idx = _currentIndex
-            Dim removedPath = _folderPaths(idx)
-            _folderPaths.RemoveAt(idx)
-            If idx < _immichSessionItems.Count Then _immichSessionItems.RemoveAt(idx)
             If item.IsImmichAsset Then
                 _mainVm.Gallery?.RemoveImmichItems({item.ImmichAssetId})
             Else
-                _mainVm.Gallery?.RemovePathsFromCurrentView({removedPath})
+                _mainVm.Gallery?.RemovePathsFromCurrentView({item.FilePath})
             End If
+            RemoveFromServerSession(item)
+        End Function
+
+        ''' <summary>Nimmt ein auf dem Server geloeschtes oder aus dem Album genommenes Element aus der
+        ''' Sitzung und rueckt weiter. Gesucht wird das ELEMENT, nicht die Stelle von jetzt: waehrend
+        ''' der Rueckfrage und der Anfrage kann weitergeblaettert worden sein, und dann fiele das
+        ''' falsche Bild aus der Reihe.</summary>
+        Private Sub RemoveFromServerSession(item As ImageItem)
+            If Not _isImmichSession Then Return
+            Dim idx = _immichSessionItems.IndexOf(item)
+            If idx < 0 OrElse idx >= _folderPaths.Count Then Return
+            Dim wasCurrent = idx = _currentIndex
+            _folderPaths.RemoveAt(idx)
+            _immichSessionItems.RemoveAt(idx)
 
             If _folderPaths.Count = 0 Then
                 InvalidatePendingBitmapLoad() : CurrentImage = Nothing
@@ -6136,10 +6205,17 @@ Namespace ViewModels
                 Return
             End If
 
+            If Not wasCurrent Then
+                If idx < _currentIndex Then _currentIndex -= 1
+                LoadFilmstrip()
+                ' Auch ohne neue Stelle melden: die Gesamtzahl hat sich geaendert.
+                CurrentIndex = _currentIndex
+                Return
+            End If
             If idx >= _folderPaths.Count Then idx = _folderPaths.Count - 1
             LoadFilmstrip()
             LoadImmichAt(idx)
-        End Function
+        End Sub
 
         ''' <summary>Löscht die gerade gezeigte Nextcloud-Datei auf dem Server. Gegenstück zum
         ''' Immich-Weg darunter, mit denselben zwei Schaltern: erlaubt sein muss es, und „endgültig"
@@ -6184,23 +6260,8 @@ Namespace ViewModels
                 Return
             End If
 
-            Dim idx = _currentIndex
-            Dim removedPath = _folderPaths(idx)
-            _folderPaths.RemoveAt(idx)
-            If idx < _immichSessionItems.Count Then _immichSessionItems.RemoveAt(idx)
-            _mainVm.Gallery?.RemovePathsFromCurrentView({removedPath})
-
-            If _folderPaths.Count = 0 Then
-                InvalidatePendingBitmapLoad() : CurrentImage = Nothing
-                CurrentImagePath = ""
-                CurrentFileName = ""
-                _mainVm.CurrentMode = AppMode.Gallery
-                Return
-            End If
-
-            If idx >= _folderPaths.Count Then idx = _folderPaths.Count - 1
-            LoadFilmstrip()
-            LoadImmichAt(idx)
+            _mainVm.Gallery?.RemovePathsFromCurrentView({item.FilePath})
+            RemoveFromServerSession(item)
         End Function
 
         ''' <summary>Löscht das gerade gezeigte Immich-Asset auf dem Server. Erfordert die Einstellung
@@ -6208,7 +6269,8 @@ Namespace ViewModels
         ''' Betrachter im Album weiter (bzw. zurück in die Galerie, wenn nichts mehr übrig ist).</summary>
         Private Async Function DeleteCurrentImmichAssetAsync() As Task
             Dim assetId = _currentImmichAssetId
-            If String.IsNullOrEmpty(assetId) OrElse _currentIndex < 0 OrElse _currentIndex >= _folderPaths.Count Then Return
+            If String.IsNullOrEmpty(assetId) OrElse _currentIndex < 0 OrElse _currentIndex >= _immichSessionItems.Count Then Return
+            Dim item = _immichSessionItems(_currentIndex)
 
             Dim settings = AppSettingsService.Load()
             If Not settings.ImmichAllowDelete Then
@@ -6233,22 +6295,8 @@ Namespace ViewModels
                 Return
             End If
 
-            Dim idx = _currentIndex
-            _folderPaths.RemoveAt(idx)
-            If idx < _immichSessionItems.Count Then _immichSessionItems.RemoveAt(idx)
             _mainVm.Gallery?.RemoveImmichItems({assetId})
-
-            If _folderPaths.Count = 0 Then
-                InvalidatePendingBitmapLoad() : CurrentImage = Nothing
-                CurrentImagePath = ""
-                CurrentFileName = ""
-                _mainVm.CurrentMode = AppMode.Gallery
-                Return
-            End If
-
-            If idx >= _folderPaths.Count Then idx = _folderPaths.Count - 1
-            LoadFilmstrip()
-            LoadImmichAt(idx)
+            RemoveFromServerSession(item)
         End Function
 
         ''' <summary>Auf WELCHES Bild sich die naechste Menueaktion bezieht. Leer heisst: das
@@ -6264,10 +6312,12 @@ Namespace ViewModels
             Return New ImageItem(path).IsVideoFile
         End Function
 
-        ''' <summary>Der Pfad, auf den sich eine Menueaktion bezieht.</summary>
+        ''' <summary>Der Pfad, auf den sich eine Menueaktion bezieht. Leer, solange die gezeigte Datei
+        ''' nicht zum aktuellen Serverbild gehoert: dann tut die Aktion nichts.</summary>
         Private Function TargetPath() As String
             Dim target = If(ContextTargetPath, "")
             If target <> "" AndAlso EntryExists(target) Then Return target
+            If Not ShownFileBelongsToCurrentItem Then Return ""
             Return _currentImagePath
         End Function
 
@@ -6381,6 +6431,7 @@ Namespace ViewModels
         ''' fuer die Standardvariante. Geschrieben wird dabei nichts.</summary>
         Private Sub ShowVariant(variantId As String)
             If String.IsNullOrEmpty(_currentImagePath) OrElse Not EntryExists(_currentImagePath) Then Return
+            If Not ShownFileBelongsToCurrentItem Then Return
             variantId = If(variantId, "")
             If String.Equals(variantId, CurrentVariantId, StringComparison.OrdinalIgnoreCase) Then Return
             OpenImage(VariantKey.Make(_currentImagePath, variantId), _folderPaths, _thumbCacheScopeId, _thumbCacheScopeName)
@@ -6563,7 +6614,7 @@ Namespace ViewModels
         ''' einen zweiten Durchgang über dieselbe Datei.</summary>
         Private Async Function ResizeCurrentAsync() As Task
             Try
-                If String.IsNullOrWhiteSpace(_currentImagePath) Then Return
+                If String.IsNullOrWhiteSpace(_currentImagePath) OrElse Not ShownFileBelongsToCurrentItem Then Return
                 Dim gallery = _mainVm?.Gallery
                 If gallery Is Nothing Then Return
 
@@ -6597,7 +6648,7 @@ Namespace ViewModels
         End Sub
 
         Private Async Function RenameCurrentAsync() As Task
-            If String.IsNullOrEmpty(_currentImagePath) Then Return
+            If String.IsNullOrEmpty(_currentImagePath) OrElse Not ShownFileBelongsToCurrentItem Then Return
             ' Eine zusaetzliche Variante hat ihren eigenen Namen; der der Datei gehoert allen.
             If CurrentVariantId.Length > 0 Then
                 RenameVariantCurrentCommand.Execute(Nothing)
@@ -6649,6 +6700,7 @@ Namespace ViewModels
         ''' keine gesonderte Auflösung wie in der Galerie.</summary>
         Private Sub PrintCurrent()
             If String.IsNullOrEmpty(_currentImagePath) OrElse Not EntryExists(_currentImagePath) Then Return
+            If Not ShownFileBelongsToCurrentItem Then Return
             ' Ausserhalb des Editors gibt es nur die kleine Vorschau; das Blatt bliebe leer.
             If AffinityPreviewService.IsSupportedAffinity(_currentImagePath) Then
                 StatusInfo = LocalizationService.T("Affinity-Dateien lassen sich nur aus dem Editor drucken oder exportieren.")
@@ -6880,12 +6932,27 @@ Namespace ViewModels
                 If countdown <> _slideshowCountdown Then Return
                 If _folderPaths.Count = 0 Then Return
                 If IsVideoFile Then
-                    If Not IsVideoPlaying Then StartPendingVideoAutoplay()
-                    Return
+                    If Not SlideshowSkipsVideo() Then
+                        If Not IsVideoPlaying Then StartPendingVideoAutoplay()
+                        Return
+                    End If
+                    ' Der Schritt nach einem natuerlichen Ende (ContinueSlideshowAfterVideoEndAsync)
+                    ' kaeme sonst noch dazu und uebersprang ein Bild.
+                    _slideshowVideoEndSequence += 1
                 End If
                 AdvanceSlideshow()
             End Sub)
         End Sub
+
+        ''' <summary>Hat es keinen Sinn, dass die Diashow auf das gezeigte Video wartet? So bei fehlender
+        ''' Wiedergabe, einem gescheiterten Laden und einem Film, der schon zu Ende ist. Ein laufender,
+        ''' ein noch ladender und ein angehaltener Film werden abgewartet.</summary>
+        Private Function SlideshowSkipsVideo() As Boolean
+            If IsVideoPlaying Then Return False
+            If Not IsVideoPlaybackAvailable OrElse _mediaPlayer Is Nothing Then Return True
+            Return _finishedVideoPath.Length > 0 AndAlso
+                   String.Equals(_finishedVideoPath, _currentImagePath, PathIdentity.Comparison)
+        End Function
 
         ''' <summary>Der nächste Schritt der Diashow: der Reihe nach, oder mit „Zufällige Reihenfolge"
         ''' das nächste Bild aus einer gemischten Runde. Jedes Bild kommt einmal dran, bevor neu

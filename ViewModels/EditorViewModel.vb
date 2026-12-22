@@ -18993,7 +18993,9 @@ Namespace ViewModels
 
         Public ReadOnly Property HasUnsavedChanges As Boolean
             Get
-                Return _hasChanges
+                ' Ein Strich auf einer Ebene setzt den Merker erst, wenn sein Ergebnis da ist. Bis
+                ' dahin zaehlt er hier mit, sonst ginge er beim schnellen Weiterblaettern verloren.
+                Return _hasChanges OrElse HasPendingLayerEdits()
             End Get
         End Property
 
@@ -26336,6 +26338,9 @@ Namespace ViewModels
         End Sub
 
         Private Async Function SaveImageAsync(saveAs As Boolean) As Task(Of Boolean)
+            ' GANZ VORN, vor der Wahl des Speicherwegs: jeder davon (Rezept, Projekt, Ebenendatei,
+            ' Server, in die Datei) greift den Stand des Dokuments ab, und der muss vollstaendig sein.
+            If Not Await WaitForDocumentWorkAsync() Then Return False
             FlushPendingLensRebuild()
             DiagnosticLogService.LogAlways("Editor.Save",
                 $"begin saveAs={saveAs} dirty={_hasChanges} tool={_currentTool} selected={_selectedAnnotationIndex} objectWarp={HasObjectWarp} openWarp={HasOpenWarpTransaction}")
@@ -27523,7 +27528,7 @@ Namespace ViewModels
             RestoreAllCurveCompares()
             RestoreAllAdjustmentGroupCompares()
             RaiseEvent LeavingDocument(Me, EventArgs.Empty)
-            If Not _hasChanges Then Return True
+            If Not HasUnsavedChanges Then Return True
             If _mainVm Is Nothing Then Return True
 
             ' Automatisch speichern, wenn eingestellt (ab Werk aus), aber NUR, wo "Speichern" ohne
@@ -27531,7 +27536,14 @@ Namespace ViewModels
             ' PNG und WebP), ein .fpx in sich selbst, sonst JPEG, PNG und WebP an Ort und Stelle. Wo
             ' nur "Speichern unter" bleibt oder die Bearbeitung nicht ins Rezept passt, oeffnete sonst
             ' unvermittelt ein Dialog; dort und nach einem Fehlschlag kommt die gewohnte Frage.
-            If AppSettingsService.Load().EditorAutoSaveOnLeave AndAlso CanSaveInPlace AndAlso
+            ' Vor der Frage, ob alles ins Rezept passt: eine noch laufende Arbeit am Bild laesst sie
+            ' faelschlich mit Nein beantworten.
+            Dim autoSave = AppSettingsService.Load().EditorAutoSaveOnLeave
+            If autoSave Then
+                If Not Await WaitForDocumentWorkAsync() Then Return False
+                If Not _hasChanges Then Return True
+            End If
+            If autoSave AndAlso CanSaveInPlace AndAlso
                (Not SavesRecipeBesideCurrentImage OrElse CanSaveSidecar) Then
                 DiagnosticLogService.LogAlways("Editor.Save", $"autoSave action={actionDescription}")
                 If Await SaveImageAsync(False) Then Return True
@@ -27557,6 +27569,7 @@ Namespace ViewModels
                 ' Die Kacheln rechneten nach dem Zuruecksetzen sonst noch einmal das Bild, das gleich geht.
                 HoldFilterPreviewsUntilNextImage()
                 ResetAdjustmentsInternal()
+                ClearOpenWarpSession()
                 ClearUndoHistory()
                 Return True
             End If
@@ -29634,9 +29647,11 @@ Namespace ViewModels
             ' haette hier eine Farbe erfunden, die niemand gewaehlt hat.
             _canvasBackgroundColor = If(String.IsNullOrWhiteSpace(adj.CanvasBackgroundColor), "#00000000", adj.CanvasBackgroundColor)
             _filterPreset = adj.FilterPreset
-            _filterStrength = If(adj.FilterStrength <= 0, 100, adj.FilterStrength)
+            ' 0 bleibt 0, wie die Kette sie rechnet. Ein Rezept ohne das Feld traegt hier schon 100,
+            ' die Vorgabe der Eigenschaft.
+            _filterStrength = Math.Max(0, adj.FilterStrength)
             _lutPath = adj.LutPath
-            _lutStrength = If(adj.LutStrength <= 0, 100, adj.LutStrength)
+            _lutStrength = Math.Max(0, adj.LutStrength)
             ' ARBEITSBILD (Stufe E): Retusche-Spots sind transient (nur der aktive Zug) - alte
             ' Snapshots/Rezepte mit Spot-Listen werden bewusst ignoriert (Pixel sind die Wahrheit).
             _retouchSpots.Clear()
@@ -30322,6 +30337,8 @@ Namespace ViewModels
             _pixelEditLayer.Clear()
             _selectedAnnotationIndex = -1
             _extraSelectedAnnotations.Clear()
+            ' Nach dem Leeren der Objekte: der Arbeitsstand kann noch im Raum eines Objekts stehen.
+            If resetEditorUi Then BindWarpSessionToDocument()
             If resetEditorUi Then ResetEditorUiStateForNewImage(resetTool:=False)
             _hasChanges = False
             Me.RaisePropertyChanged(NameOf(SelectedAnnotationIndex))

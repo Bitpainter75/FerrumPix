@@ -47,6 +47,8 @@ Namespace ViewModels
             ''' <summary>True: dieser Zug hebt den Inhalt erst heraus. False: er verschiebt eine
             ''' schon herausgehobene Ebene weiter.</summary>
             Public Lifts As Boolean
+            ''' <summary>True: das Original bleibt stehen, es gibt kein Loch.</summary>
+            Public Copies As Boolean
             Public StartSelectionX As Double
             Public StartSelectionY As Double
             ''' <summary>Leer, solange der Ausschnitt noch gerechnet wird.</summary>
@@ -162,6 +164,7 @@ Namespace ViewModels
             End If
             move.Entry = entry
             move.Lifts = True
+            move.Copies = copies
             _contentMove = move
             CommitPreparedUndo(entry)
             _historyStepNamed = True
@@ -182,23 +185,78 @@ Namespace ViewModels
         ''' <summary>Rechnet den Ausschnitt im Hintergrund und setzt ihn als Ebene dorthin, wo die
         ''' Auswahl inzwischen steht. Ist der Schritt inzwischen zurückgenommen oder das Bild
         ''' gewechselt, gehört das Ergebnis nirgendwohin. Gibt den Verlauf in jedem Fall wieder
-        ''' frei (<see cref="ChangePendingHistoryBoundEdits"/>).</summary>
+        ''' frei (<see cref="ChangePendingHistoryBoundEdits"/>).
+        '''
+        ''' Scheitert der Ausschnitt, wird der ganze Schritt zurückgenommen: das Loch allein wäre ein
+        ''' Verlust, den niemand bestellt hat.</summary>
         Private Async Function FinishSelectionContentLiftAsync(job As SelectionCropJob, layerCut As LayerContentCut,
                                                                cutTask As Task(Of Boolean), move As SelectionContentMove,
                                                                document As String) As Task
+            Dim failed As Boolean
             Try
-                Await PlaceLiftedSelectionContentAsync(job, layerCut, cutTask, move, document)
-            Finally
+                failed = Not Await PlaceLiftedSelectionContentAsync(job, layerCut, cutTask, move, document)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Editor.SelectionContentMove", ex)
+                If Object.ReferenceEquals(_contentMove, move) Then _contentMove = Nothing
+                failed = True
+            End Try
+            If Not failed Then
                 ChangePendingHistoryBoundEdits(-1)
+                Return
+            End If
+
+            ' Erst die Rücknahme anmelden, dann den Verlauf freigeben: ein wartendes Speichern sähe
+            ' sonst dazwischen einen fertigen Stand mit Loch.
+            _pendingLiftRollbacks += 1
+            _failedLiftCount += 1
+            ChangePendingHistoryBoundEdits(-1)
+            Try
+                ' Das Loch selbst kann noch in Arbeit sein; erst danach lässt es sich zurücknehmen.
+                While HistoryWaitsForPendingWork() AndAlso String.Equals(document, _currentImagePath, StringComparison.Ordinal)
+                    Await Task.Delay(10)
+                End While
+                RollBackFailedLift(move, document)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Editor.SelectionContentMove", ex)
+                _unfilledLiftEntry = move.Entry
+            Finally
+                _pendingLiftRollbacks = Math.Max(0, _pendingLiftRollbacks - 1)
             End Try
         End Function
 
+        ''' <summary>Wie viele gescheiterte Züge gerade noch zurückgenommen werden. Das Speichern
+        ''' wartet darauf (<see cref="WaitForDocumentWorkAsync"/>).</summary>
+        Private _pendingLiftRollbacks As Integer = 0
+        Private _failedLiftCount As Integer = 0
+        ''' <summary>Der Schritt eines gescheiterten Zuges, dessen Loch stehen blieb, weil schon
+        ''' andere Schritte darüber lagen. Rückgängig holt den Inhalt weiter zurück.</summary>
+        Private _unfilledLiftEntry As UndoEntry = Nothing
+
+        ''' <summary>Nimmt den Schritt eines gescheiterten Zuges zurück und streicht ihn auch aus dem
+        ''' Wiederholen: dort brächte er das Loch ohne den Inhalt zurück.</summary>
+        Private Sub RollBackFailedLift(move As SelectionContentMove, document As String)
+            If Not String.Equals(document, _currentImagePath, StringComparison.Ordinal) Then Return
+            ' Ein offener Reglerzug wird sonst erst in UndoAction zum Schritt und läge dann obenauf.
+            EndSliderUndoGesture()
+            If _undoStack.Count > 0 AndAlso Object.ReferenceEquals(_undoStack.Peek(), move.Entry) Then
+                UndoAction()
+                If Not _undoStack.Contains(move.Entry) Then
+                    ClearRedoStack()
+                    RebuildHistorySteps()
+                    Me.RaisePropertyChanged(NameOf(CanRedo))
+                End If
+            End If
+            If Not move.Copies AndAlso _undoStack.Contains(move.Entry) Then _unfilledLiftEntry = move.Entry
+            StatusText = LocalizationService.T("Auswahl kopieren fehlgeschlagen")
+        End Sub
+
         ''' <summary>Genau einer der beiden Wege ist gesetzt: <paramref name="job"/> rechnet den
         ''' Ausschnitt aus dem fertigen Bild, <paramref name="layerCut"/> schneidet im Raster einer
-        ''' Bildebene (<see cref="PrepareLayerContentCut"/>).</summary>
+        ''' Bildebene (<see cref="PrepareLayerContentCut"/>). False heißt: der Ausschnitt ist
+        ''' gescheitert; ein inzwischen verfallener Zug zählt nicht als Fehler.</summary>
         Private Async Function PlaceLiftedSelectionContentAsync(job As SelectionCropJob, layerCut As LayerContentCut,
                                                                 cutTask As Task(Of Boolean), move As SelectionContentMove,
-                                                                document As String) As Task
+                                                                document As String) As Task(Of Boolean)
             Dim placement = If(job Is Nothing, SKRectI.Empty, job.Placement)
             Dim targetPath = If(layerCut Is Nothing, job.TargetPath, layerCut.TargetPath)
             StatusText = LocalizationService.T("Auswahl wird kopiert...")
@@ -212,13 +270,11 @@ Namespace ViewModels
                Not String.Equals(document, _currentImagePath, StringComparison.Ordinal) OrElse
                Not _undoStack.Contains(move.Entry) Then
                 If Object.ReferenceEquals(_contentMove, move) Then _contentMove = Nothing
-                Return
+                Return True
             End If
             If Not ok Then
-                ' Das Loch bleibt wie bei STRG+X; Rückgängig holt es zurück.
-                StatusText = LocalizationService.T("Auswahl kopieren fehlgeschlagen")
                 _contentMove = Nothing
-                Return
+                Return False
             End If
 
             Dim p = PixelRectToPercent(placement)
@@ -239,6 +295,7 @@ Namespace ViewModels
             ApplyContentMoveOffsetToLayer(move)
             StatusText = move.Entry.Label
             If move.Released Then FinishSelectionContentMove(move)
+            Return True
         End Function
 
         ''' <summary>Ein Herausheben aus dem eigenen Raster einer Bildebene: welche Datei, welcher

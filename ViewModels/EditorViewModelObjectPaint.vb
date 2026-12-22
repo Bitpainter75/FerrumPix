@@ -1061,6 +1061,75 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanRedo))
         End Sub
 
+        ''' <summary>Die eingereihten, noch nicht übernommenen Änderungen an Bildern von Ebenen, je
+        ''' Eintrag das Merkmal ihres Dokuments. Eine Liste und kein Zähler: nach einem Bildwechsel
+        ''' laufen die des alten Bildes noch aus und dürfen beim neuen nicht mitzählen.</summary>
+        Private ReadOnly _pendingLayerEditStamps As New List(Of String)()
+
+        ''' <summary>Wartet am offenen Dokument noch ein Strich, ein Loch oder ein Stempel auf seine
+        ''' Ebene?</summary>
+        Private Function HasPendingLayerEdits() As Boolean
+            Return _pendingLayerEditStamps.Any(Function(stamp) String.Equals(stamp, _selectionAssetTempDir, StringComparison.Ordinal))
+        End Function
+
+        ''' <summary>Rechnet noch etwas, das zum Stand des Dokuments gehört und ihm fehlt?</summary>
+        Private Function HasPendingDocumentWork() As Boolean
+            Return HistoryWaitsForPendingWork() OrElse HasPendingLayerEdits() OrElse _pendingLiftRollbacks > 0
+        End Function
+
+        Private _waitingForDocumentWork As Boolean = False
+
+        ''' <summary>VOR JEDEM SPEICHERN: beendet einen offenen Zug und wartet, bis alle
+        ''' Hintergrundarbeiten am Dokument übernommen sind. Ohne das Warten käme etwa das Loch eines
+        ''' herausgehobenen Ausschnitts in die Datei, die Ebene mit seinem Inhalt aber nicht.
+        '''
+        ''' Gewartet wird in kurzen Pausen und nicht auf die Ketten selbst: deren Ergebnis wird erst
+        ''' danach auf dem Anzeigefaden übernommen, und dieser Faden muss dafür frei bleiben.
+        '''
+        ''' False heißt: nicht speichern. Das Dokument wurde inzwischen gewechselt, ein anderes
+        ''' Speichern wartet schon, oder ein Herausheben ist gescheitert; das Letzte wird gemeldet.</summary>
+        Private Async Function WaitForDocumentWorkAsync() As Task(Of Boolean)
+            If _waitingForDocumentWork Then Return False
+            If _retouchStrokeActive Then CommitRetouchStroke()
+            ' Auch bei noch gedrückter Maustaste: der Zug endet dort, wo er gerade steht.
+            EndSelectionContentMove()
+
+            Dim liftFailed = False
+            If HasPendingDocumentWork() Then
+                Dim document = CurrentItemPath
+                Dim failuresBefore = _failedLiftCount
+                ' Ein Vorgang, der die Oberfläche schon sperrt, behält seinen Grund und sein Abbruchkreuz.
+                Dim showsSaving = Not IsBusy
+                _waitingForDocumentWork = True
+                Try
+                    If showsSaving Then SetSavingBusy(True)
+                    While HasPendingDocumentWork()
+                        Await Task.Delay(15)
+                        If Not String.Equals(document, CurrentItemPath, PathIdentity.Comparison) Then Return False
+                    End While
+                Finally
+                    _waitingForDocumentWork = False
+                    If showsSaving Then SetSavingBusy(False)
+                End Try
+                liftFailed = _failedLiftCount <> failuresBefore
+            End If
+
+            ' Ein Loch, das sich nicht zurücknehmen ließ, weil schon weitere Schritte darüber liegen:
+            ' einmal melden statt still zu speichern. Danach entscheidet der Nutzer.
+            If _unfilledLiftEntry IsNot Nothing Then
+                If _undoStack.Contains(_unfilledLiftEntry) Then liftFailed = True
+                _unfilledLiftEntry = Nothing
+            End If
+            If Not liftFailed Then Return True
+            DiagnosticLogService.LogAlways("Editor.Save", "refused: Herausheben des Auswahlinhalts gescheitert")
+            StatusText = LocalizationService.T("Auswahl kopieren fehlgeschlagen")
+            If _mainVm IsNot Nothing Then
+                Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"),
+                                               LocalizationService.T("Auswahl kopieren fehlgeschlagen"))
+            End If
+            Return False
+        End Function
+
         ''' <summary>Die gemeinsame Warteschlange für jede Änderung am Bild einer Ebene. Sie ist
         ''' EINE Kette und keine je Art: Malen, Löschen und Retusche bauen alle auf der Datei des
         ''' vorigen Schrittes auf. <paramref name="failureMessage"/> kommt FERTIG ÜBERSETZT herein.
@@ -1106,6 +1175,7 @@ Namespace ViewModels
                 RefreshBusyState()
             End If
             If holdsHistory Then ChangePendingHistoryBoundEdits(1)
+            _pendingLayerEditStamps.Add(documentStamp)
             _objectPaintChain = _objectPaintChain.ContinueWith(
                 Sub(prev)
                     Dim ok = False
@@ -1129,6 +1199,7 @@ Namespace ViewModels
                                                        captureUndo, resolveById:=holdsHistory)
                                 If Not cancelled Then onUiDone?.Invoke()
                             Finally
+                                _pendingLayerEditStamps.Remove(documentStamp)
                                 If holdsHistory Then ChangePendingHistoryBoundEdits(-1)
                                 If countsAsBusy Then
                                     _pendingLayerModelRuns -= 1

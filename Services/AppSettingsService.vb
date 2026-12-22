@@ -1639,6 +1639,48 @@ Namespace Services
         ''' („Einstellungen: geändert wird nur über Update").</para></summary>
         Private Shared _cachedSettings As AppSettings = Nothing
 
+        ' ── Zwei Prozesse, eine Datei ───────────────────────────────────────────
+        '
+        ' Jeder Prozess haelt seinen Stand im Speicher. Schriebe er ihn ganz, setzte ein zweites
+        ' Fenster alles zurueck, was das erste seit seinem Start geaendert hat. Geschrieben wird
+        ' deshalb der Stand der DATEI, und nur die Felder, die dieser Prozess seit seinem letzten
+        ' eigenen Stand geaendert hat, werden darin ersetzt (MergeWithDisk). Eine Liste zaehlt als
+        ' EIN Feld. Der eigene Stand im Speicher uebernimmt die Aenderungen des anderen nicht: sie
+        ' gelten nach dem naechsten Start.
+        '
+        ' Alle vier unter _cacheLock.
+
+        ''' <summary>Die Datei im Klartext, wie dieser Prozess sie zuletzt gelesen hat, oder der zuletzt
+        ''' geschriebene eigene Stand. Traegt die Datei noch genau diesen Wert, hat ihn kein anderer
+        ''' geaendert, und das beim Laden Angeglichene (Normalisieren, neue Vorgaben) darf hinein.</summary>
+        Private Shared _baseFileJson As String
+        ''' <summary>Der eigene Stand, gegen den eine eigene Aenderung erkannt wird: nach dem Laden als
+        ''' Ausfertigung, nach dem ersten Schreiben als JSON. Beides Nothing: es gibt keinen (das Laden
+        ''' scheiterte), dann gelten die Vorgaben als Grundlage.</summary>
+        Private Shared _baseSettings As AppSettings
+        Private Shared _baseJson As String
+        ''' <summary>Zaehlt jedes Vergessen: ein Schreiben, das davor begann, traegt danach keine
+        ''' Grundlage mehr ein.</summary>
+        Private Shared _baseEpoch As Integer
+
+        ''' <summary>Unter _cacheLock: den eben geladenen Stand samt seiner Grundlage merken.</summary>
+        Private Shared Sub RememberLoaded(settings As AppSettings, fileJson As String)
+            _cachedSettings = settings
+            _baseFileJson = fileJson
+            _baseSettings = CloneSettings(settings)
+            _baseJson = Nothing
+        End Sub
+
+        ''' <summary>Unter _cacheLock: Stand und Grundlage vergessen.</summary>
+        Private Shared Sub ForgetLoaded()
+            _cachedJson = Nothing
+            _cachedSettings = Nothing
+            _baseFileJson = Nothing
+            _baseSettings = Nothing
+            _baseJson = Nothing
+            _baseEpoch += 1
+        End Sub
+
         ''' <summary>Vergisst den gemerkten Stand; das naechste Load liest die Datei neu. Nur fuer den
         ''' Start nach einer Wiederherstellung (CatalogBackupService.ApplyPendingRestore): wer dort
         ''' schon gelesen hat, etwa das Protokoll, haette sonst den alten Stand festgehalten.
@@ -1651,8 +1693,7 @@ Namespace Services
                 _flushTimer?.Stop()
             End SyncLock
             SyncLock _cacheLock
-                _cachedJson = Nothing
-                _cachedSettings = Nothing
+                ForgetLoaded()
             End SyncLock
             Threading.Interlocked.Increment(_generation)
         End Sub
@@ -1675,8 +1716,7 @@ Namespace Services
                     End SyncLock
                     SyncLock _cacheLock
                         If _cachedJson Is Nothing AndAlso _cachedSettings Is Nothing Then Return True
-                        _cachedJson = Nothing
-                        _cachedSettings = Nothing
+                        ForgetLoaded()
                     End SyncLock
                     Threading.Interlocked.Increment(_generation)
                 End SyncLock
@@ -1771,7 +1811,8 @@ Namespace Services
                 If String.IsNullOrEmpty(json) Then
                     Dim leer As New AppSettings()
                     SyncLock _cacheLock
-                        _cachedSettings = leer
+                        If _cachedSettings IsNot Nothing Then Return _cachedSettings
+                        RememberLoaded(leer, json)
                     End SyncLock
                     Return leer
                 End If
@@ -1921,9 +1962,11 @@ Namespace Services
                 settings.LightroomPresets = NormalizeXmpPresets(settings.LightroomPresets)
                 settings.LutPresets = NormalizeLutPresets(settings.LutPresets)
 
-                ' Den ausgewerteten Stand merken - und genau ihn herausgeben.
+                ' Den ausgewerteten Stand merken - und genau ihn herausgeben. War ein anderer Faden
+                ' schneller, gilt seiner: darauf kann schon eine Aenderung gespeichert sein.
                 SyncLock _cacheLock
-                    _cachedSettings = settings
+                    If _cachedSettings IsNot Nothing Then Return _cachedSettings
+                    RememberLoaded(settings, json)
                 End SyncLock
                 Return settings
             Catch ex As JsonException
@@ -1934,8 +1977,9 @@ Namespace Services
                 ' folgenden Aufrufe erneut in dieselbe kaputte Datei.
                 Dim afterBackup As New AppSettings()
                 SyncLock _cacheLock
+                    If _cachedSettings IsNot Nothing Then Return _cachedSettings
                     _cachedJson = ""
-                    _cachedSettings = afterBackup
+                    RememberLoaded(afterBackup, "")
                 End SyncLock
                 Return afterBackup
             Catch
@@ -2376,7 +2420,14 @@ Namespace Services
                 End SyncLock
                 If json Is Nothing Then Return
 
+                Dim processLock As IDisposable = Nothing
                 Try
+                    ' Vom Lesen der Datei bis zum Ersetzen gehoert sie diesem Prozess. Erst
+                    ' zusammenfuehren, dann sichern: eine Datei, die sich dabei als unlesbar
+                    ' erweist, meldet sich zur Sicherung an.
+                    processLock = JsonStoreService.LockAcrossProcesses(SettingsPath, "Settings")
+                    Dim epoch As Integer
+                    Dim fileJson = MergeWithDisk(json, epoch)
                     ' Nicht direkt in settings.json schreiben: ein Absturz mitten im Schreiben hinterließe eine
                     ' abgeschnittene Datei. Load würde die beim nächsten Start als unlesbar verwerfen - samt
                     ' Wasserzeichen-Presets, gespeicherten Suchen und Theme. Der gemeinsame Weg schreibt
@@ -2411,8 +2462,15 @@ Namespace Services
                             Throw
                         End Try
                     End If
-                    JsonStoreService.WriteAtomicOrThrow(SettingsPath, ProtectSecrets(json), privateFile:=True)
+                    JsonStoreService.WriteAtomicOrThrow(SettingsPath, ProtectSecrets(fileJson), privateFile:=True)
                     _lastWrittenStamp = SettingsFileStamp()
+                    SyncLock _cacheLock
+                        If epoch = _baseEpoch Then
+                            _baseFileJson = json
+                            _baseJson = json
+                            _baseSettings = Nothing
+                        End If
+                    End SyncLock
                 Catch ex As Exception
                     ' Volle Platte, fehlende Rechte: früher fiel das lautlos unter den Tisch und der Nutzer
                     ' glaubte, seine Einstellung sei gespeichert. Und der Stand war weg: er war schon
@@ -2422,6 +2480,8 @@ Namespace Services
                         If _pendingJson Is Nothing Then _pendingJson = json
                     End SyncLock
                     failed = True
+                Finally
+                    processLock?.Dispose()
                 End Try
             End SyncLock
             If failed Then RaiseEvent WriteFailed(Nothing, EventArgs.Empty)
@@ -2429,6 +2489,90 @@ Namespace Services
             ' das Aufraeumen protokolliert, und das Protokoll laedt die Einstellungen.
             JsonStoreService.RemoveStaleTemps(SettingsPath, "Settings")
         End Sub
+
+        ''' <summary>Der Text fuer die Datei: ihr jetziger Stand mit den eigenen Aenderungen darin, siehe
+        ''' "Zwei Prozesse, eine Datei". Fehlt die Datei, der eigene Stand ganz. Ebenso, wenn sie sich
+        ''' nicht lesen laesst; dann wird sie vorher gesichert, und ohne Sicherung schreibt
+        ''' <see cref="Flush"/> nicht.</summary>
+        Private Shared Function MergeWithDisk(ownJson As String, ByRef epoch As Integer) As String
+            Dim baseFileJson As String, baseJson As String
+            Dim baseSettings As AppSettings
+            SyncLock _cacheLock
+                epoch = _baseEpoch
+                baseFileJson = _baseFileJson
+                baseJson = _baseJson
+                baseSettings = _baseSettings
+            End SyncLock
+
+            Dim diskText As String = Nothing
+            Dim readError As Exception = Nothing
+            For attempt = 1 To ReadAttempts
+                Try
+                    If Not File.Exists(SettingsPath) Then Return ownJson
+                    diskText = File.ReadAllText(SettingsPath)
+                    Exit For
+                Catch ex As Exception
+                    readError = ex
+                    If attempt < ReadAttempts Then Threading.Thread.Sleep(ReadRetryDelayMs)
+                End Try
+            Next
+            If diskText Is Nothing Then
+                RequestPreserveBeforeWrite("the file could not be read: " & readError.Message)
+                Return ownJson
+            End If
+
+            Try
+                If baseJson Is Nothing Then baseJson = JsonSerializer.Serialize(If(baseSettings, New AppSettings()))
+                Return MergeSettingsJson(ownJson, baseJson, baseFileJson, diskText, UnprotectSecrets(diskText))
+            Catch ex As Exception When TypeOf ex Is JsonException OrElse TypeOf ex Is ArgumentException OrElse
+                                       TypeOf ex Is InvalidOperationException
+                ' Kein JSON-Objekt, oder ein Name steht doppelt darin.
+                RequestPreserveBeforeWrite("the file could not be merged: " & ex.Message)
+                Return ownJson
+            End Try
+        End Function
+
+        ''' <summary>Fuehrt Feld fuer Feld zusammen. Der eigene Wert gilt, wenn dieser Prozess ihn
+        ''' geaendert hat (<paramref name="ownJson"/> gegen <paramref name="baseJson"/>), wenn die Datei
+        ''' das Feld nicht kennt oder wenn sie noch traegt, was beim Laden darin stand
+        ''' (<paramref name="baseFileJson"/>). Sonst gilt die Datei, auch fuer Felder, die nur sie
+        ''' kennt.
+        '''
+        ''' <paramref name="diskJson"/> ist der Text der Datei, <paramref name="diskPlainJson"/> derselbe
+        ''' mit entschluesselten Zugangsdaten: verglichen wird im Klartext, uebernommen der Wert der
+        ''' Datei, wie er dort steht. Ein Geheimnis, das sich hier nicht entschluesseln laesst, bleibt
+        ''' so erhalten.</summary>
+        Friend Shared Function MergeSettingsJson(ownJson As String, baseJson As String, baseFileJson As String,
+                                                 diskJson As String, diskPlainJson As String) As String
+            Dim own = ParseSettingsObject(ownJson)
+            Dim base = ParseSettingsObject(baseJson)
+            Dim baseFile = If(String.IsNullOrWhiteSpace(baseFileJson), New Nodes.JsonObject(), ParseSettingsObject(baseFileJson))
+            Dim disk = ParseSettingsObject(diskJson)
+            Dim diskPlain = ParseSettingsObject(diskPlainJson)
+
+            Dim result As New Nodes.JsonObject()
+            For Each pair In own
+                Dim baseValue As Nodes.JsonNode = Nothing, diskValue As Nodes.JsonNode = Nothing, loadedValue As Nodes.JsonNode = Nothing
+                Dim changedHere = Not base.TryGetPropertyValue(pair.Key, baseValue) OrElse Not Nodes.JsonNode.DeepEquals(pair.Value, baseValue)
+                Dim onDisk = diskPlain.TryGetPropertyValue(pair.Key, diskValue)
+                Dim takeOwn = changedHere OrElse Not onDisk OrElse
+                              (baseFile.TryGetPropertyValue(pair.Key, loadedValue) AndAlso Nodes.JsonNode.DeepEquals(diskValue, loadedValue) AndAlso
+                               Not Nodes.JsonNode.DeepEquals(diskValue, pair.Value))
+                result(pair.Key) = If(takeOwn, pair.Value, disk(pair.Key))?.DeepClone()
+            Next
+            For Each pair In disk
+                ' Was der eigene Stand kannte und jetzt nicht mehr hat, ist hier bewusst entfernt.
+                If own.ContainsKey(pair.Key) OrElse base.ContainsKey(pair.Key) Then Continue For
+                result(pair.Key) = pair.Value?.DeepClone()
+            Next
+            Return result.ToJsonString(New JsonSerializerOptions With {.WriteIndented = True})
+        End Function
+
+        Private Shared Function ParseSettingsObject(json As String) As Nodes.JsonObject
+            Dim root = TryCast(Nodes.JsonNode.Parse(json), Nodes.JsonObject)
+            If root Is Nothing Then Throw New JsonException("the settings file is not a JSON object")
+            Return root
+        End Function
 
         ''' <summary>Der EINZIGE Weg, Einstellungen zu ändern: ändert genau ein paar Felder und
         ''' speichert. Ersetzt das fünfzehnmal kopierte Load-ändern-Save-Muster.

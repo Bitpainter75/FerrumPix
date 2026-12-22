@@ -152,9 +152,62 @@ Namespace Services
 
         Public Shared Function Load() As List(Of SearchListEntry)
             JsonStoreService.RemoveStaleTemps(SearchListsPath, "SearchLists")
-            Dim entries As List(Of SearchListEntry) = Nothing
-            TryLoad(entries)
-            Return entries
+            SyncLock _saveLock
+                ' Der Stempel VOR dem Lesen: schreibt ein anderer Prozess dazwischen, faellt es auf.
+                Dim stamp = CurrentFileStamp()
+                Dim entries As List(Of SearchListEntry) = Nothing
+                Dim text As String = Nothing
+                _baseText = If(TryLoad(entries, text), text, Nothing)
+                _baseStamp = stamp
+                _diskDiffers = False
+                Return entries
+            End SyncLock
+        End Function
+
+        ' ZWEI FENSTER, EINE DATEI. Die Galerie haelt die ganze Liste im Speicher und schreibt sie
+        ' ganz. Hat inzwischen ein anderer Prozess geschrieben, werden deshalb nur die eigenen
+        ' Aenderungen seit dem letzten eigenen Stand (_baseText) in die Datei eingetragen, je Suchliste
+        ' nach ihrer Kennung. Solange niemand sonst geschrieben hat, wird die Datei nicht gelesen:
+        ' waehrend einer Suche kommt ein Schreibvorgang nach dem anderen.
+        Private Shared ReadOnly _saveLock As New Object()
+        ''' <summary>Der letzte eigene Stand (gelesen oder geschrieben) als JSON; Nothing, wenn es
+        ''' keinen gibt.</summary>
+        Private Shared _baseText As String
+        Private Shared _baseStamp As String
+        ''' <summary>Die Datei traegt seit dem letzten Zusammenfuehren etwas, das dieser Prozess nicht
+        ''' im Speicher hat. Dann wird immer zusammengefuehrt.</summary>
+        Private Shared _diskDiffers As Boolean
+
+        Private Shared Function CurrentFileStamp() As String
+            Try
+                Dim info As New FileInfo(SearchListsPath)
+                If Not info.Exists Then Return ""
+                Return info.LastWriteTimeUtc.Ticks.ToString(Globalization.CultureInfo.InvariantCulture) & "@" &
+                       info.Length.ToString(Globalization.CultureInfo.InvariantCulture)
+            Catch
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Der Stand der Datei mit den eigenen Aenderungen seit <paramref name="base"/>. Was
+        ''' dieser Prozess nicht angefasst hat, gilt wie in der Datei, auch wenn es dort fehlt oder
+        ''' hinzugekommen ist.</summary>
+        Friend Shared Function MergeWithDisk(own As List(Of SearchListEntry), base As List(Of SearchListEntry),
+                                             disk As List(Of SearchListEntry)) As List(Of SearchListEntry)
+            Dim find = Function(list As List(Of SearchListEntry), id As String) list.FirstOrDefault(
+                Function(e) String.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase))
+            Dim result As New List(Of SearchListEntry)()
+            For Each entry In own
+                Dim before = find(base, entry.Id)
+                Dim untouched = before IsNot Nothing AndAlso
+                                String.Equals(JsonSerializer.Serialize(before), JsonSerializer.Serialize(entry), StringComparison.Ordinal)
+                Dim current = If(untouched, find(disk, entry.Id), entry)
+                If current IsNot Nothing Then result.Add(current)
+            Next
+            For Each entry In disk
+                If find(own, entry.Id) Is Nothing AndAlso find(base, entry.Id) Is Nothing Then result.Add(entry)
+            Next
+            Return result
         End Function
 
         ''' <summary>
@@ -165,11 +218,13 @@ Namespace Services
         ''' Liefert immer eine benutzbare Liste, aber False, wenn die Datei da war und nicht
         ''' gelesen werden konnte. Eine fehlende Datei ist KEIN Fehler.
         ''' </summary>
-        Private Shared Function TryLoad(ByRef entries As List(Of SearchListEntry)) As Boolean
+        Private Shared Function TryLoad(ByRef entries As List(Of SearchListEntry), ByRef text As String) As Boolean
             entries = New List(Of SearchListEntry)()
+            text = Nothing
             Try
                 If Not File.Exists(SearchListsPath) Then Return True
-                entries = Normalize(JsonSerializer.Deserialize(Of List(Of SearchListEntry))(File.ReadAllText(SearchListsPath)))
+                text = File.ReadAllText(SearchListsPath)
+                entries = Normalize(JsonSerializer.Deserialize(Of List(Of SearchListEntry))(text))
                 Return True
             Catch ex As JsonException
                 SetAsideFileNotices.Record(SetAsideFileKind.SearchLists, JsonStoreService.BackupUnreadable(SearchListsPath, "SearchLists"))
@@ -183,21 +238,35 @@ Namespace Services
         End Function
 
         ''' <summary>Schreibt die Liste. False, wenn nichts geschrieben wurde; die alte Datei steht
-        ''' dann unveraendert (JsonStoreService.WriteAtomic).</summary>
+        ''' dann unveraendert (JsonStoreService.WriteAtomic). Hat ein anderer Prozess die Datei
+        ''' geaendert, kommen nur die eigenen Aenderungen hinein (<see cref="MergeWithDisk"/>).</summary>
         Public Shared Function Save(searchLists As IEnumerable(Of SearchListEntry)) As Boolean
-            Return JsonStoreService.WriteAtomic(SearchListsPath,
-                                                JsonSerializer.Serialize(Normalize(searchLists?.ToList()), JsonOptions),
-                                                "SearchLists")
+            Dim own = Normalize(searchLists?.ToList())
+            Dim ownText = JsonSerializer.Serialize(own, JsonOptions)
+            SyncLock _saveLock
+                Using JsonStoreService.LockAcrossProcesses(SearchListsPath, "SearchLists")
+                    Dim text = ownText
+                    If File.Exists(SearchListsPath) AndAlso (_diskDiffers OrElse CurrentFileStamp() <> _baseStamp) Then
+                        Dim disk As List(Of SearchListEntry) = Nothing
+                        Dim diskText As String = Nothing
+                        If TryLoad(disk, diskText) Then
+                            Dim base = If(_baseText Is Nothing, New List(Of SearchListEntry)(),
+                                          Normalize(JsonSerializer.Deserialize(Of List(Of SearchListEntry))(_baseText)))
+                            text = JsonSerializer.Serialize(MergeWithDisk(own, base, disk), JsonOptions)
+                        ElseIf File.Exists(SearchListsPath) Then
+                            ' Gerade nicht lesbar und nicht beiseitegelegt: stehen lassen. Was ein
+                            ' anderer Prozess hineingeschrieben hat, waere sonst weg.
+                            Return False
+                        End If
+                    End If
+                    If Not JsonStoreService.WriteAtomic(SearchListsPath, text, "SearchLists") Then Return False
+                    _diskDiffers = Not String.Equals(text, ownText, StringComparison.Ordinal)
+                    _baseText = ownText
+                    _baseStamp = CurrentFileStamp()
+                    Return True
+                End Using
+            End SyncLock
         End Function
-
-        Public Shared Sub Delete(searchListId As String)
-            Dim geladen As List(Of SearchListEntry) = Nothing
-            If Not TryLoad(geladen) Then Return
-            Dim entries = geladen.
-                Where(Function(s) Not String.Equals(s.Id, searchListId, StringComparison.OrdinalIgnoreCase)).
-                ToList()
-            Save(entries)
-        End Sub
 
         Public Shared Function Normalize(value As List(Of SearchListEntry)) As List(Of SearchListEntry)
             Dim result As New List(Of SearchListEntry)()

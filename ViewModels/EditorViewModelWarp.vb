@@ -2560,6 +2560,65 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(HasWarpGridChanges))
         End Sub
 
+        ''' <summary>Der Eintrag, an dessen Bild der offene Arbeitsstand gezogen wurde.</summary>
+        Private _warpSessionDocument As String = ""
+
+        ''' <summary>Beim Oeffnen: der offene Arbeitsstand gehoert zu EINEM Bild. Blieb er stehen,
+        ''' verzerrte das naechste "Anwenden" ein Bild, an dem niemand gezogen hatte.
+        '''
+        ''' Wird dasselbe Bild neu geladen (nach dem Speichern in die Datei), bleibt er: es zeigt
+        ''' danach dasselbe, und eine angefangene Verzerrung ginge sonst wortlos verloren. Nur der
+        ''' Raum eines Objekts wird verlassen, denn die Objekte sind neu.</summary>
+        Private Sub BindWarpSessionToDocument()
+            Dim document = If(CurrentItemPath, "")
+            Dim sameDocument = String.Equals(document, _warpSessionDocument, PathIdentity.Comparison)
+            _warpSessionDocument = document
+            If sameDocument Then
+                RefreshWarpSpace()
+            Else
+                ClearOpenWarpSession()
+            End If
+        End Sub
+
+        ''' <summary>Verwirft Gitter, Linien, Verformen und Verfluessigen samt dem beiseitegelegten
+        ''' Bildstand, still und ohne Verlaufsschritt. Die Perspektivlinien raeumt
+        ''' <see cref="ClearPerspectiveGuides"/>.</summary>
+        Private Sub ClearOpenWarpSession()
+            ' Steht der Stand noch im Raum eines Objekts, erst zurueck in den des Bildes.
+            RefreshWarpSpace()
+            _warpDragIndex = -1
+            _linienDragIndex = -1
+            _linienDragTeil = -1
+            _envelopeDragIndex = -1
+            _objectCornerDrag = -1
+            _liquifyStroking = False
+            StopLiquifyTimer()
+            _warpPreviewRender = Nothing
+            DisposeGridPreview()
+            DisposeLinePreview()
+
+            _gridImageX = Nothing
+            _gridImageY = Nothing
+            _gridImageColumns = -1
+            _gridImageRows = -1
+            _envelopeImage = Nothing
+            _linienBild.Clear()
+            _liquifyImageX = Nothing
+            _liquifyImageY = Nothing
+            _liquifyImageCells = Nothing
+
+            If _warpX IsNot Nothing Then ResetGrid()
+            If _envelope IsNot Nothing Then ResetEnvelopePoints()
+            _linien.Clear()
+            If _liquifyX IsNot Nothing Then ResetLiquifyNodes()
+
+            RaiseLinesChanged()
+            RaiseEnvelopeChanged()
+            Me.RaisePropertyChanged(NameOf(HasLiquifyChanges))
+            Me.RaisePropertyChanged(NameOf(WarpGridValues))
+            Me.RaisePropertyChanged(NameOf(HasWarpGridChanges))
+        End Sub
+
         ''' <summary>Gitter, Linien und die editierbare Hüllkurve aus der eigenen Verzerrung des
         ''' markierten Objekts holen.</summary>
         Private Sub LoadWarpFromObject()

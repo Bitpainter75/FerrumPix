@@ -3725,7 +3725,7 @@ Namespace ViewModels
                 item.ColorLabel = If(colorLabel, "")
             Next
             LibraryService.Instance.SetColorLabelForMany(items.Select(Function(i) i.ItemPath), If(colorLabel, ""), syncToXmp:=True)
-            If _filterColorLabels.Count > 0 Then FilterAndSort()
+            If _filterColorLabels.Count > 0 Then FilterAfterMark(items)
         End Sub
 
         Friend Sub ApplyTagTo(items As IList(Of ImageItem), tag As String, add As Boolean)
@@ -3909,7 +3909,7 @@ Namespace ViewModels
                 item.ColorLabel = target
             Next
             LibraryService.Instance.SetColorLabelForMany(images.Select(Function(i) i.ItemPath), target, syncToXmp:=True)
-            If _filterColorLabels.Count > 0 Then FilterAndSort()
+            If _filterColorLabels.Count > 0 Then FilterAfterMark(images)
         End Sub
 
         ''' <summary>Setzt das Farbetikett. Ist das Bild Teil der aktuellen Auswahl, bekommt die GANZE
@@ -3934,7 +3934,7 @@ Namespace ViewModels
                 t.ColorLabel = target
             Next
             LibraryService.Instance.SetColorLabelForMany(targets.Select(Function(t) t.ItemPath), target, syncToXmp:=True)
-            If _filterColorLabels.Count > 0 Then FilterAndSort()
+            If _filterColorLabels.Count > 0 Then FilterAfterMark(targets)
         End Sub
 
         Public Sub SetItemRating(item As ImageItem, rating As Integer)
@@ -12433,6 +12433,7 @@ Namespace ViewModels
                 ' Neuaufbau der sichtbaren Kacheln.
                 PerformanceTraceService.Measure("Galerie: Anzeigefenster auffrischen", AddressOf RefreshDisplayWindow)
             End If
+            PerformanceTraceService.Measure("Galerie: Weggefiltertes abwaehlen", Sub() DeselectFilteredOut(filteredList))
             Me.RaisePropertyChanged(NameOf(FooterStatusText))
             RaiseFilterScopeState()
 
@@ -12455,6 +12456,58 @@ Namespace ViewModels
             ' Gemessen ab dem ENDE des Laufs: sonst kaeme bei einem Lauf, der selbst laenger als die
             ' Frist dauert, jeder Stapel wieder sofort dran.
             _lastFilterSortTimestamp = Stopwatch.GetTimestamp()
+        End Sub
+
+        ''' <summary>Waehlt ab, was der Filter gerade ausgeblendet hat: sonst traefen Loeschen,
+        ''' Verschieben und Markieren Bilder, die nicht mehr zu sehen sind.
+        '''
+        ''' Verglichen wird mit der GEFILTERTEN Liste und nicht mit Items: dort stehen auch die
+        ''' Mitglieder zugeklappter Stapel und die Partner eines Live Photos, die weiter dazugehoeren.
+        ''' Abgewaehlt wird nur, was noch zum Bestand gehoert. Was beim Neueinlesen oder bei einem
+        ''' Ordnerwechsel ganz verschwindet, regeln PruneSelection und ClearSelection.</summary>
+        Private Sub DeselectFilteredOut(filteredList As List(Of ImageItem))
+            Dim candidates As New HashSet(Of ImageItem)(SelectedItems.Where(Function(i) i IsNot Nothing))
+            If _selectedItem IsNot Nothing Then candidates.Add(_selectedItem)
+            If candidates.Count = 0 Then Return
+            For Each item In filteredList
+                If candidates.Remove(item) AndAlso candidates.Count = 0 Then Return
+            Next
+
+            Dim filteredOut As New HashSet(Of ImageItem)()
+            For Each item In _allItems
+                If item IsNot Nothing AndAlso candidates.Contains(item) Then filteredOut.Add(item)
+            Next
+            ' Steht derselbe Pfad mit einem anderen Element noch in der Liste (zwei Quellen einer
+            ' Suche melden dasselbe Bild), hat der Filter das Bild nicht ausgeblendet.
+            If filteredOut.Count > 0 Then
+                Dim shownPaths = filteredList.Select(Function(i) If(i.ItemPath, "")).ToHashSet(PathIdentity.Comparer)
+                filteredOut.RemoveWhere(Function(i) shownPaths.Contains(If(i.ItemPath, "")))
+            End If
+            If filteredOut.Count = 0 Then Return
+
+            For i = SelectedItems.Count - 1 To 0 Step -1
+                If filteredOut.Contains(SelectedItems(i)) Then SelectedItems.RemoveAt(i)
+            Next
+            For Each item In filteredOut
+                item.IsSelected = False
+                item.IsNavigationSelected = False
+            Next
+            If _selectedItem IsNot Nothing AndAlso filteredOut.Contains(_selectedItem) Then SelectedItem = SelectedItems.LastOrDefault()
+            Me.RaisePropertyChanged(NameOf(SelectionText))
+            Me.RaisePropertyChanged(NameOf(HasSelection))
+            Me.RaisePropertyChanged(NameOf(HasSelectedImage))
+            RaiseSelectionMetadataChanged()
+        End Sub
+
+        ''' <summary>Filtert neu, nachdem eine Markierung Bilder aus der Ansicht genommen haben kann.
+        ''' Verschwindet dabei die ganze Auswahl, rueckt sie wie nach dem Loeschen auf das
+        ''' nachgerueckte Bild, damit die Tastatur dort weiterarbeitet. War nichts gewaehlt, bleibt
+        ''' es dabei.</summary>
+        Private Sub FilterAfterMark(marked As IEnumerable(Of ImageItem))
+            Dim hadSelection = _selectedItem IsNot Nothing OrElse SelectedItems.Count > 0
+            Dim anchor = If(hadSelection, CaptureDeletionAnchor(marked.Select(Function(i) i.FilePath)), -1)
+            FilterAndSort()
+            SelectAfterDeletion(anchor)
         End Sub
 
         ' ── Stapel: Serien und RAW+JPEG-Paare ───────────────────────────────────
@@ -12650,7 +12703,7 @@ Namespace ViewModels
                 item.PickState = state
             Next
             LibraryService.Instance.SetPickStateForMany(items.Select(Function(i) i.ItemPath), state, syncToXmp:=True)
-            If _filterRejected <> "Show" Then FilterAndSort()
+            If _filterRejected <> "Show" Then FilterAfterMark(items)
         End Sub
 
         Friend Shared Function NormalizeRejectedFilter(value As String) As String
@@ -14771,15 +14824,18 @@ Namespace ViewModels
                             If String.Equals(NormalizePath(mapping.SourcePath), NormalizePath(mapping.TargetPath), StringComparison.Ordinal) Then Continue For
                             If CaseOnlyRename.IsTaken(mapping.SourcePath, mapping.TargetPath, folderNames) Then Throw New IOException(LocalizationService.T("Ein Element mit diesem Namen existiert bereits."))
 
-                            If File.Exists(mapping.SourcePath) Then
-                                ThrowIfTargetSidecarConflict(mapping.SourcePath, mapping.TargetPath, replaceConfirmed:=False)
-                                CaseOnlyRename.Rename(mapping.SourcePath, mapping.TargetPath, folderNames)
-                                failedCompanions.AddRange(RawSidecarService.AccompanyMove(mapping.SourcePath, mapping.TargetPath))
-                            ElseIf Directory.Exists(mapping.SourcePath) Then
-                                CaseOnlyRename.Rename(mapping.SourcePath, mapping.TargetPath, folderNames)
-                            End If
-                            ' Wie beim einzelnen Umbenennen: Katalog und Kacheln wandern mit.
-                            LibraryService.Instance.MoveEverythingForPath(mapping.SourcePath, mapping.TargetPath)
+                            ' Bis die Ordnerregeln nachgezogen sind, gelten sie an beiden Namen.
+                            Using UserAccountService.GuardFolderMove(mapping.SourcePath, mapping.TargetPath)
+                                If File.Exists(mapping.SourcePath) Then
+                                    ThrowIfTargetSidecarConflict(mapping.SourcePath, mapping.TargetPath, replaceConfirmed:=False)
+                                    CaseOnlyRename.Rename(mapping.SourcePath, mapping.TargetPath, folderNames)
+                                    failedCompanions.AddRange(RawSidecarService.AccompanyMove(mapping.SourcePath, mapping.TargetPath))
+                                ElseIf Directory.Exists(mapping.SourcePath) Then
+                                    CaseOnlyRename.Rename(mapping.SourcePath, mapping.TargetPath, folderNames)
+                                End If
+                                ' Wie beim einzelnen Umbenennen: Katalog und Kacheln wandern mit.
+                                LibraryService.Instance.MoveEverythingForPath(mapping.SourcePath, mapping.TargetPath)
+                            End Using
                         Next
                         Return Task.CompletedTask
                     End Function, failedCompanions)
@@ -19001,22 +19057,26 @@ Namespace ViewModels
             ' ein vorhandenes Ziel ersetzt es nur, wenn es zum Überschreiben freigegeben ist.
             Dim outcome = Await Task.Run(Function()
                                If cleanFolder IsNot Nothing Then StagedFileTransfer.RemoveStaleParts(cleanFolder)
-                               Dim result = TransferPath(source, target, movePath, resolved.ReplaceConfirmed)
-                               ' Beim Verschieben ziehen Katalogzeilen und Kacheln mit. Eine Kopie ist
-                               ' ein NEUES Bild, die Zeilen des Originals bleiben, wo sie sind. Hat sie
-                               ' aber ein vorhandenes Ziel ÜBERSCHRIEBEN, gilt dort alles der Quelle,
-                               ' auch im Katalog: sonst erbte die neue Datei Sterne, Etikett,
-                               ' Stichwörter und Personen der überschriebenen (CopyCatalogEntries).
-                               ' Ließ sich beim Verschieben über eine Dateisystemgrenze die Quelle nicht
-                               ' entfernen, ist daraus eine Kopie geworden (MoveBecameCopy): die Quelle
-                               ' liegt weiter da und behält ihre Zeilen, das Ziel bekommt Kopien davon,
-                               ' denn es sollte ja die Quelle mitsamt ihren Daten werden.
-                               If movePath AndAlso Not result.MoveBecameCopy Then
-                                   LibraryService.Instance.MoveEverythingForPath(source, target)
-                               ElseIf result.MoveBecameCopy OrElse resolved.ReplaceConfirmed Then
-                                   LibraryService.Instance.CopyCatalogEntries(source, target)
-                               End If
-                               Return result
+                               ' Beim Verschieben gelten die Ordnerregeln an beiden Orten, bis sie unten
+                               ' nachgezogen sind. Eine Kopie braucht das nicht (Using mit Nothing).
+                               Using If(movePath, UserAccountService.GuardFolderMove(source, target), Nothing)
+                                   Dim result = TransferPath(source, target, movePath, resolved.ReplaceConfirmed)
+                                   ' Beim Verschieben ziehen Katalogzeilen und Kacheln mit. Eine Kopie ist
+                                   ' ein NEUES Bild, die Zeilen des Originals bleiben, wo sie sind. Hat sie
+                                   ' aber ein vorhandenes Ziel ÜBERSCHRIEBEN, gilt dort alles der Quelle,
+                                   ' auch im Katalog: sonst erbte die neue Datei Sterne, Etikett,
+                                   ' Stichwörter und Personen der überschriebenen (CopyCatalogEntries).
+                                   ' Ließ sich beim Verschieben über eine Dateisystemgrenze die Quelle nicht
+                                   ' entfernen, ist daraus eine Kopie geworden (MoveBecameCopy): die Quelle
+                                   ' liegt weiter da und behält ihre Zeilen, das Ziel bekommt Kopien davon,
+                                   ' denn es sollte ja die Quelle mitsamt ihren Daten werden.
+                                   If movePath AndAlso Not result.MoveBecameCopy Then
+                                       LibraryService.Instance.MoveEverythingForPath(source, target)
+                                   ElseIf result.MoveBecameCopy OrElse resolved.ReplaceConfirmed Then
+                                       LibraryService.Instance.CopyCatalogEntries(source, target)
+                                   End If
+                                   Return result
+                               End Using
                            End Function)
             run?.Claim(target, source)
             ' Ein Rest des ersetzten Ziels in die Warnung des Fensters: der Vorgang ist gelungen und

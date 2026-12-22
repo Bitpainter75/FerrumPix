@@ -1658,9 +1658,15 @@ Namespace Services
         ''' des Wegs "neue Datei, dann ueber das Original" (Drehen im Betrachter, Stapel mit
         ''' Ueberschreiben).
         '''
-        ''' WARTET AUF EINEN LESER, statt sofort aufzugeben. Das Kopieren oeffnet das Original
-        ''' allein fuer sich; haelt in dem Augenblick jemand die Datei zum Lesen offen, wirft es
-        ''' "wird von einem anderen Prozess verwendet". Das sind meist wir selbst: nach dem Oeffnen
+        ''' DAS ORIGINAL IST IMMER GANZ ALT ODER GANZ NEU. Die Nachbardatei wird umgehaengt, nicht
+        ''' hineinkopiert: ein Kopieren kuerzt das Original zuerst auf null, und bricht es danach ab
+        ''' (voller Datentraeger, weggebrochene Freigabe), liegt dort ein Torso, waehrend der
+        ''' Aufrufer die gute Nachbardatei wegraeumt. Verweise und Zugriffsrechte wie bei
+        ''' <see cref="WriteFileAtomic"/>. Nach dem Gelingen gibt es <paramref name="writtenPath"/>
+        ''' in der Regel nicht mehr.
+        '''
+        ''' WARTET AUF EINEN LESER, statt sofort aufzugeben. Unter Windows laesst sich eine Datei
+        ''' nicht ersetzen, die gerade jemand zum Lesen offen haelt. Das sind meist wir selbst: nach dem Oeffnen
         ''' eines Bildes lesen Aufnahmedaten, Vorschau und Markierungen die Datei im Hintergrund,
         ''' jeder fuer Millisekunden. Wer gleich nach dem Oeffnen dreht und speichert, bekam dann
         ''' "Bild konnte nicht gespeichert werden", obwohl ein Augenblick spaeter alles frei war.
@@ -1680,15 +1686,43 @@ Namespace Services
             Dim deadline = Environment.TickCount64 + CopyOverOriginalWaitMs
             While True
                 Try
-                    File.Copy(writtenPath, originalPath, True)
-                    ShareStore.NoteFileWritten(originalPath)
+                    ReplaceWithWrittenFile(writtenPath, originalPath)
                     Return
-                Catch ex As IOException When Environment.TickCount64 < deadline AndAlso
-                                             File.Exists(writtenPath) AndAlso File.Exists(originalPath)
+                Catch ex As Exception When (TypeOf ex Is IOException OrElse
+                                            (OperatingSystem.IsWindows() AndAlso TypeOf ex Is UnauthorizedAccessException)) AndAlso
+                                           Environment.TickCount64 < deadline AndAlso
+                                           File.Exists(writtenPath) AndAlso File.Exists(originalPath)
                     ' Beide Dateien sind da, also ist es kein fehlendes Ziel: jemand liest gerade.
+                    ' Windows meldet das beim Umhaengen auch als verweigerten Zugriff.
                     Threading.Thread.Sleep(40)
                 End Try
             End While
+        End Sub
+
+        ''' <summary>Ein Versuch von <see cref="CopyOverOriginal"/>. Liegt die fertige Datei im Ordner
+        ''' des Ziels, wird sie selbst umgehaengt. Zeigt das Original als Verweis in einen anderen
+        ''' Ordner, entsteht dort zuerst eine eigene Nachbardatei: ein Umhaengen ueber
+        ''' Dateisysteme hinweg waere wieder ein Kopieren in das Original hinein.</summary>
+        Private Shared Sub ReplaceWithWrittenFile(writtenPath As String, originalPath As String)
+            Dim targetPath = ResolveWriteTarget(originalPath)
+            If Not String.Equals(IO.Path.GetDirectoryName(IO.Path.GetFullPath(writtenPath)),
+                                 IO.Path.GetDirectoryName(IO.Path.GetFullPath(targetPath)), StringComparison.Ordinal) Then
+                WriteFileAtomic(originalPath,
+                                Sub(fs)
+                                    Using source = File.OpenRead(writtenPath)
+                                        source.CopyTo(fs)
+                                    End Using
+                                End Sub)
+                Return
+            End If
+            ' Bis auf die Platte, bevor der Name gilt (siehe WriteFileAtomic).
+            Using written = File.Open(writtenPath, FileMode.Open, FileAccess.ReadWrite)
+                written.Flush(flushToDisk:=True)
+            End Using
+            CarryOverFileMode(targetPath, writtenPath)
+            File.Move(writtenPath, targetPath, overwrite:=True)
+            ShareStore.NoteFileWritten(originalPath)
+            If Not String.Equals(originalPath, targetPath, StringComparison.Ordinal) Then ShareStore.NoteFileWritten(targetPath)
         End Sub
 
         ' Je Faden: der Schreiber eines Stapels laeuft synchron auf dem Faden, der ihn ruft.
@@ -2985,15 +3019,24 @@ Namespace Services
                             ' WEBP-Chunk schreiben (siehe ExifTiffStart): der Aufrufer erwartet hier
                             ' die nackten TIFF-Bytes, nicht den Block mit Vorspann.
                             Dim tiff = WithoutExifPreamble(chunk.Data)
+                            ' Die Ausrichtung gerade: Skia hat die Bildpunkte eines WEBP beim
+                            ' Dekodieren schon gedreht (siehe ReadWebpSourceChunks). Ein PNG bleibt
+                            ' oben aussen vor: seine Angabe wertet Skia nicht aus, die Bildpunkte
+                            ' sind dort noch ungedreht und die Angabe gilt weiter.
+                            PatchExifOrientationToNormal(tiff, 0)
                             PatchExifColorSpaceToSrgb(tiff, 0)
                             Return tiff
                         End If
                     Case ".jxl"
                         ' JPEG XL traegt den TIFF-Block unveraendert in seiner Box. Die Angaben sind
-                        ' dieselben wie in der Datei; der Farbraum wird hier gerade gezogen, weil kein
-                        ' Leser davor es tut.
+                        ' dieselben wie in der Datei; Farbraum und Ausrichtung werden hier gerade
+                        ' gezogen, weil kein Leser davor es tut. Gedreht hat libjxl die Bildpunkte
+                        ' schon selbst, nach der Angabe im Codestream.
                         Dim tiff = JxlDecodeService.ReadMetadataBoxes(path).Exif
-                        If tiff IsNot Nothing Then PatchExifColorSpaceToSrgb(tiff, 0)
+                        If tiff IsNot Nothing Then
+                            PatchExifOrientationToNormal(tiff, 0)
+                            PatchExifColorSpaceToSrgb(tiff, 0)
+                        End If
                         Return tiff
                     Case Else
                         ' JEDE ANDERE QUELLE - RAW, HEIC, TIFF, PSD. Ihren Container koennen wir

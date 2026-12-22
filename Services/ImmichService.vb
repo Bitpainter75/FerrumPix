@@ -247,15 +247,141 @@ Namespace Services
                 End If
 
                 _client?.Dispose()
-                ' Ohne automatische Weiterleitung: der Schlüssel darf nur an die eingetragene Adresse.
-                Dim client = New HttpClient(New ImmichRedirectGuardHandler()) With {.Timeout = TimeSpan.FromSeconds(30)}
-                If Not String.IsNullOrEmpty(apiKey) Then client.DefaultRequestHeaders.Add("x-api-key", apiKey)
-                client.DefaultRequestHeaders.Accept.Add(New MediaTypeWithQualityHeaderValue("application/json"))
-                _client = client
+                _client = BuildClient(apiKey, TimeSpan.FromSeconds(30))
                 _clientSignature = signature
                 Return _client
             End SyncLock
         End Function
+
+        Private Shared Function BuildClient(apiKey As String, timeout As TimeSpan) As HttpClient
+            ' Ohne automatische Weiterleitung: der Schlüssel darf nur an die eingetragene Adresse.
+            Dim client = New HttpClient(New ImmichRedirectGuardHandler()) With {.Timeout = timeout}
+            If Not String.IsNullOrEmpty(apiKey) Then client.DefaultRequestHeaders.Add("x-api-key", apiKey)
+            client.DefaultRequestHeaders.Accept.Add(New MediaTypeWithQualityHeaderValue("application/json"))
+            Return client
+        End Function
+
+        ''' <summary>So lange darf ein Upload stehen, ohne dass ein weiteres Stück der Datei hinausgeht.</summary>
+        Private Shared UploadStallTimeout As TimeSpan = TimeSpan.FromMinutes(2)
+        ''' <summary>So lange darf der Server nach dem letzten Stück bis zur Antwort brauchen: ein Proxy
+        ''' davor reicht die Datei oft erst jetzt weiter, und Immich rechnet die Prüfsumme. Beide
+        ''' Fristen sind nicht ReadOnly, weil der Prüfstand sie verkürzt.</summary>
+        Private Shared UploadAnswerTimeout As TimeSpan = TimeSpan.FromMinutes(10)
+
+        ''' <summary>Schickt eine Datei als Formular an den Server, mit EIGENEM Client ohne Gesamtfrist.
+        '''
+        ''' Die 30 Sekunden des Abfrage-Clients gelten für die ganze Anfrage samt Hochladen: ein großes
+        ''' RAW oder ein Video kam über eine langsame Leitung nie an. Abgebrochen wird stattdessen, wenn
+        ''' nichts mehr vorangeht (<see cref="UploadStallTimeout"/>, <see cref="UploadAnswerTimeout"/>).
+        ''' Der Client gehört diesem einen Upload: geänderte Zugangsdaten reißen ihn nicht mittendrin ab.</summary>
+        ''' <returns>Statuscode und Antworttext; Abbruch und Fehler kommen als Ausnahme.</returns>
+        Private Shared Async Function SendFileAsync(method As HttpMethod, url As String, filePath As String,
+                                                    createdIso As String, modifiedIso As String,
+                                                    cancellationToken As CancellationToken) As Task(Of (Status As Integer, Body As String))
+            Using watch = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
+                watch.CancelAfter(UploadStallTimeout)
+                Using client = BuildClient(If(AppSettingsService.Load().ImmichApiKey, "").Trim(), Timeout.InfiniteTimeSpan)
+                    Using form = New MultipartFormDataContent()
+                        form.Add(New StringContent(createdIso), "fileCreatedAt")
+                        form.Add(New StringContent(modifiedIso), "fileModifiedAt")
+                        form.Add(New StringContent(IO.Path.GetFileName(filePath)), "filename")
+                        Using source = New UploadWatchStream(File.OpenRead(filePath),
+                                                             Sub(finished) watch.CancelAfter(If(finished, UploadAnswerTimeout, UploadStallTimeout)))
+                            Dim fileContent = New StreamContent(source)
+                            fileContent.Headers.ContentType = New MediaTypeHeaderValue(GuessMimeType(filePath))
+                            form.Add(fileContent, "assetData", IO.Path.GetFileName(filePath))
+                            Using request = New HttpRequestMessage(method, url) With {.Content = form}
+                                Using resp = Await client.SendAsync(request, watch.Token).ConfigureAwait(False)
+                                    Dim body = Await resp.Content.ReadAsStringAsync(watch.Token).ConfigureAwait(False)
+                                    Return (CInt(resp.StatusCode), body)
+                                End Using
+                            End Using
+                        End Using
+                    End Using
+                End Using
+            End Using
+        End Function
+
+        ''' <summary>Reicht eine Datei durch und meldet jedes gelesene Stück: gelesen wird erst, wenn das
+        ''' vorige auf der Leitung ist, also ist Lesen hier Fortschritt. True heißt: alles gelesen.</summary>
+        Private NotInheritable Class UploadWatchStream
+            Inherits Stream
+
+            Private ReadOnly _inner As Stream
+            Private ReadOnly _progress As Action(Of Boolean)
+
+            Public Sub New(inner As Stream, progress As Action(Of Boolean))
+                _inner = inner
+                _progress = progress
+            End Sub
+
+            Private Function Report(count As Integer) As Integer
+                _progress(count = 0 OrElse _inner.Position >= _inner.Length)
+                Return count
+            End Function
+
+            Public Overrides Function Read(buffer As Byte(), offset As Integer, count As Integer) As Integer
+                Return Report(_inner.Read(buffer, offset, count))
+            End Function
+
+            Public Overrides Async Function ReadAsync(buffer As Byte(), offset As Integer, count As Integer, cancellationToken As CancellationToken) As Task(Of Integer)
+                Return Report(Await _inner.ReadAsync(buffer, offset, count, cancellationToken).ConfigureAwait(False))
+            End Function
+
+            Public Overrides ReadOnly Property CanRead As Boolean
+                Get
+                    Return True
+                End Get
+            End Property
+
+            ' Die Länge muss bekannt sein, sonst geht das Formular ohne Content-Length hinaus.
+            Public Overrides ReadOnly Property CanSeek As Boolean
+                Get
+                    Return _inner.CanSeek
+                End Get
+            End Property
+
+            Public Overrides ReadOnly Property CanWrite As Boolean
+                Get
+                    Return False
+                End Get
+            End Property
+
+            Public Overrides ReadOnly Property Length As Long
+                Get
+                    Return _inner.Length
+                End Get
+            End Property
+
+            Public Overrides Property Position As Long
+                Get
+                    Return _inner.Position
+                End Get
+                Set(value As Long)
+                    _inner.Position = value
+                End Set
+            End Property
+
+            Public Overrides Function Seek(offset As Long, origin As SeekOrigin) As Long
+                Return _inner.Seek(offset, origin)
+            End Function
+
+            Public Overrides Sub Flush()
+            End Sub
+
+            Public Overrides Sub SetLength(value As Long)
+                Throw New NotSupportedException()
+            End Sub
+
+            Public Overrides Sub Write(buffer As Byte(), offset As Integer, count As Integer)
+                Throw New NotSupportedException()
+            End Sub
+
+            Protected Overrides Sub Dispose(disposing As Boolean)
+                If disposing Then _inner.Dispose()
+                MyBase.Dispose(disposing)
+            End Sub
+        End Class
 
         Private Shared Function ApiUrl(pathAndQuery As String) As String
             Dim baseUrl = NormalizeServerUrl(AppSettingsService.Load().ImmichServerUrl)
@@ -398,31 +524,18 @@ Namespace Services
                                                       Optional fileCreatedAtIso As String = Nothing) As Task(Of String)
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(filePath) OrElse Not File.Exists(filePath) Then Return Nothing
             Try
-                Dim client = GetClient()
                 Dim info = New FileInfo(filePath)
                 Dim createdIso = If(String.IsNullOrWhiteSpace(fileCreatedAtIso),
                                     info.CreationTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
                                     fileCreatedAtIso)
                 Dim modifiedIso = info.LastWriteTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture)
-                Using form = New MultipartFormDataContent()
-                    form.Add(New StringContent(createdIso), "fileCreatedAt")
-                    form.Add(New StringContent(modifiedIso), "fileModifiedAt")
-                    form.Add(New StringContent(IO.Path.GetFileName(filePath)), "filename")
-                    Using fileStream = File.OpenRead(filePath)
-                        Dim fileContent = New StreamContent(fileStream)
-                        fileContent.Headers.ContentType = New MediaTypeHeaderValue(GuessMimeType(filePath))
-                        form.Add(fileContent, "assetData", IO.Path.GetFileName(filePath))
-                        Using resp = Await client.PostAsync(ApiUrl("assets"), form, cancellationToken).ConfigureAwait(False)
-                            Dim respBody = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                            If Not resp.IsSuccessStatusCode Then
-                                DiagnosticLogService.LogAlways("Immich.Upload", $"HTTP {CInt(resp.StatusCode)} {IO.Path.GetFileName(filePath)} {respBody.Substring(0, Math.Min(300, respBody.Length))}")
-                                Return Nothing
-                            End If
-                            Dim dto = JsonSerializer.Deserialize(Of ImmichUploadResponseDto)(respBody, JsonOptions)
-                            Return dto?.Id
-                        End Using
-                    End Using
-                End Using
+                Dim answer = Await SendFileAsync(HttpMethod.Post, ApiUrl("assets"), filePath, createdIso, modifiedIso, cancellationToken).ConfigureAwait(False)
+                If answer.Status < 200 OrElse answer.Status > 299 Then
+                    DiagnosticLogService.LogAlways("Immich.Upload", $"HTTP {answer.Status} {IO.Path.GetFileName(filePath)} {answer.Body.Substring(0, Math.Min(300, answer.Body.Length))}")
+                    Return Nothing
+                End If
+                Dim dto = JsonSerializer.Deserialize(Of ImmichUploadResponseDto)(answer.Body, JsonOptions)
+                Return dto?.Id
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
@@ -627,27 +740,14 @@ Namespace Services
         ''' <summary>Der Ein-Aufruf-Weg bis Immich v2. False, wenn der Server den Endpunkt nicht (mehr) kennt.</summary>
         Private Shared Async Function ReplaceOriginalLegacyAsync(assetId As String, filePath As String, cancellationToken As CancellationToken) As Task(Of Boolean)
             Try
-                Dim client = GetClient()
                 Dim info = New FileInfo(filePath)
-                Using form = New MultipartFormDataContent()
-                    form.Add(New StringContent(info.CreationTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture)), "fileCreatedAt")
-                    form.Add(New StringContent(info.LastWriteTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture)), "fileModifiedAt")
-                    form.Add(New StringContent(IO.Path.GetFileName(filePath)), "filename")
-                    Using fileStream = File.OpenRead(filePath)
-                        Dim fileContent = New StreamContent(fileStream)
-                        fileContent.Headers.ContentType = New MediaTypeHeaderValue(GuessMimeType(filePath))
-                        form.Add(fileContent, "assetData", IO.Path.GetFileName(filePath))
-                        Using req = New HttpRequestMessage(HttpMethod.Put, ApiUrl($"assets/{Uri.EscapeDataString(assetId)}/original"))
-                            req.Content = form
-                            Using resp = Await client.SendAsync(req, cancellationToken).ConfigureAwait(False)
-                                If resp.IsSuccessStatusCode Then Return True
-                                Dim body = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                                DiagnosticLogService.LogAlways("Immich.ReplaceAsset", $"HTTP {CInt(resp.StatusCode)} asset={assetId} {body.Substring(0, Math.Min(300, body.Length))}")
-                                Return False
-                            End Using
-                        End Using
-                    End Using
-                End Using
+                Dim answer = Await SendFileAsync(HttpMethod.Put, ApiUrl($"assets/{Uri.EscapeDataString(assetId)}/original"), filePath,
+                                                 info.CreationTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
+                                                 info.LastWriteTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
+                                                 cancellationToken).ConfigureAwait(False)
+                If answer.Status >= 200 AndAlso answer.Status <= 299 Then Return True
+                DiagnosticLogService.LogAlways("Immich.ReplaceAsset", $"HTTP {answer.Status} asset={assetId} {answer.Body.Substring(0, Math.Min(300, answer.Body.Length))}")
+                Return False
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception

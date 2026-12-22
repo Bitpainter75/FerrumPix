@@ -77,17 +77,18 @@ Namespace Services
             End While
         End Sub
 
-        ''' <summary>Fuer die Pruefung: wartet, bis die Schlange leer ist (hoechstens
+        ''' <summary>Fuer das Beenden (<see cref="PendingFileWriters"/>) und die Pruefung: wartet, bis
+        ''' die Schlange leer und die letzte Datei geschrieben ist (hoechstens
         ''' <paramref name="timeoutMs"/>).</summary>
         Friend Shared Function WaitIdle(timeoutMs As Integer) As Boolean
             Dim deadline = Environment.TickCount64 + timeoutMs
-            While Environment.TickCount64 < deadline
+            Do
                 SyncLock _lock
                     If Not _running AndAlso _pending.Count = 0 Then Return True
                 End SyncLock
+                If Environment.TickCount64 >= deadline Then Return False
                 Thread.Sleep(20)
-            End While
-            Return False
+            Loop
         End Function
 
     End Class

@@ -7833,12 +7833,15 @@ Namespace ViewModels
                     End If
                     Return
                 Else
-                    CaseOnlyRename.Rename(itemPath, target)
+                    ' Bis die Ordnerregeln nachgezogen sind, gelten sie an beiden Namen.
+                    Using UserAccountService.GuardFolderMove(itemPath, target)
+                        CaseOnlyRename.Rename(itemPath, target)
+                        ' Katalog und Kacheln hängen am PFAD. Ohne diesen Schritt verlor jedes Umbenennen
+                        ' Bewertung, Etikett, Stichwörter und Personen, und der ganze Ordner wurde neu
+                        ' gerechnet - siehe LibraryService.MoveEverythingForPath.
+                        LibraryService.Instance.MoveEverythingForPath(itemPath, target)
+                    End Using
                 End If
-                ' Katalog und Kacheln hängen am PFAD. Ohne diesen Schritt verlor jedes Umbenennen
-                ' Bewertung, Etikett, Stichwörter und Personen, und der ganze Ordner wurde neu
-                ' gerechnet - siehe LibraryService.MoveEverythingForPath.
-                LibraryService.Instance.MoveEverythingForPath(itemPath, target)
                 afterRename?.Invoke(target)
             Catch ex As Exception
                 errorMessage = ex.Message
