@@ -48,6 +48,11 @@ Namespace Services
         ''' <summary>3 x 3 zeilenweise, bildet einen Punkt (x, y) der Bezugsaufnahme in vollen Punkten
         ''' auf den Punkt der Aufnahme ab, der dasselbe zeigt.</summary>
         Public Property Transform As Double() = ImageAlignmentService.IdentityTransform()
+        ''' <summary>Die Abbildung des allgemeinsten aufgegangenen Modells, wie gerechnet: nicht auf ein
+        ''' einfacheres Modell und nicht auf "keine Bewegung" gerundet. Eine Kette von Aufnahmen verknuepft
+        ''' diese (<see cref="Transform"/> liesse je Glied bis zu <see cref="ImageAlignmentService.ModelTolerance"/>
+        ''' Punkte weg, und die Reste summieren sich).</summary>
+        Public Property UnroundedTransform As Double() = ImageAlignmentService.IdentityTransform()
         ''' <summary>Ist die Rechnung aufgegangen? Sonst gilt <see cref="Transform"/> nicht.</summary>
         Public Property Converged As Boolean
         ''' <summary>Je Modell die groesste Verschiebung einer Bildecke gegen das allgemeinste
@@ -249,6 +254,7 @@ Namespace Services
             result.CornerShift = MaxCornerDistance(IdentityParameters(), parameters, reference.Width, reference.Height)
             result.Converged = True
             result.ResidualSigma = fits(chosen).Sigma
+            result.UnroundedTransform = ToPixelTransform(fits(best).Parameters, reference.Width, reference.Height)
             If result.CornerShift < IdentityTolerance Then
                 result.Model = AlignmentModel.Identity
                 result.Transform = IdentityTransform()
@@ -605,6 +611,18 @@ Namespace Services
                 Dim pa = MapPoint(a, corner.Item1, corner.Item2)
                 Dim pb = MapPoint(b, corner.Item1, corner.Item2)
                 Dim d = Math.Sqrt((pa.X - pb.X) ^ 2 + (pa.Y - pb.Y) ^ 2)
+                If Double.IsNaN(d) Then Return Double.PositiveInfinity
+                largest = Math.Max(largest, d)
+            Next
+            Return largest
+        End Function
+
+        ''' <summary>Groesster Weg einer Bildecke durch <paramref name="transform"/>, in Punkten.</summary>
+        Public Shared Function CornerTravel(transform As Double(), width As Integer, height As Integer) As Double
+            Dim largest = 0.0
+            For Each corner In {(0.0, 0.0), (width - 1.0, 0.0), (0.0, height - 1.0), (width - 1.0, height - 1.0)}
+                Dim mapped = MapPoint(transform, corner.Item1, corner.Item2)
+                Dim d = Math.Sqrt((mapped.X - corner.Item1) ^ 2 + (mapped.Y - corner.Item2) ^ 2)
                 If Double.IsNaN(d) Then Return Double.PositiveInfinity
                 largest = Math.Max(largest, d)
             Next

@@ -12,7 +12,9 @@ Namespace Services
         Public Property Path As String = ""
         ''' <summary>Modell der Ausrichtung gegen die Nachbaraufnahme (zur Bezugsaufnahme hin).</summary>
         Public Property Model As AlignmentModel
-        ''' <summary>Abbildung Bezug auf Aufnahme in Punkten (3 x 3), verkettet ueber die Nachbarn.</summary>
+        ''' <summary>Abbildung Bezug auf Aufnahme in Punkten (3 x 3), verkettet ueber die Nachbarn; genau
+        ''' keine Bewegung, wenn die Kette keine Ecke um <see cref="ImageAlignmentService.IdentityTolerance"/>
+        ''' bewegt (dann wird die Aufnahme nicht umgerechnet).</summary>
         Public Property Transform As Double() = ImageAlignmentService.IdentityTransform()
         ''' <summary>Massstab der Abbildung gegen die Bezugsaufnahme (Fokusatmen), 1 ohne.</summary>
         Public Property Scale As Double = 1.0
@@ -24,7 +26,8 @@ Namespace Services
         Public Property GhostFraction As Double
         ''' <summary>Die Nachbarin, gegen die ausgerichtet wurde (zur Bezugsaufnahme hin).</summary>
         Public Property PreviousPath As String = ""
-        ''' <summary>Die Abbildung gegen diese Nachbarin allein, Nothing, wenn die Ausrichtung scheiterte.</summary>
+        ''' <summary>Die Abbildung gegen diese Nachbarin allein, ungerundet
+        ''' (<see cref="AlignmentResult.UnroundedTransform"/>), Nothing, wenn die Ausrichtung scheiterte.</summary>
         Public Property PairTransform As Double()
         ''' <summary>Kam die Ausrichtung gegen die Nachbarin aus einem frueheren Lauf?</summary>
         Public Property AlignmentReused As Boolean
@@ -108,12 +111,14 @@ Namespace Services
     ''' AUSRICHTUNG als Kette: ab der Bezugsaufnahme erst nach hinten, dann nach vorn, jede Aufnahme gegen
     ''' ihre Nachbarin zur Bezugsaufnahme hin (die Unschaerfe zweier Nachbarn unterscheidet sich am
     ''' wenigsten), mit einer groben Suche fuer groessere Versaetze und hoechstens dem Modell Aehnlichkeit
-    ''' (Verschiebung, Drehung, Massstab gegen das Fokusatmen); die Abbildungen werden verkettet. Umgerechnet
-    ''' wird mit Lanczos-3.
+    ''' (Verschiebung, Drehung, Massstab gegen das Fokusatmen); die Abbildungen werden verkettet, und zwar
+    ''' ungerundet: ein Massstab, der je Schritt unter der Schwelle fuer "keine Bewegung" liegt, summiert
+    ''' sich ueber eine lange Reihe auf viele Punkte. Erst die fertige Lage gegen die Bezugsaufnahme
+    ''' entscheidet, ob umgerechnet wird. Umgerechnet wird mit Lanczos-3.
     '''
     ''' GEWICHTE: das Schaerfemass E ist die Energie des Laplace-Filters auf dem vorgeglaetteten Gruen
-    ''' (Quadrat, geglaettet ueber rund 5 Punkte). Der Rauschboden B kommt aus der Bezugsaufnahme (unteres
-    ''' Viertel der Energie) und wird abgezogen; bezogen wird auf das weite Mass W der Bezugsaufnahme
+    ''' (Quadrat, geglaettet ueber rund 5 Punkte). Der Rauschboden B kommt aus der Bezugsaufnahme
+    ''' (<see cref="EstimateNoiseFloor"/>) und wird abgezogen; bezogen wird auf das weite Mass W der Bezugsaufnahme
     ''' (unten), damit die Potenz auch bei sehr starker Energie nicht an die Grenze von Single stoesst:
     ''' w = ((max(0, E - B) + B/4) / (max(0, W_Bezug - B_W) + B/4))^8. In schwacher Textur
     ''' sind die Gewichte damit gleich, und das Rauschen mittelt sich, statt dass die rauschigste Aufnahme
@@ -479,9 +484,9 @@ Namespace Services
                     neighbor = Nothing
                     If aligned.Converged Then
                         report.Model = aligned.Model
-                        report.PairTransform = aligned.Transform
+                        report.PairTransform = aligned.UnroundedTransform
                         report.ByFeatures = aligned.ByFeatures
-                        transform = ImageAlignmentService.Compose(previousTransform, aligned.Transform)
+                        transform = ImageAlignmentService.Compose(previousTransform, aligned.UnroundedTransform)
                     Else
                         report.AlignmentFailed = True
                     End If
@@ -493,9 +498,12 @@ Namespace Services
                     Dim curve = CurveTransform(alignedSoFar, index)
                     If curve IsNot Nothing Then transform = curve
                 End If
-                report.Transform = transform
+                ' Die Kette rechnet mit der ungerundeten Lage weiter; nur diese Aufnahme bleibt ohne Umrechnen,
+                ' wenn sie am Ende auf der Bezugsaufnahme liegt.
+                report.Transform = If(ImageAlignmentService.CornerTravel(transform, width, height) < ImageAlignmentService.IdentityTolerance,
+                                      ImageAlignmentService.IdentityTransform(), transform)
                 If Not report.AlignmentFailed Then alignedSoFar.Add((index, transform))
-                report.Scale = Math.Sqrt(Math.Abs(transform(0) * transform(4) - transform(1) * transform(3)))
+                report.Scale = Math.Sqrt(Math.Abs(report.Transform(0) * report.Transform(4) - report.Transform(1) * report.Transform(3)))
                 previousIndex = index
                 If report.AlignmentFailed AndAlso Not chainGap Then
                     ' Gescheitert: die naechste Aufnahme richtet sich gegen die letzte gelungene aus statt
