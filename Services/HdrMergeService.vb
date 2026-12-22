@@ -763,9 +763,67 @@ Namespace Services
             Return If(mask Is Nothing OrElse mask.IsEmpty(), Nothing, mask)
         End Function
 
+        ''' <summary>Kern des weichen Rands der Maske fuer Bewegung: dreimal ein Kasten mit Radius 3
+        ''' (rund Gauss mit 3,5 Punkten), 19 Gewichte.</summary>
+        Private Shared ReadOnly SoftGhostKernel As Single() = BuildSoftGhostKernel()
+
+        Private Shared Function BuildSoftGhostKernel() As Single()
+            Dim kernel As Single() = {1.0F}
+            For pass = 1 To 3
+                Dim wider(kernel.Length + 5) As Single
+                For i = 0 To kernel.Length - 1
+                    For d = 0 To 6
+                        wider(i + d) += kernel(i) / 7.0F
+                    Next
+                Next
+                kernel = wider
+            Next
+            Return kernel
+        End Function
+
+        ''' <summary>Die Felder der Maske fuer Bewegung (<see cref="GhostBlock"/>) senkrecht weich
+        ''' gezeichnet, je Spalte der Felder und Zeile ein Wert (ein Sechzehntel der Punkte); waagerecht
+        ''' zeichnet <see cref="SoftGhostAt"/> beim Lesen weich. Die Felder sind schon um ein Feld
+        ''' erweitert, der weiche Rand bleibt also im Puffer: an der kuenstlichen Reihe kein Durchlassen
+        ''' am Rand des bewegten Felds, an der A6400-Reihe 0744 verschwinden die Kaestchen (Sprung an den
+        ''' Feldgrenzen 18 Prozent ueber dem daneben, weich keiner; Plan Zusammenfuegen 13b, Z3).</summary>
+        Private Shared Function SoftGhostColumns(ghosts As Byte(), width As Integer, height As Integer) As Single()
+            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
+            Dim half = SoftGhostKernel.Length \ 2
+            Dim columns(blocksX * height - 1) As Single
+            For y = 0 To height - 1
+                For bx = 0 To blocksX - 1
+                    Dim sum = 0.0F
+                    For d = -half To half
+                        Dim yy = Math.Min(height - 1, Math.Max(0, y + d))
+                        If ghosts((yy \ GhostBlock) * blocksX + bx) <> 0 Then sum += SoftGhostKernel(d + half)
+                    Next
+                    columns(y * blocksX + bx) = sum
+                Next
+            Next
+            Return columns
+        End Function
+
+        ''' <summary>Die weiche Maske fuer Bewegung (0 bis 1) am Punkt x, y aus
+        ''' <see cref="SoftGhostColumns"/>.</summary>
+        Private Shared Function SoftGhostAt(columns As Single(), width As Integer, x As Integer, y As Integer) As Single
+            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
+            Dim half = SoftGhostKernel.Length \ 2
+            Dim row = y * blocksX
+            Dim bx = x \ GhostBlock
+            If columns(row + bx) = 0.0F AndAlso columns(row + Math.Max(0, bx - 1)) = 0.0F AndAlso
+               columns(row + Math.Min(blocksX - 1, bx + 1)) = 0.0F Then Return 0.0F
+            Dim sum = 0.0F
+            For d = -half To half
+                Dim xx = Math.Min(width - 1, Math.Max(0, x + d))
+                sum += SoftGhostKernel(d + half) * columns(row + xx \ GhostBlock)
+            Next
+            Return Math.Min(1.0F, sum)
+        End Function
+
         ''' <summary>Mischt eine Aufnahme in die Summen. <paramref name="ghosts"/> (Felder von
-        ''' <see cref="GhostBlock"/>) nimmt sie in bewegten Feldern heraus, ausser die Bezugsaufnahme
-        ''' ist dort gesaettigt.</summary>
+        ''' <see cref="GhostBlock"/>) nimmt sie in bewegten Feldern heraus, mit weichem Rand
+        ''' (<see cref="SoftGhostColumns"/>), ausser die Bezugsaufnahme ist dort gesaettigt.</summary>
         Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
                                       factor As Double, largestFactor As Double, shiftX As Integer, shiftY As Integer,
                                       saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),
@@ -777,9 +835,9 @@ Namespace Services
             ' echte liegt bei Faktor 128 ueber 1), und mit dem Faktor so steil steigend, dass die
             ' dunkelste Aufnahme dort bleibt.
             Dim fallback = CSng(0.000000000001 * Math.Pow(Math.Max(0.0, factor / Math.Max(largestFactor, factor)), 8.0))
-            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
             Dim readVariance = ReadNoise * ReadNoise
             Const rolloffSpan As Single = SaturationLevel - RolloffStart
+            Dim softColumns = If(ghosts Is Nothing, Nothing, SoftGhostColumns(ghosts, width, height))
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     Dim sy = y + shiftY
@@ -808,10 +866,7 @@ Namespace Services
                             real = s > 0.0F
                             If Not real Then w = fallback
                         End If
-                        If ghosts IsNot Nothing AndAlso ghosts((y \ GhostBlock) * blocksX + (x \ GhostBlock)) <> 0 AndAlso
-                           refSaturated(p) = 0 Then
-                            Continue For
-                        End If
+                        If softColumns IsNot Nothing AndAlso refSaturated(p) = 0 Then w *= 1.0F - SoftGhostAt(softColumns, width, x, y)
                         ' Maske je Aufnahme: nur auf echte Gewichte, ein gesaettigter Punkt bleibt draussen.
                         If mask IsNot Nothing AndAlso real Then w *= mask.HdrGainAt(x, y, width, height)
                         If w <= 0.0F Then Continue For
