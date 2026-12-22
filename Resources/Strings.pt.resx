@@ -15566,4 +15566,43 @@
   <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
     <value>Por motivo, brilho ou profundidade</value>
   </data>
+  <data name="BILD_AUF_oder_BILD_AB_99698be6" xml:space="preserve">
+    <value>PAGE UP ou PAGE DOWN</value>
+  </data>
+  <data name="Vorige_oder_n_chste_Aufnahme_w_hlen_719c0ba5" xml:space="preserve">
+    <value>Escolher a fotografia anterior ou seguinte</value>
+  </data>
+  <data name="X_halten_e1865f4d" xml:space="preserve">
+    <value>X (manter pressionado)</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_statt_des_Ergebnisses_zeigen_69c2f040" xml:space="preserve">
+    <value>Mostrar a fotografia escolhida em vez do resultado</value>
+  </data>
+  <data name="Karte_der_Gewichte_oder_der_Herkunft_ein_aus_a10f9211" xml:space="preserve">
+    <value>Mapa de pesos ou de origem ligado/desligado</value>
+  </data>
+  <data name="SHIFT_O_5e8a1a1e" xml:space="preserve">
+    <value>SHIFT+O</value>
+  </data>
+  <data name="HDR_Geistermaske_ein_aus_Fokusstapel_Sch_rfe_ein_756ea824" xml:space="preserve">
+    <value>HDR: máscara de fantasmas ligada/desligada; empilhamento de foco: nitidez ligada/desligada</value>
+  </data>
+  <data name="Differenz_zur_Bezugsaufnahme_ein_aus_ba2189b7" xml:space="preserve">
+    <value>Diferença para a fotografia de referência ligada/desligada</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_einen_Bildpunkt_verschieben_6a73c7bb" xml:space="preserve">
+    <value>Mover a fotografia escolhida um píxel</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
+    <value>Mover a fotografia escolhida um décimo de píxel</value>
+  </data>
+  <data name="Das_Ergebnis_wird_noch_gespeichert_Danach_die_An_6553eb19" xml:space="preserve">
+    <value>O resultado ainda está a ser guardado. Sair desta vista depois?</value>
+  </data>
+  <data name="Die_Ebenen_werden_noch_ausgegeben_Abbrechen_und__5587d962" xml:space="preserve">
+    <value>As camadas ainda estão a ser exportadas. Cancelar e sair desta vista?</value>
+  </data>
+  <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
+    <value>Entre os estados intermédios ainda há um resultado completo por guardar. Descartar?</value>
+  </data>
 </root>

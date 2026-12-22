@@ -383,6 +383,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanNavigateBack))
             Me.RaisePropertyChanged(NameOf(CanNavigateForward))
             Me.RaisePropertyChanged(NameOf(HasBreadcrumbParent))
+            Me.RaisePropertyChanged(NameOf(BreadcrumbItems))
             Me.RaisePropertyChanged(NameOf(CanNavigateParent))
         End Sub
 

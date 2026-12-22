@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:FerrumPix.Controls"
         xmlns:icons="clr-namespace:FerrumPix.Controls"
         xmlns:views="clr-namespace:FerrumPix.Views"
         x:Class="FerrumPix.Views.MainWindow"
@@ -16,6 +17,16 @@
             <Setter Property="Foreground" Value="{DynamicResource FP.Text.Secondary}"/>
         </Style>
         <Style Selector="TextBlock.window-title.raw-developed">
+            <Setter Property="Foreground" Value="{DynamicResource FP.Accent}"/>
+        </Style>
+        <!-- Ein Ordner im Pfad: ohne eigene Flaeche, unter dem Zeiger in der Akzentfarbe. -->
+        <Style Selector="Button.breadcrumb-parent:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.breadcrumb-parent TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource FP.Text.Secondary}"/>
+        </Style>
+        <Style Selector="Button.breadcrumb-parent:pointerover TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource FP.Accent}"/>
         </Style>
     </Window.Styles>
@@ -87,8 +98,8 @@
                              standen vorher links in der Fusszeile von Betrachter und Editor, wo
                              sie mit den mittig zentrierten Zoom-Bedienelementen um Platz stritten.
                              Hier ist der Platz frei und die Angabe steht in beiden Modi an
-                             derselben Stelle. In der Galerie bleibt sie leer - dort gibt es kein
-                             einzelnes Bild. -->
+                             derselben Stelle. In der Galerie steht hier stattdessen der Pfad
+                             (WindowBreadcrumb). -->
                         <!-- Ueber ALLE Spalten und darin zentriert. In Spalte 1 zentriert sass der
                              Titel nicht in der Fenstermitte: die Spalte beginnt erst hinter dem
                              Logo, und die dritte Spalte ist leer - ihre Mitte liegt also um die
@@ -115,6 +126,84 @@
                                        TextTrimming="CharacterEllipsis"
                                        FontSize="{DynamicResource FP.Font.Body}"/>
                         </StackPanel>
+
+                        <!-- DER PFAD DER GALERIE: die Ordner darueber (klickbar) und der aktuelle. Die
+                             freie Breite zwischen Logo und Knoepfen setzt
+                             MainWindow.PlaceWindowBreadcrumb als Rand; BreadcrumbPanel laesst vorn
+                             weg, was nicht passt. Alles ausser den Knoepfen ist nicht treffbar, der
+                             Druck darauf landet beim Ziehbereich. Die Knoepfe nehmen keinen Fokus:
+                             sie liegen ausserhalb der Galerie, und ihre Tasten gingen sonst verloren. -->
+                        <Panel x:Name="WindowBreadcrumbHost"
+                               Grid.Column="0"
+                               Grid.ColumnSpan="3"
+                               IsVisible="{Binding IsWindowBreadcrumbVisible}">
+                            <DockPanel x:Name="WindowBreadcrumb"
+                                       Height="24"
+                                       MaxWidth="900"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center">
+                                <icons:SvgIcon DockPanel.Dock="Left"
+                                               Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
+                                               Width="16" Height="16"
+                                               Margin="0,0,7,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False"
+                                               IconBrush="{DynamicResource FP.Accent}"/>
+                                <ItemsControl x:Name="WindowBreadcrumbItems"
+                                              ItemsSource="{Binding Gallery.BreadcrumbItems}"
+                                              Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <controls:BreadcrumbPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Height="24">
+                                                <icons:SvgIcon DockPanel.Dock="Left"
+                                                               Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-right.svg"
+                                                               Width="12" Height="12"
+                                                               Margin="6,0"
+                                                               VerticalAlignment="Center"
+                                                               IsHitTestVisible="False"
+                                                               IconBrush="{DynamicResource FP.Text.Muted}"
+                                                               IsVisible="{Binding HasSeparator}"/>
+                                                <Panel>
+                                                    <Button Classes="ghost breadcrumb-parent"
+                                                            Command="{Binding OpenCommand}"
+                                                            CommandParameter="{Binding FullPath}"
+                                                            Focusable="False"
+                                                            Cursor="Hand"
+                                                            Background="Transparent"
+                                                            BorderThickness="0"
+                                                            Padding="0"
+                                                            MinHeight="0"
+                                                            Height="24"
+                                                            MaxWidth="220"
+                                                            VerticalContentAlignment="Center"
+                                                            IsVisible="{Binding !IsCurrent}"
+                                                            ToolTip.Tip="{Binding FullPath}">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="{DynamicResource FP.Font.Body}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Button>
+                                                    <TextBlock Text="{Binding Name}"
+                                                               Classes="breadcrumb-current"
+                                                               Foreground="{DynamicResource FP.Text.Primary}"
+                                                               FontSize="{DynamicResource FP.Font.Body}"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center"
+                                                               IsHitTestVisible="False"
+                                                               IsVisible="{Binding IsCurrent}"/>
+                                                </Panel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </Panel>
 
                         <!-- SPERREN: oben rechts, links neben den Fensterknoepfen bzw. dem Logo, wenn
                              das rechts steht; den Abstand setzt MainWindow.PlaceWindowLockButton nach

@@ -416,6 +416,9 @@ Namespace ViewModels
         Friend Property DenoiseGrain As Integer
         Friend Property AutoStartRecipe As Boolean
         Friend Property CropToCommon As Boolean
+        ''' <summary>Von selbst gerechnete Vorschau (nach dem Ausschliessen, Malen, Verschieben): die
+        ''' naechste solche ersetzt sie, damit sie keinen anderen Zwischenstand verdraengt.</summary>
+        Friend Property IsAutomatic As Boolean
 
         Private _isBrushSource As Boolean
         Private _canServeAsSource As Boolean
@@ -563,6 +566,11 @@ Namespace ViewModels
         Private _warningText As String = ""
         Private _statusText As String = ""
         Private _isRunning As Boolean
+        ''' <summary>Der Lauf gibt Ebenen aus und rechnet kein Ergebnis.</summary>
+        Private _isExportingLayers As Boolean
+        Private _isSaving As Boolean
+        ''' <summary>Das laufende oder letzte Speichern, damit das Verlassen darauf warten kann.</summary>
+        Private _saveTask As Task(Of String)
         Private _progressText As String = ""
         Private _progressPercent As Double
         Private _cancel As CancellationTokenSource
@@ -702,7 +710,8 @@ Namespace ViewModels
         Private _denoiseMode As String = MainWindowViewModel.BatchDenoiseAuto
         Private _denoiseOnMode As String = MainWindowViewModel.BatchDenoiseAuto
         Private _denoiseStrength As Integer = CInt(Math.Round(EditorViewModel.ClampDenoiseStrength(AppSettingsService.Load().BatchDenoiseStrength)))
-        Private _denoiseGrain As Integer = 50
+        Private Const DefaultDenoiseGrain As Integer = 50
+        Private _denoiseGrain As Integer = DefaultDenoiseGrain
         Private _isResultOutdated As Boolean
         ''' <summary>Staerke fuer den laufenden vollen Lauf (an der Bezugsaufnahme gemessen), Nothing ohne.</summary>
         Private _runDenoiseStrength As Double?
@@ -981,6 +990,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _cropToCommon = value Then Return
                 Me.RaiseAndSetIfChanged(_cropToCommon, value)
+                If _currentCheckpoint IsNot Nothing Then _currentCheckpoint.CropToCommon = value
                 If Not value AndAlso _stageTool = MergeStageTool.Crop Then StageTool = MergeStageTool.None
                 ' Bei HDR messen Automatik und Entrauschen dann nur im gemeinsamen Bereich: neu rechnen.
                 If IsHdr Then MarkResultOutdated()
@@ -1435,7 +1445,7 @@ Namespace ViewModels
 
         Public ReadOnly Property CanMerge As Boolean
             Get
-                Return Not _isRunning AndAlso _check IsNot Nothing AndAlso _check.CanMerge AndAlso
+                Return Not _isRunning AndAlso Not _isSaving AndAlso _check IsNot Nothing AndAlso _check.CanMerge AndAlso
                        Rows.Any(Function(r) r.IsReference) AndAlso _firstSource.Length > 0 AndAlso
                        Rows.Where(Function(r) r.IsIncluded).Count() >= 2
             End Get
@@ -1457,6 +1467,32 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsIdle))
                 Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
                 RaiseNudgeChanged()
+            End Set
+        End Property
+
+        ''' <summary>Gibt der laufende Auftrag Ebenen aus? Er meldet keinen Anteil, der Balken laeuft
+        ''' dann durch.</summary>
+        Public Property IsExportingLayers As Boolean
+            Get
+                Return _isExportingLayers
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isExportingLayers, value)
+            End Set
+        End Property
+
+        ''' <summary>Wird gerade ein Ergebnis abgelegt? Bis dahin beginnen kein Lauf, keine Ebenenausgabe
+        ''' und kein zweites Speichern, und kein anderer Zwischenstand kommt nach rechts.</summary>
+        Public Property IsSaving As Boolean
+            Get
+                Return _isSaving
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_isSaving, value)
+                Me.RaisePropertyChanged(NameOf(CanMerge))
+                Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(IsMergeNextStep))
+                Me.RaisePropertyChanged(NameOf(CanExportLayers))
             End Set
         End Property
 
@@ -1679,7 +1715,7 @@ Namespace ViewModels
 
         Public ReadOnly Property CanSave As Boolean
             Get
-                Return _hasUnsavedResult AndAlso Not _isRunning AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0
+                Return _hasUnsavedResult AndAlso Not _isRunning AndAlso Not _isSaving AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0
             End Get
         End Property
 
@@ -1687,7 +1723,7 @@ Namespace ViewModels
         ''' ein volles, ungespeichertes Ergebnis da ist, dann Speichern.</summary>
         Public ReadOnly Property IsMergeNextStep As Boolean
             Get
-                Return Not CanSave
+                Return Not CanSave AndAlso Not _isSaving
             End Get
         End Property
 
@@ -1696,7 +1732,7 @@ Namespace ViewModels
         Public ReadOnly Property CanExportLayers As Boolean
             Get
                 Dim frames = If(IsFocusStack, _lastStack?.Result?.Frames?.Count, _lastHdr?.Result?.Frames?.Count)
-                Return Not _isRunning AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0 AndAlso File.Exists(_workResultPath) AndAlso
+                Return Not _isRunning AndAlso Not _isSaving AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0 AndAlso File.Exists(_workResultPath) AndAlso
                        If(frames, 0) > 0
             End Get
         End Property
@@ -1971,15 +2007,19 @@ Namespace ViewModels
         ''' Reihenfolge der Aufnahme.</param>
         ''' <param name="firstSource">Die Quelle, neben der das Ergebnis entsteht, leer, wenn es keinen
         ''' lokalen Ort gibt.</param>
-        Friend Async Function LoadAsync(kind As MergeKind, paths As List(Of String), firstSource As String) As Task
-            Dim generation = Interlocked.Increment(_loadGeneration)
+        ''' <returns>False, wenn inzwischen eine andere Reihe geladen wird; dann gilt die.</returns>
+        Friend Async Function LoadAsync(kind As MergeKind, paths As List(Of String), firstSource As String) As Task(Of Boolean)
             DiscardAll()
+            Dim generation = _loadGeneration
+            ' Bis die neue Reihe geprueft ist, laesst sich nichts rechnen, auch nicht die alte Liste.
+            _check = Nothing
+            Me.RaisePropertyChanged(NameOf(CanMerge))
             _kind = kind
             _paths = If(paths, New List(Of String)()).ToList()
             _firstSource = If(firstSource, "")
             Dim focusStack = kind = MergeKind.FocusStack
             Dim check = Await Task.Run(Function() CheckSeries(kind, _paths))
-            If generation <> _loadGeneration Then Return
+            If generation <> _loadGeneration Then Return False
             _check = check
             For Each oldRow In Rows
                 oldRow.EdgeGuide?.Dispose()
@@ -2010,8 +2050,8 @@ Namespace ViewModels
                 Rows(i).MarkColor = MarkColorFor(i, Rows.Count)
             Next
             If Rows.Count > 0 Then Rows(Math.Min(check.DefaultReference, Rows.Count - 1)).SetReferenceQuietly(True)
-            ' Ab Werk: bei HDR an, beim Fokusstapel aus (Entscheidung Patrick 2026-12-21 nach der Messung
-            ' im Plan ZUSAMMENFUEGEN.md: am Saemling griff die Maske auf zwei Dritteln der Flaeche, weil sich
+            ResetRunSettings()
+            ' Ab Werk: bei HDR an, beim Fokusstapel aus (nach der Messung im Plan ZUSAMMENFUEGEN.md: am Saemling griff die Maske auf zwei Dritteln der Flaeche, weil sich
             ' die Unschaerfe von Aufnahme zu Aufnahme aendert, und das Ergebnis verlor ein Viertel der
             ' Schaerfe). Zurueckgeholte Zwischenstaende behalten ihren Wert.
             GhostLevel = DefaultGhostLevelFor(kind, check.IsImageSeries)
@@ -2057,7 +2097,24 @@ Namespace ViewModels
             _selectedRow = Nothing
             SelectedRow = Rows.FirstOrDefault(Function(r) r.IsReference)
             Dim ignored = LoadThumbnailsAsync(generation)
+            Return True
         End Function
+
+        ''' <summary>Eine neue Reihe beginnt mit den Werten ab Werk (Entrauschen, automatische
+        ''' Einstellungen, Zuschnitt, Halo-Schutz, Glaetten). Geister und Mischung setzt das Laden je
+        ''' nach Art selbst.</summary>
+        Private Sub ResetRunSettings()
+            SetDialogBatchDenoiseMode(MainWindowViewModel.BatchDenoiseAuto)
+            _denoiseOnMode = MainWindowViewModel.BatchDenoiseAuto
+            DialogBatchDenoiseStrength = CInt(DialogBatchDenoiseStrengthDefault)
+            DialogBatchDenoiseGrain = DefaultDenoiseGrain
+            AutoStartRecipe = True
+            CropToCommon = True
+            HaloProtection = DefaultHaloProtection
+            HaloRadius = DefaultHaloRadius
+            SmoothFeaturelessPercent = DefaultSmoothFeaturelessPercent
+            IsResultOutdated = False
+        End Sub
 
         Private Sub RaiseKindChanged()
             Me.RaisePropertyChanged(NameOf(Kind))
@@ -2068,8 +2125,6 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsImageSeries))
             Me.RaisePropertyChanged(NameOf(IsRawHdr))
             RaiseDenoiseApplicability()
-            IsResultOutdated = False
-            AutoStartRecipe = True
             Me.RaisePropertyChanged(NameOf(ReferenceHint))
             Me.RaisePropertyChanged(NameOf(TargetText))
             Me.RaisePropertyChanged(NameOf(CanMerge))
@@ -2384,9 +2439,18 @@ Namespace ViewModels
         ''' mitgenommen hat oder die einmal entwickelt und dann gehalten werden. Eine Vorschau laesst sich
         ''' nicht speichern. Gerechnet werden nur die Aufnahmen, die nicht ausgeschlossen sind; liegen die
         ''' Ausrichtungen eines vollen Laufs mit derselben Bezugsaufnahme vor, werden sie uebernommen
-        ''' statt neu gesucht.</summary>
-        Public Async Function RunAsync(Optional preview As Boolean = False) As Task(Of Boolean)
+        ''' statt neu gesucht.
+        '''
+        ''' Endet der Lauf ohne Ergebnis (Abbruch, Fehler), steht wieder der Zwischenstand da, der vorher
+        ''' gezeigt wurde. Masken und Einstellungen des neuen Zwischenstands sind die vom Beginn des
+        ''' Laufs; was waehrenddessen dazukam, rechnet danach eine Vorschau. Ein Lauf, dessen Reihe
+        ''' inzwischen verlassen ist, verwirft sein Ergebnis und fasst die Ansicht nicht mehr an.</summary>
+        ''' <param name="automatic">Eine Vorschau, die von selbst rechnet (SchedulePreviewRefresh).</param>
+        Public Async Function RunAsync(Optional preview As Boolean = False, Optional automatic As Boolean = False) As Task(Of Boolean)
             If Not CanMerge Then Return False
+            CancelScheduledPreview()
+            _previewWanted = False
+            Dim generation = _loadGeneration
             Dim reference = Rows.First(Function(r) r.IsReference).Source.Path
             Dim paths = IncludedPaths()
             Dim focusStack = IsFocusStack
@@ -2404,6 +2468,18 @@ Namespace ViewModels
             Dim blend = _blendMethod
             Dim cropToCommon = _cropToCommon
             Dim finish = FinishForRun()
+            Dim denoiseRequest = If(preview, Nothing, DenoiseRequestForRun())
+            Dim checkpoint = CaptureRunState(reference, region)
+            checkpoint.IsPreview = preview
+            checkpoint.IsAutomatic = preview AndAlso automatic
+            ' Was vorher rechts stand: kommt nach einem Abbruch zurueck, sein Rahmen gilt weiter.
+            Dim previous = _currentCheckpoint
+            Dim previousOutdated = _isResultOutdated
+            Dim previousCrop = _cropRect
+            Dim editedBefore = _masksEditedSinceCheckpoint
+            _masksEditedSinceCheckpoint = False
+            Dim runFolder = ""
+            Dim finished = False
             _keepDifferenceForRun = True
             DiscardResult()
             _progressScale = Double.NaN
@@ -2415,13 +2491,8 @@ Namespace ViewModels
                 ProgressText = If(focusStack, LocalizationService.T("Fokusstapel wartet auf den laufenden Auftrag"), LocalizationService.T("HDR wartet auf den laufenden Auftrag"))
                 Dim entered = False
                 Try
-                    Try
-                        Await _mergeQueue.WaitAsync(cancel.Token)
-                        entered = True
-                    Catch ex As OperationCanceledException
-                        StatusText = CancelledText(focusStack)
-                        Return False
-                    End Try
+                    Await _mergeQueue.WaitAsync(cancel.Token)
+                    entered = True
                     ' Entrauschen mit Modell nur im vollen Lauf: EINE Staerke fuer die Reihe, an der
                     ' Bezugsaufnahme gemessen (MergeDenoise); jede Aufnahme bekommt sie beim Lesen.
                     _runDenoiseStrength = Nothing
@@ -2429,12 +2500,12 @@ Namespace ViewModels
                     _runDenoiseCancel = cancel.Token
                     Dim denoiseHint = ""
                     Dim denoiseNote = ""
-                    Dim denoiseRequest = If(preview, Nothing, DenoiseRequestForRun())
                     If denoiseRequest IsNot Nothing Then
                         ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
                         ' HDR misst die Automatik am ohne Modell gemischten Ausschnitt, der Fokusstapel an der Bezugsaufnahme.
                         Dim plan = Await Task.Run(Function() If(focusStack, MergeDenoise.PlanFor(reference, denoiseRequest),
                                                                 MergeDenoise.PlanForHdr(paths, reference, denoiseRequest, cancel.Token, cropToCommon)))
+                        cancel.Token.ThrowIfCancellationRequested()
                         _runDenoiseStrength = plan.Strength
                         If plan.Strength.HasValue Then
                             denoiseNote = plan.Method.KeyText & " " & plan.Strength.Value.ToString("0", CultureInfo.InvariantCulture)
@@ -2451,7 +2522,8 @@ Namespace ViewModels
                         Directory.CreateDirectory(_workFolder)
                     End If
                     _runNumber += 1
-                    Dim runFolder = Path.Combine(_workFolder, "run-" & _runNumber.ToString(CultureInfo.InvariantCulture))
+                    checkpoint.Number = _runNumber
+                    runFolder = Path.Combine(_workFolder, "run-" & _runNumber.ToString(CultureInfo.InvariantCulture))
                     Directory.CreateDirectory(runFolder)
                     ' Der Name des spaeteren Ziels, damit eine Meldung, die ihn nennt, schon passt.
                     Dim workTarget = Path.Combine(runFolder, Path.GetFileName(HdrMergeService.TargetPathFor(_firstSource, suffix, ResultExtension)))
@@ -2483,6 +2555,7 @@ Namespace ViewModels
                                                                                      resultGrowing:=Sub(image) ShowGrowingResult(image, cancel.Token)))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
+                        cancel.Token.ThrowIfCancellationRequested()
                         _lastStack = outcome
                         success = outcome.Success
                         cancelled = outcome.Cancelled
@@ -2503,6 +2576,7 @@ Namespace ViewModels
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
                                                                                    adoptSources:=False, loadFrame:=loader))
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
+                        cancel.Token.ThrowIfCancellationRequested()
                         _lastHdr = outcome
                         success = outcome.Success
                         cancelled = outcome.Cancelled
@@ -2515,15 +2589,11 @@ Namespace ViewModels
                             MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
                         End If
                     End If
-                    If cancel.IsCancellationRequested OrElse cancelled Then
-                        DeleteFolderQuietly(runFolder)
-                        DiscardResult()
+                    If cancelled Then
                         StatusText = CancelledText(focusStack)
                         Return False
                     End If
                     If Not success Then
-                        DeleteFolderQuietly(runFolder)
-                        DiscardResult()
                         StatusText = If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
                         Return False
                     End If
@@ -2535,6 +2605,8 @@ Namespace ViewModels
                     Dim map = If(focusStack, _lastStack?.Result?.OriginMap, _lastHdr?.Result?.OriginMap)
                     Dim colors = MarkColorsByFrame(paths)
                     Dim rendered = Await Task.Run(Function() RenderResultLayers(workTarget, start, map, colors, focusStack))
+                    ' Auch das Rechnen der Anzeige laesst sich abbrechen; ab hier steht das Ergebnis.
+                    cancel.Token.ThrowIfCancellationRequested()
                     ResultBitmap = rendered.Result
                     OriginOverlayBitmap = rendered.Origin
                     SecondOverlayBitmap = rendered.Second
@@ -2546,8 +2618,9 @@ Namespace ViewModels
                     Me.RaisePropertyChanged(NameOf(HasPaintedOrigin))
                     ResultPixelWidth = width
                     ResultPixelHeight = height
-                    ' Ein neuer Lauf hat einen neuen gemeinsamen Bereich; der Rahmen beginnt wieder dort.
-                    _cropRect = Nothing
+                    ' Ein neuer Lauf hat einen neuen gemeinsamen Bereich. Ein von Hand gezogener Rahmen
+                    ' bleibt, solange er dieselbe Flaeche meint: gleiche Bezugsaufnahme, gleiche Masse.
+                    _cropRect = If(previousCrop.HasValue AndAlso IsSameFrame(previous, reference, width, height), previousCrop, CType(Nothing, Avalonia.Rect?))
                     RaiseCropChanged()
                     ResultNoteText = note
                     IsPreviewResult = preview
@@ -2559,7 +2632,11 @@ Namespace ViewModels
                                         LocalizationService.T("Ergebnis bereit. Speichern legt es als DNG neben die erste Aufnahme."))
                         RememberFullAlignments(reference, width, height, region)
                     End If
-                    AddCheckpoint(runFolder, reference, region)
+                    AddCheckpoint(checkpoint, runFolder)
+                    finished = True
+                    ' Der Zuschnitt laesst sich auch waehrend des Laufs schalten; bei HDR misst die
+                    ' Automatik mit ihm, dann passt das Ergebnis nicht mehr.
+                    If _cropToCommon <> cropToCommon AndAlso Not focusStack Then MarkResultOutdated()
                     ' Nach einem vollen Lauf kann sich die Ausrichtung geaendert haben: die Fuehrung der
                     ' Kante folgt (gilt fuer den naechsten Lauf).
                     If Not preview Then
@@ -2573,15 +2650,49 @@ Namespace ViewModels
                     End If
                     PrefetchShotGuide()
                     Return True
+                Catch ex As OperationCanceledException
+                    If generation = _loadGeneration Then StatusText = CancelledText(focusStack)
+                    Return False
+                Catch ex As Exception When generation <> _loadGeneration
+                    ' Der Zwischenordner der verlassenen Reihe ist weg; das geht die neue nichts an.
+                    DiagnosticLogService.LogException("Merge.AbandonedRun", ex)
+                    Return False
                 Finally
                     If entered Then _mergeQueue.Release()
                     _cancel = Nothing
                     ProgressBitmap = Nothing
                     ProgressText = ""
-                    _keepDifferenceForRun = False
+                    If Not finished Then DeleteFolderQuietly(runFolder)
                     IsRunning = False
+                    If generation <> _loadGeneration Then
+                        ' Die Reihe ist verlassen: ihr Zwischenordner sollte schon weg sein, der Lauf kann
+                        ' ihn beim Schreiben aber noch einmal angelegt haben.
+                        If runFolder.Length > 0 Then DeleteFolderQuietly(Path.GetDirectoryName(runFolder))
+                    ElseIf Not finished Then
+                        _masksEditedSinceCheckpoint = _masksEditedSinceCheckpoint OrElse editedBefore
+                        DiscardResult()
+                        If previous IsNot Nothing AndAlso Checkpoints.Contains(previous) Then
+                            ShowCheckpointResult(previous)
+                            IsResultOutdated = previousOutdated
+                        End If
+                    ElseIf _previewWanted Then
+                        SchedulePreviewRefresh()
+                    End If
+                    ' Erst jetzt: nach einem Abbruch steht die Ausrichtung des vorigen Stands wieder da.
+                    _keepDifferenceForRun = False
+                    RaiseDifferenceState()
                 End Try
             End Using
+        End Function
+
+        ''' <summary>Meint ein Rahmen in Anteilen auf dem neuen Ergebnis dieselben Stellen wie auf dem
+        ''' Zwischenstand? Dieselbe Bezugsaufnahme und dieselben Masse; Vorschau und voller Lauf derselben
+        ''' Reihe unterscheiden sich nur im Massstab, verglichen wird deshalb das Seitenverhaeltnis (mit
+        ''' Luft fuer das Runden der Vorschau).</summary>
+        Friend Shared Function IsSameFrame(previous As MergeCheckpoint, reference As String, width As Integer, height As Integer) As Boolean
+            If previous Is Nothing OrElse previous.Width <= 0 OrElse previous.Height <= 0 OrElse width <= 0 OrElse height <= 0 Then Return False
+            If Not String.Equals(previous.Reference, reference, StringComparison.Ordinal) Then Return False
+            Return Math.Abs(previous.Width / CDbl(previous.Height) - width / CDbl(height)) < 0.01
         End Function
 
         ' ── Masken je Aufnahme und Mischverfahren (Stufe V4) ───────────────────
@@ -3140,7 +3251,11 @@ Namespace ViewModels
 
         ' Der laufende Strich: welcher Bestandteil, und die beiden Raster, die er hebt bzw. senkt (bei
         ' einem gemalten Bestandteil sein Raster; bei einem Verlauf dessen Pinselkorrektur hinzu und
-        ' weg, wie im Editor).
+        ' weg, wie im Editor). Die Zeile wird zu Beginn gemerkt: ein Wechsel der Aufnahme mitten im Zug
+        ' (BILD-Tasten, Mausrad) darf den Strich nicht in eine andere Maske schreiben.
+        Private _strokeRow As MergeShotRow
+        Private _shapeRow As MergeShotRow
+        Private _gradientRow As MergeShotRow
         Private _strokeIndex As Integer = -1
         Private _strokeRaise As Single()
         Private _strokeLower As Single()
@@ -3234,6 +3349,8 @@ Namespace ViewModels
             End If
             Dim component = ComponentCopyAt(shape, index)
             Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
+            HoldPreviewForDrag()
+            _strokeRow = row
             _strokeIndex = index
             _strokeOnGradient = component.IsGradient
             If _strokeOnGradient Then
@@ -3277,7 +3394,7 @@ Namespace ViewModels
         ''' <summary>Ein Punkt des Strichs (Anteile 0 bis 1 des Bildes): Tupfer im Abstand eines Viertels
         ''' des Durchmessers zwischen dem letzten und diesem Punkt.</summary>
         Public Sub PaintMaskAt(u As Double, v As Double)
-            Dim row = _selectedRow
+            Dim row = _strokeRow
             Dim shape = row?.Shape
             If shape Is Nothing OrElse _strokeIndex < 0 OrElse Not IsMaskPaintActive Then Return
             Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
@@ -3326,7 +3443,8 @@ Namespace ViewModels
         ''' <summary>Ende des Strichs: Liste und Anzeige nachziehen; die Vorschau rechnet neu, wenn sie das
         ''' ohne Decode kann.</summary>
         Public Sub EndMaskStroke()
-            Dim row = _selectedRow
+            Dim row = _strokeRow
+            If row Is Nothing Then Return
             If _maskBrushFollowsContent AndAlso _strokeIndex >= 0 AndAlso _strokePoints.Count > 0 AndAlso HasCurrentShotGuide(row) Then
                 KeepStrokeToContent(row)
             End If
@@ -3337,7 +3455,10 @@ Namespace ViewModels
             _strokeStartRaise = Nothing
             _strokeStartLower = Nothing
             _strokePoints.Clear()
-            If row IsNot Nothing Then AfterShapeChange(row) Else SchedulePreviewRefresh()
+            _strokeRow = Nothing
+            ' Begann waehrend des Strichs ein Lauf, steckt der Rest nicht in seinem Zwischenstand.
+            _masksEditedSinceCheckpoint = True
+            AfterShapeChange(row)
         End Sub
 
         ''' <summary>An Kanten halten beim Loslassen, wie im Editor: der Strich wirkt je Rasterpunkt nur so
@@ -3767,6 +3888,8 @@ Namespace ViewModels
             Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent)
             If handle < 0 Then Return False
             PushMaskUndo(_selectedRow)
+            HoldPreviewForDrag()
+            _gradientRow = _selectedRow
             _gradientHandle = handle
             _gradientRefX = xPercent
             _gradientRefY = yPercent
@@ -3787,8 +3910,9 @@ Namespace ViewModels
 
         ''' <summary>Zieht den angefassten Griff; die Maske zeigt das Ergebnis sofort.</summary>
         Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double)
-            If _gradientHandle < 0 Then Return
-            Dim row = _selectedRow
+            ' Die Griffe zeigt nur die gewaehlte Aufnahme; nach einem Wechsel ruht der Zug.
+            If _gradientHandle < 0 OrElse _selectedRow IsNot _gradientRow Then Return
+            Dim row = _gradientRow
             Dim index = ActiveComponentIndexOf(row)
             Dim component = ComponentCopyAt(row?.Shape, index)
             Dim geo = GradientGeometry
@@ -3836,7 +3960,9 @@ Namespace ViewModels
         Public Sub EndGradientHandleDrag()
             If _gradientHandle < 0 Then Return
             _gradientHandle = MaskGradientHandles.NoHandle
-            Dim row = _selectedRow
+            Dim row = _gradientRow
+            _gradientRow = Nothing
+            _masksEditedSinceCheckpoint = True
             If row IsNot Nothing Then AfterShapeChange(row)
         End Sub
 
@@ -3846,9 +3972,12 @@ Namespace ViewModels
             Dim parsed As MergeMaskEffect
             If row Is Nothing OrElse Not [Enum].TryParse(If(name, ""), True, parsed) Then Return
             If parsed = MergeMaskEffect.Detail AndAlso Not IsFocusStack Then parsed = MergeMaskEffect.Prefer
+            Dim changed = row.MaskEffect <> parsed
             row.MaskEffect = parsed
             RaiseSelectedMaskChanged()
-            If row.HasMask Then SchedulePreviewRefresh()
+            If Not changed OrElse Not row.HasMask Then Return
+            _masksEditedSinceCheckpoint = True
+            SchedulePreviewRefresh()
         End Sub
 
         Private Sub RaiseSelectedMaskChanged()
@@ -3941,7 +4070,10 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(SelectedMaskStrength))
                 ' Die Vorschau wartet ohnehin kurz (SchedulePreviewRefresh); so rechnet auch eine Eingabe
                 ' im Zahlenfeld neu, nicht nur das Loslassen des Reglers.
-                If _selectedRow.HasMask Then SchedulePreviewRefresh()
+                If _selectedRow.HasMask Then
+                    _masksEditedSinceCheckpoint = True
+                    SchedulePreviewRefresh()
+                End If
             End Set
         End Property
 
@@ -4060,11 +4192,24 @@ Namespace ViewModels
         ''' <summary>Legt einen gerechneten Raster-Bestandteil (Werte 0 bis 1 auf dem Maskenraster) auf die
         ''' Maske der gewaehlten Aufnahme, mit seiner Art fuer die Liste (MaskComponentKinds).</summary>
         Public Function ApplyMaskPart(part As Single(), Optional mode As String = Nothing, Optional kind As String = "") As Boolean
-            Dim row = _selectedRow
-            If row Is Nothing OrElse part Is Nothing OrElse _isRunning Then Return False
-            Dim grid = MaskGrid()
+            If _isRunning Then Return False
+            Return ApplyMaskPartTo(_selectedRow, part, mode, kind)
+        End Function
+
+        ''' <summary>Wie <see cref="ApplyMaskPart"/>, fuer die Aufnahme, bei der das Rechnen der Maske
+        ''' begann. Auch waehrend eines Laufs: der rechnet mit Abschriften, und danach folgt eine
+        ''' Vorschau. False, wenn die Aufnahme nicht mehr da ist (andere Reihe, Quelle entfernt).</summary>
+        Private Function ApplyMaskPartTo(row As MergeShotRow, part As Single(), mode As String, kind As String) As Boolean
+            If row Is Nothing OrElse part Is Nothing Then Return False
+            If row.IsResultSource Then
+                If Not Checkpoints.Contains(row.ResultSource) Then Return False
+            ElseIf Not Rows.Contains(row) Then
+                Return False
+            End If
+            Dim grid = MaskGrid(row)
             If part.Length <> grid.Width * grid.Height Then Return False
-            Return AddMaskComponent(RasterComponent(part, grid.Width, grid.Height, kind, If(mode, _maskCombineMode)))
+            AddComponentTo(row, RasterComponent(part, grid.Width, grid.Height, kind, If(mode, _maskCombineMode)))
+            Return True
         End Function
 
         ''' <summary>Haengt einen Bestandteil an die Maske der gewaehlten Aufnahme und macht ihn zum
@@ -4073,25 +4218,31 @@ Namespace ViewModels
         Public Function AddMaskComponent(component As MaskComponent) As Boolean
             Dim row = _selectedRow
             If row Is Nothing OrElse component Is Nothing OrElse _isRunning Then Return False
+            AddComponentTo(row, component)
+            Return True
+        End Function
+
+        Private Sub AddComponentTo(row As MergeShotRow, component As MaskComponent)
             PushMaskUndo(row)
             Dim shape = EnsureShape(row)
             shape.AddComponent(component)
             row.ActiveComponentIndex = shape.ComponentCount - 1
             AfterShapeChange(row)
-            Return True
-        End Function
+        End Sub
 
-        ''' <summary>Das Raster der Maske der gewaehlten Aufnahme (oder einer neuen): Breite und Hoehe.</summary>
-        Private Function MaskGrid() As (Width As Integer, Height As Integer)
-            Dim shape = _selectedRow?.Shape
+        ''' <summary>Das Raster der Maske einer Aufnahme (oder einer neuen Maske): Breite und Hoehe.</summary>
+        Private Function MaskGrid(row As MergeShotRow) As (Width As Integer, Height As Integer)
+            Dim shape = row?.Shape
             If shape IsNot Nothing Then Return (shape.SourceWidthPixels, shape.SourceHeightPixels)
-            Dim mask = If(_selectedRow?.Mask, NewMask())
+            Dim mask = If(row?.Mask, NewMask())
             Return (mask.Width, mask.Height)
         End Function
 
         ''' <summary>Beginn einer Form (Verlauf, Radialverlauf, Rechteck, Lasso) an der Bildstelle.</summary>
         Public Function BeginMaskShape(u As Double, v As Double) As Boolean
             If Not IsMaskShapeActive OrElse _selectedRow Is Nothing OrElse _isRunning Then Return False
+            HoldPreviewForDrag()
+            _shapeRow = _selectedRow
             _shapeStart = (u, v)
             _shapeEnd = (u, v)
             _shapePoints.Clear()
@@ -4107,11 +4258,11 @@ Namespace ViewModels
                 _shapePoints.Add((u, v))
                 Return
             End If
-            Dim grid = MaskGrid()
+            Dim grid = MaskGrid(_shapeRow)
             Dim component = ShapeComponent(grid.Width, grid.Height)
             If component Is Nothing Then Return
             ' Vorschau auf einer Abschrift: die Maske selbst aendert sich erst beim Loslassen.
-            Dim preview = If(_selectedRow.Shape?.Clone(), New ImageMask With {.SourceWidthPixels = grid.Width, .SourceHeightPixels = grid.Height})
+            Dim preview = If(_shapeRow.Shape?.Clone(), New ImageMask With {.SourceWidthPixels = grid.Width, .SourceHeightPixels = grid.Height})
             preview.AddComponent(component)
             Using raster = ImageProcessor.BuildCombinedMaskRaster(preview, grid.Width, grid.Height)
                 Dim shown = MergeMaskSources.ToValues(raster, grid.Width, grid.Height)
@@ -4122,14 +4273,18 @@ Namespace ViewModels
         ''' <summary>Ende des Ziehens: der Bestandteil kommt auf die Maske.</summary>
         Public Sub EndMaskShape()
             If Not _shapeStart.HasValue Then Return
-            Dim grid = MaskGrid()
+            Dim row = _shapeRow
+            Dim grid = MaskGrid(row)
             Dim component = ShapeComponent(grid.Width, grid.Height)
             _shapeStart = Nothing
+            _shapeRow = Nothing
             If component Is Nothing Then
                 UpdateMaskOverlay()
+                ' Zu klein, nichts geaendert: eine Vorschau, die der Zug aufhielt, kommt jetzt.
+                If _previewWanted Then SchedulePreviewRefresh()
                 Return
             End If
-            AddMaskComponent(component)
+            AddComponentTo(row, component)
         End Sub
 
         ''' <summary>Der Bestandteil der gezogenen Form: Verlaeufe als Verlauf mit Griffen, Rechteck und
@@ -4182,7 +4337,8 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Für diese Maske zuerst ein Ergebnis oder eine Aufnahme zeigen.")
                 Return False
             End If
-            Dim grid = MaskGrid()
+            Dim row = _selectedRow
+            Dim grid = MaskGrid(row)
             Dim mode = If(subtract, "Subtract", _maskCombineMode)
             IsMaskBusy = True
             Dim part As Single() = Nothing
@@ -4211,8 +4367,8 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("An dieser Stelle wurde kein Objekt gefunden")
                 Return False
             End If
-            StatusText = ""
-            Return ApplyMaskPart(part, mode, MaskComponentKinds.Object)
+            If Not _isRunning Then StatusText = ""
+            Return ApplyMaskPartTo(row, part, mode, MaskComponentKinds.Object)
         End Function
 
         ''' <summary>Farbe: ein Klick nimmt alles in der Farbe dieser Stelle am gezeigten Bild.</summary>
@@ -4223,7 +4379,7 @@ Namespace ViewModels
                     StatusText = LocalizationService.T("Für diese Maske zuerst ein Ergebnis oder eine Aufnahme zeigen.")
                     Return False
                 End If
-                Dim grid = MaskGrid()
+                Dim grid = MaskGrid(_selectedRow)
                 Return ApplyMaskPart(MergeMaskSources.ColorRange(source, u, v, EditorViewModel.DefaultColorRangeTolerance,
                                                                  EditorViewModel.DefaultColorRangeFeather, grid.Width, grid.Height),
                                      kind:=MaskComponentKinds.Color)
@@ -4247,7 +4403,9 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Für diese Maske zuerst ein Ergebnis oder eine Aufnahme zeigen.")
                 Return False
             End If
-            Dim grid = MaskGrid()
+            Dim row = _selectedRow
+            Dim grid = MaskGrid(row)
+            Dim mode = _maskCombineMode
             Dim lumFrom = _luminanceFrom, lumTo = _luminanceTo, depthFrom = _depthFrom, depthTo = _depthTo
             IsMaskBusy = True
             Dim part As Single() = Nothing
@@ -4273,7 +4431,7 @@ Namespace ViewModels
             Dim componentKind = If(kind = "Subject", MaskComponentKinds.Subject,
                                 If(kind = "Background", MaskComponentKinds.Background,
                                 If(kind = "Luminance", MaskComponentKinds.Luminance, MaskComponentKinds.Depth)))
-            Return ApplyMaskPart(part, kind:=componentKind)
+            Return ApplyMaskPartTo(row, part, mode, componentKind)
         End Function
 
         ''' <summary>Das Bild, an dem Farbe, Helligkeit, Motiv und Tiefe gemessen werden: das Ergebnis,
@@ -4326,7 +4484,8 @@ Namespace ViewModels
 
         ' ── Zwischenstaende (Stufe V4) ─────────────────────────────────────────
 
-        ''' <summary>So viele Zwischenstaende bleiben; der aelteste faellt samt Datei heraus.</summary>
+        ''' <summary>So viele Zwischenstaende bleiben; darueber faellt der aelteste entbehrliche samt Datei
+        ''' heraus (<see cref="IsCheckpointExpendable"/>). Gibt es keinen, wird die Liste laenger.</summary>
         Public Const CheckpointLimit As Integer = 10
 
         Public ReadOnly Property Checkpoints As New ObservableCollection(Of MergeCheckpoint)()
@@ -4358,18 +4517,14 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Haelt das eben gerechnete Ergebnis als Zwischenstand oben in der Liste fest.</summary>
-        Private Sub AddCheckpoint(runFolder As String, reference As String, region As MergeAlignmentRegion)
+        ''' <summary>Masken, ausgeschlossene Aufnahmen und Einstellungen, wie sie gerade gelten: der
+        ''' Zwischenstand eines Laufs, der jetzt beginnt. Sein Ergebnis traegt
+        ''' <see cref="AddCheckpoint"/> nach.</summary>
+        Private Function CaptureRunState(reference As String, region As MergeAlignmentRegion) As MergeCheckpoint
             Dim checkpoint As New MergeCheckpoint With {
                 .AlignmentRegion = region,
-                .Number = _runNumber, .IsPreview = _isPreviewResult,
-                .RunFolder = runFolder, .WorkResultPath = _workResultPath,
-                .ResultBitmap = _resultBitmap, .Thumbnail = _resultBitmap,
-                .OriginBitmap = _originOverlayBitmap, .SecondBitmap = _secondOverlayBitmap, .GhostBitmap = _ghostOverlayBitmap,
-                .Width = _resultPixelWidth, .Height = _resultPixelHeight, .Note = _resultNoteText,
-                .LastHdr = _lastHdr, .LastStack = _lastStack, .MapPaths = _mapPaths.ToList(),
                 .Reference = reference, .Blend = _blendMethod, .GhostLevel = _ghostLevel, .GhostBasePath = _ghostBasePath,
-                .CropRect = _cropRect, .HaloProtection = _haloProtection, .HaloRadius = _haloRadius,
+                .HaloProtection = _haloProtection, .HaloRadius = _haloRadius,
                 .SmoothFeaturelessPercent = _smoothFeaturelessPercent,
                 .DenoiseMode = _denoiseMode, .DenoiseStrength = _denoiseStrength, .DenoiseGrain = _denoiseGrain,
                 .AutoStartRecipe = _autoStartRecipe, .CropToCommon = _cropToCommon}
@@ -4385,25 +4540,80 @@ Namespace ViewModels
                 If row.Shape IsNot Nothing Then checkpoint.Shapes(row.Source.Path) = row.Shape.Clone()
                 If row.HasAlignmentOffset Then checkpoint.Offsets(row.Source.Path) = row.AlignmentOffset
             Next
+            Return checkpoint
+        End Function
+
+        ''' <summary>Haelt das eben gerechnete Ergebnis als Zwischenstand oben in der Liste fest, mit den
+        ''' Masken und Einstellungen vom Beginn des Laufs (<see cref="CaptureRunState"/>).</summary>
+        Private Sub AddCheckpoint(checkpoint As MergeCheckpoint, runFolder As String)
+            checkpoint.RunFolder = runFolder
+            checkpoint.WorkResultPath = _workResultPath
+            checkpoint.ResultBitmap = _resultBitmap
+            checkpoint.Thumbnail = _resultBitmap
+            checkpoint.OriginBitmap = _originOverlayBitmap
+            checkpoint.SecondBitmap = _secondOverlayBitmap
+            checkpoint.GhostBitmap = _ghostOverlayBitmap
+            checkpoint.Width = _resultPixelWidth
+            checkpoint.Height = _resultPixelHeight
+            checkpoint.Note = _resultNoteText
+            checkpoint.LastHdr = _lastHdr
+            checkpoint.LastStack = _lastStack
+            checkpoint.MapPaths = _mapPaths.ToList()
+            ' Der Zuschnitt gehoert zur Anzeige und nicht zur Rechnung: er gilt, wie er jetzt steht.
+            checkpoint.CropRect = _cropRect
+            checkpoint.CropToCommon = _cropToCommon
             Dim included = checkpoint.Included.Count
-            checkpoint.Title = String.Format(If(checkpoint.IsPreview, LocalizationService.T("Vorschau {0}"), LocalizationService.T("Zwischenstand {0}")), _runNumber)
+            checkpoint.Title = String.Format(If(checkpoint.IsPreview, LocalizationService.T("Vorschau {0}"), LocalizationService.T("Zwischenstand {0}")), checkpoint.Number)
             checkpoint.Detail = String.Format(LocalizationService.T("{0} Aufnahmen, {1} mit Maske"), included, checkpoint.Masks.Count)
             For Each other In Checkpoints
                 other.IsCurrent = False
             Next
             checkpoint.IsCurrent = True
             _currentCheckpoint = checkpoint
-            _masksEditedSinceCheckpoint = False
             Checkpoints.Insert(0, checkpoint)
-            While Checkpoints.Count > CheckpointLimit
-                Dim oldest = Checkpoints(Checkpoints.Count - 1)
-                Checkpoints.RemoveAt(Checkpoints.Count - 1)
-                DeleteFolderQuietly(oldest.RunFolder)
-            End While
+            TrimCheckpoints()
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
             RaisePanelTabChanged()
             RefreshCheckpointSources()
         End Sub
+
+        ''' <summary>Raeumt die Liste nach einem neuen Eintrag auf: eine von selbst gerechnete Vorschau
+        ''' ersetzt die vorige solche, ueber <see cref="CheckpointLimit"/> hinaus faellt der aelteste
+        ''' entbehrliche Stand.</summary>
+        Private Sub TrimCheckpoints()
+            If Checkpoints(0).IsAutomatic Then
+                For Each old In Checkpoints.Skip(1).Where(Function(c) c.IsAutomatic AndAlso IsCheckpointExpendable(c)).ToList()
+                    RemoveCheckpoint(old)
+                Next
+            End If
+            While Checkpoints.Count > CheckpointLimit
+                Dim oldest = Checkpoints.LastOrDefault(Function(c) IsCheckpointExpendable(c))
+                If oldest Is Nothing Then Return
+                RemoveCheckpoint(oldest)
+            End While
+        End Sub
+
+        Private Sub RemoveCheckpoint(checkpoint As MergeCheckpoint)
+            Checkpoints.Remove(checkpoint)
+            DeleteFolderQuietly(checkpoint.RunFolder)
+        End Sub
+
+        ''' <summary>Darf dieser Zwischenstand still aus der Liste fallen? Nicht der gezeigte, kein voller,
+        ''' der nirgends gespeichert ist, und keine Pinselquelle, die gerade gewaehlt ist, eine Maske
+        ''' traegt oder in einem anderen Zwischenstand gemalt wurde.</summary>
+        Private Function IsCheckpointExpendable(checkpoint As MergeCheckpoint) As Boolean
+            If checkpoint Is _currentCheckpoint Then Return False
+            If Not checkpoint.IsPreview AndAlso Not checkpoint.IsSaved Then Return False
+            If checkpoint.HasSourceMask OrElse (_selectedRow IsNot Nothing AndAlso _selectedRow.ResultSource Is checkpoint) Then Return False
+            Return Not Checkpoints.Any(Function(c) c IsNot checkpoint AndAlso c.Masks.ContainsKey(checkpoint.WorkResultPath))
+        End Function
+
+        ''' <summary>Steht irgendwo in der Liste ein volles Ergebnis, das nicht gespeichert ist?</summary>
+        Public ReadOnly Property HasUnsavedCheckpoint As Boolean
+            Get
+                Return Checkpoints.Any(Function(c) Not c.IsPreview AndAlso Not c.IsSaved)
+            End Get
+        End Property
 
         ''' <summary>Waehlt einen Zwischenstand als Pinselquelle: seine Maske wird bedient wie die einer
         ''' Aufnahme, links steht sein Ergebnis. Nur mit derselben Bezugsaufnahme wie der naechste Lauf.</summary>
@@ -4447,12 +4657,9 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(HasAnyMask))
         End Sub
 
-        ''' <summary>Holt einen Zwischenstand zurueck: sein Ergebnis steht wieder rechts (Speichern legt
-        ''' dann genau dieses ab), dazu die Masken, ausgeschlossenen Aufnahmen, Bezugsaufnahme und das
-        ''' Verfahren, mit denen er entstand, so dass ein neuer Lauf dort weitermacht.</summary>
-        Public Sub RestoreCheckpoint(checkpoint As MergeCheckpoint)
-            If checkpoint Is Nothing OrElse _isRunning OrElse Not Checkpoints.Contains(checkpoint) Then Return
-            _masksEditedSinceCheckpoint = False
+        ''' <summary>Stellt das Ergebnis eines Zwischenstands samt Karten und Zuschnitt nach rechts, ohne
+        ''' Masken, Aufnahmen und Einstellungen anzufassen.</summary>
+        Private Sub ShowCheckpointResult(checkpoint As MergeCheckpoint)
             _lastHdr = checkpoint.LastHdr
             _lastStack = checkpoint.LastStack
             RaiseDifferenceState()
@@ -4471,6 +4678,29 @@ Namespace ViewModels
             HasUnsavedResult = Not checkpoint.IsSaved
             Me.RaisePropertyChanged(NameOf(HasOriginMap))
             Me.RaisePropertyChanged(NameOf(HasPaintedOrigin))
+            Dim stackFrames = checkpoint.LastStack?.Result?.Frames
+            Dim hdrFrames = checkpoint.LastHdr?.Result?.Frames
+            If stackFrames IsNot Nothing Then
+                MarkAlignment(stackFrames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
+            ElseIf hdrFrames IsNot Nothing Then
+                MarkAlignment(hdrFrames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
+            End If
+            _cropRect = checkpoint.CropRect
+            RaiseCropChanged()
+            For Each other In Checkpoints
+                other.IsCurrent = other Is checkpoint
+            Next
+            _currentCheckpoint = checkpoint
+        End Sub
+
+        ''' <summary>Holt einen Zwischenstand zurueck: sein Ergebnis steht wieder rechts (Speichern legt
+        ''' dann genau dieses ab), dazu die Masken, ausgeschlossenen Aufnahmen, Bezugsaufnahme und alle
+        ''' Einstellungen, mit denen er entstand, so dass ein neuer Lauf dort weitermacht.</summary>
+        Public Sub RestoreCheckpoint(checkpoint As MergeCheckpoint)
+            If checkpoint Is Nothing OrElse _isRunning OrElse _isSaving OrElse Not Checkpoints.Contains(checkpoint) Then Return
+            CancelScheduledPreview()
+            _masksEditedSinceCheckpoint = False
+            ShowCheckpointResult(checkpoint)
             For Each row In Rows
                 row.SetIncludedQuietly(checkpoint.Included.Contains(row.Source.Path))
                 Dim mask As MergeShotMask = Nothing
@@ -4519,8 +4749,19 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GhostBasePath))
             Me.RaisePropertyChanged(NameOf(GhostBaseIndex))
             Me.RaisePropertyChanged(NameOf(IsGhostBaseVisible))
-            _cropRect = checkpoint.CropRect
+            _cropToCommon = checkpoint.CropToCommon
+            Me.RaisePropertyChanged(NameOf(CropToCommon))
+            If Not _cropToCommon AndAlso _stageTool = MergeStageTool.Crop Then StageTool = MergeStageTool.None
             RaiseCropChanged()
+            _autoStartRecipe = checkpoint.AutoStartRecipe
+            Me.RaisePropertyChanged(NameOf(AutoStartRecipe))
+            _denoiseMode = If(String.IsNullOrEmpty(checkpoint.DenoiseMode), _denoiseMode, checkpoint.DenoiseMode)
+            If _denoiseMode <> MainWindowViewModel.BatchDenoiseOff Then _denoiseOnMode = _denoiseMode
+            _denoiseStrength = checkpoint.DenoiseStrength
+            _denoiseGrain = checkpoint.DenoiseGrain
+            Me.RaisePropertyChanged(NameOf(DialogBatchDenoiseStrength))
+            Me.RaisePropertyChanged(NameOf(DialogBatchDenoiseGrain))
+            OnDenoiseChanged()
             ' Der Bereich, mit dem dieser Stand ausgerichtet wurde; ohne MarkResultOutdated wie oben.
             _alignmentRegion = checkpoint.AlignmentRegion
             RaiseAlignmentRegionChanged()
@@ -4530,10 +4771,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(HaloProtection))
             Me.RaisePropertyChanged(NameOf(HaloRadius))
             Me.RaisePropertyChanged(NameOf(SmoothFeaturelessPercent))
-            For Each other In Checkpoints
-                other.IsCurrent = other Is checkpoint
-            Next
-            _currentCheckpoint = checkpoint
+            IsResultOutdated = False
             Me.RaisePropertyChanged(NameOf(IncludedCountText))
             Me.RaisePropertyChanged(NameOf(HasAnyMask))
             Me.RaisePropertyChanged(NameOf(CanMerge))
@@ -4687,7 +4925,11 @@ Namespace ViewModels
         Private ReadOnly _fullStack As New Dictionary(Of String, FocusStackPair)(StringComparer.Ordinal)
 
         Private _isPreviewResult As Boolean
+        ''' <summary>Die geplante Vorschau, die noch auf ihre Wartezeit wartet; Nothing ohne.</summary>
         Private _previewRefresh As CancellationTokenSource
+        ''' <summary>Waehrend eines Laufs, eines Speicherns oder eines Zugs in der Maske haette eine
+        ''' Vorschau beginnen sollen; sie wird danach geplant.</summary>
+        Private _previewWanted As Boolean
 
         ''' <summary>Das Ergebnis rechts ist eine Vorschau in kleiner Groesse; Speichern braucht den
         ''' vollen Lauf.</summary>
@@ -4848,19 +5090,48 @@ Namespace ViewModels
 
         ''' <summary>Nach Ausschliessen oder neuer Bezugsaufnahme: liegt schon ein Ergebnis vor und sind
         ''' alle verkleinerten Aufnahmen da, rechnet die Vorschau kurz danach von selbst neu (ohne Decode,
-        ''' Ausrichtungen aus dem vollen Lauf). Sonst bleibt es beim Knopf.</summary>
+        ''' Ausrichtungen aus dem vollen Lauf). Sonst bleibt es beim Knopf. Waehrend eines Laufs, eines
+        ''' Speicherns oder eines Zugs in der Maske merkt sie sich nur, dass danach zu rechnen ist.</summary>
         Private Async Sub SchedulePreviewRefresh()
             Try
-                _previewRefresh?.Cancel()
-                If Not HasResult OrElse _isRunning OrElse Not CanMerge OrElse Not HasAllPreviewFrames() Then Return
+                CancelScheduledPreview()
+                If _isRunning OrElse _isSaving OrElse IsMaskDragActive Then
+                    _previewWanted = True
+                    Return
+                End If
+                _previewWanted = False
+                If Not HasResult OrElse Not CanMerge OrElse Not HasAllPreviewFrames() Then Return
                 Dim token As New CancellationTokenSource()
                 _previewRefresh = token
                 Await Task.Delay(300)
-                If token.IsCancellationRequested OrElse _isRunning OrElse Not CanMerge Then Return
-                Await RunAsync(preview:=True)
+                If token.IsCancellationRequested Then Return
+                _previewRefresh = Nothing
+                If Not CanMerge Then Return
+                Await RunAsync(preview:=True, automatic:=True)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Merge.PreviewRefresh", ex)
             End Try
+        End Sub
+
+        ''' <summary>Nimmt eine geplante Vorschau zurueck, die noch nicht rechnet. True, wenn es eine gab.</summary>
+        Private Function CancelScheduledPreview() As Boolean
+            Dim scheduled = _previewRefresh
+            _previewRefresh = Nothing
+            scheduled?.Cancel()
+            Return scheduled IsNot Nothing
+        End Function
+
+        ''' <summary>Laeuft gerade ein Zug in der Maske (Strich, Form, Griff eines Verlaufs)?</summary>
+        Private ReadOnly Property IsMaskDragActive As Boolean
+            Get
+                Return _strokeIndex >= 0 OrElse _shapeStart.HasValue OrElse _gradientHandle >= 0
+            End Get
+        End Property
+
+        ''' <summary>Beginn eines Zugs in der Maske: eine geplante Vorschau rechnete mit dem halben Strich
+        ''' und naehme dem Zug das Bild weg. Sie kommt nach dem Loslassen.</summary>
+        Private Sub HoldPreviewForDrag()
+            If CancelScheduledPreview() Then _previewWanted = True
         End Sub
 
         Private Sub OnIncludedChanged(row As MergeShotRow)
@@ -5704,8 +5975,19 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Verwirft alles der Sitzung: das gezeigte Ergebnis, alle Zwischenstaende samt ihren
-        ''' Dateien und den Zwischenordner (beim Laden neuer Aufnahmen und beim Verlassen).</summary>
+        ''' Dateien und den Zwischenordner (beim Laden neuer Aufnahmen und beim Verlassen). Was noch
+        ''' laeuft (Lauf, geplante Vorschau, Laden), gilt danach nicht mehr und aendert nichts.</summary>
         Private Sub DiscardAll()
+            Interlocked.Increment(_loadGeneration)
+            CancelRun()
+            CancelScheduledPreview()
+            _previewWanted = False
+            _strokeIndex = -1
+            _strokeRow = Nothing
+            _shapeStart = Nothing
+            _shapeRow = Nothing
+            _gradientHandle = MaskGradientHandles.NoHandle
+            _gradientRow = Nothing
             _masksEditedSinceCheckpoint = False
             DiscardResult()
             Checkpoints.Clear()
@@ -5725,9 +6007,9 @@ Namespace ViewModels
         ''' <summary>Der Anfang des Namens jedes Zwischenordners im Temp-Ordner.</summary>
         Friend Const WorkFolderPrefix As String = "ferrumpix-merge-"
 
-        ''' <summary>Beim Schliessen des Fensters: einen Lauf abbrechen und den Zwischenordner still
-        ''' loeschen, auch mit ungespeichertem Ergebnis (das Fenster hat dann schon gefragt oder es gab
-        ''' nichts zu fragen).</summary>
+        ''' <summary>Wenn das Fenster zu ist: einen Lauf abbrechen und den Zwischenordner loeschen. Die
+        ''' Rueckfrage stellt vorher das Fenster (MainWindow, ueber <see cref="ConfirmLeaveAsync"/>); hier
+        ''' bleibt nur etwas uebrig, wenn das System die Anwendung ohne Rueckfrage beendet.</summary>
         Public Sub ReleaseWorkFolder()
             CancelRun()
             Checkpoints.Clear()
@@ -5779,19 +6061,39 @@ Namespace ViewModels
 
         ''' <summary>Legt das gerechnete Ergebnis atomar neben die erste Aufnahme (Name erst jetzt
         ''' gewaehlt, ein belegter wird nummeriert), uebernimmt Stichwoerter, Personen und Rezept der
-        ''' Quellen und laesst die Galerie den Ordner neu lesen. Gibt den Pfad zurueck, leer bei Fehler.</summary>
-        Public Async Function SaveAsync() As Task(Of String)
-            If Not CanSave Then Return ""
+        ''' Quellen und laesst die Galerie den Ordner neu lesen. Gibt den Pfad zurueck, leer bei Fehler.
+        ''' Gespeichert ist danach der Zwischenstand, der beim Druecken rechts stand.</summary>
+        Public Function SaveAsync() As Task(Of String)
+            If Not CanSave Then Return Task.FromResult("")
+            _saveTask = SaveCurrentAsync()
+            Return _saveTask
+        End Function
+
+        Private Async Function SaveCurrentAsync() As Task(Of String)
+            Dim generation = _loadGeneration
+            If CancelScheduledPreview() Then _previewWanted = True
+            IsSaving = True
+            Try
+                Return Await SaveCheckpointAsync(_currentCheckpoint)
+            Finally
+                IsSaving = False
+                If _previewWanted AndAlso generation = _loadGeneration Then SchedulePreviewRefresh()
+            End Try
+        End Function
+
+        Private Async Function SaveCheckpointAsync(checkpoint As MergeCheckpoint) As Task(Of String)
             Dim source = _workResultPath
             Dim focusStack = IsFocusStack
             Dim target = HdrMergeService.TargetPathFor(_firstSource, FileSuffix, ResultExtension)
             Dim paths = _paths.ToList()
-            Dim start = If(focusStack, _lastStack?.StartRecipe, _lastHdr?.StartRecipe)
+            Dim lastStack = _lastStack
+            Dim lastHdr = _lastHdr
+            Dim start = If(focusStack, lastStack?.StartRecipe, lastHdr?.StartRecipe)
             Dim width = _resultPixelWidth
             Dim height = _resultPixelHeight
             Dim crop = CropPixelRect()
             ' Der Arbeitsstand (Stufe V5) kommt im selben atomaren Schreiben in die Datei.
-            Dim session = BuildSession(_currentCheckpoint, target)
+            Dim session = BuildSession(checkpoint, target)
             Dim withSession = False
             Dim written = Await Task.Run(Function()
                                              Dim patch = If(session Is Nothing, Nothing, MergeSessionFile.PreparePatch(source, session))
@@ -5807,15 +6109,15 @@ Namespace ViewModels
                 Return ""
             End If
             SavedPath = target
-            HasUnsavedResult = False
-            If _currentCheckpoint IsNot Nothing Then _currentCheckpoint.SavedPath = target
+            If checkpoint IsNot Nothing Then checkpoint.SavedPath = target
+            If checkpoint Is _currentCheckpoint Then HasUnsavedResult = False
             Dim message As String
             If focusStack Then
-                Dim outcome = If(_lastStack, New FocusStackOutcome())
+                Dim outcome = If(lastStack, New FocusStackOutcome())
                 outcome.TargetPath = target
                 message = FocusStackResultText(outcome)
             Else
-                Dim outcome = If(_lastHdr, New HdrMergeOutcome())
+                Dim outcome = If(lastHdr, New HdrMergeOutcome())
                 outcome.TargetPath = target
                 message = HdrResultText(outcome)
             End If
@@ -5839,8 +6141,9 @@ Namespace ViewModels
 
         ''' <summary>Gibt die eingeschlossenen Aufnahmen so gelegt wie im letzten vollen Lauf als Ebenen aus
         ''' (<see cref="MergeLayerExport"/>), mit dem Zuschnitt, neben die erste Aufnahme mit dem Zusatz
-        ''' "-layers". Laeuft in der Warteschlange der Arbeitsflaeche; RAW gehen einzeln durch die Schleuse.
-        ''' Gibt den Pfad zurueck, leer bei Fehler.</summary>
+        ''' "-layers" (Name erst, wenn die Ausgabe an der Reihe ist). Laeuft als Auftrag der Arbeitsflaeche
+        ''' wie das Zusammenfuegen: in der Warteschlange, mit Anzeige und Abbrechen; RAW gehen einzeln
+        ''' durch die Schleuse. Gibt den Pfad zurueck, leer bei Fehler oder Abbruch.</summary>
         Public Async Function ExportLayersAsync(format As MergeLayerFormat) As Task(Of String)
             If Not CanExportLayers Then Return ""
             Dim images = IsImageSeries
@@ -5855,22 +6158,53 @@ Namespace ViewModels
                     .Mask = row.MaskForRun()})
             Next
             If shots.Count = 0 Then Return ""
-            Dim target = HdrMergeService.TargetPathFor(_firstSource, FileSuffix & "-layers", If(format = MergeLayerFormat.Tiff, ".tif", ".psd"))
+            Dim firstSource = _firstSource
+            Dim suffix = FileSuffix & "-layers"
+            Dim target = ""
             Dim source = _workResultPath
             Dim start = If(IsFocusStack, _lastStack?.StartRecipe, _lastHdr?.StartRecipe)
             Dim width = _resultPixelWidth, height = _resultPixelHeight
             Dim crop = CropPixelRect()
             Dim withResult = _exportResultLayer
             Dim resultName = IO.Path.GetFileNameWithoutExtension(HdrMergeService.TargetPathFor(_firstSource, FileSuffix, ResultExtension))
-            StatusText = LocalizationService.T("Ebenen werden ausgegeben")
-            Await _mergeQueue.WaitAsync()
+            Dim generation = _loadGeneration
+            If CancelScheduledPreview() Then _previewWanted = True
+            StatusText = ""
             Dim written As Boolean
-            Try
-                written = Await Task.Run(Function() MergeLayerExport.Export(target, format, shots, source, start, images, width, height,
-                                                                            crop, withResult, resultName, CancellationToken.None))
-            Finally
-                _mergeQueue.Release()
-            End Try
+            Dim cancelled As Boolean
+            Using cancel As New CancellationTokenSource()
+                _cancel = cancel
+                IsExportingLayers = True
+                IsRunning = True
+                ProgressPercent = 0
+                ProgressText = LocalizationService.T("Ebenen werden ausgegeben")
+                Dim entered = False
+                Try
+                    Await _mergeQueue.WaitAsync(cancel.Token)
+                    entered = True
+                    target = HdrMergeService.TargetPathFor(firstSource, suffix, If(format = MergeLayerFormat.Tiff, ".tif", ".psd"))
+                    written = Await Task.Run(Function() MergeLayerExport.Export(target, format, shots, source, start, images, width, height,
+                                                                                crop, withResult, resultName, cancel.Token))
+                Catch ex As OperationCanceledException
+                Finally
+                    cancelled = cancel.IsCancellationRequested AndAlso Not written
+                    If entered Then _mergeQueue.Release()
+                    _cancel = Nothing
+                    ProgressText = ""
+                    IsRunning = False
+                    IsExportingLayers = False
+                    If _previewWanted AndAlso generation = _loadGeneration Then SchedulePreviewRefresh()
+                End Try
+            End Using
+            If generation <> _loadGeneration Then
+                If written Then _mainVm?.Gallery?.SyncFolderAfterMerge(If(IO.Path.GetDirectoryName(target), ""),
+                                                                      String.Format(LocalizationService.T("Ebenen ausgegeben: {0}"), IO.Path.GetFileName(target)))
+                Return If(written, target, "")
+            End If
+            If cancelled Then
+                StatusText = LocalizationService.T("Abgebrochen.")
+                Return ""
+            End If
             If Not written Then
                 StatusText = LocalizationService.T("Die Ebenen konnten nicht ausgegeben werden.")
                 Return ""
@@ -5900,13 +6234,17 @@ Namespace ViewModels
             End Try
         End Sub
 
-        ''' <summary>Fragt vor dem Verlassen nach, wenn ein Lauf noch rechnet oder ein Ergebnis nicht
-        ''' gespeichert ist; bricht den Lauf dann ab und verwirft das Ergebnis. True, wenn verlassen
-        ''' werden darf.</summary>
+        ''' <summary>Holt einen Zwischenstand zurueck und fragt vorher, wenn Masken bearbeitet sind, die in
+        ''' keinem Zwischenstand stecken.</summary>
         Private Async Function RestoreCheckpointAskingAsync(checkpoint As MergeCheckpoint) As Task
-            If checkpoint Is Nothing OrElse _isRunning OrElse Not Checkpoints.Contains(checkpoint) Then Return
-            If Not Await ConfirmDiscardMaskEditsAsync() Then Return
-            RestoreCheckpoint(checkpoint)
+            If checkpoint Is Nothing OrElse _isRunning OrElse _isSaving OrElse Not Checkpoints.Contains(checkpoint) Then Return
+            ' Unter der offenen Frage darf keine geplante Vorschau zu rechnen beginnen.
+            Dim scheduled = CancelScheduledPreview()
+            If Await ConfirmDiscardMaskEditsAsync() Then
+                RestoreCheckpoint(checkpoint)
+            ElseIf scheduled Then
+                SchedulePreviewRefresh()
+            End If
         End Function
 
         ''' <summary>Fragt, ob Maskenaenderungen, die in keinem Zwischenstand stecken, verworfen werden duerfen.
@@ -5918,25 +6256,54 @@ Namespace ViewModels
                 "Verwerfen", "Abbrechen")
         End Function
 
+        ''' <summary>Gibt es etwas, das beim Verlassen verloren ginge oder noch laeuft? Dann fragt
+        ''' <see cref="ConfirmLeaveAsync"/>.</summary>
+        Public ReadOnly Property NeedsLeaveConfirmation As Boolean
+            Get
+                Return _isRunning OrElse _isSaving OrElse _hasUnsavedResult OrElse HasUnsavedCheckpoint OrElse _masksEditedSinceCheckpoint
+            End Get
+        End Property
+
+        ''' <summary>Fragt vor dem Verlassen (und dem Schliessen des Fensters) nach, wenn noch etwas
+        ''' laeuft, irgendein volles Ergebnis der Liste nicht gespeichert ist oder Masken in keinem
+        ''' Zwischenstand stecken; bricht einen Lauf dann ab und verwirft alles. Ein laufendes Speichern
+        ''' wird abgewartet, nicht abgebrochen. True, wenn verlassen werden darf.</summary>
         Public Async Function ConfirmLeaveAsync() As Task(Of Boolean)
-            If _isRunning Then
-                If _mainVm IsNot Nothing AndAlso
-                   Not Await _mainVm.ShowConfirmAsync(Title, LocalizationService.T("Das Zusammenfügen läuft noch. Abbrechen und die Ansicht verlassen?"),
-                                                      "Abbrechen und verlassen", "Weiterrechnen") Then
-                    Return False
-                End If
-                CancelRun()
-            ElseIf _hasUnsavedResult Then
-                If _mainVm IsNot Nothing AndAlso
-                   Not Await _mainVm.ShowConfirmAsync(Title, LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
-                                                      "Verwerfen", "Abbrechen") Then
-                    Return False
-                End If
-            ElseIf Not Await ConfirmDiscardMaskEditsAsync() Then
+            Dim scheduled = CancelScheduledPreview()
+            If Not Await AskLeaveAsync() Then
+                If scheduled Then SchedulePreviewRefresh()
                 Return False
             End If
             DiscardAll()
             Return True
+        End Function
+
+        Private Async Function AskLeaveAsync() As Task(Of Boolean)
+            If _mainVm Is Nothing Then Return True
+            If _isSaving Then
+                If Not Await _mainVm.ShowConfirmAsync(Title, LocalizationService.T("Das Ergebnis wird noch gespeichert. Danach die Ansicht verlassen?"),
+                                                      "OK", "Abbrechen") Then Return False
+                ' Scheitert es, ist das Ergebnis weiter ungespeichert, und die Frage unten kommt.
+                Await Task.WhenAny(_saveTask)
+            End If
+            Dim abandonsRun = _isRunning AndAlso Not _isExportingLayers
+            If _isRunning AndAlso
+               Not Await _mainVm.ShowConfirmAsync(Title,
+                                                  If(_isExportingLayers,
+                                                     LocalizationService.T("Die Ebenen werden noch ausgegeben. Abbrechen und die Ansicht verlassen?"),
+                                                     LocalizationService.T("Das Zusammenfügen läuft noch. Abbrechen und die Ansicht verlassen?")),
+                                                  "Abbrechen und verlassen", "Weiterrechnen") Then
+                Return False
+            End If
+            If _hasUnsavedResult OrElse HasUnsavedCheckpoint Then
+                ' Ist das gezeigte gespeichert, geht es um ein anderes der Liste; sonst wunderte die Frage.
+                Return Await _mainVm.ShowConfirmAsync(Title,
+                                                      If(_hasUnsavedResult,
+                                                         LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
+                                                         LocalizationService.T("Unter den Zwischenständen ist noch ein volles Ergebnis nicht gespeichert. Verwerfen?")),
+                                                      "Verwerfen", "Abbrechen")
+            End If
+            Return abandonsRun OrElse Await ConfirmDiscardMaskEditsAsync()
         End Function
 
         ' ── Texte, die auch die Pruefungen lesen ──────────────────────────────

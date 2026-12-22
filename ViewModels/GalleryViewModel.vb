@@ -220,6 +220,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(CurrentFolderName))
                 Me.RaisePropertyChanged(NameOf(BreadcrumbParent))
                 Me.RaisePropertyChanged(NameOf(HasBreadcrumbParent))
+                Me.RaisePropertyChanged(NameOf(BreadcrumbItems))
                 Me.RaisePropertyChanged(NameOf(CanNavigateParent))
                 If Not String.IsNullOrWhiteSpace(value) AndAlso Directory.Exists(value) Then
                     ' Nur merken; geschrieben wird der Ordner gesammelt beim Schließen der App.
@@ -260,6 +261,34 @@ Namespace ViewModels
         Public ReadOnly Property HasBreadcrumbParent As Boolean
             Get
                 Return Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(BreadcrumbParent)
+            End Get
+        End Property
+
+        ''' <summary>Der Pfad fuer die Fensterleiste, oberste Ebene zuerst, der offene Ordner zuletzt.
+        ''' Ein festgelegter Fotoordner ist die oberste Ebene; die Wurzel "/" bleibt weg. Virtuelle
+        ''' Ziele (Suche, Album) haben nur ihren Namen. Wieviel davon Platz hat, entscheidet
+        ''' BreadcrumbPanel.</summary>
+        Public ReadOnly Property BreadcrumbItems As IReadOnlyList(Of BreadcrumbItem)
+            Get
+                Dim items As New List(Of BreadcrumbItem) From {
+                    New BreadcrumbItem With {.Name = CurrentFolderName, .FullPath = If(_currentFolder, ""), .IsCurrent = True}}
+                If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then
+                    Dim separators = {IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar}
+                    Dim self = _currentFolder.TrimEnd(separators)
+                    Dim parent = If(self = "", Nothing, IO.Path.GetDirectoryName(self))
+                    While Not String.IsNullOrEmpty(parent) AndAlso FolderRoots.Allows(parent)
+                        Dim name = IO.Path.GetFileName(parent.TrimEnd(separators))
+                        ' Ein Laufwerk hat keinen Namen ausser seinem Buchstaben.
+                        If String.IsNullOrEmpty(name) Then name = parent.TrimEnd(separators)
+                        If String.IsNullOrEmpty(name) Then Exit While
+                        items.Insert(0, New BreadcrumbItem With {.Name = name, .FullPath = parent, .OpenCommand = OpenBreadcrumbCommand})
+                        parent = IO.Path.GetDirectoryName(parent)
+                    End While
+                End If
+                For index = 1 To items.Count - 1
+                    items(index).HasSeparator = True
+                Next
+                Return items
             End Get
         End Property
 
@@ -2240,6 +2269,7 @@ Namespace ViewModels
         Public ReadOnly Property NavigateForwardCommand As ICommand
         Public ReadOnly Property NavigateUpCommand As ICommand
         Public ReadOnly Property NavigateParentCommand As ICommand
+        Public ReadOnly Property OpenBreadcrumbCommand As ICommand
         Public ReadOnly Property NavigatePicturesCommand As ICommand
         Public ReadOnly Property SetSortCommand As ICommand
         Public ReadOnly Property SetSortDirectionCommand As ICommand
@@ -2693,6 +2723,7 @@ Namespace ViewModels
             ' in den vorigen Ordner.
             NavigateForwardCommand = ReactiveCommand.Create(Sub() If Not TryCloseStackFocusInstead() Then NavigateForward())
             NavigateUpCommand = ReactiveCommand.Create(Sub() If Not TryCloseStackFocusInstead() Then NavigateBack())
+            OpenBreadcrumbCommand = ReactiveCommand.Create(Of String)(AddressOf NavigateToFolder)
             NavigateParentCommand = ReactiveCommand.Create(Sub() If Not TryCloseStackFocusInstead() Then NavigateToParent())
             NavigatePicturesCommand = ReactiveCommand.Create(Sub() If Not TryCloseStackFocusInstead() Then NavigateToPicturesFolder())
             SetSortCommand = ReactiveCommand.Create(Of String)(Sub(m) SortMode = m)
@@ -5025,7 +5056,7 @@ Namespace ViewModels
                     ' Leer ist nicht gleich kaputt: liegt eine Begruendung vor, gehoert SIE dorthin,
                     ' sonst sieht ein Serverfehler aus wie ein leeres Album.
                     Dim serverError = NextcloudService.LastError
-                    StatusText = If(String.IsNullOrEmpty(serverError), $"0 {LocalizationService.T("Bilder")}  •  {name}", serverError)
+                    StatusText = If(String.IsNullOrEmpty(serverError), $"0 {LocalizationService.T("Bilder")}", serverError)
                     Return
                 End If
                 ' Die Gesamtzahl steht schon in der Tagesliste - damit kann der Fortschritt sagen,
@@ -5081,7 +5112,7 @@ Namespace ViewModels
                 End If
 
                 FilterAndSort()
-                StatusText = $"{total} {LocalizationService.T("Bilder")}  •  {name}"
+                StatusText = $"{total} {LocalizationService.T("Bilder")}"
             Catch ex As Exception
                 StatusText = ex.Message
             Finally
@@ -8436,7 +8467,7 @@ Namespace ViewModels
                     FlushPendingFilterAndSort()
                     CleanupSearchListResults(node, foundThisRun, stillExisting)
                     MarkItemsInMissingFolders()
-                    StatusText = $"{foundCount:N0} {LocalizationService.T("Bilder")}  •  {CurrentFolderName}"
+                    StatusText = $"{foundCount:N0} {LocalizationService.T("Bilder")}"
                 End If
             Catch ex As OperationCanceledException
             Catch ex As Exception
@@ -9821,6 +9852,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CurrentFolderName))
             Me.RaisePropertyChanged(NameOf(BreadcrumbParent))
             Me.RaisePropertyChanged(NameOf(HasBreadcrumbParent))
+            Me.RaisePropertyChanged(NameOf(BreadcrumbItems))
             Me.RaisePropertyChanged(NameOf(CanNavigateParent))
             Me.RaisePropertyChanged(NameOf(CanNavigateBack))
             Me.RaisePropertyChanged(NameOf(CanNavigateForward))
@@ -10095,6 +10127,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CurrentFolderName))
             Me.RaisePropertyChanged(NameOf(BreadcrumbParent))
             Me.RaisePropertyChanged(NameOf(HasBreadcrumbParent))
+            Me.RaisePropertyChanged(NameOf(BreadcrumbItems))
             Me.RaisePropertyChanged(NameOf(CanNavigateParent))
         End Sub
 
@@ -12541,10 +12574,12 @@ Namespace ViewModels
                     folderCount += 1
                 End If
             Next
+            ' Ohne den Namen des Ordners: der steht schon im Pfad ueber der Galerie, und die Breite
+            ' hier unten fehlte der Zoom-Gruppe.
             If _isVirtualFolder Then
-                StatusText = $"{imageCount} {LocalizationService.T("Bilder")}  •  {CurrentFolderName}"
+                StatusText = $"{imageCount} {LocalizationService.T("Bilder")}"
             Else
-                StatusText = $"{imageCount} {LocalizationService.T("Bilder")}  •  {folderCount} {LocalizationService.T("Ordner")}  •  {CurrentFolderName}"
+                StatusText = $"{imageCount} {LocalizationService.T("Bilder")}  •  {folderCount} {LocalizationService.T("Ordner")}"
             End If
             ' Gemessen ab dem ENDE des Laufs: sonst kaeme bei einem Lauf, der selbst laenger als die
             ' Frist dauert, jeder Stapel wieder sofort dran.
@@ -13154,6 +13189,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanNavigateBack))
             Me.RaisePropertyChanged(NameOf(CanNavigateForward))
             Me.RaisePropertyChanged(NameOf(HasBreadcrumbParent))
+            Me.RaisePropertyChanged(NameOf(BreadcrumbItems))
             Me.RaisePropertyChanged(NameOf(CanNavigateParent))
         End Sub
 
@@ -14754,8 +14790,11 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Die Auswahl links in der Fusszeile, mit der Zahl der Elemente. Leer ohne Auswahl: der
+        ''' Text naehme sonst der Zoom-Gruppe in der Mitte den Platz.</summary>
         Public ReadOnly Property FooterStatusText As String
             Get
+                If Not HasSelection Then Return ""
                 Dim itemCount = If(Items Is Nothing, 0, Items.Count)
                 Dim itemText = If(itemCount = 1,
                                   $"1 {LocalizationService.T("Element")}",
@@ -19134,6 +19173,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(SelectionText))
             Me.RaisePropertyChanged(NameOf(FooterStatusText))
             Me.RaisePropertyChanged(NameOf(CurrentFolderName))
+            Me.RaisePropertyChanged(NameOf(BreadcrumbItems))
             FilterAndSort()
             ' Ein neues Datumsformat kommt ebenfalls hier an, und die Zeile unter der Kachel
             ' zeigt Daten.

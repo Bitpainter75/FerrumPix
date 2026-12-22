@@ -195,6 +195,23 @@ Namespace Services
             End If
         End Sub
 
+        ''' <summary>Die laufende Summe wurde nachtraeglich mit <paramref name="scale"/> gesenkt, wo
+        ''' <paramref name="valid"/> 0 ist (HdrMergeService, Punkte, die bisher jede Aufnahme gesaettigt
+        ''' hatte). Ohne diese Meldung maesse <see cref="Observe"/> den Zuwachs der naechsten Aufnahme gegen
+        ''' die alte Summe, und die dunkelste Aufnahme kaeme dort nie in die Karte.</summary>
+        Friend Sub ScaleObserved(valid As Byte(), scale As Single)
+            For cy = 0 To Height - 1
+                Dim y = Math.Min(SourceHeight - 1, cy * CellSize + CellSize \ 2)
+                For cx = 0 To Width - 1
+                    Dim x = Math.Min(SourceWidth - 1, cx * CellSize + CellSize \ 2)
+                    If valid(y * SourceWidth + x) <> 0 Then Continue For
+                    Dim c = cy * Width + cx
+                    _previous(c) *= scale
+                    _best(c) *= scale
+                Next
+            Next
+        End Sub
+
         ''' <summary>Kantenlaenge der Felder der Auswertung in Punkten des Ergebnisses (Fahrplan Punkt 7).</summary>
         Public Const AnalysisBlock As Integer = 64
 

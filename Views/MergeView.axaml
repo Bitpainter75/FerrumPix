@@ -518,7 +518,7 @@
                             IsVisible="{Binding IsRunning}">
                     <TextBlock Classes="no-translate" Text="{Binding ProgressText}"
                                TextAlignment="Center" TextWrapping="Wrap" />
-                    <ProgressBar Minimum="0" Maximum="100" Height="6"
+                    <ProgressBar Minimum="0" Maximum="100" Height="6" IsIndeterminate="{Binding IsExportingLayers}"
                                  Value="{Binding ProgressPercent}" />
                 </StackPanel>
                 <TextBlock Grid.Row="1" Text="Noch kein Ergebnis. Zusammenfügen rechnet es aus den Aufnahmen."

@@ -95,8 +95,9 @@ Namespace Views
             ' abgebrochen hat, und auf jedem Weg (eigenes X, CMD+Q, ALT+F4, Systemknopf, Beenden aus
             ' Menue, Dock oder Taskleiste). Das Skript wartet danach auf das Ende dieses Prozesses.
             AddHandler Closed, Sub(s, e) SelfUpdateService.LaunchPendingSwap()
-            ' Der Zwischenordner der Arbeitsflaeche zum Zusammenfuegen geht still mit, auch mit
-            ' ungespeichertem Ergebnis (MergeViewModel.ReleaseWorkFolder).
+            ' Der Zwischenordner der Arbeitsflaeche zum Zusammenfuegen geht mit
+            ' (MergeViewModel.ReleaseWorkFolder). Nach ungespeicherten Ergebnissen haben
+            ' HandleWindowClosing und OnCloseClick da schon gefragt.
             AddHandler Closed, Sub(s, e) TryCast(DataContext, MainWindowViewModel)?.Merge?.ReleaseWorkFolder()
             AddHandler PositionChanged, Sub(s, e) OnWindowPlacementChanged()
             AddHandler SizeChanged, Sub(s, e) OnWindowPlacementChanged()
@@ -596,6 +597,14 @@ Namespace Views
             AppSettingsService.SaveMainWindowPlacement(Position.X, Position.Y, Width, Height)
         End Sub
 
+        ''' <summary>Fragt vor dem Schliessen nach dem, was die Arbeitsflaeche zum Zusammenfuegen noch
+        ''' haelt: Lauf, Ebenenausgabe, Speichern, ungespeicherte Ergebnisse, Masken. True ohne solches
+        ''' oder wenn der Nutzer zustimmt.</summary>
+        Private Shared Async Function ConfirmMergeBeforeClosingAsync(vm As MainWindowViewModel) As Task(Of Boolean)
+            If vm?.Merge Is Nothing OrElse Not vm.Merge.NeedsLeaveConfirmation Then Return True
+            Return Await vm.Merge.ConfirmLeaveAsync()
+        End Function
+
         Private Async Sub HandleWindowClosing(sender As Object, e As WindowClosingEventArgs)
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
@@ -642,7 +651,7 @@ Namespace Views
                    vm.Editor.HasUnsavedChanges AndAlso
                    e.CloseReason = WindowCloseReason.WindowClosing Then
                     e.Cancel = True
-                    If Await vm.Editor.ConfirmSaveBeforeLeavingAsync("die Anwendung schließt") Then
+                    If Await vm.Editor.ConfirmSaveBeforeLeavingAsync("die Anwendung schließt") AndAlso Await ConfirmMergeBeforeClosingAsync(vm) Then
                         _allowWindowClose = True
                         Close()
                     End If
@@ -654,7 +663,18 @@ Namespace Views
                    vm.Viewer IsNot Nothing AndAlso
                    e.CloseReason = WindowCloseReason.WindowClosing Then
                     e.Cancel = True
-                    If Await vm.Viewer.ConfirmPendingRotationAsync("die Anwendung schließt") Then
+                    If Await vm.Viewer.ConfirmPendingRotationAsync("die Anwendung schließt") AndAlso Await ConfirmMergeBeforeClosingAsync(vm) Then
+                        _allowWindowClose = True
+                        Close()
+                    End If
+                    Return
+                End If
+
+                ' Die Arbeitsflaeche zum Zusammenfuegen, auch wenn gerade eine andere Ansicht davor steht.
+                If vm?.Merge IsNot Nothing AndAlso vm.Merge.NeedsLeaveConfirmation AndAlso
+                   e.CloseReason = WindowCloseReason.WindowClosing Then
+                    e.Cancel = True
+                    If Await ConfirmMergeBeforeClosingAsync(vm) Then
                         _allowWindowClose = True
                         Close()
                     End If
@@ -1144,6 +1164,7 @@ Namespace Views
                     ElseIf vm.CurrentMode = AppMode.Viewer AndAlso vm.Viewer IsNot Nothing Then
                         If Not Await vm.Viewer.ConfirmPendingRotationAsync("die Anwendung schließt") Then Return
                     End If
+                    If Not Await ConfirmMergeBeforeClosingAsync(vm) Then Return
                 End If
 
                 _allowWindowClose = True
