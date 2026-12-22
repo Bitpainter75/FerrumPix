@@ -6044,6 +6044,19 @@ Namespace ViewModels
             ' Im Umfang "ganzer Katalog" sucht auch das Suchfeld im Katalog und gehoert damit in
             ' denselben Knoten; im Ordner filtert es weiter nur die sichtbare Liste.
             Dim text = If(UsesCatalogTextSearch(), If(_searchText, "").Trim(), "")
+            ' Favoriten sind keine eigene Datenquelle: dort wird nur die bereits sichtbare
+            ' Favoritenliste gefiltert. Alle anderen Bereiche suchen ihren vollständigen Katalog.
+            ' Die drei Listen werden dafuer zu einer Pfadmenge, die ComputeFilteredList anwendet;
+            ' FilterAndSort allein kannte sie nicht, und die Auswahl blieb hier ohne Wirkung.
+            ' VOR der Pruefung auf "nichts gewaehlt": auch das Abwaehlen muss die Liste neu sieben.
+            If SelectedFavoriteNode IsNot Nothing AndAlso IsFavoritesTab Then
+                _catalogTextQuery = ""
+                _favoriteButtonFilterPaths = BuildFavoriteButtonFilterPaths(tags, people, places)
+                If _favoriteButtonFilterPaths Is Nothing Then ReturnToFilterOrigin(navigate:=False)
+                FilterAndSort()
+                Return
+            End If
+            _favoriteButtonFilterPaths = Nothing
             If tags.Count = 0 AndAlso places.Count = 0 AndAlso people.Count = 0 AndAlso text.Length = 0 Then
                 _catalogTextQuery = ""
                 ReturnToFilterOrigin()
@@ -6055,12 +6068,6 @@ Namespace ViewModels
             ' und so bleibt es auch dort, wo es keinen Ordner gibt.
             Dim scopeFolder = If(IsFolderFilterScope(), FilterScopeFolder(), "")
             _catalogTextQuery = text
-            ' Favoriten sind keine eigene Datenquelle: dort wird nur die bereits sichtbare
-            ' Favoritenliste gefiltert. Alle anderen Bereiche suchen ihren vollständigen Katalog.
-            If SelectedFavoriteNode IsNot Nothing AndAlso IsFavoritesTab Then
-                FilterAndSort()
-                Return
-            End If
             Dim source = ActiveFilterSource()
             Dim nameParts = people.Concat(places).Concat(tags).ToList()
             If text.Length > 0 Then nameParts.Add(text)
@@ -6133,6 +6140,7 @@ Namespace ViewModels
             ' Katalogsuche daraus zuerst vergessen: sonst sieht das Leeren des Felds sie noch und
             ' startet mitten in der Navigation den Rueckweg.
             _catalogTextQuery = ""
+            _favoriteButtonFilterPaths = Nothing
             If Not String.IsNullOrEmpty(_searchText) Then SearchText = ""
             _activeTagFilters = New List(Of String)()
             _activeNextcloudTagIds = New List(Of String)()
@@ -12279,6 +12287,13 @@ Namespace ViewModels
                 ' traegt, dazu KI-Begriffe und Personennamen aus dem Katalog.
                 filtered = filtered.Where(Function(i) MatchesParsedSearchText(parsedSearch, i.FileName,
                                                                               i.SearchText & " " & SearchVocabulary.CatalogWordsFor(i.FilePath, allowSingleLookups:=False)))
+            End If
+
+            ' Stichwort, Person und Ort im Favoriten-Tab (siehe _favoriteButtonFilterPaths). Einmal
+            ' gelesen: ein Lauf im Hintergrund soll mit genau einer Menge sieben.
+            Dim favoriteButtonPaths = _favoriteButtonFilterPaths
+            If favoriteButtonPaths IsNot Nothing Then
+                filtered = filtered.Where(Function(i) PassesFavoriteButtonFilter(i, favoriteButtonPaths))
             End If
 
             If _filterFavorite = "Only" Then

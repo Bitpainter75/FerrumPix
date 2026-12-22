@@ -85,6 +85,10 @@
 
 ### Fixes
 
+- **Keyword, person and place filters in Favorites.** A folder or saved search opened from the
+  Favorites tab now shows only the matching photos when you pick a keyword, person or place, just
+  like in the Folders tab.
+
 - **Sort button in a narrow gallery.** In a narrow window the sort button now hides its name
   together with the filter buttons and keeps only its direction arrow, so the buttons no longer
   run over the search field.
