@@ -73,7 +73,9 @@
   the pictures, with the same alignment and removal of moving parts.
 
 - **Merge to focus stack.** Select a series of raw shots in which the focus moves through the
-  subject, such as a macro series, and choose "Merge to focus stack". FerrumPix lines the shots up,
+  subject, such as a macro series, and choose "Merge to focus stack". If a Canon, OM System, Olympus
+  or Panasonic camera shot the series with its focus or exposure bracketing, a right-click on the
+  series tile is enough to merge it. FerrumPix lines the shots up,
   including the slight change in framing many lenses show while focusing, and blends them into a
   linear DNG that is sharp throughout. Long series of 30 to 50 shots work as well. With "Remove
   ghosts", leaves moving in the wind or other things that moved between the shots appear once, as in

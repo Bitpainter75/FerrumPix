@@ -33,6 +33,39 @@ Namespace ViewModels
             Return sources.OrderBy(Function(i) i.FileName, StringComparer.OrdinalIgnoreCase).ToList()
         End Function
 
+        ''' <summary>Die Reihe der Kamera an der Aufnahme dieser Kachel, wenn die Kachel zu einer Serie
+        ''' gehoert (CameraBracketService liest die MakerNote, einmal je Datei). Serverbilder und Einzelbilder:
+        ''' None.</summary>
+        Friend Shared Function SeriesBracketKind(item As ImageItem) As CameraBracketKind
+            If item Is Nothing OrElse item.IsRemoteAsset OrElse item.Stack Is Nothing OrElse Not item.Stack.IsBurst Then Return CameraBracketKind.None
+            Dim shot = item.Stack.ShotOf(item)
+            Dim primary = If(shot?.Primary, item)
+            If primary.IsRemoteAsset Then Return CameraBracketKind.None
+            Return CameraBracketService.KindOf(primary.FilePath)
+        End Function
+
+        ''' <summary>EINE Kachel einer Serie, deren Aufnahme laut Kamera zu einer Reihe der gesuchten Art
+        ''' gehoert: die zusammenhaengenden Aufnahmen der Serie mit derselben Art um diese herum (beim
+        ''' Paar das fuehrende RAW). Sonst die Auswahl unveraendert. Liest die MakerNote jeder Aufnahme der
+        ''' Serie, deshalb nicht auf dem Oberflaechenfaden rufen.</summary>
+        Friend Shared Function ExpandCameraBracket(selected As IReadOnlyList(Of ImageItem), kind As CameraBracketKind) As IReadOnlyList(Of ImageItem)
+            If selected Is Nothing OrElse selected.Count <> 1 Then Return selected
+            Dim item = selected(0)
+            If SeriesBracketKind(item) <> kind Then Return selected
+            Dim shots = item.Stack.Shots
+            Dim marked = shots.Select(Function(s) Not s.Primary.IsRemoteAsset AndAlso CameraBracketService.KindOf(s.Primary.FilePath) = kind).ToList()
+            Dim index = shots.IndexOf(item.Stack.ShotOf(item))
+            If index < 0 OrElse Not marked(index) Then Return selected
+            Dim first = index, last = index
+            While first > 0 AndAlso marked(first - 1)
+                first -= 1
+            End While
+            While last < shots.Count - 1 AndAlso marked(last + 1)
+                last += 1
+            End While
+            Return shots.Skip(first).Take(last - first + 1).Select(Function(s) s.Primary).ToList()
+        End Function
+
         ''' <summary>Taugt diese Datei als Aufnahme zum Zusammenfuegen: ein Bild, kein Video, eine RAW.</summary>
         Private Shared Function IsMergeableRaw(item As ImageItem) As Boolean
             Return item IsNot Nothing AndAlso item.IsImage AndAlso Not item.IsVideoFile AndAlso
@@ -148,6 +181,13 @@ Namespace ViewModels
         ''' Serverbild liegt nur im Zwischenordner, dann gilt der offene Ordner.</summary>
         Friend Async Function OpenMergeViewAsync(selected As IEnumerable(Of ImageItem), kind As MergeKind) As Task
             Dim focusStack = kind = MergeKind.FocusStack
+            ' Eine Kachel einer Serie, die die Kamera als Reihe markiert hat: deren Aufnahmen.
+            Dim chosen = If(selected, Enumerable.Empty(Of ImageItem)()).ToList()
+            Dim bracketKind = If(focusStack, CameraBracketKind.Focus, CameraBracketKind.Exposure)
+            If chosen.Count = 1 AndAlso Not (Not focusStack AndAlso chosen(0).Stack IsNot Nothing AndAlso chosen(0).Stack.HasExposureBracket) Then
+                Dim single0 = chosen
+                selected = Await Task.Run(Function() ExpandCameraBracket(single0, bracketKind))
+            End If
             Dim items = If(focusStack, FocusStackSources(selected), HdrMergeSources(selected))
             Dim tooFew = If(focusStack,
                             LocalizationService.T("Für einen Fokusstapel müssen mindestens zwei Aufnahmen ausgewählt sein, RAW oder TIFF, JPEG und PNG."),

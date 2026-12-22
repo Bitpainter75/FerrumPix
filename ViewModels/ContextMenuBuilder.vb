@@ -64,10 +64,12 @@ Namespace ViewModels
             ' Kachel einer Serie mit erkannter Belichtungsreihe mit mindestens zwei solchen Aufnahmen;
             ' dann sind diese vorbelegt (GalleryViewModel.HdrMergeSources).
             ' Zu Fokusstapel zusammenfuegen: ab zwei markierten RAWs oder fertigen Bildern (TIFF, JPEG,
-            ' PNG; GalleryViewModel.IsFocusStackCandidate). Fokusreihen erkennt die Galerie nicht als
-            ' Serie, deshalb kein Eintrag an einer einzelnen Kachel.
+            ' PNG; GalleryViewModel.IsFocusStackCandidate), oder EINE Kachel einer Serie, deren Aufnahme die
+            ' Kamera als Fokusreihe markiert hat (MakerNote, CameraBracketService; einmal je Datei gelesen).
+            Dim seriesBracket = If(isSingle AndAlso Not isParentEntry, GalleryViewModel.SeriesBracketKind(first), CameraBracketKind.None)
             Dim showMergeFocus = Not isParentEntry AndAlso
-                                 images.Where(AddressOf GalleryViewModel.IsFocusStackCandidate).Take(2).Count() = 2
+                                 (images.Where(AddressOf GalleryViewModel.IsFocusStackCandidate).Take(2).Count() = 2 OrElse
+                                  seriesBracket = CameraBracketKind.Focus)
             ' Mehrere Reihen zusammenfuegen: ab vier lokalen Aufnahmen, die als Fokusstapel taugen (also
             ' mindestens zwei Reihen zu zwei); RAWs fuer HDR sind darunter. Serverbilder nicht: das
             ' Ergebnis entsteht neben jeder Reihe, und dort liegt bei ihnen nichts.
@@ -76,7 +78,8 @@ Namespace ViewModels
             Dim showMergeHdr = Not isParentEntry AndAlso
                                (GalleryViewModel.HdrMergeSources(images).Take(2).Count() = 2 OrElse
                                 (isSingle AndAlso first?.Stack IsNot Nothing AndAlso first.Stack.HasExposureBracket AndAlso
-                                 GalleryViewModel.HdrMergeSources({first}).Count >= 2))
+                                 GalleryViewModel.HdrMergeSources({first}).Count >= 2) OrElse
+                                seriesBracket = CameraBracketKind.Exposure)
             ' Vergleichen geht ueber den lokalen Weg des Betrachters, und der bekommt DATEIPFADE.
             ' Ein Pseudo-Pfad scheitert dort - geprueft wird deshalb auf JEDE Serverquelle und
             ' nicht nur auf Immich. Vorher boten zwei markierte Nextcloud-Bilder den Eintrag an,
