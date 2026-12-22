@@ -112,6 +112,27 @@
 
   <releases>
 
+    <release version="1.0.2-1" date="2026-12-22">
+      <description>
+        <p>This update brings a tidier interface, moving the content of a selection and better exposure for JPEG photos:</p>
+        <p xml:lang="de">Dieses Update bringt eine aufgeräumtere Oberfläche, das Verschieben von Auswahlinhalten und eine bessere Belichtung für JPEG-Fotos:</p>
+        <ul>
+          <li>Toolbars and footers are slimmer and the same everywhere; Settings and Manage people have their buttons in a bar at the top, and the gallery sidebar picks what it shows with icon buttons.</li>
+          <li xml:lang="de">Leisten oben und unten sind schlanker und überall gleich; Einstellungen und Personen verwalten haben ihre Knöpfe in einer Leiste oben, und die Seitenleiste der Galerie wählt über Knöpfe mit Symbolen, was sie zeigt.</li>
+          <li>In the editor you can drag the content of a selection onto a layer of its own, and the selection follows when you move, resize or rotate it.</li>
+          <li xml:lang="de">Im Editor lässt sich der Inhalt einer Auswahl auf eine eigene Ebene ziehen, und die Auswahl folgt beim Verschieben, Skalieren und Drehen.</li>
+          <li>Exposure on JPEG and other finished pictures brightens the mid tones more naturally and keeps white white, and auto enhance picks the exposure to match. Photos you already edited keep their look.</li>
+          <li xml:lang="de">Die Belichtung bei JPEG und anderen fertigen Bildern hellt die Mitteltöne natürlicher auf und lässt Weiß weiß, und die Automatik wählt die Belichtung passend dazu. Bereits bearbeitete Fotos behalten ihr Aussehen.</li>
+          <li>The color mixer is more compact, the colour strength is shown as colour samples, and the history lists the newest step on top.</li>
+          <li xml:lang="de">Der Farbmischer ist kompakter, die Farbstärke erscheint als Farbproben, und der Verlauf zeigt den neuesten Schritt oben.</li>
+          <li>The catalog can be indexed regularly, and the gallery timeline works with every sort order.</li>
+          <li xml:lang="de">Der Katalog lässt sich regelmäßig einlesen, und die Zeitleiste der Galerie funktioniert mit jeder Sortierung.</li>
+          <li>Fixes: keyword, person and place filters work in Favorites, small liquify brushes work everywhere, selections, crops and layers go down to a single pixel, darktable duplicates stay with their photo, and copying a photo into its own folder no longer risks its edits.</li>
+          <li xml:lang="de">Behoben: Filter nach Stichwort, Person und Ort wirken in den Favoriten, kleine Pinsel beim Verflüssigen wirken überall, Auswahl, Zuschnitt und Ebenen gehen bis auf einen Bildpunkt, Duplikate aus darktable bleiben bei ihrem Foto, und Kopieren in den eigenen Ordner gefährdet keine Bearbeitung mehr.</li>
+        </ul>
+      </description>
+    </release>
+
     <release version="1.0.1-1" date="2026-12-19">
       <description>
         <p>This update shows automatic image tags in your language and brings a few smaller improvements:</p>

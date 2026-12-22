@@ -94,12 +94,6 @@
   Settings, Fullscreen and the home button move into a More menu, so the search
   field keeps its room and no button runs out of the bar, down to the smallest window size.
 
-- **Lock button next to the window buttons.** The lock button in the window bar sits close beside
-  the minimize, maximize and close buttons instead of leaving a wider gap.
-
-- **Sidebar tabs end at the edge.** The last tab in the gallery sidebar ends exactly at the edge of
-  the sidebar instead of one pixel beyond it.
-
 - **Footer buttons sit centered.** Stars, icons, texts and the zoom group in the footers of the
   gallery, viewer and editor now share the same vertical middle, and so does the text in the
   gallery search field. The minus and plus buttons next to the size slider in the gallery now look
