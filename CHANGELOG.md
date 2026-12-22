@@ -93,6 +93,9 @@
   together with the filter buttons and keeps only its direction arrow, so the buttons no longer
   run over the search field.
 
+- **Lock button next to the window buttons.** The lock button in the window bar sits close beside
+  the minimize, maximize and close buttons instead of leaving a wider gap.
+
 - **Footer buttons sit centered.** Stars, icons, texts and the zoom group in the footers of the
   gallery, viewer and editor now share the same vertical middle, and so does the text in the
   gallery search field. The minus and plus buttons next to the size slider in the gallery now look
