@@ -69,27 +69,27 @@
     <screenshot type="default">
       <caption>Gallery view showing the photo catalog</caption>
       <caption xml:lang="de">Galerieansicht des Fotokatalogs</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Gallery_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Gallery_en.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Image viewer with navigation, filmstrip and compare</caption>
       <caption xml:lang="de">Bild-Viewer mit Navigation, Filmstreifen und Vergleich</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Viewer_Compare_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Viewer_Compare_en.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Editor with text and shape overlays</caption>
       <caption xml:lang="de">Editor mit Text- und Formen-Overlays</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Editor_Text_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Editor_Text_en.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Layers inside the editor</caption>
       <caption xml:lang="de">Ebenen im Editor</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Editor_Layer_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Editor_Layer_en.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Adjustment sliders inside the editor</caption>
       <caption xml:lang="de">Anpassungsregler im Editor</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Editor_Color_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Editor_Color_en.jpg</image>
     </screenshot>
   </screenshots>
 
