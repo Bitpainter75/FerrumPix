@@ -15130,8 +15130,8 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>シャープさのないショットを除外</value>
   </data>
-  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
-    <value>差分: 左側に選択したショットと基準ショットの違いを表示します。正確に重なる所は暗いままで、ずれは明るい二重の縁として見えます (D)</value>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_497f75aa" xml:space="preserve">
+    <value>差分: 左側に選択したショットと基準ショットの違いを表示します。正確に重なる所は暗いままで、ずれは明るい二重の縁として見えます (D)。実行による有効な位置合わせが必要です</value>
   </data>
   <data name="Lage_von_Hand_162f722f" xml:space="preserve">
     <value>手動の位置</value>
@@ -15375,5 +15375,8 @@
   </data>
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>色なし。強調は明るさとして残ります</value>
+  </data>
+  <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
+    <value>差分には有効な位置合わせが必要です。先に合成またはプレビューを実行してください。</value>
   </data>
 </root>

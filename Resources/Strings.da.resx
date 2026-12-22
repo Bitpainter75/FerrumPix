@@ -15130,8 +15130,8 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Udelad optagelser uden skarphed</value>
   </data>
-  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
-    <value>Forskel: til venstre forskellen mellem den valgte optagelse og referenceoptagelsen. Hvor den ligger præcist, forbliver det mørkt, en forskydning viser lyse dobbeltkanter (D)</value>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_497f75aa" xml:space="preserve">
+    <value>Forskel: til venstre forskellen mellem den valgte optagelse og referenceoptagelsen. Hvor den ligger præcist, forbliver det mørkt, en forskydning viser lyse dobbeltkanter (D). Kræver en gyldig justering fra en kørsel</value>
   </data>
   <data name="Lage_von_Hand_162f722f" xml:space="preserve">
     <value>Placering i hånden</value>
@@ -15375,5 +15375,8 @@
   </data>
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>Uden farve, fremhævningen forbliver som lysstyrke</value>
+  </data>
+  <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
+    <value>Forskellen kræver en gyldig justering. Kør først Flet eller Forhåndsvisning.</value>
   </data>
 </root>

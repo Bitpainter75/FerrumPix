@@ -15090,8 +15090,8 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Excluir tomas sin nitidez</value>
   </data>
-  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
-    <value>Diferencia: a la izquierda, la diferencia entre la toma elegida y la toma de referencia. Donde coincide exactamente queda oscuro, un desplazamiento muestra bordes dobles claros (D)</value>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_497f75aa" xml:space="preserve">
+    <value>Diferencia: a la izquierda, la diferencia entre la toma elegida y la toma de referencia. Donde coincide exactamente queda oscuro, un desplazamiento muestra bordes dobles claros (D). Necesita una alineación válida de una ejecución</value>
   </data>
   <data name="Lage_von_Hand_162f722f" xml:space="preserve">
     <value>Posición a mano</value>
@@ -15335,5 +15335,8 @@
   </data>
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>Sin color, el resaltado se mantiene como brillo</value>
+  </data>
+  <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
+    <value>La diferencia necesita una alineación válida. Ejecuta primero Combinar o Vista previa.</value>
   </data>
 </root>

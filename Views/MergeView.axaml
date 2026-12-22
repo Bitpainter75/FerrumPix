@@ -267,8 +267,10 @@
                      Bezugsaufnahme; wo die Ausrichtung stimmt, bleibt es dunkel. -->
                 <Button x:Name="MergeToolDifference" Classes="tool-btn-row"
                         HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D)"
+                        ToolTip.Tip="Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D). Braucht eine gültige Ausrichtung aus einem Lauf"
                         Command="{Binding ToggleDifferenceCommand}"
+                        IsEnabled="{Binding CanShowDifference}"
+                        ToolTip.ShowOnDisabled="True"
                         Classes.active="{Binding ShowDifference}">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/exclude.svg"

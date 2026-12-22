@@ -15108,8 +15108,8 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Aufnahmen ohne Schärfe ausschließen</value>
   </data>
-  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
-    <value>Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D)</value>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_497f75aa" xml:space="preserve">
+    <value>Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D). Braucht eine gültige Ausrichtung aus einem Lauf</value>
   </data>
   <data name="Lage_von_Hand_162f722f" xml:space="preserve">
     <value>Lage von Hand</value>
@@ -15353,5 +15353,8 @@
   </data>
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>Ohne Farbe, die Hervorhebung bleibt als Helligkeit</value>
+  </data>
+  <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
+    <value>Die Differenz braucht eine gültige Ausrichtung. Erst Zusammenfügen oder Vorschau rechnen.</value>
   </data>
 </root>

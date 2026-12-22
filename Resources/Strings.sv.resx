@@ -15130,8 +15130,8 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Utelämna bilder utan skärpa</value>
   </data>
-  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
-    <value>Differens: till vänster skillnaden mellan den valda bilden och referensbilden. Där den ligger exakt förblir det mörkt, en förskjutning visar ljusa dubbla kanter (D)</value>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_497f75aa" xml:space="preserve">
+    <value>Differens: till vänster skillnaden mellan den valda bilden och referensbilden. Där den ligger exakt förblir det mörkt, en förskjutning visar ljusa dubbla kanter (D). Kräver en giltig justering från en körning</value>
   </data>
   <data name="Lage_von_Hand_162f722f" xml:space="preserve">
     <value>Läge för hand</value>
@@ -15375,5 +15375,8 @@
   </data>
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>Utan färg, markeringen finns kvar som ljusstyrka</value>
+  </data>
+  <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
+    <value>Differensen kräver en giltig justering. Kör Slå ihop eller Förhandsvisning först.</value>
   </data>
 </root>

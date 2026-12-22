@@ -15088,8 +15088,8 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>排除没有清晰区域的照片</value>
   </data>
-  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
-    <value>差异：左侧显示所选照片与参考照片的差别。对齐准确的地方保持暗色，偏移会显示明亮的双边缘 (D)</value>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_497f75aa" xml:space="preserve">
+    <value>差异：左侧显示所选照片与参考照片的差别。对齐准确的地方保持暗色，偏移会显示明亮的双边缘 (D)。需要一次运行得到的有效对齐</value>
   </data>
   <data name="Lage_von_Hand_162f722f" xml:space="preserve">
     <value>手动位置</value>
@@ -15333,5 +15333,8 @@
   </data>
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>无颜色，突出显示以亮度保留</value>
+  </data>
+  <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
+    <value>差值需要有效的对齐。请先运行合并或预览。</value>
   </data>
 </root>

@@ -589,7 +589,7 @@ Namespace ViewModels
             PreviewCommand = ReactiveCommand.Create(Sub() StartPreview())
             ToggleGhostOverlayCommand = ReactiveCommand.Create(Sub() ShowGhostOverlay = Not ShowGhostOverlay)
             ToggleSaturationCommand = ReactiveCommand.Create(Sub() ShowSaturation = Not ShowSaturation)
-            ToggleDifferenceCommand = ReactiveCommand.Create(Sub() ShowDifference = Not ShowDifference)
+            ToggleDifferenceCommand = ReactiveCommand.Create(AddressOf ToggleDifference)
             ResetAlignmentOffsetCommand = ReactiveCommand.Create(Sub() ResetSelectedOffset())
             TogglePipetteCommand = ReactiveCommand.Create(Sub() IsPipetteActive = Not IsPipetteActive)
             ToggleCropToolCommand = ReactiveCommand.Create(Sub() ToggleCropTool())
@@ -1431,6 +1431,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(CanMerge))
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
+                RaiseDifferenceState()
                 Me.RaisePropertyChanged(NameOf(IsIdle))
                 Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
                 RaiseNudgeChanged()
@@ -1648,6 +1649,7 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_hasUnsavedResult, value)
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
+                RaiseDifferenceState()
             End Set
         End Property
 
@@ -4310,6 +4312,7 @@ Namespace ViewModels
             If checkpoint Is Nothing OrElse _isRunning OrElse Not Checkpoints.Contains(checkpoint) Then Return
             _lastHdr = checkpoint.LastHdr
             _lastStack = checkpoint.LastStack
+            RaiseDifferenceState()
             _workResultPath = checkpoint.WorkResultPath
             _mapPaths = checkpoint.MapPaths.ToList()
             UpdateAnalysis()
@@ -4530,6 +4533,7 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_isPreviewResult, value)
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
+                RaiseDifferenceState()
                 Me.RaisePropertyChanged(NameOf(ResultCaption))
                 Me.RaisePropertyChanged(NameOf(StageCaption))
             End Set
@@ -5092,6 +5096,33 @@ Namespace ViewModels
 
         Public ReadOnly Property ToggleDifferenceCommand As ICommand
 
+        ''' <summary>Gibt es eine gueltige Ausrichtung, gegen die die Differenz die Aufnahme legen kann? Nach
+        ''' einem Lauf ja; nach dem Wiederoeffnen nur, wenn die gespeicherte Ausrichtung noch gilt. Sonst
+        ''' zeigte die Differenz die Aufnahme ungelegt, und jede Aufnahme saehe falsch ausgerichtet aus.</summary>
+        Public ReadOnly Property CanShowDifference As Boolean
+            Get
+                Dim frames = If(IsFocusStack, _lastStack?.Result?.Frames?.Count, _lastHdr?.Result?.Frames?.Count)
+                Return If(frames, 0) > 0
+            End Get
+        End Property
+
+        ''' <summary>Die Differenz ein oder aus (Knopf, Taste D). Ohne gueltige Ausrichtung bleibt sie aus,
+        ''' und die Statuszeile sagt, warum.</summary>
+        Private Sub ToggleDifference()
+            If Not _showDifference AndAlso Not CanShowDifference Then
+                StatusText = LocalizationService.T("Die Differenz braucht eine gültige Ausrichtung. Erst Zusammenfügen oder Vorschau rechnen.")
+                Return
+            End If
+            ShowDifference = Not ShowDifference
+        End Sub
+
+        ''' <summary>Meldet <see cref="CanShowDifference"/> neu und schaltet eine Differenz ab, die keine gueltige
+        ''' Ausrichtung mehr hat.</summary>
+        Private Sub RaiseDifferenceState()
+            Me.RaisePropertyChanged(NameOf(CanShowDifference))
+            If _showDifference AndAlso Not CanShowDifference Then ShowDifference = False
+        End Sub
+
         Public Property ShotDifferenceBitmap As Bitmap
             Get
                 Return _shotDifferenceBitmap
@@ -5424,6 +5455,7 @@ Namespace ViewModels
             IsPreviewResult = False
             _lastHdr = Nothing
             _lastStack = Nothing
+            RaiseDifferenceState()
             _cropRect = Nothing
             RaiseCropChanged()
             For Each row In Rows

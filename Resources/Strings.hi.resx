@@ -15134,8 +15134,8 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>बिना तीक्ष्णता वाले शॉट हटाएँ</value>
   </data>
-  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
-    <value>अंतर: बाईं ओर चुने गए शॉट का संदर्भ शॉट से अंतर। जहाँ वह ठीक बैठता है वहाँ अंधेरा रहता है, खिसकाव चमकीले दोहरे किनारे दिखाता है (D)</value>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_497f75aa" xml:space="preserve">
+    <value>अंतर: बाईं ओर चुने गए शॉट का संदर्भ शॉट से अंतर। जहाँ वह ठीक बैठता है वहाँ अंधेरा रहता है, खिसकाव चमकीले दोहरे किनारे दिखाता है (D). इसके लिए किसी रन से मान्य संरेखण चाहिए</value>
   </data>
   <data name="Lage_von_Hand_162f722f" xml:space="preserve">
     <value>हाथ से स्थिति</value>
@@ -15379,5 +15379,8 @@
   </data>
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>बिना रंग के, हाइलाइट चमक के रूप में बना रहता है</value>
+  </data>
+  <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
+    <value>अंतर के लिए मान्य संरेखण चाहिए। पहले मिलाएँ या पूर्वावलोकन चलाएँ।</value>
   </data>
 </root>

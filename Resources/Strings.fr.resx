@@ -15090,8 +15090,8 @@
   <data name="Aufnahmen_ohne_Sch_rfe_ausschlie_en_232468e0" xml:space="preserve">
     <value>Exclure les prises sans netteté</value>
   </data>
-  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_c0715ff0" xml:space="preserve">
-    <value>Différence : à gauche, l'écart entre la prise choisie et la prise de référence. Là où elle est exactement alignée, tout reste sombre, un décalage montre des doubles bords clairs (D)</value>
+  <data name="Differenz_links_der_Unterschied_der_gew_hlten_Au_497f75aa" xml:space="preserve">
+    <value>Différence : à gauche, l'écart entre la prise choisie et la prise de référence. Là où elle est exactement alignée, tout reste sombre, un décalage montre des doubles bords clairs (D). Nécessite un alignement valide issu d'un calcul</value>
   </data>
   <data name="Lage_von_Hand_162f722f" xml:space="preserve">
     <value>Position à la main</value>
@@ -15335,5 +15335,8 @@
   </data>
   <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
     <value>Sans couleur, la mise en évidence reste sous forme de luminosité</value>
+  </data>
+  <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
+    <value>La différence nécessite un alignement valide. Lancez d'abord Fusionner ou Aperçu.</value>
   </data>
 </root>
