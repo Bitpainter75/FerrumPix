@@ -15597,4 +15597,13 @@
   <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
     <value>Déplacer la prise choisie d'un dixième de pixel</value>
   </data>
+  <data name="Das_Ergebnis_wird_noch_gespeichert_Danach_die_An_6553eb19" xml:space="preserve">
+    <value>Le résultat est encore en cours d'enregistrement. Quitter cette vue ensuite ?</value>
+  </data>
+  <data name="Die_Ebenen_werden_noch_ausgegeben_Abbrechen_und__5587d962" xml:space="preserve">
+    <value>L'export des calques est toujours en cours. L'annuler et quitter cette vue ?</value>
+  </data>
+  <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
+    <value>Parmi les états intermédiaires, un résultat complet n'est pas encore enregistré. L'ignorer ?</value>
+  </data>
 </root>

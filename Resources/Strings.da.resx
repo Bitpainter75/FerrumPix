@@ -15637,4 +15637,13 @@
   <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
     <value>Flyt den valgte optagelse en tiendedel pixel</value>
   </data>
+  <data name="Das_Ergebnis_wird_noch_gespeichert_Danach_die_An_6553eb19" xml:space="preserve">
+    <value>Resultatet gemmes stadig. Forlade visningen bagefter?</value>
+  </data>
+  <data name="Die_Ebenen_werden_noch_ausgegeben_Abbrechen_und__5587d962" xml:space="preserve">
+    <value>Lagene gemmes stadig. Afbryde og forlade visningen?</value>
+  </data>
+  <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
+    <value>Blandt mellemtrinnene er der stadig et fuldt resultat, der ikke er gemt. Kassér?</value>
+  </data>
 </root>

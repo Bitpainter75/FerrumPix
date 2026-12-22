@@ -15597,4 +15597,13 @@
   <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
     <value>Spostare lo scatto scelto di un decimo di pixel</value>
   </data>
+  <data name="Das_Ergebnis_wird_noch_gespeichert_Danach_die_An_6553eb19" xml:space="preserve">
+    <value>Il risultato è ancora in fase di salvataggio. Uscire poi da questa vista?</value>
+  </data>
+  <data name="Die_Ebenen_werden_noch_ausgegeben_Abbrechen_und__5587d962" xml:space="preserve">
+    <value>L'esportazione dei livelli è ancora in corso. Annullarla e uscire da questa vista?</value>
+  </data>
+  <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
+    <value>Tra gli stati intermedi c'è ancora un risultato completo non salvato. Scartarlo?</value>
+  </data>
 </root>

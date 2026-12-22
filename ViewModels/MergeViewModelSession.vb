@@ -16,11 +16,20 @@ Namespace ViewModels
         ''' Lage von Hand, Bereich fuer die Ausrichtung, Einstellungen und die Pinselquellen. Pfade relativ
         ''' zu <paramref name="target"/>. Nothing ohne Zwischenstand.</summary>
         Friend Function BuildSession(checkpoint As MergeCheckpoint, target As String) As MergeSession
+            Return BuildSessionFor(checkpoint, target, _kind, IsImageSeries, _paths, Checkpoints)
+        End Function
+
+        ''' <summary>Wie <see cref="BuildSession"/>, ohne Ansicht: auch jede Reihe eines Auftrags mit
+        ''' mehreren Reihen traegt ihren Arbeitsstand.</summary>
+        ''' <param name="paths">Alle Aufnahmen der Reihe, die erste gibt dem Ergebnis den Namen.</param>
+        ''' <param name="others">Die Zwischenstaende, aus denen Pinselquellen stammen koennen.</param>
+        Private Shared Function BuildSessionFor(checkpoint As MergeCheckpoint, target As String, kind As MergeKind, imageSeries As Boolean,
+                                                paths As IReadOnlyList(Of String), others As IEnumerable(Of MergeCheckpoint)) As MergeSession
             If checkpoint Is Nothing Then Return Nothing
             Dim session As New MergeSession With {
                 .Version = MergeSessionFile.FormatVersion,
-                .Kind = If(_kind = MergeKind.FocusStack, "stack", "hdr"),
-                .ImageSeries = IsImageSeries,
+                .Kind = If(kind = MergeKind.FocusStack, "stack", "hdr"),
+                .ImageSeries = imageSeries,
                 .ResultWidth = checkpoint.Width, .ResultHeight = checkpoint.Height,
                 .Blend = checkpoint.Blend.ToString(),
                 .GhostLevel = checkpoint.GhostLevel.ToString(),
@@ -37,7 +46,7 @@ Namespace ViewModels
                 Dim region = checkpoint.AlignmentRegion
                 session.AlignmentRegion = New MergeSessionRect With {.Left = region.Left, .Top = region.Top, .Right = region.Right, .Bottom = region.Bottom}
             End If
-            For Each path In _paths
+            For Each path In paths
                 Dim source = MergeSessionFile.DescribeSource(path, target)
                 source.Included = checkpoint.Included.Contains(path)
                 Dim offset = MergeAlignmentOffset.Lookup(checkpoint.Offsets, path)
@@ -49,17 +58,17 @@ Namespace ViewModels
                 session.Sources.Add(source)
             Next
             ' Die Pinselquellen: Masken, deren Schluessel keine Aufnahme ist, gehoeren zu frueheren Ergebnissen.
-            Dim known As New HashSet(Of String)(_paths, StringComparer.Ordinal)
+            Dim known As New HashSet(Of String)(paths, StringComparer.Ordinal)
             For Each key In checkpoint.Masks.Keys.Where(Function(k) Not known.Contains(k)).OrderBy(Function(k) k, StringComparer.Ordinal)
                 Dim mask = SessionMask(checkpoint, key)
                 If mask Is Nothing Then Continue For
-                Dim origin = Checkpoints.FirstOrDefault(Function(c) String.Equals(c.WorkResultPath, key, StringComparison.Ordinal))
+                Dim origin = others.FirstOrDefault(Function(c) String.Equals(c.WorkResultPath, key, StringComparison.Ordinal))
                 session.BrushSources.Add(New MergeSessionBrushSource With {.Title = If(origin?.Title, ""), .Mask = mask})
             Next
             ' Karte und gefundene Abbildungen (Fassung 2), Nummern als Stellen in den Quellen.
             Dim indexOf As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
-            For i = 0 To _paths.Count - 1
-                indexOf(_paths(i)) = i
+            For i = 0 To paths.Count - 1
+                indexOf(paths(i)) = i
             Next
             Dim lookup = Function(p As String) As Integer
                              Dim index As Integer
@@ -120,7 +129,9 @@ Namespace ViewModels
             Dim statuses = Await Task.Run(Function() MergeSessionFile.ResolveSources(session, resultPath))
             Dim found = statuses.Where(Function(s) s.FoundPath.Length > 0).Select(Function(s) s.FoundPath).ToList()
             Dim kind = If(String.Equals(session.Kind, "stack", StringComparison.OrdinalIgnoreCase), MergeKind.FocusStack, MergeKind.Hdr)
-            Await LoadAsync(kind, found, If(found.Count > 0, found(0), resultPath))
+            Dim firstName = If(IO.Path.GetFileName(If(session.Sources.FirstOrDefault()?.Path, "")), "")
+            If Not Await LoadAsync(kind, found, FirstSourceBeside(resultPath, firstName, kind)) Then Return
+            Dim generation = _loadGeneration
 
             ' Einstellungen, die der Zwischenstand selbst nicht zurueckholt; vor ihm, damit er zuletzt gilt.
             Dim denoise = If(session.DenoiseMode, "")
@@ -139,7 +150,9 @@ Namespace ViewModels
                 .GhostLevel = ParseEnum(session.GhostLevel, DefaultGhostLevelFor(kind, session.ImageSeries)),
                 .HaloProtection = If(session.HaloProtection, SessionHaloProtectionIfMissing),
                 .HaloRadius = If(session.HaloRadius, DefaultHaloRadius),
-                .SmoothFeaturelessPercent = If(session.SmoothFeaturelessPercent, DefaultSmoothFeaturelessPercent)}
+                .SmoothFeaturelessPercent = If(session.SmoothFeaturelessPercent, DefaultSmoothFeaturelessPercent),
+                .DenoiseMode = _denoiseMode, .DenoiseStrength = _denoiseStrength, .DenoiseGrain = _denoiseGrain,
+                .AutoStartRecipe = _autoStartRecipe, .CropToCommon = _cropToCommon}
             checkpoint.SavedPath = resultPath
             If session.Crop IsNot Nothing Then
                 Dim c = session.Crop
@@ -219,6 +232,8 @@ Namespace ViewModels
                 If checkpoint.MapPaths(i).Length = 0 Then colors(i) = NoSourceColor
             Next
             Dim rendered = Await Task.Run(Function() RenderResultLayers(resultPath, start, map, colors, focusStack))
+            ' Inzwischen verlassen oder eine andere Reihe geladen: dieses Ergebnis gehoert dort nicht hin.
+            If generation <> _loadGeneration Then Return
             checkpoint.ResultBitmap = rendered.Result
             checkpoint.Thumbnail = rendered.Result
             checkpoint.OriginBitmap = rendered.Origin
@@ -245,6 +260,20 @@ Namespace ViewModels
             End If
             SavedPath = resultPath
             StatusText = String.Format(LocalizationService.T("Gespeichertes Ergebnis geöffnet: {0}"), IO.Path.GetFileName(resultPath))
+        End Function
+
+        ''' <summary>Die Quelle, neben der ein neues Ergebnis entsteht, wenn die Arbeitsflaeche aus einem
+        ''' gespeicherten geoeffnet ist: im Ordner des gespeicherten, nicht in dem der Aufnahmen (die
+        ''' koennen verschoben sein oder als geholte Serverbilder nur im Temp-Ordner liegen). Der Stamm
+        ''' kommt aus dem Namen des Ergebnisses ohne Zusatz und Nummer; ein umbenanntes nimmt den der
+        ''' ersten Aufnahme.</summary>
+        Friend Shared Function FirstSourceBeside(resultPath As String, firstName As String, kind As MergeKind) As String
+            Dim folder = If(IO.Path.GetDirectoryName(resultPath), "")
+            Dim suffix = If(kind = MergeKind.FocusStack, FocusStackService.FileSuffix, HdrMergeService.FileSuffix)
+            Dim found = Text.RegularExpressions.Regex.Match(IO.Path.GetFileNameWithoutExtension(resultPath),
+                                                            "^(.+)" & Text.RegularExpressions.Regex.Escape(suffix) & "(_\d+)?$")
+            If found.Success Then Return IO.Path.Combine(folder, found.Groups(1).Value & IO.Path.GetExtension(resultPath))
+            Return IO.Path.Combine(folder, If(String.IsNullOrEmpty(firstName), IO.Path.GetFileName(resultPath), firstName))
         End Function
 
         ''' <summary>Holt Karte und gefundene Abbildungen des gespeicherten Laufs in den Zwischenstand

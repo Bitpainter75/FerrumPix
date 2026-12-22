@@ -1247,13 +1247,13 @@ Namespace ViewModels
             CurrentMode = _previousModeBeforeSettings
         End Sub
 
-        ''' <summary>Oeffnet die Arbeitsflaeche zum Zusammenfuegen mit den Aufnahmen. Steht sie schon
-        ''' offen und haelt ein Ergebnis oder einen Lauf, fragt sie vorher nach.</summary>
+        ''' <summary>Oeffnet die Arbeitsflaeche zum Zusammenfuegen mit den Aufnahmen. Haelt sie noch ein
+        ''' Ergebnis oder einen Lauf (auch verdeckt, etwa hinter den Einstellungen verlassen), fragt sie
+        ''' vorher nach.</summary>
         Friend Async Function OpenMergeAsync(kind As MergeKind, paths As List(Of String), firstSource As String) As Task
             If Merge Is Nothing Then Return
-            If CurrentMode = AppMode.Merge Then
-                If Not Await Merge.ConfirmLeaveAsync() Then Return
-            ElseIf CurrentMode <> AppMode.Settings AndAlso CurrentMode <> AppMode.People Then
+            If Merge.NeedsLeaveConfirmation AndAlso Not Await Merge.ConfirmLeaveAsync() Then Return
+            If CurrentMode <> AppMode.Merge AndAlso CurrentMode <> AppMode.Settings AndAlso CurrentMode <> AppMode.People Then
                 _previousModeBeforeMerge = CurrentMode
             End If
             Await Merge.LoadAsync(kind, paths, firstSource)
@@ -1274,9 +1274,8 @@ Namespace ViewModels
                 End If
                 Return
             End If
-            If CurrentMode = AppMode.Merge Then
-                If Not Await Merge.ConfirmLeaveAsync() Then Return
-            ElseIf CurrentMode <> AppMode.Settings AndAlso CurrentMode <> AppMode.People Then
+            If Merge.NeedsLeaveConfirmation AndAlso Not Await Merge.ConfirmLeaveAsync() Then Return
+            If CurrentMode <> AppMode.Merge AndAlso CurrentMode <> AppMode.Settings AndAlso CurrentMode <> AppMode.People Then
                 _previousModeBeforeMerge = CurrentMode
             End If
             Await Merge.LoadSessionAsync(resultPath, read)

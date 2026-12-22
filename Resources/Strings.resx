@@ -15616,4 +15616,13 @@
   <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
     <value>Move the chosen shot by a tenth of a pixel</value>
   </data>
+  <data name="Das_Ergebnis_wird_noch_gespeichert_Danach_die_An_6553eb19" xml:space="preserve">
+    <value>The result is still being saved. Leave this view afterwards?</value>
+  </data>
+  <data name="Die_Ebenen_werden_noch_ausgegeben_Abbrechen_und__5587d962" xml:space="preserve">
+    <value>The layers are still being exported. Cancel and leave this view?</value>
+  </data>
+  <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
+    <value>One of the intermediate states is a full result that has not been saved yet. Discard it?</value>
+  </data>
 </root>
