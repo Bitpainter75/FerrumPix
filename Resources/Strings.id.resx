@@ -14657,4 +14657,19 @@
   <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
     <value>{0} file sudah ada di tujuan sebagai file yang sama (tautan keras), tidak ada yang dipindahkan.</value>
   </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Warna aksen penuh</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Warna aksen sedikit diredam</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Warna aksen diredam separuh</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Warna aksen sangat diredam</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Tanpa warna, sorotan tetap sebagai kecerahan</value>
+  </data>
 </root>

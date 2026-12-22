@@ -14653,4 +14653,19 @@
   <data name="0_Dateien_liegen_am_Ziel_schon_als_dieselbe_Date_d8d0915d" xml:space="preserve">
     <value>{0} tiedostoa on jo kohteessa samana tiedostona (kova linkki), niistä mitään ei siirretty.</value>
   </data>
+  <data name="Volle_Akzentfarbe_1f7da1b7" xml:space="preserve">
+    <value>Täysi korostusväri</value>
+  </data>
+  <data name="Akzentfarbe_leicht_ged_mpft_4e8b478b" xml:space="preserve">
+    <value>Korostusväri hieman vaimennettu</value>
+  </data>
+  <data name="Akzentfarbe_halb_ged_mpft_adee7980" xml:space="preserve">
+    <value>Korostusväri puoliksi vaimennettu</value>
+  </data>
+  <data name="Akzentfarbe_stark_ged_mpft_7ee632d4" xml:space="preserve">
+    <value>Korostusväri voimakkaasti vaimennettu</value>
+  </data>
+  <data name="Ohne_Farbe_die_Hervorhebung_bleibt_als_Helligkei_cdc2155d" xml:space="preserve">
+    <value>Ilman väriä, korostus säilyy kirkkautena</value>
+  </data>
 </root>

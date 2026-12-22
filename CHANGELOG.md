@@ -19,6 +19,9 @@
   fetches the model the picture needs. In the convert dialog the denoising option now sits at the top,
   as it does in Export To.
 
+- **Colour strength shown as colour samples.** In the setup assistant and in the settings, each
+  strength from 100 % to 0 % shows a bar in your accent color as it will look, so you can pick by eye.
+
 - **Switching the design reacts right away.** Choosing a design in the setup assistant or in the
   settings no longer makes FerrumPix stall for a moment.
 

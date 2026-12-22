@@ -7842,8 +7842,7 @@ Namespace ViewModels
             ' EINMAL hier, nicht an jeder Verwendung: unter dieser Zeile ist "accentColor" die Farbe,
             ' wie sie wirken soll, und alles Abgeleitete (Text.Accent und die vier Akzentpinsel)
             ' erbt die Abschwaechung von selbst. Eine zweite Stelle waere eine, die man vergisst.
-            accentColor = ToHex(WithAccentStrength(Color.Parse(accentColor),
-                                                   AppSettingsService.NormalizeAccentStrength(accentStrength)))
+            accentColor = ToHex(DerivedAccentColor(accentColor, accentStrength))
 
             Select Case themeMode
                 Case "Light"
@@ -8150,6 +8149,15 @@ Namespace ViewModels
             Dim luminance = 0.2126 * toLinear(accent.R) + 0.7152 * toLinear(accent.G) + 0.0722 * toLinear(accent.B)
             Dim contrastWhite = 1.05 / (luminance + 0.05)
             Return If(contrastWhite >= 2.2, Colors.White, Color.Parse("#0B0E11"))
+        End Function
+
+        ''' <summary>Der Akzent, wie er bei dieser Farbstärke wirkt: gewählte Farbe und Stärke
+        ''' normalisiert, dann <see cref="WithAccentStrength"/>. ApplyTheme setzt FP.Accent genau
+        ''' daraus, und die Farbproben der Auswahl (AccentStrengthPicker) rechnen mit derselben
+        ''' Funktion; eine eigene Rechnung dort liefe irgendwann neben dem echten Akzent her.</summary>
+        Friend Shared Function DerivedAccentColor(accentColor As String, accentStrength As Integer) As Color
+            Dim baseColor = Color.Parse(AppSettingsService.NormalizeAccentColor(accentColor))
+            Return WithAccentStrength(baseColor, AppSettingsService.NormalizeAccentStrength(accentStrength))
         End Function
 
         ''' <summary>Nimmt einer Farbe die Farbigkeit, ohne ihre HELLIGKEIT anzutasten. 100 lässt sie,

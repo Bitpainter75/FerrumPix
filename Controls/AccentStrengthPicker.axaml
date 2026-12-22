@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Controls.AccentStrengthPicker">
+    <!-- Die Wahl der Farbstaerke als fuenf Farbproben (Einrichtungsassistent, Seite Darstellung, und
+         Einstellungen, Abschnitt Darstellung). Der Datenkontext ist der SettingsViewModel des Gastes:
+         gebunden wird an SetAccentStrengthCommand, IsAccentStrengthNN und AccentColor. Jede Probe
+         zeigt den Akzent, wie er bei ihrer Stufe wirkt (AccentStrengthBrushConverter, dieselbe
+         Rechnung wie FP.Accent), darunter die Zahl; die gewaehlte traegt den Akzentrahmen. -->
+    <UserControl.Styles>
+        <Style Selector="Button.accent-strength">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="6,6,6,4"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource FP.Text.Secondary}"/>
+        </Style>
+        <!-- Zeiger und Druck wie bei den uebrigen Auswahlknoepfen: die Flaeche hebt sich, der Rahmen
+             bleibt der des Zustands. Fluent malt beides auf den ContentPresenter der Vorlage. -->
+        <Style Selector="Button.accent-strength:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource FP.Bg.Elevated}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource FP.Text.Primary}"/>
+        </Style>
+        <Style Selector="Button.accent-strength:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource FP.Bg.Elevated}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.accent-strength.active">
+            <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource FP.Text.Primary}"/>
+        </Style>
+        <Style Selector="Button.accent-strength.active:pointerover /template/ ContentPresenter, Button.accent-strength.active:pressed /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent}"/>
+        </Style>
+        <Style Selector="Button.accent-strength Border.accent-strength-bar">
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <!-- Die Zahl umbricht statt abgeschnitten zu werden, falls eine Sprache sie laenger schreibt. -->
+        <Style Selector="Button.accent-strength TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="FontSize" Value="{DynamicResource FP.Font.Body}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Fuenf gleich breite Spalten: die Proben teilen sich die Breite des Gastes. -->
+    <UniformGrid x:Name="Items" Rows="1" Columns="5" ColumnSpacing="8">
+        <Button Classes="accent-strength" Classes.active="{Binding IsAccentStrength100}"
+                Command="{Binding SetAccentStrengthCommand}" CommandParameter="100"
+                ToolTip.Tip="Volle Akzentfarbe">
+            <StackPanel Spacing="6">
+                <Border Classes="accent-strength-bar"
+                        Background="{Binding AccentColor, Converter={x:Static ctl:AccentStrengthBrushConverter.Instance}, ConverterParameter=100}"/>
+                <TextBlock Text="100 %"/>
+            </StackPanel>
+        </Button>
+        <Button Classes="accent-strength" Classes.active="{Binding IsAccentStrength75}"
+                Command="{Binding SetAccentStrengthCommand}" CommandParameter="75"
+                ToolTip.Tip="Akzentfarbe leicht gedämpft">
+            <StackPanel Spacing="6">
+                <Border Classes="accent-strength-bar"
+                        Background="{Binding AccentColor, Converter={x:Static ctl:AccentStrengthBrushConverter.Instance}, ConverterParameter=75}"/>
+                <TextBlock Text="75 %"/>
+            </StackPanel>
+        </Button>
+        <Button Classes="accent-strength" Classes.active="{Binding IsAccentStrength50}"
+                Command="{Binding SetAccentStrengthCommand}" CommandParameter="50"
+                ToolTip.Tip="Akzentfarbe halb gedämpft">
+            <StackPanel Spacing="6">
+                <Border Classes="accent-strength-bar"
+                        Background="{Binding AccentColor, Converter={x:Static ctl:AccentStrengthBrushConverter.Instance}, ConverterParameter=50}"/>
+                <TextBlock Text="50 %"/>
+            </StackPanel>
+        </Button>
+        <Button Classes="accent-strength" Classes.active="{Binding IsAccentStrength25}"
+                Command="{Binding SetAccentStrengthCommand}" CommandParameter="25"
+                ToolTip.Tip="Akzentfarbe stark gedämpft">
+            <StackPanel Spacing="6">
+                <Border Classes="accent-strength-bar"
+                        Background="{Binding AccentColor, Converter={x:Static ctl:AccentStrengthBrushConverter.Instance}, ConverterParameter=25}"/>
+                <TextBlock Text="25 %"/>
+            </StackPanel>
+        </Button>
+        <Button Classes="accent-strength" Classes.active="{Binding IsAccentStrength0}"
+                Command="{Binding SetAccentStrengthCommand}" CommandParameter="0"
+                ToolTip.Tip="Ohne Farbe, die Hervorhebung bleibt als Helligkeit">
+            <StackPanel Spacing="6">
+                <Border Classes="accent-strength-bar"
+                        Background="{Binding AccentColor, Converter={x:Static ctl:AccentStrengthBrushConverter.Instance}, ConverterParameter=0}"/>
+                <TextBlock Text="0 %"/>
+            </StackPanel>
+        </Button>
+    </UniformGrid>
+</UserControl>
