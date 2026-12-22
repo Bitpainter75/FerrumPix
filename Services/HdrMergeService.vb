@@ -222,12 +222,13 @@ Namespace Services
     ''' Blenden neben der Bezugsaufnahme, weil sie vor allem aus der naechsthelleren Aufnahme kommen.
     '''
     ''' GEWICHTE: inverse Varianz nach einem Rauschmodell aus Schuss- und Lesrauschen,
-    ''' var(v) = v / <see cref="ShotNoiseGain"/> + <see cref="ReadNoise"/>^2 je Wert v der Aufnahme,
+    ''' var(v) = g (v / <see cref="ShotNoiseGain"/> + <see cref="ReadNoise"/>^2) je Wert v der Aufnahme,
     ''' auf die Bezugsaufnahme hochgerechnet mit dem Faktor k: w = s(v) / (k^2 var(v)). Die beiden
     ''' Groessen sind angenommen, nicht je Kamera gemessen; fuer die Verteilung zwischen den Aufnahmen
-    ''' zaehlt bei Schussrauschen nur k (laengere Belichtung, mehr Gewicht), das Lesrauschen nur in
-    ''' den tiefsten Tiefen. s(v) blendet zwischen 80 und 95 Prozent der Saettigung weich aus, damit
-    ''' an der Uebergabe keine Stufe entsteht.
+    ''' zaehlt bei Schussrauschen nur das Licht auf dem Sensor, das Lesrauschen nur in den tiefsten
+    ''' Tiefen. g ist die Verstaerkung gegen die Bezugsaufnahme (<see cref="NoiseGain"/>), bei gleicher
+    ''' ISO genau 1. s(v) blendet zwischen 80 und 95 Prozent der Saettigung weich aus, damit an der
+    ''' Uebergabe keine Stufe entsteht.
     '''
     ''' LICHTER: ein Punkt, dessen hellster Kanal 95 Prozent der Saettigung erreicht, faellt samt zwei
     ''' Punkten Umgebung aus seiner Aufnahme (das Demosaik verschmiert gesaettigte Kanaele in die
@@ -287,6 +288,8 @@ Namespace Services
         Public Const ShotNoiseGain As Double = 20000.0
         ''' <summary>Lesrauschen in Einheiten der Saettigung.</summary>
         Public Const ReadNoise As Double = 0.0005
+        ''' <summary>Groesstes Verhaeltnis der Verstaerkungen, das <see cref="NoiseGain"/> glaubt.</summary>
+        Public Const MaxNoiseGain As Double = 1024.0
         ''' <summary>Fuer den Faktor zaehlen Punkte zwischen diesen Anteilen der Saettigung.</summary>
         Public Const FactorLow As Single = 0.01F
         Public Const FactorHigh As Single = 0.7F
@@ -387,7 +390,7 @@ Namespace Services
                 If fusion IsNot Nothing Then
                     FuseFrame(fusion, options, refPixels, refPixels, width, height, 0, 0, Nothing, Nothing, Nothing, refMask, originMap, referenceIndex, parallel)
                 Else
-                    Accumulate(refPixels, width, height, 1.0, largestFactor, neutral, 0, 0, refSaturated, Nothing, Nothing, Nothing,
+                    Accumulate(refPixels, width, height, 1.0, 1.0, largestFactor, neutral, 0, 0, refSaturated, Nothing, Nothing, Nothing,
                                sums, weights, valid, parallel, refMask)
                     originMap?.Observe(referenceIndex, weights, cumulative:=True)
                 End If
@@ -398,6 +401,7 @@ Namespace Services
             Dim basePixels As Single() = Nothing
             Dim baseSaturated As Byte() = Nothing
             Dim baseFactor = 1.0
+            Dim baseGain = 1.0
 
             Dim stepNumber = 1
             For Each index In order.Skip(1)
@@ -478,6 +482,7 @@ Namespace Services
                 If measured.Samples >= MinimumFactorSamples Then report.MeasuredFactor = measured.Factor
                 report.Factor = If(Double.IsNaN(report.MeasuredFactor), startFactor, report.MeasuredFactor)
                 If Not exifKnown Then largestFactor = Math.Max(largestFactor, report.Factor)
+                Dim gain = If(fusion Is Nothing, NoiseGain(frames(referenceIndex), frames(index), report.Factor, frames), 1.0)
                 options.FrameAligned?.Invoke(report)
 
                 Dim ghosts As Byte() = Nothing
@@ -486,13 +491,13 @@ Namespace Services
                 If ghostLevel <> MergeGhostLevel.Off AndAlso Not separateBase Then
                     Dim mapping = If(fusion Is Nothing, Nothing, BrightnessMapping(refPixels, refSaturated, pixels, saturated, width, height, shiftX, shiftY))
                     Dim moving = GhostMaskAt(refPixels, refSaturated, pixels, saturated, width, height,
-                                             If(mapping Is Nothing, report.Factor, 1.0), shiftX, shiftY, ghostLevel, 1.0, mapping)
+                                             If(mapping Is Nothing, report.Factor, 1.0), shiftX, shiftY, ghostLevel, 1.0, mapping, gain)
                     ghosts = moving.Mask
                     report.GhostFraction = moving.Fraction
                     ' Wo die Bezugsaufnahme gesaettigt ist, gegen das bisher Gemischte (13b, Z3 Teil 2).
                     If fusion Is Nothing Then
                         saturatedGhosts = GhostMaskAgainstSum(sums, weights, valid, refSaturated, pixels, saturated, width, height,
-                                                              report.Factor, shiftX, shiftY, ghostLevel)
+                                                              report.Factor, shiftX, shiftY, ghostLevel, gain)
                         If saturatedGhosts IsNot Nothing Then
                             Dim union = 0L
                             For i = 0 To ghosts.Length - 1
@@ -505,7 +510,7 @@ Namespace Services
                     Dim mapping = If(fusion Is Nothing, Nothing, BrightnessMapping(basePixels, baseSaturated, pixels, saturated, width, height, shiftX, shiftY))
                     Dim moving = GhostMaskAt(basePixels, baseSaturated, pixels, saturated, width, height,
                                              If(mapping Is Nothing, report.Factor, 1.0), shiftX, shiftY, ghostLevel,
-                                             If(mapping Is Nothing, baseFactor, 1.0), mapping)
+                                             If(mapping Is Nothing, baseFactor, 1.0), mapping, gain, baseGain)
                     ghosts = moving.Mask
                     report.GhostFraction = moving.Fraction
                 End If
@@ -519,7 +524,7 @@ Namespace Services
                     FuseFrame(fusion, options, pixels, refPixels, width, height, shiftX, shiftY, ghosts,
                               If(separateBase, baseSaturated, refSaturated), covered, frameMask, originMap, index, parallel)
                 Else
-                    Accumulate(pixels, width, height, report.Factor, largestFactor, neutral, shiftX, shiftY,
+                    Accumulate(pixels, width, height, report.Factor, gain, largestFactor, neutral, shiftX, shiftY,
                                saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
                                frameMask, saturatedGhosts)
                     originMap?.Observe(index, weights, cumulative:=True)
@@ -529,6 +534,7 @@ Namespace Services
                 If separateBase AndAlso index = baseIndex Then
                     ' Die Bezugsaufnahme kommt jetzt dazu, mit der Maske gegen das Basisbild.
                     baseFactor = report.Factor
+                    baseGain = gain
                     basePixels = New Single(refPixels.Length - 1) {}
                     baseSaturated = New Byte(refSaturated.Length - 1) {}
                     Dim bp = basePixels, bs = baseSaturated, src = pixels, srcSaturated = saturated, srcCovered = covered
@@ -553,14 +559,14 @@ Namespace Services
                         End Sub)
                     Dim refMapping = If(fusion Is Nothing, Nothing, BrightnessMapping(basePixels, baseSaturated, refPixels, refSaturated, width, height, 0, 0))
                     Dim refMoving = GhostMaskAt(basePixels, baseSaturated, refPixels, refSaturated, width, height,
-                                                1.0, 0, 0, ghostLevel, If(refMapping Is Nothing, baseFactor, 1.0), refMapping)
+                                                1.0, 0, 0, ghostLevel, If(refMapping Is Nothing, baseFactor, 1.0), refMapping, 1.0, baseGain)
                     reports(referenceIndex).GhostFraction = refMoving.Fraction
                     Dim refMask = MergeShotMask.ForFrame(MaskFor(options, frames(referenceIndex)), refPixels, refPixels, width, height, 1.0)
                     If fusion IsNot Nothing Then
                         FuseFrame(fusion, options, refPixels, refPixels, width, height, 0, 0, refMoving.Mask, baseSaturated, Nothing,
                                   refMask, originMap, referenceIndex, parallel)
                     Else
-                        Accumulate(refPixels, width, height, 1.0, largestFactor, neutral, 0, 0, refSaturated, refMoving.Mask, baseSaturated, Nothing,
+                        Accumulate(refPixels, width, height, 1.0, 1.0, largestFactor, neutral, 0, 0, refSaturated, refMoving.Mask, baseSaturated, Nothing,
                                    sums, weights, valid, parallel, refMask)
                         originMap?.Observe(referenceIndex, weights, cumulative:=True)
                     End If
@@ -732,6 +738,25 @@ Namespace Services
                 Next
             Next
         End Sub
+
+        ''' <summary>Um wie viel eine Aufnahme staerker verstaerkt ist als die Bezugsaufnahme: Elektronen
+        ''' je Wert der Bezugsaufnahme durch die der Aufnahme. Gerechnet aus dem Licht (Zeit durch Blende
+        ''' zum Quadrat) und dem genommenen Faktor statt aus der ISO allein: eine erweiterte ISO 50 ist auf
+        ''' dem Sensor ISO 100, und nur der Faktor zeigt es. Das Rauschen der Varianz waechst damit fuer
+        ''' Schuss- und Lesrauschen gleich; an einer Reihe von ISO 50 bis 25600 trifft das die Verhaeltnisse
+        ''' der Varianzen in den Mitten auf wenige Prozent (Plan ZUSAMMENFUEGEN.md, M1). Genau 1 bei
+        ''' gleicher oder unbekannter ISO; ohne Zeiten das Verhaeltnis der ISO.</summary>
+        Friend Shared Function NoiseGain(reference As HdrMergeFrame, frame As HdrMergeFrame, factor As Double,
+                                         all As IReadOnlyList(Of HdrMergeFrame)) As Double
+            If Not (reference.Iso > 0) OrElse Not (frame.Iso > 0) OrElse reference.Iso = frame.Iso Then Return 1.0
+            Dim gain = frame.Iso / reference.Iso
+            If reference.ExposureSeconds > 0 AndAlso frame.ExposureSeconds > 0 AndAlso factor > 0 Then
+                Dim light = frame.ExposureSeconds / reference.ExposureSeconds
+                If all.All(Function(f) f.Aperture > 0) Then light *= (reference.Aperture * reference.Aperture) / (frame.Aperture * frame.Aperture)
+                gain = 1.0 / (light * factor)
+            End If
+            Return Math.Max(1.0 / MaxNoiseGain, Math.Min(MaxNoiseGain, gain))
+        End Function
 
         ''' <summary>Das Aufnahmeweiss mit 1 im groessten Kanal, neutral ohne brauchbare Angabe.</summary>
         Private Shared Function NormalizedNeutral(asShot As Double()) As Single()
@@ -912,14 +937,14 @@ Namespace Services
         ''' <paramref name="saturatedGhosts"/> (Vergleich mit dem bisher Gemischten,
         ''' <see cref="GhostMaskAgainstSum"/>), ebenso weich.</summary>
         Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
-                                      factor As Double, largestFactor As Double, white As Single(),
+                                      factor As Double, gain As Double, largestFactor As Double, white As Single(),
                                       shiftX As Integer, shiftY As Integer,
                                       saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),
                                       sums As Single(), weights As Single(), valid As Byte(),
                                       parallel As ParallelOptions, Optional mask As MergeShotMask = Nothing,
                                       Optional saturatedGhosts As Byte() = Nothing)
             Dim k = CSng(factor)
-            Dim scale = 1.0 / (factor * factor)
+            Dim scale = 1.0 / (factor * factor * gain)
             ' Gewicht gesaettigter Punkte: verschwindend klein gegen jedes echte Gewicht (das kleinste
             ' echte liegt bei Faktor 128 ueber 1), und mit dem Faktor so steil steigend, dass die
             ' dunkelste Aufnahme dort bleibt.
@@ -1367,13 +1392,15 @@ Namespace Services
         ''' Bezugsaufnahme; 1 fuer die Bezugsaufnahme selbst, sonst das Basisbild).
         ''' <paramref name="mapping"/> (Belichtungsverschmelzung) bringt das Gruen der Aufnahme vor dem
         ''' Faktor auf das Vergleichsbild (<see cref="BrightnessMapping"/>); wo sie keinen Wert kennt, zaehlt
-        ''' die Stelle nicht.</summary>
+        ''' die Stelle nicht. <paramref name="gain"/> und <paramref name="refGain"/> sind die Verstaerkungen
+        ''' fuer das Rauschmodell (<see cref="NoiseGain"/>).</summary>
         Friend Shared Function GhostMaskAt(refPixels As Single(), refSaturated As Byte(),
                                            pixels As Single(), saturated As Byte(),
                                            width As Integer, height As Integer,
                                            factor As Double, shiftX As Integer, shiftY As Integer,
                                            level As MergeGhostLevel, refFactor As Double,
-                                           Optional mapping As Func(Of Double, Double) = Nothing) As (Mask As Byte(), Fraction As Double)
+                                           Optional mapping As Func(Of Double, Double) = Nothing,
+                                           Optional gain As Double = 1.0, Optional refGain As Double = 1.0) As (Mask As Byte(), Fraction As Double)
             Dim parameters = GhostParameters(level)
             Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
             Dim blocksY = (height + GhostBlock - 1) \ GhostBlock
@@ -1404,7 +1431,7 @@ Namespace Services
                                 End If
                                 sumRef += a * refFactor
                                 sumImg += v * factor
-                                variance += refFactor * refFactor * (a / ShotNoiseGain + readVariance) + factor * factor * (v / ShotNoiseGain + readVariance)
+                                variance += refFactor * refFactor * refGain * (a / ShotNoiseGain + readVariance) + factor * factor * gain * (v / ShotNoiseGain + readVariance)
                                 n += 1
                             Next
                         Next
@@ -1453,7 +1480,7 @@ Namespace Services
                                                    pixels As Single(), saturated As Byte(),
                                                    width As Integer, height As Integer,
                                                    factor As Double, shiftX As Integer, shiftY As Integer,
-                                                   level As MergeGhostLevel) As Byte()
+                                                   level As MergeGhostLevel, Optional gain As Double = 1.0) As Byte()
             Dim parameters = GhostParameters(level)
             Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
             Dim blocksY = (height + GhostBlock - 1) \ GhostBlock
@@ -1481,10 +1508,10 @@ Namespace Services
                                 ' es aus einer Aufnahme kurz vor dem Saettigen (kleines Gewicht), ist die
                                 ' Aufnahme hier das bessere Licht und darf nicht herausfallen (an der
                                 ' kuenstlichen Reihe sonst 31 Prozent zu hell, weil nur Abgeschnittenes blieb).
-                                If weights(p) < 1.0 / (factor * factor * (v / ShotNoiseGain + readVariance)) Then Continue For
+                                If weights(p) < 1.0 / (factor * factor * gain * (v / ShotNoiseGain + readVariance)) Then Continue For
                                 sumMerged += a
                                 sumImg += v * factor
-                                variance += 1.0 / weights(p) + factor * factor * (v / ShotNoiseGain + readVariance)
+                                variance += 1.0 / weights(p) + factor * factor * gain * (v / ShotNoiseGain + readVariance)
                                 n += 1
                             Next
                         Next
