@@ -109,8 +109,17 @@ Namespace Services
                 If length.HasValue AndAlso length.Value > maxBytes Then Throw New InvalidOperationException("the file is too large")
                 ' Die Angabe der Laenge kann fehlen oder falsch sein: gelesen wird deshalb der
                 ' Datenstrom selbst, und zwar nur bis zur Grenze.
-                Using body = Await response.Content.ReadAsStreamAsync(cancel)
-                    Return Await ReadLimitedAsync(body, maxBytes, cancel)
+                ' Die Frist des Clients endet mit den Kopfzeilen. Hier genuegt eine fuer den ganzen
+                ' Rumpf, er ist hoechstens ein Megabyte gross.
+                Using watch = CancellationTokenSource.CreateLinkedTokenSource(cancel)
+                    watch.CancelAfter(TransferWatch.StallTimeout)
+                    Try
+                        Using body = Await response.Content.ReadAsStreamAsync(watch.Token)
+                            Return Await ReadLimitedAsync(body, maxBytes, watch.Token)
+                        End Using
+                    Catch ex As OperationCanceledException When Not cancel.IsCancellationRequested
+                        Throw New TimeoutException(LocalizationService.T("Die Übertragung wurde unterbrochen"), ex)
+                    End Try
                 End Using
             End Using
         End Function

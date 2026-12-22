@@ -909,9 +909,19 @@ Namespace Services
                             Await SendRawAsync(socket, Encoding.UTF8.GetBytes("{""t"":""reload""}"), WebSocketMessageType.Text)
                             Exit While
                         End If
+                        ' Zwischen dem Oeffnen und diesem hello kann die Sitzung geendet haben (Sperre,
+                        ' Herabstufung, Abmelden) oder das Recht auf die volle Oberflaeche. Geprueft
+                        ' wird, BEVOR der verbundene Browser abgeloest wird.
+                        If Not CanUseDesktop(SessionUser(sessionKey)) Then
+                            Await SendRawAsync(socket, Encoding.UTF8.GetBytes("{""t"":""reload""}"), WebSocketMessageType.Text)
+                            Exit While
+                        End If
                         accepted = True
                         ReplaceClient(socket)
                         _clientSessionKey = If(sessionKey, "")
+                        ' Und noch einmal danach: ein Ende genau dazwischen fand in dieser Verbindung
+                        ' noch nicht den Browser der Sitzung und trennte sie nicht.
+                        If Not TouchClientSession() Then Exit While
                         ' Nur diese Seite darf an die Zwischenablage (BrowserBridgeClipboard.vb).
                         _clientToken = ReadString(message, "token")
                         ' Was vom abgeloesten Browser noch wartet, gehoert nicht in diese Sitzung.

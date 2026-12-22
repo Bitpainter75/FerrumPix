@@ -2462,6 +2462,8 @@ Namespace ViewModels
                 Return _selectedFolderNode
             End Get
             Set(value As FolderNode)
+                ' Auch derselbe Knoten zaehlt: ein Klick auf ihn gilt vor einem Zeigen, das noch liest.
+                _treeRevealGeneration += 1
                 Me.RaiseAndSetIfChanged(_selectedFolderNode, value)
             End Set
         End Property
@@ -4231,7 +4233,8 @@ Namespace ViewModels
                                                                      PathsEqual(n.FullPath, eintrag.Path))
                 If existing Is Nothing Then
                     FolderTree.Insert(Math.Min(insertAt, FolderTree.Count),
-                                      New FolderNode(eintrag.Label, eintrag.Path) With {.IsExtraRoot = True, .State = eintrag.State})
+                                      New FolderNode(eintrag.Label, eintrag.Path) With {.IsExtraRoot = True, .State = eintrag.State,
+                                                                                        .LoadsInBackground = _treeLoadsInBackground})
                 Else
                     existing.State = eintrag.State
                     Dim current = FolderTree.IndexOf(existing)
@@ -4396,7 +4399,7 @@ Namespace ViewModels
             ' unter _restoringFolderTreeSelection und meldet deshalb keine Nutzer-Navigation.
             CurrentFolder = folderPath
             LoadFolderImages(folderPath)
-            SelectFolderInTreeByPath(folderPath)
+            RunTreeWork(RevealFolderAsync(folderPath))
         End Sub
 
         ''' <summary>In welchem Tab ein Knoten zu Hause ist. Favoriten gewinnen: ein aus dem
@@ -5690,21 +5693,28 @@ Namespace ViewModels
             If treeNode IsNot Nothing Then tree.Remove(treeNode)
             SaveSearches()
             ThumbnailCacheService.DeleteSearchListCache(node.Id)
-            If _isVirtualFolder AndAlso String.Equals(_virtualFolderName, node.Name, StringComparison.OrdinalIgnoreCase) Then
-                Items.Clear()
-                DisplayItems.Clear()
+            ' Offen ist die Suche, wenn sie die gewaehlte ist, nicht schon, wenn eine andere Ansicht
+            ' denselben Namen traegt.
+            Dim isOpen = _isVirtualFolder AndAlso _selectedSearchNode IsNot Nothing AndAlso
+                         String.Equals(_selectedSearchNode.Id, node.Id, StringComparison.OrdinalIgnoreCase)
+            If isOpen Then
+                ' Zuerst den Lauf beenden und die Suche abwaehlen: sonst schriebe er seine naechsten
+                ' Treffer in die geleerte Ansicht (SearchMayPublish) und merkte sie sich wieder.
+                CancelActiveSearch()
+                SelectedSearchNode = Nothing
+                BeginNewFolderThumbnailScope()
+                ClearSelection()
+                _pendingSelectionPaths = Nothing
+                _virtualPathSet.Clear()
                 _allItems.Clear()
+                FilterAndSort()
                 StatusText = LocalizationService.T("Suche entfernt")
             End If
         End Sub
 
         Public Sub SetInitialFolderNodeForPath(folderPath As String)
             If String.IsNullOrEmpty(folderPath) OrElse Not Directory.Exists(folderPath) Then Return
-            Dim node = FindFolderNode(FolderTree, folderPath)
-            If node Is Nothing Then Return
-            _initialFolderNode = node
-            SelectedFolderNode = node
-            Me.RaisePropertyChanged(NameOf(InitialFolderNode))
+            RunTreeWork(RevealFolderAsync(folderPath))
         End Sub
 
         Private Function FindFolderNode(nodes As IEnumerable(Of FolderNode), folderPath As String) As FolderNode
@@ -5793,7 +5803,7 @@ Namespace ViewModels
             ' weg). Der Knoten liest danach von der Platte oder aus dem Katalog.
             OfflineVolumes.Invalidate()
             Dim node = FindLoadedFolderNode(FolderTree, folderPath)
-            node?.RefreshSubtree()
+            RunTreeWork(node?.RefreshSubtreeAsync())
             If Not _isVirtualFolder AndAlso
                String.Equals(NormalizePath(_currentFolder), NormalizePath(folderPath), PathIdentity.Comparison) Then
                 LoadCurrentFolder()
@@ -5902,9 +5912,7 @@ Namespace ViewModels
             Dim picturesPath = FolderRoots.PicturesFolder()
             If String.IsNullOrEmpty(picturesPath) OrElse Not Directory.Exists(picturesPath) Then Return
 
-            Dim node = FindFolderNode(FolderTree, picturesPath)
-            If node IsNot Nothing Then SelectedFolderNode = node
-
+            RunTreeWork(RevealFolderAsync(picturesPath))
             NavigateToFolder(picturesPath)
         End Sub
 
@@ -7527,7 +7535,13 @@ Namespace ViewModels
                 StartServerSearch(node)
                 Return
             End If
-            If Not String.IsNullOrWhiteSpace(node.RootFolder) AndAlso Not Directory.Exists(node.RootFolder) Then
+            ' Liegt der Startordner auf einem fehlenden Laufwerk oder wurde er ausserhalb geloescht,
+            ' kennt der Katalog seine Bilder weiter, und der Lauf sucht dort
+            ' (StartIncrementalSavedSearch). Abgewiesen wird nur ein Ordner, von dem niemand mehr
+            ' etwas weiss; seine gemerkten Treffer bleiben dabei stehen. StateOf fragt das Laufwerk
+            ' vor der Platte.
+            If Not String.IsNullOrWhiteSpace(node.RootFolder) AndAlso
+               FolderListing.StateOf(node.RootFolder.Trim()) = FolderState.Absent Then
                 StatusText = LocalizationService.T("Startordner nicht gefunden")
                 Return
             End If
@@ -7618,39 +7632,45 @@ Namespace ViewModels
                                                 End Function)
                 If token.IsCancellationRequested OrElse thumbnailToken.IsCancellationRequested Then Return
 
-                Dim aiAssets As HashSet(Of String) = Nothing
-                If isImmich AndAlso node.TagQueries IsNot Nothing AndAlso node.TagQueries.Count > 0 Then
-                    aiAssets = ImmichIndexService.Instance.GetAssetIdsForAiTags(node.TagQueries)
-                End If
-                Dim nextcloudAiFiles As HashSet(Of String) = Nothing
-                If Not isImmich AndAlso node.TagQueries IsNot Nothing AndAlso node.TagQueries.Count > 0 Then
-                    nextcloudAiFiles = NextcloudIndexService.Instance.GetFileIdsForAiTags(node.TagQueries)
-                End If
-                Dim matches As New List(Of ImageItem)()
-                For Each original In candidates
-                    token.ThrowIfCancellationRequested()
-                    Dim meta = original
-                    ' KI-Tags werden getrennt gespeichert. Für die gemeinsame Filterlogik werden
-                    ' sie nur für diesen Vergleich temporär zu den Metadaten gelegt.
-                    If isImmich AndAlso aiAssets IsNot Nothing Then
-                        Dim assetId As String = Nothing
-                        Dim ignoredName As String = Nothing
-                        If ImmichService.TryParsePseudoPath(meta.FilePath, assetId, ignoredName) AndAlso aiAssets.Contains(assetId) Then
-                            meta.Tags = If(meta.Tags, New List(Of String)()).Concat(node.TagQueries).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
-                        End If
-                    ElseIf Not isImmich AndAlso nextcloudAiFiles IsNot Nothing Then
-                        Dim fileId As String = Nothing
-                        Dim ignoredName As String = Nothing
-                        If NextcloudService.TryParsePseudoPath(meta.FilePath, fileId, ignoredName) AndAlso nextcloudAiFiles.Contains(fileId) Then
-                            meta.Tags = If(meta.Tags, New List(Of String)()).Concat(node.TagQueries).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
-                        End If
+                ' Gesiebt wird im Hintergrund, wie bei der Ordnersuche: bei zehntausenden Kandidaten
+                ' stand das Fenster dafuer still. Die Elemente haengen noch an keiner Kachel; in die
+                ' Ansicht kommen sie erst danach, auf dem Anzeigefaden.
+                Dim textQuery = If(node.TextQuery, "").Trim()
+                Dim favoriteMode = AppSettingsService.NormalizeSearchFavoriteMode(node.FavoriteMode)
+                Dim selectedRatings = NormalizeRatings(node.Ratings)
+                Dim matches = Await Task.Run(Async Function()
+                    Dim aiAssets As HashSet(Of String) = Nothing
+                    If isImmich AndAlso node.TagQueries IsNot Nothing AndAlso node.TagQueries.Count > 0 Then
+                        aiAssets = ImmichIndexService.Instance.GetAssetIdsForAiTags(node.TagQueries)
                     End If
-                    If Not Await MatchesSavedSearchAsync(node, meta, If(node.TextQuery, "").Trim(),
-                                                         AppSettingsService.NormalizeSearchFavoriteMode(node.FavoriteMode),
-                                                         node.RatingMin, NormalizeRatings(node.Ratings)) Then Continue For
-                    Dim item = CreateServerItemFromPseudoPath(meta.FilePath, isImmich, thumbnailToken)
-                    If item IsNot Nothing Then matches.Add(item)
-                Next
+                    Dim nextcloudAiFiles As HashSet(Of String) = Nothing
+                    If Not isImmich AndAlso node.TagQueries IsNot Nothing AndAlso node.TagQueries.Count > 0 Then
+                        nextcloudAiFiles = NextcloudIndexService.Instance.GetFileIdsForAiTags(node.TagQueries)
+                    End If
+                    Dim found As New List(Of ImageItem)()
+                    For Each meta In candidates
+                        token.ThrowIfCancellationRequested()
+                        ' KI-Tags werden getrennt gespeichert. Für die gemeinsame Filterlogik werden
+                        ' sie nur für diesen Vergleich temporär zu den Metadaten gelegt.
+                        If isImmich AndAlso aiAssets IsNot Nothing Then
+                            Dim assetId As String = Nothing
+                            Dim ignoredName As String = Nothing
+                            If ImmichService.TryParsePseudoPath(meta.FilePath, assetId, ignoredName) AndAlso aiAssets.Contains(assetId) Then
+                                meta.Tags = If(meta.Tags, New List(Of String)()).Concat(node.TagQueries).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                            End If
+                        ElseIf Not isImmich AndAlso nextcloudAiFiles IsNot Nothing Then
+                            Dim fileId As String = Nothing
+                            Dim ignoredName As String = Nothing
+                            If NextcloudService.TryParsePseudoPath(meta.FilePath, fileId, ignoredName) AndAlso nextcloudAiFiles.Contains(fileId) Then
+                                meta.Tags = If(meta.Tags, New List(Of String)()).Concat(node.TagQueries).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                            End If
+                        End If
+                        If Not Await MatchesSavedSearchAsync(node, meta, textQuery, favoriteMode, node.RatingMin, selectedRatings) Then Continue For
+                        Dim item = CreateServerItemFromPseudoPath(meta.FilePath, isImmich, thumbnailToken)
+                        If item IsNot Nothing Then found.Add(item)
+                    Next
+                    Return found
+                End Function)
                 If token.IsCancellationRequested OrElse thumbnailToken.IsCancellationRequested Then Return
                 AddPrebuiltItemsToVirtualFolder(matches, sortNow:=False)
                 FilterAndSort()
@@ -9239,11 +9259,13 @@ Namespace ViewModels
         Private Shared Function MatchesPersonCondition(filePath As String, condition As SearchCondition) As Boolean
             If String.IsNullOrWhiteSpace(filePath) Then Return False
             Try
-                If _personNamesByPath Is Nothing Then
-                    _personNamesByPath = LibraryService.Instance.GetPersonNamesByPath()
+                Dim namesByPath = _personNamesByPath
+                If namesByPath Is Nothing Then
+                    namesByPath = LibraryService.Instance.GetPersonNamesByPath()
+                    _personNamesByPath = namesByPath
                 End If
                 Dim names As List(Of String) = Nothing
-                If Not _personNamesByPath.TryGetValue(filePath, names) OrElse names Is Nothing Then Return False
+                If Not namesByPath.TryGetValue(filePath, names) OrElse names Is Nothing Then Return False
                 Return names.Any(Function(n) CompareTextCondition(n, condition.Operator, condition.Value))
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.MatchesPersonCondition", ex)
@@ -9589,11 +9611,14 @@ Namespace ViewModels
             If wanted Is Nothing OrElse wanted.Count = 0 Then Return True
             If String.IsNullOrWhiteSpace(filePath) Then Return False
             Try
-                If _personNamesByPath Is Nothing Then
-                    _personNamesByPath = LibraryService.Instance.GetPersonNamesByPath()
+                ' Ueber eine eigene Variable: ein anderer Lauf kann den Speicher mittendrin leeren.
+                Dim namesByPath = _personNamesByPath
+                If namesByPath Is Nothing Then
+                    namesByPath = LibraryService.Instance.GetPersonNamesByPath()
+                    _personNamesByPath = namesByPath
                 End If
                 Dim names As List(Of String) = Nothing
-                If Not _personNamesByPath.TryGetValue(filePath, names) OrElse names Is Nothing Then Return False
+                If Not namesByPath.TryGetValue(filePath, names) OrElse names Is Nothing Then Return False
                 Return wanted.All(Function(w) names.Any(
                     Function(n) String.Equals(n, w, StringComparison.OrdinalIgnoreCase)))
             Catch ex As Exception
@@ -10323,6 +10348,7 @@ Namespace ViewModels
         ''' Was in der Zwischenzeit im Ordner geschieht, sieht der Abgleich nach dem Laden ohnehin.</summary>
         Private Sub SetupWatcher(folderPath As String)
             Dim generation = Threading.Interlocked.Increment(_watcherGeneration)
+            _folderScanBegun = False
             If _watcher IsNot Nothing Then
                 ' Auch das Abstellen meldet jeden Unterordner einzeln ab: nicht auf dem Anzeigefaden.
                 Dim old = _watcher
@@ -10368,9 +10394,17 @@ Namespace ViewModels
                                 Return
                             End If
                             _watcher = ready
+                            ' Hat das Lesen des Ordners schon begonnen, bevor der Beobachter stand,
+                            ' hat niemand gesehen, was dazwischen geschah: einmal abgleichen. Mit
+                            ' Unterordnern nicht, dort liefe der ganze Baum ein zweites Mal durch.
+                            If _folderScanBegun AndAlso Not withSubfolders Then SyncFolderItems()
                         End Sub)
                 End Sub)
         End Sub
+
+        ''' <summary>Hat LoadFolderImagesAsync seit dem letzten Umhaengen des Beobachters angefangen,
+        ''' die Platte zu lesen?</summary>
+        Private _folderScanBegun As Boolean
 
         ''' <summary>Stellt einen Beobachter ab und gibt ihn frei.</summary>
         Private Sub DisposeWatcher(watcher As FileSystemWatcher)
@@ -10402,6 +10436,13 @@ Namespace ViewModels
 
         Private Sub OnFileSystemChanged(sender As Object, e As FileSystemEventArgs)
             ' Läuft auf einem Threadpool-Thread des Watchers, nicht auf dem UI-Thread.
+            '
+            ' Die Pfade VOR der Sperre merken: die Meldungen eines Schubs werden zu einem Abgleich
+            ' zusammengefasst, und welche davon einen Ordner betrifft, zeigt sich erst danach.
+            ' Leer heisst "Meldungen verloren".
+            _watchedPaths.Enqueue(If(e?.FullPath, ""))
+            Dim renamed = TryCast(e, RenamedEventArgs)
+            If renamed IsNot Nothing Then _watchedPaths.Enqueue(If(renamed.OldFullPath, ""))
             If _pendingReload Then Return
             _pendingReload = True
             Dispatcher.UIThread.Post(Sub()
@@ -10410,13 +10451,54 @@ Namespace ViewModels
                 ' der Watcher noch einmal. Ein Neuaufbau würde dabei jedes Mal die Bildlaufposition
                 ' verwerfen und alle Vorschaubilder neu erzeugen.
                 SyncFolderItems()
-                ' Externe Änderungen (z.B. anderer Dateimanager) betreffen nur die aktuell
-                ' beobachtete Ordner-Ebene - den zugehörigen Baum-Knoten mit aktualisieren,
-                ' damit dessen Unterordnerliste im TreeView nicht veraltet bleibt.
-                Dim node = FindLoadedFolderNode(FolderTree, _currentFolder)
-                If node IsNot Nothing Then node.ReloadChildren()
+                ' Externe Änderungen (z.B. anderer Dateimanager) auch im Baum nachführen, damit
+                ' dessen Unterordnerliste nicht veraltet bleibt - aber nur, wo ein ORDNER kam oder ging.
+                Dim paths As New List(Of String)()
+                Dim changedPath As String = Nothing
+                While _watchedPaths.TryDequeue(changedPath)
+                    paths.Add(changedPath)
+                End While
+                RunTreeWork(FollowWatcherInTreeAsync(paths))
             End Sub, DispatcherPriority.Background)
         End Sub
+
+        Private ReadOnly _watchedPaths As New Concurrent.ConcurrentQueue(Of String)()
+
+        ''' <summary>Fuehrt den Baum nach den Meldungen des Beobachters nach. Neu gelesen wird ein
+        ''' Ordner nur, wenn darin ein Unterordner entstanden oder verschwunden ist: der gemeldete
+        ''' Pfad ist auf der Platte ein Ordner und steht nicht im Baum, oder umgekehrt. Kopiert jemand
+        ''' tausend Bilder hinein, liest der Baum nichts.</summary>
+        Private Async Function FollowWatcherInTreeAsync(paths As List(Of String)) As Task
+            If _isVirtualFolder OrElse paths.Count = 0 Then Return
+            Dim changedFolders As New HashSet(Of String)(PathIdentity.Comparer)
+            ' Meldungen verloren: welcher Ordner es war, weiss niemand.
+            If paths.Contains("") Then changedFolders.Add(_currentFolder)
+
+            Dim byParent = paths.Where(Function(p) p.Length > 0).Distinct(PathIdentity.Comparer).
+                GroupBy(Function(p) If(IO.Path.GetDirectoryName(p), ""), PathIdentity.Comparer).
+                Where(Function(g) g.Key.Length > 0).ToList()
+            ' Was der Baum zeigt, hier auf dem Anzeigefaden abschreiben; die Platte fragt der
+            ' Hintergrund. Ein Ordner, der nur noch aus dem Katalog dasteht, zaehlt als nicht da:
+            ' kommt er zurueck, muss sein Zeichen weg.
+            Dim shown As New HashSet(Of String)(PathIdentity.Comparer)
+            Dim candidates As New List(Of IGrouping(Of String, String))()
+            For Each group In byParent
+                Dim nodes As New List(Of FolderNode)()
+                CollectLoadedFolderNodes(FolderTree, group.Key, nodes)
+                nodes.RemoveAll(Function(n) Not n.HasLoadedChildren)
+                If nodes.Count = 0 Then Continue For
+                candidates.Add(group)
+                For Each child In nodes.SelectMany(Function(n) n.Children)
+                    If Not String.IsNullOrEmpty(child.FullPath) AndAlso Not child.IsOffline Then shown.Add(child.FullPath)
+                Next
+            Next
+            If candidates.Count > 0 Then
+                changedFolders.UnionWith(Await Task.Run(
+                    Function() candidates.Where(Function(g) g.Any(Function(p) Directory.Exists(p) <> shown.Contains(p))).
+                                          Select(Function(g) g.Key).ToList()))
+            End If
+            Await RefreshTreeFoldersAsync(changedFolders)
+        End Function
 
         ''' Startet das Laden und kehrt zurück. Kein Async Sub: eine Ausnahme aus einem Async Sub erreicht
         ''' keinen Aufrufer und beendet den Prozess - LoadFolderImagesAsync fängt deshalb selbst alles ab.
@@ -10525,6 +10607,9 @@ Namespace ViewModels
             End If
 
             SetupWatcher(folderPath)
+            ' Jeder Abgleich ab hier (Beobachter, Dateiaktion) zaehlt diese Marke weiter, siehe unten
+            ' nach dem Einfuellen.
+            Dim syncGeneration = Volatile.Read(_folderSyncGeneration)
             StatusText = LocalizationService.T("Ordner wird gelesen...")
 
             ' ZUERST den Katalog anzeigen. Der Dateisystem-Abgleich darf nicht gleichzeitig seinen
@@ -10578,6 +10663,7 @@ Namespace ViewModels
             ' Erst nachdem die Katalog-Collection gebunden wurde, den teuren Abgleich anstoßen.
             ' Das nächste Await gibt den UI-Faden frei, damit die Kacheln vor dessen Abschluss
             ' tatsächlich gemessen und gezeichnet werden können.
+            _folderScanBegun = True
             Dim scanTask = Task.Run(Function() ScanFolder(folderPath, thumbnailToken, catalogMetaByPath), thumbnailToken)
 
             Dim scan As FolderScanResult
@@ -10670,6 +10756,13 @@ Namespace ViewModels
             ' Der Ordner selbst steht. Sind die Unterordner einbezogen, kommen ihre Bilder jetzt
             ' dazu, im Hintergrund und in Schueben (GalleryViewModelSubfolders).
             If IncludesSubfoldersOf(folderPath) Then StartSubfolderLoad(folderPath, thumbnailToken)
+
+            ' WAS WAEHREND DES LESENS GESCHAH. Eine Datei, die dabei entstand oder verschwand, kennt
+            ' das eben eingefuellte Ergebnis womoeglich nicht. Der Beobachter hat sie gemeldet, sein
+            ' Abgleich lief aber daneben her: war er schneller, ist sein Ergebnis gerade ueberschrieben
+            ' worden, die Datei fehlte oder blieb als tote Kachel stehen. Deshalb noch einmal
+            ' abgleichen; der neue Lauf ueberholt zugleich einen, der noch unterwegs ist.
+            If Volatile.Read(_folderSyncGeneration) <> syncGeneration Then SyncFolderItems()
         End Function
 
         ''' <summary>Legt das Ergebnis des Dateisystemlaufs auf den bereits gezeigten Sofortbestand:
@@ -14232,10 +14325,18 @@ Namespace ViewModels
         ''' <summary>Öffnet ein Serverbild im Betrachter als Sitzung: der Filmstreifen zeigt alle
         ''' Serverbilder der aktuellen Ansicht (Pseudo-Pfade), das Original wird on-demand geladen.</summary>
         Private Function OpenRemoteItemInViewerAsync(item As ImageItem) As Task
+            OpenRemoteItemInViewer(item)
+            Return Task.CompletedTask
+        End Function
+
+        ''' <summary>Dasselbe ohne Task, fuer das Vollbild aus der Galerie. False, wenn es kein
+        ''' Serverelement ist.</summary>
+        Friend Function OpenRemoteItemInViewer(item As ImageItem) As Boolean
+            If item Is Nothing OrElse Not item.IsRemoteAsset Then Return False
             Dim sessionItems = Items.Where(Function(i) i.IsImage AndAlso i.IsRemoteAsset).ToList()
             Dim sourceAlbumId = If(SelectedImmichNode IsNot Nothing AndAlso String.Equals(SelectedImmichNode.Kind, "ImmichAlbum", StringComparison.Ordinal), SelectedImmichNode.Id, Nothing)
             _mainVm.OpenImmichViewer(item.FilePath, sessionItems, sourceAlbumId)
-            Return Task.CompletedTask
+            Return True
         End Function
 
         ''' <summary>Löscht die markierten zusätzlichen Varianten, jede mit ihrer Rückfrage, und
@@ -14551,9 +14652,9 @@ Namespace ViewModels
             Dim currentFolderWasDeleted = Not String.IsNullOrEmpty(_currentFolder) AndAlso
                                           targets.Any(Function(p) Directory.Exists(p) AndAlso String.Equals(NormalizePath(p), NormalizePath(_currentFolder), PathIdentity.Comparison))
             Dim fallbackFolder = If(currentFolderWasDeleted, IO.Path.GetDirectoryName(_currentFolder), Nothing)
-            ' Vor dem Löschen feststellen: danach sagt Directory.Exists nichts mehr. Nur wenn ein Ordner
-            ' dabei war, muss der Baum neu aufgebaut werden.
-            Dim anyFolderDeleted = targets.Any(Function(p) Directory.Exists(p))
+            ' Vor dem Löschen feststellen: danach sagt Directory.Exists nichts mehr. Nur wo ein Ordner
+            ' dabei war, muss der Baum nachgelesen werden.
+            Dim foldersToRefresh = targets.Where(Function(p) Directory.Exists(p)).Select(Function(p) ParentFolderOf(p)).ToList()
             Dim deletedPaths = targets.ToHashSet(PathIdentity.Comparer)
             _mainVm.RequestDeletePaths(targets,
                                        Sub()
@@ -14562,12 +14663,11 @@ Namespace ViewModels
                                            If currentFolderWasDeleted AndAlso Not String.IsNullOrEmpty(fallbackFolder) AndAlso Directory.Exists(fallbackFolder) Then
                                                CurrentFolder = fallbackFolder
                                                LoadFolderImages(fallbackFolder)
-                                               RefreshTree()
-                                               SelectFolderInTreeByPath(fallbackFolder)
+                                               RunTreeWork(RevealFolderAsync(fallbackFolder))
                                            Else
                                                SyncFolderItems()
-                                               If anyFolderDeleted Then RefreshTree()
                                            End If
+                                           RunTreeWork(RefreshTreeFoldersAsync(foldersToRefresh))
                                        End Sub,
                                        Sub()
                                            ' Sofort ausblenden, noch VOR dem Papierkorb-Aufruf: das eigentliche
@@ -14694,12 +14794,13 @@ Namespace ViewModels
             If Not FileOperationPolicy.CanRename(target) Then Return
 
             _mainVm.RequestRenamePath(target, Sub(newPath)
-                                                  RefreshTree()
-                                                  If Directory.Exists(newPath) AndAlso String.Equals(NormalizePath(target), NormalizePath(_currentFolder), PathIdentity.Comparison) Then
+                                                  Dim folderRenamed = Directory.Exists(newPath)
+                                                  If folderRenamed AndAlso String.Equals(NormalizePath(target), NormalizePath(_currentFolder), PathIdentity.Comparison) Then
                                                       CurrentFolder = newPath
                                                       LoadFolderImages(newPath)
-                                                      RestoreCurrentFolderTreeSelection()
+                                                      RunTreeWork(ShowRenamedFolderInTreeAsync(newPath))
                                                   Else
+                                                      If folderRenamed Then RunTreeWork(RefreshTreeFoldersAsync({ParentFolderOf(newPath)}))
                                                       ' Der Dialog erwartet, dass das Ziel danach markiert ist. Der
                                                       ' Wunsch wird hinterlegt, statt auf einen bestimmten Lauf zu
                                                       ' warten - siehe RequestSelectionAfterSync.
@@ -14742,6 +14843,9 @@ Namespace ViewModels
             Dim taken As New List(Of String)()
             Dim vacated As New HashSet(Of String)(PathIdentity.Comparer)
             Dim claimed As New HashSet(Of String)(PathIdentity.Comparer)
+            ' Die Stamm-XMP ("neu.xmp"), die der Lauf selbst erst am Ziel anlegt: ein spaeteres Bild
+            ' desselben Stamms ohne eigene XMP bekaeme sie zugeordnet.
+            Dim createdStems As New HashSet(Of String)(PathIdentity.Comparer)
             Dim folderNames As New CaseOnlyRename.FolderNames()
             For Each mapping In mappings
                 If String.IsNullOrEmpty(mapping.SourcePath) OrElse String.IsNullOrEmpty(mapping.TargetPath) Then Continue For
@@ -14751,9 +14855,24 @@ Namespace ViewModels
                 If claimed.Contains(target) OrElse
                    (onDisk AndAlso Not vacated.Contains(target) AndAlso CaseOnlyRename.IsTaken(mapping.SourcePath, mapping.TargetPath, folderNames)) Then
                     taken.Add(IO.Path.GetFileName(mapping.TargetPath))
-                ElseIf Not onDisk AndAlso File.Exists(mapping.SourcePath) Then
+                ElseIf File.Exists(mapping.SourcePath) Then
+                    ' Auch an einem Ziel, das eine fruehere Zuordnung erst frei macht: deren Stamm-XMP
+                    ' bleibt bis zum Ende des Stapels liegen (RawSidecarService.BatchScope) und haelt
+                    ' den Lauf dort an, wenn das naechste Bild keine eigene hat.
                     Try
                         ThrowIfTargetSidecarConflict(mapping.SourcePath, mapping.TargetPath, replaceConfirmed:=False)
+                        Dim stem = RawSidecarService.StemXmpPathFor(mapping.TargetPath)
+                        If stem IsNot Nothing Then
+                            Dim sourceStem = RawSidecarService.StemXmpPathFor(mapping.SourcePath)
+                            Dim hasStemXmp = sourceStem IsNot Nothing AndAlso XmpSidecarService.ExistingXmpPath(sourceStem, strict:=False) IsNot Nothing
+                            If createdStems.Contains(stem) Then
+                                If Not hasStemXmp AndAlso XmpSidecarService.ExistingXmpPath(mapping.SourcePath & ".xmp", strict:=False) Is Nothing Then
+                                    taken.Add(ForeignStemXmpText(stem))
+                                End If
+                            ElseIf hasStemXmp AndAlso Not HasOtherImageOfStem(mapping.TargetPath, vacated, claimed) Then
+                                createdStems.Add(stem)
+                            End If
+                        End If
                     Catch ex As TargetSidecarConflictException
                         taken.Add(ex.Message)
                     End Try
@@ -14765,6 +14884,27 @@ Namespace ViewModels
                 claimed.Add(target)
             Next
             Return taken
+        End Function
+
+        ''' <summary>Liegt am Ziel, zum Zeitpunkt dieser Zuordnung, ein anderes Bild desselben Stamms?
+        ''' Dann bekommt die mitgenommene XMP den eindeutigen Namen ("neu.cr2.xmp") statt "neu.xmp".</summary>
+        Private Shared Function HasOtherImageOfStem(targetPath As String, vacated As HashSet(Of String),
+                                                    claimed As HashSet(Of String)) As Boolean
+            Dim target = NormalizePath(targetPath)
+            Dim folder = IO.Path.GetDirectoryName(target)
+            Dim stem = IO.Path.GetFileNameWithoutExtension(target)
+            Dim sameStem = Function(p As String) String.Equals(IO.Path.GetDirectoryName(p), folder, PathIdentity.Comparison) AndAlso
+                                                 String.Equals(IO.Path.GetFileNameWithoutExtension(p), stem, PathIdentity.Comparison) AndAlso
+                                                 Not String.Equals(p, target, PathIdentity.Comparison)
+            If claimed.Any(sameStem) Then Return True
+            Try
+                Return Directory.EnumerateFiles(folder, stem & ".*").Any(
+                    Function(p) sameStem(p) AndAlso Not vacated.Contains(p) AndAlso
+                                Not p.EndsWith(".xmp", StringComparison.OrdinalIgnoreCase) AndAlso
+                                Not p.EndsWith(RawSidecarService.Extension, StringComparison.OrdinalIgnoreCase))
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                Return True
+            End Try
         End Function
 
         Private Async Sub BatchRenameSelected()
@@ -14847,12 +14987,17 @@ Namespace ViewModels
                 ' Auswahl verlorengeht (siehe RequestSelectionAfterSync).
                 RequestSelectionAfterSync(result.Mappings.Select(Function(m) m.TargetPath))
                 Await SyncFolderItemsAsync()
-                RefreshTree()
             Catch ex As Exception
                 errorMessage = ex.Message
                 ' Bis zum Fehler umbenannte Dateien bleiben trotzdem in der geoeffneten Serie.
                 MoveStackFocusPaths(result.Mappings)
+                SyncFolderItems()
             End Try
+            ' Nur wo ein ORDNER umbenannt wurde, hat sich im Baum etwas geaendert. Auch nach einem
+            ' Abbruch: was bis dahin umbenannt wurde, heisst schon anders.
+            Dim renamedFolders = Await Task.Run(Function() result.Mappings.Where(Function(m) Directory.Exists(m.TargetPath)).
+                                                               Select(Function(m) ParentFolderOf(m.TargetPath)).ToList())
+            RunTreeWork(RefreshTreeFoldersAsync(renamedFolders))
 
             If errorMessage IsNot Nothing Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Stapel-Umbenennen fehlgeschlagen"), errorMessage)
             If failedCompanions.Count > 0 Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Begleitdatei konnte nicht geschrieben werden"), String.Join(Environment.NewLine, failedCompanions))
@@ -14874,8 +15019,8 @@ Namespace ViewModels
                 If IO.File.Exists(target) OrElse IO.Directory.Exists(target) Then Throw New IOException("Ein Element mit diesem Namen existiert bereits.")
 
                 IO.Directory.CreateDirectory(target)
-                RefreshTree()
-                ExpandFolderInTreeByPath(folderPath)
+                RunTreeWork(RefreshTreeFoldersAsync({folderPath}))
+                RunTreeWork(ExpandFolderInTreeAsync(folderPath))
                 If Not _isVirtualFolder AndAlso String.Equals(NormalizePath(folderPath), NormalizePath(_currentFolder), PathIdentity.Comparison) Then
                     SyncFolderItems()
                 End If
@@ -15322,6 +15467,7 @@ Namespace ViewModels
             Dim completedSources As New List(Of String)()
             Dim leftoverCompanions As New List(Of String)()
             Dim skippedItems As New List(Of String)()
+            Dim folderSources As List(Of String) = Nothing
             Try
                 sourcePaths = paths.
                     Where(Function(p) Not String.IsNullOrEmpty(p) AndAlso (File.Exists(p) OrElse Directory.Exists(p))).
@@ -15332,6 +15478,7 @@ Namespace ViewModels
                 Dim run As New TransferRun(sourcePaths)
                 ' Live Photos im Lauf: ihre Haelften bekommen denselben Zielstamm (ResolveCopyTargetAsync).
                 Await Task.Run(AddressOf run.FindLivePairs)
+                folderSources = Await Task.Run(Function() sourcePaths.Where(Function(p) Directory.Exists(p)).ToList())
 
                 Await RunSidecarBatchAsync(Async Function()
                                                For Each source In sourcePaths
@@ -15347,19 +15494,49 @@ Namespace ViewModels
                                                Next
                                            End Function, leftoverCompanions)
                 ClearSelection()
-                If _isVirtualFolder Then
-                    If cut Then RemovePathsFromVirtualFolder(completedSources)
-                    FilterAndSort()
-                Else
-                    SyncFolderItems()
-                End If
-                RefreshTree()
                 ReportAlreadySameFiles(run.AlreadySameFile)
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try
+            Await FollowTransferAsync(sourcePaths, completedSources, folderSources, targetFolder, moved:=cut, aborted:=errorMessage IsNot Nothing)
             Await ReportTransferFailuresAsync(LocalizationService.T("Einfügen fehlgeschlagen"), skippedItems, errorMessage)
             Await ReportLeftoverCompanionsAsync(leftoverCompanions)
+        End Function
+
+        ''' <summary>Zieht Ansicht und Baum nach einem Einfuegen oder Verschieben nach, AUCH nach einem
+        ''' Abbruch: was bis dahin verschoben wurde, liegt nicht mehr da, und eine Suchansicht hat
+        ''' keinen Ordnerabgleich, der seine Kacheln wegraeumt.
+        '''
+        ''' Nach einem Abbruch zaehlt dafuer auch eine Quelle, die nicht als fertig gemeldet ist, aber
+        ''' nicht mehr da liegt: der Fehler kann nach dem Verschieben gekommen sein (Katalog,
+        ''' Begleitdatei). Der Rest der Auswahl bleibt dann stehen, um es noch einmal zu
+        ''' versuchen.</summary>
+        Private Async Function FollowTransferAsync(sources As List(Of String), completed As List(Of String),
+                                                   folderSources As List(Of String), targetFolder As String,
+                                                   moved As Boolean, aborted As Boolean) As Task
+            Try
+                If _isVirtualFolder Then
+                    If moved Then
+                        Dim gone As New HashSet(Of String)(completed, PathIdentity.Comparer)
+                        If aborted AndAlso sources IsNot Nothing Then
+                            gone.UnionWith(Await Task.Run(Function() sources.Where(Function(p) Not ExistsOrUnreachable(p) AndAlso Not Directory.Exists(p)).ToList()))
+                        End If
+                        RemovePathsFromVirtualFolder(gone)
+                        If gone.Count > 0 Then PruneSelection(New HashSet(Of ImageItem)(_allItems))
+                    End If
+                    FilterAndSort()
+                Else
+                    SyncFolderItems()
+                End If
+
+                ' Der Baum nur, wenn ein Ordner dabei war.
+                If folderSources Is Nothing OrElse folderSources.Count = 0 Then Return
+                Dim changedFolders As New List(Of String) From {targetFolder}
+                If moved Then changedFolders.AddRange(folderSources.Select(Function(p) ParentFolderOf(p)))
+                RunTreeWork(RefreshTreeFoldersAsync(changedFolders))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.FollowTransfer", ex)
+            End Try
         End Function
 
         ''' <summary>Die Schleife eines Stapels, der Bilder verschiebt, umbenennt oder einfuegt, in
@@ -15427,7 +15604,6 @@ Namespace ViewModels
             If Not _isVirtualFolder AndAlso String.Equals(NormalizePath(targetFolder), NormalizePath(_currentFolder), PathIdentity.Comparison) Then
                 SyncFolderItems()
             End If
-            RefreshTree()
             StatusText = String.Format(LocalizationService.T("{0} Bilder vom Server gespeichert"), saved)
         End Function
 
@@ -15466,7 +15642,8 @@ Namespace ViewModels
                     Await CopyOrMovePathAsync(source, sourceFolder, False, True, run)
                 Next
                 SyncFolderItems()
-                RefreshTree()
+                Dim duplicatedFolders = Await Task.Run(Function() targets.Where(Function(p) Directory.Exists(p)).ToList())
+                RunTreeWork(RefreshTreeFoldersAsync(duplicatedFolders.Select(Function(p) ParentFolderOf(p))))
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try
@@ -18892,6 +19069,7 @@ Namespace ViewModels
             Dim completedSources As New List(Of String)()
             Dim leftoverCompanions As New List(Of String)()
             Dim skippedItems As New List(Of String)()
+            Dim folderSources As List(Of String) = Nothing
             Try
                 sourcePaths = paths.
                     Where(Function(p) Not String.IsNullOrEmpty(p)).
@@ -18903,6 +19081,7 @@ Namespace ViewModels
                 Dim run As New TransferRun(sourcePaths)
                 ' Live Photos im Lauf: ihre Haelften bekommen denselben Zielstamm (ResolveCopyTargetAsync).
                 Await Task.Run(AddressOf run.FindLivePairs)
+                folderSources = Await Task.Run(Function() sourcePaths.Where(Function(p) Directory.Exists(p)).ToList())
 
                 Await RunSidecarBatchAsync(Async Function()
                                                For Each source In sourcePaths
@@ -18918,17 +19097,11 @@ Namespace ViewModels
                                                Next
                                            End Function, leftoverCompanions)
                 ClearSelection()
-                If _isVirtualFolder Then
-                    RemovePathsFromVirtualFolder(completedSources)
-                    FilterAndSort()
-                Else
-                    SyncFolderItems()
-                End If
-                RefreshTree()
                 ReportAlreadySameFiles(run.AlreadySameFile)
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try
+            Await FollowTransferAsync(sourcePaths, completedSources, folderSources, targetFolder, moved:=True, aborted:=errorMessage IsNot Nothing)
             Await ReportTransferFailuresAsync(LocalizationService.T("Verschieben fehlgeschlagen"), skippedItems, errorMessage)
             Await ReportLeftoverCompanionsAsync(leftoverCompanions)
         End Function
@@ -19513,6 +19686,10 @@ Namespace ViewModels
                         copiedMove = True
                         staging = StagedFileTransfer.PartPathFor(target)
                         File.Copy(source, staging)
+                        ' Nur hier, nicht bei der reinen Kopie: dort bleibt die Quelle stehen, und das
+                        ' Warten auf die Platte hielte jede kleine Datei auf einer Freigabe auf.
+                        ' Scheitert es, faellt die Kopie unten weg, und an der Quelle ist nichts geschehen.
+                        StagedFileTransfer.EnsureCopyOnDisk(source, staging)
                     End If
                 Else
                     staging = StagedFileTransfer.PartPathFor(target)
@@ -19550,13 +19727,14 @@ Namespace ViewModels
                 Throw
             End Try
 
-            ' Über Dateisystemgrenzen: die Kopie hängt am Ziel, erst jetzt geht die Quelle. Lässt sie
-            ' sich nicht entfernen, ist aus dem Verschieben eine Kopie geworden: die Quelle behält
+            ' Über Dateisystemgrenzen: die Kopie hängt am Ziel, erst jetzt geht die Quelle, und nur,
+            ' wenn die Kopie in voller Länge auf der Platte steht. Sonst, und wenn die Quelle sich
+            ' nicht entfernen lässt, ist aus dem Verschieben eine Kopie geworden: die Quelle behält
             ' ihre Begleitdateien, das Ziel bekommt Kopien, und der Pfad wird gemeldet.
             Dim sourceStays = False
             If copiedMove Then
                 Try
-                    File.Delete(source)
+                    StagedFileTransfer.RemoveSourceAfterCopy(source, target)
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Gallery.TransferPath.RemoveSource", ex)
                     outcome.LeftoverOldVersions.Add(source)
@@ -19782,12 +19960,16 @@ Namespace ViewModels
             ' Die Stamm-XMP kann mit anders geschriebener Endung daliegen ("foto.XMP").
             If conflict.EndsWith(".xmp", StringComparison.OrdinalIgnoreCase) AndAlso
                String.Equals(IO.Path.ChangeExtension(conflict, ".xmp"), RawSidecarService.StemXmpPathFor(target), PathIdentity.Comparison) Then
-                Throw New TargetSidecarConflictException(String.Format(
-                    LocalizationService.T("Am Ziel liegt schon die Begleitdatei {0}. Sie gehört zu einem anderen Bild mit demselben Namen und würde sonst auch diesem Bild zugeordnet."),
-                    conflict))
+                Throw New TargetSidecarConflictException(ForeignStemXmpText(conflict))
             End If
             Throw New TargetSidecarConflictException(LocalizationService.T("bereits vorhanden") & ": " & conflict)
         End Sub
+
+        Private Shared Function ForeignStemXmpText(sidecarPath As String) As String
+            Return String.Format(
+                LocalizationService.T("Am Ziel liegt schon die Begleitdatei {0}. Sie gehört zu einem anderen Bild mit demselben Namen und würde sonst auch diesem Bild zugeordnet."),
+                sidecarPath)
+        End Function
 
         ''' <summary>Verschiebt über Ordner- und Datenträgergrenzen; ein Ordner geht dabei nur
         ''' innerhalb desselben Datenträgers (Directory.Move).</summary>
@@ -19851,43 +20033,139 @@ Namespace ViewModels
             Return path & IO.Path.DirectorySeparatorChar
         End Function
 
-        Private Sub RefreshTree()
-            For Each node In FolderTree
-                ResetNode(node)
-            Next
-            RestoreCurrentFolderTreeSelection()
-        End Sub
-
-        Private Sub ResetNode(node As FolderNode)
-            node.ReloadChildren()
-            For Each child In node.Children
-                child.ReloadChildren()
+        ''' <summary>Eine Ansicht haengt am Baum: ab jetzt liest er im Hintergrund
+        ''' (FolderNode.LoadsInBackground). Mehrfach aufzurufen schadet nicht.</summary>
+        Friend Sub UseBackgroundTreeLoading()
+            _treeLoadsInBackground = True
+            For Each root In FolderTree
+                If root IsNot Nothing Then root.LoadsInBackground = True
             Next
         End Sub
 
-        Private Sub RestoreCurrentFolderTreeSelection()
-            If String.IsNullOrEmpty(_currentFolder) Then Return
-            SelectFolderInTreeByPath(_currentFolder)
+        Private _treeLoadsInBackground As Boolean
+
+        ''' <summary>Laesst einen Lauf am Baum los, ohne auf ihn zu warten; ein Fehler darin kommt ins
+        ''' Protokoll, statt in einer Task zu verschwinden, die niemand liest.</summary>
+        Private Shared Sub RunTreeWork(work As Task)
+            If work Is Nothing OrElse work.IsCompletedSuccessfully Then Return
+            work.ContinueWith(Sub(run) DiagnosticLogService.LogException("Gallery.FolderTree", run.Exception),
+                              CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default)
         End Sub
 
-        Private Sub SelectFolderInTreeByPath(folderPath As String)
-            If String.IsNullOrEmpty(folderPath) Then Return
-            Dim node = FindFolderNode(FolderTree, folderPath)
-            If node Is Nothing Then Return
-            SelectedFolderNode = node
+        ''' <summary>Liest die Unterordner genau dieser Ordner neu, nach einer Aktion, die dort einen
+        ''' Ordner angelegt, umbenannt, verschoben oder geloescht hat. Alles andere im Baum bleibt
+        ''' ungelesen und stehen: Aufklappzustand, Auswahl, geladene Zweige. Eine Aktion an Dateien
+        ''' allein nennt keinen Ordner und liest hier nichts.
+        '''
+        ''' Ein Ordner kann mehrmals im Baum stehen (unter dem persoenlichen Ordner, unter der Wurzel
+        ''' und als ueberwachter Ordner); aufgefrischt wird jeder dieser Knoten.</summary>
+        Friend Async Function RefreshTreeFoldersAsync(folders As IEnumerable(Of String)) As Task
+            Dim nodes As New List(Of FolderNode)()
+            For Each folder In If(folders, Enumerable.Empty(Of String)()).
+                Where(Function(f) Not String.IsNullOrEmpty(f) AndAlso Not IsVirtualFolderPath(f)).
+                Distinct(PathIdentity.Comparer).ToList()
+                CollectLoadedFolderNodes(FolderTree, folder, nodes)
+            Next
+            Dim stale = nodes.Where(Function(n) n.HasLoadedChildren).ToList()
+            If stale.Count = 0 Then Return
+            Await Task.WhenAll(stale.Select(Function(n) n.ReloadChildrenAsync()).ToList())
+
+            ' Ist der Knoten des offenen Ordners dabei verschwunden (umbenannt und wieder zurueck,
+            ' anderer Zweig), die Markierung neu suchen. Sonst bleibt sie, wo sie ist.
+            If _isVirtualFolder OrElse String.IsNullOrEmpty(_currentFolder) OrElse _selectedFolderNode Is Nothing Then Return
+            Dim current As New List(Of FolderNode)()
+            CollectLoadedFolderNodes(FolderTree, _currentFolder, current)
+            If Not current.Contains(_selectedFolderNode) Then Await RevealFolderAsync(_currentFolder)
+        End Function
+
+        ''' <summary>Alle geladenen Knoten eines Ordners, ohne etwas einzulesen.</summary>
+        Private Shared Sub CollectLoadedFolderNodes(nodes As IEnumerable(Of FolderNode), folderPath As String,
+                                                    found As List(Of FolderNode))
+            For Each node In nodes
+                If node Is Nothing OrElse String.IsNullOrEmpty(node.FullPath) Then Continue For
+                If Not IsAncestorOrSelf(node.FullPath, folderPath) Then Continue For
+                If String.Equals(NormalizePath(node.FullPath), NormalizePath(folderPath), PathIdentity.Comparison) Then
+                    found.Add(node)
+                Else
+                    CollectLoadedFolderNodes(node.Children, folderPath, found)
+                End If
+            Next
+        End Sub
+
+        ''' <summary>Der Ordner, in dem ein Ordner liegt; Nothing an der Wurzel.</summary>
+        Private Shared Function ParentFolderOf(folderPath As String) As String
+            Return IO.Path.GetDirectoryName(NormalizePath(folderPath))
+        End Function
+
+        ''' <summary>Zaehlt die Wuensche, einen Ordner im Baum zu zeigen, und jede andere Auswahl im
+        ''' Baum. Wer beim Einlesen ueberholt wurde, waehlt danach nichts mehr aus.</summary>
+        Private _treeRevealGeneration As Integer
+
+        ''' <summary>Zeigt einen Ordner im Baum: klappt den Weg dorthin auf, waehlt den Knoten aus und
+        ''' klappt ihn auf. Das Einlesen der Ordner auf dem Weg laeuft im Hintergrund. Liefert den
+        ''' Knoten, oder Nothing, wenn es ihn im Baum nicht gibt oder inzwischen etwas anderes
+        ''' ausgewaehlt wurde.</summary>
+        Friend Async Function RevealFolderAsync(folderPath As String) As Task(Of FolderNode)
+            If String.IsNullOrEmpty(folderPath) OrElse IsVirtualFolderPath(folderPath) Then Return Nothing
+            _treeRevealGeneration += 1
+            Dim generation = _treeRevealGeneration
+            Dim way As New List(Of FolderNode)()
+            Dim node = Await LoadFolderNodeAsync(FolderTree, folderPath, way)
+            If node Is Nothing OrElse generation <> _treeRevealGeneration Then Return Nothing
+            For Each ancestor In way
+                ancestor.IsExpanded = True
+            Next
             _initialFolderNode = node
-            node.EnsureChildrenLoaded()
+            SelectedFolderNode = node
             node.IsExpanded = True
             Me.RaisePropertyChanged(NameOf(InitialFolderNode))
-        End Sub
+            Return node
+        End Function
 
-        Private Sub ExpandFolderInTreeByPath(folderPath As String)
+        ''' <summary>Wie <see cref="FindFolderNode"/>, liest die Ordner auf dem Weg aber im
+        ''' Hintergrund ein. Klappt nichts auf: der Weg steht in <paramref name="way"/>, und der
+        ''' Aufrufer entscheidet nach dem Warten, ob er noch gilt.</summary>
+        Private Async Function LoadFolderNodeAsync(nodes As IEnumerable(Of FolderNode), folderPath As String,
+                                                   way As List(Of FolderNode)) As Task(Of FolderNode)
+            ' Eine Abschrift: waehrend des Wartens kann sich die Sammlung aendern.
+            For Each node In nodes.ToList()
+                If node Is Nothing OrElse String.IsNullOrEmpty(node.FullPath) Then Continue For
+                If String.Equals(NormalizePath(node.FullPath), NormalizePath(folderPath), PathIdentity.Comparison) Then Return node
+                If Not IsAncestorOrSelf(node.FullPath, folderPath) Then Continue For
+                way.Add(node)
+                Dim wasLoaded = node.HasLoadedChildren
+                Await node.EnsureChildrenLoadedAsync()
+                ' Fehlt der naechste Ordner des Wegs in einem schon geladenen Zweig, ist er vielleicht
+                ' eben erst entstanden (angelegt, umbenannt): einmal nachlesen, statt ihn unter der
+                ' naechsten Wurzel zu suchen und dort einen fremden Zweig aufzuklappen.
+                If wasLoaded AndAlso Not node.Children.Any(Function(c) Not String.IsNullOrEmpty(c.FullPath) AndAlso IsAncestorOrSelf(c.FullPath, folderPath)) Then
+                    Await node.ReloadChildrenAsync()
+                End If
+                Dim child = Await LoadFolderNodeAsync(node.Children, folderPath, way)
+                If child IsNot Nothing Then Return child
+                way.Remove(node)
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Der offene Ordner heisst jetzt anders: erst den Elternordner nachlesen, dann den
+        ''' Knoten unter seinem neuen Namen zeigen. Andersherum gaebe es ihn noch nicht.</summary>
+        Private Async Function ShowRenamedFolderInTreeAsync(newPath As String) As Task
+            Await RefreshTreeFoldersAsync({ParentFolderOf(newPath)})
+            If String.Equals(newPath, _currentFolder, PathIdentity.Comparison) Then Await RevealFolderAsync(newPath)
+        End Function
+
+        ''' <summary>Klappt einen Ordner im Baum auf, ohne ihn auszuwaehlen.</summary>
+        Private Async Function ExpandFolderInTreeAsync(folderPath As String) As Task
             If String.IsNullOrEmpty(folderPath) Then Return
-            Dim node = FindFolderNode(FolderTree, folderPath)
+            Dim way As New List(Of FolderNode)()
+            Dim node = Await LoadFolderNodeAsync(FolderTree, folderPath, way)
             If node Is Nothing Then Return
-            node.EnsureChildrenLoaded()
+            For Each ancestor In way
+                ancestor.IsExpanded = True
+            Next
             node.IsExpanded = True
-        End Sub
+        End Function
 
         Public Sub SelectByOffset(offset As Integer)
             If Items.Count = 0 Then Return

@@ -100,7 +100,13 @@ Namespace ViewModels
             End Get
             Set(value As Boolean)
                 If value = ShareStore.Paused Then Return
-                ShareStore.SetPaused(value)
+                If Not ShareStore.SetPaused(value) Then
+                    ' Der Schalter springt zurueck, aber erst nach diesem Setzen: eine Meldung
+                    ' mittendrin uebergeht die Bindung.
+                    Dispatcher.UIThread.Post(Sub() Me.RaisePropertyChanged(NameOf(SharesPaused)))
+                    ReportShareSaveFailure(LocalizationService.T("Alle Freigaben pausieren"))
+                    Return
+                End If
                 Dim actor = SecurityLog.DesktopActor()
                 SecurityLog.SharesPaused(value, actor.User, actor.From)
                 Me.RaisePropertyChanged(NameOf(SharesPaused))
@@ -183,6 +189,17 @@ Namespace ViewModels
             End If
         End Sub
 
+        ''' <summary>Sagt, dass eine Aenderung an den Freigaben nicht gespeichert ist: die Links gelten
+        ''' weiter wie vorher.</summary>
+        Private Async Sub ReportShareSaveFailure(title As String)
+            Try
+                If _mainVm Is Nothing Then Return
+                Await _mainVm.ShowMessageAsync(title, LocalizationService.T("Die Änderung konnte nicht gespeichert werden"))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Settings.Shares.Report", ex)
+            End Try
+        End Sub
+
         Private Async Sub RevokeShareRow(row As ShareAdminRow)
             Try
                 If row Is Nothing Then Return
@@ -191,7 +208,11 @@ Namespace ViewModels
                         LocalizationService.T("Diese Freigabe widerrufen? Der Link funktioniert danach nicht mehr."), "Widerrufen", "Abbrechen")
                     If Not confirmed Then Return
                 End If
-                ShareStore.Revoke(row.Record.Id)
+                ' Inzwischen von anderer Stelle widerrufen ist kein Fehlschlag.
+                If Not ShareStore.Revoke(row.Record.Id) AndAlso ShareStore.Find(row.Record.Id) IsNot Nothing Then
+                    ReportShareSaveFailure(row.Title)
+                    Return
+                End If
                 Dim actor = SecurityLog.DesktopActor()
                 SecurityLog.ShareEvent("share.revoked", actor.User, actor.From, row.Record.Id)
                 ReloadShareRows()

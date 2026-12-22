@@ -89,12 +89,13 @@ Namespace Services
 
         Public Shared Event MetadataRewritten As EventHandler(Of OwnMetadataRewriteEventArgs)
 
-        ''' <summary>Schreibt die Datei atomar neu (<see cref="ImageProcessor.WriteFileAtomic"/>) und
+        ''' <summary>Schreibt die Datei atomar neu (<see cref="ImageProcessor.ReplaceFileAtomic"/>) und
         ''' meldet danach <see cref="MetadataRewritten"/>. Nur fuer Wege, die die Bildpunkte
-        ''' unveraendert aus der Datei uebernehmen.</summary>
+        ''' unveraendert aus der Datei uebernehmen. Wurde die Datei inzwischen umbenannt oder
+        ''' verschoben, wirft es, statt sie unter dem alten Namen neu anzulegen.</summary>
         Public Shared Function RewriteMetadata(path As String, writer As Action(Of Stream)) As Boolean
             Dim before = FileStamp.Read(path)
-            Dim written = ImageProcessor.WriteFileAtomic(path, writer)
+            Dim written = ImageProcessor.ReplaceFileAtomic(path, writer)
             If written Then NoteMetadataRewritten(path, before)
             Return written
         End Function

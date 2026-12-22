@@ -79,7 +79,10 @@ Namespace Services
                     If writeIntoFile() Then ExifService.Invalidate(imagePath)
                 Catch ex As Exception
                     DiagnosticLogService.LogException(logName & ".WriteIntoFile", ex)
-                    If sidecarBefore IsNot Nothing AndAlso Not ExifService.RestoreXmpSidecar(existingSidecar, sidecarBefore) Then
+                    ' Mit dem Bild umbenannt, liegt die Beistelldatei nicht mehr hier: unter dem alten
+                    ' Namen darf keine neue entstehen.
+                    If sidecarBefore IsNot Nothing AndAlso File.Exists(existingSidecar) AndAlso
+                       Not ExifService.RestoreXmpSidecar(existingSidecar, sidecarBefore) Then
                         DiagnosticLogService.LogAlways(logName & ".SyncSidecar",
                                                        "Bild nicht geschrieben und Beistelldatei nicht zurueckgesetzt, sie traegt den neuen Stand: " & existingSidecar)
                     End If

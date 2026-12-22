@@ -1158,7 +1158,12 @@ Namespace Services
                                 ' Wie beim JPEG: Ausrichtung gerade (die Bildpunkte sind schon gedreht),
                                 ' Farbraum sRGB, Masse und Vorschaubild auf das geschriebene Bild. Der
                                 ' Urheberhinweis geht in denselben Block, nicht in eine Beistelldatei.
+                                ' Aus einem PNG kommen die Bildpunkte UNGEDREHT (siehe
+                                ' ExtractExifTiffBytes): seine Angabe gilt weiter. JPEG XL dreht nach dem
+                                ' Codestream und nicht nach dem EXIF, sie wandert also dorthin.
+                                Dim storedOrientation = 1
                                 If jxlExif IsNot Nothing Then
+                                    If IsPngPath(sourcePath) Then storedOrientation = ReadExifOrientation(jxlExif)
                                     PatchExifOrientationToNormal(jxlExif, 0)
                                     PatchExifColorSpaceToSrgb(jxlExif, 0)
                                     PatchExifToWrittenSize(jxlExif, 0, toEncode.Width, toEncode.Height)
@@ -1180,7 +1185,7 @@ Namespace Services
                                     End If
                                 End If
                                 Dim exifForBox = jxlExif
-                                WriteFileAtomic(targetPath, Sub(fs) JxlEncodeService.Encode(toEncode, fs, quality, exifForBox, jxlXmp))
+                                WriteFileAtomic(targetPath, Sub(fs) JxlEncodeService.Encode(toEncode, fs, quality, exifForBox, jxlXmp, storedOrientation))
                             Else
                                 ' PNG ueber den gemeinsamen Kodierer: die Qualitaetszahl wirkt dort nicht,
                                 ' die Packstufe der Ausgabe steht in PngEncoder.
@@ -1836,9 +1841,26 @@ Namespace Services
         ''' Zugriffsrechte des alten Ziels (<see cref="CarryOverFileMode"/>).
         ''' </summary>
         Friend Shared Function WriteFileAtomic(targetPath As String, writer As Action(Of Stream)) As Boolean
+            Return WriteFileAtomicCore(targetPath, writer, onlyReplace:=False)
+        End Function
+
+        ''' <summary>Wie <see cref="WriteFileAtomic"/>, aber nur ueber eine Datei, die es noch gibt:
+        ''' fuer das Neuschreiben von Metadaten in einer vorhandenen Datei. Wurde sie waehrenddessen
+        ''' umbenannt oder verschoben, fliegt eine FileNotFoundException, und unter dem alten Namen
+        ''' entsteht weder eine zweite Fassung noch der alte Ordner neu.</summary>
+        Friend Shared Function ReplaceFileAtomic(targetPath As String, writer As Action(Of Stream)) As Boolean
+            Return WriteFileAtomicCore(targetPath, writer, onlyReplace:=True)
+        End Function
+
+        Private Shared Sub ThrowIfTargetGone(targetPath As String)
+            If Not File.Exists(targetPath) Then Throw New FileNotFoundException("Die Datei liegt nicht mehr an ihrem Ort", targetPath)
+        End Sub
+
+        Private Shared Function WriteFileAtomicCore(targetPath As String, writer As Action(Of Stream), onlyReplace As Boolean) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse writer Is Nothing Then Return False
             Dim requestedPath = targetPath
             targetPath = ResolveWriteTarget(targetPath)
+            If onlyReplace Then ThrowIfTargetGone(targetPath)
             Dim targetDirectory = IO.Path.GetDirectoryName(targetPath)
             If Not String.IsNullOrEmpty(targetDirectory) Then Directory.CreateDirectory(targetDirectory)
             ' Jeder Auftrag erhaelt seine eigene Datei, auch bei demselben Ziel im selben Prozess.
@@ -1854,6 +1876,7 @@ Namespace Services
                     fs.Flush(flushToDisk:=True)
                 End Using
                 CarryOverFileMode(targetPath, tempPath)
+                If onlyReplace Then ThrowIfTargetGone(targetPath)
                 File.Move(tempPath, targetPath, overwrite:=True)
                 ' Eine Freigabe per Link, die diese Datei zeigt, zeigt sie weiter (ShareStore).
                 ShareStore.NoteFileWritten(requestedPath)
@@ -2246,6 +2269,32 @@ Namespace Services
                    segment(4) = AscW("E"c) AndAlso segment(5) = AscW("x"c) AndAlso
                    segment(6) = AscW("i"c) AndAlso segment(7) = AscW("f"c) AndAlso
                    segment(8) = 0 AndAlso segment(9) = 0
+        End Function
+
+        Private Shared Function IsPngPath(path As String) As Boolean
+            Return String.Equals(IO.Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>Die Ausrichtung (1 bis 8) aus einem nackten TIFF-Block; 1, wenn keine darin steht
+        ''' oder der Block nicht lesbar ist.</summary>
+        Private Shared Function ReadExifOrientation(tiff As Byte()) As Integer
+            Try
+                If tiff Is Nothing OrElse tiff.Length < 8 Then Return 1
+                Dim littleEndian = tiff(0) = AscW("I"c) AndAlso tiff(1) = AscW("I"c)
+                If Not littleEndian AndAlso Not (tiff(0) = AscW("M"c) AndAlso tiff(1) = AscW("M"c)) Then Return 1
+                Dim ifd0 = CInt(ReadUInt32Endian(tiff, 4, littleEndian))
+                If ifd0 < 0 OrElse ifd0 + 2 > tiff.Length Then Return 1
+                For i = 0 To ReadUInt16Endian(tiff, ifd0, littleEndian) - 1
+                    Dim entry = ifd0 + 2 + i * 12
+                    If entry + 12 > tiff.Length Then Return 1
+                    If ReadUInt16Endian(tiff, entry, littleEndian) <> &H112 Then Continue For
+                    If ReadUInt16Endian(tiff, entry + 2, littleEndian) <> 3 Then Return 1
+                    Dim value = CInt(ReadUInt16Endian(tiff, entry + 8, littleEndian))
+                    Return If(value >= 1 AndAlso value <= 8, value, 1)
+                Next
+            Catch
+            End Try
+            Return 1
         End Function
 
         ''' <summary>Setzt die AUSRICHTUNG der uebernommenen Aufnahmedaten auf "normal".
@@ -2824,7 +2873,10 @@ Namespace Services
                 ' Dekodieren aus (gemessen: EncodedOrigin=RightTop), die geschriebenen Bildpunkte
                 ' sind also schon gedreht. Blieb die 6 der Quelle stehen, drehte ein Betrachter ein
                 ' zweites Mal - aus einem querformatigen Bild wurde ein hochkantes.
-                PatchExifOrientationToNormal(chunk.Data, 0)
+                ' NICHT BEI EINEM PNG: seine Angabe wertet Skia nicht aus, die Bildpunkte sind noch
+                ' ungedreht und die Angabe gilt weiter, wie beim Export nach JPEG und PNG. Alle
+                ' anderen Quellen bringt ExtractExifTiffBytes schon gerade mit.
+                If Not IsPngPath(sourcePath) Then PatchExifOrientationToNormal(chunk.Data, 0)
                 PatchExifColorSpaceToSrgb(chunk.Data, 0)
             Next
             For Each chunk In sourceChunks.Where(Function(c) c.Type = "XMP ")

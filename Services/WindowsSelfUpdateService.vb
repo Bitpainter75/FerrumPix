@@ -300,7 +300,8 @@ Namespace Services
                 SelfUpdateService.TryDelete(staging, "WindowsSelfUpdate.Cleanup")
                 Throw
             Catch ex As Exception When TypeOf ex Is HttpRequestException OrElse TypeOf ex Is IOException OrElse
-                                       TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is InvalidDataException
+                                       TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is InvalidDataException OrElse
+                                       TypeOf ex Is TimeoutException
                 DiagnosticLogService.LogException("WindowsSelfUpdate.Prepare", ex)
                 SelfUpdateService.TryDelete(staging, "WindowsSelfUpdate.Cleanup")
                 Return LocalizationService.T("Die Aktualisierung ist fehlgeschlagen. Die laufende Fassung bleibt unverändert.")

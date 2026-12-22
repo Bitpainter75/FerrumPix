@@ -304,7 +304,7 @@ Namespace Services
 
         ''' <summary>Reicht eine Datei durch und meldet jedes gelesene Stück: gelesen wird erst, wenn das
         ''' vorige auf der Leitung ist, also ist Lesen hier Fortschritt. True heißt: alles gelesen.</summary>
-        Private NotInheritable Class UploadWatchStream
+        Friend NotInheritable Class UploadWatchStream
             Inherits Stream
 
             Private ReadOnly _inner As Stream
@@ -1815,7 +1815,8 @@ Namespace Services
                     Dim tempPath = $"{targetPath}.{Guid.NewGuid():N}.part"
                     Try
                         Using fs = File.Create(tempPath)
-                            Await resp.Content.CopyToAsync(fs, cancellationToken).ConfigureAwait(False)
+                            ' Die Frist des Clients endet mit den Kopfzeilen; danach wacht TransferWatch.
+                            Await TransferWatch.CopyBodyAsync(resp.Content, fs, cancellationToken).ConfigureAwait(False)
                         End Using
                         File.Move(tempPath, targetPath, overwrite:=True)
                     Finally
@@ -1849,7 +1850,7 @@ Namespace Services
                 Using response = Await GetClient().GetAsync(ApiUrl($"assets/{Uri.EscapeDataString(assetId)}/original"), HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(False)
                     If Not response.IsSuccessStatusCode Then Return Nothing
                     Using stream = File.Create(workPath)
-                        Await response.Content.CopyToAsync(stream, cancellationToken).ConfigureAwait(False)
+                        Await TransferWatch.CopyBodyAsync(response.Content, stream, cancellationToken).ConfigureAwait(False)
                     End Using
                 End Using
                 Return workPath

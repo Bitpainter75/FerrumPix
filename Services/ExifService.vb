@@ -1421,8 +1421,8 @@ Namespace Services
                     ' libheif nennt die Masse nach Drehung und Spiegelung, wie der Decode sie ausgibt.
                     header = HeifDecodeService.TryGetSize(imagePath)
                 ElseIf TiffPreviewService.IsSupportedTiff(imagePath) Then
-                    ' Der TIFF-Decode dreht nicht (nur Spiegeln ueber ReadRGBAImageOriented); die
-                    ' Kopfmasse sind also die angezeigten.
+                    ' Der TIFF-Leser legt die Ausrichtung selbst auf und nennt die Masse so, wie sein
+                    ' Decode sie ausgibt.
                     header = TiffPreviewService.TryGetSize(imagePath)
                 ElseIf PsdPreviewService.IsSupportedPsd(imagePath) Then
                     header = PsdPreviewService.TryGetSize(imagePath)

@@ -1230,41 +1230,79 @@ Namespace Services
             End If
             Dim files = Await ResolveForChangeAsync(context, mobile, body.Value, AddressOf mobile.CanDelete)
             If files Is Nothing Then Return
+            Dim result = Await DeleteMobileFilesAsync(context, mobile, files)
+            If result.Refused IsNot Nothing Then
+                Await WriteMobileJsonAsync(context, 409, MobileProblem(MobileDeleteText(result)))
+                Return
+            End If
+            Dim answer As New Dictionary(Of String, Object) From {{"ok", True}}
+            If result.LeftBehind.Count > 0 Then answer("message") = MobileDeleteText(result)
+            Await WriteMobileJsonAsync(context, 200, answer)
+        End Function
+
+        ''' <summary>Was beim Loeschen herauskam: was wirklich weg ist, die Datei, bei der es aufhoerte
+        ''' (Nothing: keine), und die Begleitdateien, die liegen blieben.</summary>
+        Private NotInheritable Class MobileDeleteResult
+            Public ReadOnly Deleted As New List(Of String)()
+            Public ReadOnly LeftBehind As New List(Of String)()
+            Public Refused As String
+        End Class
+
+        ''' <summary>Loescht die Dateien der Reihe nach samt Begleitern und hoert bei der ersten auf,
+        ''' die sich nicht loeschen laesst. Galerie und Protokoll erfahren nur, was wirklich weg ist.</summary>
+        Private Shared Async Function DeleteMobileFilesAsync(context As HttpListenerContext, mobile As MobileContext,
+                                                             files As List(Of String)) As Task(Of MobileDeleteResult)
             Dim useTrash = Not AppSettingsService.Load().DeleteSkipTrash
-            Dim refused = Await Task.Run(
-                Function() As String
+            Dim result As New MobileDeleteResult()
+            Await Task.Run(
+                Sub()
                     Using batch = RawSidecarService.BatchScope()
                         For Each doomed In files
                             Try
                                 If useTrash Then
                                     Dim reason As String = Nothing
-                                    If Not TrashService.MoveToTrash(doomed, reason) Then Return IO.Path.GetFileName(doomed)
+                                    If Not TrashService.MoveToTrash(doomed, reason) Then
+                                        result.Refused = IO.Path.GetFileName(doomed)
+                                        Exit For
+                                    End If
                                 Else
                                     IO.File.Delete(doomed)
                                 End If
-                                RawSidecarService.AccompanyDelete(doomed, useTrash)
+                                result.Deleted.Add(doomed)
+                                result.LeftBehind.AddRange(RawSidecarService.AccompanyDelete(doomed, useTrash))
                             Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
                                 DiagnosticLogService.LogException("BrowserBridge.Mobile.Delete", ex)
-                                Return IO.Path.GetFileName(doomed)
+                                result.Refused = IO.Path.GetFileName(doomed)
+                                Exit For
                             End Try
                         Next
-                        batch.Finish()
+                        ' Auch nach einem Abbruch: die Begleiter des schon Geloeschten stehen noch aus.
+                        result.LeftBehind.AddRange(batch.Finish())
                     End Using
-                    Return Nothing
-                End Function)
+                End Sub)
             ForgetMobileTimelines()
+            If result.Deleted.Count = 0 Then Return result
             Dim stored = UploadStored
             If stored IsNot Nothing Then
-                Dim first = files(0)
+                Dim first = result.Deleted(0)
                 PostToApp(Sub() stored(first))
             End If
-            SecurityLog.FilesDeleted(SecurityLog.UserNameOf(mobile.UserKey), LogAddress(context.Request), files, mobile.BrowseRoots(), useTrash)
-            If refused IsNot Nothing Then
-                Await WriteMobileJsonAsync(context, 409, MobileProblem(
-                    String.Format(LocalizationService.T("{0} ließ sich nicht in den Papierkorb verschieben."), refused)))
-                Return
+            SecurityLog.FilesDeleted(SecurityLog.UserNameOf(mobile.UserKey), LogAddress(context.Request), result.Deleted, mobile.BrowseRoots(), useTrash)
+            Return result
+        End Function
+
+        ''' <summary>Der Satz zu einem Loeschen: was sich nicht loeschen liess und welche
+        ''' Begleitdateien zurueckblieben (nur Namen, nie Pfade); leer ohne beides.</summary>
+        Private Shared Function MobileDeleteText(result As MobileDeleteResult) As String
+            Dim parts As New List(Of String)()
+            If result.Refused IsNot Nothing Then
+                parts.Add(String.Format(LocalizationService.T("{0} ließ sich nicht in den Papierkorb verschieben."), result.Refused))
             End If
-            Await WriteMobileJsonAsync(context, 200, New Dictionary(Of String, Object) From {{"ok", True}})
+            If result.LeftBehind.Count > 0 Then
+                parts.Add(String.Format(LocalizationService.T("Die Datei wurde entfernt, aber diese Begleitdateien blieben zurück: {0}"),
+                                        String.Join(", ", result.LeftBehind.Select(Function(p) IO.Path.GetFileName(p)).Distinct(StringComparer.Ordinal))))
+            End If
+            Return String.Join(" ", parts)
         End Function
 
         ''' <summary>POST /api/m/delete mit {"ids": [...]}: loescht eine Auswahl wie ein einzelnes Bild
@@ -1296,45 +1334,16 @@ Namespace Services
                 Await WriteMobileJsonAsync(context, status, MobileProblem(MobileSelectionProblemText(outcome.Refused, outcome.Missing, ids.Count)))
                 Return
             End If
-            Dim useTrash = Not AppSettingsService.Load().DeleteSkipTrash
-            Dim deleted As New List(Of String)()
-            Dim refused = Await Task.Run(
-                Function() As String
-                    Using batch = RawSidecarService.BatchScope()
-                        For Each doomed In outcome.Files
-                            Try
-                                If useTrash Then
-                                    Dim reason As String = Nothing
-                                    If Not TrashService.MoveToTrash(doomed, reason) Then Return IO.Path.GetFileName(doomed)
-                                Else
-                                    IO.File.Delete(doomed)
-                                End If
-                                deleted.Add(doomed)
-                                RawSidecarService.AccompanyDelete(doomed, useTrash)
-                            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
-                                DiagnosticLogService.LogException("BrowserBridge.Mobile.DeleteMany", ex)
-                                Return IO.Path.GetFileName(doomed)
-                            End Try
-                        Next
-                        batch.Finish()
-                    End Using
-                    Return Nothing
-                End Function)
-            ForgetMobileTimelines()
-            Dim stored = UploadStored
-            If stored IsNot Nothing AndAlso deleted.Count > 0 Then
-                Dim first = deleted(0)
-                PostToApp(Sub() stored(first))
-            End If
-            If deleted.Count > 0 Then
-                SecurityLog.FilesDeleted(SecurityLog.UserNameOf(mobile.UserKey), LogAddress(context.Request), deleted, mobile.BrowseRoots(), useTrash)
-            End If
-            If refused IsNot Nothing Then
-                Await WriteMobileJsonAsync(context, 409, MobileProblem(
-                    String.Format(LocalizationService.T("{0} ließ sich nicht in den Papierkorb verschieben."), refused)))
+            Dim result = Await DeleteMobileFilesAsync(context, mobile, outcome.Files)
+            If result.Refused IsNot Nothing Then
+                Await WriteMobileJsonAsync(context, 409, MobileProblem(MobileDeleteText(result)))
                 Return
             End If
-            Await WriteMobileJsonAsync(context, 200, MobileSelectionAnswer(outcome, ids.Count))
+            Dim answer = MobileSelectionAnswer(outcome, ids.Count)
+            If result.LeftBehind.Count > 0 Then
+                answer("message") = String.Join(". ", {CStr(answer("message")), MobileDeleteText(result)}.Where(Function(t) t.Length > 0))
+            End If
+            Await WriteMobileJsonAsync(context, 200, answer)
         End Function
 
         ''' <summary>POST /api/m/rename mit {"id", "name"}: ein neuer Name ohne Endung; die Endung

@@ -77,7 +77,8 @@ Namespace Services
         ''' Ueberschreiben, aber unter dem Endnamen erscheint sie erst vollstaendig: auf demselben
         ''' Dateisystem ueber zwei Umbenennungen (die zweite ersetzt nie), sonst ueber eine Teildatei,
         ''' die erst nach dem Kopieren umgehaengt wird. Beim Verschieben ueber Laufwerke geht die
-        ''' Quelle erst danach weg. Ist das Ziel belegt, fliegt eine IOException, und an der Quelle
+        ''' Quelle erst danach weg, und erst, wenn die Kopie in voller Laenge auf der Platte steht
+        ''' (<see cref="RemoveSourceAfterCopy"/>). Ist das Ziel belegt, fliegt eine IOException, und an der Quelle
         ''' wie am Ziel ist alles wie vorher.</summary>
         Public Shared Sub CarryFile(source As String, target As String, moveFile As Boolean)
             ' Fehlt die Quelle, dieselbe Ausnahme wie bei File.Move: die Aufrufer unterscheiden
@@ -103,6 +104,7 @@ Namespace Services
             Dim part = PartPathFor(target)
             Try
                 File.Copy(source, part, overwrite:=False)
+                If moveFile Then EnsureCopyOnDisk(source, part)
                 File.Move(part, target, overwrite:=False)
             Catch
                 Try
@@ -114,7 +116,51 @@ Namespace Services
             End Try
             ' Die Kopie liegt vollstaendig am Ziel. Laesst sich die Quelle nicht entfernen, bleibt sie
             ' als zweite Fassung stehen und wird gemeldet; verloren ist nichts.
-            If moveFile Then File.Delete(source)
+            If moveFile Then RemoveSourceAfterCopy(source, target)
+        End Sub
+
+        ''' <summary>Der letzte Schritt eines Verschiebens ueber Laufwerke: entfernt die Quelle, aber
+        ''' erst, wenn die Kopie unter ihrem Endnamen auf der Platte steht und so lang ist wie die
+        ''' Quelle. Sonst fliegt eine Ausnahme, und die Quelle bleibt.</summary>
+        Friend Shared Sub RemoveSourceAfterCopy(source As String, target As String)
+            EnsureCopyOnDisk(source, target)
+            File.Delete(source)
+        End Sub
+
+        ''' <summary>Schreibt eine Kopie bis auf die Platte und vergleicht ihre Laenge mit der Quelle.
+        ''' File.Copy kehrt zurueck, sobald das System die Daten angenommen hat; sie koennen dann noch
+        ''' im Arbeitsspeicher stehen, und ein Stromausfall oder ein abgezogener Datentraeger naehme
+        ''' sie mit. Der Inhalt wird nicht verglichen: dafuer muesste die ganze Datei zurueckgelesen
+        ''' werden, ueber ein Netzlaufwerk also ein zweites Mal durch die Leitung.</summary>
+        Friend Shared Sub EnsureCopyOnDisk(source As String, copy As String)
+            FlushToDisk(copy)
+            Dim expected = New FileInfo(source).Length
+            Dim actual = New FileInfo(copy).Length
+            If actual <> expected Then
+                Throw New IOException($"Die Kopie ist unvollstaendig ({actual} statt {expected} Bytes): {copy}")
+            End If
+        End Sub
+
+        Private Shared Sub FlushToDisk(filePath As String)
+            If Not OperatingSystem.IsWindows() Then
+                ' Lesend genuegt hier, und so geht es auch bei einer schreibgeschuetzten Datei.
+                Using handle = File.OpenHandle(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite Or FileShare.Delete)
+                    RandomAccess.FlushToDisk(handle)
+                End Using
+                Return
+            End If
+            ' Windows verlangt dafuer das Schreibrecht, und die Kopie traegt den Schreibschutz der
+            ' Quelle. Er kommt gleich wieder zurueck.
+            Dim attributes = File.GetAttributes(filePath)
+            Dim isReadOnly = (attributes And FileAttributes.ReadOnly) <> 0
+            If isReadOnly Then File.SetAttributes(filePath, attributes And Not FileAttributes.ReadOnly)
+            Try
+                Using handle = File.OpenHandle(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite Or FileShare.Delete)
+                    RandomAccess.FlushToDisk(handle)
+                End Using
+            Finally
+                If isReadOnly Then File.SetAttributes(filePath, attributes)
+            End Try
         End Sub
 
         ''' <summary>Ob <paramref name="fileName"/> eine Teildatei dieser Anwendung ist, und wann sie

@@ -2473,6 +2473,9 @@ Namespace ViewModels
             ' Wie beim lokalen Öffnen: ein noch laufender, nachgereichter Ordnerkontext darf die
             ' Sitzungsliste nicht nachträglich überschreiben.
             _folderContextToken += 1
+            ' Ebenso wie dort endet ein laufender Vergleich, sonst stuende das Serverbild hinter
+            ' dessen alten Flaechen.
+            ExitCompare(zurueckZumFokus:=False)
             _isImmichSession = True
             _immichSourceAlbumId = immichAlbumId
             _thumbCacheScopeId = Nothing

@@ -1336,6 +1336,13 @@ Namespace ViewModels
                     Return
                 ElseIf CurrentMode = AppMode.Gallery AndAlso Gallery.SelectedItem IsNot Nothing AndAlso (Gallery.SelectedItem.IsImage OrElse Gallery.SelectedItem.IsVideoFile) Then
                     _previousModeBeforeFullscreen = AppMode.Gallery
+                    If Gallery.SelectedItem.IsRemoteAsset Then
+                        ' Ein Serverbild hat keine Datei unter seinem Pfad: es geht als Sitzung in den
+                        ' Betrachter, wie bei einem Doppelklick.
+                        If Not Gallery.OpenRemoteItemInViewer(Gallery.SelectedItem) Then Return
+                        IsFullscreen = True
+                        Return
+                    End If
                     OpenImageInViewer(Gallery.SelectedItem.ItemPath, Gallery.Items.Where(Function(i) (i.IsImage OrElse i.IsVideoFile) AndAlso Not i.IsOffline).Select(Function(i) i.ItemPath).ToList(),
                                       cacheScopeId:=Gallery.CurrentThumbnailCacheScopeId, cacheScopeName:=Gallery.CurrentThumbnailCacheScopeName)
                 ElseIf CurrentMode = AppMode.Editor AndAlso Editor.IsNewDocument Then

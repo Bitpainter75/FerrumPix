@@ -71,3 +71,57 @@
 - **PDF export.** If a PDF cannot be written, FerrumPix says so and keeps the existing file.
 
 - **Slideshow with videos.** The slideshow moves on when a video cannot be played or has already ended.
+
+- **Texts with a font that is not installed.** The text keeps its font name instead of being switched to
+  Arial as soon as you select it.
+
+- **Undo while a brush stroke is still being processed on a layer.** Undo now waits for the stroke.
+  Before, it took back the step before it and the stroke was lost.
+
+- **Leaving a photo with an unapplied warp.** FerrumPix now asks whether to apply or discard it.
+
+- **TIFF, AVIF and JPEG 2000 as a layer.** They are now inserted at their real size.
+
+- **TIFF files with transparency or taken in portrait.** Soft edges no longer look too dark, and portrait
+  photos that carry only an orientation tag are shown upright.
+
+- **PNG files with an orientation tag.** Exported as WebP or JPEG XL, they keep their orientation.
+
+- **Deleting on Windows.** If a file does not fit into the recycle bin or the drive has none, Windows now
+  asks before deleting it for good.
+
+- **Moving to another drive.** The original is only removed once the copy is completely written to the
+  target drive.
+
+- **Renaming right after adding keywords or ratings.** They now reach the file under its new name.
+
+- **Transfers that stall.** Downloads and uploads for Immich, Nextcloud, AI models, extensions and updates
+  now stop with a message when no more data arrives, instead of waiting forever. Large files are no
+  longer cut off after half an hour.
+
+- **Uploading from the phone.** A long upload no longer ends because the session expires, and failed
+  uploads are shown even if you closed the panel in the meantime.
+
+- **Shared links.** If revoking a link or pausing all links cannot be saved, FerrumPix now says so.
+
+- **Deleting on the phone page.** The page tells you when files belonging to the photo were left behind.
+
+- **Folder tree on slow drives.** Opening a folder in the tree no longer freezes the window, and copying,
+  renaming or deleting photos no longer rereads the whole tree. Open branches stay open.
+
+- **Photos added while a folder is loading.** They now show up without a refresh.
+
+- **Saved searches on a disconnected drive.** They now search the catalog instead of stopping with "Start
+  folder not found".
+
+- **Removing a saved search that is still running.** The view now stays empty.
+
+- **Moving or pasting that stops halfway.** Photos already moved disappear from search results, and the rest
+  stay selected so you can try again.
+
+- **Batch rename.** Conflicts with existing edit files are now reported before anything is renamed.
+
+- **Fullscreen and compare with server photos.** F11 opens a selected server photo in fullscreen, and
+  opening one ends a running comparison.
+
+- **Searching large server libraries.** The window stays responsive while results are filtered.

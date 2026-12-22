@@ -1,7 +1,4 @@
 Imports System
-Imports System.Collections.Generic
-Imports System.Threading
-Imports System.Threading.Tasks
 
 Namespace Services
 
@@ -32,10 +29,7 @@ Namespace Services
 
         Private Const Fields As CatalogField = CatalogField.Rating Or CatalogField.ColorLabel Or CatalogField.PickState
 
-        Private Shared ReadOnly _lock As New Object()
-        Private Shared ReadOnly _pending As New List(Of String)()
-        Private Shared ReadOnly _pendingSet As New HashSet(Of String)(StringComparer.Ordinal)
-        Private Shared _running As Boolean
+        Private Shared ReadOnly _queue As New PendingFileQueue("Catalog.MarkFileWriter", AddressOf Write)
 
         Private Sub New()
         End Sub
@@ -46,50 +40,28 @@ Namespace Services
             If String.IsNullOrWhiteSpace(filePath) Then Return
             If Not AppSettingsService.Load().WriteMarksToFile Then Return
             If LibraryService.IsServerPseudoPath(filePath) OrElse Not ImageProcessor.CanWriteKeywordsInto(filePath) Then Return
-            SyncLock _lock
-                If _pendingSet.Add(filePath) Then _pending.Add(filePath)
-                If _running Then Return
-                _running = True
-            End SyncLock
-            Dim ignored = Task.Run(AddressOf Run)
+            _queue.Add(filePath)
         End Sub
 
-        Private Shared Sub Run()
-            While True
-                Dim path As String
-                SyncLock _lock
-                    If _pending.Count = 0 Then
-                        _running = False
-                        Return
-                    End If
-                    path = _pending(0)
-                    _pending.RemoveAt(0)
-                    _pendingSet.Remove(path)
-                End SyncLock
-                Try
-                    If Not AppSettingsService.Load().WriteMarksToFile OrElse Not IO.File.Exists(path) Then Continue While
-                    Dim result = CatalogMetadataService.WriteToFile(path, CatalogMetadataService.ReadCatalog(path), Fields)
-                    If Not result.Success Then
-                        DiagnosticLogService.LogAlways("Catalog.MarkFileWriter", "rating, label and pick not written into the file: " & path)
-                    End If
-                Catch ex As Exception
-                    DiagnosticLogService.LogException("Catalog.MarkFileWriter", ex)
-                End Try
-            End While
+        Private Shared Sub Write(path As String)
+            If Not AppSettingsService.Load().WriteMarksToFile Then Return
+            Dim result = CatalogMetadataService.WriteToFile(path, CatalogMetadataService.ReadCatalog(path), Fields)
+            If Not result.Success Then
+                DiagnosticLogService.LogAlways("Catalog.MarkFileWriter", "rating, label and pick not written into the file: " & path)
+            End If
+        End Sub
+
+        ''' <summary>Eine Datei oder ein Ordner ist umgezogen: wartende Eintraege ziehen mit. Gerufen
+        ''' von LibraryService.MoveEverythingForPath, nachdem der Katalog am neuen Ort steht.</summary>
+        Friend Shared Sub MovePath(oldPath As String, newPath As String)
+            _queue.MovePath(oldPath, newPath)
         End Sub
 
         ''' <summary>Fuer das Beenden (<see cref="PendingFileWriters"/>) und die Pruefung: wartet, bis
         ''' die Schlange leer und die letzte Datei geschrieben ist (hoechstens
         ''' <paramref name="timeoutMs"/>).</summary>
         Friend Shared Function WaitIdle(timeoutMs As Integer) As Boolean
-            Dim deadline = Environment.TickCount64 + timeoutMs
-            Do
-                SyncLock _lock
-                    If Not _running AndAlso _pending.Count = 0 Then Return True
-                End SyncLock
-                If Environment.TickCount64 >= deadline Then Return False
-                Thread.Sleep(20)
-            Loop
+            Return _queue.WaitIdle(timeoutMs)
         End Function
 
     End Class

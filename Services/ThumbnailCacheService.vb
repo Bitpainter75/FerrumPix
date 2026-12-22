@@ -570,7 +570,15 @@ Namespace Services
                    $"{HighlightColorTileSuffix(filePath, developedSuffix)}{CameraProfileTileSuffix(filePath, developedSuffix)}" &
                    $"{StartValuesTileSuffix(filePath, developedSuffix)}" &
                    $"{CameraAspectTileSuffix(filePath, developedSuffix)}" &
-                   $"{DemosaicSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
+                   $"{DemosaicSuffix(filePath)}{TiffTileSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
+        End Function
+
+        ''' <summary>Teil des Namens nur fuer ein TIFF, das gestuerzt in der Datei steht oder
+        ''' Transparenz nennt: seine Kachel lag gespiegelt statt gedreht bzw. hatte dunkle Raender,
+        ''' solange der Leser beides nicht aufloeste, und an der Datei aendert sich dadurch nichts.
+        ''' Ohne diesen Teil bliebe die alte Kachel stehen. Jedes andere TIFF behaelt seinen Namen.</summary>
+        Private Shared Function TiffTileSuffix(filePath As String) As String
+            Return If(TiffPreviewService.HasTurnedPageOrAlpha(filePath), "_tif1", "")
         End Function
 
         ''' <summary>Teil des Namens nur fuer eine CHDK-DNG oder Telefon-DNG, deren Kachel in der aktuellen Fassung

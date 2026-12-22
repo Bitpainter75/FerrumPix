@@ -756,6 +756,9 @@ Namespace Views
             RebindViewModel()
             EnsureCollageDialogOverlay()
             QueueViewportThumbnailRefresh()
+            ' Mit einer Ansicht am Baum hielte ein langsamer Ordner die Anzeige auf: ab jetzt liest er
+            ' im Hintergrund.
+            vm?.UseBackgroundTreeLoading()
 
             If _initialSelectionDone Then Return
             If vm Is Nothing Then Return
@@ -1574,7 +1577,8 @@ Namespace Views
             Dim current = TryCast(source, Control)
             While current IsNot Nothing
                 Dim node = TryCast(current.DataContext, FolderNode)
-                If node IsNot Nothing Then Return node
+                ' Die Zeile "..." steht da, solange die Unterordner gelesen werden, und ist kein Ordner.
+                If node IsNot Nothing Then Return If(String.IsNullOrEmpty(node.FullPath), Nothing, node)
                 current = TryCast(current.Parent, Control)
             End While
             Return Nothing
@@ -1595,13 +1599,18 @@ Namespace Views
             End If
             If e.AddedItems Is Nothing OrElse e.AddedItems.Count = 0 Then Return
             Dim node = TryCast(e.AddedItems.Item(0), FolderNode)
+            If node IsNot Nothing AndAlso String.IsNullOrEmpty(node.FullPath) Then
+                ' Klick auf die Zeile "...", waehrend die Unterordner noch gelesen werden.
+                RestoreFolderTreeSelection(sender, vm, bringIntoView:=False)
+                Return
+            End If
             If node IsNot Nothing Then
                 ClearVirtualTreeSelections()
                 ' Tab auf "Ordner" ziehen: die Rueckkehr aus Viewer/Editor soll denselben Tab
                 ' zeigen, in dem zuletzt navigiert wurde.
                 vm.NoteFolderNavigation()
                 vm.SelectedFolderNode = node
-                node.EnsureChildrenLoaded()
+                Dim ignored = node.EnsureChildrenLoadedAsync()
                 If _isDragging Then Return
                 If String.Equals(NormalizePath(vm.CurrentFolder), NormalizePath(node.FullPath), PathIdentity.Comparison) Then Return
                 vm.NavigateToFolder(node.FullPath)
@@ -2786,7 +2795,7 @@ Namespace Views
                 If depth > 64 Then Exit While
                 If row Is Nothing AndAlso TypeOf current Is TreeViewItem Then row = current
                 Dim folderNode = TryCast(current.DataContext, FolderNode)
-                If folder Is Nothing AndAlso folderNode IsNot Nothing Then folder = folderNode.FullPath
+                If folder Is Nothing AndAlso Not String.IsNullOrEmpty(folderNode?.FullPath) Then folder = folderNode.FullPath
 
                 Dim imageItem = TryCast(current.DataContext, ImageItem)
                 If imageItem IsNot Nothing AndAlso imageItem.IsFolder Then
@@ -3801,7 +3810,7 @@ Namespace Views
             While current IsNot Nothing
                 If Not visited.Add(current) Then Exit While
                 Dim node = TryCast(current.DataContext, FolderNode)
-                If node IsNot Nothing Then Return node
+                If Not String.IsNullOrEmpty(node?.FullPath) Then Return node
                 ' Dieselbe harte Grenze wie in ResolveDropSource: die Mischung aus logischer und
                 ' visueller Kette kann einen Ring bilden, und der haelt den UI-Faden fuer immer.
                 depth += 1
@@ -4524,25 +4533,21 @@ Namespace Views
         ''' OnFolderTreeSelectionChanged nicht erneut navigiert UND den Seitenleisten-Tab nicht auf
         ''' "Ordner" umreisst. Genau das passierte beim Klick auf einen Ordner-Favoriten: die Ansicht
         ''' wechselte korrekt, aber der Tab sprang von Favoriten weg.</summary>
-        Private Sub SelectFolderInTree(folderPath As String)
-            Dim vm = GetVm()
-            Dim tree = Me.FindControl(Of TreeView)("FolderTreeView")
-            If vm Is Nothing OrElse tree Is Nothing OrElse String.IsNullOrEmpty(folderPath) Then Return
+        Private Async Sub SelectFolderInTree(folderPath As String)
+            Try
+                Dim vm = GetVm()
+                If vm Is Nothing OrElse String.IsNullOrEmpty(folderPath) Then Return
 
-            Dim node = FindFolderNode(vm.FolderTree, folderPath)
-            If node IsNot Nothing Then
-                _restoringFolderTreeSelection = True
-                Try
-                    tree.SelectedItem = node
-                Finally
-                    _restoringFolderTreeSelection = False
-                End Try
-                ' Der uebersprungene Handler haette das mitgesetzt - der Ordnerbaum muss den
-                ' aktiven Ordner trotzdem als markiert kennen (Kontextmenue, Wiederherstellung).
-                vm.SelectedFolderNode = node
-                node.EnsureChildrenLoaded()
-                node.IsExpanded = True
-            End If
+                ' Der Weg dorthin wird im Hintergrund gelesen. Nothing heisst auch: inzwischen ist
+                ' etwas anderes ausgewaehlt, dann bleibt dessen Markierung stehen.
+                Dim node = Await vm.RevealFolderAsync(folderPath)
+                If node Is Nothing OrElse GetVm() IsNot vm Then Return
+                RestoreFolderTreeSelection(Me.FindControl(Of TreeView)("FolderTreeView"), node, bringIntoView:=False)
+            Catch ex As Exception
+                ' Absicherung: eine Ausnahme in einem Async Sub landet sonst beim Dispatcher
+                ' und beendet den Prozess.
+                DiagnosticLogService.LogException("GalleryView.SelectFolderInTree", ex)
+            End Try
         End Sub
 
         ''' Avalonias TreeView scrollt eine per Code gesetzte SelectedItem nur dann automatisch ins
@@ -4600,34 +4605,6 @@ Namespace Views
             desiredY = Math.Max(0.0, Math.Min(maxY, desiredY))
             scrollViewer.Offset = New Avalonia.Vector(scrollViewer.Offset.X, desiredY)
         End Sub
-
-        Private Function FindFolderNode(nodes As IEnumerable(Of FolderNode), folderPath As String) As FolderNode
-            For Each node In nodes
-                If String.Equals(NormalizePath(node.FullPath), NormalizePath(folderPath), PathIdentity.Comparison) Then
-                    Return node
-                End If
-
-                If IsAncestorOrSelf(node.FullPath, folderPath) Then
-                    node.EnsureChildrenLoaded()
-                    Dim child = FindFolderNode(node.Children, folderPath)
-                    If child IsNot Nothing Then
-                        node.IsExpanded = True
-                        Return child
-                    End If
-                End If
-            Next
-
-            Return Nothing
-        End Function
-
-        Private Shared Function IsAncestorOrSelf(parentPath As String, childPath As String) As Boolean
-            Dim parent = NormalizePath(parentPath)
-            Dim child = NormalizePath(childPath)
-            If String.IsNullOrEmpty(parent) OrElse String.IsNullOrEmpty(child) Then Return False
-
-            Return child.Equals(parent, PathIdentity.Comparison) OrElse
-                   child.StartsWith(parent.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar) & IO.Path.DirectorySeparatorChar, PathIdentity.Comparison)
-        End Function
 
         Private Shared Function NormalizePath(path As String) As String
             If String.IsNullOrEmpty(path) Then Return ""

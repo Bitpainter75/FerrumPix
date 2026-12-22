@@ -2287,6 +2287,14 @@ Namespace Services
         End Sub
 
         Public Shared Sub Save(settings As AppSettings)
+            SaveState(settings, countsAsChange:=True)
+        End Sub
+
+        ''' <summary>Der Rumpf von <see cref="Save"/>. <paramref name="countsAsChange"/> False: der
+        ''' Stand gilt nicht als neue <see cref="Generation"/>. Nur fuer Angaben, die kein Bild
+        ''' veraendern koennen und die ohne Zutun des Nutzers verzoegert dazukommen (der gemerkte
+        ''' Galerieordner): sonst verwirft der Betrachter vorentwickelte Nachbarbilder ohne Grund.</summary>
+        Private Shared Sub SaveState(settings As AppSettings, countsAsChange As Boolean)
             Try
                 Directory.CreateDirectory(SettingsDirectory)
                 settings.GalleryThumbnailSize = NormalizeThumbnailSize(settings.GalleryThumbnailSize)
@@ -2375,7 +2383,7 @@ Namespace Services
                     _cachedJson = json
                     _cachedSettings = CloneSettings(settings)
                 End SyncLock
-                Threading.Interlocked.Increment(_generation)
+                If countsAsChange Then Threading.Interlocked.Increment(_generation)
                 ThumbnailCacheService.InvalidateSettingsCache()
                 ' Und der Schalter des Diagnose-Logs mit. Er liegt dort als gemerktes Feld, weil
                 ' JEDE Protokollzeile ihn abfragt - nachgezogen wurde er aber bisher nur von der
@@ -3940,11 +3948,13 @@ Namespace Services
 
             ' Vergleich UND Aenderung unter derselben Klammer: sonst koennte zwischen beiden ein
             ' anderer Faden speichern, und die Entscheidung "steht schon so drin" waere auf einem
-            ' Stand getroffen, den es nicht mehr gibt. SyncLock ist wiedereintrittsfaehig, das
-            ' Update darin nimmt dieselbe Sperre also ohne Umstand noch einmal.
+            ' Stand getroffen, den es nicht mehr gibt. Kein Update: das zaehlte als geaenderte
+            ' Einstellung (siehe SaveState).
             SyncLock _updateLock
                 If String.Equals(Load().LastGalleryFolder, NormalizeFolderPath(folder), StringComparison.Ordinal) Then Return
-                Update(Sub(s) s.LastGalleryFolder = folder)
+                Dim settings = CloneSettings(Load())
+                settings.LastGalleryFolder = folder
+                SaveState(settings, countsAsChange:=False)
             End SyncLock
         End Sub
 

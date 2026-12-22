@@ -1400,7 +1400,7 @@ Namespace ViewModels
         ' Contains-Prüfung in AddBrushStroke erkannt wird, ohne hier explizit zurückgesetzt werden zu
         ' müssen. Endet explizit bei Werkzeugwechsel oder Pinsel/Radiergummi-Umschalten.
         Private _isLoadingAnnotation As Boolean
-        Private _annotationFontOptionsCache As IReadOnlyList(Of String)
+        Private _annotationFontOptionsList As ObservableCollection(Of String)
         Private _isUpdatingResize As Boolean
         Private _hasChanges As Boolean
         Private _statusText As String = ""
@@ -1851,13 +1851,18 @@ Namespace ViewModels
 
         ''' <summary>Die Schriften zur Wahl: die des Systems und die eigenen aus dem Ordner Fonts des
         ''' Datenordners (<see cref="FontLibraryService"/>), ohne Doppel und gemeinsam sortiert.
-        ''' Nach "Neu einlesen" baut die Liste sich neu (<see cref="OnFontLibraryChanged"/>). Sie wartet
+        ''' Nach "Neu einlesen" zieht die Liste nach (<see cref="OnFontLibraryChanged"/>). Sie wartet
         ''' nicht auf ein laufendes Einlesen (FontLibraryService.LoadedFamilyNames), denn sie entsteht
-        ''' auf dem Anzeigefaden; die eigenen Schriften kommen mit dem Ende des Einlesens dazu.</summary>
+        ''' auf dem Anzeigefaden; die eigenen Schriften kommen mit dem Ende des Einlesens dazu.
+        '''
+        ''' Die gerade eingestellte Schrift steht IMMER darin, auch wenn sie hier nicht installiert
+        ''' ist (<see cref="KeepFontInOptions"/>): das Auswahlfeld zeigt nur, was seine Liste kennt,
+        ''' und stand sonst leer da. Aus demselben Grund bleibt es dieselbe Sammlung, die an Ort und
+        ''' Stelle geaendert wird; eine neue Liste nimmt dem Feld seine Auswahl.</summary>
         Public ReadOnly Property AnnotationFontOptions As IReadOnlyList(Of String)
             Get
                 Dim libraryVersion = FontLibraryService.Version
-                If _annotationFontOptionsCache Is Nothing OrElse _annotationFontOptionsVersion <> libraryVersion Then
+                If _annotationFontOptionsList Is Nothing OrElse _annotationFontOptionsVersion <> libraryVersion Then
                     Dim systemNames As IEnumerable(Of String) = Nothing
                     Try
                         systemNames = Avalonia.Media.FontManager.Current?.SystemFonts?.Select(Function(f) f.Name)
@@ -1868,14 +1873,51 @@ Namespace ViewModels
                         Concat(FontLibraryService.LoadedFamilyNames).
                         Where(Function(n) Not String.IsNullOrWhiteSpace(n)).
                         Distinct(StringComparer.OrdinalIgnoreCase).
-                        OrderBy(Function(n) n, StringComparer.OrdinalIgnoreCase).
                         ToList()
-                    _annotationFontOptionsCache = If(names.Count > 0, names, FallbackFontOptions)
+                    If names.Count = 0 Then names.AddRange(FallbackFontOptions)
+                    If _annotationFontOptionsList Is Nothing Then _annotationFontOptionsList = New ObservableCollection(Of String)()
+                    ' Erst die eingestellte Schrift, dann streichen: sie faellt so nie heraus.
+                    KeepFontInOptions(_annotationFontFamily)
+                    Dim wanted As New HashSet(Of String)(names, StringComparer.Ordinal)
+                    For i = _annotationFontOptionsList.Count - 1 To 0 Step -1
+                        Dim name = _annotationFontOptionsList(i)
+                        If Not wanted.Contains(name) AndAlso
+                           Not String.Equals(name, _annotationFontFamily, StringComparison.Ordinal) Then _annotationFontOptionsList.RemoveAt(i)
+                    Next
+                    For Each name In names
+                        KeepFontInOptions(name)
+                    Next
                     _annotationFontOptionsVersion = libraryVersion
                 End If
-                Return _annotationFontOptionsCache
+                Return _annotationFontOptionsList
             End Get
         End Property
+
+        ''' <summary>Setzt den Namen an seine Stelle in der sortierten Schriftliste, wenn er fehlt.
+        ''' VOR der Meldung der neuen Schrift zu rufen, sonst findet das Auswahlfeld sie nicht.
+        ''' Genau verglichen, wie es das Feld tut: eine andere Schreibweise zaehlt dort als anderer
+        ''' Eintrag. Ohne angelegte Liste geschieht nichts, sie nimmt die Schrift beim Entstehen auf.</summary>
+        Private Sub KeepFontInOptions(fontFamily As String)
+            If _annotationFontOptionsList Is Nothing OrElse String.IsNullOrWhiteSpace(fontFamily) Then Return
+            Dim low = 0
+            Dim high = _annotationFontOptionsList.Count
+            While low < high
+                Dim middle = (low + high) \ 2
+                Dim order = StringComparer.OrdinalIgnoreCase.Compare(_annotationFontOptionsList(middle), fontFamily)
+                If order = 0 Then order = StringComparer.Ordinal.Compare(_annotationFontOptionsList(middle), fontFamily)
+                If order = 0 Then Return
+                If order < 0 Then low = middle + 1 Else high = middle
+            End While
+            _annotationFontOptionsList.Insert(low, fontFamily)
+        End Sub
+
+        ''' <summary>Setzt die Schrift der Eingabefelder ohne die Nebenwirkungen der Eigenschaft
+        ''' (Vorlage laden, Vorgaben). Leer heisst Arial.</summary>
+        Private Sub SetAnnotationFontField(fontFamily As String)
+            Dim name = If(String.IsNullOrWhiteSpace(fontFamily), "Arial", fontFamily)
+            KeepFontInOptions(name)
+            _annotationFontFamily = name
+        End Sub
 
         Private _annotationFontOptionsVersion As Integer = -1
 
@@ -2907,7 +2949,7 @@ Namespace ViewModels
             _annotationHeightPercent = Math.Max(1.0, Math.Min(100.0, preset.HeightPixels / CDbl(displayHeight) * 100.0))
             _annotationRotation = Math.Max(-180, Math.Min(180, preset.RotationDegrees))
             _annotationOpacity = Math.Max(0, Math.Min(100, preset.Opacity))
-            _annotationFontFamily = If(String.IsNullOrWhiteSpace(preset.FontFamily), "Arial", preset.FontFamily)
+            SetAnnotationFontField(preset.FontFamily)
             _annotationFontSize = Math.Max(8, Math.Min(5000, preset.FontSizePixels))
             _annotationFillColor = NormalizeAvaloniaColor(preset.FillColor, "#FFFFFFFF")
             _annotationStrokeColor = NormalizeAvaloniaColor(preset.StrokeColor, "#FF000000")
@@ -11778,7 +11820,12 @@ Namespace ViewModels
                 Return _annotationFontFamily
             End Get
             Set(value As String)
-                Me.RaiseAndSetIfChanged(_annotationFontFamily, If(String.IsNullOrWhiteSpace(value), "Arial", value))
+                ' Leer kommt nur vom Auswahlfeld, wenn es seine Auswahl verliert, und ist keine Wahl
+                ' des Nutzers. Als "Arial" uebernommen ueberschrieb es die gespeicherte Schrift eines
+                ' Textes, sobald sie auf diesem Rechner fehlte.
+                If String.IsNullOrWhiteSpace(value) Then Return
+                KeepFontInOptions(value)
+                Me.RaiseAndSetIfChanged(_annotationFontFamily, value)
                 UpdatePendingTextAnnotationSize()
                 SyncSelectedAnnotation()
                 RaiseAnnotationLineSpacingChanged()
@@ -18995,7 +19042,9 @@ Namespace ViewModels
             Get
                 ' Ein Strich auf einer Ebene setzt den Merker erst, wenn sein Ergebnis da ist. Bis
                 ' dahin zaehlt er hier mit, sonst ginge er beim schnellen Weiterblaettern verloren.
-                Return _hasChanges OrElse HasPendingLayerEdits()
+                ' Dasselbe gilt fuer eine offene Verzerrung am Bild: sie steht noch nicht im Rezept,
+                ' und jeder Weg hinaus muss erst fragen (ConfirmPendingWarpAsync).
+                Return _hasChanges OrElse HasPendingLayerEdits() OrElse HasOpenWarpTransaction
             End Get
         End Property
 
@@ -21036,6 +21085,10 @@ Namespace ViewModels
                         Case NameOf(HasActiveSelection)
                             Me.RaisePropertyChanged(NameOf(ShowSelectionFillGroup))
                             Me.RaisePropertyChanged(NameOf(ShowSelectionLineAndEffectsGroups))
+                        Case NameOf(WarpMode), NameOf(HasWarpGridChanges), NameOf(HasLineChanges),
+                             NameOf(HasEnvelopeChanges), NameOf(HasLiquifyChanges)
+                            ' Eine offene Verzerrung am Bild gilt als ungespeichert.
+                            Me.RaisePropertyChanged(NameOf(HasUnsavedChanges))
                         Case NameOf(IsBrushPaintMode)
                             UpdateBrushEffectsContext()
                         Case NameOf(ShowSelectionAdjustments), NameOf(HasSelectedAnnotation)
@@ -27524,10 +27577,33 @@ Namespace ViewModels
             Return True
         End Function
 
+        ''' <summary>Dieselbe Frage fuer eine offene Verzerrung am Bild, vor dem Verlassen des Bildes:
+        ''' sie steht nur im Arbeitsstand und kaeme weder in die Datei noch ins Rezept. Angewendet
+        ''' steht sie sofort in der Geometriekette (<see cref="ApplyNodeWarp"/>), die Frage nach dem
+        ''' Speichern und das automatische Speichern danach sehen sie also schon.
+        '''
+        ''' Gemeint ist nur die sichtbare Art (<see cref="HasOpenWarpTransaction"/>).</summary>
+        Private Async Function ConfirmPendingWarpAsync() As Task
+            If Not HasOpenWarpTransaction Then Return
+            If _mainVm Is Nothing Then Return
+
+            Dim apply = Await _mainVm.ShowConfirmAsync(
+                LocalizationService.T("Verzerren"),
+                LocalizationService.T("Anwenden übernimmt die Verzerrung ins Rezept: Masken und eingefügte Objekte gehen mit, und beim nächsten Öffnen steht sie wieder da."),
+                LocalizationService.T("Anwenden"),
+                LocalizationService.T("Verwerfen"))
+            If apply Then
+                ApplyOpenWarpTransaction()
+            Else
+                DiscardOpenWarpTransaction()
+            End If
+        End Function
+
         Public Async Function ConfirmSaveBeforeLeavingAsync(actionDescription As String) As Task(Of Boolean)
             RestoreAllCurveCompares()
             RestoreAllAdjustmentGroupCompares()
             RaiseEvent LeavingDocument(Me, EventArgs.Empty)
+            Await ConfirmPendingWarpAsync()
             If Not HasUnsavedChanges Then Return True
             If _mainVm Is Nothing Then Return True
 
@@ -30483,7 +30559,7 @@ Namespace ViewModels
             _brushColorIsAutomaticDefault = True
             _annotationStrokeWidth = 0
             _annotationFontSize = 48
-            _annotationFontFamily = "Arial"
+            SetAnnotationFontField("Arial")
             _annotationOpacity = 100
             _annotationBlendMode = "Normal"
             _annotationBlendIncludesStroke = True
@@ -31372,7 +31448,7 @@ Namespace ViewModels
             _annotationStrokeColor = "#FF000000"
             _annotationStrokeWidth = 0
             _annotationFontSize = 48
-            _annotationFontFamily = "Arial"
+            SetAnnotationFontField("Arial")
             _annotationOpacity = 100
             _annotationBlendMode = "Normal"
             _annotationBlendIncludesStroke = True
@@ -31606,17 +31682,20 @@ Namespace ViewModels
         ''' <summary>Ermittelt die Startgröße eines eingefügten Bildes im Bildraum. Die Quellpixel
         ''' werden bewusst 1:1 übernommen: Ein Bild aus dem Filmstreifen, über den Bild-Button oder
         ''' als Bild-Wasserzeichen startet in seiner Originalauflösung. Es wird erst auf ausdrückliche
-        ''' Nutzeraktion über die Objektgriffe bzw. Größenfelder skaliert.</summary>
+        ''' Nutzeraktion über die Objektgriffe bzw. Größenfelder skaliert.
+        '''
+        ''' Gefragt wird derselbe Speicher, aus dem gezeichnet wird: er liest auch, was Skia nicht
+        ''' kennt (TIFF, AVIF, JPEG 2000), und das Bild ist danach schon da.</summary>
         Private Function GetInitialImageAnnotationSize(imagePath As String) As (WidthPercent As Double, HeightPercent As Double)
             Dim displaySize = GetAnnotationDisplayPixelSize()
             If displaySize.Width <= 0 OrElse displaySize.Height <= 0 Then Return (30.0, 30.0)
 
             Try
-                Using bitmap = SKBitmap.Decode(imagePath)
-                    If bitmap Is Nothing OrElse bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return (30.0, 30.0)
+                Using lease = ObjectImageCache.Acquire(imagePath)
+                    If lease Is Nothing Then Return (30.0, 30.0)
 
-                    Return (bitmap.Width / CDbl(displaySize.Width) * 100.0,
-                            bitmap.Height / CDbl(displaySize.Height) * 100.0)
+                    Return (lease.Image.Width / CDbl(displaySize.Width) * 100.0,
+                            lease.Image.Height / CDbl(displaySize.Height) * 100.0)
                 End Using
             Catch
                 Return (30.0, 30.0)
@@ -34040,7 +34119,7 @@ Namespace ViewModels
                     AnnotationStrokeColor = a.StrokeColor
                     AnnotationStrokeWidth = a.StrokeWidth
                     AnnotationFontSize = a.FontSizePixels
-                    AnnotationFontFamily = a.FontFamily
+                    AnnotationFontFamily = If(String.IsNullOrWhiteSpace(a.FontFamily), "Arial", a.FontFamily)
                     AnnotationOpacity = a.Opacity
                     AnnotationBlendMode = a.BlendMode
                     AnnotationBlendIncludesStroke = a.BlendIncludesStroke

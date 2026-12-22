@@ -333,7 +333,7 @@ Namespace Services
             Dim partPath = Path.Combine(folder, "." & fileName & "." & Guid.NewGuid().ToString("N").Substring(0, 12) & ".part")
             Dim finalPath As String = Nothing
             Try
-                Dim complete = Await ReceiveBodyAsync(request.InputStream, partPath, length)
+                Dim complete = Await ReceiveBodyAsync(request.InputStream, partPath, length, ValidSessionKey(request))
                 If Not complete Then
                     Await WriteResultAsync(context, 400, Nothing, LocalizationService.T("Die Übertragung wurde unterbrochen"))
                     Return Nothing
@@ -371,9 +371,11 @@ Namespace Services
         End Function
 
         ''' <summary>Liest genau <paramref name="length"/> Bytes in die Teildatei. False, wenn die
-        ''' Verbindung vorher abreisst; die Teildatei raeumt der Aufrufer weg.</summary>
-        Private Shared Async Function ReceiveBodyAsync(input As Stream, partPath As String, length As Long) As Task(Of Boolean)
+        ''' Verbindung vorher abreisst; die Teildatei raeumt der Aufrufer weg. Was ankommt, zaehlt als
+        ''' Taetigkeit der Sitzung <paramref name="sessionKey"/> (<see cref="NoteUploadProgress"/>).</summary>
+        Private Shared Async Function ReceiveBodyAsync(input As Stream, partPath As String, length As Long, sessionKey As String) As Task(Of Boolean)
             Dim remaining = length
+            Dim sinceNote As Long = 0
             Dim buffer(1024 * 1024 - 1) As Byte
             Try
                 Using output As New FileStream(partPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.Asynchronous)
@@ -382,6 +384,11 @@ Namespace Services
                         If read <= 0 Then Exit While
                         Await output.WriteAsync(buffer, 0, read)
                         remaining -= read
+                        sinceNote += read
+                        If sinceNote >= UploadActivityBytes Then
+                            sinceNote = 0
+                            NoteUploadProgress(sessionKey)
+                        End If
                     End While
                 End Using
             Catch ex As Exception When TypeOf ex Is HttpListenerException OrElse TypeOf ex Is IOException OrElse

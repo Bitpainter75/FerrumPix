@@ -986,13 +986,19 @@ Namespace ViewModels
         ''' in der Warteschlange, baut dieser hier auf DESSEN Ergebnis auf. Sonst ginge der vorige
         ''' Schritt verloren, sobald zwei schnell hintereinander kommen. Deshalb führen Malen,
         ''' Löschen und Retusche denselben Vermerk - eine eigene Buchhaltung je Werkzeug ließe die
-        ''' drei einander überschreiben. False heißt: die Ebene trägt kein lesbares Bild.</summary>
+        ''' drei einander überschreiben. False heißt: die Ebene trägt kein lesbares Bild.
+        '''
+        ''' Hat ein Werkzeugwechsel die Ebene durch eine Abschrift ersetzt, während ihr voriger Zug
+        ''' noch rechnet, gilt der Vermerk weiter: es ist dieselbe Ebene.</summary>
         Private Function BeginObjectImageEdit(target As ImageAnnotation, ByRef sourcePath As String) As Boolean
             If target Is Nothing Then Return False
             If Not Object.ReferenceEquals(_objectPaintTarget, target) Then
+                Dim continuesPendingEdit = HasPendingLayerEdits() AndAlso IsSameLayer(_objectPaintTarget, target)
                 _objectPaintTarget = target
-                _objectPaintNextSource = target.ImagePath
-                _objectPaintSize = ReadImageSize(target.ImagePath)
+                If Not continuesPendingEdit Then
+                    _objectPaintNextSource = target.ImagePath
+                    _objectPaintSize = ReadImageSize(target.ImagePath)
+                End If
             End If
             sourcePath = If(String.IsNullOrEmpty(_objectPaintNextSource), target.ImagePath, _objectPaintNextSource)
             If _objectPaintSize.Width <= 0 OrElse _objectPaintSize.Height <= 0 Then
@@ -1000,6 +1006,21 @@ Namespace ViewModels
                 If _objectPaintSize.Width <= 0 OrElse _objectPaintSize.Height <= 0 Then Return False
             End If
             Return True
+        End Function
+
+        ''' <summary>Dieselbe Ebene, auch als Abschrift: die Kennung bleibt dabei erhalten.</summary>
+        Private Shared Function IsSameLayer(first As ImageAnnotation, second As ImageAnnotation) As Boolean
+            If first Is Nothing OrElse second Is Nothing Then Return False
+            If Object.ReferenceEquals(first, second) Then Return True
+            Return Not String.IsNullOrEmpty(first.Id) AndAlso String.Equals(first.Id, second.Id, StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Die Ebene, wie sie JETZT in der Liste steht, oder Nothing, wenn es sie nicht mehr
+        ''' gibt. Nur für Arbeiten aus <see cref="EnqueueObjectImageEdit"/>: solange eine läuft, steht
+        ''' der Verlauf, und die Kennung kann nicht zu einem Stand vor einem Rückgängig gehören.</summary>
+        Private Function CurrentLayerOf(target As ImageAnnotation) As ImageAnnotation
+            If target Is Nothing OrElse _annotations.Contains(target) Then Return target
+            Return _annotations.FirstOrDefault(Function(a) IsSameLayer(a, target))
         End Function
 
         ''' <summary>Reiht den schweren Teil ein: dekodieren, zeichnen, schreiben. Die Züge laufen
@@ -1026,11 +1047,10 @@ Namespace ViewModels
         ''' Dasselbe für das Ausstanzen der Auswahl - derselbe Weg, damit ein Löschen und ein Strich
         ''' auf derselben Ebene sich nicht überholen können.
         '''
-        ''' Das Loch HÄLT DEN VERLAUF an, bis es angekommen ist (<c>holdsHistory</c>): es gehört zu
-        ''' einem Schritt, der schon liegt (Herausheben) oder gleich entsteht (STRG+X, Entf). Ein
-        ''' Rückgängig dazwischen ersetzte die Ebenen durch Abschriften, das Ergebnis fände sein Ziel
-        ''' nicht mehr und verfiele, und Wiederherstellen brächte danach die herausgehobene Ebene
-        ''' ohne das Loch in ihrer Quelle zurück.
+        ''' Dass der Verlauf bis dahin steht (<see cref="EnqueueObjectImageEdit"/>), zählt hier doppelt:
+        ''' das Loch gehört zu einem Schritt, der schon liegt (Herausheben) oder gleich entsteht
+        ''' (STRG+X, Entf). Nach einem Rückgängig dazwischen brächte Wiederherstellen die
+        ''' herausgehobene Ebene ohne das Loch in ihrer Quelle zurück.
         Private Sub EnqueueObjectErase(target As ImageAnnotation, sourcePath As String, targetPath As String,
                                        dirty As SKRectI, coverage As SKBitmap,
                                        Optional captureUndo As Boolean = True)
@@ -1038,12 +1058,11 @@ Namespace ViewModels
                                    LocalizationService.T("Löschen fehlgeschlagen"),
                                    Function() EraseCoverageToFile(sourcePath, targetPath, dirty, coverage),
                                    Sub() coverage?.Dispose(),
-                                   captureUndo:=captureUndo,
-                                   holdsHistory:=True)
+                                   captureUndo:=captureUndo)
         End Sub
 
         ''' <summary>Laufende Arbeiten, die zu einem Schritt im Verlauf gehören und erst im
-        ''' Hintergrund fertig werden: das Loch in einer Bildebene (<see cref="EnqueueObjectErase"/>)
+        ''' Hintergrund fertig werden: jede Änderung am Bild einer Ebene (<see cref="EnqueueObjectImageEdit"/>)
         ''' und der Ausschnitt beim Herausheben (<see cref="BeginSelectionContentMove"/>). Solange
         ''' eine läuft, sind Rückgängig und Wiederherstellen gesperrt, wie bei den Commits ins
         ''' Arbeitsbild (<see cref="HistoryWaitsForPendingWork"/>).</summary>
@@ -1154,18 +1173,19 @@ Namespace ViewModels
         ''' <paramref name="captureUndo"/> False: der Schritt, zu dem diese Änderung gehört, liegt
         ''' schon auf dem Stapel und trägt den vorigen Pfad der Ebene.
         '''
-        ''' <paramref name="holdsHistory"/>: Rückgängig und Wiederherstellen warten, bis das Ergebnis
-        ''' da ist (<see cref="_pendingHistoryBoundEdits"/>). Das Ziel wird dann über seine Kennung
-        ''' gesucht, wenn die Ebene inzwischen durch eine Abschrift ersetzt ist (Werkzeugwechsel):
-        ''' der Stand kann sich in der Zeit nicht über einen Schritt hinweg geändert haben.</summary>
+        ''' Rückgängig und Wiederherstellen warten, bis das Ergebnis da ist
+        ''' (<see cref="_pendingHistoryBoundEdits"/>), wie bei einem Strich im Foto. Ein Rückgängig
+        ''' dazwischen nähme den Schritt DAVOR zurück, und der Strich fiele weg. Weil der Stand sich
+        ''' so nicht über einen Schritt hinweg ändern kann, darf das Ziel über seine Kennung gesucht
+        ''' werden, wenn ein Werkzeugwechsel die Ebene durch eine Abschrift ersetzt hat
+        ''' (<see cref="CurrentLayerOf"/>).</summary>
         Private Sub EnqueueObjectImageEdit(target As ImageAnnotation, targetPath As String,
                                            historyLabel As String, failureMessage As String,
                                            work As Func(Of Boolean), cleanup As Action,
                                            Optional onUiDone As Action = Nothing,
                                            Optional countsAsBusy As Boolean = False,
                                            Optional cancelledMessage As String = "",
-                                           Optional captureUndo As Boolean = True,
-                                           Optional holdsHistory As Boolean = False)
+                                           Optional captureUndo As Boolean = True)
             ' Merkmal des Dokuments beim Einreihen: kommt der Schritt erst nach einem Bildwechsel an
             ' die Reihe, gehört er zum alten Bild und verfällt (dieselbe Regel wie bei den
             ' Arbeitsbild-Commits).
@@ -1174,7 +1194,7 @@ Namespace ViewModels
                 _pendingLayerModelRuns += 1
                 RefreshBusyState()
             End If
-            If holdsHistory Then ChangePendingHistoryBoundEdits(1)
+            ChangePendingHistoryBoundEdits(1)
             _pendingLayerEditStamps.Add(documentStamp)
             _objectPaintChain = _objectPaintChain.ContinueWith(
                 Sub(prev)
@@ -1196,11 +1216,11 @@ Namespace ViewModels
                                 ApplyObjectPaintResult(target, targetPath, ok, historyLabel,
                                                        If(cancelled AndAlso cancelledMessage <> "",
                                                           cancelledMessage, failureMessage),
-                                                       captureUndo, resolveById:=holdsHistory)
+                                                       captureUndo)
                                 If Not cancelled Then onUiDone?.Invoke()
                             Finally
                                 _pendingLayerEditStamps.Remove(documentStamp)
-                                If holdsHistory Then ChangePendingHistoryBoundEdits(-1)
+                                ChangePendingHistoryBoundEdits(-1)
                                 If countsAsBusy Then
                                     _pendingLayerModelRuns -= 1
                                     EndCancellableLayerRun()
@@ -1214,26 +1234,18 @@ Namespace ViewModels
         ''' <summary>Das Ergebnis eines Zuges übernehmen - auf dem UI-Faden und in der Reihenfolge,
         ''' in der die Züge gemalt wurden. Der Schnappschuss entsteht genau hier: er trägt den
         ''' vorigen Pfad, und der IST das Rückgängig.</summary>
-        ''' <param name="resolveById">Das Ziel über seine Kennung suchen, wenn die Ebene inzwischen
-        ''' eine Abschrift ist. Nur wo der Verlauf auf das Ergebnis gewartet hat (siehe
-        ''' <see cref="EnqueueObjectImageEdit"/>); sonst könnte die Kennung zu einem Stand vor
-        ''' einem Rückgängig gehören.</param>
         Private Sub ApplyObjectPaintResult(target As ImageAnnotation, newPath As String, ok As Boolean,
                                            historyLabel As String, failureMessage As String,
-                                           Optional captureUndo As Boolean = True,
-                                           Optional resolveById As Boolean = False)
+                                           Optional captureUndo As Boolean = True)
+            Dim layer = CurrentLayerOf(target)
             If Not ok OrElse String.IsNullOrEmpty(newPath) Then
                 StatusText = failureMessage
                 ' Der nächste Zug darf nicht auf einer Datei aufbauen, die nie entstanden ist.
-                If Object.ReferenceEquals(_objectPaintTarget, target) Then _objectPaintNextSource = target.ImagePath
+                If layer IsNot Nothing AndAlso IsSameLayer(_objectPaintTarget, layer) Then _objectPaintNextSource = layer.ImagePath
                 Return
             End If
-            If Not _annotations.Contains(target) AndAlso resolveById AndAlso Not String.IsNullOrEmpty(target.Id) Then
-                Dim sameLayer = _annotations.FirstOrDefault(Function(a) a IsNot Nothing AndAlso
-                                                                         String.Equals(a.Id, target.Id, StringComparison.Ordinal))
-                If sameLayer IsNot Nothing Then target = sameLayer
-            End If
-            If Not _annotations.Contains(target) Then Return
+            If layer Is Nothing Then Return
+            target = layer
 
             RegisterObjectPaintFile(newPath)
             If captureUndo Then PushUndo(historyLabel)

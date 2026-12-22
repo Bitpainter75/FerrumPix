@@ -2542,6 +2542,10 @@ Namespace Services
             Dim thumbs = ThumbnailCacheService.MoveCachedThumbnails(oldPath, newPath)
             ' Freigaben per Link zeigen weiter auf die Datei bzw. den Ordner (ShareStore).
             ShareStore.MovePath(oldPath, newPath)
+            ' Stichwoerter und Bewertungen, die noch nicht in der Datei stehen. Nach den
+            ' Katalogzeilen: die Schreiber lesen den Katalog unter dem neuen Pfad.
+            KeywordFileWriter.MovePath(oldPath, newPath)
+            CatalogMarkFileWriter.MovePath(oldPath, newPath)
             RaiseEvent PathMoved(Me, (oldPath, newPath))
             Return (rows, thumbs)
         End Function

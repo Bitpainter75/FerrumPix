@@ -615,7 +615,7 @@ Namespace ViewModels
                                    Sub()
                                        ' Der Fehlschlag hat seine Meldung schon gesetzt; erkennbar ist
                                        ' er daran, dass die Ebene NICHT auf die neue Datei zeigt.
-                                       If Not String.Equals(target.ImagePath, targetPath, StringComparison.Ordinal) Then Return
+                                       If Not String.Equals(CurrentLayerOf(target)?.ImagePath, targetPath, StringComparison.Ordinal) Then Return
                                        ' Die Auswahl hat ihren Zweck erfüllt - sie stehen zu lassen
                                        ' hiesse, die Ameisenlinie um etwas zu behalten, das nicht mehr
                                        ' da ist. OHNE eigenen Rückgängig-Schritt: der für das
