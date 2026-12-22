@@ -299,6 +299,51 @@ Namespace Services
             Return refined
         End Function
 
+        ''' <summary>So weit muss die Homographie den Rest der Bildpunkte gegen die Aehnlichkeit druecken ...</summary>
+        Private Const PerspectiveResidualShare As Double = 0.985
+        ''' <summary>... und den mittleren Abstand der tragenden Merkmalspaare, damit sie gilt.</summary>
+        Private Const PerspectiveDistanceShare As Double = 0.97
+        ''' <summary>Weniger Unterschied an den Ecken (Punkte) lohnt das Wagnis der freieren Rechnung nicht.</summary>
+        Private Const PerspectiveMinimumCorner As Double = 3.0
+
+        ''' <summary>Nachbarn eines Fokusstapels: <see cref="AlignChecked"/> mit der Aehnlichkeit, und die
+        ''' Homographie nur, wenn sie belegt ist (eine Kamera in der Hand kippt).
+        '''
+        ''' WARUM NICHT IMMER: die wandernde Schaerfe zieht an den freien Werten der Homographie. An Makroreihen
+        ''' vom Stativ weicht sie je Paar um 3 bis 37 Punkte an den Ecken ab, ueber die Kette bis 158, ohne dass
+        ''' der Rest kleiner wird. Belegt ist sie, wenn sie den Rest der Bildpunkte senkt UND die Merkmalspaare,
+        ''' von denen die Bildrechnung nichts weiss, naeher trifft. Gemessen: an einer Freihandreihe 13 von
+        ''' 14 Paaren, an 13 Stativ- und Makroreihen mit 350 Paaren keines. Ohne Beleg bitgleich zu
+        ''' <see cref="AlignChecked"/>.</summary>
+        Public Shared Function AlignNeighbors(reference As AlignmentImage, frame As AlignmentImage,
+                                              Optional parallel As ParallelOptions = Nothing,
+                                              Optional coarseSearch As Integer = 0) As AlignmentResult
+            If parallel Is Nothing Then parallel = New ParallelOptions()
+            Dim aligned = AlignChecked(reference, frame, 0, 0, AlignmentModel.Similarity, parallel, coarseSearch)
+            If Not aligned.Converged OrElse aligned.Features Is Nothing Then Return aligned
+            Try
+                Dim estimate = FeatureAlignment.Estimate(reference, frame, AlignmentModel.Homography, parallel)
+                If estimate Is Nothing OrElse Not estimate.Confident Then Return aligned
+                Dim width = reference.Width, height = reference.Height
+                Dim start = FromPixelTransform(aligned.UnroundedTransform, width, height)
+                If start Is Nothing Then Return aligned
+                Dim fit = FitModel(reference, frame, AlignmentModel.Homography, start, parallel)
+                If fit.Parameters Is Nothing OrElse Not (fit.Sigma < PerspectiveResidualShare * aligned.ResidualSigma) Then Return aligned
+                Dim difference = MaxCornerDistance(start, fit.Parameters, width, height)
+                If difference < PerspectiveMinimumCorner OrElse difference > MaxCornerTravel * Math.Max(width, height) Then Return aligned
+                Dim transform = ToPixelTransform(fit.Parameters, width, height)
+                If Not FeatureAlignment.IsPlausible(transform, width, height) OrElse
+                   Not (FeatureAlignment.MedianDistance(estimate, transform) < PerspectiveDistanceShare * FeatureAlignment.MedianDistance(estimate, aligned.UnroundedTransform)) Then Return aligned
+                Return New AlignmentResult With {
+                    .Model = AlignmentModel.Homography, .Transform = transform, .UnroundedTransform = transform, .Converged = True,
+                    .CornerShift = MaxCornerDistance(IdentityParameters(), fit.Parameters, width, height),
+                    .ResidualSigma = fit.Sigma, .ByFeatures = aligned.ByFeatures, .Features = estimate}
+            Catch ex As Exception When IsArithmeticFailure(ex)
+                DiagnosticLogService.LogException("ImageAlignment.Perspective", ex)
+                Return aligned
+            End Try
+        End Function
+
         ''' <summary>Ist die Ausnahme ein Rechenfehler (Ueberlauf, Division), auch eingewickelt aus
         ''' einem Parallel.For?</summary>
         Private Shared Function IsArithmeticFailure(ex As Exception) As Boolean

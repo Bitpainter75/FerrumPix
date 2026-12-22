@@ -110,8 +110,9 @@ Namespace Services
     '''
     ''' AUSRICHTUNG als Kette: ab der Bezugsaufnahme erst nach hinten, dann nach vorn, jede Aufnahme gegen
     ''' ihre Nachbarin zur Bezugsaufnahme hin (die Unschaerfe zweier Nachbarn unterscheidet sich am
-    ''' wenigsten), mit einer groben Suche fuer groessere Versaetze und hoechstens dem Modell Aehnlichkeit
-    ''' (Verschiebung, Drehung, Massstab gegen das Fokusatmen); die Abbildungen werden verkettet, und zwar
+    ''' wenigsten), mit einer groben Suche fuer groessere Versaetze und dem Modell Aehnlichkeit
+    ''' (Verschiebung, Drehung, Massstab gegen das Fokusatmen); eine Homographie nur, wo eine Kippung der
+    ''' Kamera belegt ist (<see cref="ImageAlignmentService.AlignNeighbors"/>). Die Abbildungen werden verkettet, und zwar
     ''' ungerundet: ein Massstab, der je Schritt unter der Schwelle fuer "keine Bewegung" liegt, summiert
     ''' sich ueber eine lange Reihe auf viele Punkte. Erst die fertige Lage gegen die Bezugsaufnahme
     ''' entscheidet, ob umgerechnet wird. Umgerechnet wird mit Lanczos-3.
@@ -490,7 +491,7 @@ Namespace Services
                     ' Ein Bereich fuer die Ausrichtung (Fahrplan Punkt 8) liegt in der Bezugsaufnahme; in der
                     ' Nachbarin dort, wohin ihre Abbildung ihn bringt. Ohne Bereich dieselbe Nachbarin.
                     Dim neighbor = alignmentRegion.MaskAlignment(previousAlignment, previousTransform, parallel)
-                    Dim aligned = ImageAlignmentService.AlignChecked(neighbor, frameAlignment, 0, 0, AlignmentModel.Similarity, parallel, CoarseSearch)
+                    Dim aligned = ImageAlignmentService.AlignNeighbors(neighbor, frameAlignment, parallel, CoarseSearch)
                     neighbor = Nothing
                     If aligned.Converged Then
                         report.Model = aligned.Model
@@ -508,12 +509,18 @@ Namespace Services
                     Dim curve = CurveTransform(alignedSoFar, index)
                     If curve IsNot Nothing Then transform = curve
                 End If
+                If transform(8) <> 1.0 Then
+                    ' Verkettete Homographien: auf den letzten Eintrag 1 gebracht, damit die Eintraege
+                    ' verschiedener Aufnahmen vergleichbar sind (Kurve oben, Rezept).
+                    Dim divisor = transform(8)
+                    transform = transform.Select(Function(v) v / divisor).ToArray()
+                End If
                 ' Die Kette rechnet mit der ungerundeten Lage weiter; nur diese Aufnahme bleibt ohne Umrechnen,
                 ' wenn sie am Ende auf der Bezugsaufnahme liegt.
                 report.Transform = If(ImageAlignmentService.CornerTravel(transform, width, height) < ImageAlignmentService.IdentityTolerance,
                                       ImageAlignmentService.IdentityTransform(), transform)
                 If Not report.AlignmentFailed Then alignedSoFar.Add((index, transform))
-                report.Scale = Math.Sqrt(Math.Abs(report.Transform(0) * report.Transform(4) - report.Transform(1) * report.Transform(3)))
+                report.Scale = CenterScale(report.Transform, width, height)
                 previousIndex = index
                 If report.AlignmentFailed AndAlso Not chainGap Then
                     ' Gescheitert: die naechste Aufnahme richtet sich gegen die letzte gelungene aus statt
@@ -654,7 +661,7 @@ Namespace Services
         End Function
 
         ''' <summary>Lage einer Aufnahme aus der Kurve der schon ausgerichteten: je Eintrag der Abbildung
-        ''' (die ersten sechs) eine Ausgleichskurve ueber den Index der Aufnahme, quadratisch ab vier
+        ''' (die ersten acht) eine Ausgleichskurve ueber den Index der Aufnahme, quadratisch ab vier
         ''' bekannten, linear ab zwei. Nothing bei weniger als zwei.</summary>
         Friend Shared Function CurveTransform(known As IReadOnlyList(Of (Index As Integer, Transform As Double())), index As Integer) As Double()
             If known Is Nothing OrElse known.Count < 2 Then Return Nothing
@@ -662,7 +669,7 @@ Namespace Services
             Dim center = known.Average(Function(k) CDbl(k.Index))
             Dim size = degree + 1
             Dim result = ImageAlignmentService.IdentityTransform()
-            For e = 0 To 5
+            For e = 0 To 7
                 ' Normalgleichungen der kleinsten Quadrate fuer a0 + a1 u + a2 u^2, u = Index - Mitte.
                 Dim m(size - 1, size) As Double
                 For Each k In known
@@ -705,6 +712,17 @@ Namespace Services
                 result(e) = value
             Next
             Return result
+        End Function
+
+        ''' <summary>Massstab der Abbildung in der Bildmitte (mit Perspektive ist er nicht ueberall gleich).</summary>
+        Private Shared Function CenterScale(t As Double(), width As Integer, height As Integer) As Double
+            If t(6) = 0 AndAlso t(7) = 0 Then Return Math.Sqrt(Math.Abs(t(0) * t(4) - t(1) * t(3)))
+            Dim x = (width - 1) / 2.0, y = (height - 1) / 2.0
+            Dim w = t(6) * x + t(7) * y + t(8)
+            Dim mapped = ImageAlignmentService.MapPoint(t, x, y)
+            Dim a = (t(0) - mapped.X * t(6)) / w, b = (t(1) - mapped.X * t(7)) / w
+            Dim c = (t(3) - mapped.Y * t(6)) / w, d = (t(4) - mapped.Y * t(7)) / w
+            Return Math.Sqrt(Math.Abs(a * d - b * c))
         End Function
 
         Private Shared Function IsIdentity(t As Double()) As Boolean

@@ -146,6 +146,12 @@ Namespace Services
         ''' (mindestens 3 volle Punkte).</summary>
         Public Shared Function Agrees(estimate As FeatureEstimate, transform As Double()) As Boolean
             If estimate Is Nothing OrElse transform Is Nothing OrElse estimate.InlierPoints.Count = 0 Then Return True
+            Return MedianDistance(estimate, transform) <= Tolerance(estimate)
+        End Function
+
+        ''' <summary>Median des Abstands, um den <paramref name="transform"/> die tragenden Paare der
+        ''' Schaetzung verfehlt, in vollen Punkten.</summary>
+        Friend Shared Function MedianDistance(estimate As FeatureEstimate, transform As Double()) As Double
             Dim distances As New List(Of Double)(estimate.InlierPoints.Count)
             For Each p In estimate.InlierPoints
                 Dim m = ImageAlignmentService.MapPoint(transform, p.X, p.Y)
@@ -153,7 +159,7 @@ Namespace Services
                 distances.Add(If(Double.IsNaN(d), Double.PositiveInfinity, d))
             Next
             distances.Sort()
-            Return distances(distances.Count \ 2) <= Tolerance(estimate)
+            Return distances(distances.Count \ 2)
         End Function
 
         ''' <summary>Die Toleranz von <see cref="Agrees"/> in vollen Punkten.</summary>
