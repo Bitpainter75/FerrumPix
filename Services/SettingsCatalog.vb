@@ -46,10 +46,15 @@ Namespace Services
             ''' <summary>Weitere Werte, die als Vorgabe gelten (alte Schreibweisen, gerechnete
             ''' Vorgaben).</summary>
             Public ReadOnly Property ExtraDefaults As Object()
+            ''' <summary>Gilt nur, wenn FerrumPix im Browser laeuft (BrowserBridge.IsActive); am
+            ''' Rechner fehlt der Eintrag in den Listen.</summary>
+            Public ReadOnly Property BrowserOnly As Boolean
 
             Public Sub New(id As String, section As String, label As String, keys As String(),
-                           Optional occurrence As Integer = 0, Optional extraDefaults As Object() = Nothing)
+                           Optional occurrence As Integer = 0, Optional extraDefaults As Object() = Nothing,
+                           Optional browserOnly As Boolean = False)
                 Me.Id = id
+                Me.BrowserOnly = browserOnly
                 Me.Section = section
                 Me.Label = label
                 Me.Keys = If(keys, Array.Empty(Of String)())
@@ -97,10 +102,11 @@ Namespace Services
                 E("files.links", "GeneralSection", LocalizationService.T("Verweisen aus dem persönlichen Ordner folgen"), "FollowLinkedFolders"),
                 E("files.outside", "GeneralSection", LocalizationService.T("Dateioperationen außerhalb des persönlichen Ordners erlauben"), "AllowFileOperationsOutsideHome"),
                 E("access.password", "UsersSection", LocalizationService.T("Mit Kennwort schützen"), "AppLockPasswordHash"),
+                New Entry("access.browserpassword", "UsersSection", LocalizationService.T("Zugang"), {"BrowserOwnerPasswordHash"}, browserOnly:=True),
                 E("access.lock", "UsersSection", LocalizationService.T("Sperren nach Inaktivität"), "AppLockIdleMinutes"),
                 E("access.address", "UsersSection", LocalizationService.T("Adresse von FerrumPix im Browser"), "BrowserPublicAddress"),
                 E("access.users", "UsersSection", LocalizationService.T("Benutzer")),
-                E("access.mail", "UsersSection", LocalizationService.T("E-Mail für vergessene Kennwörter")),
+                E("access.mail", "UsersSection", LocalizationService.T("E-Mail für vergessene Kennwörter"), "MailSmtp*", "MailSenderAddress"),
                 E("theme", "AppearanceSection", LocalizationService.T("Design und Farben"), "ThemeMode"),
                 E("window.buttons", "AppearanceSection", LocalizationService.T("Fensterknöpfe"), "WindowButtonsSide"),
                 E("accent", "AppearanceSection", LocalizationService.T("Akzentfarbe"), "AccentColor"),
@@ -130,7 +136,8 @@ Namespace Services
                 E("editor.groups", "EditorSection", LocalizationService.T("Sichtbare Anpassungsgruppen"), "HiddenAdjustmentGroups"),
                 New Entry("editor.compact", "EditorSection", LocalizationService.T("Kompakter Anpassungsmodus"), {"EditorCompactAdjustments"}, occurrence:=1),
                 E("editor.autocollapse", "EditorSection", LocalizationService.T("Andere Gruppen automatisch zuklappen"), "EditorCompactAutoCollapse"),
-                E("editor.compactorder", "EditorSection", LocalizationService.T("Reihenfolge im kompakten Anpassungsmodus"), "EditorCompactGroupOrder"),
+                New Entry("editor.compactorder", "EditorSection", LocalizationService.T("Reihenfolge im kompakten Anpassungsmodus"), {"EditorCompactGroupOrder"},
+                          extraDefaults:={AppSettingsService.NormalizeEditorCompactGroupOrder("")}),
                 E("editor.footer", "EditorSection", LocalizationService.T("Fußzeile im Editor"), "EditorShowFooter"),
                 E("editor.layers", "EditorSection", LocalizationService.T("Ebenen-Seitenleiste im Editor anzeigen"), "EditorLayersPanelExpanded"),
                 E("editor.layerthumbs", "EditorSection", LocalizationService.T("Miniaturen im Ebenen-Panel"), "EditorLayerThumbnails"),
@@ -206,7 +213,8 @@ Namespace Services
                 E("raw.keepdenoised", "RawSection", LocalizationService.T("Entrauschte RAW-Dateien behalten"), "KeepModelDenoiseFiles"),
                 E("raw.demosaic", "RawSection", LocalizationService.T("Verfahren zum Entwickeln der Sensordaten"), "RawDemosaicAlgorithm"),
                 E("raw.xtrans", "RawSection", LocalizationService.T("Durchgänge für X-Trans-Sensoren"), "RawXTransPasses"),
-                E("display.adapt", "DisplayColorSection", LocalizationService.T("Farben an den Bildschirm anpassen")),
+                E("display.adapt", "DisplayColorSection", LocalizationService.T("Farben an den Bildschirm anpassen"), "MacWindowColorSpaceMethod"),
+                E("display.renderer", "DisplayColorSection", LocalizationService.T("Zeichenweg (Versuch)"), "MacRenderingMode"),
                 E("display.profiles", "DisplayColorSection", LocalizationService.T("Bildschirmprofile"), "DisplayProfiles"),
                 E("import.targets", "OutputSection", LocalizationService.T("Zielordner für den Import"), "ImportTargets"),
                 E("import.names", "OutputSection", LocalizationService.T("Dateinamen für den Import"), "ImportNameTemplates"),
@@ -282,7 +290,7 @@ Namespace Services
                 E("cache.quality", "PerformanceSection", LocalizationService.T("Vorschaubild-Qualität"), "ThumbnailQuality"),
                 E("cache.highres", "PerformanceSection", LocalizationService.T("Vorschaubilder in hoher Auflösung"), "ThumbnailHighResolution"),
                 E("cache.memory", "PerformanceSection", LocalizationService.T("Vorschaubild-Speichercache"), "GalleryThumbnailMemoryCacheCapacity"),
-                E("gpu.device", "PerformanceSection", LocalizationService.T("Verwendete Grafikkarte")),
+                E("gpu.device", "PerformanceSection", LocalizationService.T("Verwendete Grafikkarte"), "GpuAccelerationDevice"),
                 E("gpu.imaging", "PerformanceSection", LocalizationService.T("Grafikkarte für die Bildbearbeitung nutzen"), "GpuImageProcessing"),
                 E("gpu.drag", "PerformanceSection", LocalizationService.T("Reglerzug direkt auf der Grafikkarte zeigen"), "GpuDragDisplay"),
                 E("gpu.models", "PerformanceSection", LocalizationService.T("Grafikkarte für gelernte Modelle nutzen"), "GpuAccelerationEnabled"),
@@ -390,18 +398,34 @@ Namespace Services
         End Function
 
         ''' <summary>Gleich im Sinn der Einstellungen: leer und Nothing sind dasselbe, Listen und
-        ''' Woerterbuecher werden ueber ihre JSON-Form verglichen.</summary>
+        ''' Woerterbuecher werden ueber ihre JSON-Form verglichen, ohne das, was keine Einstellung
+        ''' ist (<see cref="ComparableForm"/>).</summary>
         Private Shared Function SameValue(a As Object, b As Object, type As Type) As Boolean
+            a = ComparableForm(a)
+            b = ComparableForm(b)
             If IsEmpty(a) AndAlso IsEmpty(b) Then Return True
             If a Is Nothing OrElse b Is Nothing Then Return False
             If type.IsPrimitive OrElse type Is GetType(String) OrElse type Is GetType(Decimal) Then
                 Return a.Equals(Convert.ChangeType(b, type, Globalization.CultureInfo.InvariantCulture))
             End If
             Try
-                Return String.Equals(JsonSerializer.Serialize(a, type), JsonSerializer.Serialize(b, type), StringComparison.Ordinal)
+                Return String.Equals(JsonSerializer.Serialize(a, a.GetType()), JsonSerializer.Serialize(b, b.GetType()), StringComparison.Ordinal)
             Catch
                 Return False
             End Try
+        End Function
+
+        ''' <summary>Der Wert ohne das, was beim Vergleich keine Abweichung ist: die Kennung der Ziele
+        ''' und Namensmuster wird bei jedem neuen Objekt gewuerfelt, auch bei den Vorgaben; und ein
+        ''' Bildschirm auf 100 Prozent ist dasselbe wie ein Bildschirm ohne Eintrag.</summary>
+        Private Shared Function ComparableForm(value As Object) As Object
+            Dim targets = TryCast(value, IEnumerable(Of ImportTargetSettings))
+            If targets IsNot Nothing Then
+                Return targets.Select(Function(t) New String() {If(t?.Name, ""), If(t?.Template, "")}).ToList()
+            End If
+            Dim scales = TryCast(value, IEnumerable(Of ScreenScaleSetting))
+            If scales IsNot Nothing Then Return AppSettingsService.BuildScreenScaleFactors(scales)
+            Return value
         End Function
 
         Private Shared Function IsEmpty(value As Object) As Boolean

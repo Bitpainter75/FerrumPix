@@ -216,6 +216,14 @@ Namespace Views
                 Avalonia.Threading.DispatcherPriority.Loaded)
         End Sub
 
+        ''' <summary>Nach "Auf Standardeinstellungen zurücksetzen": steht gerade "Geänderte
+        ''' Einstellungen" da, zeigte sie sonst weiter, was eben zurueckgesetzt wurde. Waehrend einer
+        ''' Suche ist sie verborgen und entsteht beim Leeren des Suchfelds ohnehin neu.</summary>
+        Private Sub OnDefaultsRestored(sender As Object, e As EventArgs)
+            If _searchActive Then Return
+            If String.Equals(_currentCategory, ChangedSettingsCategory, StringComparison.Ordinal) Then ShowCategory(_currentCategory)
+        End Sub
+
         ' Breite der Liste links
 
         ''' <summary>Untergrenze der Liste links, die Breite von vor der Einteilung in Kategorien.</summary>
@@ -230,7 +238,8 @@ Namespace Views
 
         ''' <summary>Die Breite der Liste folgt dem breitesten Eintrag, GEMESSEN in Sprache, Schrift
         ''' und Schriftgrad von jetzt. Neu gemessen wird, wenn sich an einem Eintrag Text oder Schrift
-        ''' aendert (Sprachwechsel, Schriftgrad), beim Anhaengen und nach FontScaleService.Applied.</summary>
+        ''' aendert (Sprachwechsel, Schriftgrad), beim Anhaengen, nach FontScaleService.Applied und
+        ''' nach einer Suche (ApplySettingsSearch).</summary>
         Private Sub InitializeSidebarWidth()
             For Each button In NavigationButtons()
                 For Each block In button.GetLogicalDescendants().OfType(Of TextBlock)()
@@ -262,8 +271,10 @@ Namespace Views
         ''' und setzt die Spalte auf den breitesten plus Polsterung und Rand der Liste, zwischen
         ''' <see cref="SidebarMinimumWidth"/> und <see cref="SidebarMaximumWidth"/>. Passt der
         ''' breiteste nicht unter die Obergrenze, bekommt jeder Text eine Hoechstbreite und bricht um.
-        ''' Public fuer die Pruefung, die alle Sprachen durchgeht.</summary>
+        ''' Waehrend einer Suche wird nicht gemessen: ausgeblendete Eintraege haben keine Breite, und
+        ''' die Liste wuerde zu schmal. Public fuer die Pruefung, die alle Sprachen durchgeht.</summary>
         Public Sub UpdateSidebarWidth()
+            If _searchActive Then Return
             Dim grid = Me.FindControl(Of Grid)("SettingsRootGrid")
             Dim sidebar = Me.FindControl(Of Border)("SettingsSidebar")
             If grid Is Nothing OrElse sidebar Is Nothing OrElse grid.ColumnDefinitions.Count = 0 Then Return
@@ -325,8 +336,9 @@ Namespace Views
 
         ''' <summary>Steht die Zeile eines Eintrags gerade sichtbar in ihrem Abschnitt? Zeilen, die
         ''' nur auf einem anderen System oder ohne Modell-Laufzeit erscheinen, fehlen dann in den
-        ''' Sammelansichten, statt ins Leere zu fuehren.</summary>
+        ''' Sammelansichten, statt ins Leere zu fuehren. Ebenso, was nur im Browser gilt.</summary>
         Private Function IsEntryShown(entry As SettingsCatalog.Entry, row As Control) As Boolean
+            If entry.BrowserOnly AndAlso Not BrowserBridge.IsActive Then Return False
             Dim frame = Me.FindControl(Of Border)(entry.Section)
             Return row IsNot Nothing AndAlso frame IsNot Nothing AndAlso frame.IsVisible AndAlso IsShownWithin(row, frame)
         End Function

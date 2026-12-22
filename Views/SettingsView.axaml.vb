@@ -214,12 +214,18 @@ Namespace Views
 
         Private _accessVm As SettingsViewModel
 
-        ''' <summary>Haengt sich an "Speichern ist am Zugang gescheitert" des jeweiligen
-        ''' ViewModels.</summary>
+        ''' <summary>Haengt sich an "Speichern ist am Zugang gescheitert" und "auf Vorgaben
+        ''' zurueckgesetzt" des jeweiligen ViewModels.</summary>
         Private Sub OnDataContextChangedAccess(sender As Object, e As EventArgs)
-            If _accessVm IsNot Nothing Then RemoveHandler _accessVm.AccessNeedsAttention, AddressOf OnAccessNeedsAttention
+            If _accessVm IsNot Nothing Then
+                RemoveHandler _accessVm.AccessNeedsAttention, AddressOf OnAccessNeedsAttention
+                RemoveHandler _accessVm.DefaultsRestored, AddressOf OnDefaultsRestored
+            End If
             _accessVm = TryCast(DataContext, SettingsViewModel)
-            If _accessVm IsNot Nothing Then AddHandler _accessVm.AccessNeedsAttention, AddressOf OnAccessNeedsAttention
+            If _accessVm IsNot Nothing Then
+                AddHandler _accessVm.AccessNeedsAttention, AddressOf OnAccessNeedsAttention
+                AddHandler _accessVm.DefaultsRestored, AddressOf OnDefaultsRestored
+            End If
         End Sub
 
         ''' <summary>"Speichern" konnte den Zugang nicht uebernehmen: zur Benutzerverwaltung rollen,
@@ -372,6 +378,9 @@ Namespace Views
                     button.IsVisible = True
                 Next
                 ShowCategory(_currentCategory)
+                ' Sprache oder Schriftgrad koennen sich waehrend der Suche geaendert haben; gemessen
+                ' wird dann erst jetzt, wo wieder jeder Eintrag links zu sehen ist.
+                ScheduleSidebarWidth()
             End If
 
             Dim empty = Me.FindControl(Of TextBlock)("SettingsSearchEmpty")
