@@ -8081,8 +8081,8 @@
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>Skriv AI-nyckelord till XMP</value>
   </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>Av: resultaten stannar bara i FerrumPix. På: begreppen skrivs också till XMP, på det språk som väljs nedan; nya sidecar-filer skapas bara om det tillåts ovan under Metadata.</value>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>Av: resultaten stannar bara i FerrumPix. På: begreppen skrivs också till XMP, på det språk som väljs nedan; nya sidecar-filer skapas bara om det tillåts under Bibliotek och metadata, Skriva metadata.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Lokal modell för automatiska bildnyckelord</value>

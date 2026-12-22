@@ -8085,8 +8085,8 @@
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>Yapay zeka anahtar kelimelerini XMP'ye yaz</value>
   </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>Kapalı: sonuçlar yalnızca FerrumPix içinde kalır. Açık: terimler ayrıca aşağıda seçilen dilde XMP'ye de yazılır; yeni sidecar dosyaları yalnızca yukarıda Üstveri bölümünde izin verilmişse oluşturulur.</value>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>Kapalı: sonuçlar yalnızca FerrumPix içinde kalır. Açık: terimler ayrıca aşağıda seçilen dilde XMP'ye de yazılır; yeni sidecar dosyaları yalnızca Kitaplık ve meta veriler, Meta verileri yazma bölümünde izin verilmişse oluşturulur.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Otomatik resim anahtar kelimeleri için yerel model</value>

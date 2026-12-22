@@ -76,7 +76,7 @@
                                 <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
                                     <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                         <TextBlock Text="KI-Stichwörter in XMP schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Aus: Ergebnisse bleiben nur in FerrumPix. An: Die Begriffe werden zusätzlich in XMP geschrieben, in der darunter gewählten Sprache; neue Sidecars entstehen nur, wenn das oben bei Metadaten erlaubt ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Aus: Ergebnisse bleiben nur in FerrumPix. An: Die Begriffe werden zusätzlich in XMP geschrieben, in der darunter gewählten Sprache; neue Sidecars entstehen nur, wenn das unter Bibliothek und Metadaten, Metadaten schreiben erlaubt ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                         <ToggleSwitch IsChecked="{Binding WriteAiTagsToXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>

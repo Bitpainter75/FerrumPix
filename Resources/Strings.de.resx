@@ -8041,8 +8041,8 @@
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>KI-Stichwörter in XMP schreiben</value>
   </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>Aus: Ergebnisse bleiben nur in FerrumPix. An: Die Begriffe werden zusätzlich in XMP geschrieben, in der darunter gewählten Sprache; neue Sidecars entstehen nur, wenn das oben bei Metadaten erlaubt ist.</value>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>Aus: Ergebnisse bleiben nur in FerrumPix. An: Die Begriffe werden zusätzlich in XMP geschrieben, in der darunter gewählten Sprache; neue Sidecars entstehen nur, wenn das unter Bibliothek und Metadaten, Metadaten schreiben erlaubt ist.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Lokales Modell für automatische Bild-Stichwörter</value>
