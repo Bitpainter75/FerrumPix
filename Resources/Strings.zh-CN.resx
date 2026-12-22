@@ -15349,4 +15349,7 @@
   <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
     <value>编辑器中的结果</value>
   </data>
+  <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
+    <value>在列表中显示大预览图，便于找出抖动或曝光错误的照片</value>
+  </data>
 </root>

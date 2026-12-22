@@ -532,7 +532,16 @@
                                Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
                     <TextBlock Classes="no-translate" Text="{Binding MemoryText}"
                                Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,8,0,0">
+                        <!-- Grosse Vorschauen (Fahrplan Nr. 11): das Bild jeder Aufnahme ueber die Breite
+                             der Liste. -->
+                        <Button x:Name="MergeLargeShotPreviews" Grid.Column="2" Classes="ghost" Padding="6,4" VerticalAlignment="Center"
+                                Classes.active="{Binding ShowLargeShotPreviews}"
+                                Command="{Binding ToggleLargeShotPreviewsCommand}"
+                                ToolTip.Tip="Große Vorschauen in der Liste, um verwackelte oder falsch belichtete Aufnahmen zu finden">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image-square.svg"
+                                           Width="16" Height="16" />
+                        </Button>
                         <StackPanel Spacing="2">
                             <TextBlock Text="Aufnahmen" FontWeight="SemiBold" />
                             <TextBlock Classes="no-translate" Text="{Binding IncludedCountText}"
@@ -553,59 +562,67 @@
                          Background="Transparent">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,2"
-                                  AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
-                                <!-- Mitrechnen oder ausschliessen (Stufe V3), ohne Rueckfrage. -->
-                                <CheckBox x:Name="MergeShotIncluded" VerticalAlignment="Center" MinWidth="0" Padding="0"
-                                          IsChecked="{Binding IsIncluded, Mode=TwoWay}"
-                                          ToolTip.Tip="Aufnahme mitrechnen; ohne Haken bleibt sie draußen, die übrigen werden nicht neu ausgerichtet" />
-                                <!-- Nummer und Farbpunkt: der Punkt ist die Legende der Karte. -->
-                                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                                    <TextBlock Classes="no-translate" Text="{Binding NumberText}" MinWidth="18"
-                                               Foreground="{DynamicResource FP.Text.Muted}" TextAlignment="Center" />
-                                    <Border Width="10" Height="10" CornerRadius="5" HorizontalAlignment="Center"
-                                            Background="{Binding MarkBrush}" />
-                                </StackPanel>
-                                <Border Grid.Column="2" Width="64" Height="44" CornerRadius="3" ClipToBounds="True"
-                                        Background="{DynamicResource FP.Bg.Input}">
-                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                            <StackPanel Spacing="4" AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
+                                <!-- Grosse Vorschau (Fahrplan Nr. 11) ueber der Zeile, ganzes Bild ohne Beschnitt. -->
+                                <Border Height="180" CornerRadius="3" ClipToBounds="True" Margin="0,2,0,0"
+                                        Background="{DynamicResource FP.Bg.Input}"
+                                        IsVisible="{Binding $parent[ListBox].DataContext.ShowLargeShotPreviews}">
+                                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
                                 </Border>
-                                <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center">
-                                    <TextBlock Classes="no-translate" Text="{Binding FileName}"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="no-translate" Text="{Binding ExposureText}"
-                                               FontSize="{DynamicResource FP.Font.Small}"
-                                               Foreground="{DynamicResource FP.Text.Secondary}" />
-                                    <TextBlock Classes="no-translate" Text="{Binding AlignmentText}"
-                                               FontSize="{DynamicResource FP.Font.Small}"
-                                               Foreground="{DynamicResource FP.Text.Accent}"
-                                               IsVisible="{Binding HasAlignmentWarning}" />
-                                    <TextBlock Classes="no-translate" Text="{Binding AnalysisText}"
-                                               FontSize="{DynamicResource FP.Font.Small}"
-                                               Foreground="{DynamicResource FP.Text.Secondary}"
-                                               IsVisible="{Binding HasAnalysis}" />
-                                    <!-- Verlauf von Massstab und Versatz (Fahrplan Punkt 11a); ein Sprung steht oben als Hinweis. -->
-                                    <TextBlock Classes="no-translate" Text="{Binding TrendText}"
-                                               FontSize="{DynamicResource FP.Font.Small}"
-                                               Foreground="{DynamicResource FP.Text.Secondary}"
-                                               IsVisible="{Binding HasTrend}" />
-                                    <TextBlock Classes="no-translate" Text="{Binding MaskText}"
-                                               FontSize="{DynamicResource FP.Font.Small}"
-                                               Foreground="{DynamicResource FP.Text.Secondary}"
-                                               IsVisible="{Binding HasMask}" />
-                                    <TextBlock Classes="no-translate" Text="{Binding AlignmentOffsetText}"
-                                               FontSize="{DynamicResource FP.Font.Small}"
-                                               Foreground="{DynamicResource FP.Text.Secondary}"
-                                               IsVisible="{Binding HasAlignmentOffset}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="4" Spacing="2" VerticalAlignment="Center">
-                                    <RadioButton GroupName="MergeReference" HorizontalAlignment="Right"
-                                                 IsChecked="{Binding IsReference, Mode=TwoWay}" />
-                                    <TextBlock Classes="no-translate" Text="{Binding OffsetText}"
-                                               FontSize="{DynamicResource FP.Font.Small}" TextAlignment="Right"
-                                               Foreground="{DynamicResource FP.Text.Secondary}" />
-                                </StackPanel>
-                            </Grid>
+                                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,2">
+                                    <!-- Mitrechnen oder ausschliessen (Stufe V3), ohne Rueckfrage. -->
+                                    <CheckBox x:Name="MergeShotIncluded" VerticalAlignment="Center" MinWidth="0" Padding="0"
+                                              IsChecked="{Binding IsIncluded, Mode=TwoWay}"
+                                              ToolTip.Tip="Aufnahme mitrechnen; ohne Haken bleibt sie draußen, die übrigen werden nicht neu ausgerichtet" />
+                                    <!-- Nummer und Farbpunkt: der Punkt ist die Legende der Karte. -->
+                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Classes="no-translate" Text="{Binding NumberText}" MinWidth="18"
+                                                   Foreground="{DynamicResource FP.Text.Muted}" TextAlignment="Center" />
+                                        <Border Width="10" Height="10" CornerRadius="5" HorizontalAlignment="Center"
+                                                Background="{Binding MarkBrush}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Width="64" Height="44" CornerRadius="3" ClipToBounds="True"
+                                            Background="{DynamicResource FP.Bg.Input}"
+                                            IsVisible="{Binding $parent[ListBox].DataContext.ShowSmallShotPreviews}">
+                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center">
+                                        <TextBlock Classes="no-translate" Text="{Binding FileName}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="no-translate" Text="{Binding ExposureText}"
+                                                   FontSize="{DynamicResource FP.Font.Small}"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}" />
+                                        <TextBlock Classes="no-translate" Text="{Binding AlignmentText}"
+                                                   FontSize="{DynamicResource FP.Font.Small}"
+                                                   Foreground="{DynamicResource FP.Text.Accent}"
+                                                   IsVisible="{Binding HasAlignmentWarning}" />
+                                        <TextBlock Classes="no-translate" Text="{Binding AnalysisText}"
+                                                   FontSize="{DynamicResource FP.Font.Small}"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                                   IsVisible="{Binding HasAnalysis}" />
+                                        <!-- Verlauf von Massstab und Versatz (Fahrplan Punkt 11a); ein Sprung steht oben als Hinweis. -->
+                                        <TextBlock Classes="no-translate" Text="{Binding TrendText}"
+                                                   FontSize="{DynamicResource FP.Font.Small}"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                                   IsVisible="{Binding HasTrend}" />
+                                        <TextBlock Classes="no-translate" Text="{Binding MaskText}"
+                                                   FontSize="{DynamicResource FP.Font.Small}"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                                   IsVisible="{Binding HasMask}" />
+                                        <TextBlock Classes="no-translate" Text="{Binding AlignmentOffsetText}"
+                                                   FontSize="{DynamicResource FP.Font.Small}"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                                   IsVisible="{Binding HasAlignmentOffset}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4" Spacing="2" VerticalAlignment="Center">
+                                        <RadioButton GroupName="MergeReference" HorizontalAlignment="Right"
+                                                     IsChecked="{Binding IsReference, Mode=TwoWay}" />
+                                        <TextBlock Classes="no-translate" Text="{Binding OffsetText}"
+                                                   FontSize="{DynamicResource FP.Font.Small}" TextAlignment="Right"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

@@ -15395,4 +15395,7 @@
   <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
     <value>편집기에서의 결과</value>
   </data>
+  <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
+    <value>목록에 큰 미리 보기를 표시하여 흔들리거나 노출이 잘못된 사진을 찾습니다</value>
+  </data>
 </root>

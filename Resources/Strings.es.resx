@@ -15351,4 +15351,7 @@
   <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
     <value>Resultado en el editor</value>
   </data>
+  <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
+    <value>Vistas previas grandes en la lista, para encontrar tomas movidas o mal expuestas</value>
+  </data>
 </root>

@@ -15391,4 +15391,7 @@
   <data name="Ergebnis_im_Editor_e3d94803" xml:space="preserve">
     <value>Resultat i redigeringsprogrammet</value>
   </data>
+  <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
+    <value>Store forhåndsvisninger i listen, for å finne uskarpe eller feileksponerte bilder</value>
+  </data>
 </root>

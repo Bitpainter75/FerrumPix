@@ -585,6 +585,7 @@ Namespace ViewModels
             ExportLayersCommand = ReactiveCommand.Create(Of String)(Sub(name) StartExportLayers(name))
             ToggleCompareCommand = ReactiveCommand.Create(Sub() ShowCompare = Not ShowCompare)
             ToggleOriginOverlayCommand = ReactiveCommand.Create(Sub() ShowOriginOverlay = Not ShowOriginOverlay)
+            ToggleLargeShotPreviewsCommand = ReactiveCommand.Create(Sub() ShowLargeShotPreviews = Not ShowLargeShotPreviews)
             ToggleSecondOverlayCommand = ReactiveCommand.Create(Sub() ShowSecondOverlay = Not ShowSecondOverlay)
             PreviewCommand = ReactiveCommand.Create(Sub() StartPreview())
             ToggleGhostOverlayCommand = ReactiveCommand.Create(Sub() ShowGhostOverlay = Not ShowGhostOverlay)
@@ -5058,6 +5059,31 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Die Liste der Aufnahmen mit grossen Vorschauen (Fahrplan Nr. 11), um eine verwackelte
+        ''' oder falsch belichtete Aufnahme zu finden. Gilt fuer die Sitzung der Anwendung, auch ueber
+        ''' ein neues Oeffnen der Arbeitsflaeche hinweg.</summary>
+        Private Shared _largeShotPreviews As Boolean
+
+        Public Property ShowLargeShotPreviews As Boolean
+            Get
+                Return _largeShotPreviews
+            End Get
+            Set(value As Boolean)
+                If _largeShotPreviews = value Then Return
+                _largeShotPreviews = value
+                Me.RaisePropertyChanged(NameOf(ShowLargeShotPreviews))
+                Me.RaisePropertyChanged(NameOf(ShowSmallShotPreviews))
+            End Set
+        End Property
+
+        ''' <summary>Das Gegenteil, fuer das kleine Bild in der Zeile.</summary>
+        Public ReadOnly Property ShowSmallShotPreviews As Boolean
+            Get
+                Return Not _largeShotPreviews
+            End Get
+        End Property
+
+        Public ReadOnly Property ToggleLargeShotPreviewsCommand As ICommand
         Public ReadOnly Property ToggleOriginOverlayCommand As ICommand
         Public ReadOnly Property ToggleSecondOverlayCommand As ICommand
         Public ReadOnly Property ToggleGhostOverlayCommand As ICommand

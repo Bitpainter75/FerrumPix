@@ -19,7 +19,8 @@
   reference shot; an eyedropper picks the shot behind a spot. Zoom and pan keep the shot and the
   result on the same spot, and after merging the shot sits exactly as it was lined up. A quick
   preview at a small size shows the result in moments, and single shots can be left out without
-  lining up the others again. Masks painted per shot decide where a shot is preferred, avoided or
+  lining up the others again. The list of shots can switch to large previews, which makes a shaken
+  or badly exposed shot easy to spot. Masks painted per shot decide where a shot is preferred, avoided or
   only gives its fine detail, made with the editor's mask tools: brush, gradients, rectangle, lasso,
   color, subject, background, brightness and depth, and a mask can also lighten or darken only. As in
   the editor, the parts of a mask are listed, gradients keep their handles and sliders, the edge can
