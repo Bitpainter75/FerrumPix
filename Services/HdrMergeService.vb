@@ -464,6 +464,7 @@ Namespace Services
                 options.FrameAligned?.Invoke(report)
 
                 Dim ghosts As Byte() = Nothing
+                Dim saturatedGhosts As Byte() = Nothing
                 ' Belichtungsverschmelzung: statt des Faktors die Kennlinie zum Vergleichsbild.
                 If ghostLevel <> MergeGhostLevel.Off AndAlso Not separateBase Then
                     Dim mapping = If(fusion Is Nothing, Nothing, BrightnessMapping(refPixels, refSaturated, pixels, saturated, width, height, shiftX, shiftY))
@@ -471,6 +472,18 @@ Namespace Services
                                              If(mapping Is Nothing, report.Factor, 1.0), shiftX, shiftY, ghostLevel, 1.0, mapping)
                     ghosts = moving.Mask
                     report.GhostFraction = moving.Fraction
+                    ' Wo die Bezugsaufnahme gesaettigt ist, gegen das bisher Gemischte (13b, Z3 Teil 2).
+                    If fusion Is Nothing Then
+                        saturatedGhosts = GhostMaskAgainstSum(sums, weights, valid, refSaturated, pixels, saturated, width, height,
+                                                              report.Factor, shiftX, shiftY, ghostLevel)
+                        If saturatedGhosts IsNot Nothing Then
+                            Dim union = 0L
+                            For i = 0 To ghosts.Length - 1
+                                If ghosts(i) <> 0 OrElse saturatedGhosts(i) <> 0 Then union += 1
+                            Next
+                            report.GhostFraction = union / CDbl(ghosts.Length)
+                        End If
+                    End If
                 ElseIf separateBase AndAlso index <> baseIndex Then
                     Dim mapping = If(fusion Is Nothing, Nothing, BrightnessMapping(basePixels, baseSaturated, pixels, saturated, width, height, shiftX, shiftY))
                     Dim moving = GhostMaskAt(basePixels, baseSaturated, pixels, saturated, width, height,
@@ -491,10 +504,11 @@ Namespace Services
                 Else
                     Accumulate(pixels, width, height, report.Factor, largestFactor, shiftX, shiftY,
                                saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
-                               frameMask)
+                               frameMask, saturatedGhosts)
                     originMap?.Observe(index, weights, cumulative:=True)
                 End If
                 If ghosts IsNot Nothing Then originMap?.MarkGhosts(ghosts, GhostBlock)
+                If saturatedGhosts IsNot Nothing Then originMap?.MarkGhosts(saturatedGhosts, GhostBlock)
                 If separateBase AndAlso index = baseIndex Then
                     ' Die Bezugsaufnahme kommt jetzt dazu, mit der Maske gegen das Basisbild.
                     baseFactor = report.Factor
@@ -538,6 +552,7 @@ Namespace Services
                 pixels = Nothing
                 saturated = Nothing
                 ghosts = Nothing
+                saturatedGhosts = Nothing
                 covered = Nothing
                 ' Die grossen Felder dieser Aufnahme liegen im Haufen fuer grosse Objekte, den die
                 ' Laufzeit nur selten aufraeumt; ohne das stuende die naechste Aufnahme neben der
@@ -823,12 +838,15 @@ Namespace Services
 
         ''' <summary>Mischt eine Aufnahme in die Summen. <paramref name="ghosts"/> (Felder von
         ''' <see cref="GhostBlock"/>) nimmt sie in bewegten Feldern heraus, mit weichem Rand
-        ''' (<see cref="SoftGhostColumns"/>), ausser die Bezugsaufnahme ist dort gesaettigt.</summary>
+        ''' (<see cref="SoftGhostColumns"/>), ausser die Bezugsaufnahme ist dort gesaettigt; dort gilt
+        ''' <paramref name="saturatedGhosts"/> (Vergleich mit dem bisher Gemischten,
+        ''' <see cref="GhostMaskAgainstSum"/>), ebenso weich.</summary>
         Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
                                       factor As Double, largestFactor As Double, shiftX As Integer, shiftY As Integer,
                                       saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),
                                       sums As Single(), weights As Single(), valid As Byte(),
-                                      parallel As ParallelOptions, Optional mask As MergeShotMask = Nothing)
+                                      parallel As ParallelOptions, Optional mask As MergeShotMask = Nothing,
+                                      Optional saturatedGhosts As Byte() = Nothing)
             Dim k = CSng(factor)
             Dim scale = 1.0 / (factor * factor)
             ' Gewicht gesaettigter Punkte: verschwindend klein gegen jedes echte Gewicht (das kleinste
@@ -838,6 +856,7 @@ Namespace Services
             Dim readVariance = ReadNoise * ReadNoise
             Const rolloffSpan As Single = SaturationLevel - RolloffStart
             Dim softColumns = If(ghosts Is Nothing, Nothing, SoftGhostColumns(ghosts, width, height))
+            Dim saturatedColumns = If(saturatedGhosts Is Nothing, Nothing, SoftGhostColumns(saturatedGhosts, width, height))
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     Dim sy = y + shiftY
@@ -867,6 +886,7 @@ Namespace Services
                             If Not real Then w = fallback
                         End If
                         If softColumns IsNot Nothing AndAlso refSaturated(p) = 0 Then w *= 1.0F - SoftGhostAt(softColumns, width, x, y)
+                        If saturatedColumns IsNot Nothing AndAlso refSaturated(p) <> 0 Then w *= 1.0F - SoftGhostAt(saturatedColumns, width, x, y)
                         ' Maske je Aufnahme: nur auf echte Gewichte, ein gesaettigter Punkt bleibt draussen.
                         If mask IsNot Nothing AndAlso real Then w *= mask.HdrGainAt(x, y, width, height)
                         If w <= 0.0F Then Continue For
@@ -1346,6 +1366,78 @@ Namespace Services
                 Next
             Next
             Return (grown, marked / CDbl(grown.Length))
+        End Function
+
+        ''' <summary>Die Felder, in denen die Aufnahme dort, wo die Bezugsaufnahme gesaettigt ist, vom
+        ''' bisher Gemischten abweicht (Plan Zusammenfuegen 13b, Z3 Teil 2). Der Vergleich gegen die
+        ''' Bezugsaufnahme (<see cref="GhostMaskAt"/>) sieht dort nichts; tragen dort aber zwei dunklere
+        ''' Aufnahmen, mischte die Summe eine Bewegung zwischen ihnen halbdurchsichtig (gemessen an einer
+        ''' kuenstlichen Reihe mit fuenf Aufnahmen: ein Drittel bis die Haelfte der Bewegung blieb stehen).
+        ''' Verglichen wird mit dem Mittel aus <paramref name="sums"/> und <paramref name="weights"/>, nur
+        ''' an Punkten, wo schon eine Aufnahme echt beigetragen hat (<paramref name="valid"/>); seine
+        ''' Varianz ist 1 / Gewicht, weil die Gewichte die Kehrwerte der Varianzen sind. Dieselben Stufen,
+        ''' Untergrenzen und dieselbe Erweiterung um Felder wie beim Vergleich gegen die Bezugsaufnahme.</summary>
+        Friend Shared Function GhostMaskAgainstSum(sums As Single(), weights As Single(), valid As Byte(), refSaturated As Byte(),
+                                                   pixels As Single(), saturated As Byte(),
+                                                   width As Integer, height As Integer,
+                                                   factor As Double, shiftX As Integer, shiftY As Integer,
+                                                   level As MergeGhostLevel) As Byte()
+            Dim parameters = GhostParameters(level)
+            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
+            Dim blocksY = (height + GhostBlock - 1) \ GhostBlock
+            Dim moving(blocksX * blocksY - 1) As Byte
+            Dim readVariance = ReadNoise * ReadNoise
+            Dim any = 0
+            System.Threading.Tasks.Parallel.For(0, blocksY,
+                Sub(by)
+                    For bx = 0 To blocksX - 1
+                        Dim sumMerged = 0.0, sumImg = 0.0, variance = 0.0
+                        Dim n = 0
+                        For y = by * GhostBlock To Math.Min(height, (by + 1) * GhostBlock) - 1
+                            Dim sy = y + shiftY
+                            If sy < 0 OrElse sy >= height Then Continue For
+                            For x = bx * GhostBlock To Math.Min(width, (bx + 1) * GhostBlock) - 1
+                                Dim sx = x + shiftX
+                                If sx < 0 OrElse sx >= width Then Continue For
+                                Dim p = y * width + x
+                                If refSaturated(p) = 0 OrElse valid(p) = 0 OrElse weights(p) <= 0.0F Then Continue For
+                                Dim sp = sy * width + sx
+                                If saturated(sp) <> 0 OrElse pixels(sp * 3 + 1) >= RolloffStart Then Continue For
+                                Dim a = Math.Max(0.0, CDbl(sums(p * 3 + 1)) / weights(p))
+                                Dim v = Math.Max(0.0, CDbl(pixels(sp * 3 + 1)))
+                                ' Nur wo das Gemischte mindestens so sicher ist wie die Aufnahme selbst: stammt
+                                ' es aus einer Aufnahme kurz vor dem Saettigen (kleines Gewicht), ist die
+                                ' Aufnahme hier das bessere Licht und darf nicht herausfallen (an der
+                                ' kuenstlichen Reihe sonst 31 Prozent zu hell, weil nur Abgeschnittenes blieb).
+                                If weights(p) < 1.0 / (factor * factor * (v / ShotNoiseGain + readVariance)) Then Continue For
+                                sumMerged += a
+                                sumImg += v * factor
+                                variance += 1.0 / weights(p) + factor * factor * (v / ShotNoiseGain + readVariance)
+                                n += 1
+                            Next
+                        Next
+                        If n < 32 Then Continue For
+                        If sumMerged / n < GhostFloor OrElse sumImg / (factor * n) < GhostFloor Then Continue For
+                        Dim difference = Math.Abs(sumMerged - sumImg)
+                        Dim larger = Math.Max(sumMerged, sumImg)
+                        If difference > parameters.Sigmas * Math.Sqrt(variance) AndAlso difference > parameters.Relative * larger Then
+                            moving(by * blocksX + bx) = 1
+                            System.Threading.Interlocked.Exchange(any, 1)
+                        End If
+                    Next
+                End Sub)
+            If any = 0 Then Return Nothing
+            Dim grown(moving.Length - 1) As Byte
+            For by = 0 To blocksY - 1
+                For bx = 0 To blocksX - 1
+                    For ny = Math.Max(0, by - parameters.Grow) To Math.Min(blocksY - 1, by + parameters.Grow)
+                        For nx = Math.Max(0, bx - parameters.Grow) To Math.Min(blocksX - 1, bx + parameters.Grow)
+                            If moving(ny * blocksX + nx) <> 0 Then grown(by * blocksX + bx) = 1
+                        Next
+                    Next
+                Next
+            Next
+            Return grown
         End Function
 
     End Class
