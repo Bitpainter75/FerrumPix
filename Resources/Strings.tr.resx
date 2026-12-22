@@ -15611,4 +15611,34 @@
   <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
     <value>Konuya, parlaklığa veya derinliğe göre</value>
   </data>
+  <data name="BILD_AUF_oder_BILD_AB_99698be6" xml:space="preserve">
+    <value>PAGE UP ya da PAGE DOWN</value>
+  </data>
+  <data name="Vorige_oder_n_chste_Aufnahme_w_hlen_719c0ba5" xml:space="preserve">
+    <value>Önceki ya da sonraki çekimi seç</value>
+  </data>
+  <data name="X_halten_e1865f4d" xml:space="preserve">
+    <value>X (basılı tutun)</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_statt_des_Ergebnisses_zeigen_69c2f040" xml:space="preserve">
+    <value>Sonuç yerine seçilen çekimi göster</value>
+  </data>
+  <data name="Karte_der_Gewichte_oder_der_Herkunft_ein_aus_a10f9211" xml:space="preserve">
+    <value>Ağırlık ya da köken haritası açık/kapalı</value>
+  </data>
+  <data name="SHIFT_O_5e8a1a1e" xml:space="preserve">
+    <value>SHIFT+O</value>
+  </data>
+  <data name="HDR_Geistermaske_ein_aus_Fokusstapel_Sch_rfe_ein_756ea824" xml:space="preserve">
+    <value>HDR: hayalet maskesi açık/kapalı; odak yığını: keskinlik açık/kapalı</value>
+  </data>
+  <data name="Differenz_zur_Bezugsaufnahme_ein_aus_ba2189b7" xml:space="preserve">
+    <value>Referans çekimden fark açık/kapalı</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_einen_Bildpunkt_verschieben_6a73c7bb" xml:space="preserve">
+    <value>Seçilen çekimi bir piksel kaydır</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
+    <value>Seçilen çekimi pikselin onda biri kadar kaydır</value>
+  </data>
 </root>

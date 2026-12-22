@@ -15607,4 +15607,34 @@
   <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
     <value>Efter motiv, lysstyrke eller dybde</value>
   </data>
+  <data name="BILD_AUF_oder_BILD_AB_99698be6" xml:space="preserve">
+    <value>PAGE UP eller PAGE DOWN</value>
+  </data>
+  <data name="Vorige_oder_n_chste_Aufnahme_w_hlen_719c0ba5" xml:space="preserve">
+    <value>Vælg forrige eller næste optagelse</value>
+  </data>
+  <data name="X_halten_e1865f4d" xml:space="preserve">
+    <value>X (hold nede)</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_statt_des_Ergebnisses_zeigen_69c2f040" xml:space="preserve">
+    <value>Vis den valgte optagelse i stedet for resultatet</value>
+  </data>
+  <data name="Karte_der_Gewichte_oder_der_Herkunft_ein_aus_a10f9211" xml:space="preserve">
+    <value>Kort over vægte eller oprindelse til/fra</value>
+  </data>
+  <data name="SHIFT_O_5e8a1a1e" xml:space="preserve">
+    <value>SHIFT+O</value>
+  </data>
+  <data name="HDR_Geistermaske_ein_aus_Fokusstapel_Sch_rfe_ein_756ea824" xml:space="preserve">
+    <value>HDR: spøgelsesmaske til/fra; fokusstabel: skarphed til/fra</value>
+  </data>
+  <data name="Differenz_zur_Bezugsaufnahme_ein_aus_ba2189b7" xml:space="preserve">
+    <value>Forskel til referenceoptagelsen til/fra</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_einen_Bildpunkt_verschieben_6a73c7bb" xml:space="preserve">
+    <value>Flyt den valgte optagelse én pixel</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
+    <value>Flyt den valgte optagelse en tiendedel pixel</value>
+  </data>
 </root>

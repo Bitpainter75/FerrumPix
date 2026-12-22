@@ -15611,4 +15611,34 @@
   <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
     <value>विषय, चमक या गहराई के अनुसार</value>
   </data>
+  <data name="BILD_AUF_oder_BILD_AB_99698be6" xml:space="preserve">
+    <value>PAGE UP या PAGE DOWN</value>
+  </data>
+  <data name="Vorige_oder_n_chste_Aufnahme_w_hlen_719c0ba5" xml:space="preserve">
+    <value>पिछला या अगला शॉट चुनें</value>
+  </data>
+  <data name="X_halten_e1865f4d" xml:space="preserve">
+    <value>X (दबाए रखें)</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_statt_des_Ergebnisses_zeigen_69c2f040" xml:space="preserve">
+    <value>परिणाम के बजाय चुना गया शॉट दिखाएँ</value>
+  </data>
+  <data name="Karte_der_Gewichte_oder_der_Herkunft_ein_aus_a10f9211" xml:space="preserve">
+    <value>भार या स्रोत का मानचित्र चालू/बंद</value>
+  </data>
+  <data name="SHIFT_O_5e8a1a1e" xml:space="preserve">
+    <value>SHIFT+O</value>
+  </data>
+  <data name="HDR_Geistermaske_ein_aus_Fokusstapel_Sch_rfe_ein_756ea824" xml:space="preserve">
+    <value>HDR: घोस्ट मास्क चालू/बंद; फ़ोकस स्टैक: तीक्ष्णता चालू/बंद</value>
+  </data>
+  <data name="Differenz_zur_Bezugsaufnahme_ein_aus_ba2189b7" xml:space="preserve">
+    <value>संदर्भ शॉट से अंतर चालू/बंद</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_einen_Bildpunkt_verschieben_6a73c7bb" xml:space="preserve">
+    <value>चुने गए शॉट को एक पिक्सेल खिसकाएँ</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
+    <value>चुने गए शॉट को पिक्सेल के दसवें हिस्से जितना खिसकाएँ</value>
+  </data>
 </root>

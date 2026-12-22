@@ -15611,4 +15611,34 @@
   <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
     <value>피사체, 밝기 또는 깊이 기준</value>
   </data>
+  <data name="BILD_AUF_oder_BILD_AB_99698be6" xml:space="preserve">
+    <value>PAGE UP 또는 PAGE DOWN</value>
+  </data>
+  <data name="Vorige_oder_n_chste_Aufnahme_w_hlen_719c0ba5" xml:space="preserve">
+    <value>이전 또는 다음 사진 선택</value>
+  </data>
+  <data name="X_halten_e1865f4d" xml:space="preserve">
+    <value>X (누른 채)</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_statt_des_Ergebnisses_zeigen_69c2f040" xml:space="preserve">
+    <value>결과 대신 선택한 사진 표시</value>
+  </data>
+  <data name="Karte_der_Gewichte_oder_der_Herkunft_ein_aus_a10f9211" xml:space="preserve">
+    <value>가중치 또는 출처 맵 켜기/끄기</value>
+  </data>
+  <data name="SHIFT_O_5e8a1a1e" xml:space="preserve">
+    <value>SHIFT+O</value>
+  </data>
+  <data name="HDR_Geistermaske_ein_aus_Fokusstapel_Sch_rfe_ein_756ea824" xml:space="preserve">
+    <value>HDR: 고스트 마스크 켜기/끄기, 초점 스태킹: 선명도 켜기/끄기</value>
+  </data>
+  <data name="Differenz_zur_Bezugsaufnahme_ein_aus_ba2189b7" xml:space="preserve">
+    <value>기준 사진과의 차이 켜기/끄기</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_einen_Bildpunkt_verschieben_6a73c7bb" xml:space="preserve">
+    <value>선택한 사진을 1픽셀 이동</value>
+  </data>
+  <data name="Gew_hlte_Aufnahme_um_ein_Zehntel_Bildpunkt_versc_f33a3506" xml:space="preserve">
+    <value>선택한 사진을 0.1픽셀 이동</value>
+  </data>
 </root>
