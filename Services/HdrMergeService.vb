@@ -213,8 +213,9 @@ Namespace Services
     ''' dann aus den Bildpunkten: Verhaeltnis der Gruensummen ueber die Punkte, die in beiden Aufnahmen
     ''' zwischen 1 und 70 Prozent der Saettigung liegen (<see cref="MeasureFactor"/>). Die Angaben
     ''' weichen bis 0,18 Blenden vom gemessenen Faktor ab (M1 im Plan), und ein falscher Faktor zeigt
-    ''' sich als Band an den Uebergaengen der Gewichte. Ohne genug Punkte gilt der Faktor der
-    ''' Aufnahmedaten.
+    ''' sich als Band an den Uebergaengen der Gewichte. Ohne genug Punkte gegen die Bezugsaufnahme wird
+    ''' gegen das bisher Gemischte gemessen (die Aufnahmen kommen in der Reihenfolge ihres Abstands zur
+    ''' Bezugsaufnahme), erst dann gilt der Faktor der Aufnahmedaten.
     '''
     ''' MITTEN: zuletzt wird das Ergebnis als Ganzes so skaliert, dass es die Bezugsaufnahme dort trifft,
     ''' wo sie gut belichtet ist (5 bis 70 Prozent der Saettigung, gleiche Rechnung wie der Faktor). Die
@@ -258,6 +259,10 @@ Namespace Services
     ''' Felder unter 1 Prozent der Saettigung in einer der beiden bleiben ungeprueft (abgeschnittenes
     ''' Rauschen hebt dort den Mittelwert). Die Maske wird um ein Feld erweitert, und in ihr zaehlt die
     ''' Aufnahme nicht, ausser dort, wo die Bezugsaufnahme selbst gesaettigt ist.
+    '''
+    ''' REIHENFOLGE: nach der Bezugsaufnahme (und dem Basisbild) kommt zuerst, was ihr in der Belichtung
+    ''' am naechsten liegt, unabhaengig von der Reihenfolge der Eingabe. Der Faktor und die Bewegung
+    ''' gegen das bisher Gemischte brauchen die naehere Aufnahme vor der ferneren.
     '''
     ''' BITGLEICH ueber Laeufe und Fadenzahl: jeder Bildpunkt wird von genau einem Faden gerechnet, die
     ''' Aufnahmen gehen in fester Reihenfolge ein, und jede Summe ueber das Bild (Kosten der
@@ -344,7 +349,6 @@ Namespace Services
             Dim separateBase = baseIndex <> referenceIndex
             Dim order = New List(Of Integer) From {referenceIndex}
             If separateBase Then order.Add(baseIndex)
-            order.AddRange(Enumerable.Range(0, count).Where(Function(i) i <> referenceIndex AndAlso i <> baseIndex))
             Dim reports = Enumerable.Range(0, count).Select(Function(i) New HdrFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
 
             ' Faktoren nach den Aufnahmedaten; ohne Zeit bei einer Aufnahme gilt fuer keine einer.
@@ -353,9 +357,12 @@ Namespace Services
             For i = 0 To count - 1
                 If exifKnown Then reports(i).ExifFactor = exifExposure(referenceIndex) / exifExposure(i)
             Next
-            ' Die dunkelste Aufnahme nach den Aufnahmedaten bekommt beim Saettigen das groesste Gewicht;
-            ' ohne Aufnahmedaten wird der Rang nach dem gemessenen Faktor gebildet (siehe unten).
-            Dim largestFactor = If(exifKnown, reports.Max(Function(r) r.ExifFactor), 1.0)
+            ' Die uebrigen nach dem Abstand zur Bezugsaufnahme, ohne Aufnahmedaten wie eingegeben.
+            order.AddRange(Enumerable.Range(0, count).Where(Function(i) i <> referenceIndex AndAlso i <> baseIndex).
+                               OrderBy(Function(i) If(exifKnown, Math.Round(Math.Abs(Math.Log(reports(i).ExifFactor, 2.0)), 3), 0.0)).ThenBy(Function(i) i))
+            ' Der groesste Faktor der bisher gemischten Aufnahmen: die dunkelste bekommt beim Saettigen
+            ' das groesste Gewicht. Kommt eine dunklere, senkt DemoteSaturated die bisherigen.
+            Dim largestFactor = 1.0
 
             progress?.Invoke(HdrMergeStage.Reading, 1, count)
             cancellation.ThrowIfCancellationRequested()
@@ -480,8 +487,16 @@ Namespace Services
                 Dim measured = MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, shiftX, shiftY)
                 report.FactorSamples = measured.Samples
                 If measured.Samples >= MinimumFactorSamples Then report.MeasuredFactor = measured.Factor
+                If Double.IsNaN(report.MeasuredFactor) AndAlso fusion Is Nothing Then
+                    ' Zu wenig gemeinsame Punkte mit der Bezugsaufnahme: gegen das bisher Gemischte, das
+                    ' ueber ihr Weiss hinausreicht, sobald eine dunklere Aufnahme darin steckt.
+                    Dim chained = MeasureFactor(sums, valid, pixels, saturated, width, height, shiftX, shiftY, mergedWeights:=weights)
+                    If chained.Samples >= MinimumFactorSamples Then
+                        report.FactorSamples = chained.Samples
+                        report.MeasuredFactor = chained.Factor
+                    End If
+                End If
                 report.Factor = If(Double.IsNaN(report.MeasuredFactor), startFactor, report.MeasuredFactor)
-                If Not exifKnown Then largestFactor = Math.Max(largestFactor, report.Factor)
                 Dim gain = If(fusion Is Nothing, NoiseGain(frames(referenceIndex), frames(index), report.Factor, frames), 1.0)
                 options.FrameAligned?.Invoke(report)
 
@@ -524,6 +539,10 @@ Namespace Services
                     FuseFrame(fusion, options, pixels, refPixels, width, height, shiftX, shiftY, ghosts,
                               If(separateBase, baseSaturated, refSaturated), covered, frameMask, originMap, index, parallel)
                 Else
+                    If report.Factor > largestFactor Then
+                        DemoteSaturated(sums, weights, valid, width, height, largestFactor / report.Factor, parallel)
+                        largestFactor = report.Factor
+                    End If
                     Accumulate(pixels, width, height, report.Factor, gain, largestFactor, neutral, shiftX, shiftY,
                                saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
                                frameMask, saturatedGhosts)
@@ -813,6 +832,23 @@ Namespace Services
             Return lifted - towardsWhite * Math.Max(0.0F, lifted - RebuildLimit)
         End Function
 
+        ''' <summary>Senkt die Gewichte der Punkte, die bisher jede Aufnahme gesaettigt hatte, wenn eine
+        ''' dunklere dazukommt: <paramref name="ratio"/> ist der bisher groesste Faktor durch den neuen.
+        ''' So zaehlt dort am Ende die dunkelste, gleich in welcher Reihenfolge die Aufnahmen kamen und ob
+        ''' ihre Aufnahmedaten bekannt sind.</summary>
+        Private Shared Sub DemoteSaturated(sums As Single(), weights As Single(), valid As Byte(),
+                                           width As Integer, height As Integer, ratio As Double, parallel As ParallelOptions)
+            Dim scale = CSng(Math.Pow(ratio, 8.0))
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For p = y * width To (y + 1) * width - 1
+                        If valid(p) <> 0 Then Continue For
+                        weights(p) *= scale
+                        sums(p * 3) *= scale : sums(p * 3 + 1) *= scale : sums(p * 3 + 2) *= scale
+                    Next
+                End Sub)
+        End Sub
+
         ''' <summary>Licht auf dem Sensor je Wert einer Aufnahme, relativ: Zeit mal ISO durch Blende zum
         ''' Quadrat. Blende und ISO zaehlen nur, wenn ALLE Aufnahmen sie nennen (wie in
         ''' ExposureBracketService). 0 ohne Zeit.</summary>
@@ -1038,13 +1074,18 @@ Namespace Services
         ''' proportional (M1: das Verhaeltnis zweier Aufnahmen wandert ueber die Helligkeit um einige
         ''' Hundertstel Blenden), und der Median gab den vielen dunklen Punkten dasselbe Gewicht wie den
         ''' hellen. Die Summe gewichtet nach dem Wert, also dort, wo die Aufnahme in der Mischung
-        ''' zaehlt; die Mitten trafen die Bezugsaufnahme damit besser (Plan, M1).</summary>
+        ''' zaehlt; die Mitten trafen die Bezugsaufnahme damit besser (Plan, M1).
+        '''
+        ''' Mit <paramref name="mergedWeights"/> gegen das bisher Gemischte: <paramref name="refPixels"/> sind
+        ''' dann die Summen, <paramref name="refSaturated"/> ist die Karte der Punkte mit echtem Beitrag
+        ''' (1 heisst brauchbar), und die obere Grenze gilt nur fuer die Aufnahme.</summary>
         Friend Shared Function MeasureFactor(refPixels As Single(), refSaturated As Byte(),
                                              pixels As Single(), saturated As Byte(),
                                              width As Integer, height As Integer,
                                              shiftX As Integer, shiftY As Integer,
                                              Optional low As Single = FactorLow,
-                                             Optional high As Single = FactorHigh) As (Factor As Double, Samples As Integer)
+                                             Optional high As Single = FactorHigh,
+                                             Optional mergedWeights As Single() = Nothing) As (Factor As Double, Samples As Integer)
             Const stride As Integer = 4
             Dim rows = (height + stride - 1) \ stride
             Dim perRow(rows - 1) As List(Of (Ratio As Double, A As Double, B As Double))
@@ -1060,9 +1101,15 @@ Namespace Services
                         If sx < 0 OrElse sx >= width Then Continue For
                         Dim p = y * width + x
                         Dim sp = sy * width + sx
-                        If refSaturated(p) <> 0 OrElse saturated(sp) <> 0 Then Continue For
-                        If Not InFactorRange(refPixels, p * 3, low, high) OrElse Not InFactorRange(pixels, sp * 3, low, high) Then Continue For
+                        If saturated(sp) <> 0 OrElse Not InFactorRange(pixels, sp * 3, low, high) Then Continue For
                         Dim a = refPixels(p * 3 + 1), b = pixels(sp * 3 + 1)
+                        If mergedWeights Is Nothing Then
+                            If refSaturated(p) <> 0 OrElse Not InFactorRange(refPixels, p * 3, low, high) Then Continue For
+                        Else
+                            If refSaturated(p) = 0 OrElse mergedWeights(p) <= 0.0F Then Continue For
+                            a /= mergedWeights(p)
+                            If a < low Then Continue For
+                        End If
                         If a <= 0.0F OrElse b <= 0.0F Then Continue For
                         list.Add((CDbl(a) / b, CDbl(a), CDbl(b)))
                     Next
