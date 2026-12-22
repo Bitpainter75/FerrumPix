@@ -143,12 +143,55 @@ Namespace Services
             Return RunGpuCheckLocked(measureSpeed, onlyIfUntested:=False)
         End Function
 
-        ''' <summary>Laesst die Selbstpruefung laufen, wenn sie noch aussteht, und wartet sonst auf
-        ''' eine laufende. Fuer die Rechenfaeden, die das Ergebnis brauchen, bevor sie die Karte
-        ''' nehmen; zwei solche Faeden pruefen nicht zweimal hintereinander.</summary>
+        ''' <summary>Fuer die Rechenfaeden, die das Ergebnis brauchen, bevor sie die Karte nehmen.
+        '''
+        ''' <para>In der Anwendung (<see cref="UseBackgroundGpuCheck"/>) WARTET DAS NICHT: steht die
+        ''' Pruefung noch aus, wird sie im Hintergrund angestossen, und der Aufrufer rechnet dieses
+        ''' Mal auf dem Prozessor (der Zustand ist dann noch Untested). Die Pruefung uebersetzt den
+        ''' grossen Shader der Punktkette; ohne Treffer im Shader-Speicher des Treibers dauert das
+        ''' auf einer RTX 5060 rund 5 s, und so lange stand das erste Oeffnen des Editors.</para>
+        '''
+        ''' <para>Sonst (Pruefstand, Messprogramme) laeuft die Pruefung hier, und eine laufende wird
+        ''' abgewartet; zwei solche Faeden pruefen nicht zweimal hintereinander.</para></summary>
         Friend Shared Sub EnsureGpuChecked()
             If LastGpuCheck.State <> GpuCheckState.Untested Then Return
+            If Threading.Volatile.Read(_gpuCheckInBackground) Then
+                StartGpuCheckInBackground()
+                Return
+            End If
             RunGpuCheckLocked(measureSpeed:=False, onlyIfUntested:=True)
+        End Sub
+
+        ''' <summary>Gesetzt von der Anwendung beim Start: die Selbstpruefung laeuft im Hintergrund,
+        ''' niemand wartet auf sie (<see cref="EnsureGpuChecked"/>).</summary>
+        Private Shared _gpuCheckInBackground As Boolean
+
+        ''' <summary>1, solange eine Pruefung aus <see cref="StartGpuCheckInBackground"/> laeuft.</summary>
+        Private Shared _backgroundGpuCheckRunning As Integer
+
+        ''' <summary>Schaltet <see cref="EnsureGpuChecked"/> auf "nicht warten". Nur die Anwendung
+        ''' selbst ruft das (App.StartMainWindow), der Pruefstand nicht.</summary>
+        Friend Shared Sub UseBackgroundGpuCheck()
+            Threading.Volatile.Write(_gpuCheckInBackground, True)
+        End Sub
+
+        ''' <summary>Stoesst die Selbstpruefung im Hintergrund an, wenn sie aussteht, die Karte
+        ''' eingeschaltet ist und nicht schon eine laeuft. Kehrt sofort zurueck; darf vom
+        ''' Anzeigefaden kommen. Das Ergebnis meldet <see cref="GpuCheckChanged"/>, worauf der Editor
+        ''' seine Vorschau abgleicht.</summary>
+        Friend Shared Sub StartGpuCheckInBackground()
+            If LastGpuCheck.State <> GpuCheckState.Untested Then Return
+            If Not GpuImageService.Enabled Then Return
+            If Threading.Interlocked.CompareExchange(_backgroundGpuCheckRunning, 1, 0) <> 0 Then Return
+            Dim ignored = Task.Run(Sub()
+                                       Try
+                                           RunGpuCheckLocked(measureSpeed:=False, onlyIfUntested:=True)
+                                       Catch ex As Exception
+                                           DiagnosticLogService.LogException("GpuImage", ex)
+                                       Finally
+                                           Threading.Volatile.Write(_backgroundGpuCheckRunning, 0)
+                                       End Try
+                                   End Sub)
         End Sub
 
         Private Shared Function RunGpuCheckLocked(measureSpeed As Boolean, onlyIfUntested As Boolean) As GpuCheckResult
@@ -677,10 +720,11 @@ Namespace Services
                 NoteGpuFallback("Punktkette, Grafikkarte nicht bereit: " & GpuImageService.FailureReason)
                 Return Nothing
             End If
-            ' Vor dem ersten echten Bild einmal gegen den Prozessor rechnen.
+            ' Vor dem ersten echten Bild einmal gegen den Prozessor rechnen. In der Anwendung wartet
+            ' das nicht: bis die Pruefung im Hintergrund durch ist, rechnet der Prozessor.
             EnsureGpuChecked()
             If LastGpuCheck.State <> GpuCheckState.Works Then
-                NoteGpuFallback("Punktkette, Selbstpruefung nicht bestanden: " & If(LastGpuCheck.Detail, ""))
+                NoteGpuFallback(GpuCheckFallbackReason("Punktkette"))
                 Return Nothing
             End If
             ' Die oertliche Basis auf DIESEM Faden: ihr Bezug (_localToneReferenceEdge) ist je
@@ -1165,6 +1209,14 @@ half4 main(float2 p) {
 
         ''' <summary>Schreibt einen Rueckfall ins Diagnoseprotokoll, aber nur bei neuem Grund - beim
         ''' Ziehen eines Reglers liefe sonst je Bild eine Zeile.</summary>
+        ''' <summary>Der Grund fuer das Protokoll, wenn die Selbstpruefung eine Stufe auf den Prozessor
+        ''' legt: noch nicht durch (sie laeuft im Hintergrund) oder nicht bestanden.</summary>
+        Friend Shared Function GpuCheckFallbackReason(stage As String) As String
+            Dim check = LastGpuCheck
+            If check.State = GpuCheckState.Untested Then Return stage & ", Selbstpruefung laeuft noch"
+            Return stage & ", Selbstpruefung nicht bestanden: " & If(check.Detail, "")
+        End Function
+
         Private Shared Sub NoteGpuFallback(reason As String)
             If String.Equals(reason, _lastGpuFallbackReason, StringComparison.Ordinal) Then Return
             _lastGpuFallbackReason = reason

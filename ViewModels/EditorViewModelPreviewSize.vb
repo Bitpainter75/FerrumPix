@@ -60,8 +60,8 @@ Namespace ViewModels
         ''' <see cref="PreviewMaxDimension"/> vorher auf dem Anzeigefaden gelesen wurde (es legt die
         ''' Masse des Bildschirms ab).</summary>
         ''' <param name="processorEdge">Die Kante des Prozessorwegs.</param>
-        ''' <param name="checkGpuFirst">Eine ausstehende Selbstpruefung der Karte hier laufen lassen;
-        ''' nur im Hintergrund.</param>
+        ''' <param name="checkGpuFirst">Eine ausstehende Selbstpruefung der Karte anstossen (in der
+        ''' Anwendung ohne zu warten, PreviewSizePolicy.ChainOnCardCheckingFirst); nur im Hintergrund.</param>
         Private Shared Function ResolvePreviewSize(fullWidth As Integer, fullHeight As Integer, processorEdge As Integer,
                                                    checkGpuFirst As Boolean) As PreviewSizePolicy.PreviewSizeChoice
             Dim onCard = If(checkGpuFirst, PreviewSizePolicy.ChainOnCardCheckingFirst(), PreviewSizePolicy.ChainOnCard())

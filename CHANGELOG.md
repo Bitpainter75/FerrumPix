@@ -1,3 +1,11 @@
+## Unreleased
+
+### Fixes
+
+- **Opening the editor for the first time.** After an update, the first photo you opened in the
+  editor could take several seconds to appear. The editor now opens right away, and the graphics
+  card is set up quietly in the background shortly after FerrumPix starts.
+
 ## 1.0.2
 
 ### Changes

@@ -4209,7 +4209,7 @@ half4 main(float2 p) {
             End If
             EnsureGpuChecked()
             If LastGpuCheck.State <> GpuCheckState.Works Then
-                NoteGpuFallback("Verzeichnung, Selbstpruefung nicht bestanden: " & If(LastGpuCheck.Detail, ""))
+                NoteGpuFallback(GpuCheckFallbackReason("Verzeichnung"))
                 Return Nothing
             End If
             Dim info = New SKImageInfo(values.Width, values.Height, SKColorType.Bgra8888, values.AlphaType)
