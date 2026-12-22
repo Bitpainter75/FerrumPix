@@ -264,6 +264,8 @@ Namespace Services
             Dim refFusion = ToFusion(refPixels, 1.0, parallel)
             Dim refLaplace = LaplaceSquared(refFusion, width, height, parallel)
             Dim noiseFloor = Math.Max(EstimateNoiseFloor(refLaplace), 0.000000000001)
+            Dim useSmooth = finish IsNot Nothing AndAlso finish.UsesSmoothing AndAlso blendMethod = FocusBlendMethod.Pyramid
+            Dim noiseCurve = If(useSmooth, FocusStackFinish.NoiseCurve(refFusion, refLaplace, refSaturated, width, height, noiseFloor, parallel), Nothing)
             Dim refEnergy = SmoothEnergy(refLaplace, width, height, parallel)
             refLaplace = Nothing
             Dim refWide = WideEnergy(refEnergy, width, height, parallel)
@@ -279,7 +281,6 @@ Namespace Services
             ' Nachstufen (FocusStackFinish): Spanne der Helligkeit je Punkt gegen Halos, Schaerfe und
             ' ungewichtete feinste Stufe fuer das Glaetten strukturloser Flaechen. Nur bei der Pyramide.
             Dim useRange = finish IsNot Nothing AndAlso finish.UsesRange AndAlso blendMethod = FocusBlendMethod.Pyramid
-            Dim useSmooth = finish IsNot Nothing AndAlso finish.UsesSmoothing AndAlso blendMethod = FocusBlendMethod.Pyramid
             Dim rangeMin As Single() = Nothing, rangeMax As Single() = Nothing
             If useRange Then
                 rangeMin = New Single(CInt(pixelCount) - 1) {}
@@ -590,7 +591,6 @@ Namespace Services
             Next
             previousAlignment = Nothing
             refAlignment = Nothing
-            refFusion = Nothing
             refWide = Nothing
 
             Dim finishReport As New FocusStackFinishReport()
@@ -608,9 +608,10 @@ Namespace Services
             Dim smoothedFraction = 0.0
             If useSmooth Then
                 smoothedFraction = FocusStackFinish.SmoothFinestLevel(bandSums(0).Values, width, height, finish.SmoothFeatureless,
-                                                                      energySum, energyMax, contributors, plainSum, parallel)
+                                                                      energySum, energyMax, contributors, plainSum, refFusion, noiseCurve, parallel)
                 energySum = Nothing : energyMax = Nothing : contributors = Nothing : plainSum = Nothing
             End If
+            refFusion = Nothing
             fused = ImagePyramid.Collapse(bandSums, parallel).Values
             bandSums = Nothing
             finishReport.SmoothedFraction = smoothedFraction

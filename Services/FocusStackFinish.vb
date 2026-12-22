@@ -1,4 +1,6 @@
 Imports System
+Imports System.Collections.Generic
+Imports System.Linq
 Imports System.Threading.Tasks
 
 Namespace Services
@@ -22,7 +24,10 @@ Namespace Services
     ''' (das groesste Schaerfemass hoechstens (1 + t) mal dem mittleren), traegt keine Aufnahme mehr
     ''' Zeichnung als die anderen; dort nimmt die feinste Stufe der Pyramide den Mittelwert aller
     ''' Aufnahmen statt der Wahl nach Schaerfe, das Rauschen mittelt sich. Bis (1 + 2t) laeuft der
-    ''' Uebergang linear aus. Ausgenommen sind Aufnahmen, die an der Stelle das Gewicht null haben
+    ''' Uebergang linear aus. Das Verhaeltnis allein genuegt nicht: sind mehrere Aufnahmen gleich scharf
+    ''' (viele aus der Hand), saehen auch Fell und Geflecht so aus, und mit wenigen Aufnahmen ist es ohnehin
+    ''' klein. Gemittelt wird deshalb nur, wo das mittlere Schaerfemass auf der Hoehe des Rauschens liegt
+    ''' (<see cref="NoiseCurve"/>). Ausgenommen sind Aufnahmen, die an der Stelle das Gewicht null haben
     ''' (Maske fuer Bewegung, Meiden).
     ''' </summary>
     Public NotInheritable Class FocusStackFinish
@@ -39,6 +44,16 @@ Namespace Services
 
         ''' <summary>Ab dieser Ueberschreitung wird ganz zurueckgeholt, darunter anteilig.</summary>
         Public Const FullViolation As Single = 0.02F
+
+        ''' <summary>Bis zu diesem Vielfachen der Rauschhoehe (<see cref="NoiseCurve"/>) gilt das mittlere
+        ''' Schaerfemass als strukturlos ...</summary>
+        Private Const FlatEnergy As Double = 1.5
+        ''' <summary>... ab diesem sicher als Struktur, dazwischen anteilig.</summary>
+        Private Const TexturedEnergy As Double = 2.5
+
+        ''' <summary>Stufen der Helligkeit in <see cref="NoiseCurve"/> und die Zahl der Felder, ab der eine zaehlt.</summary>
+        Private Const CurveSteps As Integer = 20
+        Private Const MinimumCurveBlocks As Integer = 20
 
         ''' <summary>Hoechstes Verhaeltnis, um das ein Punkt aufgehellt wird.</summary>
         Private Const MaxRatio As Single = 4.0F
@@ -97,11 +112,64 @@ Namespace Services
                 End Sub)
         End Sub
 
+        ''' <summary>Die Hoehe des Schaerfemasses, die reines Rauschen gibt, je Stufe der Helligkeit (Gruen im
+        ''' Wurzelbereich, <see cref="CurveSteps"/> Stufen). Ein Wert fuer das ganze Bild taugt dafuer nicht:
+        ''' das Rauschen ist in den Tiefen bis viermal so stark wie in den Lichtern, und in einem Bild voller
+        ''' Struktur ist auch dessen Median Struktur. Je Stufe gilt das untere Zehntel der Felder von
+        ''' 32 x 32 Punkten ohne gesaettigte Stelle; eine Stufe mit zu wenigen Feldern nimmt die naechste mit
+        ''' genug, ohne eine einzige gilt <paramref name="fallback"/>.</summary>
+        Friend Shared Function NoiseCurve(refFusion As Single(), laplaceSquared As Single(), saturated As Byte(),
+                                          width As Integer, height As Integer, fallback As Double, parallel As ParallelOptions) As Double()
+            Const size As Integer = 32
+            Dim columns = width \ size, rows = height \ size
+            Dim energies(Math.Max(0, columns * rows - 1)) As Double
+            Dim steps(energies.Length - 1) As Integer
+            System.Threading.Tasks.Parallel.For(0, rows, parallel,
+                Sub(row)
+                    For column = 0 To columns - 1
+                        Dim e = 0.0, g = 0.0
+                        Dim usable = True
+                        For y = row * size To (row + 1) * size - 1
+                            For p = y * width + column * size To y * width + (column + 1) * size - 1
+                                If saturated(p) <> 0 Then usable = False
+                                e += laplaceSquared(p)
+                                g += refFusion(p * 3 + 1)
+                            Next
+                        Next
+                        energies(row * columns + column) = e / (size * size)
+                        steps(row * columns + column) = If(usable, CurveIndex(CSng(g / (size * size))), -1)
+                    Next
+                End Sub)
+            Dim curve(CurveSteps - 1) As Double
+            Dim known As New List(Of Integer)()
+            For i = 0 To CurveSteps - 1
+                Dim wanted = i
+                Dim values = Enumerable.Range(0, columns * rows).Where(Function(b) steps(b) = wanted).Select(Function(b) energies(b)).OrderBy(Function(v) v).ToArray()
+                If values.Length < MinimumCurveBlocks Then Continue For
+                curve(i) = values(values.Length \ 10)
+                known.Add(i)
+            Next
+            For i = 0 To CurveSteps - 1
+                Dim wanted = i
+                If known.Count = 0 Then
+                    curve(i) = fallback
+                ElseIf Not known.Contains(i) Then
+                    curve(i) = curve(known.OrderBy(Function(k) Math.Abs(k - wanted)).First())
+                End If
+            Next
+            Return curve
+        End Function
+
+        Friend Shared Function CurveIndex(green As Single) As Integer
+            Return Math.Max(0, Math.Min(CurveSteps - 1, CInt(Math.Floor(green * CurveSteps))))
+        End Function
+
         ''' <summary>Mischt die (schon durch die Gewichte geteilte) feinste Stufe zum Mittelwert, wo keine
-        ''' Aufnahme hervorsticht. Gibt den Anteil der Punkte zurueck, die ganz gemittelt wurden.</summary>
+        ''' Aufnahme hervorsticht und die Stelle nur Rauschen zeigt. Gibt den Anteil der Punkte zurueck, die ganz gemittelt wurden.</summary>
         Friend Shared Function SmoothFinestLevel(finest As Single(), width As Integer, height As Integer, t As Double,
                                                  energySum As Single(), energyMax As Single(), contributors As Single(),
-                                                 plainSum As Single(), parallel As ParallelOptions) As Double
+                                                 plainSum As Single(), refFusion As Single(), noiseCurve As Double(),
+                                                 parallel As ParallelOptions) As Double
             Dim full = 0L
             Dim gate As New Object()
             System.Threading.Tasks.Parallel.For(0, height, parallel,
@@ -114,6 +182,11 @@ Namespace Services
                         Dim mean = energySum(p) / n
                         Dim ratio = If(mean > 0, energyMax(p) / mean, 1.0)
                         Dim a = If(ratio <= 1 + t, 1.0, Math.Max(0.0, 1.0 - (ratio - 1 - t) / t))
+                        If a <= 0 Then Continue For
+                        ' Nur, was auf der Hoehe des Rauschens liegt: gleich scharfe Struktur in mehreren
+                        ' Aufnahmen saehe sonst ebenso strukturlos aus.
+                        Dim noise = noiseCurve(CurveIndex(refFusion(p * 3 + 1)))
+                        If mean > FlatEnergy * noise Then a *= Math.Max(0.0, 1.0 - (mean / Math.Max(noise, 1.0E-30) - FlatEnergy) / (TexturedEnergy - FlatEnergy))
                         If a <= 0 Then Continue For
                         If a >= 1 Then local += 1
                         Dim k = CSng(a)
