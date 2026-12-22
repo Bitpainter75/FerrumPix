@@ -8,6 +8,11 @@
   raw editors. FerrumPix remembers what is built in, so nothing is applied twice, and the photo opens
   as bright as the original raw file. The files are large, about 120 to 270 MB each.
 
+### Fixes
+
+- **File names with a dot.** "Save as" suggested a shortened name when the file name itself contained a
+  dot, for example "photo.linear_v2.jpg". The full name is kept.
+
 ## 1.0.3
 
 ### Changes
