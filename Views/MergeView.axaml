@@ -480,7 +480,8 @@
                              VerticalAlignment="Center" HorizontalAlignment="Center"
                              IsVisible="{Binding IsShotLoading}" />
                 <!-- Fortschritt in der Ansicht: die zuletzt ausgerichtete Aufnahme als Bild (so gelegt
-                     und so hell wie im Ergebnis), darunter Zeile und Balken. -->
+                     und so hell wie im Ergebnis), nach jedem Einmischen das Ergebnis im Aufbau,
+                     darunter Zeile und Balken. -->
                 <Image x:Name="MergeProgressImage" Grid.Row="1" Margin="8"
                        Source="{Binding ProgressBitmap}" Stretch="Uniform"
                        IsVisible="{Binding IsRunning}" IsHitTestVisible="False" />

@@ -61,6 +61,10 @@ Namespace Services
         ''' <summary>Gerufen, sobald eine Aufnahme ausgerichtet und ihr Faktor gemessen ist (auf dem Faden
         ''' des Laufs); die Arbeitsflaeche zeigt sie damit als Fortschritt. Liest nur, aendert nichts.</summary>
         Public Property FrameAligned As Action(Of HdrFrameReport)
+        ''' <summary>Gerufen, nachdem eine weitere Aufnahme eingemischt ist (auf dem Faden des Laufs), mit
+        ''' dem Ergebnis im Aufbau in kleiner Groesse (MergeBuildPreview). Liest nur, aendert nichts;
+        ''' ohne Empfaenger wird es nicht gerechnet.</summary>
+        Public Property ResultGrowing As Action(Of LinearDngImage)
         ''' <summary>Masken je Aufnahme (Pfad), in Anteilen der Flaeche der Bezugsaufnahme (Stufe V4):
         ''' bevorzugen hebt das Gewicht der Aufnahme dort, meiden senkt es fast auf null.</summary>
         Public Property ShotMasks As IReadOnlyDictionary(Of String, MergeShotMask)
@@ -548,6 +552,11 @@ Namespace Services
                         originMap?.Observe(referenceIndex, weights, cumulative:=True)
                     End If
                     originMap?.MarkGhosts(refMoving.Mask, GhostBlock)
+                End If
+                If options.ResultGrowing IsNot Nothing Then
+                    Dim growing = If(fusion IsNot Nothing, fusion.Preview(reference.AsShotNeutral),
+                                     MergeBuildPreview.FromSums(sums, weights, width, height, reference.AsShotNeutral))
+                    If growing IsNot Nothing Then options.ResultGrowing.Invoke(growing)
                 End If
                 pixels = Nothing
                 saturated = Nothing

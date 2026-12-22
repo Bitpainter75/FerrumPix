@@ -163,6 +163,12 @@ Namespace Services
             ImagePyramid.AccumulateWeighted(_bandSums, _weightSums, bands, gauss, _parallel)
         End Sub
 
+        ''' <summary>Das Ergebnis im Aufbau in kleiner Groesse (MergeBuildPreview), ohne die Summen
+        ''' anzufassen; Nothing vor der ersten Aufnahme.</summary>
+        Public Function Preview(neutral As Double()) As LinearDngImage
+            Return MergeBuildPreview.FromPyramid(_bandSums, _weightSums, FocusStackImageInput.EncodingGamma, True, neutral)
+        End Function
+
         ''' <summary>Das Ergebnis in den Einheiten des Kerns (Wert der Datei hoch
         ''' <see cref="FocusStackImageInput.EncodingGamma"/>), vorher auf 0 bis 1 geklemmt. Danach sind
         ''' die Summen verbraucht. Zaehlt die Werte, die geklemmt wurden.</summary>

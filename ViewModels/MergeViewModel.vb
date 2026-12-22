@@ -2447,7 +2447,8 @@ Namespace ViewModels
                                                                                      frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend,
                                                                                      denoiseNote:=denoiseNote, ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium),
                                                                                      finish:=finish, resultLayers:=resultLayers, alignmentOffsets:=offsets,
-                                                                                     alignmentRegion:=region))
+                                                                                     alignmentRegion:=region,
+                                                                                     resultGrowing:=Sub(image) ShowGrowingResult(image, cancel.Token)))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         _lastStack = outcome
@@ -2465,7 +2466,8 @@ Namespace ViewModels
                         Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
                             .ResultLayers = resultLayers, .AlignmentOffsets = offsets, .AlignmentRegion = region,
                             .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe, .CropToCommon = cropToCommon,
-                            .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token)}
+                            .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token),
+                            .ResultGrowing = Sub(image) ShowGrowingResult(image, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
                                                                                    adoptSources:=False, loadFrame:=loader))
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
@@ -4426,7 +4428,8 @@ Namespace ViewModels
         Private _runRasterWidth, _runRasterHeight As Integer
 
         ''' <summary>Waehrend des Laufs: die zuletzt ausgerichtete Aufnahme, so gelegt und so hell, wie sie
-        ''' ins Ergebnis eingeht. Nothing ausserhalb eines Laufs.</summary>
+        ''' ins Ergebnis eingeht, und nach jedem Einmischen das Ergebnis im Aufbau. Nothing ausserhalb
+        ''' eines Laufs.</summary>
         Public Property ProgressBitmap As Bitmap
             Get
                 Return _progressBitmap
@@ -4467,6 +4470,27 @@ Namespace ViewModels
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("Merge.ProgressFrame", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Vom Faden des Laufs gerufen, nachdem eine weitere Aufnahme eingemischt ist: zeigt das
+        ''' Ergebnis im Aufbau (MergeBuildPreview) im Ergebnisfeld, gerechnet wie die ausgerichteten
+        ''' Aufnahmen und mit demselben Massstab, also gleich hell.</summary>
+        Private Sub ShowGrowingResult(image As LinearDngImage, token As CancellationToken)
+            Try
+                If token.IsCancellationRequested OrElse image Is Nothing Then Return
+                If Double.IsNaN(_progressScale) Then _progressScale = ProgressScaleFor(image, 1.0)
+                Using rendered = RenderProgressFrame(image, 1.0, _progressScale)
+                    If rendered Is Nothing Then Return
+                    Dim bitmap = ImageProcessor.ToAvaloniaBitmap(rendered)
+                    Dispatcher.UIThread.Post(
+                        Sub()
+                            If token.IsCancellationRequested OrElse Not _isRunning Then Return
+                            ProgressBitmap = bitmap
+                        End Sub)
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.GrowingResult", ex)
             End Try
         End Sub
 

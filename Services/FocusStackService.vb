@@ -226,7 +226,8 @@ Namespace Services
                                      Optional ghostStrength As MergeGhostLevel = MergeGhostLevel.Medium,
                                      Optional finish As FocusStackFinish = Nothing,
                                      Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing,
-                                     Optional alignmentRegion As MergeAlignmentRegion = Nothing) As FocusStackResult
+                                     Optional alignmentRegion As MergeAlignmentRegion = Nothing,
+                                     Optional resultGrowing As Action(Of LinearDngImage) = Nothing) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -554,6 +555,13 @@ Namespace Services
                 End If
                 currentFrame = index
                 addFrame(fusion, covered, If(removeGhosts AndAlso report.GhostFraction > 0, ghostMask, Nothing))
+                ' Das Ergebnis im Aufbau fuer die Arbeitsflaeche (MergeBuildPreview), nur lesend.
+                If resultGrowing IsNot Nothing Then
+                    Dim growing = If(blendMethod = FocusBlendMethod.OneShotPerArea,
+                                     MergeBuildPreview.FromEncoded(bestFusion, width, height, FusionGamma, reference.AsShotNeutral),
+                                     MergeBuildPreview.FromPyramid(bandSums, weightSums, FusionGamma, False, reference.AsShotNeutral))
+                    If growing IsNot Nothing Then resultGrowing.Invoke(growing)
+                End If
                 fusion = Nothing
                 covered = Nothing
                 GC.Collect()
@@ -994,7 +1002,8 @@ Namespace Services
                                    Optional finish As FocusStackFinish = Nothing,
                                    Optional resultLayers As IReadOnlyList(Of MergeResultLayer) = Nothing,
                                    Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing,
-                                   Optional alignmentRegion As MergeAlignmentRegion = Nothing) As FocusStackOutcome
+                                   Optional alignmentRegion As MergeAlignmentRegion = Nothing,
+                                   Optional resultGrowing As Action(Of LinearDngImage) = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -1015,7 +1024,7 @@ Namespace Services
                            If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion)
+                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()
