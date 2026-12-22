@@ -179,7 +179,7 @@
                 <!-- Unter der Schwelle der Beschriftungen (AreToolbarLabelsVisible) weicht die ganze
                      Gruppe: der Haus-Knopf steht dann im Menue "Mehr" rechts aussen. Sonst bekaeme
                      das Suchfeld am kleinsten Fenster keinen Platz mehr. -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="8,0,18,0"
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="8,0,8,0"
                             IsVisible="{Binding AreToolbarLabelsVisible}">
                     <Button Classes="icon-btn"
                             Width="{DynamicResource FP.Bar.Control}"
@@ -189,39 +189,7 @@
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/house.svg"
                                        Width="20" Height="20"/>
                     </Button>
-                    <!-- Der Brotkrümelpfad weicht im schmalen Fenster als Erstes: er wächst mit der
-                         Ordnertiefe und liefe sonst in die Suchleiste. Die Navigation bleibt über die
-                         Pfeil- und Haus-Schalter links davon erreichbar, der Pfad steht in der Fußzeile. -->
-                    <!-- Eine Klammer um den ganzen Pfad, damit die beiden Bedingungen sauber
-                         bleiben: aussen "ist ueberhaupt Platz", innen "gibt es einen Elternordner".
-                         Avalonia kann zwei Bindungen nicht ohne Konverter verunden. -->
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
-                                IsVisible="{Binding AreToolbarLabelsVisible}">
-                        <!-- Etwas Luft links und rechts: der Knopf bekommt beim Ueberfahren einen
-                             Hintergrund, und ohne Innenabstand klebte der direkt an den Buchstaben. -->
-                        <Button Classes="ghost"
-                                Command="{Binding NavigateParentCommand}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Padding="6,0"
-                                Height="{DynamicResource FP.Bar.Control}"
-                                VerticalContentAlignment="Center"
-                                IsVisible="{Binding HasBreadcrumbParent}">
-                            <TextBlock Text="{Binding BreadcrumbParent}"
-                                       Foreground="{DynamicResource FP.Text.Secondary}"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center"/>
-                        </Button>
-                        <TextBlock Text="›"
-                                   Foreground="{DynamicResource FP.Text.Muted}"
-                                   FontSize="{DynamicResource FP.Font.Small}"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding HasBreadcrumbParent}"/>
-                        <TextBlock Text="{Binding CurrentFolderName}"
-                                   Foreground="{DynamicResource FP.Text.Primary}"
-                                   FontSize="{DynamicResource FP.Font.Body}"
-                                   VerticalAlignment="Center"/>
-                    </StackPanel>
+                    <!-- Der Pfad steht mittig in der Fensterleiste (WindowBreadcrumb in MainWindow.axaml). -->
                 </StackPanel>
 
                 <Grid Grid.Column="2" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Stretch" VerticalAlignment="Center">

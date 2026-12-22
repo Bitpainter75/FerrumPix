@@ -18,6 +18,18 @@
         <Style Selector="TextBlock.window-title.raw-developed">
             <Setter Property="Foreground" Value="{DynamicResource FP.Accent}"/>
         </Style>
+        <!-- Der Elternordner im Pfadfeld: ohne eigene Flaeche, unter dem Zeiger in der
+             Akzentfarbe. Das Feld selbst hat schon die Farbe, die ein ghost-Knopf beim
+             Ueberfahren bekaeme. -->
+        <Style Selector="Button.breadcrumb-parent:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.breadcrumb-parent TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource FP.Text.Secondary}"/>
+        </Style>
+        <Style Selector="Button.breadcrumb-parent:pointerover TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource FP.Accent}"/>
+        </Style>
     </Window.Styles>
 
     <Border x:Name="WindowFrame"
@@ -87,8 +99,8 @@
                              standen vorher links in der Fusszeile von Betrachter und Editor, wo
                              sie mit den mittig zentrierten Zoom-Bedienelementen um Platz stritten.
                              Hier ist der Platz frei und die Angabe steht in beiden Modi an
-                             derselben Stelle. In der Galerie bleibt sie leer - dort gibt es kein
-                             einzelnes Bild. -->
+                             derselben Stelle. In der Galerie steht hier stattdessen der Pfad
+                             (WindowBreadcrumb). -->
                         <!-- Ueber ALLE Spalten und darin zentriert. In Spalte 1 zentriert sass der
                              Titel nicht in der Fenstermitte: die Spalte beginnt erst hinter dem
                              Logo, und die dritte Spalte ist leer - ihre Mitte liegt also um die
@@ -115,6 +127,72 @@
                                        TextTrimming="CharacterEllipsis"
                                        FontSize="{DynamicResource FP.Font.Body}"/>
                         </StackPanel>
+
+                        <!-- DER PFAD DER GALERIE: Elternordner (klickbar) und aktueller Ordner. Die
+                             freie Breite zwischen Logo und Knoepfen setzt
+                             MainWindow.PlaceWindowBreadcrumb als Rand, deshalb kuerzen lange Namen
+                             statt etwas zu ueberdecken. Alles ausser dem Knopf ist nicht treffbar,
+                             der Druck darauf landet beim Ziehbereich. Der Knopf nimmt keinen Fokus:
+                             er liegt ausserhalb der Galerie, und ihre Tasten gingen sonst verloren. -->
+                        <Panel x:Name="WindowBreadcrumbHost"
+                               Grid.Column="0"
+                               Grid.ColumnSpan="3"
+                               IsVisible="{Binding IsWindowBreadcrumbVisible}">
+                            <Border x:Name="WindowBreadcrumb"
+                                    Height="24"
+                                    MaxWidth="640"
+                                    Padding="10,0,12,0"
+                                    CornerRadius="12"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource FP.Bg.Elevated}">
+                                <DockPanel VerticalAlignment="Center">
+                                    <icons:SvgIcon DockPanel.Dock="Left"
+                                                   Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
+                                                   Width="16" Height="16"
+                                                   Margin="0,0,7,0"
+                                                   VerticalAlignment="Center"
+                                                   IsHitTestVisible="False"
+                                                   IconBrush="{DynamicResource FP.Accent}"/>
+                                    <Button x:Name="WindowBreadcrumbParent"
+                                            DockPanel.Dock="Left"
+                                            Classes="ghost breadcrumb-parent"
+                                            Command="{Binding Gallery.NavigateParentCommand}"
+                                            Focusable="False"
+                                            Cursor="Hand"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="0"
+                                            MinHeight="0"
+                                            Height="24"
+                                            VerticalAlignment="Center"
+                                            VerticalContentAlignment="Center"
+                                            IsVisible="{Binding Gallery.HasBreadcrumbParent}"
+                                            ToolTip.Tip="Eine Ebene nach oben">
+                                        <TextBlock Text="{Binding Gallery.BreadcrumbParent}"
+                                                   FontSize="{DynamicResource FP.Font.Body}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"/>
+                                    </Button>
+                                    <icons:SvgIcon DockPanel.Dock="Left"
+                                                   Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-right.svg"
+                                                   Width="12" Height="12"
+                                                   Margin="6,0"
+                                                   VerticalAlignment="Center"
+                                                   IsHitTestVisible="False"
+                                                   IconBrush="{DynamicResource FP.Text.Muted}"
+                                                   IsVisible="{Binding Gallery.HasBreadcrumbParent}"/>
+                                    <TextBlock x:Name="WindowBreadcrumbFolder"
+                                               Text="{Binding Gallery.CurrentFolderName}"
+                                               Foreground="{DynamicResource FP.Text.Primary}"
+                                               FontSize="{DynamicResource FP.Font.Body}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False"/>
+                                </DockPanel>
+                            </Border>
+                        </Panel>
 
                         <!-- SPERREN: oben rechts, links neben den Fensterknoepfen bzw. dem Logo, wenn
                              das rechts steht; den Abstand setzt MainWindow.PlaceWindowLockButton nach

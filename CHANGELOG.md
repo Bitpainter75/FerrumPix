@@ -37,6 +37,9 @@
 - **More room in the gallery footer.** The folder name on the right and the note that nothing is selected
   are gone, so the size slider has its place.
 
+- **The path in the title bar.** The gallery shows the parent folder and the current folder in the middle
+  of the title bar, also in narrow windows. A click on the parent folder goes up one level.
+
 ### Fixes
 
 - **File names with a dot.** "Save as" suggested a shortened name when the file name itself contained a

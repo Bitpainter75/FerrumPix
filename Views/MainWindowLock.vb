@@ -59,6 +59,7 @@ Namespace Views
             AddHandler _lockIdleTimer.Tick, Sub(s, e) AppLockService.CheckIdle()
             _lockIdleTimer.Start()
             InstallWindowLockButtonPlacement()
+            InstallWindowBreadcrumbPlacement()
         End Sub
 
         ''' <summary>Abstand des Knopfs "Sperren" zum Logo, wenn das rechts in der Leiste steht, in
@@ -121,6 +122,71 @@ Namespace Views
             If button.Margin <> wanted Then button.Margin = wanted
         End Sub
 
+        ''' <summary>So breit soll der Pfad mindestens werden koennen, bevor er die Fenstermitte
+        ''' verlaesst, in Punkten.</summary>
+        Private Const WindowBreadcrumbCenteredWidth As Double = 320.0
+
+        ''' <summary>Abstand des Pfads zu Logo, Hinweis und Knoepfen, in Punkten.</summary>
+        Private Const WindowBreadcrumbGap As Double = 16.0
+
+        ''' <summary>Der Pfad der Galerie folgt der Breite der Leiste und allem, was links und
+        ''' rechts darin steht: Logo mit Aktualisierungshinweis, "Sperren" und Fensterknoepfe.</summary>
+        Private Sub InstallWindowBreadcrumbPlacement()
+            Dim follow = Sub(s As Object, e As AvaloniaPropertyChangedEventArgs)
+                             If e.Property Is BoundsProperty OrElse e.Property Is IsVisibleProperty Then
+                                 PlaceWindowBreadcrumb()
+                             End If
+                         End Sub
+            For Each partName In {"TopWindowDragArea", "WindowBreadcrumbHost", "WindowLogoPanel", "WindowLockButton",
+                              "CustomWindowControlsHost"}
+                Dim part = Me.FindControl(Of Control)(partName)
+                If part IsNot Nothing Then AddHandler part.PropertyChanged, follow
+            Next
+            PlaceWindowBreadcrumb()
+        End Sub
+
+        ''' <summary>Setzt die Raender des Pfads auf das, was links und rechts belegt ist. Beide
+        ''' gleich gross, damit er in der Fenstermitte steht; bleibt dabei zu wenig Platz (kleines
+        ''' Fenster mit Aktualisierungshinweis), steht er in der Mitte der freien Flaeche.</summary>
+        Friend Sub PlaceWindowBreadcrumb()
+            Dim host = Me.FindControl(Of Panel)("WindowBreadcrumbHost")
+            Dim bar = Me.FindControl(Of Border)("TopWindowDragArea")
+            Dim grid = TryCast(host?.Parent, Grid)
+            If grid Is Nothing OrElse bar Is Nothing OrElse bar.Bounds.Width <= 0 Then Return
+            Dim width = bar.Bounds.Width - bar.Padding.Left - bar.Padding.Right
+            ' Auf macOS stehen die Knoepfe des Systems links, ohne Element im Fenster.
+            Dim left = If(_usesNativeMacWindowChrome, 80.0, 0.0)
+            Dim right = 0.0
+            For Each partName In {"WindowLogoPanel", "WindowLockButton", "CustomWindowControlsHost"}
+                Dim part = Me.FindControl(Of Control)(partName)
+                If part Is Nothing OrElse Not part.IsVisible OrElse part.Bounds.Width <= 0 Then Continue For
+                Dim origin = part.TranslatePoint(New Point(0, 0), grid)
+                If Not origin.HasValue Then Continue For
+                Dim partLeft = origin.Value.X
+                Dim partRight = partLeft + part.Bounds.Width
+                If (partLeft + partRight) / 2 < width / 2 Then
+                    left = Math.Max(left, partRight)
+                Else
+                    right = Math.Max(right, width - partLeft)
+                End If
+            Next
+            left += WindowBreadcrumbGap
+            right += WindowBreadcrumbGap
+            Dim side = Math.Max(left, right)
+            If width - 2 * side >= WindowBreadcrumbCenteredWidth Then
+                left = side
+                right = side
+            End If
+            Dim wanted = New Thickness(left, 0, right, 0)
+            If host.Margin <> wanted Then host.Margin = wanted
+            ' Der Elternordner bekommt hoechstens zwei Fuenftel, der aktuelle Ordner zaehlt mehr.
+            Dim crumb = Me.FindControl(Of Border)("WindowBreadcrumb")
+            Dim parentButton = Me.FindControl(Of Button)("WindowBreadcrumbParent")
+            If crumb Is Nothing OrElse parentButton Is Nothing Then Return
+            Dim room = Math.Min(crumb.MaxWidth, Math.Max(0.0, width - left - right))
+            parentButton.MaxWidth = Math.Max(40.0, Math.Floor(room * 0.4))
+        End Sub
+
         ''' <summary>Zeigt oder verbirgt das Anmeldefenster nach dem Stand des ViewModels. Die Ansicht
         ''' entsteht beim ersten Sperren und bleibt danach.</summary>
         Private Sub UpdateLockScreenView(vm As MainWindowViewModel)
@@ -168,7 +234,7 @@ Namespace Views
         ''' und kein Abdunkeln hineinragt; ihr Inhalt darunter bleibt vom Anmeldefenster verdeckt.
         ''' Fensterknoepfe und die Raender zur Groessenaenderung ruecken ueber das Anmeldefenster,
         ''' in derselben Reihenfolge untereinander wie ungesperrt. Was die Leiste sonst traegt,
-        ''' verbirgt das ViewModel gesperrt: Dateiname und Farbetikett, den Hinweis auf eine neue
+        ''' verbirgt das ViewModel gesperrt: Dateiname, Pfad und Farbetikett, den Hinweis auf eine neue
         ''' Fassung und "Sperren". Auf macOS gehoeren Knoepfe und Raender dem System; dort zaehlt
         ''' nur, dass die Leiste (Rolle TitleBar) wieder erreichbar ist.
         '''

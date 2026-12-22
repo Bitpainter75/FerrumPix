@@ -580,6 +580,14 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>In der Galerie steht statt des Dateinamens der Pfad in der Fensterleiste.
+        ''' Gesperrt nicht: die Leiste bleibt dann sichtbar und darf keinen Ordner nennen.</summary>
+        Public ReadOnly Property IsWindowBreadcrumbVisible As Boolean
+            Get
+                Return Not IsAppLocked AndAlso CurrentMode = AppMode.Gallery
+            End Get
+        End Property
+
         Public ReadOnly Property HasWindowTitleColorLabel As Boolean
             Get
                 If IsAppLocked Then Return False
@@ -620,6 +628,7 @@ Namespace ViewModels
         ''' Bildwechsel gerufen - sie leiten sich ab und melden sonst nie von selbst.</summary>
         Public Sub RefreshWindowTitle() Implements IViewerHost.RefreshWindowTitle, IEditorHost.RefreshWindowTitle
             Me.RaisePropertyChanged(NameOf(WindowTitleFileName))
+            Me.RaisePropertyChanged(NameOf(IsWindowBreadcrumbVisible))
             Me.RaisePropertyChanged(NameOf(HasWindowTitleColorLabel))
             Me.RaisePropertyChanged(NameOf(WindowTitleColorLabelBrush))
             Me.RaisePropertyChanged(NameOf(IsWindowTitleRawDeveloped))
