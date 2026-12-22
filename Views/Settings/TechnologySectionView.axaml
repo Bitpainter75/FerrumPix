@@ -6,8 +6,8 @@
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.TechnologySectionView">
                     <StackPanel Spacing="14">
+                        <TextBlock x:Name="TechnologyHeading" Classes="settings-subcategory first" Text="Technologie"/>
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Technologie" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
                             <TextBlock Text="FerrumPix baut auf diesen Projekten auf. Die Schaltflächen öffnen die Projektseite und den Lizenztext im Browser." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         </StackPanel>
 

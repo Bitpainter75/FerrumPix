@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             xmlns:models="clr-namespace:FerrumPix.Models"
+             xmlns:vm="clr-namespace:FerrumPix.ViewModels"
+             xmlns:views="clr-namespace:FerrumPix.Views"
+             x:Class="FerrumPix.Views.Settings.DisplayColorSectionView">
+                    <!-- Bildschirmfarben und Profile (Kategorie "RAW und Farbe"): wie die Farben auf
+                         DIESEM Bildschirm ankommen. Die Zeilen standen bis zur Einteilung in
+                         Kategorien unter "Darstellung". Je nach System ist nur ein Teil sichtbar:
+                         die Umrechnung des Fensters nur unter macOS, die Bildschirmprofile nur unter
+                         Windows und Linux. -->
+                    <StackPanel Spacing="14">
+                        <TextBlock x:Name="DisplayColorHeading" Classes="settings-subcategory first" Text="Bildschirmfarben und Profile"/>
+
+                        <!-- Nur macOS: dort rechnet das System selbst um, sobald die Zeichenflaeche
+                             einen Farbraum traegt. Warum das anderswo nicht hilft, steht am
+                             ViewModel. Ausdruecklich als Versuch beschriftet - ob die Ebene den
+                             Farbraum annimmt, konnte hier niemand pruefen.
+
+                             ZWEI AUSWAHLEN statt eines Schalters: das erste Verfahren traegt
+                             gemessen nicht, und welches der uebrigen es tut, entscheidet nur ein
+                             Geraet mit weitem Farbumfang. Wer eines hat, probiert sie durch, ohne
+                             fuer jeden Versuch eine neue Fassung zu brauchen. Der Zeichenweg
+                             gehoert dazu, weil nur einer von ihnen ueberhaupt eine Ebene anlegt,
+                             die einen Farbraum tragen kann. Begruendung im
+                             MacWindowColorSpaceService. -->
+                        <StackPanel Spacing="14" IsVisible="{Binding IsWindowColorSpaceFixSupported}">
+                            <!-- EIN Schalter, ohne Fachbegriffe. Was dahinter steht, entscheidet
+                                 das ViewModel: eingeschaltet ist die haltbare Kombination. -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                    <TextBlock Text="Farben an den Bildschirm anpassen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Viele Bildschirme können mehr Farben zeigen, als ein Foto enthält. Ohne Anpassung wirken Fotos und Oberfläche dort zu kräftig. Eingeschaltet rechnet macOS die Farben für den angeschlossenen Bildschirm um; auf einem gewöhnlichen Bildschirm bleibt alles wie es ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1"
+                                              IsChecked="{Binding MacWindowColorSpaceEnabled}"
+                                              OnContent=""
+                                              OffContent=""
+                                              VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Nur bei eingeschaltetem Diagnoseprotokoll: die Felder sind fuer eine
+                                 Rueckfrage gebaut. Welches Verfahren greift und welchen Zeichenweg
+                                 das Toolkit nimmt, interessiert niemanden, dessen Farben stimmen. -->
+                            <StackPanel Spacing="14" IsVisible="{Binding IsWindowColorSpaceDetailVisible}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="Farben an Bildschirme mit weitem Farbumfang anpassen (Versuch)" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <!-- Auswaehlbar statt nur lesbar: die Zeile ist der ganze
+                                             Messbefund und soll sich kopieren lassen. no-translate,
+                                             weil der Inhalt aus einer Bindung kommt (siehe
+                                             LocalizationService.NoTranslateClass). -->
+                                        <SelectableTextBlock Classes="no-translate"
+                                                             Text="{Binding WindowColorSpaceStatusText}"
+                                                             Foreground="{DynamicResource FP.Text.Muted}"
+                                                             FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1"
+                                              MinWidth="260"
+                                              ItemsSource="{Binding WindowColorSpaceMethodOptions}"
+                                              SelectedItem="{Binding SelectedWindowColorSpaceMethod, Mode=TwoWay}"
+                                              VerticalAlignment="Center">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Classes="no-translate" Text="{Binding Name}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="Zeichenweg (Versuch)" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Welchen Weg FerrumPix zum Zeichnen nimmt. Wirkt nach einem Neustart." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1"
+                                              MinWidth="260"
+                                              ItemsSource="{Binding MacRenderingModeOptions}"
+                                              SelectedItem="{Binding SelectedMacRenderingMode, Mode=TwoWay}"
+                                              VerticalAlignment="Center">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Classes="no-translate" Text="{Binding Name}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Windows und Linux: dort rechnet kein System die Werte eines Fensters auf
+                             den Bildschirm um. Je erkanntem Bildschirm ein ICC-Profil; umgerechnet
+                             werden die Fotos in Betrachter und Editor, auf dem Bildschirm, auf dem
+                             das Fenster gerade steht (DisplayProfileService). -->
+                        <StackPanel Spacing="8" IsVisible="{Binding IsDisplayProfileSupported}">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660">
+                                <TextBlock Text="Bildschirmprofile" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Ein ICC-Profil je Bildschirm, etwa aus der Kalibrierung mit einem Messgerät. Fotos in Betrachter und Editor werden dann für den Bildschirm umgerechnet, auf dem das Fenster gerade steht. Leer lassen, wenn das System schon selbst umrechnet, etwa KDE Plasma mit gesetztem Farbprofil."
+                                           Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <TextBlock Text="Keine Bildschirme erkannt."
+                                       IsVisible="{Binding HasNoDetectedScreens}"
+                                       Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}"/>
+                            <ItemsControl ItemsSource="{Binding DisplayProfileRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4,0,0"
+                                              AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
+                                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,16,0" VerticalAlignment="Center">
+                                                <TextBlock Classes="no-translate" Text="{Binding ScreenName}"
+                                                           FontSize="{DynamicResource FP.Font.Body}" FontWeight="SemiBold"/>
+                                                <TextBlock Classes="no-translate" Text="{Binding Detail}"
+                                                           Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}"/>
+                                                <TextBlock Classes="no-translate" Text="{Binding ProfileText}"
+                                                           Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding ProfilePath}"/>
+                                                <TextBlock Classes="no-translate" Text="{Binding StatusText}"
+                                                           IsVisible="{Binding HasStatus}"
+                                                           Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Small}"
+                                                           TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="ghost" Padding="12,7" Margin="0,0,8,0"
+                                                    VerticalAlignment="Center"
+                                                    Click="OnChooseDisplayProfileClick">Profil wählen</Button>
+                                            <Button Grid.Column="2" Classes="ghost" Padding="12,7"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding HasProfile}"
+                                                    Command="{Binding RemoveCommand}">Entfernen</Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+</UserControl>

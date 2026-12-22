@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             xmlns:models="clr-namespace:FerrumPix.Models"
+             xmlns:vm="clr-namespace:FerrumPix.ViewModels"
+             xmlns:views="clr-namespace:FerrumPix.Views"
+             x:Class="FerrumPix.Views.Settings.AutoKeywordsSectionView">
+                    <!-- Automatische KI-Stichwoerter (Kategorie "KI und Ressourcen"). Die Zeilen
+                         standen bis zur Einteilung in Kategorien im Katalog unter dem Katalogindex,
+                         der sie erzeugt; ohne Modell-Laufzeit bleiben sie gesperrt wie dort. -->
+                    <StackPanel Spacing="14">
+                        <TextBlock x:Name="AutoKeywordsHeading" Classes="settings-subcategory first" Text="Automatische KI-Stichwörter"/>
+
+                            <StackPanel Spacing="10" IsEnabled="{Binding ModelRuntimeAvailable}">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660">
+                                    <TextBlock Text="Analysiert Bildinhalte ausschließlich lokal beim Katalogindex. Dafür muss das Modell im Abschnitt Modelle geladen sein; ohne es bleibt die Funktion aus." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="Bildinhalte beim Indizieren erkennen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Aus: Der Katalog liest nur Metadaten. An: Neue oder geänderte Bilder erhalten lokale KI-Stichwörter." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding AiTaggingEnabled}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="Maximale KI-Stichwörter je Bild" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Die besten Treffer bleiben erhalten; modellspezifische Mindestwerte gelten zusätzlich." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <!-- Gleicher Regler wie Skalierung und Gesichtsmindestgröße:
+                                             Ziehen/Klicken für den Wert, Mausrad in Einer-Schritten,
+                                             Doppelklick setzt den praxistauglichen Standard zurück. -->
+                                        <icons:RoundSlider Width="150"
+                                                           Minimum="1"
+                                                           Maximum="50"
+                                                           DefaultValue="15"
+                                                           DragIncrement="1"
+                                                           WheelIncrement="1"
+                                                           Value="{Binding AiTaggingMaximumTags}"/>
+                                        <TextBlock Text="{Binding AiTaggingMaximumTags}"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                                   FontSize="{DynamicResource FP.Font.Body}"
+                                                   Width="42" TextAlignment="Right" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="Mindestwahrscheinlichkeit" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Höhere Werte vermeiden fragliche Treffer; die individuellen Modellsperren werden nie unterschritten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <icons:RoundSlider Width="150"
+                                                           Minimum="0"
+                                                           Maximum="100"
+                                                           DefaultValue="70"
+                                                           DragIncrement="1"
+                                                           WheelIncrement="1"
+                                                           Value="{Binding AiTaggingMinimumConfidence}"/>
+                                        <TextBlock Text="{Binding AiTaggingMinimumConfidence, StringFormat={}{0}%}"
+                                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                                   FontSize="{DynamicResource FP.Font.Body}"
+                                                   Width="42" TextAlignment="Right" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                                <!-- Nur die Anzeige: die Suche findet beide Sprachen, die Sprache in
+                                     XMP ist eine eigene Wahl darunter. Nicht an AiTaggingEnabled
+                                     gebunden, vorhandene Stichwörter werden auch ohne Erkennung gezeigt. -->
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="KI-Stichwörter in der Sprache der Oberfläche anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="An: Die erkannten Begriffe erscheinen übersetzt, soweit es für die Sprache ein Wörterbuch gibt. Aus: Sie erscheinen englisch. Gesucht werden kann in beiden Fällen in der Sprache der Oberfläche wie englisch; die Sprache in XMP wählst du unten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding TranslateAiTags}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="KI-Stichwörter in XMP schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Aus: Ergebnisse bleiben nur in FerrumPix. An: Die Begriffe werden zusätzlich in XMP geschrieben, in der darunter gewählten Sprache; neue Sidecars entstehen nur, wenn das unter Bibliothek und Metadaten, Metadaten schreiben erlaubt ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <ToggleSwitch IsChecked="{Binding WriteAiTagsToXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                        <Button Classes="ghost" Padding="12,7" Command="{Binding SyncLocalAiTagsToXmpCommand}" IsEnabled="{Binding CanSyncLocalAiTagsToXmp}">Jetzt synchronisieren</Button>
+                                    </StackPanel>
+                                </Grid>
+                                <!-- Eine feste Wahl, nicht die Sprache der Oberflaeche: wer die
+                                     Beistelldateien in einem anderen Programm liest, will dort nicht
+                                     je nach Oberflaeche andere Woerter. Die Liste kommt aus den
+                                     Woerterbuechern (AiTagLocalizationService.LanguageCodes). -->
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding WriteAiTagsToXmp}" IsEnabled="{Binding AiTaggingEnabled}">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="Sprache der KI-Stichwörter in XMP" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Unabhängig von der Sprache der Oberfläche. Im Katalog bleiben die Begriffe englisch. Nach einem Wechsel bietet FerrumPix an, die vorhandenen Beistelldateien neu zu schreiben; später geht das über den Knopf Jetzt synchronisieren." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1"
+                                              ItemsSource="{Binding AiTagsXmpLanguageOptions}"
+                                              SelectedItem="{Binding SelectedAiTagsXmpLanguage, Mode=TwoWay}"
+                                              MinWidth="200"
+                                              VerticalAlignment="Center"
+                                              FontSize="{DynamicResource FP.Font.Body}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Classes="no-translate" Text="{Binding Name}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding AiTagsXmpSyncMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Classes="no-translate" Text="{Binding AiTagsXmpSyncMessage}" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>
+                                    <Button Classes="ghost" Padding="12,7" Command="{Binding CancelServerScanCommand}" IsVisible="{Binding AiTagsXmpSyncRunning}">Abbrechen</Button>
+                                </StackPanel>
+                            </StackPanel>
+                    </StackPanel>
+</UserControl>

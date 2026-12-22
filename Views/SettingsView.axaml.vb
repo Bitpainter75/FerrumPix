@@ -75,84 +75,78 @@ Namespace Views
             If itemRoot IsNot Nothing Then LocalizationService.ApplyToMaterialized(itemRoot)
         End Sub
 
-        ' ── Die Abschnitte entstehen zur Laufzeit ──────────────────────────────────
+        ' Die Abschnitte entstehen zur Laufzeit
         '
-        ' Die Seite traegt nur die Rahmen der Abschnitte (siehe SettingsView.axaml). Ihr Inhalt ist
-        ' je Abschnitt ein eigenes UserControl unter Views/Settings. "Allgemein" entsteht mit der
-        ' Seite, die uebrigen danach von oben nach unten, je Abschnitt ein Schritt mit
-        ' Hintergrundvorrang: Eingabe und Zeichnen gehen vor, die Seite bleibt bedienbar. Vorher war
-        ' es eine XAML von ueber viertausend Zeilen, die beim ersten Oeffnen auf einmal entstand,
-        ' rund eine Sekunde, und die das Fenster deshalb zehn Sekunden nach dem Start vorab baute.
+        ' Die Seite traegt nur die Rahmen der Abschnitte, gruppiert nach Kategorien (siehe
+        ' SettingsView.axaml). Ihr Inhalt ist je Abschnitt ein eigenes UserControl unter
+        ' Views/Settings. Die Abschnitte der gezeigten Kategorie entstehen sofort, die uebrigen
+        ' danach im Leerlauf, je Abschnitt ein Schritt mit Hintergrundvorrang: Eingabe und Zeichnen
+        ' gehen vor, die Seite bleibt bedienbar. Vorher war es eine XAML von ueber viertausend
+        ' Zeilen, die beim ersten Oeffnen auf einmal entstand, rund eine Sekunde.
         '
-        ' Von oben nach unten heisst: die Seite waechst nur UNTERHALB dessen, was man sieht, nichts
-        ' springt. Wer vorgreift, bekommt das Noetige sofort: ein Klick links baut bis zu seinem
-        ' Abschnitt, Rollen baut, was in Sicht kommt, die Suche und ENDE bauen den Rest.
+        ' Sichtbar ist immer nur eine Kategorie; deren Abschnitte stehen vollstaendig, bevor sie
+        ' erscheint, es waechst also nichts unter dem Blick nach. Die Suche, ein Sprung zu einer
+        ' Einstellung und die beiden Sammelansichten bauen den Rest sofort.
 
         ''' <summary>Name des Rahmens in SettingsView.axaml und wie sein Inhalt entsteht, in der
-        ''' Reihenfolge der Seite.</summary>
+        ''' Reihenfolge der Seite (und damit des Aufbaus im Leerlauf).</summary>
         Private Shared ReadOnly SectionFactories As (Name As String, Create As Func(Of Control))() = {
+            ("AboutSection", Function() New Settings.AboutSectionView()),
             ("GeneralSection", Function() New Settings.GeneralSectionView()),
             ("AppearanceSection", Function() New Settings.AppearanceSectionView()),
+            ("InputSection", Function() New Settings.InputSectionView()),
+            ("EditorSection", Function() New Settings.EditorSectionView()),
+            ("FilmstripSection", Function() New Settings.FilmstripSectionView()),
+            ("InfoPanelSection", Function() New Settings.InfoPanelSectionView()),
             ("GallerySection", Function() New Settings.GallerySectionView()),
             ("ViewerSection", Function() New Settings.ViewerSectionView()),
-            ("InfoPanelSection", Function() New Settings.InfoPanelSectionView()),
-            ("FilmstripSection", Function() New Settings.FilmstripSectionView()),
-            ("EditorSection", Function() New Settings.EditorSectionView()),
             ("RawSection", Function() New Settings.RawSectionView()),
-            ("ImmichSection", Function() New Settings.ImmichSectionView()),
-            ("NextcloudSection", Function() New Settings.NextcloudSectionView()),
-            ("ExternalProgramsSection", Function() New Settings.ExternalProgramsSectionView()),
+            ("DisplayColorSection", Function() New Settings.DisplayColorSectionView()),
+            ("OutputSection", Function() New Settings.OutputSectionView()),
+            ("CatalogSection", Function() New Settings.CatalogSectionView()),
+            ("PeopleSection", Function() New Settings.PeopleSectionView()),
+            ("AutoKeywordsSection", Function() New Settings.AutoKeywordsSectionView()),
             ("ModelsSection", Function() New Settings.ModelsSectionView()),
             ("ExtensionsSection", Function() New Settings.ExtensionsSectionView()),
+            ("ResourcesSection", Function() New Settings.ResourcesSectionView()),
+            ("ExternalProgramsSection", Function() New Settings.ExternalProgramsSectionView()),
             ("MapSection", Function() New Settings.MapSectionView()),
-            ("PeopleSection", Function() New Settings.PeopleSectionView()),
-            ("CatalogSection", Function() New Settings.CatalogSectionView()),
+            ("ImmichSection", Function() New Settings.ImmichSectionView()),
+            ("NextcloudSection", Function() New Settings.NextcloudSectionView()),
             ("PerformanceSection", Function() New Settings.PerformanceSectionView()),
             ("UsersSection", Function() New Settings.UsersSectionView()),
             ("ShortcutsSection", Function() New Settings.ShortcutsSectionView()),
             ("TechnologySection", Function() New Settings.TechnologySectionView())
         }
 
-        ''' <summary>Wie viele Abschnitte von oben schon stehen. Gebaut wird immer der naechste, so
-        ''' bleibt die Reihenfolge auch beim Vorziehen erhalten.</summary>
-        Private _builtSectionCount As Integer = 0
+        ''' <summary>Die Abschnitte, deren Inhalt schon steht.</summary>
+        Private ReadOnly _builtSections As New HashSet(Of String)(StringComparer.Ordinal)
         Private _sectionStepPosted As Boolean = False
 
         ''' <summary>Sind alle Abschnitte da? Fuer die Diagnose und die Suche.</summary>
         Public ReadOnly Property AllSectionsBuilt As Boolean
             Get
-                Return _builtSectionCount >= SectionFactories.Length
+                Return _builtSections.Count >= SectionFactories.Length
             End Get
         End Property
 
-        ''' <summary>Bis zum Bau ausgeblendete Rahmen. Ausgeblendet mit Animationsvorrang, wie die
-        ''' Suche es tut (SettingsSearch.Hide): das schlaegt die gebundene Sichtbarkeit von Modelle und
-        ''' Personen, ohne sie zu ersetzen, und mit dem Freigeben gilt sie wieder. Nur unsichtbar
-        ''' (Deckkraft 0) reichte nicht: ein leerer Rahmen behielt Innenabstand, Rand und den Abstand
-        ''' der Liste, siebzehn davon ergaben eine lange leere Strecke zum Hineinrollen.</summary>
-        Private ReadOnly _hiddenUntilBuilt As New Dictionary(Of String, IDisposable)(StringComparer.Ordinal)
-
-        ''' <summary>Baut den naechsten Abschnitt: Inhalt erzeugen, in seinen Rahmen setzen,
-        ''' einblenden, uebersetzen.</summary>
-        Private Sub BuildNextSection()
-            If AllSectionsBuilt Then Return
-            Dim entry = SectionFactories(_builtSectionCount)
-            _builtSectionCount += 1
-            Dim frame = Me.FindControl(Of Border)(entry.Name)
+        ''' <summary>Baut einen Abschnitt, falls er noch fehlt: Inhalt erzeugen, in seinen Rahmen
+        ''' setzen, uebersetzen.</summary>
+        Private Sub BuildSection(sectionName As String)
+            If _builtSections.Contains(sectionName) Then Return
+            Dim index = Array.FindIndex(SectionFactories, Function(f) String.Equals(f.Name, sectionName, StringComparison.Ordinal))
+            If index < 0 Then Return
+            _builtSections.Add(sectionName)
+            Dim frame = Me.FindControl(Of Border)(sectionName)
             If frame Is Nothing Then
-                DiagnosticLogService.LogAlways("Settings.Section", $"Rahmen fehlt: {entry.Name}")
+                DiagnosticLogService.LogAlways("Settings.Section", $"Rahmen fehlt: {sectionName}")
                 Return
             End If
             Dim content As Control = Nothing
             PerformanceTraceService.Measure("Einstellungen: Abschnitt bauen",
                 Sub()
-                    content = entry.Create()
+                    content = SectionFactories(index).Create()
                     frame.Child = content
-                    Dim hidden As IDisposable = Nothing
-                    If _hiddenUntilBuilt.TryGetValue(entry.Name, hidden) Then
-                        hidden?.Dispose()
-                        _hiddenUntilBuilt.Remove(entry.Name)
-                    End If
                     LocalizationService.ApplyTo(content)
                 End Sub)
             ' Was erst beim Layout aus Vorlagen entsteht, kennt der Durchlauf oben noch nicht. Danach
@@ -167,86 +161,39 @@ Namespace Views
                 Avalonia.Threading.DispatcherPriority.Loaded)
         End Sub
 
-        ''' <summary>Baut bis einschliesslich des genannten Abschnitts, sofort.</summary>
-        Private Sub EnsureSectionsBuiltThrough(sectionName As String)
-            Dim index = Array.FindIndex(SectionFactories, Function(f) String.Equals(f.Name, sectionName, StringComparison.Ordinal))
-            If index < 0 Then Return
-            While _builtSectionCount <= index
-                BuildNextSection()
-            End While
-        End Sub
-
-        ''' <summary>Baut alle noch fehlenden Abschnitte, sofort. Fuer die Suche, die ueber die ganze
-        ''' Seite filtert, fuer ENDE und fuer die Diagnose.</summary>
+        ''' <summary>Baut alle noch fehlenden Abschnitte, sofort. Fuer die Suche, die ueber alle
+        ''' Kategorien filtert, fuer die Sammelansichten und fuer die Diagnose.</summary>
         Public Sub EnsureAllSectionsBuilt()
-            While Not AllSectionsBuilt
-                BuildNextSection()
-            End While
+            For Each entry In SectionFactories
+                BuildSection(entry.Name)
+            Next
         End Sub
 
-        ''' <summary>Stellt den naechsten Schritt des Aufbaus an, mit Hintergrundvorrang.</summary>
+        ''' <summary>Stellt den naechsten Schritt des Aufbaus an, mit Hintergrundvorrang. Gebaut
+        ''' wird der erste noch fehlende Abschnitt in der Reihenfolge der Seite.</summary>
         Private Sub ScheduleNextSectionStep()
             If AllSectionsBuilt OrElse _sectionStepPosted Then Return
             _sectionStepPosted = True
             Avalonia.Threading.Dispatcher.UIThread.Post(
                 Sub()
                     _sectionStepPosted = False
-                    BuildNextSection()
+                    For Each entry In SectionFactories
+                        If _builtSections.Contains(entry.Name) Then Continue For
+                        BuildSection(entry.Name)
+                        Exit For
+                    Next
                     ScheduleNextSectionStep()
                 End Sub,
                 Avalonia.Threading.DispatcherPriority.Background)
         End Sub
 
-        ''' <summary>Rollt jemand schneller, als gebaut wird, kommt in Sicht, was noch fehlt: dann
-        ''' sofort bauen, bis die Unterkante des zuletzt gebauten sichtbaren Abschnitts unter dem
-        ''' Rand des Sichtfensters (plus einer halben Hoehe Vorlauf) liegt. Die ungebauten Rahmen
-        ''' sind ausgeblendet und haben keine Lage; gemessen wird deshalb am Gebauten.</summary>
-        Private Sub OnSettingsScrollChanged(sender As Object, e As ScrollChangedEventArgs)
-            ' Das Vermessen unten meldet selbst wieder ein ScrollChanged.
-            If AllSectionsBuilt OrElse _fillingViewport Then Return
-            Dim sv = TryCast(sender, ScrollViewer)
-            If sv Is Nothing OrElse sv.Viewport.Height <= 0 Then Return
-            Dim limit = sv.Viewport.Height * 1.5
-            _fillingViewport = True
-            Try
-                While Not AllSectionsBuilt
-                    If BuiltContentBottom(sv) > limit Then Exit While
-                    BuildNextSection()
-                    sv.UpdateLayout()
-                End While
-            Finally
-                _fillingViewport = False
-            End Try
-        End Sub
-
-        Private _fillingViewport As Boolean = False
-
-        ''' <summary>Unterkante des zuletzt gebauten SICHTBAREN Abschnitts im Sichtfenster. Ein
-        ''' gebauter, aber per Bindung verborgener (Modelle, Personen ohne Laufzeit) zaehlt nicht,
-        ''' er hat keine Lage. 0, wenn noch keiner steht.</summary>
-        Private Function BuiltContentBottom(sv As ScrollViewer) As Double
-            For i = _builtSectionCount - 1 To 0 Step -1
-                Dim frame = Me.FindControl(Of Border)(SectionFactories(i).Name)
-                If frame Is Nothing OrElse Not frame.IsVisible Then Continue For
-                Dim pt = Avalonia.VisualExtensions.TranslatePoint(frame, New Avalonia.Point(0, 0), sv)
-                If pt.HasValue Then Return pt.Value.Y + frame.Bounds.Height
-            Next
-            Return 0
-        End Function
-
         Private Sub InitializeSections()
-            For Each entry In SectionFactories
-                Dim frame = Me.FindControl(Of Border)(entry.Name)
-                If frame Is Nothing Then Continue For
-                Dim handle = frame.SetValue(Avalonia.Visual.IsVisibleProperty, False, Avalonia.Data.BindingPriority.Animation)
-                If handle IsNot Nothing Then _hiddenUntilBuilt(entry.Name) = handle
-            Next
-            ' Der erste Abschnitt gehoert zum ersten Bild der Seite.
-            BuildNextSection()
-            Dim sv = Me.FindControl(Of ScrollViewer)("SettingsScrollViewer")
-            If sv IsNot Nothing Then AddHandler sv.ScrollChanged, AddressOf OnSettingsScrollChanged
+            ' Die erste Kategorie gehoert zum ersten Bild der Seite.
+            ShowCategory(DefaultCategory)
             ' Der Rest beginnt, sobald die Seite im Fenster haengt.
             AddHandler Me.AttachedToVisualTree, Sub(s, e) ScheduleNextSectionStep()
+            AddHandler LocalizationService.LanguageChanged, AddressOf OnLanguageChangedRefreshNavigation
+            InitializeSidebarWidth()
         End Sub
 
         Public Sub New()
@@ -276,15 +223,15 @@ Namespace Views
         End Sub
 
         ''' <summary>"Speichern" konnte den Zugang nicht uebernehmen: zur Benutzerverwaltung rollen,
-        ''' wo die Meldung steht. Wie ein Klick links, also erst bis dorthin bauen. Eine laufende
-        ''' Suche koennte den Abschnitt verbergen; sie wird geleert, und weil die Suche ueber den
-        ''' Dispatcher filtert, rollt der zweite Schritt erst danach.</summary>
+        ''' wo die Meldung steht. Wie ein Klick links, also erst deren Kategorie zeigen. Eine
+        ''' laufende Suche koennte den Abschnitt verbergen; sie wird geleert, und weil die Suche
+        ''' ueber den Dispatcher filtert, rollt der zweite Schritt erst danach.</summary>
         Private Sub OnAccessNeedsAttention(sender As Object, e As EventArgs)
             Dim box = Me.FindControl(Of TextBox)("SettingsSearchBox")
             If box IsNot Nothing AndAlso Not String.IsNullOrEmpty(box.Text) Then box.Text = ""
             Dim scrollToUsers As Action =
                 Sub()
-                    EnsureSectionsBuiltThrough("UsersSection")
+                    ShowCategoryOf("UsersSection")
                     Me.FindControl(Of ScrollViewer)("SettingsScrollViewer")?.UpdateLayout()
                     ScrollSectionToTop("UsersSection")
                 End Sub
@@ -342,12 +289,13 @@ Namespace Views
 
         ''' <summary>Die Ansicht wird nur ein- und ausgeblendet, nicht neu gebaut. Eine Suche vom
         ''' letzten Mal stuende sonst beim naechsten Oeffnen noch da, und die Seite saehe halb leer
-        ''' aus, ohne dass man wuesste, warum.</summary>
+        ''' aus, ohne dass man wuesste, warum. Geoeffnet wird immer bei der ersten Kategorie.</summary>
         Protected Overrides Sub OnPropertyChanged(change As Avalonia.AvaloniaPropertyChangedEventArgs)
             MyBase.OnPropertyChanged(change)
             If change.Property Is IsVisibleProperty AndAlso IsVisible Then
                 Dim box = Me.FindControl(Of TextBox)("SettingsSearchBox")
                 If box IsNot Nothing AndAlso Not String.IsNullOrEmpty(box.Text) Then box.Text = ""
+                ShowCategory(DefaultCategory)
                 ResetSettingsScrollPosition()
             End If
         End Sub
@@ -367,21 +315,65 @@ Namespace Views
         End Sub
 
         ''' <summary>Filtert die Seite (siehe <see cref="SettingsSearch"/>) und rollt nach oben,
-        ''' damit der erste Treffer zu sehen ist.</summary>
+        ''' damit der erste Treffer zu sehen ist. Gesucht wird in ALLEN Kategorien: mit dem ersten
+        ''' Zeichen stehen alle untereinander, jede mit ihrem Titel, und was nicht trifft, klappt weg.
+        ''' Mit leerem Feld kommt die zuletzt gewaehlte Kategorie zurueck.</summary>
         Private Sub ApplySettingsSearch(query As String)
-            ' Gefiltert wird Zeile fuer Zeile im gebauten Baum; ein noch leerer Rahmen fiele als
-            ' "kein Treffer" weg. Mit dem ersten Zeichen deshalb den Rest bauen.
-            If Not String.IsNullOrWhiteSpace(query) Then EnsureAllSectionsBuilt()
             Dim sectionsPanel = Me.FindControl(Of StackPanel)("SettingsSectionsPanel")
             Dim navPanel = Me.FindControl(Of StackPanel)("SettingsNavPanel")
             If sectionsPanel Is Nothing Then Return
-            Dim sections = sectionsPanel.Children.OfType(Of Border)().Where(Function(b) b.Classes.Contains("section")).ToList()
+            Dim searching = Not String.IsNullOrWhiteSpace(query)
+            ' Gefiltert wird Zeile fuer Zeile im gebauten Baum; ein noch leerer Rahmen fiele als
+            ' "kein Treffer" weg. Mit dem ersten Zeichen deshalb den Rest bauen.
+            If searching Then EnsureAllSectionsBuilt()
+            _searchActive = searching
+
+            Dim categories = CategoryPanels().ToList()
+            If searching Then
+                For Each panel In categories
+                    panel.IsVisible = Not IsSpecialCategory(panel)
+                Next
+                Dim header = Me.FindControl(Of Border)("SettingsCategoryHeader")
+                If header IsNot Nothing Then header.IsVisible = False
+            End If
+
+            Dim sections = categories.Where(Function(p) Not IsSpecialCategory(p)).
+                SelectMany(Function(p) p.Children.OfType(Of Border)()).
+                Where(Function(b) b.Classes.Contains("section")).ToList()
+            ' Ein Eintrag links steht fuer eine ganze Kategorie: trifft sein Name, bleibt sie ganz
+            ' stehen, und er verschwindet erst, wenn keiner ihrer Abschnitte etwas zeigt.
             Dim navigation = Function(section As Border) As Control
-                                 If navPanel Is Nothing Then Return Nothing
+                                 Dim category = TryCast(section.Parent, StackPanel)
+                                 If navPanel Is Nothing OrElse category Is Nothing Then Return Nothing
                                  Return navPanel.Children.OfType(Of Button)().FirstOrDefault(
-                                     Function(b) String.Equals(TryCast(b.Tag, String), section.Name, StringComparison.Ordinal))
+                                     Function(b) String.Equals(TryCast(b.Tag, String), category.Name, StringComparison.Ordinal))
                              End Function
             Dim shown = _search.Apply(sections, navigation, query)
+
+            If searching Then
+                ' Kategorien ohne Treffer ganz weg, sonst haelt ihr leerer Behaelter den Abstand der
+                ' Liste; ueber denen mit Treffern steht ihr Titel.
+                For Each panel In categories
+                    If IsSpecialCategory(panel) Then Continue For
+                    Dim anyShown = panel.Children.OfType(Of Border)().Any(Function(b) b.Classes.Contains("section") AndAlso b.IsVisible)
+                    panel.IsVisible = anyShown
+                    SetCategoryTitleVisible(panel, anyShown)
+                Next
+                ' Die Sammelansichten tragen nur Verweise und keine Treffer.
+                For Each button In If(navPanel?.Children.OfType(Of Button)(), Enumerable.Empty(Of Button)())
+                    Dim panel = categories.FirstOrDefault(Function(p) String.Equals(p.Name, TryCast(button.Tag, String), StringComparison.Ordinal))
+                    If panel IsNot Nothing AndAlso IsSpecialCategory(panel) Then button.IsVisible = False
+                Next
+            Else
+                For Each panel In categories
+                    SetCategoryTitleVisible(panel, False)
+                Next
+                For Each button In If(navPanel?.Children.OfType(Of Button)(), Enumerable.Empty(Of Button)())
+                    button.IsVisible = True
+                Next
+                ShowCategory(_currentCategory)
+            End If
+
             Dim empty = Me.FindControl(Of TextBlock)("SettingsSearchEmpty")
             If empty IsNot Nothing Then empty.IsVisible = (shown = 0)
             Dim sv = Me.FindControl(Of ScrollViewer)("SettingsScrollViewer")
@@ -639,33 +631,37 @@ Namespace Views
             End Try
         End Sub
 
+        ''' <summary>Ein Eintrag links: zeigt seine Kategorie. Waehrend einer Suche stehen alle
+        ''' Kategorien mit Treffern untereinander; dann rollt der Eintrag zu den Treffern seiner
+        ''' Kategorie, wie frueher zu einem Abschnitt. Eine Sammelansicht beendet die Suche.</summary>
         Public Sub OnSectionNavClick(sender As Object, e As RoutedEventArgs)
             Dim button = TryCast(sender, Button)
             Dim targetName = TryCast(button?.Tag, String)
             If String.IsNullOrWhiteSpace(targetName) Then Return
-            ' Bis zum Ziel bauen und vermessen, sonst stuende der Abschnitt als flacher Rahmen
-            ' dort, wo er ohne die Abschnitte darueber liegt.
-            EnsureSectionsBuiltThrough(targetName)
-            Me.FindControl(Of ScrollViewer)("SettingsScrollViewer")?.UpdateLayout()
-            ScrollSectionToTop(targetName)
             e.Handled = True
+            Dim target = Me.FindControl(Of StackPanel)(targetName)
+            If _searchActive AndAlso target IsNot Nothing AndAlso Not IsSpecialCategory(target) Then
+                Me.FindControl(Of ScrollViewer)("SettingsScrollViewer")?.UpdateLayout()
+                ScrollSectionToTop(targetName)
+                Return
+            End If
+            If _searchActive Then
+                _currentCategory = targetName
+                Dim box = Me.FindControl(Of TextBox)("SettingsSearchBox")
+                If box IsNot Nothing Then box.Text = ""
+                Return
+            End If
+            ShowCategory(targetName)
         End Sub
 
-        ''' <summary>Rollt einen Abschnitt an den oberen Rand.
+        ''' <summary>Rollt einen Abschnitt oder eine Kategorie an den oberen Rand.
         '''
         ''' Nicht nur fuer die Navigation links: wer in der Personenwand weit unten eine Kachel
         ''' anklickt, bekommt danach eine viel KUERZERE Ansicht - die Rollposition bliebe stehen, und
         ''' auf einmal steht dort der naechste Abschnitt. Deshalb rollt jeder Wechsel innerhalb der
         ''' Personenverwaltung ebenfalls hierher.</summary>
         Private Sub ScrollSectionToTop(sectionName As String)
-            Dim sv = Me.FindControl(Of ScrollViewer)("SettingsScrollViewer")
-            Dim target = Me.FindControl(Of Control)(sectionName)
-            If sv Is Nothing OrElse target Is Nothing Then Return
-
-            Dim pt = Avalonia.VisualExtensions.TranslatePoint(target, New Avalonia.Point(0, 0), sv)
-            If pt.HasValue Then
-                sv.Offset = New Avalonia.Vector(0, Math.Max(0, sv.Offset.Y + pt.Value.Y))
-            End If
+            ScrollControlToTop(Me.FindControl(Of Control)(sectionName))
         End Sub
 
         ''' <summary>Fuehrt in die Personenverwaltung. Die liegt nicht mehr hier: in den
@@ -765,8 +761,7 @@ Namespace Views
                 Case Key.Home
                     sv.Offset = New Avalonia.Vector(sv.Offset.X, 0)
                 Case Key.End
-                    ' Das Ende ist erst das Ende, wenn alles steht.
-                    EnsureAllSectionsBuilt()
+                    ' Die gezeigte Kategorie steht vollstaendig; nur das Vermessen kann noch fehlen.
                     sv.UpdateLayout()
                     sv.Offset = New Avalonia.Vector(sv.Offset.X, Math.Max(0, sv.Extent.Height - sv.Viewport.Height))
                 Case Else
