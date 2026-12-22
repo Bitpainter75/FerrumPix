@@ -214,6 +214,16 @@ Namespace Services
         Private Const GhostThreshold As Single = 0.2F
         ''' <summary>... plus ein fester Sockel fuer die Tiefen (linear, Weiss 1).</summary>
         Private Const GhostFloor As Single = 0.002F
+        ''' <summary>So viele Felder braucht die Messung des Lichts (<see cref="MeasureBrightness"/>).</summary>
+        Private Const MinimumBrightnessFields As Integer = 20
+        ''' <summary>Mittleres Gruen (linear, Weiss 1), ab dem ein Feld fuer das Licht zaehlt.</summary>
+        Private Const BrightnessFloor As Double = 0.002
+        ''' <summary>Bis zu dieser Streuung der Kacheln (Anteil) gilt der gemessene Faktor ganz (gemessen: bis
+        ''' 0,04 bei echtem Lichtunterschied) ...</summary>
+        Private Const BrightnessSpreadTrusted As Double = 0.1
+        ''' <summary>... ab dieser gar nicht (0,23 bei einer Reihe, deren Aufnahmen verschiedene Ausschnitte
+        ''' und bewegte Blaetter zeigen).</summary>
+        Private Const BrightnessSpreadRejected As Double = 0.2
         ''' <summary>Grenze des Gewichts als natuerlicher Logarithmus nach oben und unten (1e32 und 1e-32),
         ''' damit Summen und Gauss-Pyramide in Single bleiben.</summary>
         Private Const MaxLogWeight As Double = 73.68
@@ -537,11 +547,8 @@ Namespace Services
                         If covered(i) = 0 Then saturated(i) = 1
                     Next
                 End If
-                Dim measured = HdrMergeService.MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, 0, 0)
+                report.Brightness = MeasureBrightness(refPixels, refSaturated, pixels, saturated, width, height, parallel)
                 saturated = Nothing
-                If measured.Samples >= HdrMergeService.MinimumFactorSamples AndAlso measured.Factor > 0.5 AndAlso measured.Factor < 2.0 Then
-                    report.Brightness = measured.Factor
-                End If
                 frameAligned?.Invoke(report)
 
                 cancellation.ThrowIfCancellationRequested()
@@ -706,6 +713,77 @@ Namespace Services
                 If t(i) <> id(i) Then Return False
             Next
             Return True
+        End Function
+
+        ''' <summary>Der Faktor, der das Licht einer gelegten Aufnahme auf das der Bezugsaufnahme bringt (Flackern,
+        ''' Lichtverlust beim Naeherstellen), 1 ohne brauchbare Messung.
+        '''
+        ''' SUMMEN UEBER FELDER statt einzelner Punkte: Unschaerfe verteilt das Licht nur um. Punkt gegen Punkt
+        ''' verglichen (wie bei HDR) sieht das aus wie anderes Licht, zumal ein Punkt je nach Schaerfe die Grenzen
+        ''' des Vergleichs unter- oder ueberschreitet; die Summe ueber die Flaeche bleibt. Es zaehlen Felder von
+        ''' rund 1/150 der laengeren Seite (mindestens 16 Punkte), in denen kein Punkt in einer der beiden
+        ''' Aufnahmen gesaettigt oder ungedeckt ist.
+        '''
+        ''' WIE WEIT IHR ZU TRAUEN IST: anderes Licht aendert alle Teile des Bildes gleich, eine Bewegung oder ein
+        ''' anderer Ausschnitt jeden Teil anders. Streuen die Summen von 4 x 4 grossen Kacheln um mehr als
+        ''' <see cref="BrightnessSpreadTrusted"/>, wird der Faktor zur 1 hin gezogen, ab
+        ''' <see cref="BrightnessSpreadRejected"/> ganz.</summary>
+        Friend Shared Function MeasureBrightness(refPixels As Single(), refSaturated As Byte(), pixels As Single(), saturated As Byte(),
+                                                 width As Integer, height As Integer, parallel As ParallelOptions) As Double
+            Dim size = Math.Max(16, Math.Max(width, height) \ 150)
+            Dim columns = width \ size, rows = height \ size
+            Dim refSums(Math.Max(0, columns * rows - 1)) As Double
+            Dim sums(refSums.Length - 1) As Double
+            System.Threading.Tasks.Parallel.For(0, rows, parallel,
+                Sub(row)
+                    For column = 0 To columns - 1
+                        Dim a = 0.0, b = 0.0
+                        Dim usable = True
+                        For y = row * size To (row + 1) * size - 1
+                            For p = y * width + column * size To y * width + (column + 1) * size - 1
+                                If refSaturated(p) <> 0 OrElse saturated(p) <> 0 Then
+                                    usable = False
+                                    Exit For
+                                End If
+                                a += refPixels(p * 3 + 1)
+                                b += pixels(p * 3 + 1)
+                            Next
+                            If Not usable Then Exit For
+                        Next
+                        ' Fast schwarze Felder tragen nur Rauschen und den Rest des Schwarzabzugs.
+                        Dim darkest = BrightnessFloor * size * size
+                        If Not usable OrElse a <= darkest OrElse b <= darkest Then Continue For
+                        refSums(row * columns + column) = a
+                        sums(row * columns + column) = b
+                    Next
+                End Sub)
+            Const tiles As Integer = 4
+            Dim refTiles(tiles * tiles - 1) As Double, frameTiles(tiles * tiles - 1) As Double
+            Dim refTotal = 0.0, total = 0.0
+            Dim used = 0
+            For row = 0 To rows - 1
+                For column = 0 To columns - 1
+                    Dim i = row * columns + column
+                    If sums(i) <= 0 Then Continue For
+                    Dim tile = (row * tiles \ rows) * tiles + column * tiles \ columns
+                    refTiles(tile) += refSums(i) : frameTiles(tile) += sums(i)
+                    refTotal += refSums(i) : total += sums(i)
+                    used += 1
+                Next
+            Next
+            If used < MinimumBrightnessFields Then
+                ' Kaum ein Feld ohne ausgefressene Stelle: der Vergleich Punkt gegen Punkt wie bei HDR.
+                Dim byPoints = HdrMergeService.MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, 0, 0)
+                Return If(byPoints.Samples >= HdrMergeService.MinimumFactorSamples AndAlso byPoints.Factor > 0.5 AndAlso byPoints.Factor < 2.0, byPoints.Factor, 1.0)
+            End If
+            Dim factor = refTotal / total
+            If Not (factor > 0.5 AndAlso factor < 2.0) Then Return 1.0
+            Dim variance = 0.0
+            For t = 0 To refTiles.Length - 1
+                If frameTiles(t) > 0 Then variance += refTiles(t) / refTotal * (refTiles(t) / frameTiles(t) / factor - 1) ^ 2
+            Next
+            Dim trust = (BrightnessSpreadRejected - Math.Sqrt(variance)) / (BrightnessSpreadRejected - BrightnessSpreadTrusted)
+            Return 1.0 + (factor - 1.0) * Math.Max(0.0, Math.Min(1.0, trust))
         End Function
 
         ''' <summary>Kamera-RGB mal Helligkeit in den Wurzelbereich (Wert hoch 1/<see cref="FusionGamma"/>).</summary>
